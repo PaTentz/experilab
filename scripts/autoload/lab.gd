@@ -947,7 +947,17 @@ const MOVED := {
 }
 
 
+## Settings that are gone with nothing in their place: a saved value for one is left out when it's read.
+const GONE: PackedStringArray = [
+	"Grapple/zip_time", "Grapple/max_hook_time", "Grapple/reel_with_forward",   # (2026-12-18: the hook pulls you all the way; holding S swings)
+]
+
+
 static func _moved(ov: Dictionary) -> Dictionary:
+	for gone: String in GONE:
+		var from: Variant = ov.get(gone.get_slice("/", 0))
+		if from is Dictionary and (from as Dictionary).erase(gone.get_slice("/", 1)) and (from as Dictionary).is_empty():
+			ov.erase(gone.get_slice("/", 0))
 	for old: String in MOVED_SECTIONS:   # (a whole section renamed: its tuning comes along)
 		var was: Variant = ov.get(old)
 		if was is Dictionary:

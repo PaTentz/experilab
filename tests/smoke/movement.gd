@@ -536,7 +536,7 @@ func _mt_sanity(t: Dictionary) -> Array:
 	if hooked_n.call("rope_swing", 30, 80) < 50 or hooked_n.call("rope_swing", 82) > 0:
 		bad.append("rope_swing: hangs on until let go")
 	if top_y.call("rope_reel") < 8.0:
-		bad.append(["rope_reel: W reels you up the tower", top_y.call("rope_reel")])
+		bad.append(["rope_reel: it pulls you up the tower", top_y.call("rope_reel")])
 	var rj: Array = t["rope_jump"]
 	if hooked_n.call("rope_jump", 32) > 0 or float(rj[31][4]) < 6.5:
 		bad.append(["rope_jump: jumping lets go with an upward kick", rj[31]])
@@ -738,10 +738,10 @@ func _move_trace_checks(player) -> void:
 		if f == 0:
 			p.head.rotation.x = atan2(9.0 - 1.6, 14.0)
 	var hook := [[2, "press", "grapple"]]
-	traces["rope_swing"] = await _mt_run(p, spot, 90, hook + [[80, "release", "grapple"]], aim_tower)
+	traces["rope_swing"] = await _mt_run(p, spot, 90, hook + [[12, "press", "move_back"], [80, "release", "grapple"]], aim_tower)   # (S held: a swing)
 	traces["rope_reel"] = await _mt_run(p, spot, 110, hook + [[0, "press", "move_forward"]], aim_tower)
 	traces["rope_jump"] = await _mt_run(p, spot, 70, hook + [[30, "press", "jump"], [32, "release", "jump"]], aim_tower)
-	traces["rope_dash"] = await _mt_run(p, spot, 70, hook + [[30, "press", "dash"], [32, "release", "dash"]], aim_tower)
+	traces["rope_dash"] = await _mt_run(p, spot, 70, hook + [[12, "press", "move_back"], [30, "press", "dash"], [32, "release", "dash"]], aim_tower)
 	traces["rope_slam"] = await _mt_run(p, spot, 70, hook + [[30, "press", "slide"], [32, "release", "slide"]], aim_tower)
 	traces["rope_launched"] = await _mt_run(p, spot, 70, hook, func(f: int) -> void:
 		aim_tower.call(f)
@@ -845,6 +845,106 @@ func _move_trace_checks(player) -> void:
 
 
 # Grappling hook: hook a block up high, get reeled in, keep speed on release; a miss comes back.
+## The ride: it takes you there, whatever is hooked, and only you end it (or being truly stuck).
+func _hook_ride_checks(player) -> void:
+	var g = player.grapple
+	var keep := {}
+	for k: String in ["hold_to_hang", "arrive_keep", "ledge_pop", "stuck_time", "max_speed", "pull_accel", "gravity_scale", "aim_assist_deg"]:
+		keep[k] = g.get(k)
+	g.hold_to_hang = false
+	var ready_again := func() -> void:
+		g.release()
+		for k: String in ["move_forward", "move_back"]:
+			Input.action_release(k)
+		await _until(func() -> bool: return g.state == g.IDLE and g.cooldown_left() <= 0.0)
+	# One hook, from standing at `from` aimed at `at`: [caught how, why it ended, seconds on it, the speed it came in with, the speed after].
+	var ride := func(from: Vector3, at: Vector3, speed := Vector3.ZERO) -> Array:
+		await ready_again.call()
+		_put(player, from)
+		_aim_at(player, at)
+		await _frames(2)
+		player.velocity = speed
+		g.last_end = &""
+		if not g.fire():
+			return ["not thrown"]
+		await _until(func() -> bool: return g.state != g.FLYING)
+		var came := 0.0
+		var on := 0
+		while g.is_pulling() and on < 360:
+			came = player.velocity.length()
+			on += 1
+			await physics_frame
+		return [g.last_catch, g.last_end, on / 60.0, came, player.velocity.length()]
+	var floor_box := _test_box(Vector3(500, -0.5, 40), Vector3(120, 1, 160))
+	# Ledge tops from below, near and far, straight on and from the side: you end up on top, every time
+	# (their own rim used to cut the rope), with and without W (a climb used to take you off it).
+	var tower := _test_box(Vector3(500, 6, -15), Vector3(30, 12, 30))   # its face at z = 0, its top at 12
+	await _frames(2)
+	g.arrive_keep = 0.2   # (all of 50 m/s would carry you on across the 30 m top and off its far side)
+	var bad := []
+	var tops := 0
+	for c: Array in [[6.0, 0.0], [12.0, 0.0], [20.0, 0.0], [30.0, 0.0], [12.0, 12.0], [25.0, -12.0]]:   # [metres off the wall, metres to the side]
+		for w: bool in [false, true]:
+			await ready_again.call()
+			if w:
+				Input.action_press("move_forward")
+			var r: Array = await ride.call(Vector3(500 + c[1], 0.05, c[0]), Vector3(500, 12.3, 0))   # (just over the edge: the aim help takes the top)
+			tops += 1 if r[0] == "ledge" else 0
+			var up := await _until(func() -> bool: return player.is_on_floor(), 240)
+			if r[1] != &"arrived" or not up or player.global_position.y < 11.9:
+				bad.append([c, w, r, player.global_position])
+	_check("hook ride: a ledge top hooked from below always takes you up over its rim and onto it (12 hooks: near, far, from the side, with and without W)", bad.is_empty() and tops == 12, [tops, bad])
+	g.arrive_keep = keep["arrive_keep"]
+	# A wall 39 m off, without touching a key: all the way (it used to stop pulling after Pull Time).
+	var wall := _test_box(Vector3(500, 20, 80), Vector3(30, 40, 2))
+	await _frames(2)
+	var far: Array = await ride.call(Vector3(500, 0.05, 42), Vector3(500, 14, 79))
+	_check("hook ride: a wall 39 m away pulls you all the way with no key held", far[1] == &"arrived", far)
+	# Coming in fast from the side: no flying past it and round.
+	var side: Array = await ride.call(Vector3(500, 0.05, 62), Vector3(500, 10, 79), Vector3(45, 0, 0))
+	_check("hook ride: going 45 m/s sideways, it still turns you to the hook, and no speed is lost", side[1] == &"arrived" and side[3] > 44.0, side)
+	# Max Pull Speed holds flat and steep alike, and never slows what you came with.
+	g.gravity_scale = 0.0
+	g.pull_accel = 150.0
+	g.max_speed = 30.0
+	var flat: Array = await ride.call(Vector3(500, 0.05, 50), Vector3(500, 1.7, 79))
+	var quick: Array = await ride.call(Vector3(500, 0.05, 50), Vector3(500, 1.7, 79), Vector3(0, 0, 45))
+	_check("hook ride: Max Pull Speed 30 holds on a flat hook too; hooked at 45 m/s you stay at 45 or more", absf(flat[3] - 30.0) < 0.5 and quick[3] > 44.5, [flat, quick])
+	# Speed Kept On Arrival.
+	g.ledge_pop = 0.0
+	var left := []
+	for k: float in [1.0, 0.5, 0.0]:
+		g.arrive_keep = k
+		var r: Array = await ride.call(Vector3(500, 0.05, 50), Vector3(500, 5.0, 79))
+		left.append(snappedf(r[4], 0.1))
+	_check("hook ride: Speed Kept On Arrival 1 / 0.5 / 0: all of 30 m/s, half, a stop", absf(left[0] - 30.0) < 1.0 and absf(left[1] - 15.0) < 1.0 and left[2] < 0.6, left)
+	# Something in the way: after Let Go When Stuck it lets go; at 0 it holds on.
+	var stuck := []
+	for s: float in [0.5, 0.0]:
+		g.stuck_time = s
+		await ready_again.call()
+		_put(player, Vector3(500, 0.05, 60))
+		_aim_at(player, Vector3(500, 1.7, 79))
+		await _frames(2)
+		g.last_end = &""
+		g.fire()
+		await _until(func() -> bool: return g.is_pulling())
+		var lid := _test_box(Vector3(500, 10, 70), Vector3(30, 20, 1))
+		var n := 0
+		while g.is_pulling() and n < 150:
+			n += 1
+			await physics_frame
+		stuck.append([g.last_end, g.is_pulling(), n])
+		lid.free()
+	_check("hook ride: Let Go When Stuck: a wall shut in front of you ends it after 0.5 s; 0 = it holds on", stuck[0][0] == &"stuck" and stuck[1][1], stuck)
+	await ready_again.call()
+	for k: String in keep:
+		g.set(k, keep[k])
+	for b: Node in [floor_box, tower, wall]:
+		b.queue_free()
+	await _frames(2)
+
+
 func _grapple_checks(player) -> void:
 	var g = player.grapple
 	g.hold_to_hang = false   # the test fires from code, not by holding E
@@ -876,8 +976,10 @@ func _grapple_checks(player) -> void:
 	_check("grapple Minimum Range 3: a wall 2 m away gets no throw at all (not even a miss); 5 m away it throws; at 0 the 2 m wall is hooked as always",
 		tries[0][2] == 0 and tries[0][3] and tries[1][2] == 1 and tries[2][2] == 1, tries)
 	# Let Go On Touch: hooked above you with a short Release Distance, your head hits it first;
-	# on, the rope lets go there; off, you hang while you hold the key.
+	# on, the rope lets go there; off (and Let Go When Stuck at 0), you hang while you hold the key.
 	var keep_rd: float = g.release_distance
+	var keep_stuck: float = g.stuck_time
+	g.stuck_time = 0.0
 	g.hold_to_hang = true
 	var lid := _test_box(Vector3(-42, 8.5, 30), Vector3(6, 1, 6))   # a ceiling 8 m up
 	var hung := []
@@ -899,6 +1001,7 @@ func _grapple_checks(player) -> void:
 		while g.state != g.IDLE:
 			await physics_frame
 	g.release_on_touch = true
+	g.stuck_time = keep_stuck
 	g.release_distance = keep_rd
 	g.hold_to_hang = false
 	lid.queue_free()
@@ -910,7 +1013,8 @@ func _grapple_checks(player) -> void:
 	player.head.rotation.x = atan2(7.2 - 1.6, 10.0)   # the block's front face
 	await _frames(3)
 	_check("grapple: crosshair sees the block", g.aim_hit)
-	# Swing: after the opening yank the rope holds its length (no W = no reeling).
+	# Swing: with S held the rope holds its length.
+	Input.action_press("move_back")
 	g.fire()
 	var len_at := -1.0
 	var len_end := -1.0
@@ -919,7 +1023,7 @@ func _grapple_checks(player) -> void:
 	var rope_verts := -1
 	for i in 70:
 		await physics_frame
-		if g.is_pulling() and g._hooked_t > g.zip_time + 0.05:
+		if g.is_pulling() and g._hooked_t > 0.1:
 			if len_at < 0.0:
 				len_at = g._rope_len
 			len_end = g._rope_len
@@ -927,11 +1031,13 @@ func _grapple_checks(player) -> void:
 			swung = maxf(swung, player.velocity.length())
 			rope_verts = g._rope_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() if g._rope_mesh.get_surface_count() > 0 else 0
 	_check("grapple: the living rope is a bending ribbon while hooked", rope_verts == 58, rope_verts)
-	_check("grapple swing: without W the rope keeps its length (and holds you)", len_at > 0.0 and is_equal_approx(len_at, len_end) and max_over < 0.5 and swung > 5.0, [len_at, len_end, max_over, swung])
+	_check("grapple swing: S held, the rope keeps its length (and holds you)", len_at > 0.0 and is_equal_approx(len_at, len_end) and max_over < 0.5 and swung > 5.0 and g.is_pulling(), [len_at, len_end, max_over, swung])
+	Input.action_release("move_back")
+	await _until(func() -> bool: return not g.is_pulling(), 180)
+	_check("grapple swing: let go of S and it pulls you in the rest of the way", g.last_end == &"arrived", [g.last_end, g.anchor.distance_to(g._body_point())])
 	g.release()
 	_put(player, Vector3(-30, 0.05, 30))
 	await _frames(int(g.cooldown * 60.0) + 15)
-	Input.action_press("move_forward")   # W reels in
 	var start: Vector3 = player.global_position
 	var fired: bool = g.fire()
 	var hooked := false
@@ -946,7 +1052,6 @@ func _grapple_checks(player) -> void:
 		if hooked and not g.is_pulling():
 			pop = player.velocity.y
 			break
-	Input.action_release("move_forward")
 	var moved: float = Vector2(player.global_position.x - start.x, player.global_position.z - start.z).length()
 	_check("grapple: reels you up to the block", fired and hooked and top > 3.0 and moved > 5.0, [hooked, top, moved])
 	_check("grapple: releases near the anchor, keeping speed", not g.is_pulling() and fastest > 15.0, fastest)
@@ -1555,6 +1660,7 @@ func _hook_enemy_checks(player) -> void:
 ## your feet; a press a hair early (nothing in reach, or still cooling down) waits and then
 ## throws; a miss that brushes an edge snags it; nothing catches on a wall running alongside.
 func _hook_aim_checks(player) -> void:
+	await _hook_ride_checks(player)
 	var g = player.grapple
 	var pad = root.get_node("Pad")
 	var was_pad: bool = pad.using_pad

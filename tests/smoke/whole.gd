@@ -166,6 +166,8 @@ func _throat_checks() -> void:
 		up[h.snapped(Vector3.ONE * 0.1)] = snappedf(top, 0.1)
 	_check("the throat: every hook over the drop catches and pulls you up", up.size() == 4 and up.values().all(func(y: float) -> bool: return y > 4.0), up)
 	# Round the Well on its wall.
+	_put(p, o + Vector3(0, 0, -186))
+	await _frames(2)   # (the last hook threw you up into the Crown: its pull still counts for a step after you are moved)
 	var was := [p.run_speed, p.jump_velocity]
 	p.run_speed = 15.0
 	p.jump_velocity = 12.0

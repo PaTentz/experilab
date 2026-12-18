@@ -873,7 +873,7 @@ func _look_checks() -> void:
 	await _lab_needs_checks()
 	var SL = load("res://scripts/autoload/startup_log.gd")
 	SL.step("test")
-	_check("startup log: off in scripted runs (--lab-defaults): nothing written into lab/startup", not SL._on and SL._path == "" and not DirAccess.dir_exists_absolute(SL.DIR), [SL._on, SL._path])
+	_check("startup log: off in scripted runs (--lab-defaults): nothing written into lab/startup", not SL._on and SL._path == "", [SL._on, SL._path])   # (the folder itself is there once you have played)
 	_menu_scene_checks()
 	var look = root.get_node("Look")
 	await _frames(2)
@@ -1517,6 +1517,8 @@ func _stale_checks() -> void:
 		var dead: Array = lab.stale_keys(lab._moved(lab._read_json(path)))
 		if not dead.is_empty():
 			bad_presets.append([path.get_file(), dead])
+	_check("lab: a saved value for a setting that is gone (the hook's Pull Time Before Swing) is left out, the rest of its section stays",
+		lab._moved({"Grapple": {"zip_time": 0.6, "hook_speed": 180.0}}) == {"Grapple": {"hook_speed": 180.0}} and lab._moved({"Grapple": {"zip_time": 0.6}}).is_empty())
 	_check("lab: stale saved values flagged (a fight not loaded here keeps its knobs), stale_drop forgets only those; your saved tuning (active.json and every preset, %d files) all still reaches a setting" % files.size(),
 		flagged and dropped == 2 and kept and bad_presets.is_empty(), [st, dropped, kept, bad_presets])
 

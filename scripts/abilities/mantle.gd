@@ -102,6 +102,8 @@ func try_start(on_floor: bool, _hvel: Vector3, wish: Vector3) -> void:
 		return
 	if not mantle_enabled or _cd > 0.0 or wish == Vector3.ZERO or player.is_low():
 		return
+	if player.grapple != null and player.grapple.is_pulling() and not player.grapple.hauling():
+		return   # (on your rope: it takes you where you hooked, a ledge on the way doesn't grab you off it)
 	if mantle_hold_jump and not Input.is_action_pressed("jump"):
 		return
 	var xf := player.global_transform

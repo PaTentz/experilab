@@ -1,9 +1,10 @@
 class_name Grapple
 extends Ability
 ## Grappling hook (hold Q). The hook flies out to whatever is under the crosshair
-## (walls, towers, ramps - and bosses: a gap closer), then reels you in. The rope
-## can only get shorter, so with momentum you swing around the anchor.
-##   let go of Q  -> release, keep all your speed
+## (walls, towers, ramps - and bosses: a gap closer), then pulls you all the way there: nothing
+## but you ends it early (or being truly stuck, stuck_time). Round a ledge's rim it takes you
+## up and over. Hold back (S) and the rope stops shortening: you swing around the anchor.
+##   let go of Q  -> release, keep all your speed (hold_to_hang off: tap it again)
 ##   jump         -> release with an upward kick
 ##   dash         -> a rope dash along the swing (rope_dash; off: cancel)
 ##   slam         -> let go and dive (rope_slam keeps half the swing)
@@ -13,6 +14,7 @@ extends Ability
 signal fired
 signal attached(distance: float)
 signal released
+signal ended(why: StringName)   ## the rope came off you, and why: arrived / you (your key, a jump, a slam...) / stuck / timeout / gone (what it held is gone)
 signal missed   ## a hook came back with nothing (recording: how often you miss)
 signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of speed
 
@@ -47,24 +49,23 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_range(0.0, 1.0) var near_ledge := 0.5
 
 @export_group("Reel")
-@export var pull_accel := 60.0           ## how hard reeling in pulls you
-@export var max_speed := 32.0   ## the fastest reeling in can pull you, in m/s
+@export var pull_accel := 60.0           ## how quickly the pull gets you up to Max Pull Speed (m/s more, each second). More = you shoot off at once; less = a heavier start
+@export var max_speed := 50.0   ## the fastest the pull makes you go, in m/s. Going faster than this already when you hook: you keep that speed
 @export_range(0.0, 1.0) var gravity_scale := 0.55   ## how much gravity pulls on you while reeling in (0.55 = 55%)
 @export var steer_accel := 10.0          ## how much your movement keys can nudge you while hooked
-@export var release_distance := 2.2      ## the rope lets go when you get this close (metres) to the hook point
-@export var release_on_touch := true     ## the rope also lets go the moment you touch what you hooked, near the hook point: hooking the underside of something above you, your head hits it before you get that close (off: you hang there while you hold the key)
-@export var max_hook_time := 2.5         ## the rope lets go once it has been reeling you in for this many seconds (stuck under something, usually). Only hanging and swinging doesn't count
+@export var release_distance := 2.2      ## you have arrived when you get this close (metres) to the hook point: the rope lets go. (A ledge top you come up to from below: the moment you are over its rim)
+@export var release_on_touch := true     ## touching what you hooked, near the hook point, counts as arriving too: hooking the underside of something above you, your head hits it before you get that close (off: you stay pressed against it until Let Go When Stuck lets go)
+@export_range(0.0, 3.0, 0.05, "suffix:s") var stuck_time := 0.5   ## something in the way and the pull gets you no nearer for this many seconds: the rope lets go. More = it keeps trying longer; 0 = it never lets go by itself
 @export var jump_release_up := 7.0       ## jumping off the rope gives you at least this much upward speed (m/s)
 
 @export_group("Swing")
-@export var swing_mode := true           ## after a short pull, the rope holds its length and you swing (off: the old hook that reels you in all the way)
-@export var zip_time := 0.3              ## seconds the hook pulls you in before you start swinging
+@export var swing_mode := true           ## hold back (S) on the rope and it stops shortening: you swing. Let go of S and it pulls you in again (off: it always pulls)
 @export var swing_gravity := 1.0         ## how strongly gravity drives the swing (1 = normal)
-@export var reel_with_forward := true    ## hold forward (W) while swinging to keep reeling in
-@export var swing_timeout := false       ## the rope lets go by itself after a while (off: it holds until you let go or touch the ground)
-@export var max_swing_time := 6.0        ## with the timeout on: seconds on the rope before it lets go
+@export var swing_timeout := false       ## swinging, the rope lets go by itself after a while (off: it holds until you let go)
+@export var max_swing_time := 6.0        ## with the timeout on: seconds of swinging before it lets go
 
 @export_group("Arrival")
+@export_range(0.0, 1.0, 0.01, "or_greater") var arrive_keep := 1.0   ## reaching the hook point (a wall, a ledge, a ceiling), you keep this much of your speed: 1 = all of it, 0.5 = half, 0 = you stop there. The little hop at the top is Ledge Hop Speed. Enemies have their own: Speed Kept At Enemy
 @export var ledge_pop := 7.0             ## reaching a hook point at the top of a wall kicks you up this fast (m/s) so you clear the ledge
 @export_range(0.0, 1.0) var enemy_arrive_keep := 0.25   ## reaching a hooked enemy, you keep this much of your speed (0.25 = 25%) so you stop in punch range instead of flying past
 @export var enemy_release_distance := 1.3   ## when you hook an enemy, the rope brings you this close (metres): punch range
@@ -137,9 +138,11 @@ var _rope_up := 0.0            ## how far the rope has faded in, 0..1
 var _rope_end := Vector3.ZERO   ## where its far end is drawn (the last place, while it fades out)
 var _hooked_t := 0.0
 var _cd := 0.0
-var _reel_t := 0.0             ## time spent reeling (zip + W held)
-var _floor_t := 0.0            ## swinging but standing on the floor (rope slack)
-var _cut_t := 0.0              ## seconds a corner has been between you and the hook
+var _swing_t := 0.0            ## seconds swung on this rope
+var _stuck_t := 0.0            ## pulled, but no nearer for this long
+var _nearest := INF            ## the least way left so far on this pull (what "no nearer" is measured by)
+var _rim_out := Vector3.ZERO   ## a ledge top caught over its wall: the way out from that wall (flat); ZERO = nothing to get over
+var last_end := &""            ## why the last rope came off (see ended)
 var _punch_target: Node3D     ## the enemy you hooked: a punch on it is a hook punch
 var _punch_t := 0.0           ## hook-punch window left after arriving
 var _normal := Vector3.UP       ## surface normal at the hook point
@@ -342,7 +345,7 @@ func after_step(delta: float) -> void:
 					if friend_mode != "":
 						_tick_friend(delta)
 				else:
-					release()
+					release(false, &"gone")
 	_update_visuals(delta)
 
 
@@ -495,6 +498,7 @@ func _throw(hit: Dictionary) -> void:
 func _aim_at(hit: Dictionary) -> void:
 	anchor = hit["position"]
 	_normal = hit["normal"]
+	_rim_out = hit.get("out", Vector3.ZERO)
 	var col := hit["collider"] as Node3D
 	if col is CharacterBody3D or col is RigidBody3D or col is AnimatableBody3D:
 		_target = col   # moving thing: the anchor rides along
@@ -504,8 +508,8 @@ func _aim_at(hit: Dictionary) -> void:
 
 
 ## Let go. by_player: you let go yourself (key up, a jump): a sweet-spot release slingshots you.
-func release(by_player := false) -> void:
-	_cut_t = 0.0
+## why: what `ended` says.
+func release(by_player := false, why := &"you") -> void:
 	if state == HOOKED or state == FLYING:
 		var pal_was := hooked_friend()
 		var was_hooked := state == HOOKED
@@ -529,7 +533,9 @@ func release(by_player := false) -> void:
 		if was_hooked:
 			if not was_haul:   # (pulling a friend didn't move you: nothing to give back)
 				_refund()
+			last_end = why
 			released.emit()
+			ended.emit(why)
 
 
 ## Off the rope: never stranded. After a moment on it, your air jumps and a dash come back,
@@ -625,8 +631,9 @@ func _attach() -> void:
 		return
 	state = HOOKED
 	_hooked_t = 0.0
-	_reel_t = 0.0
-	_floor_t = 0.0
+	_swing_t = 0.0
+	_stuck_t = 0.0
+	_nearest = INF
 	_rope_len = (anchor - _body_point()).length()
 	_punch_target = _target if _target != null and _target.is_in_group("enemies") else null
 	_punch_t = 0.0
@@ -654,13 +661,28 @@ func _attach() -> void:
 	attached.emit(_rope_len)
 
 
-## Reeling in right now: the opening yank, or (swinging) W held.
+## Pulling you in right now (not swinging, not trailing on a tow).
 func is_reeling() -> bool:
 	if towing():   # on a tow: no zip in, you trail on the rope (hold forward to reel in for a hit)
-		return reel_with_forward and InputMap.has_action("move_forward") and Input.is_action_pressed("move_forward")
-	if not swing_mode or _hooked_t < zip_time:
-		return true
-	return reel_with_forward and InputMap.has_action("move_forward") and Input.is_action_pressed("move_forward")
+		return InputMap.has_action("move_forward") and Input.is_action_pressed("move_forward")
+	return not swinging()
+
+
+## Holding back (S): the rope keeps its length and you swing on it.
+func swinging() -> bool:
+	return state == HOOKED and swing_mode and InputMap.has_action("move_back") and Input.is_action_pressed("move_back")
+
+
+## Where the pull takes your middle: the hook point, standing height over it on a floor or a top.
+## A ledge top you are still below: first up past its rim, a little off the wall.
+func _goal() -> Vector3:
+	if _below_rim():
+		return anchor + _rim_out * (ledge_in + 0.6) + Vector3.UP * 1.3
+	return anchor + Vector3.UP if _normal.y > 0.7 else anchor
+
+
+func _below_rim() -> bool:
+	return _rim_out != Vector3.ZERO and _body_point().y < anchor.y + 1.0
 
 
 ## Your velocity while hooked (drive calls it in your step, instead of normal movement). Returns the horizontal part; sets velocity.y itself.
@@ -670,47 +692,72 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	var to := anchor - _body_point()
 	var dist := to.length()
 	var reeling := is_reeling()
-	if reeling:
-		_reel_t += delta
-	var on_enemy := _pulled_to_enemy() or friend_mode == "anchor"   # (a friend you zip to: you stop beside them, like an enemy)
-	var arrive_at := enemy_release_distance if on_enemy else release_distance
-	# Pressed against the enemy counts too (hooked its head from below...).
-	var at_enemy := on_enemy and Combat.surface_distance(_target, player.camera.global_position) < 1.2
-	var touching := release_on_touch and not on_enemy and _touching_anchor()
-	if (dist < arrive_at or at_enemy or touching) and (reeling or not towing()):   # a tow you trail on doesn't end because it swung close
+	if (reeling and not towing() and _arrived()) or (towing() and reeling and dist < release_distance):   # (a tow you trail on doesn't end because it swung close)
 		_arrive()
 		v = player.velocity
 		return Vector3(v.x, 0.0, v.z)
-	# Rope went slack on the floor (swung to a stop, or hooked something low): let go.
-	_floor_t = _floor_t + delta if player.is_on_floor() and not reeling else 0.0
-	if not towing() and (_reel_t > max_hook_time or (swing_timeout and _hooked_t > max_swing_time) or _floor_t > 0.25):   # a tow drags you along the floor on purpose
-		release()
+	if swinging():
+		_swing_t += delta
+		_stuck_t = 0.0   # (after a swing the pull starts over)
+		_nearest = INF
+		if swing_timeout and _swing_t > max_swing_time:
+			release(false, &"timeout")
+			return Vector3(v.x, 0.0, v.z)
+	if reeling and not towing() and _stuck(delta):
+		release(false, &"stuck")
 		return Vector3(v.x, 0.0, v.z)
-	# A corner came between you and the hook (indoors: round a doorway): the rope lets go instead
-	# of pulling you into the wall.
-	var short := anchor - to.normalized() * 0.4 if dist > 0.5 else anchor
-	var on: Node = _target if is_instance_valid(_target) else null   # (what it was on can be gone this frame: a friend who left the game; _process lets go of the rope)
-	_cut_t = _cut_t + delta if Combat.level_between(player.get_world_3d().direct_space_state, _body_point(), short, on) else 0.0
-	if _cut_t > 0.2:
-		_cut_t = 0.0
-		release()
-		return Vector3(v.x, 0.0, v.z)
-	var dir := to / dist
-	var grav := gravity_scale if reeling else swing_gravity
-	v.y -= player.gravity * grav * delta
-	if reeling:
-		v += dir * pull_accel * delta
+	var dir := to / maxf(dist, 0.001)
+	v.y -= player.gravity * (gravity_scale if reeling else swing_gravity) * delta
+	if swing_mode and not towing():   # (S is the swing's key here, not a push backwards)
+		var back := Vector3(player.global_basis.z.x, 0.0, player.global_basis.z.z).normalized()
+		wish -= back * maxf(wish.dot(back), 0.0)
 	v += wish * steer_accel * delta
 	# The rope only shortens: no moving away from the anchor past its length (= swing).
 	if dist >= _rope_len:
 		var away := -v.dot(dir)
 		if away > 0.0:
 			v += dir * away
-	if reeling:   # reeling shortens the rope; swinging keeps its length (slack is fine)
+	if reeling:   # pulling shortens the rope; swinging keeps its length (slack is fine)
+		var had := v.length()
+		var way := _goal() - _body_point()
+		v = (v + way.normalized() * pull_accel * delta).limit_length(maxf(max_speed, had))   # (what you came with is yours: the pull only never takes you past Max Pull Speed)
+		v = _turned(v, way, delta)
 		_rope_len = minf(_rope_len, dist)
-	v = v.limit_length(maxf(max_speed, Vector3(v.x, 0, v.z).length()))
 	player.velocity = v
 	return Vector3(v.x, 0.0, v.z)
+
+
+## Your speed turned toward the hook point, none of it lost: hardly at all from far (you come in on a
+## curve), hard up close, so coming in fast from the side never flies past it and round it.
+func _turned(v: Vector3, way: Vector3, delta: float) -> Vector3:
+	var speed := v.length()
+	var off := v.angle_to(way)
+	if speed < 0.1 or off < 0.001 or off > PI - 0.01:
+		return v
+	return v.rotated(v.cross(way).normalized(), minf(off, 2.0 * speed / maxf(way.length(), 0.5) * delta))
+
+
+## Are you there? Near enough to the hook point, over the rim of a ledge you came up to, up
+## against an enemy, or touching what you hooked.
+func _arrived() -> bool:
+	if _pulled_to_enemy() or friend_mode == "anchor":   # (a friend you zip to: you stop beside them, like an enemy)
+		# Pressed against the enemy counts too (hooked its head from below...).
+		return anchor.distance_to(_body_point()) < enemy_release_distance or Combat.surface_distance(_target, player.camera.global_position) < 1.2
+	if _below_rim():
+		return false
+	var left := _goal().distance_to(_body_point())
+	return left < release_distance or (release_on_touch and _touching_anchor())
+
+
+## Pulled, but no nearer for stuck_time: something is in the way.
+func _stuck(delta: float) -> bool:
+	var left := _goal().distance_to(_body_point())
+	if left < _nearest - 0.1:
+		_nearest = left
+		_stuck_t = 0.0
+		return false
+	_stuck_t += delta
+	return stuck_time > 0.0 and _stuck_t > stuck_time
 
 
 ## On the rope to something running that drags you along (a friend): it says how much a
@@ -729,8 +776,9 @@ func _pulled_to_enemy() -> bool:
 
 
 ## Reached the hook point. An enemy: brake so you land in punch range (hook punch
-## window opens; an enemy that holds the rope, like a floater, doesn't brake you). A wall
-## above you: pop up so you clear the ledge instead of sticking.
+## window opens; an enemy that holds the rope, like a floater, doesn't brake you). Anywhere else
+## you keep arrive_keep of your speed: over a ledge's rim it goes on across the top, and at a
+## wall you pop up so you clear the edge instead of sticking.
 func _arrive() -> void:
 	var v := player.velocity
 	if friend_mode == "anchor":   # reached a friend: stop beside them
@@ -739,10 +787,16 @@ func _arrive() -> void:
 		_punch_t = hook_punch_window
 		if _pulled_to_enemy():
 			v *= enemy_arrive_keep
-	elif anchor.y > _body_point().y - 0.3 and _normal.y > -0.5:   # a wall or a top, not a ceiling
-		v.y = maxf(v.y, ledge_pop)
+	else:
+		if _rim_out != Vector3.ZERO:   # came up over a rim: onto the ledge, not on up past it
+			var on := Vector3(v.x, 0.0, v.z)
+			on = on.normalized() if on.length() > 1.0 and on.normalized().dot(-_rim_out) > 0.3 else -_rim_out
+			v = on * v.length()
+		v *= arrive_keep
+		if _rim_out != Vector3.ZERO or (anchor.y > _body_point().y - 0.3 and _normal.y > -0.5):   # a wall or a top, not a ceiling
+			v.y = maxf(v.y, ledge_pop)
 	player.velocity = v
-	release()
+	release(false, &"arrived")
 
 
 ## You bumped into something right at the hook point (last step's contacts).
@@ -902,10 +956,12 @@ func _ledge(space: PhysicsDirectSpaceState3D, eye: Vector3, h: Dictionary, feet:
 	var p: Vector3 = h["position"]
 	var n: Vector3 = h["normal"]
 	var top := {}
+	var out := Vector3.ZERO   # (which way is off the ledge, for the way up over its rim)
 	if n.y > 0.7:
 		top = h   # the top itself (seen: a ray from your eye found it)
 	elif absf(n.y) < 0.5:   # a wall: is there a top just above, a little way in?
 		var flat := Vector3(n.x, 0.0, n.z).normalized()
+		out = flat
 		var from := p - flat * ledge_in + Vector3.UP * (ledge_up + 0.1)
 		top = _ray(space, from, from + Vector3.DOWN * (ledge_up + 0.2))
 		if top.is_empty() or (top["normal"] as Vector3).y <= 0.7 or (top["position"] as Vector3).y < p.y - 0.05:
@@ -926,7 +982,7 @@ func _ledge(space: PhysicsDirectSpaceState3D, eye: Vector3, h: Dictionary, feet:
 	var at: Vector3 = top["position"]
 	if at.y < feet + 0.5 or eye.distance_to(at) > grapple_range:
 		return {}   # a floor at your level (or out of reach): not a ledge to go for
-	return {"position": at, "normal": Vector3.UP, "collider": top["collider"], "shape": top.get("shape", -1), "how": "ledge"}
+	return {"position": at, "normal": Vector3.UP, "collider": top["collider"], "shape": top.get("shape", -1), "how": "ledge", "out": out}
 
 
 ## An enemy or a friend (online): a catch worth more than plain wall, like a ledge.
@@ -1112,6 +1168,21 @@ func draw_meter(_hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 			UiStyle.dot(cv, (cv as Control).get_transform().affine_inverse() * cam.unproject_position(aim_point), 1.6, Color(hook_ring_color.lightened(0.1), 0.4))
 
 
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var swing := {swing_mode = [true]}
+	var sling := {slingshot = [true]}
+	return {
+		enemy_first_deg = {enemy_first = [true]},
+		ledge_weight = {ledge_pick = [true]}, near_ledge = {ledge_pick = [true]},
+		swing_gravity = swing, swing_timeout = swing,
+		max_swing_time = {swing_mode = [true], swing_timeout = [true]},
+		slingshot_boost = sling, slingshot_up = sling,
+		rope_dash_speed = {rope_dash = [true]},
+		hook_punch_mult = {hook_punch = [true]}, hook_stagger = {hook_punch = [true]},
+	}
+
+
 func _init() -> void:
 	id = &"grapple"
 	title = "Grappling hook"
@@ -1128,5 +1199,7 @@ func bind_telemetry() -> void:
 		if friend_mode != "":   # (a friend: what the rope did - anchor, tow, catch, yank, drag)
 			Telemetry.count("rope_friend_" + friend_mode)
 		Telemetry.log_event("grapple", {"dist": snappedf(d, 0.1), "how": last_catch, "friend": friend_mode}))
+	ended.connect(func(why: StringName) -> void:
+		Telemetry.log_event("grapple_end", {"why": why, "left": snappedf(anchor.distance_to(_body_point()), 0.1), "speed": snappedf(player.velocity.length(), 0.1), "t_on": snappedf(_hooked_t, 0.01)}))
 	fired.connect(func() -> void: Telemetry.count("grapple_shots"))
 	missed.connect(func() -> void: Telemetry.count("grapple_misses"); Telemetry.log_event("grapple_miss"))
