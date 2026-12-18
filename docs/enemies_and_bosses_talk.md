@@ -1347,3 +1347,7 @@ were flying cuts.
 **Claude's new pick (nothing agreed), one rule:** the hide is only what it wears, so cutting it barely matters; the right answer opens it. A parry, or a dodge of a red swing at the
 last moment: it stops for a real moment (nothing comes at you), your next cut is deep (about 9 of 60) and gives your health back. Any other cut is a scratch: a third of the damage,
 no health. In the win, without health for those hits, the user would have died after 7.5 s. Open, the user's call: it changes "healing from hits stays as it is", for this boss.
+**User:** "lol the idea that the boss is able to parry some of my shots was awesome though. it IS a blade after all xD" **Liked: the boss parries you.**
+**Claude's pick with it (nothing agreed on when):** not for repeating one move, but for cutting it without having earned it: after two such cuts it parries the next, as soon as its
+blade is free (all 21 hits of the user's win were unearned, so it would have come up). You see it first: the blade comes up across its body. A clang, no damage, and it swings back at
+once, always a swing you can parry: parry that and it's open. So you can bait it. Bullets it sends back, and you can parry those too. Cuts it doesn't parry scratch, as above.
