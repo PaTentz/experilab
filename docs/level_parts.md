@@ -15,6 +15,7 @@ written into the level's code. scenes/parts/ holds them.
 | Iron gate | scenes/props/iron_gate.tscn | Bars across a way; goes up on the LevelEvent you name. |
 | Arcade cabinet | arcade_cabinet.tscn (ArcadeCabinet) | `game_path` (the game's scene), `title` (its marquee), `neon` (the marquee's colour). |
 | Tower cabinet | tower_cabinet.tscn (ArcadeCabinet) | The same machine in a body of its own: A Totally Safe Tower. Its body is made by `tools/tower_cabinet.gd`, its colors are in `assets/materials/arcade/`. Another machine with its own shape: a scene with the ArcadeCabinet script and a `%ScreenGlass`; `%Marquee` and `%LitPanel` only if it wants its name and color put on. |
+| Grandma's cabinet | lemons_cabinet.tscn (ArcadeCabinet) | THREE LEMONS, held by the game's own Grandma, carved from wood: her arm is the lever, her handbag the coin tray. Made by `tools/grandma_cabinet.gd` (shapes, colors), looks in `assets/materials/arcade/grandma_*`; what moves on her: `scripts/arcade/grandma.gd`, Lab: World > Arcade Grandma. |
 | The Consultant | consultant.tscn (Consultant) | Where he stands and faces. |
 | Player start | player_start.tscn (PlayerStart) | Where you appear in the level (and come back when no checkpoint is yours), facing the arrow. Wins over the level's own spawn numbers; one per level. |
 | Sign | sign.tscn (a Label3D) | `text`, `font_size`, `modulate` (its colour), `billboard` (turns to face you). Text floating where you put it. |

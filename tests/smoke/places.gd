@@ -1118,11 +1118,15 @@ func _arcade_checks() -> void:
 	# Pulled away mid-game (a scene change): you're let go, your coins as the game left them.
 	var extra = load("res://scenes/parts/arcade_cabinet.tscn").instantiate().setup(cab.game_path, "test machine", Color.WHITE)
 	current_scene.add_child(extra)
+	var twin = load("res://scenes/parts/arcade_cabinet.tscn").instantiate().setup(cab.game_path, "its twin", Color.RED)
+	current_scene.add_child(twin)
 	# Its body is the scene; its own name on the marquee, its game on the glass, its neon on its own panel.
 	var body_ok: bool = extra.get_node("%Marquee").text == "TEST MACHINE" and extra._screen.material_override.albedo_texture == extra.viewport.get_texture() \
-		and extra.get_node("%LitPanel").material_override.emission == Color.WHITE and cab.get_node("%LitPanel").material_override.emission == cab.neon
+		and extra.get_node("%LitPanel").material_override.emission == Color.WHITE \
+		and twin.get_node("%Marquee").text == "ITS TWIN" and twin.get_node("%LitPanel").material_override.emission == Color.RED
 	_check("arcade: a cabinet's body is its scene; its name, its screen and its neon panel are its own", body_ok,
-		[extra.get_node("%Marquee").text, extra.get_node("%LitPanel").material_override.emission, cab.get_node("%LitPanel").material_override.emission, cab.neon])
+		[extra.get_node("%Marquee").text, extra.get_node("%LitPanel").material_override.emission, twin.get_node("%LitPanel").material_override.emission])
+	twin.queue_free()
 	extra.global_position = me.global_position + Vector3(0, 0, -3)
 	await process_frame
 	extra.interact(me)
@@ -1137,11 +1141,59 @@ func _arcade_checks() -> void:
 		[paused, me.at_machine, AudioServer.get_bus_index(bus)])
 	w.coins = start
 	await _tower_machine_checks(tower, me)
+	await _grandma_checks(cab, me)
 
 
 ## The tower machine: A Totally Safe Tower (prototypes/tower, copied by its own project's
 ## tools/export_to_experilab.gd) in a cabinet of its own shape. Nobody playing, it only shows the climb; played, its knight flies
 ## though our world is paused (2D physics too); its own pause stops only itself; Esc leaves.
+## The slot machine is Grandma: down at the reels when nobody's near, her head turns to you when you come,
+## now and then she yanks her lever arm and clacks her jaw; a statue when switched off or while you play.
+func _grandma_checks(cab, me) -> void:
+	var g = cab.get_node_or_null("Grandma")
+	_check("grandma: she is the slot machine in VERTIGO, the game on the glass she holds", g != null and g.get_script().resource_path.ends_with("arcade/grandma.gd")
+		and cab._screen.material_override.albedo_texture == cab.viewport.get_texture(), [g])
+	if g == null:
+		return
+	var was := [g.grandma_moves, g.grandma_yank_every, g.grandma_turn_speed]
+	g.grandma_turn_speed = 6.0
+	g._wait = 999.0
+	var stand := func(side: float, out: float) -> void: me.global_position = cab.global_position + cab.global_basis.x * side + cab.global_basis.z * out + Vector3.UP * 0.1
+	stand.call(0.0, g.grandma_notices + 1.5)
+	var down: bool = await _until(func(): return not g.looking and g._head_at.is_equal_approx(g.DOWN), 240)
+	var turns: Array = []
+	for side: float in [1.5, -1.5]:
+		stand.call(side, 2.0)
+		await _until(func(): return g.looking and signf(g._head_at.y) == signf(side) and absf(g._head_at.y) > 0.4, 240)
+		turns.append(g._head.rotation.y)
+	_check("grandma: nobody near, she looks down at the reels; you come close, her head turns to the side you stand on",
+		down and turns[0] > 0.4 and turns[1] < -0.4, [down, turns])
+	g._wait = 0.0
+	var most := Vector2.ZERO   # (how far her arm came down, how far her jaw dropped)
+	var began: bool = await _until(func(): return g.yank_t >= 0.0, 30)
+	while g.yank_t >= 0.0 and began:
+		most = most.max(Vector2(g._arm.rotation.x, g._jaw.rotation.x))
+		await process_frame
+	await process_frame
+	_check("grandma: she yanks her lever arm down, her jaw drops, and both go back; the next one is a while off",
+		began and most.x > 0.9 and most.y > 0.25 and is_zero_approx(g._arm.rotation.x) and is_zero_approx(g._jaw.rotation.x) and g._wait > 0.6 * g.grandma_yank_every, [began, most, g._wait])
+	g.grandma_moves = false
+	g._wait = 0.0
+	var head_was: Vector3 = g._head.rotation
+	stand.call(1.5, 2.0)
+	await _frames(30)
+	var off_still: bool = g.yank_t < 0.0 and g._head.rotation == head_was
+	g.grandma_moves = true
+	me.at_machine = true   # (as when you play one: nothing of her moves behind the screen)
+	await _frames(30)
+	var play_still: bool = g.yank_t < 0.0 and g._head.rotation == head_was
+	me.at_machine = false
+	_check("grandma: switched off, or while you play, she's a statue", off_still and play_still, [off_still, play_still])
+	g.grandma_moves = was[0]
+	g.grandma_yank_every = was[1]
+	g.grandma_turn_speed = was[2]
+
+
 func _tower_machine_checks(cab, me) -> void:
 	var save := "user://tower_rage.cfg"
 	var save_before: String = FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)"

@@ -1,0 +1,150 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/arcade/arcade_cabinet.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/arcade/grandma.gd" id="2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arcade/grandma_body.res" id="3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arcade/grandma_head.res" id="4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arcade/grandma_jaw.res" id="5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arcade/grandma_arm.res" id="6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arcade/grandma_sign.res" id="7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arcade/grandma_lemon.res" id="8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arcade/grandma_break.res" id="9"]
+[ext_resource type="Material" path="res://assets/materials/arcade/grandma_letters.tres" id="10"]
+[ext_resource type="Material" path="res://assets/materials/arcade/grandma_smoke.tres" id="11"]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Arial Black", "Arial", "sans-serif")
+font_weight = 900
+
+[sub_resource type="TextMesh" id="Name"]
+text = "THREE LEMONS"
+font = SubResource("Font")
+font_size = 48
+pixel_size = 0.0036
+depth = 0.03
+
+[sub_resource type="BoxMesh" id="Tag"]
+size = Vector3(0.2, 0.075, 0.004)
+
+[sub_resource type="StandardMaterial3D" id="Paper"]
+albedo_color = Color(0.93, 0.88, 0.7, 1)
+emission_enabled = true
+emission = Color(0.22, 0.2, 0.14, 1)
+
+[sub_resource type="QuadMesh" id="Smoke"]
+size = Vector2(0.32, 0.75)
+center_offset = Vector3(0, 0.375, 0)
+
+[sub_resource type="StandardMaterial3D" id="Glass"]
+shading_mode = 0
+
+[sub_resource type="QuadMesh" id="Screen"]
+size = Vector2(0.78, 0.43875)
+
+[sub_resource type="BoxShape3D" id="BodyShape"]
+size = Vector3(1.44, 2.6, 1.2)
+
+[sub_resource type="BoxShape3D" id="LapShape"]
+size = Vector3(1.06, 1.14, 0.5)
+
+[sub_resource type="BoxShape3D" id="CrateShape"]
+size = Vector3(0.34, 0.5, 0.3)
+
+[node name="LemonsCabinet" type="Node3D"]
+script = ExtResource("1")
+game_path = "res://prototypes/three_lemons/three_lemons.tscn"
+title = "three lemons"
+
+[node name="Grandma" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Body" type="MeshInstance3D" parent="Grandma"]
+mesh = ExtResource("3")
+
+[node name="Head" type="MeshInstance3D" parent="Grandma"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.33, 0.36)
+mesh = ExtResource("4")
+
+[node name="Jaw" type="MeshInstance3D" parent="Grandma/Head"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17875, -0.0275)
+mesh = ExtResource("5")
+
+[node name="LeverArm" type="MeshInstance3D" parent="Grandma"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 1.24, 0.2)
+mesh = ExtResource("6")
+
+[node name="Sign" type="MeshInstance3D" parent="."]
+mesh = ExtResource("7")
+
+[node name="Name" type="MeshInstance3D" parent="Sign"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0.255)
+material_override = ExtResource("10")
+mesh = SubResource("Name")
+
+[node name="LemonLeft" type="MeshInstance3D" parent="Sign"]
+transform = Transform3D(0.9800666, 0, -0.19866933, 0, 1, 0, 0.19866933, 0, 0.9800666, -0.66, 3.155, 0.2)
+mesh = ExtResource("8")
+
+[node name="LemonRight" type="MeshInstance3D" parent="Sign"]
+transform = Transform3D(0.9553365, 0, 0.29552022, 0, 1, 0, -0.29552022, 0, 0.9553365, 0.66, 3.155, 0.2)
+mesh = ExtResource("8")
+
+[node name="Tag" type="MeshInstance3D" parent="Sign"]
+transform = Transform3D(0.9961947, 0.08715574, 0, -0.08715574, 0.9961947, 0, 0, 0, 1, 0.004, 3.135, 0.22)
+material_override = SubResource("Paper")
+mesh = SubResource("Tag")
+
+[node name="Words" type="Label3D" parent="Sign/Tag"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.004)
+pixel_size = 0.0009
+modulate = Color(0.16, 0.08, 0.06, 1)
+outline_size = 0
+text = "ON A BREAK"
+font_size = 34
+
+[node name="ThirdLemon" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9210610, 0, 0.3894183, 0, 1, 0, -0.3894183, 0, 0.9210610, -1.0, 0, 0.62)
+mesh = ExtResource("9")
+
+[node name="Smoke" type="MeshInstance3D" parent="ThirdLemon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.048, 0.3, 0.14)
+cast_shadow = 0
+material_override = ExtResource("11")
+mesh = SubResource("Smoke")
+
+[node name="ScreenGlass" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0.9855848, 0.16918235, 0, -0.16918235, 0.9855848, 0, 1.42, 0.58)
+material_override = SubResource("Glass")
+mesh = SubResource("Screen")
+
+[node name="ScreenLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 1.2)
+light_color = Color(1, 0.8, 0.6, 1)
+light_energy = 0.55
+light_specular = 0.0
+omni_range = 2.2
+
+[node name="FaceLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 2.75, 1.25)
+light_color = Color(1, 0.64, 0.52, 1)
+light_energy = 1.5
+light_specular = 0.0
+omni_range = 2.4
+
+[node name="Solid" type="StaticBody3D" parent="."]
+
+[node name="Body" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+shape = SubResource("BodyShape")
+
+[node name="Lap" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.57, 0.85)
+shape = SubResource("LapShape")
+
+[node name="Crate" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 0.25, 0.62)
+shape = SubResource("CrateShape")

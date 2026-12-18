@@ -15,7 +15,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/ramp.tres" id="13_ecmkx"]
 [ext_resource type="Script" uid="uid://de2jn3jr4dmj4" path="res://scripts/levels/updraft.gd" id="14_85txp"]
 [ext_resource type="Script" uid="uid://dqnyw63q8843b" path="res://scripts/levels/liquids/liquid.gd" id="15_55cg5"]
-[ext_resource type="PackedScene" path="res://scenes/parts/arcade_cabinet.tscn" id="16_o6res"]
+[ext_resource type="PackedScene" path="res://scenes/parts/lemons_cabinet.tscn" id="16_o6res"]
 [ext_resource type="PackedScene" path="res://scenes/parts/tower_cabinet.tscn" id="16_tower"]
 [ext_resource type="PackedScene" path="res://scenes/parts/enemy_spot.tscn" id="18_4io48"]
 [ext_resource type="PackedScene" path="res://scenes/parts/boss_door.tscn" id="20_dpcd7"]
