@@ -1,0 +1,3 @@
+The rage tower, copied from A Totally Safe Tower by its tools/export_to_experilab.gd.
+Change it there and copy again: this folder is replaced each time.
+The cabinet's game: res://prototypes/tower/scenes/rage_arcade.tscn

@@ -315,7 +315,7 @@ func _vertigo_city_checks(lvl) -> void:
 	var look = lvl.get_node("VertigoCity")
 	var covers: Array = look.find_children("*", "CityCover", true, false)
 	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
-	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 74 and idle.is_empty(), [covers.size(), idle])
+	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 84 and idle.is_empty(), [covers.size(), idle])
 	# Only the look. Each building (x, height, z): its block is still there, a ray down its middle meets
 	# the roof, one from the street north of it its wall.
 	var wrong := []
@@ -387,17 +387,44 @@ func _vertigo_city_checks(lvl) -> void:
 		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(out * 4.5 + Vector3(0, under - 1.5, 0), out * 4.5 + Vector3(0, under + 1.0, 0), 1))
 		if absf(up.get("position", Vector3.INF).y - under) > 0.05:
 			wrong.append(["tongue", i, under, up.get("position")])
+	# The dig: its floor, both crate stacks, the long walls' tops, the toilet, the bridge from above; the planks lead out;
+	# the fossils are painted on walls that are there; the bright line round the hole is where the street really ends.
+	for at: Vector3 in [Vector3(32, -6, 0), Vector3(60, -6, -10), Vector3(50.5, 0, 0), Vector3(64.5, 1, 0), Vector3(40, 7, 6), Vector3(70, 7, -6),
+			Vector3(64, 4, -18.5), Vector3(52, 15, 5), Vector3(87, 0, 0), Vector3(60, 0, 15.5)]:
+		var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1, 0), at - Vector3(0, 1, 0), 1))
+		if absf(top.get("position", Vector3.INF).y - at.y) > 0.1:
+			wrong.append(["dig", at, top.get("position")])
+	var planks := []
+	for x: float in [58.0, 70.0, 82.0]:
+		planks.append(space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 2, 10), Vector3(x, -5.9, 10), 1)).get("position", Vector3.INF).y)
+	if not (planks[0] < planks[1] and planks[1] < planks[2] and planks[2] < 0.2):
+		wrong.append(["dig planks", planks])
+	var bones: String = (load("res://assets/shaders/city/fossils.gdshader") as Shader).code
+	var foot_at := Vector3(bones.get_slice("MIDDLE = ", 1).to_float(), bones.get_slice("FOOT = ", 1).to_float(), 0)
+	var tall := bones.get_slice("TALL = ", 1).to_float()
+	for z: float in [-6.0, 6.0]:
+		var there: Array = lvl.parts.filter(func(p): return p["size"].is_equal_approx(Vector3(44, tall, 1)) and p["xf"].origin.is_equal_approx(foot_at + Vector3(0, tall * 0.5, z)))
+		var side := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(45, 3, z - 2.0), Vector3(45, 3, z), 1))
+		if there.size() != 1 or absf(side.get("position", Vector3.INF).z - z + 0.5) > 0.1:
+			wrong.append(["dig wall", z, there.size(), side.get("position")])
+	for m: String in ["street_dig", "street_spire"]:
+		var hole: Vector4 = (load("res://assets/materials/city/%s.tres" % m) as ShaderMaterial).get_shader_parameter("hole")
+		for e: Array in [[Vector3(hole.x, 0, -10), Vector3(1, 0, 0)], [Vector3(hole.z, 0, -10), Vector3(-1, 0, 0)], [Vector3(46, 0, hole.y), Vector3(0, 0, 1)], [Vector3(46, 0, hole.w), Vector3(0, 0, -1)]]:
+			for way: float in [-0.1, 0.1]:
+				var y: float = space.intersect_ray(PhysicsRayQueryParameters3D.create(e[0] + e[1] * way + Vector3(0, 1, 0), e[0] + e[1] * way - Vector3(0, 8, 0), 1)).get("position", Vector3.INF).y
+				if absf(y - (0.0 if way < 0.0 else -6.0)) > 0.1:
+					wrong.append(["dig edge", m, e, way, y])
 	# Nobody in the baths can be stood on or shot: the look has nothing solid in it.
 	var solid: Array = look.find_children("*", "CollisionObject3D", true, false)
 	var glass := []
 	for ray in [[Vector3(-85, 20, 63), Vector3(-99, 20, 63)], [Vector3(-85, 30, 25), Vector3(-99, 30, 25)], [Vector3(-63, 20, 85), Vector3(-63, 20, 99)],
 			[Vector3(50, 45, 85), Vector3(50, 45, 99)], [Vector3(85, 45, 50), Vector3(99, 45, 50)],
-			[Vector3(-85, 50, -50), Vector3(-99, 50, -50)], [Vector3(-45, 30, -85), Vector3(-45, 30, -99)]]:
+			[Vector3(-85, 50, -50), Vector3(-99, 50, -50)], [Vector3(-45, 30, -85), Vector3(-45, 30, -99)], [Vector3(85, 30, -5), Vector3(99, 30, -5)]]:
 		glass.append(space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[0], ray[1], 1)).get("position", Vector3.ZERO))
-	_check("city look: the eighteen buildings, the lava spa, the terraces, the offices, the spire and the glass walls are solid where the squares were, and nothing else is", wrong.is_empty() and solid.is_empty() \
+	_check("city look: the eighteen buildings, the lava spa, the terraces, the offices, the spire, the dig and the glass walls are solid where the squares were, and nothing else is", wrong.is_empty() and solid.is_empty() \
 		and absf(glass[0].x + 90.0) < 0.1 and absf(glass[1].x + 90.0) < 0.1 and absf(glass[2].z - 88.0) < 0.1 \
 		and absf(glass[3].z - 88.0) < 0.1 and absf(glass[4].x - 90.0) < 0.1 \
-		and absf(glass[5].x + 90.0) < 0.1 and absf(glass[6].z + 88.0) < 0.1, [wrong, glass, solid])
+		and absf(glass[5].x + 90.0) < 0.1 and absf(glass[6].z + 88.0) < 0.1 and absf(glass[7].x - 90.0) < 0.1, [wrong, glass, solid])
 	# A block that two covers touch is taken whole: nothing of the old south wall is still drawn behind its
 	# glass (it was: the east glass, which cuts, only touched its end).
 	var wall: Array = lvl.parts.filter(func(p): return p["xf"].origin.distance_to(Vector3(64, 35, 88.5)) < 1.0)
@@ -923,15 +950,20 @@ func _arcade_checks() -> void:
 	var mu = root.get_node("Music")
 	var me = get_first_node_in_group("player")
 	var cabs := get_nodes_in_group("arcade_cabinets")
-	var cab = cabs[0] if cabs.size() == 1 else null
+	var named := func(t: String) -> Array: return cabs.filter(func(c): return c.title == t)
+	var cab = named.call("three lemons")[0] if named.call("three lemons").size() == 1 else null
+	var tower = named.call("a totally safe tower")[0] if named.call("a totally safe tower").size() == 1 else null
 	var arcade_rect: Rect2 = VG_ARCADE
 	var quiet := func(pos: Vector3) -> bool:   # (inside some quiet zone: an enemy spawner sends nothing there)
 		return get_nodes_in_group("quiet_zones").any(func(q): return q.global_position.distance_to(pos) < float(q.get("quiet_radius")))
-	_check("arcade: one machine in VERTIGO's arcade by the spawn, its own quiet zone, its prompt, its sounds on its own bus",
+	_check("arcade: two machines in VERTIGO's arcade by the spawn, the slot machine and the tower, far enough apart to walk between",
+		cabs.size() == 2 and cab != null and tower != null and arcade_rect.has_point(Vector2(tower.global_position.x, tower.global_position.z))
+		and tower.global_position.distance_to(cab.global_position) > 2.4, [cabs.size()])
+	_check("arcade: the slot machine has its own quiet zone, its prompt, its sounds on its own bus",
 		cab != null and arcade_rect.has_point(Vector2(cab.global_position.x, cab.global_position.z)) and quiet.call(cab.global_position)
 		and cab.interact_prompt().begins_with("play three lemons") and AudioServer.get_bus_index(cab._bus) > 0,
-		[cabs.size(), cab.global_position if cab != null else null])
-	if cab == null:
+		[cab.global_position if cab != null else null])
+	if cab == null or tower == null:
 		return
 	var save := "user://three_lemons_wallet.save"
 	var save_before: String = FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)"
@@ -963,6 +995,9 @@ func _arcade_checks() -> void:
 		in_ok and cab.playing and paused and me.at_machine and mu._hush_want == 1.0 and cab._layer.visible and g != idle
 		and not cab.wallet.read_only and int(g.m.credits) == w.coins and cab._view.size.is_equal_approx(cab._full_rect().size),
 		[in_ok, paused, me.at_machine, g.m.credits, w.coins])
+	var other_still: bool = tower.game.process_mode == Node.PROCESS_MODE_DISABLED and tower.viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS \
+		and AudioServer.is_bus_mute(AudioServer.get_bus_index(tower._bus))
+	_check("arcade: while you play one machine the other stands still and silent", other_still)
 	g.m.rng.seed = 1   # (the same spins every run: a random big win's long show once outlasted the wait)
 	g.m.ev_rng.seed = 1 + 7919
 	var before: int = w.coins
@@ -1034,6 +1069,76 @@ func _arcade_checks() -> void:
 		and (FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)") == save_before,
 		[paused, me.at_machine, AudioServer.get_bus_index(bus)])
 	w.coins = start
+	await _tower_machine_checks(tower, me)
+
+
+## The tower machine: A Totally Safe Tower (prototypes/tower, copied by its own project's
+## tools/export_to_experilab.gd) in a cabinet of its own shape. Nobody playing, it only shows the climb; played, its knight flies
+## though our world is paused (2D physics too); its own pause stops only itself; Esc leaves.
+func _tower_machine_checks(cab, me) -> void:
+	var save := "user://tower_rage.cfg"
+	var save_before: String = FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)"
+	var mu = root.get_node("Music")
+	var w = root.get_node("Wallet")
+	var coins: int = w.coins
+	var idle = cab.game
+	_check("tower machine: its own body (a lit name and no slot machine's panel), its game on its glass, its prompt; idle it only shows the climb",
+		cab.has_node("NameBig") and not cab.has_node("%LitPanel") and cab._screen.material_override.albedo_texture == cab.viewport.get_texture()
+		and cab.interact_prompt().begins_with("play a totally safe tower") and cab.wallet.read_only and idle.idle and idle._tower._time == 0.0,
+		[cab.interact_prompt(), cab.wallet.read_only, idle.idle])
+	me.global_position = Vector3(0, 0.1, 82)
+	await _frames(3)
+	var far_off: bool = not idle._tower.can_process() and not idle._tower._player.can_process()
+	me.global_position = cab.global_position + cab.global_basis.z * 1.9 + Vector3.UP * 0.1
+	await _frames(3)
+	_check("tower machine: from the street it costs nothing; inside the arcade its screen runs", far_off and idle._tower.can_process(), [far_off])
+	cab.interact(me)
+	var in_ok: bool = await _until(func(): return not cab._entering)
+	var g = cab.game
+	var tw = g._tower
+	await _until(func(): return tw._player.is_standing())
+	var from: Vector2 = tw._player.global_position
+	await _pull_machine(cab, Vector2(320, 200), Vector2(295, 260))
+	var flew: bool = await _until(func(): return tw._player.global_position.distance_to(from) > 20.0, 120)
+	_check("tower machine: E plays it with our world paused; a pull of the mouse flings the knight",
+		in_ok and paused and me.at_machine and g != idle and flew and mu._hush_want == 1.0, [in_ok, paused, flew, tw._player.global_position - from])
+	tw._hud._pause_btn.pressed.emit()
+	await _frames(2)
+	var at: Vector2 = tw._player.global_position
+	await _frames(20)
+	var held: bool = tw._hud._pause_panel.visible and tw._player.global_position == at and paused
+	await _press(KEY_ESCAPE)   # closes its pause
+	var on_again: bool = await _until(func(): return tw._player.global_position != at or tw._player.is_standing(), 60)
+	on_again = on_again and cab.playing and not cab._leaving and not tw._hud._pause_panel.visible
+	_check("tower machine: its own pause holds it in mid-air and lets go again; our world stays paused", held and on_again and paused, [held, on_again])
+	await _press(KEY_ESCAPE)   # leaves
+	var out_ok: bool = await _until(func(): return not cab.playing)
+	_check("tower machine: Esc leaves: back in the world (unpaused, hurtable, music up, time and sight as before), no coins moved, one player in the game, its save not touched by a test",
+		out_ok and not paused and not me.at_machine and mu._hush_want == 0.0 and Engine.time_scale == 1.0 and cab.wallet.read_only and w.coins == coins
+		and not root.get_node("Pause").is_open and get_nodes_in_group("player") == [me]
+		and (FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)") == save_before,
+		[out_ok, paused, me.at_machine, Engine.time_scale, get_nodes_in_group("player").size()])
+
+
+## A real pull of the mouse on the machine you're playing, between two spots of its game's picture.
+func _pull_machine(cab, a: Vector2, b: Vector2) -> void:
+	var r: Rect2 = cab._view.get_global_rect()
+	var spot := func(p: Vector2) -> Vector2:
+		return cab._view.get_viewport().get_screen_transform() * (r.position + p * r.size / cab.viewport.get_visible_rect().size)
+	for i in 10:
+		var e: InputEventMouse
+		if i == 0 or i == 9:
+			e = InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = i == 0
+		else:
+			e = InputEventMouseMotion.new()
+			e.relative = ((spot.call(b) as Vector2) - (spot.call(a) as Vector2)) / 8.0
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT if i < 9 else 0
+		e.position = spot.call(a.lerp(b, clampf(i / 8.0, 0.0, 1.0)))
+		e.global_position = e.position
+		Input.parse_input_event(e)
+		await process_frame
 
 
 ## The HUD overhaul: parts that don't change fade, changes bring them back, "always show"

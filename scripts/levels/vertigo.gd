@@ -22,7 +22,7 @@ extends HubLevel
 ## there for bosses that don't exist yet.
 ## By the spawn: the Real Estate Consultant, in his booth (the first NPC; see Consultant).
 ## Behind the spawn, through the arch in the south wall: the leprechaun park (see LeprechaunPark).
-## Across the street from the Consultant: the arcade, a machine that plays THREE LEMONS on your coins (see ArcadeCabinet).
+## Across the street from the Consultant: the arcade, a machine that plays THREE LEMONS on your coins and one that plays A Totally Safe Tower (see ArcadeCabinet).
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up
 ## every climb. Heights follow the player: jump + grab 3.2 m, double jump + grab 4.5 m.
 

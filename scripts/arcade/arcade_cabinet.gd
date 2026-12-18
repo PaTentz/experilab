@@ -1,11 +1,11 @@
 class_name ArcadeCabinet
 extends Node3D
-## An arcade machine: a cabinet whose screen runs a whole game (THREE LEMONS first), betting
-## your coins. Walk up, press E (interact): the screen grows until it fills yours and you play;
+## An arcade machine: a cabinet whose screen runs a whole game. THREE LEMONS bets your coins; A Totally
+## Safe Tower has no money in it. Walk up, press E (interact): the screen grows until it fills yours and you play;
 ## the game's own way out shrinks it back onto the cabinet (THREE LEMONS: Esc, then WALK AWAY; a
 ## pad's back button is Esc, and once more walks away).
 ##   - its screen shows the game live when you're near (further off it keeps its last
-##     picture and costs nothing);
+##     picture and costs nothing), and stands still and silent while you play another machine;
 ##   - you bet your real coins (Wallet, through ArcadeWallet); nobody playing, it only looks;
 ##   - offline the world pauses while you play; online it goes on around you: you stand still
 ##     at the machine and nothing can hurt you (Player.at_machine);
@@ -14,7 +14,8 @@ extends Node3D
 ##   - no enemy appears near it (quiet_zones).
 ## A game fits a cabinet when it: takes `wallet` (set before it's added), says `closed` when
 ## you leave, keeps running while the world is paused, and is drawn for a 1280 x 720 screen.
-## A new game is a new cabinet: setup(scene path, title, colour).
+## A new game is a new cabinet: setup(scene path, title, colour). A cabinet of its own shape is its own
+## scene with this script (scenes/parts/tower_cabinet.tscn): all it needs is a %ScreenGlass.
 
 const CANVAS := Vector2i(1280, 720)   ## the size every cabinet game is drawn for (letterboxed to fit yours)
 
@@ -31,6 +32,8 @@ const CANVAS := Vector2i(1280, 720)   ## the size every cabinet game is drawn fo
 @export var title := ""                      ## its name on the marquee and in the prompt ("three lemons")
 @export var neon := Color(1.0, 0.85, 0.2)    ## the marquee's colour
 @export_group("")
+
+static var _built_in := -1           ## the frame an idle game was last built in: the machines take turns, a frame each
 
 var playing := false                 ## you're at it (from the press to the end of the shrink back)
 var game: Node                       ## the game on the screen (idle: one that only looks)
@@ -231,21 +234,24 @@ func _on_node_added(n: Node) -> void:
 
 
 func _process(_delta: float) -> void:
-	if game == null and not playing and not _broken and game_path != "" \
+	if game == null and not playing and not _broken and game_path != "" and _built_in != Engine.get_process_frames() \
 			and ResourceLoader.load_threaded_get_status(game_path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		_built_in = Engine.get_process_frames()
 		_load_game(true)
 	var me := Players.local()
 	var d := global_position.distance_to(me.global_position) if me != null else INF
 	if playing:   # (one rule while you play: the screen draws every frame)
 		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if not playing and is_instance_valid(game):
-		var near := d < live_distance
+		var near := d < live_distance and not me.at_machine   # (at another machine: you can't see this one)
 		game.process_mode = Node.PROCESS_MODE_ALWAYS if near else Node.PROCESS_MODE_DISABLED
 		if near:
 			viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		elif viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
 			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var loud := volume if playing else idle_volume * clampf(1.0 - d / maxf(hear_distance, 0.1), 0.0, 1.0)
+	if not playing and me != null and me.at_machine:
+		loud = 0.0
 	loud *= Sfx.volume if Sfx.enabled else 0.0
 	var bi := AudioServer.get_bus_index(_bus)
 	if bi > 0:
@@ -369,16 +375,19 @@ func _build_overlay() -> void:
 ## A lacquered cabinet facing +Z (turn the node to face the room): base, control deck with
 ## buttons, the screen tipped back a little, a lit marquee with the title, a lever on the right.
 ## Its body is the scene (scenes/parts/arcade_cabinet.tscn: edit it there). Here: its screen shows
-## its game, its name on the marquee, its lit panel in its neon colour.
+## its game, its name on the marquee, its lit panel in its neon colour (a scene without those two wears its own name).
 func _body_parts() -> void:
 	_screen = %ScreenGlass
 	var sc := (_screen.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
 	sc.albedo_texture = viewport.get_texture()
 	_screen.material_override = sc
-	var mq := %Marquee as Label3D
-	mq.text = title.to_upper()
-	mq.outline_modulate = neon.darkened(0.55)
-	var panel := %LitPanel as MeshInstance3D
+	var mq := get_node_or_null("%Marquee") as Label3D
+	if mq != null:
+		mq.text = title.to_upper()
+		mq.outline_modulate = neon.darkened(0.55)
+	var panel := get_node_or_null("%LitPanel") as MeshInstance3D
+	if panel == null:
+		return
 	var lit := (panel.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
 	lit.albedo_color = neon.darkened(0.5)
 	lit.emission = neon

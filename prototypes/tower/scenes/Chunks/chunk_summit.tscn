@@ -1,0 +1,640 @@
+[gd_scene format=4]
+
+[ext_resource type="Texture2D" path="res://prototypes/tower/assets/sprites/world_tileset.png" id="2_j8emc"]
+[ext_resource type="Texture2D" path="res://prototypes/tower/assets/sprites/world_tileset22.png" id="3_6dxb3"]
+[ext_resource type="PackedScene" path="res://prototypes/tower/scenes/coin.tscn" id="4_j8emc"]
+[ext_resource type="Texture2D" path="res://prototypes/tower/assets/sprites/platforms.png" id="5_plats"]
+[ext_resource type="Script" path="res://prototypes/tower/scripts/goal.gd" id="6_goal"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_tqwnr"]
+texture = ExtResource("2_j8emc")
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+5:0/0 = 0
+6:0/0 = 0
+7:0/0 = 0
+8:0/0 = 0
+9:0/0 = 0
+10:0/0 = 0
+11:0/0 = 0
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+4:1/0 = 0
+5:1/0 = 0
+6:1/0 = 0
+7:1/0 = 0
+8:1/0 = 0
+9:1/0 = 0
+10:1/0 = 0
+11:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+4:2/0 = 0
+5:2/0 = 0
+6:2/0 = 0
+7:2/0 = 0
+8:2/0 = 0
+9:2/0 = 0
+10:2/0 = 0
+11:2/0 = 0
+0:3/0 = 0
+1:3/0 = 0
+2:3/0 = 0
+5:3/0 = 0
+6:3/0 = 0
+7:3/0 = 0
+8:3/0 = 0
+9:3/0 = 0
+0:4/0 = 0
+1:4/0 = 0
+2:4/0 = 0
+3:4/0 = 0
+4:4/0 = 0
+5:4/0 = 0
+6:4/0 = 0
+7:4/0 = 0
+8:4/0 = 0
+9:4/0 = 0
+0:5/0 = 0
+1:5/0 = 0
+2:5/0 = 0
+3:5/0 = 0
+4:5/0 = 0
+5:5/0 = 0
+6:5/0 = 0
+7:5/0 = 0
+8:5/0 = 0
+1:6/0 = 0
+2:6/0 = 0
+3:6/0 = 0
+4:6/0 = 0
+5:6/0 = 0
+6:6/0 = 0
+7:6/0 = 0
+8:6/0 = 0
+0:7/0 = 0
+1:7/0 = 0
+3:7/0 = 0
+5:7/0 = 0
+6:7/0 = 0
+7:7/0 = 0
+8:7/0 = 0
+0:8/0 = 0
+1:8/0 = 0
+2:8/0 = 0
+3:8/0 = 0
+4:8/0 = 0
+5:8/0 = 0
+6:8/0 = 0
+7:8/0 = 0
+8:8/0 = 0
+0:9/0 = 0
+1:9/0 = 0
+2:9/0 = 0
+3:9/0 = 0
+4:9/0 = 0
+5:9/0 = 0
+6:9/0 = 0
+7:9/0 = 0
+0:10/0 = 0
+1:10/0 = 0
+2:10/0 = 0
+3:10/0 = 0
+4:10/0 = 0
+6:10/0 = 0
+0:11/0 = 0
+1:11/0 = 0
+2:11/0 = 0
+3:11/0 = 0
+4:11/0 = 0
+5:11/0 = 0
+0:12/0 = 0
+1:12/0 = 0
+2:12/0 = 0
+3:12/0 = 0
+4:12/0 = 0
+0:13/0 = 0
+1:13/0 = 0
+2:13/0 = 0
+3:13/0 = 0
+4:13/0 = 0
+5:13/0 = 0
+0:14/0 = 0
+1:14/0 = 0
+2:14/0 = 0
+3:14/0 = 0
+4:14/0 = 0
+0:15/0 = 0
+1:15/0 = 0
+2:15/0 = 0
+3:15/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ooq0x"]
+texture = ExtResource("3_6dxb3")
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+5:0/0 = 0
+6:0/0 = 0
+7:0/0 = 0
+8:0/0 = 0
+9:0/0 = 0
+10:0/0 = 0
+11:0/0 = 0
+13:0/0 = 0
+13:0/0/terrain_set = 0
+13:0/0/terrain = 0
+13:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+13:0/0/terrains_peering_bit/right_side = 0
+13:0/0/terrains_peering_bit/bottom_right_corner = 0
+13:0/0/terrains_peering_bit/bottom_side = 0
+14:0/0 = 0
+14:0/0/terrain_set = 0
+14:0/0/terrain = 0
+14:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+14:0/0/terrains_peering_bit/right_side = 0
+14:0/0/terrains_peering_bit/bottom_right_corner = 0
+14:0/0/terrains_peering_bit/bottom_side = 0
+14:0/0/terrains_peering_bit/bottom_left_corner = 0
+14:0/0/terrains_peering_bit/left_side = 0
+15:0/0 = 0
+15:0/0/terrain_set = 0
+15:0/0/terrain = 0
+15:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+15:0/0/terrains_peering_bit/bottom_side = 0
+15:0/0/terrains_peering_bit/bottom_left_corner = 0
+15:0/0/terrains_peering_bit/left_side = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+4:1/0 = 0
+5:1/0 = 0
+6:1/0 = 0
+7:1/0 = 0
+8:1/0 = 0
+9:1/0 = 0
+10:1/0 = 0
+11:1/0 = 0
+13:1/0 = 0
+13:1/0/terrain_set = 0
+13:1/0/terrain = 0
+13:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+13:1/0/terrains_peering_bit/right_side = 0
+13:1/0/terrains_peering_bit/bottom_right_corner = 0
+13:1/0/terrains_peering_bit/bottom_side = 0
+13:1/0/terrains_peering_bit/top_side = 0
+13:1/0/terrains_peering_bit/top_right_corner = 0
+14:1/0 = 0
+14:1/0/terrain_set = 0
+14:1/0/terrain = 0
+14:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+14:1/0/terrains_peering_bit/right_side = 0
+14:1/0/terrains_peering_bit/bottom_right_corner = 0
+14:1/0/terrains_peering_bit/bottom_side = 0
+14:1/0/terrains_peering_bit/bottom_left_corner = 0
+14:1/0/terrains_peering_bit/left_side = 0
+14:1/0/terrains_peering_bit/top_left_corner = 0
+14:1/0/terrains_peering_bit/top_side = 0
+14:1/0/terrains_peering_bit/top_right_corner = 0
+15:1/0 = 0
+15:1/0/terrain_set = 0
+15:1/0/terrain = 0
+15:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+15:1/0/terrains_peering_bit/bottom_side = 0
+15:1/0/terrains_peering_bit/bottom_left_corner = 0
+15:1/0/terrains_peering_bit/left_side = 0
+15:1/0/terrains_peering_bit/top_left_corner = 0
+15:1/0/terrains_peering_bit/top_side = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+4:2/0 = 0
+5:2/0 = 0
+6:2/0 = 0
+7:2/0 = 0
+8:2/0 = 0
+9:2/0 = 0
+10:2/0 = 0
+11:2/0 = 0
+13:2/0 = 0
+13:2/0/terrain_set = 0
+13:2/0/terrain = 0
+13:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+13:2/0/terrains_peering_bit/right_side = 0
+13:2/0/terrains_peering_bit/top_side = 0
+13:2/0/terrains_peering_bit/top_right_corner = 0
+14:2/0 = 0
+14:2/0/terrain_set = 0
+14:2/0/terrain = 0
+14:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+14:2/0/terrains_peering_bit/right_side = 0
+14:2/0/terrains_peering_bit/left_side = 0
+14:2/0/terrains_peering_bit/top_left_corner = 0
+14:2/0/terrains_peering_bit/top_side = 0
+14:2/0/terrains_peering_bit/top_right_corner = 0
+15:2/0 = 0
+15:2/0/terrain_set = 0
+15:2/0/terrain = 0
+15:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+15:2/0/terrains_peering_bit/left_side = 0
+15:2/0/terrains_peering_bit/top_left_corner = 0
+15:2/0/terrains_peering_bit/top_side = 0
+0:3/0 = 0
+1:3/0 = 0
+2:3/0 = 0
+5:3/0 = 0
+6:3/0 = 0
+7:3/0 = 0
+8:3/0 = 0
+9:3/0 = 0
+0:4/0 = 0
+1:4/0 = 0
+2:4/0 = 0
+3:4/0 = 0
+4:4/0 = 0
+5:4/0 = 0
+6:4/0 = 0
+7:4/0 = 0
+8:4/0 = 0
+9:4/0 = 0
+14:4/0 = 0
+14:4/0/terrain_set = 0
+14:4/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 0.8992939, -8, 0.91372967)
+0:5/0 = 0
+1:5/0 = 0
+2:5/0 = 0
+3:5/0 = 0
+4:5/0 = 0
+5:5/0 = 0
+6:5/0 = 0
+7:5/0 = 0
+8:5/0 = 0
+14:5/0 = 0
+14:5/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 0.8992939, -8, 0.91372967)
+1:6/0 = 0
+2:6/0 = 0
+3:6/0 = 0
+4:6/0 = 0
+5:6/0 = 0
+6:6/0 = 0
+7:6/0 = 0
+8:6/0 = 0
+0:7/0 = 0
+1:7/0 = 0
+3:7/0 = 0
+5:7/0 = 0
+6:7/0 = 0
+7:7/0 = 0
+8:7/0 = 0
+0:8/0 = 0
+1:8/0 = 0
+2:8/0 = 0
+3:8/0 = 0
+4:8/0 = 0
+5:8/0 = 0
+6:8/0 = 0
+7:8/0 = 0
+8:8/0 = 0
+0:9/0 = 0
+1:9/0 = 0
+2:9/0 = 0
+3:9/0 = 0
+4:9/0 = 0
+5:9/0 = 0
+6:9/0 = 0
+7:9/0 = 0
+0:10/0 = 0
+1:10/0 = 0
+2:10/0 = 0
+3:10/0 = 0
+4:10/0 = 0
+6:10/0 = 0
+0:11/0 = 0
+1:11/0 = 0
+2:11/0 = 0
+3:11/0 = 0
+4:11/0 = 0
+5:11/0 = 0
+0:12/0 = 0
+1:12/0 = 0
+2:12/0 = 0
+3:12/0 = 0
+4:12/0 = 0
+0:13/0 = 0
+1:13/0 = 0
+2:13/0 = 0
+3:13/0 = 0
+4:13/0 = 0
+5:13/0 = 0
+0:14/0 = 0
+1:14/0 = 0
+2:14/0 = 0
+3:14/0 = 0
+4:14/0 = 0
+0:15/0 = 0
+1:15/0 = 0
+2:15/0 = 0
+3:15/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_umcob"]
+physics_layer_0/collision_layer = 1
+terrain_set_0/mode = 0
+terrain_set_0/terrain_0/name = "Merging Blocks 0"
+terrain_set_0/terrain_0/color = Color(0.60385585, 0.00075517147, 0.695294, 1)
+sources/0 = SubResource("TileSetAtlasSource_tqwnr")
+sources/1 = SubResource("TileSetAtlasSource_ooq0x")
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_goal"]
+size = Vector2(24, 40)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_flagglow"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p16"]
+size = Vector2(16, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p32"]
+size = Vector2(32, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p48"]
+size = Vector2(48, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p64"]
+size = Vector2(64, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p80"]
+size = Vector2(80, 8)
+
+[node name="Chunk_Summit" type="Node2D" unique_id=305848011]
+
+[node name="BottomMarker" type="Marker2D" parent="." unique_id=317040599]
+
+[node name="TopMarker" type="Marker2D" parent="." unique_id=1263453821]
+position = Vector2(0, -320)
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=2056328601]
+tile_map_data = PackedByteArray("AAANAPv/AQAOAAEAAAANAPz/AQAOAAEAAAANAP3/AQAOAAEAAAANAP7/AQAOAAIAAAAOAPv/AQAOAAEAAAAOAPz/AQAOAAEAAAAOAP3/AQAOAAEAAAAOAP7/AQAOAAIAAAAPAPv/AQAOAAAAAAAPAPz/AQAOAAEAAAAPAP3/AQAOAAEAAAAPAP7/AQAOAAIAAAD9/+z/AQAOAAEAAAD9/+3/AQAOAAEAAAD9/+7/AQAOAAEAAAD9/+//AQAOAAEAAAD9//D/AQAOAAEAAAD9//H/AQAOAAEAAAD9//L/AQAOAAEAAAD9//P/AQAOAAEAAAD9//T/AQAOAAEAAAD9//X/AQAOAAEAAAD9//b/AQAOAAEAAAD9//f/AQAOAAEAAAD9//v/AQAOAAEAAAD9//z/AQAOAAEAAAD9//3/AQAOAAEAAAD9//7/AQAOAAEAAAD+/+z/AQAOAAEAAAD+/+3/AQAOAAEAAAD+/+7/AQAOAAEAAAD+/+//AQAOAAEAAAD+//D/AQAOAAEAAAD+//H/AQAOAAEAAAD+//L/AQAOAAEAAAD+//P/AQAOAAEAAAD+//T/AQAOAAEAAAD+//X/AQAOAAEAAAD+//b/AQAOAAEAAAD+//f/AQAOAAEAAAD+//v/AQAOAAEAAAD+//z/AQAOAAEAAAD+//3/AQAOAAEAAAD+//7/AQAOAAEAAAD//+3/AQAPAAEAAAD//+7/AQAPAAEAAAD//+//AQAPAAEAAAD///D/AQAPAAEAAAD///H/AQAPAAEAAAD///L/AQAPAAEAAAD///P/AQAPAAEAAAD///T/AQAPAAEAAAD///X/AQAPAAEAAAD///b/AQAPAAEAAAD///f/AQAPAAEAAAD///v/AQAOAAEAAAD///z/AQAOAAEAAAD///3/AQAOAAEAAAD///7/AQAOAAEAAAAMAOz/AQAOAAIAAAANAOz/AQAOAAEAAAANAO3/AQAOAAEAAAANAO7/AQAOAAEAAAANAO//AQAOAAEAAAANAPD/AQAOAAEAAAANAPH/AQANAAEAAAANAPL/AQANAAEAAAAOAOz/AQAPAAEAAAAOAO3/AQAOAAEAAAAOAO7/AQAOAAEAAAAOAO//AQAOAAEAAAAOAPD/AQAOAAEAAAAOAPH/AQAOAAEAAAAOAPL/AQAOAAEAAAAOAPP/AQAOAAEAAAAOAPT/AQAOAAEAAAAOAPX/AQAOAAEAAAAOAPb/AQAOAAEAAAAOAPf/AQAOAAEAAAAOAPj/AQAPAAEAAAAOAPn/AQAPAAEAAAAOAPr/AQAPAAEAAAALAOz/AQANAAIAAAD///j/AQAPAAEAAAD///n/AQAPAAEAAAD///r/AQAPAAEAAAD+//r/AQAOAAEAAAD+//n/AQAOAAEAAAD+//j/AQAOAAEAAAD9//j/AQAOAAEAAAD9//n/AQAOAAEAAAD9//r/AQAOAAEAAAD//+z/AQAPAAEAAAANAPP/AQANAAEAAAANAPT/AQANAAEAAAANAPX/AQANAAEAAAANAPb/AQANAAEAAAANAPf/AQANAAEAAAANAPj/AQANAAEAAAANAPn/AQANAAEAAAANAPr/AQANAAEAAAAAAO//AAAAAAEAAAAAAPT/AQAOAAEAAAABAPT/AQAOAAEAAAAMAPf/AQAOAAEAAAALAPf/AQAOAAEAAAACAPT/AQAOAAEAAAD9////AQANAAEAAAANAP//AQANAAEAAAAPAP//AQAPAAEAAAD/////AQAPAAEAAAD+////AQAOAAEAAAAOAP//AQAOAAEAAAAPAOz/AQAPAAEAAAAPAO3/AQAPAAEAAAAPAO7/AQAPAAEAAAAPAO//AQAPAAEAAAAPAPD/AQAPAAEAAAAPAPH/AQAPAAEAAAAPAPL/AQAPAAEAAAAPAPP/AQAPAAEAAAAPAPT/AQAPAAEAAAAPAPX/AQAPAAEAAAAPAPb/AQAPAAEAAAAPAPf/AQAPAAEAAAAPAPj/AQAPAAEAAAAPAPr/AQAPAAEAAAAPAPn/AQAPAAEAAAA=")
+tile_set = SubResource("TileSet_umcob")
+
+[node name="Goal" type="Area2D" parent="." unique_id=2103745701]
+collision_mask = 2
+script = ExtResource("6_goal")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Goal" unique_id=2103745702]
+position = Vector2(104, -336)
+shape = SubResource("RectangleShape2D_goal")
+
+[node name="FlagSprite" type="Sprite2D" parent="Goal" unique_id=2103745703]
+position = Vector2(104, -336)
+
+[node name="FlagLight" type="PointLight2D" parent="Goal" unique_id=2103745790]
+position = Vector2(104, -336)
+color = Color(1, 0.8, 0.45, 1)
+energy = 1.3
+texture_scale = 1.2
+
+[node name="FlagGlow" type="Sprite2D" parent="Goal" unique_id=2103745791]
+modulate = Color(1, 0.75, 0.35, 0.45)
+material = SubResource("CanvasItemMaterial_flagglow")
+position = Vector2(104, -336)
+scale = Vector2(3, 3)
+
+[node name="Coins" type="Node2D" parent="." unique_id=62433013]
+
+[node name="Coin" parent="Coins" unique_id=612850623 instance=ExtResource("4_j8emc")]
+position = Vector2(129, -120)
+
+[node name="Coin2" parent="Coins" unique_id=1636102483 instance=ExtResource("4_j8emc")]
+position = Vector2(50, -137)
+
+[node name="Coin3" parent="Coins" unique_id=969347049 instance=ExtResource("4_j8emc")]
+position = Vector2(166, -217)
+
+[node name="Platform_Green_1" type="AnimatableBody2D" parent="." unique_id=1035813882]
+position = Vector2(9, -75)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_1" unique_id=556782419]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(0, 0, 16, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_1" unique_id=51535656]
+shape = SubResource("RectangleShape2D_p16")
+one_way_collision = true
+
+[node name="Platform_Green_13" type="AnimatableBody2D" parent="." unique_id=799564489]
+position = Vector2(199, -76)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_13" unique_id=226725668]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(0, 0, 16, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_13" unique_id=708108641]
+shape = SubResource("RectangleShape2D_p16")
+one_way_collision = true
+
+[node name="Platform_Green_14" type="AnimatableBody2D" parent="." unique_id=1254486901]
+position = Vector2(117, -206)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_14" unique_id=1858982616]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(0, 0, 16, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_14" unique_id=104504163]
+shape = SubResource("RectangleShape2D_p16")
+one_way_collision = true
+
+[node name="Platform_Green_15" type="AnimatableBody2D" parent="." unique_id=544275799]
+position = Vector2(161, -246)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_15" unique_id=796261732]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(0, 0, 16, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_15" unique_id=693315305]
+shape = SubResource("RectangleShape2D_p16")
+one_way_collision = true
+
+[node name="Platform_Green_17" type="AnimatableBody2D" parent="." unique_id=1947316229]
+position = Vector2(201, -217)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_17" unique_id=653876906]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(0, 0, 16, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_17" unique_id=1644296219]
+shape = SubResource("RectangleShape2D_p16")
+one_way_collision = true
+
+[node name="Platform_Green_18" type="AnimatableBody2D" parent="." unique_id=812374548]
+position = Vector2(39, -275)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_18" unique_id=245557551]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(0, 0, 16, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_18" unique_id=969610597]
+shape = SubResource("RectangleShape2D_p16")
+one_way_collision = true
+
+[node name="Platform_Green_2" type="AnimatableBody2D" parent="." unique_id=1967682231]
+position = Vector2(96, -27)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_2" unique_id=863578416]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(16, 0, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_2" unique_id=1541234535]
+shape = SubResource("RectangleShape2D_p32")
+one_way_collision = true
+
+[node name="Platform_Green_7" type="AnimatableBody2D" parent="." unique_id=1299556102]
+position = Vector2(138, -99)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_7" unique_id=2134412451]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(16, 0, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_7" unique_id=1063369108]
+shape = SubResource("RectangleShape2D_p32")
+one_way_collision = true
+
+[node name="Platform_Green_8" type="AnimatableBody2D" parent="." unique_id=824686215]
+position = Vector2(61, -107)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_8" unique_id=1526780086]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(16, 0, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_8" unique_id=180192557]
+shape = SubResource("RectangleShape2D_p32")
+one_way_collision = true
+
+[node name="Platform_Green_9" type="AnimatableBody2D" parent="." unique_id=1937568273]
+position = Vector2(108, -146)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_9" unique_id=1957280558]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(16, 0, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_9" unique_id=1569887312]
+shape = SubResource("RectangleShape2D_p32")
+one_way_collision = true
+
+[node name="Platform_Green_10" type="AnimatableBody2D" parent="." unique_id=575948904]
+position = Vector2(170, -179)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_10" unique_id=1598709871]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(16, 0, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_10" unique_id=1961056918]
+shape = SubResource("RectangleShape2D_p32")
+one_way_collision = true
+
+[node name="Platform_Green_16" type="AnimatableBody2D" parent="." unique_id=1880053811]
+position = Vector2(170, -179)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_16" unique_id=1532359733]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(16, 0, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_16" unique_id=1964906150]
+shape = SubResource("RectangleShape2D_p32")
+one_way_collision = true
+
+[node name="Platform_Green_11" type="AnimatableBody2D" parent="." unique_id=1598896431]
+position = Vector2(72, -232)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_11" unique_id=2076656443]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(16, 0, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_11" unique_id=1700834173]
+shape = SubResource("RectangleShape2D_p32")
+one_way_collision = true
+
+[node name="Platform_Green_12" type="AnimatableBody2D" parent="." unique_id=375704885]
+position = Vector2(124, -271)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_12" unique_id=609087962]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(16, 0, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_12" unique_id=759948208]
+shape = SubResource("RectangleShape2D_p32")
+one_way_collision = true
+
+[node name="Platform_Green_3" type="AnimatableBody2D" parent="." unique_id=755325858]
+position = Vector2(183, -28)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_3" unique_id=1488325921]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(48, 0, 48, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_3" unique_id=319115076]
+shape = SubResource("RectangleShape2D_p48")
+one_way_collision = true
+
+[node name="Platform_Green_6" type="AnimatableBody2D" parent="." unique_id=1333293948]
+position = Vector2(25, -28)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_6" unique_id=923697730]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(48, 0, 48, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_6" unique_id=1737113482]
+shape = SubResource("RectangleShape2D_p48")
+one_way_collision = true
+
+[node name="Platform_Green_4" type="AnimatableBody2D" parent="." unique_id=1706668559]
+position = Vector2(175, -297)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_4" unique_id=1617074147]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(96, 0, 64, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_4" unique_id=949263827]
+shape = SubResource("RectangleShape2D_p64")
+one_way_collision = true
+
+[node name="Platform_Green_5" type="AnimatableBody2D" parent="." unique_id=878564256]
+position = Vector2(41, -300)
+
+[node name="Sprite2D" type="Sprite2D" parent="Platform_Green_5" unique_id=416096240]
+texture = ExtResource("5_plats")
+region_enabled = true
+region_rect = Rect2(160, 0, 80, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform_Green_5" unique_id=1244678532]
+shape = SubResource("RectangleShape2D_p80")
+one_way_collision = true

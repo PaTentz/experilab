@@ -14,6 +14,7 @@ written into the level's code. scenes/parts/ holds them.
 | Candle wheel | scenes/props/candle_wheel.tscn | An iron wheel of candles on a chain: hook it, stand on it. |
 | Iron gate | scenes/props/iron_gate.tscn | Bars across a way; goes up on the LevelEvent you name. |
 | Arcade cabinet | arcade_cabinet.tscn (ArcadeCabinet) | `game_path` (the game's scene), `title` (its marquee), `neon` (the marquee's colour). |
+| Tower cabinet | tower_cabinet.tscn (ArcadeCabinet) | The same machine in a body of its own: A Totally Safe Tower. Its body is made by `tools/tower_cabinet.gd`, its colors are in `assets/materials/arcade/`. Another machine with its own shape: a scene with the ArcadeCabinet script and a `%ScreenGlass`; `%Marquee` and `%LitPanel` only if it wants its name and color put on. |
 | The Consultant | consultant.tscn (Consultant) | Where he stands and faces. |
 | Player start | player_start.tscn (PlayerStart) | Where you appear in the level (and come back when no checkpoint is yours), facing the arrow. Wins over the level's own spawn numbers; one per level. |
 | Sign | sign.tscn (a Label3D) | `text`, `font_size`, `modulate` (its colour), `billboard` (turns to face you). Text floating where you put it. |
@@ -28,6 +29,14 @@ and movers in docs/hazards.md, liquids in docs/liquids.md, the pieces themselves
 docs/level_pieces.md.
 
 Not a part yet: an NPC spot (it waits for the shared NPC base).
+
+**The arcade's games** are copies of their own projects (change them there, never here), then run
+Godot once with `--headless --path . --import`:
+- THREE LEMONS (`prototypes/three_lemons`): `bash tools/sync_three_lemons.sh`.
+- A Totally Safe Tower (`prototypes/tower`): from its project (`../ATotallySafeTower-Game`),
+  `Godot --headless --path . -s tools/export_to_experilab.gd -- "<this folder>"`.
+Each keeps its own save (`user://three_lemons_wallet.save`, `user://tower_rage.cfg`). While you play one
+machine the others stand still and silent.
 
 **How they work**
 - **Under a piece:** a part (or a light, a zone) placed under a level piece stays where it is

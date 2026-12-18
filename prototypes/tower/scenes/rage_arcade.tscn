@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://prototypes/tower/scripts/rage/rage_arcade.gd" id="1_host"]
+[ext_resource type="PackedScene" path="res://prototypes/tower/scenes/rage.tscn" id="2_tower"]
+
+[node name="RageArcade" type="Node"]
+script = ExtResource("1_host")
+tower_scene = ExtResource("2_tower")

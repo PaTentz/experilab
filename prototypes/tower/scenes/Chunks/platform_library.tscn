@@ -1,0 +1,248 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://prototypes/tower/assets/sprites/platforms.png" id="1_plt"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_16"]
+size = Vector2(16, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_32"]
+size = Vector2(32, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_48"]
+size = Vector2(48, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_64"]
+size = Vector2(64, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_80"]
+size = Vector2(80, 8)
+
+[node name="PlatformLibrary" type="Node2D" unique_id=75345279]
+
+[node name="Green" type="Node2D" parent="." unique_id=1445005353]
+
+[node name="Platform_Green_1" type="AnimatableBody2D" parent="Green" unique_id=623198256]
+
+[node name="Sprite2D" type="Sprite2D" parent="Green/Platform_Green_1" unique_id=1641802898]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(0, 0, 16, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Green/Platform_Green_1" unique_id=657684115]
+shape = SubResource("RectangleShape2D_16")
+one_way_collision = true
+
+[node name="Platform_Green_2" type="AnimatableBody2D" parent="Green" unique_id=182482992]
+
+[node name="Sprite2D" type="Sprite2D" parent="Green/Platform_Green_2" unique_id=1246930525]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(16, 0, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Green/Platform_Green_2" unique_id=1896629917]
+shape = SubResource("RectangleShape2D_32")
+one_way_collision = true
+
+[node name="Platform_Green_3" type="AnimatableBody2D" parent="Green" unique_id=868001550]
+
+[node name="Sprite2D" type="Sprite2D" parent="Green/Platform_Green_3" unique_id=1671099981]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(48, 0, 48, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Green/Platform_Green_3" unique_id=168541349]
+shape = SubResource("RectangleShape2D_48")
+one_way_collision = true
+
+[node name="Platform_Green_4" type="AnimatableBody2D" parent="Green" unique_id=621778109]
+
+[node name="Sprite2D" type="Sprite2D" parent="Green/Platform_Green_4" unique_id=1829469602]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(96, 0, 64, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Green/Platform_Green_4" unique_id=832018863]
+shape = SubResource("RectangleShape2D_64")
+one_way_collision = true
+
+[node name="Platform_Green_5" type="AnimatableBody2D" parent="Green" unique_id=1365135661]
+
+[node name="Sprite2D" type="Sprite2D" parent="Green/Platform_Green_5" unique_id=381871918]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(160, 0, 80, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Green/Platform_Green_5" unique_id=49848176]
+shape = SubResource("RectangleShape2D_80")
+one_way_collision = true
+
+[node name="Tan" type="Node2D" parent="." unique_id=1624725978]
+
+[node name="Platform_Tan_1" type="AnimatableBody2D" parent="Tan" unique_id=1427066322]
+
+[node name="Sprite2D" type="Sprite2D" parent="Tan/Platform_Tan_1" unique_id=1846531656]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(0, 16, 16, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tan/Platform_Tan_1" unique_id=1221090682]
+shape = SubResource("RectangleShape2D_16")
+one_way_collision = true
+
+[node name="Platform_Tan_2" type="AnimatableBody2D" parent="Tan" unique_id=1923295268]
+
+[node name="Sprite2D" type="Sprite2D" parent="Tan/Platform_Tan_2" unique_id=1419635992]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(16, 16, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tan/Platform_Tan_2" unique_id=755581726]
+shape = SubResource("RectangleShape2D_32")
+one_way_collision = true
+
+[node name="Platform_Tan_3" type="AnimatableBody2D" parent="Tan" unique_id=1859391348]
+
+[node name="Sprite2D" type="Sprite2D" parent="Tan/Platform_Tan_3" unique_id=2063208442]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(48, 16, 48, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tan/Platform_Tan_3" unique_id=483166814]
+shape = SubResource("RectangleShape2D_48")
+one_way_collision = true
+
+[node name="Platform_Tan_4" type="AnimatableBody2D" parent="Tan" unique_id=2013846704]
+
+[node name="Sprite2D" type="Sprite2D" parent="Tan/Platform_Tan_4" unique_id=76829928]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(96, 16, 64, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tan/Platform_Tan_4" unique_id=911711756]
+shape = SubResource("RectangleShape2D_64")
+one_way_collision = true
+
+[node name="Platform_Tan_5" type="AnimatableBody2D" parent="Tan" unique_id=970114599]
+
+[node name="Sprite2D" type="Sprite2D" parent="Tan/Platform_Tan_5" unique_id=548814116]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(160, 16, 80, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tan/Platform_Tan_5" unique_id=241280685]
+shape = SubResource("RectangleShape2D_80")
+one_way_collision = true
+
+[node name="Gold" type="Node2D" parent="." unique_id=1591873571]
+
+[node name="Platform_Gold_1" type="AnimatableBody2D" parent="Gold" unique_id=1479742640]
+
+[node name="Sprite2D" type="Sprite2D" parent="Gold/Platform_Gold_1" unique_id=1468382190]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(0, 32, 16, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gold/Platform_Gold_1" unique_id=1375242181]
+shape = SubResource("RectangleShape2D_16")
+one_way_collision = true
+
+[node name="Platform_Gold_2" type="AnimatableBody2D" parent="Gold" unique_id=1113376959]
+
+[node name="Sprite2D" type="Sprite2D" parent="Gold/Platform_Gold_2" unique_id=1507546269]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(16, 32, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gold/Platform_Gold_2" unique_id=292533957]
+shape = SubResource("RectangleShape2D_32")
+one_way_collision = true
+
+[node name="Platform_Gold_3" type="AnimatableBody2D" parent="Gold" unique_id=997749161]
+
+[node name="Sprite2D" type="Sprite2D" parent="Gold/Platform_Gold_3" unique_id=99122544]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(48, 32, 48, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gold/Platform_Gold_3" unique_id=1745624634]
+shape = SubResource("RectangleShape2D_48")
+one_way_collision = true
+
+[node name="Platform_Gold_4" type="AnimatableBody2D" parent="Gold" unique_id=573571886]
+
+[node name="Sprite2D" type="Sprite2D" parent="Gold/Platform_Gold_4" unique_id=1662250398]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(96, 32, 64, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gold/Platform_Gold_4" unique_id=1978586647]
+shape = SubResource("RectangleShape2D_64")
+one_way_collision = true
+
+[node name="Platform_Gold_5" type="AnimatableBody2D" parent="Gold" unique_id=1538868575]
+
+[node name="Sprite2D" type="Sprite2D" parent="Gold/Platform_Gold_5" unique_id=347633895]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(160, 32, 80, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gold/Platform_Gold_5" unique_id=13420263]
+shape = SubResource("RectangleShape2D_80")
+one_way_collision = true
+
+[node name="Cyan" type="Node2D" parent="." unique_id=602359230]
+
+[node name="Platform_Cyan_1" type="AnimatableBody2D" parent="Cyan" unique_id=1383733550]
+
+[node name="Sprite2D" type="Sprite2D" parent="Cyan/Platform_Cyan_1" unique_id=1045183010]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(0, 48, 16, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cyan/Platform_Cyan_1" unique_id=1365217493]
+shape = SubResource("RectangleShape2D_16")
+one_way_collision = true
+
+[node name="Platform_Cyan_2" type="AnimatableBody2D" parent="Cyan" unique_id=1420326322]
+
+[node name="Sprite2D" type="Sprite2D" parent="Cyan/Platform_Cyan_2" unique_id=332002830]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(16, 48, 32, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cyan/Platform_Cyan_2" unique_id=744006554]
+shape = SubResource("RectangleShape2D_32")
+one_way_collision = true
+
+[node name="Platform_Cyan_3" type="AnimatableBody2D" parent="Cyan" unique_id=952913169]
+
+[node name="Sprite2D" type="Sprite2D" parent="Cyan/Platform_Cyan_3" unique_id=2053323946]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(48, 48, 48, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cyan/Platform_Cyan_3" unique_id=1533488697]
+shape = SubResource("RectangleShape2D_48")
+one_way_collision = true
+
+[node name="Platform_Cyan_4" type="AnimatableBody2D" parent="Cyan" unique_id=161483709]
+
+[node name="Sprite2D" type="Sprite2D" parent="Cyan/Platform_Cyan_4" unique_id=1110238333]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(96, 48, 64, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cyan/Platform_Cyan_4" unique_id=543994014]
+shape = SubResource("RectangleShape2D_64")
+one_way_collision = true
+
+[node name="Platform_Cyan_5" type="AnimatableBody2D" parent="Cyan" unique_id=1361663101]
+
+[node name="Sprite2D" type="Sprite2D" parent="Cyan/Platform_Cyan_5" unique_id=1475152788]
+texture = ExtResource("1_plt")
+region_enabled = true
+region_rect = Rect2(160, 48, 80, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cyan/Platform_Cyan_5" unique_id=1617167818]
+shape = SubResource("RectangleShape2D_80")
+one_way_collision = true

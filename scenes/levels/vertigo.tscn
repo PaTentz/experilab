@@ -16,6 +16,7 @@
 [ext_resource type="Script" uid="uid://de2jn3jr4dmj4" path="res://scripts/levels/updraft.gd" id="14_85txp"]
 [ext_resource type="Script" uid="uid://dqnyw63q8843b" path="res://scripts/levels/liquids/liquid.gd" id="15_55cg5"]
 [ext_resource type="PackedScene" path="res://scenes/parts/arcade_cabinet.tscn" id="16_o6res"]
+[ext_resource type="PackedScene" path="res://scenes/parts/tower_cabinet.tscn" id="16_tower"]
 [ext_resource type="PackedScene" path="res://scenes/parts/enemy_spot.tscn" id="18_4io48"]
 [ext_resource type="PackedScene" path="res://scenes/parts/boss_door.tscn" id="20_dpcd7"]
 [ext_resource type="PackedScene" path="res://scenes/parts/consultant.tscn" id="22_q85ox"]
@@ -2795,6 +2796,9 @@ omni_range = 7.0
 
 [node name="ThreeLemons" parent="Arcade" unique_id=1821268877 instance=ExtResource("16_o6res")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -21.05, 0, 72)
+
+[node name="SafeTower" parent="Arcade" instance=ExtResource("16_tower")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20.78, 0, 69.4)
 
 [node name="EnemyJumps" type="Node3D" parent="." unique_id=1250302126]
 

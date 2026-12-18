@@ -216,6 +216,7 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0.7)
 light_color = Color(0.75, 0.85, 1, 1)
 light_energy = 0.7
+light_specular = 0.0
 omni_range = 2.6
 
 [node name="StaticBody3D15" type="StaticBody3D" parent="." unique_id=1832210414]
