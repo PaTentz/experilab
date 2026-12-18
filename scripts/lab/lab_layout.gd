@@ -17,7 +17,7 @@ const TABS := [
 		["Climbing ledges", ["Mantle"]],
 		["Wall-run", ["Wall-run"]],
 		["Grapple hook", ["Grapple", "FX/Rope"]],
-		["Slam", ["Slam", "Slam ring", "Slam hit sparks"]],
+		["Slam", ["Slam", "Slam floor", "Slam pieces", "Slam ring", "Slam hit sparks"]],
 		["Swimming", ["Swimming"]],
 		["Speed lines", ["HUD/Speed lines"]],
 		["Screen shake and view kick from moves", ["Movement feel"]],

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SparkLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/spark_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+count = 70
+size = 3.8
+size_variation = 0.85
+spin = 9.0
+pattern = 3
+spread = 20.0
+speed = 4.0
+speed_variation = 0.8
+upward = 7.5
+start_distance = 0.6
+time = 2.2
+max_distance = 9.0
+time_variation = 0.35
+shrink_from = 0.7
+gravity = 24.0
+bounce = 0.2

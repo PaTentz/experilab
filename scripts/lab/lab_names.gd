@@ -620,7 +620,34 @@ const NAMES := {
 		"floor_time": "Floor Time",
 		"death_burst": "Spill On Death",
 	},
+	"Slam floor": {
+		"enabled": "Floor Cracks",
+		"opacity": "Crack Opacity",
+		"size": "Crack Size",
+		"low_fall": "Size From A Low Fall",
+		"full_fall": "Fall For Full Size",
+		"grow_time": "Crack Open Time",
+		"stay": "Cracks Stay",
+		"fade_out": "Crack Fade Out",
+		"most": "Max Broken Spots",
+		"glow": "Crack Glow",
+		"glow_time": "Crack Cool-Down Time",
+	},
+	"Slam pieces": {
+		"count": "Piece Count",
+		"size": "Piece Size",
+		"size_variation": "Size Variation",
+		"opacity": "Piece Opacity",
+		"brightness": "Piece Brightness",
+		"speed": "Piece Speed",
+		"upward": "Jump Up Speed",
+		"max_distance": "Max Piece Distance",
+		"time": "Piece Duration",
+		"gravity": "Piece Gravity",
+		"bounce": "Piece Bounce",
+	},
 	"Slam": {
+		"slam_color": "Slam Glow Color",
 		"slam_enabled": "Slam",
 		"slam_keep_horizontal": "Sideways Speed Kept",
 		"slam_radius": "Slam Radius",
@@ -1262,7 +1289,7 @@ static func _homes(section: String) -> Array[String]:
 		out.append("melee")
 	elif section.ends_with(" shots") or section.ends_with(" grenade") or section.ends_with(" bullet"):
 		out.append("shots")
-	elif section.ends_with(" sparks") or section == "Boss kill confetti":
+	elif section.ends_with(" sparks") or section in ["Boss kill confetti", "Slam pieces"]:
 		out.append("sparks")
 	elif section.ends_with(" burst"):
 		out.append("burst")

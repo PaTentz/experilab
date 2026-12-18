@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1")
+opacity = 0.0

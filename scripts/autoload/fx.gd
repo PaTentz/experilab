@@ -134,6 +134,7 @@ var _wheel_slow := 1.0        ## the weapon wheel's own slow-down (Pad.wheel_tim
 var _slowmo_tween: Tween
 var kill_moment := KillMoment.new()   ## a boss kill's moment: the view turns to it, the HUD fades, the end screen waits
 var _decals: Array = []    ## untyped: entries may already be freed by their own timers
+var _broken: Array = []    ## the broken floors (FloorBreak), the same
 var _casings: Array = []
 var _num_last := {}   ## the damage number still collecting hits from the same moment (label, amount, crit...)
 var _num_layer: CanvasLayer
@@ -219,6 +220,13 @@ func _warm_up() -> void:
 	_root.add_child(body)
 	body.global_position = Vector3.DOWN * 5000.0
 	burn_away(body, body.global_position)
+	if _lump_mesh == null:
+		_lump_mesh = FloorBreak.lump()
+	spray(slam_pieces, Vector3.DOWN * 5000.0, Vector3.UP, [Color.WHITE], 1.0, 4, 1.0, 1.0, 1.0, _lump_mesh)
+	var cracks := FloorBreak.make(slam_floor, 1.0, Color.WHITE)
+	_root.add_child(cracks)
+	cracks.global_position = Vector3.DOWN * 5000.0
+	cracks.go(slam_floor)
 	body.queue_free()
 
 
@@ -240,6 +248,7 @@ func clear() -> void:
 	_numbers.clear()
 	_num_last.clear()
 	_decals.clear()
+	_broken.clear()
 	_casings.clear()
 	_in_hitstop = false
 	if _slowmo_tween != null:
@@ -865,6 +874,49 @@ func shockwave(at: Vector3, radius: float, color: Color, look: RingLook = null) 
 	pt.chain().tween_callback(puff.queue_free)
 
 
+## The floor breaks where something heavy lands at `at`: cracks `radius` metres out (times the look's size), glowing
+## `hot`, and pieces of that floor jumping up out of it. `share` (0..1): how big this one is (FloorBreakLook.share). `pieces`:
+## how those fly (null: none). Nothing under you, or the look switched off: nothing.
+func break_floor(at: Vector3, radius: float, hot: Color, share: float, look: FloorBreakLook, pieces: SparkLook = null) -> FloorBreak:
+	if not look.enabled:
+		return null
+	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 1.5, 1)
+	var hit := _root.get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty() or (hit["normal"] as Vector3) == Vector3.ZERO:
+		return null
+	var up: Vector3 = hit["normal"]
+	var spot: Vector3 = hit["position"]
+	var d := FloorBreak.make(look, radius * look.size * share, hot)
+	if hit["collider"] is AnimatableBody3D:   # (a moving floor takes its cracks along)
+		(hit["collider"] as Node).add_child(d)
+	else:
+		_root.add_child(d)
+	var side := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.FORWARD).normalized()
+	d.global_transform = Transform3D(Basis(side.cross(up), up, -side).orthonormalized().rotated(up, randf() * TAU), spot)
+	d.go(look)
+	_track(_broken, d, look.most)
+	if pieces != null:
+		var tone := FloorBreak.tone_at(hit["collider"], spot - up * 0.02)
+		if _lump_mesh == null:
+			_lump_mesh = FloorBreak.lump()
+		spray(pieces, spot + up * 0.05, up, [tone, tone.darkened(0.3), tone.darkened(0.55)], 1.0, roundi(pieces.count * share), sqrt(share),
+			minf(d.reach, _floor_round(spot, d.reach)), share, _lump_mesh)
+	return d
+
+
+## How far the floor goes on round `at`, in metres, `far` at most: where it's shortest of four ways (pieces start on it, not in the air).
+func _floor_round(at: Vector3, far: float) -> float:
+	var space := _root.get_world_3d().direct_space_state
+	var least := far
+	for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var r := 0.5
+		while r < least:
+			if space.intersect_ray(PhysicsRayQueryParameters3D.create(at + way * r + Vector3.UP * 0.6, at + way * r + Vector3.DOWN * 0.6, 1)).is_empty():
+				least = r
+			r += 0.5
+	return least
+
+
 ## Floating damage number: the whole damage a hit did (head bonus included). Crits are bigger,
 ## orange, with "!". Hits landing together on one spot (shotgun pellets, head and body alike)
 ## add up into ONE number, the blast's whole damage; it turns critical if any of it was a head hit.
@@ -1056,6 +1108,9 @@ var checkpoint_ring: RingLook = preload("res://resources/fx/checkpoint_ring.tres
 var falling_rock_ring: RingLook = preload("res://resources/fx/falling_rock_ring.tres")
 var mark_ring: RingLook = preload("res://resources/fx/mark_ring.tres")
 var winch_crash_ring: RingLook = preload("res://resources/fx/winch_crash_ring.tres")   ## (Tether.crash_ring)
+## The floor breaking under a slam, and the pieces of it that jump up.
+var slam_floor: FloorBreakLook = preload("res://resources/fx/slam_floor.tres")
+var slam_pieces: SparkLook = preload("res://resources/fx/slam_pieces.tres")
 var ground_ring: RingLook = preload("res://resources/fx/ground_ring.tres")   ## only for a ring that was given no look of its own (not in the Lab)
 ## The small bursts, each its own.
 var heal_flask_burst: BurstLook = preload("res://resources/fx/bursts/heal_flask.tres")
@@ -1067,12 +1122,14 @@ var leprechaun_gold: SparkLook = preload("res://resources/fx/bursts/leprechaun_g
 var _party: Array = range(8).map(func(i: int) -> Color: return Color.from_hsv(i / 8.0, 0.7, 1.0))
 var _spark_mesh: BoxMesh
 var _splinter_mesh: ArrayMesh
+var _lump_mesh: ArrayMesh   ## a piece of broken floor
 
 
 ## A burst of sparks at `at`, as `look` says. `way`: where a jet of them goes. `colors`: used unless the
 ## look has its own (8 at most). `count`: instead of the look's (below 0: the look's). `faster`: times
 ## its speeds, `farther` its max distance (below 0: as `faster`). `reach`: what its start distance is a share of, in metres.
-func spray(look: SparkLook, at: Vector3, way: Vector3, colors: Array, opacity := 1.0, count := -1, faster := 1.0, reach := 1.0, farther := -1.0) -> GPUParticles3D:
+## `mesh`: what flies, instead of the sparks (1 m across; its colour comes from its vertices). Solid things: they stop turning as they come to rest.
+func spray(look: SparkLook, at: Vector3, way: Vector3, colors: Array, opacity := 1.0, count := -1, faster := 1.0, reach := 1.0, farther := -1.0, mesh: Mesh = null) -> GPUParticles3D:
 	var n := mini(look.count if count < 0 else count, MOST_SPARKS)
 	if n <= 0 or look.opacity <= 0.0:
 		return null
@@ -1097,14 +1154,14 @@ func spray(look: SparkLook, at: Vector3, way: Vector3, colors: Array, opacity :=
 		"lift": look.upward * faster, "speed": look.speed * faster, "speed_vary": look.speed_variation, "drag": look.slow_down,
 		"fall": look.gravity, "bounce": look.bounce, "life": look.time, "life_vary": look.time_variation, "spray_time": look.spray_time,
 		"width": 0.08 * look.size, "width_vary": look.size_variation, "streak": look.streak, "shrink_from": look.shrink_from,
-		"spin": look.spin, "start_radius": look.start_distance * reach, "farthest": look.max_distance * (faster if farther < 0.0 else farther), "bright": look.brightness, "cools": look.cools, "colors": lin, "color_count": lin.size(),
+		"spin": look.spin, "start_radius": look.start_distance * reach, "farthest": look.max_distance * (faster if farther < 0.0 else farther), "bright": look.brightness, "cools": look.cools, "rests": mesh != null, "colors": lin, "color_count": lin.size(),
 	}
 	for k: String in values:
 		m.set_shader_parameter(k, values[k])
 	var p := GPUParticles3D.new()
 	p.amount = n
 	p.process_material = m
-	p.draw_pass_1 = _splinter_mesh if look.splinters else _spark_mesh
+	p.draw_pass_1 = mesh if mesh != null else _splinter_mesh if look.splinters else _spark_mesh
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.lifetime = look.time + look.spray_time + 0.1
@@ -1323,6 +1380,8 @@ func lab_sections() -> Array:
 		["Boss kill confetti", [boss_confetti], "Hits & kills", false],
 		["Parry sparks", [parry_sparks], "Hits & kills", false],
 		["Parry glass", [parry_glass], "Hits & kills", false],
+		["Slam floor", [slam_floor], "Movement", false],
+		["Slam pieces", [slam_pieces], "Movement", false, ["streak", "splinters", "cools"]],   # (what only sparks do)
 		["Slam ring", [slam_ring], "Movement", false],
 		["Double jump ring", [double_jump_ring], "Movement", false],
 		["Parry ring", [parry_ring], "Hits & kills", false],

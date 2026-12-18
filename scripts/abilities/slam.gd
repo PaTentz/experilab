@@ -10,7 +10,7 @@ extends Ability
 @export var slam_speed := 38.0   ## how fast you drop during a slam, in m/s
 @export_range(0.0, 1.0, 0.05) var slam_keep_horizontal := 1.0 ## how much of your sideways speed you keep when a slam starts. 1 = all of it (you come down at an angle), 0 = straight down. Off the grapple rope you always keep at least half
 @export var slam_radius := 5.0   ## the slam hits everything within this many metres of where you land
-@export var slam_color := Color(1.0, 0.85, 0.5)   ## the colour of the ring bursting out where you land a slam
+@export var slam_color := Color(1.0, 0.55, 0.18)   ## the colour the cracks glow in where you land a slam (and of the ring, with Slam ring > Ring Opacity above 0)
 @export var slam_damage := 1.75   ## how much damage the slam does
 @export var slam_slide_ratio := 0.45     ## holding slide as you land turns this much of your fall speed into slide speed
 @export var slam_slide_max := 24.0   ## the fastest a slam can launch you into a slide, in m/s
@@ -18,6 +18,7 @@ extends Ability
 var last_slam_frame := -1   ## physics frame of the last slam landing (enemies tell a slam from a shot)
 var _slamming := false
 var _extra := 0.0          ## a slam off the rope dives faster (more shockwave)
+var _top := -INF            ## the highest you have been since you left the floor (how big the floor breaks)
 
 
 func _init() -> void:
@@ -29,6 +30,13 @@ func _init() -> void:
 
 func state_flags() -> int:
 	return PlayerState.SLAMMING if active() else 0
+
+
+func tick(_delta: float, on_floor: bool) -> void:
+	if on_floor and not _slamming:   # (the step a slam lands, landed() still asks)
+		_top = player.global_position.y
+	else:
+		_top = maxf(_top, player.global_position.y)
 
 
 func active() -> bool:
@@ -88,6 +96,7 @@ func landed(fall_speed: float) -> void:
 	var at := player.global_position
 	var power := clampf(fall_speed / slam_speed, 0.5, 1.5)
 	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, slam_color, Fx.slam_ring)
+	Fx.break_floor(at, slam_radius, slam_color, Fx.slam_floor.share(_top - at.y), Fx.slam_floor, Fx.slam_pieces)
 	player.move_feel.play(&"slam_land", power)
 	player.camera.land_impulse(fall_speed * 0.6)
 	var blow := Strike.new()
@@ -126,6 +135,7 @@ func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
 		r.call("act", "slam")   # (their stand-in plays it)
 	if args.size() >= 2 and args[0] is Vector3 and (args[0] as Vector3).is_finite():
 		Fx.shockwave((args[0] as Vector3) + Vector3.UP * 0.05, clampf(float(args[1]), 0.5, 20.0), slam_color, Fx.slam_ring)
+		Fx.break_floor(args[0], clampf(float(args[1]), 0.5, 20.0), slam_color, Fx.slam_floor.share(Fx.slam_floor.full_fall * 0.4), Fx.slam_floor, Fx.slam_pieces)   # (how high they fell from isn't sent)
 		Sfx.play("slam", args[0])
 
 

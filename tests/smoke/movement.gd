@@ -248,6 +248,74 @@ func _ability_checks(player) -> void:
 	stand_in.queue_free()
 	_check("abilities: a dash and a slam each send their own event (the slam its landing spot and size), and the move plays it on a friend's screen",
 		sent.size() == 2 and sent[0][0] == "dash" and sent[1][0] == "land" and (sent[1][1] as Array).size() == 2 and played, [sent, played])
+	await _slam_floor_checks(player)
+
+
+## The floor breaks under a slam: bigger from higher up, in the floor's own colour, gone after a while; its switches.
+func _slam_floor_checks(player) -> void:
+	var fx = root.get_node("Fx")
+	var lab = root.get_node("Lab")
+	for i in 120:   # (down from the slam before)
+		if player.is_on_floor():
+			break
+		await physics_frame
+	var home: Vector3 = player.global_position
+	var slam_from := func(height: float) -> Array:   # [its cracks, its pieces]
+		for c in fx._broken:
+			if is_instance_valid(c):
+				c.free()
+		fx._broken.clear()
+		for p in fx._root.get_children():
+			if p is GPUParticles3D:
+				p.free()
+		player.global_position = home + Vector3.UP * height
+		player.velocity = Vector3.ZERO
+		player.slam._top = -INF
+		await _frames(2)
+		player.slam.start()
+		for i in 120:
+			await physics_frame
+			if not player.slam.active():
+				break
+		return [fx._broken.filter(func(c) -> bool: return is_instance_valid(c)),
+			fx._root.get_children().filter(func(p: Node) -> bool: return p is GPUParticles3D and p.draw_pass_1 == fx._lump_mesh)]
+	var low: Array = await slam_from.call(3.0)
+	var low_reach: float = low[0][0].reach if not low[0].is_empty() else -1.0
+	var low_count: int = low[1][0].amount if not low[1].is_empty() else -1
+	var high: Array = await slam_from.call(40.0)
+	var one: bool = high[0].size() == 1 and high[1].size() == 1
+	var reach: float = high[0][0].reach if one else -1.0
+	_check("slam: the floor cracks and pieces of it jump up, bigger from higher up (all of it from Fall For Full Size), where you land; no ring by itself",
+		one and is_equal_approx(reach, player.slam.slam_radius * fx.slam_floor.size) and low_reach > reach * 0.4 and low_reach < reach * 0.8 and low_count > 5 and low_count < high[1][0].amount
+		and high[0][0].global_position.distance_to(player.global_position) < 0.5 and fx.slam_ring.opacity == 0.0, [low_reach, reach, low_count, high[1].size()])
+	var cracks: Array = high[0]
+	fx.slam_floor.stay = 0.2
+	fx.slam_floor.fade_out = 0.1
+	var short: Array = await slam_from.call(3.0)
+	await _frames(30)
+	_check("slam: the cracks go away by themselves after the time they're given", short[0].size() == 1 and not is_instance_valid(short[0][0]), short[0].size())
+	fx.slam_floor.stay = 4.0
+	fx.slam_floor.fade_out = 1.5
+	lab.set_value("Slam floor", "enabled", false)
+	var off: Array = await slam_from.call(3.0)
+	lab.set_value("Slam floor", "enabled", null)
+	_check("slam: Floor Cracks off = the floor stays whole", off[0].is_empty() and off[1].is_empty() and fx.slam_floor.enabled)
+	var green := StandardMaterial3D.new()
+	green.albedo_color = Color(0.1, 0.8, 0.2)
+	var body := StaticBody3D.new()
+	var look := MeshInstance3D.new()
+	look.mesh = BoxMesh.new()
+	look.material_override = green
+	body.add_child(look)
+	root.add_child(body)
+	var tone: Color = load("res://scripts/fx/floor_break.gd").tone_at(body, Vector3(0.0, 0.5, 0.0))
+	body.free()
+	_check("slam: the pieces have the colour of the floor they come out of", tone.is_equal_approx(Color(0.1, 0.8, 0.2)), tone)
+	for c in cracks + low[0]:
+		if is_instance_valid(c):
+			c.free()
+	player.global_position = home
+	player.velocity = Vector3.ZERO
 
 
 # ---------------------------------------------------------------- before/after move traces

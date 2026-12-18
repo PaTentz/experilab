@@ -25,6 +25,7 @@ uniform float bright = 1.0;
 uniform vec4 colors[8];           // linear
 uniform int color_count = 1;
 uniform float cools = 0.0;         // how far they go from their colour through dark red to black
+uniform bool rests = false;       // solid things: they stop turning as they come to rest
 
 float rnd(uint n, uint seed) {
 	uint x = (n * 1664525u + 1013904223u) ^ (seed * 747796405u);
@@ -76,6 +77,7 @@ void start() {
 	vec4 c = colors[min(int(rnd(n, s + 7u) * float(color_count)), color_count - 1)];
 	COLOR = vec4(c.rgb * bright, c.a);
 	USERDATA1 = COLOR;
+	USERDATA2 = vec4(0.0);             // x: how long it has been turning (rests)
 	TRANSFORM = EMISSION_TRANSFORM;
 	TRANSFORM[3].xyz += d * start_radius * rnd(n, s + 8u);
 	mat3 p = pose(VELOCITY, CUSTOM.x < 0.0 ? 0.00001 : CUSTOM.z, 0.0, n, s);
@@ -116,7 +118,8 @@ void process() {
 			}
 			w *= 1.0 - smoothstep(0.75, 1.0, out_at);
 		}
-		mat3 p = pose(VELOCITY, max(w, 0.00001), CUSTOM.x, INDEX, RANDOM_SEED);
+		USERDATA2.x += DELTA * smoothstep(0.5, 3.0, length(VELOCITY));
+		mat3 p = pose(VELOCITY, max(w, 0.00001), rests ? USERDATA2.x : CUSTOM.x, INDEX, RANDOM_SEED);
 		if (streak > 0.0) {
 			p[1] *= clamp(w / max(CUSTOM.z, 0.00001), 0.001, 1.0);
 		}
