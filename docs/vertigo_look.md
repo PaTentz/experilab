@@ -107,6 +107,8 @@ Only the look. Built: the whole south side, from the corner past the spawn to th
 
 ## The way into the park
 - "there is a gap where the park starts, can we fill this please?": under the arch in the south wall the ground was missing (20 x 1 m, a real hole). The street now goes on to the lawn (`City/Street/ToThePark` in `vertigo.tscn`). Scanned all the ground of VERTIGO and the park every 45 cm: no other holes. A test checks this one.
+- "Fix the wall": from the park that wall was still the old squares. Now it is an old garden wall in the sun: ivy and flowers up it, and small round windows where somebody with a hat goes by. The happy side stays happy: nothing of the city on it. `garden_wall.gdshader`, the cover "Park gate from the park" in `vertigo_southwest.tscn`. The stones round the way through are painted from `gate` in the shader (a test checks it). Speed (1080p, hidden window), the whole city against the squares: about 2 ms more a frame, from the path (5.9 ms in all) and close to the wall (5.6 ms).
+- The park itself still looks as it did. Asked whether to improve it: Claude's pick was this wall first, then, if wanted, the whole park as a picture from a children's book (leafy trees, thick grass, a proper statue, a pond with reeds). The user chose the wall.
 
 ## Still open
 - Nothing of the squares is left but the park's things. The city hasn't been tried with enemies in it.

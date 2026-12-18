@@ -13,6 +13,7 @@
 [ext_resource type="Material" path="res://assets/materials/city/soul_club.tres" id="m_soul_club"]
 [ext_resource type="Material" path="res://assets/materials/city/upside_down_house.tres" id="m_upside_down_house"]
 [ext_resource type="Material" path="res://assets/materials/city/old_wall.tres" id="m_old_wall"]
+[ext_resource type="Material" path="res://assets/materials/city/garden_wall.tres" id="m_garden_wall"]
 [ext_resource type="Material" path="res://assets/materials/city/arcade_wall.tres" id="m_arcade_wall"]
 [ext_resource type="Material" path="res://assets/materials/city/cloakroom.tres" id="m_cloakroom"]
 [ext_resource type="Material" path="res://assets/materials/city/ledge.tres" id="m_ledge"]
@@ -121,6 +122,14 @@ script = ExtResource("city_cover")
 size = Vector3(74, 12.1, 1.08)
 instead_of = ExtResource("s_wall")
 material = ExtResource("m_old_wall")
+cut = true
+
+[node name="Park gate from the park" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 89.03)
+script = ExtResource("city_cover")
+size = Vector3(74, 12.1, 0.1)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_garden_wall")
 cut = true
 
 [node name="Arcade" type="Node3D" parent="Covers"]

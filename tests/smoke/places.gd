@@ -315,7 +315,7 @@ func _vertigo_city_checks(lvl) -> void:
 	var look = lvl.get_node("VertigoCity")
 	var covers: Array = look.find_children("*", "CityCover", true, false)
 	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
-	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 107 and idle.is_empty(), [covers.size(), idle])
+	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 108 and idle.is_empty(), [covers.size(), idle])
 	# Only the look. Each building (x, height, z): its block is still there, a ray down its middle meets
 	# the roof, one from the street north of it its wall.
 	var wrong := []
@@ -479,6 +479,12 @@ func _vertigo_city_checks(lvl) -> void:
 			var y: float = space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 0.5, z), Vector3(x, -8, z), 1)).get("position", Vector3.INF).y
 			if absf(y) > 0.05:
 				wrong.append(["to the park", x, z, y])
+	# The same wall from the park: the stones round the way through are painted where it's really open.
+	var garden: String = (load("res://assets/shaders/city/garden_wall.gdshader") as Shader).code
+	var gate := garden.get_slice("vec2 gate = vec2(", 1).get_slice(")", 0).split_floats(",")
+	for p: Array in [[gate[0] - 0.1, 4.0, false], [0.1 - gate[0], 4.0, false], [0.0, gate[1] - 0.1, false], [gate[0] + 0.1, 4.0, true], [-gate[0] - 0.1, 4.0, true], [0.0, gate[1] + 0.1, true]]:
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p[0], p[1], 92), Vector3(p[0], p[1], 88.5), 1)).is_empty() == p[2]:
+			wrong.append(["the park's gate", p])
 	# Nobody in the baths can be stood on or shot: the look has nothing solid in it.
 	var solid: Array = look.find_children("*", "CollisionObject3D", true, false)
 	var glass := []
@@ -493,19 +499,21 @@ func _vertigo_city_checks(lvl) -> void:
 		and absf(glass[5].x + 90.0) < 0.1 and absf(glass[6].z + 88.0) < 0.1 and absf(glass[7].x - 90.0) < 0.1 \
 		and absf(glass[8].z + 88.0) < 0.1 and absf(glass[9].x - 90.0) < 0.1, [wrong, glass, solid])
 	# A block that two covers touch is taken whole: nothing of the old south wall is still drawn behind its
-	# glass (it was: the east glass, which cuts, only touched its end).
+	# glass (it was: the east glass, which cuts, only touched its end). The city's own wall is drawn there, at the same corner.
 	var wall: Array = lvl.parts.filter(func(p): return p["xf"].origin.distance_to(Vector3(64, 35, 88.5)) < 1.0)
 	var behind := 0
 	var drawn := 0
 	for m: MeshInstance3D in lvl.find_children("*", "MeshInstance3D", true, false):
-		if wall.size() != 1 or look.is_ancestor_of(m) or look._squares.is_ancestor_of(m) or m.mesh == null:
+		var citys: bool = m.get_parent() == look
+		if wall.size() != 1 or m.mesh == null or look._squares.is_ancestor_of(m) or (look.is_ancestor_of(m) and not citys):
 			continue
 		for s in m.mesh.get_surface_count():
-			if m.get_active_material(s) != wall[0]["mat"]:
+			if not citys and m.get_active_material(s) != wall[0]["mat"]:
 				continue
-			drawn += 1
 			for v: Vector3 in m.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
-				behind += int((m.global_transform * v).distance_to(Vector3(37, 70, 89)) < 0.1)
+				var there := int((m.global_transform * v).distance_to(Vector3(37, 70, 89)) < 0.1)
+				drawn += there if citys else 0
+				behind += 0 if citys else there
 	_check("city look: the south wall isn't drawn a second time behind its glass", wall.size() == 1 and drawn > 0 and behind == 0, [wall.size(), drawn, behind])
 	# The switch: one or the other, never both or neither; what's off doesn't run.
 	var squares = look._squares
