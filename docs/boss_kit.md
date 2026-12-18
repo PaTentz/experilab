@@ -217,10 +217,8 @@ inside a band (catches the next "the sword does everything").
    (scripts/kit/fight_ui.gd, in main.tscn UI): boss bar bottom centre with phase notches and
    a draining chip (mini-boss: smaller), PhaseDef.title renames it; posture bar under it,
    only while it builds, orange pulse near full, gold while broken; small bars over normal
-   enemies for a while after a hit; off-screen warnings during a wind-up within reach (edge
-   glow + small arrow near the crosshair, top and bottom when right behind, at most 3,
-   red for moves you can't block or parry (5h), flashing onto the attacker as it comes into
-   view; Settings "attack warnings" + the Lab knob). On the body: FighterFeel.danger()
+   enemies for a while after a hit; off-screen warnings during a wind-up within reach (now on the ring, 5i;
+   Settings "attack warnings" + the Lab knob). On the body: FighterFeel.danger()
    (the "danger" sound and a red burn for unblockable/unparryable wind-ups, 5h), broken_glow (gold
    pulse = finisher window, no word), BodyPart.cracks_at (crack shader before it breaks).
    Death screen: FightArena counts tries per arena (this session), freezes you, shows TRY n,
@@ -452,8 +450,20 @@ Red = only dodge. Anything else can be parried, when it glints white. One file: 
 Nobody picks these colours by hand: the flags of the hit decide (UNBLOCKABLE or UNPARRYABLE = red).
 - **Bodies:** the whole body and its weapon burn red from tell() until the blow is over (FighterFeel.danger). A StateLight turns red by itself then.
 - **Shots:** one you can't send back is always red, whatever its file says (KitShot.shown_color).
-- **Arrows and the glow at the screen's edge**, for attackers, the boss and shots: white or red.
+- **The ring** (5i), for attackers, the boss and shots: white or red.
 - **A new enemy or shot you can parry:** don't make its warning light or its colour red. The test `attackcolors` says so for every one of them.
+
+## 5i. The ring: what you can't see (2026-12-18)
+
+One ring round the crosshair (ThreatRing, scripts/ui/threat_ring.gd; Lab: Enemies > Attack warnings), read as if you saw yourself from above: up = in front,
+down = behind, however you look up or down. It replaced five things that followed two different rules: the boss arrow, the arrows for shots, the glow at the
+screen's edge, the small arrow by the crosshair and the red arc for hits.
+- **Purple = the boss**, whoever has the big health bar (FightUi.focus): wider and thicker the closer, the whole circle right over or under you, gone while you see
+  it. The same for every boss: a new one gets it by itself, and nothing in its files changes it.
+- **White / red = an attack from where you don't look**, by its flags (5h): the boss's own mark turns that colour; another enemy gets one only while it attacks (the
+  nearest three); a shot or a flying cut gets its own, outside.
+- **A yellow crack = you got hit from there.**
+Something special a boss needs to say, it says with its body.
 
 ## 6. Left for later, on purpose
 

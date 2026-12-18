@@ -40,24 +40,9 @@ extends Control
 @export_range(0.0, 3.0, 0.1) var crosshair_edge := 1.0   ## how thick the dark edge round every crosshair is, in pixels on each side of its lines (round the dots a little more, x1.3). Less = more of it is white (0 = no edge, hard to see on bright walls); more = a heavier outline
 @export_range(0.3, 3.0, 0.05) var crosshair_size := 1.0   ## how big the cross and the circle crosshairs are: the length and thickness of their lines and the circle's middle dot (the gap and the circle still show the real spread). Less = smaller and finer; more = bigger and bolder
 
-@export_group("Edge arrows and warnings")
-@export var boss_arrow_color := Color(0.75, 0.5, 1.0)    ## the colour of the arrow to a boss you can't see (while it attacks it blinks: white = you can parry it, red = only dodge)
-@export_range(0.0, 1.0, 0.05) var arrow_opacity := 1.0   ## how solid the arrows at the screen's edge are: 1 = solid, 0 = gone
-@export_range(0.3, 4.0, 0.1) var arrow_size := 1.0       ## how big those arrows are (1 = normal)
+@export_group("Lava warning")
 @export_range(0.0, 1.0, 0.05) var lava_opacity := 1.0    ## how strong the lava warning at the bottom is: 1 = as normal, 0 = gone
-@export var boss_arrow := true            ## an arrow at the screen edge points to the boss when it's off-screen (it blinks while it attacks: white = you can parry it, red = only dodge)
-@export var threat_arrows := true         ## arrows warn you about enemy shots coming at you from off-screen: white = you can send it back, red = only dodge
-@export var threat_time := 1.3            ## warn about shots that will reach you within this many seconds
 @export var lava_warning := true          ## an orange band at the bottom of the screen when the floor under you is about to turn to lava, or you are in lava
-@export_group("Where you got hit from")
-@export_range(0.0, 1.0, 0.05) var damage_marker_fade_in := 0.0   ## how long the red arc takes to appear, in seconds. 0 = at once. (damage_marker_time is how long it takes to fade out)
-@export_range(0.0, 1.0, 0.05) var damage_marker_opacity := 1.0   ## how solid the red arc is: 1 = solid, 0 = gone
-@export var damage_markers := true         ## a red arc around the crosshair points toward whatever just hit you
-@export var damage_marker_time := 1.2     ## how long the hit arc stays, in seconds
-@export var damage_marker_radius := 92.0  ## how far from the crosshair the hit arc sits, in pixels
-@export var damage_marker_width := 5.0    ## how thick the hit arc is, in pixels (big hits make it thicker)
-@export var damage_marker_color := Color(1.0, 0.15, 0.2, 0.85)   ## the colour of the hit arc
-@export var damage_marker_shadow := true  ## a dark edge behind the hit arc so it shows on bright floors
 @export_group("Hit marker")
 @export var hit_marker := true   ## a small X on the crosshair when you hit something (orange = weak spot, red = kill)
 @export_range(0.0, 1.0, 0.05) var hit_marker_opacity := 1.0   ## how solid the X is: 1 = solid, 0 = gone
@@ -188,7 +173,7 @@ extends Control
 @onready var kills_label: Label = $KillsLabel
 @onready var help_label: Label = $HelpLabel
 
-var arrow_for: Fighter   ## the boss the edge arrow points at this frame (null: none; tests read it)
+var ring: ThreatRing   ## what you can't see: the boss, attacks, what hit you
 var _hit := 0.0
 var _kill := false
 var _crit := false
@@ -205,7 +190,6 @@ var perfect_flash := 0.0   ## a perfect reload's flash, 1 fading to 0 (the gun d
 var centre_free := false   ## (while it draws) nothing else owns the screen's centre: no scope, no wheel open
 var drawers: Array[StringName] = []   ## (tests) who drew on the last frame: "crosshair:<id>" for an own crosshair, then each meter's id
 var _dodge := 0.0              ## perfect dodge flash
-var _dmg_marks: Array[Dictionary] = []   ## { "dir": world direction toward the hit, "t": time left, "amount": damage }
 var _changed := {}   ## what changed when (real seconds): "health", "dash", "ammo", "weapon", "coins", "kills"
 var _seen := {}      ## their last values
 
@@ -237,6 +221,9 @@ func _ready() -> void:
 	add_child(coins_label)
 	_make_panel_layer()
 	_make_gauge_layer()
+	ring = ThreatRing.new()
+	ring.player = player
+	add_child(ring)
 	add_to_group(&"pop_ups")   # (drawn again when the Lab changes a knob, paused too)
 	Wallet.changed.connect(_on_coins)
 	_update_kills()
@@ -372,12 +359,6 @@ func _process(delta: float) -> void:
 	if _rise("dodge", _dodge > 0.0, dodge_fade_in, delta):
 		_dodge = maxf(_dodge - delta / maxf(dodge_time, 0.01), 0.0)
 	perfect_flash = maxf(perfect_flash - delta * 1.2, 0.0)
-	if not _dmg_marks.is_empty():
-		for m: Dictionary in _dmg_marks:
-			m["up"] = minf(float(m.get("up", 0.0)) + delta / damage_marker_fade_in, 1.0) if damage_marker_fade_in > 0.0 else 1.0
-			if float(m["up"]) >= 1.0:
-				m["t"] = float(m["t"]) - delta
-		_dmg_marks = _dmg_marks.filter(func(m: Dictionary) -> bool: return float(m["t"]) > 0.0)
 	if player != null:
 		if Engine.get_process_frames() % 30 == 0:
 			_update_help()
@@ -606,8 +587,9 @@ func _draw() -> void:
 			draw_line(n * r, n * (r + mark_len), hc, width)
 		draw_set_transform(Vector2.ZERO)
 
-	_draw_indicators()
 	if player != null:
+		if lava_warning:
+			_draw_lava_warning()
 		if crosshair_ring_on() and centre_free and not player.crawling:
 			_draw_crosshair_ring(c)
 		if low_health_edge:
@@ -693,111 +675,11 @@ func _draw_radial(c: Vector2, outline: Color) -> void:
 	var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	UiStyle.hud_text(self, c + Vector2(-hw * 0.5, radius + 70.0), hint, 13, Color(1, 1, 1, 0.6), font)
 
-# ---------------------------------------------------------------- off-screen indicators
+# ---------------------------------------------------------------- warnings
 
-func _on_hurt(amount: float) -> void:
+func _on_hurt(_amount: float) -> void:
 	_changed["ring_health"] = _now()
 	_hurt = 1.0
-	var dir: Vector3 = player.last_hurt_from
-	if not damage_markers or dir == Vector3.ZERO:
-		return
-	for m: Dictionary in _dmg_marks:   # same direction again: refresh it, don't stack
-		if (m["dir"] as Vector3).angle_to(dir) < deg_to_rad(20.0):
-			m["dir"] = dir
-			m["t"] = damage_marker_time
-			m["amount"] = float(m["amount"]) + amount
-			return
-	_dmg_marks.append({"dir": dir, "t": damage_marker_time, "amount": amount})
-	if _dmg_marks.size() > 6:
-		_dmg_marks.pop_front()
-
-
-## Screen angle of a world direction around the crosshair: 0 = straight ahead (up), + = to the right.
-func marker_angle(dir: Vector3) -> float:
-	var b := player.camera.global_basis
-	var fwd := Vector3(-b.z.x, 0.0, -b.z.z).normalized()
-	var right := Vector3(b.x.x, 0.0, b.x.z).normalized()
-	return atan2(dir.dot(right), dir.dot(fwd))
-
-
-func _draw_damage_marks() -> void:
-	var c := size * 0.5
-	for m: Dictionary in _dmg_marks:
-		var a := marker_angle(m["dir"])
-		var fade := clampf(float(m["t"]) / damage_marker_time, 0.0, 1.0) * damage_marker_opacity * (float(m.get("up", 0.0)) if damage_marker_fade_in > 0.0 else 1.0)
-		var big := clampf(float(m["amount"]) / 30.0, 0.0, 1.0)   # bigger hits: wider, thicker arc
-		var half := deg_to_rad(16.0 + 10.0 * big)
-		var r := damage_marker_radius
-		var w := (damage_marker_width + 3.0 * big)
-		var mid := a - PI * 0.5   # screen angle: 0 = right, -PI/2 = up
-		var col := damage_marker_color
-		col.a *= fade
-		if damage_marker_shadow:
-			draw_arc(c, r, mid - half, mid + half, 24, Color(0, 0, 0, 0.5 * fade), w + 4.0, true)
-		draw_arc(c, r, mid - half, mid + half, 24, col, w, true)
-		var tip := c + Vector2(cos(mid), sin(mid)) * (r + 7.0 + w)   # small notch pointing out
-		var side := Vector2(cos(mid + PI * 0.5), sin(mid + PI * 0.5)) * 6.0
-		var base := c + Vector2(cos(mid), sin(mid)) * (r + 2.0)
-		draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), col)
-
-
-func _draw_indicators() -> void:
-	if player == null:
-		return
-	if damage_markers:
-		_draw_damage_marks()
-	var cam: Camera3D = player.camera
-	arrow_for = null
-	if boss_arrow:
-		var bar := get_tree().get_first_node_in_group("fight_ui") as FightUi
-		var boss: Fighter = bar.focus() if bar != null else null   # (the boss the boss bar shows: an arena's, or a loose one fighting you)
-		if boss != null and boss.visible and not boss.health.is_dead:
-			var at := boss.global_position + Vector3.UP * 2.5
-			var edge: Variant = _edge_point(cam, at, 54.0)
-			if edge != null:
-				var attacking := boss.move != null and boss.move.is_attack() and boss.stage < Fighter.Stage.RECOVER
-				var col := AttackColors.of(boss.move_flags()) if attacking and fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6 else boss_arrow_color
-				if boss.posture != null and boss.posture.is_broken:
-					col = Color(1.0, 0.85, 0.15)
-				col.a *= arrow_opacity
-				_arrow(edge[0], edge[1], 22.0 * arrow_size, col)
-				arrow_for = boss
-				var label := "%s %dm" % [boss.title.to_upper(), int(boss.global_position.distance_to(player.global_position))]
-				var font := get_theme_default_font()
-				var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-				# Label under the arrow (above it on the bottom edge), kept on screen and clear of the threat chevrons.
-				var dir: Vector2 = edge[1]
-				var lp: Vector2 = (edge[0] as Vector2) - dir * 18.0 + Vector2(-w * 0.5, -26.0 if dir.y > 0.7 else 36.0)
-				lp.x = clampf(lp.x, 8.0, size.x - w - 8.0)
-				draw_string_outline(font, lp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8 * col.a))
-				draw_string(font, lp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
-	if threat_arrows:
-		var me := player.global_position + Vector3.UP * 0.9
-		var shown := 0
-		for p in Projectile.hostile(get_tree()):
-			if shown >= 8:
-				break
-			var pos := p.global_position
-			var vel: Vector3 = p.velocity
-			var to_me := me - pos
-			var closing := vel.dot(to_me.normalized())
-			if closing <= 0.5:
-				continue
-			var eta := to_me.length() / closing
-			if eta > threat_time:
-				continue
-			# Only warn if it will actually pass close to you.
-			var miss := (to_me - vel.normalized() * to_me.dot(vel.normalized())).length()
-			if miss > 2.0:
-				continue
-			var edge: Variant = _edge_point(cam, pos, 90.0)
-			if edge == null:
-				continue
-			var urgency := clampf(1.0 - eta / threat_time, 0.2, 1.0)
-			_arrow(edge[0], edge[1], (12.0 + 8.0 * urgency) * arrow_size, Color(AttackColors.LOOK.parry if p.parryable() else AttackColors.LOOK.only_dodge, (0.4 + 0.6 * urgency) * arrow_opacity))
-			shown += 1
-	if lava_warning:
-		_draw_lava_warning()
 
 
 ## You're in a hurting liquid (anything in group "lava" whose danger_under_player() is above 0):
@@ -825,24 +707,6 @@ func _draw_lava_warning() -> void:
 	var at := Vector2((size.x - w) * 0.5, size.y - 120.0)
 	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.8 * lava_opacity))
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(col.lightened(0.3), lava_opacity))
-
-
-## Where to put an edge marker for a world point: [screen pos, direction], or null if it's on
-## screen (UiStyle.off_screen: the one rule for every edge marker).
-func _edge_point(cam: Camera3D, world: Vector3, inset: float) -> Variant:
-	var off: Variant = UiStyle.off_screen(cam, world, size, inset)
-	if off == null:
-		return null
-	return [UiStyle.edge_spot(size, off[0], inset), off[0]]
-
-
-func _arrow(at: Vector2, dir: Vector2, s: float, col: Color) -> void:
-	var side := Vector2(-dir.y, dir.x)
-	var tip := at + dir * s
-	var pts := PackedVector2Array([tip, at - dir * s * 0.4 + side * s * 0.8, at - dir * s * 0.4 - side * s * 0.8])
-	draw_colored_polygon(pts, Color(0, 0, 0, 0.6 * col.a))
-	var inner := PackedVector2Array([tip - dir * 3.0, at - dir * s * 0.2 + side * s * 0.6, at - dir * s * 0.2 - side * s * 0.6])
-	draw_colored_polygon(inner, col)
 
 
 ## The crosshair style of the weapon in your hands (its file: WeaponDef.crosshair, or its gun

@@ -6,13 +6,10 @@ extends Control
 ##   - its posture: a short bar under that, growing from the middle, only while it builds;
 ##     orange and pulsing close to breaking, gold while it's broken (your finisher)
 ##   - small bars over normal enemies, only for a few seconds after you hit them
-##   - off-screen warnings: a glow at the screen edge and a small arrow near the crosshair
-##     while something you can't see winds up a hit that can reach you; red when you
-##     can't block or parry it; it flashes onto the attacker when it comes into view
 ##   - the death screen: how far you got (with its phase marks), the try, what killed you,
 ##     your best; then a key takes you straight back in
 ## The boss bar and the end screen are scenes (boss_bar_scene, end_scene: scenes/ui/), filled in
-## every frame; the small bars and warnings are drawn. It reads the fighters and the arena every frame. (The older bosses keep their
+## every frame; the small bars are drawn. What you can't see (the boss, attacks) is the ring round the crosshair: ThreatRing. It reads the fighters and the arena every frame. (The older bosses keep their
 ## own bar at the top: RunUI.)
 
 
@@ -55,22 +52,6 @@ extends Control
 ## How thick a small bar is, in pixels.
 @export_range(1.0, 20.0, 0.5) var small_bar_height := 4.0
 
-@export_group("Attack warnings")
-## Off-screen attack warnings (the pause menu's "attack warnings" can turn them off too).
-@export var warnings := true
-## How far from the crosshair the small warning arrow sits, in pixels.
-@export var warn_arrow_radius := 70.0
-## At most this many warnings at once (the nearest attackers): more would crowd the screen.
-@export var max_warnings := 3
-## How solid the warnings are (the glow at the edge and the arrow): 1 = as normal, 0 = gone.
-@export_range(0.0, 1.0, 0.05) var warn_opacity := 1.0
-## How long a warning takes to appear, in seconds. Less = you get it sooner, more = softer.
-@export_range(0.0, 1.0, 0.05) var warn_fade_in := 0.25
-## How big the small warning arrow is (1 = normal).
-@export_range(0.3, 4.0, 0.1) var warn_size := 1.0
-## Only warn about attackers within their move's reach plus this many metres.
-@export var warn_margin := 3.0
-
 @export_group("Scenes")
 ## The boss bar's scene: its parts, colours and fonts (edit them there).
 @export var boss_bar_scene: PackedScene = preload("res://scenes/ui/boss_bar.tscn")
@@ -86,10 +67,6 @@ extends Control
 @export_range(1.0, 20.0, 0.5) var won_stays := 3.5
 
 var _bars := {}       ## fighter id -> {chip, frac, hold, seen}
-var _tells := {}      ## fighter id -> when its wind-up started (real time), while warned
-var _warned := {}     ## fighter id -> true: it had an off-screen warning last frame
-var _flashes: Array[Dictionary] = []   ## {fighter, t}: a warning flashing onto the attacker
-var shown_warnings: Array[Dictionary] = []   ## (tests) this frame's: {fighter, behind, danger}
 var bar: BossBar          ## the boss bar (boss_bar_scene)
 var end_screen: FightEnd   ## the end screen (end_scene)
 
@@ -135,8 +112,6 @@ func _process(delta: float) -> void:
 	for id in _bars.keys():
 		if not live.has(id):
 			_bars.erase(id)
-	_flashes = _flashes.filter(func(fl: Dictionary) -> bool: return now - float(fl["t"]) < 0.35 and is_instance_valid(fl["fighter"]))
-	_update_warnings()
 	_update_scenes()
 	queue_redraw()
 
@@ -200,7 +175,6 @@ func _draw() -> void:
 	if a == null or not (a.lost or a.won):
 		if small_bars:
 			_draw_small_bars()
-		_draw_warnings()
 
 
 ## The boss bar and the end screen (scenes): shown, placed and filled in for this frame.
@@ -242,11 +216,6 @@ func _fill_boss_bar(f: Fighter) -> void:
 var _bar_came := {}   ## fighter id -> when its small bar came up
 
 
-## Where a warning about it points: its chest, or lower on a low one.
-static func warn_spot(f: Fighter) -> Vector3:
-	return Vector3(f.global_position.x, minf(f.top_y(), f.global_position.y + 1.4), f.global_position.z)
-
-
 func _draw_small_bars() -> void:
 	var p := _player()
 	if p == null:
@@ -275,102 +244,6 @@ func _draw_small_bars() -> void:
 		draw_rect(r.grow(1.5), Color(0, 0, 0, 0.6 * a))
 		draw_rect(Rect2(r.position, Vector2(w * float(b["chip"]), h)), Color(small_bar_lost_color, small_bar_lost_color.a * a))
 		draw_rect(Rect2(r.position, Vector2(w * float(b["frac"]), h)), Color(small_bar_color, small_bar_color.a * a))
-
-
-# ---------------------------------------------------------------- warnings
-
-## Warnings on now (warnings: the Lab's switch, with the pause menu's setting on top).
-func warnings_on() -> bool:
-	return warnings
-
-
-## Which off-screen attackers to warn about now (every frame; _draw shows them).
-func _update_warnings() -> void:
-	shown_warnings.clear()
-	var p := _player()
-	var a := _arena()
-	if p == null or not warnings_on() or (a != null and (a.lost or a.won)):
-		_warned.clear()
-		return
-	var cam: Camera3D = p.camera
-	var now := _now()
-	var me := p.global_position
-	var winding: Array = []
-	for f: Fighter in _fighters():
-		var id := f.get_instance_id()
-		var telling := f.fighting() and f.move != null and f.stage == Fighter.Stage.TELL and not f.move.hits.is_empty() \
-			and f.global_position.distance_to(me) <= f.move.max_range + warn_margin
-		if not telling:
-			_tells.erase(id)
-			_warned.erase(id)
-			continue
-		if not _tells.has(id):
-			_tells[id] = now
-		winding.append(f)
-	winding.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.global_position.distance_to(me) < y.global_position.distance_to(me))
-	var count := 0
-	for f: Fighter in winding:
-		var id := f.get_instance_id()
-		var at := warn_spot(f)
-		var edge: Variant = UiStyle.off_screen(cam, at, size, 24.0)
-		if edge == null:   # in view: a warning it had flashes onto it
-			if _warned.has(id):
-				_flashes.append({"fighter": f, "t": now})
-				_warned.erase(id)
-			continue
-		if count >= max_warnings:
-			continue
-		count += 1
-		_warned[id] = true
-		var danger := AttackColors.is_only_dodge(f.move_flags())
-		var col := AttackColors.of(f.move_flags())
-		var k := clampf((now - float(_tells[id])) / maxf(warn_fade_in, 0.001), 0.0, 1.0)   # fades in with the wind-up
-		shown_warnings.append({"fighter": f, "dir": edge[0], "behind": edge[1], "danger": danger, "col": col, "k": k})
-
-
-func _draw_warnings() -> void:
-	var p := _player()
-	if p == null:
-		return
-	var cam: Camera3D = p.camera
-	var now := _now()
-	var c := size * 0.5
-	for w in shown_warnings:
-		var col: Color = w["col"]
-		var k: float = float(w["k"]) * warn_opacity
-		var dir: Vector2 = w["dir"]
-		if w["behind"]:   # right behind you: top and bottom both
-			_glow(Vector2(c.x, 0.0), col, k)
-			_glow(Vector2(c.x, size.y), col, k)
-		else:
-			_glow(UiStyle.edge_spot(size, dir), col, k)
-		_warn_arrow(c + dir * warn_arrow_radius, dir, Color(col, 0.9 * k))
-	for fl in _flashes:
-		var f := fl["fighter"] as Fighter
-		var at3 := warn_spot(f)
-		if cam.is_position_behind(at3):
-			continue
-		var s := cam.unproject_position(at3)
-		var g := (now - float(fl["t"])) / 0.35
-		var col := AttackColors.of(f.move_flags())
-		draw_arc(s, 18.0 + 46.0 * (1.0 - g), 0.0, TAU, 32, Color(col, 0.8 * g * warn_opacity), 3.0)
-
-
-
-
-func _glow(at: Vector2, col: Color, k: float) -> void:
-	for i in 6:   # soft: wide and faint outside, a little stronger in
-		var r := 150.0 - i * 22.0
-		UiStyle.dot(self, at, r, Color(col, 0.07 * k))
-
-
-func _warn_arrow(at: Vector2, dir: Vector2, col: Color) -> void:
-	var side := Vector2(-dir.y, dir.x)
-	var s := 9.0 * warn_size
-	var pts := PackedVector2Array([at + dir * s, at - dir * s * 0.5 + side * s * 0.8, at - dir * s * 0.5 - side * s * 0.8])
-	var back := PackedVector2Array([at + dir * (s + 2.0), at - dir * (s * 0.5 + 1.5) + side * (s * 0.8 + 2.0), at - dir * (s * 0.5 + 1.5) - side * (s * 0.8 + 2.0)])
-	draw_colored_polygon(back, Color(0, 0, 0, 0.55 * col.a))
-	draw_colored_polygon(pts, col)
 
 
 # ---------------------------------------------------------------- death / win

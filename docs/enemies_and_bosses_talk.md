@@ -1316,3 +1316,7 @@ one tick to the next. Fixed for every enemy (docs/boss_kit.md, 5g, "Weight when 
 white maybe? i dont know), bright red the unparriable ones? or something like that?" Then "ok" to: **red = get out, you can only dodge it; anything else you can
 parry, when it glints white.** Cyan = yours (you sent it back). Never by colour alone: a red one also has the long wind-up and its own sound. No third colour: don't
 make attacks you can block but not parry. Built for every enemy (docs/boss_kit.md, 5h).
+**User, on the boss arrow:** "we need to rework and REALLY REALLY improve the indicator of where the boss is"; "(the mark to show where the boss is, works only for
+bosses, not for normal enemies)"; "look our indicators should be the same everywhere so that they make sense, and the player learns to read them, so ALL bosses
+should have the same kind o indicator. you feel me?"; "ok build it". **Built: the ring** (docs/boss_kit.md, 5i).
+**The user's fights before it** (the second test of the first boss, 42 losses in a row, most under 10 s; the best got it to 25 of 60): over half of the hits were flying cuts.

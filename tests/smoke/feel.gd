@@ -645,7 +645,7 @@ func _pop_up_checks(player) -> void:
 	var silent := []
 	var unread := []
 	var n := 0
-	var pops: Array = ["Countdown", "Style meter UI", "Fight UI/Small bars", "Fight UI/Boss bar", "Fight UI/Attack warnings"]
+	var pops: Array = ["Countdown", "Style meter UI", "Fight UI/Small bars", "Fight UI/Boss bar", "Threat ring"]
 	for e: String in lab._group_tab:
 		if (e.begins_with("HUD/") and e != "HUD/Speed lines") or e in ["FX/Damage numbers", "FX/Hit numbers and words together", "FX/Words over enemies", "FX/Conditions on enemies"]:
 			pops.append(e)

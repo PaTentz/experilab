@@ -20,7 +20,7 @@ func _kit_checks(player) -> void:
 	await _kit_feel_checks(player)
 	await _kit_arena_checks(player)
 	await _kit_ui_checks(player)
-	await _boss_arrow_checks(player)
+	await _boss_mark_checks(player)
 	await _kit_heal_checks(player)
 	await _kit_phase_checks(player)
 	await _kit_fixes_1212(player)
@@ -863,38 +863,40 @@ func _kit_arena_checks(player) -> void:
 # What a fight shows (the UI talk, 2026-12-11): the boss bar is the arena's boss once it's
 # fighting, the part you took stays light for its delay then drains; it glows gold while broken
 # (and stops after); a move you can't block flashes its body; a breakable part cracks before
-# it breaks (and a hit flash goes back to the cracks); warnings: one from behind (top and
-# bottom), none in view (and the flash onto it when it turns into view), red for the
-# The boss arrow points where the boss bar does (2026-12-14: it only knew an arena's boss, so a
-# mini-boss fighting you outside one got a bar but no arrow); and the one edge rule every marker
-# uses (UiStyle.off_screen): ahead = no marker, straight behind = both edges, behind-right = right.
-func _boss_arrow_checks(player) -> void:
+# it breaks (and a hit flash goes back to the cracks); the ring's attack marks: one from behind, none in view, red for the
+# The boss's mark on the ring (ThreatRing): whoever has the big health bar has it (a mini-boss outside an arena too), the same for
+# all; it goes by which side it's on, wider the closer it is, all round right over you, gone while you see it.
+func _boss_mark_checks(player) -> void:
 	root.get_node("Lab").get_node("ConsoleCommands")._clear_arenas()
 	await _frames(2)
-	var hud = get_first_node_in_group("hud")
-	var cam: Camera3D = player.camera
-	var back: Vector3 = cam.global_basis.z
-	back.y = 0.0
-	back = back.normalized()
+	var ring = get_first_node_in_group("hud").ring
+	var back: Vector3 = player.global_basis.z
+	var right: Vector3 = player.global_basis.x
+	var was_look: float = player.head.rotation.x
 	var f = _spawn_fighter(player.global_position + back * 8.0 + Vector3.UP * 0.2, {"tier": load("res://scripts/kit/fighter_def.gd").Tier.MINI_BOSS, "max_health": 5000.0})
 	f.target = player
 	f.notice()
-	var pointed := false
-	for i in 10:
-		await process_frame
-		if hud.arrow_for == f:
-			pointed = true
-			break
-	var US = load("res://scripts/ui/ui_style.gd")
-	var at: Vector3 = cam.global_position
-	var ahead = US.off_screen(cam, at - cam.global_basis.z * 10.0, hud.size, 24.0)
-	var behind = US.off_screen(cam, at + cam.global_basis.z * 10.0, hud.size, 24.0)
-	var behind_right = US.off_screen(cam, at + cam.global_basis.z * 10.0 + cam.global_basis.x * 20.0, hud.size, 24.0)
+	f.brain_on = false
+	var got := {}
+	for row: Array in [["behind", back * 8.0, 0.0], ["behind, you look up", back * 8.0, 0.9], ["behind, you look down", back * 8.0, -0.9], ["right", right * 8.0, 0.0], ["left", right * -8.0, 0.0],
+			["behind, far", back * 28.0, 0.0], ["behind, near", back * 2.5, 0.0], ["over you", back * 0.4 + Vector3.UP * 9.0, 0.0], ["in front", back * -8.0, 0.0]]:
+		player.head.rotation.x = row[2]
+		for i in 14:
+			f.global_position = player.global_position + row[1]
+			f.velocity = Vector3.ZERO
+			await physics_frame
+			await process_frame
+		var m: Dictionary = ring.marks.get("boss", {})
+		got[row[0]] = [] if m.is_empty() else [roundi(absf(rad_to_deg(ring.angle_of(m["dir"])))) * (1 if ring.angle_of(m["dir"]) >= 0.0 or absf(ring.angle_of(m["dir"])) > 3.0 else -1), roundi(m["wide"]), m["col"] == load("res://scripts/kit/attack_colors.gd").LOOK.boss, m["shown"] > 0.99]
+	player.head.rotation.x = was_look
 	f.queue_free()
-	await process_frame
-	_check("boss arrow: it points at a mini-boss fighting you outside an arena (the boss bar's own pick); edge rule: ahead none, straight behind both edges, behind-right to the right",
-		pointed and ahead == null and behind != null and behind[1] and behind_right != null and (behind_right[0] as Vector2).x > 0.5 and not behind_right[1],
-		[pointed, hud.arrow_for, ahead, behind, behind_right])
+	await _frames(20)
+	var gone: bool = ring.marks.is_empty()
+	_check("threat ring: the boss's mark: down = behind you (however you look up or down), right and left as they are, purple, gone while you see it",
+		[got["behind"], got["behind, you look up"], got["behind, you look down"]].all(func(g: Array) -> bool: return g.size() == 4 and absi(g[0] - 180) < 8 and g[2] and g[3])
+		and got["right"].size() == 4 and absi(got["right"][0] - 90) < 8 and got["left"].size() == 4 and absi(got["left"][0] + 90) < 8 and got["in front"] == [] and gone, [got, gone])
+	_check("threat ring: the closer the boss, the wider its mark; right over you it's the whole circle",
+		got["behind, near"][1] > got["behind"][1] + 20 and got["behind"][1] > got["behind, far"][1] + 20 and got["behind, far"][1] < 30 and got["over you"].size() == 4 and got["over you"][1] == 360, got)
 
 
 # unblockable slam, none with the setting off; dying: the death screen's try, what killed
@@ -989,18 +991,19 @@ func _kit_ui_checks(player) -> void:
 	await _frames(2)
 	f.force_move(&"swipe")
 	await _frames(3)
-	var behind_w: Array = ui.shown_warnings.duplicate()
-	var from_behind: bool = behind_w.size() == 1 and behind_w[0]["behind"] and not behind_w[0]["danger"]
+	var ring = get_first_node_in_group("hud").ring
+	var told := func() -> Array: return ring.marks.values().filter(func(m: Dictionary) -> bool: return m["want"] and m["attack"])
+	var behind_w: Array = told.call()
+	var from_behind: bool = behind_w.size() == 1 and absf(ring.angle_of(behind_w[0]["dir"])) > 2.7 and not behind_w[0]["danger"] and behind_w[0]["col"].s < 0.1
 	settings.set_value("attack_warnings", false)
 	await _frames(2)
-	var off_none: bool = ui.shown_warnings.is_empty()
+	var off_none: bool = told.call().is_empty()
 	settings.set_value("attack_warnings", true)
 	await _frames(2)
-	# It turns into view while winding up: no warning, a flash onto it.
+	# It turns into view while winding up: no mark.
 	player.rotation.y += PI
 	await _frames(3)
-	var in_view_none: bool = ui.shown_warnings.is_empty()
-	var flashed_onto: bool = not ui._flashes.is_empty()
+	var in_view_none: bool = told.call().is_empty()
 	f.cancel_move()
 	await _kit_until_idle(f)
 	player.rotation.y -= PI
@@ -1009,12 +1012,12 @@ func _kit_ui_checks(player) -> void:
 	await _frames(2)
 	f.force_move(&"slam")
 	await _frames(3)
-	var slam_w: Array = ui.shown_warnings.duplicate()
+	var slam_w: Array = told.call()
 	var red_w: bool = slam_w.size() == 1 and slam_w[0]["danger"] and slam_w[0]["col"].g < 0.1
 	f.cancel_move()
 	await _kit_until_idle(f)
-	_check("kit ui: warnings: one from behind (top and bottom), none with the setting off, none once in view (it flashes onto it), red for a hit you can't block",
-		from_behind and off_none and in_view_none and flashed_onto and red_w, [behind_w.size(), from_behind, off_none, in_view_none, flashed_onto, red_w])
+	_check("threat ring: attacks: a white mark from behind, none with the setting off, none once in view, red for a hit you can't parry",
+		from_behind and off_none and in_view_none and red_w, [behind_w.size(), from_behind, off_none, in_view_none, red_w])
 	# Dying: the death screen, then a retry.
 	var tries0: int = int(a.record()["tries"])
 	player.invulnerable = false
@@ -1029,7 +1032,7 @@ func _kit_ui_checks(player) -> void:
 	f.stage = 0
 	await _frames(2)
 	var died_ok: bool = a.lost and int(a.record()["tries"]) == tries0 + 1 and a.killed_by == "lunge" \
-		and player.process_mode == Node.PROCESS_MODE_DISABLED and not a.can_retry() and ui.shown_warnings.is_empty()
+		and player.process_mode == Node.PROCESS_MODE_DISABLED and not a.can_retry() and told.call().is_empty()
 	await create_timer(a.retry_delay + 0.1).timeout
 	var can: bool = a.can_retry()
 	await _frames(1)

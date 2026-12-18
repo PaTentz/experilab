@@ -459,15 +459,15 @@ func _sound_lab_checks() -> void:
 	var no_surprise: bool = lab.ab_slot() == ""
 	lab.ab_swap()
 	var on_b: bool = lab.ab_slot() == "b" and lab._ab_tag.visible
-	lab.set_value("HUD", "damage_marker_width", 11.0)
+	lab.set_value("HUD", "dash_box_width", 11.0)
 	lab.ab_swap()
-	var w_a := float(hud.get("damage_marker_width"))
+	var w_a := float(hud.get("dash_box_width"))
 	lab.ab_swap()
-	var w_b := float(hud.get("damage_marker_width"))
+	var w_b := float(hud.get("dash_box_width"))
 	lab.ab_stop()
-	var kept := float(hud.get("damage_marker_width"))
-	lab.set_value("HUD", "damage_marker_width", null)
-	_check("lab A/B: F2 flips between A and B, stop keeps the one you're on, stray F2 starts nothing", no_surprise and on_b and w_a == 5.0 and w_b == 11.0 and kept == 11.0
+	var kept := float(hud.get("dash_box_width"))
+	lab.set_value("HUD", "dash_box_width", null)
+	_check("lab A/B: F2 flips between A and B, stop keeps the one you're on, stray F2 starts nothing", no_surprise and on_b and w_a == 18.0 and w_b == 11.0 and kept == 11.0
 		and lab.ab_slot() == "" and not lab._ab_tag.visible and lab.effective_play_mode() == mode_before, [on_b, w_a, w_b, kept])
 	# Pause menu settings scale the tuning (never replace it); Esc on the settings page goes back.
 	var st = root.get_node("Settings")

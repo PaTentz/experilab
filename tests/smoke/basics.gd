@@ -650,21 +650,21 @@ func _basics_combat(player, hud) -> void:
 	hud._panel_layer.draw.disconnect(count_draw)
 	_check("hud: the panel draws again when your health changes, not every frame", still_draws < 10 and after_hurt >= 1, [still_draws, after_hurt])
 	var fx = root.get_node("Fx")
-	# Damage markers: an arc toward what hit you; same side again refreshes, no direction (lava) = none.
+	# Where you got hit from: a crack in the ring toward what hit you; same side again refreshes, no direction (lava) = none.
 	var inv: bool = player.invulnerable
 	player.invulnerable = false
 	player.rotation.y = 0.0   # facing -Z: +X is to the right
-	hud._dmg_marks.clear()
+	hud.ring.cracks.clear()
 	player.take_hit(5.0, Vector3(-1, 0, 0), "test right")   # pushed left = it came from the right
 	player.take_hit(5.0, Vector3(-1, 0, 0.1), "test right")
 	player.take_hit(5.0, Vector3.ZERO, "lava")
-	var marks: Array = hud._dmg_marks.duplicate()
-	_check("hud: damage marker points at the hit (right = +90°), no stacking", marks.size() == 1 \
-		and absf(rad_to_deg(hud.marker_angle(marks[0]["dir"])) - 90.0) < 10.0, [marks.size(), rad_to_deg(hud.marker_angle(marks[0]["dir"])) if marks.size() > 0 else null])
+	var marks: Array = hud.ring.cracks.duplicate()
+	_check("threat ring: what hit you cracks it on that side (right = +90°), no stacking", marks.size() == 1 \
+		and absf(rad_to_deg(hud.ring.angle_of(marks[0]["dir"])) - 90.0) < 10.0, [marks.size(), rad_to_deg(hud.ring.angle_of(marks[0]["dir"])) if marks.size() > 0 else null])
 	player.health = player.max_health
 	player.velocity = Vector3.ZERO
 	player.invulnerable = inv
-	hud._dmg_marks.clear()
+	hud.ring.cracks.clear()
 	# Casings: past the cap the oldest goes (the run above stays under it: 10 shots a second, 2 s each).
 	var cap0: int = fx.max_casings
 	fx.max_casings = 4
