@@ -413,17 +413,33 @@ func can_retry() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not (lost or won) or since_end() < retry_delay:
+	if not (lost or won) or since_end() < retry_delay or _going_again:
 		return
 	if lost and (event.is_action_pressed("jump") or event.is_action_pressed("fire") or event.is_action_pressed("ui_accept")):
 		get_viewport().set_input_as_handled()
-		retry()
+		_retry_pressed(event)
 	elif lost and loadout_key(event):   # (change your loadout, then try again: Loadout.change_on_retry)
 		get_viewport().set_input_as_handled()
 		Pause.open_loadout()
 	elif event.is_action_pressed("interact") or event.is_action_pressed("pad_use"):
 		get_viewport().set_input_as_handled()
 		leave()
+
+
+var _going_again := false   # (the press came, the fight starts again in a moment)
+
+
+## The press that starts the fight again is the screen's, not yours: you'd jump or slash with it (you read your keys
+## yourself, so "handled" doesn't stop you). So it's let go of, and you're back two steps later, when it isn't new any more.
+func _retry_pressed(event: InputEvent) -> void:
+	_going_again = true
+	for action: String in Pad.GAME_BUTTONS:
+		if InputMap.has_action(action) and event.is_action(action):
+			Input.action_release(action)
+	for i in 2:
+		await get_tree().physics_frame
+	if is_inside_tree():
+		retry()
 
 
 ## The death screen's "change your loadout" key (loadout_change in the input map: L), while the Lab allows it (Loadout.change_on_retry).

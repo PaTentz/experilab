@@ -752,4 +752,61 @@ func _blade_mode_checks() -> void:
 		out[pace] = {"first near": snappedf(first, 0.1), "near": snappedf(float(near) / (20 * tps), 0.01), "lost": 1.0e6 - player.health, "moves": tried.size(), "longest quiet": snappedf(longest, 0.1)}
 	_check("the blade: run laps at 15 or at 27 m/s and it's on you within 4 s, hits you, and never goes quiet for 2 s",
 		out.values().all(func(r: Dictionary) -> bool: return r["first near"] >= 0.0 and r["first near"] < 4.0 and r["near"] > 0.2 and r["lost"] > 20.0 and r["longest quiet"] < 2.0), out)
+	await _again_checks(player, run)
 	await _mode_back()
+
+
+## Dead, Space or a click starts the fight again. That press is the death screen's: you don't jump or slash with it,
+## held or let go of. The next one is yours.
+func _again_checks(player, run) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var read_was: bool = player.buttons.always_read
+	player.buttons.always_read = true
+	player.arsenal.set_weapon(W.slot_of(&"sword"))
+	var did := []
+	var on_jump := func() -> void: did.append("jump")
+	var on_use := func(_d, what) -> void: did.append(String(what))
+	player.jumped.connect(on_jump)
+	player.arsenal.used.connect(on_use)
+	var out := {}
+	for key: String in ["jump", "fire"]:
+		for held: bool in [false, true]:
+			var ar = run.fight
+			var which: int = ar.get_instance_id()   # (it goes as the new one comes)
+			player.invulnerable = false
+			player.take_hit(1.0e9, Vector3.FORWARD, "test")
+			var dead: bool = await _until(func() -> bool: return ar.can_retry(), 400)
+			did.clear()
+			_again_key(key, true)
+			var back: bool = await _until(func() -> bool: return run.fight.get_instance_id() != which and player.process_mode != Node.PROCESS_MODE_DISABLED, 30)
+			if not held:
+				_again_key(key, false)
+			await _frames(40)
+			var first := did.duplicate()
+			_again_key(key, false)
+			player.invulnerable = true
+			await _frames(5)
+			did.clear()
+			_again_key(key, true)
+			await _frames(5)
+			_again_key(key, false)
+			await _frames(30)
+			out["%s, %s" % [key, "held" if held else "let go"]] = [dead, back, first, did.duplicate()]
+	player.jumped.disconnect(on_jump)
+	player.arsenal.used.disconnect(on_use)
+	player.buttons.always_read = read_was
+	_check("dead, Space or a click starts the fight again without jumping or slashing; the next press does",
+		out.values().all(func(r: Array) -> bool: return r[0] and r[1] and r[2].is_empty() and not r[3].is_empty()), out)
+
+
+func _again_key(action: String, down: bool) -> void:
+	var ev: InputEvent
+	if action == "jump":
+		ev = InputEventKey.new()
+		ev.physical_keycode = KEY_SPACE
+		ev.keycode = KEY_SPACE
+	else:
+		ev = InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = down
+	Input.parse_input_event(ev)
