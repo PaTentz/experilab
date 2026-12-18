@@ -61,6 +61,8 @@ func _ready() -> void:
 func _build() -> void:
 	wants_nav = true   # enemies walk round buildings and jump links up to the roofs
 	_park()
+	for c: CityLook in find_children("*", "CityLook", true, false):
+		c.cover(self)
 	for u: Updraft in find_children("*", "Updraft", true, false):
 		updrafts.append(u)
 	for s: EnemySpot in find_children("*", "EnemySpot", true, false):

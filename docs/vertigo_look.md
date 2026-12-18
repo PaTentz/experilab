@@ -1,6 +1,6 @@
 # How VERTIGO looks: the talk
 
-Only the look. Nothing is built yet.
+Only the look. Built: the southwest corner (2026-12-18). The user hasn't seen it yet.
 
 ## The user's words (2026-12-18)
 - "for the time being, we have vertigo as the main "place". and i want (for the time being) to make it look cooler (only visually). It's just different colored squares. I think we should "cover" it with something if possible."
@@ -23,8 +23,11 @@ Only the look. Nothing is built yet.
 - The blocks stay where they are: same jumps, wall runs and hooks. Windows and pipes nearly flat, or they look like ledges you can't grab.
 - No red or white flashing signs (attack colors). What you can hook keeps its purple glow, ledges a bright edge.
 
-## First step, if they say build
-One corner: a street in the southwest with three buildings (tiny doors, water, meat), the roofs above, a piece of the glass wall. A switch back to the squares.
+## Built: the southwest corner ("Build the corner")
+- Four buildings round one crossing: tiny people, full of water, meat, and the one tenant with the big door (a fourth, so the crossing isn't left half squares). The street, the ledges, hook beams and steps above, the two glass walls, signs, shadows in the windows, skins on a line, steam, and outside: a hand with flats on it, a mushroom tower, a ball of houses, an upside-down street, a tram, a fish airship.
+- The switch: Lab > World > Outlines, fog and lava > City look. Off = the squares.
+- How to make the next part: copy `scenes/levels/vertigo_corner.tscn`. A CityCover is an area: every block of one surface in it gets a material (`assets/materials/city/`), and stays as solid and as big. Signs are CitySign, what floats is Drifter. The odd shapes outside are made by `tools/city_shapes.gd`.
+- Speed (1080p, hidden window): at most 1 ms more a frame than the squares, 3.7 ms at worst.
 
 ## Still open
 - What the other parts are: the lava corner, the offices, the terraces with the air columns, the tall towers, the spire. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".

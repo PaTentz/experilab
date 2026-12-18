@@ -1,0 +1,613 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/city/city_look.gd" id="city_look"]
+[ext_resource type="Script" path="res://scripts/levels/city/city_cover.gd" id="city_cover"]
+[ext_resource type="Script" path="res://scripts/levels/city/city_sign.gd" id="city_sign"]
+[ext_resource type="Script" path="res://scripts/levels/city/drifter.gd" id="drifter"]
+[ext_resource type="Resource" path="res://resources/surfaces/wall.tres" id="s_wall"]
+[ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="s_platform"]
+[ext_resource type="Resource" path="res://resources/surfaces/steel.tres" id="s_steel"]
+[ext_resource type="Resource" path="res://resources/surfaces/hook.tres" id="s_hook"]
+[ext_resource type="Resource" path="res://resources/surfaces/floor.tres" id="s_floor"]
+[ext_resource type="Resource" path="res://resources/surfaces/sky.tres" id="s_sky"]
+[ext_resource type="Material" path="res://assets/materials/city/butcher.tres" id="m_butcher"]
+[ext_resource type="Material" path="res://assets/materials/city/far_fish.tres" id="m_far_fish"]
+[ext_resource type="Material" path="res://assets/materials/city/far_flesh.tres" id="m_far_flesh"]
+[ext_resource type="Material" path="res://assets/materials/city/far_green.tres" id="m_far_green"]
+[ext_resource type="Material" path="res://assets/materials/city/giant_house.tres" id="m_giant_house"]
+[ext_resource type="Material" path="res://assets/materials/city/glass_pane.tres" id="m_glass_pane"]
+[ext_resource type="Material" path="res://assets/materials/city/glass_wall.tres" id="m_glass_wall"]
+[ext_resource type="Material" path="res://assets/materials/city/hook_beam.tres" id="m_hook_beam"]
+[ext_resource type="Material" path="res://assets/materials/city/hung_skin.tres" id="m_hung_skin"]
+[ext_resource type="Material" path="res://assets/materials/city/ledge.tres" id="m_ledge"]
+[ext_resource type="Material" path="res://assets/materials/city/meat_house.tres" id="m_meat_house"]
+[ext_resource type="Material" path="res://assets/materials/city/roof_frame.tres" id="m_roof_frame"]
+[ext_resource type="Material" path="res://assets/materials/city/steam_amber.tres" id="m_steam_amber"]
+[ext_resource type="Material" path="res://assets/materials/city/steam_mint.tres" id="m_steam_mint"]
+[ext_resource type="Material" path="res://assets/materials/city/street.tres" id="m_street"]
+[ext_resource type="Material" path="res://assets/materials/city/tiny_homes.tres" id="m_tiny_homes"]
+[ext_resource type="Material" path="res://assets/materials/city/tiny_wall.tres" id="m_tiny_wall"]
+[ext_resource type="Material" path="res://assets/materials/city/tram.tres" id="m_tram"]
+[ext_resource type="Material" path="res://assets/materials/city/used_heads.tres" id="m_used_heads"]
+[ext_resource type="Material" path="res://assets/materials/city/water_house.tres" id="m_water_house"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/ball_of_houses.res" id="a_ball_of_houses"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/fish_ship.res" id="a_fish_ship"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/hand_of_flats.res" id="a_hand_of_flats"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/mushroom_tower.res" id="a_mushroom_tower"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/tiny_houses.res" id="a_tiny_houses"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/tiny_roof.res" id="a_tiny_roof"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/tram_car.res" id="a_tram_car"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/upside_down_street.res" id="a_upside_down_street"]
+[ext_resource type="FontFile" path="res://assets/fonts/LobsterTwo-Bold.ttf" id="f_neon"]
+[ext_resource type="FontFile" path="res://assets/fonts/AnonymousPro-Bold.ttf" id="f_plain"]
+
+[sub_resource type="QuadMesh" id="shop"]
+size = Vector2(6, 2.9)
+
+[sub_resource type="QuadMesh" id="skin"]
+size = Vector2(1.5, 2.2)
+subdivide_width = 4
+subdivide_depth = 8
+center_offset = Vector3(0, -1.1, 0)
+
+[sub_resource type="QuadMesh" id="steam"]
+size = Vector2(3, 5)
+center_offset = Vector3(0, 2.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="dark_iron"]
+albedo_color = Color(0.05, 0.05, 0.055, 1)
+metallic = 0.5
+roughness = 0.55
+
+[sub_resource type="CylinderMesh" id="grate"]
+material = SubResource("dark_iron")
+top_radius = 0.6
+bottom_radius = 0.62
+height = 0.03
+
+[sub_resource type="CylinderMesh" id="line"]
+material = SubResource("dark_iron")
+top_radius = 0.015
+bottom_radius = 0.015
+height = 6.0
+radial_segments = 5
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="rail_light"]
+albedo_color = Color(0.05, 0.05, 0.05, 1)
+emission_enabled = true
+emission = Color(1, 0.6, 0.2, 1)
+emission_energy_multiplier = 1.2
+
+[sub_resource type="TorusMesh" id="rail"]
+material = SubResource("rail_light")
+inner_radius = 69.85
+outer_radius = 70.15
+rings = 128
+ring_segments = 5
+
+[node name="VertigoCorner" type="Node3D"]
+script = ExtResource("city_look")
+
+[node name="Covers" type="Node3D" parent="."]
+
+[node name="Tiny people" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 74)
+script = ExtResource("city_cover")
+size = Vector3(16.2, 12.1, 16.2)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_tiny_wall")
+
+[node name="Water" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 0, 74)
+script = ExtResource("city_cover")
+size = Vector3(16.2, 15.1, 16.2)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_water_house")
+
+[node name="Meat" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 52)
+script = ExtResource("city_cover")
+size = Vector3(16.2, 15.1, 16.2)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_meat_house")
+fine = 0.8
+
+[node name="The giant" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 0, 52)
+script = ExtResource("city_cover")
+size = Vector3(16.2, 12.1, 16.2)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_giant_house")
+
+[node name="Ledges" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65, 0, 65)
+script = ExtResource("city_cover")
+size = Vector3(50, 16, 46)
+instead_of = ExtResource("s_platform")
+material = ExtResource("m_ledge")
+
+[node name="Sky steps" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65, 16.5, 65)
+script = ExtResource("city_cover")
+size = Vector3(54, 18, 50)
+instead_of = ExtResource("s_sky")
+material = ExtResource("m_ledge")
+
+[node name="Roof frame" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 14, 74)
+script = ExtResource("city_cover")
+size = Vector3(18, 6, 18)
+instead_of = ExtResource("s_steel")
+material = ExtResource("m_roof_frame")
+
+[node name="Hook beams" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55, 9, 55)
+script = ExtResource("city_cover")
+size = Vector3(40, 3, 40)
+instead_of = ExtResource("s_hook")
+material = ExtResource("m_hook_beam")
+
+[node name="Street" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64, -1.1, 63)
+script = ExtResource("city_cover")
+size = Vector3(52, 1.2, 50)
+instead_of = ExtResource("s_floor")
+material = ExtResource("m_street")
+cut = true
+
+[node name="Glass south" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64, 0, 88.5)
+script = ExtResource("city_cover")
+size = Vector3(54.2, 70.1, 1.2)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_glass_wall")
+over = ExtResource("m_glass_pane")
+
+[node name="Glass west" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90.5, 0, 61)
+script = ExtResource("city_cover")
+size = Vector3(1.2, 70.1, 54)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_glass_wall")
+over = ExtResource("m_glass_pane")
+cut = true
+
+[node name="Houses" type="Node3D" parent="."]
+
+[node name="Tiny houses" type="MeshInstance3D" parent="Houses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 74)
+material_override = ExtResource("m_tiny_homes")
+mesh = ExtResource("a_tiny_houses")
+
+[node name="Tiny roof" type="MeshInstance3D" parent="Houses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 74)
+material_override = ExtResource("m_tiny_homes")
+mesh = ExtResource("a_tiny_roof")
+
+[node name="Butcher" type="MeshInstance3D" parent="Houses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 1.55, 60.14)
+material_override = ExtResource("m_butcher")
+cast_shadow = 0
+mesh = SubResource("shop")
+
+[node name="Used heads" type="MeshInstance3D" parent="Houses"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -60.14, 1.55, 54)
+material_override = ExtResource("m_used_heads")
+cast_shadow = 0
+mesh = SubResource("shop")
+
+[node name="Signs" type="Node3D" parent="."]
+
+[node name="Step on us" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -52, 8, 65.78)
+script = ExtResource("city_sign")
+text = "Step on us
+and we sue"
+color = Color(1, 0.4, 0.04, 1)
+letter_height = 0.95
+board = Vector2(5.2, 2.3)
+font = ExtResource("f_neon")
+light_range = 9.0
+
+[node name="Step on us, small" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 4.5, 82.2)
+script = ExtResource("city_sign")
+text = "Step on us
+and we sue"
+color = Color(1, 0.4, 0.04, 1)
+letter_height = 0.7
+board = Vector2(3.9, 1.7)
+font = ExtResource("f_neon")
+
+[node name="Laundry" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -65.82, 7.2, 68.6)
+script = ExtResource("city_sign")
+text = "Laundry
+for Skins"
+color = Color(0.04, 0.9, 0.5, 1)
+letter_height = 0.95
+board = Vector2(4.2, 2.0)
+font = ExtResource("f_neon")
+flickers = true
+light_range = 9.0
+
+[node name="No diving" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -74, 15.05, 68.5)
+script = ExtResource("city_sign")
+text = "NO DIVING
+PEOPLE LIVE HERE"
+color = Color(1, 0.8, 0.3, 1)
+letter_height = 0.75
+board = Vector2(6.4, 1.7)
+font = ExtResource("f_plain")
+glow = 0.9
+street_light = 0.0
+
+[node name="Butcher" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 3.65, 60.25)
+script = ExtResource("city_sign")
+text = "Butcher"
+color = Color(1, 0.14, 0.34, 1)
+letter_height = 1.15
+board = Vector2(4.6, 1.2)
+font = ExtResource("f_neon")
+light_range = 8.0
+
+[node name="Locally sourced" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.2, 2.2, 60.2)
+script = ExtResource("city_sign")
+text = "LOCALLY
+SOURCED"
+color = Color(0.12, 0.08, 0.05, 1)
+letter_height = 0.3
+board = Vector2(1.3, 0.75)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.7, 0.64, 0.48, 1)
+
+[node name="Used heads" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -60.2, 3.6, 54)
+script = ExtResource("city_sign")
+text = "We Buy Used Heads"
+color = Color(0.45, 0.9, 0.06, 1)
+letter_height = 0.85
+board = Vector2(6.6, 1.05)
+font = ExtResource("f_neon")
+light_range = 8.0
+
+[node name="For rent" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -60.2, 2.0, 47.6)
+script = ExtResource("city_sign")
+text = "FOR RENT
+warm, breathes,
+no pets (it eats them)"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.34
+board = Vector2(4.7, 1.35)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Beware" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -65.9, 2.95, 52.2)
+script = ExtResource("city_sign")
+text = "BEWARE OF THE CAT"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.28
+board = Vector2(2.4, 0.4)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Doormat" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -74, 12.02, 52)
+script = ExtResource("city_sign")
+text = "WIPE ALL
+YOUR FEET"
+color = Color(0.04, 0.08, 0.03, 1)
+letter_height = 1.9
+board = Vector2(0, 0)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+
+[node name="Street things" type="Node3D" parent="."]
+
+[node name="Line 70.5" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -63, 10.9, 70.5)
+cast_shadow = 0
+mesh = SubResource("line")
+
+[node name="Skin 1" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 10.9, 70.5)
+material_override = ExtResource("m_hung_skin")
+instance_shader_parameters/who = 0.37
+mesh = SubResource("skin")
+
+[node name="Skin 2" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 10.9, 70.5)
+material_override = ExtResource("m_hung_skin")
+instance_shader_parameters/who = 0.74
+mesh = SubResource("skin")
+
+[node name="Skin 3" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.2, 10.9, 70.5)
+material_override = ExtResource("m_hung_skin")
+instance_shader_parameters/who = 0.11
+mesh = SubResource("skin")
+
+[node name="Line 77" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -63, 10.9, 77)
+cast_shadow = 0
+mesh = SubResource("line")
+
+[node name="Skin 4" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 10.9, 77)
+material_override = ExtResource("m_hung_skin")
+instance_shader_parameters/who = 0.48
+mesh = SubResource("skin")
+
+[node name="Skin 5" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 10.9, 77)
+material_override = ExtResource("m_hung_skin")
+instance_shader_parameters/who = 0.85
+mesh = SubResource("skin")
+
+[node name="Skin 6" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.2, 10.9, 77)
+material_override = ExtResource("m_hung_skin")
+instance_shader_parameters/who = 0.22
+mesh = SubResource("skin")
+
+[node name="Steam 1" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.6, 0.02, 44.5)
+material_override = ExtResource("m_steam_mint")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.1
+mesh = SubResource("steam")
+
+[node name="Steam 1 grate" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.6, 0.02, 44.5)
+cast_shadow = 0
+mesh = SubResource("grate")
+
+[node name="Steam 2" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 0.02, 85)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.5
+mesh = SubResource("steam")
+
+[node name="Steam 2 grate" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 0.02, 85)
+cast_shadow = 0
+mesh = SubResource("grate")
+
+[node name="Steam 3" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47, 0.02, 63)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.8
+mesh = SubResource("steam")
+
+[node name="Steam 3 grate" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47, 0.02, 63)
+cast_shadow = 0
+mesh = SubResource("grate")
+
+[node name="Steam 4" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85, 0.02, 63)
+material_override = ExtResource("m_steam_mint")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.3
+mesh = SubResource("steam")
+
+[node name="Steam 4 grate" type="MeshInstance3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85, 0.02, 63)
+cast_shadow = 0
+mesh = SubResource("grate")
+
+[node name="Water glow" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.5, 6, 70)
+light_color = Color(0.15, 0.85, 0.8, 1)
+light_energy = 1.4
+omni_range = 12
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Eye glow" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 6, 62.5)
+light_color = Color(0.7, 1, 0.3, 1)
+light_energy = 1.3
+omni_range = 11
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Meat glow" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.5, 8, 52)
+light_color = Color(1, 0.5, 0.35, 1)
+light_energy = 1.2
+omni_range = 11
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Tiny glow" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61, 6, 78)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 1.2
+omni_range = 11
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Outside" type="Node3D" parent="."]
+
+[node name="Hand" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, -4, 136)
+script = ExtResource("drifter")
+bob = 1.5
+bob_time = 17.0
+
+[node name="Shape" type="MeshInstance3D" parent="Outside/Hand"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_far_flesh")
+cast_shadow = 0
+mesh = ExtResource("a_hand_of_flats")
+
+[node name="Mushroom" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, -12, 52)
+script = ExtResource("drifter")
+bob = 1.0
+bob_time = 21.0
+
+[node name="Shape" type="MeshInstance3D" parent="Outside/Mushroom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_far_green")
+cast_shadow = 0
+mesh = ExtResource("a_mushroom_tower")
+
+[node name="Ball of houses" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -135, 34, 112)
+script = ExtResource("drifter")
+bob = 2.0
+turn = 4.0
+
+[node name="Shape" type="MeshInstance3D" parent="Outside/Ball of houses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_far_green")
+cast_shadow = 0
+mesh = ExtResource("a_ball_of_houses")
+
+[node name="Upside down" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -100, 58, 178)
+script = ExtResource("drifter")
+bob = 1.2
+bob_time = 25.0
+
+[node name="Shape" type="MeshInstance3D" parent="Outside/Upside down"]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
+material_override = ExtResource("m_far_green")
+cast_shadow = 0
+mesh = ExtResource("a_upside_down_street")
+
+[node name="Fish" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -130, 38, 130)
+script = ExtResource("drifter")
+radius = 82.0
+lap = 140.0
+start = 0.85
+bob = 3.0
+
+[node name="Shape" type="MeshInstance3D" parent="Outside/Fish"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_far_fish")
+cast_shadow = 0
+mesh = ExtResource("a_fish_ship")
+
+[node name="Advert Left" type="Node3D" parent="Outside/Fish"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -7.1, 0.9, -1)
+script = ExtResource("city_sign")
+text = "Ground Floor
+coming soon"
+color = Color(1, 0.14, 0.42, 1)
+letter_height = 2.2
+board = Vector2(11.5, 5.2)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Advert Right" type="Node3D" parent="Outside/Fish"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7.1, 0.9, -1)
+script = ExtResource("city_sign")
+text = "Ground Floor
+coming soon"
+color = Color(1, 0.14, 0.42, 1)
+letter_height = 2.2
+board = Vector2(11.5, 5.2)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Tram rail" type="MeshInstance3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 9.4, 148)
+cast_shadow = 0
+mesh = SubResource("rail")
+
+[node name="Tram 1" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 12, 148)
+script = ExtResource("drifter")
+radius = 70.0
+lap = 26.0
+start = 0.0
+
+[node name="Car" type="MeshInstance3D" parent="Outside/Tram 1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_tram")
+cast_shadow = 0
+mesh = ExtResource("a_tram_car")
+
+[node name="Tram 2" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 12, 148)
+script = ExtResource("drifter")
+radius = 70.0
+lap = 26.0
+start = 0.0278
+
+[node name="Car" type="MeshInstance3D" parent="Outside/Tram 2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_tram")
+cast_shadow = 0
+mesh = ExtResource("a_tram_car")
+
+[node name="Tram 3" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 12, 148)
+script = ExtResource("drifter")
+radius = 70.0
+lap = 26.0
+start = 0.0556
+
+[node name="Car" type="MeshInstance3D" parent="Outside/Tram 3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_tram")
+cast_shadow = 0
+mesh = ExtResource("a_tram_car")
+
+[node name="Tram 4" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 12, 148)
+script = ExtResource("drifter")
+radius = 70.0
+lap = 26.0
+start = 0.5
+
+[node name="Car" type="MeshInstance3D" parent="Outside/Tram 4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_tram")
+cast_shadow = 0
+mesh = ExtResource("a_tram_car")
+
+[node name="Tram 5" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 12, 148)
+script = ExtResource("drifter")
+radius = 70.0
+lap = 26.0
+start = 0.5278
+
+[node name="Car" type="MeshInstance3D" parent="Outside/Tram 5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_tram")
+cast_shadow = 0
+mesh = ExtResource("a_tram_car")
+
+[node name="Tram 6" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 12, 148)
+script = ExtResource("drifter")
+radius = 70.0
+lap = 26.0
+start = 0.5556
+
+[node name="Car" type="MeshInstance3D" parent="Outside/Tram 6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_tram")
+cast_shadow = 0
+mesh = ExtResource("a_tram_car")

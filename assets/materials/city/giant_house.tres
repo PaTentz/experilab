@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/city/giant_house.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/door_side = 0
+shader_parameter/eye_side = 2

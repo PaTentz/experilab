@@ -7,6 +7,7 @@ extends Node
 ##   Fog     - VERTIGO's haze: far things fade, low things fade more (Look.use_fog)
 ##   Lava    - the one lava material (assets/shaders/lava.gdshader) every lava surface uses:
 ##             VERTIGO's foundry, lava in levels (on by default)
+##   City    - VERTIGO's corner that looks like a city, or its colored squares (CityLook)
 
 const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 
@@ -90,11 +91,20 @@ const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 		fog_color = v
 		_apply_fog()
 
+@export_group("City look (VERTIGO)")
+@export var city_look := true:   ## VERTIGO's southwest corner drawn as a city: strange buildings, glass outer walls, signs and what floats outside (off: the colored squares, as it was). Only the look: nothing moves or changes size
+	set(v):
+		city_look = v
+		city_look_changed.emit()
+
 var _fog_env: Environment   ## the fogged level's own copy of its environment (other levels keep theirs clear)
 var _fog_node: WorldEnvironment   ## the node using it: once that is gone (the level left), so is the haze
 
 ## The lava look switched or changed (lava surfaces swap their material / embers).
 signal lava_look_changed
+
+## The city look switched on or off (CityLook).
+signal city_look_changed
 
 const LAVA_SHADER := preload("res://assets/shaders/lava.gdshader")
 var _lava_mat: ShaderMaterial

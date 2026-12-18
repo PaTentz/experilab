@@ -1,0 +1,83 @@
+class_name CityCover
+extends Node3D
+## A new skin for the level's plain blocks (docs/vertigo_look.md): every box of the level inside this
+## node's area that's made of `instead_of` is drawn with `material`. Only the look: the blocks stay as
+## solid, as big and where they were. Put it under a CityLook, whose switch brings the squares back.
+## Origin: the middle of the area's bottom.
+##
+## What it draws knows its own block, so a look can fit it (a door in the middle, a trim on the edges):
+## UV = metres from the middle of a face's bottom edge (a top: from its middle), UV2 = the face's size,
+## colour = red: which block (by chance), green: which face (SIDES / 10).
+
+const SIDES: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD, Vector3.UP, Vector3.DOWN]
+
+@export var size := Vector3(10, 10, 10)   ## the area it covers (metres)
+## Only blocks made of this. Empty: all of them.
+@export var instead_of: Surface
+@export var material: Material   ## what they're drawn with
+## A second look over the same faces (the glass between a window's irons). Empty: none.
+@export var over: Material
+## On: a block that sticks out of the area (the street, a long wall) is only covered inside it. Off: a
+## block counts when its middle is in the area, and is covered whole.
+@export var cut := false
+## The faces are cut into squares this big (metres), for a look that moves them. 0 = not cut.
+@export_range(0.0, 4.0, 0.1) var fine := 0.0
+@export var shadows := true   ## it throws a shadow
+
+var covered := 0   ## how many blocks it covers (tests)
+
+
+## Its area, in the level.
+func area(level: Node3D) -> AABB:
+	var at := level.global_transform.affine_inverse() * global_position
+	return AABB(at - Vector3(size.x * 0.5, 0.0, size.z * 0.5), size)
+
+
+## The faces of one box as a mesh (see the top: what its UVs and colour say).
+static func add_box(arrays: Dictionary, xf: Transform3D, box: Vector3, chance: float, squares := 0.0) -> void:
+	for i in SIDES.size():
+		var n := SIDES[i]
+		var u := Vector3.UP.cross(n) if i < 4 else Vector3.RIGHT
+		var v := Vector3.UP if i < 4 else (Vector3.FORWARD if i == 4 else Vector3.BACK)
+		var w := absf(u.dot(box))
+		var h := absf(v.dot(box))
+		var mid := n * absf(n.dot(box)) * 0.5
+		var nx := maxi(1, roundi(w / squares)) if squares > 0.0 else 1
+		var ny := maxi(1, roundi(h / squares)) if squares > 0.0 else 1
+		var first: int = arrays.at.size()
+		var normal := (xf.basis * n).normalized()
+		var along := (xf.basis * u).normalized()
+		for y in ny + 1:
+			for x in nx + 1:
+				var a := (float(x) / nx - 0.5) * w
+				var b := (float(y) / ny - 0.5) * h
+				arrays.at.append(xf * (mid + u * a + v * b))
+				arrays.normal.append(normal)
+				arrays.tangent.append_array([along.x, along.y, along.z, 1.0])
+				arrays.uv.append(Vector2(a, b + h * 0.5) if i < 4 else Vector2(a, b))
+				arrays.uv2.append(Vector2(w, h))
+				arrays.colour.append(Color(chance, i / 10.0, 0.0, 1.0))
+		for y in ny:
+			for x in nx:
+				var c := first + y * (nx + 1) + x
+				arrays.index.append_array([c, c + nx + 2, c + 1, c, c + nx + 1, c + nx + 2])
+
+
+static func empty() -> Dictionary:
+	return {"at": PackedVector3Array(), "normal": PackedVector3Array(), "tangent": PackedFloat32Array(), "uv": PackedVector2Array(),
+		"uv2": PackedVector2Array(), "colour": PackedColorArray(), "index": PackedInt32Array()}
+
+
+static func mesh_of(arrays: Dictionary) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = arrays.at
+	a[Mesh.ARRAY_NORMAL] = arrays.normal
+	a[Mesh.ARRAY_TANGENT] = arrays.tangent
+	a[Mesh.ARRAY_TEX_UV] = arrays.uv
+	a[Mesh.ARRAY_TEX_UV2] = arrays.uv2
+	a[Mesh.ARRAY_COLOR] = arrays.colour
+	a[Mesh.ARRAY_INDEX] = arrays.index
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m

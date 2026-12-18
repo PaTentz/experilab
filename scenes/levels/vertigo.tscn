@@ -22,6 +22,7 @@
 [ext_resource type="PackedScene" uid="uid://bkvqahdn1uehl" path="res://scenes/levels/park.tscn" id="23_park"]
 [ext_resource type="Resource" path="res://resources/liquids/lava.tres" id="24_lava"]
 [ext_resource type="PackedScene" path="res://scenes/parts/loadout_rack.tscn" id="24_rack"]
+[ext_resource type="PackedScene" path="res://scenes/levels/vertigo_corner.tscn" id="25_corner"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ejs31"]
 albedo_color = Color(0.13, 0.05, 0.2, 1)
@@ -3634,3 +3635,5 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 18, 
 
 [node name="LoadoutRack" parent="." unique_id=2146676281 instance=ExtResource("24_rack")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.5, 0, 79)
+
+[node name="CityCorner" parent="." instance=ExtResource("25_corner")]

@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/city/far_thing.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/skin_a = Color(0.12, 0.26, 0.25, 1)
+shader_parameter/skin_b = Color(0.34, 0.17, 0.08, 1)
+shader_parameter/ribs = 0.15
+shader_parameter/window = Vector2(1.3, 1.9)

@@ -182,6 +182,7 @@ func _vertigo_checks() -> void:
 	_check("vertigo: no enemies are sent in (the old ones are in legacy/)", current_scene.find_child("Encounters", true, false) == null \
 		and get_nodes_in_group("enemies").is_empty())
 	await _vertigo_district_checks(lvl)
+	await _vertigo_city_checks(lvl)
 	await _vertigo_fog_checks()
 	await _coin_checks()
 	await _arcade_checks()
@@ -309,6 +310,41 @@ func _vertigo_fog_checks() -> void:
 ## offices (every room reachable on foot, vents only by sliding, skylights to drop through),
 ## the alley (a clear line end to end), low cover, the water tower (blast jump yes, jump +
 ## grab no), every enemy spot sane.
+func _vertigo_city_checks(lvl) -> void:
+	var lab = root.get_node("Lab")
+	var corner = lvl.get_node("CityCorner")
+	var covers: Array = corner.find_children("*", "CityCover", true, false)
+	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
+	_check("city look: every cover in VERTIGO's corner found the blocks it's for", covers.size() >= 11 and idle.is_empty(), [covers.size(), idle])
+	# Only the look: the blocks are still the level's, and as solid, where they were.
+	var homes := 0
+	for part in lvl.parts:
+		var at: Vector3 = part["xf"].origin
+		if part["size"].x > 15.0 and part["size"].x < 17.0 and Vector2(absf(at.x + 63.0), absf(at.z - 63.0)).is_equal_approx(Vector2(11, 11)):
+			homes += 1
+	var space: PhysicsDirectSpaceState3D = lvl.get_world_3d().direct_space_state
+	var hits := []
+	for ray in [[Vector3(-63, 5, 78), Vector3(-80, 5, 78)], [Vector3(-63, 5, 78), Vector3(-46, 5, 78)], [Vector3(-85, 20, 63), Vector3(-99, 20, 63)], [Vector3(-63, 20, 85), Vector3(-63, 20, 99)]]:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[0], ray[1], 1))
+		hits.append(hit.get("position", Vector3.ZERO))
+	_check("city look: the four buildings and the glass walls are solid where the squares were", homes == 4 and absf(hits[0].x + 66.0) < 0.1 \
+		and absf(hits[1].x + 60.0) < 0.1 and absf(hits[2].x + 90.0) < 0.1 and absf(hits[3].z - 88.0) < 0.1, [homes, hits])
+	# The switch: one or the other, never both or neither; what's off doesn't run.
+	var squares = corner._squares
+	var ship = corner.get_node("Outside/Fish")
+	var city: bool = corner.visible and not squares.visible and ship.can_process()
+	lab.set_value("Look", "city_look", false)
+	var plain: bool = not corner.visible and squares.visible and squares.get_child_count() > 0 and not ship.can_process()
+	var was: Vector3 = ship.global_position
+	await _frames(20)
+	var still: bool = ship.global_position.is_equal_approx(was)
+	lab.set_value("Look", "city_look", null)
+	await _frames(20)
+	_check("city look: the Lab switch brings the squares back and the city again (and is described)", city and plain and still \
+		and corner.visible and not squares.visible and not ship.global_position.is_equal_approx(was) and lab.knob_doc("Look", "city_look") != "",
+		[city, plain, still, corner.visible, squares.visible])
+
+
 func _vertigo_district_checks(lvl) -> void:
 	var player = get_first_node_in_group("player")
 	var map: RID = lvl.nav_region.get_navigation_map()
