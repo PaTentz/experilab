@@ -890,7 +890,9 @@ func _sword_checks(player) -> void:
 		side_dmg.append(h0 - tgt.health.health)
 	_check("combo cuts reach the side, the finisher's strip doesn't", side_dmg[0] > 0.0 and side_dmg[2] == 0.0, side_dmg)
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
-	# Dash-slash: slash as the dash starts; the cut runs along the path.
+	# Dash-slash, the old way (Dash Slash Style: held back): slash as the dash starts; the cut runs along the path.
+	var dash_style: int = sw.st.dash_style
+	sw.st.dash_style = 0
 	place.call(0.0)
 	tgt.global_position = Vector3(301.5, 0, -6.0)
 	await _frames(2)
@@ -905,6 +907,7 @@ func _sword_checks(player) -> void:
 	await _frames(int(sw._swing_len * 60.0) + 4)
 	await _hitstop_over()
 	_check("dash-slash: cuts along the dash path, at dash speed", dash_move == "dash" and h_dash - tgt.health.health > sw.st.damage * sw.st.dash_slash_mult * 1.5, "%s %.1f" % [dash_move, h_dash - tgt.health.health])
+	sw.st.dash_style = dash_style
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	# Slide sweep: wide and low; it reaches beside / a little behind you, where a normal cut can't.
 	place.call(0.0)
@@ -1230,7 +1233,9 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	tgt.global_position = Vector3(330, 0, 0)
 	await _frames(10)
 	_check("the edge glints when something is in reach", lit and not sw._in_reach, [lit, sw._in_reach])
-	# Dash: each body is cut as you pass it (blade still drawn), before the release.
+	# Dash, held back: each body is cut as you pass it (blade still drawn), before the release.
+	var dash_style: int = sw.st.dash_style
+	sw.st.dash_style = 0
 	place.call(0.0)
 	tgt.global_position = Vector3(301.2, 0, -3.0)
 	await _frames(2)
@@ -1244,8 +1249,108 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 			break
 	await _hitstop_over()
 	_check("dash cut: each body is cut as you pass it", during[0], during)
+	sw.st.dash_style = dash_style
+	tgt.global_position = Vector3(330, 0, 0)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
+	await _dash_through_checks(player, sw, place)
 	tgt.global_position = Vector3(300, 0, -2.0)
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
+
+
+# The dash cut with the blade going through with you: it sweeps across for the whole dash, no body stops you (one short
+# freeze as it ends). From three in your way: slow motion, and what it kills stands until time snaps back, then all of
+# it comes apart at once.
+func _dash_through_checks(player, sw, place: Callable) -> void:
+	_check("dash slash: the blade goes through with you (the default)", sw.st.dash_style == 1)
+	var dash_were: Array = [player.dash.dash_speed, player.dash.dash_time]   # (the default dash is 3 m: too short for a group)
+	player.dash.dash_speed = 60.0
+	player.dash.dash_time = 0.15
+	var none: Dictionary = await _dash_through(player, sw, place, 0)
+	_check("dash slash, nobody there: the blade sweeps from one side to the other, then flicks; no freeze, no slow motion",
+		none.first_side * none.last_side < 0.0 and none.flicked and none.slowest == 1.0, none)
+	var one: Dictionary = await _dash_through(player, sw, place, 1)
+	_check("dash slash, one: cut on the way through at full speed, it comes apart right away, one freeze after the dash",
+		one.cut == 1 and one.dead == 1 and one.slow_frames == 0 and one.frozen_dashing == 0 and one.frozen > 0 and one.frozen <= 5 and one.gone_at.size() == 1 and one.gone_at[0] <= one.cut_at + 1, one)
+	var many: Dictionary = await _dash_through(player, sw, place, 4)
+	_check("dash slash, four: time drops to the set speed while you go through them, never a freeze on the way",
+		many.cut == 4 and many.dead == 4 and many.slow_frames > 5 and many.frozen_dashing == 0, many)
+	_check("dash slash, four: the dead stand until time snaps back, then all come apart in the same frame",
+		many.most_standing >= 2 and many.gone_at.size() == 4 and many.gone_at.max() - many.gone_at.min() <= 1 and many.gone_slow == 0, many)
+	_check("dash slash, four: full speed again when it's over", many.after == 1.0 and not root.get_node("Fx").slow_held(), many.after)
+	sw.st.dash_together = false
+	var each: Dictionary = await _dash_through(player, sw, place, 4)
+	sw.st.dash_together = true
+	_check("dash slash, Come Apart All At Once off: each comes apart as you cut it, still in slow motion", each.slow_frames > 5 and each.most_standing <= 1 and each.gone_slow >= 2, each)
+	sw.st.dash_slow = false
+	var fast: Dictionary = await _dash_through(player, sw, place, 4)
+	sw.st.dash_slow = true
+	_check("dash slash, Slow Motion off: the same four at full speed", fast.cut == 4 and fast.slow_frames == 0, fast)
+	# Put away in the middle of it: time is back at once, nobody is left standing cut.
+	var swap: float = player.arsenal.swap_time
+	player.arsenal.swap_time = 0.01
+	var away: Dictionary = await _dash_through(player, sw, place, 4, true)
+	_check("dash slash: the sword put away in the middle of the slow motion, time is back and nobody stands cut",
+		away.slow_frames >= 5 and away.slow_frames < many.slow_frames / 2 and away.most_standing > 0 and away.after == 1.0 and away.standing_after == 0, away)
+	player.arsenal.swap_time = swap
+	player.dash.dash_speed = dash_were[0]
+	player.dash.dash_time = dash_were[1]
+
+
+## One dash slash through `n` enemies in a row, frame by frame.
+func _dash_through(player, sw, place: Callable, n: int, put_away := false) -> Dictionary:
+	place.call(0.0)
+	player.dash.charges = player.dash.max_charges()
+	var fs: Array = []
+	for i in n:
+		fs.append(_spawn_fighter(Vector3(300.7 if i % 2 else 299.3, 0, -3.0 - 1.1 * i), {"max_health": 0.1, "tier": 0}))   # (0: a normal one; the dummy is a boss, and those never wait)
+	await _frames(3)
+	var out := {cut = 0, cut_at = 999, dead = 0, slow_frames = 0, frozen = 0, frozen_dashing = 0, slowest = 1.0, most_standing = 0, gone_at = [], gone_slow = 0,
+		first_side = 0.0, last_side = 0.0, flicked = false, after = 0.0, standing_after = 0}
+	player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
+	sw.slash()
+	var gone := {}
+	for i in 110:
+		await process_frame
+		var s: float = Engine.time_scale
+		out.slowest = minf(out.slowest, s)
+		if s < 0.1:
+			out.frozen += 1
+			out.frozen_dashing += 1 if sw._hold_draw else 0   # (still on its way through)
+		elif s < 0.9:
+			out.slow_frames += 1
+		if sw.swinging() and sw._through:
+			var side: float = sw._dash_pose(clampf(sw._dash_now(), 0.0, 1.0))[1].x
+			if out.first_side == 0.0:
+				out.first_side = side
+			out.last_side = side
+			out.flicked = out.flicked or sw._dash_now() > 1.9
+		out.cut = maxi(out.cut, sw._hits_this)
+		if out.cut > 0:
+			out.cut_at = mini(out.cut_at, i)
+		var standing := 0
+		for k in n:
+			var f = fs[k]
+			if gone.has(k) or not is_instance_valid(f) or not f.health.is_dead:
+				continue
+			if f.get_node("Body").visible:
+				standing += 1
+			else:
+				gone[k] = i
+				out.gone_at.append(i)
+				out.gone_slow += 1 if s > 0.1 and s < 0.9 else 0   # (the freeze as it ends is not the slow motion)
+		out.most_standing = maxi(out.most_standing, standing)
+		out.standing_after = standing
+		if put_away and out.slow_frames == 5:
+			player.arsenal.switch_to(0)
+	out.after = Engine.time_scale
+	out.dead = fs.filter(func(f: Variant) -> bool: return not is_instance_valid(f) or f.health.is_dead).size()
+	if put_away:
+		await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	for f: Variant in fs:
+		if is_instance_valid(f):
+			f.queue_free()
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
+	return out
 
 
 ## Reading your attacks (ThreatReader): a held aim counts, a quick one doesn't; a rail charge

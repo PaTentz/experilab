@@ -117,7 +117,7 @@ func hit_it(damage: float, from: Vector3) -> void:
 			_tween.kill()
 		_flash_mat.albedo_color = flash_color
 		_tween = create_tween()
-		_tween.tween_property(_flash_mat, "albedo_color:a", 0.0, flash_time)
+		_tween.tween_property(_flash_mat, "albedo_color:a", 0.0, flash_time * Fx.held_scale())   # (a dash cut's slow motion: as short to the eye as ever)
 		_tween.tween_callback(_clear_flash)
 	var ff := FightFeel.now()
 	_do_twitch(from, ff.lean(blast) if ff != null else 1.0)
@@ -189,6 +189,11 @@ func stop_twitch() -> void:
 		var body := get_parent().get_node_or_null("Body") as Node3D
 		if body != null:
 			body.rotation = _body_rest
+
+
+## Cut through, and waiting to come apart (BladeCut.together): no flash on it, only the line.
+func stands_cut() -> void:
+	_clear_flash()
 
 
 func _clear_flash() -> void:

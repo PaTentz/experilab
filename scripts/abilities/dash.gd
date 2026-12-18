@@ -68,6 +68,16 @@ func since_start() -> float:
 	return _since
 
 
+## Game seconds this dash still goes on.
+func time_left() -> float:
+	return maxf(_timer, 0.0)
+
+
+## What's left of this dash, from where you are (zero: not dashing).
+func way_left() -> Vector3:
+	return (_dir * cos(_pitch) + Vector3.UP * sin(_pitch)) * _speed * maxf(_timer, 0.0)
+
+
 func state_flags() -> int:
 	return PlayerState.DASHING if active() else 0
 

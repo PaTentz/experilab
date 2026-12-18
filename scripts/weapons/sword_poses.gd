@@ -89,6 +89,15 @@ extends Resource
 ## Dash cut (held up): drawn back low at your left hip while you dash, released left to right.
 @export var draw_pos := Vector3(-0.1, -0.4, -0.32)
 @export var draw_dir := Vector3(-0.6, -0.2, 0.77)   ## (the way it's drawn back)
+## Dash cut, the blade going through with you: the fist goes from the first spot to the second while the blade,
+## flat and low, turns from the first angle to the second (degrees: 0 = straight ahead, + = to the right).
+@export var dash_hand_from := Vector3(0.3, -0.27, -0.42)
+@export var dash_hand_to := Vector3(-0.26, -0.27, -0.42)
+@export var dash_turn := Vector2(58.0, -62.0)
+@export var dash_rise := 0.05   ## (how much the blade points up)
+## ...then the flick that shakes the blood off ends here.
+@export var dash_flick_pos := Vector3(-0.2, -0.36, -0.4)
+@export var dash_flick_dir := Vector3(-0.8, -0.2, -0.6)   ## (the way it points)
 ## Grapple strike: riding the rope in, the blade cocked back over your right shoulder.
 @export var grapple_pos := Vector3(0.3, 0.06, -0.3)
 @export var grapple_dir := Vector3(0.4, 0.6, 0.7)   ## (the way it's cocked)

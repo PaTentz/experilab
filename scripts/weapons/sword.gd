@@ -97,6 +97,19 @@ var _plunging := false          ## diving blade-first; the hit lands with the sl
 var _strike_wait := 0.0         ## a grapple strike waiting for you to arrive
 var _dash_from := Vector3.ZERO  ## where the dash-slash's path starts
 var _hold_draw := false         ## dash cut: the blade stays drawn back till the dash ends, then it all lands at once
+# The dash cut with the blade going through with you (Dash Slash Style).
+var _through := false           ## this slash is one
+var _dash_q := 0.0              ## how far across the blade is: 0..1 the sweep, 1..2 the flick
+var _dash_len := 0.15           ## game seconds the dash still had when you clicked
+var _bite_t := 0.0              ## the blade catching in a body: it lags, then tears free
+var _froze := false             ## its one freeze is done
+var _blade_blood: Array = []    ## the colours of what it cut (the flick throws them off)
+var _slow_on := false           ## its slow motion is on
+var _last_cut := 0.0            ## real time it last cut something
+var _together: BladeCut.Together   ## what it killed in slow motion, waiting to come apart
+const SLOW_AHEAD := 3.5         ## metres before the first one that time slows
+const SLOW_AFTER := 0.18        ## real seconds it stays slow after the last one
+const FLICK_TIME := 0.07        ## game seconds the flick takes
 var _recover_ok := false        ## something ended that the blade should arc back to rest from
 # A one-off blade action (parry flick, guard knock, plunge raise / landing, wall bounce):
 # keyframes [seconds, hand, blade direction], played once in _process.
@@ -446,6 +459,7 @@ func _physics_process(delta: float) -> void:
 	if _plunging and not player.slam.active():   # the dive was cut short (a dash, a hook): no landing hit
 		_plunging = false
 	if not in_hand():
+		_end_slow_cut()
 		_drop_guard()
 		_swing_t = -1.0
 		_hold_draw = false
@@ -547,6 +561,13 @@ func slash() -> void:
 		return
 	move = mv
 	_hold_draw = move == "dash" and player.is_dashing()
+	_end_slow_cut()
+	_through = move == "dash" and st.dash_style == 1
+	_dash_q = 0.0
+	_dash_len = maxf(player.dash.time_left(), 0.02)
+	_bite_t = 0.0
+	_froze = false
+	_blade_blood = []
 	if move == "":   # movement attacks don't count toward the combo
 		var carry := _since_end <= st.combo_window or swinging()
 		step = (step + 1) % maxi(st.combo_hits, 1) if carry and since_swing < 90.0 else 0
@@ -660,6 +681,18 @@ func _on_slammed(fall: float) -> void:
 func _tick_swing(delta: float) -> void:
 	if _swing_t < 0.0:
 		return
+	if _hold_draw and _through:   # dash cut, the blade going through with you; then the flick
+		_bite_t -= delta
+		_dash_q = move_toward(_dash_q, clampf(since_swing / _dash_len, 0.0, 1.0), delta / _dash_len * (0.25 if _bite_t > 0.0 else 3.0))
+		if player.is_dashing() and since_swing < 0.3 and not _slow_cut():
+			_sweep(false)
+			return
+		_hold_draw = false
+		if _hits_this > 0:
+			player.camera.add_trauma(minf(0.15 + 0.08 * _hits_this, 0.5))
+			_hit_kick += Vector3(0.0, -1.8, -3.0) * st.hit_kick
+		_end_slow_cut()
+		_dash_freeze()
 	if _hold_draw:   # dash cut: blade drawn back while you dash through; released as it ends
 		if player.is_dashing() and since_swing < 0.3:
 			if st.dash_cuts_each:
@@ -689,6 +722,9 @@ func _tick_swing(delta: float) -> void:
 	var e := _hit_e()
 	if _swing_t >= s and was <= (_swing_len if move == "dash" else e):   # a dash cuts all along its path
 		var pending := _sweep(_swing_t >= e)
+		_dash_freeze()
+		if _through and was < e and _swing_t >= e:
+			_throw_blood()
 		# The blade reached the crosshair having cut nothing, with nothing left ahead: a wall?
 		if not _clang_checked and move != "dash" and _cut_k() >= _arc_start(_cut()):
 			_clang_checked = true
@@ -697,6 +733,91 @@ func _tick_swing(delta: float) -> void:
 	if _swing_t >= _swing_len:
 		_swing_t = -1.0
 		_since_end = 0.0
+
+
+## The slow motion of a dash cut through a group: on just before the first one if enough of them are in your way,
+## over a moment after the last. True: it just ended (the flick comes now).
+func _slow_cut() -> bool:
+	if not st.dash_slow:
+		return false
+	var eye := player.camera.global_position
+	var end := eye + player.dash.way_left()
+	var ahead := 0
+	var nearest := INF
+	for t: Node in Combat.enemies(get_tree()):
+		if _hit_list.has(t) or not Combat.can_hurt(t):
+			continue
+		var p := Geometry3D.get_closest_point_to_segment(Combat.center(t), eye, end)
+		if Combat.surface_distance(t, p) <= st.dash_slash_width and Combat.reaches(eye, t):
+			ahead += 1
+			nearest = minf(nearest, Combat.surface_distance(t, eye))
+	if not _slow_on:
+		if ahead + _hits_this >= st.dash_slow_from and (_hits_this > 0 or nearest <= SLOW_AHEAD):
+			_slow_on = true
+			_last_cut = Fx.now()
+			_together = BladeCut.Together.new() if st.dash_together else null
+			Fx.hold_slow(st.dash_slow_speed, st.dash_slow_time)
+		return false
+	return not Fx.slow_held() or (ahead == 0 and Fx.now() - _last_cut >= SLOW_AFTER)
+
+
+## Time back to full speed, and everything it killed comes apart (nothing slowed: nothing happens).
+func _end_slow_cut() -> void:
+	if not _slow_on:
+		return
+	_slow_on = false
+	Fx.end_slow()
+	if _together != null:
+		_together.now()
+	_together = null
+
+
+## The one freeze of a dash cut that goes through with you, as it ends.
+func _dash_freeze() -> void:
+	if _through and not _froze and _hits_this > 0:
+		_froze = true
+		Fx.hitstop(st.dash_end_freeze)
+
+
+## The flick at its end throws off what's on the blade.
+func _throw_blood() -> void:
+	if not st.dash_blood or _hits_this == 0:
+		return
+	var cam := player.camera.global_transform
+	var tip := cam * (_shown_xf.origin + _shown_xf.basis.y * _blade_len * 0.8)
+	var side := signf(_cut_frame(4)[1].x)
+	Fx.hit_bits(tip, (cam.basis * Vector3(-side, -0.35, -0.5)).normalized(), 10 + 8 * mini(_hits_this, 5), 9.0, _blood())
+
+
+func _blood() -> Array:
+	return _blade_blood if not _blade_blood.is_empty() else [Color(0.5, 0.01, 0.03), Color(0.25, 0.0, 0.02)]
+
+
+## The dash cut going through with you at q: [hand, blade direction, the way the edge goes]. 0..1: flat and low across
+## your view; 1..2: the flick.
+func _dash_pose(q: float) -> Array:
+	var m := Vector3(signf(_cut_frame(4)[1].x), 1.0, 1.0)   # (it starts on the side the blade is held)
+	var k := clampf(q, 0.0, 1.0)
+	var a := deg_to_rad(lerpf(POSES.dash_turn.x, POSES.dash_turn.y, k))
+	var hand: Vector3 = POSES.dash_hand_from.lerp(POSES.dash_hand_to, k) + Vector3(0.0, 0.0, -0.1 * sin(PI * k))
+	var dir := Vector3(sin(a), POSES.dash_rise, -cos(a)).normalized()
+	var edge := Vector3(-cos(a), 0.0, -sin(a))
+	if q > 1.0:
+		var f := 1.0 - pow(2.0 - minf(q, 2.0), 3.0)   # (hard out, then it stands)
+		hand = hand.lerp(POSES.dash_flick_pos, f)
+		dir = dir.slerp(POSES.dash_flick_dir.normalized(), f).normalized()
+		edge = edge.lerp(Vector3(-0.5, -0.85, 0.0), f)
+	return [hand * m, dir * m, edge * m]
+
+
+## Where in that it is now, drawn.
+func _dash_now() -> float:
+	if _hold_draw:
+		return _dash_q
+	var e := _hit_e()
+	if _swing_t < e:
+		return lerpf(_dash_q, 1.0, _swing_t / maxf(e, 0.001))
+	return 1.0 + clampf((_swing_t - e) / FLICK_TIME, 0.0, 1.0)
 
 
 ## The best thing to lunge at: alive, in front, within range, closest to your aim.
@@ -776,6 +897,8 @@ func _sweep(final := false) -> int:
 	# (the last call of the hit window takes whatever's left in the arc).
 	var fr := _cut_frame(_cut())
 	var phi_now := _tip_angle(_cut(), _cut_k()) if _screen_cut(_cut()) else _cut_phi(_cut(), _cut_k())
+	if _through:
+		phi_now = 0.5 - _dash_now()
 	var to_cam := cam.global_basis.inverse()
 	var pending := 0   ## in the arc, but the blade hasn't reached them yet
 	var passing := _hold_draw   # mid-dash, blade drawn: only what your path goes through
@@ -816,7 +939,10 @@ func _sweep(final := false) -> int:
 		# A slash lands as a punch (things that answer punches tell it from a bullet).
 		var blow := Strike.of(_blade_def())
 		blow.cut = _blade_cut(cam, at)
+		blow.cut.together = _together
+		Fx.no_freeze = _through   # (no body stops you: its one freeze comes at the end)
 		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at, 1, blow)
+		Fx.no_freeze = false
 		if is_strike:
 			player.grapple.consume_hook_punch()
 		if result == null:
@@ -827,7 +953,17 @@ func _sweep(final := false) -> int:
 		slashed.emit(result)
 		tell_landed(_blade_def(), StringName(move) if move != "" else &"slash", result)
 		_log_hit(result)
-		if passing:   # a quick bite per body as you go through; the big hit lands on the release
+		if _through:
+			_last_cut = Fx.now()
+			_bite_t = st.blade_drag * 0.5
+			if t is Fighter and (t as Fighter).feel != null and not (t as Fighter).feel.death_bits.is_empty():
+				_blade_blood = (t as Fighter).feel.death_bits
+			if st.dash_blood:
+				# (in slow motion it spurts up hard, or you'd be past it before it left the body)
+				Fx.hit_bits(at, (_dash_from - eye).normalized() * (0.5 if _slow_on else 1.0) + Vector3.UP * (0.9 if _slow_on else 0.35), 30, 45.0 if _slow_on else 16.0, _blood())
+			player.camera.add_trauma(0.08)
+			Fx.impact(at, glow_color(_power).lightened(0.3), 0.5)
+		elif passing:   # a quick bite per body as you go through; the big hit lands on the release
 			Fx.hitstop(0.025)
 			player.camera.add_trauma(0.08)
 			Fx.impact(at, glow_color(_power).lightened(0.3), 1.2)
@@ -1058,6 +1194,7 @@ func meter_left() -> float:
 
 
 func on_respawn() -> void:
+	_end_slow_cut()
 	reset_guard()   # (a guard broken before you died is whole again)
 
 
@@ -1497,6 +1634,11 @@ func _cut_mark(at: Vector3, axis: Vector3, big: bool) -> void:
 	var near := clampf((dist - 0.4) / 1.6, 0.25, 1.0)
 	var half := axis.normalized() * (0.95 if big else 0.75) * near
 	var col := Color(glow_color(), Fx.slash_opacity)
+	if _through:   # a thin burning line in the body (you fly right past it)
+		c = at + (eye - at).normalized() * 0.06
+		Fx.tracer(c - half * 0.8, c + half * 0.8, Color(st.hot_color, Fx.slash_opacity), 0.5 * near, 0.3)
+		Fx.tracer(c - half * 0.78, c + half * 0.78, Color(1.0, 0.95, 0.85, Fx.slash_opacity), 0.55 * near, 0.06)
+		return
 	Fx.tracer(c - half, c + half, col, (5.0 if big else 4.0) * near, 0.32)
 	Fx.tracer(c - half * 0.85, c + half * 0.85, Color(1.0, 1.0, 1.0, Fx.slash_opacity), 1.5 * near, 0.24)
 
@@ -1558,7 +1700,15 @@ func _process(delta: float) -> void:
 		var kick := _view_kick(cut)
 		var s := _hit_s()
 		var e := _hit_e()
-		if _hold_draw:   # dash cut: drawn back at the hip while you dash through
+		if _through:   # dash cut: the blade goes through with you, then flicks
+			var q := _dash_now()
+			var b := _dash_pose(q)
+			xf = Transform3D(_blade_basis(b[1], b[2]), b[0])
+			_end_hand = b[0]
+			_end_dir = b[1]
+			cutting = q < 1.95 and (q > 0.0 or not _hold_draw)
+			view_want = kick * (lerpf(-0.35, 0.6, q) if q <= 1.0 else 1.0)
+		elif _hold_draw:   # dash cut: drawn back at the hip while you dash through
 			xf = Transform3D(_blade_basis(_draw_dir(), Vector3(0.0, 0.2, -1.0)), _draw_pos())
 			view_want = -kick * 0.35
 		elif _swing_t < s:   # wind up from wherever the blade is (rest, or the end of the last cut)
@@ -1686,9 +1836,10 @@ func _update_trail(delta: float, cutting: bool, col: Color) -> void:
 	_trail_pts = _trail_pts.filter(func(p: Array) -> bool: return float(p[2]) < life_t)
 	if st.trail and cutting:
 		var b := _shown_xf.basis
-		_trail_pts.append([_shown_xf.origin + b.y * _blade_len * lerpf(0.3, 0.12, clampf(st.speed_trail * heat(), 0.0, 1.0)), _shown_xf.origin + b.y * _blade_len * 1.02, 0.0])
+		var from := 0.8 if _through else lerpf(0.3, 0.12, clampf(st.speed_trail * heat(), 0.0, 1.0))   # (the dash cut: a thin line, you have to see past it)
+		_trail_pts.append([_shown_xf.origin + b.y * _blade_len * from, _shown_xf.origin + b.y * _blade_len * 1.02, 0.0])
 	_trail_node.transparency = 1.0 - Fx.slash_opacity * Fx.effects_opacity
-	SwordModel.draw_trail(_trail_mesh, _trail_pts, life_t, col, 0.75 if _power < 1.5 else 0.9)   # (the same arc friends see)
+	SwordModel.draw_trail(_trail_mesh, _trail_pts, life_t, st.hot_color if _through else col, 0.75 if _power < 1.5 else 0.9, 0.2 if _through else 0.55)   # (the same arc friends see)
 
 
 ## The blade's WeaponDef (its hit tags and posture push): the first one it works, or null.

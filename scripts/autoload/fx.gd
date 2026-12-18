@@ -132,6 +132,9 @@ var mirror := 0
 var _slowmo := 1.0             ## finisher slow-mo, multiplies world_time_scale
 var _wheel_slow := 1.0        ## the weapon wheel's own slow-down (Pad.wheel_time_scale; 1 = none), kept apart so it never cuts a dodge or finisher slow-mo short
 var _slowmo_tween: Tween
+var _held_slow := 1.0          ## a move's own slow motion, on for as long as the move wants it (hold_slow)
+var _held_until := 0.0
+var no_freeze := false         ## hits landing right now don't freeze the game (a move that flies through what it hits)
 var kill_moment := KillMoment.new()   ## a boss kill's moment: the view turns to it, the HUD fades, the end screen waits
 var _decals: Array = []    ## untyped: entries may already be freed by their own timers
 var _broken: Array = []    ## the broken floors (FloorBreak), the same
@@ -236,6 +239,8 @@ func _process(delta: float) -> void:
 	if _in_hitstop and _now() >= _hitstop_until:
 		_in_hitstop = false
 		Engine.time_scale = _base_scale()
+	if _held_slow < 1.0 and _now() >= _held_until:
+		end_slow()
 	_update_numbers(0.0 if get_tree().paused else delta)
 
 
@@ -254,12 +259,13 @@ func clear() -> void:
 	if _slowmo_tween != null:
 		_slowmo_tween.kill()
 	_slowmo = 1.0
+	_held_slow = 1.0
 	_wheel_slow = 1.0
 	Engine.time_scale = _base_scale()
 
 
 func _base_scale() -> float:
-	return world_time_scale * _slowmo * _wheel_slow * (slowmo_key_speed if _key_slow else 1.0)
+	return world_time_scale * minf(_slowmo, _held_slow) * _wheel_slow * (slowmo_key_speed if _key_slow else 1.0)
 
 
 func _apply_scale() -> void:
@@ -313,6 +319,29 @@ func slowmo(scale: float, time: float) -> void:
 	_slowmo_tween.tween_method(_set_slowmo, scale, 1.0, time * 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
+## This game speed until end_slow(), at most this many real seconds. Next to another slow motion the slower one counts.
+func hold_slow(scale: float, most: float) -> void:
+	_held_slow = clampf(scale, 0.02, 1.0)
+	_held_until = _now() + most
+	_apply_scale()
+
+
+## Back to full speed at once (nothing held: nothing happens).
+func end_slow() -> void:
+	if _held_slow < 1.0:
+		_held_slow = 1.0
+		_apply_scale()
+
+
+func slow_held() -> bool:
+	return _held_slow < 1.0
+
+
+## The speed a move holds the game at (1: none does).
+func held_scale() -> float:
+	return _held_slow
+
+
 ## The weapon wheel's slow-down (1 = full speed). Multiplies with every other slow-down.
 func set_wheel_slow(v: float) -> void:
 	_wheel_slow = clampf(v, 0.05, 1.0)
@@ -346,7 +375,7 @@ func world() -> Node3D:
 
 ## Freeze (almost) everything for a split second. Overlapping calls extend it.
 func hitstop(duration: float, time_scale := -1.0) -> void:
-	if not hitstop_enabled or duration * hitstop_duration_scale <= 0.0:
+	if no_freeze or not hitstop_enabled or duration * hitstop_duration_scale <= 0.0:
 		return
 	_hitstop_until = maxf(_hitstop_until, _now() + duration * hitstop_duration_scale)
 	_in_hitstop = true

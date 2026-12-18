@@ -6,6 +6,18 @@ extends RefCounted
 var plane: Plane          ## the flat the blade moves in (world)
 var travel: Vector3       ## the way the blade goes through it (world, along the plane)
 var color: Color          ## the blade's glow at that moment
+var together: Together    ## what it kills stays standing until this opens, then all of it comes apart at once (null: right away)
+
+
+## Everything one move kills, waiting to come apart together.
+class Together:
+	signal opened
+	var open := false
+
+	func now() -> void:
+		if not open:
+			open = true
+			opened.emit()
 
 
 ## `at`: a point the blade passes through; `normal`: across its swing; `travel_`: the way it goes.

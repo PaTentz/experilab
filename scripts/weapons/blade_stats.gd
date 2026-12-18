@@ -95,6 +95,14 @@ extends Resource
 @export var dash_slash := true          ## slash during a dash (or just after) to cut everything along your dash's path
 @export var dash_slash_grace := 0.12    ## a slash this many seconds after a dash ends still counts as a dash cut
 @export var dash_slash_width := 1.6     ## how many metres either side of your path a dash cut reaches
+@export_enum("held back till the dash ends", "the blade goes through with you") var dash_style := 1   ## how the dash slash looks and lands. Through with you: the blade comes out in front, sweeps across for the whole dash and cuts each enemy as you reach it, and no body stops you. Held back: the old one
+@export_range(0.0, 0.2, 0.005) var dash_end_freeze := 0.07   ## the one freeze of a dash slash, in seconds, as it ends (only if it cut something). 0 = none
+@export var dash_blood := true          ## blood flies back past you from each enemy a dash slash cuts, and the flick at its end throws it off the blade (off: only the flick)
+@export var dash_slow := true           ## time slows down while you dash slash through a group, and snaps back after the last one
+@export_range(2, 10) var dash_slow_from := 3   ## how many enemies have to be in the way of your dash for that. More = rarer
+@export_range(0.05, 1.0, 0.05) var dash_slow_speed := 0.2   ## game speed during it (0.2 = 20% speed). Less = slower
+@export_range(0.1, 2.0, 0.05) var dash_slow_time := 0.9   ## the longest it lasts, in real seconds (it ends sooner, after the last one is cut)
+@export var dash_together := true       ## the ones you kill in that slow motion stay standing, then all come apart at once as time snaps back (off: each as you cut it)
 @export var dash_slash_mult := 1.25   ## dash cut damage compared with a normal slash (only with count_speed_once off: the dash speed already counts)
 @export var plunge := true              ## slash in the air while looking down to dive blade-first (like a slam, with the sword)
 @export_range(10.0, 80.0) var plunge_pitch := 35.0   ## how far down you must look to plunge, in degrees
@@ -239,8 +247,13 @@ func lab_needs() -> Dictionary:
 		steer_flick = {steer_cuts = [true]},
 		one_cut_health = {one_cut_kills = [true]},
 		one_cut_power = {one_cut_kills = [true]},
-		dash_cuts_each = {dash_slash = [true]},
+		dash_cuts_each = {dash_slash = [true], dash_style = [0]},
+		dash_style = {dash_slash = [true]},
 	}
+	for p: String in ["dash_end_freeze", "dash_blood", "dash_slow"]:
+		out[p] = {dash_slash = [true], dash_style = [1]}
+	for p: String in ["dash_slow_from", "dash_slow_speed", "dash_slow_time", "dash_together"]:
+		out[p] = {dash_slash = [true], dash_style = [1], dash_slow = [true]}
 	for p: String in ["still_mult", "max_mult", "max_mult_speed", "top_mult", "top_mult_speed", "momentum_memory"]:
 		out[p] = {momentum = [true]}
 	for p: String in ["lunge_range", "lunge_cone", "lunge_speed", "lunge_time"]:

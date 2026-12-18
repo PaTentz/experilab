@@ -109,7 +109,7 @@ static func trail_material() -> StandardMaterial3D:
 
 
 ## Draw the slash arc from its points ([inner, tip, age]): clear at the inside, bright at the tip, fading with age.
-static func draw_trail(mesh: ImmediateMesh, pts: Array, life_t: float, col: Color, peak: float) -> void:
+static func draw_trail(mesh: ImmediateMesh, pts: Array, life_t: float, col: Color, peak: float, white := 0.55) -> void:
 	mesh.clear_surfaces()
 	if pts.size() < 2:
 		return
@@ -118,6 +118,6 @@ static func draw_trail(mesh: ImmediateMesh, pts: Array, life_t: float, col: Colo
 		var life := 1.0 - float(p[2]) / maxf(life_t, 0.01)
 		mesh.surface_set_color(Color(col, 0.0))
 		mesh.surface_add_vertex(p[0])
-		mesh.surface_set_color(Color(col.lerp(Color.WHITE, 0.55), life * life * peak))
+		mesh.surface_set_color(Color(col.lerp(Color.WHITE, white), life * life * peak))
 		mesh.surface_add_vertex(p[1])
 	mesh.surface_end()

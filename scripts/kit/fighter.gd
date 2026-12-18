@@ -1404,6 +1404,18 @@ func _die() -> void:
 		Fx.finisher(Combat.center(self), self)
 	died.emit()
 	Fighters.events.died.emit(self)
+	if _waits_for_the_rest():   # (stopped as it stood, cut through; a moment at most if nobody opens it)
+		if _anim != null:
+			_anim.pause()
+		if feel != null:
+			feel.stands_cut()
+		_cut.together.opened.connect(_fall, CONNECT_ONE_SHOT)
+		get_tree().create_timer(WAITS_AT_MOST, false).timeout.connect(_cut.together.now)
+		return
+	_fall()
+
+
+func _fall() -> void:
 	# Its death animation first (if it has one), then it bursts and is gone.
 	var dying := 0.0
 	if _anim != null:
@@ -1419,6 +1431,14 @@ func _die() -> void:
 ## Did a blade kill it, and does that cut it in two (Lab: its Sword kill)? Then at once: no death animation first.
 func _cut_in_two() -> bool:
 	return _cut != null and feel != null and feel.kill_look().cut.enabled
+
+
+const WAITS_AT_MOST := 0.5   ## game seconds a cut body stands before it comes apart by itself
+
+
+## Cut by a move that has everything it kills come apart at once (BladeCut.together)? Never a boss: it has its own end.
+func _waits_for_the_rest() -> bool:
+	return _cut != null and _cut.together != null and not _cut.together.open and def.tier < FighterDef.Tier.MINI_BOSS
 
 
 ## Did your fist kill it, and does that send it flying whole (Lab: its Punch kill)? At once, too.
