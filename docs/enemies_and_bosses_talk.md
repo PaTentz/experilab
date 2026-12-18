@@ -1263,3 +1263,13 @@ Living swords that wear people exist (Soul Edge in Soulcalibur).
 **Open:** the wounds (the user isn't sure; Claude: leave them out at first), winning the sword from it, its name, every number (found by playing).
 **Claude's first step, when the user says build it:** the first body in a plain round room, a string with both kinds of swing, one flying cut
 you can parry, keeping up with you. Then the fall alone. Then the rest.
+**User:** "so there nothing else IN  general about the boss fight and the place that we need to push further?"
+**Claude's answer (nothing agreed):** the place: so far a plain round room. The push: the whole place is the blade's sheath, huge, old black
+leather sewn with cord. 1. its mouth: wide and round, the floor a skin stretched over the opening; every cut that misses slits it, until it rips
+and you fall. 2. the shaft is the sheath itself, long grooves in its walls to run along, narrower the deeper you fall. 3. the tip: the small
+room. Dry and black, not red and wet like the Throat. The slits are only a look and don't hurt. From outside you see it's a sheath.
+**User, on the sheath:** "Another place". **The sheath is out.**
+**Claude's next idea (nothing agreed), the wardrobe:** where the blade hangs the bodies it has worn, by the hundred, dry and pale like old coats.
+1. a wide round hall, the bodies on cords high above and along the edge, swaying as you pass. 2. it cuts one full circle through the floor
+round you both and you drop: a shaft lined with older and older bodies, less and less human the deeper you fall. 3. the bottom: a small room,
+one empty hook, the size of you. You run through the hanging ones without losing speed; none hang where they'd hide the boss.
