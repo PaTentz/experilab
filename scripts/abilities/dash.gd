@@ -68,6 +68,11 @@ func since_start() -> float:
 	return _since
 
 
+## One dash back at once (a perfect dodge, a kill with the dash slash).
+func give_back() -> void:
+	charges = minf(charges + 1.0, float(max_charges()))
+
+
 ## Game seconds this dash still goes on.
 func time_left() -> float:
 	return maxf(_timer, 0.0)
@@ -207,7 +212,7 @@ func evades(hit: HitInfo) -> bool:
 func _perfect_dodge() -> void:
 	if perfect_dodge_refund and not _refunded:
 		_refunded = true
-		charges = minf(charges + 1.0, float(max_charges()))
+		give_back()
 	Fx.slowmo(perfect_dodge_slowmo, perfect_dodge_time)
 	player.camera.punch_fov(-perfect_dodge_kick)
 	player.dodged.emit()

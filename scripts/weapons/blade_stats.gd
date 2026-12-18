@@ -103,6 +103,7 @@ extends Resource
 @export_range(0.05, 1.0, 0.05) var dash_slow_speed := 0.2   ## game speed during it (0.2 = 20% speed). Less = slower
 @export_range(0.1, 2.0, 0.05) var dash_slow_time := 0.9   ## the longest it lasts, in real seconds (it ends sooner, after the last one is cut)
 @export var dash_together := true       ## the ones you kill in that slow motion stay standing, then all come apart at once as time snaps back (off: each as you cut it)
+@export var dash_kill_refund := false   ## a dash slash that kills gives you that dash back: one, however many it kills; nothing if nothing dies
 @export var dash_slash_mult := 1.25   ## dash cut damage compared with a normal slash (only with count_speed_once off: the dash speed already counts)
 @export var plunge := true              ## slash in the air while looking down to dive blade-first (like a slam, with the sword)
 @export_range(10.0, 80.0) var plunge_pitch := 35.0   ## how far down you must look to plunge, in degrees
@@ -249,6 +250,7 @@ func lab_needs() -> Dictionary:
 		one_cut_power = {one_cut_kills = [true]},
 		dash_cuts_each = {dash_slash = [true], dash_style = [0]},
 		dash_style = {dash_slash = [true]},
+		dash_kill_refund = {dash_slash = [true]},
 	}
 	for p: String in ["dash_end_freeze", "dash_blood", "dash_slow"]:
 		out[p] = {dash_slash = [true], dash_style = [1]}

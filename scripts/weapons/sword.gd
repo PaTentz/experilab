@@ -103,6 +103,7 @@ var _dash_q := 0.0              ## how far across the blade is: 0..1 the sweep, 
 var _dash_len := 0.15           ## game seconds the dash still had when you clicked
 var _bite_t := 0.0              ## the blade catching in a body: it lags, then tears free
 var _froze := false             ## its one freeze is done
+var _dash_back := false         ## this dash slash already gave its dash back (Dash Back On Kill)
 var _blade_blood: Array = []    ## the colours of what it cut (the flick throws them off)
 var _slow_on := false           ## its slow motion is on
 var _last_cut := 0.0            ## real time it last cut something
@@ -567,6 +568,7 @@ func slash() -> void:
 	_dash_len = maxf(player.dash.time_left(), 0.02)
 	_bite_t = 0.0
 	_froze = false
+	_dash_back = false
 	_blade_blood = []
 	if move == "":   # movement attacks don't count toward the combo
 		var carry := _since_end <= st.combo_window or swinging()
@@ -947,6 +949,9 @@ func _sweep(final := false) -> int:
 			player.grapple.consume_hook_punch()
 		if result == null:
 			continue
+		if st.dash_kill_refund and move == "dash" and result.killed and not _dash_back:
+			_dash_back = true
+			player.dash.give_back()
 		_hits_this += 1
 		if result.damage > 0.0:
 			player.hit_confirmed.emit(result)

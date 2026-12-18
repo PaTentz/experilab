@@ -465,6 +465,7 @@ const NAMES := {
 		"trail": "Slash Trail",
 		"dash_slash_grace": "Dash Slash Late Time",
 		"dash_slash_mult": "Dash Slash Damage",
+		"dash_kill_refund": "Dash Back On Kill",
 		"plunge_pitch": "Plunge Look Angle",
 		"plunge_keep": "Plunge Sideways Speed Kept",
 		"plunge_mult": "Plunge Damage",

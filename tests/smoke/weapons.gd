@@ -1281,6 +1281,16 @@ func _dash_through_checks(player, sw, place: Callable) -> void:
 	var each: Dictionary = await _dash_through(player, sw, place, 4)
 	sw.st.dash_together = true
 	_check("dash slash, Come Apart All At Once off: each comes apart as you cut it, still in slow motion", each.slow_frames > 5 and each.most_standing <= 1 and each.gone_slow >= 2, each)
+	# Dash Back On Kill: one dash back for a dash slash that kills, however many; none if nothing dies. Off at first.
+	var off_back: bool = not sw.st.dash_kill_refund and one.dashes_back == 0 and many.dashes_back == 0
+	sw.st.dash_kill_refund = true
+	var back: Array = []
+	for how: Array in [[1, false], [4, false], [1, true], [0, false]]:   # [how many, too tough to die]
+		var r: Dictionary = await _dash_through(player, sw, place, how[0], false, how[1])
+		back.append([r.cut, r.dead, r.dashes_back])
+	sw.st.dash_kill_refund = false
+	_check("dash slash, Dash Back On Kill: off by default and gives nothing; on, one dash for one kill or four, none for a cut that doesn't kill or a miss",
+		off_back and back == [[1, 1, 1], [4, 4, 1], [1, 0, 0], [0, 0, 0]], [off_back, back])
 	sw.st.dash_slow = false
 	var fast: Dictionary = await _dash_through(player, sw, place, 4)
 	sw.st.dash_slow = true
@@ -1297,22 +1307,26 @@ func _dash_through_checks(player, sw, place: Callable) -> void:
 
 
 ## One dash slash through `n` enemies in a row, frame by frame.
-func _dash_through(player, sw, place: Callable, n: int, put_away := false) -> Dictionary:
+func _dash_through(player, sw, place: Callable, n: int, put_away := false, tough := false) -> Dictionary:
 	place.call(0.0)
 	player.dash.charges = player.dash.max_charges()
 	var fs: Array = []
 	for i in n:
-		fs.append(_spawn_fighter(Vector3(300.7 if i % 2 else 299.3, 0, -3.0 - 1.1 * i), {"max_health": 0.1, "tier": 0}))   # (0: a normal one; the dummy is a boss, and those never wait)
+		fs.append(_spawn_fighter(Vector3(300.7 if i % 2 else 299.3, 0, -3.0 - 1.1 * i), {"max_health": 1000.0 if tough else 0.1, "tier": 0}))   # (0: a normal one; the dummy is a boss, and those never wait)
 	await _frames(3)
-	var out := {cut = 0, cut_at = 999, dead = 0, slow_frames = 0, frozen = 0, frozen_dashing = 0, slowest = 1.0, most_standing = 0, gone_at = [], gone_slow = 0,
+	var out := {dashes_back = 0, cut = 0, cut_at = 999, dead = 0, slow_frames = 0, frozen = 0, frozen_dashing = 0, slowest = 1.0, most_standing = 0, gone_at = [], gone_slow = 0,
 		first_side = 0.0, last_side = 0.0, flicked = false, after = 0.0, standing_after = 0}
 	player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
 	sw.slash()
+	player.dash.charges = 0.0   # (room for more than one to come back)
+	var had := 0.0
 	var gone := {}
 	for i in 110:
 		await process_frame
 		var s: float = Engine.time_scale
 		out.slowest = minf(out.slowest, s)
+		out.dashes_back += roundi(player.dash.charges - had)   # (a whole one at once; the slow refill is far less a frame)
+		had = player.dash.charges
 		if s < 0.1:
 			out.frozen += 1
 			out.frozen_dashing += 1 if sw._hold_draw else 0   # (still on its way through)
