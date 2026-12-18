@@ -156,6 +156,7 @@ func _sections() -> Array:
 		["dashset", func() -> void: await _dash_settings_checks(_p())],
 		["movefeel", func() -> void: await _move_feel_checks(_p())],
 		["fightfeel", func() -> void: await _fight_feel_checks(_p())],
+		["clearfreezes", func() -> void: await _clear_freeze_checks(_p())],
 		["fistparry", func() -> void: await _fist_parry_checks(_p())],
 		["parryrip", func() -> void: await _parry_rip_checks(_p())],
 		["firerate", func() -> void: await _fire_rate_checks(_p())],

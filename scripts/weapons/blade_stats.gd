@@ -28,6 +28,11 @@ extends Resource
 @export var reach := 3.0                ## how far a slash reaches, in metres from your eyes (starts from the sword's file, sword_def.tres reach)
 @export_range(-1.0, 1.0) var arc := 0.3 ## how wide a slash cuts: lower = wider (0.3 is about 145 degrees across)
 @export var input_buffer := 0.2         ## a click this many seconds before the current slash ends still counts as the next slash
+@export var clear_freezes := true      ## a cut always freezes the game for one same moment and a kill for a longer one, and the enemy shakes in it, so you know what happened (off: longer the faster you go, and the enemy stands still). The dash slash has its own
+@export_range(0.0, 0.3, 0.005) var cut_freeze := 0.05    ## seconds the game freezes when you cut an enemy and it lives. Always the same; once per slash
+@export_range(0.0, 0.4, 0.005) var kill_freeze := 0.1    ## seconds the game freezes when you kill one. Always the same; everything one slash kills shares it, and falls apart as it ends
+@export_range(0.0, 0.5, 0.01) var cut_shake := 0.06      ## how many metres the enemy you cut shakes to each side in that freeze. 0 = it stands still
+@export_range(0.0, 0.5, 0.01) var kill_shake := 0.14     ## the same for the one you killed
 @export var hitstop := 0.045            ## the game freezes for this many seconds when a slash connects, to make it feel heavy
 @export var finisher_hitstop := 0.09   ## the freeze, in seconds, when the finisher connects
 @export var cuts_shots := true          ## a slash also knocks enemy shots out of the air
@@ -229,6 +234,8 @@ func lab_needs() -> Dictionary:
 	var old_styles := {swing_style = [0, 1]}
 	var lines := {swing_style = [2]}
 	var out := {
+		cut_freeze = {clear_freezes = [true]}, kill_freeze = {clear_freezes = [true]}, cut_shake = {clear_freezes = [true]}, kill_shake = {clear_freezes = [true]},
+		hitstop = {clear_freezes = [false]}, finisher_hitstop = {clear_freezes = [false]},
 		hit_start = {quick_cut = [false]},
 		hit_end = old_styles,
 		cut1_angle = old_styles, cut2_angle = old_styles, finisher_angle = old_styles,

@@ -37,6 +37,9 @@ extends Node
 @export_range(0.1, 3.0, 0.05) var last_kill_time := 0.9   ## how long that slow motion lasts, in real seconds
 
 @export_group("Getting hit")
+@export var same_hurt_freeze := true   ## a heavy hit on you always freezes the game for the same short moment, and small ones never do (off: every hit freezes it, longer the harder it is)
+@export_range(1.0, 60.0, 1.0) var hurt_freeze_at := 10.0   ## how much damage a hit on you must do to freeze the game. More = only the really bad ones
+@export_range(0.0, 10.0, 0.1) var hurt_freeze_shake := 2.0   ## how many degrees your view shakes while the game is frozen on a heavy hit, so you know it's you who got hit. 0 = it stands still
 @export_range(0.0, 1.0, 0.01) var hurt_shake := 0.35   ## how much a normal hit on you (25 damage) shakes the view. Bigger hits more, small ones less
 @export_range(0.0, 20.0, 0.5) var hurt_jolt := 4.0   ## how many degrees your view is knocked the way the hit went (25 damage), so you feel where it came from. It comes straight back; 0 = none
 
@@ -67,7 +70,7 @@ func freeze_for(damage: float) -> float:
 func landed(f: Fighter, hit: HitInfo, r: HitResult) -> void:
 	if fight_feel <= 0.0 or r.damage <= 0.0:
 		return
-	if not player.is_dashing():   # (through them, not into them)
+	if not player.is_dashing() and not Fx.own_freeze:   # (through them, not into them)
 		Fx.hitstop(freeze_for(f.feel.blast if f.feel != null else r.damage))
 	var sparks := hit.hit_sparks if hit.hit_sparks != null else Fx.hit_sparks   # (each weapon its own)
 	if sparks.hit_bits > 0.0:
@@ -80,7 +83,8 @@ func landed(f: Fighter, hit: HitInfo, r: HitResult) -> void:
 func _killed(f: Fighter) -> void:
 	if f.feel != null and f.feel.kill_moment and f.def.tier >= FighterDef.Tier.MINI_BOSS:   # (a boss: its own moment)
 		return
-	Fx.hitstop((dash_kill_freeze if player.is_dashing() else kill_freeze) * fight_feel)
+	if not Fx.own_freeze:
+		Fx.hitstop((dash_kill_freeze if player.is_dashing() else kill_freeze) * fight_feel)
 	player.camera.punch_fov(-kill_kick * fight_feel)
 	player.camera.add_trauma(kill_shake * fight_feel)
 	if f.arena != null and f.arena.won and last_kill_slow < 1.0:
@@ -125,8 +129,20 @@ func _process(delta: float) -> void:
 	flash = maxf(flash - delta / maxf(parry_flash_time, 0.01), 0.0)
 
 
-## Something hit you for `amount`, travelling along `way`.
-func hurt(amount: float, way: Vector3) -> void:
+## A heavy hit on you froze the game: your view shakes for as long as it's frozen.
+func rattle() -> void:
+	player.camera.rattle(hurt_freeze_shake * fight_feel, Fx.freeze_left())
+
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return {hurt_freeze_at = {same_hurt_freeze = [true]}, hurt_freeze_shake = {same_hurt_freeze = [true]}}
+
+
+## Something hit you for `amount`, travelling along `way` (`by`: the enemy that did it, if one did).
+func hurt(amount: float, way: Vector3, by: Node = null) -> void:
+	if same_hurt_freeze and by is Fighter and (by as Fighter).feel != null:   # (its shots too, not only its body)
+		(by as Fighter).feel.hit_you(amount)
 	var k := clampf(amount / USUAL, 0.3, 2.0) * fight_feel
 	player.camera.add_trauma(hurt_shake * k)
 	var to := player.global_basis.inverse() * way

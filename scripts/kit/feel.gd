@@ -6,8 +6,8 @@ extends Node
 ## when it first sees you, and its death. No Feel node = none of it (hits still count).
 
 @export_group("Hit-stop")
-## Seconds the game freezes when one of its hits lands on you (a 20-damage hit; bigger hits
-## freeze longer, up to double). 0 = none. More = its hits feel heavier.
+## Seconds the game freezes when one of its hits lands on you. 0 = none. More = its hits feel heavier.
+## (With Same Freeze Every Time off, in When you get hit: for a 20-damage hit, bigger ones up to double.)
 @export var hitstop_on_you := 0.05
 ## Seconds the game freezes when you hit it for at least big_hit. 0 = none.
 @export var hitstop_on_it := 0.045
@@ -66,6 +66,13 @@ var _blast_frame := -1
 var _tween: Tween
 var _twitch: Tween
 var _body_rest := Vector3.ZERO   ## the body's rotation before the twitch
+var _shake_body: Node3D   ## shaking in a freeze (shake_frozen): its body, where that belongs, where it was put last
+var _shake_rest := Vector3.ZERO
+var _shake_put := Vector3.INF
+var _shake_mode := Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+var _shake_far := 0.0
+var _shake_from := 0.0
+var _shake_len := 0.1
 var _glow_mat: StandardMaterial3D
 var _burn_mat: StandardMaterial3D   ## winding up what you can only dodge (AttackColors)
 var _burning := false
@@ -96,12 +103,16 @@ static var _you_stopped_at := -100.0
 ## One of its hits landed on you for `damage` (a crowd hitting you freezes the game at most
 ## once every you_stop_gap seconds).
 func hit_you(damage: float) -> void:
-	if hitstop_on_you > 0.0 and damage > 0.0:
+	var ff := FightFeel.now()
+	var same := ff != null and ff.same_hurt_freeze
+	if hitstop_on_you > 0.0 and damage > 0.0 and not (same and damage < ff.hurt_freeze_at):
 		var now := Fx.now()
 		if now - _you_stopped_at < you_stop_gap:
 			return
 		_you_stopped_at = now
-		Fx.hitstop(hitstop_on_you * clampf(damage / 20.0, 0.5, 2.0))
+		Fx.hitstop(hitstop_on_you * (1.0 if same else clampf(damage / 20.0, 0.5, 2.0)))
+		if same:
+			ff.rattle()
 
 
 ## You hit it: flash, maybe freeze; `from` = the way the hit travelled.
@@ -109,7 +120,7 @@ func hit_it(damage: float, from: Vector3) -> void:
 	var frame := Engine.get_physics_frames()
 	blast = damage + (blast if frame == _blast_frame else 0.0)
 	_blast_frame = frame
-	if hitstop_on_it > 0.0 and damage >= big_hit:
+	if hitstop_on_it > 0.0 and damage >= big_hit and not Fx.own_freeze:
 		Fx.hitstop(hitstop_on_it)
 	if flash_time > 0.0 and not _meshes.is_empty():
 		_overlay(_flash_mat)
@@ -130,6 +141,7 @@ func kill_look() -> KillLook:
 
 ## It's dead: its body flies apart (killed by a blade: cut in two along `cut`), with its sound and a shake.
 func fall_apart(body: Node3D, way: Vector3, cut: BladeCut = null) -> void:
+	_shake_over()
 	_heard((get_parent() as Node3D).global_position + Vector3.UP, death_sound, death_shake)
 	if cut != null and kill_look().cut.enabled:
 		_clear_flash()
@@ -182,6 +194,55 @@ func _do_twitch(from: Vector3, much := 1.0) -> void:
 	_twitch.tween_property(body, "rotation", _body_rest, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## It shakes where it stands while the game is frozen on the hit, `far` metres to each side across your view at
+## first and less and less, and is back in its place when the freeze ends. Look only.
+func shake_frozen(far: float) -> void:
+	var body := get_parent().get_node_or_null("Body") as Node3D
+	if body == null or far <= 0.0 or Fx.freeze_left() <= 0.0:
+		return
+	if _shake_body == null:
+		_shake_body = body
+		_shake_rest = body.position
+		_shake_mode = body.physics_interpolation_mode
+		body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # (frozen, the next physics step is half a second away)
+		_shake_far = 0.0
+	_shake_far = maxf(_shake_far, far)
+	_shake_from = Fx.now()
+	_shake_len = Fx.freeze_left()
+	if flash_time > 0.0 and not _meshes.is_empty():   # (killed too: lit up, so you see it shake in the dark)
+		_overlay(_flash_mat)
+	set_process(true)
+
+
+func _shake() -> void:
+	if _shake_body.position != _shake_put and _shake_put != Vector3.INF:   # (its animation moved it: it shakes from there)
+		_shake_rest = _shake_body.position
+	var t := Fx.now() - _shake_from
+	if Fx.freeze_left() <= 0.0 or t >= _shake_len:
+		_shake_over()
+		return
+	var cam := get_viewport().get_camera_3d()
+	var side := cam.global_basis.x if cam != null else Vector3.RIGHT
+	var off := side * (_shake_far * cos(t * 60.0 * PI * 0.8) * (1.0 - 0.6 * t / _shake_len))
+	_shake_put = _shake_rest + (_shake_body.get_parent() as Node3D).global_basis.inverse() * off
+	_shake_body.position = _shake_put
+
+
+func _shake_over() -> void:
+	if _shake_body == null:
+		return
+	_shake_body.position = _shake_rest
+	_shake_body.physics_interpolation_mode = _shake_mode
+	_shake_body.reset_physics_interpolation()
+	_shake_body = null
+	_shake_put = Vector3.INF
+
+
+## Is it shaking in a freeze now? (tests)
+func shaking() -> bool:
+	return _shake_body != null
+
+
 ## A flinch took over (its own reaction): the twitch stops, the body back as it was.
 func stop_twitch() -> void:
 	if _twitch != null and _twitch.is_running():
@@ -228,6 +289,8 @@ func _process(delta: float) -> void:
 	var f := get_parent() as Fighter
 	if f == null:
 		return
+	if _shake_body != null:
+		_shake()
 	if _burning:
 		_burn_t += delta
 		if f.move == null or f.stage == Fighter.Stage.RECOVER or f.health.is_dead or not AttackColors.is_only_dodge(f.move_flags()):
@@ -247,7 +310,7 @@ func _process(delta: float) -> void:
 		_glow_mat.albedo_color.a = 0.0
 		if _meshes.size() > 0 and _meshes[0].material_overlay == _glow_mat:
 			_overlay(null)
-	else:
+	elif _shake_body == null:
 		set_process(false)   # (nothing to glow: no update each frame for every fighter; a posture break turns it on, Fighter._on_posture_broke)
 
 

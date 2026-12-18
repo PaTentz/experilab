@@ -134,6 +134,8 @@ var _wheel_slow := 1.0        ## the weapon wheel's own slow-down (Pad.wheel_tim
 var _slowmo_tween: Tween
 var _held_slow := 1.0          ## a move's own slow motion, on for as long as the move wants it (hold_slow)
 var _held_until := 0.0
+signal thawed                 ## a hit freeze just ended
+var own_freeze := false        ## the hit landing right now brings its own freeze (a sword's cut): the ones for any big hit or kill stay out of it
 var no_freeze := false         ## hits landing right now don't freeze the game (a move that flies through what it hits)
 var kill_moment := KillMoment.new()   ## a boss kill's moment: the view turns to it, the HUD fades, the end screen waits
 var _decals: Array = []    ## untyped: entries may already be freed by their own timers
@@ -239,6 +241,7 @@ func _process(delta: float) -> void:
 	if _in_hitstop and _now() >= _hitstop_until:
 		_in_hitstop = false
 		Engine.time_scale = _base_scale()
+		thawed.emit()
 	if _held_slow < 1.0 and _now() >= _held_until:
 		end_slow()
 	_update_numbers(0.0 if get_tree().paused else delta)
@@ -262,6 +265,7 @@ func clear() -> void:
 	_held_slow = 1.0
 	_wheel_slow = 1.0
 	Engine.time_scale = _base_scale()
+	thawed.emit()
 
 
 func _base_scale() -> float:
@@ -380,6 +384,11 @@ func hitstop(duration: float, time_scale := -1.0) -> void:
 	_hitstop_until = maxf(_hitstop_until, _now() + duration * hitstop_duration_scale)
 	_in_hitstop = true
 	Engine.time_scale = (hitstop_time_scale if time_scale < 0.0 else time_scale) * _base_scale()
+
+
+## Real seconds the freeze on now still lasts (0: none).
+func freeze_left() -> float:
+	return maxf(_hitstop_until - _now(), 0.0) if _in_hitstop else 0.0
 
 
 func shake(amount: float) -> void:

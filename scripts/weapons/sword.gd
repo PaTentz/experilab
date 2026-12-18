@@ -111,6 +111,11 @@ var _together: BladeCut.Together   ## what it killed in slow motion, waiting to 
 const SLOW_AHEAD := 3.5         ## metres before the first one that time slows
 const SLOW_AFTER := 0.18        ## real seconds it stays slow after the last one
 const FLICK_TIME := 0.07        ## game seconds the flick takes
+# The sword's own freezes (Clear Freezes): one for a cut, a longer one for a kill, each once a slash.
+var _cut_froze := false
+var _kill_froze := false
+var _trail_clock := 0.0            ## real time the trail was last drawn
+var _standing: BladeCut.Together   ## what this slash killed stands, shaking, until its freeze ends
 var _recover_ok := false        ## something ended that the blade should arc back to rest from
 # A one-off blade action (parry flick, guard knock, plunge raise / landing, wall bounce):
 # keyframes [seconds, hand, blade direction], played once in _process.
@@ -590,6 +595,7 @@ func slash() -> void:
 	since_swing = 0.0
 	_hit_list.clear()
 	_hits_this = 0
+	_fresh_freezes()
 	_clang_checked = false
 	_power = power()
 	if move == "dash":   # slashing as the dash starts: it's the dash's speed you hit with
@@ -633,6 +639,7 @@ func _start_plunge() -> void:
 	_swing_t = -1.0
 	_hit_list.clear()
 	_hits_this = 0
+	_fresh_freezes()
 	_power = power()
 	_trail_pts.clear()
 	player.slam.start(st.plunge_keep)
@@ -665,7 +672,10 @@ func _on_slammed(fall: float) -> void:
 		var dmg := cut_damage(_power, move_bonus("plunge"))
 		var blow := Strike.of(_blade_def())
 		blow.cut = BladeCut.make(hit_at, player.camera.global_basis.x, Vector3.DOWN, glow_color(_power))   # (point first, straight down)
+		blow.cut.together = _stands_till_thaw()
+		Fx.own_freeze = st.clear_freezes
 		var result := Combat.strike(t, &"punch", dmg, hit_at, 1, blow)   # (what its cuts are: tags + posture)
+		Fx.own_freeze = false
 		if result == null:
 			continue
 		_hits_this += 1
@@ -674,6 +684,7 @@ func _on_slammed(fall: float) -> void:
 		slashed.emit(result)
 		tell_landed(_blade_def(), StringName(move) if move != "" else &"slash", result)
 		_log_hit(result)
+		_freeze_on(t, result, true)
 		_hit_fx(hit_at, true)
 		_cut_mark(hit_at, player.camera.global_basis.x, true)   # across your view (you look down on it)
 	KitShot.ignite_where(get_tree(), at + Vector3.UP * 0.5, func(p: Vector3, size: float) -> bool: return p.distance_to(at) <= st.plunge_radius + size)
@@ -941,10 +952,12 @@ func _sweep(final := false) -> int:
 		# A slash lands as a punch (things that answer punches tell it from a bullet).
 		var blow := Strike.of(_blade_def())
 		blow.cut = _blade_cut(cam, at)
-		blow.cut.together = _together
+		blow.cut.together = _together if move == "dash" else _stands_till_thaw()
 		Fx.no_freeze = _through   # (no body stops you: its one freeze comes at the end)
+		Fx.own_freeze = st.clear_freezes and move != "dash"
 		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at, 1, blow)
 		Fx.no_freeze = false
+		Fx.own_freeze = false
 		if is_strike:
 			player.grapple.consume_hook_punch()
 		if result == null:
@@ -973,6 +986,7 @@ func _sweep(final := false) -> int:
 			player.camera.add_trauma(0.08)
 			Fx.impact(at, glow_color(_power).lightened(0.3), 1.2)
 		else:
+			_freeze_on(t, result, finisher or move != "")
 			_hit_fx(at, finisher or move != "")
 			_drag_t = st.blade_drag
 		_cut_mark(at, axis, finisher or move != "")
@@ -991,7 +1005,7 @@ func _sweep(final := false) -> int:
 				proj.parry(_aim_dir(proj.global_position, fwd), st.deflect_speed_mult, maxf(st.deflect_damage_mult, 2.0), player)
 				n += 1
 		if n > 0:
-			Fx.hitstop(st.hitstop)
+			Fx.hitstop(st.cut_freeze if st.clear_freezes else st.hitstop)
 			deflected.emit(n, false)
 			tell_blocked(_blade_def(), &"slash", false)
 	return pending
@@ -1012,9 +1026,48 @@ func _log_hit(r: HitResult) -> void:
 		"dmg": snappedf(r.damage, 0.01), "kill": r.killed, "power": snappedf(_power, 0.01), "n": _hits_this})
 
 
+## A new slash: its cut and its kill each have their freeze to give.
+func _fresh_freezes() -> void:
+	if _standing != null:
+		_standing.now()   # (a slash right on the last one's heels: what that killed falls now)
+	_standing = null
+	_cut_froze = false
+	_kill_froze = false
+
+
+## What this slash kills now waits on this, until the freeze it's about to get ends (it got it already: it falls at once).
+func _stands_till_thaw() -> BladeCut.Together:
+	if not st.clear_freezes:
+		return null
+	if _standing == null or (_standing.open and not _kill_froze):
+		_standing = BladeCut.Together.new()
+		Fx.thawed.connect(_standing.now)
+	return _standing
+
+
+## The freeze for cutting `t`. Clear Freezes: always the same for a cut, always the same longer one for a kill,
+## each once a slash, with `t` shaking in it. Off: longer for a big cut and the faster you go.
+func _freeze_on(t: Node, r: HitResult, big: bool) -> void:
+	if not st.clear_freezes or move == "dash":
+		Fx.hitstop((st.finisher_hitstop if big or _riposte_this else st.hitstop) * (1.0 + 0.6 * top_heat(_power)))   # top speed lands heavier
+		return
+	var f := t as Fighter
+	var killed := r.killed and not (f != null and f.def != null and f.def.tier >= FighterDef.Tier.MINI_BOSS)   # (a boss's death is its own moment)
+	if killed and not _kill_froze:
+		Fx.hitstop(st.kill_freeze)
+	elif not killed and not _cut_froze and not _kill_froze:
+		Fx.hitstop(st.cut_freeze)
+	_kill_froze = _kill_froze or killed
+	_cut_froze = true
+	if Fx.freeze_left() <= 0.0:
+		if _standing != null:
+			_standing.now()   # (nothing to wait for)
+	elif f != null and f.feel != null and not (r.killed and not killed):
+		f.feel.shake_frozen(st.kill_shake if killed else st.cut_shake)
+
+
 func _hit_fx(at: Vector3, big: bool) -> void:
 	var cam: CameraRig = player.camera
-	Fx.hitstop((st.finisher_hitstop if big or _riposte_this else st.hitstop) * (1.0 + 0.6 * top_heat(_power)))   # top speed lands heavier
 	if st.hit_kick > 0.0:   # the view jolts along the cut, a touch of shake on top
 		var u: Vector3 = _cut_frame(_cut())[1] if move != "plunge" else Vector3.UP
 		_hit_kick += Vector3(-u.y * 2.0, u.x * 1.6, u.x * 1.4) * st.hit_kick * (1.5 if big else 1.0)
@@ -1639,6 +1692,9 @@ func _cut_mark(at: Vector3, axis: Vector3, big: bool) -> void:
 	var near := clampf((dist - 0.4) / 1.6, 0.25, 1.0)
 	var half := axis.normalized() * (0.95 if big else 0.75) * near
 	var col := Color(glow_color(), Fx.slash_opacity)
+	if st.clear_freezes and move != "dash":   # a thin burning line across the body (frozen, you have to see what you cut)
+		Fx.tracer(c - half, c + half, Color(st.hot_color, Fx.slash_opacity), 1.3 * near, 0.12)
+		return
 	if _through:   # a thin burning line in the body (you fly right past it)
 		c = at + (eye - at).normalized() * 0.06
 		Fx.tracer(c - half * 0.8, c + half * 0.8, Color(st.hot_color, Fx.slash_opacity), 0.5 * near, 0.3)
@@ -1835,6 +1891,10 @@ func _show_fire(heat_v: float) -> void:
 
 ## The trail ribbon: blade samples from 35% to the tip, newest bright, fading with age.
 func _update_trail(delta: float, cutting: bool, col: Color) -> void:
+	var real := clampf(Fx.now() - _trail_clock, 0.0, 0.1)
+	_trail_clock = Fx.now()
+	if _cut_froze and Fx.freeze_left() > 0.0:   # (frozen on a cut: out of the way at once, what you cut is behind it)
+		delta = maxf(delta, real * 4.0)
 	for p: Array in _trail_pts:
 		p[2] = float(p[2]) + delta
 	var life_t := st.trail_time * (1.0 + st.speed_trail * heat())

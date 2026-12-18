@@ -219,6 +219,135 @@ func _fight_feel_checks(player) -> void:
 	await _mode_back()
 
 
+## The sword's freezes and the one for a hit on you: each moment its own, always as long; what you hit shakes in it, or your view does.
+func _clear_freeze_checks(player) -> void:
+	var fx = root.get_node("Fx")
+	var sw = player.sword
+	var ff = player.fight_feel
+	var Feel = load("res://scripts/kit/feel.gd")
+	var was_at: Vector3 = player.global_position
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	var at := Vector3(0, 300, 1500)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(40, 1, 40))
+	await _frames(2)
+	_check("clear freezes: on from the start, for the sword and for hits on you", sw.st.clear_freezes and ff.same_hurt_freeze)
+	player.arsenal.switch_to(3)   # (the sword)
+	await _until(func() -> bool: return sw._can_act(), 120)
+	# [enemies, health of each, your speed, clear freezes]
+	var got := {}
+	for c: Array in [["cut", 1, 500.0, 0.0, true], ["fast cut", 1, 500.0, 60.0, true], ["kill", 1, 0.1, 0.0, true], ["fast kill", 1, 0.1, 60.0, true],
+			["three", 3, 0.1, 0.0, true], ["old", 1, 0.1, 0.0, false], ["old cut", 1, 500.0, 0.0, false], ["old fast cut", 1, 500.0, 60.0, false], ["no freezes", 1, 0.1, 0.0, true]]:
+		got[c[0]] = await _slash_at(player, sw, at, c)
+	sw.st.clear_freezes = true
+	_check("clear freezes: a cut freezes 0.05 s and a kill 0.1 s, as long at full speed as standing",
+		[got["cut"], got["fast cut"]].all(func(g: Dictionary) -> bool: return g.hits == 1 and g.dead == 0 and is_equal_approx(g.freeze, 0.05))
+			and [got["kill"], got["fast kill"]].all(func(g: Dictionary) -> bool: return g.hits == 1 and g.dead == 1 and is_equal_approx(g.freeze, 0.1)), got)
+	_check("clear freezes off: longer the faster you go", got["old cut"].hits == 1 and is_equal_approx(got["old cut"].freeze, 0.045) and got["old fast cut"].freeze > 0.06, [got["old cut"], got["old fast cut"]])
+	_check("clear freezes: what you cut shakes in it, what you killed more, and both are back in their place after",
+		got["cut"].shook > 0.03 and got["cut"].shook <= 0.061 and got["kill"].shook > 0.09 and got["kill"].shook <= 0.141 and got["cut"].back and got["kill"].back, got)
+	_check("clear freezes: the dead stand until the freeze ends, then come apart", got["kill"].gone_frozen == 0 and got["kill"].gone == 1, got["kill"])
+	_check("clear freezes: one slash through three freezes as long as one kill, not three times", got["three"].dead == 3 and got["three"].gone == 3
+		and got["three"].frozen_frames <= got["kill"].frozen_frames + 1 and got["three"].frozen_frames > 0, [got["three"], got["kill"]])
+	_check("clear freezes off: nothing shakes or waits, a kill's body goes while it's frozen", got["old"].dead == 1 and got["old"].shook == 0.0 and got["old"].gone_frozen == 1, got["old"])
+	_check("clear freezes with every freeze off (Lab): the dead fall at once, nobody is left standing", got["no freezes"].dead == 1 and got["no freezes"].frozen_frames == 0
+		and got["no freezes"].gone == 1 and got["no freezes"].shook == 0.0, got["no freezes"])
+
+	# A hit on you.
+	player.invulnerable = false
+	var by = await _hasp_at(player, at, 8.0)
+	var hurt := {}
+	for c: Array in [["small", 9.0, true], ["heavy", 10.0, true], ["heavier", 60.0, true], ["old small", 9.0, false], ["old heavier", 60.0, false]]:
+		ff.same_hurt_freeze = c[2]
+		player.health = player.max_health
+		_feel_calm(player)
+		Feel._you_stopped_at = -100.0
+		var h = load("res://scripts/kit/hit_info.gd").make(c[1], Vector3(0, 0, 1), "test")
+		h.by = by
+		player.receive_hit(h)
+		if not c[2]:   # (off: the enemy's own blow asks for it)
+			by.feel.hit_you(c[1])
+		var froze: float = _feel_now(player)[0]
+		var still: Vector3 = by.get_node("Body").position
+		var turned := 0.0
+		var theirs := 0.0
+		var rest: float = player.rotation.y
+		while fx.freeze_left() > 0.0:
+			await process_frame
+			turned = maxf(turned, absf(rad_to_deg(player.camera.global_rotation.y - rest)))
+			theirs = maxf(theirs, by.get_node("Body").position.distance_to(still))
+		hurt[c[0]] = [froze, snappedf(turned, 0.01), theirs < 0.001, snappedf(player.max_health - player.health, 0.1)]
+		await _hitstop_over()
+	ff.same_hurt_freeze = true
+	_check("hit on you: 10 damage or more freezes 0.05 s however hard it is, less doesn't", hurt["small"][0] == 0.0 and hurt["heavy"][0] == 0.05 and hurt["heavier"][0] == 0.05
+		and hurt["small"][3] > 0.0, hurt)
+	_check("hit on you: your view shakes while it's frozen, the enemy stands still", hurt["heavy"][1] > 0.5 and hurt["heavy"][2] and hurt["heavier"][2], hurt)
+	_check("hit on you, Same Freeze Every Time off: small ones freeze too, hard ones twice as long", is_equal_approx(hurt["old small"][0], 0.025) and is_equal_approx(hurt["old heavier"][0], 0.1), hurt)
+	await _crowd_free([by])
+	# The view's shake goes on through a freeze (it used to be over in its first frame).
+	_feel_calm(player)
+	player.camera.add_trauma(0.8)
+	fx.hitstop(0.1)
+	await process_frame
+	await process_frame
+	var left: float = player.camera._trauma
+	await _hitstop_over()
+	_check("the view's shake lasts through a freeze", left > 0.5, left)
+	player.health = player.max_health
+	player.invulnerable = inv
+	_put(player, was_at)
+	floor_box.queue_free()
+	_feel_calm(player)
+
+
+func _slash_at(player, sw, at: Vector3, c: Array) -> Dictionary:
+	var fx = root.get_node("Fx")
+	sw.st.clear_freezes = c[4]
+	fx.hitstop_enabled = c[0] != "no freezes"
+	var fs := []
+	for i in c[1]:
+		var f = _spawn_fighter(at + Vector3(0.9 * (i - (c[1] - 1) / 2.0), 0, -1.8), {}, HASP)
+		f.health.max_health = c[2]
+		f.health.health = c[2]
+		f.feel.hitstop_on_it = 0.0
+		fs.append(f)
+	_put(player, at + Vector3(0, 0.1, 0))
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	await _frames(40)
+	_feel_calm(player)
+	var rest: Vector3 = fs[0].get_node("Body").position
+	var hits := [0]
+	var on_hit := func(_r) -> void: hits[0] += 1
+	sw.slashed.connect(on_hit)
+	sw.step = 0
+	sw._since_end = 99.0
+	player.velocity = Vector3(0, 0, -c[3])
+	sw.slash()
+	sw._power = sw.power_at(c[3]) if c[3] > 0.0 else sw._power
+	var r := {"hits": 0, "dead": 0, "freeze": 0.0, "frozen_frames": 0, "shook": 0.0, "gone_frozen": 0, "gone": 0, "back": true}
+	for i in 60:
+		await process_frame
+		player.velocity = Vector3.ZERO
+		var frozen: bool = fx.freeze_left() > 0.0
+		r.freeze = maxf(r.freeze, snappedf(fx.freeze_left(), 0.001))
+		r.frozen_frames += 1 if frozen else 0
+		var gone := fs.filter(func(f) -> bool: return not is_instance_valid(f) or not f.get_node("Body").visible).size()
+		if frozen:
+			r.gone_frozen = maxi(r.gone_frozen, gone)
+		r.gone = gone
+		if is_instance_valid(fs[0]) and fs[0].feel.shaking():
+			r.shook = maxf(r.shook, snappedf(fs[0].get_node("Body").position.distance_to(rest), 0.001))
+	r.hits = hits[0]
+	r.dead = fs.filter(func(f) -> bool: return not is_instance_valid(f) or f.health.is_dead).size()
+	if is_instance_valid(fs[0]):
+		r.back = fs[0].get_node("Body").position.distance_to(rest) < 0.05 and not fs[0].feel.shaking()
+	sw.slashed.disconnect(on_hit)
+	fx.hitstop_enabled = true
+	await _crowd_free(fs.filter(func(f) -> bool: return is_instance_valid(f)))
+	return r
+
+
 func _feel_dash(player, on: bool) -> void:
 	player.dash._timer = 0.1 if on else 0.0
 

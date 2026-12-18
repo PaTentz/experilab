@@ -721,7 +721,7 @@ func receive_hit(hit: HitInfo) -> void:
 		var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback
 		velocity += push + Vector3.UP * hurt_knockback * 0.3
 		velocity += from_dir * (hit.push - hit.pull) + Vector3.UP * hit.lift   # (what the hit itself does: HitPayload push / pull / lift)
-		fight_feel.hurt(amount, from_dir)
+		fight_feel.hurt(amount, from_dir, hit.by if is_instance_valid(hit.by) else null)
 	last_hit_soft = hit.soft
 	hurt.emit(amount)
 	if health > 0.0:

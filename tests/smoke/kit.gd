@@ -702,7 +702,7 @@ func _kit_feel_checks(player) -> void:
 	await _frames(int(2.2 * 60))
 	f.cancel_move()
 	# Hit-stop on you, the flash on it.
-	f.get_node("Feel").hit_you(20.0)
+	f.get_node("Feel").hit_you(20.0)   # (heavy enough to freeze)
 	var froze: bool = Engine.time_scale < 1.0
 	await _hitstop_over()
 	var torso: MeshInstance3D = f.get_node("Body/Torso")

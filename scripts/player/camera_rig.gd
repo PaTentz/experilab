@@ -58,6 +58,10 @@ var _recoil_pitch := 0.0
 var _recoil_yaw := 0.0
 var _recoil_hold := 0.0
 var _trauma := 0.0
+var _clock_was := 0.0      ## real time at the last frame
+var _rattle := 0.0         ## degrees the view shakes while the game is frozen on a hit on you (rattle)...
+var _rattle_len := 0.0     ## ...for this many real seconds...
+var _rattle_left := 0.0    ## ...of which this many are left
 var _shake_t := 0.0
 var _noise := FastNoiseLite.new()
 
@@ -77,8 +81,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if player == null or head == null:
 		return
-	# Real (unscaled) time so shake keeps rattling during hit-stop.
-	var real_delta := delta / maxf(Engine.time_scale, 0.001)
+	# Real time so shake keeps rattling during hit-stop. (Off the clock, not delta / time scale: in the frame a freeze
+	# starts, delta is still a full one, and the whole shake was over at once.)
+	var real_delta := clampf(Fx.now() - _clock_was, 0.0, 0.1)
+	_clock_was = Fx.now()
 
 	# Landing dip: damped spring, stepped in small slices: one long frame (a loading
 	# hitch) in a single step blows the spring up and flings the camera through the floor.
@@ -135,6 +141,11 @@ func _process(delta: float) -> void:
 	_jolt = _jolt.lerp(_jolt_to, 1.0 - exp(-35.0 * delta))
 	_jolt_to = _jolt_to.lerp(Vector3.ZERO, 1.0 - exp(-9.0 * delta))
 	var knocked := _jolt * (PI / 180.0)
+	if _rattle_left > 0.0:   # (real seconds: the game is frozen)
+		_rattle_left -= real_delta
+		var t := _rattle_len - _rattle_left
+		var far := deg_to_rad(_rattle) * clampf(_rattle_left / _rattle_len, 0.0, 1.0)
+		knocked += Vector3(cos(t * 150.0) * 0.5, cos(t * 190.0), sin(t * 170.0)) * far
 
 	# Trauma shake
 	_trauma = maxf(_trauma - real_delta * shake_decay, 0.0)
@@ -169,6 +180,15 @@ func add_recoil(pitch: float, yaw: float) -> void:
 ## Knocked aside for a moment (pitch, yaw, roll in degrees): it snaps there and comes back.
 func jolt(degrees: Vector3) -> void:
 	_jolt_to = (_jolt_to + degrees).limit_length(20.0)
+
+
+## Shakes hard from side to side for `seconds` (real ones: it goes on while the game is frozen), less and less.
+func rattle(degrees: float, seconds: float) -> void:
+	if degrees <= 0.0 or seconds <= 0.0:
+		return
+	_rattle = degrees
+	_rattle_len = seconds
+	_rattle_left = seconds
 
 
 func punch_fov(amount: float) -> void:
