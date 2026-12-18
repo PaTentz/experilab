@@ -1,6 +1,6 @@
 # How VERTIGO looks: the talk
 
-Only the look. Built: the whole south side, from the corner past the spawn to the lava, the terraces in the northwest, the offices between them, the spire in the middle and the dig east of it (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner", then "The terraces", then "The offices", then "The spire", then "The dig".
+Only the look. Built: the whole south side, from the corner past the spawn to the lava, the terraces in the northwest, the offices between them, the spire in the middle, the dig east of it and the tall towers in the northeast (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner", then "The terraces", then "The offices", then "The spire", then "The dig", then "The tall towers".
 
 ## The user's words (2026-12-18)
 - "for the time being, we have vertigo as the main "place". and i want (for the time being) to make it look cooler (only visually). It's just different colored squares. I think we should "cover" it with something if possible."
@@ -84,6 +84,16 @@ Only the look. Built: the whole south side, from the corner past the spawn to th
 - Scene: `scenes/levels/vertigo_dig.tscn`. The giant: `tools/city_shapes.gd`.
 - Speed (1080p, hidden window): 0.4 to 1.4 ms more a frame than the squares, 4.6 ms in all at worst (from the spawn). Loading: about 11 ms more to build.
 
+## Built: the tall towers ("The tall towers")
+- "The tallest building in town", all nine of them: everybody there lives to be taller than the neighbours, the steel frames on the roofs are their next floors, and each cheats its own way. Every tower says so on its sign.
+- Wooden blocks (Tallest in Town; PLEASE DO NOT TAKE ANY MORE). A floor for every century, cave to some day (Tallest since the Beginning). Ice cream (Tallest until Summer). Clocks that all disagree (Tallest at Four o'Clock). Crayon on cardboard (THE TALEST). A rocket with the tenants strapped in, its count stuck on 2 (Tallest. Leaving soon.). The hands of everybody who climbed it (Taller every Day; HELP WANTED. BRING HANDS.). One on tiptoe on a pile of books, its tenants on chairs (Second Tallest. We are fine.).
+- The hollow tower (The Tallest): a golden palace outside, a dancer in every window. You slide in by the SERVANTS' ENTRANCE: inside it's planks, and people on ladders who hold the lamps and the paper dancers. WE SAVED ON THE INSIDE.
+- Between them: the water tower is a milk carton (DRINK MILK. GET TALL.) with its crate, the posts in the alley are measuring sticks (YOU MUST BE THIS TALL TO LIVE HERE), the corner block is a winners' stand with three first places and a carpet up to it.
+- Outside: whoever decides who's tallest, with a neck that goes up out of sight and comes back down to look in, and a tape measure. In the corner a tower with no top and no bottom; its sign says Shed. With this the outer walls are glass all the way round.
+- The palace is painted from `middle`, `tall` and `way_in` in `palace_front.gdshader`, the light on the street from `houses` in `street_towers.tres`. A test checks both against the real blocks.
+- Scene: `scenes/levels/vertigo_towers.tscn`. What they share: `towers.gdshaderinc`. The two outside: `tools/city_shapes.gd`.
+- Speed (1080p, hidden window), the whole city against the squares: 0.7 to 1.2 ms more a frame at the towers (4.3 ms in all at worst), 2 ms more from the spawn (5.4 ms). Loading: about 7 ms more to build.
+
 ## Still open
-- What the other parts are: the tall towers, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
+- What the last part is: the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas (ironworks, steam grates, clock tower) came before "rick n morty".
 - What floats outside, behind the glass.

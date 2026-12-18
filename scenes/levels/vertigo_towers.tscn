@@ -1,0 +1,692 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/city/city_cover.gd" id="city_cover"]
+[ext_resource type="Script" path="res://scripts/levels/city/city_sign.gd" id="city_sign"]
+[ext_resource type="Script" path="res://scripts/levels/city/drifter.gd" id="drifter"]
+[ext_resource type="Resource" path="res://resources/surfaces/wall.tres" id="s_wall"]
+[ext_resource type="Resource" path="res://resources/surfaces/floor.tres" id="s_floor"]
+[ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="s_block"]
+[ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="s_platform"]
+[ext_resource type="Resource" path="res://resources/surfaces/ramp.tres" id="s_ramp"]
+[ext_resource type="Resource" path="res://resources/surfaces/steel.tres" id="s_steel"]
+[ext_resource type="Resource" path="res://resources/surfaces/hook.tres" id="s_hook"]
+[ext_resource type="Material" path="res://assets/materials/city/block_tower.tres" id="m_block_tower"]
+[ext_resource type="Material" path="res://assets/materials/city/century_tower.tres" id="m_century_tower"]
+[ext_resource type="Material" path="res://assets/materials/city/ice_cream_tower.tres" id="m_ice_cream_tower"]
+[ext_resource type="Material" path="res://assets/materials/city/clock_tower.tres" id="m_clock_tower"]
+[ext_resource type="Material" path="res://assets/materials/city/crayon_tower.tres" id="m_crayon_tower"]
+[ext_resource type="Material" path="res://assets/materials/city/rocket_tower.tres" id="m_rocket_tower"]
+[ext_resource type="Material" path="res://assets/materials/city/hands_tower.tres" id="m_hands_tower"]
+[ext_resource type="Material" path="res://assets/materials/city/tiptoe_tower.tres" id="m_tiptoe_tower"]
+[ext_resource type="Material" path="res://assets/materials/city/palace_front.tres" id="m_palace_front"]
+[ext_resource type="Material" path="res://assets/materials/city/milk_carton.tres" id="m_milk_carton"]
+[ext_resource type="Material" path="res://assets/materials/city/milk_crate.tres" id="m_milk_crate"]
+[ext_resource type="Material" path="res://assets/materials/city/measuring_post.tres" id="m_measuring_post"]
+[ext_resource type="Material" path="res://assets/materials/city/winners_stand.tres" id="m_winners_stand"]
+[ext_resource type="Material" path="res://assets/materials/city/winners_carpet.tres" id="m_winners_carpet"]
+[ext_resource type="Material" path="res://assets/materials/city/street_towers.tres" id="m_street_towers"]
+[ext_resource type="Material" path="res://assets/materials/city/ledge.tres" id="m_ledge"]
+[ext_resource type="Material" path="res://assets/materials/city/roof_frame.tres" id="m_roof_frame"]
+[ext_resource type="Material" path="res://assets/materials/city/hook_beam.tres" id="m_hook_beam"]
+[ext_resource type="Material" path="res://assets/materials/city/glass_wall.tres" id="m_glass_wall"]
+[ext_resource type="Material" path="res://assets/materials/city/glass_pane.tres" id="m_glass_pane"]
+[ext_resource type="Material" path="res://assets/materials/city/far_bather.tres" id="m_far_bather"]
+[ext_resource type="Material" path="res://assets/materials/city/far_shed.tres" id="m_far_shed"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/inspector.res" id="a_inspector"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/shed.res" id="a_shed"]
+[ext_resource type="FontFile" path="res://assets/fonts/LobsterTwo-Bold.ttf" id="f_neon"]
+[ext_resource type="FontFile" path="res://assets/fonts/AnonymousPro-Bold.ttf" id="f_plain"]
+
+[node name="VertigoTowers" type="Node3D"]
+
+[node name="Covers" type="Node3D" parent="."]
+
+[node name="Blocks" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -0.1, -30)
+script = ExtResource("city_cover")
+size = Vector3(12, 16, 12)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_block_tower")
+
+[node name="Centuries" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, -0.1, -30)
+script = ExtResource("city_cover")
+size = Vector3(17, 16, 17)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_century_tower")
+
+[node name="Ice cream" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, -0.1, -30)
+script = ExtResource("city_cover")
+size = Vector3(12, 16, 12)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_ice_cream_tower")
+
+[node name="Clocks" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -0.1, -52)
+script = ExtResource("city_cover")
+size = Vector3(17, 16, 17)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_clock_tower")
+
+[node name="Crayon" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, -0.1, -52)
+script = ExtResource("city_cover")
+size = Vector3(12, 16, 12)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_crayon_tower")
+
+[node name="Rocket" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, -0.1, -52)
+script = ExtResource("city_cover")
+size = Vector3(12, 16, 12)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_rocket_tower")
+
+[node name="Hands" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -0.1, -74)
+script = ExtResource("city_cover")
+size = Vector3(12, 16, 12)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_hands_tower")
+
+[node name="Tiptoe" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, -0.1, -74)
+script = ExtResource("city_cover")
+size = Vector3(12, 16, 12)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_tiptoe_tower")
+
+[node name="Palace" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, -0.1, -74)
+script = ExtResource("city_cover")
+size = Vector3(14, 28, 14)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_palace_front")
+
+[node name="Milk" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, -72)
+script = ExtResource("city_cover")
+size = Vector3(7, 7, 7)
+instead_of = ExtResource("s_block")
+material = ExtResource("m_milk_carton")
+
+[node name="Milk crate" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -0.1, -72)
+script = ExtResource("city_cover")
+size = Vector3(4, 2, 4)
+instead_of = ExtResource("s_block")
+material = ExtResource("m_milk_crate")
+
+[node name="Measuring posts" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, -0.1, -85)
+script = ExtResource("city_cover")
+size = Vector3(32, 6, 6)
+instead_of = ExtResource("s_block")
+material = ExtResource("m_measuring_post")
+
+[node name="Winners stand" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.5, -0.1, -84.5)
+script = ExtResource("city_cover")
+size = Vector3(8, 6, 8)
+instead_of = ExtResource("s_block")
+material = ExtResource("m_winners_stand")
+
+[node name="Winners carpet" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.6, 0, -85)
+script = ExtResource("city_cover")
+size = Vector3(10, 5, 12)
+instead_of = ExtResource("s_ramp")
+material = ExtResource("m_winners_carpet")
+
+[node name="Low walls" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, -0.1, -51.5)
+script = ExtResource("city_cover")
+size = Vector3(12, 2, 32)
+instead_of = ExtResource("s_block")
+material = ExtResource("m_ledge")
+
+[node name="Ledges" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 2, -50)
+script = ExtResource("city_cover")
+size = Vector3(56, 11, 58)
+instead_of = ExtResource("s_platform")
+material = ExtResource("m_ledge")
+
+[node name="Next floors" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 14.9, -52)
+script = ExtResource("city_cover")
+size = Vector3(60, 16, 58)
+instead_of = ExtResource("s_steel")
+material = ExtResource("m_roof_frame")
+
+[node name="Hooks" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 28, -52)
+script = ExtResource("city_cover")
+size = Vector3(56, 20, 56)
+instead_of = ExtResource("s_hook")
+material = ExtResource("m_hook_beam")
+
+[node name="Street" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, -1.1, -55)
+script = ExtResource("city_cover")
+size = Vector3(94, 1.2, 66)
+instead_of = ExtResource("s_floor")
+material = ExtResource("m_street_towers")
+cut = true
+
+[node name="Glass north" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.5, 0, -88.5)
+script = ExtResource("city_cover")
+size = Vector3(95, 70.1, 1.2)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_glass_wall")
+over = ExtResource("m_glass_pane")
+cut = true
+
+[node name="Glass east" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90.5, 0, -55.25)
+script = ExtResource("city_cover")
+size = Vector3(1.2, 70.1, 65.5)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_glass_wall")
+over = ExtResource("m_glass_pane")
+cut = true
+
+[node name="Signs" type="Node3D" parent="."]
+
+[node name="Blocks west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 24.92, 13.75, -30)
+script = ExtResource("city_sign")
+text = "Tallest in Town"
+color = Color(1, 0.5, 0.08, 1)
+letter_height = 1.1
+board = Vector2(7.6, 1.5)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Blocks south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 13.75, -24.92)
+script = ExtResource("city_sign")
+text = "Tallest in Town"
+color = Color(1, 0.5, 0.08, 1)
+letter_height = 1.1
+board = Vector2(7.6, 1.5)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Centuries west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 43.92, 12.05, -30)
+script = ExtResource("city_sign")
+text = "Tallest since the Beginning"
+color = Color(0.1, 0.9, 0.6, 1)
+letter_height = 1.0
+board = Vector2(12, 1.35)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Centuries south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 12.05, -21.92)
+script = ExtResource("city_sign")
+text = "Tallest since the Beginning"
+color = Color(0.1, 0.9, 0.6, 1)
+letter_height = 1.0
+board = Vector2(12, 1.35)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Ice cream west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 68.92, 13.9, -30)
+script = ExtResource("city_sign")
+text = "Tallest until Summer"
+color = Color(1, 0.24, 0.5, 1)
+letter_height = 0.95
+board = Vector2(8.6, 1.3)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Ice cream south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 13.9, -24.92)
+script = ExtResource("city_sign")
+text = "Tallest until Summer"
+color = Color(1, 0.24, 0.5, 1)
+letter_height = 0.95
+board = Vector2(8.6, 1.3)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Clocks west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 21.92, 14.2, -52)
+script = ExtResource("city_sign")
+text = "Tallest at Four o'Clock"
+color = Color(1, 0.62, 0.16, 1)
+letter_height = 0.85
+board = Vector2(8.8, 1.1)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Clocks south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 14.2, -43.92)
+script = ExtResource("city_sign")
+text = "Tallest at Four o'Clock"
+color = Color(1, 0.62, 0.16, 1)
+letter_height = 0.85
+board = Vector2(8.8, 1.1)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Crayon south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 14.1, -46.92)
+script = ExtResource("city_sign")
+text = "THE TALEST"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.75
+board = Vector2(4.2, 1)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Crayon west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 46.92, 14.1, -52)
+script = ExtResource("city_sign")
+text = "THE TALEST"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.75
+board = Vector2(4.2, 1)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Rocket west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 68.92, 13.9, -52)
+script = ExtResource("city_sign")
+text = "Tallest. Leaving soon."
+color = Color(0.08, 0.6, 1, 1)
+letter_height = 0.95
+board = Vector2(8.8, 1.3)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Rocket south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 13.9, -46.92)
+script = ExtResource("city_sign")
+text = "Tallest. Leaving soon."
+color = Color(0.08, 0.6, 1, 1)
+letter_height = 0.95
+board = Vector2(8.8, 1.3)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Hands west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 24.92, 13.75, -74)
+script = ExtResource("city_sign")
+text = "Taller every Day"
+color = Color(0.6, 0.9, 0.1, 1)
+letter_height = 1.0
+board = Vector2(7.4, 1.35)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Hands south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 13.75, -68.92)
+script = ExtResource("city_sign")
+text = "Taller every Day"
+color = Color(0.6, 0.9, 0.1, 1)
+letter_height = 1.0
+board = Vector2(7.4, 1.35)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Tiptoe west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 46.92, 14.0, -74)
+script = ExtResource("city_sign")
+text = "Second Tallest. We are fine."
+color = Color(1, 0.24, 0.5, 1)
+letter_height = 0.75
+board = Vector2(8.8, 1.05)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Tiptoe south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 14.0, -68.92)
+script = ExtResource("city_sign")
+text = "Second Tallest. We are fine."
+color = Color(1, 0.24, 0.5, 1)
+letter_height = 0.75
+board = Vector2(8.8, 1.05)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Palace west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 67.92, 25.5, -74)
+script = ExtResource("city_sign")
+text = "The Tallest"
+color = Color(1, 0.62, 0.16, 1)
+letter_height = 1.9
+board = Vector2(9, 2.3)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Palace south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 25.5, -67.92)
+script = ExtResource("city_sign")
+text = "The Tallest"
+color = Color(1, 0.62, 0.16, 1)
+letter_height = 1.9
+board = Vector2(9, 2.3)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="No more" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 24.92, 1.9, -30)
+script = ExtResource("city_sign")
+text = "PLEASE DO NOT TAKE ANY MORE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.3
+board = Vector2(5, 0.55)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="No more south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 1.9, -24.92)
+script = ExtResource("city_sign")
+text = "PLEASE DO NOT TAKE ANY MORE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.3
+board = Vector2(5, 0.55)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Not a door" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.6, 1.9, -46.92)
+script = ExtResource("city_sign")
+text = "DRAWING
+OF A DOOR"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.28
+board = Vector2(1.7, 0.75)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Not a door west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 46.92, 1.9, -49.4)
+script = ExtResource("city_sign")
+text = "DRAWING
+OF A DOOR"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.28
+board = Vector2(1.7, 0.75)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Help wanted" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 24.92, 1.9, -74)
+script = ExtResource("city_sign")
+text = "HELP WANTED.
+BRING HANDS."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.32
+board = Vector2(2.8, 0.9)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Help wanted south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 1.9, -68.92)
+script = ExtResource("city_sign")
+text = "HELP WANTED.
+BRING HANDS."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.32
+board = Vector2(2.8, 0.9)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Servants" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 67.92, 1.65, -74)
+script = ExtResource("city_sign")
+text = "SERVANTS' ENTRANCE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.26
+board = Vector2(3.1, 0.42)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Inside" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 78.92, 3.3, -74)
+script = ExtResource("city_sign")
+text = "WE SAVED
+ON THE INSIDE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.42
+board = Vector2(3.6, 1.1)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Milk south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.1, -68.92)
+script = ExtResource("city_sign")
+text = "DRINK MILK.
+GET TALL."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.7
+board = Vector2(4.9, 1.7)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Milk north" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 4.1, -75.08)
+script = ExtResource("city_sign")
+text = "MISSING:
+THE 13TH FLOOR"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.55
+board = Vector2(4.9, 1.5)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Measure 1" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 27.12, 4.35, -86.6)
+script = ExtResource("city_sign")
+text = "YOU MUST BE
+THIS TALL
+TO LIVE HERE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.17
+board = Vector2(1.5, 0.66)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Measure 2" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 41.12, 4.35, -83.4)
+script = ExtResource("city_sign")
+text = "YOU MUST BE
+THIS TALL
+TO LIVE HERE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.17
+board = Vector2(1.5, 0.66)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Measure 3" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 55.12, 4.35, -86.6)
+script = ExtResource("city_sign")
+text = "YOU MUST BE
+THIS TALL
+TO LIVE HERE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.17
+board = Vector2(1.5, 0.66)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="No pushing" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.5, 0.55, -80.92)
+script = ExtResource("city_sign")
+text = "NO PUSHING"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.3
+board = Vector2(2.2, 0.5)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Outside" type="Node3D" parent="."]
+
+[node name="Inspector" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, -4, -152)
+script = ExtResource("drifter")
+bob = 1.6
+bob_time = 19.0
+
+[node name="Shape" type="MeshInstance3D" parent="Outside/Inspector"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_far_bather")
+cast_shadow = 0
+mesh = ExtResource("a_inspector")
+
+[node name="Shed" type="MeshInstance3D" parent="Outside"]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 158, 0, -156)
+material_override = ExtResource("m_far_shed")
+cast_shadow = 0
+mesh = ExtResource("a_shed")
+
+[node name="Shed sign" type="Node3D" parent="Signs"]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 146.5, 43, -144.5)
+script = ExtResource("city_sign")
+text = "Shed"
+color = Color(1, 0.5, 0.08, 1)
+letter_height = 7.0
+board = Vector2(17, 9)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Street things" type="Node3D" parent="."]
+
+[node name="Lamp blocks" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 5, -32)
+light_color = Color(1, 0.55, 0.2, 1)
+light_energy = 1.0
+light_specular = 0.0
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp between south" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 5, -42)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.0
+light_specular = 0.0
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp ice" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 5, -32)
+light_color = Color(1, 0.35, 0.5, 1)
+light_energy = 1.0
+light_specular = 0.0
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp rocket" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 5, -54)
+light_color = Color(0.3, 0.6, 1, 1)
+light_energy = 1.0
+light_specular = 0.0
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp clocks" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 5, -64.5)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.0
+light_specular = 0.0
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp hands" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 5, -70)
+light_color = Color(0.2, 0.8, 0.7, 1)
+light_energy = 1.0
+light_specular = 0.0
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp palace" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 5, -70)
+light_color = Color(1, 0.62, 0.25, 1)
+light_energy = 1.0
+light_specular = 0.0
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp alley west" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 5, -80)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 1.0
+light_specular = 0.0
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp alley east" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 6, -62)
+light_color = Color(1, 0.5, 0.3, 1)
+light_energy = 1.0
+light_specular = 0.0
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp milk" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 5, -62)
+light_color = Color(0.4, 0.7, 1, 1)
+light_energy = 1.0
+light_specular = 0.0
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp inside" type="OmniLight3D" parent="Street things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 4, -76.5)
+light_color = Color(1, 0.6, 0.28, 1)
+light_energy = 1.0
+light_specular = 0.0
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 70.0

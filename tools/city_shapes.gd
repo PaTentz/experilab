@@ -35,6 +35,8 @@ func _initialize() -> void:
 	_balloon()
 	_last_hairs()
 	_archaeologist()
+	_inspector()
+	_shed()
 	quit()
 
 
@@ -714,3 +716,66 @@ func _archaeologist() -> void:
 	_limb(far, [Vector3(-15.2, 17.4, -16.2), Vector3(-15.25, 19.4, -16.6)], [1.3, 1.5], brass, 10)
 	_limb(far, [Vector3(-15.25, 19.2, -16.6), Vector3(-15.4, 22.0, -17.1), Vector3(-15.5, 25.0, -17.6)], [1.4, 2.0, 0.3], hat, 12)
 	_save("archaeologist", true)
+
+
+# ---------------------------------------------------------------- the tall towers
+
+## Outside, behind the north glass: whoever decides which one is the tallest. Its neck goes up out of sight and
+## comes down again to look in (+Z), with a tape measure.
+func _inspector() -> void:
+	_start(82)
+	var far := Transform3D()
+	var skin := Color(0.34, 0.155, 0.025, 0)
+	var spot := Color(0.115, 0.045, 0.012, 0)
+	var coat := Color(0.035, 0.12, 0.14, 0)
+	_limb(far, [Vector3(0, -50, 0), Vector3(0, -22, 0), Vector3(0, -8, -1), Vector3(0, 0, -2), Vector3(0, 5, -3)], [17.0, 16.0, 13.0, 8.5, 5.4], coat, 26)
+	var neck: Array[Vector3] = [Vector3(0, 2, -3), Vector3(0, 20, -6), Vector3(0, 45, -7), Vector3(0, 68, -5), Vector3(0, 80, 0), Vector3(0, 85, 8), Vector3(0, 82, 17), Vector3(0, 70, 22), Vector3(0, 56, 23), Vector3(0, 47, 23)]
+	_limb(far, neck, [4.8, 4.2, 3.8, 3.6, 3.5, 3.5, 3.4, 3.2, 3.0, 2.8], skin, 22)
+	for k in neck.size() - 1:
+		for i in 5:
+			var a := _rng.randf() * TAU
+			var at := neck[k].lerp(neck[k + 1], (i + _rng.randf()) / 5.0)
+			var along := (neck[k + 1] - neck[k]).normalized()
+			var out := Vector3.RIGHT.rotated(along, a)
+			_round(at + out * 2.9, _rng.randf_range(0.9, 1.5), spot, 1.0, 9)
+	_lathe(Vector3(0, 3.5, -3), PackedVector2Array([Vector2(5.0, -1.5), Vector2(6.4, -1.0), Vector2(5.6, 2.6), Vector2(4.9, 2.2)]), Color(0.55, 0.50, 0.40, 0), 24)
+	# the head: long, with half-moon glasses low on it
+	_limb(far, [Vector3(0, 49, 22), Vector3(0, 47, 24), Vector3(0, 43.5, 28), Vector3(0, 40.5, 32), Vector3(0, 39.6, 34.2)], [3.2, 4.6, 4.2, 3.6, 1.6], skin, 20)
+	for s: float in [-1.0, 1.0]:
+		_limb(far, [Vector3(2.6 * s, 50.5, 22.5), Vector3(3.2 * s, 54.5, 22.0)], [0.55, 0.45], skin, 8)
+		_round(Vector3(3.2 * s, 55.2, 22.0), 1.05, spot, 1.0, 10)
+		_limb(far, [Vector3(4.0 * s, 49.0, 23.0), Vector3(7.2 * s, 49.8, 23.5), Vector3(8.8 * s, 48.0, 24.0)], [0.9, 1.5, 0.3], skin, 9)
+		_round(Vector3(3.1 * s, 47.6, 27.6), 2.1, Color(0.78, 0.70, 0.46, 0), 1.0, 18)
+		_round(Vector3(3.5 * s, 46.9, 29.2), 0.85, DARK, 1.0, 12)
+		_limb(far, [Vector3(4.9 * s, 49.5, 27.4), Vector3(3.2 * s, 50.0, 28.6), Vector3(1.5 * s, 48.9, 28.4)], [0.35, 0.6, 0.35], spot, 7)
+		_round(Vector3(1.0 * s, 41.2, 34.6), 0.55, DARK, 1.0, 8)
+		var ring := PackedVector3Array()
+		var thick := PackedFloat32Array()
+		for k in 21:
+			var a := TAU * k / 20.0
+			ring.append(Vector3(2.7 * s + cos(a) * 2.0, 43.6 + sin(a) * 1.5, 33.2 - sin(a) * 0.6))
+			thick.append(0.24)
+		_tube(ring, thick, Color(0.42, 0.21, 0.02, 0), 7)
+	# the arm that holds the tape, all the way down
+	_limb(far, [Vector3(9, 0, 1), Vector3(17, 6, 10), Vector3(18, 24, 20), Vector3(13, 40, 28)], [4.6, 3.6, 2.6, 1.7], coat, 14)
+	_round(Vector3(12.4, 41.6, 28.8), 2.2, skin, 1.0, 12)
+	for k in 3:
+		_limb(far, [Vector3(11.8, 42.8 - k * 1.2, 29.4), Vector3(10.2, 42.4 - k * 1.2, 31.6), Vector3(11.4, 41.8 - k * 1.2, 32.4)], [0.7, 0.65, 0.5], skin, 7)
+	_block(Vector3(11.0, 40.0, 32.6), Vector3(3.2, 3.4, 1.6), Color(0.05, 0.28, 0.26, 0))
+	for k in 24:
+		_block(Vector3(11.0, 38.0 - k * 2.0, 32.6), Vector3(1.5, 2.0, 0.2), Color(0.55, 0.36, 0.05, 0) if k % 2 == 0 else Color(0.42, 0.25, 0.03, 0))
+	_save("inspector", true)
+
+
+## Outside, in the corner: no top, no bottom. Its sign says SHED.
+func _shed() -> void:
+	_start(83)
+	var y := -130.0
+	for k in 16:
+		var wide := 26.0 - absf(k % 4 - 1.5) * 1.6
+		_block(Vector3(0, y, 0), Vector3(wide, 28.0, wide), Color(0.62, _rng.randf(), _rng.randf_range(0.1, 0.8), 0))
+		_block(Vector3(0, y + 27.2, 0), Vector3(wide + 2.4, 1.2, wide + 2.4), Color(0, 0, 0.5, 0))
+		if k % 3 == 1:   # what they built onto it when that wasn't enough
+			_block(Vector3(wide * 0.5 + 2.5, y + 8.0, _rng.randf_range(-6, 6)), Vector3(6.0, 9.0, 8.0), Color(0.8, _rng.randf(), 0.9, 0))
+		y += 28.0
+	_save("shed")

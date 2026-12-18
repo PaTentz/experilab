@@ -315,7 +315,7 @@ func _vertigo_city_checks(lvl) -> void:
 	var look = lvl.get_node("VertigoCity")
 	var covers: Array = look.find_children("*", "CityCover", true, false)
 	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
-	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 84 and idle.is_empty(), [covers.size(), idle])
+	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 105 and idle.is_empty(), [covers.size(), idle])
 	# Only the look. Each building (x, height, z): its block is still there, a ray down its middle meets
 	# the roof, one from the street north of it its wall.
 	var wrong := []
@@ -414,17 +414,52 @@ func _vertigo_city_checks(lvl) -> void:
 				var y: float = space.intersect_ray(PhysicsRayQueryParameters3D.create(e[0] + e[1] * way + Vector3(0, 1, 0), e[0] + e[1] * way - Vector3(0, 8, 0), 1)).get("position", Vector3.INF).y
 				if absf(y - (0.0 if way < 0.0 else -6.0)) > 0.1:
 					wrong.append(["dig edge", m, e, way, y])
+	# The tall towers: each house the wet street knows (x, z, half as wide, height) has its roof and walls there; the
+	# last one is hollow. Its look paints a way in: that's where it's really open, and only there.
+	var tall_ones: PackedVector4Array = (load("res://assets/materials/city/street_towers.tres") as ShaderMaterial).get_shader_parameter("houses")
+	for h: Vector4 in tall_ones.slice(0, 8):
+		var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(h.x, h.w + 1.0, h.y), Vector3(h.x, h.w - 1.0, h.y), 1))
+		if absf(top.get("position", Vector3.INF).y - h.w) > 0.05:
+			wrong.append(["tower roof", h, top.get("position")])
+		for out: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+			var foot_of := Vector3(h.x, 1.7, h.y)
+			var face := space.intersect_ray(PhysicsRayQueryParameters3D.create(foot_of + out * (h.z + 2.0), foot_of, 1))
+			if absf((face.get("position", Vector3.INF) - foot_of).dot(out) - h.z) > 0.05:
+				wrong.append(["tower wall", h, out, face.get("position")])
+	var palace: String = (load("res://assets/shaders/city/palace_front.gdshader") as Shader).code
+	var middle := palace.get_slice("vec2 middle = vec2(", 1).get_slice(")", 0).split_floats(",")
+	var way_in := palace.get_slice("vec4 way_in = vec4(", 1).get_slice(")", 0).split_floats(",")
+	var tall_at := palace.get_slice("float tall = ", 1).to_float()
+	if tall_ones.size() != 9 or not is_equal_approx(tall_ones[8].x, middle[0]) or not is_equal_approx(tall_ones[8].y, middle[1]) or not is_equal_approx(tall_ones[8].w, tall_at):
+		wrong.append(["palace", tall_ones, middle, tall_at])
+	var palace_at := Vector3(middle[0], 0, middle[1])
+	var gap_out := Vector3(way_in[0], 0, way_in[1])
+	var gap_side := Vector3(-gap_out.z, 0, gap_out.x)
+	for p: Array in [[gap_out, 0.0, way_in[3] - 0.15, false], [gap_out, way_in[2] - 0.15, 0.5, false], [gap_out, 0.15 - way_in[2], 0.5, false],
+			[gap_out, way_in[2] + 0.15, 0.5, true], [gap_out, -way_in[2] - 0.15, 0.5, true], [gap_out, 0.0, way_in[3] + 0.15, true],
+			[-gap_out, 0.0, 0.5, true], [gap_side, 0.0, 0.5, true], [-gap_side, 0.0, 0.5, true], [gap_out, 0.0, tall_at - 0.15, true], [-gap_out, 0.0, tall_at - 0.15, true]]:
+		var across := Vector3(-p[0].z, 0, p[0].x)
+		var at: Vector3 = palace_at + across * p[1] + Vector3(0, p[2], 0)
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at + p[0] * 8.0, at + p[0] * 4.5, 1)).is_empty() == p[3]:
+			wrong.append(["palace wall", p])
+	# ...the milk, its crate, a measuring post, the winners' stand, a low wall, the street.
+	for at: Vector3 in [Vector3(0, 6.5, -72), Vector3(6, 1.2, -72), Vector3(42, 5, -83.4), Vector3(86.5, 5, -84.5), Vector3(9, 1.2, -65.5), Vector3(80, 0, -62)]:
+		var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1, 0), at - Vector3(0, 1, 0), 1))
+		if absf(top.get("position", Vector3.INF).y - at.y) > 0.1:
+			wrong.append(["by the towers", at, top.get("position")])
 	# Nobody in the baths can be stood on or shot: the look has nothing solid in it.
 	var solid: Array = look.find_children("*", "CollisionObject3D", true, false)
 	var glass := []
 	for ray in [[Vector3(-85, 20, 63), Vector3(-99, 20, 63)], [Vector3(-85, 30, 25), Vector3(-99, 30, 25)], [Vector3(-63, 20, 85), Vector3(-63, 20, 99)],
 			[Vector3(50, 45, 85), Vector3(50, 45, 99)], [Vector3(85, 45, 50), Vector3(99, 45, 50)],
-			[Vector3(-85, 50, -50), Vector3(-99, 50, -50)], [Vector3(-45, 30, -85), Vector3(-45, 30, -99)], [Vector3(85, 30, -5), Vector3(99, 30, -5)]]:
+			[Vector3(-85, 50, -50), Vector3(-99, 50, -50)], [Vector3(-45, 30, -85), Vector3(-45, 30, -99)], [Vector3(85, 30, -5), Vector3(99, 30, -5)],
+			[Vector3(43, 30, -85), Vector3(43, 30, -99)], [Vector3(85, 40, -55), Vector3(99, 40, -55)]]:
 		glass.append(space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[0], ray[1], 1)).get("position", Vector3.ZERO))
-	_check("city look: the eighteen buildings, the lava spa, the terraces, the offices, the spire, the dig and the glass walls are solid where the squares were, and nothing else is", wrong.is_empty() and solid.is_empty() \
+	_check("city look: the eighteen buildings, the lava spa, the terraces, the offices, the spire, the dig, the tall towers and the glass walls are solid where the squares were, and nothing else is", wrong.is_empty() and solid.is_empty() \
 		and absf(glass[0].x + 90.0) < 0.1 and absf(glass[1].x + 90.0) < 0.1 and absf(glass[2].z - 88.0) < 0.1 \
 		and absf(glass[3].z - 88.0) < 0.1 and absf(glass[4].x - 90.0) < 0.1 \
-		and absf(glass[5].x + 90.0) < 0.1 and absf(glass[6].z + 88.0) < 0.1 and absf(glass[7].x - 90.0) < 0.1, [wrong, glass, solid])
+		and absf(glass[5].x + 90.0) < 0.1 and absf(glass[6].z + 88.0) < 0.1 and absf(glass[7].x - 90.0) < 0.1 \
+		and absf(glass[8].z + 88.0) < 0.1 and absf(glass[9].x - 90.0) < 0.1, [wrong, glass, solid])
 	# A block that two covers touch is taken whole: nothing of the old south wall is still drawn behind its
 	# glass (it was: the east glass, which cuts, only touched its end).
 	var wall: Array = lvl.parts.filter(func(p): return p["xf"].origin.distance_to(Vector3(64, 35, 88.5)) < 1.0)
