@@ -1134,6 +1134,9 @@ func preset_names() -> PackedStringArray:
 ## texts are edited there. The code wires it up and fills what comes from data (the PLAY list,
 ## the presets, the tabs and their knobs).
 const PANEL := preload("res://scenes/ui/lab_panel.tscn")
+## Every text size and row height comes from its theme (resources/ui/compact_theme.tres), but these:
+const CATEGORY_SIZE := 8   ## the blue titles
+const NAME_WIDTH := 150.0   ## a setting's name (longer ones are cut)
 const PLACES_SIZE := Vector2i(480, 300)   ## the open PLAY list, at most (the screen is 648 high)
 var _ui: Control   ## the panel scene's root
 
@@ -1152,9 +1155,8 @@ func _build_ui() -> void:
 	_mode_list = _ui_part("Modes")
 	for pair: Array in _enum_pairs(_own_prop("play_mode")):
 		_mode_list.add_item(pair[0], pair[1])
-	# The open list: the Lab's own text size, and never taller than this (the wheel scrolls the rest).
+	# The open list: never taller than this (the wheel scrolls the rest).
 	var places := _mode_list.get_popup()
-	places.add_theme_font_size_override("font_size", _mode_list.get_theme_font_size("font_size"))
 	places.max_size = PLACES_SIZE
 	places.about_to_popup.connect(func() -> void:   # (the first opening scrolls before the list has its size: again once it has)
 		for i in 2:   # (a click comes in before that frame's layout: one is too few)
@@ -1313,7 +1315,8 @@ func _add_fold_group(list: Control, section: String, group: String, shown := "")
 	h.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # (a long title never widens the panel)
 	var is_cat := section.begins_with(CAT)
 	h.set_meta(&"shown", shown if shown != "" else group)
-	h.add_theme_font_size_override("font_size", 15 if is_cat else 13)
+	if is_cat:
+		h.add_theme_font_size_override("font_size", CATEGORY_SIZE)
 	for st: String in ["font_color", "font_pressed_color", "font_focus_color"]:
 		h.add_theme_color_override(st, Color(0.45, 0.9, 1.0) if is_cat else Color(1.0, 0.55, 0.3))
 	h.add_theme_color_override("font_hover_color", Color(1.0, 0.75, 0.5))
@@ -1509,7 +1512,6 @@ func _rebuild_tabs() -> void:
 		tb.toggle_mode = true
 		tb.button_group = _tab_group
 		tb.focus_mode = Control.FOCUS_NONE
-		tb.add_theme_font_size_override("font_size", 13)
 		var idx := _tabs.get_tab_count() - 1
 		tb.pressed.connect(func() -> void: _tabs.current_tab = idx)
 		_tab_buttons.add_child(tb)
@@ -1556,7 +1558,6 @@ func _add_category(list: VBoxContainer, tab: String, title: String, entries: Arr
 		if many > 1:
 			var note := Label.new()
 			note.text = "(applies to all %d)" % many
-			note.add_theme_font_size_override("font_size", 11)
 			box.add_child(note)
 		var shown := _entry_props(entry)
 		var nested := _is_nested(section)
@@ -1592,7 +1593,6 @@ func _add_category(list: VBoxContainer, tab: String, title: String, entries: Arr
 			if h is String:
 				var t := Label.new()
 				t.text = h
-				t.add_theme_font_size_override("font_size", 12)
 				t.add_theme_color_override("font_color", Color(1.0, 0.75, 0.5, 0.8))
 				into.add_child(t)
 				under = [b[0], t, []]
@@ -1612,7 +1612,6 @@ func _add_readout(into: VBoxContainer, section: String) -> void:
 		return
 	var line := Label.new()
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.add_theme_font_size_override("font_size", 12)
 	line.add_theme_color_override("font_color", Color(0.55, 1.0, 0.8))
 	line.text = str((objs[0] as Object).call("lab_readout"))
 	into.add_child(line)
@@ -1766,7 +1765,6 @@ func _show_search(query: String) -> void:
 		return
 	var found := search_matches(query)
 	var count := Label.new()
-	count.add_theme_font_size_override("font_size", 12)
 	count.add_theme_color_override("font_color", Color(0.75, 0.75, 0.85))
 	count.text = "nothing found" if found.is_empty() else "%d found%s" % [found.size(),
 		"  -  click a place to see its settings" if found.size() > SEARCH_MAX else ""]
@@ -1782,7 +1780,6 @@ func _show_search(query: String) -> void:
 			var h := Label.new()
 			h.text = where.to_upper()
 			h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (a long one never widens the panel)
-			h.add_theme_font_size_override("font_size", 12)
 			h.add_theme_color_override("font_color", Color(1.0, 0.55, 0.3))
 			_search_list.add_child(h)
 		_search_list.add_child(_make_row(f[0], f[2], _search_rows))
@@ -1808,7 +1805,6 @@ func _show_search_places(found: Array) -> void:
 		h.focus_mode = Control.FOCUS_NONE
 		h.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		h.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		h.add_theme_font_size_override("font_size", 13)
 		h.add_theme_color_override("font_color", Color(1.0, 0.55, 0.3))
 		h.add_theme_color_override("font_hover_color", Color(1.0, 0.75, 0.5))
 		h.tooltip_text = "click to fold / unfold"
@@ -1835,7 +1831,6 @@ func _fill_search_place(box: VBoxContainer, found: Array) -> void:
 			var l := Label.new()
 			l.text = part
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.add_theme_font_size_override("font_size", 12)
 			l.add_theme_color_override("font_color", Color(0.8, 0.6, 0.4))
 			box.add_child(l)
 		box.add_child(_make_row(f[0], f[2], _search_rows))
@@ -1847,11 +1842,10 @@ func _make_row(section: String, info: Dictionary, into: Variant = null) -> Contr
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.text = LabNames.of(section, prop)
-	label.custom_minimum_size.x = 180.0
+	label.custom_minimum_size.x = NAME_WIDTH
 	label.clip_text = true
 	label.tooltip_text = "%s/%s" % [section, prop]
 	label.mouse_filter = Control.MOUSE_FILTER_PASS
-	label.add_theme_font_size_override("font_size", 13)
 	row.add_child(label)
 
 	var set_ui: Callable
@@ -1880,7 +1874,7 @@ func _make_row(section: String, info: Dictionary, into: Variant = null) -> Contr
 			set_ui = func(val: Variant) -> void: ob.select(ob.get_item_index(int(val)))
 		TYPE_COLOR:
 			var cp := ColorPickerButton.new()
-			cp.custom_minimum_size = Vector2(60, 24)
+			cp.custom_minimum_size = Vector2(60, 12)
 			cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cp.color_changed.connect(func(c: Color) -> void:
 				if not _syncing_ui:
@@ -1894,7 +1888,7 @@ func _make_row(section: String, info: Dictionary, into: Variant = null) -> Contr
 			slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var spin := SpinBox.new()
-			spin.custom_minimum_size.x = 92.0
+			spin.custom_minimum_size.x = 60.0
 			for rng: Range in [slider, spin]:
 				rng.min_value = r.x
 				rng.max_value = r.y

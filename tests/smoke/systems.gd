@@ -781,6 +781,8 @@ func _lab_fits_checks() -> void:
 	var set_width := -panel.offset_left   # (the width set in scenes/ui/lab_panel.tscn)
 	var off: Array[String] = []
 	var widest := 0.0
+	var tallest := 0.0   # (the tallest one-line setting, and the fewest of them a tab shows at once on a screen 648 high: the real one, this run's may be taller)
+	var fewest := 1000.0
 	for b: Node in lab._tab_buttons.get_children():
 		(b as Button).pressed.emit()
 		await _frames(1)
@@ -789,6 +791,11 @@ func _lab_fits_checks() -> void:
 			(lab._fold_boxes[key] as Control).visible = true   # (shown only: your folds stay as they were)
 		await _frames(2)
 		widest = maxf(widest, panel.size.x)
+		for key: String in lab._rows:
+			var row: Control = lab._rows[key]["row"]
+			if row.is_visible_in_tree():
+				tallest = maxf(tallest, row.size.y)
+		fewest = minf(fewest, ((lab._tabs.get_current_tab_control() as Control).size.y - (vp.y - 648.0)) / maxf(tallest + 1.0, 1.0))
 		if panel.size.x > set_width + 0.5 and off.size() < 4:
 			off.append("%s widens the panel to %d" % [(b as Button).text, panel.size.x])
 		for c: Node in panel.find_children("*", "Control", true, false):
@@ -800,6 +807,7 @@ func _lab_fits_checks() -> void:
 	lab._show_presets_fold()
 	lab._set_open(false)
 	_check("Lab panel: every tab and the presets fit on the screen, at its set width", off.is_empty() and presets_shown and widest <= set_width + 0.5 and lab._tab_buttons.get_child_count() > 10, [off, presets_shown, widest])
+	_check("Lab panel: small rows, at least 24 settings show at once (presets open too)", tallest > 0.0 and tallest <= 16.0 and fewest >= 24.0, [tallest, fewest])
 
 
 ## A setting that only works with a switch set (its object's lab_needs()) shows in its place only
@@ -880,6 +888,8 @@ func _play_list_checks() -> void:
 	var pop := list.get_popup()
 	var scroll := pop.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
 	var bar := scroll.get_v_scroll_bar()
+	var capped: bool = pop.max_size == lab.PLACES_SIZE and lab.PLACES_SIZE.y <= root.get_visible_rect().size.y * 0.5
+	pop.max_size.y = 120   # (too low for them all: it has to scroll)
 	var got: Array = []
 	var ok := true
 	for i: int in [list.item_count - 1, 0, list.item_count / 2]:   # (the last one first: a first opening once stayed at the top)
@@ -890,16 +900,17 @@ func _play_list_checks() -> void:
 		await _frames(3)
 		var row := (bar.max_value - bar.min_value) / list.item_count   # (4 px of it is the gap between rows)
 		var seen: bool = row * i >= scroll.scroll_vertical - 4.0 and row * (i + 1) <= scroll.scroll_vertical + bar.page + 4.0
-		ok = ok and list.selected == i and seen and pop.size.y <= lab.PLACES_SIZE.y and bar.max_value > bar.page \
+		ok = ok and list.selected == i and seen and pop.size.y <= 120 and bar.max_value > bar.page \
 			and pop.position.y + pop.size.y <= root.get_visible_rect().size.y
 		got.append([i, list.selected, scroll.scroll_vertical, bar.page, bar.max_value, pop.position.y, pop.size])
 		pop.hide()
 		lab._set_open(false)
 	var same_text: bool = pop.get_theme_font_size("font_size") == list.get_theme_font_size("font_size")
+	pop.max_size = lab.PLACES_SIZE
 	lab.set_value("Lab", "play_mode", was)
 	lab.scene_mode = was_scene
 	_check("play list: at most %d high, scrolls to the last place, opens on the place you're in (a door's pick too)" % lab.PLACES_SIZE.y,
-		ok and same_text, [got, same_text])
+		ok and capped and same_text, [got, capped, same_text])
 
 
 func _look_checks() -> void:
