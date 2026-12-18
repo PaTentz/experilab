@@ -1372,3 +1372,10 @@ again ;)" **Built:** no door in there; "leave" on both screens comes out of the 
 **Claude's pick (nothing agreed):** the room has to change how you fight. Phase 1: the hall is yours, room to move, it comes to you. Phase 3: the room is its own: about 14 m across and
 tall, so one dash is a wall. Without the hide it's light: it goes from wall to wall and over you, and its swings come from there. Its blade is nearly too long for the room: dodge a swing
 with a wall behind you and it bites into the wall and sticks: open, as after a parry. So where you stand opens it too, which the hall never does. Old trick (bosses running into walls).
+**User:** "are you sure? or we need to push further? what was our initial plan? should we revise?"
+**Claude, after rereading the plan:** the wall idea above is out: fighting on walls and from above is already phase 2, the fall. The plan's phase 3 was better: "no room to run, the longest
+strings, blade to blade". What it lacked is a reason to feel different.
+**Claude's revision (nothing agreed):** in phase 3 the rule turns round. Phase 1: the hide protects it, only the right answer opens it. Phase 3: there is no hide. Every clean cut of yours
+goes deep, but it's nothing but blade, so it parries almost everything from in front; and each of its hits takes about half your health. So it's a duel: it swings, you parry, you swing back, it
+parries, faster each time, until one of you misses (the rally, blade to blade). The room is small only so nobody can leave. Near to the user's own one-shot switch. Phase 1 and 2 stay.
+Open: where you start again after dying there (dying in two hits after two whole phases).
