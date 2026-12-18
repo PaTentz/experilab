@@ -1,5 +1,5 @@
 {
-	"resources/kit/anims/blade_body.tres": "2056facea5d5743a1ec6d87c8f79c81f640f8186",
+	"resources/kit/anims/blade_body.tres": "1fa640a343e1027c543fa6ca5c90d5b5b3fb602c",
 	"resources/kit/blade/side.tres": "995e78b2576e8f1f17787270bd92c766a1dbc622",
 	"resources/kit/blade/tall.tres": "93eebecb741f7bb35e28df4a09a20faded3763fa",
 	"resources/kit/blade/back.tres": "67dad35d43f9f57ca474aa0c6c3553f34009dbab",
@@ -25,6 +25,10 @@
 	"resources/kit/volleys/blade_flat_big.tres": "18b4bb563787a07403af24a8f16aeaf0b7381b3e",
 	"resources/kit/shots/blade_tall_big.tres": "f7d068bc13f6ceda42c9efda187028ee9ec53306",
 	"resources/kit/volleys/blade_tall_big.tres": "4cd3d0482d47482d32ab6bfc10b076f2c3bc90a3",
-	"resources/kit/blade/blade.tres": "961998cee7fcd6d1df6e548600eb4c2bbc11870a",
-	"scenes/kit/bodies/blade_body.tscn": "bd44c26f56a764109d20608f0590d0d93f691582"
+	"resources/kit/blade/blade.tres": "7530b51a443933859e2fde417acc0ea7547d20f4",
+	"scenes/kit/bodies/blade_body.tscn": "bd44c26f56a764109d20608f0590d0d93f691582",
+	"resources/kit/blade/guard.tres": "74a9315579bdf7736aa0e84ef04b3f4a8c78ba97",
+	"resources/kit/blade/swing_back.tres": "978ed4e922c1d19bac787a63f281f647a62833d5",
+	"resources/kit/shots/blade_back.tres": "efd460bfa9e1a85fd4ca57b797831a420beaa27d",
+	"resources/kit/volleys/blade_back.tres": "45327d2fede6544b26f2cb22fad6327bd4bc5d9a"
 }

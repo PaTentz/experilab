@@ -200,6 +200,7 @@ func evades(hit: HitInfo) -> bool:
 	if not hit.can_dodge():   # (the floor, or a move made to be undodgeable: not an attack you can slip)
 		return false
 	if in_perfect_window():
+		hit.slipped = true
 		_perfect_dodge()
 		return true
 	if _iframes > 0.0:   # the untouchable start: dodged through it

@@ -135,6 +135,10 @@ func _on_hurt(amount: float) -> void:
 
 
 func _on_dealt(r: HitResult) -> void:
+	if r != null and r.scratch:   # (it barely hurt it: nothing to win back)
+		return
+	if r != null and r.heals > 0.0:   # (a deep cut: its own heal, then what you can still win back)
+		rally_amount = maxf(rally_amount - give(r.heals, "rally"), 0.0)
 	if not rally or r == null or r.prop or r.damage <= 0.0 or rally_amount <= 0.0:
 		return
 	var won := give(minf(r.damage * rally_per_damage * _style_mult("rally"), rally_amount), "rally")

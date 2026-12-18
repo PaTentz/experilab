@@ -24,6 +24,28 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## The most health one rip of yours (a punch into it, opened by your parry) takes from it. 0 = no limit: a rip kills it.
 ## A boss needs one, or your first parry ends the fight.
 @export_range(0.0, 500.0, 0.5, "or_greater") var rip_most := 0.0
+## ONLY THE RIGHT ANSWER HURTS IT. How much a hit of yours does while it isn't open, as a share: 1 = all of it, as for everybody else; less = it
+## only scratches. It's open after you parry it or dodge a red swing at the last moment (Opens For). What you send back at it always hurts in full.
+@export_range(0.0, 1.0, 0.01) var unearned_damage := 1.0
+## Those scratches give you no health back (the rally). Off = they do, as with everybody else.
+@export var scratches_dont_heal := true
+## The right answer opens it for this many seconds: it stops, its own cuts in the air are gone, nothing comes at you. 0 = as its moves say
+## (MoveDef.parry_down), and a last-moment dodge doesn't open it.
+@export_range(0.0, 5.0, 0.05) var opens_for := 0.0
+## Your first cut (or rip) into that opening takes at least this much, however slow you are. Then it's on its feet again. 0 = a hit like any other.
+@export_range(0.0, 500.0, 0.5, "or_greater") var deep_cut := 0.0
+## That cut gives you this much health back, on top of what you can win back with the rally.
+@export_range(0.0, 200.0, 1.0) var deep_cut_heals := 0.0
+## IT PARRIES YOU. After this many hits you didn't earn it puts its guard up, as soon as its blade is free. 0 = never.
+@export_range(0, 20) var guards_after := 0
+## Hits further apart than this many seconds don't add up for that.
+@export_range(0.5, 20.0, 0.5) var guards_within := 4.0
+## The move that is its guard: its animation calls guard_up() and guard_down(). Between them it catches what comes from the front.
+@export var guard_move := &""
+## What it answers with when your blade meets its guard: a swing you can parry.
+@export var guard_answer := &""
+## Shots that meet its guard come back as this.
+@export var guard_sends: VolleyDef
 ## Hits landing higher than this above its feet (metres) count as head hits: the weapon's
 ## head bonus (a critical). 0 = no head.
 @export var head_height := 1.5

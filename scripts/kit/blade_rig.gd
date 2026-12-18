@@ -16,6 +16,8 @@ extends FleshRig
 @export_range(-1.0, 1.0, 0.01) var elbow_out := 0.35
 ## How high its elbow is (metres).
 @export_range(0.4, 3.4, 0.01) var elbow_up := 1.95
+## How far in front of it its elbow is (metres), whichever way the blade points: its guard, the blade across its body.
+@export_range(-0.5, 1.0, 0.01) var elbow_fwd := 0.0
 ## Which way the edge is turned, degrees: 0 = flat, for a swing from side to side; 90 = upright, for one that comes down.
 @export_range(-180.0, 180.0, 1.0) var edge := 0.0
 ## Its left hand holds the blade too: only the swings you can't parry.
@@ -53,7 +55,7 @@ const HEAD := Vector3(0, 2.60, 0.0)
 const SHOULDER := Vector3(0.30, 2.50, 0.03)
 const ARM := 0.70
 const FOREARM := 0.70
-const KEYS: Array[StringName] = [&"armed", &"yaw", &"pitch", &"elbow_out", &"elbow_up", &"edge", &"both", &"coil", &"crouch", &"lean", &"lunge", &"heat", &"stagger"]
+const KEYS: Array[StringName] = [&"armed", &"yaw", &"pitch", &"elbow_out", &"elbow_up", &"elbow_fwd", &"edge", &"both", &"coil", &"crouch", &"lean", &"lunge", &"heat", &"stagger"]
 
 var _shown := {}      # (the pose numbers as they are now, on their way from the last move into this one)
 var _from := {}
@@ -192,7 +194,7 @@ func _place_blade(up: float, gait: float, stag: float) -> void:
 	var turned := deg_to_rad(90.0)
 	if up > 0.0:
 		var flat := way_of(_shown["yaw"], 0.0)
-		var to := flat * float(_shown["elbow_out"]) + Vector3.UP * float(_shown["elbow_up"])
+		var to := flat * float(_shown["elbow_out"]) + Vector3.UP * float(_shown["elbow_up"]) + Vector3.FORWARD * float(_shown["elbow_fwd"])
 		to += Vector3(hips.position.x, (hips.position.y - HIPS.y) * 0.6, hips.position.z)
 		elbow = elbow.lerp(to, up)
 		var there := way_of(_shown["yaw"], _shown["pitch"])

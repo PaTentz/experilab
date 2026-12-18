@@ -456,6 +456,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_buffer_t -= delta
 	_riposte_t -= delta
+	_caught_t -= delta
 	_lowered_t += delta
 	_track_speed(delta)
 	_track_flick(delta)
@@ -493,7 +494,7 @@ func _physics_process(delta: float) -> void:
 		elif Combat.surface_distance(h, player.camera.global_position) <= st.reach + 0.5:
 			_strike_wait = 0.0
 			slash()
-	if act and _buffer_t > 0.0 and not swinging() and not _plunging and _strike_wait <= 0.0:
+	if act and _buffer_t > 0.0 and _caught_t <= 0.0 and not swinging() and not _plunging and _strike_wait <= 0.0:
 		_buffer_t = 0.0
 		slash()
 	_tick_swing(delta)
@@ -962,6 +963,10 @@ func _sweep(final := false) -> int:
 			player.grapple.consume_hook_punch()
 		if result == null:
 			continue
+		if result.warded:   # (it caught your blade on its own)
+			_hits_this += 1
+			_caught(at)
+			return 0
 		if st.dash_kill_refund and move == "dash" and result.killed and not _dash_back:
 			_dash_back = true
 			player.dash.give_back()
@@ -1086,6 +1091,30 @@ func _hit_fx(at: Vector3, big: bool) -> void:
 
 
 ## Nothing was cut: if the blade met a wall, it rings off it.
+## An enemy caught your blade on its own (HitResult.warded): the cut stops dead and is thrown back. No slash for a moment, but your guard can
+## come up at once: it's about to swing back.
+func _caught(at: Vector3) -> void:
+	var p := _draw_pos()
+	var d := _draw_dir()
+	_end_slow_cut()
+	_swing_t = -1.0
+	_since_end = 0.0
+	_hold_draw = false
+	_lunge_t = 0.0
+	_step_left = 0.0
+	_buffer_t = 0.0
+	_caught_t = CAUGHT
+	_act([[0.0, p, d], [0.05, p + Vector3(0.10, 0.10, 0.16), (d + Vector3(0.5, 0.7, 0.5)).normalized()], [CAUGHT, p + Vector3(0.06, 0.04, 0.10), (d + Vector3(0.3, 0.5, 0.3)).normalized()]],
+		Vector3(2.4, 1.6, 3.0), false, true)
+	Fx.hitstop(0.06)
+	player.camera.add_trauma(0.3)
+	Fx.impact(at, Color(1.0, 0.95, 0.8), 1.4)
+
+
+const CAUGHT := 0.3     ## seconds without a slash after an enemy caught your blade
+var _caught_t := 0.0
+
+
 func _clang_check() -> bool:
 	var cam: CameraRig = player.camera
 	var eye := cam.global_position

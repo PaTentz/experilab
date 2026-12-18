@@ -206,7 +206,7 @@ func parries(hit: HitInfo) -> bool:
 		return false
 	var f := hit.by as Fighter
 	_hit_this_punch.append(f)
-	_parry_blow.call_deferred(f, f.move.parry_down if f.move != null else 0.0, "blow")   # (not from inside its own swing)
+	_parry_blow.call_deferred(f, f.opens_after(f.move) if f.move != null else 0.0, "blow")   # (not from inside its own swing)
 	return true
 
 
@@ -215,7 +215,7 @@ func took(hit: HitInfo, lost: float) -> void:
 	if _parryable(hit) and lost > 0.0:
 		_late_by = hit.by as Fighter
 		_late_lost = lost
-		_late_down = _late_by.move.parry_down if _late_by.move != null else 0.0
+		_late_down = _late_by.opens_after(_late_by.move) if _late_by.move != null else 0.0
 		_late_at = Fx.now()
 
 

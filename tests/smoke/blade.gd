@@ -90,10 +90,10 @@ func _blade_checks(player) -> void:
 		parried[id] = row
 		await _hitstop_over()
 		await _crowd_free([f])
-	_check("the blade: your parry stops every swing that can be parried and opens it for under a second; the others go through it",
-		CAN_PARRY.all(func(id) -> bool: return parried[id]["pressed"] and parried[id]["down"] and parried[id]["lost"] == 0.0 and parried[id]["for"] < 1.0 and parried[id]["counted"])
+	_check("the blade: your parry stops every swing that can be parried and opens it for 1.4 seconds; the others go through it",
+		CAN_PARRY.all(func(id) -> bool: return parried[id]["pressed"] and parried[id]["down"] and parried[id]["lost"] == 0.0 and parried[id]["for"] > 1.2 and parried[id]["for"] < 1.5 and parried[id]["counted"])
 		and ONLY_DODGE.all(func(id) -> bool: return parried[id]["pressed"] and not parried[id]["down"] and parried[id]["lost"] >= 39.0), parried)
-	_check("the blade: a rip takes 3 of its health at most, it lives", parried[&"side"]["rip"] == 3.0 and parried[&"side"]["lives"], parried[&"side"])
+	_check("the blade: a rip into that opening goes as deep as a cut (9), it lives", parried[&"side"]["rip"] == 9.0 and parried[&"side"]["lives"], parried[&"side"])
 
 	# What it learns: you always parry, so the ones you can't come more. Dodging never buys you easier ones.
 	var f = await _beast_at(player, BLADE_BOSS, at, 3.5)
@@ -485,6 +485,177 @@ func _answered(player, at: Vector3, how: String, then: String) -> Dictionary:
 	await _crowd_free([f])
 	await _frames(50)
 	return {"lost": lost, "started": snappedf(started, 0.01), "did": did, "blow": snappedf(blow, 0.01), "landed": snappedf(landed, 0.01), "burned": snappedf(burned, 0.01)}
+
+
+## Only the right answer hurts it: cuts you didn't earn scratch; a parry or a last-moment dodge of a red swing opens it, and the next cut
+## goes deep. Keep cutting and it parries you; its answer can be parried.
+func _earned_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(300, 1, 300))
+	player.invulnerable = false
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var sw = player.sword
+	var as_made = load(BLADE_BOSS).instantiate()
+	var R: float = as_made.def.max_health
+	as_made.free()
+
+	# A cut into a boss that isn't open.
+	var f = await _beast_at(player, BLADE_BOSS, at, 2.6)
+	_just_this(f, &"none")
+	player.health = 50.0
+	player.healing.rally_amount = 40.0
+	var hp: float = f.health.health
+	await _cut(player, f)
+	var scratch: float = hp - f.health.health
+	_check("the blade: a cut you didn't earn scratches it and gives no health back", scratch > 0.05 and scratch < 0.6 and player.health < 50.5, [scratch, player.health])
+	await _crowd_free([f])
+
+	# A perfect guard opens it: nothing comes at you, and the next cut, standing still, goes deep.
+	f = await _beast_at(player, BLADE_BOSS, at, 3.2)
+	_just_this(f, &"side")
+	player.health = 50.0
+	player.healing.clear()
+	hp = f.health.health
+	var opened := await _guarded(player, f, &"side")
+	var for_s: float = f._flinch_left
+	await _hitstop_over()
+	var clean: bool = get_nodes_in_group("kit_shots").filter(func(s) -> bool: return s.shooter == f and not s.is_queued_for_deletion()).is_empty()
+	var before: float = player.health
+	await _cut(player, f)
+	var deep: float = hp - f.health.health
+	var healed: float = player.health - before
+	await _frames(25)
+	await _cut(player, f)
+	var second: float = hp - f.health.health - deep
+	_check("the blade: your perfect guard opens it for over a second, its cuts in the air are gone; your next cut takes 9 standing still and gives 25 health; the one after scratches",
+		opened and for_s > 1.0 and clean and deep >= 9.0 and healed >= 24.0 and second < 1.5, [opened, for_s, clean, deep, healed, second])
+	await _crowd_free([f])
+
+	# Every swing you can parry opens it; a red one, dodged at the last moment, too. Dodged early it doesn't.
+	var opens := {}
+	for id: StringName in [&"tall", &"back", &"side_next", &"tall_next", &"behind", &"swing_back"]:
+		f = await _beast_at(player, BLADE_BOSS, at, 3.2)
+		_just_this(f, id)
+		opens[id] = await _guarded(player, f, id)
+		await _hitstop_over()
+		await _crowd_free([f])
+	for row: Array in [[&"side_big", "late"], [&"tall_big", "late"], [&"side_big", "early"]]:
+		f = await _beast_at(player, BLADE_BOSS, at, 2.8)
+		_just_this(f, row[0])
+		player.health = player.max_health
+		f.force_move(row[0])
+		var went := false
+		var open := false
+		for i in 150:
+			var left: float = f.acts_at(row[0]) - (f._anim.current_animation_position if f.move != null else 0.0)
+			if not went and f.move != null and (f.stage == 2 and f.get_node("Body/Rig/Blade/Tip").global_position.distance_to(player.global_position + Vector3.UP) < 3.4 if row[1] == "late" else left < 0.5):
+				went = true
+				player.dash.charges = 3.0
+				player.dash.start(player.velocity, Vector3.RIGHT if row[1] == "early" else (f.global_position - player.global_position).normalized())
+			open = open or f.is_down()
+			await physics_frame
+			if open:
+				break
+		opens["%s, dodged %s" % row] = open
+		player.velocity = Vector3.ZERO
+		await _frames(60)
+		await _crowd_free([f])
+	_check("the blade: every swing you can parry opens it when you do; a red one dodged at the last moment too, not one dodged early",
+		opens.keys().all(func(k) -> bool: return opens[k] == not String(k).ends_with("early")), opens)
+
+	# Two cuts it didn't have to take: its guard comes up. It catches the next one and swings back; parry that and it's open.
+	f = await _beast_at(player, BLADE_BOSS, at, 2.6)
+	f.reflexes.reflexes.clear()
+	for m in f.def.moves:
+		if not [&"guard", &"swing_back"].has(m.id):
+			f.blocked[m.id] = true
+	player.invulnerable = true
+	await _cut(player, f)
+	var after_one = f._guard_wanted()
+	await _cut(player, f)
+	var after_two = f._guard_wanted()
+	f.force_move(&"guard")
+	await _until(func() -> bool: return f.guards(), 60)
+	hp = f.health.health
+	var caught := [0]
+	f.guarded.connect(func(_h) -> void: caught[0] += 1)
+	player.invulnerable = false
+	player.health = player.max_health
+	_aim_at(player, f.global_position + Vector3.UP * 1.5)
+	sw.slash()
+	await _until(func() -> bool: return f.move != null and f.move.id == &"swing_back", 30)
+	var back: bool = f.move != null and f.move.id == &"swing_back"
+	var stopped: bool = not sw.swinging()
+	var none: bool = f.health.health == hp
+	var parried := await _guarded(player, f, &"")
+	_check("the blade: after two cuts you didn't earn (not one) it puts its guard up; your next cut meets its blade: no damage, your swing stops, it swings back; parry that in time and it's open",
+		after_one == null and after_two != null and after_two.id == &"guard" and caught[0] == 1 and back and stopped and none and parried and player.health >= player.max_health - 0.1, [after_one, after_two, caught[0], back, stopped, none, parried, player.health])
+	await _hitstop_over()
+	await _crowd_free([f])
+
+	# Its guard only meets what comes from in front; a bullet comes back, and you can parry it.
+	f = await _beast_at(player, BLADE_BOSS, at, 12.0)
+	_just_this(f, &"guard")
+	player.invulnerable = true
+	var C = _combat()
+	var S2 = load("res://scripts/combat/strike.gd")
+	var shot = S2.of(load("res://scripts/weapons/weapons.gd").def(load("res://scripts/weapons/weapons.gd").slot_of(&"pistol")))
+	f.force_move(&"guard")
+	await _until(func() -> bool: return f.guards(), 60)
+	hp = f.health.health
+	var res = C.strike(f, &"hit", 1.0, f.global_position + Vector3(0, 1.5, 0.3), 1, shot)
+	await _frames(2)
+	var coming: Array = get_nodes_in_group("kit_shots").filter(func(s) -> bool: return s.shooter == f)
+	var sent: bool = res.warded and f.health.health == hp and coming.size() == 1 and coming[0].parryable() and coming[0].velocity.dot(player.global_position - coming[0].global_position) > 0.0
+	for s in coming:
+		s.queue_free()
+	var behind = f.global_position - Vector3(0, 0, 4)
+	_put(player, behind)
+	f.rotation.y = PI
+	var from_behind = C.strike(f, &"punch", 1.0, f.global_position + Vector3(0, 1.5, -0.3), 1, S2.of(load("res://scripts/weapons/weapons.gd").def(load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))))
+	_check("the blade: its guard sends a bullet back at you as a shot you can parry; from behind it, your cut lands", sent and not from_behind.warded and from_behind.damage > 0.0, [res.warded, coming.size(), from_behind.warded, from_behind.damage])
+	await _crowd_free([f])
+
+	# Everybody else is as before: all of a hit counts, no deep cuts, no guard.
+	var other = load("res://scenes/kit/headsman.tscn").instantiate()
+	var d = other.def
+	_check("only this boss has it: for everybody else every hit counts in full", d.unearned_damage == 1.0 and d.opens_for == 0.0 and d.deep_cut == 0.0 and d.guards_after == 0 and R == 60.0)
+	other.free()
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.health = player.max_health
+	player.invulnerable = inv
+
+
+# One slash of yours at it, standing still.
+func _cut(player, f) -> void:
+	player.velocity = Vector3.ZERO
+	_put(player, f.global_position - f.global_basis.z * 2.6 + Vector3(0, 0.05, 0))
+	await _frames(30)   # (your speed is forgotten)
+	_aim_at(player, f.global_position + Vector3.UP * 1.5)
+	player.sword.slash()
+	await _until(func() -> bool: return not player.sword.swinging(), 60)
+	await _hitstop_over()
+
+
+# It does `id` ("" = what it's doing already) and your guard comes up as it glints: did that open it?
+func _guarded(player, f, id: StringName) -> bool:
+	player.velocity = Vector3.ZERO
+	player.sword._lowered_t = 9.0
+	if id != &"":
+		f.force_move(id)
+	var open := false
+	for i in 120:
+		_aim_at(player, f.global_position + Vector3.UP * 1.5)
+		player.sword.force_guard = f.move != null and f._glinted
+		await physics_frame
+		if f.is_down():
+			open = true
+			break
+	player.sword.force_guard = false
+	return open
 
 
 ## The colour of an attack says what you can do about it, the same for everybody (AttackColors): red = only dodge, nothing else is red.

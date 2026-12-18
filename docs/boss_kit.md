@@ -482,6 +482,18 @@ An enemy's next attack can answer the last thing you did to get out of the way: 
 The first boss: dash = it's there as your dash ends (parry, or dash another way); jump = it cuts where you land (parry, or dash in the air); slide = the blade comes
 up out of the floor ahead of you (jump out). Test: `bladeanswers` proves each hits you if you just go on and each way out works, at the default speeds and the user's.
 
+## 5k. Only the right answer hurts it, and it parries you (2026-12-18)
+
+All of it is on FighterDef, off for everybody unless set (the first boss has it):
+- **`unearned_damage`** (0.33): a hit while it isn't open only scratches; `scratches_dont_heal`: no rally from it. What you send back at it always counts in full.
+- **`opens_for`** (1.4 s): your parry, or a red swing dodged at the last moment (HitInfo.slipped), opens it: it stops, its cuts in the air and floor stabs are gone.
+- **`deep_cut`** (9), **`deep_cut_heals`** (25): your first cut or rip into that opening, however slow you are. Then it's up again, each time with another move.
+- **`guards_after`** (2 unearned hits within `guards_within`): its guard comes up as soon as its blade is free: `guard_move`, whose animation calls guard_up() and
+  guard_down(). It catches blades, fists and shots from in front (HitResult.warded; the sword stops dead: Sword._caught). `guard_answer` = the swing back, always one
+  you can parry. `guard_sends` = what shots come back as. Not caught: blasts, slams, what you send back, anything from behind.
+- BladeRig `elbow_fwd`: the blade across its body. Signals: opened, cut_deep, guarded (also in the recordings: deep_cut, boss_guarded).
+Test: `bladeearned`.
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

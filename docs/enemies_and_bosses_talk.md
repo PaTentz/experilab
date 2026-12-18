@@ -1351,3 +1351,8 @@ no health. In the win, without health for those hits, the user would have died a
 **Claude's pick with it (nothing agreed on when):** not for repeating one move, but for cutting it without having earned it: after two such cuts it parries the next, as soon as its
 blade is free (all 21 hits of the user's win were unearned, so it would have come up). You see it first: the blade comes up across its body. A clang, no damage, and it swings back at
 once, always a swing you can parry: parry that and it's open. So you can bait it. Bullets it sends back, and you can parry those too. Cuts it doesn't parry scratch, as above.
+**User:** "Yes, build it". **Built:** only the right answer really hurts the first boss, and it parries you (docs/boss_kit.md, 5k). Two stand-ins at the user's own values, 8 fights each: the
+one that spams dash and slash beat the boss as it was 8 of 8, the new one 0 of 8; one that gets 6 of 10 answers right wins 7 of 8, one that gets 3 of 10 right none.
+After an opening it gets up with a different move each time (it was always the same cut: you could have parried it on autopilot).
+**Claude's own numbers:** a scratch is a third; open for 1.4 s; a deep cut 9 of 60 and 25 health back; its guard after 2 cuts. **To find out by playing:** if you see its guard
+come up, and if the fight is too short once you can read it (a good stand-in needs about 15 s).

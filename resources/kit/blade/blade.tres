@@ -14,11 +14,14 @@
 [ext_resource type="Resource" path="res://resources/kit/blade/after_dash.tres" id="x12"]
 [ext_resource type="Resource" path="res://resources/kit/blade/landing.tres" id="x13"]
 [ext_resource type="Resource" path="res://resources/kit/blade/floor.tres" id="x14"]
-[ext_resource type="Resource" path="res://resources/kit/blade/slip.tres" id="x15"]
-[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x16"]
+[ext_resource type="Resource" path="res://resources/kit/blade/guard.tres" id="x15"]
+[ext_resource type="Resource" path="res://resources/kit/blade/swing_back.tres" id="x16"]
+[ext_resource type="Resource" path="res://resources/kit/blade/slip.tres" id="x17"]
+[ext_resource type="Resource" path="res://resources/kit/volleys/blade_back.tres" id="x18"]
+[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x19"]
 
 [resource]
-script = ExtResource("x16")
+script = ExtResource("x19")
 title = "The Blade"
 tier = 3
 max_health = 60.0
@@ -26,7 +29,7 @@ head_height = 0.0
 rip_most = 3.0
 subtitle = "It is wearing somebody"
 about = "A living blade. The body is only what it wears: grey hide, sewn shut with black cord. It moves a little wrong, because the arm pulls the body."
-hurt = "Any time, anywhere on it. It leaves you no openings; a parry makes a very short one."
+hurt = "Cuts into its hide only scratch it. Parry it, or dodge a red swing at the last moment: it's open, and your next cut goes deep."
 phase_text = "Only its first body, for now."
 death_title = "TRIED ON"
 sight_range = 200.0
@@ -40,10 +43,17 @@ cuts_off = 0.15
 keeps_up = 1.15
 gets_ahead = 2.0
 aims_ahead = 1.0
-moves = Array[ExtResource("x1")]([ExtResource("x2"), ExtResource("x3"), ExtResource("x4"), ExtResource("x5"), ExtResource("x6"), ExtResource("x7"), ExtResource("x8"), ExtResource("x9"), ExtResource("x10"), ExtResource("x11"), ExtResource("x12"), ExtResource("x13"), ExtResource("x14"), ExtResource("x15")])
+moves = Array[ExtResource("x1")]([ExtResource("x2"), ExtResource("x3"), ExtResource("x4"), ExtResource("x5"), ExtResource("x6"), ExtResource("x7"), ExtResource("x8"), ExtResource("x9"), ExtResource("x10"), ExtResource("x11"), ExtResource("x12"), ExtResource("x13"), ExtResource("x14"), ExtResource("x15"), ExtResource("x16"), ExtResource("x17")])
+unearned_damage = 0.33
+opens_for = 1.4
+deep_cut = 9.0
+deep_cut_heals = 25.0
+guards_after = 2
+guard_move = &"guard"
+guard_answer = &"swing_back"
+guard_sends = ExtResource("x18")
 rest_min = 0.05
 rest_max = 0.2
-after_down = &"back"
 attack_cost = 0
 joins_pack = false
 answers_habits = true

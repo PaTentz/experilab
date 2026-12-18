@@ -43,6 +43,9 @@ signal held   ## a condition stopped it (frozen, thrown up): what it was doing i
 signal windup_cut   ## a condition cut its wind-up (Rattled, Shocked): it flinched
 signal knocked_down(time: float)   ## a strong hit on the right part, or your parry, dropped it: it's open this long
 signal caught    ## you looked at it while it crept up on you (MoveDef.caught)
+signal opened   ## you answered its attack right: it's open (FighterDef.opens_for)
+signal cut_deep(hit: HitInfo)   ## your cut into that opening (FighterDef.deep_cut)
+signal guarded(hit: HitInfo)   ## your blow met its guard (FighterDef.guard_move)
 signal crashed   ## charging, it ran into a wall (MoveDef.wall_crash)
 signal jumped_floors(to: Vector3)   ## it leapt to the floor you're on (FighterDef.jumps_floors)
 signal thrown_up(speed: float)   ## something threw it up into the air this fast (m/s): a launch, a hit that lifts
@@ -658,6 +661,7 @@ func start_move(m: MoveDef) -> bool:
 	if m.is_attack():
 		_patience_k = rng.randf_range(0.8, 1.2)
 	_judge_dodge()
+	_guard_on = false
 	_touched = false
 	_was_parried = false
 	_tries = 0
@@ -712,6 +716,7 @@ func cancel_move() -> void:
 	if move == null:
 		return
 	var was := move.id
+	_guard_on = false
 	_end_strikes()
 	if _anim != null:
 		_anim.stop()
@@ -757,12 +762,17 @@ func parry_now() -> float:
 	if move == null or _down or situation == &"dead":
 		return 0.0
 	if _glinted and _parry_hit != null and stage != Stage.RECOVER and not _landed.has(_parry_hit.shape):   # (its blow is about to fall: a punch meets it)
-		return move.parry_down
+		return opens_after(move)
 	for s: StringName in _live:
 		var h := _live[s] as HitDef
 		if not _landed.has(s) and h.tags.has("melee") and h.info(0.0, Vector3.ZERO, "").can_parry():
-			return move.parry_down
+			return opens_after(move)
 	return 0.0
+
+
+## How long your parry of `m` leaves it open, seconds.
+func opens_after(m: MoveDef) -> float:
+	return def.opens_for if def.opens_for > 0.0 and m.parry_down > 0.0 else m.parry_down
 
 
 ## The hit shape `shape` is live: it hits you (once) while you're inside it.
@@ -912,6 +922,9 @@ var _tempo := 1.0         # (this move's own speed: MoveDef.times_to_landing)
 # The move made for the last thing you did to get out of the way, if it has one, saw it, it fits now, and it feels like it. Each thing
 # you do is answered or let be once.
 func _answer() -> MoveDef:
+	var g := _guard_wanted()
+	if g != null:
+		return g
 	if not _has_answers or def.answer_chance <= 0.0 or not _target_alive():
 		return null
 	var d := LastDodge.of(target)
@@ -1043,7 +1056,10 @@ func _check_hit(shape: StringName) -> void:
 		if h.parried:
 			parried_by_you()
 		if h.parried and move != null and move.parry_down > 0.0:
-			_down_next = move.parry_down   # (next tick: not from inside its own swing)
+			_down_next = opens_after(move)   # (next tick: not from inside its own swing)
+		if h.slipped and def.opens_for > 0.0 and AttackColors.is_only_dodge(h.flags):   # (a red one, dodged at the last moment: the right answer too)
+			_touched = false
+			_down_next = def.opens_for
 		if _leap.has("free"):   # (it hit you: it bounces off instead of flying on through)
 			FighterLeaps.bounce_off(self)
 		var lost := hp_before - float(p.get("health"))
@@ -1053,12 +1069,128 @@ func _check_hit(shape: StringName) -> void:
 
 # ---------------------------------------------------------------- being hit
 
+# ---------------------------------------------------------------- its guard, and what your hits are worth
+
+var _guard_on := false      # (its blade is up: guard_up..guard_down)
+var _unearned := 0          # (hits of yours it didn't have to take, lately)
+var _unearned_at := -100.0
+var _sent_at := -100.0
+var _deep_done := true      # (your cut into this opening landed)
+
+
+## Its guard is up from here on. Called by its guard move's animation.
+func guard_up() -> void:
+	_guard_on = true
+
+
+func guard_down() -> void:
+	_guard_on = false
+
+
+## Is its guard up now?
+func guards() -> bool:
+	return _guard_on and situation == &"move" and move != null and move.id == def.guard_move
+
+
+# You keep hitting it without having earned it: its guard goes up.
+func _guard_wanted() -> MoveDef:
+	if def.guards_after <= 0 or _unearned < def.guards_after or _clock - _unearned_at > def.guards_within or not _target_alive():
+		return null
+	var m := _by_id.get(def.guard_move) as MoveDef
+	if m == null or blocked.has(m.id) or _dist() > m.max_range or _anim == null or not _anim.has_animation(m.id):
+		return null
+	return m
+
+
+# Does its guard meet this? Blades, fists and shots from in front; not a blast, not a slam from above, not what you send back.
+func _guard_meets(hit: HitInfo) -> bool:
+	if not guards() or hit.soft or hit.kind == &"hazard" or hit.kind == &"condition" or hit.kind == &"parry":
+		return false
+	for t: String in ["explosive", "slam", "spare", "rip", "parry"]:
+		if hit.has(t):
+			return false
+	var to := -hit.from_dir
+	if hit.has("melee") and hit.by is Node3D:
+		to = (hit.by as Node3D).global_position - global_position
+	to.y = 0.0
+	return to.length() < 0.1 or to.normalized().dot(-global_basis.z) > -0.1
+
+
+# Caught on its blade: nothing lands. A blade gets a swing back, a shot comes back.
+func _catch_on_guard(hit: HitInfo) -> HitResult:
+	var r := HitResult.new()
+	r.armored = true
+	r.warded = true
+	_unearned = 0
+	var way := ((target as Node3D).global_position + Vector3.UP * 1.2 - hit.at).normalized() if target is Node3D else -global_basis.z
+	Fx.impact(hit.at, Color(1.0, 0.95, 0.85), 1.8)
+	Fx.spray(Fx.parry_sparks, hit.at, way, [Color.WHITE, Color(1.0, 0.8, 0.45)], 1.0, 22)
+	Sfx.play("sword_clang", hit.at)
+	if hit.has("melee"):
+		var m := _by_id.get(def.guard_answer) as MoveDef
+		_guard_on = false
+		if m != null:
+			start_move.call_deferred(m)
+	elif def.guard_sends != null and _clock - _sent_at > 0.1 and target != null and is_instance_valid(target):
+		_sent_at = _clock
+		Volley.start(def.guard_sends, self, null, target, arena, hit.at + way * 0.4, way, get_parent())
+	guarded.emit(hit)
+	return r
+
+
+# You gave its attack the right answer and it lies open: a parry, a red swing dodged at the last moment.
+func _earned_now() -> bool:
+	return _down or situation == &"broken" or situation == &"held"
+
+
+# What a hit of yours is worth now: deep into an opening you earned, else a scratch (FighterDef: only the right answer hurts it).
+func _weigh(hit: HitInfo, r: HitResult) -> void:
+	if hit.soft or hit.has("spare") or hit.kind == &"parry" or hit.has("parry"):
+		return
+	if _earned_now() and not (_down and _deep_done):
+		if _down and def.deep_cut > 0.0 and (hit.has("melee") or hit.has("rip")):
+			_deep_done = true
+			r.damage = maxf(r.damage, def.deep_cut)
+			r.crit = true
+			r.heals = def.deep_cut_heals
+			_flinch_left = minf(_flinch_left, 0.35)   # (it's on its feet again)
+			cut_deep.emit(hit)
+		return
+	if def.unearned_damage < 1.0:
+		r.damage *= def.unearned_damage
+		r.scratch = def.scratches_dont_heal
+		r.armored = true
+		r.crit = false
+	if _clock - _unearned_at > def.guards_within:
+		_unearned = 0
+	if _clock - _unearned_at > 0.15:   # (a burst of shots, a shotgun's pellets: one)
+		_unearned += 1
+		_unearned_at = _clock
+
+
+# It's open: what it has in the air is gone, so this moment is yours.
+func _open_up() -> void:
+	_deep_done = false
+	_unearned = 0
+	for s: Node in get_tree().get_nodes_in_group("kit_shots"):
+		if (s as KitShot).shooter == self and not (s as KitShot).is_parried:
+			(s as KitShot).absorb()
+	for s: Node in get_tree().get_nodes_in_group("floor_stabs"):
+		if (s as FloorStab).shooter == self:
+			s.queue_free()
+	opened.emit()
+
+
 ## Every hit from your side (Combat.strike builds it). Where it lands picks the body part
 ## (its multipliers, armour, a critical on a head); it wears down a breakable part, pushes
 ## posture (a melee hit while it's broken is the finisher), may make it flinch (its Feel's
 ## poise), and can start the next phase. A hazard or lava (hit.kind &"hazard") only hurts it:
 ## it doesn't count as you hitting it (no habits learnt, no noticing you, never a finisher).
 func receive_hit(hit: HitInfo) -> HitResult:
+	if _guard_meets(hit):
+		if situation == &"idle" or situation == &"home":
+			notice()
+		return _catch_on_guard(hit)
 	var r := _land_hit(hit)
 	if r != null:
 		hit_taken.emit(hit, r)
@@ -1103,6 +1235,8 @@ func _land_hit(hit: HitInfo) -> HitResult:
 		habits.hit_by(hit.tags)
 	if def.rip_most > 0.0 and hit.has("rip"):
 		r.damage = minf(r.damage, def.rip_most)
+	if yours and not ends_it:
+		_weigh(hit, r)
 	if hit.has("spare"):   # (your parry: it opens it, it never kills it)
 		r.damage = minf(r.damage, maxf(health.health - 0.01, 0.0))
 	Fx.damage_number(hit.at, r.damage, r.crit)
@@ -1846,6 +1980,8 @@ func knock_down(time: float) -> void:
 		_anim.play(&"down")
 	_go(&"flinch")
 	knocked_down.emit(time)
+	if def.opens_for > 0.0:
+		_open_up()
 
 
 ## It falls out of whatever held it up (a launch, a cord) and lies open for `time` seconds.

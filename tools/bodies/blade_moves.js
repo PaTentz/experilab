@@ -29,7 +29,7 @@ process.on('exit', code => {
 });
 
 // ---------- moves' animations
-const P = { armed: 0, yaw: 60, pitch: -15, elbow_out: 0.35, elbow_up: 1.95, edge: 0, both: 0, coil: 0, crouch: 0, lean: 0, lunge: 0, heat: 0, stagger: 0 };
+const P = { armed: 0, yaw: 60, pitch: -15, elbow_out: 0.35, elbow_up: 1.95, elbow_fwd: 0, edge: 0, both: 0, coil: 0, crouch: 0, lean: 0, lunge: 0, heat: 0, stagger: 0 };
 const f = x => { const s = String(+(+x).toFixed(4)); return s.includes('.') ? s : s + '.0'; };
 const val = v => typeof v === 'string' ? (v[0] === '&' || v[0] === 'N' ? v : `&"${v}"`) : (Number.isInteger(v) && v.int ? String(v) : f(v));
 function anim(len, calls, keys, loopless = true) {
@@ -205,9 +205,40 @@ A.floor = anim(1.2, [[0, 'tell'], [0.24, 'stab', [{ raw: '0' }]], [0.80, 'recove
 	lunge: [[0, 0], [0.24, 0.8], [0.8, 0.8], [1.2, 0]],
 	heat: [[0, 0], [0.1, 0.9], [0.5, 1], [0.8, 0.7], [1.0, 0]],
 });
+// -- you keep cutting it without having earned it: its blade comes up before it, held in both hands, and waits for yours; then the swing back
+A.guard = anim(1.05, [[0, 'tell'], [0.16, 'guard_up'], [0.86, 'guard_down'], [0.87, 'recover'], [0.88, 'chain']], {
+	armed: [[0, 1], [0.92, 1], [1.05, 0]],
+	yaw: [[0, 0], [0.14, -88, 0.5], [0.86, -88], [1.05, -40]],
+	pitch: [[0, 0], [0.14, 14, 0.5], [0.86, 14], [1.05, -15]],
+	elbow_out: [[0, 0.1], [0.14, -0.62], [0.86, -0.62], [1.05, 0.2]],
+	elbow_up: [[0, 1.9], [0.14, 1.78], [0.86, 1.78], [1.05, 1.9]],
+	elbow_fwd: [[0, 0], [0.14, 0.42], [0.86, 0.42], [1.05, 0]],
+	edge: [[0, 0], [0.14, 90], [0.86, 90], [1.05, 0]],
+	coil: [[0, 0], [0.14, 0.75], [0.86, 0.75], [1.05, 0]],
+	both: [[0, 0], [0.12, 1], [0.86, 1], [1.0, 0]],
+	crouch: [[0, 0], [0.14, 0.45], [0.86, 0.45], [1.05, 0]],
+	lean: [[0, 0], [0.14, 0.25], [0.86, 0.25], [1.05, 0]],
+	lunge: [[0, 0.3], [0.14, 0.9], [0.86, 0.9], [1.05, 0.2]],
+});
+A.swing_back = anim(1.0, [[0, 'tell'], [0.36, 'step', [16]], [0.44, 'strike_on', ['Edge']], [0.58, 'stop'], [0.60, 'strike_off', ['Edge']], [0.62, 'recover'], [0.64, 'chain']], { ...rest,
+	yaw: [[0, 80], [0.26, 112, 0.5], [0.40, 118], [0.44, 108], [0.59, -112], [0.70, -126], [1.0, -60]],
+	pitch: [[0, 34], [0.26, 22], [0.40, 18], [0.45, 4], [0.59, -5], [1.0, -20]],
+	elbow_out: [[0, -0.1], [0.26, 0.34], [0.40, 0.36], [0.50, 0.75], [0.59, 0.55], [1.0, 0.3]],
+	elbow_up: [[0, 1.75], [0.26, 1.92], [0.44, 1.72], [0.59, 1.64], [1.0, 1.85]],
+	coil: [[0, 0.1], [0.26, 0.3], [0.40, 0.32], [0.54, -0.3], [0.70, -0.35], [1.0, 0]],
+	lean: [[0, 0.2], [0.26, 0], [0.48, 0.5], [0.70, 0.4], [1.0, 0]],
+	lunge: [[0, 0.8], [0.3, 0.5], [0.52, 0.95], [0.74, 0.9], [1.0, 0]],
+});
 // -- it slips aside while you aim at it from far
 A.slip = anim(0.34, [[0, 'tell'], [0.02, 'step_aside', [26]], [0.22, 'stop'], [0.24, 'recover']], { lean: [[0, 0], [0.08, 0.7], [0.34, 0]], crouch: [[0, 0], [0.08, 0.45], [0.34, 0]], lunge: [[0, 0], [0.08, 0.8], [0.34, 0]] });
-A.down = anim(0.5, [], { stagger: [[0, 0.4], [0.07, 1], [0.5, 0.9]], crouch: [[0, 0.1], [0.12, 0.3], [0.5, 0.35]] });
+// (open: thrown back, then the blade hangs off its arm, its point on the floor, its chest bare)
+A.down = anim(0.5, [], { stagger: [[0, 0.4], [0.07, 1], [0.12, 0.9], [0.28, 0.1], [0.5, 0.06]], lean: [[0, 0], [0.12, 0], [0.3, 0.75], [0.5, 0.8]], crouch: [[0, 0.1], [0.12, 0.3], [0.3, 0.6], [0.5, 0.62]],
+	armed: [[0, 0.4], [0.08, 0.5], [0.22, 1], [0.5, 1]],
+	yaw: [[0, 100], [0.22, 118], [0.5, 120]],
+	pitch: [[0, 40], [0.08, 46], [0.24, -24], [0.5, -26]],
+	elbow_out: [[0, 0.3], [0.5, 0.42]],
+	elbow_up: [[0, 1.9], [0.08, 2.0], [0.24, 1.42], [0.5, 1.38]],
+});
 let o = '[gd_resource type="AnimationLibrary" format=3]\n\n';
 for (const k in A) o += `[sub_resource type="Animation" id="a_${k}"]\n${A[k]}\n`;
 o += `[resource]\n_data = {\n${Object.keys(A).map(k => `&"${k}": SubResource("a_${k}")`).join(',\n')}\n}\n`;
@@ -275,6 +306,9 @@ move('floor', { label: 'blade out of the floor', tell: 'you slide: it drives the
 	const up = r.sound([{ w: 'noise', d: 0.2, v: 0.8, smooth: 0.3 }, { w: 'sine', a: 1400, b: 900, d: 0.3, v: 0.16 }, { w: 'sine', a: 95, b: 45, d: 0.2, v: 0.6 }], 0.8);
 	r.write('resources/kit/stabs/blade_floor.tres', 'res://scripts/kit/stab_def.gd', ['damage = 30.0', 'tags = PackedStringArray("melee", "heavy")', 'flags = 6', 'lift = 5.0', 'count = 5', 'spacing = 2.0', 'radius = 0.9', 'height = 1.3', 'warn = 0.5', 'every = 0.05', `mesh = ${r.e('ArrayMesh', 'res://assets/models/blade/steel.res')}`, `warn_sound = ${warn}`, `up_sound = ${up}`]);
 }
+const STEEL = h => [{ w: 'sine', a: h, b: h * 1.03, d: 0.7, v: 0.16, attack: 0.01 }, { w: 'sine', a: h * 2.76, b: h * 2.8, d: 0.5, v: 0.09, attack: 0.01 }, { w: 'noise', d: 0.22, v: 0.5, attack: 0.03, smooth: 0.1 }];
+move('guard', { label: 'guard', tell: 'you keep cutting it: its blade comes up before it, in both hands, and waits', answer: 'don\'t cut into it. Or do, and parry what comes back', set: { ...answer, max_range: 60, keeps_coming: 0.5, comes_to: 3, followup_chance: 1 }, follow: ['tall_next', 'side_next', 'side_big'], sound: [STEEL(1250), 1.3] });
+move('swing_back', { label: 'swing back', tell: 'your blade met its own: it swings back at once', answer: 'parry it: it\'s always one you can parry', set: { ...next, followup_chance: 0.6, after_miss_chance: 0 }, follow: ['back', 'tall_next'], sound: [RING(960), 1.15], swing: light, hit });
 move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, min_range: 9, cooldown: 3, max_range: 80, max_angle: 180, hyper_armour: true }, sound: [[{ w: 'noise', d: 0.2, v: 0.4, attack: 0.04, smooth: 0.5 }], 0.8] });
 
 // ---------- the flying cut
@@ -288,6 +322,12 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 		const v = new Res('VolleyDef');
 		v.write(`resources/kit/volleys/${id}.tres`, 'res://scripts/kit/volley_def.gd', [`shot = ${v.e('Resource', `res://resources/kit/shots/${id}.tres`)}`, 'aim = 1', 'lead_up = 12.0', `aim_up = ${f(up)}`, 'past_you = true', 'most_coming = 1']);
 	};
+	{   // (your shots, sent back by its guard)
+		const r = new Res('ShotDef'), snd = r.sound(END, 0.7);
+		r.write('resources/kit/shots/blade_back.tres', 'res://scripts/kit/shot_def.gd', ['label = "your own shot"', 'damage = 8.0', 'tags = PackedStringArray("shot")', 'color = Color(0.72, 0.8, 0.95, 1)', 'radius = 0.14', 'speed = 45.0', 'life = 2.5', 'back_straight = true', 'glow = true', `end_sound = ${snd}`]);
+		const v = new Res('VolleyDef');
+		v.write('resources/kit/volleys/blade_back.tres', 'res://scripts/kit/volley_def.gd', [`shot = ${v.e('Resource', 'res://resources/kit/shots/blade_back.tres')}`, 'aim = 1', 'aim_up = 1.2']);
+	}
 	shot('blade_cut', 'flying cut', 25, 6, 0, false, 38, 1.2);
 	shot('blade_flat', 'flying cut', 15, 5, 0, false, 32, 1.2);
 	shot('blade_tall', 'flying cut', 15, 5, 90, false, 32, 1.6);
@@ -296,13 +336,14 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 }
 // ---------- what it is
 {
-	const r = new Res('FighterDef'), ids = ['side', 'tall', 'back', 'side_next', 'tall_next', 'side_big', 'tall_big', 'behind', 'rush', 'cut', 'after_dash', 'landing', 'floor', 'slip'];
+	const r = new Res('FighterDef'), ids = ['side', 'tall', 'back', 'side_next', 'tall_next', 'side_big', 'tall_big', 'behind', 'rush', 'cut', 'after_dash', 'landing', 'floor', 'guard', 'swing_back', 'slip'];
 	r.write('resources/kit/blade/blade.tres', 'res://scripts/kit/fighter_def.gd', ['title = "The Blade"', 'tier = 3', 'max_health = 60.0', 'head_height = 0.0', 'rip_most = 3.0',
 		'subtitle = "It is wearing somebody"', 'about = "A living blade. The body is only what it wears: grey hide, sewn shut with black cord. It moves a little wrong, because the arm pulls the body."',
-		'hurt = "Any time, anywhere on it. It leaves you no openings; a parry makes a very short one."', 'phase_text = "Only its first body, for now."', 'death_title = "TRIED ON"',
+		'hurt = "Cuts into its hide only scratch it. Parry it, or dodge a red swing at the last moment: it\'s open, and your next cut goes deep."', 'phase_text = "Only its first body, for now."', 'death_title = "TRIED ON"',
 		'sight_range = 200.0', 'give_up_range = 0.0', 'walk_speed = 14.5', 'turn_speed = 620.0', 'keep_distance = 2.9', 'weight = 6.0', 'blocks_you = true', 'cuts_off = 0.15', 'keeps_up = 1.15', 'gets_ahead = 2.0', 'aims_ahead = 1.0',
 		`moves = Array[${r.e('Script', MOVE)}]([${ids.map(i => r.e('Resource', `res://resources/kit/blade/${i}.tres`)).join(', ')}])`,
-		'rest_min = 0.05', 'rest_max = 0.2', 'after_down = &"back"', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'spread = 0.0']);
+		'unearned_damage = 0.33', 'opens_for = 1.4', 'deep_cut = 9.0', 'deep_cut_heals = 25.0', 'guards_after = 2', 'guard_move = &"guard"', 'guard_answer = &"swing_back"', `guard_sends = ${r.e('Resource', V('blade_back'))}`,
+		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'spread = 0.0']);
 }
 // ---------- its body's scene
 {
