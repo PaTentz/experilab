@@ -684,6 +684,31 @@ func _sword_checks(player) -> void:
 	var z0: float = player.global_position.z
 	var lunge_hit: float = await slash_dmg.call()
 	_check("lunge carries you in and connects", player.global_position.z < z0 - 1.0 and lunge_hit > 0.0, "moved %.2f, dmg %.1f" % [z0 - player.global_position.z, lunge_hit])
+	tgt.global_position = Vector3(330, 0, 0)   # (no one to lunge at)
+	# Slash Step: a slash at no one steps you forward (Slash Step metres, flat, speed unchanged);
+	# not off a ledge, not at 0, and a lunge takes its place when someone is in your aim.
+	var stepped := func(z: float) -> Array:
+		await _frames(int(sw.st.combo_window * 60.0) + 6)
+		place.call(0.0)
+		player.global_position.z = z
+		await _frames(3)
+		var at: Vector3 = player.global_position
+		sw.slash()
+		var v_max := 0.0
+		for i in int(sw._swing_len * 60.0) + 2:
+			await physics_frame
+			v_max = maxf(v_max, Vector2(player.velocity.x, player.velocity.z).length())
+		await _hitstop_over()
+		return [at.z - player.global_position.z, absf(player.global_position.x - at.x), v_max]
+	var step_open: Array = await stepped.call(0.0)
+	var step_ledge: Array = await stepped.call(-29.6)
+	var step0: float = sw.st.slash_step
+	sw.st.slash_step = 0.0
+	var step_off: Array = await stepped.call(0.0)
+	sw.st.slash_step = step0
+	_check("slash step: a slash at no one steps you Slash Step forward, flat, at no speed; not off a ledge; 0 = no step",
+		absf(step_open[0] - sw.st.slash_step) < 0.1 and step_open[1] < 0.02 and step_open[2] < 0.5 and absf(step_ledge[0]) < 0.05 and absf(step_off[0]) < 0.02,
+		[step_open, step_ledge, step_off])
 	tgt.global_position = Vector3(300, 0, -2.0)
 	# Guard vs a shot from the front, raised just in time: a PERFECT deflect.
 	place.call(0.0)

@@ -51,6 +51,10 @@ extends Resource
 @export var lunge_speed := 20.0         ## how fast the pull moves you, in m/s (it doesn't count toward momentum damage)
 @export var lunge_time := 0.14          ## the longest a pull lasts, in seconds
 
+@export_group("Slash step")
+@export_range(0.0, 4.0, 0.05) var slash_step := 0.8   ## every slash with no enemy to pull you to steps you this many metres forward, the way you look (flat). On the ground it stops at a ledge. Never changes your speed. 0 = no step
+@export_range(0.02, 0.4, 0.01) var slash_step_time := 0.1   ## how long that step takes, in seconds (less = a sharper lurch)
+
 @export_group("Guard")
 @export var guard_enabled := true       ## hold right mouse to block hits and bounce shots back
 @export var guard_perfect_window := 0.2 ## seconds right after you raise the guard that count as a PERFECT guard

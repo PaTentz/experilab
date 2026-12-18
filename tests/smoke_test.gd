@@ -6,6 +6,10 @@ extends "res://tests/smoke/basics.gd"
 ## and any class that uses an autoload by name (Fx, Lab...) then fails. Load those by path at runtime.
 
 func _initialize() -> void:
+	if not OS.get_cmdline_user_args().has("--lab-defaults"):   # (without it the Lab saves into lab/active.json: the user's own tuning, overwritten)
+		printerr("STOPPED: run with -- --lab-defaults, or the user's saved Lab values get overwritten")
+		quit(1)
+		return
 	Engine.max_fps = 0
 	root.get_node("Fx").frame_clock = true   # (hit-stop and the kill moment count frames, not the real clock: same results on a busy machine)
 	var main = load("res://scenes/main.tscn").instantiate()

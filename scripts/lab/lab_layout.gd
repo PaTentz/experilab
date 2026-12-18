@@ -263,6 +263,7 @@ const GROUP_NAMES := {
 	"Sword/Momentum": "More damage when you move fast",
 	"Sword/Slowing down in bodies": "Blade slows as it cuts through",
 	"Sword/Lunge": "Pull toward enemies",
+	"Sword/Slash step": "Step forward on every slash",
 	"Sword/Look": "Colors, trail and sparks",
 	"Sword/Moves": "Special cuts (dash, plunge, slide, hook)",
 	"Sword/Cuts": "Angles and width of the cuts",

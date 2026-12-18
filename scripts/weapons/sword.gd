@@ -55,6 +55,7 @@ var _power := 1.0              ## momentum multiplier locked in when the slash s
 var _riposte_this := false
 var _lunge_to: Node = null
 var _lunge_t := 0.0
+var _step_left := 0.0   ## metres of this slash's forward step still to go (Slash Step)
 var _clang_checked := false
 var _peak := 0.0               ## recent top speed (momentum memory)
 var _peak_t := 0.0
@@ -591,6 +592,7 @@ func slash() -> void:
 	_lunge_t = st.lunge_time if _lunge_to != null else 0.0
 	if _lunge_to != null:
 		lunged.emit()
+	_step_left = st.slash_step if move == "" and _lunge_to == null else 0.0   # (no one to pull you to: a step forward instead)
 	_trail_pts.clear()
 	var cam: CameraRig = player.camera
 	cam.add_trauma(0.06 if finisher else 0.03)
@@ -681,6 +683,8 @@ func _tick_swing(delta: float) -> void:
 		_lunge_step(delta)
 		if st.quick_cut and _lunge_t > 0.0:   # quick: the blade waits cocked until you arrive, then cuts at once
 			_swing_t = minf(_swing_t, _hit_s())
+	if _step_left > 0.0:
+		_slash_step(delta)
 	var s := _hit_s()
 	var e := _hit_e()
 	if _swing_t >= s and was <= (_swing_len if move == "dash" else e):   # a dash cuts all along its path
@@ -731,6 +735,26 @@ func _lunge_step(delta: float) -> void:
 	if player.is_on_floor():
 		dir.y = maxf(dir.y, 0.0) * 0.3
 	player.move_and_collide(dir.normalized() * st.lunge_speed * delta)
+
+
+## Slash Step: carry the player a little forward, flat along the look (a nudge through physics: walls
+## stop it, and on the ground a ledge ahead does). Velocity is left as it is.
+func _slash_step(delta: float) -> void:
+	var fwd := -player.camera.global_basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.01:
+		_step_left = 0.0
+		return
+	fwd = fwd.normalized()
+	var d := minf(_step_left, st.slash_step / maxf(st.slash_step_time, 0.01) * delta)
+	_step_left -= d
+	if player.is_on_floor():
+		var ahead := player.global_position + fwd * (d + 0.45) + Vector3.UP * 0.5
+		var q := PhysicsRayQueryParameters3D.create(ahead, ahead + Vector3.DOWN * 1.4, player.collision_mask, [player.get_rid()])
+		if player.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			_step_left = 0.0   # (a ledge: no step off it)
+			return
+	player.move_and_collide(fwd * d)
 
 
 ## The cut: every enemy in the arc and in reach, once per slash; shots in the arc bounce off.
