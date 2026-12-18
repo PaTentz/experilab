@@ -894,6 +894,21 @@ func _hook_ride_checks(player) -> void:
 			if r[1] != &"arrived" or not up or player.global_position.y < 11.9:
 				bad.append([c, w, r, player.global_position])
 	_check("hook ride: a ledge top hooked from below always takes you up over its rim and onto it (12 hooks: near, far, from the side, with and without W)", bad.is_empty() and tops == 12, [tops, bad])
+	# Aimed at the wall itself, a bit under its edge (Ledge Search Height, 1.2 m): the top too. Lower: the wall.
+	var under := []
+	for d: float in [0.3, 1.0, 1.6]:
+		var r: Array = await ride.call(Vector3(500, 0.05, 12), Vector3(500, 12.0 - d, 0))
+		await _until(func() -> bool: return player.is_on_floor(), 240)
+		under.append([d, r[0], r[1], snappedf(player.global_position.y, 0.1)])
+	g.ledge_pick = false
+	await ready_again.call()
+	_put(player, Vector3(500, 0.05, 12))
+	_aim_at(player, Vector3(500, 11.7, 0))
+	await _frames(2)
+	var plain: String = g._find_target().get("how", "")
+	g.ledge_pick = true
+	_check("hook ride: aimed at the wall 0.3 and 1 m under its edge you end up on top; 1.6 m under (past Ledge Search Height) or with Prefer Ledges off it's the wall",
+		under[0][1] == "ledge" and under[0][3] >= 11.9 and under[1][1] == "ledge" and under[1][3] >= 11.9 and under[2][1] == "aim" and plain == "aim", [under, plain])
 	g.arrive_keep = keep["arrive_keep"]
 	# A wall 39 m off, without touching a key: all the way (it used to stop pulling after Pull Time).
 	var wall := _test_box(Vector3(500, 20, 80), Vector3(30, 40, 2))
@@ -1654,7 +1669,8 @@ func _hook_enemy_checks(player) -> void:
 	pad.using_pad = was_pad
 
 
-## Hook aim help, on a private pad: what's dead under the crosshair wins; a ledge just past the
+## Hook aim help, on a private pad: what's dead under the crosshair wins (a wall just
+## under its own edge: that edge's top); a ledge just past the
 ## crosshair still catches on its top (the old 9-ray aim missed it), and a near ledge beats the
 ## far wall behind it; never a "ledge" that's a floor behind a wall going on up, or the floor at
 ## your feet; a press a hair early (nothing in reach, or still cooling down) waits and then
@@ -1685,11 +1701,15 @@ func _hook_aim_checks(player) -> void:
 	g.aim_assist_deg = deg0
 	g.ledge_pick = true
 	_check("hook aim: 0.6 m over a ledge's rim catches its top (the old 2.5° ring found nothing)", on_top and old_missed, [t.get("how"), t.get("position"), old_missed])
-	# Dead on the wall face: that's what you get.
+	# Dead on the wall face, 1 m under its edge: the top (Ledge Search Height, 1.2 m). 2 m under: the face.
 	_aim_at(player, Vector3(500, 5.0, -10))
 	await _frames(2)
+	var high: Dictionary = g._find_target()
+	_aim_at(player, Vector3(500, 4.0, -10))
+	await _frames(2)
 	t = g._find_target()
-	_check("hook aim: what's dead under the crosshair wins (the face, not the top above it)", t.get("how") == "aim" and absf(t["position"].z + 10.0) < 0.05 and absf(t["position"].y - 5.0) < 0.3, [t.get("how"), t.get("position")])
+	_check("hook aim: dead on a wall 1 m under its edge catches the top; 2 m under, what's under the crosshair wins (the face)", high.get("how") == "ledge" and absf(high["position"].y - 6.0) < 0.05 \
+		and t.get("how") == "aim" and absf(t["position"].z + 10.0) < 0.05 and absf(t["position"].y - 4.0) < 0.3, [high.get("how"), high.get("position"), t.get("how"), t.get("position")])
 	# Something plain far behind: aimed just past the near ledge = the near ledge; aimed well up = the far wall.
 	# (a tall pillar 1.2° to the side: not under the crosshair, only in the cone, nearer it than the
 	# ledge; then a wide wall dead under the crosshair. Both 34 m off, inside the hook's reach.)

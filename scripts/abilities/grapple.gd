@@ -828,6 +828,7 @@ const RINGS := [[0.34, 6], [0.67, 10], [1.0, 14]]
 ## - Then what's dead under the crosshair wins - unless ledge_pick finds a ledge top near the
 ##   crosshair at less than half its distance (you aimed just past a near ledge, and the far
 ##   building behind it was what the crosshair touched).
+## - Dead on a wall no further than ledge_up under its top: that top (ledge_pick).
 ## - Nothing dead under it: the nearest thing within aim_assist_deg, where ledge tops (a wall
 ##   hit just under a walkable top catches on that top) and enemies count as nearer.
 ## What the hook would catch now, or {} - also when it is under Minimum Range (too_close says so).
@@ -891,6 +892,11 @@ func _pick_target() -> Dictionary:
 				var ledge := _ledge(space, eye, h, feet)
 				if not ledge.is_empty():
 					return ledge
+		# Dead on a wall just under its own top (ledge_up): the top.
+		if best["how"] == "aim" and absf((best["normal"] as Vector3).y) < 0.5:
+			var own := _ledge(space, eye, best, feet)
+			if not own.is_empty():
+				return own
 	return best
 
 
