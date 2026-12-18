@@ -1524,7 +1524,7 @@ func _flicker_checks() -> void:
 # run smoothly. Its budget only catches a load getting much slower (a longer loading screen).
 const BUDGET_LOAD_FRAME_MS := 340.0   ## the frame VERTIGO (the biggest level) is built in, its files read ahead while black (2026-12-14: ~220-240; read inside it, as before that day, ~600 and flaky)
 const BUDGET_SETTLE_FRAME_MS := 600.0  ## any frame after it while it settles: the arcade cabinet building its idle THREE LEMONS (~290-370), still under the loading screen
-const BUDGET_LAB_BIND_MS := 40.0      ## the Lab re-binding to a new scene, panel closed
+const BUDGET_LAB_BIND_KNOB_US := 10.0  ## the Lab re-binding to a new scene, panel closed: for each setting it has (2026-12-18: ~4.6, 36 ms for ~7960; every new enemy brings more, a fixed 40 ms flipped)
 const BUDGET_LAB_OPEN_MS := 300.0     ## first Lab open after a load (shown tab only)
 const BUDGET_NAV_BAKE_MS := 1000.0    ## VERTIGO navmesh bake (on a thread, start to ready)
 const BUDGET_HOOK_AIM_US := 500.0     ## one hook aim search (it runs every frame for the catch dot)
@@ -1572,6 +1572,11 @@ func _perf_checks() -> void:
 	var t0 := Time.get_ticks_usec()
 	lab._bind_scene()
 	var bind_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	var knobs := 0
+	for sec: String in lab._sections:
+		for info: Dictionary in lab._sections[sec]["props"]:
+			knobs += 0 if info["usage"] & PROPERTY_USAGE_GROUP else 1
+	var bind_max := knobs * BUDGET_LAB_BIND_KNOB_US / 1000.0
 	lab._tabs_dirty = true
 	t0 = Time.get_ticks_usec()
 	lab._set_open(true)
@@ -1585,9 +1590,9 @@ func _perf_checks() -> void:
 	_check("perf budgets: the Consultant's and the leprechauns' words come with their scenes (read ahead with the level)", words_with)
 	_check("perf budgets: picking a place in the Lab starts reading it on a thread, during the fade (it was read inside the load frame)", read_ahead)
 	_check("perf budgets: black and waiting for VERTIGO's files, the swap comes a frame after the last one (the end of the read was inside the frame it's built in)", at_start[1] and not at_start[2], at_start)
-	_check("perf budgets: VERTIGO built in one frame < %d ms, every other loading frame < %d ms, Lab bind < %d ms, Lab open < %d ms, VERTIGO navmesh < %d ms; VERTIGO's scene is kept once read (coming back: < 1 ms)" % [BUDGET_LOAD_FRAME_MS, BUDGET_SETTLE_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
-		build_ms >= 0.0 and build_ms < BUDGET_LOAD_FRAME_MS and worst < BUDGET_SETTLE_FRAME_MS and bind_ms < BUDGET_LAB_BIND_MS and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS and kept and same and again_ms < 1.0,
-		[snappedf(build_ms, 0.1), snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1), kept, same, snappedf(again_ms, 0.01)])
+	_check("perf budgets: VERTIGO built in one frame < %d ms, every other loading frame < %d ms, Lab bind < %d ms, Lab open < %d ms, VERTIGO navmesh < %d ms; VERTIGO's scene is kept once read (coming back: < 1 ms)" % [BUDGET_LOAD_FRAME_MS, BUDGET_SETTLE_FRAME_MS, bind_max, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
+		build_ms >= 0.0 and build_ms < BUDGET_LOAD_FRAME_MS and worst < BUDGET_SETTLE_FRAME_MS and knobs > 1000 and bind_ms < bind_max and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS and kept and same and again_ms < 1.0,
+		[snappedf(build_ms, 0.1), snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1), kept, same, snappedf(again_ms, 0.01), knobs])
 	var p = get_first_node_in_group("player")
 	var hook_us := 99999.0
 	if p != null:
