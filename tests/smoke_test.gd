@@ -63,6 +63,7 @@ func _sections() -> Array:
 		["basics_lab", func() -> void: await _basics_lab(_p(), _hud())],
 		["basics_moves", func() -> void: await _basics_moves(_p(), _hud())],
 		["basics_guns", func() -> void: await _basics_guns(_p(), _hud())],
+		["oneshot", func() -> void: await _one_shot_checks(_p())],
 		["basics_combat", func() -> void: await _basics_combat(_p(), _hud())],
 		["ramp_walk", func() -> void: await _ramp_walk_checks(_p())],
 		["crawl", func() -> void: await _crawl_checks(_p())],

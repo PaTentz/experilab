@@ -542,6 +542,40 @@ func _basics_guns(player, _hud) -> void:
 
 
 
+## Lab > Player > Health: everything one-shots you.
+func _one_shot_checks(p) -> void:
+	var inv: bool = p.invulnerable
+	var back: bool = p.respawn_on_death
+	p.invulnerable = false
+	p.respawn_on_death = false
+	var Hit = load("res://scripts/kit/hit_info.gd")
+	var deaths := [0]
+	var count := func() -> void: deaths[0] += 1
+	p.died.connect(count)
+	var left := {}
+	for on: bool in [false, true]:
+		p.everything_one_shots_you = on
+		for soft: bool in [false, true]:
+			p.health = p.max_health
+			await _frames(30)
+			var h = Hit.make(1.0, Vector3.FORWARD, "a scratch", 0, PackedStringArray())
+			h.soft = soft
+			p.receive_hit(h)
+			left["%s%s" % ["on" if on else "off", ", a burn ticking" if soft else ""]] = p.health
+	p.health = p.max_health
+	p.invulnerable = true
+	p.receive_hit(Hit.make(1.0, Vector3.FORWARD, "a scratch", 0, PackedStringArray()))
+	left["on, but invulnerable"] = p.health
+	p.died.disconnect(count)
+	p.everything_one_shots_you = false
+	p.invulnerable = inv
+	p.respawn_on_death = back
+	p.health = p.max_health
+	p.velocity = Vector3.ZERO
+	_check("one-shot switch: off, a scratch costs a scratch; on, anything that hurts you kills you, unless you're invulnerable",
+		left["off"] > 90.0 and left["off, a burn ticking"] > 90.0 and left["on"] == 0.0 and left["on, a burn ticking"] == 0.0 and deaths[0] == 2 and left["on, but invulnerable"] == p.max_health, [left, deaths[0]])
+
+
 func _basics_combat(player, hud) -> void:
 	# Realistic combat: 10 shots/s for 5 s (casings expire mid-run), a kill every 0.5 s
 	var base_nodes: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)

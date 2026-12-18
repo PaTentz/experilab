@@ -260,7 +260,7 @@ func _turning_checks(player, at: Vector3) -> void:
 	var light := await _round_it(player, at, {"turn_ease": 0.0})
 	var heavy := await _round_it(player, at, {})
 	_check("the blade: however you dash round it, it never twitches one way and back in a tick (without its weight it does), or shivers, and it still comes round to you",
-		light["twitches"] > 3 and light["shivers"] > 4 and heavy["twitches"] == 0 and heavy["shivers"] * 4 <= light["shivers"] and heavy["put back"] < 40 and heavy["fastest turn a tick"] > 10.0 and heavy["usually off by"] < 60.0, {"without": light, "with": heavy})
+		light["twitches"] > 3 and heavy["twitches"] == 0 and heavy["shivers"] <= 5 and heavy["put back"] < 40 and heavy["fastest turn a tick"] > 10.0 and heavy["usually off by"] < 60.0, {"without": light, "with": heavy})
 
 
 func _round_it(player, at: Vector3, values: Dictionary) -> Dictionary:

@@ -74,6 +74,7 @@ var gravity := 24.0   ## how strongly you fall (m/s per second), worked out from
 @export_group("Health")
 @export var max_health := 100.0   ## your full health
 @export var invulnerable := false   ## nothing can hurt you (for testing)
+@export var everything_one_shots_you := false   ## anything that takes any health from you kills you (for testing). A perfect guard, a parry and a dodge still save you; a plain guard lets a little through, so it doesn't. Invulnerable wins over it
 var at_machine := false   ## playing an arcade machine: nothing can hurt you (online the world goes on around you)
 @export var hurt_knockback := 6.0   ## how hard getting hit pushes you (m/s)
 @export var respawn_on_death := true    ## outside a fight, dying puts you back at the start (in a fight, dying always ends the run)
@@ -706,6 +707,8 @@ func receive_hit(hit: HitInfo) -> void:
 		if amount <= 0.0:
 			return
 	amount *= conditions.before_hit(hit) * conditions.damage_taken_mult()   # (a reaction it sets off; exposed)
+	if everything_one_shots_you and amount > 0.0:
+		amount = maxf(amount, health)
 	if items != null and not hit.soft:   # a hit can waste what you're drinking (not a burn ticking)
 		items.hurt()
 	last_hurt_source = source
