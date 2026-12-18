@@ -115,13 +115,6 @@ size = Vector3(29, 18, 29)
 instead_of = ExtResource("s_sky")
 material = ExtResource("m_ledge")
 
-[node name="Arches" type="Node3D" parent="Covers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -56, 0, 16.5)
-script = ExtResource("city_cover")
-size = Vector3(60, 6, 1.2)
-instead_of = ExtResource("s_wall")
-material = ExtResource("m_old_wall")
-
 [node name="Park gate" type="Node3D" parent="Covers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 88.44)
 script = ExtResource("city_cover")

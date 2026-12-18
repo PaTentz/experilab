@@ -1,6 +1,6 @@
 # How VERTIGO looks: the talk
 
-Only the look. Built: the whole south side, from the corner past the spawn to the lava, and the terraces in the northwest (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner", then "The terraces".
+Only the look. Built: the whole south side, from the corner past the spawn to the lava, the terraces in the northwest and the offices between them (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner", then "The terraces", then "The offices".
 
 ## The user's words (2026-12-18)
 - "for the time being, we have vertigo as the main "place". and i want (for the time being) to make it look cooler (only visually). It's just different colored squares. I think we should "cover" it with something if possible."
@@ -52,6 +52,16 @@ Only the look. Built: the whole south side, from the corner past the spawn to th
 - Scene: `scenes/levels/vertigo_terraces.tscn`.
 - Speed (1080p, hidden window): 0.5 to 1.3 ms more a frame than the squares, 4.5 ms in all at worst (on top of the spiral). Loading: 7 to 11 ms more to build, and more files to read. The end of that reading fell in the frame VERTIGO is built in (about 390 ms); the swap now comes a frame later (205 to 239 ms), a test checks it.
 
+## Built: the offices ("The offices")
+- "Afterlife Insurance", one low wide company for the dead. From outside: blinds, behind them the late shift typing (now and then a head falls on the keys, or somebody peeks through the slats). Signs: CLAIMS. PLEASE DIE FIRST. / OPEN 25 HOURS A DAY. The two blocks outside its walls are photocopiers that only ever copy one thing.
+- Every room is a department with its own color, walls and floor: the archive (drawers with teeth, some with somebody in them), the break room (padded, faces push through the padding), I.T. (servers run by people in hamster wheels), accounting (an abacus of skulls that counts), the meeting (glass, and more tables behind it; year 4012), human resources ("we are running out": arms that stamp for ever). In some ceilings a tile is gone and somebody lives up there.
+- The open middle: the employee of the month, every month; the eyes follow you. The air column is the pneumatic post (letters and lost things ride up in it, nothing solid). On the floor the firm's sign: a skull under an umbrella.
+- The roof is a keyboard: light runs over it, keys go down by themselves and under your feet, the skylights are missing keys. Long keys: ESCAPE, PANIC, SIGH, REGRET, ANY KEY, SPACE (NONE LEFT).
+- Every door, vent, skylight and roof edge has the mint line. The frames are painted by a list in `office_walls.gdshader` (GAP); a test checks each one is round a real opening. If the offices' rooms change, change that list and `room_of` in `office.gdshaderinc`.
+- Its south wall was covered as old arches before (from the spawn's part): now it's the firm's.
+- Scene: `scenes/levels/vertigo_offices.tscn`, first in the city's scene, so its blocks go to it and not to the neighbours' covers.
+- Speed (1080p, hidden window): 0.5 to 1.3 ms more a frame than the squares, 4.4 ms in all at worst (human resources). Loading: about 6 ms more to build.
+
 ## Still open
-- What the other parts are: the offices, the tall towers, the dig, the spire, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
+- What the other parts are: the tall towers, the dig, the spire, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
 - What floats outside, behind the glass.

@@ -315,7 +315,7 @@ func _vertigo_city_checks(lvl) -> void:
 	var look = lvl.get_node("VertigoCity")
 	var covers: Array = look.find_children("*", "CityCover", true, false)
 	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
-	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 56 and idle.is_empty(), [covers.size(), idle])
+	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 62 and idle.is_empty(), [covers.size(), idle])
 	# Only the look. Each building (x, height, z): its block is still there, a ray down its middle meets
 	# the roof, one from the street north of it its wall.
 	var wrong := []
@@ -345,6 +345,28 @@ func _vertigo_city_checks(lvl) -> void:
 		var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1, 0), at - Vector3(0, 1, 0), 1))
 		if absf(top.get("position", Vector3.INF).y - at.y) > 0.1:
 			wrong.append([at, top.get("position")])
+	# The offices: the roof, and through every skylight down to the floor. The frames the walls' look paints are round
+	# real openings: each door and vent it knows is open, and beside and above it there's wall.
+	for at: Vector3 in [Vector3(-70, 5.5, 1), Vector3(-35, 5.5, -13), Vector3(-25.5, 2.6, 0), Vector3(-87, 2.6, 10), Vector3(-46, 0, 2.1),
+			Vector3(-77, 0, -8), Vector3(-77, 0, 8), Vector3(-63, 0, -8), Vector3(-63, 0, 8), Vector3(-35, 0, -8), Vector3(-35, 0, 8)]:
+		var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x, 7, at.z), at - Vector3(0, 1, 0), 1))
+		if absf(top.get("position", Vector3.INF).y - at.y) > 0.1:
+			wrong.append(["office", at, top.get("position")])
+	var gaps := RegEx.create_from_string("vec4\\(([-.0-9]+), ([-.0-9]+), ([-.0-9]+), ([-.0-9]+)\\)").search_all(
+		(load("res://assets/shaders/city/office_walls.gdshader") as Shader).code.get_slice("GAP[16] = {", 1).get_slice("}", 0))
+	for g in gaps:
+		var mid := Vector3(g.get_string(1).to_float(), 0.0, g.get_string(2).to_float())
+		var wide := g.get_string(3).to_float()
+		var high := g.get_string(4).to_float()
+		var along := Vector3(1, 0, 0) if wide > 0.0 else Vector3(0, 0, 1)
+		var over := Vector3(0, 0, 1) if wide > 0.0 else Vector3(1, 0, 0)
+		for p: Array in [[0.0, high - 0.15, false], [absf(wide) * 0.5 - 0.15, 0.5, false], [0.15 - absf(wide) * 0.5, 0.5, false],
+				[absf(wide) * 0.5 + 0.15, 0.5, true], [-absf(wide) * 0.5 - 0.15, 0.5, true], [0.0, high + 0.15, true]]:
+			var at: Vector3 = mid + along * p[0] + Vector3(0, p[1], 0)
+			if space.intersect_ray(PhysicsRayQueryParameters3D.create(at - over * 0.9, at + over * 0.9, 1)).is_empty() == p[2]:
+				wrong.append(["office gap", mid, p])
+	if gaps.size() != 16:
+		wrong.append(["office gaps", gaps.size()])
 	# Nobody in the baths can be stood on or shot: the look has nothing solid in it.
 	var solid: Array = look.find_children("*", "CollisionObject3D", true, false)
 	var glass := []
@@ -352,7 +374,7 @@ func _vertigo_city_checks(lvl) -> void:
 			[Vector3(50, 45, 85), Vector3(50, 45, 99)], [Vector3(85, 45, 50), Vector3(99, 45, 50)],
 			[Vector3(-85, 50, -50), Vector3(-99, 50, -50)], [Vector3(-45, 30, -85), Vector3(-45, 30, -99)]]:
 		glass.append(space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[0], ray[1], 1)).get("position", Vector3.ZERO))
-	_check("city look: the eighteen buildings, the lava spa, the terraces and the glass walls are solid where the squares were, and nothing else is", wrong.is_empty() and solid.is_empty() \
+	_check("city look: the eighteen buildings, the lava spa, the terraces, the offices and the glass walls are solid where the squares were, and nothing else is", wrong.is_empty() and solid.is_empty() \
 		and absf(glass[0].x + 90.0) < 0.1 and absf(glass[1].x + 90.0) < 0.1 and absf(glass[2].z - 88.0) < 0.1 \
 		and absf(glass[3].z - 88.0) < 0.1 and absf(glass[4].x - 90.0) < 0.1 \
 		and absf(glass[5].x + 90.0) < 0.1 and absf(glass[6].z + 88.0) < 0.1, [wrong, glass, solid])
