@@ -1132,12 +1132,15 @@ func _net_death_checks() -> void:
 	var marker: bool = hud._kill and hud._kills == popped_was and death._pop.visible and death._pop.text == "You took out Pal" and death.took_out == took_was + 1
 	# A player's hit marks the side it came from (the damage marker points at them).
 	pl.global_position = Vector3(0, 0.5, 0)
+	var cracks_were: bool = hud.ring.hit_cracks
+	hud.ring.hit_cracks = true
 	var marks_was: int = hud.ring.cracks.size()
 	pl.invulnerable = false
 	var boss_ff_was: bool = net.friendly_fire_bosses
 	net.friendly_fire_bosses = true   # (this scene has a boss in it: let the hit land)
 	net._take_friend_hit(5, 5.0, Vector3(0, 0.5, 0) - Vector3(30, 0.5, 0), "rifle")
 	var side: bool = pl.last_hurt_from.is_equal_approx(Vector3(1, 0, 0)) and hud.ring.cracks.size() >= mini(marks_was + 1, 6)
+	hud.ring.hit_cracks = cracks_were
 	net.friendly_fire_bosses = boss_ff_was
 	_check("the killer gets the kill marker (not counted as popped) and \"You took out NAME\"; a player's hit marks the side it came from",
 		marker and side, [marker, side, pl.last_hurt_from])

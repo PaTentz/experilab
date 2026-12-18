@@ -18,7 +18,7 @@ static var _look: AttackColors
 @export var parry := Color(1.0, 1.0, 1.0)
 ## Where a boss is that you can't see: its mark on the ring round the crosshair (ThreatRing), the same for every boss.
 @export var boss := Color(0.68, 0.32, 1.0)
-## You just got hit from there: the crack in that ring.
+## You just got hit from there, on that ring (off unless you turn on its Got Hit Mark).
 @export var hit := Color(1.0, 0.86, 0.1)
 ## How strongly a body burns while it winds up one you can only dodge. More = you see it at once, less = you see more of the enemy
 ## under it. 0 = it doesn't burn.

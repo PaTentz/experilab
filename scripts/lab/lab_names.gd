@@ -824,6 +824,7 @@ const NAMES := {
 	},
 	"Threat ring": {
 		"on": "Show The Ring",
+		"one_mark": "One Mark Per Side",
 		"radius": "Ring Size",
 		"thickness": "Mark Thickness",
 		"opacity": "Ring Opacity",
@@ -838,7 +839,7 @@ const NAMES := {
 		"warn_margin": "Attack Extra Distance",
 		"shot_marks": "Shot Marks",
 		"shot_time": "Shot Warning Time",
-		"hit_cracks": "Got Hit Cracks",
+		"hit_cracks": "Got Hit Mark",
 		"hit_time": "Got Hit Duration",
 	},
 	"Fight UI": {

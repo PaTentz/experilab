@@ -1320,3 +1320,5 @@ make attacks you can block but not parry. Built for every enemy (docs/boss_kit.m
 bosses, not for normal enemies)"; "look our indicators should be the same everywhere so that they make sense, and the player learns to read them, so ALL bosses
 should have the same kind o indicator. you feel me?"; "ok build it". **Built: the ring** (docs/boss_kit.md, 5i).
 **The user's fights before it** (the second test of the first boss, 42 losses in a row, most under 10 s; the best got it to 25 of 60): over half of the hits were flying cuts.
+**User, on the ring:** "WOULD IT BE more smart, to have the same indicator, changing colors? intead of having different ones?", then "yes. Better make it a switch." and
+"i have hidden the yellow marks. i dont think it was good. i dont think i ll use it." **Built:** One Mark Per Side, on; the yellow off, kept as a switch.

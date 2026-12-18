@@ -654,17 +654,23 @@ func _basics_combat(player, hud) -> void:
 	var inv: bool = player.invulnerable
 	player.invulnerable = false
 	player.rotation.y = 0.0   # facing -Z: +X is to the right
+	var cracks_were: bool = hud.ring.hit_cracks
+	player.take_hit(5.0, Vector3(-1, 0, 0), "test right")
+	var off_none: bool = cracks_were or hud.ring.cracks.is_empty()   # (off as it is)
+	player.health = player.max_health
+	hud.ring.hit_cracks = true
 	hud.ring.cracks.clear()
 	player.take_hit(5.0, Vector3(-1, 0, 0), "test right")   # pushed left = it came from the right
 	player.take_hit(5.0, Vector3(-1, 0, 0.1), "test right")
 	player.take_hit(5.0, Vector3.ZERO, "lava")
 	var marks: Array = hud.ring.cracks.duplicate()
-	_check("threat ring: what hit you cracks it on that side (right = +90°), no stacking", marks.size() == 1 \
+	_check("threat ring: what hit you cracks it on that side (right = +90°), no stacking; off, nothing", off_none and marks.size() == 1 \
 		and absf(rad_to_deg(hud.ring.angle_of(marks[0]["dir"])) - 90.0) < 10.0, [marks.size(), rad_to_deg(hud.ring.angle_of(marks[0]["dir"])) if marks.size() > 0 else null])
 	player.health = player.max_health
 	player.velocity = Vector3.ZERO
 	player.invulnerable = inv
 	hud.ring.cracks.clear()
+	hud.ring.hit_cracks = cracks_were
 	# Casings: past the cap the oldest goes (the run above stays under it: 10 shots a second, 2 s each).
 	var cap0: int = fx.max_casings
 	fx.max_casings = 4

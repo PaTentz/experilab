@@ -21,6 +21,7 @@ func _kit_checks(player) -> void:
 	await _kit_arena_checks(player)
 	await _kit_ui_checks(player)
 	await _boss_mark_checks(player)
+	_one_mark_checks(player)
 	await _kit_heal_checks(player)
 	await _kit_phase_checks(player)
 	await _kit_fixes_1212(player)
@@ -864,6 +865,41 @@ func _kit_arena_checks(player) -> void:
 # fighting, the part you took stays light for its delay then drains; it glows gold while broken
 # (and stops after); a move you can't block flashes its body; a breakable part cracks before
 # it breaks (and a hit flash goes back to the cracks); the ring's attack marks: one from behind, none in view, red for the
+# One Mark Per Side: the same mark, only its colour changes; the most urgent colour; a second one only for another side.
+func _one_mark_checks(player) -> void:
+	var Ring = load("res://scripts/ui/threat_ring.gd")
+	var C = load("res://scripts/kit/attack_colors.gd").LOOK
+	var r = Ring.new()
+	r.player = player
+	var back := Vector3.BACK
+	var side := Vector3.RIGHT
+	var item := func(kind: String, dir: Vector3, danger: bool, attack: bool, shown := 1.0) -> Dictionary:
+		return {"kind": kind, "dir": dir.normalized(), "wide": 60.0 if kind == "boss" else 34.0, "thick": 6.0, "out": 0.0, "col": C.boss if not attack else C.only_dodge if danger else C.parry, "danger": danger, "attack": attack, "shown": shown, "want": true}
+	var look := func(items: Array) -> Array:
+		r.marks.clear()
+		for i in items.size():
+			r.marks[i] = items[i]
+		return r.one_marks().map(func(s: Dictionary) -> Array: return [s["col"], s["dir"]])
+	var alone: Array = look.call([item.call("boss", back, false, false)])
+	var with_cut: Array = look.call([item.call("shot", back + side * 0.3, false, true), item.call("boss", back, false, false)])
+	var red_wins: Array = look.call([item.call("boss", back, false, true), item.call("shot", back, true, true)])
+	var two: Array = look.call([item.call("boss", back, false, false), item.call("attack", side, true, true)])
+	r.hit_time = 0.6
+	r.cracks.append({"dir": back, "t": 0.6, "amount": 10.0, "zig": PackedFloat32Array()})
+	var hit: Array = look.call([item.call("boss", back, false, false)])
+	r.cracks[0].erase("joined")
+	var hit_under_red: Array = look.call([item.call("boss", back, true, true)])
+	var as_made = Ring.new()
+	var off_as_made: bool = not as_made.hit_cracks and as_made.one_mark
+	as_made.free()
+	r.free()
+	var same := func(got: Array, want: Array) -> bool:
+		return got.size() == want.size() and range(got.size()).all(func(i: int) -> bool: return (got[i][0] as Color).is_equal_approx(want[i][0]) and (got[i][1] as Vector3).is_equal_approx(want[i][1]))
+	_check("threat ring: one mark per side: the boss alone is purple; its cut from the same side turns that same mark white; red beats white; another side gets its own mark",
+		same.call(alone, [[C.boss, back]]) and same.call(with_cut, [[C.parry, back]]) and same.call(red_wins, [[C.only_dodge, back]]) and same.call(two, [[C.boss, back], [C.only_dodge, side]]), [alone, with_cut, red_wins, two])
+	_check("threat ring: where you got hit from (off unless turned on): the mark flashes yellow, never over red", same.call(hit, [[C.hit, back]]) and same.call(hit_under_red, [[C.only_dodge, back]]) and off_as_made, [hit, hit_under_red, off_as_made])
+
+
 # The boss's mark on the ring (ThreatRing): whoever has the big health bar has it (a mini-boss outside an arena too), the same for
 # all; it goes by which side it's on, wider the closer it is, all round right over you, gone while you see it.
 func _boss_mark_checks(player) -> void:

@@ -7,11 +7,16 @@ extends Control
 ##                 right over or under you, gone while you see it
 ##   white / red   an attack from where you don't look: white = turn and parry, red = get out (AttackColors: the hit's flags decide).
 ##                 The boss's own mark turns that colour; another enemy gets one while it attacks; a shot gets a thin one outside
-##   yellow crack  you just got hit from there
+## With One Mark Per Side (on) it's always the same mark, only its colour changes: what comes from the same side is one mark in the most
+## urgent colour, red before white before yellow before purple; a second one only for another side. (The user: "have the same indicator,
+## changing colors".) Where you got hit from, yellow, is there too but off: the user didn't find it good.
 
 @export_group("The ring")
 ## Off = no ring: nothing shows you where a boss or an attack you can't see is.
 @export var on := true
+## Always the same mark, only its colour changes: everything from the same side is one mark, in the most urgent colour (red, white,
+## purple). Off = shots and flying cuts have a thinner mark of their own outside, and where you got hit from is a jagged crack.
+@export var one_mark := true
 ## How far from the crosshair it sits, in pixels. More = out of your way, less = closer to where you look.
 @export_range(40.0, 400.0, 1.0) var radius := 112.0
 ## How thick a mark is at most, in pixels.
@@ -46,15 +51,19 @@ extends Control
 @export_range(0.1, 5.0, 0.1) var shot_time := 1.3
 
 @export_group("Where you got hit from")
-## A yellow crack in the ring on the side of what just hit you.
-@export var hit_cracks := true
-## Seconds it stays.
+## Yellow on the side of what just hit you: the mark flashes yellow for a moment (never over a white or red one), or with One Mark
+## Per Side off, a crack in the ring.
+@export var hit_cracks := false
+## Seconds it stays (the flash is never longer than a quarter of a second).
 @export_range(0.1, 3.0, 0.05) var hit_time := 0.6
 
 const WARN_WIDE := 34.0     ## an attacking enemy's mark, degrees
 const SHOT_WIDE := 44.0     ## a shot's, degrees
 const SHOT_THICK := 6.0
 const MOST_SHOTS := 6
+const HIT_FLASH := 0.25     ## with one mark, the yellow is only a flash (seconds)
+const JOINS := 45.0         ## this near to each other on the ring (degrees), or inside each other: the same side...
+const LEAVES := 60.0        ## ...until they're this far apart (so a mark doesn't split and join again and again)
 const OVER_FROM := 55.0     ## over or under you by more than this (degrees): the mark opens...
 const OVER_ALL := 78.0      ## ...and is the whole circle here
 
@@ -203,19 +212,76 @@ func _on_hurt(amount: float) -> void:
 
 # ---------------------------------------------------------------- drawing
 
+## One Mark Per Side: what's drawn then, a mark for each side: {dir, wide, thick, col, shown}. The boss's comes first, so its place stays
+## the boss's place; the colour is the most urgent one's.
+func one_marks() -> Array[Dictionary]:
+	var items := marks.values()
+	for c in cracks:
+		var long := minf(hit_time, HIT_FLASH)
+		var since: float = hit_time - c["t"]
+		if since < long:
+			items.append({"kind": "hit", "dir": c["dir"], "wide": WARN_WIDE, "thick": thickness * 0.8, "col": AttackColors.LOOK.hit, "danger": false, "shown": 1.0 - since / long, "joined": c.get("joined", false), "src": c})
+	items.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return _place_first(x) < _place_first(y))
+	var out: Array[Dictionary] = []
+	for m: Dictionary in items:
+		var into: Dictionary = {}
+		for s in out:
+			var off := rad_to_deg((s["dir"] as Vector3).angle_to(m["dir"]))
+			if off <= maxf(LEAVES if m.get("joined", false) else JOINS, s["wide"] * 0.5):
+				into = s
+				break
+		var apart := into.is_empty()
+		(m["src"] if m.has("src") else m)["joined"] = not apart
+		if apart:
+			out.append({"dir": m["dir"], "wide": m["wide"] if m["kind"] != "shot" else WARN_WIDE, "thick": m["thick"] if m["kind"] != "shot" else thickness * 0.8, "shown": m["shown"], "of": [m]})
+			continue
+		into["of"].append(m)
+		into["shown"] = maxf(into["shown"], m["shown"])
+		if m["attack"] if m.has("attack") else false:
+			into["thick"] = maxf(into["thick"], lerpf(into["thick"], thickness * 0.8 + 2.0, m["shown"]))
+	for s in out:
+		var of: Array = s["of"]
+		of.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return _urgent(x) < _urgent(y))
+		var col: Color = of[0]["col"]
+		for i in range(1, of.size()):   # (the more urgent comes in over the others as it appears)
+			col = col.lerp(of[i]["col"], of[i]["shown"])
+		s["col"] = col
+	return out
+
+
+# The boss first, then attackers, shots, what hit you: the first one of a side says where its mark is.
+static func _place_first(m: Dictionary) -> int:
+	return ["boss", "attack", "shot", "hit"].find(m["kind"])
+
+
+# 0 the boss is there, 1 you got hit, 2 you can parry it, 3 get out.
+static func _urgent(m: Dictionary) -> int:
+	if m["kind"] == "hit":
+		return 1
+	return (3 if m["danger"] else 2) if m["attack"] else 0
+
+
 func _draw() -> void:
 	if not on or player == null or opacity <= 0.0 or (player.loadout != null and player.loadout.radial_open):   # (the weapon wheel is there)
+		return
+	if one_mark:
+		for s in one_marks():
+			_mark_at(radius, s)
 		return
 	var order := marks.values()
 	order.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["attack"]) < int(y["attack"]))   # (an attack over the boss's mark)
 	for m: Dictionary in order:
-		var a: float = m["shown"] * opacity
-		var mid := angle_of(m["dir"]) - PI * 0.5
-		var half := deg_to_rad(m["wide"]) * 0.5
-		_crescent(radius + m["out"], mid, half, m["thick"] + 3.0, Color(0, 0, 0, 0.55 * a), 0.02)
-		_crescent(radius + m["out"], mid, half, m["thick"], Color(m["col"], m["col"].a * a))
+		_mark_at(radius + m["out"], m)
 	for c in cracks:
 		_crack(c)
+
+
+func _mark_at(r: float, m: Dictionary) -> void:
+	var a: float = m["shown"] * opacity
+	var mid := angle_of(m["dir"]) - PI * 0.5
+	var half := deg_to_rad(m["wide"]) * 0.5
+	_crescent(r, mid, half, m["thick"] + 3.0, Color(0, 0, 0, 0.55 * a), 0.02)
+	_crescent(r, mid, half, m["thick"], Color(m["col"], m["col"].a * a))
 
 
 # A mark: thickest in its middle, thin at its ends (all round: a plain ring).
@@ -269,3 +335,10 @@ func _crack(c: Dictionary) -> void:
 
 var lab_section := "Threat ring"   ## its section in the Lab (F1)
 var lab_tab := "Enemies"           ## the Lab tab that section sits in
+
+
+## Settings that only do something with a switch on (LabKnobs).
+func lab_needs() -> Dictionary:
+	var boss := {"boss_mark": [true]}
+	return {"boss_near": boss, "boss_far": boss, "boss_widest": boss, "boss_narrowest": boss, "most_warnings": {"warnings": [true]}, "warn_margin": {"warnings": [true]},
+		"shot_marks": {"warnings": [true]}, "shot_time": {"warnings": [true], "shot_marks": [true]}, "hit_time": {"hit_cracks": [true]}}

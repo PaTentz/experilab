@@ -462,7 +462,9 @@ screen's edge, the small arrow by the crosshair and the red arc for hits.
   it. The same for every boss: a new one gets it by itself, and nothing in its files changes it.
 - **White / red = an attack from where you don't look**, by its flags (5h): the boss's own mark turns that colour; another enemy gets one only while it attacks (the
   nearest three); a shot or a flying cut gets its own, outside.
-- **A yellow crack = you got hit from there.**
+- **One Mark Per Side (a switch, on):** always the same mark, only its colour changes. What comes from the same side is one mark, where the boss is if it's one of
+  them, in the most urgent colour: red, white, yellow, purple. A second mark only for another side. Off: shots have a thinner mark outside, as first built.
+- **Where you got hit from, yellow: off** (the user: "i dont think it was good"). A switch; with one mark it's only a flash, never over white or red.
 Something special a boss needs to say, it says with its body.
 
 ## 6. Left for later, on purpose
