@@ -1,7 +1,7 @@
 extends SceneTree
 ## Makes the shapes of VERTIGO's city look (docs/vertigo_look.md) and saves them in assets/models/city/: the
-## tiny houses on the tiny people's building, what floats outside the glass walls, and who sits in the
-## lava baths. Only looks: nothing here is solid. Run it again after changing a number:
+## tiny houses on the tiny people's building, what floats outside the glass walls, who sits in the
+## lava baths, and the mouths the street breathes with. Only looks: nothing here is solid. Run it again after changing a number:
 ##   Godot --headless --path . -s tools/city_shapes.gd -- --lab-defaults
 
 const OUT := "res://assets/models/city/"
@@ -10,6 +10,9 @@ const SIDES: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector
 var _rng := RandomNumberGenerator.new()
 var _st: SurfaceTool
 var _colour := Color.BLACK
+
+
+var _which := 1.0   # (which of the lost things this is: riding_up.gdshader moves each on its own)
 
 
 func _initialize() -> void:
@@ -26,6 +29,10 @@ func _initialize() -> void:
 	_duck()
 	_lanterns()
 	_giant_bather()
+	_street_mouth()
+	_lost_things()
+	_sleeper()
+	_balloon()
 	quit()
 
 
@@ -54,7 +61,7 @@ func _face(a: Vector3, b: Vector3, c: Vector3, d: Vector3, uv_a: Vector2, uv_c: 
 		_st.set_smooth_group(-1)
 		_st.set_normal(n)
 		_st.set_uv(uvs[i])
-		_st.set_uv2(whole)
+		_st.set_uv2(whole if _which == 1.0 else Vector2(_which, 1.0))
 		_st.set_color(colour)
 		_st.add_vertex(at[i])
 
@@ -140,7 +147,7 @@ func _roof_house(at: Vector3, w: float, d: float, h: float, chance: float, front
 		for p: Vector3 in ([a, c, b] if s > 0.0 else [b, c, a]):
 			_st.set_normal(Vector3(s, 0, 0))
 			_st.set_uv(Vector2.ZERO)
-			_st.set_uv2(whole)
+			_st.set_uv2(whole if _which == 1.0 else Vector2(_which, 1.0))
 			_st.set_color(Color(chance, 0, 0.5))
 			_st.add_vertex(p)
 
@@ -178,7 +185,7 @@ func _tube(points: PackedVector3Array, radii: PackedFloat32Array, colour: Color,
 			for j: int in [0, 1, 2, 0, 2, 3]:
 				_st.set_smooth_group(0)
 				_st.set_normal(Vector3.UP)
-				_st.set_uv2(Vector2.ONE)
+				_st.set_uv2(Vector2(_which, 1.0))
 				_st.set_uv(uv[j])
 				_st.set_color(colour)
 				_st.add_vertex(q[j])
@@ -503,3 +510,134 @@ func _giant_bather() -> void:
 		var r := _rng.randf_range(10.0, 15.5)
 		_round(Vector3(cos(a) * r, 5.4 + _rng.randf() * 1.0, sin(a) * r), _rng.randf_range(0.8, 2.0), Color(0.55, 0.42, 0.46, 0), 1.0, 10)
 	_save("giant_bather", true)
+
+
+# ---------------------------------------------------------------- the street breathes
+
+## A mouth in the street round an air column (1.8 m wide): lips, teeth that lie outwards. Nearly flat.
+func _street_mouth() -> void:
+	_start(60)
+	var lip := Color(0.36, 0.13, 0.16, 0)
+	var ring := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	for i in 41:
+		var a := TAU * i / 40.0
+		var r := 2.35 + 0.16 * sin(a * 2.0 + 0.6)
+		ring.append(Vector3(cos(a) * r * 1.10, 0.0, sin(a) * r * 0.96))
+		radii.append(0.30 + 0.09 * sin(a * 3.0))
+	_tube(ring, radii, lip, 10, 1.0)
+	for i in 40:   # the lips' folds
+		if i % 2 == 0:
+			var a := TAU * i / 40.0
+			_tube(PackedVector3Array([Vector3(cos(a) * 2.2, 0.22, sin(a) * 1.95), Vector3(cos(a) * 2.75, 0.24, sin(a) * 2.4), Vector3(cos(a) * 3.1, 0.02, sin(a) * 2.7)]), PackedFloat32Array([0.02, 0.07, 0.02]), lip.darkened(0.3), 5)
+	for i in 22:
+		var a := TAU * (i + 0.5) / 22.0
+		var at := Vector3(cos(a) * 2.10, 0.02, sin(a) * 1.85)
+		var big := _rng.randf_range(0.14, 0.22)
+		_tube(PackedVector3Array([at, at * 0.97 + Vector3(0, big, 0), at * 0.93 + Vector3(0, big * 1.5, 0)]), PackedFloat32Array([big * 0.9, big * 0.8, 0.02]), BONE.darkened(_rng.randf() * 0.35), 6)
+	_lathe(Vector3(0, 0.02, 0), PackedVector2Array([Vector2(2.1, 0.0), Vector2(0.01, 0.0)]), DARK, 24)
+	_save("street_mouth", true)
+
+
+## What rides up in the columns: each thing round its own middle, its number in UV2.x.
+func _lost_things() -> void:
+	_start(61)
+	var me := Transform3D()
+	var things := 14
+	for i in things:
+		_which = (i + 0.5) / things
+		var warm := Color.from_hsv(_rng.randf_range(0.05, 0.55), 0.6, 0.55, 0)
+		match i % 7:
+			0:   # a sock
+				_limb(me, [Vector3(0, 0.24, 0), Vector3(0, 0.22, 0), Vector3(0, 0, 0), Vector3(0.10, -0.10, 0), Vector3(0.24, -0.11, 0), Vector3(0.29, -0.11, 0)], [0.01, 0.075, 0.07, 0.08, 0.065, 0.01], warm, 8)
+			1:   # a hat
+				_lathe(Vector3(0, -0.1, 0), PackedVector2Array([Vector2(0.01, 0), Vector2(0.28, 0), Vector2(0.28, 0.025), Vector2(0.16, 0.03), Vector2(0.15, 0.27), Vector2(0.01, 0.28)]), Color(0.05, 0.05, 0.07, 0), 14)
+				_lathe(Vector3(0, -0.06, 0), PackedVector2Array([Vector2(0.165, 0), Vector2(0.165, 0.06)]), Color(0.45, 0.22, 0.04, 0), 14)
+			2:   # a letter
+				_block(Vector3(0, -0.12, 0), Vector3(0.36, 0.24, 0.015), Color(0.55, 0.48, 0.33, 0))
+				_block(Vector3(0, -0.02, 0), Vector3(0.06, 0.06, 0.03), Color(0.35, 0.10, 0.03, 0))
+			3:   # a fish
+				_limb(me, [Vector3(-0.28, 0, 0), Vector3(-0.2, 0, 0), Vector3(0, 0, 0), Vector3(0.18, 0, 0), Vector3(0.22, 0, 0), Vector3(0.34, 0, 0)], [0.01, 0.07, 0.11, 0.03, 0.03, 0.11], Color(0.10, 0.36, 0.36, 0), 8)
+				_round(Vector3(-0.18, 0.04, 0.075), 0.03, BONE, 1.0, 6)
+			4:   # somebody's teeth
+				for k in 7:
+					var a := PI * (k + 0.5) / 7.0
+					_block(Vector3(cos(a) * 0.16, 0.02, sin(a) * 0.16), Vector3(0.05, 0.08, 0.05), BONE)
+					_block(Vector3(cos(a) * 0.16, -0.10, sin(a) * 0.16), Vector3(0.05, 0.08, 0.05), BONE)
+				_limb(me, [Vector3(-0.17, 0.12, 0), Vector3(-0.10, 0.12, 0.14), Vector3(0.10, 0.12, 0.14), Vector3(0.17, 0.12, 0)], [0.04, 0.05, 0.05, 0.04], Color(0.45, 0.14, 0.18, 0), 6)
+			5:   # an umbrella
+				_lathe(Vector3(0, 0, 0), PackedVector2Array([Vector2(0.34, 0), Vector2(0.26, 0.12), Vector2(0.12, 0.19), Vector2(0.01, 0.22)]), warm, 9)
+				_limb(me, [Vector3(0, 0.2, 0), Vector3(0, -0.28, 0), Vector3(0.04, -0.33, 0), Vector3(0.08, -0.28, 0)], [0.012, 0.012, 0.012, 0.012], DARK, 5)
+			6:   # a duck, all the way from the baths
+				_round(Vector3(0, 0, 0), 0.14, Color(0.85, 0.50, 0.02, 0), 0.8, 12)
+				_round(Vector3(0, 0.16, -0.08), 0.09, Color(0.85, 0.50, 0.02, 0), 1.0, 10)
+				_limb(me, [Vector3(0, 0.15, -0.15), Vector3(0, 0.14, -0.23)], [0.04, 0.01], Color(0.95, 0.25, 0.02, 0), 6)
+	_which = 1.0
+	_save("lost_things", true)
+
+
+## Outside, north: whose breath it is. A head as big as a hill, asleep on a pillow, blowing (it looks south: +Z).
+func _sleeper() -> void:
+	_start(62)
+	var far := Transform3D()
+	var skin := Color(0.16, 0.30, 0.30, 0)
+	var dark := skin.darkened(0.55)
+	_limb(far, [Vector3(0, -21, 0), Vector3(0, -20, 0), Vector3(0, -12, 1), Vector3(0, 0, 0), Vector3(0, 12, -1), Vector3(0, 20, -2), Vector3(0, 23, -2)], [1.0, 12.0, 20.0, 22.0, 19.0, 10.0, 0.1], skin, 34)
+	for s: float in [-1.0, 1.0]:
+		_limb(far, [Vector3(16.5 * s, -8, 8), Vector3(13.0 * s, -8.5, 13)], [6.0, 6.5], skin, 16)   # cheeks, full
+		_limb(far, [Vector3(3.2 * s, 4.0, 20.6), Vector3(7.0 * s, 2.2, 20.4), Vector3(11.0 * s, 2.4, 18.4), Vector3(14.5 * s, 4.4, 15.2)], [0.5, 0.9, 0.9, 0.4], dark, 8)   # eyes shut
+		for k in 4:
+			var at := Vector3((5.0 + k * 2.6) * s, 2.8 + 0.15 * k * k, 20.8 - k * k * 0.45)
+			_limb(far, [at, at + Vector3(0.6 * s, -2.0, 0.9)], [0.28, 0.05], dark, 5)
+		_limb(far, [Vector3(4.0 * s, 10.5, 18.5), Vector3(9.0 * s, 12.0, 16.6), Vector3(14.0 * s, 10.5, 13.8)], [0.8, 1.3, 0.4], Color(0.30, 0.16, 0.05, 0), 8)
+		_limb(far, [Vector3(21.0 * s, 4, -2), Vector3(24.5 * s, 6, -3), Vector3(25.0 * s, -2, -3), Vector3(21.0 * s, -5, -2)], [2.0, 2.6, 2.2, 1.0], skin, 10)
+	_limb(far, [Vector3(0, 6, 20.5), Vector3(0, 1, 24.0), Vector3(0, -2.5, 25.0), Vector3(0, -4.5, 22.5)], [1.2, 2.6, 3.4, 1.4], skin.lightened(0.06), 14)
+	var lips := PackedVector3Array()
+	var fat := PackedFloat32Array()
+	for i in 25:
+		var a := TAU * i / 24.0
+		lips.append(Vector3(cos(a) * 3.2, -10.5 + sin(a) * 2.8, 22.4 + 0.4 * sin(a)))
+		fat.append(1.25)
+	_tube(lips, fat, Color(0.40, 0.16, 0.20, 0), 10)
+	_round(Vector3(0, -10.5, 20.6), 3.4, DARK, 0.9, 16)
+	_limb(far, [Vector3(3.4, -12.2, 23.4), Vector3(4.0, -16.0, 23.0), Vector3(4.2, -18.5, 22.5), Vector3(4.2, -20.5, 22.2), Vector3(4.2, -22.2, 22.0), Vector3(4.2, -23.0, 22.0)], [0.5, 0.35, 0.4, 1.0, 1.0, 0.05], Color(0.10, 0.55, 0.50, 1), 7)   # drool
+	# the nightcap, its end hanging down with a lamp in it
+	var cap := Color(0.30, 0.10, 0.20, 0)
+	_limb(far, [Vector3(0, 15.0, -1.5), Vector3(0, 19.0, -2), Vector3(3, 29, -3), Vector3(11, 37, -3), Vector3(21, 36, -1), Vector3(28, 27, 2), Vector3(30, 17, 4)], [18.2, 16.5, 11.0, 7.0, 4.2, 2.4, 1.2], cap, 24)
+	_limb(far, [Vector3(0, 12.6, -1.2), Vector3(0, 13.6, -1.4), Vector3(0, 16.0, -1.6), Vector3(0, 17.0, -1.8)], [18.4, 20.6, 20.2, 17.0], Color(0.50, 0.44, 0.32, 0), 34)
+	_round(Vector3(30, 15.2, 4), 2.8, Color(1.0, 0.45, 0.06, 1), 1.0, 14)
+	# the pillow
+	_limb(far, [Vector3(-36, -23, -2), Vector3(-34, -23, -2), Vector3(-18, -25, -2), Vector3(0, -27, -2), Vector3(18, -25, -2), Vector3(34, -23, -2), Vector3(36, -23, -2)], [1.0, 8.0, 11.0, 11.5, 11.0, 8.0, 1.0], Color(0.40, 0.35, 0.27, 0), 20)
+	_save("sleeper", true)
+
+
+## Outside, west: somebody who's been blown up, and the people who hired them. It looks east (+X).
+func _balloon() -> void:
+	_start(63)
+	var far := Transform3D()
+	var skin := Color(0.50, 0.26, 0.14, 0)
+	var vest := Color(0.05, 0.28, 0.26, 0)
+	_round(Vector3.ZERO, 12.0, skin, 0.95, 30)
+	_limb(far, [Vector3(0, -7.5, 0), Vector3(0, -6.5, 0), Vector3(0, 0, 0), Vector3(0, 4.0, 0), Vector3(0, 4.3, 0)], [9.0, 10.4, 12.25, 11.4, 11.0], vest, 30)
+	_round(Vector3(1.5, 12.5, 0), 3.6, skin, 1.0, 18)   # the head, and how it feels about it
+	for s: float in [-1.0, 1.0]:
+		_round(Vector3(4.6, 13.6, 1.3 * s), 0.95, Color(0.78, 0.70, 0.46, 0), 1.0, 12)
+		_round(Vector3(5.45, 13.7, 1.35 * s), 0.38, DARK, 1.0, 8)
+		_round(Vector3(3.6, 11.4, 2.5 * s), 1.5, Color(0.55, 0.20, 0.14, 0), 1.0, 12)
+		_limb(far, [Vector3(1, 5, 10.0 * s), Vector3(1.5, 6.5, 13.5 * s), Vector3(2, 8.5, 16.0 * s)], [2.4, 1.6, 1.2], skin, 12)
+		for k in 4:
+			_limb(far, [Vector3(2, 8.5, 16.0 * s), Vector3(2.0 + (k - 1.5) * 0.9, 10.6, 17.2 * s)], [0.7, 0.3], skin, 6)
+		_limb(far, [Vector3(1, -9.5, 4.5 * s), Vector3(1.5, -12.5, 6.0 * s), Vector3(1.6, -14.0, 6.2 * s)], [2.6, 1.7, 1.3], Color(0.10, 0.07, 0.14, 0), 12)
+		_limb(far, [Vector3(1.0, -14.6, 6.2 * s), Vector3(3.8, -14.8, 6.4 * s)], [1.2, 0.9], DARK, 8)
+	_limb(far, [Vector3(4.6, 11.0, -0.8), Vector3(5.2, 10.8, 0), Vector3(4.6, 11.0, 0.8)], [0.3, 0.65, 0.3], DARK, 8)
+	_limb(far, [Vector3(11.8, -1.0, 0), Vector3(13.0, -1.0, 0), Vector3(13.2, -1.0, 0)], [0.8, 0.6, 0.9], Color(0.35, 0.30, 0.08, 0), 8)   # (the valve)
+	for a in 8:
+		var out := Vector3(cos(TAU * a / 8.0), 0, sin(TAU * a / 8.0))
+		_limb(far, [out * 11.9 + Vector3(0, -2.5, 0), out * 3.0 + Vector3(0, -21.5, 0)], [0.12, 0.12], Color(0.30, 0.24, 0.12, 0), 4)
+	_lathe(Vector3(0, -25.5, 0), PackedVector2Array([Vector2(0.01, 0), Vector2(2.6, 0), Vector2(3.1, 3.8), Vector2(3.4, 4.0), Vector2(3.0, 4.2), Vector2(2.8, 3.6)]), Color(0.30, 0.15, 0.05, 0), 18)
+	for a in 3:
+		var out := Vector3(cos(TAU * a / 3.0 + 0.4), 0, sin(TAU * a / 3.0 + 0.4)) * 1.4
+		_limb(far, [out + Vector3(0, -24, 0), out + Vector3(0, -20.2, 0), out + Vector3(0, -19.2, 0)], [0.8, 0.6, 0.5], Color(0.07, 0.10, 0.12, 0), 8)
+		_round(out + Vector3(0, -18.6, 0), 0.75, Color(0.22, 0.38, 0.16, 0), 1.0, 10)
+	_round(Vector3(3.2, -23.0, 0), 0.6, Color(1.0, 0.45, 0.06, 1), 1.0, 10)
+	_save("balloon", true)

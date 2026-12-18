@@ -1541,6 +1541,9 @@ func _perf_checks() -> void:
 	var hub_file: String = Modes.get_mode(7).arena()[1]
 	var fades = root.get_node("Transition")
 	fades.force_fades = true
+	var at_start := [false, false, false]   # (its files still being read as this frame began; black and waiting for them once; the swap came with them still being read)
+	var on_swap := func() -> void: at_start[2] = at_start[0]
+	fades.swapped.connect(on_swap)
 	lab.set_value("Lab", "play_mode", 7)
 	var read_ahead: bool = ResourceLoader.load_threaded_get_status(hub_file) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
 	var lvl = null
@@ -1548,6 +1551,8 @@ func _perf_checks() -> void:
 	for i in 300:
 		var f0 := Time.get_ticks_usec()
 		await process_frame
+		at_start[0] = not fades._reads.is_empty()
+		at_start[1] = at_start[1] or (at_start[0] and fades._alpha >= 1.0)
 		var ms := (Time.get_ticks_usec() - f0) / 1000.0
 		lvl = current_scene.get_node_or_null("Vertigo") if current_scene != null else null
 		if lvl != null and build_ms < 0.0:
@@ -1557,6 +1562,7 @@ func _perf_checks() -> void:
 		if lvl != null and lvl.nav_ready and get_first_node_in_group("player") != null and i > 10:
 			break
 	fades.force_fades = false
+	fades.swapped.disconnect(on_swap)
 	var bake: float = lvl.nav_bake_ms if lvl != null and lvl.nav_ready else 99999.0
 	var hub_path: String = Modes.get_mode(7).arena()[1]
 	var kept: bool = RunS._kept.get(hub_path) != null   # (back out of a fight door: not read again)
@@ -1578,6 +1584,7 @@ func _perf_checks() -> void:
 			words_with = false
 	_check("perf budgets: the Consultant's and the leprechauns' words come with their scenes (read ahead with the level)", words_with)
 	_check("perf budgets: picking a place in the Lab starts reading it on a thread, during the fade (it was read inside the load frame)", read_ahead)
+	_check("perf budgets: black and waiting for VERTIGO's files, the swap comes a frame after the last one (the end of the read was inside the frame it's built in)", at_start[1] and not at_start[2], at_start)
 	_check("perf budgets: VERTIGO built in one frame < %d ms, every other loading frame < %d ms, Lab bind < %d ms, Lab open < %d ms, VERTIGO navmesh < %d ms; VERTIGO's scene is kept once read (coming back: < 1 ms)" % [BUDGET_LOAD_FRAME_MS, BUDGET_SETTLE_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
 		build_ms >= 0.0 and build_ms < BUDGET_LOAD_FRAME_MS and worst < BUDGET_SETTLE_FRAME_MS and bind_ms < BUDGET_LAB_BIND_MS and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS and kept and same and again_ms < 1.0,
 		[snappedf(build_ms, 0.1), snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1), kept, same, snappedf(again_ms, 0.01)])

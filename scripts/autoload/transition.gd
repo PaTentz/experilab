@@ -25,6 +25,7 @@ var force_fades := false   ## tests: fade even when headless (headless swaps ins
 
 var _target := ""          ## scene to load; "" = reload the current one
 var _reads: Array[String] = []   ## files being read on a thread for the next scene (wait_for_read)
+var _just_read := false   ## they were still being read last frame: the end of a read lands on the main thread, so the swap takes the frame after
 var _alpha := 0.0
 var _wait_t := 0.0
 var _smooth := 0
@@ -106,7 +107,10 @@ func _process(_delta: float) -> void:
 	match phase:
 		Phase.OUT:
 			_show(_alpha + dt / maxf(fade_out, 0.001))
-			if _alpha >= 1.0 and _still_reading() and _wait_t < max_wait:   # (black: "loading…" while the files finish)
+			var reading := _still_reading()
+			var hold := (reading or _just_read) and _wait_t < max_wait
+			_just_read = reading
+			if _alpha >= 1.0 and hold:   # (black: "loading…" while the files finish, and one frame more)
 				_label.visible = loading_text
 				_wait_t += dt
 			elif _alpha >= 1.0:

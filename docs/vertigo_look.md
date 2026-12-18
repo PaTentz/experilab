@@ -1,6 +1,6 @@
 # How VERTIGO looks: the talk
 
-Only the look. Built: the whole south side, from the corner past the spawn to the lava (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner".
+Only the look. Built: the whole south side, from the corner past the spawn to the lava, and the terraces in the northwest (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner", then "The terraces".
 
 ## The user's words (2026-12-18)
 - "for the time being, we have vertigo as the main "place". and i want (for the time being) to make it look cooler (only visually). It's just different colored squares. I think we should "cover" it with something if possible."
@@ -44,6 +44,14 @@ Only the look. Built: the whole south side, from the corner past the spawn to th
 - Speed (1080p, hidden window, two runs): 0.3 to 1.3 ms more a frame than the squares, about 5 ms in all at worst (close to a tile picture).
 - Loading VERTIGO: the spa adds 4 to 10 ms to the frame it is built in; asking each cover's area once and building the old squares only when the switch is turned off saved about 11.
 
+## Built: the terraces, northwest ("The terraces")
+- The street is asleep and breathes: each of the four air columns comes out of a mouth in the ground, and what people lost rides up in it (socks, hats, letters, teeth, a duck). Outside the north wall lies whose breath it is: a head as big as a hill in a nightcap, blowing. The columns themselves look and work as before; the lips and the lost things aren't solid, and things shrink away near your eyes.
+- Nine buildings: "Under the Bed" (a hotel under a giant bed, the quilt is the roof), "Going Up" (elevators, no floors), "Skin Care" (skins in the wash), "Out of Breath" (a pipe organ with singing mouths), "Neighbourhood Watch" (eyes that follow you), "Rest Rooms" (flats in morgue drawers), "Family Trees" (a greenhouse that grows relatives), "All Weathers" (every window has its own, the rent includes fish), and one that is knitted and still on the needle, its windows eaten by moths.
+- Doormats on the floating spiral: WELCOME, WELCOME, STILL WELCOME, GO HOME, OH. IT'S YOU. Outside the west wall a blown-up somebody is a hot air balloon ("Feeling Full?").
+- The north wall is glass from the west corner to x -4, the west wall all the way.
+- Scene: `scenes/levels/vertigo_terraces.tscn`.
+- Speed (1080p, hidden window): 0.5 to 1.3 ms more a frame than the squares, 4.5 ms in all at worst (on top of the spiral). Loading: 7 to 11 ms more to build, and more files to read. The end of that reading fell in the frame VERTIGO is built in (about 390 ms); the swap now comes a frame later (205 to 239 ms), a test checks it.
+
 ## Still open
-- What the other parts are: the offices, the terraces with the air columns, the tall towers, the spire, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
+- What the other parts are: the offices, the tall towers, the dig, the spire, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
 - What floats outside, behind the glass.

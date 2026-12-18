@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/city/street.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/houses = PackedVector4Array(-30, -30, 8, 6, -30, -52, 8, 15, -30, -74, 8, 9, -52, -30, 8, 15, -52, -52, 8, 12, -52, -74, 8, 12, -74, -30, 8, 9, -74, -52, 8, 15, -74, -74, 8, 15)
+shader_parameter/glows = PackedColorArray(1, 0.5, 0.1, 1, 0.1, 0.8, 0.62, 1, 1, 0.2, 0.44, 1, 1, 0.46, 0.07, 1, 0.5, 0.85, 0.08, 1, 0.08, 0.72, 0.85, 1, 0.28, 0.85, 0.16, 1, 0.1, 0.62, 0.95, 1, 1, 0.5, 0.1, 1)
