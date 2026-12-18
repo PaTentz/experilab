@@ -1556,19 +1556,19 @@ func _aims_at() -> Vector3:
 	return _aim_of(move, _acts_in()) if def.aims_ahead > 0.0 and move != null else target.global_position
 
 
-# The same, for its body to turn to: how far ahead of you that is, evened out. A dash looks as if you'd go on like that
+# The same, for its body to turn to: how far ahead of you that is, without its jumps. A dash looks as if you'd go on like that
 # for half a second: the point jumps right round it and back, and it would turn after it.
 func _faces_at(delta: float) -> Vector3:
 	var at := _aims_at()
 	if def.turn_ease <= 0.0 or target == null or not is_instance_valid(target) or (move != null and _charge_speed(move.id) > 0.0):   # (a charge has to be exact: it goes where it meets you)
 		return at
 	var ahead := at - target.global_position
-	_ahead_of_you = ahead if Engine.get_physics_frames() - _ahead_tick > 1 else _ahead_of_you.lerp(ahead, 1.0 - exp(-delta / AHEAD_OVER))
+	_ahead_of_you = ahead if Engine.get_physics_frames() - _ahead_tick > 1 else _ahead_of_you.move_toward(ahead, maxf(_dist(), 1.0) * AHEAD_MOVES * delta)
 	_ahead_tick = Engine.get_physics_frames()
 	return target.global_position + _ahead_of_you
 
 
-const AHEAD_OVER := 0.12   ## how far ahead of you it looks is evened out over this long (seconds)
+const AHEAD_MOVES := 9.0   ## the point it turns to moves over you no faster than this, m/s for every metre you're off: keep running and it's exact, a dash hardly turns it
 var _ahead_of_you := Vector3.ZERO
 var _ahead_tick := -10
 
