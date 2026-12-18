@@ -1330,3 +1330,12 @@ boss :D" **Decided:** it isn't made easier; a boss can take days or weeks, as lo
 have missed). Dash: it cuts where the dash ends. Jump: where you land. Slide: the blade up through the floor ahead of you. It needs a moment to see it, doesn't do it
 every time, and never reads your buttons. Built (docs/boss_kit.md, 5j). **To find out by playing:** how often is right (Answer Chance, 0.6), and if it's too much
 together with the flying cuts. Still not in: the cage, the line, the big cut, the rally.
+
+**User, after playing it with the answers to your dodges:** "look i played the boss. if you try to read its attacks and play carfully, you die. its really hard, if you play
+mindlessly, and just spam dash attack dash attack, you kill him easily. so its quite the oppoiste effect of what i wanted"
+**The recordings (12 fights, 1 won, in 22 s):** the win had 19 dashes, 21 sword hits and no perfect guard; it took 255 damage and healed 239 back by hitting. 11 of its 21 hits
+landed while the boss was in a red swing: the long wind-up is free time to hit it. After the 6 perfect guards of that session the user did 1.3 damage on average; one dash cut does 3.
+**Why:** the sword's damage is speed. One dash = full power and up to 30 health back; after a parry you stand still, so even the doubled cut does about 1. Claude's own limit on the
+rip (3 at most) made the parry worth even less.
+**Claude's pick (nothing agreed):** answering its attack right is what hurts it. 1. A parry, or a dodge of a red swing at the last moment, really opens it, and your next cut is a big
+one however slow you are (about 9 of its 60). 2. It's a swordfighter: keep using the same dash cut and it parries you, clearly shown. Healing by hitting stays as it is. 1 before 2.
