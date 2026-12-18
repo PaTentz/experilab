@@ -1292,3 +1292,8 @@ back, keeping up with you. No wardrobe, phases, fall or rally yet. F1 > PLAY lis
 never came. 331 damage taken, 245 of it healed back (199 by hitting back after being hit). 34 dashes, 3 perfect guards; 15 health left three times.
 **Claude's reading (nothing agreed):** its learning made it easier: you dodged, so it used more of the swings you can parry. And up close the flying cut
 is shut out. The push: both fixed, and the agreed one that isn't in yet, it reads your dash and the next swing comes where you land.
+**User:** "i was mostly "testing" to be honest. it seemed like an easy fight in my recording, but in reality it was even easier than that."
+**Claude's new pick (nothing agreed), instead of small fixes:** never one thing at a time. Today it does one attack, you answer it, then the next (one
+every 0.8 to 0.9 s). Instead every swing lets its cut go (agreed before: "its cuts fly at you in the shape of the swing") and it comes in behind its
+own cut. Inside a string the next swing starts from where the last one ended, about twice as fast. At most two things at once, each still
+readable, and one good move can always answer both.
