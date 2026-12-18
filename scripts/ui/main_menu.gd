@@ -5,6 +5,7 @@ extends Control
 ## Its layout is the scene (scenes/ui/main_menu.tscn); launch options live in launch_options.gd.
 
 const GAME := "res://scenes/main.tscn"
+const StartupLog := preload("res://scripts/autoload/startup_log.gd")
 
 var dry_run := false          ## tests: play() picks the mode but doesn't load the game
 var play_button: Button
@@ -30,13 +31,16 @@ func _ready() -> void:
 	if Net.last_message != "":   # why the last online session ended or failed
 		net_line.text = Net.last_message
 		Net.last_message = ""
+	StartupLog.step("menu: buttons wired")
 	if not OS.get_cmdline_user_args().is_empty():
 		LaunchOptions.run(self)   # (--autoplay, --host / --join and the online test bots: launch_options.gd)
 	# Load the game scene on a thread now, so picking a fight doesn't wait for it.
 	if ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_request(GAME)
+		StartupLog.reading(GAME)
 		Transition.wait_for_read(GAME)
 	Run.warm_mode(Modes.VERTIGO)   # (and VERTIGO, where PLAY goes)
+	StartupLog.step("menu: ready")
 
 
 

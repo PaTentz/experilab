@@ -871,6 +871,9 @@ func _menu_scene_checks() -> void:
 func _look_checks() -> void:
 	await _lab_fits_checks()
 	await _lab_needs_checks()
+	var SL = load("res://scripts/autoload/startup_log.gd")
+	SL.step("test")
+	_check("startup log: off in scripted runs (--lab-defaults): nothing written into lab/startup", not SL._on and SL._path == "" and not DirAccess.dir_exists_absolute(SL.DIR), [SL._on, SL._path])
 	_menu_scene_checks()
 	var look = root.get_node("Look")
 	await _frames(2)

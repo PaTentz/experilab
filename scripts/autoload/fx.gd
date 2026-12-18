@@ -9,6 +9,7 @@ extends Node
 signal shake_requested(amount: float)
 
 const NORMAL_EXPLOSION_SHAKE := 0.35   ## explosion_shake as it comes (what shakes harder or softer on its own follows the setting from here)
+const StartupLog := preload("res://scripts/autoload/startup_log.gd")
 const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the HUD counter)
 
 @export_group("Feel")
@@ -1304,6 +1305,7 @@ func _track(list: Array, node: Node3D, cap: int) -> void:
 
 
 func _init() -> void:
+	StartupLog.begin()   # (the first autoload: from here every startup step is written down, startup_log.gd)
 	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 
 
