@@ -1051,10 +1051,11 @@ func _chain_hook_checks(player, g) -> void:
 	var sprays := func() -> int: return fx.world().get_children().filter(func(n) -> bool: return n is GPUParticles3D).size()
 	var before: int = sprays.call()
 	var threw: bool = g.fire()
-	await physics_frame
-	await process_frame
+	for i in 2:   # (the first one: the claw is still in the barrel)
+		await physics_frame
+		await process_frame
 	var out := [threw, gear.launcher.visible, gear.claw.visible, gear.chain.visible, gear.up >= 0.35, g._rope.visible or g._hook.visible]
-	_check("chain hook: thrown, the launcher, the chain and the claw are there at once, and the old rope isn't", out == [true, true, true, true, true, false], out)
+	_check("chain hook: thrown, the launcher, the chain and the claw are there within two frames, and the old rope isn't", out == [true, true, true, true, true, false], out)
 	var got: bool = await _until(func() -> bool: return g.is_pulling(), 60)
 	await process_frame
 	await process_frame

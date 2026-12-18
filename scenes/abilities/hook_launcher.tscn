@@ -1,41 +1,15 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/weapons/models/beveled_box.gd" id="box"]
 [ext_resource type="Material" path="res://assets/materials/weapons/gun_steel.tres" id="steel"]
-[ext_resource type="Material" path="res://assets/materials/weapons/black_iron.tres" id="iron"]
 [ext_resource type="Material" path="res://assets/materials/weapons/claw_steel.tres" id="claw"]
-[ext_resource type="Material" path="res://assets/materials/weapons/old_brass.tres" id="brass"]
 [ext_resource type="Material" path="res://assets/materials/weapons/grey_leather.tres" id="leather"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hook/drum.res" id="drum"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hook/barrel.res" id="barrel"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hook/cog.res" id="cog"]
-
-[sub_resource type="PrimitiveMesh" id="frame"]
-script = ExtResource("box")
-size = Vector3(0.112, 0.05, 0.27)
-bevel = 0.009
-
-[sub_resource type="PrimitiveMesh" id="cheek"]
-script = ExtResource("box")
-size = Vector3(0.014, 0.075, 0.12)
-bevel = 0.005
-
-[sub_resource type="PrimitiveMesh" id="block"]
-script = ExtResource("box")
-size = Vector3(0.1, 0.085, 0.05)
-bevel = 0.01
-
-[sub_resource type="PrimitiveMesh" id="grip"]
-script = ExtResource("box")
-size = Vector3(0.078, 0.15, 0.095)
-bevel = 0.013
-
-[sub_resource type="CylinderMesh" id="pipe"]
-top_radius = 0.013
-bottom_radius = 0.011
-height = 0.075
-radial_segments = 8
-rings = 1
+[ext_resource type="Material" path="res://assets/materials/weapons/hook_glow.tres" id="glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hook/reel.res" id="reel"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hook/reel_light.res" id="reel_light"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hook/shell.res" id="shell"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hook/rails.res" id="rails"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hook/rings.res" id="rings"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hook/fist.res" id="fist"]
 
 [sub_resource type="Gradient" id="puff_soft"]
 offsets = PackedFloat32Array(0, 0.45, 1)
@@ -103,72 +77,44 @@ gravity = Vector3(0, -6, 0)
 
 [node name="HookLauncher" type="Node3D"]
 
-[node name="Frame" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.085, -0.01)
+[node name="Shell" type="MeshInstance3D" parent="."]
 material_override = ExtResource("steel")
 cast_shadow = 0
-mesh = SubResource("frame")
+mesh = ExtResource("shell")
 
-[node name="CheekLeft" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.066, -0.035, 0)
-material_override = ExtResource("iron")
-cast_shadow = 0
-mesh = SubResource("cheek")
-
-[node name="CheekRight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.066, -0.035, 0)
-material_override = ExtResource("iron")
-cast_shadow = 0
-mesh = SubResource("cheek")
-
-[node name="Block" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.022, -0.125)
-material_override = ExtResource("steel")
-cast_shadow = 0
-mesh = SubResource("block")
-
-[node name="Barrel" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, -0.06)
+[node name="Rails" type="MeshInstance3D" parent="."]
 material_override = ExtResource("claw")
 cast_shadow = 0
-mesh = ExtResource("barrel")
+mesh = ExtResource("rails")
 
-[node name="Grip" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, 0, -0.175, 0.05)
+[node name="Rings" type="MeshInstance3D" parent="."]
+material_override = ExtResource("glow")
+cast_shadow = 0
+mesh = ExtResource("rings")
+
+[node name="Fist" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0.042)
 material_override = ExtResource("leather")
 cast_shadow = 0
-mesh = SubResource("grip")
-
-[node name="PipeLeft" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.82, -0.57, 0, 0.57, 0.82, -0.03, -0.035, 0.125)
-material_override = ExtResource("brass")
-cast_shadow = 0
-mesh = SubResource("pipe")
-
-[node name="PipeRight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.82, -0.57, 0, 0.57, 0.82, 0.03, -0.035, 0.125)
-material_override = ExtResource("brass")
-cast_shadow = 0
-mesh = SubResource("pipe")
+mesh = ExtResource("fist")
 
 [node name="Drum" type="Node3D" parent="."]
 
-[node name="Wound" type="MeshInstance3D" parent="Drum"]
+[node name="Reel" type="MeshInstance3D" parent="Drum"]
 material_override = ExtResource("steel")
 cast_shadow = 0
-mesh = ExtResource("drum")
+mesh = ExtResource("reel")
 
-[node name="Cog" type="MeshInstance3D" parent="Drum"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.082, 0, 0)
-material_override = ExtResource("brass")
+[node name="Light" type="MeshInstance3D" parent="Drum"]
+material_override = ExtResource("glow")
 cast_shadow = 0
-mesh = ExtResource("cog")
+mesh = ExtResource("reel_light")
 
 [node name="Mouth" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, -0.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.012, -0.33)
 
 [node name="Smoke" type="GPUParticles3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0.08)
 cast_shadow = 0
 emitting = false
 amount = 14
@@ -180,7 +126,7 @@ process_material = SubResource("puff_way")
 draw_pass_1 = SubResource("puff")
 
 [node name="Grind" type="GPUParticles3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, -0.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, -0.13)
 cast_shadow = 0
 emitting = false
 amount = 26

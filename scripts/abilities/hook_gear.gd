@@ -12,13 +12,13 @@ const CHAIN := preload("res://assets/materials/fx/hook_chain.tres")
 
 const REST := Vector3(-0.345, -0.275, -0.46)   ## where the launcher is held (its mouth is a hand further on)
 const DOWN := Vector3(-0.1, -0.4, 0.12)      ## from there to where it waits, off the screen
-const SCALE := 0.74          ## how big the launcher's scene is drawn
+const SCALE := 0.58          ## how big the launcher's scene is drawn
 const VIEW_FOV := 95.0       ## it's drawn with this field of view, so it never grows or shrinks with yours
 const UP_TIME := 0.07        ## seconds to come up
 const HANG_TIME := 0.16      ## ...to stay once the claw is back
 const DOWN_TIME := 0.2       ## ...and to go down
-const NEAR_LINK := 0.06      ## a link's length at your end, metres
-const LINK_GROW := 0.022     ## ...and how much longer for each metre further off
+const NEAR_LINK := 0.038      ## a link's length at your end, metres
+const LINK_GROW := 0.025     ## ...and how much longer for each metre further off
 const MOST_LINKS := 220
 const OPEN := 0.62           ## how far the fingers stand open as it flies (radians)
 const BITE := -0.12          ## ...and closed on something
@@ -36,6 +36,9 @@ var _drum: Node3D
 var _mouth: Node3D
 var _smoke: GPUParticles3D
 var _grind: GPUParticles3D
+var _lights: Array[GeometryInstance3D] = []   ## its lit rings and the slots in its reel (hook_glow.gdshader)
+var _power := 0.0            ## how bright they are
+var _run := 0.0              ## where the light on the rings is, 0..1
 var _ring: Node3D
 var _fingers: Array[Node3D] = []
 var _solid: Array[GeometryInstance3D] = []   ## everything that fades with the rope
@@ -72,6 +75,7 @@ func _ready() -> void:
 	_mouth = launcher.get_node("Mouth")
 	_smoke = launcher.get_node("Smoke")
 	_grind = launcher.get_node("Grind")
+	_lights = [launcher.get_node("Rings"), launcher.get_node("Drum/Light")]
 	claw = CLAW.instantiate()
 	claw.top_level = true
 	add_child(claw)
@@ -110,6 +114,8 @@ func _on_fired() -> void:
 	_kick = Vector2(0.0, 2.6)
 	_open = 0.0
 	_snap = 9.0
+	_power = 1.6
+	_run = 0.0
 
 
 func _on_bite() -> void:
@@ -117,6 +123,7 @@ func _on_bite() -> void:
 		return
 	_snap = 0.0
 	_kick.y -= 1.9   # (the chain goes tight: it's tugged forward)
+	_power = 1.6
 	bites += 1
 	var body := grapple.caught
 	var at := grapple.bite_point()
@@ -193,6 +200,12 @@ func _place_launcher(delta: float, out: bool) -> void:
 			Grapple.RETRACTING: spin = 38.0
 			Grapple.HOOKED: spin = clampf(grapple.player.velocity.dot((_end - cam.global_position).normalized()) * 0.9, -38.0, 38.0)
 	_drum.rotation.x = wrapf(_drum.rotation.x + spin * delta, -PI, PI)
+	# Its light runs along the rings with the chain: out as it flies, back to you as it pulls.
+	_power = lerpf(_power, 1.0 if reeling else 0.45, 1.0 - exp(-7.0 * delta))
+	_run = wrapf(_run - signf(spin) * minf(absf(spin) * 0.14, 4.5) * delta, 0.0, 1.0)
+	for l in _lights:
+		l.set_instance_shader_parameter(&"power", _power)
+		l.set_instance_shader_parameter(&"run", _run)
 	_smoke.amount_ratio = clampf(grapple.launcher_smoke, 0.0, 1.0)
 	_grind.amount_ratio = _smoke.amount_ratio
 	_smoke.emitting = reeling and grapple.launcher_smoke > 0.0

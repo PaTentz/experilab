@@ -7,6 +7,7 @@ extends SceneTree
 const OUT := "res://assets/models/hook/"
 
 var _st: SurfaceTool
+var _blue := 0.0   ## the vertex blue what's made now gets
 
 
 func _initialize() -> void:
@@ -20,15 +21,10 @@ func _initialize() -> void:
 	_start()
 	_hub()
 	_save("hub")
-	_start()
-	_drum()
-	_save("drum")
-	_start()
-	_barrel()
-	_save("barrel")
-	_start()
-	_cog(0.052, 0.012, 9)
-	_save("cog")
+	for part: String in ["reel", "reel_light", "shell", "rails", "rings", "fist"]:
+		_start()
+		call("_" + part)
+		_save(part)
 	quit()
 
 
@@ -55,7 +51,7 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, out: Vector3, wear: float, light :
 	else:
 		n = -n
 	for p: Vector3 in [a, b, c]:
-		_st.set_color(Color(wear, light, 0.0))
+		_st.set_color(Color(wear, light, _blue))
 		_st.set_normal(n.normalized())
 		_st.add_vertex(p)
 
@@ -159,49 +155,127 @@ func _hub() -> void:
 	_link(Transform3D(Basis.from_scale(Vector3(0.2, 0.2, 0.2)), Vector3(0.0, 0.0, 0.33)), 10)
 
 
-## The drum: round X, with the chain wound on it and teeth round its rims (so you see it turn).
-func _drum() -> void:
-	var turn := Basis(Vector3.UP, PI * 0.5)
-	_turned([[-0.045, 0.05], [0.045, 0.05]], 12, [0.1], 0.5, Transform3D(turn, Vector3.ZERO))
+## Round things along X: [x, radius] one after another.
+func _turned_x(way: Array, sides: int, wears: Array, light := 1.0) -> void:
+	_turned(way, sides, wears, light, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO))
+
+
+## A bar between places [middle, width, height], in the launcher's own space (its sides stay upright).
+func _bar(way: Array, cut := 0.22) -> void:
+	var rings := []
+	for e: Array in way:
+		var ring := PackedVector3Array()
+		for q in _section(e[1], e[2], minf(e[1], e[2]) * cut):
+			ring.append((e[0] as Vector3) + Vector3(q.x, q.y, 0.0))
+		rings.append(ring)
+	_skin(rings, [-1.0])
+
+
+## The closed reel the chain is wound up in: it turns round X, a groove round its middle.
+func _reel() -> void:
+	_turned_x([[-0.034, 0.016], [-0.031, 0.044], [-0.026, 0.057], [-0.019, 0.062], [-0.011, 0.062], [-0.008, 0.053], [0.008, 0.053], [0.011, 0.062], [0.019, 0.062], [0.026, 0.057], [0.031, 0.044], [0.034, 0.016]],
+		20, [0.1, 0.2, 0.9, 0.15, 0.9, 0.1, 0.9, 0.15, 0.9, 0.2, 0.1])
+
+
+## What's lit on the reel, so you see it turn: slots in its sides and dashes in its groove.
+func _reel_light() -> void:
 	for side: float in [-1.0, 1.0]:
-		_turned([[-0.006, 0.084], [-0.003, 0.088], [0.003, 0.088], [0.006, 0.084]], 16, [1.0, 0.4, 1.0], 1.0, Transform3D(turn, Vector3(side * 0.048, 0.0, 0.0)))
-		for i in 8:
-			var a := i * TAU / 8.0
+		for i in 5:
+			var a := i * TAU / 5.0
 			var out := Vector3(0.0, cos(a), sin(a))
 			var along := Vector3(0.0, -sin(a), cos(a))
-			var tooth := []
-			for e: Array in [[0.082, 0.022], [0.102, 0.013]]:
+			var slot := []
+			for e: Array in [[0.022, 0.005], [0.041, 0.013]]:
 				var ring := PackedVector3Array()
-				for q in _section(0.011, e[1], 0.002):
-					ring.append(Vector3(side * 0.048, 0.0, 0.0) + out * e[0] + Vector3.RIGHT * q.x + along * q.y)
-				tooth.append(ring)
-			_skin(tooth, [-1.0])
-	for row in 3:
-		for i in 11:
-			var a := (i + row * 0.33) * TAU / 11.0
-			var out := Vector3(0.0, cos(a), sin(a))
-			var along := Vector3(0.0, -sin(a), cos(a))
-			var b := Basis(along.cross(out), out, along) if i % 2 == 0 else Basis(out, out.cross(along).normalized(), along)
-			_link(Transform3D(b.scaled_local(Vector3.ONE * 0.037), Vector3((row - 1) * 0.028, 0.0, 0.0) + out * 0.063), 8)
-
-
-## What the claw and the chain come out of: a short eight-sided barrel, wider at its mouth, dark inside. Mouth at Z -0.3.
-func _barrel() -> void:
-	_turned([[-0.06, 0.03], [-0.07, 0.042], [-0.15, 0.042], [-0.155, 0.05], [-0.18, 0.05], [-0.185, 0.04], [-0.25, 0.04], [-0.295, 0.056], [-0.3, 0.05]], 8, [0.9, 0.1, 1.0, 0.2, 1.0, 0.1, 0.35, 1.0])
-	_turned([[-0.3001, 0.044], [-0.3002, 0.001]], 8, [0.0], 0.0)
-
-
-func _cog(r: float, thick: float, teeth: int) -> void:
-	var turn := Basis(Vector3.UP, PI * 0.5)
-	_turned([[-thick * 0.5, r * 0.8], [thick * 0.5, r * 0.8]], 18, [0.5], 1.0, Transform3D(turn, Vector3.ZERO))
-	for i in teeth:
-		var a := i * TAU / teeth
-		var out := Vector3(0.0, cos(a), sin(a))
-		var along := Vector3(0.0, -sin(a), cos(a))
-		var tooth := []
-		for e: Array in [[r * 0.72, r * 0.42], [r, r * 0.24]]:
+				for q in _section(0.004, e[1], 0.0006):
+					ring.append(Vector3(side * 0.0335, 0.0, 0.0) + out * e[0] + Vector3.RIGHT * q.x + along * q.y)
+				slot.append(ring)
+			_skin(slot, [0.0])
+	for i in 10:
+		var a := i * TAU / 10.0
+		var dash := []
+		for da: float in [-0.16, 0.16]:
+			var out := Vector3(0.0, cos(a + da), sin(a + da))
 			var ring := PackedVector3Array()
-			for q in _section(thick, e[1], thick * 0.2):
-				ring.append(out * e[0] + Vector3.RIGHT * q.x + along * q.y)
-			tooth.append(ring)
-		_skin(tooth, [-1.0])
+			for q in _section(0.008, 0.003, 0.0006):
+				ring.append(out * (0.0535 + q.y) + Vector3.RIGHT * q.x)
+			dash.append(ring)
+		_skin(dash, [0.0])
+
+
+## The body: a guard round the back and the bottom of the reel, a strut to its axle on each side, and the block its rails grow out of.
+func _shell() -> void:
+	var rings := []
+	for i in 12:
+		var a := deg_to_rad(lerpf(38.0, 262.0, i / 11.0))
+		var out := Vector3(0.0, cos(a), sin(a))
+		var thick := lerpf(0.008, 0.018, sin(PI * i / 11.0))
+		var wide := lerpf(0.05, 0.078, sin(PI * i / 11.0))
+		var ring := PackedVector3Array()
+		for q in _section(wide, thick, 0.003):
+			ring.append(out * (0.068 + thick * 0.5 + q.y) + Vector3.RIGHT * q.x)
+		rings.append(ring)
+	_skin(rings, [-1.0])
+	for side: float in [-1.0, 1.0]:
+		_bar([[Vector3(side * 0.037, 0.008, -0.012), 0.007, 0.018], [Vector3(side * 0.038, -0.022, 0.026), 0.008, 0.016], [Vector3(side * 0.036, -0.052, 0.062), 0.008, 0.02]], 0.3)
+	_bar([[Vector3(0.0, -0.088, 0.055), 0.044, 0.03], [Vector3(0.0, -0.086, 0.02), 0.056, 0.04], [Vector3(0.0, -0.062, -0.04), 0.07, 0.044], [Vector3(0.0, -0.035, -0.095), 0.078, 0.05], [Vector3(0.0, -0.014, -0.13), 0.07, 0.046], [Vector3(0.0, -0.012, -0.142), 0.05, 0.036]])
+
+
+## The two rails the chain runs between, and the dark collars that hold the lit rings. They open out a little at the mouth.
+func _rails() -> void:
+	for side: float in [-1.0, 1.0]:
+		_bar([[Vector3(side * 0.041, -0.012, -0.09), 0.016, 0.036], [Vector3(side * 0.041, -0.012, -0.2), 0.012, 0.03], [Vector3(side * 0.04, -0.012, -0.31), 0.01, 0.022],
+			[Vector3(side * 0.046, -0.012, -0.345), 0.009, 0.02], [Vector3(side * 0.053, -0.012, -0.375), 0.004, 0.008]])
+	for i in 4:
+		_hoop(-0.165 - i * 0.046, 0.0335, 0.0405, 0.011, 0.2, 0.0)
+
+
+func _rings() -> void:
+	for i in 4:
+		_hoop(-0.178 - i * 0.046, 0.032, 0.0385, 0.007, 1.0, (i + 0.5) / 4.0)
+	var line := []   # (and a thin line round the back of the guard: it only glows)
+	for i in 10:
+		var a := deg_to_rad(lerpf(52.0, 205.0, i / 9.0))
+		var out := Vector3(0.0, cos(a), sin(a))
+		var thick := lerpf(0.008, 0.018, sin(PI * (rad_to_deg(a) - 38.0) / 224.0))
+		var ring := PackedVector3Array()
+		for q in _section(0.006, 0.004, 0.0008):
+			ring.append(out * (0.068 + thick + q.y) + Vector3.RIGHT * q.x)
+		line.append(ring)
+	_skin(line, [0.0])
+
+
+## The hand that holds it, in a glove: four fingers round the grip, the thumb over them.
+func _fist() -> void:
+	var lean := Basis(Vector3.RIGHT, 0.26)
+	for i in 4:
+		var at := lean * Vector3(0.0, -0.012 - i * 0.0205, -0.004 * absf(i - 1.0))
+		var wide := 0.052 - 0.003 * i
+		var finger := []
+		for e: Array in [[-0.5, 0.013, 0.036], [-0.36, 0.02, 0.05], [0.0, 0.0215, 0.056], [0.36, 0.02, 0.05], [0.5, 0.013, 0.036]]:
+			var ring := PackedVector3Array()
+			for q in _section(e[2], e[1], 0.0055):
+				ring.append(at + lean * Vector3(e[0] * wide, q.y, q.x))
+			finger.append(ring)
+		_skin(finger, [0.5, 0.15, 0.15, 0.5])
+	var thumb := []
+	for e: Array in [[Vector3(0.026, -0.03, 0.022), 0.014], [Vector3(0.033, -0.016, 0.004), 0.018], [Vector3(0.031, -0.008, -0.022), 0.016], [Vector3(0.028, -0.008, -0.036), 0.009]]:
+		var ring := PackedVector3Array()
+		for q in _section(e[1], e[1], e[1] * 0.25):
+			ring.append(lean * ((e[0] as Vector3) + Vector3(q.x, q.y, 0.0)))
+		thumb.append(ring)
+	_skin(thumb, [0.3])
+
+
+## A six-sided hoop round the chain's way at `z`. `b`: the vertex blue it gets (the light's shader reads it).
+func _hoop(z: float, inside: float, outside: float, wide: float, red: float, b: float) -> void:
+	var loop := []
+	for i in 6:
+		var d := Vector2.from_angle(i * TAU / 6.0)
+		var ring := PackedVector3Array()
+		for q: Vector2 in [Vector2(outside, -0.5), Vector2(outside, 0.5), Vector2(inside, 0.5), Vector2(inside, -0.5)]:
+			ring.append(Vector3(d.x * q.x, d.y * q.x - 0.012, z + q.y * wide))
+		loop.append(ring)
+	_blue = b
+	_skin(loop, [red], true)
+	_blue = 0.0
