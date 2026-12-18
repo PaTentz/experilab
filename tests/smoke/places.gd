@@ -315,7 +315,7 @@ func _vertigo_city_checks(lvl) -> void:
 	var look = lvl.get_node("VertigoCity")
 	var covers: Array = look.find_children("*", "CityCover", true, false)
 	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
-	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 25 and idle.is_empty(), [covers.size(), idle])
+	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 36 and idle.is_empty(), [covers.size(), idle])
 	# Only the look. Each building (x, height, z): its block is still there, a ray down its middle meets
 	# the roof, one from the street north of it its wall.
 	var wrong := []
@@ -327,11 +327,39 @@ func _vertigo_city_checks(lvl) -> void:
 		var side := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(b.x, 1.0, b.z - 10.0), Vector3(b.x, 1.0, b.z), 1))
 		if blocks != 1 or absf(down.get("position", Vector3.ZERO).y - b.y) > 0.1 or absf(side.get("position", Vector3.ZERO).z - b.z + 8.0) > 0.1:
 			wrong.append([b, blocks, down.get("position"), side.get("position")])
+	# The lava spa: decks (x, top, z), a soap bar and a block in the lava from above, a mural from its side.
+	for at: Vector3 in [Vector3(30, 15, 48), Vector3(52, 18, 48), Vector3(74, 12, 26), Vector3(74, 6, 70), Vector3(67, 30, 67), Vector3(34.5, 25, 41.8), Vector3(63, 1.5, 85)]:
+		var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1, 0), at - Vector3(0, 1, 0), 1))
+		if absf(top.get("position", Vector3.ZERO).y - at.y) > 0.1:
+			wrong.append([at, top.get("position")])
+	for z: float in [32.0, 48.0]:
+		var mural := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(60.5, 3, z), Vector3(63, 3, z), 1))
+		if absf(mural.get("position", Vector3.ZERO).x - 62.6) > 0.1:
+			wrong.append(["mural", z, mural.get("position")])
+	# Nobody in the baths can be stood on or shot: the look has nothing solid in it.
+	var solid: Array = look.find_children("*", "CollisionObject3D", true, false)
 	var glass := []
-	for ray in [[Vector3(-85, 20, 63), Vector3(-99, 20, 63)], [Vector3(-85, 30, 25), Vector3(-99, 30, 25)], [Vector3(-63, 20, 85), Vector3(-63, 20, 99)]]:
+	for ray in [[Vector3(-85, 20, 63), Vector3(-99, 20, 63)], [Vector3(-85, 30, 25), Vector3(-99, 30, 25)], [Vector3(-63, 20, 85), Vector3(-63, 20, 99)],
+			[Vector3(50, 45, 85), Vector3(50, 45, 99)], [Vector3(85, 45, 50), Vector3(99, 45, 50)]]:
 		glass.append(space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[0], ray[1], 1)).get("position", Vector3.ZERO))
-	_check("city look: the nine buildings and the glass walls are solid where the squares were", wrong.is_empty() \
-		and absf(glass[0].x + 90.0) < 0.1 and absf(glass[1].x + 90.0) < 0.1 and absf(glass[2].z - 88.0) < 0.1, [wrong, glass])
+	_check("city look: the nine buildings, the lava spa and the glass walls are solid where the squares were, and nothing else is", wrong.is_empty() and solid.is_empty() \
+		and absf(glass[0].x + 90.0) < 0.1 and absf(glass[1].x + 90.0) < 0.1 and absf(glass[2].z - 88.0) < 0.1 \
+		and absf(glass[3].z - 88.0) < 0.1 and absf(glass[4].x - 90.0) < 0.1, [wrong, glass, solid])
+	# A block that two covers touch is taken whole: nothing of the old south wall is still drawn behind its
+	# glass (it was: the east glass, which cuts, only touched its end).
+	var wall: Array = lvl.parts.filter(func(p): return p["xf"].origin.distance_to(Vector3(64, 35, 88.5)) < 1.0)
+	var behind := 0
+	var drawn := 0
+	for m: MeshInstance3D in lvl.find_children("*", "MeshInstance3D", true, false):
+		if wall.size() != 1 or look.is_ancestor_of(m) or look._squares.is_ancestor_of(m) or m.mesh == null:
+			continue
+		for s in m.mesh.get_surface_count():
+			if m.get_active_material(s) != wall[0]["mat"]:
+				continue
+			drawn += 1
+			for v: Vector3 in m.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				behind += int((m.global_transform * v).distance_to(Vector3(37, 70, 89)) < 0.1)
+	_check("city look: the south wall isn't drawn a second time behind its glass", wall.size() == 1 and drawn > 0 and behind == 0, [wall.size(), drawn, behind])
 	# The switch: one or the other, never both or neither; what's off doesn't run.
 	var squares = look._squares
 	var ship = look.get_node("Corner/Outside/Fish")

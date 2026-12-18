@@ -1,0 +1,812 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/city/city_cover.gd" id="city_cover"]
+[ext_resource type="Script" path="res://scripts/levels/city/city_sign.gd" id="city_sign"]
+[ext_resource type="Script" path="res://scripts/levels/city/drifter.gd" id="drifter"]
+[ext_resource type="Resource" path="res://resources/surfaces/wall.tres" id="s_wall"]
+[ext_resource type="Resource" path="res://resources/surfaces/floor.tres" id="s_floor"]
+[ext_resource type="Resource" path="res://resources/surfaces/sky.tres" id="s_sky"]
+[ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="s_block"]
+[ext_resource type="Resource" path="res://resources/surfaces/steel.tres" id="s_steel"]
+[ext_resource type="Resource" path="res://resources/surfaces/hook.tres" id="s_hook"]
+[ext_resource type="Material" path="res://assets/materials/city/bath_deck.tres" id="m_bath_deck"]
+[ext_resource type="Material" path="res://assets/materials/city/bath_mural.tres" id="m_bath_mural"]
+[ext_resource type="Material" path="res://assets/materials/city/soap.tres" id="m_soap"]
+[ext_resource type="Material" path="res://assets/materials/city/bath_thing.tres" id="m_bath_thing"]
+[ext_resource type="Material" path="res://assets/materials/city/far_bather.tres" id="m_far_bather"]
+[ext_resource type="Material" path="res://assets/materials/city/ledge.tres" id="m_ledge"]
+[ext_resource type="Material" path="res://assets/materials/city/roof_frame.tres" id="m_roof_frame"]
+[ext_resource type="Material" path="res://assets/materials/city/hook_beam.tres" id="m_hook_beam"]
+[ext_resource type="Material" path="res://assets/materials/city/street.tres" id="m_street"]
+[ext_resource type="Material" path="res://assets/materials/city/glass_wall.tres" id="m_glass_wall"]
+[ext_resource type="Material" path="res://assets/materials/city/glass_pane.tres" id="m_glass_pane"]
+[ext_resource type="Material" path="res://assets/materials/city/steam_amber.tres" id="m_steam_amber"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/bathers.res" id="a_bathers"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/duck.res" id="a_duck"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/bath_lanterns.res" id="a_bath_lanterns"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/giant_bather.res" id="a_giant_bather"]
+[ext_resource type="FontFile" path="res://assets/fonts/LobsterTwo-Bold.ttf" id="f_neon"]
+[ext_resource type="FontFile" path="res://assets/fonts/AnonymousPro-Bold.ttf" id="f_plain"]
+
+[sub_resource type="QuadMesh" id="steam"]
+size = Vector2(4.5, 6)
+center_offset = Vector3(0, 3, 0)
+
+[node name="VertigoLavaSpa" type="Node3D"]
+
+[node name="Covers" type="Node3D" parent="."]
+
+[node name="Decks" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 0, 54.5)
+script = ExtResource("city_cover")
+size = Vector3(70, 23, 67)
+instead_of = ExtResource("s_steel")
+material = ExtResource("m_bath_deck")
+
+[node name="Deck on top" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 29, 63)
+script = ExtResource("city_cover")
+size = Vector3(10, 2, 10)
+instead_of = ExtResource("s_steel")
+material = ExtResource("m_bath_deck")
+
+[node name="Crane low" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 24.8, 41)
+script = ExtResource("city_cover")
+size = Vector3(80, 1.5, 45)
+instead_of = ExtResource("s_steel")
+material = ExtResource("m_roof_frame")
+
+[node name="Crane high" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 34.8, 48)
+script = ExtResource("city_cover")
+size = Vector3(10, 1.5, 60)
+instead_of = ExtResource("s_steel")
+material = ExtResource("m_roof_frame")
+
+[node name="Hook posts" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 0, 56)
+script = ExtResource("city_cover")
+size = Vector3(46, 36, 46)
+instead_of = ExtResource("s_hook")
+material = ExtResource("m_hook_beam")
+
+[node name="Soap" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 22, 56)
+script = ExtResource("city_cover")
+size = Vector3(40, 14, 40)
+instead_of = ExtResource("s_block")
+material = ExtResource("m_soap")
+
+[node name="Murals" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0, 41)
+script = ExtResource("city_cover")
+size = Vector3(2, 9, 32)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_bath_mural")
+
+[node name="Glass south" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 0, 88.5)
+script = ExtResource("city_cover")
+size = Vector3(54.2, 70.1, 1.2)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_glass_wall")
+over = ExtResource("m_glass_pane")
+
+[node name="Glass east" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90.5, 0, 52.5)
+script = ExtResource("city_cover")
+size = Vector3(1.2, 70.1, 71)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_glass_wall")
+over = ExtResource("m_glass_pane")
+cut = true
+
+[node name="Street" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, -1.1, 20.5)
+script = ExtResource("city_cover")
+size = Vector3(66, 1.2, 7)
+instead_of = ExtResource("s_floor")
+material = ExtResource("m_street")
+cut = true
+
+[node name="Sky steps" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 26, 23.5)
+script = ExtResource("city_cover")
+size = Vector3(28, 6, 28)
+instead_of = ExtResource("s_sky")
+material = ExtResource("m_ledge")
+
+[node name="Signs" type="Node3D" parent="."]
+
+[node name="Lava Spa west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 22.88, 13.3, 52)
+script = ExtResource("city_sign")
+text = "Lava Spa"
+color = Color(1, 0.14, 0.42, 1)
+letter_height = 2.3
+board = Vector2(0, 0)
+font = ExtResource("f_neon")
+light_range = 11.0
+
+[node name="Lava Spa north" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 52, 13.3, 22.88)
+script = ExtResource("city_sign")
+text = "Lava Spa"
+color = Color(1, 0.14, 0.42, 1)
+letter_height = 2.3
+board = Vector2(0, 0)
+font = ExtResource("f_neon")
+light_range = 11.0
+
+[node name="As long west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 22.88, 10.9, 52)
+script = ExtResource("city_sign")
+text = "STAY AS LONG AS YOU LAST"
+color = Color(1, 0.4, 0.04, 1)
+letter_height = 0.62
+board = Vector2(0, 0)
+font = ExtResource("f_plain")
+street_light = 0.0
+
+[node name="As long north" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 52, 11.0, 22.88)
+script = ExtResource("city_sign")
+text = "STAY AS LONG AS YOU LAST"
+color = Color(1, 0.4, 0.04, 1)
+letter_height = 0.62
+board = Vector2(0, 0)
+font = ExtResource("f_plain")
+street_light = 0.0
+
+[node name="No running 1" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 21.95, 3.5, 44.5)
+script = ExtResource("city_sign")
+text = "NO
+RUNNING"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.42
+board = Vector2(2.1, 1.0)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Shower" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 21.95, 3.5, 81.5)
+script = ExtResource("city_sign")
+text = "SHOWER
+BEFORE YOU
+MELT"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(2.2, 1.3)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="No running 2" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 43.95, 3.5, 59.5)
+script = ExtResource("city_sign")
+text = "NO
+RUNNING"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.42
+board = Vector2(2.1, 1.0)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Lost your skin" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 43.95, 3.5, 81.5)
+script = ExtResource("city_sign")
+text = "LOST YOUR SKIN?
+ASK AT THE DESK"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.34
+board = Vector2(3.1, 0.95)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Soak time" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 65.95, 3.5, 44.5)
+script = ExtResource("city_sign")
+text = "SOAK TIME:
+4 SECONDS"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(2.3, 0.95)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="No running 3" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 44.5, 3.5, 21.95)
+script = ExtResource("city_sign")
+text = "NO
+RUNNING"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.42
+board = Vector2(2.1, 1.0)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="The ducks" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 59.5, 3.5, 21.95)
+script = ExtResource("city_sign")
+text = "DO NOT FEED
+THE DUCKS"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(2.5, 0.95)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="No life" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 65.95, 3.5, 66.5)
+script = ExtResource("city_sign")
+text = "NO LIFEGUARD.
+NO LIFE."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(2.8, 0.95)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Painted 1" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 30, 15.02, 52)
+script = ExtResource("city_sign")
+text = "NO
+RUNNING"
+color = Color(0.75, 0.66, 0.46, 1)
+letter_height = 2.4
+board = Vector2(0, 0)
+font = ExtResource("f_plain")
+glow = 0.5
+street_light = 0.0
+
+[node name="Painted 2" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, 30, 6.02, 74)
+script = ExtResource("city_sign")
+text = "NO
+RUNNING"
+color = Color(0.75, 0.66, 0.46, 1)
+letter_height = 2.4
+board = Vector2(0, 0)
+font = ExtResource("f_plain")
+glow = 0.5
+street_light = 0.0
+
+[node name="Painted 3" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 52, 18.02, 52)
+script = ExtResource("city_sign")
+text = "NO
+RUNNING"
+color = Color(0.75, 0.66, 0.46, 1)
+letter_height = 2.4
+board = Vector2(0, 0)
+font = ExtResource("f_plain")
+glow = 0.5
+street_light = 0.0
+
+[node name="Painted 4" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 74, 12.02, 30)
+script = ExtResource("city_sign")
+text = "NO
+RUNNING"
+color = Color(0.75, 0.66, 0.46, 1)
+letter_height = 2.4
+board = Vector2(0, 0)
+font = ExtResource("f_plain")
+glow = 0.5
+street_light = 0.0
+
+[node name="Soap A west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 32.97, 23.75, 41)
+script = ExtResource("city_sign")
+text = "Soap"
+color = Color(0.30, 0.03, 0.12, 1)
+letter_height = 1.35
+board = Vector2(0, 0)
+font = ExtResource("f_neon")
+glow = 0.9
+street_light = 0.0
+
+[node name="Do not drop A west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 32.97, 22.55, 41)
+script = ExtResource("city_sign")
+text = "DO NOT DROP"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.34
+board = Vector2(2.3, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Soap A south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 23.75, 42.53)
+script = ExtResource("city_sign")
+text = "Soap"
+color = Color(0.30, 0.03, 0.12, 1)
+letter_height = 1.35
+board = Vector2(0, 0)
+font = ExtResource("f_neon")
+glow = 0.9
+street_light = 0.0
+
+[node name="Do not drop A south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 22.55, 42.53)
+script = ExtResource("city_sign")
+text = "DO NOT DROP"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.34
+board = Vector2(2.3, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Soap A north" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 34.5, 23.75, 39.47)
+script = ExtResource("city_sign")
+text = "Soap"
+color = Color(0.30, 0.03, 0.12, 1)
+letter_height = 1.35
+board = Vector2(0, 0)
+font = ExtResource("f_neon")
+glow = 0.9
+street_light = 0.0
+
+[node name="Do not drop A north" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 34.5, 22.55, 39.47)
+script = ExtResource("city_sign")
+text = "DO NOT DROP"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.34
+board = Vector2(2.3, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Soap A east" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 36.03, 23.75, 41)
+script = ExtResource("city_sign")
+text = "Soap"
+color = Color(0.30, 0.03, 0.12, 1)
+letter_height = 1.35
+board = Vector2(0, 0)
+font = ExtResource("f_neon")
+glow = 0.9
+street_light = 0.0
+
+[node name="Do not drop A east" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 36.03, 22.55, 41)
+script = ExtResource("city_sign")
+text = "DO NOT DROP"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.34
+board = Vector2(2.3, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Soap B west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 61.47, 33.75, 71.5)
+script = ExtResource("city_sign")
+text = "Soap"
+color = Color(0.30, 0.03, 0.12, 1)
+letter_height = 1.35
+board = Vector2(0, 0)
+font = ExtResource("f_neon")
+glow = 0.9
+street_light = 0.0
+
+[node name="Do not drop B west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 61.47, 32.55, 71.5)
+script = ExtResource("city_sign")
+text = "DO NOT DROP"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.34
+board = Vector2(2.3, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Soap B south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 33.75, 73.03)
+script = ExtResource("city_sign")
+text = "Soap"
+color = Color(0.30, 0.03, 0.12, 1)
+letter_height = 1.35
+board = Vector2(0, 0)
+font = ExtResource("f_neon")
+glow = 0.9
+street_light = 0.0
+
+[node name="Do not drop B south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 32.55, 73.03)
+script = ExtResource("city_sign")
+text = "DO NOT DROP"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.34
+board = Vector2(2.3, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Soap B north" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 63, 33.75, 69.97)
+script = ExtResource("city_sign")
+text = "Soap"
+color = Color(0.30, 0.03, 0.12, 1)
+letter_height = 1.35
+board = Vector2(0, 0)
+font = ExtResource("f_neon")
+glow = 0.9
+street_light = 0.0
+
+[node name="Do not drop B north" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 63, 32.55, 69.97)
+script = ExtResource("city_sign")
+text = "DO NOT DROP"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.34
+board = Vector2(2.3, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Soap B east" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 64.53, 33.75, 71.5)
+script = ExtResource("city_sign")
+text = "Soap"
+color = Color(0.30, 0.03, 0.12, 1)
+letter_height = 1.35
+board = Vector2(0, 0)
+font = ExtResource("f_neon")
+glow = 0.9
+street_light = 0.0
+
+[node name="Do not drop B east" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 64.53, 32.55, 71.5)
+script = ExtResource("city_sign")
+text = "DO NOT DROP"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.34
+board = Vector2(2.3, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="In the lava" type="Node3D" parent="."]
+
+[node name="Bathers" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_bathers")
+
+[node name="Lanterns" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_bath_lanterns")
+
+[node name="Duck 1" type="Node3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, -0.04, 62.5)
+script = ExtResource("drifter")
+radius = 1.3
+lap = 29.0
+start = 0.37
+bob = 0.04
+bob_time = 2.5
+
+[node name="Shape" type="MeshInstance3D" parent="In the lava/Duck 1"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_duck")
+
+[node name="Duck 2" type="Node3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, -0.04, 63)
+script = ExtResource("drifter")
+radius = 1.6
+lap = 32.0
+start = 0.74
+bob = 0.04
+bob_time = 2.5
+
+[node name="Shape" type="MeshInstance3D" parent="In the lava/Duck 2"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_duck")
+
+[node name="Duck 3" type="Node3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, -0.04, 41)
+script = ExtResource("drifter")
+radius = 1.6
+lap = 35.0
+start = 0.11
+bob = 0.04
+bob_time = 2.5
+
+[node name="Shape" type="MeshInstance3D" parent="In the lava/Duck 3"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_duck")
+
+[node name="Duck 4" type="Node3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, -0.04, 41)
+script = ExtResource("drifter")
+radius = 2
+lap = 38.0
+start = 0.48
+bob = 0.04
+bob_time = 2.5
+
+[node name="Shape" type="MeshInstance3D" parent="In the lava/Duck 4"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_duck")
+
+[node name="Duck 5" type="Node3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, -0.04, 63)
+script = ExtResource("drifter")
+radius = 2.2
+lap = 41.0
+start = 0.85
+bob = 0.04
+bob_time = 2.5
+
+[node name="Shape" type="MeshInstance3D" parent="In the lava/Duck 5"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_duck")
+
+[node name="Duck 6" type="Node3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, -0.04, 47)
+script = ExtResource("drifter")
+radius = 1.8
+lap = 44.0
+start = 0.22
+bob = 0.04
+bob_time = 2.5
+
+[node name="Shape" type="MeshInstance3D" parent="In the lava/Duck 6"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_duck")
+
+[node name="Duck 7" type="Node3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, -0.04, 69)
+script = ExtResource("drifter")
+radius = 1.6
+lap = 47.0
+start = 0.59
+bob = 0.04
+bob_time = 2.5
+
+[node name="Shape" type="MeshInstance3D" parent="In the lava/Duck 7"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_duck")
+
+[node name="Duck 8" type="Node3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, -0.04, 41)
+script = ExtResource("drifter")
+radius = 1.2
+lap = 50.0
+start = 0.96
+bob = 0.04
+bob_time = 2.5
+
+[node name="Shape" type="MeshInstance3D" parent="In the lava/Duck 8"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_duck")
+
+[node name="Duck 9" type="Node3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, -0.04, 40.5)
+script = ExtResource("drifter")
+radius = 1.5
+lap = 53.0
+start = 0.33
+bob = 0.04
+bob_time = 2.5
+
+[node name="Shape" type="MeshInstance3D" parent="In the lava/Duck 9"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_duck")
+
+[node name="Duck 10" type="Node3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, -0.04, 85)
+script = ExtResource("drifter")
+radius = 1.4
+lap = 56.0
+start = 0.7
+bob = 0.04
+bob_time = 2.5
+
+[node name="Shape" type="MeshInstance3D" parent="In the lava/Duck 10"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_duck")
+
+[node name="Duck 11" type="Node3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, -0.04, 63)
+script = ExtResource("drifter")
+radius = 1.5
+lap = 59.0
+start = 0.07
+bob = 0.04
+bob_time = 2.5
+
+[node name="Shape" type="MeshInstance3D" parent="In the lava/Duck 11"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
+material_override = ExtResource("m_bath_thing")
+cast_shadow = 0
+mesh = ExtResource("a_duck")
+
+[node name="Steam 1" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0.02, 84)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.29
+mesh = SubResource("steam")
+
+[node name="Steam 2" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 0.02, 84)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.58
+mesh = SubResource("steam")
+
+[node name="Steam 3" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88, 0.02, 50)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.87
+mesh = SubResource("steam")
+
+[node name="Steam 4" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88, 0.02, 70)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.16
+mesh = SubResource("steam")
+
+[node name="Steam 5" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0.02, 47)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.45
+mesh = SubResource("steam")
+
+[node name="Steam 6" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0.02, 80)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.74
+mesh = SubResource("steam")
+
+[node name="Steam 7" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0.02, 41)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.03
+mesh = SubResource("steam")
+
+[node name="Steam 8" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 0.02, 63)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.32
+mesh = SubResource("steam")
+
+[node name="Steam 9" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0.02, 63)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.61
+mesh = SubResource("steam")
+
+[node name="Steam 10" type="MeshInstance3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85, 0.02, 35)
+material_override = ExtResource("m_steam_amber")
+cast_shadow = 0
+instance_shader_parameters/shift = 0.9
+mesh = SubResource("steam")
+
+[node name="Glow 1" type="OmniLight3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 2.5, 63)
+light_color = Color(1, 0.42, 0.1, 1)
+light_energy = 1.8
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Glow 2" type="OmniLight3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 2.5, 41)
+light_color = Color(1, 0.42, 0.1, 1)
+light_energy = 1.8
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Glow 3" type="OmniLight3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 2.5, 63)
+light_color = Color(1, 0.42, 0.1, 1)
+light_energy = 1.8
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Glow 4" type="OmniLight3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 2.5, 74)
+light_color = Color(1, 0.42, 0.1, 1)
+light_energy = 1.8
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Glow 5" type="OmniLight3D" parent="In the lava"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85, 2.5, 45)
+light_color = Color(1, 0.42, 0.1, 1)
+light_energy = 1.8
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Outside" type="Node3D" parent="."]
+
+[node name="Giant" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 4, 52)
+script = ExtResource("drifter")
+bob = 1.5
+bob_time = 19.0
+
+[node name="Shape" type="MeshInstance3D" parent="Outside/Giant"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_far_bather")
+cast_shadow = 0
+mesh = ExtResource("a_giant_bather")
+
+[node name="Big duck" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 4, 150)
+script = ExtResource("drifter")
+bob = 1.2
+bob_time = 13.0
+
+[node name="Shape" type="MeshInstance3D" parent="Outside/Big duck"]
+transform = Transform3D(16, 0, 0, 0, 16, 0, 0, 0, 16, 0, 0, 0)
+material_override = ExtResource("m_far_bather")
+cast_shadow = 0
+mesh = ExtResource("a_duck")

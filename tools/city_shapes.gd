@@ -1,7 +1,7 @@
 extends SceneTree
 ## Makes the shapes of VERTIGO's city look (docs/vertigo_look.md) and saves them in assets/models/city/: the
-## tiny houses on the tiny people's building, and what floats outside the glass walls. Only looks: nothing here
-## is solid. Run it again after changing a number:
+## tiny houses on the tiny people's building, what floats outside the glass walls, and who sits in the
+## lava baths. Only looks: nothing here is solid. Run it again after changing a number:
 ##   Godot --headless --path . -s tools/city_shapes.gd -- --lab-defaults
 
 const OUT := "res://assets/models/city/"
@@ -22,6 +22,10 @@ func _initialize() -> void:
 	_upside_down()
 	_fish()
 	_tram()
+	_bathers()
+	_duck()
+	_lanterns()
+	_giant_bather()
 	quit()
 
 
@@ -338,3 +342,164 @@ func _tram() -> void:
 	for z: float in [-5.5, 5.5]:
 		_round(Vector3(0, -0.4, z), 0.30, Color(0, 0.1, 0, 1), 1.0, 10)
 	_save("tram_car", true)
+
+
+# ---------------------------------------------------------------- the lava baths (their colour = the colour it is, alpha 1 = it glows)
+
+const BONE := Color(0.62, 0.54, 0.38, 0)
+const TOWEL := Color(0.60, 0.56, 0.50, 0)
+const DARK := Color(0.01, 0.01, 0.012, 0)
+
+
+## A part of somebody, put where they sit: `xf` = them.
+func _limb(xf: Transform3D, points: Array, radii: Array, colour: Color, around := 7) -> void:
+	var there := PackedVector3Array()
+	for p: Vector3 in points:
+		there.append(xf * p)
+	_tube(there, PackedFloat32Array(radii), colour, around)
+
+
+func _ball(xf: Transform3D, at: Vector3, r: float, colour: Color, around := 10) -> void:
+	_round(xf * at, r * xf.basis.get_scale().x, colour, 1.0, around)
+
+
+## A folded towel on a head.
+func _towel(xf: Transform3D, at: Vector3, wide: float) -> void:
+	for i in 2:
+		_limb(xf, [at + Vector3(-wide, 0.035 + i * 0.06, 0), at + Vector3(-wide * 0.97, 0.035 + i * 0.06, 0), at + Vector3(wide * 0.97, 0.035 + i * 0.06, 0), at + Vector3(wide, 0.035 + i * 0.06, 0)], [0.01, 0.045, 0.045, 0.01], TOWEL if i == 0 else Color(0.05, 0.40, 0.38, 0), 8)
+
+
+## A glass with an umbrella in it.
+func _cocktail(xf: Transform3D, at: Vector3) -> void:
+	_limb(xf, [at, at + Vector3(0, 0.10, 0), at + Vector3(0, 0.22, 0)], [0.012, 0.015, 0.10], Color(0.05, 0.75, 0.45, 1), 9)
+	_limb(xf, [at + Vector3(0.02, 0.15, 0), at + Vector3(0.09, 0.36, 0)], [0.006, 0.006], BONE, 4)
+	_limb(xf, [at + Vector3(0.07, 0.31, 0), at + Vector3(0.095, 0.38, 0)], [0.11, 0.004], Color(0.85, 0.12, 0.40, 0), 9)
+
+
+## Here longer than they meant to: bones, leaning back with both arms on the edge behind them (their back: +Z).
+func _bony(xf: Transform3D, drink: bool) -> void:
+	_limb(xf, [Vector3(0, -0.3, -0.10), Vector3(0, 0.15, 0.02), Vector3(0, 0.52, 0.10), Vector3(0, 0.66, 0.08)], [0.04, 0.04, 0.04, 0.03], BONE)
+	for i in 4:   # ribs
+		var y := 0.08 + i * 0.11
+		var w := 0.15 + 0.03 * sin(i * 1.0)
+		for s: float in [-1.0, 1.0]:
+			_limb(xf, [Vector3(0, y + 0.05, 0.06), Vector3(w * s, y + 0.03, 0.03), Vector3(w * 0.95 * s, y - 0.02, -0.09), Vector3(0.03 * s, y - 0.03, -0.14)], [0.018, 0.02, 0.018, 0.014], BONE, 5)
+	for s: float in [-1.0, 1.0]:
+		_limb(xf, [Vector3(0, 0.53, 0.07), Vector3(0.21 * s, 0.53, 0.08), Vector3(0.45 * s, 0.50, 0.16), Vector3(0.70 * s, 0.55 if not drink or s < 0.0 else 0.78, 0.02)], [0.025, 0.04, 0.028, 0.03], BONE, 6)
+	_ball(xf, Vector3(0, 0.80, 0.07), 0.135, BONE, 12)
+	_limb(xf, [Vector3(0, 0.74, 0.0), Vector3(0, 0.68, -0.05)], [0.085, 0.06], BONE, 8)   # jaw
+	for s: float in [-1.0, 1.0]:
+		_ball(xf, Vector3(0.05 * s, 0.80, -0.045), 0.036, DARK, 7)
+	_towel(xf, Vector3(0, 0.91, 0.07), 0.13)
+	if drink:
+		_cocktail(xf, Vector3(0.71, 0.76, 0.0))
+
+
+## A local, all head: skin like a toad, three eyes shut with pleasure, two arms on the edge.
+func _toad(xf: Transform3D, skin: Color) -> void:
+	_limb(xf, [Vector3(0, -0.4, 0.05), Vector3(0, -0.05, 0.05), Vector3(0, 0.30, 0.05), Vector3(0, 0.62, 0.06), Vector3(0, 0.80, 0.07), Vector3(0, 0.86, 0.07)], [0.40, 0.46, 0.44, 0.36, 0.20, 0.01], skin, 14)
+	for i in 3:
+		_ball(xf, Vector3(-0.17 + 0.17 * i, 0.58, -0.24), 0.085, skin.lightened(0.25), 9)
+		_limb(xf, [Vector3(-0.24 + 0.17 * i, 0.565, -0.315), Vector3(-0.17 + 0.17 * i, 0.55, -0.335), Vector3(-0.10 + 0.17 * i, 0.565, -0.315)], [0.008, 0.012, 0.008], DARK, 5)
+	_limb(xf, [Vector3(-0.22, 0.36, -0.33), Vector3(0, 0.30, -0.40), Vector3(0.22, 0.36, -0.33)], [0.012, 0.02, 0.012], DARK, 5)
+	for s: float in [-1.0, 1.0]:
+		_limb(xf, [Vector3(0.36 * s, 0.22, 0.05), Vector3(0.68 * s, 0.30, 0.12), Vector3(0.90 * s, 0.42, 0.16), Vector3(0.98 * s, 0.40, 0.10)], [0.11, 0.09, 0.08, 0.02], skin, 8)
+	_towel(xf, Vector3(0, 0.83, 0.07), 0.20)
+
+
+## Two eyes on stalks and a snorkel: the rest is under.
+func _diver(xf: Transform3D) -> void:
+	var skin := Color(0.08, 0.30, 0.36, 0)
+	_ball(xf, Vector3(0, -0.05, 0), 0.26, skin, 12)
+	for s: float in [-1.0, 1.0]:
+		_limb(xf, [Vector3(0.08 * s, 0.1, 0), Vector3(0.14 * s, 0.34, 0), Vector3(0.13 * s, 0.48, -0.02)], [0.05, 0.035, 0.04], skin, 7)
+		_ball(xf, Vector3(0.13 * s, 0.53, -0.02), 0.10, Color(0.75, 0.68, 0.45, 0), 10)
+		_ball(xf, Vector3(0.13 * s, 0.53, -0.095), 0.045, DARK, 8)
+	_limb(xf, [Vector3(0.2, 0.0, -0.05), Vector3(0.30, 0.25, 0.05), Vector3(0.30, 0.66, 0.05)], [0.03, 0.03, 0.03], Color(0.9, 0.40, 0.03, 0), 7)
+
+
+## Everybody in the baths, sitting where nobody jumps: against the walls, the blocks and the posts.
+func _bathers() -> void:
+	_start(56)
+	var toads := [Color(0.10, 0.28, 0.08, 0), Color(0.30, 0.10, 0.30, 0), Color(0.34, 0.20, 0.06, 0)]
+	var i := 0
+	# x, z, which way their back is (degrees: 0 = south, 90 = east, 180 = north, 270 = west), what they are
+	for b: Array in [[47.0, 87.5, 0, "bony"], [49.0, 87.5, 0, "bony"], [54.5, 87.45, 0, "toad"], [69.5, 87.5, 0, "bony"], [79.5, 87.45, 0, "toad"],
+			[89.5, 34.5, 90, "bony"], [89.45, 47.0, 90, "toad"], [89.45, 49.6, 90, "toad"], [89.5, 52.5, 90, "bony"], [89.5, 68.5, 90, "bony"], [89.5, 79.0, 90, "bony"],
+			[41.0, 27.5, 0, "bony"], [43.6, 30.0, 270, "toad"], [59.9, 41.5, 90, "bony"], [39.0, 82.5, 0, "toad"], [28.0, 82.5, 0, "bony"], [62.0, 70.0, 0, "diver"], [42.0, 57.0, 0, "diver"],
+			[86.5, 56.0, 0, "diver"], [52.0, 64.0, 90, "diver"], [27.0, 63.5, 200, "diver"], [74.0, 41.0, 140, "diver"], [30.5, 41.5, 60, "diver"]]:
+		var size := 1.35 if b[3] == "bony" else 1.2
+		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(b[2])).scaled(Vector3.ONE * size), Vector3(b[0], 0.0, b[1]))
+		match b[3]:
+			"bony":
+				_bony(xf, i % 2 == 0)
+			"toad":
+				_toad(xf, toads[i % 3])
+			"diver":
+				_diver(xf)
+		i += 1
+	_save("bathers", true)
+
+
+## The duck, nose to -Z, one metre long.
+func _duck() -> void:
+	_start(57)
+	var yellow := Color(0.85, 0.50, 0.02, 0)
+	var me := Transform3D()
+	_limb(me, [Vector3(0, 0.12, -0.46), Vector3(0, 0.10, -0.38), Vector3(0, 0.12, -0.10), Vector3(0, 0.16, 0.20), Vector3(0, 0.27, 0.42), Vector3(0, 0.38, 0.54)], [0.02, 0.18, 0.30, 0.27, 0.13, 0.01], yellow, 16)
+	_round(Vector3(0, 0.56, -0.22), 0.22, yellow, 1.0, 16)
+	_limb(me, [Vector3(0, 0.53, -0.38), Vector3(0, 0.52, -0.50), Vector3(0, 0.53, -0.56)], [0.10, 0.08, 0.01], Color(0.95, 0.25, 0.02, 0), 10)
+	for s: float in [-1.0, 1.0]:
+		_round(Vector3(0.12 * s, 0.63, -0.385), 0.035, DARK, 1.0, 8)
+		_limb(me, [Vector3(0.25 * s, 0.20, -0.14), Vector3(0.31 * s, 0.22, 0.06), Vector3(0.27 * s, 0.32, 0.28)], [0.03, 0.10, 0.01], yellow.darkened(0.12), 8)
+	_save("duck", true)
+
+
+## Paper lanterns under the decks' edges. Each deck: its middle (x, z), how far out its edges are, how high its underside.
+func _lanterns() -> void:
+	_start(58)
+	var lights := [Color(1.0, 0.45, 0.06, 1), Color(1.0, 0.16, 0.44, 1), Color(1.0, 0.55, 0.12, 1), Color(0.05, 0.85, 0.50, 1)]
+	for d: Array in [[30, 30, 8.6], [30, 52, 14.6], [30, 74, 5.6], [52, 30, 14.6], [52, 52, 17.6], [52, 74, 8.6], [74, 30, 11.6], [74, 52, 14.6], [74, 74, 5.6]]:
+		for s in 4:
+			for k in 4:
+				var a := -5.1 + k * 3.4
+				var at := Vector3(a, 0, 6.8).rotated(Vector3.UP, s * PI * 0.5) + Vector3(d[0], d[2], d[1])
+				var low := 0.28 + 0.10 * (k % 2)
+				_tube(PackedVector3Array([at, at - Vector3(0, low, 0)]), PackedFloat32Array([0.012, 0.012]), DARK, 4)
+				var r := 0.20
+				_tube(PackedVector3Array([at - Vector3(0, low, 0), at - Vector3(0, low + 0.05, 0), at - Vector3(0, low + 0.22, 0), at - Vector3(0, low + 0.39, 0), at - Vector3(0, low + 0.44, 0)]),
+					PackedFloat32Array([0.02, r * 0.6, r, r * 0.6, 0.02]), lights[_rng.randi() % 4], 9)
+	_save("bath_lanterns", true)
+
+
+## Outside: somebody the size of a hill, in a tub that floats, with their own duck.
+func _giant_bather() -> void:
+	_start(59)
+	var tin := Color(0.10, 0.22, 0.22, 0)
+	var skin := Color(0.34, 0.14, 0.28, 0)
+	var far := Transform3D()
+	_lathe(Vector3.ZERO, PackedVector2Array([Vector2(0.1, -9), Vector2(9.0, -8.4), Vector2(14.5, -4.0), Vector2(16.5, 2.0), Vector2(17.6, 5.2), Vector2(18.8, 5.8), Vector2(18.8, 6.8), Vector2(17.0, 6.6), Vector2(16.2, 4.4)]), tin, 40)
+	_lathe(Vector3.ZERO, PackedVector2Array([Vector2(16.4, 4.6), Vector2(8.0, 4.9), Vector2(0.01, 5.0)]), Color(1.0, 0.33, 0.04, 1), 32)   # (their bath's the same)
+	for i in 4:   # its feet
+		var a := TAU * (i + 0.5) / 4.0
+		var out := Vector3(cos(a), 0, sin(a))
+		_limb(far, [out * 10.0 + Vector3(0, -7.0, 0), out * 13.5 + Vector3(0, -10.0, 0), out * 12.5 + Vector3(0, -13.0, 0), out * 15.0 + Vector3(0, -14.5, 0)], [2.2, 1.6, 1.1, 1.7], Color(0.45, 0.26, 0.05, 0), 10)
+	for a: float in [2.5, 2.9, 4.0, 5.6]:   # it spills
+		var out := Vector3(cos(a), 0, sin(a)) * 18.9
+		_limb(far, [out + Vector3(0, 6.6, 0), out + Vector3(0, 2.0, 0), out + Vector3(0, -6.0 - a * 2.0, 0)], [0.8, 0.45, 0.05], Color(1.0, 0.33, 0.04, 1), 7)
+	# them, looking west into the city (-X)
+	_limb(far, [Vector3(5, 0, 0), Vector3(5, 8, 0), Vector3(4.5, 15, 0), Vector3(3.5, 19, 0), Vector3(2.5, 23, 0), Vector3(2.2, 29, 0), Vector3(2.6, 33, 0), Vector3(2.8, 34.6, 0)], [11.5, 11.0, 8.5, 6.2, 7.8, 8.2, 5.0, 0.1], skin, 26)
+	for i in 3:
+		var z := -4.2 + i * 4.2
+		_round(Vector3(-5.0 + absf(z) * 0.22, 27.5 + (1.4 if i == 1 else 0.0), z), 1.9, Color(0.80, 0.70, 0.42, 0), 1.0, 16)
+		_round(Vector3(-6.4 + absf(z) * 0.24, 27.2 + (1.4 if i == 1 else 0.0), z), 0.85, DARK, 1.0, 12)
+	_limb(far, [Vector3(-3.9, 22.0, -4.2), Vector3(-5.6, 21.0, 0), Vector3(-3.9, 22.0, 4.2)], [0.25, 0.5, 0.25], DARK, 7)
+	for s: float in [-1.0, 1.0]:
+		_limb(far, [Vector3(4, 15, 7.5 * s), Vector3(1, 12, 13.0 * s), Vector3(-4, 8.6, 15.8 * s), Vector3(-8.5, 7.6, 15.6 * s), Vector3(-10.5, 5.0, 15.5 * s)], [3.0, 2.6, 2.1, 2.2, 0.3], skin, 14)
+	for i in 2:   # the towel
+		_limb(far, [Vector3(2.7, 34.2 + i * 1.9, -5.6), Vector3(2.7, 34.2 + i * 1.9, -5.3), Vector3(2.7, 34.2 + i * 1.9, 5.3), Vector3(2.7, 34.2 + i * 1.9, 5.6)], [0.4, 1.5, 1.5, 0.4], TOWEL if i == 0 else Color(0.05, 0.40, 0.38, 0), 12)
+	for i in 26:   # foam
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(10.0, 15.5)
+		_round(Vector3(cos(a) * r, 5.4 + _rng.randf() * 1.0, sin(a) * r), _rng.randf_range(0.8, 2.0), Color(0.55, 0.42, 0.46, 0), 1.0, 10)
+	_save("giant_bather", true)

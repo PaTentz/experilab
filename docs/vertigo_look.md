@@ -1,6 +1,6 @@
 # How VERTIGO looks: the talk
 
-Only the look. Built: the southwest quarter, from the corner to the spawn (2026-12-18). After the corner: "YES next part".
+Only the look. Built: the whole south side, from the corner past the spawn to the lava (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner".
 
 ## The user's words (2026-12-18)
 - "for the time being, we have vertigo as the main "place". and i want (for the time being) to make it look cooler (only visually). It's just different colored squares. I think we should "cover" it with something if possible."
@@ -35,6 +35,15 @@ Only the look. Built: the southwest quarter, from the corner to the spawn (2026-
 - Speed (1080p, hidden window, three runs): usually about 1 ms more a frame than the squares, about 4 ms in all; closest to the office wall costs most.
 - Found by looking: big smooth panes mirrored a light as a white spot, like a parry glint: keep glass rough (0.45 and up) and SPECULAR low. A light's color multiplied by itself turns orange into attack red.
 
+## Built: the lava corner, "Lava Spa" ("The lava corner")
+- A public bath house where the bath is the lava ("STAY AS LONG AS YOU LAST"). The scaffolds are tiled decks on legs that glow at the foot, with paper lanterns under them; NO RUNNING painted on four of them. The two loose walls are tile pictures, the two crane blocks bars of soap ("DO NOT DROP").
+- In the lava, against walls, blocks and posts: skeletons with a towel on the head and a cocktail, three-eyed toads, divers with a snorkel, rubber ducks. None of it is solid.
+- The south and east outer walls are iron and glass up to z 17. Outside: somebody the size of a hill in a floating tub, and a giant duck.
+- The lava's own look and settings are untouched.
+- Scene: `scenes/levels/vertigo_lava_spa.tscn`. Fixed in the shared code: a block two covers touch could be drawn twice, squares behind the glass (a test checks it).
+- Speed (1080p, hidden window, two runs): 0.3 to 1.3 ms more a frame than the squares, about 5 ms in all at worst (close to a tile picture).
+- Loading VERTIGO: the spa adds 4 to 10 ms to the frame it is built in; asking each cover's area once and building the old squares only when the switch is turned off saved about 11.
+
 ## Still open
-- What the other parts are: the lava corner, the offices, the terraces with the air columns, the tall towers, the spire, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
+- What the other parts are: the offices, the terraces with the air columns, the tall towers, the spire, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
 - What floats outside, behind the glass.

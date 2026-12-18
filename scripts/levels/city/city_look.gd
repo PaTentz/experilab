@@ -5,7 +5,8 @@ extends Node3D
 ## only there to look at. Lab > World > City look: off = the colored squares again, and none of this.
 ## The level calls cover() while it builds, before its blocks are drawn.
 
-var _squares: Node3D   ## the same blocks as they were, shown while the city look is off
+var _squares: Node3D   ## the same blocks as they were, shown while the city look is off (built the first time it is)
+var _plain := {}       ## what they're built from: material -> [size, where] each
 
 
 func _ready() -> void:
@@ -18,7 +19,11 @@ func cover(level: Greybox) -> void:
 	_squares.name = "Squares"
 	level.add_child(_squares)
 	var covers := find_children("*", "CityCover", true, false)
-	var plain := {}   # material -> SurfaceTool
+	var areas: Array[AABB] = []
+	var mats: Array[Material] = []   # what each one's for (null: everything)
+	for c: CityCover in covers:
+		areas.append(c.area(level))
+		mats.append(c.instead_of.look() if c.instead_of != null else null)
 	var new := {}     # cover -> arrays
 	for i: int in level._pending.duplicate():
 		var part: Dictionary = level.parts[i]
@@ -26,14 +31,16 @@ func cover(level: Greybox) -> void:
 		var box: Vector3 = part["size"]
 		var left: Array[AABB] = []   # what's still drawn as it was
 		var taken := false
-		for c: CityCover in covers:
-			if c.instead_of != null and c.instead_of.look() != part["mat"]:
+		for k in covers.size():
+			if mats[k] != null and mats[k] != part["mat"]:
 				continue
-			var area := c.area(level)
+			var c: CityCover = covers[k]
+			var area := areas[k]
 			if not c.cut:
-				if area.has_point(xf.origin):
-					_take(c, new, plain, xf, box, part["mat"], float(i))
+				if not taken and area.has_point(xf.origin):
+					_take(c, new, xf, box, part["mat"], float(i))
 					taken = true
+					left.clear()   # (a cut cover that only touched it had noted it down as "still as it was")
 					break
 				continue
 			var all := AABB(xf.origin - box * 0.5, box)   # (only unturned blocks are cut)
@@ -47,7 +54,7 @@ func cover(level: Greybox) -> void:
 					still.append(r)
 					continue
 				taken = true
-				_take(c, new, plain, Transform3D(Basis(), inside.get_center()), inside.size, part["mat"], float(i))
+				_take(c, new, Transform3D(Basis(), inside.get_center()), inside.size, part["mat"], float(i))
 				still.append_array(_around(r, inside))
 			left = still
 		if not taken:
@@ -55,8 +62,6 @@ func cover(level: Greybox) -> void:
 		level._pending.erase(i)
 		for r in left:
 			level.look(Piece.box_mesh(r.size), Transform3D(Basis(), r.get_center()), part["mat"])
-	for mat: Material in plain:
-		_draw(_squares, (plain[mat] as SurfaceTool).commit(), mat, true)
 	for c: CityCover in new:
 		var mesh := CityCover.mesh_of(new[c])
 		var to_mine := global_transform.affine_inverse() * level.global_transform
@@ -66,15 +71,25 @@ func cover(level: Greybox) -> void:
 	_show()
 
 
-func _take(c: CityCover, new: Dictionary, plain: Dictionary, xf: Transform3D, box: Vector3, mat: Material, chance: float) -> void:
+func _take(c: CityCover, new: Dictionary, xf: Transform3D, box: Vector3, mat: Material, chance: float) -> void:
 	if not new.has(c):
 		new[c] = CityCover.empty()
 	c.covered += 1
 	CityCover.add_box(new[c], xf, box, fposmod(chance * 0.618, 1.0), c.fine)
-	if not plain.has(mat):
-		plain[mat] = SurfaceTool.new()
-		(plain[mat] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
-	(plain[mat] as SurfaceTool).append_from(Piece.box_mesh(box), 0, xf)
+	if not _plain.has(mat):
+		_plain[mat] = []
+	(_plain[mat] as Array).append([box, xf])
+
+
+## Draws the squares again, the first time they're wanted: most of the time they never are.
+func _draw_squares() -> void:
+	for mat: Material in _plain:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for b: Array in _plain[mat]:
+			st.append_from(Piece.box_mesh(b[0]), 0, b[1])
+		_draw(_squares, st.commit(), mat, true)
+	_plain.clear()
 
 
 static func _draw(under: Node3D, mesh: Mesh, mat: Material, shadows: bool) -> MeshInstance3D:
@@ -112,6 +127,8 @@ func _show() -> void:
 	visible = Look.city_look
 	process_mode = Node.PROCESS_MODE_INHERIT if visible else Node.PROCESS_MODE_DISABLED
 	if _squares != null:
+		if not visible:
+			_draw_squares()
 		_squares.visible = not visible
 
 
