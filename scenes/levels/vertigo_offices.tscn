@@ -11,7 +11,7 @@
 [ext_resource type="Material" path="res://assets/materials/city/office_floor.tres" id="m_office_floor"]
 [ext_resource type="Material" path="res://assets/materials/city/copier.tres" id="m_copier"]
 [ext_resource type="Material" path="res://assets/materials/city/street_offices.tres" id="m_street_offices"]
-[ext_resource type="Material" path="res://assets/materials/city/ledge.tres" id="m_ledge"]
+[ext_resource type="Material" path="res://assets/materials/city/low_block.tres" id="m_low_block"]
 [ext_resource type="Material" path="res://assets/materials/city/riding_up.tres" id="m_riding_up"]
 [ext_resource type="ArrayMesh" path="res://assets/models/city/lost_things.res" id="a_lost_things"]
 [ext_resource type="FontFile" path="res://assets/fonts/LobsterTwo-Bold.ttf" id="f_neon"]
@@ -78,7 +78,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, -0.1, 3.5)
 script = ExtResource("city_cover")
 size = Vector3(8, 3, 17)
 instead_of = ExtResource("s_block")
-material = ExtResource("m_ledge")
+material = ExtResource("m_low_block")
 
 [node name="Carpets" type="Node3D" parent="Covers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -56, -1.1, 0)

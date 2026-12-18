@@ -17,6 +17,7 @@
 [ext_resource type="Material" path="res://assets/materials/city/arcade_wall.tres" id="m_arcade_wall"]
 [ext_resource type="Material" path="res://assets/materials/city/cloakroom.tres" id="m_cloakroom"]
 [ext_resource type="Material" path="res://assets/materials/city/ledge.tres" id="m_ledge"]
+[ext_resource type="Material" path="res://assets/materials/city/low_block.tres" id="m_low_block"]
 [ext_resource type="Material" path="res://assets/materials/city/street.tres" id="m_street"]
 [ext_resource type="Material" path="res://assets/materials/city/hung_skin.tres" id="m_hung_skin"]
 [ext_resource type="Material" path="res://assets/materials/city/steam_amber.tres" id="m_steam_amber"]
@@ -144,7 +145,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 37)
 script = ExtResource("city_cover")
 size = Vector3(32, 1.5, 42)
 instead_of = ExtResource("s_block")
-material = ExtResource("m_ledge")
+material = ExtResource("m_low_block")
 
 [node name="Street east" type="Node3D" parent="Covers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, -1.1, 53)

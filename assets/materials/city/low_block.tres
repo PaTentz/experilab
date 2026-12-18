@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/city/iron_part.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/iron = Color(0.5, 0.48, 0.44, 1)
+shader_parameter/rusty = 0.15

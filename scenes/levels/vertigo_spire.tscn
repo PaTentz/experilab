@@ -14,6 +14,7 @@
 [ext_resource type="Material" path="res://assets/materials/city/big_lamp.tres" id="m_big_lamp"]
 [ext_resource type="Material" path="res://assets/materials/city/street_spire.tres" id="m_street_spire"]
 [ext_resource type="Material" path="res://assets/materials/city/ledge.tres" id="m_ledge"]
+[ext_resource type="Material" path="res://assets/materials/city/low_block.tres" id="m_low_block"]
 [ext_resource type="Material" path="res://assets/materials/city/hook_beam.tres" id="m_hook_beam"]
 [ext_resource type="Material" path="res://assets/materials/city/far_bather.tres" id="m_far_bather"]
 [ext_resource type="ArrayMesh" path="res://assets/models/city/last_hairs.res" id="a_last_hairs"]
@@ -100,7 +101,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.1, -17.5)
 script = ExtResource("city_cover")
 size = Vector3(7, 2, 2)
 instead_of = ExtResource("s_block")
-material = ExtResource("m_ledge")
+material = ExtResource("m_low_block")
 
 [node name="Street" type="Node3D" parent="Covers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -1.1, -0.5)

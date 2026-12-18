@@ -110,6 +110,10 @@ Only the look. Built: the whole south side, from the corner past the spawn to th
 - "Fix the wall": from the park that wall was still the old squares. Now it is an old garden wall in the sun: ivy and flowers up it, and small round windows where somebody with a hat goes by. The happy side stays happy: nothing of the city on it. `garden_wall.gdshader`, the cover "Park gate from the park" in `vertigo_southwest.tscn`. The stones round the way through are painted from `gate` in the shader (a test checks it). Speed (1080p, hidden window), the whole city against the squares: about 2 ms more a frame, from the path (5.9 ms in all) and close to the wall (5.6 ms).
 - The park itself still looks as it did. Asked whether to improve it: Claude's pick was this wall first, then, if wanted, the whole park as a picture from a children's book (leafy trees, thick grass, a proper statue, a pond with reeds). The user chose the wall.
 
+## The low blocks on the street
+- "there are some "small" blocks around the city that are BLACK too, (with some neon stripe at the top), these block become invisible in certain lighting. would the best idea be to change their "color"?" Shown in the game: lighter, glowing sides, tiny houses with lit windows (Claude's pick). The user: "Just lighter".
+- The eleven low walls, the two blocks at the spire's foot and four posts in the alley: pale worn paint, the green edge stays. Their color: `iron` in `assets/materials/city/low_block.tres`. The ledges up high keep the dark iron; the floor stays dark.
+
 ## Still open
 - Nothing of the squares is left but the park's things. The city hasn't been tried with enemies in it.
 - What floats outside, behind the glass.

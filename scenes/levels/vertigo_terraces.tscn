@@ -23,6 +23,7 @@
 [ext_resource type="Material" path="res://assets/materials/city/street_northwest.tres" id="m_street_northwest"]
 [ext_resource type="Material" path="res://assets/materials/city/far_bather.tres" id="m_far_bather"]
 [ext_resource type="Material" path="res://assets/materials/city/ledge.tres" id="m_ledge"]
+[ext_resource type="Material" path="res://assets/materials/city/low_block.tres" id="m_low_block"]
 [ext_resource type="Material" path="res://assets/materials/city/old_wall.tres" id="m_old_wall"]
 [ext_resource type="Material" path="res://assets/materials/city/roof_frame.tres" id="m_roof_frame"]
 [ext_resource type="Material" path="res://assets/materials/city/glass_wall.tres" id="m_glass_wall"]
@@ -152,7 +153,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.3, 0, -85)
 script = ExtResource("city_cover")
 size = Vector3(46, 5.2, 6)
 instead_of = ExtResource("s_block")
-material = ExtResource("m_ledge")
+material = ExtResource("m_low_block")
 
 [node name="Hollow house" type="Node3D" parent="Covers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -86.5, 0, -85)
@@ -166,7 +167,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -38)
 script = ExtResource("city_cover")
 size = Vector3(14, 1.5, 60)
 instead_of = ExtResource("s_block")
-material = ExtResource("m_ledge")
+material = ExtResource("m_low_block")
 
 [node name="Glass west" type="Node3D" parent="Covers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90.5, 0, -35.5)

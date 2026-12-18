@@ -362,6 +362,13 @@ func _vertigo_city_checks(lvl) -> void:
 	var covers: Array = look.find_children("*", "CityCover", true, false)
 	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
 	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 108 and idle.is_empty(), [covers.size(), idle])
+	# The low walls and loose blocks on the dark street (they vanished in black iron): a pale look, none left dark.
+	var pale: ShaderMaterial = load("res://assets/materials/city/low_block.tres")
+	var pale_ones: int = covers.reduce(func(n, c): return n + (c.covered if c.material == pale else 0), 0)
+	var dark_ones: Array = covers.filter(func(c): return c.instead_of == load("res://resources/surfaces/block.tres") and c.material == load("res://assets/materials/city/ledge.tres")).map(func(c): return c.name)
+	var paint: Color = pale.get_shader_parameter("iron")
+	_check("city look: the 17 low blocks on the dark street have the pale look, none the black iron", pale_ones == 17 and dark_ones.is_empty() \
+		and paint.get_luminance() > 0.3, [pale_ones, dark_ones, paint])
 	# Only the look. Each building (x, height, z): its block is still there, a ray down its middle meets
 	# the roof, one from the street north of it its wall.
 	var wrong := []

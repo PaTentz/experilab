@@ -26,6 +26,7 @@
 [ext_resource type="Material" path="res://assets/materials/city/winners_carpet.tres" id="m_winners_carpet"]
 [ext_resource type="Material" path="res://assets/materials/city/street_towers.tres" id="m_street_towers"]
 [ext_resource type="Material" path="res://assets/materials/city/ledge.tres" id="m_ledge"]
+[ext_resource type="Material" path="res://assets/materials/city/low_block.tres" id="m_low_block"]
 [ext_resource type="Material" path="res://assets/materials/city/roof_frame.tres" id="m_roof_frame"]
 [ext_resource type="Material" path="res://assets/materials/city/hook_beam.tres" id="m_hook_beam"]
 [ext_resource type="Material" path="res://assets/materials/city/glass_wall.tres" id="m_glass_wall"]
@@ -144,7 +145,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, -0.1, -51.5)
 script = ExtResource("city_cover")
 size = Vector3(12, 2, 32)
 instead_of = ExtResource("s_block")
-material = ExtResource("m_ledge")
+material = ExtResource("m_low_block")
 
 [node name="Ledges" type="Node3D" parent="Covers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 2, -50)
