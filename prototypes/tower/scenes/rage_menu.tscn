@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://prototypes/tower/scripts/rage/rage_menu.gd" id="1_menu"]
+[ext_resource type="Script" path="res://prototypes/tower/scripts/menu_storm.gd" id="2_storm"]
+[ext_resource type="Shader" path="res://prototypes/tower/scenes/game.gdshader" id="3_sky"]
+[ext_resource type="Script" path="res://prototypes/tower/scripts/pixel_backdrop.gd" id="4_pixelbg"]
+[ext_resource type="Script" path="res://prototypes/tower/scripts/rage/arcade_look.gd" id="5_look"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+resource_local_to_scene = true
+shader = ExtResource("3_sky")
+shader_parameter/sky_color = Color(0.8, 0.18, 0.24, 1)
+shader_parameter/cloud_color = Color(0.26, 0.13, 0.2, 1)
+shader_parameter/cloud_scale = 25.0
+shader_parameter/cloud_density = 0.5
+shader_parameter/cloud_fluffiness = 0.12
+shader_parameter/cloud_opacity = 0.95
+shader_parameter/cloud_hstretch = 0.4
+shader_parameter/sky_opacity = 1.0
+shader_parameter/wind_offset = 0.0
+shader_parameter/lightning = 0.0
+
+[node name="RageMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_menu")
+
+[node name="PixelBackdropHost" type="Node" parent="."]
+script = ExtResource("4_pixelbg")
+wrap_paths = Array[NodePath]([NodePath("../Background")])
+
+[node name="Background" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_sky")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="MenuStorm" type="Node2D" parent="."]
+script = ExtResource("2_storm")
+
+[node name="ArcadeLook" type="CanvasLayer" parent="."]
+script = ExtResource("5_look")

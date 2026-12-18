@@ -628,6 +628,8 @@ func _process(delta):
 	_visual_state.drag_ratio = clampf(_visual_state.pull.length() / max_sling_drag, 0.0, 1.0)
 	_visual_state.power = _drag_power() if is_dragging else 0.0
 	_visual_state.min_drag = min_sling_drag
+	# (only while standing: in the air you aim ahead, and the fling fires as you land)
+	_visual_state.no_fling = fling_needs_footing and _slingshots_left <= 0 and _supported()
 	var body_xf := visual_transform()
 	_visual_state.body_pos = body_xf.origin
 	_visual_state.body_rotation = body_xf.get_rotation()

@@ -46,6 +46,7 @@ var host: RageArcade = null
 
 var _specs: Array = []
 var _section_rows: Array[int] = []
+var _dry_spans: Array = []
 var _platforms: Array[PlatformBehaviour] = []
 var _summit: Dictionary = {}
 var _player: TowerPlayer
@@ -74,6 +75,7 @@ func _ready() -> void:
 		_open_stream_window()
 	_specs = RageTower.generate(RageLab.tower_seed if RageLab.active else RageTower.TOWER_SEED)
 	_section_rows = RageTower.section_start_rows(_specs)
+	_dry_spans = RageTower.dry_spans(_specs)
 	_summit = RageTower.summit_spec(_specs)
 	_records = RageSave.load_records()
 	_build_backdrop()
@@ -102,11 +104,13 @@ func _ready() -> void:
 	_sky_target = RageTower.SECTIONS[here].sky
 	_sky_mat.set_shader_parameter("sky_color", _sky_target)
 	_hud.show_banner(_banner_text(here), _banner_rule(here))
-	if run.is_empty() and not _on_show():
+	if run.is_empty():
 		_hint_shown = true
-		_hud.show_hint(CONTROLS_HINT + ("\nEsc leaves. Climb saved." if host != null else ""))
+		_hud.show_hint(CONTROLS_HINT + ("\nEsc: main menu. Climb saved." if host != null else ""))
 	get_viewport().size_changed.connect(_fit_camera)
 	_fit_camera()
+	get_viewport().size_changed.connect(_fit_wall)
+	_fit_wall()
 	if RageLab.active:
 		_lab_setup()
 	_last_tick_usec = Time.get_ticks_usec()
@@ -120,12 +124,12 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 	var h := _height_m()
-	if not _won and not _on_show():
+	if not _won:
 		_time += _real_frame_time()
 		if h > int(_records.best_height):
 			_records.best_height = h
 	var s := _section_of(h)
-	_update_pips(s)
+	_update_pips(h)
 	_hud.set_stats(_time, h, _falls, int(_records.best_height), roundi(_biggest_fall / RageTower.TILE),
 		"%d / %d  %s" % [s + 1, RageTower.SECTIONS.size(), RageTower.SECTIONS[s].name])
 	_hud.set_progress(h, float(_records.best_height), float(_summit.row), _section_rows)
@@ -149,7 +153,7 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not _won and not _on_show() and _player != null and _on_summit_ledge():
+	if not _won and _player != null and _on_summit_ledge():
 		_on_summit()
 	_update_ring_tell()
 	_update_wind(delta)
@@ -512,16 +516,16 @@ func _restore_platforms(states: Array) -> void:
 			_platforms[i].restore_state(float(states[i]))
 
 
-# The fuel gauge above the knight: on a section with dry steps, or whenever it holds more than one.
-func _update_pips(s: int) -> void:
+# The fuel dots above the knight: only along dry steps. Elsewhere every step gives the fling back, so the 3 a gold
+# floor fills mean nothing (owner, 2026-12-18: the dots on an early gold floor read as a power-up).
+func _update_pips(height_m: int) -> void:
 	if _pips == null:
 		_pips = RagePips.new()
 		add_child(_pips)
-	var n := _player.charges()
-	_pips.visible = n > 1 or RageTower.has_dry(s)
+	_pips.visible = _dry_spans.any(func(span: Array) -> bool: return height_m >= span[0] and height_m <= span[1])
 	if _pips.visible:
 		_pips.global_position = _player.visual_transform().origin + Vector2(0.0, -26.0)
-		_pips.show_count(n)
+		_pips.show_count(_player.charges())
 
 
 # Spent sky anchors come back spent (a quit never re-arms a ring).
@@ -569,6 +573,11 @@ func _build_backdrop() -> void:
 	var paths: Array[NodePath] = [NodePath("../Sky")]
 	host.set("wrap_paths", paths)
 	layer.add_child(host)
+
+
+# A wide window gets more bricks, not wider ones.
+func _fit_wall() -> void:
+	_sky_mat.set_shader_parameter("fill", get_viewport().get_visible_rect().size / Vector2(180.0, 320.0))
 
 
 # The narrator: quote_display.gd reacts to the player's hard_land on its own.
@@ -624,7 +633,7 @@ func _banner_rule(s: int) -> String:
 
 
 func _on_hard_land(fall_px: float) -> void:
-	if _won or _on_show():
+	if _won:
 		return
 	_falls += 1
 	_biggest_fall = maxf(_biggest_fall, fall_px)
@@ -660,7 +669,7 @@ func _on_summit() -> void:
 
 
 func _pause() -> void:
-	if _won or _on_show():
+	if _won:
 		return
 	_save()
 	_set_paused(true)
@@ -683,11 +692,6 @@ func _set_paused(on: bool) -> void:
 		get_tree().paused = on
 
 
-# On show: the picture on a cabinet nobody plays. No clock, no falls, no win.
-func _on_show() -> bool:
-	return host != null and host.idle
-
-
 func _restart() -> void:
 	RageSave.clear_run()
 	RageSave.save_records(_records)
@@ -702,7 +706,7 @@ func _restart() -> void:
 func _to_menu() -> void:
 	_save()
 	if host != null:
-		host.leave()
+		host.to_menu.call_deferred()
 		return
 	if _lab_log != null:
 		_lab_log.write()

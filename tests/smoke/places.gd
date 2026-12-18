@@ -1209,25 +1209,31 @@ func _tower_machine_checks(cab, me) -> void:
 	var w = root.get_node("Wallet")
 	var coins: int = w.coins
 	var idle = cab.game
-	_check("tower machine: its own body (a lit name and no slot machine's panel), its game on its glass, its prompt; idle it only shows the climb",
+	_check("tower machine: its own body (a lit name and no slot machine's panel), its game on its glass, its prompt; idle it only shows its main menu",
 		cab.has_node("NameBig") and not cab.has_node("%LitPanel") and cab._screen.material_override.albedo_texture == cab.viewport.get_texture()
-		and cab.interact_prompt().begins_with("play a totally safe tower") and cab.wallet.read_only and idle.idle and idle._tower._time == 0.0,
+		and cab.interact_prompt().begins_with("play a totally safe tower") and cab.wallet.read_only and idle.idle and idle._menu.is_visible_in_tree() and idle._tower == null,
 		[cab.interact_prompt(), cab.wallet.read_only, idle.idle])
 	me.global_position = Vector3(0, 0.1, 82)
 	await _frames(3)
-	var far_off: bool = not idle._tower.can_process() and not idle._tower._player.can_process()
+	var far_off: bool = not idle._menu.can_process() and not idle._menu.get_node("MenuStorm").can_process()
 	me.global_position = cab.global_position + cab.global_basis.z * 1.9 + Vector3.UP * 0.1
 	await _frames(3)
-	_check("tower machine: from the street it costs nothing; inside the arcade its screen runs", far_off and idle._tower.can_process(), [far_off])
+	_check("tower machine: from the street it costs nothing; inside the arcade its screen runs", far_off and idle._menu.can_process(), [far_off])
 	cab.interact(me)
 	var in_ok: bool = await _until(func(): return not cab._entering)
 	var g = cab.game
+	var at_menu: bool = g._menu != null and g._tower == null
+	await _click_machine(cab, g._menu._play.get_global_rect().get_center())
+	at_menu = await _until(func(): return g._tower != null) and at_menu and g._menu == null
+	_check("tower machine: E opens its main menu; a click on its climb button starts the climb", at_menu, [g._menu, g._tower])
+	if g._tower == null:
+		return
 	var tw = g._tower
 	await _until(func(): return tw._player.is_standing())
 	var from: Vector2 = tw._player.global_position
 	await _pull_machine(cab, Vector2(320, 200), Vector2(295, 260))
 	var flew: bool = await _until(func(): return tw._player.global_position.distance_to(from) > 20.0, 120)
-	_check("tower machine: E plays it with our world paused; a pull of the mouse flings the knight",
+	_check("tower machine: you play it with our world paused; a pull of the mouse flings the knight",
 		in_ok and paused and me.at_machine and g != idle and flew and mu._hush_want == 1.0, [in_ok, paused, flew, tw._player.global_position - from])
 	tw._hud._pause_btn.pressed.emit()
 	await _frames(2)
@@ -1238,9 +1244,17 @@ func _tower_machine_checks(cab, me) -> void:
 	var on_again: bool = await _until(func(): return tw._player.global_position != at or tw._player.is_standing(), 60)
 	on_again = on_again and cab.playing and not cab._leaving and not tw._hud._pause_panel.visible
 	_check("tower machine: its own pause holds it in mid-air and lets go again; our world stays paused", held and on_again and paused, [held, on_again])
-	await _press(KEY_ESCAPE)   # leaves
+	await _press(KEY_ESCAPE)   # back to its main menu
+	var menu_again: bool = await _until(func(): return g._menu != null and g._tower == null)
+	_check("tower machine: Esc in the climb goes back to its main menu; you're still at the machine", menu_again and cab.playing and not cab._leaving and paused, [menu_again, cab.playing])
+	for down in [true, false]:   # a pad's back button leaves from there (as Esc does)
+		var b := InputEventJoypadButton.new()
+		b.button_index = JOY_BUTTON_B
+		b.pressed = down
+		Input.parse_input_event(b)
+		await process_frame
 	var out_ok: bool = await _until(func(): return not cab.playing)
-	_check("tower machine: Esc leaves: back in the world (unpaused, hurtable, music up, time and sight as before), no coins moved, one player in the game, its save not touched by a test",
+	_check("tower machine: back in its main menu leaves: back in the world (unpaused, hurtable, music up, time and sight as before), no coins moved, one player in the game, its save not touched by a test",
 		out_ok and not paused and not me.at_machine and mu._hush_want == 0.0 and Engine.time_scale == 1.0 and cab.wallet.read_only and w.coins == coins
 		and not root.get_node("Pause").is_open and get_nodes_in_group("player") == [me]
 		and (FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)") == save_before,

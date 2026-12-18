@@ -17,6 +17,8 @@ uniform float cloud_hstretch = 0.4;    // horizontal squash of the cloud noise: 
 uniform float sky_opacity = 1.0;       // 1.0 = the brick wall is drawn; 0.0 = ONLY the clouds
                                         // (the in-game cloud layer uses 0 so the wall layer
                                         //  behind it shows through)
+uniform vec2 fill = vec2(1.0);          // how many 180x320 screens the rect covers: a wide one gets MORE
+                                        // bricks and clouds, not stretched ones (1 = the phone picture)
 uniform float wind_offset = 0.0;        // horizontal cloud drift, accumulated on the CPU
 uniform float lightning = 0.0;          // storm flash 0..1 — lights the cloud shapes from within
 
@@ -54,11 +56,12 @@ float fbm(vec2 uv) {
 }
 
 void fragment() {
+    vec2 uv = UV * fill;
     // 1. THE BRICK WALL: dark tower masonry in running bond — staggered
     //    bricks, a tone per brick, black mortar seams, a hint of top-lit
     //    face and large grime blotches. FULLY STATIC — the clouds do the
     //    moving, the wall never budges.
-    vec2 b = UV * vec2(8.0, 28.0);
+    vec2 b = uv * vec2(8.0, 28.0);
     float row = floor(b.y);
     float shift = mod(row, 2.0) * 0.5;   // running bond: odd rows offset
     float col = floor(b.x + shift);
@@ -83,7 +86,7 @@ void fragment() {
     // random circles (two smooth noise streams steer the drift), plus the
     // disaster's wind push. The horizontal noise frequency is squashed, so
     // the cloud shapes are stretched WIDE.
-    vec2 moving_uv = vec2(UV.x * cloud_hstretch, UV.y) * cloud_scale;
+    vec2 moving_uv = vec2(uv.x * cloud_hstretch, uv.y) * cloud_scale;
     vec2 wander = vec2(
         noise(vec2(TIME * 0.1, 31.7)),
         noise(vec2(TIME * 0.1, 71.3))

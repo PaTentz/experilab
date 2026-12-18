@@ -89,6 +89,7 @@ class FrameState extends RefCounted:
 	var drag_ratio := 0.0            # pull length / max drag (0..1)
 	var power := 0.0                 # power-curve value (0..1, hysteresis)
 	var min_drag := 0.0              # the knight's min_sling_drag (a shorter pull does not fling; snow raises it)
+	var no_fling := false            # standing with no fling left (rage, a dry step): nothing will fire
 	var body_pos := Vector2.ZERO     # player.global_position
 	var body_rotation := 0.0
 	var shape_pos := Vector2.ZERO    # collision_shape.global_position
@@ -158,7 +159,7 @@ func _apply_aim_style(style: int) -> void:
 	_rubber_band.hide()
 
 # The launch arrow. Too short to fling (below the knight's min_sling_drag, e.g. on snow, or at the
-# poke floor) = grey. The knight's min drag comes in the FrameState (s.min_drag).
+# poke floor), or no fling left to fire = grey. The knight's min drag comes in the FrameState (s.min_drag).
 func _update_arrow(s: FrameState) -> void:
 	if not s.dragging or s.pull.length() < 1.0:
 		_trajectory_line.hide()
@@ -169,7 +170,7 @@ func _update_arrow(s: FrameState) -> void:
 		_arrow_pop = 0.0
 		return
 	var p: float = clampf(s.power, 0.0, 1.0)
-	var dead: bool = s.pull.length() < s.min_drag or p <= Slingshot.POWER_FLOOR
+	var dead: bool = s.no_fling or s.pull.length() < s.min_drag or p <= Slingshot.POWER_FLOOR
 	if p >= 1.0 and not _arrow_full:
 		_arrow_pop = 1.0          # just reached full: white pop + a short stretch
 	_arrow_full = p >= 1.0
@@ -289,7 +290,9 @@ func _update_trajectory(s: FrameState) -> void:
 	_trajectory_line.add_point(s.drag_origin - direction * fixed_length)
 	
 	var power: float = s.power
-	if power >= 1.0:
+	if s.no_fling:
+		_trajectory_line.default_color = ARROW_DEAD
+	elif power >= 1.0:
 		var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.018)
 		_trajectory_line.default_color = Color.WHITE.lerp(Color(1.0, 0.55, 0.15), pulse)
 	else:

@@ -274,7 +274,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton:
 		if event.is_action_pressed("ui_cancel"):
 			var panel: Variant = game.get("_menu")   # (THREE LEMONS' own panel, opened by Esc: its WALK AWAY needs a mouse, so pressing back again is it)
-			if panel is CanvasItem and (panel as CanvasItem).visible:
+			if game.has_method("_to_menu") and panel is CanvasItem and (panel as CanvasItem).visible:
 				game.call("_to_menu")
 				return
 			for down: bool in [true, false]:

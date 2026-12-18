@@ -21,6 +21,7 @@ signal menu_pressed
 signal climb_again_pressed
 
 const FONT := preload("res://prototypes/tower/assets/fonts/PixelOperator8-Bold.ttf")
+const STONE := preload("res://prototypes/tower/scripts/rage/rage_stone.gd")   # the castle stone of the side panels
 const GOLD := Color(1.0, 0.85, 0.3)
 const RED := Color(1.0, 0.32, 0.28)
 const DIM_TEXT := Color(0.85, 0.85, 0.9)
@@ -28,7 +29,7 @@ const WIDE_MIN_W := 300.0           # visible width from which the side panels a
 const SHAFT_VIEW_W := 304.0         # shaft + both walls, the column the panels must not cover
 
 var wide := false
-var hosted := false   # on another game's arcade cabinet (RageArcade): Esc and "Main menu" leave the machine
+var hosted := false   # on another game's arcade cabinet (RageArcade): Esc goes back to the main menu at once
 
 var _pause_btn: Button
 var _time_label: Label
@@ -39,6 +40,7 @@ var _section_label: Label           # wide only
 var _biggest_label: Label           # wide only
 var _left_panel: ColorRect
 var _right_panel: ColorRect
+var _sign: Panel                    # wide only: the dark plate under the left stats, so no lit window is behind them
 var _progress: TowerProgress
 var _banner: Label
 var _rule: Label   # the section's rule, a smaller white line under the banner
@@ -62,8 +64,9 @@ var _victory_stats: Label
 func _ready() -> void:
 	layer = 3
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_left_panel = _side_panel()
-	_right_panel = _side_panel()
+	_left_panel = _side_panel(true)
+	_right_panel = _side_panel(false)
+	_sign = _stats_sign()
 	_pause_btn = _button("II", 8)
 	_pause_btn.pressed.connect(func(): pause_requested.emit())
 	add_child(_pause_btn)
@@ -133,6 +136,7 @@ func _apply_layout() -> void:
 	var h := view.y
 	_left_panel.visible = wide
 	_right_panel.visible = wide
+	_sign.visible = wide
 	_section_label.visible = wide
 	_biggest_label.visible = wide
 	if wide:
@@ -144,6 +148,9 @@ func _apply_layout() -> void:
 		var lx := 10.0
 		var rx := w - pw + 10.0
 		var inner := pw - 20.0
+		var windy := _wind_meter != null and _wind_meter.visible
+		_sign.position = Vector2(4.0, 31.0)
+		_sign.size = Vector2(pw - 8.0, 136.0 if windy else 98.0)
 		_place(_pause_btn, Vector2(lx, 8.0), Vector2(18, 18), 10)
 		_place(_section_label, Vector2(lx, 36.0), Vector2(inner, 24.0), 8)
 		_section_label.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -197,12 +204,23 @@ func _place(c: Control, pos: Vector2, size: Vector2, font_size: int) -> void:
 	c.add_theme_font_size_override("font_size", font_size)
 
 
-func _side_panel() -> ColorRect:
-	var r := ColorRect.new()
-	r.color = Color(0.04, 0.03, 0.07, 0.82)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _side_panel(tower_on_right: bool) -> ColorRect:
+	var r := STONE.new()
+	r.setup(tower_on_right)
 	add_child(r)
 	return r
+
+
+func _stats_sign() -> Panel:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.035, 0.055)
+	sb.border_color = Color(0.24, 0.17, 0.18)
+	sb.set_border_width_all(1)
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(p)
+	return p
 
 
 # --- stats ---------------------------------------------------------------------------------
@@ -246,6 +264,7 @@ func set_wind(level: int, show: bool) -> void:
 		_apply_layout()
 	if _wind_meter.visible != show:
 		_wind_meter.visible = show
+		_apply_layout()   # the sign grows to hold it
 	_wind_meter.set_level(level)
 
 
@@ -350,7 +369,7 @@ func _build_panels() -> void:
 	pause.get_child(0).add_child(_pause_stats)
 	_add_button(pause, "Resume", func(): resume_pressed.emit())
 	_add_button(pause, "Restart climb", func(): _show_only(_confirm_panel))
-	_add_button(pause, _leave_text(), func(): menu_pressed.emit())
+	_add_button(pause, "Main menu", func(): menu_pressed.emit())
 	# Aim visual switch (saved; the old band+wedge or the launch arrow)
 	var aim := _button(_aim_text(), 8)
 	aim.custom_minimum_size = Vector2(0, 16)
@@ -372,13 +391,9 @@ func _build_panels() -> void:
 	_victory_stats = _label(7, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	victory.get_child(0).add_child(_victory_stats)
 	_add_button(victory, "Climb again", func(): climb_again_pressed.emit())
-	_add_button(victory, _leave_text(), func(): menu_pressed.emit())
+	_add_button(victory, "Main menu", func(): menu_pressed.emit())
 	_victory_panel = victory
 	_show_only(null)
-
-
-func _leave_text() -> String:
-	return "Leave game" if hosted else "Main menu"
 
 
 func _aim_text() -> String:

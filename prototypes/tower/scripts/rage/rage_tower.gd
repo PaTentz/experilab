@@ -209,15 +209,19 @@ static func sec_cfg(s: int) -> Dictionary:
 	return d
 
 
-# Does section s have dry steps anywhere (the whole section, or one of its stages)?
-static func has_dry(s: int) -> bool:
-	var sec: Dictionary = SECTIONS[s]
-	if sec.get("dry", false):
-		return true
-	for st in sec.get("stages", []):
-		if st.get("dry", false):
-			return true
-	return false
+# Where fuel matters: [[from row, to row]], one per section with dry steps, from the gold you fill up on just
+# below its first dry step up to its last dry step (Last Mile: only its fuel stages). For the fuel dots.
+static func dry_spans(specs: Array) -> Array:
+	var by_section := {}
+	var gold := -1
+	for p in specs:
+		if p.kind == Kind.LEDGE:
+			gold = p.row
+		elif p.get("dry", false):
+			if not by_section.has(p.section):
+				by_section[p.section] = [gold if gold >= 0 else int(p.row), int(p.row)]
+			by_section[p.section][1] = maxi(by_section[p.section][1], int(p.row))
+	return by_section.values()
 
 
 const SECTIONS := [
@@ -307,7 +311,7 @@ const SECTIONS := [
 	# tiles: since STICK_LANDING a 1-tile landing stays put (Last Mile's old falls were slides and tumbles,
 	# luck), and the bot still holds every step to >= 8 of 885 hits.
 	# Stage settings are merged over the section's (sec_cfg); a stage may have its own chasm width (void).
-	{"name": "Last Mile", "rule": "The gate: every rule, harder. No net. The real climb starts above.", "pieces": {"chimney": 1, "switchback": 1}, "piece_chance": 0.2, "ferry": 0.0,
+	{"name": "Last Mile", "rule": "The gate: old rules, harder. No net. The real climb starts above.", "pieces": {"chimney": 1, "switchback": 1}, "piece_chance": 0.2, "ferry": 0.0,
 		"rows": 68, "widths": [1, 2], "rise": [1, 2], "high": 0.9,
 		"reach": [0.55, 0.8], "run": [2, 3], "void": 48.0, "movers": 0.3, "tilters": 0.3,
 		"catch": false, "sky": Color(0.10, 0.07, 0.20),
@@ -375,7 +379,7 @@ const SECTIONS := [
 		"catch": true, "net": true, "sky": Color(0.20, 0.36, 0.44)},
 	# Belts here: 3-tile steps at 12-20 px/s (measured:
 	# 2-tile belts at 16-32 px/s dumped the climber ~500 times per climb before its 0.5 s aim was done, 0/5 cleared). No belts on dry steps: a crumbling belt carried the knight back onto itself (measured loop).
-	{"name": "Assembly Line", "rule": "Belts and lifts. Everything moves but you.", "belt": 0.8, "belt_min_w": 3, "belt_speed": [12, 20],
+	{"name": "Assembly Line", "rule": "Belts carry you. Blue lifts move.", "belt": 0.8, "belt_min_w": 3, "belt_speed": [12, 20],
 		"pieces": {"switchback": 1, "stones": 1}, "piece_chance": 0.15, "ferry": 0.3,
 		"rows": 74, "widths": [2, 3], "rise": [1, 2], "high": 0.9,
 		"reach": [0.55, 0.85], "run": [3, 4], "void": 48.0, "movers": 0.35, "tilters": 0.0,

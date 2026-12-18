@@ -45,7 +45,8 @@ const BLOCK_COLOR := Color(0.42, 0.45, 0.52)
 const BLOCK_TOP_COLOR := Color(0.78, 0.82, 0.88)
 const CHUTE_COLOR := Color(0.62, 0.80, 0.95)
 const RUBBER_COLOR := Color(0.95, 0.35, 0.62)   # rubber: bounces EVERY time
-const DRY_TINT := Color(0.78, 0.66, 0.46)   # dry steps: withered grass (refill nothing)
+const DRY_COLOR := Color(0.66, 0.60, 0.48)  # dry steps: dead grey-brown grass (refill nothing)
+const DRY_TINT := Color(0.78, 0.66, 0.46)   # a dry mover or trapdoor: its own colour, faded
 const WET_TINT := Color(0.45, 0.75, 1.7)   # wet steps: a cold blue sheen (slippery)
 const WET_FILM := Color(0.7, 0.9, 1.0, 0.9)   # and a glossy film of water along the top
 static var WET_MATERIAL := _wet_material()
@@ -130,7 +131,7 @@ static func _build_limits(parent: Node2D) -> void:
 const BELT_MARK := Color(0.12, 0.16, 0.10, 0.85)   # dark chevrons on a belt's top, pointing downstream
 const SNOW_CAP := Color(0.95, 0.97, 1.0)            # a thick white cap on a snow step
 const ROD_POLE := Color(0.85, 0.55, 0.25)           # a lightning rod's copper pole
-const BLINK_TINT := [Color(1.0, 0.55, 0.75), Color(0.6, 0.6, 1.0)]   # blink colour 1 (pink), colour 2 (blue)
+const BLINK_COLOR := [Color(1.0, 0.45, 0.80), Color(0.45, 0.50, 1.0)]   # blink colour 1 (pink), colour 2 (blue)
 const BLINK_GHOST := 0.22                            # a blink step's alpha while it is not there
 
 
@@ -148,6 +149,28 @@ static func set_blink(plat: Node2D, t: float) -> void:
 	elif RageTower.blink_left(ph, t) < RageTower.BLINK_WARN:
 		a = 1.0 if int(t * 10.0) % 2 == 0 else 0.45
 	plat.modulate.a = a
+
+
+# The platform picture sheet in one colour (light and dark kept). A tint cannot do this: pink over green grass comes
+# out dark green, which read as a dry step. Made once per colour, then shared: no shader, no cost while playing.
+static var _recoloured: Dictionary = {}
+static func _recolour(sprite: Sprite2D, color: Color) -> void:
+	if not _recoloured.has(color):
+		var img := sprite.texture.get_image()
+		if img == null:
+			return
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		for y in img.get_height():
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a > 0.0:
+					var l := c.get_luminance() * 1.35
+					var out := color * minf(l, 1.0)
+					img.set_pixel(x, y, Color(out.lerp(Color.WHITE, clampf(l - 0.9, 0.0, 0.5)), c.a))
+		_recoloured[color] = ImageTexture.create_from_image(img)
+	sprite.texture = _recoloured[color]
 
 
 # One chevron every 8 px along a w-tile step's top face, pointing `dir` (+1 right, -1 left).
@@ -263,9 +286,9 @@ static func _build_platforms(parent: Node2D, specs: Array) -> Array[PlatformBeha
 		if int(p.get("blink", 0)) != 0:
 			plat.add_to_group(&"blink")
 			plat.set_meta(&"blink_phase", int(p.blink))
-			var bspr := plat.get_node_or_null("Sprite2D") as CanvasItem
+			var bspr := plat.get_node_or_null("Sprite2D") as Sprite2D
 			if bspr != null:
-				bspr.self_modulate = BLINK_TINT[int(p.blink) - 1]
+				_recolour(bspr, BLINK_COLOR[int(p.blink) - 1])
 		# SNOW: a white cap along the top (RageManager reads the group: no weak flings from here)
 		if p.get("snow", false):
 			plat.add_to_group(&"snow")
@@ -280,8 +303,10 @@ static func _build_platforms(parent: Node2D, specs: Array) -> Array[PlatformBeha
 		elif p.get("dry", false):
 			plat.add_to_group(&"dry")
 			plat.warn_sound = TRAPDOOR_CREAK
-			var spr := plat.get_node_or_null("Sprite2D") as CanvasItem
-			if spr != null:
+			var spr := plat.get_node_or_null("Sprite2D") as Sprite2D
+			if spr != null and p.kind == RageTower.Kind.STATIC:
+				_recolour(spr, DRY_COLOR)
+			elif spr != null:
 				spr.modulate = DRY_TINT
 		holder.add_child(plat)
 		out.append(plat)

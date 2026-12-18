@@ -7,12 +7,13 @@ extends Node
 #
 # What the cabinet expects, and what this does:
 #   wallet      set before we enter the tree. The tower has no money; only `read_only` matters: a machine nobody
-#               plays. Idle = the saved climb on show: no clock, no falls counted, NOTHING written to the save.
-#   closed      said when the player leaves (Esc, or the menu's "Leave game"). The climb is saved first.
+#               plays. Idle = the main menu on show, NOTHING written to the save.
+#   closed      said when the player leaves from the main menu (Esc or "Leave game").
 #   paused tree the cabinet pauses its world while you play. So we run ALWAYS, never touch get_tree().paused, and
 #               turn 2D physics back on ourselves (a paused tree stops it, and the knight would hang in the air).
 #   1280x720    the cabinet draws at that size; the tower is made for 640x360 with sharp pixels, so it sets its own
 #               screen's size and filter.
+# It opens on the MAIN MENU (rage_menu.gd); the tower's "Main menu" (or Esc) saves the climb and comes back to it.
 # Our pause menu freezes only the tower; Restart rebuilds only the tower.
 #
 # tools/export_to_experilab.gd makes the copy EXPERILAB runs. In it `Juice` becomes RageArcade.juice, and the other
@@ -27,6 +28,8 @@ const JUICE := preload("res://prototypes/tower/scripts/juice.gd")
 const SFX_BUS_DB := 14.04
 const MUSIC_BUS_DB := 2.08
 const SONG_DB := -16.0          # music.gd NORMAL_VOLUME
+const MENU_SONG := preload("res://prototypes/tower/assets/music/bouncyrunner-halloween-retro-gaming-music-no-copyright-401542.mp3")
+const TOWER_SONG := preload("res://prototypes/tower/assets/music/time_for_adventure.mp3")
 
 # The cabinet turns every game down to its own sound setting (0.4 = -8 dB by default). This puts it back, so the
 # tower sounds as loud there as at home (measured: still about 6 dB under THREE LEMONS' peaks).
@@ -36,9 +39,11 @@ static var juice: Node          # the copy's Juice (see above)
 static var absent: Variant      # always null
 
 @export var tower_scene: PackedScene
+@export var menu_scene: PackedScene
 
 var wallet: Object = null
 var idle := false
+var _menu: Control = null
 var _tower: Node = null
 var _song: AudioStreamPlayer = null
 var _left := false
@@ -65,15 +70,11 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	juice = JUICE.new()
 	add_child(juice)
-	_build()
-	if idle:
-		return
-	PhysicsServer2D.set_active(true)
-	_song = AudioStreamPlayer.new()
-	_song.stream = preload("res://prototypes/tower/assets/music/time_for_adventure.mp3")
-	_song.volume_db = SONG_DB
-	add_child(_song)
-	_song.play()
+	if not idle:
+		_song = AudioStreamPlayer.new()
+		_song.volume_db = SONG_DB
+		add_child(_song)
+	_open_menu()
 
 
 func _exit_tree() -> void:
@@ -101,7 +102,7 @@ func hold(on: bool) -> void:
 
 # Restart: a new tower in place of the old one, the host's scene untouched.
 func rebuild() -> void:
-	if _left:
+	if _left or not is_instance_valid(_tower):
 		return
 	var old := _tower
 	remove_child(old)
@@ -110,25 +111,60 @@ func rebuild() -> void:
 	PhysicsServer2D.set_active(true)
 
 
+# The tower's way out: back to the main menu (the tower has saved the climb). Called deferred: the button or key that
+# asked for it is still being handled inside the tower.
+func to_menu() -> void:
+	if _left or not is_instance_valid(_tower):
+		return
+	remove_child(_tower)
+	_tower.queue_free()
+	_tower = null
+	_open_menu()
+
+
 func leave() -> void:
-	if _left:
+	if _left or idle:
 		return
 	_left = true
 	closed.emit()
 
 
-func _build() -> void:
+func _open_menu() -> void:
 	juice.home = self
+	_menu = menu_scene.instantiate()
+	add_child(_menu)
+	_menu.connect("play_pressed", _play, CONNECT_DEFERRED)
+	_menu.connect("leave_pressed", leave)
+	if idle:
+		for c in _menu.get_children():
+			if c.process_mode == Node.PROCESS_MODE_ALWAYS:
+				c.process_mode = Node.PROCESS_MODE_INHERIT   # the cabinet switches a far-off machine off: all of it
+	_sing(MENU_SONG)
+
+
+func _play() -> void:
+	if _left or idle or _menu == null:
+		return
+	remove_child(_menu)
+	_menu.queue_free()
+	_menu = null
+	_build()
+	PhysicsServer2D.set_active(true)
+	_sing(TOWER_SONG)
+
+
+func _sing(song: AudioStream) -> void:
+	if _song != null:
+		_song.stream = song
+		_song.play()
+
+
+func _build() -> void:
 	_tower = tower_scene.instantiate()
 	_tower.set("host", self)
 	add_child(_tower)
-	if idle:
-		for c in _tower.get_children():
-			if c.process_mode == Node.PROCESS_MODE_ALWAYS:
-				c.process_mode = Node.PROCESS_MODE_INHERIT   # the cabinet switches a far-off machine off: all of it
-	else:
-		for b: CollisionObject2D in _tower.find_children("*", "CollisionObject2D", true, false):
-			b.disable_mode = CollisionObject2D.DISABLE_MODE_KEEP_ACTIVE   # hold() must not take bodies out of the world
+	for b: CollisionObject2D in _tower.find_children("*", "CollisionObject2D", true, false):
+		b.disable_mode = CollisionObject2D.DISABLE_MODE_KEEP_ACTIVE   # hold() must not take bodies out of the world
 
 
 func _on_node_added(n: Node) -> void:
