@@ -1297,3 +1297,15 @@ is shut out. The push: both fixed, and the agreed one that isn't in yet, it read
 every 0.8 to 0.9 s). Instead every swing lets its cut go (agreed before: "its cuts fly at you in the shape of the swing") and it comes in behind its
 own cut. Inside a string the next swing starts from where the last one ended, about twice as fast. At most two things at once, each still
 readable, and one good move can always answer both.
+**User:** "yes, and remember that for the time being the sword will be our main weapon (so we also need to be aware that maybe the sword needs some
+revamping, its damage, and how it works)"
+**Built, the second test (2026-12-18), never one thing at a time:**
+- Every swing lets its cut go, lying as the swing did: flat (slide under it, jump it) or upright (step aside). Close to it you get only the blade. Parry
+  the swing and no cut comes off it. Never two of its cuts coming at you at once.
+- **The colour says what you can do:** pale steel = send it back, burning red = only dodge. (The first test had a red one you could parry.)
+- It comes in behind its own cut. Inside a string a blow falls every half second (it was 0.85 s). Not faster: the sword's guard must be down for 0.35 s
+  before it can be perfect again.
+- A parry opens it for 0.5 s (was 0.7), then it answers with a quick cut. Its learning never makes it easier any more. The flying cut comes from nearer.
+- **Claude's own:** every number; 15 for a pale cut, 30 for a burning one. Its health is still 60.
+**About the sword, seen in these fights (nothing agreed):** its damage goes from 0.5 to 3 with your speed, and one dash is enough for the 3. In
+the user's fight 13 of 27 hits were at the top, and they did 40 of the 57 damage. A clumsy stand-in with it kills this boss (60 health) in 25 s.

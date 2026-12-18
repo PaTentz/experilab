@@ -100,7 +100,7 @@ shape = SubResource("r1")
 
 [node name="Mover" type="Node" parent="."]
 script = ExtResource("x4")
-accel = 95
+accel = 140
 
 [node name="Moves" type="AnimationPlayer" parent="."]
 callback_mode_process = 0

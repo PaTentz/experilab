@@ -83,8 +83,12 @@ extends Resource
 ## so stepping aside at the right moment makes it miss).
 @export var track_strike := 0.0
 ## While it winds up it keeps coming at you (or keeping behind you), at this share of its speed. More = running away
-## from the wind-up doesn't work; 0 = it stands still for it. It stops at the distance it fights from (Keep Distance).
-@export_range(0.0, 1.0, 0.05) var keeps_coming := 0.0
+## from the wind-up doesn't work; 0 = it stands still for it; above 1 = it bursts in, faster than it walks. It stops at the
+## distance it fights from (Keep Distance).
+@export_range(0.0, 3.0, 0.05) var keeps_coming := 0.0
+## How near it comes while it winds up like that, metres. 0 = the distance it fights from (Keep Distance). More = it swings
+## from further off: what its swing lets go gets to you before it does.
+@export_range(0.0, 30.0, 0.5) var comes_to := 0.0
 ## Its step with the swing stops this near to you, metres. More = it swings from further off; 0 = it steps on, into you
 ## and past you.
 @export_range(0.0, 10.0, 0.1) var step_stops_at := 0.0

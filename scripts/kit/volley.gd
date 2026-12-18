@@ -112,6 +112,8 @@ func _base_dir() -> Vector3:
 			d = Vector3.FORWARD.rotated(Vector3.UP, _rng.randf() * TAU)
 		4:   # up
 			d = Vector3.UP
+	if def.past_you and shooter != null and is_instance_valid(shooter) and _target_ok() and d.dot(-shooter.global_basis.z) <= 0.0:
+		d = -shooter.global_basis.z
 	d = d.normalized() if d.length() > 0.01 else Vector3.FORWARD
 	_aim = d
 	return d

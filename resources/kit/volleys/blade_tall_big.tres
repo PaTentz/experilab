@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="VolleyDef" format=3]
+
+[ext_resource type="Resource" path="res://resources/kit/shots/blade_tall_big.tres" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="x2"]
+
+[resource]
+script = ExtResource("x2")
+shot = ExtResource("x1")
+aim = 1
+lead_up = 12.0
+aim_up = 1.9
+past_you = true
+most_coming = 1

@@ -1,0 +1,97 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="x4"]
+[ext_resource type="Resource" path="res://resources/kit/volleys/blade_flat.tres" id="x5"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x6"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 900
+to_hz = 1350
+duration = 0.42
+volume = 0.2
+attack = 0.05
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 2169
+to_hz = 3150
+duration = 0.36
+volume = 0.11
+attack = 0.07
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.4
+volume = 0.14
+attack = 0.16
+smooth = 0.05
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2"), SubResource("r3")])
+volume = 1
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.24
+volume = 0.6
+attack = 0.04
+smooth = 0.35
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 1350
+to_hz = 720
+duration = 0.35
+volume = 0.13
+attack = 0.03
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r5"), SubResource("r6")])
+volume = 1.1
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x3")
+shape = &"Edge"
+damage = 20
+tags = PackedStringArray("melee")
+push = 6
+
+[resource]
+script = ExtResource("x6")
+id = &"back"
+label = "side cut"
+codex_tell = ""
+codex_answer = ""
+weight = 0
+step_stops_at = 2.5
+max_range = 5.2
+max_angle = 180
+hyper_armour = true
+track_tell = 900
+keeps_coming = 2.4
+comes_to = 0
+parry_down = 0.5
+followup_chance = 0.82
+after_miss = &"rush"
+after_miss_chance = 0.35
+after_miss_times = 3
+followups = Array[StringName]([&"side_next", &"tall_next", &"side_big", &"tall_big"])
+tell = SubResource("r4")
+swing = SubResource("r7")
+hits = Array[ExtResource("x3")]([SubResource("r8")])
+volleys = Array[ExtResource("x4")]([ExtResource("x5")])

@@ -3,7 +3,9 @@
 [ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x1"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
 [ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="x3"]
-[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x4"]
+[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="x4"]
+[ext_resource type="Resource" path="res://resources/kit/volleys/blade_tall_big.tres" id="x5"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x6"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("x1")
@@ -93,25 +95,27 @@ flags = 6
 push = 14
 
 [resource]
-script = ExtResource("x4")
+script = ExtResource("x6")
 id = &"tall_big"
 label = "whole-body tall cut"
-codex_tell = "it stretches up over you, both hands on the blade, the blade burns red"
-codex_answer = "you can only dodge it: step or dash out of its line"
-weight = 0.7
+codex_tell = "it stretches up over you, both hands on the blade, the blade burns red; so does the cut it leaves"
+codex_answer = "you can only dodge them: step or dash out of their line"
+weight = 0.9
 step_stops_at = 2.5
-max_range = 6.5
-max_angle = 100
+max_range = 16
+max_angle = 120
 hyper_armour = true
 track_tell = 420
 keeps_coming = 1
+comes_to = 7
 habit = "parries"
 cooldown = 2
-followup_chance = 0.8
+followup_chance = 0.9
 after_miss = &"rush"
-after_miss_chance = 1
+after_miss_chance = 0.25
 after_miss_times = 3
-followups = Array[StringName]([&"side", &"tall"])
+followups = Array[StringName]([&"side_next", &"back", &"side_big"])
 tell = SubResource("r5")
 swing = SubResource("r9")
 hits = Array[ExtResource("x3")]([SubResource("r10")])
+volleys = Array[ExtResource("x4")]([ExtResource("x5")])

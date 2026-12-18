@@ -19,6 +19,12 @@ extends Resource
 @export_range(0.0, 100.0, 1.0) var lead_up := 4.0
 ## At you, or leading you: how high over your feet it aims, in metres. 0.9 = your middle; 1.25 = high enough to slide under.
 @export_range(0.0, 3.0, 0.05) var aim_up := 0.9
+## You're nearer than where its shots start (a cut that leaves the end of a blade): on = they fly on past you, the way it
+## faces; off = they turn back at you.
+@export var past_you := false
+## Not fired while this many of its shots are still on their way to you. 0 = no limit. Less = never more at once than you
+## can read.
+@export_range(0, 20) var most_coming := 0
 ## Rain: how high above the floor the drops start, in metres.
 @export_range(2.0, 60.0, 0.5) var rain_height := 14.0
 ## Rain: seconds a mark shows on the floor where each drop will land before it falls. More =

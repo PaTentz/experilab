@@ -580,6 +580,11 @@ func _look_for_move(d: float, delta: float) -> void:
 			start_move(m)
 
 
+# How near it comes while it winds up this move.
+func _comes_to(m: MoveDef) -> float:
+	return m.comes_to if m.comes_to > 0.0 else def.keep_distance
+
+
 func _move_update(delta: float) -> void:
 	match stage:
 		Stage.TELL, Stage.NONE:
@@ -592,7 +597,7 @@ func _move_update(delta: float) -> void:
 		Stage.STRIKE:
 			_turn_to_target(move.track_strike if move != null else 0.0, delta, _aims_at())
 	if move != null and move.keeps_coming > 0.0 and stage == Stage.TELL and _leap.is_empty():   # (winding up on the run)
-		if _mover.distance(self, _aims_at()) > def.keep_distance:
+		if _mover.distance(self, _aims_at()) > _comes_to(move):
 			_walk(_goal() + _apart(), top_speed(def.walk_speed) * move.keeps_coming, delta)
 		else:   # (no nearer than it fights from, or a high swing goes over you)
 			_hold(delta)
@@ -837,10 +842,24 @@ func shoot(which := 0, from := NodePath("")) -> void:
 	if move == null or which < 0 or which >= move.volleys.size() or move.volleys[which] == null:
 		push_warning("%s: move %s shoots volley %d but has none there" % [name, move.id if move != null else &"-", which])
 		return
+	var most := move.volleys[which].most_coming
+	if most > 0 and shots_coming() >= most:
+		return
 	var muzzle: Node3D = get_node_or_null(from) as Node3D if not from.is_empty() else null
 	var at := muzzle.global_position if muzzle != null else _chest()
 	Volley.start(move.volleys[which], self, muzzle, target, arena, at, -global_basis.z, get_parent())
 	shot_fired.emit(move.volleys[which])
+
+
+## How many of its shots are still on their way to you (not sent back, not past you).
+func shots_coming() -> int:
+	var n := 0
+	if target != null and is_instance_valid(target):
+		for s: Node in get_tree().get_nodes_in_group("kit_shots"):
+			var k := s as KitShot
+			if k != null and k.shooter == self and not k.is_parried and k.velocity.dot(target.global_position - k.global_position) > 0.0:
+				n += 1
+	return n
 
 
 ## A follow-up may start right here (the move's followups, at its followup_chance).
@@ -1531,7 +1550,7 @@ func _when_it_lands(m: MoveDef) -> Array:
 	var fwd := -global_basis.z
 	fwd.y = 0.0
 	var off := _mover.distance(self, at)
-	off = maxf(off - top_speed(def.walk_speed) * m.keeps_coming * (soon - _leap_time(m.id)) * 0.85, minf(off, def.keep_distance if m.keeps_coming > 0.0 else 0.0))   # (what it makes up on the run, not quite all of it)
+	off = maxf(off - top_speed(def.walk_speed) * m.keeps_coming * (soon - _leap_time(m.id)) * 0.85, minf(off, _comes_to(m) if m.keeps_coming > 0.0 else 0.0))   # (what it makes up on the run, not quite all of it)
 	return [off, rad_to_deg(fwd.normalized().angle_to(flat)) if flat.length() > 0.01 else 0.0]
 
 

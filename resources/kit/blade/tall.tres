@@ -3,7 +3,9 @@
 [ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x1"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
 [ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="x3"]
-[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x4"]
+[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="x4"]
+[ext_resource type="Resource" path="res://resources/kit/volleys/blade_tall.tres" id="x5"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x6"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("x1")
@@ -70,26 +72,27 @@ tags = PackedStringArray("melee")
 push = 6
 
 [resource]
-script = ExtResource("x4")
+script = ExtResource("x6")
 id = &"tall"
 label = "tall cut"
-codex_tell = "one arm, the blade up over its shoulder, a short bright ring"
+codex_tell = "one arm, the blade up over its shoulder, a short bright ring; the pale cut it leaves stands upright"
 codex_answer = "parry it, or step out of its line"
 weight = 1.2
 step_stops_at = 2.5
-max_range = 5.2
-max_angle = 100
+max_range = 14
+max_angle = 120
 hyper_armour = true
-track_tell = 620
+track_tell = 700
 keeps_coming = 1
-parry_down = 0.7
-habit = "dodges"
+comes_to = 7
+parry_down = 0.5
 cooldown = 0
-followup_chance = 0.85
+followup_chance = 0.95
 after_miss = &"rush"
-after_miss_chance = 1
+after_miss_chance = 0.35
 after_miss_times = 3
-followups = Array[StringName]([&"side", &"side_big", &"tall_big"])
+followups = Array[StringName]([&"side_next", &"back", &"side_big", &"tall_big"])
 tell = SubResource("r4")
 swing = SubResource("r7")
 hits = Array[ExtResource("x3")]([SubResource("r8")])
+volleys = Array[ExtResource("x4")]([ExtResource("x5")])

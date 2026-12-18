@@ -3,16 +3,19 @@
 [ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x1"]
 [ext_resource type="Resource" path="res://resources/kit/blade/side.tres" id="x2"]
 [ext_resource type="Resource" path="res://resources/kit/blade/tall.tres" id="x3"]
-[ext_resource type="Resource" path="res://resources/kit/blade/side_big.tres" id="x4"]
-[ext_resource type="Resource" path="res://resources/kit/blade/tall_big.tres" id="x5"]
-[ext_resource type="Resource" path="res://resources/kit/blade/behind.tres" id="x6"]
-[ext_resource type="Resource" path="res://resources/kit/blade/rush.tres" id="x7"]
-[ext_resource type="Resource" path="res://resources/kit/blade/cut.tres" id="x8"]
-[ext_resource type="Resource" path="res://resources/kit/blade/slip.tres" id="x9"]
-[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x10"]
+[ext_resource type="Resource" path="res://resources/kit/blade/back.tres" id="x4"]
+[ext_resource type="Resource" path="res://resources/kit/blade/side_next.tres" id="x5"]
+[ext_resource type="Resource" path="res://resources/kit/blade/tall_next.tres" id="x6"]
+[ext_resource type="Resource" path="res://resources/kit/blade/side_big.tres" id="x7"]
+[ext_resource type="Resource" path="res://resources/kit/blade/tall_big.tres" id="x8"]
+[ext_resource type="Resource" path="res://resources/kit/blade/behind.tres" id="x9"]
+[ext_resource type="Resource" path="res://resources/kit/blade/rush.tres" id="x10"]
+[ext_resource type="Resource" path="res://resources/kit/blade/cut.tres" id="x11"]
+[ext_resource type="Resource" path="res://resources/kit/blade/slip.tres" id="x12"]
+[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x13"]
 
 [resource]
-script = ExtResource("x10")
+script = ExtResource("x13")
 title = "The Blade"
 tier = 3
 max_health = 60.0
@@ -34,9 +37,10 @@ cuts_off = 0.15
 keeps_up = 1.15
 gets_ahead = 2.0
 aims_ahead = 1.0
-moves = Array[ExtResource("x1")]([ExtResource("x2"), ExtResource("x3"), ExtResource("x4"), ExtResource("x5"), ExtResource("x6"), ExtResource("x7"), ExtResource("x8"), ExtResource("x9")])
+moves = Array[ExtResource("x1")]([ExtResource("x2"), ExtResource("x3"), ExtResource("x4"), ExtResource("x5"), ExtResource("x6"), ExtResource("x7"), ExtResource("x8"), ExtResource("x9"), ExtResource("x10"), ExtResource("x11"), ExtResource("x12")])
 rest_min = 0.05
 rest_max = 0.2
+after_down = &"back"
 attack_cost = 0
 joins_pack = false
 answers_habits = true

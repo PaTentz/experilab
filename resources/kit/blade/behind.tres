@@ -3,7 +3,9 @@
 [ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x1"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
 [ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="x3"]
-[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x4"]
+[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="x4"]
+[ext_resource type="Resource" path="res://resources/kit/volleys/blade_flat.tres" id="x5"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x6"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("x1")
@@ -70,7 +72,7 @@ tags = PackedStringArray("melee")
 push = 6
 
 [resource]
-script = ExtResource("x4")
+script = ExtResource("x6")
 id = &"behind"
 label = "cut behind it"
 codex_tell = "it spins on the spot, backhanded"
@@ -81,11 +83,11 @@ max_angle = 180
 step_stops_at = 2.5
 hyper_armour = true
 track_tell = 1000
-parry_down = 0.7
-habit = "dodges"
+parry_down = 0.5
 cooldown = 1.5
-followup_chance = 0.7
-followups = Array[StringName]([&"tall", &"tall_big", &"side_big"])
+followup_chance = 0.9
+followups = Array[StringName]([&"side_next", &"tall_next", &"side_big", &"tall_big"])
 tell = SubResource("r4")
 swing = SubResource("r7")
 hits = Array[ExtResource("x3")]([SubResource("r8")])
+volleys = Array[ExtResource("x4")]([ExtResource("x5")])

@@ -435,6 +435,9 @@ Its first body only (scenes/kit/blade.tscn, resources/kit/blade/, tests/smoke/bl
 - **VolleyDef `aim_up`**: how high on you it aims.
 - **Habits "parries" / "dodges"**: how you get out of its blows. Follow-ups answer habits too, not only a string's first move.
 - **MoveDef `after_miss_times`** (how many misses in a row lead on) and **`step_stops_at`** (its step with a swing ends this near to you).
+- **VolleyDef `past_you`** (you're nearer than where the shot starts: it flies on past you) and **`most_coming`** (not fired while this many are still
+  on their way to you). MoveDef `keeps_coming` goes above 1 (it
+  bursts in) and `comes_to` says how near it comes while it winds up.
 - **FighterDef `rip_most`**: the most one rip takes. `keeps_up` goes above 1: faster than you.
 - **BladeTrail** (scripts/fx/blade_trail.gd): the sheet a swung blade leaves, another colour when you can only dodge it. Has a switch.
 - **BladeRig**: where the blade points is two numbers (yaw, pitch), keyed by the move; every move starts from where the last one ended.

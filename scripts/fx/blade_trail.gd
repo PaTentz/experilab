@@ -10,11 +10,11 @@ extends MeshInstance3D
 ## Its point.
 @export var tip_end: NodePath
 ## Seconds it stays in the air. More = you see the whole swing drawn; less = only a flick.
-@export_range(0.02, 1.0, 0.01) var time := 0.13
+@export_range(0.02, 1.0, 0.01) var time := 0.09
 ## Its colour in a swing you can parry.
 @export var color := Color(0.8, 0.82, 0.88, 0.5)
 ## Its colour in a swing you can only dodge.
-@export var danger_color := Color(0.85, 0.05, 0.04, 0.75)
+@export var danger_color := Color(0.85, 0.05, 0.04, 0.5)
 
 const STEPS := 4   ## drawn this fine between two ticks (a fast swing turns a long way in one)
 

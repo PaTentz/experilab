@@ -22,7 +22,7 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - **Vibe: dark and gory, like Bloodborne, Souls games, ULTRAKILL, DOOM.** Start from the creature or the place, then how it fights. The bar is to surpass ULTRAKILL, not copy it (`docs/ultrakill/`). What they have in mind (2026-12-17): "a combination of sekiro/bloodborne/devilmaycry/ultrakill, ultra fast paced".
 - Solo game. Nothing online until they say so: don't build, test or mention it. Keep the code.
 - Movement never loses speed. Check at their own values in `lab/active.json` (run 15, jump 12), not only the defaults.
-- The player won't have every weapon at the start. Dash, slide, wall run, slam from the start; the hook is earned. First weapon not decided.
+- The player won't have every weapon at the start. Dash, slide, wall run, slam from the start; the hook is earned. For now the sword is the main weapon (2026-12-18): build and tune fights for it. It may need reworking too (its damage, how it works): talk first.
 - VERTIGO is the main place. No enemies there until they like the new ones.
 - **Enemies:** 20+ normal ones planned; each is one look and one thing it does, two lines. Then stronger ones, mini-bosses, bosses. Some throw things (since 2026-12-16). New ones could be: weird, nightmarish, otherworldly, lovecraftian, hellish, sci-fi, surreal, unsettling, gory, and if it fits SOMETIMES: extreme/absurd humor. A human shape is fine. Each its own material. They don't explode when they die. Bigger than today's.
 - **Places** could be the same: weird, nightmarish, otherworldly, lovecraftian, hellish, sci-fi, surreal, unsettling, gory, and if it fits SOMETIMES: extreme/absurd humor.
