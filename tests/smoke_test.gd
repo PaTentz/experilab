@@ -22,6 +22,9 @@ func _initialize() -> void:
 	_check("setup: player on the floor, wired up", player.is_on_floor() and player.gun.player == player and player.gun.stats != null and player.camera.player == player)
 
 	_inv0 = player.invulnerable
+	# You start holding the roster's Start Weapon: the sword (not the first in the list, the AR).
+	_check("you start holding the sword (the roster's Start Weapon), in your hand and ready", Weapons.def(player.arsenal.weapon).id == &"sword" and player.sword.in_hand() and not player.arsenal.swapping, Weapons.def(player.arsenal.weapon).id)
+	_test_gun(player)
 	_weapon0 = player.arsenal.weapon
 	_mode0 = root.get_node("Lab").effective_play_mode()
 	for s: Array in _sections():

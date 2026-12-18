@@ -7,8 +7,6 @@ extends "res://tests/smoke/blade.gd"
 
 func _basics_lab(player, _hud) -> void:
 	var lab = root.get_node("Lab")
-	# You start holding the roster's Start Weapon: the hand cannon (not the first in the list, the AR).
-	_check("you start holding the hand cannon (the roster's Start Weapon)", Weapons.def(player.arsenal.weapon).id == &"pistol" and player.gun.stats == player.arsenal.instance(player.arsenal.weapon).stats, Weapons.def(player.arsenal.weapon).id)
 	player.arsenal.set_weapon(Weapons.slot_of(&"rifle"))   # (these checks are written for the AR)
 	await _frames(2)
 
@@ -153,7 +151,7 @@ func _basics_moves(player, _hud) -> void:
 
 func _basics_guns(player, _hud) -> void:
 	var lab = root.get_node("Lab")
-	player.arsenal.set_weapon(Weapons.slot_of(&"rifle"))   # (you start with the hand cannon; these checks are written for the AR)
+	player.arsenal.set_weapon(Weapons.slot_of(&"rifle"))   # (the tests hold the hand cannon; these checks are written for the AR)
 	await _frames(2)
 	_old_guns()   # (how every gun aimed before the redesign: still there, behind its switch)
 	# ADS (on by default, the Lab can turn it off): aiming zooms, steadies and slows you

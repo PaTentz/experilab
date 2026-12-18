@@ -43,7 +43,7 @@ func _ready() -> void:
 		_instances.append(inst)
 		if inst.stats != null and not inst.stats.loadout_changed.is_connected(loadout_changed):
 			inst.stats.loadout_changed.connect(loadout_changed)
-	weapon = Weapons.start_slot()   # (the roster's start weapon: the hand cannon)
+	weapon = Weapons.start_slot()   # (the roster's start weapon: the sword)
 	last_weapon = weapon
 	swap_to = weapon
 	for h: WeaponHandler in _handlers():   # (your hands take up the first weapon: the Gun leaves its scene's numbers for your copy)

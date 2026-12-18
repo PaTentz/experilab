@@ -19,6 +19,6 @@
 script = ExtResource("roster")
 weapons = Array[ExtResource("def")]([ExtResource("rifle"), ExtResource("shotgun"), ExtResource("rail"), ExtResource("sword"), ExtResource("sniper"), ExtResource("fire_bow"), ExtResource("bomb_launcher"), ExtResource("pistol"), ExtResource("hammer"), ExtResource("plasma_whip"), ExtResource("chainsaw"), ExtResource("boomerang")])
 key_order = Array[ExtResource("def")]([ExtResource("sword"), ExtResource("pistol"), ExtResource("rifle"), ExtResource("shotgun"), ExtResource("sniper"), ExtResource("rail"), ExtResource("fire_bow"), ExtResource("bomb_launcher"), ExtResource("hammer"), ExtResource("plasma_whip"), ExtResource("chainsaw"), ExtResource("boomerang")])
-start_weapon = ExtResource("pistol")
+start_weapon = ExtResource("sword")
 default_loadout = Array[ExtResource("def")]([ExtResource("sword"), ExtResource("rifle"), ExtResource("shotgun"), ExtResource("sniper")])
 default_wheel = Array[ExtResource("def")]([ExtResource("rifle"), null, ExtResource("shotgun"), null, ExtResource("sword"), null, ExtResource("sniper"), null])

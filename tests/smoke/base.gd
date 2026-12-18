@@ -236,7 +236,16 @@ func _spawn_fighter(at: Vector3, def_values := {}, scene := "res://scenes/kit/te
 func _switch_mode(mode: int, frames := 12):
 	root.get_node("Lab").set_value("Lab", "play_mode", mode)
 	await _frames(frames)
-	return get_first_node_in_group("player")
+	var player = get_first_node_in_group("player")
+	_test_gun(player)
+	return player
+
+
+## You start with the sword; the tests start with the hand cannon in hand: most are about shooting or about what
+## enemies do when a gun is aimed at them (the sword ones pick the sword themselves).
+func _test_gun(player) -> void:
+	if player != null and player.arsenal.weapon == Weapons.start_slot():
+		player.arsenal.set_weapon(Weapons.slot_of(&"pistol"))
 
 
 ## Back to the mode the tests start in.

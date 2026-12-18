@@ -48,7 +48,7 @@ static func def(slot: int) -> WeaponDef:
 
 
 ## The slot of a weapon by id (-1 if there's none).
-## The slot you start with: the roster's start_weapon (the hand cannon), else the first.
+## The slot you start with: the roster's start_weapon (the sword), else the first.
 static func start_slot() -> int:
 	return maxi(LIST.find(ROSTER.start_weapon), 0) if ROSTER.start_weapon != null else 0
 
