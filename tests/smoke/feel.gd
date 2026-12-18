@@ -1034,6 +1034,7 @@ func _fade_checks(player) -> void:
 	lab.set_value("Pistol shots", "flash_fade_out", null)
 	lab.set_value("FX", "rope_fade_out", 0.4)
 	var g = player.grapple
+	lab.set_value("Grapple", "chain_hook", false)   # (the old rope)
 	g._rope_up = 1.0
 	g._rope_end = player.global_position + Vector3(0, 6, -6)
 	g._update_visuals(0.2)
@@ -1041,6 +1042,7 @@ func _fade_checks(player) -> void:
 	g._update_visuals(0.3)
 	rope.append(g._rope.visible)
 	lab.set_value("FX", "rope_fade_out", null)
+	lab.set_value("Grapple", "chain_hook", null)
 	_check("fades: a gun's flash glows up and away, the rope fades after you let go",
 		flash[0] == 1.0 and flash.min() < 0.1 and flash[5] > flash.min() and flash[5] < 1.0 and flash[-1] == 1.0 and rope[0] and absf(rope[1] - 0.5) < 0.05 and not rope[2], [flash, rope])
 	# Effects and numbers.

@@ -70,9 +70,16 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_range(0.0, 1.0) var enemy_arrive_keep := 0.25   ## reaching a hooked enemy, you keep this much of your speed (0.25 = 25%) so you stop in punch range instead of flying past
 @export var enemy_release_distance := 1.3   ## when you hook an enemy, the rope brings you this close (metres): punch range
 
+@export_group("Look")
+@export var chain_hook := true           ## on: a launcher comes up at the bottom left and shoots a steel claw on an iron chain. Off: the old yellow rope and orange ball. Only the look
+@export_range(0.2, 3.0, 0.05) var chain_size := 1.0      ## how thick the chain is. 1 = normal, 2 = twice as thick
+@export_range(0.2, 3.0, 0.05) var claw_size := 1.0       ## how big the claw is. 1 = nearly 2 metres long. More = easier to see from far, and more in your face when you arrive
+@export_range(0.0, 2.0, 0.05) var launcher_size := 1.0   ## how big the launcher in your left hand is. 0 = no launcher on screen, the chain starts there anyway
+@export_range(0.0, 1.0, 0.05) var launcher_smoke := 1.0  ## how much smoke and sparks come off the launcher while it pulls you. 0 = none
+
 @export_group("Feel")
 @export var yank := 11.0                 ## the instant the hook catches, it pulls you toward it at this speed (m/s) (0 = only the gradual pull)
-@export var living_rope := true          ## the rope flies out in a wave, snaps tight with a twang, shivers when pulled and sags when slack (off: a straight line)
+@export var living_rope := true          ## the rope or chain flies out in a wave, snaps tight with a twang, shivers when pulled and sags when slack (off: a straight line)
 @export var rope_color := Color(1.0, 0.85, 0.3):   ## the colour of the rope and the hook
 	set(v):
 		rope_color = v
@@ -133,6 +140,9 @@ var _aim := {}   ## the last look for what's in reach (_find_target, every 2nd t
 var _local := Vector3.ZERO    ## anchor in _target's space
 var _punch_pal: RemotePlayer     ## online: the player your rope is on (or just was, up close): a punch on them is a hook punch
 var _head := Vector3.ZERO     ## hook head position (flying / retracting)
+var _head_was := Vector3.ZERO ## ...and a step ago (drawn in between: seen_end)
+var caught: Node3D            ## what the hook flies at or holds, moving or not (the look: what the claw bites)
+var gear: HookGear            ## how it looks with Chain Hook on
 var _rope_len := 0.0
 var _rope_up := 0.0            ## how far the rope has faded in, 0..1
 var _rope_end := Vector3.ZERO   ## where its far end is drawn (the last place, while it fades out)
@@ -191,6 +201,19 @@ func _ready() -> void:
 	_hook.top_level = true
 	_hook.visible = false
 	add_child(_hook)
+	gear = HookGear.make(self)
+	_give_gear.call_deferred()
+
+
+## The launcher hangs under your camera (which isn't there yet while the moves are made).
+func _give_gear() -> void:
+	if player != null and player.camera != null and gear.get_parent() == null:
+		player.camera.add_child(gear)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(gear) and gear.get_parent() == null:
+		gear.free()
 
 
 func state_flags() -> int:
@@ -293,6 +316,7 @@ func consume_hook_punch() -> void:
 func after_step(delta: float) -> void:
 	if player == null:
 		return
+	_head_was = _head
 	_cd = maxf(_cd - delta, 0.0)
 	_punch_t = maxf(_punch_t - delta, 0.0)
 	# What's in reach (~70 us of rays): every 2nd tick is enough for the HUD's ring and speck;
@@ -477,6 +501,8 @@ func _ready_to_fire() -> bool:
 func _throw(hit: Dictionary) -> void:
 	var cam := player.camera.global_transform
 	_head = _hand()
+	_head_was = _head
+	caught = null
 	_target = null
 	_snap_t = 9.0
 	shots += 1
@@ -500,6 +526,7 @@ func _aim_at(hit: Dictionary) -> void:
 	_normal = hit["normal"]
 	_rim_out = hit.get("out", Vector3.ZERO)
 	var col := hit["collider"] as Node3D
+	caught = col
 	if col is CharacterBody3D or col is RigidBody3D or col is AnimatableBody3D:
 		_target = col   # moving thing: the anchor rides along
 		_local = col.global_transform.affine_inverse() * anchor
@@ -1064,9 +1091,51 @@ func _try_snag() -> void:
 	last_catch = "snag"
 
 
+# ---------------------------------------------------------------- what the look asks (HookGear)
+
+## Where the rope's far end is this very frame (the hook moves once a physics step: this is in between).
+func seen_end() -> Vector3:
+	if state == HOOKED:
+		if _target != null and is_instance_valid(_target) and _target.is_inside_tree():
+			return _target.get_global_transform_interpolated() * _local
+		return bite_point()
+	return _head_was.lerp(_head, Engine.get_physics_interpolation_fraction())
+
+
+## Where the claw bites: the hook point, or the rim of a ledge top you came at from below (on top of it you wouldn't see it).
+func bite_point() -> Vector3:
+	return anchor + _rim_out * ledge_in if _rim_out != Vector3.ZERO else anchor
+
+
+## The way off what it bit (sparks and pieces fly there).
+func bite_out() -> Vector3:
+	return (_rim_out + Vector3.UP * 0.6).normalized() if _rim_out != Vector3.ZERO else _normal
+
+
+## The way the claw points, holding on: into what it bit, and a little along the chain. On a rim: over the edge.
+func bite_way() -> Vector3:
+	if _rim_out != Vector3.ZERO:
+		return (-_rim_out + Vector3.DOWN * 0.35).normalized()
+	var along := (anchor - _body_point()).normalized()
+	var way := along - _normal * 0.8
+	return way.normalized() if way.length() > 0.1 else along
+
+
+## How far the rope hangs through, in metres (you swing nearer than it is long).
+func rope_slack() -> float:
+	if state != HOOKED or is_reeling() or _rope_len <= 0.0:
+		return 0.0
+	return clampf((_rope_len - _body_point().distance_to(anchor)) * 0.5, 0.0, 1.5)
+
+
 func _update_visuals(delta: float) -> void:
 	_time += delta
 	_snap_t += delta
+	if chain_hook:   # (HookGear draws it)
+		_rope.visible = false
+		_hook.visible = false
+		_rope_up = 0.0
+		return
 	var vis := state != IDLE
 	_rope.visible = vis
 	_hook.visible = vis
@@ -1178,7 +1247,10 @@ func draw_meter(_hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 func lab_needs() -> Dictionary:
 	var swing := {swing_mode = [true]}
 	var sling := {slingshot = [true]}
+	var gears := {chain_hook = [true]}
 	return {
+		chain_size = gears, claw_size = gears, launcher_size = gears, launcher_smoke = gears,
+		rope_color = {chain_hook = [false]},
 		enemy_first_deg = {enemy_first = [true]},
 		ledge_weight = {ledge_pick = [true]}, near_ledge = {ledge_pick = [true]},
 		swing_gravity = swing, swing_timeout = swing,

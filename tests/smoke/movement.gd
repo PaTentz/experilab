@@ -1041,6 +1041,42 @@ func _hook_ride_checks(player) -> void:
 	await _frames(2)
 
 
+## How the hook looks (Chain Hook): the launcher comes up, the chain runs from its mouth to the claw, the claw bites where it
+## caught, and it's all gone again after you let go. (Standing where the crosshair is on a block.)
+func _chain_hook_checks(player, g) -> void:
+	var gear = g.gear
+	var fx = root.get_node("Fx")
+	_check("chain hook: nothing of it shows before you throw it", g.chain_hook and gear.is_inside_tree() and not gear.launcher.visible and not gear.claw.visible and not gear.chain.visible)
+	var bites: int = gear.bites
+	var sprays := func() -> int: return fx.world().get_children().filter(func(n) -> bool: return n is GPUParticles3D).size()
+	var before: int = sprays.call()
+	var threw: bool = g.fire()
+	await physics_frame
+	await process_frame
+	var out := [threw, gear.launcher.visible, gear.claw.visible, gear.chain.visible, gear.up >= 0.35, g._rope.visible or g._hook.visible]
+	_check("chain hook: thrown, the launcher, the chain and the claw are there at once, and the old rope isn't", out == [true, true, true, true, true, false], out)
+	var got: bool = await _until(func() -> bool: return g.is_pulling(), 60)
+	await process_frame
+	await process_frame
+	var off: float = gear.claw.global_position.distance_to(g.bite_point())
+	var from: Vector3 = gear._skin.get_shader_parameter("from")
+	var to: Vector3 = gear._skin.get_shader_parameter("to")
+	_check("chain hook: the claw bites where the hook caught (sparks and pieces), the chain runs from the launcher's mouth to its ring",
+		got and gear.bites == bites + 1 and off < 0.05 and sprays.call() >= before + 2 and from.distance_to(gear._mouth.global_position) < 0.05
+		and to.distance_to(gear._ring.global_position) < 0.05 and gear.chain.multimesh.visible_instance_count > 10, [got, gear.bites - bites, off, sprays.call() - before, gear.chain.multimesh.visible_instance_count])
+	g.release()
+	var gone: bool = await _until(func() -> bool: return not gear.launcher.visible and not gear.claw.visible and not gear.chain.visible, 120)
+	_check("chain hook: let go, and it's all off the screen again", gone and g.state == g.IDLE, [gone, g.state, gear.up])
+	# An enemy bleeds (no sparks, no pieces): one spray, not two.
+	before = sprays.call()
+	fx.hook_bite(player.global_position + Vector3.UP * 3.0, Vector3.UP, null, true)
+	_check("chain hook: an enemy it bites bleeds", sprays.call() == before + 1)
+	_put(player, Vector3(-30, 0.05, 30))
+	player.rotation.y = 0.0
+	player.head.rotation.x = atan2(7.2 - 1.6, 10.0)
+	await _frames(int(g.cooldown * 60.0) + 15)
+
+
 func _grapple_checks(player) -> void:
 	var g = player.grapple
 	g.hold_to_hang = false   # the test fires from code, not by holding E
@@ -1109,6 +1145,8 @@ func _grapple_checks(player) -> void:
 	player.head.rotation.x = atan2(7.2 - 1.6, 10.0)   # the block's front face
 	await _frames(3)
 	_check("grapple: crosshair sees the block", g.aim_hit)
+	await _chain_hook_checks(player, g)
+	root.get_node("Lab").set_value("Grapple", "chain_hook", false)
 	# Swing: with S held the rope holds its length.
 	Input.action_press("move_back")
 	g.fire()
@@ -1126,7 +1164,9 @@ func _grapple_checks(player) -> void:
 			max_over = maxf(max_over, (g.anchor - g._body_point()).length() - g._rope_len)
 			swung = maxf(swung, player.velocity.length())
 			rope_verts = g._rope_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() if g._rope_mesh.get_surface_count() > 0 else 0
-	_check("grapple: the living rope is a bending ribbon while hooked", rope_verts == 58, rope_verts)
+	_check("grapple: the old rope (Chain Hook off) is a bending ribbon while hooked, and nothing of the chain shows", rope_verts == 58 and g._rope.visible
+		and not g.gear.chain.visible and not g.gear.claw.visible and not g.gear.launcher.visible, rope_verts)
+	root.get_node("Lab").set_value("Grapple", "chain_hook", null)
 	_check("grapple swing: S held, the rope keeps its length (and holds you)", len_at > 0.0 and is_equal_approx(len_at, len_end) and max_over < 0.5 and swung > 5.0 and g.is_pulling(), [len_at, len_end, max_over, swung])
 	Input.action_release("move_back")
 	await _until(func() -> bool: return not g.is_pulling(), 180)

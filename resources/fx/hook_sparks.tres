@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SparkLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/spark_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+count = 45
+size = 0.9
+streak = 0.03
+brightness = 2.0
+own_colors = true
+color_1 = Color(1, 0.72, 0.3, 1)
+color_2 = Color(1, 0.45, 0.12, 1)
+cools = 0.6
+pattern = 2
+spread = 62.0
+speed = 16.0
+speed_variation = 0.8
+time = 0.5
+gravity = 22.0

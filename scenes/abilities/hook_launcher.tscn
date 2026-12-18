@@ -1,0 +1,192 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/models/beveled_box.gd" id="box"]
+[ext_resource type="Material" path="res://assets/materials/weapons/gun_steel.tres" id="steel"]
+[ext_resource type="Material" path="res://assets/materials/weapons/black_iron.tres" id="iron"]
+[ext_resource type="Material" path="res://assets/materials/weapons/claw_steel.tres" id="claw"]
+[ext_resource type="Material" path="res://assets/materials/weapons/old_brass.tres" id="brass"]
+[ext_resource type="Material" path="res://assets/materials/weapons/grey_leather.tres" id="leather"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hook/drum.res" id="drum"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hook/barrel.res" id="barrel"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hook/cog.res" id="cog"]
+
+[sub_resource type="PrimitiveMesh" id="frame"]
+script = ExtResource("box")
+size = Vector3(0.112, 0.05, 0.27)
+bevel = 0.009
+
+[sub_resource type="PrimitiveMesh" id="cheek"]
+script = ExtResource("box")
+size = Vector3(0.014, 0.075, 0.12)
+bevel = 0.005
+
+[sub_resource type="PrimitiveMesh" id="block"]
+script = ExtResource("box")
+size = Vector3(0.1, 0.085, 0.05)
+bevel = 0.01
+
+[sub_resource type="PrimitiveMesh" id="grip"]
+script = ExtResource("box")
+size = Vector3(0.078, 0.15, 0.095)
+bevel = 0.013
+
+[sub_resource type="CylinderMesh" id="pipe"]
+top_radius = 0.013
+bottom_radius = 0.011
+height = 0.075
+radial_segments = 8
+rings = 1
+
+[sub_resource type="Gradient" id="puff_soft"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.4, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="puff_round"]
+gradient = SubResource("puff_soft")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="puff_skin"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.34, 0.33, 0.35, 0.3)
+albedo_texture = SubResource("puff_round")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="puff"]
+material = SubResource("puff_skin")
+size = Vector2(0.09, 0.09)
+
+[sub_resource type="Curve" id="puff_grow"]
+_data = [Vector2(0, 0.3), 0.0, 1.5, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="puff_grows"]
+curve = SubResource("puff_grow")
+
+[sub_resource type="Gradient" id="puff_fade"]
+offsets = PackedFloat32Array(0, 0.2, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="puff_fades"]
+gradient = SubResource("puff_fade")
+
+[sub_resource type="ParticleProcessMaterial" id="puff_way"]
+direction = Vector3(-0.25, 1, 0.7)
+spread = 16.0
+initial_velocity_min = 0.25
+initial_velocity_max = 0.6
+gravity = Vector3(0, 0.3, 0.5)
+scale_curve = SubResource("puff_grows")
+color_ramp = SubResource("puff_fades")
+
+[sub_resource type="StandardMaterial3D" id="spark_skin"]
+shading_mode = 0
+albedo_color = Color(1, 0.5, 0.14, 1)
+
+[sub_resource type="BoxMesh" id="spark"]
+material = SubResource("spark_skin")
+size = Vector3(0.0014, 0.013, 0.0014)
+
+[sub_resource type="ParticleProcessMaterial" id="spark_way"]
+particle_flag_align_y = true
+direction = Vector3(0, 0.7, 1)
+spread = 28.0
+initial_velocity_min = 0.8
+initial_velocity_max = 2.4
+gravity = Vector3(0, -6, 0)
+
+[node name="HookLauncher" type="Node3D"]
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.085, -0.01)
+material_override = ExtResource("steel")
+cast_shadow = 0
+mesh = SubResource("frame")
+
+[node name="CheekLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.066, -0.035, 0)
+material_override = ExtResource("iron")
+cast_shadow = 0
+mesh = SubResource("cheek")
+
+[node name="CheekRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.066, -0.035, 0)
+material_override = ExtResource("iron")
+cast_shadow = 0
+mesh = SubResource("cheek")
+
+[node name="Block" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.022, -0.125)
+material_override = ExtResource("steel")
+cast_shadow = 0
+mesh = SubResource("block")
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, -0.06)
+material_override = ExtResource("claw")
+cast_shadow = 0
+mesh = ExtResource("barrel")
+
+[node name="Grip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, 0, -0.175, 0.05)
+material_override = ExtResource("leather")
+cast_shadow = 0
+mesh = SubResource("grip")
+
+[node name="PipeLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.82, -0.57, 0, 0.57, 0.82, -0.03, -0.035, 0.125)
+material_override = ExtResource("brass")
+cast_shadow = 0
+mesh = SubResource("pipe")
+
+[node name="PipeRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.82, -0.57, 0, 0.57, 0.82, 0.03, -0.035, 0.125)
+material_override = ExtResource("brass")
+cast_shadow = 0
+mesh = SubResource("pipe")
+
+[node name="Drum" type="Node3D" parent="."]
+
+[node name="Wound" type="MeshInstance3D" parent="Drum"]
+material_override = ExtResource("steel")
+cast_shadow = 0
+mesh = ExtResource("drum")
+
+[node name="Cog" type="MeshInstance3D" parent="Drum"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.082, 0, 0)
+material_override = ExtResource("brass")
+cast_shadow = 0
+mesh = ExtResource("cog")
+
+[node name="Mouth" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, -0.35)
+
+[node name="Smoke" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0.15)
+cast_shadow = 0
+emitting = false
+amount = 14
+lifetime = 0.5
+interpolate = false
+fixed_fps = 0
+local_coords = true
+process_material = SubResource("puff_way")
+draw_pass_1 = SubResource("puff")
+
+[node name="Grind" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, -0.05)
+cast_shadow = 0
+emitting = false
+amount = 26
+lifetime = 0.16
+interpolate = false
+fixed_fps = 0
+local_coords = true
+process_material = SubResource("spark_way")
+draw_pass_1 = SubResource("spark")

@@ -942,6 +942,20 @@ func break_floor(at: Vector3, radius: float, hot: Color, share: float, look: Flo
 	return d
 
 
+## The hook's claw bites at `at`; `out`: the way off it. A wall or a floor: sparks, and pieces of it (`body`: what it's the
+## colour of). `flesh`: an enemy, it bleeds.
+func hook_bite(at: Vector3, out: Vector3, body: Node3D, flesh: bool) -> void:
+	if flesh:
+		spray(hook_blood, at, out, [])
+		return
+	spray(hook_sparks, at + out * 0.05, out, [])
+	if hook_pieces.count > 0:
+		var tone := FloorBreak.tone_at(body, at - out * 0.02)
+		if _lump_mesh == null:
+			_lump_mesh = FloorBreak.lump()
+		spray(hook_pieces, at + out * 0.05, out, [tone, tone.darkened(0.3), tone.darkened(0.55)], 1.0, -1, 1.0, 1.0, -1.0, _lump_mesh)
+
+
 ## How far the floor goes on round `at`, in metres, `far` at most: where it's shortest of four ways (pieces start on it, not in the air).
 func _floor_round(at: Vector3, far: float) -> float:
 	var space := _root.get_world_3d().direct_space_state
@@ -1149,6 +1163,10 @@ var winch_crash_ring: RingLook = preload("res://resources/fx/winch_crash_ring.tr
 ## The floor breaking under a slam, and the pieces of it that jump up.
 var slam_floor: FloorBreakLook = preload("res://resources/fx/slam_floor.tres")
 var slam_pieces: SparkLook = preload("res://resources/fx/slam_pieces.tres")
+## The hook's claw biting: sparks and bits of a wall, or blood.
+var hook_sparks: SparkLook = preload("res://resources/fx/hook_sparks.tres")
+var hook_pieces: SparkLook = preload("res://resources/fx/hook_pieces.tres")
+var hook_blood: SparkLook = preload("res://resources/fx/hook_blood.tres")
 var ground_ring: RingLook = preload("res://resources/fx/ground_ring.tres")   ## only for a ring that was given no look of its own (not in the Lab)
 ## The small bursts, each its own.
 var heal_flask_burst: BurstLook = preload("res://resources/fx/bursts/heal_flask.tres")
@@ -1420,6 +1438,9 @@ func lab_sections() -> Array:
 		["Parry glass", [parry_glass], "Hits & kills", false],
 		["Slam floor", [slam_floor], "Movement", false],
 		["Slam pieces", [slam_pieces], "Movement", false, ["streak", "splinters", "cools"]],   # (what only sparks do)
+		["Hook sparks", [hook_sparks], "Movement", false],
+		["Hook pieces", [hook_pieces], "Movement", false, ["streak", "splinters", "cools"]],
+		["Hook blood sparks", [hook_blood], "Movement", false],
 		["Slam ring", [slam_ring], "Movement", false],
 		["Double jump ring", [double_jump_ring], "Movement", false],
 		["Parry ring", [parry_ring], "Hits & kills", false],

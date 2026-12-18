@@ -663,6 +663,19 @@ const NAMES := {
 		"gravity": "Piece Gravity",
 		"bounce": "Piece Bounce",
 	},
+	"Hook pieces": {
+		"count": "Piece Count",
+		"size": "Piece Size",
+		"size_variation": "Size Variation",
+		"opacity": "Piece Opacity",
+		"brightness": "Piece Brightness",
+		"speed": "Piece Speed",
+		"upward": "Jump Up Speed",
+		"max_distance": "Max Piece Distance",
+		"time": "Piece Duration",
+		"gravity": "Piece Gravity",
+		"bounce": "Piece Bounce",
+	},
 	"Slam": {
 		"slam_color": "Slam Glow Color",
 		"slam_enabled": "Slam",
@@ -798,6 +811,8 @@ const NAMES := {
 		"enemy_release_distance": "Enemy Stop Distance",
 		"yank": "Catch Pull Speed",
 		"living_rope": "Rope Animation",
+		"chain_hook": "Chain Hook",
+		"launcher_smoke": "Launcher Smoke And Sparks",
 		"catch_cue": "Show Catch Dot",
 		"slingshot_up": "Slingshot Upward Boost",
 		"refund_on_release": "Refund Moves On Release",
@@ -1306,7 +1321,7 @@ static func _homes(section: String) -> Array[String]:
 		out.append("melee")
 	elif section.ends_with(" shots") or section.ends_with(" grenade") or section.ends_with(" bullet"):
 		out.append("shots")
-	elif section.ends_with(" sparks") or section in ["Boss kill confetti", "Slam pieces"]:
+	elif section.ends_with(" sparks") or section in ["Boss kill confetti", "Slam pieces", "Hook pieces"]:
 		out.append("sparks")
 	elif section.ends_with(" burst"):
 		out.append("burst")
