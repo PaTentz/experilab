@@ -1287,3 +1287,8 @@ back, keeping up with you. No wardrobe, phases, fall or rally yet. F1 > PLAY lis
 - **Not in yet from what was agreed:** it noticing that you always dash the same way.
 **To find out by playing:** does standing in front of it feel good?
 **User, while it was being tested:** "please when you "run" the game to look at stuff, do it on my monitor so that i can watch too :D"
+**User, after playing it:** "i played it and i can tell when it's finished it will be awesome.  i  fucking SMASHED him! 😃 it was not hard at all"
+**The recording of that fight** (first try, the sword, won in 58 s): of its 54 attacks only 7 were the kind you can only dodge, and the flying cut
+never came. 331 damage taken, 245 of it healed back (199 by hitting back after being hit). 34 dashes, 3 perfect guards; 15 health left three times.
+**Claude's reading (nothing agreed):** its learning made it easier: you dodged, so it used more of the swings you can parry. And up close the flying cut
+is shut out. The push: both fixed, and the agreed one that isn't in yet, it reads your dash and the next swing comes where you land.
