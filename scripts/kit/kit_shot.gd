@@ -90,7 +90,7 @@ func _ready() -> void:
 	_ball = MeshInstance3D.new()
 	_body = def.body_now()
 	_ball.mesh = _body.mesh   # (one mesh per body file, shared by every shot with it)
-	_ball.material_override = _mat_for(def.color)
+	_tint(def.color)
 	_ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ball.visible = def.look == null
 	add_child(_ball)
@@ -109,6 +109,58 @@ func _exit_tree() -> void:
 
 func on_your_side() -> bool:
 	return is_parried or yours
+
+
+# Its colour, on its own material or the plain glowing one.
+func _tint(c: Color) -> void:
+	_color = c
+	if _body.material != null:
+		_ball.material_override = _body.material
+		_ball.set_instance_shader_parameter(&"colour", c)
+	else:
+		_ball.material_override = _mat_for(c)
+
+
+var _color := Color.WHITE   ## (its colour now: yours once you sent it back)
+
+
+## Half of a long one, from its middle to one end: across its flight, turned by its slant (zero for the others).
+func half_long() -> Vector3:
+	if def.long <= 0.0:
+		return Vector3.ZERO
+	var way := velocity.normalized() if velocity.length() > 0.01 else -global_basis.z
+	var side := way.cross(Vector3.UP)
+	side = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
+	return side.rotated(way, deg_to_rad(def.slant)) * def.long * 0.5
+
+
+func nearest(at: Vector3) -> Vector3:
+	var half := half_long()
+	return global_position if half == Vector3.ZERO else Geometry3D.get_closest_point_to_segment(at, global_position - half, global_position + half)
+
+
+# Where along it its hit is tested: its middle, and for a long one enough places that nobody fits between.
+func _along() -> PackedVector3Array:
+	var half := half_long()
+	if half == Vector3.ZERO:
+		return PackedVector3Array([Vector3.ZERO])
+	var n := ceili(def.long / maxf(radius + 0.25, 0.1)) + 1
+	var out := PackedVector3Array()
+	for i in n:
+		out.append(half * (2.0 * i / float(n - 1) - 1.0))
+	return out
+
+
+# The nearest the path from a to b, of any part of it, comes to the line c-d; and by which part.
+func _near(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> Array:
+	var best := INF
+	var by := Vector3.ZERO
+	for o in _along():
+		var far := _seg_dist(a + o, b + o, c, d)
+		if far < best:
+			best = far
+			by = o
+	return [best, by]
 
 
 func parryable() -> bool:
@@ -258,7 +310,22 @@ func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player
 	if velocity.length() < 0.5:
 		velocity = direction.normalized() * maxf(def.speed, 8.0)
 	_resumed = true
+	if not is_parried and is_instance_valid(shooter) and shooter is Fighter:
+		(shooter as Fighter).habits.answered("parries")
 	super.parry(direction, speed_mult, damage_mult, by)
+	if _body.material != null:
+		_tint(_mat_parried.albedo_color)
+
+
+func show_parried(new_velocity: Vector3) -> void:
+	super(new_velocity)
+	if _body.material != null:
+		_tint(_mat_parried.albedo_color)
+
+
+func _explode(at: Vector3, size: float) -> void:
+	Fx.impact(at, (_mat_parried.albedo_color if is_parried else _color).lightened(0.3), size * 2.0)
+	queue_free()
 
 
 func _physics_process(delta: float) -> void:
@@ -307,7 +374,8 @@ func _physics_process(delta: float) -> void:
 			return
 		_warn(delta)
 	else:
-		Combat.zone_sphere(reach, radius)
+		for o in _along():
+			Combat.zone_sphere(reach + o, radius)
 		if _hit_player(from, reach):
 			return
 	if not hit.is_empty():
@@ -471,9 +539,17 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 		if _passed.has(p):   # (dodged through it already: it flies on past you)
 			continue
 		var feet := p.global_position
-		if _seg_dist(from, to, feet + Vector3.UP * 0.45, feet + Vector3.UP * 1.35) >= radius + PLAYER_RADIUS:
-			continue
-		var at := Geometry3D.get_closest_point_to_segment(feet + Vector3.UP * 0.9, from, to)
+		var by := Vector3.ZERO   # (which part of a long one)
+		if def.long <= 0.0:
+			if _seg_dist(from, to, feet + Vector3.UP * 0.45, feet + Vector3.UP * 1.35) >= radius + PLAYER_RADIUS:
+				continue
+		else:   # (a long one is there to be slid under: it meets you as tall as you are now)
+			var tall := _tall(p)
+			var near := _near(from, to, feet + Vector3.UP * minf(0.45, tall * 0.5), feet + Vector3.UP * maxf(tall - 0.45, tall * 0.5))
+			by = near[1]
+			if near[0] >= radius + PLAYER_RADIUS or (by != Vector3.ZERO and Combat.level_between(get_world_3d().direct_space_state, to, to + by, p)):
+				continue
+		var at := Geometry3D.get_closest_point_to_segment(feet + Vector3.UP * 0.9, from + by, to + by)
 		var dir := velocity.normalized() if velocity.length() > 0.01 else (feet - from).normalized()
 		var before: float = p.get("health")
 		if p.has_method("receive_hit"):
@@ -494,12 +570,20 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 	return false
 
 
+# How tall they are now: sliding makes you low.
+static func _tall(p: Node3D) -> float:
+	var shape := p.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	var cap := shape.shape as CapsuleShape3D if shape != null else null
+	return cap.height if cap != null else 1.8
+
+
 ## Sent back (parried): it hits the enemies, the one who fired it too.
 func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 	for t: Node in Combat.enemies(get_tree()):
 		var cap := Combat.hit_capsule(t)   # (the cheap test first: most are nowhere near)
-		if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]) and Combat.can_hurt(t):
-			var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to)
+		var near := _near(from, to, cap[0], cap[1])
+		if near[0] < radius + float(cap[2]) and Combat.can_hurt(t):
+			var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from + near[1], to + near[1])
 			var parried := Strike.new()
 			parried.builds = def.builds.duplicate()
 			parried.hit_sparks = Fx.parried_shot_hits
@@ -845,7 +929,9 @@ func _fit_look() -> void:
 	if _body.along_flight and velocity.length() > 0.1:
 		var d := velocity.normalized()
 		var up := Vector3.UP if absf(d.dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
-		_ball.global_basis = Basis.looking_at(d, up) * Basis.from_scale(_ball.scale)
+		if def.long > 0.0:
+			_ball.scale.x = def.long
+		_ball.global_basis = Basis(d, deg_to_rad(def.slant)) * Basis.looking_at(d, up) * Basis.from_scale(_ball.scale)
 
 
 static func _mat_for(c: Color) -> StandardMaterial3D:

@@ -1,11 +1,12 @@
 class_name Habits
 extends RefCounted
 ## How you fight a fighter, as it sees it (docs/boss_kit.md, 4): close or far, melee or
-## ranged, always moving or standing still - never which weapon. A phase that answers habits
+## ranged, always moving or standing still, parrying or dodging what it does - never which weapon. A phase that answers habits
 ## (PhaseDef.answers_habits) makes the moves made for your habit (MoveDef.habit) come more.
 ## Counted over the last `memory` seconds or so (old play fades out).
 
-const NAMES := ["close", "far", "melee", "ranged", "mobile", "still"]
+const NAMES := ["close", "far", "melee", "ranged", "mobile", "still", "parries", "dodges"]
+const SURE := 2.5   ## it has seen you parry or dodge at least this often (faded) before it counts on it
 
 var def: FighterDef      ## its fighter's data: the numbers below come from there when set (the Lab changes them live)
 var memory := 20.0      ## seconds it remembers (older play fades)
@@ -28,14 +29,19 @@ func hit_by(tags: PackedStringArray) -> void:
 	_add("melee" if tags.has("melee") else "ranged", 1.0)
 
 
+## You got out of one of its blows: "parries" or "dodges".
+func answered(how: String) -> void:
+	_add(how, 1.0)
+
+
 ## Your habits right now: the stronger side of each pair, if it's clearly stronger (its share or more).
 func current() -> Dictionary:
 	var out := {}
 	var need := def.habit_share if def != null else share
-	for pair: Array in [["close", "far"], ["melee", "ranged"], ["mobile", "still"]]:
+	for pair: Array in [["close", "far"], ["melee", "ranged"], ["mobile", "still"], ["parries", "dodges"]]:
 		var a := float(_t.get(pair[0], 0.0))
 		var b := float(_t.get(pair[1], 0.0))
-		if a + b <= 0.0:
+		if a + b <= 0.0 or (pair[0] == "parries" and a + b < SURE):
 			continue
 		if a / (a + b) >= need:
 			out[pair[0]] = true

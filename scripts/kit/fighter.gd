@@ -598,6 +598,8 @@ func _move_update(delta: float) -> void:
 			_hold(delta)
 		return
 	if _step != Vector2.ZERO:
+		if _step.x > 0.0 and move != null and move.step_stops_at > 0.0 and _mover.distance(self, _aims_at()) <= move.step_stops_at:
+			_step.x = 0.0   # (near enough: it swings from there)
 		var v := -global_basis.z * (_step.x if _step.x < def.walk_speed else top_speed(_step.x) / maxf(pace(), 0.05)) + global_basis.x * _step.y
 		velocity.x = v.x * pace()
 		velocity.z = v.z * pace()
@@ -631,8 +633,10 @@ func start_move(m: MoveDef) -> bool:
 			break
 	if m.is_attack():
 		_patience_k = rng.randf_range(0.8, 1.2)
+	_judge_dodge()
 	_touched = false
-	_second_try = false
+	_was_parried = false
+	_tries = 0
 	for p in parts:
 		p.forget_knocks()
 	_leap.clear()
@@ -740,6 +744,7 @@ func strike_on(shape: StringName) -> void:
 	if stage != Stage.STRIKE:   # (the first shape of this swing: its sound)
 		Sfx.play_def(move.swing, global_position + Vector3.UP, 1.0, voice)
 	stage = Stage.STRIKE
+	_struck = true
 	for h in move.hits:
 		if h != null and h.shape == shape:
 			_live[shape] = h
@@ -842,26 +847,42 @@ func shoot(which := 0, from := NodePath("")) -> void:
 func chain() -> void:
 	if move == null:
 		return
-	if not _touched and not _second_try and move.after_miss != &"" and rng.randf() < move.after_miss_chance:
+	if not _touched and not _was_parried and _tries < move.after_miss_times and move.after_miss != &"" and rng.randf() < move.after_miss_chance:
 		var again := _by_id.get(move.after_miss) as MoveDef
 		if again != null and _target_alive() and MovePicker.allowed(again, &"fight", phase, _dist(), angle_to_target(), {}, _blocked_now(false), {}):
-			_try_again.call_deferred(again)
+			_try_again.call_deferred(again, _tries + 1)
 			return
 	if move.followups.is_empty() or rng.randf() >= move.followup_chance:
 		return
-	var next := MovePicker.pick_followup(move, _by_id, rng, blocked)
+	var next := MovePicker.pick_followup(move, _by_id, rng, blocked, habits.current() if answering else {})
 	if next != null:   # (after the animation player is done with this tick: not from inside its own call)
 		start_move.call_deferred(next)
 
 
-func _try_again(m: MoveDef) -> void:
-	_second_try = start_move(m)
+func _try_again(m: MoveDef, tries: int) -> void:
+	if start_move(m):
+		_tries = tries
+
+
+## You parried its blow (your fist, a perfect guard): it learns that you do (Habits).
+func parried_by_you() -> void:
+	if not _was_parried:
+		_was_parried = true
+		habits.answered("parries")
+
+
+# Its last attack is over and never touched you, though you were near: you dodged it.
+func _judge_dodge() -> void:
+	if move != null and _struck and not _touched and not _was_parried and _target_alive() and _dist() < move.max_range + 6.0:
+		habits.answered("dodges")
+	_struck = false
 
 
 func _on_anim_done(anim: StringName) -> void:
 	if move == null or anim != move.id or situation == &"dead":
 		return
 	var done := move.id
+	_judge_dodge()
 	_end_strikes()
 	move = null
 	stage = Stage.NONE
@@ -913,6 +934,8 @@ func _check_hit(shape: StringName) -> void:
 		var hp_before: float = p.get("health")
 		struck.emit(h)
 		p.call("receive_hit", h)
+		if h.parried:
+			parried_by_you()
 		if h.parried and move != null and move.parry_down > 0.0:
 			_down_next = move.parry_down   # (next tick: not from inside its own swing)
 		if _leap.has("free"):   # (it hit you: it bounces off instead of flying on through)
@@ -972,6 +995,8 @@ func _land_hit(hit: HitInfo) -> HitResult:
 		if situation == &"idle" or situation == &"home":
 			notice()
 		habits.hit_by(hit.tags)
+	if def.rip_most > 0.0 and hit.has("rip"):
+		r.damage = minf(r.damage, def.rip_most)
 	if hit.has("spare"):   # (your parry: it opens it, it never kills it)
 		r.damage = minf(r.damage, maxf(health.health - 0.01, 0.0))
 	Fx.damage_number(hit.at, r.damage, r.crit)
@@ -1170,7 +1195,9 @@ func _blocked_now(patient := true) -> Dictionary:
 var _since_attack := 0.0   # (seconds since its last attack ended: MoveDef.patience)
 var _patience_k := 1.0     # (a little more or less patient each time)
 var _touched := false      # (this move's hit reached you, dodged or guarded too: MoveDef.after_miss)
-var _second_try := false   # (this move came from missing you: it doesn't get a third)
+var _tries := 0            # (how many misses in a row led to this move: MoveDef.after_miss_times)
+var _struck := false       # (this move's blow has fallen)
+var _was_parried := false  # (you parried this move)
 var _cut: BladeCut   # (the cut your last hit made, null = not a blade: killed by it, it comes apart along it)
 var _thrown := Vector3.ZERO   # (your last hit was a fist: killed by it, it flies off whole this way; zero = it wasn't)
 var _blasted := false   # (your last hit was an explosion: killed by it, it burns away whole)
@@ -1944,6 +1971,8 @@ func lab_parts() -> Array:
 			out.append(pair)
 	for l in find_children("*", "StateLight", false, false):   # (the light that says what it's doing: its colours)
 		out.append(["light", l])
+	for t in find_children("*", "BladeTrail", true, false):   # (what its blade leaves in the air)
+		out.append(["swing trail", t])
 	for b: InnerBurst in find_children("*", "InnerBurst", false, false):   # (what bursts in it, and how that looks)
 		out.append(["burst", b])
 		if b.look != null:

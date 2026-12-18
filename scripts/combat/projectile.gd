@@ -95,9 +95,14 @@ static func hostile(tree: SceneTree, at := Vector3.ZERO, reach := -1.0) -> Array
 	var out: Array[Projectile] = []
 	for n: Node in tree.get_nodes_in_group("projectiles"):
 		var p := n as Projectile
-		if p != null and not p.on_your_side() and (reach < 0.0 or p.global_position.distance_to(at) <= reach):
+		if p != null and not p.on_your_side() and (reach < 0.0 or p.nearest(at).distance_to(at) <= reach):
 			out.append(p)
 	return out
+
+
+## The part of it nearest to `at` (a wide one, a flying cut, can be met anywhere along it: KitShot).
+func nearest(_at: Vector3) -> Vector3:
+	return global_position
 
 
 ## On your side: sent back (parried), or yours to begin with (KitShot.yours). Warnings, punches,

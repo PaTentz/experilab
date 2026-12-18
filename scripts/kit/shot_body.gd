@@ -11,3 +11,5 @@ extends Resource
 @export var size := Vector3.ONE
 ## It turns to point where it flies (a bolt, an arrow). Off = it keeps its turn (a ball, a disc).
 @export var along_flight := false
+## Its own material, given the shot's colour as "colour" (a shader with that instance uniform). Empty = it just glows in that colour.
+@export var material: Material

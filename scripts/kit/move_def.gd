@@ -59,9 +59,9 @@ extends Resource
 ## there). Empty = the same everywhere.
 @export var weight_by_range: Curve
 ## Optional: one of your habits this move is made to answer ("close", "far", "melee",
-## "ranged", "mobile", "still"). Once a phase answers habits and you have that one, its
+## "ranged", "mobile", "still", "parries", "dodges"). Once a phase answers habits and you have that one, its
 ## weight is times habit_mult (it adapts to how you fight).
-@export_enum("none:", "close", "far", "melee", "ranged", "mobile", "still") var habit := ""
+@export_enum("none:", "close", "far", "melee", "ranged", "mobile", "still", "parries", "dodges") var habit := ""
 ## How much more often it picks this move while you have that habit (2.5 = two and a half
 ## times as often; 1 = no change). More = it answers your habit sooner and harder.
 @export var habit_mult := 2.5
@@ -85,6 +85,9 @@ extends Resource
 ## While it winds up it keeps coming at you (or keeping behind you), at this share of its speed. More = running away
 ## from the wind-up doesn't work; 0 = it stands still for it. It stops at the distance it fights from (Keep Distance).
 @export_range(0.0, 1.0, 0.05) var keeps_coming := 0.0
+## Its step with the swing stops this near to you, metres. More = it swings from further off; 0 = it steps on, into you
+## and past you.
+@export_range(0.0, 10.0, 0.1) var step_stops_at := 0.0
 ## Hyper armour: your hits don't make it flinch out of this move (a heavy committed swing). Its
 ## posture still fills.
 @export var hyper_armour := false
@@ -136,10 +139,12 @@ extends Resource
 ## weight 0 still counts as 1 here).
 @export_range(0.0, 1.0) var followup_chance := 0.0
 ## When this attack misses you, it can go straight into this move instead (its own id = it does it
-## again: a second leap). Never twice in a row, and only if that move can reach you. Empty = nothing.
+## again: a second leap). Only if that move can reach you. Empty = nothing.
 @export var after_miss := &""
 ## The chance (0..1) of that when it misses. More = dodging it once is rarely the end of it.
 @export_range(0.0, 1.0) var after_miss_chance := 0.0
+## How many misses in a row can lead on like that. 1 = after a second miss you have your moment; more = it covers those too.
+@export_range(1, 10) var after_miss_times := 1
 
 
 ## Does it attack (hits or shots)? An attack needs a ticket when others are attacking already

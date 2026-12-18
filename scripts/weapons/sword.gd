@@ -845,7 +845,7 @@ func _sweep(final := false) -> int:
 		for proj in Projectile.hostile(get_tree(), eye, st.reach + 0.5):
 			if not proj.parryable():
 				continue
-			var to := proj.global_position - eye
+			var to := proj.nearest(eye) - eye
 			if (to.length() < 0.8 or to.normalized().dot(fwd) >= st.arc):
 				proj.parry(_aim_dir(proj.global_position, fwd), st.deflect_speed_mult, maxf(st.deflect_damage_mult, 2.0), player)
 				n += 1
@@ -981,7 +981,7 @@ func _guard_shots() -> void:
 	for proj in Projectile.hostile(get_tree(), eye, st.guard_reach):
 		if not proj.blockable():
 			continue
-		var to := proj.global_position - eye
+		var to := proj.nearest(eye) - eye
 		if not (to.length() < 0.8 or _in_front(to)):
 			continue
 		proj_from = proj.global_position

@@ -56,15 +56,15 @@ static func pick(moves: Array[MoveDef], situation: StringName, phase: int, dist:
 
 
 ## A follow-up of `m`, by the follow-ups' weights (a weight of 0, "only as a follow-up",
-## counts as 1 here); null if it has none that exist in `by_id` and aren't `blocked`.
-static func pick_followup(m: MoveDef, by_id: Dictionary, rng: RandomNumberGenerator, blocked := {}) -> MoveDef:
+## counts as 1 here), more often one that answers one of your `habits`; null if it has none that exist in `by_id` and aren't `blocked`.
+static func pick_followup(m: MoveDef, by_id: Dictionary, rng: RandomNumberGenerator, blocked := {}, habits := {}) -> MoveDef:
 	var pool: Array[MoveDef] = []
 	var weights := PackedFloat32Array()
 	for id: StringName in m.followups:
 		var f := by_id.get(id) as MoveDef
 		if f != null and not blocked.has(id):
 			pool.append(f)
-			weights.append(f.weight if f.weight > 0.0 else 1.0)
+			weights.append((f.weight if f.weight > 0.0 else 1.0) * (f.habit_mult if f.habit != "" and habits.has(f.habit) else 1.0))
 	if pool.is_empty():
 		return null
 	return pool[rng.rand_weighted(weights)]

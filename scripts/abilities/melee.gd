@@ -239,6 +239,7 @@ func _parry_blow(f: Fighter, down: float, how: String) -> void:
 		return
 	_arm_lands()
 	since_punch = 99.0   # (one punch, one parry)
+	f.parried_by_you()
 	f.knock_down(down)
 	var way := f.global_position - player.global_position
 	way.y = 0.0
@@ -273,7 +274,7 @@ func _sweep() -> void:
 	for proj in Projectile.hostile(get_tree(), eye, parry_reach):
 		if not proj.parryable():
 			continue
-		var to := proj.global_position - eye
+		var to := proj.nearest(eye) - eye
 		if (to.length() < 0.8 or to.normalized().dot(fwd) >= cone * 0.5):
 			proj.parry(_parry_direction(proj.global_position, fwd), parry_speed_mult, parry_damage_mult, player)
 			count += 1

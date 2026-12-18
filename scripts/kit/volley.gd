@@ -90,7 +90,7 @@ func _target_ok() -> bool:
 
 
 func _target_point() -> Vector3:
-	return target.global_position + Vector3.UP * 0.9
+	return target.global_position + Vector3.UP * def.aim_up
 
 
 ## The way this burst goes, before its shape (the aim).

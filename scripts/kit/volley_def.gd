@@ -17,6 +17,8 @@ extends Resource
 ## Lead you: how much of your way up or down it counts in, in metres a second. 4 = it mostly sees you running, so
 ## jumping and climbing throws it off; more = it leads you in the air too.
 @export_range(0.0, 100.0, 1.0) var lead_up := 4.0
+## At you, or leading you: how high over your feet it aims, in metres. 0.9 = your middle; 1.25 = high enough to slide under.
+@export_range(0.0, 3.0, 0.05) var aim_up := 0.9
 ## Rain: how high above the floor the drops start, in metres.
 @export_range(2.0, 60.0, 0.5) var rain_height := 14.0
 ## Rain: seconds a mark shows on the floor where each drop will land before it falls. More =

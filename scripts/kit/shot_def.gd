@@ -16,6 +16,11 @@ extends HitPayload
 ## Its size: the radius of its body and of its hit, in metres. Bigger = easier to see, harder
 ## to slip past.
 @export_range(0.05, 3.0, 0.01, "or_greater") var radius := 0.3
+## How long it is across its flight, end to end, in metres: a flying cut. It hits and can be parried anywhere along it.
+## More = harder to step aside of. 0 = just its size above.
+@export_range(0.0, 30.0, 0.1, "or_greater") var long := 0.0
+## (A long one) which way it lies, degrees: 0 = level, jump over it or slide under it; 90 = upright, step aside of it.
+@export_range(-90.0, 90.0, 1.0) var slant := 0.0
 ## What it looks like (a ShotBody file: resources/kit/shot_bodies/): ball, bolt (stretched along its
 ## flight: fast, sharp shots), disc (flat), or a new one. Empty = the ball.
 @export var body: ShotBody

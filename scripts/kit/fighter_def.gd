@@ -21,6 +21,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## Health your close moves can tear out of it in all (docs/rip_it_out.md). -1 = the rip book's
 ## share of its health, at most the book's cap. 0 = nothing to rip.
 @export_range(-1.0, 500.0, 0.5, "or_greater") var rip_supply := -1.0
+## The most health one rip of yours (a punch into it, opened by your parry) takes from it. 0 = no limit: a rip kills it.
+## A boss needs one, or your first parry ends the fight.
+@export_range(0.0, 500.0, 0.5, "or_greater") var rip_most := 0.0
 ## Hits landing higher than this above its feet (metres) count as head hits: the weapon's
 ## head bonus (a critical). 0 = no head.
 @export var head_height := 1.5
@@ -111,8 +114,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 
 @export_group("Your speed")
 ## You go faster than it does: it speeds up too, by this share of the difference (walking, circling, charging).
-## 0.5 = half of it: at 30 m/s one that walks 10 goes 20. 0 = never, you leave it behind.
-@export_range(0.0, 0.95, 0.05) var keeps_up := 0.0
+## 0.5 = half of it: at 30 m/s one that walks 10 goes 20. 0 = never, you leave it behind. Above 1 = faster than you,
+## whatever you do: it catches you.
+@export_range(0.0, 1.5, 0.05) var keeps_up := 0.0
 ## It can't catch you from behind, so it goes where you'll come by: it looks this many seconds ahead along your way, and
 ## if you keep running the same lap it knows the rest of it. More = it's in front of you more often; 0 = it only
 ## follows you.

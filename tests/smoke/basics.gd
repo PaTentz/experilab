@@ -1,4 +1,4 @@
-extends "res://tests/smoke/whole.gd"
+extends "res://tests/smoke/blade.gd"
 ## The basics (what used to be the setup every test process ran): running and dashing, the
 ## camera, the Lab and the console; mantle, slam, melee, parry, enemy shots; the guns (aiming,
 ## magazines, spread, the shotgun, the rail, the sniper, perfect dodge, sprint); a realistic
