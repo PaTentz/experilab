@@ -108,14 +108,17 @@ extends Resource
 @export_group("Cuts")
 @export_range(-180.0, 180.0) var cut1_angle := 15.0    ## the first slash's angle in degrees: 0 = flat across, 90 = straight down (past 90 or -90: it runs the other way)
 @export_range(-180.0, 180.0) var cut2_angle := -35.0   ## the second slash's angle in degrees; negative = it rises from low left to high right (past 90 or -90: it runs the other way)
+@export_enum("from 12 to 6", "from 12½ to 6½", "from 1 to 7", "from 1½ to 7½", "from 2 to 8", "from 2½ to 8½", "from 3 to 9", "from 3½ to 9½", "from 4 to 10", "from 4½ to 10½", "from 5 to 11", "from 5½ to 11½", "from 6 to 12", "from 6½ to 12½", "from 7 to 1", "from 7½ to 1½", "from 8 to 2", "from 8½ to 2½", "from 9 to 3", "from 9½ to 3½", "from 10 to 4", "from 10½ to 4½", "from 11 to 5", "from 11½ to 5½") var cut1_line := 5   ## with Swing Style lines: the first slash's line across the screen, as on a clock face: the tip runs from that hour through your crosshair to the opposite one
+@export_enum("from 12 to 6", "from 12½ to 6½", "from 1 to 7", "from 1½ to 7½", "from 2 to 8", "from 2½ to 8½", "from 3 to 9", "from 3½ to 9½", "from 4 to 10", "from 4½ to 10½", "from 5 to 11", "from 5½ to 11½", "from 6 to 12", "from 6½ to 12½", "from 7 to 1", "from 7½ to 1½", "from 8 to 2", "from 8½ to 2½", "from 9 to 3", "from 9½ to 3½", "from 10 to 4", "from 10½ to 4½", "from 11 to 5", "from 11½ to 5½") var cut2_line := 16   ## with Swing Style lines: the second slash's line, as on a clock face (from 8 to 2 = rising from low left to high right)
+@export_enum("from 12 to 6", "from 12½ to 6½", "from 1 to 7", "from 1½ to 7½", "from 2 to 8", "from 2½ to 8½", "from 3 to 9", "from 3½ to 9½", "from 4 to 10", "from 4½ to 10½", "from 5 to 11", "from 5½ to 11½", "from 6 to 12", "from 6½ to 12½", "from 7 to 1", "from 7½ to 1½", "from 8 to 2", "from 8½ to 2½", "from 9 to 3", "from 9½ to 3½", "from 10 to 4", "from 10½ to 4½", "from 11 to 5", "from 11½ to 5½") var finisher_line := 0   ## with Swing Style lines: the finisher's line, as on a clock face (from 12 to 6 = a straight overhead chop)
 @export_range(-180.0, 180.0) var finisher_angle := 90.0 ## the finisher's angle in degrees: 90 = a straight overhead chop, -90 = straight up
 @export_range(60.0, 240.0) var cut_arc := 150.0     ## how many degrees the blade sweeps through in a slash (looks only)
 @export_range(60.0, 240.0) var finisher_arc := 140.0   ## how many degrees the blade sweeps through in the finisher (looks only)
-@export_range(-0.4, 0.4) var cut_height := 0.0      ## moves where the slashes cross, in metres above or below your crosshair (negative = lower)
+@export_range(-0.4, 0.4) var cut_height := 0.0      ## (not the slashes with Swing Style lines: they cross your crosshair) moves where the slashes cross, in metres above or below your crosshair (negative = lower)
 ## With Swing Style lines: each cut is one clean arc, edge first, crossing your crosshair along its angle.
 @export_range(0.04, 0.3, 0.005) var cut_time := 0.1    ## with Swing Style lines: seconds the blade takes to sweep through a cut, and the time it can hit (less = a faster, snappier cut)
 @export_range(0.0, 1.0) var speed_curve := 0.6   ## with Swing Style lines: 0 = the blade moves at one speed all the way; 1 = it starts and ends slow and is fastest as it crosses your crosshair
-@export_range(0.8, 2.5) var cut_distance := 1.4   ## with Swing Style lines: how far in front of you (metres) the blade crosses the crosshair (more = a flatter, wider-looking arc; less = closer, more round your head)
+@export_range(0.8, 2.5) var cut_distance := 1.4   ## with Swing Style lines: how far in front of you (metres) the slide sweep, dash cut and hook strike cross the crosshair (the slashes follow their lines) (more = a flatter, wider-looking arc; less = closer, more round your head)
 @export_range(0.0, 0.5) var hand_move := 0.15    ## with Swing Style lines: how many metres your fist travels along the cut while the blade turns (0 = it only turns round your hand)
 @export_range(0.0, 0.4) var follow_through := 0.12   ## with Swing Style lines: how much further the blade carries on after the cut, as a share of its sweep, before it stops (0 = it stops dead)
 
@@ -191,7 +194,7 @@ extends Resource
 @export_range(0.0, 3.0) var move_lean := 1.0     ## how much running, strafing, dashing and jumping move the blade
 @export_range(4.0, 40.0) var sway_spring := 16.0 ## how fast the blade springs back into place (lower = looser and floatier)
 @export_range(0.0, 1.0) var sway_bounce := 0.35  ## how much the blade overshoots before settling (0 = no overshoot)
-@export_range(0.0, 1.0) var sway_in_cut := 0.3   ## how much of that movement stays during a slash (low keeps slashes crisp)
+@export_range(0.0, 1.0) var sway_in_cut := 0.3   ## how much of that movement stays during a slash (low keeps slashes crisp) (not the slashes with Swing Style lines: they stay on their lines)
 @export_range(0.0, 3.0) var step_bob := 1.0     ## how much each step shows on the blade (a figure-eight with a dip per footfall)
 @export_range(0.0, 3.0) var breathing := 1.0    ## how much the blade drifts when you stand still (0 = frozen)
 @export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the blade
@@ -215,6 +218,8 @@ func lab_needs() -> Dictionary:
 	var out := {
 		hit_start = {quick_cut = [false]},
 		hit_end = old_styles,
+		cut1_angle = old_styles, cut2_angle = old_styles, finisher_angle = old_styles,
+		cut1_line = lines, cut2_line = lines, finisher_line = lines,
 		cut_time = lines, speed_curve = lines, cut_distance = lines, hand_move = lines, follow_through = lines,
 		cut_path = old_styles,
 		whip = {swing_style = [0, 1], hold = [1]},

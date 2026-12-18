@@ -959,36 +959,62 @@ func _sword_checks(player) -> void:
 # Swing Style lines (the default): each cut one clean arc, edge first, crossing the crosshair along
 # its angle; Cut Time, Speed Curve, Cut Distance, Hand Move and Follow Through each change it.
 func _lines_checks(player, sw) -> void:
-	var f_n := func(i: int) -> Vector3:
-		var fr: Array = sw._cut_frame(i)
-		return (fr[0] as Vector3).cross(fr[1]).normalized()
-	var flat := true
-	var aim := true
-	for i in [0, 1, 2]:
-		var n: Vector3 = f_n.call(i)
-		for j in 11:
-			flat = flat and absf((sw._arc_pose(i, j / 10.0)[1] as Vector3).dot(n)) < 0.01
-		var cross: Array = sw._arc_pose(i, sw._arc_start(i))
-		var c := Vector3(0.0, sw.st.cut_height, -sw.st.cut_distance)
-		var to_c: Vector3 = c - (cross[0] as Vector3)
-		aim = aim and (to_c - (cross[1] as Vector3) * to_c.dot(cross[1])).length() < 0.02
+	# Each slash's tip, as drawn, stays on its line through the middle of the screen (the plane through
+	# your eye along it) and crosses the crosshair partway: as held, and held every odd way at once.
+	var odd := {grip_tilt = 40.0, grip_lean = 30.0, blade_turn = 90.0, view_right = 0.2, view_down = -0.1, view_roll = 20.0, view_size = 1.3, hand_move = 0.4}
+	var off := 0.0
+	var miss := 0.0
+	for hold: Dictionary in [{}, odd]:
+		var was := {}
+		for key: String in hold:
+			was[key] = sw.st.get(key)
+			sw.st.set(key, hold[key])
+		for i in [0, 1, 2]:
+			var n: Vector3 = sw._line_dir(i).cross(Vector3.FORWARD)
+			for j in 11:
+				var p: Array = sw._arc_pose(i, j / 10.0)
+				var tip: Vector3 = sw.shown(Transform3D(sw._blade_basis(p[1], p[2]), p[0]), 0.0, 1.0) * Vector3(0, sw._blade_len, 0)
+				off = maxf(off, absf(tip.dot(n)))
+			var p2: Array = sw._arc_pose(i, sw._arc_start(i))
+			var at: Vector3 = sw.shown(Transform3D(sw._blade_basis(p2[1], p2[2]), p2[0]), 0.0, 1.0) * Vector3(0, sw._blade_len, 0)
+			miss = maxf(miss, Vector2(at.x, at.y).length() / -at.z)
+		for key: String in was:
+			sw.st.set(key, was[key])
+	var flat := off < 0.005
+	var aim := miss < 0.01
+	# The lines are clock hours: First Slash Line from 3 to 9 starts at the right; a flick 20 degrees off
+	# straight up snaps to the nearest half hour (15 degrees).
+	sw.st.cut1_line = 6
+	var right: Vector3 = sw._line_dir(0)
+	sw.st.cut1_line = 5
+	var steer_was: Vector3 = sw._steer_u
+	sw._steer_u = Vector3(sin(deg_to_rad(20.0)), cos(deg_to_rad(20.0)), 0.0)
+	var snapped: Vector3 = sw._line_dir(6)
+	sw._steer_u = steer_was
+	_check("lines: a slash's tip stays on its clock line through the crosshair however the sword is held (tilt, lean, turn, moved, rolled, bigger); a flick snaps to a half hour", flat and aim and right.is_equal_approx(Vector3.RIGHT) and snapped.is_equal_approx(Vector3(sin(PI / 12.0), cos(PI / 12.0), 0.0)), [off, miss, right, snapped])
 	sw.step = 0
 	sw.slash()
 	var window: float = sw._hit_e() - sw._hit_s()
 	var want: float = sw.st.cut_time * sw._swing_len / sw.st.swing_time
 	sw._swing_t = -1.0
-	_check("lines: every cut stays in one plane (a clean arc) and the blade passes over the crosshair point halfway; it cuts for Cut Time", flat and aim and is_equal_approx(window, want), [flat, aim, window, want])
+	_check("lines: it cuts for Cut Time", is_equal_approx(window, want), [window, want])
 	# In the game, at a steep Grip Tilt: the edge leads in every frame of the cut.
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	var tilt: float = sw.st.grip_tilt
 	sw.st.grip_tilt = 56.0
+	sw.st.view_roll = 20.0
 	var lead := 0
 	var trail := 0
+	var astray := 0.0
 	for c in 3:
 		sw.slash()
 		var last := Vector3.INF
 		while sw.swinging() and sw._swing_t <= sw._hit_e():
+			var cutting: bool = sw._swing_t >= sw._hit_s()   # (this frame draws the cut, not the trip to its start)
 			await process_frame
+			if cutting:
+				var local: Vector3 = sw._pivot.transform * Vector3(0, sw._blade_len, 0)
+				astray = maxf(astray, absf(local.dot(sw._line_dir(sw._cut()).cross(Vector3.FORWARD))))
 			var g: Transform3D = sw._pivot.global_transform
 			var tip: Vector3 = g * Vector3(0, sw._blade_len * 0.7, 0)
 			if last != Vector3.INF and (tip - last).length() > 0.01:
@@ -999,7 +1025,8 @@ func _lines_checks(player, sw) -> void:
 			last = tip
 		await _frames(int(sw.st.combo_window * 30.0))
 	sw.st.grip_tilt = tilt
-	_check("lines: the edge leads through every cut, even at Grip Tilt 56", lead >= 6 and trail == 0, [lead, trail])
+	sw.st.view_roll = 0.0
+	_check("lines: in the game the edge leads through every cut and the tip stays on its line, even at Grip Tilt 56 and View Roll 20", lead >= 6 and trail == 0 and astray < 0.01, [lead, trail, astray])
 	# Each knob changes what it says.
 	var k_even: float = 0.0
 	var k_curve: float = 0.0
@@ -1015,9 +1042,9 @@ func _lines_checks(player, sw) -> void:
 	sw.st.hand_move = 0.4
 	var hand_far: Vector3 = sw._arc_pose(0, 0.0)[0]
 	sw.st.hand_move = 0.15
-	var f0: Vector3 = sw._cut_frame(0)[0]
+	var f0: Vector3 = sw._cut_frame(3)[0]
 	sw.st.cut_distance = 2.4
-	var f_far: Vector3 = sw._cut_frame(0)[0]
+	var f_far: Vector3 = sw._cut_frame(3)[0]
 	sw.st.cut_distance = 1.4
 	sw.step = 0
 	sw.slash()
@@ -1030,7 +1057,7 @@ func _lines_checks(player, sw) -> void:
 		ends.append(sw._arc_pose(0, k)[1])
 	sw.st.follow_through = 0.12
 	sw._swing_t = -1.0
-	_check("lines: Speed Curve (slow start), Hand Move (the fist starts further out), Cut Distance (crosses further out) and Follow Through (carries on) each change the cut",
+	_check("lines: Speed Curve (slow start), Hand Move (the fist starts further out), Cut Distance (the slide sweep crosses further out) and Follow Through (carries on) each change the cut",
 		k_curve < k_even - 0.05 and hand_far.distance_to(hand0) > 0.1 and f_far.dot(f0) < 0.9999 and (ends[0] as Vector3).angle_to(ends[1]) > 0.3, [k_even, k_curve, hand_far - hand0, f_far, ends])
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 
@@ -1132,9 +1159,9 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	sw._since_end = sw.st.recover_time * 0.5
 	sw._pose_xf = Transform3D()
 	await _frames(2)
-	var mid_y: float = sw._pose_xf.origin.y
+	var mid_y: float = player.camera.unproject_position(sw._pivot.global_position).y - root.get_visible_rect().size.y   # (+: below the bottom of the screen)
 	sw._since_end = 99.0
-	_check("recovery: the blade drops out of view on the way back to rest", mid_y < -0.6, mid_y)
+	_check("recovery: the blade drops out of view on the way back to rest (the hand below the bottom of the screen)", mid_y > 0.0, mid_y)
 	# One cut, one kill: a running slash drops a regular enemy; standing still it doesn't.
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -2.0)

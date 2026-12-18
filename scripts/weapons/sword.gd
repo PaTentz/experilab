@@ -82,6 +82,7 @@ var _trail_mesh: ImmediateMesh
 var _trail_node: MeshInstance3D
 var _trail_pts: Array = []     ## [inner, tip, age] in camera space
 var _pose_xf := Transform3D()
+var _line_w := 0.0   ## 0..1: how far into a slash on its screen line (Swing Style lines): the hold's turns and the sway fade out so the tip stays on the line
 var _roll := 0.0   ## how far a tilted blade is turned on its length right now, so its edge leads (_edge_roll)
 var _shown_xf := Transform3D()   ## the pose as it's drawn: In your hands (grip, place, size) on top
 var _from_hand := Vector3.ZERO  ## where the blade was when this slash began (a chained cut starts there)
@@ -143,20 +144,25 @@ func stats_of(slot: int) -> BladeStats:
 ## A pose as it's drawn: the grip turns the blade in your fist (reverse, tilt), then the whole
 ## sword moves, turns round the middle of the screen and grows (In your hands). Camera space.
 ## roll: how far the blade is turned on its own length (so a tilted blade's edge still leads: _edge_roll).
-func shown(xf: Transform3D, roll := 0.0) -> Transform3D:
-	var b := xf.basis * _grip()
+## on_line: 0..1, how far into a slash on its screen line: there the grip's turns and View Roll fade out
+## (Blade Turn stays: it spins the blade on its length and moves no tip); the handle still moves.
+func shown(xf: Transform3D, roll := 0.0, on_line := 0.0) -> Transform3D:
+	var grip := _grip(false)
+	if on_line > 0.0:
+		grip = Basis().slerp(grip, 1.0 - on_line)
+	var b := xf.basis * grip * _turn()
 	if roll != 0.0:
 		b = Basis(b.y.normalized(), roll) * b
 	var out := Transform3D(b, xf.origin + Vector3(st.view_right, -st.view_down, -st.view_forward))
-	if st.view_roll != 0.0:
-		out = Transform3D(Basis(Vector3.BACK, -deg_to_rad(st.view_roll)), Vector3.ZERO) * out
+	if st.view_roll != 0.0 and on_line < 1.0:
+		out = Transform3D(Basis(Vector3.BACK, -deg_to_rad(st.view_roll) * (1.0 - on_line)), Vector3.ZERO) * out
 	if st.view_size != 1.0:
 		out.basis = out.basis.scaled_local(Vector3.ONE * st.view_size)
 	return out
 
 
 ## How the blade sits in your fist (Reverse Grip, Grip Tilt), in the pose's own space.
-func _grip() -> Basis:
+func _grip(with_turn := true) -> Basis:
 	var grip := Basis()
 	if st.reverse_grip:   # the blade out of the bottom of the fist: flipped round the edge's line, so the edge still leads
 		grip = Basis(Vector3.RIGHT, PI)
@@ -164,15 +170,18 @@ func _grip() -> Basis:
 		grip = grip * Basis(Vector3.BACK, -deg_to_rad(st.grip_tilt))
 	if st.grip_lean != 0.0:   # toward you / away, round the edge's line
 		grip = grip * Basis(Vector3.RIGHT, deg_to_rad(st.grip_lean))
-	if st.blade_turn != 0.0:   # on its own length
-		grip = grip * Basis(Vector3.UP, deg_to_rad(st.blade_turn))
-	return grip
+	return grip * _turn() if with_turn else grip
+
+
+## Blade Turn: the blade spun on its own length.
+func _turn() -> Basis:
+	return Basis(Vector3.UP, deg_to_rad(st.blade_turn)) if st.blade_turn != 0.0 else Basis()
 
 
 ## A tilted blade (Grip Tilt) sweeps at a slant to the pose its cut was made for, so its edge could
 ## trail: while it moves fast, it turns on its own length until the edge faces the way it goes.
 func _edge_roll(prev: Transform3D, now: Transform3D, delta: float) -> float:
-	if st.grip_tilt == 0.0 or delta <= 0.0 or prev == Transform3D():
+	if st.grip_tilt == 0.0 or _line_w > 0.5 or delta <= 0.0 or prev == Transform3D():   # (on a slash's line the tilt is faded out: nothing to turn)
 		_roll = lerp_angle(_roll, 0.0, 1.0 - exp(-20.0 * delta)) if delta > 0.0 else _roll
 		return _roll
 	var g := _grip()
@@ -259,6 +268,22 @@ func _can_act() -> bool:
 
 
 ## Swing Style lines: each cut one clean arc along its angle (_line_pose).
+## A slash that follows its line on the screen (Swing Style lines: the combo cuts, the finisher, a flick-steered cut).
+func _screen_cut(i: int) -> bool:
+	return lines() and i in [0, 1, 2, 6]
+
+
+## The screen line of slash i (camera space, z = 0): from the middle toward the end it starts at. Clock
+## positions (First / Second Slash Line, Finisher Line); a flick snaps to the nearest half hour.
+func _line_dir(i: int) -> Vector3:
+	var a: float
+	if i == 6:
+		a = snappedf(atan2(_steer_u.x, _steer_u.y), PI / 12.0)
+	else:
+		a = [st.cut1_line, st.cut2_line, st.finisher_line][clampi(i, 0, 2)] * PI / 12.0
+	return Vector3(sin(a), cos(a), 0.0)
+
+
 func lines() -> bool:
 	return st.swing_style == 2
 
@@ -726,7 +751,7 @@ func _sweep(final := false) -> int:
 	# The blade's angle right now in its cut plane: a target is cut as the blade reaches it
 	# (the last call of the hit window takes whatever's left in the arc).
 	var fr := _cut_frame(_cut())
-	var phi_now := _cut_phi(_cut(), _cut_k())
+	var phi_now := _tip_angle(_cut(), _cut_k()) if _screen_cut(_cut()) else _cut_phi(_cut(), _cut_k())
 	var to_cam := cam.global_basis.inverse()
 	var pending := 0   ## in the arc, but the blade hasn't reached them yet
 	var passing := _hold_draw   # mid-dash, blade drawn: only what your path goes through
@@ -1221,6 +1246,8 @@ func _blade_basis(dir: Vector3, motion: Vector3) -> Basis:
 ## The cut's plane, set by the cut's forward line f (pivot -> the crosshair, or lower for the
 ## sweep) and the sideways axis u (the way the blade starts), both in camera space.
 func _cut_frame(i: int) -> Array:
+	if _screen_cut(i):   # the plane through your eye along the screen line: what the tip sweeps through
+		return [Vector3.FORWARD, _line_dir(i)]
 	if i == 6:   # steered by a flick: starts opposite the flick, runs along it
 		var fs := (Vector3(0.0, st.cut_height, -(st.cut_distance if lines() else 1.4)) - POSES.arc_pivot).normalized()
 		var us := _steer_u - fs * _steer_u.dot(fs)
@@ -1323,7 +1350,7 @@ func _view_kick(cut: int) -> Vector3:
 ## along cut `i` (0 / 1 combo, 2 overhead, 3 slide sweep, 4 dash cut).
 func _arc_pose(i: int, k: float) -> Array:
 	if lines():
-		return _line_pose(i, k)
+		return _screen_pose(i, k) if _screen_cut(i) else _line_pose(i, k)
 	if st.cut_path == 1 and i in POSES.through_cuts:
 		return _through_pose(i, k)
 	var fr := _cut_frame(i)
@@ -1350,7 +1377,35 @@ func _arc_pose(i: int, k: float) -> Array:
 
 
 
-## Swing Style lines: the blade turns round your fist in one plane, through the cut's line on the
+## Swing Style lines, a slash: the tip runs along its line on the screen, through the crosshair, edge
+## first. It turns round the fist on the circle where the blade's reach meets the plane through your
+## eye and that line, so on screen it never leaves the line, however the sword is held: In your hands
+## moves the handle (worked in here: shown() adds it back), not the path. The fist slides along the
+## line (Hand Move). Returns [hand, blade direction, the way the edge goes], as _arc_pose.
+func _screen_pose(i: int, k: float) -> Array:
+	var e := _line_dir(i)
+	var f := Vector3.FORWARD
+	var n := e.cross(f)
+	var off := Vector3(st.view_right, -st.view_down, -st.view_forward)
+	var hand := POSES.arc_pivot + e * st.hand_move * (_arc_start(i) - clampf(k, -0.2, 1.5))
+	var at := Basis(Vector3.BACK, -deg_to_rad(st.view_roll)) * (hand + off)   # (where the handle is drawn)
+	var reach := _blade_len * st.view_size
+	var side := clampf(at.dot(n), -reach * 0.95, reach * 0.95)
+	var c := at - n * at.dot(n)
+	var r := sqrt(reach * reach - side * side)
+	var th := asin(clampf(-c.dot(e) / r, -1.0, 1.0)) + _cut_phi(i, k)   # (0 past the asin: over the crosshair)
+	var tip := c + (f * cos(th) + e * sin(th)) * r
+	return [at - off, (tip - at).normalized(), f * sin(th) - e * cos(th)]
+
+
+## The tip's angle from your eye in the slash's plane at progress k (what reaching a target means).
+func _tip_angle(i: int, k: float) -> float:
+	var p := _screen_pose(i, k)
+	var tip: Vector3 = (p[0] as Vector3) + Vector3(st.view_right, -st.view_down, -st.view_forward) + (p[1] as Vector3) * _blade_len * st.view_size
+	return atan2(tip.dot(_line_dir(i)), tip.dot(Vector3.FORWARD))
+
+
+## Swing Style lines, the moves: the blade turns round your fist in one plane, through the cut's line on the
 ## screen (its angle), edge first all the way; the fist moves along the line (Hand Move).
 func _line_pose(i: int, k: float) -> Array:
 	var fr := _cut_frame(i)
@@ -1543,6 +1598,7 @@ func _process(delta: float) -> void:
 		var hand := _bezier(_end_hand, mid, base_hand, t)
 		var motion := (_bezier(_end_hand, mid, base_hand, t2) + dir2 * _blade_len) - (hand + dir * _blade_len)
 		xf = Transform3D(_blade_basis(dir, motion if motion.length() > 0.001 else Vector3(-1.0, 0.2, 0.0)), hand)
+	var line_cut := swinging() and not _hold_draw and _screen_cut(_cut())
 	# The view follows the cut a little (eases in fast, settles slower).
 	var view_amt := deg_to_rad(1.0) * st.swing_camera * (0.8 + 0.5 * heat() + (0.6 * st.speed_swing * _swing_heat if st.swing_style >= 1 else 0.0))
 	view_want *= view_amt
@@ -1559,14 +1615,17 @@ func _process(delta: float) -> void:
 	# The shared motion (look, steps, breathing, jolts); drop away during a weapon swap.
 	_tick_sway(delta)
 	if st.sway:
-		var m := st.sway_in_cut if snappy else 1.0
+		var m := (0.0 if line_cut else st.sway_in_cut) if snappy else 1.0   # (a slash on its line: no sway, it stays on the line)
 		xf.basis = Basis.from_euler(_sway_r * m) * xf.basis
 		xf.origin += _sway_p * m
 	xf.origin += Vector3(0.0, -0.45, 0.1) * (player.arsenal.swap_pose() if player.arsenal != null else 0.0)   # (switching: it drops out of view and the next comes up, like a gun)
 	var k_follow := 1.0 if frozen else 1.0 - exp(-((130.0 if st.swing_style >= 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
+	if line_cut and _swing_t >= _hit_s():   # on its line: exactly on its path, no easing behind it
+		k_follow = 1.0
 	var was := _pose_xf
 	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis.orthonormalized(), k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
-	_shown_xf = shown(_pose_xf, _edge_roll(was, _pose_xf, delta))
+	_line_w = lerpf(_line_w, 1.0 if line_cut else 0.0, k_follow)
+	_shown_xf = shown(_pose_xf, _edge_roll(was, _pose_xf, delta), _line_w)
 	_pivot.transform = _shown_xf
 	# Edge glow: cyan at running speed, heating to orange as your speed climbs; flashes white.
 	var heat_v := heat()
