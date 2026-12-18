@@ -994,6 +994,7 @@ func _speed_lines_checks() -> void:
 	_check("speed lines: their own Lab numbers: Dash Burst 0 = a dash adds none; Count 72 = 72 at full speed; Thickness and Length x2; Top And Bottom 0 = only the sides; back to all round, 36",
 		no_burst == 0.0 and made.size() == 72 and sides and thick and long and round_now and lab.knob_doc("HUD", "speed_lines_pointed") != "",
 		[no_burst, made.size(), sides, thick, long, round_now])
+	_speed_lines_way_checks(hud, lab, player)
 	var was: int = gun.player.arsenal.weapon
 	gun.player.arsenal.switch_to(0)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
@@ -1024,6 +1025,75 @@ func _speed_lines_checks() -> void:
 	_check("speed lines: white with a gun; with the sword white running, orange at double damage, gold at top (switch: white)",
 		gun_col == Color.WHITE and cols[9.5] == Color.WHITE and cols[24.0].is_equal_approx(sw.st.hot_color) \
 		and cols[40.0].is_equal_approx(sw.st.top_color) and plain == Color.WHITE, [gun_col, cols, plain])
+
+
+## Which way the speed lines stream: out of the point you're heading to, whichever way you look.
+func _speed_lines_way_checks(hud: Control, lab: Node, player: Node) -> void:
+	var view: Basis = player.camera.global_basis.orthonormalized()
+	var made := func(seen: Vector3) -> Array:   # seen = your way as you see it: x right, y up, z back
+		player.velocity = view * seen * 40.0
+		hud._streak_way = player.velocity
+		hud._streaks.clear()
+		hud._streak_intensity = 1.0
+		hud._update_streaks(0.0)
+		return hud._streaks.duplicate()
+	# How a streak's inner end really moves over its life, as drawn.
+	var moves := func(s: Dictionary) -> Vector2:
+		var late := s.duplicate()
+		late["life"] = 0.0
+		var a: PackedVector2Array = hud.streak_ends(s)
+		var b: PackedVector2Array = hud.streak_ends(late)
+		return ((b[0] + b[1]) - (a[0] + a[1])).normalized() if float(s["across"]) > 0.01 else (b[0] - a[0]).normalized()
+	var out_of := func(s: Dictionary) -> float: return (moves.call(s) as Vector2).dot(Vector2.from_angle(s["ang"]))
+	var ahead: Array = made.call(Vector3.FORWARD)
+	var back: Array = made.call(Vector3.BACK)
+	var right: Array = made.call(Vector3.RIGHT)
+	var left: Array = made.call(Vector3.LEFT)
+	var fall: Array = made.call(Vector3.DOWN)
+	var rise: Array = made.call(Vector3.UP)
+	_check("speed lines: forward they rush out of the middle, backward into it",
+		ahead.size() == 36 and ahead.all(func(s: Dictionary) -> bool: return out_of.call(s) > 0.99)
+		and back.size() == 36 and back.all(func(s: Dictionary) -> bool: return out_of.call(s) < -0.99), [ahead.size(), back.size()])
+	_check("speed lines: sideways they run flat the other way, falling they shoot up, rising down",
+		right.size() == 36 and right.all(func(s: Dictionary) -> bool: return (moves.call(s) as Vector2).x < -0.99)
+		and left.all(func(s: Dictionary) -> bool: return (moves.call(s) as Vector2).x > 0.99)
+		and fall.all(func(s: Dictionary) -> bool: return (moves.call(s) as Vector2).y < -0.99)
+		and rise.all(func(s: Dictionary) -> bool: return (moves.call(s) as Vector2).y > 0.99))
+	# Ahead and to the right: they all come from one point, the one on screen you're heading to.
+	var slant: Array = made.call(Vector3(0.5, 0.0, -1.0).normalized())
+	var cam: Camera3D = player.camera
+	var aim: Vector2 = cam.unproject_position(cam.global_position + player.velocity) * hud.size / hud.get_viewport_rect().size - hud.size * 0.5
+	var off_aim := 0.0
+	for s: Dictionary in slant:
+		off_aim = maxf(off_aim, absf((s["mid"] as Vector2 - aim).normalized().cross(s["go"])))
+	_check("speed lines: ahead and to the right they come out of the point you're heading to",
+		aim.x > 50.0 and absf(aim.y) < 5.0 and slant.size() == 36 and off_aim < 0.05
+		and slant.all(func(s: Dictionary) -> bool: return (s["mid"] as Vector2 - aim).dot(s["go"]) > 0.0), [aim, off_aim])
+	# None of the flat ones shows over the middle of the screen, all through their lives.
+	var worst := 0.0
+	for s: Dictionary in right + left + fall + rise:
+		for i in 11:
+			s["life"] = s["max"] * i / 10.0
+			var ends: PackedVector2Array = hud.streak_ends(s)
+			var near := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, ends[0] / hud.size * 2.0, ends[1] / hud.size * 2.0).length()
+			if near < 0.27:
+				worst = maxf(worst, hud._streak_clear(s, ends))
+	_check("speed lines: going sideways none covers the middle", worst < 0.01, worst)
+	# A sudden turn: the way follows, gliding.
+	made.call(Vector3.RIGHT)
+	player.velocity = view * Vector3.LEFT * 40.0
+	hud._update_streaks(1.0 / 60.0)
+	var first: float = hud._way_on_screen().x
+	for i in 15:
+		hud._update_streaks(1.0 / 60.0)
+	_check("speed lines: turning round they glide after you, within a quarter second", first > 0.5 and hud._way_on_screen().x < -0.99, [first, hud._way_on_screen()])
+	lab.set_value("HUD", "speed_lines_follow", false)
+	var old: Array = made.call(Vector3.RIGHT)
+	lab.set_value("HUD", "speed_lines_follow", null)
+	_check("speed lines: Follow Movement off = always in to the middle (described)", old.size() == 36 and old.all(func(s: Dictionary) -> bool: return out_of.call(s) < -0.99)
+		and lab.knob_doc("HUD", "speed_lines_follow") != "" and hud.speed_lines_follow)
+	player.velocity = Vector3.ZERO
+	hud._streaks.clear()
 
 
 # Lookups by name (player.get("x"), gun.call("y"), has_method("z")) fail silently when x moves

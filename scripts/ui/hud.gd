@@ -156,6 +156,7 @@ extends Control
 @export_group("Speed lines")
 @export var speed_lines_color := Color.WHITE   ## the colour of the streaks; the colour's own transparency counts too. With the sword in hand they start from this and go to the blade's colours as you speed up (speed_lines_sword_colors off = always this)
 @export var speed_lines := true   ## streaks at the edges of the screen when you go fast; more and brighter the faster you go (falling and dives count too)
+@export var speed_lines_follow := true   ## the streaks come from where you are really heading and stream past you: they burst out of that point going forward, run flat across going sideways, up past you falling, into the middle going back (off: they always creep in to the middle of the screen, whichever way you go)
 @export var speed_lines_from := 13.0   ## the speed (m/s) where the first faint streaks show (running is 9.5, a dash about 26)
 @export var speed_lines_full := 40.0   ## the speed (m/s) where the streaks are at their thickest (40 = the sword's top-speed damage; lower = full streaks sooner)
 @export_range(0.2, 5.0, 0.1) var speed_lines_fade := 1.0   ## how slowly each streak fades in and out again: 1 = quick flickers (about 0.15 seconds), 3 = long soft ones
@@ -163,7 +164,7 @@ extends Control
 @export_range(0, 150) var speed_lines_count := 36   ## how many streaks there are at full speed (the first faint ones are a sixth of that). More = a denser rush, less = a few clean streaks
 @export_range(0.2, 4.0, 0.05) var speed_lines_thickness := 1.0   ## how thick each streak is (1 = 1.5 to 4 pixels). More = bolder, heavier lines
 @export_range(0.1, 3.0, 0.05) var speed_lines_length := 1.0   ## how far in from the edge each streak reaches (1 = 15 to 45% of the way to the middle). More = long lines that cover more of the view
-@export_range(0.0, 5.0, 0.1) var speed_lines_slide := 1.0   ## how fast each streak creeps in toward the middle while it lives. 0 = they stand still, more = they rush inward
+@export_range(0.0, 5.0, 0.1) var speed_lines_slide := 1.0   ## how fast each streak streams past while it lives: outward when you go forward, inward when you go back, across when you go sideways. 0 = they stand still, more = they rush
 @export_range(0.0, 2.0, 0.05) var speed_lines_dash := 1.0   ## how strongly a dash flashes them on, whatever your speed. 0 = a dash adds nothing
 @export_range(0.0, 1.0, 0.05) var speed_lines_top_bottom := 1.0   ## 1 = streaks all round the screen; less = fewer over and under you; 0 = only at the left and right edges
 @export var speed_lines_pointed := false   ## each streak thins to a point at its inner end (off: the same thickness all along)
@@ -184,6 +185,8 @@ var _coin_pop: Tween
 var _streaks: Array[Dictionary] = []
 var _streak_intensity := 0.0
 var _streak_more := 1.0   ## past speed_lines_full: how many times more and brighter (MoveFeel.fast_lines)
+var _streak_way := Vector3.ZERO   ## where you are heading (m/s), following your velocity a little behind so the streaks glide round instead of twitching
+const STREAK_TURN := 18.0   ## how quickly it follows (about 0.05 s behind)
 var _hurt := 0.0
 var _parry := 0.0
 var perfect_flash := 0.0   ## a perfect reload's flash, 1 fading to 0 (the gun draws it on its reload ring)
@@ -400,28 +403,89 @@ func lines_color_now() -> Color:
 	return speed_lines_color
 
 
-## Speed-line streaks: each lives ~0.15 s, fades in/out and slides inward,
+## Speed-line streaks: each lives ~0.15 s, fades in/out and streams along,
 ## so the effect flows instead of strobing every frame.
 func _update_streaks(delta: float) -> void:
 	var fxv := speed_amount()
 	_streak_intensity = lerpf(_streak_intensity, fxv, 1.0 - exp(-12.0 * delta))
 	for i in range(_streaks.size() - 1, -1, -1):
-		var s := _streaks[i]
-		s["life"] -= delta
-		s["r0"] -= delta * 0.6 * speed_lines_slide
-		if s["life"] <= 0.0:
+		_streaks[i]["life"] -= delta
+		if _streaks[i]["life"] <= 0.0:
 			_streaks.remove_at(i)
+	if player != null:
+		_streak_way = _streak_way.lerp(player.velocity, 1.0 - exp(-STREAK_TURN * delta))
 	_streak_more = 1.0 + player.move_feel.fast_lines * player.move_feel.past(player.velocity.length(), speed_lines_full) if player != null else 1.0
 	var wanted := int(speed_lines_count * (1.0 + 5.0 * _streak_intensity) / 6.0 * _streak_more) if _streak_intensity > 0.02 else 0
+	if _streaks.size() >= wanted:
+		return
+	var way := _way_on_screen()
 	while _streaks.size() < wanted:
-		var max_life := randf_range(0.1, 0.22) * speed_lines_fade
-		_streaks.append({
-			"ang": randf_range(-1.0, 1.0) * lerpf(PI / 6.0, PI * 0.5, speed_lines_top_bottom) + (PI if randf() < 0.5 else 0.0),   # (a side, then how far up or down from it)
-			"r0": maxf(1.0 - randf_range(0.15, 0.45) * speed_lines_length, 0.0),
-			"life": max_life,
-			"max": max_life,
-			"w": randf_range(1.5, 4.0) * speed_lines_thickness,
-		})
+		_streaks.append(_new_streak(way))
+
+
+## Where you're heading as you see it, 1 long: x = right, y = down the screen, z = into it.
+## Switched off (speed_lines_follow) = always the same: the lines creep in to the middle, as if you went backwards.
+func _way_on_screen() -> Vector3:
+	if not speed_lines_follow:
+		return Vector3(0.0, 0.0, -1.0)
+	if player == null or _streak_way.length() < 0.5:   # (a dash from a standstill, its first frame)
+		return Vector3(0.0, 0.0, 1.0)
+	var v := (player.camera.global_basis.orthonormalized().inverse() * _streak_way).normalized()
+	return Vector3(v.x, -v.y, -v.z)
+
+
+## One streak, for going `way` (_way_on_screen). It streams the way the air there would pass you: out of the point
+## you're heading to (the middle when you go straight ahead), flat across when you go sideways, into the middle
+## when you go back. It sits round the edges, and keeps its path for its short life.
+func _new_streak(way: Vector3) -> Dictionary:
+	var edge := size.length() * 0.5
+	var max_life := randf_range(0.1, 0.22) * speed_lines_fade
+	var ang := randf_range(-1.0, 1.0) * lerpf(PI / 6.0, PI * 0.5, speed_lines_top_bottom) + (PI if randf() < 0.5 else 0.0)   # (a side, then how far up or down from it)
+	var dirv := Vector2.from_angle(ang)
+	var long := randf_range(0.15, 0.45) * speed_lines_length
+	var r0 := maxf(1.0 - long, 0.0)
+	var travel := max_life * 0.6 * speed_lines_slide
+	var across := Vector2(way.x, way.y).length()   # 0 = straight ahead or back, 1 = sideways, up or down
+	# Straight ahead they reach in from far outside the screen; the flat ones lie inside its border, or you'd hardly see them.
+	var border := minf(size.x * 0.5 / maxf(absf(dirv.x), 0.001), size.y * 0.5 / maxf(absf(dirv.y), 0.001))
+	var r := lerpf(edge * (r0 - travel * 0.5), border * r0, across)
+	var focal := size.y * 0.5 / tan(deg_to_rad(player.camera.fov if player != null else 75.0) * 0.5)
+	var go := dirv * maxf(r, edge * 0.05) / focal * way.z - Vector2(way.x, way.y)
+	go = go.normalized() if go.length() > 0.001 else dirv
+	return {
+		"ang": ang, "r0": r0, "life": max_life, "max": max_life,
+		"w": randf_range(1.5, 4.0) * speed_lines_thickness,
+		"mid": dirv * r,   # where its inner end is halfway through its life, from the middle of the screen
+		"go": go,   # the way it streams
+		"travel": edge * travel,
+		"out": 1.0 if go.dot(dirv) >= -across else -1.0,   # it reaches away from the middle: along `go`, or against it
+		"across": across,
+		"long": edge * long,
+	}
+
+
+## A streak right now: its inner end and its outer end, from the middle of the screen.
+func streak_ends(s: Dictionary) -> PackedVector2Array:
+	var go: Vector2 = s["go"]
+	var moved: float = s["travel"] * (0.5 - s["life"] / s["max"])
+	var across: float = s["across"]
+	var edge := size.length() * 0.5
+	var inner: Vector2 = s["mid"] + go * moved
+	var reach := lerpf(edge - float(Vector2.from_angle(s["ang"]).dot(s["mid"])) - moved * float(s["out"]), s["long"], across)
+	var along: Vector2 = go * float(s["out"]) * reach
+	inner -= along * 0.5 * across   # (a flat one lies round its place, to both sides)
+	return PackedVector2Array([inner, inner + along])
+
+
+## How much of a streak shows where it is: those going across fade out before they'd cover the middle (Speed Lines Length
+## says how far in they may come).
+func _streak_clear(s: Dictionary, ends: PackedVector2Array) -> float:
+	var keep := maxf(1.0 - 0.45 * speed_lines_length, 0.0)
+	if keep <= 0.0 or float(s["across"]) <= 0.0:
+		return 1.0
+	var half := size * 0.5
+	var near := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, ends[0] / half, ends[1] / half).length()
+	return lerpf(1.0, smoothstep(keep * 0.5, keep, near), s["across"])
 
 
 ## A diamond (square on its corner) around p; closed = repeat the first point (for outlines).
@@ -448,19 +512,17 @@ func _draw() -> void:
 		_draw_radial(c, outline)
 
 	# Speed lines
-	var edge := size.length() * 0.5
 	var lines_col := lines_color_now() if not _streaks.is_empty() else Color.WHITE
 	var see := lines_col.a
 	for s: Dictionary in _streaks:
-		var ang: float = s["ang"]
-		var dirv := Vector2(cos(ang), sin(ang))
+		var ends := streak_ends(s)
 		var t: float = 1.0 - s["life"] / s["max"]
-		lines_col.a = see * sin(t * PI) * minf(0.3 * _streak_intensity * _streak_more * speed_lines_strength * player.move_feel.move_feel, 1.0)
+		lines_col.a = see * sin(t * PI) * minf(0.3 * _streak_intensity * _streak_more * speed_lines_strength * player.move_feel.move_feel, 1.0) * _streak_clear(s, ends)
 		if speed_lines_pointed:   # (a thin wedge: a point inside, its full thickness at the edge)
-			var side := Vector2(-dirv.y, dirv.x) * float(s["w"]) * 0.5
-			draw_colored_polygon(PackedVector2Array([c + dirv * edge * float(s["r0"]), c + dirv * edge + side, c + dirv * edge - side]), lines_col)
+			var side := (ends[1] - ends[0]).normalized().orthogonal() * float(s["w"]) * 0.5
+			draw_colored_polygon(PackedVector2Array([c + ends[0], c + ends[1] + side, c + ends[1] - side]), lines_col)
 		else:
-			draw_line(c + dirv * edge * float(s["r0"]), c + dirv * edge, lines_col, s["w"])
+			draw_line(c + ends[0], c + ends[1], lines_col, s["w"])
 
 	if player != null and player.fight_feel.flash > 0.0:   # (a parry)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(player.fight_feel.parry_flash_color, player.fight_feel.flash * player.fight_feel.parry_flash_color.a))
