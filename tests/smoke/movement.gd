@@ -259,6 +259,7 @@ func _slam_floor_checks(player) -> void:
 		if player.is_on_floor():
 			break
 		await physics_frame
+	await _frames(2)   # (and that landing over)
 	var home: Vector3 = player.global_position
 	var slam_from := func(height: float) -> Array:   # [its cracks, its pieces]
 		for c in fx._broken:
@@ -279,7 +280,9 @@ func _slam_floor_checks(player) -> void:
 				break
 		return [fx._broken.filter(func(c) -> bool: return is_instance_valid(c)),
 			fx._root.get_children().filter(func(p: Node) -> bool: return p is GPUParticles3D and p.draw_pass_1 == fx._lump_mesh)]
+	player.land_dust.emitting = false
 	var low: Array = await slam_from.call(3.0)
+	var cubes: bool = player.land_dust.emitting
 	var low_reach: float = low[0][0].reach if not low[0].is_empty() else -1.0
 	var low_count: int = low[1][0].amount if not low[1].is_empty() else -1
 	var high: Array = await slam_from.call(40.0)
@@ -289,6 +292,16 @@ func _slam_floor_checks(player) -> void:
 		one and is_equal_approx(reach, player.slam.slam_radius * fx.slam_floor.size) and low_reach > reach * 0.4 and low_reach < reach * 0.8 and low_count > 5 and low_count < high[1][0].amount
 		and high[0][0].global_position.distance_to(player.global_position) < 0.5 and fx.slam_ring.opacity == 0.0 and fx.sword_plunge_ring.opacity == 0.0, [low_reach, reach, low_count, high[1].size()])
 	var cracks: Array = high[0]
+	player.global_position = home + Vector3.UP * 12.0   # (the same without a slam)
+	player.velocity = Vector3.ZERO
+	player.land_dust.emitting = false
+	await _frames(3)
+	for i in 200:
+		if player.land_dust.emitting or player.is_on_floor():
+			break
+		await physics_frame
+	await _frames(1)
+	_check("landing: a hard one throws up its dust, a slam only breaks the floor", player.land_dust.emitting and not cubes, [player.land_dust.emitting, cubes])
 	fx.slam_floor.stay = 0.2
 	fx.slam_floor.fade_out = 0.1
 	var short: Array = await slam_from.call(3.0)

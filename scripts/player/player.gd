@@ -638,8 +638,9 @@ func _on_land() -> void:
 	abilities.landed(fall)   # (a slam's shockwave)
 	camera.land_impulse(fall)
 	if fall > 9.0:
-		land_dust.restart()
-		land_dust.emitting = true
+		if slam == null or slam.last_slam_frame != Engine.get_physics_frames():   # (a slam breaks the floor instead)
+			land_dust.restart()
+			land_dust.emitting = true
 		move_feel.play(&"land", clampf((fall - 9.0) * 0.03, 0.05, 0.4))
 	landed.emit(fall)
 
