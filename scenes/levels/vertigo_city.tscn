@@ -6,9 +6,12 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/vertigo_lava_spa.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/levels/vertigo_terraces.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/levels/vertigo_offices.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/levels/vertigo_spire.tscn" id="7"]
 
 [node name="VertigoCity" type="Node3D"]
 script = ExtResource("1")
+
+[node name="Spire" parent="." instance=ExtResource("7")]
 
 [node name="Offices" parent="." instance=ExtResource("6")]
 

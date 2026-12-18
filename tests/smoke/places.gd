@@ -315,7 +315,7 @@ func _vertigo_city_checks(lvl) -> void:
 	var look = lvl.get_node("VertigoCity")
 	var covers: Array = look.find_children("*", "CityCover", true, false)
 	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
-	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 62 and idle.is_empty(), [covers.size(), idle])
+	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 74 and idle.is_empty(), [covers.size(), idle])
 	# Only the look. Each building (x, height, z): its block is still there, a ray down its middle meets
 	# the roof, one from the street north of it its wall.
 	var wrong := []
@@ -367,6 +367,26 @@ func _vertigo_city_checks(lvl) -> void:
 				wrong.append(["office gap", mid, p])
 	if gaps.size() != 16:
 		wrong.append(["office gaps", gaps.size()])
+	# The spire: the lamp above it, the top, the collar's step, the desk inside; both vents open and only there. Each of
+	# the twelve tongues is a ledge right where the tower's look paints a mouth (its lists: FIRST, FOOT).
+	for at: Vector3 in [Vector3(0, 62, 2), Vector3(0, 40, 1), Vector3(4.5, 7.2, 4.5), Vector3(7, 4.2, 7), Vector3(0, 0.9, 2.5)]:
+		var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.6, 0), at - Vector3(0, 1, 0), 1))
+		if absf(top.get("position", Vector3.INF).y - at.y) > 0.1:
+			wrong.append(["spire", at, top.get("position")])
+	for v: Array in [[Vector3(0, 0.6, 7.5), Vector3(0, 0, 1), true], [Vector3(7.5, 0.6, 0), Vector3(1, 0, 0), true],
+			[Vector3(0, 0.6, -7.5), Vector3(0, 0, 1), false], [Vector3(-7.5, 0.6, 0), Vector3(1, 0, 0), false],
+			[Vector3(1.8, 0.6, 7.5), Vector3(0, 0, 1), false], [Vector3(7.5, 1.4, 0), Vector3(1, 0, 0), false]]:
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(v[0] - v[1], v[0] + v[1], 1)).is_empty() != v[2]:
+			wrong.append(["spire vent", v[0]])
+	var faces: String = (load("res://assets/shaders/city/committee.gdshader") as Shader).code
+	var first: PackedFloat64Array = faces.get_slice("FIRST[4] = {", 1).get_slice("}", 0).split_floats(",")
+	var foot := faces.get_slice("FOOT = ", 1).to_float()
+	for i in 12:
+		var out: Vector3 = [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)][i % 4]
+		var under := foot + first[i % 4] + floorf(i / 4.0) * 10.0
+		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(out * 4.5 + Vector3(0, under - 1.5, 0), out * 4.5 + Vector3(0, under + 1.0, 0), 1))
+		if absf(up.get("position", Vector3.INF).y - under) > 0.05:
+			wrong.append(["tongue", i, under, up.get("position")])
 	# Nobody in the baths can be stood on or shot: the look has nothing solid in it.
 	var solid: Array = look.find_children("*", "CollisionObject3D", true, false)
 	var glass := []
@@ -374,7 +394,7 @@ func _vertigo_city_checks(lvl) -> void:
 			[Vector3(50, 45, 85), Vector3(50, 45, 99)], [Vector3(85, 45, 50), Vector3(99, 45, 50)],
 			[Vector3(-85, 50, -50), Vector3(-99, 50, -50)], [Vector3(-45, 30, -85), Vector3(-45, 30, -99)]]:
 		glass.append(space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[0], ray[1], 1)).get("position", Vector3.ZERO))
-	_check("city look: the eighteen buildings, the lava spa, the terraces, the offices and the glass walls are solid where the squares were, and nothing else is", wrong.is_empty() and solid.is_empty() \
+	_check("city look: the eighteen buildings, the lava spa, the terraces, the offices, the spire and the glass walls are solid where the squares were, and nothing else is", wrong.is_empty() and solid.is_empty() \
 		and absf(glass[0].x + 90.0) < 0.1 and absf(glass[1].x + 90.0) < 0.1 and absf(glass[2].z - 88.0) < 0.1 \
 		and absf(glass[3].z - 88.0) < 0.1 and absf(glass[4].x - 90.0) < 0.1 \
 		and absf(glass[5].x + 90.0) < 0.1 and absf(glass[6].z + 88.0) < 0.1, [wrong, glass, solid])

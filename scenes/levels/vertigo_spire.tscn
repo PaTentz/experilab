@@ -1,0 +1,294 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/city/city_cover.gd" id="city_cover"]
+[ext_resource type="Script" path="res://scripts/levels/city/city_sign.gd" id="city_sign"]
+[ext_resource type="Resource" path="res://resources/surfaces/wall.tres" id="s_wall"]
+[ext_resource type="Resource" path="res://resources/surfaces/floor.tres" id="s_floor"]
+[ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="s_block"]
+[ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="s_platform"]
+[ext_resource type="Resource" path="res://resources/surfaces/sky.tres" id="s_sky"]
+[ext_resource type="Resource" path="res://resources/surfaces/hook.tres" id="s_hook"]
+[ext_resource type="Material" path="res://assets/materials/city/committee.tres" id="m_committee"]
+[ext_resource type="Material" path="res://assets/materials/city/tongue.tres" id="m_tongue"]
+[ext_resource type="Material" path="res://assets/materials/city/committee_suit.tres" id="m_committee_suit"]
+[ext_resource type="Material" path="res://assets/materials/city/big_lamp.tres" id="m_big_lamp"]
+[ext_resource type="Material" path="res://assets/materials/city/street_spire.tres" id="m_street_spire"]
+[ext_resource type="Material" path="res://assets/materials/city/ledge.tres" id="m_ledge"]
+[ext_resource type="Material" path="res://assets/materials/city/hook_beam.tres" id="m_hook_beam"]
+[ext_resource type="Material" path="res://assets/materials/city/far_bather.tres" id="m_far_bather"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/last_hairs.res" id="a_last_hairs"]
+[ext_resource type="FontFile" path="res://assets/fonts/LobsterTwo-Bold.ttf" id="f_neon"]
+[ext_resource type="FontFile" path="res://assets/fonts/AnonymousPro-Bold.ttf" id="f_plain"]
+
+[node name="VertigoSpire" type="Node3D"]
+
+[node name="Covers" type="Node3D" parent="."]
+
+[node name="Faces" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, 0)
+script = ExtResource("city_cover")
+size = Vector3(2, 8, 2)
+instead_of = ExtResource("s_block")
+material = ExtResource("m_committee")
+
+[node name="Tongues" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
+script = ExtResource("city_cover")
+size = Vector3(12.4, 30, 12.4)
+instead_of = ExtResource("s_platform")
+material = ExtResource("m_tongue")
+
+[node name="Suit" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+script = ExtResource("city_cover")
+size = Vector3(16.4, 4.5, 16.4)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_committee_suit")
+
+[node name="Shoulders and collar" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7, 0)
+script = ExtResource("city_cover")
+size = Vector3(2, 3, 2)
+instead_of = ExtResource("s_platform")
+material = ExtResource("m_committee_suit")
+
+[node name="Desk" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+script = ExtResource("city_cover")
+size = Vector3(2, 1.2, 2)
+instead_of = ExtResource("s_block")
+material = ExtResource("m_committee_suit")
+
+[node name="Information floor" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.1, 0)
+script = ExtResource("city_cover")
+size = Vector3(15, 1.2, 15)
+instead_of = ExtResource("s_floor")
+material = ExtResource("m_committee_suit")
+cut = true
+
+[node name="Lamp" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 59.5, 0)
+script = ExtResource("city_cover")
+size = Vector3(2, 3, 2)
+instead_of = ExtResource("s_sky")
+material = ExtResource("m_big_lamp")
+
+[node name="Lamp hooks" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 59.5, 0)
+script = ExtResource("city_cover")
+size = Vector3(17, 3, 17)
+instead_of = ExtResource("s_hook")
+material = ExtResource("m_hook_beam")
+
+[node name="Sky step east" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.3, 26, -13.8)
+script = ExtResource("city_cover")
+size = Vector3(4, 4, 4)
+instead_of = ExtResource("s_sky")
+material = ExtResource("m_ledge")
+
+[node name="Sky step north" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.8, 29, -33.3)
+script = ExtResource("city_cover")
+size = Vector3(4, 4, 4)
+instead_of = ExtResource("s_sky")
+material = ExtResource("m_ledge")
+
+[node name="Low wall" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.1, -17.5)
+script = ExtResource("city_cover")
+size = Vector3(7, 2, 2)
+instead_of = ExtResource("s_block")
+material = ExtResource("m_ledge")
+
+[node name="Street" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -1.1, -0.5)
+script = ExtResource("city_cover")
+size = Vector3(32, 1.2, 35)
+instead_of = ExtResource("s_floor")
+material = ExtResource("m_street_spire")
+cut = true
+
+[node name="Signs" type="Node3D" parent="."]
+
+[node name="Badge south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 2.5, 8.08)
+script = ExtResource("city_sign")
+text = "HELLO, WE ARE
+THE WELCOME
+COMMITTEE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(2.8, 1.4)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Badge north" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5, 2.5, -8.08)
+script = ExtResource("city_sign")
+text = "HELLO, WE ARE
+THE WELCOME
+COMMITTEE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(2.8, 1.4)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Badge east" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 8.08, 2.5, 5)
+script = ExtResource("city_sign")
+text = "HELLO, WE ARE
+THE WELCOME
+COMMITTEE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(2.8, 1.4)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Badge west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -8.08, 2.5, -5)
+script = ExtResource("city_sign")
+text = "HELLO, WE ARE
+THE WELCOME
+COMMITTEE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(2.8, 1.4)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Tongues north" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 1.0, -8.08)
+script = ExtResource("city_sign")
+text = "PLEASE USE THE TONGUES.
+WIPE YOUR FEET FIRST."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.28
+board = Vector2(4, 0.85)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Tongues west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -8.08, 1.0, 0)
+script = ExtResource("city_sign")
+text = "PLEASE USE THE TONGUES.
+WIPE YOUR FEET FIRST."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.28
+board = Vector2(4, 0.85)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Information south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 8.08)
+script = ExtResource("city_sign")
+text = "TOURIST INFORMATION"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.28
+board = Vector2(3.4, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Information east" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 8.08, 1.75, 0)
+script = ExtResource("city_sign")
+text = "TOURIST INFORMATION"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.28
+board = Vector2(3.4, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="You are here" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 2.66)
+script = ExtResource("city_sign")
+text = "YOU ARE HERE. SORRY."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.26
+board = Vector2(3.4, 0.42)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="You are here 2" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2.66, 0.45, 0)
+script = ExtResource("city_sign")
+text = "YOU ARE HERE. SORRY."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.26
+board = Vector2(3.4, 0.42)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Do not move in" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6.92, 2.1, 0)
+script = ExtResource("city_sign")
+text = "THE CITY, LIFE SIZE.
+PLEASE DO NOT MOVE IN."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.3
+board = Vector2(4.4, 0.95)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Things to see" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.92, 2.4, 0)
+script = ExtResource("city_sign")
+text = "THINGS TO SEE:
+1. THIS WALL"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.3
+board = Vector2(3, 0.9)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="On top" type="Node3D" parent="."]
+
+[node name="Last hairs" type="MeshInstance3D" parent="On top"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, 0)
+material_override = ExtResource("m_far_bather")
+mesh = ExtResource("a_last_hairs")
+
+[node name="Lamp light" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 59.8, 0)
+light_color = Color(1, 0.72, 0.4, 1)
+light_energy = 2.6
+light_specular = 0.0
+spot_range = 66.0
+spot_attenuation = 0.6
+spot_angle = 17.0
+
+[node name="Information light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 3.2, 4)
+light_color = Color(1, 0.7, 0.4, 1)
+light_energy = 0.7
+light_specular = 0.0
+omni_range = 8
+distance_fade_enabled = true
+distance_fade_begin = 70.0

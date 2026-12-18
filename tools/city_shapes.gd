@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_lost_things()
 	_sleeper()
 	_balloon()
+	_last_hairs()
 	quit()
 
 
@@ -641,3 +642,26 @@ func _balloon() -> void:
 		_round(out + Vector3(0, -18.6, 0), 0.75, Color(0.22, 0.38, 0.16, 0), 1.0, 10)
 	_round(Vector3(3.2, -23.0, 0), 0.6, Color(1.0, 0.45, 0.06, 1), 1.0, 10)
 	_save("balloon", true)
+
+
+# ---------------------------------------------------------------- the spire
+
+## The last hairs on top of the Welcome Committee: five curls at the corners of a 6 x 6 m head, out of the way.
+func _last_hairs() -> void:
+	_start(71)
+	var far := Transform3D()
+	for i in 5:
+		var corner: Vector3 = [Vector3(2.6, 0, 2.6), Vector3(-2.6, 0, 2.6), Vector3(2.6, 0, -2.6), Vector3(-2.6, 0, -2.6), Vector3(-2.7, 0, 1.6)][i]
+		var out := corner.normalized()
+		var points := []
+		var radii := []
+		var tall := _rng.randf_range(3.6, 6.4)
+		var start := _rng.randf_range(0.0, TAU)
+		for k in 22:
+			var t := k / 21.0
+			var curl := 0.75 * t * t
+			var a := start + t * 9.0
+			points.append(corner + out * 1.6 * t * t + Vector3(cos(a) * curl, tall * sin(t * 1.9) / sin(1.9) - 0.1, sin(a) * curl))
+			radii.append(lerpf(0.17, 0.05, t))
+		_limb(far, points, radii, Color(0.50, 0.17, 0.03, 0), 7)
+	_save("last_hairs", true)

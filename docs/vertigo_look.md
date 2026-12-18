@@ -1,6 +1,6 @@
 # How VERTIGO looks: the talk
 
-Only the look. Built: the whole south side, from the corner past the spawn to the lava, the terraces in the northwest and the offices between them (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner", then "The terraces", then "The offices".
+Only the look. Built: the whole south side, from the corner past the spawn to the lava, the terraces in the northwest, the offices between them and the spire in the middle (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner", then "The terraces", then "The offices", then "The spire".
 
 ## The user's words (2026-12-18)
 - "for the time being, we have vertigo as the main "place". and i want (for the time being) to make it look cooler (only visually). It's just different colored squares. I think we should "cover" it with something if possible."
@@ -62,6 +62,18 @@ Only the look. Built: the whole south side, from the corner past the spawn to th
 - Scene: `scenes/levels/vertigo_offices.tscn`, first in the city's scene, so its blocks go to it and not to the neighbours' covers.
 - Speed (1080p, hidden window): 0.5 to 1.3 ms more a frame than the squares, 4.4 ms in all at worst (human resources). Loading: about 6 ms more to build.
 
+## Built: the spire ("The spire")
+- "The Welcome Committee": a stack of square heads in one suit. The twelve ledges are their tongues, and every ledge comes out of a painted mouth. All eyes follow you, they blink, some are half asleep; stand on a tongue and its owner stares at you, wide open, and shakes.
+- The tower's foot is the shirt collar with a bow tie, the base is the jacket (lapels, a used handkerchief). Signs: HELLO, WE ARE THE WELCOME COMMITTEE. / PLEASE USE THE TONGUES. WIPE YOUR FEET FIRST.
+- The room inside is the tourist information: racks of leaflets (some taken: somebody really went), the model city on the desk: YOU ARE HERE. SORRY. / THE CITY, LIFE SIZE. PLEASE DO NOT MOVE IN. / THINGS TO SEE: 1. THIS WALL. Both vents have the mint line.
+- On top: a combed-over head with five last hairs (not solid). The island above is the lamp that lights them, with moths the size of a dog. Its two hook cubes are beams with purple, as everywhere.
+- The tongues are pink, not red: red is only for attacks.
+- The street now goes all round it, up to the dig; the fourth low wall and two sky steps got their look.
+- The mouths are painted from the numbers at the top of `committee.gdshader` (FIRST, FOOT); a test checks a ledge is at each. If a ledge moves, change them.
+- Also fixed: the offices' outer corners looked like doorways (mint line down the corner).
+- Scene: `scenes/levels/vertigo_spire.tscn`. The hairs: `tools/city_shapes.gd`.
+- Speed (1080p, hidden window): 0.2 to 1.7 ms more a frame than the squares, 4.8 ms in all at worst (from the spawn). Loading: about 8 ms more to build.
+
 ## Still open
-- What the other parts are: the tall towers, the dig, the spire, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
+- What the other parts are: the tall towers, the dig, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
 - What floats outside, behind the glass.

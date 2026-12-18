@@ -426,7 +426,8 @@ void fragment() {
 	vec3 shine = vec3(0.0);
 	float rough = 0.8;
 	vec3 n = NORMAL;
-	if (lies || UV2.x < 1.05) {   // in a doorway, or the top of a wall
+	bool corner = runs_x ? abs(at.z) > 16.95 : (at.x < -84.95 || at.x > -27.05);   // (the end of a wall, seen from outside)
+	if (lies || (UV2.x < 1.05 && !corner)) {   // in a doorway, or the top of a wall
 		vec2 e = lies ? UV2 * 0.5 - abs(UV) : vec2(UV2.x * 0.5 - abs(UV.x), 9.0);
 		float wide = max(length(dFdx(UV)), length(dFdy(UV))) * 0.75;
 		c = vec3(0.045, 0.05, 0.055);
