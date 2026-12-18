@@ -1259,6 +1259,8 @@ Living swords that wear people exist (Soul Edge in Soulcalibur).
   one. Each comes for the place the last one put you in. Its cuts fly at you in the shape of the swing. The rally.
 - It never needs the slam. No healing button; parries and hits heal as they do now.
 - Three phases: the wide round place; falling down a shaft; a small room at the bottom.
+- The place is its wardrobe, where it hangs the bodies it has worn: a wide round hall; the floor cut out in a circle, a fall past older and less
+  human bodies; a small room with one empty hook, the size of you.
 - The blade is the boss, the body is what it wears: sewn hide, torn hide with more blades, then bare living metal with red nerves.
 **Open:** the wounds (the user isn't sure; Claude: leave them out at first), winning the sword from it, its name, every number (found by playing).
 **Claude's first step, when the user says build it:** the first body in a plain round room, a string with both kinds of swing, one flying cut
@@ -1273,3 +1275,4 @@ room. Dry and black, not red and wet like the Throat. The slits are only a look 
 1. a wide round hall, the bodies on cords high above and along the edge, swaying as you pass. 2. it cuts one full circle through the floor
 round you both and you drop: a shaft lined with older and older bodies, less and less human the deeper you fall. 3. the bottom: a small room,
 one empty hook, the size of you. You run through the hanging ones without losing speed; none hang where they'd hide the boss.
+**User, on the wardrobe:** "Yes, that one". **Decided: that's the place.**
