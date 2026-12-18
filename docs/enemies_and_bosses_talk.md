@@ -1038,6 +1038,12 @@ that turns high up and carries you. All drift slowly.
 The Well breathes out through the middle and throws you 40 m up. When the fight is won it comes and goes (6 s each): the way down.
 29 enemies there already, then three more groups (15, 17, 20). Counts are Claude's.
 
+**Fewer, the user (2026-12-18):** "ok lets make them around 25 in cathedral (sum and around 35 in the crown (sum) the ones that should be "cut" are
+mostly the hides, that fly around, and the chandeliers (maybe some of these that come out of the ground too)". There are no CHANDELIERs in either; taken
+as the CHOIR (glass bells hanging in the air). Now: cathedral 25 (were 52) = 13 there already, then 4, 4, 4; Crown 35 (were 49) = 17, then 5, 5, 8. Hides 9
+to 1 and 9 to 2, CHOIR 10 to 3 and 10 to 5, Undertakers 4 to 1 and 3 to 1. In the cathedral that wasn't enough: also Rawhides 14 to 8, Headsmen 4 to 3,
+Family Reunions 3 to 2, KNOTs 3 to 2. Which ones, and the split, are Claude's.
+
 ## CHOIR, built (2026-12-16)
 The first that shoots. Milky glass bells (3 m, hair hanging 2 to 3 m below), five together. As built: 60 health, a note is 14 damage at
 46 m/s, aimed where you'll be, in the air too. One sings at a time, about one note a second; the one that waited longest is next. The lit one hit

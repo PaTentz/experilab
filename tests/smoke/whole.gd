@@ -204,7 +204,7 @@ func _throat_checks() -> void:
 	await _until(func() -> bool: return e.came == 1 and e.groups()[0].fighters.size() == e.groups()[0].size(), 200)
 	await _frames(60)
 	var here: Array = e.groups()[0].fighters.duplicate()
-	var calm: bool = not e.going and here.size() > 15 and here.all(func(f) -> bool: return not f.fighting())
+	var calm: bool = not e.going and here.size() > 10 and here.all(func(f) -> bool: return not f.fighting())
 	var box := AABB(here[0].global_position - o, Vector3.ZERO)
 	for f in here:
 		box = box.expand(f.global_position - o)
