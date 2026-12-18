@@ -314,6 +314,16 @@ func _magazines() -> void:
 	root.get_node("Lab").set_value("Ammo", "endless", false)
 
 
+## The Lab's tabs that show these sections, built as opening each one would. (Every tab at once, lab._ensure_tabs(true),
+## takes about 5 s: only for a check that reads them all. What is in the Lab at all is in lab._sections, no tab needed.)
+func _lab_tabs_of(lab: Node, sections: Array) -> void:
+	if lab._tabs_dirty:
+		lab._rebuild_tabs()
+	for i: int in lab._tab_fill.size():
+		if (lab._tab_fill[i][1] as Array).any(func(e: String) -> bool: return sections.has(e.get_slice("/", 0))):
+			lab._fill_tab(i)
+
+
 ## Every Lab setting back to its default (magazines: see above).
 func _lab_reset() -> void:
 	root.get_node("Lab").reset_all()

@@ -489,7 +489,7 @@ func _sound_lab_checks() -> void:
 		and is_equal_approx(lab.current_value("Player", "mouse_sensitivity"), d_mouse) and lab.tweaked().is_empty() \
 		and is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(0.5)) and full_flip
 	st.reset()
-	lab._ensure_tabs(true)   # the twins show once the panel is built
+	_lab_tabs_of(lab, ["Engine", "Player", "Camera", "Sound"])   # the twins show once their tabs are built
 	var back_to_default: bool = is_equal_approx(pl.mouse_sensitivity, d_mouse) and is_equal_approx(pl.ads_sensitivity, d_ads) and is_equal_approx(pl.camera.base_fov, d_fov) and not pl.invert_y \
 		and not st.wants_fullscreen() and lab._rows.has("Engine/fullscreen")
 	# Every Settings item has its Lab twin (the tuning it scales or flips).

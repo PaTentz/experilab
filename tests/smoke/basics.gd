@@ -43,7 +43,7 @@ func _basics_lab(player, _hud) -> void:
 	lab.set_folded("Grapple", "Swing", false)
 	var shown: bool = gbox.visible
 	lab._tabs_dirty = true
-	lab._ensure_tabs(true)
+	_lab_tabs_of(lab, ["Grapple"])
 	var kept: bool = lab._fold_boxes["Grapple/Swing"].visible and lab._rows.has("Grapple/swing_mode")
 	lab.set_folded("Grapple", "Swing", true)
 	_check("lab: groups start folded, open on click, stay open on rebuild", folded_default and shown and kept \

@@ -7,19 +7,20 @@
 #        bash tests/run_smoke.sh --only=movetrace --record-traces   save the move traces anew (after a deliberate change to a move)
 # A full run is split over 4 Godot processes running at once (each loads the game first):
 # the three lists below hold the slow sections, the fourth process runs everything else, so a
-# new section always runs somewhere. Rebalance with --times when one process gets much slower
-# (rebalanced 2026-12-16). Not more processes: this PC has 6 cores, and the
-# editor and boot checks run alongside; a 5th made every process slower (tried 2026-12-14).
+# new section always runs somewhere: the fourth slowly grows. Rebalance with --times when one process gets
+# much slower than the others. Rebalanced 2026-12-18: each takes 100 to 115 s on a quiet PC, the whole run about
+# 2 minutes ("yourspeed", in the fourth, takes 17 to 34 s by luck: leave it room). Not more processes: this PC has
+# 6 cores, and the editor and boot checks run alongside; a 5th made every process slower (tried 2026-12-14).
 # Then the perf section runs alone (its timings need a quiet machine).
 GODOT="${GODOT:-/c/Users/Razonard/Downloads/Godot_v4.8-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
-SLOW=70      # seconds (75 with --serial; the editor check runs alongside): past this the run still passes but says to look at --times
+SLOW=140     # seconds, a full run (75 with --serial or --only): past this the run still passes but says to look at --times
 LIMIT=180    # seconds: past this it's stuck, not slow
-# Four shards side by side, balanced by --times (more don't help: 2026-12-14, six on 12 cores
+# Four shards side by side, balanced by --times (more didn't help: 2026-12-14, six on 12 threads
 # slowed each other to the same wall time, 30 % more work in all). The rest go in the last.
-SHARD_A="ttk_a,ttk_b,ttk_c,movetrace,skinlessmode,hasp,pit,haspmode,rawhidemode,run"
-SHARD_B="park,sound_lab,sword,look,consultant,hazards,liquids,whole,throat,ways,pitwalls"
-SHARD_C="vertigo,kit,basics_lab,holder,crowd,kitmode,winch,winchmode,mantleset,choir,witness,knot,deepmouth,knockdoor,popups,firerate,basics_guns,foresight,lob"
+SHARD_A="ttk_a,ttk_b,ttk_c,movetrace,skinlessmode,hasp,pit,haspmode,rawhidemode,run,secondshot"
+SHARD_B="park,sound_lab,sword,look,consultant,hazards,liquids,whole,throat,ways,pitwalls,blade,blademode"
+SHARD_C="bladeanswers,turninground,vertigo,kit,basics_lab,holder,crowd,kitmode,winch,winchmode,mantleset,choir,witness,knot,deepmouth,knockdoor,popups,firerate,basics_guns,foresight,lob"
 
 serial=0
 args=()

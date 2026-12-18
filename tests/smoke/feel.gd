@@ -770,7 +770,6 @@ func _pop_up_checks(player) -> void:
 	floor_box.queue_free()
 
 	# The tab: every knob in it says what it does, and something reads it.
-	lab._ensure_tabs(true)
 	var silent := []
 	var unread := []
 	var n := 0

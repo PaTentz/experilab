@@ -287,7 +287,6 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 				else:
 					booms.append_array([look, look.sparks])
 	var twice: bool = booms.any(func(l) -> bool: return booms.count(l) > 1)
-	lab._ensure_tabs(true)
 	var in_lab: Array = []
 	for s: String in LabLayout.EXPLOSIONS:
 		for e: String in [s, s + " sparks"]:
@@ -314,7 +313,6 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 func _own_effects_checks(player, at: Vector3) -> void:
 	var lab = root.get_node("Lab")
 	var fx = root.get_node("Fx")
-	lab._ensure_tabs(true)
 	var new_sparks := func(before: Array) -> Array:
 		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
 	# Kills: each enemy's sparks set to another number, then each is killed by a plain hit.
@@ -462,7 +460,6 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 
 	# 0. The Lab shows a gun only the right mouse settings it uses, named so they say what they do.
 	var lab = root.get_node("Lab")
-	lab._ensure_tabs(true)
 	var shown := func(section: String) -> Array:
 		return lab._sections[section]["props"].map(func(p) -> String: return p["name"]).filter(func(n: String) -> bool: return n.begins_with("second_") or n == "kick_push")
 	var lists := {"rifle": shown.call("Assault rifle"), "shotgun": shown.call("Shotgun"), "pistol": shown.call("Pistol"), "sniper": shown.call("Sniper")}
