@@ -1,6 +1,5 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/levels/city/city_look.gd" id="city_look"]
 [ext_resource type="Script" path="res://scripts/levels/city/city_cover.gd" id="city_cover"]
 [ext_resource type="Script" path="res://scripts/levels/city/city_sign.gd" id="city_sign"]
 [ext_resource type="Script" path="res://scripts/levels/city/drifter.gd" id="drifter"]
@@ -87,7 +86,6 @@ rings = 128
 ring_segments = 5
 
 [node name="VertigoCorner" type="Node3D"]
-script = ExtResource("city_look")
 
 [node name="Covers" type="Node3D" parent="."]
 
@@ -165,9 +163,9 @@ material = ExtResource("m_glass_wall")
 over = ExtResource("m_glass_pane")
 
 [node name="Glass west" type="Node3D" parent="Covers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90.5, 0, 61)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90.5, 0, 52.5)
 script = ExtResource("city_cover")
-size = Vector3(1.2, 70.1, 54)
+size = Vector3(1.2, 70.1, 71)
 instead_of = ExtResource("s_wall")
 material = ExtResource("m_glass_wall")
 over = ExtResource("m_glass_pane")

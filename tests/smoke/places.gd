@@ -312,37 +312,40 @@ func _vertigo_fog_checks() -> void:
 ## grab no), every enemy spot sane.
 func _vertigo_city_checks(lvl) -> void:
 	var lab = root.get_node("Lab")
-	var corner = lvl.get_node("CityCorner")
-	var covers: Array = corner.find_children("*", "CityCover", true, false)
+	var look = lvl.get_node("VertigoCity")
+	var covers: Array = look.find_children("*", "CityCover", true, false)
 	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
-	_check("city look: every cover in VERTIGO's corner found the blocks it's for", covers.size() >= 11 and idle.is_empty(), [covers.size(), idle])
-	# Only the look: the blocks are still the level's, and as solid, where they were.
-	var homes := 0
-	for part in lvl.parts:
-		var at: Vector3 = part["xf"].origin
-		if part["size"].x > 15.0 and part["size"].x < 17.0 and Vector2(absf(at.x + 63.0), absf(at.z - 63.0)).is_equal_approx(Vector2(11, 11)):
-			homes += 1
+	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 25 and idle.is_empty(), [covers.size(), idle])
+	# Only the look. Each building (x, height, z): its block is still there, a ray down its middle meets
+	# the roof, one from the street north of it its wall.
+	var wrong := []
 	var space: PhysicsDirectSpaceState3D = lvl.get_world_3d().direct_space_state
-	var hits := []
-	for ray in [[Vector3(-63, 5, 78), Vector3(-80, 5, 78)], [Vector3(-63, 5, 78), Vector3(-46, 5, 78)], [Vector3(-85, 20, 63), Vector3(-99, 20, 63)], [Vector3(-63, 20, 85), Vector3(-63, 20, 99)]]:
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[0], ray[1], 1))
-		hits.append(hit.get("position", Vector3.ZERO))
-	_check("city look: the four buildings and the glass walls are solid where the squares were", homes == 4 and absf(hits[0].x + 66.0) < 0.1 \
-		and absf(hits[1].x + 60.0) < 0.1 and absf(hits[2].x + 90.0) < 0.1 and absf(hits[3].z - 88.0) < 0.1, [homes, hits])
+	for b: Vector3 in [Vector3(-52, 12, 74), Vector3(-74, 15, 74), Vector3(-52, 15, 52), Vector3(-74, 12, 52),
+			Vector3(-30, 15, 74), Vector3(-30, 15, 52), Vector3(-30, 12, 30), Vector3(-52, 15, 30), Vector3(-74, 15, 30)]:
+		var blocks: int = lvl.parts.filter(func(p): return p["xf"].origin.is_equal_approx(Vector3(b.x, b.y * 0.5, b.z)) and p["size"].is_equal_approx(Vector3(16, b.y, 16))).size()
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(b + Vector3(0, 1, 0), b - Vector3(0, 2, 0), 1))
+		var side := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(b.x, 1.0, b.z - 10.0), Vector3(b.x, 1.0, b.z), 1))
+		if blocks != 1 or absf(down.get("position", Vector3.ZERO).y - b.y) > 0.1 or absf(side.get("position", Vector3.ZERO).z - b.z + 8.0) > 0.1:
+			wrong.append([b, blocks, down.get("position"), side.get("position")])
+	var glass := []
+	for ray in [[Vector3(-85, 20, 63), Vector3(-99, 20, 63)], [Vector3(-85, 30, 25), Vector3(-99, 30, 25)], [Vector3(-63, 20, 85), Vector3(-63, 20, 99)]]:
+		glass.append(space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[0], ray[1], 1)).get("position", Vector3.ZERO))
+	_check("city look: the nine buildings and the glass walls are solid where the squares were", wrong.is_empty() \
+		and absf(glass[0].x + 90.0) < 0.1 and absf(glass[1].x + 90.0) < 0.1 and absf(glass[2].z - 88.0) < 0.1, [wrong, glass])
 	# The switch: one or the other, never both or neither; what's off doesn't run.
-	var squares = corner._squares
-	var ship = corner.get_node("Outside/Fish")
-	var city: bool = corner.visible and not squares.visible and ship.can_process()
+	var squares = look._squares
+	var ship = look.get_node("Corner/Outside/Fish")
+	var city: bool = look.visible and not squares.visible and ship.can_process()
 	lab.set_value("Look", "city_look", false)
-	var plain: bool = not corner.visible and squares.visible and squares.get_child_count() > 0 and not ship.can_process()
+	var plain: bool = not look.visible and squares.visible and squares.get_child_count() > 0 and not ship.can_process()
 	var was: Vector3 = ship.global_position
 	await _frames(20)
 	var still: bool = ship.global_position.is_equal_approx(was)
 	lab.set_value("Look", "city_look", null)
 	await _frames(20)
 	_check("city look: the Lab switch brings the squares back and the city again (and is described)", city and plain and still \
-		and corner.visible and not squares.visible and not ship.global_position.is_equal_approx(was) and lab.knob_doc("Look", "city_look") != "",
-		[city, plain, still, corner.visible, squares.visible])
+		and look.visible and not squares.visible and not ship.global_position.is_equal_approx(was) and lab.knob_doc("Look", "city_look") != "",
+		[city, plain, still, look.visible, squares.visible])
 
 
 func _vertigo_district_checks(lvl) -> void:

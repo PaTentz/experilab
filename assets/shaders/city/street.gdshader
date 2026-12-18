@@ -8,8 +8,8 @@ uniform vec4 stone_b : source_color = vec4(0.095, 0.078, 0.088, 1.0);
 uniform float slab = 1.1;                                   // one stone, metres
 uniform float puddles : hint_range(0.0, 1.0) = 0.30;
 uniform float mirror : hint_range(0.0, 3.0) = 1.0;          // how strongly the lights show in the wet
-uniform vec4 houses[4];                                     // each building: middle x, middle z, half its width, height
-uniform vec4 glows[4] : source_color;                       // and the color of its lights
+uniform vec4 houses[9];                                     // each building: middle x, middle z, half its width, height
+uniform vec4 glows[9] : source_color;                       // and the color of its lights
 
 varying vec3 at;
 
@@ -32,7 +32,7 @@ vec3 lights(vec3 from, vec3 way) {
 	float best = 1e5;
 	vec3 c = vec3(0.0);
 	vec3 one = 1.0 / (way + vec3(1e-5));
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < 9; i++) {
 		vec3 low = vec3(houses[i].x - houses[i].z, -0.1, houses[i].y - houses[i].z);
 		vec3 high = vec3(houses[i].x + houses[i].z, houses[i].w, houses[i].y + houses[i].z);
 		vec3 t0 = (low - from) * one;
@@ -77,6 +77,6 @@ void fragment() {
 	EMISSION = shown * mirror * mix(0.10 * glance + 0.004, glance * 0.85 + 0.05, pool);
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 	ALBEDO = c;
-	ROUGHNESS = mix(0.58 + 0.25 * grime, 0.04, pool);
+	ROUGHNESS = mix(0.58 + 0.25 * grime, 0.14, pool);
 	SPECULAR = 0.35;
 }

@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/city/city_look.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/levels/vertigo_corner.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/levels/vertigo_southwest.tscn" id="3"]
+
+[node name="VertigoCity" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Corner" parent="." instance=ExtResource("2")]
+
+[node name="Southwest" parent="." instance=ExtResource("3")]

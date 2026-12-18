@@ -1,6 +1,6 @@
 # How VERTIGO looks: the talk
 
-Only the look. Built: the southwest corner (2026-12-18). The user hasn't seen it yet.
+Only the look. Built: the southwest quarter, from the corner to the spawn (2026-12-18). After the corner: "YES next part".
 
 ## The user's words (2026-12-18)
 - "for the time being, we have vertigo as the main "place". and i want (for the time being) to make it look cooler (only visually). It's just different colored squares. I think we should "cover" it with something if possible."
@@ -10,7 +10,7 @@ Only the look. Built: the southwest corner (2026-12-18). The user hasn't seen it
 - "i want the city to feel vibrant"
 - "i am imagining it like a city that could be in a rick n morty episode"
 
-## Claude's idea (the user hasn't said yes or no yet)
+## The direction (Claude's idea; the user after the corner: "YES next part")
 - A big alien city at night. Every building was made for a different kind of body, and everyone living there finds it normal. Our own aliens and jokes, nothing copied from the show.
 - Examples: doors 40 cm high next to one door four floors tall; a building full of water with somebody swimming to the fridge; one made of meat that breathes, with curtains and a "FOR RENT" sign. Shops: a laundry for skins, a butcher where the meat serves the customers, "WE BUY USED HEADS".
 - Color comes from light (mint, hot pink, amber, acid green), each part its own main color. Shadows in the windows, things that move.
@@ -26,9 +26,15 @@ Only the look. Built: the southwest corner (2026-12-18). The user hasn't seen it
 ## Built: the southwest corner ("Build the corner")
 - Four buildings round one crossing: tiny people, full of water, meat, and the one tenant with the big door (a fourth, so the crossing isn't left half squares). The street, the ledges, hook beams and steps above, the two glass walls, signs, shadows in the windows, skins on a line, steam, and outside: a hand with flats on it, a mushroom tower, a ball of houses, an upside-down street, a tram, a fish airship.
 - The switch: Lab > World > Outlines, fog and lava > City look. Off = the squares.
-- How to make the next part: copy `scenes/levels/vertigo_corner.tscn`. A CityCover is an area: every block of one surface in it gets a material (`assets/materials/city/`), and stays as solid and as big. Signs are CitySign, what floats is Drifter. The odd shapes outside are made by `tools/city_shapes.gd`.
+- How to make the next part: copy `scenes/levels/vertigo_southwest.tscn` and add it to `scenes/levels/vertigo_city.tscn` (the CityLook: one for the whole city, or two parts can't share a block they both cut). A CityCover is an area: every block of one surface in it gets a material (`assets/materials/city/`), and stays as solid and as big. Signs are CitySign, what floats is Drifter. The odd shapes outside are made by `tools/city_shapes.gd`.
 - Speed (1080p, hidden window): at most 1 ms more a frame than the squares, 3.7 ms at worst.
 
+## Built: the rest of the southwest quarter, up to the spawn ("YES next part")
+- Five buildings: a giant vending machine by the arcade (planets, brains, hands, eyes, grandmas in jars; "Costs an Arm", INSERT ARM), a house built upside down ("THE BUILDER WAS SURE"), a club for souls (you leave your body on a hanger in the cloakroom), an office that is one long queue up the stairs ("NOW SERVING: 4"), a house of teeth with a dentist in the cavities.
+- Round them: the arcade's shell (little marching pixel creatures), the park's gate and the arches as old overgrown walls (an eye opens in the ivy now and then), the bridge, low walls, ledges, the street to x 24, the glass wall on the west up to z 17. The park's side of its gate keeps its old look.
+- Speed (1080p, hidden window, three runs): usually about 1 ms more a frame than the squares, about 4 ms in all; closest to the office wall costs most.
+- Found by looking: big smooth panes mirrored a light as a white spot, like a parry glint: keep glass rough (0.45 and up) and SPECULAR low. A light's color multiplied by itself turns orange into attack red.
+
 ## Still open
-- What the other parts are: the lava corner, the offices, the terraces with the air columns, the tall towers, the spire. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
+- What the other parts are: the lava corner, the offices, the terraces with the air columns, the tall towers, the spire, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
 - What floats outside, behind the glass.

@@ -1,6 +1,7 @@
 shader_type spatial;
 // A shop's window with the shop behind it (a flat quad on a wall; UV 0..1). kind: 0 = the butcher, where
-// the meat serves the customers; 1 = used heads, bought and sold.
+// the meat serves the customers; 1 = used heads, bought and sold; 2 = the cloakroom of
+// the club for souls, where you leave your body.
 #include "res://assets/shaders/city/city.gdshaderinc"
 
 uniform vec2 size = vec2(6.0, 2.8);       // the quad's size, metres
@@ -110,6 +111,44 @@ vec4 heads(vec2 p, float z_layer, float t, float px, out vec3 glow) {
 	return c;
 }
 
+vec4 cloakroom(vec2 p, float z_layer, float t, float px, out vec3 glow) {
+	glow = vec3(0.0);
+	vec4 c = vec4(0.0);
+	if (z_layer < 1.5) {   // two rails of bodies on hangers, each with its number
+		float y = z_layer < 0.5 ? 2.42 : 2.20;
+		float wide = z_layer < 0.5 ? 0.52 : 0.74;
+		c = mix(c, vec4(0.30, 0.26, 0.16, 1.0), in_it(abs(p.y - y) - 0.02, px));
+		float i = floor(p.x / wide + z_layer * 0.5);
+		float a = h1(vec2(i + 20.0, z_layer + 3.0));
+		if (a > 0.14) {   // (somebody went home)
+			vec2 q = vec2((fract(p.x / wide + z_layer * 0.5) - 0.5) * wide, y - p.y);
+			q.x += q.y * 0.05 * sin(t * 0.8 + a * 20.0);
+			float hanger = min(sd_line(q, vec2(0.0, 0.0), vec2(0.0, 0.16)), min(sd_line(q, vec2(0.0, 0.16), vec2(-0.17, 0.26)), sd_line(q, vec2(0.0, 0.16), vec2(0.17, 0.26)))) - 0.012;
+			float d = sd_box(q - vec2(0.0, 0.55), vec2(0.15, 0.30), 0.10);
+			d = melt(d, length(q - vec2(0.07, 0.27)) - 0.105, 0.04);             // the head, hanging forward
+			d = melt(d, sd_line(vec2(abs(q.x), q.y), vec2(0.17, 0.32), vec2(0.19, 0.92)) - 0.042, 0.04);
+			d = melt(d, sd_line(vec2(abs(q.x), q.y), vec2(0.07, 0.80), vec2(0.07, 1.42)) - 0.055, 0.05);
+			vec3 skin = a < 0.40 ? vec3(0.30, 0.50, 0.24) : (a < 0.70 ? vec3(0.72, 0.46, 0.33) : vec3(0.25, 0.42, 0.55));
+			vec3 suit = mix(vec3(0.35, 0.08, 0.20), vec3(0.10, 0.20, 0.30), step(0.5, fract(a * 9.0)));
+			vec3 body = q.y > 0.42 && q.y < 1.34 && abs(q.x) < 0.165 ? suit : skin;
+			c = mix(c, vec4(body * (0.65 + 0.4 * n2(q * 8.0)) * (z_layer < 0.5 ? 0.45 : 1.0), 1.0), in_it(d, px));
+			vec2 eye = vec2(abs(q.x - 0.07) - 0.04, q.y - 0.27);
+			c = mix(c, vec4(0.02, 0.01, 0.01, 1.0), in_it(min(sd_line(eye, vec2(-0.02), vec2(0.02)), sd_line(eye, vec2(-0.02, 0.02), vec2(0.02, -0.02))) - 0.006, px));
+			c = mix(c, vec4(0.40, 0.34, 0.20, 1.0), in_it(hanger, px));
+			float tag = sd_box(q - vec2(-0.05, 0.58), vec2(0.06, 0.045), 0.01);
+			c = mix(c, vec4(0.85, 0.78, 0.55, 1.0), in_it(tag, px));
+		}
+	} else {   // the counter, the bell, and whoever takes your body
+		c = mix(c, vec4(0.16, 0.03, 0.09, 1.0), in_it(sd_box(p - vec2(1.3, 0.40), vec2(1.5, 0.46), 0.03), px));
+		c = mix(c, vec4(0.55, 0.32, 0.08, 1.0), in_it(sd_box(p - vec2(1.3, 0.89), vec2(1.6, 0.05), 0.01), px));
+		c = mix(c, vec4(0.75, 0.50, 0.12, 1.0), in_it(max(length(p - vec2(0.4, 0.94)) - 0.09, 0.94 - p.y), px));
+		vec2 q = p - vec2(1.7 + 0.12 * sin(t * 0.6), 0.75 + 0.05 * sin(t * 1.3));
+		float d = somebody(q / 1.5, 0.35, t * 0.6) * 1.5;
+		glow = vec3(0.05, 0.80, 0.50) * (0.20 + 0.6 * smoothstep(-0.10, 0.0, d)) * in_it(d, max(px, 0.03)) * step(0.95, p.y);
+	}
+	return c;
+}
+
 void fragment() {
 	vec2 p = vec2(UV.x, 1.0 - UV.y) * size;
 	float px = max(length(dFdx(p)), length(dFdy(p))) * 0.75;
@@ -137,7 +176,7 @@ void fragment() {
 		vec2 q = m + into.xy / max(into.z, 0.02) * z;
 		float soft = px * (1.0 + z / max(into.z, 0.2) / max(length(VERTEX), 1.0));
 		vec3 glow;
-		vec4 c = kind == 0 ? butcher(q, float(i), TIME, soft, glow) : heads(q, float(i), TIME, soft, glow);
+		vec4 c = kind == 0 ? butcher(q, float(i), TIME, soft, glow) : (kind == 1 ? heads(q, float(i), TIME, soft, glow) : cloakroom(q, float(i), TIME, soft, glow));
 		room = mix(room, c.rgb * lamp.rgb * 0.72, c.a) + glow;
 	}
 	float frame = min(min(p.x, size.x - p.x), min(p.y, size.y - p.y)) - 0.09;
