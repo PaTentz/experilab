@@ -3414,10 +3414,9 @@ transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.
 color = Color(0.5, 0.5, 0.6, 1)
 sealed = true
 
-[node name="Sealed2" parent="Doors" unique_id=1736632420 instance=ExtResource("20_dpcd7")]
+[node name="BladeDoor" parent="Doors" unique_id=1736632420 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 19, 0, -19)
-color = Color(0.5, 0.5, 0.6, 1)
-sealed = true
+mode_key = "blade"
 
 [node name="Sealed3" parent="Doors" unique_id=820956568 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -19, 0, -19)

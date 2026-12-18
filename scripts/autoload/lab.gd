@@ -46,6 +46,8 @@ const POSE_GROUP := "Pose"
 
 @export var doors_on_touch := false   ## doors open as soon as you touch them (off: walk up and press E)
 
+@export var door_back_in_fights := false   ## a door back to VERTIGO stands behind you in a boss fight you came into through a door (off: you go back with "leave" on the win or death screen)
+
 @export var door_beacons := true:   ## a beam of light in each boss door's colour rises into the sky above it in VERTIGO, so you can spot the doors from anywhere; grey = still locked (off: find them by looking around)
 	set(v):
 		door_beacons = v

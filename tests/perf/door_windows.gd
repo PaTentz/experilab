@@ -1,7 +1,7 @@
 extends SceneTree
 ## Perf: what a door's window into its world costs, up close (the window fills a good part
 ## of the screen), on vs off (Lab > door_windows). Args: frames=N, door=Sealed1, key=dummy.
-## (VERTIGO has no fight doors for now: one of its sealed frames is made a door to `key`.)
+## (one of VERTIGO's sealed frames is made a door to `key`.)
 const P := preload("res://tests/perf/perf.gd")
 
 

@@ -91,6 +91,7 @@ const NAMES := {
 	"Lab": {
 		"doors_unlocked": "All Doors Unlocked",
 		"doors_on_touch": "Doors Open On Touch",
+		"door_back_in_fights": "Door Back In Boss Fights",
 		"door_beacon_strength": "Door Beacon Strength",
 		"enemy_damage": "Enemy Damage",
 		"shared_hits_on_enemies": "Shared Hits Divided By",

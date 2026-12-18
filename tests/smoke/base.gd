@@ -160,7 +160,7 @@ func _script_members(path: String) -> Dictionary:
 	return out
 
 
-## A hub has no fight doors right now (the old bosses are in legacy/, 2026-12-13): this opens one
+## The hub has a door to THE BLADE only (2026-12-19): this opens one
 ## of its sealed frames as a door to `key`'s fight, for this visit (the placed frame comes back
 ## on the next load, so a trip still comes back out of it). The door, hooked up like a placed one.
 func _open_test_door(door_name: String, key: String) -> Node:

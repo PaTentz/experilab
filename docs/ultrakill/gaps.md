@@ -56,7 +56,7 @@ names this exact tension: too tough is a sponge, too fragile dies before a combo
 
 ## 3. No game around the fights
 
-- **No path.** All 11 doors in VERTIGO are sealed frames; fights and the Throat are reached through the Lab. The
+- **No path.** 10 of the 11 doors in VERTIGO are sealed frames (the first boss has one since 2026-12-19); fights and the Throat are reached through the Lab. The
   Throat has no exit but back into the Pit fight.
 - **No grade.** The Throat has no clock, kill count, restart count or end screen; style resets on every death.
 - **Retries drop you inside the fight.** CheckHall sits inside the Cathedral's fight area and CheckCrown inside the
@@ -107,5 +107,5 @@ names this exact tension: too tough is a sponge, too fragile dies before a combo
 10. Docs out of date: docs/ultrakill/player.md section 8 (run 9.5, dash 26), docs/weapons_redesign.md (rule 3,
     rule 4 against the AR's overheat stop, the sword-vs-guns numbers), docs/rip_it_out.md ("guns don't rip" vs gun
     kills spilling the whole supply).
-11. CLAUDE.md says every boss door is open; all VERTIGO doors are sealed.
+11. CLAUDE.md says every boss door is open; all VERTIGO doors but the first boss's are sealed.
 12. Recordings have no events for checkpoints or encounter waves, and no heal-by-source summary outside boss arenas.

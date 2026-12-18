@@ -80,7 +80,7 @@ func _setup() -> void:
 	player = Players.local()
 	if player != null:
 		player.died.connect(_on_player_died)
-	if trip:   # (a Fight Kit arena was built first: you already stand at its start)
+	if trip and Lab.door_back_in_fights:   # (a Fight Kit arena was built first: you already stand at its start)
 		_add_return_door()
 	for d: Node in get_tree().get_nodes_in_group("portals"):
 		d.connect("entered_door", _on_door.bind(d))
@@ -432,7 +432,8 @@ func go_mode(m: int) -> void:
 		Transition.reload()
 
 
-## The way back on a door trip: a door just behind where you start.
+## The way back on a door trip: a door just behind where you start (Lab > door_back_in_fights; off for now, the user
+## 2026-12-19: the win and death screens' "leave" is the way back).
 func _add_return_door() -> void:
 	var door := Portal.new()
 	door.name = "DoorBack"

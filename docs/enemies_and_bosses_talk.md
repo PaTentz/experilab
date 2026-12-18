@@ -1362,3 +1362,8 @@ one that spams dash and slash beat the boss as it was 8 of 8, the new one 0 of 8
 After an opening it gets up with a different move each time (it was always the same cut: you could have parried it on autopilot).
 **Claude's own numbers:** a scratch is a third; open for 1.4 s; a deep cut 9 of 60 and 25 health back; its guard after 2 cuts. **To find out by playing:** if you see its guard
 come up, and if the fight is too short once you can read it (a good stand-in needs about 15 s).
+
+**User (2026-12-19):** "can we make a door lead to the blade fight?, for the time being?" **Built:** the door on VERTIGO's plaza, right of the spire as you come from the
+start, leads to the first boss (`BladeDoor` in `vertigo.tscn`, `mode_key` "blade"). The other ten stay sealed.
+**User:** "for the time being i want to disable the doors inside the boss fights. i dont want them to appear. After a lose or a win, i can click the relevant button to go out to vertigo
+again ;)" **Built:** no door in there; "leave" on both screens comes out of the door you took. It's a switch, off: Lab > World > Doors > Door Back In Boss Fights.

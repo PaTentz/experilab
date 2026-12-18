@@ -45,6 +45,49 @@ func _hub_door_checks(hub: String) -> void:
 		and cmds.goto_tokens().size() == get_nodes_in_group("portals").size() and not cmds.cmd_goto("nobody"), why)
 
 
+## The first boss's door on VERTIGO's plaza, used like you would: E at the door, the boss is there and no door
+## is (Lab door_back_in_fights off); "leave" (E) after losing, and after winning, brings you back out of it.
+func _blade_door_checks() -> void:
+	var door = current_scene.find_child("BladeDoor", true, false)
+	_check("vertigo: the door on the plaza is THE BLADE's: open, with its beam", door != null and not door.locked() and door.get_node_or_null("Beam") != null \
+		and door.interact_prompt() == "enter blade", [door])
+	var beaten_was: Dictionary = Progress.beaten.duplicate()
+	for win: bool in [false, true]:
+		await _until(func() -> bool: return not root.get_node("Transition").busy(), 600)   # (a door does nothing while the screen fades)
+		var went: bool = await _door_enter("BladeDoor")
+		await _until(func() -> bool: return get_first_node_in_group("fight_arenas") != null and not get_first_node_in_group("fight_arenas").all_fighters().is_empty(), 1500)
+		var run = get_first_node_in_group("run")
+		var ar = get_first_node_in_group("fight_arenas")
+		var there: bool = went and run.mode == 29 and run.trip and ar != null and ar.has_boss() and ar.all_fighters().size() == 1
+		await _frames(10)
+		var no_door: bool = get_nodes_in_group("portals").is_empty()
+		await _countdown_over()
+		var me = get_first_node_in_group("player")
+		if there and win:
+			ar.all_fighters()[0].health.take_damage(1.0e6, me.global_position)
+		elif there:
+			me.invulnerable = false
+			me.take_hit(10000.0, Vector3.ZERO, "test")
+		var ended: bool = there and await _until(func() -> bool: return (ar.won if win else ar.lost) and ar.since_end() >= ar.retry_delay, 600)
+		var e := InputEventAction.new()
+		e.action = "interact"
+		e.pressed = true
+		Input.parse_input_event(e)
+		var home: bool = await _until(func() -> bool:
+			var r = get_first_node_in_group("run")
+			return r != null and r.mode == 7 and current_scene.find_child("BladeDoor", true, false) != null, 600)
+		e = InputEventAction.new()
+		e.action = "interact"
+		Input.parse_input_event(e)
+		await _frames(30)
+		var at: Vector3 = get_first_node_in_group("player").global_position
+		_check("vertigo: into THE BLADE's fight by its door, no door in there, %s, E on that screen: out of the same door" % ("win" if win else "lose"),
+			there and no_door and ended and home and at.distance_to(current_scene.find_child("BladeDoor", true, false).exit_point()) < 1.0,
+			[went, there, no_door, ended, home, at])
+	Progress.beaten = beaten_was
+	Progress.clear_trip()
+
+
 ## A level's lava field (a Liquid of the lava kind): standing in it burns you and bounces you up, and the HUD
 ## says LAVA! meanwhile; on an island inside it (`safe`) nothing burns and the HUD is quiet;
 ## it's drawn with the shared lava shader (Lab > Look > lava_shader off: the old flat
@@ -105,8 +148,8 @@ func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
 	player.health = player.max_health
 
 
-## VERTIGO: the tall hub. No fight doors right now (the old bosses are in legacy/, 2026-12-13):
-## its frames are all sealed. Spawn on the street, the model city, updrafts (lift, top out,
+## VERTIGO: the tall hub. One fight door for now, THE BLADE's (2026-12-19): its other frames
+## are sealed. Spawn on the street, the model city, updrafts (lift, top out,
 ## give air jumps back, Lab switch), time per height band, and a trip out of a door and back
 ## (a sealed frame opened as a door to the test dummy for it).
 func _vertigo_checks() -> void:
@@ -115,8 +158,8 @@ func _vertigo_checks() -> void:
 	var lvl = current_scene.get_node_or_null("Vertigo")
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
-	_check("vertigo: built, its eleven door frames all sealed (no fight doors for now), no boss", lvl != null and get_nodes_in_group("portals").is_empty() \
-		and get_nodes_in_group("reserved_doors").size() == 11 and get_nodes_in_group("fighters").is_empty(),
+	_check("vertigo: built, one door open (THE BLADE's) and ten frames sealed, no boss in it", lvl != null and get_nodes_in_group("portals").size() == 1 \
+		and get_nodes_in_group("reserved_doors").size() == 10 and get_nodes_in_group("fighters").is_empty(),
 		[lvl, get_nodes_in_group("portals").size(), get_nodes_in_group("reserved_doors").size()])
 	_check("vertigo: you start on the street, the spire's room holds the model city", player.is_on_floor() and absf(player.global_position.y) < 0.3 \
 		and lvl.get_node("ModelCity").get_child_count() > 5, [player.global_position])
@@ -176,8 +219,8 @@ func _vertigo_checks() -> void:
 	# Built in the editor (scenes/levels/vertigo.tscn): its pieces became the city (none left as
 	# nodes), the hook posts are counted from the purple ones, its doors are the placed parts.
 	var left_pieces: int = lvl.find_children("*", "Piece", true, false).size()
-	_check("vertigo: built from its scene: 400+ pieces taken in, none left; hook points from the purple posts; the placed door frames (11, all sealed)",
-		lvl.pieces_taken > 400 and left_pieces == 0 and lvl.hook_points.size() >= 10 and lvl.door_spots().is_empty() and lvl.reserved_spots().size() == 11,
+	_check("vertigo: built from its scene: 400+ pieces taken in, none left; hook points from the purple posts; the placed doors (THE BLADE's, ten sealed)",
+		lvl.pieces_taken > 400 and left_pieces == 0 and lvl.hook_points.size() >= 10 and lvl.door_spots().keys() == ["blade"] and lvl.reserved_spots().size() == 10,
 		[lvl.pieces_taken, left_pieces, lvl.hook_points.size(), lvl.door_spots().keys(), lvl.reserved_spots().size()])
 	_check("vertigo: no enemies are sent in (the old ones are in legacy/)", current_scene.find_child("Encounters", true, false) == null \
 		and get_nodes_in_group("enemies").is_empty())
@@ -186,7 +229,9 @@ func _vertigo_checks() -> void:
 	await _vertigo_fog_checks()
 	await _coin_checks()
 	await _arcade_checks()
-	# A trip: a door to the dummy, then the door back lands you at that door in VERTIGO.
+	await _blade_door_checks()
+	# A trip with the door back switched on (off for now): it lands you at the door you took in VERTIGO.
+	lab.set_value("Lab", "door_back_in_fights", true)
 	var test_door = _open_test_door("Sealed1", "dummy")
 	var went: bool = await _door_enter("Sealed1")
 	var run_node = get_first_node_in_group("run")
@@ -201,6 +246,7 @@ func _vertigo_checks() -> void:
 	player = get_first_node_in_group("player")
 	_check("vertigo: a door trip comes back to VERTIGO, out of the same door", in_fight and back_ok and run_node.mode == 7 \
 		and player.global_position.distance_to(current_scene.find_child("Sealed1", true, false).exit_point()) < 1.0, [in_fight, back_ok, run_node.mode, player.global_position])
+	lab.set_value("Lab", "door_back_in_fights", null)
 	_check("vertigo: the door back is a window into VERTIGO's own sky (the Hollow City)", back_window)
 	test_door = _open_test_door("Sealed1", "dummy")
 	await _door_window_checks(lab, test_door)
