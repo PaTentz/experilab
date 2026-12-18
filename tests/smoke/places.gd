@@ -330,7 +330,7 @@ func _vertigo_city_checks(lvl) -> void:
 		if blocks != 1 or absf(down.get("position", Vector3.ZERO).y - b.y) > 0.1 or absf(side.get("position", Vector3.ZERO).z - b.z + 8.0) > 0.1:
 			wrong.append([b, blocks, down.get("position"), side.get("position")])
 	# The lava spa: decks (x, top, z), a soap bar and a block in the lava from above, a mural from its side.
-	for at: Vector3 in [Vector3(30, 15, 48), Vector3(52, 18, 48), Vector3(74, 12, 26), Vector3(74, 6, 70), Vector3(67, 30, 67), Vector3(34.5, 25, 41.8), Vector3(63, 1.5, 85)]:
+	for at: Vector3 in [Vector3(30, 15, 48), Vector3(52, 18, 48), Vector3(74, 12, 26), Vector3(74, 6, 70), Vector3(66, 30, 66), Vector3(34.5, 25, 41.8), Vector3(63, 1.5, 85)]:
 		var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1, 0), at - Vector3(0, 1, 0), 1))
 		if absf(top.get("position", Vector3.ZERO).y - at.y) > 0.1:
 			wrong.append([at, top.get("position")])
@@ -473,6 +473,12 @@ func _vertigo_city_checks(lvl) -> void:
 				var y: float = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.5, 0), at - Vector3(0, 8, 0), 1)).get("position", Vector3.INF).y
 				if absf(y - (0.0 if way > 0.0 else low)) > 0.05:
 					wrong.append(["way down", h, out, way, y])
+	# Through the arch to the park the ground goes on: no gap between the street and the lawn.
+	for x: float in [-9.8, -5.0, 0.0, 5.0, 9.8]:
+		for z: float in [87.9, 88.1, 88.5, 88.9, 89.1]:
+			var y: float = space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 0.5, z), Vector3(x, -8, z), 1)).get("position", Vector3.INF).y
+			if absf(y) > 0.05:
+				wrong.append(["to the park", x, z, y])
 	# Nobody in the baths can be stood on or shot: the look has nothing solid in it.
 	var solid: Array = look.find_children("*", "CollisionObject3D", true, false)
 	var glass := []

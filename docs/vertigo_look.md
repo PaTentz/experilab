@@ -105,6 +105,9 @@ Only the look. Built: the whole south side, from the corner past the spawn to th
 - Scene: `scenes/levels/vertigo_arrivals.tscn`.
 - Speed (1080p, hidden window): the whole city against the squares: 0.5 to 1.7 ms more a frame down there, 4.9 ms in all at worst (the whole tunnel, from the east end). Loading: 6 to 8 ms more to build.
 
+## The way into the park
+- "there is a gap where the park starts, can we fill this please?": under the arch in the south wall the ground was missing (20 x 1 m, a real hole). The street now goes on to the lawn (`City/Street/ToThePark` in `vertigo.tscn`). Scanned all the ground of VERTIGO and the park every 45 cm: no other holes. A test checks this one.
+
 ## Still open
 - Nothing of the squares is left but the park's things. The city hasn't been tried with enemies in it.
 - What floats outside, behind the glass.

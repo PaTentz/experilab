@@ -48,6 +48,12 @@ size = Vector3(180, 1, 176)
 holes = Array[Rect2]([Rect2(-43, 61, 4, 4), Rect2(39, 61, 4, 4), Rect2(-14, 61, 4, 4), Rect2(10, 61, 4, 4), Rect2(28, -14, 56, 28), Rect2(24, 24, 66, 64)])
 surface = ExtResource("3_t32fl")
 
+[node name="ToThePark" type="Node3D" parent="City/Street"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 88.5)
+script = ExtResource("4_y5ea2")
+size = Vector3(20, 1, 1)
+surface = ExtResource("3_t32fl")
+
 [node name="Outer walls" type="Node3D" parent="City" unique_id=530892946]
 
 [node name="Box" type="Node3D" parent="City/Outer walls" unique_id=1834870211]

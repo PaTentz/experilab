@@ -138,9 +138,9 @@ instead_of = ExtResource("s_block")
 material = ExtResource("m_ledge")
 
 [node name="Street east" type="Node3D" parent="Covers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, -1.1, 52.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, -1.1, 53)
 script = ExtResource("city_cover")
-size = Vector3(62, 1.2, 71)
+size = Vector3(62, 1.2, 72)
 instead_of = ExtResource("s_floor")
 material = ExtResource("m_street")
 cut = true
