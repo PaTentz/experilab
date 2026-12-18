@@ -34,6 +34,7 @@ func _initialize() -> void:
 	_sleeper()
 	_balloon()
 	_last_hairs()
+	_archaeologist()
 	quit()
 
 
@@ -665,3 +666,51 @@ func _last_hairs() -> void:
 			radii.append(lerpf(0.17, 0.05, t))
 		_limb(far, points, radii, Color(0.50, 0.17, 0.03, 0), 7)
 	_save("last_hairs", true)
+
+
+# ---------------------------------------------------------------- the dig
+
+## Outside, behind the east glass: who the museum belongs to, looking in (-X) through a magnifying glass.
+func _archaeologist() -> void:
+	_start(81)
+	var far := Transform3D()
+	var skin := Color(0.10, 0.22, 0.03, 0)
+	var coat := Color(0.17, 0.075, 0.022, 0)
+	var hat := Color(0.30, 0.22, 0.10, 0)
+	var brass := Color(0.42, 0.21, 0.02, 0)
+	_limb(far, [Vector3(7, -34, 0), Vector3(7, -12, 0), Vector3(6, 2, 0), Vector3(4.5, 11, 0), Vector3(3, 15, 0), Vector3(2.5, 17, 0)], [15.0, 14.0, 12.0, 9.0, 5.0, 3.5], coat, 28)
+	for s: float in [-1.0, 1.0]:   # the coat's pockets, full
+		_round(Vector3(-5.5, -3.0, 6.0 * s), 2.6, Color(0.28, 0.18, 0.07, 0), 1.1, 12)
+		_limb(far, [Vector3(-7.5, -2.0, 6.0 * s), Vector3(-8.0, 2.6, 7.2 * s)], [0.5, 0.7], BONE, 7)
+	_round(Vector3(0, 23, 0), 8.6, skin, 1.08, 28)
+	_lathe(Vector3(0.6, 27.6, 0), PackedVector2Array([Vector2(8.0, 0.2), Vector2(13.2, -0.4), Vector2(13.4, 0.2), Vector2(9.2, 1.6), Vector2(8.8, 3.2), Vector2(7.6, 6.6), Vector2(4.2, 8.9), Vector2(0.9, 9.4), Vector2(0.8, 10.2), Vector2(0.01, 10.4)]), hat, 30)
+	_lathe(Vector3(0.6, 29.0, 0), PackedVector2Array([Vector2(8.9, 0.0), Vector2(9.5, 0.1), Vector2(9.3, 1.6), Vector2(8.7, 1.7)]), Color(0.10, 0.28, 0.26, 0), 30)
+	# the eye in the glass, and the one that isn't
+	_round(Vector3(-8.6, 22.5, 4.4), 6.0, Color(0.78, 0.70, 0.46, 0), 1.0, 26)
+	_round(Vector3(-12.6, 22.2, 4.2), 2.7, Color(0.85, 0.40, 0.04, 0), 1.0, 18)
+	_round(Vector3(-14.1, 22.1, 4.1), 1.5, DARK, 1.0, 14)
+	_round(Vector3(-7.0, 24.0, -4.4), 1.9, Color(0.78, 0.70, 0.46, 0), 1.0, 14)
+	_round(Vector3(-8.5, 23.9, -4.4), 0.75, DARK, 1.0, 10)
+	_limb(far, [Vector3(-6.4, 26.2, -6.2), Vector3(-7.6, 27.0, -4.4), Vector3(-6.8, 26.6, -2.4)], [0.3, 0.55, 0.3], BONE, 7)
+	_limb(far, [Vector3(-7.6, 22.0, -1.0), Vector3(-10.2, 19.4, -1.2), Vector3(-10.6, 16.8, -1.2)], [1.1, 1.5, 1.9], skin, 12)
+	for s: float in [-1.0, 1.0]:
+		_limb(far, [Vector3(-9.6, 15.8, -1.0), Vector3(-8.4, 15.2, -1.0 + 3.4 * s), Vector3(-6.4, 12.4, -1.0 + 6.2 * s)], [0.9, 1.3, 0.2], BONE, 9)
+	var ring := PackedVector3Array()
+	var thick := PackedFloat32Array()
+	for k in 37:
+		var a := TAU * k / 36.0
+		ring.append(Vector3(-14.8, 22.5 + cos(a) * 8.2, 4.4 + sin(a) * 8.2))
+		thick.append(0.75)
+	_tube(ring, thick, brass, 9)
+	_limb(far, [Vector3(-14.8, 14.6, 5.2), Vector3(-14.8, 12.8, 5.6), Vector3(-14.8, 12.6, 5.6), Vector3(-14.8, 4.0, 7.4)], [0.6, 0.7, 1.1, 1.2], Color(0.12, 0.05, 0.02, 0), 10)
+	_round(Vector3(-14.0, 8.6, 6.6), 2.3, skin, 1.0, 12)
+	for k in 4:
+		_limb(far, [Vector3(-12.8, 10.4 - k * 1.3, 7.8), Vector3(-15.9, 10.2 - k * 1.3, 8.0), Vector3(-16.3, 10.0 - k * 1.3, 5.4)], [0.75, 0.75, 0.6], skin, 8)
+	_limb(far, [Vector3(5, 9, 8.0), Vector3(1.0, 1.0, 14.0), Vector3(-6.0, 1.5, 12.5), Vector3(-13.4, 7.8, 7.0)], [4.2, 3.4, 2.7, 1.9], coat, 16)
+	# the brush
+	_limb(far, [Vector3(5, 9, -8.0), Vector3(0.0, 0.5, -15.0), Vector3(-8.0, 3.0, -16.0), Vector3(-14.0, 9.5, -15.0)], [4.2, 3.4, 2.7, 1.9], coat, 16)
+	_round(Vector3(-14.6, 10.6, -15.0), 2.3, skin, 1.0, 12)
+	_limb(far, [Vector3(-14.8, 7.0, -14.2), Vector3(-15.2, 17.5, -16.2)], [0.6, 0.8], Color(0.12, 0.05, 0.02, 0), 9)
+	_limb(far, [Vector3(-15.2, 17.4, -16.2), Vector3(-15.25, 19.4, -16.6)], [1.3, 1.5], brass, 10)
+	_limb(far, [Vector3(-15.25, 19.2, -16.6), Vector3(-15.4, 22.0, -17.1), Vector3(-15.5, 25.0, -17.6)], [1.4, 2.0, 0.3], hat, 12)
+	_save("archaeologist", true)

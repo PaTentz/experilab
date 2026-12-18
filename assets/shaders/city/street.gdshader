@@ -10,11 +10,14 @@ uniform float puddles : hint_range(0.0, 1.0) = 0.30;
 uniform float mirror : hint_range(0.0, 3.0) = 1.0;          // how strongly the lights show in the wet
 uniform vec4 houses[9];                                     // each building: middle x, middle z, half its width, height
 uniform vec4 glows[9] : source_color;                       // and the color of its lights
+uniform vec4 hole = vec4(0.0);                              // a hole in it (low x, low z, high x, high z): its edge gets the bright line, its sides the cut street
 
 varying vec3 at;
+varying vec3 out_of;
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	out_of = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 // x = how deep inside its stone, yz = which stone
@@ -75,8 +78,24 @@ void fragment() {
 	float glance = 0.04 + 0.96 * pow(1.0 - clamp(dot(-view, up), 0.0, 1.0), 4.0);
 	vec3 shown = lights(at, back);
 	EMISSION = shown * mirror * mix(0.10 * glance + 0.004, glance * 0.85 + 0.05, pool);
-	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
+	float rough = mix(0.58 + 0.25 * grime, 0.14, pool);
+	bool cut = hole.z > hole.x && abs(out_of.y) < 0.5;
+	if (cut) {   // where the street was sawn through: stones, gravel, the line along the top
+		vec2 q = vec2(at.x + at.z, at.y);
+		float w = max(length(dFdx(q)), length(dFdy(q))) * 0.75;
+		float down = -q.y;
+		c = down < 0.28 ? stone_b.rgb * (0.5 + 0.7 * h1(vec2(floor(q.x / slab), 3.0))) : mix(vec3(0.030, 0.026, 0.026), vec3(0.085, 0.060, 0.040), n2(q * 7.0)) * (0.5 + 0.7 * n2(q * 2.0));
+		c *= 0.4 + 0.6 * smoothstep(0.0, 0.03 + w, abs(down - 0.28));
+		EMISSION = vec3(0.04, 0.90, 0.50) * in_it(abs(down - 0.10) - 0.045, w) * 1.1;
+		rough = 0.9;
+	} else {
+		NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
+		if (hole.z > hole.x) {
+			vec2 q = abs(p - 0.5 * (hole.xy + hole.zw)) - 0.5 * (hole.zw - hole.xy);
+			EMISSION += vec3(0.04, 0.90, 0.50) * in_it(abs(length(max(q, 0.0)) - 0.10) - 0.045, px) * 1.1;
+		}
+	}
 	ALBEDO = c;
-	ROUGHNESS = mix(0.58 + 0.25 * grime, 0.14, pool);
-	SPECULAR = 0.35;
+	ROUGHNESS = rough;
+	SPECULAR = cut ? 0.05 : 0.35;
 }

@@ -1,6 +1,6 @@
 # How VERTIGO looks: the talk
 
-Only the look. Built: the whole south side, from the corner past the spawn to the lava, the terraces in the northwest, the offices between them and the spire in the middle (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner", then "The terraces", then "The offices", then "The spire".
+Only the look. Built: the whole south side, from the corner past the spawn to the lava, the terraces in the northwest, the offices between them, the spire in the middle and the dig east of it (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner", then "The terraces", then "The offices", then "The spire", then "The dig".
 
 ## The user's words (2026-12-18)
 - "for the time being, we have vertigo as the main "place". and i want (for the time being) to make it look cooler (only visually). It's just different colored squares. I think we should "cover" it with something if possible."
@@ -74,6 +74,16 @@ Only the look. Built: the whole south side, from the corner past the spawn to th
 - Scene: `scenes/levels/vertigo_spire.tscn`. The hairs: `tools/city_shapes.gd`.
 - Speed (1080p, hidden window): 0.2 to 1.7 ms more a frame than the squares, 4.8 ms in all at worst (from the spawn). Loading: about 8 ms more to build.
 
+## Built: the dig ("The dig")
+- "The Museum of People Who Stood Still" (the game is about never stopping). They dug a hole in the street and found everybody who was too slow. The name hangs on both sides of the bridge over it.
+- The two long walls are cut earth with somebody big in each side, dug out like fossils; the eyes follow you. 1. A CUSTOMER, still on hold, with the phone. 2. A QUEUE: THEY WERE NEXT. 3. PASSENGERS: a fish that caught the bus, and who's still in it. 4. SOMEBODY WITH 22 SHOES, COULD NOT FIND THE OTHER ONE (it lies lower down in the same wall).
+- The hole's sides: the sawn street, pipes, last year's city squashed flat with its lights still on, and holes somebody lives in. The floor: a string grid with finds (skulls, televisions, forks, chalk round where somebody lay), kept calm so enemies show.
+- The two pillars are stacks of crates with somebody inside (FRAGILE: GRANDPA). The block by the street is the diggers' toilet, OCCUPIED SINCE 1974. The ramp is planks.
+- Outside the east glass: the archaeologist, with a brush and a magnifying glass. The glass goes on north as far as the dig does (z -22.5); the rest of that wall is the towers' part.
+- The bright line round the hole comes from `hole` in `street_dig.tres` and `street_spire.tres`; what's painted on the long walls from MIDDLE, FOOT and TALL in `fossils.gdshader`. A test checks both against the real blocks.
+- Scene: `scenes/levels/vertigo_dig.tscn`. The giant: `tools/city_shapes.gd`.
+- Speed (1080p, hidden window): 0.4 to 1.4 ms more a frame than the squares, 4.6 ms in all at worst (from the spawn). Loading: about 11 ms more to build.
+
 ## Still open
-- What the other parts are: the tall towers, the dig, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
+- What the other parts are: the tall towers, the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas for them (ironworks, steam grates, clock tower) came before "rick n morty".
 - What floats outside, behind the glass.

@@ -1,0 +1,343 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/city/city_cover.gd" id="city_cover"]
+[ext_resource type="Script" path="res://scripts/levels/city/city_sign.gd" id="city_sign"]
+[ext_resource type="Script" path="res://scripts/levels/city/drifter.gd" id="drifter"]
+[ext_resource type="Resource" path="res://resources/surfaces/wall.tres" id="s_wall"]
+[ext_resource type="Resource" path="res://resources/surfaces/floor.tres" id="s_floor"]
+[ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="s_block"]
+[ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="s_platform"]
+[ext_resource type="Resource" path="res://resources/surfaces/ramp.tres" id="s_ramp"]
+[ext_resource type="Material" path="res://assets/materials/city/fossils.tres" id="m_fossils"]
+[ext_resource type="Material" path="res://assets/materials/city/dig_site.tres" id="m_dig_site"]
+[ext_resource type="Material" path="res://assets/materials/city/dig_crates.tres" id="m_dig_crates"]
+[ext_resource type="Material" path="res://assets/materials/city/dig_toilet.tres" id="m_dig_toilet"]
+[ext_resource type="Material" path="res://assets/materials/city/dig_planks.tres" id="m_dig_planks"]
+[ext_resource type="Material" path="res://assets/materials/city/street_dig.tres" id="m_street_dig"]
+[ext_resource type="Material" path="res://assets/materials/city/ledge.tres" id="m_ledge"]
+[ext_resource type="Material" path="res://assets/materials/city/glass_wall.tres" id="m_glass_wall"]
+[ext_resource type="Material" path="res://assets/materials/city/glass_pane.tres" id="m_glass_pane"]
+[ext_resource type="Material" path="res://assets/materials/city/far_bather.tres" id="m_far_bather"]
+[ext_resource type="ArrayMesh" path="res://assets/models/city/archaeologist.res" id="a_archaeologist"]
+[ext_resource type="FontFile" path="res://assets/fonts/LobsterTwo-Bold.ttf" id="f_neon"]
+[ext_resource type="FontFile" path="res://assets/fonts/AnonymousPro-Bold.ttf" id="f_plain"]
+
+[node name="VertigoDig" type="Node3D"]
+
+[node name="Covers" type="Node3D" parent="."]
+
+[node name="Fossils" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -6.1, 0)
+script = ExtResource("city_cover")
+size = Vector3(46, 14, 14)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_fossils")
+
+[node name="Hole sides" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -7.1, 0)
+script = ExtResource("city_cover")
+size = Vector3(60, 6.5, 31)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_dig_site")
+
+[node name="Hole floor" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -7.1, 0)
+script = ExtResource("city_cover")
+size = Vector3(58, 1.2, 30)
+instead_of = ExtResource("s_floor")
+material = ExtResource("m_dig_site")
+
+[node name="Crates" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, -6.1, 0)
+script = ExtResource("city_cover")
+size = Vector3(18, 6.5, 4)
+instead_of = ExtResource("s_platform")
+material = ExtResource("m_dig_crates")
+
+[node name="Planks" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -7, 10)
+script = ExtResource("city_cover")
+size = Vector3(30, 8, 6)
+instead_of = ExtResource("s_ramp")
+material = ExtResource("m_dig_planks")
+
+[node name="Toilet" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, -0.1, -18.5)
+script = ExtResource("city_cover")
+size = Vector3(5, 5, 6)
+instead_of = ExtResource("s_block")
+material = ExtResource("m_dig_toilet")
+
+[node name="Bridge" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 14, 0)
+script = ExtResource("city_cover")
+size = Vector3(2, 2, 2)
+instead_of = ExtResource("s_platform")
+material = ExtResource("m_ledge")
+
+[node name="Street" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, -1.1, -2.5)
+script = ExtResource("city_cover")
+size = Vector3(62, 1.2, 39)
+instead_of = ExtResource("s_floor")
+material = ExtResource("m_street_dig")
+cut = true
+
+[node name="Street west" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -1.1, -20)
+script = ExtResource("city_cover")
+size = Vector3(32, 1.2, 4)
+instead_of = ExtResource("s_floor")
+material = ExtResource("m_street_dig")
+cut = true
+
+[node name="Glass east" type="Node3D" parent="Covers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90.5, 0, -2.75)
+script = ExtResource("city_cover")
+size = Vector3(1.2, 70.1, 39.5)
+instead_of = ExtResource("s_wall")
+material = ExtResource("m_glass_wall")
+over = ExtResource("m_glass_pane")
+cut = true
+
+[node name="Signs" type="Node3D" parent="."]
+
+[node name="Museum west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 49.88, 14.05, 0)
+script = ExtResource("city_sign")
+text = "The Museum of People Who Stood Still"
+color = Color(0.08, 0.6, 1, 1)
+letter_height = 1.25
+board = Vector2(19, 1.7)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="Museum east" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 54.12, 14.05, 0)
+script = ExtResource("city_sign")
+text = "The Museum of People Who Stood Still"
+color = Color(0.08, 0.6, 1, 1)
+letter_height = 1.25
+board = Vector2(19, 1.7)
+font = ExtResource("f_neon")
+street_light = 0.0
+
+[node name="On hold" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -5.0, -5.42)
+script = ExtResource("city_sign")
+text = "1. A CUSTOMER
+THEIR CALL WAS IMPORTANT"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(6.4, 1.1)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="The queue" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 56, -5.0, 5.42)
+script = ExtResource("city_sign")
+text = "2. A QUEUE
+THEY WERE NEXT"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(4.4, 1.1)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="The bus" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 56, -5.0, -6.58)
+script = ExtResource("city_sign")
+text = "3. PASSENGERS
+THE BUS WAS LATE. THE FISH WASN'T"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(8, 1.1)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Shoes" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -5.0, 6.58)
+script = ExtResource("city_sign")
+text = "4. SOMEBODY WITH 22 SHOES
+COULD NOT FIND THE OTHER ONE"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(7, 1.1)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Rules" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 28.08, -4.7, 0)
+script = ExtResource("city_sign")
+text = "MUSEUM RULES
+1. KEEP MOVING
+2. SEE WHAT HAPPENED TO THEM"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.36
+board = Vector2(6.8, 1.5)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Last year north" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, -2.1, -13.92)
+script = ExtResource("city_sign")
+text = "LAST YEAR'S CITY. MIND THE CHIMNEYS."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.28
+board = Vector2(6.2, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Last year south" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 47, -2.1, 13.92)
+script = ExtResource("city_sign")
+text = "LAST YEAR'S CITY. MIND THE CHIMNEYS."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.28
+board = Vector2(6.2, 0.45)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Toilet south" type="Node3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 3.68, -15.92)
+script = ExtResource("city_sign")
+text = "OCCUPIED SINCE 1974"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.26
+board = Vector2(3.2, 0.34)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Toilet west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 61.92, 3.68, -18.5)
+script = ExtResource("city_sign")
+text = "OCCUPIED SINCE 1974"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.26
+board = Vector2(3.2, 0.34)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Toilet north" type="Node3D" parent="Signs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 64, 3.68, -21.08)
+script = ExtResource("city_sign")
+text = "OCCUPIED SINCE 1974"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.26
+board = Vector2(3.2, 0.34)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Crate west" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 48.92, -1.55, 0)
+script = ExtResource("city_sign")
+text = "FRAGILE:
+GRANDPA"
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.34
+board = Vector2(1.7, 0.9)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Crate east" type="Node3D" parent="Signs"]
+transform = Transform3D(0, 0, 1, 0, -1, 0, 1, 0, 0, 66.08, -0.6, 0)
+script = ExtResource("city_sign")
+text = "THIS SIDE UP.
+WE THINK."
+color = Color(0.1, 0.07, 0.05, 1)
+letter_height = 0.28
+board = Vector2(2.2, 0.75)
+font = ExtResource("f_plain")
+glow = 1.0
+street_light = 0.0
+board_color = Color(0.72, 0.66, 0.5, 1)
+
+[node name="Outside" type="Node3D" parent="."]
+
+[node name="Archaeologist" type="Node3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 146, 9, -5)
+script = ExtResource("drifter")
+bob = 1.4
+bob_time = 17.0
+
+[node name="Shape" type="MeshInstance3D" parent="Outside/Archaeologist"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("m_far_bather")
+cast_shadow = 0
+mesh = ExtResource("a_archaeologist")
+
+[node name="Lamp 1" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, -1, 0)
+light_color = Color(1, 0.66, 0.34, 1)
+light_energy = 0.9
+light_specular = 0.0
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp 2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, -1, 0)
+light_color = Color(1, 0.66, 0.34, 1)
+light_energy = 0.9
+light_specular = 0.0
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp 3" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, -1, 0)
+light_color = Color(1, 0.66, 0.34, 1)
+light_energy = 0.9
+light_specular = 0.0
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp 4" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, -1.5, -10)
+light_color = Color(1, 0.66, 0.34, 1)
+light_energy = 0.9
+light_specular = 0.0
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp 5" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, -1.5, -10)
+light_color = Color(1, 0.66, 0.34, 1)
+light_energy = 0.9
+light_specular = 0.0
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+
+[node name="Lamp 6" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, -1.5, 10)
+light_color = Color(1, 0.66, 0.34, 1)
+light_energy = 0.9
+light_specular = 0.0
+omni_range = 13
+distance_fade_enabled = true
+distance_fade_begin = 70.0
