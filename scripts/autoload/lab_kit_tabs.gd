@@ -145,6 +145,9 @@ func build() -> void:
 			_add("%s: move %s" % [t, m.id], [m], t)
 			for i in m.hits.size():
 				_add("%s: move %s hit %d" % [t, m.id, i + 1], [m.hits[i]], t)
+			for i in m.stabs.size():
+				if m.stabs[i] != null:
+					_add("%s: move %s floor stab %d" % [t, m.id, i + 1], [m.stabs[i]], t)
 			for i in m.volleys.size():
 				if m.volleys[i] != null:
 					_add("%s: move %s volley %d" % [t, m.id, i + 1], [m.volleys[i]], t)

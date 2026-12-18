@@ -169,6 +169,13 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export_group("Phases")
 ## Its phases after the first, in order (each starts at its health mark).
 @export var phases: Array[PhaseDef] = []
+## It answers the last thing you did to get out of the way (a dash, a jump, a slide) with the move made for it (MoveDef.answers), this
+## often: 0 = never, 1 = every time. Less than 1 = you can't be sure.
+@export_range(0.0, 1.0, 0.05) var answer_chance := 0.6
+## Seconds before it can have seen what you did: its reaction time. Less = it's there almost as you do it.
+@export_range(0.0, 2.0, 0.05) var answer_delay := 0.2
+## It doesn't answer something older than this, seconds.
+@export_range(0.1, 5.0, 0.1) var answer_within := 1.2
 ## It answers your habits from the start (otherwise only from a phase that does).
 @export var answers_habits := false
 ## Reading your habits: nearer than this (metres) counts as you fighting close. More = it

@@ -10,7 +10,12 @@ extends RefCounted
 ## for moves it can't do any more (a broken part took them); `spots`: the kinds of arena spot
 ## free for it now (ArenaSpot.Kind -> true).
 static func allowed(m: MoveDef, situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary, blocked := {}, spots := {}) -> bool:
-	if m == null or m.weight <= 0.0 or not m.situations.has(String(situation)) or blocked.has(m.id):
+	return m != null and m.weight > 0.0 and fits(m, situation, phase, dist, angle, cooling, blocked, spots)
+
+
+## The same, whatever its weight (a move that answers you is never picked by weight).
+static func fits(m: MoveDef, situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary, blocked := {}, spots := {}) -> bool:
+	if m == null or not m.situations.has(String(situation)) or blocked.has(m.id):
 		return false
 	if m.spot >= 0 and not spots.has(m.spot):   # (its arena has none of the spots it needs free)
 		return false

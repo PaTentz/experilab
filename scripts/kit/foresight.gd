@@ -151,6 +151,35 @@ static func at(who: Node3D, time: float) -> Vector3:
 	return to
 
 
+const LAND_LOOK := 3.0   ## it looks this many seconds ahead for where they land
+
+## Seconds until `who`, in the air, is back on a floor, going on as now. 0 = it's on one already; below 0 = not in the next seconds.
+static func lands_in(who: Node3D) -> float:
+	var body := who as CharacterBody3D
+	if body == null or body.is_on_floor():
+		return 0.0
+	var from := body.global_position
+	var v := body.velocity
+	var g: float = who.get("gravity") if "gravity" in who else 20.0
+	var down: float = who.get("fall_gravity") if "fall_gravity" in who else 1.0
+	var space := body.get_world_3d().direct_space_state
+	var dt := 0.05
+	var p := from
+	for i in int(LAND_LOOK / dt):
+		v.y -= g * (down if v.y < 0.0 else 1.0) * dt
+		var next := p + v * dt
+		if v.y < 0.0:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.3, next, 1, [body.get_rid()]))
+			if not hit.is_empty():
+				if (hit["normal"] as Vector3).y > 0.6:
+					return (i + clampf(inverse_lerp(p.y, next.y, hit["position"].y), 0.0, 1.0)) * dt
+				v.x = 0.0   # (a wall: straight down along it)
+				v.z = 0.0
+				next = p + v * dt
+		p = next
+	return -1.0
+
+
 const WAY_STEP := 0.25    ## their way ahead is worked out in steps this long (seconds)...
 const WAY_POINTS := 33    ## ...this many of them (8 s)...
 const WAY_AGAIN := 0.1    ## ...again this often, once for everybody who asks

@@ -467,6 +467,20 @@ screen's edge, the small arrow by the crosshair and the red arc for hits.
 - **Where you got hit from, yellow: off** (the user: "i dont think it was good"). A switch; with one mark it's only a flash, never over white or red.
 Something special a boss needs to say, it says with its body.
 
+## 5j. Answering the dodge you just used (2026-12-18)
+
+An enemy's next attack can answer the last thing you did to get out of the way: a dash, a jump or a slide. Anyone can have it:
+- **LastDodge** (scripts/kit/last_dodge.gd) sees what you did, from outside: never your keys, never what you're about to do.
+- **MoveDef `answers`** = "dash" / "jump" / "slide": the move made for it (weight 0, in nobody's follow-ups). `times_to_landing`: its wind-up is drawn out or
+  hurried so the blow falls as you land (Foresight.lands_in).
+- **FighterDef `answer_chance`** (0.6: you can't be sure), `answer_delay` (0.2 s: it needs a moment to see it), `answer_within`. Each dodge is answered or let be once.
+  It answers at a string's next swing (chain()) or when it's rested.
+- **`plant()`** in a move's animation: from here on it strikes the spot it meant to, wherever you go. Every answer needs a way out; this is the air dash's.
+- **Floor stabs** (StabDef, FloorStab; `stab(0)` in the animation, MoveDef `stabs`): blades in a line out of the floor across where you'll be. The floor fills with red
+  and red light stands up out of it as high as they'll reach, half a second before.
+The first boss: dash = it's there as your dash ends (parry, or dash another way); jump = it cuts where you land (parry, or dash in the air); slide = the blade comes
+up out of the floor ahead of you (jump out). Test: `bladeanswers` proves each hits you if you just go on and each way out works, at the default speeds and the user's.
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

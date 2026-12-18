@@ -147,6 +147,7 @@ func _ready() -> void:
 	for m in def.moves:
 		if m != null:
 			_by_id[m.id] = m
+			_has_answers = _has_answers or m.answers != ""
 			moves.append(m)
 	answering = def.answers_habits
 	habits.def = def
@@ -314,6 +315,8 @@ func _physics_process(delta: float) -> void:
 	if target != null and situation != &"idle":
 		habits.watch(_dist(), Vector2(target.get("velocity").x, target.get("velocity").z).length() if target is CharacterBody3D else 0.0, delta)
 	_since_attack = 0.0 if situation == &"move" and move != null and move.is_attack() else _since_attack + delta
+	if _has_answers and target != null:
+		LastDodge.of(target)   # (it keeps an eye on you)
 	_hsm.update(delta)
 	if parry_lead > 0.0 and not _glinted and _parry_hit != null:
 		_glint_check(delta)
@@ -568,6 +571,9 @@ func _look_for_move(d: float, delta: float) -> void:
 		return
 	_rest -= delta
 	if _rest <= 0.0 and _mover.settled(self):
+		var back := _answer()
+		if back != null and (not back.is_attack() or Fighters.take_ticket(self)) and start_move(back):
+			return
 		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, _blocked_now(), habits.current() if answering else {}, _free_spots() if _needs_spots() else {}, _when_it_lands if def.aims_ahead > 0.0 else Callable())
 		if m == null:   # (nothing it can do from here: it looks again in a moment, not every tick)
 			_rest = PICK_AGAIN
@@ -586,6 +592,17 @@ func _comes_to(m: MoveDef) -> float:
 
 
 func _move_update(delta: float) -> void:
+	if _planted:   # (it strikes the spot it meant to, wherever you go)
+		if stage == Stage.TELL and move != null:
+			_turn_to_target(move.track_tell, delta, _spot_meant)
+		if _step.x > 0.0 and (move == null or move.step_stops_at <= 0.0 or _mover.distance(self, _spot_meant) > move.step_stops_at):
+			var on := -global_basis.z * _step.x * pace()
+			velocity.x = on.x
+			velocity.z = on.z
+			_mover.fall(self, delta)
+		else:
+			_hold(delta)
+		return
 	match stage:
 		Stage.TELL, Stage.NONE:
 			if move != null and move.caught > 0.0 and FighterSenses.watched(self):   # (you turned round in time)
@@ -656,8 +673,12 @@ func start_move(m: MoveDef) -> bool:
 	cooling[m.id] = m.cooldown
 	if situation != &"move":
 		_go(&"move")
+	_planted = false
+	_tempo = _landing_tempo(m) if m.times_to_landing and target != null and is_instance_valid(target) else 1.0
+	if _tempo <= 0.0:
+		_tempo = 1.0
 	_anim.stop()
-	_anim.speed_scale = pace()
+	_anim.speed_scale = pace() * _tempo
 	_anim.play(m.id)
 	_anim.advance(0.0)   # (its first keys - the wind-up's tell() - fire now, not a tick late)
 	move_started.emit(m.id)
@@ -864,9 +885,73 @@ func shots_coming() -> int:
 	return n
 
 
+## From here on it doesn't follow you any more: it strikes the spot where you'd be when its blow falls, as things are now. Called by the move's animation; it's your
+## moment to be somewhere else.
+func plant() -> void:
+	_planted = true
+	_spot_meant = _aims_at()
+
+
+var _planted := false
+var _spot_meant := Vector3.ZERO
+
+
+## Its move's floor stab number `which` (0 = the first): a line of them across where you'll be. Called by the move's animation.
+func stab(which := 0) -> void:
+	if move == null or which < 0 or which >= move.stabs.size():
+		push_warning("%s: move %s stabs %d but has none there" % [name, move.id if move != null else &"-", which])
+		return
+	FloorStab.line(move.stabs[which], self, target, "%s %s" % [title.to_lower(), move_label(move)])
+
+
+var _answered := -1       # (the last dodge of yours it answered, or let be: LastDodge.n)
+var _has_answers := false
+var _tempo := 1.0         # (this move's own speed: MoveDef.times_to_landing)
+
+
+# The move made for the last thing you did to get out of the way, if it has one, saw it, it fits now, and it feels like it. Each thing
+# you do is answered or let be once.
+func _answer() -> MoveDef:
+	if not _has_answers or def.answer_chance <= 0.0 or not _target_alive():
+		return null
+	var d := LastDodge.of(target)
+	if d.what == &"" or d.n == _answered or d.since() < def.answer_delay or d.since() > def.answer_within:
+		return null
+	for m in moves:
+		if m == null or m.answers == "" or StringName(m.answers) != d.what or _anim == null or not _anim.has_animation(m.id):
+			continue
+		if not MovePicker.fits(m, &"fight", phase, _dist(), angle_to_target(), cooling, _blocked_now(false), {}):
+			continue
+		if m.answers == "slide" and target.get("sliding") != true:   # (you're up again: it would only hit the floor)
+			continue
+		if m.times_to_landing:
+			var k := _landing_tempo(m)
+			if k <= 0.0:   # (not yet, or too late: it looks again with its next one)
+				continue
+		_answered = d.n
+		return m if rng.randf() < def.answer_chance else null
+	return null
+
+
+const TEMPO_LEAST := 0.6   ## a wind-up can be drawn out to this share of its speed, to fall as you land...
+const TEMPO_MOST := 1.2    ## ...or hurried to this much
+
+# How fast `m` has to go for its blow to fall as you land; 0 = it can't.
+func _landing_tempo(m: MoveDef) -> float:
+	var t := Foresight.lands_in(target)
+	if t <= 0.0:
+		return 0.0
+	var k := acts_at(m.id) / maxf(pace(), 0.05) / t
+	return k if k >= TEMPO_LEAST and k <= TEMPO_MOST else 0.0
+
+
 ## A follow-up may start right here (the move's followups, at its followup_chance).
 func chain() -> void:
 	if move == null:
+		return
+	var back := _answer()
+	if back != null:
+		start_move.call_deferred(back)
 		return
 	if not _touched and not _was_parried and _tries < move.after_miss_times and move.after_miss != &"" and rng.randf() < move.after_miss_chance:
 		var again := _by_id.get(move.after_miss) as MoveDef
@@ -1155,6 +1240,7 @@ func enter_phase(p: PhaseDef) -> void:
 	for m in p.add_moves:
 		if m != null:
 			_by_id[m.id] = m
+			_has_answers = _has_answers or m.answers != ""
 			if not moves.has(m):
 				moves.append(m)
 	for id: StringName in p.remove_moves:   # (gone for good: not picked, and not as a follow-up, a reflex or an opening either)
@@ -1506,7 +1592,7 @@ func acts_at(id: StringName) -> float:
 				for k in a.track_get_key_count(i):
 					var at := a.track_get_key_time(i, k)
 					match a.method_track_get_name(i, k):
-						&"strike_on", &"shoot":
+						&"strike_on", &"shoot", &"stab":
 							on = minf(on, at)
 						&"strike_off":
 							off = minf(off, at)
@@ -1560,7 +1646,7 @@ func _aims_at() -> Vector3:
 # for half a second: the point jumps right round it and back, and it would turn after it.
 func _faces_at(delta: float) -> Vector3:
 	var at := _aims_at()
-	if def.turn_ease <= 0.0 or target == null or not is_instance_valid(target) or (move != null and _charge_speed(move.id) > 0.0):   # (a charge has to be exact: it goes where it meets you)
+	if def.turn_ease <= 0.0 or target == null or not is_instance_valid(target) or (move != null and (move.times_to_landing or _charge_speed(move.id) > 0.0)):   # (a charge, a cut at your landing: they have to be exact)
 		return at
 	var ahead := at - target.global_position
 	_ahead_of_you = ahead if Engine.get_physics_frames() - _ahead_tick > 1 else _ahead_of_you.move_toward(ahead, maxf(_dist(), 1.0) * AHEAD_MOVES * delta)
@@ -1591,7 +1677,7 @@ const MEETS_WITHIN := 2.5   ## a charge looks this far ahead at most (seconds)
 func _acts_in() -> float:
 	if move == null or _anim == null or not _anim.is_playing():
 		return 0.0
-	return maxf(acts_at(move.id) - _anim.current_animation_position, 0.0) / maxf(pace(), 0.05)
+	return maxf(acts_at(move.id) - _anim.current_animation_position, 0.0) / maxf(pace() * _tempo, 0.05)
 
 
 # How far off, and how far round, you'll be when `m` strikes ([metres, degrees]: MovePicker).
@@ -1677,7 +1763,7 @@ func in_air() -> bool:
 
 func _on_conditions_changed() -> void:
 	if _anim != null and situation == &"move":
-		_anim.speed_scale = pace()
+		_anim.speed_scale = pace() * _tempo
 
 
 ## A heavy blow makes it flinch: it stops what it was doing for a moment (its "flinch"
@@ -1945,6 +2031,9 @@ func move_flags() -> int:
 		for v in move.volleys:
 			if v != null and v.shot != null:
 				f |= v.shot.flags
+		for s in move.stabs:
+			if s != null:
+				f |= s.flags
 	return f
 
 

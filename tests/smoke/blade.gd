@@ -306,6 +306,187 @@ func _reads_red(c: Color) -> bool:
 	return c.s > 0.55 and (c.h < 0.055 or c.h > 0.955) and c.v > 0.4
 
 
+## Its next attack answers the last thing you did to get out of the way: a dash, a jump, a slide, each with its own way out.
+func _answer_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(300, 1, 300))
+	player.invulnerable = false
+	var Last = load("res://scripts/kit/last_dodge.gd")
+	var Sight = load("res://scripts/kit/foresight.gd")
+
+	# What it sees you do.
+	_put(player, at + Vector3(0, 0.1, 40))
+	for i in 10:
+		Last.of(player)
+		await physics_frame
+	var saw := []
+	for how: String in ["dash", "jump", "slide"]:
+		var d = Last.of(player)
+		var n0: int = d.n
+		await _do_dodge(player, how)
+		saw.append([how, String(d.what), d.n - n0, d.since() < 0.3])
+		for i in 90:
+			Last.of(player)
+			await physics_frame
+		Input.action_release("slide")
+		player.velocity = Vector3.ZERO
+		await _frames(20)
+	_check("it sees what you did to get out of the way: a dash, a jump, a slide, each once", saw.all(func(s: Array) -> bool: return s[0] == s[1] and s[2] == 1 and s[3]), saw)
+
+	# It picks the move made for it (Answer Chance at 1), never before it can have seen it, and nothing of the kind when you did nothing.
+	var picked := {}
+	for how: String in ["nothing", "dash", "jump", "slide"]:
+		var f = await _beast_at(player, BLADE_BOSS, at, 12.0, {"answer_chance": 1.0})
+		f.reflexes.reflexes.clear()
+		for i in 5:
+			await physics_frame
+		if how != "nothing":
+			await _do_dodge(player, how)
+		var early = f._answer()
+		var got = null
+		for i in 80:
+			got = f._answer()
+			if got != null:
+				break
+			await physics_frame
+		picked[how] = [early == null, String(got.id) if got != null else "", snappedf(Last.of(player).since(), 0.01) if got != null else 0.0]
+		Input.action_release("slide")
+		player.velocity = Vector3.ZERO
+		await _crowd_free([f])
+		await _frames(60)
+	_check("the blade: you dash, jump or slide and it has the move for that, no sooner than it can have seen it (0.2 s)",
+		picked["nothing"][1] == "" and picked["dash"][1] == "after_dash" and picked["jump"][1] == "landing" and picked["slide"][1] == "floor"
+		and ["dash", "jump", "slide"].all(func(h: String) -> bool: return picked[h][0] and picked[h][2] >= 0.19), picked)
+
+	# Each gets you if you just go on, and each has its way out: at the speeds it ships with and at the user's (a jump of 7 m, a dash of 60 m/s).
+	for fast: bool in [false, true]:
+		await _ways_out(player, at, fast)
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
+func _ways_out(player, at: Vector3, fast: bool) -> void:
+	var were := [player.jump_height, player.jump_rise_time, player.run_speed, player.dash.dash_speed, player.dash.dash_time, player.dash.dash_keep]
+	if fast:
+		player.jump_height = 7.0
+		player.jump_rise_time = 0.667
+		player.run_speed = 15.0
+		player.dash.dash_speed = 60.0
+		player.dash.dash_time = 0.15
+		player.dash.dash_keep = 0.0
+	var at_speed := "at the user's speeds" if fast else "at the speeds it ships with"
+	var out := {}
+	for row: Array in [["dash", "go on"], ["dash", "parry"], ["dash", "dash another way"], ["jump", "go on"], ["jump", "dash in the air"], ["jump", "parry"], ["slide", "go on"], ["slide", "jump out"], ["slide", "guard"]]:
+		out["%s: %s" % row] = await _answered(player, at, row[0], row[1])
+	_check("the blade: each of its answers hits you if you just go on, %s" % at_speed, out["dash: go on"]["lost"] >= 20.0 and out["jump: go on"]["lost"] >= 20.0 and out["slide: go on"]["lost"] >= 30.0, out)
+	_check("the blade: each of its answers has its way out: another dash or a parry, a dash in the air or a parry, a jump out of the slide; a guard doesn't stop the floor, %s" % at_speed,
+		out["dash: parry"]["lost"] == 0.0 and out["dash: dash another way"]["lost"] == 0.0 and out["jump: dash in the air"]["lost"] == 0.0 and out["jump: parry"]["lost"] == 0.0 and out["slide: jump out"]["lost"] == 0.0 and out["slide: guard"]["lost"] >= 30.0, out)
+	_check("the blade: its cut at your landing falls as you land (within 0.2 s), %s" % at_speed, absf(out["jump: go on"]["blow"] - out["jump: go on"]["landed"]) < 0.2, out["jump: go on"])
+	_check("the blade: the floor burns red for half a second before the blade comes up, %s" % at_speed, out["slide: go on"]["burned"] >= 0.45, out["slide: go on"])
+	player.jump_height = were[0]
+	player.jump_rise_time = were[1]
+	player.run_speed = were[2]
+	player.dash.dash_speed = were[3]
+	player.dash.dash_time = were[4]
+	player.dash.dash_keep = were[5]
+
+
+# You dash to the side, jump, or slide, for real.
+func _do_dodge(player, how: String) -> void:
+	match how:
+		"dash":
+			player.dash.charges = 3.0
+			player.dash.start(player.velocity, Vector3.RIGHT)
+		"jump":
+			player.velocity = Vector3(10, 0, 0)
+			await _tap_jump()
+		"slide":
+			player.velocity = Vector3(24, 0, 0)
+			Input.action_press("slide")
+	for i in 3:
+		load("res://scripts/kit/last_dodge.gd").of(player)
+		await physics_frame
+
+
+# You dodge one way, it answers, you do `then`: what it cost you, and when.
+func _answered(player, at: Vector3, how: String, then: String) -> Dictionary:
+	var id: StringName = {"dash": &"after_dash", "jump": &"landing", "slide": &"floor"}[how]
+	var f = await _beast_at(player, BLADE_BOSS, at, 10.0, {"answer_chance": 1.0})
+	_just_this(f, id)
+	player.health = player.max_health
+	await _frames(45)
+	await _do_dodge(player, how)
+	var clock := 0.0
+	var started := -1.0
+	var landed := -1.0
+	var blow := -1.0
+	var burned := -1.0
+	var tall_early := false   # (its light stood up right away)
+	var did := false
+	for i in 150:
+		if started < 0.0 and f._answer() != null:
+			f._answered = -1
+			f.force_move(id)
+			started = clock
+			f.blocked[id] = true   # (once: in a fight it answers your next dodge too)
+		var t: float = f._anim.current_animation_position if f.move != null and f.move.id == id else -1.0
+		if blow < 0.0 and f.stage == 2 and how != "slide":
+			blow = clock + 0.06
+		if landed < 0.0 and how == "jump" and player.is_on_floor() and clock > 0.2:
+			landed = clock
+		var stabs: Array = get_nodes_in_group("floor_stabs")
+		if how == "slide" and not stabs.is_empty() and burned < 0.0:
+			if stabs[0]._t > 0.1 and stabs[0]._t < 0.2 and stabs[0]._light.scale.y > stabs[0].def.height * 0.45:
+				tall_early = true
+			if stabs[0].live():
+				burned = stabs[0]._t if tall_early else 0.0
+		if how != "slide" and not did and started >= 0.0:
+			_aim_at(player, f.global_position + Vector3.UP * 1.5)
+		if how == "dash" and then != "dash another way" or how == "jump" and then == "parry":
+			player.velocity.x = 0.0 if not player.is_dashing() else player.velocity.x
+			player.velocity.z = 0.0 if not player.is_dashing() else player.velocity.z
+		if not did:
+			match then:
+				"parry":
+					if f.move != null and f._glinted:
+						did = true
+						player.melee.punch()
+				"dash another way":
+					if t > 0.31:
+						did = true
+						player.dash.charges = 3.0
+						player.dash.start(player.velocity, Vector3.BACK)
+				"dash in the air":
+					if t > 0.30:
+						did = true
+						player.dash.charges = 3.0
+						player.dash.start(player.velocity, Vector3.BACK)
+				"jump out":
+					if not stabs.is_empty() and stabs[0]._t > 0.2:
+						did = true
+						Input.action_press("jump")
+				"guard":
+					Input.action_press("aim")
+		clock += 1.0 / 60.0
+		await physics_frame
+		if started >= 0.0 and f.move == null and get_nodes_in_group("floor_stabs").is_empty():
+			break
+	for a: String in ["slide", "jump", "aim"]:
+		Input.action_release(a)
+	var lost: float = player.max_health - player.health
+	player.health = player.max_health
+	player.velocity = Vector3.ZERO
+	for s in get_nodes_in_group("floor_stabs"):
+		s.queue_free()
+	await _hitstop_over()
+	await _crowd_free([f])
+	await _frames(50)
+	return {"lost": lost, "started": snappedf(started, 0.01), "did": did, "blow": snappedf(blow, 0.01), "landed": snappedf(landed, 0.01), "burned": snappedf(burned, 0.01)}
+
+
 ## The colour of an attack says what you can do about it, the same for everybody (AttackColors): red = only dodge, nothing else is red.
 func _attack_color_checks(player) -> void:
 	var Colors = load("res://scripts/kit/attack_colors.gd")

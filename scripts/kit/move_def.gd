@@ -50,6 +50,13 @@ extends Resource
 ## Which one: the nearest to it, the farthest, or any.
 @export_enum("nearest", "farthest", "random") var spot_pick := "nearest"
 
+@export_group("Answering you")
+## It answers this, the last thing you did to get out of the way: its next attack can be this one (FighterDef: Answer Chance...). It's
+## never picked otherwise: leave its weight at 0 and keep it out of follow-ups.
+@export_enum("nothing:", "dash", "jump", "slide") var answers := ""
+## (Answering a jump) Its wind-up is drawn out or hurried so its blow falls as you land. It waits for a moment that fits.
+@export var times_to_landing := false
+
 @export_group("How often")
 ## How likely it is next to the other moves allowed right now (picked at random by weight:
 ## 2 = twice as likely as a move with 1). 0 = never picked on its own (a follow-up only).
@@ -74,6 +81,8 @@ extends Resource
 ## What it fires (docs/projectiles.md): its animation calls shoot(0) for the first volley,
 ## shoot(1) for the second, each at its own moment (from a node: shoot(0, "Body/Hand")).
 @export var volleys: Array[VolleyDef] = []
+## What it sends up out of the floor under you: its animation calls stab(0) for the first, stab(1) for the second.
+@export var stabs: Array[StabDef] = []
 
 @export_group("Tracking")
 ## How fast it keeps turning toward you during the wind-up, in degrees per second. More =
@@ -154,4 +163,4 @@ extends Resource
 ## Does it attack (hits or shots)? An attack needs a ticket when others are attacking already
 ## (Fighters: the group rule); a step aside or a taunt doesn't.
 func is_attack() -> bool:
-	return not hits.is_empty() or not volleys.is_empty()
+	return not hits.is_empty() or not volleys.is_empty() or not stabs.is_empty()

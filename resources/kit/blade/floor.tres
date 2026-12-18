@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/kit/stab_def.gd" id="x3"]
+[ext_resource type="Resource" path="res://resources/kit/stabs/blade_floor.tres" id="x4"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x5"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "saw"
+from_hz = 96
+to_hz = 139.2
+duration = 1
+volume = 0.3
+attack = 0.16
+vibrato_hz = 11
+vibrato_depth = 0.05
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "saw"
+from_hz = 144.96
+to_hz = 201.60000000000002
+duration = 1
+volume = 0.18
+attack = 0.26
+vibrato_hz = 9
+vibrato_depth = 0.06
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 48
+to_hz = 69.12
+duration = 1
+volume = 0.6
+attack = 0.1
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.95
+volume = 0.22
+attack = 0.5
+smooth = 0.7
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4")])
+volume = 1.1
+
+[resource]
+script = ExtResource("x5")
+id = &"floor"
+label = "blade out of the floor"
+codex_tell = "you slide: it drives the blade into the floor, and the floor ahead of you burns red"
+codex_answer = "you can only dodge it: jump out of your slide"
+weight = 0
+max_angle = 180
+hyper_armour = true
+cooldown = 0
+track_tell = 300
+answers = "slide"
+max_range = 45
+followup_chance = 0.8
+followups = Array[StringName]([&"side_next", &"tall_next", &"side_big"])
+tell = SubResource("r5")
+stabs = Array[ExtResource("x3")]([ExtResource("x4")])

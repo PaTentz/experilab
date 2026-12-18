@@ -1322,3 +1322,11 @@ should have the same kind o indicator. you feel me?"; "ok build it". **Built: th
 **The user's fights before it** (the second test of the first boss, 42 losses in a row, most under 10 s; the best got it to 25 of 60): over half of the hits were flying cuts.
 **User, on the ring:** "WOULD IT BE more smart, to have the same indicator, changing colors? intead of having different ones?", then "yes. Better make it a switch." and
 "i have hidden the yellow marks. i dont think it was good. i dont think i ll use it." **Built:** One Mark Per Side, on; the yellow off, kept as a switch.
+**Where the first boss stands (2026-12-18), after the user asked "WHAT PART OF THE BOSS FIGHT IS IT":** what's playable is a rough test of **phase 1** (the sewn hide, a plain
+room where the wardrobe hall will be). Phases 2 (the fall) and 3 (the small room, bare metal) don't exist yet.
+**User:** "I LOVE that the boss fights are that hard. some fights in some hard games, could take someone even a month, of trial and error, to be able to beat that fucking
+boss :D" **Decided:** it isn't made easier; a boss can take days or weeks, as long as every death teaches you something (was: about 10 tries).
+**User:** "Yes, build it" to: **its next attack answers the dodge you just used** (the recordings: 297 dashes in 49 fights, so answers only to a jump and a slide would
+have missed). Dash: it cuts where the dash ends. Jump: where you land. Slide: the blade up through the floor ahead of you. It needs a moment to see it, doesn't do it
+every time, and never reads your buttons. Built (docs/boss_kit.md, 5j). **To find out by playing:** how often is right (Answer Chance, 0.6), and if it's too much
+together with the flying cuts. Still not in: the cage, the line, the big cut, the rally.
