@@ -285,9 +285,9 @@ func _slam_floor_checks(player) -> void:
 	var high: Array = await slam_from.call(40.0)
 	var one: bool = high[0].size() == 1 and high[1].size() == 1
 	var reach: float = high[0][0].reach if one else -1.0
-	_check("slam: the floor cracks and pieces of it jump up, bigger from higher up (all of it from Fall For Full Size), where you land; no ring by itself",
+	_check("slam: the floor cracks and pieces of it jump up, bigger from higher up (all of it from Fall For Full Size), where you land; no ring by itself, nor on the sword's dive",
 		one and is_equal_approx(reach, player.slam.slam_radius * fx.slam_floor.size) and low_reach > reach * 0.4 and low_reach < reach * 0.8 and low_count > 5 and low_count < high[1][0].amount
-		and high[0][0].global_position.distance_to(player.global_position) < 0.5 and fx.slam_ring.opacity == 0.0, [low_reach, reach, low_count, high[1].size()])
+		and high[0][0].global_position.distance_to(player.global_position) < 0.5 and fx.slam_ring.opacity == 0.0 and fx.sword_plunge_ring.opacity == 0.0, [low_reach, reach, low_count, high[1].size()])
 	var cracks: Array = high[0]
 	fx.slam_floor.stay = 0.2
 	fx.slam_floor.fade_out = 0.1
