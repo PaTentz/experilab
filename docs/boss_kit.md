@@ -427,6 +427,19 @@ into the wall), no square alcoves. Square ones stopped a wall run dead. The test
 - **A body that comes apart its own way**: the rig hides the whole glass and shows its shards as `died` fires; `Fx.shatter` then throws
   what's visible. A shard's mesh is centred on its own node.
 
+## 5g. What the first boss brought (2026-12-18)
+
+Its first body only (scenes/kit/blade.tscn, resources/kit/blade/, tests/smoke/blade.gd). New pieces anyone can use:
+- **Long shots** (ShotDef `long`, `slant`): a cut flying at you, metres wide. It hits and is parried anywhere along it (`Projectile.nearest`), and
+  meets you as tall as you are: slide under it. Its look is a ShotBody with its own `material` (shader instance uniform "colour").
+- **VolleyDef `aim_up`**: how high on you it aims.
+- **Habits "parries" / "dodges"**: how you get out of its blows. Follow-ups answer habits too, not only a string's first move.
+- **MoveDef `after_miss_times`** (how many misses in a row lead on) and **`step_stops_at`** (its step with a swing ends this near to you).
+- **FighterDef `rip_most`**: the most one rip takes. `keeps_up` goes above 1: faster than you.
+- **BladeTrail** (scripts/fx/blade_trail.gd): the sheet a swung blade leaves, another colour when you can only dodge it. Has a switch.
+- **BladeRig**: where the blade points is two numbers (yaw, pitch), keyed by the move; every move starts from where the last one ended.
+- **The round room** (scenes/kit/rooms/round_room.tscn): plain, closed, 64 m across, walls to run on.
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

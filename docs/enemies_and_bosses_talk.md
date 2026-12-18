@@ -1276,3 +1276,14 @@ room. Dry and black, not red and wet like the Throat. The slits are only a look 
 round you both and you drop: a shaft lined with older and older bodies, less and less human the deeper you fall. 3. the bottom: a small room,
 one empty hook, the size of you. You run through the hanging ones without losing speed; none hang where they'd hide the boss.
 **User, on the wardrobe:** "Yes, that one". **Decided: that's the place.**
+
+### The first small test, built (2026-12-18)
+**User:** "Yes, build it". Built: its first body in a plain round room, one string that mixes both kinds of swing, one flying cut you can send
+back, keeping up with you. No wardrobe, phases, fall or rally yet. F1 > PLAY list > "Kit — THE BLADE (first boss)".
+- Swings you can parry: side, tall, the one behind it, the rush (one arm, short, a bright ring). Only dodge: the same side and tall swings with
+  its whole body (both hands, low or stretched up, the blade burns red, twice the wind-up, a groan).
+- **Claude's own, not talked through:** the name (a placeholder), every number, the rush being parryable, the swing behind it after a missed
+  rush, the slip aside when you aim at it from far, a rip taking 3 of its 60 health at most (a rip would have killed it).
+- **Not in yet from what was agreed:** it noticing that you always dash the same way.
+**To find out by playing:** does standing in front of it feel good?
+**User, while it was being tested:** "please when you "run" the game to look at stuff, do it on my monitor so that i can watch too :D"
