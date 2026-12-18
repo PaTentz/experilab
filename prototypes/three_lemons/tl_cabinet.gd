@@ -2,7 +2,7 @@ class_name TLCabinet
 extends RefCounted
 ## The slot-machine cabinet parts, drawn in code: the marquee (neon title with a dodgy letter and
 ## chasing bulbs, one of them dead), the pull lever, and LED number displays. Depth is faked with
-## light and shadow (slabs, the side wall, the deck, button shine): no real 3D, so text stays sharp
+## light and shadow (slabs, the side wall, button shine): no real 3D, so text stays sharp
 ## and clicks land where they look.
 
 ## A lit, bevelled slab: a rounded box with an optional metal trim on its rim, raised or sunken, with a
@@ -83,12 +83,26 @@ shader_type canvas_item;
 uniform vec2 px = vec2(1280.0, 720.0);
 uniform vec4 wall : source_color = vec4(0.105, 0.078, 0.149, 1.0);
 uniform vec2 head = vec2(0.0);
+uniform vec4 tint : source_color = vec4(1.0, 0.25, 0.65, 1.0);
+uniform float swirl = 1.0;
+uniform float phase = 0.0;  // the swirl's clock (the game runs it faster on big wins)
+// Slow swirls of the game's colour drifting over the wall, like coloured smoke in the bar's light.
+float swirl_at(vec2 q, float t) {
+	for (int i = 0; i < 4; i++) {
+		float fi = float(i);
+		q += vec2(sin(q.y * 1.6 + t * 2.0 + fi * 1.3), cos(q.x * 1.4 - t * 1.6 + fi * 2.1)) * 0.42;
+	}
+	return 0.5 + 0.5 * sin(q.x * 1.8 + q.y * 1.3);
+}
 void fragment() {
 	vec2 p = UV * px - head * 14.0;
 	float spot = exp(-pow(length((p - vec2(420.0, -60.0)) / vec2(640.0, 720.0)), 2.0) * 1.3);
 	float spot2 = exp(-pow(length((p - vec2(1070.0, -40.0)) / vec2(380.0, 620.0)), 2.0) * 1.6);
 	vec3 c = wall.rgb * (0.4 + 0.85 * spot + 0.45 * spot2);
 	c *= 1.0 + 0.05 * step(0.5, fract(p.x / 38.0));
+	float s = swirl_at(UV * vec2(px.x / px.y, 1.0) * 2.4, phase);
+	float band = smoothstep(0.55, 0.9, s) - 0.5 * smoothstep(0.92, 1.0, s);
+	c += tint.rgb * (0.07 + 0.34 * band) * swirl * (0.45 + 0.8 * spot);
 	vec2 v = UV - 0.5;
 	c *= 1.0 - 0.8 * dot(v, v);
 	COLOR = vec4(c, 1.0);
@@ -107,6 +121,7 @@ void fragment() {
 }
 """
 
+static var touch := false  # set by the game on phones: nothing reacts to hovering (a finger doesn't hover)
 static var _slab_shader: Shader
 static var _glass_shader: Shader
 
@@ -151,6 +166,36 @@ static func glass(parent: Control, rect: Rect2, amt := 0.09) -> ColorRect:
 
 
 ## A recessed metal bezel around a display (LEDs, gauges, the ticker).
+static var _soft: GradientTexture2D
+
+
+## A soft round blob: full in the middle, fading smoothly to nothing at its edge. Every glow, shine and
+## shadow drawn by hand goes through it, so none of them has a hard edge (owner, 2026-12-11).
+static func soft_tex() -> GradientTexture2D:
+	if _soft == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.86), Color(1, 1, 1, 0.56), Color(1, 1, 1, 0.27), Color(1, 1, 1, 0.08), Color(1, 1, 1, 0)])
+		_soft = GradientTexture2D.new()
+		_soft.gradient = g
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(1.0, 0.5)
+		_soft.width = 96
+		_soft.height = 96
+	return _soft
+
+
+## A soft blob filling `rect` (an oval if the rect isn't square), tinted `col`.
+static func soft(ci: CanvasItem, rect: Rect2, col: Color) -> void:
+	ci.draw_texture_rect(soft_tex(), rect, false, col)
+
+
+static func soft_circle(ci: CanvasItem, at: Vector2, r: float, col: Color) -> void:
+	soft(ci, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), col)
+
+
+## A recessed metal bezel around a display (LEDs, gauges, the ticker).
 static func well(parent: Control, rect: Rect2) -> ColorRect:
 	return slab(parent, rect.grow(4), Color("050307"), {"rim": Color("8a7a4a"), "rim_w": 4.0, "radius": 9.0, "bevel": 0.0})
 
@@ -173,31 +218,14 @@ class SideWall extends Control:
 		draw_line(Vector2(bx, 48 + by), Vector2(bx, 700 + by), Color(0, 0, 0, 0.55), 2.0)
 
 
-## The button deck: a shelf that sticks out of the cabinet, seen from above (far edge narrower).
-class Deck extends Control:
-	const FAR := 642.0
-	const NEAR := 708.0
-	var head := Vector2.ZERO
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var nx := -head.x * 8.0
-		var top := PackedVector2Array([Vector2(36, FAR), Vector2(768, FAR), Vector2(790 + nx, NEAR), Vector2(14 + nx, NEAR)])
-		var c_far := Color("16121c")
-		var c_near := Color("3b3446")
-		draw_polygon(top, PackedColorArray([c_far, c_far, c_near, c_near]))
-		draw_line(Vector2(36, FAR), Vector2(768, FAR), Color(0, 0, 0, 0.7), 3.0)  # where it meets the cabinet
-		var lip := PackedVector2Array([Vector2(14 + nx, NEAR), Vector2(790 + nx, NEAR), Vector2(790 + nx, 722), Vector2(14 + nx, 722)])
-		draw_polygon(lip, PackedColorArray([Color("1a1520"), Color("1a1520"), Color("060408"), Color("060408")]))
-		draw_line(Vector2(14 + nx, NEAR), Vector2(790 + nx, NEAR), Color("ffd23f"), 2.0)  # the brass edge you lean on
-		draw_line(Vector2(14 + nx, NEAR + 2), Vector2(790 + nx, NEAR + 2), Color("7a5c12"), 1.0)
-
-
 ## The shine on an arcade button. Sits on the button and sinks with it when it is pressed.
 class Gloss extends Control:
 	var _mode := -1
+	var breathe := false  # set by the game: the button gently swells while you're idle (SPIN)
+	var _hover := false
+	var _touched := false  # we moved it (tilt/lift/breath) and must bring it back
+	var _shine := -1.0  # a shine sliding across the face, 0..1 (none below 0)
+	var _t := 0.0
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -215,24 +243,53 @@ class Gloss extends Control:
 					if not c.has_meta("up_y"):
 						c.set_meta("up_y", c.position.y)
 					c.position.y = c.get_meta("up_y") + (5.0 if down else 0.0)
+		# Hover: the button tilts toward the mouse and lifts a little, and a shine slides across.
+		var hov := mode == BaseButton.DRAW_HOVER and not b.disabled and b.is_visible_in_tree() and not TLCabinet.touch
+		if hov and not _hover:
+			_shine = 0.0
+		_hover = hov
+		var want_rot := 0.0
+		var want_s := 1.0
+		var moving := hov
+		if hov:
+			var mx := b.get_local_mouse_position().x / maxf(b.size.x, 1.0)
+			want_rot = clampf((mx - 0.5) * 2.0, -1.0, 1.0) * 0.035
+			want_s = 1.04
+		elif breathe and not b.disabled:
+			_t += _delta
+			want_s = 1.0 + 0.022 * (0.5 + 0.5 * sin(_t * 2.4))
+			moving = true
+		if moving or _touched:
+			_touched = moving
+			b.pivot_offset = b.size * 0.5
+			var k := 1.0 - exp(-_delta * 14.0)
+			b.rotation = lerpf(b.rotation, want_rot, k)
+			var sc := lerpf(b.scale.x, want_s, k)
+			if not moving and absf(sc - 1.0) < 0.002 and absf(b.rotation) < 0.001:
+				sc = 1.0
+				b.rotation = 0.0
+				_touched = false
+			b.scale = Vector2(sc, sc)
+		if _shine >= 0.0:
+			_shine += _delta / 0.45
+			if _shine > 1.0:
+				_shine = -1.0
+			queue_redraw()
 
 	func _draw() -> void:
 		var b := get_parent() as Button
 		var mode := b.get_draw_mode()
 		var down := mode == BaseButton.DRAW_PRESSED or mode == BaseButton.DRAW_HOVER_PRESSED
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color(1, 1, 1, 0.06 if b.disabled else 0.17)
-		st.set_corner_radius_all(9)
 		var sz := b.size  # the button's, so the shine always fits it
 		var y0 := 9.0 if down else 4.0
-		draw_style_box(st, Rect2(7, y0, sz.x - 14, (sz.y - 14) * 0.42))
-		var y1 := sz.y * 0.5 + (2.0 if down else 0.0)
-		var y2 := sz.y - (4.0 if down else 9.0)
-		var clear := Color(0, 0, 0, 0)
-		var dark := Color(0, 0, 0, 0.1 if b.disabled else 0.2)
-		draw_polygon(PackedVector2Array([Vector2(5, y1), Vector2(sz.x - 5, y1), Vector2(sz.x - 9, y2), Vector2(9, y2)]),
-			PackedColorArray([clear, clear, dark, dark]))
-		draw_line(Vector2(14, y0 + 1), Vector2(sz.x - 14, y0 + 1), Color(1, 1, 1, 0.1 if b.disabled else 0.35), 1.0)
+		var face := sz.y - 14.0
+		# a soft oval of light on the upper face, and a soft dark pool low on it: blurred, no edges
+		TLCabinet.soft(self, Rect2(8, y0 - 6, sz.x - 16, face * 0.62), Color(1, 1, 1, 0.12 if b.disabled else 0.34))
+		TLCabinet.soft(self, Rect2(4, sz.y * 0.42 + (2.0 if down else 0.0), sz.x - 8, face * 0.75), Color(0, 0, 0, 0.16 if b.disabled else 0.32))
+		if _shine >= 0.0:  # the hover shine, sliding left to right
+			var w := maxf(sz.x * 0.3, 30.0)
+			var x := lerpf(-w, sz.x, _shine)
+			TLCabinet.soft(self, Rect2(x, y0 - 2, w, face), Color(1, 1, 1, 0.3 * (1.0 - _shine * 0.6)))
 
 
 
@@ -249,12 +306,19 @@ class Marquee extends Control:
 	var _party := 0.0
 	var _off: Dictionary = {}  # letter index -> seconds left dark
 	var _rng := RandomNumberGenerator.new()
+	var _wave: ShaderMaterial  # the letters bob in a wave, each at its own place along the sign
+	var _wave_t := 0.0
+	var _wave_amp := 1.0
 
 	var _row: HBoxContainer
 
 	func _ready() -> void:
 		_rng.randomize()
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sh := Shader.new()
+		sh.code = "shader_type canvas_item;\nuniform float amp = 1.0;\nuniform float t = 0.0;\nvoid vertex() {\n\tVERTEX.y += sin(MODEL_MATRIX[3].x * 0.045 - t) * amp;\n}\n"
+		_wave = ShaderMaterial.new()
+		_wave.shader = sh
 		_row = HBoxContainer.new()
 		_row.alignment = BoxContainer.ALIGNMENT_CENTER
 		_row.add_theme_constant_override("separation", 2)
@@ -289,6 +353,7 @@ class Marquee extends Control:
 			l.add_theme_constant_override("shadow_offset_y", 0)
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			l.size_flags_vertical = Control.SIZE_FILL
+			l.material = _wave
 			row.add_child(l)
 			_letters.append(l)
 
@@ -298,6 +363,10 @@ class Marquee extends Control:
 	func _process(delta: float) -> void:
 		_phase += delta * (14.0 if _party > 0.0 else 4.0)
 		_party = maxf(0.0, _party - delta)
+		_wave_t += delta * (9.0 if _party > 0.0 else 2.2)
+		_wave_amp = lerpf(_wave_amp, 7.0 if _party > 0.0 else 1.2, 1.0 - exp(-delta * 4.0))
+		_wave.set_shader_parameter("t", _wave_t)
+		_wave.set_shader_parameter("amp", _wave_amp)
 		# The loose wire.
 		for i in _letters.size():
 			if _off.has(i):
@@ -332,7 +401,7 @@ class Marquee extends Control:
 				if _rng.randf() < 0.01:
 					col = Color("ffffff")  # ...sparks
 			if lit:
-				draw_circle(pts[i], 9.0, Color(col, 0.25))
+				TLCabinet.soft_circle(self, pts[i], 15.0, Color(col, 0.55))
 			draw_circle(pts[i], 5.0, col)
 
 	func _perimeter(r: Rect2) -> PackedVector2Array:
@@ -390,18 +459,19 @@ class Lever extends Control:
 		var pivot := Vector2(26, 236)
 		var knob := pivot + Vector2(28, lerpf(-200.0, 70.0, pull))
 		var sh := Vector2(9, 12)  # its shadow, thrown down and right by the ceiling light
-		draw_line(pivot + sh * 0.3, knob + sh, Color(0, 0, 0, 0.28), 11.0)
-		draw_circle(knob + sh, 25.0, Color(0, 0, 0, 0.28))
+		for w in [17.0, 11.0, 5.0]:  # the rod's shadow, soft: wide and faint to narrow
+			draw_line(pivot + sh * 0.3, knob + sh, Color(0, 0, 0, 0.09), w)
+		TLCabinet.soft_circle(self, knob + sh, 34.0, Color(0, 0, 0, 0.5))
 		draw_line(pivot, knob, Color("4a4a55"), 12.0)
 		draw_line(pivot, knob, Color("d9d9e6"), 7.0)
 		draw_line(pivot + Vector2(-2, 0), knob + Vector2(-2, 0), Color.WHITE, 2.0)
 		draw_circle(pivot, 10.0, Color("6c6c78"))
 		# The red ball.
 		draw_circle(knob, 26.0, Color("5a0a14"))
-		for i in 9:  # a shaded sphere: each smaller circle nearer the light
-			var k := i / 8.0
-			draw_circle(knob + Vector2(-7, -7) * k, 24.0 * (1.0 - k * 0.72), Color("8f1222").lerp(Color("ff5a6e"), k))
-		draw_circle(knob + Vector2(-9, -10), 5.0, Color(1, 1, 1, 0.75))
+		draw_circle(knob, 24.0, Color("8f1222"))
+		# a shaded sphere: one soft light up-left, then a soft white glint (no rings)
+		TLCabinet.soft_circle(self, knob + Vector2(-6, -6), 20.0, Color("ff5a6e"))
+		TLCabinet.soft_circle(self, knob + Vector2(-9, -10), 9.0, Color(1, 1, 1, 0.85))
 
 
 ## THE WHEEL OF MISFORTUNE: segments drawn in code, pegs on the rim, a rubber flapper at the top.
@@ -490,7 +560,7 @@ class Wheel extends Control:
 		var blur := clampf((_speed - 6.0) / 14.0, 0.0, 1.0)  # labels smear when it's fast
 		var lit := win_seg >= 0
 		var pulse := 0.5 + 0.5 * sin(_t * 10.0)
-		draw_circle(c + Vector2(6, 9), rad + 12.0, Color(0, 0, 0, 0.45))  # its shadow
+		TLCabinet.soft_circle(self, c + Vector2(6, 9), rad + 24.0, Color(0, 0, 0, 0.7))  # its shadow, soft
 		draw_circle(c, rad + 12.0, Color("3a2a10"))
 		draw_circle(c, rad + 8.0, Color("ffd23f"))
 		for i in n:
@@ -505,12 +575,6 @@ class Wheel extends Control:
 			if lit:
 				col = col.lightened(0.2 + 0.25 * pulse) if i == win_seg else col.darkened(0.6)
 			draw_colored_polygon(pts, col)
-			# a little curve of light on every segment: it's a dome, not a plate
-			var shine := PackedVector2Array([c])
-			for k in 5:
-				var a := mid - step * 0.3 + step * 0.6 * k / 4.0
-				shine.append(c + Vector2(cos(a), sin(a)) * rad * 0.92)
-			draw_colored_polygon(shine, Color(1, 1, 1, 0.06))
 			draw_polyline(pts + PackedVector2Array([c]), Color(0, 0, 0, 0.5), 2.0)
 			draw_set_transform(c + Vector2(cos(mid), sin(mid)) * rad * 0.64, mid + PI * 0.5)
 			var lines := String(labels[i]).split("\n")
@@ -546,17 +610,20 @@ class Wheel extends Control:
 				on = int(_t * 8.0) % 2 == i % 2
 			draw_circle(pp, 4.5, Color("fff2b0") if on else Color("b08a2a"))
 			if on:
-				draw_circle(pp, 8.0, Color(1, 0.95, 0.7, 0.25))
+				TLCabinet.soft_circle(self, pp, 13.0, Color(1, 0.95, 0.7, 0.6))
+		# it's a dome, not a plate: one soft light over the whole wheel, up-left
+		TLCabinet.soft_circle(self, c + Vector2(-rad * 0.28, -rad * 0.32), rad * 0.75, Color(1, 1, 1, 0.13))
 		draw_circle(c, 26.0, Color("ffd23f"))
 		draw_circle(c, 20.0, Color("e3243b"))
-		draw_circle(c + Vector2(-6, -6), 6.0, Color(1, 1, 1, 0.5))
+		TLCabinet.soft_circle(self, c + Vector2(-6, -6), 9.0, Color(1, 1, 1, 0.6))
 		# the flapper: hangs from a pin at the top, bends on the pegs
 		var pin := Vector2(c.x, c.y - rad - 16.0)
 		var tri := [Vector2(0, 34), Vector2(-13, 0), Vector2(13, 0)]
 		var poly := PackedVector2Array()
 		for v in tri:
 			poly.append(pin + (v as Vector2).rotated(_flap))
-		draw_colored_polygon(PackedVector2Array([poly[0] + Vector2(4, 5), poly[1] + Vector2(4, 5), poly[2] + Vector2(4, 5)]), Color(0, 0, 0, 0.4))
+		for o in [Vector2(3, 4), Vector2(4, 5), Vector2(5, 7)]:  # its shadow, softened by stacking faint copies
+			draw_colored_polygon(PackedVector2Array([poly[0] + o, poly[1] + o, poly[2] + o]), Color(0, 0, 0, 0.15))
 		draw_colored_polygon(poly, Color.WHITE)
 		draw_polyline(PackedVector2Array([poly[0], poly[1], poly[2], poly[0]]), Color.BLACK, 2.0)
 		draw_circle(pin, 6.0, Color("8d8d99"))
@@ -573,7 +640,8 @@ class Gauge extends Control:
 	var _t := 0.0
 
 	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not has_meta("tip"):  # a gauge with a hover tip must still feel the mouse
+			mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _process(delta: float) -> void:
 		_t += delta
@@ -591,9 +659,9 @@ class Gauge extends Control:
 		var c := col
 		if blink and int(_t * 6.0) % 2 == 0:
 			c = Color.WHITE
+		if h > 0.0:  # a soft glow around the fill
+			TLCabinet.soft(self, Rect2(tube.position.x, tube.end.y - h, tube.size.x, h).grow(14), Color(c, 0.45))
 		draw_rect(Rect2(tube.position.x, tube.end.y - h, tube.size.x, h), c)
-		if h > 0.0:
-			draw_rect(Rect2(tube.position.x, tube.end.y - h, tube.size.x, h).grow(3), Color(c, 0.25), false, 4.0)
 		for i in 11:
 			var y := tube.position.y + tube.size.y * i / 10.0
 			draw_line(Vector2(tube.end.x, y), Vector2(tube.end.x + (8 if i % 5 == 0 else 4), y), Color("6b5a2a"), 1.0)
@@ -643,6 +711,14 @@ static func led(parent: Control, title: String, pos: Vector2, width: float, col:
 
 
 ## A chunky arcade button: rounded, coloured, with a shine and a shadow; pressed, the face sinks in.
+## The shine/tilt helper on a styled button (null if it has none).
+static func gloss(b: Button) -> Gloss:
+	for c in b.get_children():
+		if c is Gloss:
+			return c
+	return null
+
+
 static func style_button(b: Button, col: Color, font_size := 18) -> void:
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var st := StyleBoxFlat.new()

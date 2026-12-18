@@ -1,8 +1,8 @@
-[gd_scene format=3 uid="uid://drb3t8alrhb4m"]
+[gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" uid="uid://bn6af0qvtjd8a" path="res://prototypes/three_lemons/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://prototypes/three_lemons/main.gd" id="1_main"]
 
-[node name="ThreeLemons" type="Control" unique_id=812563820]
+[node name="ThreeLemons" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

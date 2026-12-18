@@ -107,7 +107,7 @@ func play(name: String, pitch := 1.0, db := 0.0) -> void:
 		if not p.playing:
 			var st = _streams[name]
 			p.stream = st.pick_random() if st is Array else st
-			p.pitch_scale = pitch
+			p.pitch_scale = pitch * randf_range(0.97, 1.03)
 			p.volume_db = volume_db + db + MIX.get(name, 0.0)
 			p.play()
 			return

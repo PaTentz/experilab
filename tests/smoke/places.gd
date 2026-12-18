@@ -898,9 +898,23 @@ func _press(k: Key) -> void:
 		await process_frame
 
 
+## A real click on the machine you're playing, at a spot of its game's picture.
+func _click_machine(cab, at: Vector2) -> void:
+	var r: Rect2 = cab._view.get_global_rect()
+	var spot: Vector2 = cab._view.get_viewport().get_screen_transform() * (r.position + at * r.size / cab.viewport.get_visible_rect().size)
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = spot
+		e.global_position = spot
+		e.pressed = down
+		Input.parse_input_event(e)
+		await process_frame
+
+
 ## The arcade: THREE LEMONS on your coins. Idle it only looks (nobody's coins in it, playing by
 ## itself); E plays it on your real coins (a spin's bet leaves your wallet, coins from elsewhere
-## meanwhile aren't overwritten); Esc / a pad's back button leaves; offline the world pauses,
+## meanwhile aren't overwritten); its WALK AWAY / a pad's back button leaves; offline the world pauses,
 ## online it goes on and you can't be hurt; pulled away mid-game you're let go; test runs
 ## never write its save.
 func _arcade_checks() -> void:
@@ -970,13 +984,16 @@ func _arcade_checks() -> void:
 	await _press(KEY_F1)   # (the game's help, not the Lab)
 	var lab_shut: bool = not root.get_node("Lab").is_open and g.get("_help").visible
 	await _press(KEY_ESCAPE)   # closes the help
-	await _press(KEY_ESCAPE)   # leaves
+	await _press(KEY_ESCAPE)   # opens the game's own panel
+	var panel: bool = g.get("_menu").visible and cab.playing and not cab._leaving
+	var walk: Array = g.get("_menu").find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("WALK AWAY"))
+	await _click_machine(cab, walk[0].get_global_rect().get_center() if walk.size() == 1 else Vector2.ZERO)   # leaves
 	var out_ok: bool = await _until(func(): return not cab.playing)
-	_check("arcade: Esc leaves: back in the world (unpaused, hurtable, music up), the idle machine on the screen again; F1 was the game's help",
-		lab_shut and out_ok and not paused and not me.at_machine and mu._hush_want == 0.0 and not cab._layer.visible
+	_check("arcade: Esc opens the game's own panel, a click on its WALK AWAY leaves: back in the world (unpaused, hurtable, music up), the idle machine on the screen again; F1 was the game's help",
+		lab_shut and panel and out_ok and not paused and not me.at_machine and mu._hush_want == 0.0 and not cab._layer.visible
 		and cab.wallet.read_only and cab.game != g and not root.get_node("Pause").is_open,
-		[lab_shut, out_ok, paused, me.at_machine])
-	# Online: the world goes on, you stand still and nothing hurts you; a pad's back button leaves.
+		[lab_shut, panel, walk.size(), out_ok, paused, me.at_machine])
+	# Online: the world goes on, you stand still and nothing hurts you; a pad's back button, twice, leaves.
 	net.state = net.State.JOINED
 	cab.interact(me)
 	in_ok = await _until(func(): return not cab._entering)
@@ -985,7 +1002,7 @@ func _arcade_checks() -> void:
 	var pad := InputEventJoypadButton.new()
 	pad.button_index = JOY_BUTTON_B
 	var b_cancels: bool = pad.is_action("ui_cancel")
-	for down in [true, false]:
+	for down in [true, false, true, false]:   # (its panel, then away)
 		var b := InputEventJoypadButton.new()
 		b.button_index = JOY_BUTTON_B
 		b.pressed = down
@@ -994,7 +1011,7 @@ func _arcade_checks() -> void:
 	out_ok = await _until(func(): return not cab.playing)
 	var free_again: bool = me.process_mode == Node.PROCESS_MODE_INHERIT and not me.at_machine
 	net.state = net.State.OFFLINE
-	_check("arcade: online the world goes on, you wait at the machine and nothing hurts you; a pad's back button leaves",
+	_check("arcade: online the world goes on, you wait at the machine and nothing hurts you; a pad's back button, twice, leaves",
 		in_ok and held and b_cancels and out_ok and free_again, [in_ok, held, b_cancels, out_ok, free_again, me.health])
 	# Pulled away mid-game (a scene change): you're let go, your coins as the game left them.
 	var extra = load("res://scenes/parts/arcade_cabinet.tscn").instantiate().setup(cab.game_path, "test machine", Color.WHITE)

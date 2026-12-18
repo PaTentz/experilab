@@ -805,12 +805,24 @@ func spin_settle() -> Dictionary:
 	elif happening == "dark":
 		mult *= 3.0
 	result["mult"] = mult
+	# the same multiplier, factor by factor, so the screen can show where each part comes from
+	var parts := []
+	if kind == "frenzy":
+		parts.append(["FLUSH FRENZY", float(FRENZY_MULT)])
+	elif not free and fever_mult() > 1.001:
+		parts.append(["fever", fever_mult()])
+	if happening == "happy":
+		parts.append(["HAPPY HOUR", 2.0])
+	elif happening == "dark":
+		parts.append(["POWER CUT", 3.0])
+	result["mult_parts"] = parts
 	var total := 0
 	for e in ev:
 		e["coins"] *= b
 		total += e["coins"]
 	var jackpot := false
 	for l in result["lines"]:
+		l["x"] = l["coins"]  # the pay in x-bet, before the bet and multiplier (the screen shows the sum)
 		l["coins"] = int(round(l["coins"] * b * mult))
 		total += l["coins"]
 		if l["kind"] == "jackpot":
@@ -820,6 +832,7 @@ func spin_settle() -> Dictionary:
 			e["coins"] *= b
 			total += e["coins"]
 		for l in st["lines"]:
+			l["x"] = l["coins"]
 			l["coins"] = int(round(l["coins"] * b * mult * st["chain"]))
 			total += l["coins"]
 			if l["kind"] == "jackpot":

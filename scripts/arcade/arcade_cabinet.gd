@@ -2,7 +2,8 @@ class_name ArcadeCabinet
 extends Node3D
 ## An arcade machine: a cabinet whose screen runs a whole game (THREE LEMONS first), betting
 ## your coins. Walk up, press E (interact): the screen grows until it fills yours and you play;
-## the game's own way out (Esc; a pad's back button) shrinks it back onto the cabinet.
+## the game's own way out shrinks it back onto the cabinet (THREE LEMONS: Esc, then WALK AWAY; a
+## pad's back button is Esc, and once more walks away).
 ##   - its screen shows the game live when you're near (further off it keeps its last
 ##     picture and costs nothing);
 ##   - you bet your real coins (Wallet, through ArcadeWallet); nobody playing, it only looks;
@@ -47,6 +48,7 @@ var _entering := false   ## the screen is growing to fill yours (the game you pl
 var _broken := false   ## its game can't be loaded: out of order
 var _leaving := false
 var _started_ms := 0
+var _no_saves := OS.get_cmdline_user_args().has("--lab-defaults")   ## a test run: the games never read or write your real saves
 
 
 func setup(scene_path: String, name_on_it: String, colour: Color) -> ArcadeCabinet:
@@ -191,9 +193,8 @@ func _load_game(look_only: bool) -> void:
 	wallet = ArcadeWallet.new(look_only)
 	game = scene.instantiate()
 	game.set("wallet", wallet)
-	var test_run := OS.get_cmdline_user_args().has("--lab-defaults")
-	if test_run:
-		Engine.set_meta("tl_nosave", true)   # (THREE LEMONS: a test run never reads or writes your real save)
+	if _no_saves:
+		Engine.set_meta("tl_nosave", true)   # (the games look for this as they're added)
 	viewport.add_child(game)
 	if Engine.has_meta("tl_nosave"):
 		Engine.remove_meta("tl_nosave")
@@ -266,6 +267,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventJoypadButton:
 		if event.is_action_pressed("ui_cancel"):
+			var panel: Variant = game.get("_menu")   # (THREE LEMONS' own panel, opened by Esc: its WALK AWAY needs a mouse, so pressing back again is it)
+			if panel is CanvasItem and (panel as CanvasItem).visible:
+				game.call("_to_menu")
+				return
 			for down: bool in [true, false]:
 				var k := InputEventKey.new()
 				k.keycode = KEY_ESCAPE

@@ -2,7 +2,7 @@ extends Control
 ## THREE LEMONS: the screen. The rules live in rules/ (TLMachine); this only shows a spin's result
 ## step by step (reels stop, each reaction, each line).
 ## Space spin (again: skill stop) · Up/Down bet · click a symbol to HOLD it · G double or poo · A auto ·
-## F turbo · F1 help · Esc menu. The gambling hooks (pot, frenzy, pigeon, due-o-meter, fever, gamble,
+## F turbo · F1 help · Tab hide the info panel · Esc menu. The gambling hooks (pot, frenzy, pigeon, due-o-meter, fever, gamble,
 ## ranks, save) come from TLMachine; this file only dresses them up.
 
 ## PLAYING ON A REAL WALLET (a host game's money, no conversion: 1 = 1).
@@ -21,8 +21,9 @@ var _wallet_last := 0  # what the wallet was last told
 
 const CELL := 140
 const GRID_POS := Vector2(190, 214)
-const REEL := Color("f6eedb")  # the cream paper of the reel strips
-const HOLD_BG := Color("ffe08a")
+## Effects, not symbols: these fly about without the sticker outline the symbols wear everywhere.
+const EFFECT_GLYPHS := ["boom", "dash", "sneeze", "sparkles", "skull"]
+const REEL := Color("dccba6")  # the parchment of the reel strips: darker than white so pale symbols still read
 const ICON_POS := Vector2(16, 19)
 const ICON := 102
 ## Symbols worth getting excited about when the first two reels line them up.
@@ -58,6 +59,103 @@ void fragment() {
 ## mask, a slow rolling band, dark rounded corners and a glare from the top-left. It re-draws what is
 ## under it (reels, lines, wheel); banners and popups sit above it and stay sharp. `strength` is 1 when
 ## effects are LOUD, lower when CALM (and no flicker).
+## THE SCREEN FILTER (owner, 2026-12-11: "a whole screen filter, it seems too plain to feel like a
+## game"). One pass over everything, popups and overlays included: soft scanlines that fade on bright
+## pixels (text stays readable), a faint colour fringe toward the edges, a glow on bright things, a
+## punchier grade, moving grain, and a vignette with rounded tube corners. It never bends the picture,
+## so clicks land where they look. `amt` is 1 LOUD, lower CALM.
+const SCREEN_SHADER := """
+shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform float amt = 1.0;
+uniform float tube = 1.0;  // the reels' CRT look over the WHOLE screen, flat (no curved glass); owner picked full, 2026-12-11
+uniform vec2 px = vec2(1280.0, 720.0);
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	vec2 d = uv - 0.5;
+	float r2 = dot(d, d);
+	// colour fringe: red and blue drift apart toward the edges (at most ~1.5 px)
+	vec2 off = d * r2 * 6.0 / px * amt;
+	vec3 col;
+	col.r = texture(screen_tex, uv + off).r;
+	col.g = texture(screen_tex, uv).g;
+	col.b = texture(screen_tex, uv - off).b;
+	// glow: a blurred copy of the bright parts added back
+	vec3 blur = textureLod(screen_tex, uv, 3.0).rgb * 0.5 + textureLod(screen_tex, uv, 4.5).rgb * 0.5;
+	float bl = max(max(blur.r, blur.g), blur.b);
+	// only the brightest things glow (bloom threshold near white, soft knee, as Unity/Unreal advise):
+	// it used to start at 0.45, so the cream reel paper glowed and washed out what sits on it (2026-12-12)
+	col += blur * smoothstep(0.80, 1.0, bl) * 0.32 * amt;
+	// grade: a touch more contrast and colour
+	float luma = dot(col, vec3(0.299, 0.587, 0.114));
+	col = mix(vec3(luma), col, 1.0 + 0.14 * amt);
+	col = mix(col, col * col * (3.0 - 2.0 * col), 0.18 * amt);
+	// scanlines: every other screen row a little darker, less so on bright pixels
+	float line = 0.5 + 0.5 * cos(FRAGCOORD.y * 3.14159);
+	luma = dot(col, vec3(0.299, 0.587, 0.114));
+	col *= 1.0 - 0.13 * amt * (1.0 - tube) * line * (1.0 - smoothstep(0.35, 0.95, luma));
+	if (tube > 0.0) {
+		// the reels' tube, everywhere: bright things bloom, 3-px scanlines and an RGB phosphor mask
+		// (both fade on bright pixels so text stays readable), a bright band rolling down, a flicker,
+		// glare up-left. Flat: the picture never bends, so clicks land where they look.
+		vec3 glow = textureLod(screen_tex, uv, 3.0).rgb * 0.6 + textureLod(screen_tex, uv, 4.5).rgb * 0.4;
+		float gm = max(max(glow.r, glow.g), glow.b);
+		col += glow * smoothstep(0.82, 1.0, gm) * 0.14 * tube * amt;  // brightest things only
+		float fade = 1.0 - 0.7 * clamp(luma, 0.0, 1.0);
+		float sl = 0.5 + 0.5 * cos(FRAGCOORD.y * 6.2832 / 3.0);
+		col *= 1.0 - 0.24 * tube * amt * fade * sl;
+		float mx = mod(floor(FRAGCOORD.x), 3.0);
+		float mm = 1.0 - 0.10 * tube * amt * fade;
+		col *= vec3(mx == 0.0 ? 1.0 : mm, mx == 1.0 ? 1.0 : mm, mx == 2.0 ? 1.0 : mm);
+		col *= 1.0 + 0.10 * tube * amt;  // what the lines and dots take away, given back
+		float band = smoothstep(0.0, 0.06, 0.06 - abs(fract(uv.y - TIME * 0.09) - 0.5));
+		col += 0.03 * tube * amt * band;
+		col *= 1.0 - 0.012 * tube * amt * (0.5 + 0.5 * sin(TIME * 59.0));
+		col += smoothstep(0.6, 0.0, length((uv - vec2(0.12, 0.08)) * vec2(1.6, 1.0))) * 0.06 * tube * amt;
+	}
+	// grain
+	col += (hash(FRAGCOORD.xy + fract(TIME * 7.13) * 91.0) - 0.5) * 0.035 * amt;
+	// vignette and the tube's rounded corners
+	col *= 1.0 - smoothstep(0.16, 0.62, r2 * 1.6) * 0.42 * amt;
+	vec2 q = abs(d) * 2.0;
+	vec2 cr = max(q - (1.0 - vec2(0.035 * px.y / px.x, 0.035)), 0.0) / vec2(0.035 * px.y / px.x, 0.035);
+	float corner = smoothstep(0.85, 1.0, length(cr));
+	col = mix(col, vec3(0.0), corner * min(1.0, amt * 1.5));
+	COLOR = vec4(col, 1.0);
+}
+"""
+
+## The light on one reel drum. A drum rolls DOWN, so its curve is shaded top to bottom (soft: every
+## row must read, the middle one isn't special); it sits in its own slot, so its sides darken too
+## (each reel reads as its own lit column); the light comes from the top-left like everything else.
+var _drum_sh: Shader
+func _drum_shader() -> Shader:
+	if _drum_sh == null:
+		_drum_sh = Shader.new()
+		_drum_sh.code = DRUM_SHADER
+	return _drum_sh
+
+
+const DRUM_SHADER = """
+shader_type canvas_item;
+uniform float row = 0.0;  // which of the drum's 3 rows this piece is: the light sits behind each symbol (owner, 2026-12-12)
+void fragment() {
+	vec2 u = vec2(UV.x, (row + UV.y) / 3.0);
+	// the curve: the top and bottom roll away from you (the bottom more, the light is above)
+	float curve = smoothstep(0.24, 0.0, u.y) * 0.34 + smoothstep(0.74, 1.0, u.y) * 0.44;  // bolder now the light sits behind the symbols  // (owner, twice: the light reaches further up and down; only a thin rim stays dark)
+	// the slot: the sides fall into shadow (the right more, the light is on the left)
+	float sides = smoothstep(0.26, 0.0, u.x) * 0.20 + smoothstep(0.70, 1.0, u.x) * 0.36;
+	float dark = 1.0 - (1.0 - curve) * (1.0 - sides);
+	// the lamp's soft sheen, upper left of the drum's face
+	float sheen = exp(-pow((u.x - 0.34) / 0.20, 2.0)) * exp(-pow((u.y - 0.45) / 0.55, 2.0)) * 0.07;  // soft: the paper stays under white, so effects can outshine it
+	vec4 shadow = vec4(0.10, 0.04, 0.0, dark);
+	vec4 light = vec4(1.0, 0.96, 0.86, sheen);
+	COLOR = dark > sheen ? shadow : light;
+}
+"""
+
+
 const CRT_SHADER := """
 shader_type canvas_item;
 // A CRT that EMITS light: it must read brighter than the painted cabinet around it. Scanlines and the
@@ -71,8 +169,8 @@ uniform vec2 head = vec2(0.0);
 uniform float sweep = -1.0;
 uniform float curve = 0.06;
 uniform float fringe = 0.0012;
-uniform float scan = 0.10;
-uniform float mask = 0.04;
+uniform float scan = 0.03;  // low: the whole-screen filter draws the tube's lines over the reels too (one screen, not two)
+uniform float mask = 0.0;
 uniform float adaptive = 1.0;
 uniform float vig = 0.2;
 uniform float boost = 1.0;
@@ -102,7 +200,8 @@ void fragment() {
 	col = ((col - 0.5) * mix(1.0, contrast, strength) + 0.5) * mix(1.0, boost, strength);
 	// bloom: the bright parts bleed light around them
 	vec3 glow = textureLod(screen_tex, suv, 3.0).rgb * 0.6 + textureLod(screen_tex, suv, 4.5).rgb * 0.4;
-	col += glow * glow * glow * bloom * strength;  // cubed: only the brightest parts glow much
+	float gm = max(max(glow.r, glow.g), glow.b);
+	col += glow * smoothstep(0.82, 1.0, gm) * bloom * strength;  // only the brightest parts glow (not the cream paper)
 	// scanlines (every 3 px of the tube) and an RGB phosphor mask, both fading on bright pixels
 	float fade = 1.0 - adaptive * 0.7 * clamp(lum, 0.0, 1.0);
 	float y = uvb.y * px.y;
@@ -124,9 +223,13 @@ void fragment() {
 		float sb = uvb.x * 0.75 + uvb.y * 0.25 - sweep * 1.8 + 0.4;
 		col += 0.16 * exp(-sb * sb / 0.0025) + 0.07 * exp(-(sb + 0.06) * (sb + 0.06) / 0.0004);
 	}
-	float d = rbox(bent, vec2(0.5), 0.07);
+	float d = rbox(bent, vec2(0.5), 0.03);  // the picture's corners curve like the bezel opening (owner: the inner curve looked off)
 	float inside = 1.0 - smoothstep(-0.004, 0.004, d);
-	COLOR = vec4(mix(vec3(0.02, 0.015, 0.03), col, inside), 1.0);
+	// the glass itself has the bezel opening's rounded corners: outside them it is see-through, so its
+	// square corners never paint over the chrome (owner spotted black corners on the rim, 2026-12-11)
+	vec2 pp = c * px;
+	float glass = 1.0 - smoothstep(-1.0, 1.0, rbox(pp, px * 0.5, 12.0));
+	COLOR = vec4(mix(vec3(0.02, 0.015, 0.03), col, inside), glass);
 }
 """
 ## Follow-up sounds, a beat later.
@@ -159,6 +262,7 @@ var _auto_btn: Button
 var _turbo_btn: Button
 var auto := false
 var _log: RichTextLabel
+var _happened: Control  # the WHAT HAPPENED card: captions about the log appear on it
 var _over: PanelContainer
 var _grandma_btn: Button  # the broke screen's loan / pension button
 var _grandma_note: Label
@@ -196,6 +300,9 @@ var _pot_title: Label
 var _purse_bits: Array = []  # the purse's value labels and counter (freed when it ends)
 var _pot_bar: ColorRect  # how close the pot is to MUST DROP BY
 var _pot_flip := 0.0  # the pot's title alternates: your share / must drop by
+var _mult_parts: Array = []  # this spin's multiplier, factor by factor: [name, value] (fever = the gauge)
+var _frames: Array = []  # [c][r] Panel: the gold frame a held symbol wears (owner: the symbol is held, not its box)
+var _hold_spent := false  # the held symbol did its job this round: stop showing it as held
 var _pot_hold := -1  # the pot amount to keep showing until a drop is celebrated
 var _fever: TLCabinet.Gauge
 var _due: TLCabinet.Gauge
@@ -236,14 +343,57 @@ var _peek: Control
 var _banner_tw: Tween
 var _ladder := false
 var _pay_rows := {}  # symbol -> {"box": Control, "coins": Label}
+# THE INFO PANEL (owner, 2026-12-11: cards fold, the whole panel folds away to the right and the
+# machine slides to the centre). The slide moves the whole picture (the viewport's canvas), so
+# every position worked out from the screen stays right; the room, overlays and tips sit on their
+# own layers and stay put.
+const PANEL_SHIFT := 200.0  # how far the machine slides right when the panel is away (to the centre)
+const PANEL_AWAY := 470.0   # how far the panel slides off to the right
+## Any screen shape (phones are wider than 16:9, tablets squarer): the 1280 x 720 picture sits in the
+## middle and the room fills the rest. `_off` is how far the picture is moved in from the top-left.
+var _off := Vector2.ZERO
+var _wipe_layer: CanvasLayer
+## TOUCH (phones, tablets): no mouse to hover with, no keyboard. A tap is a click; a finger held still
+## on anything shows its tip (instead of hovering) and that hold does NOT press it; hover effects are off;
+## the text says "tap", not keys. Decided when the game opens (a phone build, or the test flag).
+var _touch := false
+var _finger_down := false
+var _hold_t := 0.0
+var _hold_fired := false
+var _hold_from := Vector2.ZERO
+var _swallow_release := false  # the finger lifts after a tip: that lift must not press the button
+const HOLD_TIP := 0.45
+var _menu: PanelContainer  # THE SERVICE PANEL (MENU): how to play, effects, notebook, log, walk away
+var _fx_btn: Button
+var _menu_btn: Button
+## A SLOW PHONE: a few seconds in, a phone build checks its frame rate; below 50 fps it switches off
+## the two biggest full-screen effects (the screen filter, the moving smoke wall). The reels keep their CRT.
+var _perf_t := 0.0
+var _perf_n := 0
+var _perf_done := false
+var _lite := false
+var _room_bg: ColorRect
+const FX_PAD := Vector2(PANEL_AWAY + 400.0, 400.0)  # full-screen effects in the machine's layer reach this far past it
+var _side: VBoxContainer
+var _sign: Control  # the sign on the wall the panel sits on
+var _sign_x0 := 0.0
+var _handle: Button  # the tab that folds the panel away / brings it back (Tab)
+var _panel_folded := false
+var _panel_t := 0.0  # 0 = panel shown, 1 = away
+var _panel_tw: Tween
+var _folds := {}  # card key -> {"v": VBoxContainer, "arrow": Label, "sum": Label, "user": bool (folded by you)}
+var _peek_until := {}  # card key -> time it folds back after opening itself for a moment
+var _feat_rows := {}  # trick key -> its row in THE MACHINE'S TRICKS
+var _ui_layer: CanvasLayer  # the dim, the overlays: fixed to the screen
+var _tip_layer: CanvasLayer  # hover tips: over everything but the screen filter
 var _react_rows := {}  # event kind -> Control
 var _rank_bar: ProgressBar
 var _rank_next: Label
-var _coach: Label
+var _coach: RichTextLabel
 # Hover tips (our own, not Godot's: styled like the sign, wrapped, kept on screen, live numbers).
 var _tip_box: PanelContainer
-var _tip_title: Label
-var _tip_body: Label
+var _tip_title: RichTextLabel
+var _tip_body: RichTextLabel
 var _tip_for: Control
 var _tip_wait := 0.0
 var _tip_block: Control  # clicked: no tip for this control until the mouse leaves it
@@ -291,6 +441,130 @@ var _react_grid: GridContainer
 var _event_badge: Label
 var _dark: ColorRect
 var _crt: ColorRect  # the CRT glass over the reels
+var _screen_fx: ColorRect  # the screen filter over everything
+var _cell_mats: Array = []  # [c][r] ShaderMaterial: each symbol's idle sway and hover tilt
+var _hover_cell := Vector2i(-1, -1)
+var _punch_last := {}  # label -> the text it showed last frame (a change punches it)
+var _score_step := 0  # wins counted this spin: each one ticks a little higher
+# THE BALATRO FEEL (owner, 2026-12-11): borrow its techniques, not its look.
+var _note := 0  # symbols scored this spin: each one plays the next note up
+const NOTE_STEPS := [0, 2, 4, 7, 9, 12, 14, 16, 19]  # a pentatonic climb, in semitones
+var _wave_mat: ShaderMaterial  # big words bob in a wave
+var _stickers: Array[Label] = []  # they flap when the machine shakes hard
+var _swirl_phase := 0.0
+var _swirl_boost := 0.0  # big wins stir the wall's swirl
+var _due_last := 0
+const WAVE_SHADER := """
+shader_type canvas_item;
+uniform float amp = 3.0;
+void vertex() {
+	float wx = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).x;
+	VERTEX.y += sin(wx * 0.028 - TIME * 7.0) * amp;
+}
+"""
+var _wipe: ColorRect  # the colour sweep when you change games
+var _fire: CPUParticles2D  # the flames on the WIN display (one at a time)
+var _room_mat: ShaderMaterial  # the wall behind the machine (its swirl takes the game's colour)
+var _room_tint := Color(0, 0, 0)
+const PAY_BLUE := Color("4aa8ff")  # a line's pay, in the count-up
+const MULT_RED := Color("ff4d5e")  # the multiplier, in the count-up
+## Every symbol on the glass sways a little (each at its own pace), leans toward the mouse when you
+## point at it, and wiggles when you hold it. Done in the vertex shader, so it adds to the gags'
+## tweens instead of fighting them.
+const SWAY_SHADER := """
+shader_type canvas_item;
+uniform float phase = 0.0;
+uniform float amt = 1.0;
+uniform float hover = 0.0;
+uniform vec2 aim = vec2(0.0);
+uniform float held = 0.0;
+uniform vec2 half_size = vec2(56.0);
+uniform float burn = 0.0;  // 0..1: the symbol burns away from the edges in, with a glowing rim
+// The quad is drawn PAD bigger on every side so the shadow and outline have room outside the icon.
+const float PAD = 0.14;
+uniform float shadow = 1.0;  // a soft shadow below-right of the symbol (top-left light)
+uniform vec4 flash = vec4(1.0, 0.8, 0.2, 0.0);  // a coloured glow hugging the symbol (a = strength)
+uniform float outline = 1.0;  // a dark outline + light rim, like a sticker: every symbol reads on the reel
+varying vec4 vcol;
+float alpha_at(sampler2D t, vec2 q) {
+	if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return 0.0;
+	return texture(t, q).a;
+}
+vec4 over(vec4 a, vec4 b) {
+	float o = a.a + b.a * (1.0 - a.a);
+	if (o <= 0.0) return vec4(0.0);
+	return vec4((a.rgb * a.a + b.rgb * b.a * (1.0 - a.a)) / o, o);
+}
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void fragment() {
+	vec2 uv = (UV - 0.5) * (1.0 + 2.0 * PAD) + 0.5;
+	vec4 base = alpha_at(TEXTURE, uv) > 0.0 ? texture(TEXTURE, uv) * vcol : vec4(0.0);
+	// soft shadow: the icon's alpha, blurred, nudged down-right
+	float sh = 0.0;
+	vec2 so = uv - vec2(0.035, 0.065);  // the symbols float a little above the paper (owner, 2026-12-12)
+	for (int i = 0; i < 12; i++) {
+		float a = float(i) * 0.5236;
+		vec2 d = vec2(cos(a), sin(a));
+		sh += alpha_at(TEXTURE, so + d * 0.025) + alpha_at(TEXTURE, so + d * 0.055);
+	}
+	sh = sh / 24.0;
+	vec4 under = vec4(0.25, 0.12, 0.04, sh * 0.72 * shadow * vcol.a);
+	if (flash.a > 0.0) {
+		// a halo in the flash colour: the icon's alpha, blurred wide, around (not behind) the symbol
+		float g = 0.0;
+		for (int i = 0; i < 12; i++) {
+			float a = float(i) * 0.5236;
+			vec2 d = vec2(cos(a), sin(a));
+			g += alpha_at(TEXTURE, uv + d * 0.035) + alpha_at(TEXTURE, uv + d * 0.07) + alpha_at(TEXTURE, uv + d * 0.11);
+		}
+		g = clamp(g / 36.0 * 3.0, 0.0, 1.0);
+		under = over(vec4(min(flash.rgb * 1.25, vec3(1.0)), g * flash.a), under);
+		base.rgb = mix(base.rgb, min(flash.rgb * 1.4, vec3(1.0)), 0.35 * flash.a * base.a);
+	}
+	if (outline > 0.0) {
+		float o = 0.0;
+		for (int i = 0; i < 12; i++) {
+			float a = float(i) * 0.5236;
+			o = max(o, alpha_at(TEXTURE, uv + vec2(cos(a), sin(a)) * 0.024));
+		}
+		float ring = clamp(o - base.a, 0.0, 1.0) * outline * vcol.a;
+		under = over(vec4(0.2, 0.11, 0.08, ring), under);
+		// the light rim: the top-left edge inside the icon catches the light
+		float rim = base.a * (1.0 - alpha_at(TEXTURE, uv - vec2(0.02, 0.02))) * outline;
+		base.rgb = mix(base.rgb, vec3(1.0, 0.98, 0.92), rim * 0.55);
+	}
+	COLOR = over(base, under);
+	if (burn > 0.0) {
+		float n = vnoise(uv * 7.0) * 0.6 + vnoise(uv * 17.0) * 0.4;
+		n = n * 0.75 + (1.0 - length(uv - 0.5) * 1.4) * 0.25;  // the edges go first
+		float e = n - burn * 1.2 + 0.1;
+		if (e < 0.0) {
+			COLOR.a = 0.0;
+		} else if (e < 0.09) {
+			COLOR.rgb = mix(vec3(2.0, 1.8, 1.0), vec3(1.8, 0.45, 0.08), e / 0.09);
+		}
+	}
+}
+void vertex() {
+	vcol = COLOR;
+	vec2 p = (VERTEX - half_size) * (1.0 + 2.0 * PAD);
+	float t = TIME;
+	float ang = sin(t * 1.1 + phase) * 0.035 * amt + aim.x * 0.12 * hover + sin(t * 30.0) * 0.12 * held;
+	float sc = 1.0 + 0.09 * hover + sin(t * 1.6 + phase * 1.3) * 0.015 * amt;
+	// a fake 3D lean: the side away from the mouse shrinks
+	p.y *= 1.0 + p.x / half_size.x * aim.x * 0.08 * hover;
+	p.x *= 1.0 + p.y / half_size.y * aim.y * 0.08 * hover;
+	p = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang))) * p * sc;
+	p.y += sin(t * 1.4 + phase) * 2.5 * amt;
+	VERTEX = p + half_size;
+}
+"""
 var _focus: ColorRect  # dims everything but the screen while the reels or the wheel spin
 var _focus_tw: Tween
 var _glint_t := 0.0  # seconds until a glint runs over the screen glass
@@ -314,14 +588,13 @@ void fragment() {
 var _head := Vector2.ZERO  # where the player's head is (-1..1), smoothed from the mouse: the fake 3D
 var _head_mats: Array[ShaderMaterial] = []  # everything that shifts or shines with the head
 var _spill_mats: Array[ShaderMaterial] = []  # paint lit by the reel window
-var _side_deck: TLCabinet.Deck
 const SPILL_COL := Color("bcd4ff")  # the reels' own cold light
 const SPILL_BASE := 0.10
 var _granny: Control
 var _granny_says: Label
 var _wheel_box: Control
 var _wheel: TLCabinet.Wheel
-var _wheel_prompt: Label
+var _wheel_prompt: RichTextLabel
 var _wheel_waiting := false
 var _wheel_go := false
 var _ms_prev := {}
@@ -351,6 +624,22 @@ const REACTIONS := [
 const MASTER_VOLUME := 0.2
 
 
+## Bake the sticker icons the reels' spin blur will need, one per frame, so the first spin doesn't
+## stutter (each takes a few ms to bake, then it's cached).
+func _prebake_stickers() -> void:
+	var ids := {}
+	for strip in m.strips:
+		for id in strip:
+			ids[String(id)] = true
+	for g in ["lemon", "poop", "toilet", "coin", "moneybag", "grandma"]:
+		ids[g] = true
+	for id in ids:
+		if id == "blank" or not is_inside_tree():
+			continue
+		TLArt.sticker(id, 112)
+		await get_tree().process_frame
+
+
 func _ready() -> void:
 	if wallet != null:
 		process_mode = Node.PROCESS_MODE_ALWAYS  # the host pauses its world while you play
@@ -359,13 +648,25 @@ func _ready() -> void:
 		# master volume starts at 20% (owner, 2026-12-08); inside a host game the host owns the Master bus
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Master"), linear_to_db(MASTER_VOLUME))
 	_rng.randomize()
+	_touch = OS.has_feature("mobile") or bool(Engine.get_meta("tl_touch", false))
+	TLCabinet.touch = _touch
+	get_tree().quit_on_go_back = false  # Android's Back opens the menu (see _notification)
+	if OS.has_feature("mobile"):
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)  # either way up, never portrait
+		# draw at the picture's size and let the phone scale it up: 2-3x fewer pixels for the shaders to fill
+		get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+		Engine.max_fps = 60  # a 120 Hz phone would draw everything twice as often for nothing (and eat the battery)
 	sfx = TLSfx.new()
 	add_child(sfx)
 	_build()
 	_new_game()
+	_prebake_stickers()
+	get_viewport().size_changed.connect(_fit)  # phones and tablets are other shapes; windows get resized
+	_fit()
 
 
 func _process(delta: float) -> void:
+	_perf_watch(delta)
 	_wallet_sync()
 	m.book["seconds"] = float(m.book["seconds"]) + delta  # how long this machine has kept you company
 	_pig_time += delta
@@ -382,20 +683,26 @@ func _process(delta: float) -> void:
 		_coach_tick = 0.2
 		_coach_update()  # a hint shows once the screen is quiet
 	# (a new entry reports a wrong height until it has its width: trim once it has settled)
-	while _feed.get_child_count() > 1 and _feed.size.y > _feed_clip.size.y + 0.5 			and Engine.get_process_frames() - int(_feed.get_child(-1).get_meta("born", 0)) >= 2:
-		var old := _feed.get_child(0)
-		_feed.remove_child(old)
-		old.queue_free()
-	var aim := ((get_global_mouse_position() / get_viewport_rect().size - Vector2(0.5, 0.5)) * 2.0).clamp(-Vector2.ONE, Vector2.ONE)
+	# (measure what the lines NEED: the box itself never shrinks after one is dropped, so its size lies)
+	if Engine.get_process_frames() - int(_feed.get_child(-1).get_meta("born", 0)) >= 2 if _feed.get_child_count() > 0 else false:
+		while _feed.get_child_count() > 1 and _feed.get_combined_minimum_size().y > _feed_clip.size.y + 0.5:
+			var old := _feed.get_child(0)
+			_feed.remove_child(old)
+			old.queue_free()
+		var need := _feed.get_combined_minimum_size().y
+		if absf(_feed.offset_top + need) > 0.5:
+			_feed.offset_top = -need
+			_feed.offset_bottom = 0.0
+	var aim := Vector2.ZERO if _touch else ((get_viewport().get_mouse_position() / get_viewport_rect().size - Vector2(0.5, 0.5)) * 2.0).clamp(-Vector2.ONE, Vector2.ONE)
 	if _head.distance_squared_to(aim) > 0.00001:
 		_head = _head.lerp(aim, 1.0 - exp(-delta * 5.0))
 		for mat in _head_mats:
 			mat.set_shader_parameter("head", _head)
 		_side_wall.head = _head
 		_side_wall.queue_redraw()
-		_side_deck.head = _head
-		_side_deck.queue_redraw()
 	_screen_life(delta)
+	_juice_tick()
+	_peek_tick()
 	if _over.visible:
 		_grandma_tick -= delta
 		if _grandma_tick <= 0.0:
@@ -407,7 +714,7 @@ func _process(delta: float) -> void:
 	_pot_title_update()
 	if _dark.visible:
 		var vp := get_viewport_rect().size
-		(_dark.material as ShaderMaterial).set_shader_parameter("hole", get_global_mouse_position() / vp)
+		(_dark.material as ShaderMaterial).set_shader_parameter("hole", get_viewport().get_mouse_position() / vp)
 	_still += delta
 	if busy or auto or _gamble.visible or _over.visible:
 		_idle = 0.0
@@ -466,6 +773,13 @@ func _new_game() -> void:
 		_coach_step = int(saved.get("coach", 3))
 		for k in saved.get("seen", []):
 			_seen[String(k)] = true
+		var folds: Dictionary = saved.get("folds", {})
+		for k in folds:
+			if _folds.has(k):
+				_folds[k]["user"] = bool(folds[k])
+				_fold_show(String(k), bool(folds[k]))
+		if bool(saved.get("panel_away", false)):
+			_panel_set(true, true)
 		_welcome_back(Time.get_unix_time_from_system() - float(saved.get("saved_at", 0.0)))
 	if int(m.book["since"]) == 0:
 		m.book["since"] = int(Time.get_unix_time_from_system())  # the notebook's first page
@@ -513,6 +827,11 @@ func _save() -> void:
 	d["nopes"] = _nopes
 	d["coach"] = _coach_step
 	d["seen"] = _seen.keys()
+	d["panel_away"] = _panel_folded
+	var folds := {}
+	for k in _folds:
+		folds[k] = bool(_folds[k]["user"])
+	d["folds"] = folds
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
 		f.store_var(d)
@@ -529,6 +848,13 @@ func _load() -> Dictionary:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and m != null:  # Android's Back button: like Esc
+		_escape()
+		return
+	if (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT) and m != null and OS.has_feature("mobile"):
+		_save()  # a phone can close a paused app without asking: keep everything
+		_wallet_sync()
+		return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if m.landed_pending():
 			m.spin_settle()  # quitting mid-nudge: the spin pays as it stands, nothing is lost
@@ -540,6 +866,36 @@ func _notification(what: int) -> void:
 
 ## Anyone touching the machine wakes it from attract mode (before the key or click does its job).
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).index == 0:
+		var st := event as InputEventScreenTouch
+		_finger_down = st.pressed
+		if st.pressed:
+			_hold_t = 0.0
+			_hold_fired = false
+			_hold_from = st.position
+			_tip_box.visible = false
+			_tip_for = null
+	elif event is InputEventScreenDrag and (event as InputEventScreenDrag).index == 0:
+		if (event as InputEventScreenDrag).position.distance_to(_hold_from) > 14.0:
+			_hold_t = -99.0  # a slide, not a hold
+	if _touch and _swallow_release and event is InputEventMouseButton and not (event as InputEventMouseButton).pressed:
+		# the finger lifts after its tip showed: whatever is under it was not tapped. Move the pointer off
+		# it before letting go, so the button forgets the press without firing.
+		_swallow_release = false
+		get_viewport().set_input_as_handled()
+		var away := InputEventMouseMotion.new()
+		away.position = Vector2(1, 1)  # inside the window (outside it is ignored), off any button: the finger "slid away"
+		away.button_mask = MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(away)
+		var up := InputEventMouseButton.new()
+		up.position = away.position
+		up.button_index = MOUSE_BUTTON_LEFT
+		up.pressed = false
+		Input.parse_input_event(up)
+		return
+	if _touch and event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		if not _explain_now.is_empty() and _explain_t < 8.0:
+			_explain_end()
 	if event is InputEventMouseMotion and (event as InputEventMouseMotion).relative.length() > 1.0:
 		_tip_armed = true
 	if event is InputEventKey and event.is_pressed():
@@ -601,16 +957,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_1, KEY_2, KEY_3, KEY_4:
 			_switch_game(TLMachine.GAME_ORDER[(event as InputEventKey).keycode - KEY_1])
 		KEY_E:
-			_fx = 0.35 if _fx > 0.5 else 1.0
-			_crt_update()
-			_popup("EFFECTS: %s" % ("LOUD" if _fx > 0.5 else "CALM (GRANDMA MODE)"), _cell_center(Vector2i(1, 1)), TEXT, 26)
-			_refresh()
+			_toggle_fx()
 		KEY_F:
 			_toggle_turbo()
 		KEY_F1:
 			_history.visible = false
 			_book.visible = false
+			_menu.visible = false
 			_help.visible = not _help.visible
+		KEY_TAB:
+			_panel_set(not _panel_folded)
 		KEY_L:
 			_toggle_history()
 		KEY_N:
@@ -619,21 +975,110 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _over.visible:
 				_insert_coin()
 		KEY_ESCAPE:
-			if _help.visible:
-				_help.visible = false
-			elif _history.visible:
-				_history.visible = false
-			elif _book.visible:
-				_book.visible = false
-			else:
-				_to_menu()
+			_escape()
 		_:
 			return
-	get_viewport().set_input_as_handled()
+	if is_inside_tree():  # Esc may have just taken the machine off the screen
+		get_viewport().set_input_as_handled()
 
 
-## Hovering a cell shows a ghost pin: "you can hold this".
+func _perf_watch(delta: float) -> void:
+	if _perf_done or not (OS.has_feature("mobile") or Engine.has_meta("tl_slow_fps")):
+		return
+	_perf_t += delta
+	if _perf_t < 3.0:
+		return  # the first seconds load things: don't judge them
+	_perf_n += 1
+	if _perf_t < 8.0:
+		return
+	_perf_done = true
+	var fps := float(_perf_n) / (_perf_t - 3.0)
+	if Engine.has_meta("tl_slow_fps"):
+		fps = float(Engine.get_meta("tl_slow_fps"))
+	if fps < 50.0:
+		_go_lite()
+
+
+func _go_lite() -> void:
+	_lite = true
+	_screen_fx.visible = false
+	_room_bg.material = null
+	_room_bg.color = BG.darkened(0.35)
+	_say("[color=#c9b6ff]This phone is wheezing.[/color] The machine turned off its fancy screen filter and the smoke on the wall. The reels still glow. Priorities.")
+
+
+## Esc (or Android's Back): close what's open, else open the menu (never straight out: you might not mean it).
+func _escape() -> void:
+	if _over.visible:
+		_to_menu()  # the broke screen: Esc is its "Walk away" (its button says so)
+		return
+	if _gamble.visible:
+		return  # it has its own buttons (COLLECT takes Esc there too)
+	for o: Control in [_help, _history, _book]:
+		if o.visible:
+			o.visible = false
+			return
+	_menu_toggle()
+
+
+## EFFECTS: LOUD or CALM (Grandma mode): less shake, flash and glow. E, or the menu.
+func _toggle_fx() -> void:
+	_fx = 0.35 if _fx > 0.5 else 1.0
+	_crt_update()
+	_popup("EFFECTS: %s" % ("LOUD" if _fx > 0.5 else "CALM (GRANDMA MODE)"), _cell_center(Vector2i(1, 1)), TEXT, 26)
+	_refresh()
+	if _fx_btn != null:
+		_fx_btn.text = "EFFECTS: %s" % ("LOUD" if _fx > 0.5 else "CALM")
+
+
+func _menu_toggle() -> void:
+	if _menu.visible:
+		_menu.visible = false
+		return
+	_help.visible = false
+	_history.visible = false
+	_book.visible = false
+	if auto:
+		_toggle_auto()  # the menu is the pause: the machine stops spinning by itself
+	_fx_btn.text = "EFFECTS: %s" % ("LOUD" if _fx > 0.5 else "CALM")
+	_menu.visible = true
+
+
+## The machine's service panel: everything that isn't spinning, in big buttons a thumb can hit.
+func _build_menu() -> void:
+	_menu = _overlay(Vector2(440, 0))
+	var box: VBoxContainer = _menu.get_child(0)
+	box.add_theme_constant_override("separation", 10)
+	var t := _label(box, "SERVICE PANEL", 26, GOLD)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sub := _label(box, "staff only. you're staff now.", 13, DIM)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var go := func(f: Callable) -> Callable:
+		return func() -> void:
+			_menu.visible = false
+			f.call()
+	_fx_btn = null
+	for it in [["CONTINUE", func() -> void: pass, Color("1f9e45")],
+			["HOW TO PLAY", func() -> void: _help.visible = true, Color("4a4560")],
+			["EFFECTS", _toggle_fx, Color("6a4bb8")],
+			["GRANDMA'S NOTEBOOK", _toggle_book, Color("4a4560")],
+			["EVERYTHING THAT HAPPENED", _toggle_history, Color("4a4560")],
+			["WALK AWAY  (it saves)", _to_menu, Color("c4282d")]]:
+		var f: Callable = it[1] if it[0] == "EFFECTS" else go.call(it[1])
+		var b := _button(box, it[0], f)
+		b.custom_minimum_size = Vector2(400, 54)
+		TLCabinet.style_button(b, it[2], 18)
+		if it[0] == "EFFECTS":
+			_fx_btn = b
+	_menu.reset_size()
+	_menu.position = (Vector2(1280, 720) - _menu.get_combined_minimum_size()) * 0.5
+
+
+## Hovering a cell shows a ghost pin: "you can hold this". (Not on touch: a finger doesn't hover.)
 func _on_cell_hover(cell: Vector2i, inside: bool) -> void:
+	if _touch and not _bag_waiting and not _nudge_waiting:
+		return
+	_lean(cell, inside)
 	if _bag_waiting and not _bag_open.has(cell):
 		(_cell_bg[cell.x][cell.y] as ColorRect).color = BAG_HOVER if inside else BAG_LEATHER
 		return
@@ -641,7 +1086,7 @@ func _on_cell_hover(cell: Vector2i, inside: bool) -> void:
 		_nudge_hover(cell.x if inside else -1)
 		return
 	var pin: TextureRect = _pins[cell.x][cell.y]
-	if cell == m.hold:
+	if cell == _hold_cell():
 		return
 	var can: bool = inside and not busy and cell != m.last_hold and _shown[cell.x][cell.y] != &"blank" and _shown[cell.x][cell.y] != &"grandma"
 	pin.visible = can
@@ -656,8 +1101,12 @@ func _on_cell_input(event: InputEvent, cell: Vector2i) -> void:
 	if _nudge_waiting and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_nudge_req = cell.x
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not busy:
+	var tap: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and \
+		(event.pressed if not _touch else (not event.pressed and Rect2(Vector2.ZERO, (_cell_bg[cell.x][cell.y] as Control).size).has_point(event.position)))
+	if tap and not busy:
 		if m.toggle_hold(cell):
+			var wig: ShaderMaterial = _cell_mats[cell.x][cell.y]
+			create_tween().tween_method(func(v: float) -> void: wig.set_shader_parameter("held", v), 1.0, 0.0, 0.45)
 			sfx.play("tick", 1.6)
 			if _coach_step == 1:
 				_coach_step = 2
@@ -726,6 +1175,9 @@ func _pull() -> void:
 	for ms in TLJokes.MILESTONES:
 		_ms_prev[ms[0]] = int(m.get(ms[0]))
 	_spin_no += 1
+	_hold_spent = false
+	_score_step = 0
+	_note = 0
 	_feed_dim()
 	_explain_end()
 	_tip_box.visible = false
@@ -754,6 +1206,9 @@ func _pull() -> void:
 	if not nudging:
 		_pig_feed(res)
 	if not res["free"] and m.total_spins >= 6:
+		if m.total_spins >= 40:
+			_explain("panel", "TAB (or the little tab by the sign) hides the info panel and moves the machine to the centre. The cards on it fold too: click a card's title." if not _touch else "The little tab by the sign hides the info panel and moves the machine to the centre. The cards on it fold too: tap a card's title.",
+				func() -> Rect2: return _handle.get_global_rect())
 		_explain("pig", "GRANDMA'S PIGGY BANK: 4%% of every bet drops in. It MUST break within %d spins (the bar shows how close), and then all of it is yours." % TLMachine.PIG_MAX,
 			func() -> Rect2: return _pig_box.get_global_rect())
 	_win_label.text = "0"
@@ -767,6 +1222,7 @@ func _pull() -> void:
 		res = m.spin_settle()
 		_pot_hold = res["pot_drop_full"] if res["pot_drop"] > 0 else -1
 		_pig_feed(res)
+	_release_hold(res["hold"])
 	var landed_coins := 0
 	for col in res["landed"]:
 		landed_coins += (col as Array).count(&"coin")
@@ -776,6 +1232,7 @@ func _pull() -> void:
 	var running := 0  # the win so far (the WIN meter)
 	var start_credits := shown_coins
 	_chain_pace = 1.0
+	_mult_parts = res.get("mult_parts", [])
 	running = await _play_step(res["events"], res["lines"], res["mult"], 1, running)
 	for st in res["tumbles"]:
 		running = await _tumble_show(st, running)
@@ -784,21 +1241,23 @@ func _pull() -> void:
 		_popup(TLJokes.pick("chain_end"), _cell_center(Vector2i(1, 1)), GOLD, 34)
 	_chain_pace = 1.0
 	if res["pot_win"] > 0:
+		_trick("pot")
 		await _wait(0.5)
 		running += res["pot_win"]
 		_win_label.text = str(running)
-		_popup("THE SOUR POT: +%d" % res["pot_win"], _cell_center(Vector2i(1, 0)), GOLD, 44)
+		_popup("THE SOUR POT: +%d" % res["pot_win"], _pot_at(-26.0), GOLD, 40, true)
 		sfx.play("jackpot", 0.7)
 		_rain("moneybag", 30)
 		_marquee.party(5.0)
 		var pct := int(round(res["pot_share"] * 100.0))
 		if pct < 100:
-			_popup("(YOUR SHARE: %d%%. BET MORE, COWARD)" % pct, _cell_center(Vector2i(1, 2)), TEXT, 22)
+			_popup("(YOUR SHARE: %d%%. BET MORE, COWARD)" % pct, _pot_at(34.0), TEXT, 20, true)
 			_say("[color=#ffd23f]THE SOUR POT![/color] +%d. You got %d%% of it because you bet small. The rest stays in the pot for the next idiot." % [res["pot_win"], pct])
 		else:
 			_say("[color=#ffd23f]THE SOUR POT! ALL OF IT![/color] +%d" % res["pot_win"])
 		_refresh_top()
 	if res["pot_drop"] > 0:
+		_trick("pot")
 		await _wait(0.4)
 		_pot_hold = -1
 		running += res["pot_drop"]
@@ -813,11 +1272,11 @@ func _pull() -> void:
 		if dpct < 100:
 			_explain("pot_share", "YOUR SHARE: at your max bet you win the whole jackpot, smaller bets win a slice. You bet %d of a possible %d, so you got %d%%. The rest stays in for next time." % [res["bet"], TLMachine.BETS[m.max_bet_index()], dpct],
 				func() -> Rect2: return _pot_label.get_parent().get_global_rect())
-			_popup("YOUR SHARE %d%%: +%d" % [dpct, res["pot_drop"]], _cell_center(Vector2i(1, 1)), GOLD, 40)
-			_popup(TLJokes.pick("pot_rest"), _cell_center(Vector2i(1, 2)), TEXT, 22)
+			_popup("YOUR SHARE %d%%: +%d" % [dpct, res["pot_drop"]], _pot_at(-26.0), GOLD, 38, true)
+			_popup(TLJokes.pick("pot_rest"), _pot_at(34.0), TEXT, 20, true)
 			_say("[color=#ffd23f]THE SOUR POT DROPPED[/color] at %d. Your share (%d%%, because of your bet): [color=#6ee7a0]+%d[/color]. %s" % [res["pot_drop_full"], dpct, res["pot_drop"], TLJokes.pick("pot_rest_say")])
 		else:
-			_popup("ALL OF IT: +%d" % res["pot_drop"], _cell_center(Vector2i(1, 1)), GOLD, 44)
+			_popup("ALL OF IT: +%d" % res["pot_drop"], _pot_at(-26.0), GOLD, 40, true)
 			_say("[color=#ffd23f]THE SOUR POT DROPPED[/color] and you bet the max: [color=#6ee7a0]+%d[/color], all of it." % res["pot_drop"])
 		_refresh_top()
 	if res["pig"] > 0:
@@ -864,11 +1323,14 @@ func _pull() -> void:
 		await _announce(("RE-FLUSH! +%d FREE SPINS" if again else "FLUSH FRENZY! %d FREE SPINS, WINS x2") % res["frenzy"], Color("6ec8ff"))
 		_say("[color=#6ec8ff]A toilet on every reel: FLUSH FRENZY.[/color] %d free spins at bet %d, every win doubled." % [res["frenzy"], m.free_bet])
 	if res["pity_spins"] > 0:
+		_trick("pity")
 		sfx.play("cry", 1.3)
 		_set_mode("pity")
 		await _announce("METER FULL: %d FREE SPINS. THE MACHINE PITIES YOU" % res["pity_spins"], Color("c9b6ff"))
 		_say("[color=#c9b6ff]The free spin meter is full: %d FREE SPINS.[/color] (This is how they get you.)" % res["pity_spins"])
 	if res["rank_up"] >= 0:
+		_punch(_rank_label, 1.5)
+		_handle_nudge()
 		_explain("rank_up", "NEW RANK: you can bet up to %d now. Ranks go up with everything you BET, not what you win. A promotion pays nothing; it opens bigger bets and, at some ranks, a new game (top right)." % TLMachine.BETS[m.max_bet_index()],
 			func() -> Rect2: return _rank_label.get_global_rect())
 		sfx.play("jackpot", 1.2)
@@ -892,6 +1354,7 @@ func _pull() -> void:
 	_refresh()
 	_save()
 	busy = false
+	_bet_btns_update()  # _refresh() above ran while still busy and switched them off (owner: "it doesn't let me bet more than 1", on the phone)
 	if res["total"] > 0 and not auto and m.free_spins == 0 and m.credits >= res["total"]:
 		_gamble_offer = res["total"]
 		_gamble_btn.text = "GAMBLE\n%d\nx2 or 0" % _gamble_offer
@@ -927,6 +1390,8 @@ func _play_step(events: Array, lines: Array, mult: float, chain: int, running: i
 		if AFTER_SOUND.has(e["kind"]):
 			get_tree().create_timer(0.35).timeout.connect(sfx.play.bind(AFTER_SOUND[e["kind"]], 1.3))
 		await _gag(e, changed)
+		if _react_rows.has(e["kind"]):
+			_fold_peek("react")
 		_light(_react_rows.get(e["kind"]))
 		_show_grid(e["grid"])
 		_boing(changed)
@@ -944,28 +1409,52 @@ func _play_step(events: Array, lines: Array, mult: float, chain: int, running: i
 			_popup("+%d" % e["coins"], _cell_center(e["cells"][0]) + Vector2(0, 46), GREEN, 26)
 		_say(said)
 		_win_label.text = str(running)
+	# THE PILE-UP (owner, 2026-12-11, option A, Balatro's way): all of this tumble's paying lines
+	# light up; then every symbol that makes them dings in turn (faster and higher as it goes) and
+	# adds its share to ONE pile on the MULTIPLIER card; the multiplier lands once, and the total
+	# slams into WIN. Each tumble's slam is bigger than the last.
+	var paying: Array = []
 	for l in lines:
-		await _wait(0.4)
-		_lit_lines.append(l)
-		_lines_layer.queue_redraw()
-		var mid: Vector2i = TLMachine.LINES[l["line"]][1]
 		if l["kind"] == "lemon2":
-			_popup(TLJokes.pick("lemon2"), _cell_center(mid), Color("fff176"), 34)
+			await _wait(0.4)
+			_lit_lines.append(l)
+			_lines_layer.queue_redraw()
+			var lm: Vector2i = TLMachine.LINES[l["line"]][1]
+			_popup(TLJokes.pick("lemon2"), _cell_center(lm), Color("fff176"), 34)
 			sfx.play("lemon")
 			sfx.play("squirt", 1.2)
 			_screen_flash(Color("fff176"), 0.45)
 			_shake(5.0)
 			_say("Two lemons. They pay [b]nothing[/b]. Loudly. Some juice got in your eye.")
 			continue
-		running += l["coins"]
-		_win_label.text = str(running)
+		paying.append(l)
+	if paying.is_empty():
+		return running
+	await _wait(0.3)
+	for l in paying:
+		_lit_lines.append(l)
 		_pulse_line(l["line"])
+	_lines_layer.queue_redraw()
+	sfx.play("tick", 0.9 + 0.1 * chain)
+	var boost_x := mult * chain
+	var pile := _pile_open(chain)
+	var total := 0
+	var big_hit := false
+	for l in paying:
+		var multiplied: bool = boost_x > 1.001 and l.has("x")
+		var base := int(round(l["coins"] / boost_x)) if multiplied else int(l["coins"])
+		total += int(l["coins"])
 		if _pay_rows.has(l["symbol"]):
+			_fold_peek("pay")
 			_light(_pay_rows[l["symbol"]]["box"])
-		var big: bool = l["kind"] == "jackpot"
-		_popup((TLJokes.pick("lemon3") + " +%d" if big else "+%d") % l["coins"], _cell_center(mid), GOLD if big else GREEN, 50 if big else 34)
-		sfx.play("jackpot" if big or l["coins"] >= 25 else "win")
-		if big:
+		await _score_symbols(l, base, pile)
+		_score_step += 1
+		var mid: Vector2i = TLMachine.LINES[l["line"]][1]
+		if l["kind"] == "jackpot":
+			big_hit = true
+			await _hit_stop()
+			_popup(TLJokes.pick("lemon3") + " +%d" % l["coins"], _cell_center(mid), GOLD, 50)
+			sfx.play("jackpot")
 			_shake(22.0)
 			_screen_flash(Color("fff176"), 0.6)
 			_rain("lemon", 40)
@@ -978,6 +1467,17 @@ func _play_step(events: Array, lines: Array, mult: float, chain: int, running: i
 		if chain > 1:
 			boost += " [color=#ffd23f](CHAIN x%d)[/color]" % chain
 		_say("Line %d: %s %s, [color=#6ee7a0]+%d[/color]%s" % [l["line"] + 1, "two" if l.get("pair", false) else "three", TLSymbols.title(l["symbol"]), l["coins"], boost])
+	var x := float(total) / maxi(m.bet(), 1)
+	if x >= 25.0 and not big_hit:
+		await _hit_stop()
+	await _pile_close(pile, total)
+	running += total
+	_win_label.text = str(running)
+	# the slam: it grows with the win and with every tumble of the chain
+	_shake(clampf(3.0 + 3.0 * (chain - 1) + x * 0.2, 3.0, 24.0))
+	sfx.play("jackpot" if x >= 25.0 or big_hit else "win", minf(1.0 + 0.1 * (chain - 1), 1.7))
+	if chain >= 2:
+		_screen_flash(GOLD, minf(0.1 * chain, 0.4))
 	return running
 
 
@@ -1099,7 +1599,9 @@ func _bag_play(res: Dictionary) -> int:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.add_child(bar)
 	_bag_bits.append(bar)
-	var lab := _label(bar, "", 18, Color("ff8fb1"))
+	var lab := _rich(bar, "", 18, Color("ff8fb1"))  # rich: its keys show as keycaps
+	lab.autowrap_mode = TextServer.AUTOWRAP_OFF
+	lab.fit_content = false
 	lab.size = bar.size
 	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1115,7 +1617,7 @@ func _bag_play(res: Dictionary) -> int:
 	var said: Array = []
 	var shown := 0
 	for i in bag["opened"]:
-		lab.text = "PICK A POCKET (CLICK, KEYS 1-9 OR SPACE)   ·   FOUND: %d" % found
+		lab.text = "[center]%s[/center]" % _keys(("PICK A POCKET: CLICK, (1-9) OR SPACE" if not _touch else "PICK A POCKET: TAP ONE") + "   ·   FOUND: %d" % found)
 		var cell := await _bag_wait_pick()
 		var it: Array = bag["items"][i]
 		_bag_open[cell] = true
@@ -1148,8 +1650,9 @@ func _bag_play(res: Dictionary) -> int:
 			sfx.play("jackpot", 1.1)
 			_shake(6.0)
 			_rain("coin", 20)
-		_popup("%s +%d" % [String(it[2]).to_upper(), int(it[1]) * b], _cell_center(cell), GREEN if int(it[1]) < 10 else GOLD, 26 if int(it[1]) < 10 else 32)
-	lab.text = "HANDBAG CLOSED   ·   FOUND: %d" % found
+		if x >= 10:  # small finds are named inside their own pocket; only the big ones get a shout
+			_popup("%s +%d" % [String(it[2]).to_upper(), int(it[1]) * b], _cell_center(cell), GOLD, 32)
+	lab.text = "[center]HANDBAG CLOSED   ·   FOUND: %d[/center]" % found
 	sfx.play("thunk", 0.8)  # snapped shut
 	await _wait(0.6)
 	# what else was in there (the rest, in the pockets you didn't open)
@@ -1228,7 +1731,9 @@ func _bag_reveal(cell: Vector2i, it: Array, b: int, mine: bool) -> void:
 			n.queue_free()
 	var bg: ColorRect = _cell_bg[cell.x][cell.y]
 	var tooth: bool = it[0] == "tooth"
-	bg.color = (Color("ffd9d9") if tooth else Color("fff3c4")) if mine else BAG_LEATHER.darkened(0.15)  # missed: still in the bag
+	# an opened pocket shows the reel's own parchment (teeth: a sore pink), not a glowing white box
+	# (owner, 2026-12-11: no boxes that shout behind the icon); missed: still in the bag
+	bg.color = (Color("d9a99c") if tooth else REEL) if mine else BAG_LEATHER.darkened(0.15)
 	var tr: TextureRect = _cells[cell.x][cell.y]
 	_shown[cell.x][cell.y] = &"blank"
 	tr.texture = TLArt.tex(String(it[0]), 112)
@@ -1239,6 +1744,8 @@ func _bag_reveal(cell: Vector2i, it: Array, b: int, mine: bool) -> void:
 		_boing([cell])
 	var v := "TEETH" if tooth else "+%d" % (int(it[1]) * b)
 	_bag_text(cell, v, 24 if mine else 18, (RED if tooth else GOLD) if mine else Color("e0cdb8"), Vector2(0, CELL * 0.5 - 18))
+	if mine and not tooth:  # what it is, written in its own pocket (not floating over the others)
+		_bag_text(cell, String(it[2]).to_upper(), 12, TEXT, Vector2(0, -CELL * 0.5 + 14))
 
 
 ## A label on a pocket, under the CRT glass (it bends with the reels).
@@ -1260,11 +1767,13 @@ func _bag_text(cell: Vector2i, text: String, size: int, col: Color, off: Vector2
 ## Click a reel (or 1, 2, 3) to move it down one notch; Space or the lever when you're done. Above
 ## each reel: what comes in if you nudge it. On AUTO or TURBO, or after 30 s, the butler nudges.
 func _nudge_play(land: Dictionary) -> void:
+	_trick("nudge")
 	var n: int = land["nudges"]
 	await _wait(0.2)
 	sfx.play("ding", 1.0)
 	sfx.play("ding", 1.5, -4.0)
-	_say("[color=#ffd23f]Butler:[/color] %s [color=#ffd23f]%s:[/color] click a reel (or 1, 2, 3) to move it down one. Space when you're done." % [TLJokes.pick("nudge_offer"), _many(n, "nudge").to_upper()])
+	_say("[color=#ffd23f]Butler:[/color] %s [color=#ffd23f]%s:[/color] %s" % [TLJokes.pick("nudge_offer"), _many(n, "nudge").to_upper(),
+		"click a reel (or 1, 2, 3) to move it down one. Space when you're done." if not _touch else "tap a reel to move it down one. SPIN (or the lever) when you're done."])
 	var bar := ColorRect.new()
 	bar.color = Color("1c1608")
 	bar.position = Vector2(66, 166)
@@ -1279,7 +1788,9 @@ func _nudge_play(land: Dictionary) -> void:
 	left.position = Vector2(10, 0)
 	left.size = Vector2(118, 34)
 	left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var right := _label(bar, "SPACE: DONE", 15, Color(1, 1, 1, 0.7))
+	var right := _rich(bar, "[right]%s[/right]" % _keys("SPACE: DONE" if not _touch else "SPIN: DONE"), 15, Color(1, 1, 1, 0.7))
+	right.autowrap_mode = TextServer.AUTOWRAP_OFF
+	right.fit_content = false
 	right.position = Vector2(552, 0)
 	right.size = Vector2(112, 34)
 	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1287,7 +1798,9 @@ func _nudge_play(land: Dictionary) -> void:
 	_nudge_peeks = []
 	for c in 3:
 		var x := GRID_POS.x - bar.position.x + c * CELL + CELL * 0.5
-		var key := _label(bar, "%d ▼" % (c + 1), 15, Color(1, 1, 1, 0.75))
+		var key := _rich(bar, "[right]%s[/right]" % _keys("(key %d) ▼" % (c + 1) if not _touch else "▼"), 15, Color(1, 1, 1, 0.75))  # the reel's key, as a keycap
+		key.autowrap_mode = TextServer.AUTOWRAP_OFF
+		key.fit_content = false
 		key.position = Vector2(x - 58, 0)
 		key.size = Vector2(40, 34)
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1477,6 +1990,8 @@ func _spin_reels(landed: Array, held: Vector2i, near_miss := false) -> void:
 		_spin_layers[c].visible = true
 		for r in 3:
 			_cell_bg[c][r].visible = Vector2i(c, r) == held
+			if Vector2i(c, r) == held:
+				(_cell_bg[c][r] as ColorRect).color.a = 0.0  # the reel spins on behind the held symbol
 		for icon in _spin_icons[c]:
 			_set_spin_icon(icon, c)
 	var t := 0.0
@@ -1514,12 +2029,14 @@ func _spin_reels(landed: Array, held: Vector2i, near_miss := false) -> void:
 				for r in 3:
 					var cbg: ColorRect = _cell_bg[c][r]
 					cbg.visible = true
+					cbg.color = REEL
 					_set_cell(Vector2i(c, r), landed[c][r])
 					if Vector2i(c, r) != held:
 						var tr: TextureRect = _cells[c][r]
 						tr.position.y = ICON_POS.y - 34
 						tr.create_tween().tween_property(tr, "position:y", ICON_POS.y, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				sfx.play("clunk", 1.0 + 0.08 * c)
+				_shake(2.0 + c)
 				if c == 2 and near_miss:
 					_peek_lemon()
 				if c == 1 and tease and not teased:
@@ -1604,7 +2121,7 @@ func _peek_lemon() -> void:
 func _set_spin_icon(icon: TextureRect, c: int) -> void:
 	var strip: Array = m.strips[c]
 	var id: StringName = strip[_rng.randi_range(0, strip.size() - 1)]
-	icon.texture = TLArt.tex(String(id), 112) if id != &"blank" else null
+	icon.texture = TLArt.sticker(String(id), 112) if id != &"blank" else null
 
 
 ## Do reels 1 and 2 already show two of a big symbol on some line (Grandma counts)?
@@ -1627,6 +2144,8 @@ func _rollup(from: int, to: int, x: int, bet := 1) -> void:
 	_rolling = true
 	_rollup_skip = false
 	var dur := clampf(0.3 + x * 0.05, 0.35, 4.0) * (0.35 if turbo else 1.0)
+	if x >= 10:
+		_win_fire(dur + 1.2, x)
 	if x >= 5:
 		for i in mini(x, 14):
 			get_tree().create_timer(i * 0.06).timeout.connect(_coin_to_meter)
@@ -1681,7 +2200,7 @@ func _coin_to_meter() -> void:
 ## A fountain of `icon`s from under the reels, inside the tube.
 func _coin_emitter(icon: String, amount: int, px: int) -> CPUParticles2D:
 	var p := CPUParticles2D.new()
-	p.texture = TLArt.tex(icon, px)
+	p.texture = TLArt.sticker(icon, px)
 	p.amount = amount
 	p.lifetime = 1.7
 	p.emitting = false
@@ -1915,6 +2434,9 @@ func _celebrate(total: int, bet: int, free := false) -> void:
 		elif x >= 5:
 			size = 38
 			_tube_party(0, 0.7)
+		if x >= 2 and x < 15:
+			_shake(clampf(2.0 + x * 0.8, 2.0, 12.0))  # the shake grows with the win
+		_swirl_boost = maxf(_swirl_boost, clampf(x / 6.0, 0.0, 6.0))
 		var ws: Array = TLJokes.POPUPS["win_streak"]
 		if _win_streak >= 2:
 			_popup(ws[mini(_win_streak, ws.size() - 1)], _pull_btn.position + Vector2(_pull_btn.size.x * 0.5, -20), GOLD, 26)
@@ -1959,8 +2481,9 @@ func _announce(text: String, col: Color) -> void:
 
 ## The mystery pigeon flies over the reels and poops coins on you.
 func _pigeon_flyby(amount: int) -> void:
+	_trick("pigeon")
 	var p := TextureRect.new()
-	p.texture = TLArt.tex("pigeon", 96)
+	p.texture = TLArt.sticker("pigeon", 96)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size = Vector2(96, 96)
 	p.flip_h = true
@@ -2099,11 +2622,11 @@ func _grandma_offer() -> void:
 		return
 	var wait := m.pension_wait(int(Time.get_unix_time_from_system()))
 	if m.can_borrow():
-		_grandma_btn.text = "Borrow %d from Grandma (C)" % m.loan_size()
+		_grandma_btn.text = "Borrow %d from Grandma" % m.loan_size()
 		_grandma_btn.disabled = false
 		_grandma_note.text = "IOU %d of %d. She takes half of every win until it's paid back." % [m.ious.size() + 1, TLMachine.MAX_IOUS]
 	elif wait == 0:
-		_grandma_btn.text = "Grandma's pension: take 100 (C)"
+		_grandma_btn.text = "Grandma's pension: take 100"
 		_grandma_btn.disabled = false
 		_grandma_note.text = "Her IOU book is full (3). But her pension is in: 100, no IOU."
 	else:
@@ -2141,9 +2664,11 @@ func _show_broke() -> void:
 	_grandma_btn = _button(row, "", _insert_coin)
 	_grandma_btn.custom_minimum_size = Vector2(330, 50)
 	TLCabinet.style_button(_grandma_btn, Color("1f9e45"), 17)
-	var quit := _button(row, "Quit (Esc)", _to_menu)
+	_keycap(_grandma_btn, "C")
+	var quit := _button(row, "Quit", _to_menu)
 	quit.custom_minimum_size = Vector2(150, 50)
 	TLCabinet.style_button(quit, Color("4a4560"), 17)
+	_keycap(quit, "ESC")
 	_grandma_offer()
 	_over.visible = true
 	_over_fit()
@@ -2151,10 +2676,11 @@ func _show_broke() -> void:
 
 ## The only way out when the money is real.
 func _broke_leave(box: VBoxContainer) -> void:
-	var leave := _button(box, "Walk away (Esc)", _to_menu)
+	var leave := _button(box, "Walk away", _to_menu)
 	leave.custom_minimum_size = Vector2(240, 50)
 	leave.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	TLCabinet.style_button(leave, Color("4a4560"), 17)
+	_keycap(leave, "ESC")
 	_over.visible = true
 	_over_fit()
 
@@ -2176,6 +2702,7 @@ func _gamble_open() -> void:
 	_coach.visible = false
 	_gamble_offer = 0
 	_gamble_btn.visible = false
+	_trick("gamble")
 	shown_coins = m.credits
 	_refresh()
 	sfx.play("ratchet", 0.8)
@@ -2200,21 +2727,23 @@ func _gamble_round(msg: String, reveal := -1, won := false) -> void:
 	row.add_theme_constant_override("separation", 60)
 	box.add_child(row)
 	for side in 2:
-		var b := _button(row, "LID %d (%s)" % [side + 1, "Left" if side == 0 else "Right"], _gamble_pick.bind(side))
+		var b := _button(row, "LID %d" % (side + 1), _gamble_pick.bind(side))
+		_keycap(b, "← 1" if side == 0 else "→ 2")
 		var icon := "toilet"
 		if reveal >= 0:
 			icon = "lemon" if (side == reveal) == won else "poop"
-		b.icon = TLArt.tex(icon, 96)
+		b.icon = TLArt.sticker(icon, 96)
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.custom_minimum_size = Vector2(170, 150)
 		TLCabinet.style_button(b, Color("2e6fd8"), 16)
 		b.disabled = reveal >= 0
 	if m.at_stake > 0:
-		var c := _button(box, "COLLECT %d (C / Space)" % m.at_stake, _gamble_collect)
+		var c := _button(box, "COLLECT %d" % m.at_stake, _gamble_collect)
 		TLCabinet.style_button(c, Color("1f9e45"), 20)
 		c.custom_minimum_size = Vector2(0, 50)
 		c.disabled = reveal >= 0
+		_keycap(c, "C · SPACE")
 
 
 func _gamble_pick(side: int) -> void:
@@ -2283,12 +2812,12 @@ func _switch_game(id: String) -> void:
 	if busy or _gamble.visible or _over.visible or id == m.game:
 		return
 	if not m.game_unlocked(id):
-		_popup(TLJokes.GAME_TEASE.get(id, "LOCKED"), _cell_center(Vector2i(1, 1)), DIM, 22)
+		_popup(TLJokes.GAME_TEASE.get(id, "LOCKED"), _tab_at(id), TEXT, 20, true)
 		sfx.play("honk", 1.4)
 		_say("[color=#a99bbf]Locked.[/color] Reach rank [b]%s[/b] to play it." % TLMachine.RANKS[TLMachine.GAMES[id]["rank"]][1])
 		return
 	if m.free_spins > 0:
-		_popup("FINISH YOUR FREE SPINS FIRST", _cell_center(Vector2i(1, 1)), DIM, 22)
+		_popup("FINISH YOUR FREE SPINS FIRST", _tab_at(id), TEXT, 20, true)
 		return
 	if not m.set_game(id):
 		return
@@ -2299,6 +2828,8 @@ func _switch_game(id: String) -> void:
 	sfx.play("slide")
 	_marquee.set_title(TLMachine.GAMES[id]["title"], GAME_NEON[id])
 	_marquee.party(1.5)
+	_wipe_show(GAME_COL[id], GAME_NEON[id])
+	_prebake_stickers()  # the new game's reels
 	_set_mode("")
 	_fill_tables()
 	_refresh()
@@ -2317,7 +2848,7 @@ func _fill_tables() -> void:
 		var vip := TLMachine.NUDGE_GAMES.has(m.game)
 		(_lines_chip.get_child(_lines_chip.get_child_count() - 1) as Label).text = "  5 LINES · NUDGES" if vip else "  5 PAYLINES"
 		_tip(_lines_chip, ["5 PAYLINES + NUDGES" if vip else "5 PAYLINES", "%s%s" % [LINES_TIP,
-			" LEMONS VIP: after a spin with no win, the butler sometimes offers 1 or 2 NUDGES: click a reel (or 1, 2, 3) to move it down one. The symbol shown above it comes in." if vip else ""]])
+			" LEMONS VIP: after a spin with no win, the butler sometimes offers 1 or 2 NUDGES: %s The symbol shown above it comes in." % ("click a reel (or 1, 2, 3) to move it down one." if not _touch else "tap a reel to move it down one.") if vip else ""]])
 	for ch in _pay_grid.get_children():
 		_pay_grid.remove_child(ch)
 		ch.queue_free()
@@ -2376,7 +2907,7 @@ func _wheel_play(res: Dictionary) -> void:
 	_marquee.party(4.0)
 	_say("[color=#ffd23f]A bell on every reel: BONUS WHEEL (of misfortune).[/color] (The bell finally did something.)")
 	for seg in res["wheel"]:
-		_wheel_prompt.text = "SPACE OR CLICK: SPIN THE WHEEL"
+		_wheel_prompt.text = "[center]%s[/center]" % _keys("SPACE OR CLICK: SPIN THE WHEEL" if not _touch else "TAP: SPIN THE WHEEL", true)
 		_wheel_waiting = true
 		_wheel_go = false
 		var t := 0.0
@@ -2384,7 +2915,7 @@ func _wheel_play(res: Dictionary) -> void:
 			t += get_process_delta_time()
 			await get_tree().process_frame
 		_wheel_waiting = false
-		_wheel_prompt.text = TLJokes.WHEEL_SPINNING.pick_random()
+		_wheel_prompt.text = "[center]%s[/center]" % TLJokes.WHEEL_SPINNING.pick_random()
 		await _wheel.spin_to(seg, 2.0 if turbo else 3.8, _wheel_ending(seg))
 		var x: int = TLMachine.WHEEL[seg][0]
 		var at := _wheel_box.get_global_rect().get_center()
@@ -2392,22 +2923,22 @@ func _wheel_play(res: Dictionary) -> void:
 		_spill(RED if x == 0 else GOLD, 0.35 if x == 0 else 0.6 + 0.6 * minf(x, 50.0) / 50.0, 2.0)
 		match x:
 			-2:
-				_wheel_prompt.text = "SPIN AGAIN!"
+				_wheel_prompt.text = "[center]%s[/center]" % "SPIN AGAIN!"
 				sfx.play("bell", 1.3)
 				_popup("SPIN AGAIN!", at, GOLD, 40)
 			-1:
-				_wheel_prompt.text = "FREE SPINS!"
+				_wheel_prompt.text = "[center]%s[/center]" % "FREE SPINS!"
 				sfx.play("flush")
 				_popup("5 FREE SPINS, WINS x2!", at, Color("6ec8ff"), 36)
 				_say("[color=#6ec8ff]The wheel gave you 5 free spins (wins x2).[/color]")
 			0:
-				_wheel_prompt.text = "GRANDMA TAKES IT"
+				_wheel_prompt.text = "[center]%s[/center]" % "GRANDMA TAKES IT"
 				sfx.play("trombone", 0.8)
 				_emoji_fly("grandma", at, Vector2(0, -160), Color.WHITE, 2.0)
 				_popup("GRANDMA TAKES IT", at, Color("c9b6ff"), 36)
 				_say("[color=#c9b6ff]%s[/color]" % TLJokes.GRANDMA_TAKES.pick_random())
 			_:
-				_wheel_prompt.text = "x%d!" % x
+				_wheel_prompt.text = "[center]%s[/center]" % "x%d!" % x
 				sfx.play("jackpot")
 				_rain("coin", 20 + x)
 				_popup("+%d" % (x * res["bet"]), at, GOLD, 54)
@@ -2491,9 +3022,11 @@ func _event_visuals(kind: String) -> void:
 			_marquee.set_title(TLMachine.GAMES[m.game]["title"], GAME_NEON[m.game])
 		return
 	var info: Array = TLJokes.EVENT_INFO[kind]
-	_explain("event", "THE MACHINE IS HAVING A DAY: now and then something happens for a few spins. Now: %s %s. Hover the badge any time to see what it does." % [info[0].to_lower().capitalize(), info[1]],
+	_explain("event", "THE MACHINE IS HAVING A DAY: now and then something happens for a few spins. Now: %s %s. %s" % [info[0].to_lower().capitalize(), info[1],
+		"Hover the badge any time to see what it does." if not _touch else "Hold a finger on the badge any time to see what it does."],
 		func() -> Rect2: return _event_badge.get_global_rect())
 	_event_badge.visible = true
+	_trick("happen")
 	_event_badge.text = "  %s  ·  %s  " % [info[0], "LAST SPIN" if m.event_left == 0 else ("1 MORE SPIN" if m.event_left == 1 else "%d MORE SPINS" % m.event_left)]
 	_ticker_fit()
 	if kind == "inspector" and _marquee.title != "VENDING MACHINE":
@@ -2527,7 +3060,8 @@ func _milestones() -> void:
 		var now := int(m.get(ms[0]))
 		if int(_ms_prev.get(ms[0], now)) < int(ms[1]) and now >= int(ms[1]):
 			_say("[color=#ff7ac8]%s[/color]" % ms[2])
-			_popup("MILESTONE!", _pull_btn.get_global_rect().get_center() + Vector2(0, -70), Color("ff7ac8"), 26)
+			var lg := _happened.get_global_rect()
+			_popup("MILESTONE!", Vector2(lg.get_center().x, lg.position.y + 24), Color("ff7ac8"), 26, true)
 			sfx.play("bell", 1.5)
 	var minutes := int((Time.get_ticks_msec() - _session_start) / 60000.0)
 	for at in TLJokes.MINUTES:
@@ -2543,6 +3077,9 @@ func _refresh_gauges() -> void:
 		_fever.note = "HURRY!\nx%.2f" % m.fever_mult()
 	var full := m.pity_full()
 	_due.value = float(m.pity) / full
+	if m.pity > _due_last:
+		_punch(_due, 0.35)  # a jolt: one more losing spin in the meter
+	_due_last = m.pity
 	_due.note = "%d / %d\n%s" % [m.pity, full, "IT'S DUE!!" if m.pity >= full - 2 else ("beginner luck" if m.beginner() else "losing spins")]
 	_due.blink = m.pity >= full - 2
 
@@ -2562,20 +3099,53 @@ func _set_cell(cell: Vector2i, id: StringName) -> void:
 	tr.rotation = 0.0
 	tr.scale = Vector2.ONE
 	tr.modulate = Color.WHITE
+	if tr.material is ShaderMaterial:
+		(tr.material as ShaderMaterial).set_shader_parameter("burn", 0.0)
 	tr.texture = TLArt.tex(String(id), 112) if id != &"blank" else null
 	_tip(tr, [TLSymbols.title(id).to_upper(), TLSymbols.desc(id)])
+
+
+## The cell shown as held: the player's pick, until the reels have landed with it (it's used up then).
+func _hold_cell() -> Vector2i:
+	return TLMachine.NO_CELL if _hold_spent and busy else m.hold
+
+
+## The held symbol stayed put for this spin; now it lets go (the pin lifts off, the gold fades), so it
+## doesn't look held for the next spin too.
+func _release_hold(cell: Vector2i) -> void:
+	_hold_spent = true
+	if cell == TLMachine.NO_CELL:
+		return
+	var pin: TextureRect = _pins[cell.x][cell.y]
+	var bg: ColorRect = _cell_bg[cell.x][cell.y]
+	var y0 := pin.position.y
+	var tw := create_tween().set_parallel()
+	tw.tween_property(pin, "position:y", y0 - 18.0, 0.3)
+	tw.tween_property(pin, "modulate:a", 0.0, 0.3)
+	var frame: Panel = _frames[cell.x][cell.y]
+	tw.tween_property(bg, "color", REEL, 0.3)
+	tw.tween_property(frame, "modulate:a", 0.0, 0.3)
+	tw.chain().tween_callback(func() -> void:
+		frame.visible = false
+		frame.modulate.a = 1.0
+		pin.visible = false
+		pin.modulate = Color.WHITE
+		pin.position.y = y0)
 
 
 func _cell_center(cell: Vector2i) -> Vector2:
 	return GRID_POS + Vector2(cell) * CELL + Vector2(CELL, CELL) * 0.5
 
 
+## A symbol lights up in `col`: a glow around the symbol itself, never its box (owner, 2026-12-11:
+## no coloured squares behind the icons).
 func _flash(cells: Array, col: Color) -> void:
 	for cell in cells:
-		var bg: ColorRect = _cell_bg[cell.x][cell.y]
-		bg.color = col
+		var mat := (_cells[cell.x][cell.y] as TextureRect).material as ShaderMaterial
+		if mat == null:
+			continue
 		var tw := create_tween()
-		tw.tween_property(bg, "color", HOLD_BG if cell == m.hold else REEL, 0.5 * (0.35 if turbo else 1.0))
+		tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("flash", Color(col, v)), 1.0, 0.0, 0.7 * (0.35 if turbo else 1.0))
 
 
 const POP_LANES: Array[float] = [0.16, 0.5, 0.84]  # caption lanes, as a share of the glass height
@@ -2648,7 +3218,9 @@ func _pop_lane(want_y: float, x0: float, x1: float) -> int:
 	return take
 
 
-func _popup(text: String, at: Vector2, col: Color, size: int) -> void:
+## `by_source`: the caption belongs to something off the reels (a display, a tab, the piggy): it
+## stays at `at`, wherever that is, never pulled onto the glass.
+func _popup(text: String, at: Vector2, col: Color, size: int, by_source := false) -> void:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
@@ -2662,7 +3234,7 @@ func _popup(text: String, at: Vector2, col: Color, size: int) -> void:
 	holder.add_child(l)
 	l.reset_size()
 	var glass := Rect2(GRID_POS, Vector2(CELL * 3, CELL * 3))
-	if glass.grow_individual(130, 40, 130, 40).has_point(at):
+	if not by_source and glass.grow_individual(130, 40, 130, 40).has_point(at):
 		# A caption about the reels: it stays on the glass, in one of 3 lanes, never on another
 		# caption or on the banner. Too wide? It shrinks to fit.
 		while l.size.x > glass.size.x - 16 and size > 14:
@@ -2676,7 +3248,9 @@ func _popup(text: String, at: Vector2, col: Color, size: int) -> void:
 	else:
 		# a caption by a button or a display: kept on the cabinet, never off the screen
 		holder.position = at - l.size * 0.5
-		holder.position.x = clampf(holder.position.x, 36.0, 768.0 - l.size.x)
+		var shift := PANEL_SHIFT * _panel_t  # the screen's edges, in the machine's terms
+		var right := get_viewport_rect().size.x - _off.x - 12.0 - shift if by_source else 768.0
+		holder.position.x = clampf(holder.position.x, 36.0 if not by_source else 12.0 - shift - _off.x, right - l.size.x)
 	l.pivot_offset = l.size * 0.5
 	l.scale = Vector2(0.4, 0.4)
 	l.rotation = _rng.randf_range(-0.12, 0.12)
@@ -2691,6 +3265,15 @@ func _popup(text: String, at: Vector2, col: Color, size: int) -> void:
 
 func _shake(power: float) -> void:
 	power *= _fx * _fx
+	if power >= 10.0:  # the stickers flap (taped at the top)
+		for st in _stickers:
+			if not st.has_meta("rot0"):
+				st.set_meta("rot0", st.rotation)
+			st.pivot_offset = Vector2(st.size.x * 0.5, 0.0)
+			var r0: float = st.get_meta("rot0")
+			var ft := st.create_tween()
+			ft.tween_property(st, "rotation", r0 + _rng.randf_range(-0.22, 0.22) * minf(power / 20.0, 1.5), 0.06)
+			ft.tween_property(st, "rotation", r0, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	var tw := create_tween()
 	for i in 6:
 		var p := power * (1.0 - i / 6.0)
@@ -2722,10 +3305,15 @@ func _gag(e: Dictionary, changed: Array) -> void:
 	if kind == "clown":
 		_stand_clear()  # the grid turns: her reel isn't a reel any more
 		# Every cell slides to where the quarter turn puts it, (c, r) -> (2 - r, c), spinning as it goes.
+		# Only the symbols travel: the cells' boxes go see-through for the turn (owner, 2026-12-11: the
+		# sliding parchment boxes overlapped and cut the symbols off), then get their colours back.
 		var tw := create_tween().set_parallel()
+		var cols := {}
 		for c in 3:
 			for r in 3:
 				var bg: ColorRect = _cell_bg[c][r]
+				cols[bg] = bg.color
+				bg.color.a = 0.0
 				tw.tween_property(bg, "position", GRID_POS + Vector2((2 - r) * CELL + 3, c * CELL), 0.5 * k).set_trans(Tween.TRANS_BACK)
 				var tr: TextureRect = _cells[c][r]
 				tw.tween_property(tr, "rotation", TAU, 0.5 * k)
@@ -2733,6 +3321,7 @@ func _gag(e: Dictionary, changed: Array) -> void:
 		for c in 3:
 			for r in 3:
 				_cell_bg[c][r].position = GRID_POS + Vector2(c * CELL + 3, r * CELL)
+				_cell_bg[c][r].color = cols[_cell_bg[c][r]]
 		return
 	if kind == "fart":
 		_screen_flash(Color("7fbf3f"), 0.35)
@@ -2765,12 +3354,26 @@ func _gag(e: Dictionary, changed: Array) -> void:
 				tw.tween_property(tr, "rotation", TAU * 3, 0.4 * k)
 				tw.tween_property(tr, "scale", Vector2(0.05, 0.05), 0.4 * k).set_ease(Tween.EASE_IN)
 			"fart", "sneeze":
+				# blown OUT of the screen: lift it above the CRT glass first, or the glass draws the part
+				# still inside bent and shifted and the symbol shows a hard cut at the screen's edge
+				tr.reparent(_popups)
 				tw.tween_property(tr, "position", tr.position + Vector2(_rng.randf_range(-200, 200), -420), 0.45 * k).set_ease(Tween.EASE_IN)
 				tw.tween_property(tr, "rotation", _rng.randf_range(-8.0, 8.0), 0.45 * k)
 			"boom", "fire":
-				tw.tween_property(tr, "scale", Vector2(2.2, 2.2), 0.25 * k)
-				tw.tween_property(tr, "modulate", Color(3, 1, 0.5, 0), 0.25 * k)
+				# burns away from the edges in, with a glowing rim (calm mode: a quick fade)
+				var mat := tr.material as ShaderMaterial
+				tw.tween_property(tr, "scale", Vector2(1.15, 1.15), 0.45 * k)
+				if mat != null and _fx > 0.5:
+					tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("burn", v), 0.0, 1.0, 0.45 * k)
+				else:
+					tw.tween_property(tr, "modulate:a", 0.0, 0.25 * k)
 	await tw.finished
+	for cell in gone:
+		var tr: TextureRect = _cells[cell.x][cell.y]
+		if tr.get_parent() != _cell_bg[cell.x][cell.y]:
+			tr.modulate.a = 0.0  # gone: junk refills the hole and resets it
+			tr.reparent(_cell_bg[cell.x][cell.y])
+			tr.position = ICON_POS
 
 
 ## GRANDMA STANDS UP: she stretches to the height of her reel (her back cracks), then the whole reel
@@ -2780,7 +3383,7 @@ func _stand_up(e: Dictionary) -> void:
 	var at: Vector2i = e["cells"][0]
 	var c := at.x
 	var tall := TextureRect.new()
-	tall.texture = TLArt.tex("grandma", 160)
+	tall.texture = TLArt.sticker("grandma", 160)
 	tall.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tall.stretch_mode = TextureRect.STRETCH_SCALE  # stretched, not scaled: she's taller, not bigger
 	tall.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2851,7 +3454,7 @@ func _screen_flash(col: Color, alpha: float) -> void:
 ## An emoji that pops out and flies along `vel` (pixels over its life), fading.
 func _emoji_fly(icon: String, at: Vector2, vel: Vector2, tint: Color, grow := 1.0) -> void:
 	var t := TextureRect.new()
-	t.texture = TLArt.tex(icon, 64)
+	t.texture = TLArt.tex(icon, 64) if EFFECT_GLYPHS.has(icon) else TLArt.sticker(icon, 64)
 	t.modulate = tint
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.size = Vector2(64, 64)
@@ -2870,8 +3473,8 @@ func _emoji_fly(icon: String, at: Vector2, vel: Vector2, tint: Color, grow := 1.
 func _rain(icon: String, count: int) -> void:
 	for i in int(count * _fx * _fx):
 		var t := TextureRect.new()
-		var px := _rng.randi_range(36, 72)
-		t.texture = TLArt.tex(icon, px)
+		var px := _rng.randi_range(6, 12) * 6  # a few sizes only: each sticker size is baked once
+		t.texture = TLArt.tex(icon, px) if EFFECT_GLYPHS.has(icon) else TLArt.sticker(icon, px)
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.size = Vector2(px, px)
 		t.pivot_offset = Vector2(px, px) * 0.5
@@ -2898,6 +3501,8 @@ func _wait(seconds: float) -> void:
 
 
 func _say(bbcode: String) -> void:
+	var plain := RegEx.create_from_string("\\[[^\\]]*\\]").sub(bbcode, "", true)  # (the ticker: no keycaps)
+	bbcode = _keys(bbcode)
 	_log.append_text(bbcode + "\n")
 	var e := RichTextLabel.new()
 	e.bbcode_enabled = true
@@ -2907,12 +3512,14 @@ func _say(bbcode: String) -> void:
 	e.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for f in ["normal_font_size", "bold_font_size", "italics_font_size"]:
 		e.add_theme_font_size_override(f, 14)
+	_cap_pad(e)
 	e.set_meta("spin", _spin_no)
 	e.set_meta("born", Engine.get_process_frames())
 	e.append_text(bbcode)
 	_feed.add_child(e)
+	e.self_modulate = Color(1.7, 1.55, 1.0)  # a new line arrives bright, then settles
+	e.create_tween().tween_property(e, "self_modulate", Color.WHITE, 0.6)
 	_feed_trim.call_deferred()
-	var plain := RegEx.create_from_string("\\[[^\\]]*\\]").sub(bbcode, "", true)
 	_ticker.text = plain.to_upper()
 	_ticker.reset_size()
 	_ticker.position.x = _ticker_box.size.x
@@ -2938,12 +3545,13 @@ func _draw_lines() -> void:
 		var a := _cell_center(pts[0]) - GRID_POS
 		var b := _cell_center(pts[2]) - GRID_POS
 		var dir := (b - a).normalized()
-		_lines_layer.draw_line(a - dir * 60, b + dir * 60, Color(col, 0.85), 8.0)
+		_lines_layer.draw_line(a - dir * 61, b + dir * 61, Color(0.12, 0.06, 0.05, 0.8), 13.0)  # dark edge: reads on bright paper
+		_lines_layer.draw_line(a - dir * 60, b + dir * 60, Color(col, 0.9), 8.0)
 
 
 func draw_marker(p: Vector2, col: Color, on: bool, font: Font, n: int) -> void:
 	if on:
-		_lines_layer.draw_circle(p, 19.0, Color(col, 0.35))
+		TLCabinet.soft_circle(_lines_layer, p, 26.0, Color(col, 0.6))
 	_lines_layer.draw_circle(p, 13.0, col)
 	_lines_layer.draw_circle(p, 13.0, Color.BLACK, false, 2.0)
 	_lines_layer.draw_string(font, p + Vector2(-5, 6), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.BLACK)
@@ -2955,11 +3563,12 @@ func _refresh() -> void:
 	for c in 3:
 		for r in 3:
 			var cell := Vector2i(c, r)
-			(_pins[c][r] as TextureRect).visible = cell == m.hold
+			(_pins[c][r] as TextureRect).visible = cell == _hold_cell()
 			(_pins[c][r] as TextureRect).modulate = Color.WHITE
 			var bg: ColorRect = _cell_bg[c][r]
 			if not busy:
-				bg.color = HOLD_BG if cell == m.hold else REEL
+				bg.color = REEL
+			(_frames[c][r] as Panel).visible = cell == _hold_cell()
 	_pull_btn.disabled = not m.can_spin()
 	_pull_btn.text = "FREE SPIN" if m.free_spins > 0 else "SPIN"
 	_refresh_gauges()
@@ -2975,7 +3584,11 @@ func _refresh() -> void:
 	if r < TLMachine.RANKS.size() - 1:
 		var lo: int = TLMachine.RANKS[r][0]
 		var hi: int = TLMachine.RANKS[r + 1][0]
-		_rank_bar.value = 100.0 * (m.total_wagered - lo) / float(hi - lo)
+		var want := 100.0 * (m.total_wagered - lo) / float(hi - lo)
+		if want > _rank_bar.value and want - _rank_bar.value < 60.0:
+			_rank_bar.create_tween().tween_property(_rank_bar, "value", want, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		else:
+			_rank_bar.value = want
 		var opens := ""
 		for gid in TLMachine.GAMES:
 			if int(TLMachine.GAMES[gid]["rank"]) == r + 1:
@@ -2987,10 +3600,17 @@ func _refresh() -> void:
 	var pay_bet := m.free_bet if m.free_spins > 0 else m.bet()
 	for id in _pay_rows:
 		(_pay_rows[id]["coins"] as Label).text = str(TLSymbols.pay3(id) * pay_bet)
+	if _feat_rows.has("nudge"):
+		(_feat_rows["nudge"] as Control).visible = m.game in TLMachine.NUDGE_GAMES
 	_coach_update()
 	_auto_btn.text = "AUTO: ON" if auto else "AUTO"
 	if _turbo_btn:
 		_turbo_btn.set_pressed_no_signal(turbo)  # on = pushed in and lit
+	_bet_btns_update()
+
+
+## BET -, BET + and MAX BET work whenever the machine is idle and you're not on free spins.
+func _bet_btns_update() -> void:
 	for b in _bet_btns:
 		(b as Button).disabled = busy or m.free_spins > 0
 
@@ -3061,6 +3681,28 @@ func _tip_owner() -> Control:
 
 
 func _tip_tick(delta: float) -> void:
+	if Engine.has_meta("tl_no_hover"):
+		return  # a test that mustn't depend on where the real mouse happens to be
+	if _touch:  # a finger held still shows the tip of what's under it
+		if _finger_down and not _hold_fired:
+			_hold_t += delta
+			if _hold_t >= HOLD_TIP:
+				_hold_fired = true
+				var o := _tip_owner()
+				for ov: Control in [_help, _history, _over, _gamble, _book, _menu]:
+					if ov != null and ov.visible and o != null and not ov.is_ancestor_of(o):
+						o = null
+				if o != null and not busy:
+					_tip_show(o)
+					_tip_for = o
+					_swallow_release = true
+					var held := get_viewport().gui_get_hovered_control()
+					while held != null and not held is BaseButton and held != o:
+						held = held.get_parent() as Control
+					if held is BaseButton and not (held as BaseButton).disabled:
+						(held as BaseButton).disabled = true  # a button forgets a press when switched off...
+						(held as BaseButton).disabled = false  # ...so lifting the finger presses nothing
+		return
 	var c := _tip_owner() if _tip_armed and not busy else null  # no tips while the reels run (a symbol's tip would go stale)
 	for o: Control in [_help, _history, _over, _gamble, _book]:  # an open screen covers the tips under it
 		if o != null and o.visible and c != null and not o.is_ancestor_of(c):
@@ -3091,13 +3733,14 @@ func _tip_show(c: Control) -> void:
 		body = String(t)
 	if body == "" and title == "":
 		return
-	_tip_title.text = title
+	_tip_title.text = _keys(title)
 	_tip_title.visible = title != ""
 	_coach.visible = false
-	_tip_body.text = body
-	var font := _tip_body.get_theme_font("font")
+	_tip_body.text = _keys(body)
+	var font := _tip_body.get_theme_font("normal_font")
+	var caps := 14.0 * (_keys(body + title).count("[bgcolor") as float)  # each keycap is a little wider than its letters
 	var w := maxf(font.get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x,
-		_tip_title.get_theme_font("font").get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+		font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + caps
 	_tip_body.custom_minimum_size.x = clampf(w + 2.0, 120.0, TIP_W)
 	_tip_body.size = Vector2(_tip_body.custom_minimum_size.x, 0)
 	_tip_box.modulate.a = 0.0
@@ -3112,14 +3755,16 @@ func _tip_place(c: Control) -> void:
 		return
 	_tip_box.size = Vector2.ZERO
 	_tip_box.reset_size()
-	var r := c.get_global_rect()
+	var xf := c.get_global_transform_with_canvas()  # where it is on the SCREEN (the machine may have slid)
+	var r := Rect2(xf.origin, c.size * xf.get_scale())
 	var sz := _tip_box.get_combined_minimum_size()
 	var pos := Vector2(r.get_center().x - sz.x * 0.5, r.end.y + 8)
-	if pos.y + sz.y > 712.0:
+	var vp := get_viewport_rect().size
+	if pos.y + sz.y > vp.y - 8.0:
 		pos.y = r.position.y - sz.y - 8  # no room below: above
-	pos.x = clampf(pos.x, 8.0, 1272.0 - sz.x)
-	pos.y = clampf(pos.y, 8.0, 712.0 - sz.y)
-	_tip_box.position = pos
+	pos.x = clampf(pos.x, 8.0, vp.x - 8.0 - sz.x)
+	pos.y = clampf(pos.y, 8.0, vp.y - 8.0 - sz.y)
+	_tip_box.position = pos - _off  # its layer sits with the picture
 
 
 func _pot_pct() -> int:
@@ -3233,7 +3878,7 @@ func _book_fill() -> void:
 		ch.queue_free()
 	var bk := m.book
 	_label(box, "GRANDMA'S NOTEBOOK", 30, Color("7a1422"))
-	_label(box, "Everything you've done at this machine, written down plainly. She never forgets. (N closes)", 14, INK_FAINT)
+	_rich(box, _keys("Everything you've done at this machine, written down plainly. She never forgets. " + ("(N) closes." if not _touch else "Tap outside to close."), true), 14, INK_FAINT)
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 36)
 	box.add_child(cols)
@@ -3427,11 +4072,15 @@ func _pig_feed(res: Dictionary) -> void:
 	c.size = Vector2(18, 18)
 	c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.position = _pig_box.position + Vector2(18, -22)
+	var a := (_bet_label.get_parent() as Control).get_global_rect().get_center() - _stage.global_position
+	var b := _pig_box.position + Vector2(26, 6)
+	var top := Vector2(lerpf(a.x, b.x, 0.5), minf(a.y, b.y) - 90.0)
+	c.position = a
 	_stage.add_child(c)
-	var tw := c.create_tween()
-	tw.tween_property(c, "position:y", _pig_box.position.y + 10, 0.22).set_ease(Tween.EASE_IN)
+	var tw := c.create_tween()  # 4% of the bet arcs over into the pig
+	tw.tween_method(func(t: float) -> void: c.position = a.lerp(top, t).lerp(top.lerp(b, t), t), 0.0, 1.0, 0.45).set_ease(Tween.EASE_IN)
 	tw.tween_callback(c.queue_free)
+	tw.tween_callback(func() -> void: _punch(_pig_label, 0.5))
 	if not _pig_busy:
 		var w := _pig_icon.create_tween()
 		w.tween_interval(0.2)
@@ -3443,6 +4092,7 @@ func _pig_feed(res: Dictionary) -> void:
 ## The pig MUST break: it shakes, cracks, and everything in it flies out. Then Grandma buys a new one.
 func _pig_break(amount: int, bet: int) -> void:
 	_pig_busy = true
+	_trick("pig")
 	var at := _pig_box.get_global_rect().get_center() + Vector2(-26, -10)
 	_pig_note.text = "CRACK..."
 	var sh := _pig_icon.create_tween()
@@ -3464,8 +4114,9 @@ func _pig_break(amount: int, bet: int) -> void:
 	if big:
 		_shake(6.0)
 		_marquee.party(2.5)
-	_popup("GRANDMA'S PIGGY BANK: +%d" % amount, _cell_center(Vector2i(1, 1)), Color("ff8fb1"), 38 if big else 32)
-	_popup(TLJokes.pick("pig_break"), _cell_center(Vector2i(1, 2)), TEXT, 22)
+	var pig_top := _pig_box.get_global_rect()
+	_popup("PIGGY BANK +%d" % amount, Vector2(pig_top.get_center().x + 60, pig_top.position.y - 54), Color("ff8fb1"), 34 if big else 30, true)
+	_popup(TLJokes.pick("pig_break"), Vector2(pig_top.get_center().x + 60, pig_top.position.y - 20), TEXT, 20, true)
 	_say("[color=#ff8fb1]GRANDMA'S PIGGY BANK BROKE:[/color] [color=#6ee7a0]+%d[/color], everything 4%% of your bets put in since the last one. %s" % [amount, TLJokes.pick("pig_say")])
 	_explain("pig_break", "THE PIGGY BANK: 4%% of every bet goes in, and it must break within %d spins. When it does, you get all of it. Then a new pig starts from zero." % TLMachine.PIG_MAX,
 		func() -> Rect2: return _pig_box.get_global_rect())
@@ -3517,6 +4168,7 @@ func _icon(parent: Node, id: StringName, px: int) -> TextureRect:
 ## special rules as icon chips (the full sentence is in each chip's tooltip).
 func _build_paytable(parent: Node) -> void:
 	var card := _card(parent, "PAYTABLE", "3 in a line, at your bet")
+	_make_foldable(card, "pay", "what pays  ·  " + ("click" if not _touch else "tap"))
 	_pay_grid = GridContainer.new()
 	_pay_grid.columns = 5
 	_pay_grid.add_theme_constant_override("h_separation", 4)
@@ -3595,6 +4247,7 @@ func _draw_mini_lines(c: Control) -> void:
 ## What touching symbols do, as icons and a few words. Each row lights up when it happens.
 func _build_reactions(parent: Node) -> void:
 	var card := _card(parent, "SYMBOL REACTIONS", "when they touch")
+	_make_foldable(card, "react", "who hates whom  ·  " + ("click" if not _touch else "tap"))
 	_react_grid = GridContainer.new()
 	_react_grid.columns = 2
 	_react_grid.add_theme_constant_override("h_separation", 8)
@@ -3629,10 +4282,15 @@ func _light(c: Variant) -> void:
 	var ctrl: Control = c
 	ctrl.modulate = Color(2.2, 2.0, 0.9)
 	ctrl.create_tween().tween_property(ctrl, "modulate", Color.WHITE, 1.2)
+	_punch(ctrl, 0.8)  # and it jumps, so the eye finds it
 
 
 ## A key label in the corner of a button, so every control says its shortcut.
 func _crt_update() -> void:
+	(_screen_fx.material as ShaderMaterial).set_shader_parameter("amt", 1.0 if _fx > 0.5 else 0.45)
+	for col in _cell_mats:
+		for mat in col:
+			(mat as ShaderMaterial).set_shader_parameter("amt", 1.0 if _fx > 0.5 else 0.3)
 	var mat := _crt.material as ShaderMaterial
 	mat.set_shader_parameter("strength", 1.0 if _fx > 0.5 else 0.5)
 	mat.set_shader_parameter("flicker", 1.0 if _fx > 0.5 else 0.0)
@@ -3644,6 +4302,8 @@ func _toggle_turbo() -> void:
 
 
 func _keycap(b: Button, key: String) -> void:
+	if _touch:
+		return  # no keyboard: no key badges
 	var l := Label.new()
 	l.text = key
 	l.add_theme_font_size_override("font_size", 10)
@@ -3657,7 +4317,9 @@ func _keycap(b: Button, key: String) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(l)
 	l.reset_size()
-	l.position = Vector2(b.size.x - l.size.x - 7, 5)
+	var place := func() -> void: l.position = Vector2(b.size.x - l.size.x - 7, 5)
+	place.call()
+	b.resized.connect(place)
 
 
 ## First-time hints: one at a time, pointing at the thing, gone once you've done it.
@@ -3676,17 +4338,17 @@ func _coach_update() -> void:
 		_explain_now = _explain_q.pop_front()
 		_seen[_explain_now["key"]] = true
 		_explain_t = 9.0
-		_log.append_text("[color=#fff176]HOW IT WORKS:[/color] %s\n" % _explain_now["text"])
+		_log.append_text("[color=#fff176]HOW IT WORKS:[/color] %s\n" % _keys(_explain_now["text"]))
 	if free and not _explain_now.is_empty():
 		text = _explain_now["text"]
 		target = (_explain_now["at"] as Callable).call()
 	elif free and quiet:
 		match _coach_step:
 			0:
-				text = "PRESS SPACE TO SPIN\n(or yank the lever. it likes that)"
+				text = "PRESS SPACE TO SPIN\n(or yank the lever. it likes that)" if not _touch else "TAP SPIN\n(or yank the lever. it likes that)"
 				target = _pull_btn.get_global_rect()
 			1:
-				text = "CLICK A SYMBOL TO HOLD IT\nit stays put for the next spin"
+				text = ("CLICK" if not _touch else "TAP") + " A SYMBOL TO HOLD IT\nit stays put for the next spin"
 				target = _cell_bg[1][0].get_global_rect()
 			2:
 				if _gamble_btn.visible:
@@ -3699,6 +4361,7 @@ func _coach_update() -> void:
 	_coach.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if explaining else TextServer.AUTOWRAP_OFF
 	_coach.custom_minimum_size.x = 320.0 if explaining else 0.0
 	_coach.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if explaining else HORIZONTAL_ALIGNMENT_CENTER
+	text = _keys(text, true)
 	if _coach.text != text:
 		_coach.text = text
 		_coach.size = Vector2.ZERO
@@ -3724,10 +4387,15 @@ func _build() -> void:
 	var room := Shader.new()
 	room.code = TLCabinet.ROOM_SHADER
 	var room_mat := ShaderMaterial.new()
+	_room_mat = room_mat
 	room_mat.shader = room
 	room_mat.set_shader_parameter("wall", BG)
 	bg.material = room_mat
-	add_child(bg)
+	_room_bg = bg
+	var bgl := CanvasLayer.new()  # the wall stays put when the machine slides
+	bgl.layer = -1
+	add_child(bgl)
+	bgl.add_child(bg)
 	_head_mats.append(room_mat)
 	_stage = Control.new()
 	_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -3738,6 +4406,8 @@ func _build() -> void:
 	# Depth is faked with light: one ceiling light from the top left, shadows down-right.
 	var sign_slab := TLCabinet.slab(_stage, Rect2(856, 6, 418, 708), Color("1e1729"), {"pad": 16.0, "rim": Color("4a4058"),
 		"rim_w": 6.0, "radius": 14.0, "bevel": 4.0, "gloss": 0.5, "shadow": 16.0})  # the paytable sign on the wall
+	_sign = sign_slab
+	_sign_x0 = sign_slab.position.x
 	_side_wall = TLCabinet.SideWall.new()
 	_side_wall.size = Vector2(1280, 720)
 	_stage.add_child(_side_wall)
@@ -3769,7 +4439,7 @@ func _build() -> void:
 		return ["JACKPOT (the Sour Pot)", "Every bet adds a little to it. 3 lemons in a line win it, and it must drop before it reaches %d anyway. At your max bet you win all of it; smaller bets win a slice (right now %d%%)." % [int(m.pot_cap()), _pot_pct()]])
 	_tip(_coins_label.get_parent(), func() -> Array:
 		if wallet != null:
-			return [_currency(), "Your money: the same money you carry outside. Every spin takes your bet straight out of it; every win goes straight in. Walk away any time (Esc)."]
+			return [_currency(), "Your money: the same money you carry outside. Every spin takes your bet straight out of it; every win goes straight in. Walk away any time (MENU)."]
 		return ["CREDITS", "Your money. Every spin costs your bet. Fake money, real feelings." + ("" if m.owed() == 0 else " You owe Grandma %d." % m.owed())])
 	_tip(_bet_label.get_parent(), func() -> Array:
 		return ["BET", ("Free spins keep the bet they started with (%d)." % m.free_bet) if m.free_spins > 0 else
@@ -3850,6 +4520,16 @@ func _build() -> void:
 			cbg.mouse_entered.connect(_on_cell_hover.bind(cell, true))
 			cbg.mouse_exited.connect(_on_cell_hover.bind(cell, false))
 			_stage.add_child(cbg)
+			# the drum's light, BEHIND the symbol (owner: "lets try behind"): the paper curves and
+			# darkens, the symbols stay full colour on top of it
+			var shade := ColorRect.new()
+			var sm := ShaderMaterial.new()
+			sm.shader = _drum_shader()
+			sm.set_shader_parameter("row", float(r))
+			shade.material = sm
+			shade.size = cbg.size
+			shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cbg.add_child(shade)
 			var tr := TextureRect.new()
 			tr.position = ICON_POS
 			tr.size = Vector2(ICON, ICON)
@@ -3857,6 +4537,38 @@ func _build() -> void:
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.mouse_filter = Control.MOUSE_FILTER_PASS
 			tr.pivot_offset = tr.size * 0.5
+			var sway := ShaderMaterial.new()
+			sway.shader = _sway_shader()
+			sway.set_shader_parameter("phase", float(c * 3 + r) * 2.17)
+			sway.set_shader_parameter("half_size", tr.size * 0.5)
+			sway.set_shader_parameter("hover", 0.0)
+			sway.set_shader_parameter("held", 0.0)
+			sway.set_shader_parameter("burn", 0.0)
+			sway.set_shader_parameter("outline", 1.0)
+			sway.set_shader_parameter("flash", Color(1, 0.8, 0.2, 0))  # every symbol: dark outline + light rim (owner)
+			sway.set_shader_parameter("amt", 1.0)
+			sway.set_shader_parameter("aim", Vector2.ZERO)
+			tr.material = sway
+			if _cell_mats.size() <= c:
+				_cell_mats.append([])
+			_cell_mats[c].append(sway)
+			var frame := Panel.new()
+			var fs := StyleBoxFlat.new()
+			fs.bg_color = Color(GOLD, 0.16)
+			fs.border_color = GOLD
+			fs.set_border_width_all(4)
+			fs.set_corner_radius_all(12)
+			fs.shadow_color = Color(GOLD, 0.55)
+			fs.shadow_size = 10
+			frame.add_theme_stylebox_override("panel", fs)
+			frame.position = Vector2(4, 4)
+			frame.size = Vector2(CELL - 14, CELL - 8)
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			frame.visible = false
+			cbg.add_child(frame)  # before the icon: it frames the symbol from behind
+			if _frames.size() <= c:
+				_frames.append([])
+			_frames[c].append(frame)
 			cbg.add_child(tr)
 			var pin := TextureRect.new()
 			pin.texture = TLArt.tex("pin", 36)
@@ -3870,25 +4582,6 @@ func _build() -> void:
 		_cells.append(col_cells)
 		_cell_bg.append(col_bg)
 		_pins.append(col_pins)
-	# the curve of the drums: dark at the top and bottom of each reel
-	var grad := Gradient.new()
-	grad.offsets = PackedFloat32Array([0.0, 0.22, 0.78, 1.0])
-	grad.colors = PackedColorArray([Color(0, 0, 0, 0.38), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.38)])
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	gt.width = 4
-	gt.height = 64
-	for c in 3:
-		var shade := TextureRect.new()
-		shade.texture = gt
-		shade.stretch_mode = TextureRect.STRETCH_SCALE
-		shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		shade.position = GRID_POS + Vector2(c * CELL + 3, 0)
-		shade.size = Vector2(CELL - 6, CELL * 3)
-		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_stage.add_child(shade)
 	_tease_frame = Panel.new()
 	var tfs := StyleBoxFlat.new()
 	tfs.bg_color = Color(0, 0, 0, 0)
@@ -3982,7 +4675,7 @@ func _build() -> void:
 	_fountain = _coin_emitter("coin", 50, 40)
 	_bags = _coin_emitter("moneybag", 12, 56)
 	_waver = TextureRect.new()
-	_waver.texture = TLArt.tex("grandma", 150)
+	_waver.texture = TLArt.sticker("grandma", 150)
 	_waver.size = Vector2(150, 150)
 	_waver.pivot_offset = Vector2(75, 150)
 	_waver.position = Vector2(CELL * 1.5 - 75, CELL * 3)
@@ -3994,16 +4687,27 @@ func _build() -> void:
 	_wheel.size = Vector2(CELL * 3, CELL * 3 - 20)
 	_wheel.ticked.connect(func(sp: float) -> void: sfx.play("peg", 0.9 + minf(sp / 18.0, 0.7)))
 	_wheel_box.add_child(_wheel)
-	_wheel_prompt = Label.new()
-	_wheel_prompt.add_theme_font_size_override("font_size", 20)
-	_wheel_prompt.add_theme_color_override("font_color", GOLD)
+	_wheel_prompt = RichTextLabel.new()  # rich: SPACE shows as a keycap
+	_wheel_prompt.bbcode_enabled = true
+	_wheel_prompt.scroll_active = false
+	_wheel_prompt.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_wheel_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cap_pad(_wheel_prompt)
+	_wheel_prompt.add_theme_font_size_override("normal_font_size", 20)
+	_wheel_prompt.add_theme_color_override("default_color", GOLD)
 	_wheel_prompt.add_theme_color_override("font_outline_color", Color.BLACK)
 	_wheel_prompt.add_theme_constant_override("outline_size", 6)
+	_wheel_prompt.fit_content = true  # (rich text centres its lines only when it sizes itself)
 	_wheel_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_wheel_prompt.position = Vector2(0, CELL * 3 - 6)
 	_wheel_prompt.size = Vector2(CELL * 3 + 28, 30)
 	_wheel_box.add_child(_wheel_prompt)
 	_banner = Label.new()
+	var wsh := Shader.new()
+	wsh.code = WAVE_SHADER
+	_wave_mat = ShaderMaterial.new()
+	_wave_mat.shader = wsh
+	# (no wave on the banner or big captions: owner, 2026-12-11, the main texts stay solid)
 	_banner.position = Vector2(GRID_POS.x - 40, GRID_POS.y + CELL * 1.5 - 42)
 	_banner.size = Vector2(CELL * 3 + 80, 84)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4021,8 +4725,8 @@ func _build() -> void:
 	_stage.add_child(_banner)
 
 	# stickers somebody slapped on it
-	TLCabinet.sticker(_stage, "DO NOT LICK THE REELS", Vector2(38, 452), -9.0, Color("ffe14d"), Color.BLACK)
-	TLCabinet.sticker(_stage, "PLAY RESPONSIBLY (DON'T)", Vector2(46, 486), 5.0, Color("f2f2f2"), Color("c0102a"))  # slapped over the other one
+	_stickers.append(TLCabinet.sticker(_stage, "DO NOT LICK THE REELS", Vector2(38, 452), -9.0, Color("ffe14d"), Color.BLACK))
+	_stickers.append(TLCabinet.sticker(_stage, "PLAY RESPONSIBLY (DON'T)", Vector2(46, 486), 5.0, Color("f2f2f2"), Color("c0102a")))  # slapped over the other one
 	_build_pig()
 	TLCabinet.well(_stage, Rect2(52, 204, 92, 240))
 	TLCabinet.well(_stage, Rect2(658, 204, 92, 240))
@@ -4060,13 +4764,13 @@ func _build() -> void:
 	_stage.add_child(_peek)
 	_stage.move_child(_peek, _crt.get_index())  # under the CRT glass, with the reels
 	var pl := TextureRect.new()
-	pl.texture = TLArt.tex("lemon", 112)
+	pl.texture = TLArt.sticker("lemon", 112)
 	pl.position = Vector2(ICON_POS.x, 0)
 	pl.size = Vector2(ICON, ICON)
 	pl.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pl.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_peek.add_child(pl)
-	TLCabinet.sticker(_stage, "IF IT SMELLS, THAT'S THE BEANS", Vector2(664, 470), -5.0, Color("9be37a"), Color("123a0a"))
+	_stickers.append(TLCabinet.sticker(_stage, "IF IT SMELLS, THAT'S THE BEANS", Vector2(664, 470), -5.0, Color("9be37a"), Color("123a0a")))
 
 	# the lever on the side
 	_lever = TLCabinet.Lever.new()
@@ -4074,9 +4778,7 @@ func _build() -> void:
 	_lever.pulled.connect(_pull)
 	_stage.add_child(_lever)
 
-	# the button deck: a shelf sticking out of the cabinet
-	_side_deck = TLCabinet.Deck.new()
-	_stage.add_child(_side_deck)
+	# (no button deck: the sloped shelf under the buttons swung about with the fake 3D; owner removed it 2026-12-11)
 	var minus := _button(_stage, "BET -", _change_bet.bind(-1))
 	var plus := _button(_stage, "BET +", _change_bet.bind(1))
 	var maxb := _button(_stage, "MAX BET", _max_bet)
@@ -4084,10 +4786,11 @@ func _build() -> void:
 	_pull_btn = _button(_stage, "SPIN", _pull)
 	# the small buttons: turbo and help, so nobody has to guess the keys
 	_turbo_btn = _button(_stage, "TURBO", _toggle_turbo)
-	var help_btn := _button(_stage, "HELP", func() -> void: _help.visible = not _help.visible)
+	var help_btn := _button(_stage, "MENU", _menu_toggle)  # (was HELP: how to play is in the menu, F1 still opens it)
+	_menu_btn = help_btn
 	var deck := [[minus, 80, Color("2e6fd8")], [plus, 80, Color("2e6fd8")], [maxb, 104, Color("c4282d")], [_auto_btn, 88, Color("c98a12")],
-		[_pull_btn, 210, Color("1f9e45")], [_turbo_btn, 66, Color("6a4bb8")], [help_btn, 66, Color("4a4560")]]
-	var x := 40.0
+		[_pull_btn, 188, Color("1f9e45")], [_turbo_btn, 66, Color("6a4bb8")], [help_btn, 66, Color("4a4560")]]
+	var x := 42.0  # the row (720 px) centred in the cabinet (26..778): 16 px each side
 	for d in deck:
 		var b: Button = d[0]
 		b.position = Vector2(x, 652)
@@ -4095,7 +4798,7 @@ func _build() -> void:
 		TLCabinet.style_button(b, d[2], 26 if b == _pull_btn else (13 if d[1] < 80 else 15))
 		x += d[1] + 8
 	_bet_btns = [minus, plus, maxb]
-	for kc in [[minus, "DOWN"], [plus, "UP"], [maxb, "M"], [_auto_btn, "A"], [_pull_btn, "SPACE"]]:
+	for kc in [[minus, "▼"], [plus, "▲"], [maxb, "M"], [_auto_btn, "A"], [_pull_btn, "SPACE"]]:
 		_keycap(kc[0], kc[1])
 	_keycap(_gamble_btn, "G")
 	_keycap(_turbo_btn, "F")
@@ -4103,8 +4806,8 @@ func _build() -> void:
 	_turbo_btn.add_theme_color_override("font_pressed_color", GOLD)
 	_turbo_btn.add_theme_color_override("font_hover_pressed_color", GOLD)
 	_tip(_turbo_btn, ["TURBO (F)", "Faster reels and animations. Gold and pushed in = on."])
-	_keycap(help_btn, "F1")
-	_tip(help_btn, ["HELP (F1)", "How this machine works: the rules, the features, the keys."])
+	_keycap(help_btn, "ESC")
+	_tip(help_btn, ["MENU (Esc)", "How to play, calm effects, Grandma's notebook, everything that happened, walk away. Opening it stops AUTO."])
 	_tip(_pull_btn, ["SPIN (Space)", "Spins the reels for your bet. Press again while they spin to stop them sooner. That doesn't change what you get (skill not included). The lever does the same."])
 	_tip(minus, ["BET - (Down)", "Bet less per spin."])
 	_tip(plus, ["BET + (Up)", "Bet more per spin. Your rank sets the top."])
@@ -4113,6 +4816,7 @@ func _build() -> void:
 
 	# right side: paytable + log
 	var side := VBoxContainer.new()
+	_side = side
 	side.modulate = Color(0.86, 0.85, 0.9)  # quieter than the screen
 	side.position = Vector2(866, 20)  # the sign's inside runs 12..708: equal gaps top and bottom
 	side.size = Vector2(400, 680)
@@ -4125,6 +4829,7 @@ func _build() -> void:
 	for i in TLMachine.GAME_ORDER.size():
 		var id: String = TLMachine.GAME_ORDER[i]
 		var gb := _button(games, GAME_SHORT[id], _switch_game.bind(id))
+		_keycap(gb, str(TLMachine.GAME_ORDER.find(id) + 1))
 		gb.icon = TLArt.tex(TLMachine.GAMES[id]["icon"], 26)
 		gb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		gb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -4162,7 +4867,9 @@ func _build() -> void:
 	_rank_next = _label(rank, "", 12, DIM)
 	_build_paytable(side)
 	_build_reactions(side)
+	_build_tricks(side)
 	var happened := _card(side, "WHAT HAPPENED")
+	_happened = happened.get_parent() as Control
 	happened.get_parent().size_flags_vertical = Control.SIZE_EXPAND_FILL
 	happened.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var head: HBoxContainer = happened.get_child(0)
@@ -4170,7 +4877,7 @@ func _build() -> void:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(gap)
 	var all_btn := Button.new()
-	all_btn.text = "ALL OF IT (L)"
+	all_btn.text = "ALL OF IT"
 	all_btn.flat = true
 	all_btn.focus_mode = Control.FOCUS_NONE
 	all_btn.add_theme_font_size_override("font_size", 12)
@@ -4183,15 +4890,20 @@ func _build() -> void:
 	_tip(all_btn, ["EVERYTHING THAT HAPPENED (L)", "The full log of this session, and your stats."])
 	all_btn.pressed.connect(_toggle_history)
 	var book_btn := all_btn.duplicate(Node.DUPLICATE_GROUPS | Node.DUPLICATE_SCRIPTS) as Button  # not its signal
-	book_btn.text = "NOTEBOOK (N)"
+	book_btn.text = "NOTEBOOK"
 	book_btn.pressed.connect(_toggle_book)
 	_tip(book_btn, ["GRANDMA'S NOTEBOOK (N)", "Your records at this machine: time spent, money bet and lost, longest losing streak, biggest win, how often Grandma stood up. Plain numbers, no gameplay."])
 	head.add_child(book_btn)
-	_label(head, "·", 12, DIM)
+	if not _touch:  # no keyboard: no key badges
+		_cap(head, "N")
+	_label(head, "  ", 12, DIM)
 	head.add_child(all_btn)
+	if not _touch:
+		_cap(head, "L")
 	_feed_clip = Control.new()
 	_feed_clip.clip_contents = true
 	_feed_clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_feed_clip.custom_minimum_size.y = 92  # the log always keeps room for a few lines: cards fold before it goes
 	_feed_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	happened.add_child(_feed_clip)
 	_feed = VBoxContainer.new()
@@ -4201,9 +4913,11 @@ func _build() -> void:
 	_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_feed_clip.add_child(_feed)
 	_feed_clip.resized.connect(_feed_trim)
+	_build_handle()
 
 	_dark = ColorRect.new()
-	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dark.position = -FX_PAD  # wider and taller than the screen: it still covers it when the machine slides, on any screen
+	_dark.size = Vector2(1280, 720) + FX_PAD * 2.0
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh := Shader.new()
 	sh.code = DARK_SHADER
@@ -4213,13 +4927,15 @@ func _build() -> void:
 	_dark.visible = false
 	_stage.add_child(_dark)
 	_focus = ColorRect.new()
-	_focus.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_focus.position = -FX_PAD
+	_focus.size = Vector2(1280, 720) + FX_PAD * 2.0
 	_focus.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fsh := Shader.new()
 	fsh.code = FOCUS_SHADER
 	var fmat := ShaderMaterial.new()
 	fmat.shader = fsh
-	fmat.set_shader_parameter("hole", Vector4(GRID_POS.x - 14, GRID_POS.y - 14, CELL * 3 + 28, CELL * 3 + 28))
+	fmat.set_shader_parameter("px", _focus.size)
+	fmat.set_shader_parameter("hole", Vector4(GRID_POS.x - 14 + FX_PAD.x, GRID_POS.y - 14 + FX_PAD.y, CELL * 3 + 28, CELL * 3 + 28))
 	fmat.set_shader_parameter("amt", 0.0)
 	_focus.material = fmat
 	_stage.add_child(_focus)
@@ -4247,7 +4963,7 @@ func _build() -> void:
 	_granny.visible = false
 	_stage.add_child(_granny)
 	var gran_tex := TextureRect.new()
-	gran_tex.texture = TLArt.tex("grandma", 72)
+	gran_tex.texture = TLArt.sticker("grandma", 72)
 	gran_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_granny.add_child(gran_tex)
 	_granny_says = Label.new()
@@ -4268,9 +4984,13 @@ func _build() -> void:
 	_stage.add_child(_popups)
 
 	# the first-time hint bubble (an arrow points at the thing)
-	_coach = Label.new()
-	_coach.add_theme_font_size_override("font_size", 15)
-	_coach.add_theme_color_override("font_color", Color("1b1426"))
+	_coach = RichTextLabel.new()  # rich text: keys show as keycaps
+	_coach.bbcode_enabled = true
+	_coach.fit_content = true
+	_coach.scroll_active = false
+	_coach.add_theme_font_size_override("normal_font_size", 15)
+	_coach.add_theme_color_override("default_color", Color("1b1426"))
+	_cap_pad(_coach)
 	_coach.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var cst := StyleBoxFlat.new()
 	cst.bg_color = Color("fff176")
@@ -4308,21 +5028,32 @@ func _build() -> void:
 	tv.add_theme_constant_override("separation", 3)
 	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip_box.add_child(tv)
-	_tip_title = _label(tv, "", 15, GOLD)
-	_tip_body = _label(tv, "", 14, TEXT)
-	_tip_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_tip_box)
+	_tip_title = _rich(tv, "", 15, GOLD)
+	_tip_title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_tip_body = _rich(tv, "", 14, TEXT)
+	_tip_layer = CanvasLayer.new()
+	_tip_layer.layer = 8
+	add_child(_tip_layer)
+	_tip_layer.add_child(_tip_box)
 
+	_ui_layer = CanvasLayer.new()
+	_ui_layer.layer = 5
+	add_child(_ui_layer)
 	_flash_rect = ColorRect.new()
 	_flash_rect.color = Color(1, 1, 1, 0)
 	_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_flash_rect)
+	_ui_layer.add_child(_flash_rect)
 	_dim = ColorRect.new()
 	_dim.color = Color(0, 0, 0, 0.7)
 	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dim.visible = false
-	add_child(_dim)
+	_ui_layer.add_child(_dim)
+	_dim.gui_input.connect(func(e: InputEvent) -> void:  # a tap (or click) outside a page closes it
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			for o: Control in [_help, _history, _book, _menu]:
+				if o.visible:
+					o.visible = false)
 	_over = _overlay(Vector2(700, 340))
 	_over.custom_minimum_size.y = 0  # the broke screen fits its words (see _over_fit)
 	_gamble = _overlay(Vector2(640, 430))
@@ -4330,8 +5061,15 @@ func _build() -> void:
 	_build_help()
 	_history = _overlay(Vector2(900, 620))
 	var hb: VBoxContainer = _history.get_child(0)
-	_label(hb, "EVERYTHING THAT HAPPENED  (L closes)", 24, GOLD)
+	var hh := HBoxContainer.new()
+	hh.add_theme_constant_override("separation", 10)
+	hb.add_child(hh)
+	_label(hh, "EVERYTHING THAT HAPPENED", 24, GOLD)
+	var lc := _rich(hh, _keys("(L) closes" if not _touch else "tap outside to close"), 14, DIM)
+	lc.autowrap_mode = TextServer.AUTOWRAP_OFF
+	lc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_log = RichTextLabel.new()
+	_cap_pad(_log)
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
 	_log.custom_minimum_size = Vector2(856, 470)
@@ -4350,6 +5088,381 @@ func _build() -> void:
 	bst.shadow_color = Color(0, 0, 0, 0.5)
 	bst.shadow_size = 12
 	_book.add_theme_stylebox_override("panel", bst)
+	_build_menu()
+	_build_screen_fx()
+
+
+## The screen filter: its own canvas layer, so it lies over everything on the screen.
+func _build_screen_fx() -> void:
+	var wl := CanvasLayer.new()
+	wl.layer = 19
+	add_child(wl)
+	_wipe_layer = wl
+	_wipe = ColorRect.new()
+	_wipe.size = Vector2(1280 + 400, 720)
+	_wipe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wipe.visible = false
+	wl.add_child(_wipe)
+	var cl := CanvasLayer.new()
+	cl.layer = 20
+	add_child(cl)
+	_screen_fx = ColorRect.new()
+	_screen_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_screen_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = SCREEN_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	_screen_fx.material = mat
+	cl.add_child(_screen_fx)
+
+
+var _sway_sh: Shader
+func _sway_shader() -> Shader:
+	if _sway_sh == null:
+		_sway_sh = Shader.new()
+		_sway_sh.code = SWAY_SHADER
+	return _sway_sh
+
+
+## Pointing at a symbol: it grows a little and leans toward the mouse (see SWAY_SHADER).
+func _lean(cell: Vector2i, inside: bool) -> void:
+	var mat: ShaderMaterial = _cell_mats[cell.x][cell.y]
+	if inside:
+		_hover_cell = cell
+	elif _hover_cell == cell:
+		_hover_cell = Vector2i(-1, -1)
+	var from: float = mat.get_shader_parameter("hover")
+	create_tween().tween_method(func(v: float) -> void: mat.set_shader_parameter("hover", v), from, 1.0 if inside else 0.0, 0.15)
+	if not inside:
+		mat.set_shader_parameter("aim", Vector2.ZERO)
+
+
+## Every frame: the pointed-at symbol follows the mouse; a number that changed gets a punch.
+func _juice_tick() -> void:
+	var want: Color = GAME_NEON.get(m.game, GOLD)
+	_room_tint = _room_tint.lerp(want, 1.0 - exp(-get_process_delta_time() * 2.0))
+	_room_mat.set_shader_parameter("tint", _room_tint)
+	var dt := get_process_delta_time()
+	_swirl_phase += dt * 0.06 * (1.0 + _swirl_boost * 3.0 * _fx)
+	_swirl_boost = maxf(0.0, _swirl_boost - dt * 0.7)
+	_room_mat.set_shader_parameter("phase", _swirl_phase)
+	_room_mat.set_shader_parameter("swirl", (1.0 if _fx > 0.5 else 0.4) * (1.0 + 0.25 * minf(_swirl_boost, 3.0)))
+	var g := TLCabinet.gloss(_pull_btn)
+	if g:
+		g.breathe = _idle > 2.5 and not busy and not auto and _fx > 0.5
+	if _hover_cell.x >= 0:
+		var aim := ((get_global_mouse_position() - _cell_center(_hover_cell)) / 70.0).clamp(-Vector2.ONE, Vector2.ONE)
+		(_cell_mats[_hover_cell.x][_hover_cell.y] as ShaderMaterial).set_shader_parameter("aim", aim)
+	for l: Label in [_coins_label, _win_label, _pot_label, _bet_label]:
+		var was: String = _punch_last.get(l, l.text)
+		_punch_last[l] = l.text
+		if was != l.text and l.text != "0" and l.text != "":
+			_punch(l)
+			if l == _win_label and _fx > 0.5:
+				l.scale = Vector2(l.scale.x, 0.55)  # the digits flip over like a counter
+
+
+## A number jumps when it changes, and settles back with a little overshoot.
+func _punch(l: Control, power := 1.0) -> void:
+	if l.has_meta("punch") and (l.get_meta("punch") as Tween).is_running():
+		return
+	l.pivot_offset = l.size * 0.5
+	var k := 1.0 + 0.22 * power * _fx
+	l.scale = Vector2(k, k)
+	l.rotation = _rng.randf_range(-0.05, 0.05) * _fx
+	var tw := l.create_tween().set_parallel()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "rotation", 0.0, 0.22)
+	l.set_meta("punch", tw)
+
+
+## The count-up of one line: its pay (blue) times the multiplier (red), shown on the bar under the
+## displays (one fixed place, never on the reels' captions), then slammed up into WIN.
+## Where a caption about the jackpot goes: on the marquee, right above the JACKPOT display.
+func _pot_at(dy: float) -> Vector2:
+	var r := (_pot_label.get_parent() as Control).get_global_rect()
+	return Vector2(r.get_center().x, r.position.y + dy)
+
+
+## Where a caption about a game tab goes: just under that tab.
+func _tab_at(id: String) -> Vector2:
+	var r := (_game_btns[id] as Control).get_global_rect()
+	return Vector2(r.get_center().x, r.end.y + 16.0)
+
+
+## THE PILE on the MULTIPLIER card (owner: the sum sits by its gauge, things happen where they're
+## about). It opens empty on the gauge; every scoring symbol adds its share to the blue number; then
+## the multiplier factors rise out of the gauge's readout once (fever, plus any named factor: happy
+## hour, frenzy, tumble), the answer appears, and the whole card slams into WIN.
+func _pile_open(chain: int) -> Dictionary:
+	var factors: Array = _mult_parts.duplicate()
+	for f in factors:
+		if f[0] == "fever":
+			_trick("fever")
+		elif f[0] in ["HAPPY HOUR", "POWER CUT"] and _event_badge.visible:  # the sign says its own x2
+			var br := _event_badge.get_global_rect()
+			_popup("×%d" % int(f[1]), Vector2(br.get_center().x, br.end.y + 18.0), GOLD, 28, true)
+			_punch(_event_badge, 1.2)
+	if chain > 1:
+		factors.append(["TUMBLE", float(chain)])
+	var w := 128.0
+	var card := Panel.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pst := StyleBoxFlat.new()
+	pst.bg_color = Color(0.06, 0.03, 0.1, 0.94)
+	pst.border_color = MULT_RED if not factors.is_empty() else PAY_BLUE
+	pst.set_border_width_all(3)
+	pst.set_corner_radius_all(10)
+	pst.shadow_color = Color(pst.border_color, 0.45)
+	pst.shadow_size = 10
+	card.add_theme_stylebox_override("panel", pst)
+	var rows: Array = []  # [label, y]
+	var y := 8.0
+	var mk := func(text: String, col: Color, size: int) -> Label:
+		var l := Label.new()
+		l.text = text
+		l.add_theme_font_size_override("font_size", size)
+		l.add_theme_color_override("font_color", col)
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.add_theme_constant_override("outline_size", 7)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.size = Vector2(w, size + 8)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(l)
+		return l
+	var pay_l: Label = mk.call("0", PAY_BLUE, 30)
+	rows.append([pay_l, y])
+	y += 38.0
+	for f in factors:
+		var v := ("%.2f" % f[1]).rstrip("0").rstrip(".")
+		var fl: Label = mk.call("× " + v, MULT_RED, 28)
+		rows.append([fl, y])
+		y += 34.0
+		if f[0] != "fever":  # the fever part is the gauge itself; the others say what they are
+			var cap: Label = mk.call(String(f[0]), DIM, 12)
+			rows.append([cap, y - 2.0])
+			y += 18.0
+	var rule := ColorRect.new()
+	rule.color = Color(GOLD, 0.7)
+	rule.size = Vector2(w - 28, 2)
+	rule.position = Vector2(14, y + 2)
+	card.add_child(rule)
+	y += 8.0
+	var res_l: Label = mk.call("", GOLD, 30)
+	rows.append([res_l, y])
+	y += 40.0
+	if factors.is_empty():
+		y = 50.0  # no multiplier: just the pile
+	card.size = Vector2(w, y)
+	var gauge := (_fever as Control).get_global_rect()
+	card.position = Vector2(gauge.get_center().x - w * 0.5, clampf(gauge.get_center().y - y * 0.5, gauge.position.y - 6, gauge.end.y - y))
+	card.pivot_offset = card.size * 0.5
+	_popups.add_child(card)
+	for rw in rows:
+		var l: Label = rw[0]
+		l.position = Vector2(0, rw[1])
+		if l != pay_l:
+			l.modulate.a = 0.0
+	rule.modulate.a = 0.0
+	card.scale = Vector2(0.4, 0.4)
+	card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.1 * (0.35 if turbo else 1.0)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_punch(_fever)
+	return {"card": card, "pay": pay_l, "rows": rows, "rule": rule, "res": res_l, "factors": factors.size(), "sum": 0}
+
+
+## A symbol's share lands on the pile: the blue number grows and jumps.
+func _pile_add(p: Dictionary, n: int) -> void:
+	p["sum"] = int(p["sum"]) + n
+	var pay_l: Label = p["pay"]
+	pay_l.text = str(p["sum"])
+	pay_l.pivot_offset = pay_l.size * 0.5
+	pay_l.scale = Vector2(1.35, 1.35)
+	pay_l.create_tween().tween_property(pay_l, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## The multiplier lands once on the pile, the answer appears, and the card slams into WIN.
+func _pile_close(p: Dictionary, total: int) -> void:
+	var k := 0.35 if turbo else 1.0
+	var card: Panel = p["card"]
+	var pay_l: Label = p["pay"]
+	var res_l: Label = p["res"]
+	var rule: ColorRect = p["rule"]
+	res_l.text = "= %d" % total
+	var tw := card.create_tween()
+	tw.tween_interval(0.08 * k)
+	if int(p["factors"]) > 0:
+		for rw in p["rows"]:
+			var l: Label = rw[0]
+			if l == pay_l or l == res_l:
+				continue
+			var y0: float = rw[1]
+			l.position.y = card.size.y  # rises out of the bottom, where the gauge shows its value
+			tw.tween_property(l, "position:y", y0, 0.1 * k).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(l, "modulate:a", 1.0, 0.06 * k)
+			tw.tween_callback(sfx.play.bind("tick", 1.3))
+		tw.tween_property(rule, "modulate:a", 1.0, 0.04 * k)
+		res_l.pivot_offset = res_l.size * 0.5
+		res_l.scale = Vector2(1.8, 1.8)
+		tw.tween_property(res_l, "modulate:a", 1.0, 0.04 * k)
+		tw.parallel().tween_property(res_l, "scale", Vector2.ONE, 0.14 * k).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.25 * k)
+	else:
+		pay_l.add_theme_color_override("font_color", GOLD)  # no multiplier: the pile itself is the win
+		_pile_add(p, 0)
+		tw.tween_interval(0.16 * k)
+	var win_at: Vector2 = (_win_label.get_parent() as Control).get_global_rect().get_center()
+	tw.tween_property(card, "position", win_at - card.size * 0.5, 0.14 * k).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(card, "scale", Vector2(0.35, 0.35), 0.14 * k)
+	tw.parallel().tween_property(card, "modulate:a", 0.0, 0.14 * k)
+	tw.tween_callback(card.queue_free)
+	await tw.finished
+	sfx.play("coin", 1.3 + 0.07 * _score_step)
+
+
+## Balatro-style scoring: each symbol of a paying line counts in turn, left to right: it pops, glows,
+## shows its share of the pay, and plays the next note up (the notes climb through the whole spin).
+## Small wins go quickly; TURBO, AUTO and chains make it quicker still (via _wait).
+func _score_symbols(l: Dictionary, base: int, pile: Dictionary) -> void:
+	var cells: Array = []  # the symbols that make the line: its symbol, or Grandma standing in for it
+	for cell: Vector2i in TLMachine.LINES[l["line"]]:
+		if _shown[cell.x][cell.y] == l["symbol"] or _shown[cell.x][cell.y] == &"grandma":
+			cells.append(cell)
+	if cells.is_empty():
+		cells = TLMachine.LINES[l["line"]].duplicate()
+	var n := cells.size()
+	for i in n:
+		var cell: Vector2i = cells[i]
+		var share := base / n + (1 if i < base % n else 0)
+		var tr: TextureRect = _cells[cell.x][cell.y]
+		tr.pivot_offset = tr.size * 0.5
+		tr.scale = Vector2(1.28, 1.28)
+		tr.create_tween().tween_property(tr, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_flash([cell], GOLD)
+		var step: int = NOTE_STEPS[mini(_note, NOTE_STEPS.size() - 1)]
+		sfx.play("ding", 0.8 * pow(2.0, step / 12.0))
+		_note += 1
+		if share > 0:
+			_float_num(_cell_center(cell) + Vector2(0, -CELL * 0.34), "+%d" % share, PAY_BLUE, 22)
+			_pile_add(pile, share)
+		if _shown[cell.x][cell.y] == &"grandma" and l["symbol"] != &"grandma":
+			_float_num(_cell_center(cell) + Vector2(0, CELL * 0.3), "WILD!", Color("c9b6ff"), 22)  # she says it herself
+		await _wait(maxf(0.035, 0.11 * pow(0.87, _note)))  # faster and faster as the pile grows
+
+
+## A small number that pops out of a symbol and floats up (a symbol's share, a WILD!).
+func _float_num(at: Vector2, text: String, col: Color, size := 20) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 7)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_popups.add_child(l)
+	l.reset_size()
+	l.position = at - l.size * 0.5
+	l.pivot_offset = l.size * 0.5
+	l.scale = Vector2(0.5, 0.5)
+	var k := 0.5 if turbo else 1.0
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.1 * k).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "position:y", l.position.y - 26.0, 0.55 * k)
+	tw.tween_property(l, "modulate:a", 0.0, 0.2 * k)
+	tw.tween_callback(l.queue_free)
+
+
+## A freeze-frame before a big hit: the screen holds its breath for a blink, then everything lands.
+func _hit_stop() -> void:
+	if _fx < 0.5 or turbo:
+		return
+	_screen_flash(Color.WHITE, 0.25)
+	_stage.pivot_offset = Vector2(640, 360)
+	_stage.scale = Vector2(1.015, 1.015)
+	await get_tree().create_timer(0.14).timeout
+	_stage.scale = Vector2.ONE
+
+
+## A big win (x10 and up) sets the WIN display on fire while it counts.
+func _win_fire(secs: float, x: int) -> void:
+	var r: Rect2 = (_win_label.get_parent() as Control).get_global_rect()
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+	g.colors = PackedColorArray([Color(1, 0.8, 0.3, 0.9), Color(1, 0.55, 0.1, 0.85), Color(0.95, 0.2, 0.08, 0.6), Color(0.5, 0.05, 0.1, 0.0)])
+	var dot := GradientTexture2D.new()
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(1.0, 0.5)
+	var dg := Gradient.new()
+	dg.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	dot.gradient = dg
+	dot.width = 32
+	dot.height = 32
+	var p := CPUParticles2D.new()
+	p.texture = dot
+	p.amount = 90 if x < 40 else 150
+	p.lifetime = 0.75
+	p.position = Vector2(r.get_center().x, r.position.y - 14)  # the flames lick up off the box's top edge, never over the number
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(r.size.x * 0.46, 2)
+	p.direction = Vector2(0, -1)
+	p.spread = 12.0
+	p.gravity = Vector2(0, -260)
+	p.initial_velocity_min = 50.0
+	p.initial_velocity_max = 130.0
+	p.scale_amount_min = 0.9
+	p.scale_amount_max = 1.8
+	p.color_ramp = g
+	p.material = CanvasItemMaterial.new()
+	(p.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	p.modulate.a = 0.6 + 0.4 * _fx
+	if is_instance_valid(_fire):
+		_fire.queue_free()
+	_fire = p
+	_stage.add_child(p)  # part of the machine: the power cut darkens it, overlays cover it
+	_stage.move_child(p, _dark.get_index())
+	sfx.play("boom", 0.5, -10.0)
+	# a weak reference: a newer fire may have freed this one before the timers ring
+	var wp: WeakRef = weakref(p)
+	get_tree().create_timer(secs).timeout.connect(func() -> void:
+		var f := wp.get_ref() as CPUParticles2D
+		if f != null:
+			f.emitting = false)
+	get_tree().create_timer(secs + 1.0).timeout.connect(func() -> void:
+		var f := wp.get_ref() as CPUParticles2D
+		if f != null:
+			f.queue_free())
+
+
+## Changing games: a sweep in the new cabinet's colour crosses the screen.
+func _wipe_show(col: Color, neon: Color) -> void:
+	_wipe.color = col
+	_wipe.visible = true
+	_wipe.position = Vector2.ZERO
+	_wipe.modulate = Color.WHITE
+	var edge := ColorRect.new()  # the neon edge leads, the new game shows behind it
+	edge.color = neon
+	edge.size = Vector2(14, get_viewport_rect().size.y)
+	_wipe.add_child(edge)
+	var tw := _wipe.create_tween()
+	tw.tween_property(_wipe, "position:x", get_viewport_rect().size.x + 20.0, 0.42).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func() -> void:
+		_wipe.visible = false
+		edge.queue_free())
+
+
+## A button rises a little under the mouse and squashes when pressed.
+func _lift(b: Control) -> void:
+	var go := func(s: float) -> void:
+		b.pivot_offset = b.size * 0.5
+		b.create_tween().tween_property(b, "scale", Vector2(s, s), 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	b.mouse_entered.connect(func() -> void:
+		if not _touch:
+			go.call(1.05))
+	b.mouse_exited.connect(go.bind(1.0))
+	if b is BaseButton:
+		(b as BaseButton).button_down.connect(go.bind(0.93))
+		(b as BaseButton).button_up.connect(func() -> void: go.call(1.05 if not _touch and b.get_global_rect().has_point(b.get_global_mouse_position()) else 1.0))
 
 
 func _overlay(sz: Vector2) -> PanelContainer:
@@ -4368,12 +5481,12 @@ func _overlay(sz: Vector2) -> PanelContainer:
 	p.add_child(v)
 	p.visible = false
 	p.visibility_changed.connect(_update_dim)
-	add_child(p)
+	_ui_layer.add_child(p)
 	return p
 
 
 func _update_dim() -> void:
-	_dim.visible = _over.visible or _help.visible or (_history != null and _history.visible) or (_gamble != null and _gamble.visible) or (_book != null and _book.visible)
+	_dim.visible = _over.visible or _help.visible or (_history != null and _history.visible) or (_gamble != null and _gamble.visible) or (_book != null and _book.visible) or (_menu != null and _menu.visible)
 	if _dim.visible and _coach != null:
 		_coach.visible = false  # a screen opened: the hint goes at once, not on its next check
 
@@ -4385,9 +5498,9 @@ func _build_help() -> void:
 	box.add_child(head)
 	var title := _label(head, "HOW THIS MACHINE WORKS", 26, GOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var close := _label(head, "F1 or ESC closes", 14, DIM)
-	close.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	close.size_flags_vertical = Control.SIZE_FILL
+	var close := _rich(head, _keys("F1 or ESC closes, or click outside") if not _touch else "tap outside to close", 14, DIM)
+	close.autowrap_mode = TextServer.AUTOWRAP_OFF
+	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 30)
 	box.add_child(cols)
@@ -4396,15 +5509,15 @@ func _build_help() -> void:
 	cols.add_child(left)
 	_label(left, "PLAY", 18, GOLD)
 	for step in [
-		"1.  Pick a bet (Up / Down). Every spin costs it.",
-		"2.  SPIN (Space, or yank the lever).",
+		"1.  Pick a bet (Up / Down). Every spin costs it." if not _touch else "1.  Pick a bet (BET - / BET +). Every spin costs it.",
+		"2.  SPIN (Space, or yank the lever)." if not _touch else "2.  Tap SPIN (or yank the lever). Tap again to stop the reels sooner.",
 		"3.  3 the same in a line pays (paytable). The 5 lines: 3 rows, 2 diagonals. 2 cherries pay your bet back. GRANDMA is WILD.",
 		"4.  JUNK (socks, cans...) fills the reels: 3 of the same pay x1.",
 		"5.  Symbols that touch REACT first (fart, flush, boom...). What they destroy, junk refills.",
-		"6.  Click a symbol to HOLD it for the next spin (not the same spot twice, never Grandma).",
+		("6.  Click" if not _touch else "6.  Tap") + " a symbol to HOLD it for the next spin (not the same spot twice, never Grandma).",
 		"Broke? Grandma lends you money (up to 3 IOUs) and takes half your wins until you pay her back. Then her pension: 100 every 4 hours." if wallet == null else
-		"This is your real money: bets come straight out of it, wins go straight in. Broke is broke. Esc walks away (nothing to cash out)."]:
-		_label(left, step, 15, TEXT, 400)
+		"This is your real money: bets come straight out of it, wins go straight in. Broke is broke. MENU, WALK AWAY leaves (nothing to cash out)."]:
+		_rich(left, _keys(step), 15, TEXT).custom_minimum_size.x = 400
 	var right_col := VBoxContainer.new()
 	right_col.add_theme_constant_override("separation", 8)
 	cols.add_child(right_col)
@@ -4422,7 +5535,7 @@ func _build_help() -> void:
 		["pig", "PIGGY BANK (Grandma's)", "4%% of every bet drops in. It MUST break within %d spins, and then it's all yours." % TLMachine.PIG_MAX],
 		["pin", "FREE SPIN METER (Due-o-meter)", "Losing spins in a row fill it (a win empties it). Full = 3 free spins."],
 		["boom", "MULTIPLIER (Fever)", "Spin without stopping: line wins up to x1.5. Stop for %d s and it resets." % int(FEVER_IDLE)],
-		["poop", "GAMBLE (Double or Poo)", "After a win (G): pick a lid. Lemon doubles it, poo takes it."],
+		["poop", "GAMBLE (Double or Poo)", "After a win (%s): pick a lid. Lemon doubles it, poo takes it." % ("G" if not _touch else "GAMBLE")],
 		["sparkles", "RANKS", "Betting unlocks bigger bets and new games. LEMONS VIP: the butler NUDGES reels."],
 		["coin", "HOLD & SPIN (Grandma's Purse)", "4+ coins: they stick, 3 respins, a new coin resets them. Fill all 9: THE GRAND."],
 		["tooth", "PICK BONUS (Grandma's Handbag)", "Exactly 3 coins: pick pockets, each one pays, until you find her teeth."],
@@ -4453,11 +5566,16 @@ func _build_help() -> void:
 	keys.add_theme_constant_override("h_separation", 8)
 	keys.add_theme_constant_override("v_separation", 6)
 	box.add_child(keys)
-	for k in [["SPACE", "spin / stop"], ["UP DOWN", "bet"], ["M", "max bet"], ["A", "auto spin"], ["F", "turbo"], ["G", "gamble a win"],
-			["CLICK", "hold a symbol"], ["1 2 3 4", "game · VIP nudge"], ["N", "notebook"], ["L", "full log"], ["E", "calm effects"], ["ESC", "save and quit"]]:
+	var keylist := [["SPACE", "spin / stop"], ["▲ ▼", "bet"], ["M", "max bet"], ["A", "auto spin"], ["F", "turbo"], ["G", "gamble a win"],
+			["CLICK", "hold a symbol"], ["1 2 3 4", "game · VIP nudge"], ["N  L", "notebook · log"], ["TAB", "hide the panel"], ["E", "calm effects"], ["ESC", "menu (quit)"]]
+	if _touch:  # what a finger does
+		keys.columns = 3
+		keylist = [["TAP", "spin, buttons, a symbol to hold it"], ["HOLD", "a finger on anything: what it does"], ["MENU", "effects, notebook, log, walk away"],
+			["‹ ›", "the tab by the sign hides the panel"], ["BACK", "the phone's Back opens the menu"], ["SAVES", "after every spin, and when you leave"]]
+	for k in keylist:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		row.custom_minimum_size.x = 191
+		row.custom_minimum_size.x = 191 if not _touch else 395
 		keys.add_child(row)
 		var cap := _label(row, k[0], 13, Color("1b1426"))
 		var st := StyleBoxFlat.new()
@@ -4469,9 +5587,96 @@ func _build_help() -> void:
 		cap.custom_minimum_size.x = 70
 		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_label(row, k[1], 14, TEXT)
-	var foot := _label(box, "Hover anything on the machine to see what it does.   ·   It saves when you quit.   ·   " + (
+	var foot := _label(box, ("Hover anything on the machine to see what it does." if not _touch else "Hold a finger on anything to see what it does.") + "   ·   It saves as you play.   ·   " + (
 		"It's all fake money. Grandma is real." if wallet == null else "It's your real money: 1 on the display = 1 in your pocket."), 13, DIM)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+## Rich text that wraps (used where text may name a key: the key shows as a keycap).
+func _rich(parent: Node, text: String, size: int, col: Color) -> RichTextLabel:
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("normal_font_size", size)
+	l.add_theme_color_override("default_color", col)
+	l.text = text
+	_cap_pad(l)
+	parent.add_child(l)
+	return l
+
+
+## Keycap highlights hug their letters (the default padding spills over the next characters).
+func _cap_pad(l: RichTextLabel) -> void:
+	l.add_theme_constant_override("text_highlight_h_padding", 0)
+	l.add_theme_constant_override("text_highlight_v_padding", 1)
+
+
+## A key on its own, as a small keycap (the look of the help screen's keys).
+func _cap(parent: Node, key: String) -> Label:
+	var l := _label(parent, key, 11, Color("1b1426"))
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("e8e0f5", 0.85)
+	st.set_corner_radius_all(3)
+	st.content_margin_left = 4
+	st.content_margin_right = 4
+	l.add_theme_stylebox_override("normal", st)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+const KEY_WORDS := "Space|SPACE|Tab|TAB|Esc|ESC|F1|Enter|Up|Down|UP|DOWN"
+## Wherever the text names a key, show the key: "(G)", "Space", "Up/Down", "1, 2, 3" become keycaps.
+## `dark` = on a light background (the yellow hints).
+func _keys(text: String, dark := false) -> String:
+	if text == "":
+		return text
+	if _touch:  # no keyboard: bracketed keys go, "click" is a tap
+		var tok := "(?:%s|F[0-9]{1,2}|[A-Z0-9]|key [0-9]|[0-9]-[0-9])" % KEY_WORDS
+		var re := RegEx.create_from_string("\\s*\\(\\s*%s(?:\\s*(?:/|,|·|or)\\s*%s)*\\s*\\)" % [tok, tok])
+		var o := re.sub(text, "", true)
+		for w in [["SPACE spins, Up/Down changes the bet", "SPIN spins, BET - / + change the bet"], ["Up / Down to change it", "BET - / + change it"],
+				["Press again", "Tap again"], ["press it again", "tap it again"], ["Click", "Tap"], ["click", "tap"], ["CLICK", "TAP"]]:
+			o = o.replace(w[0], w[1])
+		return o
+	var cap := func(k: String) -> String:
+		k = {"UP": "▲", "DOWN": "▼"}.get(k.to_upper(), k.to_upper())  # arrow keys show their arrow
+		return ("[bgcolor=#1b1426][color=#fff176]\u00a0%s\u00a0[/color][/bgcolor]" if dark else "[bgcolor=#e8e0f5][color=#1b1426]\u00a0%s\u00a0[/color][/bgcolor]") % k
+	var key := "(?:%s|F[0-9]{1,2}|[A-Z])" % KEY_WORDS
+	var out := text
+	# keys in brackets: (G), (C / Space), (Up / Down): the brackets go, the keys become caps
+	var group := RegEx.create_from_string("\\((%s(?:\\s*(?:/|or|,)\\s*%s)*)\\)" % [key, key])
+	var tok := RegEx.create_from_string(key)
+	for mt in group.search_all(out):
+		var inner := mt.get_string(1)
+		var res := ""
+		var at := 0
+		for t in tok.search_all(inner):
+			res += inner.substr(at, t.get_start() - at) + cap.call(t.get_string())
+			at = t.get_end()
+		res += inner.substr(at)
+		out = out.replace(mt.get_string(), res)
+	# named keys in running text (whole words only; not inside a tag or a cap already made)
+	var word := RegEx.create_from_string("(?<![\\[=/\\w\\x{00a0}])(Up ?/ ?Down|Space|SPACE|Tab|TAB|Esc|ESC|F1)(?![\\w\\]\\x{00a0}])")  # (not "Up", "Enter": ordinary words too)
+	var res2 := ""
+	var at2 := 0
+	for mt in word.search_all(out):
+		var w := mt.get_string(1)
+		var rendered: String = cap.call("UP") + "\u00a0" + cap.call("DOWN") if w.begins_with("Up") and w.length() > 2 else cap.call(w)
+		res2 += out.substr(at2, mt.get_start() - at2) + rendered
+		at2 = mt.get_end()
+	out = res2 + out.substr(at2)
+	# "(key 2)" -> the 2 key; "(1-9)" -> 1 to 9
+	var keyn := RegEx.create_from_string("\\(key ([0-9])\\)")
+	for mt in keyn.search_all(out):
+		out = out.replace(mt.get_string(), cap.call(mt.get_string(1)))
+	out = out.replace("(1-9)", "%s-%s" % [cap.call("1"), cap.call("9")])
+	# reel keys: "1, 2, 3"
+	out = out.replace("1, 2, 3", "%s %s %s" % [cap.call("1"), cap.call("2"), cap.call("3")])
+	return out
 
 
 func _label(parent: Node, text: String, size: int, col: Color, wrap_width := 0) -> Label:
@@ -4493,6 +5698,7 @@ func _button(parent: Node, text: String, on_press: Callable) -> Button:
 	b.pressed.connect(on_press)
 	b.button_down.connect(func() -> void: sfx.play("press", _rng.randf_range(0.95, 1.05)))
 	parent.add_child(b)
+	_lift(b)
 	return b
 
 
@@ -4508,3 +5714,195 @@ func _to_menu() -> void:
 		get_tree().change_scene_to_file(MENU_SCENE)
 	else:
 		get_tree().quit()
+
+
+# ---------------------------------------------------------------- the info panel
+
+## THE MACHINE'S TRICKS: everything the machine does besides paying lines, one row each (the rules
+## in its tip). A row lights up when its trick happens. Folded at first: it's reference.
+func _build_tricks(parent: Node) -> void:
+	var card := _card(parent, "THE MACHINE'S TRICKS", "hover a row for its rule" if not _touch else "hold a row for its rule")
+	_make_foldable(card, "tricks", "8 more  ·  " + ("click" if not _touch else "tap"))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 1)
+	card.add_child(grid)
+	var rows := [
+		["fever", [&"dash"], "NONSTOP: UP TO x1.5", "THE MULTIPLIER: every spin you make without stopping adds +0.05 to your line wins, up to x1.5 (the bar on the left). Stop for %d seconds and it drops back to x1." % int(FEVER_IDLE)],
+		["pity", [&"party"], "LOSING STREAK PAYS", "THE FREE SPIN METER (right of the reels): every losing spin in a row fills it, any win empties it. Full = 3 free spins."],
+		["pig", [&"pig"], "PIGGY BANK", "GRANDMA'S PIGGY BANK: 4%% of every bet drops in. It must break within %d spins, and then all of it is yours." % TLMachine.PIG_MAX],
+		["pot", [&"crown"], "JACKPOT SHARE = BET", "THE SOUR POT: every bet adds to it. 3 lemons win it, and it must drop before it gets too big. At your max bet you win all of it; smaller bets win a slice."],
+		["gamble", [&"poop"], "DOUBLE OR POO (G)" if not _touch else "DOUBLE OR POO", "GAMBLE (G): bet a win on a 50/50, two lids, a lemon doubles it, a poo loses it. Up to %d times. Collect any time." % TLMachine.GAMBLE_MAX],
+		["happen", [&"beer"], "HAPPENINGS x2 x3", "About 1 spin in 60 the machine has a day for a few spins: HAPPY HOUR (wins x2), POWER CUT (wins x3, find the reels with your mouse), a pigeon flock, a cold, Grandma next door, the inspector."],
+		["pigeon", [&"pigeon"], "MYSTERY PIGEON", "Now and then a pigeon flies over the reels and drops coins on you."],
+		["nudge", [&"lever"], "BUTLER NUDGES", "LEMONS VIP only: about 1 losing spin in 35, the butler offers nudges. Move a reel down a notch to make a win."],
+	]
+	for r in rows:
+		_feat_rows[r[0]] = _chip(grid, r[1], r[2], r[3])
+
+
+## A card whose title folds it. Folded, it is just its title bar (a short hint where the note was).
+## All three start folded; only one is open at a time, so the panel always fits the sign.
+func _make_foldable(v: VBoxContainer, key: String, hint: String) -> void:
+	var head: HBoxContainer = v.get_child(0)
+	head.mouse_filter = Control.MOUSE_FILTER_STOP
+	head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var arrow := _label(head, "›", 20, GOLD)
+	arrow.custom_minimum_size = Vector2(14, 0)
+	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.move_child(arrow, 0)
+	var note: Label = head.get_child(2)
+	head.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_fold_toggle(key))
+	_folds[key] = {"v": v, "arrow": arrow, "note": note, "open_note": note.text, "hint": hint, "user": true}
+	_fold_show.call_deferred(key, true)
+
+
+func _fold_show(key: String, folded: bool) -> void:
+	var f: Dictionary = _folds[key]
+	var v: VBoxContainer = f["v"]
+	for i in range(1, v.get_child_count()):
+		(v.get_child(i) as Control).visible = not folded
+	(f["note"] as Label).text = f["hint"] if folded else f["open_note"]
+	var arrow: Label = f["arrow"]
+	arrow.pivot_offset = arrow.size * 0.5
+	arrow.rotation = 0.0 if folded else PI * 0.5
+	_panel_fit.call_deferred()
+
+
+## You opened or folded a card. Opening one folds the others (one open at a time).
+func _fold_toggle(key: String) -> void:
+	var f: Dictionary = _folds[key]
+	f["user"] = not bool(f["user"])
+	_peek_until.erase(key)
+	if not f["user"]:
+		for k in _folds:
+			if k != key:
+				_folds[k]["user"] = true
+				_peek_until.erase(k)
+				_fold_show(k, true)
+	_fold_show(key, f["user"])
+	sfx.play("press", 1.2)
+	_save()
+
+
+## The panel must end inside its sign, whatever is open: cards that opened by themselves fold first,
+## then any other (the log under them always keeps its room).
+func _panel_fit() -> void:
+	if _side == null:
+		return
+	var room := _side.size.y + 0.5
+	for pass_peeks in [true, false]:
+		for k in _folds:
+			if _side.get_combined_minimum_size().y <= room:
+				return
+			var open: bool = ((_folds[k]["v"] as VBoxContainer).get_child(1) as Control).visible
+			if open and (_peek_until.has(k) == pass_peeks):
+				_peek_until.erase(k)
+				_folds[k]["user"] = true
+				_fold_show(k, true)
+
+
+## Something on a folded card just happened: it opens for a moment to show its row, then folds back.
+## It only opens if it fits next to what's open (it never pushes the log off the sign).
+func _fold_peek(key: String) -> void:
+	if not _folds.has(key) or not bool(_folds[key]["user"]) or _panel_folded:
+		return
+	_fold_show(key, false)
+	_peek_until[key] = Time.get_ticks_msec() / 1000.0 + 3.0
+
+
+func _peek_tick() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	for k in _peek_until.keys():
+		if now >= float(_peek_until[k]):
+			_peek_until.erase(k)
+			if bool(_folds[k]["user"]):
+				_fold_show(k, true)
+
+
+## One of the machine's tricks just happened: its row lights up (its card opens for a moment).
+func _trick(key: String) -> void:
+	if _feat_rows.has(key):
+		_fold_peek("tricks")
+		_light(_feat_rows[key])
+
+
+## The tab between the cabinet and the sign: hides the panel (the machine slides to the centre),
+## and stays at the screen's right edge to bring it back.
+func _build_handle() -> void:
+	_handle = Button.new()
+	_handle.text = "›"
+	_handle.focus_mode = Control.FOCUS_NONE
+	TLCabinet.style_button(_handle, Color("3a2d4f"), 22)
+	_handle.custom_minimum_size = Vector2(28, 104)
+	_handle.size = Vector2(28, 104)
+	_handle.position = Vector2(826, 538)  # against the panel's sign (owner: by the panel, not the machine)
+	_handle.pressed.connect(func() -> void: _panel_set(not _panel_folded))
+	_tip(_handle, func() -> Array:
+		if _panel_folded:
+			return ["INFO PANEL (Tab)", "Bring back the paytable, the tricks, your rank and what happened."]
+		return ["INFO PANEL (Tab)", "Hide the panel: the machine moves to the centre of the screen. " + ("Tab or this tab brings it back." if not _touch else "This tab brings it back.")])
+	_stage.add_child(_handle)
+
+
+## The screen changed shape (or the game just opened): centre the picture, stretch what covers the screen.
+func _fit() -> void:
+	var vp := get_viewport_rect().size
+	_off = ((vp - Vector2(1280, 720)) * 0.5).max(Vector2.ZERO).floor()
+	for l: CanvasLayer in [_tip_layer, _ui_layer]:
+		l.offset = _off
+	for r: ColorRect in [_flash_rect, _dim]:  # these cover the whole screen, not just the picture
+		r.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		r.position = -_off
+		r.size = vp
+	_wipe.size = Vector2(vp.x + 400.0, vp.y)
+	(_dark.material as ShaderMaterial).set_shader_parameter("screen", vp)
+	_panel_place(_panel_t)
+
+
+func _panel_set(away: bool, instant := false) -> void:
+	_panel_folded = away
+	if _panel_tw:
+		_panel_tw.kill()
+	_handle.text = "‹" if away else "›"
+	_tip_box.visible = false
+	for k in _peek_until.keys():  # nothing half-open behind the scenes
+		_peek_until.erase(k)
+		if bool(_folds[k]["user"]):
+			_fold_show(k, true)
+	if instant:
+		_panel_place(1.0 if away else 0.0)
+		return
+	sfx.play("slide", 1.3)
+	_panel_tw = create_tween()
+	_panel_tw.tween_method(_panel_place, _panel_t, 1.0 if away else 0.0, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_save()
+
+
+## The slide, `t` 0 (panel shown) to 1 (away): the whole picture moves right so the machine is in
+## the centre, and the panel goes on past the screen's edge.
+func _panel_place(t: float) -> void:
+	_panel_t = t
+	get_viewport().canvas_transform = Transform2D(0.0, Vector2(PANEL_SHIFT * t, 0.0) + _off)
+	_side.position.x = 866.0 + PANEL_AWAY * t
+	_sign.position.x = _sign_x0 + PANEL_AWAY * t
+	_handle.position.x = lerpf(826.0, 1280.0 - PANEL_SHIFT - 36.0, t)
+
+
+## Something worth seeing on the hidden panel (a promotion): the tab waves.
+func _handle_nudge() -> void:
+	if not _panel_folded:
+		return
+	var tw := _handle.create_tween().set_loops(3)
+	tw.tween_property(_handle, "modulate", Color(2.0, 1.8, 0.8), 0.18)
+	tw.tween_property(_handle, "modulate", Color.WHITE, 0.25)
+	_punch(_handle, 1.2)
+
+
+func _exit_tree() -> void:
+	if get_viewport() != null:
+		get_viewport().canvas_transform = Transform2D.IDENTITY  # leave the screen as we found it

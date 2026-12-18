@@ -77,6 +77,9 @@ else
 fi
 if [ $edit_check -eq 1 ]; then wait $edit_pid 2>/dev/null; fi   # (the plain wait above may already have reaped it)
 wait $boot_pid 2>/dev/null
+# (THREE LEMONS' symbol shader hands its TEXTURE to a function. Without a screen, Godot 4.8 grumbles about
+# that each time it's compiled; in a window it doesn't, and the symbols look right, 2026-12-18. Only exactly that line is let through.)
+sed -i '/^ERROR: Condition "!actions.custom_samplers.has(function->arguments\[j\].tex_builtin)" is true. Continuing.$/d' "$tmp/boot.txt" "${parts[@]}"
 if grep -qE "SCRIPT ERROR|^ERROR" "$tmp/boot.txt"; then
 	echo "BOOT FAILED:"; grep -A3 -E "SCRIPT ERROR|^ERROR" "$tmp/boot.txt" | head -20; fail=1
 else
