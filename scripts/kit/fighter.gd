@@ -593,12 +593,14 @@ func _move_update(delta: float) -> void:
 				caught.emit()
 				knock_down(move.caught)
 				return
-			_turn_to_target(move.track_tell if move != null else 0.0, delta, _aims_at())
+			_turn_to_target(move.track_tell if move != null else 0.0, delta, _faces_at(delta))
 		Stage.STRIKE:
-			_turn_to_target(move.track_strike if move != null else 0.0, delta, _aims_at())
+			_turn_to_target(move.track_strike if move != null else 0.0, delta, _faces_at(delta))
 	if move != null and move.keeps_coming > 0.0 and stage == Stage.TELL and _leap.is_empty():   # (winding up on the run)
-		if _mover.distance(self, _aims_at()) > _comes_to(move):
-			_walk(_goal() + _apart(), top_speed(def.walk_speed) * move.keeps_coming, delta)
+		var gap := _mover.distance(self, _aims_at()) - _comes_to(move)
+		if gap > 0.0:   # (it slows down into its place, as fast as you run from it: not full on, full off)
+			var away := maxf(_flat_to_target().dot(Vector3((target as CharacterBody3D).velocity.x, 0.0, (target as CharacterBody3D).velocity.z)), 0.0) if target is CharacterBody3D else 0.0
+			_walk(_goal() + _apart(), minf(top_speed(def.walk_speed) * move.keeps_coming, away + gap * 10.0), delta)
 		else:   # (no nearer than it fights from, or a high swing goes over you)
 			_hold(delta)
 		return
@@ -1392,7 +1394,38 @@ func _turn_to_target(deg_per_s: float, delta: float, there := Vector3.INF) -> vo
 		to.y = 0.0
 		if to.length() > 0.5:
 			d = to.normalized()
-	rotation.y = rotate_toward(rotation.y, atan2(-d.x, -d.z), deg_to_rad(deg_per_s * pace()) * delta)
+	_turn_round(atan2(-d.x, -d.z), deg_per_s, delta)
+
+
+# Its body round to `want` (radians), at most this fast, with its weight (FighterDef.turn_ease).
+func _turn_round(want: float, deg_per_s: float, delta: float) -> void:
+	var most := deg_to_rad(deg_per_s * pace())
+	if def.turn_ease <= 0.0 or delta <= 0.0:
+		rotation.y = rotate_toward(rotation.y, want, most * delta)
+		return
+	# With weight: it goes along with you (how fast you go round it, evened out), and closes what's left as fast as it can
+	# still stop from. It doesn't answer every little change of where you're heading: that's a shiver.
+	var off := angle_difference(rotation.y, want)
+	var gain := most / def.turn_ease
+	if Engine.get_physics_frames() - _turned_at > 1:
+		_turning = 0.0
+		_goes_round = 0.0
+	else:
+		_goes_round = lerpf(_goes_round, clampf(angle_difference(_wanted, want) / delta, -most, most), 1.0 - exp(-delta / GOES_ROUND_OVER))
+	_wanted = want
+	var go := clampf(_goes_round + signf(off) * minf(sqrt(gain * absf(off)), absf(off) * CLOSES), -most, most)
+	_turning = move_toward(_turning, go, gain * delta)
+	_turned_at = Engine.get_physics_frames()
+	rotation.y = wrapf(rotation.y + _turning * delta, -PI, PI)
+
+
+const CLOSES := 18.0            ## of what it's still off, it closes this many times that in a second
+const GOES_ROUND_OVER := 0.12   ## how you go round it is evened out over this long (seconds)
+var _wanted := 0.0
+var _goes_round := 0.0
+const LEAP_TURN := 1500.0   ## degrees a second it comes round to the way it leaps
+var _turning := 0.0     # (how fast it turns now, radians a second: FighterDef.turn_ease)
+var _turned_at := -10   # (the tick it last turned)
 
 
 func _walk(goal: Vector3, walk_speed: float, delta: float) -> void:
@@ -1518,7 +1551,26 @@ const CHARGE_FROM := 0.8   ## running at you this long or longer is a charge (se
 
 # Where the move it's doing is aimed: at you, or where you'll be as it gets to you.
 func _aims_at() -> Vector3:
+	if target == null or not is_instance_valid(target):   # (nobody there any more)
+		return global_position - global_basis.z
 	return _aim_of(move, _acts_in()) if def.aims_ahead > 0.0 and move != null else target.global_position
+
+
+# The same, for its body to turn to: how far ahead of you that is, evened out. A dash looks as if you'd go on like that
+# for half a second: the point jumps right round it and back, and it would turn after it.
+func _faces_at(delta: float) -> Vector3:
+	var at := _aims_at()
+	if def.turn_ease <= 0.0 or target == null or not is_instance_valid(target) or (move != null and _charge_speed(move.id) > 0.0):   # (a charge has to be exact: it goes where it meets you)
+		return at
+	var ahead := at - target.global_position
+	_ahead_of_you = ahead if Engine.get_physics_frames() - _ahead_tick > 1 else _ahead_of_you.lerp(ahead, 1.0 - exp(-delta / AHEAD_OVER))
+	_ahead_tick = Engine.get_physics_frames()
+	return target.global_position + _ahead_of_you
+
+
+const AHEAD_OVER := 0.12   ## how far ahead of you it looks is evened out over this long (seconds)
+var _ahead_of_you := Vector3.ZERO
+var _ahead_tick := -10
 
 
 # Where `m` is aimed if its blow falls in `soon` seconds.
@@ -1851,6 +1903,8 @@ func leap_at_you(time: float, height := 1.2) -> void:
 
 
 func _leap_tick(delta: float) -> void:
+	if _leap.has("face") and _turned_at != Engine.get_physics_frames():   # (it comes round to where it flies, not in one tick)
+		_turn_round(_leap["face"], LEAP_TURN, delta)
 	if _leap.has("free"):
 		FighterLeaps.fly(self, delta)
 		return

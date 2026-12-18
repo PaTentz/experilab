@@ -439,6 +439,9 @@ Its first body only (scenes/kit/blade.tscn, resources/kit/blade/, tests/smoke/bl
   on their way to you). MoveDef `keeps_coming` goes above 1 (it
   bursts in) and `comes_to` says how near it comes while it winds up.
 - **FighterDef `rip_most`**: the most one rip takes. `keeps_up` goes above 1: faster than you.
+- **Weight when turning** (FighterDef `turn_ease`, on for every enemy): it speeds up into a turn and slows out of it, and comes round to where it
+  leaps instead of facing it in one tick. Without it every one of them twitched when you dashed past (the user: "the body of the boss looks jittery",
+  "the other enemies had that problem too"). It also slows into its place while winding up. Test: `turninground`.
 - **BladeTrail** (scripts/fx/blade_trail.gd): the sheet a swung blade leaves, another colour when you can only dodge it. Has a switch.
 - **BladeRig**: where the blade points is two numbers (yaw, pitch), keyed by the move; every move starts from where the last one ended.
 - **The round room** (scenes/kit/rooms/round_room.tscn): plain, closed, 64 m across, walls to run on.

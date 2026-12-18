@@ -211,6 +211,7 @@ func _cuts_from_swings_checks(player, at: Vector3) -> void:
 		await _crowd_free([f])
 	_check("the blade: close to it only the blade hits you, not its cut too; parried, no cut comes off it", near["stand"][0] == 20.0 and near["stand"][1] == 1 and near["parry"][0] == 0.0 and near["parry"][1] == 0, near)
 	await _string_checks(player, at)
+	await _turning_checks(player, at)
 
 
 # A string you only watch: how far apart its blows fall, how close behind its cuts it comes, and never two cuts coming at once.
@@ -252,6 +253,52 @@ func _string_checks(player, at: Vector3) -> void:
 	player.max_health = 100.0
 	player.health = 100.0
 	await _crowd_free([f])
+
+
+# You dash and strafe round it, close: it comes round to you with weight, never jerking one way and back (its body looked jittery).
+func _turning_checks(player, at: Vector3) -> void:
+	var light := await _round_it(player, at, {"turn_ease": 0.0})
+	var heavy := await _round_it(player, at, {})
+	_check("the blade: however you dash round it, it never twitches one way and back in a tick (without its weight it does), or shivers, and it still comes round to you",
+		light["twitches"] > 3 and light["shivers"] > 4 and heavy["twitches"] == 0 and heavy["shivers"] * 4 <= light["shivers"] and heavy["put back"] < 40 and heavy["fastest turn a tick"] > 10.0 and heavy["usually off by"] < 60.0, {"without": light, "with": heavy})
+
+
+func _round_it(player, at: Vector3, values: Dictionary) -> Dictionary:
+	var f = await _beast_at(player, BLADE_BOSS, at, 4.0, values)
+	f.reflexes.reflexes.clear()
+	f.brain_on = true
+	f.notice_if_idle()
+	player.max_health = 1.0e6
+	player.health = 1.0e6
+	var was: float = f.rotation.y
+	var rate := 0.0
+	var twitches := 0
+	var put_back := 0
+	var turns := PackedFloat32Array()
+	var most := 0.0
+	var off := PackedFloat32Array()
+	for i in 60 * 12:
+		var round := Vector3(sin(i * 0.11), 0, cos(i * 0.11)) * (1.0 if (i / 70) % 2 == 0 else -1.0)
+		player.velocity = round * (60.0 if i % 45 < 8 else 16.0)
+		if player.global_position.distance_to(f.global_position) > 20.0:
+			put_back += 1
+			_put(player, f.global_position * Vector3(1, 0, 1) + Vector3(0, at.y + 0.1, 4))
+			was = INF
+		await physics_frame
+		var r: float = rad_to_deg(angle_difference(was, f.rotation.y)) if was != INF else rate
+		if Engine.time_scale > 0.99:
+			twitches += 1 if r * rate < 0.0 and absf(r - rate) > TWITCH else 0
+		rate = r
+		turns.append(r if Engine.time_scale > 0.99 else 0.0)
+		most = maxf(most, absf(r))
+		was = f.rotation.y
+		off.append(rad_to_deg((-f.global_basis.z).angle_to(f._flat_to_target())))
+	off.sort()
+	player.max_health = 100.0
+	player.health = 100.0
+	player.velocity = Vector3.ZERO
+	await _crowd_free([f])
+	return {"twitches": twitches, "shivers": _shivers(turns), "put back": put_back, "fastest turn a tick": snappedf(most, 0.1), "usually off by": snappedf(off[off.size() / 2], 1.0)}
 
 
 ## The fight itself: it's alone in a round room, and at your speeds (run 15, slides at 25 and more) you don't lose it.

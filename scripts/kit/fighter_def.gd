@@ -83,6 +83,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export var walk_speed := 4.5
 ## How fast it turns toward you when not in a move, degrees per second.
 @export var turn_speed := 240.0
+## Its weight when it turns: seconds it takes to get up to its full turning speed, and to stop from it. More = heavier, it
+## swings round; less = sharper; 0 = at once, and then a fast one twitches when you dash past it.
+@export_range(0.0, 1.0, 0.01) var turn_ease := 0.06
 ## The distance it likes to fight from (metres, centre to centre): it walks in when you're
 ## further, backs off a little when you're much closer.
 @export var keep_distance := 2.4

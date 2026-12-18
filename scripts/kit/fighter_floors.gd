@@ -178,8 +178,10 @@ static func _leap_to(f: Fighter, p: Vector3, arcs: Array) -> bool:
 		return false
 	for h: float in arcs:
 		if FighterLeaps.body_fits(f, f.global_position + Vector3.UP * 0.05, to, h):
-			f.rotation.y = atan2(f.global_position.x - to.x, f.global_position.z - to.z) if flat > 0.1 else f.rotation.y
-			f._leap = {"floor": true, "from": f.global_position, "to": to, "t": 0.0, "h": h,
+			var face := atan2(f.global_position.x - to.x, f.global_position.z - to.z) if flat > 0.1 else f.rotation.y
+			if f.def.turn_ease <= 0.0:
+				f.rotation.y = face
+			f._leap = {"floor": true, "face": face, "from": f.global_position, "to": to, "t": 0.0, "h": h,
 				"time": clampf(0.45 + f.global_position.distance_to(to) * 0.03 + h * 0.03, 0.5, 1.3)}
 			Sfx.play_def(f.def.floor_jump_sound, f.global_position + Vector3.UP)
 			f.floors.away = 0.0

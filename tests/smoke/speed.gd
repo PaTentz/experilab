@@ -108,6 +108,75 @@ func _foresight_checks() -> void:
 
 
 ## At 30 m/s, never dodging: every one of them has to get you sooner or later; and nothing slows you down.
+# How often it turned one way and back again within a tenth of a second, each time fast enough to see (150 degrees a second): `turns` = degrees a tick.
+func _shivers(turns: PackedFloat32Array) -> int:
+	var n := 0
+	var last := -100   # (when it last went over to the other side)
+	var side := 0.0
+	for i in turns.size():
+		if absf(turns[i]) < 2.5:
+			continue
+		if side != 0.0 and signf(turns[i]) != side:
+			if i - last <= 6:
+				n += 1
+			last = i
+		side = signf(turns[i])
+	return n
+
+
+const TWITCH := 7.5   ## its turn changes by this much from one tick to the next (degrees), the other way round: you see it jerk
+
+## Every enemy, as you dash and strafe round it: its body comes round with weight, it doesn't jerk one way and back
+## (the user, 2026-12-18: "the body of the boss looks jittery", "the other enemies had that problem too").
+func _turning_round_checks(player) -> void:
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	player.invulnerable = true
+	var bad := {}
+	var turned := {}
+	for n: String in DirAccess.get_files_at("res://scenes/kit"):
+		var f = load("res://scenes/kit/" + n).instantiate() if n.ends_with(".tscn") else null
+		if f == null or not f.has_method("force_move") or f.def == null or f.def.turn_speed <= 0.0:
+			if f != null:
+				f.free()
+			continue
+		f.free()
+		f = await _beast_at(player, "res://scenes/kit/" + n, at, 6.0)
+		f.brain_on = true
+		f.notice_if_idle()
+		var was: float = f.rotation.y
+		var rate := 0.0
+		var all := 0.0
+		var turns := PackedFloat32Array()
+		for i in 60 * 5:
+			if not is_instance_valid(f) or f.health.is_dead:
+				break
+			player.velocity = Vector3(sin(i * 0.11), 0, cos(i * 0.11)) * (1.0 if (i / 70) % 2 == 0 else -1.0) * (60.0 if i % 45 < 8 else 16.0)
+			if player.global_position.distance_to(f.global_position) > 22.0:
+				_put(player, f.global_position * Vector3(1, 0, 1) + Vector3(0, at.y + 0.1, 6))
+			await physics_frame
+			var r := rad_to_deg(angle_difference(was, f.rotation.y))
+			if Engine.time_scale > 0.99 and r * rate < 0.0 and absf(r - rate) > TWITCH:
+				bad[n.get_basename()] = int(bad.get(n.get_basename(), 0)) + 1
+			all += absf(r)
+			turns.append(r if Engine.time_scale > 0.99 else 0.0)
+			rate = r
+			was = f.rotation.y
+		turned[n.get_basename()] = int(all)
+		if _shivers(turns) > 2:
+			bad[n.get_basename() + " shivers"] = _shivers(turns)
+		player.velocity = Vector3.ZERO
+		_clear("kit_shots")
+		if is_instance_valid(f):
+			await _crowd_free([f])
+	_check("your speed: dash round any enemy and its body comes round to you without twitching", bad.is_empty() and turned.size() >= 12 and turned.values().all(func(d: int) -> bool: return d > 60), {"twitches": bad, "turned in all": turned})
+	player.invulnerable = inv
+	_put(player, was_at)
+	floor_box.queue_free()
+
+
 func _your_speed_checks() -> void:
 	var out := {}
 	for row: Array in [[17, "beast", 2], [22, "hide", 3], [21, "undertaker", 2], [18, "headsman", 1], [20, "reunion", 1], [24, "choir", 5], [25, "witness", 2], [26, "knot", 2], [27, "deepmouth", 2], [28, "knock", 2], [15, "hasp", 3]]:

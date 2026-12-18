@@ -1309,3 +1309,6 @@ revamping, its damage, and how it works)"
 - **Claude's own:** every number; 15 for a pale cut, 30 for a burning one. Its health is still 60.
 **About the sword, seen in these fights (nothing agreed):** its damage goes from 0.5 to 3 with your speed, and one dash is enough for the 3. In
 the user's fight 13 of 27 hits were at the top, and they did 40 of the 57 damage. A clumsy stand-in with it kills this boss (60 health) in 25 s.
+**User, on the second test:** "when you move fast or the boss moves fast, the body of the boss looks jittery", "its NOT my camera that jitters, its the boss and maybe
+the environment", then "do we need to put this in our systems? because the other enemies had that problem too". It was the body: it turned one way and back from
+one tick to the next. Fixed for every enemy (docs/boss_kit.md, 5g, "Weight when turning").

@@ -80,10 +80,11 @@ static func at_you(f: Fighter, time: float, height: float) -> void:
 	var from := f.global_position
 	var to := lands_at(f, t)
 	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
-	if flat.length() > 0.1:
-		f.rotation.y = atan2(-flat.x, -flat.z)
+	var face := atan2(-flat.x, -flat.z) if flat.length() > 0.1 else f.rotation.y
+	if f.def.turn_ease <= 0.0:
+		f.rotation.y = face
 	var h := leap_height(f, from, to, height) if to.y - from.y < UPHILL else over_the_edge(f, from, to, height)
-	f._leap = {"free": true, "from": from, "to": to, "t": 0.0, "time": t, "h": h if h >= 0.0 else 0.3}
+	f._leap = {"free": true, "from": from, "to": to, "t": 0.0, "time": t, "h": h if h >= 0.0 else 0.3, "face": face}
 
 
 ## Up to you on a ledge: the lowest arc from `height` up that brings its whole body over the edge

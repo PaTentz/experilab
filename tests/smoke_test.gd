@@ -104,6 +104,7 @@ func _sections() -> Array:
 		["blademode", func() -> void: await _blade_mode_checks()],
 		["foresight", func() -> void: await _foresight_checks()],
 		["yourspeed", func() -> void: await _your_speed_checks()],
+		["turninground", func() -> void: await _turning_round_checks(_p())],
 		["ahead", func() -> void: await _ahead_checks()],
 		["lob", func() -> void: await _lob_checks()],
 		["round", func() -> void: await _round_checks()],
