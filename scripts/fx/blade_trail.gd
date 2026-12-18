@@ -16,7 +16,7 @@ extends MeshInstance3D
 ## Its colour in a swing you can only dodge.
 @export var danger_color := Color(0.85, 0.05, 0.04, 0.5)
 
-const STEPS := 4   ## drawn this fine between two ticks (a fast swing turns a long way in one)
+const STEPS := 4   ## drawn this fine between two frames (a fast swing turns a long way in one)
 
 static var _mat: StandardMaterial3D
 
@@ -47,7 +47,8 @@ func _ready() -> void:
 	_f = n as Fighter
 
 
-func _physics_process(delta: float) -> void:
+## (Every drawn frame, where the blade is drawn: on ticks it would come apart from a fast blade.)
+func _process(delta: float) -> void:
 	for i in _ages.size():
 		_ages[i] += delta
 	while not _ages.is_empty() and _ages[0] > time:
@@ -59,14 +60,14 @@ func _physics_process(delta: float) -> void:
 	var blade := get_parent() as Node3D
 	if on and _f != null and _f.stage == Fighter.Stage.STRIKE and from != null and to != null:
 		_c = danger_color if _f.move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) else color
-		var now := blade.global_transform
+		var now := blade.get_global_transform_interpolated()
 		var k0 := 1 if _ages.is_empty() else STEPS
-		for i in range(k0 - 1, -1, -1):   # (in between two ticks: round with the blade, not straight across)
+		for i in range(k0 - 1, -1, -1):   # (in between two frames: round with the blade, not straight across)
 			var t := now if i == 0 else _was.interpolate_with(now, 1.0 - i / float(STEPS))
 			_a.append(t * (blade.global_transform.affine_inverse() * from.global_position))
 			_b.append(t * (blade.global_transform.affine_inverse() * to.global_position))
 			_ages.append(delta * i / STEPS)
-	_was = blade.global_transform
+	_was = blade.get_global_transform_interpolated() if blade != null else Transform3D()
 	_draw_sheet()
 
 
