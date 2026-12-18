@@ -1,6 +1,6 @@
 # How VERTIGO looks: the talk
 
-Only the look. Built: the whole south side, from the corner past the spawn to the lava, the terraces in the northwest, the offices between them, the spire in the middle, the dig east of it and the tall towers in the northeast (2026-12-18). After the corner: "YES next part"; asked which part next: "The lava corner", then "The terraces", then "The offices", then "The spire", then "The dig", then "The tall towers".
+Only the look. Built: the whole south side, from the corner past the spawn to the lava, the terraces in the northwest, the offices between them, the spire in the middle, the dig east of it, the tall towers in the northeast and the sewer under the street (2026-12-18): all of VERTIGO but the park. After the corner: "YES next part"; asked which part next: "The lava corner", then "The terraces", then "The offices", then "The spire", then "The dig", then "The tall towers"; asked whether the sewer is next: "go ;)".
 
 ## The user's words (2026-12-18)
 - "for the time being, we have vertigo as the main "place". and i want (for the time being) to make it look cooler (only visually). It's just different colored squares. I think we should "cover" it with something if possible."
@@ -94,6 +94,17 @@ Only the look. Built: the whole south side, from the corner past the spawn to th
 - Scene: `scenes/levels/vertigo_towers.tscn`. What they share: `towers.gdshaderinc`. The two outside: `tools/city_shapes.gd`.
 - Speed (1080p, hidden window), the whole city against the squares: 0.7 to 1.2 ms more a frame at the towers (4.3 ms in all at worst), 2 ms more from the spawn (5.4 ms). Loading: about 7 ms more to build.
 
+## Built: the sewer ("go ;)")
+- "Arrivals": everything anybody ever flushed ends up there, so it's run like an airport.
+- The north wall is the gates: 17 numbered pipes, each with its own light. Landing: goldfish with a hat and a suitcase, a crocodile in sunglasses, somebody who went in after their ring, and some that are only eyes so far. Behind the windows opposite, people wait with picture signs (a fish, a sock, a key, a tooth, a ring). The boards: KITCHEN SINK, LANDED IN PARTS / THE MOON, WRONG PIPE / GRANDMA, CIRCLING / YOU, LANDED.
+- The west end: somebody very big whose sign says ANYONE. The east end: a goldfish that kept growing (YOU WERE SIX. IT REMEMBERS.). The eyes of both follow you.
+- The side room: Passport Control, a booth on each side of the door (NOTHING TO DECLARE / TEETH TO DECLARE), and the belt on both sides: suitcases, a coffin, somebody asleep, a goldfish bowl (BAGGAGE CLAIM. SO FAR, NOBODY HAS.).
+- The floor: a yellow line to follow, shallow water, small goldfish looking for the way out. The wall is dark up to 1.25 m, so enemies show.
+- In the street: "Arrivals" written by the three ways down, which now have the bright line; the one up into the lava doesn't (the lava's look is untouched).
+- The ceiling is the street's own underside (`ceiling` in `arrivals.gdshaderinc`, used by `street.gdshader`); under the lava a plane that's only a look. The walls are painted from LANE, FLOOR, END and ROOM in that file, the lines from `more_holes` in `street.tres`. A test checks both against the real blocks.
+- Scene: `scenes/levels/vertigo_arrivals.tscn`.
+- Speed (1080p, hidden window): the whole city against the squares: 0.5 to 1.7 ms more a frame down there, 4.9 ms in all at worst (the whole tunnel, from the east end). Loading: 6 to 8 ms more to build.
+
 ## Still open
-- What the last part is: the sewer under the street. Where the city ends, the squares start with a hard edge. The first ideas (ironworks, steam grates, clock tower) came before "rick n morty".
+- Nothing of the squares is left but the park's things. The city hasn't been tried with enemies in it.
 - What floats outside, behind the glass.

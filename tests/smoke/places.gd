@@ -315,7 +315,7 @@ func _vertigo_city_checks(lvl) -> void:
 	var look = lvl.get_node("VertigoCity")
 	var covers: Array = look.find_children("*", "CityCover", true, false)
 	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
-	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 105 and idle.is_empty(), [covers.size(), idle])
+	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 107 and idle.is_empty(), [covers.size(), idle])
 	# Only the look. Each building (x, height, z): its block is still there, a ray down its middle meets
 	# the roof, one from the street north of it its wall.
 	var wrong := []
@@ -447,6 +447,32 @@ func _vertigo_city_checks(lvl) -> void:
 		var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1, 0), at - Vector3(0, 1, 0), 1))
 		if absf(top.get("position", Vector3.INF).y - at.y) > 0.1:
 			wrong.append(["by the towers", at, top.get("position")])
+	# The sewer: its look is painted from these numbers: the floor and every wall are really there; the bright lines in
+	# the street are round its real ways down; the ground under the lava is right over its painted ceiling.
+	var sewer: String = (load("res://assets/shaders/city/arrivals.gdshaderinc") as ShaderInclude).code
+	var lane := sewer.get_slice("LANE = vec2(", 1).get_slice(")", 0).split_floats(",")
+	var low := sewer.get_slice("FLOOR = ", 1).to_float()
+	var far_end := sewer.get_slice("END = ", 1).to_float()
+	var room_half := sewer.get_slice("ROOM = ", 1).to_float()
+	var mid := (lane[0] + lane[1]) * 0.5
+	for v: Array in [[Vector3(-30, low, mid), Vector3.DOWN], [Vector3(20, low, mid), Vector3.DOWN], [Vector3(0, low, 69), Vector3.DOWN],
+			[Vector3(-20, low + 2, lane[0]), Vector3.FORWARD], [Vector3(30, low + 2, lane[0]), Vector3.FORWARD], [Vector3(-20, low + 2, lane[1]), Vector3.BACK], [Vector3(30, low + 2, lane[1]), Vector3.BACK],
+			[Vector3(-far_end, low + 2, mid), Vector3.LEFT], [Vector3(far_end, low + 2, mid), Vector3.RIGHT],
+			[Vector3(-room_half, low + 2, 69), Vector3.LEFT], [Vector3(room_half, low + 2, 69), Vector3.RIGHT], [Vector3(3, low + 2, 73), Vector3.BACK], [Vector3(31, -1, mid), Vector3.UP]]:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(v[0] - v[1], v[0] + v[1] * 0.5, 1))
+		if (hit.get("position", Vector3.INF) as Vector3).distance_to(v[0]) > 0.05:
+			wrong.append(["sewer", v[0], hit.get("position")])
+	var ways_down: PackedVector4Array = (load("res://assets/materials/city/street.tres") as ShaderMaterial).get_shader_parameter("more_holes")
+	if ways_down.size() != 3:
+		wrong.append(["ways down", ways_down])
+	for h: Vector4 in ways_down:
+		var c := Vector3((h.x + h.z) * 0.5, 0, (h.y + h.w) * 0.5)
+		for out: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+			for way: float in [-0.1, 0.1]:
+				var at := c + out * (absf(out.x) * (h.z - h.x) * 0.5 + absf(out.z) * (h.w - h.y) * 0.5 + way)
+				var y: float = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.5, 0), at - Vector3(0, 8, 0), 1)).get("position", Vector3.INF).y
+				if absf(y - (0.0 if way > 0.0 else low)) > 0.05:
+					wrong.append(["way down", h, out, way, y])
 	# Nobody in the baths can be stood on or shot: the look has nothing solid in it.
 	var solid: Array = look.find_children("*", "CollisionObject3D", true, false)
 	var glass := []
@@ -455,7 +481,7 @@ func _vertigo_city_checks(lvl) -> void:
 			[Vector3(-85, 50, -50), Vector3(-99, 50, -50)], [Vector3(-45, 30, -85), Vector3(-45, 30, -99)], [Vector3(85, 30, -5), Vector3(99, 30, -5)],
 			[Vector3(43, 30, -85), Vector3(43, 30, -99)], [Vector3(85, 40, -55), Vector3(99, 40, -55)]]:
 		glass.append(space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[0], ray[1], 1)).get("position", Vector3.ZERO))
-	_check("city look: the eighteen buildings, the lava spa, the terraces, the offices, the spire, the dig, the tall towers and the glass walls are solid where the squares were, and nothing else is", wrong.is_empty() and solid.is_empty() \
+	_check("city look: the eighteen buildings, the lava spa, the terraces, the offices, the spire, the dig, the tall towers, the sewer and the glass walls are solid where the squares were, and nothing else is", wrong.is_empty() and solid.is_empty() \
 		and absf(glass[0].x + 90.0) < 0.1 and absf(glass[1].x + 90.0) < 0.1 and absf(glass[2].z - 88.0) < 0.1 \
 		and absf(glass[3].z - 88.0) < 0.1 and absf(glass[4].x - 90.0) < 0.1 \
 		and absf(glass[5].x + 90.0) < 0.1 and absf(glass[6].z + 88.0) < 0.1 and absf(glass[7].x - 90.0) < 0.1 \

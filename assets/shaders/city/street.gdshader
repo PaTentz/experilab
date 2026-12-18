@@ -1,7 +1,7 @@
 shader_type spatial;
 // The street: six-sided paving stones, wet, with puddles that show the buildings' lights upside down.
 // World-aligned: what's cut into pieces still meets.
-#include "res://assets/shaders/city/city.gdshaderinc"
+#include "res://assets/shaders/city/arrivals.gdshaderinc"
 
 uniform vec4 stone_a : source_color = vec4(0.050, 0.050, 0.070, 1.0);
 uniform vec4 stone_b : source_color = vec4(0.095, 0.078, 0.088, 1.0);
@@ -11,6 +11,8 @@ uniform float mirror : hint_range(0.0, 3.0) = 1.0;          // how strongly the 
 uniform vec4 houses[9];                                     // each building: middle x, middle z, half its width, height
 uniform vec4 glows[9] : source_color;                       // and the color of its lights
 uniform vec4 hole = vec4(0.0);                              // a hole in it (low x, low z, high x, high z): its edge gets the bright line, its sides the cut street
+
+uniform vec4 more_holes[3];                                  // more holes (the ways down to Arrivals): they get the line and the cut sides too
 
 varying vec3 at;
 varying vec3 out_of;
@@ -55,6 +57,13 @@ vec3 lights(vec3 from, vec3 way) {
 	return c;
 }
 
+// from below: Arrivals' ceiling
+vec3 underside(vec2 p, float px, out vec3 shine) {
+	vec3 c = ceiling(p, px, shine);
+	shine += c * 0.12;
+	return c;
+}
+
 void fragment() {
 	vec2 p = at.xz;
 	float px = max(length(dFdx(p)), length(dFdy(p))) * 0.75;
@@ -79,7 +88,8 @@ void fragment() {
 	vec3 shown = lights(at, back);
 	EMISSION = shown * mirror * mix(0.10 * glance + 0.004, glance * 0.85 + 0.05, pool);
 	float rough = mix(0.58 + 0.25 * grime, 0.14, pool);
-	bool cut = hole.z > hole.x && abs(out_of.y) < 0.5;
+	bool many = more_holes[0].z > more_holes[0].x;
+	bool cut = (hole.z > hole.x || many) && abs(out_of.y) < 0.5;
 	if (cut) {   // where the street was sawn through: stones, gravel, the line along the top
 		vec2 q = vec2(at.x + at.z, at.y);
 		float w = max(length(dFdx(q)), length(dFdy(q))) * 0.75;
@@ -88,11 +98,24 @@ void fragment() {
 		c *= 0.4 + 0.6 * smoothstep(0.0, 0.03 + w, abs(down - 0.28));
 		EMISSION = vec3(0.04, 0.90, 0.50) * in_it(abs(down - 0.10) - 0.045, w) * 1.1;
 		rough = 0.9;
+	} else if (out_of.y < -0.5) {
+		vec3 shine;
+		c = underside(p, px, shine);
+		EMISSION = shine;
+		rough = 0.85;
+		cut = true;   // (dull)
 	} else {
 		NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 		if (hole.z > hole.x) {
 			vec2 q = abs(p - 0.5 * (hole.xy + hole.zw)) - 0.5 * (hole.zw - hole.xy);
 			EMISSION += vec3(0.04, 0.90, 0.50) * in_it(abs(length(max(q, 0.0)) - 0.10) - 0.045, px) * 1.1;
+		}
+		for (int i = 0; i < 3 && many; i++) {
+			vec4 h = more_holes[i];
+			if (h.z > h.x) {
+				vec2 q = abs(p - 0.5 * (h.xy + h.zw)) - 0.5 * (h.zw - h.xy);
+				EMISSION += EDGE * in_it(abs(length(max(q, 0.0)) - 0.10) - 0.045, px) * 1.1;
+			}
 		}
 	}
 	ALBEDO = c;
