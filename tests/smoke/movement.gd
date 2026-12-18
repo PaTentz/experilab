@@ -1204,6 +1204,29 @@ func _air_turn_checks(p) -> void:
 	_check("air turning: a wall kick with forward held takes you as far off the wall as without turning (wall_kick_free 0: hardly), then it turns",
 		kick_plain[48][14] == 1 and away.call(kick_plain, 68) > 1.5 and absf(away.call(kick_turn, 68) - away.call(kick_plain, 68)) < 0.05 and away.call(kick_bent, 68) < away.call(kick_plain, 68) * 0.6 and kick_turn[74][3] > kick_plain[74][3] + 0.5,
 		[away.call(kick_plain, 68), away.call(kick_turn, 68), away.call(kick_bent, 68), kick_plain[74][3], kick_turn[74][3]])
+	# Kick steering: jump into a wall you face, then jump off it holding S+A: you fly off back-left
+	# (Wall Jump Steer Angle), no faster than straight back; at 0 straight back whatever you hold.
+	p.rotation.y = 0.0
+	var front := _test_box(spot + Vector3(0, 14.95, -2.5), Vector3(60, 30, 0.4))
+	await physics_frame
+	var head_on := func(keys: Array) -> Array:
+		var steps := [[0, "press", "move_forward"], [3, "press", "jump"], [5, "release", "jump"], [30, "release", "move_forward"], [30, "press", "jump"], [32, "release", "jump"]]
+		for k: String in keys:
+			steps.append([30, "press", k])
+		return await _mt_run(p, spot, 36, steps)
+	var steered: Array = await head_on.call(["move_back", "move_left"])
+	var straight: Array = await head_on.call(["move_back"])
+	var steer0: float = p.wallrun.wall_kick_steer
+	p.wallrun.wall_kick_steer = 0.0
+	var unsteered: Array = await head_on.call(["move_back", "move_left"])
+	p.wallrun.wall_kick_steer = steer0
+	front.queue_free()
+	var flat := func(r: Array) -> Vector2: return Vector2(r[3], r[5])
+	var ang := func(r: Array) -> float: return rad_to_deg(atan2(-float(r[3]), float(r[5])))   # (degrees to the left of straight back)
+	_check("wall kick steering: off a wall you face, S+A sends you back-left (S alone straight back; Wall Jump Steer Angle 0: only the usual air steering bends it a little), at the same speed",
+		float(straight[31][5]) > 5.0 and absf(ang.call(straight[31])) < 3.0 and ang.call(steered[31]) > 35.0 and ang.call(steered[31]) < 55.0 and absf(ang.call(unsteered[31])) < 15.0 \
+		and absf(flat.call(steered[31]).length() - flat.call(straight[31]).length()) < 0.3,
+		[ang.call(straight[31]), ang.call(steered[31]), ang.call(unsteered[31]), flat.call(straight[31]), flat.call(steered[31])])
 	p.air_turn = keep[0]
 	p.air_turn_angle = keep[1]
 	p.rotation.y = 0.0

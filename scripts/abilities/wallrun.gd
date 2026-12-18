@@ -34,6 +34,7 @@ extends Ability
 
 @export_group("Wall kick")
 @export var wall_kick := 7.5   ## how hard jumping off a wall pushes you away from it (m/s)
+@export_range(0.0, 90.0, 1.0) var wall_kick_steer := 60.0   ## the keys you hold as you jump off a wall turn the jump toward them, up to this many degrees, if they point away from the wall (facing the wall: S straight back, S+A back-left, S+D back-right; along the wall they change nothing). Never faster, only turned. 0 = always the same way off the wall
 @export var wall_jump_up := 7.5   ## how high jumping off a wall sends you (upward speed in m/s)
 @export_range(0.0, 1.0, 0.05) var wall_kick_free := 0.35   ## seconds after a wall kick before air turning (Player, Air) bends your flight again, so the kick really takes you off the wall. Less = you swing back to where you look sooner, 0 = the kick hardly pushes you away with forward held
 
@@ -147,12 +148,13 @@ func _climb_wanted(wish: Vector3) -> float:
 
 
 ## The wall kick: away from the wall and up, never slower than you were (or than running).
-func jump(hvel: Vector3, _wish: Vector3) -> Variant:
+func jump(hvel: Vector3, wish: Vector3) -> Variant:
 	if last_wall_normal == Vector3.ZERO:
 		return null
 	var keep := maxf(hvel.length(), player.run_speed)
 	hvel += last_wall_normal * wall_kick
 	hvel = hvel.normalized() * maxf(hvel.length(), keep)
+	hvel = _steered_kick(hvel, wish)
 	player.velocity.y = wall_jump_up
 	player.hold_air_turn(wall_kick_free)
 	player.jump_done()
@@ -160,6 +162,16 @@ func jump(hvel: Vector3, _wish: Vector3) -> Variant:
 	_cd = 0.3
 	player.move_feel.play(&"wall_kick")
 	return hvel
+
+
+## Kick steering: keys that point away from the wall turn the jump toward them, by at most
+## wall_kick_steer degrees; the speed stays the same.
+func _steered_kick(kick: Vector3, wish: Vector3) -> Vector3:
+	var keys := Vector3(wish.x, 0.0, wish.z)
+	if wall_kick_steer <= 0.0 or keys.length() < 0.1 or kick.length() < 0.1 or keys.normalized().dot(last_wall_normal) < 0.2:
+		return kick
+	var turn := clampf(kick.signed_angle_to(keys, Vector3.UP), -deg_to_rad(wall_kick_steer), deg_to_rad(wall_kick_steer))
+	return kick.rotated(Vector3.UP, turn)
 
 
 ## Another move took over (a dash, a slam, a ledge climb): off the wall.

@@ -684,6 +684,7 @@ const NAMES := {
 		"wall_kick": "Wall Jump Push",
 		"wall_jump_up": "Wall Jump Height",
 		"wall_kick_free": "Wall Jump Free Time",
+		"wall_kick_steer": "Wall Jump Steer Angle",
 	},
 	"Double jump": {
 		"double_jump_velocity": "Double Jump Strength",
