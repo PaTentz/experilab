@@ -1339,3 +1339,11 @@ landed while the boss was in a red swing: the long wind-up is free time to hit i
 rip (3 at most) made the parry worth even less.
 **Claude's pick (nothing agreed):** answering its attack right is what hurts it. 1. A parry, or a dodge of a red swing at the last moment, really opens it, and your next cut is a big
 one however slow you are (about 9 of its 60). 2. It's a swordfighter: keep using the same dash cut and it parries you, clearly shown. Healing by hitting stays as it is. 1 before 2.
+**User:** "yes i like the direction you're thinking. that was the reason a put a player being one-shot setting.", then "no", "wait", then "are you sure about our picks? do we need
+to push further?" (nothing built)
+**Claude, after testing the picks on the recordings:** pick 2 (it parries a repeated dash cut) is out: in the win only 4 of 21 hits were dash cuts, never two in a row, so it would
+never have happened. Pick 1 stays but was too small: after 5 of the 6 perfect guards the boss hit again within 1.3 s, so a parry didn't even buy time. 46 of the 98 hits on the user
+were flying cuts.
+**Claude's new pick (nothing agreed), one rule:** the hide is only what it wears, so cutting it barely matters; the right answer opens it. A parry, or a dodge of a red swing at the
+last moment: it stops for a real moment (nothing comes at you), your next cut is deep (about 9 of 60) and gives your health back. Any other cut is a scratch: a third of the damage,
+no health. In the win, without health for those hits, the user would have died after 7.5 s. Open, the user's call: it changes "healing from hits stays as it is", for this boss.
