@@ -16,6 +16,7 @@ uniform float twang = 0.0;         // it just snapped tight
 uniform float shiver = 0.0;        // under pull
 uniform float sag = 0.0;           // slack, metres
 uniform float clock = 0.0;
+uniform float in_front = 1.0;      // how it's drawn at the launcher (WeaponModel.draw_in_front); from a few metres off it's in the world like anything else
 uniform vec4 colour : source_color = vec4(0.3, 0.3, 0.33, 1.0);
 uniform vec4 colour_b : source_color = vec4(0.2, 0.145, 0.12, 1.0);
 uniform vec4 worn : source_color = vec4(0.72, 0.7, 0.67, 1.0);
@@ -53,6 +54,7 @@ void vertex() {
 	vec3 x2 = x * cos(roll) + y * sin(roll);
 	vec3 y2 = y * cos(roll) - x * sin(roll);
 	float s = far_end > pitch * 0.5 ? pitch : 0.0;   // (inside the launcher: gone)
+	Z_CLIP_SCALE = mix(in_front, 1.0, smoothstep(0.3, 2.5, far_end));
 	at = VERTEX + vec3(float(INSTANCE_ID) * 0.37, 0.0, 0.0);
 	VERTEX = (a + b) * 0.5 + (x2 * VERTEX.x + y2 * VERTEX.y + z * VERTEX.z) * s;
 	NORMAL = normalize(x2 * NORMAL.x + y2 * NORMAL.y + z * NORMAL.z);

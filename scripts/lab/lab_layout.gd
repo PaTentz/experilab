@@ -155,7 +155,7 @@ const SPLITS := {
 		"Bullet holes": ["bullet_holes_enabled", "max_bullet_holes", "bullet_hole_time"],
 		"Shell casings": ["casings_enabled", "max_casings", "casing_time"],
 		"Flash where it lands": ["impacts_enabled", "hit_flash_opacity", "hit_flash_fade_out"],
-		"Held weapon": ["weapon_opacity"],
+		"Held weapon": ["weapon_opacity", "weapon_in_front"],
 		"Sword arc": ["slash_opacity"],
 		"Rope": ["rope_opacity", "rope_fade_in", "rope_fade_out"],
 		"Flying bits": ["max_body_pieces"],

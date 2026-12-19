@@ -20,7 +20,10 @@ varying vec3 at;      // this spot and the eye, in the ball's own space
 varying vec3 eye;
 varying float world_r;
 
+instance uniform float in_front = 1.0;   // below 1: what's in your hands, drawn in front of the world (WeaponModel.draw_in_front)
+
 void vertex() {
+	Z_CLIP_SCALE = in_front;
 	VERTEX *= 1.0 + 0.6 * softness;   // (softer looks smaller: it starts bigger)
 	at = VERTEX;
 	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;

@@ -10,6 +10,12 @@ uniform float glow : hint_range(0.0, 10.0) = 1.35;
 instance uniform float power = 0.4;
 instance uniform float run = 0.0;
 
+instance uniform float in_front = 1.0;   // below 1: what's in your hands, drawn in front of the world (WeaponModel.draw_in_front)
+
+void vertex() {
+	Z_CLIP_SCALE = in_front;
+}
+
 void fragment() {
 	float d = abs(fract(COLOR.b - run + 0.5) - 0.5);
 	float lit = power * mix(1.0, 0.25 + 1.5 * smoothstep(0.34, 0.0, d), step(0.5, COLOR.r));

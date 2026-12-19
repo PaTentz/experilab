@@ -1458,6 +1458,7 @@ func _build_model() -> void:
 	_trail_node.mesh = _trail_mesh
 	_trail_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_trail_node.material_override = SwordModel.trail_material()
+	WeaponModel.draw_in_front(_trail_node)   # (with the blade)
 	add_child(_trail_node)
 
 

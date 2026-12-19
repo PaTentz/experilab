@@ -56,6 +56,11 @@ codex says: a gun's line goes on the Guns page (only guns you carry from the sta
 gets a page of its own. `{key}` becomes its number key; `{do}`, `{tell}`, `{bad}` ... `{end}`
 colour words like the rest of the codex.
 
+## In front of the world
+Everything in your hands is drawn in front of the world, so a wall or an enemy you stand against doesn't swallow it (the user, 2026-12-19: "i feel like my player has no
+VOLUME", then "Fix it"). `WeaponModel.mark_view()` does it for every part. A plain material needs nothing. A shader of our own needs `instance uniform float in_front = 1.0;`
+and `Z_CLIP_SCALE = in_front;` in its vertex(); a test names the part that lacks it. Lab > Weapons > All weapons: how they look in your hands > Weapon In Front.
+
 ## Handlers: who works a weapon
 
 A weapon's `kind` says which **handler** works it. A handler is a node on you that does the

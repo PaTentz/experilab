@@ -57,6 +57,10 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 		if is_inside_tree():
 			for n in get_tree().get_nodes_in_group(WeaponModel.IN_HANDS):
 				(n as GeometryInstance3D).transparency = 1.0 - v
+@export var weapon_in_front := true:      ## the weapon and the arm in your hands are drawn in front of everything, so they never sink into a wall or an enemy you stand against. Off: they go into it
+	set(v):
+		weapon_in_front = v
+		WeaponModel.set_in_front(v, get_tree() if is_inside_tree() else null)
 @export_range(0.0, 0.5, 0.01) var effects_fade_in := 0.0      ## how long every effect takes to appear, in seconds (hits, explosions, rings, kills, bits, bullets). 0 = at once; more = softer, less punch
 @export_range(0.0, 1.0, 0.05) var slash_opacity := 1.0        ## how solid the sword's glowing arc and the bright line on what it cuts are. 0 = gone
 @export_range(0.0, 1.0, 0.05) var rope_opacity := 1.0         ## how solid your hook and its rope are. 0 = gone

@@ -31,6 +31,12 @@ float digit(vec2 p, int n) {   // p: -0.5..0.5 across, -1..1 up
 	return d;
 }
 
+instance uniform float in_front = 1.0;   // below 1: what's in your hands, drawn in front of the world (WeaponModel.draw_in_front)
+
+void vertex() {
+	Z_CLIP_SCALE = in_front;
+}
+
 void fragment() {
 	vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0);
 	p.x += sin(p.y * 40.0 + TIME * 90.0) * 0.05 * heat;

@@ -71,6 +71,7 @@ func setup(g: Gun) -> void:
 	_pos = rest_position
 	flash.visible = false
 	flash_light.visible = false
+	WeaponModel.draw_in_front(flash)
 	var fallback: PackedScene = null   # a gun with no model of its own shows the first gun's
 	for d in Weapons.LIST:
 		if fallback == null and g.works(d):

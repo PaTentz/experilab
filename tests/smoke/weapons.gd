@@ -406,6 +406,49 @@ func _weapon_list_checks(player) -> void:
 	_check("weapons: a gun's in-loadout switch drops it (holding it: the first one you carry comes up); old saved switches migrate",
 		rifle_off_ok and back and gun.player.arsenal.weapon == 0 and migrated, [rifle_off_ok, back, gun.player.arsenal.weapon, old_keys])
 	await _exists_checks(gun.player, lab)
+	await _in_front_checks(gun.player, lab)
+
+
+## Everything in your hands is drawn in front of the world (a wall you stand against doesn't swallow it); what shares its material isn't.
+func _in_front_checks(player, lab) -> void:
+	var WM = load("res://scripts/weapons/models/weapon_model.gd")
+	var look := func(on: bool) -> Array:
+		var bad := []
+		var n := 0
+		for g in get_nodes_in_group(WM.IN_HANDS) + [player.gun.view.flash, player.sword._trail_node]:
+			if not player.is_ancestor_of(g) or g is MeshInstance3D and g.mesh == null:   # (nothing there: the block fist while you have arms)
+				continue
+			n += 1
+			var mats: Array = WM.materials_of(g)
+			if mats.is_empty() and g.name != "Trail" and not g.name.begins_with("Lash"):   # (those two are made anew while you swing)
+				bad.append("%s: no material" % player.get_path_to(g))
+			for m in mats:
+				if m is ShaderMaterial:
+					var v: Variant = g.get_instance_shader_parameter(&"in_front")
+					if not m.shader.code.contains("Z_CLIP_SCALE = in_front") or v == null or is_equal_approx(v, 1.0) == on:
+						bad.append("%s: %s %s" % [player.get_path_to(g), m.shader.resource_path.get_file(), v])
+				elif m == null or m.use_z_clip_scale != on:
+					bad.append("%s: plain" % player.get_path_to(g))
+		return [n, bad]
+	var on: Array = look.call(true)
+	lab.set_value("FX", "weapon_in_front", false)
+	var off: Array = look.call(false)
+	lab.set_value("FX", "weapon_in_front", null)
+	var again: Array = look.call(true)
+	_check("in front: every part of every weapon, your arms and the hook's launcher are drawn in front of the world; the switch turns it off and on",
+		on[0] > 80 and on[1].is_empty() and off[1].is_empty() and again[1].is_empty(), [on[0], on[1], off[1], again[1]])
+	var fist: MeshInstance3D = player.melee._fist
+	lab.set_value(player.get_node("Body").lab_section, "arms", false)
+	player.melee.punch()
+	await _frames(4)
+	var block: Array = look.call(true)
+	_check("in front: with Arms off, the block fist too", fist.mesh != null and block[0] > on[0] - 40 and block[1].is_empty(), [fist.mesh, block])
+	lab.set_value(player.get_node("Body").lab_section, "arms", null)
+	await _frames(40)
+	var ember: BaseMaterial3D = load("res://assets/materials/player/ember.tres")   # (your arms' red line, and your boots')
+	var claw: GeometryInstance3D = player.grapple.gear.claw.get_node("Body/Hub")
+	_check("in front: what only shares a material with your hands isn't (your boots, the claw out in the world)",
+		not ember.use_z_clip_scale and claw.get_instance_shader_parameter(&"in_front") in [null, 1.0], [ember.use_z_clip_scale, claw.get_instance_shader_parameter(&"in_front")])
 
 
 ## Lab > Weapons > Which weapons exist: one list with every weapon; off, it's gone everywhere you'd meet it.

@@ -187,7 +187,10 @@ func _pose_arm() -> void:
 func _dress() -> void:
 	if _fist == null:
 		return
-	_fist.mesh = _block if plain_arm else null
+	var shape: Mesh = _block if plain_arm else null
+	if _fist.mesh != shape:
+		_fist.mesh = shape
+		WeaponModel.draw_in_front(_fist)   # (it had nothing to draw that on before)
 	_heart.position = Vector3(0.0, 0.0, -0.17) if plain_arm else Vector3.ZERO
 	_heart.scale = Vector3.ONE * (1.0 if plain_arm else 0.5)
 

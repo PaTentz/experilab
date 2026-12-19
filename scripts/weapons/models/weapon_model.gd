@@ -58,6 +58,73 @@ static func _mark(g: GeometryInstance3D) -> void:
 	g.layers |= VIEW_LAYER
 	g.add_to_group(IN_HANDS)
 	g.transparency = 1.0 - hands_opacity
+	draw_in_front(g)
+
+
+## Up against a wall or an enemy, what's in your hands would sink into it. So it's drawn as if it were nearer than
+## anything: the engine squeezes its depth toward your eye (Z clip scale), where it is and how it's lit don't change. As near 1 as
+## still clears a wall beside you: lower upsets the shadows in corners (SSAO).
+const FRONT := 0.7
+const IN_FRONT := &"drawn_in_front"   ## (the group of everything drawn so)
+static var in_front := true           ## (Fx.weapon_in_front sets it: the Lab)
+static var _front_copies := {}        ## a plain material from a file -> its copy for your hands (the world keeps the file's)
+
+
+## How near what's in your hands is drawn now (1 = as everything else).
+static func front() -> float:
+	return FRONT if in_front else 1.0
+
+
+static func draw_in_front(g: GeometryInstance3D) -> void:
+	g.add_to_group(IN_FRONT)
+	if g.material_override == null and g is GPUParticles3D and (g as GPUParticles3D).draw_pass_1 != null:
+		g.material_override = (g as GPUParticles3D).draw_pass_1.surface_get_material(0)
+	if g.material_override != null:
+		g.material_override = _yours(g.material_override)
+	elif g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
+		var m := g as MeshInstance3D
+		for i in m.mesh.get_surface_count():
+			var was := m.get_active_material(i)
+			if _yours(was) != was:
+				m.set_surface_override_material(i, _yours(was))
+	_set_front(g)
+
+
+## A plain material for your hands: one made in code is yours already, one from a file gets a copy.
+static func _yours(m: Material) -> Material:
+	if not m is BaseMaterial3D or m.resource_path == "":
+		return m
+	if not _front_copies.has(m):
+		_front_copies[m] = m.duplicate()
+	return _front_copies[m]
+
+
+static func _set_front(g: GeometryInstance3D) -> void:
+	g.set_instance_shader_parameter(&"in_front", front())   # (our own shaders)
+	for m: Material in materials_of(g):
+		var plain := m as BaseMaterial3D
+		if plain != null:
+			plain.z_clip_scale = FRONT
+			plain.use_z_clip_scale = in_front
+
+
+## What it's drawn with.
+static func materials_of(g: GeometryInstance3D) -> Array[Material]:
+	var out: Array[Material] = []
+	if g.material_override != null:
+		out.append(g.material_override)
+	elif g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
+		for i in (g as MeshInstance3D).mesh.get_surface_count():
+			out.append((g as MeshInstance3D).get_active_material(i))
+	return out
+
+
+## On or off for everything in your hands, now.
+static func set_in_front(on: bool, tree: SceneTree) -> void:
+	in_front = on
+	if tree != null:
+		for n: Node in tree.get_nodes_in_group(IN_FRONT):
+			_set_front(n as GeometryInstance3D)
 
 
 ## Where shots leave: the Muzzle marker (the model's own origin if it has none).

@@ -19,7 +19,10 @@ instance uniform vec3 leg = vec3(0.0, -1.0, 0.0);   // the way the thigh under i
 instance uniform float ground = -1000.0;   // how high the floor is: it spreads on it
 const float WAIST = 1.06;
 vec3 turned(vec3 p, vec3 axis, float a) { return p * cos(a) + cross(axis, p) * sin(a) + axis * dot(axis, p) * (1.0 - cos(a)); }
+instance uniform float in_front = 1.0;   // below 1: what's in your hands, drawn in front of the world (WeaponModel.draw_in_front)
+
 void vertex() {
+	Z_CLIP_SCALE = in_front;
 	at = VERTEX;
 	float hang = max(WAIST - VERTEX.y, 0.0);
 	vec3 p = VERTEX, n = NORMAL, axis = cross(vec3(0.0, -1.0, 0.0), leg);

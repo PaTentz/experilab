@@ -268,6 +268,7 @@ func _place_chain() -> void:
 	_skin.set_shader_parameter("shiver", (0.012 + 0.02 * grapple.sweet_quality()) * minf(length * 0.12, 1.0) if alive and grapple.state == Grapple.HOOKED else 0.0)
 	_skin.set_shader_parameter("sag", slack if alive else 0.0)
 	_skin.set_shader_parameter("clock", fmod(_clock, 100.0))
+	_skin.set_shader_parameter("in_front", WeaponModel.front())
 	var see := 1.0 - Fx.rope_opacity * _faded_in
 	for g in _solid:
 		g.transparency = see
