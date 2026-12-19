@@ -28,6 +28,8 @@ signal entered_door(target_mode: int)
 @export var mode_key := ""
 @export var target_mode := 0        ## which fight this door leads to
 @export var color := Color(0.7, 0.45, 1.0)   ## the colour of the door
+## A boss door keeps the colour set here instead of its mode's (two doors side by side whose fights are the same red).
+@export var own_color := false
 @export var title := ""             ## the small text over the door
 @export var width := 2.4    ## how wide this door is, in metres
 @export var height := 3.2   ## how tall this door is, in metres
@@ -85,7 +87,8 @@ func _take_mode() -> void:
 	target_mode = m.id
 	if title == "":
 		title = m.key
-	color = m.door_color
+	if not own_color:
+		color = m.door_color
 	gated = m.door_gate
 	add_to_group("quiet_zones")   # nothing is sent in right by a door (quiet_radius)
 	beacon = true   # a beam of light above it: findable from anywhere

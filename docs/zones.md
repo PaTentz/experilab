@@ -96,6 +96,9 @@ were. No death, no checkpoint, the fight goes on. `clear`: nothing within this m
 Touch its box and you're in another place, thrown out of a WayThrough there. `to`: the mode ("throat"); empty = the
 fight you came from (none: RAWHIDE). `out_of`: the node's name over there. `throws`: how fast you come out of this
 one. `skin`: a TornSkin it's shut by. Used by the Pit's ceiling, the hole in the bone hall and the one in the Crown.
+Going through one keeps the trip from a hub's door: VERTIGO's `PitDoor` (RAWHIDE's fight in the Pit, 2026-12-19, the user: "another door in vertigo to
+take me to the pit (all of the connection the pit up to the crown)") > the Pit > THE THROAT up to the Crown > its hole, back into the Pit; "leave" there
+takes you out of that door.
 
 ## Torn skin (TornSkin, scripts/levels/decor/torn_skin.gd)
 

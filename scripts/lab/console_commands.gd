@@ -334,7 +334,7 @@ func cmd_goto(boss: String) -> bool:
 	var p := Players.local()
 	var door: Portal = null
 	for d: Node in tree.get_nodes_in_group("portals"):
-		if (d as Portal).title == boss.to_lower():
+		if _door_word(d as Portal) == boss.to_lower():
 			door = d
 	if p == null or door == null:
 		_err("Use: goto " + " | ".join(goto_tokens()) + "  (in a hub)")
@@ -354,8 +354,13 @@ func goto_tokens() -> Array:
 	for d: Node in get_tree().get_nodes_in_group("portals"):
 		var t := (d as Portal).title
 		if t != "" and not t.begins_with("back"):
-			out.append(t)
+			out.append(_door_word(d as Portal))
 	return out
+
+
+# One word for a door: its sign, small, without "the" ("THE PIT": pit).
+func _door_word(d: Portal) -> String:
+	return d.title.to_lower().trim_prefix("the ").replace(" ", "_")
 
 
 # ---------------------------------------------------------------- fight kit
