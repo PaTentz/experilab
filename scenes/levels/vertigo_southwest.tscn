@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/levels/city/city_cover.gd" id="city_cover"]
 [ext_resource type="Script" path="res://scripts/levels/city/city_sign.gd" id="city_sign"]
+[ext_resource type="Script" path="res://scripts/levels/city/city_spotlight.gd" id="city_spotlight"]
 [ext_resource type="Resource" path="res://resources/surfaces/wall.tres" id="s_wall"]
 [ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="s_platform"]
 [ext_resource type="Resource" path="res://resources/surfaces/floor.tres" id="s_floor"]
@@ -638,3 +639,31 @@ light_energy = 1.3
 omni_range = 12
 distance_fade_enabled = true
 distance_fade_begin = 70.0
+
+[node name="Spotlights" type="Node3D" parent="."]
+
+[node name="Club pink" type="Node3D" parent="Spotlights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.6, 13.1, 36.6)
+script = ExtResource("city_spotlight")
+color = Color(1, 0.16, 0.5, 1)
+aims = PackedVector3Array(-22, 48, 26)
+swings = Vector2(30, 9)
+swing_time = 17.0
+
+[node name="Club gold" type="Node3D" parent="Spotlights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.4, 13.1, 36.6)
+script = ExtResource("city_spotlight")
+color = Color(1, 0.62, 0.12, 1)
+aims = PackedVector3Array(22, 48, 24)
+swings = Vector2(30, 9)
+swing_time = 21.0
+start = 0.35
+
+[node name="Club green" type="Node3D" parent="Spotlights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.4, 13.1, 23.4)
+script = ExtResource("city_spotlight")
+color = Color(0.1, 0.95, 0.5, 1)
+aims = PackedVector3Array(10, 48, -26)
+swings = Vector2(32, 9)
+swing_time = 19.0
+start = 0.7

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/levels/city/city_cover.gd" id="city_cover"]
 [ext_resource type="Script" path="res://scripts/levels/city/city_sign.gd" id="city_sign"]
+[ext_resource type="Script" path="res://scripts/levels/city/city_watch_light.gd" id="city_watch_light"]
 [ext_resource type="Script" path="res://scripts/levels/city/drifter.gd" id="drifter"]
 [ext_resource type="Resource" path="res://resources/surfaces/wall.tres" id="s_wall"]
 [ext_resource type="Resource" path="res://resources/surfaces/floor.tres" id="s_floor"]
@@ -818,3 +819,15 @@ letter_height = 2.2
 board = Vector2(13, 2.8)
 font = ExtResource("f_neon")
 street_light = 0.0
+
+[node name="Spotlights" type="Node3D" parent="."]
+
+[node name="Watch" type="Node3D" parent="Spotlights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.25, 13.4, -44.25)
+script = ExtResource("city_watch_light")
+color = Color(0.62, 1, 0.18, 1)
+power = 0.5
+reach = 60.0
+wide = 3.2
+throws = 14.0
+aims = PackedVector3Array(7, -13.4, 7)

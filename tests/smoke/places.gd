@@ -45,6 +45,61 @@ func _hub_door_checks(hub: String) -> void:
 		and cmds.goto_tokens().size() == get_nodes_in_group("portals").size() and not cmds.cmd_goto("nobody"), why)
 
 
+## VERTIGO's moving spotlights (club, palace, Neighbourhood Watch): they move, never stand straight up like the
+## air columns, nothing about them is solid, and they go with the city look. The last one comes after you:
+## it has you when you stand still and loses you when you run.
+func _vertigo_spotlight_checks(lvl) -> void:
+	var look = root.get_node("Look")
+	var lights: Array = lvl.get_node("VertigoCity").find_children("*", "CitySpotlight", true, false)
+	var watch = null
+	var solid := 0
+	var still := []
+	for l in lights:
+		var all: Array = [l]
+		while not all.is_empty():
+			var n: Node = all.pop_back()
+			solid += 1 if n is CollisionObject3D else 0
+			all.append_array(n.get_children(true))
+		if l.has_method("_clear"):
+			watch = l
+			continue
+		var turned := 0.0
+		var from_up := 180.0
+		for i in 200:
+			var to: Vector3 = l._way(i * 0.5)
+			turned = maxf(turned, rad_to_deg(to.angle_to(l._way(0.0))))
+			from_up = minf(from_up, rad_to_deg(to.angle_to(Vector3.UP)))
+		if turned < 20.0 or from_up < 8.0:
+			still.append([l.name, turned, from_up])
+	_check("city lights: six moving spotlights, none solid, none ever straight up like an air column", lights.size() == 6 and watch != null and solid == 0 and still.is_empty(),
+		[lights.size(), solid, still])
+	if watch == null:
+		return
+	var p = get_first_node_in_group("player")
+	var tps := Engine.physics_ticks_per_second
+	_put(p, Vector3(-41, 0.1, -36))
+	var caught: bool = await _until(func() -> bool: return watch.has_you, 8 * tps)
+	var lit: bool = caught and watch._circle.is_visible_in_tree() and watch._circle.global_position.distance_to(p.global_position) < 2.0
+	var lost := 0.0
+	var seen := true
+	for i in int(1.5 * tps):   # (running at 15 m/s, in its sight all the way)
+		_put(p, Vector3(-41 + 15.0 * i / tps, 0.1, -41))
+		await physics_frame
+		seen = seen and watch.sees_you
+		lost = maxf(lost, watch.at.distance_to(p.global_position))
+	var ran_free: bool = not watch.has_you
+	var again: bool = await _until(func() -> bool: return watch.has_you, 8 * tps)
+	_check("city lights: Neighbourhood Watch's has you when you stand still, loses you while you run past, finds you again; its light lies on the ground round you", caught and lit and seen and ran_free and lost > 5.0 and again,
+		[caught, lit, seen, ran_free, lost, again])
+	look.city_look = false
+	await _frames(2)
+	var off: bool = lights.all(func(l): return not l.is_visible_in_tree() and not l.can_process())
+	look.city_look = true
+	await _frames(2)
+	_check("city lights: they go off with the city look, and come back", off and lights.all(func(l): return l.is_visible_in_tree() and l.can_process()), [off])
+	_put(p, lvl.spawn)
+
+
 ## The first boss's door on VERTIGO's plaza, used like you would: E at the door, the boss is there and no door
 ## is (Lab door_back_in_fights off); "leave" (E) after losing, and after winning, brings you back out of it.
 func _blade_door_checks() -> void:
@@ -226,6 +281,7 @@ func _vertigo_checks() -> void:
 		and get_nodes_in_group("enemies").is_empty())
 	await _vertigo_district_checks(lvl)
 	await _vertigo_city_checks(lvl)
+	await _vertigo_spotlight_checks(lvl)
 	await _vertigo_fog_checks()
 	await _coin_checks()
 	await _arcade_checks()

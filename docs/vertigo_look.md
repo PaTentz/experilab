@@ -114,6 +114,13 @@ Only the look. Built: the whole south side, from the corner past the spawn to th
 - "there are some "small" blocks around the city that are BLACK too, (with some neon stripe at the top), these block become invisible in certain lighting. would the best idea be to change their "color"?" Shown in the game: lighter, glowing sides, tiny houses with lit windows (Claude's pick). The user: "Just lighter".
 - The eleven low walls, the two blocks at the spire's foot and four posts in the alley: pale worn paint, the green edge stays. Their color: `iron` in `assets/materials/city/low_block.tres`. The ledges up high keep the dark iron; the floor stays dark.
 
+## Moving spotlights ("Build all three")
+- "i want us to put some moving spotlights in some places in vertigo where they fit. to make the city look more awesome and vibrant!" Shown first as rough ones in the game; the user: "Build all three".
+- The Soul Club: three on its roof (pink, gold, green) that swing over the sky and cross. The Tallest: two golden ones that wander off and always come back to the palace, because it only loves itself. Neighbourhood Watch: one that comes after you at 9 m/s. Run and it can't keep up; stand still and it has you (its circle closes, its light lies on the ground round you). Nothing else happens.
+- Only light, nothing solid. A beam is gone while you're inside it, so it never colors your whole view. No red, white or purple; never straight up, the air columns are. The light on the ground is a soft filled patch: a bright ring looked like an attack's mark.
+- The piece: `CitySpotlight` (swings round a point, or goes from point to point) and `CityWatchLight` (comes after you), everything set in the Inspector; they stand under `Spotlights` in `vertigo_southwest.tscn`, `vertigo_towers.tscn` and `vertigo_terraces.tscn`. The beam: `light_beam.gdshader`. They go off with City look.
+- Speed (1080p, hidden window), with them against without: at most 0.3 ms more a frame (about 4.5 in all).
+
 ## Still open
 - Nothing of the squares is left but the park's things. The city hasn't been tried with enemies in it.
 - What floats outside, behind the glass.

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/levels/city/city_cover.gd" id="city_cover"]
 [ext_resource type="Script" path="res://scripts/levels/city/city_sign.gd" id="city_sign"]
+[ext_resource type="Script" path="res://scripts/levels/city/city_spotlight.gd" id="city_spotlight"]
 [ext_resource type="Script" path="res://scripts/levels/city/drifter.gd" id="drifter"]
 [ext_resource type="Resource" path="res://resources/surfaces/wall.tres" id="s_wall"]
 [ext_resource type="Resource" path="res://resources/surfaces/floor.tres" id="s_floor"]
@@ -691,3 +692,32 @@ light_specular = 0.0
 omni_range = 14
 distance_fade_enabled = true
 distance_fade_begin = 70.0
+
+[node name="Spotlights" type="Node3D" parent="."]
+
+[node name="Palace west" type="Node3D" parent="Spotlights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.5, 1.1, -62)
+script = ExtResource("city_spotlight")
+color = Color(1, 0.74, 0.28, 1)
+power = 0.42
+reach = 95.0
+wide = 6.0
+lamp = 0.6
+throws = 6.0
+aims = PackedVector3Array(13.5, 29, -6, -28, 44, -26, 13.5, 29, -6, 2, 50, -30)
+stays = 5.0
+travels = 7.0
+
+[node name="Palace east" type="Node3D" parent="Spotlights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83.5, 1.1, -62)
+script = ExtResource("city_spotlight")
+color = Color(1, 0.74, 0.28, 1)
+power = 0.42
+reach = 95.0
+wide = 6.0
+lamp = 0.6
+throws = 6.0
+aims = PackedVector3Array(-13.5, 29, -6, -14, 50, 10, -13.5, 29, -6, -40, 45, -6)
+stays = 5.0
+travels = 7.0
+start = 0.12
