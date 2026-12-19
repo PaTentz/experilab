@@ -1400,3 +1400,6 @@ and pulls you in. The rope is never cut. The hook is earned later, so the fight 
 just what the blade uses, right?", "i hope you wont make stuf jittery again...". **What it was:** the whole body turned in the same instant as the blade, and the poses were joined with straight
 lines. **Built:** the blade goes first and the body is dragged after it (docs/boss_kit.md, 5k). Measured in a fight: the hips, chest and head don't shake, and jump less than before.
 **To find out by playing:** if it's enough; how much is one number (Dragged).
+**User:** "what is that line, that comes out of it head all the way back?" A mistake in its model: one stitch of the seam on its head missed it and went on for 31 million km. Gone.
+**User:** "also make the arena be darker, because it is almost the same color as the boss. and the boss is "camouflaged"". **Built:** the stone is nearly black, the light as it was. So for the
+wardrobe hall: darker than what it wears.

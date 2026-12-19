@@ -443,6 +443,8 @@ Its first body only (scenes/kit/blade.tscn, resources/kit/blade/, tests/smoke/bl
   "the other enemies had that problem too"). It also slows into its place while winding up. Test: `turninground`.
 - **BladeTrail** (scripts/fx/blade_trail.gd): the sheet a swung blade leaves, another colour when you can only dodge it. Has a switch.
 - **BladeRig**: where the blade points is two numbers (yaw, pitch), keyed by the move; every move starts from where the last one ended.
+- The round room has its own stone since 2026-12-19, nearly black, so the pale boss stands out (assets/materials/blade_room_wall.tres and _floor.tres). Bake it again after
+  changing its blocks or surfaces (its Rock node, Bake).
 - **The round room** (scenes/kit/rooms/round_room.tscn): plain, closed, 64 m across, walls to run on.
 
 ## 5h. What the colour of an attack means (2026-12-18)

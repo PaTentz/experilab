@@ -975,6 +975,7 @@ func _attack_color_checks(player) -> void:
 	_check("attack colors: the white glint is all there right as you can parry (0.2 s before the blow), not as it lands", star.color == Color.WHITE and star.size_at(0.05) > 0.9 and star.size_at(0.15) > 0.6 and star.size_at(0.33) < 0.05, [star.size_at(0.05), star.size_at(0.15), star.size_at(0.33)])
 	star.free()
 	var wrong := []
+	var too_long := []
 	var n := {"shots": 0, "red shots": 0, "lights": 0, "moves only dodged": 0}
 	for file: String in DirAccess.get_files_at("res://resources/kit/shots"):
 		var def = load("res://resources/kit/shots/" + file)
@@ -997,6 +998,11 @@ func _attack_color_checks(player) -> void:
 			continue
 		probe.free()
 		var f = await _beast_at(player, "res://scenes/kit/" + file, at, 6.0)
+		for m in f.find_children("*", "MeshInstance3D", true, false):   # (a stitch on the first boss's head missed it and went on for millions of kilometres: a line across the screen)
+			if m.mesh is ArrayMesh:
+				n["meshes"] = n.get("meshes", 0) + 1
+				if m.mesh.get_aabb().get_longest_axis_size() > 30.0:
+					too_long.append([file, String(m.name), m.mesh.get_aabb().size])
 		for l in f.find_children("*", "StateLight", false, false):
 			n["lights"] += 1
 			if _reads_red(l.warn):
@@ -1017,6 +1023,7 @@ func _attack_color_checks(player) -> void:
 		await _crowd_free([f])
 	_check("attack colors: every shot you can't send back is red and no other is; every body burns red for what you can only dodge and for nothing else; no light warns red for what you can parry",
 		wrong.is_empty() and n["shots"] > 15 and n["red shots"] >= 5 and n["lights"] >= 6 and n["moves only dodged"] >= 4, [wrong, n])
+	_check("no enemy has a part that goes on for tens of metres (a thread that missed its body)", too_long.is_empty() and n.get("meshes", 0) > 50, [too_long, n.get("meshes", 0)])
 	player.invulnerable = inv
 	floor_box.queue_free()
 

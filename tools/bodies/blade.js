@@ -8,20 +8,22 @@ const { solid, clamp, noise } = require('./solid.js');
 const PIVOT = { Hips: [0, 1.52, 0], Belly: [0, 1.62, 0.01], Chest: [0, 2.02, 0.02], Head: [0, 2.60, 0.0] };
 const LEN = { arm: 0.70, forearm: 0.70, thigh: 0.70, shin: 0.68 };
 
-// Where a thread lies: from outside, in along `inward` until it meets the hide.
+// Where a thread lies: from outside, in along `inward` until it meets the hide. null = it goes past it (a stitch over the top of the head
+// ended up metres behind it: the long line the user saw).
 function on(shapes, p, inward, mirror) {
 	let q = p;
-	for (let i = 0; i < 60; i++) { const d = field(shapes, q, mirror); if (d < 0.003) break; q = V.add(q, V.mul(inward, Math.max(d * 0.7, 0.002))); }
-	return q;
+	for (let i = 0; i < 60; i++) { const d = field(shapes, q, mirror); if (d < 0.003) return q; q = V.add(q, V.mul(inward, Math.max(d * 0.7, 0.002))); }
+	return field(shapes, q, mirror) < 0.02 ? q : null;
 }
 // Cord sewn along a line: the seam it closes, and the stitches across it.
 function sewn(shapes, path, inward, across, o = {}) {
 	const parts = [], mirror = o.mirror ?? false, wide = o.wide ?? 0.034, cord = o.cord ?? 0.0075, n = path.length;
-	const line = path.map(p => on(shapes, p, inward, mirror));
+	const line = path.map(p => on(shapes, p, inward, mirror)).filter(p => p);
 	parts.push(tube(line.map(p => V.sub(p, V.mul(inward, -0.004))), line.map((_, i) => 0.011 + (i % 2) * 0.003), 6, DARK, { dark: 1, ao: 0.35 }));
 	for (let i = 1; i < n - 1; i++) {
 		const slant = V.mul(V.norm(V.sub(path[i + 1], path[i - 1])), (i % 2 ? 1 : -1) * wide * 0.45 + (rnd() - 0.5) * 0.01), w = wide * (0.85 + rnd() * 0.4);
 		const a = on(shapes, V.add(path[i], V.add(V.mul(across, w), slant)), inward, mirror), b = on(shapes, V.sub(path[i], V.add(V.mul(across, w), slant)), inward, mirror);
+		if (!a || !b) continue;
 		const m = V.sub(V.lerp(a, b, 0.5), V.mul(inward, 0.016));
 		parts.push(tube([V.add(a, V.mul(inward, 0.012)), V.sub(a, V.mul(inward, 0.004)), m, V.sub(b, V.mul(inward, 0.004)), V.add(b, V.mul(inward, 0.012))], Array(5).fill(cord), 5, DARK, { dark: 1, ao: 0.8 }));
 	}

@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/levels/greybox.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/levels/whole/whole.gd" id="3"]
-[ext_resource type="Resource" path="res://resources/surfaces/pit_wall.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/surfaces/blade_room_wall.tres" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/pieces/cylinder.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/pieces/round_room.tscn" id="7"]
-[ext_resource type="Resource" path="res://resources/surfaces/pit_floor.tres" id="11"]
+[ext_resource type="Resource" path="res://resources/surfaces/blade_room_floor.tres" id="11"]
 [ext_resource type="Resource" path="res://resources/skies/pit.tres" id="23"]
 [ext_resource type="PackedScene" path="res://scenes/zones/indoor_zone.tscn" id="24"]
 [ext_resource type="Resource" path="res://assets/models/levels/round_room_rock.res" id="2"]
