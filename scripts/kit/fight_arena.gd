@@ -54,6 +54,7 @@ var _practiced := false   ## this run started past phase 1 (practice): it isn't 
 var time := 0.0          ## seconds of fighting this try
 var lost := false        ## you died this try
 var won := false         ## it's beaten
+var last_act := false    ## its health is gone and it takes the floor with it (LastAct): not won yet, and you can't lose any more
 var _end_t := 0.0        ## seconds since it was lost or won (game time: a pause doesn't count)
 var killed_by := ""      ## the move that last hit you ("lunge")
 var _struck_source := ""   # (the source of the last hit a fighter landed)
@@ -314,7 +315,7 @@ func practicing() -> bool:
 
 
 func _on_player_died() -> void:
-	if lost or won:
+	if lost or won or last_act:
 		return
 	lost = true
 	_note_end()

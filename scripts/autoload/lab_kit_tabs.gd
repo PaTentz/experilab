@@ -175,6 +175,8 @@ func build() -> void:
 func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 	_add(t, fs, t)
 	_add(t + ": stats", [def], t)
+	if def.last_act != null:
+		_add(t + ": ending", [def.last_act], t)
 	var kinds := {}   # (each part kind any of them has: label -> those parts)
 	for f: Fighter in fs:
 		for pair: Array in f.lab_parts():

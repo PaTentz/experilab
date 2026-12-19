@@ -1771,3 +1771,90 @@ func _side_checks(player) -> void:
 	floor_box.queue_free()
 	_put(player, was_at)
 	player.invulnerable = inv
+
+
+## Its health is gone (LastAct): it cuts round the hall, the floor breaks along the fight's scars, you both fall, it gets dark, and only then it's won.
+## Nothing can hurt you meanwhile. The next try has its floor again.
+func _ending_checks() -> void:
+	var player = await _switch_mode(29, 20)
+	var run = get_first_node_in_group("run")
+	var slit = load("res://resources/kit/slits/blade_line.tres")
+	var out := {}
+	var cracks := []
+	var after := []
+	for how: String in ["on the floor", "hanging on a wall", "switched off"]:
+		await _until(func() -> bool: return run.fight != null and not run.fight.all_fighters().is_empty(), 200)
+		await _countdown_over()
+		player = get_first_node_in_group("player")
+		var ar = run.fight
+		var f = ar.all_fighters()[0]
+		var fl = ar.get_node("LooseFloor")
+		f.brain_on = false
+		f.def.last_act.on = how != "switched off"
+		player.invulnerable = false
+		var plane: float = player.kill_plane_y
+		_put(player, ar.global_position + Vector3(6, 0.1, 10))
+		await _frames(10)
+		var scars := [[Vector2(-20, -9), Vector2(24, 3)], [Vector2(5, -25), Vector2(-9, 26)]]
+		for s: Array in scars:   # (as its red cuts leave them)
+			var c = load("res://scripts/kit/cut_slit.gd").new()
+			c.def = slit
+			c.shooter = f
+			ar.add_child(c)
+			for i in 41:
+				var p: Vector2 = (s[0] as Vector2).lerp(s[1], i / 40.0)
+				c.points.append(fl.to_global(Vector3(p.x, 0.02, p.y)))
+				c.normals.append(Vector3.UP)
+			c.put_out()
+		var row := {"stood": true, "lost": 0.0, "won early": false, "clock": 0.0, "hurt him": false, "fell": 0.0, "dark": false, "ticks": 0, "pieces": 0, "acted": false}
+		player.health = player.max_health
+		var clock: float = run.time
+		f.health.take_damage(1.0e6, f.global_position)
+		await physics_frame
+		var act = get_first_node_in_group("last_acts")
+		row["acted"] = act != null
+		for t in 900:
+			if ar.won:
+				break
+			if act.state < 4:
+				row["stood"] = row["stood"] and player.global_position.y > ar.global_position.y - 0.6
+				player.take_hit(50.0, Vector3.FORWARD, "test")
+				row["hurt him"] = row["hurt him"] or f.health.take_damage(5.0, f.global_position)
+			if how == "hanging on a wall" and act.state >= 4:
+				_put(player, ar.global_position + Vector3(0, 8, 30))
+			row["pieces"] = fl.slabs.size()
+			row["ticks"] += 1
+			if t == 60:
+				for s: Array in scars:
+					var way: Vector2 = ((s[1] as Vector2) - s[0]).normalized().orthogonal()
+					var mid: Vector2 = (s[0] as Vector2).lerp(s[1], 0.7)
+					var of_point := func(p: Vector2) -> int:
+						for i in fl.slabs.size():
+							if Geometry2D.is_point_in_polygon(p, fl.slabs[i].way):
+								return i
+						return -1
+					cracks.append([of_point.call(mid + way * 0.2), of_point.call(mid - way * 0.2)])
+			await physics_frame
+		row["lost"] = player.max_health - player.health
+		row["clock"] = run.time - clock
+		row["fell"] = ar.global_position.y - player.global_position.y
+		row["dark"] = act != null and act.dark >= 1.0
+		row["won"] = ar.won and run.state == run.State.WON
+		out[how] = row
+		f.def.last_act.on = true
+		var which: int = ar.get_instance_id()
+		run.fight.retry()
+		await _until(func() -> bool: return run.fight != null and is_instance_valid(run.fight) and run.fight.get_instance_id() != which, 60)
+		await _frames(30)
+		player = get_first_node_in_group("player")
+		after.append([player.global_position.y > run.fight.global_position.y - 0.3, player.is_on_floor(), player.process_mode != Node.PROCESS_MODE_DISABLED, is_equal_approx(player.kill_plane_y, plane),
+			not player.invulnerable, not run.fight.get_node("LooseFloor").loose, get_nodes_in_group("last_acts").is_empty()])
+	var a: Dictionary = out["on the floor"]
+	_check("the blade's ending: its health gone it isn't won yet; it goes round, you stand and can't be hurt, nor can it, and your time stands still",
+		a["acted"] and a["stood"] and a["lost"] == 0.0 and not a["hurt him"] and a["clock"] == 0.0, a)
+	_check("the blade's ending: the floor breaks along the scars the fight left in it", a["pieces"] >= 9 and cracks.size() >= 2 and cracks.all(func(c: Array) -> bool: return c[0] >= 0 and c[1] >= 0 and c[0] != c[1]), cracks)
+	_check("the blade's ending: you fall, it gets dark, then it's won, all within 8 seconds", a["won"] and a["dark"] and a["fell"] > 10.0 and a["ticks"] < 8 * Engine.physics_ticks_per_second, a)
+	_check("the blade's ending: hang on a wall and it ends all the same", out["hanging on a wall"]["won"] and out["hanging on a wall"]["fell"] < 0.0, out["hanging on a wall"])
+	_check("the blade's ending: switched off it just dies, and that's the win", not out["switched off"]["acted"] and out["switched off"]["won"], out["switched off"])
+	_check("the blade's ending: the next try has its floor again, and you're as you were", after.all(func(r: Array) -> bool: return r.all(func(x: bool) -> bool: return x)), after)
+	await _mode_back()

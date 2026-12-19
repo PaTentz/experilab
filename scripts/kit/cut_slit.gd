@@ -170,6 +170,40 @@ func put_out() -> void:
 	_become_scar()
 
 
+## Its part on the floor, from where it was cut first to where it ends (nothing: it's only on a wall).
+func on_floor() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in points.size():
+		if normals[i].y > 0.5:
+			out.append(points[i])
+	return out
+
+
+## The floor it's in goes (LooseFloor): only what's cut into the wall stays.
+func floor_goes() -> void:
+	put_out()
+	var p := PackedVector3Array()
+	var n := PackedVector3Array()
+	var first := {}
+	var cut_off := true
+	for i in points.size():
+		if normals[i].y > 0.5:
+			cut_off = true
+			continue
+		if cut_off or starts.has(i):
+			first[p.size()] = true
+		cut_off = false
+		p.append(points[i])
+		n.append(normals[i])
+	points = p
+	normals = n
+	starts = first
+	if points.size() < 2:
+		queue_free()
+		return
+	_draw_line(true)
+
+
 func _become_scar() -> void:
 	state = Is.SCAR
 	remove_from_group("cut_slits")

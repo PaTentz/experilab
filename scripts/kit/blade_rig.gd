@@ -34,6 +34,8 @@ extends FleshRig
 @export_range(0.0, 1.0) var heat := 0.0
 ## Thrown back by your parry: open.
 @export_range(0.0, 1.0) var stagger := 0.0
+## Dragged along behind its blade, its feet trailing: cutting round the hall.
+@export_range(0.0, 1.0) var towed := 0.0
 
 @export_group("Moving")
 ## Seconds it takes to get from the end of one move into the start of the next. More = softer, less clear.
@@ -58,7 +60,7 @@ const HEAD := Vector3(0, 2.60, 0.0)
 const SHOULDER := Vector3(0.30, 2.50, 0.03)
 const ARM := 0.70
 const FOREARM := 0.70
-const KEYS: Array[StringName] = [&"armed", &"yaw", &"pitch", &"elbow_out", &"elbow_up", &"elbow_fwd", &"edge", &"both", &"coil", &"crouch", &"lean", &"lunge", &"heat", &"stagger"]
+const KEYS: Array[StringName] = [&"armed", &"yaw", &"pitch", &"elbow_out", &"elbow_up", &"elbow_fwd", &"edge", &"both", &"coil", &"crouch", &"lean", &"lunge", &"heat", &"stagger", &"towed"]
 
 var _shown := {}      # (the pose numbers as they are now, on their way from the last move into this one)
 var _from := {}
@@ -138,7 +140,8 @@ func _poses() -> Array:
 	_settle()
 	var wide := {"right": Vector3(0.34, 0.12, 0.52), "left": Vector3(0.26, 0.12, -0.62), "right_tip": -0.5, "left_tip": 0.0}
 	var back := {"right": Vector3(0.30, 0.12, 0.62), "left": Vector3(0.34, 0.12, -0.20), "right_tip": -0.35, "left_tip": 0.35}
-	return [[clampf((_trails["lunge"] as Vector2).x if dragged > 0.0 and _trails.has("lunge") else _shown["lunge"], 0.0, 1.0), wide], [_shown["stagger"], back]]
+	var behind := {"right": Vector3(0.15, 0.10, 1.45), "left": Vector3(0.10, 0.16, 1.15), "right_tip": -1.35, "left_tip": -1.2}
+	return [[clampf((_trails["lunge"] as Vector2).x if dragged > 0.0 and _trails.has("lunge") else _shown["lunge"], 0.0, 1.0), wide], [_shown["stagger"], back], [_shown["towed"], behind]]
 
 
 # The pose's numbers, carried over softly from whatever it was doing: a string goes on from where the last swing ended.
@@ -219,8 +222,8 @@ func _set_trunk(gait: float, up: float, stag: float, hips_round: float, belly_ro
 	var a := phase * TAU
 	var breath := sin(_t * 1.1) * 0.5 + sin(_t * 2.9) * 0.2
 	var drag := (1.0 - up) * (0.10 + 0.10 * gait)
-	var fwd := -0.10 - 0.34 * lean_ - 0.20 * maxf(down, 0.0) - 0.28 * gait * (1.0 - up * 0.6) + stag * 0.62
-	hips.position = HIPS + Vector3(sin(a) * 0.05 * gait, -0.06 - down * 0.52 - absf(cos(a)) * 0.07 * gait - 0.10 * lunge_ - stag * 0.10 + breath * 0.006, stag * 0.18)
+	var fwd := -0.10 - 0.34 * lean_ - 0.20 * maxf(down, 0.0) - 0.28 * gait * (1.0 - up * 0.6) + stag * 0.62 - float(_shown["towed"]) * 0.95
+	hips.position = HIPS + Vector3(0.0, -0.42, 0.30) * float(_shown["towed"]) + Vector3(sin(a) * 0.05 * gait, -0.06 - down * 0.52 - absf(cos(a)) * 0.07 * gait - 0.10 * lunge_ - stag * 0.10 + breath * 0.006, stag * 0.18)
 	hips.rotation = Vector3(fwd * 0.35, hips_round * 0.30 + sin(a) * 0.20 * gait, sin(a) * 0.07 * gait - drag * 0.5)
 	belly.position = BELLY - HIPS
 	belly.rotation = Vector3(fwd * 0.35, belly_round * 0.32, -sin(a) * 0.05 * gait - drag * 0.4)

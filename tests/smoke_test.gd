@@ -68,7 +68,7 @@ var _mode0 := 0
 ## something no longer works at the new numbers. The others check what one setting does, from its script's own number.
 ## `--main` runs any section on MAIN.
 const ON_MAIN := ["movefix", "ramp_walk", "crawl", "grapple", "hookenemy", "crowd", "haspmode", "winch", "winchmode", "rawhide", "rawhidemode", "reunion",
-	"undertaker", "hide", "witness", "deepmouth", "knockdoor", "blade", "bladeanswers", "bladeline", "bladeshapes", "bladeside", "blademode", "turninground", "round", "skinlessmode", "ways", "pitwalls",
+	"undertaker", "hide", "witness", "deepmouth", "knockdoor", "blade", "bladeanswers", "bladeline", "bladeshapes", "bladeside", "blademode", "bladeending", "turninground", "round", "skinlessmode", "ways", "pitwalls",
 	"throat", "run", "telemetry", "sky", "consultant", "park", "leap", "threat", "parts", "hazards", "kitmode"]
 
 
@@ -128,6 +128,7 @@ func _sections() -> Array:
 		["bladeside", func() -> void: await _side_checks(_p())],
 		["attackcolors", func() -> void: await _attack_color_checks(_p())],
 		["blademode", func() -> void: await _blade_mode_checks()],
+		["bladeending", func() -> void: await _ending_checks()],
 		["fov", func() -> void: await _fov_time_checks(_p())],
 		["foresight", func() -> void: await _foresight_checks()],
 		["yourspeed", func() -> void: await _your_speed_checks()],

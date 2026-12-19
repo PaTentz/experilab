@@ -29,7 +29,7 @@ process.on('exit', code => {
 });
 
 // ---------- moves' animations
-const P = { armed: 0, yaw: 60, pitch: -15, elbow_out: 0.35, elbow_up: 1.95, elbow_fwd: 0, edge: 0, both: 0, coil: 0, crouch: 0, lean: 0, lunge: 0, heat: 0, stagger: 0 };
+const P = { armed: 0, yaw: 60, pitch: -15, elbow_out: 0.35, elbow_up: 1.95, elbow_fwd: 0, edge: 0, both: 0, coil: 0, crouch: 0, lean: 0, lunge: 0, heat: 0, stagger: 0, towed: 0 };
 const f = x => { const s = String(+(+x).toFixed(4)); return s.includes('.') ? s : s + '.0'; };
 const val = v => typeof v === 'string' ? (v[0] === '&' || v[0] === 'N' ? v : `&"${v}"`) : (Number.isInteger(v) && v.int ? String(v) : f(v));
 function anim(len, calls, keys, loopless = true) {
@@ -281,6 +281,38 @@ A.down = anim(0.5, [], { stagger: [[0, 0.4], [0.07, 1], [0.12, 0.9], [0.28, 0.1]
 	elbow_out: [[0, 0.3], [0.5, 0.42]],
 	elbow_up: [[0, 1.9], [0.08, 2.0], [0.24, 1.42], [0.5, 1.38]],
 });
+// -- its health is gone (LastAct): the body goes limp, hung on a blade that stands in the floor; the blade drags it round the hall; down in the middle; falling, its point up at you
+A.end_limp = anim(0.7, [], { stagger: [[0, 0.5], [0.08, 0.7], [0.3, 0]],
+	armed: [[0, 0.6], [0.16, 1]],
+	yaw: [[0, 60], [0.12, 30], [0.2, 8]],
+	pitch: [[0, 30], [0.12, 70], [0.2, -84]],
+	elbow_out: [[0, 0.3], [0.2, 0.55]],
+	elbow_up: [[0, 1.9], [0.12, 2.7], [0.2, 2.35]],
+	edge: [[0, 90]],
+	crouch: [[0, 0], [0.2, 0.1], [0.32, 1.0]],
+	lean: [[0, 0], [0.2, 0.2], [0.36, 1.0]],
+});
+A.end_round = anim(1.0, [], { towed: [[0, 1]], armed: [[0, 1]],
+	yaw: [[0, 34]], pitch: [[0, -46]], elbow_out: [[0, 0.62]], elbow_up: [[0, 1.42]], elbow_fwd: [[0, 0.5]], edge: [[0, 90]], crouch: [[0, 0.7]], lean: [[0, 1]],
+});
+A.end_down = anim(0.65, [], { armed: [[0, 1]],
+	yaw: [[0, 34], [0.15, 6], [0.65, 0]],
+	pitch: [[0, -46], [0.2, 60], [0.42, 104], [0.65, -84]],
+	elbow_out: [[0, 0.5], [0.42, 0], [0.65, 0.55]],
+	elbow_up: [[0, 1.5], [0.2, 2.6], [0.42, 3.2], [0.65, 1.9]],
+	edge: [[0, 90]], both: [[0, 0], [0.2, 1], [0.65, 1]],
+	towed: [[0, 1], [0.15, 0.2], [0.3, 0]],
+	crouch: [[0, 0.5], [0.4, -0.4], [0.65, 0.9]],
+	lean: [[0, 1], [0.4, -1], [0.65, 1]],
+	lunge: [[0, 0], [0.65, 0.8]],
+});
+A.end_fall = anim(0.9, [], { armed: [[0, 1]],
+	yaw: [[0, 0], [0.9, 10]], pitch: [[0, -84], [0.5, 60], [0.9, 82]],
+	elbow_out: [[0, 0.5], [0.9, 0.3]], elbow_up: [[0, 1.9], [0.9, 2.7]], edge: [[0, 90]],
+	both: [[0, 1], [0.3, 0]],
+	towed: [[0, 0], [0.9, 0.35]],
+	crouch: [[0, 0.9], [0.9, 0.2]], lean: [[0, 1], [0.9, -0.9]], lunge: [[0, 0.8], [0.9, 0.3]],
+});
 let o = '[gd_resource type="AnimationLibrary" format=3]\n\n';
 for (const k in A) o += `[sub_resource type="Animation" id="a_${k}"]\n${A[k]}\n`;
 o += `[resource]\n_data = {\n${Object.keys(A).map(k => `&"${k}": SubResource("a_${k}")`).join(',\n')}\n}\n`;
@@ -418,6 +450,20 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	shot('blade_wheel', 'wheel', 50, 12, 0, true, 28, 1.2, null, { shape: 2, draws: 1.1, radius: 0.4, level: true });
 	shot('blade_wide', 'wide cut', 50, 66, 0, true, 26, 1.0, null, { shape: 0, draws: 1.0, radius: 0.5, level: true });
 }
+// ---------- the end of its first phase: it cuts the floor out
+{
+	const bits = (file, p) => new Res('SparkLook').write(file, 'res://scripts/fx/spark_look.gd', p);
+	bits('resources/fx/blade_floor_rubble.tres', ['count = 46', 'size = 4.5', 'size_variation = 0.9', 'spin = 9.0', 'pattern = 3', 'spread = 35.0', 'speed = 5.0', 'speed_variation = 0.8', 'upward = 6.0', 'start_distance = 1.2', 'time = 1.8', 'max_distance = 14.0', 'shrink_from = 0.7', 'gravity = 24.0']);
+	bits('resources/fx/blade_floor_sparks.tres', ['count = 22', 'size = 0.45', 'size_variation = 0.7', 'streak = 0.04', 'start_distance = 0.9', 'brightness = 1.6', 'own_colors = true', 'color_1 = Color(1, 0.82, 0.55, 1)', 'color_2 = Color(0.75, 0.6, 0.45, 1)', 'cools = 0.6', 'pattern = 3', 'spread = 40.0', 'speed = 15.0', 'speed_variation = 0.7', 'upward = 6.0', 'time = 0.6', 'max_distance = 10.0', 'gravity = 22.0']);
+	bits('resources/fx/blade_floor_stones.tres', ['count = 18', 'size = 6.0', 'size_variation = 0.9', 'spin = 10.0', 'pattern = 3', 'spread = 16.0', 'speed = 11.0', 'speed_variation = 0.8', 'upward = 6.0', 'start_distance = 0.6', 'time = 1.4', 'max_distance = 14.0', 'shrink_from = 0.7', 'gravity = 24.0']);
+	const r = new Res('LastActDef'), g = s => r.e('Resource', s);
+	const limp = r.sound([{ w: 'sine', a: 1180, b: 1170, d: 1.1, v: 0.2, attack: 0.01 }, { w: 'sine', a: 3210, b: 3190, d: 0.8, v: 0.09, attack: 0.01 }, { w: 'noise', d: 0.2, v: 0.6, smooth: 0.3 }], 1.3);
+	const cut = r.sound([{ w: 'noise', d: 2.5, v: 0.8, attack: 0.5, smooth: 0.35 }, { w: 'saw', a: 70, b: 260, d: 2.5, v: 0.22, attack: 0.6, vibrato_hz: 17, vibrato_depth: 0.05 }, { w: 'sine', a: 900, b: 2300, d: 2.5, v: 0.08, attack: 1.0 }], 1.3);
+	const drop = r.sound([{ w: 'sine', a: 70, b: 32, d: 0.7, v: 0.95 }, { w: 'noise', d: 0.6, v: 0.8, smooth: 0.75 }], 1.5);
+	const breaks = r.sound([{ w: 'sine', a: 85, b: 24, d: 1.3, v: 1.0 }, { w: 'noise', d: 1.6, v: 0.95, attack: 0.01, smooth: 0.7 }, { w: 'noise', d: 0.3, v: 0.7, smooth: 0.15 }], 1.7);
+	r.write('resources/kit/blade/ending.tres', 'res://scripts/kit/last_act_def.gd', [`rubble = ${g('res://resources/fx/blade_floor_rubble.tres')}`, `sparks = ${g('res://resources/fx/blade_floor_sparks.tres')}`, `stones = ${g('res://resources/fx/blade_floor_stones.tres')}`,
+		`limp_sound = ${limp}`, `cut_sound = ${cut}`, `drop_sound = ${drop}`, `break_sound = ${breaks}`]);
+}
 // ---------- what it is
 {
 	const r = new Res('FighterDef'), ids = ['side', 'tall', 'back', 'side_next', 'tall_next', 'side_big', 'tall_big', 'behind', 'rush', 'cut', 'cross', 'wheel', 'wide', 'after_dash', 'landing', 'floor', 'guard', 'swing_back', 'slip'];
@@ -427,7 +473,7 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 		'sight_range = 200.0', 'give_up_range = 0.0', 'walk_speed = 14.5', 'turn_speed = 620.0', 'keep_distance = 2.9', 'weight = 6.0', 'blocks_you = true', 'cuts_off = 0.15', 'keeps_up = 1.15', 'gets_ahead = 2.0', 'aims_ahead = 1.0',
 		`moves = Array[${r.e('Script', MOVE)}]([${ids.map(i => r.e('Resource', `res://resources/kit/blade/${i}.tres`)).join(', ')}])`,
 		'unearned_damage = 0.33', 'opens_for = 1.4', 'deep_cut = 9.0', 'deep_cut_heals = 25.0', 'guards_after = 2', 'guard_move = &"guard"', 'guard_answer = &"swing_back"', 'parries_hook = true', `guard_sends = ${r.e('Resource', V('blade_back'))}`,
-		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'dash_habit_after = 3', 'spread = 0.0']);
+		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'dash_habit_after = 3', `last_act = ${r.e('Resource', 'res://resources/kit/blade/ending.tres')}`, 'spread = 0.0']);
 }
 // ---------- its body's scene
 {

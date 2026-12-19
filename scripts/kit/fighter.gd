@@ -1750,12 +1750,13 @@ func _die() -> void:
 		_shape.set_deferred("disabled", true)
 	for p in parts:
 		p.set_shootable(false)
+	if LastAct.begins(self):   # (it isn't over: it takes the floor with it, and says itself when it is: is_over)
+		return
 	if music_now() != null:
 		Fighters.music_check()   # (another one fighting with music keeps it; none: the place's music)
 	if feel != null and feel.kill_moment and def.tier >= FighterDef.Tier.MINI_BOSS:   # (a normal one on a boss body dies plainly)
 		Fx.finisher(Combat.center(self), self)
-	died.emit()
-	Fighters.events.died.emit(self)
+	is_over()
 	if _waits_for_the_rest():   # (stopped as it stood, cut through; a moment at most if nobody opens it)
 		if _anim != null:
 			_anim.pause()
@@ -1765,6 +1766,12 @@ func _die() -> void:
 		get_tree().create_timer(WAITS_AT_MOST, false).timeout.connect(_cut.together.now)
 		return
 	_fall()
+
+
+## It's beaten now: whoever counts on that hears it (its arena: the win screen).
+func is_over() -> void:
+	died.emit()
+	Fighters.events.died.emit(self)
 
 
 func _fall() -> void:

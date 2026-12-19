@@ -165,7 +165,8 @@ func _throat_checks() -> void:
 		Input.action_release("grapple")
 		await _frames(2)
 		up[h.snapped(Vector3.ONE * 0.1)] = snappedf(top, 0.1)
-	_check("the throat: every hook over the drop catches and pulls you up", up.size() == 4 and up.values().all(func(y: float) -> bool: return y > 4.0), up)
+	var least: float = minf(4.0, 9.0 - p.eye_stand - 0.5 - g.release_distance)   # (it lets go that far before the hook: yours to tune)
+	_check("the throat: every hook over the drop catches and pulls you up", up.size() == 4 and least > 0.5 and up.values().all(func(y: float) -> bool: return y > least), [up, least])
 	# Round the Well on its wall.
 	_put(p, o + Vector3(0, 0, -186))
 	await _frames(2)   # (the last hook threw you up into the Crown: its pull still counts for a step after you are moved)

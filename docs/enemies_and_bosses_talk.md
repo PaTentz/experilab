@@ -1453,3 +1453,6 @@ comes down off its hook.
 **Claude's proposal for the ending of phase 1 (nothing agreed):** its bar runs out, but it doesn't die: the body goes limp and the blade keeps it up. It drives itself into the floor at the wall and drags the body once round the whole hall,
 far faster than it ever ran, a black cut opening behind it (about 3 s). You can move all the time, nothing can be hurt and nothing hurts, so nothing in it is red. The floor drops a little, hangs, then breaks along the scars its cuts left in
 this fight (a few cracks of its own if there are too few). You and it fall. Until phase 2 exists: dark, then the win screen. Each phase has its own full bar. Floors that break between phases are old; breaking where you dodged is ours.
+**User:** "Yes, build it". **Built, the ending of phase 1** (docs/boss_kit.md, 5o): as proposed, about 6 seconds with the fall. One small thing is Claude's addition: after the lap it leaps to the middle and drives the blade in, and that's what
+breaks the floor (so you see why it breaks). **To find out by playing:** if it's too long when you see it every time, and if you notice that the floor breaks where its cuts went.
+**Next for phase 1 (Claude's order):** the real hall with the entrance (not answered yet), and its name.

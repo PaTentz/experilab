@@ -1,0 +1,281 @@
+class_name LastAct
+extends Node
+## Plays the end of a fighter's phase (LastActDef): its health is gone, but it isn't over. It goes limp on its blade, leaps to the wall, cuts once
+## round the whole hall, leaps to the middle, and the floor (LooseFloor) breaks under you both. Then it gets dark, and the fight is won.
+## You can move all the time and nothing can hurt you; it can't be hurt either (it's dead to everybody else).
+
+enum Is { LIMP, TO_WALL, ROUND, DOWN, FALLING, DARK }
+
+const FROM_CUT := 1.15      ## it runs this far inside its cut (metres): its blade reaches out to it
+const ROOM := 4.5           ## it comes down no closer to you than this
+const BELOW := 8.0          ## falling, it's this far under you
+const WAITS := 2.5          ## you hang on somewhere (a wall, a rope): seconds until it gets dark anyway
+
+var def: LastActDef
+var who: Fighter
+var floor_: LooseFloor
+var arena: FightArena
+var state := Is.LIMP
+var dark := 0.0              ## 0 = you see, 1 = black
+var _t := 0.0
+var _from := Vector3.ZERO
+var _to := Vector3.ZERO
+var _at := 0.0               # (the way round it starts from, radians)
+var _fell := 0.0             # (how fast it falls)
+var _player: Player
+var _hurt_was := false
+var _plane_was := 0.0
+var _black: ColorRect
+var _bit := 0.0
+var _stone := 0.0
+var _lamp: OmniLight3D
+var _lump: Mesh = FloorBreak.lump()
+var _falls_for := 0.0
+
+
+## It has one, and there's a floor for it: it begins, instead of its death.
+static func begins(f: Fighter) -> bool:
+	if f.def.last_act == null or not f.def.last_act.on or f.arena == null or not is_instance_valid(f.arena) or f.arena.lost or Net.online():
+		return false
+	var fl := LooseFloor.of(f.arena)
+	if fl == null or fl.loose:
+		return false
+	var a := LastAct.new()
+	a.def = f.def.last_act
+	a.who = f
+	a.floor_ = fl
+	a.arena = f.arena
+	a.name = "LastAct"
+	f.arena.add_child(a)
+	return true
+
+
+func _ready() -> void:
+	add_to_group("last_acts")
+	arena.last_act = true
+	_player = Players.local()
+	if _player != null:
+		_hurt_was = _player.invulnerable
+		_plane_was = _player.kill_plane_y
+		_player.invulnerable = true
+		_player.kill_plane_y = -1.0e6   # (it's a long way down, and it isn't a death)
+	floor_.plan.call_deferred(def.pieces, def.most_pieces)   # (once its last lines are scars)
+	Volley.clear_all(get_tree(), arena.all_fighters())
+	if who._anim != null:
+		who._anim.speed_scale = 1.0
+	if def.glow > 0.0:
+		_lamp = OmniLight3D.new()
+		_lamp.light_color = Color(0.80, 0.88, 1.0)
+		_lamp.light_energy = 0.0
+		_lamp.omni_range = 18.0
+		_lamp.light_specular = 0.3   # (no white blob on the wet floor)
+		_lamp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+		add_child(_lamp)
+		_lamp.global_position = who.global_position + Vector3.UP * 1.6
+		_lamp.reset_physics_interpolation()
+	_pose(&"end_limp", def.limp_for)
+	Sfx.play_def(def.limp_sound, who.global_position)
+	Fx.hitstop(0.14)
+	Fighters.music_check()
+
+
+func _exit_tree() -> void:
+	if _player != null and is_instance_valid(_player):
+		_player.invulnerable = _hurt_was
+		_player.kill_plane_y = _plane_was
+
+
+func _pose(id: StringName, over: float) -> void:
+	if who._anim == null or not who._anim.has_animation(id):
+		return
+	who._anim.stop()
+	who._anim.play(id, -1, who._anim.get_animation(id).length / maxf(over, 0.05))
+
+
+func _goes(s: Is) -> void:
+	state = s
+	_t = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(who) or not is_instance_valid(floor_):
+		queue_free()
+		return
+	_t += delta
+	if _lamp != null:
+		_lamp.light_energy = move_toward(_lamp.light_energy, def.glow if state != Is.LIMP else 0.0, def.glow * 3.0 * delta)
+		_lamp.global_position = who.global_position + Vector3.UP * 1.6
+	var mid := floor_.global_position
+	match state:
+		Is.LIMP:
+			_fell += 40.0 * delta   # (caught in the air: down it comes)
+			who.global_position.y = maxf(who.global_position.y - _fell * delta, minf(who.global_position.y, mid.y))
+			if _t >= def.limp_for:
+				var out := (who.global_position - mid) * Vector3(1, 0, 1)
+				if out.length() < 1.0:
+					out = -who.global_basis.z * Vector3(1, 0, 1)
+				_at = atan2(out.x, out.z)
+				_from = who.global_position
+				_to = _on_ring(0.0)
+				_pose(&"end_round", 1.0)
+				_goes(Is.TO_WALL)
+		Is.TO_WALL:
+			_leap(def.leap_for, 2.5, _at + PI * 0.5 + PI, delta)
+			if _t >= def.leap_for:
+				Fx.shake(def.thud * 0.5)
+				Sfx.play_def(def.cut_sound, who.global_position)
+				_goes(Is.ROUND)
+		Is.ROUND:
+			var far := round_at(_t / def.round_for) * TAU
+			who.global_position = _on_ring(far)
+			who.rotation.y = _along(far)
+			floor_.cut(_at, far)
+			_grind(delta, far)
+			if _t >= def.round_for:
+				floor_.come_loose(def.drop, _gravity())
+				Sfx.play_def(def.drop_sound, _ear())
+				Fx.shake(def.thud)
+				_from = who.global_position
+				_to = _comes_down()
+				_pose(&"end_down", def.down_for)
+				_goes(Is.DOWN)
+		Is.DOWN:
+			var to := _to - _from
+			_leap(def.down_for, 11.0, atan2(-to.x, -to.z), delta)
+			if _t >= def.down_for:
+				floor_.break_up(_to, def.spreads_for, def.tumble)
+				Sfx.play_def(def.break_sound, _ear())
+				Fx.shake(def.thud * 1.4)
+				_rubble()
+				_fell = 0.0
+				_pose(&"end_fall", 0.9)
+				_goes(Is.FALLING)
+		Is.FALLING, Is.DARK:
+			_fall(delta)
+
+
+## How far round it is (0..1) after this share of its time: it starts slow and ends at full speed.
+static func round_at(k: float) -> float:
+	k = clampf(k, 0.0, 1.0)
+	return lerpf(k * k, k, 0.3)
+
+
+func _on_ring(far: float) -> Vector3:
+	var a := _at + far
+	return floor_.global_position + Vector3(sin(a), 0, cos(a)) * (floor_.cut_at() - FROM_CUT)
+
+
+# Facing along the wall, the wall on its right: that's the arm with the blade.
+func _along(far: float) -> float:
+	var a := _at + far
+	return atan2(-cos(a), sin(a))
+
+
+func _leap(over: float, height: float, face: float, delta: float) -> void:
+	var k := clampf(_t / maxf(over, 0.05), 0.0, 1.0)
+	if state == Is.TO_WALL:
+		face = _along(0.0)
+	who.global_position = _from.lerp(_to, k) + Vector3.UP * height * 4.0 * k * (1.0 - k)
+	who.rotation.y = rotate_toward(who.rotation.y, face, 22.0 * delta)
+
+
+func _gravity() -> float:
+	return _player.gravity * _player.fall_gravity if _player != null else 24.0   # (as you fall)
+
+
+func _ear() -> Vector3:
+	return _player.global_position if _player != null else floor_.global_position
+
+
+# The middle of the hall, or beside you if you stand there.
+func _comes_down() -> Vector3:
+	var at := floor_.global_position + Vector3.DOWN * def.drop
+	if _player == null:
+		return at
+	var off := (at - _player.global_position) * Vector3(1, 0, 1)
+	if off.length() < ROOM:
+		var way := off.normalized() if off.length() > 0.2 else -_player.global_basis.z * Vector3(1, 0, 1)
+		at += way.normalized() * (ROOM - off.length())
+	return at
+
+
+# Its blade throws up bits where it cuts, and the hall shakes.
+func _grind(delta: float, far: float) -> void:
+	if def.rumble > 0.0:
+		Fx.shake(def.rumble * 2.2 * delta * lerpf(0.6, 1.4, _t / def.round_for))
+	_bit -= delta
+	if _bit <= 0.0 and def.sparks != null:
+		_bit = 0.03
+		var a := _at + far
+		var out := Vector3(sin(a), 0, cos(a))
+		Fx.spray(def.sparks, floor_.global_position + out * floor_.cut_at() + Vector3.UP * 0.1, Vector3.UP - out * 0.5 - out.cross(Vector3.DOWN) * 0.6, [Color.WHITE])
+	_stone -= delta
+	if _stone <= 0.0 and def.stones != null:
+		_stone = 0.07
+		var b := _at + far - 0.04
+		Fx.spray(def.stones, floor_.global_position + Vector3(sin(b), 0, cos(b)) * floor_.cut_at() + Vector3.UP * 0.1, Vector3.UP, LIT_STONE if _lamp != null else STONE, 1.0, -1, 1.0, 1.0, -1.0, _lump)
+
+
+const STONE: Array[Color] = [Color(0.11, 0.11, 0.12), Color(0.06, 0.06, 0.07), Color(0.17, 0.17, 0.18)]
+const LIT_STONE: Array[Color] = [Color(0.42, 0.45, 0.50), Color(0.26, 0.28, 0.31), Color(0.34, 0.32, 0.31)]   ## (beside its lamp)
+
+
+# Out of the cracks nearest to you, and where it came down.
+func _rubble() -> void:
+	if def.rubble == null:
+		return
+	var spots: Array[Vector3] = [_to]
+	var near := floor_.slabs.duplicate()
+	var me := _ear()
+	near.sort_custom(func(a: LooseFloor.Slab, b: LooseFloor.Slab) -> bool: return (floor_.to_global(a.middle)).distance_squared_to(me) < (floor_.to_global(b.middle)).distance_squared_to(me))
+	for s: LooseFloor.Slab in near.slice(0, 5):
+		var p := s.way[0]
+		spots.append(floor_.to_global(Vector3(p.x, -def.drop, p.y)))
+	for at in spots:
+		Fx.spray(def.rubble, at, Vector3.UP, STONE, 1.0, -1, 1.0, 1.0, -1.0, _lump)
+
+
+func _fall(delta: float) -> void:
+	_fell += _gravity() * 1.15 * delta
+	var at := who.global_position
+	at.y -= _fell * delta
+	if _player != null and at.y < floor_.global_position.y - 6.0:   # (under you, all the way down)
+		var me := _player.global_position
+		var k := 1.0 - exp(-2.5 * delta)
+		at.x = lerpf(at.x, me.x, k)
+		at.z = lerpf(at.z, me.z - 2.0, k)
+		at.y = lerpf(at.y, me.y - BELOW, 1.0 - exp(-5.0 * delta))
+	who.global_position = at
+	if _player != null:
+		var to := _player.global_position - at
+		if Vector2(to.x, to.z).length() > 0.5:
+			who.rotation.y = rotate_toward(who.rotation.y, atan2(-to.x, -to.z), 3.0 * delta)
+	if state == Is.FALLING:
+		if _player == null or _player.global_position.y < floor_.global_position.y - def.drop - 1.5:
+			_falls_for += delta
+		if _falls_for >= def.fall_for or _t >= def.fall_for + WAITS:
+			_black = ColorRect.new()
+			_black.color = Color(0, 0, 0, 0)
+			_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_black.set_anchors_preset(Control.PRESET_FULL_RECT)
+			var layer := CanvasLayer.new()
+			layer.layer = 0   # (over the world, under the HUD and the win screen)
+			add_child(layer)
+			layer.add_child(_black)
+			_goes(Is.DARK)
+		return
+	dark = clampf(_t / def.dark_for, 0.0, 1.0)
+	_black.color.a = smoothstep(0.0, 1.0, dark)
+	if dark >= 1.0:
+		_over()
+
+
+# All dark: the fight is won. You hang there in the dark until you leave.
+func _over() -> void:
+	set_physics_process(false)
+	arena.last_act = false
+	if _player != null:
+		_player.velocity = Vector3.ZERO
+		_player.process_mode = Node.PROCESS_MODE_DISABLED   # (the arena gives you back as it goes)
+	who.visible = false
+	who.is_over()

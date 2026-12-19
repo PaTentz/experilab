@@ -232,6 +232,10 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## cut to where that dash would end. It forgets when you mix your sides, or after Habit Memory seconds. More = it learns later, 0 = never.
 @export_range(0, 5) var dash_habit_after := 0
 
+## What it does when its health is gone, in a hall with a floor that can come loose (LooseFloor): it cuts the floor out and you both fall.
+## Empty, or no such floor there: it just dies.
+@export var last_act: LastActDef
+
 @export_group("Surroundings")
 ## Liquids that do nothing to it (drop their files in: res://resources/liquids/lava.tres...).
 ## Lava on the list: lava doesn't burn it, and its paths go straight across lava, so it can

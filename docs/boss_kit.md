@@ -540,6 +540,15 @@ long); `Habits.dashed()` keeps your last 5 to a side (left or right as you face 
 than 3 m on that side. So: the same side again = 50, the other side or standing out of the first one's way = nothing. A phase or the def has to switch on `answers_habits` as well. The second cut is `KitShot.aside`:
 it doesn't count as coming at you and leaves no burning line. Test `bladeside`.
 
+## 5o. It takes the floor with it (2026-12-19)
+
+FighterDef `last_act` (a LastActDef: `resources/kit/blade/ending.tres`; Lab: F1 > Enemies > The Blade > ending) + a `LooseFloor` node in the arena, at the middle of a round floor, its top at the same height. With both, `Fighter._die()`
+doesn't end the fight: `LastAct` plays it (limp, to the wall, once round, to the middle, the fall, dark) and says itself when it's beaten (`Fighter.is_over()`: the win). Without a loose floor, switched off, or online: it just dies.
+While it runs: `FightArena.last_act`, nothing hurts you or it, the run's clock stands still, its shots and lines are gone. When it's dark you're held still until the arena goes.
+LooseFloor: `plan()` cuts the circle into pieces along the scars in it (CutSlit, the newest 8), then cracks of its own up to `pieces`, and makes them one a tick; `come_loose()` hides the level's floor (everything in the Greybox made of
+`floor_look`) and shows the pieces and the shaft; `break_up()` lets them go from where it came down outwards. The pieces' points are in world places, so the stone's pattern stays where it was (`rides`). Scars on the wall stay.
+Anything that kills this boss and waits for the win has to give it about 6 seconds. Test `bladeending`.
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

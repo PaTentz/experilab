@@ -139,7 +139,8 @@ func _process(delta: float) -> void:
 			if warmup_left <= 0.0:
 				start_fight()
 		State.FIGHT:
-			time += delta
+			if fight == null or not is_instance_valid(fight) or not fight.last_act:   # (its health is gone: your time stands)
+				time += delta
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -399,7 +400,7 @@ func go_through(way: WayThrough) -> void:
 	var m := way.leads_to()   # (before the next line: it may be the fight left last)
 	if fight != null:
 		Progress.fight_left = mode
-	Progress.trip_mode = -1
+	Progress.trip_mode = m if Progress.trip_mode == mode else -1   # (in by a hub's door: still the same trip, however far you go; "leave" takes you back to that door)
 	Progress.out_of = way.out_of
 	go_mode(m)
 
