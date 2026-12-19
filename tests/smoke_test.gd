@@ -120,6 +120,7 @@ func _sections() -> Array:
 		["deepmouth", func() -> void: await _deepmouth_checks(_p())],
 		["knockdoor", func() -> void: await _knockdoor_checks(_p())],
 		["blade", func() -> void: await _blade_checks(_p())],
+		["bladebody", func() -> void: await _body_drag_checks(_p())],
 		["bladehook", func() -> void: await _hook_parry_checks(_p())],
 		["bladeearned", func() -> void: await _earned_checks(_p())],
 		["bladeanswers", func() -> void: await _answer_checks(_p())],

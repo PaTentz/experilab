@@ -186,6 +186,11 @@ func _lands_at(l: Limb) -> float:
 	return fposmod(-_offset(l), 1.0)
 
 
+## A kind of body can soften where a foot goes (the first boss: no twitching between running and a pose).
+func _ease_foot(_l: Limb, foot: Vector3, _posed: float, _delta: float) -> Vector3:
+	return foot
+
+
 ## Its foot: on the floor it goes back under the body exactly as fast as the body goes on; then it swings
 ## to the front. Standing still it just stands. A pose takes it wherever the pose says.
 func _move_limb(l: Limb, posed: float, delta: float) -> void:
@@ -212,6 +217,7 @@ func _move_limb(l: Limb, posed: float, delta: float) -> void:
 	if now.has("feet_in_trunk") and float(now["feet_in_trunk"]) > 0.0:   # (on its back: its legs go with the body)
 		var t := _in_rig(_hips()) * (want - _hips_rest())
 		foot = foot.lerp(t, float(now["feet_in_trunk"]))
+	foot = _ease_foot(l, foot, posed, delta)
 	var tip_key := StringName(String(l.pose) + "_tip")
 	tip = lerpf(tip, now.get(tip_key, 0.0), posed)
 	l.at = foot

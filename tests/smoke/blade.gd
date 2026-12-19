@@ -760,6 +760,107 @@ func _guarded(player, f, id: StringName) -> bool:
 	return open
 
 
+## The blade is the boss, the body only what it wears (the user, 2026-12-19: "some feel too robotic"; "i hope you wont make stuf jittery again..."):
+## the blade goes first and the body is dragged after it, it never moves where the blade is, and nothing of it shakes.
+func _body_drag_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(300, 1, 300))
+	player.invulnerable = true
+	var paths := {}
+	var late := {}
+	for d: float in [0.0, 1.0]:
+		var f = await _beast_at(player, BLADE_BOSS, at, 9.0, {"answer_chance": 0.0})
+		_just_this(f, &"none")
+		var rig = f.get_node("Body/Rig")
+		rig.dragged = d
+		for id: StringName in [&"side", &"tall", &"side_big", &"tall_big", &"back"]:
+			for i in 60:
+				f.global_position = at
+				f.velocity = Vector3.ZERO
+				await physics_frame
+			f.blocked.erase(id)
+			f.force_move(id)
+			var path := []
+			var fastest := [0.0, 0, 0.0, 0]   # (the blade's fastest turn and when, the hips' and when)
+			while f.move != null and f.move.id == id and path.size() < 140:
+				f.global_position = at
+				f.velocity = Vector3.ZERO
+				f.rotation.y = PI
+				await physics_frame
+				path.append([rig.blade.transform, rig.hips.rotation.y])
+				var n := path.size()
+				if n > 1 and f.stage == 2:
+					var b: float = (path[n - 1][0].basis.z as Vector3).angle_to(path[n - 2][0].basis.z)
+					if b > fastest[0]:
+						fastest[0] = b
+						fastest[1] = n
+				if n > 1 and f.stage >= 2:
+					var h: float = absf(path[n - 1][1] - path[n - 2][1])
+					if h > fastest[2]:
+						fastest[2] = h
+						fastest[3] = n
+			f.blocked[id] = true
+			paths[[id, d]] = path
+			if d > 0.0 and String(id).begins_with("side"):
+				late[id] = (fastest[3] - fastest[1]) / 60.0
+		await _crowd_free([f])
+		_clear("kit_shots")
+	var off := {}
+	for id: StringName in [&"side", &"tall", &"side_big", &"tall_big", &"back"]:
+		var a: Array = paths[[id, 0.0]]
+		var b: Array = paths[[id, 1.0]]
+		var most := 0.0
+		for i in range(10, mini(a.size(), b.size())):
+			most = maxf(most, (a[i][0] * Vector3(0, 0, -2.95)).distance_to(b[i][0] * Vector3(0, 0, -2.95)))
+		off[id] = snappedf(most, 0.001)
+	_check("the blade: the body is dragged after the blade (its hips turn fastest a moment after the blade does) and never moves where the blade is (its point within 5 cm)",
+		late.values().all(func(s: float) -> bool: return s >= 0.03) and off.values().all(func(m: float) -> bool: return m < 0.05), [late, off])
+
+	# A fight: you dash round it, it attacks.
+	var f = await _beast_at(player, BLADE_BOSS, at, 6.0)
+	var rig = f.get_node("Body/Rig")
+	f.brain_on = true
+	f.notice_if_idle()
+	var parts := {"hips": rig.hips, "chest": rig.chest, "head": rig.head, "arm": rig.arm}
+	var was := {}
+	var step := {}
+	var back_at := {}
+	var shakes := {}
+	var jolt := {}
+	for i in 60 * 15:
+		f.health.health = f.health.max_health
+		player.velocity = Vector3(sin(i * 0.05), 0, cos(i * 0.05)) * (1.0 if (i / 200) % 2 == 0 else -1.0) * (60.0 if i % 70 < 8 else 15.0)
+		if f._dist() > 22.0:
+			_put(player, f.global_position * Vector3(1, 0, 1) + Vector3(0, at.y + 0.1, 6))
+		await physics_frame
+		if Engine.time_scale < 0.99:
+			was.clear()
+			step.clear()
+			continue
+		for k: String in parts:
+			var p: Vector3 = rig.global_transform.affine_inverse() * (parts[k].global_transform * Vector3(0, -0.3, -0.3))
+			if was.has(k):
+				var s: Vector3 = p - was[k]
+				if step.has(k):
+					jolt[k] = maxf(jolt.get(k, 0.0), (s - step[k]).length())
+					if s.dot(step[k]) < 0.0 and s.length() > 0.004 and step[k].length() > 0.004:
+						if i - int(back_at.get(k, -99)) <= 3:   # (one way, back, and one way again within 3 ticks)
+							shakes[k] = shakes.get(k, 0) + 1
+						back_at[k] = i
+				step[k] = s
+			was[k] = p
+	_check("the blade: in a fight its body doesn't shake (hips, chest, head, arm), and no part of it jumps",
+		["hips", "chest", "head"].all(func(k: String) -> bool: return shakes.get(k, 0) <= 1 and jolt[k] < 0.13) and shakes.get("arm", 0) <= 4 and jolt["arm"] < 0.45, {"shakes": shakes, "hardest jolt, m": jolt})
+	await _crowd_free([f])
+	_clear("kit_shots")
+	floor_box.queue_free()
+	player.velocity = Vector3.ZERO
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
 ## It parries your hook unless it's open (the user, 2026-12-19: "when i shoot the grappler at him, he should be able to PARRY IT", "unless he is open").
 func _hook_parry_checks(player) -> void:
 	var inv: bool = player.invulnerable

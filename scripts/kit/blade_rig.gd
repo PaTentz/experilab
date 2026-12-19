@@ -40,6 +40,9 @@ extends FleshRig
 @export_range(0.0, 0.5, 0.01) var settle := 0.12
 ## How much its left arm and head swing about as the blade drags it round. 0 = stiff.
 @export_range(0.0, 3.0, 0.05) var limp := 1.0
+## THE BLADE IS THE BOSS, the body only what it wears: how much the body gets yanked along after it. The blade goes first, then the shoulder, the
+## chest, the hips, the feet, each a moment later and a little too far. 0 = all of it turns at once (stiff). It never changes where the blade is.
+@export_range(0.0, 2.0, 0.05) var dragged := 1.0
 @export_group("Blade")
 ## How bright the nerves in its blade are when it does nothing.
 @export_range(0.0, 2.0, 0.05) var nerves := 0.12
@@ -135,7 +138,7 @@ func _poses() -> Array:
 	_settle()
 	var wide := {"right": Vector3(0.34, 0.12, 0.52), "left": Vector3(0.26, 0.12, -0.62), "right_tip": -0.5, "left_tip": 0.0}
 	var back := {"right": Vector3(0.30, 0.12, 0.62), "left": Vector3(0.34, 0.12, -0.20), "right_tip": -0.35, "left_tip": 0.35}
-	return [[_shown["lunge"], wide], [_shown["stagger"], back]]
+	return [[clampf((_trails["lunge"] as Vector2).x if dragged > 0.0 and _trails.has("lunge") else _shown["lunge"], 0.0, 1.0), wide], [_shown["stagger"], back]]
 
 
 # The pose's numbers, carried over softly from whatever it was doing: a string goes on from where the last swing ended.
@@ -157,25 +160,93 @@ func _settle() -> void:
 
 
 func _place_trunk(gait: float, delta: float) -> void:
-	var a := phase * TAU
 	var up := clampf(_shown["armed"], 0.0, 1.0)
-	var down: float = _shown["crouch"]
 	var stag: float = _shown["stagger"]
-	var breath := sin(_t * 1.1) * 0.5 + sin(_t * 2.9) * 0.2
 	# Its trunk goes round with the blade, and the drag of it when it only carries it.
 	var round := -deg_to_rad(clampf(_shown["yaw"], -150.0, 150.0)) * 0.42 * up - float(_shown["coil"]) * 0.75
-	var drag := (1.0 - up) * (0.10 + 0.10 * gait)
-	var fwd := -0.10 - 0.34 * float(_shown["lean"]) - 0.20 * maxf(down, 0.0) - 0.28 * gait * (1.0 - up * 0.6) + stag * 0.62
-	hips.position = HIPS + Vector3(sin(a) * 0.05 * gait, -0.06 - down * 0.52 - absf(cos(a)) * 0.07 * gait - 0.10 * float(_shown["lunge"]) - stag * 0.10 + breath * 0.006, stag * 0.18)
-	hips.rotation = Vector3(fwd * 0.35, round * 0.30 + sin(a) * 0.20 * gait, sin(a) * 0.07 * gait - drag * 0.5)
-	belly.position = BELLY - HIPS
-	belly.rotation = Vector3(fwd * 0.35, round * 0.32, -sin(a) * 0.05 * gait - drag * 0.4)
-	chest.position = CHEST - BELLY
-	chest.rotation = Vector3(fwd * 0.55 + breath * 0.02, round * 0.38 - sin(a) * 0.28 * gait, -drag * 0.9 - sin(a) * 0.04 * gait)
+	# Where the blade is: worked out on a body that keeps up with it, so what follows never moves it.
+	_set_trunk(gait, up, stag, round, round, round, _shown["crouch"], _shown["lean"], _shown["lunge"])
 	_place_blade(up, gait, stag)
+	if dragged > 0.0 and not Engine.is_editor_hint():   # (then the body comes after it)
+		var chest_at := _trail("chest", round, 23.0, 0.50, delta)
+		var belly_at := _trail("belly", chest_at, 18.0, 0.50, delta)
+		var hips_at := _trail("hips", belly_at, 14.0, 0.48, delta)
+		_set_trunk(gait, up, stag, hips_at, belly_at, chest_at, _trail("crouch", _shown["crouch"], 15.0, 0.55, delta), _trail("lean", _shown["lean"], 17.0, 0.50, delta),
+			_trail("lunge", _shown["lunge"], 14.0, 0.60, delta))
+		# The arm is only so long: what it can't reach, the blade pulls the whole body after it.
+		# (It comes on like a pull, never in one tick: the sewn arm gives a little till it's there.)
+		var far := _elbow_at - _shoulder()
+		# (and never with its elbow in its own shoulder: the arm would flip round)
+		var long := far.length()
+		var want := far.normalized() * (clampf(long - ARM, 0.0, 0.6) if long > ARM else minf(long - ARM * 0.75, 0.0))
+		var left := minf(delta, 0.1)
+		while left > 0.0:
+			var dt := minf(left, 1.0 / 120.0)
+			_pull_v += ((want - _pull) * PULL * PULL - _pull_v * 2.0 * PULL) * dt
+			_pull += _pull_v * dt
+			left -= dt
+		hips.position += _pull * dragged
+	var from := _shoulder()
+	var arm_to := _elbow_at - from
+	if dragged > 0.0 and arm_to.length() > 0.01:   # (short, its way round means little: it comes round softly)
+		var k := clampf(arm_to.length() / (ARM * 0.75), 0.15, 1.0)
+		var to := arm_to.normalized()
+		_arm_way = to if _arm_way == Vector3.ZERO or _arm_way.dot(to) < -0.99 else _arm_way.slerp(to, k * k)
+		arm_to = _arm_way * arm_to.length()
+	_hang_arm(arm, from, from + arm_to)
 	_place_head(delta)
 	_place_left(delta)
 	_burn()
+
+
+# Running, its feet are where the gait says; in a pose they glide there.
+func _ease_foot(l: Limb, foot: Vector3, posed: float, delta: float) -> Vector3:
+	if dragged <= 0.0 or not _feet.has(l):
+		_feet[l] = foot
+		return foot
+	var soon := lerpf(160.0, 20.0, smoothstep(0.02, 0.25, posed))
+	_feet[l] = (_feet[l] as Vector3).lerp(foot, 1.0 - exp(-soon * delta))
+	return _feet[l]
+
+
+func _shoulder() -> Vector3:
+	return _in_rig(chest) * (SHOULDER - CHEST)
+
+
+func _set_trunk(gait: float, up: float, stag: float, hips_round: float, belly_round: float, chest_round: float, down: float, lean_: float, lunge_: float) -> void:
+	var a := phase * TAU
+	var breath := sin(_t * 1.1) * 0.5 + sin(_t * 2.9) * 0.2
+	var drag := (1.0 - up) * (0.10 + 0.10 * gait)
+	var fwd := -0.10 - 0.34 * lean_ - 0.20 * maxf(down, 0.0) - 0.28 * gait * (1.0 - up * 0.6) + stag * 0.62
+	hips.position = HIPS + Vector3(sin(a) * 0.05 * gait, -0.06 - down * 0.52 - absf(cos(a)) * 0.07 * gait - 0.10 * lunge_ - stag * 0.10 + breath * 0.006, stag * 0.18)
+	hips.rotation = Vector3(fwd * 0.35, hips_round * 0.30 + sin(a) * 0.20 * gait, sin(a) * 0.07 * gait - drag * 0.5)
+	belly.position = BELLY - HIPS
+	belly.rotation = Vector3(fwd * 0.35, belly_round * 0.32, -sin(a) * 0.05 * gait - drag * 0.4)
+	chest.position = CHEST - BELLY
+	chest.rotation = Vector3(fwd * 0.55 + breath * 0.02, chest_round * 0.38 - sin(a) * 0.28 * gait, -drag * 0.9 - sin(a) * 0.04 * gait)
+
+
+const PULL := 26.0            ## how soon the body comes after an arm that's pulled straight
+var _pull := Vector3.ZERO     # (how far it has come, this rig's space)
+var _pull_v := Vector3.ZERO
+var _hand_at := Vector3.ZERO  # (where its left hand is)
+var _arm_way := Vector3.ZERO
+var _arm_z := Vector3.BACK    # (which way round it's twisted)
+var _feet := {}               # limb -> where its foot is (this rig's space)
+var _trails := {}             # what -> Vector2(where it is, how fast it goes)
+var _elbow_at := Vector3.ZERO # (where the blade begins, this rig's space)
+
+# `want`, followed a moment later and a little too far: a weight on a spring (`quick` = how soon, `damp` = how little it overshoots).
+func _trail(what: String, want: float, quick: float, damp: float, delta: float) -> float:
+	var s: Vector2 = _trails.get(what, Vector2(want, 0.0))
+	var left := minf(delta, 0.1)
+	while left > 0.0:
+		var dt := minf(left, 1.0 / 120.0)
+		s.y += ((want - s.x) * quick * quick - s.y * 2.0 * damp * quick) * dt
+		s.x += s.y * dt
+		left -= dt
+	_trails[what] = s
+	return lerpf(want, s.x, dragged)
 
 
 var _swat_at := Vector3.INF   # (where your hook came in, world)
@@ -221,7 +292,7 @@ func _place_blade(up: float, gait: float, stag: float) -> void:
 		turned = lerp_angle(turned, 0.0, k)
 	var d := elbow - shoulder
 	elbow = shoulder + d.limit_length(ARM * 1.04)
-	_hang_arm(arm, shoulder, elbow)
+	_elbow_at = elbow
 	# its edge (-Y of the blade) goes first: level = turned on its side
 	var side := way.cross(Vector3.UP)
 	side = side.normalized() if side.length() > 0.08 else Vector3.RIGHT
@@ -235,8 +306,15 @@ func _hang_arm(n: Node3D, from: Vector3, to: Vector3) -> void:
 	var far := maxf(d.length(), 0.05)
 	var y := d / far
 	var z := Vector3.BACK - y * y.z
-	z = z.normalized() if z.length() > 0.05 else Vector3.RIGHT
-	n.transform = Transform3D(Basis(y.cross(z), y * clampf(far / ARM, 0.4, 1.1), z), from)
+	var sure := z.length()
+	z = z.normalized() if sure > 0.05 else Vector3.RIGHT
+	if dragged > 0.0:   # (pointing at you it has no right way up: it keeps the twist it had and comes round softly)
+		var kept := _arm_z - y * _arm_z.dot(y)
+		if kept.length() > 0.05:
+			kept = kept.normalized()
+			z = kept.slerp(z, 0.25 * sure * sure) if kept.dot(z) > -0.98 else kept.rotated(y, 0.3)
+		_arm_z = z
+	n.transform = Transform3D(Basis(y.cross(z), y * clampf(far / ARM, 0.4, 1.4), z), from)
 
 
 # Its head: nothing holds it up but the cord. It turns to you late, and nods over as the body is dragged.
@@ -264,7 +342,13 @@ func _place_left(delta: float) -> void:
 		_dangle += _dangle_v * delta
 		_dangle = rest + (_dangle - rest).limit_length(0.8 * limp + 0.01)
 	var hold := blade.transform * Vector3(0.0, 0.04, -0.62)
-	var hand := _dangle.lerp(hold, smoothstep(0.0, 1.0, _shown["both"]))
+	var grip := smoothstep(0.0, 1.0, float(_shown["both"]))
+	if dragged > 0.0:   # (the blade doesn't wait for it: too far to reach, and it loses its grip)
+		grip *= 1.0 - smoothstep(0.96, 1.22, (hold - shoulder).length() / (ARM + FOREARM))
+	var hand := _dangle.lerp(hold, grip)
+	if dragged > 0.0 and delta > 0.0:
+		_hand_at = hand if _hand_at == Vector3.ZERO else _hand_at.lerp(hand, 1.0 - exp(-32.0 * delta))
+		hand = _hand_at
 	_left.pole = Vector3(0.6, -0.4, 0.8).lerp(Vector3(0.9, -0.6, -0.2), _shown["both"])
 	_reach(_left, hand, 0.0)
 	var l := _left

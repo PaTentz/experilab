@@ -498,6 +498,10 @@ All of it is on FighterDef, off for everybody unless set (the first boss has it)
 - **`parries_hook`**: it knocks your grappling hook away whatever it's doing, unless it's open (Fighter.parry_hook, BladeRig.swat): the hook holds on to nothing, doesn't
   pull you, and comes straight back. The hook's aim help doesn't go for it then (aim beside it and you hook what's there), and no catch is shown on it. Open, the hook
   catches and pulls you in. Test: `bladehook`.
+- **The blade drags the body** (BladeRig `dragged`, 1; 0 = the stiff body it had): the blade's place is worked out first, then the shoulder, chest, hips and feet come after it,
+  each a moment later and a little too far (`_trail`), and an arm pulled straight pulls the body (`_pull`). It never moves where the blade is, so hits stay as they are. Its left
+  hand loses its grip when the blade gets out of reach. Poses are joined with curves (CURVES in blade_moves.js), not straight lines. FleshRig `_ease_foot`: any body can
+  soften its feet. Test `bladebody`: the blade stays put, the body is late, nothing shakes.
 - BladeRig `elbow_fwd`: the blade across its body. Signals: opened, cut_deep, guarded (also in the recordings: deep_cut, boss_guarded).
 Test: `bladeearned`.
 

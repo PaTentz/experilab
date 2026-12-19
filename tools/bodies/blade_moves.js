@@ -34,18 +34,20 @@ const f = x => { const s = String(+(+x).toFixed(4)); return s.includes('.') ? s 
 const val = v => typeof v === 'string' ? (v[0] === '&' || v[0] === 'N' ? v : `&"${v}"`) : (Number.isInteger(v) && v.int ? String(v) : f(v));
 function anim(len, calls, keys, loopless = true) {
 	let t = 0, o = `length = ${f(len)}\n`;
-	const head = (type, path) => { const s = `tracks/${t}/type = "${type}"\ntracks/${t}/imported = false\ntracks/${t}/enabled = true\ntracks/${t}/path = NodePath("${path}")\ntracks/${t}/interp = 1\ntracks/${t}/loop_wrap = true\ntracks/${t}/keys = {\n`; t++; return s; };
+	const head = (type, path, curve = false) => { const s = `tracks/${t}/type = "${type}"\ntracks/${t}/imported = false\ntracks/${t}/enabled = true\ntracks/${t}/path = NodePath("${path}")\ntracks/${t}/interp = ${curve ? 2 : 1}\ntracks/${t}/loop_wrap = true\ntracks/${t}/keys = {\n`; t++; return s; };
 	if (calls.length) {
 		o += head('method', '.');
 		o += `"times": PackedFloat32Array(${calls.map(c => +c[0].toFixed(3)).join(', ')}),\n"transitions": PackedFloat32Array(${calls.map(() => 1).join(', ')}),\n"values": [${calls.map(c => `{\n"args": [${(c[2] || []).map(a => typeof a === 'object' ? a.raw : val(a)).join(', ')}],\n"method": &"${c[1]}"\n}`).join(', ')}]\n}\n`;
 	}
 	for (const k of Object.keys(P)) {
 		const ks = keys[k] || [[0, P[k]]];
-		o += head('value', 'Body/Rig:' + k);
+		o += head('value', 'Body/Rig:' + k, CURVES.includes(k));
 		o += `"times": PackedFloat32Array(${ks.map(x => +x[0].toFixed(3)).join(', ')}),\n"transitions": PackedFloat32Array(${ks.map(x => x[2] ?? 1).join(', ')}),\n"update": 0,\n"values": [${ks.map(x => f(x[1])).join(', ')}]\n}\n`;
 	}
 	return o;
 }
+// (joined with curves: straight lines between poses start and stop like a machine. What goes 0..1 stays straight: a curve would go past it)
+const CURVES = ['yaw', 'pitch', 'elbow_out', 'elbow_up', 'elbow_fwd', 'coil', 'crouch', 'lean'];
 const A = {};
 A.RESET = anim(0.001, [], {});
 // -- you can parry these: one arm, the blade drawn back beside its body, short

@@ -1396,3 +1396,7 @@ by a slash that meets it, or spamming would open it. The spamming stand-in still
 **Claude** said it should cut the rope. **User:** "when i shoot the grappler at him, he should be able to PARRY IT. not cut the fuckking rope. then how would i have more grappling hooks?"
 **Decided: the boss parries the hook, unless it's open.** It knocks it away with its blade (a clang, sparks), and the hook comes back to you, ready to shoot again. Open, the hook catches
 and pulls you in. The rope is never cut. The hook is earned later, so the fight can't need it. **User:** "if the boss parries it, it should not even grab anywhere, and it should not pull me of course". **Built.**
+**User:** "you also need to fix some boss's animations, because some feel too robotic or something, i dont know. I remember that we had said that the BLADE itself is the boss, and the body is
+just what the blade uses, right?", "i hope you wont make stuf jittery again...". **What it was:** the whole body turned in the same instant as the blade, and the poses were joined with straight
+lines. **Built:** the blade goes first and the body is dragged after it (docs/boss_kit.md, 5k). Measured in a fight: the hips, chest and head don't shake, and jump less than before.
+**To find out by playing:** if it's enough; how much is one number (Dragged).
