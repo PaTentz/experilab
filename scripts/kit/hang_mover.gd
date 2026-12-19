@@ -27,18 +27,39 @@ func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> voi
 		super.hold(f, delta)
 		return
 	var over := AirPath.over(f as Fighter, goal, hang, ROOM)
-	goal = way.next(f as Fighter, over, delta)
+	goal = way.next(f as Fighter, over, delta + _since)
+	_since = 0.0
 	var flat := Vector3(goal.x - f.global_position.x, 0.0, goal.z - f.global_position.z)
 	var want := flat.limit_length(1.0) * speed if flat.length() > 0.15 else Vector3.ZERO
 	f.velocity.x = move_toward(f.velocity.x, want.x, accel * delta)
 	f.velocity.z = move_toward(f.velocity.z, want.z, accel * delta)
-	var up := minf(goal.y, anchor.y - (ROOM if not way.detour else 1.0)) - f.global_position.y
+	_want = want
+	_left = flat.length() - 0.15 if want != Vector3.ZERO else INF
+	_height = minf(goal.y, anchor.y - (ROOM if not way.detour else 1.0))
+	var up := _height - f.global_position.y
 	if not way.detour and f.is_on_wall() and flat.length() > 1.0:   # (something in its way: over it if there's room, else under)
 		up = climb if anchor.y - f.global_position.y > ROOM + 0.5 else -climb
 	f.velocity.y = move_toward(f.velocity.y, clampf(up * 4.0, -climb, climb), 60.0 * delta)
 
 
+var _want := Vector3.ZERO   # (how it goes now: keep_going keeps to it)
+var _left := 0.0            # (metres until it has to think again)
+var _height := 0.0          # (how high it hangs now)
+var _since := 0.0           # (seconds it kept going: its path's clock runs on)
+
+func keep_going(f: CharacterBody3D, delta: float) -> bool:
+	if _left <= 0.0 or _loose(f) or f.is_on_wall():   # (something in its way: over it or under it, drive)
+		return false
+	_left -= Vector2(f.velocity.x, f.velocity.z).length() * delta
+	_since += delta
+	f.velocity.x = move_toward(f.velocity.x, _want.x, accel * delta)
+	f.velocity.z = move_toward(f.velocity.z, _want.z, accel * delta)
+	f.velocity.y = move_toward(f.velocity.y, clampf((_height - f.global_position.y) * 4.0, -climb, climb), 60.0 * delta)
+	return true
+
+
 func hold(f: CharacterBody3D, delta: float) -> void:
+	_left = 0.0   # (it thinks on)
 	_find_anchor(f)
 	if _loose(f):
 		super.hold(f, delta)

@@ -27,6 +27,8 @@ func _crowd_cost_checks(player) -> void:
 	_check("crowd cost: a fighter with no move it can use from where it is waits a moment before it looks again (not a full pick every tick)",
 		still_fighting and rest > 0.0 and rest <= again, [still_fighting, rest])
 
+	await _think_checks(player, home)
+
 	# Near and keeping apart go through a grid of 4 m cells: two either side of a cell's edge
 	# still find each other, and each is pushed away from the other.
 	var floor_box := _test_box(Vector3(1004.0, -0.5, 1000.0), Vector3(20, 1, 20))
@@ -156,3 +158,58 @@ func _crowd_cost_checks(player) -> void:
 	await _crowd_free(plain)
 	_check("crowd cost: Feel doesn't update every frame while there's nothing to glow; a posture break turns it on and it glows%s" % ("" if can_break else " - INVALID: needs a fighter with Feel, a posture and a glow colour"),
 		idle_before and glows, [idle_before, can_break, glows])
+
+
+# In a fight it works out where to go a few times a second (Lab > Enemies > All enemies > enemy_think_gap), not every tick:
+# it still gets to the same place, turns to you every tick, and attacks on the very tick it would have.
+func _think_checks(player, home: Vector3) -> void:
+	var F = load("res://scripts/kit/fighter.gd")
+	var keep: float = F.think_gap
+	var pad := _test_box(Vector3(3000.0, -0.5, 3000.0), Vector3(80, 1, 80))
+	var def = load("res://resources/kit/test_dummy/test_dummy.tres").duplicate()
+	def.set("phases", def.phases.filter(func(_p) -> bool: return false))
+	def.set("moves", def.moves.filter(func(m) -> bool: return m.id == &"slam"))
+	def.walk_speed = 6.0
+	def.circle_speed = 0.0
+	def.rest_min = 0.5
+	def.rest_max = 0.5
+	var counts := GDScript.new()   # (a walker that counts how often it's told where to go; made here: the tests load before the game does)
+	counts.source_code = "extends WalkMover\nvar drives := 0\nfunc drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> void:\n\tdrives += 1\n\tsuper.drive(f, goal, speed, delta)\n"
+	counts.reload()
+	var res := {}
+	for how: Array in [["old", 0.0, 0], ["new", 0.1, 0], ["boss", 0.1, 3]]:
+		F.think_gap = how[1]
+		def.tier = how[2]
+		player.global_position = Vector3(3000.0, 1.0, 3000.0)
+		player.velocity = Vector3.ZERO
+		var mover = counts.new()
+		var one: Array = await _crowd(1, Vector3(3000.0, 0.0, 2984.0), 0.0, def, mover)
+		var f = one[0]
+		f.rotation.y = 2.0
+		f.brain_on = true
+		f.notice()
+		mover.drives = 0
+		var fought := 0
+		var turned := 0
+		var started := -1
+		for i in 600:
+			var was: float = f.rotation.y
+			var by: StringName = f.situation
+			await physics_frame
+			if by == &"fight" and f.situation == &"fight":
+				fought += 1
+				if i < 10 and f.rotation.y != was:
+					turned += 1
+			if f.move != null and f.move.is_attack():
+				started = i
+				break
+		res[how[0]] = [mover.drives, fought, turned, started, f.global_position.distance_to(player.global_position)]
+		await _crowd_free(one)
+	F.think_gap = keep
+	pad.queue_free()
+	player.global_position = home
+	player.velocity = Vector3.ZERO
+	var o: Array = res["old"]
+	var n: Array = res["new"]
+	_check("crowd cost: an enemy works out where to go a few times a second, a boss every tick; it turns every tick and attacks at the same moment, from the same place",
+		o[3] > 30 and absi(o[3] - n[3]) <= 2 and absf(o[4] - n[4]) < 0.4 and n[0] < o[0] * 0.35 and n[0] > 3 and n[2] == o[2] and n[2] > 5 and res["boss"][0] == o[0], res)

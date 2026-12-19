@@ -117,6 +117,11 @@ const POSE_GROUP := "Pose"
 		enemy_pack_range = v
 		Fighters.pack_range = v
 
+@export_range(0.0, 0.3, 0.01) var enemy_think_gap := 0.1:   ## how often an enemy works out where to walk between its attacks, in seconds (bosses always do): it still turns to you, answers what you do and attacks exactly as before. More = lighter with many enemies, but they follow your turns later; 0 = all the time, as it was
+	set(v):
+		enemy_think_gap = v
+		Fighter.think_gap = v
+
 @export_range(0.25, 3.0, 0.05) var enemy_shot_speed := 1.0:   ## how fast the new enemies' and bosses' projectiles fly, all at once: 2 = twice as fast (harder to react to), 0.5 = half (easy to read and slip past); each shot's own speed stays in its file
 	set(v):
 		enemy_shot_speed = v
@@ -1722,9 +1727,9 @@ func tweaked() -> Array:
 ## The Lab's own knobs that change the game (A/B compares them like any tuning); the rest of
 ## the Lab section (what you play, folding...) stays out of A/B.
 const LAB_TUNING := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "enemy_attackers", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade",
-	"enemy_too_heavy", "enemy_hitstop_gap", "enemy_shot_cap", "surface_rules", "pathfinding"]
+	"enemy_too_heavy", "enemy_think_gap", "enemy_hitstop_gap", "enemy_shot_cap", "surface_rules", "pathfinding"]
 ## The ones of them that make a fight easier or harder (a best time doesn't count with them changed).
-const LAB_FIGHT := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "enemy_attackers", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade", "enemy_too_heavy"]
+const LAB_FIGHT := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "enemy_attackers", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade", "enemy_too_heavy", "enemy_think_gap"]
 
 func _tuning_only(ov: Dictionary) -> Dictionary:
 	var out := ov.duplicate(true)

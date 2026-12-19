@@ -23,7 +23,22 @@ var way := AirPath.Way.new()   ## its way round what's between it and where it's
 
 func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> void:
 	var at := AirPath.over(f as Fighter, goal, height, room) if f is Fighter else goal + Vector3.UP * height
-	_steer(f, way.next(f as Fighter, at, delta) if f is Fighter else at, speed, delta)
+	_steer(f, way.next(f as Fighter, at, delta + _since) if f is Fighter else at, speed, delta)
+	_since = 0.0
+
+
+var _want := Vector3.ZERO   # (how it flies now, without its bob: keep_going keeps to it)
+var _left := INF            # (metres until it has to think again)
+var _since := 0.0           # (seconds it kept going: its path's clock runs on)
+
+func keep_going(f: CharacterBody3D, delta: float) -> bool:
+	if _left <= 0.0 or _dropped(f):
+		return false
+	_left -= f.velocity.length() * delta
+	_since += delta
+	f.velocity = f.velocity.move_toward(_want + Vector3.UP * _bob_speed(f), accel * delta)
+	_keep_off(f, delta)
+	return true
 
 
 ## It hovers where it is (it keeps its height, bobbing).
@@ -31,6 +46,7 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 	if _dropped(f):   # (knocked down: it can't hold itself up)
 		super.hold(f, delta)
 		return
+	_left = 0.0   # (hovering costs next to nothing: it thinks on)
 	f.velocity.x = move_toward(f.velocity.x, 0.0, accel * delta)
 	f.velocity.z = move_toward(f.velocity.z, 0.0, accel * delta)
 	f.velocity.y = move_toward(f.velocity.y, _bob_speed(f), accel * delta)
@@ -40,6 +56,8 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 func _steer(f: CharacterBody3D, at: Vector3, speed: float, delta: float) -> void:
 	var to := at - f.global_position
 	var want := to.normalized() * speed if to.length() > arrive else Vector3.ZERO
+	_want = want
+	_left = to.length() - arrive if want != Vector3.ZERO else INF
 	want.y += _bob_speed(f)
 	f.velocity = f.velocity.move_toward(want, accel * delta)
 	_keep_off(f, delta)

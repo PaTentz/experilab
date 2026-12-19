@@ -16,6 +16,12 @@ func drive(f: CharacterBody3D, _goal: Vector3, _speed: float, delta: float) -> v
 	hold(f, delta)
 
 
+## Between two thoughts (Fighter.think_gap): on as it was going, without working the way out again. False (and nothing
+## done): it has to think again now - it's there, or it's a mover that always does.
+func keep_going(_f: CharacterBody3D, _delta: float) -> bool:
+	return false
+
+
 ## Stand still (it still falls).
 func hold(f: CharacterBody3D, delta: float) -> void:
 	f.velocity.x = 0.0

@@ -247,7 +247,7 @@ func _build_brain() -> void:
 	_hsm.update_mode = LimboHSM.MANUAL
 	add_child(_hsm)
 	_add_state(&"idle", func() -> void: pass, _idle_update)
-	_add_state(&"fight", func() -> void: pass, _fight_update)
+	_add_state(&"fight", func() -> void: _think_in = 0.0, _fight_update)
 	_add_state(&"move", func() -> void: pass, _move_update)
 	_add_state(&"flinch", func() -> void: pass, _flinch_update)
 	_add_state(&"broken", func() -> void: pass, func(d: float) -> void: _hold(d))
@@ -319,6 +319,7 @@ func _physics_process(delta: float) -> void:
 	if _has_answers and target != null:
 		LastDodge.of(target)   # (it keeps an eye on you)
 	_leave_guard(delta)
+	_tick = delta
 	_hsm.update(delta)
 	if parry_lead > 0.0 and not _glinted and _parry_hit != null:
 		_glint_check(delta)
@@ -505,6 +506,54 @@ func _goal() -> Vector3:
 	return p if p != Vector3.INF else target.global_position + _ahead()
 
 
+# ---------------------------------------------------------------- how often it thinks
+
+## Lab > Enemies > All enemies > enemy_think_gap: in a fight, between its attacks, it works out where to go this often
+## (seconds; a boss every tick). Meanwhile it goes on that way, turns to you and answers what you do every tick, and its
+## next attack comes when it's due: only where it walks lags a little. 0 = every tick.
+static var think_gap := 0.1
+
+enum Mind { WALKS, PICKS, ANSWERS }   # what its last thought came to: it only walks, it's after its next move too, it answers you too
+var _mind := Mind.WALKS
+var _think_in := 0.0
+var _unthought := 0.0   # (seconds since its last thought)
+var _tick := 0.0        # (this tick's seconds: it speeds up by these, however long ago it thought)
+
+
+# Not yet time to think again: on as it was. False (and nothing done): it thinks now.
+func _between_thoughts(delta: float) -> bool:
+	_think_in -= delta
+	if think_gap <= 0.0 or _think_in <= 0.0 or def.tier == FighterDef.Tier.BOSS:
+		return false
+	var alive := _target_alive()
+	if _mind != Mind.WALKS and alive and _rest - delta <= 0.0:   # (its next move is due)
+		return false
+	if not _mover.keep_going(self, delta):
+		return false
+	_unthought += delta
+	if _mind != Mind.WALKS and alive:
+		if _mind == Mind.ANSWERS and _answers_you(_dist(), delta):
+			return true
+		_rest -= delta
+	return true
+
+
+# One of its reflexes, if what you do calls for it.
+func _answers_you(d: float, delta: float) -> bool:
+	if reflexes == null:
+		return false
+	if _reader == null or not is_instance_valid(_reader):
+		_reader = ThreatReader.find(get_tree())
+	var bits := _reader.read(self) if _reader != null else 0
+	var r := reflexes.tick(bits, d, delta, rng)
+	if r != null:
+		if not blocked.has(r.move) and _may_answer(r, d) and force_move(r.move):
+			reflexed.emit(r.move)
+			return true
+		reflexes.give_back(r)   # (couldn't start: not counted against it)
+	return false
+
+
 func _fight_update(delta: float) -> void:
 	if not brain_on or target == null:
 		_hold(delta)
@@ -520,50 +569,51 @@ func _fight_update(delta: float) -> void:
 	if _leap.has("floor"):   # (in the air between two floors)
 		return
 	_turn_to_target(def.turn_speed, delta)
+	if _between_thoughts(delta):
+		return
+	_think_in = think_gap * (0.8 + 0.1 * (get_instance_id() % 5))   # (a little apart: not all on one tick)
+	var since := delta + _unthought
+	_unthought = 0.0
+	_mind = Mind.WALKS
 	if tether != null:   # (it keeps over the ones it's tied to, not at its distance from you)
 		tether.fly(delta)
 		return
-	if FighterFloors.come(self, delta):
+	if FighterFloors.come(self, since):
+		_mind = Mind.PICKS
 		if not _leap.has("floor"):
 			_look_for_move(_dist(), delta)
 		return
-	if def.hide_out_of_reach and FighterGround.out_of_reach(self, delta):   # (you're too high up for it: out of your sight)
-		FighterGround.hide(self, delta)
+	if def.hide_out_of_reach and FighterGround.out_of_reach(self, since):   # (you're too high up for it: out of your sight)
+		FighterGround.hide(self, since)
 		return
 	var d := _dist()
 	if def.stays_behind:
-		FighterGround.sees_now(self, delta)
+		_mind = Mind.PICKS
+		FighterGround.sees_now(self, since)
 		_walk(_goal() + _apart(), top_speed(def.walk_speed), delta)
 		_look_for_move(d, delta)
 		return
+	_mind = Mind.ANSWERS
 	var want := def.keep_distance + (def.wait_distance if _waiting else 0.0)   # (waiting its turn: further out)
 	var apart := _apart()
 	var goal := target.global_position + _ahead() - _flat_to_target() * want + apart   # (its place round you, apart from the others)
 	var ahead := FighterGround.ahead(self) if d > want + 0.5 else Vector3.INF
 	if ahead != Vector3.INF:
 		_walk(ahead + apart, top_speed(def.walk_speed), delta)
-	elif def.circle_speed > 0.0 and not FighterGround.sees_now(self, delta):   # (it lost sight of you: it comes looking)
-		_walk(FighterGround.look_for(self, delta), top_speed(def.walk_speed), delta)
+	elif def.circle_speed > 0.0 and not FighterGround.sees_now(self, since):   # (it lost sight of you: it comes looking)
+		_walk(FighterGround.look_for(self, since), top_speed(def.walk_speed), delta)
 	elif d > want + 0.5 or (apart.length() > 0.3 and def.circle_speed <= 0.0):
 		_walk(goal, top_speed(def.walk_speed), delta)
 	elif d < def.keep_distance * 0.5 or (_waiting and d < want - 1.0):   # much too close (or waiting, too close): a step back
 		_walk(global_position + _flat_to_target() * -2.0 + apart, top_speed(def.walk_speed) * 0.6, delta)
 	elif def.circle_speed > 0.0:
-		FighterGround.circle(self, want, apart, delta)
+		FighterGround.circle(self, want, apart, since)
 	else:
 		_hold(delta)
 	if not _target_alive():
 		return
-	if reflexes != null:
-		if _reader == null or not is_instance_valid(_reader):
-			_reader = ThreatReader.find(get_tree())
-		var bits := _reader.read(self) if _reader != null else 0
-		var r := reflexes.tick(bits, d, delta, rng)
-		if r != null:
-			if not blocked.has(r.move) and _may_answer(r, d) and force_move(r.move):
-				reflexed.emit(r.move)
-				return
-			reflexes.give_back(r)   # (couldn't start: not counted against it)
+	if _answers_you(d, delta):
+		return
 	_look_for_move(d, delta)
 
 
@@ -1728,11 +1778,11 @@ var _turned_at := -10   # (the tick it last turned)
 
 
 func _walk(goal: Vector3, walk_speed: float, delta: float) -> void:
-	_mover.drive(self, goal, walk_speed, delta)
+	_mover.drive(self, goal, walk_speed, minf(delta, _tick))
 
 
 func _hold(delta: float) -> void:
-	_mover.hold(self, delta)
+	_mover.hold(self, minf(delta, _tick))
 
 
 func _target_alive() -> bool:

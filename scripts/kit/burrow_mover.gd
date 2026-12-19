@@ -52,6 +52,13 @@ func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> voi
 	super.drive(f, goal, speed, delta)
 
 
+func keep_going(f: CharacterBody3D, delta: float) -> bool:
+	if not super.keep_going(f, delta):
+		return false
+	_watch_floor(f as Fighter, delta)
+	return true
+
+
 func hold(f: CharacterBody3D, delta: float) -> void:
 	if (f as Fighter).move == null:
 		_watch_floor(f as Fighter, delta)

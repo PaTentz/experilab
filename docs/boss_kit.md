@@ -401,6 +401,10 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
   A sound is kept by what it's made of, so a fight loaded again doesn't build it again.
 - **A sword kill is cut on other threads** (`BodyCutter.Work`): a copy of the body stands there for a frame or two meanwhile. Not as hurried
   tasks: drawing waits for those.
+- **An enemy thinks 10 times a second between its attacks** (`Fighter.think_gap`, Lab > Enemies > All enemies > Time Between Thoughts; on trial
+  since 2026-12-19, 0 = every tick, as it was; a boss always every tick). Only where it walks: `Mover.keep_going()` takes it on meanwhile (a
+  mover without one thinks every tick). Turning, its reflexes and the moment of its next attack stay every tick. Saves about 1 ms a tick
+  with 30 of them.
 - **The Lab's enemy tabs** (`LabKitTabs`) aren't built anew in a fight: a kind whose last one died is set aside, a new kind adds its own, and
   opening the Lab builds them in order.
 - **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `choir`, `witness`, `deepmouth`, `knockdoor`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
