@@ -24,6 +24,10 @@ signal blocked(d: WeaponDef, action: StringName, perfect: bool)     ## it stoppe
 ## the next comes up half-way. Less = snappier switches; more = a switch costs you time.
 @export_range(0.0, 1.5, 0.01) var swap_time := 0.15
 
+## What you held when you left the last place (its WeaponDef id): it comes with you through doors, restarts and every
+## other change of place. "" as the game starts: the roster's Start Weapon.
+static var left_with := &""
+
 var player: Player
 var weapon := 0          ## the slot in your hands (Weapons.def(weapon) is the weapon)
 var last_weapon := 0     ## the one before (the controller's Triangle / Y goes back to it)
@@ -31,6 +35,7 @@ var swapping := false    ## a switch is under way
 var swap_to := 0         ## (mid-switch) the slot coming up
 var _swap_t := 0.0
 var _instances: Array[WeaponInstance] = []
+var _brought := -1       ## the slot you came in with, until your hands change: held as soon as it's one you carry (the Lab turns weapons on a moment after you're in)
 var _none := false       ## no weapon exists (every one is off): your hands are empty however you carry
 
 
@@ -44,11 +49,19 @@ func _ready() -> void:
 		_instances.append(inst)
 		if inst.stats != null and not inst.stats.loadout_changed.is_connected(loadout_changed):
 			inst.stats.loadout_changed.connect(loadout_changed)
-	weapon = Weapons.start_slot()   # (the roster's start weapon: the sword)
+	_brought = Weapons.slot_of(left_with)
+	weapon = _brought if _brought >= 0 else Weapons.start_slot()   # (what you came in with; as the game starts, the roster's start weapon: the sword)
 	last_weapon = weapon
 	swap_to = weapon
 	for h: WeaponHandler in _handlers():   # (your hands take up the first weapon: the Gun leaves its scene's numbers for your copy)
 		h.hands_changed(weapon, weapon)
+
+
+## Leaving this place (the player goes with it): the next one starts with what's in your hands now.
+func _exit_tree() -> void:
+	var d := Weapons.def(coming())
+	if d != null:
+		left_with = d.id
 
 
 func _physics_process(delta: float) -> void:
@@ -164,6 +177,7 @@ func switch_to(w: int) -> void:
 func set_weapon(w: int) -> void:
 	if w == weapon or instance(w) == null:
 		return
+	_brought = -1
 	var old := weapon
 	last_weapon = old
 	weapon = w
@@ -192,8 +206,12 @@ func loadout_changed() -> void:
 	_none = weapons_on().is_empty()
 	if swapping and not owned.has(swap_to):
 		swapping = false
-	if not owned.is_empty() and not owned.has(weapon):
+	if owned.has(_brought) and weapon != _brought:
+		set_weapon(_brought)
+	elif not owned.is_empty() and not owned.has(weapon):
+		var came_with := _brought
 		set_weapon(owned[0])
+		_brought = came_with   # (not your choice: what you came in with may still be turned on)
 	if player != null and player.is_node_ready():
 		player._sync_hands()   # (nothing left, or the first one back)
 

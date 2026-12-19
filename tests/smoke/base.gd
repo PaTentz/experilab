@@ -258,7 +258,7 @@ func _switch_mode(mode: int, frames := 12):
 ## You start with the sword; the tests start with the hand cannon in hand: most are about shooting or about what
 ## enemies do when a gun is aimed at them (the sword ones pick the sword themselves).
 func _test_gun(player) -> void:
-	if player != null and player.arsenal.weapon == Weapons.start_slot():
+	if player != null:   # (what you held comes with you into a new place: whatever that was)
 		player.arsenal.set_weapon(Weapons.slot_of(&"pistol"))
 
 

@@ -107,8 +107,15 @@ func _blade_door_checks() -> void:
 	_check("vertigo: the door on the plaza is THE BLADE's: open, with its beam", door != null and not door.locked() and door.get_node_or_null("Beam") != null \
 		and door.interact_prompt() == "enter blade", [door])
 	var beaten_was: Dictionary = Progress.beaten.duplicate()
+	var W = load("res://scripts/weapons/weapons.gd")
 	for win: bool in [false, true]:
 		await _until(func() -> bool: return not root.get_node("Transition").busy(), 600)   # (a door does nothing while the screen fades)
+		# What's in your hands comes with you, in and out again: the hand cannon in, the sword out; then the sword in, and out with the
+		# hand cannon still on its way up.
+		var bring: int = W.slot_of(&"sword" if win else &"pistol")
+		var back: int = W.slot_of(&"pistol" if win else &"sword")
+		get_first_node_in_group("player").arsenal.set_weapon(bring)
+		var left = get_first_node_in_group("player")
 		var went: bool = await _door_enter("BladeDoor")
 		await _until(func() -> bool: return get_first_node_in_group("fight_arenas") != null and not get_first_node_in_group("fight_arenas").all_fighters().is_empty(), 1500)
 		var run = get_first_node_in_group("run")
@@ -118,6 +125,14 @@ func _blade_door_checks() -> void:
 		var no_door: bool = get_nodes_in_group("portals").is_empty()
 		await _countdown_over()
 		var me = get_first_node_in_group("player")
+		var held_in: int = me.arsenal.weapon
+		var in_hand: bool = me.held_handler() != null and me.held_handler().in_hand()
+		var fresh: bool = not is_instance_valid(left)   # (a new player, not the one you were)
+		if win:
+			me.arsenal.switch_to(back)
+			me.arsenal.process_mode = Node.PROCESS_MODE_DISABLED   # (held there: half-way through the switch as you leave)
+		else:
+			me.arsenal.set_weapon(back)
 		if there and win:
 			ar.all_fighters()[0].health.take_damage(1.0e6, me.global_position)
 		elif there:
@@ -136,11 +151,37 @@ func _blade_door_checks() -> void:
 		Input.parse_input_event(e)
 		await _frames(30)
 		var at: Vector3 = get_first_node_in_group("player").global_position
+		var held_out: int = get_first_node_in_group("player").arsenal.weapon
+		_check("vertigo: the weapon in your hands comes with you into THE BLADE's fight (%s) and back out (%s)" % [W.title_of(bring), W.title_of(back)],
+			there and home and fresh and in_hand and held_in == bring and held_out == back, [fresh, in_hand, W.title_of(held_in), W.title_of(held_out)])
 		_check("vertigo: into THE BLADE's fight by its door, no door in there, %s, E on that screen: out of the same door" % ("win" if win else "lose"),
 			there and no_door and ended and home and at.distance_to(current_scene.find_child("BladeDoor", true, false).exit_point()) < 1.0,
 			[went, there, no_door, ended, home, at])
 	Progress.beaten = beaten_was
 	Progress.clear_trip()
+	# One that's off in its own file and on in the Lab (the rail) comes along too; turned off while you're away, you hold the
+	# first one you carry instead.
+	var lab = root.get_node("Lab")
+	var rail: int = W.slot_of(&"rail")
+	var off_at_first: bool = not get_first_node_in_group("player").arsenal.loadout().has(rail)
+	lab.set_value("Rail", "in_loadout", true)
+	get_first_node_in_group("player").arsenal.set_weapon(rail)
+	var held: Array = []
+	for on: bool in [true, false]:
+		var old: int = get_first_node_in_group("player").get_instance_id()
+		if not on:
+			lab._overrides["Rail"]["in_loadout"] = false   # (only for the next place: the one you're in doesn't hear it)
+		await _until(func() -> bool: return not root.get_node("Transition").busy(), 600)
+		root.get_node("Transition").reload()
+		await _until(func() -> bool:
+			var now = get_first_node_in_group("player")
+			return now != null and now.get_instance_id() != old and now.is_node_ready(), 600)
+		await _frames(20)
+		var ars = get_first_node_in_group("player").arsenal
+		held.append([W.def(ars.weapon).id, ars.loadout().has(ars.weapon), ars.weapon == ars.loadout()[0]])
+	_check("vertigo: a weapon you turned on in the Lab comes with you too; one that's off in the new place: you hold the first you carry",
+		off_at_first and held[0][0] == &"rail" and held[0][1] and held[1][0] != &"rail" and held[1][2], [off_at_first, held])
+	lab.set_value("Rail", "in_loadout", null)
 
 
 ## A level's lava field (a Liquid of the lava kind): standing in it burns you and bounces you up, and the HUD
