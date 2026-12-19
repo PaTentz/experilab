@@ -1468,3 +1468,7 @@ brightest part is where you dodged the most. The floor stays open. The bodies co
 To watch: the light thin and still, so it never looks like an attack, and the stone stays black, so the boss stays the palest thing.
 **User:** "not WITHOUT the bodies, just dont fixate too much on it". **So: the bodies stay in the hall, as a part of it, not what it's about.**
 **Claude's proposal now (nothing agreed):** the black hall lit by its cuts, as above, and some bodies hanging high up in the dark. You hardly see them at first; the light its cuts let in falls on them one after the other. They do nothing in the fight.
+**User:** "wait revise and give me your honest suggestions about all these phase 1 stuff..."
+**Checked:** the user's last fight against it ended 18:44 on 2026-12-19. The burning line, the shapes, the dash side and the ending all came after that: none of them has been played. Fights last 3 to 22 s (the last ones 11 to 16), the one win 26 s.
+**Claude's honest view (nothing agreed):** stop adding, play what's there first. The shapes need 14 m and it's nearly always closer, so they're hardly ever seen: rather once for sure, at half its health. The dash side is the first to go if you
+don't notice it (the cut at your dash already says the same). The hall lit by its cuts doesn't work inside one fight (too short, too few cuts reach a wall): the cuts in the walls would have to stay from try to try. Few bodies, high up.
