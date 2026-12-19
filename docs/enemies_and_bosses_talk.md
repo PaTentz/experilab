@@ -1449,3 +1449,7 @@ Dash the other way and both miss. Mix your sides and it stops (docs/boss_kit.md,
 yes to that. **The line** was to be three in a row, each where you're heading; the burning line is one at a time. Never talked about: how the fight starts (today it just stands in the room).
 **Claude's pick (nothing agreed):** the rally and the cage stay for later, the line stays one at a time, and it gets an entrance, made with the hall: you walk in, all the bodies hang still, the blade goes into one of them and that one
 comes down off its hook.
+**User:** "Yes, later" to: the rally and the cage wait for the later phases. **Decided.** (The entrance: not answered yet.)
+**Claude's proposal for the ending of phase 1 (nothing agreed):** its bar runs out, but it doesn't die: the body goes limp and the blade keeps it up. It drives itself into the floor at the wall and drags the body once round the whole hall,
+far faster than it ever ran, a black cut opening behind it (about 3 s). You can move all the time, nothing can be hurt and nothing hurts, so nothing in it is red. The floor drops a little, hangs, then breaks along the scars its cuts left in
+this fight (a few cracks of its own if there are too few). You and it fall. Until phase 2 exists: dark, then the win screen. Each phase has its own full bar. Floors that break between phases are old; breaking where you dodged is ours.
