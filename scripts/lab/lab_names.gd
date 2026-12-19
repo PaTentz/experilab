@@ -1150,6 +1150,7 @@ const NAMES := {
 		"weight": "Likelihood",
 		"habit_mult": "Habit Multiplier",
 		"windup": "Wind-Up Time",
+		"pause_after": "Pause After",
 		"track_tell": "Wind-Up Turn Speed",
 		"track_strike": "Strike Turn Speed",
 		"leap_lead": "Leap Prediction",

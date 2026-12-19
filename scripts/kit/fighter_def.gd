@@ -163,6 +163,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## How fast all its attacks play: the wind-up, the blow and getting back. More = less time to read them and less time after them.
 ## How fast it runs and how long it rests have their own settings; each move's Wind-Up Time changes only that.
 @export_range(0.25, 3.0, 0.05) var attack_speed := 1.0
+## The most attacks it can do in a row, one straight out of the other. After that many it has to stop: it gets back from the last
+## one, rests, and only then goes on. Less = more moments for you. 0 = no limit: only Follow-Up Chance decides.
+@export_range(0, 20) var longest_string := 0
 ## Everything it can do. Each has an animation of the same name in its Moves player.
 @export var moves: Array[MoveDef] = []
 ## After a move ends it waits a random time between these two (seconds) before picking the
@@ -250,3 +253,15 @@ func dies_to_hit(hit: HitInfo) -> bool:
 		if hit.has(t):
 			return true
 	return false
+
+
+## Its settings that can't do anything on it: the Lab leaves them out (LabKitTabs).
+func lab_leaves_out() -> Array:
+	var all := moves.duplicate()
+	for p in phases:
+		if p != null:
+			all.append_array(p.add_moves)
+	for m: MoveDef in all:
+		if m != null and (not m.followups.is_empty() or m.after_miss != &"" or m.answers != ""):
+			return []
+	return ["longest_string"]   # (nothing of it ever leads straight on into something else)

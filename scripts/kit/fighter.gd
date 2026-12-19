@@ -677,6 +677,7 @@ func start_move(m: MoveDef) -> bool:
 	_end_strikes()
 	if move != null and move != m:
 		move_ended.emit(move.id)
+	_in_row = (_in_row if move != null else 0) + int(m.is_attack())   # (straight out of the last one: still the same string)
 	move = m
 	stage = Stage.NONE
 	_step = Vector2.ZERO
@@ -922,6 +923,7 @@ func stab(which := 0) -> void:
 
 var _answered := -1       # (the last dodge of yours it answered, or let be: LastDodge.n)
 var _has_answers := false
+var _in_row := 0          # (how many attacks it has done straight out of each other: FighterDef.longest_string)
 var _tempo := 1.0         # (this move's own speed: MoveDef.times_to_landing)
 
 
@@ -967,6 +969,8 @@ func _landing_tempo(m: MoveDef) -> float:
 ## A follow-up may start right here (the move's followups, at its followup_chance).
 func chain() -> void:
 	if move == null:
+		return
+	if def.longest_string > 0 and _in_row >= def.longest_string:   # (it has to stop, whatever you do now)
 		return
 	var back := _answer()
 	if back != null:
@@ -1946,10 +1950,15 @@ func attack_pace() -> float:
 	return pace() * (def.attack_speed if def != null else 1.0)
 
 
-# How fast the move it's doing plays right now: its wind-up at its own length, the rest as it is.
+# How fast the move it's doing plays right now: its wind-up and getting back from it at their own lengths, the blow as it is.
 func _move_rate() -> float:
 	var k := attack_pace() * _tempo
-	return k / maxf(move.windup, 0.05) if move != null and move.windup != 1.0 and _anim.is_playing() and _anim.current_animation_position < winds_until(move.id) else k
+	if move == null or (move.windup == 1.0 and move.pause_after == 1.0) or not _anim.is_playing():
+		return k
+	var at := _anim.current_animation_position
+	if at < winds_until(move.id):
+		return k / maxf(move.windup, 0.05)
+	return k / maxf(move.pause_after, 0.05) if move.is_attack() and at >= stops_at(move.id) else k
 
 
 # Seconds from `from` to `to` in `m`'s animation, as it plays now (minus: already past it).
@@ -1966,6 +1975,18 @@ static var _calls := {}   # Animation -> what it calls
 func winds_until(id: StringName) -> float:
 	calls_of(id)
 	return float(_wind_times.get(_anim.get_animation(id), 0.0)) if _anim != null and _anim.has_animation(id) else 0.0
+
+
+static var _stop_times := {}   # Animation -> when it's too late for something to follow it
+
+## When a move is over and nothing followed it, seconds into its animation: from there it only gets back from it.
+func stops_at(id: StringName) -> float:
+	calls_of(id)
+	return float(_stop_times.get(_anim.get_animation(id), 0.0)) if _anim != null and _anim.has_animation(id) else 0.0
+
+
+func ends_at(id: StringName) -> float:
+	return _anim.get_animation(id).length if _anim != null and _anim.has_animation(id) else 0.0
 
 
 ## What a move's animation calls (strike_on, leap_at_you, step...).
@@ -1987,6 +2008,8 @@ func calls_of(id: StringName) -> Array[StringName]:
 		all.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 		var steps := -1.0   # (the step it's in as the blow comes)
 		_wind_times[a] = 0.0
+		var over := all.filter(func(c: Array) -> bool: return c[1] == &"recover" or c[1] == &"chain")
+		_stop_times[a] = over[-1][0] if not over.is_empty() else a.length
 		for c: Array in all:
 			if c[1] == &"step":
 				steps = c[0] if c[2] > 0.0 else -1.0

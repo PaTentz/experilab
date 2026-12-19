@@ -1237,7 +1237,84 @@ func _blade_lab_checks(player) -> void:
 	var says_2: String = by_id[&"side"].lab_readout()
 	lab.set_value(T + ": move side", "windup", null)
 	_check("blade in the Lab: a move shows no setting that does nothing on it (a leap's, on one that never leaps), and says how long you have to read it",
-		left_out and rows_of_one and absf(says.to_float() - f._seconds(by_id[&"side"], 0.0, f.acts_at(&"side"))) < 0.01 and says_2.to_float() > says.to_float() + 0.3, [left_out, rows_of_one, says, says_2])
+		left_out and rows_of_one and has.call("side", "pause_after") and not has.call("guard", "pause_after") and absf(says.to_float() - f._seconds(by_id[&"side"], 0.0, f.acts_at(&"side"))) < 0.01 and says_2.to_float() > says.to_float() + 0.3, [left_out, rows_of_one, says, says_2])
+	# Pause After: only getting back from it when nothing follows. [until it stops, from there until it's done]
+	var waits := {}
+	for id: StringName in [&"side", &"side_big", &"cut"]:
+		var chance: float = by_id[id].followup_chance
+		var again: float = by_id[id].after_miss_chance
+		by_id[id].followup_chance = 0.0
+		by_id[id].after_miss_chance = 0.0
+		for k: float in [1.0, 2.0]:
+			lab.set_value("%s: move %s" % [T, id], "pause_after", k)
+			for i in 40:
+				f.global_position = at
+				f.velocity = Vector3.ZERO
+				await physics_frame
+			f.blocked.erase(id)
+			f.force_move(id)
+			var t := [0, 0]
+			while f.move != null and f.move.id == id and t[0] + t[1] < 400:
+				t[int(f.stage == 3)] += 1
+				await physics_frame
+			f.blocked[id] = true
+			waits[[id, k]] = [t[0] / 60.0, t[1] / 60.0, f.ends_at(id) - f.stops_at(id)]
+			_clear("kit_shots")
+		lab.set_value("%s: move %s" % [T, id], "pause_after", null)
+		by_id[id].followup_chance = chance
+		by_id[id].after_miss_chance = again
+	_check("blade in the Lab: Pause After makes only getting back from an attack longer (twice as long at 2), not its wind-up or its blow", waits.keys().all(func(w: Array) -> bool:
+		return absf(waits[w][0] - waits[[w[0], 1.0]][0]) < 0.04 and absf(waits[w][1] - waits[[w[0], 1.0]][1] - waits[w][2] * (w[1] - 1.0)) < 0.05 and waits[w][2] > 0.3), waits)
+	# Longest String: never more in a row than that, then it stops; and what follows comes as soon, however long the pause is.
+	var rows := {}
+	var follow_at := {}
+	var cuts := [&"side", &"tall", &"back", &"side_next", &"tall_next", &"side_big", &"tall_big"]
+	var kept := {}
+	for id: StringName in cuts:
+		kept[id] = by_id[id].followup_chance
+		by_id[id].followup_chance = 1.0
+		f.blocked.erase(id)
+	f.reflexes.reflexes.clear()
+	var began := []   # [tick, it came straight out of another]
+	var tick := [0]
+	var busy := [false]
+	var note := func(_id: StringName) -> void: began.append([tick[0], busy[0]])
+	f.move_started.connect(note)
+	for how: Array in [[0, 1.0], [3, 1.0], [0, 4.0]]:
+		lab.set_value(T + ": stats", "longest_string", how[0])
+		for id: StringName in cuts:
+			lab.set_value("%s: move %s" % [T, id], "pause_after", how[1])
+		f.break_off()   # (its brain is off: back to idle)
+		_put(f, at)
+		_put(player, at + Vector3(0, 0.1, 3))
+		began.clear()
+		f.brain_on = true
+		f.notice_if_idle()
+		for i in 60 * 10:
+			tick[0] += 1
+			busy[0] = f.move != null
+			player.velocity = Vector3.ZERO
+			if f._dist() > 5.0:
+				_put(player, f.global_position * Vector3(1, 0, 1) + Vector3(0, at.y + 0.1, 3))
+			await physics_frame
+		f.brain_on = false
+		var most := 0
+		var now := 0
+		var gaps := []
+		for i in began.size():
+			now = now + 1 if began[i][1] else 1
+			most = maxi(most, now)
+			if began[i][1] and i > 0:
+				gaps.append(began[i][0] - began[i - 1][0])
+		rows[how] = [most, began.size(), began.filter(func(b: Array) -> bool: return not b[1]).size()]
+		follow_at[how] = gaps.min() / 60.0 if not gaps.is_empty() else -1.0
+	f.move_started.disconnect(note)
+	for id: StringName in cuts:
+		by_id[id].followup_chance = kept[id]
+		lab.set_value("%s: move %s" % [T, id], "pause_after", null)
+	lab.set_value(T + ": stats", "longest_string", null)
+	_check("blade in the Lab: Longest String 3: never more than three in a row, then it stops and starts anew (0: it goes on); a long Pause After doesn't make what follows come later",
+		rows[[0, 1.0]][0] > 6 and rows[[3, 1.0]][0] == 3 and rows[[3, 1.0]][2] >= 3 and absf(follow_at[[0, 4.0]] - follow_at[[0, 1.0]]) < 0.04, [rows, follow_at])
 	player.invulnerable = inv
 	player.global_position = was_at
 	floor_box.queue_free()

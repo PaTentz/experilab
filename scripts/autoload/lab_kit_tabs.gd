@@ -177,6 +177,8 @@ func build() -> void:
 			m.calls = fs[0].calls_of(m.id)
 			m.winds_until = fs[0].winds_until(m.id)
 			m.acts_at = fs[0].acts_at(m.id)
+			m.stops_at = fs[0].stops_at(m.id)
+			m.ends_at = fs[0].ends_at(m.id)
 			m.whose = weakref(def)
 			_add_move(m, "", m, t)
 			for i in m.hits.size():

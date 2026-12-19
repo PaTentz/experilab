@@ -1406,3 +1406,6 @@ wardrobe hall: darker than what it wears.
 **User:** "does the bosses moves and general stuff that i could tweak, have relevant settings?" Mostly, but not how fast it swings, and some of its flying cuts couldn't be reached. **User:** "Yes, build it".
 **Built:** Lab > Enemies > The Blade: Stats > Attack Speed, a Wind-Up Time for every move (with the seconds you have to read it), settings for each flying cut and for the one it sends back, clear names,
 and nothing that does nothing on a move. It plays as before until they change something.
+**User:** "are there any other important settings that we've missed?" Two, both about when you get to hit back. **User:** "Yes, build it". **Built:** Stats > Longest String (how many attacks in a row before it
+has to stop; 0 = no limit, as now) and Pause After in every attack (how long it needs to get back when nothing follows), with both times shown over each move. It plays as before until they change something.
+**Not built, for when it's missed:** its answer chance split into dash, jump and slide.

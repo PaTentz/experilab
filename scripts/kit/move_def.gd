@@ -90,6 +90,9 @@ extends Resource
 ## How long it winds up, times how long it was made to: that's the time you have to read it. 2 = twice as long (easier), 0.5 = half
 ## (harder). The blow itself stays as fast as it is.
 @export_range(0.25, 4.0, 0.05) var windup := 1.0
+## How long it needs to get back from this attack when nothing follows it, times how long it was made to: that's your time to hit back.
+## 2 = twice as long (easier), 0.5 = half (harder). What it goes straight on into comes just as soon.
+@export_range(0.25, 6.0, 0.05) var pause_after := 1.0
 
 @export_group("Tracking")
 ## How fast it keeps turning toward you during the wind-up, in degrees per second. More =
@@ -168,10 +171,12 @@ extends Resource
 
 
 ## What the fighter that does it says about its animation (LabKitTabs, for the Lab): the calls it makes, when its wind-up ends
-## and when its blow falls (seconds), and whose move it is.
+## when its blow falls, when it has stopped (nothing followed) and when it ends (seconds), and whose move it is.
 var calls: Array[StringName] = []
 var winds_until := 0.0
 var acts_at := 0.0
+var stops_at := 0.0
+var ends_at := 0.0
 var whose: WeakRef
 
 
@@ -188,6 +193,8 @@ func lab_leaves_out() -> Array:
 		out.append_array(["step_stops_at", "wall_crash"])
 	if winds_until <= 0.0:
 		out.append("windup")
+	if not is_attack() or stops_at >= ends_at:
+		out.append("pause_after")
 	if answers != "":   # (never picked by chance)
 		out.append("weight")
 	if answers != "jump":
@@ -203,7 +210,7 @@ func lab_leaves_out() -> Array:
 	return out
 
 
-## The line the Lab shows over its settings: how long you have to read it, at the settings as they are.
+## The line the Lab shows over its settings: how long you have to read it and to hit back, at the settings as they are.
 func lab_readout() -> String:
 	var def := whose.get_ref() as FighterDef if whose != null else null
 	if def == null or winds_until <= 0.0:
@@ -211,7 +218,10 @@ func lab_readout() -> String:
 	var time := (winds_until * windup + acts_at - winds_until) / maxf(def.attack_speed, 0.05)
 	if hits.is_empty() and not stabs.is_empty() and stabs[0] != null:   # (the floor warns you first, at its own pace)
 		time += stabs[0].warn
-	return "%.2f s from when it starts winding up until it %s." % [time, "lets its shot go" if hits.is_empty() and stabs.is_empty() else "hits"]
+	var says := "%.2f s from when it starts winding up until it %s." % [time, "lets its shot go" if hits.is_empty() and stabs.is_empty() else "hits"]
+	if stops_at < ends_at:
+		says += " When nothing follows it, at least %.2f s until its next move." % ((ends_at - stops_at) * pause_after / maxf(def.attack_speed, 0.05) + def.rest_min)
+	return says
 
 
 ## Does it attack (hits or shots)? An attack needs a ticket when others are attacking already
