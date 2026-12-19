@@ -125,6 +125,7 @@ func _throat_checks() -> void:
 		q.take_back()
 	await _until(func() -> bool: return lv.nav_ready, 6000)   # (made on other threads, in real time: slower on a busy PC)
 	await _until(func() -> bool: return NavigationServer3D.map_get_path(lv.get_world_3d().navigation_map, o + Vector3(0, 0, 25), o + Vector3(2, 0, 0), true).size() > 1, 3000)
+	var spawn_was: Transform3D = p._spawn
 	_check("the throat: you stand on its floor", lv.name == "Throat" and p.is_on_floor() and absf(p.global_position.y - o.y) < 0.2, [lv.name, p.global_position - o])
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
 	var holes := []
@@ -193,6 +194,9 @@ func _throat_checks() -> void:
 	p.jump_velocity = was[1]
 	# The cathedral's fight: it starts when you walk in, dying ends it as if it never began, winning opens the gate.
 	p.grapple.release()
+	var crown = lv.get_node("Crown fight")
+	crown._on_respawned()   # (at MAIN's numbers the last hook throws you right into the Crown: walking in starts its fight, and its checkpoint is yours)
+	p._spawn = spawn_was
 	var e = lv.get_node("Cathedral fight")
 	e.came = 0
 	for q in e.groups():

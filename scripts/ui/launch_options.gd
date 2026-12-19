@@ -29,7 +29,10 @@ static func run(menu: Node) -> void:
 				var run := tree.get_first_node_in_group("run") as Run
 				print("autoplay: mode %s arena %s enemies %d doors %d boss %s" % [run.mode if run else "?", run.arena if run else "?",
 					tree.get_nodes_in_group("enemies").size(), tree.get_nodes_in_group("portals").size(),
-					run.boss_label() if run else "?"]))
+					run.boss_label() if run else "?"])
+				var p := Players.local()   # (an exe starts from the MAIN preset: these two say whether it did)
+				if p != null:
+					print("autoplay: run speed %.1f, jump height %.1f" % [p.run_speed, p.jump_height]))
 
 
 static func _net_launch(menu: Node) -> void:

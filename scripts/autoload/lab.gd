@@ -11,12 +11,17 @@ extends CanvasLayer
 ## Presets live in res://lab/presets/*.json.
 ## Run with  -- --lab-defaults  to ignore saved tuning (the tests do this).
 
-## Paths: res://lab in the editor; an exported game can't write into its own folder (and
-## must not pick up the dev's tweaks baked into it), so there they move to user://lab.
+## An exported game's defaults are the MAIN preset (user, 2026-12-19: "in EVERY exe THESE should be the
+## defaults"): the export puts it in the pack (addons/build_stamp), start_from() makes it what every setting
+## starts at and what Reset goes back to. Only what a player changes on top is saved, on their PC.
+
+## Paths: res://lab in the editor; an exported game can't write into its own folder, so there they move
+## to user://lab (its changes in files of their own: an older game's were changes to other defaults).
 var ACTIVE_PATH := "res://lab/active.json"
 var PRESET_DIR := "res://lab/presets"
 var FOLDS_PATH := "res://lab/folds.json"   ## which Lab groups you folded (per machine)
 var AB_PATH := "res://lab/ab.json"         ## the two A/B slots (per machine)
+const MAIN_PACKED := "res://main_tuning.json"   ## the MAIN preset in an exported game (stamp_exporter.gd writes it)
 const EngineSettings := preload("res://scripts/lab/engine_settings.gd")
 const DebugViz := preload("res://scripts/lab/debug_viz.gd")
 const ConsoleCommands := preload("res://scripts/lab/console_commands.gd")
@@ -157,6 +162,7 @@ var _fight_sections: Array[String] = []   ## sections a system marked as changin
 var _orig := {}
 ## section -> { prop: value }  - the tuning that differs from the scene defaults
 var _overrides := {}
+var _base := {}   ## the defaults that aren't the scripts' own (start_from): MAIN in an exported game, else none
 ## section -> { prop: value }: numbers the host holds while you're online in their game (NetTuning).
 ## They win over your own tuning, are never saved, and go when you leave (release_held).
 var _held := {}
@@ -214,6 +220,10 @@ func _ready() -> void:
 	if OS.has_feature("template"):
 		for p: String in ["ACTIVE_PATH", "PRESET_DIR", "FOLDS_PATH", "AB_PATH"]:
 			set(p, String(get(p)).replace("res://lab", "user://lab"))
+		ACTIVE_PATH = "user://lab/changes.json"
+		AB_PATH = "user://lab/ab_changes.json"
+		start_from(_read_json(MAIN_PACKED))
+		print("Lab: starts from MAIN, %d settings" % _base.values().reduce(func(n: int, s: Dictionary) -> int: return n + s.size(), 0))
 		_drop_dev_helpers.call_deferred()
 	_build_ui()
 	kit = LabKitTabs.new(self)
@@ -539,7 +549,7 @@ func _apply(section: String, prop: String, value: Variant) -> void:
 			continue
 		var v: Variant = value
 		if v == null:
-			v = _orig[o.get_instance_id()].get(prop)
+			v = _start_value(section, prop, o)
 		v = Settings.on_top(section, prop, v)   # (a player setting on this knob goes on top: SettingDef)
 		o.set(prop, v)
 
@@ -578,7 +588,7 @@ func lab_value(section: String, prop: String) -> Variant:
 	var ov: Dictionary = _overrides.get(section, {})
 	if ov.has(prop):
 		return _from_json(ov[prop], info["type"]) if not info.is_empty() else ov[prop]
-	return default_value(section, prop) if not info.is_empty() else null
+	return default_value(section, prop) if not info.is_empty() else (_base.get(section, {}) as Dictionary).get(prop)
 
 
 ## Set a knob again as the Lab has it (a player setting on it changed: Settings).
@@ -592,7 +602,25 @@ func reapply(section: String, prop: String) -> void:
 
 func default_value(section: String, prop: String) -> Variant:
 	var objs: Array = _sections[section]["objects"]
-	return _orig[(objs[0] as Object).get_instance_id()].get(prop)
+	return _start_value(section, prop, objs[0])
+
+
+## What a setting starts at on this object: MAIN's number in an exported game, else what its script or scene has.
+func _start_value(section: String, prop: String, o: Object) -> Variant:
+	var was: Variant = _orig[o.get_instance_id()].get(prop)
+	var main: Dictionary = _base.get(section, {})
+	return _from_json(main[prop], typeof(was)) if main.has(prop) and was != null else was
+
+
+## These saved values ({ "Section": { "property": value } }, a preset) are the defaults from now on.
+func start_from(values: Dictionary) -> void:
+	_base = _moved(values.duplicate(true))
+	(_base.get("Lab", {}) as Dictionary).erase("play_mode")   # (where you were, not a number)
+
+
+## A section's numbers that aren't its script's own, for what reads them before the section is bound (the main menu).
+func tuning_of(section: String) -> Dictionary:
+	return (_base.get(section, {}) as Dictionary).merged(_overrides.get(section, {}), true)
 
 
 ## Public: change a setting from code (tests, tools). Same path as the UI.

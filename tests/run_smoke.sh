@@ -5,6 +5,7 @@
 #        bash tests/run_smoke.sh --times               how long each section took, slowest first
 #        bash tests/run_smoke.sh --serial              everything in one process (slower; the old way)
 #        bash tests/run_smoke.sh --only=movetrace --record-traces   save the move traces anew (after a deliberate change to a move)
+#        bash tests/run_smoke.sh --only=zones --main   any section on the user's MAIN preset, as in an exe (the ones about playing always are: ON_MAIN in tests/smoke_test.gd)
 # A full run is split over 4 Godot processes running at once (each loads the game first):
 # the three lists below hold the slow sections, the fourth process runs everything else, so a
 # new section always runs somewhere: the fourth slowly grows. Rebalance with --times when one process gets

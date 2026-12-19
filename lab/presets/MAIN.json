@@ -1,0 +1,411 @@
+{
+  "Assault rifle": {
+    "ads_enabled": true,
+    "ads_recoil_mult": 0.699000033200718,
+    "ads_spread_mult": 0.34900001657661,
+    "crosshair": 2.0,
+    "drops_casing": false,
+    "fire_rate": 15.0000002235174,
+    "kick_back": 0.0699999984353781,
+    "kick_return": 36.0,
+    "kick_up": 0.0,
+    "pattern_reset_time": 0.249000011826865,
+    "recoil_climb": 0.0,
+    "recoil_climb_shots": 0.0,
+    "recoil_wiggle": -0.00000999999974737,
+    "spread_air": 0.00077999998029554,
+    "spread_first": 0.00028999999267398,
+    "spread_max": 0.00089999997726408,
+    "spread_ramp_shots": 5.0
+  },
+  "Assault rifle grenade": {
+    "air_blast_damage": 7.5,
+    "air_blast_radius": 12.0000001788139,
+    "blast_radius": 6.00000008940696,
+    "gravity": 20.0,
+    "life": 10.0000001490116,
+    "radius": 0.399999992921948,
+    "shoot_after": 0.0500000007450581,
+    "shoot_size": 0.500000007450581,
+    "speed": 30.0,
+    "trail_time": 0.450000006705523,
+    "trail_width": 0.700000010430813
+  },
+  "Assault rifle grenade air explosion": {
+    "explosion_core_size": 0.450000006705523,
+    "explosion_fade_out": 0.900000013411044,
+    "explosion_grow_time": 0.209999995306134,
+    "explosion_ring": 0.150000002235174,
+    "explosion_ring_width": 0.0199999995529652,
+    "explosion_smoke_time": 1.00000001490116
+  },
+  "Assault rifle grenade air explosion sparks": {
+    "count": 300.0,
+    "max_distance": 14.0000002086162,
+    "size": 4.00000005960464,
+    "slow_down": 1.40000002086162,
+    "speed": 89.1,
+    "time": 0.800000011920928,
+    "upward": 10.3
+  },
+  "Assault rifle grenade explosion": {
+    "explosion_core_size": 0.450000006705523,
+    "explosion_fade_out": 0.900000013411044,
+    "explosion_grow_time": 0.209999995306134,
+    "explosion_ring": 0.150000002235174,
+    "explosion_ring_width": 0.0199999995529652,
+    "explosion_smoke_time": 1.00000001490116
+  },
+  "Assault rifle grenade explosion sparks": {
+    "count": 300.0,
+    "max_distance": 8.00000011920928,
+    "size": 4.00000005960464,
+    "slow_down": 1.40000002086162,
+    "speed": 44.6,
+    "time": 0.800000011920928,
+    "upward": 5.1
+  },
+  "Assault rifle shots": {
+    "back_fade": 1.00000001490116,
+    "back_width": 0.700000010430813,
+    "beam_time": 0.00999999977648258,
+    "bullet_glow": 1.30000001937151,
+    "bullet_softness": 1.00000001490116,
+    "color": "#ffffffff",
+    "flash_color": "#ffffffff",
+    "flash_length": 0.100000001490116,
+    "flash_opacity": 0.300000004470349,
+    "flash_softness": 0.600000008940697,
+    "length": 0.0,
+    "middle_color": "#ff0000ff",
+    "trail_time": 0.0,
+    "width": 5.0000000745058
+  },
+  "Barrel explosion": {
+    "explosion_core_size": 0.450000006705523,
+    "explosion_fade_out": 0.900000013411044,
+    "explosion_grow_time": 0.209999995306134,
+    "explosion_ring": 0.150000002235174,
+    "explosion_ring_width": 0.0199999995529652,
+    "explosion_smoke_time": 1.00000001490116
+  },
+  "Barrel explosion sparks": {
+    "count": 300.0,
+    "max_distance": 7.7,
+    "size": 4.00000005960464,
+    "slow_down": 1.40000002086162,
+    "time": 0.800000011920928
+  },
+  "Bomb launcher explosion": {
+    "explosion_core_size": 0.450000006705523,
+    "explosion_fade_out": 0.900000013411044,
+    "explosion_grow_time": 0.209999995306134,
+    "explosion_ring": 0.150000002235174,
+    "explosion_ring_width": 0.0199999995529652,
+    "explosion_smoke_time": 1.00000001490116
+  },
+  "Bomb launcher explosion sparks": {
+    "count": 300.0,
+    "max_distance": 6.9,
+    "size": 4.00000005960464,
+    "slow_down": 1.40000002086162,
+    "time": 0.800000011920928
+  },
+  "Camera": {
+    "base_fov": 90.0000013411044,
+    "fov_per_speed": 3.00000014249235,
+    "max_fov": 150.0,
+    "max_speed_fov": 30.0000004470348
+  },
+  "Dash": {
+    "dash_charges_max": 3.0,
+    "dash_keep": 0.0,
+    "dash_speed": 60.0000008940696,
+    "dash_time": 0.150000007124618
+  },
+  "Double jump": {
+    "double_jump": false
+  },
+  "FX": {
+    "number_size": 25.0,
+    "pop_opacity": 0.100000001490116
+  },
+  "Fight UI": {
+    "small_bar_fade_in": 0.100000001490116,
+    "small_bar_fade_out": 0.400000005960465,
+    "small_bar_opacity": 0.300000004470349
+  },
+  "Fight feel": {
+    "punch_jolt": 1.30000001937151
+  },
+  "Fire bow explosion": {
+    "explosion_core_size": 0.450000006705523,
+    "explosion_fade_out": 0.900000013411044,
+    "explosion_grow_time": 0.209999995306134,
+    "explosion_ring": 0.150000002235174,
+    "explosion_ring_width": 0.0199999995529652,
+    "explosion_smoke_time": 1.00000001490116
+  },
+  "Fire bow explosion sparks": {
+    "count": 300.0,
+    "max_distance": 4.3,
+    "size": 4.00000005960464,
+    "slow_down": 1.40000002086162,
+    "time": 0.800000011920928
+  },
+  "Grapple": {
+    "aim_assist_deg": 7.99999982118606,
+    "enemy_arrive_keep": 0.00999999977648258,
+    "enemy_release_distance": 0.979999978095293,
+    "gravity_scale": 0.0,
+    "hold_to_hang": false,
+    "hook_speed": 180.0,
+    "min_range": 2.00000002980232,
+    "press_buffer": 0.299999993294477,
+    "pull_accel": 150.000002235174,
+    "release_distance": 1.99999995529652,
+    "steer_accel": 0.0
+  },
+  "Gun motion": {
+    "breathing": 5.99999986588955,
+    "jolts": 7.99999982118606,
+    "look_lag": 2.99999993294477,
+    "move_lean": 2.99999993294477,
+    "run_pullback": 2.99999993294477,
+    "step_bob": 4.99999988824129,
+    "sway_bounce": 0.0,
+    "sway_spring": 35.9999992847443,
+    "view_fov": 110.0
+  },
+  "Gunner Dummy: kill sparks": {
+    "count": 449.0
+  },
+  "Gunner falling star explosion": {
+    "explosion_core_size": 0.450000006705523,
+    "explosion_fade_out": 0.900000013411044,
+    "explosion_grow_time": 0.209999995306134,
+    "explosion_ring": 0.150000002235174,
+    "explosion_ring_width": 0.0199999995529652,
+    "explosion_smoke_time": 1.00000001490116
+  },
+  "Gunner falling star explosion sparks": {
+    "count": 300.0,
+    "max_distance": 3.1,
+    "size": 4.00000005960464,
+    "slow_down": 1.40000002086162,
+    "time": 0.800000011920928
+  },
+  "Gunner oil glob explosion": {
+    "explosion_core_size": 0.450000006705523,
+    "explosion_fade_out": 0.900000013411044,
+    "explosion_grow_time": 0.209999995306134,
+    "explosion_ring": 0.150000002235174,
+    "explosion_ring_width": 0.0199999995529652,
+    "explosion_smoke_time": 1.00000001490116
+  },
+  "Gunner oil glob explosion sparks": {
+    "count": 300.0,
+    "max_distance": 4.3,
+    "size": 4.00000005960464,
+    "slow_down": 1.40000002086162,
+    "time": 0.800000011920928
+  },
+  "Gunner rock explosion": {
+    "explosion_core_size": 0.450000006705523,
+    "explosion_fade_out": 0.900000013411044,
+    "explosion_grow_time": 0.209999995306134,
+    "explosion_ring": 0.150000002235174,
+    "explosion_ring_width": 0.0199999995529652,
+    "explosion_smoke_time": 1.00000001490116
+  },
+  "Gunner rock explosion sparks": {
+    "count": 300.0,
+    "max_distance": 4.3,
+    "size": 4.00000005960464,
+    "slow_down": 1.40000002086162,
+    "time": 0.800000011920928
+  },
+  "HUD": {
+    "coin_counter": false,
+    "crosshair_dot_size": 1.00000000745058,
+    "hit_marker_size": 0.400000005960465,
+    "reload_ring_radius": 30.0000004470348,
+    "ring_arc": 170.0,
+    "ring_edge": 0.0,
+    "ring_fade_after": 1.49999996647239,
+    "ring_opacity": 0.500000007450581,
+    "ring_radius": 10.0000001490116,
+    "ring_thickness": 2.0,
+    "speed_lines_color": "#ffffffc8",
+    "speed_lines_slide": 3.00000004470348,
+    "speed_lines_thickness": 3.00000004470349
+  },
+  "HUD colors": {
+    "health": "#ff3100ff",
+    "health_hurt": "#fd1f00ff",
+    "move": "#00f3f4ff"
+  },
+  "Hasp: explosion kill": {
+    "enabled": false
+  },
+  "Hasp: kill sparks": {
+    "count": 449.0
+  },
+  "Lab": {
+    "show_stats": true
+  },
+  "Loadout": {
+    "shot_kick": 2.99999993294477
+  },
+  "Look": {
+    "thickness": 0.599999997764826
+  },
+  "Mantle": {
+    "mantle_bump": 1.0,
+    "mantle_exit_look": true,
+    "mantle_exit_speed": 14.9999996647239,
+    "mantle_grab_ahead": 0.149999996647239,
+    "mantle_grab_from": 0.500000007450581,
+    "mantle_hop": 0.5,
+    "mantle_keep_speed": 1.20000001788139,
+    "mantle_nod_deg": 1.99999995529652,
+    "mantle_rest": 0.200000002980232,
+    "mantle_time": 0.120000005699694
+  },
+  "Mine explosion": {
+    "explosion_core_size": 0.450000006705523,
+    "explosion_fade_out": 0.900000013411044,
+    "explosion_grow_time": 0.209999995306134,
+    "explosion_ring": 0.150000002235174,
+    "explosion_ring_width": 0.0199999995529652,
+    "explosion_smoke_time": 1.00000001490116
+  },
+  "Mine explosion sparks": {
+    "count": 300.0,
+    "max_distance": 6.0,
+    "size": 4.00000005960464,
+    "slow_down": 1.40000002086162,
+    "time": 0.800000011920928
+  },
+  "Movement feel": {
+    "fast_full": 40.0,
+    "fast_view": 20.0,
+    "wind_volume": 0.0500000007450581
+  },
+  "Parry glass": {
+    "enabled": false
+  },
+  "Pistol": {
+    "crosshair": 2.0,
+    "fire_rate": 1.99999995529652,
+    "kick_back": 0.0399999991059303,
+    "kick_return": 10.0,
+    "kick_up": 25.0,
+    "recoil_climb": 0.0
+  },
+  "Pistol shots": {
+    "beam_time": 0.149999996647239,
+    "bullet_softness": 1.00000001490116,
+    "color": "#ffffffff",
+    "flash_color": "#ffffffff",
+    "flash_fade_out": 0.199999995529652,
+    "flash_length": 0.100000001490116,
+    "flash_opacity": 0.500000007450581,
+    "flash_randomness": 0.299999993294477,
+    "flash_size": 2.70000004023314,
+    "flash_softness": 0.500000007450581,
+    "flash_spike_count": 4.0,
+    "flash_spikes": 1.00000001490116,
+    "length": 0.0,
+    "speed": 20.0,
+    "trail_strength": 0.700000010430813,
+    "trail_width": 1.50000002235174,
+    "width": 13.0000001937151
+  },
+  "Player": {
+    "air_brake": 500.0,
+    "air_steer": 500.0,
+    "attack_float_fall": 1.0,
+    "attack_float_time": 0.100000001490116,
+    "bhop_grace": 0.480000022798776,
+    "eye_slide": 0.80000003799796,
+    "eye_stand": 1.69999996200204,
+    "ground_accel": 640.000009536742,
+    "ground_decel": 480.000007152557,
+    "jump_height": 6.9999998472631,
+    "jump_rise_time": 0.666666666666667,
+    "mouse_sensitivity": 0.00329999991663499,
+    "overspeed_decel": 144.000002145767,
+    "run_speed": 14.9999996647239
+  },
+  "Practice targets: kill sparks": {
+    "count": 449.0
+  },
+  "Punch hit sparks": {
+    "splinters": true
+  },
+  "Rail shots": {
+    "bullet_softness": 0.0
+  },
+  "Shotgun shots": {
+    "bullet_softness": 0.0,
+    "length": 12.0,
+    "width": 10.0000001490116
+  },
+  "Slide": {
+    "slide_boost": 9.99999977648258,
+    "slide_boost_cooldown": 0.500000023748725,
+    "slide_friction": 0.0,
+    "slide_jump_bonus": 5.99999986588955,
+    "slide_steer": 0.0
+  },
+  "Sniper shots": {
+    "bullet_softness": 0.0
+  },
+  "Sound": {
+    "volume": 0.259999994188547
+  },
+  "Switching": {
+    "swap_time": 0.0999999977648258
+  },
+  "Sword": {
+    "body_dip": 0.0999999977648258,
+    "breathing": 2.99999993294477,
+    "cut1_line": 16.0,
+    "cut2_line": 8.0,
+    "cut_arc": 239.999995976686,
+    "cut_time": 0.0399999991059303,
+    "far_windup": 0.0,
+    "finisher_arc": 239.999995976686,
+    "finisher_line": 2.0,
+    "follow_through": 0.399999991059303,
+    "hand_move": 0.999999977648258,
+    "hand_sweep": 0.599999990314245,
+    "speed_curve": 0.999999977648258,
+    "speed_swing": 4.99999988824129,
+    "tip_lead": 0.999999977648258,
+    "trail_time": 0.129000006127171,
+    "view_down": -0.0600000098347665,
+    "view_right": -0.0500000100582839,
+    "view_size": 1.20000001043081
+  },
+  "Test Dummy: kill sparks": {
+    "count": 449.0
+  },
+  "Threat ring": {
+    "hit_cracks": false
+  },
+  "Wall-run": {
+    "wall_jump_up": 15.9999996423721,
+    "wall_kick_free": 0.80000001192093,
+    "wallrun_max_fall": 0.5,
+    "wallrun_max_time": 2.99999993294477,
+    "wallrun_start_up": 4.0
+  },
+  "Winch: explosion kill": {
+    "enabled": false
+  },
+  "Winch: kill sparks": {
+    "count": 449.0
+  }
+}

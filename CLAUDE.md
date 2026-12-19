@@ -45,13 +45,13 @@ Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bom
 - One home per setting (`scripts/lab/lab_layout.gd`), placed where a player would look, no copies, no hidden caps. Tell them the full path.
 - Keep names they know. Rename only truly unclear ones (`scripts/lab/lab_names.gd`). Every @export gets a plain `##` line: what it does, what more or less feels like.
 - Pause-menu settings also exist in the Lab.
-- Never overwrite their saved values (`lab/active.json`, `lab/presets/`). They tune all the time; their MAIN preset is probably the future default. The `stale` test keeps all their saved values reaching a setting.
+- Never overwrite their saved values (`lab/active.json`, `lab/presets/`). They tune all the time. **MAIN is how they want the game: every exe starts from it** (2026-12-19; the export packs it, `Lab.start_from()`), and Reset in an exe goes back to it. The `stale` test keeps all their saved values reaching a setting.
 - A setting that moves or splits takes what they tuned with it.
 
 ## Code
 - Shared, reusable systems; content as files they can edit in Godot (scenes, resources, animations). New kind of thing: system first.
 - Godot: `C:\Users\Razonard\Downloads\Godot_v4.8-stable_win64_console.exe`, never the beta in F:\GODOT.
-- Tests: `bash tests/run_smoke.sh` (about 2 minutes; `--only=<section>`). Change tests with every change, drop stale ones; a test must prove its scenario happened. Scripted runs always pass `-- --lab-defaults`: tests stay at the defaults; pictures show their own tuning (`_their_values()` in `tests/smoke/base.gd`, read only).
+- Tests: `bash tests/run_smoke.sh` (about 2 minutes; `--only=<section>`). Change tests with every change, drop stale ones; a test must prove its scenario happened. Scripted runs always pass `-- --lab-defaults`. Tests about playing (fights, enemies, levels, moving: `ON_MAIN` in `tests/smoke_test.gd`) run on MAIN, tests of one setting on the scripts' numbers; pictures show their own tuning (`_their_values()` in `tests/smoke/base.gd`, read only).
 - Running the game to look at it: in a window on their monitor, so they can watch (asked 2026-12-18), with `-- --no-mouse`. Only speed measurements (frame times) stay hidden: `tools/quiet_run.ps1`.
 - Arenas without a boss: no countdown, no clock (`FightArena.has_boss()`). Full-screen menus go through `Screens.settle()`.
 - Write `PackedStringArray()` for empty exported lists, never `[]`.

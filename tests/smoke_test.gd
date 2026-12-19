@@ -27,8 +27,14 @@ func _initialize() -> void:
 	_test_gun(player)
 	_weapon0 = player.arsenal.weapon
 	_mode0 = root.get_node("Lab").effective_play_mode()
+	var on_main := false
 	for s: Array in _sections():
 		if _want(s[0]):
+			var main_now: bool = ON_MAIN.has(s[0]) or OS.get_cmdline_user_args().has("--main")
+			if main_now != on_main:
+				on_main = main_now
+				if _main_numbers(on_main) < 100 and on_main:
+					_check("the user's MAIN preset is there (lab/presets/MAIN.json: what every exe starts from)", false)
 			await _reset_section()
 			await (s[1] as Callable).call()
 			_lap(s[0])
@@ -55,6 +61,15 @@ func _initialize() -> void:
 var _inv0 := false
 var _weapon0 := 0
 var _mode0 := 0
+
+
+## The sections about playing: they run on the user's MAIN preset, the numbers every exe starts from (user, 2026-12-19:
+## "the tests should also work in a similar manner when and where needed"). One that fails after MAIN was saved anew says
+## something no longer works at the new numbers. The others check what one setting does, from its script's own number.
+## `--main` runs any section on MAIN.
+const ON_MAIN := ["movefix", "ramp_walk", "crawl", "grapple", "hookenemy", "crowd", "haspmode", "winch", "winchmode", "rawhide", "rawhidemode", "chandelier", "reunion",
+	"undertaker", "hide", "witness", "deepmouth", "knockdoor", "blade", "bladeanswers", "blademode", "turninground", "round", "skinlessmode", "ways", "pitwalls",
+	"throat", "run", "telemetry", "sky", "consultant", "park", "leap", "threat", "parts", "hazards", "kitmode"]
 
 
 ## Every section, in the order they run: a name (for --only/--skip and the shards in
@@ -220,6 +235,7 @@ func _sections() -> Array:
 		["pause", func() -> void: await _pause_checks()],
 		["codex", func() -> void: await _codex_checks()],
 		["stale", func() -> void: _stale_checks()],
+		["maindefaults", func() -> void: await _main_default_checks()],
 		["labgone", func() -> void: await _lab_gone_enemy_checks()],
 		["perf", func() -> void: await _perf_checks()],
 		["kitmode", func() -> void: await _kit_mode_checks()],   # (last: it switches the scene to the kit mode)

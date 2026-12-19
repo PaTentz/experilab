@@ -77,6 +77,20 @@ func _their_values(path := "") -> int:
 	return n
 
 
+## The game as an exe has it: the MAIN preset as every setting's default (Lab.start_from); false = the scripts'
+## own numbers again. How many settings MAIN has (0: there is no MAIN here).
+func _main_numbers(on: bool) -> int:
+	var lab = root.get_node("Lab")
+	for id: int in lab._orig:   # (first what they came with, on everything the Lab ever touched: an enemy's numbers outlive its fight)
+		var o: Object = instance_from_id(id)
+		if o != null:
+			for prop: String in lab._orig[id]:
+				o.set(prop, lab._orig[id][prop])
+	lab.start_from(lab._read_json(lab.PRESET_DIR + "/MAIN.json") if on else {})
+	lab._apply_all()
+	return lab._base.values().reduce(func(n: int, s: Dictionary) -> int: return n + s.size(), 0)
+
+
 func _frames(n: int) -> void:
 	for i in n:
 		await physics_frame

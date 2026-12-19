@@ -1625,6 +1625,38 @@ func _hook_aim_cost(player) -> float:
 # Saved tuning that points at nothing (a knob renamed or removed) is flagged, not silently
 # ignored; a knob of a fight that isn't loaded (a fighter's stats) isn't stale; stale_drop forgets only the dead ones. Every
 # shared preset must only use knobs that exist.
+## An exe starts from the MAIN preset (Lab.start_from): its numbers are the defaults there, only your changes on top are saved.
+func _main_default_checks() -> void:
+	var lab = root.get_node("Lab")
+	var p = get_first_node_in_group("player")
+	var own: float = lab.default_value("Player", "run_speed")   # (the script's)
+	var saved: Dictionary = lab._overrides.duplicate(true)
+	lab._overrides = {}
+	lab.start_from({"Player": {"run_speed": own + 5.0}, "Transition": {"fade_out": 0.77}, "Lab": {"play_mode": 12}})
+	lab._apply_all()
+	var starts: bool = p.run_speed == own + 5.0 and lab.default_value("Player", "run_speed") == own + 5.0 and lab._overrides.is_empty() and lab.tweaked().is_empty()
+	var place: bool = lab.effective_play_mode() != 12 and lab.tuning_of("Transition") == {"fade_out": 0.77}
+	lab.set_value("Player", "run_speed", own)   # (the script's own number is a change there, and stays one)
+	var changed: bool = p.run_speed == own and lab._overrides == {"Player": {"run_speed": own}} and lab.tuning_of("Player")["run_speed"] == own
+	lab.reset_all()
+	var back: bool = p.run_speed == own + 5.0 and lab._overrides.is_empty()
+	_check("an exe's defaults: they're the numbers it starts from (not where you were), Reset goes back to them, only a change on top is saved",
+		starts and place and changed and back, [starts, place, changed, back])
+	# The user's MAIN itself: every number of it is on the game.
+	var n := _main_numbers(true)
+	var off := []
+	for s: String in lab._base:
+		for k: String in lab._base[s]:
+			var info: Dictionary = lab._prop_info(s, k)
+			if not info.is_empty() and not lab._same(lab.lab_value(s, k), lab._from_json(lab._base[s][k], info["type"])):
+				off.append("%s/%s" % [s, k])
+	_check("an exe's defaults: the MAIN preset's numbers are all on the game", n > 100 and off.is_empty() and p.run_speed == float(lab._base["Player"]["run_speed"]), [n, off.slice(0, 5), p.run_speed])
+	_main_numbers(false)
+	lab._overrides = saved
+	lab._apply_all()
+	_check("an exe's defaults: the tests' other sections have the scripts' numbers again", p.run_speed == own and lab._base.is_empty(), [p.run_speed, own])
+
+
 func _stale_checks() -> void:
 	var lab = root.get_node("Lab")
 	var saved: Dictionary = lab._overrides.duplicate(true)
