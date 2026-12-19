@@ -323,6 +323,8 @@ func _physics_process(delta: float) -> void:
 	_hsm.update(delta)
 	if parry_lead > 0.0 and not _glinted and _parry_hit != null:
 		_glint_check(delta)
+	elif parry_lead > 0.0 and not _glinted and _swing_shot != null:
+		_glint_swing()
 	if _tow != Vector3.ZERO:   # (a cord has it: that way, whatever it was doing)
 		velocity = _tow
 		_tow = Vector3.ZERO
@@ -704,6 +706,9 @@ func start_move(m: MoveDef) -> bool:
 	rip_until = -100.0
 	_glinted = false
 	_parry_hit = null
+	_swing += 1
+	_swing_shot = m.volleys[0].shot if swings_a_cut(m) else null
+	_swing_sent = false
 	_gap_was = -1.0
 	for h in m.hits:
 		if h != null and h.tags.has("melee") and h.info(0.0, Vector3.ZERO, "").can_parry():
@@ -817,6 +822,8 @@ func parry_now() -> float:
 		return 0.0
 	if _glinted and _parry_hit != null and stage != Stage.RECOVER and not _landed.has(_parry_hit.shape):   # (its blow is about to fall: a punch meets it)
 		return opens_after(move)
+	if _glinted and _swing_shot != null and not _swing_sent and stage != Stage.RECOVER:   # (its cut is about to leave the blade: a punch stops the swing)
+		return opens_after(move)
 	for s: StringName in _live:
 		var h := _live[s] as HitDef
 		if not _landed.has(s) and h.tags.has("melee") and h.info(0.0, Vector3.ZERO, "").can_parry():
@@ -836,6 +843,8 @@ func strike_on(shape: StringName) -> void:
 	if stage != Stage.STRIKE:   # (the first shape of this swing: its sound)
 		Sfx.play_def(move.swing, global_position + Vector3.UP, 1.0, voice)
 	stage = Stage.STRIKE
+	if _swing_shot != null:   # (the blade only sends it: what hurts is the cut that flies off it)
+		return
 	_struck = true
 	for h in move.hits:
 		if h != null and h.shape == shape:
@@ -932,6 +941,7 @@ func shoot(which := 0, from := NodePath("")) -> void:
 	var most := move.volleys[which].most_coming
 	if most > 0 and shots_coming() >= most:
 		return
+	_swing_sent = true
 	var muzzle: Node3D = get_node_or_null(from) as Node3D if not from.is_empty() else null
 	var at := muzzle.global_position if muzzle != null else _chest()
 	Volley.start(move.volleys[which], self, muzzle, target, arena, at, -global_basis.z, get_parent())
@@ -1038,6 +1048,60 @@ func chain() -> void:
 func _try_again(m: MoveDef, tries: int) -> void:
 	if start_move(m):
 		_tries = tries
+
+
+# ---------------------------------------------------------------- swings whose cut flies off the blade
+
+var _swing := 0             # (counts its moves: a cut in the air knows which swing it came off)
+var _swing_shot: ShotDef    # (this swing's blade doesn't hurt: this, flying off it, does)
+var _swing_sent := false    # (it left the blade)
+
+
+## Does this move swing (strike_on) and send a shot off the blade, with no hit of its own? Then only the shot hurts.
+func swings_a_cut(m: MoveDef) -> bool:
+	return m.hits.is_empty() and not m.volleys.is_empty() and m.volleys[0] != null and m.volleys[0].shot != null and calls_of(m.id).has(&"strike_on")
+
+
+## Did this move's blow glint already?
+func glinting() -> bool:
+	return _glinted
+
+
+## Which swing a shot leaving now comes off (KitShot.swing); 0 = it isn't a swing's.
+func swing_of(shot: ShotDef) -> int:
+	return _swing if move != null and _swing_shot != null and shot == _swing_shot else 0
+
+
+# Its cut will be on you within parry_lead seconds and hasn't left the blade yet: the blade glints. (Further off, the cut itself glints: KitShot.)
+func _glint_swing() -> void:
+	if situation != &"move" or move == null or _down or _swing_sent or stage == Stage.RECOVER or _anim == null or not _target_alive() \
+			or _swing_shot.flags & HitInfo.UNPARRYABLE:
+		return
+	var left := _seconds(move, _anim.current_animation_position, acts_at(move.id)) / maxf(_tempo, 0.01) \
+		+ maxf(_dist() - 1.5, 0.0) / maxf(_swing_shot.speed * KitShot.speed_scale, 1.0)
+	if left > parry_lead or (move.volleys[0].most_coming > 0 and shots_coming() >= move.volleys[0].most_coming):
+		return
+	_glinted = true
+	if glint_on:
+		Fighters.events.glint.emit(self, _hit_shapes.values()[0] as Node3D if not _hit_shapes.is_empty() else self, maxf(left, 0.0))
+
+
+## A cut off one of its swings did something to you (KitShot says so): it hit you...
+func cut_landed(swing: int) -> void:
+	if swing == _swing:
+		_touched = true
+
+
+## ...you sent it back...
+func cut_parried(swing: int) -> void:
+	if swing == _swing:
+		_was_parried = true
+
+
+## ...or you dashed through it at the last moment: a red one opens it.
+func cut_slipped(hit: HitInfo) -> void:
+	if hit.slipped and def.opens_for > 0.0 and AttackColors.is_only_dodge(hit.flags) and not _down and not health.is_dead:
+		_down_next = def.opens_for
 
 
 ## You parried its blow (your fist, a perfect guard): it learns that you do (Habits).

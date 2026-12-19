@@ -521,6 +521,9 @@ the healing pick (after trying the switches), what to do with today's bosses and
 
 **When it stops** (every kit enemy, 2026-12-19): FighterDef `longest_string` (at most this many attacks straight out of each other, then nothing follows, no answer to your dash either; 0 = no limit) and
 MoveDef `pause_after` (only getting back from that move when nothing followed it: from its last `recover` / `chain` key to its end, `Fighter.stops_at`). What follows comes as soon as ever.
+**A swing whose cut flies off the blade** (the first boss, 2026-12-19): a MoveDef with no `hits`, a volley, and an animation that calls both `strike_on` and `shoot` (`Fighter.swings_a_cut`). The blade then
+does nothing to you; only the shot does, once, so it has to leave from its body (the node it's shot from) and sweep out. `strike_on` still gives the swing its sound and trail. The shot knows which swing it
+came off (`KitShot.swing`): it glints as you can parry it (the blade glints if you're close), a punch at the glint works as against a blade, and a red one dodged at the last moment opens it from any distance.
 **How fast it attacks** (every kit enemy, since 2026-12-19): FighterDef `attack_speed` (all its attacks: wind-up, blow, getting back; not its running or its rests) and MoveDef `windup`
 (that move's wind-up only: the time you have to read it). The wind-up ends where the animation steps into the blow, leaps, strikes or shoots (`Fighter.winds_until`). Anything that asks
 when a blow falls goes through `Fighter._seconds`, so aiming, the glint and the cut at your landing stay right. Over a move's settings the Lab says how many seconds that is.

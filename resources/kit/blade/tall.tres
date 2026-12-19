@@ -2,10 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x1"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
-[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="x3"]
-[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="x4"]
-[ext_resource type="Resource" path="res://resources/kit/volleys/blade_tall.tres" id="x5"]
-[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x6"]
+[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="x3"]
+[ext_resource type="Resource" path="res://resources/kit/volleys/blade_tall.tres" id="x4"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x5"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("x1")
@@ -64,19 +63,12 @@ script = ExtResource("x2")
 layers = Array[ExtResource("x1")]([SubResource("r5"), SubResource("r6")])
 volume = 1.1
 
-[sub_resource type="Resource" id="r8"]
-script = ExtResource("x3")
-shape = &"Edge"
-damage = 20
-tags = PackedStringArray("melee")
-push = 6
-
 [resource]
-script = ExtResource("x6")
+script = ExtResource("x5")
 id = &"tall"
 label = "tall cut"
 lab_name = "Tall cut"
-codex_tell = "one arm, the blade up over its shoulder, a short bright ring; the pale cut it leaves stands upright"
+codex_tell = "one arm, the blade up over its shoulder, a short bright ring. The pale cut that flies off it stands upright"
 codex_answer = "parry it, or step out of its line"
 weight = 1.2
 step_stops_at = 2.5
@@ -95,5 +87,4 @@ after_miss_times = 3
 followups = Array[StringName]([&"side_next", &"back", &"side_big", &"tall_big"])
 tell = SubResource("r4")
 swing = SubResource("r7")
-hits = Array[ExtResource("x3")]([SubResource("r8")])
-volleys = Array[ExtResource("x4")]([ExtResource("x5")])
+volleys = Array[ExtResource("x3")]([ExtResource("x4")])

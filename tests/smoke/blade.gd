@@ -4,6 +4,7 @@ extends "res://tests/smoke/whole.gd"
 
 const BLADE_BOSS := "res://scenes/kit/blade.tscn"
 const CAN_PARRY: Array[StringName] = [&"side", &"tall", &"back", &"side_next", &"tall_next", &"behind", &"rush"]
+const SENDS_A_CUT: Array[StringName] = [&"side", &"tall", &"back", &"side_next", &"tall_next", &"behind", &"side_big", &"tall_big"]   # (only the cut that flies off the blade hurts)
 const ONLY_DODGE: Array[StringName] = [&"side_big", &"tall_big"]
 
 
@@ -32,16 +33,18 @@ func _blade_checks(player) -> void:
 		var f = await _beast_at(player, BLADE_BOSS, at, 12.0 if id == &"rush" else 3.5)
 		_just_this(f, id)
 		var rig = f.get_node("Body/Rig")
-		var seen := {"hands": 0.0, "heat": 0.0, "wind_up": 0.0, "danger": f._by_id[id].hits[0].flags & 6 == 6}
+		var seen := {"hands": 0.0, "heat": 0.0, "wind_up": 0.0, "danger": (f._by_id[id].volleys[0].shot if SENDS_A_CUT.has(id) else f._by_id[id].hits[0]).flags & 6 == 6}
 		cost[id] = await _through(player, f, id, func(who) -> void:
 			if who.stage == 1:
 				seen["hands"] = maxf(seen["hands"], rig._shown["both"])
 				seen["heat"] = maxf(seen["heat"], rig._shown["heat"])
 				seen["wind_up"] = who._anim.current_animation_position)
+		await _frames(10)
+		cost[id] = player.max_health - player.health
 		shows[id] = seen
 		await _crowd_free([f])
-	_check("the blade: standing in any of its swings costs you, the ones you can only dodge about twice as much",
-		CAN_PARRY.all(func(id) -> bool: return cost[id] > 15.0 and cost[id] < 30.0) and ONLY_DODGE.all(func(id) -> bool: return cost[id] >= 39.0), cost)
+	_check("the blade: standing in any of its swings costs you once: the flying cut (15, a red one 30); the rush hits with the blade (25)",
+		CAN_PARRY.all(func(id) -> bool: return is_equal_approx(cost[id], 25.0 if id == &"rush" else 15.0)) and ONLY_DODGE.all(func(id) -> bool: return is_equal_approx(cost[id], 30.0)), cost)
 	_check("the blade: one you can only dodge shows it all the way (both hands, the blade burning, over twice the wind-up); one you can parry never does",
 		CAN_PARRY.all(func(id) -> bool: return not shows[id]["danger"] and shows[id]["hands"] < 0.05 and shows[id]["heat"] == 0.0 and shows[id]["wind_up"] < 0.55)
 		and ONLY_DODGE.all(func(id) -> bool: return shows[id]["danger"] and shows[id]["hands"] > 0.95 and shows[id]["heat"] > 0.9 and shows[id]["wind_up"] > 0.9), shows)
@@ -61,12 +64,13 @@ func _blade_checks(player) -> void:
 				slid[0] = slid[0] or (player.sliding and player.collider.shape.height < 1.0)
 				who.global_position = at   # (it led you, sliding: for the blow both are held in front of each other)
 				who.rotation.y = PI
+				player.velocity = Vector3(0, 0, player.velocity.length())   # (sliding straight away from it: its cut is aimed where you go)
 				player.global_position = at + Vector3(0, 0.02, 2.8)), slid[0]]
 		Input.action_release("slide")
 		player.velocity = Vector3.ZERO
 		await _crowd_free([f])
 		await _frames(20)
-	_check("the blade: you slide under its flat swings, not under the tall ones", under[&"side"] == [0.0, true] and under[&"side_big"] == [0.0, true] and [&"tall", &"tall_big"].all(func(id) -> bool: return under[id][0] > 15.0 and under[id][1]), under)
+	_check("the blade: you slide under its flat swings, not under the tall ones", under[&"side"] == [0.0, true] and under[&"side_big"] == [0.0, true] and [&"tall", &"tall_big"].all(func(id) -> bool: return under[id][0] >= 15.0 and under[id][1]), under)
 
 	# Your parry: it opens for a moment, and a rip takes a bite, not its life. The other kind can't be met with a fist.
 	var parried := {}
@@ -92,7 +96,7 @@ func _blade_checks(player) -> void:
 		await _crowd_free([f])
 	_check("the blade: your parry stops every swing that can be parried and opens it for 1.4 seconds; the others go through it",
 		CAN_PARRY.all(func(id) -> bool: return parried[id]["pressed"] and parried[id]["down"] and parried[id]["lost"] == 0.0 and parried[id]["for"] > 1.2 and parried[id]["for"] < 1.5 and parried[id]["counted"])
-		and ONLY_DODGE.all(func(id) -> bool: return parried[id]["pressed"] and not parried[id]["down"] and parried[id]["lost"] >= 39.0), parried)
+		and ONLY_DODGE.all(func(id) -> bool: return parried[id]["pressed"] and not parried[id]["down"] and parried[id]["lost"] >= 30.0), parried)
 	_check("the blade: a rip into that opening goes as deep as a cut (9), it lives", parried[&"side"]["rip"] == 9.0 and parried[&"side"]["lives"], parried[&"side"])
 
 	# What it learns: you always parry, so the ones you can't come more. Dodging never buys you easier ones.
@@ -190,31 +194,101 @@ func _cuts_from_swings_checks(player, at: Vector3) -> void:
 	_check("the blade: what its swings cut flies on at you, lying as the swing did; pale ones can be sent back, the burning ones can't be sent back or blocked",
 		out.size() == 8 and out.keys().all(func(id) -> bool: return (out[id]["slant"] == 90.0) == String(id).begins_with("tall") and out[id]["send_back"] != ONLY_DODGE.has(id) and out[id]["block"] == out[id]["send_back"] and out[id]["red"] == ONLY_DODGE.has(id) and out[id]["lost"] >= (30.0 if ONLY_DODGE.has(id) else 15.0)), out)
 
-	# Close to it you get the blade, and the cut flies on past you; parried, it never leaves the blade.
-	var near := {}
-	for how: String in ["stand", "parry"]:
-		var f = await _beast_at(player, BLADE_BOSS, at, 3.0)
-		_just_this(f, &"side")
-		await _frames(40)
-		var punched := [false]
-		var shots := [0]
-		var lost := await _through(player, f, &"side", func(who) -> void:
-			_aim_at(player, who.global_position + Vector3.UP * 1.5)
-			for s in get_nodes_in_group("kit_shots"):
-				shots[0] = maxi(shots[0], 1 if s.shooter == who else 0)
-			if how == "parry" and not punched[0] and who._glinted:
-				punched[0] = true
-				player.melee.punch())
-		await _frames(20)
-		near[how] = [player.max_health - player.health, shots[0], lost]
-		await _hitstop_over()
-		await _crowd_free([f])
-	_check("the blade: close to it only the blade hits you, not its cut too; parried, no cut comes off it", near["stand"][0] == 20.0 and near["stand"][1] == 1 and near["parry"][0] == 0.0 and near["parry"][1] == 0, near)
+	await _only_the_cut_checks(player, at)
 	await _string_checks(player, at)
 	await _turning_checks(player, at)
 
 
 # A string you only watch: how far apart its blows fall, how close behind its cuts it comes, and never two cuts coming at once.
+## The blade of a swing that sends a cut does nothing to you; the cut does, once, from right up against it to far off.
+func _only_the_cut_checks(player, at: Vector3) -> void:
+	var lost := {}
+	var through := {}
+	for id: StringName in SENDS_A_CUT:
+		for d: float in [1.2, 2.0, 3.0, 4.5, 0.0]:   # (0: at 2 m, its cut taken away the moment it's there: only the blade is left)
+			var f = await _beast_at(player, BLADE_BOSS, at, 2.0 if d == 0.0 else d)
+			_just_this(f, id)
+			await _frames(10)
+			player.health = player.max_health
+			player.velocity = Vector3.ZERO
+			f.force_move(id)
+			var inside := false
+			var edge = f._hit_shapes[&"Edge"]
+			for i in 150:
+				if f.move == null or f.stage == 3:
+					break
+				f.global_position = at
+				f.velocity = Vector3.ZERO
+				for s in get_nodes_in_group("kit_shots"):
+					if d == 0.0 and s.shooter == f:
+						s.free()
+				inside = inside or (f.stage == 2 and not edge.players_inside().is_empty())
+				await physics_frame
+			await _frames(10)
+			if d == 0.0:
+				through[id] = [inside, player.max_health - player.health]
+			else:
+				lost["%s %.1f" % [id, d]] = player.max_health - player.health
+			await _crowd_free([f])
+	_check("the blade: from 1.2 to 4.5 m a swing hits you exactly once, with its flying cut (15, red 30)",
+		lost.size() == 32 and lost.keys().all(func(k: String) -> bool: return is_equal_approx(lost[k], 30.0 if k.contains("big") else 15.0)), lost)
+	_check("the blade: the blade of a swing that sends a cut goes right through you and does nothing",
+		through.size() == 8 and through.values().all(func(r: Array) -> bool: return r[0] and r[1] == 0.0), through)
+	# It glints 0.2 s before it's on you, close (the blade) or far (the cut itself): guard or punch at the glint and it's open. A red one never glints; dash through it late and it's open.
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var got := {}
+	var seen := []
+	var note := func(who, node, left: float) -> void: seen.append([who, node.is_in_group("kit_shots"), left])
+	var events = load("res://scripts/kit/fighters.gd").events   # (not by its name: this file is read before the game's own parts are there)
+	events.glint.connect(note)
+	for id: StringName in [&"side", &"tall_next", &"side_big"]:
+		for d: float in [1.3, 3.0, 13.0]:
+			for how: String in (["late dash"] if ONLY_DODGE.has(id) else ["guard", "punch"]):
+				var f = await _beast_at(player, BLADE_BOSS, at, d)
+				_just_this(f, id)
+				player.sword._lowered_t = 9.0
+				player.health = player.max_health
+				player.velocity = Vector3.ZERO
+				await _frames(30)
+				seen.clear()
+				f.force_move(id)
+				var did := false
+				var open := false
+				for i in 170:
+					if not did:
+						f.global_position = at
+						f.velocity = Vector3.ZERO
+					_aim_at(player, f.global_position + Vector3.UP * 1.5)
+					if how == "late dash":
+						for s in get_nodes_in_group("kit_shots"):
+							if not did and s.shooter == f and s.global_position.distance_to(player.global_position + Vector3.UP) < 2.6:
+								did = true
+								player.dash.charges = 3.0
+								player.dash.start(player.velocity, (f.global_position - player.global_position).normalized())
+					elif not did and not seen.is_empty():
+						did = true
+						if how == "guard":
+							player.sword.force_guard = true
+						else:
+							player.melee.punch()
+					await physics_frame
+					open = open or f.is_down()
+					if open:
+						break
+				player.sword.force_guard = false
+				player.velocity = Vector3.ZERO
+				got["%s %.1f m, %s" % [id, d, how]] = {"did": did, "open": open, "lost": player.max_health - player.health, "glints": seen.size(), "on the cut": not seen.is_empty() and seen[0][1]}
+				await _hitstop_over()
+				await _crowd_free([f])
+				_clear("kit_shots")
+				await _frames(20)
+	events.glint.disconnect(note)
+	_check("the blade: a swing's cut glints once as you can parry it, close on the blade, far off on the cut itself; a guard or a punch at the glint costs you nothing and opens it; a red one never glints, a late dash through it opens it",
+		got.size() == 15 and got.keys().all(func(k: String) -> bool:
+			var g: Dictionary = got[k]
+			return g["did"] and g["open"] and g["lost"] == 0.0 and g["glints"] == (0 if k.contains("dash") else 1) and g["on the cut"] == (k.contains("13.0") and not k.contains("dash"))), got)
+
+
 func _string_checks(player, at: Vector3) -> void:
 	var f = await _beast_at(player, BLADE_BOSS, at, 11.0)
 	f.reflexes.reflexes.clear()
@@ -553,7 +627,7 @@ func _earned_checks(player) -> void:
 		var open := false
 		for i in 150:
 			var left: float = f.acts_at(row[0]) - (f._anim.current_animation_position if f.move != null else 0.0)
-			if not went and f.move != null and (f.stage == 2 and f.get_node("Body/Rig/Blade/Tip").global_position.distance_to(player.global_position + Vector3.UP) < 3.4 if row[1] == "late" else left < 0.5):
+			if not went and f.move != null and (get_nodes_in_group("kit_shots").any(func(s) -> bool: return s.shooter == f) if row[1] == "late" else left < 0.5):
 				went = true
 				player.dash.charges = 3.0
 				player.dash.start(player.velocity, Vector3.RIGHT if row[1] == "early" else (f.global_position - player.global_position).normalized())

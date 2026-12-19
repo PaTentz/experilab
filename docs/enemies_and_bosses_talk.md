@@ -1418,3 +1418,6 @@ has to stop; 0 = no limit, as now) and Pause After in every attack (how long it 
 **They beat the first boss's phase 1 (2026-12-19, the exe, build 5d6ac6a, recording 18-08-25):** 22 deaths, then a win in 26 s, 6 min 23 s after first going in; no boss setting changed. 31 openings (25 by a guard on
 time, 6 by a late dash), 25 deep cuts. 17 of the 31 came from its rush. What hurt most: its burning cuts (8 of 22 deaths), then the cut at your dash. Up close one swing hits twice at once, the blade and the cut
 that flies off it (13 times, 5 of them deaths; a red one is 70 to 75 of your 100). The exe's recordings: `%APPDATA%/Godot/app_userdata/EXPERILAB/runs`.
+**User:** "the cuts that fly are different attacks than the melee ones. the sword should not damage me when it sends flying cuts only the flying slice". **Built:** eight of its swings (side, tall, their follow-ups,
+the red two, the cut behind it) hurt only with the slice, once: 15, a red one 30 (up close it was 35, and 70 to 75). The rush, the cut at your dash, the cut at your landing, the swing back and the blade out of the
+floor still hit with the blade. **To find out by playing:** it costs you half as much up close now; if that makes it too easy, the slices' damage is the number to raise.

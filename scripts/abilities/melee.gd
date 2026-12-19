@@ -252,7 +252,22 @@ func took(hit: HitInfo, lost: float) -> void:
 
 ## An enemy's own body hitting you, that a perfect guard could send back.
 func _parryable(hit: HitInfo) -> bool:
-	return not hit.soft and hit.can_parry() and hit.has("melee") and hit.by is Fighter
+	return not hit.soft and hit.can_parry() and (hit.has("melee") or hit.has("off the blade")) and hit.by is Fighter
+
+
+## A cut off an enemy's blade from further away reaches you: a punch thrown within parry_window sends it back (KitShot asks).
+func sends_back(shot: KitShot) -> bool:
+	if not enabled or not parry_attacks or since_punch > parry_window or not shot.parryable() or not shot.shooter is Fighter or not _faces(shot.shooter as Fighter):
+		return false
+	since_punch = 99.0   # (one punch, one parry)
+	var fwd := -player.camera.global_basis.z
+	shot.parry(_parry_direction(shot.global_position, fwd), parry_speed_mult, parry_damage_mult, player)
+	shot.sent_well = true
+	player.healing.give(parry_heal, "parry")
+	_arm_lands()
+	player.fight_feel.parried(player.camera.global_position + fwd * 1.5, fwd)
+	parried.emit(1)
+	return true
 
 
 ## You're looking its way (up and down don't matter: a leap comes from above).

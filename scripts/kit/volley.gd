@@ -348,6 +348,9 @@ func spawn(shot: ShotDef, at: Vector3, vel: Vector3) -> KitShot:
 	k.spawn_at = at
 	k.velocity = vel
 	k.take_side(side)
+	if depth == 0 and k.shooter is Fighter:
+		k.swing = (k.shooter as Fighter).swing_of(shot)
+		k.glinted = k.swing > 0 and (k.shooter as Fighter).glinting()
 	get_parent().add_child(k)
 	return k
 

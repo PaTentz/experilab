@@ -32,6 +32,9 @@ var _bounced := 0
 var _paused := false
 var _resumed := false
 var _ended := false
+var swing := 0       ## a cut off a fighter's blade: which of its swings (0 = not one of those)
+var glinted := false ## (such a cut) its moment to parry has been shown
+var _judged := false # (such a cut) it went past you, and its fighter knows
 var _passed := {}   ## players who dashed through it (it doesn't hit them again)
 
 ## Yours (fire_yours), and a friend's copy of theirs online (cosmetic): on your side, no warning.
@@ -317,6 +320,7 @@ func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player
 	_resumed = true
 	if not is_parried and is_instance_valid(shooter) and shooter is Fighter:
 		(shooter as Fighter).habits.answered("parries")
+		(shooter as Fighter).cut_parried(swing)
 	super.parry(direction, speed_mult, damage_mult, by)
 	if _body.material != null:
 		_tint(_mat_parried.albedo_color)
@@ -381,6 +385,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		for o in _along():
 			Combat.zone_sphere(reach + o, radius)
+		if swing > 0:
+			_watch_you()
 		if _hit_player(from, reach):
 			return
 	if not hit.is_empty():
@@ -561,11 +567,26 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 			var h := def.info(def.damage * Fighter.damage_scale, dir, _killer())
 			h.at = at
 			h.by = shooter if is_instance_valid(shooter) else null
+			var his := shooter as Fighter if swing > 0 and is_instance_valid(shooter) else null
+			if his != null and his.global_position.distance_to(feet) < OFF_THE_BLADE:
+				h.tags = h.tags.duplicate()
+				h.tags.append("off the blade")   # (as good as the blade itself: a punch in time, or a moment late, stops the swing)
 			var ab: Variant = p.get("abilities")
 			if ab != null and ab.evades(h):   # a dash through it: it goes on (a dodge roll through a bullet)
 				_passed[p] = true
+				if his != null:
+					his.cut_slipped(h)
 				continue
+			var fist := p.get("melee") as Melee
+			if his != null and not h.has("off the blade") and fist != null and fist.sends_back(self):
+				return true
 			p.call("receive_hit", h)
+			if his != null and h.parried:   # (right up against you: your guard met it as it landed)
+				parry(-dir, 1.5, 1.0, p as Player)
+				sent_well = true
+				return true
+			if his != null:
+				his.cut_landed(swing)
 		else:
 			p.call("take_hit", def.damage * Fighter.damage_scale, dir, _killer())
 			if def.push > 0.0 and p is CharacterBody3D and float(p.get("health")) < before:   # (something that only takes plain hits: shoved here)
@@ -573,6 +594,27 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 		_end(at, Vector3.ZERO, true)
 		return true
 	return false
+
+
+const OFF_THE_BLADE := 4.5   ## a swing's cut that gets you with its fighter this close (metres) counts as the swing itself for your fist
+
+# A swing's cut on its way to you: it glints as you can parry it (the blade did, if you were close), and once it's past you
+# without touching you, its fighter knows you got out of its way.
+func _watch_you() -> void:
+	if not _target_ok() or velocity.length() < 0.5:
+		return
+	var to := target.global_position + Vector3.UP * 0.9 - global_position
+	var ahead := to.dot(velocity.normalized())
+	if not glinted and Fighter.parry_lead > 0.0 and parryable() and ahead > 0.0:
+		var left := maxf(ahead - radius - PLAYER_RADIUS, 0.0) / velocity.length()
+		if left <= Fighter.parry_lead:
+			glinted = true
+			if Fighter.glint_on and shooter is Fighter and nearest(target.global_position + Vector3.UP * 0.9).distance_to(target.global_position + Vector3.UP * 0.9) < ahead + 1.5:
+				Fighters.events.glint.emit(shooter as Fighter, self, left)
+	if ahead < 0.0 and not _judged:
+		_judged = true
+		if is_instance_valid(shooter) and shooter is Fighter and (shooter as Fighter).global_position.distance_to(target.global_position) < 20.0:
+			(shooter as Fighter).habits.answered("dodges")
 
 
 # How tall they are now: sliding makes you low.
