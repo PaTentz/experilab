@@ -2,12 +2,20 @@ class_name ArcadeLook
 extends CanvasLayer
 
 # THE ARCADE LOOK (owner, 2026-12-18): the rage tower on an old arcade tube. Two parts, switched together:
-#   - a full-screen pass over the tower and its HUD (arcade_look.gdshader); it never bends or moves the picture;
+#   - a full-screen pass over the tower and its HUD. TUBE (owner, 2026-12-19): RITUAL LOOP's curved arcade screen
+#     (arcade_tube.gdshader). DOTS: the first look, flat rows of tiny lights (arcade_look.gdshader);
 #   - painted rubber and crates: a pattern over the flat blocks, drawn on the block, so it scrolls with it.
-# A child of scenes/rage.tscn. DEV SWITCH: F6 in the rage tower, remembered in user://tower_settings.cfg. It works only
-# where the other test tools do (editor, or debug/show_test_buttons); a release build always has the look ON.
+# The tube bends the picture, so the pointer is bent the same way for the buttons: a click lands where you see it. The
+# FLING keeps the hand's own movement (hand_pos): the same drag is the same fling anywhere on the glass.
+# A child of scenes/rage.tscn and rage_menu.tscn. DEV SWITCH: F6 goes tube, dots, off; remembered in user://tower_settings.cfg.
+# Only where the other test tools work (editor, or debug/show_test_buttons); a release build always has the tube.
 # Off costs nothing: the pass and the paint are hidden.
 
+enum ScreenLook { OFF, DOTS, TUBE }
+const SHADERS := {ScreenLook.DOTS: preload("res://prototypes/tower/scripts/rage/arcade_look.gdshader"), ScreenLook.TUBE: preload("res://prototypes/tower/scripts/rage/arcade_tube.gdshader")}
+const CURVE := Vector2(0.034, 0.055)   # how bent sideways, up and down
+const INSET := 1.035                   # how much smaller than the window the tube is
+const HAND := &"hand_pos"
 const TOGGLE_KEY := KEY_F6
 const PAINT_GROUP := &"arcade_paint"
 const PAINT_SIZE := 32      # the pattern's tile, in game pixels
@@ -16,14 +24,27 @@ const RIM_DARKEN := 0.45
 static var _patterns: Dictionary = {}   # base colour -> ImageTexture
 
 var _pass: ColorRect
+var _look := ScreenLook.OFF
 
 
 static func dev_allowed() -> bool:
 	return OS.has_feature("editor") or ProjectSettings.get_setting("debug/show_test_buttons", false)
 
 
-static func is_on() -> bool:
-	return not dev_allowed() or TowerSettings.load_arcade_look()
+static func chosen() -> int:
+	return TowerSettings.load_arcade_look() if dev_allowed() else ScreenLook.TUBE
+
+
+# A point of the window as a point of the picture: the same sum as bend() in arcade_tube.gdshader.
+static func to_picture(p: Vector2, view: Vector2) -> Vector2:
+	var q := (p / view * 2.0 - Vector2.ONE) * INSET
+	q *= Vector2(1.0 + CURVE.x * q.y * q.y, 1.0 + CURVE.y * q.x * q.x)
+	return (q * 0.5 + Vector2(0.5, 0.5)) * view
+
+
+# Where the hand really is, whatever the glass does to the pointer.
+static func hand_pos(event: InputEventMouse) -> Vector2:
+	return event.get_meta(HAND) if event.has_meta(HAND) else event.position
 
 
 func _ready() -> void:
@@ -33,30 +54,45 @@ func _ready() -> void:
 	_pass.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pass.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://prototypes/tower/scripts/rage/arcade_look.gdshader")
 	_pass.material = mat
 	add_child(_pass)
 	get_viewport().size_changed.connect(_fit)
-	_fit()
-	_show.call_deferred(is_on())   # deferred: the tower's blocks are built in the parent's _ready, after this
+	_show.call_deferred(chosen())   # deferred: the tower's blocks are built in the parent's _ready, after this
 
 
 func _input(event: InputEvent) -> void:
 	if dev_allowed() and event is InputEventKey and event.pressed and not event.echo and event.keycode == TOGGLE_KEY:
-		var on := not _pass.visible
-		TowerSettings.save_arcade_look(on)
-		_show(on)
+		var next := posmod(_look - 1, ScreenLook.size())   # tube, dots, off
+		TowerSettings.save_arcade_look(next)
+		_show(next)
 		get_viewport().set_input_as_handled()
+	elif _look == ScreenLook.TUBE and event is InputEventMouse and not event.has_meta(HAND):
+		# Sent again, bent, in place of this one (changing this one would leave the button glow at the old place).
+		var screen := get_viewport()
+		var bent := event.duplicate() as InputEventMouse
+		bent.set_meta(HAND, event.position)
+		bent.position = to_picture(event.position, screen.get_visible_rect().size)
+		bent.global_position = bent.position
+		screen.push_input(bent, true)
+		screen.set_input_as_handled()   # after it: push_input starts by clearing this
 
 
-func _show(on: bool) -> void:
-	_pass.visible = on
-	get_tree().set_group(PAINT_GROUP, "visible", on)
+func _show(look: int) -> void:
+	_look = look as ScreenLook
+	_pass.visible = look != ScreenLook.OFF
+	if _pass.visible:
+		var mat := _pass.material as ShaderMaterial
+		mat.shader = SHADERS[look]
+		if look == ScreenLook.TUBE:
+			mat.set_shader_parameter("curve", CURVE)
+			mat.set_shader_parameter("inset", INSET)
+		_fit()
+	get_tree().set_group(PAINT_GROUP, "visible", _pass.visible)
 
 
 func _fit() -> void:
 	var mat := _pass.material as ShaderMaterial
-	mat.set_shader_parameter("canvas", get_viewport().get_visible_rect().size)
+	mat.set_shader_parameter("game" if _look == ScreenLook.TUBE else "canvas", get_viewport().get_visible_rect().size)
 	mat.set_shader_parameter("k", get_viewport().get_final_transform().get_scale().x)
 
 

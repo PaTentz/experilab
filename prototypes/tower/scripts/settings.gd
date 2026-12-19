@@ -75,16 +75,18 @@ static func save_aim_style(style: int) -> void:
 	config.save(PATH)
 
 
-# The rage tower's ARCADE LOOK (ArcadeLook): its dev switch, F6. Default ON.
-static func load_arcade_look() -> bool:
+# The rage tower's ARCADE LOOK (ArcadeLook): its dev switch, F6: 0 off, 1 dots, 2 tube (the default).
+# (It was a yes/no before the tube: yes now means the tube.)
+static func load_arcade_look() -> int:
 	var config := ConfigFile.new()
 	if config.load(PATH) == OK:
-		return bool(config.get_value("settings", "arcade_look", true))
-	return true
+		var v: Variant = config.get_value("settings", "arcade_look", 2)
+		return (2 if v else 0) if v is bool else clampi(int(v), 0, 2)
+	return 2
 
 
-static func save_arcade_look(on: bool) -> void:
+static func save_arcade_look(look: int) -> void:
 	var config := ConfigFile.new()
 	config.load(PATH)   # keep the other saved values
-	config.set_value("settings", "arcade_look", on)
+	config.set_value("settings", "arcade_look", look)
 	config.save(PATH)

@@ -1109,13 +1109,13 @@ func _press(k: Key) -> void:
 		await process_frame
 
 
-## A real click on the machine you're playing, at a spot of its game's picture.
-func _click_machine(cab, at: Vector2) -> void:
+## A real click on the machine you're playing, at a spot of its game's picture (or a turn of the wheel there).
+func _click_machine(cab, at: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	var r: Rect2 = cab._view.get_global_rect()
 	var spot: Vector2 = cab._view.get_viewport().get_screen_transform() * (r.position + at * r.size / cab.viewport.get_visible_rect().size)
 	for down in [true, false]:
 		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
+		e.button_index = button
 		e.position = spot
 		e.global_position = spot
 		e.pressed = down
@@ -1365,6 +1365,14 @@ func _tower_machine_checks(cab, me) -> void:
 	var flew: bool = await _until(func(): return tw._player.global_position.distance_to(from) > 20.0, 120)
 	_check("tower machine: you play it with our world paused; a pull of the mouse flings the knight",
 		in_ok and paused and me.at_machine and g != idle and flew and mu._hush_want == 1.0, [in_ok, paused, flew, tw._player.global_position - from])
+	var near_before: float = tw._player.view_zoom
+	for i in 2:
+		await _click_machine(cab, Vector2(320, 200), MOUSE_BUTTON_WHEEL_UP)
+	var zoomed: bool = await _until(func(): return tw._player.view_zoom > near_before + 0.1, 120)
+	var most: float = tw._player.view_zoom
+	for i in 2:
+		await _click_machine(cab, Vector2(320, 200), MOUSE_BUTTON_WHEEL_DOWN)
+	_check("tower machine: the mouse wheel zooms its tower in and out again", zoomed and await _until(func(): return tw._player.view_zoom == near_before, 240), [near_before, most, tw._player.view_zoom])
 	tw._hud._pause_btn.pressed.emit()
 	await _frames(2)
 	var at: Vector2 = tw._player.global_position

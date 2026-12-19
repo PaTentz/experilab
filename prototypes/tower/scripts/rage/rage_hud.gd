@@ -26,6 +26,9 @@ const GOLD := Color(1.0, 0.85, 0.3)
 const RED := Color(1.0, 0.32, 0.28)
 const DIM_TEXT := Color(0.85, 0.85, 0.9)
 const WIDE_MIN_W := 300.0           # visible width from which the side panels are used
+# Words over the tower are WRITING ON THE BACK WALL (owner, 2026-12-19): behind the steps and the knight, in front
+# of the bricks (layer -10) and the chasm shade (RageBuilder.CHASM_LAYER). Only the menus cover the play.
+const WRITING_LAYER := -1
 const SHAFT_VIEW_W := 304.0         # shaft + both walls, the column the panels must not cover
 
 var wide := false
@@ -42,12 +45,17 @@ var _left_panel: ColorRect
 var _right_panel: ColorRect
 var _sign: Panel                    # wide only: the dark plate under the left stats, so no lit window is behind them
 var _progress: TowerProgress
+var _writing: CanvasLayer           # holds every word shown over the tower
 var _banner: Label
-var _rule: Label   # the section's rule, a smaller white line under the banner
+var _rule: Label   # narrow only: the section's rule, a smaller white line under the banner
+var _help: Label                    # wide only: what must be readable (the hint, then the rule of this floor) on the
+var _help_sign: Panel               # stone beside the tower, where no step can hide it
+var _rule_now := ""
 var _wind_meter: Control = null   # The Wind Shaft (set_wind)
 var _lab_tag: Label = null    # THE PLAYABLE LAB (set_lab): what is being tested — never on a real climb
 var _lab_keys: Label = null
 var _hint: Label                    # the controls hint on a fresh climb
+var _hint_on := false
 var _stamp: Label
 var _banner_t := 0.0
 var _stamp_t := 0.0
@@ -67,6 +75,10 @@ func _ready() -> void:
 	_left_panel = _side_panel(true)
 	_right_panel = _side_panel(false)
 	_sign = _stats_sign()
+	_help_sign = _stats_sign()
+	_help = _label(8, Color.WHITE)
+	_help.autowrap_mode = TextServer.AUTOWRAP_WORD
+	add_child(_help)
 	_pause_btn = _button("II", 8)
 	_pause_btn.pressed.connect(func(): pause_requested.emit())
 	add_child(_pause_btn)
@@ -81,21 +93,25 @@ func _ready() -> void:
 	_progress = TowerProgress.new()
 	_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_progress)
+	_writing = CanvasLayer.new()
+	_writing.name = "Writing"
+	_writing.layer = WRITING_LAYER
+	add_child(_writing)
 	_banner = _label(9, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_banner.modulate.a = 0.0
-	add_child(_banner)
+	_writing.add_child(_banner)
 	_rule = _label(7, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	_rule.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_rule.modulate.a = 0.0
-	add_child(_rule)
+	_writing.add_child(_rule)
 	_hint = _label(7, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_hint.visible = false
-	add_child(_hint)
+	_writing.add_child(_hint)
 	_stamp = _label(14, RED, HORIZONTAL_ALIGNMENT_CENTER)
 	_stamp.modulate.a = 0.0
-	add_child(_stamp)
+	_writing.add_child(_stamp)
 	_build_panels()
 	get_viewport().size_changed.connect(_apply_layout)
 	_apply_layout()
@@ -191,10 +207,27 @@ func _apply_layout() -> void:
 	var center_w := minf(w, 180.0)
 	_place(_banner, Vector2((w - center_w) * 0.5, 44.0), Vector2(center_w, 26.0), 9 if not wide else 10)
 	_place(_rule, Vector2((w - center_w) * 0.5, 72.0), Vector2(center_w, 20.0), 6 if not wide else 7)
-	var hint_w := minf(w - 16.0, 220.0)
+	var hint_w := minf(w - 16.0, 200.0)
 	_place(_hint, Vector2((w - hint_w) * 0.5, h * 0.62), Vector2(hint_w, 30.0), 7 if not wide else 9)
+	_rule.visible = not wide
+	_fit_help()
 	_stamp_y = h * 0.5 - 70.0
 	_place(_stamp, Vector2((w - 160.0) * 0.5, _stamp_y), Vector2(160.0, 20.0), 14)
+
+
+# The plate under the stats: the controls hint on a fresh climb, then the rule of the floor you are on.
+func _fit_help() -> void:
+	var text := _hint.text if _hint_on else _rule_now
+	_help.visible = wide and text != ""
+	_help_sign.visible = _help.visible
+	_hint.visible = _hint_on and not wide
+	if not _help.visible:
+		return
+	_help.text = text
+	var y := _sign.position.y + _sign.size.y + 6.0
+	_place(_help, Vector2(10.0, y + 6.0), Vector2(_sign.size.x - 12.0, 0.0), 8)
+	_help_sign.position = Vector2(4.0, y)
+	_help_sign.size = Vector2(_sign.size.x, _help.get_combined_minimum_size().y + 11.0)
 
 
 func _place(c: Control, pos: Vector2, size: Vector2, font_size: int) -> void:
@@ -240,10 +273,10 @@ func set_lab(text: String, keys: String) -> void:
 	if _lab_tag == null:
 		_lab_tag = _label(7, Color(1.0, 0.6, 0.2), HORIZONTAL_ALIGNMENT_CENTER)
 		_lab_tag.autowrap_mode = TextServer.AUTOWRAP_WORD
-		add_child(_lab_tag)
+		_writing.add_child(_lab_tag)
 		_lab_keys = _label(7, Color(1.0, 1.0, 1.0, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 		_lab_keys.autowrap_mode = TextServer.AUTOWRAP_WORD
-		add_child(_lab_keys)
+		_writing.add_child(_lab_keys)
 	_lab_tag.text = text
 	_lab_keys.text = keys
 	_apply_layout()
@@ -300,11 +333,19 @@ func _set_text(l: Label, t: String) -> void:
 
 func show_hint(text: String) -> void:
 	_hint.text = text
-	_hint.visible = true
+	_hint_on = true
+	_fit_help()
 
 
 func hide_hint() -> void:
-	_hint.visible = false
+	_hint_on = false
+	_fit_help()
+
+
+func set_rule(text: String) -> void:
+	if text != _rule_now:
+		_rule_now = text
+		_fit_help()
 
 
 func show_banner(text: String, rule := "") -> void:
@@ -365,7 +406,8 @@ func _build_panels() -> void:
 	add_child(_dim)
 
 	var pause := _panel("PAUSED")
-	_pause_stats = _label(6, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	# (size 8 = the font's own pixels: smaller letters fall apart on the tube)
+	_pause_stats = _label(8, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	pause.get_child(0).add_child(_pause_stats)
 	_add_button(pause, "Resume", func(): resume_pressed.emit())
 	_add_button(pause, "Restart climb", func(): _show_only(_confirm_panel))
@@ -380,7 +422,7 @@ func _build_panels() -> void:
 	_pause_panel = pause
 
 	var confirm := _panel("RESTART?")
-	var warn := _label(6, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var warn := _label(8, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	warn.text = "Back to the very bottom.\nYour time and falls reset."
 	confirm.get_child(0).add_child(warn)
 	_add_button(confirm, "Yes, restart", func(): restart_confirmed.emit())
@@ -388,7 +430,7 @@ func _build_panels() -> void:
 	_confirm_panel = confirm
 
 	var victory := _panel("YOU MADE IT")
-	_victory_stats = _label(7, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_victory_stats = _label(8, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	victory.get_child(0).add_child(_victory_stats)
 	_add_button(victory, "Climb again", func(): climb_again_pressed.emit())
 	_add_button(victory, "Main menu", func(): menu_pressed.emit())

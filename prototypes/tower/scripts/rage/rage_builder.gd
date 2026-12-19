@@ -30,9 +30,11 @@ const FLOOR_BOTTOM := Vector2i(14, 2)
 const GOAL_FLAG_LOCAL := Vector2(104.0, -336.0)   # where chunk_summit's Goal draws its flag
 # READABILITY (2026-12-01): at 0.5 the chasm barely showed against the wall (screenshots); darker, with a thin
 # warm EDGE line down each side so where the drop begins reads at a glance on a stream.
+const SHOW_CHASM := false   # the dark strip with red edges up the middle: off for now (owner, 2026-12-19). Looks only.
 const CHASM_SHADE := Color(0.0, 0.0, 0.0, 0.7)
 const CHASM_EDGE := Color(1.0, 0.45, 0.30, 0.55)
 const CHASM_EDGE_W := 1.0
+const CHASM_LAYER := -5   # on the back wall, behind the writing (RageHud.WRITING_LAYER), or it would black the words out
 # Trapdoors: long enough to aim a careful shot, with a visible + audible tell before the drop.
 const TRAPDOOR_DELAY := 2.5
 const TRAPDOOR_WARN := 0.6
@@ -63,7 +65,8 @@ static func _wet_material() -> PhysicsMaterial:
 static func build(parent: Node2D, specs: Array) -> Array[PlatformBehaviour]:
 	var top_y := -RageTower.summit_row(specs) * RageTower.TILE
 	_build_walls(parent, top_y)
-	_build_chasms(parent, specs)
+	if SHOW_CHASM:
+		_build_chasms(parent, specs)
 	_build_limits(parent)
 	var plats := _build_platforms(parent, specs)
 	_build_flag(parent, specs)
@@ -72,6 +75,11 @@ static func build(parent: Node2D, specs: Array) -> Array[PlatformBehaviour]:
 
 # Each chasm is shaded darker than the wall, so the danger reads at a glance (on stream too).
 static func _build_chasms(parent: Node2D, specs: Array) -> void:
+	var wall := CanvasLayer.new()
+	wall.name = "Chasms"
+	wall.layer = CHASM_LAYER
+	wall.follow_viewport_enabled = true   # moves and zooms with the tower
+	parent.add_child(wall)
 	for span in RageTower.chasm_spans(specs):
 		var row0: int = span[0]
 		var row1: int = span[1]
@@ -80,18 +88,16 @@ static func _build_chasms(parent: Node2D, specs: Array) -> void:
 		shade.name = "Chasm%d_%d" % [row0, row1]
 		shade.color = CHASM_SHADE
 		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		shade.z_index = -1
 		shade.position = Vector2(RageTower.CENTER_X - void_w * 0.5, -row1 * RageTower.TILE)
 		shade.size = Vector2(void_w, (row1 - row0) * RageTower.TILE)
-		parent.add_child(shade)
+		wall.add_child(shade)
 		for ex in [RageTower.CENTER_X - void_w * 0.5, RageTower.CENTER_X + void_w * 0.5 - CHASM_EDGE_W]:
 			var edge := ColorRect.new()
 			edge.color = CHASM_EDGE
 			edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			edge.z_index = -1
 			edge.position = Vector2(ex, -row1 * RageTower.TILE)
 			edge.size = Vector2(CHASM_EDGE_W, (row1 - row0) * RageTower.TILE)
-			parent.add_child(edge)
+			wall.add_child(edge)
 
 
 static func _build_walls(parent: Node2D, top_y: float) -> void:

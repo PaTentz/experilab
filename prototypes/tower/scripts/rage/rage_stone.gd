@@ -21,6 +21,8 @@ func _process(_delta: float) -> void:
 		_mat.set_shader_parameter("scroll", top_of_screen())
 
 
-# The tower's y at the top edge of the screen (shake and all), as the walls are drawn this frame.
+# The tower's y at the top edge of the screen (shake and all), as the walls are drawn this frame. The sides never
+# zoom: zoomed in, they keep their size and follow the middle of the view.
 func top_of_screen() -> float:
-	return (get_viewport().canvas_transform.affine_inverse() * Vector2.ZERO).y
+	var half := get_viewport().get_visible_rect().size * 0.5
+	return (get_viewport().canvas_transform.affine_inverse() * half).y - half.y

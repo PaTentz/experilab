@@ -239,7 +239,7 @@ const SECTIONS := [
 		"rows": 24, "widths": [3, 3], "finish": {"rows": 6, "widths": [2, 3]}, "rise": [1, 2], "high": 0.15,
 		"reach": [0.0, 0.25], "run": [2, 4], "void": 0.0, "movers": 0.0, "tilters": 0.0,
 		"catch": true, "sky": Color(0.40, 0.40, 0.44)},
-	{"name": "Stairwell", "rule": "Cross the dark chasm. Miss, and you fall down it.", "pieces": {"switchback": 2, "chimney": 1}, "piece_chance": 0.2, "ferry": 0.0,
+	{"name": "Stairwell", "rule": "Cross the gap in the middle. Miss, and you fall down it.", "pieces": {"switchback": 2, "chimney": 1}, "piece_chance": 0.2, "ferry": 0.0,
 		"rows": 28, "widths": [3, 3], "finish": {"rows": 8, "widths": [2, 2]}, "rise": [1, 2], "high": 0.7,
 		"reach": [0.3, 0.6], "run": [3, 4], "void": 32.0, "movers": 0.0, "tilters": 0.0,
 		"catch": true, "sky": Color(0.62, 0.30, 0.52)},

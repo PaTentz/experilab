@@ -27,6 +27,7 @@ const JUICE := preload("res://prototypes/tower/scripts/juice.gd")
 # A host has none of our audio buses, so what they add (default_bus_layout.tres) goes on the sounds themselves.
 const SFX_BUS_DB := 14.04
 const MUSIC_BUS_DB := 2.08
+const SONG_FADE := 0.7          # music.gd SWITCH_TIME
 const SONG_DB := -16.0          # music.gd NORMAL_VOLUME
 const MENU_SONG := preload("res://prototypes/tower/assets/music/bouncyrunner-halloween-retro-gaming-music-no-copyright-401542.mp3")
 const TOWER_SONG := preload("res://prototypes/tower/assets/music/time_for_adventure.mp3")
@@ -46,6 +47,9 @@ var idle := false
 var _menu: Control = null
 var _tower: Node = null
 var _song: AudioStreamPlayer = null
+var _song_now: AudioStream = null
+var _song_db := 0.0
+var _fade: Tween = null
 var _left := false
 
 
@@ -150,13 +154,35 @@ func _play() -> void:
 	_menu = null
 	_build()
 	PhysicsServer2D.set_active(true)
-	_sing(TOWER_SONG)
 
 
+# The tower says which of its two songs fits (RageManager.SPOOKY_FROM). The spooky one is the menu's.
+func set_scary(on: bool) -> void:
+	_sing(MENU_SONG if on else TOWER_SONG)
+
+
+# One player: the old song sinks, the new one swells. The same song just plays on.
 func _sing(song: AudioStream) -> void:
-	if _song != null:
-		_song.stream = song
-		_song.play()
+	if _song == null or song == _song_now:
+		return
+	_song_now = song
+	if not _song.playing:
+		_start_song(song)
+		return
+	if _fade != null and _fade.is_running():
+		_fade.kill()
+	else:
+		_song_db = _song.volume_db
+	_fade = create_tween()
+	_fade.tween_property(_song, "volume_db", _song_db - 24.0, SONG_FADE)
+	_fade.tween_callback(_start_song.bind(song))
+	_fade.tween_property(_song, "volume_db", _song_db, SONG_FADE)
+
+
+func _start_song(song: AudioStream) -> void:
+	(song as AudioStreamMP3).loop = true
+	_song.stream = song
+	_song.play()
 
 
 func _build() -> void:

@@ -105,6 +105,8 @@ var _visual_state: PlayerVisuals.FrameState
 
 # Camera & juice
 var base_zoom := Vector2.ONE
+var view_zoom := 1.0                     # the player's own zoom (rage: the mouse wheel). Never changes a fling: see _raw_pull
+var camera_span := Vector2(-INF, INF)    # how far left and right a top-level camera may look
 var _camera_base_offset := Vector2.ZERO
 @export var zoom_punch_decay := 5.0
 @export var camera_shake_falloff := 25.0
@@ -193,7 +195,7 @@ func _input(event: InputEvent) -> void:
 	# Track the pointer from the events themselves (viewport coordinates), not by polling the
 	# OS cursor: an event is exactly where the finger was when it was sent, on every platform.
 	if event is InputEventMouse:
-		_pointer_screen = (event as InputEventMouse).position
+		_pointer_screen = ArcadeLook.hand_pos(event)
 	if _dead:
 		return
 	# Releases use _input so a fling still fires when released over a Control
@@ -211,7 +213,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Presses stay here so a press on a Control doesn't start a drag
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed():
 		is_dragging = true
-		_pointer_screen = event.position
+		_pointer_screen = ArcadeLook.hand_pos(event)
 		_drag_start_screen = _pointer_screen
 		drag_start = _screen_to_world(_drag_start_screen)
 		_buffered_at = -1.0
@@ -635,7 +637,8 @@ func _process(delta):
 	_visual_state.body_rotation = body_xf.get_rotation()
 	_visual_state.shape_pos = body_xf * collision_shape.position
 	if camera and camera.top_level:
-		camera.global_position = body_xf.origin   # a top-level camera follows the SMOOTHED knight
+		# a top-level camera follows the SMOOTHED knight
+		camera.global_position = Vector2(clampf(body_xf.origin.x, camera_span.x, camera_span.y), body_xf.origin.y)
 	_visual_state.speed = linear_velocity.length()
 	if not is_dragging:
 		_max_power_latched = false
@@ -643,7 +646,7 @@ func _process(delta):
 	if camera:
 		# The one typed entry point owns consume + decay + apply now; this node
 		# just passes its authored camera transform + decay knobs each frame.
-		CameraFX.update_camera(camera, base_zoom, _camera_base_offset, zoom_punch_decay, camera_shake_falloff, delta)
+		CameraFX.update_camera(camera, base_zoom * view_zoom, _camera_base_offset, zoom_punch_decay, camera_shake_falloff, delta)
 
 # Landing juice is rate-limited (a bouncing body re-enters contact often)
 const LAND_COOLDOWN := 0.15
@@ -759,9 +762,10 @@ func _squash_impulse(amount: float):
 # The drag is measured on the SCREEN (finger now minus finger at press), converted to world
 # units. Measuring it in the world let the pull drift whenever the camera moved mid-aim
 # (a moving platform carrying you, a shove) even though the finger never moved.
+# view_zoom is taken back out: the same hand movement is the same fling, however close you look.
 func _raw_pull() -> Vector2:
 	var screen_delta := _pointer_screen - _drag_start_screen
-	return get_canvas_transform().affine_inverse().basis_xform(screen_delta)
+	return get_canvas_transform().affine_inverse().basis_xform(screen_delta) * view_zoom
 
 func _screen_to_world(screen_pos: Vector2) -> Vector2:
 	return get_canvas_transform().affine_inverse() * screen_pos

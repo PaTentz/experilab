@@ -56,7 +56,7 @@ float fbm(vec2 uv) {
 }
 
 void fragment() {
-    vec2 uv = UV * fill;
+    vec2 uv = (UV - 0.5) * fill + 0.5;   // from the middle, so zooming grows out of it
     // 1. THE BRICK WALL: dark tower masonry in running bond — staggered
     //    bricks, a tone per brick, black mortar seams, a hint of top-lit
     //    face and large grime blotches. FULLY STATIC — the clouds do the

@@ -32,7 +32,7 @@ const SKY_BLEND := 1.5
 const MAX_FRAME_TIME := 0.25         # a hitch (window drag, breakpoint) never adds more than this to the clock
 # Shown on a fresh climb until the knight is 3 m up (or 25 s pass). The second line is the rule
 # that differs from the campaign: walls do NOT recharge the fling here.
-const CONTROLS_HINT := "Drag anywhere, let go to fling.\nOnly standing on a floor recharges it."
+const CONTROLS_HINT := "Drag anywhere, let go to fling.\nOnly standing on a floor recharges it.\nMouse wheel: zoom."
 
 # STREAM WINDOW: on a PC, a portrait window is a thin strip in a 16:9 stream. The rage tower opens
 # a 16:9 window (the HUD switches to side panels) and gives the old window back on the way out.
@@ -114,10 +114,14 @@ func _ready() -> void:
 	if RageLab.active:
 		_lab_setup()
 	_last_tick_usec = Time.get_ticks_usec()
-	if host == null:   # (a host plays the song itself)
-		RageArcade.absent.set_disaster_mode(false)
+	if host == null:   # (a host plays the songs itself)
+		if (RageArcade.absent.happy if _scary() else RageArcade.absent.spooky).playing:
+			RageArcade.absent.stop_music()   # a restart from the spooky half: restore() would cut the crossfade and leave both playing
+		_update_song()
 		RageArcade.absent.start_music()
 		RageArcade.absent.restore()
+	else:
+		_update_song()
 
 
 func _process(delta: float) -> void:
@@ -130,14 +134,17 @@ func _process(delta: float) -> void:
 			_records.best_height = h
 	var s := _section_of(h)
 	_update_pips(h)
+	_glide_zoom(delta)
 	_hud.set_stats(_time, h, _falls, int(_records.best_height), roundi(_biggest_fall / RageTower.TILE),
 		"%d / %d  %s" % [s + 1, RageTower.SECTIONS.size(), RageTower.SECTIONS[s].name])
+	_hud.set_rule(_banner_rule(s))
 	_hud.set_progress(h, float(_records.best_height), float(_summit.row), _section_rows)
 	if _hint_shown and (h >= 3 or _time > 25.0):
 		_hint_shown = false
 		_hud.hide_hint()
 	if s > _section:
 		_section = s
+		_update_song()
 		_hud.show_banner(_banner_text(s), _banner_rule(s))
 	var sky: Color = RageTower.SECTIONS[s].sky
 	if sky != _sky_target:
@@ -150,6 +157,21 @@ func _process(delta: float) -> void:
 		_autosave_t = AUTOSAVE_EVERY
 		if _player.global_position.distance_to(_last_saved_pos) > 2.0:
 			_save()
+
+
+# THE SPOOKY SONG starts where the real climb does (owner, 2026-12-19). By the furthest floor of this climb, so a fall
+# never flips the song back and forth; a saved climb comes back with the right one, a restart begins happy again.
+const SPOOKY_FROM := "The Storm"
+
+func _scary() -> bool:
+	return _section >= RageTower.section_index(SPOOKY_FROM)
+
+
+func _update_song() -> void:
+	if host != null:
+		host.set_scary(_scary())
+	else:
+		RageArcade.absent.set_disaster_mode(_scary())
 
 
 func _physics_process(delta: float) -> void:
@@ -427,25 +449,53 @@ static func _close_stream_window() -> void:
 
 # Narrow view (a phone): follow the knight sideways inside the shaft, as the campaign does.
 # Wide view (a stream window): the whole shaft fits, so pin the camera on the shaft's centre —
-# only the height moves, and nothing ever scrolls sideways under the viewer.
+# only the height moves, and nothing ever scrolls sideways under the viewer. Zoomed in until the shaft
+# no longer fits, it follows the knight sideways, but never past the walls.
 func _fit_camera() -> void:
 	if _camera == null:
 		return
 	var vw := get_viewport().get_visible_rect().size.x
 	if vw >= 240.0:
-		_camera.limit_left = int(floorf(RageTower.CENTER_X - vw * 0.5))
-		_camera.limit_right = int(ceilf(RageTower.CENTER_X + vw * 0.5))
+		var spare := maxf(0.0, (RageTower.SHAFT_W + 2.0 * ZOOM_WALL - minf(vw, RageHud.SHAFT_VIEW_W) / _player.view_zoom) * 0.5)
+		_player.camera_span = Vector2(RageTower.CENTER_X - spare, RageTower.CENTER_X + spare)
+		_camera.limit_left = -100000
+		_camera.limit_right = 100000
 	else:
+		_player.camera_span = Vector2(-INF, INF)
 		_camera.limit_left = -16
 		_camera.limit_right = 224
-	# The narrator's quotes stay over the tower, never across the HUD's side panels.
+	# The narrator's quotes are written on the back wall: between the tower's walls, which would hide the ends.
 	var quote := get_node_or_null("QuoteDisplay/QuoteLabel") as Label
 	if quote != null:
-		var margin := 10.0
-		if vw >= RageHud.WIDE_MIN_W:
-			margin = floorf((vw - RageHud.SHAFT_VIEW_W) * 0.5) + 8.0
+		var margin := maxf(10.0, floorf((vw - RageTower.SHAFT_W) * 0.5) + 6.0)
 		quote.offset_left = margin
 		quote.offset_right = -margin
+
+
+# THE MOUSE WHEEL zooms the tower between the side panels (owner, 2026-12-19). Only the picture: the fling ignores it
+# (Player._raw_pull). Each notch makes a game pixel one whole screen pixel bigger, so the art stays sharp.
+const ZOOM_MAX := 2.0
+const ZOOM_WALL := 8.0      # px of wall still seen beside the shaft when the view follows the knight sideways
+const ZOOM_SPEED := 14.0
+static var _zoom_to := 1.0  # kept through restarts, back to 1 when the game closes
+
+func _unhandled_input(event: InputEvent) -> void:
+	var wheel := event as InputEventMouseButton
+	if wheel == null or not wheel.pressed or not wheel.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		return
+	var notch := 1.0 / maxf(1.0, roundf(get_viewport().get_final_transform().get_scale().x))
+	var way := 1.0 if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
+	_zoom_to = clampf(snappedf(_zoom_to, notch) + way * notch, 1.0, ZOOM_MAX)
+	get_viewport().set_input_as_handled()
+
+
+func _glide_zoom(delta: float) -> void:
+	if _player.view_zoom == _zoom_to:
+		return
+	var z := lerpf(_player.view_zoom, _zoom_to, 1.0 - exp(-ZOOM_SPEED * delta))
+	_player.view_zoom = _zoom_to if absf(z - _zoom_to) < 0.002 else z
+	_fit_camera()
+	_fit_wall()
 
 
 # --- building ------------------------------------------------------------------------------
@@ -493,7 +543,9 @@ func _spawn_player(run: Dictionary) -> void:
 	_restore_rings(run.get("rings", []))
 	if run.has("charges"):
 		_player.set_charges(int(run.charges))   # a quit never refills a fling
-	_camera.global_position = _player.global_position
+	_player.view_zoom = _zoom_to
+	_fit_camera()
+	_camera.global_position = Vector2(clampf(_player.global_position.x, _player.camera_span.x, _player.camera_span.y), _player.global_position.y)
 	_camera.reset_smoothing()
 	_player.hard_land.connect(_on_hard_land)
 
@@ -577,14 +629,14 @@ func _build_backdrop() -> void:
 
 # A wide window gets more bricks, not wider ones.
 func _fit_wall() -> void:
-	_sky_mat.set_shader_parameter("fill", get_viewport().get_visible_rect().size / Vector2(180.0, 320.0))
+	_sky_mat.set_shader_parameter("fill", get_viewport().get_visible_rect().size / Vector2(180.0, 320.0) / _player.view_zoom)
 
 
 # The narrator: quote_display.gd reacts to the player's hard_land on its own.
 func _add_quotes() -> void:
 	var quotes := CanvasLayer.new()
 	quotes.name = "QuoteDisplay"
-	quotes.layer = 2
+	quotes.layer = RageHud.WRITING_LAYER
 	var label := Label.new()
 	label.name = "QuoteLabel"
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -881,6 +933,7 @@ func lab_jump(s: int) -> void:
 	if _lab_log != null:
 		_lab_log.teleport(_time, s)
 	_section = s
+	_update_song()
 	_hud.show_banner(_banner_text(s), _banner_rule(s))
 
 
