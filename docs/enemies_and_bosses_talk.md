@@ -1456,3 +1456,8 @@ this fight (a few cracks of its own if there are too few). You and it fall. Unti
 **User:** "Yes, build it". **Built, the ending of phase 1** (docs/boss_kit.md, 5o): as proposed, about 6 seconds with the fall. One small thing is Claude's addition: after the lap it leaps to the middle and drives the blade in, and that's what
 breaks the floor (so you see why it breaks). **To find out by playing:** if it's too long when you see it every time, and if you notice that the floor breaks where its cuts went.
 **Next for phase 1 (Claude's order):** the real hall with the entrance (not answered yet), and its name.
+**User, on going on with the hall, how the fight starts and the name:** "yes lets!"
+**Claude's proposal (nothing agreed):** the hall: today's room, with the bodies hanging high over the whole floor in rings, old, dark and dry (it's the only pale thing in there), their feet above your highest jump, the walls free to run on.
+They sway as either of you passes under. The nearest ring starts as empty hooks: every time it kills you, one more hangs there, and it's you (your black arm on it). The death screen already says TRIED ON.
+How it starts: no 3-2-1. The blade stands alone in the middle of the floor; you come close, it pulls itself out, goes up into one of the hanging bodies, and that one comes down off its hook. About 4 s the first time, about 1 after a death.
+The name: Hand-Me-Down. Left out on purpose: its cuts bringing bodies down (things falling on you look like an attack).
