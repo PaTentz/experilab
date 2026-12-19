@@ -1445,3 +1445,7 @@ Its flying cut from far off never glinted, against the one rule for all attacks:
 Dash the other way and both miss. Mix your sides and it stops (docs/boss_kit.md, 5n). Their recordings against it: 334 dashes to the left, 104 to the right, so it will matter. **To find out by playing:** if three is right
 (Learns Your Dash Side After), and if you notice by yourself why you got hit.
 **Next for phase 1 (Claude's order):** the ending (the scarred floor breaks, you fall), the real hall and its name.
+**User:** "isnt there anything else for phase 1?" Checked against the whole plan. Besides the ending, the hall and the name: **the rally** and **the cage** are agreed and not in; Claude moved them to phases 2 and 3, the user never said
+yes to that. **The line** was to be three in a row, each where you're heading; the burning line is one at a time. Never talked about: how the fight starts (today it just stands in the room).
+**Claude's pick (nothing agreed):** the rally and the cage stay for later, the line stays one at a time, and it gets an entrance, made with the hall: you walk in, all the bodies hang still, the blade goes into one of them and that one
+comes down off its hook.
