@@ -75,7 +75,7 @@ volume = 1.5
 [sub_resource type="Resource" id="r9"]
 script = ExtResource("x3")
 shape = &"Edge"
-damage = 25
+damage = 30
 tags = PackedStringArray("melee")
 push = 9
 

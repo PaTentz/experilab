@@ -63,7 +63,7 @@ volume = 0.8
 
 [resource]
 script = ExtResource("x4")
-damage = 30.0
+damage = 50.0
 tags = PackedStringArray("melee", "heavy")
 flags = 6
 lift = 5.0

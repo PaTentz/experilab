@@ -63,7 +63,7 @@ volume = 1
 [resource]
 script = ExtResource("x4")
 label = "burning cut"
-damage = 30.0
+damage = 50.0
 tags = PackedStringArray("shot")
 flags = 6
 push = 8.0

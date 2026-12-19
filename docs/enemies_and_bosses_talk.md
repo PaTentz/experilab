@@ -1423,3 +1423,5 @@ the red two, the cut behind it) hurt only with the slice, once: 15, a red one 30
 floor still hit with the blade. **To find out by playing:** it costs you half as much up close now; if that makes it too easy, the slices' damage is the number to raise.
 **User:** "when i dodge the RED hits, does that leave the boss open?" It did, for a dash at the last moment. **User:** "no the dodges should NOT open it". **Built:** a dodge only saves you (the slow motion and the dash you
 get back stay). Only a guard or punch on time opens it, or a flying cut sent back on time. So a red swing is only there to survive.
+**User:** "i want him to do more damage", then "Yes, build it" to these numbers. **Built:** by colour: white slices 25 (were 15; the flying cut from far off was 25 already), white blade hits 30 (the rush 25, at your dash 20,
+at your landing 22, the swing back 20), red ones 50 (were 30). Of your 100: four white hits or two red ones. Your own shot sent back stays 8. **To watch:** in a string a hit comes every half second, so freezing kills you in about two.

@@ -63,7 +63,7 @@ volume = 1
 [resource]
 script = ExtResource("x4")
 label = "flying cut"
-damage = 15.0
+damage = 25.0
 tags = PackedStringArray("shot")
 push = 8.0
 color = Color(0.72, 0.8, 0.95, 1)

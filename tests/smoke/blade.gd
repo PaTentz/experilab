@@ -43,8 +43,8 @@ func _blade_checks(player) -> void:
 		cost[id] = player.max_health - player.health
 		shows[id] = seen
 		await _crowd_free([f])
-	_check("the blade: standing in any of its swings costs you once: the flying cut (15, a red one 30); the rush hits with the blade (25)",
-		CAN_PARRY.all(func(id) -> bool: return is_equal_approx(cost[id], 25.0 if id == &"rush" else 15.0)) and ONLY_DODGE.all(func(id) -> bool: return is_equal_approx(cost[id], 30.0)), cost)
+	_check("the blade: standing in any of its swings costs you once: the flying cut (25, a red one 50); the rush hits with the blade (30)",
+		CAN_PARRY.all(func(id) -> bool: return is_equal_approx(cost[id], 30.0 if id == &"rush" else 25.0)) and ONLY_DODGE.all(func(id) -> bool: return is_equal_approx(cost[id], 50.0)), cost)
 	_check("the blade: one you can only dodge shows it all the way (both hands, the blade burning, over twice the wind-up); one you can parry never does",
 		CAN_PARRY.all(func(id) -> bool: return not shows[id]["danger"] and shows[id]["hands"] < 0.05 and shows[id]["heat"] == 0.0 and shows[id]["wind_up"] < 0.55)
 		and ONLY_DODGE.all(func(id) -> bool: return shows[id]["danger"] and shows[id]["hands"] > 0.95 and shows[id]["heat"] > 0.9 and shows[id]["wind_up"] > 0.9), shows)
@@ -70,7 +70,7 @@ func _blade_checks(player) -> void:
 		player.velocity = Vector3.ZERO
 		await _crowd_free([f])
 		await _frames(20)
-	_check("the blade: you slide under its flat swings, not under the tall ones", under[&"side"] == [0.0, true] and under[&"side_big"] == [0.0, true] and [&"tall", &"tall_big"].all(func(id) -> bool: return under[id][0] >= 15.0 and under[id][1]), under)
+	_check("the blade: you slide under its flat swings, not under the tall ones", under[&"side"] == [0.0, true] and under[&"side_big"] == [0.0, true] and [&"tall", &"tall_big"].all(func(id) -> bool: return under[id][0] >= 25.0 and under[id][1]), under)
 
 	# Your parry: it opens for a moment, and a rip takes a bite, not its life. The other kind can't be met with a fist.
 	var parried := {}
@@ -96,7 +96,7 @@ func _blade_checks(player) -> void:
 		await _crowd_free([f])
 	_check("the blade: your parry stops every swing that can be parried and opens it for 1.4 seconds; the others go through it",
 		CAN_PARRY.all(func(id) -> bool: return parried[id]["pressed"] and parried[id]["down"] and parried[id]["lost"] == 0.0 and parried[id]["for"] > 1.2 and parried[id]["for"] < 1.5 and parried[id]["counted"])
-		and ONLY_DODGE.all(func(id) -> bool: return parried[id]["pressed"] and not parried[id]["down"] and parried[id]["lost"] >= 30.0), parried)
+		and ONLY_DODGE.all(func(id) -> bool: return parried[id]["pressed"] and not parried[id]["down"] and parried[id]["lost"] >= 50.0), parried)
 	_check("the blade: a rip into that opening goes as deep as a cut (9), it lives", parried[&"side"]["rip"] == 9.0 and parried[&"side"]["lives"], parried[&"side"])
 
 	# What it learns: you always parry, so the ones you can't come more. Dodging never buys you easier ones.
@@ -230,8 +230,8 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 			else:
 				lost["%s %.1f" % [id, d]] = player.max_health - player.health
 			await _crowd_free([f])
-	_check("the blade: from 1.2 to 4.5 m a swing hits you exactly once, with its flying cut (15, red 30)",
-		lost.size() == 32 and lost.keys().all(func(k: String) -> bool: return is_equal_approx(lost[k], 30.0 if k.contains("big") else 15.0)), lost)
+	_check("the blade: from 1.2 to 4.5 m a swing hits you exactly once, with its flying cut (25, red 50)",
+		lost.size() == 32 and lost.keys().all(func(k: String) -> bool: return is_equal_approx(lost[k], 50.0 if k.contains("big") else 25.0)), lost)
 	_check("the blade: the blade of a swing that sends a cut goes right through you and does nothing",
 		through.size() == 8 and through.values().all(func(r: Array) -> bool: return r[0] and r[1] == 0.0), through)
 	# It glints 0.2 s before it's on you, close (the blade) or far (the cut itself): guard or punch at the glint and it's open. A red one never glints; dash through it late and it's open.
@@ -460,9 +460,9 @@ func _ways_out(player, at: Vector3, fast: bool) -> void:
 	var out := {}
 	for row: Array in [["dash", "go on"], ["dash", "parry"], ["dash", "dash another way"], ["jump", "go on"], ["jump", "dash in the air"], ["jump", "parry"], ["slide", "go on"], ["slide", "jump out"], ["slide", "guard"]]:
 		out["%s: %s" % row] = await _answered(player, at, row[0], row[1])
-	_check("the blade: each of its answers hits you if you just go on, %s" % at_speed, out["dash: go on"]["lost"] >= 20.0 and out["jump: go on"]["lost"] >= 20.0 and out["slide: go on"]["lost"] >= 30.0, out)
+	_check("the blade: each of its answers hits you if you just go on, %s" % at_speed, out["dash: go on"]["lost"] >= 30.0 and out["jump: go on"]["lost"] >= 30.0 and out["slide: go on"]["lost"] >= 50.0, out)
 	_check("the blade: each of its answers has its way out: another dash or a parry, a dash in the air or a parry, a jump out of the slide; a guard doesn't stop the floor, %s" % at_speed,
-		out["dash: parry"]["lost"] == 0.0 and out["dash: dash another way"]["lost"] == 0.0 and out["jump: dash in the air"]["lost"] == 0.0 and out["jump: parry"]["lost"] == 0.0 and out["slide: jump out"]["lost"] == 0.0 and out["slide: guard"]["lost"] >= 30.0, out)
+		out["dash: parry"]["lost"] == 0.0 and out["dash: dash another way"]["lost"] == 0.0 and out["jump: dash in the air"]["lost"] == 0.0 and out["jump: parry"]["lost"] == 0.0 and out["slide: jump out"]["lost"] == 0.0 and out["slide: guard"]["lost"] >= 50.0, out)
 	_check("the blade: its cut at your landing falls as you land (within 0.2 s), %s" % at_speed, absf(out["jump: go on"]["blow"] - out["jump: go on"]["landed"]) < 0.2, out["jump: go on"])
 	_check("the blade: the floor burns red for half a second before the blade comes up, %s" % at_speed, out["slide: go on"]["burned"] >= 0.45, out["slide: go on"])
 	player.jump_height = were[0]
