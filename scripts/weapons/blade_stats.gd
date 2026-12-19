@@ -7,7 +7,10 @@ extends Resource
 ## ("Sword"): the Lab tunes your copy. docs/weapons.md.
 
 @export_group("Sword")
-@export var enabled := true:            ## the sword is in your loadout (its number key: the weapon roster's key order, 1 now) (off: no sword)
+## This weapon exists in the game. Off: it's gone. No number key (the ones after it move up), not on the wheel or
+## in the ring, not on the LOADOUT page, not in the guide; holding it, the first one left comes up. Its settings stay
+## here, so you can still tune it.
+@export var enabled := true:
 	set(v):
 		enabled = v
 		emit_changed()   # (the Sword hears it: your loadout changes)

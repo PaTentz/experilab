@@ -31,6 +31,7 @@ var swapping := false    ## a switch is under way
 var swap_to := 0         ## (mid-switch) the slot coming up
 var _swap_t := 0.0
 var _instances: Array[WeaponInstance] = []
+var _none := false       ## no weapon exists (every one is off): your hands are empty however you carry
 
 
 func _ready() -> void:
@@ -69,7 +70,7 @@ func instance(slot: int) -> WeaponInstance:
 
 ## The instance in your hands (null while you carry nothing).
 func held() -> WeaponInstance:
-	return null if bare() and _carries_a_loadout() else instance(weapon)
+	return null if (_none or _carries_a_loadout()) and bare() else instance(weapon)
 
 
 ## A gun's numbers (null for weapons without gun numbers, or no such slot).
@@ -83,9 +84,9 @@ func held_stats() -> WeaponStats:
 	return stats_of(weapon)
 
 
-## The weapon in your hands (null while you carry nothing: an empty loadout).
+## The weapon in your hands (null while you carry nothing: an empty loadout, or none exists).
 func def() -> WeaponDef:
-	return null if _carries_a_loadout() and bare() else Weapons.def(weapon)
+	return null if (_none or _carries_a_loadout()) and bare() else Weapons.def(weapon)
 
 
 ## The weapon in your hands, or the one coming up mid-switch.
@@ -93,7 +94,7 @@ func coming() -> int:
 	return swap_to if swapping else weapon
 
 
-## You carry nothing (a loadout with every slot empty): hands empty, only your punch.
+## You carry nothing (a loadout with every slot empty, or no weapon exists): hands empty, only your punch.
 func bare() -> bool:
 	return loadout().is_empty()
 
@@ -182,16 +183,19 @@ func swap_pose() -> float:
 	return 1.0 - absf(2.0 * swap_progress() - 1.0) if swapping else 0.0
 
 
-## What you carry changed (a weapon turned off, the loadout edited): a switch to one you no
-## longer carry stops; holding one, you go back to the first you still carry.
+## What you carry changed (a weapon turned on or off, the loadout edited): a switch to one you no
+## longer carry stops; holding one, you go back to the first you still carry; with none left your hands are empty.
 func loadout_changed() -> void:
 	if not is_node_ready():
 		return
 	var owned := loadout()
+	_none = weapons_on().is_empty()
 	if swapping and not owned.has(swap_to):
 		swapping = false
 	if not owned.is_empty() and not owned.has(weapon):
 		set_weapon(owned[0])
+	if player != null and player.is_node_ready():
+		player._sync_hands()   # (nothing left, or the first one back)
 
 
 func _handlers() -> Array[WeaponHandler]:

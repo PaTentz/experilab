@@ -8,7 +8,9 @@ extends Resource
 signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from your hands if you held it)
 
 @export_group("Loadout")
-## Carry it (off: it isn't in your weapons; holding it, your first other weapon comes up).
+## This weapon exists in the game. Off: it's gone. No number key (the ones after it move up), not on the wheel or
+## in the ring, not on the LOADOUT page, not in the guide; holding it, the first one left comes up. Its settings stay
+## here, so you can still tune it.
 @export var in_loadout := true:
 	set(v):
 		if v != in_loadout:

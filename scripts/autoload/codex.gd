@@ -36,11 +36,8 @@ func set_open(open: bool) -> void:
 	is_open = open
 	_root.visible = open
 	if open:
-		for en: Dictionary in _entries:   # the Controller page follows the layout you play with now
-			if en.get("title", "") == "Controller":
-				en["body"] = CodexData._controller_page()
-			elif en.get("title", "") == "Style book":   # (the moves you found since)
-				en["body"] = CodexData.style_book_text()
+		_entries = CodexData.entries()   # (as things are now: which weapons exist, the controller's layout, the moves you found since)
+		_fill()
 		Screens.settle()
 		show_entry(_current_boss() if _current_boss() != "" else _entries[0]["title"])
 		_hint.text = "Circle / B to close" if Pad.using_pad else "%s to close" % Keys.name_of("ui_cancel", false, false)
@@ -107,6 +104,13 @@ func _build() -> void:
 	var title := _root.get_node("%Title") as Label   # (gold on ink: the HUD look file's colours)
 	title.add_theme_color_override("font_color", UiStyle.GOLD)
 	title.add_theme_color_override("font_outline_color", UiStyle.INK)
+	_fill()
+
+
+## The list of pages, from _entries.
+func _fill() -> void:
+	_tree.clear()
+	_items.clear()
 	var root := _tree.create_item()
 	var cats := {}
 	for e: Dictionary in _entries:

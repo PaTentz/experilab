@@ -261,7 +261,7 @@ func works(d: WeaponDef) -> bool:
 	return d != null and d.kind == WeaponDef.Kind.BLADE
 
 
-## In your loadout while its blade is on (`enabled`, its Lab section).
+## It exists while its blade is on (`enabled`: Lab > Weapons > Which weapons exist).
 func carries(d: WeaponDef, slot: int) -> bool:
 	return works(d) and stats_of(slot).enabled
 
@@ -436,8 +436,7 @@ func _loadout_changed() -> void:
 	if st.sword_only and st.enabled:
 		a.swapping = false   # (a switch to a gun on its way: called off)
 		a.set_weapon(mine)
-	else:
-		a.loadout_changed()   # (turned off while in your hands: back to the first weapon you carry)
+	a.loadout_changed()   # (turned off while in your hands: back to the first weapon you carry)
 
 
 # ---------------------------------------------------------------- loop

@@ -166,8 +166,8 @@ func _weapon_list_checks(player) -> void:
 	var saw: int = W.slot_of(&"chainsaw")
 	var boom: int = W.slot_of(&"boomerang")
 	var keys_ok: bool = gun.player.loadout.weapon_on_key(1) == sword and gun.player.loadout.weapon_on_key(2) == pistol and gun.player.loadout.weapon_on_key(3) == 0 and gun.player.loadout.weapon_on_key(4) == 1 \
-		and gun.player.loadout.weapon_on_key(5) == sniper and gun.player.loadout.weapon_on_key(6) == rail and gun.player.loadout.weapon_on_key(7) == bow and gun.player.loadout.weapon_on_key(8) == bomb and gun.player.loadout.weapon_on_key(9) == hammer \
-		and gun.player.arsenal.loadout() == [sword, pistol, 0, 1, sniper, bow, bomb, hammer, whip, saw, boom] and not gun.stats_of(rail).in_loadout and W.key_of(sniper) == 5 and W.key_of(whip) == 0 and W.key_of(saw) == 0 and W.key_of(boom) == 0
+		and gun.player.loadout.weapon_on_key(5) == sniper and gun.player.loadout.weapon_on_key(6) == bow and gun.player.loadout.weapon_on_key(7) == bomb and gun.player.loadout.weapon_on_key(8) == hammer and gun.player.loadout.weapon_on_key(9) == whip \
+		and gun.player.arsenal.loadout() == [sword, pistol, 0, 1, sniper, bow, bomb, hammer, whip, saw, boom] and not gun.stats_of(rail).in_loadout and W.key_of(sniper) == 5 and W.key_of(rail) == 0 and W.key_of(whip) == 9 and W.key_of(saw) == 0 and W.key_of(boom) == 0
 	keyed.append(keys_ok)
 	for slot in gun.player.arsenal.loadout():
 		gun.player.arsenal.switch_to(gun.player.loadout.weapon_on_key(W.key_of(slot)) if W.key_of(slot) > 0 else slot)   # (past 9: no key, picked from the wheel)
@@ -179,7 +179,7 @@ func _weapon_list_checks(player) -> void:
 	gun.player.arsenal.switch_to(0)
 	for f in int(gun.player.arsenal.swap_time * 60.0) + 4:
 		await physics_frame
-	_check("weapons: number keys go by the roster's key order (1 sword, 2 pistol, 3 rifle, 4 shotgun, 5 sniper, 7 fire bow, 8 bomb launcher, 9 hammer; the plasma whip, chainsaw and boomerang, 10th-12th, have no key; the frozen rail off), each slot puts its own stats in your hands (a blade stands the gun down)",
+	_check("weapons: number keys go by the roster's key order (1 sword, 2 pistol, 3 rifle, 4 shotgun, 5 sniper, 6 fire bow, 7 bomb launcher, 8 hammer, 9 plasma whip; the chainsaw and the boomerang have no key; the rail doesn't exist and leaves no gap), each slot puts its own stats in your hands (a blade stands the gun down)",
 		keyed.size() == gun.player.arsenal.loadout().size() + 1 and not keyed.has(false) and gun.player.loadout.weapon_on_key(0) == -1 and gun.player.loadout.weapon_on_key(1 + W.count()) == -1, keyed)
 	# Online: a weapon number past the list is refused.
 	var past: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count()))
@@ -405,6 +405,65 @@ func _weapon_list_checks(player) -> void:
 		and not old_keys.has("Loadout") and old_keys.get("Switching", {}) == {"swap_time": 0.2}
 	_check("weapons: a gun's in-loadout switch drops it (holding it: the first one you carry comes up); old saved switches migrate",
 		rifle_off_ok and back and gun.player.arsenal.weapon == 0 and migrated, [rifle_off_ok, back, gun.player.arsenal.weapon, old_keys])
+	await _exists_checks(gun.player, lab)
+
+
+## Lab > Weapons > Which weapons exist: one list with every weapon; off, it's gone everywhere you'd meet it.
+func _exists_checks(player, lab) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var CD = load("res://scripts/ui/codex_data.gd")
+	var LL = load("res://scripts/lab/lab_layout.gd")
+	var N = load("res://scripts/lab/lab_names.gd")
+	var sw := {}   # each weapon's switch: [section, setting, group]
+	for d in W.LIST:
+		sw[d.id] = [d.lab_section, "enabled", "Exists"] if d.blade != null else [d.lab_section, "in_loadout", "Loadout"]
+	var listed := []
+	for d in W.LIST:
+		var s: Array = sw[d.id]
+		var place: Array = LL.places().get("%s/%s" % [s[0], s[2]], [])
+		if place != ["Weapons", "Which weapons exist"] or lab._prop_info(s[0], s[1]).is_empty() or N.of(s[0], s[1]).to_lower() != String(d.title).to_lower():
+			listed.append([d.id, place, N.of(s[0], s[1])])
+	var found: Array = lab.search_matches("weapons exist").map(func(m: Array) -> String: return m[0])
+	_check("which weapons exist: the Lab has one list with every weapon in it, each by its name; searching \"exist\" finds them all",
+		listed.is_empty() and W.LIST.all(func(d) -> bool: return found.has(d.lab_section)), [listed, found])
+	var page := func(title: String) -> String:
+		for e: Dictionary in CD.entries():
+			if e["title"] == title:
+				return e["body"]
+		return ""
+	var ar = player.arsenal
+	var lo = player.loadout
+	var shotgun: int = W.slot_of(&"shotgun")
+	var sniper: int = W.slot_of(&"sniper")
+	var sword: int = W.slot_of(&"sword")
+	var slots_was: Array = lo._slots.duplicate()
+	var was := [lo.weapon_on_key(4) == shotgun, lo.weapon_on_key(5) == sniper, page.call("Guns").contains("Shotgun"), page.call("Controls").contains("(shotgun)")]
+	ar.set_weapon(shotgun)
+	lab.set_value("Shotgun", "in_loadout", false)
+	var off := [ar.weapon != shotgun, not ar.loadout().has(shotgun), not lo.radial_weapons().has(shotgun), lo.weapon_on_key(4) == sniper, ar.key_of(sniper) == 4, ar.key_of(shotgun) == 0,
+		not page.call("Guns").contains("Shotgun"), not page.call("Controls").contains("(shotgun)"), not root.get_node("Pad").wheel_slots().filter(func(w) -> bool: return ar.loadout().has(w)).has(shotgun)]
+	lab.set_value("Carrying", "carry", 1)
+	lo._slots.assign([&"sword", &"shotgun"])
+	var slot_empty: bool = lo.weapon_on_key(2) == -1 and lo.radial_weapons()[1] == -1
+	lo._slots.assign(slots_was)
+	lab.set_value("Carrying", "carry", null)
+	lab.set_value("Shotgun", "in_loadout", null)
+	var back: bool = lo.weapon_on_key(4) == shotgun and ar.key_of(sniper) == 5
+	_check("which weapons exist: one off is out of your hands, keys (no gap), ring, wheel, loadout and guide; on again, it's all back",
+		not was.has(false) and not off.has(false) and slot_empty and back, [was, off, slot_empty, back])
+	for id: StringName in sw:
+		lab.set_value(sw[id][0], sw[id][1], false)
+	await _frames(3)
+	var empty := [ar.bare(), ar.def() == null, ar.held() == null, not player.sword.can_process(), not player.gun.can_process(), player.melee.can_process(), page.call("Sword") == "", not root.get_node("Codex")._items.is_empty()]
+	lab.set_value("Pistol", "in_loadout", true)
+	await _frames(3)
+	var one := [ar.def() != null and ar.def().id == &"pistol", player.gun.can_process(), lo.weapon_on_key(1) == W.slot_of(&"pistol"), lo.weapon_on_key(2) == -1]
+	for id: StringName in sw:
+		lab.set_value(sw[id][0], sw[id][1], null)
+	await _frames(3)
+	_check("which weapons exist: all off, your hands are empty and you can still punch; one back on, you hold it",
+		not empty.has(false) and not one.has(false) and lo.weapon_on_key(1) == sword and page.call("Sword") != "", [empty, one, lo.weapon_on_key(1)])
+	ar.set_weapon(0)
 
 
 func _items_checks(player) -> void:

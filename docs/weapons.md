@@ -440,6 +440,11 @@ Recordings count `shots_cleared`, `windup_cuts`, `enemy_<condition id>` and `eff
 
 ## Carrying: what you carry, switching, ammo (phase 6)
 
+**Which weapons exist** (the user, 2026-12-19: "for every weapon i need an on off switch in the settings, for whether it "exists" in the game or
+not"): Lab > Weapons > Which weapons exist, one switch each (a gun's and a swung weapon's `in_loadout`, a blade's `enabled`). Off: no number key and no
+gap, not on the wheel, in the ring, on the LOADOUT page or in the guide; its settings stay in the Lab. All off: empty hands, the punch works. A
+new weapon needs its line in that list (`LabLayout.TABS`; a test says so).
+
 **Endless Ammo** (since 2026-12-16, on from the start, being tried: Lab > Weapons > All guns: ammo): no magazines, no reloading, nothing on screen counts bullets; the perfect reload and its damage boost go with it. The pistol's screen shows its pulse instead of the rounds. Off: everything below. `Ammo.endless`, `Ammo.limited()`, `Gun.has_magazine()`.
 
 The game flow isn't decided yet, so every choice here is a Lab switch: play and the
@@ -449,7 +454,7 @@ recordings show what works. Keyboard and mouse only for now (the controller is u
 
 | Knob | Options |
 |---|---|
-| `carry` | **everything** (every weapon that's on, fixed keys 1 sword, 2 pistol, 3 rifle...; as before) / **a loadout** (keys 1, 2, 3... are its slots) |
+| `carry` | **everything** (every weapon that exists, on the keys in the roster's order: 1 sword, 2 pistol, 3 rifle...; one that doesn't leaves no gap) / **a loadout** (keys 1, 2, 3... are its slots) |
 | `slot_count` | 1-8 slots (default 4). A slot can be empty; all empty = only your punch |
 | `number_keys`, `scroll_cycles` | the number keys / the mouse wheel switch |
 | `radial` | hold **B** (or the mouse's back side button): your weapons in a ring, move the mouse to one, let go. `radial_pick_px`, `radial_time_scale` |

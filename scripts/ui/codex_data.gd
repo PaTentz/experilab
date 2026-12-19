@@ -19,7 +19,7 @@ static func entries() -> Array[Dictionary]:
 		+ _row(_k("fire"), "shoot") + _row(_k("aim"), "the weapon's second use: scope, guard, kickback...") + ("" if Ammo.none() else _row(_k("reload"), "reload (press again in the sweet spot)"))
 		+ _row(_k("melee"), "punch / parry") + _row(_k("grapple"), "grappling hook (hold; %s swings)" % _k("move_back")) + _row(_k("interact"), "use: doors") + _row(_k("heal"), "use the selected consumable (the heal flask, Souls rules)") + _row(_k("item_next"), "cycle consumables")
 		+ _row(_k("scoreboard"), "the scoreboard (online)") + _row(_k("hints_toggle"), "hide / show the key hints") + _row(_k("ui_cancel"), "pause (Q / E flip its tabs: game, loadout, settings)") + _row(_k("restart"), "restart the run")
-		+ _row(_k("lab_toggle"), "the Lab: every setting (type to search)") + _row(_k("ab_flip"), "A/B compare: flip between two tunings") + _weapon_keys_row() + _row("%s / %s (sword)" % [_k("fire"), _k("aim")], "slash combo / guard") + (_row("hold %s (rail)" % _k("fire"), "charge, let go to fire: a full charge goes through targets") if _carried_id(&"rail") else "") + _row("%s (shotgun)" % _k("aim"), "Kickback: throws you away from where you aim") + _row(_k("slowmo"), "slow-mo (turn it on in the Lab first)") + _row(_k("run_mark"), "something felt off? mark it and write one line about it") + _row(_k("limbo_console_toggle"), "console") + "[/table]"))
+		+ _row(_k("lab_toggle"), "the Lab: every setting (type to search)") + _row(_k("ab_flip"), "A/B compare: flip between two tunings") + _weapon_keys_row() + (_row("%s / %s (sword)" % [_k("fire"), _k("aim")], "slash combo / guard") if _carried_id(&"sword") else "") + (_row("hold %s (rail)" % _k("fire"), "charge, let go to fire: a full charge goes through targets") if _carried_id(&"rail") else "") + (_row("%s (shotgun)" % _k("aim"), "Kickback: throws you away from where you aim") if _carried_id(&"shotgun") else "") + _row(_k("slowmo"), "slow-mo (turn it on in the Lab first)") + _row(_k("run_mark"), "something felt off? mark it and write one line about it") + _row(_k("limbo_console_toggle"), "console") + "[/table]"))
 	e.append(_page("Your moves", "Controller", _controller_page()))
 	e.append(_page("Your moves", "Running & jumping",
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast.
@@ -37,7 +37,7 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 		_k("melee") + " punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " what's coming at you. Shots fly back at whatever is near your crosshair, faster and much stronger. An enemy's own blow (a leap, a kick) does nothing to you: it's thrown back and lies open. Either way you heal a little."))
 	for slot in Weapons.ordered():   # a weapon with a page of its own (the sword), from its WeaponDef
 		var bd := Weapons.def(slot)
-		if bd.codex_own_page and bd.codex != "":
+		if bd.codex_own_page and bd.codex != "" and carried(bd):
 			e.append(_page("Your moves", weapon_name(bd).capitalize(), weapon_text(bd, slot)))
 	e.append(_page("Your moves", "Grappling hook",
 		"Hold Q: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses). It catches with a yank and pulls you all the way there, up and over a ledge's rim too. Hold S on the rope and it stops shortening: you " + DO + "SWING" + END + ". Let go of S and it pulls again.
@@ -120,8 +120,11 @@ static func weapon_name(d: WeaponDef) -> String:
 	return d.full_name if d.full_name != "" else d.title
 
 
-## Whether you carry it as the game starts (its file: a gun's in_loadout; others always).
+## Whether it exists: for you now (Lab > Weapons > Which weapons exist), or with no game on as the game starts.
 static func carried(d: WeaponDef) -> bool:
+	var p := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("player") as Player if Engine.get_main_loop() is SceneTree else null
+	if p != null and p.arsenal != null and not p.handlers.is_empty():
+		return p.arsenal.weapons_on().has(Weapons.LIST.find(d))
 	return d.starts_carried()
 
 
@@ -152,7 +155,7 @@ static func _weapon_keys_row() -> String:
 	for slot in shown:
 		keys.append(str(_key_of(slot)))
 		names.append(weapon_name(Weapons.def(slot)))
-	return _row(" / ".join(keys), " / ".join(names) + " (or the mouse wheel)")
+	return _row(" / ".join(keys), " / ".join(names) + " (or the mouse wheel)") if not keys.is_empty() else ""
 
 
 ## Rip it out, for the Heals page (from the rip book: its moves, amounts, what each enemy holds).

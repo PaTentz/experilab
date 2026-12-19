@@ -24,6 +24,8 @@ const TABS := [
 		["Your height", ["Player"]],
 	]],
 	["Weapons", [
+		["Which weapons exist", ["Sword/Exists", "Pistol/Loadout", "Assault rifle/Loadout", "Shotgun/Loadout", "Sniper/Loadout", "Rail/Loadout", "Fire bow/Loadout",
+			"Bomb launcher/Loadout", "Hammer/Loadout", "Plasma whip/Loadout", "Chainsaw/Loadout", "Boomerang/Loadout"]],
 		["Pistol", ["Pistol shots", "Pistol", "Pistol tossed bullet", "Pistol burning bullet", "Pistol burning bullet hit sparks", "Pistol hit sparks"]],
 		["Assault rifle", ["Assault rifle shots", "Assault rifle", "Assault rifle grenade",
 			"Assault rifle grenade explosion", "Assault rifle grenade explosion sparks", "Assault rifle grenade air explosion", "Assault rifle grenade air explosion sparks",
@@ -179,6 +181,7 @@ const SPLITS := {
 	"Grapple": {"Slingshot": ["slingshot", "slingshot_boost", "slingshot_up"]},
 	"Lab": {"Numbers on screen": ["show_stats"]},
 	"Sword": {
+		"Exists": ["enabled"],
 		"Slowing down in bodies": ["blade_drag", "drag_speed", "hit_kick"],
 		"Freezes": ["clear_freezes", "cut_freeze", "kill_freeze", "cut_shake", "kill_shake", "hitstop", "finisher_hitstop"],
 		"Killing in one cut": ["one_cut_kills", "one_cut_health", "one_cut_power"],
@@ -192,7 +195,7 @@ const SPLITS := {
 ## "/Group" for every section. "Section/" names the settings that are in no group. "A > B" puts it
 ## inside A with the others named so, under a small title B.
 const GROUP_NAMES := {
-	"gun/Loadout": "Carry it or not",
+	"gun/Loadout": "On or off",
 	"gun/Damage": "Damage and range > Damage",
 	"gun/Pellets": "Damage and range > Pellets and range",
 	"gun/Point Blank": "Damage and range > Up close",
@@ -237,7 +240,8 @@ const GROUP_NAMES := {
 	"Assault rifle grenade/Flight": "Grenade (right mouse) > Speed and arc",
 	"Assault rifle grenade/When it ends": "Grenade explosion when it touches something > Reach and damage",
 	"Assault rifle grenade/Shot in the air": "Grenade explosion when you shoot it in the air > Reach and damage",
-	"/Loadout": "Carry it or not",
+	"/Loadout": "On or off",
+	"Sword/Exists": "On or off",
 	"/Handling": "Weight",
 	"/When it ends": "When it lands or explodes",
 	"/Lasting": "Duration and stacking",
@@ -259,7 +263,7 @@ const GROUP_NAMES := {
 	"Gun motion/Motion": "Sway",
 	"FX/Sword arc": "See-through glowing arc",
 	"FX/Rope": "Rope look and feel",
-	"Sword/Sword": "Carry it or not",
+	"Sword/Sword": "Only the sword",
 	"Sword/Momentum": "More damage when you move fast",
 	"Sword/Slowing down in bodies": "Blade slows as it cuts through",
 	"Sword/Freezes": "Freezes when you cut and kill",

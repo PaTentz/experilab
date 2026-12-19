@@ -424,7 +424,7 @@ const NAMES := {
 		"run_pullback_max": "Run Pullback Limit",
 	},
 	"Sword": {
-		"enabled": "In Loadout",
+		"enabled": "Sword",
 		"damage": "Slash Damage",
 		"combo_window": "Combo Time",
 		"arc": "Slash Width",
@@ -1279,6 +1279,8 @@ const DOCS := {
 
 ## The name a setting is shown with.
 static func of(section: String, prop: String) -> String:
+	if prop == "in_loadout":   # (a list of all of them, Which weapons exist: each is called what it is)
+		return section.capitalize()
 	for home: String in _homes(section):
 		if NAMES.has(home) and (NAMES[home] as Dictionary).has(prop):
 			return NAMES[home][prop]

@@ -383,7 +383,8 @@ func _refresh_loadout() -> void:
 		var b := _carry_buttons[i]
 		b.visible = carrying and i < ids.size()
 		if b.visible:
-			var d := Weapons.def(Weapons.slot_of(ids[i]))
+			var at := Weapons.slot_of(ids[i])
+			var d := Weapons.def(at) if player.arsenal.weapons_on().has(at) else null   # (one that doesn't exist: an empty slot)
 			b.text = "%d   %s" % [i + 1, d.title if d != null else "-"]
 			b.disabled = why != ""
 	_items_part.visible = set_items

@@ -204,10 +204,12 @@ func streak_now() -> StreakDef:
 
 const PLAIN_STREAK: StreakDef = preload("res://resources/weapons/streaks/rifle.tres")
 
-## Whether you carry it as the game starts (its file: a gun's in_loadout; others always).
+## Whether it exists as the game starts (its file: a gun's and a swung weapon's in_loadout, a blade's enabled).
 func starts_carried() -> bool:
 	if stats != null:
 		return stats.in_loadout
+	if blade != null:
+		return blade.enabled
 	return melee.in_loadout if melee != null else true
 
 ## Where a friend's hand holds the model (their figure's grip point; the model's Grip lands here).

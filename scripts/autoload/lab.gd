@@ -1555,7 +1555,8 @@ func _add_category(list: VBoxContainer, tab: String, title: String, entries: Arr
 	var blocks := {}   # shown name -> [section, group (its fold's key), what it holds: a small title, or [section, setting]]
 	for entry: String in entries:
 		var section := entry.get_slice("/", 0) if _group_tab.has(entry) else entry
-		_add_readout(box, section)
+		if not _group_tab.has(entry):   # (a group shown apart from its section: just its settings)
+			_add_readout(box, section)
 		var many := (_sections[section]["objects"] as Array).size()
 		if many > 1:
 			var note := Label.new()
@@ -1735,7 +1736,8 @@ func search_matches(query: String) -> Array:
 			if info["usage"] & PROPERTY_USAGE_GROUP:
 				group = String(info["name"])
 				continue
-			var hay := ("%s %s %s %s" % [section, _place_of(section)[1], "%s %s" % [group, LabLayout.group_name(section, group)], "%s %s" % [String(info["name"]).replace("_", " "), LabNames.of(section, String(info["name"]))]]).to_lower()
+			var own := "%s/%s" % [section, group]   # (a group shown apart from its section: found by where it is)
+			var hay := ("%s %s %s %s" % [section, _place_of(own if _group_tab.has(own) else section)[1], "%s %s" % [group, LabLayout.group_name(section, group)], "%s %s" % [String(info["name"]).replace("_", " "), LabNames.of(section, String(info["name"]))]]).to_lower()
 			if section.contains(": kill") or section.begins_with("Boss kill"):   # (what an enemy does when it dies, in any words)
 				hay += " enemy enemies die dies dying death deaths dead"
 			if int(info["type"]) == TYPE_COLOR:   # ("color" finds every colour there is, whatever it's called)

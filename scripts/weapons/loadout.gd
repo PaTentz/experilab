@@ -2,7 +2,7 @@ class_name Loadout
 extends Node
 ## What you carry and how you switch, keyboard and mouse (docs/weapons.md "Carrying"). Every
 ## choice is a Lab switch (section "Carrying"), so playing decides (weapons_plan phase 6):
-##   carry      everything (every weapon that's on, keys in the fixed order: 1 sword, 2 pistol...)
+##   carry      everything (every weapon that exists, keys in the roster's order: 1 sword, 2 pistol...)
 ##              or a loadout of `slot_count` slots: keys 1, 2, 3... are the slots, a slot can be
 ##              empty, and you can carry nothing at all (only your punch)
 ##   switching  the number keys, the mouse wheel, and a radial while you hold B (or the mouse's
@@ -22,7 +22,7 @@ enum ItemsMode { CYCLE, SET }
 const MAX_SLOTS := 8
 
 @export_group("What you carry")
-## everything: every weapon that's on, each on its own fixed key (as before). a loadout: only
+## everything: every weapon that exists, on the number keys in their order. a loadout: only
 ## what you put in its slots (pause menu > LOADOUT); key 1 is the first slot, and so on.
 @export_enum("everything", "a loadout") var carry := 0:
 	set(v):
@@ -126,8 +126,8 @@ func weapon_on_key(n: int) -> int:
 	if n < 1:
 		return -1
 	if carry == Carry.EVERYTHING:
-		var order := Weapons.ordered()
-		return order[n - 1] if n <= mini(order.size(), 9) else -1
+		var there := player.arsenal.loadout()   # (only what exists: no gaps)
+		return there[n - 1] if n <= mini(there.size(), 9) else -1
 	var ids := slot_ids()
 	if n > ids.size():
 		return -1
@@ -138,7 +138,8 @@ func weapon_on_key(n: int) -> int:
 ## The number key a weapon is on (0: none).
 func key_of(slot: int) -> int:
 	if carry == Carry.EVERYTHING:
-		return Weapons.key_of(slot)
+		var k := player.arsenal.loadout().find(slot) + 1
+		return k if k <= 9 else 0
 	var d := Weapons.def(slot)
 	return slot_ids().find(d.id) + 1 if d != null else 0
 

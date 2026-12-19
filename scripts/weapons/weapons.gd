@@ -33,12 +33,11 @@ static func ordered() -> Array[int]:
 	return out
 
 
-## The number key of a slot (1 = the first in the roster's key order), 0 if none: past the ninth there are no
-## number keys (weapons_plan 14b 13: the weapon wheel and the mouse wheel reach those).
+## The number key of a slot as the game starts (1 = the first in the roster's key order; one that doesn't exist has none
+## and leaves no gap), 0 if none: past the ninth there are no number keys (the weapon wheel and the mouse wheel reach
+## those). While you play, the Loadout says (Loadout.key_of: what the Lab turned off is gone there).
 static func key_of(slot: int) -> int:
-	if _ordered.is_empty():
-		ordered()
-	var k := _ordered.find(slot) + 1
+	var k := ordered().filter(func(s: int) -> bool: return LIST[s].starts_carried()).find(slot) + 1
 	return k if k <= 9 else 0
 
 
