@@ -21,6 +21,7 @@ var _yaw := 0.0
 var _phase := 0.0
 var _air := 0.0
 var _clock := 0.0
+var _flat := Vector3.ZERO   ## how fast you go along the ground, smoothed
 var _hip := Vector3.ZERO
 var _foot := [Vector3.ZERO, Vector3.ZERO]   ## (right, left: where the ankles are, in his own space)
 var _toe := [0.0, 0.0]   ## how far the toes point up (radians)
@@ -54,8 +55,9 @@ func follow(p: Player, delta: float) -> void:
 	_clock += delta
 	_size = p.eye_stand / EYES
 	var at := p.get_global_transform_interpolated()
-	var look := at.basis.get_euler().y
-	var flat := Vector3(p.velocity.x, 0.0, p.velocity.z)
+	var look := p.global_rotation.y   # (as the camera: your mouse turns you at once, the smoothed turn comes in steps behind it)
+	_flat = _flat.lerp(Vector3(p.velocity.x, 0.0, p.velocity.z), 1.0 if _fresh else 1.0 - exp(-25.0 * delta))   # (your speed changes 60 times a second, the picture more often)
+	var flat := _flat
 	var speed := flat.length()
 	var ground := p.is_on_floor()
 	var slam: bool = p.slam != null and p.slam.active()
@@ -130,13 +132,13 @@ func follow(p: Player, delta: float) -> void:
 			feet[i] += Vector3(0.0, 0.0, (back - behind) * 0.5) if ground else Vector3.ZERO
 	# He gets there quickly, never at once.
 	k = 1.0 if _fresh else 1.0 - exp(-quick * delta)
-	var tight := 1.0 if _fresh or (ground and not p.sliding and not p.crouching and speed > 1.0) else k   # (running: the stride itself is smooth)
+	var tight := 1.0 - exp(-48.0 * delta) if ground and not p.sliding and not p.crouching and speed > 1.0 else 0.0   # (running: the stride itself is smooth)
 	_hip = _hip.lerp(hip, k)
 	_knee = _knee.lerp(knee, k)
 	_lean = lerpf(_lean, lean, k)
 	for i in 2:
-		_foot[i] = (_foot[i] as Vector3).lerp(feet[i], maxf(k, tight * 0.55))
-		_toe[i] = lerpf(_toe[i], toes[i], maxf(k, tight * 0.55))
+		_foot[i] = (_foot[i] as Vector3).lerp(feet[i], maxf(k, tight))
+		_toe[i] = lerpf(_toe[i], toes[i], maxf(k, tight))
 	_fresh = false
 	_pose(p)
 

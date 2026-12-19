@@ -1310,5 +1310,34 @@ func _your_body_checks(player) -> void:
 	body._process(0.016)
 	_check("your body: the legs show when you look down and in a slide, each with its own switch",
 		shows == [false, true, true] and no_legs == [false, true] and no_slide == [true, false] and not body.lower.visible, [shows, no_legs, no_slide])
+	# The picture comes more often than the game's steps (here 3 to 1): the arms go with the camera, the legs turn with it.
+	var ticks := Engine.physics_ticks_per_second
+	Engine.physics_ticks_per_second = 20
+	var drawn := func(n: Node3D) -> Vector3:
+		return player.camera.get_global_transform_interpolated().affine_inverse() * n.get_global_transform_interpolated().origin
+	var steady := {}
+	player.head.rotation.x = -1.3
+	Input.action_press("move_forward")
+	for hung: bool in [true, false]:   # (hung from the player, as it was when it shook: proof that this would see it)
+		body.top_level = not hung
+		await _frames(20)
+		var off := 0.0
+		var turned := 0.0
+		var between := 0.0
+		for i in 30:
+			player.rotation.y += 0.05
+			await process_frame
+			for h: Node3D in body.weapon_arm.hands.get_children():
+				if h.visible:
+					off = maxf(off, (drawn.call(h.get_node("Grip")) - drawn.call(player.sword.hand_hold())).length())
+			turned = maxf(turned, absf(angle_difference(body.lower.global_rotation.y - body.lower._yaw, player.camera.global_rotation.y)))
+			between = maxf(between, player.global_position.distance_to(player.get_global_transform_interpolated().origin))
+		steady[hung] = [off, turned, between]
+	Input.action_release("move_forward")
+	Engine.physics_ticks_per_second = ticks
+	player.head.rotation.x = 0.0
+	_check("your body: running and turning with more pictures than steps, the hand doesn't shake off the handle and the legs turn with your view",
+		steady[false][0] < 0.002 and steady[false][1] < 0.06 and steady[false][2] > 0.1 and steady[true][0] > 0.05, steady)
+	await _frames(20)
 	# Nothing of him is solid.
 	_check("your body: only a look, nothing solid", body.find_children("*", "CollisionObject3D", true, false).is_empty() and body.find_children("*", "CollisionShape3D", true, false).is_empty())
