@@ -1414,3 +1414,7 @@ has to stop; 0 = no limit, as now) and Pause After in every attack (how long it 
 **User (2026-12-19):** "yes fix, but REMOVE knot." KNOT is out of the game (see its part above).
 
 **User (2026-12-19):** "remove the chandelier enemy." Out of the game: its fight, its one place in the Throat (nobody took it), its settings. All of it is in git, at 32aea032.
+
+**They beat the first boss's phase 1 (2026-12-19, the exe, build 5d6ac6a, recording 18-08-25):** 22 deaths, then a win in 26 s, 6 min 23 s after first going in; no boss setting changed. 31 openings (25 by a guard on
+time, 6 by a late dash), 25 deep cuts. 17 of the 31 came from its rush. What hurt most: its burning cuts (8 of 22 deaths), then the cut at your dash. Up close one swing hits twice at once, the blade and the cut
+that flies off it (13 times, 5 of them deaths; a red one is 70 to 75 of your 100). The exe's recordings: `%APPDATA%/Godot/app_userdata/EXPERILAB/runs`.
