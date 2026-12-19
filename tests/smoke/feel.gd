@@ -1330,6 +1330,11 @@ func _your_body_checks(player) -> void:
 	body.lower.away()
 	_check("your body: his shins go down into his boots, standing and in a slide",
 		fits[true][4] > 0.5 and fits.values().all(func(f: Array) -> bool: return f.slice(0, 4).max() < 0.01), fits)
+	var start := [body.legs, body.legs_in_slide]
+	var none := [await legs.call(0.0, false), await legs.call(-1.3, false), await legs.call(0.0, true), await legs.call(-1.3, true)]
+	_check("your body: you don't see your legs, looking down or sliding, until you turn them on in the Lab", start == [false, false] and none == [false, false, false, false], [start, none])
+	body.legs = true
+	body.legs_in_slide = true
 	var shows := [await legs.call(0.0, false), await legs.call(-1.3, false), await legs.call(0.0, true)]
 	body.legs = false
 	var no_legs := [await legs.call(-1.3, false), await legs.call(0.0, true)]
@@ -1408,3 +1413,5 @@ func _your_body_checks(player) -> void:
 	await _frames(20)
 	# Nothing of him is solid.
 	_check("your body: only a look, nothing solid", body.find_children("*", "CollisionObject3D", true, false).is_empty() and body.find_children("*", "CollisionShape3D", true, false).is_empty())
+	body.legs = start[0]
+	body.legs_in_slide = start[1]

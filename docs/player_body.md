@@ -28,6 +28,8 @@ the weapons, the left hand, maybe feet? i dont know.. )"
 - The right arm holds the sword and the pistol. The left arm punches, tears the heart out and holds the hook's launcher; the rest of the time it's off the screen.
 - The sword is held in a reverse grip: thumb at the end of the handle, the blade out by the little finger, trailing behind (the user, 2026-12-19, with a picture: "i also want a setting to
   change the hand grip for the sword. because the way i had imagined it is that you hold it that way"). Lab > Weapons > Sword > In your hands > Hand Grip: reverse / normal.
+- **No legs (the user, 2026-12-19, after hearing that ULTRAKILL and DOOM Eternal don't show them: "no i think we will not show either").** Legs and Legs In Slide start off, the
+  switches stay in the Lab; what's below about his legs is how they look when they're on.
 - Legs and boots: when you look down, and out in front of you in a slide. They run, jump, dash, slam and crouch with you.
 - Never much of him (the user, 2026-12-19: "i can see TOO TOO MUCH of my body, when i look down. i havent seen this in any other game"): straight down you see his boots and shins at the bottom of your view,
   not his hips, belly or chest; looking down a little, nothing. His hips stand far behind your eyes for that (`behind`, `bowed`, `feet_back`, `slide_back` in `scenes/player/body/legs.tscn`).

@@ -6,8 +6,8 @@ extends Node3D
 ## one without it has no arm.
 
 @export var arms := true   ## you see your own arms: one holds your weapon, the left one punches and holds the hook's launcher. Off: no arm on the sword or the pistol, and the punch is the plain block arm again
-@export var legs := true   ## you see your own legs, boots and chest when you look down
-@export var legs_in_slide := true   ## your boots are out in front of you while you slide. Off: you only see them when you look down
+@export var legs := false   ## you see your own boots and shins when you look down
+@export var legs_in_slide := false   ## your boots are out in front of you while you slide
 
 var lab_section := "Your body"   ## its section in the Lab (F1)
 var lab_tab := "Camera & controls"   ## the Lab tab that section sits in
