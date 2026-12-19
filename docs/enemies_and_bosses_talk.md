@@ -1515,3 +1515,6 @@ close on your whole piece: off its edge, and a wall brings you back up (only pos
 **User:** "could the cages use the shapes that we already learnt?"
 **Claude's proposal with it (nothing agreed), instead of the ring and the hoops above:** a cage is one shape of phase 1 coming from all sides at once, with the answer you learned there. Wheels (red): jump through the middle of one. Wide cuts (red): over one, or dash through. Crosses (pale):
 parry one and the cage is open, and that cross flies back at the boss; or stand between the arms of one. So not all cages are red any more. The jaws stay as the one new cage, the last one to come, made of wide cuts side by side.
+**User:** "ok. do we need to push anything further for phase 2?" **Agreed: the cages made of the shapes from phase 1.**
+**Claude's answer (nothing agreed):** no more attacks; what it lacks is a way to grow and an end. By its health: first many big pieces, its cuts and the rally; then fewer, and the cages; last the jaws, and the pieces go one by one until the only one left is the one it stands on: you have to go to it.
+You land there, the bottom comes up, and that's phase 3, blade to blade. Open, for later: where you start again after dying in phase 2.
