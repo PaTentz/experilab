@@ -7,9 +7,12 @@ extends Node3D
 @export var left := false   ## the left arm (its hands are mirrored)
 @export var shoulder := Vector3(0.2, -0.34, 0.16)   ## where it hangs from, behind the bottom corner of your view
 @export var elbow_way := Vector3(0.55, -0.75, 0.7)   ## the way the elbow points
+@export var fore_turns := true   ## the forearm turns with the hand. Off: its blade stays on the elbow's side (the punch: turned with the fist it would cover your view)
 
 const UPPER := 0.300   ## (metres, his own: tools/bodies/player/view.js)
 const FORE := 0.310
+const SIDEWAYS := 24.0   ## how far a wrist bends toward the thumb or the little finger (degrees); further, and the elbow comes round instead
+const FORWARD := 50.0   ## ...and toward the palm or the back of the hand
 const TURN_RATE := 45.0   ## how fast the hand turns round a handle to follow the arm (1/s)
 
 @onready var upper: Node3D = $Upper
@@ -63,13 +66,26 @@ func reach(grip: Transform3D, pose: StringName, size: float, turns: bool, squeez
 	var b := Basis(hx, y, hx.cross(y)).scaled_local(Vector3.ONE * size)
 	hand.transform = Transform3D(b, grip.origin - b * mid)
 	var wrist := hand.position
-	var el := _elbow(wrist, size)
+	var el := wrist + _forearm(_elbow(wrist, size) - wrist, hand.transform.basis.orthonormalized()) * FORE * size
 	var top := el + (_shoulder_for(wrist, size) - el).normalized() * UPPER * size
 	var bend := (el - (wrist + top) * 0.5)
 	if bend.length() < 0.01:
 		bend = elbow_way
-	fore.transform = limb(el, wrist, bend, size)
+	fore.transform = limb(el, wrist, hand.transform.basis.z if fore_turns else bend, size)   # (it turns with the hand: its plates on the side of the back of the hand)
 	upper.transform = limb(top, el, bend, size)
+
+
+## The way from the wrist to the elbow: `way`, but never further off the hand `h` than a wrist bends.
+func _forearm(way: Vector3, h: Basis) -> Vector3:
+	way = way.normalized()
+	var off := Vector2(way.dot(h.x), way.dot(h.z))
+	if off.length() < 0.001:
+		return h.y
+	var to := off.normalized()
+	var most := 1.0 / sqrt(pow(to.x / deg_to_rad(SIDEWAYS), 2.0) + pow(to.y / deg_to_rad(FORWARD), 2.0))
+	if acos(clampf(way.dot(h.y), -1.0, 1.0)) <= most:
+		return way
+	return h.y * cos(most) + (h.x * to.x + h.z * to.y) * sin(most)
 
 
 ## The elbow for a wrist there.

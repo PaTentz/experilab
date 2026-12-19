@@ -9,11 +9,12 @@ const SHIN := 0.490
 const HIP_WIDE := 0.066
 const HIP_HIGH := 0.985
 const ANKLE := 0.1225   ## how high his ankle is over his sole
-const BOWED := 0.2   ## how much further back he stands when you look straight down (your head bows forward), so you never look into him
 const EYES := 1.72   ## how high his eyes are: he's scaled so they're yours
 
-@export var behind := 0.23   ## how far behind your eyes he stands, in metres: less = you see more of his chest when you look down, more = more of his legs
-@export var ahead := 0.10   ## how far ahead of him his feet stand, in metres, so his knees don't hide his boots from you
+@export var behind := 0.45   ## how far behind your eyes his hips are, in metres: more = you see less of him when you look down (only his boots), less = his thighs and belly too
+@export var bowed := 0.65   ## how much further back they are when you look straight down, in metres: it keeps his belly out of your view
+@export var slide_back := 1.0   ## in a slide: how far back he goes when you look straight down, in metres (looking ahead he's where he was)
+@export_range(0.0, 1.0, 0.01) var feet_back := 0.45   ## how far back his feet go with his hips: 1 = right under them, 0 = they stay under your eyes
 @export_range(0.8, 1.6, 0.01) var boot_size := 1.32   ## how big his boots are next to the rest of him (far from your eyes they look small)
 @export_range(0.0, 0.4, 0.01) var coat_wind := 0.11   ## how hard his coat is blown back for each m/s you go
 @export_range(0.5, 4.0, 0.05) var most_steps := 2.7   ## the most strides a second, however fast you run
@@ -86,8 +87,10 @@ func follow(p: Player, delta: float) -> void:
 	var way := going / maxf(speed, 0.001)
 	global_transform = Transform3D(mine, at.origin)
 	# Where the hips, the feet and the toes want to be.
-	var back := behind + BOWED * smoothstep(0.85, 1.4, -p.camera.global_rotation.x)
-	var hip := Vector3(0.0, minf(HIP_HIGH * _size, eye - 0.58), back)
+	var far := behind + bowed * smoothstep(0.85, 1.4, -p.camera.global_rotation.x)
+	var back := Vector3.BACK.rotated(Vector3.UP, -_yaw) * far   # (behind your eyes, whichever way his hips face)
+	var hip := Vector3(0.0, minf(HIP_HIGH * _size, eye - 0.58), 0.0) + back
+	var under := hip - back * (1.0 - feet_back)   # (where his feet hang from)
 	var feet := [Vector3(0.12, 0.0, 0.0), Vector3(-0.12, 0.0, 0.08)]
 	var toes := [0.0, 0.0]
 	var knee := Vector3(0.0, 0.1, -1.0)
@@ -97,20 +100,24 @@ func follow(p: Player, delta: float) -> void:
 		hip = Vector3(0.02, 0.26, 0.02)
 		feet = [Vector3(0.10, 0.05 + 0.010 * sin(_clock * 43.0), -0.50), Vector3(-0.15, 0.16 + 0.012 * sin(_clock * 37.0), -0.84)]
 		toes = [0.35, 0.62]
+		var off := Vector3.BACK.rotated(Vector3.UP, -_yaw) * slide_back * smoothstep(0.1, 1.3, -p.camera.global_rotation.x)
+		hip += off
+		for i in 2:
+			feet[i] += off * 0.8
 		knee = Vector3(0.5, 0.22, -0.3)
 		lean = 0.85
 		quick = 22.0
 	elif p.crouching:
-		hip = Vector3(0.0, maxf(eye - 0.50, 0.30), back + 0.04)
+		hip = Vector3(0.0, maxf(eye - 0.50, 0.30), 0.0) + back
 		_step(feet, toes, way, speed, delta)
 		knee = Vector3(0.0, 0.5, -1.0)
 	elif slam:
-		feet = [Vector3(0.08, hip.y - 0.86, back - 0.16), Vector3(-0.08, hip.y - 0.80, back - 0.06)]
+		feet = [under + Vector3(0.08, -0.86, -0.16), under + Vector3(-0.08, -0.80, -0.06)]
 		toes = [-0.25, -0.45]
 		quick = 26.0
 	elif p.is_dashing():   # (they trail behind him)
 		for i in 2:
-			feet[i] = hip + Vector3([0.09, -0.09][i], -0.66 - 0.10 * i, 0.0) - way * [0.28, 0.46][i]
+			feet[i] = under + Vector3([0.09, -0.09][i], -0.66 - 0.10 * i, 0.0) - way * [0.28, 0.46][i]
 			toes[i] = -0.9
 		quick = 24.0
 	elif p.wallrun != null and p.wallrun.active():
@@ -132,12 +139,12 @@ func follow(p: Player, delta: float) -> void:
 		var down := _air * 0.5 + 0.5
 		var lag := way * minf(speed * 0.010, 0.22)
 		var sway := sin(_clock * 5.0) * 0.07 * down
-		feet = [hip + Vector3(0.10, lerpf(-0.50, -0.74, down), lerpf(-0.30, -0.20, down) + sway) - lag, hip + Vector3(-0.10, lerpf(-0.76, -0.66, down), lerpf(0.14, 0.06, down) - sway) - lag]
+		feet = [under + Vector3(0.10, lerpf(-0.50, -0.74, down), lerpf(-0.30, -0.20, down) + sway) - lag, under + Vector3(-0.10, lerpf(-0.76, -0.66, down), lerpf(0.14, 0.06, down) - sway) - lag]
 		toes = [lerpf(-0.35, -0.15, down), lerpf(-0.85, -0.5, down)]
 		quick = 12.0
-	if ground and not p.sliding:   # (ahead of his knees, so you see his boots; they go back with him half as far)
+	if ground and not p.sliding and not p.is_dashing() and not slam:
 		for i in 2:
-			feet[i] += Vector3(0.0, 0.0, (back - behind) * 0.5 - ahead)
+			feet[i] += back * feet_back
 	# He gets there quickly, never at once.
 	k = 1.0 if _fresh else 1.0 - exp(-quick * delta)
 	var tight := 1.0 - exp(-48.0 * delta) if ground and not p.sliding and not p.crouching and speed > 1.0 else 0.0   # (running: the stride itself is smooth)

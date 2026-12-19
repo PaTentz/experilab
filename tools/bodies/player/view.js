@@ -71,9 +71,8 @@ function hand(o, left) {
 		loft(b, j === 2 ? [sl(.12, .90), sl(.20, 1.02, 1.1), sl(.60, .92, 1.1), sl(1.0, .40), sl(1.10, .06)] : [sl(.12, .94), sl(.19, 1.08, 1.14), sl(.80, 1.0, 1.08), sl(.88, .86)], { ringRed: j === 2 ? [.55, .9, .3, .75, 1] : [.6, .95, .35, .8] }); put('steel', b, 24);
 		if (j) { const k = bag(), r = (q, s) => Array.from({ length: 10 }, (_, n) => { const t = n / 10 * TAU; return add3(p, mul(x, s), mul(d, cos(t) * q), mul(away, sin(t) * q)); }); loft(k, [r(w * .52, -w * 1.1), r(w * .68, -w), r(w * .68, w), r(w * .52, w * 1.1)], { ringRed: [.9, .6, .6, .9] }); put('alloy', k, 30); }
 	}
-	// the wrist: a ring, a lit line round it, four cords into the arm
-	const ring = (q, y) => Array.from({ length: 18 }, (_, k) => { const t = k / 18 * TAU; return [sin(t) * q * 1.06, y, cos(t) * q * .86]; }), wr = bag(), bl = bag(); loft(wr, [ring(.0155, -.004), ring(.0190, -.001), ring(.0195, .007), ring(.0165, .010)], { ringRed: [.8, .6, .5, .8] }); put('alloy', wr, 30); loft(bl, [ring(.0120, .006), ring(.0145, .014), ring(.0150, .024), ring(.0120, .034)], { ringRed: [.2, .2, .2, .2] }); put('dark', bl, 60);
-	line('ember', ring(.0200, .0030).concat([ring(.0200, .0030)[0]]), .0011, 5, 0);
+	// the wrist: a round joint, so it looks whole however it's bent (the cuff and its light are the forearm's)
+	const ball2 = bag(), R2 = .0172, at2 = Array.from({ length: 11 }, (_, k) => { const t = (k + .25) / 10.5 * PI, r = sin(t) * R2; return Array.from({ length: 18 }, (_, j) => { const q = j / 18 * TAU; return [sin(q) * r, -cos(t) * R2, cos(q) * r]; }); }); loft(ball2, at2, { ringRed: at2.map(() => .25) }); put('dark', ball2, 60);
 }
 const HANDS = {   // how each holds (its Grip: the middle of what it holds)
 	round: { hold: round(-.076, -.0280, .0142), grip: [0, -.076, -.0280], thumb: [[.0205, -.024, -.006], [.0370, -.051, -.022], [.0290, -.079, -.046], [.0060, -.093, -.055]], thumbBack: [.6, .1, -.5] },
@@ -85,7 +84,13 @@ for (const [n, sides] of [['round', 'rl'], ['gun', 'r'], ['fist', 'l'], ['claw',
 // ================================================================ the arms, the legs, the boots: his own
 const o = [0, 0, 0], front = [0, 0, -1], X = [1, 0, 0];
 for (const s of 'rl') part('upper_arm_' + s, () => { B.upperArm(o, [0, -.300, 0], front); B.sleeve(K.frame(o, [0, -.300, 0], front), s.toUpperCase()); });
-for (const s of 'rl') part('forearm_' + s, () => B.foreArm(o, [0, -.310, 0], front, X, s === 'r'));
+for (const s of 'rl') part('forearm_' + s, () => {
+	B.foreArm(o, [0, -.310, 0], front, X, s === 'r');
+	// its cuff: a cup round the wrist's joint, a lit line round it
+	const ring = (q, y) => Array.from({ length: 20 }, (_, k) => { const t = k / 20 * TAU; return [sin(t) * q, y, cos(t) * q]; }), c = bag();
+	loft(c, [ring(.0130, -.272), ring(.0180, -.277), ring(.0212, -.288), ring(.0216, -.3005), ring(.0196, -.3030), ring(.0150, -.2990)], { ringRed: [.3, .4, .35, .7, .8, .2] }); add('steel', c, 30);
+	wire('ember', ring(.0217, -.2930).concat([ring(.0217, -.2930)[0]]), .0012, 5, 0);
+});
 part('thigh', () => {
 	B.thigh(o, [0, -.455, 0], X);
 	const s = []; s.push(S.muscle([0, 0, 0], null, [0, -.410, 0], .062, .054, .028, S.MEAT, { k: .025 })); return { suit: D.paint(S.skin(s, .010), () => [.1, 1, 0, 0]) }; });

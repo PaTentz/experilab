@@ -28,7 +28,10 @@ the weapons, the left hand, maybe feet? i dont know.. )"
 - The right arm holds the sword and the pistol. The left arm punches, tears the heart out and holds the hook's launcher; the rest of the time it's off the screen.
 - The sword is held in a reverse grip: thumb at the end of the handle, the blade out by the little finger, trailing behind (the user, 2026-12-19, with a picture: "i also want a setting to
   change the hand grip for the sword. because the way i had imagined it is that you hold it that way"). Lab > Weapons > Sword > In your hands > Hand Grip: reverse / normal.
-- Legs, boots, belly and coat: when you look down, and out in front of you in a slide. They run, jump, dash, slam and crouch with you.
+- Legs and boots: when you look down, and out in front of you in a slide. They run, jump, dash, slam and crouch with you.
+- Never much of him (the user, 2026-12-19: "i can see TOO TOO MUCH of my body, when i look down. i havent seen this in any other game"): straight down you see his boots and shins at the bottom of your view,
+  not his hips, belly or chest; looking down a little, nothing. His hips stand far behind your eyes for that (`behind`, `bowed`, `feet_back`, `slide_back` in `scenes/player/body/legs.tscn`).
+- The wrist is a round joint on the hand, its cuff and red line are the forearm's. It never bends further than a wrist goes (24 degrees sideways, 50 forward); past that the elbow comes round (`body_arm.gd`).
 - It has to look like him in `looks_front_side_back.jpg` (the user, 2026-12-19, about the first try: "what part exactly of what you've made, resembles that?"): smooth dark thighs with nothing
   added on them, the torn black coat open in front with its red inside showing on both sides of his legs, big boots with loose light laces. The boot bends at the ankle (two bones), so its shaft stays round the shin. The coat blows back as you go and lifts when you
   fall (`assets/shaders/player_coat.gdshader`, moved by `body_legs.gd`).

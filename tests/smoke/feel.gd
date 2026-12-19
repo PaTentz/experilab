@@ -1237,6 +1237,14 @@ func _your_body_checks(player) -> void:
 				var got: Vector3 = body.global_transform.affine_inverse() * (h.get_node("Grip") as Node3D).global_position
 				return (want - got).length() / squeeze
 		return 99.0
+	var wrist := func(arm, straight: bool) -> float:   # (how bent it is: 1 = as far as a wrist goes. `straight`: if the arm came straight from the shoulder, as it did)
+		for h: Node3D in arm.hands.get_children():
+			if h.visible:
+				var hb: Basis = h.transform.basis.orthonormalized()
+				var to: Vector3 = hb.inverse() * ((arm._elbow(h.position, h.transform.basis.y.length()) if straight else arm.fore.position) - h.position).normalized()
+				var flat := Vector2(to.x, to.z).normalized()
+				return acos(clampf(to.y, -1.0, 1.0)) * Vector2(flat.x / deg_to_rad(arm.SIDEWAYS), flat.y / deg_to_rad(arm.FORWARD)).length()
+		return 99.0
 	player.head.rotation.x = 0.0
 	var held := {}
 	for id: StringName in [&"pistol", &"sword"]:
@@ -1247,6 +1255,7 @@ func _your_body_checks(player) -> void:
 		held[id] = [body.weapon_arm.visible, off_by.call(body.weapon_arm, by.hand_hold(), by.view_squeeze())]
 	_check("your body: his hand is on the pistol's and the sword's grip", held.values().all(func(h: Array) -> bool: return h[0] and h[1] < 0.02), held)
 	# Hand Grip: only the hand turns round, the sword stays where it is.
+	var wrists := {"held": wrist.call(body.weapon_arm, false), "held before": wrist.call(body.weapon_arm, true)}
 	var sw = player.sword
 	var kept: int = sw.st.hand_grip
 	var grips := {}
@@ -1269,6 +1278,7 @@ func _your_body_checks(player) -> void:
 		body._process(0.016)
 		if body.weapon_arm.visible:
 			worst = maxf(worst, off_by.call(body.weapon_arm, player.sword.hand_hold(), player.sword.view_squeeze()))
+			wrists["cut"] = maxf(wrists.get("cut", 0.0), wrist.call(body.weapon_arm, false))
 		moved = maxf(moved, from.distance_to(body.global_transform.affine_inverse() * player.sword.hand_hold().global_position))
 	_check("your body: in a cut the hand stays on the handle", moved > 0.1 and worst < 0.02, [moved, worst])
 	await _frames(40)
@@ -1279,6 +1289,9 @@ func _your_body_checks(player) -> void:
 	melee.punch()
 	await _frames(4)
 	body._process(0.016)
+	wrists["punch"] = wrist.call(body.punch_arm, false)
+	_check("your body: his wrists never bend further than a wrist goes: the sword held, in a cut, the punch",
+		wrists["held before"] > 1.2 and [wrists["held"], wrists["cut"], wrists["punch"]].max() < 1.02, wrists)
 	var fist := [body.punch_arm.visible, body.punch_arm.hands.get_node("Fist").visible, melee._arm.visible, melee._fist.mesh == null]
 	body.arms = false
 	body._process(0.016)
@@ -1329,6 +1342,24 @@ func _your_body_checks(player) -> void:
 	body._process(0.016)
 	_check("your body: the legs show when you look down and in a slide, each with its own switch",
 		shows == [false, true, true] and no_legs == [false, true] and no_slide == [true, false] and not body.lower.visible, [shows, no_legs, no_slide])
+	# Looking down you see his boots at the bottom of your view, never his hips or his belly; looking down a little, nothing.
+	var seen := func(at: Vector3) -> bool:
+		var v: Vector3 = player.camera.global_transform.affine_inverse() * (at + Vector3(0.0, player.eye_stand - player.head.position.y, 0.0))   # (in a slide your eyes are lower)
+		return v.z < 0.0 and absf(v.y) < -v.z * tan(deg_to_rad(player.camera.fov * 0.5))
+	var sees := {}
+	for how: Array in [["a little", -0.62, false], ["down", -1.5, false], ["down, sliding", -1.5, true]]:
+		player.head.rotation.x = how[1]
+		await _frames(3)
+		player.sliding = how[2]
+		player.head.position.y = player.eye_slide if how[2] else player.eye_stand
+		for i in 60:
+			body.lower.follow(player, 0.016)
+		player.sliding = false
+		sees[how[0]] = [body.lower.boots.any(func(b: Node3D) -> bool: return seen.call(b.global_position)), body.lower.thighs.any(func(t: Node3D) -> bool: return seen.call(t.global_position)), seen.call(body.lower.chest.global_transform * Vector3(0.0, 1.2, -0.1))]
+		player.head.position.y = player.eye_stand
+	body.lower.away()
+	_check("your body: straight down you see his boots but not his hips or belly, standing and in a slide; a little down, nothing of him",
+		sees["a little"] == [false, false, false] and sees["down"] == [true, false, false] and sees["down, sliding"] == [true, false, false], sees)
 	# Looking straight down: his boots are ahead of his knees (or you'd never see them), his coat hangs; running blows it back.
 	player.head.rotation.x = -1.4
 	await _frames(30)
