@@ -1461,3 +1461,8 @@ breaks the floor (so you see why it breaks). **To find out by playing:** if it's
 They sway as either of you passes under. The nearest ring starts as empty hooks: every time it kills you, one more hangs there, and it's you (your black arm on it). The death screen already says TRIED ON.
 How it starts: no 3-2-1. The blade stands alone in the middle of the floor; you come close, it pulls itself out, goes up into one of the hanging bodies, and that one comes down off its hook. About 4 s the first time, about 1 after a death.
 The name: Hand-Me-Down. Left out on purpose: its cuts bringing bodies down (things falling on you look like an attack).
+**User, on that proposal:** "i think you are too fixated with the hanging bodies instead of anything else". **The hanging bodies are out of the hall.**
+**Claude's next proposal (nothing agreed):** the hall is about what the blade does: cut. It's sealed and nearly black. How it starts: a line of pale light runs down the far wall, the wall opens along it, and it steps in through its own cut
+(about 3 s, 1 after a death, no 3-2-1). In the fight every flying cut of its that reaches the wall goes right through it and lets in a thin sheet of light, which stays. So the hall starts black and is lit by the fight itself, and the
+brightest part is where you dodged the most. The floor stays open. The bodies come only in phase 2, as you fall: that's where you find out what it has been wearing, and the one empty hook at the bottom keeps its meaning. The name: later.
+To watch: the light thin and still, so it never looks like an attack, and the stone stays black, so the boss stays the palest thing.
