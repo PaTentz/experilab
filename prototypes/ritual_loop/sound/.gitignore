@@ -1,0 +1,5 @@
+# made from bought sound packs by tools/effects.py: usable in the game, not to be handed on as files
+s_*.ogg
+s_*.ogg.import
+!s_rite*.ogg
+!s_rite*.ogg.import

@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/arcade/ritual_clay.gdshader" id="1"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/second = Color(0.36, 0.17, 0.08, 1)
+shader_parameter/third = Color(0.95, 0.9, 0.84, 1)
+shader_parameter/blotches = 0.32
+shader_parameter/streaks = 0.4
+shader_parameter/wet = 0.35
+shader_parameter/bumps = 0.5
+shader_parameter/fine = 14
+shader_parameter/metal = 0.01
+shader_parameter/own_light = 0.3

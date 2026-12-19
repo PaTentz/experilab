@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/arcade/ritual_fire.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/models/arcade/ritual_fuel.res" id="2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/kind = 2
+shader_parameter/pixels = Vector2(150, 42)
+shader_parameter/cold = 1.01
+shader_parameter/bright = 1.15
+shader_parameter/fuel = ExtResource("2")

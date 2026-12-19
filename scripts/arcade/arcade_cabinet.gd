@@ -34,6 +34,7 @@ const CANVAS := Vector2i(1280, 720)   ## the size every cabinet game is drawn fo
 @export_group("")
 
 static var _built_in := -1           ## the frame an idle game was last built in: the machines take turns, a frame each
+static var _reading := ""          ## the game read on a thread last: one at a time (three at once locked Godot up, 1 load in 4, 2026-12-19)
 
 var playing := false                 ## you're at it (from the press to the end of the shrink back)
 var game: Node                       ## the game on the screen (idle: one that only looks)
@@ -48,6 +49,7 @@ var _bus := ""
 var _player: Player
 var _zoom: Tween
 var _entering := false   ## the screen is growing to fill yours (the game you play is built once it has)
+var _asked := false    ## its game is being read, or has been
 var _broken := false   ## its game can't be loaded: out of order
 var _leaving := false
 var _started_ms := 0
@@ -83,8 +85,7 @@ func _ready() -> void:
 	add_child(viewport)
 	_body_parts()
 	_build_overlay()
-	if game_path != "":   # (read on a thread while the level loads; the idle machine is built once it's in)
-		ResourceLoader.load_threaded_request(game_path)
+	_read_ahead()
 
 
 func _exit_tree() -> void:
@@ -95,6 +96,19 @@ func _exit_tree() -> void:
 	var bi := AudioServer.get_bus_index(_bus)
 	if bi > 0:
 		AudioServer.remove_bus(bi)
+
+
+## Its game is read on a thread while the level loads, when no other machine's is (the idle machine is built once it's in).
+func _read_ahead() -> void:
+	if _asked or game_path == "" or _someone_reads():
+		return
+	_asked = true
+	_reading = game_path
+	ResourceLoader.load_threaded_request(game_path)
+
+
+static func _someone_reads() -> bool:
+	return _reading != "" and ResourceLoader.load_threaded_get_status(_reading) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
 
 
 # ---------------------------------------------------------------- interact
@@ -130,6 +144,8 @@ func interact(by: Node = null) -> void:
 	_layer.visible = true
 	_zoom_between(_on_cabinet_rect(), to, 0.0, 1.0)
 	await _zoom.finished
+	while is_inside_tree() and _someone_reads():   # (you were quicker than the reading)
+		await get_tree().process_frame
 	if not is_inside_tree() or not playing:
 		return
 	# Now the screen fills yours and stands still: a fresh game on your real coins (it reads
@@ -234,7 +250,8 @@ func _on_node_added(n: Node) -> void:
 
 
 func _process(_delta: float) -> void:
-	if game == null and not playing and not _broken and game_path != "" and _built_in != Engine.get_process_frames() \
+	_read_ahead()
+	if game == null and _asked and not playing and not _broken and _built_in != Engine.get_process_frames() \
 			and ResourceLoader.load_threaded_get_status(game_path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		_built_in = Engine.get_process_frames()
 		_load_game(true)

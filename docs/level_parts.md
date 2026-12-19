@@ -16,6 +16,7 @@ written into the level's code. scenes/parts/ holds them.
 | Arcade cabinet | arcade_cabinet.tscn (ArcadeCabinet) | `game_path` (the game's scene), `title` (its marquee), `neon` (the marquee's colour). |
 | Tower cabinet | tower_cabinet.tscn (ArcadeCabinet) | The same machine in a body of its own: A Totally Safe Tower. Its body is made by `tools/tower_cabinet.gd`, its colors are in `assets/materials/arcade/`. Another machine with its own shape: a scene with the ArcadeCabinet script and a `%ScreenGlass`; `%Marquee` and `%LitPanel` only if it wants its name and color put on. |
 | Grandma's cabinet | lemons_cabinet.tscn (ArcadeCabinet) | THREE LEMONS, held by the game's own Grandma, carved from wood: her arm is the lever, her handbag the coin tray. Made by `tools/grandma_cabinet.gd` (shapes, colors), looks in `assets/materials/arcade/grandma_*`; what moves on her: `scripts/arcade/grandma.gd`, Lab: World > Arcade Grandma. |
+| Ritual cabinet | ritual_cabinet.tscn (ArcadeCabinet) | RITUAL LOOP, held by the god on the game's own title screen: one eye with teeth for lashes, the game's rune stones on chains round the screen, the little summoner in his ring of fire. Made by `tools/ritual_cabinet.gd` (shapes, colors), looks in `assets/materials/arcade/ritual_*`; what moves on it: `scripts/arcade/ritual_god.gd`, Lab: World > Arcade Ritual God. |
 | The Consultant | consultant.tscn (Consultant) | Where he stands and faces. |
 | Player start | player_start.tscn (PlayerStart) | Where you appear in the level (and come back when no checkpoint is yours), facing the arrow. Wins over the level's own spawn numbers; one per level. |
 | Sign | sign.tscn (a Label3D) | `text`, `font_size`, `modulate` (its colour), `billboard` (turns to face you). Text floating where you put it. |
@@ -36,7 +37,10 @@ Godot once with `--headless --path . --import`:
 - THREE LEMONS (`prototypes/three_lemons`): `bash tools/sync_three_lemons.sh`.
 - A Totally Safe Tower (`prototypes/tower`): from its project (`../ATotallySafeTower-Game`),
   `Godot --headless --path . -s tools/export_to_experilab.gd -- "<this folder>"`.
-Each keeps its own save (`user://three_lemons_wallet.save`, `user://tower_rage.cfg`). While you play one
+- RITUAL LOOP (`prototypes/ritual_loop`): from its project (`../newgameproject`),
+  `uv run --quiet python -I prototypes/ritual_loop/tools/to_experilab.py`. Its bought sounds (`sound/s_*.ogg`) come along but
+  stay out of git: they're on this PC and in an exe, not in a fresh copy of the repo.
+Each keeps its own save (`user://three_lemons_wallet.save`, `user://tower_rage.cfg`, `user://ritual_loop/`). While you play one
 machine the others stand still and silent.
 
 **How they work**

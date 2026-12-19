@@ -1137,17 +1137,18 @@ func _arcade_checks() -> void:
 	var named := func(t: String) -> Array: return cabs.filter(func(c): return c.title == t)
 	var cab = named.call("three lemons")[0] if named.call("three lemons").size() == 1 else null
 	var tower = named.call("a totally safe tower")[0] if named.call("a totally safe tower").size() == 1 else null
+	var ritual = named.call("ritual loop")[0] if named.call("ritual loop").size() == 1 else null
 	var arcade_rect: Rect2 = VG_ARCADE
 	var quiet := func(pos: Vector3) -> bool:   # (inside some quiet zone: an enemy spawner sends nothing there)
 		return get_nodes_in_group("quiet_zones").any(func(q): return q.global_position.distance_to(pos) < float(q.get("quiet_radius")))
-	_check("arcade: two machines in VERTIGO's arcade by the spawn, the slot machine and the tower, far enough apart to walk between",
-		cabs.size() == 2 and cab != null and tower != null and arcade_rect.has_point(Vector2(tower.global_position.x, tower.global_position.z))
-		and tower.global_position.distance_to(cab.global_position) > 2.4, [cabs.size()])
+	_check("arcade: three machines in VERTIGO's arcade by the spawn, the slot machine, the tower and RITUAL LOOP, far enough apart to stand at each",
+		cabs.size() == 3 and cab != null and tower != null and ritual != null and cabs.all(func(c): return arcade_rect.has_point(Vector2(c.global_position.x, c.global_position.z)))
+		and tower.global_position.distance_to(cab.global_position) > 2.4 and ritual.global_position.distance_to(cab.global_position) > 3.2, [cabs.size()])
 	_check("arcade: the slot machine has its own quiet zone, its prompt, its sounds on its own bus",
 		cab != null and arcade_rect.has_point(Vector2(cab.global_position.x, cab.global_position.z)) and quiet.call(cab.global_position)
 		and cab.interact_prompt().begins_with("play three lemons") and AudioServer.get_bus_index(cab._bus) > 0,
 		[cab.global_position if cab != null else null])
-	if cab == null or tower == null:
+	if cab == null or tower == null or ritual == null:
 		return
 	var save := "user://three_lemons_wallet.save"
 	var save_before: String = FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)"
@@ -1179,9 +1180,9 @@ func _arcade_checks() -> void:
 		in_ok and cab.playing and paused and me.at_machine and mu._hush_want == 1.0 and cab._layer.visible and g != idle
 		and not cab.wallet.read_only and int(g.m.credits) == w.coins and cab._view.size.is_equal_approx(cab._full_rect().size),
 		[in_ok, paused, me.at_machine, g.m.credits, w.coins])
-	var other_still: bool = tower.game.process_mode == Node.PROCESS_MODE_DISABLED and tower.viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS \
-		and AudioServer.is_bus_mute(AudioServer.get_bus_index(tower._bus))
-	_check("arcade: while you play one machine the other stands still and silent", other_still)
+	var other_still: bool = [tower, ritual].all(func(c): return c.game.process_mode == Node.PROCESS_MODE_DISABLED and c.viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS \
+		and AudioServer.is_bus_mute(AudioServer.get_bus_index(c._bus)))
+	_check("arcade: while you play one machine the others stand still and silent", other_still)
 	g.m.rng.seed = 1   # (the same spins every run: a random big win's long show once outlasted the wait)
 	g.m.ev_rng.seed = 1 + 7919
 	var before: int = w.coins
@@ -1258,12 +1259,28 @@ func _arcade_checks() -> void:
 		[paused, me.at_machine, AudioServer.get_bus_index(bus)])
 	w.coins = start
 	await _tower_machine_checks(tower, me)
+	# Their games are read one at a time: three at once froze the game for good, 1 load in 4 (two big scenes stand in).
+	var first = cab.get_script().new()
+	var second = cab.get_script().new()
+	first.game_path = "res://scenes/levels/throat.tscn"
+	second.game_path = "res://scenes/kit/rooms/pit.tscn"
+	first._read_ahead()
+	var busy: bool = first._someone_reads()
+	second._read_ahead()
+	var waited: bool = not second._asked
+	var first_done: bool = await _until(func(): return not first._someone_reads(), 900)
+	second._read_ahead()
+	var second_done: bool = second._asked and await _until(func(): return not second._someone_reads(), 900)
+	for c in [first, second]:
+		if c._asked:
+			ResourceLoader.load_threaded_get(c.game_path)
+		c.free()
+	_check("arcade: the machines' games are read one at a time, the next when the one before is in", busy and waited and first_done and second_done, [busy, waited, first_done, second_done])
 	await _grandma_checks(cab, me)
+	await _ritual_god_checks(ritual, me)
+	await _ritual_machine_checks(ritual, me)
 
 
-## The tower machine: A Totally Safe Tower (prototypes/tower, copied by its own project's
-## tools/export_to_experilab.gd) in a cabinet of its own shape. Nobody playing, it only shows the climb; played, its knight flies
-## though our world is paused (2D physics too); its own pause stops only itself; Esc leaves.
 ## The slot machine is Grandma: down at the reels when nobody's near, her head turns to you when you come,
 ## now and then she yanks her lever arm and clacks her jaw; a statue when switched off or while you play.
 func _grandma_checks(cab, me) -> void:
@@ -1274,6 +1291,7 @@ func _grandma_checks(cab, me) -> void:
 		return
 	var was := [g.grandma_moves, g.grandma_yank_every, g.grandma_turn_speed]
 	g.grandma_turn_speed = 6.0
+	await _until(func(): return g.yank_t < 0.0, 240)   # (one of her own going on: its end would set the wait anew)
 	g._wait = 999.0
 	var stand := func(side: float, out: float) -> void: me.global_position = cab.global_position + cab.global_basis.x * side + cab.global_basis.z * out + Vector3.UP * 0.1
 	stand.call(0.0, g.grandma_notices + 1.5)
@@ -1311,6 +1329,9 @@ func _grandma_checks(cab, me) -> void:
 	g.grandma_turn_speed = was[2]
 
 
+## The tower machine: A Totally Safe Tower (prototypes/tower, copied by its own project's
+## tools/export_to_experilab.gd) in a cabinet of its own shape. Nobody playing, it only shows the climb; played, its knight flies
+## though our world is paused (2D physics too); its own pause stops only itself; Esc leaves.
 func _tower_machine_checks(cab, me) -> void:
 	var save := "user://tower_rage.cfg"
 	var save_before: String = FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)"
@@ -1368,6 +1389,137 @@ func _tower_machine_checks(cab, me) -> void:
 		and not root.get_node("Pause").is_open and get_nodes_in_group("player") == [me]
 		and (FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)") == save_before,
 		[out_ok, paused, me.at_machine, Engine.time_scale, get_nodes_in_group("player").size()])
+
+
+## RITUAL LOOP's machine is the god on its title screen: its eye shut while nobody's near, the teeth locked; you come
+## close, it snaps open, on you; it blinks; the flame goes round the seven rune stones and lights them; a statue when
+## switched off or while you play.
+func _ritual_god_checks(cab, me) -> void:
+	var g = cab.get_node_or_null("God")
+	_check("ritual god: it is RITUAL LOOP's machine in VERTIGO, the game on the glass its hands hold", g != null and g.get_script().resource_path.ends_with("arcade/ritual_god.gd")
+		and cab._screen.material_override.albedo_texture == cab.viewport.get_texture() and g._stones.size() == 7, [g])
+	if g == null:
+		return
+	var was := [g.ritual_god_moves, g.ritual_god_blink_every, g.ritual_god_flame_step]
+	await _until(func(): return g.blink_t < 0.0, 240)   # (as with Grandma: its own blink first)
+	g._wait = 999.0
+	var stand := func(side: float, out: float) -> void: me.global_position = cab.global_position + cab.global_basis.x * side + cab.global_basis.z * out + Vector3.UP * 0.1
+	stand.call(0.0, g.ritual_god_notices + 1.5)
+	var shut: bool = await _until(func(): return not g.staring and g.opened == 0.0, 240) and is_zero_approx(g._upper.rotation.x) and is_zero_approx(g._lower.rotation.x)
+	var turns: Array = []
+	var took := 0.0
+	for side: float in [1.2, -1.2]:
+		stand.call(side, 2.2)
+		var from := Time.get_ticks_msec()
+		await _until(func(): return g.opened >= 1.0, 240)
+		took = maxf(took, (Time.get_ticks_msec() - from) / 1000.0)
+		await _until(func(): return signf(g._eye.rotation.y) == signf(side) and absf(g._eye.rotation.y) > 0.3, 240)
+		turns.append(g._eye.rotation.y)
+	_check("ritual god: nobody near, its eye is shut; you come close, it snaps open and is on the side you stand on",
+		shut and g._upper.rotation.x < -0.6 and g._lower.rotation.x > 0.6 and turns[0] > 0.3 and turns[1] < -0.3 and took < 0.6, [shut, turns, took])
+	g._wait = 0.0
+	var least := 1.0
+	var began: bool = await _until(func(): return g.blink_t >= 0.0, 30)
+	while g.blink_t >= 0.0 and began:
+		least = minf(least, g._upper.rotation.x / -g.WIDE.x)
+		await process_frame
+	await process_frame
+	_check("ritual god: it blinks, the teeth right together, and its eye is open again", began and least < 0.15 and g._upper.rotation.x < -0.6 and g._wait > 0.4 * g.ritual_god_blink_every, [began, least, g._wait])
+	g._wait = 999.0
+	g.ritual_god_flame_step = 0.2
+	var been := {}
+	var lit_there := true
+	await _until(func(): return g.stone == 0 and g._flare <= 0.0, 600)
+	var round_done: bool = await _until(func():
+		been[g.stone] = true
+		if g._t > 0.15 and g._flare <= 0.0:
+			lit_there = lit_there and g.lit[g.stone] > 0.9
+		return g._flare > 0.0, 900)
+	await _frames(2)
+	_check("ritual god: the flame goes over all seven stones and lights each; the ring done, every stone flares", round_done and been.size() == 7 and lit_there
+		and g.lit.all(func(l): return l > 1.0) and not g._flame.visible, [round_done, been.keys(), lit_there, g.lit])
+	g.ritual_god_moves = false
+	await _frames(3)
+	var at: float = g._t
+	await _frames(20)
+	var off_still: bool = g.opened == 0.0 and is_zero_approx(g._upper.rotation.x) and g._t == at
+	g.ritual_god_moves = true
+	await _until(func(): return g.opened >= 1.0, 120)
+	me.at_machine = true   # (as when you play one: nothing of it moves behind the screen)
+	await _frames(2)
+	at = g._t
+	await _frames(20)
+	var play_still: bool = g._t == at
+	me.at_machine = false
+	_check("ritual god: switched off it's a statue with its eye shut; while you play it stands still", off_still and play_still, [off_still, play_still])
+	g.ritual_god_moves = was[0]
+	g.ritual_god_blink_every = was[1]
+	g.ritual_god_flame_step = was[2]
+	g._wait = 3.0
+
+
+## RITUAL LOOP (prototypes/ritual_loop, copied by its own project's tools/to_experilab.py) on its machine: nobody
+## playing, it plays by itself; played, a night starts and a step goes off though our world is paused; its own menu;
+## a pad's back button, twice, leaves; its save isn't touched by a test.
+func _ritual_machine_checks(cab, me) -> void:
+	var saves := func() -> String:
+		var all := ""
+		for f in DirAccess.get_files_at("user://ritual_loop") if DirAccess.dir_exists_absolute("user://ritual_loop") else PackedStringArray():
+			all += f + FileAccess.get_file_as_string("user://ritual_loop/" + f)
+		return all
+	var save_before: String = saves.call()
+	var mu = root.get_node("Music")
+	var w = root.get_node("Wallet")
+	var coins: int = w.coins
+	var mouse_was := Input.mouse_mode
+	var idle = cab.game
+	_check("ritual loop machine: its prompt; nobody playing, it plays by itself and only looks", cab.interact_prompt().begins_with("play ritual loop") and cab.wallet.read_only
+		and idle.only_show and idle.demo and idle.save_path == "", [cab.interact_prompt(), idle.only_show, idle.demo])
+	me.global_position = Vector3(0, 0.1, 82)
+	await _frames(3)
+	var far_off: bool = not idle.can_process() and idle.vp.render_target_update_mode == SubViewport.UPDATE_DISABLED
+	me.global_position = cab.global_position + cab.global_basis.z * 2.0 + Vector3.UP * 0.1
+	await _frames(3)
+	_check("ritual loop machine: from the street it costs nothing; inside the arcade its screen runs", far_off and idle.can_process() and idle.vp.render_target_update_mode == SubViewport.UPDATE_ALWAYS, [far_off])
+	cab.interact(me)
+	var in_ok: bool = await _until(func(): return not cab._entering)
+	var g = cab.game
+	var on := func(n: String) -> bool: return g.screen != null and g.screen.get_script().resource_path.ends_with("screens/%s.gd" % n)
+	var title: bool = on.call("title") and not g.only_show
+	await _press(KEY_ENTER)   # NEW NIGHT
+	var told: bool = await _until(func(): return on.call("episode"))
+	for i in 2:   # (the first one shows all of its words at once)
+		if on.call("episode"):
+			await _press(KEY_ENTER)
+			await _frames(2)
+	var map: bool = await _until(func(): return on.call("map"))
+	await _press(KEY_1)   # the first way
+	var fight: bool = await _until(func(): return on.call("fight"))
+	_check("ritual loop machine: E opens its title screen; a new night goes to its map and into a fight, our world paused", in_ok and title and told and map and fight and paused and me.at_machine
+		and g != idle and mu._hush_want == 1.0, [in_ok, title, told, map, fight, paused])
+	if fight:
+		var steps: int = g.screen.f.steps
+		await _press(KEY_SPACE)
+		var stepped: bool = await _until(func(): return g.screen.f.steps == steps + 1 and not g.screen.busy, 600)
+		_check("ritual loop machine: SPACE is a step: the rune goes off and the creature moves", stepped, [steps, g.screen.f.steps])
+	await _press(KEY_ESCAPE)
+	await _frames(2)
+	var menu: bool = g.over != null and g._menu.visible and cab.playing
+	await _press(KEY_ESCAPE)
+	await _frames(2)
+	menu = menu and g.over == null and cab.playing and not cab._leaving and not root.get_node("Pause").is_open
+	_check("ritual loop machine: Esc opens its own menu and closes it again; you're still at the machine", menu and paused, [menu])
+	for down in [true, false, true, false]:   # (its menu, then away)
+		var b := InputEventJoypadButton.new()
+		b.button_index = JOY_BUTTON_B
+		b.pressed = down
+		Input.parse_input_event(b)
+		await process_frame
+		await process_frame
+	var out_ok: bool = await _until(func(): return not cab.playing)
+	_check("ritual loop machine: a pad's back button, twice, leaves: back in the world (unpaused, hurtable, music up, the mouse as before), no coins moved, it plays by itself again, its save not touched by a test",
+		out_ok and not paused and not me.at_machine and mu._hush_want == 0.0 and Input.mouse_mode == mouse_was and cab.wallet.read_only and cab.game.demo and w.coins == coins
+		and saves.call() == save_before, [out_ok, paused, me.at_machine, Input.mouse_mode, mouse_was, saves.call() == save_before])
 
 
 ## A real pull of the mouse on the machine you're playing, between two spots of its game's picture.
