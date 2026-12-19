@@ -361,7 +361,7 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	const r = new Res('FighterDef'), ids = ['side', 'tall', 'back', 'side_next', 'tall_next', 'side_big', 'tall_big', 'behind', 'rush', 'cut', 'after_dash', 'landing', 'floor', 'guard', 'swing_back', 'slip'];
 	r.write('resources/kit/blade/blade.tres', 'res://scripts/kit/fighter_def.gd', ['title = "The Blade"', 'tier = 3', 'max_health = 60.0', 'head_height = 0.0', 'rip_most = 3.0',
 		'subtitle = "It is wearing somebody"', 'about = "A living blade. The body is only what it wears: grey hide, sewn shut with black cord. It moves a little wrong, because the arm pulls the body."',
-		'hurt = "Cuts into its hide only scratch it. Parry it, send a flying cut back into it, or dodge a red swing at the last moment: it\'s open, and your next cut goes deep."', 'phase_text = "Only its first body, for now."', 'death_title = "TRIED ON"',
+		'hurt = "Cuts into its hide only scratch it. Parry it, or send a flying cut back into it: it\'s open, and your next cut goes deep. Dodging only keeps you alive."', 'phase_text = "Only its first body, for now."', 'death_title = "TRIED ON"',
 		'sight_range = 200.0', 'give_up_range = 0.0', 'walk_speed = 14.5', 'turn_speed = 620.0', 'keep_distance = 2.9', 'weight = 6.0', 'blocks_you = true', 'cuts_off = 0.15', 'keeps_up = 1.15', 'gets_ahead = 2.0', 'aims_ahead = 1.0',
 		`moves = Array[${r.e('Script', MOVE)}]([${ids.map(i => r.e('Resource', `res://resources/kit/blade/${i}.tres`)).join(', ')}])`,
 		'unearned_damage = 0.33', 'opens_for = 1.4', 'deep_cut = 9.0', 'deep_cut_heals = 25.0', 'guards_after = 2', 'guard_move = &"guard"', 'guard_answer = &"swing_back"', 'parries_hook = true', `guard_sends = ${r.e('Resource', V('blade_back'))}`,

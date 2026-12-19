@@ -33,7 +33,6 @@ var build := {}
 var soft := false              ## a condition ticking (burning...): no shove, no shake, nothing interrupted
 var crit := false              ## show it as a critical (a reaction: a shatter)
 var parried := false           ## a perfect guard sent it back (the guard says so; what dealt it reads it after)
-var slipped := false           ## a dash at the last moment got you out of it (the dash says so; what dealt it reads it after)
 var moves := 0                 ## what you were doing when it left you (PlayerState flags: in the air, sliding...); 0 = not yours
 var push := 0.0                ## shoves what it hurts away along from_dir, m/s (HitPayload.push; the body applies it, less if heavy)
 var lift := 0.0                ## throws what it hurts up, m/s (HitPayload.lift)

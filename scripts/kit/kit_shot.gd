@@ -574,8 +574,6 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 			var ab: Variant = p.get("abilities")
 			if ab != null and ab.evades(h):   # a dash through it: it goes on (a dodge roll through a bullet)
 				_passed[p] = true
-				if his != null:
-					his.cut_slipped(h)
 				continue
 			var fist := p.get("melee") as Melee
 			if his != null and not h.has("off the blade") and fist != null and fist.sends_back(self):

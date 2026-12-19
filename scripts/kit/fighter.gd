@@ -1092,16 +1092,10 @@ func cut_landed(swing: int) -> void:
 		_touched = true
 
 
-## ...you sent it back...
+## ...or you sent it back.
 func cut_parried(swing: int) -> void:
 	if swing == _swing:
 		_was_parried = true
-
-
-## ...or you dashed through it at the last moment: a red one opens it.
-func cut_slipped(hit: HitInfo) -> void:
-	if hit.slipped and def.opens_for > 0.0 and AttackColors.is_only_dodge(hit.flags) and not _down and not health.is_dead:
-		_down_next = def.opens_for
 
 
 ## You parried its blow (your fist, a perfect guard): it learns that you do (Habits).
@@ -1178,9 +1172,6 @@ func _check_hit(shape: StringName) -> void:
 			parried_by_you()
 		if h.parried and move != null and move.parry_down > 0.0:
 			_down_next = opens_after(move)   # (next tick: not from inside its own swing)
-		if h.slipped and def.opens_for > 0.0 and AttackColors.is_only_dodge(h.flags):   # (a red one, dodged at the last moment: the right answer too)
-			_touched = false
-			_down_next = def.opens_for
 		if _leap.has("free"):   # (it hit you: it bounces off instead of flying on through)
 			FighterLeaps.bounce_off(self)
 		var lost := hp_before - float(p.get("health"))
@@ -1308,7 +1299,7 @@ func parry_hook(at: Vector3) -> bool:
 	return true
 
 
-# You gave its attack the right answer and it lies open: a parry, a red swing dodged at the last moment.
+# You gave its attack the right answer and it lies open: a parry, or a shot of its own sent back on time (a dodge only saves you).
 func _earned_now() -> bool:
 	return _down or situation == &"broken" or situation == &"held"
 

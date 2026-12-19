@@ -1421,3 +1421,5 @@ that flies off it (13 times, 5 of them deaths; a red one is 70 to 75 of your 100
 **User:** "the cuts that fly are different attacks than the melee ones. the sword should not damage me when it sends flying cuts only the flying slice". **Built:** eight of its swings (side, tall, their follow-ups,
 the red two, the cut behind it) hurt only with the slice, once: 15, a red one 30 (up close it was 35, and 70 to 75). The rush, the cut at your dash, the cut at your landing, the swing back and the blade out of the
 floor still hit with the blade. **To find out by playing:** it costs you half as much up close now; if that makes it too easy, the slices' damage is the number to raise.
+**User:** "when i dodge the RED hits, does that leave the boss open?" It did, for a dash at the last moment. **User:** "no the dodges should NOT open it". **Built:** a dodge only saves you (the slow motion and the dash you
+get back stay). Only a guard or punch on time opens it, or a flying cut sent back on time. So a red swing is only there to survive.

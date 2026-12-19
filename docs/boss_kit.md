@@ -491,7 +491,7 @@ up out of the floor ahead of you (jump out). Test: `bladeanswers` proves each hi
 
 All of it is on FighterDef, off for everybody unless set (the first boss has it):
 - **`unearned_damage`** (0.33): a hit while it isn't open only scratches; `scratches_dont_heal`: no rally from it. What you send back at it always counts in full.
-- **`opens_for`** (1.4 s): your parry, or a red swing dodged at the last moment (HitInfo.slipped), opens it: it stops, its cuts in the air and floor stabs are gone.
+- **`opens_for`** (1.4 s): your parry opens it, a shot of its own sent back on time too; a dodge never does (user, 2026-12-19: "no the dodges should NOT open it"): it stops, its cuts in the air and floor stabs are gone.
 - A shot of its own sent back on time opens it too when it hits (Projectile.sent_well: a perfect guard or a punch parry; a guard that was just up, or a slash,
   sends it back but doesn't open it).
 - **`deep_cut`** (9), **`deep_cut_heals`** (25): your first cut or rip into that opening, however slow you are. Then it's up again, each time with another move.
@@ -523,7 +523,7 @@ the healing pick (after trying the switches), what to do with today's bosses and
 MoveDef `pause_after` (only getting back from that move when nothing followed it: from its last `recover` / `chain` key to its end, `Fighter.stops_at`). What follows comes as soon as ever.
 **A swing whose cut flies off the blade** (the first boss, 2026-12-19): a MoveDef with no `hits`, a volley, and an animation that calls both `strike_on` and `shoot` (`Fighter.swings_a_cut`). The blade then
 does nothing to you; only the shot does, once, so it has to leave from its body (the node it's shot from) and sweep out. `strike_on` still gives the swing its sound and trail. The shot knows which swing it
-came off (`KitShot.swing`): it glints as you can parry it (the blade glints if you're close), a punch at the glint works as against a blade, and a red one dodged at the last moment opens it from any distance.
+came off (`KitShot.swing`): it glints as you can parry it (the blade glints if you're close), and a punch at the glint works as against a blade.
 **How fast it attacks** (every kit enemy, since 2026-12-19): FighterDef `attack_speed` (all its attacks: wind-up, blow, getting back; not its running or its rests) and MoveDef `windup`
 (that move's wind-up only: the time you have to read it). The wind-up ends where the animation steps into the blow, leaps, strikes or shoots (`Fighter.winds_until`). Anything that asks
 when a blow falls goes through `Fighter._seconds`, so aiming, the glint and the cut at your landing stay right. Over a move's settings the Lab says how many seconds that is.

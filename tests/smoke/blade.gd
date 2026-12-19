@@ -238,6 +238,9 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
 	var got := {}
 	var seen := []
+	var slips := [0]
+	var slip := func() -> void: slips[0] += 1
+	player.perfect_dodged.connect(slip)
 	var note := func(who, node, left: float) -> void: seen.append([who, node.is_in_group("kit_shots"), left])
 	var events = load("res://scripts/kit/fighters.gd").events   # (not by its name: this file is read before the game's own parts are there)
 	events.glint.connect(note)
@@ -251,6 +254,7 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 				player.velocity = Vector3.ZERO
 				await _frames(30)
 				seen.clear()
+				slips[0] = 0
 				f.force_move(id)
 				var did := false
 				var open := false
@@ -277,16 +281,17 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 						break
 				player.sword.force_guard = false
 				player.velocity = Vector3.ZERO
-				got["%s %.1f m, %s" % [id, d, how]] = {"did": did, "open": open, "lost": player.max_health - player.health, "glints": seen.size(), "on the cut": not seen.is_empty() and seen[0][1]}
+				got["%s %.1f m, %s" % [id, d, how]] = {"did": did, "open": open, "lost": player.max_health - player.health, "last moment": slips[0], "glints": seen.size(), "on the cut": not seen.is_empty() and seen[0][1]}
 				await _hitstop_over()
 				await _crowd_free([f])
 				_clear("kit_shots")
 				await _frames(20)
 	events.glint.disconnect(note)
-	_check("the blade: a swing's cut glints once as you can parry it, close on the blade, far off on the cut itself; a guard or a punch at the glint costs you nothing and opens it; a red one never glints, a late dash through it opens it",
+	player.perfect_dodged.disconnect(slip)
+	_check("the blade: a swing's cut glints once as you can parry it, close on the blade, far off on the cut itself; a guard or a punch at the glint costs you nothing and opens it; a red one never glints, and a dash through it at the last moment saves you but doesn't open it",
 		got.size() == 15 and got.keys().all(func(k: String) -> bool:
 			var g: Dictionary = got[k]
-			return g["did"] and g["open"] and g["lost"] == 0.0 and g["glints"] == (0 if k.contains("dash") else 1) and g["on the cut"] == (k.contains("13.0") and not k.contains("dash"))), got)
+			return g["did"] and g["open"] == not k.contains("dash") and g["last moment"] == int(k.contains("dash")) and g["lost"] == 0.0 and g["glints"] == (0 if k.contains("dash") else 1) and g["on the cut"] == (k.contains("13.0") and not k.contains("dash"))), got)
 
 
 func _string_checks(player, at: Vector3) -> void:
@@ -564,7 +569,7 @@ func _answered(player, at: Vector3, how: String, then: String) -> Dictionary:
 	return {"lost": lost, "started": snappedf(started, 0.01), "did": did, "acted": snappedf(acted, 0.01), "blow": snappedf(blow, 0.01), "landed": snappedf(landed, 0.01), "burned": snappedf(burned, 0.01)}
 
 
-## Only the right answer hurts it: cuts you didn't earn scratch; a parry or a last-moment dodge of a red swing opens it, and the next cut
+## Only the right answer hurts it: cuts you didn't earn scratch; a parry opens it (a dodge never), and the next cut
 ## goes deep. Keep cutting and it parries you; its answer can be parried.
 func _earned_checks(player) -> void:
 	var inv: bool = player.invulnerable
@@ -610,8 +615,11 @@ func _earned_checks(player) -> void:
 		opened and for_s > 1.0 and clean and deep >= 9.0 and healed >= 24.0 and second < 1.5, [opened, for_s, clean, deep, healed, second])
 	await _crowd_free([f])
 
-	# Every swing you can parry opens it; a red one, dodged at the last moment, too. Dodged early it doesn't.
+	# Every swing you can parry opens it. A dodge never does, not a red one at the last moment either.
 	var opens := {}
+	var perfect := [0]
+	var dodged := func() -> void: perfect[0] += 1
+	player.perfect_dodged.connect(dodged)
 	for id: StringName in [&"tall", &"back", &"side_next", &"tall_next", &"behind", &"swing_back"]:
 		f = await _beast_at(player, BLADE_BOSS, at, 3.2)
 		_just_this(f, id)
@@ -639,8 +647,9 @@ func _earned_checks(player) -> void:
 		player.velocity = Vector3.ZERO
 		await _frames(60)
 		await _crowd_free([f])
-	_check("the blade: every swing you can parry opens it when you do; a red one dodged at the last moment too, not one dodged early",
-		opens.keys().all(func(k) -> bool: return opens[k] == not String(k).ends_with("early")), opens)
+	player.perfect_dodged.disconnect(dodged)
+	_check("the blade: every swing you can parry opens it when you do; dodging never does, not a red one at the last moment either (both of those were last-moment dodges)",
+		opens.keys().all(func(k) -> bool: return opens[k] == not String(k).contains("dodged")) and perfect[0] == 2, [opens, perfect[0]])
 
 	# Two cuts it didn't have to take: its guard comes up. It catches the next one and swings back; parry that and it's open.
 	f = await _beast_at(player, BLADE_BOSS, at, 2.6)
