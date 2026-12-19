@@ -1425,3 +1425,7 @@ floor still hit with the blade. **To find out by playing:** it costs you half as
 get back stay). Only a guard or punch on time opens it, or a flying cut sent back on time. So a red swing is only there to survive.
 **User:** "i want him to do more damage", then "Yes, build it" to these numbers. **Built:** by colour: white slices 25 (were 15; the flying cut from far off was 25 already), white blade hits 30 (the rush 25, at your dash 20,
 at your landing 22, the swing back 20), red ones 50 (were 30). Of your 100: four white hits or two red ones. Your own shot sent back stays 8. **To watch:** in a string a hit comes every half second, so freezing kills you in about two.
+**User (2026-12-19):** "we must start finishing phase 1 and start with phase 2 (i think i remember more stuff about phase 1, like slices on the surfaces and stuff, etc etc)". That was the wounds (a cut that misses stays
+where it lands, beats, then bursts), left open then: "i m still not sure about the wounds eh". **Still missing from phase 1's plan:** the line, the cage, the big cut, the ending (it cuts a circle in the floor and you fall), the wardrobe hall.
+**Claude's pick (nothing agreed):** the wounds and the line become one thing. A red tall slice that misses you leaves a slit along the floor and up the wall; about a second later the blade comes up through all of it, once.
+Then it's only a dark scar. The scars stay, and at the end the cut floor gives way: that's the fall into phase 2.
