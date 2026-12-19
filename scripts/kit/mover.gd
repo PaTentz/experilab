@@ -52,12 +52,12 @@ func walks() -> bool:
 	return false
 
 
-## It can do nothing from where it is: somewhere else next (ClimbMover).
+## It can do nothing from where it is: somewhere else next (DoorMover).
 func leave(_f: CharacterBody3D) -> void:
 	pass
 
 
-## Is it where it can attack from? (One that climbs first gets to its wall: ClimbMover.)
+## Is it where it can attack from? (One that lives in doors first gets to one: DoorMover.)
 func settled(_f: CharacterBody3D) -> bool:
 	return true
 

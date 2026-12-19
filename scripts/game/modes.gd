@@ -12,8 +12,9 @@ extends RefCounted
 const ARENA := 1
 ## Retired ids, never reused: 6 was CIRCUIT (removed 2026-12-09; VERTIGO has all of it); 0, 2-5
 ## and 8-11 were the old bosses (BONK, SPINDL, MOLTO, GLOOP, PIQUE, DROMO, MURMUR, ARGOSY,
-## SHRIKE), moved to legacy/ on 2026-12-13 (the user: every old boss and enemy replaced by the kit).
-const RETIRED: Array[int] = [0, 2, 3, 4, 5, 6, 8, 9, 10, 11]
+## SHRIKE), moved to legacy/ on 2026-12-13 (the user: every old boss and enemy replaced by the kit);
+## 26 was the KNOT (removed 2026-12-19, the user: "REMOVE knot").
+const RETIRED: Array[int] = [0, 2, 3, 4, 5, 6, 8, 9, 10, 11, 26]
 const VERTIGO := 7
 const DUMMY := 12   ## the Fight Kit's test fight (no door in VERTIGO)
 const GUNNER := 13  ## the Fight Kit's projectile test fight (no door in VERTIGO)
@@ -28,7 +29,6 @@ const HIDE := 22  ## the Hide: it comes while you look somewhere else (no door i
 const THROAT := 23  ## THE THROAT: the dark level you climb, out of the Pit (no door in VERTIGO yet)
 const CHOIR := 24  ## the Choir: glass bells that take turns singing at you (no door in VERTIGO yet)
 const WITNESS := 25  ## the Witness: gold rings full of eyes, and the gaze that burns you (no door in VERTIGO yet)
-const KNOT := 26  ## the Knot: nothing but legs, on walls and ceilings, pulling threads across your way (no door in VERTIGO yet)
 const DEEPMOUTH := 27  ## the Deepmouth: a well that walks and throws egg sacks ahead of you (no door in VERTIGO yet)
 const KNOCK := 28  ## the Knock: a door in whatever surface you're about to pass, and an arm out of it (no door in VERTIGO yet)
 const BLADE := 29  ## the first boss, its first body only: one string, one flying cut, a plain round room (its door: VERTIGO's plaza, for the time being)
@@ -49,7 +49,6 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/hide.tres"),
 	preload("res://resources/modes/choir.tres"),
 	preload("res://resources/modes/witness.tres"),
-	preload("res://resources/modes/knot.tres"),
 	preload("res://resources/modes/deepmouth.tres"),
 	preload("res://resources/modes/knock.tres"),
 	preload("res://resources/modes/blade.tres"),

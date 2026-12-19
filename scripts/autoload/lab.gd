@@ -1460,6 +1460,8 @@ func reset_entry(entry: String) -> void:
 func _ensure_tabs(all := false) -> void:
 	if _tabs == null or not (is_open or all):
 		return
+	if kit != null and kit.stale:   # (enemies came and went while it was closed)
+		kit.bind_fight()
 	if _tabs_dirty:
 		_rebuild_tabs()
 	if all:

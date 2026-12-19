@@ -116,7 +116,6 @@ func _sections() -> Array:
 		["hide", func() -> void: await _hide_checks(_p())],
 		["choir", func() -> void: await _choir_checks(_p())],
 		["witness", func() -> void: await _witness_checks(_p())],
-		["knot", func() -> void: await _knot_checks(_p())],
 		["deepmouth", func() -> void: await _deepmouth_checks(_p())],
 		["knockdoor", func() -> void: await _knockdoor_checks(_p())],
 		["blade", func() -> void: await _blade_checks(_p())],

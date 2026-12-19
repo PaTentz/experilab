@@ -13,7 +13,6 @@ extends CharacterBody3D
 ##   BodyPart  nodes anywhere under it: heads, weak spots, armour, parts that break
 ##   Tether    a cord to another fighter of its side (none = no cord)
 ##   Gaze      a light it looks for you with, and a beam that burns (none = it just sees)
-##   Spinner   the threads it pulls across your way (none = it spins none)
 ##
 ## The loop: it notices you, walks to its distance, picks a move (MovePicker). The move's
 ## animation does the timing: its method track calls tell() (the wind-up starts: its sound),
@@ -92,7 +91,6 @@ var reflexes: Reflexes        ## (null: no reflexes)
 var feel: FighterFeel         ## (null: no hit-stop, flash, flinches, entrance or death moment)
 var tether: Tether            ## (null: no cord to another one)
 var gaze: Gaze                ## (null: it sees like anyone; else it only finds you with its light)
-var spinner: Spinner          ## (null: it spins no threads)
 var habits := Habits.new()    ## how you fight it
 var parts: Array[BodyPart] = []
 var target: Node3D            ## who it fights (you)
@@ -184,7 +182,6 @@ func _ready() -> void:
 	feel = get_node_or_null("Feel") as FighterFeel
 	tether = get_node_or_null("Tether") as Tether
 	gaze = get_node_or_null("Gaze") as Gaze
-	spinner = get_node_or_null("Spinner") as Spinner
 	_warm_shots()
 	_warm_sounds()   # (after its feel and its cord: their sounds too, how it dies among them)
 	BodyCutter.warm(self)   # (so a blade can cut it in two without a stutter)
@@ -2216,6 +2213,7 @@ static func get_ready(scene: PackedScene, with_def: FighterDef = null) -> void:
 	for m in f.find_children("*", "MeshInstance3D", true, false):
 		if (m as MeshInstance3D).mesh != null:   # (FighterFeel needs them: read from the graphics card once)
 			(m as MeshInstance3D).mesh.get_faces()
+	BodyCutter.warm(f)
 	f.free()
 
 
@@ -2423,7 +2421,7 @@ static func _burst_parts(out: Array, as_: String, look: BurstLook) -> void:
 
 func lab_parts() -> Array:
 	var out := []
-	for pair: Array in [["feel", feel], ["posture", posture], ["reflexes", reflexes], ["movement", _mover], ["cord", tether], ["gaze", gaze], ["thread", spinner]]:
+	for pair: Array in [["feel", feel], ["posture", posture], ["reflexes", reflexes], ["movement", _mover], ["cord", tether], ["gaze", gaze]]:
 		if pair[1] != null:
 			out.append(pair)
 	for l in find_children("*", "StateLight", false, false):   # (the light that says what it's doing: its colours)

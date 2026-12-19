@@ -74,7 +74,6 @@
 [ext_resource type="PackedScene" path="res://scenes/parts/torn_skin.tscn" id="72"]
 [ext_resource type="PackedScene" path="res://scenes/zones/fall_line.tscn" id="73"]
 [ext_resource type="PackedScene" path="res://scenes/kit/witness.tscn" id="75"]
-[ext_resource type="PackedScene" path="res://scenes/kit/knot.tscn" id="knot"]
 [ext_resource type="PackedScene" path="res://scenes/kit/deepmouth.tscn" id="deepmouth"]
 [ext_resource type="PackedScene" path="res://scenes/kit/knock.tscn" id="knock"]
 
@@ -308,21 +307,6 @@ count = 2
 script = ExtResource("51")
 fighter = ExtResource("knock")
 count = 1
-
-[sub_resource type="Resource" id="knotHall"]
-script = ExtResource("51")
-fighter = ExtResource("knot")
-count = 1
-
-[sub_resource type="Resource" id="knotWell"]
-script = ExtResource("51")
-fighter = ExtResource("knot")
-count = 2
-
-[sub_resource type="Resource" id="knotCathedral"]
-script = ExtResource("51")
-fighter = ExtResource("knot")
-count = 2
 
 [sub_resource type="Resource" id="witnessWell"]
 script = ExtResource("51")
@@ -4482,17 +4466,6 @@ slot = "air"
 [node name="Round" type="Path3D" parent="HallSkins"]
 curve = SubResource("HallRoundHigh")
 
-[node name="HallKnot" parent="." instance=ExtResource("53")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 0.1, -24.2)
-pack = Array[ExtResource("51")]([SubResource("knotHall")])
-trigger = 0
-unseen_range = 12
-per_tick = 1
-
-[node name="Spot1" parent="HallKnot" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10.9, 0)
-slot = "air"
-
 [node name="HallKnock" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.1, -26)
 pack = Array[ExtResource("51")]([SubResource("knockHall")])
@@ -4555,21 +4528,6 @@ slot = "air"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 7)
 slot = "air"
 
-[node name="WellKnots" parent="." instance=ExtResource("53")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 16, -186)
-pack = Array[ExtResource("51")]([SubResource("knotWell")])
-trigger = 0
-unseen_range = 12
-per_tick = 1
-
-[node name="Spot1" parent="WellKnots" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -14.6)
-slot = "air"
-
-[node name="Spot2" parent="WellKnots" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.4, 10.1, -0.4)
-slot = "air"
-
 [node name="WellWitness" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -186)
 pack = Array[ExtResource("51")]([SubResource("witnessWell")])
@@ -4591,7 +4549,7 @@ wins_with = "cathedral_won"
 
 [node name="Living here" parent="Cathedral fight" instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-pack = Array[ExtResource("51")]([SubResource("pack19"), SubResource("pack20"), SubResource("pack21"), SubResource("pack22"), SubResource("witnessCathedral"), SubResource("knotCathedral"), SubResource("deepCathedral"), SubResource("knockCathedral")])
+pack = Array[ExtResource("51")]([SubResource("pack19"), SubResource("pack20"), SubResource("pack21"), SubResource("pack22"), SubResource("witnessCathedral"), SubResource("deepCathedral"), SubResource("knockCathedral")])
 trigger = 2
 per_tick = 1
 keep_off = 18

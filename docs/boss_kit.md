@@ -379,12 +379,6 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
   light finds you (`searches`; off = it sees like anyone). A move whose hit names the shape "Beam" burns with it: thin red rays while it winds
   up, where you'll be `ahead` seconds later, then the beam, turning after you at most at `chase_speed`. Who it catches is told to every enemy
   within `tells_within` metres. HitDef `again_after`: a hit that stays on hits again every so many seconds (0 = once).
-- **ClimbMover** (the fighter's Mover): it walks on walls, ceilings and floors, over every edge, and throws itself across when the way is longer
-  than `throws_from`. In a fight it takes a place on a wall or a ceiling that sees you, and attacks from there. Down, it falls. An EnemySpot
-  for one goes about 2 m out from a wall.
-- **Spinner** (a node under a fighter, named "Spinner") and **Tripline**: a move whose hit names the shape "Thread" pulls one across the way
-  you're going, `ahead` seconds on: from wall to wall, or on spikes. Loose (`loose` seconds, harmless), then tight. Any hit of yours cuts it;
-  cut while it's held, the fighter falls open for `falls_for` seconds.
 - **What hatches** (ShotDef, group "Hatching"): `hatches` (a fighter's scene), `hatch_count`, `hatch_most` (alive at once for each one that throws),
   `hatch_dies_with_it`. `Brood` keeps who came out of whom. They don't count for the fight being won. Their settings are in the Lab with none alive.
 - **An enemy's shot can be shot** (ShotDef `shoot_size` over 0): it bursts in the air (`bursts`). `back_straight`: sent back, it flies straight, not in its lob.
@@ -404,7 +398,12 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
   landing in line with it, or walkers can't get over the corner.
 - **Sounds are built ahead** (`Sfx.warm`, on other threads, when the first of a kind appears). Built as they first played, they were a
   hitch of up to 25 ms.
-- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `choir`, `witness`, `knot`, `deepmouth`, `knockdoor`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
+  A sound is kept by what it's made of, so a fight loaded again doesn't build it again.
+- **A sword kill is cut on other threads** (`BodyCutter.Work`): a copy of the body stands there for a frame or two meanwhile. Not as hurried
+  tasks: drawing waits for those.
+- **The Lab's enemy tabs** (`LabKitTabs`) aren't built anew in a fight: a kind whose last one died is set aside, a new kind adds its own, and
+  opening the Lab builds them in order.
+- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `choir`, `witness`, `deepmouth`, `knockdoor`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
 
 **The Pit, cut out of rock (2026-12-16).** Same floors, ramps, pads and heights; the walls are one Whole ("Rock", baked into
 assets/models/levels/pit_rock.res: move a piece, Bake again). Bays, buttresses, a broken corner with daylight, passages under

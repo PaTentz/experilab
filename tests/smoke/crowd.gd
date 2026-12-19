@@ -62,7 +62,7 @@ func _crowd_checks(player) -> void:
 	await _frames(2)
 	var listed: int = FS.all().filter(func(f) -> bool: return fs.has(f)).size()
 	var found: int = FS.near(home + Vector3(0, 0, -30), 5.0).size()
-	var rebuilds: int = lab.kit.rebuilds - rebuilds0   # (the first of a new kind: one rebuild; the rest join it)
+	var rebuilds: int = lab.kit.rebuilds - rebuilds0   # (a new kind only adds its own tabs: the others' are never built again in a fight)
 	lab.set_value("Crowd Dummy", "corpse_time", 2.5)   # (the Lab's number for its kind reaches a newcomer too)
 	var extra: Array = await _crowd(1, home + Vector3(0, 0, -36), 0.0, def)
 	await _frames(2)
@@ -76,8 +76,8 @@ func _crowd_checks(player) -> void:
 	var gone: int = FS.all().filter(func(f) -> bool: return f.def == def).size()
 	FS.events.joined.disconnect(on_join)
 	FS.events.left.disconnect(on_left)
-	_check("crowd: every fighter is on one list as it comes (5 + 1 joined), near() finds them, it leaves the list when freed; a new one of a kind joins the Lab's tabs without rebuilding them (one rebuild for the new kind, none after) and gets the Lab's numbers (corpse time 2.5, then back to its own 1)",
-		listed == 5 and found == 5 and joined[0] == 6 and left[0] == 1 and gone == 5 and not stale and rebuilds == 1 and rebuilds_after == 1
+	_check("crowd: every fighter is on one list as it comes (5 + 1 joined), near() finds them, it leaves the list when freed; a new one of a kind joins the Lab's tabs without rebuilding them (none for a new kind either) and gets the Lab's numbers (corpse time 2.5, then back to its own 1)",
+		listed == 5 and found == 5 and joined[0] == 6 and left[0] == 1 and gone == 5 and not stale and rebuilds == 0 and rebuilds_after == 0
 		and is_equal_approx(lab_on_new, 2.5) and is_equal_approx(back_own, 1.0),
 		[listed, found, joined[0], left[0], gone, stale, rebuilds, rebuilds_after, lab_on_new, back_own])
 
@@ -152,6 +152,27 @@ func _crowd_checks(player) -> void:
 	_check("crowd live: five dummies round you attack (%d frames of attacks) but never more than 3 tickets at once (most: %d), and some wait their turn" % [attacked, most],
 		most <= 3 and most >= 2 and waited and attacked > 0, [most, waited, attacked])
 	await _crowd_free(fs)
+
+	# The last of its kind gone, then another one: nothing is built anew while the Lab is closed (it stopped the game for 30 to 45 ms),
+	# and the newcomer has the Lab's numbers. Opened, the Lab shows what's there now.
+	var built0: int = lab.kit.rebuilds
+	lab.set_value("Crowd Dummy", "corpse_time", null)
+	var none_left: bool = not lab._sections.has("Crowd Dummy")
+	lab._overrides["Crowd Dummy"] = {"corpse_time": 2.5}
+	var back: Array = await _crowd(1, home + Vector3(0, 0, -30), 0.0, def)
+	await _frames(2)
+	var back_time: float = back[0].corpse_time
+	lab.set_value("Crowd Dummy", "corpse_time", null)
+	var back_now: float = back[0].corpse_time
+	var none_built: bool = lab.kit.rebuilds == built0
+	lab._set_open(true)
+	var once: int = lab.kit.rebuilds - built0
+	var shown: bool = lab._sections.has("Crowd Dummy") and lab._sections["Crowd Dummy"]["objects"] == back and lab._section_order.count("Crowd Dummy: stats") == 1
+	lab._set_open(false)
+	await _crowd_free(back)
+	_check("crowd: the last of a kind goes and another comes: the Lab's tabs aren't built anew until it's opened, and the newcomer has its numbers",
+		none_left and is_equal_approx(back_time, 2.5) and is_equal_approx(back_now, 1.0) and none_built and once == 1 and shown,
+		[none_left, back_time, back_now, none_built, once, shown])
 	await _hitstop_over()
 
 	# The pack: one notices you, the idle ones within 12 m come too; one 20 m off doesn't.

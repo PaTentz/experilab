@@ -39,6 +39,7 @@ var _bound_run: Node
 var _sound_vol := {}     ## per-sound volume (0 = muted), shown in the Lab under each category
 var _sound_pitch := {}   ## per-sound pitch
 var _def_streams := {}   ## SoundDef instance id -> its synthesized recipe (fight kit sounds)
+var _built := {}         ## a recipe -> its sound: the same one loaded again (a fight tried again, another place) is not built again
 
 
 func _ready() -> void:
@@ -116,12 +117,7 @@ func play_def(d: SoundDef, at: Variant = null, gain := 1.0, pitch := 1.0) -> voi
 	if stream == null:
 		var key := d.get_instance_id()
 		if not _def_streams.has(key):
-			if _making.has(key):   # (begun ahead: at worst its last bit is waited for)
-				WorkerThreadPool.wait_for_task_completion(_making[key][0])
-				_def_streams[key] = _making[key][1][0]
-				_making.erase(key)
-			else:
-				_def_streams[key] = _build(_spec_of(d))
+			_def_streams[key] = _built_from(_spec_of(d))
 		stream = _def_streams[key]
 	var vol := volume * gain * d.volume * boss_volume
 	if vol <= 0.001:
@@ -237,7 +233,18 @@ static func _spec_of(d: SoundDef) -> Array:
 	return spec
 
 
-var _making := {}   ## SoundDef instance id -> [its task, [the sound, once made]]: being built ahead (warm)
+# A recipe's sound: the one already built, or built now.
+func _built_from(spec: Array) -> AudioStream:
+	if _making.has(spec):   # (begun ahead: at worst its last bit is waited for)
+		WorkerThreadPool.wait_for_task_completion(_making[spec][0])
+		_built[spec] = _making[spec][1][0]
+		_making.erase(spec)
+	elif not _built.has(spec):
+		_built[spec] = _build(spec)
+	return _built[spec]
+
+
+var _making := {}   ## a recipe -> [its task, [the sound, once made]]: being built ahead (warm)
 
 
 ## Everything `o` can sound like starts being built now, on other threads (building one takes up to 25 ms:
@@ -248,12 +255,13 @@ func warm(o: Object, deep := 3, seen := {}) -> void:
 	seen[o] = true
 	if o is SoundDef:
 		var d := o as SoundDef
-		var key := d.get_instance_id()
-		if d.file != null or d.layers.is_empty() or _def_streams.has(key) or _making.has(key):
+		if d.file != null or d.layers.is_empty():
 			return
 		var spec := _spec_of(d)
+		if _built.has(spec) or _making.has(spec):
+			return
 		var made := [null]
-		_making[key] = [WorkerThreadPool.add_task(func() -> void: made[0] = _build(spec)), made]
+		_making[spec] = [WorkerThreadPool.add_task(func() -> void: made[0] = _build(spec)), made]
 		return
 	if deep <= 0:
 		return
@@ -267,8 +275,8 @@ func warm(o: Object, deep := 3, seen := {}) -> void:
 
 
 func _exit_tree() -> void:
-	for key: int in _making:
-		WorkerThreadPool.wait_for_task_completion(_making[key][0])
+	for spec: Array in _making:
+		WorkerThreadPool.wait_for_task_completion(_making[spec][0])
 	_making.clear()
 
 

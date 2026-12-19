@@ -354,6 +354,7 @@ func _hasp_checks(player) -> void:
 	var halves := func() -> Array: return fx.world().get_children().filter(func(c: Node) -> bool: return c is RigidBody3D and c.mass == 5.0 and not c.is_queued_for_deletion())
 	var dies = load("res://resources/fx/kills/hasp.tres")   # (how a Hasp dies, its own)
 	var cuts := {}
+	var never_gone := false
 	for on: bool in [true, false]:
 		dies.cut.enabled = on
 		f = await _hasp_at(player, at, 2.2)
@@ -363,6 +364,11 @@ func _hasp_checks(player) -> void:
 		player.sword.slash()
 		await _until(func() -> bool: return f.health.is_dead, 60)
 		await _until(func() -> bool: return not f.get_node("Body").visible, 60)
+		if on:   # (the cut is worked out on other threads: a copy of the body stands there meanwhile, never nothing)
+			var Work = load("res://scripts/fx/body_cutter.gd").Work
+			var copies: Array = fx.world().get_children().filter(func(c: Node) -> bool: return c.get_script() == Work and c.visible)
+			never_gone = not halves.call().is_empty() or (copies.size() == 1 and copies[0].get_child_count() >= 9)
+			await _until(func() -> bool: return not halves.call().is_empty(), 600)
 		var bodies: Array = halves.call()
 		var astray := 0   # (corners of a half on the wrong side of the cut)
 		var above := 0
@@ -396,8 +402,8 @@ func _hasp_checks(player) -> void:
 		await _crowd_free([f])
 	dies.cut.enabled = true
 	_check("clean cut: killed by the sword it falls in two along the slash, each half whole on its own side, its inside closed, no burst; gone later; switched off it bursts",
-		cuts[true].dead and cuts[true].n >= 2 and cuts[true].over >= 1 and cuts[true].over < cuts[true].n and cuts[true].astray == 0 and cuts[true].faces >= 2
-		and cuts[true].fell and cuts[true].burst <= 0 and cuts["left"] == 0 and cuts[false].dead and cuts[false].n == 0 and cuts[false].burst == 9, cuts)
+		never_gone and cuts[true].dead and cuts[true].n >= 2 and cuts[true].over >= 1 and cuts[true].over < cuts[true].n and cuts[true].astray == 0 and cuts[true].faces >= 2
+		and cuts[true].fell and cuts[true].burst <= 0 and cuts["left"] == 0 and cuts[false].dead and cuts[false].n == 0 and cuts[false].burst == 9, [never_gone, cuts])
 	await _frames(150)
 	await _hold_weapon(player, held)
 

@@ -260,8 +260,7 @@ func _kit_fighter_data_checks() -> void:
 						on_shapes.append(StringName(a.method_track_get_params(t, k)[0]))
 			var hit_shapes: Array = m.hits.map(func(h) -> StringName: return h.shape)
 			for s: StringName in on_shapes:
-				var spins: bool = s == &"Thread" and f.has_node("Spinner")   # (what hits is the thread it spits)
-				if (not shapes.has(s) and not spins) or not hit_shapes.has(s):
+				if not shapes.has(s) or not hit_shapes.has(s):
 					bad.append([n, m.id, "strike_on %s: no such HitShape or no hit for it" % s])
 			if not calls.has(&"tell") or not calls.has(&"recover"):
 				bad.append([n, m.id, "needs tell and recover", calls.keys()])

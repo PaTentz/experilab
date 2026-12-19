@@ -9,7 +9,6 @@ const UNDERTAKER := "res://scenes/kit/undertaker.tscn"
 const HIDE := "res://scenes/kit/hide.tscn"
 const CHOIR := "res://scenes/kit/choir.tscn"
 const WITNESS := "res://scenes/kit/witness.tscn"
-const KNOT := "res://scenes/kit/knot.tscn"
 const DEEPMOUTH := "res://scenes/kit/deepmouth.tscn"
 const KNOCKDOOR := "res://scenes/kit/knock.tscn"
 
@@ -471,144 +470,6 @@ func _witness_checks(player) -> void:
 	player.invulnerable = inv
 
 
-## Runs at the Knot's thread at `speed` along -Z until past it: [damage taken, speed lost]. `how`: "run", "slide", "jump".
-func _into_thread(player, f, at: Vector3, speed: float, how: String) -> Array:
-	f.cancel_move()
-	for l in get_nodes_in_group("triplines"):
-		l.free()
-	f.place_at(at + Vector3(0, 7, -30))
-	player.health = player.max_health
-	_put(player, at + Vector3(0, 0.1, 10))
-	player.velocity = Vector3(0, 0, -12)
-	f.force_move(&"thread")
-	if not await _until(func() -> bool: return f.spinner.line != null, 120):
-		return [-1.0, 0.0]
-	var l = f.spinner.line
-	var z: float = l.points[1].z
-	_put(player, Vector3(at.x, at.y + 0.1, z + 12.0))
-	await _until(func() -> bool: return not is_instance_valid(l) or l.state == 2, 120)
-	player.health = player.max_health
-	var slow := 0.0
-	var gone := 12.0
-	var feet := 0.1
-	while gone > -4.0:
-		gone -= speed / 60.0
-		feet = maxf(2.6 - absf(gone) * 0.4, 0.1) if how == "jump" else 0.1
-		if how == "slide":
-			Input.action_press("slide")
-		player.global_position = Vector3(at.x, at.y + feet, z + gone)
-		player.velocity = Vector3(0, 0, -speed)
-		var hp: float = player.health
-		await physics_frame
-		if player.health < hp:
-			slow = maxf(slow, speed - Vector3(player.velocity.x, 0, player.velocity.z).length())
-	Input.action_release("slide")
-	return [snappedf(player.max_health - player.health, 0.1), snappedf(slow, 0.1)]
-
-
-func _knot_checks(player) -> void:
-	var inv: bool = player.invulnerable
-	var was_at: Vector3 = player.global_position
-	var full: float = player.max_health
-	var at := Vector3(0, 300, 1700)
-	var boxes := [_test_box(at + Vector3(0, -0.5, 0), Vector3(120, 1, 120)), _test_box(at + Vector3(0, 15, -40), Vector3(120, 32, 2)), _test_box(at + Vector3(0, 30.5, 0), Vector3(120, 1, 120))]
-	player.invulnerable = true
-	# It gets up its walls: left on the floor, it's on a wall or the ceiling before it spits anything.
-	var f = await _beast_at(player, KNOT, at + Vector3(6, 1.5, -24), 14.0)
-	_put(player, at + Vector3(0, 0.1, -12))
-	var spat_at := []
-	f.spinner.spun.connect(func(_l) -> void: spat_at.append([snappedf(f.global_position.y - at.y, 0.1), snappedf(f._mover.normal.y, 0.1)]))
-	var began: float = f.global_position.y - at.y
-	f.brain_on = true
-	f.notice_if_idle()
-	await _until(func() -> bool: return spat_at.size() >= 2, 1200)
-	_check("knot: it climbs: from the floor to a wall or the ceiling before it spits its thread",
-		began < 2.5 and spat_at.size() >= 2 and spat_at.all(func(a: Array) -> bool: return a[0] > 3.0 and a[1] < 0.6), [began, spat_at])
-	f.brain_on = false
-	f.cancel_move()
-	await _frames(3)
-
-	# Its thread: loose it does nothing; tight it cuts, worse the faster you are, and never slows you. Under it, over it: nothing.
-	player.invulnerable = false
-	player.max_health = 1000.0
-	player.health = 1000.0
-	for o in get_nodes_in_group("triplines"):   # (the ones it spun climbing)
-		o.free()
-	f.force_move(&"thread")
-	await _until(func() -> bool: return f.spinner.line != null and f.spinner.line.state == 1, 200)
-	var l = f.spinner.line
-	var early := -1.0
-	if l != null:
-		_put(player, l.points[1].lerp(l.points[2], 0.5) - Vector3(0, 1.1, 0))
-		await _frames(12)
-		early = player.max_health - player.health if l.state == 1 else -2.0
-	var ran: Array = await _into_thread(player, f, at, 30.0, "run")
-	var walked: Array = await _into_thread(player, f, at, 8.0, "run")
-	var slid: Array = await _into_thread(player, f, at, 20.0, "slide")
-	var over: Array = await _into_thread(player, f, at, 20.0, "jump")
-	_check("knot: its thread does nothing while it's loose; tight it cuts, worse the faster you run, and never slows you; slide under it or jump it and it doesn't",
-		early == 0.0 and ran[0] == 30.0 and walked[0] > 5.0 and walked[0] < 18.0 and ran[1] <= 0.0 and walked[1] <= 0.0 and slid[0] == 0.0 and over[0] == 0.0, [early, ran, walked, slid, over])
-	player.invulnerable = true
-
-	# Shot through while it's holding it: it falls off its wall and lies open (double). Cut once it has let go: only the thread's gone.
-	await _hold_weapon(player, 0)
-	var ends := {}
-	for held: bool in [true, false]:
-		f.cancel_move()
-		for o in get_nodes_in_group("triplines"):
-			o.free()
-		f.place_at(at + Vector3(0, 9, -37.4))
-		_put(player, at + Vector3(0, 0.1, 10))
-		f.force_move(&"thread")
-		await _until(func() -> bool: return f.spinner.line != null and f.spinner.line.state == 2, 300)
-		l = f.spinner.line
-		if not held:
-			await _until(func() -> bool: return f.spinner.line == null, 400)
-			await _frames(5)
-		if l == null or not is_instance_valid(l):
-			continue
-		var mid: Vector3 = l.points[1].lerp(l.points[2], 0.4)
-		_put(player, mid + Vector3(0, -1.1, 9))
-		_aim_at(player, mid)
-		await _frames(3)
-		_aim_at(player, mid)
-		await _frames(1)
-		var high: float = f.global_position.y - at.y
-		player.gun.shoot()
-		await _frames(8)
-		var cut: bool = not is_instance_valid(l) or l.state == 3
-		var down: bool = f.is_down()
-		await _frames(70)
-		f.health.health = 1.0
-		_combat().strike(f, &"hit", 0.25, f.get_node("Body/Rig/Ball").global_position)
-		ends[held] = [cut, down, snappedf(high, 0.1), snappedf(f.global_position.y - at.y, 0.1), snappedf(1.0 - f.health.health, 0.001)]
-	_check("knot: shoot its thread while it holds it and it falls off its wall and lies there open (double damage); once it has let go of it, only the thread is gone",
-		ends.has(true) and ends.has(false) and ends[true][0] and ends[true][1] and ends[true][2] > 6.0 and ends[true][3] < 3.0 and ends[true][4] == 0.5
-		and ends[false][0] and not ends[false][1] and ends[false][3] > 6.0 and ends[false][4] == 0.25, ends)
-
-	# Dead: its legs and the knot come apart and melt. A switch.
-	var world = root.get_node("Fx").world()
-	var left := func() -> Array: return world.get_children().filter(func(n: Node) -> bool: return n.get_script() != null and n.get_script().resource_path.ends_with("knot_remains.gd"))
-	f.get_node("Body/Rig").lies_for = 1.5
-	f.health.take_damage(9999.0, f.global_position, false)
-	await _frames(5)
-	var lies: int = left.call().size()
-	var gone: bool = await _until(func() -> bool: return left.call().is_empty(), 400)
-	var kept = _spawn_fighter(at + Vector3(0, 9, -37), {}, KNOT)
-	await _frames(3)
-	kept.get_node("Body/Rig").falls = false
-	kept.health.take_damage(9999.0, kept.global_position, false)
-	await _frames(5)
-	_check("knot: dead, it comes apart and melts away; switched off, nothing is left lying", lies == 1 and gone and left.call().is_empty(), [lies, gone])
-	await _crowd_free([f, kept].filter(func(b) -> bool: return is_instance_valid(b)))
-	for b in boxes:
-		b.queue_free()
-	player.max_health = full
-	player.health = full
-	_put(player, was_at)
-	player.invulnerable = inv
-
-
 func _ray_at_parts(from: Vector3, to: Vector3, player) -> PhysicsRayQueryParameters3D:
 	var q := PhysicsRayQueryParameters3D.create(from, from + (to - from) * 1.5, 1 | 64, [player.get_rid()])
 	q.collide_with_areas = true
@@ -954,7 +815,6 @@ func _skinless_mode_checks() -> void:
 	await _pack_mode_checks(22, "hide", 3, 3)
 	await _pack_mode_checks(24, "choir", 5, 2)   # (one letting go as the next fills)
 	await _pack_mode_checks(25, "witness", 2, 2)
-	await _pack_mode_checks(26, "knot", 2, 2)
 	await _pack_mode_checks(27, "deepmouth", 2, 2)
 	await _pack_mode_checks(28, "knock", 2, 2)
 
@@ -984,11 +844,16 @@ func _part_settings_checks() -> void:
 	var late := []
 	for m in f.def.moves:
 		for d in [m.tell, m.swing]:
-			if d != null and d.file == null and not d.layers.is_empty() and not sfx._making.has(d.get_instance_id()) and not sfx._def_streams.has(d.get_instance_id()):
+			if d != null and d.file == null and not d.layers.is_empty() and not sfx._making.has(sfx._spec_of(d)) and not sfx._built.has(sfx._spec_of(d)):
 				late.append(m.id)
 	var one = f.def.moves[0].tell
 	sfx.play_def(one, f.global_position)
 	_check("enemy sounds: being built as it appears; played, it is there", late.is_empty() and sfx._def_streams[one.get_instance_id()] is AudioStreamWAV and sfx._def_streams[one.get_instance_id()].data.size() > 1000, late)
+	# Loaded again (a fight tried again: every copy is a new one), it's the same sound, not built again: that stopped the game at every kill.
+	var again = one.duplicate(true)
+	var makes: int = sfx._built.size()
+	sfx.play_def(again, f.global_position)
+	_check("enemy sounds: the same sound loaded again isn't built again", again != one and sfx._def_streams[again.get_instance_id()] == sfx._def_streams[one.get_instance_id()] and sfx._built.size() == makes, [makes, sfx._built.size()])
 	await _mode_back(10)
 
 
@@ -1004,7 +869,7 @@ func _pit_checks() -> void:
 	await _frames(5)
 	# All the fights are in the same room.
 	var rooms := {}
-	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide", "choir", "witness", "knot", "deepmouth", "knock"]:
+	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide", "choir", "witness", "deepmouth", "knock"]:
 		var s = load("res://scenes/kit/arenas/%s_arena.tscn" % key).instantiate()
 		rooms[key] = [s.get_node("Pit").scene_file_path, s.hunts_after]
 		s.free()

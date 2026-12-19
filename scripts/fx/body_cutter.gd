@@ -4,16 +4,20 @@ extends RefCounted
 ## simple closed shapes (boxes, cylinders, capsules, balls: what our enemies are built from): a mesh the
 ## plane goes through is really cut and its inside closed with a glowing face; the others go whole to
 ## their side. The body itself is left as it was. A hollow or bent mesh would get a wrong inside.
+## The cutting is done on other threads while a copy of the body still stands there (a frame or two: it
+## waits for CleanCutLook.wait anyway), so the game never stops for it.
 
 const INSIDE := preload("res://assets/shaders/cut_face.gdshader")
 ## The cut passes at least this far in from either end of the body (a share of it), or a swing over its
 ## head would only take a sliver off.
 const KEEP_IN := 0.3
+const LONGEST := 0.1   ## real seconds the threads get; then it's waited for, however busy the PC is
+const AT_ONCE := 3.0   ## milliseconds a frame may spend putting cut bodies together: many killed by one swing take a few frames
 
 
-## Everything it falls into (in `root`, already on its way): the upper half and the lower one, each in as
-## many bodies as it has parts that don't touch any more (two legs cut off under a core). Empty: nothing
-## there to cut.
+## Everything it falls into (in `root`): the upper half and the lower one, each in as many bodies as it has
+## parts that don't touch any more (two legs cut off under a core). The list is empty at first: it fills a
+## frame or two later, as they're made (never: nothing there to cut).
 static func cut(root: Node3D, body: Node3D, blade: BladeCut, look: CleanCutLook, way: Vector3, opacity: float) -> Array[RigidBody3D]:
 	var out: Array[RigidBody3D] = []
 	var meshes := _meshes_of(body)
@@ -27,10 +31,27 @@ static func cut(root: Node3D, body: Node3D, blade: BladeCut, look: CleanCutLook,
 	inside.set_shader_parameter("width", look.glow_width)
 	inside.set_shader_parameter("glow", look.glow)
 
+	var work := Work.new()
+	root.add_child(work)
+	var stand: Array[MeshInstance3D] = []   # (the body as it was, until the halves are there)
+	for m in meshes:
+		var c := _copy(m, opacity)
+		work.add_child(c)
+		c.global_transform = m.global_transform
+		stand.append(c)
+	var cuts := []
+	work.starts(_cut_all(stand, plane, look.line * 0.01, cuts), func(waited: float) -> void:
+		_come_apart(root, stand, cuts, plane, blade, look, way, opacity, inside, waited, out))
+	return out
+
+
+# Its halves, made of what the threads worked out, and on their way. `waited`: how long it has stood already (game seconds).
+static func _come_apart(root: Node3D, stand: Array[MeshInstance3D], cuts: Array, plane: Plane, blade: BladeCut, look: CleanCutLook, way: Vector3,
+		opacity: float, inside: ShaderMaterial, waited: float, out: Array[RigidBody3D]) -> void:
 	var sides: Array[Array] = [[], []]   # (of CutPart: over the cut, under it)
-	var cuts := _cut_all(meshes, plane)
-	for i in meshes.size():
-		_share(meshes[i], plane, sides, inside, look.line * 0.01, opacity, cuts[i])
+	for i in stand.size():
+		_share(stand[i], plane, sides, inside, opacity, cuts[i])
+	var wait := maxf(look.wait - waited, 0.0)
 	var down := plane.normal.cross(Vector3.DOWN).cross(plane.normal)   # (downhill along the cut; none if it's flat)
 	var slide := (down + blade.travel * 0.6).normalized()
 	for side in 2:
@@ -40,12 +61,55 @@ static func cut(root: Node3D, body: Node3D, blade: BladeCut, look: CleanCutLook,
 		var turn := plane.normal.cross(slide) * look.tumble * (1.0 if up else -1.0)
 		for group: Array in _touching(sides[side]):
 			var rb := _fall(root, group, look.gravity)
-			_run(rb, speed, turn, look)
+			_run(rb, speed, turn, look, wait)
 			out.append(rb)
 	var cool := root.create_tween()
-	cool.tween_interval(look.wait)
+	cool.tween_interval(wait)
 	cool.tween_property(inside, "shader_parameter/glow", 0.0, look.cool_time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	return out
+
+
+## A body being cut: it stands there as it was until the threads are done.
+class Work extends Node3D:
+	static var _frame := -1     ## the frame that last put one together...
+	static var _spent := 0.0    ## ...and how long it took over it so far, milliseconds
+	var _task := -1
+	var _then := Callable()     ## what's done with it (given how long it waited)
+	var _since := 0
+	var _waited := 0.0
+
+	func starts(task: int, then: Callable) -> void:
+		_task = task
+		_then = then
+		_since = Time.get_ticks_msec()
+
+	func _init() -> void:
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+	func _process(delta: float) -> void:
+		_waited += delta
+		if Time.get_ticks_msec() - _since < LONGEST * 1000.0:
+			if _task != -1 and not WorkerThreadPool.is_group_task_completed(_task):
+				return
+			if _frame == Engine.get_process_frames() and _spent > AT_ONCE:   # (its turn comes next frame)
+				return
+		_done()
+		if _frame != Engine.get_process_frames():
+			_frame = Engine.get_process_frames()
+			_spent = 0.0
+		var began := Time.get_ticks_usec()
+		_then.call(_waited)
+		_spent += (Time.get_ticks_usec() - began) / 1000.0
+		visible = false
+		queue_free()
+		set_process(false)
+
+	func _exit_tree() -> void:   # (cleared away before it was done)
+		_done()
+
+	func _done() -> void:
+		if _task != -1:
+			WorkerThreadPool.wait_for_group_task_completion(_task)
+			_task = -1
 
 
 ## A copy of the whole body in one piece (in `root`), held still until it's launched, as `as_` (a fresh ThrownBody, BurntBody...); null: nothing there.
@@ -63,14 +127,15 @@ static func whole(root: Node3D, body: Node3D, gravity: float, opacity: float, as
 static func warm(body: Node) -> void:
 	for n in body.find_children("*", "MeshInstance3D", true, false):
 		var mesh := (n as MeshInstance3D).mesh
-		if mesh is ArrayMesh:
+		if mesh != null:
 			points_of(mesh)
 
 
 ## A mesh's points and triangles, read from the graphics card once and kept with it: for each surface
 ## {v, n, uv, col, idx}. A sculpted one: only its rougher skin.
 static func points_of(mesh: Mesh) -> Array:
-	if mesh.has_meta(&"cut_points"):
+	var shape: Variant = _shape_of(mesh)
+	if mesh.has_meta(&"cut_points") and mesh.get_meta(&"cut_shape") == shape:
 		return mesh.get_meta(&"cut_points")
 	var out := []
 	for s in mesh.get_surface_count():
@@ -113,29 +178,43 @@ static func points_of(mesh: Mesh) -> Array:
 			uv = uv2
 			col = col2
 		out.append({"v": v, "n": n, "uv": uv, "col": col, "idx": idx})
-	if mesh is ArrayMesh:
-		mesh.set_meta(&"cut_points", out)
+	mesh.set_meta(&"cut_points", out)
+	mesh.set_meta(&"cut_shape", shape)
 	return out
 
 
-# Every mesh the plane goes through, cut, all at once on several threads (an empty one: the plane misses it).
-static func _cut_all(meshes: Array[MeshInstance3D], plane: Plane) -> Array:
-	var out := []
+static var _numbers := {}   # (a kind of simple shape -> the names of its sizes)
+
+# What a box, a ball, a cylinder... is like now: another size is read again (it doesn't say so when it changes). Others never change: 0.
+static func _shape_of(mesh: Mesh) -> Variant:
+	if not mesh is PrimitiveMesh:
+		return 0
+	var kind := mesh.get_class()
+	if not _numbers.has(kind):
+		_numbers[kind] = ClassDB.class_get_property_list(kind, true).filter(func(p: Dictionary) -> bool:
+			return p["usage"] & PROPERTY_USAGE_STORAGE and p["type"] != TYPE_OBJECT).map(func(p: Dictionary) -> StringName: return p["name"])
+	return _numbers[kind].map(func(n: StringName) -> Variant: return mesh.get(n))
+
+
+# Every mesh the plane goes through gets cut, all at once on several threads: the task (-1: none to cut). `out` fills
+# with what each came to (an empty one: the plane misses it).
+static func _cut_all(meshes: Array[MeshInstance3D], plane: Plane, line: float, out: Array) -> int:
 	out.resize(meshes.size())
 	var todo: Array = []   # (which, its points, the plane in its own space)
 	for i in meshes.size():
 		out[i] = {}
 		if _crosses(meshes[i], plane) == 0:
-			todo.append([i, points_of(meshes[i].mesh), meshes[i].global_transform.affine_inverse() * plane])
+			todo.append([i, points_of(meshes[i].mesh), meshes[i].global_transform])
 	if todo.is_empty():
-		return out
+		return -1
 	var work := func(k: int) -> void:
-		out[todo[k][0]] = _cut_points(todo[k][1], todo[k][2])
-	if todo.size() == 1:
-		work.call(0)
-		return out
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, todo.size(), -1, true))
-	return out
+		var xf: Transform3D = todo[k][2]
+		var made := _made(_cut_points(todo[k][1], xf.affine_inverse() * plane))
+		var ring := _ring(made["rim"], xf, plane)
+		if ring.size() >= 3:
+			made["faces"] = [_face(ring, plane.normal, line), _face(ring, -plane.normal, line)]
+		out[todo[k][0]] = made
+	return WorkerThreadPool.add_group_task(work, todo.size())   # (not a hurried one: drawing waits for those, and would end up doing it)
 
 
 # 1: all of it is over the plane, -1: under it, 0: the plane goes through.
@@ -201,13 +280,13 @@ static func _fall(root: Node3D, group: Array, gravity: float, rb := RigidBody3D.
 
 
 # It hangs there for the wait, then goes; later it fades away.
-static func _run(rb: RigidBody3D, speed: Vector3, turn: Vector3, look: CleanCutLook) -> void:
+static func _run(rb: RigidBody3D, speed: Vector3, turn: Vector3, look: CleanCutLook, wait: float) -> void:
 	var go := func() -> void:
 		rb.freeze = false
 		rb.linear_velocity = speed
 		rb.angular_velocity = turn
 	var tw := rb.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tw.tween_interval(maxf(look.wait, 0.001))
+	tw.tween_interval(maxf(wait, 0.001))
 	tw.tween_callback(go)
 	var fade := func(k: float) -> void:
 		for n in rb.get_children():
@@ -241,13 +320,10 @@ static func _ends(meshes: Array[MeshInstance3D], plane: Plane) -> Array:
 
 
 # One mesh of the body: to the side it's on, or cut and shared between them.
-static func _share(from: MeshInstance3D, plane: Plane, sides: Array[Array], inside: Material, line: float, opacity: float, cut_: Dictionary) -> void:
-	var xf := from.global_transform
-	if cut_.is_empty():
+static func _share(from: MeshInstance3D, plane: Plane, sides: Array[Array], inside: Material, opacity: float, made: Dictionary) -> void:
+	if made.is_empty():
 		sides[0 if _crosses(from, plane) > 0 else 1].append(_uncut(from, opacity))
 		return
-	var made := _made(cut_)
-	var ring := _ring(made["rim"], xf, plane)
 	for side in 2:
 		var mesh: ArrayMesh = made["sides"][side]
 		if mesh.get_surface_count() == 0:
@@ -255,9 +331,9 @@ static func _share(from: MeshInstance3D, plane: Plane, sides: Array[Array], insi
 		var p := _piece(from, mesh, mesh.get_aabb(), opacity)
 		for s in mesh.get_surface_count():
 			(p.nodes[0] as MeshInstance3D).set_surface_override_material(s, from.get_active_material(made["from"][side][s]))
-		if ring.size() >= 3:
+		if made.has("faces"):
 			var f := MeshInstance3D.new()
-			f.mesh = _face(ring, plane.normal * (1.0 if side == 0 else -1.0), line)
+			f.mesh = made["faces"][side]
 			f.material_override = inside
 			f.transparency = 1.0 - opacity
 			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -267,18 +343,24 @@ static func _share(from: MeshInstance3D, plane: Plane, sides: Array[Array], insi
 
 # A mesh as it is, with its own materials.
 static func _uncut(from: MeshInstance3D, opacity: float) -> CutPart:
-	var p := _piece(from, from.mesh, from.mesh.get_aabb(), opacity)
-	var m := p.nodes[0] as MeshInstance3D
+	return _piece(from, from.mesh, from.mesh.get_aabb(), opacity, _copy(from, opacity))
+
+
+# A mesh of the body again, with its own materials.
+static func _copy(from: MeshInstance3D, opacity: float) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = from.mesh
+	m.transparency = 1.0 - opacity
+	m.cast_shadow = from.cast_shadow
 	m.material_override = from.material_override
 	for s in from.mesh.get_surface_count():
 		m.set_surface_override_material(s, from.get_surface_override_material(s))
-	return p
+	return m
 
 
-static func _piece(from: MeshInstance3D, mesh: Mesh, box: AABB, opacity: float) -> CutPart:
+static func _piece(from: MeshInstance3D, mesh: Mesh, box: AABB, opacity: float, m := MeshInstance3D.new()) -> CutPart:
 	var p := CutPart.new()
 	var xf := from.global_transform
-	var m := MeshInstance3D.new()
 	m.mesh = mesh
 	m.transparency = 1.0 - opacity
 	m.cast_shadow = from.cast_shadow

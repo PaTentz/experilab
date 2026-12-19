@@ -1112,7 +1112,6 @@ const KILLS := [
 	["Hide", preload("res://resources/fx/kills/hide.tres")],
 	["Choir", preload("res://resources/fx/kills/choir.tres")],
 	["Witness", preload("res://resources/fx/kills/witness.tres")],
-	["Knot", preload("res://resources/fx/kills/knot.tres")],
 	["Deepmouth", preload("res://resources/fx/kills/deepmouth.tres")],
 	["Knock", preload("res://resources/fx/kills/knock.tres")],
 	["Hatchling", preload("res://resources/fx/kills/hatchling.tres")],

@@ -7,6 +7,8 @@ var lab: Node   ## the Lab (its sections, numbers and tabs)
 var names: Array[String] = []   ## the kit fight's sections now (bind_fight rebuilds them)
 var titles := {}   ## FighterDef -> its tab title (the kit tabs as built: a new one of a kind joins them)
 var rebuilds := 0   ## how many times the kit tabs were rebuilt (tests: a new one of a kind mustn't rebuild them)
+var stale := false   ## a kind came or went with the Lab closed: the tabs are built anew when it opens (Lab._ensure_tabs)
+var _resting := {}   # a kind whose last one is gone: its own sections, for when another comes (section -> what the Lab had)
 var _pending := false
 
 
@@ -114,6 +116,8 @@ func _notification(what: int) -> void:
 func build() -> void:
 	names.clear()
 	titles.clear()
+	_resting.clear()
+	stale = false
 	var arenas: Array = lab.get_tree().get_nodes_in_group("fight_arenas").filter(func(a: Node) -> bool: return not a.is_queued_for_deletion())
 	var by_def := {}   # FighterDef -> its fighters
 	var pieces := {}   # piece node name -> pieces
@@ -149,65 +153,7 @@ func build() -> void:
 			var file := def.resource_path.get_file().get_basename()
 			t = "%s (%s)" % [t, file if file != "" else str(nth)]
 		titles[def] = t
-		_add(t, fs, t)
-		_add(t + ": stats", [def], t)
-		var kinds := {}   # (each part kind any of them has: label -> those parts)
-		for f: Fighter in fs:
-			for pair: Array in f.lab_parts():
-				if not kinds.has(pair[0]):
-					kinds[pair[0]] = []
-				kinds[pair[0]].append(pair[1])
-		for label: String in kinds:
-			_add("%s: %s" % [t, label], kinds[label], t)
-		var shots_seen := {}   # (a shot used by many patterns: one tab)
-		var moves: Array[MoveDef] = []
-		for m in def.moves:
-			if m != null and not moves.has(m):
-				moves.append(m)
-		for ph in def.phases:
-			if ph != null:
-				for m in ph.add_moves:
-					if m != null and not moves.has(m):
-						moves.append(m)
-		_titled.clear()
-		for m in moves:
-			for v in m.volleys:
-				_count_shots(v)
-		for m in moves:
-			m.calls = fs[0].calls_of(m.id)
-			m.winds_until = fs[0].winds_until(m.id)
-			m.acts_at = fs[0].acts_at(m.id)
-			m.stops_at = fs[0].stops_at(m.id)
-			m.ends_at = fs[0].ends_at(m.id)
-			m.whose = weakref(def)
-			_add_move(m, "", m, t)
-			for i in m.hits.size():
-				_add_move(m, " hit %d" % (i + 1), m.hits[i], t)
-			for i in m.stabs.size():
-				if m.stabs[i] != null:
-					_add_move(m, " floor stab %d" % (i + 1), m.stabs[i], t)
-			for i in m.volleys.size():
-				if m.volleys[i] != null:
-					_add_move(m, " volley %d" % (i + 1), m.volleys[i], t)
-					_shots(m.volleys[i], t, shots_seen, 0, (m.lab_name if m.lab_name != "" else m.label).to_lower())
-		if def.guard_sends != null:
-			_add(t + ": cut it sends back", [def.guard_sends.shot], t)
-			_add(t + ": cut it sends back, how", [def.guard_sends], t)
-		for i in def.phases.size():
-			_add("%s: phase %d" % [t, i + 2], [def.phases[i]], t)
-		var rx: Reflexes = fs[0].reflexes
-		if rx != null:
-			for i in rx.reflexes.size():
-				_add("%s: reflex %d" % [t, i + 1], [rx.reflexes[i]], t)
-		var parts := {}
-		for f: Fighter in fs:
-			for p in f.parts:
-				var pname := part_name(p)
-				if not parts.has(pname):
-					parts[pname] = []
-				parts[pname].append(p)
-		for pname in parts:
-			_add("%s: part %s" % [t, pname], parts[pname], t)
+		_add_kind(def, fs, t)
 	# Every other kind of enemy (none here): its stats all the same, so its health can be set anywhere.
 	var used := {}
 	for def: FighterDef in titles:
@@ -219,6 +165,69 @@ func build() -> void:
 	_add("Arena", arenas, "Arena")
 	for pname in pieces:
 		_add("Arena: %s" % pname, pieces[pname], "Arena")
+
+
+# One kind's tabs (`t`: their title), from its file and the ones of it that are here.
+func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
+	_add(t, fs, t)
+	_add(t + ": stats", [def], t)
+	var kinds := {}   # (each part kind any of them has: label -> those parts)
+	for f: Fighter in fs:
+		for pair: Array in f.lab_parts():
+			if not kinds.has(pair[0]):
+				kinds[pair[0]] = []
+			kinds[pair[0]].append(pair[1])
+	for label: String in kinds:
+		_add("%s: %s" % [t, label], kinds[label], t)
+	var shots_seen := {}   # (a shot used by many patterns: one tab)
+	var moves: Array[MoveDef] = []
+	for m in def.moves:
+		if m != null and not moves.has(m):
+			moves.append(m)
+	for ph in def.phases:
+		if ph != null:
+			for m in ph.add_moves:
+				if m != null and not moves.has(m):
+					moves.append(m)
+	_titled.clear()
+	for m in moves:
+		for v in m.volleys:
+			_count_shots(v)
+	for m in moves:
+		m.calls = fs[0].calls_of(m.id)
+		m.winds_until = fs[0].winds_until(m.id)
+		m.acts_at = fs[0].acts_at(m.id)
+		m.stops_at = fs[0].stops_at(m.id)
+		m.ends_at = fs[0].ends_at(m.id)
+		m.whose = weakref(def)
+		_add_move(m, "", m, t)
+		for i in m.hits.size():
+			_add_move(m, " hit %d" % (i + 1), m.hits[i], t)
+		for i in m.stabs.size():
+			if m.stabs[i] != null:
+				_add_move(m, " floor stab %d" % (i + 1), m.stabs[i], t)
+		for i in m.volleys.size():
+			if m.volleys[i] != null:
+				_add_move(m, " volley %d" % (i + 1), m.volleys[i], t)
+				_shots(m.volleys[i], t, shots_seen, 0, (m.lab_name if m.lab_name != "" else m.label).to_lower())
+	if def.guard_sends != null:
+		_add(t + ": cut it sends back", [def.guard_sends.shot], t)
+		_add(t + ": cut it sends back, how", [def.guard_sends], t)
+	for i in def.phases.size():
+		_add("%s: phase %d" % [t, i + 2], [def.phases[i]], t)
+	var rx: Reflexes = fs[0].reflexes
+	if rx != null:
+		for i in rx.reflexes.size():
+			_add("%s: reflex %d" % [t, i + 1], [rx.reflexes[i]], t)
+	var parts := {}
+	for f: Fighter in fs:
+		for p in f.parts:
+			var pname := part_name(p)
+			if not parts.has(pname):
+				parts[pname] = []
+			parts[pname].append(p)
+	for pname in parts:
+		_add("%s: part %s" % [t, pname], parts[pname], t)
 
 
 ## Every kind of enemy there is: its file, resources/kit/NAME/NAME.tres (loaded once: the Lab tunes
@@ -250,27 +259,90 @@ func _add(section: String, objects: Array, _of: String) -> void:
 
 
 ## A kit enemy came (Fighters): one of a kind that already has its tabs just joins them (its
-## numbers put on it); a new kind rebuilds the kit tabs once this frame.
+## numbers put on it); a new kind gets its own this frame. With the Lab open they're all built anew, in order.
 func _on_fighter_joined(f: Fighter) -> void:
 	if not is_instance_valid(lab) or not is_instance_valid(lab._player) or f.def == null:
 		return
 	var t: Variant = titles.get(f.def)
-	if t == null or not _join(String(t), f):
+	if t == null and not lab.is_open:
+		_kinds_changed()
+	elif t == null or not _join(String(t), f):
 		fighters_changed()
+
+
+# The new kinds' own tabs, once this frame; the others' stay as they are. (Building all of them took 30 to 45 ms, in the
+# middle of a fight, each time a kind came or its last one died.)
+func _kinds_changed() -> void:
+	if _pending:
+		return
+	_pending = true
+	(func() -> void:
+		_pending = false
+		if not is_instance_valid(lab) or not is_instance_valid(lab._player):
+			return
+		var by_def := {}
+		for f: Fighter in Fighters.all():
+			if f.def != null and not titles.has(f.def) and not f.is_queued_for_deletion() and f.health != null and not f.health.is_dead:
+				by_def.get_or_add(f.def, []).append(f)
+		_add_young(by_def)
+		for def: FighterDef in by_def:
+			if titles.has(def):
+				continue
+			if titles.values().has(def.title):   # (two kinds with one title: each is named by its file, so all anew)
+				bind_fight()
+				return
+			lab._sections.erase(def.title + ": stats")   # (it had that one with none here)
+			lab._section_order.erase(def.title + ": stats")
+			names.erase(def.title + ": stats")
+			var had := names.size()
+			titles[def] = def.title
+			_add_kind(def, by_def[def], def.title)
+			for s: String in names.slice(had):
+				lab._apply_section(s)
+		stale = true).call_deferred()
 
 
 ## A kit enemy went: it leaves its tabs; the last of its kind takes them away.
 func _on_fighter_left(f: Fighter) -> void:
 	if not is_instance_valid(lab) or not is_instance_valid(lab._player) or not titles.has(f.def):
 		return
-	var empty := false
+	var empty: Array[String] = []
 	for sec: Array in _objects_of(String(titles[f.def]), f):
 		if lab._sections.has(sec[0]):
 			var objs: Array = lab._sections[sec[0]]["objects"]
 			objs.erase(sec[1])
-			empty = empty or objs.is_empty()
-	if empty:
+			if objs.is_empty() and not empty.has(sec[0]):
+				empty.append(sec[0])
+	if empty.is_empty():
+		return
+	if lab.is_open:
 		fighters_changed()
+		return
+	for s in empty:   # (set aside till another of its kind comes, or the Lab opens)
+		_resting[s] = lab._sections[s]
+		lab._sections.erase(s)
+		lab._section_order.erase(s)
+	for id: int in lab._orig.keys():   # (what the ones long gone had)
+		if not is_instance_id_valid(id):
+			lab._orig.erase(id)
+	stale = true
+	_sweep.call_deferred()
+
+
+# What went along with it (its arena, the arena's pieces) leaves its tabs too, or the Lab would ask things that are gone.
+func _sweep() -> void:
+	if not is_instance_valid(lab):
+		return
+	for s: String in names:
+		if not lab._sections.has(s):
+			continue
+		var objs: Array = lab._sections[s]["objects"]
+		for i in range(objs.size() - 1, -1, -1):
+			if not is_instance_valid(objs[i]) or (objs[i] is Node and (objs[i] as Node).is_queued_for_deletion()):
+				objs.remove_at(i)
+		if objs.is_empty():
+			lab._sections.erase(s)
+			lab._section_order.erase(s)
 
 
 ## [section, object] for each of `f`'s own parts in its kind's tabs (itself, its Fighter.lab_parts,
@@ -298,9 +370,13 @@ static func part_name(p: Node) -> String:
 func _join(t: String, f: Fighter) -> bool:
 	var secs := _objects_of(t, f)
 	for sec: Array in secs:
-		if not lab._sections.has(sec[0]):
+		if not lab._sections.has(sec[0]) and not _resting.has(sec[0]):
 			return false
 	for sec: Array in secs:
+		if _resting.has(sec[0]):
+			lab._sections[sec[0]] = _resting[sec[0]]
+			lab._section_order.append(sec[0])
+			_resting.erase(sec[0])
 		var objs: Array = lab._sections[sec[0]]["objects"]
 		lab._remember(sec[1], lab._sections[sec[0]]["props"])
 		if not objs.has(sec[1]):
