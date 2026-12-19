@@ -1162,6 +1162,7 @@ func _blade_mode_checks() -> void:
 		var i := 0
 		var near := 0
 		var first := -1.0
+		var drew := 0.0   # (seconds it stood and drew a shape: that comes at you instead of it)
 		var tried := {}
 		var idle := 0.0
 		var longest := 0.0
@@ -1170,13 +1171,14 @@ func _blade_mode_checks() -> void:
 			await physics_frame
 			if f._dist() < 8.0:
 				near += 1
-				first = float(t) / tps if first < 0.0 else first
+				first = float(t) / tps - drew if first < 0.0 else first
 			if f.move != null:
 				tried[f.move.id] = true
+				drew += 1.0 / tps if f.move.id in [&"cross", &"wheel", &"wide"] else 0.0
 			idle = 0.0 if f.move != null else idle + 1.0 / tps
 			longest = maxf(longest, idle)
 		out[pace] = {"first near": snappedf(first, 0.1), "near": snappedf(float(near) / (20 * tps), 0.01), "lost": 1.0e6 - player.health, "moves": tried.size(), "longest quiet": snappedf(longest, 0.1)}
-	_check("the blade: run laps at 15 or at 27 m/s and it's on you within 4 s, hits you, and never goes quiet for 2 s",
+	_check("the blade: run laps at 15 or at 27 m/s and it's on you within 4 s (not counting the shapes it stops to draw), hits you, and never goes quiet for 2 s",
 		out.values().all(func(r: Dictionary) -> bool: return r["first near"] >= 0.0 and r["first near"] < 4.0 and r["near"] > 0.2 and r["lost"] > 20.0 and r["longest quiet"] < 2.0), out)
 	await _again_checks(player, run)
 	await _mode_back()

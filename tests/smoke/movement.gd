@@ -776,7 +776,13 @@ func _move_fix_checks(player) -> void:
 	_check("wall-run: hooking off the wall ends it", on["wall"] and on["rope"] > 5 and on["both"] == 0, on)
 
 	# Staggered in the middle of a climb: you fall off it, and it doesn't pick up again afterwards.
-	var ledge := _test_box(spot + Vector3(0, 1.05, -4), Vector3(4, 2.2, 4))
+	# (the ledge is as high as you can just grab it when you get there, however fast they tuned you to run and jump: first the same way without it)
+	var there := [-1.0]
+	await _mt_run(p, spot, 40, [[0, "press", "move_forward"], [0, "press", "jump"], [25, "release", "jump"]], func(_f: int) -> void:
+		if there[0] < 0.0 and p.global_position.z <= spot.z - 1.6:
+			there[0] = p.global_position.y)
+	var top: float = there[0] + 0.45
+	var ledge := _test_box(spot + Vector3(0, top * 0.5, -4), Vector3(4, top, 4))
 	await physics_frame
 	var climb := {"at": -1, "after": 0, "y": 99.0}
 	var inv: bool = p.invulnerable
@@ -791,7 +797,7 @@ func _move_fix_checks(player) -> void:
 			climb["y"] = p.global_position.y)
 	p.invulnerable = inv
 	ledge.queue_free()
-	_check("mantle: staggered mid-climb, you fall and the climb doesn't go on by itself later", climb["at"] >= 0 and climb["after"] == 0 and climb["y"] < 0.5, climb)
+	_check("mantle: staggered mid-climb, you fall and the climb doesn't go on by itself later", climb["at"] >= 0 and climb["after"] == 0 and climb["y"] < 0.5, [climb, "ledge", snappedf(top, 0.01)])
 	await _mt_reset(p, spot)
 	root.get_node("MoveTraceFloor").queue_free()
 
@@ -1253,7 +1259,7 @@ func _grapple_checks(player) -> void:
 	_check("grapple: the old rope (Chain Hook off) is a bending ribbon while hooked, and nothing of the chain shows", rope_verts == 58 and g._rope.visible
 		and not g.gear.chain.visible and not g.gear.claw.visible and not g.gear.launcher.visible, rope_verts)
 	root.get_node("Lab").set_value("Grapple", "chain_hook", null)
-	_check("grapple swing: S held, the rope keeps its length (and holds you)", len_at > 0.0 and is_equal_approx(len_at, len_end) and max_over < 0.5 and swung > 5.0 and g.is_pulling(), [len_at, len_end, max_over, swung])
+	_check("grapple swing: S held, the rope keeps its length (and holds you)", len_at > 0.0 and is_equal_approx(len_at, len_end) and max_over < 0.5 and swung > player.run_speed / 3.0 and g.is_pulling(), [len_at, len_end, max_over, swung])
 	Input.action_release("move_back")
 	await _until(func() -> bool: return not g.is_pulling(), 180)
 	_check("grapple swing: let go of S and it pulls you in the rest of the way", g.last_end == &"arrived", [g.last_end, g.anchor.distance_to(g._body_point())])

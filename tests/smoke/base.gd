@@ -86,9 +86,19 @@ func _main_numbers(on: bool) -> int:
 		if o != null:
 			for prop: String in lab._orig[id]:
 				o.set(prop, lab._orig[id][prop])
-	lab.start_from(lab._read_json(lab.PRESET_DIR + "/MAIN.json") if on else {})
+	lab.start_from(_all_carried(lab._read_json(lab.PRESET_DIR + "/MAIN.json")) if on else {})
 	lab._apply_all()
 	return lab._base.values().reduce(func(n: int, s: Dictionary) -> int: return n + s.size(), 0)
+
+
+# MAIN without which weapons are switched off in it: a check that asks for the rifle must hold the rifle, not
+# whatever is left (the user switches weapons on and off as they tune).
+func _all_carried(main: Dictionary) -> Dictionary:
+	var out := main.duplicate(true)
+	for s: String in out:
+		if out[s] is Dictionary:
+			(out[s] as Dictionary).erase("in_loadout")
+	return out
 
 
 func _frames(n: int) -> void:
