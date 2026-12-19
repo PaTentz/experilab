@@ -599,6 +599,7 @@ func _earned_checks(player) -> void:
 	await _crowd_free([f])
 
 	await _guard_once_checks(player, at)
+	await _sent_back_checks(player, at)
 
 	# Its guard only meets what comes from in front; a bullet comes back, and you can parry it.
 	f = await _beast_at(player, BLADE_BOSS, at, 12.0)
@@ -681,6 +682,53 @@ func _guard_once_checks(player, at: Vector3) -> void:
 		got["keeps coming"]["guards"] == 1 and got["stands there"]["guards"] == 0 and got["far off"]["guards"] == 0 and ["keeps coming", "stands there", "far off"].all(func(h: String) -> bool: return got[h]["attacks"] > 0), got)
 	_check("the blade: stop in front of its raised blade, or back off from it, and it drops it within half a second and attacks",
 		["stops at its raised blade", "backs off from its raised blade"].all(func(h: String) -> bool: return got[h]["guards"] == 1 and got[h]["up for"] < 0.5 and got[h]["attacks"] > 0), got)
+
+
+# A flying cut sent back on time (a perfect guard, a punch) opens it when it hits; a guard that was just up, or a slash, sends it back too
+# but doesn't open it. In time you get to it: at the default speeds too, with one dash.
+func _sent_back_checks(player, at: Vector3) -> void:
+	var got := {}
+	for how: String in ["perfect guard", "punch", "guard held up", "slash"]:
+		var f = await _beast_at(player, BLADE_BOSS, at, 14.0)
+		_just_this(f, &"cut")
+		player.health = player.max_health
+		player.sword._lowered_t = 9.0
+		player.sword.force_guard = how == "guard held up"
+		await _frames(40)
+		f.force_move(&"cut")
+		f.blocked[&"cut"] = true
+		var sent := false
+		var well := false
+		var opened := -1.0
+		var did := false
+		for i in 60 * 4:
+			_aim_at(player, f.global_position + Vector3.UP * 1.5)
+			for s in get_nodes_in_group("kit_shots"):
+				if s.shooter != f:
+					continue
+				if s.is_parried:
+					sent = true
+					well = well or s.sent_well
+				elif not did and s.nearest(player.camera.global_position).distance_to(player.camera.global_position) < 3.4:
+					did = true
+					match how:
+						"perfect guard":
+							player.sword.force_guard = true
+						"punch":
+							player.melee.punch()
+						"slash":
+							player.sword.slash()
+			await physics_frame
+			if f.is_down():
+				opened = f._flinch_left
+				break
+		player.sword.force_guard = false
+		got[how] = {"sent back": sent, "on time": well, "open for": snappedf(opened, 0.01)}
+		await _hitstop_over()
+		await _crowd_free([f])
+		_clear("kit_shots")
+	_check("the blade: a flying cut you send back on time (a perfect guard, a punch) opens it when it hits; one your raised guard or a slash bounces back doesn't",
+		got.values().all(func(g: Dictionary) -> bool: return g["sent back"]) and got["perfect guard"]["open for"] > 1.2 and got["punch"]["open for"] > 1.2 and got["guard held up"]["open for"] < 0.0 and got["slash"]["open for"] < 0.0, got)
 
 
 # One slash of yours at it, standing still.

@@ -1223,6 +1223,8 @@ func receive_hit(hit: HitInfo) -> HitResult:
 			notice()
 		return _catch_on_guard(hit)
 	var r := _land_hit(hit)
+	if def.opens_for > 0.0 and hit.has("sent well") and not _down and not health.is_dead:   # (a shot you sent back on time: the right answer too)
+		_down_next = def.opens_for
 	if r != null:
 		hit_taken.emit(hit, r)
 	return r

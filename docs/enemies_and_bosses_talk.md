@@ -1390,3 +1390,9 @@ not hitting it, it looks like a dumb boss not a smart one". It was a bug (up to 
 and it drops it and attacks.
 **The recordings (18 fights, all lost, 8 s on average):** 13 of the 14 perfect guards were of flying cuts, and those don't open it; only 3 openings, 1 deep cut. In the other 2 the user got
 to it after 1.9 and 2.0 s: too late (it's open for 1.4). **Claude's pick (nothing agreed):** a cut you send back that hits it opens it too.
+**User:** "Yes, build it". **Built:** a flying cut you send back opens the boss when it hits it. Claude's own: only sent back on time (a perfect guard, a punch parry), not by holding the guard or
+by a slash that meets it, or spamming would open it. The spamming stand-in still loses 8 of 8.
+**User:** "should we also make it able to parry the grappler? unless he is open? what do you think?"
+**Claude's pick (nothing agreed):** yes, but it doesn't parry the hook, it cuts the rope: it's a blade. Only when its blade is free and it sees it coming, not in the middle of a swing and not from
+behind. Open, the hook catches and pulls you in: the fastest way to your deep cut. You keep your speed when the rope is cut. The hook is earned, so the fight can't need it. (In 80
+recorded fights the user hooked 6 times, never the boss.)

@@ -487,6 +487,8 @@ up out of the floor ahead of you (jump out). Test: `bladeanswers` proves each hi
 All of it is on FighterDef, off for everybody unless set (the first boss has it):
 - **`unearned_damage`** (0.33): a hit while it isn't open only scratches; `scratches_dont_heal`: no rally from it. What you send back at it always counts in full.
 - **`opens_for`** (1.4 s): your parry, or a red swing dodged at the last moment (HitInfo.slipped), opens it: it stops, its cuts in the air and floor stabs are gone.
+- A shot of its own sent back on time opens it too when it hits (Projectile.sent_well: a perfect guard or a punch parry; a guard that was just up, or a slash,
+  sends it back but doesn't open it).
 - **`deep_cut`** (9), **`deep_cut_heals`** (25): your first cut or rip into that opening, however slow you are. Then it's up again, each time with another move.
 - **`guards_after`** (2 unearned hits within `guards_within`): its guard comes up as soon as its blade is free: `guard_move`, whose animation calls guard_up() and
   guard_down(). It catches blades, fists and shots from in front (HitResult.warded; the sword stops dead: Sword._caught). `guard_answer` = the swing back, always one

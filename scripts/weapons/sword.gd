@@ -1217,6 +1217,7 @@ func _guard_shots() -> void:
 		proj_from = proj.global_position
 		if perfect and proj.parryable():
 			proj.parry(_aim_dir(proj.global_position, fwd), st.deflect_speed_mult, st.perfect_damage_mult, player)
+			proj.sent_well = true
 			sent += 1
 		else:   # (a shot that can't be parried is only ever blocked: it stops on the blade)
 			var stop := proj.damage * clampf(st.guard_block, 0.0, 1.0)

@@ -25,7 +25,7 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## A boss needs one, or your first parry ends the fight.
 @export_range(0.0, 500.0, 0.5, "or_greater") var rip_most := 0.0
 ## ONLY THE RIGHT ANSWER HURTS IT. How much a hit of yours does while it isn't open, as a share: 1 = all of it, as for everybody else; less = it
-## only scratches. It's open after you parry it or dodge a red swing at the last moment (Opens For). What you send back at it always hurts in full.
+## only scratches. It's open after you parry it, dodge a red swing at the last moment, or hit it with a shot of its own sent back on time (Opens For). What you send back at it always hurts in full.
 @export_range(0.0, 1.0, 0.01) var unearned_damage := 1.0
 ## Those scratches give you no health back (the rally). Off = they do, as with everybody else.
 @export var scratches_dont_heal := true

@@ -592,6 +592,8 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 			var parried := Strike.new()
 			parried.builds = def.builds.duplicate()
 			parried.hit_sparks = Fx.parried_shot_hits
+			if sent_well:
+				parried.tag("sent well")
 			var result := Combat.strike_bare(t, &"parry", Combat.on_enemy(damage), hit_at, 1, parried)   # (its damage is counted in your health)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)

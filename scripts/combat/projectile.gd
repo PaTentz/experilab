@@ -13,6 +13,7 @@ var velocity := Vector3.ZERO
 var damage := 10.0
 var radius := 0.3
 var is_parried := false
+var sent_well := false     ## it was sent back on time: a perfect guard, a punch parry (not a guard that was just up, not a slash that met it)
 var parried_by: Player      ## who sent it back (their hitmarker when it lands)
 var life := 6.0
 var source: Node3D

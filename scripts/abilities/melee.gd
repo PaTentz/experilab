@@ -307,6 +307,7 @@ func _sweep() -> void:
 		var to := proj.nearest(eye) - eye
 		if (to.length() < 0.8 or to.normalized().dot(fwd) >= cone * 0.5):
 			proj.parry(_parry_direction(proj.global_position, fwd), parry_speed_mult, parry_damage_mult, player)
+			proj.sent_well = true
 			count += 1
 	if count > 0:
 		player.healing.give(parry_heal * count, "parry")
