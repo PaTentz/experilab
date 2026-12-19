@@ -55,7 +55,6 @@
 [ext_resource type="PackedScene" path="res://scenes/parts/enemy_group.tscn" id="53"]
 [ext_resource type="PackedScene" path="res://scenes/parts/enemy_spot.tscn" id="54"]
 [ext_resource type="PackedScene" path="res://scenes/kit/hide.tscn" id="55"]
-[ext_resource type="PackedScene" path="res://scenes/kit/chandelier.tscn" id="56"]
 [ext_resource type="PackedScene" path="res://scenes/kit/undertaker.tscn" id="57"]
 [ext_resource type="Script" path="res://scripts/levels/encounter.gd" id="58"]
 [ext_resource type="PackedScene" path="res://scenes/kit/headsman.tscn" id="59"]
@@ -157,11 +156,6 @@ count = 1
 [sub_resource type="Resource" id="pack12"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 1
-
-[sub_resource type="Resource" id="pack13"]
-script = ExtResource("51")
-fighter = ExtResource("56")
 count = 1
 
 [sub_resource type="Resource" id="pack14"]
@@ -4440,16 +4434,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.43, 0, -3)
 [node name="Spot5" parent="HallPack2" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.922, 5.9, -2)
 slot = "air"
-
-[node name="HallAbove" parent="." instance=ExtResource("53")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.005, 0.1, 6)
-pack = Array[ExtResource("51")]([SubResource("pack13")])
-trigger = 0
-unseen_range = 12
-per_tick = 1
-
-[node name="Spot1" parent="HallAbove" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.458, 5.9, -7)
 
 [node name="HallSkins" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.005, 0.1, 6)

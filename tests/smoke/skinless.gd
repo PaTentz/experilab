@@ -3,7 +3,6 @@ extends "res://tests/smoke/beasts.gd"
 ## the test room they all share, where no floor is safe.
 
 const HEADSMAN := "res://scenes/kit/headsman.tscn"
-const CHANDELIER := "res://scenes/kit/chandelier.tscn"
 const REUNION := "res://scenes/kit/reunion.tscn"
 const UNDERTAKER := "res://scenes/kit/undertaker.tscn"
 const HIDE := "res://scenes/kit/hide.tscn"
@@ -56,58 +55,6 @@ func _headsman_checks(player) -> void:
 	_check("headsman: a low swing is jumped and not slid under, a high one is slid under and not jumped; standing, both cost 45",
 		lost["low stand"] > 44.0 and lost["high stand"] > 44.0 and lost["low jump"] == 0.0 and lost["high slide"] == 0.0 and lost["low slide"] > 44.0 and lost["high jump"] > 44.0, lost)
 	floor_box.queue_free()
-	_put(player, was_at)
-	player.invulnerable = inv
-
-
-func _chandelier_checks(player) -> void:
-	var Combat2 = _combat()
-	var inv: bool = player.invulnerable
-	var was_at: Vector3 = player.global_position
-	var at := Vector3(0, 300, 1300)
-	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
-	var roof = _test_box(at + Vector3(0, 20.5, 0), Vector3(160, 1, 160))
-	player.invulnerable = false
-	# It comes over you and stays there; its drop hurts who stands still, not who steps away.
-	var f = await _beast_at(player, CHANDELIER, at + Vector3(0, 10, 0), 12.0)
-	_put(player, at + Vector3(0, 0.1, 12))
-	for m in f.def.moves:
-		f.blocked[m.id] = true
-	f.notice()
-	f.brain_on = true
-	await _frames(150)
-	var over := Vector2(f.global_position.x - player.global_position.x, f.global_position.z - player.global_position.z).length()
-	var up: float = f.global_position.y - player.global_position.y
-	f.blocked.clear()
-	f.brain_on = false
-	var stood: float = await _through(player, f, &"drop")
-	await _crowd_free([f])
-	f = await _beast_at(player, CHANDELIER, at + Vector3(0, 6.5, 0), 0.0)
-	_put(player, at + Vector3(0, 0.1, 0))
-	var moved: float = await _through(player, f, &"drop", func(who) -> void:
-		if who.stage == 2: player.global_position = at + Vector3(9, 0.1, 0))
-	await _frames(10)
-	var lies: bool = f.is_open() and f.global_position.y - at.y < 2.0
-	_check("chandelier: it hangs right over you, 5 m up or more; its drop costs 40 if you stand there, nothing if you go, and then it lies there open",
-		over < 1.5 and up > 5.0 and up < 8.0 and absf(stood - 40.0) < 0.6 and moved == 0.0 and lies, [over, up, stood, moved, lies])
-	await _crowd_free([f])
-	# Shoot its rope through and it falls; the rope grows back and it goes up again.
-	f = await _beast_at(player, CHANDELIER, at + Vector3(0, 10, 0), 12.0)
-	_put(player, at + Vector3(0, 0.1, 12))
-	f.notice()
-	var rope = f._mover._part
-	var high: float = f.global_position.y - at.y
-	f.receive_hit(Combat2.hit_info(&"hit", 0.1, (rope.find_children("*", "CollisionShape3D", true, false)[0] as Node3D).global_position))
-	var cut: bool = rope.is_broken and f.is_down()
-	var fell: bool = await _until(func() -> bool: return f.global_position.y - at.y < 2.0, 120)
-	f.brain_on = true
-	for m in f.def.moves:
-		f.blocked[m.id] = true
-	var back: bool = await _until(func() -> bool: return not rope.is_broken and f.global_position.y - at.y > 5.0, 500)
-	_check("chandelier: a hit on its rope cuts it, it falls and lies open; later the rope is whole and it's up again", high > 9.0 and cut and fell and back, [high, cut, fell, back])
-	await _crowd_free([f])
-	floor_box.queue_free()
-	roof.queue_free()
 	_put(player, was_at)
 	player.invulnerable = inv
 
@@ -809,7 +756,6 @@ func _deepmouth_checks(player) -> void:
 
 func _skinless_mode_checks() -> void:
 	await _pack_mode_checks(18, "headsman", 1, 1)
-	await _pack_mode_checks(19, "chandelier", 2)
 	await _pack_mode_checks(20, "family reunion", 1, 1)
 	await _pack_mode_checks(21, "undertaker", 2, 2)
 	await _pack_mode_checks(22, "hide", 3, 3)
@@ -869,11 +815,11 @@ func _pit_checks() -> void:
 	await _frames(5)
 	# All the fights are in the same room.
 	var rooms := {}
-	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide", "choir", "witness", "deepmouth", "knock"]:
+	for key: String in ["hasp", "winch", "beast", "headsman", "reunion", "undertaker", "hide", "choir", "witness", "deepmouth", "knock"]:
 		var s = load("res://scenes/kit/arenas/%s_arena.tscn" % key).instantiate()
 		rooms[key] = [s.get_node("Pit").scene_file_path, s.hunts_after]
 		s.free()
-	_check("the pit: all twelve enemies fight in the one room, and know where you are from the start",
+	_check("the pit: all eleven enemies fight in the one room, and know where you are from the start",
 		rooms.values().all(func(v: Array) -> bool: return v[0] == "res://scenes/kit/rooms/pit.tscn" and v[1] > 0.0), rooms)
 	# Every floor can be walked to; closed all round; something to hook from nearly anywhere.
 	var off := {}

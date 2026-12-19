@@ -1015,6 +1015,17 @@ func _kit_ui_checks(player) -> void:
 	var back_to_cracks: bool = arm_mesh != null and arm_mesh.material_overlay is ShaderMaterial
 	_check("kit ui: a breakable part shows cracks once it's close to breaking (a hit flash goes back to them)",
 		whole and cracked and back_to_cracks, [whole, cracked, back_to_cracks])
+	# A part that drops it as it breaks, and grows back.
+	var could: Dictionary = f.blocked.duplicate()
+	arm.drops_it = 0.4
+	arm.grows_back = 0.6
+	arm.wear(arm.break_health, PackedStringArray(["explosive"]))
+	var fell: bool = arm.is_broken and f.is_down()
+	var up_again: bool = await _until(func() -> bool: return not arm.is_broken and not f.is_down(), 300)
+	arm.drops_it = 0.0
+	arm.grows_back = 0.0
+	f.blocked = could
+	_check("kit body: a part with Broken Down Time drops it as it breaks; with Regrow Time it's whole again after", fell and up_again and arm.crack_amount() == 0.0, [fell, up_again, arm.crack_amount()])
 	# Warnings.
 	f.cancel_move()
 	await _kit_until_idle(f)

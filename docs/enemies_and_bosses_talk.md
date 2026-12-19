@@ -978,7 +978,7 @@ you're going. Jumps away from your aim up close. Dodge it: open. Parry it: on it
 **The five (Claude's ideas and names; built 2026-12-16, the user hasn't played them yet).** Each comes at you from a side the others don't, so they mix:
 - **HEADSMAN** (in front). 4 m, no head: it carries its own in its left hand. Swings a blade of bone right round itself. Blade dragged along the
   floor: jump. Blade up at its shoulder: slide. Often both, one after the other. Its head in its hand is the weak spot.
-- **CHANDELIER** (above). A ribcage hanging from the ceiling by its own guts, eight arms out, its fingertips burning. It comes over you and drops.
+- **CHANDELIER** (above; removed 2026-12-19). A ribcage hanging from the ceiling by its own guts, eight arms out, its fingertips burning. It comes over you and drops.
   The floor round you turns candle orange: it's above you. Shoot the gut and it falls by itself.
 - **FAMILY REUNION** (across). A wheel of bodies grown together. Rolls at you faster than you run, can't turn well. Step aside late and it
   hits the wall and falls flat. The heart in its middle only shows from the side.
@@ -1412,3 +1412,5 @@ has to stop; 0 = no limit, as now) and Pause After in every attack (how long it 
 **Not built, for when it's missed:** its answer chance split into dash, jump and slide.
 
 **User (2026-12-19):** "yes fix, but REMOVE knot." KNOT is out of the game (see its part above).
+
+**User (2026-12-19):** "remove the chandelier enemy." Out of the game: its fight, its one place in the Throat (nobody took it), its settings. All of it is in git, at 32aea032.

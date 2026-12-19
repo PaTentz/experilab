@@ -354,26 +354,26 @@ docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any figh
 **A condition can light the whole body** (`ConditionDef.glow` -> `Feel.mark_glow`), fading as its time runs out, with a
 ring beside the health bar running down. First used by the pistol's mark (2026-12-15).
 
-## 5e. What the five skinless ones and the Pit brought (2026-12-16)
+## 5e. What the skinless ones and the Pit brought (2026-12-16)
 
-HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`, bodies in `scenes/kit/bodies/`, files in
-`resources/kit/<name>/`, modes 18 to 22. Their shapes are made by `tools/bodies/*.js`. Shared pieces:
+HEADSMAN, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`, bodies in `scenes/kit/bodies/`, files in
+`resources/kit/<name>/`, modes 18 and 20 to 22. Their shapes are made by `tools/bodies/*.js`. Shared pieces:
 
-- **The Pit** (`scenes/kit/rooms/pit.tscn`): the one test room of all eight kit enemies; each arena is that room plus its spawns.
+- **The Pit** (`scenes/kit/rooms/pit.tscn`): the one test room of all the kit enemies; each arena is that room plus its spawns.
   Change it there and it changes for all. Walls are closed all round, five floors, two perches at 28 and 30 m.
 - **No floor is safe** (`FighterFloors`): a walker comes to your floor by the ramps; FighterDef `jumps_floors` lets it leap up that
   many metres (down: any height). It only leaps to where it can walk on from, steps over a low lip, leaps out of a corner it is
   stuck in, stops at an edge and doesn't dodge off one.
 - **AirPath**: what flies finds its way round floors. Made once per level, a little each tick; too big a level (VERTIGO): straight, as before.
-- **HangMover** hangs from the ceiling on a rope (a BodyPart: `drops_it`, `grows_back`). **BurrowMover** goes under the floor; only a
+- **BodyPart** `drops_it` (broken, the fighter falls open that long) and `grows_back` (whole again after). **BurrowMover** goes under the floor; only a
   slam or an explosion reaches it there.
 - **MoveDef**: `needs_way` (a charge wants floor all the way), `wall_crash` (down after running into a wall), `only_unseen` and `caught`
   (attacks only unseen; looked at in the wind-up it drops). **FighterDef**: `stays_behind`, `cuts_off`.
 - **Your speed** (`Foresight`, 2026-12-16): where you'll be in a moment, worked out once a tick for everybody: along the curve
   you're on, climbing and falling; further ahead, the lap you keep running. FighterDef `keeps_up` (it goes faster when you do, by this
   share), `gets_ahead` (too fast to catch: it goes where you'll come by, beside your way, never in it), `aims_ahead` (it picks and
-  aims attacks for when they land). MoveDef `leap_lead_up`, `keeps_coming` (it winds up on the run). All 0 = as before; the
-  Chandelier has them at 0. Shots that lead you use it too, and a lobbed one counts its own fall.
+  aims attacks for when they land). MoveDef `leap_lead_up`, `keeps_coming` (it winds up on the run). All 0 = as before.
+  Shots that lead you use it too, and a lobbed one counts its own fall.
 - **Patrols** (`FighterPatrol`): a Path3D under an EnemyGroup, under one EnemySpot (only who stands there), or Fighter `round_path`. FighterDef `round_speed`, `round_view`.
 - **Gaze** (`scenes/parts/gaze.tscn` under a fighter, named "Gaze"): its eyes as a light. Not fighting, it sweeps the place, and only that
   light finds you (`searches`; off = it sees like anyone). A move whose hit names the shape "Beam" burns with it: thin red rays while it winds
@@ -407,7 +407,7 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
   with 30 of them.
 - **The Lab's enemy tabs** (`LabKitTabs`) aren't built anew in a fight: a kind whose last one died is set aside, a new kind adds its own, and
   opening the Lab builds them in order.
-- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `choir`, `witness`, `deepmouth`, `knockdoor`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
+- **Tests:** `headsman`, `reunion`, `undertaker`, `hide`, `choir`, `witness`, `deepmouth`, `knockdoor`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
 
 **The Pit, cut out of rock (2026-12-16).** Same floors, ramps, pads and heights; the walls are one Whole ("Rock", baked into
 assets/models/levels/pit_rock.res: move a piece, Bake again). Bays, buttresses, a broken corner with daylight, passages under

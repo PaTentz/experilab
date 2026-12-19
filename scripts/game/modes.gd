@@ -13,8 +13,8 @@ const ARENA := 1
 ## Retired ids, never reused: 6 was CIRCUIT (removed 2026-12-09; VERTIGO has all of it); 0, 2-5
 ## and 8-11 were the old bosses (BONK, SPINDL, MOLTO, GLOOP, PIQUE, DROMO, MURMUR, ARGOSY,
 ## SHRIKE), moved to legacy/ on 2026-12-13 (the user: every old boss and enemy replaced by the kit);
-## 26 was the KNOT (removed 2026-12-19, the user: "REMOVE knot").
-const RETIRED: Array[int] = [0, 2, 3, 4, 5, 6, 8, 9, 10, 11, 26]
+## 19 was the CHANDELIER and 26 the KNOT (removed 2026-12-19, the user: "remove the chandelier enemy", "REMOVE knot").
+const RETIRED: Array[int] = [0, 2, 3, 4, 5, 6, 8, 9, 10, 11, 19, 26]
 const VERTIGO := 7
 const DUMMY := 12   ## the Fight Kit's test fight (no door in VERTIGO)
 const GUNNER := 13  ## the Fight Kit's projectile test fight (no door in VERTIGO)
@@ -22,7 +22,6 @@ const HASP := 15   ## the first new enemy, in its own test arena (no door in VER
 const WINCH := 16  ## the second new enemy, with HASPs, in HASP's room (no door in VERTIGO yet)
 const BEAST := 17  ## RAWHIDE, the skinless beasts (no door in VERTIGO yet)
 const HEADSMAN := 18  ## the Headsman: jump the low cut, slide under the high one (no door in VERTIGO yet)
-const CHANDELIER := 19  ## the Chandelier: it hangs over you and drops (no door in VERTIGO yet)
 const REUNION := 20  ## the Family Reunion: a wheel of people that runs you over (no door in VERTIGO yet)
 const UNDERTAKER := 21  ## the Undertaker: under the floor, up under your feet (no door in VERTIGO yet)
 const HIDE := 22  ## the Hide: it comes while you look somewhere else (no door in VERTIGO yet)
@@ -43,7 +42,6 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/winch.tres"),
 	preload("res://resources/modes/beast.tres"),
 	preload("res://resources/modes/headsman.tres"),
-	preload("res://resources/modes/chandelier.tres"),
 	preload("res://resources/modes/reunion.tres"),
 	preload("res://resources/modes/undertaker.tres"),
 	preload("res://resources/modes/hide.tres"),

@@ -67,7 +67,7 @@ var _mode0 := 0
 ## "the tests should also work in a similar manner when and where needed"). One that fails after MAIN was saved anew says
 ## something no longer works at the new numbers. The others check what one setting does, from its script's own number.
 ## `--main` runs any section on MAIN.
-const ON_MAIN := ["movefix", "ramp_walk", "crawl", "grapple", "hookenemy", "crowd", "haspmode", "winch", "winchmode", "rawhide", "rawhidemode", "chandelier", "reunion",
+const ON_MAIN := ["movefix", "ramp_walk", "crawl", "grapple", "hookenemy", "crowd", "haspmode", "winch", "winchmode", "rawhide", "rawhidemode", "reunion",
 	"undertaker", "hide", "witness", "deepmouth", "knockdoor", "blade", "bladeanswers", "blademode", "turninground", "round", "skinlessmode", "ways", "pitwalls",
 	"throat", "run", "telemetry", "sky", "consultant", "park", "leap", "threat", "parts", "hazards", "kitmode"]
 
@@ -110,7 +110,6 @@ func _sections() -> Array:
 		["rawhide", func() -> void: await _rawhide_checks(_p())],
 		["rawhidemode", func() -> void: await _rawhide_mode_checks()],
 		["headsman", func() -> void: await _headsman_checks(_p())],
-		["chandelier", func() -> void: await _chandelier_checks(_p())],
 		["reunion", func() -> void: await _reunion_checks(_p())],
 		["undertaker", func() -> void: await _undertaker_checks(_p())],
 		["hide", func() -> void: await _hide_checks(_p())],

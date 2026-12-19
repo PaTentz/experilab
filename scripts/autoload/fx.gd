@@ -1117,7 +1117,6 @@ const KILLS := [
 	["Hatchling", preload("res://resources/fx/kills/hatchling.tres")],
 	["Undertaker", preload("res://resources/fx/kills/undertaker.tres")],
 	["Family Reunion", preload("res://resources/fx/kills/reunion.tres")],
-	["Chandelier", preload("res://resources/fx/kills/chandelier.tres")],
 	["Headsman", preload("res://resources/fx/kills/headsman.tres")],
 	["The Blade", preload("res://resources/fx/kills/blade.tres")],
 	["Gunner Dummy", preload("res://resources/fx/kills/gunner_dummy.tres")],

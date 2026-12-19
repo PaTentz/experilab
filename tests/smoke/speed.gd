@@ -213,7 +213,7 @@ func _your_speed_checks() -> void:
 			out[row[1]] = [snappedf(hit_at, 0.1), snappedf(went * tps / n, 0.1)]
 			if hit_at >= 0.0 and went * tps / n > 24.0:
 				break
-	_check("your speed: running laps at 30 m/s without dodging, every enemy gets you within 75 s (but the Chandelier), and none of them slows you",
+	_check("your speed: running laps at 30 m/s without dodging, every enemy gets you within 75 s, and none of them slows you",
 		out.values().all(func(v: Array) -> bool: return v[0] >= 0.0 and v[1] > 24.0), out)
 
 
@@ -258,10 +258,6 @@ func _ahead_checks() -> void:
 		await physics_frame
 	_check("your speed: it keeps up by its own share, never all of it, and walks as before when you don't run",
 		fast > base + 4.0 and fast < 29.0 and is_equal_approx(snappedf(f.top_speed(base), 0.01), base), [base, fast, f.top_speed(base)])
-	var c = load("res://scenes/kit/chandelier.tscn").instantiate()
-	_check("your speed: the Chandelier is as it was", c.def.keeps_up == 0.0 and c.def.gets_ahead == 0.0 and c.def.aims_ahead == 0.0 \
-		and c.def.moves.all(func(m) -> bool: return m.leap_lead_up == 0.0 and m.keeps_coming == 0.0), [])
-	c.free()
 
 
 ## A lobbed shot lands on you, near and far, standing and running.
