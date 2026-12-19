@@ -574,6 +574,8 @@ shots and volleys `fall_*`, `scenes/kit/blade_fall.tscn`, `scenes/kit/arenas/bla
   and a hook in it goes up with it. Near its top it's like any other wall and lets go of you when your wall time is up. Bullets leave no holes in it.
 - **Under the pieces** the air slows your fall until you hang there, gives your air moves back and cuts a slam short: falling off never kills. The boss knocked off leaps back onto a piece.
 - **It never comes to you:** `walk_speed` 0 = a fighter that stands where it is (any kit enemy); only its leaps take it anywhere. MoveDef `spot_from_you` / `spot_within`: a move that leaps to a spot takes one this far from you. Get to it and it swings once or a few times, then it's off.
+- Beaten, it goes limp and comes apart with no burst and no confetti (`kills/blade_fall.tres`, Feel `kill_moment` off), until the ride down is built.
+- The hall's scars go into its record on `FightArena.ending`, before the record is saved: a loss and then closing the game keeps them.
 - Only so you can see: cuts of light and bodies going by on the wall, stones, lines of air, a light on the boss alone. Each has a switch or goes to 0.
 - Not in it yet: several cuts in one swing with one pale among red, the cages, its cuts splitting the pieces, pieces going one by one, riding it down, the torn hide.
 - Lab: Enemies › The Blade, Falling › Fall, and its moves. Test `bladefall`.

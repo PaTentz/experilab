@@ -316,7 +316,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	var new_sparks := func(before: Array) -> Array:
 		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
 	# Kills: each enemy's sparks set to another number, then each is killed by a plain hit.
-	var foes := {"Hasp": "res://scenes/kit/hasp.tscn", "Winch": "res://scenes/kit/winch.tscn", "Rawhide": "res://scenes/kit/beast.tscn", "Headsman": "res://scenes/kit/headsman.tscn", "The Blade": "res://scenes/kit/blade.tscn",
+	var foes := {"Hasp": "res://scenes/kit/hasp.tscn", "Winch": "res://scenes/kit/winch.tscn", "Rawhide": "res://scenes/kit/beast.tscn", "Headsman": "res://scenes/kit/headsman.tscn", "The Blade": "res://scenes/kit/blade.tscn", "The Blade, Falling": "res://scenes/kit/blade_fall.tscn",
 		"Family Reunion": "res://scenes/kit/reunion.tscn", "Undertaker": "res://scenes/kit/undertaker.tscn", "Hide": "res://scenes/kit/hide.tscn", "Choir": "res://scenes/kit/choir.tscn", "Witness": "res://scenes/kit/witness.tscn", "Deepmouth": "res://scenes/kit/deepmouth.tscn", "Knock": "res://scenes/kit/knock.tscn", "Hatchling": "res://scenes/kit/hatchling.tscn", "Gunner Dummy": "res://scenes/kit/gunner_dummy.tscn",
 		"Test Dummy": "res://scenes/kit/test_dummy.tscn", "Practice targets": "res://scenes/parts/target.tscn"}
 	var n := 100
@@ -345,14 +345,14 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		var s = load("res://scripts/combat/strike.gd").new()
 		load("res://scripts/combat/combat.gd").strike(f, &"hit", 99999.0, f.global_position + Vector3.UP, 1, s)
 		await _hitstop_over()
-		await _until(func() -> bool: return (new_sparks.call(before) as Array).any(func(p) -> bool: return p.amount > 100), 300)   # (some play their death first)
+		await _until(func() -> bool: return not kept[-1].kill_bursts_enabled and not f.get_node("Body").visible or (new_sparks.call(before) as Array).any(func(p) -> bool: return p.amount > 100), 300)   # (some play their death first)
 		died[foe] = (new_sparks.call(before) as Array).map(func(p) -> int: return p.amount).filter(func(a: int) -> bool: return a > 100)
 		bodies.append(f)
 	await _crowd_free(bodies)
 	for foe: String in foes:
 		lab.set_value(foe + ": kill bits", "count", null)
 	_check("kills: each enemy (and the practice targets) dies with its own sparks, whatever the others are set to",
-		died.keys() == foes.keys() and range(foes.size()).all(func(k: int) -> bool: return died.values()[k] == [111 + 11 * k]), died)
+		died.keys() == foes.keys() and range(foes.size()).all(func(k: int) -> bool: return died.values()[k] == ([111 + 11 * k] if kept[k].kill_bursts_enabled else [])), died)   # (one whose burst is off throws none)
 	# Hits: a hit by each weapon, by your fist and by a parried shot brings that one's sparks.
 	var W = load("res://scripts/weapons/weapons.gd")
 	var looks := {}

@@ -3,9 +3,15 @@
 [ext_resource type="PackedScene" path="res://scenes/kit/blade.tscn" id="x1"]
 [ext_resource type="Resource" path="res://resources/kit/blade_fall/blade_fall.tres" id="x2"]
 [ext_resource type="Script" path="res://scripts/kit/reflex_def.gd" id="x3"]
+[ext_resource type="Resource" path="res://resources/fx/kills/blade_fall.tres" id="x4"]
 
 [node name="BladeFall" instance=ExtResource("x1")]
 def = ExtResource("x2")
 
 [node name="Reflexes" parent="." index="4"]
 reflexes = Array[ExtResource("x3")]([])
+
+[node name="Feel" parent="." index="5"]
+kill = ExtResource("x4")
+kill_moment = false
+death_animation = &"end_limp"

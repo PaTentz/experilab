@@ -1981,10 +1981,28 @@ func _hall_checks() -> void:
 	for i in mini(put.size(), read.size()):
 		for k in 5:
 			same = same and absf(float(put[i][k]) - float(read[i][k])) < 0.001
+	# and so are the scars in its floor when you lose: the fall after it breaks along them
+	var line = load("res://scripts/kit/cut_slit.gd").new()
+	line.def = load("res://resources/kit/slits/blade_line.tres")
+	line.shooter = run.fight.all_fighters()[0]
+	run.fight.add_child(line)
+	for i in 41:
+		line.points.append(run.fight.get_node("LooseFloor").to_global(Vector3(lerpf(-20.0, 24.0, i / 40.0), 0.02, 2.0)))
+		line.normals.append(Vector3.UP)
+	line.put_out()
+	run.fight._on_player_died()
+	FA.records = {}
+	FA._records_loaded = false
+	var scars: Array = load("res://scripts/kit/loose_floor.gd").kept_scars("res://scenes/kit/arenas/blade_arena.tscn").duplicate(true)
+	_check("the blade: lose, close the game, and the scars in its floor are still kept for the fall", scars.size() == 1 and absf(float(scars[0][0]) + 20.0) < 1.0 and absf(float(scars[0][2]) - 24.0) < 1.0 if not scars.is_empty() else false, scars)
 	DirAccess.remove_absolute(FA.records_path)
 	FA.records_path = FA.RECORDS_PATH
 	FA.records = records_was
 	FA._records_loaded = loaded_was
+	await _frames(5)
+	run.fight.retry()
+	await _frames(20)
+	w = run.fight.get_node("WallCuts")
 	w._again()
 	_check("the blade: the cuts in the wall are still there after the game was closed", same, [put, read])
 	var homes := [lab.path_of(way, "time_first_try"), lab.path_of(title + ": hall", "cuts_kept")]
@@ -2106,8 +2124,8 @@ func _fall_checks() -> void:
 			leaps[0] += 1
 		else:
 			walked = maxf(walked, Vector2(f.global_position.x - was.x, f.global_position.z - was.z).length() * 60.0)
+			nearest = minf(nearest, f.global_position.distance_to(player.global_position))   # (where it stands: a leap may pass you)
 		was = f.global_position
-		nearest = minf(nearest, f.global_position.distance_to(player.global_position))
 	var flew: int = tally.keys().filter(func(id) -> bool: return id in [&"cut", &"cross", &"wheel", &"wide"]).size()
 	_check("the fall: it never comes to you: it cuts the air from its own piece, and only leaps to others", flew >= 2 and leaps[0] > 0 and walked < 1.5 and nearest > 12.0, [tally, leaps, walked, nearest])
 	# you get to it: it swings, then it's off again
@@ -2190,6 +2208,17 @@ func _fall_checks() -> void:
 	kept.assign(kept_was)
 	_check("the fall: its page is in the Lab and keeps its numbers on the next try", home != "" and now_fast == 30.0 and still == 30.0 and fl.fall_speed != 30.0, [home, now_fast, still, fl.fall_speed])
 	_check("the fall: the floor broke along the scars your fight left in the hall", cut_through == 0 and beside >= 2 and run.state == run.State.FIGHT, [cut_through, beside, run.state])
+	# you win: it goes limp and comes apart, no burst, no confetti (its real end isn't built yet)
+	f = ar.all_fighters()[0]
+	f.brain_on = false
+	f.cancel_move()
+	var pace := 1.0
+	f.health.take_damage(1.0e6, f.global_position)
+	var limp: bool = f._anim.current_animation == "end_limp"
+	for i in 60:
+		pace = minf(pace, Engine.time_scale)
+		await physics_frame
+	_check("the fall: beaten, it goes limp and comes apart without a burst or confetti, and you've won", limp and ar.won and pace == 1.0 and not f.feel.kill_look().kill_bursts_enabled and not f.get_node("Body").visible, [limp, ar.won, pace])
 	player = get_first_node_in_group("player")
 	player.invulnerable = false
 	await _switch_mode(1, 8)

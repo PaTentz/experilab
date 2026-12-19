@@ -65,7 +65,7 @@ func _ready() -> void:
 	_make_shaft()
 	var arena := FightArena.of(self)
 	if arena != null:
-		arena.lost_fight.connect(keep_scars)
+		arena.ending.connect(keep_scars)
 
 
 # ---------------------------------------------------------------- cutting it out

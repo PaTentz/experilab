@@ -13,6 +13,7 @@ extends Node3D
 ## already placed in the scene stay as they are.
 
 signal event_fired(event: String)
+signal ending       ## you died here, and its record is about to be saved: anything kept for the next try goes in now
 signal lost_fight   ## you died here: the death screen
 signal won_fight    ## its last fighter died
 signal retried(fresh: FightArena)   ## a retry built this fresh arena in its place
@@ -334,6 +335,7 @@ func _on_player_died() -> void:
 		if not waves.is_empty():   # (how many of all of them you took down, and how much of this one)
 			progress = (float(_dead) + (progress if not m.health.is_dead else 0.0)) / maxf(fighters.size(), 1.0)
 		phase_reached = m.phase
+	ending.emit()   # (what the next try should know goes in the record now, before it's saved)
 	if not practicing():   # (a practice run skipped ahead: it doesn't count)
 		var r := record()
 		r["tries"] = int(r["tries"]) + 1
