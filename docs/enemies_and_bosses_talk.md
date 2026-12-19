@@ -1495,3 +1495,9 @@ a light that falls only on the boss, so it stays pale in the dark; seven bodies;
 changed, 180 pictures a second all through. The dark changed nothing in the fight that shows: hit by 37 of 100 attacks (41 in the session before), 12.9 damage a second (12.6), 47 openings with 46 deep cuts. 13 of the 33 deaths ended on a red slice (39 hits, 1950 of 5060 damage), 7 on a
 white slice, 6 on the cut at your dash, 4 on the rush. The wall is full: 40 cuts. What the recording can't tell: how the hall and the way in feel.
 **Its name:** the user said no to Hand-Me-Down, Seamripper, Nobody and Manhandle (all Claude's). **User:** "it needs to be something clever and rememberable". It stays The Blade until there is one.
+
+### Phase 2 of the first boss, the fall (talk started 2026-12-19)
+**User:** "Yes, phase 2" (to talking about it, with the name left open).
+**Claude's proposal (nothing agreed), the floor falls with you:** the pieces the hall's floor broke into fall next to you, and you fight on them and between them. Everything falls together, so they hang nearly still and the walls rush up past you. Run on a wall and it
+carries you up, over it; drop under the pieces and a wall brings you back, so falling off never kills you. Its hide is torn and more blades stick out; its cuts come from below too, up between the pieces. It cuts the pieces smaller, so there is less and less to stand on,
+until the bottom: phase 3. What opens it stays as in phase 1. To build first: only the fall (the pieces, the walls that carry you), with the boss as it is now. Worst thing: walls rushing past could make you dizzy, and the gaps could break up the sword fight.
