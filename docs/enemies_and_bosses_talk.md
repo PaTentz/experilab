@@ -1490,3 +1490,7 @@ open 24 of 148 s; outside of that it attacks as often as then (1.15 a second, wa
 a light that falls only on the boss, so it stays pale in the dark; seven bodies; you can already move while it comes in. The stones, sounds and light are Claude's too. Its numbers and its name are as they were.
 **Found while building:** after every death the hall had lost its own dark light and was bluer and brighter (every boss fight on this kit). It keeps it now.
 **Left of phase 1:** its name, once the user has seen it come in.
+**User:** "ANYTHING ELSE for phase 1?", and then, as Claude said to go and play the new hall: "i played man.. you said that without having checked"
+**The recording (2026-12-19, 22:13 to 22:29, bdde9a6, the new hall and its way in):** 35 fights, 2 wins (both in 21 s), twice more close (4 and 11 of its 60 left). The way in took 3.1 s from the door and 1.0 s after each death, and the user was already running during it. No boss setting
+changed, 180 pictures a second all through. The dark changed nothing in the fight that shows: hit by 37 of 100 attacks (41 in the session before), 12.9 damage a second (12.6), 47 openings with 46 deep cuts. 13 of the 33 deaths ended on a red slice (39 hits, 1950 of 5060 damage), 7 on a
+white slice, 6 on the cut at your dash, 4 on the rush. The wall is full: 40 cuts. What the recording can't tell: how the hall and the way in feel.
