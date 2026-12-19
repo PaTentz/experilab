@@ -85,7 +85,10 @@ func setup(g: Gun) -> void:
 			add_child(m)
 			WeaponModel.mark_view(m)
 		_models.append(m)
-	show_weapon(gun.player.arsenal.weapon if gun.player != null and gun.player.arsenal != null else 0)   # (no holder yet: the first slot, as the Arsenal starts)
+	if gun.player == null:   # (opened on its own in the editor: the first gun)
+		show_weapon(0)
+	else:   # (nothing until the Arsenal says what you hold: it isn't there yet, and the first gun may be one you don't carry)
+		visible = false
 	if gun.player != null:
 		motion.attach(gun.player)
 	set_process(gun.player != null)
@@ -98,7 +101,8 @@ func shown() -> WeaponModel:
 
 ## Show this slot's model and move the muzzle (flash, tracers) to its tip.
 func show_weapon(slot: int) -> void:
-	if not gun.works(Weapons.def(slot)):   # the whole view hides (_process); its own handler draws it (the Sword)
+	if not gun.works(Weapons.def(slot)):   # the whole view hides; its own handler draws it (the Sword)
+		visible = false
 		return
 	for m in _models:
 		if m != null:

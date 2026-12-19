@@ -34,19 +34,27 @@ func _run_checks(_main, _player) -> void:
 	player.landed.connect(on_land)
 	player._was_on_floor = false   # (as a player freshly spawned into the fight: not stood anywhere yet, no fall)
 	player._air_vy = 0.0
-	for a: String in ["move_forward", "jump"]:   # (fire and the number keys need a captured mouse, which a headless run can't have: their parts are checked switched off instead)
+	player.buttons.always_read = true   # (clicks count without a window; the number keys can't here: the Arsenal is checked switched off instead)
+	var rounds: int = player.gun.ammo
+	var swings := [0]
+	var on_swing := func(_s: int, _pw: float) -> void: swings[0] += 1
+	player.sword.swung.connect(on_swing)
+	for a: String in ["move_forward", "jump", "fire", "aim"]:
 		Input.action_press(a)
 	await _frames(8)
 	player.turn(0.3, 0.0)   # what the mouse and the stick both turn you with
-	for a: String in ["move_forward", "jump"]:
+	for a: String in ["move_forward", "jump", "fire", "aim"]:
 		Input.action_release(a)
+	player.buttons.always_read = false
+	player.sword.swung.disconnect(on_swing)
+	var no_act: bool = player.gun.ammo == rounds and swings[0] == 0 and player.gun.aim_amount == 0.0 and not player.sword.guarding
 	var moved_h := Vector2(player.global_position.x - hold_p.x, player.global_position.z - hold_p.z).length()
-	var parts_off: bool = [player.gun, player.melee, player.grapple, player.sword, player.interactor, player.items, player.items.get_item(&"heal")].all(
+	var parts_off: bool = [player.arsenal, player.melee, player.grapple, player.interactor, player.items, player.items.get_item(&"heal")].all(
 		func(n: Node) -> bool: return not n.can_process())
-	var held_still: bool = run.state == 1 and moved_h < 0.05 and player.global_position.y <= hold_p.y + 0.05 and parts_off \
+	var held_still: bool = run.state == 1 and moved_h < 0.05 and player.global_position.y <= hold_p.y + 0.05 and parts_off and no_act \
 		and not boss.brain_on and not is_equal_approx(player.rotation.y, hold_yaw)
 	_check("run countdown: you can only look around (no moving, jumping, shooting, using); the fighter doesn't attack yet", held_still,
-		[run.state, moved_h, player.global_position.y - hold_p.y, parts_off, boss.brain_on, player.rotation.y - hold_yaw])
+		[run.state, moved_h, player.global_position.y - hold_p.y, parts_off, no_act, boss.brain_on, player.rotation.y - hold_yaw])
 	# The 3-2-1: your shots and punches don't hurt the fighter yet; after GO they do.
 	var b_hp0: float = boss.health.health
 	_put(player, boss.global_position + Vector3(0, 0.05, 6))

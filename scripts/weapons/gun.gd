@@ -326,10 +326,16 @@ func def() -> WeaponDef:
 	return a.def() if a != null else Weapons.def(0)
 
 
-## Hands locked (countdown, down, staggered): a charge in progress is dropped, not fired
+## Hands off (down, staggered) or locked (the 3-2-1): a charge in progress is dropped, not fired
 ## the moment they're back.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DISABLED:
+		_cancel_charge()
+
+
+func hold_still(on: bool) -> void:
+	super(on)
+	if on:
 		_cancel_charge()
 
 

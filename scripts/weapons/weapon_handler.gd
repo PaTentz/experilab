@@ -203,6 +203,12 @@ func on_respawn() -> void:
 	pass
 
 
+## Your hands are locked (`on`: the 3-2-1 before a boss): what you hold does nothing, its own clocks stop, but
+## it's drawn and moves with you as ever. (Its buttons give nothing meanwhile either: WeaponButtons.)
+func hold_still(on: bool) -> void:
+	set_physics_process(not on)
+
+
 ## Your hands are on the ground or empty (crawling, nothing carried): hide what it shows in
 ## your view; each shows itself again when it's in your hands.
 func hide_in_hands() -> void:

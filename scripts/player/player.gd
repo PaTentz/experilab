@@ -138,7 +138,7 @@ var landing: LandingMarker   ## where a shot that drops will land (the fire bow,
 var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
 var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets it from the liquid)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
-## still works. The boss fight's 3-2-1 sets it (Run).
+## still works, and what you hold is drawn as ever. The boss fight's 3-2-1 sets it (Run).
 var controls_locked := false:
 	set(v):
 		controls_locked = v
@@ -360,14 +360,17 @@ func scoped() -> bool:
 ## Your hands (guns, sword, punches, the hook, using things, items) work unless locked or crawling.
 ## Carrying nothing (an empty loadout): no gun or blade in your hands, the rest works (the punch).
 func _sync_hands() -> void:
-	var off := controls_locked or crawling or stagger_left > 0.0
+	var down := crawling or stagger_left > 0.0
 	var bare: bool = arsenal != null and loadout != null and arsenal.bare()
 	var weapon_parts: Array[Node] = [arsenal]
 	weapon_parts.append_array(handlers)   # (every weapon handler: a new family of weapons is in here by itself)
 	for part: Node in weapon_parts + [melee, grapple, interactor, items]:
 		if part != null:
+			var off: bool = down or (controls_locked and not part is WeaponHandler)   # (locked: what you hold is still drawn, it only can't act: hold_still)
 			part.process_mode = Node.PROCESS_MODE_DISABLED if off or (bare and part in weapon_parts) \
 				else (Node.PROCESS_MODE_ALWAYS if part.has_method("draws_when_paused") else Node.PROCESS_MODE_INHERIT)   # (the sword: its pose shows Lab changes while paused)
+	for h: WeaponHandler in handlers:
+		h.hold_still(controls_locked)
 	if crawling or bare:   # (hands on the ground: no weapon in view; each shows itself again when you're up)
 		for h: WeaponHandler in handlers:
 			h.hide_in_hands()

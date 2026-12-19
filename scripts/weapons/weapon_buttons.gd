@@ -51,7 +51,7 @@ func _def_of(h: Node) -> WeaponDef:
 
 ## The input (InputMap name) for `h`'s action, if `h` gets that button now; "" if not.
 func _input_for(h: Node, action_id: StringName) -> String:
-	if h == null or player == null:
+	if h == null or player == null or player.controls_locked:   # (hands locked: the 3-2-1)
 		return ""
 	var d := _def_of(h)
 	var a: WeaponAction = d.action(action_id) if d != null else null
