@@ -30,7 +30,7 @@ the weapons, the left hand, maybe feet? i dont know.. )"
   change the hand grip for the sword. because the way i had imagined it is that you hold it that way"). Lab > Weapons > Sword > In your hands > Hand Grip: reverse / normal.
 - Legs, boots, belly and coat: when you look down, and out in front of you in a slide. They run, jump, dash, slam and crouch with you.
 - It has to look like him in `looks_front_side_back.jpg` (the user, 2026-12-19, about the first try: "what part exactly of what you've made, resembles that?"): smooth dark thighs with nothing
-  added on them, the torn black coat open in front with its red inside showing on both sides of his legs, big boots with loose light laces. The coat blows back as you go and lifts when you
+  added on them, the torn black coat open in front with its red inside showing on both sides of his legs, big boots with loose light laces. The boot bends at the ankle (two bones), so its shaft stays round the shin. The coat blows back as you go and lifts when you
   fall (`assets/shaders/player_coat.gdshader`, moved by `body_legs.gd`).
 - Lab > Camera & controls > Your body: Arms, Legs, Legs In Slide. Arms off = as before (no hand on the sword, the block arm punches). Only a look: nothing is solid, nothing moves differently.
 - The other weapons have no arm yet. To give one: a HandHold marker named "Hand" in its scene, where the grip is (pose, size; `scripts/player/body/hand_hold.gd`; copy the pistol's).

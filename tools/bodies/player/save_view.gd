@@ -27,6 +27,15 @@ func _init() -> void:
 			for i in range(0, d["c"].size(), 4):
 				col.append(Color(d["c"][i], d["c"][i + 1], d["c"][i + 2], d["c"][i + 3]))
 			a[Mesh.ARRAY_COLOR] = col
+			if part.begins_with("boot"):   # (two bones, both at the ankle: the foot, and the shaft, which goes with the shin)
+				var bones := PackedInt32Array()
+				var weights := PackedFloat32Array()
+				for i in range(0, d["p"].size(), 3):
+					var shaft := smoothstep(-0.03, 0.045, float(d["p"][i + 1]))
+					bones.append_array([0, 1, 0, 0])
+					weights.append_array([1.0 - shaft, shaft, 0.0, 0.0])
+				a[Mesh.ARRAY_BONES] = bones
+				a[Mesh.ARRAY_WEIGHTS] = weights
 			a[Mesh.ARRAY_INDEX] = PackedInt32Array(d["i"])
 			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, load("res://assets/materials/player/%s.tres" % kind), kind)
 		im.generate_lods(60.0, 25.0, [])

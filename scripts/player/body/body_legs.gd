@@ -38,7 +38,7 @@ var _fresh := true
 @onready var flaps: Array[GeometryInstance3D] = [$FlapR, $FlapL]
 @onready var thighs: Array[Node3D] = [$ThighR, $ThighL]
 @onready var shins: Array[Node3D] = [$ShinR, $ShinL]
-@onready var boots: Array[Node3D] = [$BootR, $BootL]
+@onready var boots: Array[Skeleton3D] = [$BootR, $BootL]   ## (two bones: the foot, and the shaft round the shin)
 
 
 func _ready() -> void:
@@ -189,7 +189,7 @@ func _pose(ground: bool) -> void:
 	for i in 2:
 		var g: float = [1.0, -1.0][i]
 		var top := _hip + Vector3(g * HIP_WIDE * _size, 0.0, 0.0)
-		var ankle: Vector3 = _foot[i] + Vector3(0.0, ANKLE * _size, 0.0)
+		var ankle: Vector3 = _foot[i] + Vector3(0.0, ANKLE * _size * boot_size, 0.0)
 		var reach := ankle - top
 		ankle = top + reach.limit_length((THIGH + SHIN) * _size * 0.995)
 		var kn := BodyArm.bent(top, ankle, THIGH * _size, SHIN * _size, Vector3(_knee.x * (1.0 if i == 0 else 0.0) + g * 0.12, _knee.y, _knee.z))
@@ -208,4 +208,5 @@ func _pose(ground: bool) -> void:
 		var off := b.y.angle_to(leg)
 		if off > 0.42:
 			b = Basis(b.y.cross(leg).normalized(), off - 0.42) * b
-		boots[i].transform = Transform3D(b.scaled_local(Vector3.ONE * _size * boot_size), ankle + Vector3(0.0, ANKLE * _size * (boot_size - 1.0), 0.0))
+		boots[i].transform = Transform3D(b.scaled_local(Vector3.ONE * _size * boot_size), ankle)
+		boots[i].set_bone_pose_rotation(1, Quaternion(Vector3.UP, (b.inverse() * leg).normalized()))   # (its shaft stays round his shin)

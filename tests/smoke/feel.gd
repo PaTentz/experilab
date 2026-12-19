@@ -1298,6 +1298,25 @@ func _your_body_checks(player) -> void:
 		body._process(0.016)
 		player.sliding = was
 		return body.lower.visible
+	var in_boots := func() -> Array:   # (how far each boot is off the end of its shin, in metres, and its shaft's tilt from it)
+		var r := []
+		for i in 2:
+			var boot: Skeleton3D = body.lower.boots[i]
+			var shin: Node3D = body.lower.shins[i]
+			r.append(boot.global_position.distance_to(shin.global_transform * Vector3(0.0, -body.lower.SHIN, 0.0)))
+			r.append((boot.global_basis * boot.get_bone_global_pose(1).basis.y).angle_to(shin.global_basis.y))
+		return r
+	var fits := {}
+	for slides: bool in [false, true]:
+		player.sliding = slides
+		player.head.rotation.x = -1.3
+		for i in 30:
+			body.lower.follow(player, 0.016)
+		fits[slides] = in_boots.call() + [body.lower._lean]
+		player.sliding = false
+	body.lower.away()
+	_check("your body: his shins go down into his boots, standing and in a slide",
+		fits[true][4] > 0.5 and fits.values().all(func(f: Array) -> bool: return f.slice(0, 4).max() < 0.01), fits)
 	var shows := [await legs.call(0.0, false), await legs.call(-1.3, false), await legs.call(0.0, true)]
 	body.legs = false
 	var no_legs := [await legs.call(-1.3, false), await legs.call(0.0, true)]

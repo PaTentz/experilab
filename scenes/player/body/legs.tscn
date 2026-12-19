@@ -38,8 +38,26 @@ mesh = ExtResource("shin")
 [node name="ShinL" type="MeshInstance3D" parent="."]
 mesh = ExtResource("shin")
 
-[node name="BootR" type="MeshInstance3D" parent="."]
-mesh = ExtResource("boot_r")
+[node name="BootR" type="Skeleton3D" parent="."]
+bones/0/name = &"foot"
+bones/0/parent = -1
+bones/0/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/1/name = &"shaft"
+bones/1/parent = 0
+bones/1/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[node name="BootL" type="MeshInstance3D" parent="."]
+[node name="Mesh" type="MeshInstance3D" parent="BootR"]
+mesh = ExtResource("boot_r")
+skeleton = NodePath("..")
+
+[node name="BootL" type="Skeleton3D" parent="."]
+bones/0/name = &"foot"
+bones/0/parent = -1
+bones/0/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/1/name = &"shaft"
+bones/1/parent = 0
+bones/1/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="BootL"]
 mesh = ExtResource("boot_l")
+skeleton = NodePath("..")
