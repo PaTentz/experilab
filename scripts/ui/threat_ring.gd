@@ -148,6 +148,12 @@ func _look_round() -> void:
 		var m := _mark(f.get_instance_id(), "attack", spot(f) - me, WARN_WIDE, thickness * 0.8, 0.0)
 		m["col"] = AttackColors.of(f.move_flags())
 		m["danger"] = AttackColors.is_only_dodge(f.move_flags())
+	for s: CutSlit in get_tree().get_nodes_in_group("cut_slits"):   # (a burning line you stand on, or next to: red, until you're off it)
+		var on_it := s.reaches(player.global_position, KitShot._tall(player)) if s.state == CutSlit.Is.BURNING else Vector3.INF
+		if on_it != Vector3.INF and _unseen(cam, on_it):
+			var m := _mark(s.get_instance_id(), "attack", on_it - player.global_position, WARN_WIDE, thickness * 0.8, 0.0)
+			m["col"] = AttackColors.of(s.def.flags)
+			m["danger"] = AttackColors.is_only_dodge(s.def.flags)
 	if not shot_marks:
 		return
 	var n := 0

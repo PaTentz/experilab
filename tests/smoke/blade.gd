@@ -1402,3 +1402,139 @@ func _blade_lab_checks(player) -> void:
 	player.global_position = was_at
 	floor_box.queue_free()
 	await _crowd_free([f])
+
+
+## The line its red tall cut leaves when it misses you: it burns, blades come up through it once, a scar stays.
+func _line_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	var wall = _test_box(at + Vector3(0, 10, 30.5), Vector3(80, 22, 1))
+	player.invulnerable = false
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var slit_of := func(f) -> Resource: return f._by_id[&"tall_big"].volleys[0].shot.slit
+	var out := {}
+	for how: String in ["on it", "beside it", "jump", "late dash", "up the wall", "beside it on the wall", "it got you", "you opened it", "switched off"]:
+		_clear("cut_scars")
+		_clear("cut_slits")
+		_clear("kit_shots")
+		var f = await _beast_at(player, BLADE_BOSS, at, 8.0)
+		_just_this(f, &"tall_big")
+		var red = f._by_id[&"tall_big"]
+		var chances := [red.followup_chance, red.after_miss_chance]
+		red.followup_chance = 0.0
+		red.after_miss_chance = 0.0
+		var d = slit_of.call(f)
+		if how == "switched off":
+			d.on = false
+		player.health = player.max_health
+		player.dash.charges = 3.0
+		await _frames(20)
+		f.force_move(&"tall_big")
+		f.blocked[&"tall_big"] = true
+		var row := {"lost": 0.0, "burned": 0.0, "hits": 0, "line": false, "ring": false, "wall": 0.0, "early": false}
+		var here := at + Vector3(0, 0.02, 8)
+		var slipped := false
+		var away := false
+		for i in 260:
+			f.global_position = at
+			f.velocity = Vector3.ZERO
+			var shot_out: bool = get_nodes_in_group("kit_shots").any(func(s) -> bool: return s.shooter == f)
+			if shot_out and not away and how != "it got you":   # (you step aside of the cut itself)
+				away = true
+			var lines: Array = get_nodes_in_group("cut_slits")
+			var line = lines[0] if not lines.is_empty() else null
+			row["line"] = row["line"] or line != null
+			var left: float = line.def.warn - line._t if line != null and line.state == 1 else INF
+			var spot := here + Vector3(4, 0, 0) if away else here
+			if line != null and line.state > 0:
+				match how:
+					"on it", "late dash", "jump", "you opened it":
+						spot = here
+					"beside it":
+						spot = here + Vector3(1.6, 0, 0)
+					"up the wall":
+						spot = at + Vector3(0, 3.0, 29.3)
+					"beside it on the wall":
+						spot = at + Vector3(1.6, 3.0, 29.3)
+				if how == "jump" and (left < 0.1 or line.state == 2):
+					spot = here + Vector3.UP * 2.0
+				if how == "you opened it" and left < 0.5 and not f.is_down():
+					f.knock_down(1.4)
+				for p in line.points:
+					row["wall"] = maxf(row["wall"], p.y - at.y)
+				row["ring"] = row["ring"] or get_first_node_in_group("hud").ring.marks.has(line.get_instance_id())
+			if line != null and line.state == 1:
+				row["burned"] = maxf(row["burned"], line._t)
+			var before: float = player.health
+			if how == "late dash" and left < 0.06 and not slipped:
+				slipped = true
+				player.dash.start(Vector3.ZERO, Vector3.RIGHT)
+			if not slipped:
+				player.global_position = spot
+				player.velocity = Vector3.ZERO
+			await physics_frame
+			if player.health < before - 0.01:
+				row["hits"] += 1
+				row["lost"] += before - player.health
+				row["early"] = row["early"] or (how != "it got you" and (line == null or not is_instance_valid(line) or line._t > 0.2 and line.state == 1))
+			if i > 70 and get_nodes_in_group("cut_slits").is_empty() and not shot_out and (away or row["hits"] > 0) and f.move == null:
+				break
+		row["scars"] = get_nodes_in_group("cut_scars").size()
+		row["blades left"] = get_nodes_in_group("cut_scars").any(func(s) -> bool: return s._blades != null or s._light != null)
+		out[how] = row
+		d.on = true
+		red.followup_chance = chances[0]
+		red.after_miss_chance = chances[1]
+		player.velocity = Vector3.ZERO
+		await _hitstop_over()
+		await _crowd_free([f])
+		await _frames(15)
+	var one := func(how: String, lost: float) -> bool: return out[how]["lost"] == lost and out[how]["hits"] == (1 if lost > 0.0 else 0)
+	_check("the blade: its red tall cut misses you and its line burns a second on the floor and up the wall; then blades come up through all of it, once: 50 on it, on the floor and on the wall; beside it nothing",
+		["on it", "up the wall"].all(func(h) -> bool: return one.call(h, 50.0) and not out[h]["early"]) and ["beside it", "beside it on the wall"].all(func(h) -> bool: return one.call(h, 0.0) and out[h]["line"])
+		and absf(out["beside it"]["burned"] - 1.0) < 0.05 and out["beside it"]["wall"] > 4.5, out)
+	_check("the blade: you get out of that line with a jump over it or a dash at the last moment", ["jump", "late dash"].all(func(h) -> bool: return one.call(h, 0.0) and out[h]["burned"] > 0.9), [out["jump"], out["late dash"]])
+	_check("the blade: no blades come out of it when the cut got you, when you opened the boss, or with its switch off", one.call("it got you", 50.0) and out["it got you"]["burned"] == 0.0
+		and one.call("you opened it", 0.0) and out["you opened it"]["burned"] > 0.3 and out["you opened it"]["burned"] < 0.7 and one.call("switched off", 0.0) and not out["switched off"]["line"] and out["switched off"]["scars"] == 0,
+		[out["it got you"], out["you opened it"], out["switched off"]])
+	_check("the blade: a scar stays of every line, nothing of it burns any more; standing on one that burns is on the ring",
+		["on it", "beside it", "jump", "you opened it"].all(func(h) -> bool: return out[h]["scars"] == 1 and not out[h]["blades left"]) and out["on it"]["ring"] and not out["beside it"]["ring"],
+		out.keys().map(func(h) -> Array: return [h, out[h]["scars"], out[h]["ring"]]))
+	# Only that cut, again and again, by its own brain: never two lines burning at once, and no more scars than the setting says. A fight that ends leaves the scars, a new one doesn't.
+	_clear("cut_scars")
+	player.invulnerable = true
+	var f = await _beast_at(player, BLADE_BOSS, at, 8.0, {"answer_chance": 0.0})
+	_just_this(f, &"tall_big")
+	f.brain_on = true
+	var d = slit_of.call(f)
+	var were: int = d.scars
+	d.scars = 3
+	var most := 0
+	var sent := {}
+	for i in 1500:
+		player.global_position = at + Vector3(sin(i * 0.03) * 12.0, 0.02, 4.0 + cos(i * 0.03) * 12.0)
+		var now: Array = get_nodes_in_group("cut_slits")
+		for s in now:
+			sent[s.get_instance_id()] = true
+		most = maxi(most, now.filter(func(s) -> bool: return s.state == 1 or s.state == 2).size())
+		await physics_frame
+	var scars := get_nodes_in_group("cut_scars").size()
+	_volley().clear_all(self, [f])
+	await _frames(2)
+	var after_fight := [get_nodes_in_group("cut_scars").size(), get_nodes_in_group("cut_slits").size()]
+	_volley().clear_all(self)
+	await _frames(2)
+	_check("the blade: red tall cuts one after the other never burn two lines at once; the scars stop at the setting (3), stay when the fight ends and are gone for the next",
+		sent.size() >= 5 and most == 1 and scars == 3 and after_fight[0] >= 3 and after_fight[1] == 0 and get_nodes_in_group("cut_scars").is_empty(), [sent.size(), most, scars, after_fight, get_nodes_in_group("cut_scars").size()])
+	d.scars = were
+	await _crowd_free([f])
+	floor_box.queue_free()
+	wall.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
+func _volley() -> Script:
+	return load("res://scripts/kit/volley.gd")

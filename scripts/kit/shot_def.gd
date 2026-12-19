@@ -126,6 +126,10 @@ static var BALL: ShotBody = preload("res://resources/kit/shot_bodies/ball.tres")
 ## ...for this many seconds.
 @export_range(0.5, 60.0, 0.5) var leave_time := 5.0
 
+## (An enemy's) the burning line it cuts into the floor it flies over and the wall it ends on, when it misses you. A moment later blades
+## come up through it (SlitDef). Only for a long one that reaches the floor or a wall. Empty = it cuts nothing.
+@export var slit: SlitDef
+
 @export_group("Hatching")
 ## (An enemy's) what comes out of it where it lands: an enemy's scene (a file path: loaded when it's first needed).
 ## Nothing comes out of one you shot in the air or sent back. Empty = nothing.

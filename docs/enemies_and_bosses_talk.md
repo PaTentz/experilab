@@ -1433,3 +1433,7 @@ Then it's only a dark scar. The scars stay, and at the end the cut floor gives w
 be extremely SKILLFUL to parry/avoid/dodge"; only single straight cuts exist, flat and upright), **the rally** (agreed), it noticing that you always dash the same way (agreed), and its name (a placeholder).
 **Claude's pick (nothing agreed):** the shapes belong in phase 1, and the big cut is one of them: crossed = through a gap, a ring = through its middle, one as wide as the hall = up a wall. Drawn in the air first, only from far, so it can be
 read. The rally and the cage later (phases 2 and 3).
+**User:** "IS THAT ALL?" Two more, both Claude's own ideas, never agreed: it goes into a slit and comes out of another one, and it runs on walls. **Claude's pick (nothing agreed):** both in phase 2, the fall.
+**User:** "wanna start? or is there anything else you might be missing?" **Built, the slices on the surfaces:** its red tall cut that misses you leaves a burning line on the floor and up the wall; a second later blades come up
+through all of it, once (50); then it's a black scar (docs/boss_kit.md, 5l). Only the red tall one, one line at a time. If the cut gets you, or you open the boss, nothing comes out of it.
+**Next for phase 1, in this order (Claude's, not objected to):** the cuts in shapes (a cross, a ring, one as wide as the hall), its dash habit, the ending (the scarred floor breaks, you fall), the real hall and its name.

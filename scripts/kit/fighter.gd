@@ -1040,7 +1040,7 @@ func chain() -> void:
 			return
 	if move.followups.is_empty() or rng.randf() >= move.followup_chance:
 		return
-	var next := MovePicker.pick_followup(move, _by_id, rng, blocked, habits.current() if answering else {})
+	var next := MovePicker.pick_followup(move, _by_id, rng, _without_lines(blocked), habits.current() if answering else {})
 	if next != null:   # (after the animation player is done with this tick: not from inside its own call)
 		start_move.call_deferred(next)
 
@@ -1340,6 +1340,9 @@ func _open_up() -> void:
 	for s: Node in get_tree().get_nodes_in_group("floor_stabs"):
 		if (s as FloorStab).shooter == self:
 			s.queue_free()
+	for s: Node in get_tree().get_nodes_in_group("cut_slits"):
+		if (s as CutSlit).shooter == self:
+			(s as CutSlit).put_out()
 	opened.emit()
 
 
@@ -1582,6 +1585,21 @@ func shot_skips() -> Array[RID]:
 ## need to see you; the ones that don't reach as high as you are; and, with `patient`, the ones
 ## it still waits with (MoveDef.patience).
 func _blocked_now(patient := true) -> Dictionary:
+	return _without_lines(_blocked_before(patient))
+
+
+# One burning line at a time (ShotDef.slit): while one of its own isn't a scar yet, it doesn't do a move that cuts another.
+func _without_lines(no: Dictionary) -> Dictionary:
+	if not get_tree().get_nodes_in_group("cut_slits").any(func(s: Node) -> bool: return (s as CutSlit).shooter == self):
+		return no
+	var out := no.duplicate()
+	for m in def.moves:
+		if m != null and m.volleys.any(func(v: VolleyDef) -> bool: return v != null and v.shot != null and v.shot.slit != null and v.shot.slit.on):
+			out[m.id] = true
+	return out
+
+
+func _blocked_before(patient: bool) -> Dictionary:
 	if target == null or not is_instance_valid(target):
 		return blocked
 	var out := blocked

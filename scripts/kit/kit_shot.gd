@@ -58,6 +58,7 @@ var _back_at := 0.0           ## (a shot that comes back) its age when it turned
 ## A tossed bullet you hit became this one: the file it came from (TossDef.ignites; null: it's no such bullet).
 var toss: TossDef
 var _trail: ShotTrail
+var _slit: CutSlit            ## (a cut that opens the floor: ShotDef.slit) the line it leaves
 var links := 0                ## how many other bullets in the air it bounced off
 
 ## A boomerang is caught this close (metres) to the one it flies back to.
@@ -107,6 +108,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _counts:
 		alive -= 1
+	if is_instance_valid(_slit) and _slit.is_inside_tree() and _slit.state == CutSlit.Is.CUTTING:   # (it got you, or it was stopped: nothing comes of its line)
+		_slit.put_out()
 	super()   # (its light back to the shared cap)
 
 
@@ -318,6 +321,8 @@ func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player
 	if velocity.length() < 0.5:
 		velocity = direction.normalized() * maxf(def.speed, 8.0)
 	_resumed = true
+	if is_instance_valid(_slit):
+		_slit.put_out()
 	if not is_parried and is_instance_valid(shooter) and shooter is Fighter:
 		(shooter as Fighter).habits.answered("parries")
 		(shooter as Fighter).cut_parried(swing)
@@ -343,6 +348,8 @@ func _physics_process(delta: float) -> void:
 	_age += delta
 	life -= delta
 	if life <= 0.0:
+		if is_instance_valid(_slit):
+			_slit.land(self, {})
 		_end(global_position, Vector3.ZERO, false)
 		return
 	if not is_parried:
@@ -389,6 +396,10 @@ func _physics_process(delta: float) -> void:
 			_watch_you()
 		if _hit_player(from, reach):
 			return
+		if def.slit != null and def.slit.on:
+			if _slit == null:
+				_slit = CutSlit.of(self)
+			_slit.fly(self, reach)
 	if not hit.is_empty():
 		if _bounced < def.bounces:
 			_bounced += 1
@@ -407,6 +418,8 @@ func _physics_process(delta: float) -> void:
 		var piece := hit["collider"] as ArenaPiece   # (breakable cover wears down under fire)
 		if piece != null and piece.breakable and not cosmetic and not def is TossDef:
 			piece.receive_hit(HitInfo.make(damage if yours else Combat.on_enemy(damage), velocity.normalized(), _killer(), 0, def.tags))   # (theirs: counted in your health)
+		if is_instance_valid(_slit):
+			_slit.land(self, hit)
 		_end(hit["position"], hit["normal"], true)
 		return
 	global_position = to

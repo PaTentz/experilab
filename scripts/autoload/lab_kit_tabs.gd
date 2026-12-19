@@ -56,6 +56,10 @@ func _shots(v: VolleyDef, t: String, seen: Dictionary, depth := 0, by := "") -> 
 		_add("%s: shot %s burst" % [t, called], [s.bursts], t)
 		if s.bursts.sparks != null:
 			_add("%s: shot %s burst sparks" % [t, called], [s.bursts.sparks], t)
+	if s.slit != null:
+		var line := "%s: shot %s line" % [t, called]
+		LabLayout.shown_as[line] = "Line left by the " + called
+		_add(line, [s.slit], t)
 	if s.split != null:
 		_add("%s: shot %s split" % [t, called], [s.split], t)
 		_shots(s.split, t, seen, depth + 1, by)

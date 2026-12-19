@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="SlitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/steel.res" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/slit_def.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "saw"
+from_hz = 60
+to_hz = 230
+duration = 1
+volume = 0.3
+attack = 0.3
+vibrato_hz = 14
+vibrato_depth = 0.05
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 1
+volume = 0.5
+attack = 0.7
+smooth = 0.6
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2")])
+volume = 1.1
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.3
+volume = 0.9
+smooth = 0.3
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 1400
+to_hz = 900
+duration = 0.4
+volume = 0.16
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 2100
+to_hz = 1500
+duration = 0.35
+volume = 0.1
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 85
+to_hz = 38
+duration = 0.35
+volume = 0.7
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7")])
+volume = 1.1
+
+[resource]
+script = ExtResource("x4")
+damage = 50.0
+tags = PackedStringArray("melee", "heavy")
+flags = 6
+lift = 5.0
+mesh = ExtResource("x3")
+warn_sound = SubResource("r3")
+up_sound = SubResource("r8")

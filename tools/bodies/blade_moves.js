@@ -338,9 +338,17 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	const FIRE = ([{ w: 'noise', d: 0.5, v: 0.8, attack: 0.02, smooth: 0.4 }, { w: 'sine', a: 1500, b: 520, d: 0.6, v: 0.22, attack: 0.01 }, { w: 'sine', a: 2270, b: 790, d: 0.5, v: 0.12, attack: 0.01 }]);
 	const END = ([{ w: 'sine', a: 1900, b: 1700, d: 0.5, v: 0.16 }, { w: 'noise', d: 0.14, v: 0.5, smooth: 0.15 }]);
 	// (its colour says what you can do about it: pale steel = send it back, burning red = only dodge)
-	const shot = (id, label, damage, long, slant, bad, speed, up) => {
+	// (the burning line the red tall one cuts into the floor and the wall when it misses you: blades come up through it)
+	{
+		fs.mkdirSync('resources/kit/slits', { recursive: true });
+		const r = new Res('SlitDef');
+		const warn = r.sound([{ w: 'saw', a: 60, b: 230, d: 1.0, v: 0.3, attack: 0.3, vibrato_hz: 14, vibrato_depth: 0.05 }, { w: 'noise', d: 1.0, v: 0.5, attack: 0.7, smooth: 0.6 }], 1.1);
+		const up = r.sound([{ w: 'noise', d: 0.3, v: 0.9, smooth: 0.3 }, { w: 'sine', a: 1400, b: 900, d: 0.4, v: 0.16 }, { w: 'sine', a: 2100, b: 1500, d: 0.35, v: 0.1 }, { w: 'sine', a: 85, b: 38, d: 0.35, v: 0.7 }], 1.1);
+		r.write('resources/kit/slits/blade_line.tres', 'res://scripts/kit/slit_def.gd', ['damage = 50.0', 'tags = PackedStringArray("melee", "heavy")', 'flags = 6', 'lift = 5.0', `mesh = ${r.e('ArrayMesh', 'res://assets/models/blade/steel.res')}`, `warn_sound = ${warn}`, `up_sound = ${up}`]);
+	}
+	const shot = (id, label, damage, long, slant, bad, speed, up, slit) => {
 		const r = new Res('ShotDef'), snd = [r.sound(FIRE, bad ? 1.5 : 1.2), r.sound(END, 1.0)];
-		r.write(`resources/kit/shots/${id}.tres`, 'res://scripts/kit/shot_def.gd', [`label = "${label}"`, `damage = ${f(damage)}`, 'tags = PackedStringArray("shot")', ...(bad ? ['flags = 6'] : []), 'push = 8.0', `color = ${bad ? 'Color(1, 0.05, 0.03, 1)' : 'Color(0.72, 0.8, 0.95, 1)'}`, `radius = ${bad ? 0.3 : 0.22}`, `long = ${f(long)}`, `slant = ${f(slant)}`, `body = ${r.e('Resource', 'res://resources/kit/shot_bodies/cut.tres')}`, `speed = ${f(speed)}`, 'life = 2.5', 'back_straight = true', 'glow = true', `fire_sound = ${snd[0]}`, `end_sound = ${snd[1]}`]);
+		r.write(`resources/kit/shots/${id}.tres`, 'res://scripts/kit/shot_def.gd', [`label = "${label}"`, `damage = ${f(damage)}`, 'tags = PackedStringArray("shot")', ...(bad ? ['flags = 6'] : []), 'push = 8.0', `color = ${bad ? 'Color(1, 0.05, 0.03, 1)' : 'Color(0.72, 0.8, 0.95, 1)'}`, `radius = ${bad ? 0.3 : 0.22}`, `long = ${f(long)}`, `slant = ${f(slant)}`, `body = ${r.e('Resource', 'res://resources/kit/shot_bodies/cut.tres')}`, `speed = ${f(speed)}`, 'life = 2.5', 'back_straight = true', 'glow = true', ...(slit ? [`slit = ${r.e('Resource', slit)}`] : []), `fire_sound = ${snd[0]}`, `end_sound = ${snd[1]}`]);
 		const v = new Res('VolleyDef');
 		v.write(`resources/kit/volleys/${id}.tres`, 'res://scripts/kit/volley_def.gd', [`shot = ${v.e('Resource', `res://resources/kit/shots/${id}.tres`)}`, 'aim = 1', 'lead_up = 12.0', `aim_up = ${f(up)}`, 'past_you = true', 'most_coming = 1']);
 	};
@@ -354,7 +362,7 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	shot('blade_flat', 'flying cut', 25, 5, 0, false, 32, 1.2);
 	shot('blade_tall', 'flying cut', 25, 5, 90, false, 32, 1.6);
 	shot('blade_flat_big', 'burning cut', 50, 9, 0, true, 32, 1.2);
-	shot('blade_tall_big', 'burning cut', 50, 9, 90, true, 32, 1.9);
+	shot('blade_tall_big', 'burning cut', 50, 9, 90, true, 32, 1.9, 'res://resources/kit/slits/blade_line.tres');
 }
 // ---------- what it is
 {

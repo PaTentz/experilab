@@ -3,7 +3,8 @@
 [ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x1"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
 [ext_resource type="Resource" path="res://resources/kit/shot_bodies/cut.tres" id="x3"]
-[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="x4"]
+[ext_resource type="Resource" path="res://resources/kit/slits/blade_line.tres" id="x4"]
+[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="x5"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("x1")
@@ -61,7 +62,7 @@ layers = Array[ExtResource("x1")]([SubResource("r5"), SubResource("r6")])
 volume = 1
 
 [resource]
-script = ExtResource("x4")
+script = ExtResource("x5")
 label = "burning cut"
 damage = 50.0
 tags = PackedStringArray("shot")
@@ -76,5 +77,6 @@ speed = 32.0
 life = 2.5
 back_straight = true
 glow = true
+slit = ExtResource("x4")
 fire_sound = SubResource("r4")
 end_sound = SubResource("r7")

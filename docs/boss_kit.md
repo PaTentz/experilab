@@ -512,6 +512,16 @@ All of it is on FighterDef, off for everybody unless set (the first boss has it)
 - BladeRig `elbow_fwd`: the blade across its body. Signals: opened, cut_deep, guarded (also in the recordings: deep_cut, boss_guarded).
 Test: `bladeearned`.
 
+## 5l. A cut that opens the floor (2026-12-19)
+
+Any enemy's flying cut can leave a burning line when it misses you: ShotDef `slit` = a SlitDef (resources/kit/slits/), CutSlit is the line in the level.
+- It's cut as the shot flies, where its lower end goes through the floor, and up the wall it ends on, as high as it's long. Then it burns for `warn` (1 s), filling up like a floor stab,
+  with red light as high as the blades will reach (`height`). Blades come up through all of it at once, one blow: a jump over it or a dash at the last moment gets you out.
+- The cut got you, was stopped, or its fighter was opened: the line goes out (`put_out`), only the scar.
+- Standing on one that burns and not seeing it is a red mark on the ring. Scars never hurt; the newest `scars` (24) stay, also when the fight ends (Volley.clear_all with owners), and go with the next one.
+- One line at a time: until its last one is a scar, a fighter doesn't do a move that cuts another (`Fighter._without_lines`).
+- `on` is its switch. The first boss has it on its red tall cut (blade_line.tres, 50). Test: `bladeline`.
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

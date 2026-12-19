@@ -362,7 +362,10 @@ static func clear_all(tree: SceneTree, owners: Array = []) -> void:
 	for g: String in ["kit_shots", "volleys", "volley_marks", "projectiles_left", ConditionCloud.GROUP]:
 		for n: Node in tree.get_nodes_in_group(g):
 			if owners.is_empty() or _made_by(n, owners):
-				n.queue_free()
+				if n is CutSlit and not owners.is_empty():   # (the fight is over: nothing comes out of it any more, what was cut stays cut)
+					(n as CutSlit).put_out()
+				else:
+					n.queue_free()
 
 
 ## Was `n` made by one of `owners` (its shooter, its maker), or by an enemy no longer there?
