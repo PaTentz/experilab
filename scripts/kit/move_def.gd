@@ -10,6 +10,8 @@ extends Resource
 @export var id := &""
 ## Its name for you ("Killed by: overhead slam" on the death screen); empty = its id.
 @export var label := ""
+## Its name in the Lab (F1), when its label alone would be unclear there (three different "side cut"s). Empty = its id.
+@export var lab_name := ""
 ## The codex: what gives it away ("crouches, arm back"). Empty = not on its codex page.
 @export var codex_tell := ""
 ## The codex: how to answer it ("dash through", "parry the second hit").
@@ -83,6 +85,11 @@ extends Resource
 @export var volleys: Array[VolleyDef] = []
 ## What it sends up out of the floor under you: its animation calls stab(0) for the first, stab(1) for the second.
 @export var stabs: Array[StabDef] = []
+
+@export_group("Timing")
+## How long it winds up, times how long it was made to: that's the time you have to read it. 2 = twice as long (easier), 0.5 = half
+## (harder). The blow itself stays as fast as it is.
+@export_range(0.25, 4.0, 0.05) var windup := 1.0
 
 @export_group("Tracking")
 ## How fast it keeps turning toward you during the wind-up, in degrees per second. More =
@@ -158,6 +165,53 @@ extends Resource
 @export_range(0.0, 1.0) var after_miss_chance := 0.0
 ## How many misses in a row can lead on like that. 1 = after a second miss you have your moment; more = it covers those too.
 @export_range(1, 10) var after_miss_times := 1
+
+
+## What the fighter that does it says about its animation (LabKitTabs, for the Lab): the calls it makes, when its wind-up ends
+## and when its blow falls (seconds), and whose move it is.
+var calls: Array[StringName] = []
+var winds_until := 0.0
+var acts_at := 0.0
+var whose: WeakRef
+
+
+## Its settings that can't do anything on this move as it's made (a leap's, on one that never leaps): the Lab leaves them out.
+func lab_leaves_out() -> Array:
+	var out := []
+	if whose == null:   # (nobody said what its animation does)
+		return out
+	if not calls.has(&"leap_at_you"):
+		out.append_array(["leap_lead", "leap_lead_up", "leap_far", "leap_skid", "leap_bounce"])
+	if not calls.has(&"leap") and spot < 0:
+		out.append_array(["spot", "spot_pick"])
+	if not calls.has(&"step"):
+		out.append_array(["step_stops_at", "wall_crash"])
+	if winds_until <= 0.0:
+		out.append("windup")
+	if answers != "":   # (never picked by chance)
+		out.append("weight")
+	if answers != "jump":
+		out.append("times_to_landing")
+	if habit == "":
+		out.append("habit_mult")
+	if hits.is_empty():
+		out.append("parry_down")
+	if followups.is_empty():
+		out.append("followup_chance")
+	if after_miss == &"":
+		out.append_array(["after_miss_chance", "after_miss_times"])
+	return out
+
+
+## The line the Lab shows over its settings: how long you have to read it, at the settings as they are.
+func lab_readout() -> String:
+	var def := whose.get_ref() as FighterDef if whose != null else null
+	if def == null or winds_until <= 0.0:
+		return ""
+	var time := (winds_until * windup + acts_at - winds_until) / maxf(def.attack_speed, 0.05)
+	if hits.is_empty() and not stabs.is_empty() and stabs[0] != null:   # (the floor warns you first, at its own pace)
+		time += stabs[0].warn
+	return "%.2f s from when it starts winding up until it %s." % [time, "lets its shot go" if hits.is_empty() and stabs.is_empty() else "hits"]
 
 
 ## Does it attack (hits or shots)? An attack needs a ticket when others are attacking already

@@ -52,6 +52,7 @@ volume = 1.2
 script = ExtResource("x5")
 id = &"cut"
 label = "flying cut"
+lab_name = "Flying cut"
 codex_tell = "it winds up from far off and cuts the air at you, then comes in behind it"
 codex_answer = "parry it back at it, slide under it or jump over it"
 weight = 1.4

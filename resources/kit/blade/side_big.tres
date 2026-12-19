@@ -98,6 +98,7 @@ push = 14
 script = ExtResource("x6")
 id = &"side_big"
 label = "whole-body side cut"
+lab_name = "Red side cut"
 codex_tell = "its whole body winds up low, both hands on the blade, the blade burns red; so does the cut it leaves"
 codex_answer = "you can only dodge them: slide under, jump over, dash through"
 weight = 0.9

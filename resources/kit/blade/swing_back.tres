@@ -73,6 +73,7 @@ push = 6
 script = ExtResource("x4")
 id = &"swing_back"
 label = "swing back"
+lab_name = "Swing back after its guard"
 codex_tell = "your blade met its own: it swings back at once"
 codex_answer = "parry it: it's always one you can parry"
 weight = 0

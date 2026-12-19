@@ -80,6 +80,12 @@ extends Resource
 @export_custom(PROPERTY_HINT_TYPE_STRING, "24/17:VolleyDef") var also: Array = []   # (not Array[VolleyDef]: a script naming itself leaks at exit)
 
 
+## Its settings that only work with one aim or shape: the Lab shows them only then.
+func lab_needs() -> Dictionary:
+	return {"lead_up": {"aim": [1]}, "aim_up": {"aim": [0, 1]}, "rain_height": {"aim": [5, 6]}, "warn_time": {"aim": [5, 6]},
+		"spread": {"shape": [1, 3]}, "rows": {"shape": [6]}, "tilt": {"shape": [2]}, "gaps": {"shape": [1, 2, 5, 6, 7]}, "gap_width": {"shape": [1, 2, 5, 6, 7]}}
+
+
 ## Its shots' leftovers read ahead (ShotDef.warm), and those of the volleys fired with it.
 func warm(depth := 0) -> void:
 	if depth > 4:

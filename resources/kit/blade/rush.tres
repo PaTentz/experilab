@@ -83,6 +83,7 @@ push = 9
 script = ExtResource("x4")
 id = &"rush"
 label = "rush"
+lab_name = "Rush"
 codex_tell = "it drops low and points the blade at you"
 codex_answer = "parry it, or dash late"
 weight = 0.9

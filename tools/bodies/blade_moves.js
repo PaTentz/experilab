@@ -266,9 +266,28 @@ const RING = h => [{ w: 'sine', a: h, b: h * 1.5, d: 0.42, v: 0.20, attack: 0.05
 const GROAN = h => [{ w: 'saw', a: h, b: h * 1.45, d: 1.0, v: 0.30, attack: 0.16, vibrato_hz: 11, vibrato_depth: 0.05 }, { w: 'saw', a: h * 1.51, b: h * 2.1, d: 1.0, v: 0.18, attack: 0.26, vibrato_hz: 9, vibrato_depth: 0.06 }, { w: 'sine', a: h * 0.5, b: h * 0.72, d: 1.0, v: 0.6, attack: 0.1 }, { w: 'noise', d: 0.95, v: 0.22, attack: 0.5, smooth: 0.7 }];
 const WHOOSH = (big) => [{ w: 'noise', d: big ? 0.40 : 0.24, v: big ? 0.9 : 0.6, attack: big ? 0.07 : 0.04, smooth: big ? 0.6 : 0.35 }, { w: 'sine', a: big ? 620 : 1350, b: big ? 210 : 720, d: big ? 0.5 : 0.35, v: 0.13, attack: 0.03 }, ...(big ? [{ w: 'sine', a: 105, b: 38, d: 0.45, v: 0.7, attack: 0.02 }] : [])];
 const HIT = 'res://scripts/kit/hit_def.gd', MOVE = 'res://scripts/kit/move_def.gd';
+// What each is called in the Lab (some share a label).
+const LAB = {
+	side: 'Side cut',
+	tall: 'Tall cut',
+	back: 'Side cut back (next in a row)',
+	side_next: 'Side cut (next in a row)',
+	tall_next: 'Tall cut (next in a row)',
+	side_big: 'Red side cut',
+	tall_big: 'Red tall cut',
+	behind: 'Cut behind it',
+	rush: 'Rush',
+	cut: 'Flying cut',
+	after_dash: 'Cut at your dash',
+	landing: 'Cut at your landing',
+	floor: 'Blade out of the floor',
+	guard: 'Guard',
+	swing_back: 'Swing back after its guard',
+	slip: 'Slip aside',
+};
 function move(id, m) {
 	const r = new Res('MoveDef'), p = [];
-	p.push(`id = &"${id}"`, `label = "${m.label}"`, `codex_tell = "${m.tell}"`, `codex_answer = "${m.answer}"`);
+	p.push(`id = &"${id}"`, `label = "${m.label}"`, `lab_name = "${LAB[id]}"`, `codex_tell = "${m.tell}"`, `codex_answer = "${m.answer}"`);
 	for (const [k, v] of Object.entries(m.set)) p.push(`${k} = ${v}`);
 	if (m.follow) p.push(`followups = Array[StringName]([${m.follow.map(x => `&"${x}"`).join(', ')}])`);
 	p.push(`tell = ${r.sound(m.sound[0], m.sound[1])}`);

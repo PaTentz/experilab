@@ -388,8 +388,14 @@ static func place_unlisted(section: String, tab: String, kit: bool) -> Array:
 	return [tab if tab != "" else section, section]
 
 
+## Sections that go by a name of their own (MoveDef.lab_name): section -> that name.
+static var shown_as := {}
+
+
 ## A section's name inside its category ("Hasp: move leap" -> "Leap").
 static func short_name(section: String) -> String:
+	if shown_as.has(section):
+		return shown_as[section]
 	var s := section.get_slice(": ", 1) if section.contains(": ") else section
 	if s.begins_with("move "):   # ("move leap hit 1" -> "Leap: hit 1")
 		s = s.trim_prefix("move ").replace(" hit ", ": hit ")

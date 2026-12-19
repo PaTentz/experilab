@@ -26,30 +26,58 @@ func _init(owner: Node) -> void:
 ##   NAME: move ID, NAME: move ID hit N            each move (MoveDef) and each of its hits (HitDef)
 ##   NAME: phase N     each phase after the first (PhaseDef)
 ##   NAME: reflex N    each reflex (ReflexDef)
+##   NAME: cut it sends back (and: how)   what it sends at you when it parries your blade (FighterDef.guard_sends)
 ##   NAME: part NODE   each kind of body part, by its name (part_name; each part keeps its own numbers)
 ## and the arena an "Arena" tab: "Arena" (FightArena) and "Arena: NODE" for each arena piece.
 ## All are fight changes (a run with one changed sets no best time). Resources (defs) are tuned
 ## where they're loaded, so a retry's fresh fighter has the Lab's numbers too.
 ## A pattern's projectile (and what it splits into, and the patterns fired with it): one tab per
-## projectile file, "NAME: shot LABEL", each shared by every pattern that fires it.
-func _shots(v: VolleyDef, t: String, seen: Dictionary, depth := 0) -> void:
+## projectile file, "NAME: shot LABEL", each shared by every pattern that fires it. Two files with the same label: each also
+## says whose it is ("flying cut from its side cut": the first move that fires it, unless that's what the move is called).
+func _shots(v: VolleyDef, t: String, seen: Dictionary, depth := 0, by := "") -> void:
 	if v == null or depth > 3:
 		return
 	for more: Variant in v.also:
 		if more is VolleyDef:
-			_shots(more, t, seen, depth + 1)
+			_shots(more, t, seen, depth + 1, by)
 	var s := v.shot
 	if s == null or seen.has(s):
 		return
-	seen[s] = true
-	_add("%s: shot %s" % [t, s.title()], [s], t)
+	var called := s.title()
+	if (_titled.get(called, {}) as Dictionary).size() > 1 and by != called and by != "":
+		called += " from its " + by
+	if seen.values().has(called):   # (still the same: its file says which)
+		called += " (%s)" % s.resource_path.get_file().get_basename()
+	seen[s] = called
+	_add("%s: shot %s" % [t, called], [s], t)
 	if s.bursts != null:
-		_add("%s: shot %s burst" % [t, s.title()], [s.bursts], t)
+		_add("%s: shot %s burst" % [t, called], [s.bursts], t)
 		if s.bursts.sparks != null:
-			_add("%s: shot %s burst sparks" % [t, s.title()], [s.bursts.sparks], t)
+			_add("%s: shot %s burst sparks" % [t, called], [s.bursts.sparks], t)
 	if s.split != null:
-		_add("%s: shot %s split" % [t, s.title()], [s.split], t)
-		_shots(s.split, t, seen, depth + 1)
+		_add("%s: shot %s split" % [t, called], [s.split], t)
+		_shots(s.split, t, seen, depth + 1, by)
+
+
+var _titled := {}   # a shot's label -> the shots called that, of the fighter whose tabs are being built
+
+func _count_shots(v: VolleyDef, depth := 0) -> void:
+	if v == null or depth > 3:
+		return
+	for more: Variant in v.also:
+		if more is VolleyDef:
+			_count_shots(more, depth + 1)
+	if v.shot != null:
+		_titled.get_or_add(v.shot.title(), {})[v.shot] = true
+		_count_shots(v.shot.split, depth + 1)
+
+
+# A move's section (its own, or a hit's, a volley's...), under the name it goes by in the Lab.
+func _add_move(m: MoveDef, more: String, o: Object, t: String) -> void:
+	var section := "%s: move %s%s" % [t, m.id, more]
+	if m.lab_name != "":
+		LabLayout.shown_as[section] = m.lab_name + (": " + more.strip_edges() if more != "" else "")
+	_add(section, [o], t)
 
 
 # What hatches out of their shots (ShotDef.hatches) has its tabs all the time, with none alive too: one of each kind that
@@ -141,17 +169,28 @@ func build() -> void:
 				for m in ph.add_moves:
 					if m != null and not moves.has(m):
 						moves.append(m)
+		_titled.clear()
 		for m in moves:
-			_add("%s: move %s" % [t, m.id], [m], t)
+			for v in m.volleys:
+				_count_shots(v)
+		for m in moves:
+			m.calls = fs[0].calls_of(m.id)
+			m.winds_until = fs[0].winds_until(m.id)
+			m.acts_at = fs[0].acts_at(m.id)
+			m.whose = weakref(def)
+			_add_move(m, "", m, t)
 			for i in m.hits.size():
-				_add("%s: move %s hit %d" % [t, m.id, i + 1], [m.hits[i]], t)
+				_add_move(m, " hit %d" % (i + 1), m.hits[i], t)
 			for i in m.stabs.size():
 				if m.stabs[i] != null:
-					_add("%s: move %s floor stab %d" % [t, m.id, i + 1], [m.stabs[i]], t)
+					_add_move(m, " floor stab %d" % (i + 1), m.stabs[i], t)
 			for i in m.volleys.size():
 				if m.volleys[i] != null:
-					_add("%s: move %s volley %d" % [t, m.id, i + 1], [m.volleys[i]], t)
-					_shots(m.volleys[i], t, shots_seen)
+					_add_move(m, " volley %d" % (i + 1), m.volleys[i], t)
+					_shots(m.volleys[i], t, shots_seen, 0, (m.lab_name if m.lab_name != "" else m.label).to_lower())
+		if def.guard_sends != null:
+			_add(t + ": cut it sends back", [def.guard_sends.shot], t)
+			_add(t + ": cut it sends back, how", [def.guard_sends], t)
 		for i in def.phases.size():
 			_add("%s: phase %d" % [t, i + 2], [def.phases[i]], t)
 		var rx: Reflexes = fs[0].reflexes

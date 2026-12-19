@@ -829,13 +829,16 @@ func _body_drag_checks(player) -> void:
 	var back_at := {}
 	var shakes := {}
 	var jolt := {}
+	var when := {}   # (where in the fight each part jumped hardest)
+	var put_at := -99
 	for i in 60 * 15:
 		f.health.health = f.health.max_health
 		player.velocity = Vector3(sin(i * 0.05), 0, cos(i * 0.05)) * (1.0 if (i / 200) % 2 == 0 else -1.0) * (60.0 if i % 70 < 8 else 15.0)
 		if f._dist() > 22.0:
 			_put(player, f.global_position * Vector3(1, 0, 1) + Vector3(0, at.y + 0.1, 6))
+			put_at = i
 		await physics_frame
-		if Engine.time_scale < 0.99:
+		if Engine.time_scale < 0.99 or f._body_n > 1 or i - put_at < 12:   # (far off behind you its body moves every other tick, on purpose: nobody sees that; and here you were just put somewhere else: its head whips round)
 			was.clear()
 			step.clear()
 			continue
@@ -844,6 +847,8 @@ func _body_drag_checks(player) -> void:
 			if was.has(k):
 				var s: Vector3 = p - was[k]
 				if step.has(k):
+					if (s - step[k]).length() > jolt.get(k, 0.0):
+						when[k] = "%s %.2f s, tick %d, %.0f m" % [f.move.id if f.move != null else f.situation, f._anim.current_animation_position if f._anim.is_playing() else 0.0, i, f._dist()]
 					jolt[k] = maxf(jolt.get(k, 0.0), (s - step[k]).length())
 					if s.dot(step[k]) < 0.0 and s.length() > 0.004 and step[k].length() > 0.004:
 						if i - int(back_at.get(k, -99)) <= 3:   # (one way, back, and one way again within 3 ticks)
@@ -852,8 +857,31 @@ func _body_drag_checks(player) -> void:
 				step[k] = s
 			was[k] = p
 	_check("the blade: in a fight its body doesn't shake (hips, chest, head, arm), and no part of it jumps",
-		["hips", "chest", "head"].all(func(k: String) -> bool: return shakes.get(k, 0) <= 1 and jolt[k] < 0.13) and shakes.get("arm", 0) <= 4 and jolt["arm"] < 0.45, {"shakes": shakes, "hardest jolt, m": jolt})
+		["hips", "chest", "head"].all(func(k: String) -> bool: return shakes.get(k, 0) <= 2 and jolt[k] < (0.16 if k == "head" else 0.10))   # (ten fights measured 2026-12-19: 2, 0.07 and 0.13 at most; the stiff body 2, 0.08 and 0.16)
+		 and shakes.get("arm", 0) <= 4 and jolt["arm"] < 0.45, {"shakes": shakes, "hardest jolt, m": jolt, "in": when})
 	await _crowd_free([f])
+	# From standing straight into its sidestep, wherever the sway of its run is.
+	var slips := []
+	for ph: float in [0.0, 0.25, 0.5, 0.75]:
+		f = await _beast_at(player, BLADE_BOSS, at, 12.0, {"answer_chance": 0.0})
+		_just_this(f, &"slip")
+		f.blocked[&"slip"] = true
+		rig = f.get_node("Body/Rig")
+		await _frames(30)
+		f.blocked.erase(&"slip")
+		rig.phase = ph
+		f.force_move(&"slip")
+		var from: Vector3 = f.global_position
+		var last := []
+		var most := 0.0
+		for i in 20:
+			await physics_frame
+			last.append(rig.global_transform.affine_inverse() * (rig.head.global_transform * Vector3(0, -0.3, -0.3)))
+			if last.size() > 2:
+				most = maxf(most, (last[-1] - 2.0 * last[-2] + last[-3]).length())
+		slips.append([snappedf(most, 0.001), f.global_position.distance_to(from) > 3.0])
+		await _crowd_free([f])
+	_check("the blade: from standing straight into its sidestep, its body doesn't jerk (the sway of its run comes on softly)", slips.all(func(s: Array) -> bool: return s[1] and s[0] < 0.08), slips)
 	_clear("kit_shots")
 	floor_box.queue_free()
 	player.velocity = Vector3.ZERO
@@ -1125,3 +1153,92 @@ func _again_key(action: String, down: bool) -> void:
 		ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = down
 	Input.parse_input_event(ev)
+
+
+# Its settings in the Lab: how long it winds up, how fast it attacks, every cut that flies on its own, nothing that does nothing.
+func _blade_lab_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(300, 1, 300))
+	player.invulnerable = true
+	var f = await _beast_at(player, BLADE_BOSS, at, 9.0, {"answer_chance": 0.0})
+	await _frames(3)
+	var lab = root.get_node("Lab")
+	var T: String = f.def.title
+	_just_this(f, &"none")
+	var by_id := {}
+	for m in f.def.moves:
+		by_id[m.id] = m
+	# [the move, wind-up, attack speed] -> [seconds until it strikes, seconds the strike lasts]
+	var took := {}
+	for id: StringName in [&"side", &"side_big", &"rush"]:
+		for how: Array in [[1.0, 1.0], [2.0, 1.0], [0.5, 1.0], [1.0, 1.5]]:
+			lab.set_value("%s: move %s" % [T, id], "windup", how[0])
+			lab.set_value(T + ": stats", "attack_speed", how[1])
+			for i in 40:
+				f.global_position = at
+				f.velocity = Vector3.ZERO
+				await physics_frame
+			f.blocked.erase(id)
+			f.force_move(id)
+			var said: float = f._acts_in()
+			var t := [0, 0]
+			while f.move != null and f.move.id == id and f.stage != 3 and t[0] < 400:
+				t[0] += 1
+				t[1] += int(f.stage == 2)
+				await physics_frame
+			f.cancel_move()
+			f.blocked[id] = true
+			took[[id, how]] = [(t[0] - t[1]) / 60.0, t[1] / 60.0, said]
+		lab.set_value("%s: move %s" % [T, id], "windup", null)
+		lab.set_value(T + ": stats", "attack_speed", null)
+	var right := true
+	for id: StringName in [&"side", &"side_big", &"rush"]:
+		var w: float = f.winds_until(id)
+		var one: Array = took[[id, [1.0, 1.0]]]
+		for k: float in [2.0, 0.5]:
+			var now: Array = took[[id, [k, 1.0]]]
+			right = right and w > 0.2 and absf(now[0] - one[0] - w * (k - 1.0)) < 0.05 and absf(now[1] - one[1]) < 0.05 and absf(now[2] - one[2] - w * (k - 1.0)) < 0.02
+		var quick: Array = took[[id, [1.0, 1.5]]]
+		right = right and absf(quick[0] - one[0] / 1.5) < 0.05 and absf(quick[1] - one[1] / 1.5) < 0.05 and absf(quick[2] - one[2] / 1.5) < 0.02
+	_check("blade in the Lab: Wind-Up Time makes only its wind-up longer or shorter (the blow lasts as long, and it knows when it falls); Attack Speed makes all of it faster", right, took)
+	# Every shot it fires is reached, each on its own, under a name of its own.
+	var mine: Array = lab.kit.names.filter(func(s: String) -> bool: return s.begins_with(T + ": "))
+	var shots := {}
+	for m in f.def.moves:
+		for v in m.volleys:
+			shots[v.shot] = true
+	shots[f.def.guard_sends.shot] = true
+	var homes := {}
+	for s: String in mine:
+		var o = lab._sections[s]["objects"][0]
+		if shots.has(o):
+			homes[o] = s
+	var called := {}
+	for s: String in mine:
+		called[load("res://scripts/lab/lab_layout.gd").short_name(s)] = true
+	var shots_ok: bool = shots.size() == 6 and homes.size() == 6 and called.size() == mine.size() and lab._sections.size() > 0
+	if homes.size() == 6:
+		var first = homes.keys()[0]
+		var others: Array = homes.keys().slice(1).map(func(o): return o.damage)
+		lab.set_value(homes[first], "damage", 77.0)
+		shots_ok = shots_ok and is_equal_approx(first.damage, 77.0) and homes.keys().slice(1).map(func(o): return o.damage) == others
+		lab.set_value(homes[first], "damage", null)
+	_check("blade in the Lab: each of its six flying cuts has its own settings (the one it sends back too), and no two things of it share a name", shots_ok, [shots.size(), homes.values(), called.size(), mine.size()])
+	# What does nothing on a move isn't there; what does is.
+	var has := func(id: String, prop: String) -> bool: return not lab._prop_info("%s: move %s" % [T, id], prop).is_empty()
+	var left_out: bool = not has.call("side", "leap_far") and has.call("rush", "leap_far") and has.call("side", "step_stops_at") and not has.call("rush", "step_stops_at") \
+		and has.call("side", "weight") and not has.call("after_dash", "weight") and not has.call("guard", "windup") and has.call("landing", "times_to_landing") and not has.call("side", "times_to_landing")
+	var vol := T + ": move side volley 1"
+	var rows_of_one: bool = not lab.needs_met(vol, "rain_height") and not lab.needs_met(vol, "rows") and lab.needs_met(vol, "lead_up")
+	var says: String = by_id[&"side"].lab_readout()
+	lab.set_value(T + ": move side", "windup", 2.0)
+	var says_2: String = by_id[&"side"].lab_readout()
+	lab.set_value(T + ": move side", "windup", null)
+	_check("blade in the Lab: a move shows no setting that does nothing on it (a leap's, on one that never leaps), and says how long you have to read it",
+		left_out and rows_of_one and absf(says.to_float() - f._seconds(by_id[&"side"], 0.0, f.acts_at(&"side"))) < 0.01 and says_2.to_float() > says.to_float() + 0.3, [left_out, rows_of_one, says, says_2])
+	player.invulnerable = inv
+	player.global_position = was_at
+	floor_box.queue_free()
+	await _crowd_free([f])

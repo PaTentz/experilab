@@ -1149,6 +1149,7 @@ const NAMES := {
 		"spot": "Needed Arena Spot",
 		"weight": "Likelihood",
 		"habit_mult": "Habit Multiplier",
+		"windup": "Wind-Up Time",
 		"track_tell": "Wind-Up Turn Speed",
 		"track_strike": "Strike Turn Speed",
 		"leap_lead": "Leap Prediction",

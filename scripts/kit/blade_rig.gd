@@ -160,6 +160,8 @@ func _settle() -> void:
 
 
 func _place_trunk(gait: float, delta: float) -> void:
+	if dragged > 0.0 and not Engine.is_editor_hint():   # (the sway of its run comes on softly: from standing straight into a sidestep it was there in one tick, a jerk)
+		gait = clampf(_trail("gait", gait, 14.0, 1.0, delta), 0.0, 1.0)
 	var up := clampf(_shown["armed"], 0.0, 1.0)
 	var stag: float = _shown["stagger"]
 	# Its trunk goes round with the blade, and the drag of it when it only carries it.

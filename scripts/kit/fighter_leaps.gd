@@ -76,7 +76,7 @@ const UPHILL := 1.0   ## landing this much higher (metres) than it stands: it lo
 
 ## It takes off at where its target will be in `time` seconds (Fighter.leap_at_you).
 static func at_you(f: Fighter, time: float, height: float) -> void:
-	var t := maxf(time / maxf(f.pace(), 0.05), 0.05)
+	var t := maxf(time / maxf(f.attack_pace(), 0.05), 0.05)
 	var from := f.global_position
 	var to := lands_at(f, t)
 	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)

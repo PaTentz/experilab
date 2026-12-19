@@ -75,6 +75,7 @@ push = 6
 script = ExtResource("x6")
 id = &"tall"
 label = "tall cut"
+lab_name = "Tall cut"
 codex_tell = "one arm, the blade up over its shoulder, a short bright ring; the pale cut it leaves stands upright"
 codex_answer = "parry it, or step out of its line"
 weight = 1.2

@@ -160,6 +160,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export_range(0.0, 1.0, 0.05) var aims_ahead := 0.0
 
 @export_group("Moves")
+## How fast all its attacks play: the wind-up, the blow and getting back. More = less time to read them and less time after them.
+## How fast it runs and how long it rests have their own settings; each move's Wind-Up Time changes only that.
+@export_range(0.25, 3.0, 0.05) var attack_speed := 1.0
 ## Everything it can do. Each has an animation of the same name in its Moves player.
 @export var moves: Array[MoveDef] = []
 ## After a move ends it waits a random time between these two (seconds) before picking the

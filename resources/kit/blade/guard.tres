@@ -41,6 +41,7 @@ volume = 1.3
 script = ExtResource("x3")
 id = &"guard"
 label = "guard"
+lab_name = "Guard"
 codex_tell = "you keep cutting it: its blade comes up before it, in both hands, and waits"
 codex_answer = "don't cut into it. Or do, and parry what comes back"
 weight = 0

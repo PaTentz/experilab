@@ -73,6 +73,7 @@ push = 5
 script = ExtResource("x4")
 id = &"landing"
 label = "cut at your landing"
+lab_name = "Cut at your landing"
 codex_tell = "you jump: it runs under you with the blade up, and waits for you to come down"
 codex_answer = "parry it as you land, or dash in the air"
 weight = 0

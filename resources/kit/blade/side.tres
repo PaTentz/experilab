@@ -75,6 +75,7 @@ push = 6
 script = ExtResource("x6")
 id = &"side"
 label = "side cut"
+lab_name = "Side cut"
 codex_tell = "one arm, the blade drawn back beside it, a short bright ring; the pale cut it leaves flies on"
 codex_answer = "parry it, or slide under it"
 weight = 1.2

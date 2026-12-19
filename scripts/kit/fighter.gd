@@ -597,11 +597,13 @@ func _comes_to(m: MoveDef) -> float:
 
 
 func _move_update(delta: float) -> void:
+	if move != null and _anim != null:   # (its wind-up has a speed of its own: MoveDef.windup)
+		_anim.speed_scale = _move_rate()
 	if _planted:   # (it strikes the spot it meant to, wherever you go)
 		if stage == Stage.TELL and move != null:
 			_turn_to_target(move.track_tell, delta, _spot_meant)
 		if _step.x > 0.0 and (move == null or move.step_stops_at <= 0.0 or _mover.distance(self, _spot_meant) > move.step_stops_at):
-			var on := -global_basis.z * _step.x * pace()
+			var on := -global_basis.z * _step.x * attack_pace()
 			velocity.x = on.x
 			velocity.z = on.z
 			_mover.fall(self, delta)
@@ -629,9 +631,9 @@ func _move_update(delta: float) -> void:
 	if _step != Vector2.ZERO:
 		if _step.x > 0.0 and move != null and move.step_stops_at > 0.0 and _mover.distance(self, _aims_at()) <= move.step_stops_at:
 			_step.x = 0.0   # (near enough: it swings from there)
-		var v := -global_basis.z * (_step.x if _step.x < def.walk_speed else top_speed(_step.x) / maxf(pace(), 0.05)) + global_basis.x * _step.y
-		velocity.x = v.x * pace()
-		velocity.z = v.z * pace()
+		var v := -global_basis.z * (_step.x if _step.x < def.walk_speed else top_speed(_step.x) / maxf(attack_pace(), 0.05)) + global_basis.x * _step.y
+		velocity.x = v.x * attack_pace()
+		velocity.z = v.z * attack_pace()
 		_mover.fall(self, delta)
 	else:
 		_hold(delta)
@@ -686,8 +688,8 @@ func start_move(m: MoveDef) -> bool:
 	if _tempo <= 0.0:
 		_tempo = 1.0
 	_anim.stop()
-	_anim.speed_scale = pace() * _tempo
 	_anim.play(m.id)
+	_anim.speed_scale = _move_rate()
 	_anim.advance(0.0)   # (its first keys - the wind-up's tell() - fire now, not a tick late)
 	move_started.emit(m.id)
 	return true
@@ -826,7 +828,7 @@ func stop() -> void:
 func _glint_check(delta: float) -> void:
 	if situation != &"move" or move == null or _down or stage == Stage.RECOVER or _anim == null or not _anim.has_animation(move.id):
 		return
-	var left := (acts_at(move.id) - _anim.current_animation_position) / maxf(_anim.speed_scale, 0.01)
+	var left := _seconds(move, _anim.current_animation_position, acts_at(move.id)) / maxf(_tempo, 0.01)
 	var hs := _hit_shapes.get(_parry_hit.shape) as Node3D
 	if not _leap.is_empty() and hs != null and target is Node3D and is_instance_valid(target):   # (flying at you: when it reaches you, not when it lands)
 		var feet := (target as Node3D).global_position
@@ -958,7 +960,7 @@ func _landing_tempo(m: MoveDef) -> float:
 	var t := Foresight.lands_in(target)
 	if t <= 0.0:
 		return 0.0
-	var k := acts_at(m.id) / maxf(pace(), 0.05) / t
+	var k := _seconds(m, 0.0, acts_at(m.id)) / t
 	return k if k >= TEMPO_LEAST and k <= TEMPO_MOST else 0.0
 
 
@@ -1481,7 +1483,7 @@ func _blocked_now(patient := true) -> Dictionary:
 	var rise := target.global_position.y - global_position.y
 	var seen := moves.any(func(m: MoveDef) -> bool: return m != null and m.only_unseen) and FighterSenses.watched(self)
 	for m in moves:
-		if m != null and ((hidden and m.needs_sight) or (m.needs_way and not FighterGround.way_clear(self, _aim_of(m, acts_at(m.id)) if def.aims_ahead > 0.0 else Vector3.INF)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
+		if m != null and ((hidden and m.needs_sight) or (m.needs_way and not FighterGround.way_clear(self, _aim_of(m, _seconds(m, 0.0, acts_at(m.id))) if def.aims_ahead > 0.0 else Vector3.INF)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
 				or (patient and m.patience > 0.0 and _since_attack < m.patience * _patience_k)):
 			if is_same(out, blocked):
 				out = blocked.duplicate()
@@ -1887,18 +1889,18 @@ const MEETS_WITHIN := 2.5   ## a charge looks this far ahead at most (seconds)
 func _acts_in() -> float:
 	if move == null or _anim == null or not _anim.is_playing():
 		return 0.0
-	return maxf(acts_at(move.id) - _anim.current_animation_position, 0.0) / maxf(pace() * _tempo, 0.05)
+	return maxf(_seconds(move, _anim.current_animation_position, acts_at(move.id)), 0.0) / maxf(_tempo, 0.05)
 
 
 # How far off, and how far round, you'll be when `m` strikes ([metres, degrees]: MovePicker).
 func _when_it_lands(m: MoveDef) -> Array:
-	var soon := acts_at(m.id) / maxf(pace(), 0.05)
+	var soon := _seconds(m, 0.0, acts_at(m.id))
 	var at := _aim_of(m, soon)
 	var flat := Vector3(at.x - global_position.x, 0.0, at.z - global_position.z)
 	var fwd := -global_basis.z
 	fwd.y = 0.0
 	var off := _mover.distance(self, at)
-	off = maxf(off - top_speed(def.walk_speed) * m.keeps_coming * (soon - _leap_time(m.id)) * 0.85, minf(off, _comes_to(m) if m.keeps_coming > 0.0 else 0.0))   # (what it makes up on the run, not quite all of it)
+	off = maxf(off - top_speed(def.walk_speed) * m.keeps_coming * (soon - _leap_time(m.id) / maxf(attack_pace(), 0.05)) * 0.85, minf(off, _comes_to(m) if m.keeps_coming > 0.0 else 0.0))   # (what it makes up on the run, not quite all of it)
 	return [off, rad_to_deg(fwd.normalized().angle_to(flat)) if flat.length() > 0.01 else 0.0]
 
 
@@ -1939,6 +1941,64 @@ func condition_interrupt() -> bool:
 	return true
 
 
+## How fast its attacks play now: the same, times its Attack Speed.
+func attack_pace() -> float:
+	return pace() * (def.attack_speed if def != null else 1.0)
+
+
+# How fast the move it's doing plays right now: its wind-up at its own length, the rest as it is.
+func _move_rate() -> float:
+	var k := attack_pace() * _tempo
+	return k / maxf(move.windup, 0.05) if move != null and move.windup != 1.0 and _anim.is_playing() and _anim.current_animation_position < winds_until(move.id) else k
+
+
+# Seconds from `from` to `to` in `m`'s animation, as it plays now (minus: already past it).
+func _seconds(m: MoveDef, from: float, to: float) -> float:
+	var slow := (minf(to, winds_until(m.id)) - from) if m.windup != 1.0 else 0.0
+	slow = maxf(slow, 0.0)
+	return (to - from + slow * (m.windup - 1.0)) / maxf(attack_pace(), 0.05)
+
+
+static var _wind_times := {}   # Animation -> when its wind-up ends
+static var _calls := {}   # Animation -> what it calls
+
+## When a move's wind-up ends, seconds into its animation: it steps into its blow, leaps, strikes or shoots. 0 = it has no blow.
+func winds_until(id: StringName) -> float:
+	calls_of(id)
+	return float(_wind_times.get(_anim.get_animation(id), 0.0)) if _anim != null and _anim.has_animation(id) else 0.0
+
+
+## What a move's animation calls (strike_on, leap_at_you, step...).
+func calls_of(id: StringName) -> Array[StringName]:
+	var none: Array[StringName] = []
+	if _anim == null or not _anim.has_animation(id):
+		return none
+	var a := _anim.get_animation(id)
+	if not _calls.has(a):
+		var all := []   # [when, what, how fast (a step)]
+		for i in a.get_track_count():
+			if a.track_get_type(i) == Animation.TYPE_METHOD:
+				for k in a.track_get_key_count(i):
+					var what := a.method_track_get_name(i, k)
+					var with := a.method_track_get_params(i, k)
+					all.append([a.track_get_key_time(i, k), what, float(with[0]) if what == &"step" and not with.is_empty() else 0.0])
+					if not none.has(what):
+						none.append(what)
+		all.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+		var steps := -1.0   # (the step it's in as the blow comes)
+		_wind_times[a] = 0.0
+		for c: Array in all:
+			if c[1] == &"step":
+				steps = c[0] if c[2] > 0.0 else -1.0
+			elif c[1] == &"stop":
+				steps = -1.0
+			elif c[1] in [&"strike_on", &"shoot", &"stab", &"leap_at_you", &"leap"]:
+				_wind_times[a] = steps if steps > 0.0 else c[0]
+				break
+		_calls[a] = none
+	return _calls[a]
+
+
 func _held_update(delta: float) -> void:
 	if _lift_t > 0.0:   # (just thrown up: off the floor first, no snapping back down)
 		_lift_t -= delta
@@ -1973,7 +2033,7 @@ func in_air() -> bool:
 
 func _on_conditions_changed() -> void:
 	if _anim != null and situation == &"move":
-		_anim.speed_scale = pace() * _tempo
+		_anim.speed_scale = _move_rate()
 
 
 ## A heavy blow makes it flinch: it stops what it was doing for a moment (its "flinch"
@@ -2189,7 +2249,7 @@ func leap(time: float, height := 3.0) -> void:
 	_on_spot = spot
 	spot.taken_by = self
 	var h := leap_height(global_position, spot.global_position, height)   # (lower under a ceiling)
-	_leap = {"from": global_position, "to": spot.global_position, "t": 0.0, "time": maxf(time / maxf(pace(), 0.05), 0.05), "h": maxf(h, 0.0)}
+	_leap = {"from": global_position, "to": spot.global_position, "t": 0.0, "time": maxf(time / maxf(attack_pace(), 0.05), 0.05), "h": maxf(h, 0.0)}
 
 
 ## Called by a move's animation: it leaps at you, in an arc over `time` seconds, `height` metres

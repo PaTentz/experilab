@@ -98,6 +98,7 @@ push = 14
 script = ExtResource("x6")
 id = &"tall_big"
 label = "whole-body tall cut"
+lab_name = "Red tall cut"
 codex_tell = "it stretches up over you, both hands on the blade, the blade burns red; so does the cut it leaves"
 codex_answer = "you can only dodge them: step or dash out of their line"
 weight = 0.9

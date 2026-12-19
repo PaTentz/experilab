@@ -177,6 +177,18 @@ func _init() -> void:
 	tags = PackedStringArray(["shot"])   # (how your side reads an enemy's projectile; its blast reaches with half its conditions)
 
 
+## Its settings that do nothing on an enemy's shot as it's made: the Lab leaves them out (LabKitTabs; your own weapons say theirs).
+func lab_leaves_out() -> Array:
+	var out := ["pierce", "self_push", "self_push_up", "self_damage", "air_blast_radius", "air_blast_damage", "air_self_push", "air_self_push_up", "air_self_damage"]   # (only yours use these)
+	if split == null:
+		out.append("split_in_air")
+	if leave == "":
+		out.append("leave_time")
+	if hatches == "":
+		out.append_array(["hatch_count", "hatch_most", "hatch_dies_with_it"])
+	return out
+
+
 func title() -> String:
 	if label != "":
 		return label

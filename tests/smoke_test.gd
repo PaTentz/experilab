@@ -122,6 +122,7 @@ func _sections() -> Array:
 		["blade", func() -> void: await _blade_checks(_p())],
 		["bladebody", func() -> void: await _body_drag_checks(_p())],
 		["bladehook", func() -> void: await _hook_parry_checks(_p())],
+		["bladelab", func() -> void: await _blade_lab_checks(_p())],
 		["bladeearned", func() -> void: await _earned_checks(_p())],
 		["bladeanswers", func() -> void: await _answer_checks(_p())],
 		["attackcolors", func() -> void: await _attack_color_checks(_p())],

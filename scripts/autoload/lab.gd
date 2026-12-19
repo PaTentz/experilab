@@ -1583,7 +1583,7 @@ func _add_category(list: VBoxContainer, tab: String, title: String, entries: Arr
 	var blocks := {}   # shown name -> [section, group (its fold's key), what it holds: a small title, or [section, setting]]
 	for entry: String in entries:
 		var section := entry.get_slice("/", 0) if _group_tab.has(entry) else entry
-		if not _group_tab.has(entry):   # (a group shown apart from its section: just its settings)
+		if not _group_tab.has(entry) and not _is_nested(section):   # (a group shown apart from its section: just its settings)
 			_add_readout(box, section)
 		var many := (_sections[section]["objects"] as Array).size()
 		if many > 1:
@@ -1619,6 +1619,8 @@ func _add_category(list: VBoxContainer, tab: String, title: String, entries: Arr
 		var whole: Array = [b[0], "%s/%s" % [b[0], b[1]], []] if blocks.size() > 1 else []
 		if not whole.is_empty():
 			_titles.append(whole)
+		if _is_nested(b[0]):   # (inside its own fold: an enemy has one for every move)
+			_add_readout(into, b[0])
 		var under: Array = []
 		for h: Variant in b[2]:
 			if h is String:
@@ -1640,6 +1642,8 @@ func _add_category(list: VBoxContainer, tab: String, title: String, entries: Arr
 func _add_readout(into: VBoxContainer, section: String) -> void:
 	var objs: Array = _sections[section]["objects"]
 	if _readouts.has(section) or objs.is_empty() or not is_instance_valid(objs[0]) or not (objs[0] as Object).has_method("lab_readout"):
+		return
+	if str((objs[0] as Object).call("lab_readout")) == "":   # (nothing to say: a move with no blow)
 		return
 	var line := Label.new()
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1996,10 +2000,11 @@ func _refresh_row(section: String, prop: String) -> void:
 		_syncing_ui = true
 		_mode_list.select(_mode_list.get_item_index(effective_play_mode()))
 		_syncing_ui = false
-	if _readouts.has(section) and is_instance_valid(_readouts[section]):
-		var objs: Array = _sections[section]["objects"]
-		if not objs.is_empty() and is_instance_valid(objs[0]):
-			(_readouts[section] as Label).text = str((objs[0] as Object).call("lab_readout"))
+	for sec: String in _readouts:   # (an enemy's attack speed changes what every one of its moves says)
+		if (sec == section or (section.contains(": ") and sec.get_slice(": ", 0) == section.get_slice(": ", 0))) and is_instance_valid(_readouts[sec]) and _sections.has(sec):
+			var objs: Array = _sections[sec]["objects"]
+			if not objs.is_empty() and is_instance_valid(objs[0]):
+				(_readouts[sec] as Label).text = str((objs[0] as Object).call("lab_readout"))
 	var key := "%s/%s" % [section, prop]
 	var changed := (_overrides.get(section, {}) as Dictionary).has(prop)
 	for rows: Dictionary in [_rows, _search_rows]:

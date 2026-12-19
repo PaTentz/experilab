@@ -23,6 +23,7 @@ volume = 0.8
 script = ExtResource("x3")
 id = &"slip"
 label = "slip aside"
+lab_name = "Slip aside"
 codex_tell = ""
 codex_answer = ""
 weight = 0.2

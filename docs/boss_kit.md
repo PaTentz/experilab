@@ -504,6 +504,8 @@ All of it is on FighterDef, off for everybody unless set (the first boss has it)
   each a moment later and a little too far (`_trail`), and an arm pulled straight pulls the body (`_pull`). It never moves where the blade is, so hits stay as they are. Its left
   hand loses its grip when the blade gets out of reach. Poses are joined with curves (CURVES in blade_moves.js), not straight lines. FleshRig `_ease_foot`: any body can
   soften its feet. Test `bladebody`: the blade stays put, the body is late, nothing shakes.
+  The sway of its run comes on softly too (from standing into its sidestep it used to be there in one tick). Measuring a body: its Fighter updates it every other tick when it's over 20 m
+  off and behind you (`body_step`), so leave those ticks out.
 - BladeRig `elbow_fwd`: the blade across its body. Signals: opened, cut_deep, guarded (also in the recordings: deep_cut, boss_guarded).
 Test: `bladeearned`.
 
@@ -513,6 +515,13 @@ Each boss's idea and arena,
 the healing pick (after trying the switches), what to do with today's bosses and enemies.
 
 ## In the Lab
+
+**How fast it attacks** (every kit enemy, since 2026-12-19): FighterDef `attack_speed` (all its attacks: wind-up, blow, getting back; not its running or its rests) and MoveDef `windup`
+(that move's wind-up only: the time you have to read it). The wind-up ends where the animation steps into the blow, leaps, strikes or shoots (`Fighter.winds_until`). Anything that asks
+when a blow falls goes through `Fighter._seconds`, so aiming, the glint and the cut at your landing stay right. Over a move's settings the Lab says how many seconds that is.
+**Names and what's left out:** MoveDef `lab_name` = what a move is called in the Lab (empty = its id; only the Blade's moves have one). A move or a shot leaves out the settings that can't do anything on it
+(`lab_leaves_out()`, from what its animation calls); a pattern shows some only with the aim or shape they need (`lab_needs()`). Two shots with the same label say whose they are ("flying cut from its side cut").
+Test `bladelab`.
 
 A kit fight puts itself in the Lab, built from its files and scenes (LabKitTabs, scripts/autoload/lab_kit_tabs.gd; a fighter lists its own part tabs in Fighter.lab_parts), so a
 new fighter, move, phase, reflex, body part or arena piece shows up with no code. Each fighter

@@ -1403,3 +1403,6 @@ lines. **Built:** the blade goes first and the body is dragged after it (docs/bo
 **User:** "what is that line, that comes out of it head all the way back?" A mistake in its model: one stitch of the seam on its head missed it and went on for 31 million km. Gone.
 **User:** "also make the arena be darker, because it is almost the same color as the boss. and the boss is "camouflaged"". **Built:** the stone is nearly black, the light as it was. So for the
 wardrobe hall: darker than what it wears.
+**User:** "does the bosses moves and general stuff that i could tweak, have relevant settings?" Mostly, but not how fast it swings, and some of its flying cuts couldn't be reached. **User:** "Yes, build it".
+**Built:** Lab > Enemies > The Blade: Stats > Attack Speed, a Wind-Up Time for every move (with the seconds you have to read it), settings for each flying cut and for the one it sends back, clear names,
+and nothing that does nothing on a move. It plays as before until they change something.
