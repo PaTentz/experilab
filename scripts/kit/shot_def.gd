@@ -21,6 +21,12 @@ extends HitPayload
 @export_range(0.0, 30.0, 0.1, "or_greater") var long := 0.0
 ## (A long one) which way it lies, degrees: 0 = level, jump over it or slide under it; 90 = upright, step aside of it.
 @export_range(-90.0, 90.0, 1.0) var slant := 0.0
+## (A long one) what it's shaped like:
+## Line: one cut. Cross: two, across each other: you fit between its arms. Ring: a wheel, as wide as it's long above: you fit through its middle.
+@export_enum("Line", "Cross", "Ring") var shape := 0
+## (A long one) seconds it hangs in the air where it's made, being drawn, before it flies at you. It does nothing to you until then, and opening
+## the one who draws it wipes it out. More = more time to see what's coming. 0 = it flies at once.
+@export_range(0.0, 5.0, 0.05) var draws := 0.0
 ## What it looks like (a ShotBody file: resources/kit/shot_bodies/): ball, bolt (stretched along its
 ## flight: fast, sharp shots), disc (flat), or a new one. Empty = the ball.
 @export var body: ShotBody
@@ -184,6 +190,8 @@ func _init() -> void:
 ## Its settings that do nothing on an enemy's shot as it's made: the Lab leaves them out (LabKitTabs; your own weapons say theirs).
 func lab_leaves_out() -> Array:
 	var out := ["pierce", "self_push", "self_push_up", "self_damage", "air_blast_radius", "air_blast_damage", "air_self_push", "air_self_push_up", "air_self_damage"]   # (only yours use these)
+	if long <= 0.0:
+		out.append_array(["shape", "draws"])
 	if split == null:
 		out.append("split_in_air")
 	if leave == "":

@@ -218,6 +218,8 @@ func lab_readout() -> String:
 	var time := (winds_until * windup + acts_at - winds_until) / maxf(def.attack_speed, 0.05)
 	if hits.is_empty() and not stabs.is_empty() and stabs[0] != null:   # (the floor warns you first, at its own pace)
 		time += stabs[0].warn
+	if hits.is_empty() and not volleys.is_empty() and volleys[0] != null and volleys[0].shot != null:   # (one it draws in the air first)
+		time += volleys[0].shot.draws
 	var says := "%.2f s from when it starts winding up until it %s." % [time, "lets its shot go" if hits.is_empty() and stabs.is_empty() else "hits"]
 	if stops_at < ends_at:
 		says += " When nothing follows it, at least %.2f s until its next move." % ((ends_at - stops_at) * pause_after / maxf(def.attack_speed, 0.05) + def.rest_min)

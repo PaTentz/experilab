@@ -77,7 +77,7 @@ func _fire() -> void:
 		_rain()
 	else:
 		_burst_out()
-	if def.shot.fire_sound != null:
+	if def.shot.fire_sound != null and def.shot.draws <= 0.0:   # (a drawn one sounds as it flies off: KitShot)
 		Sfx.play_def(def.shot.fire_sound, origin, 1.0, (shooter as Fighter).voice if is_instance_valid(shooter) and shooter is Fighter else 1.0)
 	_burst += 1
 	_wait = maxf(_wait, -get_physics_process_delta_time()) + def.every   # (what this one came late counts toward the next, or every gap would round up to a whole tick)
@@ -104,7 +104,7 @@ func _base_dir() -> Vector3:
 				d = _target_point() - origin
 		1:   # lead you
 			if _target_ok():
-				d = _lead()
+				d = lead(def, origin, target)
 		2:   # facing
 			if shooter != null and is_instance_valid(shooter):
 				d = -shooter.global_basis.z
@@ -114,6 +114,8 @@ func _base_dir() -> Vector3:
 			d = Vector3.UP
 	if def.past_you and shooter != null and is_instance_valid(shooter) and _target_ok() and d.dot(-shooter.global_basis.z) <= 0.0:
 		d = -shooter.global_basis.z
+	if def.level:
+		d.y = 0.0
 	d = d.normalized() if d.length() > 0.01 else Vector3.FORWARD
 	_aim = d
 	return d
@@ -121,19 +123,19 @@ func _base_dir() -> Vector3:
 
 ## Where you'll be when the shot gets there (Foresight), and over it by what a lobbed one falls on the way.
 ## (Too far for its speed: as far as it gets, thrown half up.)
-func _lead() -> Vector3:
-	var p := _target_point()
-	var now := target.global_position
-	var spd := maxf(def.shot.speed * KitShot.speed_scale, 1.0)
+static func lead(v: VolleyDef, from: Vector3, who: Node3D) -> Vector3:
+	var now := who.global_position
+	var p := now + Vector3.UP * v.aim_up
+	var spd := maxf(v.shot.speed * KitShot.speed_scale, 1.0)
 	var at := p
-	for i in 3 if def.shot.gravity <= 0.0 else 10:
-		var t := origin.distance_to(at) / spd
-		if def.shot.gravity > 0.0:
-			t = minf(t, spd * 1.4 / def.shot.gravity)
-		var go := Foresight.at(target, t) - now
-		go.y = clampf(go.y, -def.lead_up * t, def.lead_up * t)
-		at = p + go + Vector3.UP * (0.5 * def.shot.gravity * t * t)
-	return at - origin
+	for i in 3 if v.shot.gravity <= 0.0 else 10:
+		var t := from.distance_to(at) / spd
+		if v.shot.gravity > 0.0:
+			t = minf(t, spd * 1.4 / v.shot.gravity)
+		var go := Foresight.at(who, t) - now
+		go.y = clampf(go.y, -v.lead_up * t, v.lead_up * t)
+		at = p + go + Vector3.UP * (0.5 * v.shot.gravity * t * t)
+	return at - from
 
 
 ## One burst: the shape's projectiles, all layers.
@@ -347,6 +349,7 @@ func spawn(shot: ShotDef, at: Vector3, vel: Vector3) -> KitShot:
 	k.depth = depth
 	k.spawn_at = at
 	k.velocity = vel
+	k.aims = def
 	k.take_side(side)
 	if depth == 0 and k.shooter is Fighter:
 		k.swing = (k.shooter as Fighter).swing_of(shot)

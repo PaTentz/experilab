@@ -5,7 +5,7 @@
 
 [sub_resource type="BoxMesh" id="box"]
 size = Vector3(1, 1, 1)
-subdivide_width = 40
+subdivide_width = 96
 subdivide_depth = 6
 
 [resource]

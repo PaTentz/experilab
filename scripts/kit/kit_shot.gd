@@ -34,6 +34,8 @@ var _resumed := false
 var _ended := false
 var swing := 0       ## a cut off a fighter's blade: which of its swings (0 = not one of those)
 var glinted := false ## (such a cut) its moment to parry has been shown
+var aims: VolleyDef  ## (a drawn one: ShotDef.draws) how it's aimed as it flies off
+var _drawn := false  # (a drawn one) it's finished, and off
 var _judged := false # (such a cut) it went past you, and its fighter knows
 var _passed := {}   ## players who dashed through it (it doesn't hit them again)
 
@@ -98,6 +100,18 @@ func _ready() -> void:
 	_ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ball.visible = def.look == null
 	add_child(_ball)
+	for i in _strokes() - 1:
+		var b := MeshInstance3D.new()
+		b.mesh = _body.mesh
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.visible = _ball.visible
+		add_child(b)
+		_more.append(b)
+	_tint(_color)
+	if def.draws > 0.0:
+		_way_kept = velocity.normalized() if velocity.length() > 0.01 else -global_basis.z
+		velocity = Vector3.ZERO
+	_shape_look()
 	_fit_look()
 	if def.trail_time > 0.0:
 		_trail = ShotTrail.behind(self, def.trail_time, def.radius * 2.0 * def.trail_width, shown_color())
@@ -120,11 +134,12 @@ func on_your_side() -> bool:
 # Its colour, on its own material or the plain glowing one.
 func _tint(c: Color) -> void:
 	_color = c
-	if _body.material != null:
-		_ball.material_override = _body.material
-		_ball.set_instance_shader_parameter(&"colour", c)
-	else:
-		_ball.material_override = _mat_for(c)
+	for b: MeshInstance3D in [_ball] + _more:
+		if _body.material != null:
+			b.material_override = _body.material
+			b.set_instance_shader_parameter(&"colour", c)
+		else:
+			b.material_override = _mat_for(c)
 
 
 var _color := Color.WHITE   ## (its colour now: yours once you sent it back)
@@ -134,26 +149,102 @@ var _color := Color.WHITE   ## (its colour now: yours once you sent it back)
 func half_long() -> Vector3:
 	if def.long <= 0.0:
 		return Vector3.ZERO
-	var way := velocity.normalized() if velocity.length() > 0.01 else -global_basis.z
+	var way := _way()
+	return _across(way).rotated(way, deg_to_rad(def.slant)) * def.long * 0.5
+
+
+# The way it flies, or would (one that hangs still).
+func _way() -> Vector3:
+	if velocity.length() > 0.01:
+		return velocity.normalized()
+	return _way_kept if _way_kept != Vector3.ZERO else -global_basis.z
+
+var _way_kept := Vector3.ZERO
+
+
+static func _across(way: Vector3) -> Vector3:
 	var side := way.cross(Vector3.UP)
-	side = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
-	return side.rotated(way, deg_to_rad(def.slant)) * def.long * 0.5
+	return side.normalized() if side.length() > 0.01 else Vector3.RIGHT
+
+
+const CROSS := [-45.0, -135.0]   ## (a cross) how its two cuts lie, on top of its slant: each is drawn from its upper end down
+const RING_PARTS := 24           ## (a ring) it hits as this many straight pieces
+
+# How many cuts it's drawn with.
+func _strokes() -> int:
+	return CROSS.size() if def.long > 0.0 and def.shape == 1 else 1
+
+
+# The straight pieces it's made of, from its middle: a start and an end each.
+func _pieces() -> PackedVector3Array:
+	if def.long <= 0.0:
+		return PackedVector3Array()
+	var way := _way()
+	var half := _across(way).rotated(way, deg_to_rad(def.slant)) * def.long * 0.5
+	var out := PackedVector3Array()
+	match def.shape:
+		1:
+			for turn: float in CROSS:
+				var h := half.rotated(way, deg_to_rad(turn))
+				out.append(-h)
+				out.append(h)
+		2:
+			for i in RING_PARTS:
+				out.append(half.rotated(way, TAU * i / RING_PARTS))
+				out.append(half.rotated(way, TAU * (i + 1) / RING_PARTS))
+		_:
+			out.append(-half)
+			out.append(half)
+	return out
 
 
 func nearest(at: Vector3) -> Vector3:
-	var half := half_long()
-	return global_position if half == Vector3.ZERO else Geometry3D.get_closest_point_to_segment(at, global_position - half, global_position + half)
+	var pieces := _pieces()
+	var best := global_position
+	var best_d := INF
+	for i in range(0, pieces.size(), 2):
+		var p := Geometry3D.get_closest_point_to_segment(at, global_position + pieces[i], global_position + pieces[i + 1])
+		if p.distance_squared_to(at) < best_d:
+			best = p
+			best_d = p.distance_squared_to(at)
+	return best
 
 
-# Where along it its hit is tested: its middle, and for a long one enough places that nobody fits between.
+# Places along all of it, close enough together that nobody fits between.
 func _along() -> PackedVector3Array:
-	var half := half_long()
-	if half == Vector3.ZERO:
+	var pieces := _pieces()
+	if pieces.is_empty():
 		return PackedVector3Array([Vector3.ZERO])
-	var n := ceili(def.long / maxf(radius + 0.25, 0.1)) + 1
 	var out := PackedVector3Array()
-	for i in n:
-		out.append(half * (2.0 * i / float(n - 1) - 1.0))
+	for i in range(0, pieces.size(), 2):
+		var n := ceili(pieces[i].distance_to(pieces[i + 1]) / maxf(radius + 0.25, 0.1)) + 1
+		for k in n:
+			out.append(pieces[i].lerp(pieces[i + 1], k / float(n - 1)))
+	return out
+
+
+const LOOK_ROUND := 1.6   ## (a long one) it's tested against a body this far along it, both ways from its nearest place...
+const LOOK_STEP := 0.2    ## ...in steps of this many metres
+
+# Where along it a hit on a body round `at` (from its middle) can be: only the places near it, or one as wide as a hall would cost a lot.
+func _along_near(at: Vector3) -> PackedVector3Array:
+	var pieces := _pieces()
+	if pieces.is_empty():
+		return PackedVector3Array([Vector3.ZERO])
+	var out := PackedVector3Array()
+	for i in range(0, pieces.size(), 2):
+		var a := pieces[i]
+		var b := pieces[i + 1]
+		var p := Geometry3D.get_closest_point_to_segment(at, a, b)
+		if p.distance_to(at) > 4.0 + radius:
+			continue
+		var l := a.distance_to(b)
+		var on := a.distance_to(p)
+		var s := maxf(on - LOOK_ROUND, 0.0)
+		var e := minf(on + LOOK_ROUND, l)
+		var n := maxi(ceili((e - s) / LOOK_STEP), 1)
+		for k in n + 1:
+			out.append(a.lerp(b, lerpf(s, e, k / float(n)) / l))
 	return out
 
 
@@ -161,7 +252,7 @@ func _along() -> PackedVector3Array:
 func _near(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> Array:
 	var best := INF
 	var by := Vector3.ZERO
-	for o in _along():
+	for o in _along_near((c + d) * 0.5 - (a + b) * 0.5):
 		var far := _seg_dist(a + o, b + o, c, d)
 		if far < best:
 			best = far
@@ -321,6 +412,8 @@ func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player
 	if velocity.length() < 0.5:
 		velocity = direction.normalized() * maxf(def.speed, 8.0)
 	_resumed = true
+	_drawn = true
+	_shape_look()
 	if is_instance_valid(_slit):
 		_slit.put_out()
 	if not is_parried and is_instance_valid(shooter) and shooter is Fighter:
@@ -346,6 +439,9 @@ func _physics_process(delta: float) -> void:
 	if _ended:
 		return
 	_age += delta
+	if drawing():
+		_draw(delta)
+		return
 	life -= delta
 	if life <= 0.0:
 		if is_instance_valid(_slit):
@@ -390,8 +486,9 @@ func _physics_process(delta: float) -> void:
 			return
 		_warn(delta)
 	else:
-		for o in _along():
-			Combat.zone_sphere(reach + o, radius)
+		if Combat.zones_on:
+			for o in _along():
+				Combat.zone_sphere(reach + o, radius)
 		if swing > 0:
 			_watch_you()
 		if _hit_player(from, reach):
@@ -424,6 +521,52 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position = to
 	_fit_look()
+
+
+const DRAWN_BY := 0.7    ## (a drawn one) all of it is there after this share of its time; the rest it hangs, whole
+const DRAW_TURN := 140.0 ## ...and it turns to you no faster than this, degrees a second
+
+## Still being drawn (ShotDef.draws): it hangs there and does nothing.
+func drawing() -> bool:
+	return def.draws > 0.0 and not _drawn and not is_parried
+
+
+# It hangs where it's cut into the air and turns to where you'll be; then it's off. Whoever draws it is opened or dies: gone.
+func _draw(delta: float) -> void:
+	var f := shooter as Fighter if is_instance_valid(shooter) else null
+	if not yours and (f == null or f.health.is_dead or f.is_down()):
+		pop()
+		return
+	if aims != null and _target_ok():
+		var want := Volley.lead(aims, global_position, target)
+		if aims.level:
+			want.y = 0.0
+		var ang := _way_kept.angle_to(want)
+		if want.length() > 0.5 and ang > 0.001 and ang < 3.1:
+			_way_kept = _way_kept.slerp(want.normalized(), minf(deg_to_rad(DRAW_TURN) * delta / ang, 1.0)).normalized()
+	if _age >= def.draws:
+		_drawn = true
+		_path = global_position
+		velocity = _way_kept * def.speed * speed_k
+		if def.fire_sound != null:
+			Sfx.play_def(def.fire_sound, global_position, 1.0, f.voice if f != null else 1.0)
+	_shape_look()
+	_fit_look()
+
+
+# What its shader needs to know: how much of each cut is drawn, and whether it goes round.
+func _shape_look() -> void:
+	if def.long <= 0.0 or _body.material == null:
+		return
+	var all: Array = [_ball] + _more
+	var done := _age / maxf(def.draws * DRAWN_BY, 0.01) * all.size() if drawing() else INF
+	for i in all.size():
+		var b := all[i] as MeshInstance3D
+		b.set_instance_shader_parameter(&"drawn", clampf(done - i, 0.0, 1.0))
+		b.set_instance_shader_parameter(&"ring", _body.size.y * radius * 2.0 / def.long if def.shape == 2 else 0.0)
+		b.set_instance_shader_parameter(&"grain", maxf(def.long * (3.0 if def.shape == 2 else 1.0) / 9.0, 1.0))
+
+var _more: Array[MeshInstance3D] = []   # (a cross) its other cut
 
 
 ## Its flight this tick: a pause (then aim again), homing, curving, speed, the fall.
@@ -986,12 +1129,18 @@ func _fit_look() -> void:
 	if def is TossDef:
 		rotation.x = -deg_to_rad((def as TossDef).tumble) * _age
 	_ball.scale = _body.size * (radius * 2.0)
-	if _body.along_flight and velocity.length() > 0.1:
-		var d := velocity.normalized()
+	if _body.along_flight and (velocity.length() > 0.1 or _way_kept != Vector3.ZERO):
+		var d := _way()
 		var up := Vector3.UP if absf(d.dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
 		if def.long > 0.0:
 			_ball.scale.x = def.long
-		_ball.global_basis = Basis(d, deg_to_rad(def.slant)) * Basis.looking_at(d, up) * Basis.from_scale(_ball.scale)
+			if def.shape == 2:   # (its shader bends it round)
+				_ball.scale.y = def.long
+		var size := _ball.scale
+		var lies := Basis.looking_at(d, up) * Basis.from_scale(size)
+		_ball.global_basis = Basis(d, deg_to_rad(def.slant + (CROSS[0] if not _more.is_empty() else 0.0))) * lies
+		for i in _more.size():
+			_more[i].global_basis = Basis(d, deg_to_rad(def.slant + CROSS[i + 1])) * lies
 
 
 static func _mat_for(c: Color) -> StandardMaterial3D:

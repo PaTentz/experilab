@@ -1437,3 +1437,7 @@ read. The rally and the cage later (phases 2 and 3).
 **User:** "wanna start? or is there anything else you might be missing?" **Built, the slices on the surfaces:** its red tall cut that misses you leaves a burning line on the floor and up the wall; a second later blades come up
 through all of it, once (50); then it's a black scar (docs/boss_kit.md, 5l). Only the red tall one, one line at a time. If the cut gets you, or you open the boss, nothing comes out of it.
 **Next for phase 1, in this order (Claude's, not objected to):** the cuts in shapes (a cross, a ring, one as wide as the hall), its dash habit, the ending (the scarred floor breaks, you fall), the real hall and its name.
+**User:** "Yes, the shapes". **Built:** from far off (14 m or more) it draws a shape in the air, about a second, and then it flies at you: a pale cross (25; parry it, or stand between its arms), a huge red wheel (50; jump through its
+middle) and a red cut as wide as the hall (50; jump over it or dash through it, sliding doesn't get you under it). While it's drawn it does nothing, and opening the boss wipes it out (docs/boss_kit.md, 5m).
+Its flying cut from far off never glinted, against the one rule for all attacks: it does now.
+**Next for phase 1 (Claude's order):** its dash habit, the ending (the scarred floor breaks, you fall), the real hall and its name.

@@ -1301,14 +1301,14 @@ func _blade_lab_checks(player) -> void:
 	var called := {}
 	for s: String in mine:
 		called[load("res://scripts/lab/lab_layout.gd").short_name(s)] = true
-	var shots_ok: bool = shots.size() == 6 and homes.size() == 6 and called.size() == mine.size() and lab._sections.size() > 0
-	if homes.size() == 6:
+	var shots_ok: bool = shots.size() == 9 and homes.size() == 9 and called.size() == mine.size() and lab._sections.size() > 0
+	if homes.size() == 9:
 		var first = homes.keys()[0]
 		var others: Array = homes.keys().slice(1).map(func(o): return o.damage)
 		lab.set_value(homes[first], "damage", 77.0)
 		shots_ok = shots_ok and is_equal_approx(first.damage, 77.0) and homes.keys().slice(1).map(func(o): return o.damage) == others
 		lab.set_value(homes[first], "damage", null)
-	_check("blade in the Lab: each of its six flying cuts has its own settings (the one it sends back too), and no two things of it share a name", shots_ok, [shots.size(), homes.values(), called.size(), mine.size()])
+	_check("blade in the Lab: each of its nine flying cuts has its own settings (the one it sends back too), and no two things of it share a name", shots_ok, [shots.size(), homes.values(), called.size(), mine.size()])
 	# What does nothing on a move isn't there; what does is.
 	var has := func(id: String, prop: String) -> bool: return not lab._prop_info("%s: move %s" % [T, id], prop).is_empty()
 	var left_out: bool = not has.call("side", "leap_far") and has.call("rush", "leap_far") and has.call("side", "step_stops_at") and not has.call("rush", "step_stops_at") \
@@ -1538,3 +1538,129 @@ func _line_checks(player) -> void:
 
 func _volley() -> Script:
 	return load("res://scripts/kit/volley.gd")
+
+
+## The shapes it draws in the air from far off: a cross, a wheel, a cut as wide as the hall. Each has its own way out, and a hole in it is a hole.
+func _shape_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1500)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	player.invulnerable = false
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var glints := [0]
+	var count := func(_f, _at, _left) -> void: glints[0] += 1
+	var events = load("res://scripts/kit/fighters.gd").events
+	events.glint.connect(count)
+	var out := {}
+	# [move, where you are once it's off (from where you stood), what else you do]
+	var ways := {
+		"cross: stand": [&"cross", Vector3.ZERO], "cross: on an arm": [&"cross", Vector3(2.8, 2.2, 0)], "cross: between its arms": [&"cross", Vector3(2.3, 0, 0)],
+		"cross: punch": [&"cross", Vector3.ZERO], "cross: in it as it's drawn": [&"cross", Vector3(12, 0, 0)], "cross: you opened it": [&"cross", Vector3.ZERO],
+		"wheel: stand": [&"wheel", Vector3.ZERO], "wheel: through its middle": [&"wheel", Vector3(0, 2.0, 0)], "wheel: its side": [&"wheel", Vector3(5.9, 5.5, 0)],
+		"wide: stand": [&"wide", Vector3.ZERO], "wide: far aside": [&"wide", Vector3(26, 0, 0)], "wide: slide": [&"wide", Vector3.ZERO], "wide: jump": [&"wide", Vector3(0, 2.2, 0)], "wide: dash": [&"wide", Vector3.ZERO],
+		"cut: stand": [&"cut", Vector3.ZERO]}
+	for how: String in ways:
+		var id: StringName = ways[how][0]
+		_clear("kit_shots")
+		var f = await _beast_at(player, BLADE_BOSS, at, 18.0)
+		_just_this(f, id)
+		var chance: float = f._by_id[id].followup_chance
+		f._by_id[id].followup_chance = 0.0
+		player.health = player.max_health
+		player.dash.charges = 3.0
+		player.sword._lowered_t = 9.0
+		await _frames(15)
+		glints[0] = 0
+		f.force_move(id)
+		f.blocked[id] = true
+		var here := at + Vector3(0, 0.02, 18)
+		var row := {"lost": 0.0, "drawn for": 0.0, "lost as it's drawn": 0.0, "sent": false, "opened": false, "tall": 9.0}
+		var did := false
+		var seen := false
+		for i in 260:
+			f.global_position = at
+			f.velocity = Vector3.ZERO
+			var shot = null
+			for s in get_nodes_in_group("kit_shots"):
+				shot = s if s.shooter == f and not s._ended else shot
+			seen = seen or shot != null
+			var drawing: bool = shot != null and shot.drawing()
+			var near: float = absf(shot.global_position.z - here.z) if shot != null else INF
+			var spot: Vector3 = here + (ways[how][1] if seen and not drawing else Vector3.ZERO)
+			if drawing:
+				row["drawn for"] += 1.0 / 60.0
+				if how == "cross: in it as it's drawn":
+					spot = Vector3(at.x, at.y + 0.02, shot.global_position.z)
+				if how == "cross: you opened it" and row["drawn for"] > 0.4 and not did:
+					did = true
+					f.knock_down(1.4)
+			elif shot != null and not did:
+				match how:
+					"cross: punch":
+						_aim_at(player, f.global_position + Vector3.UP * 1.5)
+						if glints[0] > 0:
+							did = true
+							player.melee.punch()
+					"wide: dash":
+						if near < 2.0:
+							did = true
+							player.dash.start(Vector3.ZERO, Vector3.FORWARD)
+					"wide: slide":
+						if near < 9.0:
+							did = true
+							player.velocity = Vector3(15, 0, 0)
+							Input.action_press("slide")
+			if shot != null and shot.is_parried:
+				row["sent"] = true
+			row["opened"] = row["opened"] or (f.is_down() and how == "cross: punch")
+			if how == "wide: slide" and shot != null and not drawing and near < 3.0:
+				row["tall"] = minf(row["tall"], player.collider.shape.height)
+			if not (did and how == "wide: dash"):
+				player.global_position = spot
+				if not (did and how == "wide: slide"):
+					player.velocity = Vector3.ZERO
+			var before: float = player.health
+			await physics_frame
+			var lost: float = maxf(before - player.health, 0.0)
+			row["lost"] += lost
+			if drawing:
+				row["lost as it's drawn"] += lost
+			if seen and shot == null and f.move == null and (how != "cross: punch" or row["opened"]):
+				break
+		Input.action_release("slide")
+		row["glints"] = glints[0]
+		out[how] = row
+		f._by_id[id].followup_chance = chance
+		player.velocity = Vector3.ZERO
+		await _hitstop_over()
+		await _crowd_free([f])
+		await _frames(10)
+	events.glint.disconnect(count)
+	var lost_is := func(how: String, n: float) -> bool: return absf(out[how]["lost"] - n) < 0.1
+	_check("the blade's cross: its arms hit you (25), between them you're safe; a punch as it glints sends it back and opens the boss",
+		lost_is.call("cross: stand", 25.0) and lost_is.call("cross: on an arm", 25.0) and lost_is.call("cross: between its arms", 0.0)
+		and lost_is.call("cross: punch", 0.0) and out["cross: punch"]["sent"] and out["cross: punch"]["opened"], out)
+	_check("the blade's wheel: 50 from its bottom and from its side, nothing in its middle", lost_is.call("wheel: stand", 50.0) and lost_is.call("wheel: its side", 50.0) and lost_is.call("wheel: through its middle", 0.0), out)
+	_check("the blade's wide cut: 50 wherever you stand, and sliding doesn't get you under it; a jump or a dash does it",
+		lost_is.call("wide: stand", 50.0) and lost_is.call("wide: far aside", 50.0) and lost_is.call("wide: slide", 50.0) and out["wide: slide"]["tall"] < 1.0 and lost_is.call("wide: jump", 0.0) and lost_is.call("wide: dash", 0.0), out)
+	_check("the blade: a shape does nothing to you while it's drawn (about a second), and opening the boss wipes it out",
+		["cross: stand", "wheel: stand", "wide: stand"].all(func(h) -> bool: return out[h]["drawn for"] > 0.85 and out[h]["drawn for"] < 1.2) and out.values().all(func(r) -> bool: return r["lost as it's drawn"] == 0.0)
+		and lost_is.call("cross: in it as it's drawn", 0.0) and lost_is.call("cross: you opened it", 0.0) and out["cross: you opened it"]["drawn for"] < 0.6, out)
+	_check("the blade: what you can parry from far off glints once, its flying cut too; the red ones never",
+		["cross: stand", "cut: stand"].all(func(h) -> bool: return out[h]["glints"] == 1) and ["wheel: stand", "wide: stand"].all(func(h) -> bool: return out[h]["glints"] == 0), out.keys().map(func(h) -> Array: return [h, out[h]["glints"]]))
+	# Only from far off.
+	var g = await _beast_at(player, BLADE_BOSS, at, 18.0)
+	var picks := {}
+	for dist: float in [8.0, 20.0]:
+		var n := 0
+		for i in 600:
+			var m = load("res://scripts/kit/move_picker.gd").pick(g.moves, &"fight", g.phase, dist, 0.0, {}, g.rng)
+			n += 1 if m != null and m.id in [&"cross", &"wheel", &"wide"] else 0
+		picks[dist] = n / 600.0
+	_check("the blade: it draws its shapes only from far off, and then about one time in three", picks[8.0] == 0.0 and picks[20.0] > 0.25 and picks[20.0] < 0.6, picks)
+	await _crowd_free([g])
+	_clear("kit_shots")
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv

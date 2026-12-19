@@ -21,7 +21,7 @@ LIMIT=180    # seconds: past this it's stuck, not slow
 # slowed each other to the same wall time, 30 % more work in all). The rest go in the last.
 SHARD_A="ttk_a,ttk_b,ttk_c,movetrace,skinlessmode,hasp,pit,haspmode,rawhidemode,run,secondshot"
 SHARD_B="park,sound_lab,sword,look,consultant,hazards,liquids,whole,throat,ways,pitwalls,blade,blademode"
-SHARD_C="bladeanswers,bladeline,turninground,vertigo,kit,basics_lab,holder,crowd,kitmode,winch,winchmode,mantleset,choir,witness,deepmouth,knockdoor,popups,firerate,basics_guns,foresight,lob"
+SHARD_C="bladeanswers,bladeline,bladeshapes,turninground,vertigo,kit,basics_lab,holder,crowd,kitmode,winch,winchmode,mantleset,choir,witness,deepmouth,knockdoor,popups,firerate,basics_guns,foresight,lob"
 
 serial=0
 args=()

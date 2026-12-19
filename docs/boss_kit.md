@@ -522,6 +522,16 @@ Any enemy's flying cut can leave a burning line when it misses you: ShotDef `sli
 - One line at a time: until its last one is a scar, a fighter doesn't do a move that cuts another (`Fighter._without_lines`).
 - `on` is its switch. The first boss has it on its red tall cut (blade_line.tres, 50). Test: `bladeline`.
 
+## 5m. Shapes drawn in the air (2026-12-19)
+
+A long shot (ShotDef `long`) has a `shape`: a line, a cross (two cuts), a ring (a wheel, `long` wide). It hits only along its edge: a hole in it is a hole.
+- `draws`: seconds it hangs where it's fired, being drawn (all there after 0.7 of it), turning to where you'll be. It does nothing until it flies. Its fighter is opened or dies: it's gone.
+  Key `shoot` where the drawing starts, and let the arm follow; the push that sends it belongs `draws` seconds later. The Lab's reading time counts it.
+- VolleyDef `level`: it flies level, at the height it starts, however high you are.
+- A cut sent from far off (no hit of its own) glints and is parried like one off a swing (`Fighter.swing_of`).
+- The first boss draws three, only from 14 m or more: a pale cross (25: parry it, or stand between its arms), a red wheel (50: through its middle), a red cut as wide as the hall
+  (50: over it, or dash through; not under it). Test: `bladeshapes`.
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

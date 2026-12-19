@@ -954,7 +954,7 @@ func shots_coming() -> int:
 	if target != null and is_instance_valid(target):
 		for s: Node in get_tree().get_nodes_in_group("kit_shots"):
 			var k := s as KitShot
-			if k != null and k.shooter == self and not k.is_parried and k.velocity.dot(target.global_position - k.global_position) > 0.0:
+			if k != null and k.shooter == self and not k.is_parried and (k.drawing() or k.velocity.dot(target.global_position - k.global_position) > 0.0):
 				n += 1
 	return n
 
@@ -1069,7 +1069,7 @@ func glinting() -> bool:
 
 ## Which swing a shot leaving now comes off (KitShot.swing); 0 = it isn't a swing's.
 func swing_of(shot: ShotDef) -> int:
-	return _swing if move != null and _swing_shot != null and shot == _swing_shot else 0
+	return _swing if move != null and (shot == _swing_shot or shot.long > 0.0 and move.hits.is_empty()) else 0   # (a long one cut from far off too: it glints and is parried the same)
 
 
 # Its cut will be on you within parry_lead seconds and hasn't left the blade yet: the blade glints. (Further off, the cut itself glints: KitShot.)

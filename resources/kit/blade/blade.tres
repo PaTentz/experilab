@@ -11,17 +11,20 @@
 [ext_resource type="Resource" path="res://resources/kit/blade/behind.tres" id="x9"]
 [ext_resource type="Resource" path="res://resources/kit/blade/rush.tres" id="x10"]
 [ext_resource type="Resource" path="res://resources/kit/blade/cut.tres" id="x11"]
-[ext_resource type="Resource" path="res://resources/kit/blade/after_dash.tres" id="x12"]
-[ext_resource type="Resource" path="res://resources/kit/blade/landing.tres" id="x13"]
-[ext_resource type="Resource" path="res://resources/kit/blade/floor.tres" id="x14"]
-[ext_resource type="Resource" path="res://resources/kit/blade/guard.tres" id="x15"]
-[ext_resource type="Resource" path="res://resources/kit/blade/swing_back.tres" id="x16"]
-[ext_resource type="Resource" path="res://resources/kit/blade/slip.tres" id="x17"]
-[ext_resource type="Resource" path="res://resources/kit/volleys/blade_back.tres" id="x18"]
-[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x19"]
+[ext_resource type="Resource" path="res://resources/kit/blade/cross.tres" id="x12"]
+[ext_resource type="Resource" path="res://resources/kit/blade/wheel.tres" id="x13"]
+[ext_resource type="Resource" path="res://resources/kit/blade/wide.tres" id="x14"]
+[ext_resource type="Resource" path="res://resources/kit/blade/after_dash.tres" id="x15"]
+[ext_resource type="Resource" path="res://resources/kit/blade/landing.tres" id="x16"]
+[ext_resource type="Resource" path="res://resources/kit/blade/floor.tres" id="x17"]
+[ext_resource type="Resource" path="res://resources/kit/blade/guard.tres" id="x18"]
+[ext_resource type="Resource" path="res://resources/kit/blade/swing_back.tres" id="x19"]
+[ext_resource type="Resource" path="res://resources/kit/blade/slip.tres" id="x20"]
+[ext_resource type="Resource" path="res://resources/kit/volleys/blade_back.tres" id="x21"]
+[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x22"]
 
 [resource]
-script = ExtResource("x19")
+script = ExtResource("x22")
 title = "The Blade"
 tier = 3
 max_health = 60.0
@@ -43,7 +46,7 @@ cuts_off = 0.15
 keeps_up = 1.15
 gets_ahead = 2.0
 aims_ahead = 1.0
-moves = Array[ExtResource("x1")]([ExtResource("x2"), ExtResource("x3"), ExtResource("x4"), ExtResource("x5"), ExtResource("x6"), ExtResource("x7"), ExtResource("x8"), ExtResource("x9"), ExtResource("x10"), ExtResource("x11"), ExtResource("x12"), ExtResource("x13"), ExtResource("x14"), ExtResource("x15"), ExtResource("x16"), ExtResource("x17")])
+moves = Array[ExtResource("x1")]([ExtResource("x2"), ExtResource("x3"), ExtResource("x4"), ExtResource("x5"), ExtResource("x6"), ExtResource("x7"), ExtResource("x8"), ExtResource("x9"), ExtResource("x10"), ExtResource("x11"), ExtResource("x12"), ExtResource("x13"), ExtResource("x14"), ExtResource("x15"), ExtResource("x16"), ExtResource("x17"), ExtResource("x18"), ExtResource("x19"), ExtResource("x20")])
 unearned_damage = 0.33
 opens_for = 1.4
 deep_cut = 9.0
@@ -52,7 +55,7 @@ guards_after = 2
 guard_move = &"guard"
 guard_answer = &"swing_back"
 parries_hook = true
-guard_sends = ExtResource("x18")
+guard_sends = ExtResource("x21")
 rest_min = 0.05
 rest_max = 0.2
 attack_cost = 0
