@@ -1415,3 +1415,69 @@ func _your_body_checks(player) -> void:
 	_check("your body: only a look, nothing solid", body.find_children("*", "CollisionObject3D", true, false).is_empty() and body.find_children("*", "CollisionShape3D", true, false).is_empty())
 	body.legs = start[0]
 	body.legs_in_slide = start[1]
+
+
+## How fast the view widens, comes back and kicks (Camera/FOV): each time does only its own part, and a kick goes as far however long it takes.
+func _fov_time_checks(player) -> void:
+	var cam = player.camera
+	var ran: Vector3 = player.velocity
+	player.set_physics_process(false)
+	cam.set_process(false)
+	var keys := ["fov_widen_time", "fov_return_time", "fov_kick_time", "fov_kick_back_time"]
+	var usual := keys.map(func(k: String) -> float: return cam.get(k))
+	var fast := Vector3(0, 0, -(player.run_speed + 2.0 * cam.max_speed_fov / cam.fov_per_speed))
+	# [seconds to open most of the way, to come back most of the way, how far a kick goes, seconds until it's nearly gone]
+	var measure := func() -> Array:
+		var dt := 1.0 / 240.0
+		var until := func(v: Vector3) -> float:
+			player.velocity = v
+			for i in 6000:
+				cam._process(dt)
+			var end: float = cam.fov
+			player.velocity = Vector3.ZERO if v != Vector3.ZERO else fast
+			for i in 6000:
+				cam._process(dt)
+			var from: float = cam.fov
+			player.velocity = v
+			for i in 6000:
+				cam._process(dt)
+				if absf(cam.fov - from) >= absf(end - from) * 0.9:
+					return i * dt
+			return INF
+		var out := [until.call(fast), until.call(Vector3.ZERO)]
+		for i in 6000:
+			cam._process(dt)
+		var rest: float = cam.fov
+		cam.punch_fov(-10.0)
+		var far := 0.0
+		var gone := 0.0
+		for i in 4000:
+			cam._process(dt)
+			far = maxf(far, rest - cam.fov)
+			if rest - cam.fov > 1.0:
+				gone = i * dt
+		return out + [far, gone]
+	for i in keys.size():
+		cam.set(keys[i], [0.7, 0.7, 0.08, 0.33][i])
+	var now: Array = measure.call()
+	cam.fov_widen_time = 2.0
+	var slow_open: Array = measure.call()
+	cam.fov_widen_time = 0.7
+	cam.fov_return_time = 0.1
+	var quick_back: Array = measure.call()
+	cam.fov_return_time = 0.7
+	cam.fov_kick_back_time = 1.2
+	var long_kick: Array = measure.call()
+	cam.fov_kick_back_time = 0.33
+	for k: String in keys:
+		cam.set(k, 0.0)
+	var none: Array = measure.call()
+	for i in keys.size():
+		cam.set(keys[i], usual[i])
+	cam.set_process(true)
+	player.set_physics_process(true)
+	player.velocity = ran
+	_check("the view's times: widening, coming back and a kick's way back each change only themselves, a kick goes as far, and at 0 it's there at once",
+		slow_open[0] > now[0] * 2.0 and absf(slow_open[1] - now[1]) < 0.05 and quick_back[1] < now[1] * 0.4 and absf(quick_back[0] - now[0]) < 0.05
+		and long_kick[3] > now[3] * 2.0 and absf(long_kick[2] - now[2]) < 0.4 and now[2] > 4.0 and absf(slow_open[3] - now[3]) < 0.05 and none[2] < now[2] * 1.25 and none[0] < 0.05 and none[1] < 0.05,
+		{"as it was": now, "opens in 2 s": slow_open, "back in 0.1 s": quick_back, "kick back in 1.2 s": long_kick, "all 0": none})

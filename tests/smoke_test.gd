@@ -128,6 +128,7 @@ func _sections() -> Array:
 		["bladeside", func() -> void: await _side_checks(_p())],
 		["attackcolors", func() -> void: await _attack_color_checks(_p())],
 		["blademode", func() -> void: await _blade_mode_checks()],
+		["fov", func() -> void: await _fov_time_checks(_p())],
 		["foresight", func() -> void: await _foresight_checks()],
 		["yourspeed", func() -> void: await _your_speed_checks()],
 		["turninground", func() -> void: await _turning_round_checks(_p())],

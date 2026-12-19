@@ -12,6 +12,10 @@ extends Camera3D
 @export var max_fov := 120.0   ## the widest the view can get at high speed, in degrees
 @export var fov_per_speed := 0.8        ## how many degrees the view widens for each m/s above walking speed (makes speed feel faster)
 @export var max_speed_fov := 15.0   ## the most the view can widen from speed, in degrees
+@export_range(0.0, 5.0, 0.05, "suffix:s") var fov_widen_time := 0.7   ## seconds the view takes to widen when you speed up. Less = it opens at once, more = it creeps wider
+@export_range(0.0, 5.0, 0.05, "suffix:s") var fov_return_time := 0.7   ## seconds it takes to come back when you slow down. Less = it snaps back, more = it stays wide for a while
+@export_range(0.0, 1.0, 0.01, "suffix:s") var fov_kick_time := 0.08   ## seconds a short kick of the view (a kill, a parry, a punch, a shot) takes to get there. Less = sharper, more = softer
+@export_range(0.0, 3.0, 0.01, "suffix:s") var fov_kick_back_time := 0.33   ## seconds such a kick takes to go away again. Less = a quick twitch, more = it lingers
 
 @export_group("Tilt")
 @export var strafe_tilt_deg := 2.0   ## how far the view leans when you strafe, in degrees
@@ -45,6 +49,7 @@ var _fov_smooth := 0.0
 var _fov_speed := 0.0
 var _fov_punch := 0.0
 var _fov_punch_target := 0.0
+var _fov_kick_most := 0.0   # (as far as the kick now on ever goes)
 var _yaw_accum := 0.0
 var _carve := 0.0
 var _roll := 0.0
@@ -104,13 +109,16 @@ func _process(delta: float) -> void:
 	# FOV: sustained speed only (dash burst ignored) + eased punch
 	var spd := player.get_horizontal_speed()
 	var fov_src := player.dash.pre_dash_speed if player.is_dashing() else spd
-	_fov_speed = lerpf(_fov_speed, fov_src, 1.0 - exp(-5.0 * delta))
+	_fov_speed = lerpf(_fov_speed, fov_src, 1.0 - exp(-_fov_rate(5.0, 0.7, fov_widen_time if fov_src > _fov_speed else fov_return_time) * delta))
 	var target_fov := base_fov + (clampf((_fov_speed - player.run_speed) * fov_per_speed, 0.0, max_speed_fov) \
 		+ player.move_feel.fast_view * player.move_feel.past(_fov_speed, player.run_speed + max_speed_fov / maxf(fov_per_speed, 0.01))) * player.move_feel.move_feel
-	_fov_smooth = lerpf(_fov_smooth, target_fov, 1.0 - exp(-6.0 * delta))
-	_fov_punch = lerpf(_fov_punch, _fov_punch_target, 1.0 - exp(-30.0 * delta))
-	_fov_punch_target = lerpf(_fov_punch_target, 0.0, 1.0 - exp(-7.0 * delta))
-	fov = minf(_fov_smooth + _fov_punch, max_fov) * player.aim_fov_mult()   # (aiming narrows it: what your weapons say)
+	_fov_smooth = lerpf(_fov_smooth, target_fov, 1.0 - exp(-_fov_rate(6.0, 0.7, fov_widen_time if target_fov > _fov_smooth else fov_return_time) * delta))
+	var there := _fov_rate(30.0, 0.08, fov_kick_time)
+	var back := _fov_rate(7.0, 0.33, fov_kick_back_time)
+	_fov_punch = lerpf(_fov_punch, _fov_punch_target, 1.0 - exp(-there * delta))
+	_fov_punch_target = lerpf(_fov_punch_target, 0.0, 1.0 - exp(-back * delta))
+	var as_far := _kick_peak(30.0, 7.0) / _kick_peak(there, back)   # (slower or faster, a kick goes as far as ever)
+	fov = minf(_fov_smooth + clampf(_fov_punch * as_far, -_fov_kick_most, _fov_kick_most), max_fov) * player.aim_fov_mult()   # (aiming narrows it: what your weapons say)
 
 	# Roll
 	var yaw_rate := _yaw_accum / maxf(delta, 0.0001)
@@ -197,9 +205,22 @@ func rattle(degrees: float, seconds: float) -> void:
 	_rattle_left = seconds
 
 
+# How fast the view eases so it's most of the way there in `seconds`: `usual` is the rate that takes `usual_time`.
+static func _fov_rate(usual: float, usual_time: float, seconds: float) -> float:
+	return usual * usual_time / maxf(seconds, 0.002)
+
+
+# How much of a kick you get to see: it's already going away while it comes (`there`, `back`: how fast).
+static func _kick_peak(there: float, back: float) -> float:
+	if absf(there - back) < 0.01 * there:
+		return exp(-1.0)
+	return pow(back / there, back / (there - back))
+
+
 func punch_fov(amount: float) -> void:
 	# Positive = kick outward (speed), negative = zoom in (finisher); the bigger one wins.
 	_fov_punch_target = maxf(_fov_punch_target, amount) if amount >= 0.0 else minf(_fov_punch_target, amount)
+	_fov_kick_most = absf(_fov_punch_target) * 0.75
 
 
 func land_impulse(fall_speed: float) -> void:
