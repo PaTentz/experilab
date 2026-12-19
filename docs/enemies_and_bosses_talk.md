@@ -1512,3 +1512,6 @@ Its red cuts split the piece you stand on. In the last session 47 of the user's 
 **User:** "will there be different shapes of cages?"
 **Claude's proposal (nothing agreed):** yes, three, each with its own way out, all red. The ring: standing cuts close in round you, one gap moves: dash through it. The hoops: flat cuts close in, one low and one high: jump between them. The jaws: a grid of cuts from above and one from below
 close on your whole piece: off its edge, and a wall brings you back up (only possible in the fall). The way out always starts where you can see it.
+**User:** "could the cages use the shapes that we already learnt?"
+**Claude's proposal with it (nothing agreed), instead of the ring and the hoops above:** a cage is one shape of phase 1 coming from all sides at once, with the answer you learned there. Wheels (red): jump through the middle of one. Wide cuts (red): over one, or dash through. Crosses (pale):
+parry one and the cage is open, and that cross flies back at the boss; or stand between the arms of one. So not all cages are red any more. The jaws stay as the one new cage, the last one to come, made of wide cuts side by side.
