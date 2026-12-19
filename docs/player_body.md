@@ -11,6 +11,9 @@ How he got there, in the user's words:
 - "we should change the details that make him look victorian (like golden stuff and such) and imagine something maybe more techy or cyber punk": no gold, gears or chains;
   dark cold metal, cables, clips, thin red lights.
 
+- The weapon is in his right hand, the hook in his left, as in the game ("on the right hand the weapons, and on the left hand the grappler obvioiusly, as it is in the game").
+- No blades on his knees: from above they covered his boots ("wtf are these on the boots?").
+
 **Where he is:** the whole body is in `tools/bodies/player/` (Godot skips that folder, so it isn't in the game or in an exe). `looks_running.jpg` and `looks_front_side_back.jpg` there are
 how he looked when the user said to keep him. `bash tools/bodies/player/look.sh <folder>` makes him and takes new pictures. The pose table at the top of `player.js` is how he stands.
 
@@ -25,10 +28,13 @@ the weapons, the left hand, maybe feet? i dont know.. )"
 - The right arm holds the sword and the pistol. The left arm punches, tears the heart out and holds the hook's launcher; the rest of the time it's off the screen.
 - The sword is held in a reverse grip: thumb at the end of the handle, the blade out by the little finger, trailing behind (the user, 2026-12-19, with a picture: "i also want a setting to
   change the hand grip for the sword. because the way i had imagined it is that you hold it that way"). Lab > Weapons > Sword > In your hands > Hand Grip: reverse / normal.
-- Legs, boots and belly: when you look down, and out in front of you in a slide. They run, jump, dash, slam and crouch with you.
+- Legs, boots, belly and coat: when you look down, and out in front of you in a slide. They run, jump, dash, slam and crouch with you.
+- It has to look like him in `looks_front_side_back.jpg` (the user, 2026-12-19, about the first try: "what part exactly of what you've made, resembles that?"): smooth dark thighs with nothing
+  added on them, the torn black coat open in front with its red inside showing on both sides of his legs, big boots with loose light laces. The coat blows back as you go and lifts when you
+  fall (`assets/shaders/player_coat.gdshader`, moved by `body_legs.gd`).
 - Lab > Camera & controls > Your body: Arms, Legs, Legs In Slide. Arms off = as before (no hand on the sword, the block arm punches). Only a look: nothing is solid, nothing moves differently.
 - The other weapons have no arm yet. To give one: a HandHold marker named "Hand" in its scene, where the grip is (pose, size; `scripts/player/body/hand_hold.gd`; copy the pistol's).
 
 `scenes/player/body/` holds the arms, the legs and the whole (`player_body.tscn`, on the Player); shoulders, elbows and the poses' numbers are there. Scripts: `scripts/player/body/`.
-The models are his own parts with finer hands: `bash tools/bodies/player/view.sh <folder>` makes them anew into `assets/models/player/`. Colours: `assets/materials/player/` (the suit is
-a bit lighter than in the pictures of the whole body, or your legs are a black hole).
+The models are his own parts with finer hands: `bash tools/bodies/player/view.sh <folder>` makes them anew into `assets/models/player/`. Colours: `assets/materials/player/` (lighter than in
+the pictures of the whole body: those have studio lights, in the game he'd be a black hole).

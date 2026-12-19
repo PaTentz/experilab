@@ -7,11 +7,24 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/player/boot_r.res" id="boot_r"]
 [ext_resource type="ArrayMesh" path="res://assets/models/player/boot_l.res" id="boot_l"]
 
+[ext_resource type="ArrayMesh" path="res://assets/models/player/coat_tails.res" id="tails"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/coat_flap_r.res" id="flap_r"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/coat_flap_l.res" id="flap_l"]
+
 [node name="Legs" type="Node3D"]
 script = ExtResource("legs")
 
 [node name="Chest" type="MeshInstance3D" parent="."]
 mesh = ExtResource("chest")
+
+[node name="Tails" type="MeshInstance3D" parent="."]
+mesh = ExtResource("tails")
+
+[node name="FlapR" type="MeshInstance3D" parent="."]
+mesh = ExtResource("flap_r")
+
+[node name="FlapL" type="MeshInstance3D" parent="."]
+mesh = ExtResource("flap_l")
 
 [node name="ThighR" type="MeshInstance3D" parent="."]
 mesh = ExtResource("thigh")

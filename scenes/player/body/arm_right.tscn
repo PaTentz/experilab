@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/player/body/body_arm.gd" id="arm"]
-[ext_resource type="ArrayMesh" path="res://assets/models/player/upper_arm.res" id="upper"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/upper_arm_r.res" id="upper"]
 [ext_resource type="ArrayMesh" path="res://assets/models/player/forearm_r.res" id="fore"]
 [ext_resource type="ArrayMesh" path="res://assets/models/player/hand_round_r.res" id="round"]
 [ext_resource type="ArrayMesh" path="res://assets/models/player/hand_gun_r.res" id="gun"]

@@ -1310,6 +1310,23 @@ func _your_body_checks(player) -> void:
 	body._process(0.016)
 	_check("your body: the legs show when you look down and in a slide, each with its own switch",
 		shows == [false, true, true] and no_legs == [false, true] and no_slide == [true, false] and not body.lower.visible, [shows, no_legs, no_slide])
+	# Looking straight down: his boots are ahead of his knees (or you'd never see them), his coat hangs; running blows it back.
+	player.head.rotation.x = -1.4
+	await _frames(30)
+	var low = body.lower
+	var ahead := []
+	for i in 2:
+		ahead.append(low.shins[i].position.z - low.boots[i].position.z)
+	var calm: Vector3 = low.tails.get_instance_shader_parameter(&"blow")
+	Input.action_press("move_forward")
+	await _frames(30)
+	var ran: float = player.velocity.length()
+	var blown: Vector3 = low.tails.get_instance_shader_parameter(&"blow")
+	Input.action_release("move_forward")
+	player.head.rotation.x = 0.0
+	await _frames(30)
+	_check("your body: looking down, the boots are ahead of the knees; the coat hangs when you stand and blows back when you run",
+		ahead.min() > -0.05 and calm.length() < 0.1 and ran > 5.0 and blown.z > 0.4, [ahead, calm, ran, blown])
 	# The picture comes more often than the game's steps (here 3 to 1): the arms go with the camera, the legs turn with it.
 	var ticks := Engine.physics_ticks_per_second
 	Engine.physics_ticks_per_second = 20

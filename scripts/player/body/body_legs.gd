@@ -13,6 +13,9 @@ const BOWED := 0.2   ## how much further back he stands when you look straight d
 const EYES := 1.72   ## how high his eyes are: he's scaled so they're yours
 
 @export var behind := 0.23   ## how far behind your eyes he stands, in metres: less = you see more of his chest when you look down, more = more of his legs
+@export var ahead := 0.10   ## how far ahead of him his feet stand, in metres, so his knees don't hide his boots from you
+@export_range(0.8, 1.6, 0.01) var boot_size := 1.32   ## how big his boots are next to the rest of him (far from your eyes they look small)
+@export_range(0.0, 0.4, 0.01) var coat_wind := 0.11   ## how hard his coat is blown back for each m/s you go
 @export_range(0.5, 4.0, 0.05) var most_steps := 2.7   ## the most strides a second, however fast you run
 @export_range(0.0, 0.8, 0.01) var longest_step := 0.46   ## how far each foot goes ahead and behind at full speed, in metres
 
@@ -26,10 +29,13 @@ var _hip := Vector3.ZERO
 var _foot := [Vector3.ZERO, Vector3.ZERO]   ## (right, left: where the ankles are, in his own space)
 var _toe := [0.0, 0.0]   ## how far the toes point up (radians)
 var _knee := Vector3(0.0, 0.2, -1.0)
+var _blow := Vector3.ZERO   ## the wind on his coat (his own space)
 var _lean := 0.0   ## how far he leans back (radians)
 var _fresh := true
 
 @onready var chest: Node3D = $Chest
+@onready var tails: GeometryInstance3D = $Tails
+@onready var flaps: Array[GeometryInstance3D] = [$FlapR, $FlapL]
 @onready var thighs: Array[Node3D] = [$ThighR, $ThighL]
 @onready var shins: Array[Node3D] = [$ShinR, $ShinL]
 @onready var boots: Array[Node3D] = [$BootR, $BootL]
@@ -38,6 +44,8 @@ var _fresh := true
 func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	for g: GeometryInstance3D in [tails, flaps[0], flaps[1]]:
+		g.extra_cull_margin = 1.5   # (the shader moves them)
 	for g: Node in find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(g as GeometryInstance3D).layers |= WeaponModel.VIEW_LAYER   # (your hands' light reaches them in dark places)
@@ -80,7 +88,7 @@ func follow(p: Player, delta: float) -> void:
 	# Where the hips, the feet and the toes want to be.
 	var back := behind + BOWED * smoothstep(0.85, 1.4, -p.camera.global_rotation.x)
 	var hip := Vector3(0.0, minf(HIP_HIGH * _size, eye - 0.58), back)
-	var feet := [Vector3(0.11, 0.0, 0.02), Vector3(-0.11, 0.0, 0.10)]
+	var feet := [Vector3(0.12, 0.0, 0.0), Vector3(-0.12, 0.0, 0.08)]
 	var toes := [0.0, 0.0]
 	var knee := Vector3(0.0, 0.1, -1.0)
 	var lean := 0.0
@@ -127,9 +135,9 @@ func follow(p: Player, delta: float) -> void:
 		feet = [hip + Vector3(0.10, lerpf(-0.50, -0.74, down), lerpf(-0.30, -0.20, down) + sway) - lag, hip + Vector3(-0.10, lerpf(-0.76, -0.66, down), lerpf(0.14, 0.06, down) - sway) - lag]
 		toes = [lerpf(-0.35, -0.15, down), lerpf(-0.85, -0.5, down)]
 		quick = 12.0
-	if not p.sliding:   # (his feet go back with him, half as far)
+	if ground and not p.sliding:   # (ahead of his knees, so you see his boots; they go back with him half as far)
 		for i in 2:
-			feet[i] += Vector3(0.0, 0.0, (back - behind) * 0.5) if ground else Vector3.ZERO
+			feet[i] += Vector3(0.0, 0.0, (back - behind) * 0.5 - ahead)
 	# He gets there quickly, never at once.
 	k = 1.0 if _fresh else 1.0 - exp(-quick * delta)
 	var tight := 1.0 - exp(-48.0 * delta) if ground and not p.sliding and not p.crouching and speed > 1.0 else 0.0   # (running: the stride itself is smooth)
@@ -139,8 +147,11 @@ func follow(p: Player, delta: float) -> void:
 	for i in 2:
 		_foot[i] = (_foot[i] as Vector3).lerp(feet[i], maxf(k, tight))
 		_toe[i] = lerpf(_toe[i], toes[i], maxf(k, tight))
+	# His coat: blown back by how fast you go, up when you fall; on the floor it spreads.
+	var want := (mine.inverse() * -p.velocity * coat_wind).limit_length(2.6)
+	_blow = _blow.lerp(want, 1.0 if _fresh else 1.0 - exp(-9.0 * delta))
 	_fresh = false
-	_pose(p)
+	_pose(ground)
 
 
 ## Both feet somewhere in a stride, `speed` along `way` (standing still: side by side).
@@ -167,9 +178,14 @@ func _step(feet: Array, toes: Array, way: Vector3, speed: float, delta: float) -
 		feet[i] = Vector3([0.075, -0.075][i], up, 0.03) + way * along
 
 
-func _pose(_p: Player) -> void:
+func _pose(ground: bool) -> void:
 	var up := Basis(Vector3.UP, -_yaw) * Basis(Vector3.RIGHT, _lean)
 	chest.transform = Transform3D(up.scaled_local(Vector3.ONE * _size), _hip - up * Vector3(0.0, HIP_HIGH * _size, 0.0))
+	var hang := Transform3D(Basis(Vector3.UP, -_yaw * 0.5).scaled_local(Vector3.ONE * _size), _hip - Vector3(0.0, HIP_HIGH * _size, 0.0))   # (the coat always hangs straight down)
+	var floor_at := -hang.origin.y / _size if ground else -1000.0
+	tails.transform = hang
+	tails.set_instance_shader_parameter(&"blow", _blow)
+	tails.set_instance_shader_parameter(&"ground", floor_at)
 	for i in 2:
 		var g: float = [1.0, -1.0][i]
 		var top := _hip + Vector3(g * HIP_WIDE * _size, 0.0, 0.0)
@@ -181,6 +197,10 @@ func _pose(_p: Player) -> void:
 		if bulge.length() < 0.01:
 			bulge = _knee
 		thighs[i].transform = BodyArm.limb(top, kn, bulge, _size)
+		flaps[i].transform = hang
+		flaps[i].set_instance_shader_parameter(&"leg", (hang.basis.inverse() * (kn - top)).normalized().lerp(Vector3.DOWN, _lean * 0.4).normalized())   # (sitting in a slide it falls off his leg, to the floor)
+		flaps[i].set_instance_shader_parameter(&"blow", Vector3(_blow.x * 0.15, maxf(_blow.y, 0.0) * 0.5, -maxf(_blow.y, 0.0) * 0.3))   # (your speed presses them on his legs; falling lifts them)
+		flaps[i].set_instance_shader_parameter(&"ground", floor_at)
 		shins[i].transform = BodyArm.limb(kn, ankle, bulge, _size)
 		# The boot: the way the toes point, but never bent further from the shin than an ankle goes.
 		var b := Basis(Vector3.UP, -g * 0.16) * Basis(Vector3.RIGHT, _toe[i])
@@ -188,4 +208,4 @@ func _pose(_p: Player) -> void:
 		var off := b.y.angle_to(leg)
 		if off > 0.42:
 			b = Basis(b.y.cross(leg).normalized(), off - 0.42) * b
-		boots[i].transform = Transform3D(b.scaled_local(Vector3.ONE * _size), ankle)
+		boots[i].transform = Transform3D(b.scaled_local(Vector3.ONE * _size * boot_size), ankle + Vector3(0.0, ANKLE * _size * (boot_size - 1.0), 0.0))

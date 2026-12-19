@@ -19,7 +19,7 @@ static func glow(c: Color, e: float) -> StandardMaterial3D:
 static func make(pose: String) -> Node3D:
 	var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("OUT") + "/" + pose + ".json"))
 	var sh := Shader.new()
-	sh.code = FileAccess.get_file_as_string(HERE + "cloth.gdshader")
+	sh.code = FileAccess.get_file_as_string("res://assets/shaders/player_coat.gdshader")
 	var coat := ShaderMaterial.new()
 	coat.shader = sh
 	coat.set_shader_parameter("stone", load("res://assets/textures/stone.png"))
@@ -66,21 +66,30 @@ static func make(pose: String) -> Node3D:
 		mi.mesh = m
 		mi.material_override = mats[k]
 		root.add_child(mi)
+	# As in the game: the weapon in his right hand, the hook in his left (the user, 2026-12-19). Standing it's the sword, in a reverse grip.
 	var l: Dictionary = js["hands"]["L"]
-	var up := v(l["x"])
-	var side := v(l["z"]).rotated(up, PI * 0.42)
-	var sword := (load("res://scenes/weapons/models/sword.tscn") as PackedScene).instantiate() as Node3D
-	sword.transform = Transform3D(Basis(side, up, side.cross(up)).orthonormalized(), v(l["o"]) - v(l["y"]) * 0.082 - v(l["z"]) * 0.026)
-	root.add_child(sword)
+	var hook := (load("res://scenes/abilities/hook_launcher.tscn") as PackedScene).instantiate() as Node3D
+	(hook.get_node("Fist") as Node3D).visible = false
+	var hold := hook.get_node("Hand") as Node3D
+	var hand := Transform3D(Basis(v(l["x"]), v(l["y"]), v(l["x"]).cross(v(l["y"]))).orthonormalized().scaled(Vector3.ONE * 0.62), v(l["o"]) - v(l["y"]) * 0.076 - v(l["z"]) * 0.028)
+	hook.transform = hand * hold.transform.affine_inverse()
+	root.add_child(hook)
 	var g: Dictionary = js["hands"]["R"]
-	var gun := (load("res://scenes/weapons/models/pistol_hands.tscn") as PackedScene).instantiate() as Node3D
-	gun.set_script(null)
-	var fwd := -v(g["y"])
-	var top := v(g["x"])
-	var b := Basis(top.cross(-fwd), top, -fwd)
-	var s := 0.44
-	gun.transform = Transform3D(b.scaled(Vector3.ONE * s), v(g["o"]) - v(g["y"]) * 0.074 - v(g["z"]) * 0.026 - b * (Vector3(0, -0.085, 0.092) * s))
-	root.add_child(gun)
+	if pose == "ready":
+		var up := -v(g["x"])
+		var side := v(g["z"]).rotated(up, PI * 0.42)
+		var sword := (load("res://scenes/weapons/models/sword.tscn") as PackedScene).instantiate() as Node3D
+		sword.transform = Transform3D(Basis(side, up, side.cross(up)).orthonormalized(), v(g["o"]) - v(g["y"]) * 0.082 - v(g["z"]) * 0.026)
+		root.add_child(sword)
+	else:
+		var gun := (load("res://scenes/weapons/models/pistol_hands.tscn") as PackedScene).instantiate() as Node3D
+		gun.set_script(null)
+		var fwd := -v(g["y"])
+		var top := v(g["x"])
+		var b := Basis(top.cross(-fwd), top, -fwd)
+		var s := 0.44
+		gun.transform = Transform3D(b.scaled(Vector3.ONE * s), v(g["o"]) - v(g["y"]) * 0.074 - v(g["z"]) * 0.026 - b * (Vector3(0, -0.085, 0.092) * s))
+		root.add_child(gun)
 	for n: Node in root.find_children("*", "GeometryInstance3D", true, false):
 		var gi := n as GeometryInstance3D
 		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

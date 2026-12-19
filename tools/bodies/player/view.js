@@ -84,17 +84,13 @@ const HANDS = {   // how each holds (its Grip: the middle of what it holds)
 for (const [n, sides] of [['round', 'rl'], ['gun', 'r'], ['fist', 'l'], ['claw', 'l']]) for (const s of sides) { part('hand_' + n + '_' + s, () => hand(HANDS[n], s === 'l')); grips['hand_' + n + '_' + s] = HANDS[n].grip; }
 // ================================================================ the arms, the legs, the boots: his own
 const o = [0, 0, 0], front = [0, 0, -1], X = [1, 0, 0];
-part('upper_arm', () => B.upperArm(o, [0, -.300, 0], front));
+for (const s of 'rl') part('upper_arm_' + s, () => { B.upperArm(o, [0, -.300, 0], front); B.sleeve(K.frame(o, [0, -.300, 0], front), s.toUpperCase()); });
 for (const s of 'rl') part('forearm_' + s, () => B.foreArm(o, [0, -.310, 0], front, X, s === 'r'));
 part('thigh', () => {
 	B.thigh(o, [0, -.455, 0], X);
-	// plates down its front, like the ones on his ribs, a lit line between them: from above it's the first thing you see
-	const R = y => mix(.0600, .0300, clamp((-y - .05) / .36, 0, 1) ** 1.15);
-	for (let i = 0; i < 6; i++) for (const q of [1, -1]) { const b = bag(), y0 = -.045 - i * .054; shell(b, (u, t) => { const a = q * mix(.13, 1.25 - i * .05, u), y = y0 + .034 * u - t * (.050 - .006 * u), r = R(y) + .006 + .007 * t; return [sin(a) * r, y, -cos(a) * r]; }, 8, 2, .0032, { bevel: .0024, red: .42 }); add(i % 2 ? 'steel' : 'armour', b, 26); }
-	for (let i = 0; i < 6; i++) { const b = bag(), y = -.066 - i * .054, r = (s, o2) => [[-.0060, .019], [.0060, .019], [.0072, 0], [.0060, -.019], [-.0060, -.019], [-.0072, 0]].map(([x, h]) => [x * s, y + h * s, -(R(y + h * s) + .0075 + o2)]); loft(b, [r(1, 0), r(1, .004), r(.7, .006)], { ringRed: [.2, .6, .6] }); add('alloy', b, 15); }
-	wire('ember', Array.from({ length: 16 }, (_, i) => { const y = -.040 - i * .0205; return [0, y, -(R(y) + .0095)]; }), .0021, 6, 0);
 	const s = []; s.push(S.muscle([0, 0, 0], null, [0, -.410, 0], .062, .054, .028, S.MEAT, { k: .025 })); return { suit: D.paint(S.skin(s, .010), () => [.1, 1, 0, 0]) }; });
 part('shin', () => B.shin(o, [0, -.490, 0], front, X));
 for (const s of 'rl') part('boot_' + s, () => B.boot(o, [0, 1, 0], [0, 0, -1], s === 'r' ? 1 : -1));
-part('chest', () => { B.torso(); const b = bag(), r = (k, y) => Array.from({ length: 28 }, (_, i) => { const a = i / 28 * TAU; return [sin(a) * .112 * k, y, -cos(a) * .094 * k]; }); loft(b, [r(1, 1.325), r(1, 1.335), r(.7, 1.356), r(.2, 1.366)], { ringRed: [.1, .1, .1, .1] }); add('vest', b, 80); return { suit: B.flesh() }; }, { keep: p => p[1] > .93 && p[1] < 1.37 });   // (up to his ribs, closed on top: higher up he would fill your view)
+part('chest', () => { B.torso(); B.coat('top'); const b = bag(), r = (k, y) => Array.from({ length: 28 }, (_, i) => { const a = i / 28 * TAU; return [sin(a) * .122 * k, y, -cos(a) * .104 * k]; }); loft(b, [r(1, 1.385), r(1, 1.395), r(.7, 1.416), r(.2, 1.426)], { ringRed: [.1, .1, .1, .1] }); add('vest', b, 80); return { suit: B.flesh() }; }, { keep: p => p[1] > .93 && p[1] < 1.43 });   // (up to his ribs, closed on top: higher up he would fill your view)
+for (const n of ['tails', 'flapR', 'flapL']) part('coat_' + n.replace('flap', 'flap_').toLowerCase(), () => B.coat(n));   // (they move: player_coat.gdshader)
 require('fs').writeFileSync((process.argv[3] || '.') + '/view.json', JSON.stringify({ parts: out, grips }));
