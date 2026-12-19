@@ -2,11 +2,13 @@ extends "res://prototypes/ritual_loop/view/screen.gd"
 ## Settings. Everything you change happens at once.
 
 const ROWS := [
-	["sound", "SOUND", "How loud the sounds are."], ["music", "MUSIC", "How loud the music is."], ["look", "SCREEN", "Clean pixels, an old monitor, or a curved arcade screen. Or press F10."],
+	["sound", "SOUND", "How loud the sounds are."], ["music", "MUSIC", "How loud the music is."], ["tune", "SOUNDTRACK", "The same music, fast or slow."],
 	["speed", "SPEED", "How fast every step plays."], ["flash", "FLASHES", "Turn this off if bright flashes bother you."], ["jolt", "SHAKING", "Off: the picture never shakes."],
 	["full", "FULL SCREEN", "Or press F11."],
 ]
-const SPEEDS := ["SLOW", "NORMAL", "FAST", "VERY FAST"]
+const WORDS := {"speed": ["SLOW", "NORMAL", "FAST", "VERY FAST"], "tune": ["FAST", "SLOW"]}
+const TOP := 72
+const STEP := 22
 var sure := ""
 
 
@@ -17,7 +19,7 @@ func draw(on: CanvasItem) -> void:
 		if ROWS[i][0] == "full" and g.guest:          # the window isn't ours
 			continue
 		var k: String = ROWS[i][0]
-		var y := 72 + i * 22
+		var y := TOP + i * STEP
 		var v = g.me["set"][k]
 		Pic.say(on, ROWS[i][1], Vector2(160, y + 5), Pic.PALE, 8, 0, true)
 		if v is bool:
@@ -25,8 +27,8 @@ func draw(on: CanvasItem) -> void:
 		else:
 			button(on, Rect2(340, y, 20, 18), "<", _turn.bind(k, -1), ROWS[i][2])
 			button(on, Rect2(460, y, 20, 18), ">", _turn.bind(k, 1), ROWS[i][2])
-			if k == "speed" or k == "look":
-				Pic.say(on, SPEEDS[v] if k == "speed" else ["CLEAN", "MONITOR", "ARCADE"][v], Vector2(410, y + 5), Pic.WHITE, 8, 1, true)
+			if WORDS.has(k):
+				Pic.say(on, WORDS[k][v], Vector2(410, y + 5), Pic.WHITE, 8, 1, true)
 			else:
 				for j in 10:
 					on.draw_rect(Rect2(366 + j * 9, y + 4, 7, 10), Pic.FIRE if j < v else Color("3a3234"))
@@ -41,7 +43,7 @@ func _flip(k: String) -> void:
 
 
 func _turn(k: String, d: int) -> void:
-	g.me["set"][k] = clampi(g.me["set"][k] + d, 0, 3 if k == "speed" else (2 if k == "look" else 10))
+	g.me["set"][k] = clampi(g.me["set"][k] + d, 0, WORDS[k].size() - 1 if WORDS.has(k) else 10)
 	g.apply_settings()
 
 

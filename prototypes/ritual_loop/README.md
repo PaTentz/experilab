@@ -11,8 +11,8 @@ Full design: `docs/design/games/ritual_loop.md`.
 | `data/` | Every rune, creature, charm, ring, omen, depth, event and price: one line each. Change a number here and the whole game follows, texts included. |
 | `rules/fight.gd` | One fight. Pure rules, no drawing. `step()` returns what happened as a list; `ahead(n)` is the honest preview. |
 | `rules/run.gd` | One night: map, rewards, stops, events, score, saving. Four separate streams of chance. |
-| `main.gd` | The window, the 640x360 picture, the old monitor, mouse and keys, saving, unlocks, cheats. |
-| `view/` | `screen.gd` (what every screen is made of), `table.gd` (the ring and the bar), `pic.gd` (pictures, letters, signs), `fx.gd` (blood, numbers, burning words), `fire.gd`, `sound.gd`, `teacher.gd`, `monitor.gdshader`. |
+| `main.gd` | The window, the 640x360 picture, the arcade screen, mouse and keys, saving, unlocks, cheats. |
+| `view/` | `screen.gd` (what every screen is made of), `table.gd` (the ring and the bar), `pic.gd` (pictures, letters, signs), `fx.gd` (blood, numbers, burning words), `fire.gd`, `sound.gd`, `teacher.gd`, `arcade.gdshader` (the curved arcade screen: always on, no switch; owner, 2026-12-19). |
 | `screens/` | One file per screen. |
 | `art/`, `sound/` | Finished pictures and sounds. Made by `tools/`, never by hand. |
 | `tools/` | The sculpting and photographing scripts, the composer, the effects. |
@@ -25,7 +25,7 @@ The way they were made in the nineties: sculpt, photograph, reduce to 256 colour
 3. `tools/develop.py <photos> [names]` shrinks them, reduces them to the one 256-colour palette with a speckle pattern, adds the dark outline, packs the sheets into `art/`.
 
 ## How the sounds are made
-`tools/music.py` writes the tunes as MIDI and plays them with FluidSynth and the free GeneralUser bank. Every rune family is an instrument and every rune a note in D minor, so your ring plays along with the music.
+`tools/music.py` writes the tunes as MIDI and plays them with FluidSynth and the free GeneralUser bank. Every rune family is an instrument and every rune a note in D minor, so your ring plays along with the music. There are two soundtracks (SETTINGS > SOUNDTRACK): FAST, and SLOW (how the game starts), the very same songs at 62-75% of the speed (`m_*_slow.ogg`; a tune without one, like the map's, is shared).
 `tools/effects.py` makes the effects from the owner's sound packs, at 11 kHz and 8 bits. **Those files (`sound/s_*.ogg`, except the rites) stay out of git**: the packs may be used in a game but not handed on. On a fresh checkout, run it again on the owner's PC; without it the game runs, only quieter.
 
 ## Checks (run after any change)
@@ -40,7 +40,7 @@ The way they were made in the nineties: sculpt, photograph, reduce to 256 colour
 | `.../tests/play_test.gd -- mode=quit nights=2` | The same, but the game is closed and opened again all the time |
 | `.../tests/play_test.gd -- mode=random nights=4` | A monkey clicking everywhere |
 | `.../tests/extra_test.gd -- mode=keys` (or `reach`, `rites`, `sound`; `window out=C:/folder` windowed) | A night with only the keyboard; every button reachable; every rite gets its show; every sound exists; all window sizes and full screen |
-| `.../tests/look_shots.gd -- out=C:/folder` (windowed) | The same moments on all three screens (F10), and whether the pointer sits where it should |
+| `.../tests/look_shots.gd -- out=C:/folder` (windowed) | A few moments, and whether the pointer sits where it should |
 | `.../tests/guest_test.gd` | The game on an arcade machine's screen |
 | `uv run --quiet python -I prototypes/ritual_loop/tests/balance.py 12 how=careful runs=160` | Bots play nights: win rate, where they die, what they build |
 | `.../tests/shots.gd -- out=C:/folder` (windowed, `--resolution 1280x720`) | A photo of every screen. Look at them all. |

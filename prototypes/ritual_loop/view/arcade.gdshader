@@ -40,7 +40,7 @@ vec3 beams(vec2 p) {
 		float r = y + float(i);
 		vec3 c = row(p.x, r);
 		float d = p.y - r;
-		vec3 w = mix(vec3(0.30), vec3(0.46), sqrt(c));           // brighter: fatter
+		vec3 w = mix(vec3(0.30), vec3(0.41), sqrt(c));           // brighter: fatter (more than this and thin dark letters on paper fill up)
 		w = mix(vec3(0.52), w, thin);
 		o += c * exp(-d * d / (2.0 * w * w)) * mix(1.0, 1.18, thin);
 	}
@@ -77,7 +77,9 @@ void fragment() {
 		b += texture(soft, clamp(uv + vec2(cos(a), sin(a) * 1.7) * 0.022, 0.0, 1.0)).rgb + texture(soft, clamp(uv + vec2(cos(a), sin(a) * 1.7) * 0.055, 0.0, 1.0)).rgb * 0.6;
 	}
 	b /= 12.8;
-	c += b * b * 0.24 + b * smoothstep(0.32, 0.95, max(b.r, max(b.g, b.b))) * 0.24;
+	float lit = max(b.r, max(b.g, b.b));
+	float paper = 1.0 - 0.92 * smoothstep(0.42, 0.72, dot(b, vec3(0.30, 0.59, 0.11)));     // a whole bright page doesn't glow: dark letters on it must stay dark
+	c += (b * b * 0.24 + b * smoothstep(0.32, 0.95, lit) * 0.24) * paper;
 	c *= 1.28;
 	c *= 1.0 - 0.42 * smoothstep(0.55, 1.75, dot(q, q));                        // darker towards the edges
 	c *= 1.0 + alive * (0.012 * sin(TIME * 61.0) + 0.035 * exp(-pow((fract(uv.y * 0.8 - TIME * 0.11) - 0.5) * 9.0, 2.0)));

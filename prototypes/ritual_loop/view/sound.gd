@@ -1,6 +1,7 @@
 extends Node
 ## Sounds and music. Every rune family is an instrument, every rune a note of the same scale: your ring plays a riff.
-## Files in art/../sound: n_<family>_<note>.ogg, s_<name>.ogg, m_<name>.ogg. A missing file is silence, never an error.
+## Files in art/../sound: n_<family>_<note>.ogg, s_<name>.ogg, m_<name>.ogg. There are two
+## soundtracks (settings): the slow one is the files with _slow at the end: the same songs, slower. What has none is the same in both. A missing file is silence, never an error.
 
 const DIR := "res://prototypes/ritual_loop/sound/"
 const R = preload("res://prototypes/ritual_loop/data/runes.gd")
@@ -14,6 +15,8 @@ var _cache := {}
 var _vol := 1.0
 var _mvol := 1.0
 var _last := {}
+var _fade: Tween
+var slow := false                # the slow soundtrack
 
 
 func _ready() -> void:
@@ -32,6 +35,22 @@ func _get_stream(name_: String) -> AudioStream:
 		var path := DIR + name_ + ".ogg"
 		_cache[name_] = load(path) if ResourceLoader.exists(path) else null
 	return _cache[name_]
+
+
+## Which soundtrack. What's playing now changes over at once.
+func soundtrack(slower: bool) -> void:
+	if slower == slow:
+		return
+	var was := _file("m_" + _playing)
+	slow = slower
+	if _playing != "" and _file("m_" + _playing) != was:
+		var name_ := _playing
+		_playing = ""
+		music(name_)
+
+
+func _file(name_: String) -> String:
+	return name_ + "_slow" if slow and ResourceLoader.exists(DIR + name_ + "_slow.ogg") else name_
 
 
 func volume(s: int, m: int) -> void:
@@ -81,13 +100,16 @@ func music(name_: String) -> void:
 	var t := _old
 	_old = _music
 	_music = t
+	if _fade != null:                # the last change isn't over: or it would fade out the new music too
+		_fade.kill()
+	_music.stop()
 	if _old.playing:
-		var tw := create_tween()
-		tw.tween_property(_old, "volume_db", -50.0, 0.7)
-		tw.tween_callback(_old.stop)
+		_fade = create_tween()
+		_fade.tween_property(_old, "volume_db", -50.0, 0.7)
+		_fade.tween_callback(_old.stop)
 	if name_ == "":
 		return
-	var st := _get_stream("m_" + name_)
+	var st := _get_stream(_file("m_" + name_))
 	if st == null:
 		return
 	if st is AudioStreamOggVorbis:

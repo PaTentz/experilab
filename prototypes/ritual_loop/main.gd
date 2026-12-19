@@ -1,6 +1,6 @@
 extends Control
 ## RITUAL LOOP. You draw a ring of runes to summon a god. Monsters come instead.
-## This file: the window, the 640x360 picture and the old monitor it's shown on, mouse and keys, sound calls, saving,
+## This file: the window, the 640x360 picture and the arcade screen it's shown on, mouse and keys, sound calls, saving,
 ## what you've unlocked, and which screen is open. The rules are in rules/, the screens in screens/, all numbers in data/.
 
 const Pic = preload("res://prototypes/ritual_loop/view/pic.gd")
@@ -42,7 +42,7 @@ class Canvas extends Node2D:
 var vp: SubViewport
 var small_vp: SubViewport
 var canvas: Canvas
-var glass: ColorRect                 # the monitor
+var glass: ColorRect                 # the arcade screen. It is always on (owner, 2026-12-19): no setting, no key
 var k := 2.0                         # screen pixels per game pixel
 var sound: Sound
 var teacher: Teacher
@@ -75,7 +75,7 @@ var test_mode := false
 var demo := false
 
 const FRESH := {
-	"v": 2, "set": {"sound": 8, "music": 6, "flash": true, "jolt": true, "speed": 1, "look": 1, "full": false},
+	"v": 2, "set": {"sound": 8, "music": 6, "flash": true, "jolt": true, "speed": 1, "full": false, "tune": 1},
 	"nights": 0, "wins": 0, "packs": 0, "rings": ["circle"], "depth": {}, "won_with": [], "scores": [], "last_ring": [], "seen_runes": [], "seen_beasts": [],
 	"taught": [], "circles": 0, "name": "AAA", "killed": 0, "omens": [], "last_setup": [0, 0],
 }
@@ -124,7 +124,7 @@ func _ready() -> void:
 	small_vp.add_child(mini_)
 	glass = ColorRect.new()
 	var m := ShaderMaterial.new()
-	m.shader = load("res://prototypes/ritual_loop/view/monitor.gdshader")
+	m.shader = load("res://prototypes/ritual_loop/view/arcade.gdshader")
 	m.set_shader_parameter("pic", vp.get_texture())
 	m.set_shader_parameter("soft", small_vp.get_texture())
 	glass.material = m
@@ -310,9 +310,6 @@ func _input(e: InputEvent) -> void:
 			stop_demo()
 			return
 		if e.echo and e.keycode not in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_PAGEUP, KEY_PAGEDOWN, KEY_BACKSPACE]:
-			return
-		if e.keycode == KEY_F10:
-			next_look()
 			return
 		if e.keycode == KEY_ENTER and e.alt_pressed or e.keycode == KEY_F11:
 			if not guest:
@@ -523,8 +520,6 @@ func load_me() -> void:
 	for key_: String in d:
 		if me.has(key_) and typeof(me[key_]) == typeof(d[key_]):
 			if key_ == "set":
-				if d["set"].get("filter") == false:          # saves from before there were three screens
-					me["set"]["look"] = 0
 				for s: String in d["set"]:
 					if me["set"].has(s) and typeof(me["set"][s]) == typeof(d["set"][s]):
 						me["set"][s] = d["set"][s]
@@ -626,14 +621,8 @@ func did(what: String) -> void:
 func apply_settings() -> void:
 	var s: Dictionary = me["set"]
 	sound.volume(s["sound"], s["music"])
-	var m: ShaderMaterial = glass.material                    # which glass: 0 clean pixels, 1 old monitor, 2 arcade screen
-	var want_: Shader = load("res://prototypes/ritual_loop/view/" + ("arcade" if s["look"] == 2 else "monitor") + ".gdshader")
-	if m.shader != want_:
-		m.shader = want_
-		m.set_shader_parameter("pic", vp.get_texture())
-		m.set_shader_parameter("soft", small_vp.get_texture())
-		m.set_shader_parameter("k", k)
-	m.set_shader_parameter("amount", 1.0 if s["look"] > 0 else 0.0)
+	sound.soundtrack(s["tune"] == 1)
+	var m: ShaderMaterial = glass.material
 	m.set_shader_parameter("curve", Vector2(BEND.x, BEND.y))
 	m.set_shader_parameter("inset", BEND.z)
 	m.set_shader_parameter("alive", 1.0 if s["flash"] else 0.0)
@@ -645,23 +634,13 @@ func apply_settings() -> void:
 
 
 const BEND := Vector3(0.034, 0.055, 1.035)          # the arcade screen: how bent sideways, up and down, and how much smaller than the window
-const LOOKS := ["CLEAN PIXELS", "OLD MONITOR", "ARCADE SCREEN"]
-
-func next_look() -> void:
-	me["set"]["look"] = (me["set"]["look"] + 1) % 3
-	apply_settings()
-	save_me()
-	note("SCREEN: %s. F10 for the next one." % LOOKS[me["set"]["look"]])
-
 
 ## A point of the window as a point of the picture. The arcade screen is bent, so the pointer is too: the same sum as in arcade.gdshader.
 func _to_picture(p: Vector2) -> Vector2:
 	var uv := (p - glass.position) / glass.size
-	if me["set"]["look"] == 2:
-		var q := (uv * 2.0 - Vector2.ONE) * BEND.z
-		q *= Vector2(1.0 + BEND.x * q.y * q.y, 1.0 + BEND.y * q.x * q.x)
-		uv = q * 0.5 + Vector2(0.5, 0.5)
-	return uv * Vector2(W, H)
+	var q := (uv * 2.0 - Vector2.ONE) * BEND.z
+	q *= Vector2(1.0 + BEND.x * q.y * q.y, 1.0 + BEND.y * q.x * q.x)
+	return (q * 0.5 + Vector2(0.5, 0.5)) * Vector2(W, H)
 
 
 func quit_game() -> void:
