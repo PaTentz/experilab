@@ -524,8 +524,8 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 	if _jump_rising:
 		if velocity.y <= 0.0 or abilities.stops_jumps():
 			_jump_rising = false
-		elif variable_jump and not Input.is_action_pressed("jump"):
-			velocity.y *= jump_cut
+		elif (double_jump.double_jump_short if double_jump.carrying() else variable_jump) and not Input.is_action_pressed("jump"):
+			velocity.y *= double_jump.double_jump_cut if double_jump.carrying() else jump_cut
 			_jump_rising = false
 
 
@@ -576,19 +576,33 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 ## The jump's speed and gravity from its height and its time to the top.
 ## The height is what you really reach: the game moves in steps, the first one up before any gravity.
 func _jump_numbers() -> void:
-	jump_velocity = 2.0 * jump_height / (jump_rise_time + 1.0 / Engine.physics_ticks_per_second)
+	jump_velocity = jump_speed(jump_height, jump_rise_time)
 	gravity = jump_velocity / jump_rise_time
 
 
-## Gravity for one tick in the air: heavier on the way down (fall_gravity), lighter round the top
-## (hang_gravity), never faster than max_fall_speed.
+## The upward speed a jump of this height starts with, that long to its top.
+static func jump_speed(height: float, rise_time: float) -> float:
+	return 2.0 * height / (rise_time + 1.0 / Engine.physics_ticks_per_second)
+
+
+## A jump's gravity at this upward speed: `fall` times as much on the way down, `hang` times as much slower than `hang_at`
+## (round the top). The normal jump's and the double jump's.
+static func pull_at(vy: float, g: float, fall: float, hang: float, hang_at: float) -> float:
+	if vy < 0.0:
+		g *= fall
+	if hang < 1.0 and absf(vy) < hang_at:
+		g *= hang
+	return g
+
+
+## How strongly you fall as you rise now: the normal jump's gravity, or the double jump's while that carries you.
+func rise_gravity() -> float:
+	return double_jump.gravity if double_jump.pulls(velocity.y) else gravity
+
+
+## Gravity for one tick in the air (pull_at), never faster than max_fall_speed.
 func _fall(delta: float) -> void:
-	var g := gravity
-	if velocity.y < 0.0:
-		g *= fall_gravity
-	if hang_gravity < 1.0 and absf(velocity.y) < hang_speed:
-		g *= hang_gravity
-	velocity.y -= g * delta
+	velocity.y -= (double_jump.pull(velocity.y) if double_jump.pulls(velocity.y) else pull_at(velocity.y, gravity, fall_gravity, hang_gravity, hang_speed)) * delta
 	if max_fall_speed > 0.0 and velocity.y < -max_fall_speed:
 		velocity.y = -max_fall_speed
 
@@ -777,6 +791,7 @@ func jump_done() -> void:
 func launch(v: Vector3) -> void:
 	velocity = v
 	_launch_t = 0.15
+	double_jump.done()   # (the throw is a throw, as high as ever)
 	abilities.cancel_all()   # (a slam or a dash ends)
 	slide.end_slide()
 

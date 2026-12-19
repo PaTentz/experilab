@@ -50,7 +50,7 @@ static func numbers(overrides: Dictionary) -> Dictionary:
 		var script: Script = load(SOURCES[section])
 		var ov: Dictionary = overrides.get(section, {})
 		for knob in ["run_speed", "jump_height", "jump_rise_time", "dash_speed", "dash_time", "dash_charges_max",
-				"double_jump", "double_jump_velocity", "mantle_enabled", "mantle_reach", "wallrun_max_time", "grapple_range",
+				"double_jump", "double_jump_height", "double_jump_rise_time", "double_jump_fall", "double_jump_hang", "double_jump_hang_speed", "mantle_enabled", "mantle_reach", "wallrun_max_time", "grapple_range",
 				"fall_gravity", "hang_gravity", "hang_speed", "jump_boost"]:
 			var d: Variant = script.get_property_default_value(knob)
 			if d != null and not out.has(knob):
@@ -106,14 +106,16 @@ static func reach(n: Dictionary) -> Dictionary:
 	var run: float = n["run_speed"]
 	var leap: float = run + float(n.get("jump_boost", 0.0))   # (a jump off the ground adds its boost)
 	var jv: float = n["jump_velocity"]
-	var dj: float = n["double_jump_velocity"] if n["double_jump"] else 0.0
+	var dt: float = n["double_jump_rise_time"]
+	var dj: float = 2.0 * float(n["double_jump_height"]) / (dt + 1.0 / Engine.physics_ticks_per_second) if n["double_jump"] else 0.0   # (its own gravity, fall and hang)
+	var dg: float = dj / dt if dj > 0.0 else g
 	var up1 := _rise(jv, g, hg, hs)
-	var up2 := _rise(dj, g, hg, hs)
+	var up2 := _rise(dj, dg, n["double_jump_hang"], n["double_jump_hang_speed"])
 	var step := 0.5 / Engine.physics_ticks_per_second   # (the first step up comes before any gravity)
 	var h1: float = up1.x + jv * step
 	var h2: float = h1 + up2.x + dj * step
 	var t1: float = up1.y + _drop(h1, gf, hg, hs)              # a jump: up and back down
-	var t2: float = up1.y + up2.y + _drop(h2, gf, hg, hs)      # double jump at the top of the first
+	var t2: float = up1.y + up2.y + (_drop(h2, dg * float(n["double_jump_fall"]), n["double_jump_hang"], n["double_jump_hang_speed"]) if dj > 0.0 else _drop(h2, gf, hg, hs))      # double jump at the top of the first
 	var dash_gain: float = (n["dash_speed"] - run) * n["dash_time"] * int(n["dash_charges_max"])
 	return {
 		"jump_height": h1,

@@ -127,7 +127,7 @@ func try_start(on_floor: bool, _hvel: Vector3, wish: Vector3) -> void:
 	# Your jump clears it by itself: fly on.
 	if gap > 0.05 and toward > 0.1 and not on_floor:
 		var t := gap / toward
-		if player.velocity.y * t - 0.5 * player.gravity * t * t > ledge.y - pos.y:
+		if player.velocity.y * t - 0.5 * player.rise_gravity() * t * t > ledge.y - pos.y:
 			return
 	# Room to rise straight up, then room to stand on the ledge.
 	if player.test_move(xf, Vector3.UP * (ledge.y - pos.y)):

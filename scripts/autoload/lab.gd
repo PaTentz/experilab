@@ -1026,6 +1026,17 @@ static func _moved(ov: Dictionary) -> Dictionary:
 			pl["jump_rise_time"] = v / g
 		(pl as Dictionary).erase("jump_velocity")
 		(pl as Dictionary).erase("gravity")
+	var dj: Variant = ov.get("Double jump")   # (2026-12-19: Double Jump Strength became a height and a time to top, with the normal jump's other settings: the same double jump)
+	if dj is Dictionary and (dj as Dictionary).has("double_jump_velocity"):
+		var from: Dictionary = pl if pl is Dictionary else {}
+		var top := float(from.get("jump_rise_time", 0.3666667))
+		var pull := Player.jump_speed(float(from.get("jump_height", 1.6866667)), top) / top
+		var up := float(dj["double_jump_velocity"])
+		dj.merge({"double_jump_height": up * up / (2.0 * pull) + up * 0.5 / Engine.physics_ticks_per_second, "double_jump_rise_time": up / pull})
+		for same: Array in [["fall_gravity", "double_jump_fall"], ["hang_gravity", "double_jump_hang"], ["hang_speed", "double_jump_hang_speed"], ["variable_jump", "double_jump_short"], ["jump_cut", "double_jump_cut"]]:
+			if from.has(same[0]) and not (dj as Dictionary).has(same[1]):
+				dj[same[1]] = from[same[0]]
+		(dj as Dictionary).erase("double_jump_velocity")
 	if pl is Dictionary and (pl as Dictionary).has("air_accel"):   # (2026-12-17: Air Steering in m/s², and its braking split off as Air Braking: the same flight)
 		var push := float(pl["air_accel"]) * float(pl.get("air_wish_cap", 9.0))
 		if not (pl as Dictionary).has("air_steer"):

@@ -254,6 +254,10 @@ const NAMES := {
 	"Camera": {
 		"fov_per_speed": "FOV Per Speed",
 		"max_speed_fov": "Max Extra FOV From Speed",
+		"fov_widen_time": "FOV Widen Time",
+		"fov_return_time": "FOV Return Time",
+		"fov_kick_time": "FOV Kick Time",
+		"fov_kick_back_time": "FOV Kick Return Time",
 		"carve_strength": "Turn Lean",
 		"recoil_max_yaw": "Max Sideways Recoil",
 		"recoil_max_pitch": "Max Upward Recoil",
@@ -747,7 +751,14 @@ const NAMES := {
 		"wall_kick_steer": "Wall Jump Steer Angle",
 	},
 	"Double jump": {
-		"double_jump_velocity": "Double Jump Strength",
+		"double_jump_height": "Double Jump Height",
+		"double_jump_rise_time": "Time To Top",
+		"double_jump_fall": "Fall Gravity",
+		"double_jump_hang": "Hang Time",
+		"double_jump_hang_speed": "Hang Speed",
+		"double_jump_boost": "Jump Forward Boost",
+		"double_jump_short": "Variable Jump",
+		"double_jump_cut": "Short Jump Speed Kept",
 		"double_jump_steer": "Double Jump Steering",
 	},
 	"Swimming": {

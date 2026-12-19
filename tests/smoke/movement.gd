@@ -251,6 +251,137 @@ func _ability_checks(player) -> void:
 	await _slam_floor_checks(player)
 	await _dash_cooldown_checks(player)
 	await _slide_lean_checks(player)
+	await _double_jump_checks(player)
+
+
+## A double jump for real: a jump, at its top another (or `early` ticks after the first). How far up it took you from where you pressed, the seconds
+## to its top, the seconds back down to there, and what it did to your speed over the ground.
+func _double_jump_run(player, set_to: Dictionary, early := -1, hold := true, run := false) -> Dictionary:
+	var lab = root.get_node("Lab")
+	for k: String in set_to:
+		lab.set_value(k.get_slice("/", 0), k.get_slice("/", 1), set_to[k])
+	player.respawn()
+	player.velocity = Vector3.ZERO
+	await _frames(20)
+	if run:
+		Input.action_press("move_forward")
+		await _frames(20)
+	await _tap_jump()
+	for i in 200:
+		if early >= 0 and i >= early or early < 0 and player.velocity.y <= 0.0:
+			break
+		await physics_frame
+	var y0: float = player.global_position.y
+	var was: float = player.get_horizontal_speed()
+	var doubles := [0]
+	var count := func() -> void: doubles[0] += 1
+	player.double_jumped.connect(count)
+	Input.action_press("jump")
+	await physics_frame
+	if not hold:
+		await physics_frame   # (let go before the jump began is a full jump)
+		Input.action_release("jump")
+	var r := {"up": 0.0, "top": 0.0, "down": -1.0, "doubles": 0, "faster": 0.0}
+	for i in 400:
+		if i == 1:
+			r["faster"] = player.get_horizontal_speed() - was
+		var h: float = player.global_position.y - y0
+		if h > r["up"]:
+			r["up"] = h
+			r["top"] = (i + 1) / 60.0
+		if r["down"] < 0.0 and h <= 0.0 and i > 2:
+			r["down"] = (i + 1) / 60.0 - r["top"]
+		if player.is_on_floor():
+			break
+		await physics_frame
+	Input.action_release("jump")
+	Input.action_release("move_forward")
+	player.double_jumped.disconnect(count)
+	r["doubles"] = doubles[0]
+	for k: String in set_to:
+		lab.set_value(k.get_slice("/", 0), k.get_slice("/", 1), null)
+	return r
+
+
+## The double jump has the normal jump's settings, its own ones: changing one jump never changes the other.
+func _double_jump_checks(player) -> void:
+	var lab = root.get_node("Lab")
+	var D := "Double jump/double_jump_"
+	var out := {}
+	out["plain"] = await _double_jump_run(player, {})
+	out["3 m in 0.5 s"] = await _double_jump_run(player, {D + "height": 3.0, D + "rise_time": 0.5})
+	out["a 5 m jump first"] = await _double_jump_run(player, {D + "height": 3.0, D + "rise_time": 0.5, "Player/jump_height": 5.0, "Player/jump_rise_time": 0.4, "Player/fall_gravity": 2.0, "Player/hang_gravity": 0.3})
+	_check("double jump: as high as its Height and as long to the top as its Time To Top (the old one's 1.4 m and 0.33 s as it comes), whatever the normal jump is set to",
+		out.values().all(func(r: Dictionary) -> bool: return r["doubles"] == 1) and absf(out["plain"]["up"] - 1.4) < 0.08 and absf(out["plain"]["top"] - 0.333) < 0.05
+		and absf(out["3 m in 0.5 s"]["up"] - 3.0) < 0.1 and absf(out["3 m in 0.5 s"]["top"] - 0.5) < 0.05
+		and absf(out["a 5 m jump first"]["up"] - 3.0) < 0.1 and absf(out["a 5 m jump first"]["top"] - 0.5) < 0.05 and absf(out["a 5 m jump first"]["down"] - out["3 m in 0.5 s"]["down"]) < 0.05, out)
+	var big := {D + "height": 3.0, D + "rise_time": 0.5}
+	var knob := {}
+	knob["plain"] = await _double_jump_run(player, big, -1, true, true)
+	knob["fall x2"] = await _double_jump_run(player, big.merged({D + "fall": 2.0}))
+	knob["hang"] = await _double_jump_run(player, big.merged({D + "hang": 0.3, D + "hang_speed": 3.0}))
+	knob["boost 5"] = await _double_jump_run(player, big.merged({D + "boost": 5.0}), -1, true, true)
+	knob["short"] = await _double_jump_run(player, big.merged({D + "short": true}), -1, false)
+	knob["let go, not short"] = await _double_jump_run(player, big, -1, false)
+	_check("double jump: its Fall Gravity, Hang Time, Forward Boost and Variable Jump each do their own thing",
+		knob["fall x2"]["down"] < knob["plain"]["down"] * 0.8 and knob["hang"]["top"] > knob["plain"]["top"] + 0.08 and knob["boost 5"]["faster"] > knob["plain"]["faster"] + 4.5
+		and knob["short"]["up"] < 1.6 and absf(knob["let go, not short"]["up"] - 3.0) < 0.1, knob)
+	# In the middle of a stronger rise it doesn't make you light; what comes after it is as ever: a pad's throw, the next jump.
+	var light := {D + "height": 1.0, D + "rise_time": 0.8, "Player/jump_height": 5.0, "Player/jump_rise_time": 0.4}
+	var soon: Dictionary = await _double_jump_run(player, light, 3)
+	for k: String in light:
+		lab.set_value(k.get_slice("/", 0), k.get_slice("/", 1), light[k])
+	var thrown := []
+	for after: bool in [false, true]:
+		player.respawn()
+		player.velocity = Vector3.ZERO
+		await _frames(20)
+		if after:
+			await _tap_jump()
+			await _frames(12)
+			Input.action_press("jump")
+			await _frames(2)
+			Input.action_release("jump")
+			await _frames(3)
+		var carried: bool = player.double_jump.carrying()
+		player.launch(Vector3.UP * 20.0)
+		var y0: float = player.global_position.y
+		var top := 0.0
+		for i in 200:
+			await physics_frame
+			top = maxf(top, player.global_position.y - y0)
+			if player.velocity.y < 0.0:
+				break
+		thrown.append([carried, top])
+	for i in 300:
+		await physics_frame
+		if player.is_on_floor():
+			break
+	await _frames(5)
+	var ground: float = player.global_position.y
+	await _tap_jump()
+	var next := 0.0
+	for i in 60:
+		await physics_frame
+		next = maxf(next, player.global_position.y - ground)
+	for k: String in light:
+		lab.set_value(k.get_slice("/", 0), k.get_slice("/", 1), null)
+	_check("double jump: pressed early in a strong rise it adds no more than its height; a pad throws you as high after one, and the next jump is the normal one",
+		soon["doubles"] == 1 and soon["up"] < 5.6 and not thrown[0][0] and thrown[1][0] and absf(thrown[0][1] - thrown[1][1]) < 0.1 and absf(next - 5.0) < 0.15, [soon, thrown, next])
+	# Saved from before: its Strength becomes the same double jump, at the gravity you had; with it off, only its switch shows.
+	var old: Dictionary = lab._moved({"Player": {"jump_height": 5.0, "jump_rise_time": 0.4, "fall_gravity": 0.6}, "Double jump": {"double_jump_velocity": 16.0}})["Double jump"]
+	var same: float = _player_script().jump_speed(old["double_jump_height"], old["double_jump_rise_time"])
+	var off_shows: bool = lab.needs_met("Double jump", "double_jump_height")
+	lab.set_value("Double jump", "double_jump", false)
+	var off_hides: bool = not lab.needs_met("Double jump", "double_jump_height") and not lab.needs_met("Double jump", "double_jump_cut")
+	lab.set_value("Double jump", "double_jump", null)
+	_check("double jump: a saved Strength 16 is the same double jump as a height and a time (at your gravity and Fall Gravity); off, its settings are hidden",
+		absf(same - 16.0) < 0.01 and absf(same / float(old["double_jump_rise_time"]) - 60.0) < 0.1 and old["double_jump_fall"] == 0.6 and not old.has("double_jump_velocity") and off_shows and off_hides, [old, same, off_shows, off_hides])
+	player.respawn()
+
+
+func _player_script() -> Script:
+	return load("res://scripts/player/player.gd")
 
 
 ## The view leans to the side you slide to, or drift to as you look away; straight ahead it stays level.
@@ -751,7 +882,7 @@ func _move_fix_checks(player) -> void:
 	for how: String in ["plain", "top"]:
 		await _mt_run(p, spot, 30, [[6, "press", "jump"], [9, "release", "jump"]] if how == "top" else [], func(f: int) -> void:
 			if f == 4:
-				p.launch(Vector3(0, 18, 0))
+				p.launch(Vector3(0, maxf(18.0, p.jump_velocity * 1.2), 0))   # (harder than your jump, however heavy that is)
 			if f > 4:
 				pad[how] = maxf(pad[how], p.global_position.y))
 	_check("jump pad: jumping right after it never takes its height away", pad["plain"] > 4.0 and pad["top"] >= pad["plain"] - 0.1, pad)
