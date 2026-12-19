@@ -20,6 +20,7 @@ const ARENA_DEFAULT := "beast"   ## the Pit's fight when you didn't come from on
 
 var _not_yet: Array[Player] = []   # (they came out here: it takes them again once they've left it)
 var _holding: Player
+var _hold_for := 0   ## physics ticks it holds them at least (a new place: the Lab puts your jump on you a moment later, the throw goes by it)
 var _shut := false
 
 
@@ -71,9 +72,10 @@ func bring_out(p: Player) -> void:
 	_not_yet.append(p)
 	p.global_position = global_position + Vector3.UP * size.y * 0.4
 	p.rotation.y = global_basis.get_euler().y
-	p.velocity = global_basis * throws
+	p.velocity = p.thrown(global_basis * throws)   # (as high as it was built to, whatever your jump is)
 	p.reset_physics_interpolation()
 	_holding = p
+	_hold_for = 5
 	var s := _skin()
 	if s != null and not s.open:
 		s.tear(true)
@@ -87,9 +89,10 @@ func _physics_process(delta: float) -> void:
 	if _holding != null:
 		if not is_instance_valid(_holding):
 			_holding = null
-		elif Transition.phase == Transition.Phase.OUT or Transition.phase == Transition.Phase.WAIT:   # (the screen's still black: wait, or you miss it)
+		elif _hold_for > 0 or Transition.phase == Transition.Phase.OUT or Transition.phase == Transition.Phase.WAIT:   # (the screen's still black: wait, or you miss it)
 			_holding.global_position = global_position + Vector3.UP * size.y * 0.4
-			_holding.velocity = global_basis * throws
+			_holding.velocity = _holding.thrown(global_basis * throws)
+			_hold_for -= 1
 		else:
 			_holding = null
 	if _shut and _holding == null:

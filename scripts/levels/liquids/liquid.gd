@@ -303,7 +303,7 @@ func _hurt(n: Node) -> void:
 		var p := n as Player
 		p.receive_hit(hit)
 		if kind.bounce > 0.0:
-			p.launch(Vector3(p.velocity.x, kind.bounce, p.velocity.z))
+			p.launch(Vector3(p.velocity.x, p.thrown(Vector3.UP * kind.bounce).y, p.velocity.z))
 		Fx.kill_burst(at + Vector3.UP * 0.2, kind.splash_color, kind.burn)
 		player_burned.emit()
 	else:

@@ -600,9 +600,63 @@ func rise_gravity() -> float:
 	return double_jump.gravity if double_jump.pulls(velocity.y) else gravity
 
 
-## Gravity for one tick in the air (pull_at), never faster than max_fall_speed.
+var _lifted := -10   ## the physics tick an air column last had you
+
+
+## An air column has you this tick (Updraft): it pulls you down as hard as the column was built for, so it lifts you the same with any jump.
+func lifted() -> void:
+	_lifted = Engine.get_physics_frames()
+
+
+## How strongly you're pulled down this moment.
+func pull_now() -> float:
+	if Engine.get_physics_frames() - _lifted <= 1:
+		return MovementRuler.BUILT_GRAVITY
+	return double_jump.pull(velocity.y) if double_jump.pulls(velocity.y) else pull_at(velocity.y, gravity, fall_gravity, hang_gravity, hang_speed)
+
+
+## A throw the level gives you (a pad, a hole, lava), `v` as it was built (MovementRuler.BUILT_GRAVITY), as it has to be with the
+## jump you have now: as high, and as far by the time you're back down. A heavier jump only makes it quicker.
+func thrown(v: Vector3) -> Vector3:
+	if v.y <= 0.0 or is_equal_approx(gravity, MovementRuler.BUILT_GRAVITY) and fall_gravity == 1.0 and hang_gravity >= 1.0 and max_fall_speed <= 0.0:
+		return v
+	var built := _arc(v.y, MovementRuler.BUILT_GRAVITY, 1.0, 1.0, 0.0, 0.0)
+	var low := 0.0
+	var high := v.y
+	while high < 1000.0 and _arc(high, gravity, fall_gravity, hang_gravity, hang_speed, max_fall_speed).x < built.x:
+		high *= 2.0
+	for i in 16:
+		var mid := (low + high) * 0.5
+		if _arc(mid, gravity, fall_gravity, hang_gravity, hang_speed, max_fall_speed).x < built.x:
+			low = mid
+		else:
+			high = mid
+	var along := built.y / maxf(_arc(high, gravity, fall_gravity, hang_gravity, hang_speed, max_fall_speed).y, 0.001)
+	return Vector3(v.x * along, high, v.z * along)
+
+
+## Thrown up at `up` m/s with this gravity (pull_at): how high it takes you, and the seconds until you're back.
+static func _arc(up: float, g: float, fall: float, hang: float, hang_at: float, most: float) -> Vector2:
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	var vy := up
+	var y := 0.0
+	var top := 0.0
+	var ticks := 0
+	while ticks < 3000:
+		ticks += 1
+		vy -= pull_at(vy, g, fall, hang, hang_at) * dt
+		if most > 0.0:
+			vy = maxf(vy, -most)
+		y += vy * dt
+		top = maxf(top, y)
+		if y <= 0.0:
+			break
+	return Vector2(top, ticks * dt)
+
+
+## Gravity for one tick in the air, never faster than max_fall_speed.
 func _fall(delta: float) -> void:
-	velocity.y -= (double_jump.pull(velocity.y) if double_jump.pulls(velocity.y) else pull_at(velocity.y, gravity, fall_gravity, hang_gravity, hang_speed)) * delta
+	velocity.y -= pull_now() * delta
 	if max_fall_speed > 0.0 and velocity.y < -max_fall_speed:
 		velocity.y = -max_fall_speed
 

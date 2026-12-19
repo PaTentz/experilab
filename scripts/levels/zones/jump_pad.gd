@@ -4,8 +4,7 @@ extends Node3D
 ## A pad that throws you when you land on it or walk over it (docs/zones.md): straight up, or
 ## up and along its -Z (`push`). Tilt the pad to tilt the throw. It gives your air jumps back,
 ## so you can still steer at the top. Its origin is the middle of its bottom (it sits on the floor).
-## In the editor it draws the path you'll fly (from the movement numbers in use, with the Lab's
-## saved changes), so you can aim it at a ledge. Lab > Jump pads tunes them all.
+## In the editor it draws the path you'll fly, so you can aim it at a ledge; it's the same however the jump is tuned. Lab > Jump pads tunes them all.
 
 const GROUP := "jump_pads"
 const LOOK := preload("res://scenes/looks/jump_pad.tscn")   ## its look (Ring, Arrow)
@@ -77,7 +76,7 @@ func _physics_process(delta: float) -> void:
 		var l := inv * p.global_position
 		if Vector2(l.x, l.z).length() > radius or l.y < -0.3 or l.y > 0.6:
 			continue
-		var v := throw_velocity()
+		var v := p.thrown(throw_velocity())   # (as high and as far as it was built to, whatever your jump is)
 		if push <= 0.0:   # (straight up: you keep the speed you came in with)
 			v += Vector3(p.velocity.x, 0.0, p.velocity.z)
 		if p.velocity.dot(v.normalized()) > v.length() * 0.8:   # (already flying off it)
@@ -93,8 +92,9 @@ func _physics_process(delta: float) -> void:
 		Fx.shockwave(global_position + global_basis.y * 0.05, radius * 1.4, Color(_glow.emission if _glow != null else Color(0.4, 0.9, 1.0), 0.6), Fx.jump_pad_ring)
 
 
-## Where a throw from here goes (world points), under the player's gravity, for `t` seconds.
-func flight(g: float, t := 3.0) -> PackedVector3Array:
+## Where a throw from here goes (world points), for `t` seconds: the same with any jump (Player.thrown).
+func flight(t := 3.0) -> PackedVector3Array:
+	var g := MovementRuler.BUILT_GRAVITY
 	var pts := PackedVector3Array()
 	var v := throw_velocity()
 	var o := global_position
@@ -122,12 +122,11 @@ func _build_look() -> void:
 		_draw_flight()
 
 
-## In the editor: the path you'll fly, as a thin line (gravity from the movement numbers).
+## In the editor: the path you'll fly, as a thin line.
 func _draw_flight() -> void:
 	if not is_inside_tree():
 		return
-	var g: float = MovementRuler.saved_numbers().get("gravity", 24.0)
-	var pts := flight(g)
+	var pts := flight()
 	var im := ImmediateMesh.new()
 	im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
 	var inv := global_transform.affine_inverse()

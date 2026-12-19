@@ -188,6 +188,8 @@ func _physics_process(delta: float) -> void:
 		if grapple != null and grapple.has_method("is_pulling") and grapple.call("is_pulling"):
 			continue   # on the rope: the rope is in charge
 		b.velocity.y = move_toward(b.velocity.y, lift_at(b.global_position.y), lift_accel * delta)
+		if b is Player:
+			(b as Player).lifted()   # (the same lift however heavy your jump is)
 
 
 ## The upward speed the column pushes toward at this height: full speed, easing to zero

@@ -33,7 +33,7 @@ func _zone_checks() -> void:
 		if vy > 1.0 and player.velocity.y < -1.0:
 			break
 	var drawn := -INF
-	for p: Vector3 in pad.flight(player.gravity):
+	for p: Vector3 in pad.flight():
 		drawn = maxf(drawn, p.y)
 	_check("zones: a jump pad throws you up at its power, as high as the path it draws in the editor",
 		pad.throws == 1 and absf(vy - pad.power) < 0.6 and absf(top - drawn) < 0.4, [pad.throws, vy, top - at.y, drawn - at.y])
@@ -156,6 +156,9 @@ func _zone_checks() -> void:
 	lab.set_value("Jump pads", "enabled", null)
 	_check("zones: Lab > Jump pads switches them off (and its knobs say what they do)", no_throw and pad.enabled \
 		and lab.knob_doc("Jump pads", "power_scale") != "", [no_throw, pad.throws])
+	await _any_jump_checks(player, lvl, at)
+	_put(player, away)
+	await _frames(5)
 
 	lvl.queue_free()
 	await _frames(2)
@@ -214,3 +217,77 @@ func _indoor_zone_checks() -> void:
 	await _frames(3)
 	_check("zones: an indoor zone changes only the light (the sky outside stays); the next room's zone takes over; room lamps cast shadows; a blast doesn't hurt through a wall, the same blast in the room does",
 		light_only and switched and through_wall and blocked and hurt, [light_only, switched, through_wall, blocked, hurt])
+
+
+## However the jump is tuned (as it comes, quick and heavy, very heavy with a hang and a fast fall), what the level throws or lifts you with takes
+## you as high and as far as it was built to: both pads, an air column you fall into, the hop out of lava.
+func _any_jump_checks(player, lvl, at: Vector3) -> void:
+	var lab = root.get_node("Lab")
+	var jumps := {"as it comes": {}, "5 m in 0.4 s": {"jump_height": 5.0, "jump_rise_time": 0.4, "fall_gravity": 0.6},
+		"10 m in 0.4 s": {"jump_height": 10.0, "jump_rise_time": 0.4, "fall_gravity": 2.0, "hang_gravity": 0.5, "hang_speed": 3.0}}
+	var pad = lvl.get_node("JumpPad")
+	var fwd = lvl.get_node("JumpPadForward")
+	var air = load("res://scripts/levels/updraft.gd").new()
+	air.height = 14.0
+	root.add_child(air)
+	air.global_position = at + Vector3(0, 100, 0)
+	var lava = load("res://resources/liquids/lava.tres")
+	var out := {}
+	for name: String in jumps:
+		for k: String in jumps[name]:
+			lab.set_value("Player", k, jumps[name][k])
+		var r := {"pull": snappedf(player.gravity, 0.1), "lava bounce": lava.bounce}
+		_put(player, pad.global_position + Vector3.UP * 0.05)
+		var top := -INF
+		for i in 400:
+			await physics_frame
+			top = maxf(top, player.global_position.y - pad.global_position.y)
+			if i > 5 and player.velocity.y < -1.0:
+				break
+		r["pad up"] = snappedf(top, 0.01)
+		_put(player, fwd.global_position + Vector3.UP * 0.05)
+		var flew := false
+		for i in 400:
+			await physics_frame
+			flew = flew or not player.is_on_floor()
+			if flew and player.is_on_floor():
+				break
+		r["pad along"] = (player.global_position - at).snapped(Vector3.ONE * 0.01)
+		_put(player, air.global_position + Vector3.UP * 7.0)
+		player.velocity = Vector3.DOWN * 12.0
+		var up := -1.0
+		for i in 300:
+			await physics_frame
+			if up < 0.0 and player.velocity.y > 5.0:
+				up = (i + 1) / 60.0
+			if player.global_position.y - air.global_position.y > 12.0:
+				break
+		r["caught by the air after"] = snappedf(up, 0.01)
+		r["lifted to"] = snappedf(player.global_position.y - air.global_position.y, 0.1)
+		_put(player, at + Vector3(0, 160, 0))
+		await _frames(5)   # (out of the column: it brakes you until it notices)
+		_put(player, at + Vector3(0, 160, 0))
+		player.launch(player.thrown(Vector3.UP * lava.bounce))
+		var hop := 0.0
+		for i in 200:
+			await physics_frame
+			hop = maxf(hop, player.global_position.y - at.y - 160.0)
+			if player.velocity.y < 0.0:
+				break
+		r["lava hop"] = snappedf(hop, 0.01)
+		out[name] = r
+		for k: String in jumps[name]:
+			lab.set_value("Player", k, null)
+	air.queue_free()
+	var plain: Dictionary = out["as it comes"]
+	var bad := []
+	for name: String in out:
+		var r: Dictionary = out[name]
+		if absf(r["pad up"] - plain["pad up"]) > 0.4 or absf(r["pad along"].y - 6.0) > 0.2 or absf(r["pad along"].z - plain["pad along"].z) > 1.6:
+			bad.append(name + ": the pads")
+		if r["caught by the air after"] < 0.0 or r["caught by the air after"] > plain["caught by the air after"] * 1.5 + 0.05 or r["lifted to"] < 11.9:
+			bad.append(name + ": the air column")
+		if absf(r["lava hop"] - plain["lava hop"]) > 0.2:
+			bad.append(name + ": the lava")
+	_check("zones: pads, air columns and lava take you as high and as far however heavy your jump is",
+		out["10 m in 0.4 s"]["pull"] > 100.0 and plain["pad up"] > 4.0 and plain["lava hop"] > 1.0 and bad.is_empty(), [bad, out])
