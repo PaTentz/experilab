@@ -10,9 +10,15 @@ const UP_TO := 95.0            ## how far over the pieces the shaft goes, metres
 const CUTS := 9                ## lit cuts in its wall, going by
 const STONES := 70
 const CUT_LONG := Vector2(9.0, 22.0)
-const FIRST_OFF := 28.0        ## it comes in on the piece about this far from you, metres
+const ON_THE_WALL := 16        ## places round the wall the boss can leap to
+const UP_THERE := 7.0          ## ...this high over the pieces, metres
+const FIRST_ROUND := 1.1       ## it waits for you this far round the wall from where you start, radians
 const SWAYS := 0.05            ## metres a piece's edge goes up and down
 
+## How many pieces of the floor are left to stand on. Less = more air, more falling. It counts from your next try on.
+@export_range(2, 12) var pieces := 6
+## How far it is from the middle to the walls, metres (the hall of its first phase: 32). Less = the boss is nearer on its wall, and you get to it sooner. It counts from your next try on.
+@export_range(20.0, 60.0, 0.5) var shaft := 26.0
 ## How fast the walls rush up past you, metres a second, and so how fast they carry you up when you run on them. Less = calmer to look at, and the walls take you up slower. 0 = you hang still.
 @export_range(0.0, 60.0, 0.5) var fall_speed := 16.0:
 	set(v):
@@ -56,22 +62,16 @@ const SWAYS := 0.05            ## metres a piece's edge goes up and down
 ## How bright the cuts in the wall are as they go by, and the light they throw on everything. 0 = none.
 @export_range(0.0, 20.0, 0.1) var light_of_cuts := 5.0
 ## A light that falls only on the boss, from your side, so it stays the palest thing in there. 0 = it's as dark as the rest.
-@export_range(0.0, 20.0, 0.1) var light_on_the_boss := 7.0
+@export_range(0.0, 20.0, 0.1) var light_on_the_boss := 11.0
 
 ## The arena whose fights cut this floor: it breaks along the scars left there last time. Empty = it breaks anywhere.
 @export_storage var cut_in := ""
-## How far it is from the middle to the shaft's wall, metres.
-@export_storage var shaft := 38.0
 ## The pieces are this much further apart than they were in the floor.
-@export_storage var apart := 1.17
-## The pieces at the wall hang this much higher than one in the middle, metres: from any of them you see over the others.
-@export_storage var bowl := 2.6
-## How much higher or lower than that a piece may hang, metres.
-@export_storage var uneven := 0.7
-@export_storage var fewest := 12
-@export_storage var most := 14
+@export_storage var apart := 1.5
+## How much higher or lower than the others a piece may hang, metres.
+@export_storage var uneven := 1.1
 ## No piece smaller than this (square metres): nowhere to stand on it.
-@export_storage var least_room := 60.0
+@export_storage var least_room := 32.0
 ## What hangs along the wall.
 @export_storage var body: Mesh
 
@@ -130,6 +130,8 @@ func _heights() -> void:
 		return
 	var h := heights()
 	_wall.speed = fall_speed
+	_wall.radius = shaft
+	_wall.floor_y = global_position.y
 	_wall.full_to = h.y + walls_carry_to * 0.6
 	_wall.gone_at = h.y + walls_carry_to
 
@@ -148,23 +150,37 @@ func scar_lines() -> Array:
 
 
 func _break_it() -> void:
-	plan(fewest, most)
+	plan(pieces, pieces + 2)
 	_todo.clear()
 	slabs.sort_custom(func(a: Slab, b: Slab) -> bool: return _area(a.way) > _area(b.way))
-	while slabs.size() > 5 and _area(slabs[-1].way) < least_room:
+	while slabs.size() > pieces or slabs.size() > 3 and _area(slabs[-1].way) < least_room:
 		slabs.pop_back()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11 + slabs.size() * 17
 	for s in slabs:
 		var mid := _centre(s.way)
 		s.middle = Vector3(mid.x, -THICK * 0.5, mid.y)
-		_shifts.append(Vector3(mid.x, 0, mid.y) * (apart - 1.0) + Vector3.UP * (bowl * clampf(mid.length() / 24.0, 0.0, 1.0) - bowl * 0.5 + rng.randf_range(-uneven, uneven)))
+		_shifts.append(Vector3(mid.x, 0, mid.y) * (apart - 1.0) + Vector3.UP * rng.randf_range(-uneven, uneven))
 		_make(s)
 		s.mesh.visible = true
 		s.mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		s.body.position = _shifts[-1]
 		(s.body.get_child(0) as CollisionShape3D).disabled = false
 	_place()
+
+
+# What's left of the floor: its middle, broken off all round.
+func _outline() -> PackedVector2Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41 + scar_lines().size()
+	var out := PackedVector2Array()
+	for i in 10:
+		out.append(Vector2.from_angle((i + rng.randf_range(-0.3, 0.3)) * TAU / 10.0) * radius * rng.randf_range(0.82, 1.12))
+	out = Geometry2D.convex_hull(out)   # (its last point is its first again)
+	out.resize(out.size() - 1)
+	if Geometry2D.is_polygon_clockwise(out):
+		out.reverse()
+	return out
 
 
 ## The middle of a shape by its area (the middle of its corners lies near the side with the most of them).
@@ -185,18 +201,21 @@ func top_of(i: int) -> Vector3:
 
 
 func _make_spots() -> void:
-	var start := 0   # (a big one at the edge, and the boss on the one about as far from it as it likes to be)
+	var start := 0   # (a big one at the edge, and the boss on the wall there, a bit round it)
 	for i in mini(slabs.size(), 4):
 		if _flat(i).length() > _flat(start).length():
 			start = i
-	var boss := 0
 	for i in slabs.size():
-		if i != start and (boss == start or absf(top_of(i).distance_to(top_of(start)) - FIRST_OFF) < absf(top_of(boss).distance_to(top_of(start)) - FIRST_OFF)):
-			boss = i
-	for i in slabs.size():
-		_spot(ArenaSpot.Kind.PERCH, top_of(i), top_of(i) + Vector3.FORWARD)
-	_spot(ArenaSpot.Kind.START, top_of(start), top_of(boss))
-	_spot(ArenaSpot.Kind.SPAWN, top_of(boss), top_of(start))
+		_spot(ArenaSpot.Kind.LAND, top_of(i), top_of(i) + Vector3.FORWARD)
+	for i in ON_THE_WALL:
+		_spot(ArenaSpot.Kind.PERCH, _on_wall(i * TAU / ON_THE_WALL), global_position)
+	var boss := _on_wall(atan2(slabs[start].middle.x, slabs[start].middle.z) + FIRST_ROUND)
+	_spot(ArenaSpot.Kind.START, top_of(start), boss)
+	_spot(ArenaSpot.Kind.SPAWN, boss, top_of(start))
+
+
+func _on_wall(a: float) -> Vector3:
+	return global_position + Vector3(sin(a), 0, cos(a)) * (shaft - WallMover.FROM_WALL) + Vector3.UP * UP_THERE
 
 
 func _flat(i: int) -> Vector2:

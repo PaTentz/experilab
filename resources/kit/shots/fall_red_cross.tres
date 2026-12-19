@@ -62,20 +62,20 @@ volume = 1
 
 [resource]
 script = ExtResource("x4")
-label = "wheel"
-damage = 50.0
+label = "red cross"
+damage = 25.0
 tags = PackedStringArray("shot")
 flags = 6
 push = 8.0
 color = Color(1, 0.05, 0.03, 1)
-radius = 0.4
-long = 12.0
+radius = 0.3
+long = 10.0
 slant = 0.0
 body = ExtResource("x3")
-speed = 32.0
+speed = 53.0
 life = 4.0
-shape = 2
-draws = 1.1
+shape = 1
+draws = 0.2
 back_straight = true
 glow = true
 fire_sound = SubResource("r4")

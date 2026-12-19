@@ -1014,7 +1014,7 @@ func _sweep(final := false) -> int:
 				continue
 			var to := proj.nearest(eye) - eye
 			if (to.length() < 0.8 or to.normalized().dot(fwd) >= st.arc):
-				proj.parry(_aim_dir(proj.global_position, fwd), st.deflect_speed_mult, maxf(st.deflect_damage_mult, 2.0), player)
+				proj.parry(_aim_dir(proj.global_position, fwd, proj.velocity.length() * st.deflect_speed_mult), st.deflect_speed_mult, maxf(st.deflect_damage_mult, 2.0), player)
 				n += 1
 		if n > 0:
 			Fx.hitstop(st.cut_freeze if st.clear_freezes else st.hitstop)
@@ -1151,8 +1151,9 @@ func _clang_check() -> bool:
 	return true
 
 
-## Toward the enemy nearest the crosshair (within the punch's aim assist), else straight ahead.
-func _aim_dir(from: Vector3, fwd: Vector3) -> Vector3:
+## Toward the enemy nearest the crosshair (within the punch's aim assist), else straight ahead. `fast`: how fast
+## what you send there goes (m/s): one that runs steadily (a boss on its wall: Fighter.runs_at) gets it where it will be.
+func _aim_dir(from: Vector3, fwd: Vector3, fast := 0.0) -> Vector3:
 	var best_dot := 0.96
 	var best := Vector3.ZERO
 	var melee: Melee = player.melee
@@ -1166,6 +1167,8 @@ func _aim_dir(from: Vector3, fwd: Vector3) -> Vector3:
 		if d > best_dot:
 			best_dot = d
 			best = c
+			if fast > 0.0 and t is Fighter:
+				best += (t as Fighter).runs_at() * (c.distance_to(from) / fast)
 	return (best - from).normalized() if best != Vector3.ZERO else fwd
 
 
@@ -1216,7 +1219,7 @@ func _guard_shots() -> void:
 			continue
 		proj_from = proj.global_position
 		if perfect and proj.parryable():
-			proj.parry(_aim_dir(proj.global_position, fwd), st.deflect_speed_mult, st.perfect_damage_mult, player)
+			proj.parry(_aim_dir(proj.global_position, fwd, proj.velocity.length() * st.deflect_speed_mult), st.deflect_speed_mult, st.perfect_damage_mult, player)
 			proj.sent_well = true
 			sent += 1
 		else:   # (a shot that can't be parried is only ever blocked: it stops on the blade)

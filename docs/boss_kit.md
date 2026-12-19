@@ -568,16 +568,21 @@ the healing pick (after trying the switches), what to do with today's bosses and
 ## 5q. The fall: phase 2, a first test (2026-12-19)
 Its own place for now (mode 30, `bladefall`: F1 > PLAY list > "Kit — THE BLADE phase 2 (the fall — first test)"); no door, phase 1 doesn't lead to it yet. Its own files, so phase 1 and its numbers stay as they are: `resources/kit/blade_fall/`,
 shots and volleys `fall_*`, `scenes/kit/blade_fall.tscn`, `scenes/kit/arenas/blade_fall_arena.tscn`. All made by `tools/bodies/blade_moves.js`.
-- **`FallingFloor`** (a LooseFloor): the hall's floor in about 11 pieces, along the scars the last fight in the hall left (`LooseFloor.kept_scars()`, kept with that arena's tries). Everything falls together, so the pieces stand still and the wall rushes up. What you
-  stand on never moves; only its look gives a little. The ones at the wall hang higher than the ones in the middle, so you see from each to every other. It makes the spots itself: START, SPAWN, and a PERCH on each piece.
+- **`FallingFloor`** (a LooseFloor): what's left of the hall's floor: a few pieces (`pieces`, 6) gathered in the middle with gaps between them, broken along the scars the last fight in the hall left (`LooseFloor.kept_scars()`, kept with that arena's tries). None comes near a wall. The walls are `shaft` metres from the middle (26; the hall is 32).
+  Both count from your next try. Everything falls together, so the pieces stand still and the wall rushes up. What you stand on never moves; only its look gives a little. It makes the spots itself: START and a LAND on each piece, SPAWN and the PERCHes on the wall.
+- **`WallMover`** (a Mover, scripts/kit/wall_mover.gd): a fighter that lives on a round RisingWall: it runs round it by itself, as fast as it would on a floor (FighterDef `walk_speed`, `keeps_up`: the same numbers in both phases), slower while it cuts (`run_cutting`), up and down a little, leaning into it, its blade dragging a bright line (`WallLine`, goes up with the wall; `line` = its switch). Opened there (a cut sent back, your blade up on the wall)
+  it drops onto the nearest LAND spot and lies open from when it's down; then it leaps back up. Any kit fighter can have it.
+- **Cut after cut:** a run is all of one family: five plain cuts (0.45 s apart), four crosses (0.6), three wheels or three wide cuts (0.8). Which family is free, the same one can come twice. VolleyDef `one_is` (one burst, any, is one of these instead: the pale one of that family; the wheels have none) and `leans` (each plain cut lies at another slant).
+  A wheel can never be parried (user, 2026-12-20), in either phase.
+- **Leap at you** (`pounce`): from the wall straight at you, one cut you can parry; parried it's open right there. Either way it's off to another side: MoveDef `spot_from_last` = only a spot this far from where it came from. `leap_short` = it comes down this far before you; the swing has to cross in front of it as it lands (a try of 18 leaps at somebody standing still: 18 hit, 0.2 s after the glint).
 - **`RisingWall`**: a wall that goes up. It stands still itself (its look slides: `slid` in level_stone.gdshader), and says how fast it takes you up at a height. A wall run on it carries you (however slow you are, without using up your wall time), a wall jump off it has its speed,
   and a hook in it goes up with it. Near its top it's like any other wall and lets go of you when your wall time is up. Bullets leave no holes in it.
-- **Under the pieces** the air slows your fall until you hang there, gives your air moves back and cuts a slam short: falling off never kills. The boss knocked off leaps back onto a piece.
-- **It never comes to you:** `walk_speed` 0 = a fighter that stands where it is (any kit enemy); only its leaps take it anywhere. MoveDef `spot_from_you` / `spot_within`: a move that leaps to a spot takes one this far from you. Get to it and it swings once or a few times, then it's off.
+- **Under the pieces** the air slows your fall until you hang there, gives your air moves back and cuts a slam short: falling off never kills. The boss, should it ever fall, leaps back onto the wall.
+- **It stays away from you** but for that leap: get to it up on its wall and it swings once or a few times, then it's off. MoveDef `spot_from_you` / `spot_within`: a move that leaps to a spot takes one this far from you.
 - Beaten, it goes limp and comes apart with no burst and no confetti (`kills/blade_fall.tres`, Feel `kill_moment` off), until the ride down is built.
 - The hall's scars go into its record on `FightArena.ending`, before the record is saved: a loss and then closing the game keeps them.
 - Only so you can see: cuts of light and bodies going by on the wall, stones, lines of air, a light on the boss alone. Each has a switch or goes to 0.
-- Not in it yet: several cuts in one swing with one pale among red, the cages, its cuts splitting the pieces, pieces going one by one, riding it down, the torn hide.
+- Not in it yet: the cages, its cuts splitting the pieces, pieces going one by one, riding it down, the torn hide.
 - Lab: Enemies › The Blade, Falling › Fall, and its moves. Test `bladefall`.
 
 ## In the Lab

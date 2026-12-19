@@ -39,10 +39,13 @@ func _init(owner: Node) -> void:
 func _shots(v: VolleyDef, t: String, seen: Dictionary, depth := 0, by := "") -> void:
 	if v == null or depth > 3:
 		return
-	for more: Variant in v.also:
+	for more: Variant in v.also + v.one_is:
 		if more is VolleyDef:
 			_shots(more, t, seen, depth + 1, by)
-	var s := v.shot
+	_shot(v.shot, t, seen, depth, by)
+
+
+func _shot(s: ShotDef, t: String, seen: Dictionary, depth: int, by: String) -> void:
 	if s == null or seen.has(s):
 		return
 	var called := s.title()
@@ -70,7 +73,7 @@ var _titled := {}   # a shot's label -> the shots called that, of the fighter wh
 func _count_shots(v: VolleyDef, depth := 0) -> void:
 	if v == null or depth > 3:
 		return
-	for more: Variant in v.also:
+	for more: Variant in v.also + v.one_is:
 		if more is VolleyDef:
 			_count_shots(more, depth + 1)
 	if v.shot != null:

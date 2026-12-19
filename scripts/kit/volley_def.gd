@@ -73,6 +73,13 @@ extends Resource
 @export_range(-180.0, 180.0, 0.5) var turn := 0.0
 ## Each burst aimed again at you (off: they all go where the first one went).
 @export var re_aim := true
+## Each burst after the first leans this many degrees more than the last one (a blade's plain cuts; a cross, a wheel and other drawn
+## ones keep their own lie). 0 = all the same; 65 = flat, then
+## slanted, then nearly upright...
+@export_range(-180.0, 180.0, 1.0) var leans := 0.0
+## One of its bursts, any of them but never the same one twice in a row, is one of these instead: the pale cut you can send back, among red
+## ones. Empty = none.
+@export_custom(PROPERTY_HINT_TYPE_STRING, "24/17:VolleyDef") var one_is: Array = []
 ## The volley stops if its move is cut short (you made it flinch, broke its posture): a reason
 ## to interrupt it. Off: it keeps firing.
 @export var stops_with_move := true
@@ -94,6 +101,6 @@ func warm(depth := 0) -> void:
 		return
 	if shot != null:
 		shot.warm(depth + 1)
-	for v: Variant in also:
+	for v: Variant in also + one_is:
 		if v is VolleyDef:
 			(v as VolleyDef).warm(depth + 1)

@@ -73,10 +73,7 @@ func _ready() -> void:
 ## Works out its pieces (`least` to `most`) along the scars in it, and starts making them, one a tick.
 func plan(least: int, most: int) -> void:
 	slabs.clear()
-	var whole := PackedVector2Array()
-	for i in 72:
-		whole.append(Vector2.from_angle(i * TAU / 72.0) * (radius + 0.05))
-	var parts: Array[PackedVector2Array] = [whole]
+	var parts: Array[PackedVector2Array] = [_outline()]
 	var scars := scar_lines()
 	keep_scars()
 	for s: Array in scars:
@@ -111,6 +108,14 @@ func plan(least: int, most: int) -> void:
 		s.leans = rng.randf_range(0.004, 0.014)
 		slabs.append(s)
 	_todo = slabs.duplicate()
+
+
+# All of it, before it breaks (no hollows in it).
+func _outline() -> PackedVector2Array:
+	var whole := PackedVector2Array()
+	for i in 72:
+		whole.append(Vector2.from_angle(i * TAU / 72.0) * (radius + 0.05))
+	return whole
 
 
 ## The scars in this floor, newest first: [from, to] on it.

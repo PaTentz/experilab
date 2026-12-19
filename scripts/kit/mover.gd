@@ -43,6 +43,26 @@ func fall(f: CharacterBody3D, delta: float) -> void:
 		f.velocity.y -= gravity * delta
 
 
+## Which way it looks between its moves (radians), or NAN: at you.
+func faces(_f: CharacterBody3D) -> float:
+	return NAN
+
+
+## How fast it goes by itself, steadily, where you could send something ahead of it (a cut sent back: Sword). Zero: aim right at it.
+func runs_at(_f: CharacterBody3D) -> Vector3:
+	return Vector3.ZERO
+
+
+## Does this hit take it off where it holds on (a wall: WallMover)? Then it's open.
+func comes_off(_f: CharacterBody3D, _hit: HitInfo) -> bool:
+	return false
+
+
+## Knocked down: it drops from where it holds on. Seconds until it lies on the ground (0: it was on it).
+func knocked_off(_f: CharacterBody3D) -> float:
+	return 0.0
+
+
 ## Does a hit reach it where it is now? (Under the floor: only what shakes the floor, BurrowMover.)
 func lets_hit(_f: CharacterBody3D, _hit: HitInfo) -> bool:
 	return true

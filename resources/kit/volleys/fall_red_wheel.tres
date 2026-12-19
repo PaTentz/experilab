@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="VolleyDef" format=3]
 
-[ext_resource type="Resource" path="res://resources/kit/shots/fall_wheel.tres" id="x1"]
+[ext_resource type="Resource" path="res://resources/kit/shots/fall_red_wheel.tres" id="x1"]
 [ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="x2"]
 
 [resource]

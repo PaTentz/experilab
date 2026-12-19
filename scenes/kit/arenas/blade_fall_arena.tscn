@@ -22,6 +22,7 @@ size = Vector3(110, 260, 110)
 
 [node name="FallingFloor" type="Node3D" parent="."]
 script = ExtResource("3")
+radius = 12.5
 floor_look = ExtResource("4")
 wall_look = ExtResource("5")
 cut_in = "res://scenes/kit/arenas/blade_arena.tscn"

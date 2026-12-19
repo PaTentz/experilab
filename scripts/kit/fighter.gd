@@ -570,7 +570,11 @@ func _fight_update(delta: float) -> void:
 			return
 	if _leap.has("floor"):   # (in the air between two floors)
 		return
-	_turn_to_target(def.turn_speed, delta)
+	var faces := _mover.faces(self)
+	if is_nan(faces):
+		_turn_to_target(def.turn_speed, delta)
+	else:
+		_turn_round(faces, def.turn_speed, delta)
 	if _between_thoughts(delta):
 		return
 	_think_in = think_gap * (0.8 + 0.1 * (get_instance_id() % 5))   # (a little apart: not all on one tick)
@@ -700,7 +704,9 @@ func start_move(m: MoveDef) -> bool:
 		return false
 	var to: ArenaSpot = null
 	if m.spot >= 0:
-		to = arena.pick_spot(m.spot, global_position, m.spot_pick, self, rng, _right_far.bind(m) if m.spot_from_you > 0.0 or m.spot_within > 0.0 else can_reach) if arena != null else null
+		to = arena.pick_spot(m.spot, global_position, m.spot_pick, self, rng, _right_far.bind(m) if m.spot_from_you > 0.0 or m.spot_within > 0.0 or m.spot_from_last > 0.0 else can_reach) if arena != null else null
+		if to == null and m.spot_from_last > 0.0 and arena != null:   # (none that far off: the farthest there is)
+			to = arena.pick_spot(m.spot, _came_from(), "farthest", self, rng, can_reach)
 		if to == null:
 			return false
 	spot = to
@@ -1395,7 +1401,7 @@ func receive_hit(hit: HitInfo) -> HitResult:
 			notice()
 		return _catch_on_guard(hit)
 	var r := _land_hit(hit)
-	if def.opens_for > 0.0 and hit.has("sent well") and not _down and not health.is_dead:   # (a shot you sent back on time: the right answer too)
+	if def.opens_for > 0.0 and (hit.has("sent well") or _mover.comes_off(self, hit)) and not _down and not health.is_dead:   # (a shot you sent back on time: the right answer too)
 		_down_next = def.opens_for
 	if r != null:
 		hit_taken.emit(hit, r)
@@ -2273,6 +2279,7 @@ func knock_down(time: float) -> void:
 	if situation == &"dead" or situation == &"broken" or situation == &"held" or time <= 0.0:
 		return
 	cancel_move()
+	time += _mover.knocked_off(self)   # (off the wall: it lies open once it's down)
 	if feel != null:
 		feel.stop_twitch()
 	_down = true
@@ -2426,7 +2433,13 @@ func _right_far(a: ArenaSpot, m: MoveDef) -> bool:
 		var off := a.global_position.distance_to(target.global_position)
 		if off < m.spot_from_you or (m.spot_within > 0.0 and off > m.spot_within):
 			return false
-	return can_reach(a)
+	return a.global_position.distance_to(_came_from()) >= m.spot_from_last and can_reach(a)
+
+
+var came_from := Vector3.INF   ## where it leapt at you from, or fell from (until it leaps to a spot again)
+
+func _came_from() -> Vector3:
+	return came_from if came_from != Vector3.INF else global_position
 
 
 func can_reach(a: ArenaSpot) -> bool:
@@ -2446,8 +2459,24 @@ func leap(time: float, height := 3.0) -> void:
 		_on_spot.taken_by = null
 	_on_spot = spot
 	spot.taken_by = self
+	came_from = Vector3.INF
 	var h := leap_height(global_position, spot.global_position, height)   # (lower under a ceiling)
 	_leap = {"from": global_position, "to": spot.global_position, "t": 0.0, "time": maxf(time / maxf(attack_pace(), 0.05), 0.05), "h": maxf(h, 0.0)}
+
+
+## It comes down onto this spot in `time` seconds, whatever it was doing (WallMover).
+func drops_to(to: ArenaSpot, time: float, height: float) -> void:
+	if _on_spot != null:
+		_on_spot.taken_by = null
+	_on_spot = to
+	to.taken_by = self
+	came_from = global_position
+	_leap = {"from": global_position, "to": to.global_position, "t": 0.0, "time": time, "h": height}
+
+
+## How fast it goes by itself, steadily (Mover.runs_at): something sent at it goes there ahead of it.
+func runs_at() -> Vector3:
+	return _mover.runs_at(self) if _mover != null else Vector3.ZERO
 
 
 ## Called by a move's animation: it leaps at you, in an arc over `time` seconds, `height` metres

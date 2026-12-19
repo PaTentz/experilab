@@ -36,7 +36,7 @@ attack = 0.01
 [sub_resource type="Resource" id="r4"]
 script = ExtResource("x2")
 layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2"), SubResource("r3")])
-volume = 1.2
+volume = 1.5
 
 [sub_resource type="Resource" id="r5"]
 script = ExtResource("x1")
@@ -62,19 +62,20 @@ volume = 1
 
 [resource]
 script = ExtResource("x4")
-label = "cross"
+label = "red wheel"
 damage = 25.0
 tags = PackedStringArray("shot")
+flags = 6
 push = 8.0
-color = Color(0.72, 0.8, 0.95, 1)
-radius = 0.22
-long = 10.0
+color = Color(1, 0.05, 0.03, 1)
+radius = 0.4
+long = 12.0
 slant = 0.0
 body = ExtResource("x3")
-speed = 34.0
+speed = 53.0
 life = 4.0
-shape = 1
-draws = 0.9
+shape = 2
+draws = 0.2
 back_straight = true
 glow = true
 fire_sound = SubResource("r4")

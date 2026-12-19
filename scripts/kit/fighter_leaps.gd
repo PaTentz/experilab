@@ -79,7 +79,10 @@ static func at_you(f: Fighter, time: float, height: float) -> void:
 	var t := maxf(time / maxf(f.attack_pace(), 0.05), 0.05)
 	var from := f.global_position
 	var to := lands_at(f, t)
+	f.came_from = from
 	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	if f.move != null and f.move.leap_short > 0.0 and flat.length() > f.move.leap_short:
+		to -= flat.normalized() * f.move.leap_short
 	var face := atan2(-flat.x, -flat.z) if flat.length() > 0.1 else f.rotation.y
 	if f.def.turn_ease <= 0.0:
 		f.rotation.y = face

@@ -6,11 +6,12 @@ extends Marker3D
 ## where healing orbs can appear. Moves ask for spots ("leap to the nearest perch":
 ## MoveDef.spot); the arena lists them.
 
-enum Kind { START, SPAWN, PERCH, HOOK, COVER, DROP, ORB }
+enum Kind { START, SPAWN, PERCH, HOOK, COVER, DROP, ORB, LAND }
 
 ## What it is: START (you begin here, looking the way it faces), SPAWN (a fighter comes in
 ## here), PERCH (somewhere up it can leap to), HOOK (a good grapple point), COVER (somewhere
-## to hide), DROP (where things fall), ORB (where a healing orb can appear).
+## to hide), DROP (where things fall), ORB (where a healing orb can appear), LAND (where a fighter that lives on the wall comes
+## down when you knock it off: WallMover).
 @export var kind := Kind.PERCH:
 	set(v):
 		kind = v

@@ -49,6 +49,7 @@ can't be parried or blocked plays the danger cue on its tell, like an unblockabl
 | Shape | single, fan (spread), ring (tilt: flat, or standing up), cone (random inside it), sphere (every way), line (a row side by side), grid (a wall: across x rows), hoop (a circle flying at you); gaps (how many holes, how wide; a grid loses whole columns); layers (the same burst again, each slower: rings in rings); speed jitter |
 | Repeat | bursts in a row, time between, a turn each burst (spirals), aim again each burst or not, stops when its move is cut short |
 | With it | other volleys fired at the same moment |
+- **Cut after cut** (2026-12-20): `one_is` = one burst, any, is one of these volleys instead (the pale one among red); `leans` = each long shot at another slant.
 
 ## Ready-made
 
