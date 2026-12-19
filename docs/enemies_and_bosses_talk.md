@@ -1429,3 +1429,7 @@ at your landing 22, the swing back 20), red ones 50 (were 30). Of your 100: four
 where it lands, beats, then bursts), left open then: "i m still not sure about the wounds eh". **Still missing from phase 1's plan:** the line, the cage, the big cut, the ending (it cuts a circle in the floor and you fall), the wardrobe hall.
 **Claude's pick (nothing agreed):** the wounds and the line become one thing. A red tall slice that misses you leaves a slit along the floor and up the wall; about a second later the blade comes up through all of it, once.
 Then it's only a dark scar. The scars stay, and at the end the cut floor gives way: that's the fall into phase 2.
+**User:** "ARE YOU SURE THAT ONLY THESE ARE MISSING FROM PHASE 1?" No. Checked against the game, Claude's list had left out: **the cuts in shapes** (the user's own wish from the first day: "kinds of projectiles (maybe in shapes) that will
+be extremely SKILLFUL to parry/avoid/dodge"; only single straight cuts exist, flat and upright), **the rally** (agreed), it noticing that you always dash the same way (agreed), and its name (a placeholder).
+**Claude's pick (nothing agreed):** the shapes belong in phase 1, and the big cut is one of them: crossed = through a gap, a ring = through its middle, one as wide as the hall = up a wall. Drawn in the air first, only from far, so it can be
+read. The rally and the cage later (phases 2 and 3).
