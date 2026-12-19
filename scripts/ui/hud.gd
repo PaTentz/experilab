@@ -1071,15 +1071,16 @@ func _draw_panel(cv: CanvasItem, outline: Color) -> void:
 		if pips.is_empty():
 			continue
 		x -= 7.5   # (rectangles, filling left to right; x is their left edge)
+		var lit := WAITING_DIM if pips.size() > 2 and pips[2] else 1.0   # (dim: not yet, its cooldown)
 		for i in int(pips[1]):
 			var box := Rect2(Vector2(x, y - dash_box_height * 0.5), Vector2(dash_box_width, dash_box_height))
 			var fill := clampf(float(pips[0]) - float(i), 0.0, 1.0)
 			cv.draw_rect(box.grow(2.0), outline)
 			cv.draw_rect(box, Color(UiStyle.MOVE, 0.18))
 			if fill >= 1.0:
-				cv.draw_rect(box, UiStyle.MOVE)
+				cv.draw_rect(box, Color(UiStyle.MOVE, UiStyle.MOVE.a * lit))
 			elif fill > 0.0:
-				cv.draw_rect(Rect2(box.position, Vector2(box.size.x * fill, box.size.y)), Color(UiStyle.MOVE, 0.55))
+				cv.draw_rect(Rect2(box.position, Vector2(box.size.x * fill, box.size.y)), Color(UiStyle.MOVE, 0.55 * lit))
 			x += dash_box_width + dash_box_gap
 		x += 7.5 - dash_box_gap + 4.0
 	var belt: Item = player.items.current(Item.THROW) if player.items != null else null
@@ -1193,6 +1194,9 @@ func _draw_loadout(cv: CanvasItem, font: Font, at: Vector2, a: float) -> void:
 
 # ---------------------------------------------------------------- round the crosshair
 
+const WAITING_DIM := 0.4   ## how bright your dashes are while you can't dash again yet (Dash Cooldown)
+
+
 ## Your health as an arc on the crosshair's left (filling from the bottom) and your dash
 ## charges as dots on its right. Each side shows on its own for a moment when it changes
 ## (a dash shows the dots, a hit or a real heal the arc; the slow regen and dash refills
@@ -1211,7 +1215,7 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 	if player.dash == null:
 		return
 	var dmax: int = player.dash.max_charges()
-	var da := side.y * ring_opacity
+	var da := side.y * ring_opacity * (WAITING_DIM if player.dash.waiting() else 1.0)   # (dim: you can't dash again yet)
 	if da <= 0.0:
 		return
 	if not dashes_as_dots:   # (arc pieces round the right, the first charge lowest, filling upward like the health arc)

@@ -426,6 +426,7 @@ func _answered(player, at: Vector3, how: String, then: String) -> Dictionary:
 	var burned := -1.0
 	var tall_early := false   # (its light stood up right away)
 	var did := false
+	var acted := -1.0   # (when you did it: an answer too late would be no answer)
 	for i in 150:
 		if started < 0.0 and f._answer() != null:
 			f._answered = -1
@@ -455,7 +456,7 @@ func _answered(player, at: Vector3, how: String, then: String) -> Dictionary:
 						did = true
 						player.melee.punch()
 				"dash another way":
-					if t > 0.31:
+					if t > 0.31 and not player.dash.waiting():   # (as soon as its cooldown lets you)
 						did = true
 						player.dash.charges = 3.0
 						player.dash.start(player.velocity, Vector3.BACK)
@@ -470,6 +471,8 @@ func _answered(player, at: Vector3, how: String, then: String) -> Dictionary:
 						Input.action_press("jump")
 				"guard":
 					Input.action_press("aim")
+		if did and acted < 0.0:
+			acted = clock
 		clock += 1.0 / 60.0
 		await physics_frame
 		if started >= 0.0 and f.move == null and get_nodes_in_group("floor_stabs").is_empty():
@@ -484,7 +487,7 @@ func _answered(player, at: Vector3, how: String, then: String) -> Dictionary:
 	await _hitstop_over()
 	await _crowd_free([f])
 	await _frames(50)
-	return {"lost": lost, "started": snappedf(started, 0.01), "did": did, "blow": snappedf(blow, 0.01), "landed": snappedf(landed, 0.01), "burned": snappedf(burned, 0.01)}
+	return {"lost": lost, "started": snappedf(started, 0.01), "did": did, "acted": snappedf(acted, 0.01), "blow": snappedf(blow, 0.01), "landed": snappedf(landed, 0.01), "burned": snappedf(burned, 0.01)}
 
 
 ## Only the right answer hurts it: cuts you didn't earn scratch; a parry or a last-moment dodge of a red swing opens it, and the next cut

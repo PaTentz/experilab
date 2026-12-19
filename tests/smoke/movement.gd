@@ -249,6 +249,54 @@ func _ability_checks(player) -> void:
 	_check("abilities: a dash and a slam each send their own event (the slam its landing spot and size), and the move plays it on a friend's screen",
 		sent.size() == 2 and sent[0][0] == "dash" and sent[1][0] == "land" and (sent[1][1] as Array).size() == 2 and played, [sent, played])
 	await _slam_floor_checks(player)
+	await _dash_cooldown_checks(player)
+
+
+## Mashing the key: with three dashes ready, the next one only comes Dash Cooldown after the last ended. 0 = right away.
+func _dash_cooldown_checks(player) -> void:
+	var lab = root.get_node("Lab")
+	var dash = player.dash
+	lab.set_value("Dash", "dash_charges_max", 3)
+	var out := {}
+	for wait: float in [0.0, 0.4, 0.8]:
+		lab.set_value("Dash", "dash_cooldown", wait)
+		player.respawn()
+		await _frames(3)
+		dash.charges = 3.0
+		var tick := [0]
+		var at := []
+		var note := func() -> void: at.append(tick[0])
+		player.dashed.connect(note)
+		var dim := 0
+		for i in 130:
+			tick[0] = i
+			if i % 2 == 0:
+				Input.action_press("dash")
+			else:
+				Input.action_release("dash")
+			await physics_frame
+			dim += 1 if dash.waiting() and not player.is_dashing() else 0
+			if at.size() == 3:
+				break
+		Input.action_release("dash")
+		player.dashed.disconnect(note)
+		out[wait] = [at.size(), (at[1] - at[0]) / 60.0 if at.size() > 1 else -1.0, (at[2] - at[1]) / 60.0 if at.size() > 2 else -1.0, dim]
+	var right := func(wait: float) -> bool:
+		var want: float = dash.dash_time + wait
+		return out[wait][0] == 3 and out[wait][1] >= want - 0.001 and out[wait][1] < want + 0.07 and out[wait][2] >= want - 0.001 and out[wait][2] < want + 0.07
+	_check("dash cooldown: mash the key with three dashes ready and each waits for it after the last one ended (0, 0.4, 0.8 s); its marks are dim meanwhile",
+		right.call(0.0) and right.call(0.4) and right.call(0.8) and out[0.0][3] == 0 and out[0.4][3] > 20, out)
+	# A dash given back (a perfect dodge) is yours at once; a respawn forgets the wait.
+	dash.charges = 3.0
+	dash.start(Vector3.ZERO, Vector3.FORWARD)
+	var waits: bool = dash.waiting() and dash.charges_readout()[2]
+	dash.give_back()
+	var back: bool = not dash.waiting()
+	dash.start(Vector3.ZERO, Vector3.FORWARD)
+	player.respawn()
+	_check("dash cooldown: a dash given back by a perfect dodge can be used at once, and dying ends the wait", waits and back and not dash.waiting(), [waits, back, dash.waiting()])
+	lab.set_value("Dash", "dash_cooldown", null)
+	lab.set_value("Dash", "dash_charges_max", null)
 
 
 ## The floor breaks under a slam: bigger from higher up, in the floor's own colour, gone after a while; its switches.
@@ -348,6 +396,7 @@ func _mt_charges(p) -> float:
 
 func _mt_set_charges(p, v: float) -> void:
 	p.dash.charges = v
+	p.dash._wait = 0.0   # (and no dash before this one to wait for)
 
 
 func _mt_slamming(p) -> bool:
@@ -717,7 +766,7 @@ func _move_trace_checks(player) -> void:
 	var high := Vector3(700, 7.0, 700)
 	var traces := {}
 	# Dash: on the ground forward, twice in a row (both charges), then recharging.
-	traces["dash_ground_twice"] = await _mt_run(p, spot, 110, [[0, "press", "move_forward"], [5, "press", "dash"], [7, "release", "dash"], [20, "press", "dash"], [22, "release", "dash"], [26, "press", "dash"], [28, "release", "dash"]])
+	traces["dash_ground_twice"] = await _mt_run(p, spot, 110, [[0, "press", "move_forward"], [5, "press", "dash"], [7, "release", "dash"], [20, "press", "dash"], [22, "release", "dash"], [40, "press", "dash"], [42, "release", "dash"]])   # (the one at 20 is in the cooldown: nothing)
 	# Dash with no keys held: straight ahead. And sideways.
 	traces["dash_still"] = await _mt_run(p, spot, 40, [[3, "press", "dash"], [5, "release", "dash"]])
 	traces["dash_strafe"] = await _mt_run(p, spot, 40, [[0, "press", "move_left"], [3, "press", "dash"], [5, "release", "dash"]])

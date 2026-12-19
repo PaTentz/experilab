@@ -12,6 +12,7 @@ extends Ability
 @export var dash_exit_speed := 15.0   ## the speed you keep when a dash ends, in m/s
 @export var dash_charges_max := 2   ## how many dashes you can do in a row before waiting
 @export var dash_recharge := 1.2   ## seconds for one dash to come back
+@export_range(0.0, 3.0, 0.05, "or_greater", "suffix:s") var dash_cooldown := 0.4   ## after a dash ends, seconds until you can dash again, however many dashes you have left. More = no dashing again and again, each one has to count; 0 = all of them right after each other
 @export_range(0.0, 40.0, 0.5) var dash_add_speed := 8.0   ## a dash is always at least this much faster than you were already going (m/s), so it never slows you down. More = a bigger burst when you're fast, 0 = it only keeps up with you
 @export_range(0.0, 1.0, 0.05) var dash_keep := 0.3   ## how much of the dash you keep when it ends: 0 = back to the speed you came with (or dash_exit_speed), 1 = you fly on at full dash_speed. It never takes you past dash_speed, and the ground slows you down again as always
 @export_range(0.0, 1.0, 0.05) var dash_keep_rise := 1.0   ## dashing on the way up: how much of that rise you get back when the dash ends. 1 = the jump goes on as if you never stopped, 0 = the dash ends your jump
@@ -45,6 +46,7 @@ var _pitch := 0.0          ## how far up (+) or down (-) it goes, in radians (da
 var _since := 99.0         ## game seconds since the last dash started (perfect dodge window)
 var _refunded := false     ## one refund per dash, however many hits it slips
 var _iframes := 0.0
+var _wait := 0.0           ## game seconds until you may dash again (dash_cooldown, from the end of the last one)
 
 
 func _init() -> void:
@@ -68,8 +70,9 @@ func since_start() -> float:
 	return _since
 
 
-## One dash back at once (a perfect dodge, a kill with the dash slash).
+## One dash back at once (a perfect dodge, a kill with the dash slash): you can use it as soon as this one ends.
 func give_back() -> void:
+	_wait = 0.0
 	charges = minf(charges + 1.0, float(max_charges()))
 
 
@@ -91,8 +94,14 @@ func net_flags() -> int:
 	return RemotePlayer.F_DASH if active() else 0
 
 
+## (the third: still waiting for the next one, shown dim)
 func charges_readout() -> Array:
-	return [charges, max_charges()]
+	return [charges, max_charges(), waiting()]
+
+
+## The cooldown after a dash isn't over yet (while it goes on too).
+func waiting() -> bool:
+	return _wait > 0.0
 
 
 func max_charges() -> int:
@@ -105,6 +114,7 @@ func recharge_time() -> float:
 
 func tick(delta: float, _on_floor: bool) -> void:
 	_iframes = maxf(_iframes - delta, 0.0)
+	_wait = maxf(_wait - delta, 0.0)
 	_since += delta
 	charges = minf(charges + delta / recharge_time(), float(max_charges()))
 
@@ -116,7 +126,7 @@ func frame(delta: float) -> void:
 func try_start(_on_floor: bool, hvel: Vector3, wish: Vector3) -> void:
 	var pressed := Input.is_action_just_pressed("dash") \
 		or (not player.sprint_mode and InputMap.has_action("sprint") and Input.is_action_just_pressed("sprint"))
-	if not pressed or charges < 1.0 or active() or player.is_using_item():
+	if not pressed or charges < 1.0 or active() or waiting() or player.is_using_item():
 		return
 	if player.grapple.hauling() and player.grapple.friend_mode != "drag":   # a friend hangs on your rope: the dash throws them instead
 		player.grapple.fling()
@@ -124,6 +134,7 @@ func try_start(_on_floor: bool, hvel: Vector3, wish: Vector3) -> void:
 		return
 	if player.grapple.is_pulling() and player.grapple.rope_dash:   # on the rope: a burst along the swing, rope stays on
 		charges -= 1.0
+		_wait = dash_cooldown
 		player.grapple.do_rope_dash()
 		flash = 1.0
 		player.dashed.emit()
@@ -138,6 +149,7 @@ func start(hvel: Vector3, wish: Vector3) -> void:
 	player.grapple.release()
 	charges -= 1.0
 	_timer = dash_time
+	_wait = dash_time + dash_cooldown if dash_cooldown > 0.0 else 0.0
 	pre_dash_speed = hvel.length()
 	player.wallrun.stop()
 	if wish != Vector3.ZERO:
@@ -226,6 +238,7 @@ func cancel() -> void:
 
 func reset() -> void:
 	_since = 99.0
+	_wait = 0.0
 	_timer = 0.0   # a dash in progress doesn't carry over the respawn
 
 

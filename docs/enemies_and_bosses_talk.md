@@ -1379,3 +1379,7 @@ strings, blade to blade". What it lacked is a reason to feel different.
 goes deep, but it's nothing but blade, so it parries almost everything from in front; and each of its hits takes about half your health. So it's a duel: it swings, you parry, you swing back, it
 parries, faster each time, until one of you misses (the rally, blade to blade). The room is small only so nobody can leave. Near to the user's own one-shot switch. Phase 1 and 2 stay.
 Open: where you start again after dying there (dying in two hits after two whole phases).
+
+**User (2026-12-19), on the dash:** "we need to have some dash cooldown (so that you cannot spam it.) put one ins dev settings". **Built:** Lab > Movement > Dash >
+Dash Cooldown, 0.4 s from the end of a dash (0 = as before). Counts for every boss: at the user's numbers the first boss's answer to a dash can still be dashed
+out of up to 0.5 s; from 0.6 s only a parry is left (measured 2026-12-19).
