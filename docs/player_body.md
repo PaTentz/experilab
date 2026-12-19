@@ -23,6 +23,8 @@ versions.
 the weapons, the left hand, maybe feet? i dont know.. )"
 
 - The right arm holds the sword and the pistol. The left arm punches, tears the heart out and holds the hook's launcher; the rest of the time it's off the screen.
+- The sword is held in a reverse grip: thumb at the end of the handle, the blade out by the little finger, trailing behind (the user, 2026-12-19, with a picture: "i also want a setting to
+  change the hand grip for the sword. because the way i had imagined it is that you hold it that way"). Lab > Weapons > Sword > In your hands > Hand Grip: reverse / normal.
 - Legs, boots and belly: when you look down, and out in front of you in a slide. They run, jump, dash, slam and crouch with you.
 - Lab > Camera & controls > Your body: Arms, Legs, Legs In Slide. Arms off = as before (no hand on the sword, the block arm punches). Only a look: nothing is solid, nothing moves differently.
 - The other weapons have no arm yet. To give one: a HandHold marker named "Hand" in its scene, where the grip is (pose, size; `scripts/player/body/hand_hold.gd`; copy the pistol's).

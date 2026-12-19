@@ -161,7 +161,7 @@ func stats_of(slot: int) -> BladeStats:
 	return _stats[slot]
 
 
-## A pose as it's drawn: the grip turns the blade in your fist (reverse, tilt), then the whole
+## A pose as it's drawn: the grip turns the blade in your fist (flipped, tilt), then the whole
 ## sword moves, turns round the middle of the screen and grows (In your hands). Camera space.
 ## roll: how far the blade is turned on its own length (so a tilted blade's edge still leads: _edge_roll).
 ## on_line: 0..1, how far into a slash on its screen line: there the grip's turns and View Roll fade out
@@ -181,7 +181,7 @@ func shown(xf: Transform3D, roll := 0.0, on_line := 0.0) -> Transform3D:
 	return out
 
 
-## How the blade sits in your fist (Reverse Grip, Grip Tilt), in the pose's own space.
+## How the blade sits in your fist (Flip The Sword, Grip Tilt), in the pose's own space.
 func _grip(with_turn := true) -> Basis:
 	var grip := Basis()
 	if st.reverse_grip:   # the blade out of the bottom of the fist: flipped round the edge's line, so the edge still leads
@@ -220,7 +220,10 @@ func _edge_roll(prev: Transform3D, now: Transform3D, delta: float) -> float:
 
 ## (Your arm: PlayerBody) where the hand is on the handle.
 func hand_hold() -> HandHold:
-	return _pivot.get_node_or_null("Hand") as HandHold if _pivot != null else null
+	var hold := _pivot.get_node_or_null("Hand") as HandHold if _pivot != null else null
+	if hold != null:
+		hold.reverse = st.hand_grip == 1
+	return hold
 
 
 ## (Player) Paused (the Lab open), it still draws its pose, so a pose or hold knob shows at once;

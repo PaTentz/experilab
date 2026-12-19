@@ -425,6 +425,7 @@ const NAMES := {
 	},
 	"Sword": {
 		"enabled": "Sword",
+		"reverse_grip": "Flip The Sword",
 		"damage": "Slash Damage",
 		"combo_window": "Combo Time",
 		"arc": "Slash Width",

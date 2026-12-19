@@ -612,7 +612,7 @@ func _sword_checks(player) -> void:
 	sw.st.view_right = 0.1; sw.st.view_size = 1.5
 	var placed: Transform3D = sw.shown(pose_xf)
 	sw.st.view_right = 0.0; sw.st.view_size = 1.0
-	_check("sword: Reverse Grip turns the blade back along your arm, edge still leading; View Right / Size move and grow it",
+	_check("sword: Flip The Sword turns the blade end for end, edge still leading; View Right / Size move and grow it",
 		as_posed == pose_xf and rev.basis.y.is_equal_approx(Vector3.DOWN) and rev.basis.x.is_equal_approx(Vector3.RIGHT) \
 		and placed.origin.is_equal_approx(pose_xf.origin + Vector3(0.1, 0, 0)) and is_equal_approx(placed.basis.y.length(), 1.5), [rev.basis, placed])
 	_check("sword: Blade Turn 180 puts the edge where the back was (the blade still points the same way); Grip Lean 90 leans it toward you",

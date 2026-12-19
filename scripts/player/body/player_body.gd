@@ -66,6 +66,8 @@ func _hold_hook(delta: float) -> void:
 func _reach(arm: BodyArm, hold: HandHold, squeeze: float, delta: float) -> void:
 	var flat := Transform3D(Basis.from_scale(Vector3(1.0 / squeeze, 1.0 / squeeze, 1.0)), Vector3.ZERO)   # (out of its own field of view)
 	var at := flat * global_transform.affine_inverse() * hold.global_transform
+	if hold.reverse:
+		at.basis = at.basis * Basis(Vector3.UP, PI)
 	arm.reach(at, hold.pose, hold.size * at.basis.x.length(), hold.turns, squeeze, delta)
 
 

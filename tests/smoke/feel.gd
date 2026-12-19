@@ -1246,6 +1246,18 @@ func _your_body_checks(player) -> void:
 		var by = player.held_handler()
 		held[id] = [body.weapon_arm.visible, off_by.call(body.weapon_arm, by.hand_hold(), by.view_squeeze())]
 	_check("your body: his hand is on the pistol's and the sword's grip", held.values().all(func(h: Array) -> bool: return h[0] and h[1] < 0.02), held)
+	# Hand Grip: only the hand turns round, the sword stays where it is.
+	var sw = player.sword
+	var kept: int = sw.st.hand_grip
+	var grips := {}
+	for g: int in [0, 1]:
+		sw.st.hand_grip = g
+		body._process(0.016)
+		var hand: Node3D = body.weapon_arm.hands.get_node("Round")
+		grips[g] = [snappedf(hand.global_basis.x.normalized().dot(sw._pivot.global_basis.y.normalized()), 0.01), off_by.call(body.weapon_arm, sw.hand_hold(), 1.0), sw._pivot.transform]
+	sw.st.hand_grip = kept
+	_check("your body: Hand Grip reverse (how it starts) has the thumb at the handle's end, normal has it by the blade; the sword doesn't move",
+		kept == 1 and grips[0][0] > 0.95 and grips[1][0] < -0.95 and grips[0][1] < 0.02 and grips[1][1] < 0.02 and grips[0][2] == grips[1][2], grips)
 	# In a cut it stays on the handle, wherever the sword goes.
 	player.sword.slash()
 	var worst := 0.0
