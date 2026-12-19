@@ -1507,3 +1507,5 @@ until the bottom: phase 3. What opens it stays as in phase 1. To build first: on
 Its red cuts split the piece you stand on. In the last session 47 of the user's 52 perfect guards were of flying cuts. Worst thing: a boss that keeps away can turn into waiting and running after it.
 **User:** "he gets more ranged as we said, but less melee". **So in phase 2: mostly ranged, and some melee, less than in phase 1.**
 **Claude's proposal for the melee (nothing agreed):** now and then it comes over to your piece itself, two or three swings, and leaps away again; about one attack in four. Parry there opens it as in phase 1.
+**User:** "i dont want him to come close, it has to be me that goes to him". **Decided: in phase 2 it never comes to you; you go to it.** (Its trips to your piece, above, are out.)
+**Claude's proposal (nothing agreed):** its blade is only for when you get to it: it stands its ground for a swing or two, then leaps to another piece. Parry there opens it, as does a cut sent back. The first test: the fall, with it across the gaps, using only the flying cuts it already has.
