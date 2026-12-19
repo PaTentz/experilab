@@ -549,6 +549,17 @@ LooseFloor: `plan()` cuts the circle into pieces along the scars in it (CutSlit,
 `floor_look`) and shows the pieces and the shaft; `break_up()` lets them go from where it came down outwards. The pieces' points are in world places, so the stone's pattern stays where it was (`rides`). Scars on the wall stay.
 Anything that kills this boss and waits for the win has to give it about 6 seconds. Test `bladeending`.
 
+## 5p. Its hall, and its way in (2026-12-19)
+A boss can come in by itself instead of the 3-2-1, and its hall can keep the cuts it leaves.
+- **Its way in** (`FighterDef.way_in`, a `WayInDef`; `WayIn` plays it): two cuts of light from behind the wall, the stone between them bursts in, it stands in the light, leaps to its place, and the fight is on. 3 s the first time, 1 s after a death.
+  You can move all the time; until it's in, nothing hurts it. It finds the wall behind its SPAWN spot, straight out from the middle of the arena. It starts once the loading screen is gone. Stand where it lands and it lands short of you. No wall there, or
+  switched off: the usual 3-2-1. `Run` starts it and holds the one clock (`warmup_left`); `finish()` puts it in its place at any time. Two poses: `in_stand`, `in_leap`.
+- **The wall that keeps its cuts** (`WallCuts`, a node in a round arena): every long flying cut (`ShotDef.long`) of its that meets the wall stays in it as a thin gap with pale, still light, from try to try and from day to day (in the arena's record). 40 at
+  most, then the oldest closes. The OmniLight3Ds under the node are the hall's light: more cuts near one make it brighter, up to a limit. A light from your side falls only on the boss, so it stays the palest thing in the dark.
+- **Bodies in the dark** (`HangingBodies`): one at each Marker3D under it. They do nothing. `worn.res` is made by `tools/bodies/worn_body.gd` from the boss's own body.
+- After a death a fight's place gets its own light back (`Run._on_kit_retried`): before, every boss's place lost it with the first death.
+- Lab: Enemies › The Blade › Way in, and › Hall.
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

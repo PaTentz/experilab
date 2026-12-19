@@ -1485,3 +1485,8 @@ open 24 of 148 s; outside of that it attacks as often as then (1.15 a second, wa
 **Claude's view (nothing agreed):** leave it: phase 1 is played again after every death in phase 2, so it should get easier as you learn it; the hard part belongs in phases 2 and 3. If it has to be harder: its health (60 to 90), not more damage.
 **User:** "ok are we done then with phase 1? or is there anything else?" Checked against the whole plan: the fight is done (its numbers stay as they are). Left: the real hall, how the fight starts, its name. The rally and the cage wait for the later phases (decided).
 **Claude's proposal for the hall now (nothing agreed):** black and sealed; it cuts its way in through the wall, no 3-2-1 (about 3 s, 1 s after a death); its cuts in the walls let in a little pale light and stay from try to try, up to a limit; a few bodies high up in the dark.
+**User, on that proposal:** "Yes, build it"
+**Built (2026-12-19):** the hall and its way in, as proposed (`docs/boss_kit.md`, 5p). Claude's own choices in it, not asked for: the hole is leaf-shaped and 13 m high (from where you stand 9 m looked tiny); 40 cuts stay at most, also when the game is closed;
+a light that falls only on the boss, so it stays pale in the dark; seven bodies; you can already move while it comes in. The stones, sounds and light are Claude's too. Its numbers and its name are as they were.
+**Found while building:** after every death the hall had lost its own dark light and was bluer and brighter (every boss fight on this kit). It keeps it now.
+**Left of phase 1:** its name, once the user has seen it come in.

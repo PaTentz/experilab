@@ -22,10 +22,11 @@
 [ext_resource type="Resource" path="res://resources/kit/blade/slip.tres" id="x20"]
 [ext_resource type="Resource" path="res://resources/kit/volleys/blade_back.tres" id="x21"]
 [ext_resource type="Resource" path="res://resources/kit/blade/ending.tres" id="x22"]
-[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x23"]
+[ext_resource type="Resource" path="res://resources/kit/blade/way_in.tres" id="x23"]
+[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x24"]
 
 [resource]
-script = ExtResource("x23")
+script = ExtResource("x24")
 title = "The Blade"
 tier = 3
 max_health = 60.0
@@ -64,4 +65,5 @@ joins_pack = false
 answers_habits = true
 dash_habit_after = 3
 last_act = ExtResource("x22")
+way_in = ExtResource("x23")
 spread = 0.0

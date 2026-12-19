@@ -123,18 +123,22 @@ func _blade_door_checks() -> void:
 		var there: bool = went and run.mode == 29 and run.trip and ar != null and ar.has_boss() and ar.all_fighters().size() == 1
 		await _frames(10)
 		var no_door: bool = get_nodes_in_group("portals").is_empty()
-		# The 3-2-1: what you hold is what you see, and nothing else (user: "when the boss fucking loads i load with the AR, WHICH IS
+		# While it comes in, and with your hands held as in any other boss's 3-2-1: what you hold is what you see, and nothing else (user: "when the boss fucking loads i load with the AR, WHICH IS
 		# DISABLED FROM THE GAME"). It moves with your view like in the fight.
 		var me = get_first_node_in_group("player")
-		var seen := [run.state == run.State.WARMUP, me.controls_locked, me.arsenal.weapon == bring,
+		var seen := [run.state == run.State.WARMUP, run.way_in != null and not me.controls_locked]
+		me.controls_locked = true
+		await _frames(2)
+		seen.append_array([me.arsenal.weapon == bring,
 			me.gun.view.is_visible_in_tree() == me.gun.in_hand(), me.sword._pivot.is_visible_in_tree() == me.sword.in_hand(),
-			me.gun.view.shown() == null or me.gun.view.shown() == me.gun.view._models[me.arsenal.weapon]]
+			me.gun.view.shown() == null or me.gun.view.shown() == me.gun.view._models[me.arsenal.weapon]])
 		var shown_at: Transform3D = me.sword._pivot.transform if win else me.gun.view.transform
 		for i in 6:
 			me.turn(0.15, 0.0)
 			await process_frame
 		seen.append(not (me.sword._pivot.transform if win else me.gun.view.transform).is_equal_approx(shown_at))
-		_check("vertigo: in THE BLADE's 3-2-1 you see %s in your hands, and it moves with your view" % W.title_of(bring), not seen.has(false), seen)
+		me.controls_locked = false
+		_check("vertigo: before THE BLADE's fight starts you see %s in your hands, and it moves with your view" % W.title_of(bring), not seen.has(false), seen)
 		await _countdown_over()
 		var held_in: int = me.arsenal.weapon
 		var in_hand: bool = me.held_handler() != null and me.held_handler().in_hand()

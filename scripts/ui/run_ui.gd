@@ -32,7 +32,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if _run == null or _run.state != Run.State.WARMUP:
+	if _run == null or _run.state != Run.State.WARMUP or _run.way_in != null:   # (its boss comes in instead of a 3-2-1)
 		return
 	var font := get_theme_default_font()
 	var cx := size.x * 0.5

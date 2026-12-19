@@ -518,6 +518,8 @@ func _physics_process(delta: float) -> void:
 			piece.receive_hit(HitInfo.make(damage if yours else Combat.on_enemy(damage), velocity.normalized(), _killer(), 0, def.tags))   # (theirs: counted in your health)
 		if is_instance_valid(_slit):
 			_slit.land(self, hit)
+		if def.long > 0.0 and not yours:   # (a hall that keeps the cuts)
+			WallCuts.mark(self, hit)
 		_end(hit["position"], hit["normal"], true)
 		return
 	global_position = to

@@ -1858,3 +1858,173 @@ func _ending_checks() -> void:
 	_check("the blade's ending: switched off it just dies, and that's the win", not out["switched off"]["acted"] and out["switched off"]["won"], out["switched off"])
 	_check("the blade's ending: the next try has its floor again, and you're as you were", after.all(func(r: Array) -> bool: return r.all(func(x: bool) -> bool: return x)), after)
 	await _mode_back()
+
+
+## Its hall (WayIn, WallCuts): no 3-2-1, it cuts its way in through the wall while you can already move; its flying cuts stay in the wall from try
+## to try; a retry has the hall's own light again.
+func _hall_checks() -> void:
+	await _switch_mode(29, 1)
+	await _until(func() -> bool:
+		var r = get_first_node_in_group("run")
+		return r != null and r.fight != null and is_instance_valid(r.fight) and r.way_in != null, 300)
+	var run = get_first_node_in_group("run")
+	var player = get_first_node_in_group("player")
+	var first = await _way_in_seen(run, player)
+	_check("the blade: no 3-2-1: it cuts its way in through the wall, about 3 s the first time; you can move meanwhile", first["came"] and first["free"] and first["moved"] > 2.0 and first["no count"] and absf(first["took"] - 3.0) < 0.15, first)
+	_check("the blade: until it's in it's behind the wall, then in the hole, and nothing hurts it; then it stands in its place and fights", first["behind"] and first["in the hole"] and first["whole"] and first["at its place"] < 0.6 and first["fights"], first)
+	# its flying cuts stay in the wall
+	var ar = run.fight
+	var f = ar.all_fighters()[0]
+	var w = ar.get_node("WallCuts")
+	w.list().clear()
+	w._again()
+	await _frames(150)   # (an earlier section's light in it goes first)
+	f.brain_on = false
+	f.cancel_move()
+	player.invulnerable = true
+	var light_closed: float = w.lamps().map(func(l) -> float: return l.light_energy).max()
+	_put(player, ar.global_position + Vector3(0, 0.1, 6))
+	_put(f, ar.global_position + Vector3(0, 0.1, -8))
+	await _frames(5)
+	f.force_move(&"cut")
+	await _until(func() -> bool: return not get_nodes_in_group("kit_shots").is_empty(), 200)
+	_put(player, ar.global_position + Vector3(20, 0.1, 6))   # (you're out of its way)
+	await _until(func() -> bool: return not w.list().is_empty(), 300)
+	var own: Array = w.list().duplicate(true)
+	f.brain_on = false
+	f.cancel_move()
+	_check("the blade: a flying cut that gets past you stays in the wall where it hit", own.size() == 1 and w._shown.size() == 1 and absf(angle_difference(own[0][0], 0.0)) < 0.5 and absf(own[0][2]) > 0.5 if not own.is_empty() else false, own)
+	for i in 50:
+		var a: float = i * 0.31
+		w.add(ar.global_position + Vector3(sin(a) * 31.5, 4.0, cos(a) * 31.5), Vector3.UP * 3.0)
+	await _frames(150)
+	var light_open: float = w.lamps().map(func(l) -> float: return l.light_energy).max()
+	var kept: Array = w.list().duplicate(true)
+	var low: bool = kept.all(func(c) -> bool: return c[1] - absf(c[3]) > -8.0)
+	_check("the blade: only so many stay (the oldest closes), and they light the hall, up to a limit", kept.size() == w.cuts_kept and w._shown.size() == kept.size() and not kept.has(own[0] if not own.is_empty() else null) and low
+		and light_open > light_closed + 1.0 and light_open <= w.light_when_closed + w.light_from_cuts + 0.01, [kept.size(), w._shown.size(), light_closed, light_open])
+	# a death, and again
+	var skies = root.get_node("Skies")
+	var sky_was := [skies.active(), skies._cur.get("ambient_color"), skies._cur.get("ambient_energy")]
+	ar._on_player_died()
+	await _frames(5)
+	ar.retry()
+	player = get_first_node_in_group("player")
+	var again = await _way_in_seen(run, player)
+	_check("the blade: after a death it comes in again, in about 1 s", again["came"] and again["free"] and again["no count"] and absf(again["took"] - 1.0) < 0.15 and again["in the hole"] and again["whole"] and again["at its place"] < 0.6 and again["fights"], again)
+	ar = run.fight
+	w = ar.get_node("WallCuts")
+	_check("the blade: the cuts in the wall are still there on the next try", w.list() == kept and w._shown.size() == kept.size(), [w.list().size(), w._shown.size()])
+	ar.all_fighters()[0].brain_on = false
+	await _frames(180)
+	var sky_now := [skies.active(), skies._cur.get("ambient_color"), skies._cur.get("ambient_energy")]
+	_check("a boss's place has its own light again after a death", sky_was[0] and sky_now[0] and (sky_was[1] as Color).is_equal_approx(sky_now[1]) and absf(sky_was[2] - sky_now[2]) < 0.02, [sky_was, sky_now])
+	# you stand where it lands
+	ar._on_player_died()
+	await _frames(5)
+	ar.retry()
+	ar = run.fight
+	player.invulnerable = true
+	for i in 100:
+		if run.way_in == null:
+			break
+		_put(player, ar.global_position + Vector3(0.5, 0.1, -16))
+		await physics_frame
+	f = ar.all_fighters()[0]
+	var gap := Vector2(f.global_position.x - player.global_position.x, f.global_position.z - player.global_position.z).length()
+	var mid := Vector2(f.global_position.x - ar.global_position.x, f.global_position.z - ar.global_position.z).length()
+	_check("the blade: stand where it comes down and it lands short of you, inside the hall", gap >= 5.0 and mid < 31.0, [gap, mid])
+	# switched off: as any other boss
+	var lab = root.get_node("Lab")   # (as you do it: its value is on the next try's boss too)
+	var title: String = ar.all_fighters()[0].def.title
+	var way := title + ": way in"
+	lab.set_value(way, "on", false)
+	w = ar.get_node("WallCuts")
+	w.on = false
+	var none: bool = w._shown.is_empty()
+	w.add(ar.global_position + Vector3(0, 4, 31.5), Vector3.UP * 3.0)
+	none = none and w._shown.is_empty() and w.list().size() == kept.size()
+	w.on = true
+	var back: bool = w._shown.size() == kept.size()
+	f = ar.all_fighters()[0]   # (not the one before: that try is gone)
+	run.start_warmup()
+	var usual := [run.way_in == null, player.controls_locked]
+	await _countdown_over()
+	ar._on_player_died()
+	await _frames(5)
+	ar.retry()
+	await physics_frame
+	usual.append_array([run.state == run.State.FIGHT, run.way_in == null, run.fight.all_fighters()[0].visible])
+	lab.set_value(way, "on", null)
+	_check("the blade: its way in switched off is the usual 3-2-1, and straight in after a death; the cuts in the wall have their own switch", none and back and not usual.has(false), [none, back, usual])
+	w = run.fight.get_node("WallCuts")
+	w.list().clear()
+	# the game closed and opened again: they're in the file of your tries
+	var FA = load("res://scripts/kit/fight_arena.gd")
+	var records_was: Dictionary = FA.records
+	var loaded_was: bool = FA._records_loaded
+	FA.records_path = "user://test_wall_cuts.json"
+	FA.records = {}
+	FA._records_loaded = true
+	w = run.fight.get_node("WallCuts")
+	await _until(func() -> bool: return w._ready_now, 30)
+	w._again()
+	for i in 3:
+		w.add(run.fight.global_position + Vector3(sin(i + 1.0) * 31.5, 4.0, cos(i + 1.0) * 31.5), Vector3(0, 3, 0), i)
+	var put: Array = w.list().duplicate(true)
+	FA._save_records()
+	FA.records = {}
+	FA._records_loaded = false
+	w._again()
+	var read: Array = w.list()
+	var same: bool = put.size() == 3 and read.size() == 3 and w._shown.size() == 3
+	for i in mini(put.size(), read.size()):
+		for k in 5:
+			same = same and absf(float(put[i][k]) - float(read[i][k])) < 0.001
+	DirAccess.remove_absolute(FA.records_path)
+	FA.records_path = FA.RECORDS_PATH
+	FA.records = records_was
+	FA._records_loaded = loaded_was
+	w._again()
+	_check("the blade: the cuts in the wall are still there after the game was closed", same, [put, read])
+	var homes := [lab.path_of(way, "time_first_try"), lab.path_of(title + ": hall", "cuts_kept")]
+	_check("the blade: its way in and its hall are in the Lab, under it", homes == ["Enemies  ›  %s  ›  Way in  ›  time_first_try" % title, "Enemies  ›  %s  ›  Hall  ›  cuts_kept" % title], homes)
+	await _mode_back()
+
+
+func _way_in_seen(run, player) -> Dictionary:
+	var out := {"came": run.way_in != null and run.state == run.State.WARMUP, "free": not player.controls_locked, "no count": true, "behind": false, "in the hole": false, "whole": true}
+	if not out["came"]:
+		return out
+	var f = run.fight.all_fighters()[0]
+	var place: Vector3 = run.fight.spots(1)[0].global_position
+	var combat = load("res://scripts/combat/combat.gd")
+	var mid: Vector3 = run.fight.global_position
+	player.invulnerable = true
+	out["behind"] = not f.visible and f.global_position.distance_to(mid) > 34.0
+	var counts := []
+	var seen := func(n: int) -> void: counts.append(n)
+	run.countdown_tick.connect(seen)
+	var health: float = f.health.health
+	var from: Vector3 = player.global_position
+	var left0: float = run.warmup_left
+	var ticks := 0
+	Input.action_press("move_forward")
+	while run.state == run.State.WARMUP and ticks < 400:
+		if f.visible and not out["in the hole"]:
+			out["in the hole"] = f.global_position.distance_to(mid) > 28.0 and f.global_position.y > mid.y + 1.0
+		out["whole"] = out["whole"] and not combat.can_hurt(f)   # (what every hit of yours asks)
+		ticks += 1
+		if ticks == 30:
+			Input.action_release("move_forward")
+		await physics_frame
+	Input.action_release("move_forward")
+	run.countdown_tick.disconnect(seen)
+	out["moved"] = snappedf(player.global_position.distance_to(from), 0.1)
+	out["took"] = snappedf(ticks / 60.0, 0.01)
+	out["asked for"] = left0
+	out["no count"] = counts.is_empty()
+	out["whole"] = out["whole"] and is_equal_approx(f.health.health, health) and combat.can_hurt(f)
+	out["at its place"] = snappedf(Vector2(f.global_position.x - place.x, f.global_position.z - place.z).length(), 0.01)
+	out["fights"] = f.visible and f.brain_on and f.is_physics_processing()
+	return out

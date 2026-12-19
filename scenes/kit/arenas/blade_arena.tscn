@@ -7,6 +7,9 @@
 [ext_resource type="Script" path="res://scripts/kit/loose_floor.gd" id="5"]
 [ext_resource type="Resource" path="res://resources/surfaces/blade_room_floor.tres" id="6"]
 [ext_resource type="Resource" path="res://resources/surfaces/blade_room_wall.tres" id="7"]
+[ext_resource type="Script" path="res://scripts/kit/wall_cuts.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/kit/hanging_bodies.gd" id="9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/worn.res" id="10"]
 
 [node name="BladeArena" type="Node3D"]
 script = ExtResource("1")
@@ -23,6 +26,70 @@ size = Vector3(80, 455, 80)
 script = ExtResource("5")
 floor_look = ExtResource("6")
 wall_look = ExtResource("7")
+
+[node name="WallCuts" type="Node3D" parent="."]
+script = ExtResource("8")
+
+[node name="Lamp1" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.50, 7.5, 23.38)
+light_color = Color(0.7, 0.79, 0.95, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Lamp2" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.00, 7.5, 0.00)
+light_color = Color(0.7, 0.79, 0.95, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Lamp3" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.50, 7.5, -23.38)
+light_color = Color(0.7, 0.79, 0.95, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Lamp4" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.50, 7.5, -23.38)
+light_color = Color(0.7, 0.79, 0.95, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Lamp5" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.00, 7.5, -0.00)
+light_color = Color(0.7, 0.79, 0.95, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Lamp6" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.50, 7.5, 23.38)
+light_color = Color(0.7, 0.79, 0.95, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Bodies" type="Node3D" parent="."]
+script = ExtResource("9")
+body = ExtResource("10")
+
+[node name="Body1" type="Marker3D" parent="Bodies"]
+transform = Transform3D(0.8810, 0, 0.7392, 0, 1.15, 0, -0.7392, 0, 0.8810, -5.49, 18.6, -11.78)
+
+[node name="Body2" type="Marker3D" parent="Bodies"]
+transform = Transform3D(-0.9093, 0, 0.5250, 0, 1.05, 0, -0.525, 0, -0.9093, 10.50, 16.8, -18.19)
+
+[node name="Body3" type="Marker3D" parent="Bodies"]
+transform = Transform3D(0.4104, 0, -1.1276, 0, 1.2, 0, 1.1276, 0, 0.4104, 8.83, 20.5, -4.69)
+
+[node name="Body4" type="Marker3D" parent="Bodies"]
+transform = Transform3D(-0.9397, 0, -0.3420, 0, 1, 0, 0.342, 0, -0.9397, -19.81, 17.6, -2.78)
+
+[node name="Body5" type="Marker3D" parent="Bodies"]
+transform = Transform3D(-0.1046, 0, 1.1954, 0, 1.2, 0, -1.1954, 0, -0.1046, -10.40, 19.4, 9.37)
+
+[node name="Body6" type="Marker3D" parent="Bodies"]
+transform = Transform3D(1.0337, 0, -0.3762, 0, 1.1, 0, 0.3762, 0, 1.0337, 9.39, 17.2, 17.66)
+
+[node name="Body7" type="Marker3D" parent="Bodies"]
+transform = Transform3D(-0.6428, 0, 0.7660, 0, 1, 0, -0.766, 0, -0.6428, 23.18, 18.8, 6.21)
 
 [node name="Start" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 18)

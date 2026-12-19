@@ -313,6 +313,23 @@ A.end_fall = anim(0.9, [], { armed: [[0, 1]],
 	towed: [[0, 0], [0.9, 0.35]],
 	crouch: [[0, 0.9], [0.9, 0.2]], lean: [[0, 1], [0.9, -0.9]], lunge: [[0, 0.8], [0.9, 0.3]],
 });
+// -- its way into the hall (WayIn): it stands in the hole it cut, the blade hanging out beside it; then over its head, and down
+A.in_stand = anim(0.5, [], { armed: [[0, 1]],
+	yaw: [[0, 60], [0.5, 48]], pitch: [[0, -52], [0.5, -40]], elbow_out: [[0, 0.5]], elbow_up: [[0, 1.7], [0.5, 1.85]], edge: [[0, 90]],
+	crouch: [[0, 0.05], [0.3, 0.1], [0.5, 0.75]], lean: [[0, 0.15], [0.3, 0.25], [0.5, 0.7]],
+	heat: [[0, 0]],
+});
+A.in_leap = anim(0.5, [], { armed: [[0, 1]],
+	yaw: [[0, 48], [0.14, 10], [0.36, 0], [0.5, -18]],
+	pitch: [[0, -40], [0.16, 70], [0.34, 100], [0.5, -34]],
+	elbow_out: [[0, 0.4], [0.34, 0.05], [0.5, 0.62]],
+	elbow_up: [[0, 1.85], [0.34, 3.0], [0.5, 1.5]],
+	edge: [[0, 90]], both: [[0, 0], [0.16, 1], [0.5, 0.4]],
+	towed: [[0, 0], [0.18, 0.5], [0.42, 0]],
+	crouch: [[0, 0.75], [0.1, -0.4], [0.4, -0.2], [0.5, 1.0]],
+	lean: [[0, 0.7], [0.3, -0.7], [0.5, 0.9]],
+	lunge: [[0, 0.2], [0.4, 0.4], [0.5, 1]],
+});
 let o = '[gd_resource type="AnimationLibrary" format=3]\n\n';
 for (const k in A) o += `[sub_resource type="Animation" id="a_${k}"]\n${A[k]}\n`;
 o += `[resource]\n_data = {\n${Object.keys(A).map(k => `&"${k}": SubResource("a_${k}")`).join(',\n')}\n}\n`;
@@ -464,6 +481,15 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	r.write('resources/kit/blade/ending.tres', 'res://scripts/kit/last_act_def.gd', [`rubble = ${g('res://resources/fx/blade_floor_rubble.tres')}`, `sparks = ${g('res://resources/fx/blade_floor_sparks.tres')}`, `stones = ${g('res://resources/fx/blade_floor_stones.tres')}`,
 		`limp_sound = ${limp}`, `cut_sound = ${cut}`, `drop_sound = ${drop}`, `break_sound = ${breaks}`]);
 }
+// ---------- its way in: it cuts a hole in the wall
+{
+	new Res('SparkLook').write('resources/fx/blade_wall_burst.tres', 'res://scripts/fx/spark_look.gd', ['count = 26', 'size = 9.0', 'size_variation = 0.95', 'spin = 9.0', 'pattern = 3', 'spread = 34.0', 'speed = 17.0', 'speed_variation = 0.85', 'upward = 4.0', 'start_distance = 0.7', 'time = 1.7', 'max_distance = 26.0', 'shrink_from = 0.75', 'gravity = 24.0']);
+	const r = new Res('WayInDef'), g = s => r.e('Resource', s);
+	const cut = r.sound([{ w: 'noise', d: 0.42, v: 0.8, attack: 0.03, smooth: 0.25 }, { w: 'saw', a: 210, b: 90, d: 0.4, v: 0.22, attack: 0.02, vibrato_hz: 21, vibrato_depth: 0.06 }, { w: 'sine', a: 2300, b: 1500, d: 0.6, v: 0.1, attack: 0.02 }], 1.3);
+	const burst = r.sound([{ w: 'sine', a: 95, b: 26, d: 1.0, v: 1.0 }, { w: 'noise', d: 1.2, v: 0.9, attack: 0.005, smooth: 0.65 }, { w: 'noise', d: 0.22, v: 0.8, smooth: 0.15 }], 1.6);
+	const land = r.sound([{ w: 'sine', a: 80, b: 34, d: 0.5, v: 0.9 }, { w: 'noise', d: 0.35, v: 0.6, smooth: 0.6 }, { w: 'sine', a: 1180, b: 1170, d: 0.9, v: 0.14, attack: 0.01 }], 1.3);
+	r.write('resources/kit/blade/way_in.tres', 'res://scripts/kit/way_in_def.gd', [`sparks = ${g('res://resources/fx/blade_floor_sparks.tres')}`, `stones = ${g('res://resources/fx/blade_wall_burst.tres')}`, `cut_sound = ${cut}`, `burst_sound = ${burst}`, `land_sound = ${land}`]);
+}
 // ---------- what it is
 {
 	const r = new Res('FighterDef'), ids = ['side', 'tall', 'back', 'side_next', 'tall_next', 'side_big', 'tall_big', 'behind', 'rush', 'cut', 'cross', 'wheel', 'wide', 'after_dash', 'landing', 'floor', 'guard', 'swing_back', 'slip'];
@@ -473,7 +499,7 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 		'sight_range = 200.0', 'give_up_range = 0.0', 'walk_speed = 14.5', 'turn_speed = 620.0', 'keep_distance = 2.9', 'weight = 6.0', 'blocks_you = true', 'cuts_off = 0.15', 'keeps_up = 1.15', 'gets_ahead = 2.0', 'aims_ahead = 1.0',
 		`moves = Array[${r.e('Script', MOVE)}]([${ids.map(i => r.e('Resource', `res://resources/kit/blade/${i}.tres`)).join(', ')}])`,
 		'unearned_damage = 0.33', 'opens_for = 1.4', 'deep_cut = 9.0', 'deep_cut_heals = 25.0', 'guards_after = 2', 'guard_move = &"guard"', 'guard_answer = &"swing_back"', 'parries_hook = true', `guard_sends = ${r.e('Resource', V('blade_back'))}`,
-		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'dash_habit_after = 3', `last_act = ${r.e('Resource', 'res://resources/kit/blade/ending.tres')}`, 'spread = 0.0']);
+		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'dash_habit_after = 3', `last_act = ${r.e('Resource', 'res://resources/kit/blade/ending.tres')}`, `way_in = ${r.e('Resource', 'res://resources/kit/blade/way_in.tres')}`, 'spread = 0.0']);
 }
 // ---------- its body's scene
 {

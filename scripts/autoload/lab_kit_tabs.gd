@@ -175,6 +175,11 @@ func build() -> void:
 func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 	_add(t, fs, t)
 	_add(t + ": stats", [def], t)
+	if def.way_in != null:
+		_add(t + ": way in", [def.way_in], t)
+	var walls := WallCuts.of((fs[0] as Fighter).arena)
+	if walls != null:
+		_add(t + ": hall", [walls], t)
 	if def.last_act != null:
 		_add(t + ": ending", [def.last_act], t)
 	var kinds := {}   # (each part kind any of them has: label -> those parts)

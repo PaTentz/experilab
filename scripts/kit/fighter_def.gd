@@ -236,6 +236,10 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## Empty, or no such floor there: it just dies.
 @export var last_act: LastActDef
 
+## How it comes into its hall, instead of the 3-2-1: it cuts its way in through the wall behind its place. Empty, or no wall there: the usual
+## 3-2-1.
+@export var way_in: WayInDef
+
 @export_group("Surroundings")
 ## Liquids that do nothing to it (drop their files in: res://resources/liquids/lava.tres...).
 ## Lava on the list: lava doesn't burn it, and its paths go straight across lava, so it can

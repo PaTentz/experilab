@@ -21,17 +21,18 @@ var enabled := true:         ## tests switch the run off to get a sandbox (no 3-
 var mode: int = Modes.ARENA    ## a Modes id, chosen in the Lab (PLAY dropdown), read once at scene start
 var arena := "Classic"     ## which place this run is in (Classic = the practice box)
 var trip := false          ## came through a hub's door: leaving, dying or restarting goes back there
-@export var countdown := 3.0   ## seconds of countdown before a boss fight starts (fights without a boss start at once)
+@export var countdown := 3.0   ## seconds of countdown before a boss fight starts (fights without a boss start at once; a boss with a way in of its own comes in instead: its Way In)
 
 var state := State.SANDBOX:
 	set(v):
 		state = v
-		_hold(v == State.WARMUP)   # however it changes, the 3-2-1 hold follows it
+		_hold(v == State.WARMUP and way_in == null)   # however it changes, the 3-2-1 hold follows it
 var time := 0.0            ## fight clock (seconds)
 var warmup_left := 0.0
 ## (a Fight Kit mode) the arena its fight runs in; its main fighter is the boss. Null otherwise.
 var fight: FightArena
 var player: Player
+var way_in: WayIn   ## its boss is on its way in, instead of the 3-2-1 (you can move meanwhile)
 
 var _last_count := -1
 
@@ -86,6 +87,7 @@ func _setup() -> void:
 		d.connect("entered_door", _on_door.bind(d))
 	if enabled and fight != null:
 		_fighters_on(false)   # still through the 3-2-1
+		way_in = WayIn.begins(fight, false)
 		start_warmup()
 		if not fight.has_boss() and not Net.fights.waiting():
 			start_fight()
@@ -101,7 +103,7 @@ func boss_label() -> String:
 
 func start_warmup() -> void:
 	time = 0.0
-	warmup_left = countdown
+	warmup_left = way_in.time if way_in != null else countdown
 	_last_count = -1
 	if player != null:
 		player.respawn_on_death = false
@@ -109,9 +111,14 @@ func start_warmup() -> void:
 
 
 func start_fight() -> void:
+	var came := way_in
+	way_in = null
 	_fighters_on(true)
 	_set_state(State.FIGHT)
-	if fight != null and fight.has_boss():   # (no "GO" without a 3-2-1)
+	if came != null:
+		if is_instance_valid(came):
+			came.finish()
+	elif fight != null and fight.has_boss():   # (no "GO" without a 3-2-1)
 		countdown_tick.emit(0)
 
 
@@ -130,10 +137,14 @@ func _process(delta: float) -> void:
 		State.WARMUP:
 			if Net.fights.waiting():   # (online) friends are still answering the door invite
 				warmup_left = countdown
+			elif way_in != null and not is_instance_valid(way_in):
+				warmup_left = 0.0
+			elif way_in != null and WayIn.waits():   # (it comes in once you can see it)
+				pass
 			else:
 				warmup_left -= delta
 			var n := int(ceil(warmup_left))
-			if n != _last_count and n > 0:
+			if way_in == null and n != _last_count and n > 0:
 				_last_count = n
 				countdown_tick.emit(n)
 			if warmup_left <= 0.0:
@@ -348,11 +359,17 @@ func _on_kit_lost() -> void:
 	_end(State.LOST)
 
 
-## A retry from the death screen: straight back in, no 3-2-1 (the user's pick 2026-12-11).
+## A retry from the death screen: straight back in, no 3-2-1 (the user's pick 2026-12-11). A boss with its own way in comes in again, faster.
 func _on_kit_retried(fresh: FightArena) -> void:
 	_bind_fight(fresh)
+	_put_sky(fresh)   # (its light went with the old one)
 	time = 0.0
-	start_fight()
+	way_in = WayIn.begins(fresh, true) if enabled else null
+	if way_in != null:
+		_fighters_on(false)
+		start_warmup()
+	else:
+		start_fight()
 
 
 ## "leave" on its screen: back to the hub you came from, else this mode afresh.
