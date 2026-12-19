@@ -163,7 +163,7 @@ extends Control
 @export_range(0.0, 2.0) var speed_lines_strength := 1.0   ## how bright the streaks are (0 = none, 2 = twice as bright)
 @export_range(0, 150) var speed_lines_count := 36   ## how many streaks there are at full speed (the first faint ones are a sixth of that). More = a denser rush, less = a few clean streaks
 @export_range(0.2, 4.0, 0.05) var speed_lines_thickness := 1.0   ## how thick each streak is (1 = 1.5 to 4 pixels). More = bolder, heavier lines
-@export_range(0.1, 3.0, 0.05) var speed_lines_length := 1.0   ## how far in from the edge each streak reaches (1 = 15 to 45% of the way to the middle). More = long lines that cover more of the view
+@export_range(0.1, 3.0, 0.05) var speed_lines_length := 1.4   ## how far in from the edge each streak reaches (1 = 15 to 45% of the way to the middle, 1.4 = 21 to 63%). More = long lines that cover more of the view
 @export_range(0.0, 5.0, 0.1) var speed_lines_slide := 1.0   ## how fast each streak streams past while it lives: outward when you go forward, inward when you go back, across when you go sideways. 0 = they stand still, more = they rush
 @export_range(0.0, 2.0, 0.05) var speed_lines_dash := 1.0   ## how strongly a dash flashes them on, whatever your speed. 0 = a dash adds nothing
 @export_range(0.0, 1.0, 0.05) var speed_lines_top_bottom := 1.0   ## 1 = streaks all round the screen; less = fewer over and under you; 0 = only at the left and right edges

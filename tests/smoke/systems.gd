@@ -1079,14 +1079,15 @@ func _speed_lines_way_checks(hud: Control, lab: Node, player: Node) -> void:
 		and slant.all(func(s: Dictionary) -> bool: return (s["mid"] as Vector2 - aim).dot(s["go"]) > 0.0), [aim, off_aim])
 	# None of the flat ones shows over the middle of the screen, all through their lives.
 	var worst := 0.0
+	var free: float = (1.0 - 0.45 * hud.speed_lines_length) * 0.5 - 0.005   # (the middle that stays empty: longer lines come further in)
 	for s: Dictionary in right + left + fall + rise:
 		for i in 11:
 			s["life"] = s["max"] * i / 10.0
 			var ends: PackedVector2Array = hud.streak_ends(s)
 			var near := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, ends[0] / hud.size * 2.0, ends[1] / hud.size * 2.0).length()
-			if near < 0.27:
+			if near < free:
 				worst = maxf(worst, hud._streak_clear(s, ends))
-	_check("speed lines: going sideways none covers the middle", worst < 0.01, worst)
+	_check("speed lines: going sideways none covers the middle", worst < 0.01 and free > 0.15, [worst, free])
 	# A sudden turn: the way follows, gliding.
 	made.call(Vector3.RIGHT)
 	player.velocity = view * Vector3.LEFT * 40.0
