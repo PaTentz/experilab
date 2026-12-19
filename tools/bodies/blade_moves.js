@@ -337,6 +337,7 @@ function move(id, m) {
 	if (m.swing) p.push(`swing = ${r.sound(m.swing[0], m.swing[1])}`);
 	if (m.hit) p.push(`hits = Array[${r.e('Script', HIT)}]([${r.s(HIT, ['shape = &"Edge"', `damage = ${m.hit.damage}`, `tags = PackedStringArray("melee"${m.hit.heavy ? ', "heavy"' : ''})`, ...(m.hit.flags ? [`flags = ${m.hit.flags}`] : []), `push = ${m.hit.push}`])}])`);
 	if (m.volley) p.push(`volleys = Array[${r.e('Script', 'res://scripts/kit/volley_def.gd')}]([${r.e('Resource', m.volley)}])`);
+	if (m.side) p.push(`at_your_dash = ${r.e('Resource', m.side)}`);
 	if (m.stab) p.push(`stabs = Array[${r.e('Script', 'res://scripts/kit/stab_def.gd')}]([${r.e('Resource', m.stab)}])`);
 	r.write(`resources/kit/blade/${id}.tres`, MOVE, p);
 }
@@ -355,8 +356,8 @@ move('tall', { label: 'tall cut', tell: 'one arm, the blade up over its shoulder
 move('back', { label: 'side cut', tell: '', answer: '', set: next, follow: ['side_next', 'tall_next', 'side_big', 'tall_big'], sound: [RING(900), 1.0], swing: light, volley: V('blade_flat') });
 move('side_next', { label: 'side cut', tell: '', answer: '', set: next, follow: ['back', 'tall_next', 'side_big', 'tall_big'], sound: [RING(800), 1.0], swing: light, volley: V('blade_flat') });
 move('tall_next', { label: 'tall cut', tell: '', answer: '', set: next, follow: ['side_next', 'back', 'side_big', 'tall_big'], sound: [RING(1080), 1.0], swing: light, volley: V('blade_tall') });
-move('side_big', { label: 'whole-body side cut', tell: 'its whole body winds up low, both hands on the blade, the blade burns red; the cut that flies off it is what hurts', answer: 'you can only dodge them: slide under, jump over, dash through', set: huge, follow: ['back', 'tall_next', 'tall_big'], sound: [GROAN(62), 1.25], swing: [WHOOSH(true), 1.3], volley: V('blade_flat_big') });
-move('tall_big', { label: 'whole-body tall cut', tell: 'it stretches up over you, both hands on the blade, the blade burns red; the cut that flies off it is what hurts', answer: 'you can only dodge them: step or dash out of their line', set: huge, follow: ['side_next', 'back', 'side_big'], sound: [GROAN(78), 1.25], swing: [WHOOSH(true), 1.3], volley: V('blade_tall_big') });
+move('side_big', { label: 'whole-body side cut', tell: 'its whole body winds up low, both hands on the blade, the blade burns red; the cut that flies off it is what hurts', answer: 'you can only dodge them: slide under, jump over, dash through. Always dash to the same side and a second one waits for you there: dash the other way', side: V('blade_side'), set: huge, follow: ['back', 'tall_next', 'tall_big'], sound: [GROAN(62), 1.25], swing: [WHOOSH(true), 1.3], volley: V('blade_flat_big') });
+move('tall_big', { label: 'whole-body tall cut', tell: 'it stretches up over you, both hands on the blade, the blade burns red; the cut that flies off it is what hurts', answer: 'you can only dodge them: step or dash out of their line. Always dash to the same side and a second one waits for you there: dash the other way', side: V('blade_side'), set: huge, follow: ['side_next', 'back', 'side_big'], sound: [GROAN(78), 1.25], swing: [WHOOSH(true), 1.3], volley: V('blade_tall_big') });
 move('behind', { label: 'cut behind it', tell: 'it spins on the spot, backhanded', answer: 'parry it, or slide under it', set: { weight: 0.35, max_range: 5, max_angle: 180, step_stops_at: 2.5, hyper_armour: true, track_tell: 1000, ...parry, cooldown: 1.5, followup_chance: 0.9 }, follow: ['side_next', 'tall_next', 'side_big', 'tall_big'], sound: [RING(860), 1.1], swing: light, volley: V('blade_flat') });
 move('rush', { label: 'rush', tell: 'it drops low and points the blade at you', answer: 'parry it, or dash late', set: { weight: 0.9, min_range: 7, max_range: 45, max_angle: 180, needs_sight: true, hyper_armour: true, track_tell: 900, ...parry, cooldown: 1.2, leap_lead: 1, leap_lead_up: 1, leap_far: 30, leap_skid: 9, leap_bounce: 2, followup_chance: 0.9, after_miss: '&"behind"', after_miss_chance: 1, after_miss_times: 3 }, follow: ['back', 'tall_next', 'side_big', 'tall_big'], sound: [[...RING(560), { w: 'noise', d: 0.45, v: 0.3, attack: 0.3, smooth: 0.3 }], 1.2], swing: [WHOOSH(false), 1.5], hit: { damage: 30, push: 9 } });
 move('cut', { label: 'flying cut', tell: 'it winds up from far off and cuts the air at you, then comes in behind it', answer: 'parry it back at it, slide under it or jump over it', set: { weight: 1.4, min_range: 8, max_range: 60, max_angle: 120, needs_sight: true, hyper_armour: true, track_tell: 900, cooldown: 1.8, followup_chance: 1, habit: '"dodges"' }, follow: ['rush'], sound: [[...RING(430), { w: 'saw', a: 130, b: 260, d: 0.5, v: 0.12, attack: 0.2 }], 1.2], volley: V('blade_cut') });
@@ -397,7 +398,7 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 		const r = new Res('ShotDef'), snd = [r.sound(FIRE, bad ? 1.5 : 1.2), r.sound(END, 1.0)];
 		r.write(`resources/kit/shots/${id}.tres`, 'res://scripts/kit/shot_def.gd', [`label = "${label}"`, `damage = ${f(damage)}`, 'tags = PackedStringArray("shot")', ...(bad ? ['flags = 6'] : []), 'push = 8.0', `color = ${bad ? 'Color(1, 0.05, 0.03, 1)' : 'Color(0.72, 0.8, 0.95, 1)'}`, `radius = ${more.radius ?? (bad ? 0.3 : 0.22)}`, `long = ${f(long)}`, `slant = ${f(slant)}`, `body = ${r.e('Resource', 'res://resources/kit/shot_bodies/cut.tres')}`, `speed = ${f(speed)}`, `life = ${more.draws ? '4.0' : '2.5'}`, ...(more.draws ? [`shape = ${more.shape}`, `draws = ${f(more.draws)}`] : []), 'back_straight = true', 'glow = true', ...(slit ? [`slit = ${r.e('Resource', slit)}`] : []), `fire_sound = ${snd[0]}`, `end_sound = ${snd[1]}`]);
 		const v = new Res('VolleyDef');
-		v.write(`resources/kit/volleys/${id}.tres`, 'res://scripts/kit/volley_def.gd', [`shot = ${v.e('Resource', `res://resources/kit/shots/${id}.tres`)}`, 'aim = 1', 'lead_up = 12.0', `aim_up = ${f(up)}`, ...(more.draws ? (more.level ? ['level = true'] : []) : ['past_you = true', 'most_coming = 1'])]);
+		v.write(`resources/kit/volleys/${id}.tres`, 'res://scripts/kit/volley_def.gd', [`shot = ${v.e('Resource', `res://resources/kit/shots/${id}.tres`)}`, 'aim = 1', 'lead_up = 12.0', `aim_up = ${f(up)}`, ...(more.side ? [] : more.draws ? (more.level ? ['level = true'] : []) : ['past_you = true', 'most_coming = 1'])]);
 	};
 	{   // (your shots, sent back by its guard)
 		const r = new Res('ShotDef'), snd = r.sound(END, 0.7);
@@ -410,6 +411,8 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	shot('blade_tall', 'flying cut', 25, 5, 90, false, 32, 1.6);
 	shot('blade_flat_big', 'burning cut', 50, 9, 0, true, 32, 1.2);
 	shot('blade_tall_big', 'burning cut', 50, 9, 90, true, 32, 1.9, 'res://resources/kit/slits/blade_line.tres');
+	// (the second one, to where you always dash)
+	shot('blade_side', 'burning cut where you always dash', 50, 9, 90, true, 32, 1.9, null, { side: true });
 	// (drawn in the air from far off)
 	shot('blade_cross', 'cross', 25, 10, 0, false, 30, 1.25, null, { shape: 1, draws: 0.9 });
 	shot('blade_wheel', 'wheel', 50, 12, 0, true, 28, 1.2, null, { shape: 2, draws: 1.1, radius: 0.4, level: true });
@@ -424,7 +427,7 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 		'sight_range = 200.0', 'give_up_range = 0.0', 'walk_speed = 14.5', 'turn_speed = 620.0', 'keep_distance = 2.9', 'weight = 6.0', 'blocks_you = true', 'cuts_off = 0.15', 'keeps_up = 1.15', 'gets_ahead = 2.0', 'aims_ahead = 1.0',
 		`moves = Array[${r.e('Script', MOVE)}]([${ids.map(i => r.e('Resource', `res://resources/kit/blade/${i}.tres`)).join(', ')}])`,
 		'unearned_damage = 0.33', 'opens_for = 1.4', 'deep_cut = 9.0', 'deep_cut_heals = 25.0', 'guards_after = 2', 'guard_move = &"guard"', 'guard_answer = &"swing_back"', 'parries_hook = true', `guard_sends = ${r.e('Resource', V('blade_back'))}`,
-		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'spread = 0.0']);
+		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'dash_habit_after = 3', 'spread = 0.0']);
 }
 // ---------- its body's scene
 {

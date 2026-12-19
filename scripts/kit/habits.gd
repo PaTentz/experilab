@@ -14,6 +14,11 @@ var close_within := 4.0 ## metres: nearer than this counts as fighting close
 var moving_over := 3.0  ## metres per second: faster than this counts as moving
 var share := 0.6        ## the stronger side of a pair counts as the habit at this share or more
 
+const DASHES := 5          ## your last dashes to a side: this many count...
+const SAME_SIDE := 0.7     ## ...and this share of them to one side is your side
+const SIDEWAYS := 0.6      ## a dash counts as to a side when this much of it is (1 = all of it)
+var _dashes: Array = []    # [metres to your right (below 0: your left), seconds it took, how long ago]
+
 var _t := {}            ## habit -> faded seconds / hits
 
 
@@ -32,6 +37,32 @@ func hit_by(tags: PackedStringArray) -> void:
 ## You got out of one of its blows: "parries" or "dodges".
 func answered(how: String) -> void:
 	_add(how, 1.0)
+
+
+## You dashed: `right` metres to your right as you face it (below 0: your left) of `far` metres in all.
+func dashed(right: float, far: float, took: float) -> void:
+	if far < 1.0 or absf(right) < far * SIDEWAYS:   # (at it, or away from it: that's no side)
+		return
+	_dashes.append([right, took, 0.0])
+	if _dashes.size() > DASHES:
+		_dashes.pop_front()
+
+
+## The side you always dash to, once it has seen you go there `after` times: how far that takes you (metres to your right, below 0 = your left)
+## and how long. Empty = you have none, or it doesn't know.
+func dash_side(after: int) -> Array:
+	if after <= 0:
+		return []
+	for way: float in [-1.0, 1.0]:
+		var same := _dashes.filter(func(d: Array) -> bool: return signf(d[0]) == way)
+		if same.size() >= after and same.size() >= _dashes.size() * SAME_SIDE:
+			var far := 0.0
+			var time := 0.0
+			for d: Array in same:
+				far += d[0] / same.size()
+				time += d[1] / same.size()
+			return [far, time]
+	return []
 
 
 ## Your habits right now: the stronger side of each pair, if it's clearly stronger (its share or more).
@@ -58,3 +89,7 @@ func _fade(delta: float) -> void:
 	var keep := exp(-delta / maxf(def.habit_memory if def != null else memory, 0.1))
 	for h: String in _t:
 		_t[h] = float(_t[h]) * keep
+	for d: Array in _dashes:
+		d[2] += delta
+	while not _dashes.is_empty() and _dashes[0][2] > (def.habit_memory if def != null else memory):
+		_dashes.pop_front()

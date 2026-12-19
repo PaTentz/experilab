@@ -1666,3 +1666,108 @@ func _shape_checks(player) -> void:
 	floor_box.queue_free()
 	_put(player, was_at)
 	player.invulnerable = inv
+
+
+## It learns which side you always dash to: then each of its red cuts has a second one behind it, where that dash would end.
+func _side_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1700)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var l := Vector3.LEFT     # (you stand on its +z side and look at it: your left is -x)
+	var r := Vector3.RIGHT
+	var fw := Vector3.FORWARD
+	var out := {}
+	# [the dashes it has seen, its red cut, where you dash from it this time]
+	var ways := {"never dashed": [[], &"tall_big", l], "two to the left": [[l, l], &"tall_big", l],
+		"left, again left": [[l, l, l], &"tall_big", l], "left, now right": [[l, l, l], &"tall_big", r], "right, again right": [[r, r, r], &"tall_big", r],
+		"left, again left (flat cut)": [[l, l, l], &"side_big", l], "left, now right (flat cut)": [[l, l, l], &"side_big", r],
+		"left, now standing": [[l, l, l], &"tall_big", Vector3.ZERO],
+		"mixed": [[l, l, l, r, r], &"tall_big", l], "at it": [[fw, fw, fw], &"tall_big", l], "long ago": [[l, l, l], &"tall_big", l],
+		"wall there": [[l, l, l], &"tall_big", r], "switched off": [[l, l, l], &"tall_big", l]}
+	for how: String in ways:
+		_clear("kit_shots")
+		_clear("cut_slits")
+		_clear("cut_scars")
+		var f = await _beast_at(player, BLADE_BOSS, at, 10.0)
+		f.def.dash_habit_after = 0 if how == "switched off" else 3
+		var id: StringName = ways[how][1]
+		_just_this(f, id)
+		var m = f._by_id[id]
+		var chances := [m.followup_chance, m.after_miss_chance]
+		m.followup_chance = 0.0
+		m.after_miss_chance = 0.0
+		f._go(&"fight")
+		var here := at + Vector3(0, 0.02, 10)
+		player.invulnerable = true
+		for d: Vector3 in ways[how][0]:
+			_put(player, here)
+			player.velocity = Vector3.ZERO
+			await _frames(3)
+			player.dash.charges = 3.0
+			player.dash.start(Vector3.ZERO, d)
+			await _until(func() -> bool: return not player.dash.active(), 60)
+			await _frames(2)
+		if how == "long ago":
+			for i in int(f.def.habit_memory * 60.0) + 60:
+				f.habits._fade(1.0 / 60.0)
+		var wall = _test_box(here + Vector3(-2.5, 3, 0), Vector3(1, 6, 12)) if how == "wall there" else null
+		player.invulnerable = false
+		player.health = player.max_health
+		player.dash.charges = 3.0
+		_put(player, here)
+		await _frames(5)
+		f._go(&"fight")
+		f.force_move(id)
+		f.blocked[id] = true
+		var shots := {}
+		var row := {"cuts": 0, "lost": 0.0, "apart": 0.0}
+		var did := false
+		for i in 240:
+			f.global_position = at
+			f.velocity = Vector3.ZERO
+			var first = null
+			for s in get_nodes_in_group("kit_shots"):
+				if s.shooter == f:
+					if not shots.has(s.get_instance_id()):
+						shots[s.get_instance_id()] = i
+					if not s.aside and not s._ended:
+						first = s
+			if first != null and not did and (here.z - first.global_position.z) / first.velocity.length() < 0.1:
+				did = true
+				if ways[how][2] != Vector3.ZERO:
+					player.dash.start(Vector3.ZERO, ways[how][2])
+			if not did:
+				player.global_position = here
+				player.velocity = Vector3.ZERO
+			var before: float = player.health
+			_clear("cut_slits")   # (the line it leaves is another check's)
+			await physics_frame
+			row["lost"] += maxf(before - player.health, 0.0)
+			if did and get_nodes_in_group("kit_shots").is_empty() and f.move == null:
+				break
+		row["cuts"] = shots.size()
+		row["apart"] = snappedf((shots.values().max() - shots.values().min()) / 60.0, 0.01) if not shots.is_empty() else -1.0
+		row["dashed"] = did
+		out[how] = row
+		m.followup_chance = chances[0]
+		m.after_miss_chance = chances[1]
+		f.def.dash_habit_after = 3
+		if wall != null:
+			wall.queue_free()
+		player.velocity = Vector3.ZERO
+		await _hitstop_over()
+		await _crowd_free([f])
+		await _frames(10)
+	_check("the blade: it has seen you dash to one side three times: its red cuts have a second one, a moment later, that gets you as you dash there again (50)",
+		["left, again left", "right, again right", "left, again left (flat cut)"].all(func(h) -> bool: return out[h]["cuts"] == 2 and out[h]["lost"] == 50.0 and out[h]["apart"] >= 0.06), out)
+	_check("the blade: dash the other way and both cuts miss you", ["left, now right", "left, now right (flat cut)"].all(func(h) -> bool: return out[h]["cuts"] == 2 and out[h]["lost"] == 0.0 and out[h]["dashed"]), out)
+	_check("the blade: stand still and only the first one gets you (50)", out["left, now standing"]["cuts"] == 2 and out["left, now standing"]["lost"] == 50.0, out["left, now standing"])
+	_check("the blade: no second cut before it's sure, when you mix your sides, dash at it, when it's long ago, with a wall on that side, or switched off",
+		["never dashed", "two to the left", "mixed", "at it", "long ago", "wall there", "switched off"].all(func(h) -> bool: return out[h]["cuts"] == 1), out)
+	_clear("cut_slits")
+	_clear("cut_scars")
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv

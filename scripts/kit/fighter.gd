@@ -316,8 +316,8 @@ func _physics_process(delta: float) -> void:
 	if target != null and situation != &"idle":
 		habits.watch(_dist(), Vector2(target.get("velocity").x, target.get("velocity").z).length() if target is CharacterBody3D else 0.0, delta)
 	_since_attack = 0.0 if situation == &"move" and move != null and move.is_attack() else _since_attack + delta
-	if _has_answers and target != null:
-		LastDodge.of(target)   # (it keeps an eye on you)
+	if (_has_answers or def.dash_habit_after > 0) and target != null:   # (it keeps an eye on you)
+		_watch_your_dashes(LastDodge.of(target))
 	_leave_guard(delta)
 	_tick = delta
 	_hsm.update(delta)
@@ -946,6 +946,42 @@ func shoot(which := 0, from := NodePath("")) -> void:
 	var at := muzzle.global_position if muzzle != null else _chest()
 	Volley.start(move.volleys[which], self, muzzle, target, arena, at, -global_basis.z, get_parent())
 	shot_fired.emit(move.volleys[which])
+	if which == 0 and move.at_your_dash != null and answering and _target_alive():
+		_cut_your_side(move.at_your_dash, muzzle, at)
+
+
+const SIDE_LEAST := 3.0   ## a wall closer than this many metres on that side: you can't dash there, it doesn't cut there
+const SIDE_WAIT := 0.08   ## the second cut leaves at least this long after the first (seconds): you see two
+
+var _dashes_seen := -1    # (LastDodge.dashes)
+
+func _watch_your_dashes(d: LastDodge) -> void:
+	if d.dashes == _dashes_seen:
+		return
+	if _dashes_seen >= 0 and situation != &"idle":
+		var to := (global_position - d.from) * Vector3(1, 0, 1)
+		var far := d.went * Vector3(1, 0, 1)
+		if to.length() > 0.5:
+			habits.dashed(far.dot(to.normalized().cross(Vector3.UP)), far.length(), d.took)
+	_dashes_seen = d.dashes
+
+
+# You always dash to the same side: a second cut goes to where that dash would end, there as it ends.
+func _cut_your_side(v: VolleyDef, muzzle: Node3D, at: Vector3) -> void:
+	var side := habits.dash_side(def.dash_habit_after)
+	if side.is_empty() or v.shot == null:
+		return
+	var to := Volley.lead(v, at, target)
+	var off := (-to * Vector3(1, 0, 1)).normalized().cross(Vector3.UP) * float(side[0])
+	var chest := target.global_position + Vector3.UP * 0.9
+	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(chest, chest + off, 1, [get_rid()]))
+	if not wall.is_empty():
+		off = off.normalized() * maxf((wall["position"] as Vector3).distance_to(chest) - 0.5, 0.0)
+	if off.length() < SIDE_LEAST:
+		return
+	var pace_of := maxf(v.shot.speed * KitShot.speed_scale, 1.0)
+	var wait := clampf(float(side[1]) + (to.length() - (to + off).length()) / pace_of, SIDE_WAIT, 0.5)
+	Volley.start(v, self, muzzle, target, arena, at, -global_basis.z, get_parent(), 0, {}, at + to + off, wait)
 
 
 ## How many of its shots are still on their way to you (not sent back, not past you).
@@ -954,7 +990,7 @@ func shots_coming() -> int:
 	if target != null and is_instance_valid(target):
 		for s: Node in get_tree().get_nodes_in_group("kit_shots"):
 			var k := s as KitShot
-			if k != null and k.shooter == self and not k.is_parried and (k.drawing() or k.velocity.dot(target.global_position - k.global_position) > 0.0):
+			if k != null and k.shooter == self and not k.is_parried and not k.aside and (k.drawing() or k.velocity.dot(target.global_position - k.global_position) > 0.0):
 				n += 1
 	return n
 
@@ -2360,7 +2396,7 @@ func _warm_shots() -> void:
 			all.append_array(ph.add_moves)
 	for m in all:
 		if m != null:
-			for v in m.volleys:
+			for v in m.volleys + [m.at_your_dash]:
 				if v != null:
 					v.warm()
 

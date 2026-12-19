@@ -228,6 +228,10 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## two (0.5 to 1). Less = it decides on a habit from a slight lean; more = only a clear one.
 @export_range(0.5, 1.0, 0.05) var habit_share := 0.6
 
+## It learns which side you always dash to: after this many dashes there, the moves made for it (MoveDef.at_your_dash) send a second
+## cut to where that dash would end. It forgets when you mix your sides, or after Habit Memory seconds. More = it learns later, 0 = never.
+@export_range(0, 5) var dash_habit_after := 0
+
 @export_group("Surroundings")
 ## Liquids that do nothing to it (drop their files in: res://resources/liquids/lava.tres...).
 ## Lava on the list: lava doesn't burn it, and its paths go straight across lava, so it can
@@ -261,7 +265,9 @@ func lab_leaves_out() -> Array:
 	for p in phases:
 		if p != null:
 			all.append_array(p.add_moves)
-	for m: MoveDef in all:
-		if m != null and (not m.followups.is_empty() or m.after_miss != &"" or m.answers != ""):
-			return []
-	return ["longest_string"]   # (nothing of it ever leads straight on into something else)
+	var out := []
+	if not all.any(func(m: MoveDef) -> bool: return m != null and (not m.followups.is_empty() or m.after_miss != &"" or m.answers != "")):
+		out.append("longest_string")   # (nothing of it ever leads straight on into something else)
+	if not all.any(func(m: MoveDef) -> bool: return m != null and m.at_your_dash != null):
+		out.append("dash_habit_after")
+	return out

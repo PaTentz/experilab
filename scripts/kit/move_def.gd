@@ -83,6 +83,9 @@ extends Resource
 ## What it fires (docs/projectiles.md): its animation calls shoot(0) for the first volley,
 ## shoot(1) for the second, each at its own moment (from a node: shoot(0, "Body/Hand")).
 @export var volleys: Array[VolleyDef] = []
+## Sent right behind its first volley once it knows which side you always dash to (FighterDef.dash_habit_after), to where that dash would
+## take you. Empty = this move doesn't care.
+@export var at_your_dash: VolleyDef
 ## What it sends up out of the floor under you: its animation calls stab(0) for the first, stab(1) for the second.
 @export var stabs: Array[StabDef] = []
 

@@ -532,6 +532,14 @@ A long shot (ShotDef `long`) has a `shape`: a line, a cross (two cuts), a ring (
 - The first boss draws three, only from 14 m or more: a pale cross (25: parry it, or stand between its arms), a red wheel (50: through its middle), a red cut as wide as the hall
   (50: over it, or dash through; not under it). Test: `bladeshapes`.
 
+## 5n. It learns your dash side (2026-12-19)
+
+FighterDef `dash_habit_after` (0 = never; the first boss: 3) + MoveDef `at_your_dash` (a VolleyDef; on its two red cuts: `volleys/blade_side.tres`). LastDodge measures every dash from outside (from where, how far, how
+long); `Habits.dashed()` keeps your last 5 to a side (left or right as you face it; a dash at it or away from it doesn't count) and forgets them after `habit_memory`. Once `dash_habit_after` of them went the same way, and at least
+70% of all, `dash_side()` says how far and how long yours go. Then `Fighter._cut_your_side()` sends the second volley right behind the first, to where that dash would end, timed to be there as it ends. Not if a wall is nearer
+than 3 m on that side. So: the same side again = 50, the other side or standing out of the first one's way = nothing. A phase or the def has to switch on `answers_habits` as well. The second cut is `KitShot.aside`:
+it doesn't count as coming at you and leaves no burning line. Test `bladeside`.
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

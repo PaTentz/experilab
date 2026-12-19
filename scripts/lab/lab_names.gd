@@ -964,6 +964,7 @@ const NAMES := {
 		"close_within": "Close Distance",
 		"moving_over": "Moving Speed Threshold",
 		"habit_share": "Habit Threshold",
+		"dash_habit_after": "Learns Your Dash Side After",
 		"condition_meter": "Build-Up Multiplier",
 		"condition_strength": "Condition Strength",
 	},

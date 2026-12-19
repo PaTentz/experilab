@@ -34,6 +34,7 @@ var _resumed := false
 var _ended := false
 var swing := 0       ## a cut off a fighter's blade: which of its swings (0 = not one of those)
 var glinted := false ## (such a cut) its moment to parry has been shown
+var aside := false   ## it goes beside you on purpose, where you'd dash to: not one that's coming at you, and you didn't dodge it when it's past
 var aims: VolleyDef  ## (a drawn one: ShotDef.draws) how it's aimed as it flies off
 var _drawn := false  # (a drawn one) it's finished, and off
 var _judged := false # (such a cut) it went past you, and its fighter knows
@@ -765,7 +766,7 @@ func _watch_you() -> void:
 			glinted = true
 			if Fighter.glint_on and shooter is Fighter and nearest(target.global_position + Vector3.UP * 0.9).distance_to(target.global_position + Vector3.UP * 0.9) < ahead + 1.5:
 				Fighters.events.glint.emit(shooter as Fighter, self, left)
-	if ahead < 0.0 and not _judged:
+	if ahead < 0.0 and not _judged and not aside:
 		_judged = true
 		if is_instance_valid(shooter) and shooter is Fighter and (shooter as Fighter).global_position.distance_to(target.global_position) < 20.0:
 			(shooter as Fighter).habits.answered("dodges")

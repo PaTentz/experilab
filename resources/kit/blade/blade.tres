@@ -61,4 +61,5 @@ rest_max = 0.2
 attack_cost = 0
 joins_pack = false
 answers_habits = true
+dash_habit_after = 3
 spread = 0.0

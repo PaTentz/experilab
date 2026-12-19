@@ -11,6 +11,11 @@ var what := &""          ## &"dash", &"jump", &"slide"; empty = nothing yet
 var n := 0               ## which one it is, counted up: an enemy answers each once
 var at := -1000          ## the tick it began
 
+var dashes := 0          ## how many dashes of theirs are over...
+var from := Vector3.ZERO ## ...and the last one: where it started,
+var went := Vector3.ZERO ## how far it took them (metres),
+var took := 0.0          ## and for how long (seconds)
+
 var _tick := -1
 var _dashing := false
 var _sliding := false
@@ -49,7 +54,14 @@ func _look(who: Node3D, now: int) -> void:
 	var on_floor := body == null or body.is_on_floor()
 	var vy := body.velocity.y if body != null else 0.0
 	if seen:
+		if _dashing and not dashing:
+			dashes += 1
+			from = _from
+			went = who.global_position - _from
+			took = float(now - _from_at) / Engine.physics_ticks_per_second
 		if dashing and not _dashing:
+			_from = _was
+			_from_at = now
 			_did(&"dash", now)
 		elif sliding and not _sliding:
 			_did(&"slide", now)
@@ -59,6 +71,12 @@ func _look(who: Node3D, now: int) -> void:
 	_sliding = sliding
 	_floor = on_floor
 	_vy = vy
+	_was = who.global_position
+
+
+var _was := Vector3.ZERO    # where they were a tick ago
+var _from := Vector3.ZERO
+var _from_at := 0
 
 
 func _did(w: StringName, now: int) -> void:

@@ -1441,3 +1441,7 @@ through all of it, once (50); then it's a black scar (docs/boss_kit.md, 5l). Onl
 middle) and a red cut as wide as the hall (50; jump over it or dash through it, sliding doesn't get you under it). While it's drawn it does nothing, and opening the boss wipes it out (docs/boss_kit.md, 5m).
 Its flying cut from far off never glinted, against the one rule for all attacks: it does now.
 **Next for phase 1 (Claude's order):** its dash habit, the ending (the scarred floor breaks, you fall), the real hall and its name.
+**User:** "go on?" **Built, its dash habit:** after three dashes to the same side it knows your side, and each of its two red cuts has a second one right behind it, going to where that dash would take you (50). You see both leave.
+Dash the other way and both miss. Mix your sides and it stops (docs/boss_kit.md, 5n). Their recordings against it: 334 dashes to the left, 104 to the right, so it will matter. **To find out by playing:** if three is right
+(Learns Your Dash Side After), and if you notice by yourself why you got hit.
+**Next for phase 1 (Claude's order):** the ending (the scarred floor breaks, you fall), the real hall and its name.

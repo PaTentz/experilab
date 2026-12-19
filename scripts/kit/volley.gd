@@ -14,6 +14,7 @@ var target: Node3D           ## who it's aimed at
 var arena: FightArena        ## for rain on drop spots
 var origin := Vector3.ZERO
 var forward := Vector3.FORWARD   ## "Facing" with no shooter; a split's way on
+var at_point := Vector3.INF  ## it goes there, wherever its target is by now (Fighter: your dash's side)
 var depth := 0               ## splits of splits
 var side := {}               ## a split of one of yours: whose it is (KitShot.side()), empty = an enemy's
 
@@ -26,7 +27,7 @@ var _rng := RandomNumberGenerator.new()
 ## Fire `v` from `origin` (or from `muzzle_` as it moves) at `target_`. Returns the volley
 ## (it frees itself when done), or null with no def or no shot.
 static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node3D, arena_: FightArena,
-		origin_: Vector3, forward_: Vector3, parent: Node, depth_ := 0, side_ := {}) -> Volley:
+		origin_: Vector3, forward_: Vector3, parent: Node, depth_ := 0, side_ := {}, at_point_ := Vector3.INF, wait := 0.0) -> Volley:
 	if v == null or v.shot == null or parent == null or not parent.is_inside_tree():
 		return null
 	var vo := Volley.new()
@@ -39,6 +40,7 @@ static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node
 	vo.forward = forward_.normalized() if forward_.length() > 0.01 else Vector3.FORWARD
 	vo.depth = depth_
 	vo.side = side_
+	vo.at_point = at_point_
 	vo.name = "Volley"
 	parent.add_child(vo)
 	vo.add_to_group("volleys")
@@ -48,7 +50,10 @@ static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node
 			for s: Signal in [f.flinched, f.posture_broke, f.phase_changed, f.held]:
 				s.connect(vo._cut.unbind(1) if s == f.phase_changed else vo._cut, CONNECT_ONE_SHOT)
 		f.died.connect(vo._cut, CONNECT_ONE_SHOT)
-	vo._fire()
+	if wait > 0.0:   # (its first one in a moment)
+		vo._wait = wait
+	else:
+		vo._fire()
 	for more: Variant in v.also:
 		if more is VolleyDef and more != v:
 			start(more, shooter_, muzzle_, target_, arena_, origin_, forward_, parent, depth_, side_)
@@ -98,6 +103,10 @@ func _base_dir() -> Vector3:
 	if _burst > 0 and not def.re_aim and _aim != Vector3.ZERO:
 		return _aim
 	var d := forward
+	if at_point != Vector3.INF:
+		d = at_point - origin
+		_aim = d.normalized() if d.length() > 0.01 else forward
+		return _aim
 	match def.aim:
 		0:   # at you
 			if _target_ok():
@@ -350,6 +359,7 @@ func spawn(shot: ShotDef, at: Vector3, vel: Vector3) -> KitShot:
 	k.spawn_at = at
 	k.velocity = vel
 	k.aims = def
+	k.aside = at_point != Vector3.INF
 	k.take_side(side)
 	if depth == 0 and k.shooter is Fighter:
 		k.swing = (k.shooter as Fighter).swing_of(shot)

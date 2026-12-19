@@ -195,7 +195,7 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 					moves.append(m)
 	_titled.clear()
 	for m in moves:
-		for v in m.volleys:
+		for v in m.volleys + [m.at_your_dash]:
 			_count_shots(v)
 	for m in moves:
 		m.calls = fs[0].calls_of(m.id)
@@ -214,6 +214,10 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 			if m.volleys[i] != null:
 				_add_move(m, " volley %d" % (i + 1), m.volleys[i], t)
 				_shots(m.volleys[i], t, shots_seen, 0, (m.lab_name if m.lab_name != "" else m.label).to_lower())
+	for m in moves:   # (one for all the moves that use it)
+		if m.at_your_dash != null and m.at_your_dash.shot != null and not shots_seen.has(m.at_your_dash.shot):
+			_add(t + ": second cut, at your dash, how", [m.at_your_dash], t)
+			_shots(m.at_your_dash, t, shots_seen)
 	if def.guard_sends != null:
 		_add(t + ": cut it sends back", [def.guard_sends.shot], t)
 		_add(t + ": cut it sends back, how", [def.guard_sends], t)
