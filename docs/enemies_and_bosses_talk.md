@@ -1393,6 +1393,6 @@ to it after 1.9 and 2.0 s: too late (it's open for 1.4). **Claude's pick (nothin
 **User:** "Yes, build it". **Built:** a flying cut you send back opens the boss when it hits it. Claude's own: only sent back on time (a perfect guard, a punch parry), not by holding the guard or
 by a slash that meets it, or spamming would open it. The spamming stand-in still loses 8 of 8.
 **User:** "should we also make it able to parry the grappler? unless he is open? what do you think?"
-**Claude's pick (nothing agreed):** yes, but it doesn't parry the hook, it cuts the rope: it's a blade. Only when its blade is free and it sees it coming, not in the middle of a swing and not from
-behind. Open, the hook catches and pulls you in: the fastest way to your deep cut. You keep your speed when the rope is cut. The hook is earned, so the fight can't need it. (In 80
-recorded fights the user hooked 6 times, never the boss.)
+**Claude** said it should cut the rope. **User:** "when i shoot the grappler at him, he should be able to PARRY IT. not cut the fuckking rope. then how would i have more grappling hooks?"
+**Decided: the boss parries the hook, unless it's open.** It knocks it away with its blade (a clang, sparks), and the hook comes back to you, ready to shoot again. Open, the hook catches
+and pulls you in. The rope is never cut. The hook is earned later, so the fight can't need it. (Not built yet.)
