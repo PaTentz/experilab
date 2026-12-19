@@ -1509,3 +1509,6 @@ Its red cuts split the piece you stand on. In the last session 47 of the user's 
 **Claude's proposal for the melee (nothing agreed):** now and then it comes over to your piece itself, two or three swings, and leaps away again; about one attack in four. Parry there opens it as in phase 1.
 **User:** "i dont want him to come close, it has to be me that goes to him". **Decided: in phase 2 it never comes to you; you go to it.** (Its trips to your piece, above, are out.)
 **Claude's proposal (nothing agreed):** its blade is only for when you get to it: it stands its ground for a swing or two, then leaps to another piece. Parry there opens it, as does a cut sent back. The first test: the fall, with it across the gaps, using only the flying cuts it already has.
+**User:** "will there be different shapes of cages?"
+**Claude's proposal (nothing agreed):** yes, three, each with its own way out, all red. The ring: standing cuts close in round you, one gap moves: dash through it. The hoops: flat cuts close in, one low and one high: jump between them. The jaws: a grid of cuts from above and one from below
+close on your whole piece: off its edge, and a wall brings you back up (only possible in the fall). The way out always starts where you can see it.
