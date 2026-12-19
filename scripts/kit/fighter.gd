@@ -46,6 +46,7 @@ signal caught    ## you looked at it while it crept up on you (MoveDef.caught)
 signal opened   ## you answered its attack right: it's open (FighterDef.opens_for)
 signal cut_deep(hit: HitInfo)   ## your cut into that opening (FighterDef.deep_cut)
 signal guarded(hit: HitInfo)   ## your blow met its guard (FighterDef.guard_move)
+signal hook_parried(at: Vector3)   ## it knocked your hook away (FighterDef.parries_hook)
 signal crashed   ## charging, it ran into a wall (MoveDef.wall_crash)
 signal jumped_floors(to: Vector3)   ## it leapt to the floor you're on (FighterDef.jumps_floors)
 signal thrown_up(speed: float)   ## something threw it up into the air this fast (m/s): a launch, a hit that lifts
@@ -1166,6 +1167,28 @@ func _catch_on_guard(hit: HitInfo) -> HitResult:
 		Volley.start(def.guard_sends, self, null, target, arena, hit.at + way * 0.4, way, get_parent())
 	guarded.emit(hit)
 	return r
+
+
+## Would it knock your hook away now? (Grapple asks: its aim help doesn't go for it then, and shows no catch on it.)
+func would_parry_hook() -> bool:
+	return def.parries_hook and not _earned_now() and not health.is_dead
+
+
+## Your hook is there: it knocks it away (true), or the hook catches (false).
+func parry_hook(at: Vector3) -> bool:
+	if not would_parry_hook():
+		return false
+	if situation == &"idle" or situation == &"home":
+		notice()
+	var way := (target.global_position + Vector3.UP * 1.2 - at).normalized() if target != null and is_instance_valid(target) else -global_basis.z
+	Fx.impact(at, Color(1.0, 0.95, 0.85), 1.6)
+	Fx.spray(Fx.parry_sparks, at, way, [Color.WHITE, Color(1.0, 0.8, 0.45)], 1.0, 18)
+	Sfx.play("sword_clang", at)
+	var rig := get_node_or_null("Body/Rig")
+	if rig != null and rig.has_method("swat") and stage != Stage.STRIKE:   # (in the middle of a swing, the swing does it)
+		rig.call("swat", at)
+	hook_parried.emit(at)
+	return true
 
 
 # You gave its attack the right answer and it lies open: a parry, a red swing dodged at the last moment.

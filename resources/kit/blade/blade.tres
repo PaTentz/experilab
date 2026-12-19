@@ -51,6 +51,7 @@ deep_cut_heals = 25.0
 guards_after = 2
 guard_move = &"guard"
 guard_answer = &"swing_back"
+parries_hook = true
 guard_sends = ExtResource("x18")
 rest_min = 0.05
 rest_max = 0.2

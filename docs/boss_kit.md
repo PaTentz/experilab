@@ -495,6 +495,9 @@ All of it is on FighterDef, off for everybody unless set (the first boss has it)
   you can parry. `guard_sends` = what shots come back as. Not caught: blasts, slams, what you send back, anything from behind.
 - Its guard answers you attacking it, never an old cut: two cuts are one guard; against a blade only within `guards_near` (6 m) and only while it sees you coming or
   swinging (ThreatReader); stop for `guard_patience` (0.25 s) or step back and it drops it and attacks. Shots it guards against from any distance.
+- **`parries_hook`**: it knocks your grappling hook away whatever it's doing, unless it's open (Fighter.parry_hook, BladeRig.swat): the hook holds on to nothing, doesn't
+  pull you, and comes straight back. The hook's aim help doesn't go for it then (aim beside it and you hook what's there), and no catch is shown on it. Open, the hook
+  catches and pulls you in. Test: `bladehook`.
 - BladeRig `elbow_fwd`: the blade across its body. Signals: opened, cut_deep, guarded (also in the recordings: deep_cut, boss_guarded).
 Test: `bladeearned`.
 

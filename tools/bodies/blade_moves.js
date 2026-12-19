@@ -342,7 +342,7 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 		'hurt = "Cuts into its hide only scratch it. Parry it, send a flying cut back into it, or dodge a red swing at the last moment: it\'s open, and your next cut goes deep."', 'phase_text = "Only its first body, for now."', 'death_title = "TRIED ON"',
 		'sight_range = 200.0', 'give_up_range = 0.0', 'walk_speed = 14.5', 'turn_speed = 620.0', 'keep_distance = 2.9', 'weight = 6.0', 'blocks_you = true', 'cuts_off = 0.15', 'keeps_up = 1.15', 'gets_ahead = 2.0', 'aims_ahead = 1.0',
 		`moves = Array[${r.e('Script', MOVE)}]([${ids.map(i => r.e('Resource', `res://resources/kit/blade/${i}.tres`)).join(', ')}])`,
-		'unearned_damage = 0.33', 'opens_for = 1.4', 'deep_cut = 9.0', 'deep_cut_heals = 25.0', 'guards_after = 2', 'guard_move = &"guard"', 'guard_answer = &"swing_back"', `guard_sends = ${r.e('Resource', V('blade_back'))}`,
+		'unearned_damage = 0.33', 'opens_for = 1.4', 'deep_cut = 9.0', 'deep_cut_heals = 25.0', 'guards_after = 2', 'guard_move = &"guard"', 'guard_answer = &"swing_back"', 'parries_hook = true', `guard_sends = ${r.e('Resource', V('blade_back'))}`,
 		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'spread = 0.0']);
 }
 // ---------- its body's scene

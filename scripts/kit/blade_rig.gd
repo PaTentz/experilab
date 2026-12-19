@@ -178,6 +178,15 @@ func _place_trunk(gait: float, delta: float) -> void:
 	_burn()
 
 
+var _swat_at := Vector3.INF   # (where your hook came in, world)
+var _swat_from := -10.0
+
+## Its blade flicks across there, whatever it's doing, and is back in a third of a second (it parries your hook).
+func swat(at: Vector3) -> void:
+	_swat_at = at
+	_swat_from = _t
+
+
 # The way a blade points, from its two numbers.
 static func way_of(yaw_: float, pitch_: float) -> Vector3:
 	var y := deg_to_rad(yaw_)
@@ -203,6 +212,13 @@ func _place_blade(up: float, gait: float, stag: float) -> void:
 	if stag > 0.0:
 		elbow = elbow.lerp(shoulder + Vector3(0.42, 0.34, 0.30), stag)
 		way = way.slerp(Vector3(0.55, 0.62, 0.56).normalized(), stag)
+	var since := _t - _swat_from
+	if since < 0.34 and _swat_at != Vector3.INF:
+		var k := smoothstep(-0.02, 0.03, since) * (1.0 - smoothstep(0.17, 0.34, since))
+		var high := clampf((global_transform.affine_inverse() * _swat_at).y, 1.5, 2.5)   # (across the front of it, through where the hook came in)
+		elbow = elbow.lerp(Vector3(0.30, high, -0.42), k)
+		way = way.slerp(way_of(lerpf(65.0, -100.0, clampf(since / 0.15, 0.0, 1.0)), 14.0), k)
+		turned = lerp_angle(turned, 0.0, k)
 	var d := elbow - shoulder
 	elbow = shoulder + d.limit_length(ARM * 1.04)
 	_hang_arm(arm, shoulder, elbow)

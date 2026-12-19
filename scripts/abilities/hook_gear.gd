@@ -105,6 +105,7 @@ func _ready() -> void:
 	grapple.fired.connect(_on_fired)
 	grapple.attached.connect(func(_d: float) -> void: _on_bite())
 	grapple.missed.connect(func() -> void: _snap = 0.0)
+	grapple.parried.connect(func() -> void: _snap = 0.0)
 	_show_all(false)
 
 

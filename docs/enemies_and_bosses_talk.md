@@ -1395,4 +1395,4 @@ by a slash that meets it, or spamming would open it. The spamming stand-in still
 **User:** "should we also make it able to parry the grappler? unless he is open? what do you think?"
 **Claude** said it should cut the rope. **User:** "when i shoot the grappler at him, he should be able to PARRY IT. not cut the fuckking rope. then how would i have more grappling hooks?"
 **Decided: the boss parries the hook, unless it's open.** It knocks it away with its blade (a clang, sparks), and the hook comes back to you, ready to shoot again. Open, the hook catches
-and pulls you in. The rope is never cut. The hook is earned later, so the fight can't need it. (Not built yet.)
+and pulls you in. The rope is never cut. The hook is earned later, so the fight can't need it. **User:** "if the boss parries it, it should not even grab anywhere, and it should not pull me of course". **Built.**

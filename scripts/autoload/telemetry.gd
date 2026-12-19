@@ -347,6 +347,7 @@ func _hear(f: Fighter) -> void:
 	_heard[f.get_instance_id()] = n
 	f.move_started.connect(func(a: StringName) -> void: count("boss_" + String(a)); log_event("boss_attack", {"a": String(a), "n": n}))
 	f.guarded.connect(func(_h: HitInfo) -> void: count("boss_guarded"); log_event("boss_guarded", {"n": n}))
+	f.hook_parried.connect(func(_at: Vector3) -> void: count("hooks_parried"); log_event("hook_parried", {"n": n}))
 	f.cut_deep.connect(func(_h: HitInfo) -> void: count("deep_cuts"); log_event("deep_cut", {"n": n}))
 	f.knocked_down.connect(func(time: float) -> void: count("boss_down"); log_event("boss_down", {"for": time, "n": n}))
 	f.hit_taken.connect(func(_h: HitInfo, r: HitResult) -> void:

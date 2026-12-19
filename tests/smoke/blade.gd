@@ -760,6 +760,111 @@ func _guarded(player, f, id: StringName) -> bool:
 	return open
 
 
+## It parries your hook unless it's open (the user, 2026-12-19: "when i shoot the grappler at him, he should be able to PARRY IT", "unless he is open").
+func _hook_parry_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var boxes := [_test_box(at + Vector3(0, -0.5, 0), Vector3(300, 1, 300)), _test_box(at + Vector3(0, 10, -12), Vector3(60, 22, 2))]   # floor, a wall behind it
+	player.invulnerable = true
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var g = player.grapple
+	var hold: bool = g.hold_to_hang
+	g.hold_to_hang = false   # (nobody holds the key here)
+	var got := {}
+	for how: String in ["waits", "winds up", "swings", "guards", "open"]:
+		var f = await _beast_at(player, BLADE_BOSS, at, 15.0, {"answer_chance": 0.0})
+		_just_this(f, &"none")
+		g._cd = 0.0
+		await _frames(20)
+		match how:
+			"winds up":
+				f.force_move(&"side_big")
+				await _frames(20)
+			"swings":
+				f.force_move(&"side_big")
+				await _until(func() -> bool: return f.stage == 2, 120)
+			"guards":
+				f.force_move(&"guard")
+				await _until(func() -> bool: return f.guards(), 60)
+			"open":
+				f.knock_down(1.4)
+		var parried := [0]
+		var count := func(_at: Vector3) -> void: parried[0] += 1
+		f.hook_parried.connect(count)
+		player.velocity = Vector3.ZERO
+		_aim_at(player, f.global_position + Vector3.UP * 1.5)
+		await _frames(2)   # (the view turns on the next frame)
+		var hp: float = f.health.health
+		var gap: float = f._dist()
+		var threw: bool = g.fire()
+		var pulled := 0.0   # (how fast, at most, it moved you toward the boss)
+		var caught := false
+		var least := INF
+		var back_in := -1
+		for i in 80:
+			await physics_frame
+			caught = caught or g.state == 2
+			pulled = maxf(pulled, player.velocity.dot((f.global_position - player.global_position).normalized()))
+			least = minf(least, f._dist())
+			if back_in < 0 and g.state == 0 and g._cd <= 0.0:
+				back_in = i
+			if how == "open" and least < 3.2:
+				break
+		var row := {"threw": threw, "parried": parried[0], "caught": caught, "again after": snappedf(back_in / 60.0, 0.01), "near": snappedf(least, 0.1), "nearer by": snappedf(gap - least, 0.1), "pulled": snappedf(pulled, 0.1), "still open": f.is_down()}
+		if how == "open":
+			_aim_at(player, f.global_position + Vector3.UP * 1.5)
+			player.sword.slash()
+			await _until(func() -> bool: return not player.sword.swinging(), 60)
+			row["deep"] = hp - f.health.health
+		got[how] = row
+		g.release()
+		player.velocity = Vector3.ZERO
+		await _hitstop_over()
+		await _frames(30)
+		await _crowd_free([f])
+	_check("the blade: it parries your hook whatever it's doing (waits, winds up, swings, guards): it holds on to nothing, doesn't pull you at all, and you can throw it again within half a second",
+		["waits", "winds up", "swings", "guards"].all(func(h: String) -> bool: return got[h]["threw"] and got[h]["parried"] == 1 and not got[h]["caught"] and got[h]["pulled"] < 0.1 and got[h]["nearer by"] < 0.2 and got[h]["again after"] >= 0.0 and got[h]["again after"] <= 0.5), got)
+	_check("the blade: open, the hook catches and pulls you in from 15 m in time for the deep cut", got["open"]["parried"] == 0 and got["open"]["caught"] and got["open"]["still open"] and got["open"]["deep"] >= 9.0, got["open"])
+
+	# Your speed stays yours, and the wall beside it is still yours to hook.
+	var f = await _beast_at(player, BLADE_BOSS, at, 10.0, {"answer_chance": 0.0})
+	_just_this(f, &"none")
+	await _frames(20)
+	_put(player, at + Vector3(0, 6.0, 10))
+	player.velocity = Vector3(14, 0, -4)
+	_aim_at(player, f.global_position + Vector3.UP * 1.5)
+	g._cd = 0.0
+	await _frames(2)
+	g.fire()
+	await _until(func() -> bool: return g.state == 3 or g.state == 2, 30)
+	var speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+	var knocked: bool = g.state == 3 and g.last_catch == "parried"
+	await _frames(40)
+	player.velocity = Vector3.ZERO
+	_put(player, at + Vector3(0, 0.1, 10))
+	var mid: Vector3 = _combat().center(f)
+	_aim_at(player, mid + Vector3(1.6, 0.8, 0))
+	await _frames(3)
+	var beside: Dictionary = g._find_target()
+	_aim_at(player, mid)
+	await _frames(3)
+	var cue: bool = g.aim_hit
+	f.knock_down(3.0)
+	_aim_at(player, mid + Vector3(1.6, 0.8, 0))
+	await _frames(3)
+	var beside_open: Dictionary = g._find_target()
+	_check("the blade: a parried hook costs you no speed; aiming beside it hooks the wall, not it, till it's open; no catch is shown on it",
+		knocked and speed > 12.0 and beside.get("collider") == boxes[1] and not cue and beside_open.get("collider") == f, [knocked, speed, beside.get("collider"), cue, beside_open.get("collider")])
+	await _crowd_free([f])
+	for b in boxes:
+		b.queue_free()
+	g.release()
+	g.hold_to_hang = hold
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
 ## The colour of an attack says what you can do about it, the same for everybody (AttackColors): red = only dodge, nothing else is red.
 func _attack_color_checks(player) -> void:
 	var Colors = load("res://scripts/kit/attack_colors.gd")

@@ -50,6 +50,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export var guard_move := &""
 ## What it answers with when your blade meets its guard: a swing you can parry.
 @export var guard_answer := &""
+## It parries your grappling hook: unless it's open, it knocks the hook away and it comes straight back to you. Open, the hook catches it and pulls
+## you in.
+@export var parries_hook := false
 ## Shots that meet its guard come back as this.
 @export var guard_sends: VolleyDef
 ## Hits landing higher than this above its feet (metres) count as head hits: the weapon's

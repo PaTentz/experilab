@@ -15,6 +15,7 @@ signal fired
 signal attached(distance: float)
 signal released
 signal ended(why: StringName)   ## the rope came off you, and why: arrived / you (your key, a jump, a slam...) / stuck / timeout / gone (what it held is gone)
+signal parried   ## an enemy knocked the hook away (Fighter.parry_hook): it comes back, you keep your speed
 signal missed   ## a hook came back with nothing (recording: how often you miss)
 signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of speed
 
@@ -328,7 +329,7 @@ func after_step(delta: float) -> void:
 	elif pressing or Engine.get_physics_frames() % 2 == 0:
 		_aim = _find_target()
 	var aim := _aim
-	aim_hit = not aim.is_empty()
+	aim_hit = not aim.is_empty() and not _would_parry(aim["collider"])
 	if aim_hit:
 		aim_point = aim["position"]
 	if enabled and InputMap.has_action("grapple"):
@@ -349,7 +350,8 @@ func after_step(delta: float) -> void:
 			var to := anchor - _head
 			var step := hook_speed * delta
 			if to.length() <= step:
-				_attach()
+				if not _knocked_away():
+					_attach()
 			else:
 				_snag_from = _head
 				_head += to.normalized() * step
@@ -648,6 +650,42 @@ func _try_slingshot() -> bool:
 	return true
 
 
+# It got to an enemy that knocks it away: it comes straight back, and you can throw it again.
+func _knocked_away() -> bool:
+	if _rope_len < 0.0 or not is_instance_valid(caught):
+		return false
+	var f := _fighter_of(caught)
+	if f == null or not f.parry_hook(anchor):
+		return false
+	_head = anchor
+	_target = null
+	_punch_target = null
+	caught = null
+	state = RETRACTING
+	_cd = cooldown * 0.5
+	last_catch = "parried"
+	player.camera.add_trauma(0.12)
+	parried.emit()
+	return true
+
+
+func _fighter_of(n: Object) -> Fighter:
+	var node := n as Node
+	for i in 4:
+		if node == null or node is Fighter:
+			break
+		node = node.get_parent()
+	return node as Fighter
+
+
+## An enemy that would knock the hook away now: the aim help doesn't go for it (what you aim past it at is what you want).
+func _would_parry(n: Variant) -> bool:   # (Variant: what was in reach a tick ago may be gone)
+	if not is_instance_valid(n):
+		return false
+	var f := _fighter_of(n)
+	return f != null and f.would_parry_hook()
+
+
 func _attach() -> void:
 	_head = anchor
 	if _rope_len < 0.0:   # missed: nothing to hold
@@ -886,6 +924,8 @@ func _pick_target() -> Dictionary:
 	if not straight.is_empty():
 		straight["how"] = "aim"
 	var coarse := Pad.grapple_assist_mult if Pad.using_pad else 1.0   # a stick aims coarser
+	if not straight.is_empty() and _would_parry(straight["collider"]):   # (right at it: that's what you meant)
+		return straight
 	if enemy_first and (straight.is_empty() or not _is_good(straight["collider"])):
 		var foe := _enemy_near(space, eye, fwd, deg_to_rad(enemy_first_deg * coarse))
 		if not foe.is_empty():
@@ -903,7 +943,7 @@ func _pick_target() -> Dictionary:
 			var h := _ray(space, eye, eye + d * grapple_range, mask)
 			# (A surface the ray only grazes - the wall you run along - isn't something you were
 			# aiming near: help never pulls you sideways onto it.)
-			if not h.is_empty() and absf((h["normal"] as Vector3).dot(d)) > 0.2:
+			if not h.is_empty() and absf((h["normal"] as Vector3).dot(d)) > 0.2 and not _would_parry(h["collider"]):
 				found.append([a, h])
 	var feet := player.global_position.y
 	var best := straight
@@ -933,7 +973,7 @@ func _pick_target() -> Dictionary:
 func _enemy_near(space: PhysicsDirectSpaceState3D, eye: Vector3, fwd: Vector3, cone: float) -> Dictionary:
 	var near := []   # [angle off its body's edge, enemy, the point of its body nearest the crosshair]
 	for e: Node in get_tree().get_nodes_in_group("enemies"):
-		if not e is Node3D or not Combat.is_alive(e):
+		if not e is Node3D or not Combat.is_alive(e) or _would_parry(e):
 			continue
 		var c := Combat.hit_capsule(e)
 		var p := Geometry3D.get_closest_points_between_segments(eye, eye + fwd * grapple_range, c[0], c[1])[1]
