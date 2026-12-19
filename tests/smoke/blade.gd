@@ -2295,6 +2295,56 @@ func _fall_checks() -> void:
 			var b := Vector2(f.global_position.x - fl.global_position.x, f.global_position.z - fl.global_position.z)
 			landed.append(roundi(rad_to_deg(absf(a.angle_to(b)))))
 			_check("the fall: don't parry it and it cuts you and is off to another wall at once", not is_open and near < 5.0 and struck[0] >= 1 and lost > 10.0 and gone_for < 3.6, [is_open, near, struck, lost, gone_for])
+	# ...at someone who doesn't stand still (real keys): it steers after you, and a dash as it glints still gets you away (off a
+	# jump: on the ground it can end on the edge of the next piece)
+	var caught := {}
+	var hit_how := []
+	var dashed := [0]
+	for way: Array in [["strafes", [["move_right", 0.5, 2.0]]], ["turns back", [["move_right", 0.5, 1.0], ["move_left", 1.0, 2.0]]], ["stops", [["move_right", 0.5, 0.85]]],
+			["jumps", [["jump", 0.95, 1.05]]], ["dashes", [["jump", 1.1, 1.2], ["move_right", 1.25, 2.0], ["dash", -1.0, 0.06]]]]:
+		caught[way[0]] = [0, 0.0]
+		for at_piece in [0, 1, 2]:
+			f.brain_on = false
+			player.invulnerable = true
+			_put(player, fl.top_of(at_piece) + Vector3.UP * 0.1)
+			await _until(func() -> bool: return f._mover.on and f.move == null and not f.leaping() and not f.is_down(), 60 * 6)
+			_put(player, fl.top_of(at_piece) + Vector3.UP * 0.1)
+			player.health = player.max_health
+			player.invulnerable = false
+			await _frames(6)
+			var stood: Vector3 = player.global_position
+			var moved := 0.0
+			f.force_move(&"pounce")
+			var glinted := -1
+			var by := func(_h) -> void: hit_how.append([way[0], at_piece, "its swing at", snappedf(f._anim.current_animation_position, 0.01), "you", player.global_position.snapped(Vector3.ONE * 0.1), "it", f.global_position.snapped(Vector3.ONE * 0.1), "speed", roundi(player.velocity.length()), "since the dash", snappedf(player.dash.since_start(), 0.01)])
+			var on_dash := func() -> void: dashed[0] += 1
+			player.dashed.connect(on_dash)
+			f.struck.connect(by)
+			for i in 60 * 3:
+				if f.move == null or f.move.id != &"pounce":
+					break
+				var at: float = f._anim.current_animation_position
+				if glinted < 0 and f.glinting():
+					glinted = i
+				for k: Array in way[1]:
+					var on: bool = (glinted >= 0 and (i - glinted) / 60.0 < k[2]) if k[1] < 0.0 else at >= k[1] and at < k[2]
+					if on and not Input.is_action_pressed(k[0]):
+						Input.action_press(k[0])
+					elif not on and Input.is_action_pressed(k[0]):
+						Input.action_release(k[0])
+				_aim_at(player, f.global_position + Vector3.UP * 1.5)
+				await physics_frame
+				moved = maxf(moved, stood.distance_to(player.global_position))
+			for k: Array in way[1]:
+				Input.action_release(k[0])
+			f.struck.disconnect(by)
+			player.dashed.disconnect(on_dash)
+			caught[way[0]][0] += int(player.health < player.max_health)
+			caught[way[0]][1] = maxf(caught[way[0]][1], snappedf(moved, 0.1))
+			player.invulnerable = true
+			await _hitstop_over()
+	_check("the fall: its leap gets you though you run, turn back, stop or jump (two of three each, at least)", ["strafes", "turns back", "stops", "jumps"].all(func(w: String) -> bool: return caught[w][0] >= 2 and caught[w][1] > 1.0), caught)
+	_check("the fall: a dash as it glints gets you away from it", caught["dashes"][0] == 0 and caught["dashes"][1] > 5.0 and dashed[0] == 3, [caught["dashes"], dashed, hit_how.filter(func(h: Array) -> bool: return h[0] == "dashes")])
 	_check("the fall: and it lands on another side of the shaft, never the one it came from", landed.size() == 6 and landed.min() > 80, landed)
 	f.brain_on = true
 	# knocked off its piece

@@ -888,6 +888,11 @@ func stop() -> void:
 	_step = Vector2.ZERO
 
 
+## This move has glinted: it's set on where it goes.
+func has_glinted() -> bool:
+	return _glinted
+
+
 ## A blow you can parry is close (parry_lead seconds before it lands): from now a punch that reaches
 ## it parries it, and it glints (once a move).
 func _glint_check(delta: float) -> void:

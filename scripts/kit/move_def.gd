@@ -134,6 +134,10 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var leap_lead_up := 0.0
 ## The furthest it can leap (metres along the ground; further while it keeps up with you: FighterDef.keeps_up). Less = you outrun it more easily.
 @export var leap_far := 16.0
+## It steers after you while it's in the air, up to this fast (metres per second). 0 = it keeps to the place it took off for, so stopping,
+## turning or jumping makes it miss. Once it glints it's set on
+## its place, so a dash then gets you away. More = running and dashing too early help you less.
+@export_range(0.0, 80.0, 1.0) var leap_follows := 0.0
 ## How far before you it comes down, in metres. 0 = right where you are; more = its blade meets you, not its body.
 @export_range(0.0, 6.0, 0.1) var leap_short := 0.0
 ## How fast it still slides on after it lands and missed (metres per second, fading). More = it
@@ -198,7 +202,7 @@ func lab_leaves_out() -> Array:
 	if whose == null:   # (nobody said what its animation does)
 		return out
 	if not calls.has(&"leap_at_you"):
-		out.append_array(["leap_lead", "leap_lead_up", "leap_far", "leap_short", "leap_skid", "leap_bounce"])
+		out.append_array(["leap_lead", "leap_lead_up", "leap_far", "leap_follows", "leap_short", "leap_skid", "leap_bounce"])
 	if not calls.has(&"leap") and spot < 0:
 		out.append_array(["spot", "spot_pick", "spot_from_last"])
 	if not calls.has(&"step"):

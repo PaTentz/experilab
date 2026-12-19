@@ -146,6 +146,8 @@ static func lands_at(f: Fighter, t: float) -> Vector3:
 static func fly(f: Fighter, delta: float) -> void:
 	var l := f._leap
 	l["t"] = float(l["t"]) + delta
+	if f.move != null and f.move.leap_follows > 0.0 and not f.has_glinted() and f.target != null and is_instance_valid(f.target):
+		_steer(f, l, delta)
 	var k := clampf(float(l["t"]) / float(l["time"]), 0.0, 1.0)
 	var want := (l["from"] as Vector3).lerp(l["to"], k) + Vector3.UP * float(l["h"]) * 4.0 * k * (1.0 - k)
 	f.velocity = Vector3.ZERO
@@ -162,6 +164,20 @@ static func fly(f: Fighter, delta: float) -> void:
 		var way := _way(l)   # (before the leap is cleared: it's the same dictionary)
 		f._leap.clear()
 		f._shove = way * (f.move.leap_skid if f.move != null else 0.0)
+
+
+## It comes round to where you'll be now (MoveDef.leap_follows): the rest of its way bends, it never jumps. Once it glints it's
+## set on its place: a dash then gets you away.
+static func _steer(f: Fighter, l: Dictionary, delta: float) -> void:
+	var from: Vector3 = l["from"]
+	var to := lands_at(f, maxf(float(l["time"]) - float(l["t"]), 0.0))
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	if flat.length() > f.move.leap_short:
+		to -= flat.normalized() * f.move.leap_short
+	l["to"] = (l["to"] as Vector3).move_toward(to, f.move.leap_follows * f.attack_pace() * delta)
+	var you := f.target.global_position - f.global_position
+	if Vector2(you.x, you.z).length() > 0.5:
+		l["face"] = atan2(-you.x, -you.z)
 
 
 ## It hit you in the air: off you, back the way it came.
