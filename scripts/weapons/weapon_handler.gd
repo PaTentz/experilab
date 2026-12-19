@@ -41,6 +41,16 @@ func in_hand() -> bool:
 	return player != null and player.held_handler() == self
 
 
+## Where your hand holds it (a HandHold named "Hand" in its model; null: no arm on it: PlayerBody).
+func hand_hold() -> HandHold:
+	return null
+
+
+## What it's drawn with: how much it's stretched across and up/down for its own field of view (1 = your view's own).
+func view_squeeze() -> float:
+	return 1.0
+
+
 ## How far off-centre its hits can go right now (tangent units; the crosshair's size). 0 = dead on.
 func current_spread(_i := -1) -> float:
 	return 0.0

@@ -127,6 +127,7 @@ const TABS := [
 		["Field of view", ["Camera/FOV"]],
 		["Screen shake", ["Camera/Shake"]],
 		["Leaning and landing dips", ["Camera"]],
+		["Your body", ["Your body"]],
 		["Mouse", ["Player/Mouse"]],
 		["Controller", ["Controller"]],
 		["Using things (E)", ["Using things"]],

@@ -858,6 +858,15 @@ func on_respawn() -> void:
 		refill_magazines()
 
 
+func hand_hold() -> HandHold:   # (your arm: PlayerBody)
+	var m := view.shown() if view != null else null
+	return m.get_node_or_null("Hand") as HandHold if m != null else null
+
+
+func view_squeeze() -> float:
+	return view.squeeze
+
+
 func hide_in_hands() -> void:
 	if view != null:
 		view.visible = false

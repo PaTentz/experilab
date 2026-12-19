@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/body/body_arm.gd" id="arm"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/upper_arm.res" id="upper"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/forearm_r.res" id="fore"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_round_r.res" id="round"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_gun_r.res" id="gun"]
+
+[node name="ArmRight" type="Node3D"]
+script = ExtResource("arm")
+
+[node name="Upper" type="MeshInstance3D" parent="."]
+mesh = ExtResource("upper")
+
+[node name="Fore" type="MeshInstance3D" parent="."]
+mesh = ExtResource("fore")
+
+[node name="Hands" type="Node3D" parent="."]
+
+[node name="Round" type="MeshInstance3D" parent="Hands"]
+mesh = ExtResource("round")
+
+[node name="Grip" type="Marker3D" parent="Hands/Round"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.076, -0.028)
+
+[node name="Gun" type="MeshInstance3D" parent="Hands"]
+mesh = ExtResource("gun")
+
+[node name="Grip" type="Marker3D" parent="Hands/Gun"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.076, -0.035)

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/body/player_body.gd" id="body"]
+[ext_resource type="PackedScene" path="res://scenes/player/body/arm_right.tscn" id="right"]
+[ext_resource type="PackedScene" path="res://scenes/player/body/arm_left.tscn" id="left"]
+[ext_resource type="PackedScene" path="res://scenes/player/body/legs.tscn" id="legs"]
+
+[node name="Body" type="Node3D"]
+script = ExtResource("body")
+
+[node name="WeaponArm" parent="." instance=ExtResource("right")]
+
+[node name="PunchArm" parent="." instance=ExtResource("left")]
+
+[node name="HookArm" parent="." instance=ExtResource("left")]
+
+[node name="Legs" parent="." instance=ExtResource("legs")]

@@ -23,6 +23,12 @@ const P = {
 		wrL: [-.430, 1.030, .020], elL: [-.7, .5, 1], dirL: [-.10, -.80, .50], thumbL: [-.52, -.30, .80],
 		wind: [0, .10, 1], gravity: .22, spread: .16, strong: 1.15, over: [],
 	},
+	view: {   // (straight and still: view.js takes the parts for your own view from him)
+		spine: [[0, 1.0, 0], [0, 1.30, 0], [0, 1.60, 0]], yaw: [0, 0], look: [0, 0],
+		ankR: [.10, .1225, 0], poleR: [.1, 0, -1], toeR: [0, .02, -1], ankL: [-.10, .1225, 0], poleL: [-.1, 0, -1], toeL: [0, .02, -1],
+		wrR: [.30, 1.0, 0], elR: [.8, -.1, 1], dirR: [0, -1, 0], thumbR: [0, 0, -1], wrL: [-.30, 1.0, 0], elL: [-.8, -.1, 1], dirL: [0, -1, 0], thumbL: [0, 0, -1],
+		wind: [0, 0, 1], gravity: 1.2, spread: .24, strong: .35, over: [],
+	},
 	ready: {
 		spine: [[0, .965, .03], [0, 1.25, .0], [0, 1.535, -.125]], yaw: [0, .0], look: [0, -.02],
 		ankR: [.170, .1225, -.200], poleR: [.35, 0, -1], toeR: [.38, .02, -1], ankL: [-.165, .1225, .250], poleL: [-.35, 0, -1], toeL: [-.42, .02, -1],
@@ -181,12 +187,12 @@ function boot(an, up, toe, g) {
 	wire('ember', plan(1.015, -.1110).slice(33, 56).map(B.at), .0016, 6, 0);
 }
 // ================================================================ legs: bone-thin machines
-function legs() {
-	for (const q of ['R', 'L']) {
-		const g = q === 'R' ? 1 : -1, hip = J['hip' + q], kn = J['kn' + q], an = J['an' + q], toe = norm(P['toe' + q]), th = norm(sub(kn, hip)), sh = norm(sub(an, kn)), side = norm(V.cross(toe, [0, 1, .001])), fr = norm(sub(th, mul(sh, V.dot(th, sh)))), front = V.len(V.cross(th, sh)) > .15 ? fr : toe;
-		const tf = norm(V.cross(side, th)), tF = frame(V.lerp(hip, kn, .34), V.lerp(hip, kn, .98), V.dot(tf, [0, 1, -1]) < 0 ? mul(tf, -1) : tf), tL = V.len(sub(kn, hip)) * .64;
+function thigh(hip, kn, side) {
+		const th = norm(sub(kn, hip)), tf = norm(V.cross(side, th)), tF = frame(V.lerp(hip, kn, .34), V.lerp(hip, kn, .98), V.dot(tf, [0, 1, -1]) < 0 ? mul(tf, -1) : tf), tL = V.len(sub(kn, hip)) * .64;
 		blade(tF, tL, .036, 0, 1, 12, k => .25 + .95 * pow(sin(PI * min(.12 + k * .80, 1)), .7), { off: k => .020 * (1 - k), wide: 1.0 });
 		for (const t of [.16, .42]) { const b = bag(), r = .060 - t * .030; shell(b, (u, v) => { const a = u * TAU; return [sin(a) * r, -(t * tL) - v * .016 - .012 * sin(a), -cos(a) * r]; }, 18, 1, .004, { round: true, bevel: .0016, red: .3 }); add('leather', b, 40, tF); }
+}
+function shin(kn, an, front, side) {
 		const F = frame(kn, an, front), L = V.len(sub(an, kn));
 		blade(F, L, .041, -.10, .86, 18, k => .05 + 1.05 * pow(sin(PI * pow(clamp(k * .88 + .02, 0, 1), .62)), .9) * (1 - .35 * k), { led: [4, 10], off: k => .006 + .012 * sin(PI * k) });
 		rod(F, L, [[0, .06, .016], [0, .5, .013], [0, .94, .008]], .0085); for (let i = 0; i < 4; i++) rod(F, L, [[0, .14 + i * .045, .022], [0, .168 + i * .045, .022]], .0078, 'ember'); rod(F, L, [[.012, .04, .020], [.013, .50, .026], [.007, .94, .012]], .0052); rod(F, L, [[-.012, .04, .020], [-.013, .50, .026], [-.007, .94, .012]], .0052);
@@ -195,7 +201,11 @@ function legs() {
 		hinge(kn, side, .027, .026);
 		shard(F, [0, .010, -.026], [0, 1, -.22], .135, .022, [0, 0, -1], { teeth: 0, bend: [0, 0, .75] });   // knee: one hooked blade, swept back up
 		for (const s of [1, -1]) shard(F, [s * .022, .004, -.010], [s * .10, 1, .45], .085, .013, [0, 0, -1], { teeth: 0 });
-		boot(an, norm(sub(kn, an)), toe, g);
+}
+function legs() {
+	for (const q of ['R', 'L']) {
+		const g = q === 'R' ? 1 : -1, hip = J['hip' + q], kn = J['kn' + q], an = J['an' + q], toe = norm(P['toe' + q]), th = norm(sub(kn, hip)), sh = norm(sub(an, kn)), side = norm(V.cross(toe, [0, 1, .001])), fr = norm(sub(th, mul(sh, V.dot(th, sh)))), front = V.len(V.cross(th, sh)) > .15 ? fr : toe;
+		thigh(hip, kn, side); shin(kn, an, front, side); boot(an, norm(sub(kn, an)), toe, g);
 	}
 }
 // ================================================================ arms, long fingers
@@ -207,16 +217,22 @@ function hand(F, flip) {   // (from the wrist; fingers -Y, palm -Z, thumb +X), c
 	const tb = [[.020, -.026, -.005], [.036, -.058, -.020], [.026, -.086, -.042], [.002, -.092, -.056]]; for (let j = 0; j < 3; j++) { const d = norm(sub(tb[j + 1], tb[j])), s = norm(V.cross(d, [0, 0, 1])), n = V.cross(d, s), w = .0082 - j * .0010, bx = (c, k) => oct.map(o => add3(c, mul(s, o[0] * w * k), mul(n, o[1] * w * k))); loft(p, [bx(tb[j], .9), bx(V.lerp(tb[j], tb[j + 1], .1), 1.1), bx(V.lerp(tb[j], tb[j + 1], .9), .9), bx(tb[j + 1], j === 2 ? .08 : .7)], { ringRed: [.4, 1, .5, 1] }); }
 	add('steel', p, 24, F, flip); add('dark', h, 24, F, flip);
 }
-function arms() {
-	for (const q of ['R', 'L']) {
-		const R = q === 'R', g = R ? 1 : -1, sh = J['sh' + q], el = J['el' + q], wr = J['wr' + q], ua = norm(sub(el, sh)), fa = norm(sub(wr, el)), ax = V.len(V.cross(ua, fa)) > .1 ? norm(V.cross(ua, fa)) : norm([0, 1, 0]), out = norm(sub(mul(ua, 1), mul(fa, V.dot(ua, fa)))), back = V.len(V.cross(ua, fa)) > .1 ? out : norm([g, 0, .4]);
-		const U = frame(V.lerp(sh, el, .20), el, back), uL = V.len(sub(el, sh)) * .80, F = frame(el, wr, back), L = V.len(sub(wr, el));
+function upperArm(sh, el, back) {
+		const U = frame(V.lerp(sh, el, .20), el, back), uL = V.len(sub(el, sh)) * .80;
 		blade(U, uL, .027, .02, .96, 12, k => .35 + .75 * pow(sin(PI * min(.15 + .75 * k, 1)), .8), { off: () => .004 }); rod(U, uL, [[0, .05, .014], [0, .95, .010]], .009); rod(U, uL, [[0, .30, .026], [0, .92, .014]], .0045, 'alloy'); for (const t of [.25, .62]) collar(U, -t * uL, 0, .008, .021, .007);
+}
+function foreArm(el, wr, back, ax, R) {   // (the right one has more lights)
+		const F = frame(el, wr, back), L = V.len(sub(wr, el));
 		blade(F, L, .034, -.04, .93, 16, k => .12 + 1.0 * pow(sin(PI * pow(clamp(k * .86 + .04, 0, 1), .60)), .85) * (1 - .30 * k), { led: [3, 12], off: k => .006 + .006 * sin(PI * k) });
 		rod(F, L, [[0, .05, .010], [.002, .5, .010], [0, .95, .004]], R ? .0105 : .0095); for (let i = 0; i < (R ? 11 : 5); i++) { const t0 = (R ? .13 : .42) + i * .048; rod(F, L, [[0, t0, .013], [0, t0 + .026, .013]], .0096, 'ember'); } for (const s of [1, -1]) rod(F, L, [[s * .012, .03, .014], [s * .0145, .5, .018], [s * .009, .96, .006]], .0046); rod(F, L, [[0, .12, .030], [0, .40, .032]], .0078, 'steel'); rod(F, L, [[0, .38, .031], [0, .92, .012]], .0034, 'alloy');
 		for (const t of [.10, .40, .66, .95]) collar(F, -t * L, 0, t < .8 ? .010 : .002, t < .5 ? .0225 : t < .8 ? .0205 : .0175, .006);
 		hinge(el, ax, .021, .021); shard(F, [0, -.010, -.020], [0, 1, -.30], .150, .019, [0, 0, -1], { teeth: 0, bend: [0, .1, .35] }); for (const s of [1, -1]) shard(F, [s * .018, -.085, -.012], [s * .20, 1, -.20], .085, .012, [0, 0, -1], { teeth: 0 });
-		const t0 = P['thumb' + q], bx = norm(t0), d = norm(sub(norm(P['dir' + q]), mul(bx, V.dot(norm(P['dir' + q]), bx)))), y = mul(R ? norm(P['dir' + q]) : d, -1), tx = R ? norm(sub(bx, mul(y, V.dot(bx, y)))) : bx, x = R ? tx : mul(tx, -1), z = V.cross(x, y), way = p => add3(mul(x, p[0]), mul(y, p[1]), mul(z, p[2]));
+}
+function arms() {
+	for (const q of ['R', 'L']) {
+		const R = q === 'R', g = R ? 1 : -1, sh = J['sh' + q], el = J['el' + q], wr = J['wr' + q], ua = norm(sub(el, sh)), fa = norm(sub(wr, el)), ax = V.len(V.cross(ua, fa)) > .1 ? norm(V.cross(ua, fa)) : norm([0, 1, 0]), out = norm(sub(mul(ua, 1), mul(fa, V.dot(ua, fa)))), back = V.len(V.cross(ua, fa)) > .1 ? out : norm([g, 0, .4]);
+		upperArm(sh, el, back); foreArm(el, wr, back, ax, R);
+		const F = frame(el, wr, back), t0 = P['thumb' + q], bx = norm(t0), d = norm(sub(norm(P['dir' + q]), mul(bx, V.dot(norm(P['dir' + q]), bx)))), y = mul(R ? norm(P['dir' + q]) : d, -1), tx = R ? norm(sub(bx, mul(y, V.dot(bx, y)))) : bx, x = R ? tx : mul(tx, -1), z = V.cross(x, y), way = p => add3(mul(x, p[0]), mul(y, p[1]), mul(z, p[2]));
 		hand({ at: p => V.add(wr, way(p)), way }, !R); HANDS[q] = { o: wr, x: tx, y, z };
 		if (R) { chain(sag(V.add(el, mul(back, .02)), V.add(wr, mul(back, .012)), .05), .72); chain(sag(F.at([.02, -.08, 0]), F.at([.014, -.26, 0]), .06), .72); }
 	}
@@ -268,6 +284,7 @@ function coat() {
 function perch() {   // (only for the picture's pose) a broken spire to stand on
 	const top = J.anR[1] - .1225; return solid(p => { const q = [p[0] - .27, p[1], p[2] + .47], h = (top - p[1]), w = .105 + h * .26, r = max(abs(q[0]) * .92 + abs(q[2]) * .30, abs(q[2]) * .80 + abs(q[0]) * .25) - w, ledge = max(abs(h - .10) - .022, r - .030), ledge2 = max(abs(h - .34) - .030, r - .035); return max(min(max(r, -h), ledge, ledge2) + .020 * (noise(p[0] * 16, p[1] * 16, p[2] * 16) - .5) + .012 * (noise(p[0] * 45, p[1] * 45, p[2] * 45) - .5), p[1] - top, -p[1] - .02); }, [-.10, -.03, -.90], [.62, .62, -.06], .012);
 }
+if (require.main !== module) { module.exports = { P, J, M, K, add, addT, wire, along, curve, blade, rod, collar, hinge, shard, chain, sag, gear, join, thigh, shin, boot, upperArm, foreArm, torso, coat, flesh }; return; }
 torso(); const eyes = head(); legs(); arms(); coat();
 const out = { suit: flesh() }; for (const k of Object.keys(M)) out[k] = join(M[k]); out.eyes = eyes; if (POSE === 'hunt') out.perch = perch();
 for (const [k, m] of Object.entries(out)) m.C = m.C.map(c => [k === 'eyes' ? 0 : c[0] || 0, 1, k === 'cloth' ? (c[2] || 0) : 0, 0]);

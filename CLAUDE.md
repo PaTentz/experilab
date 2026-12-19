@@ -33,7 +33,7 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - Anything that flies off needs an end in the open (distance and time, both settings).
 - First person, but the player looks round all the time: things beside and behind count.
 - Names: anything that fits, funny, serious, long or short.
-- Guns: dark worn metal, simple shapes, the grey grip hand. The pistol is the exception: a big technological hand cannon (`docs/weapons.md`; its bone version is kept). If any others get remade like it: only the AR and the shotgun. No hand on the sword. Only the sniper aims down sights. Every weapon has a fitting crosshair that shows its real spread.
+- Guns: dark worn metal, simple shapes, the grey grip hand. The pistol is the exception: a big technological hand cannon (`docs/weapons.md`; its bone version is kept). If any others get remade like it: only the AR and the shotgun. The player's own arm holds the sword and the pistol (2026-12-19, was "no hand on the sword"). Only the sniper aims down sights. Every weapon has a fitting crosshair that shows its real spread.
 - UI: clean, explains itself, plain text. No jokes outside NPCs and the death titles they like.
 
 ## Don't touch or bring up until they do
@@ -59,6 +59,6 @@ Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bom
 
 ## Where things are written
 - Enemies and bosses: `docs/enemies_and_bosses_talk.md`. Add their words and decisions during every talk; read the end before one.
-- The player's body (kept 2026-12-19 "for the time being", not in the game yet): `docs/player_body.md`.
+- The player's body (kept 2026-12-19 "for the time being"; in the game: his arms, legs and boots as you see them yourself): `docs/player_body.md`.
 - Weapons: `docs/weapons_redesign.md`, `docs/weapons.md`. Enemy kit: `docs/boss_kit.md`. Level pieces: `docs/level_parts.md`.
 - Ideas for later and rarely needed how-tos: the memory folder.

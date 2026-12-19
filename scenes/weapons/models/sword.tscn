@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dl3fviwwd6pnc"]
 
 [ext_resource type="Material" path="res://assets/materials/weapons/gun_steel.tres" id="steel"]
+[ext_resource type="Script" path="res://scripts/player/body/hand_hold.gd" id="hold"]
 [ext_resource type="Material" path="res://assets/materials/weapons/sword_edge.tres" id="edge"]
 [ext_resource type="Material" path="res://assets/materials/weapons/burning_core.tres" id="core"]
 [ext_resource type="Material" path="res://assets/materials/weapons/pale_plate.tres" id="pale"]
@@ -79,6 +80,12 @@ mesh = ExtResource("m_bands")
 material_override = ExtResource("pale")
 cast_shadow = 0
 mesh = ExtResource("m_cap")
+
+[node name="Hand" type="Marker3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, -0.004, 0)
+script = ExtResource("hold")
+turns = true
+size = 1.0
 
 [node name="Muzzle" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.040, 1.045, 0)

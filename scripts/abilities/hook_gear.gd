@@ -29,6 +29,7 @@ var grapple: Grapple
 var launcher: Node3D
 var claw: Node3D
 var chain: MultiMeshInstance3D
+var squeeze := 1.0           ## how much the launcher is stretched for its own field of view this frame
 var up := 0.0                ## 0 = the launcher is off the screen, 1 = up
 var bites := 0               ## times the claw bit something (tests)
 
@@ -191,6 +192,7 @@ func _place_launcher(delta: float, out: bool) -> void:
 	var at := REST + DOWN * (1.0 - ease_up) + Vector3(sin(_clock * 97.0) * rattle, sin(_clock * 121.0) * rattle, _kick.x)
 	var turn := Basis.from_euler(Vector3(_turned.x + _kick.x * 2.2 - (1.0 - ease_up) * 0.9, _turned.y, 0.18 + sin(_clock * 83.0) * rattle * 4.0))
 	var k := tan(deg_to_rad(cam.fov) * 0.5) / tan(deg_to_rad(VIEW_FOV) * 0.5)
+	squeeze = k
 	launcher.transform = Transform3D(Basis.from_scale(Vector3(k, k, 1.0)), Vector3.ZERO) * Transform3D(turn.scaled(Vector3.ONE * maxf(SCALE * grapple.launcher_size, 0.01)), at)
 	# The drum: pays the chain out, then reels it in (no faster than your eye can follow).
 	var spin := 0.0

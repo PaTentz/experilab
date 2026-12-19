@@ -1224,3 +1224,79 @@ func _parry_rip_checks(player) -> void:
 	player.invulnerable = inv
 	_put(player, was_at)
 	await _frames(2)
+
+
+## Your own arms and legs (PlayerBody): the hand is on what it holds, each shows only when it should, and off is the old look.
+func _your_body_checks(player) -> void:
+	var W2 = load("res://scripts/weapons/weapons.gd")
+	var body = player.get_node("Body")
+	var off_by := func(arm, hold: Node3D, squeeze: float) -> float:   # (how far the hand is from the grip, on the screen's own scale)
+		for h: Node3D in arm.hands.get_children():
+			if h.visible:
+				var want: Vector3 = body.global_transform.affine_inverse() * hold.global_position
+				var got: Vector3 = body.global_transform.affine_inverse() * (h.get_node("Grip") as Node3D).global_position
+				return (want - got).length() / squeeze
+		return 99.0
+	player.head.rotation.x = 0.0
+	var held := {}
+	for id: StringName in [&"pistol", &"sword"]:
+		await _hold_weapon(player, W2.slot_of(id))
+		await _frames(20)
+		body._process(0.016)
+		var by = player.held_handler()
+		held[id] = [body.weapon_arm.visible, off_by.call(body.weapon_arm, by.hand_hold(), by.view_squeeze())]
+	_check("your body: his hand is on the pistol's and the sword's grip", held.values().all(func(h: Array) -> bool: return h[0] and h[1] < 0.02), held)
+	# In a cut it stays on the handle, wherever the sword goes.
+	player.sword.slash()
+	var worst := 0.0
+	var moved := 0.0
+	var from: Vector3 = body.global_transform.affine_inverse() * player.sword.hand_hold().global_position
+	for i in 14:
+		await physics_frame
+		await process_frame
+		body._process(0.016)
+		if body.weapon_arm.visible:
+			worst = maxf(worst, off_by.call(body.weapon_arm, player.sword.hand_hold(), player.sword.view_squeeze()))
+		moved = maxf(moved, from.distance_to(body.global_transform.affine_inverse() * player.sword.hand_hold().global_position))
+	_check("your body: in a cut the hand stays on the handle", moved > 0.1 and worst < 0.02, [moved, worst])
+	await _frames(40)
+	# The left arm: only for a punch and the hook.
+	body._process(0.016)
+	var before := [body.punch_arm.visible, body.hook_arm.visible, body.lower.visible]
+	var melee = player.melee
+	melee.punch()
+	await _frames(4)
+	body._process(0.016)
+	var fist := [body.punch_arm.visible, body.punch_arm.hands.get_node("Fist").visible, melee._arm.visible, melee._fist.mesh == null]
+	body.arms = false
+	body._process(0.016)
+	await _frames(2)
+	var plain := [body.punch_arm.visible, body.weapon_arm.visible, melee._arm.visible, melee._fist.mesh != null]
+	body.arms = true
+	await _frames(50)
+	body._process(0.016)
+	_check("your body: the left arm is there only for the punch; Arms off: the plain block arm and no arm on the sword",
+		before == [false, false, false] and fist == [true, true, false, true] and plain == [false, false, true, true] and not body.punch_arm.visible, [before, fist, plain])
+	# The legs: looking down, and in a slide; each with its own switch.
+	var legs := func(pitch: float, sliding: bool) -> bool:
+		var was: bool = player.sliding
+		player.head.rotation.x = pitch
+		await _frames(2)   # (the view follows)
+		player.sliding = sliding
+		body._process(0.016)
+		player.sliding = was
+		return body.lower.visible
+	var shows := [await legs.call(0.0, false), await legs.call(-1.3, false), await legs.call(0.0, true)]
+	body.legs = false
+	var no_legs := [await legs.call(-1.3, false), await legs.call(0.0, true)]
+	body.legs = true
+	body.legs_in_slide = false
+	var no_slide := [await legs.call(-1.3, false), await legs.call(0.0, true)]
+	body.legs_in_slide = true
+	player.head.rotation.x = 0.0
+	await _frames(2)
+	body._process(0.016)
+	_check("your body: the legs show when you look down and in a slide, each with its own switch",
+		shows == [false, true, true] and no_legs == [false, true] and no_slide == [true, false] and not body.lower.visible, [shows, no_legs, no_slide])
+	# Nothing of him is solid.
+	_check("your body: only a look, nothing solid", body.find_children("*", "CollisionObject3D", true, false).is_empty() and body.find_children("*", "CollisionShape3D", true, false).is_empty())

@@ -218,6 +218,11 @@ func _edge_roll(prev: Transform3D, now: Transform3D, delta: float) -> float:
 	return _roll
 
 
+## (Your arm: PlayerBody) where the hand is on the handle.
+func hand_hold() -> HandHold:
+	return _pivot.get_node_or_null("Hand") as HandHold if _pivot != null else null
+
+
 ## (Player) Paused (the Lab open), it still draws its pose, so a pose or hold knob shows at once;
 ## nothing else moves on (_physics_process waits, _process runs with no time passing).
 func draws_when_paused() -> bool:

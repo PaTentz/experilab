@@ -58,6 +58,13 @@ var _late_at := -100.0                  ## ...and when (Fx.now)
 var _fist: MeshInstance3D
 var _arm: MeshInstance3D                ## the plain block arm behind it
 var _heart: MeshInstance3D              ## what a rip tears out, in your fist
+var plain_arm := false:                 ## the plain block arm is what you see (PlayerBody: its Arms off)
+	set(v):
+		if v == plain_arm:
+			return
+		plain_arm = v
+		_dress()
+var _block: BoxMesh
 var _hold_more := 0.0                   ## a rip: the arm stays in this much longer
 
 const REST := Vector3(-0.32, -0.55, -0.35)
@@ -80,7 +87,7 @@ func _ready() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(1.0, 0.78, 0.55)
 	box.material = mat
-	_fist.mesh = box
+	_block = box
 	_fist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	WeaponModel.mark_view(_fist)   # (the hand light reaches it)
 	_fist.position = REST
@@ -115,6 +122,7 @@ func _ready() -> void:
 	_heart.visible = false
 	_heart.name = "Torn"
 	_fist.add_child(_heart)
+	_dress()
 	Fighters.events.glint.connect(_on_glint)
 
 
@@ -171,8 +179,31 @@ func _pose_arm() -> void:
 	var along := _fist.position - ELBOW
 	var turn := Basis.looking_at(along.normalized())
 	_fist.basis = turn.scaled(Vector3.ONE * lerpf(1.0, 1.4, t))
-	_arm.visible = _fist.visible
+	_arm.visible = _fist.visible and plain_arm
 	_arm.transform = Transform3D(turn * Basis.from_scale(Vector3(1.0, 1.0, along.length())), ELBOW + along * 0.5)
+
+
+## Your own arm or the plain block one: what a rip tears out sits in the hand that shows.
+func _dress() -> void:
+	if _fist == null:
+		return
+	_fist.mesh = _block if plain_arm else null
+	_heart.position = Vector3(0.0, 0.0, -0.17) if plain_arm else Vector3.ZERO
+	_heart.scale = Vector3.ONE * (1.0 if plain_arm else 0.5)
+
+
+## (Your arm: PlayerBody) the fist is on the screen, where it is (camera space; it grows from 1 to 1.4 on the way out),
+## and whether it's in an enemy or pulling out of one.
+func arm_out() -> bool:
+	return _fist != null and _fist.visible
+
+
+func fist_at() -> Transform3D:
+	return _fist.transform
+
+
+func ripping() -> bool:
+	return _hold_more > 0.0
 
 
 ## It landed: the arm is all the way out this instant (the freeze shows it there).

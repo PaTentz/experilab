@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/body/body_legs.gd" id="legs"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/chest.res" id="chest"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/thigh.res" id="thigh"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/shin.res" id="shin"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/boot_r.res" id="boot_r"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/boot_l.res" id="boot_l"]
+
+[node name="Legs" type="Node3D"]
+script = ExtResource("legs")
+
+[node name="Chest" type="MeshInstance3D" parent="."]
+mesh = ExtResource("chest")
+
+[node name="ThighR" type="MeshInstance3D" parent="."]
+mesh = ExtResource("thigh")
+
+[node name="ThighL" type="MeshInstance3D" parent="."]
+mesh = ExtResource("thigh")
+
+[node name="ShinR" type="MeshInstance3D" parent="."]
+mesh = ExtResource("shin")
+
+[node name="ShinL" type="MeshInstance3D" parent="."]
+mesh = ExtResource("shin")
+
+[node name="BootR" type="MeshInstance3D" parent="."]
+mesh = ExtResource("boot_r")
+
+[node name="BootL" type="MeshInstance3D" parent="."]
+mesh = ExtResource("boot_l")

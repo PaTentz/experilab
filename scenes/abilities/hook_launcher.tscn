@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Material" path="res://assets/materials/weapons/gun_steel.tres" id="steel"]
+[ext_resource type="Script" path="res://scripts/player/body/hand_hold.gd" id="hold"]
 [ext_resource type="Material" path="res://assets/materials/weapons/claw_steel.tres" id="claw"]
 [ext_resource type="Material" path="res://assets/materials/weapons/grey_leather.tres" id="leather"]
 [ext_resource type="Material" path="res://assets/materials/weapons/hook_glow.tres" id="glow"]
@@ -97,6 +98,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0.042)
 material_override = ExtResource("leather")
 cast_shadow = 0
 mesh = ExtResource("fist")
+
+[node name="Hand" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0.966, 0.259, 0, -0.259, 0.966, 0, 0, -0.142, 0.053)
+script = ExtResource("hold")
+size = 1.5
 
 [node name="Drum" type="Node3D" parent="."]
 

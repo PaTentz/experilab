@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/body/body_arm.gd" id="arm"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/upper_arm.res" id="upper"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/forearm_l.res" id="fore"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_round_l.res" id="round"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_fist_l.res" id="fist"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_claw_l.res" id="claw"]
+
+[node name="ArmLeft" type="Node3D"]
+script = ExtResource("arm")
+left = true
+shoulder = Vector3(-0.28, -0.42, 0.16)
+elbow_way = Vector3(-0.7, -0.6, 0.4)
+
+[node name="Upper" type="MeshInstance3D" parent="."]
+mesh = ExtResource("upper")
+
+[node name="Fore" type="MeshInstance3D" parent="."]
+mesh = ExtResource("fore")
+
+[node name="Hands" type="Node3D" parent="."]
+
+[node name="Round" type="MeshInstance3D" parent="Hands"]
+mesh = ExtResource("round")
+
+[node name="Grip" type="Marker3D" parent="Hands/Round"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.076, -0.028)
+
+[node name="Fist" type="MeshInstance3D" parent="Hands"]
+mesh = ExtResource("fist")
+
+[node name="Grip" type="Marker3D" parent="Hands/Fist"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, -0.02)
+
+[node name="Claw" type="MeshInstance3D" parent="Hands"]
+mesh = ExtResource("claw")
+
+[node name="Grip" type="Marker3D" parent="Hands/Claw"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.092, -0.05)

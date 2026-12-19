@@ -56,6 +56,7 @@ var _slide_pose := 0.0
 var _wall_roll := 0.0
 var _reload_pose := 0.0
 var _swap_pose := 0.0
+var squeeze := 1.0           ## how much it is stretched for its own field of view this frame (fov_squeeze)
 var _pos := Vector3.ZERO     ## where the gun is (before its own field of view is applied)
 
 @onready var muzzle: Node3D = $Muzzle
@@ -233,6 +234,7 @@ func _process(delta: float) -> void:
 	# Its own field of view: stretched across and up/down (not in depth) by how much wider the view
 	# is than the gun's, so it looks the same at any speed or setting. Aiming: the view's own, as before.
 	var k := lerpf(fov_squeeze(player.camera.fov), 1.0, aim)
+	squeeze = k
 	transform = Transform3D(Basis.from_scale(Vector3(k, k, 1.0)), Vector3.ZERO) * Transform3D(Basis.from_euler(Vector3(rx, ry, rz)), _pos)
 
 

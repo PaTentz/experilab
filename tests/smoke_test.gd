@@ -232,6 +232,7 @@ func _sections() -> Array:
 		["sound_lab", func() -> void: await _sound_lab_checks()],
 		["music", func() -> void: _music_checks()],
 		["look", func() -> void: await _look_checks()],
+		["yourbody", func() -> void: await _your_body_checks(_p())],
 		["pause", func() -> void: await _pause_checks()],
 		["codex", func() -> void: await _codex_checks()],
 		["stale", func() -> void: _stale_checks()],

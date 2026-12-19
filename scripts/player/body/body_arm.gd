@@ -1,0 +1,101 @@
+class_name BodyArm
+extends Node3D
+## One of your arms, seen through your own eyes (scenes/player/body/arm_right.tscn, arm_left.tscn): upper arm, forearm
+## and a hand in the pose of what it holds. It only follows: each frame PlayerBody tells it where the grip is (reach),
+## and it bends so the hand is there. Everything here is in camera space, metres: -Z forward, +X right.
+
+@export var left := false   ## the left arm (its hands are mirrored)
+@export var shoulder := Vector3(0.2, -0.34, 0.16)   ## where it hangs from, behind the bottom corner of your view
+@export var elbow_way := Vector3(0.55, -0.75, 0.7)   ## the way the elbow points
+
+const UPPER := 0.300   ## (metres, his own: tools/bodies/player/view.js)
+const FORE := 0.310
+const TURN_RATE := 45.0   ## how fast the hand turns round a handle to follow the arm (1/s)
+
+@onready var upper: Node3D = $Upper
+@onready var fore: Node3D = $Fore
+@onready var hands: Node3D = $Hands
+
+var _turn := Vector3.ZERO   ## the way the wrist was last frame (turning hands)
+
+
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	for g: Node in find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	WeaponModel.mark_view(self)
+	visible = false
+
+
+## Away (nothing to hold): the next thing starts fresh.
+func rest() -> void:
+	visible = false
+	_turn = Vector3.ZERO
+
+
+## The hand in `pose` at `grip` (camera space; x = thumb side, y = toward the wrist), `size` times life-size. `turns`:
+## it may turn round x. `squeeze`: what it holds is drawn with its own field of view (GunView), so the arm is too.
+func reach(grip: Transform3D, pose: StringName, size: float, turns: bool, squeeze: float, delta: float) -> void:
+	var hand: Node3D = null
+	for h: Node3D in hands.get_children():
+		h.visible = h.name == String(pose).capitalize()
+		if h.visible:
+			hand = h
+	visible = hand != null
+	if hand == null:
+		return
+	transform = Transform3D(Basis.from_scale(Vector3(squeeze, squeeze, 1.0)), Vector3.ZERO)
+	var mid := (hand.get_node("Grip") as Node3D).position
+	var x := grip.basis.x.normalized()
+	var y := (grip.basis.y - x * grip.basis.y.dot(x)).normalized()
+	if turns:
+		var elbow := _elbow(grip.origin, size)
+		var way := elbow - grip.origin
+		var flat := way - x * way.dot(x)
+		var sure := clampf(flat.length() / maxf(way.length(), 0.001) * 3.0, 0.0, 1.0)   # (the handle points at the elbow: any way round would do, so it stays as it was)
+		var was := _turn - x * _turn.dot(x)
+		y = flat.normalized() if flat.length() > 0.001 else y
+		if was.length() > 0.05:
+			y = was.normalized().slerp(y, (1.0 - exp(-TURN_RATE * delta)) * sure) if was.normalized().dot(y) > -0.999 else y
+		y = (y - x * y.dot(x)).normalized()
+		_turn = y
+	var hx := -x if left else x
+	var b := Basis(hx, y, hx.cross(y)).scaled_local(Vector3.ONE * size)
+	hand.transform = Transform3D(b, grip.origin - b * mid)
+	var wrist := hand.position
+	var el := _elbow(wrist, size)
+	var top := el + (_shoulder_for(wrist, size) - el).normalized() * UPPER * size
+	var bend := (el - (wrist + top) * 0.5)
+	if bend.length() < 0.01:
+		bend = elbow_way
+	fore.transform = limb(el, wrist, bend, size)
+	upper.transform = limb(top, el, bend, size)
+
+
+## The elbow for a wrist there.
+func _elbow(wrist: Vector3, size: float) -> Vector3:
+	return bent(_shoulder_for(wrist, size), wrist, UPPER * size, FORE * size, elbow_way)
+
+
+## The shoulder, pulled along when the hand is further off than the arm is long.
+func _shoulder_for(wrist: Vector3, size: float) -> Vector3:
+	var far := wrist - shoulder
+	var most := (UPPER + FORE) * size * 0.985
+	return shoulder if far.length() <= most else wrist - far.normalized() * most
+
+
+## Where the joint between two bones (`a` and `b` long) is, from `from` to `to`, bending toward `way`.
+static func bent(from: Vector3, to: Vector3, a: float, b: float, way: Vector3) -> Vector3:
+	var along := to - from
+	var d := clampf(along.length(), 0.001, (a + b) * 0.999)
+	var w := along.normalized()
+	var side := (way - w * way.dot(w)).normalized()
+	var c := clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0)
+	return from + w * a * c + side * a * sqrt(1.0 - c * c)
+
+
+## A bone from `from` to `to`: down its -Y, its front (-Z) toward `front`.
+static func limb(from: Vector3, to: Vector3, front: Vector3, size: float) -> Transform3D:
+	var y := (from - to).normalized()
+	var z := -(front - y * front.dot(y)).normalized()
+	return Transform3D(Basis(y.cross(z), y, z).scaled_local(Vector3.ONE * size), from)

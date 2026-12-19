@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://i0dnxr8u4b1v" path="res://scenes/fx/land_dust.tscn" id="6_dust"]
 [ext_resource type="Script" uid="uid://c551itit1yufq" path="res://scripts/weapons/sword.gd" id="7_sword"]
 [ext_resource type="Script" uid="uid://brj7bvoeegt2v" path="res://scripts/weapons/swinger.gd" id="8_swinger"]
+[ext_resource type="PackedScene" path="res://scenes/player/body/player_body.tscn" id="9_body"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_75vfm"]
 resource_local_to_scene = true
@@ -45,6 +46,8 @@ player = NodePath("../../..")
 [node name="Swinger" type="Node3D" parent="Head/CameraRig" unique_id=214986693 node_paths=PackedStringArray("player")]
 script = ExtResource("8_swinger")
 player = NodePath("../../..")
+
+[node name="Body" parent="." instance=ExtResource("9_body")]
 
 [node name="SlideSparks" parent="." unique_id=1310707161 instance=ExtResource("5_sparks")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)

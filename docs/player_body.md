@@ -11,8 +11,22 @@ How he got there, in the user's words:
 - "we should change the details that make him look victorian (like golden stuff and such) and imagine something maybe more techy or cyber punk": no gold, gears or chains;
   dark cold metal, cables, clips, thin red lights.
 
-**Where he is:** `tools/bodies/player/` (Godot skips that folder, so nothing of him is in the game or in an exe). `looks_running.jpg` and `looks_front_side_back.jpg` there are
+**Where he is:** the whole body is in `tools/bodies/player/` (Godot skips that folder, so it isn't in the game or in an exe). `looks_running.jpg` and `looks_front_side_back.jpg` there are
 how he looked when the user said to keep him. `bash tools/bodies/player/look.sh <folder>` makes him and takes new pictures. The pose table at the top of `player.js` is how he stands.
 
 **What he isn't yet:** he has no bones, each pose is built on its own (about 250,000 triangles, the coat is stiff). To move in the game he needs one rest pose, bones and lighter
-versions. Not decided: what you see of him in first person, and the rule "No hand on the sword" (he holds it in these pictures).
+versions. 
+
+## What you see of yourself (first person)
+
+**User (2026-12-19):** "now the next thing i want you to do carefully. is put stuff from him that are needed in the FPS view. you may check what other games do (the hand that holds
+the weapons, the left hand, maybe feet? i dont know.. )"
+
+- The right arm holds the sword and the pistol. The left arm punches, tears the heart out and holds the hook's launcher; the rest of the time it's off the screen.
+- Legs, boots and belly: when you look down, and out in front of you in a slide. They run, jump, dash, slam and crouch with you.
+- Lab > Camera & controls > Your body: Arms, Legs, Legs In Slide. Arms off = as before (no hand on the sword, the block arm punches). Only a look: nothing is solid, nothing moves differently.
+- The other weapons have no arm yet. To give one: a HandHold marker named "Hand" in its scene, where the grip is (pose, size; `scripts/player/body/hand_hold.gd`; copy the pistol's).
+
+`scenes/player/body/` holds the arms, the legs and the whole (`player_body.tscn`, on the Player); shoulders, elbows and the poses' numbers are there. Scripts: `scripts/player/body/`.
+The models are his own parts with finer hands: `bash tools/bodies/player/view.sh <folder>` makes them anew into `assets/models/player/`. Colours: `assets/materials/player/` (the suit is
+a bit lighter than in the pictures of the whole body, or your legs are a black hole).
