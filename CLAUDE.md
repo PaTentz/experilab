@@ -59,5 +59,6 @@ Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bom
 
 ## Where things are written
 - Enemies and bosses: `docs/enemies_and_bosses_talk.md`. Add their words and decisions during every talk; read the end before one.
+- The player's body (kept 2026-12-19 "for the time being", not in the game yet): `docs/player_body.md`.
 - Weapons: `docs/weapons_redesign.md`, `docs/weapons.md`. Enemy kit: `docs/boss_kit.md`. Level pieces: `docs/level_parts.md`.
 - Ideas for later and rarely needed how-tos: the memory folder.
