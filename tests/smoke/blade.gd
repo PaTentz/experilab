@@ -598,6 +598,8 @@ func _earned_checks(player) -> void:
 	await _hitstop_over()
 	await _crowd_free([f])
 
+	await _guard_once_checks(player, at)
+
 	# Its guard only meets what comes from in front; a bullet comes back, and you can parry it.
 	f = await _beast_at(player, BLADE_BOSS, at, 12.0)
 	_just_this(f, &"guard")
@@ -630,6 +632,55 @@ func _earned_checks(player) -> void:
 	_put(player, was_at)
 	player.health = player.max_health
 	player.invulnerable = inv
+
+
+# Its guard is an answer to you attacking it: only when it sees you coming, once for two cuts. Stop, or step back, and it drops it and
+# attacks. (The user, 2026-12-19: "if it keeps using parry even when i m not hitting it, it looks like a dumb boss not a smart one".)
+func _guard_once_checks(player, at: Vector3) -> void:
+	var got := {}
+	for how: String in ["keeps coming", "stands there", "far off", "stops at its raised blade", "backs off from its raised blade"]:
+		var f = await _beast_at(player, BLADE_BOSS, at, 2.6, {"answer_chance": 0.0})
+		f.reflexes.reflexes.clear()
+		for m in f.def.moves:
+			f.blocked[m.id] = true
+		player.invulnerable = true
+		await _cut(player, f)
+		await _cut(player, f)
+		f.blocked.clear()
+		var began := []
+		f.move_started.connect(func(id: StringName) -> void: began.append(id))
+		_put(player, f.global_position - f.global_basis.z * (14.0 if how == "far off" else 4.0) + Vector3(0, 0.1, 0))
+		await _frames(40)   # (the cuts are a while ago)
+		if how.ends_with("raised blade"):
+			f.force_move(&"guard")
+			await _until(func() -> bool: return f.guards(), 60)
+		f.brain_on = true
+		f._rest = 0.0
+		if not how.ends_with("raised blade"):
+			f._go(&"fight")
+		var up := 0
+		for i in 60 * 3:
+			var to: Vector3 = (f.global_position - player.global_position) * Vector3(1, 0, 1)
+			if how == "keeps coming":
+				_aim_at(player, f.global_position + Vector3.UP * 1.5)
+				player.velocity = to.normalized() * 10.0
+				if to.length() < 2.6:
+					_put(player, f.global_position - to.normalized() * 5.0 + Vector3(0, 0.1, 0))
+			elif how == "backs off from its raised blade" and i == 3:
+				_put(player, f.global_position - to.normalized() * 14.0 + Vector3(0, 0.1, 0))
+			elif how == "far off" and to.length() < 9.0:
+				_put(player, f.global_position - to.normalized() * 14.0 + Vector3(0, 0.1, 0))
+			up += 1 if f.guards() else 0
+			await physics_frame
+		got[how] = {"guards": began.count(&"guard"), "up for": snappedf(up / 60.0, 0.01), "attacks": began.filter(func(id) -> bool: return id != &"guard" and id != &"slip").size()}
+		await _crowd_free([f])
+		_clear("kit_shots")
+	player.velocity = Vector3.ZERO
+	player.invulnerable = false
+	_check("the blade: it guards when it sees you coming, once for two cuts; stand there or stay far and it doesn't guard at all, it attacks",
+		got["keeps coming"]["guards"] == 1 and got["stands there"]["guards"] == 0 and got["far off"]["guards"] == 0 and ["keeps coming", "stands there", "far off"].all(func(h: String) -> bool: return got[h]["attacks"] > 0), got)
+	_check("the blade: stop in front of its raised blade, or back off from it, and it drops it within half a second and attacks",
+		["stops at its raised blade", "backs off from its raised blade"].all(func(h: String) -> bool: return got[h]["guards"] == 1 and got[h]["up for"] < 0.5 and got[h]["attacks"] > 0), got)
 
 
 # One slash of yours at it, standing still.

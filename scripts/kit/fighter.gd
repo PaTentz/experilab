@@ -320,6 +320,7 @@ func _physics_process(delta: float) -> void:
 	_since_attack = 0.0 if situation == &"move" and move != null and move.is_attack() else _since_attack + delta
 	if _has_answers and target != null:
 		LastDodge.of(target)   # (it keeps an eye on you)
+	_leave_guard(delta)
 	_hsm.update(delta)
 	if parry_lead > 0.0 and not _glinted and _parry_hit != null:
 		_glint_check(delta)
@@ -662,6 +663,8 @@ func start_move(m: MoveDef) -> bool:
 		_patience_k = rng.randf_range(0.8, 1.2)
 	_judge_dodge()
 	_guard_on = false
+	if m.id == def.guard_move:   # (what it guards for is used up: one guard, then you have to cut it again)
+		_unearned = 0
 	_touched = false
 	_was_parried = false
 	_tries = 0
@@ -1074,6 +1077,7 @@ func _check_hit(shape: StringName) -> void:
 var _guard_on := false      # (its blade is up: guard_up..guard_down)
 var _unearned := 0          # (hits of yours it didn't have to take, lately)
 var _unearned_at := -100.0
+var _unearned_blade := false   # (the last of them was a blade or a fist, not a shot)
 var _sent_at := -100.0
 var _deep_done := true      # (your cut into this opening landed)
 
@@ -1097,9 +1101,35 @@ func _guard_wanted() -> MoveDef:
 	if def.guards_after <= 0 or _unearned < def.guards_after or _clock - _unearned_at > def.guards_within or not _target_alive():
 		return null
 	var m := _by_id.get(def.guard_move) as MoveDef
-	if m == null or blocked.has(m.id) or _dist() > m.max_range or _anim == null or not _anim.has_animation(m.id):
+	if _unearned_blade and not _coming_at_it() and _clock - _unearned_at > JUST_CUT:   # (nobody is attacking it)
+		return null
+	if m == null or blocked.has(m.id) or _dist() > (def.guards_near if _unearned_blade else m.max_range) or _anim == null or not _anim.has_animation(m.id):
 		return null
 	return m
+
+
+const JUST_CUT := 0.5   ## your cut counts as you attacking it for this long, seconds
+var _calm := 0.0        # (how long you haven't come at its raised blade)
+
+# Does it see you coming at it with a blade: running or dashing at it, swinging? (Seen from outside, like everything it reads.)
+func _coming_at_it() -> bool:
+	if not target is Player:
+		return true
+	var reader := ThreatReader.find(get_tree())
+	return reader == null or reader.read(self) & (ThreatReader.CLOSING | ThreatReader.DASH | ThreatReader.SWING) != 0
+
+
+# You stepped back from its raised blade, or you just stand there: it drops it and comes for you.
+func _leave_guard(delta: float) -> void:
+	if not guards() or not _unearned_blade:
+		_calm = 0.0
+		return
+	_calm = 0.0 if _coming_at_it() else _calm + delta
+	if _dist() <= def.guards_near + 1.5 and _calm < def.guard_patience:
+		return
+	cancel_move()
+	_rest = 0.0
+	_go(&"fight" if brain_on else &"idle")
 
 
 # Does its guard meet this? Blades, fists and shots from in front; not a blast, not a slam from above, not what you send back.
@@ -1166,6 +1196,7 @@ func _weigh(hit: HitInfo, r: HitResult) -> void:
 	if _clock - _unearned_at > 0.15:   # (a burst of shots, a shotgun's pellets: one)
 		_unearned += 1
 		_unearned_at = _clock
+		_unearned_blade = hit.has("melee")
 
 
 # It's open: what it has in the air is gone, so this moment is yours.

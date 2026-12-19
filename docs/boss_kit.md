@@ -491,6 +491,8 @@ All of it is on FighterDef, off for everybody unless set (the first boss has it)
 - **`guards_after`** (2 unearned hits within `guards_within`): its guard comes up as soon as its blade is free: `guard_move`, whose animation calls guard_up() and
   guard_down(). It catches blades, fists and shots from in front (HitResult.warded; the sword stops dead: Sword._caught). `guard_answer` = the swing back, always one
   you can parry. `guard_sends` = what shots come back as. Not caught: blasts, slams, what you send back, anything from behind.
+- Its guard answers you attacking it, never an old cut: two cuts are one guard; against a blade only within `guards_near` (6 m) and only while it sees you coming or
+  swinging (ThreatReader); stop for `guard_patience` (0.25 s) or step back and it drops it and attacks. Shots it guards against from any distance.
 - BladeRig `elbow_fwd`: the blade across its body. Signals: opened, cut_deep, guarded (also in the recordings: deep_cut, boss_guarded).
 Test: `bladeearned`.
 

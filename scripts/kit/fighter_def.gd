@@ -40,6 +40,12 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export_range(0, 20) var guards_after := 0
 ## Hits further apart than this many seconds don't add up for that.
 @export_range(0.5, 20.0, 0.5) var guards_within := 4.0
+## Against a blade or a fist it only guards while you're this near (metres), and drops it to come after you when you step back. Shots it guards
+## against from any distance.
+@export_range(1.0, 60.0, 0.5) var guards_near := 6.0
+## It only guards against a blade it sees coming: you run or dash at it, or swing. Stop, and after this many seconds it drops its guard and
+## attacks instead. Less = it uses your hesitation sooner.
+@export_range(0.0, 2.0, 0.05) var guard_patience := 0.25
 ## The move that is its guard: its animation calls guard_up() and guard_down(). Between them it catches what comes from the front.
 @export var guard_move := &""
 ## What it answers with when your blade meets its guard: a swing you can parry.

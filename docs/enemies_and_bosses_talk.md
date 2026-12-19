@@ -1383,3 +1383,10 @@ Open: where you start again after dying there (dying in two hits after two whole
 **User (2026-12-19), on the dash:** "we need to have some dash cooldown (so that you cannot spam it.) put one ins dev settings". **Built:** Lab > Movement > Dash >
 Dash Cooldown, 0.4 s from the end of a dash (0 = as before). Counts for every boss: at the user's numbers the first boss's answer to a dash can still be dashed
 out of up to 0.5 s; from 0.6 s only a parry is left (measured 2026-12-19).
+**User:** "i want to finish phase 1 ffs not phase 3! thats what i want to discuss". **Claude's list for phase 1 (nothing agreed):** play the new rule; one big attack that uses the hall (the big
+cut, up a wall); the real hall; the ending.
+**User, after playing the new rule:** "is the boss's parry buggy? because it uses the parry, and then keeps using it even though i m keeping distance", "if it keeps using parry even when i m
+not hitting it, it looks like a dumb boss not a smart one". It was a bug (up to 5 guards in a row, at up to 26 m). **Fixed:** it guards when it sees you coming; stop or step back
+and it drops it and attacks.
+**The recordings (18 fights, all lost, 8 s on average):** 13 of the 14 perfect guards were of flying cuts, and those don't open it; only 3 openings, 1 deep cut. In the other 2 the user got
+to it after 1.9 and 2.0 s: too late (it's open for 1.4). **Claude's pick (nothing agreed):** a cut you send back that hits it opens it too.
