@@ -263,8 +263,12 @@ func has_boss() -> bool:
 
 ## This arena's record this session: {tries, best, best_phase, won, best_time}.
 func record() -> Dictionary:
+	return record_of(scene_file_path if scene_file_path != "" else String(name))
+
+
+## The record of the arena with this scene path.
+static func record_of(key: String) -> Dictionary:
 	_load_records()
-	var key := scene_file_path if scene_file_path != "" else String(name)
 	if not records.has(key):
 		records[key] = {"tries": 0, "best": 0.0, "best_phase": 1, "won": false, "best_time": -1.0}
 	return records[key]

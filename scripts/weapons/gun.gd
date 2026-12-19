@@ -1125,7 +1125,8 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			var collider: Object = hit["collider"]
 			if not collider.has_method("take_hit") or (collider is Node and not Combat.can_hurt(collider as Node)):   # (the countdown: it glances off)
 				Fx.impact(end_point, Color(1.0, 1.0, 0.85, def().streak_now().hit_opacity), def().streak_now().wall_size)
-				Fx.bullet_hole(end_point, hit["normal"])
+				if not hit["collider"] is RisingWall:   # (it would stand still on a wall that rushes past)
+					Fx.bullet_hole(end_point, hit["normal"])
 				hit_world = true
 				done = true
 				break

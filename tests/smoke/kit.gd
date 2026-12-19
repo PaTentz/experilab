@@ -793,6 +793,10 @@ func _kit_arena_checks(player) -> void:
 			at_once = Array(a0.waves).max()
 			if Array(a0.waves).reduce(func(x, y): return x + y) != a0.fighters.size():
 				bad.append([n, "its waves don't add up to its fighters"])
+		var own: bool = a0.get_children().any(func(c) -> bool: return c.has_method("_make_spots"))   # (a floor in pieces makes them itself as it comes in: `bladefall` sees to it)
+		if own:
+			a0.free()
+			continue
 		if int(kinds.get(AS.Kind.START, 0)) < 1 or int(kinds.get(AS.Kind.SPAWN, 0)) < at_once:
 			bad.append([n, kinds])
 		a0.free()

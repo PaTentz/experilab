@@ -43,6 +43,8 @@ uniform float metal : hint_range(0.0, 1.0) = 0.0;
 
 instance uniform float rides = 0.0;   // 1: it's on something that moves, so the look is laid on it and not on the world
 
+instance uniform float slid = 0.0;    // it slid this far up, metres (a wall that rushes past: RisingWall). Only its look: it stands still
+
 varying vec3 at;
 varying vec3 way;
 
@@ -53,6 +55,7 @@ void vertex() {
 		at = VERTEX;
 		way = NORMAL;
 	}
+	at.y -= slid;
 }
 
 vec4 tri(sampler2D t, vec3 p, vec3 w) {

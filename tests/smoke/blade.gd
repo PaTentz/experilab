@@ -2028,3 +2028,170 @@ func _way_in_seen(run, player) -> Dictionary:
 	out["at its place"] = snappedf(Vector2(f.global_position.x - place.x, f.global_position.z - place.z).length(), 0.01)
 	out["fights"] = f.visible and f.brain_on and f.is_physics_processing()
 	return out
+
+# ---------------------------------------------------------------- phase 2, the fall (docs/boss_kit.md, 5q)
+
+func _fall_checks() -> void:
+	await _switch_mode(30, 1)
+	await _until(func() -> bool:
+		var r = get_first_node_in_group("run")
+		return r != null and r.fight != null and is_instance_valid(r.fight) and not r.fight.all_fighters().is_empty(), 300)
+	var run = get_first_node_in_group("run")
+	var player = get_first_node_in_group("player")
+	var usual: bool = run.way_in == null
+	run.warmup_left = 0.05
+	await _until(func() -> bool: return run.state == run.State.FIGHT, 60)
+	var ar = run.fight
+	var f = ar.all_fighters()[0]
+	f.brain_on = false
+	f.break_off()
+	player.invulnerable = true
+	await _until(func() -> bool: return player.is_on_floor() and f.is_on_floor(), 120)
+	var fl = ar.get_node("FallingFloor")
+	var n: int = fl.slabs.size()
+	var space = player.get_world_3d().direct_space_state
+	var skip := [player.get_rid(), f.get_rid()]
+	var holes := []
+	var hidden := []
+	for i in n:
+		var down := PhysicsRayQueryParameters3D.create(fl.top_of(i) + Vector3.UP * 2.0, fl.top_of(i) + Vector3.DOWN * 2.0, 1, skip)
+		var hit = space.intersect_ray(down)
+		if hit.is_empty() or absf(hit["position"].y - fl.top_of(i).y) > 0.05:
+			holes.append(i)
+		for j in n:
+			if i != j and not space.intersect_ray(PhysicsRayQueryParameters3D.create(fl.top_of(i) + Vector3.UP * 1.7, fl.top_of(j) + Vector3.UP * 1.7, 1, skip)).is_empty():
+				hidden.append([i, j])
+	var off: float = player.global_position.distance_to(f.global_position)
+	_check("the fall: its pieces hold you, you see from each one to every other, and you start on one and it on another", usual and n >= 7 and holes.is_empty() and hidden.is_empty() and off > 18.0 and off < 45.0, [usual, n, holes, hidden, off])
+	# off the edge: the draught has you, and a wall takes you back up
+	var wall_at: Vector3 = fl.global_position + Vector3(fl.shaft - 1.0, 0, 0)
+	_put(player, wall_at + Vector3.DOWN * 5.0)
+	player.rotation.y = -PI / 2 + 1.0   # (along the wall, a bit into it)
+	player.head.rotation.x = 0.0
+	var low := 0.0
+	for i in 300:
+		await physics_frame
+		low = minf(low, player.global_position.y)
+	_check("the fall: falling off never kills you: the air under the pieces holds you up", player.health > 0.0 and low < -8.0 and low > -45.0 and absf(player.velocity.y) < 3.0, [player.health, low, player.velocity.y])
+	Input.action_press("move_forward")
+	var fastest := 0.0
+	var top := -100.0
+	var let_go := false
+	for i in 60 * 12:
+		await physics_frame
+		if player.wallrun.active():
+			fastest = maxf(fastest, player.velocity.y)
+		elif top > fl.heights().y:
+			let_go = true
+			break
+		top = maxf(top, player.global_position.y)
+	Input.action_release("move_forward")
+	_check("the fall: run on a wall and it carries you up past the pieces, and lets go of you up there", top > fl.heights().y + 4.0 and top < fl.heights().y + fl.walls_carry_to + 3.0 and fastest > fl.fall_speed * 0.9 and let_go, [top, fl.heights(), fastest, let_go])
+	# it never comes to you
+	_put(player, fl.top_of(0) + Vector3.UP * 0.1)
+	player.velocity = Vector3.ZERO
+	await _frames(20)
+	var leaps := [0]
+	var tally := {}
+	f.move_started.connect(func(id) -> void: tally[id] = tally.get(id, 0) + 1)
+	f.rng.seed = 5
+	f.brain_on = true
+	f.notice()
+	var walked := 0.0
+	var nearest := INF
+	var was: Vector3 = f.global_position
+	for i in 60 * 20:
+		await physics_frame
+		if f.move != null and f.move.id == &"away" or f.leaping():
+			leaps[0] += 1
+		else:
+			walked = maxf(walked, Vector2(f.global_position.x - was.x, f.global_position.z - was.z).length() * 60.0)
+		was = f.global_position
+		nearest = minf(nearest, f.global_position.distance_to(player.global_position))
+	var flew: int = tally.keys().filter(func(id) -> bool: return id in [&"cut", &"cross", &"wheel", &"wide"]).size()
+	_check("the fall: it never comes to you: it cuts the air from its own piece, and only leaps to others", flew >= 2 and leaps[0] > 0 and walked < 1.5 and nearest > 12.0, [tally, leaps, walked, nearest])
+	# you get to it: it swings, then it's off again
+	f.brain_on = false
+	f.cancel_move()
+	_clear("kit_shots")
+	await _until(func() -> bool: return f.is_on_floor() and not f.leaping(), 120)
+	tally.clear()
+	_put(player, f.global_position - f.global_basis.z * 3.0 + Vector3.UP * 0.1)
+	f.force_move(&"side")
+	f.brain_on = true
+	var gone := 0.0
+	await _until(func() -> bool: return f.move != null and f.move.id == &"away", 60 * 12)
+	var from: Vector3 = f.global_position
+	await _until(func() -> bool: return f.move == null or f.move.id != &"away", 240)
+	gone = f.global_position.distance_to(from)
+	var to_you: float = f.global_position.distance_to(player.global_position)
+	var swings: int = tally.values().reduce(func(a, b) -> int: return a + b, 0) - int(tally.get(&"away", 0))
+	_check("the fall: get to it and it stands its ground for a swing or a few, then leaps to a piece away from you", swings >= 1 and swings <= 6 and gone > 10.0 and to_you >= 17.0, [tally, gone, to_you])
+	# its cut sent back opens it, long enough to get there
+	f.brain_on = false
+	f.cancel_move()
+	_clear("kit_shots")
+	await _until(func() -> bool: return f.is_on_floor() and not f.leaping(), 120)
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	player.sword._lowered_t = 9.0
+	f.force_move(&"cut")
+	var opened := -1.0
+	for i in 60 * 5:
+		_aim_at(player, f.global_position + Vector3.UP * 1.5)
+		for s in get_nodes_in_group("kit_shots"):
+			if s.shooter == f and not s.is_parried and s.nearest(player.camera.global_position).distance_to(player.camera.global_position) < 3.4:
+				player.sword.force_guard = true
+		await physics_frame
+		if f.is_down():
+			opened = f._flinch_left
+			break
+	player.sword.force_guard = false
+	await _hitstop_over()
+	_check("the fall: a flying cut you send back opens it, from another piece too", opened > 1.5, opened)
+	# knocked off its piece
+	f.cancel_move()
+	await _frames(150)
+	_put(f, fl.global_position + Vector3.DOWN * 12.0)
+	var back := await _until(func() -> bool: return f.is_on_floor() and f.global_position.y > fl.heights().x - 0.5, 60 * 5)
+	_check("the fall: knocked off, it gets back onto a piece", back, f.global_position)
+	# its settings, and the next try, with the scars of the hall's last fight
+	var lab = root.get_node("Lab")
+	var page: String = f.def.title + ": fall"
+	var home: String = lab.path_of(page, "fall_speed")
+	lab.set_value(page, "fall_speed", 30.0)
+	var now_fast: float = fl._wall.speed
+	var kept: Array = load("res://scripts/kit/loose_floor.gd").kept_scars(fl.cut_in)
+	var kept_was := kept.duplicate(true)
+	kept.assign([[-20.0, -9.0, 20.0, 6.0]])
+	ar._on_player_died()
+	await _frames(5)
+	ar.retry()
+	await _frames(10)
+	ar = run.fight
+	fl = ar.get_node("FallingFloor")
+	var still: float = fl._wall.speed
+	lab.set_value(page, "fall_speed", null)
+	var a := Vector2(-20, -9)
+	var way := (Vector2(20, 6) - a).normalized()
+	var cut_through := 0
+	var beside := 0
+	for s in fl.slabs:
+		var sides := [0.0, 0.0]
+		var about := 0.0
+		for p: Vector2 in s.way:
+			var d := way.cross(p - a)
+			sides = [minf(sides[0], d), maxf(sides[1], d)]
+		about = way.dot(fl._centre(s.way) - a)
+		if about > 4.0 and about < 36.0:
+			if sides[0] < -0.6 and sides[1] > 0.6:
+				cut_through += 1
+			elif minf(absf(sides[0]), absf(sides[1])) < 0.6:
+				beside += 1
+	kept.assign(kept_was)
+	_check("the fall: its page is in the Lab and keeps its numbers on the next try", home != "" and now_fast == 30.0 and still == 30.0 and fl.fall_speed != 30.0, [home, now_fast, still, fl.fall_speed])
+	_check("the fall: the floor broke along the scars your fight left in the hall", cut_through == 0 and beside >= 2 and run.state == run.State.FIGHT, [cut_through, beside, run.state])
+	player = get_first_node_in_group("player")
+	player.invulnerable = false
+	await _switch_mode(1, 8)
+	player = get_first_node_in_group("player")
+	_check("the fall: anywhere else, falling out of the world is still the end", player.kill_plane_y > -1000.0, player.kill_plane_y)

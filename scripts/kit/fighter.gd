@@ -599,8 +599,10 @@ func _fight_update(delta: float) -> void:
 	var want := def.keep_distance + (def.wait_distance if _waiting else 0.0)   # (waiting its turn: further out)
 	var apart := _apart()
 	var goal := target.global_position + _ahead() - _flat_to_target() * want + apart   # (its place round you, apart from the others)
-	var ahead := FighterGround.ahead(self) if d > want + 0.5 else Vector3.INF
-	if ahead != Vector3.INF:
+	var ahead := FighterGround.ahead(self) if d > want + 0.5 and def.walk_speed > 0.0 else Vector3.INF
+	if def.walk_speed <= 0.0:   # (it stands where it is: only its moves take it anywhere)
+		_hold(delta)
+	elif ahead != Vector3.INF:
 		_walk(ahead + apart, top_speed(def.walk_speed), delta)
 	elif def.circle_speed > 0.0 and not FighterGround.sees_now(self, since):   # (it lost sight of you: it comes looking)
 		_walk(FighterGround.look_for(self, since), top_speed(def.walk_speed), delta)
@@ -698,7 +700,7 @@ func start_move(m: MoveDef) -> bool:
 		return false
 	var to: ArenaSpot = null
 	if m.spot >= 0:
-		to = arena.pick_spot(m.spot, global_position, m.spot_pick, self, rng, can_reach) if arena != null else null
+		to = arena.pick_spot(m.spot, global_position, m.spot_pick, self, rng, _right_far.bind(m) if m.spot_from_you > 0.0 or m.spot_within > 0.0 else can_reach) if arena != null else null
 		if to == null:
 			return false
 	spot = to
@@ -2416,6 +2418,15 @@ func _needs_spots() -> bool:
 		if m != null and m.spot >= 0:
 			return true
 	return false
+
+
+# A spot it can get to, as far from you as the move wants (MoveDef.spot_from_you, spot_within).
+func _right_far(a: ArenaSpot, m: MoveDef) -> bool:
+	if target != null and is_instance_valid(target):
+		var off := a.global_position.distance_to(target.global_position)
+		if off < m.spot_from_you or (m.spot_within > 0.0 and off > m.spot_within):
+			return false
+	return can_reach(a)
 
 
 func can_reach(a: ArenaSpot) -> bool:

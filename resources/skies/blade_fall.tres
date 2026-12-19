@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkyLook" format=3]
+
+[ext_resource type="Script" uid="uid://k8gfynbuok45" path="res://scripts/fx/sky_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+title = "The fall"
+ambient_color = Color(0.46, 0.5, 0.58, 1)
+ambient_energy = 0.85
+moon_light_color = Color(0.9, 0.78, 0.82, 1)
+moon_light_energy = 0.0
+haze_color = Color(0.05, 0.012, 0.01, 1)
+glow_intensity = 0.8

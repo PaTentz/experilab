@@ -18,7 +18,7 @@ extends Resource
 ## jumping and climbing throws it off; more = it leads you in the air too.
 @export_range(0.0, 100.0, 1.0) var lead_up := 4.0
 ## At you, or leading you: how high over your feet it aims, in metres. 0.9 = your middle; 1.25 = high enough to slide under.
-@export_range(0.0, 3.0, 0.05) var aim_up := 0.9
+@export_range(0.0, 10.0, 0.05) var aim_up := 0.9
 ## It flies level, at the height it starts, however high or low you are. Off = it goes up or down at you.
 @export var level := false
 ## You're nearer than where its shots start (a cut that leaves the end of a blade): on = they fly on past you, the way it

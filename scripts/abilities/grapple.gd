@@ -372,6 +372,8 @@ func after_step(delta: float) -> void:
 						_tick_friend(delta)
 				else:
 					release(false, &"gone")
+			elif is_instance_valid(caught) and caught is RisingWall:   # (a wall that goes up past you: the hook goes with it)
+				anchor.y += (caught as RisingWall).lift_at(anchor.y) * delta
 	_update_visuals(delta)
 
 

@@ -51,6 +51,10 @@ extends Resource
 @export_enum("None:-1", "Start:0", "Spawn:1", "Perch:2", "Hook:3", "Cover:4", "Drop:5", "Orb:6") var spot := -1
 ## Which one: the nearest to it, the farthest, or any.
 @export_enum("nearest", "farthest", "random") var spot_pick := "nearest"
+## ...and only one at least this far from you, in metres. 0 = any. More = it gets further away from you.
+@export_range(0.0, 60.0, 0.5) var spot_from_you := 0.0
+## ...and no further from you than this, in metres. 0 = any. Less = you get to it sooner.
+@export_range(0.0, 200.0, 0.5) var spot_within := 0.0
 
 @export_group("Answering you")
 ## It answers this, the last thing you did to get out of the way: its next attack can be this one (FighterDef: Answer Chance...). It's

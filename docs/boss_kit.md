@@ -565,6 +565,19 @@ A boss can come in by itself instead of the 3-2-1, and its hall can keep the cut
 Each boss's idea and arena,
 the healing pick (after trying the switches), what to do with today's bosses and enemies.
 
+## 5q. The fall: phase 2, a first test (2026-12-19)
+Its own place for now (mode 30, `bladefall`: F1 > PLAY list > "Kit — THE BLADE phase 2 (the fall — first test)"); no door, phase 1 doesn't lead to it yet. Its own files, so phase 1 and its numbers stay as they are: `resources/kit/blade_fall/`,
+shots and volleys `fall_*`, `scenes/kit/blade_fall.tscn`, `scenes/kit/arenas/blade_fall_arena.tscn`. All made by `tools/bodies/blade_moves.js`.
+- **`FallingFloor`** (a LooseFloor): the hall's floor in about 11 pieces, along the scars the last fight in the hall left (`LooseFloor.kept_scars()`, kept with that arena's tries). Everything falls together, so the pieces stand still and the wall rushes up. What you
+  stand on never moves; only its look gives a little. The ones at the wall hang higher than the ones in the middle, so you see from each to every other. It makes the spots itself: START, SPAWN, and a PERCH on each piece.
+- **`RisingWall`**: a wall that goes up. It stands still itself (its look slides: `slid` in level_stone.gdshader), and says how fast it takes you up at a height. A wall run on it carries you (however slow you are, without using up your wall time), a wall jump off it has its speed,
+  and a hook in it goes up with it. Near its top it's like any other wall and lets go of you when your wall time is up. Bullets leave no holes in it.
+- **Under the pieces** the air slows your fall until you hang there, gives your air moves back and cuts a slam short: falling off never kills. The boss knocked off leaps back onto a piece.
+- **It never comes to you:** `walk_speed` 0 = a fighter that stands where it is (any kit enemy); only its leaps take it anywhere. MoveDef `spot_from_you` / `spot_within`: a move that leaps to a spot takes one this far from you. Get to it and it swings once or a few times, then it's off.
+- Only so you can see: cuts of light and bodies going by on the wall, stones, lines of air, a light on the boss alone. Each has a switch or goes to 0.
+- Not in it yet: several cuts in one swing with one pale among red, the cages, its cuts splitting the pieces, pieces going one by one, riding it down, the torn hide.
+- Lab: Enemies › The Blade, Falling › Fall, and its moves. Test `bladefall`.
+
 ## In the Lab
 
 **When it stops** (every kit enemy, 2026-12-19): FighterDef `longest_string` (at most this many attacks straight out of each other, then nothing follows, no answer to your dash either; 0 = no limit) and

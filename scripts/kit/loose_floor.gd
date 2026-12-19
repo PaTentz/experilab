@@ -63,6 +63,9 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_noise.frequency = 0.23
 	_make_shaft()
+	var arena := FightArena.of(self)
+	if arena != null:
+		arena.lost_fight.connect(keep_scars)
 
 
 # ---------------------------------------------------------------- cutting it out
@@ -75,6 +78,7 @@ func plan(least: int, most: int) -> void:
 		whole.append(Vector2.from_angle(i * TAU / 72.0) * (radius + 0.05))
 	var parts: Array[PackedVector2Array] = [whole]
 	var scars := scar_lines()
+	keep_scars()
 	for s: Array in scars:
 		parts = _split_along(parts, s[0], s[1], most)
 	var rng := RandomNumberGenerator.new()
@@ -127,6 +131,28 @@ func scar_lines() -> Array:
 		if out.size() >= SCARS_MOST:
 			break
 	return out
+
+
+## The scars in it now are kept with this arena's tries: the fall after it breaks along them (FallingFloor).
+func keep_scars() -> void:
+	var arena := FightArena.of(self)
+	var all := scar_lines()
+	if arena == null or all.is_empty():
+		return
+	kept_scars(arena.scene_file_path).assign(all.map(func(s: Array) -> Array: return [snappedf(s[0].x, 0.01), snappedf(s[0].y, 0.01), snappedf(s[1].x, 0.01), snappedf(s[1].y, 0.01)]))
+
+
+static var _scripted := {}   # (a test run keeps them here, not with yours)
+const KEPT := "floor_cuts"   # (their name in the arena's record)
+
+## The scars the last fight in this arena (its scene's path) left in its floor: each [from x, from z, to x, to z], metres from its middle.
+static func kept_scars(scene: String) -> Array:
+	if FightArena.records_path == FightArena.RECORDS_PATH and OS.get_cmdline_user_args().has("--lab-defaults"):
+		return _scripted.get_or_add(scene, [])
+	var r := FightArena.record_of(scene)
+	if not r.get(KEPT) is Array:
+		r[KEPT] = []
+	return r[KEPT]
 
 
 # Every piece the line from `a` to `b` goes through, in two along it.

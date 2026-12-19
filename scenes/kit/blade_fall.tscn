@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/kit/blade.tscn" id="x1"]
+[ext_resource type="Resource" path="res://resources/kit/blade_fall/blade_fall.tres" id="x2"]
+[ext_resource type="Script" path="res://scripts/kit/reflex_def.gd" id="x3"]
+
+[node name="BladeFall" instance=ExtResource("x1")]
+def = ExtResource("x2")
+
+[node name="Reflexes" parent="." index="4"]
+reflexes = Array[ExtResource("x3")]([])

@@ -180,6 +180,9 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 	var walls := WallCuts.of((fs[0] as Fighter).arena)
 	if walls != null:
 		_add(t + ": hall", [walls], t)
+	var fall := LooseFloor.of((fs[0] as Fighter).arena) as FallingFloor
+	if fall != null:
+		_add(t + ": fall", [fall], t)
 	if def.last_act != null:
 		_add(t + ": ending", [def.last_act], t)
 	var kinds := {}   # (each part kind any of them has: label -> those parts)

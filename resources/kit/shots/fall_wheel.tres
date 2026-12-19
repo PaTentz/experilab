@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
+[ext_resource type="Resource" path="res://resources/kit/shot_bodies/cut.tres" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.5
+volume = 0.8
+attack = 0.02
+smooth = 0.4
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 1500
+to_hz = 520
+duration = 0.6
+volume = 0.22
+attack = 0.01
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 2270
+to_hz = 790
+duration = 0.5
+volume = 0.12
+attack = 0.01
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2"), SubResource("r3")])
+volume = 1.5
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 1900
+to_hz = 1700
+duration = 0.5
+volume = 0.16
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.14
+volume = 0.5
+smooth = 0.15
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r5"), SubResource("r6")])
+volume = 1
+
+[resource]
+script = ExtResource("x4")
+label = "wheel"
+damage = 50.0
+tags = PackedStringArray("shot")
+flags = 6
+push = 8.0
+color = Color(1, 0.05, 0.03, 1)
+radius = 0.4
+long = 12.0
+slant = 0.0
+body = ExtResource("x3")
+speed = 32.0
+life = 4.0
+shape = 2
+draws = 1.1
+back_straight = true
+glow = true
+fire_sound = SubResource("r4")
+end_sound = SubResource("r7")
