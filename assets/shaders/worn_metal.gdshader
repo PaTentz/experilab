@@ -21,7 +21,7 @@ instance uniform float inner_light = 0.0;
 varying vec3 at;
 varying vec3 way;
 
-instance uniform float in_front = 1.0;   // below 1: what's in your hands, drawn in front of the world (WeaponModel.draw_in_front)
+instance uniform float in_front : instance_index(4) = 1.0;   // below 1: what's in your hands, drawn in front of the world (WeaponModel.draw_in_front)
 
 void vertex() {
 	Z_CLIP_SCALE = in_front;

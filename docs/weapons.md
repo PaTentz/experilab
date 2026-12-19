@@ -58,7 +58,7 @@ colour words like the rest of the codex.
 
 ## In front of the world
 Everything in your hands is drawn in front of the world, so a wall or an enemy you stand against doesn't swallow it (the user, 2026-12-19: "i feel like my player has no
-VOLUME", then "Fix it"). `WeaponModel.mark_view()` does it for every part. A plain material needs nothing. A shader of our own needs `instance uniform float in_front = 1.0;`
+VOLUME", then "Fix it"). `WeaponModel.mark_view()` does it for every part. A plain material needs nothing. A shader of our own needs `instance uniform float in_front : instance_index(4) = 1.0;` (the same index everywhere: a part with two materials reads only the first one's)
 and `Z_CLIP_SCALE = in_front;` in its vertex(); a test names the part that lacks it. Lab > Weapons > All weapons: how they look in your hands > Weapon In Front.
 
 ## Handlers: who works a weapon

@@ -31,7 +31,7 @@ float digit(vec2 p, int n) {   // p: -0.5..0.5 across, -1..1 up
 	return d;
 }
 
-instance uniform float in_front = 1.0;   // below 1: what's in your hands, drawn in front of the world (WeaponModel.draw_in_front)
+instance uniform float in_front : instance_index(4) = 1.0;   // below 1: what's in your hands, drawn in front of the world (WeaponModel.draw_in_front)
 
 void vertex() {
 	Z_CLIP_SCALE = in_front;

@@ -425,7 +425,7 @@ func _in_front_checks(player, lab) -> void:
 			for m in mats:
 				if m is ShaderMaterial:
 					var v: Variant = g.get_instance_shader_parameter(&"in_front")
-					if not m.shader.code.contains("Z_CLIP_SCALE = in_front") or v == null or is_equal_approx(v, 1.0) == on:
+					if not m.shader.code.contains("Z_CLIP_SCALE = in_front") or not m.shader.code.contains("in_front : instance_index(4)") or v == null or is_equal_approx(v, 1.0) == on:
 						bad.append("%s: %s %s" % [player.get_path_to(g), m.shader.resource_path.get_file(), v])
 				elif m == null or m.use_z_clip_scale != on:
 					bad.append("%s: plain" % player.get_path_to(g))
