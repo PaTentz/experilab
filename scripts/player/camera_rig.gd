@@ -15,7 +15,7 @@ extends Camera3D
 
 @export_group("Tilt")
 @export var strafe_tilt_deg := 2.0   ## how far the view leans when you strafe, in degrees
-@export var slide_tilt_deg := -4.0   ## how far the view leans when you slide, in degrees
+@export var slide_tilt_deg := 4.0   ## how far the view leans when you slide, in degrees: to the side you slide or drift to, level straight ahead. More = you lie into it harder, 0 = no lean, below 0 = it leans away from that side
 @export var wallrun_tilt_deg := 12.0   ## how far the view leans away from the wall during a wall-run, in degrees
 @export var carve_strength := 0.00003   ## how much the view leans into mouse turns when you're moving fast
 
@@ -78,6 +78,12 @@ func _ready() -> void:
 	Fx.shake_requested.connect(add_trauma)
 
 
+## Which way you slide, as you look: -1 = left, 0 = straight ahead or back, 1 = right.
+func _slide_side() -> float:
+	var go := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	return clampf(go.dot(player.global_basis.x) / go.length(), -1.0, 1.0) if go.length() > 0.5 else 0.0
+
+
 func _process(delta: float) -> void:
 	if player == null or head == null:
 		return
@@ -115,7 +121,7 @@ func _process(delta: float) -> void:
 	_carve = lerpf(_carve, carve_target, 1.0 - exp(-6.0 * delta))
 	var tilt := -Input.get_axis("move_left", "move_right") * deg_to_rad(strafe_tilt_deg) + _carve
 	if player.sliding:
-		tilt += deg_to_rad(slide_tilt_deg)
+		tilt -= deg_to_rad(slide_tilt_deg) * _slide_side()
 	if player.wallrun.active():
 		tilt += -player.wallrun.wall_normal.dot(player.global_basis.x) * deg_to_rad(wallrun_tilt_deg)
 	_roll = lerpf(_roll, tilt, 1.0 - exp(-10.0 * delta))

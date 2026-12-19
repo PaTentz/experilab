@@ -250,6 +250,42 @@ func _ability_checks(player) -> void:
 		sent.size() == 2 and sent[0][0] == "dash" and sent[1][0] == "land" and (sent[1][1] as Array).size() == 2 and played, [sent, played])
 	await _slam_floor_checks(player)
 	await _dash_cooldown_checks(player)
+	await _slide_lean_checks(player)
+
+
+## The view leans to the side you slide to, or drift to as you look away; straight ahead it stays level.
+func _slide_lean_checks(player) -> void:
+	var lab = root.get_node("Lab")
+	var out := {}
+	for way: String in ["ahead", "left", "right", "look left", "off"]:
+		if way == "off":
+			lab.set_value("Camera", "slide_tilt_deg", 0.0)
+		player.respawn()
+		player.velocity = Vector3.ZERO
+		await _frames(20)
+		var keys: Array = {"left": ["move_left"], "right": ["move_right"], "off": ["move_left"]}.get(way, ["move_forward"])
+		for k: String in keys:
+			Input.action_press(k)
+		await _frames(20)
+		Input.action_press("slide")
+		await _frames(4)
+		for k: String in keys:
+			Input.action_release(k)   # (or holding it leans the view too)
+		if way == "look left":
+			player.rotation.y += PI / 2.0
+		var slid := 0
+		for i in 12:
+			await physics_frame
+			slid += 1 if player.sliding else 0
+		await process_frame
+		out[way] = [slid, snappedf(rad_to_deg(player.camera._roll), 0.1)]   # (+ = leaning left)
+		Input.action_release("slide")
+		await _frames(20)
+	lab.set_value("Camera", "slide_tilt_deg", null)
+	player.respawn()
+	_check("sliding: the view leans to the side you slide to, level straight ahead; look left and it leans right, where you drift; 0 = no lean",
+		out.values().all(func(r: Array) -> bool: return r[0] == 12) and absf(out["ahead"][1]) < 0.4 and out["left"][1] > 2.5 and out["right"][1] < -2.5
+		and out["look left"][1] < -2.0 and absf(out["off"][1]) < 0.4, out)
 
 
 ## Mashing the key: with three dashes ready, the next one only comes Dash Cooldown after the last ended. 0 = right away.
