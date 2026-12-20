@@ -1734,15 +1734,39 @@ func ab_stop() -> void:
 	_write_ab()
 
 
-## Changed sections that change the fight itself (looks, sound, camera, debug don't count).
-## (A fight's best time only counts with none of these: FightArena.)
-## Each section says so itself (LabKnobs lab_fight: you, the fist, the hook, the firing knobs,
-## every move, item and weapon), plus the Lab's own enemy knobs (LAB_FIGHT).
+## Sections that change the fight itself (looks, sound, camera, debug don't count) and aren't as MAIN has them: MAIN is how
+## the game is meant to be (the user, 2026-12-21: a run on your own tuning counts when it's MAIN's). A fight's best time and best
+## phase times only count with none of these (FightArena). Each section says so itself (LabKnobs lab_fight: you, the fist, the
+## hook, the firing knobs, every move, item and weapon), plus the Lab's own enemy knobs (LAB_FIGHT).
 func tweaked() -> Array:
-	var out := _fight_sections.filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
-	var lab_ov: Dictionary = _overrides.get("Lab", {})
-	if LAB_FIGHT.any(func(k: String) -> bool: return lab_ov.has(k)):
+	var main := _main_for_bests()
+	var out := _fight_sections.filter(func(s: String) -> bool: return not _keys_off_main(s, main, []).is_empty())
+	if not _keys_off_main("Lab", main, LAB_FIGHT).is_empty():
 		out.append("Lab")
+	return out
+
+
+## MAIN, to hold your values against: {} where the defaults are MAIN already (an exported game, a test that starts from it:
+## start_from) or are the scripts' own (scripted runs, --lab-defaults); then any change counts.
+func _main_for_bests() -> Dictionary:
+	if not _base.is_empty() or not _use_files:
+		return {}
+	var path := PRESET_DIR + "/MAIN.json"
+	return _moved(_read_json(path)) if FileAccess.file_exists(path) else {}
+
+
+## A section's settings that aren't MAIN's (only these keys if any are given): set to another number, or left at the script's
+## own where MAIN has one.
+func _keys_off_main(section: String, main: Dictionary, only: Array) -> Array:
+	var ov: Dictionary = _overrides.get(section, {})
+	var m: Dictionary = main.get(section, {})
+	var out := []
+	for k: String in ov:
+		if (only.is_empty() or only.has(k)) and (not m.has(k) or JSON.stringify(ov[k]) != JSON.stringify(m[k])):
+			out.append(k)
+	for k: String in m:
+		if (only.is_empty() or only.has(k)) and not ov.has(k):
+			out.append(k)
 	return out
 
 

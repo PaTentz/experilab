@@ -1630,6 +1630,31 @@ func _kit_mode_checks() -> void:
 	FA.records_path = FA.RECORDS_PATH
 	FA.records = keep_recs
 	_check("kit mode: tries and bests are saved and read back in a later session", saved_ok, FA.records)
+	# A best counts on your own tuning when it's MAIN's; a number off MAIN, or a setting back at the script's own where MAIN has
+	# one, doesn't (a MAIN in a throwaway folder, not yours).
+	var lab_m = root.get_node("Lab")
+	var keep := [lab_m.PRESET_DIR, lab_m._use_files, lab_m._base, lab_m._overrides]
+	DirAccess.make_dir_recursive_absolute("user://test_presets")
+	SafeFile.write_text("user://test_presets/MAIN.json", JSON.stringify({"Player": {"run_speed": 15.0}}))
+	lab_m.PRESET_DIR = "user://test_presets"
+	lab_m._use_files = true
+	lab_m._base = {}
+	var on_main := {}
+	for row: Array in [["as MAIN", {"Player": {"run_speed": 15.0}}], ["faster", {"Player": {"run_speed": 18.0}}], ["script's own", {}]]:
+		lab_m._overrides = row[1]
+		on_main[row[0]] = lab_m.tweaked()
+	lab_m._overrides = {}
+	lab_m._base = {"Player": {"run_speed": 15.0}}   # (an exported game: MAIN is the defaults, any change counts)
+	on_main["exe, as it starts"] = lab_m.tweaked()
+	lab_m._overrides = {"Player": {"run_speed": 18.0}}
+	on_main["exe, changed"] = lab_m.tweaked()
+	lab_m.PRESET_DIR = keep[0]
+	lab_m._use_files = keep[1]
+	lab_m._base = keep[2]
+	lab_m._overrides = keep[3]
+	DirAccess.remove_absolute("user://test_presets/MAIN.json")
+	_check("kit mode: a best counts when your fight settings are MAIN's (from Godot or in an exe); off MAIN it doesn't",
+		on_main == {"as MAIN": [], "faster": ["Player"], "script's own": ["Player"], "exe, as it starts": [], "exe, changed": ["Player"]}, on_main)
 	# The door route, for real: from VERTIGO through a door into the kit fight (no door
 	# in there), "leave" takes you back to VERTIGO.
 	await _switch_mode(7, 20)
