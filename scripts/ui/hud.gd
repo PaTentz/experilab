@@ -154,7 +154,7 @@ extends Control
 @export_range(0.0, 1.0) var low_health_strength := 0.3
 
 @export_group("Speed lines")
-@export var speed_lines_color := Color.WHITE   ## the colour of the streaks; the colour's own transparency counts too. With the sword in hand they start from this and go to the blade's colours as you speed up (speed_lines_sword_colors off = always this)
+@export var speed_lines_color := Color.WHITE   ## the colour of the streaks; the colour's own transparency counts too. With the sword in hand they start from this and go to gold as you speed up (speed_lines_sword_colors off = always this)
 @export var speed_lines := true   ## streaks at the edges of the screen when you go fast; more and brighter the faster you go (falling and dives count too)
 @export var speed_lines_follow := true   ## the streaks come from where you are really heading and stream past you: they burst out of that point going forward, run flat across going sideways, up past you falling, into the middle going back (off: they always creep in to the middle of the screen, whichever way you go)
 @export var speed_lines_from := 13.0   ## the speed (m/s) where the first faint streaks show (running is 9.5, a dash about 26)
@@ -169,7 +169,7 @@ extends Control
 @export_range(0.0, 2.0, 0.05) var speed_lines_dash := 1.0   ## how strongly a dash flashes them on, whatever your speed. 0 = a dash adds nothing
 @export_range(0.0, 1.0, 0.05) var speed_lines_top_bottom := 1.0   ## 1 = streaks all round the screen; less = fewer over and under you; 0 = only at the left and right edges
 @export var speed_lines_pointed := false   ## each streak thins to a point at its inner end (off: the same thickness all along)
-@export var speed_lines_sword_colors := true   ## with the sword in hand the streaks take the blade's colour: orange once your speed doubles its damage, gold at top-speed damage (off: always speed_lines_color)
+@export var speed_lines_sword_colors := true   ## with the sword in hand the streaks go from their own colour to gold as your speed raises its damage, all gold at top-speed damage (off: always speed_lines_color)
 
 @onready var speed_label: Label = $SpeedLabel
 @onready var kills_label: Label = $KillsLabel
@@ -397,7 +397,7 @@ func speed_amount() -> float:
 
 
 ## The streaks' colour: speed_lines_color, or from there to the held weapon's own (WeaponHandler.speed_tint: the sword's
-## blade colour for the damage your speed gives).
+## gold for the damage your speed gives).
 func lines_color_now() -> Color:
 	var h := player.held_handler() if speed_lines_sword_colors and player != null else null
 	if h != null:

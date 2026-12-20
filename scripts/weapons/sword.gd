@@ -275,12 +275,12 @@ func carries(d: WeaponDef, slot: int) -> bool:
 
 
 ## The HUD's weapon part (WeaponHandler.readout): the damage your speed gives right now
-## ("x1.4", in the blade's heat colour once it's past running) and, with momentum on, a bar
+## ("x1.4", from white to gold as it climbs: speed_tint) and, with momentum on, a bar
 ## from standing still to top speed with ticks at running and dash speed. Shown while it's
 ## above the standing-still damage.
 func readout(_d: WeaponDef, _hud: Node) -> Dictionary:
 	var pw := power()
-	var col := Color.WHITE.lerp(st.hot_color, heat()).lerp(st.top_color, top_heat()) if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)
+	var col := speed_tint() if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)
 	var r := {show = pw > st.still_mult + 0.05, big = "x%.1f" % pw, big_color = col}
 	if st.momentum:
 		var top_m := maxf(st.top_mult, st.max_mult)
@@ -2014,13 +2014,13 @@ func _bind_sounds() -> void:
 
 # ---------------------------------------------------------------- on the HUD
 
-## Its crosshair: a dot and two arcs (the cut) that open out and heat from white to the blade's
-## hot colour as your speed climbs; combo pips under it; a bar across while guarding (bright in
+## Its crosshair: a dot and two arcs (the cut) that open out and go from white to gold as your
+## speed climbs (speed_tint); combo pips under it; a bar across while guarding (bright in
 ## the perfect window); "riposte" when one is ready; corner brackets on what a slash would lunge at.
 func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 	var hv := heat()
-	var col := glow_color()
 	var white := hud.crosshair_color
+	var col := speed_tint(white)
 	white.a *= hud.crosshair_opacity
 	col.a *= hud.crosshair_opacity
 	UiStyle.dot(hud, c, 3.0, outline)
@@ -2028,10 +2028,9 @@ func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 	var r := 13.0 + hv * 7.0 + top_heat() * 4.0
 	var w := 2.0 + hv * 1.5 + top_heat()
 	var span := deg_to_rad(38.0)
-	var arc_col := white.lerp(col, 0.35 + hv * 0.65)
 	for side: float in [0.0, PI]:
 		hud.draw_arc(c, r, side - span, side + span, 16, outline, w + 2.5)
-		hud.draw_arc(c, r, side - span, side + span, 16, arc_col, w)
+		hud.draw_arc(c, r, side - span, side + span, 16, col, w)
 	if st.combo_hits > 1 and since_swing < st.swing_time * st.finisher_time_mult + st.combo_window:
 		for i in st.combo_hits:
 			var p := c + Vector2((float(i) - float(st.combo_hits - 1) * 0.5) * 9.0, r + 10.0)
@@ -2081,10 +2080,12 @@ func draw_meter(_hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 		cv.draw_arc(c, 30.0, from, from - span * left, 32, Color(gc, a), 3.5)
 
 
-## The speed lines in the blade's colour for the damage your speed gives right now (orange =
-## double, gold = top).
+## What your speed's damage looks like on the screen (speed lines, number, bar, crosshair): straight
+## from `base` when running to gold at top-speed damage. One way only, so more gold is always more
+## damage, and no red: red means "only dodge". (The blade's own glow has its steps: glow_color.)
 func speed_tint(base := Color.WHITE) -> Color:
-	return base.lerp(st.hot_color, heat()).lerp(st.top_color, top_heat())
+	var top := maxf(st.top_mult, st.max_mult)
+	return base.lerp(st.top_color, clampf((power() - 1.0) / maxf(top - 1.0, 0.01), 0.0, 1.0))
 
 
 ## Its own counters in the run recording (Telemetry calls this on your own player only).

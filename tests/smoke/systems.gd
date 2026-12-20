@@ -1013,10 +1013,18 @@ func _speed_lines_checks() -> void:
 	gun.player.arsenal.switch_to(3)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
 	var cols := {}
-	for s: float in [9.5, 24.0, 40.0]:
+	var same := true   # the number and its bar wear the lines' colour
+	var one_way := true   # each step up in speed is nearer to gold than the one before, never redder than the straight way there
+	var last := -0.001
+	for s: float in [9.5, 14.0, 18.0, 24.0, 28.0, 32.0, 36.0, 40.0]:
 		sw._peak = 0.0
 		player.velocity = Vector3(s, 0, 0)
 		cols[s] = hud.lines_color_now()
+		var ro: Dictionary = sw.readout(null, hud)
+		same = same and (ro.big_color as Color).is_equal_approx(cols[s]) and (ro.bar_color as Color).is_equal_approx(Color(cols[s], 0.9))
+		var way: float = inverse_lerp(1.0, sw.st.top_color.b, (cols[s] as Color).b)
+		one_way = one_way and way > last and (cols[s] as Color).is_equal_approx(Color.WHITE.lerp(sw.st.top_color, way))
+		last = way
 	lab.set_value("HUD", "speed_lines_sword_colors", false)
 	var plain: Color = hud.lines_color_now()
 	lab.set_value("HUD", "speed_lines_sword_colors", null)
@@ -1031,9 +1039,9 @@ func _speed_lines_checks() -> void:
 	sw._peak = 0.0
 	gun.player.arsenal.switch_to(was)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
-	_check("speed lines: white with a gun; with the sword white running, orange at double damage, gold at top (switch: white)",
-		gun_col == Color.WHITE and cols[9.5] == Color.WHITE and cols[24.0].is_equal_approx(sw.st.hot_color) \
-		and cols[40.0].is_equal_approx(sw.st.top_color) and plain == Color.WHITE, [gun_col, cols, plain])
+	_check("speed lines: white with a gun; with the sword white running, then straight to gold at top-speed damage, no red between; the number and its bar the same (switch: white)",
+		gun_col == Color.WHITE and cols[9.5] == Color.WHITE and one_way and same \
+		and cols[40.0].is_equal_approx(sw.st.top_color) and plain == Color.WHITE, [gun_col, cols, plain, one_way, same])
 
 
 ## Which way the speed lines stream: out of the point you're heading to, whichever way you look.
