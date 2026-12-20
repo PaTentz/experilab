@@ -2103,7 +2103,7 @@ func _fall_checks() -> void:
 	_clear("volleys")
 	var p = f.def.phases[0]
 	var same: Array = [f.phase == 2, f.moves == f.def.moves, p.add_moves.is_empty(), p.remove_moves.is_empty(), p.speed == 1.0, f.attack_pace() == hall["pace"], f._mover.get_script() == hall["mover"], f._mover.accel == hall["accel"], p.opening_move == &""]
-	# ...but from far off it mostly draws its shapes there, instead of the flying cut and the rush (MoveDef.often_phase_2); close by nothing changes.
+	# ...but from far off it draws its cross, wheel and wide cut more often there (MoveDef.often_phase_2), and nothing else differs.
 	var MP = load("res://scripts/kit/move_picker.gd")
 	var picks := func(phase: int, dist: float) -> Dictionary:
 		var r := RandomNumberGenerator.new()
@@ -2123,7 +2123,8 @@ func _fall_checks() -> void:
 	_clear("volleys")
 	var often := [shapes.call(off_1), shapes.call(off_2), picks.call(1, 5.0) == picks.call(2, 5.0), cools_here, f._by_id[&"cross"].cooldown]
 	_check("the fall: from far off it mostly draws its shapes (in the hall under half the time), and can again sooner; close by it picks as in the hall",
-		often[0] < 0.55 and often[1] > 0.8 and often[2] and cools_here > 0.0 and cools_here < often[4] * 0.5, often)
+		often[0] < 0.55 and often[1] > 0.65 and often[2] \
+		and f.def.moves.all(func(m) -> bool: return m.often_phase_2 == (4.0 if m.id in [&"cross", &"wheel", &"wide"] else 1.0)) and cools_here > 0.0 and cools_here < often[4] * 0.5, often)
 	_check("the fall: it's the same boss: its moves are the hall's and no others, as fast, walking as it did", not same.has(false), same)
 	var likes := func(what: String, most: float) -> bool: return here[what] < hall[what] * most and hall[what] < here[what] * most
 	_check("the fall: ...and against the same somebody it fights as in the hall: as often, as near, with as many different moves", likes.call("moves", 1.35) and likes.call("near", 1.5) and likes.call("kinds", 1.4) and here["moves"] > 20, [hall, here])
