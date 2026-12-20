@@ -27,9 +27,9 @@ static func fits(m: MoveDef, situation: StringName, phase: int, dist: float, ang
 
 
 ## Its weight at that distance (the base weight times its range curve, if it has one), times
-## its habit_mult when it answers one of `habits` (habit -> true; empty = not answering), and how often it comes in that phase.
-static func weight_at(m: MoveDef, dist: float, habits := {}, phase := 1) -> float:
-	var w := m.weight * m.often(phase)
+## its habit_mult when it answers one of `habits` (habit -> true; empty = not answering).
+static func weight_at(m: MoveDef, dist: float, habits := {}) -> float:
+	var w := m.weight
 	if m.weight_by_range != null:
 		var span := maxf(m.max_range - m.min_range, 0.001)
 		w *= maxf(m.weight_by_range.sample_baked(clampf((dist - m.min_range) / span, 0.0, 1.0)), 0.0)
@@ -51,7 +51,7 @@ static func pick(moves: Array[MoveDef], situation: StringName, phase: int, dist:
 			d = then[0]
 			a = then[1]
 		if allowed(m, situation, phase, d, a, cooling, blocked, spots):
-			var w := weight_at(m, d, habits, phase)
+			var w := weight_at(m, d, habits)
 			if w > 0.0:
 				pool.append(m)
 				weights.append(w)
@@ -62,16 +62,14 @@ static func pick(moves: Array[MoveDef], situation: StringName, phase: int, dist:
 
 ## A follow-up of `m`, by the follow-ups' weights (a weight of 0, "only as a follow-up",
 ## counts as 1 here), more often one that answers one of your `habits`; null if it has none that exist in `by_id` and aren't `blocked`.
-static func pick_followup(m: MoveDef, by_id: Dictionary, rng: RandomNumberGenerator, blocked := {}, habits := {}, phase := 1) -> MoveDef:
+static func pick_followup(m: MoveDef, by_id: Dictionary, rng: RandomNumberGenerator, blocked := {}, habits := {}) -> MoveDef:
 	var pool: Array[MoveDef] = []
 	var weights := PackedFloat32Array()
 	for id: StringName in m.followups:
 		var f := by_id.get(id) as MoveDef
 		if f != null and not blocked.has(id):
-			var w := (f.weight if f.weight > 0.0 else 1.0) * (f.habit_mult if f.habit != "" and habits.has(f.habit) else 1.0) * f.often(phase)
-			if w > 0.0:
-				pool.append(f)
-				weights.append(w)
+			pool.append(f)
+			weights.append((f.weight if f.weight > 0.0 else 1.0) * (f.habit_mult if f.habit != "" and habits.has(f.habit) else 1.0))
 	if pool.is_empty():
 		return null
 	return pool[rng.rand_weighted(weights)]

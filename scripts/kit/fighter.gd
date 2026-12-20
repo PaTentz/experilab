@@ -283,7 +283,7 @@ func _physics_process(delta: float) -> void:
 	if _down_next > 0.0:   # (parried: after the swing's own tick is done)
 		var t := _down_next
 		_down_next = 0.0
-		knock_down(t)
+		parry_lands(t)
 	if not _home_set:   # (where it first stands: it walks back here when it gives up)
 		home = global_position
 		_home_set = true
@@ -720,7 +720,7 @@ func start_move(m: MoveDef) -> bool:
 			break
 	if m.is_attack():
 		_patience_k = rng.randf_range(0.8, 1.2)
-	_judge_dodge()
+	_judge_dodge(_swing - 1)
 	_guard_on = false
 	if m.id == def.guard_move:   # (what it guards for is used up: one guard, then you have to cut it again)
 		_unearned = 0
@@ -737,7 +737,7 @@ func start_move(m: MoveDef) -> bool:
 	move = m
 	stage = Stage.NONE
 	_step = Vector2.ZERO
-	cooling[m.id] = m.cools(phase)
+	cooling[m.id] = m.cooldown
 	if situation != &"move":
 		_go(&"move")
 	_planted = false
@@ -838,6 +838,22 @@ func parry_now() -> float:
 ## How long your parry of `m` leaves it open, seconds.
 func opens_after(m: MoveDef) -> float:
 	return def.opens_for if def.opens_for > 0.0 and m.parry_down > 0.0 else m.parry_down
+
+
+## You gave it the right answer (a parry, its cut sent back): it's open for `time` seconds, or, in a phase with a rally, it answers. Did it open?
+func parry_lands(time: float) -> bool:
+	if time > 0.0 and rally.takes(self):
+		return false
+	knock_down(time)
+	return true
+
+
+## The move it just started goes as fast as it must for its blow to fall in `time` seconds.
+func hurry_to(time: float) -> void:
+	if move == null or _anim == null:
+		return
+	_tempo = maxf(_seconds(move, 0.0, acts_at(move.id)) / maxf(time, 0.05), 0.05)
+	_anim.speed_scale = _move_rate()
 
 
 ## The hit shape `shape` is live: it hits you (once) while you're inside it.
@@ -1020,6 +1036,7 @@ func stab(which := 0) -> void:
 
 var _answered := -1       # (the last dodge of yours it answered, or let be: LastDodge.n)
 var _has_answers := false
+var rally := Rally.new()  ## (its rally with you: PhaseDef.rally)
 var _in_row := 0          # (how many attacks it has done straight out of each other: FighterDef.longest_string)
 var _tempo := 1.0         # (this move's own speed: MoveDef.times_to_landing)
 
@@ -1080,7 +1097,7 @@ func chain() -> void:
 			return
 	if move.followups.is_empty() or rng.randf() >= move.followup_chance:
 		return
-	var next := MovePicker.pick_followup(move, _by_id, rng, _without_lines(blocked), habits.current() if answering else {}, phase)
+	var next := MovePicker.pick_followup(move, _by_id, rng, _without_lines(blocked), habits.current() if answering else {})
 	if next != null:   # (after the animation player is done with this tick: not from inside its own call)
 		start_move.call_deferred(next)
 
@@ -1146,9 +1163,11 @@ func parried_by_you() -> void:
 
 
 # Its last attack is over and never touched you, though you were near: you dodged it.
-func _judge_dodge() -> void:
+func _judge_dodge(swing := _swing) -> void:
 	if move != null and _struck and not _touched and not _was_parried and _target_alive() and _dist() < move.max_range + 6.0:
 		habits.answered("dodges")
+	if _struck and not _touched and not _was_parried:
+		rally.missed(swing)
 	_struck = false
 
 
@@ -1212,6 +1231,8 @@ func _check_hit(shape: StringName) -> void:
 			parried_by_you()
 		if h.parried and move != null and move.parry_down > 0.0:
 			_down_next = opens_after(move)   # (next tick: not from inside its own swing)
+		if not h.parried and not h.met:
+			rally.missed(_swing)
 		if _leap.has("free"):   # (it hit you: it bounces off instead of flying on through)
 			FighterLeaps.bounce_off(self)
 		var lost := hp_before - float(p.get("health"))

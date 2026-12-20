@@ -56,7 +56,6 @@ lab_name = "Cross drawn in the air"
 codex_tell = "from far off it draws a pale cross in the air before it"
 codex_answer = "parry it as it glints, or step in between its arms, to its side"
 weight = 0.7
-often_phase_2 = 4
 min_range = 14
 max_range = 60
 max_angle = 120

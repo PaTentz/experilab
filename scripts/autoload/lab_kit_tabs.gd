@@ -192,6 +192,8 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 	for ph in def.phases:
 		if ph != null and ph.last_act != null:
 			_add(t + ": breaks the floor", [ph.last_act], t)
+		if ph != null and ph.rally != null:
+			_add(t + ": rally", [ph.rally], t)
 	var kinds := {}   # (each part kind any of them has: label -> those parts)
 	for f: Fighter in fs:
 		for pair: Array in f.lab_parts():

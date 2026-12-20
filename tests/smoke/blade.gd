@@ -2216,6 +2216,119 @@ func _fall_checks() -> void:
 	await _mode_back()
 
 
+## The rally (RallyDef, phase 2): parry it and it answers, faster each time; win it and it's open. Never in phase 1.
+func _rally_checks(player) -> void:
+	var was_at: Vector3 = player.global_position
+	var inv: bool = player.invulnerable
+	var at := Vector3(2300, 0, 2300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	player.invulnerable = false
+	var held: int = player.arsenal.weapon
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var got := {}
+	for how: String in ["phase 1", "near", "far", "fist", "missed", "dodged", "off", "one"]:
+		got[how] = await _rallied(player, at, how)
+	var one := func(how: String) -> bool: return got[how]["parries"] == 1 and got[how]["open"] > 1.2 and got[how]["gave"] == 0
+	_check("the rally: not in phase 1, nor switched off, nor at one parry: your first parry opens it", one.call("phase 1") and one.call("off") and one.call("one"), [got["phase 1"], got["off"], got["one"]])
+	var won := func(how: String) -> bool: return got[how]["parries"] == 3 and got[how]["gave"] == 2 and got[how]["open"] > 1.2 and got[how]["lost"] == 0.0
+	var gaps := func(how: String) -> Array: return [snappedf(got[how]["at"][1] - got[how]["at"][0], 0.01), snappedf(got[how]["at"][2] - got[how]["at"][1], 0.01)] if got[how]["at"].size() == 3 else [0.0, 9.0]
+	_check("the rally: in phase 2 it catches your parry and swings back, sooner each time but never sooner than a guard can follow (0.45 s); your third opens it as long as ever, with the guard and with the fist",
+		["near", "fist"].all(func(how: String) -> bool: return won.call(how) and got[how]["answers"] == [&"side", &"swing_back", &"swing_back"] and gaps.call(how)[1] < gaps.call(how)[0] and gaps.call(how)[1] >= 0.45),
+		[got["near"], gaps.call("near"), got["fist"], gaps.call("fist")])
+	_check("the rally: from far off it sends your cut back and comes running behind it", won.call("far") and got["far"]["answers"].count(&"cut") == 2 and got["far"]["answers"].back() == &"rush" and gaps.call("far")[1] >= 0.45, [got["far"], gaps.call("far")])
+	_check("the rally: miss one (it hits you, or you get out of its way) and the next parry is the first again", got["missed"]["lost"] > 0.0 and ["missed", "dodged"].all(func(how: String) -> bool: return got[how]["n after a miss"] == 0 and got[how]["open"] < 0.0) and got["dodged"]["lost"] == 0.0, [got["missed"], got["dodged"]])
+	_check("the rally: what it answers with isn't used up: it picks its moves as often as ever", got.values().all(func(g: Dictionary) -> bool: return g["cools the same"]), got["near"])
+	_check("the rally: its page is in the Lab, under it", got["near"]["lab"] != "", got["near"]["lab"])
+	await _hold_weapon(player, held)
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
+# You in front of it, it does one move, and you parry whatever comes at the last moment (your guard, or your fist): what you parried, what it
+# answered and when its blows fell, and what it took to open it.
+func _rallied(player, at: Vector3, how: String) -> Dictionary:
+	var far := how == "far"
+	var f = await _beast_at(player, BLADE_BOSS, at, 18.0 if far else 3.5)
+	f.reflexes.reflexes.clear()
+	f.brain_on = false
+	f.break_off()
+	_clear("kit_shots")
+	var r = f.def.phases[0].rally
+	var was := [r.on, r.parries]
+	r.on = true
+	r.parries = 3
+	if how != "phase 1":
+		f.skip_to_phase(2)
+	if how == "off":
+		r.on = false
+	if how == "one":
+		r.parries = 1
+	player.invulnerable = false
+	player.health = player.max_health
+	player.sword._lowered_t = 9.0
+	var cools: Dictionary = {&"cut": f.cooling.get(&"cut", 0.0), &"swing_back": f.cooling.get(&"swing_back", 0.0)}
+	var out := {"lab": root.get_node("Lab").path_of(f.def.title + ": rally", "parries") if how == "near" else "", "parries": 0, "answers": [], "at": [], "open": -1.0, "lost": 0.0, "n after a miss": -1}
+	var did := [0]
+	var on_parry := func(_n: int, perfect: bool) -> void: did[0] += int(perfect)
+	var on_punch := func(_n: int) -> void: did[0] += 1
+	var on_block := func(perfect: bool) -> void: did[0] += int(perfect)
+	player.sword.deflected.connect(on_parry)
+	player.sword.blocked.connect(on_block)
+	player.melee.parried.connect(on_punch)
+	var glint := [-10.0, 0.0]   # (its last glint: when, and how long before the blow)
+	var tick := [0]
+	var on_glint := func(who, _where, left: float) -> void:
+		if who == f:
+			glint[0] = tick[0] / 60.0
+			glint[1] = left
+	var events = load("res://scripts/kit/fighters.gd").events
+	events.glint.connect(on_glint)
+	f.move_started.connect(func(id: StringName) -> void: out["answers"].append(id))
+	f.force_move(&"cut" if far else &"side")
+	var seen := 0
+	for i in 60 * 8:
+		_aim_at(player, f.global_position + Vector3.UP * 1.5)
+		player.velocity = Vector3.ZERO
+		tick[0] = i
+		var due: float = glint[0] + glint[1] - i / 60.0
+		var soon := due < 0.04 and due > -0.25
+		var skip: bool = how in ["missed", "dodged"] and did[0] == 1
+		if how == "dodged" and skip and f.move != null and f.move.id == &"swing_back":
+			_put(player, at + Vector3(0, 0.1, 30))
+		if how == "fist":
+			if soon:
+				player.melee.punch()
+		else:
+			player.sword.force_guard = soon and not skip
+		await physics_frame
+		if did[0] > seen:
+			seen = did[0]
+			glint[0] = -10.0
+			out["at"].append(snappedf(i / 60.0, 0.01))
+		if f.is_down():
+			out["open"] = snappedf(f._flinch_left, 0.1)
+			break
+		if skip and f.rally.n == 0:
+			out["n after a miss"] = 0
+			break
+	out["parries"] = did[0]
+	out["lost"] = player.max_health - player.health
+	out["gave"] = f.rally.answers
+	out["cools the same"] = far or f.cooling.get(&"cut", 0.0) <= cools[&"cut"]
+	player.sword.force_guard = false
+	events.glint.disconnect(on_glint)
+	player.sword.deflected.disconnect(on_parry)
+	player.sword.blocked.disconnect(on_block)
+	player.melee.parried.disconnect(on_punch)
+	r.on = was[0]
+	r.parries = was[1]
+	await _hitstop_over()
+	await _crowd_free([f])
+	_clear("kit_shots")
+	return out
+
+
 # Half a minute against somebody who runs round, jumps and dashes, the same in either place: how it fights.
 func _fights_like(mode: int) -> Dictionary:
 	await _switch_mode(mode, 1)

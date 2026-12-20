@@ -744,6 +744,8 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 				return true
 			if his != null:
 				his.cut_landed(swing)
+				if not h.met:
+					his.rally.missed(swing)
 		else:
 			p.call("take_hit", def.damage * Fighter.damage_scale, dir, _killer())
 			if def.push > 0.0 and p is CharacterBody3D and float(p.get("health")) < before:   # (something that only takes plain hits: shoved here)
@@ -770,6 +772,8 @@ func _watch_you() -> void:
 				Fighters.events.glint.emit(shooter as Fighter, self, left)
 	if ahead < 0.0 and not _judged and not aside:
 		_judged = true
+		if is_instance_valid(shooter) and shooter is Fighter:
+			(shooter as Fighter).rally.missed(swing)
 		if is_instance_valid(shooter) and shooter is Fighter and (shooter as Fighter).global_position.distance_to(target.global_position) < 20.0:
 			(shooter as Fighter).habits.answered("dodges")
 
@@ -793,6 +797,8 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 			parried.hit_sparks = Fx.parried_shot_hits
 			if sent_well:
 				parried.tag("sent well")
+			elif is_instance_valid(shooter) and shooter is Fighter:   # (only bounced off your guard: that's no parry)
+				(shooter as Fighter).rally.missed(swing)
 			var result := Combat.strike_bare(t, &"parry", Combat.on_enemy(damage), hit_at, 1, parried)   # (its damage is counted in your health)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)

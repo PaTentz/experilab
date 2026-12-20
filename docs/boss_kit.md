@@ -577,6 +577,15 @@ The place: `scenes/kit/rooms/blade_fall.tscn`. To start there: mode 30 (`bladefa
 - Only so you can see: cuts of light and bodies going by on the wall, lines of air, a light on the boss alone. Each has a switch or goes to 0.
 - Lab: Enemies › The Blade: Fall. The hall's page and the fall's are both there all through the fight. Test `bladefall` (it also fights the same somebody in the hall and here, and compares).
 
+## 5r. The rally: what phase 2 of the first boss has that phase 1 doesn't (2026-12-20)
+User: "i want phase 2 to have rally then". Only what happens after your parry differs; its attacks, their speed, damage and how often they come are phase 1's.
+- **`RallyDef`** (PhaseDef `rally`; `resources/kit/blade/rally.tres`): `on`, `parries` (3: that many in a row open it), `first_answer` (0.5 s from your parry to its blow), `faster_each_time` (0.15), `up_close` (7 m), and the two moves it answers with. Empty or off = a parry opens it, as before. Any fighter with phases can have one.
+- **`Rally`** (one per Fighter, `Fighter.rally`) counts. Everything that opens a fighter by the right answer goes through `Fighter.parry_lands`: a perfect guard, a punch, a cut sent back on time.
+- Up close it swings back (`swing_back`). From further off it sends your cut back (`cut`) and its rush follows; once the rush is on its way, that is the answer. `Fighter.hurry_to` makes the blow fall when it should. An answer doesn't use up the move's cooldown.
+- Its answer hits you, is only blocked, or you get out of its way: over, the next parry is the first again (`Rally.missed`). A punch a moment late still counts.
+- No sooner than about 0.45 s between blows at these numbers; the sword needs its Guard Rearm (0.3) between two perfect guards, so far below that nobody can follow.
+- Lab: Enemies › The Blade › Rally. Test `bladerally`. Recordings: `boss_rally` (which parry, its answer, how far), `rallies_won`.
+
 ## In the Lab
 
 **When it stops** (every kit enemy, 2026-12-19): FighterDef `longest_string` (at most this many attacks straight out of each other, then nothing follows, no answer to your dash either; 0 = no limit) and

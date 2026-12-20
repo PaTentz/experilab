@@ -229,6 +229,7 @@ func punch() -> void:
 	if _late_by != null and is_instance_valid(_late_by) and Fx.now() - _late_at <= parry_late and parry_attacks and _faces(_late_by):
 		player.healing.undo(_late_lost)   # (a moment late: what it took comes back)
 		_hit_this_punch.append(_late_by)
+		_late_by.rally.goes_on(_late_by)
 		_parry_blow(_late_by, _late_down, "late")
 	_late_by = null
 	_sweep()
@@ -240,6 +241,7 @@ func parries(hit: HitInfo) -> bool:
 		return false
 	var f := hit.by as Fighter
 	_hit_this_punch.append(f)
+	hit.met = true
 	_parry_blow.call_deferred(f, f.opens_after(f.move) if f.move != null else 0.0, "blow")   # (not from inside its own swing)
 	return true
 
@@ -288,10 +290,20 @@ func _parry_blow(f: Fighter, down: float, how: String) -> void:
 	_arm_lands()
 	since_punch = 99.0   # (one punch, one parry)
 	f.parried_by_you()
-	f.knock_down(down)
+	var opened := f.parry_lands(down)
 	var way := f.global_position - player.global_position
 	way.y = 0.0
 	way = way.normalized() if way.length() > 0.1 else -player.global_basis.z
+	if opened:   # (else it caught your fist on its blade and answers: Rally)
+		_throws_back(f, down, way)
+	player.healing.give(parry_heal, "parry")
+	player.fight_feel.parried(Combat.center(f), way)
+	Telemetry.log_event("parry_blow", {"how": how, "who": f.title.to_lower(), "down": down if opened else 0.0})
+	parried.emit(1)
+
+
+# Your parry threw it back: hurt, shoved, open for your rip.
+func _throws_back(f: Fighter, down: float, way: Vector3) -> void:
 	var s := Strike.new()
 	s.source = &"parry"
 	s.push = parry_push
@@ -306,10 +318,6 @@ func _parry_blow(f: Fighter, down: float, how: String) -> void:
 	var r := Combat.strike_bare(f, &"punch", damage * parry_damage_mult, Combat.center(f), 1, s)
 	if r != null and r.damage > 0.0:
 		player.hit_confirmed.emit(r)
-	player.healing.give(parry_heal, "parry")
-	player.fight_feel.parried(Combat.center(f), way)
-	Telemetry.log_event("parry_blow", {"how": how, "who": f.title.to_lower(), "down": down})
-	parried.emit(1)
 
 
 func _sweep() -> void:

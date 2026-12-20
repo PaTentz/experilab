@@ -60,7 +60,6 @@ lab_name = "Wheel drawn in the air"
 codex_tell = "from far off it draws a huge red wheel in the air before it, all the way round"
 codex_answer = "you can only dodge it: jump through its middle"
 weight = 0.7
-often_phase_2 = 4
 min_range = 14
 max_range = 60
 max_angle = 120
