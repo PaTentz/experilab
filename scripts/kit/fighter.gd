@@ -430,7 +430,7 @@ var _doze_t := 0.0
 ## Idle, standing still on the floor, nothing hitting or moving it: it may sleep or doze.
 func _can_rest() -> bool:
 	return situation == &"idle" and _leap.is_empty() and _shove == Vector3.ZERO and _lift_now == 0.0 \
-		and _lift_t <= 0.0 and _live.is_empty() and not _mover.airborne(self)
+		and _lift_t <= 0.0 and _live.is_empty() and not _mover.airborne(self) and not (_mover is WallMover and (_mover as WallMover).on)
 
 
 func _awake_level() -> Awake:
@@ -1012,6 +1012,11 @@ func _cut_your_side(v: VolleyDef, muzzle: Node3D, at: Vector3) -> void:
 	var pace_of := maxf(v.shot.speed * KitShot.speed_scale, 1.0)
 	var wait := clampf(float(side[1]) + (to.length() - (to + off).length()) / pace_of, SIDE_WAIT, 0.5)
 	Volley.start(v, self, muzzle, target, arena, at, -global_basis.z, get_parent(), 0, {}, at + to + off, wait)
+
+
+## Nothing between `from` and where this shot would meet you (Mover.clear_shot).
+func clear_shot(v: VolleyDef, from: Vector3, at := Vector3.INF) -> bool:
+	return _mover == null or _mover.clear_shot(self, v, from, at)
 
 
 ## How many of its shots are still on their way to you (not sent back, not past you).
@@ -1720,7 +1725,7 @@ func _blocked_before(patient: bool) -> Dictionary:
 	var rise := target.global_position.y - global_position.y
 	var seen := moves.any(func(m: MoveDef) -> bool: return m != null and m.only_unseen) and FighterSenses.watched(self)
 	for m in moves:
-		if m != null and ((hidden and m.needs_sight) or (m.needs_way and not _way_to_you(m)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
+		if m != null and ((hidden and m.needs_sight) or (m.needs_way and not _way_to_you(m)) or (seen and m.only_unseen) or (not m.volleys.is_empty() and m.volleys[0] != null and not clear_shot(m.volleys[0], _chest())) or (m.max_rise > 0.0 and rise > m.max_rise) \
 				or (patient and m.patience > 0.0 and _since_attack < m.patience * _patience_k)):
 			if is_same(out, blocked):
 				out = blocked.duplicate()

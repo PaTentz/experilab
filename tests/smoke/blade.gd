@@ -2164,7 +2164,7 @@ func _fall_checks() -> void:
 		low = minf(low, player.global_position.y)
 	var under: float = fl.heights().x - low
 	_check("the fall: falling off never kills you: the air under the pieces holds you up", player.health > 0.0 and under > fl.caught_under and under < fl.caught_under + fl.caught_over + 1.5 and absf(player.velocity.y) < 3.0, [player.health, under, player.velocity.y])
-	_check("the fall: ...and it came down the wall after you", f._mover.on and absf(f.global_position.y - player.global_position.y - f._mover.height) < 2.5, [f._mover.on, f.global_position.y, player.global_position.y])
+	_check("the fall: ...and it came down the wall after you", f._mover.on and absf(f.global_position.y - player.global_position.y - f._mover.height - f._mover._lift) < 2.5, [f._mover._lift, f._mover.on, f.global_position.y, player.global_position.y])
 	Input.action_press("move_forward")
 	var fastest := 0.0
 	var top := -100.0
@@ -2182,6 +2182,7 @@ func _fall_checks() -> void:
 	await _frames(20)
 	_check("the fall: ...and back up again, no higher than over the highest piece", absf(f.global_position.y - fl.heights().y - f._mover.height) < 2.5, [f.global_position.y, fl.heights().y])
 	await _fall_below(ar, f, player, fl)
+	await _fall_sees_you(f, player, fl)
 	# it lives on the wall
 	_put(player, fl.top_of(highs[0]) + Vector3.UP * 0.1)
 	player.velocity = Vector3.ZERO
@@ -2658,6 +2659,77 @@ func _fall_below(ar, f, player, fl) -> void:
 	f.break_off()
 	_clear("kit_shots")
 	_clear("volleys")
+
+
+# Wherever you stand it gets to where it has a free way to you, also round something put right between you, and no cut of a row flies into it.
+func _fall_sees_you(f, player, fl) -> void:
+	for id in f.move_names():   # (it only runs)
+		f.blocked[id] = true
+	f.brain_on = true
+	var cut: Resource = load("res://resources/kit/volleys/fall_cut.tres").duplicate()
+	cut.aim = 1
+	cut.aim_up = 1.2
+	cut.repeats = 4
+	cut.every = 0.3
+	var open := 0
+	var ticks := 0
+	var longest := 0
+	var closed := 0
+	for i in fl.slabs.size():
+		_put(player, fl.top_of(i) + Vector3.UP * 0.1)
+		player.velocity = Vector3.ZERO
+		await _until(func() -> bool: return f._mover.on and not f.leaping() and absf(f.global_position.y - player.global_position.y) < 18.0, 60 * 5)
+		await _frames(45)
+		closed = 0
+		for k in 90:
+			await physics_frame
+			ticks += 1
+			var free: bool = f.clear_shot(cut, f._chest())
+			open += int(free)
+			closed = 0 if free else closed + 1
+			longest = maxi(longest, closed)
+	_check("the fall: on any piece it runs where it has a free way to you", open > ticks * 0.85 and longest < 60, [open, ticks, longest])
+	# a slab right between you two as a row begins
+	var box := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(7, 7, 0.5)
+	box.add_child(shape)
+	box.collision_layer = 1
+	var sent := 0
+	var into := 0
+	var was_shut := 0
+	for i in 4:
+		_put(player, fl.top_of(i) + Vector3.UP * 0.1)
+		player.velocity = Vector3.ZERO
+		await _until(func() -> bool: return f._mover.on and not f.leaping() and f.clear_shot(cut, f._chest()) and absf(f.global_position.y - player.global_position.y) < 14.0, 60 * 5)
+		player.get_parent().add_child(box)
+		var you: Vector3 = player.global_position + Vector3.UP * 1.2
+		box.look_at_from_position(you + (f._chest() - you).normalized() * 6.0, you)
+		await physics_frame
+		await physics_frame
+		was_shut += int(not f.clear_shot(cut, f._chest()))
+		_clear("kit_shots")
+		_volley().start(cut, f, f, player, null, f._chest(), Vector3.FORWARD, player.get_parent())
+		var flying := {}   # (each: where it was last, and how far from you)
+		for k in 60 * 5:
+			await physics_frame
+			var now := {}
+			for s in get_nodes_in_group("kit_shots"):
+				if not s._ended:
+					now[s.get_instance_id()] = [s.global_position, s.velocity]
+			for id in now:
+				sent += int(not flying.has(id))
+			for id in flying:
+				var to_you: Vector3 = player.global_position + Vector3.UP * 1.2 - flying[id][0]
+				into += int(not now.has(id) and to_you.length() > 3.0 and to_you.dot(flying[id][1]) > 0.0)
+			flying = now
+		player.get_parent().remove_child(box)
+		_clear("kit_shots")
+	box.queue_free()
+	f.blocked.clear()
+	f.brain_on = false
+	_check("the fall: something right between you: it holds the row till it's round it, and no cut goes into it", was_shut >= 3 and sent >= 10 and into == 0, [was_shut, sent, into])
 
 
 const SLOW_SLIDE := 6.0

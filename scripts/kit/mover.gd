@@ -48,6 +48,11 @@ func faces(_f: CharacterBody3D) -> float:
 	return NAN
 
 
+## Is nothing in the way of this shot from `from` to where it would meet you (or to `_at`)? Only one that lives among pieces asks (WallMover).
+func clear_shot(_f: CharacterBody3D, _v: VolleyDef, _from: Vector3, _at := Vector3.INF) -> bool:
+	return true
+
+
 ## How fast it goes by itself, steadily, where you could send something ahead of it (a cut sent back: Sword). Zero: aim right at it.
 func runs_at(_f: CharacterBody3D) -> Vector3:
 	return Vector3.ZERO

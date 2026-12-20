@@ -14,13 +14,18 @@ const WAVE := 11.0     ## (up and down once every 2 pi times this, metres along 
 const UNDER := 4.0      ## (opened off the wall: ground this close under it, and it just lies down there)
 const DROPS := 24.0         ## knocked off it comes down about this fast, metres a second
 const DROPS_TO := 28.0      ## ...onto ground at most this far off, metres...
+const LOOKS := 0.12         ## it looks for a free way to you this often, seconds
+const SOON: Array[float] = [0.2, 0.6, 1.1]   ## ...from where it'll be this much later...
+const HIGHER: Array[float] = [0.0, 7.0, -7.0, 14.0, -14.0]   ## ...at its usual height, or this much over or under it
+const ROOM := 1.2           ## its cuts have this much room on both sides, metres
+const AT_YOU := 1.2         ## what it looks at: this far over your feet, metres
 const NOT_OVER := 2.0       ## ...and at most this much higher than it is
 
 @export_group("On the wall")
 ## It runs round the wall as fast as it would on a floor (its stats: Walk Speed, Keep Up With You). While it winds up and cuts it goes on at
 ## this share of that speed: that's when you catch it. 0 = it stops to cut, 1 = it never slows down.
 @export_range(0.0, 1.0, 0.05) var run_cutting := 0.75
-## How high over you it runs, metres (it goes by where you stand or hang, not by your jumps, and never higher than this over the highest ground).
+## How high over you it runs, metres (it goes by where you stand or hang, not by your jumps, and never higher than this over the highest ground). With something between you and it there it runs higher or lower, wherever it has a free way to you.
 @export_range(0.0, 40.0, 0.5) var height := 7.0
 ## You go up or down: it comes after you along the wall this fast at most, metres a second. Less = you can drop away from under it for a while.
 @export_range(5.0, 80.0, 1.0) var follows := 40.0
@@ -54,6 +59,8 @@ var _climbs := 0.0          # (metres a second up the wall)
 var _went := 0.0
 var _darts := 0.0            # (a step aside: at least this fast, at once)
 var _turn_in := 3.0
+var _lift := 0.0            # (this much over or under its usual height, for a free way to you)
+var _look_in := 0.0
 var _held_at := -10         # (the tick it last held on)
 var _leaning := 0.0
 var _rig: Node3D
@@ -96,8 +103,11 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 	var off := who.global_position - w.global_position
 	var at := atan2(off.x, off.z)
 	var cutting := _cutting(who)
-	if not cutting:
-		_choose_way(who, w, at, delta)
+	var free := not cutting and _choose_way(who, w, at, delta)   # (it may turn round as it likes)
+	_look_in -= delta
+	if _look_in <= 0.0:
+		_look_in = LOOKS
+		_find_you(who, w, at, free or cutting)
 	var share := 0.0
 	if who.brain_on and who.situation != &"idle":
 		share = run_cutting if cutting else 1.0
@@ -106,7 +116,7 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 		_fast = way * maxf(_darts, absf(_fast))
 	_went += absf(_fast) * delta
 	at += _fast * delta / _ring(w)
-	var to_go := w.floor_y - w.global_position.y + height + sin(_went / WAVE) * weaves - off.y
+	var to_go := w.floor_y - w.global_position.y + height + _lift + sin(_went / WAVE) * weaves - off.y
 	_climbs = move_toward(_climbs, clampf(to_go * 5.0, -follows, follows), CLIMBS * delta)
 	f.velocity = (Vector3(sin(at) * _ring(w), off.y + _climbs * delta, cos(at) * _ring(w)) - off) / delta
 
@@ -121,17 +131,93 @@ func _at_it(who: Fighter, w: RisingWall) -> bool:
 
 
 # Away from you if you're near along the wall, else on as it goes, and back now and then.
-func _choose_way(who: Fighter, w: RisingWall, at: float, delta: float) -> void:
+# (Whether it's free to: not when it runs from you.)
+func _choose_way(who: Fighter, w: RisingWall, at: float, delta: float) -> bool:
 	if who.target != null and is_instance_valid(who.target):
 		var you := who.target.global_position - w.global_position
 		var off := angle_difference(atan2(you.x, you.z), at)
 		if Vector2(you.x, you.z).length() > FAR_OUT and absf(off) * _ring(w) < runs_from_you:
 			way = 1.0 if off >= 0.0 else -1.0
-			return
+			return false
 	_turn_in -= delta
 	if _turn_in <= 0.0 and turns_back > 0.0:
 		_turn_in = turns_back * who.rng.randf_range(0.5, 1.5)
 		way = -way
+	return true
+
+
+# It runs where it has a free way to you: on as it goes if that's free, else the other way round, higher or lower; nothing free near: to the nearest
+# place round the wall that is.
+func _find_you(who: Fighter, w: RisingWall, at: float, may_turn: bool) -> void:
+	if who.target == null or not is_instance_valid(who.target):
+		return
+	var aim := _aim(who)
+	var low := w.floor_y + height + AT_YOU
+	var fast := maxf(absf(_fast), who.top_speed(who.def.walk_speed) * run_cutting) / _ring(w)
+	var best := -INF
+	var to := Vector2(way, _lift)
+	for side: float in ([way, -way] if may_turn else [way]):
+		for up: float in HIGHER:
+			var open := 0
+			for t in SOON:
+				open += int(_open(who, w, at + side * fast * t, low + up, aim))
+			var good := open * 2.0 - float(side != way) * 1.5 - absf(up - _lift) * 0.06 - absf(up) * 0.06
+			if open > 0 and good > best:
+				best = good
+				to = Vector2(side, up)
+			if side == way and up == _lift and open == SOON.size() and up == 0.0:
+				_lift = up
+				return
+	if best == -INF:
+		for k in range(1, 13):
+			for side: float in [way, -way]:
+				for up: float in HIGHER:
+					if best == -INF and _open(who, w, at + side * k * TAU / 24.0, low + up, aim):
+						best = 0.0
+						to = Vector2(side, up)
+	if best > -INF:
+		if may_turn:
+			way = to.x
+		_lift = to.y
+
+
+# Where its cuts go: at you, or over you by what the one it's sending goes over you (a wheel).
+func _aim(who: Fighter) -> Vector3:
+	var up := AT_YOU
+	if who.move != null and not who.move.volleys.is_empty() and who.move.volleys[0] != null:
+		up = who.move.volleys[0].aim_up
+	return Foresight.at(who.target, 0.5) + Vector3.UP * up
+
+
+func _open(who: Fighter, w: RisingWall, at: float, y: float, aim: Vector3) -> bool:
+	return _free_way(who, w.global_position * Vector3(1, 0, 1) + Vector3(sin(at) * (_ring(w) - 0.5), y, cos(at) * (_ring(w) - 0.5)), aim)
+
+
+## In there its cuts only go where nothing is in the way: from `from` to where this one meets you (or to `there`), with a little room at its sides.
+func clear_shot(f: CharacterBody3D, v: VolleyDef, from: Vector3, there := Vector3.INF) -> bool:
+	var who := f as Fighter
+	if who == null or wall_of(who) == null or who.target == null or not is_instance_valid(who.target):
+		return true
+	return _free_way(who, from, there if there != Vector3.INF else from + Volley.lead(v, from, who.target))
+
+
+func _free_way(who: Fighter, from: Vector3, to: Vector3) -> bool:
+	var space := who.get_world_3d().direct_space_state
+	var way_to := to - from
+	var side := way_to.cross(Vector3.UP).normalized() * ROOM
+	var start := from + way_to.limit_length(1.0)
+	for off: Vector3 in [Vector3.ZERO, side, -side]:
+		if _blocked(space, who, start + off, to + off):
+			return false
+	var you := who.target.global_position + Vector3.UP * AT_YOU   # (a wheel goes over you, its rim gets you)
+	return to.y - you.y < 2.0 or not _blocked(space, who, to, you)
+
+
+func _blocked(space: PhysicsDirectSpaceState3D, who: Fighter, a: Vector3, b: Vector3) -> bool:
+	var skip: Array[RID] = [who.get_rid(), _wall.get_rid()]
+	if who.target is CollisionObject3D:
+		skip.append((who.target as CollisionObject3D).get_rid())
+	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1, skip)).is_empty()
 
 
 ## A step aside is one along the wall; a step at you isn't one it takes from up there.
