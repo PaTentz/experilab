@@ -941,9 +941,10 @@ func _track_changes() -> void:
 	coins_label.modulate.a = shown("coins") * corner_opacity
 
 
-## Notes a show-on-change part of someone else's (the sword's curves): `val` differs from last time = it changed now.
-func note(what: String, val: Variant) -> void:
-	if _seen.has(what) and _seen[what] != val:
+## Notes a show-on-change part of someone else's (the sword's curves): `val` went up since last time = it changed now.
+## (Going down doesn't count, as a dash's refill doesn't for the ring: it would stay up till long after it's empty.)
+func note_rise(what: String, val: float) -> void:
+	if _seen.has(what) and val > float(_seen[what]):
 		_changed[what] = _now()
 	_seen[what] = val
 

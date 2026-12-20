@@ -2028,9 +2028,9 @@ func curves_now() -> Dictionary:
 	}
 
 
-## How visible the curves are now: always, or for a moment when your speed's damage changes (as the number shows it, "x1.4").
+## How visible the curves are now: always, or for a moment when your speed's damage goes up (as the number shows it, "x1.4").
 func curves_seen(hud: Hud) -> float:
-	hud.note("curves", snappedf(maxf(power(), 1.0), 0.1))
+	hud.note_rise("curves", snappedf(maxf(power(), 1.0), 0.1))
 	return 1.0 if st.curves_always else hud.shown("curves", st.curves_fade_after)
 
 

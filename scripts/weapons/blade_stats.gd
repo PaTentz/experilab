@@ -109,8 +109,8 @@ extends Resource
 @export_range(0.0, 10.0, 0.1) var curves_thicker := 2.5   ## how many pixels thicker they are at top-speed damage. 0 = always the same
 @export_range(0.0, 180.0, 1.0) var curves_turn := 0.0   ## turns them round the crosshair, in degrees: 0 = left and right, 90 = above and below
 @export_range(0.0, 1.0, 0.05) var curves_opacity := 1.0   ## how solid they are: 1 = as solid as the crosshair, less = fainter
-@export var curves_always := true       ## they always show (off: only when your speed damage changes, then they fade, like the health and dash ring)
-@export_range(0.0, 10.0, 0.1) var curves_fade_after := 1.0   ## with Curves Always Show off: how long they stay after your speed damage last changed, in seconds, before they fade
+@export var curves_always := true       ## they always show (off: only when your speed damage goes up, then they fade, like the health and dash ring)
+@export_range(0.0, 10.0, 0.1) var curves_fade_after := 1.0   ## with Curves Always Show off: how long they stay after your speed damage last went up, in seconds, before they fade. Losing speed doesn't keep them longer
 @export_range(0.0, 6.0, 0.25) var curves_edge := 1.25   ## how thick the dark edge round them is, in pixels on each side (its colour is Crosshair Edge Color). 0 = none
 @export var curves_yellow := true       ## they go from the crosshair's colour to yellow as your speed raises your damage (off: always the crosshair's colour)
 @export var curves_fill := false        ## they fill up from the bottom with your speed damage, like the health ring: empty while you run, full at top-speed damage (off: always whole)

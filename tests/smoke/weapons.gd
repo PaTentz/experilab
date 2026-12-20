@@ -1141,14 +1141,25 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	seen.append(sw.curves_seen(hud))   # still there
 	hud._clock += 0.1 + hud.fade_out_time + 0.1
 	seen.append(sw.curves_seen(hud))   # the same speed for longer than that: gone
+	# After a dash: speed lost on the way down doesn't start the time again (they stayed, empty, long after the ring was gone).
+	at.call(0.0)
+	sw.curves_seen(hud)
+	at.call(sword.top_mult_speed)
+	var drop := [sw.curves_seen(hud)]
+	var step: float = (sword.curves_fade_after + hud.fade_out_time + 0.1) / 10.0
+	for i in 10:
+		hud._clock += step
+		at.call(sword.top_mult_speed * (1.0 - (i + 1) / 10.0))
+		drop.append(snappedf(sw.curves_seen(hud), 0.1))
+	var drop_ok: bool = drop[3] == 1.0 and drop[-1] == 0.0
 	var fade_ok: bool = seen == [1.0, 0.0, 0.0, 1.0, 1.0, 0.0] or (hud.fade_in_time > 0.0 and seen[1] == 0.0 and seen[2] == 0.0 and seen[4] == 1.0 and seen[5] == 0.0)
 	player.velocity = was_v
 	sw._peak = 0.0
 	await process_frame   # (drawn once with them on)
 	for p: String in ["curves", "curves_fill", "curves_always"]:
 		lab.set_value("Sword", p, null)
-	_check("sword crosshair: the curves like the health ring: Fill Up fills them from running to top-speed damage (off: whole); Always Show off = only for Fade After seconds when the damage changes",
-		fill_ok and fade_ok and sword.curves_always and not sword.curves_fill, [whole, fills, seen])
+	_check("sword crosshair: the curves like the health ring: Fill Up fills them from running to top-speed damage (off: whole); Always Show off = only for Fade After seconds when the damage goes up (losing speed doesn't keep them longer)",
+		fill_ok and fade_ok and drop_ok and sword.curves_always and not sword.curves_fill, [whole, fills, seen, drop])
 	_check("sword crosshair: the small cross and no curves; their switch brings them, they open and thicken with your speed's damage, each setting changes one thing, and shows only with the switch on",
 		fresh and hidden and opens and only.is_empty() and not sword.curves, [fresh, hidden, mine.size(), opens, slow, dash, top, only])
 
