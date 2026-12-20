@@ -55,7 +55,7 @@ Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bom
 - Running the game to look at it: in a window on their monitor, so they can watch (asked 2026-12-18), with `-- --no-mouse`. Only speed measurements (frame times) stay hidden: `tools/quiet_run.ps1`.
 - Arenas without a boss: no countdown, no clock (`FightArena.has_boss()`). Full-screen menus go through `Screens.settle()`.
 - Write `PackedStringArray()` for empty exported lists, never `[]`.
-- Commit when a change is tested. **Push and export builds only when they ask.** Stop only programs I started.
+- Commit when a change is tested. **Push and export builds only when they ask.** The two go together: every push also gets a new exe and zip in `F:\GODOT\FULL GAMES`, built from what was pushed (2026-12-20). Stop only programs I started.
 
 ## Where things are written
 - Enemies and bosses: `docs/enemies_and_bosses_talk.md`. Add their words and decisions during every talk; read the end before one.
