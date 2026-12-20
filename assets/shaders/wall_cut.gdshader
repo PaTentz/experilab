@@ -7,6 +7,7 @@ uniform vec3 colour : source_color = vec3(0.62, 0.72, 0.86);
 uniform float bright = 1.0;
 uniform float gap = 0.055;       // half as wide as it's open, metres
 instance uniform float shown = 1.0;
+instance uniform float drunk = 0.0;   // its light ran out (into the boss, phase 3): a dark line
 
 float rand(float x) { return fract(sin(x * 127.1) * 43758.5453); }
 float noise1(float x) {
@@ -30,6 +31,6 @@ void fragment() {
 	ALBEDO = mix(vec3(0.16, 0.16, 0.17), vec3(0.002), open);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.1;
-	EMISSION = colour * bright * shown * uneven * (open * 1.1 + halo * 0.16);
-	ALPHA = clamp(max(max(open, stone * 0.8), halo * 0.16 * bright * shown), 0.0, 1.0) * smoothstep(0.0, 0.15, shown);
+	EMISSION = colour * bright * shown * (1.0 - drunk) * uneven * (open * 1.1 + halo * 0.16);
+	ALPHA = clamp(max(max(open, stone * 0.8), halo * 0.16 * bright * shown * (1.0 - drunk)), 0.0, 1.0) * smoothstep(0.0, 0.15, shown);
 }

@@ -41,7 +41,9 @@ const CUT_LONG := Vector2(9.0, 22.0)
 		light_left = v
 		if _drunk > 0.0:
 			_dark(0.01)
-## His flying cuts that miss you leave a scar of pale light in the wall (phase 3): the longer you live, the brighter it gets. Off = it stays dark.
+@export_group("His cuts in the wall")
+## His flying cuts that miss you leave a scar of pale light in the wall (phases 2 and 3, as in the hall): the longer you live, the brighter it gets.
+## At the start of phase 3 their light runs into him with the rest; from then on they light it again. Off = they leave nothing.
 @export var scars_of_light := true:
 	set(v):
 		scars_of_light = v
@@ -97,6 +99,7 @@ func _ready() -> void:
 	_make_shaft()
 	_on_the_wall()
 	_light_it.call_deferred()
+	_wake_scars.call_deferred()
 
 
 # ---------------------------------------------------------------- the shaft and what's on its wall
@@ -281,6 +284,8 @@ func _process(delta: float) -> void:
 		_drink_t += delta
 		_drunk = smoothstep(0.0, _drink_over, _drink_t)
 		_top.light_energy = light * (1.0 - _drunk)
+		if _scars_of_light != null:
+			_scars_of_light.drink(_drunk)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -316,6 +321,7 @@ func drink_rest(over: float) -> void:
 	_drink_over = maxf(over, 0.01)
 	_dark(_drink_over)
 	_wake_scars()
+	_scars_of_light.drink(0.0)
 
 
 ## All of it, at once.
@@ -331,6 +337,7 @@ func drink_all() -> void:
 	if _top != null:
 		_top.light_energy = 0.0
 	_wake_scars()
+	_scars_of_light.drink(1.0)
 
 
 ## Has its boss drunk its light?
@@ -347,7 +354,7 @@ func _exit_tree() -> void:
 		Skies.end_mood(DARK_MOOD)
 
 
-# The scars of light his cuts leave in the wall from now on (WallCuts, as in the hall, but its own and not kept from try to try).
+# The scars of light his cuts leave in the wall (WallCuts, as in the hall, but its own and not kept from try to try): from phase 2 on.
 func _wake_scars() -> void:
 	if _scars_of_light != null or not is_inside_tree():
 		return

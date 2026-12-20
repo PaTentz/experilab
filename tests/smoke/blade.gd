@@ -2569,7 +2569,7 @@ func _dark_checks() -> void:
 	var dark: Array = a["went dark at"]
 	_check("the blade's phase 3: the light runs out of the cuts in the wall one after another into its blade, which glows a little more than before; then it's dark",
 		lit_before and dark.all(func(x: float) -> bool: return x > 0.5) and dark[0] < dark[1] and dark[1] < dark[2] and a["after"]["top"] < 0.01 and a["after"]["on him"] < 0.01 \
-		and a["after"]["dark mood"] and a["glow"][-1] > a["glow"][0] * 1.8 and a["glow"].max() < 1.0, [dark, a["glow"], a["after"]])
+		and a["after"]["dark mood"] and (a["glow"] as Array).slice(-3).max() > (a["glow"] as Array).slice(0, 3).max() * 1.8 and a["glow"].max() < 1.0, [dark, a["glow"], a["after"]])
 	_check("the blade's phase 3: the same boss goes on in the same room, with its moves, its speed and phase 2's rally", a["after"]["phase"] == 3 and a["after"]["brain"] and a["after"]["place"] == 2 \
 		and not a["after"]["dead"] and a["after"]["time runs"] and a["after"]["you as you were"] and a["after"]["same moves"] and a["after"]["speed"] == 1.0 and a["after"]["rally"], a["after"])
 	_check("the blade's phase 3: its blade goes exactly where it went; the body hangs dead under it, doesn't walk, and stays near where hits land",
@@ -2697,3 +2697,48 @@ func _edge_light_checks(player) -> void:
 	floor_box.queue_free()
 	_put(player, was_at)
 	player.invulnerable = inv
+
+
+## Phase 2: his cuts that end in the fall's wall mark it and light the room, as in the hall; at the shed their light runs into him with the rest
+## (dark lines, no light); his cuts in phase 3 light it again.
+func _fall_cut_checks() -> void:
+	await _switch_mode(30, 1)
+	await _until(func() -> bool: return get_first_node_in_group("run") != null and get_first_node_in_group("run").fight != null and not get_first_node_in_group("run").fight.all_fighters().is_empty(), 400)
+	await _frames(20)
+	var ar = get_first_node_in_group("run").fight
+	var f = ar.all_fighters()[0]
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	f.brain_on = false
+	f.break_off()
+	var fl = ar.find_children("*", "FallingFloor", true, false)[0]
+	var w = load("res://scripts/kit/wall_cuts.gd").of(ar)
+	var lit := func() -> float: return w.lamps().map(func(l) -> float: return l.light_energy).max()
+	var row := {"there": w != null and w.get_parent() == fl and f.phase == 2}
+	if w != null:
+		row["lit before"] = snappedf(lit.call(), 0.01)
+		w.add(fl.to_global(Vector3(sin(0.3), 0, cos(0.3)) * fl.shaft + Vector3.UP * 4.0), Vector3(cos(0.3), 0.0, -sin(0.3)) * 5.0, 0)
+		await _frames(200)
+		row["cuts"] = w.list().size()
+		row["lit phase 2"] = snappedf(lit.call(), 0.01)
+		var first = w._shown[0] if not w._shown.is_empty() else null
+		f.health.take_damage(1.0e6, f.global_position)
+		await _until(func() -> bool: return f.phase == 3 and not ar.find_children("Shed", "", true, false).size() > 0, 600)
+		await _frames(120)
+		row["phase"] = f.phase
+		row["drunk"] = first.get_meta(&"drunk", -1.0) if first != null and is_instance_valid(first) else -2.0
+		row["still a line"] = first != null and is_instance_valid(first) and first.is_inside_tree()
+		row["lit after shed"] = snappedf(lit.call(), 0.01)
+		f.brain_on = false
+		f.break_off()
+		w.add(fl.to_global(Vector3(sin(2.0), 0, cos(2.0)) * fl.shaft + Vector3.UP * 4.0), Vector3(cos(2.0), 0.0, -sin(2.0)) * 5.0, 0)
+		await _frames(200)
+		row["new one lit"] = w._shown.back().get_meta(&"drunk", 0.0) == 0.0
+		row["lit phase 3"] = snappedf(lit.call(), 0.01)
+	_check("the fall: his cuts that end in its wall mark it from phase 2 and light the room, as in the hall",
+		row["there"] and row.get("cuts", 0) == 1 and row.get("lit phase 2", 0.0) > row.get("lit before", 0.0) + 0.5, row)
+	_check("...at the shed their light runs into him: dark lines, no light; his cuts in phase 3 light it again",
+		row.get("phase", 0) == 3 and row.get("drunk", 0.0) == 1.0 and row.get("still a line", false) and row.get("lit after shed", 9.0) < 0.2 \
+		and row.get("new one lit", false) and row.get("lit phase 3", 0.0) > 0.5, row)
+	player.invulnerable = false
+	await _mode_back()

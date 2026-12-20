@@ -55,6 +55,7 @@ static var _scripted := {}      # (a test run keeps them here, not with yours: a
 static var _line_look: ShaderMaterial
 static var _air_look: ShaderMaterial
 
+var _drinking := false   # (its light has begun to run out: drink())
 var keeps := true                        ## (set by whoever makes it) off = its cuts are its own and gone on the next try (phase 3's dark room)
 var _own: Array = []
 var _arena: FightArena
@@ -236,13 +237,29 @@ func _process(delta: float) -> void:
 	_light(delta * 2.0)
 
 
+## The light of the cuts in it now runs out (into its boss: phase 3), this much of it, 0..1: they stay as dark lines and light nothing.
+## The first call says which; cuts made after it light as ever.
+func drink(k: float) -> void:
+	for m in _shown:
+		if not m.has_meta(&"drunk"):
+			if _drinking:
+				continue
+			m.set_meta(&"drunk", 0.0)
+		var was: float = m.get_meta(&"drunk")
+		if k > was:
+			m.set_meta(&"drunk", k)
+			m.set_instance_shader_parameter(&"drunk", k)
+	_drinking = true
+
+
 ## How open the wall is by a lamp there (local), 0..1.
 func openness(at: Vector3) -> float:
 	var a := atan2(at.x, at.z)
 	var n := 0.0
 	var all := list()
 	for i in mini(_shown.size(), all.size()):
-		n += maxf(1.0 - absf(angle_difference(a, float(all[i][0]))) / deg_to_rad(70.0), 0.0) * clampf(float(_shown[i].get_meta(&"shown")), 0.0, 1.0)
+		n += maxf(1.0 - absf(angle_difference(a, float(all[i][0]))) / deg_to_rad(70.0), 0.0) * clampf(float(_shown[i].get_meta(&"shown")), 0.0, 1.0) \
+			* (1.0 - float(_shown[i].get_meta(&"drunk", 0.0)))
 	return 1.0 - exp(-n * 2.0 / FULL)
 
 

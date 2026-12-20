@@ -68,7 +68,7 @@ var _mode0 := 0
 ## something no longer works at the new numbers. The others check what one setting does, from its script's own number.
 ## `--main` runs any section on MAIN.
 const ON_MAIN := ["movefix", "ramp_walk", "crawl", "grapple", "hookenemy", "crowd", "haspmode", "winch", "winchmode", "rawhide", "rawhidemode", "reunion",
-	"undertaker", "hide", "witness", "deepmouth", "knockdoor", "blade", "bladeanswers", "bladeline", "bladeshapes", "bladeside", "blademode", "bladeending", "bladehall", "bladefall", "bladerally", "bladedark", "openlight", "edgelight", "turninground", "round", "skinlessmode", "ways", "pitwalls",
+	"undertaker", "hide", "witness", "deepmouth", "knockdoor", "blade", "bladeanswers", "bladeline", "bladeshapes", "bladeside", "blademode", "bladeending", "bladehall", "bladefall", "bladerally", "bladedark", "openlight", "edgelight", "fallcuts", "turninground", "round", "skinlessmode", "ways", "pitwalls",
 	"throat", "run", "telemetry", "sky", "consultant", "park", "leap", "threat", "parts", "hazards", "kitmode"]
 
 
@@ -129,6 +129,7 @@ func _sections() -> Array:
 		["attackcolors", func() -> void: await _attack_color_checks(_p())],
 		["openlight", func() -> void: await _open_light_checks(_p())],
 		["edgelight", func() -> void: await _edge_light_checks(_p())],
+		["fallcuts", func() -> void: await _fall_cut_checks()],
 		["blademode", func() -> void: await _blade_mode_checks()],
 		["bladeending", func() -> void: await _ending_checks()],
 		["bladehall", func() -> void: await _hall_checks()],

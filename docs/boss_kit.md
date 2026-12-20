@@ -607,6 +607,9 @@ User: "the phase 3 should be in the same room of phase 2. he sheds his skins ...
   the shoulder, the feet under the hips, each a weight that swings and drags on the floor (Dead Body Swing). It doesn't step (no step sounds), its head hangs, its left hand holds nothing.
   The chest is 0.7 m from where hits land on average, up to about 2 m in a big swing (in phase 2: within 0.3 m).
 - **The blade's glow** at rest: Nerves In Phase 3 (0.3; Nerves is 0.12, Nerves Hot 5).
+- **His cuts in the fall's wall** (2026-12-21, the user: "YES OF COURSE, WHY WOULD THEY NOT!?"): from phase 2 on, its flying cuts that end in the shaft wall
+  mark it and light the room, as in the hall. At the shed their light runs into him with the rest (`WallCuts.drink`: dark lines, no light, the cut and
+  its light in the air); his cuts in phase 3 light it again. Test `fallcuts`.
 - **The light comes back**: in phase 3 its flying cuts that end in the shaft wall leave scars of light there (a WallCuts of the fall's own, under FallingFloor, not kept from try to try), with lamps that
   light up where they are. Settings in Enemies › The Blade › Fall: Light Left In The Dark, His Cuts Leave Light, Most Scars, Scar Brightness, Light From Scars.
 - A phase without a place of its own goes on in the last one (`FightArena.place_for`). Play list: THE BLADE, FROM PHASE 3 (mode 31).

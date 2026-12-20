@@ -6,9 +6,10 @@ render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_nev
 uniform vec3 colour : source_color = vec3(0.62, 0.72, 0.86);
 uniform float power = 0.12;
 instance uniform float shown = 1.0;
+instance uniform float drunk = 0.0;   // its light ran out (into the boss, phase 3)
 
 void fragment() {
 	float ends = UV2.x < 0.0 ? 1.0 : smoothstep(0.0, 2.2, UV.x) * smoothstep(0.0, 2.2, UV2.x - UV.x);
 	float near = smoothstep(1.0, 6.0, -VERTEX.z);   // (not in your face when you run through it)
-	ALBEDO = colour * power * shown * ends * pow(1.0 - UV.y, 2.0) * near;
+	ALBEDO = colour * power * shown * (1.0 - drunk) * ends * pow(1.0 - UV.y, 2.0) * near;
 }
