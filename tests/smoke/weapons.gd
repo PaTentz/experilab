@@ -1121,6 +1121,18 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 			if is_equal_approx(now[k], top[k]) == (k == c[2]):
 				only.append([c[0], k, top[k], now[k]])
 		lab.set_value("Sword", c[0], null)
+	# The combo's dots: gone as it comes; switched on, they show for a slash and a moment after.
+	var since_was: float = sw.since_swing
+	var dots := []
+	for on: bool in [false, true]:
+		lab.set_value("Sword", "combo_dots", on)
+		for since: float in [0.1, 9.0]:
+			sw.since_swing = since
+			dots.append(sw.combo_dots_show())
+	sw.since_swing = since_was
+	lab.set_value("Sword", "combo_dots", null)
+	_check("sword crosshair: Combo Dots off as it comes; on = they show while you slash and a moment after", dots == [false, false, true, false]
+		and not sword.combo_dots and lab.knob_doc("Sword", "combo_dots") != "", dots)
 	# Like the health and dash ring: filling up, and showing only for a moment when the damage changes.
 	var whole: float = at.call(sword.max_mult_speed).full
 	lab.set_value("Sword", "curves_fill", true)

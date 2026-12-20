@@ -101,6 +101,7 @@ extends Resource
 
 @export_group("Crosshair")
 @export_enum("small cross:4", "dot:2") var crosshair := 4   ## what's in the middle of the screen with the sword in hand. Their size is in HUD & screen > Crosshair, shared with the guns that use them
+@export var combo_dots := false         ## small dots under the crosshair that count your combo, one for each slash; they show while you slash and a moment after
 @export var curves := false             ## two curves round the crosshair, like ( ), that show how much damage your speed gives: they move apart, get thicker and go yellow as you speed up. The number above your health bar says the same
 @export_range(2.0, 80.0, 0.5) var curves_distance := 13.0   ## how far from the middle they are while you run or stand, in pixels. More = a bigger circle
 @export_range(0.0, 60.0, 0.5) var curves_spread := 11.0   ## how many pixels further out they are at top-speed damage. More = they open up more as you speed up, 0 = they stay where they are

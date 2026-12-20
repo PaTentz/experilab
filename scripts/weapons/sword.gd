@@ -2028,6 +2028,11 @@ func curves_now() -> Dictionary:
 	}
 
 
+## The combo's dots under the crosshair: switched on, and a slash is on or only just over.
+func combo_dots_show() -> bool:
+	return st.combo_dots and st.combo_hits > 1 and since_swing < st.swing_time * st.finisher_time_mult + st.combo_window
+
+
 ## How visible the curves are now: always, or for a moment when your speed's damage goes up (as the number shows it, "x1.4").
 func curves_seen(hud: Hud) -> float:
 	hud.note_rise("curves", snappedf(maxf(power(), 1.0), 0.1))
@@ -2062,7 +2067,7 @@ func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 				hud.draw_arc(c, k.radius, low, high, 32, empty, k.width)
 			if k.full > 0.0:
 				hud.draw_arc(c, k.radius, low, lerpf(low, high, k.full), 32, cc, k.width)
-	if st.combo_hits > 1 and since_swing < st.swing_time * st.finisher_time_mult + st.combo_window:
+	if combo_dots_show():
 		for i in st.combo_hits:
 			var p := c + Vector2((float(i) - float(st.combo_hits - 1) * 0.5) * 9.0, r + 10.0)
 			UiStyle.dot(hud, p, 3.2, outline)
