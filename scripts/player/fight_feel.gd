@@ -110,14 +110,21 @@ func punched() -> void:
 	player.camera.punch_fov(-3.0 * punch_jolt * fight_feel)
 
 
-## You parried something at `at`, sent off along `way` (fist or sword, a shot or a blow).
-func parried(at: Vector3, way: Vector3) -> void:
+## The moment you got it right: the freeze, the flash, the kick and the shake of a parry (a perfect dodge has them too: Dash.dodge_like_parry).
+func right_on_time() -> void:
 	if fight_feel <= 0.0:
 		return
 	Fx.hitstop(parry_freeze * fight_feel)
 	flash = minf(parry_flash * fight_feel, 1.0)
 	player.camera.punch_fov(-parry_kick * fight_feel)
 	player.camera.add_trauma(parry_shake * fight_feel)
+
+
+## You parried something at `at`, sent off along `way` (fist or sword, a shot or a blow).
+func parried(at: Vector3, way: Vector3) -> void:
+	if fight_feel <= 0.0:
+		return
+	right_on_time()
 	Fx.crack_air(at, parry_color)
 	if parry_burst > 0.0:
 		Fx.impact(at, parry_color.lightened(0.6), 3.0 * parry_burst)

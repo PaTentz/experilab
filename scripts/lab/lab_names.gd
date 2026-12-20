@@ -715,6 +715,7 @@ const NAMES := {
 		"dash_keep_rise": "Upward Speed Kept",
 		"dash_where_you_look": "Dash Where You Look",
 		"perfect_dodge_window": "Perfect Dodge Time",
+		"dodge_like_parry": "Feels Like A Parry",
 		"perfect_dodge_slowmo": "Slow Motion Speed",
 		"perfect_dodge_time": "Slow Motion Time",
 		"perfect_dodge_refund": "Refund Dash",

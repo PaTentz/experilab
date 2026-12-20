@@ -218,7 +218,10 @@ func _ready() -> void:
 				_parry = 1.0
 			elif what == &"perfect_reload":
 				perfect_flash = 1.0)
-		player.perfect_dodged.connect(func() -> void: _dodge = 1.0)
+		player.perfect_dodged.connect(func() -> void:
+			_dodge = 1.0
+			if player.dash.dodge_like_parry:
+				_parry = 1.0)
 	coins_label = Label.new()
 	coins_label.name = "CoinsLabel"
 	coins_label.add_theme_font_size_override("font_size", 17)

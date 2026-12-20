@@ -489,12 +489,13 @@ func _basics_guns(player, _hud) -> void:
 	await _sniper_checks(gun, hud_x)
 	await _sniper_drop_checks(gun, hud_x)
 
-	# Perfect dodge: a hit in the first moments of a dash misses, slows time and gives the
+	# Perfect dodge (with the slow motion: Feels Like A Parry off): a hit in the first moments of a dash misses, slows time and gives the
 	# dash back (once per dash); lava or the switch off still hurt (the dodge itself and a late hit:
 # the move traces perfect and late).
 	var pd_seen := [0]
 	var pd_count := func() -> void: pd_seen[0] += 1
 	player.perfect_dodged.connect(pd_count)
+	lab.set_value("Dash", "dodge_like_parry", false)
 	player.dash.charges = 2.0
 	player.dash.start(Vector3.ZERO, Vector3.ZERO)
 	var hp0: float = player.health
@@ -517,6 +518,31 @@ func _basics_guns(player, _hud) -> void:
 	player.perfect_dodged.disconnect(pd_count)
 	_check("perfect dodge: dash into a hit = miss + slow-mo + dash back (once), the slow-mo eases out; lava or off = hurt",
 		pd_ok and lava_hurts and back and off_hurts, [pd_ok, pd_seen[0], player.dash.charges, slowed, lava_hurts, back, off_hurts])
+	# Feels Like A Parry (as it comes): what a parry does, once per dash, and no slow motion; off = none of the parry's.
+	var ff = player.fight_feel
+	var fx = root.get_node("Fx")
+	var felt := {}
+	for like: bool in [true, false]:
+		lab.set_value("Dash", "dodge_like_parry", null if like else false)
+		player.respawn()
+		await create_timer(1.0, true, false, true).timeout
+		ff.flash = 0.0
+		_hud._parry = 0.0
+		player.dash.charges = 2.0
+		player.dash.start(Vector3.ZERO, Vector3.ZERO)
+		var hp3: float = player.health
+		player.take_hit(20.0, Vector3.FORWARD, "test")
+		var first := [snappedf(fx.freeze_left(), 0.01), snappedf(ff.flash, 0.01), _hud._parry, fx._slowmo < 0.5]
+		ff.flash = 0.0
+		player.take_hit(20.0, Vector3.FORWARD, "test")   # (a second hit of the same dash: not again)
+		felt[like] = [first, ff.flash, player.health == hp3]
+	await create_timer(1.0, true, false, true).timeout
+	var needs: Dictionary = player.dash.lab_needs()
+	_check("perfect dodge: Feels Like A Parry (as it comes) = the parry's freeze, flash and ring, once per dash, no slow motion; off = only the slow motion; the slow motion's settings show only then",
+		player.dash.dodge_like_parry == false and felt[true] == [[snappedf(ff.parry_freeze, 0.01), snappedf(ff.parry_flash, 0.01), 1.0, false], 0.0, true]
+		and felt[false] == [[0.0, 0.0, 0.0, true], 0.0, true]
+		and ["perfect_dodge_slowmo", "perfect_dodge_time", "perfect_dodge_kick"].all(func(s: String) -> bool: return needs[s]["dodge_like_parry"] == [false]), felt)
+	_lab_reset()
 	player.respawn()
 	await _frames(5)
 

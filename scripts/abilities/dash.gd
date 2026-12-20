@@ -19,8 +19,9 @@ extends Ability
 @export var dash_where_you_look := false   ## in the air, a dash forward goes where you look, up and down too. Off: dashes are always flat
 
 @export_group("Perfect Dodge")
-@export var perfect_dodge := true            ## dash into a hit at the last moment: it misses, time slows down, and you get the dash back
+@export var perfect_dodge := true            ## dash into a hit at the last moment: it misses, the game freezes (or slows down) for a moment, and you get the dash back
 @export var perfect_dodge_window := 0.12     ## seconds at the start of a dash that count for a perfect dodge (smaller = harder)
+@export var dodge_like_parry := true         ## a perfect dodge feels like a perfect parry: the same freeze, white flash, kick, shake and ring, as set for a parry (Hits & kills > When you parry), and no slow motion (off: slow motion). Only the burst of sparks is left out: nothing was hit, and you would dash into it
 @export var perfect_dodge_slowmo := 0.3      ## game speed during the perfect-dodge slow motion (0.3 = 30% speed)
 @export var perfect_dodge_time := 0.7        ## how long the slow motion lasts, in real seconds (it then eases back to normal)
 @export_range(0.0, 20.0, 0.5) var perfect_dodge_kick := 6.0     ## how many degrees the view punches in on a perfect dodge. 0 = none
@@ -45,6 +46,7 @@ var _rise := 0.0           ## how fast you were going up when it started (dash_k
 var _pitch := 0.0          ## how far up (+) or down (-) it goes, in radians (dash_where_you_look)
 var _since := 99.0         ## game seconds since the last dash started (perfect dodge window)
 var _refunded := false     ## one refund per dash, however many hits it slips
+var _felt := false         ## ...and it feels like a parry once per dash (dodge_like_parry)
 var _iframes := 0.0
 var _wait := 0.0           ## game seconds until you may dash again (dash_cooldown, from the end of the last one)
 
@@ -165,6 +167,7 @@ func start(hvel: Vector3, wish: Vector3) -> void:
 	flash = 1.0
 	_since = 0.0
 	_refunded = false
+	_felt = false
 	if untouchable_start or player.souls_rules:
 		_iframes = dash_iframes
 	player.move_feel.play(&"dash")
@@ -220,13 +223,17 @@ func evades(hit: HitInfo) -> bool:
 	return false
 
 
-## Dashed into it at the last moment: no damage, time slows, the dash comes back.
+## Dashed into it at the last moment: no damage, the game freezes as on a parry (or slows), the dash comes back.
 func _perfect_dodge() -> void:
 	if perfect_dodge_refund and not _refunded:
 		_refunded = true
 		give_back()
-	Fx.slowmo(perfect_dodge_slowmo, perfect_dodge_time)
-	player.camera.punch_fov(-perfect_dodge_kick)
+	if not dodge_like_parry:
+		Fx.slowmo(perfect_dodge_slowmo, perfect_dodge_time)
+		player.camera.punch_fov(-perfect_dodge_kick)
+	elif not _felt:
+		_felt = true
+		player.fight_feel.right_on_time()
 	player.dodged.emit()
 	player.perfect_dodged.emit()
 
@@ -239,6 +246,12 @@ func reset() -> void:
 	_since = 99.0
 	_wait = 0.0
 	_timer = 0.0   # a dash in progress doesn't carry over the respawn
+
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var slow := {perfect_dodge = [true], dodge_like_parry = [false]}
+	return {"dodge_like_parry": {perfect_dodge = [true]}, "perfect_dodge_slowmo": slow, "perfect_dodge_time": slow, "perfect_dodge_kick": slow}
 
 
 func show_remote(kind: String, _args: Array, _r: Node3D, at: Vector3) -> void:
