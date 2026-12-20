@@ -5,13 +5,15 @@ extends Node3D
 ## of one of an arena's places: it makes the floor, the shaft and what goes by on it.
 
 const ITS_LAYER := 1 << 12     ## the visual layer of the light on the boss alone (as in WallCuts)
-const UP_TO := 95.0            ## how far over the floor the shaft goes, metres
-const DEPTH := 40.0            ## ...and under it: what goes by comes up from there
-const CUTS := 12               ## lit cuts in its wall, going by
+const DEPTH := 40.0            ## how far under the floor the shaft goes: what goes by comes up from there
+const CUTS_EVERY := 9.0        ## a lit cut in its wall, going by, every this many metres...
+const BODIES_EVERY := 12.0     ## ...and a body
 const CUT_LONG := Vector2(9.0, 22.0)
 
 ## How far it is from the middle to the walls, metres: the floor goes all the way to them. It counts from the next time you get in there.
 @export_range(20.0, 60.0, 0.5) var shaft := 30.0
+## How high it is, from the floor to the black top, metres: you can't go past it. 30 = as high as the hall before it. It counts from the next time you get in there.
+@export_range(15.0, 95.0, 0.5) var height := 30.0
 ## How fast the walls rush up past you, metres a second, and so how fast they carry you up when you run on them. Less = calmer to look at, and the walls take you up slower. 0 = you hang still.
 @export_range(0.0, 60.0, 0.5) var fall_speed := 16.0:
 	set(v):
@@ -98,9 +100,9 @@ func _make_shaft() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var round_ := 128
-	var ys: Array[float] = [UP_TO, UP_TO * 0.55, UP_TO * 0.3, 0.0, -DEPTH * 0.3, -DEPTH * 0.55, -DEPTH]
+	var ys: Array[float] = [height, height * 0.55, height * 0.3, 0.0, -DEPTH * 0.3, -DEPTH * 0.55, -DEPTH]
 	for y in ys:
-		var open := 1.0 - smoothstep(0.35, 0.95, absf(y) / (UP_TO if y > 0.0 else DEPTH))   # (its ends are lost in the dark)
+		var open := 1.0 - smoothstep(0.35, 0.95, absf(y) / (height if y > 0.0 else DEPTH))   # (its ends are lost in the dark)
 		for i in round_ + 1:
 			var a := (i % round_) * TAU / round_
 			var at := Vector3(sin(a), 0, cos(a))
@@ -118,6 +120,7 @@ func _make_shaft() -> void:
 	_wall_look.material_override = wall_look.look() if wall_look != null else null
 	_wall_look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_wall_look.set_instance_shader_parameter(&"rides", 1.0)
+	_wall_look.set_instance_shader_parameter(&"dark_up", Vector2(0.45, 0.95) * height)   # (it goes up into the dark: you don't see where it ends)
 	_wall = RisingWall.new()
 	_wall.name = "Shaft"
 	_wall.add_child(_wall_look)
@@ -125,11 +128,10 @@ func _make_shaft() -> void:
 	lid.size = Vector2.ONE * (shaft + 4.0) * 2.0
 	var black := StandardMaterial3D.new()
 	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	black.disable_fog = true
 	black.albedo_color = Color.BLACK
 	black.cull_mode = BaseMaterial3D.CULL_DISABLED
 	lid.material = black
-	for y: float in [UP_TO, -DEPTH]:   # (no sky over it or under it)
+	for y: float in [height, -DEPTH]:   # (no sky over it or under it: it ends in black)
 		var m := MeshInstance3D.new()
 		m.mesh = lid
 		m.position.y = y
@@ -141,7 +143,7 @@ func _make_shaft() -> void:
 	for i in staves:
 		var a := Vector3(sin(i * TAU / staves), 0, cos(i * TAU / staves)) * shaft
 		var b := Vector3(sin((i + 1) * TAU / staves), 0, cos((i + 1) * TAU / staves)) * shaft
-		var up := Vector3.UP * UP_TO
+		var up := Vector3.UP * height
 		var low := Vector3.DOWN * DEPTH
 		faces.append_array(PackedVector3Array([a + up, a + low, b + up, b + up, a + low, b + low]))
 	var shape := ConcavePolygonShape3D.new()
@@ -152,6 +154,16 @@ func _make_shaft() -> void:
 	Surface.tag(cs, wall_look)
 	_wall.add_child(cs)
 	add_child(_wall)
+	var top := StaticBody3D.new()   # (the black over you is solid, as the hall's dome is; it stays where it is, the wall goes by it)
+	top.name = "Top"
+	var block := BoxShape3D.new()
+	block.size = Vector3((shaft + 4.0) * 2.0, 4.0, (shaft + 4.0) * 2.0)
+	var ts := CollisionShape3D.new()
+	ts.shape = block
+	ts.position.y = height + 2.0
+	Surface.tag(ts, wall_look)
+	top.add_child(ts)
+	add_child(top)
 	_top = OmniLight3D.new()   # (what still comes down from where you fell)
 	_top.position.y = 46.0
 	_top.light_color = Color(0.72, 0.8, 0.95)
@@ -171,8 +183,9 @@ func _pass_by() -> void:
 	look.shader = load("res://assets/shaders/wall_cut.gdshader")
 	look.set_shader_parameter(&"gap", 0.16)
 	look.set_shader_parameter(&"bright", 1.4)
-	var all := UP_TO + DEPTH
-	for i in CUTS:
+	var all := height + DEPTH
+	var many := maxi(roundi(all / CUTS_EVERY), 1)
+	for i in many:
 		var a := i * 2.4 + rng.randf_range(-0.3, 0.3)
 		var m := MeshInstance3D.new()
 		m.mesh = _cut_mesh(a, rng.randf_range(CUT_LONG.x, CUT_LONG.y), rng.randf_range(0.1, 1.45) * (1.0 if i % 2 == 0 else -1.0), look)
@@ -187,10 +200,10 @@ func _pass_by() -> void:
 		m.add_child(l)
 		_cuts.append(m)
 		_lamps.append(l)
-		_going.append([m, (i + rng.randf_range(0.1, 0.9)) * all / CUTS])
+		_going.append([m, (i + rng.randf_range(0.1, 0.9)) * all / many])
 	if body == null:
 		return
-	var n := 11
+	var n := maxi(roundi(all / BODIES_EVERY), 1)
 	for i in n:
 		var hung := HangingBodies.new()
 		hung.body = body
@@ -278,12 +291,12 @@ func _light_it() -> void:
 func _process(delta: float) -> void:
 	gone += fall_speed * delta
 	_wall_look.set_instance_shader_parameter(&"slid", gone)
-	var all := UP_TO + DEPTH
+	var all := height + DEPTH
 	for g: Array in _going:
 		(g[0] as Node3D).position.y = fposmod(float(g[1]) + gone, all) - DEPTH
 	for i in _cuts.size():   # (they come out of the dark, and go back into it: never there all at once)
 		var y := _cuts[i].position.y
-		var k := 1.0 - smoothstep(0.45, 0.9, absf(y) / (UP_TO if y > 0.0 else DEPTH))
+		var k := 1.0 - smoothstep(0.45, 0.9, absf(y) / (height if y > 0.0 else DEPTH))
 		_cuts[i].set_instance_shader_parameter(&"shown", k * clampf(light_of_cuts / 5.0, 0.0, 4.0))
 		_lamps[i].light_energy = light_of_cuts * k
 	var cam := get_viewport().get_camera_3d()

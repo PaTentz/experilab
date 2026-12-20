@@ -2140,6 +2140,16 @@ func _fall_checks() -> void:
 		to_wall.append(snappedf(Vector2(hit["position"].x - fl.global_position.x, hit["position"].z - fl.global_position.z).length(), 0.1) if not hit.is_empty() else -1.0)
 	var holes := _holes(ar, fl.global_position, 29.9, [player, f])
 	_check("the fall: one whole round floor, 30 m from its middle to the walls, without a hole, touching them all round", holes == ["none"] and to_wall.min() >= 29.8 and to_wall.max() <= 30.1, [holes, to_wall])
+	# as high as the hall, and solid up there
+	var over := space.intersect_ray(PhysicsRayQueryParameters3D.create(fl.global_position + Vector3.UP, fl.global_position + Vector3.UP * 200.0, 1, [player.get_rid(), f.get_rid()]))
+	var high: float = over["position"].y - fl.global_position.y if not over.is_empty() else -1.0
+	_put(player, fl.global_position + Vector3(0, 2, 10))
+	var up_to := 0.0
+	for i in 90:
+		player.velocity = Vector3.UP * 60.0
+		await physics_frame
+		up_to = maxf(up_to, player.global_position.y - fl.global_position.y)
+	_check("the fall: it's as high as the hall, 30 m, and you can't go past its top", absf(high - 30.0) < 0.2 and absf(hall["high"] - high) < 1.0 and up_to > 25.0 and up_to < 30.0, [hall["high"], high, up_to])
 	# a wall takes you up, and lets go
 	_put(player, fl.global_position + Vector3(fl.shaft - 1.0, 1.5, 0))
 	player.rotation.y = -PI / 2 + 1.0   # (along the wall, a bit into it)
@@ -2243,4 +2253,5 @@ func _fights_like(mode: int) -> Dictionary:
 		near += int(player.global_position.distance_to(f.global_position) < 10.0)
 	for k: String in ["move_left", "move_right", "move_forward", "jump", "dash"]:
 		Input.action_release(k)
-	return {"moves": tally.values().reduce(func(a, b): return a + b, 0), "kinds": tally.size(), "near": snappedf(near / float(ticks), 0.01), "pace": f.attack_pace(), "mover": f._mover.get_script(), "accel": f._mover.accel, "did": tally}
+	var over_it: Dictionary = run.fight.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(run.fight.global_position + Vector3.UP * 3.0, run.fight.global_position + Vector3.UP * 200.0, 1, [player.get_rid(), f.get_rid()]))
+	return {"high": over_it["position"].y - run.fight.global_position.y if not over_it.is_empty() else -1.0, "moves": tally.values().reduce(func(a, b): return a + b, 0), "kinds": tally.size(), "near": snappedf(near / float(ticks), 0.01), "pace": f.attack_pace(), "mover": f._mover.get_script(), "accel": f._mover.accel, "did": tally}

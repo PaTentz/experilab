@@ -45,10 +45,14 @@ instance uniform float rides = 0.0;   // 1: it's on something that moves, so the
 
 instance uniform float slid = 0.0;    // it slid this far up, metres (a wall that rushes past: RisingWall). Only its look: it stands still
 
+instance uniform vec2 dark_up = vec2(0.0);   // it goes black from this height to this one, metres over its own middle (0, 0: it doesn't)
+
 varying vec3 at;
+varying float high;
 varying vec3 way;
 
 void vertex() {
+	high = VERTEX.y;
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	way = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	if (rides > 0.5) {
@@ -144,11 +148,12 @@ void fragment() {
 		bent = mat3(MODEL_MATRIX) * bent;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(bent), 0.0)).xyz);
 
-	ALBEDO = c;
+	float seen = dark_up.y > dark_up.x ? 1.0 - smoothstep(dark_up.x, dark_up.y, high) : 1.0;
+	ALBEDO = c * seen;
 	ROUGHNESS = mix(mix(dry_roughness, 0.32 + 0.25 * close.g, wet), 0.06, water);
-	SPECULAR = 0.35 + 0.3 * max(water, wet);
+	SPECULAR = (0.35 + 0.3 * max(water, wet)) * seen;
 	METALLIC = metal * (1.0 - edge * 0.2);
 	AO = mix(1.0, open, 0.8);
 	AO_LIGHT_AFFECT = 0.35;
-	EMISSION = crack_glow.rgb * crack_power * pow(1.0 - near.b, 2.0) * (0.6 + 0.4 * wide.g);
+	EMISSION = crack_glow.rgb * crack_power * pow(1.0 - near.b, 2.0) * (0.6 + 0.4 * wide.g) * seen;
 }
