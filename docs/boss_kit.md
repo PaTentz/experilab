@@ -461,6 +461,12 @@ Nobody picks these colours by hand: the flags of the hit decide (UNBLOCKABLE or 
 - **Light blue = a boss lies open, hit it now** (2026-12-20, the user: "i want a more general indicator for when a boss is open"): its whole body is lit for exactly as long as it's
   knocked down, fainter as that runs out; your deep cut ends it. Every boss and mini-boss gets it by itself (`Fighter.shows_open`, `FighterFeel.lies_open`), no normal enemy, and not the pause
   after its own attacks. A parry the rally answers (5r) doesn't light it. Settings: `open_light` (switch), `open`, `open_strength`. Test `openlight`.
+- **The edge fills with light before a white one** (2026-12-20, the user: "what could we do to improve the "telegraph" visual of the "white" attacks?", "Build it"):
+  from the start of the wind-up of a blow you can parry, aimed at you, a soft line of light creeps along the edge of what will hit you, from its root
+  out, brighter as it goes, and is full as it glints (a cut off a swing or from far: full as it leaves the blade); then it goes in 0.12 s. The glint
+  is still when you parry. Never on a red one. Every enemy by itself (`Fighter._edge_tick`, `EdgeLight`): a weapon with Root and Tip markers (as
+  its trail uses) gets it along them, anything else along the long side of its hit shape. Settings: `edge_light` (switch), `edge_strength` (0.8).
+  Test `edgelight`.
 - **A new enemy or shot you can parry:** don't make its warning light or its colour red. The test `attackcolors` says so for every one of them.
 
 ## 5i. The ring: what you can't see (2026-12-18)

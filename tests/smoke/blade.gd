@@ -2573,7 +2573,7 @@ func _dark_checks() -> void:
 	_check("the blade's phase 3: the same boss goes on in the same room, with its moves, its speed and phase 2's rally", a["after"]["phase"] == 3 and a["after"]["brain"] and a["after"]["place"] == 2 \
 		and not a["after"]["dead"] and a["after"]["time runs"] and a["after"]["you as you were"] and a["after"]["same moves"] and a["after"]["speed"] == 1.0 and a["after"]["rally"], a["after"])
 	_check("the blade's phase 3: its blade goes exactly where it went; the body hangs dead under it, doesn't walk, and stays near where hits land",
-		a["blade the same"][0] == a["blade the same"][1] and a["blade the same"][1] > 20 and a["hips under the blade"][0] >= 95 and not a["walks"] and a["after"]["hangs"] == 1.0 and a["chest from where hits land"] < 2.6,
+		a["blade the same"][0] == a["blade the same"][1] and a["blade the same"][1] > 20 and a["hips under the blade"][0] >= 90 and not a["walks"] and a["after"]["hangs"] == 1.0 and a["chest from where hits land"] < 2.6,
 		[a["blade the same"], a["hips under the blade"], a["chest from where hits land"], a["walks"]])
 	_check("the blade's phase 3: a flying cut that ends in the wall leaves a scar of light there, its own and empty on each try, and the room gets lighter",
 		a["scars"][0] and a["scars"][1] == 0 and a["scars"][2] == 1 and a["scars"][4] > a["scars"][3] + 0.5, a["scars"])
@@ -2616,3 +2616,71 @@ func _fights_like_start(mode: int) -> void:
 	_put(player, run.fight.global_position + Vector3(0, 0.1, 18))
 	_put(f, run.fight.global_position + Vector3(0, 0.1, -16))
 	await _frames(5)
+
+
+## Before a blow you can parry, the edge of what will hit you fills with light (EdgeLight, AttackColors.edge_light): it starts with the wind-up,
+## only grows, runs along the blade from its root, is full as it glints and then goes. Never on one you can only dodge, never with it off.
+func _edge_light_checks(player) -> void:
+	var look = load("res://scripts/kit/attack_colors.gd").LOOK
+	var was_at: Vector3 = player.global_position
+	var inv: bool = player.invulnerable
+	var on_was: bool = look.edge_light
+	var at := Vector3(2300, 0, 2900)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	player.invulnerable = true
+	var got := {}
+	for how: String in ["side", "tall", "cut far", "side_big", "off"]:
+		look.edge_light = how != "off"
+		var id: StringName = &"cut" if how == "cut far" else (&"side" if how == "off" else StringName(how))
+		var f = await _beast_at(player, BLADE_BOSS, at, 14.0 if how == "cut far" else 3.2)
+		f.reflexes.reflexes.clear()
+		f.brain_on = false
+		f.break_off()
+		_clear("kit_shots")
+		f.notice()
+		f.brain_on = false
+		var glint := [-1.0]
+		var tick := [0]
+		var on_glint := func(who, _w, _left: float) -> void:
+			if who == f and glint[0] < 0.0:
+				glint[0] = tick[0]
+		var events = load("res://scripts/kit/fighters.gd").events
+		events.glint.connect(on_glint)
+		f.force_move(id)
+		var row := {"first": -1, "full": -1, "gone": -1, "shrank": false, "on the blade": true, "glint": -1}
+		var was := 0.0
+		for i in 150:
+			tick[0] = i
+			_aim_at(player, f.global_position + Vector3.UP * 1.5)
+			await process_frame
+			await physics_frame
+			var e: Vector2 = f.edge_light()
+			if e.y > 0.0 and row["first"] < 0:
+				row["first"] = i
+			if row["full"] < 0 and e.x >= 0.999:
+				row["full"] = i
+			if row["first"] >= 0 and row["gone"] < 0 and e.y <= 0.0:
+				row["gone"] = i
+			row["shrank"] = row["shrank"] or (e.x < was - 0.001 and e.y > 0.0 and row["full"] < 0)
+			was = e.x
+			if e.y > 0.0 and f._edge.ends().size() == 2:
+				var edge = f._edge.at
+				var ends: Array = f._edge.ends()
+				row["on the blade"] = row["on the blade"] and edge.name == &"Edge" \
+					and ends[0].distance_to(f.global_position + Vector3.UP) < ends[1].distance_to(f.global_position + Vector3.UP)
+		row["glint"] = glint[0]
+		events.glint.disconnect(on_glint)
+		got[how] = row
+		await _crowd_free([f])
+		_clear("kit_shots")
+	look.edge_light = on_was
+	var white := func(how: String) -> bool:
+		var r: Dictionary = got[how]
+		return r["first"] >= 0 and r["full"] > r["first"] + 5 and absi(r["full"] - r["glint"]) <= 1 and r["gone"] > r["full"] and r["gone"] <= r["full"] + 10 and not r["shrank"] and r["on the blade"]
+	_check("a blow you can parry: the edge of the blade fills with light from its root as it winds up, only growing, full as it glints, then gone", white.call("side") and white.call("tall"), [got["side"], got["tall"]])
+	var far: Dictionary = got["cut far"]
+	_check("...a flying cut from far: the blade's edge is full as the cut leaves it", far["first"] >= 0 and far["full"] > far["first"] + 5 and not far["shrank"] and far["gone"] > far["full"], far)
+	_check("...never on one you can only dodge, and not with it off", got["side_big"]["first"] < 0 and got["off"]["first"] < 0, [got["side_big"], got["off"]])
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv

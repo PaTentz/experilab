@@ -938,6 +938,8 @@ const NAMES := {
 		"parry": "Parry Color",
 		"burn": "Body Burn Strength",
 		"open_light": "Boss Lights Up When Open",
+		"edge_light": "Edge Lights Up Before Parry",
+		"edge_strength": "Edge Light Strength",
 		"open": "Open Color",
 		"open_strength": "Open Light Strength",
 		"boss": "Boss Mark Color",

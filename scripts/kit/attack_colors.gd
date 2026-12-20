@@ -27,6 +27,11 @@ static var _look: AttackColors
 @export var open := Color(0.2, 0.85, 1.0)
 ## How strongly an open boss lights up at first. More = you see it at once, from far too, less = you see more of the boss under it.
 @export_range(0.0, 1.0, 0.05) var open_strength := 0.65
+## While one you can parry winds up at you, a thin line of light fills the edge of what will hit you, from its root out, and is full as it
+## glints: you see it coming and how soon. Off = only the glint.
+@export var edge_light := true
+## How bright that line is when it's full. Keep it under the glint: the glint is when you parry.
+@export_range(0.05, 1.0, 0.05) var edge_strength := 0.8
 ## How strongly a body burns while it winds up one you can only dodge. More = you see it at once, less = you see more of the enemy
 ## under it. 0 = it doesn't burn.
 @export_range(0.0, 1.0, 0.05) var burn := 0.55
@@ -34,7 +39,7 @@ static var _look: AttackColors
 
 ## Settings that only do something with a switch on (the Lab).
 func lab_needs() -> Dictionary:
-	return {"open": {"open_light": [true]}, "open_strength": {"open_light": [true]}}
+	return {"open": {"open_light": [true]}, "open_strength": {"open_light": [true]}, "edge_strength": {"edge_light": [true]}}
 
 
 ## You can't parry it (nor guard it, some of them).

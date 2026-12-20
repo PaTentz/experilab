@@ -329,6 +329,7 @@ func _physics_process(delta: float) -> void:
 		_glint_check(delta)
 	elif parry_lead > 0.0 and not _glinted and _swing_shot != null:
 		_glint_swing()
+	_edge_tick(delta)
 	if _tow != Vector3.ZERO:   # (a cord has it: that way, whatever it was doing)
 		velocity = _tow
 		_tow = Vector3.ZERO
@@ -709,6 +710,8 @@ func start_move(m: MoveDef) -> bool:
 	_down = false
 	rip_until = -100.0
 	_glinted = false
+	_edge_total = -1.0
+	_edge_after = 0.0
 	_parry_hit = null
 	_swing += 1
 	_swing_shot = m.volleys[0].shot if swings_a_cut(m) else null
@@ -921,6 +924,61 @@ func _glint_check(delta: float) -> void:
 	_glinted = true
 	if glint_on:
 		Fighters.events.glint.emit(self, _hit_shapes.get(_parry_hit.shape, self) as Node3D, maxf(left, 0.0))
+
+
+var _edge: EdgeLight        # (the light along the edge of what will hit you: made the first time it's needed)
+var _edge_total := -1.0     # (seconds from the start of this wind-up to its glint; below 0: not measured yet)
+var _edge_after := 0.0      # (seconds since it glinted or its cut left: the line goes)
+
+## A blow you can parry winds up at you: the edge of what will hit you fills with light, from its root out, brighter as it goes, and is full as
+## it glints (EdgeLight, AttackColors.edge_light). A cut off a swing: full as it leaves the blade (then the cut glints itself, as ever). Never on
+## one you can only dodge (that one burns red), nor at anybody else.
+func _edge_tick(delta: float) -> void:
+	var grow := 0.0
+	var bright := 0.0
+	var cut := _swing_shot   # (the cut it will send off its blade: off a swing, or one cut from far)
+	if cut == null and move != null and move.hits.is_empty() and not move.volleys.is_empty() and move.volleys[0] != null and move.volleys[0].shot != null \
+			and move.volleys[0].shot.long > 0.0:
+		cut = move.volleys[0].shot
+	var on := AttackColors.LOOK.edge_light and glint_on and parry_lead > 0.0 and situation == &"move" and move != null and not _down \
+		and (stage == Stage.TELL or stage == Stage.STRIKE) and (_parry_hit != null or cut != null and cut.flags & HitInfo.UNPARRYABLE == 0) \
+		and move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) == 0 and target is Node and (target as Node).is_in_group("player") \
+		and _anim != null and _anim.has_animation(move.id)
+	var shape: Node3D = null
+	if on:
+		shape = (_hit_shapes.get(_parry_hit.shape) if _parry_hit != null else (_hit_shapes.values()[0] if not _hit_shapes.is_empty() else null)) as Node3D
+		on = shape != null
+	if on:
+		if _glinted or _swing_sent:
+			_edge_after += delta
+			grow = 1.0
+			bright = 1.0 - _edge_after / EdgeLight.FADE
+		else:
+			var left := _seconds(move, _anim.current_animation_position, acts_at(move.id)) / maxf(_tempo, 0.01)
+			if cut != null:   # (full as it leaves the blade, or as it glints if that comes first: you're close)
+				left = minf(left, left + maxf(_dist() - 1.5, 0.0) / maxf(cut.speed * KitShot.speed_scale, 1.0) - parry_lead)
+			else:
+				left -= parry_lead
+			if _edge_total < 0.0:
+				_edge_total = left
+			if _edge_total > 0.05:
+				grow = clampf(1.0 - left / _edge_total, 0.0, 1.0)
+				bright = grow
+	if bright <= 0.0 and _edge == null:
+		return
+	if _edge == null:
+		_edge = EdgeLight.new()
+		_edge.name = "EdgeLight"
+		add_child(_edge)
+	_edge.at = shape
+	_edge.near = global_position + Vector3.UP * (1.0 * size)
+	_edge.grow = grow
+	_edge.bright = maxf(bright, 0.0)
+
+
+## How far the light along its edge has come (0..1) and how bright it is (0..1): what the player sees of the wind-up of a blow they can parry.
+func edge_light() -> Vector2:
+	return Vector2(_edge.grow, _edge.bright) if _edge != null and _edge.visible else Vector2.ZERO
 
 
 ## About how far a hit shape reaches from its middle (its collision shape), metres.
@@ -1804,6 +1862,8 @@ func get_hit_capsule() -> Array:
 # It does nothing any more, and nothing hits it.
 func _go_down() -> void:
 	Fighters.release(self)
+	if _edge != null:
+		_edge.bright = 0.0
 	_leap.clear()
 	conditions.clear()
 	if _on_spot != null:
