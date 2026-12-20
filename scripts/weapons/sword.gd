@@ -375,12 +375,7 @@ func _pick_move() -> String:
 func power_at(speed: float) -> float:
 	if not st.momentum or player == null:
 		return 1.0
-	var run := maxf(player.run_speed, 0.1)
-	if speed <= run:
-		return lerpf(st.still_mult, 1.0, speed / run)
-	if speed <= st.max_mult_speed:
-		return lerpf(1.0, st.max_mult, clampf((speed - run) / maxf(st.max_mult_speed - run, 0.1), 0.0, 1.0))
-	return lerpf(st.max_mult, maxf(st.top_mult, st.max_mult), clampf((speed - st.max_mult_speed) / maxf(st.top_mult_speed - st.max_mult_speed, 0.1), 0.0, 1.0))
+	return Momentum.mult(speed, player.run_speed, st.still_mult, st.max_mult, st.max_mult_speed, st.top_mult, st.top_mult_speed)
 
 
 ## Your recent top speed, in m/s (what momentum reads).
@@ -549,14 +544,9 @@ func _reach_target() -> bool:
 func _track_speed(delta: float) -> void:
 	if player == null:
 		return
-	var s := player.velocity.length()
-	if s >= _peak:
-		_peak = s
-		_peak_t = 0.0
-	else:
-		_peak_t += delta
-		if _peak_t > st.momentum_memory:
-			_peak = move_toward(_peak, s, 60.0 * delta)
+	var p := Momentum.remember(Vector2(_peak, _peak_t), player.velocity.length(), delta, st.momentum_memory)
+	_peak = p.x
+	_peak_t = p.y
 
 
 ## Start a slash (also callable from tests / the console).
@@ -2020,15 +2010,39 @@ func _bind_sounds() -> void:
 ## The two curves round its crosshair at the damage your speed gives now: how far out and how thick
 ## (pixels), half their length and which way round (radians), how full (0..1). Most of the opening up comes by dash speed.
 func curves_now() -> Dictionary:
-	var hv := heat()
-	var top := top_heat() if st.top_mult > st.max_mult else hv
+	return curves_at(heat(), top_heat() if st.top_mult > st.max_mult else heat(), speed_share())
+
+
+## The curves' shape for any weapon's speed damage: `hv` 0..1 from running to dash-speed damage,
+## `top` 0..1 from there to top speed, `full` 0..1 from running to top (a gun's curves use these too).
+func curves_at(hv: float, top: float, full: float) -> Dictionary:
 	return {
 		radius = st.curves_distance + st.curves_spread * (hv * 7.0 + top * 4.0) / 11.0,
 		width = st.curves_thickness + st.curves_thicker * (hv * 1.5 + top) / 2.5,
 		span = deg_to_rad(st.curves_length * 0.5),
 		turn = deg_to_rad(st.curves_turn),
-		full = speed_share() if st.curves_fill else 1.0,
+		full = full if st.curves_fill else 1.0,
 	}
+
+
+## Draws the two curves on `cv` round `c`, shaped `k` (curves_at), `see` (0..1) visible: in `col`
+## (the speed's colour) or `white` with Curves Yellow off. The sword's crosshair and the guns' use it.
+func draw_curves(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, white: Color, col: Color, k: Dictionary, see: float) -> void:
+	var cc := col if st.curves_yellow else white
+	see *= st.curves_opacity
+	cc.a *= see
+	var empty := st.curves_empty_color
+	empty.a *= see * hud.crosshair_opacity
+	for side: float in ([1.0, -1.0] if see > 0.0 else []):   # (the right one, the left one: each from its lower end up)
+		var mid: float = k.turn + (0.0 if side > 0.0 else PI)
+		var low: float = mid + k.span * side
+		var high: float = mid - k.span * side
+		if st.curves_edge > 0.0:
+			cv.draw_arc(c, k.radius, low, high, 32, Color(outline, outline.a * see), k.width + 2.0 * st.curves_edge)
+		if k.full < 1.0:
+			cv.draw_arc(c, k.radius, low, high, 32, empty, k.width)
+		if k.full > 0.0:
+			cv.draw_arc(c, k.radius, low, lerpf(low, high, k.full), 32, cc, k.width)
 
 
 ## The combo's dots under the crosshair: switched on, and a slash is on or only just over.
@@ -2037,8 +2051,9 @@ func combo_dots_show() -> bool:
 
 
 ## How visible the curves are now: always, or for a moment when your speed's damage goes up (as the number shows it, "x1.4").
-func curves_seen(hud: Hud) -> float:
-	hud.note_rise("curves", snappedf(maxf(power(), 1.0), 0.1))
+## `m`: a gun's speed damage (default: this sword's).
+func curves_seen(hud: Hud, m := -1.0) -> float:
+	hud.note_rise("curves", snappedf(maxf(power() if m < 0.0 else m, 1.0), 0.1))
 	return 1.0 if st.curves_always else hud.shown("curves", st.curves_fade_after, st.curves_fade_in, st.curves_fade_out)
 
 
@@ -2055,21 +2070,7 @@ func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 	if st.curves:
 		var k := curves_now()
 		r = maxf(r, k.radius)
-		var cc := col if st.curves_yellow else white
-		var see := st.curves_opacity * curves_seen(hud)
-		cc.a *= see
-		var empty := st.curves_empty_color
-		empty.a *= see * hud.crosshair_opacity
-		for side: float in ([1.0, -1.0] if see > 0.0 else []):   # (the right one, the left one: each from its lower end up)
-			var mid: float = k.turn + (0.0 if side > 0.0 else PI)
-			var low: float = mid + k.span * side
-			var high: float = mid - k.span * side
-			if st.curves_edge > 0.0:
-				hud.draw_arc(c, k.radius, low, high, 32, Color(outline, outline.a * see), k.width + 2.0 * st.curves_edge)
-			if k.full < 1.0:
-				hud.draw_arc(c, k.radius, low, high, 32, empty, k.width)
-			if k.full > 0.0:
-				hud.draw_arc(c, k.radius, low, lerpf(low, high, k.full), 32, cc, k.width)
+		draw_curves(hud, hud, c, outline, white, col, k, curves_seen(hud))
 	if combo_dots_show():
 		for i in st.combo_hits:
 			var p := c + Vector2((float(i) - float(st.combo_hits - 1) * 0.5) * 9.0, r + 10.0)
@@ -2130,7 +2131,7 @@ func speed_tint(base := Color.WHITE) -> Color:
 
 ## 0..1 of the way from running damage to top-speed damage.
 func speed_share() -> float:
-	return clampf((power() - 1.0) / maxf(maxf(st.top_mult, st.max_mult) - 1.0, 0.01), 0.0, 1.0)
+	return Momentum.share(power(), st.max_mult, st.top_mult)
 
 
 ## Its own counters in the run recording (Telemetry calls this on your own player only).

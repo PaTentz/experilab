@@ -589,6 +589,8 @@ func _draw() -> void:
 			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 				draw_line(c + d * gap, c + d * (gap + 8.0 * k), rim, 2.0 * k + 2.0 * crosshair_edge)
 				draw_line(c + d * gap, c + d * (gap + 8.0 * k), white, 2.0 * k)
+		if held != null:
+			held.draw_with_crosshair(self, c, rim, cone)
 
 	# Interact prompt under the crosshair ("e  enter molto")
 	if interact_prompt and not Talk.is_open and player != null and player.interactor != null:   # (mid-talk: the talk shows its own keys)

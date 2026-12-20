@@ -149,8 +149,65 @@ func _basics_moves(player, _hud) -> void:
 
 
 
+## Speed adds damage to a gun the way it does to the sword, from the gun's own Momentum group:
+## the hand cannon has it on, the other guns off. A shot fired fast hits for its damage times the
+## speed's (two real shots, one with it off); its number after the name shows it, in gold.
+func _gun_momentum(player) -> void:
+	var lab = root.get_node("Lab")
+	var gun = player.gun
+	var st: WeaponStats = gun.stats_of(Weapons.slot_of(&"pistol"))
+	var others_off := true
+	for id: StringName in [&"rifle", &"shotgun", &"sniper", &"rail", &"fire_bow", &"boomerang"]:
+		var w := Weapons.slot_of(id)
+		if w >= 0 and gun.stats_of(w) != null and gun.stats_of(w).momentum:
+			others_off = false
+	player.velocity = Vector3.ZERO
+	var m: Array = []
+	for v: float in [0.0, player.run_speed, st.max_mult_speed, st.top_mult_speed, 200.0]:
+		gun._peak = v
+		m.append(gun.speed_mult())
+	_check("gun speed damage: the hand cannon's is on, the other guns' off; standing / running / dash speed / top speed / no further",
+		st.momentum and others_off and gun.stats == st and is_equal_approx(m[0], st.still_mult) and is_equal_approx(m[1], 1.0) \
+		and is_equal_approx(m[2], st.max_mult) and is_equal_approx(m[3], st.top_mult) and is_equal_approx(m[4], st.top_mult), m)
+	var at: Vector3 = player.global_position - player.global_basis.z * 6.0
+	var dm = _spawn_fighter(at, {"max_health": 5000.0})
+	await _frames(3)
+	var landed: Array = []
+	var on_landed := func(_wd, _a, r) -> void: landed.append(r.damage)
+	player.arsenal.landed.connect(on_landed)
+	var shots: Array = []
+	for on: bool in [false, true]:
+		lab.set_value("Pistol", "momentum", on)
+		_aim_at(player, at + Vector3(0, 1.0, 0))
+		gun.perfect_buff = 0.0
+		gun.ammo = gun.stats.magazine_size
+		await _frames(2)
+		player.velocity = Vector3.ZERO
+		gun._peak = st.top_mult_speed   # (as if you'd just dashed at top speed)
+		gun._peak_t = 0.0
+		landed.clear()
+		gun.shoot()
+		for i in 40:
+			if not landed.is_empty():
+				break
+			await physics_frame
+		shots.append(landed[0] if not landed.is_empty() else 0.0)
+	gun._peak = st.top_mult_speed
+	gun._peak_t = 0.0
+	var ro: Dictionary = gun.readout(Weapons.def(Weapons.slot_of(&"pistol")), get_first_node_in_group("hud"))
+	_check("gun speed damage: a shot fired at top speed hits for its damage x Top Speed Damage; its number shows it in gold",
+		shots[0] > 0.0 and is_equal_approx(shots[1], shots[0] * st.top_mult) and ro.get("note", "") == "x%.1f" % st.top_mult \
+		and (ro.get("note_color", Color.WHITE) as Color).is_equal_approx(Momentum.GOLD), [shots, ro.get("note"), ro.get("note_color")])
+	player.arsenal.landed.disconnect(on_landed)
+	dm.queue_free()
+	gun._peak = 0.0
+	lab.set_value("Pistol", "momentum", null)
+	await _frames(2)
+
+
 func _basics_guns(player, _hud) -> void:
 	var lab = root.get_node("Lab")
+	await _gun_momentum(player)
 	player.arsenal.set_weapon(Weapons.slot_of(&"rifle"))   # (the tests hold the hand cannon; these checks are written for the AR)
 	await _frames(2)
 	_old_guns()   # (how every gun aimed before the redesign: still there, behind its switch)

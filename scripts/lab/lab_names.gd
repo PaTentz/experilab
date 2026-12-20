@@ -271,6 +271,13 @@ const NAMES := {
 	},
 	"gun": {
 		"head_mult": "Headshot Multiplier",
+		"momentum": "Speed Adds Damage",
+		"still_mult": "Standing Still Damage",
+		"max_mult": "Dash Speed Damage",
+		"max_mult_speed": "Dash Speed Threshold",
+		"top_mult": "Top Speed Damage",
+		"top_mult_speed": "Top Speed Threshold",
+		"momentum_memory": "Speed Memory Time",
 		"falloff_start": "Damage Falloff Start",
 		"falloff_end": "Damage Falloff End",
 		"falloff_min_mult": "Min Falloff Damage",

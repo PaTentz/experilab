@@ -150,6 +150,12 @@ func draw_over_crosshair(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Colo
 	pass
 
 
+## With the crosshair, whichever drew it, on the HUD itself (not the gauge layer: Rings Opacity
+## leaves it alone): a gun's speed curves. `cone`: the crosshair's spread in px.
+func draw_with_crosshair(_hud: Hud, _c: Vector2, _outline: Color, _cone: float) -> void:
+	pass
+
+
 ## Its meters round the crosshair, crosshairs on or off (the reload ring, the guard meter).
 func draw_meter(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Color) -> void:
 	pass

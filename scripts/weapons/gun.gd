@@ -101,6 +101,8 @@ var _cue_i := 0                  ## the next reload sound to play (WeaponDef.rel
 var reload_tried := false
 var reload_jammed := false
 var perfect_buff := 0.0         ## seconds of perfect-reload damage boost left
+var _peak := 0.0                ## your fastest recent speed, m/s (its Speed Memory Time)
+var _peak_t := 0.0
 var _reload_duration := 1.0
 
 
@@ -250,6 +252,23 @@ func _unused_second(d: WeaponDef) -> Array[String]:
 ## reloading, the active-reload bar (its gold zone, where you are) in place of the name; the
 ## word "perfect" after a perfect reload. No magazine: only the name.
 func readout(_d: WeaponDef, hud: Node) -> Dictionary:
+	return _with_speed(_ammo_readout(hud))
+
+
+## With Speed Adds Damage on: its damage from your speed after its name ("x1.4", white to
+## gold), while it's above its standing-still damage, as the sword shows its own.
+func _with_speed(r: Dictionary) -> Dictionary:
+	if stats == null or not stats.momentum or r.has("note"):
+		return r
+	var m := speed_mult()
+	if m > stats.still_mult + 0.05:
+		r.note = "x%.1f" % m
+		r.note_color = speed_tint(UiStyle.INFO) if m >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)
+		r.show = true
+	return r
+
+
+func _ammo_readout(hud: Node) -> Dictionary:
 	if not has_magazine():
 		return {}
 	var flash: float = float(hud.get("perfect_flash")) if hud != null else 0.0
@@ -435,6 +454,10 @@ func _tick_hot_reloads(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_cooldown -= delta
+	if player != null and stats != null:
+		var pk := Momentum.remember(Vector2(_peak, _peak_t), player.velocity.length(), delta, stats.momentum_memory)
+		_peak = pk.x
+		_peak_t = pk.y
 	if _ars() != null:   # (holstered guns keep cooling)
 		for i in Weapons.count():
 			_ars().instance(i).cooldown -= delta
@@ -569,7 +592,7 @@ func _toss(a: WeaponAction) -> void:
 	if not near.is_empty():   # (right up against a wall: it starts at the wall)
 		from = (near["position"] as Vector3) - ahead * 0.05
 	var k := KitShot.fire_yours(sd, player, def(), from, v, self, null, v.length() / maxf(sd.speed, 0.01),
-		stats.perfect_damage_mult if perfect_buff > 0.0 else 1.0, stats.head_mult)
+		(stats.perfect_damage_mult if perfect_buff > 0.0 else 1.0) * speed_mult(), stats.head_mult)
 	if k != null:
 		k.action = a.id
 	view.shot(0.0, shot_kick * 0.3 / maxf(stats.kick_back, 0.001))   # (a thrown shot: 0.3 m back, by the gun's own kick shape)
@@ -788,6 +811,24 @@ func bolt_unscoped() -> bool:
 	return stats != null and stats.bolt_action and stats.bolt_unscopes and k >= 0.0 and k < BOLT_DONE
 
 
+## Its damage from your speed right now, times its normal damage (its Momentum group: Speed
+## Adds Damage; 1 with that off). A shot takes it as it fires.
+func speed_mult() -> float:
+	if stats == null or not stats.momentum or player == null:
+		return 1.0
+	return Momentum.mult(maxf(_peak, player.velocity.length()), player.run_speed, stats.still_mult, stats.max_mult, stats.max_mult_speed, stats.top_mult, stats.top_mult_speed)
+
+
+## 0..1 of the way from running damage to its top-speed damage.
+func speed_share() -> float:
+	return Momentum.share(speed_mult(), stats.max_mult, stats.top_mult) if stats != null and stats.momentum else 0.0
+
+
+## The speed lines and its speed number go from `base` to gold as your speed raises its damage.
+func speed_tint(base := Color.WHITE) -> Color:
+	return base.lerp(Momentum.GOLD, speed_share())
+
+
 ## How much of the full shot this one is: 1 on normal guns, the charge on charge guns.
 func shot_power() -> float:
 	return lerpf(stats.charge_min, 1.0, charge) if charges() else 1.0
@@ -918,7 +959,8 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 		ammo = maxi(ammo - rounds, 0)
 	var boosted := perfect_buff > 0.0
 	last_boosted = boosted
-	var dmg := stats.damage * (stats.perfect_damage_mult if boosted else 1.0) * shot_power()
+	var fast := speed_mult()
+	var dmg := stats.damage * (stats.perfect_damage_mult if boosted else 1.0) * shot_power() * fast
 	var charged := second != null and second.trigger == WeaponAction.Trigger.CHARGE   # (the hand cannon's charged shot)
 	var burn := second != null and second.id == &"burn_out"
 	if second != null:
@@ -944,7 +986,7 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	if flies and second != null:   # (one, straight down your aim, with its file's own damage)
 		pellets = 1
 		spread = 0.0
-		k = stats.second_damage * (stats.perfect_damage_mult if boosted else 1.0)
+		k = stats.second_damage * (stats.perfect_damage_mult if boosted else 1.0) * fast
 		dmg = what.shot.damage * k
 	for p in pellets:
 		# A round cone, evenly filled, for every gun: every shot lands inside the crosshair's
@@ -1386,6 +1428,26 @@ func _bind_sounds() -> void:
 
 
 # ---------------------------------------------------------------- on the HUD
+
+## With its crosshair: with Speed Adds Damage on, the sword's two curves (their settings are the
+## sword's: Lab > Weapons > Sword, Curves) for this gun's speed damage, outside its spread.
+func draw_with_crosshair(hud: Hud, c: Vector2, outline: Color, cone: float) -> void:
+	if stats == null or not stats.momentum or player == null:
+		return
+	var sw: Sword = null
+	for h: WeaponHandler in player.handlers:
+		if h is Sword:
+			sw = h
+	if sw == null or sw.st == null or not sw.st.curves:
+		return
+	var m := speed_mult()
+	var hv := clampf((m - 1.0) / maxf(stats.max_mult - 1.0, 0.01), 0.0, 1.0)
+	var top := clampf((m - stats.max_mult) / (stats.top_mult - stats.max_mult), 0.0, 1.0) if stats.top_mult > stats.max_mult else hv
+	var k := sw.curves_at(hv, top, speed_share())
+	k.radius = maxf(k.radius, cone + 6.0)
+	var white := Color(hud.crosshair_color, hud.crosshair_color.a * hud.crosshair_opacity)
+	sw.draw_curves(hud, hud, c, outline, white, Color(speed_tint(hud.crosshair_color), white.a), k, sw.curves_seen(hud, m))
+
 
 ## Over the crosshair: a charge fills a cyan arc clockwise from the top (full = a solid ring);
 ## working the bolt fills a thin arc (gone = ready to fire).

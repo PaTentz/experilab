@@ -2039,11 +2039,14 @@ func _kit_shot_checks(player) -> void:
 	await _frames(3)
 	player.health = player.max_health
 	var thru = make.call(shot.call("orb"), at + Vector3(0, 0.4, 8), Vector3(0, 0, -12))
-	for i in 30:
+	for i in 90:   # (until it's past you: a perfect dodge freezes the game for a moment, the shot too)
 		dash._since = 0.0   # (held in its perfect window while the shot arrives)
 		await physics_frame
+		if not is_instance_valid(thru) or thru.global_position.z < at.z + 3.0:
+			break
 	await _hitstop_over()
 	var dodge_ok: bool = player.health == player.max_health and is_instance_valid(thru) and thru.global_position.z < at.z + 3.0
+	var dodge_seen: Array = [player.health, is_instance_valid(thru), snappedf(thru.global_position.z - at.z, 0.1) if is_instance_valid(thru) else 0.0]
 	if is_instance_valid(thru):
 		thru.queue_free()
 	fd.global_position = at + Vector3(12, -0.5, -12)
@@ -2117,7 +2120,7 @@ func _kit_shot_checks(player) -> void:
 	VO.clear_all(self)
 	await _frames(2)
 	_check("projectiles: a dash goes through a shot; a parried rock blasts its enemy, not you; a hanging shot parried flies back; shots break cover; a muzzle through a wall fires nothing; sight-only moves wait while a wall hides you",
-		dodge_ok and prock_ok and hang_ok and cover_ok and muzzle_ok and sight_ok, [dodge_ok, prock_ok, hang_ok, cover_ok, open_n, fired_n[0], sight_ok])
+		dodge_ok and prock_ok and hang_ok and cover_ok and muzzle_ok and sight_ok, [dodge_ok, dodge_seen, prock_ok, hang_ok, cover_ok, open_n, fired_n[0], sight_ok])
 
 	fd.queue_free()
 	# 9. Too many at once: the cap holds.
