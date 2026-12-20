@@ -866,7 +866,7 @@ func _find_lunge_target() -> Node:
 
 ## Carry the player toward the lunge target (a nudge through physics: walls stop it).
 func _lunge_step(delta: float) -> void:
-	if _lunge_to == null or not is_instance_valid(_lunge_to) or not Combat.is_alive(_lunge_to):
+	if not player.can_process() or _lunge_to == null or not is_instance_valid(_lunge_to) or not Combat.is_alive(_lunge_to):   # (you died: your body is off, out of the physics)
 		_lunge_t = 0.0
 		return
 	var eye: Vector3 = player.camera.global_position
@@ -882,6 +882,9 @@ func _lunge_step(delta: float) -> void:
 ## Slash Step: carry the player a little forward, flat along the look (a nudge through physics: walls
 ## stop it, and on the ground a ledge ahead does). Velocity is left as it is.
 func _slash_step(delta: float) -> void:
+	if not player.can_process():   # (you died: as in _lunge_step)
+		_step_left = 0.0
+		return
 	var fwd := -player.camera.global_basis.z
 	fwd.y = 0.0
 	if fwd.length() < 0.01:

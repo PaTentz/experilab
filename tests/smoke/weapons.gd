@@ -813,6 +813,27 @@ func _sword_checks(player) -> void:
 	_check("slash step: a slash at no one steps you Slash Step forward, flat, at no speed; not off a ledge; 0 = no step",
 		absf(step_open[0] - sw.st.slash_step) < 0.1 and step_open[1] < 0.02 and step_open[2] < 0.5 and absf(step_ledge[0]) < 0.05 and absf(step_off[0]) < 0.02,
 		[step_open, step_ledge, step_off])
+	# You die in the middle of a lunge, or of that step: your body stops and leaves the physics (the arenas
+	# switch it off), so the pull ends with it. (It went on, an error a frame: run_smoke fails on those.)
+	var died_mid := func(z: float) -> Array:
+		await _frames(int(sw.st.combo_window * 60.0) + 6)
+		place.call(0.0)
+		tgt.global_position = Vector3(300, 0, z) if z < 0.0 else Vector3(330, 0, 0)
+		await _frames(3)
+		sw.slash()
+		await physics_frame
+		var seen: Array = [sw._lunge_t > 0.0, sw._step_left > 0.0]
+		player.process_mode = Node.PROCESS_MODE_DISABLED
+		var at: Vector3 = player.global_position
+		await _frames(3)
+		seen.append_array([sw._lunge_t <= 0.0 and sw._step_left <= 0.0, player.global_position.is_equal_approx(at)])
+		await _frames(int(sw._swing_len * 60.0) + 2)
+		player.process_mode = Node.PROCESS_MODE_INHERIT
+		await _hitstop_over()
+		return seen
+	var died_lunge: Array = await died_mid.call(-5.4)
+	var died_step: Array = await died_mid.call(0.0)
+	_check("sword: dying in the middle of a lunge or a slash step ends it", died_lunge == [true, false, true, true] and died_step == [false, true, true, true], [died_lunge, died_step])
 	tgt.global_position = Vector3(300, 0, -2.0)
 	# Guard vs a shot from the front, raised just in time: a PERFECT deflect.
 	place.call(0.0)
