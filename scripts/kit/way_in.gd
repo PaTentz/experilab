@@ -62,6 +62,8 @@ func _ready() -> void:
 		_hole_look.shader = load("res://assets/shaders/way_in_hole.gdshader")
 		_shaft_look = ShaderMaterial.new()
 		_shaft_look.shader = load("res://assets/shaders/way_in_light.gdshader")
+		_hole_look.set_shader_parameter(&"colour", WallCuts.LIGHT)   # (the light in his cuts)
+		_shaft_look.set_shader_parameter(&"colour", WallCuts.LIGHT)
 
 
 ## The screen is still black: it waits.
@@ -131,7 +133,7 @@ func _build() -> void:
 	_shaft.set_instance_shader_parameter(&"power", 0.0)
 	add_child(_shaft)
 	_lamp = OmniLight3D.new()
-	_lamp.light_color = Color(0.74, 0.83, 1.0)
+	_lamp.light_color = WallCuts.LIGHT
 	_lamp.light_energy = 0.0
 	_lamp.omni_range = 30.0
 	_lamp.light_specular = 0.3

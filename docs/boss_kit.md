@@ -613,7 +613,7 @@ User: "the phase 3 should be in the same room of phase 2. he sheds his skins ...
   Red on him means only "dodge". The hide he sheds has no light round its edge (`Shed.dead_hide`), as the bodies hung in the wall (worn.tres).
   All the light in his cuts is violet (`WallCuts.LIGHT`, deeper and dimmer than his purple): the hall's cuts, their light in the air and the
   hall's lamps, the fall's three cuts and their lamps, his cuts in the fall, the stream into him at the shed. Pale still: the light from above,
-  the light on him alone, the hole he cuts to come in (WayIn). Test `bladepurple`.
+  the light on him alone. The hole he cuts to come in (WayIn) too, since 2026-12-21 ("yes violet too"). Test `bladepurple`.
 - **His cuts in the fall's wall** (2026-12-21, the user: "YES OF COURSE, WHY WOULD THEY NOT!?"): from phase 2 on, its flying cuts that end in the shaft wall
   mark it and light the room, as in the hall. At the shed their light runs into him with the rest (`WallCuts.drink`: dark lines, no light, the cut and
   its light in the air); his cuts in phase 3 light it again. Test `fallcuts`.

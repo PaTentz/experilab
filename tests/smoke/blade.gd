@@ -2785,7 +2785,9 @@ func _purple_checks() -> void:
 	var W = load("res://scripts/kit/wall_cuts.gd")
 	var w = W.of(ar)
 	var hall: Array = w.lamps().map(func(l) -> bool: return l.light_color.is_equal_approx(W.LIGHT)) if w != null else []
-	_check("...the light in his cuts in the hall is violet (the cuts, the light in the air, the hall's lamps)", hall.size() >= 4 and hall.all(func(x: bool) -> bool: return x) \
+	var WI = load("res://scripts/kit/way_in.gd")
+	hall.append(WI._hole_look != null and WI._hole_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT) and WI._shaft_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT))
+	_check("...the light in his cuts in the hall is violet (the cuts, the light in the air, the hall's lamps, the hole he cuts to come in)", hall.size() >= 5 and hall.all(func(x: bool) -> bool: return x) \
 		and W._line_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT) and W._air_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT), hall)
 	player.invulnerable = false
 	await _mode_back()
