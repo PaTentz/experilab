@@ -1,24 +1,9 @@
 [gd_resource type="Resource" script_class="PhaseDef" format=3]
 
-[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x1"]
-[ext_resource type="Resource" path="res://resources/kit/blade/rush_off.tres" id="x2"]
-[ext_resource type="Resource" path="res://resources/kit/blade/dash_leap.tres" id="x3"]
-[ext_resource type="Resource" path="res://resources/kit/blade/landing_leap.tres" id="x4"]
-[ext_resource type="Resource" path="res://resources/kit/blade/slide_leap.tres" id="x5"]
-[ext_resource type="Resource" path="res://resources/kit/blade/flurry.tres" id="x6"]
-[ext_resource type="Resource" path="res://resources/kit/blade/crosses.tres" id="x7"]
-[ext_resource type="Resource" path="res://resources/kit/blade/wheels.tres" id="x8"]
-[ext_resource type="Resource" path="res://resources/kit/blade/wides.tres" id="x9"]
-[ext_resource type="Resource" path="res://resources/kit/blade/away.tres" id="x10"]
-[ext_resource type="Resource" path="res://resources/kit/blade/ending.tres" id="x11"]
-[ext_resource type="Script" path="res://scripts/kit/phase_def.gd" id="x12"]
+[ext_resource type="Resource" path="res://resources/kit/blade/ending.tres" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/phase_def.gd" id="x2"]
 
 [resource]
-script = ExtResource("x12")
+script = ExtResource("x2")
 at_health = 0.5
-add_moves = Array[ExtResource("x1")]([ExtResource("x2"), ExtResource("x3"), ExtResource("x4"), ExtResource("x5"), ExtResource("x6"), ExtResource("x7"), ExtResource("x8"), ExtResource("x9"), ExtResource("x10")])
-remove_moves = Array[StringName]([&"cut", &"cross", &"wheel", &"wide", &"after_dash", &"landing"])
-answers_habits = true
-opens_for = 1.9
-weight = 40.0
-last_act = ExtResource("x11")
+last_act = ExtResource("x1")

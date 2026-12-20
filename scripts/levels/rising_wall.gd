@@ -7,18 +7,7 @@ var speed := 0.0          ## how fast it goes up, metres a second
 var full_to := 1.0e6      ## up to this height (world, metres) it takes you along at full speed...
 var gone_at := 1.0e6      ## ...and from this height on not at all: you run on it like on any wall
 
-var radius := 0.0         ## it goes all the way round its middle, this far from it, metres (0: it's no round wall): a fighter can live on it (WallMover)
-var floor_y := 0.0        ## how high you are in there (world, metres): a fighter that lives on it goes by this
-
 const LEAST := 0.5        ## slower than this (m/s) it's a wall like any other
-
-
-## The round wall of this arena, or null.
-static func round_in(arena: Node) -> RisingWall:
-	for n in arena.find_children("*", "RisingWall", true, false):
-		if (n as RisingWall).radius > 0.0:
-			return n as RisingWall
-	return null
 
 
 ## How fast it takes you up at this height, metres a second.

@@ -170,24 +170,45 @@ func put_out() -> void:
 	_become_scar()
 
 
-## Its part on the floor, from where it was cut first to where it ends (nothing: it's only on a wall).
-func on_floor() -> PackedVector3Array:
-	var out := PackedVector3Array()
-	for i in points.size():
-		if normals[i].y > 0.5:
-			out.append(points[i])
+## The round piece of floor it's in (`far` metres from `mid`) goes (LooseFloor). Given back: its line on that, to go with it (null: none). What's cut
+## into the wall and the rim stays.
+func floor_goes(mid: Vector3, far: float) -> MeshInstance3D:
+	put_out()
+	if points.size() < 2:
+		return null
+	var goes := _those(mid, far, true)
+	var stays := _those(mid, far, false)
+	var out: MeshInstance3D = null
+	if goes[0].size() >= 2:
+		points = goes[0]
+		normals = goes[1]
+		starts = goes[2]
+		out = MeshInstance3D.new()
+		out.material_override = _strip_look
+		out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for p: StringName in [&"half_wide", &"gash", &"colour", &"fill"]:
+			out.set_instance_shader_parameter(p, _line.get_instance_shader_parameter(p))
+		out.set_instance_shader_parameter(&"heat", 0.0)
+		_draw_line(true, out)
+	points = stays[0]
+	normals = stays[1]
+	starts = stays[2]
+	if points.size() < 2:
+		queue_free()
+	else:
+		_draw_line(true)
 	return out
 
 
-## The floor it's in goes (LooseFloor): only what's cut into the wall stays.
-func floor_goes() -> void:
-	put_out()
+# Its places on that round piece of floor, or the others: [points, normals, starts].
+func _those(mid: Vector3, far: float, on_it: bool) -> Array:
 	var p := PackedVector3Array()
 	var n := PackedVector3Array()
 	var first := {}
 	var cut_off := true
 	for i in points.size():
-		if normals[i].y > 0.5:
+		var off := points[i] - mid
+		if (normals[i].y > 0.5 and Vector2(off.x, off.z).length() < far) != on_it:
 			cut_off = true
 			continue
 		if cut_off or starts.has(i):
@@ -195,13 +216,7 @@ func floor_goes() -> void:
 		cut_off = false
 		p.append(points[i])
 		n.append(normals[i])
-	points = p
-	normals = n
-	starts = first
-	if points.size() < 2:
-		queue_free()
-		return
-	_draw_line(true)
+	return [p, n, first]
 
 
 func _become_scar() -> void:
@@ -359,12 +374,13 @@ func _by_you() -> Vector3:
 # ---------------------------------------------------------------- its meshes
 
 # A strip as wide as it hurts, laid on the floor and the wall. UV = metres to the side, metres along.
-func _draw_line(done: bool) -> void:
+func _draw_line(done: bool, into: MeshInstance3D = null) -> void:
 	if points.size() < 2:
 		return
+	into = _line if into == null else into
 	var along := _strip(func(i: int, k: int) -> Vector3: return points[i] + normals[i] * 0.03 + across * (def.radius if k == 1 else -def.radius),
-		func(k: int, m: float) -> Vector2: return Vector2(def.radius if k == 1 else -def.radius, m), _line)
-	_line.set_instance_shader_parameter(&"ends_at", along if done else 1.0e6)
+		func(k: int, m: float) -> Vector2: return Vector2(def.radius if k == 1 else -def.radius, m), into)
+	into.set_instance_shader_parameter(&"ends_at", along if done else 1.0e6)
 
 
 # Light standing up out of it, as high as the blades will reach. UV.y = 0 on the floor, 1 at the top.

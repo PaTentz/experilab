@@ -5,8 +5,6 @@ extends Node
 ## you, facing, any way, up, rain), its repeats (turning each burst: spirals). A fighter's move
 ## starts one with shoot() on its animation; a projectile's split starts one where it ends.
 
-const HOLDS := 1.2           ## something is in the way of the next one of a row: it waits this long at most for it to be gone (it runs on meanwhile), then that one isn't sent
-
 const RAIN_MARK_COLOR := Color(1.0, 0.3, 0.2, 0.55)
 
 var def: VolleyDef
@@ -24,17 +22,12 @@ var _burst := 0
 var _wait := 0.0
 var _aim := Vector3.ZERO     ## the first burst's aim (kept when re_aim is off)
 var _rng := RandomNumberGenerator.new()
-var leans := 0.0             ## its shots lean this much more (VolleyDef.leans, from the volley it is a burst of)
-var _held := 0.0             # (seconds it has waited with this one)
-var _checked := false        # (the row it's one of has looked already)
-var _one := -1               # (which of its bursts is one of VolleyDef.one_is)
-static var _last_one := {}   # (VolleyDef -> which it was the last time)
 
 
 ## Fire `v` from `origin` (or from `muzzle_` as it moves) at `target_`. Returns the volley
 ## (it frees itself when done), or null with no def or no shot.
 static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node3D, arena_: FightArena,
-		origin_: Vector3, forward_: Vector3, parent: Node, depth_ := 0, side_ := {}, at_point_ := Vector3.INF, wait := 0.0, leans_ := 0.0, checked := false) -> Volley:
+		origin_: Vector3, forward_: Vector3, parent: Node, depth_ := 0, side_ := {}, at_point_ := Vector3.INF, wait := 0.0) -> Volley:
 	if v == null or v.shot == null or parent == null or not parent.is_inside_tree():
 		return null
 	var vo := Volley.new()
@@ -48,8 +41,6 @@ static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node
 	vo.depth = depth_
 	vo.side = side_
 	vo.at_point = at_point_
-	vo.leans = leans_
-	vo._checked = checked
 	vo.name = "Volley"
 	parent.add_child(vo)
 	vo.add_to_group("volleys")
@@ -87,38 +78,16 @@ func _fire() -> void:
 	_walled_at.clear()   # (the shooter moved since the last burst)
 	if muzzle != null and is_instance_valid(muzzle) and muzzle.is_inside_tree():
 		origin = muzzle.global_position
-	if _in_the_way():
-		return
-	var other := _other()
-	if other != null:
-		start(other, shooter, muzzle, target, arena, origin, forward, get_parent(), depth, side, at_point, 0.0, leans + def.leans * _burst, true)
-	elif def.aim >= 5:
+	if def.aim >= 5:
 		_rain()
 	else:
 		_burst_out()
-	if other == null and def.shot.fire_sound != null and def.shot.draws <= 0.0:   # (a drawn one sounds as it flies off: KitShot)
+	if def.shot.fire_sound != null and def.shot.draws <= 0.0:   # (a drawn one sounds as it flies off: KitShot)
 		Sfx.play_def(def.shot.fire_sound, origin, 1.0, (shooter as Fighter).voice if is_instance_valid(shooter) and shooter is Fighter else 1.0)
 	_burst += 1
 	_wait = maxf(_wait, -get_physics_process_delta_time()) + def.every   # (what this one came late counts toward the next, or every gap would round up to a whole tick)
 	if _burst >= def.repeats:
 		queue_free()
-
-
-# It would fly into something before it's at you (Mover.clear_shot: only where its shooter lives among pieces): a row waits for it, a single one isn't sent.
-func _in_the_way() -> bool:
-	if _checked or def.aim >= 2 or not _target_ok() or not is_instance_valid(shooter) or not shooter is Fighter or (shooter as Fighter).clear_shot(def, origin, at_point):
-		_held = 0.0
-		return false
-	if def.repeats > 1 and _held < HOLDS:
-		_held += get_physics_process_delta_time()
-		_wait = 0.0
-		return true
-	_held = 0.0
-	_burst += 1
-	_wait = def.every
-	if _burst >= def.repeats:
-		queue_free()
-	return true
 
 
 func _target_ok() -> bool:
@@ -176,19 +145,6 @@ static func lead(v: VolleyDef, from: Vector3, who: Node3D) -> Vector3:
 		go.y = clampf(go.y, -v.lead_up * t, v.lead_up * t)
 		at = p + go + Vector3.UP * (0.5 * v.shot.gravity * t * t)
 	return at - from
-
-
-## What this burst is instead of its own shot (VolleyDef.one_is); null = its own.
-func _other() -> VolleyDef:
-	if not def.one_is.is_empty():
-		if _one < 0:
-			_one = _rng.randi() % def.repeats
-			if def.repeats > 1 and _one == int(_last_one.get(def, -1)):
-				_one = (_one + 1 + _rng.randi() % (def.repeats - 1)) % def.repeats
-			_last_one[def] = _one
-		if _burst == _one:
-			return def.one_is[_rng.randi() % def.one_is.size()] as VolleyDef
-	return null
 
 
 ## One burst: the shape's projectiles, all layers.
@@ -405,7 +361,6 @@ func spawn(shot: ShotDef, at: Vector3, vel: Vector3) -> KitShot:
 	k.aims = def
 	k.aside = at_point != Vector3.INF
 	k.take_side(side)
-	k.leans = leans + def.leans * _burst if shot.draws <= 0.0 else 0.0
 	if depth == 0 and k.shooter is Fighter:
 		k.swing = (k.shooter as Fighter).swing_of(shot)
 		k.glinted = k.swing > 0 and (k.shooter as Fighter).glinting()

@@ -39,7 +39,6 @@ extends Resource
 @export var max_rise := 0.0
 ## Only with floor all the way to you: no hole, no drop and no low wall between. For a charge. Off = it
 ## doesn't look where it's going.
-## A leap that comes after you (Leap Follows): no floor needed, but nothing in the air between it and you.
 @export var needs_way := false
 ## Only while you look somewhere else. On = it comes at you from where you can't see it.
 @export var only_unseen := false
@@ -49,16 +48,9 @@ extends Resource
 @export var patience := 0.0
 ## Only when its arena has a free spot of this kind (a perch to leap to, cover); the move's
 ## animation goes there with leap(). None = it doesn't need one.
-@export_enum("None:-1", "Start:0", "Spawn:1", "Perch:2", "Hook:3", "Cover:4", "Drop:5", "Orb:6", "Land:7") var spot := -1
+@export_enum("None:-1", "Start:0", "Spawn:1", "Perch:2", "Hook:3", "Cover:4", "Drop:5", "Orb:6") var spot := -1
 ## Which one: the nearest to it, the farthest, or any.
 @export_enum("nearest", "farthest", "random") var spot_pick := "nearest"
-## ...and only one at least this far from you, in metres. 0 = any. More = it gets further away from you.
-@export_range(0.0, 60.0, 0.5) var spot_from_you := 0.0
-## ...and no further from you than this, in metres. 0 = any. Less = you get to it sooner.
-@export_range(0.0, 200.0, 0.5) var spot_within := 0.0
-## ...and only one at least this far from where it came from (where it leapt at you from, or fell from), in metres. 0 = any. More = it ends
-## up on quite another side. With none that far, it takes the farthest.
-@export_range(0.0, 200.0, 0.5) var spot_from_last := 0.0
 
 @export_group("Answering you")
 ## It answers this, the last thing you did to get out of the way: its next attack can be this one (FighterDef: Answer Chance...). It's
@@ -135,12 +127,6 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var leap_lead_up := 0.0
 ## The furthest it can leap (metres along the ground; further while it keeps up with you: FighterDef.keeps_up). Less = you outrun it more easily.
 @export var leap_far := 16.0
-## It steers after you while it's in the air, up to this fast (metres per second). 0 = it keeps to the place it took off for, so stopping,
-## turning or jumping makes it miss. Once it glints it's set on
-## its place, so a dash then gets you away. More = running and dashing too early help you less.
-@export_range(0.0, 200.0, 1.0) var leap_follows := 0.0
-## How far before you it comes down, in metres. 0 = right where you are; more = its blade meets you, not its body.
-@export_range(0.0, 6.0, 0.1) var leap_short := 0.0
 ## How fast it still slides on after it lands and missed (metres per second, fading). More = it
 ## ends up further past you.
 @export var leap_skid := 6.0
@@ -203,9 +189,9 @@ func lab_leaves_out() -> Array:
 	if whose == null:   # (nobody said what its animation does)
 		return out
 	if not calls.has(&"leap_at_you"):
-		out.append_array(["leap_lead", "leap_lead_up", "leap_far", "leap_follows", "leap_short", "leap_skid", "leap_bounce"])
+		out.append_array(["leap_lead", "leap_lead_up", "leap_far", "leap_skid", "leap_bounce"])
 	if not calls.has(&"leap") and spot < 0:
-		out.append_array(["spot", "spot_pick", "spot_from_last"])
+		out.append_array(["spot", "spot_pick"])
 	if not calls.has(&"step"):
 		out.append_array(["step_stops_at", "wall_crash"])
 	if winds_until <= 0.0:
@@ -245,10 +231,5 @@ func lab_readout() -> String:
 
 ## Does it attack (hits or shots)? An attack needs a ticket when others are attacking already
 ## (Fighters: the group rule); a step aside or a taunt doesn't.
-## A leap that comes after you, and only with nothing in the air between you (needs_way).
-func through_air() -> bool:
-	return needs_way and leap_follows > 0.0
-
-
 func is_attack() -> bool:
 	return not hits.is_empty() or not volleys.is_empty() or not stabs.is_empty()

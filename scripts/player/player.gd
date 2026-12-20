@@ -395,7 +395,7 @@ func _step(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, slow)
 		if not is_on_floor():
 			_fall(delta)
-		move_and_slide()
+		_go_on()
 		_was_on_floor = is_on_floor()
 		if stagger_left <= 0.0:
 			_sync_hands()
@@ -405,7 +405,7 @@ func _step(delta: float) -> void:
 		velocity.z = 0.0
 		if not is_on_floor():
 			_fall(delta)
-		move_and_slide()
+		_go_on()
 		_was_on_floor = is_on_floor()   # (else GO reads as a fresh landing)
 		return
 	if crawling:
@@ -466,7 +466,7 @@ func _step(delta: float) -> void:
 	if not on_floor:
 		_air_vy = velocity.y
 	_was_on_floor = on_floor
-	move_and_slide()
+	_go_on()
 	_drawn_along(delta, on_floor)
 	var going := hvel.length()
 	if is_on_wall() and get_horizontal_speed() < going - 0.5:   # (a wall stopped you: a climb right after still knows how fast you came)
@@ -476,6 +476,23 @@ func _step(delta: float) -> void:
 
 	if global_position.y < kill_plane_y:
 		_fell_out()
+
+
+# One tick of going where you go. Somebody running into you just as you come down hard can push you under the floor: then you're on it.
+func _go_on() -> void:
+	var from := global_position.y
+	move_and_slide()
+	var down := from - global_position.y
+	if down < THROUGH:
+		return
+	var feet := global_position
+	var ask := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * (down + 0.9), feet, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(ask)
+	if not hit.is_empty() and hit["normal"].y > 0.7 and hit["position"].y > feet.y + THROUGH:
+		global_position.y = hit["position"].y + 0.01   # (still falling as fast: the next tick lands you)
+
+
+const THROUGH := 0.15   ## this far (metres) under a floor you came through it
 
 
 func _process(delta: float) -> void:
@@ -508,7 +525,7 @@ func _crawl(delta: float) -> void:
 	velocity.z = hvel.z
 	if hvel.length() > 0.2:
 		_crawl_t += delta * TAU * 0.9 * (hvel.length() / maxf(crawl_speed, 0.1))   # (a pull a little under every second)
-	move_and_slide()
+	_go_on()
 	_was_on_floor = is_on_floor()
 	if global_position.y < kill_plane_y:
 		_fell_out()

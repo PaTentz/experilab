@@ -1140,7 +1140,6 @@ const NAMES := {
 		"track_strike": "Strike Turn Speed",
 		"leap_lead": "Leap Prediction",
 		"leap_lead_up": "Leap Prediction In The Air",
-		"leap_follows": "Leap Steers After You",
 		"keeps_coming": "Keep Coming In Wind-Up",
 		"leap_far": "Max Leap Distance",
 		"leap_skid": "Landing Slide Speed",

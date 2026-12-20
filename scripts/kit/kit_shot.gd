@@ -56,7 +56,6 @@ var _warn_t := 0.0
 var coming_back := false     ## (a shot that comes back: ShotDef.returns_after) on its way back to who threw it
 var caught := false          ## it came back and was caught (ended quietly)
 var _hit_leg: Array = []     ## (a piercing shot) what it hit on this leg (out or back): each only once
-var leans := 0.0              ## (a long one) turned this much more than its file says, degrees (VolleyDef.leans)
 var _back_at := 0.0           ## (a shot that comes back) its age when it turned
 
 ## A tossed bullet you hit became this one: the file it came from (TossDef.ignites; null: it's no such bullet).
@@ -152,7 +151,7 @@ func half_long() -> Vector3:
 	if def.long <= 0.0:
 		return Vector3.ZERO
 	var way := _way()
-	return _across(way).rotated(way, deg_to_rad(def.slant + leans)) * def.long * 0.5
+	return _across(way).rotated(way, deg_to_rad(def.slant)) * def.long * 0.5
 
 
 # The way it flies, or would (one that hangs still).
@@ -182,7 +181,7 @@ func _pieces() -> PackedVector3Array:
 	if def.long <= 0.0:
 		return PackedVector3Array()
 	var way := _way()
-	var half := _across(way).rotated(way, deg_to_rad(def.slant + leans)) * def.long * 0.5
+	var half := _across(way).rotated(way, deg_to_rad(def.slant)) * def.long * 0.5
 	var out := PackedVector3Array()
 	match def.shape:
 		1:
@@ -1142,9 +1141,9 @@ func _fit_look() -> void:
 				_ball.scale.y = def.long
 		var size := _ball.scale
 		var lies := Basis.looking_at(d, up) * Basis.from_scale(size)
-		_ball.global_basis = Basis(d, deg_to_rad(def.slant + leans + (CROSS[0] if not _more.is_empty() else 0.0))) * lies
+		_ball.global_basis = Basis(d, deg_to_rad(def.slant + (CROSS[0] if not _more.is_empty() else 0.0))) * lies
 		for i in _more.size():
-			_more[i].global_basis = Basis(d, deg_to_rad(def.slant + leans + CROSS[i + 1])) * lies
+			_more[i].global_basis = Basis(d, deg_to_rad(def.slant + CROSS[i + 1])) * lies
 
 
 static func _mat_for(c: Color) -> StandardMaterial3D:

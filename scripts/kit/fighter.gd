@@ -430,7 +430,7 @@ var _doze_t := 0.0
 ## Idle, standing still on the floor, nothing hitting or moving it: it may sleep or doze.
 func _can_rest() -> bool:
 	return situation == &"idle" and _leap.is_empty() and _shove == Vector3.ZERO and _lift_now == 0.0 \
-		and _lift_t <= 0.0 and _live.is_empty() and not _mover.airborne(self) and not (_mover is WallMover and (_mover as WallMover).on)
+		and _lift_t <= 0.0 and _live.is_empty() and not _mover.airborne(self)
 
 
 func _awake_level() -> Awake:
@@ -574,11 +574,7 @@ func _fight_update(delta: float) -> void:
 			return
 	if _leap.has("floor"):   # (in the air between two floors)
 		return
-	var faces := _mover.faces(self)
-	if is_nan(faces):
-		_turn_to_target(def.turn_speed, delta)
-	else:
-		_turn_round(faces, def.turn_speed, delta)
+	_turn_to_target(def.turn_speed, delta)
 	if _between_thoughts(delta):
 		return
 	_think_in = think_gap * (0.8 + 0.1 * (get_instance_id() % 5))   # (a little apart: not all on one tick)
@@ -607,10 +603,8 @@ func _fight_update(delta: float) -> void:
 	var want := def.keep_distance + (def.wait_distance if _waiting else 0.0)   # (waiting its turn: further out)
 	var apart := _apart()
 	var goal := target.global_position + _ahead() - _flat_to_target() * want + apart   # (its place round you, apart from the others)
-	var ahead := FighterGround.ahead(self) if d > want + 0.5 and def.walk_speed > 0.0 else Vector3.INF
-	if def.walk_speed <= 0.0:   # (it stands where it is: only its moves take it anywhere)
-		_hold(delta)
-	elif ahead != Vector3.INF:
+	var ahead := FighterGround.ahead(self) if d > want + 0.5 else Vector3.INF
+	if ahead != Vector3.INF:
 		_walk(ahead + apart, top_speed(def.walk_speed), delta)
 	elif def.circle_speed > 0.0 and not FighterGround.sees_now(self, since):   # (it lost sight of you: it comes looking)
 		_walk(FighterGround.look_for(self, since), top_speed(def.walk_speed), delta)
@@ -687,8 +681,6 @@ func _move_update(delta: float) -> void:
 		else:   # (no nearer than it fights from, or a high swing goes over you)
 			_hold(delta)
 		return
-	if _step != Vector2.ZERO and _mover.steps(self, _step, delta):
-		return
 	if _step != Vector2.ZERO:
 		if _step.x > 0.0 and move != null and move.step_stops_at > 0.0 and _mover.distance(self, _aims_at()) <= move.step_stops_at:
 			_step.x = 0.0   # (near enough: it swings from there)
@@ -710,9 +702,7 @@ func start_move(m: MoveDef) -> bool:
 		return false
 	var to: ArenaSpot = null
 	if m.spot >= 0:
-		to = arena.pick_spot(m.spot, global_position, m.spot_pick, self, rng, _right_far.bind(m) if m.spot_from_you > 0.0 or m.spot_within > 0.0 or m.spot_from_last > 0.0 else can_reach) if arena != null else null
-		if to == null and m.spot_from_last > 0.0 and arena != null:   # (none that far off: the farthest there is)
-			to = arena.pick_spot(m.spot, _came_from(), "farthest", self, rng, can_reach)
+		to = arena.pick_spot(m.spot, global_position, m.spot_pick, self, rng, can_reach) if arena != null else null
 		if to == null:
 			return false
 	spot = to
@@ -847,18 +837,7 @@ func parry_now() -> float:
 
 ## How long your parry of `m` leaves it open, seconds.
 func opens_after(m: MoveDef) -> float:
-	return opens() if def.opens_for > 0.0 and m.parry_down > 0.0 else m.parry_down
-
-
-## How long you open it for now, seconds (FighterDef.opens_for, or its phase's own).
-func opens() -> float:
-	var p := _phase_now()
-	return p.opens_for if p != null and p.opens_for > 0.0 else def.opens_for
-
-
-# The phase it's in (null: the first).
-func _phase_now() -> PhaseDef:
-	return def.phases[phase - 2] if phase > 1 and phase - 2 < def.phases.size() else null
+	return def.opens_for if def.opens_for > 0.0 and m.parry_down > 0.0 else m.parry_down
 
 
 ## The hit shape `shape` is live: it hits you (once) while you're inside it.
@@ -903,11 +882,6 @@ func step_aside(speed: float) -> void:
 
 func stop() -> void:
 	_step = Vector2.ZERO
-
-
-## This move has glinted: it's set on where it goes.
-func has_glinted() -> bool:
-	return _glinted
 
 
 ## A blow you can parry is close (parry_lead seconds before it lands): from now a punch that reaches
@@ -1014,11 +988,6 @@ func _cut_your_side(v: VolleyDef, muzzle: Node3D, at: Vector3) -> void:
 	Volley.start(v, self, muzzle, target, arena, at, -global_basis.z, get_parent(), 0, {}, at + to + off, wait)
 
 
-## Nothing between `from` and where this shot would meet you (Mover.clear_shot).
-func clear_shot(v: VolleyDef, from: Vector3, at := Vector3.INF) -> bool:
-	return _mover == null or _mover.clear_shot(self, v, from, at)
-
-
 ## How many of its shots are still on their way to you (not sent back, not past you).
 func shots_coming() -> int:
 	var n := 0
@@ -1072,8 +1041,6 @@ func _answer() -> MoveDef:
 		if not MovePicker.fits(m, &"fight", phase, _dist(), angle_to_target(), cooling, _blocked_now(false), {}):
 			continue
 		if m.answers == "slide" and target.get("sliding") != true:   # (you're up again: it would only hit the floor)
-			continue
-		if not m.stabs.is_empty() and not FloorStab.has_floor(m.stabs[0], target, _seconds(m, 0.0, acts_at(m.id))):   # (you'll be off the floor it comes out of)
 			continue
 		if m.times_to_landing:
 			var k := _landing_tempo(m)
@@ -1430,8 +1397,8 @@ func receive_hit(hit: HitInfo) -> HitResult:
 			notice()
 		return _catch_on_guard(hit)
 	var r := _land_hit(hit)
-	if def.opens_for > 0.0 and (hit.has("sent well") or _mover.comes_off(self, hit)) and not _down and not health.is_dead:   # (a shot you sent back on time: the right answer too)
-		_down_next = opens()
+	if def.opens_for > 0.0 and hit.has("sent well") and not _down and not health.is_dead:   # (a shot you sent back on time: the right answer too)
+		_down_next = def.opens_for
 	if r != null:
 		hit_taken.emit(hit, r)
 	return r
@@ -1708,15 +1675,6 @@ func _without_lines(no: Dictionary) -> Dictionary:
 	return out
 
 
-const WINDS_UP := 0.4   # (seconds until a leap takes off, about)
-
-# Nothing in the way of this move: floor all the way to you, or for a leap that comes after you, air.
-func _way_to_you(m: MoveDef) -> bool:
-	if m.through_air():
-		return FighterLeaps.air_clear(self, target.global_position) and (_mover == null or FighterLeaps.air_clear(self, target.global_position, _mover.runs_at(self) * WINDS_UP))   # (it may run on as it winds up)
-	return FighterGround.way_clear(self, _aim_of(m, _seconds(m, 0.0, acts_at(m.id))) if def.aims_ahead > 0.0 else Vector3.INF)
-
-
 func _blocked_before(patient: bool) -> Dictionary:
 	if target == null or not is_instance_valid(target):
 		return blocked
@@ -1725,7 +1683,7 @@ func _blocked_before(patient: bool) -> Dictionary:
 	var rise := target.global_position.y - global_position.y
 	var seen := moves.any(func(m: MoveDef) -> bool: return m != null and m.only_unseen) and FighterSenses.watched(self)
 	for m in moves:
-		if m != null and ((hidden and m.needs_sight) or (m.needs_way and not _way_to_you(m)) or (seen and m.only_unseen) or (not m.volleys.is_empty() and m.volleys[0] != null and not clear_shot(m.volleys[0], _chest())) or (m.max_rise > 0.0 and rise > m.max_rise) \
+		if m != null and ((hidden and m.needs_sight) or (m.needs_way and not FighterGround.way_clear(self, _aim_of(m, _seconds(m, 0.0, acts_at(m.id))) if def.aims_ahead > 0.0 else Vector3.INF)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
 				or (patient and m.patience > 0.0 and _since_attack < m.patience * _patience_k)):
 			if is_same(out, blocked):
 				out = blocked.duplicate()
@@ -2351,12 +2309,11 @@ func knock_down(time: float) -> void:
 	if situation == &"dead" or situation == &"broken" or situation == &"held" or time <= 0.0:
 		return
 	cancel_move()
-	time += _mover.knocked_off(self)   # (off the wall: it lies open once it's down)
 	if feel != null:
 		feel.stop_twitch()
 	_down = true
 	_flinch_left = time
-	if _opening == &"" and _by_id.has(def.after_down):
+	if _opening == &"":
 		_opening = def.after_down
 	if _anim != null and _anim.has_animation(&"down"):
 		_anim.speed_scale = 1.0
@@ -2402,11 +2359,6 @@ func drag(way: Vector3, metres: float) -> void:
 	way.y = 0.0
 	if way.length() > 0.01 and metres > 0.0:
 		_shove = way.normalized() * sqrt(2.0 * Fighter.shove_fade * metres)
-
-
-## Does something hold it up where it is (its mover: a wall it's on)?
-func mover_holds() -> bool:
-	return _mover != null and not _mover.airborne(self)
 
 
 ## In the air on a leap of its own?
@@ -2504,21 +2456,6 @@ func _needs_spots() -> bool:
 	return false
 
 
-# A spot it can get to, as far from you as the move wants (MoveDef.spot_from_you, spot_within).
-func _right_far(a: ArenaSpot, m: MoveDef) -> bool:
-	if target != null and is_instance_valid(target):
-		var off := a.global_position.distance_to(target.global_position)
-		if off < m.spot_from_you or (m.spot_within > 0.0 and off > m.spot_within):
-			return false
-	return a.global_position.distance_to(_came_from()) >= m.spot_from_last and can_reach(a)
-
-
-var came_from := Vector3.INF   ## where it leapt at you from, or fell from (until it leaps to a spot again)
-
-func _came_from() -> Vector3:
-	return came_from if came_from != Vector3.INF else global_position
-
-
 func can_reach(a: ArenaSpot) -> bool:
 	return FighterLeaps.can_reach(self, a)
 
@@ -2536,36 +2473,16 @@ func leap(time: float, height := 3.0) -> void:
 		_on_spot.taken_by = null
 	_on_spot = spot
 	spot.taken_by = self
-	came_from = Vector3.INF
 	var h := leap_height(global_position, spot.global_position, height)   # (lower under a ceiling)
 	_leap = {"from": global_position, "to": spot.global_position, "t": 0.0, "time": maxf(time / maxf(attack_pace(), 0.05), 0.05), "h": maxf(h, 0.0)}
-
-
-## It comes down onto this spot in `time` seconds, whatever it was doing (WallMover).
-func drops_to(to: ArenaSpot, time: float, height: float) -> void:
-	if _on_spot != null:
-		_on_spot.taken_by = null
-	_on_spot = to
-	to.taken_by = self
-	came_from = global_position
-	_leap = {"from": global_position, "to": to.global_position, "t": 0.0, "time": time, "h": height}
-
-
-## How fast it goes by itself, steadily (Mover.runs_at): something sent at it goes there ahead of it.
-func runs_at() -> Vector3:
-	return _mover.runs_at(self) if _mover != null else Vector3.ZERO
 
 
 ## Called by a move's animation: it leaps at you, in an arc over `time` seconds, `height` metres
 ## over the straight line at the top. It aims where you'll be (MoveDef.leap_lead) and commits: it
 ## doesn't steer in the air. A wall on the way stops it. (FighterLeaps.)
 func leap_at_you(time: float, height := 1.2) -> void:
-	if target == null or not is_instance_valid(target):
-		return
-	if move != null and move.through_air() and not FighterLeaps.air_clear(self, target.global_position):   # (you got behind something: it stays up there)
-		break_off.call_deferred()
-		return
-	FighterLeaps.at_you(self, time, height)
+	if target != null and is_instance_valid(target):
+		FighterLeaps.at_you(self, time, height)
 
 
 func _leap_tick(delta: float) -> void:
@@ -2657,8 +2574,7 @@ func _on_def_changed() -> void:
 
 ## How heavy it is for hits that push, lift or pull: its file's weight times its size.
 func heaviness() -> float:
-	var p := _phase_now() if def != null else null
-	return (p.weight if p != null and p.weight > 0.0 else def.weight) * size if def != null else size
+	return def.weight * size if def != null else size
 
 
 ## A hit that pushes, lifts or pulls moves it: FighterPush.

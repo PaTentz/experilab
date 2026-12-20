@@ -1,15 +1,17 @@
 class_name LastAct
 extends Node
 ## Plays how a fighter's next phase begins (LastActDef): it goes limp on its blade, leaps to the wall, cuts once round the whole hall, leaps to
-## the middle, and the floor (LooseFloor) breaks under you both. Then it gets dark, the arena turns into its next place (FightArena.turn_into),
-## and the fight goes on there. You can move all the time and nothing can hurt you; it can't be hurt either (it's dead to everybody else).
+## the middle, and the whole floor (LooseFloor) goes down with you both on it. Then it gets dark, the arena turns into its next place
+## (FightArena.turn_into), and the fight goes on there, on that same floor, each of you where you were on it. You can move all the time and nothing can hurt you; it can't be hurt either (it's dead to everybody else).
 
 enum Is { LIMP, TO_WALL, ROUND, DOWN, FALLING, DARK, LIGHT }
 
 const FROM_CUT := 1.15      ## it runs this far inside its cut (metres): its blade reaches out to it
 const ROOM := 4.5           ## it comes down no closer to you than this
-const BELOW := 8.0          ## falling, it's this far under you
-const FALLS_IN := 14.0      ## you come into the shaft falling this fast, metres a second
+const INSIDE := 2.0         ## in the next place you're at least this far from its walls (metres)...
+const OVER := 6.0           ## ...and no higher than this over its floor
+const FASTEST := 16.0       ## the floor falls no faster than this (metres a second), where the next place doesn't say
+const WALLS_LIT := 75.0     ## how far its light reaches as the floor goes down, metres
 const WAITS := 2.5          ## you hang on somewhere (a wall, a rope): seconds until it gets dark anyway
 
 var def: LastActDef
@@ -33,6 +35,7 @@ var _stone := 0.0
 var _lamp: OmniLight3D
 var _lump: Mesh = FloorBreak.lump()
 var _falls_for := 0.0
+var _most := FASTEST
 
 
 ## This phase begins that way, and there's a floor for it: it's on.
@@ -63,7 +66,8 @@ func _ready() -> void:
 		_plane_was = _player.kill_plane_y
 		_player.invulnerable = true
 		_player.kill_plane_y = -1.0e6   # (it's a long way down, and it isn't a death)
-	floor_.plan.call_deferred(def.pieces, def.most_pieces)   # (once its last lines are scars)
+	for f: FallingFloor in arena.parts_like("FallingFloor"):   # (it goes as fast as the walls do there: one fall)
+		_most = maxf(f.fall_speed, 1.0)
 	Volley.clear_all(get_tree(), arena.all_fighters())
 	if who._anim != null:
 		who._anim.speed_scale = 1.0
@@ -112,12 +116,20 @@ func _physics_process(delta: float) -> void:
 		_black.color.a = smoothstep(0.0, 1.0, dark)
 		if dark <= 0.0:
 			arena.last_act = false
+			who.comes_back()
+			who.enter_phase(phase)
 			queue_free()
 		return
 	if _lamp != null:
 		_lamp.light_energy = move_toward(_lamp.light_energy, def.glow if state != Is.LIMP else 0.0, def.glow * 3.0 * delta)
 		_lamp.global_position = who.global_position + Vector3.UP * 1.6
+		if floor_.falling:   # (up to the walls: you see them go by)
+			_lamp.omni_range = move_toward(_lamp.omni_range, WALLS_LIT, WALLS_LIT * 2.0 * delta)
+			_lamp.omni_attenuation = move_toward(_lamp.omni_attenuation, 0.5, 2.0 * delta)
+			_lamp.light_specular = move_toward(_lamp.light_specular, 0.04, delta)
+			_lamp.global_position.y += 5.0 * smoothstep(0.0, 0.4, _t if state == Is.FALLING else 1.0)
 	var mid := floor_.global_position
+	_ride(floor_.moves(delta, _most))
 	match state:
 		Is.LIMP:
 			_fell += 40.0 * delta   # (caught in the air: down it comes)
@@ -144,7 +156,7 @@ func _physics_process(delta: float) -> void:
 			floor_.cut(_at, far)
 			_grind(delta, far)
 			if _t >= def.round_for:
-				floor_.come_loose(def.drop, _gravity())
+				floor_.come_loose(def.drop)
 				Sfx.play_def(def.drop_sound, _ear())
 				Fx.shake(def.thud)
 				_from = who.global_position
@@ -155,12 +167,11 @@ func _physics_process(delta: float) -> void:
 			var to := _to - _from
 			_leap(def.down_for, 11.0, atan2(-to.x, -to.z), delta)
 			if _t >= def.down_for:
-				floor_.break_up(_to, def.spreads_for, def.tumble)
+				who.global_position = _to
+				floor_.falls()
 				Sfx.play_def(def.break_sound, _ear())
 				Fx.shake(def.thud * 1.4)
 				_rubble()
-				_fell = 0.0
-				_pose(&"end_fall", 0.9)
 				_goes(Is.FALLING)
 		Is.FALLING, Is.DARK:
 			_fall(delta)
@@ -174,7 +185,7 @@ static func round_at(k: float) -> float:
 
 func _on_ring(far: float) -> Vector3:
 	var a := _at + far
-	return floor_.global_position + Vector3(sin(a), 0, cos(a)) * (floor_.cut_at() - FROM_CUT)
+	return floor_.global_position + Vector3(sin(a), 0, cos(a)) * (floor_.cut_radius - FROM_CUT)
 
 
 # Facing along the wall, the wall on its right: that's the arm with the blade.
@@ -191,8 +202,18 @@ func _leap(over: float, height: float, face: float, delta: float) -> void:
 	who.rotation.y = rotate_toward(who.rotation.y, face, 22.0 * delta)
 
 
-func _gravity() -> float:
-	return _player.gravity * _player.fall_gravity if _player != null else 24.0   # (as you fall)
+# The floor went down by this much: what's on it or over it goes with it, so you stand, run and jump on it as on any floor. Not you on a rope or
+# on the wall of the hall: that stays.
+func _ride(by: float) -> void:
+	if by <= 0.0:
+		return
+	if state == Is.FALLING or state == Is.DARK:
+		who.global_position.y -= by
+	if _player == null or _player.grapple.is_pulling() or _player.wallrun.active():
+		return
+	var off := _player.global_position - floor_.top()
+	if Vector2(off.x, off.z).length() < floor_.cut_radius and off.y > -by - 0.2:
+		_player.global_position.y -= by
 
 
 func _ear() -> Vector3:
@@ -220,50 +241,35 @@ func _grind(delta: float, far: float) -> void:
 		_bit = 0.03
 		var a := _at + far
 		var out := Vector3(sin(a), 0, cos(a))
-		Fx.spray(def.sparks, floor_.global_position + out * floor_.cut_at() + Vector3.UP * 0.1, Vector3.UP - out * 0.5 - out.cross(Vector3.DOWN) * 0.6, [Color.WHITE])
+		Fx.spray(def.sparks, floor_.global_position + out * floor_.cut_radius + Vector3.UP * 0.1, Vector3.UP - out * 0.5 - out.cross(Vector3.DOWN) * 0.6, [Color.WHITE])
 	_stone -= delta
 	if _stone <= 0.0 and def.stones != null:
 		_stone = 0.07
 		var b := _at + far - 0.04
-		Fx.spray(def.stones, floor_.global_position + Vector3(sin(b), 0, cos(b)) * floor_.cut_at() + Vector3.UP * 0.1, Vector3.UP, LIT_STONE if _lamp != null else STONE, 1.0, -1, 1.0, 1.0, -1.0, _lump)
+		Fx.spray(def.stones, floor_.global_position + Vector3(sin(b), 0, cos(b)) * floor_.cut_radius + Vector3.UP * 0.1, Vector3.UP, LIT_STONE if _lamp != null else STONE, 1.0, -1, 1.0, 1.0, -1.0, _lump)
 
 
 const STONE: Array[Color] = [Color(0.11, 0.11, 0.12), Color(0.06, 0.06, 0.07), Color(0.17, 0.17, 0.18)]
 const LIT_STONE: Array[Color] = [Color(0.42, 0.45, 0.50), Color(0.26, 0.28, 0.31), Color(0.34, 0.32, 0.31)]   ## (beside its lamp)
 
 
-# Out of the cracks nearest to you, and where it came down.
+# Out of the cut, where it's nearest to you, and where it came down.
 func _rubble() -> void:
 	if def.rubble == null:
 		return
 	var spots: Array[Vector3] = [_to]
-	var near := floor_.slabs.duplicate()
-	var me := _ear()
-	near.sort_custom(func(a: LooseFloor.Slab, b: LooseFloor.Slab) -> bool: return (floor_.to_global(a.middle)).distance_squared_to(me) < (floor_.to_global(b.middle)).distance_squared_to(me))
-	for s: LooseFloor.Slab in near.slice(0, 5):
-		var p := s.way[0]
-		spots.append(floor_.to_global(Vector3(p.x, -def.drop, p.y)))
-	for at in spots:
-		Fx.spray(def.rubble, at, Vector3.UP, STONE, 1.0, -1, 1.0, 1.0, -1.0, _lump)
+	var off := _ear() - floor_.global_position
+	var at := atan2(off.x, off.z)
+	for i in 5:
+		var a := at + (i - 2) * 0.16
+		spots.append(floor_.global_position + Vector3(sin(a), 0, cos(a)) * floor_.cut_radius + Vector3.DOWN * def.drop)
+	for p in spots:
+		Fx.spray(def.rubble, p, Vector3.UP, STONE, 1.0, -1, 1.0, 1.0, -1.0, _lump)
 
 
 func _fall(delta: float) -> void:
-	_fell += _gravity() * 1.15 * delta
-	var at := who.global_position
-	at.y -= _fell * delta
-	if _player != null and at.y < floor_.global_position.y - 6.0:   # (under you, all the way down)
-		var me := _player.global_position
-		var k := 1.0 - exp(-2.5 * delta)
-		at.x = lerpf(at.x, me.x, k)
-		at.z = lerpf(at.z, me.z - 2.0, k)
-		at.y = lerpf(at.y, me.y - BELOW, 1.0 - exp(-5.0 * delta))
-	who.global_position = at
-	if _player != null:
-		var to := _player.global_position - at
-		if Vector2(to.x, to.z).length() > 0.5:
-			who.rotation.y = rotate_toward(who.rotation.y, atan2(-to.x, -to.z), 3.0 * delta)
 	if state == Is.FALLING:
-		if _player == null or _player.global_position.y < floor_.global_position.y - def.drop - 1.5:
+		if _player == null or _player.global_position.y < floor_.global_position.y - def.drop - 0.3:
 			_falls_for += delta
 		if _falls_for >= def.fall_for or _t >= def.fall_for + WAITS:
 			_black = ColorRect.new()
@@ -282,15 +288,29 @@ func _fall(delta: float) -> void:
 		_over()
 
 
-# All dark: you're in the shaft, over a piece of what was the floor, and it goes on from there.
+# All dark: the next place, and it goes on from there as soon as you see again.
 func _over() -> void:
-	if _player != null:
-		_player.kill_plane_y = _plane_was   # (the next place sets its own)
+	var was := floor_.top()
+	var me := _player.global_position - was if _player != null else Vector3.ZERO
+	var it := who.global_position - was
 	if _lamp != null:
 		_lamp.queue_free()
 	_goes(Is.LIGHT)
-	arena.turn_into(who.phase + 1, def.comes_in_over)
+	arena.turn_into(who.phase + 1, true)
+	var mid := arena.global_position
+	var far := floor_.cut_radius - INSIDE
+	for f: FallingFloor in arena.find_children("*", "FallingFloor", true, false):
+		mid = f.global_position
+		far = f.shaft - INSIDE
+	who.global_position = mid + _in(it, far, 0.05)
+	who.reset_physics_interpolation()
 	if _player != null:
-		_player.velocity = Vector3.DOWN * FALLS_IN
-	who.comes_back()
-	who.enter_phase(phase)
+		_player.global_position = mid + _in(me, far, OVER)
+		_player.velocity.y = minf(_player.velocity.y, 0.0)
+		_player.reset_physics_interpolation()
+		_player.kill_plane_y = _plane_was
+
+
+static func _in(off: Vector3, far: float, high: float) -> Vector3:
+	var flat := Vector2(off.x, off.z).limit_length(far)
+	return Vector3(flat.x, clampf(off.y, 0.05, high), flat.y)

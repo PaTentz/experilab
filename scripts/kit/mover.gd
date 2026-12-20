@@ -43,31 +43,6 @@ func fall(f: CharacterBody3D, delta: float) -> void:
 		f.velocity.y -= gravity * delta
 
 
-## Which way it looks between its moves (radians), or NAN: at you.
-func faces(_f: CharacterBody3D) -> float:
-	return NAN
-
-
-## Is nothing in the way of this shot from `from` to where it would meet you (or to `_at`)? Only one that lives among pieces asks (WallMover).
-func clear_shot(_f: CharacterBody3D, _v: VolleyDef, _from: Vector3, _at := Vector3.INF) -> bool:
-	return true
-
-
-## How fast it goes by itself, steadily, where you could send something ahead of it (a cut sent back: Sword). Zero: aim right at it.
-func runs_at(_f: CharacterBody3D) -> Vector3:
-	return Vector3.ZERO
-
-
-## Does this hit take it off where it holds on (a wall: WallMover)? Then it's open.
-func comes_off(_f: CharacterBody3D, _hit: HitInfo) -> bool:
-	return false
-
-
-## Knocked down: it drops from where it holds on. Seconds until it lies on the ground (0: it was on it).
-func knocked_off(_f: CharacterBody3D) -> float:
-	return 0.0
-
-
 ## Does a hit reach it where it is now? (Under the floor: only what shakes the floor, BurrowMover.)
 func lets_hit(_f: CharacterBody3D, _hit: HitInfo) -> bool:
 	return true
@@ -111,8 +86,3 @@ func distance(f: CharacterBody3D, to: Vector3) -> float:
 	var d := to - f.global_position
 	d.y = 0.0
 	return d.length()
-
-
-## A move's own step (Fighter._step: metres a second forward, and to its right), this tick. False = it steps along the ground as usual.
-func steps(_f: CharacterBody3D, _step: Vector2, _delta: float) -> bool:
-	return false

@@ -166,12 +166,14 @@ func has_place(n: int) -> bool:
 
 
 ## Into its next place, now: the parts of this one go, that one's come, its boss at its SPAWN, you at its START. Nothing else about either of
-## you changes. `above`: you come in this far over it.
-func turn_into(n: int, above := 0.1) -> void:
+## you changes. `stays`: you both stay where you are (LastAct puts you down there).
+func turn_into(n: int, stays := false) -> void:
 	if n == place or not _held.has(n):
 		return
 	var floor_ := LooseFloor.of(self)
-	var scars: Array = [] if floor_ == null else floor_.lines if floor_.loose else floor_.scar_lines()
+	var scars: Array[MeshInstance3D] = []
+	if floor_ != null:
+		scars = floor_.take_scars()
 	Volley.clear_all(get_tree(), all_fighters())
 	var was: Array[Node] = []
 	for c in get_children():
@@ -187,11 +189,11 @@ func turn_into(n: int, above := 0.1) -> void:
 	for c: Node in _held[n]:
 		for f in c.find_children("*", "FallingFloor", true, false) + [c]:
 			if f is FallingFloor:
-				(f as FallingFloor).lines = scars
+				(f as FallingFloor).scars = scars
 		add_child(c)
 	var m := main_fighter()
 	var spawn := spots(ArenaSpot.Kind.SPAWN)
-	if m != null and not spawn.is_empty():
+	if m != null and not stays and not spawn.is_empty():
 		if not m.health.is_dead:   # (else LastAct brings it back)
 			m.break_off()
 		m.place_at(spawn[0].global_position)
@@ -201,7 +203,8 @@ func turn_into(n: int, above := 0.1) -> void:
 	var p := _player as Player
 	if p != null and not start.is_empty():
 		p.grapple.release()
-		p.global_transform = Transform3D(Basis(Vector3.UP, start[0].global_rotation.y), start[0].global_position + Vector3.UP * above)
+	if p != null and not stays and not start.is_empty():
+		p.global_transform = Transform3D(Basis(Vector3.UP, start[0].global_rotation.y), start[0].global_position)
 		p.velocity = Vector3.ZERO
 		p.reset_physics_interpolation()
 

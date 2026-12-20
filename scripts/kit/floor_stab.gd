@@ -53,14 +53,6 @@ static func line(d: StabDef, f: Fighter, target: Node3D, what: String) -> Array[
 	return out
 
 
-## Is there a floor for it where `target` will be `later` seconds from now, when it comes up?
-static func has_floor(d: StabDef, target: Node3D, later: float) -> bool:
-	var there := Foresight.at(target, later + d.warn + (d.count - 1) * 0.5 * d.every)
-	there.y = target.global_position.y
-	var hit := target.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(there + Vector3.UP, there + Vector3.DOWN * 3.0, 1))
-	return not hit.is_empty() and (hit["normal"] as Vector3).y >= 0.7
-
-
 func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group("floor_stabs")

@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/kit/fighter.gd" id="x1"]
 [ext_resource type="Resource" path="res://resources/kit/blade/blade.tres" id="x2"]
 [ext_resource type="PackedScene" path="res://scenes/kit/bodies/blade_body.tscn" id="x3"]
-[ext_resource type="Script" path="res://scripts/kit/wall_mover.gd" id="x4"]
+[ext_resource type="Script" path="res://scripts/kit/walk_mover.gd" id="x4"]
 [ext_resource type="AnimationLibrary" path="res://resources/kit/anims/blade_body.tres" id="x5"]
 [ext_resource type="Script" path="res://scripts/kit/feel.gd" id="x6"]
 [ext_resource type="Resource" path="res://resources/fx/kills/blade.tres" id="x7"]
@@ -11,7 +11,6 @@
 [ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x9"]
 [ext_resource type="Script" path="res://scripts/kit/reflexes.gd" id="x10"]
 [ext_resource type="Script" path="res://scripts/kit/reflex_def.gd" id="x11"]
-[ext_resource type="Resource" path="res://resources/fx/blade_floor_sparks.tres" id="x12"]
 
 [sub_resource type="CapsuleShape3D" id="r1"]
 radius = 0.48
@@ -102,7 +101,6 @@ shape = SubResource("r1")
 [node name="Mover" type="Node" parent="."]
 script = ExtResource("x4")
 accel = 140
-sparks = ExtResource("x12")
 
 [node name="Moves" type="AnimationPlayer" parent="."]
 callback_mode_process = 0

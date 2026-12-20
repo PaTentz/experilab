@@ -13,10 +13,6 @@ extends Resource
 ## How fast it is from now on: its moves' animations and its walking, times this (1.2 = 20%
 ## faster: shorter wind-ups, less time to read them).
 @export_range(0.1, 3.0, 0.05) var speed := 1.0
-## Opened by you (FighterDef.opens_for) it stays open this long from now on, seconds. 0 = as before.
-@export_range(0.0, 5.0, 0.05) var opens_for := 0.0
-## How heavy it is from now on, for hits that push, lift or pull it. 0 = as before.
-@export_range(0.0, 100.0, 0.5) var weight := 0.0
 ## How it gets there: it cuts the floor out of the hall and you both fall into the arena's next place (FightArena.places). Nothing takes it
 ## under its mark before that. In an arena without that place the phase never comes. Empty = it just begins.
 @export var last_act: LastActDef
