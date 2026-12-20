@@ -2079,12 +2079,7 @@ func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 		hud.draw_line(Vector2(c.x - 26.0, gy), Vector2(c.x + 26.0, gy), outline, 6.5 if perfect else 4.5)
 		hud.draw_line(Vector2(c.x - 26.0, gy), Vector2(c.x + 26.0, gy), gc, 3.5 if perfect else 2.0)
 	if riposte_ready:
-		var font := hud.get_theme_default_font()
-		var word := "riposte"
-		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		var at := c + Vector2(-ww * 0.5, r + 34.0)
-		hud.draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, outline)
-		hud.draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.45, 1.0, 1.0))
+		hud.draw_word("riposte", c + Vector2(0.0, riposte_drop(hud, r)), Color(0.45, 1.0, 1.0), outline)
 	var t: Node = lunge_target
 	if t != null and is_instance_valid(t) and not swinging():
 		var cam: Camera3D = player.camera
@@ -2097,6 +2092,13 @@ func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 				hud.draw_polyline(pts, outline, 4.5)
 				hud.draw_polyline(pts, Color(col, 0.9), 2.0)
 	return true
+
+
+## How far under the crosshair the word "riposte" sits (its baseline), in pixels: its top stays clear of the guard meter's
+## arc however big the word is, and it goes under "dodge" while that's up too. `r`: the room kept free in the middle.
+func riposte_drop(hud: Hud, r: float) -> float:
+	var tall := Hud.WORD_SIZE * hud.prompt_size
+	return r + 23.0 + tall * 0.75 + (tall if hud.dodge_word_up() else 0.0)
 
 
 ## Its guard meter: an arc under the crosshair while you guard or it fills back up (amber, then

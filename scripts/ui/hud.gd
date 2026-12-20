@@ -68,7 +68,7 @@ extends Control
 @export_range(0.0, 1.0, 0.05) var prompt_fade_in := 0.0    ## how long that prompt takes to appear, in seconds. 0 = at once
 @export_range(0.0, 1.0, 0.05) var prompt_fade_out := 0.0   ## how long that prompt takes to go away, in seconds. 0 = at once
 @export_range(0.0, 1.0, 0.05) var prompt_opacity := 1.0   ## how solid that prompt and the word "dodge" are: 1 = solid, 0 = gone
-@export_range(0.3, 4.0, 0.05) var prompt_size := 1.0      ## how big they are (1 = normal)
+@export_range(0.3, 4.0, 0.05) var prompt_size := 1.0      ## how big they and the sword's word "riposte" are (1 = normal)
 
 @export_group("Flashes over the screen")
 @export_range(0.0, 1.0, 0.01) var hurt_flash := 0.22       ## how red the whole screen flashes when you're hit. 0 = none
@@ -553,14 +553,8 @@ func _draw() -> void:
 		draw_rect(Rect2(0.0, size.y - t, size.x, t), col)
 		draw_rect(Rect2(0.0, t, t, size.y - t * 2.0), col)
 		draw_rect(Rect2(size.x - t, t, t, size.y - t * 2.0), col)
-		var font := get_theme_default_font()
-		var word := "dodge"
-		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		var wa := _dodge * prompt_opacity * _risen("dodge", dodge_fade_in)
-		_scaled_at(c + Vector2(0.0, 60.0 - _dodge * 10.0), prompt_size)
-		draw_string_outline(font, Vector2(-ww * 0.5, 0.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(outline, outline.a * wa))
-		draw_string(font, Vector2(-ww * 0.5, 0.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.4, 1.0, 1.0, wa))
-		draw_set_transform(Vector2.ZERO)
+		draw_word("dodge", c + Vector2(0.0, 60.0 - _dodge * 10.0), Color(0.4, 1.0, 1.0, wa), outline)
 
 	# Scope (a scoped gun fully aimed): dark all round a round window, the lens darkening at
 	# its edge, a duplex reticle (thick outside, thin near the middle), a red dot, and faint
@@ -1051,6 +1045,24 @@ func _centre_free() -> bool:
 ## What's drawn next is round `at`, this big (draw_set_transform(Vector2.ZERO) ends it).
 func _scaled_at(at: Vector2, k: float) -> void:
 	draw_set_transform(at, 0.0, Vector2.ONE * k)
+
+
+const WORD_SIZE := 26   ## the words for what you just did ("dodge", the sword's "riposte"): all this big, times prompt_size
+
+
+## One of those words, its middle over `at` (which is on its baseline).
+func draw_word(word: String, at: Vector2, col: Color, outline: Color) -> void:
+	var font := get_theme_default_font()
+	var from := Vector2(-font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE).x * 0.5, 0.0)
+	_scaled_at(at, prompt_size)
+	draw_string_outline(font, from, word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, 6, Color(outline, outline.a * col.a))
+	draw_string(font, from, word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, col)
+	draw_set_transform(Vector2.ZERO)
+
+
+## The word "dodge" is on the screen now.
+func dodge_word_up() -> bool:
+	return _dodge > 0.0 and prompt_opacity > 0.0
 
 
 ## Everything the panel shows, as values: when this changes, the panel is drawn again.
