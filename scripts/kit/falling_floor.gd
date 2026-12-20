@@ -2,24 +2,18 @@ class_name FallingFloor
 extends Node3D
 ## Where the floor of a boss's hall came down (docs/boss_kit.md, 5q): cut out in one piece (LooseFloor), it fell down a shaft with you and the boss on
 ## it, and now it lies at the bottom, from wall to wall. Nothing falls any more: it all stands still. Put it at the middle of one of an arena's
-## places: it makes the floor, the shaft over it, the cuts in its wall and the bodies hanging there.
+## places: it makes the floor, the shaft over it and the cuts in its wall. No bodies hang there: it's a hole, only blackness above (the user,
+## 2026-12-21: "where would the bodies hang......").
 
 const ITS_LAYER := 1 << 12     ## the visual layer of the light on the boss alone (as in WallCuts)
 const DEPTH := 3.0             ## how far the walls go on under the floor
-const CUTS_EVERY := 9.0        ## a lit cut in its wall for every this many metres of height...
-const BODIES_EVERY := 12.0     ## ...and a body
+const CUTS_EVERY := 9.0        ## a lit cut in its wall for every this many metres of height
 const CUT_LONG := Vector2(9.0, 22.0)
 
 ## How far it is from the middle to the walls, metres: the floor goes all the way to them. It counts from the next time you get in there.
 @export_range(20.0, 60.0, 0.5) var shaft := 30.0
 ## How high it is, from the floor to the black top, metres: you can't go past it. 30 = as high as the hall before it. It counts from the next time you get in there.
 @export_range(15.0, 95.0, 0.5) var height := 30.0
-## The bodies hanging along the wall. They only hang there.
-@export var bodies := true:
-	set(v):
-		bodies = v
-		for b in _hung:
-			b.visible = v
 ## How bright it is in there between the cuts in the wall.
 @export_range(0.0, 10.0, 0.05) var light := 6.0:
 	set(v):
@@ -68,11 +62,8 @@ const CUT_LONG := Vector2(9.0, 22.0)
 @export_storage var floor_look: Surface
 ## What the shaft is made of.
 @export_storage var wall_look: Surface
-## What hangs along the wall.
-@export_storage var body: Mesh
 
 var _arena: FightArena
-var _hung: Array[Node3D] = []        # (the bodies)
 var _cuts: Array[MeshInstance3D] = []
 var _lamps: Array[OmniLight3D] = []
 var _top: OmniLight3D
@@ -183,7 +174,7 @@ func _make_shaft() -> void:
 	add_child(_top)
 
 
-# Its cuts, each with a light, and the bodies, their cords going up into the dark.
+# Its cuts, each with a light.
 func _on_the_wall() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 23
@@ -212,23 +203,6 @@ func _on_the_wall() -> void:
 		_cuts.append(m)
 		_lamps.append(l)
 	_light_cuts()
-	if body == null:
-		return
-	var n := maxi(roundi(height / BODIES_EVERY), 1)
-	for i in n:
-		var hung := HangingBodies.new()
-		hung.body = body
-		hung.position.y = lerpf(0.2, 0.5, (i + rng.randf()) / n) * height
-		hung.cord = height - hung.position.y
-		var at := Marker3D.new()
-		var a := i * 2.05 + rng.randf_range(-0.4, 0.4)
-		at.position = Vector3(sin(a), 0, cos(a)) * (shaft - rng.randf_range(1.3, 2.2))
-		at.rotation.y = a + PI + rng.randf_range(-0.7, 0.7)
-		at.scale = Vector3.ONE * rng.randf_range(1.0, 1.5)
-		hung.add_child(at)
-		hung.visible = bodies
-		add_child(hung)
-		_hung.append(hung)
 
 
 # How bright each cut is: less the nearer it is to the dark at the top.

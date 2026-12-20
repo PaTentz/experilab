@@ -2155,10 +2155,10 @@ func _fall_checks() -> void:
 		up_to = maxf(up_to, player.global_position.y - fl.global_position.y)
 	_check("the fall: it's as high as the hall, 30 m, and you can't go past its top", absf(high - 30.0) < 0.2 and absf(hall["high"] - high) < 1.0 and up_to > 25.0 and up_to < 30.0, [hall["high"], high, up_to])
 	# it has landed: nothing goes by, and a wall is like any other
-	var where := func() -> Array: return (fl._cuts + fl._hung).map(func(n: Node3D) -> Vector3: return n.global_position)
+	var where := func() -> Array: return fl._cuts.map(func(n: Node3D) -> Vector3: return n.global_position)
 	var were: Array = where.call()
 	await _frames(60)
-	_check("the fall: the floor has landed: the cuts in the wall and the bodies stay where they are, all of them over the floor", were.size() >= 4 and were == where.call() and were.all(func(p: Vector3) -> bool: return p.y > fl.global_position.y + 2.0 and p.y < fl.global_position.y + fl.height), were)
+	_check("the fall: the floor has landed: the cuts in the wall stay where they are, all of them over the floor", were.size() >= 3 and were == where.call() and were.all(func(p: Vector3) -> bool: return p.y > fl.global_position.y + 2.0 and p.y < fl.global_position.y + fl.height), were)
 	_put(player, fl.global_position + Vector3(fl.shaft - 1.0, 1.5, 0))
 	player.rotation.y = -PI / 2 + 1.0   # (along the wall, a bit into it)
 	player.head.rotation.x = 0.0
@@ -2582,19 +2582,21 @@ func _dark_checks() -> void:
 	_check("the blade's phase 3: a flying cut that ends in the wall leaves a scar of light there, its own and empty on each try, and the room gets lighter",
 		a["scars"][0] and a["scars"][1] == 0 and a["scars"][2] == 1 and a["scars"][4] > a["scars"][3] + 0.5, a["scars"])
 	_check("the blade's phase 3: with the shedding off it's there at once: dark, the body hanging, no strips", not o["shed"] and o["after"]["phase"] == 3 and o["after"]["top"] < 0.01 and o["after"]["hangs"] == 1.0 and o["strips"] == 0, o)
-	# The bodies hung in the hall and the fall are dead: his skin, but no light round their edges (it shows in the dark); his own body keeps it.
+	# The bodies hung in the hall are dead: his skin, but no light round their edges (it shows in the dark); his own body keeps it. In the fall
+	# none hang: it's a hole, only blackness above.
 	var hung := []
-	for scene: String in ["res://scenes/kit/arenas/blade_arena.tscn", "res://scenes/kit/rooms/blade_fall.tscn"]:
-		var room: Node = load(scene).instantiate()
-		for h in room.find_children("*", "HangingBodies", true, false):
-			var look = h.body.surface_get_material(0)
-			hung.append([scene.get_file(), look.get_shader_parameter("rim"), look.get_shader_parameter("meat") == load("res://assets/materials/blade/blade.tres").get_shader_parameter("meat")])
-		for h in room.find_children("*", "FallingFloor", true, false):
-			var look = h.body.surface_get_material(0)
-			hung.append([scene.get_file(), look.get_shader_parameter("rim"), look.get_shader_parameter("meat") == load("res://assets/materials/blade/blade.tres").get_shader_parameter("meat")])
-		room.free()
-	_check("the hung bodies (hall and fall) have his skin with no light round their edges; his own body keeps it",
-		hung.size() >= 2 and hung.all(func(r: Array) -> bool: return r[1] == 0.0 and r[2]) and load("res://assets/materials/blade/blade.tres").get_shader_parameter("rim") > 0.0, hung)
+	var room: Node = load("res://scenes/kit/arenas/blade_arena.tscn").instantiate()
+	for h in room.find_children("*", "HangingBodies", true, false):
+		var look = h.body.surface_get_material(0)
+		hung.append([look.get_shader_parameter("rim"), look.get_shader_parameter("meat") == load("res://assets/materials/blade/blade.tres").get_shader_parameter("meat")])
+	room.free()
+	var fall: Node = load("res://scenes/kit/rooms/blade_fall.tscn").instantiate()
+	var floors := fall.find_children("*", "FallingFloor", true, false)
+	var in_fall := fall.find_children("*", "HangingBodies", true, false).size() + floors.filter(func(x) -> bool: return "body" in x or "bodies" in x).size()
+	fall.free()
+	_check("no bodies hang in the fall (phases 2 and 3): it's a hole, only blackness above", in_fall == 0 and floors.size() == 1, [in_fall, floors.size()])
+	_check("the hung bodies in the hall have his skin with no light round their edges; his own body keeps it",
+		hung.size() >= 1 and hung.all(func(r: Array) -> bool: return r[0] == 0.0 and r[1]) and load("res://assets/materials/blade/blade.tres").get_shader_parameter("rim") > 0.0, hung)
 	# practice from phase 3: in the fall at once, already dark; the hall keeps its own cuts
 	var player = await _switch_mode(31, 1)
 	await _until(func() -> bool:
