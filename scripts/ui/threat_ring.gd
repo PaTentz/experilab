@@ -26,10 +26,25 @@ extends Control
 @export_range(0.0, 1.0, 0.05) var opacity := 1.0
 ## Seconds a mark takes to come and to go. More = softer, less = you get it sooner.
 @export_range(0.0, 1.0, 0.01) var fade := 0.1
+## How dark the dark edge round every mark is: it keeps a mark readable on bright walls and sky. 0 = no edge.
+@export_range(0.0, 1.0, 0.05) var edge_dark := 0.55
+## How far the dark edge reaches past a mark, in pixels. More = a bolder outline.
+@export_range(0.0, 12.0, 0.5) var edge_width := 3.0
+## How thick a mark stays at its two ends, next to its middle: 1 = the same all along (a plain arc), 0 = sharp points.
+@export_range(0.0, 1.0, 0.02) var ends := 0.18
+## A soft light in a mark's own colour round it. Off = crisp edges only.
+@export var glow := false
+## How bright that light is. More = it shines more, but looks less sharp.
+@export_range(0.05, 1.0, 0.05) var glow_strength := 0.5
+## How far that light reaches past a mark, in pixels.
+@export_range(1.0, 40.0, 1.0) var glow_width := 10.0
 
 @export_group("Where the boss is")
 ## A purple mark on the side the boss is on, while you don't see it.
 @export var boss_mark := true
+## How solid the boss's mark is, on top of Ring Opacity. Less = it stays quiet while it only tells you where he is; when he attacks,
+## his mark goes by Attack Mark Opacity.
+@export_range(0.0, 1.0, 0.05) var boss_opacity := 1.0
 ## This near or nearer (metres) its mark is at its widest.
 @export_range(0.0, 30.0, 0.5) var boss_near := 3.0
 ## This far or further (metres) its mark is at its narrowest.
@@ -42,6 +57,10 @@ extends Control
 @export_group("Attacks you can't see")
 ## White and red marks for attacks from where you don't look (the pause menu's "attack warnings" can turn them off too).
 @export var warnings := true
+## How solid the white and red marks are, on top of Ring Opacity (the boss's own mark too, while he attacks).
+@export_range(0.0, 1.0, 0.05) var warn_opacity := 1.0
+## How much of the ring an attacking enemy's mark fills, degrees. More = easier to catch, less = more exact.
+@export_range(5.0, 180.0, 1.0) var warn_wide := 34.0
 ## At most this many attacking enemies at once, the nearest: more would fill the ring.
 @export_range(1, 12) var most_warnings := 3
 ## Only enemies that can reach you with it, plus this many metres. More = you're told of attacks that still fall short.
@@ -58,7 +77,8 @@ extends Control
 ## Seconds it stays (the flash is never longer than a quarter of a second).
 @export_range(0.1, 3.0, 0.05) var hit_time := 0.6
 
-const WARN_WIDE := 34.0     ## an attacking enemy's mark, degrees
+const HIT_WIDE := 34.0      ## where you got hit from's flash, degrees
+const GLOW_STEPS := 5
 const SHOT_WIDE := 44.0     ## a shot's, degrees
 const SHOT_THICK := 6.0
 const MOST_SHOTS := 6
@@ -146,13 +166,13 @@ func _look_round() -> void:
 			near.append(f)
 	near.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.global_position.distance_squared_to(me) < y.global_position.distance_squared_to(me))
 	for f in near.slice(0, most_warnings):
-		var m := _mark(f.get_instance_id(), "attack", spot(f) - me, WARN_WIDE, thickness * 0.8, 0.0)
+		var m := _mark(f.get_instance_id(), "attack", spot(f) - me, warn_wide, thickness * 0.8, 0.0)
 		m["col"] = AttackColors.of(f.move_flags())
 		m["danger"] = AttackColors.is_only_dodge(f.move_flags())
 	for s: CutSlit in get_tree().get_nodes_in_group("cut_slits"):   # (a burning line you stand on, or next to: red, until you're off it)
 		var on_it := s.reaches(player.global_position, KitShot._tall(player)) if s.state == CutSlit.Is.BURNING else Vector3.INF
 		if on_it != Vector3.INF and _unseen(cam, on_it):
-			var m := _mark(s.get_instance_id(), "attack", on_it - player.global_position, WARN_WIDE, thickness * 0.8, 0.0)
+			var m := _mark(s.get_instance_id(), "attack", on_it - player.global_position, warn_wide, thickness * 0.8, 0.0)
 			m["col"] = AttackColors.of(s.def.flags)
 			m["danger"] = AttackColors.is_only_dodge(s.def.flags)
 	if not shot_marks:
@@ -227,7 +247,7 @@ func one_marks() -> Array[Dictionary]:
 		var long := minf(hit_time, HIT_FLASH)
 		var since: float = hit_time - c["t"]
 		if since < long:
-			items.append({"kind": "hit", "dir": c["dir"], "wide": WARN_WIDE, "thick": thickness * 0.8, "col": AttackColors.LOOK.hit, "danger": false, "shown": 1.0 - since / long, "joined": c.get("joined", false), "src": c})
+			items.append({"kind": "hit", "dir": c["dir"], "wide": HIT_WIDE, "thick": thickness * 0.8, "col": AttackColors.LOOK.hit, "danger": false, "shown": 1.0 - since / long, "joined": c.get("joined", false), "src": c})
 	items.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return _place_first(x) < _place_first(y))
 	var out: Array[Dictionary] = []
 	for m: Dictionary in items:
@@ -240,7 +260,7 @@ func one_marks() -> Array[Dictionary]:
 		var apart := into.is_empty()
 		(m["src"] if m.has("src") else m)["joined"] = not apart
 		if apart:
-			out.append({"dir": m["dir"], "wide": m["wide"] if m["kind"] != "shot" else WARN_WIDE, "thick": m["thick"] if m["kind"] != "shot" else thickness * 0.8, "shown": m["shown"], "of": [m]})
+			out.append({"dir": m["dir"], "wide": m["wide"] if m["kind"] != "shot" else warn_wide, "thick": m["thick"] if m["kind"] != "shot" else thickness * 0.8, "shown": m["shown"], "of": [m]})
 			continue
 		into["of"].append(m)
 		into["shown"] = maxf(into["shown"], m["shown"])
@@ -250,15 +270,25 @@ func one_marks() -> Array[Dictionary]:
 		var of: Array = s["of"]
 		of.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return _urgent(x) < _urgent(y))
 		var col: Color = of[0]["col"]
+		var op := _op(of[0])
 		for i in range(1, of.size()):   # (the more urgent comes in over the others as it appears)
 			col = col.lerp(of[i]["col"], of[i]["shown"])
+			op = lerpf(op, _op(of[i]), of[i]["shown"])
 		s["col"] = col
+		s["op"] = op
 	return out
 
 
 # The boss first, then attackers, shots, what hit you: the first one of a side says where its mark is.
 static func _place_first(m: Dictionary) -> int:
 	return ["boss", "attack", "shot", "hit"].find(m["kind"])
+
+
+## How solid a mark is, by what it is (Boss Mark Opacity, Attack Mark Opacity), before Ring Opacity.
+func _op(m: Dictionary) -> float:
+	if m["kind"] == "hit":
+		return 1.0
+	return warn_opacity if m.get("attack", false) else boss_opacity
 
 
 # 0 the boss is there, 1 you got hit, 2 you can parry it, 3 get out.
@@ -284,15 +314,23 @@ func _draw() -> void:
 
 
 func _mark_at(r: float, m: Dictionary) -> void:
-	var a: float = m["shown"] * opacity
+	var a: float = m["shown"] * opacity * float(m["op"] if m.has("op") else _op(m))
+	if a <= 0.0:
+		return
 	var mid := angle_of(m["dir"]) - PI * 0.5
 	var half := deg_to_rad(m["wide"]) * 0.5
-	_crescent(r, mid, half, m["thick"] + 3.0, Color(0, 0, 0, 0.55 * a), 0.02)
-	_crescent(r, mid, half, m["thick"], Color(m["col"], m["col"].a * a))
+	var col: Color = m["col"]
+	if glow:   # (under it all: wider and fainter, outward)
+		for i in GLOW_STEPS:
+			var k := (i + 1.0) / GLOW_STEPS
+			_crescent(r, mid, half, m["thick"] + glow_width * 2.0 * k, Color(col, col.a * a * glow_strength * 0.45 * (1.0 - k * 0.8)), glow_width * k / r, false)
+	if edge_dark > 0.0 and edge_width > 0.0:
+		_crescent(r, mid, half, m["thick"] + edge_width, Color(0, 0, 0, edge_dark * a), edge_width * 0.75 / r, false)
+	_crescent(r, mid, half, m["thick"], Color(col, col.a * a))
 
 
 # A mark: thickest in its middle, thin at its ends (all round: a plain ring).
-func _crescent(r: float, mid: float, half: float, thick: float, col: Color, more := 0.0) -> void:
+func _crescent(r: float, mid: float, half: float, thick: float, col: Color, more := 0.0, smooth := true) -> void:
 	var c := size * 0.5
 	if half >= PI - 0.05:
 		draw_arc(c, r, 0.0, TAU, 72, col, thick * 0.6, true)
@@ -302,12 +340,12 @@ func _crescent(r: float, mid: float, half: float, thick: float, col: Color, more
 	var pts := PackedVector2Array()
 	for i in n + 1:
 		var x := 2.0 * i / float(n) - 1.0
-		pts.append(c + Vector2.from_angle(mid + half * x) * (r + thick * 0.5 * (0.18 + 0.82 * sqrt(maxf(1.0 - x * x, 0.0)))))
+		pts.append(c + Vector2.from_angle(mid + half * x) * (r + thick * 0.5 * (ends + (1.0 - ends) * sqrt(maxf(1.0 - x * x, 0.0)))))
 	for i in range(n, -1, -1):
 		var x := 2.0 * i / float(n) - 1.0
-		pts.append(c + Vector2.from_angle(mid + half * x) * (r - thick * 0.5 * (0.18 + 0.82 * sqrt(maxf(1.0 - x * x, 0.0)))))
+		pts.append(c + Vector2.from_angle(mid + half * x) * (r - thick * 0.5 * (ends + (1.0 - ends) * sqrt(maxf(1.0 - x * x, 0.0)))))
 	draw_colored_polygon(pts, col)
-	if more == 0.0:   # (its edge, smooth)
+	if smooth:   # (its edge, smooth)
 		pts.append(pts[0])
 		draw_polyline(pts, col, 1.0, true)
 
@@ -347,5 +385,6 @@ var lab_tab := "Enemies"           ## the Lab tab that section sits in
 ## Settings that only do something with a switch on (LabKnobs).
 func lab_needs() -> Dictionary:
 	var boss := {"boss_mark": [true]}
-	return {"boss_near": boss, "boss_far": boss, "boss_widest": boss, "boss_narrowest": boss, "most_warnings": {"warnings": [true]}, "warn_margin": {"warnings": [true]},
+	var lit := {"glow": [true]}
+	return {"boss_opacity": boss, "glow_strength": lit, "glow_width": lit, "warn_opacity": {"warnings": [true]}, "warn_wide": {"warnings": [true]}, "boss_near": boss, "boss_far": boss, "boss_widest": boss, "boss_narrowest": boss, "most_warnings": {"warnings": [true]}, "warn_margin": {"warnings": [true]},
 		"shot_marks": {"warnings": [true]}, "shot_time": {"warnings": [true], "shot_marks": [true]}, "hit_time": {"hit_cracks": [true]}}

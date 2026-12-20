@@ -893,6 +893,17 @@ func _one_mark_checks(player) -> void:
 	var hit: Array = look.call([item.call("boss", back, false, false)])
 	r.cracks[0].erase("joined")
 	var hit_under_red: Array = look.call([item.call("boss", back, true, true)])
+	# Boss Mark Opacity for the boss alone, Attack Mark Opacity once an attack from that side is there.
+	r.boss_opacity = 0.3
+	r.warn_opacity = 0.9
+	r.cracks.clear()
+	var ops := func(items: Array) -> Array:
+		look.call(items)
+		return r.one_marks().map(func(s: Dictionary) -> float: return snappedf(s["op"], 0.01))
+	var op_alone: Array = ops.call([item.call("boss", back, false, false)])
+	var op_red: Array = ops.call([item.call("boss", back, false, false), item.call("attack", back, true, true)])
+	var op_two: Array = ops.call([item.call("boss", back, false, false), item.call("attack", side, false, true)])
+	var needs: Dictionary = r.lab_needs()
 	var as_made = Ring.new()
 	var off_as_made: bool = not as_made.hit_cracks and as_made.one_mark
 	as_made.free()
@@ -901,6 +912,8 @@ func _one_mark_checks(player) -> void:
 		return got.size() == want.size() and range(got.size()).all(func(i: int) -> bool: return (got[i][0] as Color).is_equal_approx(want[i][0]) and (got[i][1] as Vector3).is_equal_approx(want[i][1]))
 	_check("threat ring: one mark per side: the boss alone is purple; its cut from the same side turns that same mark white; red beats white; another side gets its own mark",
 		same.call(alone, [[C.boss, back]]) and same.call(with_cut, [[C.parry, back]]) and same.call(red_wins, [[C.only_dodge, back]]) and same.call(two, [[C.boss, back], [C.only_dodge, side]]), [alone, with_cut, red_wins, two])
+	_check("threat ring: the boss's mark alone goes by Boss Mark Opacity, a side with an attack by Attack Mark Opacity; the glow's settings show only with it on",
+		op_alone == [0.3] and op_red == [0.9] and op_two == [0.3, 0.9] and needs["glow_width"] == {"glow": [true]} and needs["boss_opacity"] == {"boss_mark": [true]}, [op_alone, op_red, op_two])
 	_check("threat ring: where you got hit from (off unless turned on): the mark flashes yellow, never over red", same.call(hit, [[C.hit, back]]) and same.call(hit_under_red, [[C.only_dodge, back]]) and off_as_made, [hit, hit_under_red, off_as_made])
 
 
