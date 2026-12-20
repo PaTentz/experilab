@@ -872,6 +872,7 @@ const NAMES := {
 		"speed_lines_count": "Speed Lines Count",
 		"speed_lines_thickness": "Speed Lines Thickness",
 		"speed_lines_length": "Speed Lines Length",
+		"speed_lines_clear_center": "Speed Lines Clear Center",
 		"speed_lines_slide": "Speed Lines Drift",
 		"speed_lines_follow": "Lines Follow Movement",
 		"speed_lines_dash": "Speed Lines Dash Burst",

@@ -983,7 +983,7 @@ func _speed_lines_checks() -> void:
 	player.dash.flash = 1.0
 	var no_burst: float = hud.speed_amount()
 	player.dash.flash = 0.0
-	for k: Array in [["speed_lines_dash", null], ["speed_lines_count", 72], ["speed_lines_thickness", 2.0], ["speed_lines_length", 2.0], ["speed_lines_top_bottom", 0.0]]:
+	for k: Array in [["speed_lines_dash", null], ["speed_lines_count", 72], ["speed_lines_thickness", 2.0], ["speed_lines_length", 2.0], ["speed_lines_clear_center", 0.8], ["speed_lines_top_bottom", 0.0]]:
 		lab.set_value("HUD", k[0], k[1])
 	player.velocity = Vector3(40, 0, 0)
 	hud._streaks.clear()
@@ -992,16 +992,17 @@ func _speed_lines_checks() -> void:
 	var made: Array = hud._streaks.duplicate()
 	var sides: bool = made.all(func(s: Dictionary) -> bool: return absf(sin(float(s["ang"]))) <= 0.501)
 	var thick: bool = made.all(func(s: Dictionary) -> bool: return float(s["w"]) >= 2.99 and float(s["w"]) <= 8.01)
-	var long: bool = made.all(func(s: Dictionary) -> bool: return float(s["r0"]) >= 0.099 and float(s["r0"]) <= 0.701)
-	for k: String in ["speed_lines_count", "speed_lines_thickness", "speed_lines_length", "speed_lines_top_bottom"]:
+	var long: bool = made.all(func(s: Dictionary) -> bool: return float(s["long"]) >= hud.size.length() * 0.149 and float(s["long"]) <= hud.size.length() * 0.451)
+	var apart: bool = made.all(func(s: Dictionary) -> bool: return (hud.streak_ends(s)[0] / hud.size * 2.0).length() >= 0.799)
+	for k: String in ["speed_lines_count", "speed_lines_thickness", "speed_lines_length", "speed_lines_clear_center", "speed_lines_top_bottom"]:
 		lab.set_value("HUD", k, null)
 	hud._streaks.clear()
 	hud._update_streaks(0.0)
 	var round_now: bool = hud._streaks.size() == 36 and hud._streaks.any(func(s: Dictionary) -> bool: return absf(sin(float(s["ang"]))) > 0.6)
 	player.velocity = Vector3.ZERO
-	_check("speed lines: their own Lab numbers: Dash Burst 0 = a dash adds none; Count 72 = 72 at full speed; Thickness and Length x2; Top And Bottom 0 = only the sides; back to all round, 36",
-		no_burst == 0.0 and made.size() == 72 and sides and thick and long and round_now and lab.knob_doc("HUD", "speed_lines_pointed") != "",
-		[no_burst, made.size(), sides, thick, long, round_now])
+	_check("speed lines: their own Lab numbers: Dash Burst 0 = a dash adds none; Count 72 = 72 at full speed; Thickness and Length x2; Clear Center 0.8 = none inside it; Top And Bottom 0 = only the sides; back to all round, 36",
+		no_burst == 0.0 and made.size() == 72 and sides and thick and long and apart and round_now and lab.knob_doc("HUD", "speed_lines_pointed") != "",
+		[no_burst, made.size(), sides, thick, long, apart, round_now])
 	_speed_lines_way_checks(hud, lab, player)
 	var was: int = gun.player.arsenal.weapon
 	gun.player.arsenal.switch_to(0)
@@ -1077,17 +1078,50 @@ func _speed_lines_way_checks(hud: Control, lab: Node, player: Node) -> void:
 	_check("speed lines: ahead and to the right they come out of the point you're heading to",
 		aim.x > 50.0 and absf(aim.y) < 5.0 and slant.size() == 36 and off_aim < 0.05
 		and slant.all(func(s: Dictionary) -> bool: return (s["mid"] as Vector2 - aim).dot(s["go"]) > 0.0), [aim, off_aim])
-	# None of the flat ones shows over the middle of the screen, all through their lives.
-	var worst := 0.0
-	var free: float = (1.0 - 0.45 * hud.speed_lines_length) * 0.5 - 0.005   # (the middle that stays empty: longer lines come further in)
-	for s: Dictionary in right + left + fall + rise:
-		for i in 11:
-			s["life"] = s["max"] * i / 10.0
-			var ends: PackedVector2Array = hud.streak_ends(s)
-			var near := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, ends[0] / hud.size * 2.0, ends[1] / hud.size * 2.0).length()
-			if near < free:
-				worst = maxf(worst, hud._streak_clear(s, ends))
-	_check("speed lines: going sideways none covers the middle", worst < 0.01 and free > 0.15, [worst, free])
+	# None ever comes into the empty middle, whichever way you go and however long they are, all through their lives;
+	# and longer = the same inner end, the outer one further out.
+	var closest := {}
+	var grows := true
+	for free: float in [0.3, 0.55, 0.9]:
+		lab.set_value("HUD", "speed_lines_clear_center", free)
+		lab.set_value("HUD", "speed_lines_slide", 3.0)
+		closest[free] = 9.0
+		for seen: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.RIGHT, Vector3.LEFT, Vector3.DOWN, Vector3.UP, Vector3(1, 0, -1).normalized(), Vector3(-1, 1, 1).normalized()]:
+			var short: Array = []
+			for long: float in [0.5, 3.0]:
+				lab.set_value("HUD", "speed_lines_length", long)
+				seed(11)
+				var some: Array = made.call(seen)
+				for s: Dictionary in some:
+					for i in 11:
+						s["life"] = s["max"] * i / 10.0
+						var ends: PackedVector2Array = hud.streak_ends(s)
+						closest[free] = minf(closest[free], Geometry2D.get_closest_point_to_segment(Vector2.ZERO, ends[0] / hud.size * 2.0, ends[1] / hud.size * 2.0).length())
+				if short.is_empty():
+					short = some
+				elif seen.x == 0.0 and seen.y == 0.0:
+					for i in some.size():
+						var a: PackedVector2Array = hud.streak_ends(short[i])
+						var b: PackedVector2Array = hud.streak_ends(some[i])
+						grows = grows and a[0].distance_to(b[0]) < 0.1 and b[1].length() > a[1].length() + 50.0
+	# A lot of drift doesn't carry them off the screen before they're gone.
+	lab.set_value("HUD", "speed_lines_clear_center", null)
+	lab.set_value("HUD", "speed_lines_slide", 5.0)
+	var seen_all := true
+	for seen: Vector3 in [Vector3.FORWARD, Vector3.BACK]:
+		var some: Array = made.call(seen)
+		seen_all = seen_all and some.size() == 36
+		for s: Dictionary in some:
+			for i in 11:
+				s["life"] = s["max"] * i / 10.0
+				var inner: Vector2 = (hud.streak_ends(s)[0] / hud.size * 2.0).abs()
+				seen_all = seen_all and maxf(inner.x, inner.y) < 1.0
+	_check("speed lines: with the most drift they still stay on the screen all their life, ahead and back", seen_all)
+	for k: String in ["speed_lines_clear_center", "speed_lines_slide", "speed_lines_length"]:
+		lab.set_value("HUD", k, null)
+	_check("speed lines: none ever comes into the empty middle, any way you go, short or long (Clear Center, described)", closest.keys().all(func(f: float) -> bool: return closest[f] >= f - 0.005)
+		and closest[0.3] < 0.4 and lab.knob_doc("HUD", "speed_lines_clear_center") != "", closest)
+	_check("speed lines: longer = the end near the middle stays, the outer one goes further out", grows)
 	# A sudden turn: the way follows, gliding.
 	made.call(Vector3.RIGHT)
 	player.velocity = view * Vector3.LEFT * 40.0
