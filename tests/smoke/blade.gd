@@ -1857,7 +1857,7 @@ func _ending_checks() -> void:
 		await _until(func() -> bool: return player.is_on_floor(), 120)
 		var shaft = _fall_of(ar)
 		row["goes on"] = [ar.all_fighters() == [f], not ar.won and run.state == run.State.FIGHT, f.phase == 2, is_equal_approx(f.health.health, full * 0.5), not f.health.is_dead, health == 63.0, ar.get_node_or_null("LooseFloor") == null, shaft != null]
-		row["you're on a piece"] = shaft != null and player.is_on_floor() and player.global_position.y > shaft.heights().x - 0.3
+		row["you're on a piece"] = shaft != null and player.is_on_floor() and player.global_position.y > shaft.global_position.y - 0.3
 		f.brain_on = true
 		row["it's up there"] = await _until(func() -> bool: return f._mover.on, 60)
 		row["along the scars"] = _along(shaft, scars) if shaft != null else []
@@ -2127,33 +2127,36 @@ func _fall_checks() -> void:
 	var space = player.get_world_3d().direct_space_state
 	var skip := [player.get_rid(), f.get_rid()]
 	var holes := []
-	var hidden := []
 	for i in n:
 		var down := PhysicsRayQueryParameters3D.create(fl.top_of(i) + Vector3.UP * 2.0, fl.top_of(i) + Vector3.DOWN * 2.0, 1, skip)
 		var hit = space.intersect_ray(down)
 		if hit.is_empty() or absf(hit["position"].y - fl.top_of(i).y) > 0.05:
 			holes.append(i)
+	var reached := [0]   # (one piece: floor all the way from its biggest part to every other, over the parts between them)
+	for i: int in reached:
 		for j in n:
-			if i != j and not space.intersect_ray(PhysicsRayQueryParameters3D.create(fl.top_of(i) + Vector3.UP * 1.7, fl.top_of(j) + Vector3.UP * 1.7, 1, skip)).is_empty():
-				hidden.append([i, j])
-	var out := 0.0   # (how far out a piece gets)
+			if not reached.has(j) and range(1, 40).all(func(k: int) -> bool:
+					var p: Vector3 = fl.top_of(i).lerp(fl.top_of(j), k / 40.0)
+					return not space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP, p + Vector3.DOWN, 1, skip)).is_empty()):
+				reached.append(j)
+	var apart: Array = range(n).filter(func(i: int) -> bool: return not reached.has(i))
+	var out := 0.0   # (how far out it gets)
 	for i in n:
 		for p: Vector2 in fl.slabs[i].way:
-			var q: Vector3 = fl.top_of(i) - fl.global_position + Vector3(p.x, 0, p.y) - Vector3(fl.slabs[i].middle.x, 0, fl.slabs[i].middle.z)
-			out = maxf(out, Vector2(q.x, q.z).length())
+			out = maxf(out, p.length())
 	var off: float = player.global_position.distance_to(f.global_position)
-	_check("the fall: a few pieces in the middle hold you, you see from each one to every other, none comes near a wall, and it waits for you on the wall",
-		usual and n >= 4 and n <= fl.pieces and holes.is_empty() and hidden.is_empty() and out < fl.shaft - 6.0 and f._mover.on and off > 14.0 and off < 40.0, [usual, n, holes, hidden, out, fl.shaft, f._mover.on, off])
+	_check("the fall: one big broken piece in the middle holds you, all of it one level floor, it comes near no wall, and it waits for you on the wall",
+		usual and n >= 8 and holes.is_empty() and apart.is_empty() and out > fl.piece_size * 0.8 and out < fl.shaft - 6.0 and f._mover.on and off > 14.0 and off < 40.0, [usual, n, holes, apart, out, fl.shaft, f._mover.on, off])
 	# off the edge: the draught has you, and a wall takes you back up
 	var wall_at: Vector3 = fl.global_position + Vector3(fl.shaft - 1.0, 0, 0)
-	_put(player, wall_at + Vector3.DOWN * 5.0)
+	_put(player, wall_at + Vector3.UP * 10.0)
 	player.rotation.y = -PI / 2 + 1.0   # (along the wall, a bit into it)
 	player.head.rotation.x = 0.0
 	var low := 0.0
 	for i in 300:
 		await physics_frame
 		low = minf(low, player.global_position.y)
-	_check("the fall: falling off never kills you: the air under the pieces holds you up", player.health > 0.0 and low < -8.0 and low > -45.0 and absf(player.velocity.y) < 3.0, [player.health, low, player.velocity.y])
+	_check("the fall: falling off never kills you: the air under the pieces holds you up", player.health > 0.0 and low < -fl.caught_under and low > -fl.caught_under - fl.caught_over - 1.5 and absf(player.velocity.y) < 3.0, [player.health, low, player.velocity.y])
 	Input.action_press("move_forward")
 	var fastest := 0.0
 	var top := -100.0
@@ -2162,12 +2165,12 @@ func _fall_checks() -> void:
 		await physics_frame
 		if player.wallrun.active():
 			fastest = maxf(fastest, player.velocity.y)
-		elif top > fl.heights().y:
+		elif top > fl.global_position.y:
 			let_go = true
 			break
 		top = maxf(top, player.global_position.y)
 	Input.action_release("move_forward")
-	_check("the fall: run on a wall and it carries you up past the pieces, and lets go of you up there", top > fl.heights().y + 4.0 and top < fl.heights().y + fl.walls_carry_to + 3.0 and fastest > fl.fall_speed * 0.9 and let_go, [top, fl.heights(), fastest, let_go])
+	_check("the fall: run on a wall and it carries you up past the pieces, and lets go of you up there", top > fl.global_position.y + 4.0 and top < fl.global_position.y + fl.walls_carry_to + 3.0 and fastest > fl.fall_speed * 0.9 and let_go, [top, fl.global_position.y, fastest, let_go])
 	# it lives on the wall
 	_put(player, fl.top_of(0) + Vector3.UP * 0.1)
 	player.velocity = Vector3.ZERO
@@ -2347,7 +2350,7 @@ func _fall_checks() -> void:
 		await _hitstop_over()
 		if parries:
 			await _frames(60)
-			is_open = is_open and f.is_down() and f.global_position.y > fl.heights().x - 1.0
+			is_open = is_open and f.is_down() and f.global_position.y > fl.global_position.y - 1.0
 			_check("the fall: it leaps off its wall right at you; parry that cut (%s) and it's open there, next to you" % how, is_open and lost <= 0.0 and near < 7.0 and f.global_position.distance_to(player.global_position) < 7.0, [is_open, near, f.global_position.distance_to(player.global_position)])
 		else:
 			var a := Vector2(left_from.x - fl.global_position.x, left_from.z - fl.global_position.z)
@@ -2505,14 +2508,15 @@ func _fall_checks() -> void:
 	f.cancel_move()
 	f.brain_on = true
 	_put(f, fl.global_position + Vector3.DOWN * 12.0)
-	var back := await _until(func() -> bool: return f._mover.on and f.global_position.y > fl.heights().x, 60 * 6)
+	var back := await _until(func() -> bool: return f._mover.on and f.global_position.y > fl.global_position.y, 60 * 6)
 	_check("the fall: if it ever falls, it gets back onto the wall", back, f.global_position)
 	# its settings, and the next try
 	var lab = root.get_node("Lab")
 	var page: String = f.def.title + ": fall"
 	var homes := [lab.path_of(page, "fall_speed"), lab.path_of(f.def.title + ": hall", "cuts_kept")]
 	lab.set_value(page, "fall_speed", 30.0)
-	lab.set_value(page, "pieces", 4)
+	lab.set_value(page, "piece_size", 10.0)
+	lab.set_value(page, "chunks_gone", 0)
 	var now_fast: float = fl._wall.speed
 	ar._on_player_died()
 	await _frames(5)
@@ -2520,9 +2524,10 @@ func _fall_checks() -> void:
 	await _frames(10)
 	ar = run.fight
 	fl = _fall_of(ar)
-	var still := [fl._wall.speed, fl.slabs.size() <= 4, ar.place, ar.all_fighters()[0].phase]
+	var still := [fl._wall.speed, fl.radius == 10.0, ar.place, ar.all_fighters()[0].phase]
 	lab.set_value(page, "fall_speed", null)
-	lab.set_value(page, "pieces", null)
+	lab.set_value(page, "piece_size", null)
+	lab.set_value(page, "chunks_gone", null)
 	_check("the fall: its page is in the Lab, the hall's too, and keeps its numbers on the next try, which starts here again", not homes.has("") and now_fast == 30.0 and still == [30.0, true, 2, 2] and fl.fall_speed != 30.0, [homes, now_fast, still, fl.fall_speed])
 	ar.all_fighters()[0].brain_on = false
 	player = get_first_node_in_group("player")
@@ -2534,7 +2539,7 @@ func _fall_checks() -> void:
 
 const SLOW_SLIDE := 6.0
 
-# Where the pieces have the most floor in a row to your right (+X), a little in from its edge.
+# Where the piece has the most floor in a row to your right (+X), a little in from its edge.
 func _longest_floor(player, fl) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var best := 0.0

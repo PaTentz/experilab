@@ -1,22 +1,27 @@
 class_name FallingFloor
 extends LooseFloor
-## The fall (docs/boss_kit.md, 5q): the floor of a boss's hall broke, and its pieces fall down a shaft next to you. Everything falls together, so
-## the pieces hang still and the shaft's wall rushes up past them (RisingWall): run on it and it carries you up. Under the pieces the draught
-## catches you: you never drop out. Put it at the middle of one of an arena's places: it makes its pieces (along the scars this fight left in the
-## hall, when there are any), the shaft, what goes by on it, and the spots: where you start, where the boss comes in, and one on each piece for it to leap to.
+## The fall (docs/boss_kit.md, 5q): the floor of a boss's hall broke, and one big broken piece of it falls down a shaft with you on it. Everything falls
+## together, so the piece hangs still and the shaft's wall rushes up past it (RisingWall): run on it and it carries you up. Under the piece the draught
+## catches you: you never drop out. Put it at the middle of one of an arena's places: it makes the piece (cracked along the scars this fight left in the
+## hall, when there are any; its `slabs` are what lies between the cracks), the shaft, what goes by on it, and the spots: where you start, where the boss comes in, and those for it to leap to.
 
 const ITS_LAYER := 1 << 12     ## the visual layer of the light on the boss alone (as in WallCuts)
-const UP_TO := 95.0            ## how far over the pieces the shaft goes, metres
+const UP_TO := 95.0            ## how far over the piece the shaft goes, metres
 const CUTS := 9                ## lit cuts in its wall, going by
 const STONES := 70
 const CUT_LONG := Vector2(9.0, 22.0)
 const ON_THE_WALL := 16        ## places round the wall the boss can leap to
-const UP_THERE := 7.0          ## ...this high over the pieces, metres
+const UP_THERE := 7.0          ## ...this high over the piece, metres
 const FIRST_ROUND := 1.1       ## it waits for you this far round the wall from where you start, radians
-const SWAYS := 0.05            ## metres a piece's edge goes up and down
+const SWAYS := 0.05            ## metres the piece's edge goes up and down
+const PARTS := 14              ## what the cracks cut the piece into
+const CRACK := 0.975           ## ...and each part is this much of its place: how wide the cracks are
+const SUNK := 0.05             ## a part lies up to this much lower than the others, metres (only to look at)
 
-## How many pieces of the floor are left to stand on. Less = more air, more falling. It counts from the next time you fall in there.
-@export_range(2, 12) var pieces := 6
+## How far it is from the middle of the piece you stand on to its edge, metres. Less = more air, more falling. It counts from the next time you fall in there.
+@export_range(8.0, 20.0, 0.5) var piece_size := 15.0
+## How many chunks are broken out of its edge. 0 = none, more = less to stand on, and a more torn edge. It counts from the next time you fall in there.
+@export_range(0, 6) var chunks_gone := 4
 ## How far it is from the middle to the walls, metres (the hall of its first phase: 32). Less = the boss is nearer on its wall, and you get to it sooner. It counts from the next time you fall in there.
 @export_range(20.0, 60.0, 0.5) var shaft := 26.0
 ## How fast the walls rush up past you, metres a second, and so how fast they carry you up when you run on them. Less = calmer to look at, and the walls take you up slower. 0 = you hang still.
@@ -25,15 +30,15 @@ const SWAYS := 0.05            ## metres a piece's edge goes up and down
 		fall_speed = v
 		if _wall != null:
 			_wall.speed = v
-## How far over the pieces the walls carry you, metres. More = you get higher above the boss.
+## How far over the piece the walls carry you, metres. More = you get higher above the boss.
 @export_range(0.0, 50.0, 0.5) var walls_carry_to := 12.0:
 	set(v):
 		walls_carry_to = v
 		_heights()
-## Falling off: this far under the pieces (metres) the draught starts to hold you up. Less = it catches you sooner.
-@export_range(2.0, 60.0, 0.5) var caught_under := 8.0
+## Falling off: this far under the piece (metres) the draught starts to hold you up. Less = it catches you sooner.
+@export_range(2.0, 60.0, 0.5) var caught_under := 3.0
 ## ...and over this many metres more it stops your fall. Less = a harder stop.
-@export_range(1.0, 60.0, 0.5) var caught_over := 16.0
+@export_range(1.0, 60.0, 0.5) var caught_over := 5.0
 ## The lines of air rushing up round you. 0 = none, more = more of them.
 @export_range(0.0, 1.0, 0.05) var air_lines := 0.4:
 	set(v):
@@ -41,7 +46,7 @@ const SWAYS := 0.05            ## metres a piece's edge goes up and down
 		if _air != null:
 			_air.visible = v > 0.0
 			(_air.material_override as ShaderMaterial).set_shader_parameter(&"bright", v)
-## The stones that fall with you, between the pieces. They only hang there.
+## The stones that fall with you, round the piece. They only hang there.
 @export var stones := true:
 	set(v):
 		stones = v
@@ -64,12 +69,6 @@ const SWAYS := 0.05            ## metres a piece's edge goes up and down
 ## A light that falls only on the boss, from your side, so it stays the palest thing in there. 0 = it's as dark as the rest.
 @export_range(0.0, 20.0, 0.1) var light_on_the_boss := 11.0
 
-## The pieces are this much further apart than they were in the floor.
-@export_storage var apart := 1.5
-## How much higher or lower than the others a piece may hang, metres.
-@export_storage var uneven := 1.1
-## No piece smaller than this (square metres): nowhere to stand on it.
-@export_storage var least_room := 32.0
 ## What hangs along the wall.
 @export_storage var body: Mesh
 
@@ -88,7 +87,6 @@ var _top: OmniLight3D
 var _on_it: OmniLight3D
 var _player: Player
 var _plane_was := 0.0
-var _shifts: Array[Vector3] = []
 var _clock := 0.0
 
 
@@ -97,6 +95,8 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_noise.frequency = 0.23
 	_arena = FightArena.of(self)
+	radius = piece_size
+	_opens = CRACK
 	_break_it()
 	_make_shaft()
 	_make_spots()
@@ -115,26 +115,17 @@ func _exit_tree() -> void:
 		_player.kill_plane_y = _plane_was
 
 
-## The top of the lowest and of the highest piece, metres (world).
-func heights() -> Vector2:
-	var out := Vector2(INF, -INF)
-	for s in _shifts:
-		out = Vector2(minf(out.x, s.y), maxf(out.y, s.y))
-	return out + Vector2.ONE * global_position.y
-
-
 func _heights() -> void:
 	if _wall == null:
 		return
-	var h := heights()
 	_wall.speed = fall_speed
 	_wall.radius = shaft
 	_wall.floor_y = global_position.y
-	_wall.full_to = h.y + walls_carry_to * 0.6
-	_wall.gone_at = h.y + walls_carry_to
+	_wall.full_to = global_position.y + walls_carry_to * 0.6
+	_wall.gone_at = global_position.y + walls_carry_to
 
 
-# ---------------------------------------------------------------- the pieces
+# ---------------------------------------------------------------- the piece
 
 ## The scars this fight left in the hall (FightArena.turn_into hands them over).
 func scar_lines() -> Array:
@@ -142,23 +133,32 @@ func scar_lines() -> Array:
 
 
 func _break_it() -> void:
-	plan(pieces, pieces + 2)
+	plan(PARTS, PARTS + 3)
 	_todo.clear()
+	_chunks_out()
 	slabs.sort_custom(func(a: Slab, b: Slab) -> bool: return _area(a.way) > _area(b.way))
-	while slabs.size() > pieces or slabs.size() > 3 and _area(slabs[-1].way) < least_room:
-		slabs.pop_back()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11 + slabs.size() * 17
 	for s in slabs:
 		var mid := _centre(s.way)
 		s.middle = Vector3(mid.x, -THICK * 0.5, mid.y)
-		_shifts.append(Vector3(mid.x, 0, mid.y) * (apart - 1.0) + Vector3.UP * rng.randf_range(-uneven, uneven))
 		_make(s)
 		s.mesh.visible = true
 		s.mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		s.body.position = _shifts[-1]
 		(s.body.get_child(0) as CollisionShape3D).disabled = false
 	_place()
+
+
+# The chunks missing from its edge: the parts furthest out, never two side by side.
+func _chunks_out() -> void:
+	var far := slabs.duplicate()
+	far.sort_custom(func(a: Slab, b: Slab) -> bool: return _centre(a.way).length() > _centre(b.way).length())
+	var out: Array[Slab] = []
+	for s: Slab in far:
+		if out.size() >= chunks_gone or _centre(s.way).length() < radius * 0.5:
+			break
+		if out.all(func(o: Slab) -> bool: return absf(_centre(o.way).angle_to(_centre(s.way))) > TAU / (chunks_gone + 2.0)):
+			out.append(s)
+	for s in out:
+		slabs.erase(s)
 
 
 # What's left of the floor: its middle, broken off all round.
@@ -166,13 +166,18 @@ func _outline() -> PackedVector2Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41 + scar_lines().size()
 	var out := PackedVector2Array()
-	for i in 10:
-		out.append(Vector2.from_angle((i + rng.randf_range(-0.3, 0.3)) * TAU / 10.0) * radius * rng.randf_range(0.82, 1.12))
+	for i in 14:
+		out.append(Vector2.from_angle((i + rng.randf_range(-0.3, 0.3)) * TAU / 14.0) * radius * rng.randf_range(0.88, 1.0))
 	out = Geometry2D.convex_hull(out)   # (its last point is its first again)
 	out.resize(out.size() - 1)
 	if Geometry2D.is_polygon_clockwise(out):
 		out.reverse()
 	return out
+
+
+# (There's no wall round it here: its outer edge is as ragged as the cracks.)
+func _ragged(p: Vector2) -> Vector2:
+	return p + Vector2(_noise.get_noise_2d(p.x * 4.0, p.y * 4.0), _noise.get_noise_2d(p.y * 4.0 + 50.0, p.x * 4.0 - 90.0)) * RAGGED * 2.0
 
 
 ## The middle of a shape by its area (the middle of its corners lies near the side with the most of them).
@@ -187,13 +192,13 @@ static func _centre(p: PackedVector2Array) -> Vector2:
 	return sum / all if absf(all) > 0.001 else _middle(p)
 
 
-## Where you stand on piece `i`: the middle of its top (world).
+## Where you stand on part `i` of it: the middle of its top (world).
 func top_of(i: int) -> Vector3:
-	return global_transform * (Vector3(slabs[i].middle.x, 0, slabs[i].middle.z) + _shifts[i])
+	return global_transform * Vector3(slabs[i].middle.x, 0, slabs[i].middle.z)
 
 
 func _make_spots() -> void:
-	var start := 0   # (a big one at the edge, and the boss on the wall there, a bit round it)
+	var start := 0   # (a big part at the edge, and the boss on the wall there, a bit round it)
 	for i in mini(slabs.size(), 4):
 		if _flat(i).length() > _flat(start).length():
 			start = i
@@ -222,15 +227,12 @@ func _spot(kind: ArenaSpot.Kind, at: Vector3, looks_at: Vector3) -> void:
 	s.global_transform = Transform3D(Basis.looking_at(way.normalized()), at + Vector3.UP * 0.02)
 
 
-# They give a little, each at its own pace: only what you see, what you stand on is still.
+# It gives a little, all of it as one: only what you see, what you stand on is still.
 func _place() -> void:
-	for i in slabs.size():
-		var s := slabs[i]
-		var t := _clock * (0.5 + 0.06 * (i % 5)) + i * 1.9
-		var about := global_transform * s.middle
-		var wide := maxf(sqrt(_area(s.way)) * 0.5, 1.0)
-		var b := Basis(Vector3.RIGHT, sin(t) * SWAYS / wide) * Basis(Vector3.BACK, cos(t * 0.83) * SWAYS / wide)
-		s.mesh.global_transform = Transform3D(b, about - b * about + global_basis * _shifts[i])
+	var t := _clock * 0.5
+	var b := Basis(Vector3.RIGHT, sin(t) * SWAYS / radius) * Basis(Vector3.BACK, cos(t * 0.83) * SWAYS / radius)
+	for s in slabs:
+		s.mesh.global_transform = Transform3D(b, global_position - b * global_position + Vector3.DOWN * s.sits / 0.16 * SUNK)
 
 
 # ---------------------------------------------------------------- the shaft and what goes by
@@ -373,7 +375,7 @@ func _cut_mesh(a: float, long: float, lean: float, look: Material) -> ArrayMesh:
 	return st.commit()
 
 
-# What falls with you: stones between the pieces, turning slowly; and the air.
+# What falls with you: stones round the piece, turning slowly; and the air.
 func _fill() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
@@ -385,7 +387,7 @@ func _fill() -> void:
 		if _stone_at.size() >= STONES:
 			break
 		var at := Vector3(0, rng.randf_range(-13.0, 9.0), 0) + Vector3(sqrt(rng.randf()) * (shaft - 3.0), 0, 0).rotated(Vector3.UP, rng.randf() * TAU)
-		if at.y > -3.5 and _over_a_piece(at):   # (not where you stand, jump and fight)
+		if at.y > -3.5 and _over_it(at):   # (not where you stand, jump and fight)
 			continue
 		_stone_at.append([at, Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.2, 1.1), rng.randf_range(0.15, 1.0) ** 2 * 1.9 + 0.12, rng.randf() * TAU])
 	mm.instance_count = _stone_at.size()
@@ -418,12 +420,8 @@ func _fill() -> void:
 	add_child(_air)
 
 
-func _over_a_piece(at: Vector3) -> bool:
-	for i in slabs.size():
-		var p := at - _shifts[i]
-		if _near(slabs[i], Vector2(p.x, p.z)) < 1.5:
-			return true
-	return false
+func _over_it(at: Vector3) -> bool:
+	return slabs.any(func(s: Slab) -> bool: return _near(s, Vector2(at.x, at.z)) < 1.5)
 
 
 # The light on the boss alone (its meshes are on one more layer, and only that one is lit).
@@ -473,17 +471,17 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var low := heights().x
+	var low := global_position.y
 	if _player != null and is_instance_valid(_player):
 		_hold_up(_player, low, delta)
 	if _arena == null:
 		return
-	for f in _arena.all_fighters():   # (it got pushed off: back up onto a piece)
+	for f in _arena.all_fighters():   # (it got pushed off: back up)
 		if is_instance_valid(f) and not f.health.is_dead and not f.leaping() and f.global_position.y < low - 5.0:
 			_back_up(f)
 
 
-# The draught under the pieces: the deeper, the slower you may fall, until you hang there. The walls take you back up.
+# The draught under the piece: the deeper, the slower you may fall, until you hang there. The walls take you back up.
 func _hold_up(p: Player, low: float, delta: float) -> void:
 	var under := low - caught_under - p.global_position.y
 	_caught_t -= delta
