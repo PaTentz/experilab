@@ -89,6 +89,7 @@ codex_answer = "parry it: it is open right there. Or dash as it glints. Then it 
 weight = 1.1
 min_range = 7
 max_range = 110
+needs_way = true
 leap_lead = 1
 leap_lead_up = 1
 leap_far = 90

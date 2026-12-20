@@ -84,6 +84,7 @@ track_tell = 1000
 answers = "slide"
 parry_down = 0.5
 max_range = 110
+needs_way = true
 leap_lead = 1
 leap_lead_up = 1
 leap_far = 90

@@ -10,6 +10,7 @@ const EDGE := 0.9           ## metres between two points of a broken edge
 const RAGGED := 0.45        ## how far an edge wanders off its line, metres
 const SMALLEST := 14.0      ## no piece smaller than this (square metres)
 const SCARS_MOST := 8       ## the newest scars it breaks along
+const OPENS := 0.993        ## a piece is this much of its place: the crack you see
 
 ## How far it is from the middle to the wall, metres.
 @export var radius := 32.0
@@ -47,7 +48,6 @@ var _pull := 24.0
 var _tumble := 1.0
 var _todo: Array[Slab] = []
 var _noise := FastNoiseLite.new()
-var _opens := 0.993                 # (a piece is this much of its place: the crack you see)
 
 
 ## The one of this arena, or null.
@@ -212,7 +212,7 @@ func _make(s: Slab) -> void:
 			line.append(_ragged(_same_way(a, b, float(k) / n)))
 	var mid := Vector2(s.middle.x, s.middle.z)
 	for i in line.size():
-		line[i] = mid + (line[i] - mid) * _opens
+		line[i] = mid + (line[i] - mid) * OPENS
 	var tris := Geometry2D.triangulate_polygon(line)
 	if tris.is_empty():   # (it crossed itself: plain, then)
 		line = s.way

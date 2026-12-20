@@ -8,7 +8,7 @@ var full_to := 1.0e6      ## up to this height (world, metres) it takes you alon
 var gone_at := 1.0e6      ## ...and from this height on not at all: you run on it like on any wall
 
 var radius := 0.0         ## it goes all the way round its middle, this far from it, metres (0: it's no round wall): a fighter can live on it (WallMover)
-var floor_y := 0.0        ## how high the ground in there is (world, metres)
+var floor_y := 0.0        ## how high you are in there (world, metres): a fighter that lives on it goes by this
 
 const LEAST := 0.5        ## slower than this (m/s) it's a wall like any other
 

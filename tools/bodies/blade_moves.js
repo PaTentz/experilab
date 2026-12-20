@@ -530,14 +530,14 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	shot('blade_cross', 'cross', 25, 10, 0, false, 36, 1.25, null, { shape: 1, draws: 0.9 });
 	shot('blade_wheel', 'wheel', 50, 12, 0, true, 34, 1.2, null, { shape: 2, draws: 1.1, radius: 0.4, level: true });
 	shot('blade_wide', 'wide cut', 50, 66, 0, true, 31, 1.0, null, { shape: 0, draws: 1.0, radius: 0.5, level: true });
-	// (the fall's own: they come at you wherever you are, over or under it)
-	shot('fall_cut', 'flying cut', 25, 6, 0, false, 48, 1.2);
+	// (the fall's own, each as fast as the hall's of its kind: user, 2026-12-20: "they should be identical to the phase 1's")
+	shot('fall_cut', 'flying cut', 25, 6, 0, false, 46, 1.2);
 	shot('fall_red', 'red flying cut', 25, 6, 0, true, 46, 1.2);
 	// (what it cuts one after another, each hanging there only for a blink: a red one and a pale one of each kind; a wheel is always red: "the circles should never be parriable")
 	for (const [bad, id, name] of [[false, 'fall_pale_', 'pale '], [true, 'fall_red_', 'red ']]) {
-		shot(id + 'cross', name + 'cross', 25, 10, 0, bad, 53, 1.25, null, { shape: 1, draws: 0.2 });
-		if (bad) shot(id + 'wheel', name + 'wheel', 25, 12, 0, bad, 53, 6.2, null, { shape: 2, draws: 0.2, radius: 0.4 });
-		shot(id + 'wide', name + 'wide cut', 25, 76, 0, bad, 53, 1.0, null, { shape: 0, draws: 0.2, radius: 0.5 });
+		shot(id + 'cross', name + 'cross', 25, 10, 0, bad, 36, 1.25, null, { shape: 1, draws: 0.2 });
+		if (bad) shot(id + 'wheel', name + 'wheel', 25, 12, 0, bad, 34, 6.2, null, { shape: 2, draws: 0.2, radius: 0.4 });
+		shot(id + 'wide', name + 'wide cut', 25, 76, 0, bad, 31, 1.0, null, { shape: 0, draws: 0.2, radius: 0.5 });
 	}
 	// (a run is all of one kind, red but for one, any of them: that one is pale)
 	for (const [id, red, pale, n, gap, up, more] of [['flurry', 'fall_red', 'fall_cut', 5, 0.45, 1.2, ['past_you = true', 'leans = 65.0']], ['crosses', 'fall_red_cross', 'fall_pale_cross', 4, 0.6, 1.25, []],
@@ -550,7 +550,7 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 // the hall's: the same moves, answers, settings. user, 2026-12-20: "HE SHOULD HAVE EVERYTHING HE HAS IN PHASE 2"
 {
 	const far = { max_range: 110, max_angle: 180, needs_sight: true, hyper_armour: true, track_tell: 900, followup_chance: 0 };
-	const comes = { max_range: 110, leap_lead: 1, leap_lead_up: 1, leap_far: 90, leap_follows: 120, leap_short: 1.8, track_strike: 700, leap_skid: 0, leap_bounce: 0, followup_chance: 1 };   // (off its wall at you, then off to another side)
+	const comes = { max_range: 110, needs_way: true, leap_lead: 1, leap_lead_up: 1, leap_far: 90, leap_follows: 120, leap_short: 1.8, track_strike: 700, leap_skid: 0, leap_bounce: 0, followup_chance: 1 };   // (off its wall at you, then off to another side)
 	const OFF = '. Then it is off to another side of the wall';
 	move('rush_off', { id: 'rush', label: 'rush', tell: 'it drops low and points the blade at you, and comes off its wall', answer: 'parry it: it is open right there. Or dash as it glints' + OFF, set: { weight: 1.1, min_range: 7, ...comes, max_angle: 180, needs_sight: true, hyper_armour: true, track_tell: 900, ...parry, cooldown: 9, after_miss: '&"behind"', after_miss_chance: 1, after_miss_times: 3 }, follow: ['away'], sound: [[...RING(560), { w: 'noise', d: 0.45, v: 0.3, attack: 0.3, smooth: 0.3 }], 1.2], swing: [WHOOSH(false), 1.5], hit: { damage: 30, push: 9 } });
 	move('dash_leap', { label: 'cut at your dash', tell: 'you dash: it drops low and is there as your dash ends', answer: 'parry it, or dash again another way' + OFF, set: { ...answer, answers: '"dash"', ...parry, min_range: 3.5, ...comes, needs_sight: true, after_miss: '&"behind"', after_miss_chance: 0.5, after_miss_times: 2 }, follow: ['away'], sound: [RING(640), 1.1], swing: [WHOOSH(false), 1.3], hit });

@@ -69,6 +69,27 @@ static func arc_clear(f: Fighter, space: PhysicsDirectSpaceState3D, from: Vector
 	return true
 
 
+const WAYS_ROUND: Array[float] = [0.5, 3.0, 6.0, -2.5]   ## arcs a leap through the open air tries, metres over the straight line: nearly straight, over what's in the way, under it
+
+## The arc that has room for its whole body from where it is (or `off` from there) to `to`, with nothing in the way; NAN = none.
+## Taking off (`now`) it takes the first its body really fits through.
+static func air_way(f: Fighter, to: Vector3, off := Vector3.ZERO, now := false) -> float:
+	var first := NAN
+	var from := f.global_position + off
+	var side := (to - from).cross(Vector3.UP).normalized() * 0.6
+	var space := f.get_world_3d().direct_space_state
+	for h in WAYS_ROUND:
+		if arc_clear(f, space, from, to, h, [Vector3.UP * 0.5, Vector3.UP * 1.2 + side, Vector3.UP * 1.2 - side, Vector3.UP * 2.0]):
+			if not now or body_fits(f, from, to, h):
+				return h
+			first = h if is_nan(first) else first
+	return first
+
+
+static func air_clear(f: Fighter, to: Vector3, off := Vector3.ZERO) -> bool:
+	return not is_nan(air_way(f, to, off))
+
+
 # ---------------------------------------------------------------- leaping at you
 
 const UPHILL := 1.0   ## landing this much higher (metres) than it stands: it looks for an arc over the edge
@@ -87,7 +108,11 @@ static func at_you(f: Fighter, time: float, height: float) -> void:
 	if f.def.turn_ease <= 0.0:
 		f.rotation.y = face
 	var h := leap_height(f, from, to, height) if to.y - from.y < UPHILL else over_the_edge(f, from, to, height)
-	f._leap = {"free": true, "from": from, "to": to, "t": 0.0, "time": t, "h": h if h >= 0.0 else 0.3, "face": face}
+	h = h if h >= 0.0 else 0.3
+	if f.move != null and f.move.through_air():
+		var round_it := air_way(f, to, Vector3.ZERO, true)
+		h = round_it if not is_nan(round_it) else h
+	f._leap = {"free": true, "from": from, "to": to, "t": 0.0, "time": t, "h": h, "face": face}
 
 
 ## Up to you on a ledge: the lowest arc from `height` up that brings its whole body over the edge

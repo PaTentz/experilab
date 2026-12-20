@@ -1703,6 +1703,15 @@ func _without_lines(no: Dictionary) -> Dictionary:
 	return out
 
 
+const WINDS_UP := 0.4   # (seconds until a leap takes off, about)
+
+# Nothing in the way of this move: floor all the way to you, or for a leap that comes after you, air.
+func _way_to_you(m: MoveDef) -> bool:
+	if m.through_air():
+		return FighterLeaps.air_clear(self, target.global_position) and (_mover == null or FighterLeaps.air_clear(self, target.global_position, _mover.runs_at(self) * WINDS_UP))   # (it may run on as it winds up)
+	return FighterGround.way_clear(self, _aim_of(m, _seconds(m, 0.0, acts_at(m.id))) if def.aims_ahead > 0.0 else Vector3.INF)
+
+
 func _blocked_before(patient: bool) -> Dictionary:
 	if target == null or not is_instance_valid(target):
 		return blocked
@@ -1711,7 +1720,7 @@ func _blocked_before(patient: bool) -> Dictionary:
 	var rise := target.global_position.y - global_position.y
 	var seen := moves.any(func(m: MoveDef) -> bool: return m != null and m.only_unseen) and FighterSenses.watched(self)
 	for m in moves:
-		if m != null and ((hidden and m.needs_sight) or (m.needs_way and not FighterGround.way_clear(self, _aim_of(m, _seconds(m, 0.0, acts_at(m.id))) if def.aims_ahead > 0.0 else Vector3.INF)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
+		if m != null and ((hidden and m.needs_sight) or (m.needs_way and not _way_to_you(m)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
 				or (patient and m.patience > 0.0 and _since_attack < m.patience * _patience_k)):
 			if is_same(out, blocked):
 				out = blocked.duplicate()
@@ -2390,6 +2399,11 @@ func drag(way: Vector3, metres: float) -> void:
 		_shove = way.normalized() * sqrt(2.0 * Fighter.shove_fade * metres)
 
 
+## Does something hold it up where it is (its mover: a wall it's on)?
+func mover_holds() -> bool:
+	return _mover != null and not _mover.airborne(self)
+
+
 ## In the air on a leap of its own?
 func leaping() -> bool:
 	return not _leap.is_empty() and not _leap.has("floor")
@@ -2541,8 +2555,12 @@ func runs_at() -> Vector3:
 ## over the straight line at the top. It aims where you'll be (MoveDef.leap_lead) and commits: it
 ## doesn't steer in the air. A wall on the way stops it. (FighterLeaps.)
 func leap_at_you(time: float, height := 1.2) -> void:
-	if target != null and is_instance_valid(target):
-		FighterLeaps.at_you(self, time, height)
+	if target == null or not is_instance_valid(target):
+		return
+	if move != null and move.through_air() and not FighterLeaps.air_clear(self, target.global_position):   # (you got behind something: it stays up there)
+		break_off.call_deferred()
+		return
+	FighterLeaps.at_you(self, time, height)
 
 
 func _leap_tick(delta: float) -> void:

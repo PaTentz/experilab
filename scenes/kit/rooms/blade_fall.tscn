@@ -17,6 +17,8 @@ size = Vector3(110, 260, 110)
 
 [node name="FallingFloor" type="Node3D" parent="."]
 script = ExtResource("3")
+radius = 13.5
+depth = 150.0
 floor_look = ExtResource("4")
 wall_look = ExtResource("5")
 body = ExtResource("6")

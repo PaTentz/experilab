@@ -2,24 +2,28 @@ class_name WallMover
 extends WalkMover
 ## A fighter that walks (WalkMover), and where its arena has a round wall that goes up (RisingWall with a radius; docs/boss_kit.md, 5q) lives on that: it runs round it, away from you when you
 ## get near, and does its moves from up there. Only its leaps take it off (to a PERCH: another place on the wall), and you: opened, or cut by
-## your blade up there, it drops onto the nearest LAND spot. Off that wall it only stands and falls.
+## your blade up there, it drops onto the nearest LAND spot. Off that wall it only stands and falls. It runs as high as you are (RisingWall.floor_y).
 
 const FROM_WALL := 0.75     ## its middle is this far from the wall, metres
 const HOLDS := 2.2          ## this near to its place at the wall it holds on
-const CLIMBS := 9.0         ## how fast it gets back to its height, metres a second
+const CLIMBS := 90.0        ## how soon it's at full speed up or down the wall, metres a second each second
 const FAR_OUT := 18.0       ## you're this far from the middle: you could be coming along the wall
 const STARTS := 34.0        ## how soon it's at full speed, metres a second each second
 const LEANS := 5.0          ## how fast it leans over, radians a second
 const WAVE := 11.0     ## (up and down once every 2 pi times this, metres along the wall)
 const UNDER := 4.0      ## (opened off the wall: ground this close under it, and it just lies down there)
 const DROPS := 24.0         ## knocked off it comes down about this fast, metres a second
+const DROPS_TO := 28.0      ## ...onto ground at most this far off, metres...
+const NOT_OVER := 2.0       ## ...and at most this much higher than it is
 
 @export_group("On the wall")
 ## It runs round the wall as fast as it would on a floor (its stats: Walk Speed, Keep Up With You). While it winds up and cuts it goes on at
 ## this share of that speed: that's when you catch it. 0 = it stops to cut, 1 = it never slows down.
 @export_range(0.0, 1.0, 0.05) var run_cutting := 0.75
-## How high over the ground it runs, metres.
+## How high over you it runs, metres (it goes by where you stand or hang, not by your jumps, and never higher than this over the highest ground).
 @export_range(0.0, 40.0, 0.5) var height := 7.0
+## You go up or down: it comes after you along the wall this fast at most, metres a second. Less = you can drop away from under it for a while.
+@export_range(5.0, 80.0, 1.0) var follows := 40.0
 ## It goes up and down by this much as it runs, metres.
 @export_range(0.0, 10.0, 0.1) var weaves := 1.5
 ## You're on the wall or near it, this close to it (metres along the wall): it runs away from you. 0 = it doesn't care where you are.
@@ -46,6 +50,7 @@ const DROPS := 24.0         ## knocked off it comes down about this fast, metres
 var on := false             ## it's on the wall now
 var way := 1.0              ## which way round: 1 = to its left as you see it from the middle... -1 = the other way
 var _fast := 0.0            # (metres a second along the wall, with its sign)
+var _climbs := 0.0          # (metres a second up the wall)
 var _went := 0.0
 var _darts := 0.0            # (a step aside: at least this fast, at once)
 var _turn_in := 3.0
@@ -84,6 +89,7 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 	if not on:
 		on = true
 		_fast = 0.0
+		_climbs = 0.0
 	_held_at = Engine.get_physics_frames()
 	if delta <= 0.0:
 		return
@@ -100,8 +106,9 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 		_fast = way * maxf(_darts, absf(_fast))
 	_went += absf(_fast) * delta
 	at += _fast * delta / _ring(w)
-	var up := move_toward(off.y, w.floor_y - w.global_position.y + height + sin(_went / WAVE) * weaves, CLIMBS * delta)
-	f.velocity = (Vector3(sin(at) * _ring(w), up, cos(at) * _ring(w)) - off) / delta
+	var to_go := w.floor_y - w.global_position.y + height + sin(_went / WAVE) * weaves - off.y
+	_climbs = move_toward(_climbs, clampf(to_go * 5.0, -follows, follows), CLIMBS * delta)
+	f.velocity = (Vector3(sin(at) * _ring(w), off.y + _climbs * delta, cos(at) * _ring(w)) - off) / delta
 
 
 func _cutting(who: Fighter) -> bool:
@@ -163,7 +170,7 @@ func settled(f: CharacterBody3D) -> bool:
 
 
 func distance(f: CharacterBody3D, to: Vector3) -> float:
-	return f.global_position.distance_to(to) if on else super.distance(f, to)
+	return f.global_position.distance_to(to) if on or wall_of(f as Fighter) != null else super.distance(f, to)   # (ground at every height in there: what's far under it is far)
 
 
 ## Running, it looks where it's going.
@@ -178,7 +185,7 @@ func runs_at(f: CharacterBody3D) -> Vector3:
 	if not on or _wall == null:
 		return Vector3.ZERO
 	var off := f.global_position - _wall.global_position
-	return Vector3(off.z, 0.0, -off.x).normalized() * _fast
+	return Vector3(off.z, 0.0, -off.x).normalized() * _fast + Vector3.UP * _climbs
 
 
 ## Your blade or your fist got to it up there: that takes it off the wall.
@@ -186,13 +193,15 @@ func comes_off(_f: CharacterBody3D, hit: HitInfo) -> bool:
 	return on and hit.has("melee")
 
 
-## Down from the wall (or out of the air, nothing under it) onto the nearest piece of ground: seconds until it lies there.
+## Down from the wall (or out of the air, nothing under it) onto the nearest piece of ground that isn't over it: seconds until it lies there. None
+## near: it hangs in the air where it is (FallingFloor).
 func knocked_off(f: CharacterBody3D) -> float:
 	var who := f as Fighter
 	if who.arena == null or wall_of(who) == null or not on and not FighterLeaps.level_hit(who, who.get_world_3d().direct_space_state, who.global_position + Vector3.UP, who.global_position + Vector3.DOWN * UNDER).is_empty():
 		return 0.0
 	on = false
-	var to := who.arena.pick_spot(ArenaSpot.Kind.LAND, who.global_position, "nearest", who)
+	var to := who.arena.pick_spot(ArenaSpot.Kind.LAND, who.global_position, "nearest", who, null, func(s: ArenaSpot) -> bool:
+		return s.global_position.y <= who.global_position.y + NOT_OVER and s.global_position.distance_to(who.global_position) <= DROPS_TO)
 	if to == null:
 		return 0.0
 	var t := clampf(who.global_position.distance_to(to.global_position) / DROPS, 0.5, 1.4)

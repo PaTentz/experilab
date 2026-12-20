@@ -39,6 +39,7 @@ extends Resource
 @export var max_rise := 0.0
 ## Only with floor all the way to you: no hole, no drop and no low wall between. For a charge. Off = it
 ## doesn't look where it's going.
+## A leap that comes after you (Leap Follows): no floor needed, but nothing in the air between it and you.
 @export var needs_way := false
 ## Only while you look somewhere else. On = it comes at you from where you can't see it.
 @export var only_unseen := false
@@ -244,5 +245,10 @@ func lab_readout() -> String:
 
 ## Does it attack (hits or shots)? An attack needs a ticket when others are attacking already
 ## (Fighters: the group rule); a step aside or a taunt doesn't.
+## A leap that comes after you, and only with nothing in the air between you (needs_way).
+func through_air() -> bool:
+	return needs_way and leap_follows > 0.0
+
+
 func is_attack() -> bool:
 	return not hits.is_empty() or not volleys.is_empty() or not stabs.is_empty()
