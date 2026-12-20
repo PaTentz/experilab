@@ -16,8 +16,7 @@ static var _look: AttackColors
 @export var only_dodge := Color(1.0, 0.02, 0.02)
 ## An attack you can parry: the glint on what's about to hit you, and its mark on the ring.
 @export var parry := Color(1.0, 1.0, 1.0)
-## Where a boss is that you can't see: its mark on the ring round the crosshair (ThreatRing), the same for every boss. Also the first boss's own
-## glow at rest (the nerves of its blade: BladeRig).
+## Where a boss is that you can't see: its mark on the ring round the crosshair (ThreatRing), the same for every boss.
 @export var boss := Color(0.68, 0.32, 1.0)
 ## You just got hit from there, on that ring (off unless you turn on its Got Hit Mark).
 @export var hit := Color(1.0, 0.86, 0.1)

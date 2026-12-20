@@ -3,7 +3,7 @@ render_mode cull_disabled, shadows_disabled, depth_draw_never;
 // A cut that stays in the wall of a boss's hall (WallCuts): a thin torn gap, and the pale, still light behind it. UV = metres to its side, metres
 // along it. UV2.x = how long it is (below 0: it has no ends), UV2.y = its own number.
 
-uniform vec3 colour : source_color = vec3(0.52, 0.38, 0.95);   // (WallCuts.LIGHT)
+uniform vec3 colour : source_color = vec3(0.86, 0.84, 0.96);   // (WallCuts.LIGHT)
 uniform float bright = 1.0;
 uniform float gap = 0.055;       // half as wide as it's open, metres
 instance uniform float shown = 1.0;

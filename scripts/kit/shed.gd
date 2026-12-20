@@ -6,8 +6,9 @@ extends Node3D
 ## You can move all the time and nothing can hurt you; it can't be hurt either (it's dead to everybody else). Only how it looks: its
 ## brain, its moves and where its blade goes are as they were.
 
-const MOTES := 48            ## the bits of light that run out of one cut
-const MOTE_TIME := 0.85      ## seconds one takes from its cut into the blade
+const STRANDS := 22          ## the streaks of light that run out of one cut
+const TAIL := 0.22           ## how long a streak is, as a share of its way
+const MOTE_TIME := 0.85      ## seconds one streak's head takes from its cut into the blade
 const FLOWS := 0.45          ## how much of the time it takes the light of one cut runs out of it
 const NEXT_CUT := 0.12       ## ...and the next cut starts this much of the time later
 
@@ -22,7 +23,7 @@ var _rig: Node               ## its body (BladeRig): what sheds and hangs
 var _room: Node              ## the place (FallingFloor): what goes dark
 var _pieces: Array = []      # [[when, its piece]] still to shed
 var _cuts: Array[Vector3] = []
-var _streams: Array[MultiMeshInstance3D] = []
+var _streams: Array[MeshInstance3D] = []
 var _bend: Array[Vector3] = []
 var _went_dark := false
 static var _dead := {}       # (a skin -> the same skin, dead: no light round its edge)
@@ -181,62 +182,107 @@ func _shed(piece: MeshInstance3D, many: int) -> void:
 		s.start(at, out * randf_range(0.6, 1.8) + Vector3.UP * randf_range(0.0, 1.2))
 
 
-# The bits of light, along their bent ways into the blade.
+# The light, along its bent ways into the blade: thin streaks of it that run out of the cut one after another, each a bright head with a
+# fading tail, quivering, faster the nearer they get (it's drawn in); under them a faint thread from the cut to the blade while it drains.
 func _flow() -> void:
 	if _streams.is_empty() or _rig == null:
 		return
 	var to: Vector3 = _rig.call("blade_middle")
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
 	var from := 0.3 * _k()
+	var c := WallCuts.LIGHT * 1.6   # (over 1: it blooms a little)
 	for i in _streams.size():
-		var mm := _streams[i].multimesh
+		var im := _streams[i].mesh as ImmediateMesh
+		im.clear_surfaces()
 		var starts := from + NEXT_CUT * def.takes * i
 		var a := _cuts[i]
 		var mid := (a + to) * 0.5 + _bend[i]
-		for j in MOTES:
-			var born := starts + FLOWS * def.takes * 0.9 * j / MOTES
+		var drain := clampf((_t - starts) / (FLOWS * def.takes), 0.0, 1.0)
+		var lines: Array = []
+		if drain > 0.0 and drain < 1.0:   # (the thread: a faint haze along the way while it drains)
+			lines.append([0.0, 1.0, 0.08 * sin(drain * PI) * (0.8 + 0.2 * sin(_t * 23.0 + i)), 2.5, -1, mid])
+		for j in STRANDS:
+			var born := starts + FLOWS * def.takes * 0.92 * j / STRANDS
 			var u := (_t - born) / MOTE_TIME
-			if u < 0.0 or u > 1.0:
-				mm.set_instance_transform(j, Transform3D(Basis.from_scale(Vector3.ZERO), a))
+			if u <= 0.0 or u > 1.0 + TAIL:
 				continue
-			var e := u * u   # (it goes faster the nearer it gets: it's drawn in)
-			var p := a.lerp(mid, e).lerp(mid.lerp(to, e), e)
-			var size := (0.55 + 0.25 * sin(j * 2.3)) * lerpf(1.0, 0.35, e) * def.flow_brightness
-			mm.set_instance_transform(j, Transform3D(Basis.from_scale(Vector3.ONE * size), p))
+			var flick := 0.75 + 0.25 * sin(_t * 37.0 + j * 1.7)
+			var own := Vector3(sin(j * 12.9 + i * 3.1), sin(j * 7.3 + i) * 0.6, cos(j * 4.7 + i * 2.3)) * (1.0 + 0.12 * a.distance_to(to))   # (each its own way: a braid that meets in the blade)
+			lines.append([clampf(u - TAIL, 0.0, 1.0), minf(u, 1.0), flick * def.flow_brightness * (1.0 - smoothstep(1.0, 1.0 + TAIL, u)), 0.8 + 0.4 * absf(sin(j * 5.1)), j, mid + own])   # (its head in the blade: the rest goes in after it)
+		if lines.is_empty():
+			continue
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		for l: Array in lines:
+			_line(im, cam, a, l[5], to, l[0], l[1], l[2], l[3], l[4], c)
+		im.surface_end()
 
 
-func _stream() -> MultiMeshInstance3D:
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE * 0.5
+# One streak along the way, from `u0` to `u1` of it (0 = the cut, 1 = the blade): its head bright, its tail fading.
+func _line(im: ImmediateMesh, cam: Camera3D, a: Vector3, mid: Vector3, to: Vector3, u0: float, u1: float, bright: float, wide: float, j: int, c: Color) -> void:
+	if u1 - u0 < 0.001:
+		return
+	var n := 14
+	var was_l := Vector3.ZERO
+	var was_r := Vector3.ZERO
+	var was_c := Color()
+	for k in n + 1:
+		var u := lerpf(u0, u1, float(k) / n)
+		var e := u * u
+		var p := _at(a, mid, to, e)
+		var ahead := _at(a, mid, to, minf(e + 0.02, 1.0)) - p if e < 0.99 else p - _at(a, mid, to, e - 0.02)
+		var view := cam.global_position - p
+		var side := ahead.cross(view)
+		if side.length() < 0.0001:
+			continue
+		side = side.normalized()
+		if j >= 0:   # (it quivers, less as it reaches the blade)
+			p += side * sin(_t * 19.0 + u * 21.0 + j * 2.9) * 0.35 * (1.0 - e) + ahead.normalized().cross(side) * cos(_t * 13.0 + u * 17.0 + j) * 0.2 * (1.0 - e)
+		var t := float(k) / n   # (0 = its tail, 1 = its head)
+		var w := clampf(0.05 + view.length() * 0.004, 0.05, 0.3) * wide * (lerpf(0.3, 1.0, t) if j >= 0 else 1.0) * lerpf(1.0, 0.55, e)
+		var crackle := 0.55 + 0.45 * sin(u * 60.0 - _t * 40.0 + j * 1.3) if j >= 0 else 1.0   # (it crackles along as it goes)
+		var col := Color(c.r, c.g, c.b, bright * (t * t * crackle if j >= 0 else 1.0) * smoothstep(1.5, 5.0, view.length()))   # (not in your face: it fades out near you)
+		var l := p + side * w
+		var r := p - side * w
+		if k > 0:
+			for v: Array in [[was_l, was_c, 0.0], [was_r, was_c, 1.0], [l, col, 0.0], [l, col, 0.0], [was_r, was_c, 1.0], [r, col, 1.0]]:
+				im.surface_set_color(v[1])
+				im.surface_set_uv(Vector2(0.5, v[2]))
+				im.surface_add_vertex(v[0])
+		was_l = l
+		was_r = r
+		was_c = col
+
+
+static func _at(a: Vector3, mid: Vector3, to: Vector3, e: float) -> Vector3:
+	return a.lerp(mid, e).lerp(mid.lerp(to, e), e)
+
+
+func _stream() -> MeshInstance3D:
 	var look := StandardMaterial3D.new()
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	look.billboard_keep_scale = true
-	look.no_depth_test = false
-	look.albedo_color = WallCuts.LIGHT * def.flow_brightness
-	var g := GradientTexture2D.new()
-	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(0.5, 0.0)
-	g.gradient = Gradient.new()
-	g.gradient.set_color(0, Color(1, 1, 1, 1))
-	g.gradient.set_color(1, Color(1, 1, 1, 0))
-	look.albedo_texture = g
-	q.material = look
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = q
-	mm.instance_count = MOTES
-	var n := MultiMeshInstance3D.new()
-	n.multimesh = mm
+	look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	look.vertex_color_use_as_albedo = true
+	var g := Gradient.new()   # (across it: a hot thin middle in a soft glow)
+	g.offsets = PackedFloat32Array([0.0, 0.32, 0.46, 0.5, 0.54, 0.68, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.7), Color(1, 1, 1, 1), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.18), Color(1, 1, 1, 0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill_to = Vector2(0, 1)
+	tex.width = 4
+	tex.height = 64
+	look.albedo_texture = tex
+	var n := MeshInstance3D.new()
+	n.mesh = ImmediateMesh.new()
+	n.material_override = look
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.custom_aabb = AABB(Vector3.ONE * -200.0, Vector3.ONE * 400.0)
 	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(n)
 	n.global_transform = Transform3D.IDENTITY
-	for j in MOTES:
-		mm.set_instance_transform(j, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 	return n
 
 

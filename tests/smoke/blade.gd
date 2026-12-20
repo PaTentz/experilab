@@ -2498,6 +2498,9 @@ func _dark_checks() -> void:
 					row["went dark at"][k] = snappedf(t, 0.01)
 			if i % 30 == 0:
 				row["glow"].append(snappedf(rig.steel.get_instance_shader_parameter(&"inner_light"), 0.01))
+			var drawn: Array = shed._streams.map(func(s) -> int: return s.mesh.get_surface_count())
+			row["streaks at once"] = maxi(row.get("streaks at once", 0), drawn.reduce(func(n: int, x: int) -> int: return n + x, 0))
+			row["streaks are lines"] = row.get("streaks are lines", true) and shed._streams.all(func(s) -> bool: return s.mesh is ImmediateMesh)
 			row["stood"] = row.get("stood", true) and ar.last_act and run.time == clock
 			row["strips"] = maxi(row["strips"], get_nodes_in_group("shed_strips").size())
 			var far := 0.0
@@ -2562,6 +2565,7 @@ func _dark_checks() -> void:
 	var a: Dictionary = out["plays"]
 	var o: Dictionary = out["off"]
 	var lit_before: bool = a["lit before"][0] > 0.0 and (a["lit before"][1] as Array).all(func(e: float) -> bool: return e > 0.0)
+	_check("the blade's phase 3: the light runs into the blade as streaks of light (not balls), from every cut", a.get("streaks are lines", false) and a.get("streaks at once", 0) == a["went dark at"].size(), [a.get("streaks at once"), a["went dark at"].size()])
 	_check("the blade's phase 3: at a third of its health, however hard the hit, it stands and sheds; nothing hurts either of you and your time stands",
 		a["left"] == 60.0 and a["shed"] and not a["hurt him"] and a["stood"] and absf(a["took"] - 4.0) < 0.1, a)
 	_check("the blade's phase 3: its hide falls off in strips that land near it and sink into the floor after a while; what was under it shows",
@@ -2737,7 +2741,7 @@ func _fall_cut_checks() -> void:
 		await _frames(200)
 		row["new one lit"] = w._shown.back().get_meta(&"drunk", 0.0) == 0.0
 		row["lit phase 3"] = snappedf(lit.call(), 0.01)
-	_check("the fall: his cuts that end in its wall mark it from phase 2 and light the room, as in the hall; the light in all its cuts is violet",
+	_check("the fall: his cuts that end in its wall mark it from phase 2 and light the room, as in the hall; the light in all its cuts is his (WallCuts.LIGHT)",
 		row["there"] and row["violet"] and row.get("cuts", 0) == 1 and row.get("lit phase 2", 0.0) > row.get("lit before", 0.0) + 0.5, row)
 	_check("...at the shed their light runs into him: dark lines, no light; his cuts in phase 3 light it again",
 		row.get("phase", 0) == 3 and row.get("drunk", 0.0) == 1.0 and row.get("still a line", false) and row.get("lit after shed", 9.0) < 0.2 \
@@ -2747,7 +2751,7 @@ func _fall_cut_checks() -> void:
 
 
 ## His colour is purple (the boss's on the ring), in every phase: the nerves of his blade at rest and the light round his body's edge; red only
-## while he winds up one you can only dodge. The hide he sheds has no light round its edge. The light in his cuts is violet, everywhere.
+## while he winds up one you can only dodge. The hide he sheds has no light round its edge. The light in his cuts is the same everywhere (WallCuts.LIGHT).
 func _purple_checks() -> void:
 	var look = load("res://scripts/kit/attack_colors.gd").LOOK
 	await _switch_mode(29, 1)
@@ -2777,9 +2781,9 @@ func _purple_checks() -> void:
 	var under = load("res://assets/materials/blade/under.tres")
 	var purple := func(m) -> bool:
 		var c: Color = m.get_shader_parameter(&"rim_colour")
-		return c.b > c.r and c.r > c.g and m.get_shader_parameter(&"rim") > 0.0
-	_check("his colour is purple: the nerves of his blade at rest are the boss's purple, red only while he winds up one you can only dodge; his body's edge glows purple",
-		close.call(rest, look.boss) and close.call(hot, look.only_dodge) and purple.call(skin) and purple.call(under), [rest, hot, skin.get_shader_parameter(&"rim_colour"), under.get_shader_parameter(&"rim_colour")])
+		return c.is_equal_approx(Color(rig.nerves_colour.r * 0.65, rig.nerves_colour.g * 0.65, rig.nerves_colour.b * 0.65)) and m.get_shader_parameter(&"rim") > 0.0
+	_check("his colour: the nerves of his blade glow at rest in his own colour, red only while he winds up one you can only dodge; his body's edge glows in it too",
+		close.call(rest, rig.nerves_colour) and rig.nerves_colour.r > 0.5 and rig.nerves_colour.g > 0.5 and close.call(hot, look.only_dodge) and purple.call(skin) and purple.call(under), [rest, hot, skin.get_shader_parameter(&"rim_colour"), under.get_shader_parameter(&"rim_colour")])
 	var dead = load("res://scripts/kit/shed.gd").dead_hide(skin)
 	_check("...the hide he sheds keeps his skin but has no light round its edge", dead != skin and dead.get_shader_parameter(&"rim") == 0.0 and dead.get_shader_parameter(&"meat") == skin.get_shader_parameter(&"meat"), dead.get_shader_parameter(&"rim"))
 	var W = load("res://scripts/kit/wall_cuts.gd")
@@ -2787,7 +2791,7 @@ func _purple_checks() -> void:
 	var hall: Array = w.lamps().map(func(l) -> bool: return l.light_color.is_equal_approx(W.LIGHT)) if w != null else []
 	var WI = load("res://scripts/kit/way_in.gd")
 	hall.append(WI._hole_look != null and WI._hole_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT) and WI._shaft_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT))
-	_check("...the light in his cuts in the hall is violet (the cuts, the light in the air, the hall's lamps, the hole he cuts to come in)", hall.size() >= 5 and hall.all(func(x: bool) -> bool: return x) \
+	_check("...the light in his cuts in the hall is his (the cuts, the light in the air, the hall's lamps, the hole he cuts to come in)", hall.size() >= 5 and hall.all(func(x: bool) -> bool: return x) \
 		and W._line_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT) and W._air_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT), hall)
 	player.invulnerable = false
 	await _mode_back()

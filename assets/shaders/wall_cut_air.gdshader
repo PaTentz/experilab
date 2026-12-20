@@ -3,7 +3,7 @@ shader_type spatial;
 // along the cut, how far in it is (0..1). UV2.x = how long the cut is (below 0: it has no ends).
 render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
 
-uniform vec3 colour : source_color = vec3(0.52, 0.38, 0.95);   // (WallCuts.LIGHT)
+uniform vec3 colour : source_color = vec3(0.86, 0.84, 0.96);   // (WallCuts.LIGHT)
 uniform float power = 0.12;
 instance uniform float shown = 1.0;
 instance uniform float drunk = 0.0;   // its light ran out (into the boss, phase 3)

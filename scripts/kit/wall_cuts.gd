@@ -14,7 +14,7 @@ const AFTER_BURNING := 2.0  ## ...and where a burning line is, that goes first (
 const LOWEST := 0.3
 const ITS_LAYER := 1 << 12  ## the visual layer of the light on the boss alone
 const FULL := 2.5           ## about this many cuts by a lamp and it's nearly as bright as it gets
-const LIGHT := Color(0.52, 0.38, 0.95)   ## the light in his cuts (2026-12-21): violet, deeper and dimmer than his own purple (AttackColors.boss), so he's the brightest purple there
+const LIGHT := Color(0.86, 0.84, 0.96)   ## the light in his cuts (2026-12-21, the user: "lets try c"): nearly white, a hint of violet
 
 ## Off = his cuts leave nothing in the wall, and the hall stays as dark as it is.
 @export var on := true:

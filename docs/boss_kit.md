@@ -607,13 +607,16 @@ User: "the phase 3 should be in the same room of phase 2. he sheds his skins ...
   the shoulder, the feet under the hips, each a weight that swings and drags on the floor (Dead Body Swing). It doesn't step (no step sounds), its head hangs, its left hand holds nothing.
   The chest is 0.7 m from where hits land on average, up to about 2 m in a big swing (in phase 2: within 0.3 m).
 - **The blade's glow** at rest: Nerves In Phase 3 (0.3; Nerves is 0.12, Nerves Hot 5).
-- **His colour is purple, the light in his cuts violet** (2026-12-21, the user: "Build all three"): the nerves of his blade glow at rest in the
-  boss's purple (`AttackColors.boss`, `BladeRig._burn`: `inner_now` of worn_metal.gdshader), turning red only as they heat up for a swing you can
-  only dodge; the light round the edge of his skin and of his raw body (`rim_colour` in flesh.gdshader, blade.tres and under.tres) is purple.
-  Red on him means only "dodge". The hide he sheds has no light round its edge (`Shed.dead_hide`), as the bodies hung in the wall (worn.tres).
-  All the light in his cuts is violet (`WallCuts.LIGHT`, deeper and dimmer than his purple): the hall's cuts, their light in the air and the
-  hall's lamps, the fall's three cuts and their lamps, his cuts in the fall, the stream into him at the shed. Pale still: the light from above,
-  the light on him alone. The hole he cuts to come in (WayIn) too, since 2026-12-21 ("yes violet too"). Test `bladepurple`.
+- **His colour, and the light in his cuts** (2026-12-21, the user: "Build all three", then "lets try c": nearly white, a hint of violet; the
+  first purple was "TOO purply"): the nerves of his blade glow at rest in his colour (`BladeRig.nerves_colour`, Lab: Nerves Colour;
+  `inner_now` of worn_metal.gdshader), turning red only as they heat up for a swing you can only dodge; the light round the edge of his skin
+  and of his raw body (`rim_colour` in flesh.gdshader, blade.tres and under.tres) is the same, dimmer. Red on him means only "dodge". His mark
+  on the ring stays the boss's purple. The hide he sheds has no light round its edge (`Shed.dead_hide`), as the bodies hung in the wall.
+  All the light in his cuts is one colour (`WallCuts.LIGHT`): the hall's cuts, their light in the air and the hall's lamps, the hole he cuts
+  to come in (WayIn), the fall's three cuts and their lamps, his cuts in the fall, the light that runs into him at the shed. Pale still: the
+  light from above, the light on him alone. At the shed the light runs in as streaks (the user: "its energy, not ping pong ballls"): from
+  each cut a braid of thin streaks, each a bright head with a fading tail on its own bent way, quivering and crackling, drawn in faster
+  as they near the blade, over a faint haze along the way; they fade out near you. Tests `bladepurple`, `bladedark`.
 - **His cuts in the fall's wall** (2026-12-21, the user: "YES OF COURSE, WHY WOULD THEY NOT!?"): from phase 2 on, its flying cuts that end in the shaft wall
   mark it and light the room, as in the hall. At the shed their light runs into him with the rest (`WallCuts.drink`: dark lines, no light, the cut and
   its light in the air); his cuts in phase 3 light it again. Test `fallcuts`.

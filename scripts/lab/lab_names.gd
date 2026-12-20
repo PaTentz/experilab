@@ -1068,6 +1068,7 @@ const NAMES := {
 	},
 	"body": {
 		"nerves_drunk": "Nerves In Phase 3",
+		"nerves_colour": "Nerves Colour",
 		"dead_swing": "Dead Body Swing",
 		"stride": "Step Length",
 		"stride_per_speed": "Extra Step Length With Speed",
