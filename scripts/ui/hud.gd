@@ -449,7 +449,13 @@ func _new_streak(way: Vector3) -> Dictionary:
 	var across := Vector2(way.x, way.y).length()   # 0 = straight ahead or back, 1 = sideways, up or down
 	# Where its inner end sits: the empty middle is an oval shaped like the screen (a round one would leave no room over
 	# and under you), and they start at different distances outside it, or you'd see the oval.
-	var place := dirv * maxf(lerpf(speed_lines_clear_center, 1.0, randf() * STREAK_SPREAD) / (dirv / half).length(), edge * 0.05)
+	var oval := speed_lines_clear_center / (dirv / half).length()
+	var border := minf(half.x / maxf(absf(dirv.x), 0.001), half.y / maxf(absf(dirv.y), 0.001))
+	# (a flat one over or under you stays at its height, so those lie all the way out to the edge of the screen, or it would be
+	# empty there; falling, the same at your sides)
+	var flat := absf(dirv.cross(Vector2(way.x, way.y)))   # 1 = it passes right over, under or beside you
+	var from := pow(randf(), lerpf(1.0, 0.55, flat)) * lerpf(STREAK_SPREAD, 1.0, flat)   # (leaning to the edge, or the last strip stays thin)
+	var place := dirv * maxf(lerpf(oval, border, from), edge * 0.05)
 	var focal := half.y / tan(deg_to_rad(player.camera.fov if player != null else 75.0) * 0.5)
 	var go := place / focal * way.z - Vector2(way.x, way.y)
 	go = go.normalized() if go.length() > 0.001 else dirv

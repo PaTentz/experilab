@@ -1122,6 +1122,22 @@ func _speed_lines_way_checks(hud: Control, lab: Node, player: Node) -> void:
 	_check("speed lines: none ever comes into the empty middle, any way you go, short or long (Clear Center, described)", closest.keys().all(func(f: float) -> bool: return closest[f] >= f - 0.005)
 		and closest[0.3] < 0.4 and lab.knob_doc("HUD", "speed_lines_clear_center") != "", closest)
 	_check("speed lines: longer = the end near the middle stays, the outer one goes further out", grows)
+	# Going sideways they fill the strips along the top and bottom too, falling the ones at your sides (they were empty there).
+	var strips := {}
+	for free: float in [0.3, 0.55]:
+		lab.set_value("HUD", "speed_lines_clear_center", free)
+		for seen: Vector3 in [Vector3.RIGHT, Vector3.DOWN]:
+			var got := [0, 0, 0, 0]   # (one side's inner and outer half of the last 30%, then the other side's)
+			for n in 40:
+				for s: Dictionary in made.call(seen):
+					var at: Vector2 = hud.streak_ends(s)[0] / hud.size * 2.0
+					var out: float = at.y if seen == Vector3.RIGHT else at.x
+					if absf(out) >= 0.7 and absf(out) < 1.0:
+						got[(0 if out < 0.0 else 2) + (0 if absf(out) < 0.85 else 1)] += 1
+			strips[[free, seen]] = got
+	lab.set_value("HUD", "speed_lines_clear_center", null)
+	_check("speed lines: sideways they reach the top and bottom edges too, falling the left and right ones",
+		strips.size() == 4 and strips.values().all(func(g: Array) -> bool: return g.min() >= 5), strips)
 	# A sudden turn: the way follows, gliding.
 	made.call(Vector3.RIGHT)
 	player.velocity = view * Vector3.LEFT * 40.0
