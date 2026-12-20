@@ -2586,6 +2586,8 @@ func _dark_checks() -> void:
 	# none hang: it's a hole, only blackness above.
 	var hung := []
 	var room: Node = load("res://scenes/kit/arenas/blade_arena.tscn").instantiate()
+	var heights: Array = room.find_children("*", "Marker3D", true, false).filter(func(m) -> bool: return m.get_parent() is HangingBodies).map(func(m) -> float: return m.position.y)
+	_check("the hall: bodies hang at many heights (low ones too)", heights.size() >= 12 and heights.max() - heights.min() > 12.0, [heights.size(), heights.min(), heights.max()])
 	for h in room.find_children("*", "HangingBodies", true, false):
 		var look = h.body.surface_get_material(0)
 		hung.append([look.get_shader_parameter("rim"), look.get_shader_parameter("meat") == load("res://assets/materials/blade/blade.tres").get_shader_parameter("meat")])
