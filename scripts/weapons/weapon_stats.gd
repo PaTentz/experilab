@@ -42,7 +42,7 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var still_settle_time := 0.35   ## seconds of standing still before that full steadiness is reached (it builds up; moving loses it fast). Less: stop-and-shoot works sooner
 
 @export_group("Crosshair")
-@export_enum("cross", "circle", "dot") var crosshair := 0   ## crosshair style. cross: the gap shows the spread. circle: shows the cone (shotguns). dot: tiny, for precise guns
+@export_enum("cross", "circle", "dot", "small cross:4") var crosshair := 0   ## crosshair style. cross: the gap shows the spread. circle: shows the cone (shotguns). dot: tiny, for precise guns. small cross: a tiny plus, a faint ring shows the spread
 
 @export_group("Recoil")
 @export var recoil_climb := 0.012       ## how far the view kicks up with each shot

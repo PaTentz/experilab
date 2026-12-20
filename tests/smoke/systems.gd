@@ -410,6 +410,18 @@ func _sound_lab_checks() -> void:
 		lab.set_value("HUD", p, null)
 	_check("crosshair: the dot's size, width and height, every crosshair's dark edge and the cross and circle's size are settings (HUD & screen > Crosshair); the dot's spread ring shows once the spread is wider than the dot (4 px with a 1.4 dot: it used to hide under 6; 3.5 px with a thin edge)",
 		dot_ok and is_equal_approx(hud_d.crosshair_dot_size, 2.2), [hud_d.crosshair_dot_size, lab.path_of("HUD", "Crosshair look")])
+	# The small cross: every gun can pick it, its spread ring waits till the spread is past its ends.
+	var picks := []
+	for sec: String in ["Pistol", "Assault rifle", "Shotgun", "Sniper"]:
+		var pairs: Array = lab._enum_pairs(lab._prop_info(sec, "crosshair"))
+		picks.append(pairs.any(func(p: Array) -> bool: return p[0] == "small cross" and p[1] == 4))
+	var tiny: Array = [hud_d.dot_ring_shows(5.6, 4), hud_d.dot_ring_shows(5.8, 4)]
+	lab.set_value("HUD", "small_cross_size", 6.0)
+	tiny.append(hud_d.dot_ring_shows(5.8, 4))
+	lab.set_value("HUD", "small_cross_size", null)
+	var told := ["small_cross_size", "small_cross_thickness", "small_cross_gap"].all(func(p: String) -> bool: return lab.knob_doc("HUD", p) != "")
+	_check("crosshair: the small cross is a choice for every gun, its size, thickness and gap are settings, and its spread ring shows past its ends",
+		picks == [true, true, true, true] and tiny == [false, true, false] and told, [picks, tiny, told])
 	lab.set_value("Sound", "shot_vol", 0.0)
 	_check("sound tab: muting one sound", is_equal_approx(float(sfx._sound_vol.get("shot", 1.0)), 0.0))
 	lab.set_value("Sound", "shot_vol", null)

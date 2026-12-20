@@ -271,6 +271,7 @@ const GROUP_NAMES := {
 	"Sword/Lunge": "Pull toward enemies",
 	"Sword/Slash step": "Step forward on every slash",
 	"Sword/Look": "Colors, trail and sparks",
+	"Sword/Crosshair": "Crosshair",
 	"Sword/Moves": "Special cuts (dash, plunge, slide, hook)",
 	"Sword/Cuts": "Angles and width of the cuts",
 	"Sword/Motion": "Camera and carry pose",

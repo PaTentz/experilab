@@ -705,6 +705,8 @@ func _sword_checks(player) -> void:
 	_check("sword crosshair: its file says its own, the sword draws it and its guard meter, the hook its ring, the gun nothing (the HUD asks whoever is held)",
 		hud == null or (hud.crosshair_style() == 3 and drew.has(&"crosshair:sword") and drew.has(&"sword") and drew.has(&"grapple") and not drew.has(&"gun")),
 		[hud.crosshair_style() if hud else -1, drew])
+	if hud != null:
+		await _sword_crosshair_checks(player, sw, hud)
 	var mid: float = sw.power_at((sw.st.max_mult_speed + sw.st.top_mult_speed) * 0.5)
 	_check("momentum: still / run / dash speed / climbing slower to top speed / no further", is_equal_approx(sw.power_at(0.0), sw.st.still_mult) \
 		and is_equal_approx(sw.power_at(player.run_speed), 1.0) and is_equal_approx(sw.power_at(sw.st.max_mult_speed), sw.st.max_mult) \
@@ -1084,6 +1086,45 @@ func _sword_checks(player) -> void:
 		proj.queue_free()
 	player.respawn()
 	await _frames(5)
+
+
+## Its crosshair: the small cross, no curves; the curves come with their switch, each setting
+## changes only its own thing, and they open up with your speed's damage.
+func _sword_crosshair_checks(player, sw, hud) -> void:
+	var lab: Node = root.get_node("Lab")
+	var sword: Object = sw.st
+	var fresh: bool = sword.crosshair == 4 and not sword.curves
+	var needs: Dictionary = sword.lab_needs()
+	var mine := []
+	for p: Dictionary in sword.get_property_list():
+		if String(p.name).begins_with("curves_"):
+			mine.append(p.name)
+	var hidden: bool = mine.size() == 8 and mine.all(func(p: String) -> bool: return needs.get(p) == {curves = [true]} and lab.knob_doc("Sword", p) != "")
+	lab.set_value("Sword", "curves", true)
+	var was_v: Vector3 = player.velocity
+	var at := func(s: float) -> Dictionary:
+		sw._peak = 0.0
+		player.velocity = Vector3(s, 0, 0)
+		return sw.curves_now()
+	var slow: Dictionary = at.call(0.0)
+	var dash: Dictionary = at.call(sword.max_mult_speed)
+	var top: Dictionary = at.call(sword.top_mult_speed)
+	var opens: bool = is_equal_approx(slow.radius, 13.0) and is_equal_approx(slow.width, 2.0) and dash.radius > slow.radius + 3.0 \
+		and is_equal_approx(top.radius, 24.0) and is_equal_approx(top.width, 4.5)
+	var only := []
+	for c: Array in [["curves_distance", 30.0, "radius"], ["curves_spread", 0.0, "radius"], ["curves_length", 40.0, "span"], ["curves_thickness", 5.0, "width"], ["curves_thicker", 0.0, "width"], ["curves_turn", 90.0, "turn"]]:
+		lab.set_value("Sword", c[0], c[1])
+		var now: Dictionary = at.call(sword.top_mult_speed)
+		for k: String in top:
+			if is_equal_approx(now[k], top[k]) == (k == c[2]):
+				only.append([c[0], k, top[k], now[k]])
+		lab.set_value("Sword", c[0], null)
+	player.velocity = was_v
+	sw._peak = 0.0
+	await process_frame   # (drawn once with them on)
+	lab.set_value("Sword", "curves", null)
+	_check("sword crosshair: the small cross and no curves; their switch brings them, they open and thicken with your speed's damage, each setting changes one thing, and shows only with the switch on",
+		fresh and hidden and opens and only.is_empty() and not sword.curves, [fresh, hidden, mine.size(), opens, slow, dash, top, only])
 
 
 # Swing Style lines (the default): each cut one clean arc, edge first, crossing the crosshair along

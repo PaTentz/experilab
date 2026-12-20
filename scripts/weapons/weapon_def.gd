@@ -49,8 +49,8 @@ enum Kind { GUN, BLADE, SWUNG }
 ## Its crosshair (sized by its live spread). "From its gun stats": each gun's own crosshair knob
 ## in its Lab section. Cross: the gap shows the spread. Circle: the cone (shotguns). Dot: tiny,
 ## for precise guns. Its own: its handler draws it (WeaponHandler.draw_crosshair: the sword's
-## arcs, heating up with your speed); a handler without one shows the cross.
-@export_enum("From its gun stats:-1", "Cross:0", "Circle:1", "Dot:2", "Its own:3") var crosshair := -1
+## curves); a handler without one shows the cross. Small cross: a tiny plus.
+@export_enum("From its gun stats:-1", "Cross:0", "Circle:1", "Dot:2", "Its own:3", "Small cross:4") var crosshair := -1
 ## Controller aim help for it: 1 = normal, 0 = none. Below 0 = from its gun stats (each gun's own
 ## aim_assist knob in its Lab section).
 @export_range(-1.0, 2.0, 0.05) var aim_assist := -1.0

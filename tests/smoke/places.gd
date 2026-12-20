@@ -1775,7 +1775,7 @@ func _hud_panel_checks() -> void:
 		var kept_r: float = hud.ring_r()
 		hud.ring_space_from_spread = 0.0
 		radii.append([w, st, snappedf(sp, 0.1), snappedf(free_r, 0.1), snappedf(kept_r, 0.1)])
-		if free_r != 3.0 or kept_r < 3.0 or (st in [1, 2] and kept_r < sp + 12.0):
+		if free_r != 3.0 or kept_r < 3.0 or (st in [1, 2, 4] and kept_r < sp + 12.0):
 			clear = false
 	hud.ring_radius = radius_was
 	player.arsenal.switch_to(held_was)

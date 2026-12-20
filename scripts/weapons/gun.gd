@@ -1390,13 +1390,14 @@ func _bind_sounds() -> void:
 ## Over the crosshair: a charge fills a cyan arc clockwise from the top (full = a solid ring);
 ## working the bolt fills a thin arc (gone = ready to fire).
 func draw_over_crosshair(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, style: int, cone: float) -> void:
+	var tiny := style == 2 or style == 4   # (the dot, the small cross)
 	if charging:
-		var rr := maxf(cone, 6.0) + (16.0 if style != 2 else 6.0)
+		var rr := maxf(cone, 6.0) + (6.0 if tiny else 16.0)
 		var cyan := hud.charge_color
 		cv.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, outline, 5.0)
 		cv.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, cyan if charge < 1.0 else Color.WHITE, 2.5)
 	if second_charging:   # (right mouse charging: the same arc, in the HUD's charge colour)
-		var rr2 := maxf(cone, 6.0) + (16.0 if style != 2 else 6.0)
+		var rr2 := maxf(cone, 6.0) + (6.0 if tiny else 16.0)
 		cv.draw_arc(c, rr2, -PI * 0.5, -PI * 0.5 + TAU * second_charge, 48, outline, 5.0)
 		cv.draw_arc(c, rr2, -PI * 0.5, -PI * 0.5 + TAU * second_charge, 48, hud.charge_color if second_charge < 1.0 else Color.WHITE, 2.5)
 	_draw_heat(hud, cv, c, outline)
@@ -1406,7 +1407,7 @@ func draw_over_crosshair(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, s
 		cv.draw_arc(c, sr, -PI * 0.5, -PI * 0.5 + TAU * rested, 40, Color(1.0, 1.0, 1.0, 0.45), 1.5)
 	var bolt := bolt_progress()
 	if bolt >= 0.0:
-		var br := 9.0 if style == 2 else maxf(cone, 6.0) + 10.0
+		var br := 9.0 if tiny else maxf(cone, 6.0) + 10.0
 		cv.draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, outline, 4.0)
 		cv.draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, Color(1.0, 0.85, 0.6, 0.85), 1.8)
 

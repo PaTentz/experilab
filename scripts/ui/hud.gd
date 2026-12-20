@@ -31,12 +31,15 @@ extends Control
 @export_range(0.0, 20.0, 0.5) var dash_box_gap := 4.0
 
 @export_group("Crosshair look")
-@export var crosshair_color := Color(1.0, 1.0, 1.0, 0.95)        ## the crosshair's colour, for every weapon (the sword's arcs start from it and heat up with your speed)
+@export var crosshair_color := Color(1.0, 1.0, 1.0, 0.95)        ## the crosshair's colour, for every weapon (the curves the sword can have start from it)
 @export_range(0.0, 1.0, 0.05) var crosshair_opacity := 1.0   ## how solid the crosshair and its dark edge are: 1 = solid, 0 = gone
 @export var crosshair_edge_color := Color(0.1, 0.05, 0.2, 0.8)   ## the dark edge round the crosshair, the hit marker, the rings and the words under it. More solid = reads better on bright walls
 @export_range(0.5, 4.0, 0.1) var crosshair_dot_size := 2.2   ## how big the dot crosshair is, for every gun that uses the dot (the white, its radius in pixels). Less = a smaller, sharper dot; more = easier to see
 @export_range(0.2, 4.0, 0.05) var crosshair_dot_width := 1.0   ## the dot's width, times its size: 1 = round, 2 = twice as wide (a dash), 0.5 = half as wide
 @export_range(0.2, 4.0, 0.05) var crosshair_dot_height := 1.0   ## the dot's height, times its size: 1 = round, 2 = twice as tall, 0.5 = half as tall (a flat line)
+@export_range(1.0, 20.0, 0.5) var small_cross_size := 3.5   ## the small cross: how long each of its four lines is, from the middle, in pixels. Less = tinier
+@export_range(0.5, 6.0, 0.25) var small_cross_thickness := 1.5   ## the small cross: how thick its lines are, in pixels
+@export_range(0.0, 15.0, 0.5) var small_cross_gap := 0.0   ## the small cross: the empty space in its middle, in pixels. 0 = a full plus, more = four separate lines
 @export_range(0.0, 3.0, 0.1) var crosshair_edge := 1.0   ## how thick the dark edge round every crosshair is, in pixels on each side of its lines (round the dots a little more, x1.3). Less = more of it is white (0 = no edge, hard to see on bright walls); more = a heavier outline
 @export_range(0.3, 3.0, 0.05) var crosshair_size := 1.0   ## how big the cross and the circle crosshairs are: the length and thickness of their lines and the circle's middle dot (the gap and the circle still show the real spread). Less = smaller and finer; more = bigger and bolder
 
@@ -580,13 +583,11 @@ func _draw() -> void:
 				draw_line(c + d * (cone - 4.0 * k), c + d * (cone + 7.0 * k), white, 2.0 * k)
 			UiStyle.dot(self, c, 1.8 * k + 1.3 * e, rim)
 			UiStyle.dot(self, c, 1.8 * k, white)
-		elif style == 3 and held != null and held.draw_crosshair(self, c, rim):   # its own (the sword: reach arcs that heat up with your speed)
+		elif style == 3 and held != null and held.draw_crosshair(self, c, rim):   # its own (the sword)
 			drawers.append(StringName("crosshair:" + String(held.event_id)))
-		elif style == 2:   # dot: precise guns; a faint ring shows when the spread opens up
-			var dot_r := Vector2(crosshair_dot_width, crosshair_dot_height) * crosshair_dot_size
-			UiStyle.oval(self, c, dot_r + Vector2.ONE * 1.3 * crosshair_edge, rim)
-			UiStyle.oval(self, c, dot_r, white)
-			if dot_ring_shows(cone):
+		elif style == 2 or style == 4:   # dot, small cross: precise guns; a faint ring shows when the spread opens up
+			draw_mark(c, style, rim, white)
+			if dot_ring_shows(cone, style):
 				draw_arc(c, cone, 0.0, TAU, 48, Color(white, 0.37 * white.a), 1.5)
 		else:   # cross: the gap between the lines is the spread (2 px minimum, so the centre stays visible)
 			var k := crosshair_size
@@ -850,9 +851,40 @@ func holdover_px(dist: float) -> float:
 ## Pixels from the centre to the edge of the live spread: every bullet lands inside.
 ## From the gun's real spread and the camera's real field of view, so stance, Lab
 ## spread, aiming and the Settings field of view all keep it honest. 0 = crosshairs off.
-## The dot's faint spread ring shows as soon as the spread is wider than the dot (it used to wait for 6 px,
-## so the AR's whole spread hid under the dot).
-func dot_ring_shows(cone: float) -> bool:
+## The dot (2) or the small cross (4), with its dark edge: for the guns that use one, and the sword.
+func draw_mark(c: Vector2, style: int, rim: Color, col: Color) -> void:
+	if style == 4:
+		var w := small_cross_thickness * 0.5
+		var to := small_cross_gap + small_cross_size
+		if crosshair_edge > 0.0:
+			_plus(c, w + crosshair_edge, small_cross_gap - crosshair_edge, to + crosshair_edge, rim)
+		_plus(c, w, small_cross_gap, to, col)
+		return
+	var dot_r := Vector2(crosshair_dot_width, crosshair_dot_height) * crosshair_dot_size
+	UiStyle.oval(self, c, dot_r + Vector2.ONE * 1.3 * crosshair_edge, rim)
+	UiStyle.oval(self, c, dot_r, col)
+
+
+## A plus of four bars, each `w` to either side of its line, running from `from` to `to` pixels out;
+## no part is drawn twice, so a see-through colour stays even.
+func _plus(c: Vector2, w: float, from: float, to: float, col: Color) -> void:
+	if from <= 0.0:
+		draw_rect(Rect2(c - Vector2(w, w), Vector2(w, w) * 2.0), col)
+	from = maxf(from, w)   # (the bars start past the middle square, drawn or not)
+	if to <= from:
+		return
+	var n := to - from
+	draw_rect(Rect2(c + Vector2(from, -w), Vector2(n, w * 2.0)), col)
+	draw_rect(Rect2(c + Vector2(-to, -w), Vector2(n, w * 2.0)), col)
+	draw_rect(Rect2(c + Vector2(-w, from), Vector2(w * 2.0, n)), col)
+	draw_rect(Rect2(c + Vector2(-w, -to), Vector2(w * 2.0, n)), col)
+
+
+## The faint spread ring of the dot (and the small cross: style 4) shows as soon as the spread is wider than
+## the mark (it used to wait for 6 px, so the AR's whole spread hid under the dot).
+func dot_ring_shows(cone: float, style := 2) -> bool:
+	if style == 4:
+		return cone > small_cross_gap + small_cross_size + crosshair_edge + 1.2
 	return cone > crosshair_dot_size * maxf(crosshair_dot_width, crosshair_dot_height) + 1.3 * crosshair_edge + 1.2
 
 
@@ -1250,7 +1282,7 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 ## weapon's spread circle by that much (its inner edge clear of the spread).
 func ring_r() -> float:
 	var r := ring_radius
-	if ring_space_from_spread > 0.0 and crosshair and crosshair_style() in [1, 2]:
+	if ring_space_from_spread > 0.0 and crosshair and crosshair_style() in [1, 2, 4]:
 		r = maxf(r, spread_radius() + (7.0 if crosshair_style() == 1 else 0.0) + ring_space_from_spread + ring_thickness * 0.5 + ring_edge)   # (the circle's ticks reach 7 px out)
 	return r
 

@@ -90,7 +90,7 @@ extends Resource
 @export var blade_color := SwordModel.BLADE_COLOR   ## the colour of the blade: only the old plain sword (kept/sword_plain.tscn). The burning blade keeps the guns' metal
 @export var edge_color := SwordModel.EDGE_COLOR      ## the colour of the glowing edge when you're slow
 @export var hot_color := Color(1.0, 0.45, 0.25)      ## the colour the edge glows at dash speed
-@export var top_color := Color(1.0, 0.8, 0.18)      ## the colour the edge glows at top speed (bright gold); the speed lines, the damage number with its bar and the crosshair go from white to it as you speed up. Past dash speed the hits also land heavier (a longer freeze, a deeper sound)
+@export var top_color := Color(1.0, 0.8, 0.18)      ## the colour the edge glows at top speed (bright gold); the speed lines, the damage number with its bar and the curves round the crosshair go from white to it as you speed up. Past dash speed the hits also land heavier (a longer freeze, a deeper sound)
 @export var model: PackedScene   ## the sword's model (empty: scenes/weapons/models/sword.tscn, the burning blade). The old plain one: scenes/weapons/models/kept/sword_plain.tscn (then set Slow Edge Color back to cyan, 0.3 0.95 1)
 @export_range(0.0, 1.0, 0.05) var fire_rest := 0.3   ## how much the fire in the blade burns while you're slow; it burns up to full at dash speed, so the blade shows how hard you'll hit. Less = dark at rest, 1 = always full
 @export_range(0.0, 6.0, 0.1) var fire_light := 1.6   ## how brightly that fire lights the metal round it. 0 = not at all
@@ -98,6 +98,18 @@ extends Resource
 @export var trail_time := 0.13          ## seconds the glowing arc stays visible
 @export var sparks := true              ## sparks fly where the blade hits
 @export var cut_marks := true           ## a bright line flashes across whatever the blade cuts
+
+@export_group("Crosshair")
+@export_enum("small cross:4", "dot:2") var crosshair := 4   ## what's in the middle of the screen with the sword in hand. Their size is in HUD & screen > Crosshair, shared with the guns that use them
+@export var curves := false             ## two curves round the crosshair, like ( ), that show how much damage your speed gives: they move apart, get thicker and go yellow as you speed up. The number above your health bar says the same
+@export_range(2.0, 80.0, 0.5) var curves_distance := 13.0   ## how far from the middle they are while you run or stand, in pixels. More = a bigger circle
+@export_range(0.0, 60.0, 0.5) var curves_spread := 11.0   ## how many pixels further out they are at top-speed damage. More = they open up more as you speed up, 0 = they stay where they are
+@export_range(5.0, 180.0, 1.0) var curves_length := 76.0   ## how long each one is, in degrees. Less = two short marks, 180 = they meet in a full circle
+@export_range(0.5, 10.0, 0.1) var curves_thickness := 2.0   ## how thick they are while you run or stand, in pixels. Less = finer
+@export_range(0.0, 10.0, 0.1) var curves_thicker := 2.5   ## how many pixels thicker they are at top-speed damage. 0 = always the same
+@export_range(0.0, 180.0, 1.0) var curves_turn := 0.0   ## turns them round the crosshair, in degrees: 0 = left and right, 90 = above and below
+@export_range(0.0, 1.0, 0.05) var curves_opacity := 1.0   ## how solid they are: 1 = as solid as the crosshair, less = fainter
+@export var curves_yellow := true       ## they go from the crosshair's colour to yellow as your speed raises your damage (off: always the crosshair's colour)
 
 @export_group("Moves")
 @export var dash_slash := true          ## slash during a dash (or just after) to cut everything along your dash's path
@@ -263,6 +275,8 @@ func lab_needs() -> Dictionary:
 		dash_style = {dash_slash = [true]},
 		dash_kill_refund = {dash_slash = [true]},
 	}
+	for p: String in ["curves_distance", "curves_spread", "curves_length", "curves_thickness", "curves_thicker", "curves_turn", "curves_opacity", "curves_yellow"]:
+		out[p] = {curves = [true]}
 	for p: String in ["dash_end_freeze", "dash_blood", "dash_slow"]:
 		out[p] = {dash_slash = [true], dash_style = [1]}
 	for p: String in ["dash_slow_from", "dash_slow_speed", "dash_slow_time", "dash_together"]:

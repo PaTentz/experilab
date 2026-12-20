@@ -145,7 +145,7 @@ func draw_crosshair(_hud: Hud, _c: Vector2, _outline: Color) -> bool:
 
 
 ## Over the crosshair, whichever drew it, while crosshairs are on (a charge, a bolt being worked).
-## `style`: the crosshair's shape (0 cross, 1 circle, 2 dot, 3 its own); `cone`: its spread in px.
+## `style`: the crosshair's shape (0 cross, 1 circle, 2 dot, 3 its own, 4 small cross); `cone`: its spread in px.
 func draw_over_crosshair(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Color, _style: int, _cone: float) -> void:
 	pass
 

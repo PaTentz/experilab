@@ -33,7 +33,7 @@ Its actions come with the copy (`actions`: shoot on left mouse, aim on right). A
 "charge" = Charge). Add its id and a time-to-kill range to resources/kit/weapon_ttk.tres. A charging gun:
 the charged_shot action (Charge trigger) and a `charge_time`.
 
-Its crosshair follows its live spread in the style its WeaponStats picks (cross, circle, dot).
+Its crosshair follows its live spread in the style its WeaponStats picks (cross, circle, dot, small cross).
 A charging gun (Charge trigger, `charge_time` above 0) shows the charge ring on every style and plays its
 WeaponDef's `charge_sound` / `charge_full_sound`. A bolt-action gun shows the bolt ring.
 
@@ -250,7 +250,7 @@ credit, enemies reading you, the codex and the Consultant ask the weapon:
 | `tags` | what the WEAPON is, from the known list (resources/tags.tres): "automatic", "spread", "precise", "scoped", "charge", "power", "blade", "launcher" |
 | `reach` | how far it reaches in metres (0: its handler says: a gun its max range; a blade's BladeStats reach starts from it) |
 | `actions` | what it does, one action per button (see "Actions"): its words on the key list, its trigger, delivery and cost |
-| `crosshair` | its crosshair style; -1 = from its gun stats (guns), 3 = the blade's reach arcs |
+| `crosshair` | its crosshair style; -1 = from its gun stats (guns), 3 = its own (the sword: its small cross or dot, and its curves if switched on), 4 = the small cross |
 | `aim_assist` | aim help with a controller; -1 = from its gun stats |
 | `friend_hold` | how a friend online holds it (a gun, the blade) |
 | `codex_own_page` | its own codex page (the sword) instead of a line on the Guns page |
