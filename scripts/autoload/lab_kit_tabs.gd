@@ -186,13 +186,17 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 	var its := (fs[0] as Fighter).arena
 	if its != null and is_instance_valid(its):   # (its places too, the one you're not in as well)
 		for pair: Array in [["hall", "WallCuts"], ["fall", "FallingFloor"]]:
-			var found := its.parts_like(pair[1])
+			var found := its.parts_like(pair[1]).filter(func(n: Node) -> bool: return not n.get_parent() is FallingFloor)   # (the fall's scars of light: under the fall)
 			if not found.is_empty():
 				_add("%s: %s" % [t, pair[0]], [found[0]], t)
+	var rallies := []   # (the same rally in two phases: one page)
 	for ph in def.phases:
 		if ph != null and ph.last_act != null:
 			_add(t + ": breaks the floor", [ph.last_act], t)
-		if ph != null and ph.rally != null:
+		if ph != null and ph.sheds != null:
+			_add(t + ": sheds its hide", [ph.sheds], t)
+		if ph != null and ph.rally != null and not rallies.has(ph.rally):
+			rallies.append(ph.rally)
 			_add(t + ": rally", [ph.rally], t)
 	var kinds := {}   # (each part kind any of them has: label -> those parts)
 	for f: Fighter in fs:

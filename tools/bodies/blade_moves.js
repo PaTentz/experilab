@@ -461,11 +461,19 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	shot('blade_wheel', 'wheel', 50, 12, 0, true, 34, 1.2, null, { shape: 2, draws: 1.1, radius: 0.4, level: true });
 	shot('blade_wide', 'wide cut', 50, 66, 0, true, 31, 1.0, null, { shape: 0, draws: 1.0, radius: 0.5, level: true });
 }
+// ---------- phase 3: the same boss again, in phase 2's room, which goes dark: at its mark it sheds its hide and drinks the light of the room, and what was
+// under the hide hangs dead off the blade (user, 2026-12-20: "60 each", "he should still shed the skins", "ITS THE SAME BOSS", "it should be really dark").
+// Same rally as phase 2.
+{
+	new Res('ShedDef').write('resources/kit/blade/shed.tres', 'res://scripts/kit/shed_def.gd', []);
+	const r = new Res('PhaseDef');
+	r.write('resources/kit/blade/phase_3.tres', 'res://scripts/kit/phase_def.gd', ['at_health = 0.3333333', `sheds = ${r.e('Resource', 'res://resources/kit/blade/shed.tres')}`, `rally = ${r.e('Resource', 'res://resources/kit/blade/rally.tres')}`]);
+}
 // ---------- phase 2: the same boss, to the last number (user, 2026-12-20: "EXACTLY SAME BEHAVIOR"). It begins with it cutting the floor out, and has the rally (user, 2026-12-20: "i want phase 2 to have rally then")
 {
 	new Res('RallyDef').write('resources/kit/blade/rally.tres', 'res://scripts/kit/rally_def.gd', ['near_move = &"swing_back"', 'far_move = &"cut"']);
 	const r = new Res('PhaseDef');
-	r.write('resources/kit/blade/phase_2.tres', 'res://scripts/kit/phase_def.gd', ['at_health = 0.5', `last_act = ${r.e('Resource', 'res://resources/kit/blade/ending.tres')}`, `rally = ${r.e('Resource', 'res://resources/kit/blade/rally.tres')}`]);
+	r.write('resources/kit/blade/phase_2.tres', 'res://scripts/kit/phase_def.gd', ['at_health = 0.6666667', `last_act = ${r.e('Resource', 'res://resources/kit/blade/ending.tres')}`, `rally = ${r.e('Resource', 'res://resources/kit/blade/rally.tres')}`]);
 }
 {
 	const bits = (file, p) => new Res('SparkLook').write(file, 'res://scripts/fx/spark_look.gd', p);
@@ -492,13 +500,13 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 // ---------- what it is
 {
 	const r = new Res('FighterDef'), ids = ['side', 'tall', 'back', 'side_next', 'tall_next', 'side_big', 'tall_big', 'behind', 'rush', 'cut', 'cross', 'wheel', 'wide', 'after_dash', 'landing', 'floor', 'guard', 'swing_back', 'slip'];
-	r.write('resources/kit/blade/blade.tres', 'res://scripts/kit/fighter_def.gd', ['title = "The Blade"', 'tier = 3', 'max_health = 120.0', 'head_height = 0.0', 'rip_most = 3.0',
+	r.write('resources/kit/blade/blade.tres', 'res://scripts/kit/fighter_def.gd', ['title = "The Blade"', 'tier = 3', 'max_health = 180.0', 'head_height = 0.0', 'rip_most = 3.0',
 		'subtitle = "It is wearing somebody"', 'about = "A living blade. The body is only what it wears: grey hide, sewn shut with black cord. It moves a little wrong, because the arm pulls the body."',
-		'hurt = "Cuts into its hide only scratch it. Parry it, or send a flying cut back into it: it\'s open, and your next cut goes deep. Dodging only keeps you alive."', 'phase_text = "At half its health it cuts the whole floor out in one piece, and you both go down on it. The fight goes on there, and one parry isn\'t enough any more: it catches it and comes back at you, faster each time. Keep parrying until it opens."', 'death_title = "TRIED ON"',
+		'hurt = "Cuts into its hide only scratch it. Parry it, or send a flying cut back into it: it\'s open, and your next cut goes deep. Dodging only keeps you alive."', 'phase_text = "At two thirds of its health it cuts the whole floor out in one piece, and you both go down on it. The fight goes on there, and one parry isn\'t enough any more: it catches it and comes back at you, faster each time. Keep parrying until it opens. At a third it sheds its hide and drinks the light: from then on it\'s dark, and what\'s left of the body hangs dead off the blade. Its cuts that miss you light the wall again."', 'death_title = "TRIED ON"',
 		'sight_range = 200.0', 'give_up_range = 0.0', 'walk_speed = 14.5', 'turn_speed = 620.0', 'keep_distance = 2.9', 'weight = 6.0', 'blocks_you = true', 'cuts_off = 0.15', 'keeps_up = 1.15', 'gets_ahead = 2.0', 'aims_ahead = 1.0',
 		`moves = Array[${r.e('Script', MOVE)}]([${ids.map(i => r.e('Resource', `res://resources/kit/blade/${i}.tres`)).join(', ')}])`,
 		'unearned_damage = 0.33', 'opens_for = 1.4', 'deep_cut = 9.0', 'deep_cut_heals = 25.0', 'guards_after = 2', 'guard_move = &"guard"', 'guard_answer = &"swing_back"', 'parries_hook = true', `guard_sends = ${r.e('Resource', V('blade_back'))}`,
-		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'dash_habit_after = 3', `phases = Array[${r.e('Script', 'res://scripts/kit/phase_def.gd')}]([${r.e('Resource', 'res://resources/kit/blade/phase_2.tres')}])`, `way_in = ${r.e('Resource', 'res://resources/kit/blade/way_in.tres')}`, 'spread = 0.0']);
+		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'dash_habit_after = 3', `phases = Array[${r.e('Script', 'res://scripts/kit/phase_def.gd')}]([${r.e('Resource', 'res://resources/kit/blade/phase_2.tres')}, ${r.e('Resource', 'res://resources/kit/blade/phase_3.tres')}])`, `way_in = ${r.e('Resource', 'res://resources/kit/blade/way_in.tres')}`, 'spread = 0.0']);
 }
 // ---------- its body's scene
 {
@@ -510,7 +518,7 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	const part = (path, sh, pos, extra = '') => { nodes.push(`[node name="Part" type="Area3D" parent="${path}"]\nscript = ${E('Script', 'res://scripts/kit/body_part.gd')}\n${extra}`); nodes.push(`[node name="CollisionShape3D" type="CollisionShape3D" parent="${path}/Part"]\n${at(...pos)}\nshape = ${sh}\n`); };
 	const box = (x, y, z) => shape('BoxShape3D', `size = Vector3(${x}, ${y}, ${z})`);
 	nodes.push('[node name="Body" type="Node3D"]\n');
-	nodes.push(`[node name="Rig" type="Node3D" parent="."]\nscript = ${E('Script', 'res://scripts/kit/blade_rig.gd')}\nstride = 1.5\nstride_per_speed = 0.2\nstep_height = 0.3\nrun_at = 13\nstep_sound = ${E('Resource', 'res://resources/kit/blade/step.tres')}\nlook_turn = 80\nturns_to_run = false\n`);
+	nodes.push(`[node name="Rig" type="Node3D" parent="."]\nscript = ${E('Script', 'res://scripts/kit/blade_rig.gd')}\nstride = 1.5\nstride_per_speed = 0.2\nstep_height = 0.3\nrun_at = 13\nstep_sound = ${E('Resource', 'res://resources/kit/blade/step.tres')}\nlook_turn = 80\nturns_to_run = false\nunder = ${E('Material', 'res://assets/materials/blade/under.tres')}\n`);
 	const mesh = (name, m, parent, t = '') => nodes.push(`[node name="${name}" type="MeshInstance3D" parent="${parent}"]\n${t}mesh = ${M(m)}\n`);
 	mesh('Hips', 'hips', 'Rig'); part('Rig/Hips', box(0.42, 0.36, 0.34), [0, 0, 0]);
 	mesh('Belly', 'belly', 'Rig/Hips'); part('Rig/Hips/Belly', box(0.36, 0.46, 0.34), [0, 0.2, 0]);

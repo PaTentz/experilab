@@ -2,25 +2,26 @@
 
 [ext_resource type="Script" path="res://scripts/kit/blade_rig.gd" id="x1"]
 [ext_resource type="Resource" path="res://resources/kit/blade/step.tres" id="x2"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/hips.res" id="x3"]
-[ext_resource type="Script" path="res://scripts/kit/body_part.gd" id="x4"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/belly.res" id="x5"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/chest.res" id="x6"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/head.res" id="x7"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/thigh_r.res" id="x8"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/shin_r.res" id="x9"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/foot_r.res" id="x10"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/arm_r.res" id="x11"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/thigh_l.res" id="x12"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/shin_l.res" id="x13"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/foot_l.res" id="x14"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/arm_l.res" id="x15"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/forearm_l.res" id="x16"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/hand_l.res" id="x17"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/sleeve.res" id="x18"]
-[ext_resource type="ArrayMesh" path="res://assets/models/blade/steel.res" id="x19"]
-[ext_resource type="Script" path="res://scripts/fx/blade_trail.gd" id="x20"]
-[ext_resource type="Script" path="res://scripts/kit/hit_shape.gd" id="x21"]
+[ext_resource type="Material" path="res://assets/materials/blade/under.tres" id="x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/hips.res" id="x4"]
+[ext_resource type="Script" path="res://scripts/kit/body_part.gd" id="x5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/belly.res" id="x6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/chest.res" id="x7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/head.res" id="x8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/thigh_r.res" id="x9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/shin_r.res" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/foot_r.res" id="x11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/arm_r.res" id="x12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/thigh_l.res" id="x13"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/shin_l.res" id="x14"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/foot_l.res" id="x15"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/arm_l.res" id="x16"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/forearm_l.res" id="x17"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/hand_l.res" id="x18"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/sleeve.res" id="x19"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/steel.res" id="x20"]
+[ext_resource type="Script" path="res://scripts/fx/blade_trail.gd" id="x21"]
+[ext_resource type="Script" path="res://scripts/kit/hit_shape.gd" id="x22"]
 
 [sub_resource type="BoxShape3D" id="r1"]
 size = Vector3(0.42, 0.36, 0.34)
@@ -69,42 +70,43 @@ run_at = 13
 step_sound = ExtResource("x2")
 look_turn = 80
 turns_to_run = false
+under = ExtResource("x3")
 
 [node name="Hips" type="MeshInstance3D" parent="Rig"]
-mesh = ExtResource("x3")
+mesh = ExtResource("x4")
 
 [node name="Part" type="Area3D" parent="Rig/Hips"]
-script = ExtResource("x4")
+script = ExtResource("x5")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hips/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 shape = SubResource("r1")
 
 [node name="Belly" type="MeshInstance3D" parent="Rig/Hips"]
-mesh = ExtResource("x5")
+mesh = ExtResource("x6")
 
 [node name="Part" type="Area3D" parent="Rig/Hips/Belly"]
-script = ExtResource("x4")
+script = ExtResource("x5")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hips/Belly/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 shape = SubResource("r2")
 
 [node name="Chest" type="MeshInstance3D" parent="Rig/Hips/Belly"]
-mesh = ExtResource("x6")
+mesh = ExtResource("x7")
 
 [node name="Part" type="Area3D" parent="Rig/Hips/Belly/Chest"]
-script = ExtResource("x4")
+script = ExtResource("x5")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hips/Belly/Chest/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
 shape = SubResource("r3")
 
 [node name="Head" type="MeshInstance3D" parent="Rig/Hips/Belly/Chest"]
-mesh = ExtResource("x7")
+mesh = ExtResource("x8")
 
 [node name="Part" type="Area3D" parent="Rig/Hips/Belly/Chest/Head"]
-script = ExtResource("x4")
+script = ExtResource("x5")
 crit = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hips/Belly/Chest/Head/Part"]
@@ -112,91 +114,91 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0)
 shape = SubResource("r4")
 
 [node name="ThighR" type="MeshInstance3D" parent="Rig"]
-mesh = ExtResource("x8")
+mesh = ExtResource("x9")
 
 [node name="Part" type="Area3D" parent="Rig/ThighR"]
-script = ExtResource("x4")
+script = ExtResource("x5")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ThighR/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 shape = SubResource("r5")
 
 [node name="ShinR" type="MeshInstance3D" parent="Rig"]
-mesh = ExtResource("x9")
+mesh = ExtResource("x10")
 
 [node name="Part" type="Area3D" parent="Rig/ShinR"]
-script = ExtResource("x4")
+script = ExtResource("x5")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ShinR/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.34, 0)
 shape = SubResource("r6")
 
 [node name="FootR" type="MeshInstance3D" parent="Rig"]
-mesh = ExtResource("x10")
-
-[node name="ArmR" type="MeshInstance3D" parent="Rig"]
 mesh = ExtResource("x11")
 
+[node name="ArmR" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x12")
+
 [node name="Part" type="Area3D" parent="Rig/ArmR"]
-script = ExtResource("x4")
+script = ExtResource("x5")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ArmR/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 shape = SubResource("r7")
 
 [node name="ThighL" type="MeshInstance3D" parent="Rig"]
-mesh = ExtResource("x12")
+mesh = ExtResource("x13")
 
 [node name="Part" type="Area3D" parent="Rig/ThighL"]
-script = ExtResource("x4")
+script = ExtResource("x5")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ThighL/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 shape = SubResource("r8")
 
 [node name="ShinL" type="MeshInstance3D" parent="Rig"]
-mesh = ExtResource("x13")
+mesh = ExtResource("x14")
 
 [node name="Part" type="Area3D" parent="Rig/ShinL"]
-script = ExtResource("x4")
+script = ExtResource("x5")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ShinL/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.34, 0)
 shape = SubResource("r9")
 
 [node name="FootL" type="MeshInstance3D" parent="Rig"]
-mesh = ExtResource("x14")
-
-[node name="ArmL" type="MeshInstance3D" parent="Rig"]
 mesh = ExtResource("x15")
 
+[node name="ArmL" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x16")
+
 [node name="Part" type="Area3D" parent="Rig/ArmL"]
-script = ExtResource("x4")
+script = ExtResource("x5")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ArmL/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 shape = SubResource("r10")
 
 [node name="ForearmL" type="MeshInstance3D" parent="Rig"]
-mesh = ExtResource("x16")
+mesh = ExtResource("x17")
 
 [node name="Part" type="Area3D" parent="Rig/ForearmL"]
-script = ExtResource("x4")
+script = ExtResource("x5")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ForearmL/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 shape = SubResource("r11")
 
 [node name="HandL" type="MeshInstance3D" parent="Rig"]
-mesh = ExtResource("x17")
+mesh = ExtResource("x18")
 
 [node name="Blade" type="Node3D" parent="Rig"]
 
 [node name="Sleeve" type="MeshInstance3D" parent="Rig/Blade"]
-mesh = ExtResource("x18")
+mesh = ExtResource("x19")
 
 [node name="Steel" type="MeshInstance3D" parent="Rig/Blade"]
-mesh = ExtResource("x19")
+mesh = ExtResource("x20")
 
 [node name="Lamp" type="OmniLight3D" parent="Rig/Blade"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -1.7)
@@ -211,13 +213,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.9)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -2.95)
 
 [node name="Trail" type="MeshInstance3D" parent="Rig/Blade"]
-script = ExtResource("x20")
+script = ExtResource("x21")
 root_end = NodePath("../Root")
 tip_end = NodePath("../Tip")
 
 [node name="Edge" type="Area3D" parent="Rig/Blade"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.55)
-script = ExtResource("x21")
+script = ExtResource("x22")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Blade/Edge"]
 shape = SubResource("r12")

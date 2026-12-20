@@ -25,8 +25,8 @@
 	"resources/kit/volleys/blade_flat_big.tres": "18b4bb563787a07403af24a8f16aeaf0b7381b3e",
 	"resources/kit/shots/blade_tall_big.tres": "144705b6fae6b22d784b5c513ea68199991f8399",
 	"resources/kit/volleys/blade_tall_big.tres": "4cd3d0482d47482d32ab6bfc10b076f2c3bc90a3",
-	"resources/kit/blade/blade.tres": "c287020adaaf14186885ff19b1ffad1c7e1cd561",
-	"scenes/kit/bodies/blade_body.tscn": "690329fa07bb0e454952e1a7842c4ab4eb2c4ac7",
+	"resources/kit/blade/blade.tres": "b52ef8f814cc202124d262f3864e705eaacc000b",
+	"scenes/kit/bodies/blade_body.tscn": "30fb02e767d348f3fb6e46fd623d78f91df93296",
 	"resources/kit/blade/guard.tres": "a9a0dc3b1007ef8b268246fb6849ecb4ffc546a2",
 	"resources/kit/blade/swing_back.tres": "fb07fc52d9f68a866f087f46d7bf59b6db0777f6",
 	"resources/kit/shots/blade_back.tres": "efd460bfa9e1a85fd4ca57b797831a420beaa27d",
@@ -93,6 +93,8 @@
 	"resources/kit/blade_fall/slip.tres": "baee0d9816f110785ca4d3456de0982b8ae3e056",
 	"resources/kit/blade_fall/dash_leap.tres": "455193a9188feacc5d37d971fd3f1b39250c96f2",
 	"resources/kit/blade_fall/slide_leap.tres": "adc8c062a129970550c85d88366764130c124823",
-	"resources/kit/blade/phase_2.tres": "ef0483b151aa3d16488218bf92414194c6a5cd6f",
-	"resources/kit/blade/rally.tres": "1292c7ce100c18c9e985e6c52e26aba5869e6b7d"
+	"resources/kit/blade/phase_2.tres": "c3bf4bdae49c17ae276f3f1a966125f9b363481a",
+	"resources/kit/blade/rally.tres": "1292c7ce100c18c9e985e6c52e26aba5869e6b7d",
+	"resources/kit/blade/shed.tres": "e2164ca98e88fa74f4d74c6c11c07133b723147e",
+	"resources/kit/blade/phase_3.tres": "8b8ec2aafbb77e647b22cc50372b17e018b9cc48"
 }

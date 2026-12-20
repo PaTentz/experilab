@@ -1595,6 +1595,8 @@ func _check_phase() -> void:
 			return
 		if p.last_act != null and (not _has_place_for(phase + 1) or LastAct.begins(self, p)):
 			return
+		if p.sheds != null and Shed.begins(self, p):
+			return
 		enter_phase(p)
 
 
@@ -1603,10 +1605,10 @@ func _has_place_for(n: int) -> bool:
 	return arena != null and is_instance_valid(arena) and arena.has_place(n)
 
 
-# Nothing takes it under the mark of a phase that breaks the floor before it has.
+# Nothing takes it under the mark of a phase that breaks the floor or sheds its hide before it has.
 func _stops_at() -> float:
 	var p := def.phases[phase - 1] if phase - 1 < def.phases.size() else null
-	return p.at_health * health.max_health if p != null and p.last_act != null and _has_place_for(phase + 1) else -INF
+	return p.at_health * health.max_health if p != null and (p.last_act != null and _has_place_for(phase + 1) or p.sheds != null) else -INF
 
 
 ## Out of the fight for a while (LastAct): as good as dead to everybody, nothing hits it, it does nothing by itself.
@@ -1634,6 +1636,8 @@ func comes_back() -> void:
 ## The next phase starts now (its health mark was reached; practice and tests can call it).
 func enter_phase(p: PhaseDef) -> void:
 	phase += 1
+	if p.sheds != null:   # (as it is once it has shed: at once if the shedding didn't play)
+		Shed.settle(self)
 	for m in p.add_moves:
 		if m != null:
 			moves = moves.filter(func(old: MoveDef) -> bool: return old == m or old.id != m.id)   # (its own version of one it had)

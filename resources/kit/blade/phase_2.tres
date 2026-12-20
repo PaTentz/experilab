@@ -6,6 +6,6 @@
 
 [resource]
 script = ExtResource("x3")
-at_health = 0.5
+at_health = 0.6666667
 last_act = ExtResource("x1")
 rally = ExtResource("x2")

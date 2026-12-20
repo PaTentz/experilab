@@ -165,9 +165,17 @@ func has_place(n: int) -> bool:
 	return n == place or _held.has(n)
 
 
+## The place phase `n` is in: its own, or the last one before it (a phase without a place of its own goes on where it is).
+func place_for(n: int) -> int:
+	while n > 1 and not has_place(n):
+		n -= 1
+	return n
+
+
 ## Into its next place, now: the parts of this one go, that one's come, its boss at its SPAWN, you at its START. Nothing else about either of
 ## you changes. `stays`: you both stay where you are (LastAct puts you down there).
 func turn_into(n: int, stays := false) -> void:
+	n = place_for(n)
 	if n == place or not _held.has(n):
 		return
 	var floor_ := LooseFloor.of(self)

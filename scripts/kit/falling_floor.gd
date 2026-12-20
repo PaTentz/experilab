@@ -25,7 +25,7 @@ const CUT_LONG := Vector2(9.0, 22.0)
 	set(v):
 		light = v
 		if _top != null:
-			_top.light_energy = v
+			_top.light_energy = v * (1.0 - _drunk)
 ## How bright the cuts in the wall are, and the light they throw on everything. 0 = none.
 @export_range(0.0, 20.0, 0.1) var light_of_cuts := 5.0:
 	set(v):
@@ -33,6 +33,34 @@ const CUT_LONG := Vector2(9.0, 22.0)
 		_light_cuts()
 ## A light that falls only on the boss, from your side, so it stays the palest thing in there. 0 = it's as dark as the rest.
 @export_range(0.0, 20.0, 0.1) var light_on_the_boss := 11.0
+
+@export_group("Phase 3: in the dark")
+## How much of the room's own dim light is left once the boss has drunk its light (phase 3). 0 = black.
+@export_range(0.0, 1.0, 0.01) var light_left := 0.08:
+	set(v):
+		light_left = v
+		if _drunk > 0.0:
+			_dark(0.01)
+## His flying cuts that miss you leave a scar of pale light in the wall (phase 3): the longer you live, the brighter it gets. Off = it stays dark.
+@export var scars_of_light := true:
+	set(v):
+		scars_of_light = v
+		_scar_settings()
+## How many scars stay at most: then the oldest closes. They're gone when you try again.
+@export_range(1, 80) var scars_kept := 40:
+	set(v):
+		scars_kept = v
+		_scar_settings()
+## How bright the scars themselves are. 0 = only dark lines.
+@export_range(0.0, 3.0, 0.05) var scar_brightness := 0.5:
+	set(v):
+		scar_brightness = v
+		_scar_settings()
+## How much light they throw on everything: with scars all the way round it's about this bright.
+@export_range(0.0, 20.0, 0.1) var light_from_scars := 3.5:
+	set(v):
+		light_from_scars = v
+		_scar_settings()
 
 ## What the floor is made of.
 @export_storage var floor_look: Surface
@@ -49,6 +77,13 @@ var _top: OmniLight3D
 var _on_it: OmniLight3D
 var _noise := FastNoiseLite.new()
 var scars: Array[MeshInstance3D] = []   ## the scars in the floor, from the hall (LooseFloor.take_scars)
+var _cut_at: Array[Vector3] = []       # (the middle of each cut, its local)
+var _drunk_cut: Array[float] = []      # (how much of each cut's light the boss has drunk, 0..1)
+var _drunk := 0.0                      # (how much of the rest: the light from above, the light on him)
+var _drink_t := -1.0
+var _drink_over := 1.0
+var _scars_of_light: WallCuts          # (his missed cuts, in the dark)
+const DARK_MOOD := "drunk_light"
 
 
 func _ready() -> void:
@@ -161,6 +196,8 @@ func _on_the_wall() -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.position.y = lerpf(0.12, 0.6, (i + rng.randf_range(0.1, 0.9)) / many) * height
 		add_child(m)
+		_cut_at.append(Vector3(sin(a), 0, cos(a)) * (shaft - 0.5) + Vector3.UP * m.position.y)
+		_drunk_cut.append(0.0)
 		var l := OmniLight3D.new()
 		l.light_color = Color(0.7, 0.8, 1.0)
 		l.light_specular = 0.3
@@ -194,6 +231,7 @@ func _on_the_wall() -> void:
 func _light_cuts() -> void:
 	for i in _cuts.size():
 		var k := 1.0 - smoothstep(0.45, 0.9, _cuts[i].position.y / height)
+		k *= 1.0 - _drunk_cut[i]
 		_cuts[i].set_instance_shader_parameter(&"shown", k * clampf(light_of_cuts / 5.0, 0.0, 4.0))
 		_lamps[i].light_energy = light_of_cuts * k
 
@@ -238,10 +276,111 @@ func _light_it() -> void:
 	add_child(_on_it)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _drink_t >= 0.0 and _drunk < 1.0:
+		_drink_t += delta
+		_drunk = smoothstep(0.0, _drink_over, _drink_t)
+		_top.light_energy = light * (1.0 - _drunk)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	if _on_it != null:
 		_on_it.global_position = cam.global_position + Vector3.UP * 5.0
-		_on_it.light_energy = light_on_the_boss
+		_on_it.light_energy = light_on_the_boss * (1.0 - _drunk)
+
+
+# ---------------------------------------------------------------- phase 3: its boss drinks the light (Shed)
+
+## Where its lit cuts are (world), in order.
+func cut_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for p in _cut_at:
+		out.append(to_global(p))
+	return out
+
+
+## This much of cut `i`'s light is gone into the boss, 0..1 (never back).
+func drink_cut(i: int, k: float) -> void:
+	if i < 0 or i >= _drunk_cut.size() or k <= _drunk_cut[i]:
+		return
+	_drunk_cut[i] = clampf(k, 0.0, 1.0)
+	_light_cuts()
+
+
+## The rest of its light goes out over `over` seconds: the light from above, the light on the boss, the room's own dim light. Then his
+## missed cuts light it again.
+func drink_rest(over: float) -> void:
+	if _drink_t >= 0.0:
+		return
+	_drink_t = 0.0
+	_drink_over = maxf(over, 0.01)
+	_dark(_drink_over)
+	_wake_scars()
+
+
+## All of it, at once.
+func drink_all() -> void:
+	for i in _drunk_cut.size():
+		_drunk_cut[i] = 1.0
+	_light_cuts()
+	if _drink_t < 0.0:
+		_drink_t = 0.0
+		_dark(0.01)
+	_drink_over = 0.01
+	_drunk = 1.0
+	if _top != null:
+		_top.light_energy = 0.0
+	_wake_scars()
+
+
+## Has its boss drunk its light?
+func drunk() -> bool:
+	return _drink_t >= 0.0
+
+
+func _dark(over: float) -> void:
+	Skies.mood(DARK_MOOD, {}, {"ambient_energy": light_left}, 1.0e9, over, 0.3)
+
+
+func _exit_tree() -> void:
+	if _drink_t >= 0.0:
+		Skies.end_mood(DARK_MOOD)
+
+
+# The scars of light his cuts leave in the wall from now on (WallCuts, as in the hall, but its own and not kept from try to try).
+func _wake_scars() -> void:
+	if _scars_of_light != null or not is_inside_tree():
+		return
+	var w := WallCuts.new()
+	w.name = "ScarsOfLight"
+	w.keeps = false
+	w.radius = shaft
+	w.highest = height - 1.0
+	w.light_when_closed = 0.0
+	w.light_on_the_boss = 0.0
+	for i in 8:   # (its lamps: they light up where the scars are)
+		var a := i * TAU / 8.0
+		var l := OmniLight3D.new()
+		l.light_color = Color(0.7, 0.79, 0.95)
+		l.light_specular = 0.3
+		l.omni_range = 30.0
+		l.light_energy = 0.0
+		l.position = Vector3(sin(a), 0, cos(a)) * (shaft - 5.0) + Vector3.UP * 7.0
+		w.add_child(l)
+	_scars_of_light = w
+	_scar_settings()
+	add_child(w)
+
+
+func _scar_settings() -> void:
+	if _scars_of_light == null:
+		return
+	_scars_of_light.on = scars_of_light
+	_scars_of_light.cuts_kept = scars_kept
+	_scars_of_light.cut_brightness = scar_brightness
+	_scars_of_light.light_from_cuts = light_from_scars
+
+
+## The settings that only mean something with a switch on (the Lab shows them only then).
+func lab_needs() -> Dictionary:
+	return {"scars_kept": {"scars_of_light": [true]}, "scar_brightness": {"scars_of_light": [true]}, "light_from_scars": {"scars_of_light": [true]}}

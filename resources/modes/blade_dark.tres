@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/kit/blade/blade.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="x3"]
+
+[resource]
+script = ExtResource("x1")
+id = 31
+key = "bladedark"
+title = "THE BLADE, FROM PHASE 3"
+boss = "THE BLADE"
+lab_label = "Kit — THE BLADE phase 3 (start in the dark)"
+fight_arena = "res://scenes/kit/arenas/blade_arena.tscn"
+start_phase = 3
+fighter = ExtResource("x2")
+door_color = Color(0.8, 0.05, 0.04, 1)
+sky = ExtResource("x3")

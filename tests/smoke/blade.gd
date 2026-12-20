@@ -710,7 +710,7 @@ func _earned_checks(player) -> void:
 	# Everybody else is as before: all of a hit counts, no deep cuts, no guard.
 	var other = load("res://scenes/kit/headsman.tscn").instantiate()
 	var d = other.def
-	_check("only this boss has it: for everybody else every hit counts in full", d.unearned_damage == 1.0 and d.opens_for == 0.0 and d.deep_cut == 0.0 and d.guards_after == 0 and R == 60.0)
+	_check("only this boss has it: for everybody else every hit counts in full", d.unearned_damage == 1.0 and d.opens_for == 0.0 and d.deep_cut == 0.0 and d.guards_after == 0 and absf(R - 60.0) < 0.01, R)
 	other.free()
 	floor_box.queue_free()
 	_put(player, was_at)
@@ -1812,6 +1812,7 @@ func _ending_checks() -> void:
 		player.health = 63.0
 		var clock: float = run.time
 		var full: float = f.health.max_health
+		var mark: float = f.def.phases[0].at_health
 		f.health.take_damage(1.0e6, f.global_position)   # (one hit, however big, stops there)
 		row["left"] = f.health.health / full
 		await physics_frame
@@ -1825,7 +1826,7 @@ func _ending_checks() -> void:
 				break
 			if act != null and act.state < 4:
 				row["stood"] = row["stood"] and player.global_position.y > ar.global_position.y - 0.6
-				row["hurt him"] = row["hurt him"] or f.health.take_damage(5.0, f.global_position) or f.health.health < full * 0.5
+				row["hurt him"] = row["hurt him"] or f.health.take_damage(5.0, f.global_position) or f.health.health < full * mark - 0.01
 			player.take_hit(50.0, Vector3.FORWARD, "test")
 			if how == "hanging on a wall" and act.state in [4, 5]:
 				_put(player, ar.global_position + Vector3(0, 8, 30))
@@ -1846,16 +1847,18 @@ func _ending_checks() -> void:
 		player.invulnerable = true
 		await _until(func() -> bool: return player.is_on_floor(), 120)
 		var shaft = _fall_of(ar)
-		row["goes on"] = [ar.all_fighters() == [f], not ar.won and run.state == run.State.FIGHT, f.phase == 2, is_equal_approx(f.health.health, full * 0.5), not f.health.is_dead, health == 63.0, ar.get_node_or_null("LooseFloor") == null, shaft != null]
+		row["goes on"] = [ar.all_fighters() == [f], not ar.won and run.state == run.State.FIGHT, f.phase == 2, absf(f.health.health - full * mark) < 0.01, not f.health.is_dead, health == 63.0, ar.get_node_or_null("LooseFloor") == null, shaft != null]
 		row["both on the floor"] = shaft != null and absf(player.global_position.y - shaft.global_position.y) < 0.3 and await _until(func() -> bool: return f.is_on_floor(), 60)
 		if how == "on the floor" and shaft != null:
 			row["kept places"] = maxf((player.global_position - shaft.global_position).distance_to(was_at[0]), (f.global_position - shaft.global_position).distance_to(was_at[1]))
 			row["scars"] = shaft.scars.size()
 		f.receive_hit(load("res://scripts/combat/combat.gd").hit_info(&"hit", 6.0, f.global_position + Vector3.UP))
-		row["you hurt it there"] = f.health.health < full * 0.5
-		# and there it's beaten: it goes limp and comes apart, no burst, no confetti (its real end isn't built yet)
+		row["you hurt it there"] = f.health.health < full * mark - 0.01
+		# and there it's beaten (through phase 3, at a third of its health): it goes limp and comes apart, no burst, no confetti (its real end isn't built yet)
 		f.brain_on = false
 		f.cancel_move()
+		f.skip_to_phase(3)
+		await physics_frame
 		var pace := 1.0
 		f.health.take_damage(1.0e6, f.global_position)
 		row["limp"] = f._anim.current_animation == "end_limp"
@@ -1875,15 +1878,15 @@ func _ending_checks() -> void:
 		after.append([player.global_position.y > now.global_position.y - 0.3, player.is_on_floor(), player.process_mode != Node.PROCESS_MODE_DISABLED, is_equal_approx(player.kill_plane_y, plane),
 			now.place == 1 and now.all_fighters()[0].phase == 1, not now.get_node("LooseFloor").loose, get_nodes_in_group("last_acts").is_empty(), now.all_fighters()[0]._by_id.has(&"cut")])
 	var a: Dictionary = out["on the floor"]
-	_check("the blade breaks the floor: at half its health, however hard the hit; it goes round, you stand and can't be hurt, nor can it, and your time stands still",
-		a["acted"] and a["left"] == 0.5 and a["stood"] and not a["hurt him"] and a["clock"] == 0.0, a)
+	_check("the blade breaks the floor: at its mark (two thirds of its health), however hard the hit; it goes round, you stand and can't be hurt, nor can it, and your time stands still",
+		a["acted"] and absf(a["left"] - 2.0 / 3.0) < 0.001 and a["stood"] and not a["hurt him"] and a["clock"] == 0.0, a)
 	_check("the blade breaks the floor: it goes down whole, one round piece 30 m from its middle to its edge, with you both standing on it as on any floor, and within 8 seconds it's dark and you're in the shaft",
 		a["holes"] == ["none"] and is_equal_approx(a["wide"], 30.0) and a["rides"] > 60 and a["off it"] == 0 and a["dark"] and a["fell"] > 10.0 and a["ticks"] < 8 * Engine.physics_ticks_per_second, a)
 	_check("the blade breaks the floor: in the shaft it's that same floor: each of you where you were on it, and the fight's scars are still in it", a["kept places"] < 0.3 and a["scars"] == 2, a)
 	for how: String in out:
 		var r: Dictionary = out[how]
 		_check("the blade's phase 2 (%s): the same boss goes on with the health it had, you with yours, both on the floor" % how, r["goes on"].all(func(x: bool) -> bool: return x) and r["both on the floor"], r)
-		_check("the blade's phase 2 (%s): there you can hurt it, and beat it: it goes limp and comes apart without a burst or confetti, and you've won" % how, r["you hurt it there"] and r["limp"] and r["won"], r)
+		_check("the blade's phase 2 (%s): there you can hurt it, and (after phase 3) beat it: it goes limp and comes apart without a burst or confetti, and you've won" % how, r["you hurt it there"] and r["limp"] and r["won"], r)
 	_check("the blade breaks the floor: switched off you're both down there at once", not out["switched off"]["acted"] and out["switched off"]["ticks"] < 10, out["switched off"])
 	_check("the blade: the next try is in its hall again, from the beginning, and you're as you were", after.all(func(r: Array) -> bool: return r.all(func(x: bool) -> bool: return x)), after)
 	await _mode_back()
@@ -2447,3 +2450,169 @@ func _fights_like(mode: int) -> Dictionary:
 		Input.action_release(k)
 	var over_it: Dictionary = run.fight.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(run.fight.global_position + Vector3.UP * 3.0, run.fight.global_position + Vector3.UP * 200.0, 1, [player.get_rid(), f.get_rid()]))
 	return {"high": over_it["position"].y - run.fight.global_position.y if not over_it.is_empty() else -1.0, "moves": tally.values().reduce(func(a, b): return a + b, 0), "kinds": tally.size(), "near": snappedf(near / float(ticks), 0.01), "pace": f.attack_pace(), "mover": f._mover.get_script(), "accel": f._mover.accel, "did": tally}
+
+
+## Phase 3 (ShedDef, docs/boss_kit.md 5s): at a third of its health, in phase 2's room, it stands, its hide falls off in strips, the light runs
+## out of the cuts in the wall into its blade and it's dark; what was under the hide hangs dead off the blade, which does exactly what it did.
+## Its flying cuts that miss you leave scars of light in the wall.
+func _dark_checks() -> void:
+	var as_made = load(BLADE_BOSS).instantiate()
+	var d = as_made.def
+	var marks := [d.max_health, d.phases[0].at_health * d.max_health, d.phases[1].at_health * d.max_health, d.phases[1].rally == d.phases[0].rally, d.phases[1].sheds != null]
+	as_made.free()
+	_check("the blade: 60 health in each of its three phases (180 in all), and phase 3 has phase 2's rally", marks[0] == 180.0 and absf(marks[1] - 120.0) < 0.01 and absf(marks[2] - 60.0) < 0.01 and marks[3] and marks[4], marks)
+	var out := {}
+	for how: String in ["plays", "off"]:
+		await _fights_like_start(30)
+		var run = get_first_node_in_group("run")
+		var ar = run.fight
+		var f = ar.all_fighters()[0]
+		var fl = _fall_of(ar)
+		var rig = f.get_node("Body/Rig")
+		var player = get_first_node_in_group("player")
+		var sd = f.def.phases[1].sheds
+		var was := [sd.on, sd.strips_stay]
+		sd.on = how != "off"
+		sd.strips_stay = 2.0
+		f.health.health = 70.0
+		var row := {"lit before": [fl._top.light_energy, fl._lamps.map(func(l) -> float: return l.light_energy)], "strips": 0}
+		var hurt_was: bool = player.invulnerable
+		var clock: float = run.time
+		f.health.take_damage(1.0e6, f.global_position)   # (one hit, however big, stops at the mark)
+		row["left"] = snappedf(f.health.health, 0.01)
+		await physics_frame
+		await physics_frame
+		var shed = get_first_node_in_group("sheds")
+		row["shed"] = shed != null
+		row["went dark at"] = [-1.0, -1.0, -1.0]
+		row["hurt him"] = false
+		row["glow"] = []
+		var t := 0.0
+		for i in 60 * 6:
+			if shed == null or not is_instance_valid(shed):
+				break
+			row["hurt him"] = row["hurt him"] or f.health.take_damage(5.0, f.global_position) or f.health.health < 59.99
+			player.take_hit(50.0, Vector3.FORWARD, "test")
+			for k in fl._lamps.size():
+				if row["went dark at"][k] < 0.0 and fl._lamps[k].light_energy < 0.01:
+					row["went dark at"][k] = snappedf(t, 0.01)
+			if i % 30 == 0:
+				row["glow"].append(snappedf(rig.steel.get_instance_shader_parameter(&"inner_light"), 0.01))
+			row["stood"] = row.get("stood", true) and ar.last_act and run.time == clock
+			row["strips"] = maxi(row["strips"], get_nodes_in_group("shed_strips").size())
+			var far := 0.0
+			for s in get_nodes_in_group("shed_strips"):
+				far = maxf(far, ((s.global_position - s._from) * Vector3(1, 0, 1)).length() if s._lay >= 0.0 else 0.0)
+			row["strips farthest"] = maxf(row.get("strips farthest", 0.0), Vector2(far, 0).x)
+			t += 1.0 / 60.0
+			await physics_frame
+		row["took"] = snappedf(t, 0.01)
+		await physics_frame
+		row["after"] = {"phase": f.phase, "fights": f.situation, "place": ar.place, "dead": f.health.is_dead, "time runs": not ar.last_act, "you as you were": player.invulnerable == hurt_was, "brain": f.situation == (&"fight" if f.brain_on else &"idle"),
+			"top": fl._top.light_energy, "cuts": fl._lamps.map(func(l) -> float: return l.light_energy), "on him": fl._on_it.light_energy if fl._on_it != null else 0.0,
+			"dark mood": root.get_node("Skies").has_mood(fl.DARK_MOOD), "hangs": rig.hangs, "drunk": rig.drunk, "under": rig.hide_pieces().all(func(m) -> bool: return m.material_override == rig.under),
+			"same moves": f.moves == f.def.moves, "speed": f.speed, "rally": f.def.phases[1].rally == f.def.phases[0].rally}
+		player.invulnerable = true
+		# the same boss: its blade goes exactly where it would with the body holding it
+		f.brain_on = true
+		f.notice()
+		var same := 0
+		var looked := 0
+		var hips_off := 0.0
+		var hung := 0
+		for i in 60 * 10:
+			if i % 20 == 7:
+				var h0: float = rig.hangs
+				rig.hangs = 0.0
+				rig._place_trunk(0.0, 0.0)
+				var holding: Transform3D = rig.blade.transform
+				rig.hangs = 1.0
+				rig._place_trunk(0.0, 0.0)
+				same += int(rig.blade.transform.is_equal_approx(holding))
+				looked += 1
+				rig.hangs = h0
+			if i % 6 == 0:
+				var grip: Vector3 = rig.to_global(rig._elbow_at)
+				hung += int(rig.hips.global_position.y < grip.y + 0.1)
+				hips_off = maxf(hips_off, Vector2(rig.chest.global_position.x - f.global_position.x, rig.chest.global_position.z - f.global_position.z).length())
+			await physics_frame
+		row["blade the same"] = [same, looked]
+		row["hips under the blade"] = [hung, 100]
+		row["chest from where hits land"] = snappedf(hips_off, 0.01)
+		row["walks"] = rig._walks()
+		row["strips left"] = get_nodes_in_group("shed_strips").size()
+		# its missed cuts light the wall again
+		f.brain_on = false
+		f.break_off()
+		_clear("kit_shots")
+		var w = load("res://scripts/kit/wall_cuts.gd").of(ar)
+		row["scars"] = [w != null and w.get_parent() == fl, w.list().size() if w != null else -1]
+		if w != null:
+			var lit_before: float = w.lamps().map(func(l) -> float: return l.light_energy).max()
+			w.list().clear()
+			w._again()
+			var a := 0.3
+			w.add(fl.to_global(Vector3(sin(a), 0, cos(a)) * fl.shaft + Vector3.UP * 4.0), Vector3(cos(a), 0.0, -sin(a)) * 5.0, 0)
+			await _frames(200)
+			row["scars"].append_array([w.list().size(), snappedf(lit_before, 0.01), snappedf(w.lamps().map(func(l) -> float: return l.light_energy).max(), 0.01)])
+		sd.on = was[0]
+		sd.strips_stay = was[1]
+		out[how] = row
+		await _mode_back()
+	var a: Dictionary = out["plays"]
+	var o: Dictionary = out["off"]
+	var lit_before: bool = a["lit before"][0] > 0.0 and (a["lit before"][1] as Array).all(func(e: float) -> bool: return e > 0.0)
+	_check("the blade's phase 3: at a third of its health, however hard the hit, it stands and sheds; nothing hurts either of you and your time stands",
+		a["left"] == 60.0 and a["shed"] and not a["hurt him"] and a["stood"] and absf(a["took"] - 4.0) < 0.1, a)
+	_check("the blade's phase 3: its hide falls off in strips that land near it and sink into the floor after a while; what was under it shows",
+		a["strips"] >= 14 and a["strips farthest"] <= 2.5 + 0.01 and a["strips left"] == 0 and a["after"]["under"], [a["strips"], a["strips farthest"], a["strips left"]])
+	var dark: Array = a["went dark at"]
+	_check("the blade's phase 3: the light runs out of the cuts in the wall one after another into its blade, which glows a little more than before; then it's dark",
+		lit_before and dark.all(func(x: float) -> bool: return x > 0.5) and dark[0] < dark[1] and dark[1] < dark[2] and a["after"]["top"] < 0.01 and a["after"]["on him"] < 0.01 \
+		and a["after"]["dark mood"] and a["glow"][-1] > a["glow"][0] * 1.8 and a["glow"].max() < 1.0, [dark, a["glow"], a["after"]])
+	_check("the blade's phase 3: the same boss goes on in the same room, with its moves, its speed and phase 2's rally", a["after"]["phase"] == 3 and a["after"]["brain"] and a["after"]["place"] == 2 \
+		and not a["after"]["dead"] and a["after"]["time runs"] and a["after"]["you as you were"] and a["after"]["same moves"] and a["after"]["speed"] == 1.0 and a["after"]["rally"], a["after"])
+	_check("the blade's phase 3: its blade goes exactly where it went; the body hangs dead under it, doesn't walk, and stays near where hits land",
+		a["blade the same"][0] == a["blade the same"][1] and a["blade the same"][1] > 20 and a["hips under the blade"][0] >= 95 and not a["walks"] and a["after"]["hangs"] == 1.0 and a["chest from where hits land"] < 2.6,
+		[a["blade the same"], a["hips under the blade"], a["chest from where hits land"], a["walks"]])
+	_check("the blade's phase 3: a flying cut that ends in the wall leaves a scar of light there, its own and empty on each try, and the room gets lighter",
+		a["scars"][0] and a["scars"][1] == 0 and a["scars"][2] == 1 and a["scars"][4] > a["scars"][3] + 0.5, a["scars"])
+	_check("the blade's phase 3: with the shedding off it's there at once: dark, the body hanging, no strips", not o["shed"] and o["after"]["phase"] == 3 and o["after"]["top"] < 0.01 and o["after"]["hangs"] == 1.0 and o["strips"] == 0, o)
+	# practice from phase 3: in the fall at once, already dark; the hall keeps its own cuts
+	var player = await _switch_mode(31, 1)
+	await _until(func() -> bool:
+		var r = get_first_node_in_group("run")
+		return r != null and r.fight != null and is_instance_valid(r.fight) and not r.fight.all_fighters().is_empty(), 300)
+	await _frames(10)
+	var ar = get_first_node_in_group("run").fight
+	var f = ar.all_fighters()[0]
+	var fl = _fall_of(ar)
+	var lab = root.get_node("Lab")
+	var practice := [ar.place, f.phase, fl != null and fl._top.light_energy < 0.01, f.get_node("Body/Rig").hangs, get_nodes_in_group("shed_strips").size(), get_nodes_in_group("sheds").size(),
+		lab.path_of(f.def.title + ": sheds its hide", "strips"), lab.path_of(f.def.title + ": fall", "scars_of_light"), ar.parts_like("WallCuts").size()]
+	await _countdown_over()
+	_check("the blade from phase 3: it starts in the fall, already dark, the body hanging, and its pages are in the Lab", practice[0] == 2 and practice[1] == 3 and practice[2] and practice[3] == 1.0 \
+		and practice[4] == 0 and practice[5] == 0 and practice[6] != "" and practice[7] != "", practice)
+	f.brain_on = false
+	player.invulnerable = false
+	await _mode_back()
+
+
+## The arena of a mode, with its fighter still and you out of the way.
+func _fights_like_start(mode: int) -> void:
+	await _switch_mode(mode, 1)
+	await _until(func() -> bool:
+		var r = get_first_node_in_group("run")
+		return r != null and r.fight != null and is_instance_valid(r.fight) and not r.fight.all_fighters().is_empty(), 300)
+	await _countdown_over()
+	var run = get_first_node_in_group("run")
+	var player = get_first_node_in_group("player")
+	var f = run.fight.all_fighters()[0]
+	player.invulnerable = true
+	f.brain_on = false
+	f.break_off()
+	_clear("kit_shots")
+	_clear("volleys")
+	_put(player, run.fight.global_position + Vector3(0, 0.1, 18))
+	_put(f, run.fight.global_position + Vector3(0, 0.1, -16))
+	await _frames(5)

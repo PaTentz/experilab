@@ -1487,7 +1487,7 @@ func _modes_checks(main) -> void:
 			bad.append(f + " not in Modes.LIST")
 	_check("modes: ids unique, keys find them, fights and arenas real, every mode file listed", bad.is_empty(), bad)
 	var consts: Dictionary = (Modes as Script).get_script_constant_map()
-	var frozen := {"ARENA": 1, "VERTIGO": 7, "DUMMY": 12, "GUNNER": 13, "RANGE": 14, "HASP": 15, "WINCH": 16, "BEAST": 17, "HEADSMAN": 18, "REUNION": 20, "UNDERTAKER": 21, "HIDE": 22, "THROAT": 23, "CHOIR": 24, "WITNESS": 25, "DEEPMOUTH": 27, "KNOCK": 28, "BLADE": 29, "BLADEFALL": 30}
+	var frozen := {"ARENA": 1, "VERTIGO": 7, "DUMMY": 12, "GUNNER": 13, "RANGE": 14, "HASP": 15, "WINCH": 16, "BEAST": 17, "HEADSMAN": 18, "REUNION": 20, "UNDERTAKER": 21, "HIDE": 22, "THROAT": 23, "CHOIR": 24, "WITNESS": 25, "DEEPMOUTH": 27, "KNOCK": 28, "BLADE": 29, "BLADEFALL": 30, "BLADEDARK": 31}
 	var moved := frozen.keys().filter(func(k: String) -> bool:
 		return consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
 	var reused: Array = Modes.RETIRED.filter(func(i: int) -> bool: return Modes.has(i) or consts.values().has(i))

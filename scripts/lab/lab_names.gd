@@ -916,6 +916,23 @@ const NAMES := {
 		"panel": "Panel Color",
 		"outline": "Text Outline Color",
 	},
+	"sheds": {
+		"on": "Plays",
+		"takes": "How Long It Takes",
+		"hide_falls": "Hide Falls Off",
+		"strips": "Strips",
+		"strips_reach": "How Far Strips Land",
+		"strips_stay": "Strips Stay For",
+		"light_flows": "Light Runs Into It",
+		"flow_brightness": "Light Brightness",
+	},
+	"fall": {
+		"light_left": "Light Left In The Dark",
+		"scars_of_light": "His Cuts Leave Light",
+		"scars_kept": "Most Scars",
+		"scar_brightness": "Scar Brightness",
+		"light_from_scars": "Light From Scars",
+	},
 	"Attack colors": {
 		"only_dodge": "Only Dodge Color",
 		"parry": "Parry Color",
@@ -1039,6 +1056,8 @@ const NAMES := {
 		"comes_up_at": "New Floor Distance From You",
 	},
 	"body": {
+		"nerves_drunk": "Nerves In Phase 3",
+		"dead_swing": "Dead Body Swing",
 		"stride": "Step Length",
 		"stride_per_speed": "Extra Step Length With Speed",
 		"step_height": "Step Height",

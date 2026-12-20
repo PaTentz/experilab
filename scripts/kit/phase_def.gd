@@ -16,6 +16,9 @@ extends Resource
 ## How it gets there: it cuts the floor out of the hall and you both fall into the arena's next place (FightArena.places). Nothing takes it
 ## under its mark before that. In an arena without that place the phase never comes. Empty = it just begins.
 @export var last_act: LastActDef
+## How it gets there: it stands, sheds its hide and drinks the light of the place (ShedDef); from then on it's dark, and what was under the
+## hide hangs dead off its blade. Nothing takes it under its mark before that. Empty = it just begins.
+@export var sheds: ShedDef
 ## From now on a parry doesn't open it at once: it answers, faster each time, and opens when you win that (RallyDef). Empty = a parry opens it.
 @export var rally: RallyDef
 ## The move it opens the phase with (a roar, a leap away); empty = none.

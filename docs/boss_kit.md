@@ -590,6 +590,22 @@ User: "i want phase 2 to have rally then". Only what happens after your parry di
 - No sooner than about 0.45 s between blows at these numbers; the sword needs its Guard Rearm (0.3) between two perfect guards, so far below that nobody can follow.
 - Lab: Enemies › The Blade › Rally. Test `bladerally`. Recordings: `boss_rally` (which parry, its answer, how far), `rallies_won`.
 
+## 5s. Phase 3 of the first boss: in the dark (2026-12-20)
+User: "the phase 3 should be in the same room of phase 2. he sheds his skins ... absorbs the "energy" or whatever from the room (therefore no light)", "60 each", "ITS THE SAME BOSS", "it should be really dark",
+"the whole blade (only the blade) should glow just a tiny bit more". 180 health: phase 2 at 120, phase 3 at 60. Its brain, its moves, where its blade goes and where your hits land are phase 2's, rally included.
+- **`ShedDef`** (PhaseDef `sheds`; `resources/kit/blade/shed.tres`), played by **`Shed`** (like LastAct: it steps out, nothing hurts either of you, your time stands, about 4 s): it goes limp on its
+  blade, its hide falls off in strips (`Shed.Strip`: they land no farther than Strips Reach and sink into the floor after Strips Stay), what was under it shows (`assets/materials/blade/under.tres`),
+  the light runs out of each lit cut in the wall into the blade and the cut goes dark, the light from above, the light on it alone and the room's own dim light go out. Off = all of it at once.
+  Nothing takes it under its mark before (`Fighter._stops_at`). `Shed.settle` = the end state at once (practice from phase 3, the switch off).
+- **Its body** (BladeRig `hangs`): the blade is placed from its move numbers exactly as before; only then the body is hung off it: its shoulder on the arm from where the blade begins, the hips under
+  the shoulder, the feet under the hips, each a weight that swings and drags on the floor (Dead Body Swing). It doesn't step (no step sounds), its head hangs, its left hand holds nothing.
+  The chest is 0.7 m from where hits land on average, up to about 2 m in a big swing (in phase 2: within 0.3 m).
+- **The blade's glow** at rest: Nerves In Phase 3 (0.3; Nerves is 0.12, Nerves Hot 5).
+- **The light comes back**: in phase 3 its flying cuts that end in the shaft wall leave scars of light there (a WallCuts of the fall's own, under FallingFloor, not kept from try to try), with lamps that
+  light up where they are. Settings in Enemies › The Blade › Fall: Light Left In The Dark, His Cuts Leave Light, Most Scars, Scar Brightness, Light From Scars.
+- A phase without a place of its own goes on in the last one (`FightArena.place_for`). Play list: THE BLADE, FROM PHASE 3 (mode 31).
+- Lab: Enemies › The Blade › Sheds its hide. Test `bladedark`.
+
 ## In the Lab
 
 **When it stops** (every kit enemy, 2026-12-19): FighterDef `longest_string` (at most this many attacks straight out of each other, then nothing follows, no answer to your dash either; 0 = no limit) and

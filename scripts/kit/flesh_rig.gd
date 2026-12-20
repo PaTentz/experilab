@@ -140,7 +140,7 @@ func _measure(delta: float) -> void:
 	speed = _vel.length()
 	var before := phase
 	phase = fposmod(phase + speed * delta / (stride + stride_per_speed * speed), 1.0)
-	if step_sound != null and speed > 1.5 and (_f == null or not _f.in_air()):
+	if step_sound != null and speed > 1.5 and _walks() and (_f == null or not _f.in_air()):
 		for l in limbs:
 			var lands := _lands_at(l)
 			if fposmod(lands - before, 1.0) < fposmod(phase - before, 1.0) and fposmod(phase - before, 1.0) < 0.5:
@@ -184,6 +184,11 @@ func _offset(l: Limb) -> float:
 
 func _lands_at(l: Limb) -> float:
 	return fposmod(-_offset(l), 1.0)
+
+
+## Does it walk on its feet now (its steps are heard)? A kind of body that's dragged along says no.
+func _walks() -> bool:
+	return true
 
 
 ## A kind of body can soften where a foot goes (the first boss: no twitching between running and a pose).

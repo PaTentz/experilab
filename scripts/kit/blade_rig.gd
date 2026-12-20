@@ -52,6 +52,20 @@ extends FleshRig
 @export_range(0.0, 10.0, 0.1) var nerves_hot := 5.0
 ## How much light they throw on the floor and walls then. 0 = none.
 @export_range(0.0, 10.0, 0.1) var lamp_power := 3.0
+## How bright the nerves are when it does nothing, once it has drunk the light of the room (phase 3). Keep it far under Nerves Hot, or it reads
+## as a swing you can only dodge.
+@export_range(0.0, 2.0, 0.05) var nerves_drunk := 0.3
+@export_group("Dead weight")
+## Phase 3, once it has shed its hide: how much its dead body swings under the blade as the blade moves. 0 = it hangs nearly still under it,
+## 2 = it swings on and on.
+@export_range(0.0, 2.0, 0.05) var dead_swing := 1.0
+
+## What's under its hide (Shed shows it piece by piece).
+@export_storage var under: Material
+
+var hangs := 0.0     ## 0 = the body holds the blade; 1 = it hangs dead off it (Shed). The blade goes where it goes either way.
+var drunk := 0.0     ## 0 = its blade glows as ever (Nerves); 1 = full of the light it drank (Nerves Drunk)
+var _shed := {}      # (the pieces that have shed their hide)
 
 const HIPS := Vector3(0, 1.52, 0)
 const BELLY := Vector3(0, 1.62, 0.01)
@@ -191,6 +205,10 @@ func _place_trunk(gait: float, delta: float) -> void:
 			_pull += _pull_v * dt
 			left -= dt
 		hips.position += _pull * dragged
+	if hangs > 0.0 and not Engine.is_editor_hint():   # (phase 3: the blade is where it is, as ever; only then the dead body is hung off it)
+		_hang_dead(delta)
+	elif not _dead.is_empty():
+		_dead.clear()
 	var from := _shoulder()
 	var arm_to := _elbow_at - from
 	if dragged > 0.0 and arm_to.length() > 0.01:   # (short, its way round means little: it comes round softly)
@@ -198,20 +216,116 @@ func _place_trunk(gait: float, delta: float) -> void:
 		var to := arm_to.normalized()
 		_arm_way = to if _arm_way == Vector3.ZERO or _arm_way.dot(to) < -0.99 else _arm_way.slerp(to, k * k)
 		arm_to = _arm_way * arm_to.length()
+	if hangs > 0.0:   # (hanging, the arm goes straight to the blade)
+		arm_to = arm_to.lerp(_elbow_at - from, hangs)
 	_hang_arm(arm, from, from + arm_to)
 	_place_head(delta)
 	_place_left(delta)
 	_burn()
 
 
-# Running, its feet are where the gait says; in a pose they glide there.
+# Running, its feet are where the gait says; in a pose they glide there. Dead (phase 3) they hang from the hips and drag on the floor.
 func _ease_foot(l: Limb, foot: Vector3, posed: float, delta: float) -> Vector3:
 	if dragged <= 0.0 or not _feet.has(l):
 		_feet[l] = foot
-		return foot
-	var soon := lerpf(160.0, 20.0, smoothstep(0.02, 0.25, posed))
-	_feet[l] = (_feet[l] as Vector3).lerp(foot, 1.0 - exp(-soon * delta))
-	return _feet[l]
+	else:
+		var soon := lerpf(160.0, 20.0, smoothstep(0.02, 0.25, posed))
+		_feet[l] = (_feet[l] as Vector3).lerp(foot, 1.0 - exp(-soon * delta))
+	var at: Vector3 = _feet[l]
+	if hangs <= 0.0 or Engine.is_editor_hint():
+		return at
+	var sc := global_basis.get_scale().y
+	var hip := to_global(_in_rig(l.root) * l.joint)
+	var p := _dangle_from("foot %d" % int(l.side), hip, (l.upper_length + l.lower_length) * 0.97 * sc, _floor_y() + 0.1 * sc, to_global(at), delta)
+	return at.lerp(to_local(p), smoothstep(0.0, 1.0, hangs))
+
+
+# ---------------------------------------------------------------- dead weight (phase 3, Shed)
+
+const DEAD_FALL := 16.0   ## how fast its dead body falls (metres a second, each second): a little heavier than it is, so it hangs, it doesn't float
+var _dead := {}           # what -> [where it is (world), how fast it goes]
+
+
+## Its pieces that wear the hide (all of the body; not the blade, nor the strips tied round it).
+func hide_pieces() -> Array:
+	var out := []
+	for m: Node in find_children("*", "MeshInstance3D", true, false):
+		if not blade.is_ancestor_of(m):
+			out.append(m)
+	return out
+
+
+## One piece sheds its hide: what's under it shows.
+func shed_piece(m: MeshInstance3D) -> void:
+	if _shed.has(m) or under == null:
+		return
+	_shed[m] = true
+	m.material_override = under
+
+
+func shed_all() -> void:
+	for m: MeshInstance3D in hide_pieces():
+		shed_piece(m)
+
+
+## The middle of its blade (world): where the light it drinks goes.
+func blade_middle() -> Vector3:
+	return blade.to_global(Vector3(0.0, 0.0, -1.5))
+
+
+func _floor_y() -> float:
+	return global_position.y if _f == null or not _f.in_air() else -INF
+
+
+# The body hangs off the blade: its shoulder on its arm from where the blade begins, its hips under the shoulder, each a weight on a cord that
+# swings and drags on the floor. Its trunk goes between the two, slumped; its head hangs.
+func _hang_dead(delta: float) -> void:
+	var sc := global_basis.get_scale().y
+	var grip := to_global(_elbow_at)
+	var low := _floor_y()
+	var s := _dangle_from("shoulder", grip, ARM * sc, low + 0.35 * sc, to_global(_shoulder()), delta)
+	var h := _dangle_from("hips", s, (SHOULDER - HIPS).length() * sc, low + 0.25 * sc, hips.global_position, delta)
+	var r0 := (SHOULDER - HIPS).normalized()
+	var r1 := to_local(s) - to_local(h)
+	r1 = r1.normalized() if r1.length() > 0.01 else r0
+	var w := smoothstep(0.0, 1.0, hangs)
+	hips.transform = hips.transform.interpolate_with(Transform3D(Basis(Quaternion(r0, r1)), to_local(h)), w)
+	belly.rotation = belly.rotation.lerp(Vector3(-0.22, 0.0, 0.0), w)
+	chest.rotation = chest.rotation.lerp(Vector3(-0.32, 0.0, 0.06), w)
+
+
+# A weight on a cord from `anchor`, `long` metres at most: it falls, swings, and drags on the floor no lower than `low` (world). Where it is now.
+func _dangle_from(what: String, anchor: Vector3, long: float, low: float, start: Vector3, delta: float) -> Vector3:
+	var s: Array = _dead.get(what, [start, Vector3.ZERO])
+	var p: Vector3 = s[0]
+	var v: Vector3 = s[1]
+	if p.distance_to(anchor) > long * 3.0 + 4.0:   # (put somewhere else)
+		p = start
+		v = Vector3.ZERO
+	var calm := lerpf(14.0, 0.6, clampf(dead_swing / 2.0, 0.0, 1.0))
+	var left := minf(delta, 0.1)
+	while left > 0.0:
+		var dt := minf(left, 1.0 / 120.0)
+		var was := p
+		v += Vector3.DOWN * DEAD_FALL * dt
+		v *= exp(-calm * dt)
+		p += v * dt
+		if p.y < low:
+			p.y = low
+			v.y = maxf(v.y, 0.0)
+			v.x *= exp(-10.0 * dt)
+			v.z *= exp(-10.0 * dt)
+		var d := p - anchor
+		if d.length() > long:
+			p = anchor + d.normalized() * long
+		v = (p - was) / dt
+		left -= dt
+	_dead[what] = [p, v]
+	return p
+
+
+func _walks() -> bool:
+	return hangs < 0.5
 
 
 func _shoulder() -> Vector3:
@@ -334,12 +448,16 @@ func _place_head(delta: float) -> void:
 	head.position = HEAD - CHEST
 	head.rotation = Vector3(look.y * 0.5 - (hips.rotation.x + belly.rotation.x + chest.rotation.x) * 0.5 - _nod.y * 0.3 + float(_shown["stagger"]) * 0.5,
 		clampf(look.x + back * 0.85, -1.5, 1.5), _nod.x * 0.6 + 0.16)
+	if hangs > 0.0:   # (dead: it hangs on its chest and swings)
+		var swing: Vector3 = (_dead.get("hips", [Vector3.ZERO, Vector3.ZERO]) as Array)[1]
+		swing = global_basis.orthonormalized().inverse() * swing
+		head.rotation = head.rotation.lerp(Vector3(-1.0 + clampf(swing.z * 0.05, -0.3, 0.3), 0.0, 0.22 + clampf(-swing.x * 0.05, -0.4, 0.4)), smoothstep(0.0, 1.0, hangs))
 
 
 # Its left arm hangs and swings; for what you can't parry it takes hold of the blade.
 func _place_left(delta: float) -> void:
 	var shoulder := _in_rig(chest) * _left.joint
-	var rest := shoulder + Vector3(-0.16, -1.30, -0.04) + Vector3(0.0, 0.0, -sin(phase * TAU) * 0.28 * clampf(speed / maxf(run_at, 0.1), 0.0, 1.0))
+	var rest := shoulder + Vector3(-0.16, -1.30, -0.04) + Vector3(0.0, 0.0, -sin(phase * TAU) * 0.28 * clampf(speed / maxf(run_at, 0.1), 0.0, 1.0) * (1.0 - hangs))
 	if _dangle == Vector3.ZERO or delta <= 0.0:
 		_dangle = rest
 	else:
@@ -347,7 +465,7 @@ func _place_left(delta: float) -> void:
 		_dangle += _dangle_v * delta
 		_dangle = rest + (_dangle - rest).limit_length(0.8 * limp + 0.01)
 	var hold := blade.transform * Vector3(0.0, 0.04, -0.62)
-	var grip := smoothstep(0.0, 1.0, float(_shown["both"]))
+	var grip := smoothstep(0.0, 1.0, float(_shown["both"])) * (1.0 - hangs)   # (dead, it holds nothing)
 	if dragged > 0.0:   # (the blade doesn't wait for it: too far to reach, and it loses its grip)
 		grip *= 1.0 - smoothstep(0.96, 1.22, (hold - shoulder).length() / (ARM + FOREARM))
 	var hand := _dangle.lerp(hold, grip)
@@ -365,7 +483,7 @@ func _burn() -> void:
 	var h: float = _shown["heat"]
 	var flick := 1.0 + 0.12 * sin(_t * 31.0) + 0.10 * sin(_t * 17.3)
 	var beat := 0.75 + 0.25 * sin(_t * 4.4)
-	steel.set_instance_shader_parameter(&"inner_light", lerpf(nerves * beat, nerves_hot * flick, h))
+	steel.set_instance_shader_parameter(&"inner_light", lerpf(lerpf(nerves, nerves_drunk, drunk) * beat, nerves_hot * flick, h))
 	lamp.light_energy = lamp_power * h * flick
 	if not Engine.is_editor_hint():   # (they burn in the colour of what you can only dodge)
 		lamp.light_color = AttackColors.LOOK.only_dodge

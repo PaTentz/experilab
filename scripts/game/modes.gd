@@ -32,6 +32,7 @@ const DEEPMOUTH := 27  ## the Deepmouth: a well that walks and throws egg sacks 
 const KNOCK := 28  ## the Knock: a door in whatever surface you're about to pass, and an arm out of it (no door in VERTIGO yet)
 const BLADE := 29  ## the first boss: his hall, then the fall (its door: VERTIGO's plaza, for the time being)
 const BLADEFALL := 30  ## the first boss again, from its second phase (the fall), to test it (no door in VERTIGO: Lab PLAY list, console "bladefall")
+const BLADEDARK := 31  ## the first boss again, from its third phase (the fall in the dark), to test it (no door in VERTIGO: Lab PLAY list, console "bladedark")
 const RANGE := 14   ## the weapon test range (no door in VERTIGO: Lab PLAY list, console "range")
 
 ## The modes themselves are ModeInfo resources (res://resources/modes/, Inspector-editable);
@@ -52,6 +53,7 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/knock.tres"),
 	preload("res://resources/modes/blade.tres"),
 	preload("res://resources/modes/blade_fall.tres"),
+	preload("res://resources/modes/blade_dark.tres"),
 	preload("res://resources/modes/throat.tres"),
 	preload("res://resources/modes/gunner.tres"),
 	preload("res://resources/modes/weapon_range.tres"),

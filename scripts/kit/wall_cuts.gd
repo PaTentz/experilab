@@ -55,18 +55,20 @@ static var _scripted := {}      # (a test run keeps them here, not with yours: a
 static var _line_look: ShaderMaterial
 static var _air_look: ShaderMaterial
 
+var keeps := true                        ## (set by whoever makes it) off = its cuts are its own and gone on the next try (phase 3's dark room)
+var _own: Array = []
 var _arena: FightArena
 var _shown: Array[MeshInstance3D] = []   # (one for each in list(), in the same order)
 var _ready_now := false
 var _on_it: OmniLight3D
 
 
-## The one in this arena (null: its wall keeps nothing).
+## The one in the place of this arena you're in now (null: its wall keeps nothing).
 static func of(arena: Node) -> WallCuts:
 	if arena == null or not is_instance_valid(arena):
 		return null
-	for n: Node in arena.get_children():
-		if n is WallCuts:
+	for n: Node in arena.find_children("*", "WallCuts", true, false):
+		if n.is_inside_tree():
 			return n
 	return null
 
@@ -149,6 +151,8 @@ func lamps() -> Array[OmniLight3D]:
 func list() -> Array:
 	if _arena == null:
 		return []
+	if not keeps:
+		return _own
 	if FightArena.records_path == FightArena.RECORDS_PATH and OS.get_cmdline_user_args().has("--lab-defaults"):
 		return _scripted.get_or_add(_arena.scene_file_path, [])
 	var r := _arena.record()
