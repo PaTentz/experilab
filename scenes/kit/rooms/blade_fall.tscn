@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/zones/indoor_zone.tscn" id="7"]
 [ext_resource type="Resource" path="res://resources/skies/blade_fall.tres" id="8"]
 [ext_resource type="Script" path="res://scripts/kit/arena_spot.gd" id="9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/worn.res" id="6"]
 
 [node name="Fall" type="Node3D"]
 
@@ -18,6 +19,7 @@ size = Vector3(110, 260, 110)
 [node name="FallingFloor" type="Node3D" parent="."]
 script = ExtResource("3")
 floor_look = ExtResource("4")
+body = ExtResource("6")
 wall_look = ExtResource("5")
 
 [node name="Start" type="Marker3D" parent="."]

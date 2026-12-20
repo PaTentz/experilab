@@ -2158,6 +2158,18 @@ func _fall_checks() -> void:
 	var where := func() -> Array: return fl._cuts.map(func(n: Node3D) -> Vector3: return n.global_position)
 	var were: Array = where.call()
 	await _frames(60)
+	var sunk: Array = fl._in_wall.map(func(b: Node3D) -> Array:
+		var m := b.get_child(0) as MeshInstance3D
+		var near := INF
+		var lo := INF
+		var hi := -INF
+		for k in 8:
+			var c: Vector3 = fl.to_local(m.global_transform * m.mesh.get_aabb().get_endpoint(k))
+			near = minf(near, Vector2(c.x, c.z).length())
+			lo = minf(lo, c.y)
+			hi = maxf(hi, c.y)
+		return [snappedf(near, 0.01), lo > -0.5 and hi < fl.height * 0.75])
+	_check("the fall: bodies sunk into its wall, never more than a hand past where you touch it, none hanging", sunk.size() == 10 and sunk.all(func(r: Array) -> bool: return r[0] >= fl.shaft - 0.4 and r[0] < fl.shaft and r[1]) and fl.find_children("*", "HangingBodies", true, false).is_empty(), sunk)
 	_check("the fall: the floor has landed: the cuts in the wall stay where they are, all of them over the floor", were.size() >= 3 and were == where.call() and were.all(func(p: Vector3) -> bool: return p.y > fl.global_position.y + 2.0 and p.y < fl.global_position.y + fl.height), were)
 	_put(player, fl.global_position + Vector3(fl.shaft - 1.0, 1.5, 0))
 	player.rotation.y = -PI / 2 + 1.0   # (along the wall, a bit into it)
@@ -2500,6 +2512,8 @@ func _dark_checks() -> void:
 				row["glow"].append(snappedf(rig.steel.get_instance_shader_parameter(&"inner_light"), 0.01))
 			var drawn: Array = shed._streams.map(func(s) -> int: return s.mesh.get_surface_count())
 			row["streaks at once"] = maxi(row.get("streaks at once", 0), drawn.reduce(func(n: int, x: int) -> int: return n + x, 0))
+			row["sources"] = shed._streams.size()
+			row["bodies in the wall"] = shed._cuts.size() - shed._n_cuts
 			row["streaks are lines"] = row.get("streaks are lines", true) and shed._streams.all(func(s) -> bool: return s.mesh is ImmediateMesh)
 			row["stood"] = row.get("stood", true) and ar.last_act and run.time == clock
 			row["strips"] = maxi(row["strips"], get_nodes_in_group("shed_strips").size())
@@ -2565,7 +2579,7 @@ func _dark_checks() -> void:
 	var a: Dictionary = out["plays"]
 	var o: Dictionary = out["off"]
 	var lit_before: bool = a["lit before"][0] > 0.0 and (a["lit before"][1] as Array).all(func(e: float) -> bool: return e > 0.0)
-	_check("the blade's phase 3: the light runs into the blade as streaks of light (not balls), from every cut", a.get("streaks are lines", false) and a.get("streaks at once", 0) == a["went dark at"].size(), [a.get("streaks at once"), a["went dark at"].size()])
+	_check("the blade's phase 3: the light runs into the blade as streaks of light (not balls), from every cut and every body sunk in the wall", a.get("streaks are lines", false) and a.get("bodies in the wall", 0) == 10 and a.get("sources", 0) == a["went dark at"].size() + 10 and a.get("streaks at once", 0) == a.get("sources", -1), [a.get("streaks at once"), a.get("sources"), a.get("bodies in the wall")])
 	_check("the blade's phase 3: at a third of its health, however hard the hit, it stands and sheds; nothing hurts either of you and your time stands",
 		a["left"] == 60.0 and a["shed"] and not a["hurt him"] and a["stood"] and absf(a["took"] - 4.0) < 0.1, a)
 	_check("the blade's phase 3: its hide falls off in strips that land near it and sink into the floor after a while; what was under it shows",
@@ -2594,7 +2608,7 @@ func _dark_checks() -> void:
 	room.free()
 	var fall: Node = load("res://scenes/kit/rooms/blade_fall.tscn").instantiate()
 	var floors := fall.find_children("*", "FallingFloor", true, false)
-	var in_fall := fall.find_children("*", "HangingBodies", true, false).size() + floors.filter(func(x) -> bool: return "body" in x or "bodies" in x).size()
+	var in_fall := fall.find_children("*", "HangingBodies", true, false).size()
 	fall.free()
 	_check("no bodies hang in the fall (phases 2 and 3): it's a hole, only blackness above", in_fall == 0 and floors.size() == 1, [in_fall, floors.size()])
 	_check("the hung bodies in the hall have his skin with no light round their edges; his own body keeps it",

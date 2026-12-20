@@ -2,13 +2,14 @@ class_name FallingFloor
 extends Node3D
 ## Where the floor of a boss's hall came down (docs/boss_kit.md, 5q): cut out in one piece (LooseFloor), it fell down a shaft with you and the boss on
 ## it, and now it lies at the bottom, from wall to wall. Nothing falls any more: it all stands still. Put it at the middle of one of an arena's
-## places: it makes the floor, the shaft over it and the cuts in its wall. No bodies hang there: it's a hole, only blackness above (the user,
-## 2026-12-21: "where would the bodies hang......").
+## places: it makes the floor, the shaft over it, the cuts in its wall and the bodies sunk into it. No bodies hang there: it's a hole, only
+## blackness above (the user, 2026-12-21: "where would the bodies hang......").
 
 const ITS_LAYER := 1 << 12     ## the visual layer of the light on the boss alone (as in WallCuts)
 const DEPTH := 3.0             ## how far the walls go on under the floor
 const CUTS_EVERY := 9.0        ## a lit cut in its wall for every this many metres of height
 const CUT_LONG := Vector2(9.0, 22.0)
+const IN_WALL := 10            ## bodies sunk into the wall
 
 ## How far it is from the middle to the walls, metres: the floor goes all the way to them. It counts from the next time you get in there.
 @export_range(20.0, 60.0, 0.5) var shaft := 30.0
@@ -58,6 +59,17 @@ const CUT_LONG := Vector2(9.0, 22.0)
 		light_from_scars = v
 		_scar_settings()
 
+@export_group("Bodies in the wall")
+## Bodies sunk into the wall of the shaft, part of it: of one only a back shows, of another a face, a body lying sideways, one head down.
+## Only how it looks; at the start of phase 3 the light he drinks runs out of them too.
+@export var bodies_in_wall := true:
+	set(v):
+		bodies_in_wall = v
+		for b in _in_wall:
+			b.visible = v
+## What is sunk into the wall.
+@export_storage var body: Mesh
+
 ## What the floor is made of.
 @export_storage var floor_look: Surface
 ## What the shaft is made of.
@@ -65,6 +77,8 @@ const CUT_LONG := Vector2(9.0, 22.0)
 
 var _arena: FightArena
 var _cuts: Array[MeshInstance3D] = []
+var _in_wall: Array[Node3D] = []       # (the bodies in the wall, each with the stain round it)
+var _in_wall_at: Array[Vector3] = []   # (the middle of each, its local)
 var _lamps: Array[OmniLight3D] = []
 var _top: OmniLight3D
 var _on_it: OmniLight3D
@@ -203,6 +217,88 @@ func _on_the_wall() -> void:
 		_cuts.append(m)
 		_lamps.append(l)
 	_light_cuts()
+	_sink_bodies(rng)
+
+
+# Bodies sunk into the wall, each its own way (a back, a face, lying, reaching out, head down), only a little of each out of the stone, a
+# dark stain round it on the stone, as if it came out of it. Never more than a hand's width past where you touch the wall.
+func _sink_bodies(rng: RandomNumberGenerator) -> void:
+	if body == null:
+		return
+	var box := body.get_aabb()
+	var ways: Array[Basis] = [
+		Basis.IDENTITY,                                                     # its back
+		Basis(Vector3.UP, PI),                                              # its face
+		Basis(Vector3.BACK, PI * 0.5) * Basis(Vector3.UP, PI),              # lying on its side
+		Basis(Vector3.RIGHT, 0.6) * Basis(Vector3.UP, PI),                  # reaching out, its legs in the stone
+		Basis(Vector3.BACK, PI) * Basis(Vector3.UP, PI),                    # head down
+	]
+	var dark := StandardMaterial3D.new()   # (the stain on the stone round each)
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dark.albedo_color = Color(0.0, 0.0, 0.0, 1.0)
+	var stain := GradientTexture2D.new()
+	stain.fill = GradientTexture2D.FILL_RADIAL
+	stain.fill_from = Vector2(0.5, 0.5)
+	stain.fill_to = Vector2(0.5, 0.0)
+	stain.gradient = Gradient.new()
+	stain.gradient.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	stain.gradient.colors = PackedColorArray([Color(0.06, 0.03, 0.03, 0.92), Color(0.06, 0.03, 0.03, 0.6), Color(0.06, 0.03, 0.03, 0.0)])
+	dark.albedo_texture = stain
+	var round_ := 128   # (as the wall is made: each where its stone is flattest, or it would hang in a groove)
+	var groove_at := func(v: int) -> float:
+		var p := Vector3(sin(v * TAU / round_), 0, cos(v * TAU / round_))
+		return absf(_noise.get_noise_2d(p.x * 110.0, p.z * 110.0)) * 1.6
+	for i in IN_WALL:
+		var best := 0
+		var deep := INF
+		var from := roundi((i + rng.randf_range(0.0, 0.6)) * round_ / float(IN_WALL))
+		for v in range(from, from + 6):
+			var g: float = groove_at.call(v) + 0.5 * (groove_at.call(v - 1) + groove_at.call(v + 1))
+			if g < deep:
+				deep = g
+				best = v
+		var a := best * TAU / round_
+		var out := -Vector3(sin(a), 0, cos(a))   # (into the room)
+		var along := Vector3.UP.cross(out).normalized()
+		var wall := Basis(along, Vector3.UP, out)
+		var size := rng.randf_range(1.0, 1.3)
+		var b := (wall * ways[i % ways.size()] * Basis(Vector3.BACK, rng.randf_range(-0.25, 0.25))).scaled(Vector3.ONE * size)
+		var near := INF   # (how far into the room it goes, from its middle; and how wide and tall it is on the wall)
+		var lo := Vector3.ONE * INF
+		var hi := -Vector3.ONE * INF
+		for k in 8:
+			var c := b * box.get_endpoint(k)
+			near = minf(near, -c.dot(out))
+			var w := Vector3(c.dot(along), c.y, 0)
+			lo = lo.min(w)
+			hi = hi.max(w)
+		var at := Vector3(-out.x, 0, -out.z)
+		var groove: float = groove_at.call(best)
+		var shows := rng.randf_range(0.45, 0.75) * (-near * 2.0)   # (how much of it is out of the stone: about half of it)
+		var front := maxf(shaft + groove - shows, shaft - 0.3)   # (the most of it out of the stone; never far past where you touch the wall)
+		var y := lerpf(1.2, 0.62 * height, (float(i * 7 % IN_WALL) + rng.randf()) / IN_WALL) - lo.y * 0.0
+		var it := Node3D.new()
+		it.position = at * (front - near) + Vector3.UP * maxf(y, -lo.y + 0.4)
+		add_child(it)
+		var m := MeshInstance3D.new()
+		m.mesh = body
+		m.basis = b
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		it.add_child(m)
+		var mid := (lo + hi) * 0.5
+		var patch := QuadMesh.new()   # (on the stone, just over it: what of it is in the stone is in the dark)
+		patch.size = Vector2(hi.x - lo.x + 1.6, hi.y - lo.y + 1.6)
+		patch.material = dark
+		var d := MeshInstance3D.new()
+		d.mesh = patch
+		d.basis = Basis(along, Vector3.UP, out)
+		d.position = along * mid.x + Vector3.UP * mid.y + out * (front - shaft - groove - near + 0.04)
+		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		it.add_child(d)
+		it.visible = bodies_in_wall
+		_in_wall.append(it)
+		_in_wall_at.append(it.position + Vector3.UP * mid.y + along * mid.x)
 
 
 # How bright each cut is: less the nearer it is to the dark at the top.
@@ -276,6 +372,15 @@ func cut_points() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for p in _cut_at:
 		out.append(to_global(p))
+	return out
+
+
+## Where the bodies in its wall are (world): the light he drinks runs out of them too.
+func body_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if bodies_in_wall:
+		for p in _in_wall_at:
+			out.append(to_global(p))
 	return out
 
 

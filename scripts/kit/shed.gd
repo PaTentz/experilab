@@ -7,6 +7,7 @@ extends Node3D
 ## brain, its moves and where its blade goes are as they were.
 
 const STRANDS := 22          ## the streaks of light that run out of one cut
+const BODY_STRANDS := 9      ## ...and out of one body sunk in the wall
 const TAIL := 0.22           ## how long a streak is, as a share of its way
 const MOTE_TIME := 0.85      ## seconds one streak's head takes from its cut into the blade
 const FLOWS := 0.45          ## how much of the time it takes the light of one cut runs out of it
@@ -25,6 +26,8 @@ var _pieces: Array = []      # [[when, its piece]] still to shed
 var _cuts: Array[Vector3] = []
 var _streams: Array[MeshInstance3D] = []
 var _bend: Array[Vector3] = []
+var _first: Array[float] = []   # (when the light starts running out of each: the cuts one after another, the bodies in the wall among them)
+var _n_cuts := 0                # (the first this many of _cuts are cuts, the rest bodies in the wall)
 var _went_dark := false
 static var _dead := {}       # (a skin -> the same skin, dead: no light round its edge)
 
@@ -109,6 +112,14 @@ func _ready() -> void:
 			_pieces.append([(0.05 + 0.35 * i / maxf(all.size() - 1, 1)) * k, all[i], many])
 	if _room != null:
 		_cuts = _room.call("cut_points")
+		_n_cuts = _cuts.size()
+		for i in _n_cuts:
+			_first.append(NEXT_CUT * def.takes * i)
+		if _room.has_method("body_points"):
+			var bodies: Array[Vector3] = _room.call("body_points")
+			for p in bodies:
+				_cuts.append(p)
+				_first.append(randf_range(0.0, NEXT_CUT * def.takes * maxf(_n_cuts - 1, 1)))
 	if def.light_flows:
 		for i in _cuts.size():
 			_streams.append(_stream())
@@ -140,8 +151,8 @@ func _physics_process(delta: float) -> void:
 	# The light: out of each cut into the blade, one after another. The rest goes with the last.
 	var from := 0.3 * k
 	if _room != null:
-		for i in _cuts.size():
-			var starts := from + NEXT_CUT * def.takes * i
+		for i in _n_cuts:
+			var starts := from + _first[i]
 			var gone := smoothstep(starts, starts + FLOWS * def.takes, _t) if def.light_flows else float(_t >= 0.55 * def.takes)
 			_room.call("drink_cut", i, gone)
 		if not _went_dark and _t >= from:
@@ -196,15 +207,16 @@ func _flow() -> void:
 	for i in _streams.size():
 		var im := _streams[i].mesh as ImmediateMesh
 		im.clear_surfaces()
-		var starts := from + NEXT_CUT * def.takes * i
+		var starts := from + _first[i]
+		var strands := STRANDS if i < _n_cuts else BODY_STRANDS
 		var a := _cuts[i]
 		var mid := (a + to) * 0.5 + _bend[i]
 		var drain := clampf((_t - starts) / (FLOWS * def.takes), 0.0, 1.0)
 		var lines: Array = []
 		if drain > 0.0 and drain < 1.0:   # (the thread: a faint haze along the way while it drains)
 			lines.append([0.0, 1.0, 0.08 * sin(drain * PI) * (0.8 + 0.2 * sin(_t * 23.0 + i)), 2.5, -1, mid])
-		for j in STRANDS:
-			var born := starts + FLOWS * def.takes * 0.92 * j / STRANDS
+		for j in strands:
+			var born := starts + FLOWS * def.takes * 0.92 * j / strands
 			var u := (_t - born) / MOTE_TIME
 			if u <= 0.0 or u > 1.0 + TAIL:
 				continue
