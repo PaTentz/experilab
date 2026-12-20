@@ -485,6 +485,8 @@ const NAMES := {
 		"curves_opacity": "Curves Opacity",
 		"curves_always": "Curves Always Show",
 		"curves_fade_after": "Curves Fade After",
+		"curves_fade_in": "Curves Fade In",
+		"curves_fade_out": "Curves Fade Out",
 		"curves_edge": "Curves Edge",
 		"curves_yellow": "Curves Go Yellow",
 		"curves_fill": "Curves Fill Up",

@@ -1099,8 +1099,9 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	for p: Dictionary in sword.get_property_list():
 		if String(p.name).begins_with("curves_"):
 			mine.append(p.name)
-	var more := {"curves_fade_after": {curves = [true], curves_always = [false]}, "curves_empty_color": {curves = [true], curves_fill = [true]}}
-	var hidden: bool = mine.size() == 13 and mine.all(func(p: String) -> bool: return needs.get(p) == more.get(p, {curves = [true]}) and lab.knob_doc("Sword", p) != "")
+	var fades := {curves = [true], curves_always = [false]}
+	var more := {"curves_fade_after": fades, "curves_fade_in": fades, "curves_fade_out": fades, "curves_empty_color": {curves = [true], curves_fill = [true]}}
+	var hidden: bool = mine.size() == 15 and mine.all(func(p: String) -> bool: return needs.get(p) == more.get(p, {curves = [true]}) and lab.knob_doc("Sword", p) != "")
 	lab.set_value("Sword", "curves", true)
 	var was_v: Vector3 = player.velocity
 	var at := func(s: float) -> Dictionary:
@@ -1139,20 +1140,42 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	seen.append(sw.curves_seen(hud))   # the damage went up: there
 	hud._clock += sword.curves_fade_after - 0.1
 	seen.append(sw.curves_seen(hud))   # still there
-	hud._clock += 0.1 + hud.fade_out_time + 0.1
+	hud._clock += 0.1 + sword.curves_fade_out + 0.1
 	seen.append(sw.curves_seen(hud))   # the same speed for longer than that: gone
 	# After a dash: speed lost on the way down doesn't start the time again (they stayed, empty, long after the ring was gone).
 	at.call(0.0)
 	sw.curves_seen(hud)
 	at.call(sword.top_mult_speed)
 	var drop := [sw.curves_seen(hud)]
-	var step: float = (sword.curves_fade_after + hud.fade_out_time + 0.1) / 10.0
+	var step: float = (sword.curves_fade_after + sword.curves_fade_out + 0.1) / 10.0
 	for i in 10:
 		hud._clock += step
 		at.call(sword.top_mult_speed * (1.0 - (i + 1) / 10.0))
 		drop.append(snappedf(sw.curves_seen(hud), 0.1))
 	var drop_ok: bool = drop[3] == 1.0 and drop[-1] == 0.0
-	var fade_ok: bool = seen == [1.0, 0.0, 0.0, 1.0, 1.0, 0.0] or (hud.fade_in_time > 0.0 and seen[1] == 0.0 and seen[2] == 0.0 and seen[4] == 1.0 and seen[5] == 0.0)
+	var fade_ok: bool = seen == [1.0, 0.0, 0.0, 1.0, 1.0, 0.0]
+	# Their own fade in and out; the ring keeps the HUD's.
+	lab.set_value("Sword", "curves_fade_in", 0.4)
+	lab.set_value("Sword", "curves_fade_out", 2.0)
+	at.call(0.0)
+	sw.curves_seen(hud)
+	hud._clock += 20.0
+	sw.curves_seen(hud)
+	at.call(sword.top_mult_speed)
+	var ring_was: Variant = hud._changed.get("ring_dash")
+	hud._changed["ring_dash"] = hud._now()
+	var own := []   # [the curves, the ring's dashes]
+	for wait: float in [0.0, 0.2, 0.2, sword.curves_fade_after - 0.4, 1.0, 1.1]:   # (0, 0.2 and 0.4 s in; the time up; 1 s later; gone)
+		hud._clock += wait
+		own.append([snappedf(sw.curves_seen(hud), 0.01), snappedf(hud.shown("ring_dash", sword.curves_fade_after), 0.01)])
+	if ring_was != null:
+		hud._changed["ring_dash"] = ring_was
+	else:
+		hud._changed.erase("ring_dash")
+	for p: String in ["curves_fade_in", "curves_fade_out"]:
+		lab.set_value("Sword", p, null)
+	var own_ok: bool = own.map(func(o: Array) -> float: return o[0]) == [0.0, 0.5, 1.0, 1.0, 0.5, 0.0] and own.map(func(o: Array) -> float: return o[1]) == [1.0, 1.0, 1.0, 1.0, 0.0, 0.0]
+	_check("sword crosshair: the curves' own Fade In and Fade Out times: they come and go by them, the ring still by the HUD's", own_ok, own)
 	player.velocity = was_v
 	sw._peak = 0.0
 	await process_frame   # (drawn once with them on)

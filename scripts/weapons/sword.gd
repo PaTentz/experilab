@@ -2031,7 +2031,7 @@ func curves_now() -> Dictionary:
 ## How visible the curves are now: always, or for a moment when your speed's damage goes up (as the number shows it, "x1.4").
 func curves_seen(hud: Hud) -> float:
 	hud.note_rise("curves", snappedf(maxf(power(), 1.0), 0.1))
-	return 1.0 if st.curves_always else hud.shown("curves", st.curves_fade_after)
+	return 1.0 if st.curves_always else hud.shown("curves", st.curves_fade_after, st.curves_fade_in, st.curves_fade_out)
 
 
 ## Its crosshair: the small cross (or the dot) and, switched on (st.curves), two curves that open out

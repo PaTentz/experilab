@@ -950,18 +950,21 @@ func note_rise(what: String, val: float) -> void:
 
 
 ## How visible a show-on-change part is now (1 = just changed or always on, fading to 0).
-func shown(what: String, after := -1.0) -> float:
+## `after`, `fade_in`, `fade_out`: its own times in seconds (below 0 = the HUD's).
+func shown(what: String, after := -1.0, fade_in := -1.0, fade_out := -1.0) -> float:
 	if always_on():
 		return 1.0
 	var wait := fade_after if after < 0.0 else after
+	var come := fade_in_time if fade_in < 0.0 else fade_in
+	var go := fade_out_time if fade_out < 0.0 else fade_out
 	var since := _now() - float(_changed.get(what, -100.0))
-	if since >= wait + fade_out_time:
+	if since >= wait + go:
 		_came.erase(what)
 		return 0.0
 	if not _came.has(what):   # (a change while it's up doesn't fade it in again)
 		_came[what] = _changed[what]
-	var up := clampf((_now() - float(_came[what])) / fade_in_time, 0.0, 1.0) if fade_in_time > 0.0 else 1.0
-	return up * clampf(1.0 - (since - wait) / maxf(fade_out_time, 0.001), 0.0, 1.0)
+	var up := clampf((_now() - float(_came[what])) / come, 0.0, 1.0) if come > 0.0 else 1.0
+	return up * clampf(1.0 - (since - wait) / maxf(go, 0.001), 0.0, 1.0)
 
 
 var _came := {}   ## when each show-on-change part came up

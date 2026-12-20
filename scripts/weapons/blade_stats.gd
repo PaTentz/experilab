@@ -111,6 +111,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var curves_opacity := 1.0   ## how solid they are: 1 = as solid as the crosshair, less = fainter
 @export var curves_always := true       ## they always show (off: only when your speed damage goes up, then they fade, like the health and dash ring)
 @export_range(0.0, 10.0, 0.1) var curves_fade_after := 1.0   ## with Curves Always Show off: how long they stay after your speed damage last went up, in seconds, before they fade. Losing speed doesn't keep them longer
+@export_range(0.0, 2.0, 0.05) var curves_fade_in := 0.0   ## with Curves Always Show off: how long they take to come up, in seconds. 0 = there at once. Only the curves: the ring has its own
+@export_range(0.0, 3.0, 0.05) var curves_fade_out := 0.5   ## with Curves Always Show off: how long they take to go away once their time is up, in seconds. 0 = gone at once, more = they melt away. Only the curves: the ring has its own
 @export_range(0.0, 6.0, 0.25) var curves_edge := 1.25   ## how thick the dark edge round them is, in pixels on each side (its colour is Crosshair Edge Color). 0 = none
 @export var curves_yellow := true       ## they go from the crosshair's colour to yellow as your speed raises your damage (off: always the crosshair's colour)
 @export var curves_fill := false        ## they fill up from the bottom with your speed damage, like the health ring: empty while you run, full at top-speed damage (off: always whole)
@@ -282,7 +284,8 @@ func lab_needs() -> Dictionary:
 	}
 	for p: String in ["curves_distance", "curves_spread", "curves_length", "curves_thickness", "curves_thicker", "curves_turn", "curves_opacity", "curves_always", "curves_edge", "curves_yellow", "curves_fill"]:
 		out[p] = {curves = [true]}
-	out["curves_fade_after"] = {curves = [true], curves_always = [false]}
+	for p: String in ["curves_fade_after", "curves_fade_in", "curves_fade_out"]:
+		out[p] = {curves = [true], curves_always = [false]}
 	out["curves_empty_color"] = {curves = [true], curves_fill = [true]}
 	for p: String in ["dash_end_freeze", "dash_blood", "dash_slow"]:
 		out[p] = {dash_slash = [true], dash_style = [1]}
