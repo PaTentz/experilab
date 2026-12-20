@@ -143,6 +143,7 @@ static func lead(v: VolleyDef, from: Vector3, who: Node3D) -> Vector3:
 			t = minf(t, spd * 1.4 / v.shot.gravity)
 		var go := Foresight.at(who, t) - now
 		go.y = clampf(go.y, -v.lead_up * t, v.lead_up * t)
+		go = Foresight.over_floor(who, now + go) - now
 		at = p + go + Vector3.UP * (0.5 * v.shot.gravity * t * t)
 	return at - from
 

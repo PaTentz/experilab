@@ -137,6 +137,7 @@ func _sections() -> Array:
 		["turninground", func() -> void: await _turning_round_checks(_p())],
 		["ahead", func() -> void: await _ahead_checks()],
 		["lob", func() -> void: await _lob_checks()],
+		["landingaim", func() -> void: await _landing_aim_checks()],
 		["round", func() -> void: await _round_checks()],
 		["skinlessmode", func() -> void: await _skinless_mode_checks()],
 		["pit", func() -> void: await _pit_checks()],

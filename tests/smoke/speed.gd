@@ -292,6 +292,46 @@ func _lob_checks() -> void:
 	_check("your speed: a thrown rock counts its own fall: it comes down on you, near or far, standing or running", off.values().all(func(d: float) -> bool: return d < 1.2), off)
 
 
+## About to land, you stop at the floor: what's aimed at where you'll be doesn't go under it. High up it still goes lower than you are.
+func _landing_aim_checks() -> void:
+	await _pit_with(17, "beast", 0)
+	var ar = get_first_node_in_group("fight_arenas")
+	var o: Vector3 = ar.global_position
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var Vol = load("res://scripts/kit/volley.gd")
+	var v = load("res://resources/kit/volleys/blade_flat.tres")
+	var from := o + Vector3(6, 1.25, 20)
+	_put(player, o + Vector3(-6, 9, 20))
+	player.velocity = Vector3.DOWN * 8.0
+	var lowest := INF      # (the lowest it aimed, over the floor)
+	var ahead := 0.0       # (how far under where you were then, at most)
+	var fell := 0
+	var shot = null
+	var near := INF        # (how close it was to you at the end, and how far its line goes by your middle)
+	var by := INF
+	for t in 240:
+		player.velocity.x = 0.0
+		player.velocity.z = 0.0
+		await physics_frame
+		var high: float = player.global_position.y - o.y
+		if not player.is_on_floor():
+			fell += 1
+			var at: float = from.y + Vol.lead(v, from, player).y - o.y
+			lowest = minf(lowest, at)
+			ahead = maxf(ahead, high + v.aim_up - at)
+			if shot == null and high < 1.5:
+				Vol.start(v, null, null, player, ar, from, Vector3.LEFT, ar)
+				shot = get_nodes_in_group("kit_shots").back()
+		if shot != null and is_instance_valid(shot):
+			var to: Vector3 = player.global_position + Vector3.UP * v.aim_up - shot.global_position
+			if to.length() < near:
+				near = to.length()
+				by = to.cross(shot.velocity.normalized()).length()
+	_check("your speed: a cut at you as you land counts the floor: it's never aimed under it and gets to you; higher up it still goes where you're falling to",
+		fell > 20 and lowest > v.aim_up - 0.1 and ahead > 1.0 and near < 2.0 and by < 0.3, {"ticks in the air": fell, "lowest aim": lowest, "ahead of you": ahead, "nearest": near, "its line off your middle": by})
+
+
 ## The round a group walks: along its path, seeing only ahead; it comes for you, gives up, and goes on with it.
 func _round_checks() -> void:
 	await _pit_with(17, "beast", 0)

@@ -373,7 +373,8 @@ HEADSMAN, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`, bodies in 
   you're on, climbing and falling; further ahead, the lap you keep running. FighterDef `keeps_up` (it goes faster when you do, by this
   share), `gets_ahead` (too fast to catch: it goes where you'll come by, beside your way, never in it), `aims_ahead` (it picks and
   aims attacks for when they land). MoveDef `leap_lead_up`, `keeps_coming` (it winds up on the run). All 0 = as before.
-  Shots that lead you use it too, and a lobbed one counts its own fall.
+  Shots that lead you use it too, and a lobbed one counts its own fall. They and the Gaze never aim under the floor you're about to land on
+  (`Foresight.over_floor`, 2026-12-20).
 - **Patrols** (`FighterPatrol`): a Path3D under an EnemyGroup, under one EnemySpot (only who stands there), or Fighter `round_path`. FighterDef `round_speed`, `round_view`.
 - **Gaze** (`scenes/parts/gaze.tscn` under a fighter, named "Gaze"): its eyes as a light. Not fighting, it sweeps the place, and only that
   light finds you (`searches`; off = it sees like anyone). A move whose hit names the shape "Beam" burns with it: thin red rays while it winds

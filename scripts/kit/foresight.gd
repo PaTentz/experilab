@@ -151,6 +151,25 @@ static func at(who: Node3D, time: float) -> Vector3:
 	return to
 
 
+## `p` (where `who` is thought to be in a moment), or on the floor there if that's under it: falling, they stop where they land.
+static func over_floor(who: Node3D, p: Vector3) -> Vector3:
+	var from := who.global_position.y
+	if p.y >= from or not who.is_inside_tree():
+		return p
+	var space := who.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, from + 0.9, p.z), p, 1)
+	var skip: Array[RID] = []
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return p
+		if not hit["collider"] is CharacterBody3D:   # (somebody standing there is no floor)
+			return Vector3(p.x, minf(float(hit["position"].y), from), p.z)
+		skip.append(hit["rid"])
+	return p
+
+
 const LAND_LOOK := 3.0   ## it looks this many seconds ahead for where they land
 
 ## Seconds until `who`, in the air, is back on a floor, going on as now. 0 = it's on one already; below 0 = not in the next seconds.

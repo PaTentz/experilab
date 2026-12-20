@@ -191,7 +191,7 @@ func _wanted(who: Node3D) -> Vector3:
 		return (-b.z * cos(down) + Vector3.DOWN * sin(down)).rotated(Vector3.UP, side).normalized()
 	var at := _chest(who)
 	if mode == Mode.WARN and ahead > 0.0:   # (where you'll be a moment after it comes on: run on and you run into it)
-		at = Foresight.at(who, _f._acts_in() + ahead) + Vector3.UP * CHEST
+		at = Foresight.over_floor(who, Foresight.at(who, _f._acts_in() + ahead)) + Vector3.UP * CHEST
 	return (at - start).normalized() if at.distance_to(start) > 0.1 else way
 
 
