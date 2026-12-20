@@ -737,6 +737,7 @@ const NAMES := {
 		"mantle_bump": "Grab View Dip",
 	},
 	"Slide": {
+		"slide_build_up": "Slide Build-Up Time",
 		"slide_steer": "Slide Steering",
 		"slope_accel": "Downhill Acceleration",
 		"slide_jump_bonus": "Slide Jump Bonus Speed",

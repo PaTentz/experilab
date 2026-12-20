@@ -8,6 +8,7 @@ extends Ability
 @export_group("Slide")
 @export var slide_min_speed := 4.5      ## you need to be moving at least this fast (m/s) to start a slide; slower, the key crouches
 @export var slide_boost := 5.0   ## extra speed (m/s) you get when a slide starts
+@export_range(0.0, 1.0, 0.01) var slide_build_up := 0.0   ## seconds the boost takes to reach full. 0 = all of it at once, the moment the slide starts. More = the slide gathers speed instead of jumping to it; let go or jump before it's full and you keep only what you had so far
 @export var slide_boost_cooldown := 0.8   ## seconds before another slide can give the boost again
 @export var slide_friction := 3.0   ## how quickly a slide slows down on flat ground (lower = longer slides)
 @export var slide_steer := 2.5   ## how much you can steer while sliding
@@ -21,6 +22,7 @@ extends Ability
 var sliding := false
 var crouching := false     ## low and slow (Ctrl/C held while slow, or stuck under something)
 var _boost_cd := 0.0
+var _boost_left := 0.0     ## what this slide's boost still has to give (slide_build_up)
 
 
 func _init() -> void:
@@ -55,6 +57,8 @@ func before_move(on_floor: bool, hvel: Vector3) -> Vector3:
 		hvel = start_slide(hvel)
 	if sliding and (not held or (on_floor and hvel.length() < slide_end_speed)):
 		end_slide()
+	if sliding:
+		hvel = _build_up(hvel)
 	if on_floor and not sliding and not crouching and held and crouch_enabled:
 		crouching = true
 		player.set_height(player.slide_height)
@@ -88,12 +92,27 @@ func jumped_off_ground(hvel: Vector3) -> Vector3:
 	return hvel
 
 
+## The boost, a bit every step, the way you're going (slide_build_up: how long it takes).
+func _build_up(hvel: Vector3) -> Vector3:
+	if _boost_left <= 0.0 or hvel.length_squared() <= 0.01:
+		return hvel
+	var now := _boost_left
+	if slide_build_up > 0.0:
+		now = minf(now, slide_boost * player.get_physics_process_delta_time() / slide_build_up)
+	_boost_left -= now
+	return hvel + hvel.normalized() * now
+
+
 func start_slide(hvel: Vector3) -> Vector3:
 	sliding = true
+	_boost_left = 0.0
 	player.set_height(player.slide_height)
 	if _boost_cd <= 0.0 and hvel.length_squared() > 0.01:
 		_boost_cd = slide_boost_cooldown
 		player.move_feel.play(&"slide")
+		if slide_build_up > 0.0:
+			_boost_left = slide_boost   # (_build_up gives it, from this step on)
+			return hvel
 		return hvel + hvel.normalized() * slide_boost
 	return hvel
 

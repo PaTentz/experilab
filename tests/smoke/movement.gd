@@ -251,6 +251,7 @@ func _ability_checks(player) -> void:
 	await _slam_floor_checks(player)
 	await _dash_cooldown_checks(player)
 	await _slide_lean_checks(player)
+	await _slide_build_up_checks(player)
 	await _double_jump_checks(player)
 
 
@@ -417,6 +418,51 @@ func _slide_lean_checks(player) -> void:
 	_check("sliding: the view leans to the side you slide to, level straight ahead; look left and it leans right, where you drift; 0 = no lean",
 		out.values().all(func(r: Array) -> bool: return r[0] == 12) and absf(out["ahead"][1]) < 0.4 and out["left"][1] > 2.5 and out["right"][1] < -2.5
 		and out["look left"][1] < -2.0 and absf(out["off"][1]) < 0.4, out)
+
+
+## Slide Build-Up Time: 0 = the whole boost on the first step; more = the same boost, evenly over that time, and no more after;
+## let go halfway and it stops there.
+func _slide_build_up_checks(player) -> void:
+	var lab = root.get_node("Lab")
+	var fresh: float = load("res://scripts/abilities/slide.gd").get_property_default_value(&"slide_build_up")
+	lab.set_value("Slide", "slide_boost", 10.0)
+	lab.set_value("Slide", "slide_friction", 0.0)
+	var out := {}
+	for way: String in ["at once", "builds", "let go"]:
+		lab.set_value("Slide", "slide_build_up", 0.0 if way == "at once" else 0.2)
+		player.respawn()
+		player.velocity = Vector3.ZERO
+		await _frames(20)
+		Input.action_press("move_forward")
+		await _frames(20)
+		player.slide._boost_cd = 0.0
+		var before: float = Vector2(player.velocity.x, player.velocity.z).length()
+		Input.action_press("slide")
+		var gains := []   # the speed won, each step of the slide
+		for i in 24:
+			await physics_frame
+			if player.sliding:
+				gains.append(snappedf(Vector2(player.velocity.x, player.velocity.z).length() - before, 0.01))
+			if way == "let go" and gains.size() == 6:
+				Input.action_release("slide")
+		if way == "let go":
+			gains.append(snappedf(Vector2(player.velocity.x, player.velocity.z).length() - before, 0.01))   # (some steps after it ended)
+		out[way] = gains
+		Input.action_release("slide")
+		Input.action_release("move_forward")
+		await _frames(20)
+	for p: String in ["slide_boost", "slide_friction", "slide_build_up"]:
+		lab.set_value("Slide", p, null)
+	player.respawn()
+	var once: Array = out["at once"]
+	var slow: Array = out["builds"]
+	var cut: Array = out["let go"]
+	var even := slow.size() >= 20
+	for i in slow.size():
+		even = even and absf(float(slow[i]) - minf(10.0 * (i + 1) / 12.0, 10.0)) < 0.1
+	_check("slide: Slide Build-Up Time 0 (as it comes) = the whole boost on the first step; 0.2 s = the same boost, evenly over 12 steps, then no more; let go halfway and you win no more",
+		fresh == 0.0 and once.size() >= 20 and absf(float(once[0]) - 10.0) < 0.1 and absf(float(once[-1]) - 10.0) < 0.1 and even
+		and cut.size() >= 6 and cut.size() <= 8 and float(cut.max()) < 6.0 and float(cut[-1]) <= float(cut.max()), [fresh, out])
 
 
 ## Mashing the key: with three dashes ready, the next one only comes Dash Cooldown after the last ended. 0 = right away.
