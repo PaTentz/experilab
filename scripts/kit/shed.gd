@@ -25,6 +25,19 @@ var _cuts: Array[Vector3] = []
 var _streams: Array[MultiMeshInstance3D] = []
 var _bend: Array[Vector3] = []
 var _went_dark := false
+static var _dead := {}       # (a skin -> the same skin, dead: no light round its edge)
+
+
+## The hide once it's off him: the same skin, no light round its edge (like the bodies hung in the wall).
+static func dead_hide(skin: Material) -> Material:
+	var s := skin as ShaderMaterial
+	if s == null or s.get_shader_parameter(&"rim") == null:
+		return skin
+	if not _dead.has(s):
+		var d := s.duplicate() as ShaderMaterial
+		d.set_shader_parameter(&"rim", 0.0)
+		_dead[s] = d
+	return _dead[s]
 
 
 ## This phase begins that way: it's on.
@@ -150,7 +163,7 @@ func _physics_process(delta: float) -> void:
 func _shed(piece: MeshInstance3D, many: int) -> void:
 	if _rig == null or not is_instance_valid(piece):
 		return
-	var skin := piece.get_active_material(0)   # (the hide, before what's under it shows)
+	var skin := dead_hide(piece.get_active_material(0))   # (the hide, before what's under it shows)
 	_rig.call("shed_piece", piece)
 	if not def.hide_falls:
 		return
@@ -201,7 +214,7 @@ func _stream() -> MultiMeshInstance3D:
 	look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	look.billboard_keep_scale = true
 	look.no_depth_test = false
-	look.albedo_color = Color(0.7, 0.8, 1.0) * def.flow_brightness
+	look.albedo_color = WallCuts.LIGHT * def.flow_brightness
 	var g := GradientTexture2D.new()
 	g.fill = GradientTexture2D.FILL_RADIAL
 	g.fill_from = Vector2(0.5, 0.5)

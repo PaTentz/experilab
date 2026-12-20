@@ -14,6 +14,7 @@ const AFTER_BURNING := 2.0  ## ...and where a burning line is, that goes first (
 const LOWEST := 0.3
 const ITS_LAYER := 1 << 12  ## the visual layer of the light on the boss alone
 const FULL := 2.5           ## about this many cuts by a lamp and it's nearly as bright as it gets
+const LIGHT := Color(0.52, 0.38, 0.95)   ## the light in his cuts (2026-12-21): violet, deeper and dimmer than his own purple (AttackColors.boss), so he's the brightest purple there
 
 ## Off = his cuts leave nothing in the wall, and the hall stays as dark as it is.
 @export var on := true:
@@ -89,7 +90,11 @@ func _ready() -> void:
 		_line_look.shader = load("res://assets/shaders/wall_cut.gdshader")
 		_air_look = ShaderMaterial.new()
 		_air_look.shader = load("res://assets/shaders/wall_cut_air.gdshader")
+		_line_look.set_shader_parameter(&"colour", LIGHT)
+		_air_look.set_shader_parameter(&"colour", LIGHT)
 	_arena = FightArena.of(self)
+	for l in lamps():
+		l.light_color = LIGHT
 	_hang.call_deferred()
 	for l in lamps():
 		l.light_energy = light_when_closed

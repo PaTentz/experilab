@@ -190,6 +190,7 @@ func _on_the_wall() -> void:
 	var look := ShaderMaterial.new()
 	look.shader = load("res://assets/shaders/wall_cut.gdshader")
 	look.set_shader_parameter(&"gap", 0.16)
+	look.set_shader_parameter(&"colour", WallCuts.LIGHT)
 	look.set_shader_parameter(&"bright", 1.4)
 	var many := maxi(roundi(height / CUTS_EVERY), 1)
 	for i in many:
@@ -202,7 +203,7 @@ func _on_the_wall() -> void:
 		_cut_at.append(Vector3(sin(a), 0, cos(a)) * (shaft - 0.5) + Vector3.UP * m.position.y)
 		_drunk_cut.append(0.0)
 		var l := OmniLight3D.new()
-		l.light_color = Color(0.7, 0.8, 1.0)
+		l.light_color = WallCuts.LIGHT
 		l.light_specular = 0.3
 		l.omni_range = 40.0
 		l.light_energy = 0.0
@@ -368,7 +369,7 @@ func _wake_scars() -> void:
 	for i in 8:   # (its lamps: they light up where the scars are)
 		var a := i * TAU / 8.0
 		var l := OmniLight3D.new()
-		l.light_color = Color(0.7, 0.79, 0.95)
+		l.light_color = WallCuts.LIGHT
 		l.light_specular = 0.3
 		l.omni_range = 30.0
 		l.light_energy = 0.0

@@ -46,7 +46,8 @@ extends FleshRig
 ## chest, the hips, the feet, each a moment later and a little too far. 0 = all of it turns at once (stiff). It never changes where the blade is.
 @export_range(0.0, 2.0, 0.05) var dragged := 1.0
 @export_group("Blade")
-## How bright the nerves in its blade are when it does nothing.
+## How bright the nerves in its blade are when it does nothing. They glow in his colour, the boss's purple (Attack colors > Boss); red only as
+## they heat up for a swing you can only dodge.
 @export_range(0.0, 2.0, 0.05) var nerves := 0.12
 ## How bright they get, wound up for a swing you can't parry.
 @export_range(0.0, 10.0, 0.1) var nerves_hot := 5.0
@@ -484,6 +485,8 @@ func _burn() -> void:
 	var flick := 1.0 + 0.12 * sin(_t * 31.0) + 0.10 * sin(_t * 17.3)
 	var beat := 0.75 + 0.25 * sin(_t * 4.4)
 	steel.set_instance_shader_parameter(&"inner_light", lerpf(lerpf(nerves, nerves_drunk, drunk) * beat, nerves_hot * flick, h))
+	if not Engine.is_editor_hint():   # (at rest they glow in his colour, the boss's on the ring; hot, in the colour of what you can only dodge)
+		steel.set_instance_shader_parameter(&"inner_now", AttackColors.LOOK.boss.lerp(AttackColors.LOOK.only_dodge, smoothstep(0.0, 0.35, h)))
 	lamp.light_energy = lamp_power * h * flick
 	if not Engine.is_editor_hint():   # (they burn in the colour of what you can only dodge)
 		lamp.light_color = AttackColors.LOOK.only_dodge

@@ -15,6 +15,7 @@ group_uniforms Wet;
 uniform float wet : hint_range(0.0, 1.0) = 0.8;
 uniform float fibre : hint_range(0.0, 2.0) = 1.0;       // how deep its fibres are
 uniform float rim : hint_range(0.0, 2.0) = 0.35;        // light round its edge, so it stands out in the dark
+uniform vec3 rim_colour : source_color = vec3(0.55, 0.06, 0.04);   // ...its colour (where it's bone: pale)
 instance uniform float shift = 0.0;                      // (so no two look the same)
 instance uniform float floor_y = -100000.0;              // what's lower than this in the world isn't drawn (it comes out of the floor)
 instance uniform float lit = 0.0;                        // light from inside it (a heart)
@@ -109,6 +110,6 @@ void fragment() {
 	ROUGHNESS = mix(mix(0.62, 0.24, wet), mix(0.78, 0.45, wet), is_bone * 0.8 + dark * 0.1) - 0.12 * wet * pools;
 	SPECULAR = mix(0.55, 0.4, is_bone);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5);
-	EMISSION = mix(vec3(0.55, 0.06, 0.04), vec3(0.45, 0.30, 0.2), is_bone) * edge * rim * smoothstep(0.2, 0.8, open);
+	EMISSION = mix(rim_colour, vec3(0.45, 0.30, 0.2), is_bone) * edge * rim * smoothstep(0.2, 0.8, open);
 	EMISSION += mix(meat.rgb, vec3(1.0, 0.25, 0.08), f * f) * lit * (0.25 + f);
 }

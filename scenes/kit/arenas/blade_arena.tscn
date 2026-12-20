@@ -34,37 +34,37 @@ script = ExtResource("8")
 
 [node name="Lamp1" type="OmniLight3D" parent="WallCuts"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.50, 7.5, 23.38)
-light_color = Color(0.7, 0.79, 0.95, 1)
+light_color = Color(0.52, 0.38, 0.95, 1)
 light_specular = 0.3
 omni_range = 26.0
 
 [node name="Lamp2" type="OmniLight3D" parent="WallCuts"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.00, 7.5, 0.00)
-light_color = Color(0.7, 0.79, 0.95, 1)
+light_color = Color(0.52, 0.38, 0.95, 1)
 light_specular = 0.3
 omni_range = 26.0
 
 [node name="Lamp3" type="OmniLight3D" parent="WallCuts"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.50, 7.5, -23.38)
-light_color = Color(0.7, 0.79, 0.95, 1)
+light_color = Color(0.52, 0.38, 0.95, 1)
 light_specular = 0.3
 omni_range = 26.0
 
 [node name="Lamp4" type="OmniLight3D" parent="WallCuts"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.50, 7.5, -23.38)
-light_color = Color(0.7, 0.79, 0.95, 1)
+light_color = Color(0.52, 0.38, 0.95, 1)
 light_specular = 0.3
 omni_range = 26.0
 
 [node name="Lamp5" type="OmniLight3D" parent="WallCuts"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.00, 7.5, -0.00)
-light_color = Color(0.7, 0.79, 0.95, 1)
+light_color = Color(0.52, 0.38, 0.95, 1)
 light_specular = 0.3
 omni_range = 26.0
 
 [node name="Lamp6" type="OmniLight3D" parent="WallCuts"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.50, 7.5, 23.38)
-light_color = Color(0.7, 0.79, 0.95, 1)
+light_color = Color(0.52, 0.38, 0.95, 1)
 light_specular = 0.3
 omni_range = 26.0
 
