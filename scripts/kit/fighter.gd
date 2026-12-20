@@ -2296,6 +2296,7 @@ func flinch() -> void:
 	flinched.emit()
 
 
+var _open_for := 1.0      # (how long its opening is in all)
 var _down := false        ## knocked down (its flinch is an opening: more hits don't shorten it)
 var rip_until := -100.0   ## your parry opened it: a punch before then (Fx.now) rips it (Melee)
 
@@ -2312,6 +2313,18 @@ var _down_next := 0.0     # (a parry knocks it down on its next tick)
 ## Is it knocked down now (your opening)?
 func is_down() -> bool:
 	return _down
+
+
+## How much of its opening is left: 1 = it just fell open, 0 = it isn't open (any more).
+func open_left() -> float:
+	if not _down or health.is_dead:
+		return 0.0
+	return clampf(_flinch_left / maxf(_open_for, 0.01), 0.0, 1.0)
+
+
+## Does it show you that it's open now (AttackColors: every boss and mini-boss, the same)?
+func shows_open() -> bool:
+	return AttackColors.LOOK.open_light and def.tier >= FighterDef.Tier.MINI_BOSS and open_left() > 0.0
 
 
 ## Open to you now: knocked down, or an attack of its own just ended (your chance).
@@ -2334,12 +2347,15 @@ func knock_down(time: float) -> void:
 		feel.stop_twitch()
 	_down = true
 	_flinch_left = time
+	_open_for = time
 	if _opening == &"":
 		_opening = def.after_down
 	if _anim != null and _anim.has_animation(&"down"):
 		_anim.speed_scale = 1.0
 		_anim.play(&"down")
 	_go(&"flinch")
+	if feel != null:
+		feel.lies_open()
 	knocked_down.emit(time)
 	if def.opens_for > 0.0:
 		_open_up()

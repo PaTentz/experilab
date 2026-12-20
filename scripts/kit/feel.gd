@@ -77,6 +77,8 @@ var _glow_mat: StandardMaterial3D
 var _burn_mat: StandardMaterial3D   ## winding up what you can only dodge (AttackColors)
 var _burning := false
 var _burn_t := 0.0
+var _open_mat: StandardMaterial3D   ## it lies open (AttackColors)
+var _lit := false
 var _mark_mat: StandardMaterial3D   ## a condition's glow (mark_glow)
 
 
@@ -94,6 +96,7 @@ func _ready() -> void:
 	_glow_mat = _flash_mat.duplicate() as StandardMaterial3D
 	_glow_mat.albedo_color = Color(broken_glow, 0.0)
 	_burn_mat = _flash_mat.duplicate() as StandardMaterial3D
+	_open_mat = _flash_mat.duplicate() as StandardMaterial3D
 
 
 static var you_stop_gap := 0.35   ## (Lab: enemy_hitstop_gap) after any enemy's hit freezes the game on you, no other does for this long
@@ -280,6 +283,27 @@ func burning() -> bool:
 	return _burning
 
 
+## It fell open: if it's a boss, its whole body is lit for as long as that lasts, fainter as it runs out (AttackColors).
+func lies_open() -> void:
+	var f := get_parent() as Fighter
+	if f == null or not f.shows_open() or AttackColors.LOOK.open_strength <= 0.0 or _meshes.is_empty():
+		return
+	_lit = true
+	_light_open(f)
+	if _tween == null or not _tween.is_running():
+		_overlay(null)
+	set_process(true)
+
+
+## Is it lit because it's open?
+func lit_open() -> bool:
+	return _lit
+
+
+func _light_open(f: Fighter) -> void:
+	_open_mat.albedo_color = Color(AttackColors.LOOK.open, AttackColors.LOOK.open_strength * sqrt(f.open_left()))
+
+
 func _burn() -> void:   # (a flare as it starts, then it holds, flickering a little)
 	var a := AttackColors.LOOK.burn
 	_burn_mat.albedo_color = Color(AttackColors.LOOK.only_dodge, clampf(a + (1.0 - a) * 0.6 * exp(-_burn_t * 9.0) + a * 0.12 * sin(_burn_t * 40.0), 0.0, 1.0))
@@ -300,6 +324,13 @@ func _process(delta: float) -> void:
 		else:
 			_burn()
 			return
+	if _lit:
+		_lit = f.shows_open()
+		if _lit:
+			_light_open(f)
+			return
+		if _tween == null or not _tween.is_running():
+			_overlay(null)
 	var on := f.posture != null and f.posture.is_broken and not f.health.is_dead and broken_glow.a > 0.0
 	if on:
 		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 2.5)
@@ -342,6 +373,8 @@ func mark_glow_now() -> float:
 func _overlay(mat: Material) -> void:
 	if mat == null and _burning:
 		mat = _burn_mat
+	if mat == null and _lit and (get_parent() as Fighter).shows_open():   # (not on a body it left behind)
+		mat = _open_mat
 	if mat == null and mark_glow_now() > 0.0:
 		mat = _mark_mat
 	for m in _meshes:

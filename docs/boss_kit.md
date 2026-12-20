@@ -458,6 +458,9 @@ Nobody picks these colours by hand: the flags of the hit decide (UNBLOCKABLE or 
 - **Bodies:** the whole body and its weapon burn red from tell() until the blow is over (FighterFeel.danger). A StateLight turns red by itself then.
 - **Shots:** one you can't send back is always red, whatever its file says (KitShot.shown_color).
 - **The ring** (5i), for attackers, the boss and shots: white or red.
+- **Light blue = a boss lies open, hit it now** (2026-12-20, the user: "i want a more general indicator for when a boss is open"): its whole body is lit for exactly as long as it's
+  knocked down, fainter as that runs out; your deep cut ends it. Every boss and mini-boss gets it by itself (`Fighter.shows_open`, `FighterFeel.lies_open`), no normal enemy, and not the pause
+  after its own attacks. A parry the rally answers (5r) doesn't light it. Settings: `open_light` (switch), `open`, `open_strength`. Test `openlight`.
 - **A new enemy or shot you can parry:** don't make its warning light or its colour red. The test `attackcolors` says so for every one of them.
 
 ## 5i. The ring: what you can't see (2026-12-18)
@@ -467,6 +470,7 @@ down = behind, however you look up or down. It replaced five things that followe
 screen's edge, the small arrow by the crosshair and the red arc for hits.
 - **Purple = the boss**, whoever has the big health bar (FightUi.focus): wider and thicker the closer, the whole circle right over or under you, gone while you see
   it. The same for every boss: a new one gets it by itself, and nothing in its files changes it.
+- **Light blue = the boss, and it lies open** (5h): the same mark, until it gets up.
 - **White / red = an attack from where you don't look**, by its flags (5h): the boss's own mark turns that colour; another enemy gets one only while it attacks (the
   nearest three); a shot or a flying cut gets its own, outside.
 - **One Mark Per Side (a switch, on):** always the same mark, only its colour changes. What comes from the same side is one mark, where the boss is if it's one of

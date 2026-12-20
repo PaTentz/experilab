@@ -5,6 +5,7 @@ extends Control
 ## front of you, down = behind you. It's the same for every boss and every enemy, and nobody makes their own:
 ##   purple        there's the boss (whoever has the big health bar): wider and thicker the closer it is, the whole circle when it's
 ##                 right over or under you, gone while you see it
+##   light blue    the boss, and it lies open: hit it now (AttackColors: its whole body is lit then, too)
 ##   white / red   an attack from where you don't look: white = turn and parry, red = get out (AttackColors: the hit's flags decide).
 ##                 The boss's own mark turns that colour; another enemy gets one while it attacks; a shot gets a thin one outside
 ## With One Mark Per Side (on) it's always the same mark, only its colour changes: what comes from the same side is one mark in the most
@@ -134,7 +135,7 @@ func _look_round() -> void:
 		var far := clampf(inverse_lerp(boss_near, maxf(boss_far, boss_near + 0.1), to.length()), 0.0, 1.0)
 		var danger := warnings and _attacking(boss, me)
 		var m := _mark("boss", "boss", to, lerpf(boss_widest, boss_narrowest, sqrt(far)), lerpf(thickness, thickness * 0.45, far) + (2.0 if danger else 0.0), 0.0)
-		m["col"] = AttackColors.of(boss.move_flags()) if danger else AttackColors.LOOK.boss
+		m["col"] = AttackColors.of(boss.move_flags()) if danger else AttackColors.LOOK.open if boss.shows_open() else AttackColors.LOOK.boss
 		m["danger"] = danger and AttackColors.is_only_dodge(boss.move_flags())
 		m["attack"] = danger
 	if not warnings:

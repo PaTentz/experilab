@@ -2238,8 +2238,85 @@ func _rally_checks(player) -> void:
 	_check("the rally: from far off it sends your cut back and comes running behind it", won.call("far") and got["far"]["answers"].count(&"cut") == 2 and got["far"]["answers"].back() == &"rush" and gaps.call("far")[1] >= 0.45, [got["far"], gaps.call("far")])
 	_check("the rally: miss one (it hits you, or you get out of its way) and the next parry is the first again", got["missed"]["lost"] > 0.0 and ["missed", "dodged"].all(func(how: String) -> bool: return got[how]["n after a miss"] == 0 and got[how]["open"] < 0.0) and got["dodged"]["lost"] == 0.0, [got["missed"], got["dodged"]])
 	_check("the rally: what it answers with isn't used up: it picks its moves as often as ever", got.values().all(func(g: Dictionary) -> bool: return g["cools the same"]), got["near"])
+	_check("the rally: the open light comes only when you win it, never on a parry it answers", got.values().all(func(g: Dictionary) -> bool: return not g["lit early"]) and ["near", "far", "fist", "phase 1"].all(func(h: String) -> bool: return got[h].get("lit", false)), got.values().map(func(g: Dictionary) -> Array: return [g["lit early"], g.get("lit")]))
 	_check("the rally: its page is in the Lab, under it", got["near"]["lab"] != "", got["near"]["lab"])
 	await _hold_weapon(player, held)
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
+## A boss that lies open shows it, every one the same (AttackColors): lit light blue all over for exactly as long as it's open, fainter as that
+## runs out, its mark on the ring too. Nobody smaller, nothing with the switch off, and not a body it left behind.
+func _open_light_checks(player) -> void:
+	var look = load("res://scripts/kit/attack_colors.gd").LOOK
+	var Tier = load("res://scripts/kit/fighter_def.gd").Tier
+	var ring = get_first_node_in_group("hud").ring
+	var was_at: Vector3 = player.global_position
+	var inv: bool = player.invulnerable
+	var on_was: bool = look.open_light
+	var at := Vector3(2300, 0, 2600)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	player.invulnerable = true
+	look.open_light = true
+	var got := {}
+	for how: String in ["open", "deep cut", "killed", "switched off", "a normal one", "behind you"]:
+		var f = await _beast_at(player, BLADE_BOSS, at, 6.0)
+		var tier: int = f.def.tier
+		f.brain_on = false
+		f.break_off()
+		f.situation = &"idle"
+		f.notice()
+		if how == "a normal one":
+			f.def.tier = Tier.NORMAL
+		look.open_light = how != "switched off"
+		_aim_at(player, f.global_position + Vector3.UP * 1.5)
+		if how == "behind you":
+			player.rotation.y += PI
+		await _frames(20)
+		var skin: MeshInstance3D = f.feel._meshes[0]
+		var lit := func() -> float: return skin.material_overlay.albedo_color.a if f.feel.lit_open() and skin.material_overlay == f.feel._open_mat else 0.0
+		var row := {"before": lit.call(), "mark before": ring.marks.get("boss", {}).get("col"), "alpha": [], "wrong": 0, "down for": 0, "mark": null}
+		f.knock_down(1.0)
+		row["at once"] = lit.call()
+		row["color"] = f.feel._open_mat.albedo_color
+		for i in 100:
+			await physics_frame
+			await process_frame
+			if i == 12 and how == "deep cut":
+				f.receive_hit(load("res://scripts/kit/hit_info.gd").make(20.0, Vector3.FORWARD, "test", 0, PackedStringArray(["melee"])))
+			if i == 12 and how == "killed":
+				f.health.health = 0.5
+				_combat().strike(f, &"melee", 20.0, f.global_position + Vector3.UP * 1.2)
+			if not is_instance_valid(f) or f.health.is_dead:
+				row["left on the body"] = is_instance_valid(skin) and is_instance_valid(f) and skin.material_overlay == f.feel._open_mat
+				break
+			if i == 10:
+				row["mark"] = ring.marks.get("boss", {}).get("col")
+			row["down for"] += int(f.is_down())
+			if i % 10 == 5:
+				row["alpha"].append(snappedf(lit.call(), 0.01))
+			if i > 14 and f.feel.lit_open() != f.is_down() and i % 2 == 0:
+				row["wrong"] += 1
+		if is_instance_valid(f):
+			row["after"] = lit.call()
+			f.notice()   # (its mind is off: it stood there as if it had lost you)
+			await _frames(12)
+			row["mark after"] = ring.marks.get("boss", {}).get("col")
+			f.def.tier = tier
+		got[how] = row
+		await _hitstop_over()
+		await _crowd_free([f])
+	look.open_light = on_was
+	var o: Dictionary = got["open"]
+	_check("the open light: a boss that falls open is lit light blue all over at once, fainter as its time runs out, gone as it gets up",
+		o["before"] == 0.0 and is_equal_approx(o["at once"], look.open_strength) and o["color"].b > o["color"].r + 0.4 and not _reads_red(o["color"]) and o["alpha"][0] > o["alpha"][2] and o["alpha"][2] > o["alpha"][4] and o["alpha"][4] > 0.0
+		and o["wrong"] <= 1 and o["after"] == 0.0 and o["down for"] > 50, o)
+	_check("the open light: your deep cut ends it, as it ends the opening", got["deep cut"]["down for"] < 45 and got["deep cut"]["wrong"] <= 1 and got["deep cut"]["after"] == 0.0 and got["deep cut"]["alpha"][0] > 0.0, got["deep cut"])
+	_check("the open light: killed while it's open, the body it leaves isn't lit", got["killed"].has("left on the body") and not got["killed"]["left on the body"], got["killed"])
+	_check("the open light: not with the switch off, not on a normal enemy", ["switched off", "a normal one"].all(func(h: String) -> bool: return got[h]["at once"] == 0.0 and got[h]["down for"] > 50 and got[h]["alpha"].max() == 0.0), [got["switched off"], got["a normal one"]])
+	_check("the open light: behind you, its mark on the ring turns light blue while it's open, then purple again", got["behind you"]["mark before"] == look.boss and got["behind you"]["mark"] == look.open and got["behind you"]["mark after"] == look.boss, got["behind you"])
+	_check("the open light: its settings are in the Lab, with what the colors mean", root.get_node("Lab").path_of("Attack colors", "open_light").contains("Attack warnings"), root.get_node("Lab").path_of("Attack colors", "open_light"))
 	floor_box.queue_free()
 	_put(player, was_at)
 	player.invulnerable = inv
@@ -2306,7 +2383,9 @@ func _rallied(player, at: Vector3, how: String) -> Dictionary:
 			seen = did[0]
 			glint[0] = -10.0
 			out["at"].append(snappedf(i / 60.0, 0.01))
+		out["lit early"] = out.get("lit early", false) or (f.feel.lit_open() and not f.is_down())
 		if f.is_down():
+			out["lit"] = f.feel.lit_open()
 			out["open"] = snappedf(f._flinch_left, 0.1)
 			break
 		if skip and f.rally.n == 0:

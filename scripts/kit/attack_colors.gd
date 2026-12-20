@@ -1,7 +1,7 @@
 class_name AttackColors
 extends Resource
 ## What the colour of an attack tells you, everywhere (the user, 2026-12-18: "its clear what is what"): red = get out, you can
-## only dodge it; anything else you can parry, when it glints white. One file (resources/ui/attack_colors.tres): the enemies'
+## only dodge it; anything else you can parry, when it glints white. And light blue = a boss lies open: hit it now. One file (resources/ui/attack_colors.tres): the enemies'
 ## bodies, what they shoot, the glint and the ring round the crosshair (ThreatRing) all ask it, by what the hit really is (its flags).
 
 static var LOOK: AttackColors:   # (read when first asked: the file is made of this script)
@@ -20,9 +20,21 @@ static var _look: AttackColors
 @export var boss := Color(0.68, 0.32, 1.0)
 ## You just got hit from there, on that ring (off unless you turn on its Got Hit Mark).
 @export var hit := Color(1.0, 0.86, 0.1)
+## A boss you've opened (a parry, or whatever else drops it) lights up in the Open Color all over for exactly as long as it's open, fainter as
+## its time runs out; its mark on the ring turns that colour too while you don't see it. Off = only its body tells you.
+@export var open_light := true
+## A boss that's open: hit it now.
+@export var open := Color(0.2, 0.85, 1.0)
+## How strongly an open boss lights up at first. More = you see it at once, from far too, less = you see more of the boss under it.
+@export_range(0.0, 1.0, 0.05) var open_strength := 0.65
 ## How strongly a body burns while it winds up one you can only dodge. More = you see it at once, less = you see more of the enemy
 ## under it. 0 = it doesn't burn.
 @export_range(0.0, 1.0, 0.05) var burn := 0.55
+
+
+## Settings that only do something with a switch on (the Lab).
+func lab_needs() -> Dictionary:
+	return {"open": {"open_light": [true]}, "open_strength": {"open_light": [true]}}
 
 
 ## You can't parry it (nor guard it, some of them).
