@@ -55,6 +55,10 @@ static var practice_phase := 1
 ## This fight starts at this phase anyway (a mode that tests one: ModeInfo.start_phase). Practice too.
 var start_phase := 1
 var _practiced := false   ## this run started past phase 1 (practice): it isn't saved
+var _phase_now := 1       ## the main fighter's phase as this try last saw it (each one it leaves is a phase cleared)
+var _phase_from := 0.0    ## the fight's clock (time) when that phase began
+## This try's time in each phase you got past: {phase: seconds} (the speedrun splits).
+var splits := {}
 
 
 var time := 0.0          ## seconds of fighting this try
@@ -87,6 +91,7 @@ func _ready() -> void:
 	Lab.bind_fight()   # (its parts in the Lab, with the Lab's numbers)
 	if starts_at() > 1:
 		_practiced = true
+		_phase_now = starts_at()   # (the phases it skips aren't cleared)
 		var m := main_fighter()
 		if m != null:
 			turn_into(starts_at())
@@ -251,6 +256,38 @@ func _hook(f: Node) -> void:
 func _on_phase(n: int, f: Fighter) -> void:
 	if f == main_fighter():
 		turn_into.call_deferred(n)
+		if not lost and not won and n > _phase_now:
+			for k in range(_phase_now, n):
+				_cleared(k)
+			if not practicing():
+				_save_records()
+		_phase_now = maxi(_phase_now, n)
+
+
+## Seconds in the phase you're in now, this try.
+func phase_time() -> float:
+	return time - _phase_from
+
+
+# You got past phase k: its split, and (not practice) its count and best.
+func _cleared(k: int) -> void:
+	splits[str(k)] = time - _phase_from
+	_phase_from = time
+	if practicing():
+		return
+	var r := record()
+	count(r, "cleared", str(k))
+	var best: Dictionary = r.get("best_split", {})
+	if Lab.tweaked().is_empty() and (not best.has(str(k)) or float(splits[str(k)]) < float(best[str(k)])):
+		best[str(k)] = splits[str(k)]
+		r["best_split"] = best
+
+
+## One more in a record's count: r[what][key] (cleared, died, killed_by).
+static func count(r: Dictionary, what: String, key: String) -> void:
+	var d: Dictionary = r.get(what, {})
+	d[key] = int(d.get(key, 0)) + 1
+	r[what] = d
 
 
 ## The arena around `n` (it sits inside one), or null.
@@ -373,7 +410,9 @@ func has_boss() -> bool:
 	return m != null and m.def.tier >= FighterDef.Tier.MINI_BOSS
 
 
-## This arena's record this session: {tries, best, best_phase, won, best_time}.
+## This arena's record, kept between sessions: {tries, best, best_phase, won, best_time}, and (since 2026-12-21) wins, total_time
+## (seconds, every try), cleared / died: {phase: times you got past it / a try ended in it}, killed_by: {what: times it killed you},
+## best_split: {phase: your fastest time through it} (a fight the Lab changed sets none, like best_time).
 func record() -> Dictionary:
 	return record_of(scene_file_path if scene_file_path != "" else String(name))
 
@@ -452,6 +491,10 @@ func _on_player_died() -> void:
 		if progress > float(r["best"]):
 			r["best"] = progress
 			r["best_phase"] = phase_reached
+		count(r, "died", str(phase_reached))
+		if killed_by != "":
+			count(r, "killed_by", killed_by)
+		r["total_time"] = float(r.get("total_time", 0.0)) + time
 		_style_record(r)
 		_save_records()
 	for f in all_fighters():   # (it stops where it is)
@@ -481,11 +524,15 @@ func _on_fighter_died() -> void:
 	_note_end()
 	_end_t = 0.0
 	progress = 1.0
+	var last := main_fighter()
+	_cleared(maxi(last.phase if last != null else 1, _phase_now))
 	if not practicing():
 		var r := record()
 		r["tries"] = int(r["tries"]) + 1
 		r["best"] = 1.0
 		r["won"] = true
+		r["wins"] = int(r.get("wins", 0)) + 1
+		r["total_time"] = float(r.get("total_time", 0.0)) + time
 		if Lab.tweaked().is_empty() and (float(r["best_time"]) < 0.0 or time < float(r["best_time"])):
 			r["best_time"] = time   # (a fight the Lab changed can't set a best time, like the old bosses)
 		_style_record(r)

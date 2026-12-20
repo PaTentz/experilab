@@ -1099,6 +1099,10 @@ func _kit_ui_checks(player) -> void:
 		from_behind and off_none and in_view_none and red_w, [behind_w.size(), from_behind, off_none, in_view_none, red_w])
 	# Dying: the death screen, then a retry.
 	var tries0: int = int(a.record()["tries"])
+	var r0: Dictionary = a.record().duplicate(true)
+	a.time = 10.0
+	a._cleared(1)   # (as if you got past phase 1 at 10 s)
+	a.time = 14.0
 	player.invulnerable = false
 	player.health = 5.0
 	var h = load(HIT_INFO).make(50.0, fwd, "test dummy lunge", 0, PackedStringArray(["melee"]))
@@ -1112,11 +1116,27 @@ func _kit_ui_checks(player) -> void:
 	await _frames(2)
 	var died_ok: bool = a.lost and int(a.record()["tries"]) == tries0 + 1 and a.killed_by == "lunge" \
 		and player.process_mode == Node.PROCESS_MODE_DISABLED and not a.can_retry() and told.call().is_empty()
+	# What the record keeps of it, and what the death screen makes of that: each phase's counts and times, the time line.
+	var r1: Dictionary = a.record()
+	var n_of := func(r: Dictionary, what: String, key: String) -> int: return int((r.get(what, {}) as Dictionary).get(key, 0))
+	var kept: Array = [n_of.call(r1, "cleared", "1") - n_of.call(r0, "cleared", "1"), n_of.call(r1, "died", "2") - n_of.call(r0, "died", "2"),
+		n_of.call(r1, "died", "1") - n_of.call(r0, "died", "1"), n_of.call(r1, "killed_by", "lunge") - n_of.call(r0, "killed_by", "lunge"),
+		snappedf(float(r1.get("total_time", 0.0)) - float(r0.get("total_time", 0.0)), 0.1), a.splits.get("1", -1.0), a.phase_reached]
+	var rows: Array = ui.phase_rows(a, f, r1)
+	var row_ok: bool = rows.size() == 2 and rows[0]["hi"] == 1.0 and rows[0]["time"] == "0:10.00" and rows[0]["counts"] == "cleared %d" % n_of.call(r1, "cleared", "1") \
+		and rows[1]["lo"] == 0.0 and rows[1]["hi"] == rows[0]["lo"] and rows[1]["time"] == "" and rows[1]["died"] == "  ·  died %d" % n_of.call(r1, "died", "2")
+	var tl: String = ui.times_line(a, r1)
+	var words_ok: bool = tl.begins_with("this try 0:14.00") and tl.contains("all tries ") and ui.ordinal(2) == "2nd" and ui.ordinal(3) == "3rd" and ui.ordinal(11) == "11th" \
+		and ui.ordinal(21) == "21st" and ui.ordinal(112) == "112th" and ui.long_time(3800.0) == "1:03:20" and ui.long_time(725.0) == "12:05"
+	_check("kit ui: the record keeps each phase you got past (and its time), the phase you died in, what killed you, the time; the death screen shows them under each phase of its bar and in a time line",
+		kept == [1, 0, 1, 1, 14.0, 10.0, 1] and row_ok and words_ok, [kept, rows, tl])
+	var lunges: int = n_of.call(r1, "killed_by", "lunge")
 	await create_timer(a.retry_delay + 0.1).timeout
 	var can: bool = a.can_retry()
 	await _frames(1)
 	var es = ui.end_screen
-	var end_scene: bool = es.visible and es.get_node("%Title").text == "TRY %d" % (tries0 + 1) and es.get_node("%KilledBy").text == "Killed by: lunge" \
+	var end_scene: bool = es.visible and es.get_node("%Title").text == "TRY %d" % (tries0 + 1) \
+		and es.get_node("%KilledBy").text == "Killed by: lunge" + ((" (%s time)" % ui.ordinal(lunges)) if lunges >= 2 else "") and es.get_node("%PhaseCounts").visible \
 		and es.get_node("%Hint").text.contains("try again") and es.get_node("%Progress").visible and not ui.bar.visible
 	var fresh = a.retry()
 	await _frames(10)
@@ -1599,12 +1619,13 @@ func _kit_mode_checks() -> void:
 	var FA = load("res://scripts/kit/fight_arena.gd")
 	var keep_recs: Dictionary = FA.records.duplicate(true)
 	FA.records_path = "user://test_fight_records.json"
-	FA.records = {"res://x.tscn": {"tries": 7, "best": 0.5, "best_phase": 2, "won": true, "best_time": 61.5}}
+	FA.records = {"res://x.tscn": {"tries": 7, "best": 0.5, "best_phase": 2, "won": true, "best_time": 61.5, "wins": 2, "cleared": {"1": 5}, "best_split": {"1": 31.5}}}
 	FA._save_records()
 	FA.records = {}
 	FA._records_loaded = false
 	FA._load_records()
-	var saved_ok: bool = int(FA.records.get("res://x.tscn", {}).get("tries", 0)) == 7 and is_equal_approx(float(FA.records["res://x.tscn"]["best_time"]), 61.5)
+	var saved_ok: bool = int(FA.records.get("res://x.tscn", {}).get("tries", 0)) == 7 and is_equal_approx(float(FA.records["res://x.tscn"]["best_time"]), 61.5) \
+		and int(FA.records["res://x.tscn"]["wins"]) == 2 and int(FA.records["res://x.tscn"]["cleared"]["1"]) == 5 and is_equal_approx(float(FA.records["res://x.tscn"]["best_split"]["1"]), 31.5)
 	DirAccess.remove_absolute(FA.records_path)
 	FA.records_path = FA.RECORDS_PATH
 	FA.records = keep_recs

@@ -279,6 +279,11 @@ func _fill_end(a: FightArena) -> void:
 	var got := "%d%%" % roundi(a.progress * 100.0) + (("  ·  phase %d" % a.phase_reached) if phased else "")
 	var best := float(r["best"])
 	var best_text := "best %d%%" % roundi(best * 100.0) + (("  ·  phase %d" % int(r["best_phase"])) if phased else "")
+	var wins := int(r.get("wins", 0))
+	if wins > 0:
+		best_text += "  ·  beaten %d %s" % [wins, "time" if wins == 1 else "times"]
+	var killed := int((r.get("killed_by", {}) as Dictionary).get(a.killed_by, 0))
+	end_screen.set_record(phase_rows(a, m, r) if phased else [], times_line(a, r))
 	var hint := ""
 	if a.can_retry():
 		if Pad.using_pad:
@@ -291,7 +296,57 @@ func _fill_end(a: FightArena) -> void:
 		"PRACTICE" if a.practicing() else "TRY %d" % int(r["tries"]),   # (practice tries aren't counted)
 		name, 1.0 - a.progress, m.phase_marks() if m != null else PackedFloat32Array(),
 		best if best > a.progress + 0.001 else -1.0, got, best_text,
-		("Killed by: %s" % a.killed_by) if a.killed_by != "" else "", st_main, st_best, st_col, hint)
+		("Killed by: %s" % a.killed_by + ((" (%s time)" % ordinal(killed)) if killed >= 2 else "")) if a.killed_by != "" else "", st_main, st_best, st_col, hint)
+
+
+## (and for tests) Under each phase of the death screen's bar (FightEnd._phases): how often you got past it and died in it, its
+## time this try (the one you died in: how long you lasted in it) and your best. Phase 1 is the bar's right end: his health from full.
+func phase_rows(a: FightArena, m: Fighter, r: Dictionary) -> Array:
+	var marks := Array(m.phase_marks())
+	marks.sort()
+	marks.reverse()
+	var cleared: Dictionary = r.get("cleared", {})
+	var died: Dictionary = r.get("died", {})
+	var best: Dictionary = r.get("best_split", {})
+	var out := []
+	for k in range(1, marks.size() + 2):
+		var key := str(k)
+		var done := a.splits.has(key)
+		var t := Run.format_time(float(a.splits[key])) if done else Run.format_time(a.phase_time()) if k == a.phase_reached else ""
+		var b := float(best.get(key, -1.0))
+		var new_best := done and b >= 0.0 and is_equal_approx(float(a.splits[key]), b)
+		var sep := "  ·  " if t != "" else ""
+		out.append({"name": "phase %d" % k, "lo": float(marks[k - 1]) if k - 1 < marks.size() else 0.0, "hi": 1.0 if k == 1 else float(marks[k - 2]),
+			"counts": "cleared %d" % int(cleared.get(key, 0)), "died": "  ·  died %d" % int(died.get(key, 0)), "time": t,
+			"best": (sep + "new best") if new_best else (sep + "best %s" % Run.format_time(b)) if b >= 0.0 else "",
+			"new_best": new_best, "died_here": not done and k == a.phase_reached})
+	return out
+
+
+## (and for tests) The death screen's time line: this try, your best time, all your tries together. "" for a fight without a boss.
+func times_line(a: FightArena, r: Dictionary) -> String:
+	if not a.ended_boss:
+		return ""
+	var parts: Array[String] = ["this try %s" % Run.format_time(a.time)]
+	if float(r["best_time"]) >= 0.0:
+		parts.append("best time %s" % Run.format_time(float(r["best_time"])))
+	if float(r.get("total_time", 0.0)) > 0.0:
+		parts.append("all tries %s" % long_time(float(r["total_time"])))
+	return "  ·  ".join(parts)
+
+
+## 1:03:20 or 12:05: a long time, to the second.
+static func long_time(t: float) -> String:
+	var s := int(t)
+	return "%d:%02d:%02d" % [s / 3600, s / 60 % 60, s % 60] if s >= 3600 else "%d:%02d" % [s / 60, s % 60]
+
+
+## 2nd, 3rd, 11th, 21st.
+static func ordinal(n: int) -> String:
+	var end := "th"
+	if n % 100 < 11 or n % 100 > 13:
+		end = ["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"][n % 10]
+	return "%d%s" % [n, end]
 
 
 ## (and for tests) The style line's two parts: ["S rank  ·  1240 style  ·  8.2 s at S", "best SS"];
