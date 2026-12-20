@@ -10,7 +10,7 @@ const FROM_CUT := 1.15      ## it runs this far inside its cut (metres): its bla
 const ROOM := 4.5           ## it comes down no closer to you than this
 const INSIDE := 2.0         ## in the next place you're at least this far from its walls (metres)...
 const OVER := 6.0           ## ...and no higher than this over its floor
-const FASTEST := 16.0       ## the floor falls no faster than this (metres a second), where the next place doesn't say
+const FASTEST := 16.0       ## the floor falls no faster than this (metres a second)
 const WALLS_LIT := 75.0     ## how far its light reaches as the floor goes down, metres
 const WAITS := 2.5          ## you hang on somewhere (a wall, a rope): seconds until it gets dark anyway
 
@@ -35,7 +35,6 @@ var _stone := 0.0
 var _lamp: OmniLight3D
 var _lump: Mesh = FloorBreak.lump()
 var _falls_for := 0.0
-var _most := FASTEST
 
 
 ## This phase begins that way, and there's a floor for it: it's on.
@@ -66,8 +65,6 @@ func _ready() -> void:
 		_plane_was = _player.kill_plane_y
 		_player.invulnerable = true
 		_player.kill_plane_y = -1.0e6   # (it's a long way down, and it isn't a death)
-	for f: FallingFloor in arena.parts_like("FallingFloor"):   # (it goes as fast as the walls do there: one fall)
-		_most = maxf(f.fall_speed, 1.0)
 	Volley.clear_all(get_tree(), arena.all_fighters())
 	if who._anim != null:
 		who._anim.speed_scale = 1.0
@@ -129,7 +126,7 @@ func _physics_process(delta: float) -> void:
 			_lamp.light_specular = move_toward(_lamp.light_specular, 0.04, delta)
 			_lamp.global_position.y += 5.0 * smoothstep(0.0, 0.4, _t if state == Is.FALLING else 1.0)
 	var mid := floor_.global_position
-	_ride(floor_.moves(delta, _most))
+	_ride(floor_.moves(delta, FASTEST))
 	match state:
 		Is.LIMP:
 			_fell += 40.0 * delta   # (caught in the air: down it comes)

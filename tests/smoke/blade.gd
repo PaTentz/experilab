@@ -2088,7 +2088,7 @@ func _way_in_seen(run, player) -> Dictionary:
 
 # ---------------------------------------------------------------- phase 2, the fall (docs/boss_kit.md, 5q)
 
-## The same boss, to the last move and number, on one whole round floor that touches the walls; the walls rush up and carry you.
+## The same boss, to the last move and number, on one whole round floor that touches the walls. It has landed: nothing in there falls.
 func _fall_checks() -> void:
 	var hall := await _fights_like(29)
 	var here := await _fights_like(30)
@@ -2151,26 +2151,25 @@ func _fall_checks() -> void:
 		await physics_frame
 		up_to = maxf(up_to, player.global_position.y - fl.global_position.y)
 	_check("the fall: it's as high as the hall, 30 m, and you can't go past its top", absf(high - 30.0) < 0.2 and absf(hall["high"] - high) < 1.0 and up_to > 25.0 and up_to < 30.0, [hall["high"], high, up_to])
-	# a wall takes you up, and lets go
+	# it has landed: nothing goes by, and a wall is like any other
+	var where := func() -> Array: return (fl._cuts + fl._hung).map(func(n: Node3D) -> Vector3: return n.global_position)
+	var were: Array = where.call()
+	await _frames(60)
+	_check("the fall: the floor has landed: the cuts in the wall and the bodies stay where they are, all of them over the floor", were.size() >= 4 and were == where.call() and were.all(func(p: Vector3) -> bool: return p.y > fl.global_position.y + 2.0 and p.y < fl.global_position.y + fl.height), were)
 	_put(player, fl.global_position + Vector3(fl.shaft - 1.0, 1.5, 0))
 	player.rotation.y = -PI / 2 + 1.0   # (along the wall, a bit into it)
 	player.head.rotation.x = 0.0
 	player.velocity = -player.global_basis.z * 15.0
 	Input.action_press("move_forward")
-	var fastest := 0.0
+	var ran := 0
 	var top := -100.0
-	var let_go := false
-	for i in 60 * 8:
+	for i in 60 * 3:
 		await physics_frame
-		if player.wallrun.active():
-			fastest = maxf(fastest, player.velocity.y)
-		elif fastest > 1.0 and top > 6.0:
-			let_go = true
-			break
+		ran += int(player.wallrun.active())
 		top = maxf(top, player.global_position.y - fl.global_position.y)
 	Input.action_release("move_forward")
 	var landed := await _until(func() -> bool: return player.is_on_floor(), 60 * 6)
-	_check("the fall: run on a wall and it carries you up, so far and no further, and you come down on the floor again", top > fl.walls_carry_to * 0.5 and top < fl.walls_carry_to + 4.0 and fastest > fl.fall_speed * 0.8 and let_go and landed and absf(player.global_position.y - fl.global_position.y) < 0.2, [top, fastest, let_go, landed, player.global_position])
+	_check("the fall: you can run on its walls, and they don't carry you up", ran > 20 and top < 5.0 and landed and absf(player.global_position.y - fl.global_position.y) < 0.2, [ran, top, landed, player.global_position])
 	# you slam down and he runs into you: on the floor, never under it
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
@@ -2197,10 +2196,10 @@ func _fall_checks() -> void:
 	# its settings, and the next try
 	var lab = root.get_node("Lab")
 	var page: String = f.def.title + ": fall"
-	var homes := [lab.path_of(page, "fall_speed"), lab.path_of(f.def.title + ": hall", "cuts_kept")]
-	lab.set_value(page, "fall_speed", 30.0)
+	var homes := [lab.path_of(page, "light"), lab.path_of(f.def.title + ": hall", "cuts_kept")]
+	lab.set_value(page, "light", 3.0)
 	lab.set_value(page, "shaft", 36.0)
-	var now_fast: float = fl._wall.speed
+	var now_lit: float = fl._top.light_energy
 	ar._on_player_died()
 	await _frames(5)
 	ar.retry()
@@ -2208,10 +2207,10 @@ func _fall_checks() -> void:
 	ar = run.fight
 	fl = _fall_of(ar)
 	player = get_first_node_in_group("player")
-	var still := [fl._wall.speed, fl.shaft, ar.place, ar.all_fighters()[0].phase, _holes(ar, fl.global_position, 35.9, [player, ar.all_fighters()[0]]) == ["none"]]
-	lab.set_value(page, "fall_speed", null)
+	var still := [fl._top.light_energy, fl.shaft, ar.place, ar.all_fighters()[0].phase, _holes(ar, fl.global_position, 35.9, [player, ar.all_fighters()[0]]) == ["none"]]
+	lab.set_value(page, "light", null)
 	lab.set_value(page, "shaft", null)
-	_check("the fall: its page is in the Lab, the hall's too, and keeps its numbers on the next try, which starts here again", not homes.has("") and now_fast == 30.0 and still == [30.0, 36.0, 2, 2, true] and fl.fall_speed != 30.0, [homes, now_fast, still, fl.fall_speed])
+	_check("the fall: its page is in the Lab, the hall's too, and keeps its numbers on the next try, which starts here again", not homes.has("") and now_lit == 3.0 and still == [3.0, 36.0, 2, 2, true] and fl.light != 3.0, [homes, now_lit, still, fl.light])
 	ar.all_fighters()[0].brain_on = false
 	player.invulnerable = false
 	await _mode_back()
