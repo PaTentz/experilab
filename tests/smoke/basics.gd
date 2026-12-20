@@ -538,8 +538,8 @@ func _basics_guns(player, _hud) -> void:
 		felt[like] = [first, ff.flash, player.health == hp3]
 	await create_timer(1.0, true, false, true).timeout
 	var needs: Dictionary = player.dash.lab_needs()
-	_check("perfect dodge: Feels Like A Parry (as it comes) = the parry's freeze, flash and ring, once per dash, no slow motion; off = only the slow motion; the slow motion's settings show only then",
-		player.dash.dodge_like_parry == false and felt[true] == [[snappedf(ff.parry_freeze, 0.01), snappedf(ff.parry_flash, 0.01), 1.0, false], 0.0, true]
+	_check("perfect dodge: Feels Like A Parry (as it comes) = the parry's freeze and flash, without its ring, once per dash, no slow motion; off = only the slow motion; the slow motion's settings show only then",
+		player.dash.dodge_like_parry == false and felt[true] == [[snappedf(ff.parry_freeze, 0.01), snappedf(ff.parry_flash, 0.01), 0.0, false], 0.0, true]
 		and felt[false] == [[0.0, 0.0, 0.0, true], 0.0, true]
 		and ["perfect_dodge_slowmo", "perfect_dodge_time", "perfect_dodge_kick"].all(func(s: String) -> bool: return needs[s]["dodge_like_parry"] == [false]), felt)
 	_lab_reset()

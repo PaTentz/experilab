@@ -21,7 +21,7 @@ extends Ability
 @export_group("Perfect Dodge")
 @export var perfect_dodge := true            ## dash into a hit at the last moment: it misses, the game freezes (or slows down) for a moment, and you get the dash back
 @export var perfect_dodge_window := 0.12     ## seconds at the start of a dash that count for a perfect dodge (smaller = harder)
-@export var dodge_like_parry := true         ## a perfect dodge feels like a perfect parry: the same freeze, white flash, kick, shake and ring, as set for a parry (Hits & kills > When you parry), and no slow motion (off: slow motion). Only the burst of sparks is left out: nothing was hit, and you would dash into it
+@export var dodge_like_parry := true         ## a perfect dodge feels like a perfect parry: the same freeze, white flash, kick and shake, as set for a parry (Hits & kills > When you parry), and no slow motion (off: slow motion). No ring and no burst of sparks: those are the parry's own
 @export var perfect_dodge_slowmo := 0.3      ## game speed during the perfect-dodge slow motion (0.3 = 30% speed)
 @export var perfect_dodge_time := 0.7        ## how long the slow motion lasts, in real seconds (it then eases back to normal)
 @export_range(0.0, 20.0, 0.5) var perfect_dodge_kick := 6.0     ## how many degrees the view punches in on a perfect dodge. 0 = none
