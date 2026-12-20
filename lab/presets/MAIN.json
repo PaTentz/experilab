@@ -6,6 +6,7 @@
     "crosshair": 2.0,
     "drops_casing": false,
     "fire_rate": 15.0000002235174,
+    "in_loadout": false,
     "kick_back": 0.0699999984353781,
     "kick_return": 36.0,
     "kick_up": 0.0,
@@ -96,6 +97,9 @@
     "slow_down": 1.40000002086162,
     "time": 0.800000011920928
   },
+  "Bomb launcher": {
+    "in_loadout": false
+  },
   "Bomb launcher explosion": {
     "explosion_core_size": 0.450000006705523,
     "explosion_fade_out": 0.900000013411044,
@@ -111,14 +115,23 @@
     "slow_down": 1.40000002086162,
     "time": 0.800000011920928
   },
+  "Boomerang": {
+    "in_loadout": false
+  },
   "Camera": {
     "base_fov": 90.0000013411044,
     "fov_per_speed": 3.00000014249235,
     "max_fov": 150.0,
     "max_speed_fov": 30.0000004470348
   },
+  "Chainsaw": {
+    "in_loadout": false
+  },
   "Dash": {
+    "dash_add_speed": 10.0,
     "dash_charges_max": 3.0,
+    "dash_cooldown": 0.200000002980232,
+    "dash_exit_speed": 10.0000001490116,
     "dash_keep": 0.0,
     "dash_speed": 60.0000008940696,
     "dash_time": 0.150000007124618
@@ -138,6 +151,9 @@
   "Fight feel": {
     "punch_jolt": 1.30000001937151
   },
+  "Fire bow": {
+    "in_loadout": false
+  },
   "Fire bow explosion": {
     "explosion_core_size": 0.450000006705523,
     "explosion_fade_out": 0.900000013411044,
@@ -155,6 +171,7 @@
   },
   "Grapple": {
     "aim_assist_deg": 7.99999982118606,
+    "arrive_keep": 0.0,
     "enemy_arrive_keep": 0.00999999977648258,
     "enemy_release_distance": 0.979999978095293,
     "gravity_scale": 0.0,
@@ -163,7 +180,7 @@
     "min_range": 2.00000002980232,
     "press_buffer": 0.299999993294477,
     "pull_accel": 150.000002235174,
-    "release_distance": 1.99999995529652,
+    "release_distance": 3.99999991059303,
     "steer_accel": 0.0
   },
   "Gun motion": {
@@ -179,6 +196,9 @@
   },
   "Gunner Dummy: kill sparks": {
     "count": 449.0
+  },
+  "Gunner Dummy: sword kill": {
+    "slide_speed": 2.10000003129244
   },
   "Gunner falling star explosion": {
     "explosion_core_size": 0.450000006705523,
@@ -245,11 +265,17 @@
     "health_hurt": "#fd1f00ff",
     "move": "#00f3f4ff"
   },
+  "Hammer": {
+    "in_loadout": false
+  },
   "Hasp: explosion kill": {
     "enabled": false
   },
   "Hasp: kill sparks": {
     "count": 449.0
+  },
+  "Headsman: sword kill": {
+    "slide_speed": 2.10000003129244
   },
   "Lab": {
     "show_stats": true
@@ -263,7 +289,7 @@
   "Mantle": {
     "mantle_bump": 1.0,
     "mantle_exit_look": true,
-    "mantle_exit_speed": 14.9999996647239,
+    "mantle_exit_speed": 9.99999977648258,
     "mantle_grab_ahead": 0.149999996647239,
     "mantle_grab_from": 0.500000007450581,
     "mantle_hop": 0.5,
@@ -322,6 +348,9 @@
     "trail_width": 1.50000002235174,
     "width": 13.0000001937151
   },
+  "Plasma whip": {
+    "in_loadout": false
+  },
   "Player": {
     "air_brake": 500.0,
     "air_steer": 500.0,
@@ -330,16 +359,20 @@
     "bhop_grace": 0.480000022798776,
     "eye_slide": 0.80000003799796,
     "eye_stand": 1.69999996200204,
+    "fall_gravity": 0.600000008940697,
     "ground_accel": 640.000009536742,
     "ground_decel": 480.000007152557,
-    "jump_height": 6.9999998472631,
-    "jump_rise_time": 0.666666666666667,
-    "mouse_sensitivity": 0.00329999991663499,
+    "jump_height": 4.99999989196658,
+    "jump_rise_time": 0.399999992921948,
+    "mouse_sensitivity": 0.00289999992673984,
     "overspeed_decel": 144.000002145767,
-    "run_speed": 14.9999996647239
+    "run_speed": 9.99999977648258
   },
   "Practice targets: kill sparks": {
     "count": 449.0
+  },
+  "Practice targets: sword kill": {
+    "slide_speed": 2.10000003129244
   },
   "Punch hit sparks": {
     "splinters": true
@@ -347,17 +380,23 @@
   "Rail shots": {
     "bullet_softness": 0.0
   },
+  "Shotgun": {
+    "in_loadout": false
+  },
   "Shotgun shots": {
     "bullet_softness": 0.0,
     "length": 12.0,
     "width": 10.0000001490116
   },
   "Slide": {
-    "slide_boost": 9.99999977648258,
+    "slide_boost": 14.9999996647239,
     "slide_boost_cooldown": 0.500000023748725,
     "slide_friction": 0.0,
     "slide_jump_bonus": 5.99999986588955,
     "slide_steer": 0.0
+  },
+  "Sniper": {
+    "in_loadout": false
   },
   "Sniper shots": {
     "bullet_softness": 0.0
@@ -381,8 +420,10 @@
     "follow_through": 0.399999991059303,
     "hand_move": 0.999999977648258,
     "hand_sweep": 0.599999990314245,
+    "plunge_keep": 0.100000001490116,
     "speed_curve": 0.999999977648258,
     "speed_swing": 4.99999988824129,
+    "step_bob": 2.99999993294477,
     "tip_lead": 0.999999977648258,
     "trail_time": 0.129000006127171,
     "view_down": -0.0600000098347665,
@@ -394,6 +435,9 @@
   },
   "Threat ring": {
     "hit_cracks": false
+  },
+  "Undertaker: sword kill": {
+    "slide_speed": 2.10000003129244
   },
   "Wall-run": {
     "wall_jump_up": 15.9999996423721,

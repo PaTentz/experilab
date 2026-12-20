@@ -239,7 +239,7 @@ func _ready() -> void:
 	cmds.name = "ConsoleCommands"
 	add_child(cmds)
 	if _use_files:
-		_overrides = _moved(_read_json(ACTIVE_PATH))
+		_overrides = _first_tuning(ACTIVE_PATH, PRESET_DIR)
 		_last_file_text = _read_text(ACTIVE_PATH)
 		var fd: Variant = _read_json(FOLDS_PATH).get("folds", {})
 		if fd is Dictionary:
@@ -615,6 +615,17 @@ func _start_value(section: String, prop: String, o: Object) -> Variant:
 	var was: Variant = _orig[o.get_instance_id()].get(prop)
 	var main: Dictionary = _base.get(section, {})
 	return _from_json(main[prop], typeof(was)) if main.has(prop) and was != null else was
+
+
+## Your tuning as the game starts. The project fresh from GitHub has none yet (active.json isn't in it): then it's the
+## MAIN preset, how the game is meant to be. It becomes a file of its own with the first change. (An exported game has MAIN
+## underneath already: start_from; nothing there says so twice.)
+func _first_tuning(active: String, presets: String) -> Dictionary:
+	if FileAccess.file_exists(active) or OS.has_feature("template"):
+		return _moved(_read_json(active))
+	var main := _moved(_read_json(presets + "/MAIN.json"))
+	(main.get("Lab", {}) as Dictionary).erase("play_mode")   # (where you were, not a number)
+	return main
 
 
 ## These saved values ({ "Section": { "property": value } }, a preset) are the defaults from now on.

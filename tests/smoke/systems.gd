@@ -1714,6 +1714,23 @@ func _main_default_checks() -> void:
 	lab._overrides = saved
 	lab._apply_all()
 	_check("an exe's defaults: the tests' other sections have the scripts' numbers again", p.run_speed == own and lab._base.is_empty(), [p.run_speed, own])
+	# The project fresh from GitHub: no tuning of its own there (user: "will the game open with MY MAIN settings?"), so it starts with MAIN.
+	var main: Dictionary = lab._moved(lab._read_json(lab.PRESET_DIR + "/MAIN.json"))
+	(main.get("Lab", {}) as Dictionary).erase("play_mode")
+	var fresh: Dictionary = lab._first_tuning("user://no_such_tuning.json", lab.PRESET_DIR)
+	_check("a fresh download: with no tuning of its own yet the game starts with the MAIN preset, not where MAIN was saved",
+		not FileAccess.file_exists("user://no_such_tuning.json") and fresh == main and fresh.has("Player") and not (fresh.get("Lab", {}) as Dictionary).has("play_mode"), [fresh.size(), main.size()])
+	# One that's there is yours, whatever it holds: all reset (empty) stays all reset.
+	var mine := "user://smoke_tuning.json"
+	var read := []
+	for text: String in ["{}", '{"Player": {"run_speed": 11.0}}']:
+		var w := FileAccess.open(mine, FileAccess.WRITE)
+		w.store_string(text)
+		w.close()
+		read.append(lab._first_tuning(mine, lab.PRESET_DIR))
+	DirAccess.remove_absolute(mine)
+	_check("your own tuning, once there is one, is all it starts with (MAIN isn't mixed in, reset stays reset)",
+		read == [{}, {"Player": {"run_speed": 11.0}}], read)
 
 
 func _stale_checks() -> void:

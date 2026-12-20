@@ -45,7 +45,7 @@ Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bom
 - One home per setting (`scripts/lab/lab_layout.gd`), placed where a player would look, no copies, no hidden caps. Tell them the full path.
 - Keep names they know. Rename only truly unclear ones (`scripts/lab/lab_names.gd`). Every @export gets a plain `##` line: what it does, what more or less feels like.
 - Pause-menu settings also exist in the Lab.
-- Never overwrite their saved values (`lab/active.json`, `lab/presets/`). They tune all the time. **MAIN is how they want the game: every exe starts from it** (2026-12-19; the export packs it, `Lab.start_from()`), and Reset in an exe goes back to it. The `stale` test keeps all their saved values reaching a setting.
+- Never overwrite their saved values (`lab/active.json`, `lab/presets/`). They tune all the time. **MAIN is how they want the game: every exe starts from it** (2026-12-19; the export packs it, `Lab.start_from()`), and so does a fresh download from GitHub (2026-12-20: commit their MAIN when they push), and Reset in an exe goes back to it. The `stale` test keeps all their saved values reaching a setting.
 - A setting that moves or splits takes what they tuned with it.
 
 ## Code
