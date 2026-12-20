@@ -2578,6 +2578,19 @@ func _dark_checks() -> void:
 	_check("the blade's phase 3: a flying cut that ends in the wall leaves a scar of light there, its own and empty on each try, and the room gets lighter",
 		a["scars"][0] and a["scars"][1] == 0 and a["scars"][2] == 1 and a["scars"][4] > a["scars"][3] + 0.5, a["scars"])
 	_check("the blade's phase 3: with the shedding off it's there at once: dark, the body hanging, no strips", not o["shed"] and o["after"]["phase"] == 3 and o["after"]["top"] < 0.01 and o["after"]["hangs"] == 1.0 and o["strips"] == 0, o)
+	# The bodies hung in the hall and the fall are dead: his skin, but no light round their edges (it shows in the dark); his own body keeps it.
+	var hung := []
+	for scene: String in ["res://scenes/kit/arenas/blade_arena.tscn", "res://scenes/kit/rooms/blade_fall.tscn"]:
+		var room: Node = load(scene).instantiate()
+		for h in room.find_children("*", "HangingBodies", true, false):
+			var look = h.body.surface_get_material(0)
+			hung.append([scene.get_file(), look.get_shader_parameter("rim"), look.get_shader_parameter("meat") == load("res://assets/materials/blade/blade.tres").get_shader_parameter("meat")])
+		for h in room.find_children("*", "FallingFloor", true, false):
+			var look = h.body.surface_get_material(0)
+			hung.append([scene.get_file(), look.get_shader_parameter("rim"), look.get_shader_parameter("meat") == load("res://assets/materials/blade/blade.tres").get_shader_parameter("meat")])
+		room.free()
+	_check("the hung bodies (hall and fall) have his skin with no light round their edges; his own body keeps it",
+		hung.size() >= 2 and hung.all(func(r: Array) -> bool: return r[1] == 0.0 and r[2]) and load("res://assets/materials/blade/blade.tres").get_shader_parameter("rim") > 0.0, hung)
 	# practice from phase 3: in the fall at once, already dark; the hall keeps its own cuts
 	var player = await _switch_mode(31, 1)
 	await _until(func() -> bool:

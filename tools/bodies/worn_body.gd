@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --headless --path . -s tools/bodies/worn_body.gd
 
 const FROM := "res://assets/models/blade/%s.res"
+const LOOK := "res://assets/materials/blade/worn.tres"   ## (his skin, without the light round its edge: they're dead, nothing in them)
 const HOOK := Vector3(0, 2.5, 0.16)   ## (between its shoulders: the mesh's middle is here, so it swings from here)
 
 
@@ -41,7 +42,7 @@ func _init() -> void:
 			format = m.surface_get_format(i)
 			print(n, " surface ", i, " ", m.surface_get_material(i).resource_path if m.surface_get_material(i) != null else "-", " points ", (m.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), " ", m.get_aabb())
 			st.append_from(m, i, up * flat * (put[n] as Transform3D))
-	st.set_material(look)
+	st.set_material(load(LOOK))
 	var out := st.commit(null, format & (Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS - 1))
 	print("made ", out.get_aabb(), " ", ResourceSaver.save(out, "res://assets/models/blade/worn.res", ResourceSaver.FLAG_COMPRESS))
 	quit()
