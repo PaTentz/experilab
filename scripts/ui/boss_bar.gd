@@ -1,7 +1,7 @@
 class_name BossBar
 extends Control
 ## The fight's boss bar (scenes/ui/boss_bar.tscn): its parts, colours and fonts are the scene
-## (edit them there). FightUi places it (bottom centre) and gives it the numbers every frame.
+## (edit them there). FightUi places it (bottom or top centre) and gives it the numbers every frame.
 ## Root = the bar itself; the name sits above it, the posture bar under it.
 
 ## The notch where a phase begins: its colour, and the dark edge round it.

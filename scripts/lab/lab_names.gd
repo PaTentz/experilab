@@ -937,7 +937,9 @@ const NAMES := {
 	},
 	"Fight UI": {
 		"bar_width": "Boss Bar Width",
+		"bar_at_top": "Boss Bar At Top",
 		"bar_bottom": "Boss Bar Position",
+		"bar_top": "Boss Bar Distance From Top",
 		"chip_delay": "Lost Health Delay",
 		"chip_speed": "Lost Health Drain Speed",
 		"bar_opacity": "Boss Bar Opacity",

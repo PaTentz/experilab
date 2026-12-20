@@ -214,7 +214,7 @@ inside a band (catches the next "the sword does everything").
    jump-to-phase.
    Built from it: the fight UI (UI talk 2026-12-11, researched: Witchfire's warning system,
    Sekiro / Wo Long posture, Doom Eternal's stagger flash, Cuphead's death card). FightUi
-   (scripts/kit/fight_ui.gd, in main.tscn UI): boss bar bottom centre with phase notches and
+   (scripts/kit/fight_ui.gd, in main.tscn UI): boss bar bottom centre (or top: Boss Bar At Top) with phase notches and
    a draining chip (mini-boss: smaller), PhaseDef.title renames it; posture bar under it,
    only while it builds, orange pulse near full, gold while broken; small bars over normal
    enemies for a while after a hit; off-screen warnings during a wind-up within reach (now on the ring, 5i;

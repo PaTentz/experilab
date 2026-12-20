@@ -974,6 +974,21 @@ func _kit_ui_checks(player) -> void:
 	# The bar is its scene (boss_bar.tscn), filled in: its name, the red part as far as its health.
 	var bar_scene: bool = ui.bar.visible and ui.bar.get_node("%Title").text == f.title.to_upper() \
 		and is_equal_approx(ui.bar.get_node("%Fill").anchor_right, float(b["frac"])) and ui.bar.size.x > 100.0
+	# At the bottom as it comes; Boss Bar At Top puts it at the top, whole on the screen with its name, and each place has its own distance.
+	var lab = root.get_node("Lab")
+	var at := {}
+	for row: Array in [["bottom", false, null], ["top", true, null], ["top, lower", true, 90.0]]:
+		lab.set_value("Fight UI", "bar_at_top", row[1])
+		lab.set_value("Fight UI", "bar_top", row[2])
+		await _frames(2)
+		at[row[0]] = [ui.bar.position.y, ui.bar.get_node("%Title").get_global_rect().position.y, absf(ui.bar.position.x + ui.bar.size.x * 0.5 - ui.size.x * 0.5) < 1.0, ui.bar.visible]
+	lab.set_value("Fight UI", "bar_at_top", null)
+	lab.set_value("Fight UI", "bar_top", null)
+	var needs: Dictionary = ui.lab_needs()
+	_check("kit ui: the boss bar at the bottom as it comes; Boss Bar At Top moves it to the top middle, its name on the screen too; each place's distance shows only there",
+		not ui.bar_at_top and is_equal_approx(at["bottom"][0], ui.size.y - ui.bar_bottom) and is_equal_approx(at["top"][0], ui.bar_top) and is_equal_approx(at["top, lower"][0], 90.0)
+		and at.values().all(func(v: Array) -> bool: return v[1] >= 0.0 and v[2] and v[3])
+		and needs == {"bar_bottom": {bar_at_top = [false]}, "bar_top": {bar_at_top = [true]}}, at)
 	await create_timer(ui.chip_delay + 1.0).timeout
 	b = ui._bars[f.get_instance_id()]
 	var drained: bool = is_equal_approx(float(b["chip"]), float(b["frac"]))

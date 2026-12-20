@@ -1,7 +1,7 @@
 class_name FightUi
 extends Control
 ## What a fight on the Fight Kit shows you (docs/boss_kit.md, the UI talk 2026-12-11):
-##   - the boss bar: bottom centre, its name above, notches where its phases begin, the part
+##   - the boss bar: bottom centre (or top: bar_at_top), its name above, notches where its phases begin, the part
 ##     you just took drains away after a moment; a mini-boss gets a smaller one
 ##   - its posture: a short bar under that, growing from the middle, only while it builds;
 ##     orange and pulsing close to breaking, gold while it's broken (your finisher)
@@ -18,8 +18,12 @@ extends Control
 @export var boss_bar := true
 ## How wide the boss bar is, in pixels (a mini-boss's is 60% of it).
 @export var bar_width := 620.0
+## The boss bar sits at the top of the screen, in the middle (off: at the bottom).
+@export var bar_at_top := false
 ## How high the boss bar sits above the bottom of the screen, in pixels.
 @export var bar_bottom := 112.0
+## With Boss Bar At Top: how far the bar sits from the top of the screen, in pixels (its name is just above it). More = lower.
+@export_range(30.0, 400.0, 1.0) var bar_top := 44.0
 ## After a hit, how long (seconds) the part you took stays light before it drains away.
 ## More = easier to see how much one hit did.
 @export var chip_delay := 0.5
@@ -197,7 +201,7 @@ func _fill_boss_bar(f: Fighter) -> void:
 	var mini := f.def.tier == FighterDef.Tier.MINI_BOSS
 	var w := minf(bar_width * (0.6 if mini else 1.0), minf(size.x * 0.7, size.x - 2.0 * (UiStyle.HUD_PANEL_RIGHT + 16.0)))   # (clear of the HUD panel and its weapon list)
 	var h := 7.0 if mini else 9.0
-	bar.position = Vector2((size.x - w) * 0.5, size.y - bar_bottom)
+	bar.position = Vector2((size.x - w) * 0.5, bar_top if bar_at_top else size.y - bar_bottom)
 	bar.size = Vector2(w, h)
 	bar.modulate.a = (clampf((_now() - float(b["seen"])) / maxf(bar_fade_in, 0.001), 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0) * bar_opacity
 	var since_phase := _now() - f.phase_at   # (the notch it just passed glows for a moment)
@@ -311,3 +315,8 @@ func style_line(r: Dictionary) -> Array:
 
 var lab_section := "Fight UI"   ## its section in the Lab (F1)
 var lab_tab := "HUD & screen"   ## the Lab tab that section sits in
+
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return {"bar_bottom": {bar_at_top = [false]}, "bar_top": {bar_at_top = [true]}}
