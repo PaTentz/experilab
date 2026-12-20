@@ -941,6 +941,13 @@ func _track_changes() -> void:
 	coins_label.modulate.a = shown("coins") * corner_opacity
 
 
+## Notes a show-on-change part of someone else's (the sword's curves): `val` differs from last time = it changed now.
+func note(what: String, val: Variant) -> void:
+	if _seen.has(what) and _seen[what] != val:
+		_changed[what] = _now()
+	_seen[what] = val
+
+
 ## How visible a show-on-change part is now (1 = just changed or always on, fading to 0).
 func shown(what: String, after := -1.0) -> float:
 	if always_on():

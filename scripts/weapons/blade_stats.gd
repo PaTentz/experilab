@@ -109,7 +109,12 @@ extends Resource
 @export_range(0.0, 10.0, 0.1) var curves_thicker := 2.5   ## how many pixels thicker they are at top-speed damage. 0 = always the same
 @export_range(0.0, 180.0, 1.0) var curves_turn := 0.0   ## turns them round the crosshair, in degrees: 0 = left and right, 90 = above and below
 @export_range(0.0, 1.0, 0.05) var curves_opacity := 1.0   ## how solid they are: 1 = as solid as the crosshair, less = fainter
+@export var curves_always := true       ## they always show (off: only when your speed damage changes, then they fade, like the health and dash ring)
+@export_range(0.0, 10.0, 0.1) var curves_fade_after := 1.0   ## with Curves Always Show off: how long they stay after your speed damage last changed, in seconds, before they fade
+@export_range(0.0, 6.0, 0.25) var curves_edge := 1.25   ## how thick the dark edge round them is, in pixels on each side (its colour is Crosshair Edge Color). 0 = none
 @export var curves_yellow := true       ## they go from the crosshair's colour to yellow as your speed raises your damage (off: always the crosshair's colour)
+@export var curves_fill := false        ## they fill up from the bottom with your speed damage, like the health ring: empty while you run, full at top-speed damage (off: always whole)
+@export var curves_empty_color := Color(1.0, 1.0, 1.0, 0.12)   ## with Curves Fill Up: the colour of the part that isn't full yet
 
 @export_group("Moves")
 @export var dash_slash := true          ## slash during a dash (or just after) to cut everything along your dash's path
@@ -275,8 +280,10 @@ func lab_needs() -> Dictionary:
 		dash_style = {dash_slash = [true]},
 		dash_kill_refund = {dash_slash = [true]},
 	}
-	for p: String in ["curves_distance", "curves_spread", "curves_length", "curves_thickness", "curves_thicker", "curves_turn", "curves_opacity", "curves_yellow"]:
+	for p: String in ["curves_distance", "curves_spread", "curves_length", "curves_thickness", "curves_thicker", "curves_turn", "curves_opacity", "curves_always", "curves_edge", "curves_yellow", "curves_fill"]:
 		out[p] = {curves = [true]}
+	out["curves_fade_after"] = {curves = [true], curves_always = [false]}
+	out["curves_empty_color"] = {curves = [true], curves_fill = [true]}
 	for p: String in ["dash_end_freeze", "dash_blood", "dash_slow"]:
 		out[p] = {dash_slash = [true], dash_style = [1]}
 	for p: String in ["dash_slow_from", "dash_slow_speed", "dash_slow_time", "dash_together"]:

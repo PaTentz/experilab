@@ -1099,7 +1099,8 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	for p: Dictionary in sword.get_property_list():
 		if String(p.name).begins_with("curves_"):
 			mine.append(p.name)
-	var hidden: bool = mine.size() == 8 and mine.all(func(p: String) -> bool: return needs.get(p) == {curves = [true]} and lab.knob_doc("Sword", p) != "")
+	var more := {"curves_fade_after": {curves = [true], curves_always = [false]}, "curves_empty_color": {curves = [true], curves_fill = [true]}}
+	var hidden: bool = mine.size() == 13 and mine.all(func(p: String) -> bool: return needs.get(p) == more.get(p, {curves = [true]}) and lab.knob_doc("Sword", p) != "")
 	lab.set_value("Sword", "curves", true)
 	var was_v: Vector3 = player.velocity
 	var at := func(s: float) -> Dictionary:
@@ -1119,10 +1120,35 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 			if is_equal_approx(now[k], top[k]) == (k == c[2]):
 				only.append([c[0], k, top[k], now[k]])
 		lab.set_value("Sword", c[0], null)
+	# Like the health and dash ring: filling up, and showing only for a moment when the damage changes.
+	var whole: float = at.call(sword.max_mult_speed).full
+	lab.set_value("Sword", "curves_fill", true)
+	var fills := []
+	for s: float in [0.0, player.run_speed, sword.max_mult_speed, sword.top_mult_speed]:
+		fills.append(snappedf(at.call(s).full, 0.01))
+	var fill_ok: bool = whole == 1.0 and fills == [0.0, 0.0, 0.5, 1.0]
+	var seen := [sw.curves_seen(hud)]   # (always, as it comes)
+	lab.set_value("Sword", "curves_always", false)
+	at.call(0.0)
+	sw.curves_seen(hud)
+	hud._clock += 20.0
+	seen.append(sw.curves_seen(hud))   # nothing changed for long: gone
+	at.call(player.run_speed)
+	seen.append(sw.curves_seen(hud))   # (up to running the damage bonus hasn't begun: still gone)
+	at.call(sword.max_mult_speed)
+	seen.append(sw.curves_seen(hud))   # the damage went up: there
+	hud._clock += sword.curves_fade_after - 0.1
+	seen.append(sw.curves_seen(hud))   # still there
+	hud._clock += 0.1 + hud.fade_out_time + 0.1
+	seen.append(sw.curves_seen(hud))   # the same speed for longer than that: gone
+	var fade_ok: bool = seen == [1.0, 0.0, 0.0, 1.0, 1.0, 0.0] or (hud.fade_in_time > 0.0 and seen[1] == 0.0 and seen[2] == 0.0 and seen[4] == 1.0 and seen[5] == 0.0)
 	player.velocity = was_v
 	sw._peak = 0.0
 	await process_frame   # (drawn once with them on)
-	lab.set_value("Sword", "curves", null)
+	for p: String in ["curves", "curves_fill", "curves_always"]:
+		lab.set_value("Sword", p, null)
+	_check("sword crosshair: the curves like the health ring: Fill Up fills them from running to top-speed damage (off: whole); Always Show off = only for Fade After seconds when the damage changes",
+		fill_ok and fade_ok and sword.curves_always and not sword.curves_fill, [whole, fills, seen])
 	_check("sword crosshair: the small cross and no curves; their switch brings them, they open and thicken with your speed's damage, each setting changes one thing, and shows only with the switch on",
 		fresh and hidden and opens and only.is_empty() and not sword.curves, [fresh, hidden, mine.size(), opens, slow, dash, top, only])
 

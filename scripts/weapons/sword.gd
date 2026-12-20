@@ -2015,7 +2015,7 @@ func _bind_sounds() -> void:
 # ---------------------------------------------------------------- on the HUD
 
 ## The two curves round its crosshair at the damage your speed gives now: how far out and how thick
-## (pixels), half their length and which way round (radians). Most of the opening up comes by dash speed.
+## (pixels), half their length and which way round (radians), how full (0..1). Most of the opening up comes by dash speed.
 func curves_now() -> Dictionary:
 	var hv := heat()
 	var top := top_heat() if st.top_mult > st.max_mult else hv
@@ -2024,7 +2024,14 @@ func curves_now() -> Dictionary:
 		width = st.curves_thickness + st.curves_thicker * (hv * 1.5 + top) / 2.5,
 		span = deg_to_rad(st.curves_length * 0.5),
 		turn = deg_to_rad(st.curves_turn),
+		full = speed_share() if st.curves_fill else 1.0,
 	}
+
+
+## How visible the curves are now: always, or for a moment when your speed's damage changes (as the number shows it, "x1.4").
+func curves_seen(hud: Hud) -> float:
+	hud.note("curves", snappedf(maxf(power(), 1.0), 0.1))
+	return 1.0 if st.curves_always else hud.shown("curves", st.curves_fade_after)
 
 
 ## Its crosshair: the small cross (or the dot) and, switched on (st.curves), two curves that open out
@@ -2041,10 +2048,20 @@ func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 		var k := curves_now()
 		r = maxf(r, k.radius)
 		var cc := col if st.curves_yellow else white
-		cc.a *= st.curves_opacity
-		for side: float in [k.turn, k.turn + PI]:
-			hud.draw_arc(c, k.radius, side - k.span, side + k.span, 32, Color(outline, outline.a * st.curves_opacity), k.width + 2.5)
-			hud.draw_arc(c, k.radius, side - k.span, side + k.span, 32, cc, k.width)
+		var see := st.curves_opacity * curves_seen(hud)
+		cc.a *= see
+		var empty := st.curves_empty_color
+		empty.a *= see * hud.crosshair_opacity
+		for side: float in ([1.0, -1.0] if see > 0.0 else []):   # (the right one, the left one: each from its lower end up)
+			var mid: float = k.turn + (0.0 if side > 0.0 else PI)
+			var low: float = mid + k.span * side
+			var high: float = mid - k.span * side
+			if st.curves_edge > 0.0:
+				hud.draw_arc(c, k.radius, low, high, 32, Color(outline, outline.a * see), k.width + 2.0 * st.curves_edge)
+			if k.full < 1.0:
+				hud.draw_arc(c, k.radius, low, high, 32, empty, k.width)
+			if k.full > 0.0:
+				hud.draw_arc(c, k.radius, low, lerpf(low, high, k.full), 32, cc, k.width)
 	if st.combo_hits > 1 and since_swing < st.swing_time * st.finisher_time_mult + st.combo_window:
 		for i in st.combo_hits:
 			var p := c + Vector2((float(i) - float(st.combo_hits - 1) * 0.5) * 9.0, r + 10.0)
@@ -2098,8 +2115,12 @@ func draw_meter(_hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 ## from `base` when running to gold at top-speed damage. One way only, so more gold is always more
 ## damage, and no red: red means "only dodge". (The blade's own glow has its steps: glow_color.)
 func speed_tint(base := Color.WHITE) -> Color:
-	var top := maxf(st.top_mult, st.max_mult)
-	return base.lerp(st.top_color, clampf((power() - 1.0) / maxf(top - 1.0, 0.01), 0.0, 1.0))
+	return base.lerp(st.top_color, speed_share())
+
+
+## 0..1 of the way from running damage to top-speed damage.
+func speed_share() -> float:
+	return clampf((power() - 1.0) / maxf(maxf(st.top_mult, st.max_mult) - 1.0, 0.01), 0.0, 1.0)
 
 
 ## Its own counters in the run recording (Telemetry calls this on your own player only).
