@@ -60,6 +60,7 @@ lab_name = "Cut as wide as the hall"
 codex_tell = "from far off it goes down low and draws one red line from one side of the hall to the other"
 codex_answer = "you can only dodge it, and there is no way round it or under it: jump over it, be up on a wall, or dash through it"
 weight = 0.5
+often_phase_2 = 4
 min_range = 14
 max_range = 60
 max_angle = 120

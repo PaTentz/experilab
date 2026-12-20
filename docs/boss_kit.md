@@ -567,7 +567,7 @@ Each boss's idea and arena,
 the healing pick (after trying the switches), what to do with today's bosses and enemies.
 
 ## 5q. The fall: phase 2 of the first boss (made anew 2026-12-20)
-**The same boss, to the last move and number** (user, 2026-12-20: "ITS THE SAME BOSS USING ITS MOVES DIFFERENTLY", "EXACTLY SAME BEHAVIOR"): `phase_2.tres` holds only its health mark and how it begins (5o). Later it may use some of its moves more or less often; that's talked about once they've played this.
+**The same boss, to the last move and number** (user, 2026-12-20: "ITS THE SAME BOSS USING ITS MOVES DIFFERENTLY", "EXACTLY SAME BEHAVIOR"): `phase_2.tres` holds only its health mark and how it begins (5o). **Only how often its moves come differs** (agreed 2026-12-20): MoveDef `often_phase_2` (How Often In Phase 2: times its Likelihood, and its Cooldown over that; for any fighter with phases). From far off (14 m or more) it mostly draws its shapes: cross, wheel and wide cut 4, flying cut and rush 0.2, the rest 1. Measured with a stand-in who is 14 m off a third of the time: a shape every 12 s instead of every 30, as many attacks and hits as in the hall.
 All that phase 2 had of its own before (living on the wall, runs of cuts, leaps off the wall, pieces to stand on) is gone; it's in the history up to d14aadb5.
 The place: `scenes/kit/rooms/blade_fall.tscn`. To start there: mode 30 (`bladefall`, ModeInfo `start_phase`; practice, not saved), or console `arena phase 2`.
 - **`FallingFloor`**: one whole round floor, `shaft` (30) metres from its middle to the walls, touching them all round. It hangs still and the wall rushes up past it (`fall_speed`).

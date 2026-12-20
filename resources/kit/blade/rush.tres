@@ -87,6 +87,7 @@ lab_name = "Rush"
 codex_tell = "it drops low and points the blade at you"
 codex_answer = "parry it, or dash late"
 weight = 0.9
+often_phase_2 = 0.2
 min_range = 7
 max_range = 45
 max_angle = 180

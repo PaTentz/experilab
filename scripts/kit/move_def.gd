@@ -63,6 +63,9 @@ extends Resource
 ## How likely it is next to the other moves allowed right now (picked at random by weight:
 ## 2 = twice as likely as a move with 1). 0 = never picked on its own (a follow-up only).
 @export var weight := 1.0
+## How often it uses this from its second phase on, times how often it did before: likelier, and ready again that much sooner.
+## 3 = three times as likely, 1 = the same as in phase 1, 0 = never there.
+@export_range(0.0, 10.0, 0.1) var often_phase_2 := 1.0
 ## Optional: how the weight changes across its range: left of the curve = at min_range,
 ## right = at max_range; the curve's height multiplies the weight (0 there = not picked
 ## there). Empty = the same everywhere.
@@ -200,6 +203,9 @@ func lab_leaves_out() -> Array:
 		out.append("pause_after")
 	if answers != "":   # (never picked by chance)
 		out.append("weight")
+	var def := whose.get_ref() as FighterDef
+	if answers != "" or def == null or def.phases.is_empty() or (weight <= 0.0 and not def.moves.any(func(m: MoveDef) -> bool: return m != null and m.followups.has(id))):
+		out.append("often_phase_2")
 	if answers != "jump":
 		out.append("times_to_landing")
 	if habit == "":
@@ -227,6 +233,16 @@ func lab_readout() -> String:
 	if stops_at < ends_at:
 		says += " When nothing follows it, at least %.2f s until its next move." % ((ends_at - stops_at) * pause_after / maxf(def.attack_speed, 0.05) + def.rest_min)
 	return says
+
+
+## How often it comes in that phase, times how often it does in the first.
+func often(phase: int) -> float:
+	return often_phase_2 if phase >= 2 else 1.0
+
+
+## Seconds before it can be picked again in that phase.
+func cools(phase: int) -> float:
+	return cooldown / maxf(often(phase), 0.01)
 
 
 ## Does it attack (hits or shots)? An attack needs a ticket when others are attacking already

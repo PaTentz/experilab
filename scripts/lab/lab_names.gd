@@ -1151,6 +1151,7 @@ const NAMES := {
 		"patience": "Wait Before Using",
 		"spot": "Needed Arena Spot",
 		"weight": "Likelihood",
+		"often_phase_2": "How Often In Phase 2",
 		"habit_mult": "Habit Multiplier",
 		"windup": "Wind-Up Time",
 		"pause_after": "Pause After",

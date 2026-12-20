@@ -737,7 +737,7 @@ func start_move(m: MoveDef) -> bool:
 	move = m
 	stage = Stage.NONE
 	_step = Vector2.ZERO
-	cooling[m.id] = m.cooldown
+	cooling[m.id] = m.cools(phase)
 	if situation != &"move":
 		_go(&"move")
 	_planted = false
@@ -1080,7 +1080,7 @@ func chain() -> void:
 			return
 	if move.followups.is_empty() or rng.randf() >= move.followup_chance:
 		return
-	var next := MovePicker.pick_followup(move, _by_id, rng, _without_lines(blocked), habits.current() if answering else {})
+	var next := MovePicker.pick_followup(move, _by_id, rng, _without_lines(blocked), habits.current() if answering else {}, phase)
 	if next != null:   # (after the animation player is done with this tick: not from inside its own call)
 		start_move.call_deferred(next)
 

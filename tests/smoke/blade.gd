@@ -1314,7 +1314,8 @@ func _blade_lab_checks(player) -> void:
 	# What does nothing on a move isn't there; what does is.
 	var has := func(id: String, prop: String) -> bool: return not lab._prop_info("%s: move %s" % [T, id], prop).is_empty()
 	var left_out: bool = not has.call("side", "leap_far") and has.call("rush", "leap_far") and has.call("side", "step_stops_at") and not has.call("rush", "step_stops_at") \
-		and has.call("side", "weight") and not has.call("after_dash", "weight") and not has.call("guard", "windup") and has.call("landing", "times_to_landing") and not has.call("side", "times_to_landing")
+		and has.call("side", "weight") and not has.call("after_dash", "weight") and not has.call("guard", "windup") and has.call("landing", "times_to_landing") and not has.call("side", "times_to_landing") \
+		and has.call("cross", "often_phase_2") and has.call("side_next", "often_phase_2") and not has.call("after_dash", "often_phase_2") and not has.call("guard", "often_phase_2")
 	var vol := T + ": move side volley 1"
 	var rows_of_one: bool = not lab.needs_met(vol, "rain_height") and not lab.needs_met(vol, "rows") and lab.needs_met(vol, "lead_up")
 	var says: String = by_id[&"side"].lab_readout()
@@ -2102,6 +2103,27 @@ func _fall_checks() -> void:
 	_clear("volleys")
 	var p = f.def.phases[0]
 	var same: Array = [f.phase == 2, f.moves == f.def.moves, p.add_moves.is_empty(), p.remove_moves.is_empty(), p.speed == 1.0, f.attack_pace() == hall["pace"], f._mover.get_script() == hall["mover"], f._mover.accel == hall["accel"], p.opening_move == &""]
+	# ...but from far off it mostly draws its shapes there, instead of the flying cut and the rush (MoveDef.often_phase_2); close by nothing changes.
+	var MP = load("res://scripts/kit/move_picker.gd")
+	var picks := func(phase: int, dist: float) -> Dictionary:
+		var r := RandomNumberGenerator.new()
+		r.seed = 5
+		var got := {}
+		for i in 600:
+			var m = MP.pick(f.def.moves, &"fight", phase, dist, 0.0, {}, r)
+			got[m.id] = got.get(m.id, 0) + 1
+		return got
+	var shapes := func(got: Dictionary) -> float: return (got.get(&"cross", 0) + got.get(&"wheel", 0) + got.get(&"wide", 0)) / 600.0
+	var off_1: Dictionary = picks.call(1, 20.0)
+	var off_2: Dictionary = picks.call(2, 20.0)
+	f.start_move(f._by_id[&"cross"])
+	var cools_here: float = f.cooling[&"cross"]
+	f.break_off()
+	_clear("kit_shots")
+	_clear("volleys")
+	var often := [shapes.call(off_1), shapes.call(off_2), picks.call(1, 5.0) == picks.call(2, 5.0), cools_here, f._by_id[&"cross"].cooldown]
+	_check("the fall: from far off it mostly draws its shapes (in the hall under half the time), and can again sooner; close by it picks as in the hall",
+		often[0] < 0.55 and often[1] > 0.8 and often[2] and cools_here > 0.0 and cools_here < often[4] * 0.5, often)
 	_check("the fall: it's the same boss: its moves are the hall's and no others, as fast, walking as it did", not same.has(false), same)
 	var likes := func(what: String, most: float) -> bool: return here[what] < hall[what] * most and hall[what] < here[what] * most
 	_check("the fall: ...and against the same somebody it fights as in the hall: as often, as near, with as many different moves", likes.call("moves", 1.35) and likes.call("near", 1.5) and likes.call("kinds", 1.4) and here["moves"] > 20, [hall, here])
