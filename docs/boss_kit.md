@@ -540,14 +540,15 @@ long); `Habits.dashed()` keeps your last 5 to a side (left or right as you face 
 than 3 m on that side. So: the same side again = 50, the other side or standing out of the first one's way = nothing. A phase or the def has to switch on `answers_habits` as well. The second cut is `KitShot.aside`:
 it doesn't count as coming at you and leaves no burning line. Test `bladeside`.
 
-## 5o. It takes the floor with it (2026-12-19)
+## 5o. A phase that breaks the floor (2026-12-19; into phase 2 since 2026-12-20)
 
-FighterDef `last_act` (a LastActDef: `resources/kit/blade/ending.tres`; Lab: F1 > Enemies > The Blade > ending) + a `LooseFloor` node in the arena, at the middle of a round floor, its top at the same height. With both, `Fighter._die()`
-doesn't end the fight: `LastAct` plays it (limp, to the wall, once round, to the middle, the fall, dark) and says itself when it's beaten (`Fighter.is_over()`: the win). Without a loose floor, switched off, or online: it just dies.
-While it runs: `FightArena.last_act`, nothing hurts you or it, the run's clock stands still, its shots and lines are gone. When it's dark you're held still until the arena goes.
+PhaseDef `last_act` (a LastActDef: `resources/kit/blade/ending.tres`; Lab: F1 > Enemies > The Blade > breaks the floor) + a `LooseFloor` node in the arena, at the middle of a round floor, its top at the same height + the next place in FightArena `places`
+(the first slot = phase 2). At its health mark `LastAct` plays it (limp, to the wall, once round, to the middle, the fall, dark), then `FightArena.turn_into()` swaps the place: what the scene was built of goes out of the tree, the next place comes in, the boss goes to its SPAWN,
+you come in over its START and fall onto it, and the same boss goes on with the health it has. Nothing takes it under the mark in one hit (`HealthComponent.stops_at`). Switched off: you're both down there at once. In an arena without that place the phase never comes.
+While it runs: `FightArena.last_act`, nothing hurts you or it (`Fighter.steps_out()`, `comes_back()`), the run's clock stands still, its shots and lines are gone.
 LooseFloor: `plan()` cuts the circle into pieces along the scars in it (CutSlit, the newest 8), then cracks of its own up to `pieces`, and makes them one a tick; `come_loose()` hides the level's floor (everything in the Greybox made of
-`floor_look`) and shows the pieces and the shaft; `break_up()` lets them go from where it came down outwards. The pieces' points are in world places, so the stone's pattern stays where it was (`rides`). Scars on the wall stay.
-Anything that kills this boss and waits for the win has to give it about 6 seconds. Test `bladeending`.
+`floor_look`) and shows the pieces and the shaft; `break_up()` lets them go from where it came down outwards. The pieces' points are in world places, so the stone's pattern stays where it was (`rides`). Scars on the wall stay. The next place's floor breaks along the same scars.
+PhaseDef can also change `opens_for` and `weight`; a move it adds with the id of one the fighter has takes that one's place (its Lab page: "move ID in phase N"). Test `bladeending`.
 
 ## 5p. Its hall, and its way in (2026-12-19)
 A boss can come in by itself instead of the 3-2-1, and its hall can keep the cuts it leaves.
@@ -565,25 +566,24 @@ A boss can come in by itself instead of the 3-2-1, and its hall can keep the cut
 Each boss's idea and arena,
 the healing pick (after trying the switches), what to do with today's bosses and enemies.
 
-## 5q. The fall: phase 2, a first test (2026-12-19)
-Its own place for now (mode 30, `bladefall`: F1 > PLAY list > "Kit — THE BLADE phase 2 (the fall — first test)"); no door, phase 1 doesn't lead to it yet. Its own files, so phase 1 and its numbers stay as they are: `resources/kit/blade_fall/`,
-shots and volleys `fall_*`, `scenes/kit/blade_fall.tscn`, `scenes/kit/arenas/blade_fall_arena.tscn`. All made by `tools/bodies/blade_moves.js`.
-- **`FallingFloor`** (a LooseFloor): what's left of the hall's floor: a few pieces (`pieces`, 6) gathered in the middle with gaps between them, broken along the scars the last fight in the hall left (`LooseFloor.kept_scars()`, kept with that arena's tries). None comes near a wall. The walls are `shaft` metres from the middle (26; the hall is 32).
-  Both count from your next try. Everything falls together, so the pieces stand still and the wall rushes up. What you stand on never moves; only its look gives a little. It makes the spots itself: START and a LAND on each piece, SPAWN and the PERCHes on the wall.
-- **`WallMover`** (a Mover, scripts/kit/wall_mover.gd): a fighter that lives on a round RisingWall: it runs round it by itself, as fast as it would on a floor (FighterDef `walk_speed`, `keeps_up`: the same numbers in both phases), slower while it cuts (`run_cutting`), up and down a little, leaning into it, its blade dragging a bright line (`WallLine`, goes up with the wall; `line` = its switch). Opened there (a cut sent back, your blade up on the wall)
+## 5q. The fall: phase 2 of the first boss (2026-12-19; one boss since 2026-12-20)
+The same boss, at half his health (`resources/kit/blade/phase_2.tres`; 5o says how you get there): his strings, guard, slip, answers, what he learned about you and all their settings are the hall's, one file each. Only his in the fall: the runs of cuts, `away` (the leap to another side, which follows any of his moves once he has it),
+and what comes off the wall at you (`rush_off`, `dash_leap`, `landing_leap`, `slide_leap`). `cut`, `cross`, `wheel`, `wide`, `after_dash`, `landing` stay in the hall. The place: `scenes/kit/rooms/blade_fall.tscn`. To start there: mode 30 (`bladefall`, ModeInfo `start_phase`; practice, not saved), or console `arena phase 2`.
+- **`FallingFloor`** (a LooseFloor): what's left of the hall's floor: a few pieces (`pieces`, 6) gathered in the middle with gaps between them, broken along the scars this fight left in the hall (`lines`). None comes near a wall. The walls are `shaft` metres from the middle (26; the hall is 32).
+  Both count from the next time you fall in. Everything falls together, so the pieces stand still and the wall rushes up. What you stand on never moves; only its look gives a little. It makes the spots itself: START and a LAND on each piece, SPAWN and the PERCHes on the wall.
+- **`WallMover`** (a WalkMover, scripts/kit/wall_mover.gd): it walks, and where its arena has a round RisingWall it lives on that: it runs round it by itself, as fast as it would on a floor (FighterDef `walk_speed`, `keeps_up`: the same numbers in both phases), slower while it cuts (`run_cutting`), up and down a little, leaning into it, its blade dragging a bright line (`WallLine`, goes up with the wall; `line` = its switch). Opened there (a cut sent back, your blade up on the wall)
   it drops onto the nearest LAND spot and lies open from when it's down; then it leaps back up. Any kit fighter can have it.
 - **Cut after cut:** a run is all of one family: five plain cuts (0.45 s apart), four crosses (0.6), three wheels or three wide cuts (0.8). Which family is free, the same one can come twice. VolleyDef `one_is` (one burst, any, is one of these instead: the pale one of that family; the wheels have none) and `leans` (each plain cut lies at another slant).
   A wheel can never be parried (user, 2026-12-20), in either phase.
-- **Leap at you** (`pounce`): from the wall straight at you, steering after you all the way (MoveDef `leap_follows`, m/s, until it glints: a dash then gets you away; 0 = it keeps to the place it took off for, as every other leap does), one cut you can parry; parried it's open right there. Either way it's off to another side: MoveDef `spot_from_last` = only a spot this far from where it came from. `leap_short` = it comes down this far before you; the swing has to cross in front of it as it lands (a try of 18 leaps at somebody standing still: 18 hit, 0.2 s after the glint).
+- **Leap at you** (`rush_off`, his rush from up there): from the wall straight at you, steering after you all the way, over a low edge in its way (MoveDef `leap_follows`, m/s, until it glints: a dash then gets you away; 0 = it keeps to the place it took off for, as every other leap does), one cut you can parry; parried it's open right there. Either way it's off to another side: MoveDef `spot_from_last` = only a spot this far from where it came from. `leap_short` = it comes down this far before you; the swing has to cross in front of it as it lands (a try of 18 leaps at somebody standing still: 18 hit, 0.2 s after the glint).
 - **`RisingWall`**: a wall that goes up. It stands still itself (its look slides: `slid` in level_stone.gdshader), and says how fast it takes you up at a height. A wall run on it carries you (however slow you are, without using up your wall time), a wall jump off it has its speed,
   and a hook in it goes up with it. Near its top it's like any other wall and lets go of you when your wall time is up. Bullets leave no holes in it.
 - **Under the pieces** the air slows your fall until you hang there, gives your air moves back and cuts a slam short: falling off never kills. The boss, should it ever fall, leaps back onto the wall.
 - **It stays away from you** but for that leap: get to it up on its wall and it swings once or a few times, then it's off. MoveDef `spot_from_you` / `spot_within`: a move that leaps to a spot takes one this far from you.
-- Beaten, it goes limp and comes apart with no burst and no confetti (`kills/blade_fall.tres`, Feel `kill_moment` off), until the ride down is built.
-- The hall's scars go into its record on `FightArena.ending`, before the record is saved: a loss and then closing the game keeps them.
+- Beaten, it goes limp and comes apart with no burst and no confetti, until the ride down is built.
 - Only so you can see: cuts of light and bodies going by on the wall, stones, lines of air, a light on the boss alone. Each has a switch or goes to 0.
 - Not in it yet: the cages, its cuts splitting the pieces, pieces going one by one, riding it down, the torn hide.
-- Lab: Enemies › The Blade, Falling › Fall, and its moves. Test `bladefall`.
+- Lab: Enemies › The Blade: Fall, Phase 2, and its moves. The hall's page and the fall's are both there all through the fight. Test `bladefall`.
 
 ## In the Lab
 

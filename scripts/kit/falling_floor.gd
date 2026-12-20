@@ -2,8 +2,8 @@ class_name FallingFloor
 extends LooseFloor
 ## The fall (docs/boss_kit.md, 5q): the floor of a boss's hall broke, and its pieces fall down a shaft next to you. Everything falls together, so
 ## the pieces hang still and the shaft's wall rushes up past them (RisingWall): run on it and it carries you up. Under the pieces the draught
-## catches you: you never drop out. Put it at the middle of an arena: it makes its pieces (along the scars of the hall's last fight, when there
-## are any), the shaft, what goes by on it, and the spots: where you start, where the boss comes in, and one on each piece for it to leap to.
+## catches you: you never drop out. Put it at the middle of one of an arena's places: it makes its pieces (along the scars this fight left in the
+## hall, when there are any), the shaft, what goes by on it, and the spots: where you start, where the boss comes in, and one on each piece for it to leap to.
 
 const ITS_LAYER := 1 << 12     ## the visual layer of the light on the boss alone (as in WallCuts)
 const UP_TO := 95.0            ## how far over the pieces the shaft goes, metres
@@ -15,9 +15,9 @@ const UP_THERE := 7.0          ## ...this high over the pieces, metres
 const FIRST_ROUND := 1.1       ## it waits for you this far round the wall from where you start, radians
 const SWAYS := 0.05            ## metres a piece's edge goes up and down
 
-## How many pieces of the floor are left to stand on. Less = more air, more falling. It counts from your next try on.
+## How many pieces of the floor are left to stand on. Less = more air, more falling. It counts from the next time you fall in there.
 @export_range(2, 12) var pieces := 6
-## How far it is from the middle to the walls, metres (the hall of its first phase: 32). Less = the boss is nearer on its wall, and you get to it sooner. It counts from your next try on.
+## How far it is from the middle to the walls, metres (the hall of its first phase: 32). Less = the boss is nearer on its wall, and you get to it sooner. It counts from the next time you fall in there.
 @export_range(20.0, 60.0, 0.5) var shaft := 26.0
 ## How fast the walls rush up past you, metres a second, and so how fast they carry you up when you run on them. Less = calmer to look at, and the walls take you up slower. 0 = you hang still.
 @export_range(0.0, 60.0, 0.5) var fall_speed := 16.0:
@@ -64,8 +64,6 @@ const SWAYS := 0.05            ## metres a piece's edge goes up and down
 ## A light that falls only on the boss, from your side, so it stays the palest thing in there. 0 = it's as dark as the rest.
 @export_range(0.0, 20.0, 0.1) var light_on_the_boss := 11.0
 
-## The arena whose fights cut this floor: it breaks along the scars left there last time. Empty = it breaks anywhere.
-@export_storage var cut_in := ""
 ## The pieces are this much further apart than they were in the floor.
 @export_storage var apart := 1.5
 ## How much higher or lower than the others a piece may hang, metres.
@@ -138,15 +136,9 @@ func _heights() -> void:
 
 # ---------------------------------------------------------------- the pieces
 
-## The scars the last fight in the hall left in its floor (LooseFloor keeps them with that arena's tries).
+## The scars this fight left in the hall (FightArena.turn_into hands them over).
 func scar_lines() -> Array:
-	var out := []
-	if cut_in == "":
-		return out
-	for s: Variant in LooseFloor.kept_scars(cut_in):
-		if s is Array and (s as Array).size() == 4:
-			out.append([Vector2(s[0], s[1]), Vector2(s[2], s[3])])
-	return out
+	return lines
 
 
 func _break_it() -> void:
@@ -521,6 +513,6 @@ func _back_up(f: Fighter) -> void:
 	var to := _arena.pick_spot(ArenaSpot.Kind.PERCH, f.global_position, "nearest", f)
 	if to == null:
 		return
-	f.cancel_move()
+	f.break_off()   # (and it goes on fighting once it's up there)
 	f.spot = to
 	f.leap(0.7, 5.0)

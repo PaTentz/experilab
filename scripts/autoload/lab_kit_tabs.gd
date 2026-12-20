@@ -81,9 +81,12 @@ func _count_shots(v: VolleyDef, depth := 0) -> void:
 		_count_shots(v.shot.split, depth + 1)
 
 
+var _called := {}   # (a phase's own version of a move it had: that one -> what its section is called, "rush in phase 2")
+
+
 # A move's section (its own, or a hit's, a volley's...), under the name it goes by in the Lab.
 func _add_move(m: MoveDef, more: String, o: Object, t: String) -> void:
-	var section := "%s: move %s%s" % [t, m.id, more]
+	var section := "%s: move %s%s" % [t, _called.get(m, m.id), more]
 	if m.lab_name != "":
 		LabLayout.shown_as[section] = m.lab_name + (": " + more.strip_edges() if more != "" else "")
 	_add(section, [o], t)
@@ -180,14 +183,15 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 	_add(t + ": stats", [def], t)
 	if def.way_in != null:
 		_add(t + ": way in", [def.way_in], t)
-	var walls := WallCuts.of((fs[0] as Fighter).arena)
-	if walls != null:
-		_add(t + ": hall", [walls], t)
-	var fall := LooseFloor.of((fs[0] as Fighter).arena) as FallingFloor
-	if fall != null:
-		_add(t + ": fall", [fall], t)
-	if def.last_act != null:
-		_add(t + ": ending", [def.last_act], t)
+	var its := (fs[0] as Fighter).arena
+	if its != null and is_instance_valid(its):   # (its places too, the one you're not in as well)
+		for pair: Array in [["hall", "WallCuts"], ["fall", "FallingFloor"]]:
+			var found := its.parts_like(pair[1])
+			if not found.is_empty():
+				_add("%s: %s" % [t, pair[0]], [found[0]], t)
+	for ph in def.phases:
+		if ph != null and ph.last_act != null:
+			_add(t + ": breaks the floor", [ph.last_act], t)
 	var kinds := {}   # (each part kind any of them has: label -> those parts)
 	for f: Fighter in fs:
 		for pair: Array in f.lab_parts():
@@ -201,10 +205,13 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 	for m in def.moves:
 		if m != null and not moves.has(m):
 			moves.append(m)
-	for ph in def.phases:
+	for i in def.phases.size():
+		var ph := def.phases[i]
 		if ph != null:
 			for m in ph.add_moves:
 				if m != null and not moves.has(m):
+					if moves.any(func(had: MoveDef) -> bool: return had.id == m.id):
+						_called[m] = "%s in phase %d" % [m.id, i + 2]
 					moves.append(m)
 	_titled.clear()
 	for m in moves:

@@ -10,11 +10,13 @@
 [ext_resource type="Script" path="res://scripts/kit/wall_cuts.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/kit/hanging_bodies.gd" id="9"]
 [ext_resource type="ArrayMesh" path="res://assets/models/blade/worn.res" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/kit/rooms/blade_fall.tscn" id="11"]
 
 [node name="BladeArena" type="Node3D"]
 script = ExtResource("1")
 fighters = Array[PackedScene]([ExtResource("4")])
 hunts_after = 0.0
+places = Array[PackedScene]([ExtResource("11")])
 
 [node name="Room" parent="." instance=ExtResource("2")]
 

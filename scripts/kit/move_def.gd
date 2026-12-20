@@ -137,7 +137,7 @@ extends Resource
 ## It steers after you while it's in the air, up to this fast (metres per second). 0 = it keeps to the place it took off for, so stopping,
 ## turning or jumping makes it miss. Once it glints it's set on
 ## its place, so a dash then gets you away. More = running and dashing too early help you less.
-@export_range(0.0, 80.0, 1.0) var leap_follows := 0.0
+@export_range(0.0, 200.0, 1.0) var leap_follows := 0.0
 ## How far before you it comes down, in metres. 0 = right where you are; more = its blade meets you, not its body.
 @export_range(0.0, 6.0, 0.1) var leap_short := 0.0
 ## How fast it still slides on after it lands and missed (metres per second, fading). More = it

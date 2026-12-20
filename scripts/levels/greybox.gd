@@ -514,6 +514,8 @@ func jump_link(a: Vector3, b: Vector3) -> NavigationLink3D:
 
 
 func _on_nav_baked() -> void:
+	if not is_inside_tree():   # (its place went while it baked: FightArena.turn_into)
+		return
 	nav_ready = true
 	_make_sure_in_map()
 	for bit: int in _extra_wait.keys():

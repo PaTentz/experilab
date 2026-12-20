@@ -232,10 +232,6 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## cut to where that dash would end. It forgets when you mix your sides, or after Habit Memory seconds. More = it learns later, 0 = never.
 @export_range(0, 5) var dash_habit_after := 0
 
-## What it does when its health is gone, in a hall with a floor that can come loose (LooseFloor): it cuts the floor out and you both fall.
-## Empty, or no such floor there: it just dies.
-@export var last_act: LastActDef
-
 ## How it comes into its hall, instead of the 3-2-1: it cuts its way in through the wall behind its place. Empty, or no wall there: the usual
 ## 3-2-1.
 @export var way_in: WayInDef

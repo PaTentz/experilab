@@ -90,10 +90,10 @@ func _ready() -> void:
 	_hang.call_deferred()
 	for l in lamps():
 		l.light_energy = light_when_closed
-	await get_tree().physics_frame   # (the wall is there for a ray only now)
-	await get_tree().physics_frame
-	if not is_inside_tree():
-		return
+	for i in 2:   # (the wall is there for a ray only then)
+		await get_tree().physics_frame
+		if not is_inside_tree():   # (its arena went on to its next place)
+			return
 	_ready_now = true
 	_light_it()
 	_again()

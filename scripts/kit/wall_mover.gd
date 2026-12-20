@@ -1,8 +1,8 @@
 class_name WallMover
-extends Mover
-## A fighter that lives on the wall of a round place (docs/boss_kit.md, 5q; RisingWall with a radius): it runs round it, away from you when you
+extends WalkMover
+## A fighter that walks (WalkMover), and where its arena has a round wall that goes up (RisingWall with a radius; docs/boss_kit.md, 5q) lives on that: it runs round it, away from you when you
 ## get near, and does its moves from up there. Only its leaps take it off (to a PERCH: another place on the wall), and you: opened, or cut by
-## your blade up there, it drops onto the nearest LAND spot. Anywhere else than at the wall it only stands and falls.
+## your blade up there, it drops onto the nearest LAND spot. Off that wall it only stands and falls.
 
 const FROM_WALL := 0.75     ## its middle is this far from the wall, metres
 const HOLDS := 2.2          ## this near to its place at the wall it holds on
@@ -47,6 +47,7 @@ var on := false             ## it's on the wall now
 var way := 1.0              ## which way round: 1 = to its left as you see it from the middle... -1 = the other way
 var _fast := 0.0            # (metres a second along the wall, with its sign)
 var _went := 0.0
+var _darts := 0.0            # (a step aside: at least this fast, at once)
 var _turn_in := 3.0
 var _held_at := -10         # (the tick it last held on)
 var _leaning := 0.0
@@ -54,17 +55,19 @@ var _rig: Node3D
 var _shape: CollisionShape3D
 var _shape_rest := Transform3D.IDENTITY
 var _wall: RisingWall
+var _wall_of := 0           # (which of its arena's places that one is in)
 var _line: WallLine
 var _spark := 0.0
 var _ran := 0.0             # (seconds it has run since it last cut or turned: its blade is down at the wall again)
 var _tip := Vector3.ZERO    # (where its blade cuts, evened out: from its middle)
 
 
-## The round wall of its arena, or null.
+## The round wall where it is now, or null: it walks.
 func wall_of(f: Fighter) -> RisingWall:
-	if (_wall == null or not is_instance_valid(_wall)) and f.arena != null:
+	if f != null and f.arena != null and is_instance_valid(f.arena) and _wall_of != f.arena.place:
+		_wall_of = f.arena.place
 		_wall = RisingWall.round_in(f.arena)
-	return _wall
+	return _wall if is_instance_valid(_wall) else null
 
 
 func _ring(w: RisingWall) -> float:
@@ -93,6 +96,8 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 	if who.brain_on and who.situation != &"idle":
 		share = run_cutting if cutting else 1.0
 	_fast = move_toward(_fast, way * who.top_speed(who.def.walk_speed) * share, STARTS * delta)
+	if _darts > 0.0:
+		_fast = way * maxf(_darts, absf(_fast))
 	_went += absf(_fast) * delta
 	at += _fast * delta / _ring(w)
 	var up := move_toward(off.y, w.floor_y - w.global_position.y + height + sin(_went / WAVE) * weaves, CLIMBS * delta)
@@ -122,8 +127,31 @@ func _choose_way(who: Fighter, w: RisingWall, at: float, delta: float) -> void:
 		way = -way
 
 
-func drive(f: CharacterBody3D, _goal: Vector3, _speed: float, delta: float) -> void:
+## A step aside is one along the wall; a step at you isn't one it takes from up there.
+func steps(f: CharacterBody3D, step: Vector2, delta: float) -> bool:
+	if not on:
+		return false
+	if step.y != 0.0:
+		way = signf(step.y)
+		_darts = absf(step.y)
 	hold(f, delta)
+	_darts = 0.0
+	return true
+
+
+func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> void:
+	if wall_of(f as Fighter) == null:
+		super.drive(f, goal, speed, delta)
+	else:
+		hold(f, delta)
+
+
+func walks() -> bool:
+	return _wall == null
+
+
+func keep_going(f: CharacterBody3D, delta: float) -> bool:
+	return _wall == null and super.keep_going(f, delta)
 
 
 func airborne(f: CharacterBody3D) -> bool:
@@ -131,7 +159,7 @@ func airborne(f: CharacterBody3D) -> bool:
 
 
 func settled(f: CharacterBody3D) -> bool:
-	return on or f.is_on_floor()
+	return on or _wall == null or f.is_on_floor()
 
 
 func distance(f: CharacterBody3D, to: Vector3) -> float:
@@ -161,7 +189,7 @@ func comes_off(_f: CharacterBody3D, hit: HitInfo) -> bool:
 ## Down from the wall (or out of the air, nothing under it) onto the nearest piece of ground: seconds until it lies there.
 func knocked_off(f: CharacterBody3D) -> float:
 	var who := f as Fighter
-	if who.arena == null or not on and not FighterLeaps.level_hit(who, who.get_world_3d().direct_space_state, who.global_position + Vector3.UP, who.global_position + Vector3.DOWN * UNDER).is_empty():
+	if who.arena == null or wall_of(who) == null or not on and not FighterLeaps.level_hit(who, who.get_world_3d().direct_space_state, who.global_position + Vector3.UP, who.global_position + Vector3.DOWN * UNDER).is_empty():
 		return 0.0
 	on = false
 	var to := who.arena.pick_spot(ArenaSpot.Kind.LAND, who.global_position, "nearest", who)

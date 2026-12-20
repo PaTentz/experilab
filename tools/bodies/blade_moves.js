@@ -223,7 +223,19 @@ A.after_dash = anim(1.05, [[0, 'tell'], [0.28, 'strike_on', ['Edge']], [0.29, 'l
 	lean: [[0, 0], [0.16, 0.5], [0.32, 1], [0.55, 0.7], [1.05, 0]],
 	lunge: [[0, 0.3], [0.2, 0.8], [0.4, 1], [0.7, 0.9], [1.05, 0]],
 });
-A.landing = anim(1.1, [[0, 'tell'], [0.30, 'plant'], [0.42, 'step', [16]], [0.46, 'strike_on', ['Edge']], [0.58, 'stop'], [0.62, 'strike_off', ['Edge']], [0.635, 'recover'], [0.65, 'chain']], {
+// (the same from its wall: so far off that the blade comes round only as it gets there)
+A.dash_leap = anim(1.12, [[0, 'tell'], [0.28, 'leap_at_you', [0.24, 0.12]], [0.44, 'strike_on', ['Edge']], [0.64, 'strike_off', ['Edge']], [0.66, 'recover'], [0.68, 'chain']], {
+	armed: [[0, 1], [0.78, 1], [1.12, 0]],
+	yaw: [[0, 80], [0.16, 112, 0.5], [0.44, 124], [0.49, 100], [0.62, -112], [0.72, -126], [1.12, -60]],
+	pitch: [[0, -10], [0.16, 16], [0.42, 12], [0.50, 2], [0.62, -5], [1.12, -20]],
+	elbow_out: [[0, 0.2], [0.18, 0.34], [0.46, 0.4], [0.54, 0.75], [0.62, 0.55], [1.12, 0.3]],
+	elbow_up: [[0, 1.9], [0.18, 1.8], [0.50, 1.6], [1.12, 1.85]],
+	coil: [[0, 0], [0.16, 0.3], [0.44, 0.35], [0.60, -0.35], [1.12, 0]],
+	crouch: [[0, 0], [0.16, 0.55], [0.30, 0.4], [0.66, 0.2], [1.12, 0]],
+	lean: [[0, 0], [0.16, 0.5], [0.32, 1], [0.60, 0.7], [1.12, 0]],
+	lunge: [[0, 0.3], [0.2, 0.8], [0.4, 1], [0.76, 0.9], [1.12, 0]],
+});
+const lands = {
 	armed: [[0, 1], [0.78, 1], [1.1, 0]],
 	yaw: [[0, 40], [0.22, 34, 0.5], [0.42, 30], [0.52, 1], [0.64, -2], [1.1, 30]],
 	pitch: [[0, 20], [0.22, 88, 0.5], [0.42, 96], [0.47, 88], [0.585, -33], [0.74, -35], [1.1, -25]],
@@ -233,7 +245,11 @@ A.landing = anim(1.1, [[0, 'tell'], [0.30, 'plant'], [0.42, 'step', [16]], [0.46
 	lean: [[0, 0], [0.22, -0.4], [0.42, -0.5], [0.58, 0.85], [0.76, 0.7], [1.1, 0]],
 	crouch: [[0, 0], [0.22, -0.15], [0.42, -0.25], [0.60, 0.5], [0.76, 0.4], [1.1, 0]],
 	lunge: [[0, 0.3], [0.4, 0.3], [0.56, 0.95], [0.76, 0.9], [1.1, 0]],
-});
+};
+A.landing = anim(1.1, [[0, 'tell'], [0.30, 'plant'], [0.42, 'step', [16]], [0.46, 'strike_on', ['Edge']], [0.58, 'stop'], [0.62, 'strike_off', ['Edge']], [0.635, 'recover'], [0.65, 'chain']], lands);
+// (the same from its wall: it comes down at where you land)
+A.landing_leap = anim(1.1, [[0, 'tell'], [0.16, 'leap_at_you', [0.38, 1]], [0.46, 'strike_on', ['Edge']], [0.62, 'strike_off', ['Edge']], [0.635, 'recover'], [0.65, 'chain']], lands);
+A.slide_leap = A.landing_leap;   // (you slide off a piece: there's no floor for its blade to come out of)
 A.floor = anim(1.2, [[0, 'tell'], [0.24, 'stab', [{ raw: '0' }]], [0.80, 'recover'], [0.84, 'chain']], {
 	armed: [[0, 1], [0.9, 1], [1.2, 0]],
 	yaw: [[0, 20], [0.24, 4], [1.2, 20]],
@@ -368,20 +384,6 @@ A.wheels = inARow(3, 0.8, { low: 0.35, both: true, from: { yaw: 20, pitch: -20, 
 A.wides = inARow(3, 0.8, { low: 1, back: 0.5, both: true, from: { yaw: 90, pitch: -15, elbow_out: 0.2, elbow_up: 1.9, coil: 0 }, swing: {
 	yaw: [[-0.22, 118], [-0.12, 124], [0, 20], [0.1, -116], [0.28, -120]], pitch: [[-0.22, -6], [-0.12, -8], [0, -14], [0.1, -8], [0.28, -6]],
 	elbow_out: [[-0.22, 0.45], [0, 0.8], [0.1, 0.6], [0.28, 0.45]], elbow_up: [[-0.22, 1.5], [0, 1.4], [0.1, 1.45], [0.28, 1.5]], coil: [[-0.22, 1], [-0.12, 1], [0.1, -0.9], [0.28, -1]] } });
-// -- (the fall) off its wall at you: it draws in against the wall, flies, and cuts as it gets there; then it's off to another wall
-A.pounce = anim(2.05, [[0, 'tell'], [0.80, 'leap_at_you', [0.72, 2.5]], [1.44, 'strike_on', ['Edge']], [1.68, 'strike_off', ['Edge']], [1.70, 'recover'], [1.80, 'chain']], {
-	armed: [[0, 0.6], [0.16, 1], [1.75, 1], [2.05, 0]],
-	yaw: [[0, 60], [0.40, 118, 0.5], [0.78, 126], [1.20, 132], [1.44, 112], [1.52, 40], [1.62, -80], [1.76, -112], [2.05, -60]],
-	pitch: [[0, -15], [0.40, 22], [0.78, 26], [1.20, 34], [1.44, 12], [1.52, -2], [1.62, -10], [2.05, -20]],
-	elbow_out: [[0, 0.3], [0.40, 0.34], [1.20, 0.42], [1.44, 0.78], [1.56, 0.62], [2.05, 0.35]],
-	elbow_up: [[0, 1.95], [0.40, 2.1], [1.20, 2.25], [1.44, 1.75], [1.56, 1.55], [2.05, 1.85]],
-	coil: [[0, 0], [0.40, 0.6], [1.30, 0.7], [1.54, -0.6], [1.75, -0.55], [2.05, 0]],
-	crouch: [[0, 0], [0.34, 1.0, 0.5], [0.76, 1.15], [0.90, -0.3], [1.36, 0.1], [1.56, 0.7], [2.05, 0]],
-	lean: [[0, 0], [0.40, 0.5], [0.90, 0.2], [1.36, 0.3], [1.54, 0.9], [2.05, 0]],
-	lunge: [[0, 0], [0.40, 0.6], [1.10, 0.5], [1.54, 1], [2.05, 0]],
-	towed: [[0, 0], [0.82, 0], [1.0, 0.45], [1.30, 0.2], [1.42, 0]],
-	heat: [[0, 0]],
-});
 let o = '[gd_resource type="AnimationLibrary" format=3]\n\n';
 for (const k in A) o += `[sub_resource type="Animation" id="a_${k}"]\n${A[k]}\n`;
 o += `[resource]\n_data = {\n${Object.keys(A).map(k => `&"${k}": SubResource("a_${k}")`).join(',\n')}\n}\n`;
@@ -418,6 +420,7 @@ const LAB = {
 	tall_big: 'Red tall cut',
 	behind: 'Cut behind it',
 	rush: 'Rush',
+	rush_off: 'Rush off its wall',
 	cut: 'Flying cut',
 	cross: 'Cross drawn in the air',
 	wheel: 'Wheel drawn in the air',
@@ -429,7 +432,9 @@ const LAB = {
 	swing_back: 'Swing back after its guard',
 	slip: 'Slip aside',
 	away: 'Leap to another wall',
-	pounce: 'Leap at you',
+	landing_leap: 'Cut at your landing, off its wall',
+	dash_leap: 'Cut at your dash, off its wall',
+	slide_leap: 'Cut at your slide, off its wall',
 	flurry: 'Flying cuts, one after another',
 	crosses: 'Crosses, one after another',
 	wheels: 'Wheels, one after another',
@@ -437,7 +442,7 @@ const LAB = {
 };
 function move(id, m) {
 	const r = new Res('MoveDef'), p = [];
-	p.push(`id = &"${id}"`, `label = "${m.label}"`, `lab_name = "${LAB[id]}"`, `codex_tell = "${m.tell}"`, `codex_answer = "${m.answer}"`);
+	p.push(`id = &"${m.id ?? id}"`, `label = "${m.label}"`, `lab_name = "${LAB[id]}"`, `codex_tell = "${m.tell}"`, `codex_answer = "${m.answer}"`);
 	for (const [k, v] of Object.entries(m.set)) p.push(`${k} = ${v}`);
 	if (m.follow) p.push(`followups = Array[StringName]([${m.follow.map(x => `&"${x}"`).join(', ')}])`);
 	p.push(`tell = ${r.sound(m.sound[0], m.sound[1])}`);
@@ -446,26 +451,27 @@ function move(id, m) {
 	if (m.volley) p.push(`volleys = Array[${r.e('Script', 'res://scripts/kit/volley_def.gd')}]([${r.e('Resource', m.volley)}])`);
 	if (m.side) p.push(`at_your_dash = ${r.e('Resource', m.side)}`);
 	if (m.stab) p.push(`stabs = Array[${r.e('Script', 'res://scripts/kit/stab_def.gd')}]([${r.e('Resource', m.stab)}])`);
-	r.write(`resources/kit/${m.dir ?? 'blade'}/${id}.tres`, MOVE, p);
+	r.write(`resources/kit/blade/${id}.tres`, MOVE, p);
 }
 const near = { step_stops_at: 2.5, max_range: 14, max_angle: 120, hyper_armour: true, track_tell: 700, keeps_coming: 1, comes_to: 7 };
 const V = n => `res://resources/kit/volleys/${n}.tres`;
 const parry = { parry_down: 0.5 }, big = { habit: '"parries"' };
 const none = 6;   // (can't block, can't parry: only dodge)
 const miss = { after_miss: '&"rush"', after_miss_chance: 0.35, after_miss_times: 3 };
+// (what follows them ends in 'away': its leap to another side of the wall, which only phase 2 gives it)
 const first = { weight: 1.2, ...near, ...parry, cooldown: 0, followup_chance: 0.95, ...miss };
 const next = { weight: 0, ...near, ...parry, max_range: 5.2, max_angle: 180, track_tell: 900, keeps_coming: 2.4, comes_to: 0, followup_chance: 0.82, ...miss };
 const huge = { weight: 0.9, ...near, ...big, max_range: 16, track_tell: 420, cooldown: 2, followup_chance: 0.9, ...miss, after_miss_chance: 0.25 };
 // (a swing that sends a cut has no hit of its own: the blade only sends it, the cut is what hurts. user, 2026-12-19)
 const hit = { damage: 30, push: 6 }, light = [WHOOSH(false), 1.1];
-move('side', { label: 'side cut', tell: 'one arm, the blade drawn back beside it, a short bright ring. The blade itself does nothing to you: the pale cut that flies off it does', answer: 'parry it, or slide under it', set: first, follow: ['back', 'tall_next', 'side_big', 'tall_big'], sound: [RING(720), 1.1], swing: light, volley: V('blade_flat') });
-move('tall', { label: 'tall cut', tell: 'one arm, the blade up over its shoulder, a short bright ring. The pale cut that flies off it stands upright', answer: 'parry it, or step out of its line', set: first, follow: ['side_next', 'back', 'side_big', 'tall_big'], sound: [RING(980), 1.1], swing: light, volley: V('blade_tall') });
-move('back', { label: 'side cut', tell: '', answer: '', set: next, follow: ['side_next', 'tall_next', 'side_big', 'tall_big'], sound: [RING(900), 1.0], swing: light, volley: V('blade_flat') });
-move('side_next', { label: 'side cut', tell: '', answer: '', set: next, follow: ['back', 'tall_next', 'side_big', 'tall_big'], sound: [RING(800), 1.0], swing: light, volley: V('blade_flat') });
-move('tall_next', { label: 'tall cut', tell: '', answer: '', set: next, follow: ['side_next', 'back', 'side_big', 'tall_big'], sound: [RING(1080), 1.0], swing: light, volley: V('blade_tall') });
-move('side_big', { label: 'whole-body side cut', tell: 'its whole body winds up low, both hands on the blade, the blade burns red; the cut that flies off it is what hurts', answer: 'you can only dodge them: slide under, jump over, dash through. Always dash to the same side and a second one waits for you there: dash the other way', side: V('blade_side'), set: huge, follow: ['back', 'tall_next', 'tall_big'], sound: [GROAN(62), 1.25], swing: [WHOOSH(true), 1.3], volley: V('blade_flat_big') });
-move('tall_big', { label: 'whole-body tall cut', tell: 'it stretches up over you, both hands on the blade, the blade burns red; the cut that flies off it is what hurts', answer: 'you can only dodge them: step or dash out of their line. Always dash to the same side and a second one waits for you there: dash the other way', side: V('blade_side'), set: huge, follow: ['side_next', 'back', 'side_big'], sound: [GROAN(78), 1.25], swing: [WHOOSH(true), 1.3], volley: V('blade_tall_big') });
-move('behind', { label: 'cut behind it', tell: 'it spins on the spot, backhanded', answer: 'parry it, or slide under it', set: { weight: 0.35, max_range: 5, max_angle: 180, step_stops_at: 2.5, hyper_armour: true, track_tell: 1000, ...parry, cooldown: 1.5, followup_chance: 0.9 }, follow: ['side_next', 'tall_next', 'side_big', 'tall_big'], sound: [RING(860), 1.1], swing: light, volley: V('blade_flat') });
+move('side', { label: 'side cut', tell: 'one arm, the blade drawn back beside it, a short bright ring. The blade itself does nothing to you: the pale cut that flies off it does', answer: 'parry it, or slide under it', set: first, follow: ['back', 'tall_next', 'side_big', 'tall_big', 'away'], sound: [RING(720), 1.1], swing: light, volley: V('blade_flat') });
+move('tall', { label: 'tall cut', tell: 'one arm, the blade up over its shoulder, a short bright ring. The pale cut that flies off it stands upright', answer: 'parry it, or step out of its line', set: first, follow: ['side_next', 'back', 'side_big', 'tall_big', 'away'], sound: [RING(980), 1.1], swing: light, volley: V('blade_tall') });
+move('back', { label: 'side cut', tell: '', answer: '', set: next, follow: ['side_next', 'tall_next', 'side_big', 'tall_big', 'away'], sound: [RING(900), 1.0], swing: light, volley: V('blade_flat') });
+move('side_next', { label: 'side cut', tell: '', answer: '', set: next, follow: ['back', 'tall_next', 'side_big', 'tall_big', 'away'], sound: [RING(800), 1.0], swing: light, volley: V('blade_flat') });
+move('tall_next', { label: 'tall cut', tell: '', answer: '', set: next, follow: ['side_next', 'back', 'side_big', 'tall_big', 'away'], sound: [RING(1080), 1.0], swing: light, volley: V('blade_tall') });
+move('side_big', { label: 'whole-body side cut', tell: 'its whole body winds up low, both hands on the blade, the blade burns red; the cut that flies off it is what hurts', answer: 'you can only dodge them: slide under, jump over, dash through. Always dash to the same side and a second one waits for you there: dash the other way', side: V('blade_side'), set: huge, follow: ['back', 'tall_next', 'tall_big', 'away'], sound: [GROAN(62), 1.25], swing: [WHOOSH(true), 1.3], volley: V('blade_flat_big') });
+move('tall_big', { label: 'whole-body tall cut', tell: 'it stretches up over you, both hands on the blade, the blade burns red; the cut that flies off it is what hurts', answer: 'you can only dodge them: step or dash out of their line. Always dash to the same side and a second one waits for you there: dash the other way', side: V('blade_side'), set: huge, follow: ['side_next', 'back', 'side_big', 'away'], sound: [GROAN(78), 1.25], swing: [WHOOSH(true), 1.3], volley: V('blade_tall_big') });
+move('behind', { label: 'cut behind it', tell: 'it spins on the spot, backhanded', answer: 'parry it, or slide under it', set: { weight: 0.35, max_range: 5, max_angle: 180, step_stops_at: 2.5, hyper_armour: true, track_tell: 1000, ...parry, cooldown: 1.5, followup_chance: 0.9 }, follow: ['side_next', 'tall_next', 'side_big', 'tall_big', 'away'], sound: [RING(860), 1.1], swing: light, volley: V('blade_flat') });
 move('rush', { label: 'rush', tell: 'it drops low and points the blade at you', answer: 'parry it, or dash late', set: { weight: 0.9, min_range: 7, max_range: 45, max_angle: 180, needs_sight: true, hyper_armour: true, track_tell: 900, ...parry, cooldown: 1.2, leap_lead: 1, leap_lead_up: 1, leap_far: 30, leap_skid: 9, leap_bounce: 2, followup_chance: 0.9, after_miss: '&"behind"', after_miss_chance: 1, after_miss_times: 3 }, follow: ['back', 'tall_next', 'side_big', 'tall_big'], sound: [[...RING(560), { w: 'noise', d: 0.45, v: 0.3, attack: 0.3, smooth: 0.3 }], 1.2], swing: [WHOOSH(false), 1.5], hit: { damage: 30, push: 9 } });
 move('cut', { label: 'flying cut', tell: 'it winds up from far off and cuts the air at you, then comes in behind it', answer: 'parry it back at it, slide under it or jump over it', set: { weight: 1.4, min_range: 8, max_range: 60, max_angle: 120, needs_sight: true, hyper_armour: true, track_tell: 900, cooldown: 1.8, followup_chance: 1, habit: '"dodges"' }, follow: ['rush'], sound: [[...RING(430), { w: 'saw', a: 130, b: 260, d: 0.5, v: 0.12, attack: 0.2 }], 1.2], volley: V('blade_cut') });
 const drawn = { min_range: 14, max_range: 60, max_angle: 120, needs_sight: true, hyper_armour: true, track_tell: 900 };
@@ -484,8 +490,8 @@ move('floor', { label: 'blade out of the floor', tell: 'you slide: it drives the
 	r.write('resources/kit/stabs/blade_floor.tres', 'res://scripts/kit/stab_def.gd', ['damage = 50.0', 'tags = PackedStringArray("melee", "heavy")', 'flags = 6', 'lift = 5.0', 'count = 5', 'spacing = 2.0', 'radius = 0.9', 'height = 1.3', 'warn = 0.5', 'every = 0.05', `mesh = ${r.e('ArrayMesh', 'res://assets/models/blade/steel.res')}`, `warn_sound = ${warn}`, `up_sound = ${up}`]);
 }
 const STEEL = h => [{ w: 'sine', a: h, b: h * 1.03, d: 0.7, v: 0.16, attack: 0.01 }, { w: 'sine', a: h * 2.76, b: h * 2.8, d: 0.5, v: 0.09, attack: 0.01 }, { w: 'noise', d: 0.22, v: 0.5, attack: 0.03, smooth: 0.1 }];
-move('guard', { label: 'guard', tell: 'you keep cutting it: its blade comes up before it, in both hands, and waits', answer: 'don\'t cut into it. Or do, and parry what comes back', set: { ...answer, max_range: 60, keeps_coming: 0.5, comes_to: 3, followup_chance: 1 }, follow: ['tall_next', 'side_next', 'side_big'], sound: [STEEL(1250), 1.3] });
-move('swing_back', { label: 'swing back', tell: 'your blade met its own: it swings back at once', answer: 'parry it: it\'s always one you can parry', set: { ...next, followup_chance: 0.6, after_miss_chance: 0 }, follow: ['back', 'tall_next'], sound: [RING(960), 1.15], swing: light, hit });
+move('guard', { label: 'guard', tell: 'you keep cutting it: its blade comes up before it, in both hands, and waits', answer: 'don\'t cut into it. Or do, and parry what comes back', set: { ...answer, max_range: 60, keeps_coming: 0.5, comes_to: 3, followup_chance: 1 }, follow: ['tall_next', 'side_next', 'side_big', 'away'], sound: [STEEL(1250), 1.3] });
+move('swing_back', { label: 'swing back', tell: 'your blade met its own: it swings back at once', answer: 'parry it: it\'s always one you can parry', set: { ...next, followup_chance: 0.6, after_miss_chance: 0 }, follow: ['back', 'tall_next', 'away'], sound: [RING(960), 1.15], swing: light, hit });
 move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, min_range: 9, cooldown: 3, max_range: 80, max_angle: 180, hyper_armour: true }, sound: [[{ w: 'noise', d: 0.2, v: 0.4, attack: 0.04, smooth: 0.5 }], 0.8] });
 
 // ---------- the flying cut
@@ -539,46 +545,29 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 		const v = new Res('VolleyDef'), s = v.e('Resource', `res://resources/kit/shots/${red}.tres`), one = pale && v.e('Resource', `res://resources/kit/volleys/${pale}.tres`);
 		v.write(`resources/kit/volleys/fall_${id}.tres`, 'res://scripts/kit/volley_def.gd', [`shot = ${s}`, 'aim = 1', 'lead_up = 12.0', `aim_up = ${f(up)}`, `repeats = ${n}`, `every = ${f(gap)}`, ...more, ...(pale ? [`one_is = [${one}]`] : [])]);
 	}
-	shot('fall_flat', 'flying cut', 25, 5, 0, false, 38, 1.2);
-	shot('fall_tall', 'flying cut', 25, 5, 90, false, 38, 1.6);
-	shot('fall_flat_big', 'burning cut', 50, 9, 0, true, 38, 1.2);
-	shot('fall_tall_big', 'burning cut', 50, 9, 90, true, 38, 1.9);
 }
-// ---------- phase 2, the fall: its own cuts, moves and numbers (it lives on the shaft's wall, WallMover, and cuts the air at you from up there)
+// ---------- phase 2, the fall: what only he has there (it lives on the shaft's wall, WallMover, and cuts the air at you from up there). All the rest is
+// the hall's: the same moves, answers, settings. user, 2026-12-20: "HE SHOULD HAVE EVERYTHING HE HAS IN PHASE 2"
 {
-	fs.mkdirSync('resources/kit/blade_fall', { recursive: true });
-	const dir = 'blade_fall', off = { step_stops_at: 10, max_range: 6.5, max_angle: 180, needs_sight: true, hyper_armour: true, track_tell: 800, ...parry };   // (it never takes a step at you)
-	const start = { weight: 1.6, ...off, cooldown: 0, followup_chance: 1 }, then = { weight: 0, ...off, cooldown: 0, followup_chance: 1 };
 	const far = { max_range: 110, max_angle: 180, needs_sight: true, hyper_armour: true, track_tell: 900, followup_chance: 0 };
-	const G = 'you got to it, up on its wall: ';
-	move('side', { dir, label: 'side cut', tell: G + 'one arm, the blade drawn back beside it, a short bright ring', answer: 'parry the pale cut, or slide under it', set: start, follow: ['tall_next', 'back', 'side_big', 'away'], sound: [RING(720), 1.1], swing: light, volley: V('fall_flat') });
-	move('tall', { dir, label: 'tall cut', tell: G + 'one arm, the blade up over its shoulder, a short bright ring', answer: 'parry the pale cut, or step out of its line', set: start, follow: ['side_next', 'back', 'tall_big', 'away'], sound: [RING(980), 1.1], swing: light, volley: V('fall_tall') });
-	move('back', { dir, label: 'side cut', tell: '', answer: '', set: then, follow: ['away'], sound: [RING(900), 1.0], swing: light, volley: V('fall_flat') });
-	move('side_next', { dir, label: 'side cut', tell: '', answer: '', set: then, follow: ['away'], sound: [RING(800), 1.0], swing: light, volley: V('fall_flat') });
-	move('tall_next', { dir, label: 'tall cut', tell: '', answer: '', set: then, follow: ['away'], sound: [RING(1080), 1.0], swing: light, volley: V('fall_tall') });
-	move('side_big', { dir, label: 'whole-body side cut', tell: 'its whole body winds up low, both hands on the blade, the blade burns red', answer: 'you can only dodge it: slide under, jump over, dash through', set: { ...then, parry_down: 0, weight: 0.6, max_range: 6.5 }, follow: ['away'], sound: [GROAN(62), 1.25], swing: [WHOOSH(true), 1.3], volley: V('fall_flat_big') });
-	move('tall_big', { dir, label: 'whole-body tall cut', tell: 'it stretches up over you, both hands on the blade, the blade burns red', answer: 'you can only dodge it: step or dash out of its line', set: { ...then, parry_down: 0, weight: 0.6, max_range: 6.5 }, follow: ['away'], sound: [GROAN(78), 1.25], swing: [WHOOSH(true), 1.3], volley: V('fall_tall_big') });
+	const comes = { max_range: 110, leap_lead: 1, leap_lead_up: 1, leap_far: 90, leap_follows: 120, leap_short: 1.8, track_strike: 700, leap_skid: 0, leap_bounce: 0, followup_chance: 1 };   // (off its wall at you, then off to another side)
+	const OFF = '. Then it is off to another side of the wall';
+	move('rush_off', { id: 'rush', label: 'rush', tell: 'it drops low and points the blade at you, and comes off its wall', answer: 'parry it: it is open right there. Or dash as it glints' + OFF, set: { weight: 1.1, min_range: 7, ...comes, max_angle: 180, needs_sight: true, hyper_armour: true, track_tell: 900, ...parry, cooldown: 9, after_miss: '&"behind"', after_miss_chance: 1, after_miss_times: 3 }, follow: ['away'], sound: [[...RING(560), { w: 'noise', d: 0.45, v: 0.3, attack: 0.3, smooth: 0.3 }], 1.2], swing: [WHOOSH(false), 1.5], hit: { damage: 30, push: 9 } });
+	move('dash_leap', { label: 'cut at your dash', tell: 'you dash: it drops low and is there as your dash ends', answer: 'parry it, or dash again another way' + OFF, set: { ...answer, answers: '"dash"', ...parry, min_range: 3.5, ...comes, needs_sight: true, after_miss: '&"behind"', after_miss_chance: 0.5, after_miss_times: 2 }, follow: ['away'], sound: [RING(640), 1.1], swing: [WHOOSH(false), 1.3], hit });
+	move('landing_leap', { label: 'cut at your landing', tell: 'you jump: it comes off its wall with the blade up, down at where you land', answer: 'parry it as you land, or dash in the air' + OFF, set: { ...answer, answers: '"jump"', times_to_landing: true, ...parry, ...comes, after_miss_chance: 0 }, follow: ['away'], sound: [RING(1180), 1.1], swing: light, hit: { damage: 30, push: 5 } });
+	move('slide_leap', { label: 'cut at your slide', tell: 'you slide off a piece: it comes off its wall with the blade up, down at where your slide takes you', answer: 'parry it, or dash as it glints' + OFF, set: { ...answer, answers: '"slide"', ...parry, ...comes, after_miss_chance: 0 }, follow: ['away'], sound: [RING(1180), 1.1], swing: light, hit: { damage: 30, push: 5 } });
 	const run = { weight: 0.7, min_range: 6.5, ...far, cooldown: 0 }, SEND = ' Send the pale one back: it drops off the wall, and it is open, get to it', ROW = ' as it runs round its wall. They burn red, but one of them is pale';
 	const tells = (hz, more) => [[...RING(hz), more], 1.2];
-	move('flurry', { dir, label: 'flying cuts', tell: 'it swings to and fro: five plain cuts, one after another,' + ROW, answer: 'step or dash out of their line, each lies another way.' + SEND, set: run, sound: tells(430, { w: 'saw', a: 130, b: 260, d: 0.5, v: 0.12, attack: 0.2 }), volley: V('fall_flurry') });
-	move('crosses', { dir, label: 'crosses', tell: 'the blade goes up over its shoulder: four crosses, one after another,' + ROW, answer: 'step in between the arms of each, to its side, or dash.' + SEND, set: run, sound: tells(520, { w: 'sine', a: 700, b: 1500, d: 0.6, v: 0.12, attack: 0.3 }), volley: V('fall_crosses') });
-	move('wheels', { dir, label: 'wheels', tell: 'the blade goes all the way round it: three burning wheels, one after another, as it runs round its wall', answer: 'you can only dodge them: jump through the middle of each', set: run, sound: [GROAN(58), 1.3], volley: V('fall_wheels') });
-	move('wides', { dir, label: 'wide cuts', tell: 'it goes down low: three cuts as wide as the shaft, one after another,' + ROW, answer: 'jump over each, or dash through.' + SEND, set: run, sound: [GROAN(48), 1.4], volley: V('fall_wides') });
-	move('away', { dir, label: 'leap to another wall', tell: 'it goes down low, and leaps right across to another wall', answer: 'go after it', set: { weight: 0.4, max_range: 200, max_angle: 180, hyper_armour: true, cooldown: 8, spot: 2, spot_pick: '"random"', spot_from_you: 16, spot_from_last: 40 }, sound: [[{ w: 'noise', d: 0.45, v: 0.6, attack: 0.2, smooth: 0.5 }, { w: 'sine', a: 120, b: 60, d: 0.4, v: 0.5, attack: 0.15 }], 1.1] });
-	move('pounce', { dir, label: 'leap at you', tell: 'it draws in against the wall, the blade far back, and leaps straight at you', answer: 'parry the cut as it gets to you: it is open right there. Or dash away as it glints, and it is gone to another wall. Running and jumping do not save you', set: { weight: 1.1, min_range: 12, max_range: 110, max_angle: 180, needs_sight: true, hyper_armour: true, track_tell: 900, parry_down: 0.5, cooldown: 9, leap_far: 90, leap_follows: 30, leap_short: 1.5, leap_lead_up: 1, track_strike: 500, leap_skid: 0, leap_bounce: 0, followup_chance: 1 }, follow: ['away'], sound: [[...RING(620), { w: 'saw', a: 90, b: 210, d: 0.8, v: 0.2, attack: 0.3 }], 1.3], swing: [WHOOSH(true), 1.2], hit });
-	move('guard', { dir, label: 'guard', tell: 'you keep cutting it: its blade comes up before it, in both hands, and waits', answer: 'don\'t cut into it. Or do, and parry what comes back', set: { weight: 0, max_angle: 180, hyper_armour: true, cooldown: 0, track_tell: 1000, max_range: 110, followup_chance: 1 }, follow: ['tall_next', 'side_next', 'away'], sound: [STEEL(1250), 1.3] });
-	move('swing_back', { dir, label: 'swing back', tell: 'your blade met its own: it swings back at once', answer: 'parry it: it\'s always one you can parry', set: { ...then, max_range: 6.5 }, follow: ['away'], sound: [RING(960), 1.15], swing: light, hit });
-	const r = new Res('FighterDef'), ids = ['side', 'tall', 'back', 'side_next', 'tall_next', 'side_big', 'tall_big', 'flurry', 'crosses', 'wheels', 'wides', 'away', 'pounce', 'guard', 'swing_back'];
-	r.write('resources/kit/blade_fall/blade_fall.tres', 'res://scripts/kit/fighter_def.gd', ['title = "The Blade, Falling"', 'tier = 3', 'max_health = 60.0', 'head_height = 0.0', 'rip_most = 3.0',
-		'subtitle = "It has the walls. You have the floor"', 'about = "The same blade, falling down a shaft with you. What is left of its floor is yours. It has the walls."',
-		'hurt = "Send a flying cut back into it, catch it on its wall with your blade, or parry it when it leaps at you: it\'s open, and your next cut goes deep."', 'phase_text = "Its second phase, a first test."', 'death_title = "TRIED ON"',
-		'sight_range = 300.0', 'give_up_range = 0.0', 'walk_speed = 14.5', 'turn_speed = 620.0', 'keep_distance = 2.9', 'weight = 40.0', 'blocks_you = true', 'keeps_up = 1.15', 'aims_ahead = 1.0',   // (it runs on its wall as it does in the hall)
-
-		`moves = Array[${r.e('Script', MOVE)}]([${ids.map(i => r.e('Resource', `res://resources/kit/blade_fall/${i}.tres`)).join(', ')}])`,
-		'unearned_damage = 0.33', 'opens_for = 1.9', 'deep_cut = 9.0', 'deep_cut_heals = 25.0', 'guards_after = 2', 'guard_move = &"guard"', 'guard_answer = &"swing_back"', 'parries_hook = true', `guard_sends = ${r.e('Resource', V('blade_back'))}`,
-		'rest_min = 0.3', 'rest_max = 1.1', 'after_down = &"away"', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'spread = 0.0']);
+	move('flurry', { label: 'flying cuts', tell: 'it swings to and fro: five plain cuts, one after another,' + ROW, answer: 'step or dash out of their line, each lies another way. Always dash to the same side and one more waits for you there.' + SEND, side: V('fall_red'), set: { ...run, habit: '"dodges"' }, sound: tells(430, { w: 'saw', a: 130, b: 260, d: 0.5, v: 0.12, attack: 0.2 }), volley: V('fall_flurry') });
+	move('crosses', { label: 'crosses', tell: 'the blade goes up over its shoulder: four crosses, one after another,' + ROW, answer: 'step in between the arms of each, to its side, or dash.' + SEND, set: run, sound: tells(520, { w: 'sine', a: 700, b: 1500, d: 0.6, v: 0.12, attack: 0.3 }), volley: V('fall_crosses') });
+	move('wheels', { label: 'wheels', tell: 'the blade goes all the way round it: three burning wheels, one after another, as it runs round its wall', answer: 'you can only dodge them: jump through the middle of each', set: run, sound: [GROAN(58), 1.3], volley: V('fall_wheels') });
+	move('wides', { label: 'wide cuts', tell: 'it goes down low: three cuts as wide as the shaft, one after another,' + ROW, answer: 'jump over each, or dash through.' + SEND, set: run, sound: [GROAN(48), 1.4], volley: V('fall_wides') });
+	move('away', { label: 'leap to another wall', tell: 'it goes down low, and leaps right across to another wall', answer: 'go after it', set: { weight: 0.4, max_range: 200, max_angle: 180, hyper_armour: true, cooldown: 8, spot: 2, spot_pick: '"random"', spot_from_you: 16, spot_from_last: 40 }, sound: [[{ w: 'noise', d: 0.45, v: 0.6, attack: 0.2, smooth: 0.5 }, { w: 'sine', a: 120, b: 60, d: 0.4, v: 0.5, attack: 0.15 }], 1.1] });
+	const r = new Res('PhaseDef'), adds = ['rush_off', 'dash_leap', 'landing_leap', 'slide_leap', 'flurry', 'crosses', 'wheels', 'wides', 'away'], gone = ['cut', 'cross', 'wheel', 'wide', 'after_dash', 'landing'];
+	r.write('resources/kit/blade/phase_2.tres', 'res://scripts/kit/phase_def.gd', ['at_health = 0.5', `add_moves = Array[${r.e('Script', MOVE)}]([${adds.map(i => r.e('Resource', `res://resources/kit/blade/${i}.tres`)).join(', ')}])`,
+		`remove_moves = Array[StringName]([${gone.map(i => `&"${i}"`).join(', ')}])`, 'answers_habits = true', 'opens_for = 1.9', 'weight = 40.0', `last_act = ${r.e('Resource', 'res://resources/kit/blade/ending.tres')}`]);
 }
-// ---------- the end of its first phase: it cuts the floor out
+// ---------- how phase 2 begins: it cuts the floor out
 {
 	const bits = (file, p) => new Res('SparkLook').write(file, 'res://scripts/fx/spark_look.gd', p);
 	bits('resources/fx/blade_floor_rubble.tres', ['count = 46', 'size = 4.5', 'size_variation = 0.9', 'spin = 9.0', 'pattern = 3', 'spread = 35.0', 'speed = 5.0', 'speed_variation = 0.8', 'upward = 6.0', 'start_distance = 1.2', 'time = 1.8', 'max_distance = 14.0', 'shrink_from = 0.7', 'gravity = 24.0']);
@@ -604,13 +593,13 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 // ---------- what it is
 {
 	const r = new Res('FighterDef'), ids = ['side', 'tall', 'back', 'side_next', 'tall_next', 'side_big', 'tall_big', 'behind', 'rush', 'cut', 'cross', 'wheel', 'wide', 'after_dash', 'landing', 'floor', 'guard', 'swing_back', 'slip'];
-	r.write('resources/kit/blade/blade.tres', 'res://scripts/kit/fighter_def.gd', ['title = "The Blade"', 'tier = 3', 'max_health = 60.0', 'head_height = 0.0', 'rip_most = 3.0',
+	r.write('resources/kit/blade/blade.tres', 'res://scripts/kit/fighter_def.gd', ['title = "The Blade"', 'tier = 3', 'max_health = 120.0', 'head_height = 0.0', 'rip_most = 3.0',
 		'subtitle = "It is wearing somebody"', 'about = "A living blade. The body is only what it wears: grey hide, sewn shut with black cord. It moves a little wrong, because the arm pulls the body."',
-		'hurt = "Cuts into its hide only scratch it. Parry it, or send a flying cut back into it: it\'s open, and your next cut goes deep. Dodging only keeps you alive."', 'phase_text = "Only its first body, for now."', 'death_title = "TRIED ON"',
+		'hurt = "Cuts into its hide only scratch it. Parry it, or send a flying cut back into it: it\'s open, and your next cut goes deep. Dodging only keeps you alive."', 'phase_text = "At half its health it cuts the floor out, and you both fall. Then it has the walls, and you have what is left of the floor."', 'death_title = "TRIED ON"',
 		'sight_range = 200.0', 'give_up_range = 0.0', 'walk_speed = 14.5', 'turn_speed = 620.0', 'keep_distance = 2.9', 'weight = 6.0', 'blocks_you = true', 'cuts_off = 0.15', 'keeps_up = 1.15', 'gets_ahead = 2.0', 'aims_ahead = 1.0',
 		`moves = Array[${r.e('Script', MOVE)}]([${ids.map(i => r.e('Resource', `res://resources/kit/blade/${i}.tres`)).join(', ')}])`,
 		'unearned_damage = 0.33', 'opens_for = 1.4', 'deep_cut = 9.0', 'deep_cut_heals = 25.0', 'guards_after = 2', 'guard_move = &"guard"', 'guard_answer = &"swing_back"', 'parries_hook = true', `guard_sends = ${r.e('Resource', V('blade_back'))}`,
-		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'dash_habit_after = 3', `last_act = ${r.e('Resource', 'res://resources/kit/blade/ending.tres')}`, `way_in = ${r.e('Resource', 'res://resources/kit/blade/way_in.tres')}`, 'spread = 0.0']);
+		'rest_min = 0.05', 'rest_max = 0.2', 'after_down = &"away"', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'dash_habit_after = 3', `phases = Array[${r.e('Script', 'res://scripts/kit/phase_def.gd')}]([${r.e('Resource', 'res://resources/kit/blade/phase_2.tres')}])`, `way_in = ${r.e('Resource', 'res://resources/kit/blade/way_in.tres')}`, 'spread = 0.0']);
 }
 // ---------- its body's scene
 {

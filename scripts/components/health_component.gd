@@ -10,6 +10,7 @@ signal revived
 @export var max_health := 100.0   ## full health
 
 var health := 0.0
+var stops_at := Callable()   ## (gives the health no hit takes it under for now; not set: none)
 var is_dead := false
 
 
@@ -21,7 +22,7 @@ func _ready() -> void:
 func take_damage(amount: float, at: Vector3, crit := false) -> bool:
 	if is_dead:
 		return false
-	health -= amount
+	health = maxf(health - amount, minf(stops_at.call(), health) if stops_at.is_valid() else -INF)
 	damaged.emit(amount, at, crit)
 	if health <= 0.0:
 		is_dead = true

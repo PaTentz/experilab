@@ -13,7 +13,6 @@ extends Node3D
 ## already placed in the scene stay as they are.
 
 signal event_fired(event: String)
-signal ending       ## you died here, and its record is about to be saved: anything kept for the next try goes in now
 signal lost_fight   ## you died here: the death screen
 signal won_fight    ## its last fighter died
 signal retried(fresh: FightArena)   ## a retry built this fresh arena in its place
@@ -33,6 +32,10 @@ signal left            ## "leave" on its screen (in a run: the run decides where
 ## 0 = as Lab > Enemies > All enemies > enemy_attackers says; it never goes under that.
 @export_range(0, 40) var at_once := 0
 
+## What it turns into when its boss's next phase begins: the first scene for phase 2, the next for phase 3... Everything built in this scene
+## goes, the fighters stay. An empty slot = it stays as it is.
+@export var places: Array[PackedScene] = []
+
 @export_group("Retry")
 ## After you die, how long (seconds) before a key takes you back in: a breath, not a wait.
 @export var retry_delay := 1.5
@@ -49,13 +52,15 @@ var run_owned := false
 ## Practice: every try starts its main fighter at this phase (1 = from the start). Set with
 ## the console: arena phase <n>.
 static var practice_phase := 1
+## This fight starts at this phase anyway (a mode that tests one: ModeInfo.start_phase). Practice too.
+var start_phase := 1
 var _practiced := false   ## this run started past phase 1 (practice): it isn't saved
 
 
 var time := 0.0          ## seconds of fighting this try
 var lost := false        ## you died this try
 var won := false         ## it's beaten
-var last_act := false    ## its health is gone and it takes the floor with it (LastAct): not won yet, and you can't lose any more
+var last_act := false    ## it's cutting the floor out (LastAct): nothing hurts either of you, your time stands
 var _end_t := 0.0        ## seconds since it was lost or won (game time: a pause doesn't count)
 var killed_by := ""      ## the move that last hit you ("lunge")
 var _struck_source := ""   # (the source of the last hit a fighter landed)
@@ -73,15 +78,19 @@ func _ready() -> void:
 	Fighters.events.joined.connect(_on_fighter_moved)   # (the fighter list says: no watching every node added)
 	Fighters.events.left.connect(_on_fighter_moved)
 	_events = get_node_or_null("Events") as AnimationPlayer
+	for i in places.size():
+		if places[i] != null:
+			_held[i + 2] = [places[i].instantiate()] as Array[Node]
 	_bring_wave()
 	for f in find_children("*", "Fighter", true, false):
 		_hook(f)
 	Lab.bind_fight()   # (its parts in the Lab, with the Lab's numbers)
-	if practice_phase > 1:
+	if starts_at() > 1:
 		_practiced = true
 		var m := main_fighter()
 		if m != null:
-			m.skip_to_phase.call_deferred(practice_phase)
+			turn_into(starts_at())
+			m.skip_to_phase.call_deferred(starts_at())
 	_player = get_tree().get_first_node_in_group("player") as Node3D
 	if _player != null:
 		_player_respawned = bool(_player.get("respawn_on_death"))
@@ -133,6 +142,90 @@ func _exit_tree() -> void:
 			_player.process_mode = Node.PROCESS_MODE_INHERIT
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for n: int in _held:
+			for part: Node in _held[n]:
+				if is_instance_valid(part) and not part.is_inside_tree():
+					part.free()
+
+
+## The phase this fight starts at.
+func starts_at() -> int:
+	return maxi(start_phase, practice_phase)
+
+
+# ---------------------------------------------------------------- what it turns into
+
+var place := 1        ## which of its places you're in: 1 = as it's built, 2 = its boss's phase 2...
+var _held := {}       # (place -> its parts, kept out of the tree: the ones to come, and the ones that were; the Lab finds them there)
+
+
+func has_place(n: int) -> bool:
+	return n == place or _held.has(n)
+
+
+## Into its next place, now: the parts of this one go, that one's come, its boss at its SPAWN, you at its START. Nothing else about either of
+## you changes. `above`: you come in this far over it.
+func turn_into(n: int, above := 0.1) -> void:
+	if n == place or not _held.has(n):
+		return
+	var floor_ := LooseFloor.of(self)
+	var scars: Array = [] if floor_ == null else floor_.lines if floor_.loose else floor_.scar_lines()
+	Volley.clear_all(get_tree(), all_fighters())
+	var was: Array[Node] = []
+	for c in get_children():
+		if c is Fighter or c is LastAct or c == _events:
+			continue
+		if c.owner == self:
+			was.append(c)
+			remove_child(c)
+		else:   # (what the fight left there: a line in the floor, a hole in the wall)
+			c.queue_free()
+	_held[place] = was
+	place = n
+	for c: Node in _held[n]:
+		for f in c.find_children("*", "FallingFloor", true, false) + [c]:
+			if f is FallingFloor:
+				(f as FallingFloor).lines = scars
+		add_child(c)
+	var m := main_fighter()
+	var spawn := spots(ArenaSpot.Kind.SPAWN)
+	if m != null and not spawn.is_empty():
+		if not m.health.is_dead:   # (else LastAct brings it back)
+			m.break_off()
+		m.place_at(spawn[0].global_position)
+		m.rotation = Vector3(0, spawn[0].global_rotation.y, 0)
+		m.reset_physics_interpolation()
+	var start := spots(ArenaSpot.Kind.START)
+	var p := _player as Player
+	if p != null and not start.is_empty():
+		p.grapple.release()
+		p.global_transform = Transform3D(Basis(Vector3.UP, start[0].global_rotation.y), start[0].global_position + Vector3.UP * above)
+		p.velocity = Vector3.ZERO
+		p.reset_physics_interpolation()
+
+
+## Its parts of this kind, in the places it isn't in now too (the Lab).
+func parts_like(type: String) -> Array[Node]:
+	var out := find_children("*", type, true, false)
+	for n: int in _held:
+		if n != place:
+			for c: Node in _held[n]:
+				if is_instance_valid(c):
+					out.append_array(([c] if c.is_class(type) or _is_a(c, type) else []) + c.find_children("*", type, true, false))
+	return out
+
+
+static func _is_a(c: Node, type: String) -> bool:
+	var s := c.get_script() as Script
+	while s != null:
+		if s.get_global_name() == type:
+			return true
+		s = s.get_base_script()
+	return false
+
+
 func _hook(f: Node) -> void:
 	if f.has_signal("struck") and not f.is_connected("struck", _on_struck):
 		f.connect("struck", _on_struck)
@@ -140,6 +233,13 @@ func _hook(f: Node) -> void:
 		f.connect("died", _on_fighter_died)
 	if f.has_signal("phase_event") and not f.is_connected("phase_event", fire):
 		f.connect("phase_event", fire)
+	if f is Fighter and not (f as Fighter).phase_changed.is_connected(_on_phase):
+		(f as Fighter).phase_changed.connect(_on_phase.bind(f))
+
+
+func _on_phase(n: int, f: Fighter) -> void:
+	if f == main_fighter():
+		turn_into.call_deferred(n)
 
 
 ## The arena around `n` (it sits inside one), or null.
@@ -316,7 +416,7 @@ func _style_record(r: Dictionary) -> void:
 
 ## A practice run (it skipped ahead): its tries and times don't go in the records.
 func practicing() -> bool:
-	return _practiced or practice_phase > 1
+	return _practiced or starts_at() > 1
 
 
 func _on_player_died() -> void:
@@ -335,7 +435,6 @@ func _on_player_died() -> void:
 		if not waves.is_empty():   # (how many of all of them you took down, and how much of this one)
 			progress = (float(_dead) + (progress if not m.health.is_dead else 0.0)) / maxf(fighters.size(), 1.0)
 		phase_reached = m.phase
-	ending.emit()   # (what the next try should know goes in the record now, before it's saved)
 	if not practicing():   # (a practice run skipped ahead: it doesn't count)
 		var r := record()
 		r["tries"] = int(r["tries"]) + 1
@@ -467,6 +566,7 @@ func retry() -> FightArena:
 	var fresh := (load(scene_file_path) as PackedScene).instantiate() as FightArena
 	fresh.transform = at
 	fresh.run_owned = run_owned
+	fresh.start_phase = start_phase
 	_unfreeze()
 	parent.remove_child(self)   # (not free(): this may be its own input callback)
 	queue_free()

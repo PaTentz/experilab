@@ -1,17 +1,19 @@
 class_name LastAct
 extends Node
-## Plays the end of a fighter's phase (LastActDef): its health is gone, but it isn't over. It goes limp on its blade, leaps to the wall, cuts once
-## round the whole hall, leaps to the middle, and the floor (LooseFloor) breaks under you both. Then it gets dark, and the fight is won.
-## You can move all the time and nothing can hurt you; it can't be hurt either (it's dead to everybody else).
+## Plays how a fighter's next phase begins (LastActDef): it goes limp on its blade, leaps to the wall, cuts once round the whole hall, leaps to
+## the middle, and the floor (LooseFloor) breaks under you both. Then it gets dark, the arena turns into its next place (FightArena.turn_into),
+## and the fight goes on there. You can move all the time and nothing can hurt you; it can't be hurt either (it's dead to everybody else).
 
-enum Is { LIMP, TO_WALL, ROUND, DOWN, FALLING, DARK }
+enum Is { LIMP, TO_WALL, ROUND, DOWN, FALLING, DARK, LIGHT }
 
 const FROM_CUT := 1.15      ## it runs this far inside its cut (metres): its blade reaches out to it
 const ROOM := 4.5           ## it comes down no closer to you than this
 const BELOW := 8.0          ## falling, it's this far under you
+const FALLS_IN := 14.0      ## you come into the shaft falling this fast, metres a second
 const WAITS := 2.5          ## you hang on somewhere (a wall, a rope): seconds until it gets dark anyway
 
 var def: LastActDef
+var phase: PhaseDef          ## the one that begins with it
 var who: Fighter
 var floor_: LooseFloor
 var arena: FightArena
@@ -33,19 +35,21 @@ var _lump: Mesh = FloorBreak.lump()
 var _falls_for := 0.0
 
 
-## It has one, and there's a floor for it: it begins, instead of its death.
-static func begins(f: Fighter) -> bool:
-	if f.def.last_act == null or not f.def.last_act.on or f.arena == null or not is_instance_valid(f.arena) or f.arena.lost or Net.online():
+## This phase begins that way, and there's a floor for it: it's on.
+static func begins(f: Fighter, p: PhaseDef) -> bool:
+	if p.last_act == null or not p.last_act.on or f.arena == null or not is_instance_valid(f.arena) or f.arena.lost or Net.online():
 		return false
 	var fl := LooseFloor.of(f.arena)
 	if fl == null or fl.loose:
 		return false
 	var a := LastAct.new()
-	a.def = f.def.last_act
+	a.def = p.last_act
+	a.phase = p
 	a.who = f
 	a.floor_ = fl
 	a.arena = f.arena
 	a.name = "LastAct"
+	f.steps_out()
 	f.arena.add_child(a)
 	return true
 
@@ -82,7 +86,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _player != null and is_instance_valid(_player):
 		_player.invulnerable = _hurt_was
-		_player.kill_plane_y = _plane_was
+		if state != Is.LIGHT:   # (else it's the shaft's)
+			_player.kill_plane_y = _plane_was
 
 
 func _pose(id: StringName, over: float) -> void:
@@ -98,10 +103,17 @@ func _goes(s: Is) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(who) or not is_instance_valid(floor_):
+	if not is_instance_valid(who) or state != Is.LIGHT and not is_instance_valid(floor_):
 		queue_free()
 		return
 	_t += delta
+	if state == Is.LIGHT:
+		dark = clampf(1.0 - _t / def.light_for, 0.0, 1.0)
+		_black.color.a = smoothstep(0.0, 1.0, dark)
+		if dark <= 0.0:
+			arena.last_act = false
+			queue_free()
+		return
 	if _lamp != null:
 		_lamp.light_energy = move_toward(_lamp.light_energy, def.glow if state != Is.LIMP else 0.0, def.glow * 3.0 * delta)
 		_lamp.global_position = who.global_position + Vector3.UP * 1.6
@@ -270,12 +282,15 @@ func _fall(delta: float) -> void:
 		_over()
 
 
-# All dark: the fight is won. You hang there in the dark until you leave.
+# All dark: you're in the shaft, over a piece of what was the floor, and it goes on from there.
 func _over() -> void:
-	set_physics_process(false)
-	arena.last_act = false
 	if _player != null:
-		_player.velocity = Vector3.ZERO
-		_player.process_mode = Node.PROCESS_MODE_DISABLED   # (the arena gives you back as it goes)
-	who.visible = false
-	who.is_over()
+		_player.kill_plane_y = _plane_was   # (the next place sets its own)
+	if _lamp != null:
+		_lamp.queue_free()
+	_goes(Is.LIGHT)
+	arena.turn_into(who.phase + 1, def.comes_in_over)
+	if _player != null:
+		_player.velocity = Vector3.DOWN * FALLS_IN
+	who.comes_back()
+	who.enter_phase(phase)

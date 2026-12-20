@@ -2,15 +2,14 @@
 
 [ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x1"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
-[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="x3"]
-[ext_resource type="Resource" path="res://resources/kit/volleys/fall_tall.tres" id="x4"]
-[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x5"]
+[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x4"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("x1")
 wave = "sine"
-from_hz = 980
-to_hz = 1470
+from_hz = 640
+to_hz = 960
 duration = 0.42
 volume = 0.2
 attack = 0.05
@@ -18,8 +17,8 @@ attack = 0.05
 [sub_resource type="Resource" id="r2"]
 script = ExtResource("x1")
 wave = "sine"
-from_hz = 2361.8
-to_hz = 3430
+from_hz = 1542.4
+to_hz = 2240
 duration = 0.36
 volume = 0.11
 attack = 0.07
@@ -61,26 +60,45 @@ attack = 0.03
 [sub_resource type="Resource" id="r7"]
 script = ExtResource("x2")
 layers = Array[ExtResource("x1")]([SubResource("r5"), SubResource("r6")])
-volume = 1.1
+volume = 1.3
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x3")
+shape = &"Edge"
+damage = 30
+tags = PackedStringArray("melee")
+push = 6
 
 [resource]
-script = ExtResource("x5")
-id = &"tall"
-label = "tall cut"
-lab_name = "Tall cut"
-codex_tell = "you got to it, up on its wall: one arm, the blade up over its shoulder, a short bright ring"
-codex_answer = "parry the pale cut, or step out of its line"
-weight = 1.6
-step_stops_at = 10
-max_range = 6.5
+script = ExtResource("x4")
+id = &"dash_leap"
+label = "cut at your dash"
+lab_name = "Cut at your dash, off its wall"
+codex_tell = "you dash: it drops low and is there as your dash ends"
+codex_answer = "parry it, or dash again another way. Then it is off to another side of the wall"
+weight = 0
 max_angle = 180
-needs_sight = true
 hyper_armour = true
-track_tell = 800
-parry_down = 0.5
 cooldown = 0
+track_tell = 1000
+answers = "dash"
+parry_down = 0.5
+min_range = 3.5
+max_range = 110
+leap_lead = 1
+leap_lead_up = 1
+leap_far = 90
+leap_follows = 120
+leap_short = 1.8
+track_strike = 700
+leap_skid = 0
+leap_bounce = 0
 followup_chance = 1
-followups = Array[StringName]([&"side_next", &"back", &"tall_big", &"away"])
+needs_sight = true
+after_miss = &"behind"
+after_miss_chance = 0.5
+after_miss_times = 2
+followups = Array[StringName]([&"away"])
 tell = SubResource("r4")
 swing = SubResource("r7")
-volleys = Array[ExtResource("x3")]([ExtResource("x4")])
+hits = Array[ExtResource("x3")]([SubResource("r8")])

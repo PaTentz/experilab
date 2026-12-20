@@ -1,17 +1,18 @@
 [gd_resource type="Resource" script_class="ModeInfo" format=3]
 
 [ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="x1"]
-[ext_resource type="Resource" path="res://resources/kit/blade_fall/blade_fall.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/kit/blade/blade.tres" id="x2"]
 [ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="x3"]
 
 [resource]
 script = ExtResource("x1")
 id = 30
 key = "bladefall"
-title = "THE BLADE, FALLING"
-boss = "THE BLADE, FALLING"
-lab_label = "Kit — THE BLADE phase 2 (the fall — first test)"
-fight_arena = "res://scenes/kit/arenas/blade_fall_arena.tscn"
+title = "THE BLADE, FROM PHASE 2"
+boss = "THE BLADE"
+lab_label = "Kit — THE BLADE phase 2 (start in the fall)"
+fight_arena = "res://scenes/kit/arenas/blade_arena.tscn"
+start_phase = 2
 fighter = ExtResource("x2")
 door_color = Color(0.8, 0.05, 0.04, 1)
 sky = ExtResource("x3")

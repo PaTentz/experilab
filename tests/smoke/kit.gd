@@ -243,7 +243,11 @@ func _kit_fighter_data_checks() -> void:
 			bad.append([n, "needs a def and a Moves player"])
 			f.free()
 			continue
-		for m in f.def.moves:
+		var all: Array = f.def.moves.duplicate()   # (its phases' own too)
+		for ph in f.def.phases:
+			if ph != null:
+				all.append_array(ph.add_moves)
+		for m in all:
 			if m == null or not anim.has_animation(m.id):
 				bad.append([n, m.id if m != null else "null move", "no animation"])
 				continue
@@ -274,7 +278,7 @@ func _kit_fighter_data_checks() -> void:
 			if m.tell == null or not m.tell.is_set():
 				bad.append([n, m.id, "needs a wind-up sound (tell)"])
 			for fu: StringName in m.followups:
-				if not f.def.moves.any(func(o) -> bool: return o != null and o.id == fu):
+				if not all.any(func(o) -> bool: return o != null and o.id == fu):
 					bad.append([n, m.id, "follow-up %s isn't one of its moves" % fu])
 		f.free()
 	_check("kit fighters: every move has its animation, winds up (tell) with a sound, hits with shapes that exist, gives an opening (recover)",
@@ -793,10 +797,6 @@ func _kit_arena_checks(player) -> void:
 			at_once = Array(a0.waves).max()
 			if Array(a0.waves).reduce(func(x, y): return x + y) != a0.fighters.size():
 				bad.append([n, "its waves don't add up to its fighters"])
-		var own: bool = a0.get_children().any(func(c) -> bool: return c.has_method("_make_spots"))   # (a floor in pieces makes them itself as it comes in: `bladefall` sees to it)
-		if own:
-			a0.free()
-			continue
 		if int(kinds.get(AS.Kind.START, 0)) < 1 or int(kinds.get(AS.Kind.SPAWN, 0)) < at_once:
 			bad.append([n, kinds])
 		a0.free()

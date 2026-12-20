@@ -1,10 +1,10 @@
 class_name LastActDef
 extends Resource
-## What a fighter does when its health is gone, in a hall with a floor that can come loose (LooseFloor): it goes limp, cuts all the way
-## round the hall, comes down in the middle, and the floor breaks under you both (LastAct plays it, docs/boss_kit.md 5o).
-## Nothing hurts you meanwhile, and you can move all the time.
+## How a fighter ends a phase (PhaseDef.last_act) in a hall with a floor that can come loose (LooseFloor): it goes limp, cuts all the way
+## round the hall, comes down in the middle, the floor breaks under you both, and the fight goes on where you fall into (LastAct plays it,
+## docs/boss_kit.md 5o). Nothing hurts you meanwhile, and you can move all the time.
 
-## Off = it just dies where it stands.
+## Off = you're both down there at once.
 @export var on := true
 
 @export_group("When")
@@ -18,8 +18,12 @@ extends Resource
 @export_range(0.1, 3.0, 0.05) var down_for := 0.65
 ## Seconds you fall before it starts to get dark.
 @export_range(0.0, 10.0, 0.05) var fall_for := 1.0
-## Seconds until it's all dark. Then the fight is won.
+## Seconds until it's all dark.
 @export_range(0.05, 5.0, 0.05) var dark_for := 0.8
+## Seconds until you see again, coming down on a piece in the shaft. Nothing hurts you before that.
+@export_range(0.05, 5.0, 0.05) var light_for := 0.7
+## How far over that piece you come out of the dark, metres. More = you fall longer before you land.
+@export_range(0.1, 20.0, 0.1) var comes_in_over := 7.0
 
 @export_group("The floor")
 ## How far the floor drops when it's cut loose, metres, before it hangs.

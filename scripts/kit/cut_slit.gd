@@ -117,7 +117,7 @@ func _add(at: Vector3, normal: Vector3) -> void:
 func land(shot: KitShot, hit: Dictionary) -> void:
 	if state != Is.CUTTING:
 		return
-	if not hit.is_empty() and (hit["normal"] as Vector3).y < 0.7:
+	if not hit.is_empty() and (hit["normal"] as Vector3).y < 0.7 and not hit.get("collider") is RisingWall:   # (a wall going up would carry it off)
 		_wall(shot, hit["position"])
 	if points.size() < 2:
 		queue_free()

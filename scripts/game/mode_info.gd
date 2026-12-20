@@ -24,6 +24,8 @@ extends Resource
 ## That main fighter's FighterDef: the codex page, the death line and the door read it (a
 ## test checks the arena's main fighter uses this one).
 @export var fighter: FighterDef
+## Every try starts at this phase of it (to test one): practice, it isn't saved. 1 = from the beginning.
+@export var start_phase := 1
 
 @export_group("Arena")
 @export var arena_name := ""            ## node name of the built level; "" = the classic box

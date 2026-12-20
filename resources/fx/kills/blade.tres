@@ -85,6 +85,7 @@ script = ExtResource("5")
 
 [resource]
 script = ExtResource("1")
+kill_bursts_enabled = false
 bits = SubResource("bits")
 sparks = SubResource("sparks")
 chunks = SubResource("chunks")

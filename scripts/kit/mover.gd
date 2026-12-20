@@ -106,3 +106,8 @@ func distance(f: CharacterBody3D, to: Vector3) -> float:
 	var d := to - f.global_position
 	d.y = 0.0
 	return d.length()
+
+
+## A move's own step (Fighter._step: metres a second forward, and to its right), this tick. False = it steps along the ground as usual.
+func steps(_f: CharacterBody3D, _step: Vector2, _delta: float) -> bool:
+	return false

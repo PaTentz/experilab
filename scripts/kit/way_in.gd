@@ -36,7 +36,7 @@ var _cuts_heard := 0
 ## This arena's boss has one: it begins, and the boss is out of sight until then. Null: it starts as any other.
 static func begins(a: FightArena, again: bool) -> WayIn:
 	var f := a.main_fighter() if a != null else null
-	if f == null or f.def.way_in == null or not f.def.way_in.on or f.health.is_dead or Net.online():
+	if f == null or a.starts_at() > 1 or f.def.way_in == null or not f.def.way_in.on or f.health.is_dead or Net.online():
 		return null
 	var w := WayIn.new()
 	w.name = "WayIn"

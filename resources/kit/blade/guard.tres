@@ -53,5 +53,5 @@ max_range = 60
 keeps_coming = 0.5
 comes_to = 3
 followup_chance = 1
-followups = Array[StringName]([&"tall_next", &"side_next", &"side_big"])
+followups = Array[StringName]([&"tall_next", &"side_next", &"side_big", &"away"])
 tell = SubResource("r4")

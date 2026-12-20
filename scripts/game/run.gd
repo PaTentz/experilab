@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 			if warmup_left <= 0.0:
 				start_fight()
 		State.FIGHT:
-			if fight == null or not is_instance_valid(fight) or not fight.last_act:   # (its health is gone: your time stands)
+			if fight == null or not is_instance_valid(fight) or not fight.last_act:   # (it's cutting the floor out: your time stands)
 				time += delta
 
 
@@ -312,6 +312,7 @@ func _build_fight(info: ModeInfo) -> void:
 	_clear_classic()
 	var a := level_scene(info.fight_arena).instantiate() as FightArena
 	a.run_owned = true
+	a.start_phase = info.start_phase
 	get_parent().add_child(a)
 	_bind_fight(a)
 	a.put_player_at_start()

@@ -163,6 +163,10 @@ func _ready() -> void:
 	health.health = def.max_health
 	def.changed.connect(_on_def_changed)
 	health.died.connect(func(_crit: bool) -> void: _die())
+	health.stops_at = _stops_at
+	health.damaged.connect(func(_amount: float, _at: Vector3, _crit: bool) -> void:
+		if health.health <= _stops_at():   # (whatever took it there: a burn too)
+			_check_phase.call_deferred())
 	_anim = get_node_or_null("Moves") as AnimationPlayer
 	if _anim != null:
 		_anim.animation_finished.connect(_on_anim_done)
@@ -683,6 +687,8 @@ func _move_update(delta: float) -> void:
 		else:   # (no nearer than it fights from, or a high swing goes over you)
 			_hold(delta)
 		return
+	if _step != Vector2.ZERO and _mover.steps(self, _step, delta):
+		return
 	if _step != Vector2.ZERO:
 		if _step.x > 0.0 and move != null and move.step_stops_at > 0.0 and _mover.distance(self, _aims_at()) <= move.step_stops_at:
 			_step.x = 0.0   # (near enough: it swings from there)
@@ -841,7 +847,18 @@ func parry_now() -> float:
 
 ## How long your parry of `m` leaves it open, seconds.
 func opens_after(m: MoveDef) -> float:
-	return def.opens_for if def.opens_for > 0.0 and m.parry_down > 0.0 else m.parry_down
+	return opens() if def.opens_for > 0.0 and m.parry_down > 0.0 else m.parry_down
+
+
+## How long you open it for now, seconds (FighterDef.opens_for, or its phase's own).
+func opens() -> float:
+	var p := _phase_now()
+	return p.opens_for if p != null and p.opens_for > 0.0 else def.opens_for
+
+
+# The phase it's in (null: the first).
+func _phase_now() -> PhaseDef:
+	return def.phases[phase - 2] if phase > 1 and phase - 2 < def.phases.size() else null
 
 
 ## The hit shape `shape` is live: it hits you (once) while you're inside it.
@@ -1050,6 +1067,8 @@ func _answer() -> MoveDef:
 		if not MovePicker.fits(m, &"fight", phase, _dist(), angle_to_target(), cooling, _blocked_now(false), {}):
 			continue
 		if m.answers == "slide" and target.get("sliding") != true:   # (you're up again: it would only hit the floor)
+			continue
+		if not m.stabs.is_empty() and not FloorStab.has_floor(m.stabs[0], target, _seconds(m, 0.0, acts_at(m.id))):   # (you'll be off the floor it comes out of)
 			continue
 		if m.times_to_landing:
 			var k := _landing_tempo(m)
@@ -1407,7 +1426,7 @@ func receive_hit(hit: HitInfo) -> HitResult:
 		return _catch_on_guard(hit)
 	var r := _land_hit(hit)
 	if def.opens_for > 0.0 and (hit.has("sent well") or _mover.comes_off(self, hit)) and not _down and not health.is_dead:   # (a shot you sent back on time: the right answer too)
-		_down_next = def.opens_for
+		_down_next = opens()
 	if r != null:
 		hit_taken.emit(hit, r)
 	return r
@@ -1574,14 +1593,49 @@ func _on_posture_back() -> void:
 
 
 func _check_phase() -> void:
-	while phase - 1 < def.phases.size():
+	while phase - 1 < def.phases.size() and not health.is_dead:
 		var p := def.phases[phase - 1]
 		if p == null:   # (an empty slot in its list: skipped, the phases after it still come)
 			phase += 1
 			continue
 		if health.health > p.at_health * health.max_health:
 			return
+		if p.last_act != null and (not _has_place_for(phase + 1) or LastAct.begins(self, p)):
+			return
 		enter_phase(p)
+
+
+# Is there somewhere to fall into for that phase (PhaseDef.last_act)?
+func _has_place_for(n: int) -> bool:
+	return arena != null and is_instance_valid(arena) and arena.has_place(n)
+
+
+# Nothing takes it under the mark of a phase that breaks the floor before it has.
+func _stops_at() -> float:
+	var p := def.phases[phase - 1] if phase - 1 < def.phases.size() else null
+	return p.at_health * health.max_health if p != null and p.last_act != null and _has_place_for(phase + 1) else -INF
+
+
+## Out of the fight for a while (LastAct): as good as dead to everybody, nothing hits it, it does nothing by itself.
+func steps_out() -> void:
+	health.is_dead = true
+	_down = false
+	_down_next = 0.0
+	_opening = &""
+	_go_down()
+
+
+## Back in it.
+func comes_back() -> void:
+	health.is_dead = false
+	if _shape != null:
+		_shape.set_deferred("disabled", false)
+	for p in parts:
+		if not p.is_broken:
+			p.set_shootable(true)
+	_rest = def.rest_min
+	_go(&"fight" if brain_on else &"idle")
+	Fighters.music_check()
 
 
 ## The next phase starts now (its health mark was reached; practice and tests can call it).
@@ -1589,6 +1643,7 @@ func enter_phase(p: PhaseDef) -> void:
 	phase += 1
 	for m in p.add_moves:
 		if m != null:
+			moves = moves.filter(func(old: MoveDef) -> bool: return old == m or old.id != m.id)   # (its own version of one it had)
 			_by_id[m.id] = m
 			_has_answers = _has_answers or m.answers != ""
 			if not moves.has(m):
@@ -1749,7 +1804,8 @@ func get_hit_capsule() -> Array:
 	return [c - up * half, c + up * half, cap.radius * s]
 
 
-func _die() -> void:
+# It does nothing any more, and nothing hits it.
+func _go_down() -> void:
 	Fighters.release(self)
 	_leap.clear()
 	conditions.clear()
@@ -1763,13 +1819,16 @@ func _die() -> void:
 		_shape.set_deferred("disabled", true)
 	for p in parts:
 		p.set_shootable(false)
-	if LastAct.begins(self):   # (it isn't over: it takes the floor with it, and says itself when it is: is_over)
-		return
+
+
+func _die() -> void:
+	_go_down()
 	if music_now() != null:
 		Fighters.music_check()   # (another one fighting with music keeps it; none: the place's music)
 	if feel != null and feel.kill_moment and def.tier >= FighterDef.Tier.MINI_BOSS:   # (a normal one on a boss body dies plainly)
 		Fx.finisher(Combat.center(self), self)
-	is_over()
+	died.emit()
+	Fighters.events.died.emit(self)
 	if _waits_for_the_rest():   # (stopped as it stood, cut through; a moment at most if nobody opens it)
 		if _anim != null:
 			_anim.pause()
@@ -1779,12 +1838,6 @@ func _die() -> void:
 		get_tree().create_timer(WAITS_AT_MOST, false).timeout.connect(_cut.together.now)
 		return
 	_fall()
-
-
-## It's beaten now: whoever counts on that hears it (its arena: the win screen).
-func is_over() -> void:
-	died.emit()
-	Fighters.events.died.emit(self)
 
 
 func _fall() -> void:
@@ -2289,7 +2342,7 @@ func knock_down(time: float) -> void:
 		feel.stop_twitch()
 	_down = true
 	_flinch_left = time
-	if _opening == &"":
+	if _opening == &"" and _by_id.has(def.after_down):
 		_opening = def.after_down
 	if _anim != null and _anim.has_animation(&"down"):
 		_anim.speed_scale = 1.0
@@ -2581,7 +2634,8 @@ func _on_def_changed() -> void:
 
 ## How heavy it is for hits that push, lift or pull: its file's weight times its size.
 func heaviness() -> float:
-	return def.weight * size if def != null else size
+	var p := _phase_now() if def != null else null
+	return (p.weight if p != null and p.weight > 0.0 else def.weight) * size if def != null else size
 
 
 ## A hit that pushes, lifts or pulls moves it: FighterPush.

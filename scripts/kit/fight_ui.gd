@@ -201,7 +201,7 @@ func _fill_boss_bar(f: Fighter) -> void:
 	bar.size = Vector2(w, h)
 	bar.modulate.a = (clampf((_now() - float(b["seen"])) / maxf(bar_fade_in, 0.001), 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0) * bar_opacity
 	var since_phase := _now() - f.phase_at   # (the notch it just passed glows for a moment)
-	var practice := ("practice: phase %d" % FightArena.practice_phase) if FightArena.practice_phase > 1 and _arena() != null else ""
+	var practice := ("practice: phase %d" % _arena().starts_at()) if _arena() != null and _arena().starts_at() > 1 else ""
 	var posture := -1.0
 	var broken := false
 	if posture_bar and f.posture != null:

@@ -149,7 +149,11 @@ func _blade_door_checks() -> void:
 		else:
 			me.arsenal.set_weapon(back)
 		if there and win:
-			ar.all_fighters()[0].health.take_damage(1.0e6, me.global_position)
+			var boss = ar.all_fighters()[0]
+			await _until(func() -> bool:   # (one blow only takes it to the fall, where it goes on)
+				if not ar.won:   # (while it falls it counts as dead)
+					boss.health.take_damage(1.0e6, me.global_position)
+				return ar.won, 900)
 		elif there:
 			me.invulnerable = false
 			me.take_hit(10000.0, Vector3.ZERO, "test")

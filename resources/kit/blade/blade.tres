@@ -21,21 +21,22 @@
 [ext_resource type="Resource" path="res://resources/kit/blade/swing_back.tres" id="x19"]
 [ext_resource type="Resource" path="res://resources/kit/blade/slip.tres" id="x20"]
 [ext_resource type="Resource" path="res://resources/kit/volleys/blade_back.tres" id="x21"]
-[ext_resource type="Resource" path="res://resources/kit/blade/ending.tres" id="x22"]
-[ext_resource type="Resource" path="res://resources/kit/blade/way_in.tres" id="x23"]
-[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x24"]
+[ext_resource type="Script" path="res://scripts/kit/phase_def.gd" id="x22"]
+[ext_resource type="Resource" path="res://resources/kit/blade/phase_2.tres" id="x23"]
+[ext_resource type="Resource" path="res://resources/kit/blade/way_in.tres" id="x24"]
+[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x25"]
 
 [resource]
-script = ExtResource("x24")
+script = ExtResource("x25")
 title = "The Blade"
 tier = 3
-max_health = 60.0
+max_health = 120.0
 head_height = 0.0
 rip_most = 3.0
 subtitle = "It is wearing somebody"
 about = "A living blade. The body is only what it wears: grey hide, sewn shut with black cord. It moves a little wrong, because the arm pulls the body."
 hurt = "Cuts into its hide only scratch it. Parry it, or send a flying cut back into it: it's open, and your next cut goes deep. Dodging only keeps you alive."
-phase_text = "Only its first body, for now."
+phase_text = "At half its health it cuts the floor out, and you both fall. Then it has the walls, and you have what is left of the floor."
 death_title = "TRIED ON"
 sight_range = 200.0
 give_up_range = 0.0
@@ -60,10 +61,11 @@ parries_hook = true
 guard_sends = ExtResource("x21")
 rest_min = 0.05
 rest_max = 0.2
+after_down = &"away"
 attack_cost = 0
 joins_pack = false
 answers_habits = true
 dash_habit_after = 3
-last_act = ExtResource("x22")
-way_in = ExtResource("x23")
+phases = Array[ExtResource("x22")]([ExtResource("x23")])
+way_in = ExtResource("x24")
 spread = 0.0
