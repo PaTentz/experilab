@@ -1642,3 +1642,10 @@ His moves and settings are one set for both phases; the second boss and its copi
 - **Phases:** 1 a long chapel. 2 the crypt: parry the first and the second strikes at once past him; parry that too and they open. 3 the grave, 14 m: the same, but a dash is nearly a wall.
 - **Worst thing:** turning round all the time could be tiring. That's what the first test must show: two plain bodies, his swing, her stab, the parry through both.
 **Checked in the code:** no fighter shares its health with another yet, and the boss bar shows one fighter: both have to be made.
+**User:** "Push further". **Claude's second push of THE VOW (nothing agreed), four holes and their fix:**
+- **Dash, turn, parry would work forever.** They learn who you dash past: twice in a row past the same one, and that one holds the blow back until the other is round you again. So you have to change who.
+- **They fought as two enemies, not as a pair.** Their attacks come in strings shared between them, each with one good moment for lining them up: 1 his swing, her two cuts. 2 her long stab, his late overhead. 3 the clapper round on its chain (red), her stab where you land. 4 the rush (red): they cross and stand in line by themselves. At most one blow from behind in a string (against too much turning).
+- **Far away or up on a wall nothing reached you.** He throws the clapper on its chain (white): sent back, it goes through both if they're in line. She leaps, with the same long stab. So eight moves.
+- **The vow itself:** what happens to one happens to the other: a cut on him opens on her too. That's why it's one health bar, and you see it. Only a look.
+- **Between phases:** she takes his arm and they walk down, backs to you, nothing hurts anybody, you follow.
+- Claude: no more ideas now; the rest can only be judged by playing the small test.
