@@ -53,6 +53,7 @@ var _hit_list: Array = []
 var _hits_this := 0
 var _power := 1.0              ## momentum multiplier locked in when the slash started
 var _riposte_this := false
+var _riposte_told := false   ## this riposte swing has told the style meter it landed (once per swing)
 var _lunge_to: Node = null
 var _lunge_t := 0.0
 var _step_left := 0.0   ## metres of this slash's forward step still to go (Slash Step)
@@ -608,6 +609,7 @@ func slash() -> void:
 		_windup = clampf((far - 0.45) * 0.08, 0.0, st.far_windup)
 	_drag_t = 0.0
 	_riposte_this = riposte_ready
+	_riposte_told = false
 	riposte_ready = false
 	# Lunge: a combo cut pulls you to what you aim at, a grapple strike to what you hooked;
 	# a dash or a slide already carries you.
@@ -973,6 +975,9 @@ func _sweep(final := false) -> int:
 		_hits_this += 1
 		if result.damage > 0.0:
 			player.hit_confirmed.emit(result)
+			if _riposte_this and not _riposte_told:   # (the style meter's RIPOSTE: once, however many it cuts)
+				_riposte_told = true
+				player.did.emit(&"riposte")
 		slashed.emit(result)
 		tell_landed(_blade_def(), StringName(move) if move != "" else &"slash", result)
 		_log_hit(result)

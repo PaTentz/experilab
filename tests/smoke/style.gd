@@ -224,12 +224,15 @@ func _style_ui_checks(player, m, main) -> void:
 	await _frames(2)
 	var s: Dictionary = ui.showing()
 	var shows: bool = s["visible"] and s["letter"] == "A" and s["word"] == "ATROCIOUS" and Array(s["feed"]).has("PARRY") and is_equal_approx(float(s["heals"]), 1.6)
+	m.event("riposte")   # (the sword tells it when a riposte lands: weapons, the riposte check)
+	await _frames(1)
+	var riposte_line: bool = Array(ui.showing()["feed"]).has("RIPOSTE")
 	ui.shown = false
 	await _frames(1)
 	var off_hidden: bool = not ui.showing()["visible"]
 	ui.shown = true
-	_check("style UI: nothing to show = hidden; with a rank it shows the letter (A), its word (ATROCIOUS), what it does to heals (x1.6) and the feed (PARRY); its 'shown' knob (the setting's twin) hides it",
-		empty_hidden and shows and off_hidden, [empty_hidden, s, off_hidden])
+	_check("style UI: nothing to show = hidden; with a rank it shows the letter (A), its word (ATROCIOUS), what it does to heals (x1.6) and the feed (PARRY, RIPOSTE); its 'shown' knob (the setting's twin) hides it",
+		empty_hidden and shows and riposte_line and off_hidden, [empty_hidden, s, riposte_line, off_hidden])
 	m.reset()
 
 

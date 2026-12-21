@@ -999,8 +999,19 @@ func _sword_checks(player) -> void:
 	sw._peak = 0.0
 	sw.riposte_ready = true
 	sw._riposte_t = 1.0
+	var told := [0]   # (the style meter's RIPOSTE line hears this)
+	var tell := func(w: StringName) -> void:
+		if w == &"riposte":
+			told[0] += 1
+	player.did.connect(tell)
 	var rip: float = await slash_dmg.call()
-	_check("riposte hits twice as hard", rip > still * 1.8 and not sw.riposte_ready, "%.1f vs %.1f" % [rip, still])
+	var told_rip: int = told[0]
+	place.call(0.0)
+	tgt.global_position = Vector3(300, 0, -2.0)
+	await slash_dmg.call()
+	player.did.disconnect(tell)
+	_check("riposte hits twice as hard, and tells the style meter once (a plain slash after it doesn't)", rip > still * 1.8 and not sw.riposte_ready and told_rip == 1 and told[0] == 1,
+		["%.1f vs %.1f" % [rip, still], told_rip, told[0]])
 	_check("hits leave cut marks", sw.marks_made > 0, sw.marks_made)
 	# The overhead finisher cuts a strip down the middle: a target off to the side is skipped.
 	place.call(0.0)

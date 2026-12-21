@@ -134,9 +134,9 @@ the other two were dropped):
 
 ## 7. How it looks (the EXTREME words)
 
-- **Feed**: right side, middle. Each line = one style move, heavy slanted letters, newest on top,
-  fades after ~2 s. Combined moves stack into one line with "+".
-- **Rank**: under the feed, the big letter with its word beside it. On rank up it slams in (scale punch, small shake, its
+- **Feed**: right side, under the rank (moved there 2026-12-21, user: "it should be below not above"). Each line = one style
+  move, heavy slanted letters, newest nearest the letter, fades after ~2 s. Combined moves stack into one line with "+".
+- **Rank**: above the feed, the big letter with its word under it. On rank up it slams in (scale punch, small shake, its
   colour). On a hit it **shatters** (pieces fall) and the lower word slams in.
 - **A thin drain bar** under the word: how long until you drop.
 - Words and colours come from the files; the UI just shows them. Size, place and on/off become

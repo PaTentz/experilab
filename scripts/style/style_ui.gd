@@ -2,8 +2,8 @@ class_name StyleUi
 extends Control
 ## The style meter on screen (docs/style_meter.md, section 7), upper right: the big rank LETTER in
 ## its colour (what you read mid-fight, from the corner of your eye), its word under it, a thin
-## bar for how far into the rank you are, and the feed above it (what you just did, newest
-## nearest the letter). A rank up slams the letter in; a hit breaks the old one apart. Pure
+## bar for how far into the rank you are, and the feed under that (what you just did, newest
+## nearest the letter, older ones below: the user, 2026-12-21, "it should be below not above"). A rank up slams the letter in; a hit breaks the old one apart. Pure
 ## _draw: reads the player's StyleMeter every frame.
 
 ## Shows the style meter (Settings: "style meter").
@@ -150,9 +150,9 @@ func _draw() -> void:
 			var htw := font.get_string_size(ht, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
 			y += 6.0 * k + hs
 			_slanted(font, Vector2(right - htw, y), ht, hs, Color(UiStyle.HEALTH, 0.9 * solid), 3)
-	# The feed, above the letter, newest nearest it.
+	# The feed, under it all, newest nearest the letter, older ones further down.
 	var fs := int(feed_size * k)
-	var fy := base.y - ls * 0.95 - 6.0 * k
+	var fy := y + 12.0 * k + fs
 	var lines := _meter.feed
 	for i in range(lines.size() - 1, -1, -1):
 		var e: Dictionary = lines[i]
@@ -170,7 +170,7 @@ func _draw() -> void:
 			var ts := int(fs * 0.8)
 			var tgw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
 			_slanted(font, Vector2(right - tw + slide - tgw - 8.0 * k, fy), tag, ts, Color(e.get("tag_color", Color.WHITE), 0.95 * fa), 3)
-		fy -= fs + 4.0 * k
+		fy += fs + 4.0 * k
 
 
 func _line_text(e: Dictionary) -> String:
