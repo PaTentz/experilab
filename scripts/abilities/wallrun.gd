@@ -30,7 +30,8 @@ extends Ability
 @export_group("Getting on and off")
 @export var wallrun_let_go := false   ## pressing away from the wall lets go of it (off: any movement key keeps you on it)
 @export_range(0.0, 1.0, 0.05) var wallrun_rest := 0.2   ## seconds after leaving a wall before you can run on one again. Less = walls catch you again sooner
-@export var wallrun_new_wall := false   ## a different wall gives you the full time again (off: the time on all walls adds up until you land)
+@export var wallrun_fresh_run := true   ## every time you get on a wall after being off it (a wall jump, a dash away, a fall), you get the full Wallrun Max Time again, the same wall too. Off: the time on all walls adds up until you land
+@export var wallrun_new_wall := false   ## a different wall gives you the full time again, even straight from one wall onto the next (off, with Full Time Each Wall-Run off too: the time on all walls adds up until you land)
 
 @export_group("Wall kick")
 @export var wall_kick := 7.5   ## how hard jumping off a wall pushes you away from it (m/s)
@@ -48,7 +49,7 @@ var last_wall_normal := Vector3.ZERO   ## the wall this step's probes found (zer
 var _rising: RisingWall   # (the wall beside you goes up: it takes you with it)
 var _carried := 0.0       # (how fast it takes you up now, m/s: on top of how you go up or down the wall yourself)
 var _running := false
-var _time := 0.0   ## on walls since you last stood on the ground
+var _time := 0.0   ## on walls since you last stood on the ground (wallrun_fresh_run: since you last got on one)
 var _cd := 0.0
 var _timed_wall := Vector3.ZERO   ## the wall _time was spent on last (wallrun_new_wall)
 
@@ -100,6 +101,8 @@ func before_move(on_floor: bool, hvel: Vector3) -> Vector3:
 func air(delta: float, hvel: Vector3, wish: Vector3) -> Variant:
 	var wall_n := last_wall_normal
 	var along := hvel - wall_n * hvel.dot(wall_n)
+	if wallrun_fresh_run and wall_n == Vector3.ZERO and not _running:   # (off every wall: the next run starts full; not while you still hang by one whose time ran out)
+		_time = 0.0
 	if wallrun_new_wall and wall_n != Vector3.ZERO and wall_n.dot(_timed_wall) < 0.7:   # (turned 45 degrees or more: another wall)
 		_time = 0.0
 	# (steering can brake you and turn you around: you stay on while you do)

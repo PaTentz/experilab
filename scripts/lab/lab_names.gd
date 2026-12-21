@@ -770,6 +770,7 @@ const NAMES := {
 		"wallrun_max_fall": "Max Fall Speed",
 		"wallrun_let_go": "Press Away To Let Go",
 		"wallrun_rest": "Wall-Run Cooldown",
+		"wallrun_fresh_run": "Full Time Each Wall-Run",
 		"wallrun_new_wall": "New Wall Resets Time",
 		"wall_kick": "Wall Jump Push",
 		"wall_jump_up": "Wall Jump Height",

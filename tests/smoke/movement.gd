@@ -1625,10 +1625,26 @@ func _wallrun_settings_checks(p) -> void:
 	var same := func() -> void:
 		w._time = 99.0
 		w._timed_wall = Vector3.LEFT
-	var spent: Array = await go.call({}, 0.0, 20, [], other)
-	var fresh: Array = await go.call({"wallrun_new_wall": true}, 0.0, 20, [], other)
-	var fresh_same: Array = await go.call({"wallrun_new_wall": true}, 0.0, 20, [], same)
+	var spent: Array = await go.call({"wallrun_fresh_run": false}, 0.0, 20, [], other)
+	var fresh: Array = await go.call({"wallrun_fresh_run": false, "wallrun_new_wall": true}, 0.0, 20, [], other)
+	var fresh_same: Array = await go.call({"wallrun_fresh_run": false, "wallrun_new_wall": true}, 0.0, 20, [], same)
 	_check("wall-run settings: wallrun_new_wall gives a different wall the full time again (not the same one)", ran.call(spent) < 7 and ran.call(fresh) > 15 and ran.call(fresh_same) < 7, [ran.call(spent), ran.call(fresh), ran.call(fresh_same)])
+	# Your wall time runs out on the wall; you jump off and come back to the same wall in the air (the user: "IF I FUCKING
+	# JUMP OFF AND I M IN THE AIR AND GO BACK TO THE WALL I CAN STILL FUCKING WALL RUN"). Full Time Each Wall-Run (on):
+	# it takes you again with the full time; it doesn't while you still hang by it. Off: it adds up till you land.
+	var off_and_back := [[10, "press", "move_left"], [10, "press", "jump"], [12, "release", "jump"], [34, "release", "move_left"], [34, "press", "move_right"]]
+	var used_up := func() -> void:   # (and 10 m higher, so there is time to come back before the floor)
+		w._time = 99.0
+		p.global_position.y += 10.0
+	var came_back: Array = await go.call({}, 0.0, 120, off_and_back, used_up)
+	var came_back_old: Array = await go.call({"wallrun_fresh_run": false}, 0.0, 120, off_and_back, used_up)
+	var hung := func(rows: Array) -> int: return rows.slice(7, 10).filter(func(r: Array) -> bool: return r[14] == 1).size()
+	var left := func(rows: Array) -> bool: return rows.slice(12, 34).any(func(r: Array) -> bool: return absf(r[0] - rows[9][0]) > 1.0)
+	var again := func(rows: Array) -> int: return rows.slice(36).filter(func(r: Array) -> bool: return r[14] == 1).size()
+	var touched := func(rows: Array) -> bool: return rows.slice(36).any(func(r: Array) -> bool: return r[0] > rows[9][0] - 0.3)
+	_check("wall-run: your time runs out, you jump off and come back to the same wall in the air: it runs you again with the full time (not while you hang by it; off: it adds up till you land)",
+		hung.call(came_back) == 0 and left.call(came_back) and again.call(came_back) > 30 and touched.call(came_back_old) and again.call(came_back_old) == 0,
+		[hung.call(came_back), left.call(came_back), again.call(came_back), touched.call(came_back_old), again.call(came_back_old)])
 	# Steering: your keys along the wall, and forward + a look up or down.
 	var look := func(deg: float) -> Callable: return func() -> void: p.head.rotation.x = deg_to_rad(deg)
 	var run: float = p.run_speed
