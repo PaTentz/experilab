@@ -376,7 +376,8 @@ func _fist_parry_checks(player) -> void:
 	var got := {}
 	var heals_were := [player.healing.parry_heals, player.healing.hard_damage]
 	for c: Array in [["met", 0.0, false, true], ["early", 0.15, false, true], ["late", -0.07, false, true], ["too late", -0.3, false, true],
-			["away", 0.15, true, true], ["off", 0.15, false, false], ["late, no parry heals", -0.07, false, true]]:
+			["away", 0.15, true, true], ["off", 0.15, false, false], ["late, no parry heals", -0.07, false, true],
+			["can't parry: met", 0.0, false, true], ["can't parry: early", 0.15, false, true], ["can't parry: late", -0.07, false, true]]:
 		player.healing.parry_heals = c[0] != "late, no parry heals"
 		player.healing.hard_damage = c[0] == "late, no parry heals"   # (and nothing left of the hit)
 		player.healing.clear()
@@ -386,7 +387,8 @@ func _fist_parry_checks(player) -> void:
 		me._active = 0.0
 		me._late_by = null
 		me.parry_attacks = c[3]
-		me.reach = 2.6 if c[0] == "met" else 0.5   # (the others: the sweep itself mustn't meet it, only the window)
+		me.can_parry = not String(c[0]).begins_with("can't")   # (Punch Can Parry off: nothing else changes)
+		me.reach = 2.6 if String(c[0]).ends_with("met") else 0.5   # (the others: the sweep itself mustn't meet it, only the window)
 		var f = await _hasp_at(player, at, 8.0, {"max_health": 50.0})   # (a parry does 2: it mustn't die of it)
 		player.rotation.y = PI if c[2] else 0.0
 		player.head.rotation.x = 0.0
@@ -399,7 +401,7 @@ func _fist_parry_checks(player) -> void:
 		f.force_move(&"leap")
 		await _until(func() -> bool: return not f._leap.is_empty(), 90)
 		if c[1] >= 0.0:   # (pressed before it gets here)
-			var near: float = 3.2 if c[0] == "met" else 4.2
+			var near: float = 3.2 if String(c[0]).ends_with("met") else 4.2
 			await _until(func() -> bool: return f.global_position.distance_to(player.global_position) < near, 60)
 			me.punch()
 		else:
@@ -421,13 +423,14 @@ func _fist_parry_checks(player) -> void:
 			await physics_frame
 		await _hitstop_over()
 		got[c[0]] = [parries[0], snappedf(player.max_health - player.health, 1.0), downs.duplicate(), snappedf(froze, 0.01), flashed > 0.1,
-			f.global_position.z < player.global_position.z - 2.5, panes]
+			f.global_position.z < player.global_position.z - 2.5, panes, load("res://scripts/kit/fighter.gd").parry_lead]
 		for g in _glass():
 			g.free()
 		player.hurt.disconnect(on_hurt)
 		await _crowd_free([f])
 	me.parry_attacks = true
 	me.reach = 2.6
+	me.can_parry = true
 	player.healing.parry_heals = heals_were[0]
 	player.healing.hard_damage = heals_were[1]
 	for how: String in ["met", "early", "late", "late, no parry heals"]:
@@ -435,6 +438,10 @@ func _fist_parry_checks(player) -> void:
 			got[how][0] == 1 and got[how][1] == 0.0 and got[how][2] == [2.0] and got[how][3] >= 0.14 and got[how][4] and got[how][5] and got[how][6] == 1, got[how])
 	_check("fist parry: far too late, looking away or switched off, the leap hits you for 25, it isn't down, no cracked air",
 		["too late", "away", "off"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][1] == 25.0 and got[k][2] == [] and got[k][6] == 0), got)
+	# (Met in mid-leap, the punch still lands as a plain hit: a hit on its body knocks a leaping hasp down, as any of your hits does. Not a parry.)
+	_check("Punch Can Parry off: met, early or late, the punch parries nothing (no parry, no freeze, no cracked air); early or late the leap hits you for 25; the glint's timing stays (Parry Time)",
+		["can't parry: met", "can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][3] < 0.05 and got[k][6] == 0 and got[k][7] == got["met"][7] and got[k][7] > 0.0)
+		and ["can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][1] == 25.0 and got[k][2] == []), got)
 
 	# The cracked air: it runs out and hangs while the game is frozen, falls after, and is gone; facing a
 	# wall it's in front of it, smaller by the same share; switched off there's none.

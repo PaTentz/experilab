@@ -137,9 +137,9 @@ func _basics_moves(player, _hud) -> void:
 			player.melee.punch()
 			break
 	_check("parry", parries[0] == 1 and proj.is_parried and proj.parried_by == player, [parries[0], proj.parried_by])
-	# Parry Enemy Shots off: the same punch goes through the shot: not sent back, it flies on at you. (A real enemy shot, KitShot, then hurts as always.)
+	# Punch Can Parry off: the same punch goes through the shot: not sent back, it flies on at you. (A real enemy shot, KitShot, then hurts as always.)
 	await _hitstop_over()
-	player.melee.parry_shots = false
+	player.melee.can_parry = false
 	player.melee._cd = 0.0
 	var through = load("res://scripts/combat/projectile.gd").new()
 	through.velocity = Vector3(0, 0, 14)
@@ -156,9 +156,9 @@ func _basics_moves(player, _hud) -> void:
 			player.melee.punch()
 			punched_it = true
 	player.melee.parried.disconnect(count_none)
-	player.melee.parry_shots = true
+	player.melee.can_parry = true
 	var flies_on: bool = is_instance_valid(through) and not through.is_parried and through.velocity.z > 13.0 and through.global_position.z > player.global_position.z + 3.0
-	_check("Parry Enemy Shots off: a punch at a shot doesn't send it back, it flies on past you", punched_it and no_parries[0] == 0 and flies_on,
+	_check("Punch Can Parry off: a punch at a shot doesn't send it back, it flies on past you", punched_it and no_parries[0] == 0 and flies_on,
 		[punched_it, no_parries[0], through.velocity if is_instance_valid(through) else "gone"])
 	if is_instance_valid(through):
 		through.queue_free()

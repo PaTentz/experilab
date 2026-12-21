@@ -23,8 +23,8 @@ signal ripped         ## your hand ripped into an enemy your parry opened
 @export_range(0.0, 30.0, 0.5) var punch_push := 7.0   ## how hard a punch shoves what it hits (m/s), less the heavier it is. 0 = it stays where it was
 
 @export_group("Parry")
+@export var can_parry := true   ## your punch can parry at all: blows, cuts and shots. Off: it never parries anything, it only hits. Nothing else changes (the glint and your sword's guard stay as they are)
 @export var parry_attacks := true   ## punching an enemy as it strikes (a leap, a kick) parries it: no damage, it's thrown back and lies open. Off: only its shots can be parried
-@export var parry_shots := true   ## punching a shot coming at you (a bullet, a cut flying off a blade) sends it back. Off: your punch goes straight through shots and they hit you
 @export_range(0.0, 0.6, 0.01) var parry_window := 0.2   ## how long after you press a blow that reaches you still counts as parried, in seconds; also how long before an enemy's blow falls your punch already meets it, and when it glints. More = easier
 @export_range(0.0, 0.3, 0.01) var parry_late := 0.1   ## press this many seconds too late (it just hit you) and it still counts: you get the health back. 0 = too late is too late
 @export_range(0.0, 40.0, 0.5) var parry_push := 16.0   ## how hard a parried enemy is thrown back (m/s), less the heavier it is
@@ -227,7 +227,7 @@ func punch() -> void:
 	_hit_this_punch.clear()
 	player.fight_feel.threw_punch()
 	punched.emit()
-	if _late_by != null and is_instance_valid(_late_by) and Fx.now() - _late_at <= parry_late and parry_attacks and _faces(_late_by):
+	if _late_by != null and is_instance_valid(_late_by) and Fx.now() - _late_at <= parry_late and can_parry and parry_attacks and _faces(_late_by):
 		player.healing.undo(_late_lost)   # (a moment late: what it took comes back)
 		_hit_this_punch.append(_late_by)
 		_late_by.rally.goes_on(_late_by)
@@ -238,7 +238,7 @@ func punch() -> void:
 
 ## A blow (`hit`) is about to land on you: your punch parries it? Then it does nothing to you.
 func parries(hit: HitInfo) -> bool:
-	if not enabled or not parry_attacks or since_punch > parry_window or not _parryable(hit) or not _faces(hit.by as Fighter):
+	if not enabled or not can_parry or not parry_attacks or since_punch > parry_window or not _parryable(hit) or not _faces(hit.by as Fighter):
 		return false
 	var f := hit.by as Fighter
 	_hit_this_punch.append(f)
@@ -263,7 +263,7 @@ func _parryable(hit: HitInfo) -> bool:
 
 ## A cut off an enemy's blade from further away reaches you: a punch thrown within parry_window sends it back (KitShot asks).
 func sends_back(shot: KitShot) -> bool:
-	if not enabled or not parry_attacks or not parry_shots or since_punch > parry_window or not shot.parryable() or not shot.shooter is Fighter or not _faces(shot.shooter as Fighter):
+	if not enabled or not can_parry or not parry_attacks or since_punch > parry_window or not shot.parryable() or not shot.shooter is Fighter or not _faces(shot.shooter as Fighter):
 		return false
 	since_punch = 99.0   # (one punch, one parry)
 	var fwd := -player.camera.global_basis.z
@@ -329,8 +329,8 @@ func _sweep() -> void:
 	# Parry projectiles
 	var count := 0
 	for proj in Projectile.hostile(get_tree(), eye, parry_reach):
-		if not parry_shots:
-			break   # (Parry Enemy Shots off: the punch goes through them)
+		if not can_parry:
+			break   # (Punch Can Parry off: the punch goes through them)
 		if not proj.parryable():
 			continue
 		var to := proj.nearest(eye) - eye
@@ -360,7 +360,7 @@ func _sweep() -> void:
 			if rip and t is Fighter and Fx.now() <= (t as Fighter).rip_until and not (t as Fighter).health.is_dead:   # (your parry opened it)
 				_rip(t as Fighter)
 				continue
-			if parry_attacks and t is Fighter and (t as Fighter).parry_now() > 0.0:   # (it's striking: the punch meets it)
+			if can_parry and parry_attacks and t is Fighter and (t as Fighter).parry_now() > 0.0:   # (it's striking: the punch meets it)
 				_parry_blow(t as Fighter, (t as Fighter).parry_now(), "met")
 				continue
 			var dmg := damage
@@ -472,10 +472,14 @@ func _init() -> void:
 	lab_tab = "Weapons"
 
 
-## Settings only for sending shots back: shown while Parry Enemy Shots is on.
+## The punch's own parry settings: shown while Punch Can Parry is on. (Parry Time and the
+## glint stay: they also time the white glint everyone sees.)
 func lab_needs() -> Dictionary:
-	var shots := {parry_shots = [true]}
-	return {"parry_reach": shots, "parry_speed_mult": shots, "parry_aim_assist": shots}
+	var out := {}
+	for p: String in ["parry_attacks", "parry_late", "parry_push", "parry_reach", "parry_speed_mult", "parry_damage_mult",
+			"parry_aim_assist", "parry_heal", "parry_opens"]:
+		out[p] = {can_parry = [true]}
+	return out
 
 
 ## Its own counters in the run recording (Telemetry calls this on your own player only).
