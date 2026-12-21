@@ -1663,3 +1663,12 @@ His moves and settings are one set for both phases; the second boss and its copi
 **User:** "No" (to: use this phase 3 instead). **Out: the dead one's body counting in phase 3.** They didn't say why. Phase 3 is open; asked if the simple one stays (the one left alone, never waits, a parry opens it).
 **User:** "Something else" (to: keep the simple phase 3, the one left alone). **Out: the one left with only its own moves.**
 **Claude's new phase 3 (nothing agreed):** the one left takes the other's weapon and fights with both: all eight moves you already know, now from one body, slow heavy blows and quick stabs mixed. As in phase 2: parry the first, the second follows at once, parry that too and it's open; no lining up. No health or power back. He pushes her bone spike onto his stump; she lifts his clapper, and his dead hand on her wrist closes round the handle and helps her. The small grave stays. Worst: two versions to make (each needs the other's moves), and in Dark Souls Ornstein and Smough's last one also takes something of the dead one's (its power).
+**User:** "Yes, this one". **Decided: THE VOW's phase 3: one dies, the one left takes the other's weapon and fights with both.**
+
+### THE VOW in one place (2026-12-22)
+**Agreed by the user:** it's the next boss being worked out; two health bars; one of them can die first; phase 3 as above.
+**Claude's, shown and not objected to:** a bride and groom cut apart at the altar, his hand still on her wrist, she taller than him. They keep you between them. Dash past one, turn, parry: the blow goes through both, both open, one deep cut each. A parry out of line only knocks one back. They learn who you dash past (twice in a row).
+Eight moves in four shared strings (above). White / red as everywhere. 90 health each. 1 chapel. 2 crypt, after 60 damage to the two together: the second strikes right after the first, parry both. 3 the grave (14 m), when one dies: the one left drags the body down there, takes the weapon; parry both blows, no lining up. End: the last one crawls to the other and lies down.
+**Out:** one shared bar, wounds showing on both, dying only together, the body on the floor counting in phase 3, the one left with only its own moves, the dance, the pillars stopping the blow.
+**Open:** how they look (bodies to be shown first), every number, where you start again after dying (as for THE BLADE).
+**First test, when the user says build it:** two plain bodies in a plain room, his swing, her stab, the parry through both, two bars.
