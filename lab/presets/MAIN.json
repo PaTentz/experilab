@@ -134,7 +134,9 @@
     "dash_exit_speed": 10.0000001490116,
     "dash_keep": 0.0,
     "dash_speed": 60.0000008940696,
-    "dash_time": 0.150000007124618
+    "dash_time": 0.150000007124618,
+    "dodge_like_parry": false,
+    "perfect_dodge_window": 0.150000007124618
   },
   "Double jump": {
     "double_jump": false
@@ -144,9 +146,11 @@
     "pop_opacity": 0.100000001490116
   },
   "Fight UI": {
+    "bar_at_top": true,
     "small_bar_fade_in": 0.100000001490116,
     "small_bar_fade_out": 0.400000005960465,
-    "small_bar_opacity": 0.300000004470349
+    "small_bar_opacity": 0.300000004470349,
+    "small_bars": false
   },
   "Fight feel": {
     "punch_jolt": 1.30000001937151
@@ -172,12 +176,14 @@
   "Grapple": {
     "aim_assist_deg": 7.99999982118606,
     "arrive_keep": 0.0,
+    "catch_cue": false,
     "enemy_arrive_keep": 0.00999999977648258,
     "enemy_release_distance": 0.979999978095293,
+    "grapple_range": 50.000000745058,
     "gravity_scale": 0.0,
     "hold_to_hang": false,
     "hook_speed": 180.0,
-    "min_range": 2.00000002980232,
+    "min_range": 2.5000000372529,
     "press_buffer": 0.299999993294477,
     "pull_accel": 150.000002235174,
     "release_distance": 3.99999991059303,
@@ -256,14 +262,22 @@
     "ring_opacity": 0.500000007450581,
     "ring_radius": 10.0000001490116,
     "ring_thickness": 2.0,
+    "small_cross_size": 2.0,
+    "small_cross_thickness": 0.75,
+    "speed_lines_clear_center": 0.449999989941716,
     "speed_lines_color": "#ffffffc8",
-    "speed_lines_slide": 3.00000004470348,
-    "speed_lines_thickness": 3.00000004470349
+    "speed_lines_count": 40.0,
+    "speed_lines_fade": 0.50000000745058,
+    "speed_lines_from": 12.0000001788139,
+    "speed_lines_full": 60.0000008940696,
+    "speed_lines_strength": 1.19999997317791,
+    "speed_lines_thickness": 3.50000005215407
   },
   "HUD colors": {
-    "health": "#ff3100ff",
+    "health": "#ca3500ff",
     "health_hurt": "#fd1f00ff",
-    "move": "#00f3f4ff"
+    "move": "#00f3f4ff",
+    "panel": "#06040300"
   },
   "Hammer": {
     "in_loadout": false
@@ -273,6 +287,9 @@
   },
   "Hasp: kill sparks": {
     "count": 449.0
+  },
+  "Hatchling: sword kill": {
+    "slide_speed": 2.10000003129244
   },
   "Headsman: sword kill": {
     "slide_speed": 2.10000003129244
@@ -297,6 +314,11 @@
     "mantle_nod_deg": 1.99999995529652,
     "mantle_rest": 0.200000002980232,
     "mantle_time": 0.120000005699694
+  },
+  "Melee": {
+    "glint": false,
+    "parry_attacks": false,
+    "parry_window": 0.149999996647239
   },
   "Mine explosion": {
     "explosion_core_size": 0.450000006705523,
@@ -354,6 +376,7 @@
   "Player": {
     "air_brake": 500.0,
     "air_steer": 500.0,
+    "air_wish_cap": 9.99999977648258,
     "attack_float_fall": 1.0,
     "attack_float_time": 0.100000001490116,
     "bhop_grace": 0.480000022798776,
@@ -364,7 +387,6 @@
     "ground_decel": 480.000007152557,
     "jump_height": 4.99999989196658,
     "jump_rise_time": 0.399999992921948,
-    "mouse_sensitivity": 0.00289999992673984,
     "overspeed_decel": 144.000002145767,
     "run_speed": 9.99999977648258
   },
@@ -389,8 +411,8 @@
     "width": 10.0000001490116
   },
   "Slide": {
-    "slide_boost": 14.9999996647239,
-    "slide_boost_cooldown": 0.500000023748725,
+    "slide_boost": 14.9899996649474,
+    "slide_boost_cooldown": 0.100000004749745,
     "slide_friction": 0.0,
     "slide_jump_bonus": 5.99999986588955,
     "slide_steer": 0.0
@@ -410,6 +432,18 @@
   "Sword": {
     "body_dip": 0.0999999977648258,
     "breathing": 2.99999993294477,
+    "crosshair": 2.0,
+    "curves": true,
+    "curves_always": false,
+    "curves_distance": 14.0,
+    "curves_empty_color": "#ffffff00",
+    "curves_fade_after": 1.50000002235174,
+    "curves_fade_in": 0.150000002235174,
+    "curves_fill": true,
+    "curves_length": 60.0,
+    "curves_opacity": 0.80000001192093,
+    "curves_thicker": 0.0,
+    "curves_thickness": 3.0000000372529,
     "cut1_line": 16.0,
     "cut2_line": 8.0,
     "cut_arc": 239.999995976686,
@@ -418,9 +452,12 @@
     "finisher_arc": 239.999995976686,
     "finisher_line": 2.0,
     "follow_through": 0.399999991059303,
+    "guard_perfect_window": 0.150000007124618,
+    "guard_rearm": 0.20000000949949,
     "hand_move": 0.999999977648258,
     "hand_sweep": 0.599999990314245,
     "plunge_keep": 0.100000001490116,
+    "plunge_pitch": 34.98999944143,
     "speed_curve": 0.999999977648258,
     "speed_swing": 4.99999988824129,
     "step_bob": 2.99999993294477,
