@@ -1680,6 +1680,33 @@ func _air_turn_checks(p) -> void:
 	p.air_turn = 180.0
 	_check("air turning: looking 90 degrees aside with forward held bends your flight there at full speed, at air_turn's pace (0: you keep flying on)",
 		left[44][3] < -19.9 and absf(left[44][5]) < 0.5 and slowest.call(left) > 19.9 and mid > 35.0 and mid < 70.0 and off[44][5] < -19.0, [left[44][3], left[44][5], slowest.call(left), mid, off[44][5]])
+	# One rule at every speed: just under and just over Air Move Speed, A turns you a quarter round
+	# in the same time (no line where it changes); slower, it turns faster, in step; it keeps the speed.
+	var quarter := func(spd: float) -> Array:
+		_put(p, spot + Vector3(0, 300, 0))
+		p.rotation.y = 0.0
+		await physics_frame
+		p.velocity = Vector3(0, 0, -spd)
+		Input.action_press("move_left")
+		var ticks := -1
+		var low := 999.0
+		for i in 60:
+			await physics_frame
+			var h := Vector2(p.velocity.x, p.velocity.z)
+			low = minf(low, h.length())
+			if ticks < 0 and h.length() > 0.1 and rad_to_deg(atan2(-h.x, -h.y)) >= 89.0:
+				ticks = i + 1
+		Input.action_release("move_left")
+		return [ticks, snappedf(low, 0.01)]
+	var keep_cap: float = p.air_wish_cap
+	p.air_turn = 180.0
+	p.air_wish_cap = 10.0
+	var under: Array = await quarter.call(9.9)
+	var over: Array = await quarter.call(10.1)
+	var half: Array = await quarter.call(5.0)
+	p.air_wish_cap = keep_cap
+	_check("air steering: no line where it changes: at 9.9 and 10.1 m/s (Air Move Speed 10) A turns you a quarter round in the same time, keeping the speed; at 5 m/s about twice as fast",
+		under[0] > 0 and absf(under[0] - over[0]) <= 1 and under[1] >= 9.89 and over[1] >= 10.09 and half[0] > 0 and half[0] <= over[0] * 0.6, [under, over, half])
 	var wide: Array = await fly.call(110.0, 50)
 	var behind: Array = await fly.call(170.0, 12)
 	p.air_turn_angle = 180.0
