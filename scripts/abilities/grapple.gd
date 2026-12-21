@@ -74,7 +74,7 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_group("Look")
 @export var chain_hook := true           ## on: a launcher comes up at the bottom left and shoots a steel claw on an iron chain. Off: the old yellow rope and orange ball. Only the look
 @export_range(0.2, 3.0, 0.05) var chain_size := 1.0      ## how thick the chain is. 1 = normal, 2 = twice as thick
-@export_range(0.2, 3.0, 0.05) var claw_size := 1.0       ## how big the claw is. 1 = nearly 2 metres long. More = easier to see from far, and more in your face when you arrive
+@export_range(0.2, 3.0, 0.05) var claw_size := 0.5       ## how big the claw is. 0.5 = about 1 metre long, 1 = nearly 2 metres. More = easier to see from far, and more in your face when you arrive
 @export_range(0.0, 2.0, 0.05) var launcher_size := 1.0   ## how big the launcher in your left hand is. 0 = no launcher on screen, the chain starts there anyway
 @export_range(0.0, 1.0, 0.05) var launcher_smoke := 1.0  ## how much smoke and sparks come off the launcher while it pulls you. 0 = none
 
