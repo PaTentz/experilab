@@ -1627,3 +1627,18 @@ His moves and settings are one set for both phases; the second boss and its copi
 - THE HOST: both hands instead of one / it straightens up, so its body is a wall you run on.
 - THE RELENTLESS: runs faster while it's open / turns straight round and comes again, two passes in a row.
 - THE MARTYR: a chain is gone, so she swings / the hands climb, less and less wall to run on.
+
+### THE VOW (talk, 2026-12-22)
+**User:** "ok lets push the vow". **THE VOW is the one being worked out first.** Nothing is built.
+**Claude's push (nothing agreed):**
+- **Lining them up is one move of yours:** they stand on both sides of you, so dash past either one, turn round, and they're in line. Then parry the near one: the blow goes through him into her (or the other way round) and both are open. Past him: a slow, easy parry, but she has time to get round you again. Past her: they stay in line, but her stab is quick.
+- After about a second the far one is behind you again. Run away and one goes with you while the other cuts you off.
+- **Spam loses by itself:** cut the one in front without having opened them and the other stabs you in the back. No guard of their own needed.
+- **Fair from behind:** never two blows at the same moment, the one behind winds up longer, and the ring shows it as for everybody.
+- **Both open:** each can take one deep cut. The first is safe, going for the second is greedy.
+- **Look:** they were cut apart at the altar while holding hands. His hand still holds her wrist; his left arm is a stump. She is taller than him (3.6 m to 3.2), so you see her veil over his shoulder when they're in line. **End:** they crawl to each other and she gives him his hand back.
+- **Moves, seven:** his side swing (white), late overhead (white), the bell clapper round on its chain (red, jump it); her long stab (white), two quick cuts (white), the same stab with her whole body behind it (red); together the rush from both sides (red).
+- **Out:** the dance, the pillars, "she leads if you parry him a lot", the grab with both arms (he has one).
+- **Phases:** 1 a long chapel. 2 the crypt: parry the first and the second strikes at once past him; parry that too and they open. 3 the grave, 14 m: the same, but a dash is nearly a wall.
+- **Worst thing:** turning round all the time could be tiring. That's what the first test must show: two plain bodies, his swing, her stab, the parry through both.
+**Checked in the code:** no fighter shares its health with another yet, and the boss bar shows one fighter: both have to be made.
