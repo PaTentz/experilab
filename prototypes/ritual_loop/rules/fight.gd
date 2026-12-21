@@ -98,6 +98,7 @@ var armour := 0
 var fine := 0
 var hides := false
 var order := false
+var lesson := false            # a new player's first fight (E.LESSON): the teacher walks you through it
 var two := false               # two bodies: e_hp is the right one, e2_hp the left
 var e2_hp := 0
 var foe := -1                  # Ouroboros' own flame: the slot it's on
@@ -300,6 +301,20 @@ func _shuffle_deck() -> void:
 					deck[j] = x
 					break
 		before = _is_ring(deck[i][0])
+
+
+## A new player's first fight: the moves come in a fixed order (E.LESSON) and it has less health.
+func make_lesson() -> void:
+	lesson = true
+	order = true
+	full_deck = E.LESSON.duplicate(true)
+	e_max = E.LESSON_HP
+	e_hp = e_max
+	deck = []
+	queue = []
+	dealt_n = 0
+	for k in 3:
+		_deal()
 
 
 static func _is_ring(kind: int) -> bool:
@@ -1142,7 +1157,7 @@ func steal_target(k: int) -> int:
 
 
 # ------------------------------------------------------------------ copies: undo, preview, saving, bots
-const PLAIN := ["shape", "at", "swaps", "fired", "winds", "armour", "fine", "hides", "order", "two", "e2_hp", "foe", "phase", "mute", "mute_t",
+const PLAIN := ["shape", "at", "swaps", "fired", "winds", "armour", "fine", "hides", "order", "lesson", "two", "e2_hp", "foe", "phase", "mute", "mute_t",
 	"m_anger", "m_hit", "m_mine", "m_rite", "m_curse", "m_still", "flame", "dir", "steps", "lap_steps", "laps", "lap_swaps", "lap_hurt", "used", "hp", "hp_max", "shield", "keep",
 	"thorns", "reflect", "echo", "hunger", "last", "fury", "coal", "blooms", "graves", "swapped", "picks", "rites_done", "key",
 	"crowned", "e_hp", "e_max", "e_block", "burn", "hexed", "swell", "boss", "toll", "noon", "drops", "rng", "dealt_n", "hand_max", "biggest",
@@ -1173,6 +1188,7 @@ func copy(o) -> void:
 	fine = o.fine
 	hides = o.hides
 	order = o.order
+	lesson = o.lesson
 	two = o.two
 	e2_hp = o.e2_hp
 	foe = o.foe
@@ -1255,7 +1271,8 @@ func save() -> Dictionary:
 func restore(d: Dictionary) -> void:
 	for k: String in PLAIN:
 		var now = get(k)
-		set(k, int(d[k]) if now is int else (bool(d[k]) if now is bool else d[k]))
+		var v = d.get(k, now)               # (a save from before a field existed keeps its default)
+		set(k, int(v) if now is int else (bool(v) if now is bool else v))
 	for k: String in LISTS:
 		var a: Array[int] = []
 		for x in d[k]:

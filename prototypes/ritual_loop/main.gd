@@ -426,7 +426,7 @@ func fight_over() -> void:
 # ------------------------------------------------------------------ nights
 func new_night(ring_i: int, depth: int, seed_ := 0, omen := "", endless := false) -> void:
 	run = NightRun.new()
-	run.first_night = me["nights"] == 0
+	run.first_night = me["nights"] == 0 or not teacher.known("bighit")   # the first-fight lesson, until you have done it (also after RESET LESSONS)
 	me["nights"] += 1
 	me["last_setup"] = [ring_i, depth]
 	if seed_ == 0:

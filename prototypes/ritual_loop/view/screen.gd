@@ -147,7 +147,7 @@ func rite_panel(on: CanvasItem, s, rite: Array, col: Color, fighting: bool) -> v
 		on.draw_rect(r, Pic.FIRE if i < s.lap_steps else Color("3a3234"))
 	if rite[0] == F.RITE_NONE:
 		Pic.say(on, "NONE", box.position + Vector2(5, 27), Pic.GREY.lightened(0.15), 16, 0, true)
-		Pic.para(on, "Put 3 runes of one family side by side.", box.position + Vector2(5, 48), 94, Pic.GREY.lightened(0.3))
+		Pic.para(on, "3 runes of the same colour side by side make one.", box.position + Vector2(5, 48), 94, Pic.GREY.lightened(0.3))
 	else:
 		Pic.say(on, F.RITE_NAMES[rite[0]], box.position + Vector2(5, 27), col, 8, 0, true)
 		Pic.say(on, "of %s" % R.FAMILIES[rite[1]].capitalize() if rite[1] >= 0 else {F.BRAID: "2 taking turns", F.LITANY: "5 families", F.DEVOTION: "only 1 family"}.get(rite[0], ""),

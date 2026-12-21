@@ -81,6 +81,10 @@ const CIRCLE := {
 	3: ["hooks", "moon", "judge", "thrones", "falseyou", "quiet"],
 }
 const FIRST := "wrongnumber"
+## A new player's very first fight (first night, THE CIRCLE): the telephone in a fixed order. Two small moves, then a big hit of 9
+## right when the flame reaches a Strike: put the Shield from your hand there and it blocks all of it. Weaker, so it doesn't drag.
+const LESSON := [[HIT, 2], [GUARD, 3], [HIT, 9], [HIT, 3], [HIT, 4], [HIT, 3], [GUARD, 5], [HIT, 6]]
+const LESSON_HP := 30
 const BOSSES := {1: ["midwife", "clockwork"], 2: ["choirmaster", "ouroboros"], 3: ["thing", "summoner"]}
 
 ## A crowned creature gets 30% more health and one of these shuffled into its deck.

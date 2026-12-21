@@ -86,6 +86,8 @@ func begin(s: int, ring_kind := 0, depth_ := 0, omen_ := "", pool_: Array = [], 
 	var d: Dictionary = N.RINGS[ring_kind]
 	ring = d["ring"].duplicate()
 	hand = d["hand"].duplicate()
+	if first_night and ring_kind == 0:
+		hand = [9, 25]             # the first fight's lesson needs a Shield in your hand
 	hp_max = d["hp"] - (8 if depth >= 5 else 0)
 	hp = hp_max
 	circle = 1
@@ -235,6 +237,8 @@ func _start_fight(key: String, crown: int) -> void:
 	if debt_used:
 		ch.erase("secondwind")
 	fight.start(key, ring, hand, hp, hp_max, rnd(BEAST, 0x3fffffff), crown, ch, strength(E.T[key].get("boss", false)), shape(), mods(), old_ring)
+	if first_night and stats["fights"] == 0 and key == E.FIRST and ring_i == 0 and crown < 0 and 9 in hand:
+		fight.make_lesson()
 	lap_log = []
 	state = "fight"
 

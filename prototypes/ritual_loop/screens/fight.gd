@@ -184,6 +184,7 @@ func take_back() -> void:
 	held = -1
 	g.play("down")
 	fresh()
+	_teach()
 
 
 func step() -> void:
@@ -193,6 +194,11 @@ func step() -> void:
 		_finish()
 		if over:
 			return
+	var wait: String = g.teacher.waits(self)
+	if wait != "":
+		g.play("no")
+		g.note(wait)
+		return
 	held = -1
 	look = null
 	undo = []

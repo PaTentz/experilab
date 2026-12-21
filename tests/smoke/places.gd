@@ -1634,6 +1634,32 @@ func _ritual_machine_checks(cab, me) -> void:
 		await _press(KEY_SPACE)
 		var stepped: bool = await _until(func(): return g.screen.f.steps == steps + 1 and not g.screen.busy, 600)
 		_check("ritual loop machine: SPACE is a step: the rune goes off and the creature moves", stepped, [steps, g.screen.f.steps])
+		# A new player's first fight waits until you've put the shield on the rune the big hit comes on (its lesson).
+		var R = load("res://prototypes/ritual_loop/data/runes.gd")
+		var T = load("res://prototypes/ritual_loop/view/table.gd")
+		var f = g.screen.f
+		var lesson: bool = f.lesson
+		await _press(KEY_SPACE)
+		await _frames(20)
+		var waits: bool = f.steps == steps + 1
+		var shield := -1
+		for i in f.hand.size():
+			if f.hand[i] < R.CURSE and R.fam(f.hand[i]) == R.WARD:
+				shield = i
+		var big: int = f.where(1)
+		var seen := func(p: Vector2) -> Vector2:   # a spot of its picture, where it's seen on its curved glass (in the machine's screen)
+			var k: Vector2 = cab.viewport.get_visible_rect().size / Vector2(640, 360)
+			var at: Vector2 = p * k
+			for i in 12:
+				at += (p - g._to_picture(at)) * k
+			return at
+		if shield >= 0:
+			await _pull_machine(cab, seen.call(T.hand_at(shield, f.hand.size())), seen.call(T.places(f.shape, f.ring.size())[big]))
+		var placed: bool = f.ring[big] < R.CURSE and R.fam(f.ring[big]) == R.WARD
+		await _press(KEY_SPACE)
+		var went_on: bool = await _until(func(): return f.steps == steps + 2 and not g.screen.busy, 600)
+		_check("ritual loop machine: its first fight waits for the shield; dragged with the mouse onto the rune the big hit comes on (through its curved glass), the fight goes on",
+			lesson and waits and shield >= 0 and placed and went_on, [lesson, waits, shield, placed, went_on, f.steps])
 	await _press(KEY_ESCAPE)
 	await _frames(2)
 	var menu: bool = g.over != null and g._menu.visible and cab.playing
