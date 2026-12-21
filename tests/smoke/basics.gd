@@ -137,6 +137,31 @@ func _basics_moves(player, _hud) -> void:
 			player.melee.punch()
 			break
 	_check("parry", parries[0] == 1 and proj.is_parried and proj.parried_by == player, [parries[0], proj.parried_by])
+	# Parry Enemy Shots off: the same punch goes through the shot: not sent back, it flies on at you. (A real enemy shot, KitShot, then hurts as always.)
+	await _hitstop_over()
+	player.melee.parry_shots = false
+	player.melee._cd = 0.0
+	var through = load("res://scripts/combat/projectile.gd").new()
+	through.velocity = Vector3(0, 0, 14)
+	through.damage = 12.0
+	root.add_child(through)
+	through.global_position = Vector3(200, 1.6, -7)
+	var no_parries := [0]
+	var count_none := func(c: int) -> void: no_parries[0] += c
+	player.melee.parried.connect(count_none)
+	var punched_it := false
+	for i in 90:
+		await physics_frame
+		if not punched_it and is_instance_valid(through) and through.global_position.distance_to(player.camera.global_position) < 2.5:
+			player.melee.punch()
+			punched_it = true
+	player.melee.parried.disconnect(count_none)
+	player.melee.parry_shots = true
+	var flies_on: bool = is_instance_valid(through) and not through.is_parried and through.velocity.z > 13.0 and through.global_position.z > player.global_position.z + 3.0
+	_check("Parry Enemy Shots off: a punch at a shot doesn't send it back, it flies on past you", punched_it and no_parries[0] == 0 and flies_on,
+		[punched_it, no_parries[0], through.velocity if is_instance_valid(through) else "gone"])
+	if is_instance_valid(through):
+		through.queue_free()
 	var players = load("res://scripts/player/players.gd")   # loaded, not named (see top)
 	_check("players: the one player is the local one, the nearest from anywhere, and the only one in all()", players.local() == player \
 		and players.nearest(Vector3(999, 0, -999)) == player and players.all() == [player])

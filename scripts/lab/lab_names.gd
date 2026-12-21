@@ -804,6 +804,7 @@ const NAMES := {
 		"cooldown": "Punch Cooldown",
 		"punch_push": "Punch Knockback",
 		"parry_attacks": "Parry Enemy Attacks",
+		"parry_shots": "Parry Enemy Shots",
 		"parry_window": "Parry Time",
 		"parry_late": "Late Parry Time",
 		"parry_push": "Parry Knockback",

@@ -24,6 +24,7 @@ signal ripped         ## your hand ripped into an enemy your parry opened
 
 @export_group("Parry")
 @export var parry_attacks := true   ## punching an enemy as it strikes (a leap, a kick) parries it: no damage, it's thrown back and lies open. Off: only its shots can be parried
+@export var parry_shots := true   ## punching a shot coming at you (a bullet, a cut flying off a blade) sends it back. Off: your punch goes straight through shots and they hit you
 @export_range(0.0, 0.6, 0.01) var parry_window := 0.2   ## how long after you press a blow that reaches you still counts as parried, in seconds; also how long before an enemy's blow falls your punch already meets it, and when it glints. More = easier
 @export_range(0.0, 0.3, 0.01) var parry_late := 0.1   ## press this many seconds too late (it just hit you) and it still counts: you get the health back. 0 = too late is too late
 @export_range(0.0, 40.0, 0.5) var parry_push := 16.0   ## how hard a parried enemy is thrown back (m/s), less the heavier it is
@@ -262,7 +263,7 @@ func _parryable(hit: HitInfo) -> bool:
 
 ## A cut off an enemy's blade from further away reaches you: a punch thrown within parry_window sends it back (KitShot asks).
 func sends_back(shot: KitShot) -> bool:
-	if not enabled or not parry_attacks or since_punch > parry_window or not shot.parryable() or not shot.shooter is Fighter or not _faces(shot.shooter as Fighter):
+	if not enabled or not parry_attacks or not parry_shots or since_punch > parry_window or not shot.parryable() or not shot.shooter is Fighter or not _faces(shot.shooter as Fighter):
 		return false
 	since_punch = 99.0   # (one punch, one parry)
 	var fwd := -player.camera.global_basis.z
@@ -328,6 +329,8 @@ func _sweep() -> void:
 	# Parry projectiles
 	var count := 0
 	for proj in Projectile.hostile(get_tree(), eye, parry_reach):
+		if not parry_shots:
+			break   # (Parry Enemy Shots off: the punch goes through them)
 		if not proj.parryable():
 			continue
 		var to := proj.nearest(eye) - eye
@@ -467,6 +470,12 @@ func _init() -> void:
 	title = "Punch"
 	lab_section = "Melee"
 	lab_tab = "Weapons"
+
+
+## Settings only for sending shots back: shown while Parry Enemy Shots is on.
+func lab_needs() -> Dictionary:
+	var shots := {parry_shots = [true]}
+	return {"parry_reach": shots, "parry_speed_mult": shots, "parry_aim_assist": shots}
 
 
 ## Its own counters in the run recording (Telemetry calls this on your own player only).
