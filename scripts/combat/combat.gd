@@ -27,6 +27,48 @@ static func hit_capsule(enemy: Node) -> Array:
 	return [base + Vector3.UP * 0.6, base + Vector3.UP * 1.6, DEFAULT_RADIUS]
 
 
+## Every shape your hits can land on, each [segment start, segment end, radius]: its body parts where an enemy has them
+## (FighterDef.hits_on_parts), otherwise its one capsule.
+static func hit_capsules(enemy: Node) -> Array:
+	if enemy.has_method("get_hit_capsules"):
+		return enemy.call("get_hit_capsules")
+	return [hit_capsule(enemy)]
+
+
+## A shot that finds this flies on through it: the standing shape of an enemy whose hits land on its body parts (only
+## they take shots; you still bump into it).
+static func shots_pass(collider: Object) -> bool:
+	return collider is Fighter and (collider as Fighter).hit_on_parts()
+
+
+## A body part's shape as [segment start, segment end, radius], grow metres bigger all round: a box becomes the capsule
+## along its longest side that holds it, a sphere a ball.
+static func shape_capsule(cs: CollisionShape3D, grow := 0.0) -> Array:
+	var xf := cs.global_transform
+	var s := cs.shape
+	var c := xf.origin
+	if s is SphereShape3D:
+		return [c, c, (s as SphereShape3D).radius * xf.basis.get_scale().x + grow]
+	var half := Vector3.ZERO
+	if s is BoxShape3D:
+		half = (s as BoxShape3D).size * 0.5
+	elif s is CapsuleShape3D:
+		half = Vector3((s as CapsuleShape3D).radius, (s as CapsuleShape3D).height * 0.5, (s as CapsuleShape3D).radius)
+	elif s is CylinderShape3D:
+		half = Vector3((s as CylinderShape3D).radius, (s as CylinderShape3D).height * 0.5, (s as CylinderShape3D).radius)
+	else:
+		return [c, c, 0.3 + grow]
+	var axes := [xf.basis.x * half.x, xf.basis.y * half.y, xf.basis.z * half.z]
+	var lengths: Array = axes.map(func(v: Vector3) -> float: return v.length())
+	var k: int = lengths.find(lengths.max())
+	var r := 0.0
+	for i in 3:
+		if i != k:
+			r = maxf(r, lengths[i])
+	var along: Vector3 = (axes[k] as Vector3).normalized() * maxf(float(lengths[k]) - r, 0.0)
+	return [c - along, c + along, r + grow]
+
+
 static func center(enemy: Node) -> Vector3:
 	var c := hit_capsule(enemy)
 	return (c[0] + c[1]) * 0.5
@@ -74,10 +116,17 @@ static func can_hurt(enemy: Node) -> bool:
 	return Run.current == null or not Run.current.in_countdown()   # (no group search: every hit of yours asks)
 
 
-## Closest point on the enemy's body to a point (for punches, explosions).
+## Closest point on the enemy's body to a point (for punches, explosions): on the middle line of the shape of it that's nearest.
 static func closest_point(enemy: Node, to: Vector3) -> Vector3:
-	var c := hit_capsule(enemy)
-	return Geometry3D.get_closest_point_to_segment(to, c[0], c[1])
+	var best := INF
+	var out := Vector3.ZERO
+	for c: Array in hit_capsules(enemy):
+		var p := Geometry3D.get_closest_point_to_segment(to, c[0], c[1])
+		var d := p.distance_to(to) - float(c[2])
+		if d < best:
+			best = d
+			out = p
+	return out
 
 
 ## Can a hit from `from` (a blast, a slam, a cut, a punch) reach `t`, or is the level in the way
@@ -116,8 +165,10 @@ static func level_between(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vecto
 
 ## Distance from a point to the enemy's surface (negative = inside).
 static func surface_distance(enemy: Node, to: Vector3) -> float:
-	var c := hit_capsule(enemy)   # (once: some bodies work theirs out)
-	return Geometry3D.get_closest_point_to_segment(to, c[0], c[1]).distance_to(to) - float(c[2])
+	var best := INF
+	for c: Array in hit_capsules(enemy):   # (once: some bodies work theirs out)
+		best = minf(best, Geometry3D.get_closest_point_to_segment(to, c[0], c[1]).distance_to(to) - float(c[2]))
+	return best
 
 
 # ---------------------------------------------------------------- attack zones

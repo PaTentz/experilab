@@ -58,6 +58,12 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## Hits landing higher than this above its feet (metres) count as head hits: the weapon's
 ## head bonus (a critical). 0 = no head.
 @export var head_height := 1.5
+## Your hits land on its body parts (its BodyParts, on its bones), wherever they are as it moves: what you see is what you hit.
+## Off = they land on one standing shape round it, from its feet up, wherever its body is.
+@export var hits_on_parts := false
+## How much bigger than each body part your sword, fist, slam and dash count it, metres (your shots: exactly on the part).
+## More = easier to hit; 0 = only the body itself.
+@export_range(0.0, 0.5, 0.01) var part_reach := 0.15
 
 ## One hit of yours with any of these tags kills it, whatever its health ("melee", "slam": get up
 ## close and it's over). Empty = only its health counts.
@@ -275,3 +281,8 @@ func lab_leaves_out() -> Array:
 	if not all.any(func(m: MoveDef) -> bool: return m != null and m.at_your_dash != null):
 		out.append("dash_habit_after")
 	return out
+
+
+## The settings that only mean something with a switch on (the Lab shows them only then).
+func lab_needs() -> Dictionary:
+	return {"part_reach": {"hits_on_parts": [true]}}

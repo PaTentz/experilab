@@ -929,6 +929,7 @@ const NAMES := {
 	"fall": {
 		"light_left": "Light Left In The Dark",
 		"scars_of_light": "His Cuts Leave Light",
+		"bodies_in_wall": "Bodies In The Wall",
 		"scars_kept": "Most Scars",
 		"scar_brightness": "Scar Brightness",
 		"light_from_scars": "Light From Scars",
@@ -1030,6 +1031,8 @@ const NAMES := {
 		"stays_behind": "Stay Behind You",
 		"jumps_floors": "Leap To Your Floor Height",
 		"rest_min": "Min Rest Time",
+		"hits_on_parts": "Hits Land On Its Body",
+		"part_reach": "Body Hit Margin",
 		"rest_max": "Max Rest Time",
 		"spread": "Group Spacing",
 		"close_within": "Close Distance",
@@ -1069,7 +1072,6 @@ const NAMES := {
 	"body": {
 		"nerves_drunk": "Nerves In Phase 3",
 		"nerves_colour": "Nerves Colour",
-		"bodies_in_wall": "Bodies In The Wall",
 		"dead_swing": "Dead Body Swing",
 		"stride": "Step Length",
 		"stride_per_speed": "Extra Step Length With Speed",

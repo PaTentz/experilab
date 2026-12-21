@@ -2813,3 +2813,105 @@ func _purple_checks() -> void:
 		and W._line_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT) and W._air_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT), hall)
 	player.invulnerable = false
 	await _mode_back()
+
+
+## Your hits land on the Blade's body (FighterDef.hits_on_parts), wherever it is: in the hall where he stands in his body, and in phase 3
+## where his body hangs off the blade, away from where he stands. A swing at the body hits it; a shot through the empty spot where he stands
+## flies on; a shot at the body hits.
+func _hit_parts_checks() -> void:
+	var C = load("res://scripts/combat/combat.gd")
+	var out := {}
+	for mode: int in [29, 31]:
+		var player = await _switch_mode(mode, 1)
+		await _until(func() -> bool: return get_first_node_in_group("run") != null and get_first_node_in_group("run").fight != null and not get_first_node_in_group("run").fight.all_fighters().is_empty(), 600)
+		await _countdown_over()
+		var ar = get_first_node_in_group("run").fight
+		var f = ar.all_fighters()[0]
+		var rig = f.get_node("Body/Rig")
+		if mode == 31:
+			await _until(func() -> bool: return f.phase == 3 and rig.hangs >= 1.0, 600)
+		player.invulnerable = true
+		await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+		var row := {"on": f.hit_on_parts()}
+		# he fights; at a moment his body is well away from where he stands (phase 3), he's held still there
+		f.brain_on = true
+		f.notice()
+		var swung := func() -> float:
+			var c: Vector3 = rig.chest.global_position - f.global_position
+			return Vector2(c.x, c.z).length()
+		for i in 60 * 20:
+			player.health = player.max_health
+			f.health.health = maxf(f.health.health, 150.0 if mode == 29 else 50.0)
+			if i % 240 == 0:
+				_put(player, f.global_position + Vector3(sin(i * 0.013) * 7.0, 0.1, cos(i * 0.013) * 7.0))
+			await physics_frame
+			if (mode == 29 and i > 120 and f.situation == &"fight") or (mode == 31 and swung.call() > 0.75):
+				break
+		for n: Node in [f, rig]:   # (still: nothing of him moves; his shapes stay in the world)
+			n.set_process(false)
+			n.set_physics_process(false)
+		row["held in"] = [f.situation, f.stage, f.move.id if f.move != null else &""]
+		await _frames(2)
+		var chest: Vector3 = rig.chest.global_position
+		var axis := Vector3(f.global_position.x, chest.y, f.global_position.z)
+		var off := (chest - axis) * Vector3(1, 0, 1)
+		row["chest off where he stands"] = snappedf(off.length(), 0.01)
+		var way := off.normalized() if off.length() > 0.05 else Vector3.FORWARD
+		var side := way.cross(Vector3.UP).normalized()
+		# the empty spot: where he stands, on a line through it that misses every part of his body by more than the margin
+		var shapes := []
+		for p in f.parts:
+			for c in p.get_children():
+				if c is CollisionShape3D:
+					shapes.append(C.shape_capsule(c, 0.0))
+		var empty := Vector3.INF
+		var across := side
+		for h: float in [1.2, 0.8, 1.6, 2.0, 2.4]:
+			for k in 12:
+				var d := Vector3(cos(k * PI / 12.0), 0, sin(k * PI / 12.0))
+				var p := Vector3(f.global_position.x, f.global_position.y + h, f.global_position.z)
+				var clear := shapes.all(func(s: Array) -> bool:
+					var near := Geometry3D.get_closest_points_between_segments(p - d * 3.0, p + d * 3.0, s[0], s[1])
+					return near[0].distance_to(near[1]) > float(s[2]) + f.def.part_reach + 0.05)
+				if clear and empty == Vector3.INF:
+					empty = p
+					across = d
+		row["a clear line where he stands"] = empty != Vector3.INF
+		row["on the body"] = C.surface_distance(f, chest) < 0.0
+		row["the empty spot"] = snappedf(C.surface_distance(f, empty), 0.01) if empty != Vector3.INF else -1.0
+		# a sword swing at his body
+		var was: float = f.health.health
+		_put(player, chest - side * 1.5 + Vector3.DOWN * (chest.y - f.global_position.y) + Vector3.UP * 0.1)
+		await _frames(10)
+		_aim_at(player, chest)
+		var sw = player.sword
+		sw.step = 0
+		sw._since_end = 99.0
+		sw.slash()
+		await _frames(40)
+		row["sword on the body"] = snappedf(was - f.health.health, 0.01)
+		# a shot through the empty spot, and one at his body
+		was = f.health.health
+		if empty != Vector3.INF:
+			player.gun._fire_ray(empty + across * 3.0, -across, 10.0, false)
+		await _frames(3)
+		row["shot through the empty spot"] = snappedf(was - f.health.health, 0.01)
+		was = f.health.health
+		var ray := PhysicsRayQueryParameters3D.create(chest + side * 3.0, chest - side * 3.0, 1 | 64, [player.get_rid()])
+		var seen: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(ray)
+		row["ray finds"] = [str(seen.get("collider").get_class()), snappedf(chest.distance_to(seen.get("position", Vector3.ZERO)), 0.01)] if not seen.is_empty() else []
+		player.gun._fire_ray(chest + side * 3.0, -side, 10.0, false)
+		await _frames(3)
+		row["shot at the body"] = snappedf(was - f.health.health, 0.01)
+		for n: Node in [f, rig]:
+			n.set_process(true)
+			n.set_physics_process(true)
+		out[mode] = row
+		await _mode_back()
+	var hall: Dictionary = out[29]
+	var dark: Dictionary = out[31]
+	_check("the blade: your hits land on his body (Hits Land On Its Body): in the hall a swing and a shot at him hit",
+		hall["on"] and hall["on the body"] and hall["sword on the body"] > 0.0 and hall["shot at the body"] > 0.0, hall)
+	_check("...in phase 3 where his body hangs away from where he stands: a swing and a shot at the body hit, a shot through the empty spot flies on",
+		dark["on"] and dark["chest off where he stands"] > 0.7 and dark["on the body"] and dark["a clear line where he stands"] and dark["the empty spot"] > 0.0 and dark["sword on the body"] > 0.0 \
+		and dark["shot at the body"] > 0.0 and dark["shot through the empty spot"] == 0.0, dark)

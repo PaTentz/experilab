@@ -419,7 +419,7 @@ func _check(s: StringName) -> void:
 		var hit_at: Variant = (_landed[s] as Dictionary).get(t)   # (when it last hit this: once per shape-on, or again every repeat_every)
 		if (hit_at != null and (swing == null or swing.repeat_every <= 0.0 or _clock - float(hit_at) < swing.repeat_every - 0.0001)) or not Combat.can_hurt(t):
 			continue
-		if not hs.touches_capsule(Combat.hit_capsule(t)) or not Combat.reaches(eye, t):
+		if not Combat.hit_capsules(t).any(func(c: Array) -> bool: return hs.touches_capsule(c)) or not Combat.reaches(eye, t):
 			continue
 		(_landed[s] as Dictionary)[t] = _clock
 		_land(t, h, hs)

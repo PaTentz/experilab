@@ -99,6 +99,14 @@ Everything lives in `scripts/kit/` and `scenes/kit/`; data in `resources/kit/`.
   - `Body` (Node3D): the parts you see; `BodyPart` nodes mark hurt shapes, weak spots,
     armour, breakables (each with tag rules and, if breakable, its own health and the moves
     it takes away when broken).
+    **Hits on its body** (FighterDef `hits_on_parts`, 2026-12-21; the user: "smartly and carefully"): on = every hit of yours lands
+    on its BodyParts, wherever they are as it moves, as the games we aim at do (hurt shapes on the bones, covering the body you
+    see): the sword, fist, slam, dash and plunge count each part `part_reach` (0.15 m) bigger (`Combat.hit_capsules`,
+    `shape_capsule`); your shots hit the parts exactly and fly on through its standing shape (`Combat.shots_pass`). Where it
+    is for the ring, the hook and its bar is its body too (`Fighter.get_hit_capsule`: its lowest part to its highest). You
+    still bump into its standing shape. Off (every other enemy for now) = one standing shape from its feet up. On for The
+    Blade: in phase 3 his body hangs off the blade up to 2.4 m from where he stands (96% of the time he's open it was outside
+    his standing shape). Test `hitparts`.
   - `HitShapes`: named shapes a move switches on during its strike.
   - `Mover`: how it gets around (`WalkMover`, `FlyMover`, `RootedMover`; a swarm or a giant
     gets its own mover, not a new fighter type).

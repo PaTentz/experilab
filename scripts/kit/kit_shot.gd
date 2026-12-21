@@ -905,6 +905,9 @@ func _hit_yours(from: Vector3, to: Vector3, open := true) -> bool:
 			if hit.is_empty():
 				break
 			var c: Object = hit["collider"]
+			if Combat.shots_pass(c):   # (its standing shape: only its body parts take shots)
+				skip.append(hit["rid"])
+				continue
 			if c.has_method("take_hit") and not (c is Node and not Combat.can_hurt(c as Node)):
 				if def.pierce:   # (it flies on through: each thing once this leg)
 					_pierce(c, hit["position"], true)

@@ -1163,8 +1163,11 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 					mine.set_off()
 					done = true
 				break
-			end_point = hit["position"]
 			var collider: Object = hit["collider"]
+			if Combat.shots_pass(collider):   # (its standing shape: only its body parts take shots)
+				skip.append(hit["rid"])
+				continue
+			end_point = hit["position"]
 			if not collider.has_method("take_hit") or (collider is Node and not Combat.can_hurt(collider as Node)):   # (the countdown: it glances off)
 				Fx.impact(end_point, Color(1.0, 1.0, 0.85, def().streak_now().hit_opacity), def().streak_now().wall_size)
 				if not hit["collider"] is RisingWall:   # (it would stand still on a wall that rushes past)

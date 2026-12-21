@@ -1849,6 +1849,61 @@ func over_head() -> Vector3:
 
 
 func get_hit_capsule() -> Array:
+	if hit_on_parts():   # (where its body is: from its lowest part to its highest)
+		return _body_capsule()
+	return _standing_capsule()
+
+
+## Do your hits land on its body parts (FighterDef.hits_on_parts)?
+func hit_on_parts() -> bool:
+	return def != null and def.hits_on_parts and not parts.is_empty() and (health == null or not health.is_dead)
+
+
+## Every shape your hits land on: its body parts, a little bigger (FighterDef.part_reach), or its one standing shape.
+func get_hit_capsules() -> Array:
+	if not hit_on_parts():
+		return [get_hit_capsule()]
+	var now := Vector2i(Engine.get_physics_frames(), Engine.get_process_frames())
+	if now == _caps_at:
+		return _caps
+	_caps_at = now
+	_caps = []
+	for p in parts:
+		if p.is_broken or not p.is_inside_tree():
+			continue
+		for c in p.get_children():
+			var cs := c as CollisionShape3D
+			if cs != null and cs.shape != null and not cs.disabled:
+				_caps.append(Combat.shape_capsule(cs, def.part_reach))
+	if _caps.is_empty():
+		_caps = [_standing_capsule()]
+	return _caps
+
+var _caps: Array = []
+var _caps_at := Vector2i(-1, -1)
+
+
+func _body_capsule() -> Array:
+	var r := _standing_capsule()[2] as float
+	var lo := Vector3.ZERO
+	var hi := Vector3.ZERO
+	var low := INF
+	var high := -INF
+	for c: Array in get_hit_capsules():
+		for e: Vector3 in [c[0], c[1]]:
+			if e.y - float(c[2]) < low:
+				low = e.y - float(c[2])
+				lo = Vector3(e.x, low, e.z)
+			if e.y + float(c[2]) > high:
+				high = e.y + float(c[2])
+				hi = Vector3(e.x, high, e.z)
+	if high - low <= r * 2.0:
+		var mid := (lo + hi) * 0.5
+		return [mid, mid, r]
+	return [lo + Vector3.UP * r, hi + Vector3.DOWN * r, r]
+
+
+func _standing_capsule() -> Array:
 	var cap := _shape.shape as CapsuleShape3D if _shape != null else null
 	if cap == null:
 		return [global_position + Vector3.UP * 0.6, global_position + Vector3.UP * 1.6, 0.6]
