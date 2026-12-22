@@ -10,7 +10,6 @@ script = ExtResource("x2")
 damage = 22
 tags = PackedStringArray("melee")
 shape = &"Arm"
-again_after = 0.7
 
 [sub_resource type="Resource" id="r2"]
 script = ExtResource("x4")

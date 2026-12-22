@@ -25,6 +25,63 @@ func _through(player, f, id: StringName, doing := Callable()) -> float:
 	return player.max_health - player.health
 
 
+## It does this move at you, standing still with your sword out. You raise your guard as it glints for the `guards`th time (0: never):
+## [when it glinted, when its blows were on you (seconds), did that open it, what you lost, when the light on its edge was nearly full].
+func _glint_and_blow(player, f, id: StringName, guards := 0) -> Array:
+	var glints := []
+	var blows := []
+	var full := -1.0
+	var tick := [0]
+	var on_glint := func(who, _at, _left: float) -> void:
+		if who == f:
+			glints.append(tick[0] / 60.0)
+	var on_blow := func(_hit) -> void: blows.append(tick[0] / 60.0)
+	var events = load("res://scripts/enemies/fighter/fighters.gd").events
+	events.glint.connect(on_glint)
+	f.struck.connect(on_blow)
+	player.health = player.max_health
+	player.sword.guard._lowered = 9.0
+	f.force_move(id)
+	for i in 260:
+		if f.move == null or f.stage >= 3 or f.is_down():
+			break
+		_aim_at(player, f.global_position + Vector3.UP * 1.5 if id != &"reach" else f.get_node("Mover").middle(f.size))
+		player.sword.force_guard = guards > 0 and glints.size() >= guards
+		if full < 0.0 and f.parry_window.edge_light().x > 0.9:
+			full = tick[0] / 60.0
+		await physics_frame
+		tick[0] += 1
+	player.sword.force_guard = false
+	await _frames(3)
+	events.glint.disconnect(on_glint)
+	f.struck.disconnect(on_blow)
+	await _hitstop_over()
+	return [glints, blows, f.is_down(), snappedf(player.max_health - player.health, 0.1), full]
+
+
+## Does every blow of _glint_and_blow come Parry Time after a glint of its own, `give` ticks more or less?
+func _in_time(got: Array, blows: int, give := 2) -> bool:
+	var lead: float = load("res://scripts/enemies/fighter/fighter.gd").parry_lead
+	return got[0].size() == blows and got[1].size() == blows and range(blows).all(func(i: int) -> bool: return absf(got[1][i] - got[0][i] - lead) < (give + 0.5) / 60.0)
+
+
+## From each of these distances: its one blow comes Parry Time after its glint (the light on its edge
+## is only just full then), and a guard raised as it glints opens it and costs nothing.
+func _glints_in_time(player, scene: String, id: StringName, at: Vector3, gaps: Array) -> Array:
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var ok := true
+	var all := []
+	for gap: float in gaps:
+		for guards: int in [0, 1]:
+			var f = await _beast_at(player, scene, at, gap)
+			var got: Array = await _glint_and_blow(player, f, id, guards)
+			ok = ok and _in_time(got, 1) and got[4] >= 0.0 and got[0][0] - got[4] < 0.2 and (guards == 0 or (got[2] and got[3] == 0.0))
+			all.append([gap, guards, got])
+			player.velocity = Vector3.ZERO
+			await _crowd_free([f])
+	return [ok, all]
+
+
 func _headsman_checks(player) -> void:
 	var inv: bool = player.invulnerable
 	var was_at: Vector3 = player.global_position
@@ -79,11 +136,15 @@ func _reunion_checks(player) -> void:
 	_check("family reunion: it runs you over for 40; step aside with a wall behind you and it crashes into it and lies flat",
 		absf(stood - 40.0) < 0.6 and aside == 0.0 and hit_wall[0] == 1 and flat, [stood, aside, hit_wall, flat])
 	await _crowd_free([f])
+	wall.queue_free()
+	floor_box.queue_free()
+	floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(40, 1, 100))
+	var glints: Array = await _glints_in_time(player, REUNION, &"charge", at + Vector3(0, 0, -14), [5.0, 14.0, 22.0, 30.0])
+	_check("family reunion: it glints Parry Time before it's on you, from near and from far; a guard raised then opens it", glints[0], glints[1])
 	# It looks where it charges: not over a hole.
 	f = await _beast_at(player, REUNION, at + Vector3(0, 0, -12), 24.0)
 	var plain: bool = f.blocked_now().has(&"charge")
 	floor_box.queue_free()
-	wall.queue_free()
 	var sides := [_test_box(at + Vector3(0, -0.5, -15), Vector3(40, 1, 30)), _test_box(at + Vector3(0, -0.5, 18), Vector3(40, 1, 24))]
 	await _frames(3)
 	var hole: bool = f.blocked_now().has(&"charge")
@@ -114,6 +175,8 @@ func _undertaker_checks(player) -> void:
 	_check("undertaker: under the floor a shot does nothing; it bursts up under you for 35 and throws you; then it can be hit",
 		(under == null or under.damage == 0.0) and full and absf(stood - 35.0) < 0.6 and thrown[0] > 5.0 and out.damage >= 1.2, [full, stood, thrown, out.damage])
 	await _crowd_free([f])
+	var glints: Array = await _glints_in_time(player, UNDERTAKER, &"swallow", at, [2.0, 6.0, 9.0])
+	_check("undertaker: it glints Parry Time before it bursts up under you, not as it digs; a guard raised then opens it", glints[0], glints[1])
 	f = await _beast_at(player, UNDERTAKER, at, 8.0)
 	await _frames(3)
 	var slam = Combat2.hit_info(&"hit", 0.06, f.global_position)
@@ -502,6 +565,26 @@ func _knockdoor_checks(player) -> void:
 	var calm: Array = await _past_knock(player, f, at, 15.0, "run")
 	d.draws = 5.0
 	_check("knock: with its Pull Strength at 0 it doesn't draw you at all", calm[1] == 0.0 and calm[3] == 3, calm)
+
+	# Its arm glints before each of its swings: guard either one. (It bends as it comes: a little sooner or later on you each time.)
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	player.invulnerable = false
+	var swings := []
+	for guards: int in [0, 1, 2]:
+		var got := []
+		for go in 5:   # (it may open where its arm only just doesn't get to you)
+			await _until(func() -> bool: return f.move == null and not f.is_down() and m.out <= 0.0, 700)
+			player.velocity = Vector3.ZERO
+			_put(player, at + Vector3(-4.0, 0.1, 40.0))
+			await _frames(30)
+			got = await _glint_and_blow(player, f, &"reach", guards)
+			if got[1].size() == (1 if guards == 1 else 2):
+				break
+		swings.append(got)
+	player.invulnerable = true
+	_check("knock: each swing of its arm glints about Parry Time before it goes through you; a guard raised at the first glint or at the second opens it",
+		_in_time(swings[0], 2, 5) and not swings[0][2] and _in_time(swings[1], 1, 5) and swings[1][2] and swings[1][3] == 0.0
+		and _in_time(swings[2], 2, 5) and swings[2][2] and swings[2][3] < swings[0][3] * 0.5, swings)
 
 	# Open: its stars take all of it, its arm half. Your fist shuts it on its own arm: stuck, and that takes double.
 	var ready := func() -> bool:

@@ -10,6 +10,7 @@ signal swallowed(who: Node3D, out_of: Transform3D)
 signal shut_on_arm
 
 const ARM := &"Arm"     ## the hit shape its move's hit names
+const ARM_LAGS := 0.05  ## its forearm goes through you this long after its hand should (seconds): the arm follows its hand, and is drawn before it hits
 const FARTHEST := 40.0  ## the other door is never further than this (metres): still the same fight
 
 @export_group("Knocking")
@@ -108,6 +109,7 @@ func _on_move(_id: StringName) -> void:
 	_knocked = 0
 	_nth = -1
 	_rig.tip = Vector3.INF
+	_f.parry_window.timed_by = _until_it_swings_through
 	if not _mover.come(_f, ahead):
 		_f.break_off.call_deferred()
 
@@ -250,6 +252,8 @@ func _swing() -> void:
 	if t < 0.45:   # (it still follows you: then it's thrown)
 		var left := maxf((0.5 - t) * swing_time, 0.0)
 		if n != _nth:   # (how high it comes is settled as it starts: jump over it or slide under it then)
+			if n > 0:
+				_f.strike_again(ARM)
 			_nth = n
 			_high = Foresight.at(_f.target, left).y + height
 		_aim = Foresight.at(_f.target, left)
@@ -272,6 +276,14 @@ func _swing() -> void:
 		at -= _mover.frame.basis.z * (off + 1.0)
 	_rig.tip = at
 	_swings = t > 0.05 and t < 1.15   # (only a swing hurts, not the arm feeling about)
+
+
+# Seconds until the swing it's on, or its next one, goes through where you are (FighterParryWindow asks: its animation only opens the door).
+func _until_it_swings_through() -> float:
+	if swing_count < 1:
+		return INF
+	var opens_in := _f.time_to(_f.timeline(_f.move.id).winds_until) if _opened < 0.0 else -_opened
+	return opens_in + first_swing + maxi(_nth, 0) * swings_every + swing_time * 0.5 + ARM_LAGS
 
 
 # Are they going for the open door? (Its arm lets them: what's in there bites.)

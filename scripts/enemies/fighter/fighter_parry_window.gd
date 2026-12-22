@@ -9,9 +9,12 @@ var open := false        ## the blow of the move it's doing is that close: a pun
 var blow: HitDef         ## that move's first blow you can parry (null: none)
 var cut: ShotDef         ## its blade doesn't hurt: this does, flying off it (null: no such swing)
 var cut_sent := false    ## ...and it left the blade
+var timed_by := Callable()   ## what swings that blow by itself (a Doorway its arm) says how many seconds it still takes: set as the move starts
 var light: EdgeLight     ## the light along the edge of what will hit you (null: not needed yet)
+var _left := INF         # seconds until that blow is on you (INF: it isn't coming)
 var _gap_was := -1.0     # in a leap: how far that blow was from you last tick (m)
 var _light_full := -1.0  # seconds from the start of this wind-up to when that light is full; below 0: not measured yet
+var _light_grew := 0.0   # how far it has come (0..1): never back again, however you run from a charge
 var _light_after := 0.0  # seconds since it glinted or its cut left: the light goes
 
 
@@ -21,17 +24,24 @@ func _init(of: Fighter) -> void:
 
 ## It starts this move.
 func begin(m: MoveDef) -> void:
-	open = false
+	begin_again()
+	timed_by = Callable()
 	blow = null
 	cut = m.volleys[0].shot if _swings_a_cut(m) else null
 	cut_sent = false
 	_gap_was = -1.0
-	_light_full = -1.0
-	_light_after = 0.0
 	for h in m.hits:
 		if h != null and can_meet(h):
 			blow = h
 			return
+
+
+## The same move swings once more: that's a blow of its own (Fighter.strike_again).
+func begin_again() -> void:
+	open = false
+	_light_full = -1.0
+	_light_grew = 0.0
+	_light_after = 0.0
 
 
 ## Can you parry this hit: a body blow a perfect guard sends back?
@@ -55,21 +65,55 @@ func _swings_a_cut(m: MoveDef) -> bool:
 
 # Is its blow close now?
 func _look_at_blow(delta: float) -> void:
+	_left = INF
 	if f.situation != &"move" or f.move == null or f.is_down() or f.stage == Fighter.Stage.RECOVER:
 		return
-	var left := f.time_to_blow()
 	var hs := f.hit_shape(blow.shape)
-	if f.flight != null and hs != null and is_instance_valid(f.target):   # (flying at you: when it reaches you, not when it lands)
-		var feet := f.target.global_position
-		var at := hs.global_position
-		var gap := at.distance_to(Vector3(feet.x, clampf(at.y, feet.y + 0.4, feet.y + 1.4), feet.z)) - hs.reach() - 0.45   # (to your body: a capsule)
-		if gap <= 0.0:
-			left = 0.0
-		elif _gap_was > 0.0 and delta > 0.0 and _gap_was > gap:
-			left = minf(left, gap / ((_gap_was - gap) / delta) - delta)   # (a tick early: it's checked once a tick)
-		_gap_was = gap
-	if left <= Fighter.parry_lead:
-		_opens(hs, left)
+	_left = _until_blow(hs, delta)
+	if _left <= Fighter.parry_lead:
+		_opens(hs, _left)
+
+
+# Seconds until its blow is on you: when its animation says, or when what brings it to you gets there.
+func _until_blow(hs: HitShape, delta: float) -> float:
+	if timed_by.is_valid():
+		return timed_by.call()
+	var when := f.timeline(f.move.id)
+	var left := f.time_to(when.reaches_at)
+	if hs == null or not is_instance_valid(f.target):
+		return left
+	if f.flight != null and when.leap_time > 0.0:   # (flying at you: when it reaches you, not when it lands)
+		return minf(left, _until_it_flies_into_you(hs, delta))
+	if f.aim.charges_at(f.move) > 0.0:
+		return _until_it_runs_into_you(hs, when)
+	return left
+
+
+func _until_it_flies_into_you(hs: HitShape, delta: float) -> float:
+	var feet := f.target.global_position
+	var at := hs.global_position
+	var gap := at.distance_to(Vector3(feet.x, clampf(at.y, feet.y + 0.4, feet.y + 1.4), feet.z)) - hs.reach() - 0.45   # (to your body: a capsule)
+	var left := INF
+	if gap <= 0.0:
+		left = 0.0
+	elif _gap_was > 0.0 and delta > 0.0 and _gap_was > gap:
+		left = gap / ((_gap_was - gap) / delta) - delta   # (a tick early: it's checked once a tick)
+	_gap_was = gap
+	return left
+
+
+# A charge: from wherever you are, as fast as the two of you close in on each other. Still winding up: from when it runs, at its full speed.
+func _until_it_runs_into_you(hs: HitShape, when: MoveTimeline) -> float:
+	var feet := f.target.global_position
+	var gap := hs.gap_to([feet + Vector3.UP * 0.4, feet + Vector3.UP * 1.4, 0.4])
+	var way := f.flat_to_target()
+	var away := (f.target as CharacterBody3D).velocity.dot(way) if f.target is CharacterBody3D else 0.0
+	var starts := maxf(f.time_to(when.runs_from), 0.0)
+	var closes := (f.top_speed(when.runs_at) if starts > 0.0 else f.velocity.dot(way)) - away
+	gap = maxf(gap + away * starts, 0.0)   # (what it'll be as it starts to run)
+	if gap <= 0.0:
+		return starts
+	return starts + gap / closes if closes > 0.1 else INF
 
 
 # Its cut will be on you that soon and hasn't left the blade yet: the blade glints. (Further off, the cut itself glints: Shot.)
@@ -121,15 +165,15 @@ func _tick_light(delta: float) -> void:
 		grow = 1.0
 		bright = 1.0 - _light_after / EdgeLight.FADE
 	elif shape != null:
-		var left := f.time_to_blow()
+		var left := _left - Fighter.parry_lead
 		if sends != null:   # (full as it leaves the blade, or as it glints if that comes first: you're close)
-			left = minf(left, left + _flight_of(sends) - Fighter.parry_lead)
-		else:
-			left -= Fighter.parry_lead
-		if _light_full < 0.0:
+			var leaves := f.time_to_blow()
+			left = minf(leaves, leaves + _flight_of(sends) - Fighter.parry_lead)
+		if _light_full < 0.0 and left < INF:
 			_light_full = left
 		if _light_full > 0.05:
-			grow = clampf(1.0 - left / _light_full, 0.0, 1.0)
+			_light_grew = clampf(1.0 - left / _light_full, _light_grew, 1.0)
+			grow = _light_grew
 			bright = grow
 	if light == null:
 		if bright <= 0.0:

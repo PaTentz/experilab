@@ -7,7 +7,6 @@ extends Area3D
 ## every tick it's on, whether you're inside.
 
 static var _q: PhysicsShapeQueryParameters3D   # (one, used again and again: this runs every tick of a strike)
-static var _combat_script: Script
 
 
 func _ready() -> void:
@@ -39,14 +38,18 @@ func players_inside() -> Array[Node3D]:
 
 ## Does it touch a body given as a capsule [segment start, segment end, radius] (world space:
 ## Combat.hit_capsule)? How your swung weapons find what they hit (enemies are capsules, not
-## bodies on the player's layer). The segment is checked at a few points along it (bodies are
-## short, shapes are big: close enough).
+## bodies on the player's layer).
 func touches_capsule(cap: Array) -> bool:
-	if cap.size() < 3:
-		return false
+	return cap.size() >= 3 and gap_to(cap) <= 0.0
+
+
+## How far such a capsule is from it, metres (0 or less: it touches it). The segment is checked at a few points along it
+## (bodies are short, shapes are big: close enough).
+func gap_to(cap: Array) -> float:
 	var a: Vector3 = cap[0]
 	var b: Vector3 = cap[1]
 	var r: float = cap[2]
+	var gap := INF
 	for c in get_children():
 		var cs := c as CollisionShape3D
 		if cs == null or cs.shape == null or cs.disabled:
@@ -55,9 +58,8 @@ func touches_capsule(cap: Array) -> bool:
 		var inv := xf.affine_inverse()
 		var k := xf.basis.get_scale().x
 		for i in 7:
-			if ShapeMath.distance(cs.shape, inv * a.lerp(b, i / 6.0)) * k <= r:
-				return true
-	return false
+			gap = minf(gap, ShapeMath.distance(cs.shape, inv * a.lerp(b, i / 6.0)) * k - r)
+	return gap
 
 
 ## About how far it reaches from its middle, metres.
