@@ -72,11 +72,15 @@ extends Resource
 @export var guard_reach := 3.0          ## shots within this many metres in front of you get bounced back
 @export var deflect_speed_mult := 2.0   ## how much faster a bounced shot flies than it came in
 @export var deflect_damage_mult := 1.0  ## damage of a normally bounced shot (it flies straight back, weak)
-@export var perfect_damage_mult := 2.0  ## damage of a shot bounced by a perfect guard (it aims itself at the nearest enemy)
+@export var perfect_shot_slash := true   ## a shot you send back with a perfect guard hits like one normal slash of yours, stronger the faster you're moving. Off: its own damage times Perfect Guard Damage
+@export var perfect_blow_slash := true   ## perfect-guarding a blow (a blade, a fist, a leap) hits the one who swung like one normal slash of yours, stronger the faster you're moving. Off: it does no damage
+@export var perfect_damage_mult := 2.0  ## (with Shots Sent Back = Slash off) damage of a shot bounced by a perfect guard, compared with what it would have done to you (it aims itself at the nearest enemy)
 @export var perfect_heal := 8.0         ## health you get back for each perfect guard
 @export var riposte_window := 0.9       ## seconds after a perfect guard in which your next slash is a riposte
 @export var riposte_mult := 2.0   ## riposte damage compared with a normal slash (2 = double)
 @export var guard_move_mult := 0.7      ## how fast you move while guarding (0.7 = 70% of normal)
+@export_enum("turn", "spin") var guard_look := 0   ## how the sword comes up when you guard. turn: it swings over the top and lies across your view. spin: your hand turns clockwise, lets go, the sword goes on round and you catch it standing upright, thumb by the blade. Only the look: the guard is up the moment you press either way
+@export_range(0.05, 0.6, 0.01) var guard_spin_time := 0.22   ## seconds the sword takes to go round into your hand, and back when you let go of the guard. Less = snappier, more = you see it better
 
 @export_group("Guard meter")
 @export var guard_meter := 100.0        ## how much damage the guard can stop before it breaks (each block uses up what it stopped). More = you can hold it longer under fire
@@ -297,9 +301,12 @@ func lab_needs() -> Dictionary:
 	for p: String in ["lunge_range", "lunge_cone", "lunge_speed", "lunge_time"]:
 		out[p] = {lunge = [true]}
 	for p: String in ["guard_perfect_window", "guard_rearm", "guard_cone", "guard_block", "guard_reach",   # (not the deflect ones: a slash that cuts shots uses them too)
-			"perfect_damage_mult", "perfect_heal", "riposte_window", "riposte_mult", "guard_move_mult",
+			"perfect_shot_slash", "perfect_blow_slash", "perfect_heal", "riposte_window", "riposte_mult", "guard_move_mult",
 			"guard_meter", "guard_refill", "guard_refill_delay", "guard_break_time", "perfect_refill", "guard_heavy"]:
 		out[p] = {guard_enabled = [true]}
+	out["guard_look"] = {guard_enabled = [true]}
+	out["guard_spin_time"] = {guard_enabled = [true], guard_look = [1]}
+	out["perfect_damage_mult"] = {guard_enabled = [true], perfect_shot_slash = [false]}
 	for p: String in ["dash_slash_grace", "dash_slash_width"]:
 		out[p] = {dash_slash = [true]}
 	for p: String in ["plunge_pitch", "plunge_keep", "plunge_radius"]:

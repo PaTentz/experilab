@@ -138,6 +138,8 @@ var _in_reach := false
 var _sway_p := Vector3.ZERO       ## sway: offset of the blade (camera space, metres)...
 var _sway_r := Vector3.ZERO       ## ...and its turn round the hand (radians: pitch, yaw, roll)
 var _motion := HeldMotion.new()   ## the shared motion (the guns have their own copy)
+var _spin := GuardSpin.new()      ## Guard Animation: spin
+var _hand_home := Transform3D()   ## where the hand sits on the handle (its marker moves when the hand lets go)
 
 
 func _init() -> void:
@@ -224,6 +226,13 @@ func hand_hold() -> HandHold:
 	var hold := _pivot.get_node_or_null("Hand") as HandHold if _pivot != null else null
 	if hold != null:
 		hold.reverse = st.hand_grip == 1
+		if st.guard_look == 1:
+			hold.reverse = false
+			hold.transform = _spin.hand(_hand_home, _pivot.transform, st.hand_grip == 1)
+			hold.pose = &"open" if _spin.loose() else &"round"
+		elif hold.transform != _hand_home:   # (switched back)
+			hold.transform = _hand_home
+			hold.pose = &"round"
 	return hold
 
 
@@ -1216,6 +1225,8 @@ func _guard_shots() -> void:
 		if perfect and proj.parryable():
 			proj.parry(_aim_dir(proj.global_position, fwd), st.deflect_speed_mult, st.perfect_damage_mult, player)
 			proj.sent_well = true
+			if st.perfect_shot_slash:
+				proj.slash_damage = cut_damage(power(), 1.0)
 			sent += 1
 		else:   # (a shot that can't be parried is only ever blocked: it stops on the blade)
 			var stop := proj.damage * clampf(st.guard_block, 0.0, 1.0)
@@ -1254,6 +1265,10 @@ func guard_hit(hit: HitInfo) -> float:
 		return amount   # from behind / the side: the guard faces the other way
 	if guard_perfect() and hit.can_parry():
 		hit.parried = true
+		if st.perfect_shot_slash:   # (a shot that got all the way to you: it goes back with this)
+			hit.slash_damage = cut_damage(power(), 1.0)
+		if st.perfect_blow_slash and hit.has("melee") and hit.by is Fighter:
+			_hit_back.call_deferred(hit.by, cut_damage(power(), 1.0))   # (not from inside its own swing)
 		_perfect_guard()
 		blocked.emit(true)
 		tell_blocked(_blade_def(), &"guard", true)
@@ -1272,6 +1287,25 @@ func guard_hit(hit: HitInfo) -> float:
 	tell_blocked(_blade_def(), &"guard", false)
 	block_landed.emit(_block_kind(hit), meter_left())
 	return amount - stop
+
+
+## Your perfect guard met a blow of `f`: it takes one normal slash of yours.
+## Once your parry has opened it: a hit in the middle of its leap would knock it down its own, shorter way.
+func _hit_back(f: Fighter, dmg: float) -> void:
+	for i in 3:
+		if not is_inside_tree() or not is_instance_valid(f) or f.is_down():
+			break
+		await get_tree().physics_frame
+	if not is_inside_tree() or not is_instance_valid(f) or not Combat.can_hurt(f) or dmg <= 0.0:
+		return
+	var at := Combat.closest_point(f, player.camera.global_position)
+	var blow := Strike.of(_blade_def())
+	blow.cut = _blade_cut(player.camera, at)
+	blow.tag("guard hit")
+	var r := Combat.strike(f, &"parry", dmg, at, 1, blow)
+	if r != null and r.damage > 0.0:
+		player.hit_confirmed.emit(r)
+		Telemetry.log_event("guard_hit", {"dmg": snappedf(r.damage, 0.01), "kill": r.killed})
 
 
 ## What a block sounds and kicks like: a blade or fist ("cut"), something big ("heavy"), else a shot.
@@ -1393,7 +1427,7 @@ func _next_pose(toward: Vector3) -> int:
 ## Where the blade is held in its current guard pose: [hand, blade direction]. Low on the
 ## meter it trembles (more the emptier it is).
 func _guard_pose() -> Array:
-	var pose: Array = [POSES.guard_hand[_pose_i], POSES.guard_dir[_pose_i]]
+	var pose: Array = [POSES.spin_guard_hand[_pose_i], POSES.spin_guard_dir[_pose_i]] if st.guard_look == 1 else [POSES.guard_hand[_pose_i], POSES.guard_dir[_pose_i]]
 	var hand: Vector3 = _guard_pos() + (pose[0] as Vector3)
 	var strain := clampf(1.0 - meter_left() / 0.35, 0.0, 1.0)
 	if strain > 0.0:
@@ -1449,6 +1483,8 @@ func _build_model() -> void:
 	_fires = parts["fires"]
 	_iron = parts["iron"]
 	_cells = parts["cells"]
+	var hold := _pivot.get_node_or_null("Hand") as Node3D
+	_hand_home = hold.transform if hold != null else Transform3D()
 	# The slash trail: a ribbon in camera space, rebuilt every frame while it fades.
 	_trail_mesh = ImmediateMesh.new()
 	_trail_node = MeshInstance3D.new()
@@ -1475,6 +1511,8 @@ func _draw_pos() -> Vector3:
 
 ## Where the guard holds the blade up across your view.
 func _guard_pos() -> Vector3:
+	if st.guard_look == 1:
+		return POSES.spin_guard_pos
 	return POSES.near_guard_pos if st.grip == 1 else POSES.guard_pos
 
 
@@ -1770,6 +1808,7 @@ func _process(delta: float) -> void:
 		_hit_kick = Vector3.ZERO
 		_glint = 0.0
 		_act_t = -1.0
+		_spin.stop(false)
 		_motion.reset()
 		_sway_p = Vector3.ZERO
 		_sway_r = Vector3.ZERO
@@ -1869,6 +1908,10 @@ func _process(delta: float) -> void:
 		var hand := _bezier(_end_hand, mid, base_hand, t)
 		var motion := (_bezier(_end_hand, mid, base_hand, t2) + dir2 * _blade_len) - (hand + dir * _blade_len)
 		xf = Transform3D(_blade_basis(dir, motion if motion.length() > 0.001 else Vector3(-1.0, 0.2, 0.0)), hand)
+	if st.guard_look == 1:
+		var free := not swinging() and _act_t < 0.0 and not _plunging and _strike_wait <= 0.0
+		xf = _spin_guard(xf, delta, free, recovering)
+		snappy = snappy or _spin.turning()
 	var line_cut := swinging() and not _hold_draw and _screen_cut(_cut())
 	# The view follows the cut a little (eases in fast, settles slower).
 	var view_amt := deg_to_rad(1.0) * st.swing_camera * (0.8 + 0.5 * heat() + (0.6 * st.speed_swing * _swing_heat if st.swing_style >= 1 else 0.0))
@@ -1908,6 +1951,21 @@ func _process(delta: float) -> void:
 	_edge_mat.emission_energy_multiplier = 0.8 + heat_v * 2.5 + top_heat() * 2.0 + _flash * 3.0 + _glint * 2.0 + (1.0 if guard_perfect() else 0.0)
 	_show_fire(heat_v)
 	_update_trail(delta, cutting, col)
+
+
+## Guard Animation, spin: the blade on its way round to the guard and back (GuardSpin). free: no slash or other move has it.
+func _spin_guard(xf: Transform3D, delta: float, free: bool, recovering: bool) -> Transform3D:
+	if not free:   # a hit on the guard, a slash: whoever has the blade now has it at once
+		if _spin.turning():
+			_spin.stop(guarding or swinging() or _spin.to_normal)
+		return xf
+	if recovering:   # after a slash out of the guard: he takes it back the usual way while it's down out of view
+		if _spin.normal and _since_end > st.recover_time * 0.5:
+			_spin.stop(false)
+		return xf
+	if guarding != _spin.to_normal:
+		_spin.start(_pose_xf if _pose_xf != Transform3D() else xf, xf, guarding, st.guard_spin_time)
+	return _spin.pose(xf, delta)
 
 
 ## The fire in the blade: smoulders while you're slow (fire_rest), burns full at dash speed and flares at top speed

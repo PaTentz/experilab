@@ -1532,7 +1532,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 	if posture != null and posture.is_broken:
 		finisher = yours and posture.finisher_mult > 0.0 and hit.has("melee")
 		r.damage *= posture.finisher_mult if finisher else posture.broken_damage_mult
-	if yours and is_open() and def.open_damage != 1.0:
+	if yours and is_open() and def.open_damage != 1.0 and not hit.has("guard hit"):   # (what your perfect guard itself does: a plain hit, not one into the opening it just made)
 		r.damage *= def.open_damage
 		r.crit = r.crit or def.open_damage > 1.0
 	if yours:

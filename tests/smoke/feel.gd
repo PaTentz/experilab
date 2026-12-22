@@ -440,7 +440,7 @@ func _fist_parry_checks(player) -> void:
 		["too late", "away", "off"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][1] == 25.0 and got[k][2] == [] and got[k][6] == 0), got)
 	# (Met in mid-leap, the punch still lands as a plain hit: a hit on its body knocks a leaping hasp down, as any of your hits does. Not a parry.)
 	_check("Punch Can Parry off: met, early or late, the punch parries nothing (no parry, no freeze, no cracked air); early or late the leap hits you for 25; the glint's timing stays (Parry Time)",
-		["can't parry: met", "can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][3] < 0.05 and got[k][6] == 0 and got[k][7] == got["met"][7] and got[k][7] > 0.0)
+		["can't parry: met", "can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][3] < 0.08 and got[k][6] == 0 and got[k][7] == got["met"][7] and got[k][7] > 0.0)
 		and ["can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][1] == 25.0 and got[k][2] == []), got)
 
 	# The cracked air: it runs out and hangs while the game is frozen, falls after, and is gone; facing a

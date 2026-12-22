@@ -33,6 +33,7 @@ var build := {}
 var soft := false              ## a condition ticking (burning...): no shove, no shake, nothing interrupted
 var crit := false              ## show it as a critical (a reaction: a shatter)
 var parried := false           ## a perfect guard sent it back (the guard says so; what dealt it reads it after)
+var slash_damage := -1.0        ## what a shot sent back that way does to an enemy (a normal slash of yours); below 0: its own damage
 var met := false   ## your fist met it (Melee.parries)
 var moves := 0                 ## what you were doing when it left you (PlayerState flags: in the air, sliding...); 0 = not yours
 var push := 0.0                ## shoves what it hurts away along from_dir, m/s (HitPayload.push; the body applies it, less if heavy)

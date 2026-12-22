@@ -2943,3 +2943,79 @@ func _hit_parts_checks() -> void:
 	_check("...in phase 3 where his body hangs away from where he stands: a swing and a shot at the body hit, a shot through the empty spot flies on",
 		dark["on"] and dark["chest off where he stands"] > 0.7 and dark["on the body"] and dark["a clear line where he stands"] and dark["the empty spot"] > 0.0 and dark["sword on the body"] > 0.0 \
 		and dark["shot at the body"] > 0.0 and dark["shot through the empty spot"] == 0.0, dark)
+
+
+## A perfect guard hits like one normal slash of yours, your speed counted (BladeStats perfect_shot_slash, perfect_blow_slash): a flying cut sent
+## back, a cut that got all the way to you, a rush met on your blade. What it takes wins back lost health like any hit. Off: as it was.
+func _guard_hits_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(300, 1, 300))
+	player.invulnerable = false
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var sw = player.sword
+	var keep := {}
+	for k: String in ["perfect_shot_slash", "perfect_blow_slash", "perfect_damage_mult", "perfect_heal"]:
+		keep[k] = sw.st.get(k)
+	var as_made = load("res://scripts/weapons/blade_stats.gd").new()
+	sw.st.perfect_heal = 0.0
+	sw.st.perfect_damage_mult = 2.0
+	var got := {}
+	for row: Array in [["shot, standing", &"cut", 14.0, 0.0, true], ["shot, running", &"cut", 14.0, player.run_speed, true], ["shot, fast", &"cut", 14.0, 40.0, true], ["shot, off", &"cut", 14.0, 40.0, false],
+			["up close, fast", &"side", 3.2, 40.0, true], ["blow, standing", &"rush", 12.0, 0.0, true], ["blow, fast", &"rush", 12.0, 40.0, true], ["blow, off", &"rush", 12.0, 40.0, false]]:
+		sw.st.perfect_shot_slash = row[4]
+		sw.st.perfect_blow_slash = row[4]
+		var f = await _beast_at(player, BLADE_BOSS, at, row[2])
+		_just_this(f, row[1])
+		sw._lowered_t = 9.0
+		sw.force_guard = false
+		await _frames(40)
+		player.healing.clear()
+		player.health = 40.0
+		player.healing.rally_amount = 60.0
+		player.healing._rally_peak = 60.0
+		player.healing._rally_t = -20.0   # (none of it fades while it winds up)
+		var hp: float = f.health.health
+		var perfect := [0]
+		var count := func(what: StringName) -> void: perfect[0] += int(what == &"perfect_guard")
+		player.did.connect(count)
+		f.force_move(row[1])
+		f.blocked[row[1]] = true
+		var eye: Node3D = player.camera
+		var glinted := 0
+		for i in 60 * 4:
+			_aim_at(player, f.global_position + Vector3.UP * 1.5)
+			sw._peak = row[3]
+			if row[1] == &"cut":
+				for s in get_nodes_in_group("kit_shots"):
+					if s.shooter == f and not s.is_parried and s.nearest(eye.global_position).distance_to(eye.global_position) < 3.4:
+						sw.force_guard = true
+			else:
+				glinted += int(f._glinted)
+				sw.force_guard = sw.force_guard or glinted > 5
+			await physics_frame
+			if f.health.health < hp or f.is_down():
+				await _frames(3)
+				break
+		sw.force_guard = false
+		player.did.disconnect(count)
+		got[row[0]] = [perfect[0], snappedf(hp - f.health.health, 0.01), snappedf(sw.cut_damage(sw.power_at(row[3]), 1.0), 0.01), snappedf(player.health - 40.0, 0.1), f.is_down()]
+		await _hitstop_over()
+		await _crowd_free([f])
+		_clear("kit_shots")
+	for k: String in keep:
+		sw.st.set(k, keep[k])
+	_check("perfect guard: a cut you send back, one that got right up to you and a rush you meet each do one normal slash's damage, more the faster you are, and win back health like a hit",
+		["shot, standing", "shot, running", "shot, fast", "up close, fast", "blow, standing", "blow, fast"].all(func(k: String) -> bool: return got[k][0] == 1 and absf(got[k][1] - got[k][2]) < 0.08 and got[k][3] > 0.5 and got[k][4])
+		and got["shot, fast"][1] > got["shot, running"][1] and got["shot, running"][1] > got["shot, standing"][1] and got["blow, fast"][1] > got["blow, standing"][1], got)
+	_check("perfect guard: switched off, a cut sent back does its own damage times Perfect Guard Damage and a blow you meet does nothing; both still open it",
+		got["shot, off"][0] == 1 and absf(got["shot, off"][1] - 2.5) < 0.02 and got["blow, off"][1] == 0.0 and got["blow, off"][0] == 1 and got["shot, off"][4] and got["blow, off"][4], got)
+	var lab = root.get_node("Lab")
+	_check("perfect guard: both switches are on from the start and in the Lab", as_made.perfect_shot_slash and as_made.perfect_blow_slash and lab.path_of("Sword", "perfect_shot_slash") != "" and lab.path_of("Sword", "perfect_blow_slash") != "",
+		[lab.path_of("Sword", "perfect_shot_slash"), lab.path_of("Sword", "perfect_blow_slash")])
+	player.invulnerable = inv
+	player.health = player.max_health
+	player.healing.clear()
+	floor_box.queue_free()
+	_put(player, was_at)

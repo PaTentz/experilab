@@ -741,6 +741,7 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 			if his != null and h.parried:   # (right up against you: your guard met it as it landed)
 				parry(-dir, 1.5, 1.0, p as Player)
 				sent_well = true
+				slash_damage = h.slash_damage
 				return true
 			if his != null:
 				his.cut_landed(swing)
@@ -799,7 +800,7 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 				parried.tag("sent well")
 			elif is_instance_valid(shooter) and shooter is Fighter:   # (only bounced off your guard: that's no parry)
 				(shooter as Fighter).rally.missed(swing)
-			var result := Combat.strike_bare(t, &"parry", Combat.on_enemy(damage), hit_at, 1, parried)   # (its damage is counted in your health)
+			var result := Combat.strike_bare(t, &"parry", slash_damage if slash_damage >= 0.0 else Combat.on_enemy(damage), hit_at, 1, parried)   # (its own damage is counted in your health)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
 			if def.hatches != "" and t == shooter:   # (back where it came from: it hatches in there)
