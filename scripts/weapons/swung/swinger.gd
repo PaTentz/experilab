@@ -442,7 +442,7 @@ func _land(t: Node, h: HitDef, hs: HitShape) -> void:
 	s.push = h.push * _k
 	s.lift = h.lift * _k
 	s.pull = h.pull
-	var r := Combat.strike(t, &"punch", h.damage * st.damage_mult * _k, at, 1, s)
+	var r := Combat.strike(t, &"punch", h.damage * st.damage_mult * _k, at, s)
 	if r == null:
 		return
 	hits_landed += 1

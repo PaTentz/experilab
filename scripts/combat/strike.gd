@@ -3,8 +3,9 @@ extends RefCounted
 ## One hit being dealt: what is hitting and how (the weapon, its tags, what it builds up, how it
 ## shoves...). Build one and hand it to Combat.strike / strike_bare; while it lands, whatever is hit
 ## can read it as Combat.now (an empty Strike between hits). Nothing to reset afterwards.
-##   Combat.strike(t, &"hit", 12.0, at, 1, Strike.of(def).head(stats.head_mult))
+##   Combat.strike(t, &"hit", 12.0, at, Strike.of(def, &"fire").head(stats.head_mult))
 
+var kind := &""                  ## how it lands, a HitKind id (Combat.strike says so while it does); "" between hits
 var weapon: WeaponDef            ## the weapon dealing it (credit, its effects); null = not a weapon's own hit
 var action := &""                ## which of that weapon's actions (&"fire", &"kickback"); "" = not said (the last one it started)
 var source := &""                ## what is hitting when it isn't what you hold (a punch: &"punch"), "" otherwise

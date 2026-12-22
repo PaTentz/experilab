@@ -800,7 +800,7 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 				parried.tag("sent well")
 			elif is_instance_valid(shooter) and shooter is Fighter:   # (only bounced off your guard: that's no parry)
 				(shooter as Fighter).rally.missed(swing)
-			var result := Combat.strike_bare(t, &"parry", slash_damage if slash_damage >= 0.0 else Combat.on_enemy(damage), hit_at, 1, parried)   # (its own damage is counted in your health)
+			var result := Combat.strike_bare(t, &"parry", slash_damage if slash_damage >= 0.0 else Combat.on_enemy(damage), hit_at, parried)   # (its own damage is counted in your health)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
 			if def.hatches != "" and t == shooter:   # (back where it came from: it hatches in there)
@@ -980,7 +980,7 @@ func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dic
 	s.travel = velocity if velocity.length() > 0.01 else Vector3.ZERO
 	s.back_then = back_then
 	s.hit_sparks = def.air_hit_sparks if shot_down and def.air_hit_sparks != null else def.hit_sparks
-	var r := Combat.strike(t, kind, amount, at, 1, s)
+	var r := Combat.strike(t, kind, amount, at, s)
 	if r != null:
 		if r.damage > 0.0 and is_instance_valid(by_player):
 			by_player.hit_confirmed.emit(r)
@@ -1082,7 +1082,7 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 			var blast := Strike.new()
 			blast.builds = _half_builds()
 			blast.hit_sparks = Fx.parried_shot_hits
-			var result := Combat.strike_bare(t, &"parry", Combat.on_enemy(def.blast_damage * falloff.call(d)), Combat.closest_point(t, at), 1, blast)
+			var result := Combat.strike_bare(t, &"parry", Combat.on_enemy(def.blast_damage * falloff.call(d)), Combat.closest_point(t, at), blast)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
 	else:

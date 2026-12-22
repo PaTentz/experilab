@@ -329,7 +329,7 @@ func _vow_end_checks() -> void:
 	pair.both[0].health.health -= 400.0
 	await _frames(10)
 	var still: bool = pair.state == 2
-	load("res://scripts/combat/combat.gd").strike(pair.both[1], &"hit", 99999.0, pair.both[1].global_position + Vector3.UP * 1.5, 1)   # (however big a hit is)
+	load("res://scripts/combat/combat.gd").strike(pair.both[1], &"hit", 99999.0, pair.both[1].global_position + Vector3.UP * 1.5)   # (however big a hit is)
 	await _frames(10)
 	var lives: bool = is_equal_approx(pair.both[1].health.health, 700.0)
 	var leaves: bool = pair.state == 3

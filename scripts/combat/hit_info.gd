@@ -26,7 +26,6 @@ var at := Vector3.ZERO         ## where it lands (world)
 var source := ""               ## who or what it is, in words: recordings, "what got you", the kill feed
 var kind := &""                ## how your side delivered it: &"hit" (a shot), &"punch", &"hook", &"parry", &"slam"
 var head_mult := 1.0           ## the head bonus of what's hitting (a gun's WeaponStats.head_mult)
-var extra := 1                 ## a parried shot's strength (a golden one counts twice)
 var by: Node                   ## who dealt it (credit: conditions it starts, reactions it sets off), or null
 ## Conditions it builds up on what it hits: ConditionDef -> how much (docs/conditions.md).
 var build := {}

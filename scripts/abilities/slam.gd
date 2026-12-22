@@ -16,7 +16,7 @@ extends Ability
 @export var slam_slide_ratio := 0.45     ## holding slide and a way to go (WASD) as you land turns this much of your fall speed into slide speed
 @export var slam_slide_max := 24.0   ## the fastest a slam can launch you into a slide, in m/s
 
-var last_slam_frame := -1   ## physics frame of the last slam landing (enemies tell a slam from a shot)
+var last_slam_frame := -1   ## physics frame of the last slam landing (Player: what you stand on breaks from the slam, not from your weight)
 var _slamming := false
 var _extra := 0.0          ## a slam off the rope dives faster (more shockwave)
 var _top := -INF            ## the highest you have been since you left the floor (how big the floor breaks)
@@ -106,7 +106,7 @@ func landed(fall_speed: float) -> void:
 		var d := maxf(Combat.surface_distance(t, at), 0.0)
 		if d <= slam_radius and Combat.can_hurt(t) and Combat.reaches(at + Vector3.UP * 0.3, t):   # (not through a wall)
 			var dmg := slam_damage * power * lerpf(1.0, 0.5, d / slam_radius)
-			var result := Combat.strike_bare(t, &"slam", dmg, Combat.closest_point(t, at), 1, blow)   # (the weapon in your hands adds its slam effects)
+			var result := Combat.strike_bare(t, &"slam", dmg, Combat.closest_point(t, at), blow)   # (the weapon in your hands adds its slam effects)
 			if result.damage > 0.0:
 				player.hit_confirmed.emit(result)
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")

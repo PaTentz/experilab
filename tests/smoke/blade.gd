@@ -708,7 +708,7 @@ func _earned_checks(player) -> void:
 	f.force_move(&"guard")
 	await _until(func() -> bool: return f.guards(), 60)
 	hp = f.health.health
-	var res = C.strike(f, &"hit", 1.0, f.global_position + Vector3(0, 1.5, 0.3), 1, shot)
+	var res = C.strike(f, &"hit", 1.0, f.global_position + Vector3(0, 1.5, 0.3), shot)
 	await _frames(2)
 	var coming: Array = get_nodes_in_group("shots").filter(func(s) -> bool: return s.shooter == f)
 	var sent: bool = res.warded and f.health.health == hp and coming.size() == 1 and coming[0].parryable() and coming[0].velocity.dot(player.global_position - coming[0].global_position) > 0.0
@@ -717,7 +717,7 @@ func _earned_checks(player) -> void:
 	var behind = f.global_position - Vector3(0, 0, 4)
 	_put(player, behind)
 	f.rotation.y = PI
-	var from_behind = C.strike(f, &"punch", 1.0, f.global_position + Vector3(0, 1.5, -0.3), 1, S2.of(load("res://scripts/weapons/weapons.gd").def(load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))))
+	var from_behind = C.strike(f, &"punch", 1.0, f.global_position + Vector3(0, 1.5, -0.3), S2.of(load("res://scripts/weapons/weapons.gd").def(load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))))
 	_check("the blade: its guard sends a bullet back at you as a shot you can parry; from behind it, your cut lands", sent and not from_behind.warded and from_behind.damage > 0.0, [res.warded, coming.size(), from_behind.warded, from_behind.damage])
 	await _crowd_free([f])
 

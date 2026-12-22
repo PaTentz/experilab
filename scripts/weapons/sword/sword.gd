@@ -699,7 +699,7 @@ func _on_slammed(fall: float) -> void:
 		blow.cut = BladeCut.make(hit_at, player.camera.global_basis.x, Vector3.DOWN, glow_color(_power))   # (point first, straight down)
 		blow.cut.together = _stands_till_thaw()
 		Fx.own_freeze = st.clear_freezes
-		var result := Combat.strike(t, &"punch", dmg, hit_at, 1, blow)   # (what its cuts are: tags + posture)
+		var result := Combat.strike(t, &"punch", dmg, hit_at, blow)   # (what its cuts are: tags + posture)
 		Fx.own_freeze = false
 		if result == null:
 			continue
@@ -983,7 +983,7 @@ func _sweep(final := false) -> int:
 		blow.cut.together = _together if move == "dash" else _stands_till_thaw()
 		Fx.no_freeze = _through   # (no body stops you: its one freeze comes at the end)
 		Fx.own_freeze = st.clear_freezes and move != "dash"
-		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at, 1, blow)
+		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at, blow)
 		Fx.no_freeze = false
 		Fx.own_freeze = false
 		if is_strike:
@@ -1318,7 +1318,7 @@ func _hit_back(f: Fighter, dmg: float) -> void:
 	var blow := Strike.of(_blade_def())
 	blow.cut = _blade_cut(player.camera, at)
 	blow.tag("guard hit")
-	var r := Combat.strike(f, &"parry", dmg, at, 1, blow)
+	var r := Combat.strike(f, &"parry", dmg, at, blow)
 	if r != null and r.damage > 0.0:
 		player.hit_confirmed.emit(r)
 		Telemetry.log_event("guard_hit", {"dmg": snappedf(r.damage, 0.01), "kill": r.killed})

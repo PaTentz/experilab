@@ -317,10 +317,8 @@ func _thing_of(hit: HitInfo) -> String:
 	return "%s/%s" % [Combat.now.weapon.id, act]
 
 
-## The way a hit landed (HitKind): a body slam lands as a "hit" tagged "slam".
+## The way a hit landed.
 func _kind_of(hit: HitInfo) -> HitKind:
-	if hit.tags.has("slam") and Combat.now.weapon == null:
-		return HitKinds.of(&"slam")
 	return HitKinds.of(hit.kind)
 
 
