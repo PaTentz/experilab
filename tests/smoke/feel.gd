@@ -29,9 +29,10 @@ func _move_feel_checks(player) -> void:
 			_feel_calm(player)
 			mf.play(StringName(m.get_string(1)))
 			moves[m.get_string(1)] = _feel_now(player).slice(1)
+	var always := {"dash": [8.0, 0.25], "rope_dash": [8.0, 0.2], "slingshot": [9.0, 0.12], "hook": [6.0, 0.15], "slam": [-4.0, 0.1],
+		"slam_land": [0.0, 0.35], "slide": [3.0, 0.0], "wall_kick": [4.0, 0.15], "land": [0.0, 1.0]}
 	_check("move feel: each move has its own shake and view kick, at the numbers it always had",
-		str(moves) == str({"dash": [8.0, 0.25], "rope_dash": [8.0, 0.2], "slingshot": [9.0, 0.12], "hook": [6.0, 0.15], "slam": [-4.0, 0.1],
-			"slam_land": [0.0, 0.35], "slide": [3.0, 0.0], "wall_kick": [4.0, 0.15], "land": [0.0, 1.0]}), moves)
+		moves.size() == always.size() and always.keys().all(func(m: String) -> bool: return str(moves.get(m)) == str(always[m])), moves)
 	var by := []
 	for much: float in [0.0, 0.5, 2.0]:
 		mf.move_feel = much
@@ -84,6 +85,15 @@ func _move_feel_checks(player) -> void:
 		step = maxf(step, absi(data.decode_s16(i + 2) - v))
 	var rms := sqrt(sum / (data.size() / 2.0)) / 32768.0
 	_check("move feel: the wind is a real sound, and its loop has no click", rms > 0.08 and rms < 0.5 and seam <= step, [rms, seam, step])
+	# (MoveFeel finds a move's settings by its name: one it has no setting for would be silent.)
+	var played := {}
+	var name_in := RegEx.create_from_string("move_feel\\.play\\(&\"(\\w+)\"")
+	var files := []
+	_gd_files("res://scripts", files)
+	for f: String in files:
+		for m in name_in.search_all(FileAccess.get_file_as_string(f)):
+			played[m.get_string(1)] = "%s_shake" % m.get_string(1) in mf or "%s_kick" % m.get_string(1) in mf
+	_check("move feel: every move that plays its shake and kick has a setting for it", played.size() >= 8 and not played.values().has(false), played)
 	player.invulnerable = inv
 
 
@@ -439,6 +449,18 @@ func _fist_parry_checks(player) -> void:
 	_check("fist parry: far too late, looking away or switched off, the leap hits you for 25, it isn't down, no cracked air",
 		["too late", "away", "off"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][1] == 25.0 and got[k][2] == [] and got[k][6] == 0), got)
 	# (Met in mid-leap, the punch still lands as a plain hit: a hit on its body knocks a leaping hasp down, as any of your hits does. Not a parry.)
+	# (The white glint is for every parry, the sword's guard too: with the punch's own parry or the whole punch off, enemies still glint in time.)
+	me.enabled = false
+	await _frames(3)
+	var no_punch: float = load("res://scripts/enemies/fighter/fighter.gd").parry_lead
+	me.enabled = true
+	_check("fist parry: Parry Enemy Attacks off, or the punch itself off: enemies still glint before a blow you can parry", got["off"][7] == me.parry_window and no_punch == me.parry_window
+		and me.parry_window > 0.0, [got["off"][7], no_punch, me.parry_window])
+	var lab = root.get_node("Lab")
+	lab.set_value("Melee", "rip_heart_color", Color(0.1, 0.6, 0.2))
+	var torn: Color = me._heart.get_active_material(0).albedo_color
+	lab.set_value("Melee", "rip_heart_color", null)
+	_check("fist: Torn Out Color colours what your fist tears out", torn.is_equal_approx(Color(0.1, 0.6, 0.2)), torn)
 	_check("Punch Can Parry off: met, early or late, the punch parries nothing (no parry, no freeze, no cracked air); early or late the leap hits you for 25; the glint's timing stays (Parry Time)",
 		["can't parry: met", "can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][3] < 0.08 and got[k][6] == 0 and got[k][7] == got["met"][7] and got[k][7] > 0.0)
 		and ["can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][1] == 25.0 and got[k][2] == []), got)
@@ -814,7 +836,7 @@ func _color_checks(player) -> void:
 	_check("colours: every one found by \"color\" and \"colour\", each explained", missing.is_empty() and plain.is_empty()
 		and found.size() == lab.search_matches("color").size() and found.size() > 60, [found.size(), missing, plain])
 	var pink := Color(1.0, 0.0, 0.6)
-	var was := {"danger": US.DANGER, "rope": player.grapple.ROPE_MATERIAL.albedo_color}
+	var was := {"danger": US.DANGER, "rope": player.grapple.old_rope.MATERIAL.albedo_color}
 	lab.set_value("HUD colors", "danger", pink)
 	lab.set_value("Grapple", "rope_color", pink)
 	lab.set_value("Pistol shots", "flash_color", pink)
@@ -822,13 +844,13 @@ func _color_checks(player) -> void:
 	await _hold_weapon(player, W2.slot_of(&"pistol"))
 	player.gun.ammo = 5
 	player.gun.shoot()
-	var got := [US.DANGER, player.grapple.ROPE_MATERIAL.albedo_color, player.gun.view.flash.material_override.get_shader_parameter("color")]
+	var got := [US.DANGER, player.grapple.old_rope.MATERIAL.albedo_color, player.gun.view.flash.material_override.get_shader_parameter("color")]
 	lab.set_value("HUD colors", "danger", null)
 	lab.set_value("Grapple", "rope_color", null)
 	lab.set_value("Pistol shots", "flash_color", null)
 	_check("colours: a change reaches the HUD's shared colours, the rope and the gun's flash at once, and goes back",
 		got.all(func(c: Color) -> bool: return c.is_equal_approx(pink)) and US.DANGER == was["danger"]
-		and player.grapple.ROPE_MATERIAL.albedo_color.is_equal_approx(was["rope"]), [got, US.DANGER])
+		and player.grapple.old_rope.MATERIAL.albedo_color.is_equal_approx(was["rope"]), [got, US.DANGER])
 
 	await _soft_checks(player)
 
@@ -1041,12 +1063,12 @@ func _fade_checks(player) -> void:
 	lab.set_value("FX", "rope_fade_out", 0.4)
 	var g = player.grapple
 	lab.set_value("Grapple", "chain_hook", false)   # (the old rope)
-	g._rope_up = 1.0
-	g._rope_end = player.global_position + Vector3(0, 6, -6)
-	g._update_visuals(0.2)
-	var rope := [g._rope.visible, g._rope.transparency]
-	g._update_visuals(0.3)
-	rope.append(g._rope.visible)
+	g.old_rope._seen = 1.0
+	g.old_rope._end = player.global_position + Vector3(0, 6, -6)
+	g.old_rope.draw(0.2)
+	var rope := [g.old_rope.line.visible, g.old_rope.line.transparency]
+	g.old_rope.draw(0.3)
+	rope.append(g.old_rope.line.visible)
 	lab.set_value("FX", "rope_fade_out", null)
 	lab.set_value("Grapple", "chain_hook", null)
 	_check("fades: a gun's flash glows up and away, the rope fades after you let go",

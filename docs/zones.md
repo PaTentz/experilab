@@ -139,4 +139,4 @@ material (a pad that flashes, a door in its colour). Materials in assets/materia
 ## Throws and lifts don't depend on the jump (2026-12-19)
 The user, after a heavier jump (5 m in 0.4 s) no longer got them out of the Pit's hole: "Yes, fix it". Pads, holes (WayThrough), the hop out of lava and air
 columns take the player as high and as far as they were built to, whatever the jump is. Build them for gravity 24, one even arc
-(`MovementRuler.BUILT_GRAVITY`; the path a pad draws in the editor). Anything new in a level that throws the player: `p.launch(p.thrown(v))`.
+(`JumpArc.BUILT_GRAVITY`; the path a pad draws in the editor). Anything new in a level that throws the player: `p.launch(p.fit_throw(v))`.

@@ -59,7 +59,6 @@ var _timed_wall := Vector3.ZERO   ## the wall _time was spent on last (wallrun_n
 
 func _init() -> void:
 	id = &"wallrun"
-	title = "wall-run"
 	lab_section = "Wall-run"
 
 
@@ -195,7 +194,7 @@ func _steered_kick(kick: Vector3, wish: Vector3) -> Vector3:
 	return kick.rotated(Vector3.UP, turn)
 
 
-## Another move took over (a dash, a slam, a ledge climb): off the wall.
+## Off the wall (also when a dash, a slam or a ledge climb takes over).
 func stop() -> void:
 	_running = false
 
@@ -204,11 +203,6 @@ func stop() -> void:
 func fresh() -> void:
 	_time = 0.0
 	_cd = 0.0
-
-
-## (A jump pad doesn't knock you off a wall by itself: the next step decides.)
-func cancel() -> void:
-	pass
 
 
 func reset() -> void:

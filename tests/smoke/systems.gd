@@ -1713,10 +1713,10 @@ func _hook_aim_cost(player) -> float:
 	await _frames(3)
 	_aim_at(player, Vector3(500, 6.6, -10))
 	await _frames(2)
-	g._find_target()   # (warm)
+	g.aiming.find()   # (warm)
 	var t0 := Time.get_ticks_usec()
 	for i in 200:
-		g._find_target()
+		g.aiming.find()
 	var us: float = (Time.get_ticks_usec() - t0) / 200.0
 	for b in [ground, block, side]:
 		b.queue_free()

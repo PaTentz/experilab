@@ -213,7 +213,7 @@ func _on_death_screen() -> bool:
 # ---------------------------------------------------------------- switching (keyboard and mouse)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if player == null or player.gun == null or not _mouse_ours():
+	if player == null or player.gun == null or not Screens.game_has_mouse():
 		return
 	if not player.arsenal.can_process() and not player.arsenal.bare():   # (hands locked: no switching)
 		return
@@ -254,14 +254,9 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if radial and _radial_key(event) and event.is_pressed() and not event.is_echo() \
-			and _mouse_ours() and player.arsenal.can_process() and not player.dash.stops_all() and player.arsenal.loadout().size() >= 2:
+			and Screens.game_has_mouse() and player.arsenal.can_process() and not player.dash.stops_all() and player.arsenal.loadout().size() >= 2:
 		open_radial()
 		get_viewport().set_input_as_handled()
-
-
-## The mouse is the game's (captured; a headless test run has no mouse to capture).
-func _mouse_ours() -> bool:
-	return Screens.has_mouse() or DisplayServer.get_name() == "headless"
 
 
 func _radial_key(event: InputEvent) -> bool:
@@ -317,7 +312,7 @@ func _switch(w: int, how: String) -> void:
 
 
 func _process(_delta: float) -> void:
-	if radial_open and (player == null or not player.arsenal.can_process() or not _mouse_ours()):
+	if radial_open and (player == null or not player.arsenal.can_process() or not Screens.game_has_mouse()):
 		close_radial(false)   # (hands locked, a menu opened: the ring goes without switching)
 
 

@@ -1186,7 +1186,7 @@ func _kit_ui_checks(player) -> void:
 	player.respawned.connect(func() -> void: back[0] = true, CONNECT_ONE_SHOT)
 	player.take_hit(player.max_health * 5.0, Vector3.FORWARD, "test")
 	await _frames(2)
-	var reborn: bool = player.health >= player.max_health and player.global_position.distance_to(player._spawn.origin) < 1.5
+	var reborn: bool = player.health >= player.max_health and player.global_position.distance_to(player.respawn_point().origin) < 1.5
 	player.invulnerable = true
 	_check("kit ui: out of the arena, dying respawns you again (killed: whole, back at the start)", resp_flag == false and player.respawn_on_death and back[0] and reborn, [resp_flag, player.respawn_on_death, back[0], reborn])
 	_put(player, pos0)

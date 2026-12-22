@@ -34,11 +34,9 @@ var _tint: ColorRect
 
 func _init() -> void:
 	id = &"swim"
-	title = "swim"
 	lab_section = "Swimming"
 
 
-## Swimming right now (deep enough, not climbing out or leaping).
 func state_flags() -> int:
 	return PlayerState.SWIMMING if swimming() else 0
 
@@ -47,6 +45,7 @@ func active() -> bool:
 	return _swimming
 
 
+## Swimming right now (the water is deep enough; also while the hook pulls you or you leap out of it).
 func swimming() -> bool:
 	return _swimming
 
@@ -82,8 +81,8 @@ func tick(delta: float, _on_floor: bool) -> void:
 		net_event.emit("splash", [at, hard, liquid.kind.splash_color])
 	_feet_was_in = feet_in
 	if _swimming and not was:
-		player.abilities.cancel_others(self)   # (a slam, a slide, a wall-run end)
-		player.slide.end_slide()
+		player.abilities.make_way_for(self)   # (a slam or a dash ends; a wall-run ends itself as the water moves you)
+		player.slide.stop()
 		if player.velocity.y < 0.0:
 			player.velocity.y *= entry_soften
 		player.refresh_air()   # (your air jumps are back when you come out)
@@ -92,9 +91,8 @@ func tick(delta: float, _on_floor: bool) -> void:
 
 ## Is the water at `feet` deeper than swim_depth (nothing solid that close under its surface)?
 func _deep_here(feet: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.1, Vector3(feet.x, liquid.surface_y() - swim_depth, feet.z))
-	q.collision_mask = Layers.SOLID
-	q.exclude = [player.get_rid()]
+	var top := Vector3(feet.x, liquid.surface_y() - swim_depth, feet.z)
+	var q := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.1, top, Layers.SOLID, [player.get_rid()])
 	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
@@ -135,7 +133,7 @@ func drive(delta: float, _hvel: Vector3, wish: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
 
-func cancel() -> void:
+func give_way() -> void:
 	_leap_t = maxf(_leap_t, 0.3)   # (thrown: a jump pad, lava's kick; let the throw happen)
 
 
@@ -214,6 +212,11 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PAUSED:
 		_set_muffle(false)
+
+
+## With swimming off, only the look under the surface is left.
+func lab_needs() -> Dictionary:
+	return needs_all("swim_enabled", ["under_view"])
 
 
 ## (Online) A friend fell into a liquid: their splash.

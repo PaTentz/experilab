@@ -216,7 +216,7 @@ func loadout_changed() -> void:
 		set_weapon(owned[0])
 		_brought = came_with   # (not your choice: what you came in with may still be turned on)
 	if player != null and player.is_node_ready():
-		player._sync_hands()   # (nothing left, or the first one back)
+		player.sync_hands()   # (nothing left, or the first one back)
 
 
 func _handlers() -> Array[WeaponHandler]:

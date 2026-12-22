@@ -400,7 +400,7 @@ func _double_jump_checks(player) -> void:
 		soon["doubles"] == 1 and soon["up"] < 5.6 and not thrown[0][0] and thrown[1][0] and absf(thrown[0][1] - thrown[1][1]) < 0.1 and absf(next - 5.0) < 0.15, [soon, thrown, next])
 	# Saved from before: its Strength becomes the same double jump, at the gravity you had; with it off, only its switch shows.
 	var old: Dictionary = lab._moved({"Player": {"jump_height": 5.0, "jump_rise_time": 0.4, "fall_gravity": 0.6}, "Double jump": {"double_jump_velocity": 16.0}})["Double jump"]
-	var same: float = _player_script().jump_speed(old["double_jump_height"], old["double_jump_rise_time"])
+	var same: float = load("res://scripts/player/jump_arc.gd").jump_speed(old["double_jump_height"], old["double_jump_rise_time"])
 	var off_shows: bool = lab.needs_met("Double jump", "double_jump_height")
 	lab.set_value("Double jump", "double_jump", false)
 	var off_hides: bool = not lab.needs_met("Double jump", "double_jump_height") and not lab.needs_met("Double jump", "double_jump_cut")
@@ -408,10 +408,6 @@ func _double_jump_checks(player) -> void:
 	_check("double jump: a saved Strength 16 is the same double jump as a height and a time (at your gravity and Fall Gravity); off, its settings are hidden",
 		absf(same - 16.0) < 0.01 and absf(same / float(old["double_jump_rise_time"]) - 60.0) < 0.1 and old["double_jump_fall"] == 0.6 and not old.has("double_jump_velocity") and off_shows and off_hides, [old, same, off_shows, off_hides])
 	player.respawn()
-
-
-func _player_script() -> Script:
-	return load("res://scripts/player/player.gd")
 
 
 ## The view leans to the side you slide to, or drift to as you look away; straight ahead it stays level.
@@ -659,12 +655,12 @@ func _mt_row(p) -> Array:
 	return r
 
 
-## Columns 20-25: the rope (its state: 0 idle, 1 flying, 2 hooked, 3 coming back; its length;
+## Columns 20-25: the rope (its state: 0 idle, 1 flying, 2 hooked, 3 coming back; its length, -1 = a miss;
 ## the hook's cooldown) and the fist (punching now, its cooldown).
 func _mt_hands(p) -> Array:
 	var g = p.grapple
 	var m = p.fist
-	return [int(g.state), snappedf(float(g.get("_rope_len")), 0.0001), snappedf(float(g.cooldown_left()), 0.0001),
+	return [int(g.state), snappedf(-1.0 if g._missed else float(g.pull.length), 0.0001), snappedf(float(g.cooldown_left()), 0.0001),
 		1 if float(m.get("_active")) > 0.0 else 0, snappedf(maxf(float(m.get("_cd")), 0.0), 0.0001)]
 
 
@@ -1004,9 +1000,54 @@ func _move_fix_checks(player) -> void:
 			climb["after"] += 1 if p.mantle.active() else 0
 			climb["y"] = p.global_position.y)
 	p.invulnerable = inv
+	_check("mantle: staggered mid-climb, you fall and the climb doesn't go on by itself later", climb["at"] >= 0 and climb["after"] == 0 and climb["y"] < 0.5, [climb, "ledge", snappedf(top, 0.01)])
+
+	# Something draws you its way all through a climb (a doorway): it can't move you then, and none of it is saved up for when you're over the edge.
+	var pull := {"climbing": 0, "over": -1, "jumped": 0.0}
+	await _mt_run(p, spot, 110, [[0, "press", "move_forward"], [0, "press", "jump"], [25, "release", "jump"]], func(f: int) -> void:
+		if p.mantle.active():
+			p.draw_in(Vector3(6.0, 0.0, 0.0))
+			pull["climbing"] += 1
+		elif pull["climbing"] > 0 and pull["over"] < 0:
+			pull["over"] = f
+			Input.action_release("move_forward")
+		pull["jumped"] = maxf(pull["jumped"], absf(p.global_position.x - spot.x)))
 	p.mantle.mantle_enabled = climbs
 	ledge.queue_free()
-	_check("mantle: staggered mid-climb, you fall and the climb doesn't go on by itself later", climb["at"] >= 0 and climb["after"] == 0 and climb["y"] < 0.5, [climb, "ledge", snappedf(top, 0.01)])
+	_check("drawn somewhere during a climb: no sudden jump to the side as you come over the edge", pull["climbing"] > 3 and pull["over"] > 0 and pull["jumped"] < 0.15, pull)
+
+	# A dash still going as the 3-2-1 takes your controls is over: it doesn't go on by itself at GO.
+	var dashed := {"dashing": false, "after": 0.0}
+	await _mt_run(p, spot, 50, [[2, "press", "dash"], [4, "release", "dash"]], func(f: int) -> void:
+		if f == 5:
+			dashed["dashing"] = p.is_dashing()
+			p.controls_locked = true
+		elif f == 35:
+			p.controls_locked = false
+		elif f > 35:
+			dashed["after"] = maxf(dashed["after"], p.get_horizontal_speed()))
+	p.controls_locked = false
+	_check("hands off (the 3-2-1): a dash it cuts short doesn't go on at GO", dashed["dashing"] and dashed["after"] < 0.1, dashed)
+
+	# A jump pressed in the air just before the 3-2-1 takes your controls (too early, waiting for the ground): it doesn't come out by itself at GO, seconds later.
+	var jumps := [p.air_jump.saved_air_jump, p.double_jump.double_jump]
+	_mt_set_jumps(p, false, false)   # (else the press is a jump in the air)
+	var go := {"in the air": false, "waiting": false, "landed": false, "up": 0.0}
+	await _mt_run(p, spot, 75, [[12, "press", "jump"], [15, "release", "jump"]], func(f: int) -> void:
+		if f == 0:
+			p.global_position.y += 2.5   # (falling long enough that it isn't a jump just off a ledge any more)
+		elif f == 14:   # (a press reaches the step a tick after it's made)
+			go["in the air"] = not p.is_on_floor() and p.velocity.y < 0.0
+			go["waiting"] = p._jump_buffer > 0.0
+			p.controls_locked = true
+		elif f == 50:
+			go["landed"] = p.is_on_floor()
+			p.controls_locked = false
+		elif f > 50:
+			go["up"] = maxf(go["up"], p.global_position.y - spot.y))
+	p.controls_locked = false
+	_mt_set_jumps(p, jumps[0], jumps[1])
+	_check("hands off (the 3-2-1): a jump pressed just before it doesn't happen at GO", go["in the air"] and go["waiting"] and go["landed"] and go["up"] < 0.1, go)
 	await _mt_reset(p, spot)
 	root.get_node("MoveTraceFloor").queue_free()
 
@@ -1288,7 +1329,7 @@ func _hook_ride_checks(player) -> void:
 	_put(player, Vector3(500, 0.05, 12))
 	_aim_at(player, Vector3(500, 11.7, 0))
 	await _frames(2)
-	var plain: String = g._find_target().get("how", "")
+	var plain: String = g.aiming.find().get("how", "")
 	g.ledge_pick = true
 	_check("hook ride: aimed at the wall 0.3 and 1 m under its edge you end up on top; 1.6 m under (past Ledge Search Height) or with Prefer Ledges off it's the wall",
 		under[0][1] == "ledge" and under[0][3] >= 11.9 and under[1][1] == "ledge" and under[1][3] >= 11.9 and under[2][1] == "aim" and plain == "aim", [under, plain])
@@ -1356,7 +1397,7 @@ func _chain_hook_checks(player, g) -> void:
 	for i in 2:   # (the first one: the claw is still in the barrel)
 		await physics_frame
 		await process_frame
-	var out := [threw, gear.launcher.visible, gear.claw.visible, gear.chain.visible, gear.up >= 0.35, g._rope.visible or g._hook.visible]
+	var out := [threw, gear.launcher.visible, gear.claw.visible, gear.chain.visible, gear.up >= 0.35, g.old_rope.line.visible or g.old_rope.ball.visible]
 	_check("chain hook: thrown, the launcher, the chain and the claw are there within two frames, and the old rope isn't", out == [true, true, true, true, true, false], out)
 	var got: bool = await _until(func() -> bool: return g.is_pulling(), 60)
 	await process_frame
@@ -1383,6 +1424,7 @@ func _chain_hook_checks(player, g) -> void:
 func _grapple_checks(player) -> void:
 	var g = player.grapple
 	g.hold_to_hang = false   # the test fires from code, not by holding E
+	g.catch_cue = true   # (with nothing on the HUD that shows what's in reach, the hook only looks at a press: their MAIN)
 	var box := _test_box(Vector3(-30, 3.75, 18), Vector3(4, 7.5, 4))   # a tower: wall down to the floor
 	await _frames(2)
 	# Minimum Range: aim at something nearer than it and the hook doesn't shoot (no throw, no miss,
@@ -1401,7 +1443,7 @@ func _grapple_checks(player) -> void:
 		Input.action_press("grapple")
 		await _frames(30)   # (past the waiting press)
 		Input.action_release("grapple")
-		tries.append([c[0], c[1], g.shots - shots_before, g.too_close])
+		tries.append([c[0], c[1], g.shots - shots_before, g.aiming.too_close])
 		await _frames(5)
 	g.min_range = 0.0
 	g.hold_to_hang = keep_hang
@@ -1410,6 +1452,17 @@ func _grapple_checks(player) -> void:
 		await physics_frame
 	_check("grapple Minimum Range 3: a wall 2 m away gets no throw at all (not even a miss); 5 m away it throws; at 0 the 2 m wall is hooked as always",
 		tries[0][2] == 0 and tries[0][3] and tries[1][2] == 1 and tries[2][2] == 1, tries)
+	# A respawn while the rope holds: it's as if you had never thrown it (no claw flying in from where you died, no wait).
+	_put(player, Vector3(-30, 0.05, 30.3))
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	await _frames(int(g.cooldown * 60.0) + 10)
+	g.fire()
+	await _until(func() -> bool: return g.state == g.HOOKED, 60)
+	var held_on: bool = g.state == g.HOOKED
+	player.respawn()
+	var fresh := [g.state == g.IDLE, g.cooldown_left()]
+	_check("grapple: you respawn while the rope holds: it's gone at once and the hook is ready", held_on and fresh == [true, 0.0], [held_on, fresh])
 	# Let Go On Touch: hooked above you with a short Release Distance, your head hits it first;
 	# on, the rope lets go there; off (and Let Go When Stuck at 0), you hang while you hold the key.
 	var keep_rd: float = g.release_distance
@@ -1460,20 +1513,20 @@ func _grapple_checks(player) -> void:
 	var rope_verts := -1
 	for i in 70:
 		await physics_frame
-		if g.is_pulling() and g._hooked_t > 0.1:
+		if g.is_pulling() and g.pull.on_for > 0.1:
 			if len_at < 0.0:
-				len_at = g._rope_len
-			len_end = g._rope_len
-			max_over = maxf(max_over, (g.anchor - g._body_point()).length() - g._rope_len)
+				len_at = g.pull.length
+			len_end = g.pull.length
+			max_over = maxf(max_over, (g.anchor - g.body_point()).length() - g.pull.length)
 			swung = maxf(swung, player.velocity.length())
-			rope_verts = g._rope_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() if g._rope_mesh.get_surface_count() > 0 else 0
-	_check("grapple: the old rope (Chain Hook off) is a bending ribbon while hooked, and nothing of the chain shows", rope_verts == 58 and g._rope.visible
+			rope_verts = g.old_rope.ribbon.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() if g.old_rope.ribbon.get_surface_count() > 0 else 0
+	_check("grapple: the old rope (Chain Hook off) is a bending ribbon while hooked, and nothing of the chain shows", rope_verts == 58 and g.old_rope.line.visible
 		and not g.gear.chain.visible and not g.gear.claw.visible and not g.gear.launcher.visible, rope_verts)
 	root.get_node("Lab").set_value("Grapple", "chain_hook", null)
 	_check("grapple swing: S held, the rope keeps its length (and holds you)", len_at > 0.0 and is_equal_approx(len_at, len_end) and max_over < 0.5 and swung > player.run_speed / 5.0 and g.is_pulling(), [len_at, len_end, max_over, swung])
 	Input.action_release("move_back")
 	await _until(func() -> bool: return not g.is_pulling(), 180)
-	_check("grapple swing: let go of S and it pulls you in the rest of the way", g.last_end == &"arrived", [g.last_end, g.anchor.distance_to(g._body_point())])
+	_check("grapple swing: let go of S and it pulls you in the rest of the way", g.last_end == &"arrived", [g.last_end, g.anchor.distance_to(g.body_point())])
 	g.release()
 	_put(player, Vector3(-30, 0.05, 30))
 	await _frames(int(g.cooldown * 60.0) + 15)
@@ -1509,37 +1562,37 @@ func _grapple_checks(player) -> void:
 	# Feel set, judged synchronously (no physics frame in between): the catch yanks you toward
 	# the hook; letting go at the bottom of a swing or the end of a zip slingshots you.
 	await _frames(int(g.cooldown * 60.0) + 15)
-	var body: Vector3 = g._body_point()
-	g._target = null
+	var body: Vector3 = g.body_point()
+	g.target = null
 	g._punch_target = null
 	g.anchor = body + Vector3(0, 8, 0)
 	g.state = g.FLYING
-	g._rope_len = 0.0
+	g._missed = false
 	player.velocity = Vector3.ZERO
 	g._attach()
-	_check("grapple feel: the catch yanks you toward the hook", player.velocity.y >= g.yank - 0.01 and g._snap_t == 0.0, player.velocity)
+	_check("grapple feel: the catch yanks you toward the hook", player.velocity.y >= g.yank - 0.01 and g.old_rope.since_taut == 0.0, player.velocity)
 	player.velocity = Vector3(3, 0, 0)
-	var slow: bool = g.sweet_spot()
+	var slow: bool = g.pull.sweet_spot()
 	player.velocity = Vector3(12, 0, 0)
-	var bottom: bool = g.sweet_spot()
+	var bottom: bool = g.pull.sweet_spot()
 	g.anchor = body + Vector3(0, 0, -4)
 	player.velocity = Vector3(0, 0, -14)
-	var zip_end: bool = g.sweet_spot()
-	g._target = box
+	var zip_end: bool = g.pull.sweet_spot()
+	g.target = box
 	g._punch_target = box
-	var on_enemy: bool = g.sweet_spot()
-	g._target = null
+	var on_enemy: bool = g.pull.sweet_spot()
+	g.target = null
 	g._punch_target = null
 	_check("grapple feel: sweet spot at a swing's bottom and a zip's end, not slow or on an enemy", bottom and zip_end and not slow and not on_enemy, [bottom, zip_end, slow, on_enemy])
 	g.anchor = body + Vector3(0, 8, 0)
 	player.velocity = Vector3(12, 0, 0)
-	var q_full: float = g.sweet_quality()
+	var q_full: float = g.pull.sweet_quality()
 	player.velocity = Vector3(12, 0, 0).normalized() * 12.0 * 0.95 + Vector3(0, 12.0 * 0.31, 0)
-	var q_part: float = g.sweet_quality()
+	var q_part: float = g.pull.sweet_quality()
 	_check("grapple feel: the sweet spot is a scale (dead on = full, a bit off = less, not none)", q_full > 0.99 and q_part > 0.1 and q_part < 0.8, [q_full, q_part])
 	player.velocity = Vector3(12, 0, 0)
 	var n0: int = g.slingshots
-	g._hooked_t = 1.0
+	g.pull.on_for = 1.0
 	player.dash.charges = 0.0
 	player.air_jump._left = false
 	player.double_jump._left = false
@@ -1554,7 +1607,7 @@ func _grapple_checks(player) -> void:
 	# Out of a slide, the ground speed carries into the swing.
 	g.anchor = body + Vector3(0, 8, 0)
 	g.state = g.FLYING
-	g._rope_len = 0.0
+	g._missed = false
 	player.sliding = true
 	player.velocity = Vector3(10, 0, 0)
 	g._attach()
@@ -1563,15 +1616,15 @@ func _grapple_checks(player) -> void:
 	player.velocity = Vector3.ZERO
 	g.do_rope_dash()
 	var rd: Vector3 = player.velocity
-	var radial: float = absf(rd.dot((g.anchor - g._body_point()).normalized()))
+	var radial: float = absf(rd.dot((g.anchor - g.body_point()).normalized()))
 	_check("grapple flow: a rope dash bursts across the rope and stays hooked", rd.length() >= g.rope_dash_speed - 0.1 and radial < 0.1 and g.is_pulling(), [rd, radial])
 	# Slam off the rope: keeps at least half the swing (slam_keep_horizontal, never under 0.5), dives harder.
 	player.velocity = Vector3(20, 0, 0)
 	player.slam.start(0.2)
 	_check("grapple flow: a slam off the rope keeps at least half the swing and dives harder", not g.is_pulling() and absf(player.velocity.x - 10.0) < 0.01 and player.velocity.y < -player.slam.slam_speed - 1.0, player.velocity)
-	player.slam.cancel()
+	player.slam.stop()
 	player.slam._extra = 0.0
-	player.slide.end_slide()
+	player.slide.stop()
 	player.slide.force_stand()
 	player.velocity = Vector3.ZERO
 	# A miss (sky) flies out and comes back without hooking.
@@ -2195,7 +2248,7 @@ func _hook_enemy_checks(player) -> void:
 	var look := func(p: Vector3) -> Array:
 		_aim_at(player, p)
 		await _frames(3)
-		var h: Dictionary = g._find_target()
+		var h: Dictionary = g.aiming.find()
 		return [h.get("how", ""), h.get("collider")]
 	var got := {}
 	for on in [false, true]:
@@ -2275,21 +2328,21 @@ func _hook_aim_checks(player) -> void:
 	# Just over the rim, sky behind it.
 	_aim_at(player, Vector3(500, 6.6, -10))
 	await _frames(2)
-	var t: Dictionary = g._find_target()
+	var t: Dictionary = g.aiming.find()
 	var on_top: bool = t.get("how") == "ledge" and absf(t["position"].y - 6.0) < 0.05 and t["position"].z < -10.1 and t["position"].z > -10.6
 	g.aim_assist_deg = 2.5
 	g.ledge_pick = false
-	var old_missed: bool = g._find_target().is_empty()
+	var old_missed: bool = g.aiming.find().is_empty()
 	g.aim_assist_deg = deg0
 	g.ledge_pick = true
 	_check("hook aim: 0.6 m over a ledge's rim catches its top (the old 2.5° ring found nothing)", on_top and old_missed, [t.get("how"), t.get("position"), old_missed])
 	# Dead on the wall face, 1 m under its edge: the top (Ledge Search Height, 1.2 m). 2 m under: the face.
 	_aim_at(player, Vector3(500, 5.0, -10))
 	await _frames(2)
-	var high: Dictionary = g._find_target()
+	var high: Dictionary = g.aiming.find()
 	_aim_at(player, Vector3(500, 4.0, -10))
 	await _frames(2)
-	t = g._find_target()
+	t = g.aiming.find()
 	_check("hook aim: dead on a wall 1 m under its edge catches the top; 2 m under, what's under the crosshair wins (the face)", high.get("how") == "ledge" and absf(high["position"].y - 6.0) < 0.05 \
 		and t.get("how") == "aim" and absf(t["position"].z + 10.0) < 0.05 and absf(t["position"].y - 4.0) < 0.3, [high.get("how"), high.get("position"), t.get("how"), t.get("position")])
 	# Something plain far behind: aimed just past the near ledge = the near ledge; aimed well up = the far wall.
@@ -2304,7 +2357,7 @@ func _hook_aim_checks(player) -> void:
 		await _frames(2)
 		var cam_now: Transform3D = player.camera.global_transform
 		var dead_on: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(cam_now.origin, cam_now.origin - cam_now.basis.z * 42.0)).is_empty()
-		t = g._find_target()
+		t = g.aiming.find()
 		near_won.append([dead_on, t.get("how") == "ledge" and absf(t["position"].y - 6.0) < 0.05 and absf(t["position"].z + 10.3) < 0.05])
 		if h_far < 30.0:
 			far.queue_free()
@@ -2312,7 +2365,7 @@ func _hook_aim_checks(player) -> void:
 		else:
 			_aim_at(player, Vector3(500, 24, -34))   # well up (8° over the ledge): the far wall itself
 			await _frames(2)
-			var t2: Dictionary = g._find_target()
+			var t2: Dictionary = g.aiming.find()
 			far.queue_free()
 			_check("hook aim: just past a near ledge it beats a far wall in the cone or dead behind; aimed well up at the far wall, the far wall",
 				near_won == [[false, true], [true, true]] and t2.get("how") == "aim" and absf(t2["position"].z + 34.0) < 0.05, [near_won, t2.get("how"), t2.get("position")])
@@ -2321,16 +2374,16 @@ func _hook_aim_checks(player) -> void:
 	var shelf := _test_box(Vector3(520, 2.5, -11.5), Vector3(6, 0.4, 2.8))  # behind it, top at 2.7
 	await physics_frame
 	var feet: float = player.global_position.y
-	var behind: Dictionary = g._ledge(space, eye, {"position": Vector3(520, 2.3, -9.9), "normal": Vector3(0, 0, 1), "collider": tall}, feet)
-	var real: Dictionary = g._ledge(space, eye, {"position": Vector3(500, 5.5, -10), "normal": Vector3(0, 0, 1), "collider": block}, feet)
-	var flat_floor: Dictionary = g._ledge(space, eye, {"position": Vector3(500, 0.0, -6), "normal": Vector3.UP, "collider": ground}, feet)
+	var behind: Dictionary = g.aiming.ledge(eye, {"position": Vector3(520, 2.3, -9.9), "normal": Vector3(0, 0, 1), "collider": tall}, feet)
+	var real: Dictionary = g.aiming.ledge(eye, {"position": Vector3(500, 5.5, -10), "normal": Vector3(0, 0, 1), "collider": block}, feet)
+	var flat_floor: Dictionary = g.aiming.ledge(eye, {"position": Vector3(500, 0.0, -6), "normal": Vector3.UP, "collider": ground}, feet)
 	_check("hook aim: a floor behind a wall that goes on up is no ledge, nor the floor at your feet; a real ledge is", behind.is_empty() and flat_floor.is_empty() and real.get("how") == "ledge", [behind, flat_floor, real.get("position")])
 	tall.queue_free()
 	shelf.queue_free()
 	# A press with nothing in reach waits, and throws the moment the ledge comes into the cone.
 	_aim_at(player, Vector3(500, 40, -2))
 	await _frames(2)
-	var sky: bool = g._find_target().is_empty()
+	var sky: bool = g.aiming.find().is_empty()
 	var shots0: int = g.shots
 	g.press({})
 	var waited: bool = g.state == g.IDLE and g._buffer_t > 0.0
@@ -2348,7 +2401,7 @@ func _hook_aim_checks(player) -> void:
 	_aim_at(player, Vector3(500, 4.0, -10))
 	await _frames(2)
 	g._cd = 0.1
-	var thrown_at_once: bool = g.press(g._find_target())
+	var thrown_at_once: bool = g.press(g.aiming.find())
 	var frames := 0
 	for i in 20:
 		await physics_frame
@@ -2378,7 +2431,7 @@ func _hook_aim_checks(player) -> void:
 	_put(player, Vector3(500, 0.05, 0))
 	_aim_at(player, Vector3(500, 6.35, -10))
 	await _frames(2)
-	var none_seen: bool = g._find_target().is_empty()
+	var none_seen: bool = g.aiming.find().is_empty()
 	misses0 = g.misses
 	g.fire()
 	var ever := false
@@ -2411,7 +2464,7 @@ func _hook_aim_checks(player) -> void:
 	_put(player, Vector3(500, 0.05, 0))
 	_aim_at(player, Vector3(500, 1.6, -60))
 	await _frames(2)
-	var nothing_ahead: bool = g._find_target().is_empty()
+	var nothing_ahead: bool = g.aiming.find().is_empty()
 	misses0 = g.misses
 	g.fire()
 	ever = false

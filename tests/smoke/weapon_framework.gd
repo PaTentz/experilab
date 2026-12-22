@@ -39,7 +39,7 @@ func _framework_checks(player) -> void:
 	var CB = _combat()
 	var gun = player.gun
 	var sw = player.sword
-	var lau = player.launcher
+	var lau = player.test_launcher
 	var rifle: int = W.slot_of(&"rifle")
 	var sword: int = W.slot_of(&"sword")
 	var base := Vector3(-600, 800, -600)
@@ -819,11 +819,11 @@ func _carrying_checks(player) -> void:
 	_key_event(KEY_B, true)
 	await _frames(2)
 	player.controls_locked = true
-	player._sync_hands()
+	player.sync_hands()
 	await _frames(3)
 	var locked_closes: bool = not lo.radial_open and gun.player.arsenal.coming() == rifle
 	player.controls_locked = false
-	player._sync_hands()
+	player.sync_hands()
 	_key_event(KEY_B, false)
 	await _frames(3)
 	_check("ring (hold B): opens, the mouse picks, letting go switches; no move = no change; hands locked closes it",
@@ -1418,7 +1418,7 @@ func _launcher_checks(player) -> void:
 	player.rotation.y = 0.0
 	player.head.rotation.x = deg_to_rad(-5.0)   # (a little down: both arcs land on the test floor)
 	await _frames(3)
-	var lm = player.landing
+	var lm = player.landing_marker
 	var full_at: Vector3 = lm.landing
 	var full_shown: bool = lm.shown and absf(full_at.y - at.y) < 0.2 and full_at.z < at.z - 10.0
 	gun._cooldown = 0.0

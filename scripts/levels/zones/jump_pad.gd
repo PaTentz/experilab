@@ -76,7 +76,7 @@ func _physics_process(delta: float) -> void:
 		var l := inv * p.global_position
 		if Vector2(l.x, l.z).length() > radius or l.y < -0.3 or l.y > 0.6:
 			continue
-		var v := p.thrown(throw_velocity())   # (as high and as far as it was built to, whatever your jump is)
+		var v := p.fit_throw(throw_velocity())   # (as high and as far as it was built to, whatever your jump is)
 		if push <= 0.0:   # (straight up: you keep the speed you came in with)
 			v += Vector3(p.velocity.x, 0.0, p.velocity.z)
 		if p.velocity.dot(v.normalized()) > v.length() * 0.8:   # (already flying off it)
@@ -92,9 +92,9 @@ func _physics_process(delta: float) -> void:
 		Fx.shockwave(global_position + global_basis.y * 0.05, radius * 1.4, Color(_glow.emission if _glow != null else Color(0.4, 0.9, 1.0), 0.6), Fx.jump_pad_ring)
 
 
-## Where a throw from here goes (world points), for `t` seconds: the same with any jump (Player.thrown).
+## Where a throw from here goes (world points), for `t` seconds: the same with any jump (Player.fit_throw).
 func flight(t := 3.0) -> PackedVector3Array:
-	var g := MovementRuler.BUILT_GRAVITY
+	var g := JumpArc.BUILT_GRAVITY
 	var pts := PackedVector3Array()
 	var v := throw_velocity()
 	var o := global_position

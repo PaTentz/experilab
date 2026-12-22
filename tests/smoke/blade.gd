@@ -1082,14 +1082,17 @@ func _hook_parry_checks(player) -> void:
 	var mid: Vector3 = _combat().center(f)
 	_aim_at(player, mid + Vector3(1.6, 0.8, 0))
 	await _frames(3)
-	var beside: Dictionary = g._find_target()
+	var beside: Dictionary = g.aiming.find()
 	_aim_at(player, mid)
+	var cue_was: bool = g.catch_cue
+	g.catch_cue = true
 	await _frames(3)
 	var cue: bool = g.aim_hit
+	g.catch_cue = cue_was
 	f.knock_down(3.0)
 	_aim_at(player, mid + Vector3(1.6, 0.8, 0))
 	await _frames(3)
-	var beside_open: Dictionary = g._find_target()
+	var beside_open: Dictionary = g.aiming.find()
 	_check("the blade: a parried hook costs you no speed; aiming beside it hooks the wall, not it, till it's open; no catch is shown on it",
 		knocked and speed > 1.0 and speed > without - 0.5 and beside.get("collider") == boxes[1] and not cue and beside_open.get("collider") == f, [knocked, speed, without, took, beside.get("collider"), cue, beside_open.get("collider")])
 	await _crowd_free([f])

@@ -38,6 +38,11 @@ static func has_mouse() -> bool:
 	return _pretend if _hands_off else Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
+## Your clicks and keys count in the game: it has the mouse, or there is none to have (a headless test run).
+static func game_has_mouse() -> bool:
+	return has_mouse() or DisplayServer.get_name() == "headless"
+
+
 static var _hands_off := OS.get_cmdline_user_args().has("--no-mouse")
 static var _pretend := false
 

@@ -1,28 +1,38 @@
 class_name Player
 extends CharacterBody3D
-## Fast first-person controller: run, jump, slide (keeps and builds momentum
-## downhill), wall-run, wall-kick, mantle, quake-style air control, bunny-hop grace.
-## Moves with their own script (dash, slam, mantle, wall-run, air jumps: scripts/abilities/) run from here
-## through `abilities`. Camera effects live in CameraRig; the weapon lives in Gun.
+## You: running, jumping, steering in the air, getting hit, dying and coming back.
+## Everything else you can do is a node of scenes/player/player.tscn with a script of its own (docs/player.md has them all):
+##   your moves (dash, slide, wall-run, the hook, the punch...)   Abilities; the step below asks them at each point
+##   your weapons   Arsenal holds them, Gun, Sword and Swinger work them (handlers)
+##   what you see   Head (your eyes) and CameraRig
+##   healing, style, how it all feels...   the parts (PlayerPart)
+## Every setting of the "Player" section stays in this script: the Lab reads a section from one node only.
 
-signal dashed
+@warning_ignore_start("unused_signal")   # (some are only sent by your moves and weapons)
 signal jumped
+signal air_jumped
+signal double_jumped
 signal landed(fall_speed: float)
+signal dashed
 signal slammed(fall_speed: float)
-## Damage this player dealt without the gun (slam, punch, parried shots) - the HUD listens.
-signal hit_confirmed(result: HitResult)
+signal mantled                 ## grabbed a ledge and started climbing
+signal wallran(speed: float)   ## started a wall-run
+signal hit_confirmed(result: HitResult)   ## a hit of yours landed, whatever dealt it (a bullet, a cut, a punch, a slam, a parried shot)
 signal effect_applied(effect: WeaponEffect)   ## a weapon effect changed a hit of yours (Combat; recordings count it)
+signal own_blasted(at: Vector3)   ## a blast of yours went off (your arrow, your bomb): the park's leprechauns hear it
 signal hurt(amount: float)
+signal dodged                  ## a hit passed through you at the start of a dash
+signal perfect_dodged          ## a hit landed in the first moments of a dash: dodged, slow-mo
 signal died
 signal respawned               ## back at the start after dying (or a friend got you up, online)
-signal dodged                  ## a hit passed through dash i-frames
-signal perfect_dodged          ## a hit landed in the first moments of a dash: dodged, slow-mo
-signal own_blasted(at: Vector3)   ## a blast of yours went off (your arrow, your bomb): the park's leprechauns hear it
 ## A named moment of yours ("perfect_reload", "punch_parry", "perfect_guard", "slingshot",
 ## "hooked", "cut"...): each weapon, the fist and the hook say their own. Your state, the style meter (its
 ## book's moves by event name), the HUD's flashes and the view's jolts listen to this, never to
 ## one weapon. A new weapon's moment is a new name here and, for style, a move in the book.
 signal did(what: StringName)
+@warning_ignore_restore("unused_signal")
+
+const THROUGH := 0.15   ## this far (metres) under a floor you came through it
 
 @export_group("Run")
 @export var run_speed := 9.5          ## your top running speed on the ground, in m/s (with sprint mode on, this is sprint speed)
@@ -54,8 +64,6 @@ signal did(what: StringName)
 	set(v):
 		jump_rise_time = maxf(v, 0.01)
 		_jump_numbers()
-var jump_velocity := 8.8   ## your upward speed when you jump (m/s), worked out from Jump Height and Time To Top
-var gravity := 24.0   ## how strongly you fall (m/s per second), worked out from Jump Height and Time To Top
 @export var coyote_time := 0.12   ## seconds after running off a ledge during which you can still jump
 @export var jump_buffer_time := 0.13   ## a jump pressed this many seconds before landing still happens when you land
 @export var variable_jump := false      ## let go of jump early for a shorter hop
@@ -67,7 +75,6 @@ var gravity := 24.0   ## how strongly you fall (m/s per second), worked out from
 @export_range(0.0, 20.0, 0.1, "or_greater") var jump_boost := 0.0   ## speed added the way you're moving (m/s) each time you jump off the ground. 0 = none. With Bunny Hop Time, jumping again and again keeps adding it
 @export_range(0.0, 1.0, 0.01) var landing_speed_loss := 0.0   ## the share of your speed you lose when you land: 0 = none (you never lose speed), 0.2 = a fifth of it
 
-
 @export_group("Attacking in the air")
 @export_range(0.0, 3.0, 0.05) var attack_float_time := 0.5   ## using a weapon (or your fist) in the air slows your fall for this many seconds; each attack starts it again, so you stay up while you keep attacking. Less = only a short catch, 0 = off (attacks don't change your fall)
 @export_range(0.0, 20.0, 0.5) var attack_float_fall := 2.0   ## how fast you still sink (m/s) while an attack holds you up. 0 = you hang still in the air, more = you keep dropping
@@ -77,10 +84,8 @@ var gravity := 24.0   ## how strongly you fall (m/s per second), worked out from
 @export var max_health := 100.0   ## your full health
 @export var invulnerable := false   ## nothing can hurt you (for testing)
 @export var everything_one_shots_you := false   ## anything that takes any health from you kills you (for testing). A perfect guard, a parry and a dodge still save you; a plain guard lets a little through, so it doesn't. Invulnerable wins over it
-var at_machine := false   ## playing an arcade machine: nothing can hurt you (online the world goes on around you)
 @export var hurt_knockback := 6.0   ## how hard getting hit pushes you (m/s)
 @export var respawn_on_death := true    ## outside a fight, dying puts you back at the start (in a fight, dying always ends the run)
-var fall_kills := false   ## falling off the world is a death, not a trip back to the start (set by a FightArena while it runs)
 
 @export_group("Souls rules")
 @export var souls_rules := false        ## an experiment: no health regen, a few heals you drink (the heal flask: its own Lab section), and one slower dash that makes you briefly untouchable
@@ -101,72 +106,60 @@ var fall_kills := false   ## falling off the world is a death, not a trip back t
 @export var mouse_sensitivity := 0.0022   ## how fast the mouse turns the view (the Settings slider multiplies this)
 @export var ads_sensitivity := 0.85     ## how fast the view turns while aiming down sights, compared with normal (1 = same, lower = slower and steadier)
 @export var invert_y := false   ## moving the mouse up looks down
-## Pause menu settings (not Lab knobs): scale / flip on top of the tuning.
 
-@onready var head: Node3D = $Head
+# In the Lab (LabKnobs): its section, the tab that section sits in, and that changing it changes the fight (a run with it
+# changed sets no best time).
+var lab_section := "Player"
+var lab_tab := "Movement"
+var lab_fight := true
+
+# The nodes of player.tscn.
+@onready var collider: CollisionShape3D = $CollisionShape3D
+@onready var head: PlayerHead = $Head
 @onready var camera: CameraRig = $Head/CameraRig
-@onready var gun: Gun = $Head/CameraRig/Gun
-@onready var fist: Fist = $Abilities/Fist   ## the fist: one of your moves (F)
-@onready var grapple: Grapple = $Abilities/Grapple   ## the hook: one of your moves (hold Q)
-@onready var sword: Sword = $Head/CameraRig/Sword       ## slash, guard (a WeaponHandler in the scene)
-@onready var swinger: Swinger = $Head/CameraRig/Swinger   ## works the swung weapons (the hammer, the whip)
+@onready var gun: Gun = $Head/CameraRig/Gun   ## works every gun (a WeaponHandler)
+@onready var sword: Sword = $Head/CameraRig/Sword   ## slash, guard (a WeaponHandler)
+@onready var swinger: Swinger = $Head/CameraRig/Swinger   ## works the swung weapons: the hammer, the whip (a WeaponHandler)
+@onready var slide_sparks: CPUParticles3D = $SlideSparks
+@onready var land_dust: CPUParticles3D = $LandDust
+@onready var test_launcher: TestLauncher = $TestLauncher   ## the Lab's test launcher (off unless the Lab turns it on): right mouse fires any shot file as yours
 @onready var interactor: Interactor = $Interactor   ## E: doors and other usable things
+@onready var arsenal: Arsenal = $Arsenal   ## the holder of your weapons: which one is in your hands, switching (docs/weapons.md "The holder")
+@onready var landing_marker: LandingMarker = $LandingMarker   ## where a shot that drops will land (the fire bow, bombs): a ring on the ground
 @onready var threat: ThreatReader = $ThreatReader   ## reads your attacks for enemies that try to dodge them
 @onready var items: Items = $Items   ## your belts (X drinks a heal; G throws a throwable, none yet)
+@onready var loadout: Loadout = $Loadout   ## what you carry and how you switch (keys, mouse wheel, the ring)
+@onready var ammo: Ammo = $Ammo   ## ammo beyond the magazine (a Lab switch: magazines only, own reserve, shared pool)
 @onready var move_feel: MoveFeel = $MoveFeel   ## how your moves feel (shakes, view kicks, speed, wind)
 @onready var fight_feel: FightFeel = $FightFeel   ## how hitting, killing and getting hit feel
 @onready var momentum: Momentum = $Momentum   ## how your speed counts for damage, the same for every weapon
 @onready var healing: Healing = $Healing   ## how you get health back (rally, parry heals, hard damage...)
 @onready var style: StyleMeter = $StyleMeter   ## the style meter (docs/style_meter.md)
 @onready var rip: Rip = $Rip   ## rip it out: close moves tear health out of enemies (docs/rip_it_out.md)
-@onready var abilities: Abilities = $Abilities   ## your moves (the dash, the slam...), run inside this step
-@onready var dash: Dash = $Abilities/Dash
+@onready var conditions: Conditions = $Conditions   ## burning, wet, frozen... on you now (docs/conditions.md)
+@onready var state: PlayerState = $State   ## what you're doing right now, for weapons and effects to read (docs/your_state.md)
+
+# Your moves (their order: abilities.gd).
+@onready var abilities: Abilities = $Abilities   ## all of them, run inside your step
 @onready var slam: Slam = $Abilities/Slam
+@onready var dash: Dash = $Abilities/Dash
 @onready var mantle: Mantle = $Abilities/Mantle
+@onready var slide: Slide = $Abilities/Slide
 @onready var wallrun: Wallrun = $Abilities/Wallrun
 @onready var air_jump: AirJump = $Abilities/AirJump
 @onready var double_jump: DoubleJump = $Abilities/DoubleJump
-@onready var slide: Slide = $Abilities/Slide
-@onready var swim: Swim = $Abilities/Swim   ## (swimming: deep water; also wading)
-var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
-@onready var conditions: Conditions = $Conditions   ## burning, wet, frozen... on you now (docs/conditions.md)
-@onready var state: PlayerState = $State   ## what you're doing right now, for weapons and effects to read (docs/your_state.md)
-var handlers: Array[WeaponHandler] = []   ## who works your weapons (the CameraRig's WeaponHandler children: _find_handlers): handler_of()
-var buttons: WeaponButtons   ## fire, alt-fire and reload, handed to whoever works what you hold
-@onready var arsenal: Arsenal = $Arsenal   ## the holder of your weapons: which one is in your hands, switching (docs/weapons.md "The holder")
-@onready var loadout: Loadout = $Loadout   ## what you carry and how you switch (keys, mouse wheel, the ring)
-@onready var ammo: Ammo = $Ammo   ## ammo beyond the magazine (a Lab switch: magazines only, own reserve, shared pool)
-@onready var launcher: TestLauncher = $TestLauncher   ## the Lab's test launcher (off unless the Lab turns it on): your projectiles, before any weapon fires them
-@onready var landing: LandingMarker = $LandingMarker   ## where a shot that drops will land (the fire bow, bombs): a ring on the ground
-var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
-var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets it from the liquid)
-## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
-## still works, and what you hold is drawn as ever. The boss fight's 3-2-1 sets it (Run).
-var controls_locked := false:
-	set(v):
-		controls_locked = v
-		_sync_hands()
-## Down (online, in a boss fight together: NetDown): you crawl, slowly, eyes low, and look
-## around; no jumping, shooting, swinging, items or moves. A friend can still bring you back.
-var crawling := false:
-	set(v):
-		crawling = v
-		_crawl_t = 0.0
-		if v and abilities != null:
-			abilities.cancel_all()
-			slide.end_slide()
-		_sync_hands()
-var _crawl_t := 0.0
-## Staggered (online: another player's hook punch landed): for these seconds you can't move,
-## jump, shoot, punch or use moves; you slide to a stop, the view reels, looking still works.
-var stagger_left := 0.0
-var _stagger_len := 0.0
-@onready var collider: CollisionShape3D = $CollisionShape3D
-@onready var slide_sparks: CPUParticles3D = $SlideSparks
-@onready var land_dust: CPUParticles3D = $LandDust
+@onready var swim: Swim = $Abilities/Swim   ## deep water; also wading
+@onready var fist: Fist = $Abilities/Fist   ## the punch (F)
+@onready var grapple: Grapple = $Abilities/Grapple   ## the hook (hold Q)
 
-# Read-only state for camera / gun / HUD
-var sliding: bool:   ## (the slide ability's; bosses and friends' stand-ins read it here)
+var handlers: Array[WeaponHandler] = []   ## who works your weapons (_find_handlers): handler_of()
+var buttons: WeaponButtons   ## fire, alt-fire and reload, handed to whoever works what you hold
+
+# Moving
+var jump_velocity := 8.8   ## your upward speed when you jump (m/s), worked out from Jump Height and Time To Top
+var gravity := 24.0   ## how strongly you fall (m/s per second), worked out from Jump Height and Time To Top
+var sprinting := false
+var sliding: bool:   ## (the slide's; bosses and friends' stand-ins read it here)
 	get:
 		return slide != null and slide.sliding
 	set(v):
@@ -176,33 +169,71 @@ var crouching: bool:   ## low and slow (Ctrl/C held while slow, or stuck under s
 		return slide != null and slide.crouching
 	set(v):
 		slide.crouching = v
+var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
+var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets it from the liquid)
+
+# Health
+var health := 100.0
+var at_machine := false   ## playing an arcade machine: nothing can hurt you (online the world goes on around you)
+var fall_kills := false   ## falling off the world is a death, not a trip back to the start (set by a FightArena while it runs)
 var last_hurt_source := ""   ## what hit you last (for the run recorder)
 var last_hurt_from := Vector3.ZERO   ## flat direction toward what hit you last (zero = from nowhere, e.g. lava)
-var sprinting := false
-var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
-var _thrown_t := 0.0   ## after keep_thrown(): keys against your flight do not brake it
-var _float_t := 0.0   ## an attack holds you up in the air this much longer (attack_float_time)
-var _charging := false   ## holding a charged shot or a drawn bow: that holds you up too
-var _turn_wait := 0.0   ## after hold_air_turn(): no air turning yet
-var _carried := false   ## (instant_air) something threw you or carried you, and you haven't pressed a key since: no stopping dead
-var _left_at := Vector3.ZERO   ## your velocity as your last step ended: another one now = something pushed you
-var health := 100.0
+var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
 
-var _since_sprint := 99.0
-var _sprint_latched := false
+# Times you can't act
+## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
+## still works, and what you hold is drawn as ever. The boss fight's 3-2-1 sets it (Run).
+var controls_locked := false:
+	set(v):
+		controls_locked = v
+		if v:
+			_forget_input()
+			abilities.stop_all()
+		sync_hands()
+## Down (online, in a boss fight together: NetDown): you crawl, slowly, eyes low, and look
+## around; no jumping, shooting, swinging, items or moves. A friend can still bring you back.
+var crawling := false:
+	set(v):
+		crawling = v
+		crawl_pull = 0.0
+		if v:
+			abilities.stop_all()
+		sync_hands()
+var crawl_pull := 0.0   ## where you are in a pull along the ground, while you crawl (radians: the view rocks with it)
+## Staggered (online: another player's hook punch landed): for these seconds you can't move,
+## jump, shoot, punch or use moves; you slide to a stop, the view reels, looking still works.
+var stagger_left := 0.0
+var stagger_time := 0.0   ## how long the stagger you're in takes in all
 
 var _shape: CapsuleShape3D
 var _spawn: Transform3D
-var _coyote := 0.0
-var _jump_buffer := 0.0
-signal air_jumped
-signal double_jumped
-signal mantled                 ## grabbed a ledge and started climbing
-signal wallran(speed: float)     ## started a wallrun (recording)
+
+# Timers of the step, in seconds
+var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
+var _thrown_t := 0.0   ## after keep_thrown(): keys against your flight do not brake it
+var _turn_wait := 0.0   ## after hold_air_turn(): no air turning yet
+var _float_t := 0.0   ## an attack holds you up in the air this much longer (attack_float_time)
+var _coyote := 0.0   ## you may still jump off the ground you just left
+var _jump_buffer := 0.0   ## a jump press still waiting for its chance
+var _ground_time := 0.0   ## how long you've been on the ground
+var _since_sprint := 99.0
+
+# What the step remembers
+var _charging := false   ## holding a charged shot or a drawn bow: that holds you up too
+var _carried := false   ## (instant_air) something threw you or carried you, and you haven't pressed a key since: no stopping dead
+var _left_at := Vector3.ZERO   ## your velocity as your last step ended: another one now = something pushed you
 var _jump_rising := false   ## in a jump that can still be cut short
 var _was_on_floor := false
-var _air_vy := 0.0
-var _ground_time := 0.0
+var _air_vy := 0.0   ## how fast you rose or fell in your last step in the air
+var _sprint_latched := false
+var _lifted := -10   ## the physics tick an air column last had you
+var _drawn := Vector3.ZERO   ## what draws you its way in your next step (draw_in)
+
+
+#region Starting, and each tick
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 
 
 func _enter_tree() -> void:
@@ -225,7 +256,7 @@ func _ready() -> void:
 	items.setup()
 	loadout.changed.connect(func() -> void:
 		arsenal.loadout_changed()
-		_sync_hands())
+		sync_hands())
 	ammo.setup()
 	healing.setup()
 	style.setup()
@@ -253,68 +284,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Turn the view: dx + = right, dy + = down (radians). The mouse passes its own camera sway;
-## anything else (the controller stick, aim assist) gets it from here. (The weapons read the turn itself.)
-func turn(dx: float, dy: float, sway := true) -> void:
-	rotate_y(-dx)
-	head.rotation.x = clampf(head.rotation.x - dy, deg_to_rad(-89.0), deg_to_rad(89.0))
-	if sway:
-		var px := Vector2(dx, dy) / maxf(mouse_sensitivity, 0.0001)   # as if the mouse had moved this far
-		camera.add_look_delta(px.x)
-
-
-## Mouse turn multiplier while aiming. Zoom-matched: the picture moves across the screen
-## at the same speed aimed or not (any zoom, any field of view), then your Settings
-## "aim sensitivity" and the gun's own extra slow it down from there.
-func look_scale() -> float:
-	var z := aim_fov_mult()
-	var extra := 1.0
-	for h: WeaponHandler in handlers:
-		if h != null:
-			extra *= h.look_mult()
-	if (z >= 1.0 and extra == 1.0) or camera == null:
-		return 1.0
-	var f := deg_to_rad(camera.fov) * 0.5
-	var match_zoom := tan(f) / tan(minf(f / z, deg_to_rad(89.0)))
-	return match_zoom * extra
-
-
-## What your weapons do to your view right now: the field of view times this (aiming narrows it).
-func aim_fov_mult() -> float:
-	var z := 1.0
-	for h: WeaponHandler in handlers:
-		if h != null:
-			z *= h.fov_mult()
-	return z
-
-
-## A scope frames your view now (a scoped gun fully aimed).
-func scoped() -> bool:
-	for h: WeaponHandler in handlers:
-		if h != null and h.scoped():
-			return true
-	return false
-
-
-## Your hands (guns, sword, punches, the hook, using things, items) work unless locked or crawling.
-## Carrying nothing (an empty loadout): no gun or blade in your hands, the rest works (the punch).
-func _sync_hands() -> void:
-	var down := crawling or stagger_left > 0.0
-	var bare: bool = arsenal != null and loadout != null and arsenal.bare()
-	var weapon_parts: Array[Node] = [arsenal]
-	weapon_parts.append_array(handlers)   # (every weapon handler: a new family of weapons is in here by itself)
-	for part: Node in weapon_parts + [fist, grapple, interactor, items]:
-		if part != null:
-			var off: bool = down or (controls_locked and not part is WeaponHandler)   # (locked: what you hold is still drawn, it only can't act: hold_still)
-			part.process_mode = Node.PROCESS_MODE_DISABLED if off or (bare and part in weapon_parts) \
-				else (Node.PROCESS_MODE_ALWAYS if part.has_method("draws_when_paused") else Node.PROCESS_MODE_INHERIT)   # (the sword: its pose shows Lab changes while paused)
-	for h: WeaponHandler in handlers:
-		h.hold_still(controls_locked)
-	if crawling or bare:   # (hands on the ground: no weapon in view; each shows itself again when you're up)
-		for h: WeaponHandler in handlers:
-			h.hide_in_hands()
-
-
 func _physics_process(delta: float) -> void:
 	state.begin(delta)
 	_step(delta)
@@ -322,37 +291,22 @@ func _physics_process(delta: float) -> void:
 	abilities.after_step(delta)   # (then what acts on where you ended up: the punch, the hook)
 
 
+func _process(delta: float) -> void:
+	head.frame(delta)
+	abilities.frame(delta)
+
+#endregion
+
+
+#region One step
+
 ## One physics step of yours: moving, jumping, your moves.
 func _step(delta: float) -> void:
-	if stagger_left > 0.0 or controls_locked or crawling:   # (nothing you were doing on a wall or ledge goes on)
-		mantle.let_go()
-		wallrun.stop()
-	if stagger_left > 0.0:   # reeling: no moves, you slide to a stop (gravity still holds you down)
-		stagger_left = maxf(stagger_left - delta, 0.0)
-		var slow := 18.0 * delta
-		velocity.x = move_toward(velocity.x, 0.0, slow)
-		velocity.z = move_toward(velocity.z, 0.0, slow)
-		if not is_on_floor():
-			_fall(delta)
-		_go_on()
-		_was_on_floor = is_on_floor()
-		if stagger_left <= 0.0:
-			_sync_hands()
+	var drawn := _drawn   # (this step's: a step that doesn't use it drops it)
+	_drawn = Vector3.ZERO
+	if _held_step(delta):
 		return
-	if controls_locked:   # stand where you are (gravity still holds you down)
-		velocity.x = 0.0
-		velocity.z = 0.0
-		if not is_on_floor():
-			_fall(delta)
-		_go_on()
-		_was_on_floor = is_on_floor()   # (else GO reads as a fresh landing)
-		return
-	if crawling:
-		_crawl(delta)
-		return
-	var input :=Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var wish := global_basis * Vector3(input.x, 0.0, input.y)
-	wish.y = 0.0
+	var wish := keys_way()
 	wish = wish.normalized() if wish.length_squared() > 0.001 else Vector3.ZERO
 
 	_launch_t = maxf(_launch_t - delta, 0.0)
@@ -380,37 +334,17 @@ func _step(delta: float) -> void:
 	if abilities.step_owner() != null:   # (a climb just started)
 		return
 
-	_update_sprint(input, delta)
+	_update_sprint(delta)
 	abilities.start(Ability.Phase.LATE, on_floor, hvel, wish)   # (the dash)
 
-	var on_friends_rope := Net.rope.pulls_you()   # (online: a friend's rope is pulling you in)
-	if on_friends_rope and (Input.is_action_just_pressed("jump") or is_dashing()):
-		Net.rope.cut()   # break free (the jump or dash goes on as usual)
-		on_friends_rope = false
-	var driver := abilities.driver()
-	if driver != null:   # (dashing; on your rope: the hook pulls and swings you)
-		hvel = driver.drive(delta, hvel, wish)
-	elif on_friends_rope:
-		_launch_t = maxf(_launch_t, 0.05)   # (off your feet: no ground friction)
-		hvel = Net.rope.pull(self, delta, wish)
-	else:
-		hvel = _move(delta, on_floor, hvel, wish)
-		if items != null and items.move_mult() < 1.0:   # drinking: you can barely walk
-			hvel = hvel.limit_length(run_speed * items.move_mult())
-		if held_mult < 1.0:   # something on your legs (the leprechaun park)
-			hvel = hvel.limit_length(run_speed * held_mult)
-		if wade_mult < 1.0 and on_floor:   # wading: the water holds your legs back
-			hvel = hvel.limit_length(maxf(run_speed, max_ground_speed()) * wade_mult)
-		if conditions.speed_mult() < 1.0 and on_floor:   # chilled, slowed, frozen (0: you can't move)
-			hvel = hvel.limit_length(maxf(run_speed, max_ground_speed()) * conditions.speed_mult())
-
+	hvel = _new_hvel(delta, on_floor, hvel, wish)
 	velocity.x = hvel.x
 	velocity.z = hvel.z
 	if not on_floor:
 		_air_vy = velocity.y
 	_was_on_floor = on_floor
 	_go_on()
-	_drawn_along(delta, on_floor)
+	_drawn_along(drawn, delta, on_floor)
 	_left_at = velocity
 	var going := hvel.length()
 	if is_on_wall() and get_horizontal_speed() < going - 0.5:   # (a wall stopped you: a climb right after still knows how fast you came)
@@ -420,6 +354,71 @@ func _step(delta: float) -> void:
 
 	if global_position.y < kill_plane_y:
 		_fell_out()
+
+
+## A step in which you can't act: reeling from a stagger, hands off (the 3-2-1), crawling. False: you can, it did nothing.
+func _held_step(delta: float) -> bool:
+	if stagger_left <= 0.0 and not controls_locked and not crawling:
+		return false
+	if stagger_left > 0.0:   # you slide to a stop
+		stagger_left = maxf(stagger_left - delta, 0.0)
+		var slow := 18.0 * delta
+		velocity.x = move_toward(velocity.x, 0.0, slow)
+		velocity.z = move_toward(velocity.z, 0.0, slow)
+		_drop(delta)
+		if stagger_left <= 0.0:
+			sync_hands()
+	elif controls_locked:   # stand where you are
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_drop(delta)
+	else:
+		_crawl(delta)
+	return true
+
+
+## Gravity and going on, in a step you don't steer.
+func _drop(delta: float) -> void:
+	if not is_on_floor():
+		_fall(delta)
+	_go_on()
+	_was_on_floor = is_on_floor()   # (else your next free step reads as a fresh landing)
+
+
+## Where your movement keys point, flat, as you look now (a stick pushed halfway: half as long).
+func keys_way() -> Vector3:
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var way := global_basis * Vector3(input.x, 0.0, input.y)
+	way.y = 0.0
+	return way
+
+
+## Your flat velocity for this step: from the move that drives you (a dash, the hook), a friend's rope, or your legs.
+func _new_hvel(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector3:
+	var on_friends_rope := Net.rope.pulls_you()   # (online: a friend's rope is pulling you in)
+	if on_friends_rope and (Input.is_action_just_pressed("jump") or is_dashing()):
+		Net.rope.cut()   # break free (the jump or dash goes on as usual)
+		on_friends_rope = false
+	var driver := abilities.driver()
+	if driver != null:
+		return driver.drive(delta, hvel, wish)
+	if on_friends_rope:
+		stay_airborne(0.05)
+		return Net.rope.pull(self, delta, wish)
+	return _held_back(_move(delta, on_floor, hvel, wish), on_floor)
+
+
+## What slows your legs: drinking, something holding them, water, what's on you (chilled, slowed; frozen: you can't move).
+func _held_back(hvel: Vector3, on_floor: bool) -> Vector3:
+	if items.move_mult() < 1.0:
+		hvel = hvel.limit_length(run_speed * items.move_mult())
+	if held_mult < 1.0:
+		hvel = hvel.limit_length(run_speed * held_mult)
+	if wade_mult < 1.0 and on_floor:
+		hvel = hvel.limit_length(maxf(run_speed, max_ground_speed()) * wade_mult)
+	if conditions.speed_mult() < 1.0 and on_floor:
+		hvel = hvel.limit_length(maxf(run_speed, max_ground_speed()) * conditions.speed_mult())
+	return hvel
 
 
 # One tick of going where you go. Somebody running into you just as you come down hard can push you under the floor: then you're on it.
@@ -434,52 +433,6 @@ func _go_on() -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(ask)
 	if not hit.is_empty() and hit["normal"].y > 0.7 and hit["position"].y > feet.y + THROUGH:
 		global_position.y = hit["position"].y + 0.01   # (still falling as fast: the next tick lands you)
-
-
-var _was_crawling := false
-const THROUGH := 0.15   ## this far (metres) under a floor you came through it
-
-
-func _process(delta: float) -> void:
-	var eye := eye_slide if is_low() else eye_stand
-	if crawling:   # low, rocking a little with each pull along the ground
-		eye = eye_crawl + sin(_crawl_t * 2.0) * crawl_sway
-		head.rotation.z = lerpf(head.rotation.z, sin(_crawl_t) * crawl_sway * 0.6, 1.0 - exp(-8.0 * delta))
-	elif stagger_left > 0.0:   # reeling: the view rocks, fading as you come round
-		head.rotation.z = sin(stagger_left * 18.0) * 0.07 * stagger_left / maxf(_stagger_len, 0.01)
-	elif head.rotation.z != 0.0:
-		head.rotation.z = lerpf(head.rotation.z, 0.0, 1.0 - exp(-10.0 * delta))
-	if crawling or _was_crawling:   # (down, and getting up again: soft)
-		head.position.y = lerpf(head.position.y, eye, 1.0 - exp(-16.0 * delta))
-		_was_crawling = crawling or absf(head.position.y - eye) > 0.02
-	elif slide.slide_view_time <= 0.0:
-		head.position.y = eye
-	else:
-		head.position.y = move_toward(head.position.y, eye, absf(eye_stand - eye_slide) / slide.slide_view_time * delta)
-	abilities.frame(delta)
-
-
-# ---------------------------------------------------------------- movement
-
-## Down: drag yourself along the ground (slowly; a friend's rope drags you instead: NetRope).
-func _crawl(delta: float) -> void:
-	if not is_on_floor():
-		_fall(delta)
-	if Net.rope.pulls_you():
-		return
-	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var wish := global_basis * Vector3(input.x, 0.0, input.y)
-	wish.y = 0.0
-	var want := wish.limit_length(1.0) * crawl_speed
-	var hvel := Vector3(velocity.x, 0.0, velocity.z).move_toward(want, 12.0 * delta)
-	velocity.x = hvel.x
-	velocity.z = hvel.z
-	if hvel.length() > 0.2:
-		_crawl_t += delta * TAU * 0.9 * (hvel.length() / maxf(crawl_speed, 0.1))   # (a pull a little under every second)
-	_go_on()
-	_was_on_floor = is_on_floor()
-	if global_position.y < kill_plane_y:
-		_fell_out()
 
 
 func _tick_timers(delta: float, on_floor: bool) -> void:
@@ -501,13 +454,27 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 			_jump_rising = false
 
 
-# ---------------------------------------------------------------- souls rules
+## Down: drag yourself along the ground (slowly; a friend's rope drags you instead: NetRope).
+func _crawl(delta: float) -> void:
+	if not is_on_floor():
+		_fall(delta)
+	if Net.rope.pulls_you():
+		return
+	var want := keys_way().limit_length(1.0) * crawl_speed
+	var hvel := Vector3(velocity.x, 0.0, velocity.z).move_toward(want, 12.0 * delta)
+	velocity.x = hvel.x
+	velocity.z = hvel.z
+	if hvel.length() > 0.2:
+		crawl_pull += delta * TAU * 0.9 * (hvel.length() / maxf(crawl_speed, 0.1))   # (a pull a little under every second)
+	_go_on()
+	_was_on_floor = is_on_floor()
+	if global_position.y < kill_plane_y:
+		_fell_out()
 
-## Using an item that takes time (drinking a heal): slowed, can't shoot or dash. Bosses that
-## punish heals read this.
-func is_using_item() -> bool:
-	return items != null and items.busy() != null
+#endregion
 
+
+#region Running and steering in the air
 
 func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector3:
 	hvel = abilities.before_move(on_floor, hvel)   # (the slide key, then the wall you might run on)
@@ -537,6 +504,34 @@ static func at_once(hvel: Vector3, wish: Vector3, top: float, fade := 0.0) -> Ve
 	return wish.normalized() * maxf(top, hvel.length() - fade)
 
 
+## Top speed for ordinary ground movement right now.
+func max_ground_speed() -> float:
+	var top := run_speed if (not sprint_mode or sprinting) else walk_speed
+	for h: WeaponHandler in handlers:   # (aiming down sights, a raised guard: what each weapon says)
+		top *= h.move_mult()
+	return top
+
+
+func _update_sprint(delta: float) -> void:
+	if not sprint_mode:
+		sprinting = false
+		_sprint_latched = false
+	else:
+		var forward := Input.get_vector("move_left", "move_right", "move_forward", "move_back").y < -0.3
+		var aiming: bool = buttons.aiming()
+		if aiming:
+			_sprint_latched = false
+		if sprint_toggle:
+			if Input.is_action_just_pressed("sprint"):
+				_sprint_latched = not _sprint_latched
+			if not forward:
+				_sprint_latched = false
+			sprinting = (_sprint_latched or Pad.auto_sprint()) and not is_low()
+		else:
+			sprinting = (Input.is_action_pressed("sprint") or Pad.auto_sprint()) and forward and not is_low() and not aiming   # a controller sprints by pushing the stick all the way
+	_since_sprint = 0.0 if sprinting else minf(_since_sprint + delta, 99.0)
+
+
 func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 	var faller := abilities.faller()
 	if faller != null:   # (slamming)
@@ -558,94 +553,6 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 	if attack_float_time > 0.0 and (_float_t > 0.0 or _charging) and velocity.y < -attack_float_fall:
 		velocity.y = minf(velocity.y + (gravity + attack_float_brake) * delta, -attack_float_fall)
 	return hvel
-
-
-## The jump's speed and gravity from its height and its time to the top.
-## The height is what you really reach: the game moves in steps, the first one up before any gravity.
-func _jump_numbers() -> void:
-	jump_velocity = jump_speed(jump_height, jump_rise_time)
-	gravity = jump_velocity / jump_rise_time
-
-
-## The upward speed a jump of this height starts with, that long to its top.
-static func jump_speed(height: float, rise_time: float) -> float:
-	return 2.0 * height / (rise_time + 1.0 / Engine.physics_ticks_per_second)
-
-
-## A jump's gravity at this upward speed: `fall` times as much on the way down, `hang` times as much slower than `hang_at`
-## (round the top). The normal jump's and the double jump's.
-static func pull_at(vy: float, g: float, fall: float, hang: float, hang_at: float) -> float:
-	if vy < 0.0:
-		g *= fall
-	if hang < 1.0 and absf(vy) < hang_at:
-		g *= hang
-	return g
-
-
-## How strongly you fall as you rise now: the normal jump's gravity, or the double jump's while that carries you.
-func rise_gravity() -> float:
-	return double_jump.gravity if double_jump.pulls(velocity.y) else gravity
-
-
-var _lifted := -10   ## the physics tick an air column last had you
-
-
-## An air column has you this tick (Updraft): it pulls you down as hard as the column was built for, so it lifts you the same with any jump.
-func lifted() -> void:
-	_lifted = Engine.get_physics_frames()
-
-
-## How strongly you're pulled down this moment.
-func pull_now() -> float:
-	if Engine.get_physics_frames() - _lifted <= 1:
-		return MovementRuler.BUILT_GRAVITY
-	return double_jump.pull(velocity.y) if double_jump.pulls(velocity.y) else pull_at(velocity.y, gravity, fall_gravity, hang_gravity, hang_speed)
-
-
-## A throw the level gives you (a pad, a hole, lava), `v` as it was built (MovementRuler.BUILT_GRAVITY), as it has to be with the
-## jump you have now: as high, and as far by the time you're back down. A heavier jump only makes it quicker.
-func thrown(v: Vector3) -> Vector3:
-	if v.y <= 0.0 or is_equal_approx(gravity, MovementRuler.BUILT_GRAVITY) and fall_gravity == 1.0 and hang_gravity >= 1.0 and max_fall_speed <= 0.0:
-		return v
-	var built := _arc(v.y, MovementRuler.BUILT_GRAVITY, 1.0, 1.0, 0.0, 0.0)
-	var low := 0.0
-	var high := v.y
-	while high < 1000.0 and _arc(high, gravity, fall_gravity, hang_gravity, hang_speed, max_fall_speed).x < built.x:
-		high *= 2.0
-	for i in 16:
-		var mid := (low + high) * 0.5
-		if _arc(mid, gravity, fall_gravity, hang_gravity, hang_speed, max_fall_speed).x < built.x:
-			low = mid
-		else:
-			high = mid
-	var along := built.y / maxf(_arc(high, gravity, fall_gravity, hang_gravity, hang_speed, max_fall_speed).y, 0.001)
-	return Vector3(v.x * along, high, v.z * along)
-
-
-## Thrown up at `up` m/s with this gravity (pull_at): how high it takes you, and the seconds until you're back.
-static func _arc(up: float, g: float, fall: float, hang: float, hang_at: float, most: float) -> Vector2:
-	var dt := 1.0 / Engine.physics_ticks_per_second
-	var vy := up
-	var y := 0.0
-	var top := 0.0
-	var ticks := 0
-	while ticks < 3000:
-		ticks += 1
-		vy -= pull_at(vy, g, fall, hang, hang_at) * dt
-		if most > 0.0:
-			vy = maxf(vy, -most)
-		y += vy * dt
-		top = maxf(top, y)
-		if y <= 0.0:
-			break
-	return Vector2(top, ticks * dt)
-
-
-## Gravity for one tick in the air, never faster than max_fall_speed.
-func _fall(delta: float) -> void:
-	velocity.y -= pull_now() * delta
-	if max_fall_speed > 0.0 and velocity.y < -max_fall_speed:
-		velocity.y = -max_fall_speed
 
 
 ## Your keys in the air: one rule at every speed, nothing switches at a line.
@@ -672,6 +579,46 @@ func _air_steered(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 		hvel = (hvel + way * minf(air_steer * delta, top - speed)).limit_length(top)
 	return hvel
 
+#endregion
+
+
+#region Jumping, falling, landing
+
+## The jump's speed and gravity from its height and its time to the top.
+func _jump_numbers() -> void:
+	jump_velocity = JumpArc.jump_speed(jump_height, jump_rise_time)
+	gravity = jump_velocity / jump_rise_time
+
+
+## How strongly you fall as you rise now: the normal jump's gravity, or the double jump's while that carries you.
+func rise_gravity() -> float:
+	return double_jump.gravity if double_jump.pulls(velocity.y) else gravity
+
+
+## How strongly you're pulled down this moment.
+func pull_now() -> float:
+	if Engine.get_physics_frames() - _lifted <= 1:
+		return JumpArc.BUILT_GRAVITY
+	return double_jump.pull(velocity.y) if double_jump.pulls(velocity.y) else JumpArc.pull_at(velocity.y, gravity, fall_gravity, hang_gravity, hang_speed)
+
+
+## An air column has you this tick (Updraft): it pulls you down as hard as the column was built for, so it lifts you the same with any jump.
+func hold_updraft() -> void:
+	_lifted = Engine.get_physics_frames()
+
+
+## A throw the level gives you (a pad, a hole, lava), `v` as it was built, as it has to be with the jump you have now: as high,
+## and as far by the time you're back down (JumpArc.fit). Then launch() with it.
+func fit_throw(v: Vector3) -> Vector3:
+	return JumpArc.fit(v, gravity, fall_gravity, hang_gravity, hang_speed, max_fall_speed)
+
+
+## Gravity for one tick in the air, never faster than max_fall_speed.
+func _fall(delta: float) -> void:
+	velocity.y -= pull_now() * delta
+	if max_fall_speed > 0.0 and velocity.y < -max_fall_speed:
+		velocity.y = -max_fall_speed
+
 
 func _handle_jump(hvel: Vector3, wish := Vector3.ZERO) -> Vector3:
 	if _jump_buffer <= 0.0:
@@ -693,139 +640,9 @@ func _handle_jump(hvel: Vector3, wish := Vector3.ZERO) -> Vector3:
 	return hvel
 
 
-func _on_land() -> void:
-	var fall := -_air_vy
-	if landing_speed_loss > 0.0:
-		velocity.x *= 1.0 - landing_speed_loss
-		velocity.z *= 1.0 - landing_speed_loss
-	abilities.landed(fall)   # (a slam's shockwave)
-	camera.land_impulse(fall)
-	if fall > 9.0:
-		if slam == null or slam.last_slam_frame != Engine.get_physics_frames():   # (a slam breaks the floor instead)
-			land_dust.restart()
-			land_dust.emitting = true
-		move_feel.play(&"land", clampf((fall - 9.0) * 0.03, 0.05, 0.4))
-	landed.emit(fall)
-
-
-## Low: sliding or crouched (shorter collider, eyes down, no sprinting).
-func is_low() -> bool:
-	return slide != null and slide.is_low()
-
-
-## Your collider's height (a slide or crouch sets it low, standing up sets it back).
-func set_height(h: float) -> void:
-	_shape.height = h
-	collider.position.y = h * 0.5
-
-
-func _update_sprint(input: Vector2, delta: float) -> void:
-	if not sprint_mode or not InputMap.has_action("sprint"):
-		sprinting = false
-		_sprint_latched = false
-	else:
-		var forward := input.y < -0.3
-		var aiming: bool = buttons.aiming()
-		if aiming:
-			_sprint_latched = false
-		if sprint_toggle:
-			if Input.is_action_just_pressed("sprint"):
-				_sprint_latched = not _sprint_latched
-			if not forward:
-				_sprint_latched = false
-			sprinting = (_sprint_latched or Pad.auto_sprint()) and not is_low()
-		else:
-			sprinting = (Input.is_action_pressed("sprint") or Pad.auto_sprint()) and forward and not is_low() and not aiming   # a controller sprints by pushing the stick all the way
-	_since_sprint = 0.0 if sprinting else minf(_since_sprint + delta, 99.0)
-
-
-# ---------------------------------------------------------------- health
-
-## Called by enemy projectiles / attacks that speak in names (the old ones): the name's rules
-## (the floor can't be dodged, a grab can't be blocked) become the hit's flags.
-func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
-	receive_hit(HitInfo.from_source(amount, from_dir, source))
-
-
-## Every hit that reaches you lands here (docs/boss_kit.md, 3). What gets you out of it reads
-## the hit's flags, never who threw it: a move can dodge what's dodgeable, the guard can stop
-## what's blockable.
-func receive_hit(hit: HitInfo) -> void:
-	if invulnerable or at_machine or abilities.untouchable() or health <= 0.0:
-		return
-	if abilities.evades(hit):   # (a dash: a perfect dodge, or its untouchable start)
-		return
-	if fist != null and fist.parries(hit):   # (your fist met it)
-		return
-	var amount := hit.amount
-	var from_dir := hit.from_dir
-	var source := hit.source
-	if not hit.soft:   # a guard takes some (or, timed perfectly, all) of it: each weapon handler's own
-		var whole := hit.amount
-		for h: WeaponHandler in handlers:
-			hit.amount = h.guard_hit(hit)   # (the next guard sees what's left)
-			if hit.amount <= 0.0:
-				break
-		amount = hit.amount
-		hit.amount = whole   # (the hit itself stays as it was dealt)
-		if amount <= 0.0:
-			return
-	amount *= conditions.before_hit(hit) * conditions.damage_taken_mult()   # (a reaction it sets off; exposed)
-	if everything_one_shots_you and amount > 0.0:
-		amount = maxf(amount, health)
-	if items != null and not hit.soft:   # a hit can waste what you're drinking (not a burn ticking)
-		items.hurt()
-	last_hurt_source = source
-	last_hurt_from = -Vector3(from_dir.x, 0.0, from_dir.z).normalized() if Vector2(from_dir.x, from_dir.z).length() > 0.01 else Vector3.ZERO
-	if fist != null and amount < health:
-		fist.took(hit, amount)
-	health = maxf(health - amount, 0.0)
-	if not hit.soft:   # (a condition ticking doesn't shove you or shake the view)
-		var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback
-		velocity += push + Vector3.UP * hurt_knockback * 0.3
-		velocity += from_dir * (hit.push - hit.pull) + Vector3.UP * hit.lift   # (what the hit itself does: HitPayload push / pull / lift)
-		fight_feel.hurt(amount, from_dir, hit.by if is_instance_valid(hit.by) else null)
-	last_hit_soft = hit.soft
-	hurt.emit(amount)
-	if health > 0.0:
-		conditions.build_from(hit)
-	else:
-		conditions.clear()
-	if health <= 0.0:
-		died.emit()
-		if respawn_on_death:
-			if Net.online():
-				Net.death.die(self, source)   # a few seconds down, looking at who did it, then back somewhere safe
-				Net.score.died_here(source)   # (then the host names who took you out, if a player did: on the host, at once)
-			else:
-				respawn()
-
-
-## Staggered for `time` seconds (another player's hook punch), shoved along `push`. Down,
-## dead or untouchable: nothing.
-func stagger(time: float, push := Vector3.ZERO) -> void:
-	if time <= 0.0 or health <= 0.0 or invulnerable or crawling:
-		return
-	stagger_left = maxf(stagger_left, time)
-	_stagger_len = stagger_left
-	if abilities != null:
-		abilities.cancel_all()
-	if slide != null:
-		slide.end_slide()
-	if grapple != null:
-		grapple.release()
-	var flat := Vector3(push.x, 0.0, push.z)
-	if flat.length() > 0.01:
-		velocity += flat.normalized() * 3.0
-	camera.add_trauma(0.4)
-	Sfx.play("dazed")
-	_sync_hands()
-
-
-## Give back the jumps you have in the air (the saved air jump and the double jump): the
-## grapple's release and updrafts use it, so you're never stranded up there.
-func refresh_air() -> void:
-	abilities.refill_air()
+## The jump press you're still owed is spent on something else (letting go of the rope).
+func use_jump_press() -> void:
+	_jump_buffer = 0.0
 
 
 ## A jump just happened (yours or a move's): the press is used, the jump sound plays, and
@@ -836,36 +653,38 @@ func jump_done() -> void:
 	jumped.emit()
 
 
+## Give back the jumps you have in the air (the saved air jump and the double jump): the
+## grapple's release and updrafts use it, so you're never stranded up there.
+func refresh_air() -> void:
+	abilities.refill_air()
+
+
+func _on_land() -> void:
+	var fall := -_air_vy
+	if landing_speed_loss > 0.0:
+		velocity.x *= 1.0 - landing_speed_loss
+		velocity.z *= 1.0 - landing_speed_loss
+	abilities.landed(fall)   # (a slam's shockwave)
+	camera.land_impulse(fall)
+	if fall > 9.0:
+		if slam.last_slam_frame != Engine.get_physics_frames():   # (a slam breaks the floor instead)
+			land_dust.restart()
+			land_dust.emitting = true
+		move_feel.play(&"land", clampf((fall - 9.0) * 0.03, 0.05, 0.4))
+	landed.emit(fall)
+
+#endregion
+
+
+#region What throws you or pulls you
+
 ## Throw the player (jump pads, vents). Cancels slides, slams and dashes.
 func launch(v: Vector3) -> void:
 	velocity = v
 	_launch_t = 0.15
 	double_jump.done()   # (the throw is a throw, as high as ever)
-	abilities.cancel_all()   # (a slam or a dash ends)
-	slide.end_slide()
-
-
-var _drawn := Vector3.ZERO
-
-## Something draws you its way at `v` m/s this step (Knock's breath). It bends where you go and never takes speed from
-## you: what of it goes against your way is left out, and your own speed stays what it is.
-func draw_in(v: Vector3) -> void:
-	_drawn += v
-
-
-func _drawn_along(delta: float, on_floor: bool) -> void:
-	if _drawn == Vector3.ZERO:
-		return
-	var by := _drawn
-	_drawn = Vector3.ZERO
-	if on_floor:
-		by.y = 0.0
-	if velocity.length() > 1.0:
-		var way := velocity.normalized()
-		by -= way * minf(by.dot(way), 0.0)
-	var c := move_and_collide(by * delta)
-	if c != null:
-		move_and_collide(c.get_remainder().slide(c.get_normal()))
+	abilities.make_way()   # (a slam or a dash ends)
+	slide.stop()
 
 
 ## For `seconds`, holding a key against the way you're flying doesn't brake you in the air (you
@@ -877,6 +696,35 @@ func keep_thrown(seconds: float) -> void:
 ## No air turning for `seconds` (a wall kick takes you off the wall first).
 func hold_air_turn(seconds: float) -> void:
 	_turn_wait = maxf(_turn_wait, seconds)
+
+
+## You count as off your feet for `seconds` more, whatever you touch: no ground friction (a rope pulls you, a blast threw you).
+func stay_airborne(seconds: float) -> void:
+	_launch_t = maxf(_launch_t, seconds)
+
+
+## Something threw you a moment ago: you count as in the air even if the floor is still there.
+func just_launched() -> bool:
+	return _launch_t > 0.0
+
+
+## Something draws you its way at `v` m/s this step (Knock's breath). It bends where you go and never takes speed from
+## you: what of it goes against your way is left out, and your own speed stays what it is.
+func draw_in(v: Vector3) -> void:
+	_drawn += v
+
+
+func _drawn_along(by: Vector3, delta: float, on_floor: bool) -> void:
+	if by == Vector3.ZERO:
+		return
+	if on_floor:
+		by.y = 0.0
+	if velocity.length() > 1.0:
+		var way := velocity.normalized()
+		by -= way * minf(by.dot(way), 0.0)
+	var c := move_and_collide(by * delta)
+	if c != null:
+		move_and_collide(c.get_remainder().slide(c.get_normal()))
 
 
 ## A blast of yours went off at `at` (your arrow, your bomb: Shot). Within `radius` it throws you
@@ -912,66 +760,213 @@ func own_blast(at: Vector3, radius: float, push: float, up_bias: float, damage: 
 func _standing() -> bool:
 	if is_on_floor():
 		return true
-	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.1, global_position + Vector3.DOWN * 0.25)
-	q.collision_mask = Layers.SOLID
-	q.exclude = [get_rid()]
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.1, global_position + Vector3.DOWN * 0.25, Layers.SOLID, [get_rid()])
 	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
+#endregion
 
-# ---------------------------------------------------------------- API
+
+#region Your body
+
+## Low: sliding or crouched (shorter collider, eyes down, no sprinting).
+func is_low() -> bool:
+	return slide.is_low()
+
+
+## Your collider's height (a slide or crouch sets it low, standing up sets it back).
+func set_height(h: float) -> void:
+	_shape.height = h
+	collider.position.y = h * 0.5
+
 
 ## (A move that set you down on a ledge) count as standing there this step: no landing.
 func mark_on_floor() -> void:
 	_was_on_floor = true
 
 
-## Top speed for ordinary ground movement right now.
-func max_ground_speed() -> float:
-	var top := run_speed if (not sprint_mode or sprinting) else walk_speed
-	for h: WeaponHandler in handlers:   # (aiming down sights, a raised guard: what each weapon says)
-		if h != null:
-			top *= h.move_mult()
-	return top
+func is_dashing() -> bool:
+	return dash != null and dash.active()
 
 
-## Your weapon handlers: the CameraRig's WeaponHandler children in the player scene (Gun, Sword,
-## Swinger). A new family of weapons is a new child there: everything that asks handlers finds it.
-func _find_handlers() -> Array[WeaponHandler]:
-	var out: Array[WeaponHandler] = []
-	var rig := get_node_or_null("Head/CameraRig")
-	if rig != null:
-		for n: Node in rig.get_children():
-			if n is WeaponHandler:
-				out.append(n as WeaponHandler)
-	return out
+func get_horizontal_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+#endregion
 
 
-## Who works `d` (null: no handler works it).
-func handler_of(d: WeaponDef) -> WeaponHandler:
-	if d == null:
-		return null
-	for h in (handlers if not handlers.is_empty() else _find_handlers()):   # (before _ready: look them up)
-		if h.works(d):
-			return h
-	return null
+#region Getting hit, dying, coming back
+
+## Called by enemy projectiles / attacks that speak in names (the old ones): the name's rules
+## (the floor can't be dodged, a grab can't be blocked) become the hit's flags.
+func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
+	receive_hit(HitInfo.from_source(amount, from_dir, source))
 
 
-## What friends see of your weapons (online): every weapon handler. Each has a net_event signal,
-## an event_id and show_remote; Net binds them all the same way. (Your moves, the fist and the
-## hook among them, go their own shared way: Ability.net_event, Abilities.show_remote.)
-func event_sources() -> Array[Node]:
-	var all: Array = []
-	all.append_array(handlers)
-	var out: Array[Node] = []
-	for n: Node in all:
-		if n != null and n.has_signal("net_event"):
-			out.append(n)
-	return out
+## Every hit that reaches you lands here (docs/boss_kit.md, 3). What gets you out of it reads
+## the hit's flags, never who threw it: a move can dodge what's dodgeable, the guard can stop
+## what's blockable.
+func receive_hit(hit: HitInfo) -> void:
+	if invulnerable or at_machine or abilities.untouchable() or health <= 0.0:
+		return
+	if abilities.evades(hit):   # (a dash: a perfect dodge, or its untouchable start)
+		return
+	if fist.parries(hit):   # (your fist met it)
+		return
+	var amount := hit.amount
+	var from_dir := hit.from_dir
+	var source := hit.source
+	if not hit.soft:
+		amount = _past_your_guard(hit)
+		if amount <= 0.0:
+			return
+	amount *= conditions.before_hit(hit) * conditions.damage_taken_mult()   # (a reaction it sets off; exposed)
+	if everything_one_shots_you and amount > 0.0:
+		amount = maxf(amount, health)
+	if not hit.soft:   # a hit can waste what you're drinking (not a burn ticking)
+		items.hurt()
+	last_hurt_source = source
+	last_hurt_from = -Vector3(from_dir.x, 0.0, from_dir.z).normalized() if Vector2(from_dir.x, from_dir.z).length() > 0.01 else Vector3.ZERO
+	if amount < health:
+		fist.took(hit, amount)
+	health = maxf(health - amount, 0.0)
+	if not hit.soft:   # (a condition ticking doesn't shove you or shake the view)
+		var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback
+		velocity += push + Vector3.UP * hurt_knockback * 0.3
+		velocity += from_dir * (hit.push - hit.pull) + Vector3.UP * hit.lift   # (what the hit itself does: HitPayload push / pull / lift)
+		fight_feel.hurt(amount, from_dir, hit.by if is_instance_valid(hit.by) else null)
+	last_hit_soft = hit.soft
+	hurt.emit(amount)
+	if health > 0.0:
+		conditions.build_from(hit)
+	else:
+		conditions.clear()
+	if health <= 0.0:
+		_die(source)
 
 
-## Who works what's in your hands right now (null: nothing in your hands has a handler).
-func held_handler() -> WeaponHandler:
-	return handler_of(arsenal.def()) if arsenal != null else null
+## What's left of a hit after your guards: each weapon handler's own takes some of it (or, timed perfectly, all).
+func _past_your_guard(hit: HitInfo) -> float:
+	var whole := hit.amount
+	for h: WeaponHandler in handlers:
+		hit.amount = h.guard_hit(hit)   # (the next guard sees what's left)
+		if hit.amount <= 0.0:
+			break
+	var left := hit.amount
+	hit.amount = whole   # (the hit itself stays as it was dealt)
+	return left
+
+
+func _die(source: String) -> void:
+	died.emit()
+	if not respawn_on_death:
+		return
+	if Net.online():
+		Net.death.die(self, source)   # a few seconds down, looking at who did it, then back somewhere safe
+		Net.score.died_here(source)   # (then the host names who took you out, if a player did: on the host, at once)
+	else:
+		respawn()
+
+
+## Staggered for `time` seconds (another player's hook punch), shoved along `push`. Down,
+## dead or untouchable: nothing.
+func stagger(time: float, push := Vector3.ZERO) -> void:
+	if time <= 0.0 or health <= 0.0 or invulnerable or crawling:
+		return
+	stagger_left = maxf(stagger_left, time)
+	stagger_time = stagger_left
+	abilities.stop_all()
+	var flat := Vector3(push.x, 0.0, push.z)
+	if flat.length() > 0.01:
+		velocity += flat.normalized() * 3.0
+	camera.add_trauma(0.4)
+	Sfx.play("dazed")
+	sync_hands()
+
+
+## Out of it: no health left (online in a fight together: down, a friend can bring you back).
+func is_down() -> bool:
+	return health <= 0.0
+
+
+## Fell off the world: back to the start, or (fall_kills: a kit arena) a death like any
+## other, so the fight sees it.
+func _fell_out() -> void:
+	if not fall_kills or health <= 0.0:
+		respawn()
+		return
+	last_hurt_source = "a fall"   # (what got you: the fight's "killed by")
+	health = 0.0
+	velocity = Vector3.ZERO
+	hurt.emit(0.0)
+	died.emit()
+
+
+## Where a respawn (a fall, a death) puts you from now on: a checkpoint, a run's start.
+func set_respawn(where: Transform3D) -> void:
+	_spawn = where
+
+
+func respawn_point() -> Transform3D:
+	return _spawn
+
+
+## Back on your feet, full health, at the start (or at `where`: online, a safe spot NetDeath picks).
+func respawn(where: Variant = null) -> void:
+	health = max_health
+	_forget_input()
+	_turn_wait = 0.0
+	_charging = false
+	conditions.clear()
+	if stagger_left > 0.0:
+		stagger_left = 0.0
+		sync_hands()
+	if crawling:   # (crawled off the edge: back up, whole)
+		crawling = false
+		Net.down.clear_down()
+	abilities.reset_all()   # (the hook lets go too: no rope from before you died pulls you back there)
+	if ammo.limited():   # (ammo on: the reserve full; each gun its magazines: on_respawn)
+		ammo.refill_all()
+	for h: WeaponHandler in handlers:   # (each back to whole: a broken guard, magazines)
+		h.on_respawn()
+	items.refill_all()
+	global_transform = where if where is Transform3D else _spawn
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()   # teleport, don't smear
+	respawned.emit()
+
+
+## What you pressed or did a moment ago is over: no jump from before the 3-2-1 at GO, or from before you died where you come back.
+func _forget_input() -> void:
+	_jump_buffer = 0.0
+	_coyote = 0.0
+	_jump_rising = false
+	_float_t = 0.0
+	_thrown_t = 0.0
+
+#endregion
+
+
+#region Your hands and weapons
+
+## Your hands (guns, sword, punches, the hook, using things, items) work unless locked or crawling.
+## Carrying nothing (an empty loadout): no gun or blade in your hands, the rest works (the punch).
+func sync_hands() -> void:
+	var down := crawling or stagger_left > 0.0
+	var bare := arsenal.bare()
+	var weapon_parts: Array[Node] = [arsenal]
+	weapon_parts.append_array(handlers)   # (every weapon handler: a new family of weapons is in here by itself)
+	for part: Node in weapon_parts + [fist, grapple, interactor, items]:
+		var off: bool = down or (bare and part in weapon_parts) \
+			or (controls_locked and not part is WeaponHandler)   # (locked: what you hold is still drawn, it only can't act: hold_still)
+		if off:
+			part.process_mode = Node.PROCESS_MODE_DISABLED
+		else:   # (the sword goes on while paused: its pose shows Lab changes)
+			part.process_mode = Node.PROCESS_MODE_ALWAYS if part.has_method("draws_when_paused") else Node.PROCESS_MODE_INHERIT
+	for h: WeaponHandler in handlers:
+		h.hold_still(controls_locked)
+	if crawling or bare:   # (hands on the ground: no weapon in view; each shows itself again when you're up)
+		for h: WeaponHandler in handlers:
+			h.hide_in_hands()
 
 
 func can_fire() -> bool:
@@ -986,90 +981,115 @@ func can_fire() -> bool:
 	return not sprinting and _since_sprint >= sprint_to_fire_delay
 
 
+## Using an item that takes time (drinking a heal): slowed, can't shoot or dash. Bosses that
+## punish heals read this.
+func is_using_item() -> bool:
+	return items.busy() != null
+
+
 ## Whatever hit you're in the middle of stops here.
 func break_off() -> void:
 	for h: WeaponHandler in handlers:
-		if h != null:
-			h.break_off()
+		h.break_off()
 	fist.break_off()
 
 
-func is_dashing() -> bool:
-	return dash != null and dash.active()
+## Your weapon handlers: the CameraRig's WeaponHandler children in the player scene (Gun, Sword,
+## Swinger). A new family of weapons is a new child there: everything that asks handlers finds it.
+## (The Lab's TestLauncher is a handler too, but nothing you hold: that's why it hangs on the Player.)
+func _find_handlers() -> Array[WeaponHandler]:
+	var out: Array[WeaponHandler] = []
+	for n: Node in $Head/CameraRig.get_children():
+		if n is WeaponHandler:
+			out.append(n as WeaponHandler)
+	return out
 
 
-## Out of it: no health left (online in a fight together: down, a friend can bring you back).
-func is_down() -> bool:
-	return health <= 0.0
+## Who works `d` (null: no handler works it).
+func handler_of(d: WeaponDef) -> WeaponHandler:
+	if d == null:
+		return null
+	for h in (handlers if not handlers.is_empty() else _find_handlers()):   # (before _ready: look them up)
+		if h.works(d):
+			return h
+	return null
 
 
-func get_horizontal_speed() -> float:
-	return Vector2(velocity.x, velocity.z).length()
+## Who works what's in your hands right now (null: nothing in your hands has a handler).
+func held_handler() -> WeaponHandler:
+	return handler_of(arsenal.def()) if arsenal != null else null
 
 
-## Where a respawn (a fall, a death) puts you from now on: a checkpoint, a run's start.
-func set_respawn(where: Transform3D) -> void:
-	_spawn = where
+## What friends see of your weapons (online): every weapon handler. Each has a net_event signal,
+## an event_id and show_remote; Net binds them all the same way. (Your moves, the fist and the
+## hook among them, go their own shared way: Ability.net_event, Abilities.show_remote.)
+func event_sources() -> Array[Node]:
+	var out: Array[Node] = []
+	out.append_array(handlers)   # (a list of its own: Telemetry adds to it)
+	return out
+
+#endregion
 
 
-## Back on your feet, full health, at the start (or at `where`: online, a safe spot NetDeath picks).
-## Fell off the world: back to the start, or (fall_kills: a kit arena) a death like any
-## other, so the fight sees it.
-func _fell_out() -> void:
-	if not fall_kills or health <= 0.0:
-		respawn()
-		return
-	last_hurt_source = "a fall"   # (what got you: the fight's "killed by")
-	health = 0.0
-	velocity = Vector3.ZERO
-	hurt.emit(0.0)
-	died.emit()
+#region Your view
+
+## Turn the view: dx + = right, dy + = down (radians). The mouse passes its own camera sway;
+## anything else (the controller stick, aim assist) gets it from here. (The weapons read the turn itself.)
+func turn(dx: float, dy: float, sway := true) -> void:
+	rotate_y(-dx)
+	head.rotation.x = clampf(head.rotation.x - dy, deg_to_rad(-89.0), deg_to_rad(89.0))
+	if sway:
+		var px := Vector2(dx, dy) / maxf(mouse_sensitivity, 0.0001)   # as if the mouse had moved this far
+		camera.add_look_delta(px.x)
 
 
-func respawn(where: Variant = null) -> void:
-	health = max_health
-	_thrown_t = 0.0
-	_turn_wait = 0.0
-	_float_t = 0.0
-	_charging = false
-	conditions.clear()
-	if stagger_left > 0.0:
-		stagger_left = 0.0
-		_sync_hands()
-	if crawling:   # (crawled off the edge: back up, whole)
-		crawling = false
-		Net.down.clear_down()
-	abilities.reset_all()   # (the hook lets go too: no rope from before you died pulls you back there)
-	if ammo != null and ammo.limited():   # (ammo on: the reserve full; each gun its magazines: on_respawn)
-		ammo.refill_all()
-	for h: WeaponHandler in handlers:   # (each back to whole: a broken guard, magazines)
-		h.on_respawn()
-	if items != null:
-		items.refill_all()
-	global_transform = where if where is Transform3D else _spawn
-	velocity = Vector3.ZERO
-	reset_physics_interpolation()   # teleport, don't smear
-	respawned.emit()
+## Mouse turn multiplier while aiming. Zoom-matched: the picture moves across the screen
+## at the same speed aimed or not (any zoom, any field of view), then your Settings
+## "aim sensitivity" and the gun's own extra slow it down from there.
+func look_scale() -> float:
+	var z := aim_fov_mult()
+	var extra := 1.0
+	for h: WeaponHandler in handlers:
+		extra *= h.look_mult()
+	if z >= 1.0 and extra == 1.0:
+		return 1.0
+	var f := deg_to_rad(camera.fov) * 0.5
+	var match_zoom := tan(f) / tan(minf(f / z, deg_to_rad(89.0)))
+	return match_zoom * extra
 
 
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+## What your weapons do to your view right now: the field of view times this (aiming narrows it).
+func aim_fov_mult() -> float:
+	var z := 1.0
+	for h: WeaponHandler in handlers:
+		z *= h.fov_mult()
+	return z
 
 
-# ---------------------------------------------------------------- in the Lab (LabKnobs)
+## A scope frames your view now (a scoped gun fully aimed).
+func scoped() -> bool:
+	for h: WeaponHandler in handlers:
+		if h.scoped():
+			return true
+	return false
 
-var lab_section := "Player"   ## its section in the Lab (F1)
+#endregion
 
+
+#region In the Lab (LabKnobs)
 
 ## With total control on, how quickly you'd get there does nothing.
 func lab_needs() -> Dictionary:
-	var out := {}
+	var out := {
+		"sprint_to_fire_delay": {sprint_mode = [true], sprint_blocks_shooting = [true]},
+		"jump_cut": {variable_jump = [true]},
+	}
 	for p: String in ["ground_accel", "ground_decel"]:
 		out[p] = {instant_ground = [false]}
 	for p: String in ["air_turn", "air_turn_angle", "air_brake", "air_steer"]:
 		out[p] = {instant_air = [false]}
+	for p: String in ["walk_speed", "sprint_toggle", "sprint_blocks_shooting"]:
+		out[p] = {sprint_mode = [true]}
 	return out
 
-
-var lab_tab := "Movement"   ## the Lab tab that section sits in
-var lab_fight := true   ## changing its knobs changes the fight (a run with it changed sets no best time)
+#endregion

@@ -480,7 +480,7 @@ func _physics_process(delta: float) -> void:
 	_tick_reload(delta)
 	_tick_hot_reloads(delta)
 	_tick_stance(delta)
-	if (player.is_on_floor() and player._launch_t <= 0.0) or player.wallrun.active():   # not the frame you blasted off
+	if (player.is_on_floor() and not player.just_launched()) or player.wallrun.active():   # not the frame you blasted off
 		blast_jumps_left = stats.blast_jumps_in_air
 	if not in_hand():   # another handler works what you hold (the sword): the buttons are its
 		if not _switching():

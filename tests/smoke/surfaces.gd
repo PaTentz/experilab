@@ -47,15 +47,15 @@ func _surface_checks() -> void:
 	# The hook: nothing to catch on the no-hook wall; the plain one catches.
 	_aim_at(player, at + Vector3(-6, 3, -10))
 	await _frames(2)
-	var t_no: Dictionary = g._find_target()
+	var t_no: Dictionary = g.aiming.find()
 	_aim_at(player, at + Vector3(6, 3, -10))
 	await _frames(2)
-	var t_yes: Dictionary = g._find_target()
+	var t_yes: Dictionary = g.aiming.find()
 	# Lab off: the no-hook wall catches again.
 	lab.set_value("Lab", "surface_rules", false)
 	_aim_at(player, at + Vector3(-6, 3, -10))
 	await _frames(2)
-	var t_off: Dictionary = g._find_target()
+	var t_off: Dictionary = g.aiming.find()
 	lab.set_value("Lab", "surface_rules", null)
 	_check("surfaces: the hook can't catch a no-hook surface (a plain one beside it catches; Lab surface_rules off: it catches)",
 		t_no.is_empty() and t_yes.get("how") == "aim" and absf((t_yes.get("position", Vector3.ZERO) as Vector3).z - at.z + 10.0) < 0.05 \
@@ -95,7 +95,7 @@ func _surface_checks() -> void:
 	await _frames(2)
 	_aim_at(player, at + Vector3(0, 3, -28))
 	await _frames(2)
-	var t_lone: Dictionary = g._find_target()
+	var t_lone: Dictionary = g.aiming.find()
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var cam: Transform3D = player.camera.global_transform
 	var seen := space.intersect_ray(PhysicsRayQueryParameters3D.create(cam.origin, cam.origin - cam.basis.z * 30.0))

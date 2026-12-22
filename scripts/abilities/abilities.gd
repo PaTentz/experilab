@@ -12,6 +12,18 @@ extends PlayerPart
 ##   after your step   Fist, then Grapple: the hook flies and catches last of all
 ## The `abilities` checks hold these pairs (tests/smoke/movement.gd).
 ##
+## WHAT ENDS A MOVE. give_way(): you're thrown, or another move starts. stop(): you're knocked out of it.
+##                  give_way            stop
+##   Slam, Dash     over                over
+##   Mantle         the climb goes on   over: you fall
+##   Slide          goes on             over: you stay low until there's room to stand
+##   Wallrun        the next step decides   over
+##   Swim           lets the throw happen for a moment, then you swim again (both)
+##   Grapple        the rope stays, but doesn't move you for the rest of this step   lets go
+##   the jumps, Fist   nothing to end
+## Whoever wants more says it by name: a throw ends a slide and a double jump's own arc (Player.launch), a dash lets go of the
+## rope and the wall (Dash.start).
+##
 ## A new move:
 ##   1. A script that extends Ability: its id, lab_section and phase in _init, its settings as @exports, and the functions it
 ##      answers. Its settings show up in the Lab by themselves.
@@ -74,7 +86,7 @@ func frame(delta: float) -> void:
 
 
 ## After your step (the player's last call each physics tick). A move whose hands are off
-## (Player._sync_hands switches its processing off) sits it out.
+## (Player.sync_hands switches its processing off) sits it out.
 func after_step(delta: float) -> void:
 	for a in _list:
 		if a.can_process():
@@ -191,15 +203,22 @@ func evades(hit: HitInfo) -> bool:
 	return false
 
 
-## End every move but `keep` (starting one that takes over).
-func cancel_others(keep: Ability) -> void:
+## `starting` takes over: every other move makes way.
+func make_way_for(starting: Ability) -> void:
 	for a in _list:
-		if a != keep:
-			a.cancel()
+		if a != starting:
+			a.give_way()
 
 
-func cancel_all() -> void:
-	cancel_others(null)
+## You're thrown: every move makes way.
+func make_way() -> void:
+	make_way_for(null)
+
+
+## You're knocked out of whatever you were doing.
+func stop_all() -> void:
+	for a in _list:
+		a.stop()
 
 
 func reset_all() -> void:

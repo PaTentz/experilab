@@ -10,7 +10,6 @@ extends Node3D
 ##   marks going up: a jump, a double jump, the highest ledge you can still climb onto
 ## Only in the editor (in the game it's gone), unless show_in_game is on.
 
-const BUILT_GRAVITY := 24.0   ## every throw and lift in the levels was made for a jump this heavy, one even arc (Player.thrown makes up for another)
 const SOURCES := {   # Lab section -> the script its knobs live on
 	"Player": "res://scripts/player/player.gd",
 	"Dash": "res://scripts/abilities/dash.gd",

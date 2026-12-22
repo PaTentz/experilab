@@ -1077,7 +1077,7 @@ static func _moved(ov: Dictionary) -> Dictionary:
 	if dj is Dictionary and (dj as Dictionary).has("double_jump_velocity"):
 		var from: Dictionary = pl if pl is Dictionary else {}
 		var top := float(from.get("jump_rise_time", 0.3666667))
-		var pull := Player.jump_speed(float(from.get("jump_height", 1.6866667)), top) / top
+		var pull := JumpArc.jump_speed(float(from.get("jump_height", 1.6866667)), top) / top
 		var up := float(dj["double_jump_velocity"])
 		dj.merge({"double_jump_height": up * up / (2.0 * pull) + up * 0.5 / Engine.physics_ticks_per_second, "double_jump_rise_time": up / pull})
 		for same: Array in [["fall_gravity", "double_jump_fall"], ["hang_gravity", "double_jump_hang"], ["hang_speed", "double_jump_hang_speed"], ["variable_jump", "double_jump_short"], ["jump_cut", "double_jump_cut"]]:

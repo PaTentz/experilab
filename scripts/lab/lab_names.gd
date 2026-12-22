@@ -875,7 +875,6 @@ const NAMES := {
 		"rope_to_wall": "Rope Resets Wall-Run",
 		"hook_punch_mult": "Hook Punch Damage",
 		"hook_punch_window": "Hook Punch Time",
-		"hook_stagger": "Hook Punch Stagger Time",
 	},
 	"Your state": {
 		"still_speed": "Standing Still Speed",

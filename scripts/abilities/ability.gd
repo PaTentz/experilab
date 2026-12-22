@@ -6,6 +6,7 @@ extends Node
 ## The order, and how to add a move: abilities.gd, at the top.
 
 ## (Online) Something friends should see: their game calls this kind's show_remote with it.
+@warning_ignore("unused_signal")
 signal net_event(kind: String, args: Array)
 
 ## When it may start in the step: EARLY = before ledge grabs (the slam), LATE = after
@@ -13,7 +14,6 @@ signal net_event(kind: String, args: Array)
 enum Phase { EARLY, LATE }
 
 var id := &""             ## stable: sent online and written in recordings. Never reuse one.
-var title := ""           ## its name
 var lab_section := ""     ## its section in the Lab
 var lab_tab := "Movement"   ## the Lab tab that section sits in
 var lab_fight := true      ## (Lab) changing its knobs changes the fight
@@ -125,7 +125,7 @@ func stops_jumps() -> bool:
 
 ## After your whole step, once you've moved (the player calls it last in its physics tick): what
 ## acts on where you ended up (the punch's sweep, the hook flying out and catching). Skipped
-## while your hands are off (staggered, crawling, controls locked: Player._sync_hands).
+## while your hands are off (staggered, crawling, controls locked: Player.sync_hands).
 func after_step(_delta: float) -> void:
 	pass
 
@@ -141,9 +141,16 @@ func evades(_hit: HitInfo) -> bool:
 	return false
 
 
-## Something ended it (a jump pad's launch, another move).
-func cancel() -> void:
+## You're thrown (Player.launch), or another move starts: it makes way if it has to. Most go on as they were (the table in
+## abilities.gd).
+func give_way() -> void:
 	pass
+
+
+## You're knocked out of it (staggered, down, hands off for the 3-2-1): it's over, and doesn't pick up again later. If it says
+## nothing of its own here, it does what it does to make way.
+func stop() -> void:
+	give_way()
 
 
 ## Your PlayerState flags while it's doing its thing (PlayerState.DASHING...; 0: none). The state
@@ -164,14 +171,50 @@ func charges_readout() -> Array:
 	return []
 
 
+## It draws something of its own around the crosshair (draw_meter).
+func has_meter() -> bool:
+	return false
+
+
+## Draw it: on `cv`, `c` = the crosshair's middle, `outline` = the crosshair's edge colour.
+func draw_meter(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Color) -> void:
+	pass
+
+
 ## A respawn: as if it never happened.
 func reset() -> void:
-	cancel()
+	stop()
+
+
+## Count what the recordings keep of it (Telemetry calls it once, as a run starts).
+func bind_telemetry() -> void:
+	pass
+
+
+## (Lab) Its settings that only do something with another one set: {setting: {switch: [values it works with]}}. The Lab
+## shows them only then.
+func lab_needs() -> Dictionary:
+	return {}
+
+
+## (Lab) A line over its settings, worked out from them ("" = none).
+func lab_readout() -> String:
+	return ""
 
 
 ## (Online, a friend's screen) Show what net_event said, on their stand-in `r` at `at`.
 func show_remote(_kind: String, _args: Array, _r: Node3D, _at: Vector3) -> void:
 	pass
+
+
+## For lab_needs(): every setting of this move only does something with `switch` (one of them) on, but the ones in `except`.
+func needs_all(switch: String, except: PackedStringArray = PackedStringArray()) -> Dictionary:
+	var out := {}
+	for p: Dictionary in (get_script() as Script).get_script_property_list():
+		var setting: String = p["name"]
+		if p["usage"] & PROPERTY_USAGE_EDITOR and p["type"] != TYPE_NIL and setting != switch and not except.has(setting):
+			out[setting] = {switch: [true]}
+	return out
 
 
 func _notification(what: int) -> void:

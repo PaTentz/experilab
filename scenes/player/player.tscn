@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://c551itit1yufq" path="res://scripts/weapons/sword/sword.gd" id="7_sword"]
 [ext_resource type="Script" uid="uid://brj7bvoeegt2v" path="res://scripts/weapons/swung/swinger.gd" id="8_swinger"]
 [ext_resource type="PackedScene" path="res://scenes/player/body/player_body.tscn" id="9_body"]
+[ext_resource type="Script" uid="uid://b0y0mr61lspnp" path="res://scripts/player/player_head.gd" id="p_head"]
 [ext_resource type="Script" uid="uid://cfhq1lqvci2cd" path="res://scripts/lab/test_launcher.gd" id="p_testlauncher"]
 [ext_resource type="Script" uid="uid://b0x561gknoan4" path="res://scripts/player/interactor.gd" id="p_interactor"]
 [ext_resource type="Script" uid="uid://cipyqsgqpvf6g" path="res://scripts/weapons/arsenal.gd" id="p_arsenal"]
@@ -57,9 +58,13 @@ editor_description = "Your body for walls, floors and hits: a capsule. The Playe
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_75vfm")
 
-[node name="Head" type="Node3D" parent="." unique_id=532800809]
-editor_description = "Your eyes: it goes down when you slide, crouch or crawl, and up again. Looking up and down turns this node, looking left and right turns the whole Player."
+[node name="Head" type="Node3D" parent="." unique_id=532800809 node_paths=PackedStringArray("player")]
+editor_description = "Your eyes: it goes down when you slide, crouch or crawl, and up again. Looking up and down turns this node, looking left and right turns the whole Player.
+File: scripts/player/player_head.gd (its settings are the Player's)
+In the Lab (F1): Movement > Your height"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+script = ExtResource("p_head")
+player = NodePath("..")
 
 [node name="CameraRig" type="Camera3D" parent="Head" unique_id=969488627 node_paths=PackedStringArray("player", "head")]
 editor_description = "The camera: it follows your eyes and adds what you feel, like the wider view at speed, leaning, landing dips and shakes. What you hold hangs under it.
@@ -97,6 +102,14 @@ A number saved in the Lab wins over the one here."
 script = ExtResource("8_swinger")
 player = NodePath("../../..")
 
+[node name="TestLauncher" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+editor_description = "For testing: right mouse fires any projectile file as yours. Off unless you turn it on in the Lab. It stands here and not beside the Gun, because it is no weapon you hold.
+File: scripts/lab/test_launcher.gd
+In the Lab (F1): Testing > Fire any shot file
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_testlauncher")
+player = NodePath("..")
+
 [node name="Body" parent="." instance=ExtResource("9_body")]
 editor_description = "What you see of yourself: your arms. Looks only, it follows your weapons and your fist.
 File: scripts/player/body/player_body.gd
@@ -110,14 +123,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 [node name="LandDust" parent="." unique_id=705167572 instance=ExtResource("6_dust")]
 editor_description = "The dust when you land hard (a slam breaks the floor instead)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
-
-[node name="TestLauncher" type="Node3D" parent="." node_paths=PackedStringArray("player")]
-editor_description = "For testing: right mouse fires any projectile file as yours. Off unless you turn it on in the Lab. It stands here and not beside the Gun, because it is no weapon you hold.
-File: scripts/lab/test_launcher.gd
-In the Lab (F1): Testing > Fire any shot file
-A number saved in the Lab wins over the one here."
-script = ExtResource("p_testlauncher")
-player = NodePath("..")
 
 [node name="Interactor" type="Node" parent="." node_paths=PackedStringArray("player")]
 editor_description = "Using things with E: doors, people, machines. It finds the one you look at.
