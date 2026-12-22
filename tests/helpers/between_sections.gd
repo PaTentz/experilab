@@ -16,7 +16,7 @@ func remember(player) -> void:
 
 
 ## Out of hit-stop, the start mode on; the player there is now back at its spawn, whole, its start weapon in hand, the
-## style meter empty; nothing of a section left in the root; rip shards gone.
+## style meter empty; nothing of a section left in the root; shots, what they left and rip shards gone.
 func reset() -> void:
 	await _hitstop_over()
 	if root.get_node("Lab").effective_play_mode() != _mode:   # (a section left another mode on)
@@ -32,6 +32,7 @@ func reset() -> void:
 	for f in get_nodes_in_group("fighters"):
 		if f.get_parent() == root and not f.is_queued_for_deletion():
 			f.queue_free()
+	Volley.clear_all(tree)
 	_rip_clear()
 	var p = _p()
 	if p != null and p.is_inside_tree():

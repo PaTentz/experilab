@@ -414,7 +414,7 @@ func _style_record_checks(player, m) -> void:
 	var no_best: bool = ui.style_line(rec)[1] == ""
 	# The recording's summary.
 	var tel = root.get_node("Telemetry")
-	var keep_p = tel._player
+	var keep_p = tel._player if is_instance_valid(tel._player) else null
 	tel._player = player
 	var sum: Dictionary = tel.style_summary()
 	tel._player = keep_p

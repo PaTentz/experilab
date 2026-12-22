@@ -44,7 +44,9 @@ func _basics_lab(player, _hud) -> void:
 	player.camera.set("_dip_vel", 0.0)
 
 	# Dev Lab: tabs built from exports, set/reset applies live, no file I/O in tests
-	_check("lab: a scene load with the Lab closed builds no panel (fast loads)", lab.panel.out_of_date and lab.panel.rows.is_empty(), lab.panel.rows.size())
+	var rows_before: Array = lab.panel.rows.values()   # (none, but for a section before this one that opened the Lab)
+	lab._bind_scene()   # (what a scene load does)
+	_check("lab: a scene load with the Lab closed builds no panel (fast loads)", lab.panel.out_of_date and lab.panel.rows.values() == rows_before, [rows_before.size(), lab.panel.rows.size()])
 	lab.panel.make_tabs(true)   # build every tab, as opening each one would
 	_check("lab has rows", lab.panel.rows.has("Player/run_speed") and lab.panel.rows.has("Assault rifle/damage"), lab.panel.rows.size())
 	# Groups start folded; one you open stays open when the tabs are rebuilt (scene reload).
