@@ -296,7 +296,7 @@ func _hurt(n: Node) -> void:
 	var what := kind.what if kind.what != "" else kind.title.to_lower()
 	hurts_dealt += 1
 	var at := (n as Node3D).global_position
-	var hit := HitInfo.from_source(dmg, Vector3.ZERO, what)   # (from_source: "lava" can't be dodged or blocked)
+	var hit := HitInfo.make(dmg, Vector3.ZERO, what, kind.flags)
 	hit.kind = &"hazard"   # (not you hitting it: Fighter.receive_hit)
 	hit.at = at
 	if n is Player:

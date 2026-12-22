@@ -7,6 +7,13 @@ extends "res://tests/smoke/zones.gd"
 const LQ_AT := Vector3(0, 900, 0)   # (out of the way of the scene's own level)
 
 
+## Keeps the last hit it was given.
+class HitCatcher extends Node3D:
+	var got
+	func receive_hit(hit) -> void:
+		got = hit
+
+
 func _liquid_checks() -> void:
 	var player = get_first_node_in_group("player")
 	var lab = root.get_node("Lab")
@@ -230,6 +237,20 @@ func _liquid_checks() -> void:
 	foe.queue_free()
 	_check("liquids: lava burns enemies standing in it too (Lab: hurts_enemies off spares them); its HUD words come from the kind",
 		burned >= 1 and spared and lava.warning_text() == "LAVA!" and lab.knob_doc("Liquids", "hurts_enemies") != "", [burned, spared])
+	var catcher := HitCatcher.new()
+	lvl.add_child(catcher)
+	lava._hurt(catcher)
+	var by_lava = catcher.got
+	var lava_kind = lava.kind
+	lava.kind = lava_kind.duplicate()
+	lava.kind.flags = 0
+	lava._cd.clear()
+	lava._hurt(catcher)
+	lava.kind = lava_kind
+	_check("liquids: you can't dash or block your way out of lava, because its file says so (a kind without the ticks can be), not because it's called lava",
+		by_lava != null and not by_lava.can_dodge() and not by_lava.can_block() and catcher.got != by_lava and catcher.got.source == "lava"
+		and catcher.got.can_dodge() and catcher.got.can_block(), [by_lava, catcher.got])
+	catcher.free()
 
 	await _unaffected_checks(lvl, at, map)
 	await _liquid_extra_checks(lvl, at)

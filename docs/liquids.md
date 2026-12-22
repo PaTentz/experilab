@@ -33,8 +33,8 @@ kind changes. A new liquid (acid, slime, tar) = a new file, no code.
 - **Body**: **swim** (on: you sink in and swim, like water; off: you stand on it, like lava);
   wade_speed (walking in it up to your chest: your speed times this); swim_speed (swimming
   speed times this: thicker = slower).
-- **Harm**: damage, how often, an upward kick (lava's hot foot), what got you in words, the
-  HUD's warning ("LAVA!").
+- **Harm**: damage, how often, an upward kick (lava's hot foot), what can't stop it (dash, guard,
+  parry: lava, the first two), what got you in words, the HUD's warning ("LAVA!").
 - **Conditions**: what being in it builds up on you and on kit enemies (`gives`, `gives_per_s`):
   water makes you wet, lava sets you burning (docs/conditions.md). A hurting liquid only gives it
   to enemies it may hurt.

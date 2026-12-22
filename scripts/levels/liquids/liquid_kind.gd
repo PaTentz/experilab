@@ -35,7 +35,9 @@ extends Resource
 @export_range(0.05, 5.0, 0.05) var hit_every := 0.4
 ## Upward kick when it hurts you, in m/s (lava's hot foot: it pops you up so you can get out).
 @export_range(0.0, 30.0, 0.5) var bounce := 0.0
-## What got you, in words (the death screen, the recordings). "lava" can't be dodged or blocked.
+## What it allows: a dash gets you through it, the sword's guard stops it, unless ticked here (lava: neither).
+@export_flags("Can't dodge", "Can't block", "Can't parry") var flags := 0
+## What got you, in words (the death screen, the recordings). Empty: its name.
 @export var what := ""
 ## The HUD's warning while you're in it ("LAVA!"); empty: no warning.
 @export var warning := ""
