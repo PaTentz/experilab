@@ -2,19 +2,23 @@ class_name GuardSpin
 extends RefCounted
 ## The guard's other look (Sword > Guard > Guard Animation: spin). Raising the guard, the hand turns clockwise and takes
 ## the blade round with it, lets go, the blade finishes the turn on its own and the hand catches it where the guard holds
-## it, across your view, thumb by the blade. Lowering it, the blade goes on round clockwise, back into the hold you had. Looks only: the guard is up
+## it, across your view, thumb by the blade. Lowering it is the same way backwards. Looks only: the guard is up
 ## the moment you press, wherever the blade is. The Sword asks it for the pose, your arm for where the hand is.
 ## Everything in camera space, metres.
 
 var normal := false   ## the hand holds it with the thumb by the blade (else: as Hand Grip says)
-var to_normal := false   ## where the last turn goes: up into the guard (true), or back down
+var to_normal := false   ## which way it goes: up into the guard (true), or back down the same way
 
-var _t := -1.0   ## seconds into the turn (-1: none)
-var _len := 0.2
-var _from := Transform3D()
-var _turn := 0.0   ## how far the blade goes round, clockwise (radians)
-var _was_normal := false   ## how the hand held it as the turn began
-var _k := 0.0   ## how far the turn is, 0..1
+var _turning := false
+var _len := 0.2   ## seconds the whole way takes
+var _k := 0.0   ## how far along the way it is: 0 = down, 1 = in the guard
+var _k_from := 0.0   ## ...and where it was as it last set off
+var _down := Transform3D()   ## the two ends of the way
+var _up := Transform3D()
+var _down_now := Transform3D()   ## ...as they are now (the one it goes to may move)
+var _up_now := Transform3D()
+var _turn := 0.0   ## how far the blade goes round, clockwise on the way up (radians)
+var _was_normal := false   ## how the hand holds it at the lower end
 var _let_go := 0.5   ## ...where the hand lets go
 var _thumb := Vector3.UP   ## where the thumb pointed as it let go
 var _settle := 9.0   ## seconds since it was caught
@@ -26,37 +30,37 @@ const REGRIP := 0.07
 
 
 func turning() -> bool:
-	return _t >= 0.0
+	return _turning
 
 
 ## The hand is off the handle, open.
 func loose() -> bool:
-	return _t >= 0.0 and _k > _let_go and _k < CAUGHT
+	return _turning and _k > _let_go and _k < CAUGHT
 
 
-## Start the turn, from the pose `from` to `to`. up: into the guard.
+## Set off from the pose `from` to `to`. up: into the guard. Half way there already, it turns back on the way it came.
 func start(from: Transform3D, to: Transform3D, up: bool, time: float) -> void:
-	var off := loose()   # (cut short with the hand off it: it goes for the new hold from there)
-	var carried := _turn * _ease(_k) if turning() and not off and _k < CAUGHT else 0.0   # (...or still holding it, its wrist part of the way round)
-	_was_normal = normal
-	if turning() and _k >= CAUGHT:
-		_was_normal = to_normal
-		normal = to_normal
 	to_normal = up
-	_from = from
-	_turn = way_round(from.basis.y, to.basis.y)
+	_regrip = 0.0
+	if _turning:
+		_k_from = _k
+		_down = _down_now
+		_up = _up_now
+		return
+	_was_normal = normal and up
+	_down = from if up else to
+	_up = to if up else from
+	_turn = way_round(_down.basis.y, _up.basis.y)
 	if _turn > TAU - 0.6:   # (all but there: not a whole round)
 		_turn -= TAU
 	_len = maxf(time * clampf(_turn / 3.8, 0.4, 1.4), 0.01)
-	if off:
-		_let_go = 0.0
-	else:
-		var wrist := maxf(CARRY - carried, 0.0)
-		_let_go = 1.0 if up == normal and _turn <= wrist else clampf(minf(_turn * 0.55, wrist) / maxf(_turn, 0.01), 0.1, 0.6)
-		_thumb = Vector3.ZERO
-	_t = 0.0
-	_k = 0.0
-	_regrip = 0.0
+	_let_go = 1.0 if _was_normal and _turn <= CARRY else clampf(minf(_turn * 0.55, CARRY) / maxf(_turn, 0.01), 0.1, 0.6)
+	_thumb = Vector3.ZERO
+	_k = 0.0 if up else 1.0
+	_k_from = _k
+	_down_now = _down
+	_up_now = _up
+	_turning = true
 
 
 ## Something else takes the blade (a slash, a hit): the turn ends, the hand holds it (as_normal: thumb by the blade).
@@ -65,7 +69,7 @@ func stop(as_normal: bool) -> void:
 		_regrip = REGRIP
 	normal = as_normal
 	to_normal = as_normal
-	_t = -1.0
+	_turning = false
 	_settle = 9.0
 
 
@@ -73,45 +77,57 @@ func stop(as_normal: bool) -> void:
 func pose(to: Transform3D, delta: float) -> Transform3D:
 	_regrip = maxf(_regrip - delta, 0.0)
 	_settle += delta
-	if _t >= 0.0:
-		_t += delta
-		_k = clampf(_t / _len, 0.0, 1.0)
-		if _k >= 1.0:
-			_t = -1.0
+	if _turning:
+		_k = move_toward(_k, 1.0 if to_normal else 0.0, delta / _len)
+		# The end it goes to may move meanwhile (you speed up, the guard turns to a hit): it gets there all the same.
+		var gone := absf(_k - _k_from) / maxf(absf((1.0 if to_normal else 0.0) - _k_from), 0.001)
+		if to_normal:
+			_up_now = _up.interpolate_with(to, gone)
+		else:
+			_down_now = _down.interpolate_with(to, gone)
+		if _k != (1.0 if to_normal else 0.0):
+			return _way(_k, _down_now, _up_now)
+		if to_normal:
+			_turning = false
 			_settle = 0.0
-			normal = to_normal
-	if _t < 0.0:
-		if _settle > 0.3 or not to_normal:
-			return to
-		# Caught: its weight carries the hand on a little, then it stands still.
-		var push := exp(-16.0 * _settle) * sin(26.0 * _settle)
-		return Transform3D(Basis(Vector3.BACK, -0.16 * push) * to.basis, to.origin + Vector3(0.01, -0.03, 0.0) * push)
-	var u := _ease(_k)
-	var whole := Basis(Vector3.BACK, -_turn) * _from.basis
-	var rest := Basis().slerp((to.basis * whole.inverse()).orthonormalized(), smoothstep(0.0, 0.8, _k))   # (what the turn alone doesn't give: leaning ahead)
-	var free := clampf(inverse_lerp(_let_go, 1.0, _k), 0.0, 1.0) if _let_go < 1.0 else 0.0
-	return Transform3D((rest * Basis(Vector3.BACK, -_turn * u) * _from.basis).orthonormalized(),
-		_from.origin.lerp(to.origin, smoothstep(0.0, 1.0, _k)) + Vector3(0.0, 0.05, 0.0) * sin(PI * free))
+			normal = true
+		else:
+			normal = _was_normal
+			stop(false)
+	if _settle > 0.3 or not to_normal:
+		return to
+	# Caught: its weight carries the hand on a little, then it stands still.
+	var push := exp(-16.0 * _settle) * sin(26.0 * _settle)
+	return Transform3D(Basis(Vector3.BACK, -0.16 * push) * to.basis, to.origin + Vector3(0.01, -0.03, 0.0) * push)
+
+
+## The way from `down` to `up`, k of it done.
+func _way(k: float, down: Transform3D, up: Transform3D) -> Transform3D:
+	var whole := Basis(Vector3.BACK, -_turn) * down.basis
+	var rest := Basis().slerp((up.basis * whole.inverse()).orthonormalized(), smoothstep(0.0, 0.8, k))   # (what the turn alone doesn't give: leaning ahead)
+	var free := clampf(inverse_lerp(_let_go, 1.0, k), 0.0, 1.0) if _let_go < 1.0 else 0.0
+	return Transform3D((rest * Basis(Vector3.BACK, -_turn * _ease(k)) * down.basis).orthonormalized(),
+		down.origin.lerp(up.origin, smoothstep(0.0, 1.0, k)) + Vector3(0.0, 0.05, 0.0) * sin(PI * free))
 
 
 ## Where the hand is, as the HandHold on the handle: `home` is its place there, `blade` the sword as it's drawn,
 ## `reverse` how you hold it out of the guard. Its thumb side is x.
 func hand(home: Transform3D, blade: Transform3D, reverse: bool) -> Transform3D:
 	var held := home * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
-	if _t < 0.0:
+	if not _turning:
 		if normal == false and not reverse:
 			return home
 		var w := _regrip / REGRIP
 		return home * Transform3D(Basis(Vector3.UP, PI * (w if normal else 1.0 - w) if reverse else 0.0), Vector3.ZERO)
 	var before := held if reverse and not _was_normal else home
-	var after := held if reverse and not to_normal else home
-	if _k <= _let_go and _let_go > 0.0:
+	var after := home
+	if _k <= _let_go:
 		_thumb = (blade.basis * before.basis.x).normalized()
 		return before
 	if _k >= CAUGHT:
 		return after
-	if _thumb == Vector3.ZERO:
-		_thumb = (blade.basis * before.basis.x).normalized()
+	if _thumb == Vector3.ZERO:   # (on the way down: where it will take hold again)
+		_thumb = (_way(_let_go, _down_now, _up_now).basis * _way(_k, _down_now, _up_now).basis.inverse() * blade.basis * before.basis.x).normalized()
 	# Off the handle: it turns back to meet it, a little away from it.
 	var f := inverse_lerp(_let_go, CAUGHT, _k)
 	var want := (blade.basis * after.basis.x).normalized()

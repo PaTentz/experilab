@@ -1285,6 +1285,7 @@ func _your_body_checks(player) -> void:
 	await physics_frame
 	await physics_frame
 	spun["up at once"] = sw.guarding
+	var ways := {"up": [], "down": []}
 	for part: String in ["up", "down"]:
 		for i in 45:
 			await process_frame
@@ -1292,16 +1293,44 @@ func _your_body_checks(player) -> void:
 			var by_now := angle_difference(clock, now)   # (+ = clockwise)
 			clock = now
 			spun["round"] += by_now
-			if sw._spin.turning():
-				spun["back"] = minf(spun["back"], by_now)
+			if sw._spin.turning():   # (up it only goes clockwise, down only the other way; and where it is, along the way)
+				spun["back"] = minf(spun["back"], by_now if part == "up" else -by_now)
+				(ways[part] as Array).append([sw._spin._k, sw._spin._way(sw._spin._k, sw._spin._down_now, sw._spin._up_now)])
 			if body.weapon_arm.hands.get_node("Open").visible:
 				spun["open"] += 1
 		body._process(0.016)
 		spun[part] = [snappedf(spun["round"], 0.01), spun["open"], thumb.call(), snappedf(sw._pivot.basis.y.normalized().x, 0.01), snappedf(off_by.call(body.weapon_arm, sw.hand_hold(), 1.0), 0.001)]
 		sw.force_guard = false
-	_check("your body: Guard Animation spin: the guard is up at once, the blade turns clockwise, the hand lets go, catches it lying across with the thumb by the blade, and takes it back in reverse",
+	_check("your body: Guard Animation spin: the guard is up at once, the blade turns clockwise, the hand lets go, catches it lying across with the thumb by the blade, and lets go again on the way back",
 		kept_look == 0 and spun["up at once"] and spun["back"] > -0.1 and spun["up"][0] > 2.5 and spun["up"][1] > 0 and spun["up"][2] > 0.95 and spun["up"][3] < -0.9 and spun["up"][4] < 0.02
-		and spun["down"][0] > 5.5 and spun["down"][1] > spun["up"][1] and spun["down"][2] < -0.95 and spun["down"][4] < 0.02, spun)
+		and absf(spun["down"][0]) < 0.4 and spun["down"][1] > spun["up"][1] and spun["down"][2] < -0.95 and spun["down"][4] < 0.02, spun)
+	# Letting go of the guard is the way up, backwards (the user, 2026-12-22: "it should be somehow, the way it came to the guard backwards. isnt that simpler?").
+	var apart := 0.0
+	for a: Array in ways["up"]:
+		for b: Array in ways["down"]:
+			if absf(a[0] - b[0]) < 0.02:
+				apart = maxf(apart, rad_to_deg((a[1] as Transform3D).basis.y.angle_to((b[1] as Transform3D).basis.y)))
+	# Let go half way up, and pressed again half way down: it turns back where it is, no jump.
+	var jump := 0.0
+	var turned_at := []
+	sw.force_guard = true
+	for go: bool in [true, false, true]:
+		sw.force_guard = go
+		await physics_frame
+		for i in 60:
+			var from_dir: Vector3 = sw._pose_xf.basis.y
+			var k0: float = sw._spin._k
+			await process_frame
+			var share := absf(sw._spin._k - k0)
+			if sw._spin.turning():
+				jump = maxf(jump, sw._pose_xf.basis.y.angle_to(from_dir) - share * 8.0)
+			if sw._spin.turning() and (sw._spin._k > 0.6 if go else sw._spin._k < 0.3):
+				break
+		turned_at.append(snappedf(sw._spin._k, 0.01))
+	_check("your body: Guard Animation spin: letting go of the guard is the same way backwards; let go half way, it turns back from there without a jump",
+		ways["up"].size() > 3 and ways["down"].size() > 3 and apart < 25.0 and jump < 0.35 and turned_at[0] < 1.0 and turned_at[1] > 0.0, [ways["up"].size(), ways["down"].size(), apart, jump, turned_at])
+	sw.force_guard = false
+	await _frames(40)
 	# Only a cut turns its edge to where it goes: a perfect guard, a broken one and a dive don't roll the blade in the fist.
 	var rolled := {}
 	for look: int in [0, 1]:
