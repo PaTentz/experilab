@@ -5,7 +5,7 @@ extends RefCounted
 ##   --net-walk            walks forward once in
 ##   --net-party-up        the host invites everyone to its party, they say yes
 ##   --net-party-leave=6   leaves the party 6 s after it formed
-##   --net-duel            both turn to the other and shoot
+##   --net-duel            they shoot at each other, by turns (in a party: both, all the time)
 ##   --net-items           a bomb with a dash and a slam, then a heal, by turns
 ##   --net-rope            the host hooks the friend again and again, who breaks free once; each reports when its side is done
 ##   --net-npcs            the joiner talks to the consultant, hits him and pops a leprechaun
@@ -112,8 +112,11 @@ static func _party_leave(tree: SceneTree, after: float) -> void:
 				Net.party.leave())
 
 
-# The joiner backs off; then both turn to the other and shoot (140 health each, 14 rifle hits: both land hits before one goes down).
+# The joiner backs off, then they shoot the rifle at each other by turns: the joiner until 3 hits landed, then the host until the joiner goes
+# down (health for 14 hits, whatever the rifle does). At the same time wouldn't do: a hit kicks your view up, so whoever is shot at misses.
+# In the party test both shoot all the time and nobody should go down: it only looks at whose hits land.
 static func _duel(tree: SceneTree) -> void:
+	var in_party := OS.get_cmdline_user_args().has("--net-party-up")
 	if not _hosts():
 		Net.joined.connect(func() -> void: tree.create_timer(1.5).timeout.connect(func() -> void:
 			Input.action_press("move_back")
@@ -122,12 +125,16 @@ static func _duel(tree: SceneTree) -> void:
 		var me := Players.local()
 		if me != null and not me.has_meta(&"duel_tough"):
 			me.set_meta(&"duel_tough", true)
-			me.max_health = 140.0
-			me.health = 140.0
+			var rifle := Weapons.slot_of(&"rifle")
+			me.arsenal.set_weapon(rifle)   # (you start with the sword)
+			me.max_health = (200.0 if in_party else 14.0) * me.arsenal.stats_of(rifle).damage
+			me.health = me.max_health
 		var them: Array = tree.get_nodes_in_group("remote_players").filter(func(r: Node) -> bool: return (r as Node3D).visible)
 		if me == null or them.is_empty() or Input.is_action_pressed("move_back"):
 			return
-		if OS.get_cmdline_user_args().has("--net-party-up") and Net.party.joins == 0:   # (a party test: no shots until the party is formed)
+		if in_party and Net.party.joins == 0:   # (a party test: no shots until the party is formed)
+			return
+		if not in_party and (Net.hits_taken < 3 if Net.is_host() else Net.hit_numbers >= 3):   # (the other's turn)
 			return
 		if Net.death.dead:   # (dead: wait to come back)
 			return
