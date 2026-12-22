@@ -104,6 +104,11 @@ func _files_in(dir: String, ending: String, at_least: int) -> PackedStringArray:
 	return out
 
 
+## A script's text without what its comments say (a # inside a string stays).
+func _without_comments(text: String) -> String:
+	return RegEx.create_from_string("(\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*')|#[^\\n]*").sub(text, "$1", true)
+
+
 ## A check that makes the game say an error on purpose names it first: `parts` are pieces of the errors' lines, as a FAIL
 ## shows them. Any other error still fails the section. So does a part that no error had, and forgetting _expect_no_errors().
 func _expect_errors(parts: PackedStringArray) -> void:
