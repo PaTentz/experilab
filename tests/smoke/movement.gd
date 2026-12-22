@@ -696,69 +696,69 @@ func _mt_sanity(t: Dictionary) -> Array:
 		for r: Array in t[k]:
 			m = minf(m, float(r[col]))
 		return m
-	if min_col.call("dash_ground_twice", 6) > 0.5 or count.call("dash_ground_twice", 7) < 12:
+	if min_col.call("dash_ground_twice", Col.CHARGES) > 0.5 or count.call("dash_ground_twice", Col.DASHING) < 12:
 		bad.append("dash_ground_twice: two dashes")
-	if count.call("dash_air", 7) == 0 or count.call("dash_air", 8) > 0:
+	if count.call("dash_air", Col.DASHING) == 0 or count.call("dash_air", Col.SLAMMING) > 0:
 		bad.append("dash_air: dashes, no slam")
 	for k in ["slam_plain", "slam_slide", "slam_slide_strafe", "slam_jump"]:
-		var n: int = count.call(k, 8)
+		var n: int = count.call(k, Col.SLAMMING)
 		if n == 0 or n > 20:
 			bad.append(k + ": slams and lands")
-	if count.call("slam_slide", 9) == 0 or count.call("slam_slide_strafe", 9) == 0 or count.call("slam_plain", 9) > 0:
+	if count.call("slam_slide", Col.SLIDING) == 0 or count.call("slam_slide_strafe", Col.SLIDING) == 0 or count.call("slam_plain", Col.SLIDING) > 0:
 		bad.append("slam -> slide only when held")
 	var sd: Array = t["slam_dash_cancel"]
 	var cancelled := false
 	for i in range(1, sd.size()):
-		if sd[i - 1][8] and not sd[i][8] and sd[i][7]:
+		if sd[i - 1][Col.SLAMMING] and not sd[i][Col.SLAMMING] and sd[i][Col.DASHING]:
 			cancelled = true
 	if not cancelled:
 		bad.append("slam_dash_cancel: the dash ends the slam")
-	if count.call("dash_launched", 7) > 3:
+	if count.call("dash_launched", Col.DASHING) > 3:
 		bad.append("dash_launched: the launch ends the dash")
-	# Mantle (columns 11-13: climbing, camera nod, gun tuck).
+	# Mantle.
 	var top_y := func(k: String) -> float:
 		var top := -99.0
 		for r: Array in t[k]:
-			top = maxf(top, float(r[1]))
+			top = maxf(top, float(r[Col.Y]))
 		return top
 	for k in ["mantle_jump", "mantle_run_in", "mantle_dash", "mantle_hit", "mantle_launched"]:
-		var n: int = count.call(k, 11)
+		var n: int = count.call(k, Col.CLIMBING)
 		if n < 4 or n > 25 or top_y.call(k) < 2.1:
 			bad.append([k + ": climbs onto the ledge", n, top_y.call(k)])
-	if min_col.call("mantle_jump", 12) > -0.03 or not (t["mantle_jump"] as Array).any(func(r: Array) -> bool: return float(r[13]) > 0.5):
+	if min_col.call("mantle_jump", Col.NOD) > -0.03 or not (t["mantle_jump"] as Array).any(func(r: Array) -> bool: return float(r[Col.GUN_TUCK]) > 0.5):
 		bad.append("mantle_jump: the view nods and the gun tucks")
 	var overlap := false
 	var dashed_first := false
 	for r: Array in t["mantle_dash"]:
-		overlap = overlap or (r[7] and r[11])
-		dashed_first = dashed_first or (r[7] and count.call("mantle_dash", 11) > 0)
+		overlap = overlap or (r[Col.DASHING] and r[Col.CLIMBING])
+		dashed_first = dashed_first or (r[Col.DASHING] and count.call("mantle_dash", Col.CLIMBING) > 0)
 	if overlap or not dashed_first:
 		bad.append("mantle_dash: dash first, then the climb, never both")
-	if min_col.call("mantle_hit", 10) < 100.0:
+	if min_col.call("mantle_hit", Col.HEALTH) < 100.0:
 		bad.append("mantle_hit: untouchable while climbing")
-	if count.call("mantle_off", 11) > 0 or top_y.call("mantle_off") > 2.0:
+	if count.call("mantle_off", Col.CLIMBING) > 0 or top_y.call("mantle_off") > 2.0:
 		bad.append("mantle_off: switched off, no climb")
-	# Air jumps (columns 16-17: saved jump left, double jump left). A jump = upward speed
+	# Air jumps. A jump = upward speed
 	# jumping by more than 4 m/s from one frame to the next.
 	var jumps := func(k: String, from := 0) -> int:
 		var rows: Array = t[k]
 		var n := 0
 		for i in range(maxi(from, 1), rows.size()):
-			if float(rows[i][4]) > 4.0 and float(rows[i][4]) - float(rows[i - 1][4]) > 4.0:
+			if float(rows[i][Col.VY]) > 4.0 and float(rows[i][Col.VY]) - float(rows[i - 1][Col.VY]) > 4.0:
 				n += 1
 		return n
 	var jd: Array = t["jump_double"]
-	if jumps.call("jump_double") != 2 or jd[30][16] or jd[30][17] or float(jd[30][3]) < 1.0:
+	if jumps.call("jump_double") != 2 or jd[30][Col.SAVED_JUMP] or jd[30][Col.DOUBLE_JUMP] or float(jd[30][Col.VX]) < 1.0:
 		bad.append(["jump_double: a jump, a steered double jump, then nothing", jumps.call("jump_double"), jd[30]])
 	if jumps.call("jump_saved") != 2 or jumps.call("jump_saved_off") != 1 or jumps.call("jump_both_off") != 0:
 		bad.append(["falling off: saved + double, saved off = one, both off = none",
 			jumps.call("jump_saved"), jumps.call("jump_saved_off"), jumps.call("jump_both_off")])
 	var kd: Array = t["wallrun_kick_double"]
-	if jumps.call("wallrun_kick_double", 60) != 1 or not kd[64][17] or kd[70][17]:
+	if jumps.call("wallrun_kick_double", 60) != 1 or not kd[64][Col.DOUBLE_JUMP] or kd[70][Col.DOUBLE_JUMP]:
 		bad.append(["wallrun_kick_double: the wall gave the double jump back, used after the kick", kd[64], kd[70]])
-	# Slide and crouch (columns 9 sliding, 18 height, 19 crouching).
+	# Slide and crouch.
 	var hs := func(r: Array) -> float:
-		return Vector2(float(r[3]), float(r[5])).length()
+		return Vector2(float(r[Col.VX]), float(r[Col.VZ])).length()
 	var top_hs := func(k: String, from := 0, to := 9999) -> float:
 		var m := 0.0
 		var rows: Array = t[k]
@@ -767,67 +767,67 @@ func _mt_sanity(t: Dictionary) -> Array:
 		return m
 	var low_end := func(k: String) -> bool:
 		var r: Array = (t[k] as Array).back()
-		return r[19] and not r[9] and float(r[18]) < 1.0
+		return r[Col.CROUCHING] and not r[Col.SLIDING] and float(r[Col.HEIGHT]) < 1.0
 	var stand_end := func(k: String) -> bool:
 		var r: Array = (t[k] as Array).back()
-		return not r[19] and not r[9] and float(r[18]) > 1.7
-	if count.call("slide_hold", 9) < 10 or top_hs.call("slide_hold") < 13.0 or not low_end.call("slide_hold"):
-		bad.append(["slide_hold: a boosted slide that ends crouched (key held)", count.call("slide_hold", 9), top_hs.call("slide_hold")])
+		return not r[Col.CROUCHING] and not r[Col.SLIDING] and float(r[Col.HEIGHT]) > 1.7
+	if count.call("slide_hold", Col.SLIDING) < 10 or top_hs.call("slide_hold") < 13.0 or not low_end.call("slide_hold"):
+		bad.append(["slide_hold: a boosted slide that ends crouched (key held)", count.call("slide_hold", Col.SLIDING), top_hs.call("slide_hold")])
 	var sj: Array = t["slide_jump"]
-	if not sj[44][9] or not stand_end.call("slide_jump") or hs.call(sj[47]) < hs.call(sj[44]) + 1.0:
+	if not sj[44][Col.SLIDING] or not stand_end.call("slide_jump") or hs.call(sj[47]) < hs.call(sj[44]) + 1.0:
 		bad.append(["slide_jump: jumping out of a slide stands you up with a speed bonus", hs.call(sj[44]), hs.call(sj[47])])
-	if count.call("slide_release", 9) < 5 or not stand_end.call("slide_release"):
+	if count.call("slide_release", Col.SLIDING) < 5 or not stand_end.call("slide_release"):
 		bad.append("slide_release: let go, you stand up")
 	var boosts := 0
 	var st: Array = t["slide_twice"]
 	for i in range(1, st.size()):
 		if hs.call(st[i]) > hs.call(st[i - 1]) + 3.0:
 			boosts += 1
-	if boosts != 1 or count.call("slide_twice", 9) < 10:
+	if boosts != 1 or count.call("slide_twice", Col.SLIDING) < 10:
 		bad.append(["slide_twice: the second slide (too soon) gets no boost", boosts])
 	var ss: Array = t["slide_steer"]
-	if not ss[60][9] or float(ss[60][3]) < 0.5:
+	if not ss[60][Col.SLIDING] or float(ss[60][Col.VX]) < 0.5:
 		bad.append(["slide_steer: a slide steers toward the keys", ss[60]])
-	if count.call("crouch_walk", 19) < 20 or count.call("crouch_walk", 9) > 0 or top_hs.call("crouch_walk", 15, 44) > 3.6 or not stand_end.call("crouch_walk"):
+	if count.call("crouch_walk", Col.CROUCHING) < 20 or count.call("crouch_walk", Col.SLIDING) > 0 or top_hs.call("crouch_walk", 15, 44) > 3.6 or not stand_end.call("crouch_walk"):
 		bad.append(["crouch_walk: crouched (no slide), slow, stands up when let go", top_hs.call("crouch_walk", 15, 44)])
 	var cj: Array = t["crouch_jump"]
-	if not cj[14][19] or not stand_end.call("crouch_jump") or jumps.call("crouch_jump") != 1:
+	if not cj[14][Col.CROUCHING] or not stand_end.call("crouch_jump") or jumps.call("crouch_jump") != 1:
 		bad.append("crouch_jump: jumping from a crouch stands you up")
 	var dh: Array = t["slide_downhill"]
-	if count.call("slide_downhill", 9) < 20 or top_hs.call("slide_downhill", 40) < hs.call(dh[30]) + 2.0:
+	if count.call("slide_downhill", Col.SLIDING) < 20 or top_hs.call("slide_downhill", 40) < hs.call(dh[30]) + 2.0:
 		bad.append(["slide_downhill: a slide speeds up downhill", hs.call(dh[30]), top_hs.call("slide_downhill", 40)])
-	# Wall-run (columns 14-15: wall-running, the wall's normal x; the wall is on your right).
-	var wr: int = count.call("wallrun_run", 14)
-	if wr < 40 or wr > 90 or not (t["wallrun_run"] as Array).any(func(r: Array) -> bool: return r[14] and float(r[15]) < -0.9):
+	# Wall-run (the wall is on your right).
+	var wr: int = count.call("wallrun_run", Col.WALLRUNNING)
+	if wr < 40 or wr > 90 or not (t["wallrun_run"] as Array).any(func(r: Array) -> bool: return r[Col.WALLRUNNING] and float(r[Col.WALL_X]) < -0.9):
 		bad.append(["wallrun_run: runs along the wall", wr])
 	var kicked := func(k: String, from: int) -> bool:
 		var rows: Array = t[k]
 		for i in range(from, rows.size()):
-			if float(rows[i][3]) < -3.0 and float(rows[i][4]) > 4.0:
+			if float(rows[i][Col.VX]) < -3.0 and float(rows[i][Col.VY]) > 4.0:
 				return true
 		return false
-	if count.call("wallrun_kick", 14) == 0 or not kicked.call("wallrun_kick", 50):
+	if count.call("wallrun_kick", Col.WALLRUNNING) == 0 or not kicked.call("wallrun_kick", 50):
 		bad.append("wallrun_kick: runs, then jumps off away from the wall")
-	if count.call("wallrun_still_kick", 14) > 0 or not kicked.call("wallrun_still_kick", 20):
+	if count.call("wallrun_still_kick", Col.WALLRUNNING) > 0 or not kicked.call("wallrun_still_kick", 20):
 		bad.append("wallrun_still_kick: no run when not moving along it, still kicks off")
 	var wm: Array = t["wallrun_mantle"]
 	var ran_then_climbed := false
 	for i in range(1, wm.size()):
-		ran_then_climbed = ran_then_climbed or (wm[i - 1][14] and wm[i][11])
+		ran_then_climbed = ran_then_climbed or (wm[i - 1][Col.WALLRUNNING] and wm[i][Col.CLIMBING])
 	if not ran_then_climbed or top_y.call("wallrun_mantle") < 4.5:
 		bad.append(["wallrun_mantle: from the wall-run straight into a ledge climb", ran_then_climbed, top_y.call("wallrun_mantle")])
-	for pair in [["wallrun_slam", 8], ["wallrun_dash", 7]]:
+	for pair in [["wallrun_slam", Col.SLAMMING], ["wallrun_dash", Col.DASHING]]:
 		var k: String = pair[0]
 		var col: int = pair[1]
-		var both := (t[k] as Array).any(func(r: Array) -> bool: return r[14] and r[col])
-		if count.call(k, 14) == 0 or count.call(k, col) == 0 or both:
+		var both := (t[k] as Array).any(func(r: Array) -> bool: return r[Col.WALLRUNNING] and r[col])
+		if count.call(k, Col.WALLRUNNING) == 0 or count.call(k, col) == 0 or both:
 			bad.append(k + ": wall-runs, then the move takes over (never both)")
-	# The rope and the fist (columns 20 rope state: 2 = hooked, 21 rope length, 23 punching).
+	# The rope (its state: 2 = hooked) and the fist.
 	var hooked_n := func(k: String, from := 0, to := 9999) -> int:
 		var n := 0
 		var rows: Array = t[k]
 		for i in range(from, mini(to, rows.size())):
-			if int(rows[i][20]) == 2:
+			if int(rows[i][Col.ROPE]) == 2:
 				n += 1
 		return n
 	for k in ["rope_swing", "rope_reel", "rope_jump", "rope_dash", "rope_slam", "rope_launched", "rope_hit", "punch_rope"]:
@@ -838,19 +838,19 @@ func _mt_sanity(t: Dictionary) -> Array:
 	if top_y.call("rope_reel") < 8.0:
 		bad.append(["rope_reel: it pulls you up the tower", top_y.call("rope_reel")])
 	var rj: Array = t["rope_jump"]
-	if hooked_n.call("rope_jump", 32) > 0 or float(rj[31][4]) < 6.5:
+	if hooked_n.call("rope_jump", 32) > 0 or float(rj[31][Col.VY]) < 6.5:
 		bad.append(["rope_jump: jumping lets go with an upward kick", rj[31]])
 	var rd: Array = t["rope_dash"]
-	if float(rd[29][6]) - float(rd[32][6]) < 0.9 or count.call("rope_dash", 7) > 0 or hooked_n.call("rope_dash", 33, 45) < 12:
+	if float(rd[29][Col.CHARGES]) - float(rd[32][Col.CHARGES]) < 0.9 or count.call("rope_dash", Col.DASHING) > 0 or hooked_n.call("rope_dash", 33, 45) < 12:
 		bad.append("rope_dash: a dash on the rope spends a charge as a burst along the swing (no plain dash), the rope stays on")
-	if count.call("rope_slam", 8) == 0 or hooked_n.call("rope_slam", 32) > 0:
+	if count.call("rope_slam", Col.SLAMMING) == 0 or hooked_n.call("rope_slam", 32) > 0:
 		bad.append("rope_slam: a slam lets go and dives")
 	if hooked_n.call("rope_launched", 31, 40) == 0:
 		bad.append("rope_launched: a launch keeps the rope")
-	if hooked_n.call("rope_miss") > 0 or not (t["rope_miss"] as Array).any(func(r: Array) -> bool: return int(r[20]) == 1):
+	if hooked_n.call("rope_miss") > 0 or not (t["rope_miss"] as Array).any(func(r: Array) -> bool: return int(r[Col.ROPE]) == 1):
 		bad.append("rope_miss: thrown at the sky, it never catches")
-	if count.call("punch_ground", 23) < 12 or count.call("punch_ground", 23) > 30 or count.call("punch_rope", 23) == 0:
-		bad.append(["punches: two on the ground (one too soon), one on the rope", count.call("punch_ground", 23)])
+	if count.call("punch_ground", Col.PUNCHING) < 12 or count.call("punch_ground", Col.PUNCHING) > 30 or count.call("punch_rope", Col.PUNCHING) == 0:
+		bad.append(["punches: two on the ground (one too soon), one on the rope", count.call("punch_ground", Col.PUNCHING)])
 	var o: Dictionary = t["outcomes"][0]
 	if float(o["perfect"][0]) != 100.0 or float(o["perfect"][1]) != 1.0 or float(o["late"][0]) >= 100.0 or float(o["souls_iframes"][0]) != 100.0 or float(o["souls_charges"]) != 1.0:
 		bad.append(["dodges", o])
@@ -1625,7 +1625,7 @@ func _grapple_checks(player) -> void:
 func _instant_checks(p) -> void:
 	var spot := Vector3(700, 0.05, 700)
 	var high := Vector3(700, 60.0, 700)
-	var flat := func(r: Array) -> Vector2: return Vector2(r[3], r[5])
+	var flat := func(r: Array) -> Vector2: return Vector2(r[Col.VX], r[Col.VZ])
 	var keys := [[10, "press", "move_forward"], [20, "release", "move_forward"], [20, "press", "move_right"], [30, "release", "move_right"], [30, "press", "move_back"], [40, "release", "move_back"]]
 	# The first tick each key counts in: which way and how fast you go in it.
 	var ways := [[10, Vector2(0, -1)], [20, Vector2(1, 0)], [30, Vector2(0, 1)], [40, Vector2.ZERO]]
@@ -1655,7 +1655,7 @@ func _instant_checks(p) -> void:
 	var pad: Array = await _mt_run(p, spot, 40, [], func(f: int) -> void:
 		if f == 3:
 			p.launch(Vector3(12, 14, 0)))
-	_check("instant control: a jump pad's throw still carries you", absf(flat.call(pad[30]).x - 12.0) < 0.1 and pad[30][1] > 0.5, [pad[30]])
+	_check("instant control: a jump pad's throw still carries you", absf(flat.call(pad[30]).x - 12.0) < 0.1 and pad[30][Col.Y] > 0.5, [pad[30]])
 	# A wall jump with the key held along the wall: it still takes you off it.
 	var wall := _test_box(spot + Vector3(0.8, 14.95, -24), Vector3(0.4, 30, 60))
 	await physics_frame
@@ -1663,7 +1663,7 @@ func _instant_checks(p) -> void:
 		if f == 0:
 			p.velocity = Vector3(0, 0, -9))
 	wall.queue_free()
-	_check("instant control: a wall jump still takes you off the wall", spot.x - off[-1][0] > 1.0, [spot.x - off[-1][0]])
+	_check("instant control: a wall jump still takes you off the wall", spot.x - off[-1][Col.X] > 1.0, [spot.x - off[-1][Col.X]])
 	p.instant_ground = false
 	p.instant_air = false
 	# The slide (the user, 2026-12-22: "CHECK about when i press and release the button", "is it instant? or almost instant?", "Make it instant"):
@@ -1674,7 +1674,7 @@ func _instant_checks(p) -> void:
 		var eyes := {}
 		var rows: Array = await _mt_run(p, spot, 60, [[0, "press", "move_forward"], [30, "press", "slide"], [42, "release", "slide"]], func(f: int) -> void:
 			eyes[f] = p.head.position.y)
-		slid[on] = [30, 41, 42, 43].map(func(i: int) -> float: return absf(rows[i][5]))
+		slid[on] = [30, 41, 42, 43].map(func(i: int) -> float: return absf(rows[i][Col.VZ]))
 		slid["eyes %s" % on] = [eyes[29], eyes[33], eyes[41], eyes[45]]
 	p.slide.slide_instant_stop = true
 	var top_speed: float = p.run_speed + p.slide.slide_boost
@@ -1699,10 +1699,10 @@ func _instant_checks(p) -> void:
 			var fell: Array = await _mt_run(p, spot + Vector3(0, from_up, 0), 75, hands)
 			var hit := -1
 			for i in range(5, fell.size()):
-				if fell[i][1] < spot.y + 0.1:
+				if fell[i][Col.Y] < spot.y + 0.1:
 					hit = i
 					break
-			slams["%s %d" % [how, from_up]] = [hit, snappedf(Vector2(fell[hit + 1][3], fell[hit + 1][5]).length(), 0.1), snappedf(Vector2(fell[hit + 4][3], fell[hit + 4][5]).length(), 0.1)]   # (it touches the floor in one step, lands at the start of the next)
+			slams["%s %d" % [how, from_up]] = [hit, snappedf(Vector2(fell[hit + 1][Col.VX], fell[hit + 1][Col.VZ]).length(), 0.1), snappedf(Vector2(fell[hit + 4][Col.VX], fell[hit + 4][Col.VZ]).length(), 0.1)]   # (it touches the floor in one step, lands at the start of the next)
 	_check("a slam with the slide held: a normal slide at once, as fast from 6 m as from 30; let go before you land, or no WASD pressed: none",
 		["run 6", "run 30"].all(func(k: String) -> bool: return slams[k][0] > 0 and absf(slams[k][1] - top_speed) < 0.2 and absf(slams[k][2] - top_speed) < 0.3)
 		and ["still 6", "still 30", "let go 6", "let go 30"].all(func(k: String) -> bool: return slams[k][1] < 0.1 and slams[k][2] < 0.1) and slams["run 30"][0] > slams["run 6"][0], [top_speed, slams])
@@ -1710,7 +1710,7 @@ func _instant_checks(p) -> void:
 	await physics_frame
 	var over: Array = await _mt_run(p, spot + Vector3(0, 10, 3), 70, [[0, "press", "move_forward"], [30, "press", "slide"], [58, "release", "slide"]])
 	ledge.queue_free()
-	_check("instant slide: let go off a ledge, you fly on as fast as you slid", over[57][1] < spot.y + 9.9 and absf(over[62][5]) > p.run_speed + 2.0, [over[57][1], over[62][5]])
+	_check("instant slide: let go off a ledge, you fly on as fast as you slid", over[57][Col.Y] < spot.y + 9.9 and absf(over[62][Col.VZ]) > p.run_speed + 2.0, [over[57][Col.Y], over[62][Col.VZ]])
 	await _mt_reset(p, spot)
 	if root.has_node("MoveTraceFloor"):
 		root.get_node("MoveTraceFloor").queue_free()
@@ -1735,15 +1735,15 @@ func _wallrun_settings_checks(p) -> void:
 		for k: String in was:
 			w.set(k, was[k])
 		return rows
-	var ran := func(rows: Array) -> int: return rows.filter(func(r: Array) -> bool: return r[14] == 1).size()
-	var top := func(rows: Array) -> float: return rows.map(func(r: Array) -> float: return r[1]).max() - spot.y - 2.0
-	var lowest_vy := func(rows: Array) -> float: return rows.filter(func(r: Array) -> bool: return r[14] == 1).map(func(r: Array) -> float: return r[4]).min()
+	var ran := func(rows: Array) -> int: return rows.filter(func(r: Array) -> bool: return r[Col.WALLRUNNING] == 1).size()
+	var top := func(rows: Array) -> float: return rows.map(func(r: Array) -> float: return r[Col.Y]).max() - spot.y - 2.0
+	var lowest_vy := func(rows: Array) -> float: return rows.filter(func(r: Array) -> bool: return r[Col.WALLRUNNING] == 1).map(func(r: Array) -> float: return r[Col.VY]).min()
 	var plain: Array = await go.call({"wallrun_steer": 0.0}, 0.0, 70)
 	var quick: Array = await go.call({"wallrun_speed": 15.0, "wallrun_steer": 0.0}, 0.0, 70)
 	var slow_build: Array = await go.call({"wallrun_speed": 15.0, "wallrun_accel": 5.0, "wallrun_steer": 0.0}, 0.0, 70)
 	_check("wall-run settings: wallrun_speed brings you up to speed, as fast as wallrun_accel says (0: you keep what you came with)",
-		ran.call(plain) > 50 and absf(plain[40][5] - plain[5][5]) < 0.01 and absf(plain[40][5]) < 9.6 and absf(absf(quick[40][5]) - 15.0) < 0.1 and absf(slow_build[40][5]) > 10.0 and absf(slow_build[40][5]) < 13.0,
-		[ran.call(plain), plain[40][5], quick[40][5], slow_build[40][5]])
+		ran.call(plain) > 50 and absf(plain[40][Col.VZ] - plain[5][Col.VZ]) < 0.01 and absf(plain[40][Col.VZ]) < 9.6 and absf(absf(quick[40][Col.VZ]) - 15.0) < 0.1 and absf(slow_build[40][Col.VZ]) > 10.0 and absf(slow_build[40][Col.VZ]) < 13.0,
+		[ran.call(plain), plain[40][Col.VZ], quick[40][Col.VZ], slow_build[40][Col.VZ]])
 	# The two switches (the user, 2026-12-22: "yes add them both"): each works without the other.
 	var jump_at := [[14, "press", "jump"], [16, "release", "jump"]]
 	var no_double: bool = p.double_jump.double_jump
@@ -1752,15 +1752,15 @@ func _wallrun_settings_checks(p) -> void:
 	var no_run: Array = await go.call({"wallrun_enabled": false}, 0.0, 50, jump_at)
 	var no_jump: Array = await go.call({"wall_jump_enabled": false}, 0.0, 50, jump_at)
 	p.double_jump.double_jump = no_double
-	var off_wall := func(rows: Array) -> float: return spot.x - rows[-1][0]   # (how far it threw you from the wall)
+	var off_wall := func(rows: Array) -> float: return spot.x - rows[-1][Col.X]   # (how far it threw you from the wall)
 	_check("wall-run switches: both on you run and jump off; Wall-Run off: no running, you fall, but still jump off the wall; Wall Jump off: you run, a jump doesn't take you off it",
-		ran.call(both) > 8 and off_wall.call(both) > 1.0 and ran.call(no_run) == 0 and no_run[12][4] < both[12][4] - 1.0 and off_wall.call(no_run) > 1.0
-		and ran.call(no_jump) > 45 and off_wall.call(no_jump) < 0.1, [ran.call(both), off_wall.call(both), ran.call(no_run), [both[12][4], no_run[12][4]], off_wall.call(no_run), ran.call(no_jump), off_wall.call(no_jump)])
+		ran.call(both) > 8 and off_wall.call(both) > 1.0 and ran.call(no_run) == 0 and no_run[12][Col.VY] < both[12][Col.VY] - 1.0 and off_wall.call(no_run) > 1.0
+		and ran.call(no_jump) > 45 and off_wall.call(no_jump) < 0.1, [ran.call(both), off_wall.call(both), ran.call(no_run), [both[12][Col.VY], no_run[12][Col.VY]], off_wall.call(no_run), ran.call(no_jump), off_wall.call(no_jump)])
 	var fell: Array = await go.call({}, -8.0, 10)
 	var fell_flat: Array = await go.call({"wallrun_start_up": 0.0}, -8.0, 10)
 	var fell_on: Array = await go.call({"wallrun_start_up": -20.0, "wallrun_max_fall": 5.0}, -8.0, 10)
 	_check("wall-run settings: wallrun_start_up is the lift when you touch a wall falling (0: only stops the fall; below: you keep sinking)",
-		fell[2][14] == 1 and fell[2][4] > 1.0 and fell_flat[2][14] == 1 and absf(fell_flat[2][4]) < 0.5 and fell_on[2][14] == 1 and fell_on[2][4] < -4.0, [fell[2][4], fell_flat[2][4], fell_on[2][4]])
+		fell[2][Col.WALLRUNNING] == 1 and fell[2][Col.VY] > 1.0 and fell_flat[2][Col.WALLRUNNING] == 1 and absf(fell_flat[2][Col.VY]) < 0.5 and fell_on[2][Col.WALLRUNNING] == 1 and fell_on[2][Col.VY] < -4.0, [fell[2][Col.VY], fell_flat[2][Col.VY], fell_on[2][Col.VY]])
 	var lift: Array = await go.call({}, 12.0, 70)
 	var low: Array = await go.call({"wallrun_max_rise": 3.0}, 12.0, 70)
 	_check("wall-run settings: wallrun_max_rise stops a jump into the wall from riding up it", ran.call(low) > 50 and top.call(lift) > 8.0 and top.call(low) < 5.5 and top.call(low) > 1.5, [top.call(lift), top.call(low)])
@@ -1772,16 +1772,16 @@ func _wallrun_settings_checks(p) -> void:
 	var off_keys := [[20, "release", "move_forward"], [20, "press", "move_left"]]
 	var stays: Array = await go.call({}, 0.0, 40, off_keys)
 	var leaves: Array = await go.call({"wallrun_let_go": true}, 0.0, 40, off_keys)
-	_check("wall-run settings: wallrun_let_go: pressing away from the wall lets go (off: it doesn't)", stays[35][14] == 1 and leaves[18][14] == 1 and leaves[24][14] == 0 and leaves[35][0] < stays[35][0] - 0.2,
-		[stays[35][14], leaves[18][14], leaves[24][14], stays[35][0], leaves[35][0]])
+	_check("wall-run settings: wallrun_let_go: pressing away from the wall lets go (off: it doesn't)", stays[35][Col.WALLRUNNING] == 1 and leaves[18][Col.WALLRUNNING] == 1 and leaves[24][Col.WALLRUNNING] == 0 and leaves[35][Col.X] < stays[35][Col.X] - 0.2,
+		[stays[35][Col.WALLRUNNING], leaves[18][Col.WALLRUNNING], leaves[24][Col.WALLRUNNING], stays[35][Col.X], leaves[35][Col.X]])
 	var tap := [[20, "press", "move_left"], [21, "release", "move_left"], [21, "press", "move_right"]]   # (a moment away, then back at it)
 	var rest: Array = await go.call({"wallrun_let_go": true}, 0.0, 45, tap)
 	var no_rest: Array = await go.call({"wallrun_let_go": true, "wallrun_rest": 0.0}, 0.0, 45, tap)
 	var back := func(rows: Array) -> int:
 		var gone := false
 		for i in rows.size():
-			gone = gone or (i >= 18 and rows[i][14] == 0)
-			if gone and rows[i][14] == 1:
+			gone = gone or (i >= 18 and rows[i][Col.WALLRUNNING] == 0)
+			if gone and rows[i][Col.WALLRUNNING] == 1:
 				return i
 		return 999
 	_check("wall-run settings: wallrun_rest is the wait before a wall takes you again", back.call(no_rest) < 26 and back.call(rest) >= back.call(no_rest) + 9 and back.call(rest) < 45, [back.call(no_rest), back.call(rest)])
@@ -1807,10 +1807,10 @@ func _wallrun_settings_checks(p) -> void:
 		p.global_position.y += 10.0
 	var came_back: Array = await go.call({}, 0.0, 120, off_and_back, used_up)
 	var came_back_old: Array = await go.call({"wallrun_fresh_run": false}, 0.0, 120, off_and_back, used_up)
-	var hung := func(rows: Array) -> int: return rows.slice(7, 10).filter(func(r: Array) -> bool: return r[14] == 1).size()
-	var left := func(rows: Array) -> bool: return rows.slice(12, 34).any(func(r: Array) -> bool: return absf(r[0] - rows[9][0]) > 1.0)
-	var again := func(rows: Array) -> int: return rows.slice(36).filter(func(r: Array) -> bool: return r[14] == 1).size()
-	var touched := func(rows: Array) -> bool: return rows.slice(36).any(func(r: Array) -> bool: return r[0] > rows[9][0] - 0.3)
+	var hung := func(rows: Array) -> int: return rows.slice(7, 10).filter(func(r: Array) -> bool: return r[Col.WALLRUNNING] == 1).size()
+	var left := func(rows: Array) -> bool: return rows.slice(12, 34).any(func(r: Array) -> bool: return absf(r[Col.X] - rows[9][Col.X]) > 1.0)
+	var again := func(rows: Array) -> int: return rows.slice(36).filter(func(r: Array) -> bool: return r[Col.WALLRUNNING] == 1).size()
+	var touched := func(rows: Array) -> bool: return rows.slice(36).any(func(r: Array) -> bool: return r[Col.X] > rows[9][Col.X] - 0.3)
 	_check("wall-run: your time runs out, you jump off and come back to the same wall in the air: it runs you again with the full time (not while you hang by it; off: it adds up till you land)",
 		hung.call(came_back) == 0 and left.call(came_back) and again.call(came_back) > 30 and touched.call(came_back_old) and again.call(came_back_old) == 0,
 		[hung.call(came_back), left.call(came_back), again.call(came_back), touched.call(came_back_old), again.call(came_back_old)])
@@ -1820,20 +1820,20 @@ func _wallrun_settings_checks(p) -> void:
 	var turn_keys := [[20, "release", "move_forward"], [20, "press", "move_back"]]
 	var turn: Array = await go.call({"wallrun_max_time": 3.0}, 0.0, 70, turn_keys)
 	var no_turn: Array = await go.call({"wallrun_max_time": 3.0, "wallrun_steer": 0.0}, 0.0, 70, turn_keys)
-	var held_on: bool = turn.slice(10, 70).all(func(r: Array) -> bool: return r[14] == 1)
+	var held_on: bool = turn.slice(10, 70).all(func(r: Array) -> bool: return r[Col.WALLRUNNING] == 1)
 	_check("wall-run steering: the back key brakes you, turns you around and runs you the other way, still on the wall (steer 0: you go on as you were)",
-		turn[18][5] < -8.0 and turn[60][5] > run - 0.2 and held_on and no_turn[60][5] < -8.0, [turn[18][5], turn[60][5], held_on, no_turn[60][5]])
+		turn[18][Col.VZ] < -8.0 and turn[60][Col.VZ] > run - 0.2 and held_on and no_turn[60][Col.VZ] < -8.0, [turn[18][Col.VZ], turn[60][Col.VZ], held_on, no_turn[60][Col.VZ]])
 	var slow_in: Array = await go.call({"wallrun_min_speed": 2.0}, 0.0, 50, [], func() -> void: p.velocity.z = -4.0)
-	_check("wall-run steering: holding forward brings a slow start up to your run speed", slow_in[5][5] > -6.5 and slow_in[40][5] < -run + 0.1, [slow_in[5][5], slow_in[40][5]])
+	_check("wall-run steering: holding forward brings a slow start up to your run speed", slow_in[5][Col.VZ] > -6.5 and slow_in[40][Col.VZ] < -run + 0.1, [slow_in[5][Col.VZ], slow_in[40][Col.VZ]])
 	var up: Array = await go.call({}, 0.0, 60, [], look.call(60.0))
 	var down: Array = await go.call({}, 0.0, 14, [], look.call(-60.0))
 	var level: Array = await go.call({}, 0.0, 60, [], look.call(8.0))
 	var up_off: Array = await go.call({"wallrun_climb": 0.0}, 0.0, 60, [], look.call(60.0))
 	var up_no_key: Array = await go.call({}, 0.0, 60, [[4, "press", "move_right"], [4, "release", "move_forward"]], look.call(60.0))
 	_check("wall-run steering: forward + looking up climbs, looking down dives; a small look, no forward key or climb 0 doesn't",
-		ran.call(up) > 50 and absf(up[40][4] - w.wallrun_climb) < 0.1 and down[13][14] == 1 and down[13][4] < -5.0 \
-			and level[40][14] == 1 and level[40][4] < 1.0 and up_off[40][14] == 1 and up_off[40][4] < 1.0 and up_no_key[40][14] == 1 and up_no_key[40][4] < 1.0,
-		[up[40][4], down[13][4], level[40][4], up_off[40][4], up_no_key[40][4]])
+		ran.call(up) > 50 and absf(up[40][Col.VY] - w.wallrun_climb) < 0.1 and down[13][Col.WALLRUNNING] == 1 and down[13][Col.VY] < -5.0 \
+			and level[40][Col.WALLRUNNING] == 1 and level[40][Col.VY] < 1.0 and up_off[40][Col.WALLRUNNING] == 1 and up_off[40][Col.VY] < 1.0 and up_no_key[40][Col.WALLRUNNING] == 1 and up_no_key[40][Col.VY] < 1.0,
+		[up[40][Col.VY], down[13][Col.VY], level[40][Col.VY], up_off[40][Col.VY], up_no_key[40][Col.VY]])
 	p.head.rotation.x = 0.0
 	wall.queue_free()
 	root.get_node("MoveTraceFloor").queue_free()
@@ -1854,17 +1854,17 @@ func _air_turn_checks(p) -> void:
 				if thrown > 0.0:
 					p.keep_thrown(thrown))
 		return rows
-	var speed := func(r: Array) -> float: return Vector2(r[3], r[5]).length()
+	var speed := func(r: Array) -> float: return Vector2(r[Col.VX], r[Col.VZ]).length()
 	var slowest := func(rows: Array) -> float: return rows.slice(2).map(speed).min()
 	p.air_turn = 180.0
 	p.air_turn_angle = 120.0
 	var left: Array = await fly.call(90.0, 45)
-	var mid: float = rad_to_deg(atan2(-left[16][3], -left[16][5]))   # (about 0.25 s in: half of the way)
+	var mid: float = rad_to_deg(atan2(-left[16][Col.VX], -left[16][Col.VZ]))   # (about 0.25 s in: half of the way)
 	p.air_turn = 0.0
 	var off: Array = await fly.call(90.0, 45)
 	p.air_turn = 180.0
 	_check("air turning: looking 90 degrees aside with forward held bends your flight there at full speed, at air_turn's pace (0: you keep flying on)",
-		left[44][3] < -19.9 and absf(left[44][5]) < 0.5 and slowest.call(left) > 19.9 and mid > 35.0 and mid < 70.0 and off[44][5] < -19.0, [left[44][3], left[44][5], slowest.call(left), mid, off[44][5]])
+		left[44][Col.VX] < -19.9 and absf(left[44][Col.VZ]) < 0.5 and slowest.call(left) > 19.9 and mid > 35.0 and mid < 70.0 and off[44][Col.VZ] < -19.0, [left[44][Col.VX], left[44][Col.VZ], slowest.call(left), mid, off[44][Col.VZ]])
 	# One rule at every speed: just under and just over Air Move Speed, A turns you a quarter round
 	# in the same time (no line where it changes); slower, it turns faster, in step; it keeps the speed.
 	var quarter := func(spd: float) -> Array:
@@ -1906,7 +1906,7 @@ func _air_turn_checks(p) -> void:
 	p.air_turn = 0.0
 	var thrown_off: Array = await fly.call(170.0, 30, "move_forward", 1.0)
 	_check("air turning: not without keys (look around freely), A alone turns you left at full speed, and a throw you asked for flies as it did without turning",
-		no_key[39][5] < -19.9 and absf(no_key[39][3]) < 0.1 and strafe[39][3] < -15.0 and slowest.call(strafe) > 19.9 and thrown[29].slice(0, 6) == thrown_off[29].slice(0, 6) and slowest.call(thrown) > 19.0, [no_key[39][5], strafe[39][3], thrown[29].slice(0, 6), thrown_off[29].slice(0, 6)])
+		no_key[39][Col.VZ] < -19.9 and absf(no_key[39][Col.VX]) < 0.1 and strafe[39][Col.VX] < -15.0 and slowest.call(strafe) > 19.9 and thrown[29].slice(0, 6) == thrown_off[29].slice(0, 6) and slowest.call(thrown) > 19.0, [no_key[39][Col.VZ], strafe[39][Col.VX], thrown[29].slice(0, 6), thrown_off[29].slice(0, 6)])
 	# A wall kick with forward held still takes you off the wall (wall_kick_free), and turning comes after.
 	p.air_turn_angle = 120.0
 	var wall := _test_box(spot + Vector3(0.8, 14.95, -24), Vector3(0.4, 30, 60))
@@ -1922,10 +1922,10 @@ func _air_turn_checks(p) -> void:
 	var kick_bent: Array = await kick.call()
 	p.wallrun.wall_kick_free = free0
 	wall.queue_free()
-	var away := func(rows: Array, f: int) -> float: return spot.x - float(rows[f][0])
+	var away := func(rows: Array, f: int) -> float: return spot.x - float(rows[f][Col.X])
 	_check("air turning: a wall kick with forward held takes you as far off the wall as without turning (wall_kick_free 0: hardly), then it turns",
-		kick_plain[48][14] == 1 and away.call(kick_plain, 68) > 1.5 and absf(away.call(kick_turn, 68) - away.call(kick_plain, 68)) < 0.05 and away.call(kick_bent, 68) < away.call(kick_plain, 68) * 0.6 and kick_turn[74][3] > kick_plain[74][3] + 0.5,
-		[away.call(kick_plain, 68), away.call(kick_turn, 68), away.call(kick_bent, 68), kick_plain[74][3], kick_turn[74][3]])
+		kick_plain[48][Col.WALLRUNNING] == 1 and away.call(kick_plain, 68) > 1.5 and absf(away.call(kick_turn, 68) - away.call(kick_plain, 68)) < 0.05 and away.call(kick_bent, 68) < away.call(kick_plain, 68) * 0.6 and kick_turn[74][Col.VX] > kick_plain[74][Col.VX] + 0.5,
+		[away.call(kick_plain, 68), away.call(kick_turn, 68), away.call(kick_bent, 68), kick_plain[74][Col.VX], kick_turn[74][Col.VX]])
 	# Kick steering: jump into a wall you face, then jump off it holding S+A: you fly off back-left
 	# (Wall Jump Steer Angle), no faster than straight back; at 0 straight back whatever you hold.
 	p.rotation.y = 0.0
@@ -1943,10 +1943,10 @@ func _air_turn_checks(p) -> void:
 	var unsteered: Array = await head_on.call(["move_back", "move_left"])
 	p.wallrun.wall_kick_steer = steer0
 	front.queue_free()
-	var flat := func(r: Array) -> Vector2: return Vector2(r[3], r[5])
-	var ang := func(r: Array) -> float: return rad_to_deg(atan2(-float(r[3]), float(r[5])))   # (degrees to the left of straight back)
+	var flat := func(r: Array) -> Vector2: return Vector2(r[Col.VX], r[Col.VZ])
+	var ang := func(r: Array) -> float: return rad_to_deg(atan2(-float(r[Col.VX]), float(r[Col.VZ])))   # (degrees to the left of straight back)
 	_check("wall kick steering: off a wall you face, S+A sends you back-left (S alone straight back; Wall Jump Steer Angle 0: only the usual air steering bends it a little), at the same speed",
-		float(straight[31][5]) > 5.0 and absf(ang.call(straight[31])) < 3.0 and ang.call(steered[31]) > 35.0 and ang.call(steered[31]) < 55.0 and absf(ang.call(unsteered[31])) < 15.0 \
+		float(straight[31][Col.VZ]) > 5.0 and absf(ang.call(straight[31])) < 3.0 and ang.call(steered[31]) > 35.0 and ang.call(steered[31]) < 55.0 and absf(ang.call(unsteered[31])) < 15.0 \
 		and absf(flat.call(steered[31]).length() - flat.call(straight[31]).length()) < 0.3,
 		[ang.call(straight[31]), ang.call(steered[31]), ang.call(unsteered[31]), flat.call(straight[31]), flat.call(steered[31])])
 	p.air_turn = keep[0]
@@ -1975,22 +1975,22 @@ func _mantle_settings_checks(p) -> void:
 		return rows
 	var starts := func(rows: Array) -> int:   # the frame the climb starts (-1: none)
 		for i in rows.size():
-			if rows[i][11] == 1:
+			if rows[i][Col.CLIMBING] == 1:
 				return i
 		return -1
-	var lasts := func(rows: Array) -> int: return rows.filter(func(r: Array) -> bool: return r[11] == 1).size()
+	var lasts := func(rows: Array) -> int: return rows.filter(func(r: Array) -> bool: return r[Col.CLIMBING] == 1).size()
 	var after := func(rows: Array) -> Array: return rows[starts.call(rows) + lasts.call(rows)]   # the frame it's over
-	var flat := func(r: Array) -> float: return Vector2(r[3], r[5]).length()
+	var flat := func(r: Array) -> float: return Vector2(r[Col.VX], r[Col.VZ]).length()
 	var plain: Array = await go.call({}, 60, jump_in)
 	var early: Array = await go.call({"mantle_grab_from": 1.2}, 60, jump_in)
 	_check("mantle settings: mantle_grab_from grabs the ledge from further off, and gets up there",
-		starts.call(plain) > 0 and starts.call(early) > 0 and early[starts.call(early)][2] > plain[starts.call(plain)][2] + 0.4 and after.call(early)[1] > 2.1, [plain[starts.call(plain)], early[starts.call(early)], after.call(early)[1]])
+		starts.call(plain) > 0 and starts.call(early) > 0 and early[starts.call(early)][Col.Z] > plain[starts.call(plain)][Col.Z] + 0.4 and after.call(early)[Col.Y] > 2.1, [plain[starts.call(plain)], early[starts.call(early)], after.call(early)[Col.Y]])
 	# The same from far off, onto a wall only 0.4 m thick.
 	ledge.position.x += 50.0
 	var thin := _test_box(spot + Vector3(0, 1.05, -2.2), Vector3(4, 2.2, 0.4))
 	await physics_frame
 	var on_thin: Array = await go.call({"mantle_grab_from": 1.2}, 60, jump_in)
-	_check("mantle settings: from further off it still finds the top of a thin wall", starts.call(on_thin) > 0 and after.call(on_thin)[1] > 2.1, [starts.call(on_thin)])
+	_check("mantle settings: from further off it still finds the top of a thin wall", starts.call(on_thin) > 0 and after.call(on_thin)[Col.Y] > 2.1, [starts.call(on_thin)])
 	thin.queue_free()
 	# A low step (0.9 m), walked into.
 	var low := _test_box(spot + Vector3(0, 0.45, -4), Vector3(4, 0.9, 4))
@@ -1998,7 +1998,7 @@ func _mantle_settings_checks(p) -> void:
 	var walk := [[0, "press", "move_forward"]]
 	var walked: Array = await go.call({}, 60, walk)
 	var walked_up: Array = await go.call({"mantle_from_ground": true, "mantle_speed_time": 0.0}, 60, walk)
-	_check("mantle settings: mantle_from_ground climbs a ledge you walk into (off: you stand before it)", starts.call(walked) == -1 and walked[59][1] < 0.2 and starts.call(walked_up) > 0 and after.call(walked_up)[1] > 0.85, [walked[59][1], starts.call(walked_up)])
+	_check("mantle settings: mantle_from_ground climbs a ledge you walk into (off: you stand before it)", starts.call(walked) == -1 and walked[59][Col.Y] < 0.2 and starts.call(walked_up) > 0 and after.call(walked_up)[Col.Y] > 0.85, [walked[59][Col.Y], starts.call(walked_up)])
 	var low_timed: Array = await go.call({"mantle_from_ground": true, "mantle_time_by_height": true, "mantle_speed_time": 0.0}, 60, walk)
 	_check("mantle settings: mantle_time_by_height: a low ledge takes less time", lasts.call(low_timed) > 2 and lasts.call(low_timed) < lasts.call(walked_up) * 0.7, [lasts.call(walked_up), lasts.call(low_timed)])
 	low.queue_free()
@@ -2021,7 +2021,7 @@ func _mantle_settings_checks(p) -> void:
 	_check("mantle settings: mantle_keep_speed is how much of your speed you get back at the top (0: mantle_exit_speed)",
 		absf(flat.call(after.call(kept)) - 14.0) < 1.0 and absf(flat.call(after.call(more)) - 21.0) < 1.0 and absf(flat.call(after.call(none)) - m.mantle_exit_speed) < 1.0, [flat.call(after.call(kept)), flat.call(after.call(more)), flat.call(after.call(none))])
 	var hop: Array = await go.call({"mantle_hop": 8.0}, 70, jump_in)
-	var peak := func(rows: Array) -> float: return rows.map(func(r: Array) -> float: return r[1]).max()
+	var peak := func(rows: Array) -> float: return rows.map(func(r: Array) -> float: return r[Col.Y]).max()
 	_check("mantle settings: mantle_hop throws you up over the top (8 m/s: over a metre)", peak.call(hop) > 3.2 and peak.call(plain) < 2.4, [peak.call(plain), peak.call(hop)])
 	# Turned left while climbing.
 	var turn := func(_f: int) -> void:
@@ -2032,7 +2032,7 @@ func _mantle_settings_checks(p) -> void:
 	var turned: Array = await go.call({"mantle_exit_look": true}, 60, jump_in, turn)
 	p.rotation.y = 0.0
 	_check("mantle settings: mantle_exit_look: you come out where you look now (off: the way you went in)",
-		after.call(straight)[5] < -5.0 and after.call(turned)[3] < -5.0 and absf(after.call(turned)[5]) < 2.0, [after.call(straight).slice(3, 6), after.call(turned).slice(3, 6)])
+		after.call(straight)[Col.VZ] < -5.0 and after.call(turned)[Col.VX] < -5.0 and absf(after.call(turned)[Col.VZ]) < 2.0, [after.call(straight).slice(3, 6), after.call(turned).slice(3, 6)])
 	# How fast you come in: a fast climb is a short one, also when the wall stopped you first.
 	var rush := func(speed: float, stop_first: bool) -> Callable:
 		return func(_f: int) -> void:
@@ -2063,7 +2063,7 @@ func _mantle_settings_checks(p) -> void:
 	_check("mantle by speed: a wall that stops you first doesn't cost you: short climb, and your speed back at the top (mantle_remember 0: it does)",
 		was_stopped and stopped[0] and lasts.call(known) < lasts.call(forgot) * 0.7 and flat.call(after.call(known)) > run * 2.0 - 1.5 and flat.call(after.call(forgot)) < run + 0.5,
 		[was_stopped, lasts.call(known), lasts.call(forgot), flat.call(after.call(known)), flat.call(after.call(forgot))])
-	var nod := func(rows: Array) -> float: return absf(rows.map(func(r: Array) -> float: return r[12]).min())
+	var nod := func(rows: Array) -> float: return absf(rows.map(func(r: Array) -> float: return r[Col.NOD]).min())
 	_check("mantle by speed: the view nods less in a short climb", nod.call(at_double) < nod.call(at_run) * 0.7 and nod.call(at_run) > 0.02, [nod.call(at_run), nod.call(at_double)])
 	m.hit_wall(30.0, 15.0)
 	m.hit_wall(4.0, 4.0)
@@ -2152,22 +2152,22 @@ func _mantle_settings_checks(p) -> void:
 		if f == 0:
 			p.global_position.z = spot.z + 1.0)
 	var first: int = starts.call(dash_in)
-	_check("mantle: a dash runs straight into the climb, no wait against the wall", first > 8 and dash_in[first - 1][7] == 1 and dash_in[first][7] == 0 and first < 8 + 8 and absf(flat.call(after.call(dash_in)) - p.dash.exit_speed()) < 1.0,
-		[first, dash_in.map(func(r: Array) -> int: return r[7]).count(1), flat.call(after.call(dash_in))])
+	_check("mantle: a dash runs straight into the climb, no wait against the wall", first > 8 and dash_in[first - 1][Col.DASHING] == 1 and dash_in[first][Col.DASHING] == 0 and first < 8 + 8 and absf(flat.call(after.call(dash_in)) - p.dash.exit_speed()) < 1.0,
+		[first, dash_in.map(func(r: Array) -> int: return r[Col.DASHING]).count(1), flat.call(after.call(dash_in))])
 	p.dash.dash_only = true   # (Nothing Else While Dashing: the dash is done first, then the climb)
 	var dash_first: Array = await go.call({}, 60, [[0, "press", "move_forward"], [0, "press", "jump"], [8, "press", "dash"], [10, "release", "dash"]], func(f: int) -> void:
 		if f == 0:
 			p.global_position.z = spot.z + 1.0)
 	p.dash.dash_only = false
 	var climbs: int = starts.call(dash_first)
-	var dashed: Array = range(dash_first.size()).filter(func(i: int) -> bool: return dash_first[i][7] == 1)
+	var dashed: Array = range(dash_first.size()).filter(func(i: int) -> bool: return dash_first[i][Col.DASHING] == 1)
 	_check("mantle: with Nothing Else While Dashing the climb waits till the dash is done", dashed.size() >= int(p.dash.dash_time * 60.0) - 1 and climbs > dashed[-1], [climbs, dashed])
 	# A jump that clears the ledge by itself isn't grabbed.
 	var clears: Array = await go.call({"mantle_grab_ahead": 0.2}, 40, [[0, "press", "move_forward"]], func(f: int) -> void:
 		if f == 1:
 			p.global_position.y = spot.y + 1.2
 			p.velocity = Vector3(0, 14.0, -run))
-	_check("mantle: a ledge your jump clears by itself is never grabbed", starts.call(clears) == -1 and clears[25][1] > 2.2 and clears[25][2] < spot.z - 2.0, [starts.call(clears), clears[25].slice(0, 3)])
+	_check("mantle: a ledge your jump clears by itself is never grabbed", starts.call(clears) == -1 and clears[25][Col.Y] > 2.2 and clears[25][Col.Z] < spot.z - 2.0, [starts.call(clears), clears[25].slice(0, 3)])
 	# An enemy is no ledge: jumping or dashing at one never climbs it.
 	ledge.position.x += 50.0
 	var foe = _spawn_fighter(spot + Vector3(0, 0, -4), {"max_health": 5000.0}, "res://scenes/enemies/hasp.tscn")
@@ -2823,13 +2823,13 @@ func _dash_settings_checks(p) -> void:
 			if f == 2:
 				p.velocity = vel
 				p.head.rotation.x = deg_to_rad(pitch))
-	var flat := func(r: Array) -> float: return Vector2(r[3], r[5]).length()
+	var flat := func(r: Array) -> float: return Vector2(r[Col.VX], r[Col.VZ]).length()
 	# The dash's own frames, and the first one after it.
-	var during := func(rows: Array) -> Array: return rows.filter(func(r: Array) -> bool: return r[7] == 1)
+	var during := func(rows: Array) -> Array: return rows.filter(func(r: Array) -> bool: return r[Col.DASHING] == 1)
 	var after := func(rows: Array) -> Array:
 		var last := -1
 		for i in rows.size():
-			if rows[i][7] == 1:
+			if rows[i][Col.DASHING] == 1:
 				last = i
 		return rows[last + 1] if last >= 0 and last + 1 < rows.size() else []
 	var bad := []
@@ -2859,10 +2859,10 @@ func _dash_settings_checks(p) -> void:
 	var ups := []
 	for r_keep: float in [1.0, 0.5, 0.0]:
 		var r: Array = await go.call({dash_keep_rise = r_keep}, Vector3(0, 12, -15))
-		ups.append([during.call(r).map(func(x: Array) -> float: return absf(x[4])).max(), after.call(r)[4]])
+		ups.append([during.call(r).map(func(x: Array) -> float: return absf(x[Col.VY])).max(), after.call(r)[Col.VY]])
 	var fell: Array = after.call(await go.call({}, Vector3(0, -20, -15)))
 	_check("dash: dash_keep_rise gives your jump back after the dash (1 all, 0.5 half, 0 none); a fall still ends",
-		ups.all(func(u: Array) -> bool: return u[0] < 0.01) and ups[0][1] > 11.5 and absf(ups[1][1] - 6.0) < 0.5 and absf(ups[2][1]) < 0.5 and absf(fell[4]) < 0.5, [ups, fell[4]])
+		ups.all(func(u: Array) -> bool: return u[0] < 0.01) and ups[0][1] > 11.5 and absf(ups[1][1] - 6.0) < 0.5 and absf(ups[2][1]) < 0.5 and absf(fell[Col.VY]) < 0.5, [ups, fell[Col.VY]])
 	# Where you look: up, down, not sideways, not on the ground, and off by default.
 	var on := {dash_where_you_look = true}
 	var up: Array = during.call(await go.call(on, Vector3(0, 0, -15), 45.0, "move_forward"))
@@ -2872,9 +2872,9 @@ func _dash_settings_checks(p) -> void:
 	var ground: Array = during.call(await go.call(on, Vector3.ZERO, 45.0, "move_forward", 0.0))
 	var into: Array = during.call(await go.call(on, Vector3(0, 0, -15), -45.0, "move_forward", 1.0))
 	var s45 := 30.0 * sqrt(0.5)
-	var ys := func(rows: Array) -> Array: return rows.map(func(r: Array) -> float: return snappedf(r[4], 0.1))
+	var ys := func(rows: Array) -> Array: return rows.map(func(r: Array) -> float: return snappedf(r[Col.VY], 0.1))
 	_check("dash: dash_where_you_look flies up and down at the same speed, only forward and in the air; off, it stays flat",
-		absf(up[2][4] - s45) < 0.1 and absf(flat.call(up[2]) - s45) < 0.1 and absf(down[2][4] + s45) < 0.1 \
+		absf(up[2][Col.VY] - s45) < 0.1 and absf(flat.call(up[2]) - s45) < 0.1 and absf(down[2][Col.VY] + s45) < 0.1 \
 			and ys.call(side).max() < 0.1 and ys.call(off).max() < 0.1 and ys.call(ground).max() < 0.1, [ys.call(up), ys.call(down), ys.call(side), ys.call(off), ys.call(ground)])
 	_check("dash: dashed down into the floor, it goes on along it at full speed", flat.call(into[0]) < 25.0 and flat.call(into[-1]) > 29.9, into.map(flat))
 	for k: String in knobs:

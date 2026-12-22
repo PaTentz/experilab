@@ -18,6 +18,12 @@ func _mt_slamming(p) -> bool:
 	return bool(p.slam.active())
 
 
+## What each number in a row of a trace is. (WALL_X: the wall's own direction along x; ROPE: 0 idle, 1 flying, 2 hooked, 3 coming
+## back; ROPE_LENGTH: -1 = a miss; _WAIT: how long till you can again.)
+enum Col { X, Y, Z, VX, VY, VZ, CHARGES, DASHING, SLAMMING, SLIDING, HEALTH, CLIMBING, NOD, GUN_TUCK, WALLRUNNING, WALL_X, SAVED_JUMP, DOUBLE_JUMP, HEIGHT,
+	CROUCHING, ROPE, ROPE_LENGTH, HOOK_WAIT, PUNCHING, FIST_WAIT }
+
+
 func _mt_row(p) -> Array:
 	var r := []
 	for v in [p.global_position, p.velocity]:
@@ -32,8 +38,7 @@ func _mt_row(p) -> Array:
 	return r
 
 
-## Columns 20-25: the rope (its state: 0 idle, 1 flying, 2 hooked, 3 coming back; its length, -1 = a miss;
-## the hook's cooldown) and the fist (punching now, its cooldown).
+## The columns from ROPE on: the rope and the fist.
 func _mt_hands(p) -> Array:
 	var g = p.grapple
 	var m = p.fist
@@ -134,7 +139,7 @@ func _compare_traces(file: String, traces: Dictionary, section: String, says: St
 	if _records_anew():
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/golden"))
 		var f := FileAccess.open(file, FileAccess.WRITE)
-		f.store_string(now_json)
+		f.store_string("{\n%s\n}\n" % ",\n".join(traces.keys().map(func(k: String) -> String: return "%s:%s" % [JSON.stringify(k), JSON.stringify(traces[k])])))   # (a line a scenario, so git shows which ones changed)
 		f.close()
 		_check("%s: recorded anew (--record-traces; later runs compare against these)" % section, true, traces.keys())
 		return
