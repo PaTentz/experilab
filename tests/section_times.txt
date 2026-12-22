@@ -168,5 +168,6 @@ stale 1.1
 labparts 5.1
 maindefaults 0.4
 labgone 7.1
+runner 0.3
 perf 2.3
 kitmode 0.5

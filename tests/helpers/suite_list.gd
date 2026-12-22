@@ -16,12 +16,12 @@ var _seconds := {}   # name -> how long it takes, from TIMES
 
 
 ## `runner`: what the suites run in. `errors`: hears what is wrong with a file that doesn't load.
-func _init(runner: SceneTree, errors: Object) -> void:
+func _init(runner: SceneTree, errors: Object, folder := FOLDER) -> void:
 	_read_times()
 	var found := {}
-	for file in DirAccess.get_files_at(FOLDER):
+	for file in DirAccess.get_files_at(folder):
 		if file.ends_with(".gd"):
-			_add_suite(FOLDER + file, runner, errors, found)
+			_add_suite(folder + file, runner, errors, found)
 	var names := found.keys()
 	var order := _seconds.keys()
 	for name: String in order:

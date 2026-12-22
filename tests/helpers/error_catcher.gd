@@ -21,7 +21,7 @@ func _log_error(function: String, file: String, line: int, code: String, rationa
 		return
 	var where := "%s:%d in %s" % [file, line, function]
 	for trace in backtraces:   # (a script's own line says more than the engine's)
-		if trace.get_frame_count() > 0:
+		if not file.ends_with(".gd") and trace.get_frame_count() > 0:
 			where = "%s:%d in %s" % [trace.get_frame_file(0), trace.get_frame_line(0), trace.get_frame_function(0)]
 			break
 	var text := "%s: %s   (%s)" % [KINDS[type], what, where]
