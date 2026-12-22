@@ -624,7 +624,7 @@ func _sound_lab_checks() -> void:
 				continue
 			var labv = lab.lab_value(p[0], p[1])
 			var want = d.combine(labv, tv, true)
-			var got = lab.find_section(p[0]).objects[0].get(p[1])
+			var got = lab.find_section(p[0]).owner(p[1]).get(p[1])
 			var same: bool = is_equal_approx(float(got), float(want)) if typeof(want) == TYPE_FLOAT else got == want
 			if not same or not (lab.current_value(p[0], p[1]) == labv):
 				sbad.append([d.id, t, "got", got, "want", want])
@@ -645,7 +645,7 @@ func _sound_lab_checks() -> void:
 			if lab.setting_info(p[0], p[1]).is_empty():
 				continue
 			var want = d.combine(lab.lab_value(p[0], p[1]), d.start_value(), false)
-			var got = lab.find_section(p[0]).objects[0].get(p[1])
+			var got = lab.find_section(p[0]).owner(p[1]).get(p[1])
 			if not ((is_equal_approx(float(got), float(want))) if typeof(want) == TYPE_FLOAT else got == want):
 				sbad.append([d.id, t, "after Defaults", got, want])
 	# Before any level (the main menu: no player yet): the always-there parts' knobs are bound, so
