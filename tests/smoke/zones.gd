@@ -104,6 +104,17 @@ func _zone_checks() -> void:
 	lab_z.set_value("Checkpoints", "enabled", null)
 	_check("zones: switching checkpoints off (Lab) while one is yours puts your comeback back at the level's start",
 		to_start, [player.respawn_point().origin, lvl.global_transform * lvl.spawn])
+	# On again while you stand in one: it's yours again, no need to walk out and in.
+	_put(player, away)
+	await _frames(3)
+	_put(player, cp2.global_position + Vector3.UP * 0.1)
+	await _frames(3)
+	var yours: bool = cp2.taken_by.has(player)
+	lab_z.set_value("Checkpoints", "enabled", false)
+	var lost: bool = not cp2.taken_by.has(player)
+	lab_z.set_value("Checkpoints", "enabled", null)
+	_check("zones: checkpoints switched on again (Lab) while you stand in one: it's yours again", yours and lost and cp2.taken_by.has(player) \
+		and player.respawn_point().origin.is_equal_approx(cp2.spot().origin), [yours, lost, cp2.taken_by, player.respawn_point().origin])
 
 	# An enemy below the fall line is gone.
 	var dummy = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
@@ -147,6 +158,39 @@ func _zone_checks() -> void:
 	var fading: bool = skies._moods.filter(func(m: Dictionary) -> bool: return m["name"] == sz.mood_name()).all(func(m: Dictionary) -> bool: return float(m["time"]) < INF)   # (ending: a level with a world sky fades it out; this test level has none, so nothing ticks)
 	_check("zones: a sky zone shows its sky while you're in it, and lets it go when you leave", sky_on and fading and sz.sky != null,
 		[sky_on, fading])
+
+	# Lab > Sky zones / Music zones off and on again while you stand in them: gone at once, then back. In zones inside
+	# zones the one you walked into last is the one that comes back, not the last one in the level.
+	var wide = load("res://scenes/level_kit/zones/sky_zone.tscn").instantiate()
+	wide.sky = load("res://resources/skies/pit.tres")
+	wide.size = sz.size + Vector3(6, 0, 6)
+	lvl.add_child(wide)
+	wide.global_position = sz.global_position
+	lab._bind_scene()
+	_put(player, sz.global_position + Vector3(sz.size.x * 0.5 + 1.5, 0.1, 0))   # (in the wide one only)
+	await _frames(3)
+	var wide_first: bool = wide.inside.has(player) and not sz.inside.has(player) and skies.has_mood(wide.mood_name())
+	_put(player, sz.global_position + Vector3.UP * 0.1)
+	await _frames(3)
+	var lasting := func(z: Node) -> bool: return skies._moods.any(func(m: Dictionary) -> bool: return m["name"] == z.mood_name() and m["time"] == INF)
+	var inner_on: bool = lasting.call(sz) and not lasting.call(wide)
+	lab.set_value("Sky zones", "enabled", false)
+	var sky_off: bool = not lasting.call(sz) and not lasting.call(wide)
+	lab.set_value("Sky zones", "enabled", null)
+	var sky_back: bool = lasting.call(sz) and not lasting.call(wide)
+	_put(player, mz.global_position + Vector3.UP * 0.1)
+	await _frames(3)
+	var tune_in: bool = music.track == own_track
+	lab.set_value("Music zones", "enabled", false)
+	var tune_off: bool = music.track == place_track
+	lab.set_value("Music zones", "enabled", null)
+	var tune_back: bool = music.track == own_track
+	_put(player, away)
+	await _frames(3)
+	wide.queue_free()
+	_check("zones: switched off in the Lab while you stand in one, its sky or music goes; switched on again, it's back (the one you walked into last)",
+		wide_first and inner_on and sky_off and sky_back and tune_in and tune_off and tune_back and music.track == place_track and not lasting.call(sz),
+		[wide_first, inner_on, sky_off, sky_back, tune_in, tune_off, tune_back])
 
 	# Lab > Jump pads can switch them off.
 	lab.set_value("Jump pads", "enabled", false)

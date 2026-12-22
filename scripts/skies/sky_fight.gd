@@ -5,7 +5,7 @@ extends Node
 ##   - each phase: the sky darkens a step, its veins drift faster and burn brighter
 ##   - the kill: the veins stop dead for a moment, then the sky lets go in one bright pulse
 ##   - cleared: after that, a calm version of the world's sky, until you leave
-##   - warnings: a boss can flush the sky before a big attack (Skies.flare)
+##   - warnings: a boss can flush the sky before a big attack (Skies.flare; no boss does it yet)
 ## And anywhere: low on health, the sky's colour drains out (yours only).
 
 const MOODS := ["fight_phase", "fight_freeze", "fight_exhale", "fight_cleared"]   ## all it lays over the sky (Skies.mood)

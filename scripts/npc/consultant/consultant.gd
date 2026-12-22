@@ -17,7 +17,7 @@ extends StaticBody3D
 ##     mirror, push-ups behind the desk, a call on a banana, shadow-boxing (pulls a muscle), a
 ##     nap standing up. Walk up and he's caught (an excuse, and he brings it up when you talk);
 ##     a nap only ends with a scare or a hit
-##   - enemies don't appear near his booth (quiet_radius)
+##   - his booth is a quiet spot (quiet_radius) for the day enemies come to a hub: nothing uses it yet
 ## What he remembers is saved (Progress.npcs).
 
 signal cue(sound: StringName)   ## a sound to play here (Sfx)
@@ -82,7 +82,7 @@ const CAUGHT_TIME := 20.0   ## you caught him at something: how long he still br
 @export var do_nap := true             ## naps standing up (only a scare or a hit wakes him; walking up doesn't)
 
 @export_group("Booth")
-@export var quiet_radius := 35.0       ## no enemy appears within this many metres of his booth
+@export var quiet_radius := 35.0       ## no enemy should appear within this many metres of his booth. Nothing uses it yet: no enemies live in a hub
 
 var lab_section := "NPCs"   ## its section in the Lab (F1)
 var lab_tab := "World"   ## the Lab tab that section sits in

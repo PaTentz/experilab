@@ -11,8 +11,14 @@ const LOOK := preload("res://scenes/level_kit/looks/checkpoint.tscn")   ## its l
 
 @export var enabled := true:   ## checkpoints work (off: you always come back at the level's start)
 	set(v):
+		var was := enabled
 		enabled = v
-		if not v and is_inside_tree() and not Engine.is_editor_hint():
+		if v == was or not is_inside_tree() or Engine.is_editor_hint():
+			return
+		if v:   # (whoever stands in it now takes it)
+			for p: Player in inside:
+				_on_enter(p)
+		else:
 			_back_to_start()
 
 var taken_by: Array[Player] = []   ## whose it is now (tests)

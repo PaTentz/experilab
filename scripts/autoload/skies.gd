@@ -57,7 +57,7 @@ const EVENTS := {
 @export_range(0.0, 2.0) var kill_freeze := 0.7    ## seconds the veins stop dead when the boss dies, before the sky lets go
 @export_range(0.0, 2.0) var kill_flare := 1.0     ## how bright the pulse is when the sky lets go after the kill (0: none)
 @export_range(0.0, 1.0) var cleared_calm := 0.6   ## how calm the sky gets once the boss is beaten (it stays like that until you leave)
-@export var flares := true                       ## a boss can flush the sky as a warning before a big attack (Skies.flare). Only ever on top of their own warnings
+@export var flares := true                       ## a boss can flush the sky as a warning before a big attack (Skies.flare), only ever on top of its own warnings. No boss does it yet
 @export_range(0.0, 1.0) var low_health_at := 0.35 ## below this much health the sky's colour starts draining (0: never)
 @export_range(0.0, 1.0) var low_health_drain := 0.6   ## how much colour it loses at the very end
 @export_group("")
@@ -306,18 +306,26 @@ func as_set(values: Dictionary) -> Dictionary:
 ## Lay a change over the sky for a while: `set` puts values in, `mul` scales them (SkyLook's
 ## names, and "eclipse"/"pulse"/"drain"). It fades in over `fade`, stays `time` (INF: until
 ## end_mood), fades out over `fade_out` (negative: the same as `fade`). The same name again
-## restarts it.
+## restarts it; one that lasts until end_mood, asked for again just the same, carries on from as far in as it is.
 func mood(what: String, set_values: Dictionary, mul: Dictionary, time: float, fade := 1.0, fade_out := -1.0) -> void:
+	var new := {"name": what, "set": set_values, "mul": mul, "t": 0.0, "time": time, "fade": maxf(fade, 0.01),
+		"out": maxf(fade if fade_out < 0.0 else fade_out, 0.01)}
+	if time == INF:
+		for m: Dictionary in _moods:
+			if m["name"] == what and m["set"] == set_values and m["mul"] == mul:
+				new["t"] = _how_far_in(m) * float(new["fade"])
+				m.merge(new, true)
+				return
 	drop_mood(what)
-	_moods.append({"name": what, "set": set_values, "mul": mul, "t": 0.0, "time": time, "fade": maxf(fade, 0.01),
-		"out": maxf(fade if fade_out < 0.0 else fade_out, 0.01)})
+	_moods.append(new)
 
 
-## Let a mood go now (it fades out over its own fade-out).
+## Let a mood go now: it fades out over its own fade-out, from as far in as it is.
 func end_mood(what: String) -> void:
 	for m: Dictionary in _moods:
-		if m["name"] == what and float(m["time"]) > float(m["t"]) - float(m["fade"]):
-			m["time"] = maxf(float(m["t"]) - float(m["fade"]), 0.0)
+		if m["name"] == what:
+			m["t"] = float(m["fade"]) + (1.0 - _how_far_in(m)) * float(m["out"])
+			m["time"] = 0.0
 
 
 ## Gone at once, without its fade.
@@ -327,6 +335,15 @@ func drop_mood(what: String) -> void:
 
 func has_mood(what: String) -> bool:
 	return _moods.any(func(m: Dictionary) -> bool: return m["name"] == what)
+
+
+# How much of a mood shows now: 0 (not yet, or no more) to 1.
+func _how_far_in(m: Dictionary) -> float:
+	return clampf(float(m["t"]) / float(m["fade"]), 0.0, 1.0) * clampf((_mood_end(m) - float(m["t"])) / float(m["out"]), 0.0, 1.0)
+
+
+func _mood_end(m: Dictionary) -> float:
+	return float(m["fade"]) + float(m["time"]) + float(m["out"])
 
 
 ## Start a rare event now (EVENTS' names). Online, only the host's start it for everyone.
@@ -436,15 +453,13 @@ func _with_moods(v: Dictionary, delta: float) -> Dictionary:
 	var keep: Array = []
 	for m: Dictionary in _moods:
 		m["t"] = float(m["t"]) + delta
-		var t: float = m["t"]
-		var end := float(m["fade"]) + float(m["time"]) + float(m["out"])
-		if t < end:
+		if float(m["t"]) < _mood_end(m):
 			keep.append(m)
 		var target: Dictionary = (m["set"] as Dictionary).duplicate()
 		for k: String in m["mul"]:
 			if v.has(k):
 				target[k] = v[k] * float(m["mul"][k])
-		v = SkyLook.blend(v, target, clampf(t / float(m["fade"]), 0.0, 1.0) * clampf((end - t) / float(m["out"]), 0.0, 1.0))
+		v = SkyLook.blend(v, target, _how_far_in(m))
 	_moods = keep
 	if event != "" and not has_mood("event"):
 		event = ""

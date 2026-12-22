@@ -10,7 +10,7 @@ extends LevelZone
 const GROUP := "sky_zones"
 const MOOD := "sky_zone"
 
-static var _stack: Array[SkyZone] = []
+static var _stack: Array[SkyZone] = []   ## the ones you're in, oldest first
 static var _shown: Array[String] = []   ## sky moods this started that are still showing
 
 @export_group("Placed")
@@ -30,8 +30,7 @@ static var _shown: Array[String] = []   ## sky moods this started that are still
 @export var enabled := true:   ## sky zones change the sky (off: the place's sky everywhere)
 	set(v):
 		enabled = v
-		if not v and _stack.has(self):   # (switched off while you're in it: back to the place's at once)
-			_stack.erase(self)
+		if _stack.has(self):   # (switched while you're in it: it goes or comes at once)
 			_apply()
 
 
@@ -51,7 +50,7 @@ func _ready() -> void:
 
 
 func _on_enter(p: Player) -> void:
-	if p != Players.local() or not enabled or sky == null:
+	if p != Players.local():
 		return
 	_stack.erase(self)
 	_stack.append(self)
@@ -65,11 +64,12 @@ func _on_leave(p: Player) -> void:
 	_apply()
 
 
-## The newest zone you're in shows its sky; the others fade out (each zone is its own sky mood,
-## so going from one to the next blends).
+## The newest zone you're in that's on and has a sky shows it; the others fade out (each zone is its
+## own sky mood, so going from one to the next blends).
 static func _apply() -> void:
 	_stack = _stack.filter(func(z: SkyZone) -> bool: return is_instance_valid(z) and z.is_inside_tree())
-	var top: SkyZone = _stack[-1] if not _stack.is_empty() else null
+	var showing := _stack.filter(func(z: SkyZone) -> bool: return z.enabled and z.sky != null)
+	var top: SkyZone = showing[-1] if not showing.is_empty() else null
 	for m: String in _shown.duplicate():
 		if top == null or m != top.mood_name():
 			Skies.end_mood(m)

@@ -1096,6 +1096,31 @@ func _sky_checks() -> void:
 	skies._moods.clear()
 	skies._tick(0.0)
 	_check("sky: lightning flashes the veins and lights the city for a moment", flashed > 0.5 and lit > calm * 1.3, [flashed, lit, calm])
+	# A mood ended while it still fades in goes from where it is (you ran through a sky zone's corner); asked for again
+	# while it goes, it comes back from where it is.
+	var covered := func() -> float: return float(mat.get_shader_parameter("eclipse"))
+	var begin := func() -> void: skies.mood("corner", {"eclipse": 1.0}, {}, INF, 1.0, 1.0)
+	begin.call()
+	skies._tick(0.3)
+	var some: float = covered.call()
+	skies.end_mood("corner")
+	var peak := 0.0
+	for i in 4:
+		skies._tick(0.05)
+		peak = maxf(peak, covered.call())
+	var going: float = covered.call()
+	begin.call()
+	skies._tick(0.05)
+	var again: float = covered.call()
+	skies._tick(1.0)
+	var whole: float = covered.call()
+	skies.end_mood("corner")
+	skies._tick(0.5)
+	var half: float = covered.call()
+	skies._tick(0.6)
+	_check("sky: a mood ended half way in fades from there, and asked for again on its way out it comes back from there",
+		is_equal_approx(some, 0.3) and peak < 0.3 and is_equal_approx(going, 0.1) and is_equal_approx(again, 0.15) and whole == 1.0 \
+		and is_equal_approx(half, 0.5) and covered.call() == 0.0 and not skies.has_mood("corner"), [some, peak, going, again, whole, half])
 	# The Lab and the setting.
 	lab.set_value("Sky", "detail", 0)
 	skies._tick(0.0)
