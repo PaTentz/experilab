@@ -93,7 +93,8 @@ func _main_numbers(on: bool) -> int:
 
 # MAIN without which weapons are switched off in it: a check that asks for the rifle must hold the rifle, not
 # whatever is left (the user switches weapons on and off as they tune). The same for the glint: a check that guards as it
-# glints must have one.
+# glints must have one. A check that runs on a wall needs the wall-run on, and one that throws the player about by his speed, no key
+# held, needs him not to stop dead (Instant Ground / Air Control; those have their own checks: instant).
 func _all_carried(main: Dictionary) -> Dictionary:
 	var out := main.duplicate(true)
 	for s: String in out:
@@ -101,6 +102,9 @@ func _all_carried(main: Dictionary) -> Dictionary:
 			(out[s] as Dictionary).erase("in_loadout")
 	for prop: String in ["glint", "parry_attacks", "can_parry"]:
 		(out.get("Melee", {}) as Dictionary).erase(prop)
+	(out.get("Wall-run", {}) as Dictionary).erase("wallrun_enabled")
+	for prop: String in ["instant_ground", "instant_air"]:
+		(out.get("Player", {}) as Dictionary).erase(prop)
 	return out
 
 
