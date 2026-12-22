@@ -1710,8 +1710,8 @@ func _swung_checks(player) -> void:
 	sw.net_event.connect(on_net)
 	sw.swung.emit(2, &"whip_lash")
 	sw.net_event.disconnect(on_net)
-	var bound: bool = sw.net_event.get_connections().any(func(c) -> bool: return c.callable.get_object() == net) \
-		and sent == [["move", [2, "whip_lash"]]]
+	var heard: int = sw.net_event.get_connections().size()   # (only NetMoves listens to it: once, or friends would get every swing twice)
+	var bound: bool = heard == 1 and sent == [["move", [2, "whip_lash"]]]
 	var RP = load("res://scripts/net/remote_player.gd")
 	var r = RP.new()
 	root.add_child(r)
@@ -1728,7 +1728,7 @@ func _swung_checks(player) -> void:
 	var m = r._held()
 	var playing: bool = m != null and m.moves() != null and m.moves().current_animation == &"whip_lash"
 	_check("whip: Net hears every swing; a friend's swing plays on the whip in their copy's hand (only what they hold, junk ignored)",
-		bound and wrong_ignored and r.moves_seen == 1 and playing, [bound, wrong_ignored, r.moves_seen, playing, m])
+		bound and wrong_ignored and r.moves_seen == 1 and playing, [heard, sent, wrong_ignored, r.moves_seen, playing, m])
 	r.queue_free()
 	sw.swung.disconnect(on_swung)
 	sw.held_by_code.clear()
