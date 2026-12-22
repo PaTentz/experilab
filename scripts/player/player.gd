@@ -26,6 +26,7 @@ signal did(what: StringName)
 
 @export_group("Run")
 @export var run_speed := 9.5          ## your top running speed on the ground, in m/s (with sprint mode on, this is sprint speed)
+@export var instant_ground := false   ## total control on the ground: a key has you at full speed that way at once, whichever way you were going, and letting go stops you dead. Speed above your running speed is kept, goes where your keys point, and fades as Overspeed Slowdown says. Off: Ground Accel and Ground Decel say how quickly
 @export var ground_accel := 80.0   ## how quickly you reach full speed on the ground (higher = snappier starts)
 @export var ground_decel := 60.0   ## how quickly you stop on the ground when you let go of the keys (higher = less sliding)
 @export var overspeed_decel := 18.0     ## when you're faster than running speed on the ground (and not sliding), how quickly the extra speed fades
@@ -39,6 +40,7 @@ signal did(what: StringName)
 @export var sprint_to_fire_delay := 0.15 ## seconds after you stop sprinting before you can shoot
 
 @export_group("Air")
+@export var instant_air := false   ## total control in the air: a key has you flying that way at once, at Air Move Speed or as fast as you already were, and letting go stops you dead (you only fall). What throws you (a jump pad, a wall jump, letting go of the hook) carries you until you press a key. Off: Air Turning, Air Braking and Air Steering say how quickly
 @export_range(0.0, 1080.0, 5.0) var air_turn := 360.0   ## in the air your flight swings toward where your keys point at this many degrees per second, and keeps its speed (never more, never less); at any speed. Slower than Air Move Speed it swings faster, in step (at half that speed twice as fast). More = sharp control, less = wide curves. 0 = your keys never turn you
 @export_range(0.0, 180.0, 5.0) var air_turn_angle := 120.0   ## keys pointing further than this many degrees from where you fly (S while you fly forward) brake you instead of turning you. More = you can swing almost all the way round, less = only smaller turns
 @export_range(0.0, 500.0, 1.0, "or_greater", "suffix:m/s²") var air_brake := 63.0   ## how hard those keys slow you, in m/s lost per second, down to a stop (then they push you their way, Air Steering). 63 = 15 m/s gone in about 0.25 s. 0 = your keys never slow you in the air
@@ -181,6 +183,8 @@ var _thrown_t := 0.0   ## after keep_thrown(): keys against your flight do not b
 var _float_t := 0.0   ## an attack holds you up in the air this much longer (attack_float_time)
 var _charging := false   ## holding a charged shot or a drawn bow: that holds you up too
 var _turn_wait := 0.0   ## after hold_air_turn(): no air turning yet
+var _carried := false   ## (instant_air) something threw you or carried you, and you haven't pressed a key since: no stopping dead
+var _left_at := Vector3.ZERO   ## your velocity as your last step ended: another one now = something pushed you
 var health := 100.0
 
 var _since_sprint := 99.0
@@ -422,6 +426,10 @@ func _step(delta: float) -> void:
 	_float_t = maxf(_float_t - delta, 0.0)
 	var on_floor := is_on_floor() and _launch_t <= 0.0
 	var hvel := Vector3(velocity.x, 0.0, velocity.z)
+	if on_floor:
+		_carried = false
+	elif Vector2(velocity.x - _left_at.x, velocity.z - _left_at.z).length() > 0.5 or grapple.is_pulling():
+		_carried = true
 
 	_tick_timers(delta, on_floor)
 	abilities.tick(delta, on_floor)
@@ -468,6 +476,7 @@ func _step(delta: float) -> void:
 	_was_on_floor = on_floor
 	_go_on()
 	_drawn_along(delta, on_floor)
+	_left_at = velocity
 	var going := hvel.length()
 	if is_on_wall() and get_horizontal_speed() < going - 0.5:   # (a wall stopped you: a climb right after still knows how fast you came)
 		mantle.hit_wall(going, minf(going, dash.exit_speed()) if is_dashing() else going)
@@ -571,11 +580,18 @@ func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector
 
 func _ground_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 	var top := max_ground_speed()
+	if instant_ground:
+		return at_once(hvel, wish, top, overspeed_decel * delta if _ground_time > bhop_grace else 0.0)
 	var accel := ground_accel if wish != Vector3.ZERO else ground_decel
 	if hvel.length() > top and hvel.dot(wish) > 0.0:
 		# bunny-hop grace: no speed loss right after landing
 		accel = overspeed_decel if _ground_time > bhop_grace else 0.0
 	return hvel.move_toward(wish * top, accel * delta)
+
+
+## Total control: `wish`'s way at once, at `top` or as fast as you were (less `fade`); no key = still.
+static func at_once(hvel: Vector3, wish: Vector3, top: float, fade := 0.0) -> Vector3:
+	return wish.normalized() * maxf(top, hvel.length() - fade)
 
 
 func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
@@ -585,7 +601,15 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 	var took: Variant = abilities.air(delta, hvel, wish)
 	if took != null:   # (wall-running)
 		return took
-	if wish != Vector3.ZERO:
+	var thrown_now := _thrown_t > 0.0 or _turn_wait > 0.0 or _launch_t > 0.0   # (a throw's first moment goes where it goes)
+	if thrown_now:
+		_carried = true
+	elif wish != Vector3.ZERO:
+		_carried = false
+	if instant_air and not thrown_now:
+		if not _carried:
+			hvel = at_once(hvel, wish, air_wish_cap)
+	elif wish != Vector3.ZERO:
 		hvel = _air_steered(delta, hvel, wish)
 	_fall(delta)
 	if attack_float_time > 0.0 and (_float_t > 0.0 or _charging) and velocity.y < -attack_float_fall:
@@ -1082,5 +1106,17 @@ func _init() -> void:
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
 var lab_section := "Player"   ## its section in the Lab (F1)
+
+
+## With total control on, how quickly you'd get there does nothing.
+func lab_needs() -> Dictionary:
+	var out := {}
+	for p: String in ["ground_accel", "ground_decel"]:
+		out[p] = {instant_ground = [false]}
+	for p: String in ["air_turn", "air_turn_angle", "air_brake", "air_steer"]:
+		out[p] = {instant_air = [false]}
+	return out
+
+
 var lab_tab := "Movement"   ## the Lab tab that section sits in
 var lab_fight := true   ## changing its knobs changes the fight (a run with it changed sets no best time)

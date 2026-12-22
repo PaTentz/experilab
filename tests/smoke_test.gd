@@ -186,6 +186,7 @@ func _sections() -> Array:
 		["hookaim", func() -> void: await _hook_aim_checks(_p())],
 		["hookenemy", func() -> void: await _hook_enemy_checks(_p())],
 		["wallrunset", func() -> void: await _wallrun_settings_checks(_p())],
+		["instant", func() -> void: await _instant_checks(_p())],
 		["airturn", func() -> void: await _air_turn_checks(_p())],
 		["mantleset", func() -> void: await _mantle_settings_checks(_p())],
 		["airattack", func() -> void: await _air_attack_checks(_p())],

@@ -69,7 +69,7 @@ func before_move(on_floor: bool, hvel: Vector3) -> Vector3:
 
 func ground(delta: float, hvel: Vector3, wish: Vector3) -> Variant:
 	if crouching:   # also: stuck low under something after a slide (was frozen: a slide only steers)
-		return hvel.move_toward(wish * crouch_speed, player.ground_accel * delta)
+		return wish * crouch_speed if player.instant_ground else hvel.move_toward(wish * crouch_speed, player.ground_accel * delta)
 	if not sliding:
 		return null
 	hvel = hvel.move_toward(Vector3.ZERO, slide_friction * delta)

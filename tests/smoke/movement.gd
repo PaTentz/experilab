@@ -1562,6 +1562,56 @@ func _grapple_checks(player) -> void:
 
 ## The wall-run's settings: each one, turned, changes what it says, next to the same run with its
 ## starting value (which is how the wall-run always felt). The wall is on your right.
+## Total control (the user, 2026-12-22: "i want ground accel/deccel to be instant. not almost instant. the same in the air. TOTAL control").
+func _instant_checks(p) -> void:
+	var spot := Vector3(700, 0.05, 700)
+	var high := Vector3(700, 60.0, 700)
+	var flat := func(r: Array) -> Vector2: return Vector2(r[3], r[5])
+	var keys := [[10, "press", "move_forward"], [20, "release", "move_forward"], [20, "press", "move_right"], [30, "release", "move_right"], [30, "press", "move_back"], [40, "release", "move_back"]]
+	# The first tick each key counts in: which way and how fast you go in it.
+	var ways := [[10, Vector2(0, -1)], [20, Vector2(1, 0)], [30, Vector2(0, 1)], [40, Vector2.ZERO]]
+	var ticks_late := func(rows: Array, top: float) -> Array:
+		return ways.map(func(w: Array) -> int:
+			for i in 9:
+				if (flat.call(rows[w[0] + i]) as Vector2).distance_to(w[1] * top) < 0.05:
+					return i
+			return 99)
+	var out := {}
+	for on: bool in [false, true]:
+		p.instant_ground = on
+		p.instant_air = on
+		out["ground %s" % on] = ticks_late.call(await _mt_run(p, spot, 50, keys), p.run_speed)
+		out["air %s" % on] = ticks_late.call(await _mt_run(p, high, 50, keys), p.air_wish_cap)
+	var base: int = out["ground true"].min()   # (a key pressed between two ticks counts from the next one)
+	_check("instant control: on the ground and in the air, start, turn, turn back and stop each take one tick; off they take longer",
+		base <= 1 and out["ground true"].all(func(t: int) -> bool: return t == base) and out["air true"].all(func(t: int) -> bool: return t == base)
+		and out["ground false"].all(func(t: int) -> bool: return t > base) and out["air false"].max() == 99, out)
+	# Faster than running: the speed is kept in the air and goes where the keys point.
+	var fast: Array = await _mt_run(p, high, 40, [[6, "press", "move_right"], [16, "release", "move_right"]], func(f: int) -> void:
+		if f == 3:
+			p.velocity = Vector3(0, 0, -30))
+	_check("instant control: something throws you with no key held and you fly on; a key turns all of that speed its way, letting go stops you",
+		absf(flat.call(fast[5]).y + 30.0) < 0.1 and flat.call(fast[10]).distance_to(Vector2(30, 0)) < 0.1 and flat.call(fast[19]).length() < 0.01, [flat.call(fast[5]), flat.call(fast[10]), flat.call(fast[19])])
+	# A jump pad: its throw carries you, no key held.
+	var pad: Array = await _mt_run(p, spot, 40, [], func(f: int) -> void:
+		if f == 3:
+			p.launch(Vector3(12, 14, 0)))
+	_check("instant control: a jump pad's throw still carries you", absf(flat.call(pad[30]).x - 12.0) < 0.1 and pad[30][1] > 0.5, [pad[30]])
+	# A wall jump with the key held along the wall: it still takes you off it.
+	var wall := _test_box(spot + Vector3(0.8, 14.95, -24), Vector3(0.4, 30, 60))
+	await physics_frame
+	var off: Array = await _mt_run(p, spot + Vector3(0, 3, 0), 45, [[0, "press", "move_forward"], [14, "press", "jump"], [16, "release", "jump"]], func(f: int) -> void:
+		if f == 0:
+			p.velocity = Vector3(0, 0, -9))
+	wall.queue_free()
+	_check("instant control: a wall jump still takes you off the wall", spot.x - off[-1][0] > 1.0, [spot.x - off[-1][0]])
+	p.instant_ground = false
+	p.instant_air = false
+	await _mt_reset(p, spot)
+	if root.has_node("MoveTraceFloor"):
+		root.get_node("MoveTraceFloor").queue_free()
+
+
 func _wallrun_settings_checks(p) -> void:
 	var w = p.wallrun
 	var spot := Vector3(700, 0.05, 700)

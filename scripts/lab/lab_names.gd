@@ -225,6 +225,8 @@ const NAMES := {
 		"line_per_letter": "Line Time Per Letter",
 	},
 	"Player": {
+		"instant_ground": "Instant Ground Control",
+		"instant_air": "Instant Air Control",
 		"overspeed_decel": "Overspeed Slowdown",
 		"bhop_grace": "Bunny Hop Time",
 		"air_turn": "Air Turning",
