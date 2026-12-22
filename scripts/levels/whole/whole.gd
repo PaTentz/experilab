@@ -71,10 +71,13 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 ## (Editor) One of its pieces changed: look at its warning again, in a moment (you may still be dragging it).
 func warn_again() -> void:
-	if _looks_soon:
+	if _looks_soon or not is_inside_tree():
 		return
 	_looks_soon = true
-	await get_tree().create_timer(0.5).timeout
+	get_tree().create_timer(0.5).timeout.connect(_look_at_warning)   # (not await: that's an error if the level is closed meanwhile)
+
+
+func _look_at_warning() -> void:
 	_looks_soon = false
 	update_configuration_warnings()
 
