@@ -9,8 +9,8 @@ static var kept := {}   ## path -> PackedScene
 
 ## Start reading this scene in the background. A fade on its way waits for it while the screen is black.
 static func warm(path: String) -> void:
-	if path != "" and not kept.has(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_request(path)
+	if path != "" and not kept.has(path) and not BackgroundReader.is_reading(path):
+		BackgroundReader.ask(path)
 		StartupLog.reading(path)
 		Transition.wait_for_read(path)
 
@@ -26,11 +26,8 @@ static func warm_mode(id: int) -> void:
 static func scene(path: String) -> PackedScene:
 	if kept.has(path):
 		return kept[path]
-	var ps: PackedScene
-	if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ps = ResourceLoader.load_threaded_get(path) as PackedScene
-	if ps == null and ResourceLoader.exists(path):
-		ps = load(path) as PackedScene
+	var ps := BackgroundReader.now(path) as PackedScene
+	BackgroundReader.forget(path)   # (it is kept here)
 	if ps != null:
 		kept[path] = ps
 	return ps

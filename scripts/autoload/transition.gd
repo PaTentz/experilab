@@ -80,7 +80,7 @@ func reload() -> void:
 	go("")
 
 
-## A file the next scene needs is being read on a thread (ResourceLoader.load_threaded_request):
+## A file the next scene needs is being read in the background (BackgroundReader):
 ## once black, the swap waits for it (up to max_wait), so the read isn't inside the swap's frame.
 func wait_for_read(path: String) -> void:
 	if path != "" and not _reads.has(path):
@@ -89,7 +89,7 @@ func wait_for_read(path: String) -> void:
 
 func _still_reading() -> bool:
 	for p: String in _reads.duplicate():
-		if ResourceLoader.load_threaded_get_status(p) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if not BackgroundReader.is_reading(p):
 			_reads.erase(p)
 	return not _reads.is_empty()
 
@@ -132,6 +132,7 @@ func _process(_delta: float) -> void:
 
 
 func _swap() -> void:
+	BackgroundReader.settle()   # (still reading after max_wait, or something else)
 	if _target == "":
 		if get_tree().current_scene != null:
 			get_tree().reload_current_scene()
@@ -149,6 +150,10 @@ func _show(a: float) -> void:
 
 func _init() -> void:
 	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
+
+
+func _exit_tree() -> void:
+	BackgroundReader.stop()   # (the game closes)
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)

@@ -8,7 +8,6 @@ var dry_run := false          ## tests: play() picks the mode but doesn't load t
 var play_button: Button
 var join_button: Button
 var host_button: Button
-var _game_res: Resource      ## the game scene, loaded in the background while you're on the menu
 var blurb: Label             ## says what the focused button is about
 var net_line: Label          ## online: connecting, joined, why it failed or ended (stays put while you hover)
 var keys_hint: Label
@@ -81,9 +80,7 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	# Quit, or the game took over: finish the background load cleanly, never cut it off.
-	if ResourceLoader.load_threaded_get_status(GameFlow.GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		_game_res = ResourceLoader.load_threaded_get(GameFlow.GAME)
+	BackgroundReader.forget(GameFlow.GAME)   # (the game runs now, or you quit)
 
 
 ## Start this fight (a Lab play_mode id).
@@ -92,10 +89,6 @@ func play(mode: int) -> void:
 	if dry_run:
 		Lab.choose_mode(mode)
 		return
-	# Keep the preloaded scene alive so the swap reuses it (if it's still loading, the
-	# swap's load waits for it behind the black screen).
-	if ResourceLoader.load_threaded_get_status(GameFlow.GAME) == ResourceLoader.THREAD_LOAD_LOADED:
-		_game_res = ResourceLoader.load_threaded_get(GameFlow.GAME)
 	GameFlow.play(mode)
 
 

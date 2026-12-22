@@ -727,7 +727,8 @@ func _sound_lab_checks() -> void:
 	current_scene = menu
 	menu.dry_run = true
 	await _frames(2)
-	var preloads: bool = ResourceLoader.load_threaded_get_status(_flow().GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE   # game scene loads behind the menu
+	var reader = load("res://scripts/game/background_reader.gd")
+	var preloads: bool = reader._kept.has(_flow().GAME) or reader.is_reading(_flow().GAME)   # game scene loads behind the menu
 	var opens_on_menu: bool = ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/ui/main_menu.tscn" \
 		and ProjectSettings.get_setting("application/config/name") == "EXPERILAB"
 	var buttons: Array = menu.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
@@ -1341,6 +1342,10 @@ func _name_lookup_checks() -> void:
 	var caught2 := _unknown_lookups(["res://planted.gd"], planted2, known)
 	_check("names: every other by-name lookup in the game names something real (checker catches a renamed hit/hook)",
 		loose.is_empty() and caught2.size() == 2, [loose, caught2])
+	# Two threads reading scripts that need each other can lock Godot up for good (a start in 200 did): one door for it.
+	var alone := game.filter(func(f: String) -> bool: return texts[f].contains("ResourceLoader.load_threaded_"))
+	_check("names: only BackgroundReader reads files on a thread, one at a time (two at once can freeze the game)",
+		alone == ["res://scripts/game/background_reader.gd"], alone)
 
 
 ## Receivers that aren't objects: lambdas (x.call("arg") passes "arg") and Dictionaries read
@@ -1917,7 +1922,7 @@ func _perf_checks() -> void:
 	var on_swap := func() -> void: at_start[2] = at_start[0]
 	fades.swapped.connect(on_swap)
 	lab.set_value("Lab", "play_mode", 7)
-	var read_ahead: bool = ResourceLoader.load_threaded_get_status(hub_file) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+	var read_ahead: bool = load("res://scripts/game/background_reader.gd").is_reading(hub_file)
 	var lvl = null
 	var build_ms := -1.0   # (the frame it was built in)
 	for i in 300:

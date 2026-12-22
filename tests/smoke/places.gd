@@ -1441,20 +1441,21 @@ func _arcade_checks() -> void:
 	w.coins = start
 	await _tower_machine_checks(tower, me)
 	# Their games are read one at a time: three at once froze the game for good, 1 load in 4 (two big scenes stand in).
+	var reader = load("res://scripts/game/background_reader.gd")
+	await _until(func(): return not reader.busy(), 900)
 	var first = cab.get_script().new()
 	var second = cab.get_script().new()
 	first.game_path = "res://scenes/levels/throat.tscn"
 	second.game_path = "res://scenes/enemies/rooms/pit.tscn"
 	first._read_ahead()
-	var busy: bool = first._someone_reads()
+	var busy: bool = reader.busy()
 	second._read_ahead()
 	var waited: bool = not second._asked
-	var first_done: bool = await _until(func(): return not first._someone_reads(), 900)
+	var first_done: bool = await _until(func(): return not reader.busy(), 900)
 	second._read_ahead()
-	var second_done: bool = second._asked and await _until(func(): return not second._someone_reads(), 900)
+	var second_done: bool = second._asked and await _until(func(): return not reader.busy(), 900)
 	for c in [first, second]:
-		if c._asked:
-			ResourceLoader.load_threaded_get(c.game_path)
+		reader.forget(c.game_path)
 		c.free()
 	_check("arcade: the machines' games are read one at a time, the next when the one before is in", busy and waited and first_done and second_done, [busy, waited, first_done, second_done])
 	await _grandma_checks(cab, me)
@@ -1943,7 +1944,7 @@ func _level_part_checks() -> void:
 	_check("level parts: the cabinet plays its own game (its game and colour aren't Lab knobs, its tuning is); the Consultant stands where placed; no editor-only look in the game",
 		cab_ok and npc_ok and editor_looks == 0, [cab_ok, npc_ok, editor_looks])
 	for i in 300:   # (its game loads on a thread: let it finish before the piece goes)
-		if ResourceLoader.load_threaded_get_status(cab.game_path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if not load("res://scripts/game/background_reader.gd").is_reading(cab.game_path):
 			break
 		await _frames(1)
 	# The way back from a door trip finds its door even placed deep in the level's scene.

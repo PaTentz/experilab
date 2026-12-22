@@ -8,7 +8,8 @@ Starting, choosing a place, winning and losing, saving. Start with `run.gd`.
 | `game_flow.gd` | `GameFlow.play(mode)`, `pick`, `restart`, `to_menu`: everything that takes you somewhere calls these |
 | `modes.gd`, `mode_list.gd`, `mode_info.gd` | everything you can play: a `ModeInfo` file each in `resources/modes/`, listed in `mode_list.tres` |
 | `run.gd` | the node `Run` in `scenes/main.tscn`: builds the place, puts you in it, says how the fight stands (warm-up, fight, won, lost) |
-| `scene_loader.gd` | reads the places' scenes in the background |
+| `background_reader.gd` | reads files in the background, one at a time: ask here, never `load_threaded_request` yourself (two at once can freeze the game) |
+| `scene_loader.gd` | the places' scenes: read ahead through it, and kept |
 | `trip.gd` | which door you came through, so you come back out of it |
 | `play_alone.gd` | F6 on a level, an arena, a part of one or an enemy: the game starts right there |
 | `progress.gd` | which bosses you beat, what the NPCs remember |

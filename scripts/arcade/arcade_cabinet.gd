@@ -52,7 +52,6 @@ const CANVAS := Vector2i(1280, 720)   ## the size every cabinet game is drawn fo
 @export_group("")
 
 static var _built_in := -1           ## the frame an idle game was last built in: the machines take turns, a frame each
-static var _reading := ""          ## the game read on a thread last: one at a time (three at once can lock Godot up)
 
 var lab_section := "Arcade"   ## its section in the Lab (F1)
 var lab_tab := "World"   ## the Lab tab that section sits in
@@ -112,18 +111,13 @@ func _exit_tree() -> void:
 		AudioServer.remove_bus(bi)
 
 
-## Its game is read on a thread while the level loads, when no other machine's is. The idle machine is
+## Its game is read in the background once the level is in, when nothing else is (the next place goes first). The idle machine is
 ## built once it's in: up to a third of a second, so do it under the loading screen, not as you walk up.
 func _read_ahead() -> void:
-	if _asked or game_path == "" or _someone_reads():
+	if _asked or game_path == "" or BackgroundReader.busy():
 		return
 	_asked = true
-	_reading = game_path
-	ResourceLoader.load_threaded_request(game_path)
-
-
-static func _someone_reads() -> bool:
-	return _reading != "" and ResourceLoader.load_threaded_get_status(_reading) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	BackgroundReader.ask(game_path)
 
 
 # ---------------------------------------------------------------- interact
@@ -159,7 +153,7 @@ func interact(by: Node = null) -> void:
 	_layer.visible = true
 	_zoom_between(_on_cabinet_rect(), to, 0.0, 1.0)
 	await _zoom.finished
-	while is_inside_tree() and _someone_reads():   # (you were quicker than the reading)
+	while is_inside_tree() and BackgroundReader.is_reading(game_path):   # (you were quicker than the reading)
 		await get_tree().process_frame
 	if not is_inside_tree() or not playing:
 		return
@@ -219,7 +213,7 @@ func _load_game(look_only: bool) -> void:
 		viewport.remove_child(game)
 		game.queue_free()
 	game = null
-	var scene := load(game_path) as PackedScene if game_path != "" else null
+	var scene := BackgroundReader.now(game_path) as PackedScene
 	if scene == null:
 		_broken = true   # (no such game: a dark screen, not a retry every frame)
 		push_warning("arcade: can't load %s" % game_path)
@@ -269,7 +263,7 @@ func _on_node_added(n: Node) -> void:
 func _process(_delta: float) -> void:
 	_read_ahead()
 	if game == null and _asked and not playing and not _broken and _built_in != Engine.get_process_frames() \
-			and ResourceLoader.load_threaded_get_status(game_path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			and not BackgroundReader.is_reading(game_path):
 		_built_in = Engine.get_process_frames()
 		_load_game(true)
 	var me := Players.local()

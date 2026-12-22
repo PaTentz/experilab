@@ -217,11 +217,7 @@ func title() -> String:
 func warm(depth := 0) -> void:
 	if depth > 4:
 		return
-	if leave != "" and not ResourceLoader.has_cached(leave) and ResourceLoader.exists(leave) \
-			and ResourceLoader.load_threaded_get_status(leave) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_request(leave)
-	if hatches != "" and not ResourceLoader.has_cached(hatches) and ResourceLoader.exists(hatches) \
-			and ResourceLoader.load_threaded_get_status(hatches) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_request(hatches)
+	BackgroundReader.ask(leave)
+	BackgroundReader.ask(hatches)
 	if split != null:
 		split.warm(depth + 1)

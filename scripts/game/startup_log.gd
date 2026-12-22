@@ -58,7 +58,7 @@ static func step(what: String) -> void:
 	_file.flush()   # (on the disk now: a hang right after still leaves this line)
 
 
-## A file now being read on a thread (ResourceLoader.load_threaded_request): noted when it's done.
+## A file now being read in the background (BackgroundReader): noted when it's done.
 static func reading(path: String) -> void:
 	if _on and not path in _reads:
 		_reads.append(path)
@@ -76,7 +76,7 @@ static func _on_frame() -> void:
 	if _frames <= FRAMES:
 		step("frame %d starts" % _frames)
 	for p: String in _reads.duplicate():
-		if ResourceLoader.load_threaded_get_status(p) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if not BackgroundReader.is_reading(p):
 			_reads.erase(p)
 			step("read done: " + p)
 	if _frames >= FRAMES and _reads.is_empty():

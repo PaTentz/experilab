@@ -95,7 +95,7 @@ func _crowd_cost_checks(player) -> void:
 	# then (~56 ms, a hitch). Proven on a scene nothing else has loaded yet.
 	var fresh := ""
 	for f: String in ["res://scenes/level_kit/hazards/sweeping_laser.tscn", "res://scenes/level_kit/hazards/moving_saw.tscn", "res://scenes/level_kit/zones/event_zone.tscn", "res://scenes/level_kit/hazards/falling_platform.tscn"]:
-		if not ResourceLoader.has_cached(f) and ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		if not ResourceLoader.has_cached(f):
 			fresh = f
 			break
 	var inner = load("res://scripts/projectiles/shot_def.gd").new()
@@ -112,13 +112,13 @@ func _crowd_cost_checks(player) -> void:
 	wdef.set("moves", def.moves.filter(func(_m) -> bool: return false))
 	wdef.moves.append(mv)
 	var warmer: Array = await _crowd(1, home + Vector3(0, 0, -40), 0.0, wdef)
-	var status: int = ResourceLoader.load_threaded_get_status(fresh) if fresh != "" else -1
-	var read_ahead: bool = fresh != "" and (ResourceLoader.has_cached(fresh) or status == ResourceLoader.THREAD_LOAD_IN_PROGRESS or status == ResourceLoader.THREAD_LOAD_LOADED)
+	var reader = load("res://scripts/game/background_reader.gd")
+	var read_ahead: bool = fresh != "" and (reader.is_reading(fresh) or reader._kept.has(fresh))
 	await _crowd_free(warmer)
-	if fresh != "" and status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_get(fresh)   # (collect it: a request left open is kept)
+	reader.settle()
+	reader.forget(fresh)
 	_check("crowd cost: what a fighter's shots leave on the floor starts loading as it comes (through its volley, the shot, what it splits into), not as the first lands%s" % ("" if fresh != "" else " - INVALID: every candidate scene was already loaded"),
-		read_ahead, [fresh, status])
+		read_ahead, [fresh])
 
 	# A big group comes in a few a tick (each fighter is ~1 ms to make: 20 at once was a ~33 ms
 	# hitch): 3 at the call, all 8 a few ticks later, `spawned` once with all of them; one killed
