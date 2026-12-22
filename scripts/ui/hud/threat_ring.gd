@@ -1,16 +1,15 @@
 class_name ThreatRing
-extends Control
-## The one ring round the crosshair that tells you what you can't see (the user, 2026-12-18: "our indicators should be the same
-## everywhere so that they make sense, and the player learns to read them"). Read it as if you saw yourself from above: up = in
-## front of you, down = behind you. It's the same for every boss and every enemy, and nobody makes their own:
+extends HudWidget
+## The one ring round the crosshair that tells you what you can't see. Read it as if you saw yourself from above: up = in front of you,
+## down = behind you. It's the same for every boss and every enemy, so the player learns to read it once, and nobody makes their own:
 ##   purple        there's the boss (whoever has the big health bar): wider and thicker the closer it is, the whole circle when it's
 ##                 right over or under you, gone while you see it
 ##   light blue    the boss, and it lies open: hit it now (AttackColors: its whole body is lit then, too)
 ##   white / red   an attack from where you don't look: white = turn and parry, red = get out (AttackColors: the hit's flags decide).
 ##                 The boss's own mark turns that colour; another enemy gets one while it attacks; a shot gets a thin one outside
 ## With One Mark Per Side (on) it's always the same mark, only its colour changes: what comes from the same side is one mark in the most
-## urgent colour, red before white before yellow before purple; a second one only for another side. (The user: "have the same indicator,
-## changing colors".) Where you got hit from, yellow, is there too but off: the user didn't find it good.
+## urgent colour, red before white before yellow before purple; a second one only for another side. Where you got hit from, yellow, is
+## there too but off.
 
 @export_group("The ring")
 ## Off = no ring: nothing shows you where a boss or an attack you can't see is.
@@ -88,7 +87,6 @@ const LEAVES := 60.0        ## ...until they're this far apart (so a mark doesn'
 const OVER_FROM := 55.0     ## over or under you by more than this (degrees): the mark opens...
 const OVER_ALL := 78.0      ## ...and is the whole circle here
 
-var player: Player
 ## What's on it now: key -> {kind ("boss", "attack", "shot"), dir (world, flat), wide (degrees), thick, out (pixels outside the ring),
 ## col, danger, shown (0..1), want}. Tests read it.
 var marks := {}
@@ -96,16 +94,12 @@ var cracks: Array[Dictionary] = []   ## {dir, t (seconds left), amount, zig: Pac
 
 
 func _init() -> void:
-	name = "ThreatRing"
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-	add_to_group(&"pop_ups")       # (drawn again when the Lab changes a knob, paused too)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lab_section = "Threat ring"   # (settings of its own in the Lab, with the enemies')
+	lab_tab = "Enemies"
 
 
-func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if player != null:
-		player.hurt.connect(_on_hurt)
+func setup() -> void:
+	player.hurt.connect(_on_hurt)
 
 
 ## Where a world direction is on the ring: 0 = ahead of you (up), + = to the right, radians. It goes by which way you face, never by
@@ -134,11 +128,11 @@ func _process(delta: float) -> void:
 	for c in cracks:
 		c["t"] -= delta
 	cracks = cracks.filter(func(c: Dictionary) -> bool: return c["t"] > 0.0)
-	queue_redraw()
+	redraw_while(not marks.is_empty() or not cracks.is_empty())
 
 
 func _showing() -> bool:
-	if not on or player == null or player.health <= 0.0:
+	if not on or player.health <= 0.0:
 		return false
 	var a := get_tree().get_first_node_in_group("fight_arenas") as FightArena
 	return a == null or not (a.lost or a.won)
@@ -306,8 +300,8 @@ static func _urgent(m: Dictionary) -> int:
 	return (3 if m["danger"] else 2) if m["attack"] else 0
 
 
-func _draw() -> void:
-	if not on or player == null or opacity <= 0.0 or (player.loadout != null and player.loadout.radial_open):   # (the weapon wheel is there)
+func draw_widget() -> void:
+	if not on or opacity <= 0.0 or (player.loadout != null and player.loadout.radial_open):   # (the weapon wheel is there)
 		return
 	if one_mark:
 		for s in one_marks():
@@ -339,7 +333,7 @@ func _mark_at(r: float, m: Dictionary) -> void:
 
 # A mark: thickest in its middle, thin at its ends (all round: a plain ring).
 func _crescent(r: float, mid: float, half: float, thick: float, col: Color, more := 0.0, smooth := true) -> void:
-	var c := size * 0.5
+	var c := middle()
 	if half >= PI - 0.05:
 		draw_arc(c, r, 0.0, TAU, 72, col, thick * 0.6, true)
 		return
@@ -366,7 +360,7 @@ func _crack(c: Dictionary) -> void:
 	var half := deg_to_rad(16.0 + 14.0 * big)
 	var r := radius + 9.0 * big * smoothstep(0.75, 1.0, left)
 	var zig: PackedFloat32Array = c["zig"]
-	var at := size * 0.5
+	var at := middle()
 	var line := PackedVector2Array()
 	for i in 9:
 		line.append(at + Vector2.from_angle(mid + half * (i / 4.0 - 1.0)) * (r + (7.0 if i % 2 == 0 else -7.0) * (0.6 + 0.4 * zig[i]) * (1.0 - absf(i / 4.0 - 1.0) * 0.6)))
@@ -385,10 +379,6 @@ func _crack(c: Dictionary) -> void:
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
-
-var lab_section := "Threat ring"   ## its section in the Lab (F1)
-var lab_tab := "Enemies"           ## the Lab tab that section sits in
-
 
 ## Settings that only do something with a switch on (LabKnobs).
 func lab_needs() -> Dictionary:

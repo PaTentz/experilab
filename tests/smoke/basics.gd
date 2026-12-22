@@ -325,10 +325,8 @@ func _basics_guns(player, _hud) -> void:
 	lab.set_value("HUD", "reload_style", 1)
 	gun.shoot()
 	gun.start_reload()
-	for i in 4:
-		get_first_node_in_group("hud").queue_redraw()
-		await process_frame
-	_check("hud: reload ring style (ring only)", get_first_node_in_group("hud").reload_style == 1 and gun.reloading)
+	await _frames(4)
+	_check("hud: reload ring style (ring only)", get_first_node_in_group("hud").gauges.reload_style == 1 and gun.reloading)
 	lab.set_value("HUD", "reload_style", null)
 	while gun.reloading:
 		await physics_frame
@@ -353,7 +351,7 @@ func _basics_guns(player, _hud) -> void:
 	Input.action_press("slide")
 	await _frames(40)
 	var s_crouch: float = gun.current_spread()
-	var r_crouch: float = get_first_node_in_group("hud").spread_radius()   # rifle crouched still: under a pixel, cross fully closed
+	var r_crouch: float = get_first_node_in_group("hud").crosshair.spread_radius()   # rifle crouched still: under a pixel, cross fully closed
 	var crouched: bool = player.crouching
 	Input.action_release("slide")
 	await _frames(30)
@@ -361,7 +359,7 @@ func _basics_guns(player, _hud) -> void:
 	await _frames(12)
 	var s_air: float = gun.current_spread()
 	var hud_s = get_first_node_in_group("hud")
-	var px_match: bool = is_equal_approx(hud_s.spread_radius(), gun.current_spread() / tan(deg_to_rad(player.camera.fov) * 0.5) * hud_s.size.y * 0.5)
+	var px_match: bool = is_equal_approx(hud_s.crosshair.spread_radius(), gun.current_spread() / tan(deg_to_rad(player.camera.fov) * 0.5) * hud_s.size.y * 0.5)
 	_check("stance spread: run opens, stop settles back, crouch tightens, air opens; crosshair = spread",
 		s_run > s_still * 3.0 and absf(s_back - s_still) < s_still * 0.2 and crouched and s_crouch < s_still * 0.8 and r_crouch < 2.0 and s_air > s_still * 2.0 and px_match,
 		[s_still, s_run, s_back, s_crouch, r_crouch, crouched, s_air])
@@ -386,7 +384,7 @@ func _basics_guns(player, _hud) -> void:
 		ends.append(b)
 	gun.shot.connect(count_ray)
 	var hud_x = get_first_node_in_group("hud")
-	var ring: float = hud_x.spread_radius()
+	var ring: float = hud_x.crosshair.spread_radius()
 	gun.shoot()
 	gun.shot.disconnect(count_ray)
 	# The shotgun crosshair is honest: every pellet lands on screen inside the drawn circle.
@@ -399,11 +397,11 @@ func _basics_guns(player, _hud) -> void:
 	var falls: bool = _gun_bullets().falloff(gun.stats, 3.0) == 1.0 and is_equal_approx(_gun_bullets().falloff(gun.stats, 40.0), gun.stats.falloff_min_mult)
 	# Shotgun ADS (on by default, unlike the rifle): tighter cone, the circle follows.
 	var hip_spread: float = gun.current_spread()
-	var hip_ring: float = hud_x.spread_radius()
+	var hip_ring: float = hud_x.crosshair.spread_radius()
 	Input.action_press("aim")
 	await _frames(20)
 	var ads_ok: bool = gun.stats.ads_enabled and gun.aim_amount == 1.0 and gun.current_spread() < hip_spread * 0.7 \
-		and hud_x.spread_radius() < hip_ring and is_equal_approx(hud_x.spread_radius(), gun.current_spread() / tan(deg_to_rad(player.camera.fov) * 0.5) * hud_x.size.y * 0.5)
+		and hud_x.crosshair.spread_radius() < hip_ring and is_equal_approx(hud_x.crosshair.spread_radius(), gun.current_spread() / tan(deg_to_rad(player.camera.fov) * 0.5) * hud_x.size.y * 0.5)
 	Input.action_release("aim")
 	await _frames(20)
 	# Blast jump: a level shot doesn't move you; aimed down it launches you, twice per airtime.
@@ -431,7 +429,7 @@ func _basics_guns(player, _hud) -> void:
 	await _frames(5)
 	gun.player.arsenal.switch_to(0)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
-	var rifle_kept: bool = gun.player.arsenal.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and _gun_bullets().falloff(gun.stats, 200.0) == 1.0 and hud_x.crosshair_style() == 0
+	var rifle_kept: bool = gun.player.arsenal.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and _gun_bullets().falloff(gun.stats, 200.0) == 1.0 and hud_x.crosshair.style() == 0
 	# A quick tap fires exactly one bullet: the click (kept a moment in case the gun isn't ready)
 	# is used up by the shot it fired, so letting go before the next is ready fires no second one.
 	gun.inst.jammed = false
@@ -566,7 +564,7 @@ func _basics_guns(player, _hud) -> void:
 	await _frames(5)
 	gun.player.arsenal.switch_to(2)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
-	var on_rail: bool = gun.player.arsenal.weapon == 2 and gun.stats == gun.stats_of(2) and hud_x.crosshair_style() == 2
+	var on_rail: bool = gun.player.arsenal.weapon == 2 and gun.stats == gun.stats_of(2) and hud_x.crosshair.style() == 2
 	var sfx_r = root.get_node("Sfx")
 	var sfx_was: bool = sfx_r.enabled
 	sfx_r.enabled = true
@@ -578,7 +576,7 @@ func _basics_guns(player, _hud) -> void:
 	gun.tick_charge(gun.stats.charge_time, true)
 	var s_full: float = gun.current_spread()
 	var full_ok: bool = gun.charge == 1.0 and is_equal_approx(s_full, s0 * gun.stats.charge_spread_mult) \
-		and is_equal_approx(hud_x.spread_radius(), s_full / tan(deg_to_rad(player.camera.fov) * 0.5) * hud_x.size.y * 0.5)
+		and is_equal_approx(hud_x.crosshair.spread_radius(), s_full / tan(deg_to_rad(player.camera.fov) * 0.5) * hud_x.size.y * 0.5)
 	var h1: float = r1.health.health
 	var h2: float = r2.health.health
 	gun.tick_charge(0.016, false)   # let go: fires the full charge
@@ -660,12 +658,12 @@ func _basics_guns(player, _hud) -> void:
 		player.respawn()
 		await create_timer(1.0, true, false, true).timeout
 		ff.flash = 0.0
-		_hud._parry = 0.0
+		_hud.parry_ring.burst.left = 0.0
 		player.dash.charges = 2.0
 		player.dash.start(Vector3.ZERO, Vector3.ZERO)
 		var hp3: float = player.health
 		player.take_hit(20.0, Vector3.FORWARD, "test")
-		var first := [snappedf(fx.freeze_left(), 0.01), snappedf(ff.flash, 0.01), _hud._parry, fx.speed._slowmo < 0.5]
+		var first := [snappedf(fx.freeze_left(), 0.01), snappedf(ff.flash, 0.01), _hud.parry_ring.burst.left, fx.speed._slowmo < 0.5]
 		ff.flash = 0.0
 		player.take_hit(20.0, Vector3.FORWARD, "test")   # (a second hit of the same dash: not again)
 		felt[like] = [first, ff.flash, player.health == hp3]
@@ -675,7 +673,7 @@ func _basics_guns(player, _hud) -> void:
 		player.dash.dodge_like_parry == false and felt[true] == [[snappedf(ff.parry_freeze, 0.01), snappedf(ff.parry_flash, 0.01), 0.0, false], 0.0, true]
 		and felt[false] == [[0.0, 0.0, 0.0, true], 0.0, true]
 		and ["perfect_dodge_slowmo", "perfect_dodge_time", "perfect_dodge_kick"].all(func(s: String) -> bool: return needs[s]["dodge_like_parry"] == [false]), felt)
-	_check("perfect dodge: the word \"dodge\" under the crosshair is off, with its switch in the Lab", _hud.dodge_word == false and lab.path_of("HUD", "dodge_word") != "", lab.path_of("HUD", "dodge_word"))
+	_check("perfect dodge: the word \"dodge\" under the crosshair is off, with its switch in the Lab", _hud.flashes.dodge_word == false and lab.path_of("HUD", "dodge_word") != "", lab.path_of("HUD", "dodge_word"))
 	_lab_reset()
 	player.respawn()
 	await _frames(5)
@@ -737,10 +735,10 @@ func _one_shot_checks(p) -> void:
 func _basics_combat(player, hud) -> void:
 	# Realistic combat: 10 shots/s for 5 s (casings expire mid-run), a kill every 0.5 s
 	var base_nodes: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
-	hud._kills = 0   # (earlier sections' kills: the counter starts hidden)
-	hud._update_kills()
-	var kills_before: int = hud._kills
-	var hidden_at_zero: bool = not hud.kills_label.visible
+	hud.counters.kills = 0   # (earlier sections' kills: the counter starts hidden)
+	hud.counters.show_kills()
+	var kills_before: int = hud.counters.kills
+	var hidden_at_zero: bool = not hud.counters.kills_label.visible
 	var targets := get_nodes_in_group("targets")
 	for i in 300:
 		if i % 6 == 0:
@@ -751,15 +749,17 @@ func _basics_combat(player, hud) -> void:
 			if r.killed:
 				player.hit_confirmed.emit(r)   # (every hit of yours comes through here, a gun's too)
 		await physics_frame
-	_check("hud counted kills, counter hidden until the first (top-left: no run clock here)", hud._kills - kills_before == 10 and hidden_at_zero and hud.kills_label.visible and hud.kills_label.position.y == 18.0, [hud._kills - kills_before, hidden_at_zero, hud.kills_label.position.y])
+	_check("hud counted kills, counter hidden until the first (top-left: no run clock here)", hud.counters.kills - kills_before == 10 and hidden_at_zero and hud.counters.kills_label.visible and hud.counters.kills_label.position.y == 18.0, [hud.counters.kills - kills_before, hidden_at_zero, hud.counters.kills_label.position.y])
 	var hkey := InputEventKey.new()
 	hkey.physical_keycode = KEY_H
 	hkey.pressed = true
-	var hint_start: String = hud.help_label.text
-	hud._unhandled_input(hkey)
-	var hint_open: String = hud.help_label.text
-	hud._unhandled_input(hkey)
-	_check("hud: key hints start folded, H opens and folds them", hint_start == "H  show keys" and hint_open.contains("H hide this") and hud.help_label.text == "H  show keys", [hint_start, hint_open.right(20), hud.help_label.text])
+	var hint_start: String = hud.key_hints.label.text
+	var small: int = hud.key_hints.label.get_theme_font_size("font_size")
+	hud.key_hints._unhandled_input(hkey)
+	var hint_open: String = hud.key_hints.label.text
+	hud.key_hints._unhandled_input(hkey)
+	_check("hud: key hints start folded, H opens and folds them, folded as big as before", hint_start == "H  show keys" and hint_open.contains("H hide this") and hud.key_hints.label.text == "H  show keys"
+		and hud.key_hints.label.get_theme_font_size("font_size") == small, [hint_start, hint_open.right(20), hud.key_hints.label.text])
 	# Key names come from the input map (Keys): rebind melee F -> K and jump to a mouse button, and
 	# the open hints, the Codex controls page, a weapon's codex line and the use prompt all say so.
 	var saved_melee: Array = InputMap.action_get_events("melee")
@@ -772,9 +772,9 @@ func _basics_combat(player, hud) -> void:
 	var mb := InputEventMouseButton.new()
 	mb.button_index = MOUSE_BUTTON_XBUTTON1
 	InputMap.action_add_event("interact", mb)
-	hud._unhandled_input(hkey)
-	var rebound_hint: String = hud.help_label.text
-	hud._unhandled_input(hkey)
+	hud.key_hints._unhandled_input(hkey)
+	var rebound_hint: String = hud.key_hints.label.text
+	hud.key_hints._unhandled_input(hkey)
 	var controls: String = load("res://scripts/ui/codex_data.gd").entries().filter(func(p) -> bool: return p["title"] == "Controls")[0]["body"]
 	var use_name: String = load("res://scripts/player/interactor.gd").key_name("interact")
 	InputMap.action_erase_events("melee")
@@ -795,40 +795,40 @@ func _basics_combat(player, hud) -> void:
 	_check("keys: a rebound key shows its new name everywhere (HUD hints, Codex controls, the use prompt), read from the input map",
 		rebound_hint.contains("K punch/parry") and not rebound_hint.contains("F punch") and rebound_hint.contains("MOUSE 4 use") \
 		and controls.contains("[b]K[/b]") and use_name == "mouse 4", [rebound_hint.left(120), controls.find("[b]K[/b]"), use_name])
-	# The bottom-left panel is its own layer: drawn again when what it shows changes, not every frame.
+	# The bottom-left panel is drawn again when what it shows changes, not every frame.
 	var panel_draws := [0]
 	var count_draw := func() -> void: panel_draws[0] += 1
-	hud._panel_layer.draw.connect(count_draw)
+	hud.panel.draw.connect(count_draw)
 	await _frames(10)
 	var still_draws: int = panel_draws[0]
 	player.health = player.max_health * 0.5
 	await _frames(2)
 	var after_hurt: int = panel_draws[0] - still_draws
 	player.health = player.max_health
-	hud._panel_layer.draw.disconnect(count_draw)
+	hud.panel.draw.disconnect(count_draw)
 	_check("hud: the panel draws again when your health changes, not every frame", still_draws < 10 and after_hurt >= 1, [still_draws, after_hurt])
 	var fx = root.get_node("Fx")
 	# Where you got hit from: a crack in the ring toward what hit you; same side again refreshes, no direction (lava) = none.
 	var inv: bool = player.invulnerable
 	player.invulnerable = false
 	player.rotation.y = 0.0   # facing -Z: +X is to the right
-	var cracks_were: bool = hud.ring.hit_cracks
+	var cracks_were: bool = hud.threat_ring.hit_cracks
 	player.take_hit(5.0, Vector3(-1, 0, 0), "test right")
-	var off_none: bool = cracks_were or hud.ring.cracks.is_empty()   # (off as it is)
+	var off_none: bool = cracks_were or hud.threat_ring.cracks.is_empty()   # (off as it is)
 	player.health = player.max_health
-	hud.ring.hit_cracks = true
-	hud.ring.cracks.clear()
+	hud.threat_ring.hit_cracks = true
+	hud.threat_ring.cracks.clear()
 	player.take_hit(5.0, Vector3(-1, 0, 0), "test right")   # pushed left = it came from the right
 	player.take_hit(5.0, Vector3(-1, 0, 0.1), "test right")
 	player.take_hit(5.0, Vector3.ZERO, "lava")
-	var marks: Array = hud.ring.cracks.duplicate()
+	var marks: Array = hud.threat_ring.cracks.duplicate()
 	_check("threat ring: what hit you cracks it on that side (right = +90°), no stacking; off, nothing", off_none and marks.size() == 1 \
-		and absf(rad_to_deg(hud.ring.angle_of(marks[0]["dir"])) - 90.0) < 10.0, [marks.size(), rad_to_deg(hud.ring.angle_of(marks[0]["dir"])) if marks.size() > 0 else null])
+		and absf(rad_to_deg(hud.threat_ring.angle_of(marks[0]["dir"])) - 90.0) < 10.0, [marks.size(), rad_to_deg(hud.threat_ring.angle_of(marks[0]["dir"])) if marks.size() > 0 else null])
 	player.health = player.max_health
 	player.velocity = Vector3.ZERO
 	player.invulnerable = inv
-	hud.ring.cracks.clear()
-	hud.ring.hit_cracks = cracks_were
+	hud.threat_ring.cracks.clear()
+	hud.threat_ring.hit_cracks = cracks_were
 	# Casings: past the cap the oldest goes (the run above stays under it: 10 shots a second, 2 s each).
 	var cap0: int = fx.max_casings
 	fx.max_casings = 4

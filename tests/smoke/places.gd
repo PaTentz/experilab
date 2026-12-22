@@ -496,13 +496,13 @@ func _coin_checks() -> void:
 	_check("coins: the wallet earns, spends, refuses what you can't afford (nothing saved in test runs)", wallet_ok, [w.coins - start, broke, paid, seen])
 	var hud = get_first_node_in_group("hud")
 	await physics_frame
-	var shown: bool = hud.coins_label.visible
-	hud.coin_counter = false
-	var hidden: bool = not hud.coins_label.visible
-	hud.coin_counter = true
+	var shown: bool = hud.counters.coins_label.visible
+	hud.counters.coin_counter = false
+	var hidden: bool = not hud.counters.coins_label.visible
+	hud.counters.coin_counter = true
 	_check("coins: the HUD shows them in gold under the kill counter, from the first coin (Lab switch hides it)",
-		shown and hidden and hud.coins_label.visible and hud.coins_label.text == "coins: %d" % w.coins and hud.coins_label.position.y >= hud.kills_label.position.y
-		and hud.get("coin_counter") == true, [hud.coins_label.visible, hud.coins_label.text, w.coins])
+		shown and hidden and hud.counters.coins_label.visible and hud.counters.coins_label.text == "coins: %d" % w.coins and hud.counters.coins_label.position.y >= hud.counters.kills_label.position.y
+		and hud.counters.coin_counter == true, [hud.counters.coins_label.visible, hud.counters.coins_label.text, w.coins])
 	w.changed.disconnect(on_change)
 	w.coins = start
 	await _hud_panel_checks()
@@ -1745,34 +1745,32 @@ func _pull_machine(cab, a: Vector2, b: Vector2) -> void:
 ## The HUD overhaul: parts that don't change fade, changes bring them back, "always show"
 ## (Lab or pause menu) keeps them, the crosshair ring follows its setting, kills say "kills".
 func _hud_panel_checks() -> void:
-	var hud: Node = null
-	for n in get_nodes_in_group("hud"):
-		if n.has_method("_draw_panel"):
-			hud = n
+	var hud = get_first_node_in_group("hud")
+	var ring = hud.health_ring
 	var Settings = root.get_node("Settings")
 	var player = get_first_node_in_group("player")
 	var was_always: bool = Settings.get_value("hud_always_show")
 	var was_ring: bool = Settings.get_value("crosshair_ring")
 	Settings.set_value("hud_always_show", false)
 	hud.always_show = false
-	hud._changed["weapon"] = hud._now() - 10.0
+	hud._changed["weapon"] = hud.now() - 10.0
 	var faded: float = hud.shown("weapon")
-	hud._changed["weapon"] = hud._now()
+	hud._changed["weapon"] = hud.now()
 	var back: float = hud.shown("weapon")
-	hud._changed["weapon"] = hud._now() - hud.fade_after - 0.25
+	hud._changed["weapon"] = hud.now() - hud.fade_after - 0.25
 	var mid: float = hud.shown("weapon")
 	# A real hit (the player's hurt signal) brings up the ring's health side.
-	hud._changed["ring_health"] = hud._now() - 10.0
-	var before_hit: float = hud.ring_alphas().x
+	hud._changed["ring_health"] = hud.now() - 10.0
+	var before_hit: float = ring.alphas().x
 	player.hurt.emit(1.0)
-	var noted: bool = before_hit == 0.0 and hud.ring_alphas().x == 1.0
+	var noted: bool = before_hit == 0.0 and ring.alphas().x == 1.0
 	# Paused, the fade waits (the HUD's clock is game time).
-	var t0: float = hud._now()
+	var t0: float = hud.now()
 	paused = true
 	await create_timer(0.3, true).timeout
 	paused = false
-	var clock_waits: bool = hud._now() - t0 < 0.1
-	hud._changed["weapon"] = hud._now() - 10.0
+	var clock_waits: bool = hud.now() - t0 < 0.1
+	hud._changed["weapon"] = hud.now() - 10.0
 	Settings.set_value("hud_always_show", true)
 	var always_setting: float = hud.shown("weapon")
 	Settings.set_value("hud_always_show", false)
@@ -1780,12 +1778,12 @@ func _hud_panel_checks() -> void:
 	var always_lab: float = hud.shown("weapon")
 	hud.always_show = false
 	Settings.set_value("crosshair_ring", false)
-	var ring_off: bool = not hud.crosshair_ring_on()
+	var ring_off: bool = not ring.crosshair_ring
 	Settings.set_value("crosshair_ring", true)
-	var ring_on: bool = hud.crosshair_ring_on()
+	var ring_on: bool = ring.crosshair_ring
 	# The crosshair ring's sides: a dash shows only the dash dots, a hit only the health arc.
 	player.health = player.max_health
-	var long_ago: float = hud._now() - 10.0
+	var long_ago: float = hud.now() - 10.0
 	hud._changed["ring_health"] = long_ago
 	hud._changed["ring_dash"] = long_ago
 	await process_frame
@@ -1793,65 +1791,65 @@ func _hud_panel_checks() -> void:
 	player.dash.charges = maxf(player.dash.charges - 1.0, 0.0)
 	await process_frame
 	await process_frame
-	var dash_only: Vector2 = hud.ring_alphas()
+	var dash_only: Vector2 = ring.alphas()
 	hud._changed["ring_dash"] = long_ago
 	player.dash.charges = minf(player.dash.charges + 0.5, float(player.dash.max_charges()))
 	await process_frame
 	await process_frame
-	var refill_quiet: bool = hud.ring_alphas().y == 0.0
+	var refill_quiet: bool = ring.alphas().y == 0.0
 	player.health = player.max_health * 0.8
 	hud._changed["ring_health"] = long_ago
 	player.healing.give(5.0, "regen")
-	var regen_quiet: bool = hud.ring_alphas().x == 0.0
+	var regen_quiet: bool = ring.alphas().x == 0.0
 	player.healing.give(5.0, "flask")
-	var health_only: Vector2 = hud.ring_alphas()
+	var health_only: Vector2 = ring.alphas()
 	hud._changed["ring_health"] = long_ago
 	player.health = player.max_health
 	player.health = player.max_health * 0.1
-	var low_keeps: Vector2 = hud.ring_alphas()
+	var low_keeps: Vector2 = ring.alphas()
 	player.health = player.max_health
 	var sides_ok: bool = refill_quiet and regen_quiet and dash_only == Vector2(0, 1) and health_only == Vector2(1, 0) and low_keeps.x > 0.5 and low_keeps.y == 0.0
 	# Like ULTRAKILL's: Always Show keeps both sides up; the health arc fills upward from its lower end; the settings are in one group.
-	hud.ring_always = true
-	var always_ring: bool = hud.ring_alphas() == Vector2.ONE
-	hud.ring_always = false
+	ring.ring_always = true
+	var always_ring: bool = ring.alphas() == Vector2.ONE
+	ring.ring_always = false
 	var lab_r = root.get_node("Lab")
-	var ring_set: bool = always_ring and sin(hud.health_arc_from()) > 0.3 and cos(hud.health_arc_from()) < 0.0 and not hud.dashes_as_dots \
+	var ring_set: bool = always_ring and sin(ring.health_from()) > 0.3 and cos(ring.health_from()) < 0.0 and not ring.dashes_as_dots \
 		and ["ring_thickness", "ring_arc", "dash_gap", "ring_edge", "ring_empty_color", "dash_box_width", "dash_box_height", "dash_box_gap", "ring_always", "dashes_as_dots"].all(func(k: String) -> bool: return lab_r.knob_doc("HUD", k) != "")
 	# Its colours are the HUD's (Lab > HUD colors), no copies: a new health colour reaches the ring and the bar alike.
 	var hp_was: Color = UiStyle.LOOK.health
 	lab_r.set_value("HUD colors", "health", Color(0.9, 0.1, 0.8))
-	var follows: bool = UiStyle.health_color(1.0).is_equal_approx(Color(0.9, 0.1, 0.8)) and not ("ring_health_color" in hud) and not ("ring_dash_color" in hud) and not ("ring_edge_color" in hud)
+	var follows: bool = UiStyle.health_color(1.0).is_equal_approx(Color(0.9, 0.1, 0.8)) and not ("ring_health_color" in ring) and not ("ring_dash_color" in ring) and not ("ring_edge_color" in ring)
 	lab_r.set_value("HUD colors", "health", null)
 	_check("crosshair ring colours are the HUD colours (health, low health, dash = Move) and Crosshair Edge Color, not copies taken at the start: changing the health colour in the Lab changes the ring too", follows and UiStyle.LOOK.health.is_equal_approx(hp_was), [UiStyle.health_color(1.0)])
-	_check("crosshair ring like ULTRAKILL's: dashes are arc pieces mirroring the health arc (Dashes As Dots brings the dots back); Always Show keeps it up; the health arc fills upward from its lower end (it emptied from the bottom); thickness, length, gap, edge and colours are settings", ring_set, [always_ring, hud.health_arc_from()])
+	_check("crosshair ring like ULTRAKILL's: dashes are arc pieces mirroring the health arc (Dashes As Dots brings the dots back); Always Show keeps it up; the health arc fills upward from its lower end (it emptied from the bottom); thickness, length, gap, edge and colours are settings", ring_set, [always_ring, ring.health_from()])
 	# No hidden cap: Space From Spread off (0), the ring sits exactly at Ring Radius, even a tiny one;
 	# at 12 it stays 12 px outside every weapon's spread circle (the sniper's hip-fire ring is ~50 px).
 	var clear := true
-	var radius_was: float = hud.ring_radius
-	hud.ring_radius = 3.0
+	var radius_was: float = ring.ring_radius
+	ring.ring_radius = 3.0
 	var radii := []
 	var held_was: int = player.arsenal.weapon
 	for w in player.arsenal.loadout():
 		player.arsenal.switch_to(w)
 		await _frames(40)
-		var st: int = hud.crosshair_style()
-		var sp: float = hud.spread_radius() + (7.0 if st == 1 else 0.0)
-		var free_r: float = hud.ring_r()
-		hud.ring_space_from_spread = 12.0
-		var kept_r: float = hud.ring_r()
-		hud.ring_space_from_spread = 0.0
+		var st: int = hud.crosshair.style()
+		var sp: float = hud.crosshair.spread_radius() + (7.0 if st == 1 else 0.0)
+		var free_r: float = ring.radius()
+		ring.ring_space_from_spread = 12.0
+		var kept_r: float = ring.radius()
+		ring.ring_space_from_spread = 0.0
 		radii.append([w, st, snappedf(sp, 0.1), snappedf(free_r, 0.1), snappedf(kept_r, 0.1)])
 		if free_r != 3.0 or kept_r < 3.0 or (st in [1, 2, 4] and kept_r < sp + 12.0):
 			clear = false
-	hud.ring_radius = radius_was
+	ring.ring_radius = radius_was
 	player.arsenal.switch_to(held_was)
 	await _frames(40)
-	hud._kills = 3
-	hud._update_kills()
-	var kills_text: String = hud.kills_label.text
-	hud._kills = 0
-	hud._update_kills()
+	hud.counters.kills = 3
+	hud.counters.show_kills()
+	var kills_text: String = hud.counters.kills_label.text
+	hud.counters.kills = 0
+	hud.counters.show_kills()
 	Settings.set_value("hud_always_show", was_always)
 	Settings.set_value("crosshair_ring", was_ring)
 	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a hit brings up the ring's health side; pausing doesn't eat a fade; always show (pause menu or Lab) keeps it; the ring follows its setting, its sides show on their own (a dash / a hit or real heal; dash refills and regen don't bring them back), low health keeps the health side, it sits exactly at Ring Radius however small (no hidden cap), and with Space From Spread on it stays outside every weapon's spread circle; kills read \"kills: n\"",

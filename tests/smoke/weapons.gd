@@ -856,10 +856,10 @@ func _sword_checks(player) -> void:
 		await process_frame
 	# The HUD names no weapon: whoever works what you hold draws its own crosshair and meters
 	# (WeaponHandler.draw_crosshair / draw_meter), the hook its ring; the others don't draw.
-	var drew: Array = hud.drawers.duplicate() if hud != null else []
+	var drew: Array = hud.gauges.drawers() if hud != null else []
 	_check("sword crosshair: its file says its own, the sword draws it and its guard meter, the hook its ring, the gun nothing (the HUD asks whoever is held)",
-		hud == null or (hud.crosshair_style() == 3 and drew.has(&"crosshair:sword") and drew.has(&"sword") and drew.has(&"grapple") and not drew.has(&"gun")),
-		[hud.crosshair_style() if hud else -1, drew])
+		hud == null or (hud.crosshair.style() == 3 and drew == [sw, player.grapple]),
+		[hud.crosshair.style() if hud else -1, drew])
 	if hud != null:
 		await _sword_crosshair_checks(player, sw, hud)
 	# Count speed once: moves that are speed get no bonus on top; skill moves keep theirs; one cap on the total.
@@ -1398,7 +1398,7 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	sw.hud.curves_seen(hud)
 	at.call(player.momentum.x3_speed)
 	var ring_was: Variant = hud._changed.get("ring_dash")
-	hud._changed["ring_dash"] = hud._now()
+	hud.note("ring_dash")
 	var own := []   # [the curves, the ring's dashes]
 	for wait: float in [0.0, 0.2, 0.2, sword.curves_fade_after - 0.4, 1.0, 1.1]:   # (0, 0.2 and 0.4 s in; the time up; 1 s later; gone)
 		hud._clock += wait
@@ -2055,7 +2055,7 @@ func _sniper_checks(gun, hud_x) -> void:
 	Input.action_press("aim")
 	await _frames(int(gun.stats.ads_time * 60.0) + 6)
 	var still: float = gun.current_spread()
-	var scope_ok: bool = gun.aim_amount >= 0.95 and not gun.view.visible and hip_ok and still < 0.002 and hud_x.crosshair_style() == 2
+	var scope_ok: bool = gun.aim_amount >= 0.95 and not gun.view.visible and hip_ok and still < 0.002 and hud_x.crosshair.style() == 2
 	# Scoped, on the run and in the air: still dead on (the hip spread there is wide).
 	Input.action_press("move_left")
 	await _frames(30)
@@ -2200,7 +2200,7 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 	await _until_bolt_home(gun)
 	await _frames(int(gun.stats.ads_time * 60.0) + 30)   # (back in the scope, the kick settled)
 	var half_fov: float = deg_to_rad(player.camera.fov) * 0.5
-	var tick_px: float = hud_x.holdover_px(200.0)
+	var tick_px: float = hud_x.scope.holdover_px(200.0)
 	player.head.rotation.x = atan(tick_px / (hud_x.size.y * 0.5) * tan(half_fov))   # the 200 m tick put where the dot was
 	await _frames(3)
 	results.clear()

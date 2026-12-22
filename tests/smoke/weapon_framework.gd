@@ -80,12 +80,12 @@ func _framework_checks(player) -> void:
 		elif not d.is_melee() or d.word_on(1) != "guard" or d.crosshair_style(s) != 3 or d.assist_power(s) != 0.0 or not d.codex_own_page \
 				or d.word_on(0) != "slash" or d.friend_hold != 1:
 			q_bad.append(d.id)
-	var hud_sword: int = hud.crosshair_style() if hud != null else -9
-	var hud_word: String = hud._alt_word(W.def(sword)) if hud != null else ""
+	var hud_sword: int = hud.crosshair.style() if hud != null else -9
+	var hud_word: String = hud.key_hints._alt_word(W.def(sword)) if hud != null else ""
 	await _hold_weapon(player, rifle)
-	var hud_rifle: int = hud.crosshair_style() if hud != null else -9
-	var q_ok: bool = q_bad.is_empty() and hud_sword == (3 if hud.weapon_crosshairs else -1) \
-		and hud_rifle == (gun.stats.crosshair if hud.weapon_crosshairs else -1) and hud_word == "guard"
+	var hud_rifle: int = hud.crosshair.style() if hud != null else -9
+	var q_ok: bool = q_bad.is_empty() and hud_sword == (3 if hud.crosshair.weapon_crosshairs else -1) \
+		and hud_rifle == (gun.stats.crosshair if hud.crosshair.weapon_crosshairs else -1) and hud_word == "guard"
 	_check("weapons: every weapon says how it's fought, what right mouse does, its crosshair and aim help (guns: from their stats); the HUD asks it",
 		q_ok, [q_bad, hud_sword, hud_rifle, hud_word])
 
@@ -129,7 +129,7 @@ func _framework_checks(player) -> void:
 	Input.action_press("aim")
 	await _frames(20)
 	var launcher_took: bool = gun.aim_amount < 0.01 and player.buttons.held(lau, &"fire") and not player.buttons.held(gun, &"aim") \
-		and (hud == null or hud._alt_word(gun.def()) == "test launcher")
+		and (hud == null or hud.key_hints._alt_word(gun.def()) == "test launcher")
 	lau.on = false
 	await _frames(20)
 	var aims_again: bool = gun.aim_amount > 0.5 and player.buttons.held(gun, &"aim")
@@ -1184,7 +1184,7 @@ func _aim_answer_checks(player) -> void:
 	await _frames(40)
 	var faded: bool = is_equal_approx(player.aim_fov_mult(), 1.0) and not player.scoped()
 	var hud = get_first_node_in_group("hud")
-	var sword_cross: bool = hud == null or hud.crosshair_style() == W.def(W.slot_of(&"sword")).crosshair_style(null)
+	var sword_cross: bool = hud == null or hud.crosshair.style() == W.def(W.slot_of(&"sword")).crosshair_style(null)
 	player.sword.guard.up = true
 	var guard_slow: bool = is_equal_approx(player.max_ground_speed(), player.run_speed * player.sword.st.guard_move_mult)
 	player.sword.guard.up = false
@@ -1245,7 +1245,7 @@ func _action_checks(player) -> void:
 	var no_mag_spent: bool = gun.ammo >= mag0
 	# No action on right mouse: it says nothing and doesn't aim.
 	rd.actions.assign([kept[0]])
-	var no_alt: bool = (hud == null or hud._alt_word(rd) == "") and not player.buttons.held(gun, &"aim")
+	var no_alt: bool = (hud == null or hud.key_hints._alt_word(rd) == "") and not player.buttons.held(gun, &"aim")
 	rd.actions.assign(kept)
 	gun.fired.disconnect(on_fired)
 	# The rail charges because its shot's trigger is Charge.

@@ -138,9 +138,9 @@ func _run_checks(_main, _player) -> void:
 	_check("tweaks: looks don't count as a tweak, fight changes do", cosmetic_ok and fight_tweak and labt.tweaked().is_empty(), labt.tweaked())
 	labt.set_value("HUD", "crosshair", false)   # dev switch: no crosshair at all (a look, not a fight tweak)
 	var hud_x = get_first_node_in_group("hud")
-	hud_x.queue_redraw()
+	hud_x.crosshair.queue_redraw()
 	await process_frame
-	_check("hud: crosshair switch hides it, doesn't count as a tweak", not hud_x.crosshair and labt.tweaked().is_empty(), labt.tweaked())
+	_check("hud: crosshair switch hides it, doesn't count as a tweak", not hud_x.crosshair.showing() and labt.tweaked().is_empty(), labt.tweaked())
 	labt.set_value("HUD", "crosshair", null)
 
 	run.restart()
@@ -455,16 +455,16 @@ func _sound_lab_checks() -> void:
 		pistol_def.shot_sounds == PackedStringArray(["hand_cannon"]) and secs.call("hand_cannon") > 0.5 and secs.call("rifle") > 0.25,
 		[pistol_def.shot_sounds, secs.call("hand_cannon"), secs.call("rifle")])
 	# The dot crosshair: its size is a setting, and its spread ring shows once the spread is wider than the dot.
-	var hud_d: Object = lab.find_section("HUD").objects[0]
+	var hud_d = get_first_node_in_group("hud").crosshair
 	lab.set_value("HUD", "crosshair_dot_size", 1.4)
-	var dot_ok: bool = is_equal_approx(hud_d.crosshair_dot_size, 1.4) and hud_d.dot_ring_shows(4.0) and not hud_d.dot_ring_shows(3.5) \
+	var dot_ok: bool = is_equal_approx(hud_d.crosshair_dot_size, 1.4) and hud_d.ring_shows(4.0) and not hud_d.ring_shows(3.5) \
 		and lab.knob_doc("HUD", "crosshair_dot_size") != "" and lab.path_of("HUD", "Crosshair look").begins_with("HUD & screen  ›  Crosshair")
 	lab.set_value("HUD", "crosshair_edge", 0.3)
 	lab.set_value("HUD", "crosshair_size", 1.6)
 	lab.set_value("HUD", "crosshair_dot_width", 3.0)
-	dot_ok = dot_ok and not hud_d.dot_ring_shows(4.0) and lab.knob_doc("HUD", "crosshair_dot_width") != "" and lab.knob_doc("HUD", "crosshair_dot_height") != ""   # (a wide dot: the ring waits till the spread is past its ends)
+	dot_ok = dot_ok and not hud_d.ring_shows(4.0) and lab.knob_doc("HUD", "crosshair_dot_width") != "" and lab.knob_doc("HUD", "crosshair_dot_height") != ""   # (a wide dot: the ring waits till the spread is past its ends)
 	lab.set_value("HUD", "crosshair_dot_width", null)
-	dot_ok = dot_ok and hud_d.dot_ring_shows(3.5) and is_equal_approx(hud_d.crosshair_size, 1.6) and lab.knob_doc("HUD", "crosshair_edge") != "" and lab.knob_doc("HUD", "crosshair_size") != ""
+	dot_ok = dot_ok and hud_d.ring_shows(3.5) and is_equal_approx(hud_d.crosshair_size, 1.6) and lab.knob_doc("HUD", "crosshair_edge") != "" and lab.knob_doc("HUD", "crosshair_size") != ""
 	for p: String in ["crosshair_dot_size", "crosshair_dot_width", "crosshair_dot_height", "crosshair_edge", "crosshair_size"]:
 		lab.set_value("HUD", p, null)
 	_check("crosshair: the dot's size, width and height, every crosshair's dark edge and the cross and circle's size are settings (HUD & screen > Crosshair); the dot's spread ring shows once the spread is wider than the dot (4 px with a 1.4 dot: it used to hide under 6; 3.5 px with a thin edge)",
@@ -474,9 +474,9 @@ func _sound_lab_checks() -> void:
 	for sec: String in ["Pistol", "Assault rifle", "Shotgun", "Sniper"]:
 		var pairs: Array = LabSection.choices(lab.setting_info(sec, "crosshair"))
 		picks.append(pairs.any(func(p: Array) -> bool: return p[0] == "small cross" and p[1] == 4))
-	var tiny: Array = [hud_d.dot_ring_shows(5.6, 4), hud_d.dot_ring_shows(5.8, 4)]
+	var tiny: Array = [hud_d.ring_shows(5.6, 4), hud_d.ring_shows(5.8, 4)]
 	lab.set_value("HUD", "small_cross_size", 6.0)
-	tiny.append(hud_d.dot_ring_shows(5.8, 4))
+	tiny.append(hud_d.ring_shows(5.8, 4))
 	lab.set_value("HUD", "small_cross_size", null)
 	var told := ["small_cross_size", "small_cross_thickness", "small_cross_gap"].all(func(p: String) -> bool: return lab.knob_doc("HUD", p) != "")
 	_check("crosshair: the small cross is a choice for every gun, its size, thickness and gap are settings, and its spread ring shows past its ends",
@@ -530,7 +530,7 @@ func _sound_lab_checks() -> void:
 		[shown, marked, none])
 
 	# A/B: A keeps the tuning you had, B is a copy you change; F2 flips; the Lab's own settings stay out.
-	var hud: Object = lab.find_section("HUD").objects[0]
+	var panel = get_first_node_in_group("hud").panel
 	var mode_before: int = lab.effective_play_mode()
 	var f2 := InputEventKey.new()
 	f2.keycode = KEY_F2
@@ -541,11 +541,11 @@ func _sound_lab_checks() -> void:
 	var on_b: bool = lab.ab_slot() == "b" and lab.panel._ab_tag.visible
 	lab.set_value("HUD", "dash_box_width", 11.0)
 	lab.ab_swap()
-	var w_a := float(hud.get("dash_box_width"))
+	var w_a := float(panel.dash_box_width)
 	lab.ab_swap()
-	var w_b := float(hud.get("dash_box_width"))
+	var w_b := float(panel.dash_box_width)
 	lab.ab_stop()
-	var kept := float(hud.get("dash_box_width"))
+	var kept := float(panel.dash_box_width)
 	lab.set_value("HUD", "dash_box_width", null)
 	_check("lab A/B: F2 flips between A and B, stop keeps the one you're on, stray F2 starts nothing", no_surprise and on_b and w_a == 18.0 and w_b == 11.0 and kept == 11.0
 		and lab.ab_slot() == "" and not lab.panel._ab_tag.visible and lab.effective_play_mode() == mode_before, [on_b, w_a, w_b, kept])
@@ -1027,14 +1027,14 @@ func _look_checks() -> void:
 func _speed_lines_checks() -> void:
 	get_first_node_in_group("run").enabled = false   # sandbox: no 3-2-1 holding the weapon swaps below
 	var lab = root.get_node("Lab")
-	var hud = get_first_node_in_group("hud")
+	var lines = get_first_node_in_group("hud").speed_lines
 	var player = get_first_node_in_group("player")
 	var gun = player.gun
 	var sw = player.sword
 	var amt := func(v: Vector3) -> float:
 		player.velocity = v
 		player.dash.flash = 0.0
-		return hud.speed_amount()
+		return lines.speed_amount()
 	var still: float = amt.call(Vector3.ZERO)
 	var run: float = amt.call(Vector3(9.5, 0, 0))
 	var dash: float = amt.call(Vector3(0, 0, -26))
@@ -1045,7 +1045,7 @@ func _speed_lines_checks() -> void:
 		[still, run, dash, top, fall])
 	player.velocity = Vector3.ZERO
 	player.dash.flash = 1.0
-	var burst: float = hud.speed_amount()
+	var burst: float = lines.speed_amount()
 	lab.set_value("HUD", "speed_lines", false)
 	var off: float = amt.call(Vector3(40, 0, 0))
 	lab.set_value("HUD", "speed_lines", null)
@@ -1055,37 +1055,37 @@ func _speed_lines_checks() -> void:
 	lab.set_value("HUD", "speed_lines_dash", 0.0)
 	player.velocity = Vector3.ZERO
 	player.dash.flash = 1.0
-	var no_burst: float = hud.speed_amount()
+	var no_burst: float = lines.speed_amount()
 	player.dash.flash = 0.0
 	for k: Array in [["speed_lines_dash", null], ["speed_lines_count", 72], ["speed_lines_thickness", 2.0], ["speed_lines_length", 2.0], ["speed_lines_clear_center", 0.8], ["speed_lines_top_bottom", 0.0]]:
 		lab.set_value("HUD", k[0], k[1])
 	player.velocity = Vector3(40, 0, 0)
-	hud._streaks.clear()
-	hud._streak_intensity = 1.0
-	hud._update_streaks(0.0)
-	var made: Array = hud._streaks.duplicate()
+	lines._streaks.clear()
+	lines._intensity = 1.0
+	lines._update_streaks(0.0)
+	var made: Array = lines._streaks.duplicate()
 	var sides: bool = made.all(func(s: Dictionary) -> bool: return absf(sin(float(s["ang"]))) <= 0.501)
 	var thick: bool = made.all(func(s: Dictionary) -> bool: return float(s["w"]) >= 2.99 and float(s["w"]) <= 8.01)
-	var long: bool = made.all(func(s: Dictionary) -> bool: return float(s["long"]) >= hud.size.length() * 0.149 and float(s["long"]) <= hud.size.length() * 0.451)
-	var apart: bool = made.all(func(s: Dictionary) -> bool: return (hud.streak_ends(s)[0] / hud.size * 2.0).length() >= 0.799)
+	var long: bool = made.all(func(s: Dictionary) -> bool: return float(s["long"]) >= lines.size.length() * 0.149 and float(s["long"]) <= lines.size.length() * 0.451)
+	var apart: bool = made.all(func(s: Dictionary) -> bool: return (lines.streak_ends(s)[0] / lines.size * 2.0).length() >= 0.799)
 	for k: String in ["speed_lines_count", "speed_lines_thickness", "speed_lines_length", "speed_lines_clear_center", "speed_lines_top_bottom"]:
 		lab.set_value("HUD", k, null)
-	hud._streaks.clear()
-	hud._update_streaks(0.0)
-	var round_now: bool = hud._streaks.size() == 36 and hud._streaks.any(func(s: Dictionary) -> bool: return absf(sin(float(s["ang"]))) > 0.6)
+	lines._streaks.clear()
+	lines._update_streaks(0.0)
+	var round_now: bool = lines._streaks.size() == 36 and lines._streaks.any(func(s: Dictionary) -> bool: return absf(sin(float(s["ang"]))) > 0.6)
 	player.velocity = Vector3.ZERO
 	_check("speed lines: their own Lab numbers: Dash Burst 0 = a dash adds none; Count 72 = 72 at full speed; Thickness and Length x2; Clear Center 0.8 = none inside it; Top And Bottom 0 = only the sides; back to all round, 36",
 		no_burst == 0.0 and made.size() == 72 and sides and thick and long and apart and round_now and lab.knob_doc("HUD", "speed_lines_pointed") != "",
 		[no_burst, made.size(), sides, thick, long, apart, round_now])
-	_speed_lines_way_checks(hud, lab, player)
+	_speed_lines_way_checks(lines, lab, player)
 	var was: int = gun.player.arsenal.weapon
 	gun.player.arsenal.switch_to(0)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
 	sw._peak = 0.0
 	player.velocity = Vector3(player.run_speed, 0, 0)
-	var gun_col: Color = hud.lines_color_now()
+	var gun_col: Color = lines.lines_color_now()
 	player.velocity = Vector3(60, 0, 0)
-	var gun_gold: Color = hud.lines_color_now()
+	var gun_gold: Color = lines.lines_color_now()
 	gun.player.arsenal.switch_to(3)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
 	var cols := {}
@@ -1095,22 +1095,22 @@ func _speed_lines_checks() -> void:
 	for s: float in [9.5, 14.0, 18.0, 25.0, 32.0, 40.0, 50.0, 60.0]:
 		sw._peak = 0.0
 		player.velocity = Vector3(s, 0, 0)
-		cols[s] = hud.lines_color_now()
-		var ro: Dictionary = sw.readout(null, hud)
+		cols[s] = lines.lines_color_now()
+		var ro: Dictionary = sw.readout(null, get_first_node_in_group("hud"))
 		same = same and (ro.big_color as Color).is_equal_approx(cols[s]) and (ro.bar_color as Color).is_equal_approx(Color(cols[s], 0.9))
 		var way: float = inverse_lerp(1.0, sw.st.top_color.b, (cols[s] as Color).b)
 		one_way = one_way and way > last and (cols[s] as Color).is_equal_approx(Color.WHITE.lerp(sw.st.top_color, way))
 		last = way
 	lab.set_value("HUD", "speed_lines_sword_colors", false)
-	var plain: Color = hud.lines_color_now()
+	var plain: Color = lines.lines_color_now()
 	lab.set_value("HUD", "speed_lines_sword_colors", null)
 	lab.set_value("HUD", "speed_lines_color", Color(0.2, 0.9, 0.4, 0.5))
 	lab.set_value("HUD", "speed_lines_sword_colors", false)
-	var tinted: Color = hud.lines_color_now()
+	var tinted: Color = lines.lines_color_now()
 	lab.set_value("HUD", "speed_lines_sword_colors", null)
 	lab.set_value("HUD", "speed_lines_color", null)
 	_check("speed lines: their colour is a Lab setting, in the Feel tab", tinted.is_equal_approx(Color(0.2, 0.9, 0.4, 0.5))
-		and lab.place_of("HUD/Speed lines")[0] == "Movement" and hud.speed_lines_color == Color.WHITE, tinted)
+		and lab.place_of("HUD/Speed lines")[0] == "Movement" and lines.speed_lines_color == Color.WHITE, tinted)
 	player.velocity = Vector3.ZERO
 	sw._peak = 0.0
 	gun.player.arsenal.switch_to(was)
@@ -1121,21 +1121,21 @@ func _speed_lines_checks() -> void:
 
 
 ## Which way the speed lines stream: out of the point you're heading to, whichever way you look.
-func _speed_lines_way_checks(hud: Control, lab: Node, player: Node) -> void:
+func _speed_lines_way_checks(lines: Control, lab: Node, player: Node) -> void:
 	var view: Basis = player.camera.global_basis.orthonormalized()
 	var made := func(seen: Vector3) -> Array:   # seen = your way as you see it: x right, y up, z back
 		player.velocity = view * seen * 40.0
-		hud._streak_way = player.velocity
-		hud._streaks.clear()
-		hud._streak_intensity = 1.0
-		hud._update_streaks(0.0)
-		return hud._streaks.duplicate()
+		lines._way = player.velocity
+		lines._streaks.clear()
+		lines._intensity = 1.0
+		lines._update_streaks(0.0)
+		return lines._streaks.duplicate()
 	# How a streak's inner end really moves over its life, as drawn.
 	var moves := func(s: Dictionary) -> Vector2:
 		var late := s.duplicate()
 		late["life"] = 0.0
-		var a: PackedVector2Array = hud.streak_ends(s)
-		var b: PackedVector2Array = hud.streak_ends(late)
+		var a: PackedVector2Array = lines.streak_ends(s)
+		var b: PackedVector2Array = lines.streak_ends(late)
 		return ((b[0] + b[1]) - (a[0] + a[1])).normalized() if float(s["across"]) > 0.01 else (b[0] - a[0]).normalized()
 	var out_of := func(s: Dictionary) -> float: return (moves.call(s) as Vector2).dot(Vector2.from_angle(s["ang"]))
 	var ahead: Array = made.call(Vector3.FORWARD)
@@ -1155,7 +1155,7 @@ func _speed_lines_way_checks(hud: Control, lab: Node, player: Node) -> void:
 	# Ahead and to the right: they all come from one point, the one on screen you're heading to.
 	var slant: Array = made.call(Vector3(0.5, 0.0, -1.0).normalized())
 	var cam: Camera3D = player.camera
-	var aim: Vector2 = cam.unproject_position(cam.global_position + player.velocity) * hud.size / hud.get_viewport_rect().size - hud.size * 0.5
+	var aim: Vector2 = cam.unproject_position(cam.global_position + player.velocity) * lines.size / lines.get_viewport_rect().size - lines.size * 0.5
 	var off_aim := 0.0
 	for s: Dictionary in slant:
 		off_aim = maxf(off_aim, absf((s["mid"] as Vector2 - aim).normalized().cross(s["go"])))
@@ -1179,14 +1179,14 @@ func _speed_lines_way_checks(hud: Control, lab: Node, player: Node) -> void:
 				for s: Dictionary in some:
 					for i in 11:
 						s["life"] = s["max"] * i / 10.0
-						var ends: PackedVector2Array = hud.streak_ends(s)
-						closest[free] = minf(closest[free], Geometry2D.get_closest_point_to_segment(Vector2.ZERO, ends[0] / hud.size * 2.0, ends[1] / hud.size * 2.0).length())
+						var ends: PackedVector2Array = lines.streak_ends(s)
+						closest[free] = minf(closest[free], Geometry2D.get_closest_point_to_segment(Vector2.ZERO, ends[0] / lines.size * 2.0, ends[1] / lines.size * 2.0).length())
 				if short.is_empty():
 					short = some
 				elif seen.x == 0.0 and seen.y == 0.0:
 					for i in some.size():
-						var a: PackedVector2Array = hud.streak_ends(short[i])
-						var b: PackedVector2Array = hud.streak_ends(some[i])
+						var a: PackedVector2Array = lines.streak_ends(short[i])
+						var b: PackedVector2Array = lines.streak_ends(some[i])
 						grows = grows and a[0].distance_to(b[0]) < 0.1 and b[1].length() > a[1].length() + 50.0
 	# A lot of drift doesn't carry them off the screen before they're gone.
 	lab.set_value("HUD", "speed_lines_clear_center", null)
@@ -1198,7 +1198,7 @@ func _speed_lines_way_checks(hud: Control, lab: Node, player: Node) -> void:
 		for s: Dictionary in some:
 			for i in 11:
 				s["life"] = s["max"] * i / 10.0
-				var inner: Vector2 = (hud.streak_ends(s)[0] / hud.size * 2.0).abs()
+				var inner: Vector2 = (lines.streak_ends(s)[0] / lines.size * 2.0).abs()
 				seen_all = seen_all and maxf(inner.x, inner.y) < 1.0
 	_check("speed lines: with the most drift they still stay on the screen all their life, ahead and back", seen_all)
 	for k: String in ["speed_lines_clear_center", "speed_lines_slide", "speed_lines_length"]:
@@ -1214,7 +1214,7 @@ func _speed_lines_way_checks(hud: Control, lab: Node, player: Node) -> void:
 			var got := [0, 0, 0, 0]   # (one side's inner and outer half of the last 30%, then the other side's)
 			for n in 40:
 				for s: Dictionary in made.call(seen):
-					var at: Vector2 = hud.streak_ends(s)[0] / hud.size * 2.0
+					var at: Vector2 = lines.streak_ends(s)[0] / lines.size * 2.0
 					var out: float = at.y if seen == Vector3.RIGHT else at.x
 					if absf(out) >= 0.7 and absf(out) < 1.0:
 						got[(0 if out < 0.0 else 2) + (0 if absf(out) < 0.85 else 1)] += 1
@@ -1225,18 +1225,18 @@ func _speed_lines_way_checks(hud: Control, lab: Node, player: Node) -> void:
 	# A sudden turn: the way follows, gliding.
 	made.call(Vector3.RIGHT)
 	player.velocity = view * Vector3.LEFT * 40.0
-	hud._update_streaks(1.0 / 60.0)
-	var first: float = hud._way_on_screen().x
+	lines._update_streaks(1.0 / 60.0)
+	var first: float = lines._way_on_screen().x
 	for i in 15:
-		hud._update_streaks(1.0 / 60.0)
-	_check("speed lines: turning round they glide after you, within a quarter second", first > 0.5 and hud._way_on_screen().x < -0.99, [first, hud._way_on_screen()])
+		lines._update_streaks(1.0 / 60.0)
+	_check("speed lines: turning round they glide after you, within a quarter second", first > 0.5 and lines._way_on_screen().x < -0.99, [first, lines._way_on_screen()])
 	lab.set_value("HUD", "speed_lines_follow", false)
 	var old: Array = made.call(Vector3.RIGHT)
 	lab.set_value("HUD", "speed_lines_follow", null)
 	_check("speed lines: Follow Movement off = always in to the middle (described)", old.size() == 36 and old.all(func(s: Dictionary) -> bool: return out_of.call(s) < -0.99)
-		and lab.knob_doc("HUD", "speed_lines_follow") != "" and hud.speed_lines_follow)
+		and lab.knob_doc("HUD", "speed_lines_follow") != "" and lines.speed_lines_follow)
 	player.velocity = Vector3.ZERO
-	hud._streaks.clear()
+	lines._streaks.clear()
 
 
 # Lookups by name (player.get("x"), gun.call("y"), has_method("z")) fail silently when x moves

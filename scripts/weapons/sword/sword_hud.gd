@@ -32,11 +32,11 @@ func readout() -> Dictionary:
 
 func draw_crosshair(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 	var st := _sword.st
-	var white := hud.crosshair_color
+	var white := hud.crosshair.crosshair_color
 	var col := _sword.speed_tint(white)
-	white.a *= hud.crosshair_opacity
-	col.a *= hud.crosshair_opacity
-	hud.draw_mark(cv, c, st.crosshair, outline, white)
+	white.a *= hud.crosshair.crosshair_opacity
+	col.a *= hud.crosshair.crosshair_opacity
+	hud.crosshair.draw_mark(cv, c, st.crosshair, outline, white)
 	var r := 13.0   # (the room kept free in the middle: the dots and the guard's bar sit outside it)
 	if st.curves:
 		var k := curves()

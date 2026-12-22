@@ -65,7 +65,7 @@ func _second_shot_checks(player, tele) -> void:
 			Input.action_press("move_forward")
 			await _frames(45)
 			var two = gun.second_shot()
-			got[[needs, slot]] = [gun.aim_amount > 0.95, player.get_horizontal_speed() > player.run_speed * 0.95, hud._alt_word(gun.def()),
+			got[[needs, slot]] = [gun.aim_amount > 0.95, player.get_horizontal_speed() > player.run_speed * 0.95, hud.key_hints._alt_word(gun.def()),
 				two.id if two != null else &"", two != null and player.buttons.held(gun, two.id)]
 			Input.action_release("aim")
 			Input.action_release("move_forward")

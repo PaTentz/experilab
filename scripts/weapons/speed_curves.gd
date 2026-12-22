@@ -39,7 +39,7 @@ func draw(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, white: Color, co
 	var line := col if _st.curves_yellow else white
 	line.a *= see
 	var empty := _st.curves_empty_color
-	empty.a *= see * hud.crosshair_opacity
+	empty.a *= see * hud.crosshair.crosshair_opacity
 	for side: float in [1.0, -1.0]:   # (the right one, the left one: each from its lower end up)
 		var mid := turn + (0.0 if side > 0.0 else PI)
 		var low := mid + span * side

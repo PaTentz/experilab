@@ -1493,7 +1493,7 @@ func _line_checks(player) -> void:
 					f.knock_down(1.4)
 				for p in line.points:
 					row["wall"] = maxf(row["wall"], p.y - at.y)
-				row["ring"] = row["ring"] or get_first_node_in_group("hud").ring.marks.has(line.get_instance_id())
+				row["ring"] = row["ring"] or get_first_node_in_group("hud").threat_ring.marks.has(line.get_instance_id())
 			if line != null and line.state == 1:
 				row["burned"] = maxf(row["burned"], line._t)
 			var before: float = player.health
@@ -2292,7 +2292,7 @@ func _rally_checks(player) -> void:
 func _open_light_checks(player) -> void:
 	var look = load("res://scripts/combat/attack_colors.gd").LOOK
 	var Tier = load("res://scripts/enemies/fighter/fighter_def.gd").Tier
-	var ring = get_first_node_in_group("hud").ring
+	var ring = get_first_node_in_group("hud").threat_ring
 	var was_at: Vector3 = player.global_position
 	var inv: bool = player.invulnerable
 	var on_was: bool = look.open_light

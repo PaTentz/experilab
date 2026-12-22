@@ -87,8 +87,6 @@ static var HEALTH: Color:
 	get: return LOOK.health   ## your health while it's fine (it turns DANGER low)
 static var PANEL: Color:
 	get: return LOOK.panel     ## the light backing behind grouped HUD parts
-const HUD_PANEL_W := 270.0   ## the bottom-left panel's width (it starts 16 px from the left)
-const HUD_PANEL_RIGHT := 16.0 + HUD_PANEL_W   ## where it ends: bottom-centre things (the boss bar) keep clear of it
 
 
 ## Text over the game, outlined so it reads on bright and dark ground.
@@ -96,6 +94,14 @@ static func hud_text(ci: CanvasItem, at: Vector2, s: String, px: int, col: Color
 	var f := font if font != null else ThemeDB.fallback_font
 	ci.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, HUD_OUTLINE_PX, Color(HUD_OUTLINE, HUD_OUTLINE.a * col.a))
 	ci.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+
+
+## One line with its middle over `at` (which is on its baseline), in `on`'s own font, with an edge of `edge_px`.
+static func centred_text(on: Control, at: Vector2, s: String, px: int, col: Color, edge_px: int, edge: Color) -> void:
+	var font := on.get_theme_default_font()
+	at.x -= hud_text_w(s, px, font) * 0.5
+	on.draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, edge_px, edge)
+	on.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 
 static func hud_text_w(s: String, px: int, font: Font = null) -> float:

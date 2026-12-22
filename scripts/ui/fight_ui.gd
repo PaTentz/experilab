@@ -211,7 +211,7 @@ const BAR_STEP := 38.0   ## (two bars, one above the other: the second this many
 func _fill_boss_bar(f: Fighter, bar: BossBar = self.bar, nth := 0, of := 1) -> void:
 	var b: Dictionary = _bars[f.get_instance_id()]
 	var mini := f.def.tier == FighterDef.Tier.MINI_BOSS
-	var w := minf(bar_width * (0.6 if mini else 1.0), minf(size.x * 0.7, size.x - 2.0 * (UiStyle.HUD_PANEL_RIGHT + 16.0)))   # (clear of the HUD panel and its weapon list)
+	var w := minf(bar_width * (0.6 if mini else 1.0), minf(size.x * 0.7, size.x - 2.0 * (HudPanel.RIGHT + 16.0)))   # (clear of the HUD panel and its weapon list)
 	var h := 7.0 if mini else 9.0
 	bar.position = Vector2((size.x - w) * 0.5, bar_top + BAR_STEP * nth if bar_at_top else size.y - bar_bottom - BAR_STEP * (of - 1 - nth))
 	bar.size = Vector2(w, h)

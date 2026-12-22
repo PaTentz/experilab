@@ -946,7 +946,7 @@ func _kit_arena_checks(player) -> void:
 # it breaks (and a hit flash goes back to the cracks); the ring's attack marks: one from behind, none in view, red for the
 # One Mark Per Side: the same mark, only its colour changes; the most urgent colour; a second one only for another side.
 func _one_mark_checks(player) -> void:
-	var Ring = load("res://scripts/ui/threat_ring.gd")
+	var Ring = load("res://scripts/ui/hud/threat_ring.gd")
 	var C = load("res://scripts/combat/attack_colors.gd").LOOK
 	var r = Ring.new()
 	r.player = player
@@ -997,7 +997,7 @@ func _one_mark_checks(player) -> void:
 func _boss_mark_checks(player) -> void:
 	root.get_node("Lab").console.fights._clear_arenas()
 	await _frames(2)
-	var ring = get_first_node_in_group("hud").ring
+	var ring = get_first_node_in_group("hud").threat_ring
 	var back: Vector3 = player.global_basis.z
 	var right: Vector3 = player.global_basis.x
 	var was_look: float = player.head.rotation.x
@@ -1145,7 +1145,7 @@ func _kit_ui_checks(player) -> void:
 	await _frames(2)
 	f.force_move(&"swipe")
 	await _frames(3)
-	var ring = get_first_node_in_group("hud").ring
+	var ring = get_first_node_in_group("hud").threat_ring
 	var told := func() -> Array: return ring.marks.values().filter(func(m: Dictionary) -> bool: return m["want"] and m["attack"])
 	var behind_w: Array = told.call()
 	var from_behind: bool = behind_w.size() == 1 and absf(ring.angle_of(behind_w[0]["dir"])) > 2.7 and not behind_w[0]["danger"] and behind_w[0]["col"].s < 0.1
