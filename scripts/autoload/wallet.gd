@@ -1,24 +1,21 @@
 extends Node
-## Autoload "Wallet": your coins, the game's one currency. Kept on this PC (user://wallet.json),
-## never lost (dying costs nothing). Today only enemies pay (each kind's "coins" knob in its
-## Lab section, paid to whoever's hit killed it: online each player has their own wallet).
-## Anything can pay into it (earn) or take from it (spend, take): the arcade machines bet it
-## (ArcadeWallet), shops and rewards later.
+## Autoload "Wallet": your coins, the game's one currency. Kept on this PC (user://wallet.json), never lost: dying costs
+## nothing, and online each player has their own. Today only the arcade machines bet and pay them (ArcadeWallet); anything
+## can pay in (earn) or take out (spend, take).
 
 const PATH := "user://wallet.json"
 
 signal changed(coins: int, delta: int)   ## after every earn / spend (delta: + earned, - spent)
 
 var coins := 0
+var path := PATH   ## where they're saved (tests point it at a throwaway file)
 var _save_file := true
 
 
 func _ready() -> void:
 	_save_file = not SafeFile.scripted_run()
-	if _save_file and FileAccess.file_exists(PATH):
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-		if d is Dictionary:
-			coins = maxi(int((d as Dictionary).get("coins", 0)), 0)
+	if _save_file:
+		_read()
 
 
 ## Get coins.
@@ -57,9 +54,11 @@ func can_afford(amount: int) -> bool:
 	return amount <= coins
 
 
+func _read() -> void:
+	var saved: Variant = SafeFile.read_json(path)
+	coins = maxi(int((saved as Dictionary).get("coins", 0)), 0) if saved is Dictionary else 0
+
+
 func _save() -> void:
-	if not _save_file:
-		return
-	var f := FileAccess.open(PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"coins": coins}))
+	if _save_file:
+		SafeFile.write_text(path, JSON.stringify({"coins": coins}))

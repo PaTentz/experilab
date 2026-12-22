@@ -574,12 +574,11 @@ static func _load_records() -> void:
 	if _records_loaded:
 		return
 	_records_loaded = true
-	if FileAccess.file_exists(records_path):
-		var data: Variant = SafeFile.read_json(records_path)
-		if data is Dictionary:
-			for k: String in data:
-				if data[k] is Dictionary:
-					records[k] = data[k]
+	var data: Variant = SafeFile.read_json(records_path)
+	if data is Dictionary:
+		for k: String in data:
+			if data[k] is Dictionary:
+				records[k] = data[k]
 
 
 ## (scripted runs with --lab-defaults don't write: they'd push out the real records)

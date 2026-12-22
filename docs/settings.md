@@ -16,7 +16,6 @@ setting on top of its own value:
 | BOTH | on only when the Lab's and the setting are both on | crosshair ring, attack warnings |
 | EITHER | on when either is on | always show the HUD |
 | PICK | the Lab's, until the player picks; then theirs | sky detail, controller layout, sound |
-| NONE | no knob: a hook in Settings.HOOKS does it | (none use it now) |
 
 So:
 - The game reads its knobs as always; no code anywhere asks Settings.
@@ -27,8 +26,8 @@ So:
 - The always-there parts (controller, sky, sound, music, window...) are bound before any
   level, so settings work in the main menu too.
 
-**A new setting:** a SettingDef file, plus its line in SettingDefs.LIST. Code is needed only
-if no Lab knob does what it does (then a line in Settings.HOOKS). The smoke test checks every
+**A new setting:** a SettingDef file, plus its line in SettingDefs.LIST. No code: if no Lab knob
+does what it should do, make the knob first. The smoke test checks every
 setting on its own: its row, its help text, its twins, its value on the knobs, and Defaults.
 
 Saved per player in user://settings.cfg, under each setting's id. Only what they picked is

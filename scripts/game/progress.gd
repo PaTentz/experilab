@@ -28,7 +28,7 @@ static func load_once() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	if not _files() or not FileAccess.file_exists(PATH):
+	if not _files():
 		return
 	var data: Variant = SafeFile.read_json(PATH)
 	if data is Dictionary and data.get("beaten") is Array:

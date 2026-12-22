@@ -644,12 +644,12 @@ func _sound_lab_checks() -> void:
 	var fps_back: bool = Engine.max_fps == fps_lab
 	_check("settings: frame rate limit shows the Lab's limit until picked (240 = '240', 0 = 'no limit'), 'no limit' = 0, 60 = 60, Defaults gives the Lab's back",
 		fps_def.choices[fps_shown] == ("no limit" if fps_lab == 0 else str(fps_lab)) and no_limit and sixty and fps_back, [fps_lab, fps_shown, no_limit, sixty, fps_back])
-	# Every file in resources/settings is in the list; a setting on no knob has its hook.
+	# Every file in resources/settings is in the list, and works on some knob.
 	var files_n := 0
 	for fn: String in DirAccess.get_files_at("res://resources/settings"):
 		if fn.ends_with(".tres"):
 			files_n += 1
-	var hooks_ok: bool = SD.LIST.all(func(d) -> bool: return int(d.how) != 6 or st.HOOKS.has(d.id))
+	var works_ok: bool = SD.LIST.all(func(d) -> bool: return not d.targets.is_empty())
 	# The overall volume works on its Lab twin (Sound > master_volume): the whole mix.
 	st.set_value("volume", 0.25)
 	var vol_db: float = AudioServer.get_bus_volume_db(0)
@@ -660,7 +660,7 @@ func _sound_lab_checks() -> void:
 	_check("settings: the overall volume sets the whole mix on top of its Lab twin (Sound > master_volume)",
 		absf(vol_db - linear_to_db(0.25)) < 0.05 and absf(vol_db2 - linear_to_db(0.125)) < 0.05, [vol_db, vol_db2])
 	_check("settings: every one from its file: named, explained, a menu row that shows its value, a Lab twin per knob; set, its knobs get the Lab's value with it on top (the Lab keeps its own, no tweak); Defaults puts them back (%d settings)" % SD.LIST.size(),
-		sbad.is_empty() and no_tweak and SD.LIST.size() == files_n and hooks_ok, [sbad, no_tweak, SD.LIST.size(), files_n, hooks_ok])
+		sbad.is_empty() and no_tweak and SD.LIST.size() == files_n and works_ok, [sbad, no_tweak, SD.LIST.size(), files_n, works_ok])
 	# Defaults a new player gets: sound on at volume 0.5 (half); fullscreen in the exported game only
 	# (dev runs from the editor stay windowed).
 	var sfx_d = root.get_node("Sfx")
@@ -1963,8 +1963,40 @@ func _save_file_checks() -> void:
 	var broken: Variant = SafeFile.read_json(p)
 	var kept: Array = Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool: return n.begins_with("_smoke_safe.json.broken-") and int(n.get_slice("-", 1)) >= t0)
 	_check("saves: a file that won't read comes back empty but is kept aside, not written over", broken == null and kept.size() == 1, kept)
+	# Stopped right between taking the old file away and swapping the new one in: the new one is read.
+	SafeFile.write_text(p, "{\"a\": 3}")
+	DirAccess.rename_absolute(p, p + ".tmp")
+	var late: Variant = SafeFile.read_json(p)
+	_smoke_saves_gone()
+	_check("saves: a save cut off between the old file and the new one gives the new one; no file at all gives nothing",
+		late is Dictionary and int(late["a"]) == 3 and SafeFile.read_json(p) == null, late)
+	# Your coins: the same safe writing (a wallet that wouldn't read used to be 0 coins, and the next coin wrote that over it).
+	var w = root.get_node("Wallet")
+	var was := [w.path, w._save_file, w.coins]
+	w.path = p
+	w._save_file = true
+	w.coins = 41
+	w.earn(1)
+	w.coins = 0
+	w._read()
+	var coins_back: int = w.coins
+	f = FileAccess.open(p, FileAccess.WRITE)
+	f.store_string("{\"coins\": 42")
+	f.close()
+	w._read()
+	w.earn(1)
+	var old_kept: Array = Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool:
+		return n.begins_with("_smoke_safe.json.broken-") and FileAccess.get_file_as_string("user://" + n) == "{\"coins\": 42")
+	w.path = was[0]
+	w._save_file = was[1]
+	w.coins = was[2]
+	_smoke_saves_gone()
+	_check("saves: your coins read back as saved; a wallet file that won't read is kept aside before the next coin is written", coins_back == 42 and old_kept.size() == 1, [coins_back, old_kept])
+
+
+func _smoke_saves_gone() -> void:
 	for n: String in DirAccess.get_files_at("user://"):
-		if n.begins_with("_smoke_safe.json"):
+		if n.begins_with("_smoke_safe.json") or n.begins_with("_smoke_settings.cfg"):
 			DirAccess.remove_absolute("user://" + n)
 
 
@@ -2005,7 +2037,19 @@ func _settings_file_checks() -> void:
 	cfg.load(p)
 	var erased: bool = not cfg.has_section_key("settings", d.id) and not S.picked(d.id)
 	var beside: bool = cfg.get_value("loadout", "wheel", []) == [1, 2, -1] and int(cfg.get_value("kept", "smoke", 0)) == 7
-	DirAccess.remove_absolute(p)
+	# A damaged file (its end cut off): the next save keeps what it could read, and the whole damaged file beside it.
+	var cut := FileAccess.open(p, FileAccess.WRITE)
+	cut.store_string("[kept]\n\nsmoke=7\n\n[loadout]\n\nwheel=[1, 2")
+	cut.close()
+	Engine.print_error_messages = false   # (Godot's own line about it isn't this run's error)
+	S.keep("smoke_2", 8)
+	Engine.print_error_messages = true
+	cfg = ConfigFile.new()
+	cfg.load(p)
+	var whole := Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool: return n.begins_with("_smoke_settings.cfg.broken-"))
+	_check("settings file: a damaged one loses nothing: what still reads stays, and a copy of it is kept aside",
+		int(cfg.get_value("kept", "smoke", 0)) == 7 and int(cfg.get_value("kept", "smoke_2", 0)) == 8 and whole.size() == 1 and FileAccess.get_file_as_string("user://" + whole[0]).ends_with("wheel=[1, 2"), whole)
+	_smoke_saves_gone()
 	S.path = keep[0]
 	S._save_file = keep[1]
 	S.values = keep[2]

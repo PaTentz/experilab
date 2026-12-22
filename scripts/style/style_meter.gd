@@ -367,11 +367,10 @@ static func _load_found() -> void:
 		return
 	_found_loaded = true
 	found = {}
-	if FileAccess.file_exists(found_path):
-		var data: Variant = SafeFile.read_json(found_path)
-		if data is Dictionary:
-			for k in data:
-				found[String(k)] = true
+	var data: Variant = SafeFile.read_json(found_path)
+	if data is Dictionary:
+		for k in data:
+			found[String(k)] = true
 
 
 ## (scripted runs with --lab-defaults don't write: they'd mark moves found you never did)

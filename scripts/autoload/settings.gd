@@ -7,18 +7,20 @@ extends Node
 ## Kept apart from the Lab's tuning: a setting goes ON TOP of a Lab knob (scales it, flips
 ## it...) whenever the Lab sets that knob (on_top), so tuning and personal comfort never
 ## fight, the Lab keeps its own number, and every setting has its Lab twin: the knob itself.
+## The same file also keeps your weapon wheel and loadout (the pause menu's Loadout page); Defaults leaves those alone.
 
 const PATH := "user://settings.cfg"
-var path := PATH   ## where they're saved (tests point it at a throwaway file)
 
-## What a setting does beyond its Lab knobs (for one that can't work on a knob): id -> method
-## name. None now: the overall volume is Sound > master_volume.
-const HOOKS := {}
-
-var values := {}
+var path := PATH        ## where they're saved (tests point it at a throwaway file)
+var values := {}        ## setting id -> its value now
 var _save_file := true
 var _saved_keys := {}   ## ids the player has set (from the file, or this session)
 var _knobs := {}        ## "Section/knob" -> true: some setting works on it (the Lab asks on_top only for these)
+var _pending := {}      ## setting id -> keep it (false: back to the default), not written yet
+var _flush_queued := false
+var _wheel: Array = []  ## weapon id per slot, 8 a page, -1 = empty slot; none at all = never arranged (the wheel uses its default)
+var _wheel_loaded := false
+var _kept := {}         ## what's under [kept] (get_kept, keep), as far as it was asked for
 
 
 func _ready() -> void:
@@ -38,26 +40,24 @@ func _ready() -> void:
 
 ## What the player picked, from the file (the rest keeps the defaults).
 func _read() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(path) == OK:
-		for d in SettingDefs.LIST:
-			if cfg.has_section_key("settings", d.id):
-				values[d.id] = _typed(d, cfg.get_value("settings", d.id))
-				_saved_keys[d.id] = true
+	var cfg := SafeFile.read_config(path)
+	for d in SettingDefs.LIST:
+		if cfg.has_section_key("settings", d.id):
+			values[d.id] = _typed(d, cfg.get_value("settings", d.id))
+			_saved_keys[d.id] = true
 
 
 ## The game used to be called "Hostless", and Godot keeps save data per game name. The first
-## time EXPERILAB starts, copy your settings and best times across (never overwrites).
+## time EXPERILAB starts, copy your settings across (never overwrites).
 func _carry_over_old_name() -> void:
 	var here := OS.get_user_data_dir()
 	var old := here.get_base_dir().path_join("Hostless")
 	if here.get_file() == "Hostless" or not DirAccess.dir_exists_absolute(old):
 		return
-	for f: String in ["settings.cfg", "best_times.json"]:
-		var from := old.path_join(f)
-		var to := here.path_join(f)
-		if FileAccess.file_exists(from) and not FileAccess.file_exists(to):
-			DirAccess.copy_absolute(from, to)
+	var from := old.path_join("settings.cfg")
+	var to := here.path_join("settings.cfg")
+	if FileAccess.file_exists(from) and not FileAccess.file_exists(to):
+		DirAccess.copy_absolute(from, to)
 
 
 ## A setting's value. A PICK setting nobody picked yet shows what the Lab has (that's what's on).
@@ -100,45 +100,45 @@ func works_on(section: String, knob: String) -> bool:
 	return _knobs.has(section + "/" + knob)
 
 
-## The setting onto its knobs (the Lab sets each again, this setting on top) and its hook.
+## The setting onto its knobs: the Lab sets each again, this setting on top.
 func _push(d: SettingDef) -> void:
 	for t: String in d.targets:
 		var p := t.split("/")
 		Lab.reapply(p[0], p[1])
-	if HOOKS.has(d.id):
-		call(HOOKS[d.id])
 
 
 ## Save only what the player picked (one key at a time): anything they never touched keeps
 ## following the game's default, even when that default changes in a later build.
-func _write(id: String, keep: bool) -> void:
+func _write(id: String, picked_: bool) -> void:
 	if not _save_file:
 		return
 	# (Written a moment later, all at once: a slider being dragged changes it many times a
 	# second, and Defaults changes them all.)
-	_pending[id] = keep
+	_pending[id] = picked_
 	if not _flush_queued and is_inside_tree():
 		_flush_queued = true
 		get_tree().create_timer(0.3, true, false, true).timeout.connect(_flush)
-
-
-var _pending := {}         # setting id -> keep it (false: back to the default) not written yet
-var _flush_queued := false
 
 
 func _flush() -> void:
 	_flush_queued = false
 	if _pending.is_empty():
 		return
-	var cfg := ConfigFile.new()
-	cfg.load(path)
+	var now := {}
 	for id: String in _pending:
-		if _pending[id]:
-			cfg.set_value("settings", id, values[id])
-		elif cfg.has_section_key("settings", id):
-			cfg.erase_section_key("settings", id)
+		now[id] = values[id] if _pending[id] else null
 	_pending.clear()
-	cfg.save(path)
+	_store("settings", now)
+
+
+## Write these into one section of the file, what else is in it stays (null: that one goes out of it).
+func _store(section: String, changes: Dictionary) -> void:
+	if not _save_file:
+		return
+	var cfg := SafeFile.read_config(path)
+	for key: String in changes:
+		cfg.set_value(section, key, changes[key])
+	SafeFile.write_text(path, cfg.encode_to_text())
 
 
 func _notification(what: int) -> void:
@@ -173,38 +173,6 @@ static func _typed(d: SettingDef, v: Variant) -> Variant:
 	return float(v)
 
 
-## Your weapon wheel arrangement (pause menu > Loadout): weapon id per slot, 8 a page, -1 =
-## empty. Empty = never arranged (the wheel uses its default). Saved apart from the settings
-## above (it's a list, not a knob); Defaults doesn't touch it, the Loadout page has its own reset.
-var _wheel: Array = []
-var _wheel_loaded := false
-
-
-func get_wheel() -> Array:
-	if not _wheel_loaded:
-		_wheel_loaded = true
-		if _save_file:
-			var cfg := ConfigFile.new()
-			if cfg.load(path) == OK:
-				_wheel = cfg.get_value("loadout", "wheel", [])
-	return _wheel.duplicate()
-
-
-func set_wheel(slots: Array) -> void:
-	_wheel = slots.duplicate()
-	_wheel_loaded = true
-	if not _save_file:
-		return
-	var cfg := ConfigFile.new()
-	cfg.load(path)
-	if slots.is_empty():
-		if cfg.has_section_key("loadout", "wheel"):
-			cfg.erase_section_key("loadout", "wheel")
-	else:
-		cfg.set_value("loadout", "wheel", slots)
-	cfg.save(path)
-
-
 ## The window follows the Lab's Engine "fullscreen" knob, which the fullscreen setting flips
 ## (the knob's setter calls this). No real window in tests, or when the editor's game tab owns it.
 func apply_window() -> void:
@@ -225,28 +193,33 @@ func wants_fullscreen() -> bool:
 	return on_top("Engine", "fullscreen", bool(Lab.tuning_of("Engine").get("fullscreen", false)))
 
 
-## Things you keep that aren't knobs (your loadout's slots and items): saved under [kept],
-## apart from the settings above; Defaults doesn't touch them.
-var _kept := {}
+# ---------------------------------------------------------------- the wheel and the loadout
+
+## Your weapon wheel (pause menu > Loadout); empty = you never arranged it.
+func get_wheel() -> Array:
+	if not _wheel_loaded:
+		_wheel_loaded = true
+		_wheel = _stored("loadout", "wheel", [])
+	return _wheel.duplicate()
 
 
+func set_wheel(slots: Array) -> void:
+	_wheel = slots.duplicate()
+	_wheel_loaded = true
+	_store("loadout", {"wheel": slots if not slots.is_empty() else null})
+
+
+## Things you keep that aren't knobs (your loadout's slots and items).
 func get_kept(key: String, fallback: Variant) -> Variant:
-	if _kept.has(key):
-		return _kept[key]
-	var v: Variant = fallback
-	if _save_file:
-		var cfg := ConfigFile.new()
-		if cfg.load(path) == OK:
-			v = cfg.get_value("kept", key, fallback)
-	_kept[key] = v
-	return v
+	if not _kept.has(key):
+		_kept[key] = _stored("kept", key, fallback)
+	return _kept[key]
 
 
 func keep(key: String, value: Variant) -> void:
 	_kept[key] = value
-	if not _save_file:
-		return
-	var cfg := ConfigFile.new()
-	cfg.load(path)
-	cfg.set_value("kept", key, value)
-	cfg.save(path)
+	_store("kept", {key: value})
+
+
+func _stored(section: String, key: String, fallback: Variant) -> Variant:
+	return SafeFile.read_config(path).get_value(section, key, fallback) if _save_file else fallback
