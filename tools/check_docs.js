@@ -134,7 +134,7 @@ function checkPage(page) {
 		const plain = text.replace(/\]\([^)]*\)/g, "]").replace(/https?:\S+/g, "");
 		for (const m of plain.matchAll(new RegExp(`(?<![\\w/.*%<>:-])(?:res://)?[\\w.-]+(?:/[\\w.-]+)*\\.(?:${FILE})(?![\\w/*])`, "g"))) {
 			const p = m[0];
-			if (/NAME|user:/.test(p) || /^\.?\w*$/.test(p) || (talk && !p.includes("/"))) continue;
+			if (p === "Node.js" || /NAME|user:/.test(p) || /^\.?\w*$/.test(p) || (talk && !p.includes("/"))) continue;
 			if (!there(p, page)) say(page, at, `no such file: ${p}`);
 		}
 		for (const m of plain.matchAll(/(?<![\w/.:])((?:res:\/\/)?(\w+)\/(?:[\w.-]+\/)*)(?![\w*<%{.])/g))
@@ -153,7 +153,7 @@ function checkPage(page) {
 			const code = m[1];
 			if (/^(bash|node|godot|git|uv|\.|--|F1|res:|user:)/i.test(code) || /[/<>]/.test(code)) continue;
 			for (const w of code.replace(/"[^"]*"/g, "").match(/[A-Za-z_][A-Za-z0-9_]*/g) || [])
-				if ((/_|[a-z][A-Z]/.test(w) || w === code) && !/NAME/.test(w) && w.length > 2 && !words.has(w)) say(page, at, `nothing is called ${w}`);
+				if ((/_|[a-z][A-Z]/.test(w) || w === code) && !/NAME/.test(w) && !w.endsWith("_") && w.length > 2 && !words.has(w)) say(page, at, `nothing is called ${w}`);
 		}
 	});
 }

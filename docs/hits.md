@@ -1,44 +1,38 @@
-# Hits: one description for everyone
+# Hits: what one does when it lands
 
-What a hit does when it lands is ONE file shape, `HitPayload` (scripts/combat/hit_payload.gd),
-used by everything that hits (weapons_plan 14f A):
+Everything that hits, yours or an enemy's, describes its hit with the same block of settings: `HitPayload` (scripts/combat/hit_payload.gd).
 
-| Who | Uses it as |
+| What has it | The file |
 |---|---|
-| A kit enemy's swing | `HitDef` (a HitPayload + which hit shape deals it) |
-| A projectile, an enemy's or yours | `ShotDef` (a HitPayload + how it looks, flies and ends) |
-| Next (weapons_plan 14g): your weapons' actions, items, your moves | a HitPayload in each action |
+| an enemy's swing | `HitDef`, in a move's `hits` |
+| a swung weapon's swing | `HitDef`, in a `SwingDef`'s hits |
+| a projectile, an enemy's or yours | `ShotDef` |
+| blades out of the floor, a burning line | `StabDef`, `SlitDef` |
+
+Your guns, the sword and your fist don't use it: their numbers are in their own files, and they hit through `Combat.strike`.
 
 ## What's in it
 
-| Field | What it does |
+| Setting | What it does |
 |---|---|
-| damage | health it takes (an enemy's: times the Lab's enemy_damage) |
-| tags | what the hit IS ("melee", "fire", "explosive", "shot"...): everything that reacts reads these |
-| flags | can't dodge / can't block / can't parry |
-| builds | conditions it builds up (docs/conditions.md) |
-| push | shoves what it hurts away from where it came from (m/s) |
-| lift | throws it up (m/s) |
-| pull | drags it toward where it came from (m/s); never past whoever pulled: it stops 1.5 m in front (FighterPush.PULL_STOP), however light it is |
+| `damage` | health it takes |
+| `tags` | what the hit is: "melee", "fire", "explosive". Whatever reacts to a hit reads these. The known words: `resources/tags.tres` |
+| `flags` | what you can't do against it: dodge, block, parry. They also decide its colour ([boss_kit.md](boss_kit.md#what-the-colour-of-an-attack-means)) |
+| `builds` | conditions it builds up ([conditions.md](conditions.md)) |
+| `push`, `lift`, `pull` | shoves, throws up, drags toward where it came from, m/s |
 
-`payload.info(amount, from, source)` makes the `HitInfo` that lands (the one object that
-travels both ways: enemies hitting you, you hitting enemies).
+When it lands it becomes a `HitInfo` (scripts/combat/hit_info.gd), the one object that travels both ways: into `Player.receive_hit` and into `Fighter.receive_hit`. What's left of it after dodge, guard and
+armour comes back as a `HitResult`.
 
-## Hits that move
+## Hits that move you or them
 
-The body that's hit applies push / lift / pull itself, and only when the hit hurt it (a
-condition ticking never moves anything):
+Push, lift and pull only work when the hit really hurt.
 
-- **You** (Player.receive_hit): added to your speed, on top of the usual flinch.
-- **A kit enemy** (FighterPush.by_hit): a shove that rides on top of its own movement and fades by
-  itself, so its moves can't wipe it out and it never walks back from it; a wall stops the
-  part going into it. A lift throws it up as it next moves.
-- **Weight:** each enemy's file has `weight` (1 = a normal body). Moved = the hit's numbers /
-  (weight x size). At the Lab's `enemy_too_heavy` or more it isn't moved at all, and the hit's
-  result says `too_heavy` (a whip can then pull you instead).
-- **Your projectiles** push along their flight (direct hits; a blast doesn't shove).
+- **You**: added to your speed.
+- **An enemy** (`FighterPush`): it slides on top of its own movement and fades by itself. A wall stops it. The heavier it is (`weight` in its `FighterDef`), the less. Too heavy, it doesn't move at all, and the hit says so.
+- A pull never brings anything past whoever pulled.
+- A blast doesn't shove enemies; a direct hit does, along its flight.
 
-Lab > Enemies > All enemies (next to enemy_damage): `enemy_moved_by_hits` (how far, all at once; 0 = never), `enemy_shove_fade` (how
-fast a shove stops), `enemy_too_heavy`.
+All of it at once: Lab > Enemies > All enemies (how far hits move enemies, how fast a shove stops, what's too heavy).
 
-Tests: `--only=hits`.
+Test: `--only=hits`.

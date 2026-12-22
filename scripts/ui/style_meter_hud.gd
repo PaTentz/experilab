@@ -1,6 +1,6 @@
 class_name StyleMeterHud
 extends Control
-## The style meter on screen (docs/style_meter.md, section 7), upper right: the big rank LETTER in
+## The style meter on screen (docs/style_meter.md, "Code"), upper right: the big rank LETTER in
 ## its colour (what you read mid-fight, from the corner of your eye), its word under it, a thin
 ## bar for how far into the rank you are, and the feed under that (what you just did, newest
 ## nearest the letter, older ones below: the user, 2026-12-21, "it should be below not above"). A rank up slams the letter in; a hit breaks the old one apart. Pure

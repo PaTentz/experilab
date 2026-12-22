@@ -1,6 +1,6 @@
 class_name StyleRankDef
 extends Resource
-## One rank of the style meter (docs/style_meter.md, section 5): a letter grade first (what you
+## One rank of the style meter (docs/style_meter.md, "Ranks"): a letter grade first (what you
 ## read at a glance, mid-fight), its word second (the flavour; starts with the letter).
 
 ## The grade: D, C, B, A, S, SS, SSS, X.

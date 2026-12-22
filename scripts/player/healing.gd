@@ -116,7 +116,7 @@ func undo(lost: float) -> void:
 		healed.emit(player.health - before, "late_parry")
 
 
-## Your style rank's multiplier for a heal of this kind (docs/style_meter.md, section 6): 1 with no
+## Your style rank's multiplier for a heal of this kind (docs/style_meter.md, "Ranks"): 1 with no
 ## style meter, no rank, or a heal it doesn't boost.
 func _style_mult(why: String) -> float:
 	return player.style.heal_mult(why)
