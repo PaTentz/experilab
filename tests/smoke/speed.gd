@@ -159,6 +159,7 @@ func _turning_round_checks(player) -> void:
 	floor_box.queue_free()
 
 
+## At 30 m/s, never dodging: every one of them has to get you sooner or later; and nothing slows you down.
 func _your_speed_checks() -> void:
 	var out := {}
 	for row: Array in [[17, "beast", 2], [22, "hide", 3], [21, "undertaker", 2], [18, "headsman", 1], [20, "reunion", 1], [24, "choir", 5], [25, "witness", 2], [27, "deepmouth", 2], [28, "knock", 2], [15, "hasp", 3]]:

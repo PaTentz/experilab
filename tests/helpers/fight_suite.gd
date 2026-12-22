@@ -151,8 +151,7 @@ func _run_on(player, way: PackedVector3Array, i: int, pace: float) -> int:
 	return i
 
 
-## At 30 m/s, never dodging: every one of them has to get you sooner or later; and nothing slows you down.
-# How often it turned one way and back again within a tenth of a second, each time fast enough to see (150 degrees a second): `turns` = degrees a tick.
+## How often it turned one way and back again within a tenth of a second, each time fast enough to see (150 degrees a second): `turns` = degrees a tick.
 func _shivers(turns: PackedFloat32Array) -> int:
 	var n := 0
 	var last := -100   # (when it last went over to the other side)
