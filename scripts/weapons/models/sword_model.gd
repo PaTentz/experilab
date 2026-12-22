@@ -17,7 +17,7 @@ var _edge: StandardMaterial3D
 var _length := LENGTH
 var _trail: SlashTrail   ## (a friend's) the glowing arc while they swing, in world space: the same one yours leaves
 
-const TRAIL_TIME := 0.13   ## seconds the arc stays (as Sword.trail_time)
+const TRAIL_TIME := 0.13   ## seconds the arc stays (your own: Trail Time in the Lab)
 
 
 func _ready() -> void:

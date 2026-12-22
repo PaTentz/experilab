@@ -1,7 +1,8 @@
 class_name BladeTrail
 extends MeshInstance3D
 ## What an enemy's blade leaves in the air as it swings (your sword's: SlashTrail): a sheet between its two
-## ends, along the way they really took, gone in a moment. Put it under the blade, with two markers for the ends. A fighter's shows from its swing's first moment to its last.
+## ends, along the way they really took, gone in a moment. Put it under the blade, with two markers for the ends.
+## A fighter's shows from its swing's first moment to its last.
 
 ## Off = the swings leave nothing in the air.
 @export var on := true

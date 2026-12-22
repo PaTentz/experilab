@@ -827,7 +827,8 @@ func _sword_checks(player) -> void:
 	sw.st.reverse_grip = false
 	paused = false
 	await process_frame
-	_check("sword: paused (the Lab open), the blade still shows a hold change at once", paused_flip and sw.process_mode == Node.PROCESS_MODE_ALWAYS, [paused_flip, sw.process_mode, held_still])
+	_check("sword: paused (the Lab open), the blade still shows a hold change at once (the gun stands still)", paused_flip and sw.process_mode == Node.PROCESS_MODE_ALWAYS and player.gun.process_mode == Node.PROCESS_MODE_INHERIT,
+		[paused_flip, sw.process_mode, player.gun.process_mode, held_still])
 	var hud = get_first_node_in_group("hud")
 	if hud != null:
 		await process_frame
