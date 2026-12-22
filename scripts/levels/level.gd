@@ -50,6 +50,7 @@ func _ready() -> void:
 	_take_pieces()   # (any its code added)
 	add_child(_world)   # (only now: each box added to a body already in the physics world costs ~0.3 ms; ~530 boxes were ~100 ms of the load frame)
 	_take_start()
+	FloorBreak.learn(self)
 	if wants_nav:
 		_bake_nav()
 

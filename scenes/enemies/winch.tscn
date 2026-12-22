@@ -10,7 +10,7 @@
 [ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/audio/sound_def.gd" id="snd"]
 [ext_resource type="Script" uid="uid://xx8wrcdh0apb" path="res://scripts/enemies/special/tether.gd" id="tet"]
 [ext_resource type="Resource" path="res://resources/fx/kills/winch.tres" id="own_kill"]
-[ext_resource type="Resource" path="res://resources/fx/winch_crash_ring.tres" id="own_crash"]
+[ext_resource type="Resource" path="res://resources/fx/rings/winch_crash_ring.tres" id="own_crash"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.6

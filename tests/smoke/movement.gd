@@ -522,12 +522,13 @@ func _slam_floor_checks(player) -> void:
 		await physics_frame
 	await _frames(2)   # (and that landing over)
 	var home: Vector3 = player.global_position
+	var lump: Mesh = load("res://scripts/fx/floor_break.gd").lump()   # (what the pieces are)
 	var slam_from := func(height: float) -> Array:   # [its cracks, its pieces]
-		for c in fx._broken:
+		for c in fx.blasts.broken_floors:
 			if is_instance_valid(c):
 				c.free()
-		fx._broken.clear()
-		for p in fx._root.get_children():
+		fx.blasts.broken_floors.clear()
+		for p in fx.world().get_children():
 			if p is GPUParticles3D:
 				p.free()
 		player.global_position = home + Vector3.UP * height
@@ -539,8 +540,8 @@ func _slam_floor_checks(player) -> void:
 			await physics_frame
 			if not player.slam.active():
 				break
-		return [fx._broken.filter(func(c) -> bool: return is_instance_valid(c)),
-			fx._root.get_children().filter(func(p: Node) -> bool: return p is GPUParticles3D and p.draw_pass_1 == fx._lump_mesh)]
+		return [fx.blasts.broken_floors.filter(func(c) -> bool: return is_instance_valid(c)),
+			fx.world().get_children().filter(func(p: Node) -> bool: return p is GPUParticles3D and p.draw_pass_1 == lump)]
 	player.land_dust.emitting = false
 	var low: Array = await slam_from.call(3.0)
 	var cubes: bool = player.land_dust.emitting
@@ -585,11 +586,41 @@ func _slam_floor_checks(player) -> void:
 	var tone: Color = load("res://scripts/fx/floor_break.gd").tone_at(body, Vector3(0.0, 0.5, 0.0))
 	body.free()
 	_check("slam: the pieces have the colour of the floor they come out of", tone.is_equal_approx(Color(0.1, 0.8, 0.2)), tone)
+	await _cold_floor_checks()
 	for c in cracks + low[0]:
 		if is_instance_valid(c):
 			c.free()
 	player.global_position = home
 	player.velocity = Vector3.ZERO
+
+
+## Grass, stone and hedge read from their files just now have no picture yet (Godot makes their noise on a thread): their
+## pieces have the right colour all the same, as soon as it's there.
+func _cold_floor_checks() -> void:
+	var floors = load("res://scripts/fx/floor_break.gd")
+	var level = load("res://scripts/levels/level.gd").new()
+	var mats: Array = ["grass", "stone", "hedge", "path"].map(func(n: String) -> Material:
+		return ResourceLoader.load("res://assets/materials/%s.tres" % n, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP))
+	for m: Material in mats:
+		level.parts.append({"xf": Transform3D(), "size": Vector3.ONE, "mat": m})
+	var cold: bool = mats.all(func(m) -> bool: return m.albedo_texture.get_image() == null)
+	floors.learn(level)
+	var none_kept: bool = not mats.any(func(m) -> bool: return floors._tones.has(m))
+	for i in 600:
+		if mats.all(func(m) -> bool: return m.albedo_texture.get_image() != null):
+			break
+		OS.delay_msec(5)   # (the noise is made in real time)
+		await process_frame
+	await process_frame
+	# (mini_color: the picture's average, written in the file for the small city)
+	var off: Array = mats.map(func(m) -> float:
+		var tone: Color = floors._tones.get(m, Color.WHITE)
+		var want: Color = m.get_meta("mini_color")
+		return maxf(maxf(absf(tone.r - want.r), absf(tone.g - want.g)), absf(tone.b - want.b)))
+	_check("slam: grass, stone and hedge read cold aren't taken for white: their colour is learned when their picture is made", cold and none_kept and off.max() < 0.05, [cold, none_kept, off])
+	for m: Material in mats:
+		floors._tones.erase(m)
+	level.free()
 
 
 # ---------------------------------------------------------------- before/after move traces
@@ -685,9 +716,9 @@ func _mt_reset(p, at: Vector3) -> void:
 		Input.action_release(a)
 	await _hitstop_over()
 	var fx = root.get_node("Fx")
-	if fx.get("_slowmo_tween") != null:
-		fx._slowmo_tween.kill()
-	fx._set_slowmo(1.0)
+	if fx.speed._slowmo_tween != null:
+		fx.speed._slowmo_tween.kill()
+	fx.speed._set_slowmo(1.0)
 	p.grapple.release()   # (no rope left over from the last run)
 	p.launch(Vector3.ZERO)
 	p.global_position = Vector3(at.x, 0.05, at.z)

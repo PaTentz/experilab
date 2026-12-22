@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x1"]
 [ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x2"]
-[ext_resource type="Resource" path="res://resources/fx/blade_floor_rubble.tres" id="x3"]
-[ext_resource type="Resource" path="res://resources/fx/blade_floor_sparks.tres" id="x4"]
-[ext_resource type="Resource" path="res://resources/fx/blade_floor_stones.tres" id="x5"]
+[ext_resource type="Resource" path="res://resources/fx/blade/blade_floor_rubble.tres" id="x3"]
+[ext_resource type="Resource" path="res://resources/fx/blade/blade_floor_sparks.tres" id="x4"]
+[ext_resource type="Resource" path="res://resources/fx/blade/blade_floor_stones.tres" id="x5"]
 [ext_resource type="Script" path="res://scripts/enemies/bosses/last_act_def.gd" id="x6"]
 
 [sub_resource type="Resource" id="r1"]

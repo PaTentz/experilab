@@ -5,8 +5,8 @@
 [ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/audio/sound_layer.gd" id="3_layer"]
 [ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/audio/sound_def.gd" id="4_sound"]
 
-[ext_resource type="Resource" path="res://resources/fx/grenade_explosion.tres" id="5_boom"]
-[ext_resource type="Resource" path="res://resources/fx/grenade_air_explosion.tres" id="6_air"]
+[ext_resource type="Resource" path="res://resources/fx/explosions/grenade_explosion.tres" id="5_boom"]
+[ext_resource type="Resource" path="res://resources/fx/explosions/grenade_air_explosion.tres" id="6_air"]
 [ext_resource type="Resource" path="res://resources/fx/hits/grenade.tres" id="own_hits"]
 [ext_resource type="Resource" path="res://resources/fx/hits/grenade_air.tres" id="own_air_hits"]
 

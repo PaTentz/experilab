@@ -11,10 +11,12 @@ extends Node
 ##   - moods: anything can lay a short change over the sky (mood()); events are moods too
 ## Online, the host's sky decides: friends get its seed and its events.
 ##
-## Places without a look keep the main scene's environment. env_for() is the one way a place
-## gets its own copy of the environment (Look's haze uses it too), put back when it leaves.
+## Places without a look keep the main scene's environment. Skies owns that environment: env_for() is the
+## one way a place gets its own copy (Look's haze uses it too), put back when it leaves. The light that
+## casts the shadows is the one in the group "sun" (scenes/main.tscn).
 
 signal event_started(what: String)
+signal changed   ## another sky is up, or it was switched on or off (Look's haze takes its colour from it)
 
 const SHADER := preload("res://assets/shaders/sky.gdshader")
 
@@ -60,13 +62,22 @@ const EVENTS := {
 @export_range(0.0, 1.0) var low_health_drain := 0.6   ## how much colour it loses at the very end
 @export_group("")
 
+var lab_section := "Sky"        ## its section in the Lab (F1)
+var lab_tab := "World"          ## the Lab tab that section sits in
+
 var look: SkyLook               ## the sky up now (null: none - the main scene's own)
-var visit_seed := 0                   ## this visit's seed (online: the host's)
+var fight: SkyFight             ## the sky in a fight (phases, the kill, cleared, low health)
+var visit_seed := 0             ## this visit's seed (online: the host's)
 var event := ""                 ## the rare event on now ("": none)
 var event_count := 0            ## events started since the game began (online: how friends know a new one began)
+
+# What draws it.
 var _mat: ShaderMaterial
 var _sky: Sky
 var _noise: NoiseTexture2D
+var _hand: OmniLight3D          ## the hand light (on the camera, lighting the view layer only)
+
+# The place it's on.
 var _env: Environment           ## the place's environment copy (env_for)
 var _env_node: WorldEnvironment
 var _env_was: Environment
@@ -74,21 +85,25 @@ var _env_owner: Node
 var _level: Node
 var _sun: DirectionalLight3D
 var _sun_was := {}
+
+# How it lives.
 var _from := {}                 ## the values being faded from (the last world's)
 var _cur := {}                  ## the values on screen now
 var _fade := 1.0
+var _released_at := -100000     ## (msec) when the last sky went: a new one soon after fades from it
 var _age := 0.0                 ## seconds this sky has been up
-var _clock := 0.0
+var _clock := 0.0               ## how far its veins have drifted
 var _moods: Array = []          ## {name, set, mul, t, fade, time}
 var _next_event := 0.0
 var _flash := 0.0
+var _flash_in := -1.0           ## a flare's flash comes in this many seconds (-1: none)
 var _strike_in := 0.0
-var _released_at := -100000   ## (msec) when the last sky went: a new one soon after fades from it
 var _host_sync := []            ## (joined online) the host's [seed, event, event_count] last heard
-var _hand: OmniLight3D           ## the hand light (on the camera, lighting the view layer only)
-var fight: SkyFight              ## the sky in a fight (phases, the kill, cleared, low health)
-var _flash_in := -1.0            ## a flare's flash comes in this many seconds (-1: none)
-var _window_knobs := []          ## the knobs the door windows were last drawn with
+var _window_knobs := []         ## the knobs the door windows were last drawn with
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)
 
 
 func _ready() -> void:
@@ -119,12 +134,10 @@ func _ready() -> void:
 ## The place's own copy of the environment (made once per place, put back when it leaves).
 ## Null when there's no WorldEnvironment.
 func env_for(level: Node) -> Environment:
-	if _env_owner == level and is_instance_valid(_env_node) and _env_node.environment == _env:
+	if _env_owner == level and env_now() != null:
 		return _env
-	var we: WorldEnvironment = null
-	for n: Node in level.get_tree().root.find_children("*", "WorldEnvironment", true, false):
-		we = n as WorldEnvironment
-		break
+	var here := level.get_tree().root.find_children("*", "WorldEnvironment", true, false)
+	var we := here[0] as WorldEnvironment if not here.is_empty() else null
 	if we == null or we.environment == null:
 		return null
 	_env_was = we.environment
@@ -136,12 +149,17 @@ func env_for(level: Node) -> Environment:
 	return _env
 
 
+## The copy on the screen now (null: no place has one).
+func env_now() -> Environment:
+	return _env if is_instance_valid(_env_node) and _env_node.environment == _env else null
+
+
 func _put_back(level: Node) -> void:
 	if _level == level:
 		_release()
 	if _env_owner != level:
 		return
-	if is_instance_valid(_env_node) and _env_node.environment == _env:
+	if env_now() != null:
 		_env_node.environment = _env_was
 	_env = null
 	_env_node = null
@@ -149,11 +167,6 @@ func _put_back(level: Node) -> void:
 
 
 ## This place's sky is `world`'s. Returns false when there's no environment to put it on.
-## The shared noise every sky draws with (the windows into other worlds use it too).
-func noise() -> Texture2D:
-	return _noise
-
-
 func use(level: Node, world: SkyLook) -> bool:
 	var env := env_for(level)
 	if env == null or world == null:
@@ -167,7 +180,7 @@ func use(level: Node, world: SkyLook) -> bool:
 	event = ""
 	visit_seed = int(_host_sync[0]) if _joined() and not _host_sync.is_empty() else randi()
 	_next_event = event_minutes * 60.0 * randf_range(0.5, 1.5)
-	_sun = level.get_tree().root.find_child("Sun", true, false) as DirectionalLight3D
+	_sun = level.get_tree().get_first_node_in_group(&"sun") as DirectionalLight3D
 	if _sun != null and _sun_was.is_empty():
 		_sun_was = {"energy": _sun.light_energy, "color": _sun.light_color, "basis": _sun.global_basis}
 	_place_moon()
@@ -241,24 +254,25 @@ func _release() -> void:
 func _refit() -> void:
 	if _env == null or look == null:
 		return
-	if not enabled:
-		_env.background_mode = _env_was.background_mode
-		_env.sky = _env_was.sky
-		_env.ambient_light_source = _env_was.ambient_light_source
-		_env.ambient_light_color = _env_was.ambient_light_color
-		_env.ambient_light_energy = _env_was.ambient_light_energy
-		_env.reflected_light_source = _env_was.reflected_light_source
-		_env.glow_intensity = _env_was.glow_intensity
-		if _hand != null and is_instance_valid(_hand):
-			_hand.light_energy = 0.0
-		if _sun != null and not _sun_was.is_empty():
-			_sun.light_energy = _sun_was["energy"]
-			_sun.light_color = _sun_was["color"]
-		return
-	_env.background_mode = Environment.BG_SKY
-	_env.sky = _sky
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	if enabled:
+		_env.background_mode = Environment.BG_SKY
+		_env.sky = _sky
+		_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	else:
+		_take_off()
+	changed.emit()
+
+
+# The place's own plain sky and light, as they were.
+func _take_off() -> void:
+	for p: StringName in [&"background_mode", &"sky", &"ambient_light_source", &"ambient_light_color", &"ambient_light_energy", &"reflected_light_source", &"glow_intensity"]:
+		_env.set(p, _env_was.get(p))
+	if _hand != null and is_instance_valid(_hand):
+		_hand.light_energy = 0.0
+	if _sun != null and not _sun_was.is_empty():
+		_sun.light_energy = _sun_was["energy"]
+		_sun.light_color = _sun_was["color"]
 
 
 func active() -> bool:
@@ -270,6 +284,23 @@ func haze_color() -> Color:
 	return _cur.get("haze_color", look.haze_color if look != null else Color.BLACK)
 
 
+## The noise every sky is drawn with (the windows into other worlds use it too).
+func noise() -> Texture2D:
+	return _noise
+
+
+## A sky's `values` with the Lab's strengths and the sky detail on top (the windows into other worlds use it too).
+func as_set(values: Dictionary) -> Dictionary:
+	var v := values.duplicate()
+	v["veins"] *= veins_scale * float(detail == 2)
+	v["aurora"] *= float(detail == 2)
+	v["cloud_sea"] *= float(detail == 2)
+	v["stars"] *= stars_scale * float(detail >= 1)
+	v["skyline"] *= skyline_scale * float(detail >= 1)
+	v["moon"] *= moon_scale
+	return v
+
+
 # ---------------------------------------------------------------- moods and events
 
 ## Lay a change over the sky for a while: `set` puts values in, `mul` scales them (SkyLook's
@@ -277,7 +308,7 @@ func haze_color() -> Color:
 ## end_mood), fades out over `fade_out` (negative: the same as `fade`). The same name again
 ## restarts it.
 func mood(what: String, set_values: Dictionary, mul: Dictionary, time: float, fade := 1.0, fade_out := -1.0) -> void:
-	_moods = _moods.filter(func(m: Dictionary) -> bool: return m["name"] != what)
+	drop_mood(what)
 	_moods.append({"name": what, "set": set_values, "mul": mul, "t": 0.0, "time": time, "fade": maxf(fade, 0.01),
 		"out": maxf(fade if fade_out < 0.0 else fade_out, 0.01)})
 
@@ -287,6 +318,11 @@ func end_mood(what: String) -> void:
 	for m: Dictionary in _moods:
 		if m["name"] == what and float(m["time"]) > float(m["t"]) - float(m["fade"]):
 			m["time"] = maxf(float(m["t"]) - float(m["fade"]), 0.0)
+
+
+## Gone at once, without its fade.
+func drop_mood(what: String) -> void:
+	_moods = _moods.filter(func(m: Dictionary) -> bool: return m["name"] != what)
 
 
 func has_mood(what: String) -> bool:
@@ -374,33 +410,49 @@ func _tick(delta: float) -> void:
 		return
 	var v := look.values()
 	v["pulse"] = 0.0
-	v["drain"] = fight.drain() if fight != null else 0.0   # (low on health: the colour drains)
-	# The tide: minutes long, the moon and the veins swell and calm.
+	v["drain"] = fight.drain()   # (low on health: the colour drains)
+	_swell(v)
+	v = _with_moods(v, delta)
+	_beat_and_flash(v, delta)
+	if _fade < 1.0 and not _from.is_empty():   # (one world turning into the next)
+		_fade = minf(_fade + delta / maxf(fade_time, 0.01), 1.0)
+		v = SkyLook.blend(_from, v, smoothstep(0.0, 1.0, _fade))
+	_cur = v
+	_draw_sky(delta)
+	_light_world()
+
+
+# The tide: minutes long, the moon and the veins swell and calm.
+func _swell(v: Dictionary) -> void:
 	var s := sin(TAU * _age / maxf(look.tide_period, 1.0)) * look.tide_depth * tide
 	v["veins"] *= 1.0 + 0.35 * s
 	v["moon_bright"] *= 1.0 + 0.25 * s
 	v["horizon_glow"] *= 1.0 + 0.15 * s
 	v["speed"] *= 1.0 + 0.5 * s
-	# Moods (events among them).
+
+
+# The moods laid over it (events among them), each as far in as it is now; the ones that are over go.
+func _with_moods(v: Dictionary, delta: float) -> Dictionary:
 	var keep: Array = []
 	for m: Dictionary in _moods:
 		m["t"] = float(m["t"]) + delta
 		var t: float = m["t"]
 		var end := float(m["fade"]) + float(m["time"]) + float(m["out"])
-		var w := clampf(t / float(m["fade"]), 0.0, 1.0) * clampf((end - t) / float(m["out"]), 0.0, 1.0)
 		if t < end:
 			keep.append(m)
-		var target := {}
-		for k: String in m["set"]:
-			target[k] = m["set"][k]
+		var target: Dictionary = (m["set"] as Dictionary).duplicate()
 		for k: String in m["mul"]:
 			if v.has(k):
 				target[k] = v[k] * float(m["mul"][k])
-		v = SkyLook.blend(v, target, w)
+		v = SkyLook.blend(v, target, clampf(t / float(m["fade"]), 0.0, 1.0) * clampf((end - t) / float(m["out"]), 0.0, 1.0))
 	_moods = keep
-	if event != "" and not _moods.any(func(m: Dictionary) -> bool: return m["name"] == "event"):
+	if event != "" and not has_mood("event"):
 		event = ""
-	# The blood moon's heartbeat; lightning's strikes.
+	return v
+
+
+# The blood moon's heartbeat, and every flash: lightning's strikes, a boss's.
+func _beat_and_flash(v: Dictionary, delta: float) -> void:
 	if event == "blood_moon":
 		var beat := fmod(_age, 1.4)
 		v["pulse"] = 0.9 * (exp(-beat * 9.0) + 0.6 * exp(-maxf(beat - 0.25, 0.0) * 9.0) * float(beat > 0.25))
@@ -416,44 +468,25 @@ func _tick(delta: float) -> void:
 			_strike_in = randf_range(0.15, 2.5) if randf() < 0.7 else 0.08
 	v["flash"] = _flash
 	v["ambient_energy"] = float(v["ambient_energy"]) * (1.0 + _flash * 0.8)
-	# One world fading into the next.
-	if _fade < 1.0 and not _from.is_empty():
-		_fade = minf(_fade + delta / maxf(fade_time, 0.01), 1.0)
-		v = SkyLook.blend(_from, v, smoothstep(0.0, 1.0, _fade))
-	_cur = v
-	# The knobs and the detail.
-	v = v.duplicate()
-	v["veins"] *= veins_scale * float(detail == 2)
-	v["aurora"] *= float(detail == 2)
-	v["cloud_sea"] *= float(detail == 2)
-	v["stars"] *= stars_scale * float(detail >= 1)
-	v["skyline"] *= skyline_scale * float(detail >= 1)
-	v["moon"] *= moon_scale
+
+
+func _draw_sky(delta: float) -> void:
+	var v := as_set(_cur)
 	_clock += delta * float(v["speed"]) * speed_scale
-	for k: String in SkyLook.SHADER_KEYS:
-		_mat.set_shader_parameter(k, v[k])
-	for k: String in ["pulse", "flash", "drain"]:
+	for k: String in SkyLook.SHADER_KEYS + ["pulse", "flash", "drain"]:
 		_mat.set_shader_parameter(k, v[k])
 	_mat.set_shader_parameter("clock", _clock)
-	# The world's light.
-	_env.ambient_light_color = v["ambient_color"]
-	_env.ambient_light_energy = float(v["ambient_energy"]) * world_light
-	_env.glow_intensity = v["glow_intensity"]
+
+
+func _light_world() -> void:
+	_env.ambient_light_color = _cur["ambient_color"]
+	_env.ambient_light_energy = float(_cur["ambient_energy"]) * world_light
+	_env.glow_intensity = _cur["glow_intensity"]
 	if _env.fog_enabled:
-		_env.fog_light_color = v["haze_color"]
+		_env.fog_light_color = _cur["haze_color"]
 	if _sun != null and is_instance_valid(_sun):
-		_sun.light_color = v["moon_light_color"]
-		_sun.light_energy = float(v["moon_light_energy"]) * moon_light * (1.0 + _flash * 0.5)
+		_sun.light_color = _cur["moon_light_color"]
+		_sun.light_energy = float(_cur["moon_light_energy"]) * moon_light * (1.0 + _flash * 0.5)
 	if _hand != null and is_instance_valid(_hand):
-		_hand.light_color = (v["moon_light_color"] as Color).lerp(Color.WHITE, 0.5)
+		_hand.light_color = (_cur["moon_light_color"] as Color).lerp(Color.WHITE, 0.5)
 		_hand.light_energy = hand_light
-
-
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
-# ---------------------------------------------------------------- in the Lab (LabKnobs)
-
-var lab_section := "Sky"   ## its section in the Lab (F1)
-var lab_tab := "World"   ## the Lab tab that section sits in

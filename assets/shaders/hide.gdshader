@@ -3,6 +3,7 @@ shader_type spatial;
 // crumpled on the floor. Baked in: UV = where on the skin (metres, x across, y from head to tail);
 // colour r = how far inside its torn edge (0.5 = the edge), g and b = blotches.
 render_mode cull_disabled, specular_schlick_ggx;
+#include "res://assets/shaders/noise2.gdshaderinc"
 
 uniform vec4 skin : source_color = vec4(0.46, 0.33, 0.25, 1.0);
 uniform vec4 old_skin : source_color = vec4(0.17, 0.10, 0.075, 1.0);   // its blotches, its edges
@@ -16,19 +17,6 @@ instance uniform float wrap = 0.0;           // 0 = spread, 1 = folded shut towa
 instance uniform float flop = 0.0;           // 1 = lying crumpled
 
 varying vec3 at;
-
-float hash(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * 0.1031);
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.x + q.y) * q.z);
-}
-
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
 
 vec3 bend(vec3 p, float t) {
 	float side = abs(p.x);

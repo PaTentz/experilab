@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://f4tksaoh4850" path="res://scripts/levels/hazards/hazard.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/hazards/looks/mine.tres" id="hl_look"]
-[ext_resource type="Resource" path="res://resources/fx/mine_explosion.tres" id="own_boom"]
+[ext_resource type="Resource" path="res://resources/fx/explosions/mine_explosion.tres" id="own_boom"]
 
 [node name="Mine" type="Node3D" unique_id=1406993674]
 script = ExtResource("1")

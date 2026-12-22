@@ -335,13 +335,13 @@ func _hasp_checks(player) -> void:
 	kill.from_dir = Vector3(0, 0, -1)
 	f.receive_hit(kill)
 	await _frames(12)
-	var flying: Array = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x))
+	var flying: Array = fx.kills.pieces.filter(func(x) -> bool: return is_instance_valid(x))
 	var middle := 0.0
 	for x in flying:
 		middle += (x.global_position.z - at.z) / maxf(flying.size(), 1.0)
 	var hidden: bool = not f.get_node("Body").visible
 	await _frames(150)
-	var left_over: int = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size()
+	var left_over: int = fx.kills.pieces.filter(func(x) -> bool: return is_instance_valid(x)).size()
 	_check("hasp: killed, it flies apart into its 9 pieces the way your shot went, and they're gone 2.5 s later",
 		flying.size() == 9 and middle < -0.4 and hidden and left_over == 0, [flying.size(), middle, hidden, left_over])
 	await _crowd_free([f])
@@ -360,7 +360,7 @@ func _hasp_checks(player) -> void:
 		f = await _hasp_at(player, at, 2.2)
 		_aim_at(player, at + Vector3.UP * 1.3)
 		f.health.health = 0.05
-		var broke_were: int = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size()
+		var broke_were: int = fx.kills.pieces.filter(func(x) -> bool: return is_instance_valid(x)).size()
 		player.sword.slash()
 		await _until(func() -> bool: return f.health.is_dead, 60)
 		await _until(func() -> bool: return not f.get_node("Body").visible, 60)
@@ -395,7 +395,7 @@ func _hasp_checks(player) -> void:
 		await _frames(50)
 		var fell: bool = bodies.any(func(h: Variant) -> bool: return is_instance_valid(h) and h.linear_velocity.length() > 0.5 or is_instance_valid(h) and absf(h.global_position.y - heights[bodies.find(h)]) > 0.2)
 		cuts[on] = {dead = f.health.is_dead, n = bodies.size(), astray = astray, over = above, faces = faces, fell = fell,
-			burst = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size() - broke_were}
+			burst = fx.kills.pieces.filter(func(x) -> bool: return is_instance_valid(x)).size() - broke_were}
 		if on:
 			await _frames(ceili((dies.cut.stay_time + dies.cut.fade_out) * 60.0) + 30)
 			cuts["left"] = halves.call().size()
@@ -433,11 +433,11 @@ func _hasp_checks(player) -> void:
 		var ended := []
 		if not thrown.is_empty():
 			thrown[0].broke.connect(func(p: Vector3, _out: Vector3) -> void: ended.append(p))
-		var early: int = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size()
+		var early: int = fx.kills.pieces.filter(func(x) -> bool: return is_instance_valid(x)).size()
 		await _until(func() -> bool: return not ended.is_empty(), 1 if thrown.is_empty() else 240)
 		await _frames(2)
 		ways[how] = {dead = f.health.is_dead, flew = thrown.size(), early = early, far = snappedf(ended[0].distance_to(stood), 0.1) if not ended.is_empty() else -1.0,
-			pieces = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size(),
+			pieces = fx.kills.pieces.filter(func(x) -> bool: return is_instance_valid(x)).size(),
 			left = fx.world().get_children().filter(func(c: Node) -> bool: return c.has_signal("broke") and not c.is_queued_for_deletion()).size()}
 		if block != null:
 			block.queue_free()
@@ -694,7 +694,7 @@ func _burnt_kill_checks(player, at: Vector3) -> void:
 	for how: String in ["blast", "bullet", "tick", "off"]:
 		look.enabled = how != "off"
 		var f = await _hasp_at(player, at, 6.0)
-		fx._pieces.clear()
+		fx.kills.pieces.clear()
 		var was: Vector3 = f.global_position
 		var h = load("res://scripts/combat/hit_info.gd").make(99999.0, Vector3(0, 0, -1), "test", 0, PackedStringArray(["bullet"] if how == "bullet" else ["shot", "explosive"]))
 		h.at = was + Vector3(0.3, 0.8, 0.3)
@@ -705,7 +705,7 @@ func _burnt_kill_checks(player, at: Vector3) -> void:
 		await _hitstop_over()
 		await _frames(6)
 		var bodies: Array = burning.call()
-		got[how] = {"dead": f.health.is_dead, "burning": bodies.size(), "pieces": fx._pieces.size()}
+		got[how] = {"dead": f.health.is_dead, "burning": bodies.size(), "pieces": fx.kills.pieces.size()}
 		if how == "blast" and not bodies.is_empty():
 			var b = bodies[0]
 			await _until(func() -> bool: return b.burn > 0.5, 200)

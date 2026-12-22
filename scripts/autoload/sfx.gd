@@ -1,14 +1,18 @@
 extends Node
-## Sound effects, synthesized (retro "sfxr" style: tones + noise with pitch slides and
-## envelopes). Every sound is its own file in resources/sounds/ (a BankSound: layers, or a
-## sound file), listed in resources/sounds/bank.tres; each is built once into an
-## AudioStreamWAV at startup.
-##
-## Gameplay code doesn't call this directly: Sfx listens to the signals the
-## player, gun, melee, bosses (attack_started / cue) and the run already emit,
-## and rebinds after every scene reload. Volumes live in the Lab ("Sound" tab).
+## Autoload "Sfx": every sound but the music. Two ways to play one:
+##   Sfx.play("dash")         one of the game's own sounds, by name: a BankSound file, listed in resources/sounds/bank.tres
+##   Sfx.play_def(def, at)    a SoundDef (a sound set on an enemy, a move, a level piece): a file, layers, or a bank sound's name
+## `at`: where it is in the world (null: right at you). Your body, your hits, the NPCs and the run are heard by
+## themselves: this listens to their signals (_bind). A weapon, the fist and the hook play their own.
+## A sound without a file is made from its SoundLayers (tones and noise, "sfxr" style) once and kept, on other threads:
+## the bank's while the game starts, an enemy's as it appears (warm).
+## Volumes and one volume and pitch per sound are in the Lab's Sound tab.
 
-const RATE := 22050
+const RATE := 22050       ## samples per second of the sounds made here
+const MADE_AT_ONCE := 3   ## the bank's sounds being made at the same time (each up to 25 ms of work)
+const BANK_FILE: SoundBank = preload("res://resources/sounds/bank.tres")   ## every one of the game's own sounds, in the order the Lab shows them
+## A sound's category -> its heading in the Lab. Its volume is the setting CATEGORY_volume (play reads it by that name).
+const CATEGORY_TITLE := {"weapon": "Gun sounds", "player": "Player sounds", "boss": "Enemy and boss sounds", "ui": "UI + run sounds"}
 
 @export var enabled := true    ## game sound on (the Settings sound box turns it off)
 @export_range(0.0, 1.5, 0.01) var master_volume := 1.0:   ## how loud everything is, music included (the whole mix; the Settings volume goes on top). less: quieter overall
@@ -22,24 +26,31 @@ const RATE := 22050
 @export_range(0.0, 1.5, 0.01) var ui_volume := 0.8   ## volume of the countdown beeps, win and lose sounds, and recording marks
 @export var pitch_jitter := 0.06            ## each sound's pitch varies a little at random so repeats don't sound robotic (0 = always the same)
 
-## Every sound, by name (resources/sounds/bank.tres, each sound a BankSound file; edit them in
-## the Inspector). Inside, a recipe is [category, min seconds between plays, layers...]; a
-## layer: w (sine/square/saw/tri/noise), f0 -> f1 Hz (exponential slide), dur, vol, a (attack),
-## d (delay), vib (Hz), vd (vibrato depth), lp (noise smoothing 0..1): SoundLayer.to_recipe().
-const BANK_FILE: SoundBank = preload("res://resources/sounds/bank.tres")
-var bank := {}   ## name -> BankSound, in the bank's order
+var lab_section := "Sound"   ## its section in the Lab (F1)
+var lab_tab := "Sound"       ## the Lab tab that section sits in
 
-var _streams := {}
-var _pending: Array = []
-var _last_play := {}
+var bank := {}               ## name -> BankSound, in the bank's order
+var _sound_vol := {}         ## a sound's own volume (0 = muted), shown in the Lab under its category
+var _sound_pitch := {}       ## a sound's own pitch
+var _last_play := {}         ## a sound -> when it last played (BankSound.min_gap)
 var _pool2d: Array[AudioStreamPlayer] = []
 var _pool3d: Array[AudioStreamPlayer3D] = []
-var _bound_player: Node
-var _bound_run: Node
-var _sound_vol := {}     ## per-sound volume (0 = muted), shown in the Lab under each category
-var _sound_pitch := {}   ## per-sound pitch
-var _def_streams := {}   ## SoundDef instance id -> its synthesized recipe (fight kit sounds)
-var _built := {}         ## a recipe -> its sound: the same one loaded again (a fight tried again, another place) is not built again
+var _bound_player: Node      ## the player being listened to (a new one after every load)
+
+# The sounds made here. A recipe is [category, min seconds between plays, layers...] (SoundLayer.to_recipe).
+var _streams := {}           ## a bank sound's name -> its stream
+var _def_streams := {}       ## SoundDef instance id -> its stream
+var _built := {}             ## a recipe -> its stream: the same one loaded again (a fight tried again, another place) is not made again
+var _making := {}            ## a recipe -> [its task, [the stream, once made]]: being made on another thread
+var _to_make: Array = []     ## the bank's sounds still to begin with
+var _bank_making := {}       ## a bank sound's name -> its recipe: being made now
+
+
+func _init() -> void:
+	for s: BankSound in BANK_FILE.sounds:
+		if s != null and s.id != "":
+			bank[s.id] = s
+	add_to_group(LabKnobs.GROUP)
 
 
 func _ready() -> void:
@@ -55,17 +66,18 @@ func _ready() -> void:
 		p3.panning_strength = 1.0
 		add_child(p3)
 		_pool3d.append(p3)
-	_pending = bank.keys()
+	_to_make = bank.keys()
 
 
 func _process(_delta: float) -> void:
-	# Build a few sounds per frame so startup doesn't hitch.
-	var budget := Time.get_ticks_usec() + 3000
-	while not _pending.is_empty() and Time.get_ticks_usec() < budget:
-		var n: String = _pending.pop_back()
-		if not _streams.has(n):
-			_streams[n] = _stream_of(bank[n])
+	_make_bank()
 	_bind()
+
+
+func _exit_tree() -> void:
+	for spec: Array in _making:
+		WorkerThreadPool.wait_for_task_completion(_making[spec][0])
+	_making.clear()
 
 
 # ---------------------------------------------------------------- play
@@ -83,28 +95,10 @@ func play(sound: String, at: Variant = null, gain := 1.0, pitch := 1.0) -> void:
 	_last_play[sound] = now
 	if not _streams.has(sound):
 		_streams[sound] = _stream_of(bs)
-	var vol := volume * gain * float(get(bs.category + "_volume")) * float(_sound_vol.get(sound, 1.0))
-	if vol <= 0.001:
-		return
-	var db := linear_to_db(vol)
-	var ps := pitch * float(_sound_pitch.get(sound, 1.0)) * (1.0 + randf_range(-pitch_jitter, pitch_jitter))
-	if at is Vector3 and get_viewport().get_camera_3d() != null:
-		var p3 := _free3d()
-		p3.stream = _streams[sound]
-		p3.volume_db = db
-		p3.pitch_scale = ps
-		p3.global_position = at
-		p3.play()
-	else:
-		var p := _free2d()
-		p.stream = _streams[sound]
-		p.volume_db = db
-		p.pitch_scale = ps
-		p.play()
+	_start(_streams[sound], at, volume * gain * float(get(bs.category + "_volume")) * float(_sound_vol.get(sound, 1.0)), pitch * float(_sound_pitch.get(sound, 1.0)))
 
 
-## Play a SoundDef (fight kit data: a file, a recipe of layers, or one of the bank's sounds by name), as
-## a boss sound. A recipe is synthesized once and kept.
+## Play a SoundDef (a file, layers, or one of the bank's sounds by name), as an enemy's sound.
 func play_def(d: SoundDef, at: Variant = null, gain := 1.0, pitch := 1.0) -> void:
 	if d == null or not d.is_set():
 		return
@@ -119,23 +113,47 @@ func play_def(d: SoundDef, at: Variant = null, gain := 1.0, pitch := 1.0) -> voi
 		if not _def_streams.has(key):
 			_def_streams[key] = _built_from(_spec_of(d))
 		stream = _def_streams[key]
-	var vol := volume * gain * d.volume * boss_volume
+	_start(stream, at, volume * gain * d.volume * boss_volume, pitch * d.pitch)
+
+
+## A weapon's shot sounds (yours: `at` null; a friend's: where they are).
+func play_shot(d: WeaponDef, charge: float, at: Variant = null) -> void:
+	if d == null:
+		return
+	for i in d.shot_sounds.size():
+		if i == 0 and d.sound_by_charge:
+			play(d.shot_sounds[i], at, lerpf(0.55, 1.0, charge), lerpf(1.3, 1.0, charge))
+		else:
+			play(d.shot_sounds[i], at)
+
+
+## Cut a sound that's still playing (the rail hum when you let go or it's cancelled).
+func stop(sound: String) -> void:
+	if not _streams.has(sound):
+		return
+	for p in _pool2d:
+		if p.playing and p.stream == _streams[sound]:
+			p.stop()
+
+
+# At a spot in the world, or right at you.
+func _start(stream: AudioStream, at: Variant, vol: float, pitch: float) -> void:
 	if vol <= 0.001:
 		return
-	var ps := pitch * d.pitch * (1.0 + randf_range(-pitch_jitter, pitch_jitter))
+	pitch *= 1.0 + randf_range(-pitch_jitter, pitch_jitter)
 	if at is Vector3 and get_viewport().get_camera_3d() != null:
-		var p3 := _free3d()
-		p3.stream = stream
-		p3.volume_db = linear_to_db(vol)
-		p3.pitch_scale = ps
-		p3.global_position = at
-		p3.play()
+		var there := _free3d()
+		there.stream = stream
+		there.volume_db = linear_to_db(vol)
+		there.pitch_scale = pitch
+		there.global_position = at
+		there.play()
 	else:
-		var p := _free2d()
-		p.stream = stream
-		p.volume_db = linear_to_db(vol)
-		p.pitch_scale = ps
-		p.play()
+		var here := _free2d()
+		here.stream = stream
+		here.volume_db = linear_to_db(vol)
+		here.pitch_scale = pitch
+		here.play()
 
 
 func _free2d() -> AudioStreamPlayer:
@@ -154,7 +172,6 @@ func _free3d() -> AudioStreamPlayer3D:
 
 # ---------------------------------------------------------------- lab: one volume + pitch per sound
 
-const CATEGORY_TITLE := {"weapon": "Gun sounds", "player": "Player sounds", "boss": "Enemy and boss sounds", "ui": "UI + run sounds"}
 ## Lab groups in order: [title, [sound, ...]].
 func sound_groups() -> Array:
 	var out := []
@@ -199,7 +216,6 @@ func _set(property: StringName, value: Variant) -> bool:
 	return false
 
 
-## The Lab puts a play button on these rows.
 ## What a per-sound knob does, for the Lab's description line.
 func lab_knob_doc(prop: String) -> String:
 	var snd := lab_preview_sound(prop)
@@ -211,6 +227,7 @@ func lab_knob_doc(prop: String) -> String:
 	return "pitch of the \"%s\" sound (1 = normal, higher = higher and shorter); press ▶ to hear it" % nice
 
 
+## The sound a per-sound knob is for ("": it isn't one). The Lab puts a play button on these rows.
 func lab_preview_sound(prop: String) -> String:
 	for suf: String in ["_vol", "_pitch"]:
 		if prop.ends_with(suf) and bank.has(prop.trim_suffix(suf)):
@@ -218,36 +235,26 @@ func lab_preview_sound(prop: String) -> String:
 	return ""
 
 
-# ---------------------------------------------------------------- synth
+# ---------------------------------------------------------------- making them
 
-## A sound's stream: its file, else its layers synthesized.
-func _stream_of(s: BankSound) -> AudioStream:
-	return s.file if s.file != null else _build(s.recipe())
-
-
-static func _spec_of(d: SoundDef) -> Array:
-	var spec: Array = ["boss", 0.0]
-	for l in d.layers:
-		if l != null:
-			spec.append(l.to_recipe())
-	return spec
-
-
-# A recipe's sound: the one already built, or built now.
-func _built_from(spec: Array) -> AudioStream:
-	if _making.has(spec):   # (begun ahead: at worst its last bit is waited for)
-		WorkerThreadPool.wait_for_task_completion(_making[spec][0])
-		_built[spec] = _making[spec][1][0]
-		_making.erase(spec)
-	elif not _built.has(spec):
-		_built[spec] = _build(spec)
-	return _built[spec]
+# The bank's, a few at a time while the game starts. One that's played before its turn is made then.
+func _make_bank() -> void:
+	for sound: String in _bank_making.keys():
+		var spec: Array = _bank_making[sound]
+		if not _making.has(spec) or WorkerThreadPool.is_task_completed(_making[spec][0]):
+			_streams[sound] = _built_from(spec)
+			_bank_making.erase(sound)
+	while _bank_making.size() < MADE_AT_ONCE and not _to_make.is_empty():
+		var next: String = _to_make.pop_back()
+		var bs: BankSound = bank[next]
+		if bs.file != null:
+			_streams[next] = bs.file
+		elif not _streams.has(next):
+			_bank_making[next] = bs.recipe()
+			_make(_bank_making[next])
 
 
-var _making := {}   ## a recipe -> [its task, [the sound, once made]]: being built ahead (warm)
-
-
-## Everything `o` can sound like starts being built now, on other threads (building one takes up to 25 ms:
+## Everything `o` can sound like starts being made now, on other threads (making one takes up to 25 ms:
 ## a hitch when it was done as it first played). `o`: a SoundDef, or anything that holds some.
 func warm(o: Object, deep := 3, seen := {}) -> void:
 	if o == null or seen.has(o):
@@ -255,13 +262,8 @@ func warm(o: Object, deep := 3, seen := {}) -> void:
 	seen[o] = true
 	if o is SoundDef:
 		var d := o as SoundDef
-		if d.file != null or d.layers.is_empty():
-			return
-		var spec := _spec_of(d)
-		if _built.has(spec) or _making.has(spec):
-			return
-		var made := [null]
-		_making[spec] = [WorkerThreadPool.add_task(func() -> void: made[0] = _build(spec)), made]
+		if d.file == null and not d.layers.is_empty():
+			_make(_spec_of(d))
 		return
 	if deep <= 0:
 		return
@@ -274,10 +276,35 @@ func warm(o: Object, deep := 3, seen := {}) -> void:
 				warm(x, deep - 1, seen)
 
 
-func _exit_tree() -> void:
-	for spec: Array in _making:
+# Begins a recipe on another thread (unless it's made, or begun).
+func _make(spec: Array) -> void:
+	if _built.has(spec) or _making.has(spec):
+		return
+	var made := [null]
+	_making[spec] = [WorkerThreadPool.add_task(func() -> void: made[0] = _build(spec)), made]
+
+
+# A recipe's sound: the one already made, or made now.
+func _built_from(spec: Array) -> AudioStream:
+	if _making.has(spec):   # (begun ahead: at worst its last bit is waited for)
 		WorkerThreadPool.wait_for_task_completion(_making[spec][0])
-	_making.clear()
+		_built[spec] = _making[spec][1][0]
+		_making.erase(spec)
+	elif not _built.has(spec):
+		_built[spec] = _build(spec)
+	return _built[spec]
+
+
+func _stream_of(s: BankSound) -> AudioStream:
+	return s.file if s.file != null else _built_from(s.recipe())
+
+
+static func _spec_of(d: SoundDef) -> Array:
+	var spec: Array = ["boss", 0.0]
+	for l in d.layers:
+		if l != null:
+			spec.append(l.to_recipe())
+	return spec
 
 
 func _build(spec: Array) -> AudioStreamWAV:
@@ -348,7 +375,7 @@ func _mix_layer(buf: PackedFloat32Array, l: Dictionary) -> void:
 
 # ---------------------------------------------------------------- listening
 
-## (Re)connect to the scene's player / boss / run after every load.
+# To the scene's player, NPCs and run, after every load.
 func _bind() -> void:
 	if is_instance_valid(_bound_player):
 		return
@@ -375,7 +402,6 @@ func _bind() -> void:
 		if n.has_signal("cue"):
 			n.cue.connect(func(c: StringName) -> void: play(String(c), (n as Node3D).global_position))
 	var run := get_tree().get_first_node_in_group("run") as Run
-	_bound_run = run
 	if run != null:
 		run.countdown_tick.connect(func(n: int) -> void: play("go" if n <= 0 else "beep"))
 		run.state_changed.connect(func(s: int) -> void:
@@ -383,27 +409,6 @@ func _bind() -> void:
 				play("win")
 			elif s == Run.State.LOST:
 				play("lose"))
-
-
-
-## A weapon's shot sounds (yours: `at` null; a friend's: where they are).
-func play_shot(d: WeaponDef, charge: float, at: Variant = null) -> void:
-	if d == null:
-		return
-	for i in d.shot_sounds.size():
-		if i == 0 and d.sound_by_charge:
-			play(d.shot_sounds[i], at, lerpf(0.55, 1.0, charge), lerpf(1.3, 1.0, charge))
-		else:
-			play(d.shot_sounds[i], at)
-
-
-## Cut a sound that's still playing (the rail hum when you let go or it's cancelled).
-func stop(sound: String) -> void:
-	if not _streams.has(sound):
-		return
-	for p in _pool2d:
-		if p.playing and p.stream == _streams[sound]:
-			p.stop()
 
 
 func _on_hit(r: HitResult) -> void:
@@ -415,16 +420,3 @@ func _on_hit(r: HitResult) -> void:
 		play("crit")
 	else:
 		play("hit")
-
-
-func _init() -> void:
-	for s: BankSound in BANK_FILE.sounds:
-		if s != null and s.id != "":
-			bank[s.id] = s
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
-# ---------------------------------------------------------------- in the Lab (LabKnobs)
-
-var lab_section := "Sound"   ## its section in the Lab (F1)
-var lab_tab := "Sound"   ## the Lab tab that section sits in

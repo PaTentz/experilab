@@ -311,6 +311,15 @@ func _music_checks() -> void:
 		and mu.track.loop_mode == AudioStreamWAV.LOOP_FORWARD and mu.track.loop_begin == 0 and mu.track.get_length() > 120.0
 		and absf(mu.track.loop_end - mu.track.get_length() * mu.track.mix_rate) < 2.0
 		and root.get_node("Lab")._sections.has("Music"), [mu._bound, mu.track.loop_mode, mu.track.get_length()])
+	var others := {}   # (any other track someone sets on a boss or a music zone)
+	var mp3 := AudioStreamMP3.new()
+	var silence := PackedByteArray([0xFF, 0xFB, 0x90, 0x00])   # (one frame of nothing, 417 bytes: an empty one can't be copied)
+	silence.resize(417)
+	mp3.data = silence + silence + silence + silence
+	for kind: AudioStream in [AudioStreamOggVorbis.new(), mp3]:
+		others[kind.get_class()] = [mu._looped(kind).loop, kind.loop]
+	_check("music: an .ogg and an .mp3 loop too, on a copy (the file itself stays as it is)",
+		others == {"AudioStreamOggVorbis": [true, false], "AudioStreamMP3": [true, false]}, others)
 	# Appearing: silent first (an old track fades out), then the track from the top, fading in.
 	mu.level = 0.8
 	mu.want = 1.0
@@ -402,6 +411,11 @@ func _sound_lab_checks() -> void:
 	_check("sounds: each its own file in the bank (unique names, layers or a file, each builds, each has its Lab rows); a file wins over the layers",
 		bank_bad.is_empty() and sfx.bank.size() == bank_files.size() and bank_files.size() >= 100 and sfx._stream_of(with_file) == with_file.file,
 		[bank_bad.slice(0, 4), sfx.bank.size(), bank_files.size()])
+	# All of them are made ahead, on other threads: there before anything plays them, the same as made on the spot.
+	await _until(func() -> bool: return sfx._to_make.is_empty() and sfx._bank_making.is_empty(), 600)
+	var not_ready: Array = sfx.bank.keys().filter(func(id: String) -> bool: return not sfx._streams.has(id))
+	_check("sounds: the whole bank is made while the game starts, the same as made on the spot",
+		not_ready.is_empty() and sfx._streams["beep"].data == sfx._build(sfx.bank["beep"].recipe()).data and sfx._streams["beep"].data.size() > 100, not_ready.slice(0, 4))
 	# The hand cannon and the AR have their own shots, with a boom or thump and a tail that rings on.
 	var secs := func(id: String) -> float: return float((sfx._stream_of(sfx.bank[id]) as AudioStreamWAV).data.size() / 2) / float(sfx.RATE)
 	var pistol_def = load("res://resources/weapons/pistol_def.tres")
@@ -1418,20 +1432,20 @@ func _number_checks() -> void:
 	fx.damage_number(cam.global_position + fwd * 80.0, 20.0, false)
 	await process_frame
 	await process_frame
-	var near: Label = fx._numbers[0]["label"]
-	var far: Label = fx._numbers[1]["label"]
+	var near: Label = fx.numbers.shown[0].label
+	var far: Label = fx.numbers.shown[1].label
 	var centre: Vector2 = root.get_viewport().get_visible_rect().size * 0.5
 	var far_mid: Vector2 = far.position + far.size * 0.5
-	var tall: float = fx.number_size * fx._px() * 0.8
+	var tall: float = fx.number_size * fx.numbers.px() * 0.8
 	_check("damage numbers: far hit as big as a near one, over the hit", far.visible and near.visible
-		and far.size.y >= tall and absf(far.size.y - near.size.y) < 1.0 and far_mid.distance_to(centre) < 90.0 * fx._px(),
+		and far.size.y >= tall and absf(far.size.y - near.size.y) < 1.0 and far_mid.distance_to(centre) < 90.0 * fx.numbers.px(),
 		"near %.0f far %.0f px, far %.0f px from aim" % [near.size.y, far.size.y, far_mid.distance_to(centre)])
 	fx.damage_numbers = false
 	fx.damage_number(cam.global_position + fwd * 10.0, 5.0, true)
-	var off_ok: bool = fx._numbers.size() == 2
+	var off_ok: bool = fx.numbers.shown.size() == 2
 	fx.damage_numbers = true
 	await create_timer(fx.number_time + 0.1).timeout
-	_check("damage numbers: off switch, gone after their time", off_ok and fx._numbers.is_empty() and fx._num_layer.get_child_count() == 0)
+	_check("damage numbers: off switch, gone after their time", off_ok and fx.numbers.shown.is_empty() and fx.numbers.get_child_count() == 0)
 	fx.clear()
 	# The whole damage in one number: a blast's pellets landing together on a target (some to the
 	# body, some to the head) show ONE number, the health it really lost, critical (head hits in).
@@ -1451,10 +1465,10 @@ func _number_checks() -> void:
 		crits += 1 if tg.take_hit(4.0, at).crit else 0
 	CB.now.head_mult = was_mult
 	var lost: float = hp0 - tg.health.health
-	var shown: Array = fx._numbers.map(func(n: Dictionary) -> String: return (n["label"] as Label).text)
-	var orange: bool = not fx._numbers.is_empty() and (fx._numbers[0]["label"] as Label).label_settings.font_color.is_equal_approx(Color(1.0, 0.4, 0.15))
+	var shown: Array = fx.numbers.shown.map(func(n) -> String: return n.label.text)
+	var orange: bool = not fx.numbers.shown.is_empty() and fx.numbers.shown[0].label.label_settings.font_color.is_equal_approx(Color(1.0, 0.4, 0.15))
 	_check("damage numbers: pellets landing together (head and body) show one number, the whole damage, critical",
-		crits == 2 and is_equal_approx(lost, 28.0) and shown == ["28!"] and orange and fx._numbers[0]["crit"], [crits, lost, shown, orange])
+		crits == 2 and is_equal_approx(lost, 28.0) and shown == ["28!"] and orange and fx.numbers.shown[0].crit, [crits, lost, shown, orange])
 	tg.queue_free()
 	fx.clear()
 
@@ -1986,12 +2000,18 @@ func _compile_checks() -> void:
 				for m: RegExMatch in wipe_rx.search_all(FileAccess.get_file_as_string(dir + "/" + f)):
 					wiped.append(f + ": " + m.get_string().left(60))
 	_check("tidy: no exported packed array starts as [] (the editor would wipe its saved values)", wiped.is_empty(), wiped)
-	var skies_with := {}
-	for sky: String in ["drift", "furnace", "hollow_city", "wrong_place"]:
-		skies_with[sky] = Array(load("res://resources/skies/%s.tres" % sky).events)
+	# Every sky's rare events are real ones (a wrong name would only show minutes into a visit), and the editor offers just those.
 	var known: Dictionary = root.get_node("Skies").EVENTS
-	_check("skies: the four worlds with rare sky events still have them, every name a real one",
-		skies_with.values().all(func(e: Array) -> bool: return not e.is_empty() and e.all(func(x: String) -> bool: return known.has(x))), skies_with)
+	var skies_with := {}
+	var offered: Array = []
+	for file: String in ResourceLoader.list_directory("res://resources/skies"):
+		var sky: Resource = load("res://resources/skies/" + file)
+		if not sky.events.is_empty():
+			skies_with[file.get_basename()] = Array(sky.events)
+		offered = sky.get_property_list().filter(func(p: Dictionary) -> bool: return p["name"] == "events").map(func(p: Dictionary) -> String: return p["hint_string"])
+	_check("skies: the worlds with rare sky events still have them, every name a real one, all of them on offer in the editor",
+		skies_with.has_all(["drift", "furnace", "hollow_city", "wrong_place"]) and skies_with.values().all(func(e: Array) -> bool: return known.has_all(e))
+		and offered.size() == 1 and offered[0].ends_with(":" + ",".join(known.keys())), [skies_with, offered])
 
 
 func _save_file_checks() -> void:

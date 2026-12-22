@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BurstLook" format=3]
 
-[ext_resource type="Script" path="res://scripts/fx/burst_look.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/fx/spark_look.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/fx/looks/burst_look.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/fx/looks/spark_look.gd" id="2"]
 
 [sub_resource type="Resource" id="sparks"]
 script = ExtResource("2")

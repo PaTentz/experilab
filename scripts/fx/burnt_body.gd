@@ -90,22 +90,26 @@ func _exit_tree() -> void:
 		_flakes.queue_free()
 
 
-# Points spread over its skin, each face by its size.
+# Points spread over its skin, each face by its size. (Its meshes were read from the graphics card as it came
+# into the fight: BodyCutter.warm. Read now, it would stutter.)
 func _find_spots(parts: Array[MeshInstance3D]) -> void:
 	var tri := PackedVector3Array()
 	var sum := PackedFloat32Array()
 	var all := 0.0
 	for m in parts:
-		var faces := _faces(m.mesh)
-		for i in range(0, faces.size() - 2, 3):
-			var a := m.transform * faces[i]
-			var b := m.transform * faces[i + 1]
-			var c := m.transform * faces[i + 2]
-			all += (b - a).cross(c - a).length()
-			tri.append(a)
-			tri.append(b)
-			tri.append(c)
-			sum.append(all)
+		for surface: Dictionary in BodyCutter.points_of(m.mesh):
+			var v: PackedVector3Array = m.transform * (surface["v"] as PackedVector3Array)
+			var idx: PackedInt32Array = surface["idx"]
+			var every := maxi(int(idx.size() / 1200.0), 1) if m.mesh.has_meta(&"rough") else 1   # (a sculpted one has too many faces: some of them)
+			for i in range(0, idx.size() - 2, 3 * every):
+				var a := v[idx[i]]
+				var b := v[idx[i + 1]]
+				var c := v[idx[i + 2]]
+				all += (b - a).cross(c - a).length()
+				tri.append(a)
+				tri.append(b)
+				tri.append(c)
+				sum.append(all)
 	if all <= 0.0:
 		return
 	for i in maxi(SPOTS, _look.flakes):
@@ -113,21 +117,6 @@ func _find_spots(parts: Array[MeshInstance3D]) -> void:
 		var u := sqrt(randf())
 		var v := randf()
 		_spots.append(tri[j] * (1.0 - u) + tri[j + 1] * u * (1.0 - v) + tri[j + 2] * u * v)
-
-
-# The faces of a mesh, three corners each (a sculpted one has too many: some, from its rougher skin).
-static func _faces(mesh: Mesh) -> PackedVector3Array:
-	if not mesh.has_meta(&"rough"):
-		return mesh.get_faces()
-	var p: Dictionary = BodyCutter.points_of(mesh)[0]
-	var v: PackedVector3Array = p["v"]
-	var out := PackedVector3Array()
-	var idx: PackedInt32Array = p["idx"]
-	for t in range(0, idx.size() - 2, 3 * maxi(idx.size() / 1200, 1)):
-		out.append(v[idx[t]])
-		out.append(v[idx[t + 1]])
-		out.append(v[idx[t + 2]])
-	return out
 
 
 # Where it catches fire: nearest to the blast, then each time the spot farthest from all the others (its ends).

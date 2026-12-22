@@ -91,8 +91,6 @@ func _ready() -> void:
 	if body != null:
 		for m in body.find_children("*", "MeshInstance3D", true, false):
 			_meshes.append(m as MeshInstance3D)
-			if (m as MeshInstance3D).mesh != null:   # (read from the graphics card once, now: an 8 ms stutter when it first burns away)
-				(m as MeshInstance3D).mesh.get_faces()
 	_glow_mat = _flash_mat.duplicate() as StandardMaterial3D
 	_glow_mat.albedo_color = Color(broken_glow, 0.0)
 	_burn_mat = _flash_mat.duplicate() as StandardMaterial3D

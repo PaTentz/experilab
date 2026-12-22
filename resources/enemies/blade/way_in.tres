@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x1"]
 [ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x2"]
-[ext_resource type="Resource" path="res://resources/fx/blade_floor_sparks.tres" id="x3"]
-[ext_resource type="Resource" path="res://resources/fx/blade_wall_burst.tres" id="x4"]
+[ext_resource type="Resource" path="res://resources/fx/blade/blade_floor_sparks.tres" id="x3"]
+[ext_resource type="Resource" path="res://resources/fx/blade/blade_wall_burst.tres" id="x4"]
 [ext_resource type="Script" path="res://scripts/enemies/bosses/way_in_def.gd" id="x5"]
 
 [sub_resource type="Resource" id="r1"]

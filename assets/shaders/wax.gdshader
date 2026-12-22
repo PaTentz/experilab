@@ -2,6 +2,7 @@ shader_type spatial;
 // Old candle wax grown over somebody and over what they wore (the VOW: the groom, the bride). Baked into the mesh as in
 // flesh.gdshader: UV = round a shape and along it (metres); colour = bone, light that reaches it, linen (0.45), cloth.
 render_mode cull_disabled, specular_schlick_ggx;
+#include "res://assets/shaders/noise3.gdshaderinc"
 
 group_uniforms Wax;
 uniform vec4 wax : source_color = vec4(0.62, 0.55, 0.42, 1.0);
@@ -25,14 +26,6 @@ instance uniform float shift = 0.0;
 instance uniform float lit = 0.0;                                     // light from inside it (the open one: AttackColors does its own)
 
 varying vec3 at;
-
-float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-float noise3(vec3 p) {
-	vec3 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
 
 void vertex() {
 	at = VERTEX;

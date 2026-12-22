@@ -636,7 +636,7 @@ func _deepmouth_checks(player) -> void:
 	# An effect with its flash at 0 has none at all (it used to be a white ball).
 	var Fx2 = root.get_node("Fx")
 	var flash = load("res://resources/enemies/deepmouth/bite_burst.tres").duplicate(true)
-	var balls := func() -> int: return Fx2._root.get_children().filter(func(n) -> bool: return n is MeshInstance3D and n.mesh == Fx2._sphere_mesh and n.global_position.distance_to(at + Vector3.UP * 60) < 1.0).size()
+	var balls := func() -> int: return Fx2.world().get_children().filter(func(n) -> bool: return n is MeshInstance3D and n.mesh == Fx2.stage.ball and n.global_position.distance_to(at + Vector3.UP * 60) < 1.0).size()
 	Fx2.kill_burst(at + Vector3.UP * 60, Color.WHITE, flash)
 	var none: int = balls.call()
 	flash.flash_size = 1.0

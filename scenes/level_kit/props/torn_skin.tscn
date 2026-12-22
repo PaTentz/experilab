@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/levels/props/torn_skin.gd" id="1"]
 [ext_resource type="Material" path="res://assets/materials/torn_skin.tres" id="2"]
 [ext_resource type="Resource" path="res://resources/sounds/torn_skin_sound.tres" id="3"]
-[ext_resource type="Resource" path="res://resources/fx/torn_skin_blood.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/fx/level/torn_skin_blood.tres" id="4"]
 
 [node name="TornSkin" type="Node3D"]
 script = ExtResource("1")

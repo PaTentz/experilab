@@ -529,6 +529,15 @@ func _vertigo_fog_checks() -> void:
 	_check("vertigo fog: Lab knobs change it live; switch off clears it, back on returns (described)",
 		is_equal_approx(thick, 0.012) and off and env.fog_enabled and is_equal_approx(env.fog_density, look.fog_density) \
 		and lab.knob_doc("Look", "fog") != "" and lab.knob_doc("Look", "fog_low") != "", [thick, off])
+	# Its colour goes with the sky (it kept the sky's when that was switched off, until a fog setting moved).
+	var skies = root.get_node("Skies")
+	var with_sky: Array = [env.fog_light_color, skies.haze_color()]
+	lab.set_value("Sky", "enabled", false)
+	var no_sky: Color = env.fog_light_color
+	lab.set_value("Sky", "enabled", null)
+	_check("vertigo fog: the haze has the sky's colour, its own with the sky switched off, and the sky's again when it's back on",
+		skies.active() and with_sky[0].is_equal_approx(with_sky[1]) and no_sky.is_equal_approx(look.fog_color) and not no_sky.is_equal_approx(with_sky[0]) \
+		and env.fog_light_color.is_equal_approx(with_sky[0]), [with_sky, no_sky, env.fog_light_color])
 
 
 ## VERTIGO's districts: the foundry's lava (burns, islands safe, never more

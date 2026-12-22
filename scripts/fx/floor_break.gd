@@ -12,7 +12,8 @@ const DEEP := 0.8   ## metres up and down it reaches (over a small step, not up 
 
 var reach := 0.0   ## how far from its middle it goes, in metres
 
-static var _tones := {}   ## a material -> its colour
+static var _tones := {}   ## a material -> its colour (kept, restarts too: reading it off its picture takes a moment)
+static var _lump: ArrayMesh
 
 
 static func make(look: FloorBreakLook, radius: float, hot: Color) -> FloorBreak:
@@ -46,6 +47,28 @@ func go(look: FloorBreakLook) -> void:
 	tw.tween_callback(queue_free)
 
 
+## The colours of everything `level` is built of, worked out now (Level, as it's built): not in the fight, as it first breaks.
+static func learn(level: Level) -> void:
+	var mats := {}   # (each once: hundreds of parts share a few)
+	for p: Dictionary in level.parts:
+		mats[p["mat"]] = true
+	for mat: Material in mats:
+		tone_of(mat)
+		if _picture_missing(mat):
+			_learn_later(mat as BaseMaterial3D)
+
+
+# Grass, stone and hedge get their picture from noise, which Godot makes on a thread after the file is loaded.
+static func _learn_later(mat: BaseMaterial3D) -> void:
+	await mat.albedo_texture.changed
+	tone_of(mat)
+
+
+static func _picture_missing(mat: Material) -> bool:
+	var picture := (mat as BaseMaterial3D).albedo_texture as NoiseTexture2D if mat is BaseMaterial3D else null
+	return picture != null and picture.get_image() == null
+
+
 ## The floor's own colour at `at` (what a ray down hit), so the pieces that fly up look like pieces of it.
 static func tone_at(body: Object, at: Vector3) -> Color:
 	var mat: Material = null
@@ -54,11 +77,13 @@ static func tone_at(body: Object, at: Vector3) -> Color:
 		return STONE
 	var level := node.get_parent() as Level
 	if level != null:
-		for p: Dictionary in level.parts:
+		for i in range(level.parts.size() - 1, -1, -1):   # (the last one built is over the others)
+			var p: Dictionary = level.parts[i]
 			var local: Vector3 = (level.global_transform * (p["xf"] as Transform3D)).affine_inverse() * at
 			var half: Vector3 = (p["size"] as Vector3) * 0.5 + Vector3.ONE * 0.03
 			if absf(local.x) <= half.x and absf(local.y) <= half.y and absf(local.z) <= half.z:
-				mat = p["mat"]   # (the last one built over the others)
+				mat = p["mat"]
+				break
 	if mat == null:
 		var least := INF
 		var near: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
@@ -76,6 +101,7 @@ static func tone_at(body: Object, at: Vector3) -> Color:
 	return tone_of(mat)
 
 
+## A material's colour, its picture's too. Kept once it's known (a noise picture still being made: asked again next time).
 static func tone_of(mat: Material) -> Color:
 	if mat == null:
 		return STONE
@@ -105,12 +131,25 @@ static func tone_of(mat: Material) -> Color:
 				tone += c / seen.size()
 			tone = tone.darkened(0.35)
 	tone.a = 1.0
-	_tones[mat] = tone
+	if not _picture_missing(mat):
+		_tones[mat] = tone
 	return tone
 
 
-## A rough lump of floor, about 1 m across: flat faces, so the light catches every one.
+## The colours of pieces broken off something of this `tone`.
+static func shades(tone: Color) -> Array[Color]:
+	return [tone, tone.darkened(0.3), tone.darkened(0.55)]
+
+
+## A rough lump of stone, about 1 m across, for whatever throws pieces (one mesh, shared: don't change it).
 static func lump() -> ArrayMesh:
+	if _lump == null:
+		_lump = _make_lump()
+	return _lump
+
+
+# Flat faces, so the light catches every one.
+static func _make_lump() -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var top := PackedVector3Array()

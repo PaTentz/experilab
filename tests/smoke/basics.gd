@@ -650,7 +650,7 @@ func _basics_guns(player, _hud) -> void:
 		player.dash.start(Vector3.ZERO, Vector3.ZERO)
 		var hp3: float = player.health
 		player.take_hit(20.0, Vector3.FORWARD, "test")
-		var first := [snappedf(fx.freeze_left(), 0.01), snappedf(ff.flash, 0.01), _hud._parry, fx._slowmo < 0.5]
+		var first := [snappedf(fx.freeze_left(), 0.01), snappedf(ff.flash, 0.01), _hud._parry, fx.speed._slowmo < 0.5]
 		ff.flash = 0.0
 		player.take_hit(20.0, Vector3.FORWARD, "test")   # (a second hit of the same dash: not again)
 		felt[like] = [first, ff.flash, player.health == hp3]
@@ -820,8 +820,8 @@ func _basics_combat(player, hud) -> void:
 	var made: Array = []
 	for i in 7:
 		fx.casing(player.global_position + Vector3(0, 3, 0), Basis(), Vector3.ZERO)
-		made.append(fx._casings.back())
-	var kept: Array = fx._casings.duplicate()
+		made.append(fx.shots.casings.back())
+	var kept: Array = fx.shots.casings.duplicate()
 	fx.max_casings = cap0
 	_check("casings: past the cap (4) the oldest go, the newest 4 stay", kept.size() == 4 and kept == made.slice(3) \
 		and made.slice(0, 3).all(func(c) -> bool: return not is_instance_valid(c) or c.is_queued_for_deletion()), [kept.size()])
