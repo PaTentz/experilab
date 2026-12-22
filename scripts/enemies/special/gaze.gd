@@ -162,7 +162,7 @@ func _physics_process(delta: float) -> void:
 		Mode.BURN:
 			var far := maxf(start.distance_to(_chest(who)), NEAREST) if who != null else reach
 			way = turned(way, to, chase_speed * _f.pace() * delta / far)
-	var hit := FighterLeaps.level_hit(_f, get_world_3d().direct_space_state, start, start + way * reach)
+	var hit := LevelRay.hit(_f, get_world_3d().direct_space_state, start, start + way * reach)
 	ends = start + way * reach if hit.is_empty() else hit["position"]
 	_on_wall = Vector3.ZERO if hit.is_empty() else hit["normal"]
 	var long := start.distance_to(ends)
@@ -191,7 +191,7 @@ func _wanted(who: Node3D) -> Vector3:
 		return (-b.z * cos(down) + Vector3.DOWN * sin(down)).rotated(Vector3.UP, side).normalized()
 	var at := _chest(who)
 	if mode == Mode.WARN and ahead > 0.0:   # (where you'll be a moment after it comes on: run on and you run into it)
-		at = Foresight.over_floor(who, Foresight.at(who, _f._acts_in() + ahead)) + Vector3.UP * CHEST
+		at = Foresight.over_floor(who, Foresight.at(who, _f.acts_in() + ahead)) + Vector3.UP * CHEST
 	return (at - start).normalized() if at.distance_to(start) > 0.1 else way
 
 
@@ -220,7 +220,7 @@ func _put_shape(long: float) -> void:
 
 # Looking for you: is anyone in its light?
 func _look_for(who: Node3D) -> void:
-	if who == null or _f.situation != &"idle" or not _f.brain_on or who.global_position.distance_to(start) > reach + 3.0 or not _f._target_alive():
+	if who == null or _f.situation != &"idle" or not _f.brain_on or who.global_position.distance_to(start) > reach + 3.0 or not _f.target_alive():
 		return
 	for p: Node3D in shape.players_inside():
 		if _f.sees(p):

@@ -42,51 +42,48 @@ func middle(k: float) -> Vector3:
 	return frame.origin + frame.basis.y * MIDDLE * k
 
 
-func drive(f: CharacterBody3D, _goal: Vector3, _speed: float, delta: float) -> void:
+func drive(f: Fighter, _goal: Vector3, _speed: float, delta: float) -> void:
 	hold(f, delta)
 
 
-func hold(f: CharacterBody3D, delta: float) -> void:
+func hold(f: Fighter, delta: float) -> void:
 	f.velocity = Vector3.ZERO
-	var who := f as Fighter
-	if who == null:
-		return
-	if who.situation == &"fight" and who.move == null:
+	if f.situation == &"fight" and f.move == null:
 		_look_in -= delta
-		if out <= 0.0 and _look_in <= 0.0 and who.target != null:
+		if out <= 0.0 and _look_in <= 0.0 and f.target != null:
 			_look_in = LOOK
-			var at := _find(who, who.target, 1.4, SOON)
+			var at := _find(f, f.target, 1.4, SOON)
 			_found = not at.is_empty()
 			_look_in = 1.0 if _found else LOOK
 			if _found:
 				frame = at["frame"]
-				_stand(who)
+				_stand(f)
 
 
-func fall(f: CharacterBody3D, _delta: float) -> void:
+func fall(f: Fighter, _delta: float) -> void:
 	f.velocity = Vector3.ZERO
 
 
-func airborne(_f: CharacterBody3D) -> bool:
+func airborne(_f: Fighter) -> bool:
 	return false
 
 
-func distance(f: CharacterBody3D, to: Vector3) -> float:
+func distance(f: Fighter, to: Vector3) -> float:
 	return f.global_position.distance_to(to)
 
 
 ## There's a place for it, and it's out of sight.
-func settled(_f: CharacterBody3D) -> bool:
+func settled(_f: Fighter) -> bool:
 	return _found and out <= 0.0
 
 
-func leave(_f: CharacterBody3D) -> void:
+func leave(_f: Fighter) -> void:
 	_found = false
 	_look_in = 0.0
 
 
 ## In the surface nothing reaches it.
-func lets_hit(_f: CharacterBody3D, _hit: HitInfo) -> bool:
+func lets_hit(_f: Fighter, _hit: HitInfo) -> bool:
 	return here and out > 0.5
 
 
@@ -122,18 +119,18 @@ func stand_at_home(f: Fighter) -> void:
 	var from := f.global_position + Vector3.UP * 1.5
 	var best := HOME
 	for i in 24:
-		var hit := FighterLeaps.level_hit(f, space, from, from + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 24.0) * HOME)
+		var hit := LevelRay.hit(f, space, from, from + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 24.0) * HOME)
 		if hit.is_empty() or from.distance_to(hit["position"]) >= best:
 			continue
-		var at := frame_on(f, space, hit, from, Vector3.ZERO, f.size)
+		var at := frame_on(f, space, hit, Vector3.ZERO, f.size)
 		if not at.is_empty():
 			best = from.distance_to(hit["position"])
 			frame = at["frame"]
 			here = true
 			out = 1.0
 	if not here:
-		var down := FighterLeaps.level_hit(f, space, from, from + Vector3.DOWN * 6.0)
-		var at := {} if down.is_empty() else frame_on(f, space, down, from, -f.global_basis.z, f.size)
+		var down := LevelRay.hit(f, space, from, from + Vector3.DOWN * 6.0)
+		var at := {} if down.is_empty() else frame_on(f, space, down, -f.global_basis.z, f.size)
 		if not at.is_empty():
 			frame = at["frame"]
 			here = true
@@ -159,7 +156,7 @@ func _find(f: Fighter, who: Node3D, ahead: float, shares := SHARES) -> Dictionar
 			go = FighterSenses.way_of_view(who)
 			go.y = 0.0
 			p = who.global_position + Vector3.UP
-			var ahead_of := FighterLeaps.level_hit(f, space, p, p + go.normalized() * 5.5)
+			var ahead_of := LevelRay.hit(f, space, p, p + go.normalized() * 5.5)
 			p += go.normalized() * (5.0 if ahead_of.is_empty() else maxf(p.distance_to(ahead_of["position"]) - 0.5, 0.0))
 			near = 0.0
 		go = go.normalized() if go.length() > 0.05 else Vector3.FORWARD
@@ -177,10 +174,10 @@ func _find(f: Fighter, who: Node3D, ahead: float, shares := SHARES) -> Dictionar
 		var good := 0
 		rays = _mixed(rays, f)
 		for r in rays:
-			var hit := FighterLeaps.level_hit(f, space, p, p + r * (beside_most + 2.0))
+			var hit := LevelRay.hit(f, space, p, p + r * (beside_most + 2.0))
 			if hit.is_empty():
 				continue
-			var at := frame_on(f, space, hit, p, go, f.size)
+			var at := frame_on(f, space, hit, go, f.size)
 			if at.is_empty():
 				continue
 			var fr: Transform3D = at["frame"]
@@ -192,7 +189,7 @@ func _find(f: Fighter, who: Node3D, ahead: float, shares := SHARES) -> Dictionar
 			if _taken(f, mid):
 				continue
 			var worth := absf(off - 3.5) + f.rng.randf() * 2.5 + (0.0 if in_wall else likes_walls) + maxf(-fr.basis.z.dot(-go), 0.0) * -2.0
-			if FighterLeaps.hits_level(f, space, eye, mid - fr.basis.z * 0.8):   # (you can't see it from here)
+			if LevelRay.blocked(f, space, eye, mid - fr.basis.z * 0.8):   # (you can't see it from here)
 				worth += 5.0
 			if worth < least:
 				least = worth
@@ -213,14 +210,14 @@ static func _mixed(rays: Array[Vector3], f: Fighter) -> Array[Vector3]:
 
 static func _taken(f: Fighter, at: Vector3) -> bool:
 	for o in Fighters.near(at, APART):
-		if o != f and o._mover is DoorMover and (o._mover as DoorMover).here:
+		if o != f and o.mover is DoorMover and (o.mover as DoorMover).here:
 			return true
 	return false
 
 
-## A door of size `k` in the surface `hit` found, near `p`: {frame}. On a wall it stands on the floor if that's near,
+## A door of size `k` in the surface `hit` found: {frame}. On a wall it stands on the floor if that's near,
 ## in a floor or a ceiling it lies along `go`. Empty: the surface is too small, too crooked, or moves.
-static func frame_on(f: Fighter, space: PhysicsDirectSpaceState3D, hit: Dictionary, p: Vector3, go: Vector3, k: float) -> Dictionary:
+static func frame_on(f: Fighter, space: PhysicsDirectSpaceState3D, hit: Dictionary, go: Vector3, k: float) -> Dictionary:
 	if not hit["collider"] is StaticBody3D or hit["collider"] is AnimatableBody3D:
 		return {}
 	var n: Vector3 = hit["normal"]
@@ -229,7 +226,7 @@ static func frame_on(f: Fighter, space: PhysicsDirectSpaceState3D, hit: Dictiona
 	if absf(n.y) < 0.55:
 		n = Vector3(n.x, 0.0, n.z).normalized()   # (it stands straight, however the wall leans)
 		var foot := at + n * 0.8
-		var down := FighterLeaps.level_hit(f, space, foot, foot + Vector3.DOWN * 6.0 * k)
+		var down := LevelRay.hit(f, space, foot, foot + Vector3.DOWN * 6.0 * k)
 		var sill := at - up * MIDDLE * k
 		if not down.is_empty() and (down["normal"] as Vector3).y > 0.6:
 			var on_floor := at - up * ((at.y - (down["position"] as Vector3).y) / maxf(up.y, 0.1))
@@ -248,7 +245,7 @@ static func frame_on(f: Fighter, space: PhysicsDirectSpaceState3D, hit: Dictiona
 	var nearest := INF
 	for c: Vector2 in [Vector2(-WIDE, 0.3), Vector2(WIDE, 0.3), Vector2(-WIDE, 2.0), Vector2(WIDE, 2.0), Vector2(0.0, TALL), Vector2(-WIDE, TALL - 0.4), Vector2(WIDE, TALL - 0.4)]:
 		var q := at + b.x * c.x * k + up * c.y * k + n * 1.2
-		var h := FighterLeaps.level_hit(f, space, q, q - n * (1.2 + DEEP * k))
+		var h := LevelRay.hit(f, space, q, q - n * (1.2 + DEEP * k))
 		if h.is_empty() or (h["normal"] as Vector3).dot(n) < 0.5:
 			return {}
 		var d := q.distance_to(h["position"]) - 1.2
@@ -257,6 +254,6 @@ static func frame_on(f: Fighter, space: PhysicsDirectSpaceState3D, hit: Dictiona
 		nearest = minf(nearest, d)
 	at += n * (0.14 * k + maxf(-nearest, 0.0))   # (its sky in front of the furthest bump)
 	var mid := at + up * MIDDLE * k
-	if FighterLeaps.hits_level(f, space, mid + n * 0.5, mid + n * 4.0):   # (something right in front of it)
+	if LevelRay.blocked(f, space, mid + n * 0.5, mid + n * 4.0):   # (something right in front of it)
 		return {}
 	return {"frame": Transform3D(b, at)}

@@ -34,7 +34,7 @@ const FAR := 20.0          ## it doesn't leap further than this along the ground
 static func come(f: Fighter, delta: float) -> bool:
 	var g := f.floors
 	var who := f.target as CharacterBody3D
-	if who == null or not f._mover.walks():
+	if who == null or not f.mover.walks():
 		return false
 	if who.is_on_floor() or g.at == Vector3.INF:
 		g.at = who.global_position
@@ -74,13 +74,13 @@ static func come(f: Fighter, delta: float) -> bool:
 		g.stuck = 0.0
 		if _leap_out(f):
 			return true
-	f._walk(g.at, f.top_speed(f.def.walk_speed), delta)
+	f.walk(g.at, f.top_speed(f.def.walk_speed), delta)
 	return true
 
 
 # Which way it's walking (flat; zero = nowhere).
 static func _heading(f: Fighter) -> Vector3:
-	var nav: Variant = f._mover.get("nav")
+	var nav: Variant = f.mover.get("nav")
 	var to := f.floors.at
 	if nav is NavPath:
 		for p: Vector3 in (nav as NavPath).path.slice((nav as NavPath)._i):
@@ -110,7 +110,7 @@ static func _leap_out(f: Fighter) -> bool:
 	for turn: float in [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0]:   # (the way it was going first: not back into the corner)
 		for far: float in [2.5, 4.5, 7.0]:
 			var p := f.global_position + ahead.rotated(Vector3.UP, deg_to_rad(turn)) * far
-			var floor_hit := FighterLeaps.level_hit(f, space, p + Vector3.UP * 2.5, p + Vector3.DOWN * 1.5)
+			var floor_hit := LevelRay.hit(f, space, p + Vector3.UP * 2.5, p + Vector3.DOWN * 1.5)
 			if not floor_hit.is_empty() and _leap_to(f, floor_hit["position"], [0.5, 1.5]):
 				return true
 	return false
@@ -161,8 +161,8 @@ static func _leap_there(f: Fighter) -> bool:
 		@warning_ignore("integer_division")
 		var far: float = [4.5, 8.0, 12.0][n / 8]
 		var p := g.at + Vector3.FORWARD.rotated(Vector3.UP, TAU * ((n % 8) + 0.5 * float(n >= 8)) / 8.0) * far
-		var floor_hit := FighterLeaps.level_hit(f, space, p + Vector3.UP * 1.2, p + Vector3.DOWN * 0.8)
-		if floor_hit.is_empty() or (floor_hit["normal"] as Vector3).y < 0.7 or FighterLeaps.hits_level(f, space, g.at + Vector3.UP, p + Vector3.UP):
+		var floor_hit := LevelRay.hit(f, space, p + Vector3.UP * 1.2, p + Vector3.DOWN * 0.8)
+		if floor_hit.is_empty() or (floor_hit["normal"] as Vector3).y < 0.7 or LevelRay.blocked(f, space, g.at + Vector3.UP, p + Vector3.UP):
 			continue
 		if _leap_to(f, floor_hit["position"], [1.5, 3.5, 6.0]):
 			return true
@@ -181,8 +181,9 @@ static func _leap_to(f: Fighter, p: Vector3, arcs: Array) -> bool:
 			var face := atan2(f.global_position.x - to.x, f.global_position.z - to.z) if flat > 0.1 else f.rotation.y
 			if f.def.turn_ease <= 0.0:
 				f.rotation.y = face
-			f._leap = {"floor": true, "face": face, "from": f.global_position, "to": to, "t": 0.0, "h": h,
-				"time": clampf(0.45 + f.global_position.distance_to(to) * 0.03 + h * 0.03, 0.5, 1.3)}
+			f.flight = FighterLeaps.Leap.new(f.global_position, to, clampf(0.45 + f.global_position.distance_to(to) * 0.03 + h * 0.03, 0.5, 1.3), h)
+			f.flight.to_floor = true
+			f.flight.face = face
 			Sfx.play_def(f.def.floor_jump_sound, f.global_position + Vector3.UP)
 			f.floors.away = 0.0
 			f.floors.first = 0

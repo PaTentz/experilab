@@ -4,7 +4,7 @@ extends Resource
 
 enum Who { FIRST, SECOND, NEAR, BOTH }   ## (NEAR: whichever stands nearest to you)
 
-## Which of the two: the first (its bar is on the left), the second, whichever stands nearest to you, or both at the same moment.
+## Which of the two: the first (its bar is the upper one), the second, whichever stands nearest to you, or both at the same moment.
 @export var who := Who.FIRST
 ## The move it does. Several: one of them, at random.
 @export var moves: Array[StringName] = []

@@ -408,7 +408,7 @@ func _fist_parry_checks(player) -> void:
 		var on_hurt := func(_a: float) -> void: hurts[0] += 1
 		player.hurt.connect(on_hurt)
 		f.force_move(&"leap")
-		await _until(func() -> bool: return not f._leap.is_empty(), 90)
+		await _until(func() -> bool: return f.flight != null, 90)
 		if c[1] >= 0.0:   # (pressed before it gets here)
 			var near: float = 3.2 if String(c[0]).ends_with("met") else 4.2
 			await _until(func() -> bool: return f.global_position.distance_to(player.global_position) < near, 60)
@@ -1193,7 +1193,7 @@ func _parry_rip_checks(player) -> void:
 		player.rotation.y = 0.0
 		player.head.rotation.x = 0.0
 		f.force_move(&"leap")
-		await _until(func() -> bool: return not f._leap.is_empty(), 90)
+		await _until(func() -> bool: return f.flight != null, 90)
 		await _until(func() -> bool: return not glints.is_empty() or f.global_position.distance_to(player.global_position) < 2.0, 90)   # (punch when it glints)
 		var glint_before_parry := glints.size()
 		parried[0] = 0

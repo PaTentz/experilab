@@ -81,12 +81,12 @@ func _reunion_checks(player) -> void:
 	await _crowd_free([f])
 	# It looks where it charges: not over a hole.
 	f = await _beast_at(player, REUNION, at + Vector3(0, 0, -12), 24.0)
-	var plain: bool = f._blocked_now().has(&"charge")
+	var plain: bool = f.blocked_now().has(&"charge")
 	floor_box.queue_free()
 	wall.queue_free()
 	var sides := [_test_box(at + Vector3(0, -0.5, -15), Vector3(40, 1, 30)), _test_box(at + Vector3(0, -0.5, 18), Vector3(40, 1, 24))]
 	await _frames(3)
-	var hole: bool = f._blocked_now().has(&"charge")
+	var hole: bool = f.blocked_now().has(&"charge")
 	_check("family reunion: with a hole in the floor between you it doesn't charge", not plain and hole, [plain, hole])
 	await _crowd_free([f])
 	for b in sides:
@@ -146,7 +146,7 @@ func _hide_checks(player) -> void:
 	# In front of you, you looking at it: it can't attack, and it goes round behind you.
 	var f = await _beast_at(player, HIDE, at + Vector3(0, 2, 0), 8.0)
 	_put(player, at + Vector3(0, 0.1, 8))
-	var looked_at: bool = f._blocked_now().has(&"shroud")
+	var looked_at: bool = f.blocked_now().has(&"shroud")
 	f.notice()
 	f.brain_on = true
 	for m in f.def.moves:
@@ -155,7 +155,7 @@ func _hide_checks(player) -> void:
 	var behind: bool = f.global_position.z > player.global_position.z + 3.0
 	f.brain_on = false
 	f.blocked.clear()
-	var free: bool = not f._blocked_now().has(&"shroud")
+	var free: bool = not f.blocked_now().has(&"shroud")
 	# You don't turn round: 24. You do: it drops, open.
 	var blind: float = await _through(player, f, &"shroud")
 	await _crowd_free([f])
@@ -599,7 +599,7 @@ func _deepmouth_checks(player) -> void:
 	var box := _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
 	player.invulnerable = true
 	var f = await _beast_at(player, DEEPMOUTH, at, 22.0, {"max_health": 3000.0})
-	var sacks := func() -> Array: return get_nodes_in_group("shots").filter(func(s) -> bool: return s.shooter == f and not s._ended)
+	var sacks := func() -> Array: return get_nodes_in_group("shots").filter(func(s) -> bool: return s.shooter == f and not s.ended)
 	var last := {"n": 0}
 	f.shot_fired.connect(func(_v) -> void: last.n += 1)
 
@@ -623,6 +623,7 @@ func _deepmouth_checks(player) -> void:
 	await _frames(40)
 	var lab = root.get_node("Lab")
 	var there: bool = lab.has_section("Hatchling: stats") and lab.has_section("Hatchling: legs")
+	var leaps: bool = there and lab.has_section("Hatchling: move jump") and lab.find_section("Hatchling: move jump").props.any(func(p) -> bool: return p["name"] == "leap_far")   # (known from its animation: the one of it the Lab keeps has its parts too)
 	var built: int = lab.enemy_tabs.rebuilds
 	lab.set_value("Hatchling", "size", 2.0)
 	last.n = 0
@@ -630,8 +631,8 @@ func _deepmouth_checks(player) -> void:
 	await _until(func() -> bool: return last.n >= 2 and f.move == null and sacks.call().is_empty(), 500)
 	var sized: Array = Brood.alive_of(f).map(func(y) -> float: return y.size)
 	lab.set_value("Hatchling", "size", null)
-	_check("deepmouth: its young have their settings in the Lab with none alive, and those that hatch take them without rebuilding the menu",
-		there and sized.size() == 5 and sized.all(func(x: float) -> bool: return x == 2.0) and lab.enemy_tabs.rebuilds == built, [there, sized, built, lab.enemy_tabs.rebuilds])
+	_check("deepmouth: its young have all their settings in the Lab with none alive (their leap's too), and those that hatch take them without rebuilding the menu",
+		there and leaps and sized.size() == 5 and sized.all(func(x: float) -> bool: return x == 2.0) and lab.enemy_tabs.rebuilds == built, [there, leaps, sized, built, lab.enemy_tabs.rebuilds])
 
 	# An effect with its flash at 0 has none at all (it used to be a white ball).
 	var Fx2 = root.get_node("Fx")
@@ -690,7 +691,7 @@ func _deepmouth_checks(player) -> void:
 	var s = sacks.call()[0] if not sacks.call().is_empty() else null
 	var burst := false
 	for i in 40:
-		if s == null or not is_instance_valid(s) or s._ended:
+		if s == null or not is_instance_valid(s) or s.ended:
 			break
 		_aim_at(player, s.global_position + s.velocity / 60.0)
 		await physics_frame
@@ -800,6 +801,24 @@ func _part_settings_checks() -> void:
 	var makes: int = sfx._built.size()
 	sfx.play_def(again, f.global_position)
 	_check("enemy sounds: the same sound loaded again isn't built again", again != one and sfx._def_streams[again.get_instance_id()] == sfx._def_streams[one.get_instance_id()] and sfx._built.size() == makes, [makes, sfx._built.size()])
+	# One that comes in later (an EnemyGroup's): the sounds of its parts too, not only its moves' (its gaze, what it walks under...).
+	var warmup = load("res://scripts/enemies/fighter/fighter_warmup.gd")
+	var missing := []
+	var looked := 0
+	for from: Array in [["witness", "Gaze", ["found_sound", "burning_sound"]], ["undertaker", "Mover", ["dug_sound"]], ["witness", "Feel", ["death_sound"]]]:
+		var scene: PackedScene = load("res://scenes/enemies/%s.tscn" % from[0])
+		var one_more = scene.instantiate()
+		var specs: Array = from[2].map(func(s: String) -> Array: return sfx._spec_of(one_more.get_node(from[1]).get(s)))
+		for spec: Array in specs:
+			sfx._built.erase(spec)
+		warmup._made.erase(one_more.def)   # (as if none had been here yet)
+		one_more.free()
+		warmup.get_ready(scene)
+		for spec: Array in specs:
+			looked += 1
+			if spec.size() < 3 or not (sfx._making.has(spec) or sfx._built.has(spec)):
+				missing.append(from)
+	_check("enemy sounds: made ready before the first of a kind comes, its parts' sounds are begun too (a gaze's, a digger's, how it dies)", looked == 4 and missing.is_empty(), missing)
 	await _mode_back(10)
 
 

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_def.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="3"]
+
+[sub_resource type="Resource" id="hit"]
+script = ExtResource("2")
+shape = &"Hand"
+damage = 15.0
+
+[sub_resource type="Resource" id="swing"]
+script = ExtResource("3")
+named = "swing_big"
+
+[sub_resource type="Resource" id="tell"]
+script = ExtResource("3")
+named = "windup"
+
+[resource]
+script = ExtResource("1")
+id = &"swipe"
+label = "swipe"
+codex_tell = "arm drawn back, close in"
+codex_answer = "step back, or parry it"
+max_range = 2.8
+cooldown = 1.0
+hits = Array[ExtResource("2")]([SubResource("hit")])
+parry_down = 1.5
+tell = SubResource("tell")
+swing = SubResource("swing")

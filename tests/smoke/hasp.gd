@@ -198,8 +198,8 @@ func _hasp_checks(player) -> void:
 	var hits := [0]
 	f.struck.connect(func(_h) -> void: hits[0] += 1)
 	f.force_move(&"leap")
-	await _until(func() -> bool: return not f._leap.is_empty(), 60)
-	var flew: bool = not f._leap.is_empty()
+	await _until(func() -> bool: return f.flight != null, 60)
+	var flew: bool = f.flight != null
 	_put(player, at + Vector3(4, 0.1, 8))
 	await _hasp_stage(f, 3)
 	await _frames(10)
@@ -236,7 +236,7 @@ func _hasp_checks(player) -> void:
 			await _hasp_stage(f, 3)
 			await _frames(3)
 		elif how == "air":
-			await _until(func() -> bool: return not f._leap.is_empty(), 60)
+			await _until(func() -> bool: return f.flight != null, 60)
 			await _frames(6)
 		var spot: Vector3 = f.get_weak_spot()[0]
 		if how == "body":
@@ -306,10 +306,10 @@ func _hasp_checks(player) -> void:
 		f.force_move(&"leap")
 		var aside := 0
 		for i in 340:
-			if how != "hit" and not f._leap.is_empty() and aside == 0:
+			if how != "hit" and f.flight != null and aside == 0:
 				aside = 1
 				_put(player, at + Vector3(6, 0.1, 8) if how == "miss" else at + Vector3(0, 12.0, 8))
-			elif how == "miss" and aside == 1 and went.size() == 2 and not f._leap.is_empty():
+			elif how == "miss" and aside == 1 and went.size() == 2 and f.flight != null:
 				aside = 2
 				_put(player, at + Vector3(0, 0.1, 0))
 			elif how == "hit" and f.stage == 3:   # (hit: back to where a second leap could reach you)
@@ -373,8 +373,8 @@ func _hasp_checks(player) -> void:
 		var astray := 0   # (corners of a half on the wrong side of the cut)
 		var above := 0
 		var faces := 0
-		if f._cut != null and not bodies.is_empty():
-			var pl: Plane = f._cut.plane
+		if f.death.cut != null and not bodies.is_empty():
+			var pl: Plane = f.death.cut.plane
 			for m in bodies:   # (the cut that was really made: it may have been moved into the body)
 				for c in m.get_children():
 					if c is MeshInstance3D and c.material_override is ShaderMaterial:
@@ -464,7 +464,7 @@ func _hasp_checks(player) -> void:
 	var downs := []
 	f.knocked_down.connect(func(t: float) -> void: downs.append(t))
 	var sword = player.sword
-	await _until(func() -> bool: return not f._leap.is_empty() and f.global_position.distance_to(player.global_position) < 3.6, 90)
+	await _until(func() -> bool: return f.flight != null and f.global_position.distance_to(player.global_position) < 3.6, 90)
 	sword.force_guard = true
 	await _until(func() -> bool: return not downs.is_empty(), 30)
 	var panes: int = root.get_node("Fx").world().get_children().filter(func(c) -> bool: return c.has_method(&"falling")).size()

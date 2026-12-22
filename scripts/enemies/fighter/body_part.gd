@@ -55,6 +55,7 @@ enum Kind { NORMAL, WEAK, ARMOUR }
 
 var part_health := 0.0
 var is_broken := false
+var _knock := 0.0   # the damage dealt here since its move began (knock_at)
 var _box: PartBox
 var _crack: ShaderMaterial
 
@@ -112,7 +113,17 @@ func mult_for(tags: PackedStringArray) -> float:
 	return m
 
 
-## How far `at` is from this part's surface (negative = inside), metres. INF if it has no shape.
+## How far `at` is from this part's surface (below 0: inside it). INF if it has no shape. (Counted as its scene built it: on a fighter
+## made bigger, Fighter.size, a metre here is that many times a metre.)
+func distance_to(at: Vector3) -> float:
+	var best := INF
+	for c in get_children():
+		var cs := c as CollisionShape3D
+		if cs != null and cs.shape != null and not cs.disabled:
+			best = minf(best, ShapeMath.distance(cs.shape, cs.global_transform.affine_inverse() * at))
+	return best
+
+
 ## Where it is, roughly, as [centre, radius] (its first shape): for aiming at it (the threat
 ## reader's "aiming at its weak spot", the debug view). Empty when it has no shape.
 func spot() -> Array:
@@ -120,49 +131,9 @@ func spot() -> Array:
 		var cs := c as CollisionShape3D
 		if cs == null or cs.shape == null or cs.disabled:
 			continue
-		var s := cs.shape
-		var r := 0.3
-		if s is SphereShape3D:
-			r = (s as SphereShape3D).radius
-		elif s is BoxShape3D:
-			var b := (s as BoxShape3D).size * 0.5
-			r = maxf(b.x, maxf(b.y, b.z))
-		elif s is CapsuleShape3D:
-			r = maxf((s as CapsuleShape3D).radius, (s as CapsuleShape3D).height * 0.5)
-		elif s is CylinderShape3D:
-			r = maxf((s as CylinderShape3D).radius, (s as CylinderShape3D).height * 0.5)
-		return [cs.global_position, r]
+		var h := ShapeMath.half(cs.shape)
+		return [cs.global_position, maxf(h.x, maxf(h.y, h.z)) if h != Vector3.ZERO else 0.3]
 	return []
-
-
-func distance_to(at: Vector3) -> float:
-	var best := INF
-	for c in get_children():
-		var cs := c as CollisionShape3D
-		if cs == null or cs.shape == null or cs.disabled:
-			continue
-		var local := cs.global_transform.affine_inverse() * at
-		var s := cs.shape
-		var d := INF
-		if s is SphereShape3D:
-			d = local.length() - (s as SphereShape3D).radius
-		elif s is BoxShape3D:
-			var q := local.abs() - (s as BoxShape3D).size * 0.5
-			d = Vector3(maxf(q.x, 0.0), maxf(q.y, 0.0), maxf(q.z, 0.0)).length() + minf(maxf(q.x, maxf(q.y, q.z)), 0.0)
-		elif s is CapsuleShape3D:
-			var cap := s as CapsuleShape3D
-			var half := maxf(cap.height * 0.5 - cap.radius, 0.0)
-			d = Vector3(local.x, local.y - clampf(local.y, -half, half), local.z).length() - cap.radius
-		elif s is CylinderShape3D:
-			var cyl := s as CylinderShape3D
-			var r := Vector2(local.x, local.z).length() - cyl.radius
-			var h := absf(local.y) - cyl.height * 0.5
-			d = Vector2(maxf(r, 0.0), maxf(h, 0.0)).length() + minf(maxf(r, h), 0.0)
-		best = minf(best, d)
-	return best
-
-
-var _knock := 0.0   # (the damage dealt here since its move began: knock_at)
 
 
 ## A new move: what you dealt here before doesn't count any more.

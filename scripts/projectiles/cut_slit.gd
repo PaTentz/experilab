@@ -3,6 +3,8 @@ extends Node3D
 ## The line a flying cut opens in the floor and the wall it reaches (SlitDef): it's cut as the shot flies, burns, blades come up through all
 ## of it at once, and a scar stays. If the shot ends any other way (it got you, its fighter was opened) the line goes out: only the scar.
 
+const STRIP_SHADER := preload("res://assets/shaders/cut_slit.gdshader")
+const LIGHT_SHADER := preload("res://assets/shaders/cut_slit_light.gdshader")
 const GROUP := "projectiles_left"   ## (Volley.clear_all: a fight that ends puts it out, its scars stay; a new one takes them away)
 const STEP := 0.6                   ## metres between two places of the line
 const BLADE := 2.95                 ## how long the mesh is: only its top comes out
@@ -54,9 +56,9 @@ func _ready() -> void:
 	set_meta(&"from", shooter)
 	if _strip_look == null:
 		_strip_look = ShaderMaterial.new()
-		_strip_look.shader = load("res://assets/shaders/cut_slit.gdshader")
+		_strip_look.shader = STRIP_SHADER
 		_light_look = ShaderMaterial.new()
-		_light_look.shader = load("res://assets/shaders/cut_slit_light.gdshader")
+		_light_look.shader = LIGHT_SHADER
 	_line = _part(_strip_look)
 	_line.set_instance_shader_parameter(&"half_wide", def.radius)
 	_line.set_instance_shader_parameter(&"gash", def.scar_width * 0.5)
@@ -78,7 +80,7 @@ func fly(shot: Shot, to: Vector3) -> void:
 	if _last == Vector3.INF:
 		_last = shot.spawn_at
 		var way := shot.velocity.normalized()
-		across = shot.half_long().cross(way).normalized() if shot.def.long > 0.0 else way.cross(Vector3.UP).normalized()
+		across = ShotShape.half(shot).cross(way).normalized() if shot.def.long > 0.0 else way.cross(Vector3.UP).normalized()
 	var n := maxi(1, ceili(_last.distance_to(to) / STEP))
 	for i in n:
 		_floor(shot, _last.lerp(to, (i + 1.0) / n))
@@ -87,14 +89,14 @@ func fly(shot: Shot, to: Vector3) -> void:
 
 
 func _lower(shot: Shot) -> Vector3:
-	var half := shot.half_long()
+	var half := ShotShape.half(shot)
 	return half if half.y < 0.0 else -half
 
 
 # The floor its lower end goes through there (nothing = it's too high over it).
 func _floor(shot: Shot, at: Vector3) -> Dictionary:
 	var down := _lower(shot)
-	var hit := shot._level_hit(at, at + down) if down.y < -0.2 else {}
+	var hit := shot.level_hit(at, at + down) if down.y < -0.2 else {}
 	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.5:
 		_gap = true
 		return {}
@@ -117,7 +119,7 @@ func _add(at: Vector3, normal: Vector3) -> void:
 func land(shot: Shot, hit: Dictionary) -> void:
 	if state != Is.CUTTING:
 		return
-	if not hit.is_empty() and (hit["normal"] as Vector3).y < 0.7 and not hit.get("collider") is RisingWall:   # (a wall going up would carry it off)
+	if not hit.is_empty() and (hit["normal"] as Vector3).y < 0.7:
 		_wall(shot, hit["position"])
 	if points.size() < 2:
 		queue_free()
@@ -147,10 +149,10 @@ func _wall(shot: Shot, at: Vector3) -> void:
 		var o := low.lerp(-low, i / float(n))
 		if at.y + o.y < foot + 0.05:
 			continue
-		if not shot._level_hit(back, back + o).is_empty():   # (something between: a roof, a ledge)
+		if not shot.level_hit(back, back + o).is_empty():   # (something between: a roof, a ledge)
 			_gap = true
 			continue
-		var hit := shot._level_hit(back + o, back + o + way * 2.0)
+		var hit := shot.level_hit(back + o, back + o + way * 2.0)
 		if hit.is_empty() or (hit["normal"] as Vector3).dot(way) > -0.1:
 			_gap = true
 			continue
@@ -348,7 +350,7 @@ func _touch() -> void:
 	for p: Node3D in Players.targets():
 		if _hit.has(p) or not p.has_method("receive_hit"):
 			continue
-		var at := reaches(p.global_position, Shot._tall(p))
+		var at := reaches(p.global_position, ShotOnYou.tall(p))
 		if at == Vector3.INF:
 			continue
 		_hit[p] = true   # (all of it is one blow: it gets you once)

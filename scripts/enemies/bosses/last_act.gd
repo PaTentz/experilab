@@ -2,7 +2,8 @@ class_name LastAct
 extends Node
 ## Plays how a fighter's next phase begins (LastActDef): it goes limp on its blade, leaps to the wall, cuts once round the whole hall, leaps to
 ## the middle, and the whole floor (LooseFloor) goes down with you both on it. Then it gets dark, the arena turns into its next place
-## (FightArena.turn_into), and the fight goes on there, on that same floor, each of you where you were on it. You can move all the time and nothing can hurt you; it can't be hurt either (it's dead to everybody else).
+## (FightArena.turn_into), and the fight goes on there, on that same floor, each of you where you were on it. You can move all the time and
+## nothing can hurt you (FightArena.begin_interlude); it can't be hurt either (it's dead to everybody else). Fighter starts it (begins).
 
 enum Is { LIMP, TO_WALL, ROUND, DOWN, FALLING, DARK, LIGHT }
 
@@ -13,28 +14,30 @@ const OVER := 6.0           ## ...and no higher than this over its floor
 const FASTEST := 16.0       ## the floor falls no faster than this (metres a second)
 const WALLS_LIT := 75.0     ## how far its light reaches as the floor goes down, metres
 const WAITS := 2.5          ## you hang on somewhere (a wall, a rope): seconds until it gets dark anyway
+const TURNS := 22.0         ## how fast it turns in its leaps, radians a second
+const STONE: Array[Color] = [Color(0.11, 0.11, 0.12), Color(0.06, 0.06, 0.07), Color(0.17, 0.17, 0.18)]
+const LIT_STONE: Array[Color] = [Color(0.42, 0.45, 0.50), Color(0.26, 0.28, 0.31), Color(0.34, 0.32, 0.31)]   ## (beside its lamp)
 
 var def: LastActDef
 var phase: PhaseDef          ## the one that begins with it
 var who: Fighter
-var floor_: LooseFloor
+var floor_: LooseFloor       ## the hall's floor, that goes down
 var arena: FightArena
 var state := Is.LIMP
 var dark := 0.0              ## 0 = you see, 1 = black
-var _t := 0.0
-var _from := Vector3.ZERO
-var _to := Vector3.ZERO
+var _t := 0.0                # (seconds in this part of it)
+var _from := Vector3.ZERO    # (its leap: from here...)
+var _to := Vector3.ZERO      # (...to there)
 var _at := 0.0               # (the way round it starts from, radians)
-var _fell := 0.0             # (how fast it falls)
+var _fell := 0.0             # (it's caught in the air: how fast it falls)
+var _falls_for := 0.0        # (seconds you've been falling with the floor)
+var _bit := 0.0              # (seconds until its blade throws up sparks again)
+var _stone := 0.0            # (...and stones)
 var _player: Player
-var _hurt_was := false
 var _plane_was := 0.0
-var _black: ColorRect
-var _bit := 0.0
-var _stone := 0.0
 var _lamp: OmniLight3D
+var _black: ColorRect
 var _lump: Mesh = FloorBreak.lump()
-var _falls_for := 0.0
 
 
 ## This phase begins that way, and there's a floor for it: it's on.
@@ -58,44 +61,46 @@ static func begins(f: Fighter, p: PhaseDef) -> bool:
 
 func _ready() -> void:
 	add_to_group("last_acts")
-	arena.last_act = true
+	arena.begin_interlude(self)
 	_player = Players.local()
 	if _player != null:
-		_hurt_was = _player.invulnerable
 		_plane_was = _player.kill_plane_y
-		_player.invulnerable = true
 		_player.kill_plane_y = -1.0e6   # (it's a long way down, and it isn't a death)
 	Volley.clear_all(get_tree(), arena.all_fighters())
-	if who._anim != null:
-		who._anim.speed_scale = 1.0
 	if def.glow > 0.0:
-		_lamp = OmniLight3D.new()
-		_lamp.light_color = Color(0.80, 0.88, 1.0)
-		_lamp.light_energy = 0.0
-		_lamp.omni_range = 18.0
-		_lamp.light_specular = 0.3   # (no white blob on the wet floor)
-		_lamp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-		add_child(_lamp)
-		_lamp.global_position = who.global_position + Vector3.UP * 1.6
-		_lamp.reset_physics_interpolation()
-	_pose(&"end_limp", def.limp_for)
+		_make_lamp()
+	who.play_pose(&"end_limp", def.limp_for)
 	Sfx.play_def(def.limp_sound, who.global_position)
 	Fx.hitstop(0.14)
 	Fighters.music_check()
 
 
 func _exit_tree() -> void:
-	if _player != null and is_instance_valid(_player):
-		_player.invulnerable = _hurt_was
-		if state != Is.LIGHT:   # (else it's the shaft's)
-			_player.kill_plane_y = _plane_was
+	if _player != null and is_instance_valid(_player) and state != Is.LIGHT:   # (else it's the shaft's)
+		_player.kill_plane_y = _plane_was
 
 
-func _pose(id: StringName, over: float) -> void:
-	if who._anim == null or not who._anim.has_animation(id):
-		return
-	who._anim.stop()
-	who._anim.play(id, -1, who._anim.get_animation(id).length / maxf(over, 0.05))
+# Its own light: it walks along the dark wall in it.
+func _make_lamp() -> void:
+	_lamp = OmniLight3D.new()
+	_lamp.light_color = Color(0.80, 0.88, 1.0)
+	_lamp.light_energy = 0.0
+	_lamp.omni_range = 18.0
+	_lamp.light_specular = 0.3   # (no white blob on the wet floor)
+	_lamp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	add_child(_lamp)
+	_lamp.global_position = who.global_position + Vector3.UP * 1.6
+	_lamp.reset_physics_interpolation()
+
+
+func _light_lamp(delta: float) -> void:
+	_lamp.light_energy = move_toward(_lamp.light_energy, def.glow if state != Is.LIMP else 0.0, def.glow * 3.0 * delta)
+	_lamp.global_position = who.global_position + Vector3.UP * 1.6
+	if floor_.falling:   # (up to the walls: you see them go by)
+		_lamp.omni_range = move_toward(_lamp.omni_range, WALLS_LIT, WALLS_LIT * 2.0 * delta)
+		_lamp.omni_attenuation = move_toward(_lamp.omni_attenuation, 0.5, 2.0 * delta)
+		_lamp.light_specular = move_toward(_lamp.light_specular, 0.04, delta)
+		_lamp.global_position.y += 5.0 * smoothstep(0.0, 0.4, _t if state == Is.FALLING else 1.0)
 
 
 func _goes(s: Is) -> void:
@@ -109,69 +114,76 @@ func _physics_process(delta: float) -> void:
 		return
 	_t += delta
 	if state == Is.LIGHT:
-		dark = clampf(1.0 - _t / def.light_for, 0.0, 1.0)
-		_black.color.a = smoothstep(0.0, 1.0, dark)
-		if dark <= 0.0:
-			arena.last_act = false
-			who.comes_back()
-			who.enter_phase(phase)
-			queue_free()
+		_see_again()
 		return
 	if _lamp != null:
-		_lamp.light_energy = move_toward(_lamp.light_energy, def.glow if state != Is.LIMP else 0.0, def.glow * 3.0 * delta)
-		_lamp.global_position = who.global_position + Vector3.UP * 1.6
-		if floor_.falling:   # (up to the walls: you see them go by)
-			_lamp.omni_range = move_toward(_lamp.omni_range, WALLS_LIT, WALLS_LIT * 2.0 * delta)
-			_lamp.omni_attenuation = move_toward(_lamp.omni_attenuation, 0.5, 2.0 * delta)
-			_lamp.light_specular = move_toward(_lamp.light_specular, 0.04, delta)
-			_lamp.global_position.y += 5.0 * smoothstep(0.0, 0.4, _t if state == Is.FALLING else 1.0)
-	var mid := floor_.global_position
+		_light_lamp(delta)
 	_ride(floor_.moves(delta, FASTEST))
 	match state:
 		Is.LIMP:
-			_fell += 40.0 * delta   # (caught in the air: down it comes)
-			who.global_position.y = maxf(who.global_position.y - _fell * delta, minf(who.global_position.y, mid.y))
-			if _t >= def.limp_for:
-				var out := (who.global_position - mid) * Vector3(1, 0, 1)
-				if out.length() < 1.0:
-					out = -who.global_basis.z * Vector3(1, 0, 1)
-				_at = atan2(out.x, out.z)
-				_from = who.global_position
-				_to = _on_ring(0.0)
-				_pose(&"end_round", 1.0)
-				_goes(Is.TO_WALL)
+			_hang_limp(delta)
 		Is.TO_WALL:
-			_leap(def.leap_for, 2.5, _at + PI * 0.5 + PI, delta)
+			_leap(def.leap_for, 2.5, _along(0.0), delta)
 			if _t >= def.leap_for:
 				Fx.shake(def.thud * 0.5)
 				Sfx.play_def(def.cut_sound, who.global_position)
 				_goes(Is.ROUND)
 		Is.ROUND:
-			var far := round_at(_t / def.round_for) * TAU
-			who.global_position = _on_ring(far)
-			who.rotation.y = _along(far)
-			floor_.cut(_at, far)
-			_grind(delta, far)
-			if _t >= def.round_for:
-				floor_.come_loose(def.drop)
-				Sfx.play_def(def.drop_sound, _ear())
-				Fx.shake(def.thud)
-				_from = who.global_position
-				_to = _comes_down()
-				_pose(&"end_down", def.down_for)
-				_goes(Is.DOWN)
+			_cut_round(delta)
 		Is.DOWN:
-			var to := _to - _from
-			_leap(def.down_for, 11.0, atan2(-to.x, -to.z), delta)
-			if _t >= def.down_for:
-				who.global_position = _to
-				floor_.falls()
-				Sfx.play_def(def.break_sound, _ear())
-				Fx.shake(def.thud * 1.4)
-				_rubble()
-				_goes(Is.FALLING)
-		Is.FALLING, Is.DARK:
+			_come_down(delta)
+		Is.FALLING:
 			_fall(delta)
+		Is.DARK:
+			_get_dark()
+
+
+# ---------------------------------------------------------------- it cuts the floor out
+
+func _hang_limp(delta: float) -> void:
+	var mid := floor_.global_position
+	_fell += 40.0 * delta   # (caught in the air: down it comes)
+	who.global_position.y = maxf(who.global_position.y - _fell * delta, minf(who.global_position.y, mid.y))
+	if _t < def.limp_for:
+		return
+	var out := (who.global_position - mid) * Vector3(1, 0, 1)
+	if out.length() < 1.0:
+		out = -who.global_basis.z * Vector3(1, 0, 1)
+	_at = atan2(out.x, out.z)
+	_from = who.global_position
+	_to = _on_ring(0.0)
+	who.play_pose(&"end_round", 1.0)
+	_goes(Is.TO_WALL)
+
+
+func _cut_round(delta: float) -> void:
+	var far := round_at(_t / def.round_for) * TAU
+	who.global_position = _on_ring(far)
+	who.rotation.y = _along(far)
+	floor_.cut(_at, far)
+	_grind(delta, far)
+	if _t < def.round_for:
+		return
+	floor_.come_loose(def.drop)
+	Sfx.play_def(def.drop_sound, _ear())
+	Fx.shake(def.thud)
+	_from = who.global_position
+	_to = _middle_or_beside_you()
+	who.play_pose(&"end_down", def.down_for)
+	_goes(Is.DOWN)
+
+
+func _come_down(delta: float) -> void:
+	var to := _to - _from
+	_leap(def.down_for, 11.0, atan2(-to.x, -to.z), delta)
+	if _t < def.down_for:
+		return
+	who.global_position = _to
+	floor_.falls()
+	Sfx.play_def(def.break_sound, _ear())
+	Fx.shake(def.thud * 1.4)
+	_rubble()
+	_goes(Is.FALLING)
 
 
 ## How far round it is (0..1) after this share of its time: it starts slow and ends at full speed.
@@ -193,10 +205,8 @@ func _along(far: float) -> float:
 
 func _leap(over: float, height: float, face: float, delta: float) -> void:
 	var k := clampf(_t / maxf(over, 0.05), 0.0, 1.0)
-	if state == Is.TO_WALL:
-		face = _along(0.0)
 	who.global_position = _from.lerp(_to, k) + Vector3.UP * height * 4.0 * k * (1.0 - k)
-	who.rotation.y = rotate_toward(who.rotation.y, face, 22.0 * delta)
+	who.rotation.y = rotate_toward(who.rotation.y, face, TURNS * delta)
 
 
 # The floor went down by this much: what's on it or over it goes with it, so you stand, run and jump on it as on any floor. Not you on a rope or
@@ -218,7 +228,7 @@ func _ear() -> Vector3:
 
 
 # The middle of the hall, or beside you if you stand there.
-func _comes_down() -> Vector3:
+func _middle_or_beside_you() -> Vector3:
 	var at := floor_.global_position + Vector3.DOWN * def.drop
 	if _player == null:
 		return at
@@ -246,10 +256,6 @@ func _grind(delta: float, far: float) -> void:
 		Fx.spray(def.stones, floor_.global_position + Vector3(sin(b), 0, cos(b)) * floor_.cut_radius + Vector3.UP * 0.1, Vector3.UP, LIT_STONE if _lamp != null else STONE, 1.0, -1, 1.0, 1.0, -1.0, _lump)
 
 
-const STONE: Array[Color] = [Color(0.11, 0.11, 0.12), Color(0.06, 0.06, 0.07), Color(0.17, 0.17, 0.18)]
-const LIT_STONE: Array[Color] = [Color(0.42, 0.45, 0.50), Color(0.26, 0.28, 0.31), Color(0.34, 0.32, 0.31)]   ## (beside its lamp)
-
-
 # Out of the cut, where it's nearest to you, and where it came down.
 func _rubble() -> void:
 	if def.rubble == null:
@@ -264,29 +270,33 @@ func _rubble() -> void:
 		Fx.spray(def.rubble, p, Vector3.UP, STONE, 1.0, -1, 1.0, 1.0, -1.0, _lump)
 
 
+# ---------------------------------------------------------------- down it goes, into the next place
+
 func _fall(delta: float) -> void:
-	if state == Is.FALLING:
-		if _player == null or _player.global_position.y < floor_.global_position.y - def.drop - 0.3:
-			_falls_for += delta
-		if _falls_for >= def.fall_for or _t >= def.fall_for + WAITS:
-			_black = ColorRect.new()
-			_black.color = Color(0, 0, 0, 0)
-			_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_black.set_anchors_preset(Control.PRESET_FULL_RECT)
-			var layer := CanvasLayer.new()
-			layer.layer = 0   # (over the world, under the HUD and the win screen)
-			add_child(layer)
-			layer.add_child(_black)
-			_goes(Is.DARK)
+	if _player == null or _player.global_position.y < floor_.global_position.y - def.drop - 0.3:
+		_falls_for += delta
+	if _falls_for < def.fall_for and _t < def.fall_for + WAITS:
 		return
+	_black = ColorRect.new()
+	_black.color = Color(0, 0, 0, 0)
+	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var layer := CanvasLayer.new()
+	layer.layer = 0   # (over the world, under the HUD and the win screen)
+	add_child(layer)
+	layer.add_child(_black)
+	_goes(Is.DARK)
+
+
+func _get_dark() -> void:
 	dark = clampf(_t / def.dark_for, 0.0, 1.0)
 	_black.color.a = smoothstep(0.0, 1.0, dark)
 	if dark >= 1.0:
-		_over()
+		_next_place()
 
 
 # All dark: the next place, and it goes on from there as soon as you see again.
-func _over() -> void:
+func _next_place() -> void:
 	var was := floor_.top()
 	var me := _player.global_position - was if _player != null else Vector3.ZERO
 	var it := who.global_position - was
@@ -294,11 +304,9 @@ func _over() -> void:
 		_lamp.queue_free()
 	_goes(Is.LIGHT)
 	arena.turn_into(who.phase + 1, true)
-	var mid := arena.global_position
-	var far := floor_.cut_radius - INSIDE
-	for f: PitRoom in arena.find_children("*", "PitRoom", true, false):
-		mid = f.global_position
-		far = f.shaft - INSIDE
+	var room := PitRoom.of(arena)
+	var mid := room.global_position if room != null else arena.global_position
+	var far := (room.shaft if room != null else floor_.cut_radius) - INSIDE
 	who.global_position = mid + _in(it, far, 0.05)
 	who.reset_physics_interpolation()
 	if _player != null:
@@ -308,6 +316,19 @@ func _over() -> void:
 		_player.kill_plane_y = _plane_was
 
 
+# You see again: the fight goes on.
+func _see_again() -> void:
+	dark = clampf(1.0 - _t / def.light_for, 0.0, 1.0)
+	_black.color.a = smoothstep(0.0, 1.0, dark)
+	if dark > 0.0:
+		return
+	arena.end_interlude(self)
+	who.comes_back()
+	who.enter_phase(phase)
+	queue_free()
+
+
+# Where that is in the next place, no further than `far` from its middle.
 static func _in(off: Vector3, far: float, high: float) -> Vector3:
 	var flat := Vector2(off.x, off.z).limit_length(far)
 	return Vector3(flat.x, clampf(off.y, 0.05, high), flat.y)

@@ -41,7 +41,6 @@ script = ExtResource("1")
 title = "Gunner Dummy"
 tier = 3
 max_health = 300.0
-dies_to = null
 subtitle = "The Fight Kit's projectile tester"
 about = "Stands back and fires every kind of shot and pattern the kit has, one after another."
 hurt = "Anywhere. Hits above its shoulders are head hits. Hit it out of a wind-up and the shots it was about to fire never come."

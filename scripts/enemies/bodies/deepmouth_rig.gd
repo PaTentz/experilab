@@ -126,3 +126,8 @@ func fall() -> void:
 			var left := DeepmouthRemains.new()
 			Fx.world().add_child(left)
 			left.take(eels, water, hit["position"], spills, eels_leave)
+
+
+## Settings of its own inside it (Fighter.lab_parts).
+func lab_parts() -> Array:
+	return Fighter.burst_parts(splash, "splash", "splash sparks")

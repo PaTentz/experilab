@@ -331,13 +331,13 @@ func fly(delta: float) -> void:
 		n += w
 		low = minf(low, o.global_position.y)
 	if n <= 0.0:
-		_f._hold(delta)
+		_f.hold(delta)
 		return
 	var mid := sum / n
 	mid.y = low
 	if _f.target != null:
 		mid += _flat(mid - _f.target.global_position) * hover_back
-	_f._walk(mid, _f.top_speed(_f.def.walk_speed), delta)
+	_f.walk(mid, _f.top_speed(_f.def.walk_speed), delta)
 
 
 # ---------------------------------------------------------------- look and sound

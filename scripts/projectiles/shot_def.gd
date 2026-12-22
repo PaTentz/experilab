@@ -7,6 +7,10 @@ extends HitPayload
 ## aimed how is a VolleyDef; a move fires volleys from its animation (Fighter.shoot). Make a new
 ## projectile = a new file in res://resources/enemies/shots/ (copy one that's close).
 
+enum Shape { LINE, CROSS, RING }   ## what `shape` means, in the same order
+
+const BALL: ShotBody = preload("res://resources/enemies/shot_bodies/ball.tres")
+
 ## Its name for you ("Killed by: ember"); empty = the file's name.
 @export var label := ""
 
@@ -30,13 +34,6 @@ extends HitPayload
 ## What it looks like (a ShotBody file: resources/enemies/shot_bodies/): ball, bolt (stretched along its
 ## flight: fast, sharp shots), disc (flat), or a new one. Empty = the ball.
 @export var body: ShotBody
-
-## The body it has, its own or the ball.
-func body_now() -> ShotBody:
-	return body if body != null and body.mesh != null else BALL
-
-
-static var BALL: ShotBody = preload("res://resources/enemies/shot_bodies/ball.tres")
 ## Its own light on what it passes (pretty, costs more: only a few at a time get one).
 @export var glow := false
 ## Optional: its own look (a scene), in place of the ball, bolt or disc.
@@ -201,6 +198,12 @@ func lab_leaves_out() -> Array:
 	return out
 
 
+## The body it has, its own or the ball.
+func body_now() -> ShotBody:
+	return body if body != null and body.mesh != null else BALL
+
+
+## Its name for you.
 func title() -> String:
 	if label != "":
 		return label

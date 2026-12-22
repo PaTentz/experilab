@@ -21,9 +21,9 @@ var way := AirPath.Way.new()   ## its way round what's between it and where it's
 @export var falls_after_attack := false
 
 
-func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> void:
-	var at := AirPath.over(f as Fighter, goal, height, room) if f is Fighter else goal + Vector3.UP * height
-	_steer(f, way.next(f as Fighter, at, delta + _since) if f is Fighter else at, speed, delta)
+func drive(f: Fighter, goal: Vector3, speed: float, delta: float) -> void:
+	var at := AirPath.over(f, goal, height, room)
+	_steer(f, way.next(f, at, delta + _since), speed, delta)
 	_since = 0.0
 
 
@@ -31,7 +31,7 @@ var _want := Vector3.ZERO   # (how it flies now, without its bob: keep_going kee
 var _left := INF            # (metres until it has to think again)
 var _since := 0.0           # (seconds it kept going: its path's clock runs on)
 
-func keep_going(f: CharacterBody3D, delta: float) -> bool:
+func keep_going(f: Fighter, delta: float) -> bool:
 	if _left <= 0.0 or _dropped(f):
 		return false
 	_left -= f.velocity.length() * delta
@@ -42,7 +42,7 @@ func keep_going(f: CharacterBody3D, delta: float) -> bool:
 
 
 ## It hovers where it is (it keeps its height, bobbing).
-func hold(f: CharacterBody3D, delta: float) -> void:
+func hold(f: Fighter, delta: float) -> void:
 	if _dropped(f):   # (knocked down: it can't hold itself up)
 		super.hold(f, delta)
 		return
@@ -53,7 +53,7 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 	_keep_off(f, delta)
 
 
-func _steer(f: CharacterBody3D, at: Vector3, speed: float, delta: float) -> void:
+func _steer(f: Fighter, at: Vector3, speed: float, delta: float) -> void:
 	var to := at - f.global_position
 	var want := to.normalized() * speed if to.length() > arrive else Vector3.ZERO
 	_want = want
@@ -63,7 +63,7 @@ func _steer(f: CharacterBody3D, at: Vector3, speed: float, delta: float) -> void
 	_keep_off(f, delta)
 
 
-func _bob_speed(f: CharacterBody3D) -> float:
+func _bob_speed(f: Fighter) -> float:
 	if bob <= 0.0:
 		return 0.0
 	var t := Time.get_ticks_msec() / 1000.0 + float(f.get_instance_id() % 997) * 0.1   # (each its own beat)
@@ -71,8 +71,8 @@ func _bob_speed(f: CharacterBody3D) -> float:
 
 
 # Away from whatever of the level is nearer to its middle than its berth, the harder the nearer.
-func _keep_off(f: CharacterBody3D, delta: float) -> void:
-	if berth <= 0.0 or _dropped(f) or not f is Fighter:
+func _keep_off(f: Fighter, delta: float) -> void:
+	if berth <= 0.0 or _dropped(f):
 		return
 	_feel_in -= delta
 	if _feel_in <= 0.0:   # (the query: ten times a second is plenty)
@@ -84,7 +84,7 @@ func _keep_off(f: CharacterBody3D, delta: float) -> void:
 			_near.collision_mask = Layers.SOLID
 			_near.exclude = [f.get_rid()]
 		(_near.shape as SphereShape3D).radius = berth
-		var c := (f as Fighter).get_hit_capsule()
+		var c := f.get_hit_capsule()
 		var mid := ((c[0] as Vector3) + (c[1] as Vector3)) * 0.5
 		_near.transform = Transform3D(Basis(), mid)
 		var touching := f.get_world_3d().direct_space_state.collide_shape(_near, 8)
@@ -105,23 +105,23 @@ var _feel_in := 0.0
 var _away := Vector3.ZERO
 
 
-func fall(f: CharacterBody3D, delta: float) -> void:
+func fall(f: Fighter, delta: float) -> void:
 	if _dropped(f):   # (else it flies: no gravity, no floating in water)
 		super.fall(f, delta)
 
 
 ## Knocked down: it falls like anything else until it gets up.
-func _dropped(f: CharacterBody3D) -> bool:
-	return f is Fighter and ((f as Fighter).is_down() or (falls_after_attack and spent(f)))
+func _dropped(f: Fighter) -> bool:
+	return f.is_down() or (falls_after_attack and spent(f))
 
 
 func flies_at() -> float:
 	return height
 
 
-func airborne(f: CharacterBody3D) -> bool:
+func airborne(f: Fighter) -> bool:
 	return _dropped(f) and not f.is_on_floor()
 
 
-func distance(f: CharacterBody3D, to: Vector3) -> float:
+func distance(f: Fighter, to: Vector3) -> float:
 	return f.global_position.distance_to(to)   # (straight through the air: you below it are as far as you really are)

@@ -57,7 +57,7 @@ func _ready() -> void:
 	if trigger != Trigger.START:
 		for e: PackEntry in pack:
 			if e != null and e.fighter != null:
-				Fighter.get_ready(e.fighter, e.def)
+				FighterWarmup.get_ready(e.fighter, e.def)
 
 
 func _physics_process(delta: float) -> void:

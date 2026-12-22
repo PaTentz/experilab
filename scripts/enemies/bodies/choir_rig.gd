@@ -75,10 +75,10 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _f != null:   # (far off it moves less often: Fighter.body_step)
+	if _f != null:   # (far off it moves less often: FighterBody.step)
 		if _f.situation == &"dead":
 			return
-		delta = _f.body_step(delta)
+		delta = _f.body.step(delta)
 		if delta <= 0.0:
 			return
 	var at := global_position

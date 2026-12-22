@@ -10,6 +10,7 @@
 [ext_resource type="AnimationLibrary" path="res://resources/enemies/anims/witness_body.tres" id="x8"]
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_feel.gd" id="x9"]
 [ext_resource type="Resource" path="res://resources/fx/kills/witness.tres" id="x10"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="check"]
 
 [sub_resource type="CapsuleShape3D" id="r1"]
 radius = 0.72
@@ -336,3 +337,5 @@ death_pieces = 0
 death_shake = 0.2
 death_sound = SubResource("r31")
 
+[node name="Check" type="Node" parent="."]
+script = ExtResource("check")

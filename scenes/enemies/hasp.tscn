@@ -15,6 +15,7 @@
 [ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/audio/sound_def.gd" id="13"]
 [ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/audio/sound_layer.gd" id="14"]
 [ext_resource type="Resource" path="res://resources/fx/kills/hasp.tres" id="own_kill"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="check"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.32
@@ -262,3 +263,6 @@ death_sound = SubResource("die")
 script = ExtResource("7")
 glow = NodePath("../Body/Core/Glow")
 lamp = NodePath("../Body/Core/Lamp")
+
+[node name="Check" type="Node" parent="."]
+script = ExtResource("check")

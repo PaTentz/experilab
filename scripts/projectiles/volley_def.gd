@@ -7,6 +7,12 @@ extends Resource
 ## animation: shoot(0) fires its first, shoot(1) its second. Make a new pattern = a new file in
 ## res://resources/enemies/volleys/.
 
+# What `aim` and `shape` mean, in the same order as their lists.
+enum Aim { AT_YOU, LEAD_YOU, FACING, ANY_WAY, UP, RAIN_ON_YOU, RAIN_ON_SPOTS }
+enum Shape { SINGLE, FAN, RING, CONE, SPHERE, LINE, GRID, HOOP }
+
+const WITH_GAPS: Array[int] = [Shape.FAN, Shape.RING, Shape.LINE, Shape.GRID, Shape.HOOP]   ## the shapes that can have holes to slip through
+
 ## The projectile it fires.
 @export var shot: ShotDef
 
@@ -82,10 +88,16 @@ extends Resource
 @export_custom(PROPERTY_HINT_TYPE_STRING, "24/17:VolleyDef") var also: Array = []   # (not Array[VolleyDef]: a script naming itself leaks at exit)
 
 
+## It comes down from above (VolleyRain).
+func rains() -> bool:
+	return aim >= Aim.RAIN_ON_YOU
+
+
 ## Its settings that only work with one aim or shape: the Lab shows them only then.
 func lab_needs() -> Dictionary:
-	return {"lead_up": {"aim": [1]}, "aim_up": {"aim": [0, 1]}, "rain_height": {"aim": [5, 6]}, "warn_time": {"aim": [5, 6]},
-		"spread": {"shape": [1, 3]}, "rows": {"shape": [6]}, "tilt": {"shape": [2]}, "gaps": {"shape": [1, 2, 5, 6, 7]}, "gap_width": {"shape": [1, 2, 5, 6, 7]}}
+	var rain := [Aim.RAIN_ON_YOU, Aim.RAIN_ON_SPOTS]
+	return {"lead_up": {"aim": [Aim.LEAD_YOU]}, "aim_up": {"aim": [Aim.AT_YOU, Aim.LEAD_YOU]}, "rain_height": {"aim": rain}, "warn_time": {"aim": rain},
+		"spread": {"shape": [Shape.FAN, Shape.CONE]}, "rows": {"shape": [Shape.GRID]}, "tilt": {"shape": [Shape.RING]}, "gaps": {"shape": WITH_GAPS}, "gap_width": {"shape": WITH_GAPS}}
 
 
 ## Its shots' leftovers read ahead (ShotDef.warm), and those of the volleys fired with it.

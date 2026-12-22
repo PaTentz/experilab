@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x9"]
 [ext_resource type="Script" path="res://scripts/enemies/special/hatched_inside.gd" id="x10"]
 [ext_resource type="Resource" path="res://resources/enemies/deepmouth/bite_burst.tres" id="x11"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="check"]
 
 [sub_resource type="CapsuleShape3D" id="r1"]
 radius = 1
@@ -265,3 +266,5 @@ splash = SubResource("r25")
 young = NodePath("../Body/Rig/Ring/Young")
 mouth = NodePath("../Body/Rig/Ring/Mouth")
 
+[node name="Check" type="Node" parent="."]
+script = ExtResource("check")

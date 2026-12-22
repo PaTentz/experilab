@@ -11,6 +11,9 @@ const ROOM := 6.0        ## it lands no closer to you than this
 const STANDS_AT := 0.17  ## it stands in the hole this far up it
 const HIGH := 2.2        ## how high its leap is, metres
 const SETTLES := 0.8     ## seconds until the light behind it is down
+const SLANT := 0.16      ## the hole's top is this much of its height further to one side
+const HOLE_SHADER := preload("res://assets/shaders/way_in_hole.gdshader")
+const SHAFT_SHADER := preload("res://assets/shaders/way_in_light.gdshader")
 
 static var _hole_look: ShaderMaterial
 static var _shaft_look: ShaderMaterial
@@ -18,19 +21,20 @@ static var _shaft_look: ShaderMaterial
 var def: WayInDef
 var who: Fighter
 var arena: FightArena
-var time := 3.0
+var time := 3.0          ## seconds all of it takes
 var landed := false
+
 var _parts := FIRST
-var _t := -1.0           # (below 0: it doesn't know its wall yet)
-var _to := Vector3.ZERO
+var _t := -1.0           # (seconds since it began, then since it landed; below 0: it doesn't know its wall yet)
+var _to := Vector3.ZERO  # (where it lands)
 var _facing := 0.0
-var _hole: MeshInstance3D
-var _shaft: MeshInstance3D
-var _lamp: OmniLight3D
-var _bit := 0.0
+var _cuts_heard := 0
+var _bit := 0.0          # (seconds until its blade throws up sparks again)
 var _burst := false
 var _leapt := false
-var _cuts_heard := 0
+var _hole: MeshInstance3D
+var _shaft: MeshInstance3D   # (the light that falls in through it)
+var _lamp: OmniLight3D
 
 
 ## This arena's boss has one: it begins, and the boss is out of sight until then. Null: it starts as any other.
@@ -59,9 +63,9 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if _hole_look == null:
 		_hole_look = ShaderMaterial.new()
-		_hole_look.shader = load("res://assets/shaders/way_in_hole.gdshader")
+		_hole_look.shader = HOLE_SHADER
 		_shaft_look = ShaderMaterial.new()
-		_shaft_look.shader = load("res://assets/shaders/way_in_light.gdshader")
+		_shaft_look.shader = SHAFT_SHADER
 		_hole_look.set_shader_parameter(&"colour", WallCuts.LIGHT)   # (the light in his cuts)
 		_shaft_look.set_shader_parameter(&"colour", WallCuts.LIGHT)
 
@@ -76,9 +80,7 @@ func half_at(t: float) -> float:
 	return def.width * 0.5 * pow(maxf(sin(PI * clampf(t, 0.0, 1.0)), 0.0), 0.75)
 
 
-const SLANT := 0.16   ## its top is this much of its height further to one side
-
-
+# A place on its edge (local): `t` of the way up, `side` -1 or 1 (0 = its middle).
 func _on_edge(t: float, side: float) -> Vector3:
 	return Vector3((t - 0.5) * SLANT * def.height + half_at(t) * side, t * def.height, 0.0)
 
@@ -164,10 +166,12 @@ func _light_mesh() -> ArrayMesh:
 	return st.commit()
 
 
+# When this part of it comes, seconds in.
 func _at(part: int) -> float:
 	return _parts[part] * time
 
 
+# How far it is between two of them, 0..1.
 func _share(a: int, b: int) -> float:
 	return clampf((_t - _at(a)) / maxf(_at(b) - _at(a), 0.01), 0.0, 1.0)
 
@@ -191,19 +195,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var run := Run.current
 	_t = maxf(_t, time - run.warmup_left) if run != null and run.way_in == self else _t + delta   # (one clock: the run starts the fight by it)
-	if _cuts_heard < 2 and _t >= _at(_cuts_heard * 2):
-		_cuts_heard += 1
-		Sfx.play_def(def.cut_sound, to_global(Vector3(0, def.height * 0.5, 0)))
-		Fx.shake(def.thud * 0.25)
-	var cut := [_share(0, 1), _share(2, 3)]
-	_hole.set_instance_shader_parameter(&"cut_1", cut[0])
-	_hole.set_instance_shader_parameter(&"cut_2", cut[1])
-	_bit -= delta
-	for i in 2:
-		if cut[i] > 0.0 and cut[i] < 1.0 and _bit <= 0.0 and def.sparks != null:   # (its point is there)
-			Fx.spray(def.sparks, to_global(_on_edge(1.0 - cut[i], -1.0 if i == 0 else 1.0) + Vector3(0, 0, 0.15)), global_basis.z, [Color.WHITE])
-	if _bit <= 0.0:
-		_bit = 0.03
+	var cut: Array[float] = [_share(0, 1), _share(2, 3)]
+	_cut_wall(cut, delta)
 	if not _burst:
 		_glow((cut[0] + cut[1]) * 0.06)
 		if _t >= _at(4):
@@ -222,6 +215,23 @@ func _physics_process(delta: float) -> void:
 		_lands()
 
 
+# Its two cuts, so far: what you see of them, hear, and the sparks where its point is.
+func _cut_wall(cut: Array[float], delta: float) -> void:
+	if _cuts_heard < 2 and _t >= _at(_cuts_heard * 2):
+		_cuts_heard += 1
+		Sfx.play_def(def.cut_sound, to_global(Vector3(0, def.height * 0.5, 0)))
+		Fx.shake(def.thud * 0.25)
+	_hole.set_instance_shader_parameter(&"cut_1", cut[0])
+	_hole.set_instance_shader_parameter(&"cut_2", cut[1])
+	_bit -= delta
+	for i in 2:
+		if cut[i] > 0.0 and cut[i] < 1.0 and _bit <= 0.0 and def.sparks != null:
+			Fx.spray(def.sparks, to_global(_on_edge(1.0 - cut[i], -1.0 if i == 0 else 1.0) + Vector3(0, 0, 0.15)), global_basis.z, [Color.WHITE])
+	if _bit <= 0.0:
+		_bit = 0.03
+
+
+# Where it stands in the hole (local).
 func _stands() -> Vector3:
 	return _on_edge(STANDS_AT, 0.0) + Vector3(0, 0, 0.45)
 
@@ -245,7 +255,7 @@ func _bursts() -> void:
 	who.rotation.y = _facing
 	who.reset_physics_interpolation()
 	who.visible = true
-	_pose(&"in_stand", _at(5) - _at(4))
+	who.play_pose(&"in_stand", _at(5) - _at(4))
 
 
 func _leaps() -> void:
@@ -256,7 +266,7 @@ func _leaps() -> void:
 		var to := p.global_position - _to
 		if Vector2(to.x, to.z).length() > 0.5:
 			who.rotation.y = atan2(-to.x, -to.z)
-	_pose(&"in_leap", _at(6) - _at(5))
+	who.play_pose(&"in_leap", _at(6) - _at(5))
 
 
 # Its own place, or short of it if you stand there.
@@ -284,12 +294,7 @@ func _lands() -> void:
 	Fx.shake(def.thud * 0.8)
 
 
-func _pose(id: StringName, over: float) -> void:
-	if who._anim != null and who._anim.has_animation(id):
-		who._anim.stop()
-		who._anim.play(id, -1, who._anim.get_animation(id).length / maxf(over, 0.05))
-
-
+# It's in: the light behind it goes down.
 func _settle() -> void:
 	var k := clampf(_t / SETTLES, 0.0, 1.0)
 	_glow(lerpf(1.0, def.light_left, smoothstep(0.0, 1.0, k)))
@@ -313,5 +318,5 @@ func finish() -> void:
 		who.reset_physics_interpolation()
 	who.visible = true
 	who.set_physics_process(true)
-	who._stand_pose()
+	who.stand_pose()
 	who.notice_if_idle()

@@ -1,8 +1,7 @@
 class_name FighterPush
 extends RefCounted
-## How hits move a fighter, split out of fighter.gd: a push or pull rides on top of its own
-## movement and fades (Fighter.shove_fade), a lift throws it up as it next moves; heavy ones
-## (Fighter.too_heavy) don't move at all.
+## How hits move a fighter: a push or a pull rides on top of its own movement and fades (Fighter.shove_fade), a lift throws it up as it next
+## moves; heavy ones (Fighter.too_heavy) don't move at all.
 
 const PULL_STOP := 1.5   ## a pull brings it to you and stops this far (metres) in front of you, never past
 

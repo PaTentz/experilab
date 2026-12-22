@@ -79,3 +79,8 @@ func _piece(from: HitInfo, much: float, at: Vector3, way := Vector3.ZERO) -> Hit
 	h.at = at
 	h.by = from.by
 	return h
+
+
+## Settings of its own inside it (Fighter.lab_parts).
+func lab_parts() -> Array:
+	return Fighter.burst_parts(look, "burst look", "burst pieces")

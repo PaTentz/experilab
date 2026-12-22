@@ -164,7 +164,7 @@ func _add_young(by_def: Dictionary) -> void:
 					continue
 				if not is_instance_valid(_samples.get(path)):
 					var one := (load(path) as PackedScene).instantiate() as Fighter
-					one.as_sample()
+					one.find_parts()
 					_samples[path] = one
 				var f: Fighter = _samples[path]
 				if not by_def.has(f.def):
@@ -220,11 +220,7 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 		for v in m.volleys + [m.at_your_dash]:
 			_count_shots(v)
 	for m in moves:
-		m.calls = fs[0].calls_of(m.id)
-		m.winds_until = fs[0].winds_until(m.id)
-		m.acts_at = fs[0].acts_at(m.id)
-		m.stops_at = fs[0].stops_at(m.id)
-		m.ends_at = fs[0].ends_at(m.id)
+		m.timeline = (fs[0] as Fighter).timeline(m.id)
 		m.whose = weakref(def)
 		_add_move(m, "", m, t)
 		for i in m.hits.size():

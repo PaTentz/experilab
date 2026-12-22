@@ -402,9 +402,8 @@ func _style_record_checks(player, m) -> void:
 	player.died.emit()
 	var kept: bool = m.fight_stats()["best_letter"] == "B" and m.points == 0.0
 	# The record and the screen's line.
-	var arena = load("res://scripts/enemies/arena/fight_arena.gd").new()
 	var rec := {}
-	arena._style_record(rec)
+	load("res://scripts/enemies/arena/fight_records.gd").add_style(rec)
 	var recorded: bool = int(rec.get("best_style", -1)) == 2 and rec.get("best_style_letter", "") == "B" and float(rec.get("best_style_score", 0.0)) > 0.0
 	rec["best_style"] = 5
 	rec["best_style_letter"] = "SS"
@@ -413,7 +412,6 @@ func _style_record_checks(player, m) -> void:
 	var line_ok: bool = line.size() == 2 and String(line[0]).begins_with("B rank") and String(line[0]).ends_with("s at B") and line[1] == "best SS"
 	rec["best_style"] = 1
 	var no_best: bool = ui.style_line(rec)[1] == ""
-	arena.free()
 	# The recording's summary.
 	var tel = root.get_node("Telemetry")
 	var keep_p = tel._player

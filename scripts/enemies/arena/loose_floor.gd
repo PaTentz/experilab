@@ -8,6 +8,10 @@ const THICK := 2.0          ## metres the piece is thick
 const CRACK := 0.12         ## metres between it and the rim
 const ROUND := 128          ## corners round its edge
 const GAINS := 12.0         ## how much faster it goes every second as it falls, metres a second
+const SHAFT_ROUND := 96     ## corners round the shaft
+const GASH_ROUND := 200     ## ...and round the cut
+const GASH_HALF := 0.85     ## half of how wide the cut is drawn, metres
+const GASH_SHADER := preload("res://assets/shaders/cut_slit.gdshader")
 
 ## How far it is from the middle to the wall, metres.
 @export var radius := 32.0
@@ -23,13 +27,14 @@ const GAINS := 12.0         ## how much faster it goes every second as it falls,
 var loose := false                  ## it dropped, and hangs
 var falling := false                ## it goes down
 var speed := 0.0                    ## how fast, metres a second
-var _piece: StaticBody3D
-var _rim: StaticBody3D
-var _shaft: StaticBody3D
+
+var _piece: StaticBody3D            # (what goes down...)
+var _rim: StaticBody3D              # (...what stays at the wall...)
+var _shaft: StaticBody3D            # (...and the hole under it)
 var _ring: MeshInstance3D           # (the cut)
-var _scars: Array[MeshInstance3D] = []
-var _drop := 0.0
-var _noise := FastNoiseLite.new()
+var _scars: Array[MeshInstance3D] = []   # (what the fight cut into it, going down with it)
+var _drop := 0.0                    # (how far it drops before it hangs, metres)
+var _noise := FastNoiseLite.new()   # (how rough the shaft is)
 
 
 ## The one of this arena, or null.
@@ -52,6 +57,7 @@ func _ready() -> void:
 		_there(b, false)
 
 
+# There or not: what you see and what you stand on.
 static func _there(b: StaticBody3D, on: bool) -> void:
 	b.visible = on
 	for c in b.find_children("*", "CollisionShape3D", true, false):
@@ -130,20 +136,19 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, out: Vecto
 func _make_shaft() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var round_ := 96
 	var rows := maxi(2, ceili(depth / 3.0))
 	for r in rows + 1:
 		var y := -THICK * 0.8 - r * depth / rows
-		for i in round_ + 1:
-			var a := (i % round_) * TAU / round_
+		for i in SHAFT_ROUND + 1:
+			var a := (i % SHAFT_ROUND) * TAU / SHAFT_ROUND
 			var at := Vector3(sin(a), 0, cos(a))
 			var groove := absf(_noise.get_noise_2d(cos(a) * 90.0, sin(a) * 90.0)) + absf(_noise.get_noise_3d(at.x * 60.0, y * 1.2, at.z * 60.0)) * 0.7
 			st.set_color(Color(0.85, 0.1, 0.1))
 			st.add_vertex(at * (cut_radius + 0.1 + groove * 1.2) + Vector3.UP * y)
 	for r in rows:
-		for i in round_:
-			var a := r * (round_ + 1) + i
-			for k: int in [a, a + round_ + 1, a + 1, a + 1, a + round_ + 1, a + round_ + 2]:
+		for i in SHAFT_ROUND:
+			var a := r * (SHAFT_ROUND + 1) + i
+			for k: int in [a, a + SHAFT_ROUND + 1, a + 1, a + 1, a + SHAFT_ROUND + 1, a + SHAFT_ROUND + 2]:
 				st.add_index(k)
 	st.generate_normals()
 	var mesh := st.commit()
@@ -153,25 +158,30 @@ func _make_shaft() -> void:
 	m.material_override = wall_look.look() if wall_look != null else null
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shaft.add_child(m)
-	var below := MeshInstance3D.new()   # (no sky under it: black)
-	var lid := PlaneMesh.new()
-	lid.size = Vector2.ONE * (radius + 4.0) * 2.0
-	var black := StandardMaterial3D.new()
-	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	black.disable_fog = true
-	black.albedo_color = Color.BLACK
-	lid.material = black
-	below.mesh = lid
-	below.position.y = -depth
-	below.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var cs := CollisionShape3D.new()
 	var shape := mesh.create_trimesh_shape()
 	shape.backface_collision = true
 	cs.shape = shape
 	Surface.tag(cs, wall_look)
 	_shaft.add_child(cs)
-	_shaft.add_child(below)
+	_shaft.add_child(_black_under())
 	add_child(_shaft)
+
+
+# No sky under it: it ends in black.
+func _black_under() -> MeshInstance3D:
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.disable_fog = true
+	black.albedo_color = Color.BLACK
+	var lid := PlaneMesh.new()
+	lid.size = Vector2.ONE * (radius + 4.0) * 2.0
+	lid.material = black
+	var m := MeshInstance3D.new()
+	m.mesh = lid
+	m.position.y = -depth
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
 
 
 # ---------------------------------------------------------------- what happens to it
@@ -182,7 +192,7 @@ func cut(from: float, far: float) -> void:
 		_ring = MeshInstance3D.new()
 		_ring.mesh = _gash(from)
 		var look := ShaderMaterial.new()
-		look.shader = load("res://assets/shaders/cut_slit.gdshader")
+		look.shader = GASH_SHADER
 		_ring.material_override = look
 		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_ring)
@@ -193,19 +203,20 @@ func cut(from: float, far: float) -> void:
 	_ring.set_instance_shader_parameter(&"ends_at", far * cut_radius)
 
 
+# The cut all the way round, from `from` on (its shader shows it as far as it's cut).
 func _gash(from: float) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var ids := PackedInt32Array()
-	var n := 200
-	for i in n + 1:
-		var a := i * (TAU * 1.03) / n
+	for i in GASH_ROUND + 1:
+		var a := i * (TAU * 1.03) / GASH_ROUND
 		for k in 2:
-			var r := cut_radius + (0.85 if k == 1 else -0.85)
+			var side := GASH_HALF if k == 1 else -GASH_HALF
+			var r := cut_radius + side
 			verts.append(Vector3(sin(from + a), 0, cos(from + a)) * r + Vector3.UP * 0.035)
 			norms.append(Vector3.UP)
-			uvs.append(Vector2(0.85 if k == 1 else -0.85, a * cut_radius))
+			uvs.append(Vector2(side, a * cut_radius))
 		if i > 0:
 			var v := i * 2
 			ids.append_array(PackedInt32Array([v - 2, v - 1, v, v, v - 1, v + 1]))
@@ -284,10 +295,14 @@ func _levels_floor(there: bool) -> void:
 	if floor_look == null:
 		return
 	var arena := FightArena.of(self)
+	var found := false
 	for n in (arena if arena != null else get_parent()).find_children("*", "Level", true, false):
 		for c in n.find_children("*", "CollisionShape3D", true, false):
 			if c.has_meta(&"surface") and c.get_meta(&"surface") == floor_look:
 				(c as CollisionShape3D).set_deferred("disabled", not there)
+				found = true
 		for m in n.find_children("*", "MeshInstance3D", true, false):
 			if (m as MeshInstance3D).material_override == floor_look.look():
 				(m as MeshInstance3D).visible = there
+	if not found:
+		push_warning("%s: no floor of the level is made of %s (floor_look): you go on standing on it as it falls" % [get_path(), floor_look.resource_path.get_file()])

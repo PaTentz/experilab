@@ -15,7 +15,6 @@ script = ExtResource("8_diwla")
 title = "Hasp"
 max_health = 12.0
 head_height = 0.0
-dies_to = null
 subtitle = "The one that waits for your mistake"
 about = "A small core hung between two very long legs. It stalks round you and leaps the moment you commit to something: a hook, a drink, a dash, a landing."
 hurt = "The light in its middle takes half again as much. Enough hits there while it folds or flies knock it down. So does a parry."

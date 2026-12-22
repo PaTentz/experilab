@@ -11,7 +11,6 @@
 script = ExtResource("2")
 shape = &"ArmR"
 damage = 22.0
-tags = null
 push = 4.0
 
 [sub_resource type="Resource" id="tell"]
@@ -27,8 +26,6 @@ codex_answer = "dash aside: it can't turn mid-lunge"
 min_range = 3.5
 max_range = 8.0
 max_angle = 25.0
-situations = null
-phases = null
 cooldown = 3.0
 weight = 1.2
 habit = "far"

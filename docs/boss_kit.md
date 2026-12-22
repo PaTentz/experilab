@@ -439,8 +439,8 @@ into the wall), no square alcoves. Square ones stopped a wall run dead. The test
 
 ## 5g. What the first boss brought (2026-12-18)
 
-Its first body only (scenes/enemies/blade.tscn, resources/enemies/blade/, tests/smoke/blade.gd). Its moves, animations, sounds, cuts and floor stab are written by
-`node tools/bodies/blade_moves.js`: to change many at once, change them there. It stops instead of overwriting a file changed by hand. New pieces anyone can use:
+Its first body only (scenes/enemies/blade.tscn, resources/enemies/blade/, tests/smoke/blade.gd). Its moves, animations, sounds, cuts and floor stab are files you change
+in Godot; there's no other source of them. (`tools/bodies/first_draft.js` writes first drafts of a new enemy's from numbers, and never touches a file that is there.) New pieces anyone can use:
 - **Long shots** (ShotDef `long`, `slant`): a cut flying at you, metres wide. It hits and is parried anywhere along it (`Projectile.nearest`), and
   meets you as tall as you are: slide under it. Its look is a ShotBody with its own `material` (shader instance uniform "colour").
 - **VolleyDef `aim_up`**: how high on you it aims.
@@ -529,7 +529,7 @@ All of it is on FighterDef, off for everybody unless set (the first boss has it)
   catches and pulls you in. Test: `bladehook`.
 - **The blade drags the body** (BladeRig `dragged`, 1; 0 = the stiff body it had): the blade's place is worked out first, then the shoulder, chest, hips and feet come after it,
   each a moment later and a little too far (`_trail`), and an arm pulled straight pulls the body (`_pull`). It never moves where the blade is, so hits stay as they are. Its left
-  hand loses its grip when the blade gets out of reach. Poses are joined with curves (CURVES in blade_moves.js), not straight lines. FleshRig `_ease_foot`: any body can
+  hand loses its grip when the blade gets out of reach. Poses are joined with curves (cubic tracks), not straight lines. FleshRig `_ease_foot`: any body can
   soften its feet. Test `bladebody`: the blade stays put, the body is late, nothing shakes.
   The sway of its run comes on softly too (from standing into its sidestep it used to be there in one tick). Measuring a body: its Fighter updates it every other tick when it's over 20 m
   off and behind you (`body_step`), so leave those ticks out.
@@ -569,7 +569,7 @@ it doesn't count as coming at you and leaves no burning line. Test `bladeside`.
 PhaseDef `last_act` (a LastActDef: `resources/enemies/blade/ending.tres`; Lab: F1 > Enemies > The Blade > breaks the floor) + a `LooseFloor` node in the arena, at the middle of a round floor, its top at the same height + the next place in FightArena `places`
 (the first slot = phase 2). At its health mark `LastAct` plays it: limp, to the wall, once round, to the middle, then the whole round piece (`cut_radius`, 30 m; the hall is 32) goes down with you both standing on it, it gets dark, and `FightArena.turn_into()` swaps the place.
 You both keep your places on the floor, and its scars come along. Nothing takes it under the mark in one hit (`HealthComponent.stops_at`). Switched off: you're both down there at once, at START and SPAWN. In an arena without that place the phase never comes.
-While it runs: `FightArena.last_act`, nothing hurts you or it (`Fighter.steps_out()`, `comes_back()`, which comes only once you see again), the run's clock stands still, its shots and lines are gone.
+While it runs: `FightArena.in_interlude`, nothing hurts you or it (`Fighter.steps_out()`, `comes_back()`, which comes only once you see again), the run's clock stands still, its shots and lines are gone.
 LooseFloor: `come_loose()` hides the level's floor (everything in the Level made of `floor_look`) and shows the piece, the rim that stays at the wall, and the shaft; `falls()` lets it go; `moves()` takes it down a tick, up to the speed the walls have in the next place, and LastAct moves you as much (not on a rope or a wall).
 The piece's points are in world places, so the stone's pattern stays where it was (`rides`). Test `bladeending`.
 
@@ -640,13 +640,13 @@ User: "the phase 3 should be in the same room of phase 2. he sheds his skins ...
 
 ## 5t. Two that are one boss: THE VOW (2026-12-22, phase 1)
 A node called **Pair** (`scripts/enemies/bosses/pair.gd`) in a FightArena takes its first two fighters. Everything they do together is in one file, a **PairDef** (`resources/enemies/vow/vow.tres`): where they stand, the strings they share, the line, what they learn, when the phase ends. Each of the two is an ordinary Fighter besides (its own FighterDef, moves, body, bar).
-- **Between attacks** `Fighter._fight_update` asks `Pair.leads()`: the near one (the *anchor*) stays in front of you, the other goes to the far side of you. The Pair starts every move (`_strike`), the fighters never pick one.
+- **Between attacks** `Fighter._fight_update` asks `Pair.leads()`: the near one (`Pair.near_one`) stays in front of you, the other goes to the far side of you. The Pair starts every move (`strike`), the fighters never pick one.
 - **Strings:** a PairString is a list of PairBeats: who (first, second, whoever's near, both), which move, which one when you're far or high, how long after the blow before. Each move is started so that its blow *lands* when it should (`Fighter.takes()`, `falls_in()`). Never two blows closer than `never_closer`; at most `unseen_blows` a string begin behind you, and those wind up longer (`winds_more`).
 - **The line:** you get past one (you moved, not they, and no hit threw you): it steps in front of the other one and strikes at once; the other stays for `first_stays` / `second_stays` seconds, counted from when they really stand in line. A dash isn't led (`_dashed_at`), or the near one would run along with you. Your parry (`Fighter.parry_lands` asks `Pair.parried`): both within `line_width` degrees = both open (`ThroughLight` shows it); else only that one is thrown back (its move "knocked").
 - **Learning:** `learns_after` passes of the same one: it holds its blow wound up (`holds_back`) until the other is behind you.
 - **Dash:** `FighterDef.dash_through`: your dash goes through it though you run into it like a wall.
 - **The end of the phase:** at `ends_after` damage together (no hit takes more: `Pair.stops_at`) they stop, meet beside the altar, her hand back at his arm, and walk the Marker3Ds under `way_out`. `FightArena.phase_over()`: won, but `only_phase`: it doesn't count as beaten.
-- **Two bars:** `FightUi.bar_2`, under the first (the user, 2026-12-22: "one above the other, not side by side"). **The bodies:** `VowRig`, one rig for both; sculpted by `tools/bodies/groom.js`, `bride.js`, `chapel.js`, `guests.js`; moves, animations, defs and body scenes are written by `tools/bodies/vow_moves.js` (it stops if one was changed by hand).
+- **Two bars:** `FightUi.bar_2`, under the first (the user, 2026-12-22: "one above the other, not side by side"). **The bodies:** `VowRig`, one rig for both; sculpted by `tools/bodies/groom.js`, `bride.js`, `chapel.js`, `guests.js`; moves, animations, defs and body scenes are files you change in Godot.
 - **Cloth that moves in its shader** glows in its shader too (group `own_glow`, instance uniform `glow`): an overlay doesn't move with it.
 - **The guests** (`Crowd`): rows of three seated bodies as one MultiMesh; their heads turn to you in `wax.gdshader` (`watches`).
 - **In the Lab:** Enemies > The Vow (the two together, each string and its blows), The Groom, The Bride. **Codex:** `ModeInfo.fighter_2`, one page for both. **Tests:** `vow`, `vowline`, `vowend`.
