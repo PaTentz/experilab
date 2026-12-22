@@ -55,7 +55,7 @@ static func tall(p: Node3D) -> float:
 
 # The hit, as you take it: a dash goes through it, a fist in time or your guard sends it back.
 static func _meet(shot: Shot, p: Node3D, at: Vector3, dir: Vector3) -> Met:
-	var h := shot.def.info(shot.def.damage * Fighter.damage_scale, dir, shot.killer())
+	var h := shot.def.info(shot.damage_to_you(), dir, shot.killer())
 	h.at = at
 	h.by = shot.shooter if is_instance_valid(shot.shooter) else null
 	var swinger := shot.shooter as Fighter if shot.swing > 0 and is_instance_valid(shot.shooter) else null
@@ -85,7 +85,7 @@ static func _meet(shot: Shot, p: Node3D, at: Vector3, dir: Vector3) -> Met:
 # Someone who only takes plain hits (a friend's stand-in): shoved from here.
 static func _plain_hit(shot: Shot, p: Node3D, dir: Vector3) -> void:
 	var before: float = p.get("health")
-	p.call("take_hit", shot.def.damage * Fighter.damage_scale, dir, shot.killer())
+	p.call("take_hit", shot.damage_to_you(), dir, shot.killer())
 	if shot.def.push > 0.0 and p is CharacterBody3D and float(p.get("health")) < before:
 		(p as CharacterBody3D).velocity += dir * shot.def.push
 

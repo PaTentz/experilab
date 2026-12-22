@@ -174,7 +174,7 @@ func _meet_shots() -> void:
 			_send_back(shot, fwd)
 			sent += 1
 		else:   # (a shot that can't be parried is only ever blocked: it stops on the blade)
-			var stop := shot.damage * clampf(st.guard_block, 0.0, 1.0)
+			var stop := shot.damage_to_you() * clampf(st.guard_block, 0.0, 1.0)
 			if stop >= meter:   # this one breaks the guard: it (and the rest) get through
 				_break()
 				broke = true

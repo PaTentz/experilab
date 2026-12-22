@@ -132,6 +132,11 @@ func nearest(at: Vector3) -> Vector3:
 	return ShotShape.nearest(self, at)
 
 
+## Its file's damage times Enemy Damage (the Lab's).
+func damage_to_you() -> float:
+	return def.damage * Fighter.damage_scale
+
+
 ## The way it flies, or would (one that hangs still).
 func way() -> Vector3:
 	if velocity.length() > 0.01:

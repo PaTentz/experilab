@@ -1180,6 +1180,22 @@ func _sword_checks(player) -> void:
 	_check("guard vs kit shots: one that can't be parried stops on the guard (held or perfect: never sent back, no perfect guard for it); a plain one bounces",
 		held_ok and perfect_ok, [held_ok, perfect_now, got_p[0]])
 	await _hitstop_over()
+	# Enemy Damage counts for a shot stopped on the guard as it does for one that gets you.
+	var FI = load("res://scripts/enemies/fighter/fighter.gd")
+	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)   # (held: no perfect guard any more)
+	var plain_guard: bool = sw.guard.up and not sw.guard.perfect()
+	var cost := []
+	for much: float in [0.5, 1.0, 2.0]:
+		FI.damage_scale = much
+		sw.guard.meter = sw.st.guard_meter
+		var one = mk.call("orb", 0.0)
+		sw.guard._meet_shots()
+		cost.append((sw.st.guard_meter - sw.guard.meter) / (one.def.damage * sw.st.guard_block))
+		one.queue_free()
+	FI.damage_scale = 1.0
+	_check("guard meter: a shot it stops uses it up by what that shot would do to you, Enemy Damage counted (x0.5, x1, x2)",
+		plain_guard and is_equal_approx(cost[0], 0.5) and is_equal_approx(cost[1], 1.0) and is_equal_approx(cost[2], 2.0), [plain_guard, cost])
+	await _frames(2)
 	# Coming back (dying, a restart): the guard is whole again.
 	sw.force_guard = false
 	player.respawn()
