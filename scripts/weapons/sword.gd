@@ -119,8 +119,9 @@ var _trail_clock := 0.0            ## real time the trail was last drawn
 var _standing: BladeCut.Together   ## what this slash killed stands, shaking, until its freeze ends
 var _recover_ok := false        ## something ended that the blade should arc back to rest from
 # A one-off blade action (parry flick, guard knock, plunge raise / landing, wall bounce):
-# keyframes [seconds, hand, blade direction], played once in _process.
+# keyframes [seconds, hand, blade direction, the way the edge faces (left out: however it comes)], played once in _process.
 var _act_keys: Array = []
+var _act_turns: Array[Basis] = []   ## how the blade is turned at each key: carried from one to the next without rolling in the fist (_act)
 var _act_t := -1.0
 var _act_kick := Vector3.ZERO   ## view kick at its start (fades over the action)
 var _act_trail := false
@@ -640,6 +641,8 @@ func slash() -> void:
 	tell_used(_blade_def(), StringName(move) if move != "" else &"slash")   # (a movement attack: its own action)
 
 
+const EDGE_DIVE := Vector3(0.0, -0.4, -1.0)   ## the edge faces ahead of you
+
 ## Dive blade-first: the slam, with the blade leading; the hit lands with it (_on_slammed).
 func _start_plunge() -> void:
 	move = "plunge"
@@ -654,7 +657,7 @@ func _start_plunge() -> void:
 	player.slam.start(st.plunge_keep)
 	player.camera.add_trauma(0.08)
 	# Raise it overhead, then drive it point-down for the dive.
-	_act([[0.0, _cur_hand(), _cur_dir()], [0.08, POSES.plunge_raise_pos, POSES.plunge_raise_dir], [0.17, POSES.plunge_pos, POSES.plunge_dir]],
+	_act([[0.0, _cur_hand(), _cur_dir()], [0.08, POSES.plunge_raise_pos, POSES.plunge_raise_back if st.hand_grip == 1 else POSES.plunge_raise_dir], [0.17, POSES.plunge_pos, POSES.plunge_dir, EDGE_DIVE]],
 		Vector3(1.6, 0.0, 0.0), true, false)
 	special.emit("plunge")
 	swung.emit(step, _power)
@@ -669,7 +672,7 @@ func _on_slammed(fall: float) -> void:
 	since_swing = 0.0
 	# The landing: the blade drives down into the ground, holds, then comes back up.
 	var drive := POSES.plunge_pos + Vector3(0.0, -0.11, -0.12)
-	_act([[0.0, POSES.plunge_pos, POSES.plunge_dir], [0.05, drive, POSES.plunge_dir], [0.26, drive + Vector3(0.0, 0.02, 0.01), POSES.plunge_dir]],
+	_act([[0.0, POSES.plunge_pos, POSES.plunge_dir, EDGE_DIVE], [0.05, drive, POSES.plunge_dir], [0.26, drive + Vector3(0.0, 0.02, 0.01), POSES.plunge_dir]],
 		Vector3(-5.0, 0.0, 0.0), false, true)
 	var at := player.global_position
 	# Count once: the dive's fall speed is its speed bonus. Off: the old x2.5 growing with the fall.
@@ -1118,7 +1121,7 @@ func _caught(at: Vector3) -> void:
 	_step_left = 0.0
 	_buffer_t = 0.0
 	_caught_t = CAUGHT
-	_act([[0.0, p, d], [0.05, p + Vector3(0.10, 0.10, 0.16), (d + Vector3(0.5, 0.7, 0.5)).normalized()], [CAUGHT, p + Vector3(0.06, 0.04, 0.10), (d + Vector3(0.3, 0.5, 0.3)).normalized()]],
+	_act([[0.0, _cur_hand(), _cur_dir()], [0.05, p + Vector3(0.10, 0.10, 0.16), (d + Vector3(0.5, 0.7, 0.5)).normalized()], [CAUGHT, p + Vector3(0.06, 0.04, 0.10), (d + Vector3(0.3, 0.5, 0.3)).normalized()]],
 		Vector3(2.4, 1.6, 3.0), false, true)
 	Fx.hitstop(0.06)
 	player.camera.add_trauma(0.3)
@@ -1365,8 +1368,9 @@ func _break_guard() -> void:
 	player.camera.add_trauma(0.5)
 	var p := _guard_pose()
 	var out := Vector3(0.62, -0.5, -0.3)
-	_act([[0.0, p[0], p[1]], [0.07, out, Vector3(0.45, -0.85, 0.25)], [st.guard_break_time * 0.75, out + Vector3(0.0, -0.06, 0.04), Vector3(0.5, -0.8, 0.3)], [st.guard_break_time, _guard_pos() + Vector3(0.05, -0.12, 0.08), POSES.rest_dir]],
-		Vector3(3.0, -1.6, -2.4), false, true)
+	var rest := rest_pose(0.0)   # (he brings it back up the way he holds it)
+	_act([[0.0, p[0], p[1], EDGE_AHEAD], [0.07, out, Vector3(0.45, -0.85, 0.25)], [st.guard_break_time * 0.75, out + Vector3(0.0, -0.06, 0.04), Vector3(0.5, -0.8, 0.3)], [st.guard_break_time, rest[0], rest[1], rest[2]]],
+		Vector3(3.0, -1.6, -2.4), false, false)
 	_pose_i = 0
 	guard_broken.emit()
 
@@ -1380,9 +1384,15 @@ func _perfect_guard() -> void:
 	meter = minf(meter + st.perfect_refill, st.guard_meter)
 	var ahead := -player.camera.global_basis.z
 	player.fight_feel.parried(player.camera.global_position + ahead * 1.5, ahead)
-	# The flick: the blade snaps out across and up (sending it back), then settles into the guard.
+	# The flick: the fist drives into the hit, the tip kicks up (sending it back), then it settles into the guard. The edge faces the hit all along.
 	var p := _guard_pose()
-	_act([[0.0, p[0], p[1]], [0.05, POSES.flick_pos, POSES.flick_dir], [0.13, POSES.flick_pos, POSES.flick_dir], [0.27, p[0], p[1]]],
+	var keys: Array = [[0.0, p[0], p[1], EDGE_AHEAD], [0.05, POSES.flick_pos, POSES.flick_dir], [0.13, POSES.flick_pos, POSES.flick_dir], [0.27, p[0], p[1], EDGE_AHEAD]]
+	if st.guard_look == 1 and _pose_xf != Transform3D():   # (still on its way round: it goes on from where it is, clockwise)
+		keys[0] = [0.0, _cur_hand(), _cur_dir()]
+		var left := GuardSpin.way_round(_cur_dir(), POSES.flick_dir)
+		if left > 1.6 and left < TAU - 0.6:
+			keys.insert(1, [0.025, _cur_hand().lerp(POSES.flick_pos, 0.5), _cur_dir().rotated(Vector3.BACK, -left * 0.5)])
+	_act(keys,
 		Vector3(0.6, -1.3, -3.2), true, false)
 
 
@@ -1399,7 +1409,7 @@ func _guard_knock(stopped := 10.0, toward := Vector3.ZERO) -> void:
 		side = clampf((player.camera.global_basis.inverse() * toward.normalized()).x, -1.0, 1.0)
 	var knocked: Vector3 = (was[0] as Vector3) + Vector3(-side * 0.04, 0.04, 0.07) * force
 	var tilt: Vector3 = ((was[1] as Vector3) + Vector3(0.0, 0.3, 0.2) * force).normalized()
-	_act([[0.0, was[0], was[1]], [0.04, knocked, tilt], [0.1 + 0.06 * force, now[0], now[1]]],
+	_act([[0.0, was[0], was[1], EDGE_AHEAD], [0.04, knocked, tilt], [0.1 + 0.06 * force, now[0], now[1], EDGE_AHEAD]],
 		Vector3(1.4, side * 0.6, 0.9) * force, false, false)
 
 
@@ -1426,6 +1436,8 @@ func _next_pose(toward: Vector3) -> int:
 
 ## Where the blade is held in its current guard pose: [hand, blade direction]. Low on the
 ## meter it trembles (more the emptier it is).
+const EDGE_AHEAD := Vector3(0.0, 0.25, -1.0)   ## the edge faces what you block
+
 func _guard_pose() -> Array:
 	var pose: Array = [POSES.guard_hand[_pose_i], POSES.guard_dir[_pose_i]]
 	var hand: Vector3 = _guard_pos() + (pose[0] as Vector3)
@@ -1437,9 +1449,15 @@ func _guard_pose() -> Array:
 
 # ---------------------------------------------------------------- blade actions
 
-## Play a one-off blade action: keys [[seconds, hand, blade direction], ...] (first at 0).
+## Play a one-off blade action: keys [[seconds, hand, blade direction, (edge)], ...] (first at 0). The blade doesn't roll in
+## the fist on the way (only a cut turns its edge to where it goes): a key that has to end edge-on somewhere says so.
 func _act(keys: Array, kick: Vector3, trail_on: bool, recover: bool) -> void:
 	_act_keys = keys
+	_act_turns.clear()
+	var b := _pose_xf.basis if _pose_xf != Transform3D() else _blade_basis(keys[0][2], EDGE_AHEAD)
+	for k: Array in keys:
+		b = _blade_basis(k[2], k[3]) if k.size() > 3 else _turned(b, k[2])
+		_act_turns.append(b)
 	_act_t = 0.0
 	_act_kick = kick
 	_act_trail = trail_on
@@ -1447,15 +1465,24 @@ func _act(keys: Array, kick: Vector3, trail_on: bool, recover: bool) -> void:
 	_trail_pts.clear()
 
 
-## Hand and blade direction t seconds into the action (eased between keys).
+## A blade held as `b`, pointed along `dir` the short way, not rolled on its own length.
+func _turned(b: Basis, dir: Vector3) -> Basis:
+	var y := b.y.normalized()
+	var d := dir.normalized()
+	if y.dot(d) < -0.999:
+		return Basis(b.x.normalized(), PI) * b
+	return (Basis(Quaternion(y, d)) * b).orthonormalized()
+
+
+## Hand and how the blade is turned, t seconds into the action (eased between keys).
 func _act_pose(t: float) -> Array:
 	for i in range(1, _act_keys.size()):
 		var b: Array = _act_keys[i]
 		if t <= float(b[0]) or i == _act_keys.size() - 1:
 			var a: Array = _act_keys[i - 1]
 			var u := smoothstep(0.0, 1.0, clampf((t - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0))
-			return [(a[1] as Vector3).lerp(b[1], u), (a[2] as Vector3).normalized().lerp((b[2] as Vector3).normalized(), u).normalized()]
-	return [_act_keys[0][1], _act_keys[0][2]]
+			return [(a[1] as Vector3).lerp(b[1], u), _act_turns[i - 1].slerp(_act_turns[i], u)]
+	return [_act_keys[0][1], _act_turns[0]]
 
 
 func _cur_hand() -> Vector3:
@@ -1869,10 +1896,9 @@ func _process(delta: float) -> void:
 		_act_t += delta
 		var a := _act_pose(_act_t)
 		var a2 := _act_pose(_act_t + 0.02)
-		var motion: Vector3 = (a2[0] + a2[1] * _blade_len) - (a[0] + a[1] * _blade_len)
-		if st.guard_look == 1 and guarding and not _act_trail:   # (a block: the blade is knocked back as it lies, it doesn't turn over)
-			motion = Vector3(0.0, 0.25, -1.0)
-		xf = Transform3D(_blade_basis(a[1], motion if motion.length() > 0.001 else Vector3(-1.0, 0.2, 0.0)), a[0])
+		var held: Basis = a[1]
+		var motion: Vector3 = (a2[0] + (a2[1] as Basis).y * _blade_len) - (a[0] + held.y * _blade_len)
+		xf = Transform3D(held, a[0])
 		var act_len: float = float(_act_keys.back()[0])
 		view_want = _act_kick * clampf(1.0 - _act_t / maxf(act_len, 0.01), 0.0, 1.0)
 		cutting = _act_trail and motion.length() > 0.02
@@ -1880,18 +1906,18 @@ func _process(delta: float) -> void:
 			_act_t = -1.0
 			if _act_recover:
 				_end_hand = a[0]
-				_end_dir = a[1]
+				_end_dir = held.y
 				_since_end = 0.0
 				_recover_ok = true
 	elif _plunging:   # diving blade-first
-		xf = Transform3D(_blade_basis(POSES.plunge_dir, Vector3(0.0, -0.4, -1.0)), POSES.plunge_pos)
+		xf = Transform3D(_blade_basis(POSES.plunge_dir, EDGE_DIVE), POSES.plunge_pos)
 		view_want = Vector3(-1.5, 0.0, 0.0)
 	elif _strike_wait > 0.0:   # riding the rope in, blade cocked over your shoulder for the strike
 		xf = Transform3D(_blade_basis(POSES.grapple_dir, Vector3(-0.3, 0.6, -0.7)), POSES.grapple_pos)
 		view_want = Vector3(0.8, 0.4, -1.2)
 	elif guarding:
 		var gp := _guard_pose()
-		xf = Transform3D(_blade_basis(gp[1], Vector3(0.0, 0.25, -1.0)), gp[0])
+		xf = Transform3D(_blade_basis(gp[1], EDGE_AHEAD), gp[0])
 		snappy = _guard_t < 0.12   # snaps up to meet it
 	elif _since_end < st.recover_time and _recover_ok:
 		# Back to rest along a bowed arc, the blade turning up through vertical: not a straight slide.
@@ -1902,12 +1928,14 @@ func _process(delta: float) -> void:
 		if st.recover_under:   # down out of view, blade hanging, then back up into rest: no reverse sweep across the screen
 			mid = Vector3((_end_hand.x + base_hand.x) * 0.5, -0.95, -0.12)
 			up = Vector3(0.2, -0.9, 0.3)
-		var t2 := minf(t + 0.05, 1.0)
 		var dir := _bezier(_end_dir, up, base_dir, t).normalized()
-		var dir2 := _bezier(_end_dir, up, base_dir, t2).normalized()
 		var hand := _bezier(_end_hand, mid, base_hand, t)
-		var motion := (_bezier(_end_hand, mid, base_hand, t2) + dir2 * _blade_len) - (hand + dir * _blade_len)
-		xf = Transform3D(_blade_basis(dir, motion if motion.length() > 0.001 else Vector3(-1.0, 0.2, 0.0)), hand)
+		# (it stays as it is in the fist; what its edge still has to turn, it turns evenly on the way up)
+		var held := _turned(_pose_xf.basis, dir)
+		if t > 0.35:
+			var off := held.x.signed_angle_to(_turned(xf.basis, dir).x, dir)
+			held = Basis(dir, off * clampf(delta / maxf(st.recover_time - _since_end, delta + 0.0001), 0.0, 1.0)) * held
+		xf = Transform3D(held, hand)
 	if st.guard_look == 1:
 		var free := not swinging() and _act_t < 0.0 and not _plunging and _strike_wait <= 0.0
 		xf = _spin_guard(xf, delta, free, recovering)
@@ -1958,6 +1986,8 @@ func _spin_guard(xf: Transform3D, delta: float, free: bool, recovering: bool) ->
 	if not free:   # a hit on the guard, a slash: whoever has the blade now has it at once
 		if _spin.turning():
 			_spin.stop(guarding or swinging() or _spin.to_normal)
+		if _broken_t > 0.0 and _spin.normal and _act_t > 0.1:   # (knocked aside, out of view: he takes it back the usual way)
+			_spin.stop(false)
 		return xf
 	if recovering:   # after a slash out of the guard: he takes it back the usual way while it's down out of view
 		if _spin.normal and _since_end > st.recover_time * 0.5:

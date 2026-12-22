@@ -85,7 +85,8 @@ extends Resource
 @export var plunge_dir := Vector3(-0.1, -0.85, -0.5)   ## (the way it points down)
 ## ...after starting raised overhead.
 @export var plunge_raise_pos := Vector3(0.12, 0.12, -0.4)
-@export var plunge_raise_dir := Vector3(0.05, 0.95, 0.3)   ## (the way it's raised)
+@export var plunge_raise_dir := Vector3(0.05, 0.95, 0.3)   ## (the way it's raised, thumb by the blade)
+@export var plunge_raise_back := Vector3(0.3, -0.85, 0.05)   ## (...held in reverse: the fist goes up, the blade hangs from it, ready to stab down)
 ## Dash cut (held up): drawn back low at your left hip while you dash, released left to right.
 @export var draw_pos := Vector3(-0.1, -0.4, -0.32)
 @export var draw_dir := Vector3(-0.6, -0.2, 0.77)   ## (the way it's drawn back)
@@ -101,9 +102,9 @@ extends Resource
 ## Grapple strike: riding the rope in, the blade cocked back over your right shoulder.
 @export var grapple_pos := Vector3(0.3, 0.06, -0.3)
 @export var grapple_dir := Vector3(0.4, 0.6, 0.7)   ## (the way it's cocked)
-## Perfect guard flick: the blade snaps out across and up.
-@export var flick_pos := Vector3(0.34, -0.08, -0.52)
-@export var flick_dir := Vector3(0.75, 0.45, -0.5)   ## (the way it snaps)
+## Perfect guard flick: the fist drives forward into the hit, the tip kicks up a little further round clockwise.
+@export var flick_pos := Vector3(0.21, -0.14, -0.53)
+@export var flick_dir := Vector3(-0.85, 0.55, -0.2)   ## (the way the blade points then)
 ## Guarding (held up): where the hand holds the blade up across your view.
 @export var guard_pos := Vector3(0.3, -0.17, -0.5)
 

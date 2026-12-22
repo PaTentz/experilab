@@ -44,7 +44,7 @@ func start(from: Transform3D, to: Transform3D, up: bool, time: float) -> void:
 		normal = to_normal
 	to_normal = up
 	_from = from
-	_turn = fposmod(_clock(to.basis.y) - _clock(from.basis.y), TAU)
+	_turn = way_round(from.basis.y, to.basis.y)
 	if _turn > TAU - 0.6:   # (all but there: not a whole round)
 		_turn -= TAU
 	_len = maxf(time * clampf(_turn / 3.8, 0.4, 1.4), 0.01)
@@ -127,6 +127,11 @@ func hand(home: Transform3D, blade: Transform3D, reverse: bool) -> Transform3D:
 func _ease(k: float) -> float:
 	const A := 0.25
 	return (k * k / (2.0 * A) if k < A else k - A * 0.5) / (1.0 - A * 0.5)
+
+
+## How far round clockwise from one direction to another, as you see them (radians, 0 to a whole round).
+static func way_round(from: Vector3, to: Vector3) -> float:
+	return fposmod(_clock(to) - _clock(from), TAU)
 
 
 ## The way a direction points on the screen, clockwise from the top (radians).

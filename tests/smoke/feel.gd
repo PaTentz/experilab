@@ -1302,6 +1302,35 @@ func _your_body_checks(player) -> void:
 	_check("your body: Guard Animation spin: the guard is up at once, the blade turns clockwise, the hand lets go, catches it lying across with the thumb by the blade, and takes it back in reverse",
 		kept_look == 0 and spun["up at once"] and spun["back"] > -0.1 and spun["up"][0] > 2.5 and spun["up"][1] > 0 and spun["up"][2] > 0.95 and spun["up"][3] < -0.9 and spun["up"][4] < 0.02
 		and spun["down"][0] > 5.5 and spun["down"][1] > spun["up"][1] and spun["down"][2] < -0.95 and spun["down"][4] < 0.02, spun)
+	# Only a cut turns its edge to where it goes: a perfect guard, a broken one and a dive don't roll the blade in the fist.
+	var rolled := {}
+	for look: int in [0, 1]:
+		sw.st.guard_look = look
+		for what: String in ["perfect", "break", "dive"]:
+			sw.force_guard = what != "dive"
+			await _frames(40)
+			match what:
+				"perfect": sw._perfect_guard()
+				"break": sw._break_guard()
+				"dive": sw._act([[0.0, sw._cur_hand(), sw._cur_dir()], [0.08, sw.POSES.plunge_raise_pos, sw.POSES.plunge_raise_back], [0.17, sw.POSES.plunge_pos, sw.POSES.plunge_dir, sw.EDGE_DIVE]], Vector3.ZERO, true, false)
+			if what == "break":
+				sw.force_guard = false
+			var played: bool = sw._act_t >= 0.0
+			var b0: Basis = sw._pose_xf.basis
+			var sum := 0.0
+			for i in 90:
+				await process_frame
+				var b1: Basis = sw._pose_xf.basis
+				sum += absf(rad_to_deg(sw._turned(b0, b1.y).x.signed_angle_to(b1.x, b1.y)))
+				b0 = b1
+				if sw._act_t < 0.0:
+					break
+			rolled["%s %d" % [what, look]] = [played, snappedf(sum, 1.0)]
+			sw.force_guard = false
+			sw.reset_guard()
+			await _frames(30)
+	_check("your body: a perfect guard, a broken guard and a dive don't roll the blade in his fist (they rolled it 280 to 980 degrees)",
+		rolled.values().all(func(r: Array) -> bool: return r[0] and r[1] < 90.0), rolled)
 	sw.st.guard_look = kept_look
 	body._process(0.016)
 	_check("your body: Guard Animation back to turn: the hand sits where it always did", sw.hand_hold().transform == sw._hand_home and sw.hand_hold().pose == &"round" and sw.hand_hold().reverse, sw.hand_hold().transform)
