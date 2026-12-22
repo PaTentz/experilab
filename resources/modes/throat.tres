@@ -9,6 +9,5 @@ id = 23
 key = "throat"
 title = "THE THROAT"
 lab_label = "The Throat (first look)"
-arena_name = "Throat"
-arena_scene = "res://scenes/levels/throat.tscn"
+scene = "res://scenes/levels/throat.tscn"
 sky = ExtResource("2")

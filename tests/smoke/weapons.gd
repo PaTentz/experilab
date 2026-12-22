@@ -61,7 +61,6 @@ func _souls_checks(player) -> void:
 func _weapon_list_checks(player) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
 	var RP = load("res://scripts/net/remote_player.gd")
-	var N2 = load("res://scripts/autoload/net.gd")
 	var gun = player.gun
 	var lab = root.get_node("Lab")
 	# The weapon check: every weapon file is whole. Its own id and a title;
@@ -194,8 +193,8 @@ func _weapon_list_checks(player) -> void:
 	_check("weapons: number keys go by the roster's key order (1 sword, 2 pistol, 3 rifle, 4 shotgun, 5 sniper, 6 fire bow, 7 bomb launcher, 8 hammer, 9 plasma whip; the chainsaw and the boomerang have no key; the rail doesn't exist and leaves no gap), each slot puts its own stats in your hands (a blade stands the gun down)",
 		keyed.size() == gun.player.arsenal.loadout().size() + 1 and not keyed.has(false) and gun.player.loadout.weapon_on_key(0) == -1 and gun.player.loadout.weapon_on_key(1 + W.count()) == -1, keyed)
 	# Online: a weapon number past the list is refused.
-	var past: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count()))
-	var last: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count() - 1))
+	var past: Array = _frame().unpack(_frame().pack(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count()))
+	var last: Array = _frame().unpack(_frame().pack(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count() - 1))
 	_check("weapons: online, a weapon past the list is refused, the last one isn't", past.is_empty() and not last.is_empty() and int(last[7]) == W.count() - 1, [past.size(), last.size()])
 	# The shotgun's model racks its pump after a shot, and it comes back forward.
 	var sg = W.def(W.slot_of(&"shotgun")).hands_model.instantiate()

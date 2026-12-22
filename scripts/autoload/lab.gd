@@ -23,8 +23,7 @@ extends CanvasLayer
 @export var play_mode := 1:   ## what you play: VERTIGO, a fight or the practice arena (changing it restarts)
 	set(v):
 		play_mode = v
-		if scene_mode >= 0 and v != scene_mode:
-			Run.warm_mode(v)   # (its place starts reading on a thread now, during the fade)
+		if GameFlow.picked(v):
 			restart_scene.call_deferred()
 
 @export_group("Lab panel")
@@ -45,7 +44,6 @@ var lab_tab := "Testing"
 
 var is_open := false
 var console_open := false   ## the console (` key) is up
-var scene_mode := -1   ## the mode the current scene was started in (set by the Run); -1 = not started yet
 
 var panel: LabPanel   ## the window
 var enemy_tabs: LabEnemyTabs   ## the sections of the enemies that are here
@@ -856,8 +854,8 @@ func restart_scene() -> void:
 # A new scene came in: if nothing that pauses the game is open, it must not stay paused
 # (a mode switch from an open Lab once left the game frozen).
 func _unstick_pause() -> void:
-	if Net.is_paused() and not Screens.holds_game():
-		Net.set_paused(false)
+	if Screens.is_waiting() and not Screens.holds_game():
+		Screens.set_waiting(false)
 
 
 # ---------------------------------------------------------------- what you folded (the Lab's groups, end screen sections, the key hints)

@@ -174,10 +174,10 @@ func act(kind: String, power := 1.0, step := 0) -> void:
 ## An enemy hit them (charger, sniper, shot...).
 func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 	if is_instance_valid(friend):
-		Net.enemy_hit(friend.peer_id, amount, from_dir, source)
+		Net.foes.hurt_friend(friend.peer_id, amount, from_dir, source)
 
 
 ## A boss throws them (no damage): their game sets their speed to this.
 func launch(v: Vector3) -> void:
 	if is_instance_valid(friend):
-		Net.enemy_hit(friend.peer_id, 0.0, Vector3.ZERO, "shove", v)
+		Net.foes.hurt_friend(friend.peer_id, 0.0, Vector3.ZERO, "shove", v)

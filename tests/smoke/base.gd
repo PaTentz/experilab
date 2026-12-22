@@ -335,6 +335,16 @@ func _fire_bullet(player, from: Vector3, dir: Vector3, damage: float) -> void:
 	_gun_bullets().fire(player.gun, from, dir, s)
 
 
+## What starts and changes the game (its "mode": the one being played), loaded by path for the same reason.
+func _flow():
+	return load("res://scripts/game/game_flow.gd")
+
+
+## A player as it goes over the wire (online), loaded by path for the same reason.
+func _frame():
+	return load("res://scripts/net/net_frame.gd")
+
+
 ## Telemetry, hooked to you as a real game does (recording is off in tests: nothing is written).
 ## It stays bound, like the game leaves it.
 func _tel():

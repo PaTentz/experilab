@@ -7,7 +7,7 @@
 script = ExtResource("1_mode")
 id = 1
 key = "arena"
-aliases = null
 title = "ARENA"
 lab_label = "Arena (practice — no boss)"
+scene = "res://scenes/levels/practice_box.tscn"
 sky = ExtResource("2_sky")

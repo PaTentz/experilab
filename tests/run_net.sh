@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Online check: real games on this PC (headless, real time), hosts and joiners over 127.0.0.1.
 # Every scenario has its own port; three run at once (~1.5 minutes in all; one after another it
-# was ~3.5). Each game prints a "NET ..." line (Net.report()) and quits.
+# was ~3.5). Each game prints a "NET ..." line (report() in tests/net/net_bots.gd) and quits.
 #   together   both walk: each sees the other's figure move
 #   duel       both shoot each other: shots are seen, friendly fire lands, damage numbers come back; kills, deaths and the kill feed (with the weapon) reach both
 #   items      the joiner throws explosives, drinks heals, dashes and slams: the host sees it all
@@ -86,7 +86,7 @@ is_party() {
 }
 is_items() {
 	h=$(net items_host); j=$(net items_joiner)
-	echo "$h" | grep -qE "items_shown=([4-9]|[1-9][0-9])" && echo "$h" | grep -qE "drinks_seen=[2-9]" && echo "$h" | grep -qE "abilities_shown=([4-9]|[1-9][0-9])"
+	echo "$h" | grep -qE "items_shown=([4-9]|[1-9][0-9])" && echo "$h" | grep -qE "drinks_seen=([2-9]|[1-9][0-9])" && echo "$h" | grep -qE "abilities_shown=([4-9]|[1-9][0-9])"
 	check "the joiner throws explosives, drinks heals, dashes and slams: the host sees the throws and the blasts, sees them drinking, hears the dashes and sees the slams land (the item and ability systems' online paths)" $? "host: $h | joiner: $j"
 }
 is_rope() {

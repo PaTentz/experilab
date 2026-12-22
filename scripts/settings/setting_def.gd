@@ -6,8 +6,7 @@ extends Resource
 ## Lab puts the setting on top of its own value whenever it sets that knob. So the game reads
 ## the knob as always, the Lab keeps its own number (your setting never ends up in the Lab's
 ## tuning), and every setting has its Lab twin by being built on one.
-## A new setting = a file here + a line in SettingDefs.LIST. No code, unless it does something
-## no Lab knob does: then Settings.HOOKS has a line for it (none now).
+## A new setting = a file here + a line in SettingDefs.LIST. No code: what it does is a Lab knob's.
 
 enum Kind { SLIDER, SWITCH, CHOICE }
 ## How it works on its knobs:
@@ -17,8 +16,7 @@ enum Kind { SLIDER, SWITCH, CHOICE }
 ##   BOTH: an on/off knob that's on only when the setting is on too (the crosshair ring).
 ##   EITHER: an on/off knob that's on when either is (always show the HUD).
 ##   PICK: once you've picked it, your pick replaces the knob; until then the Lab decides (sky detail).
-##   NONE: works on no knob (its hook does the work).
-enum How { SCALE, ADD, FLIP, BOTH, EITHER, PICK, NONE }
+enum How { SCALE, ADD, FLIP, BOTH, EITHER, PICK }
 ## How its value reads in the menu: 1.50x, 75%, 95°, or nothing (switches, choices).
 enum Shown { TIMES, PERCENT, DEGREES, PLAIN }
 

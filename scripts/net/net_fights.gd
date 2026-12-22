@@ -7,8 +7,7 @@ extends Node
 ## everyone has answered or the time is up; nobody joins after that.
 ## The host keeps the list of fights (who leads, who's in) and passes the messages on.
 ## Each fight is a place of its own (Net.place): two fights of the same boss don't mix.
-## (The old bosses were fought together through BossBase + NetLook: legacy/, 2026-12-13. The
-## Fight Kit has no online copy yet: its fighters aren't sent to friends.)
+## (Its bosses are not on your friends' screens yet: README.md, what is missing.)
 
 const PLACE_BASE := 1000           ## a fight's place number is this + its own number
 const INVITE_TIME := 10.0          ## seconds to answer a door invite
@@ -29,12 +28,12 @@ func _ready() -> void:
 
 ## In a fight right now (its arena is loaded).
 func in_fight() -> bool:
-	return not fight.is_empty() and int(fight.get("id", 0)) > 0 and Lab.scene_mode == int(fight.mode)
+	return not fight.is_empty() and int(fight.get("id", 0)) > 0 and GameFlow.mode == int(fight.mode)
 
 
 ## Your place for the others: a fight's own number, else your mode.
 func place() -> int:
-	return PLACE_BASE + int(fight.id) if in_fight() else Lab.scene_mode
+	return PLACE_BASE + int(fight.id) if in_fight() else GameFlow.mode
 
 
 func leader() -> int:
@@ -63,7 +62,7 @@ func open(mode: int, door: String, hub: int) -> void:
 
 func _to_host(m: Array) -> void:
 	if Net.is_host():
-		_take(Net.my_id(), m)
+		take(Net.my_id(), m)
 	elif Net.online():
 		Net.link.send(NetLink.HOST, [Net.Msg.FIGHT, m])
 
@@ -71,16 +70,12 @@ func _to_host(m: Array) -> void:
 ## Host -> someone (the host itself included).
 func _tell(peer: int, m: Array) -> void:
 	if peer == Net.my_id():
-		_take(NetLink.HOST, m)
+		take(NetLink.HOST, m)
 	elif Net.names.has(peer):
 		Net.link.send(peer, [Net.Msg.FIGHT, m])
 
 
 func take(from: int, m: Array) -> void:
-	_take(from, m)
-
-
-func _take(from: int, m: Array) -> void:
 	if m.is_empty() or not m[0] is String:
 		return
 	var a := m.slice(1)
@@ -200,24 +195,20 @@ func answer(yes: bool) -> void:
 
 func _pulled(id: int, mode: int, door: String, hub: int, lead: int, roster: Array) -> void:
 	_hide_invite()
-	if Lab.scene_mode != hub:
+	if GameFlow.mode != hub:
 		_to_host(["leave", id])   # (moved on meanwhile)
 		return
 	fight = {id = id, mode = mode, leader = lead, roster = roster, closed = false, hub = hub, door = door, entered = false}
 	pulled += 1
-	Progress.trip_mode = mode   # in through the same door: out of it again afterwards
-	Progress.trip_from = hub
-	Progress.return_to = door
-	var run := get_tree().get_first_node_in_group("run") as Run
-	if run != null:
-		run.go_mode(mode)
+	Trip.begin(hub, door, mode)   # (in through the same door: out of it again afterwards)
+	GameFlow.play(mode)
 
 
 ## The leader left (or their game closed): the fight is over for everyone in it.
 func _fight_over() -> void:
 	var was := fight
 	fight = {}
-	if was.is_empty() or Lab.scene_mode != int(was.mode):
+	if was.is_empty() or GameFlow.mode != int(was.mode):
 		return
 	Net.last_message = "The fight ended: %s left it." % String(Net.names.get(int(was.leader), "the leader"))
 	var run := get_tree().get_first_node_in_group("run") as Run
@@ -236,15 +227,15 @@ func tick() -> void:
 			if not _reg[id].closed and now >= int(_reg[id].until):
 				_close(id)
 	if not fight.is_empty():
-		if Lab.scene_mode == int(fight.mode):
+		if GameFlow.mode == int(fight.mode):
 			fight.entered = true
-		elif bool(fight.entered) or Lab.scene_mode != int(fight.hub):   # out of it (back door, died, menu)
+		elif bool(fight.entered) or GameFlow.mode != int(fight.hub):   # out of it (back door, died, menu)
 			if int(fight.id) > 0:
 				_to_host(["leave", int(fight.id)])
 			fight = {}
 	if not invite.is_empty():
 		var left := (int(invite.until) - Time.get_ticks_msec()) / 1000.0
-		if left <= 0.0 or Lab.scene_mode != int(invite.hub):
+		if left <= 0.0 or GameFlow.mode != int(invite.hub):
 			answer(false)
 
 

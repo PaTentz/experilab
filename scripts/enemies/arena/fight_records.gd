@@ -28,9 +28,15 @@ static func of(key: String) -> Dictionary:
 	return all[key]
 
 
-## This run keeps nothing: a test, on your real file.
+## This run keeps nothing: a test on your real file, or a scene you only try out (PlayAlone).
 static func hands_off() -> bool:
-	return path == PATH and SafeFile.scripted_run()
+	return not SafeFile.keeps_fights(path, PATH)
+
+
+## Read the file again before the next answer: the fights since don't count (PlayAlone).
+static func forget() -> void:
+	loaded = false
+	all = {}
 
 
 static func read() -> void:

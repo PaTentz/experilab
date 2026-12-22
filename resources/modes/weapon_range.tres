@@ -10,6 +10,5 @@ key = "range"
 aliases = PackedStringArray("weapon_range", "weapons")
 title = "WEAPON RANGE"
 lab_label = "Weapon range (try every weapon on targets)"
-arena_name = "WeaponRange"
-arena_scene = "res://scenes/levels/weapon_range.tscn"
+scene = "res://scenes/levels/weapon_range.tscn"
 sky = ExtResource("2_sky")

@@ -18,7 +18,7 @@ const FIGHT := [
 	"guard_block", "perfect_damage_mult", "perfect_heal", "parry_damage_mult",
 	"guard_meter", "guard_refill", "guard_refill_delay", "guard_break_time", "perfect_refill",
 	"hook_punch_mult", "hook_stagger_player", "slam_damage", "slam_radius",
-	"edge_damage", "blast_radius", "amount", "cooldown",
+	"blast_radius", "amount", "cooldown",
 	"max_health", "regen", "regen_delay", "regen_rate", "rally",
 ]
 const SEND_EVERY := 0.5   ## seconds between the host's checks for changed numbers

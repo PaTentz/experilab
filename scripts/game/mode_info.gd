@@ -1,55 +1,39 @@
 class_name ModeInfo
 extends Resource
-## One way to play (a Fight Kit fight, a hub level, the weapon range, the practice arena), one .tres in
-## res://resources/modes/. Modes lists them; the run, Lab, menu, console, recorder and the
-## hubs' doors read them. Editable in the Inspector.
+## One thing you can play: VERTIGO, a fight, the weapon range, the practice place. Each is a .tres in resources/modes/, listed
+## in mode_list.tres there (Modes). Run builds its place; the Lab's PLAY list, the doors, the console, the codex and the
+## recordings go by the rest.
 
-## Saved (Lab tuning, door trips, recordings): never change or reuse one. A new mode
-## takes the next free number. A test checks they stay put (the constants in Modes).
+## Saved (where you played last, recordings): never change one, and never give a new mode an old one's (ModeList.retired_ids).
 @export var id := 0
-@export var key := ""                   ## console word / recording name ("dummy")
-@export var aliases := PackedStringArray()   ## other console words ("weapons")
-@export var title := ""                 ## menu name ("TEST DUMMY")
-@export var boss := ""                  ## the name of the fight's boss (its main fighter); "" = no boss
-@export var lab_label := ""             ## Lab PLAY list entry
-## A level you roam, with doors to the bosses (VERTIGO). Its level script extends
-## HubLevel and says where each boss's door stands; a boss entered through one sends you
-## back to the hub you came from.
-@export var hub := false
+@export var key := ""                       ## its word in the console and in recordings ("range")
+@export var aliases := PackedStringArray()  ## other words for it in the console ("weapons")
+@export var title := ""                     ## its name in menus ("WEAPON RANGE")
+@export var lab_label := ""                 ## its line in the Lab's PLAY list
 
-@export_group("Fight Kit")
-## A Fight Kit arena (a FightArena scene): the run builds it instead of the classic box or a
-## built level, and its main fighter is this mode's boss. Empty = not a fight (a hub, the range, the box).
-@export_file("*.tscn") var fight_arena := ""
-## That main fighter's FighterDef: the codex page, the death line and the door read it (a
-## test checks the arena's main fighter uses this one).
+@export_group("Place")
+## Where it is played: a Level scene, or a FightArena scene when it is a fight.
+@export_file("*.tscn") var scene := ""
+## A level you roam with doors to the fights (VERTIGO): "leave" in a fight brings you back out of the door you took.
+@export var hub := false
+@export var sky: SkyLook                    ## its world's sky and light (resources/skies/); none: the plain sky
+
+@export_group("Fight")
+## The FighterDef of the boss (the first of its FightArena's fighters). Every fight needs one.
 @export var fighter: FighterDef
-## Two that are one boss (Pair): the other one's FighterDef. The codex page has both.
+## Two that are one boss (Pair): the other one's.
 @export var fighter_2: FighterDef
-## Every try starts at this phase of it (to test one): practice, it isn't saved. 1 = from the beginning.
+## The boss's name, as doors and the codex show it. Your wins are saved under it.
+@export var boss := ""
+## Every try starts at this phase, to test one: practice, it isn't saved. 1 = from the beginning.
 @export var start_phase := 1
 
-@export_group("Arena")
-@export var arena_name := ""            ## node name of the built level; "" = the classic box
-@export_file("*.tscn") var arena_scene := ""   ## the level as a scene (built in the editor: pieces)
-
 @export_group("Door")
-## How this boss's door looks in every hub (where it stands is up to each hub level).
-@export var door_color := Color.WHITE
-@export var door_gate := false          ## its door stays locked until the four tutorial bosses are beaten (no boss uses this now: every door is open, the user's call 2026-12-09)
-@export var tutorial := false           ## one of the four tutorial bosses: beating all of them opens the gated doors
-@export var sky: SkyLook                ## its world's sky and light (resources/skies/); bosses of the same world share one. None: the plain sky
+@export var door_color := Color.WHITE       ## its door's color, in any hub
+@export var door_gate := false              ## its door stays locked until every tutorial boss is beaten (no mode uses it: all doors are open)
+@export var tutorial := false               ## a boss that a gated door waits for (none is)
 
 
-func is_boss() -> bool:
-	return boss != ""
-
-
-## A Fight Kit mode (its fight runs in a FightArena).
-func is_kit() -> bool:
-	return fight_arena != ""
-
-
-## [node name, level scene] for a built level, [] for the classic box.
-func arena() -> Array:
-	return [arena_name, arena_scene] if arena_name != "" else []
+## Does it name a boss (its door, the codex, the recordings)? Run itself goes by the scene: an arena is a fight.
+func is_fight() -> bool:
+	return fighter != null

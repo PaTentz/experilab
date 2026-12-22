@@ -613,7 +613,7 @@ func retry() -> FightArena:
 func leave() -> void:
 	practice_phase = 1   # (leaving ends practice: the next arena starts from the beginning)
 	_unfreeze()
-	if run_owned:   # (a run's fight: back to the hub, or the mode afresh: Run._on_kit_left)
+	if run_owned:   # (a run's fight: back to the hub, or the mode afresh: Run.restart)
 		left.emit()
 		return
 	var p := _player

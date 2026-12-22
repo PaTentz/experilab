@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[node name="Notice" type="CanvasLayer"]
+layer = 79
+
+[node name="Text" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(640, 0)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = 90.0
+offset_right = 320.0
+offset_bottom = 113.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1

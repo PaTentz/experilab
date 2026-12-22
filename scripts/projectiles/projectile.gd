@@ -131,7 +131,7 @@ func absorb() -> void:
 ## Send it back where the player is aiming.
 func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player = null) -> void:
 	if cosmetic:
-		Net.parry_shot(net_id, direction, speed_mult, damage_mult)
+		Net.foes.parry_shot(net_id, direction, speed_mult, damage_mult)
 	is_parried = true
 	parried_by = by
 	velocity = direction.normalized() * velocity.length() * speed_mult

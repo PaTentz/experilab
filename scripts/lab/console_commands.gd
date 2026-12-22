@@ -297,7 +297,7 @@ func cmd_restart() -> void:
 	if run != null:
 		run.restart()
 	else:
-		Transition.reload()
+		GameFlow.restart()
 
 
 func cmd_mark(note: String = "") -> void:
@@ -313,7 +313,7 @@ func cmd_mode(what: String) -> void:
 	if id < 0:
 		err("Use: mode " + " | ".join(Modes.keys()))
 		return
-	Lab.set_value("Lab", "play_mode", id)
+	GameFlow.pick(id)
 	out("Playing: %s" % what)
 
 
@@ -345,10 +345,14 @@ func cmd_progress(what := "") -> void:
 		Progress.reset()
 		for d: Node in get_tree().get_nodes_in_group("portals"):
 			d.call("_refresh")
-		out("Progress cleared: the gated doors are locked again")
+		out("Progress cleared: no fight is beaten")
 		return
-	var done: Array = Progress.GATE_NEEDS.filter(func(b: String) -> bool: return Progress.has_beaten(b))
-	out("Beaten: %s  (gated doors: %d/%d)" % [", ".join(done) if not done.is_empty() else "none", done.size(), Progress.GATE_NEEDS.size()])
+	out(beaten_line())
+
+
+static func beaten_line() -> String:
+	Progress.load_once()
+	return "Beaten: " + (", ".join(Progress.beaten.keys()) if not Progress.beaten.is_empty() else "none")
 
 
 func cmd_stale() -> void:

@@ -21,12 +21,11 @@ static func add(ids: Array[StringName]) -> void:
 	_load()
 	for id in ids:
 		_ids[String(id)] = true
-	if path == PATH and SafeFile.scripted_run():   # (a test or a tool would mark moves you never did)
-		return
-	SafeFile.write_text(path, JSON.stringify(_ids, "  "))
+	if SafeFile.keeps_fights(path, PATH):   # (a test, or a scene you only try out, would mark moves you never did)
+		SafeFile.write_text(path, JSON.stringify(_ids, "  "))
 
 
-## (tests) Read and write another file from now on.
+## Read and write this file from now on (tests: one of their own), starting with what is in it.
 static func use_file(other: String) -> void:
 	path = other
 	_ids = {}

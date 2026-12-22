@@ -8,11 +8,10 @@
 script = ExtResource("1_mode")
 id = 15
 key = "hasp"
-aliases = null
 title = "HASP"
 boss = "HASP"
 lab_label = "Kit — HASP (one then three)"
-fight_arena = "res://scenes/enemies/arenas/hasp_arena.tscn"
+scene = "res://scenes/enemies/arenas/hasp_arena.tscn"
 fighter = ExtResource("2_def")
 door_color = Color(0.55, 0.95, 0.15, 1)
 sky = ExtResource("3_sky")

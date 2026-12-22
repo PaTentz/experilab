@@ -42,14 +42,14 @@ func _net_checks() -> void:
 	var jumped: Array = tp.sample(3, 3)
 	_check("net: late frames: a friend keeps going only briefly (0.15 s), and a teleport jumps instead of sliding",
 		absf((ahead[1] as Vector3).x - 2.5) < 0.2 and (jumped[1] as Vector3).x == 40.0, [ahead[1], jumped[1]])
-	var N2 = load("res://scripts/autoload/net.gd")
+	var Frame = _frame()
 	var RP = load("res://scripts/net/remote_player.gd")
-	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE | RP.G_SAFE, 2, null, 1, 0.5, 0.4)
-	var back: Array = N2.unpack_state(bytes)
-	var roped: PackedByteArray = N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, Vector3(5, 6, 7), 1)
-	var back_rope: Array = N2.unpack_state(roped)
-	var junk: Array = N2.unpack_state(PackedByteArray([1, 2, 3]))
-	var bad_item: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, null, 99))
+	var bytes: PackedByteArray = Frame.pack(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE | RP.G_SAFE, 2, null, 1, 0.5, 0.4)
+	var back: Array = Frame.unpack(bytes)
+	var roped: PackedByteArray = Frame.pack(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, Vector3(5, 6, 7), 1)
+	var back_rope: Array = Frame.unpack(roped)
+	var junk: Array = Frame.unpack(PackedByteArray([1, 2, 3]))
+	var bad_item: Array = Frame.unpack(Frame.pack(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, null, 99))
 	_check("net: your player's update (where, look, pose, weapon, rope end, item in use, health, reload) reads back the same on the other side; junk is refused",
 		bytes.size() == 33 and back.size() == 12 and absf(float(back[11]) - 0.4) < 0.005 and float(back_rope[11]) == -1.0 and absf(float(back[10]) - 0.5) < 0.005 and is_equal_approx(float(back_rope[10]), 1.0) and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
 		and absf(float(back[2]) - 4.0) < 0.001 and absf(float(back[3]) + 0.5) < 0.01 and back[5] == RP.F_LOW | RP.F_FLOOR \
@@ -58,9 +58,19 @@ func _net_checks() -> void:
 	var pl = root.get_tree().get_first_node_in_group("player")
 	var was_sliding: bool = pl.sliding
 	pl.sliding = true
-	var pf: Array = N2.player_flags(pl)
+	var pf: Array = Frame.flags_of(pl)
 	pl.sliding = was_sliding
 	_check("net: your slide goes out in your update (as a slide, and low)", pf[0] & RP.F_SLIDE and pf[0] & RP.F_LOW, pf)
+	# The two-game test (tests/run_net.sh): its players compile, and say every number it reads off them.
+	var said: String = load("res://tests/net/net_bots.gd").report()
+	var not_said := []
+	var asked := 0
+	for line: String in FileAccess.get_file_as_string("res://tests/run_net.sh").split("\n"):
+		for m: RegExMatch in RegEx.create_from_string("\\b([a-z_]+=)(?!\\$)").search_all(line if line.contains("grep -") and not line.contains("SCRIPT ERROR") else ""):
+			asked += 1
+			if not said.contains(m.get_string(1)):
+				not_said.append(m.get_string(1))
+	_check("net: the two-game test's players say every number it looks for", asked > 40 and said.begins_with("state=OFFLINE names=") and not_said.is_empty(), [asked, said, not_said])
 	# The fake bad connection keeps reliable messages in order, even with jitter.
 	var link = load("res://scripts/net/net_link.gd").new()
 	link.lag_ms = 150
@@ -183,7 +193,7 @@ func _net_checks() -> void:
 		net._rules = rules
 		verdicts.append(net.friendly_fire_here())
 	var fight_was: Dictionary = net.fights.fight
-	net.fights.fight = {id = 1, mode = root.get_node("Lab").scene_mode}   # (in a boss fight together, here)
+	net.fights.fight = {id = 1, mode = _flow().mode}   # (in a boss fight together, here)
 	for rules: Array in [[true, true], [true, false]]:
 		net._rules = rules
 		verdicts.append(net.friendly_fire_here())
@@ -194,10 +204,10 @@ func _net_checks() -> void:
 	_check("net: the host's switches: friendly fire on/off, and on/off in boss fights; by default on, off in boss fights and parties", verdicts == [true, true, false, true, false] and boss_off, [verdicts, boss_off])
 	# A friend's move plays on their body (a sword cut), and is counted as shown.
 	net.remotes[2] = r
-	var shown_before: int = net.events_shown
-	net._show_event(2, "held", ["sword", "swing", 1, 1.0])
+	var shown_before: int = net.moves.shown
+	net.moves.show(2, "held", ["sword", "swing", 1, 1.0])
 	net.remotes.erase(2)
-	_check("net: a friend's sword cut plays on their body", r._act == "swing" and r._swing_step == 1 and net.events_shown == shown_before + 1)
+	_check("net: a friend's sword cut plays on their body", r._act == "swing" and r._swing_step == 1 and net.moves.shown == shown_before + 1)
 	# On the host, enemies chase friends through a stand-in at their figure.
 	r.global_position = Vector3(600, 300, 600)
 	var stand_in = load("res://scripts/net/friend_target.gd").new()
@@ -224,9 +234,9 @@ func _net_fight_checks() -> void:
 	lab_orig["play_mode"] = 7
 	lab.choose_mode(12)
 	await _frames(30)
-	var stays: bool = lab.scene_mode == 12 and lab.play_mode == 12 and lab.effective_play_mode() == 12
+	var stays: bool = _flow().mode == 12 and lab.play_mode == 12 and lab.effective_play_mode() == 12
 	lab_orig["play_mode"] = orig_was
-	_check("a hub start then a fight's door: the game stays in that fight (no bounce back to the hub)", stays, [lab.scene_mode, lab.play_mode])
+	_check("a hub start then a fight's door: the game stays in that fight (no bounce back to the hub)", stays, [_flow().mode, lab.play_mode])
 	# The door invite, on the host: friends in the same hub are asked; yes = in, no = not; the
 	# countdown waits until all have answered; a late answer does nothing.
 	var names_was: Dictionary = net.names.duplicate()
@@ -311,7 +321,7 @@ func _net_down_checks() -> void:
 			if c.has_method("is_down"):
 				stand_in = c
 	var went_down: bool = net.down.down and run.state == run.State.FIGHT and player.crawling and player.gun.process_mode == Node.PROCESS_MODE_DISABLED \
-		and (net.player_flags(player)[1] & 16) != 0
+		and (_frame().flags_of(player)[1] & 16) != 0
 	var players_s = load("res://scripts/player/players.gd")
 	var left_be: bool = stand_in != null and players_s.nearest_target(player.global_position) == stand_in
 	# Down, you crawl: slowly, eyes low (no shooting: the hands are off).
@@ -356,7 +366,7 @@ func _net_down_checks() -> void:
 	run.start_fight()
 	player.health = 0.0
 	net.down.down = true
-	run._on_kit_won()
+	run._on_fight_won()
 	var won_up: bool = run.state == run.State.WON and not net.down.down and not player.crawling and player.health >= player.max_health
 	_check("down (online, a fight together): die with a friend up = down (the fight goes on, enemies go for them), you crawl slowly, eyes low; they stand by you = back up at 40%%; your screen shows you bringing them back; all down = lost; win while down = up",
 		seen and went_down and left_be and crawled and back and helping and down_again and lost and won_up,
@@ -403,9 +413,9 @@ func _friend_gap_checks() -> void:
 	player.souls_rules = true
 	player.items.get_item(&"heal").charges = 1.0
 	player.health = player.max_health * 0.5
-	var idle_item: int = net.unpack_state(net.state_of(player, 0))[9]
+	var idle_item: int = _frame().unpack(_frame().of(player, 0))[9]
 	var drinking: bool = player.items.use(&"use") and idle_item == 0 \
-		and net.unpack_state(net.state_of(player, 0))[9] == player.items.KINDS.find(load("res://scripts/items/heal_flask.gd")) + 1
+		and _frame().unpack(_frame().of(player, 0))[9] == player.items.KINDS.find(load("res://scripts/items/heal_flask.gd")) + 1
 	await _frames(90)
 	player.souls_rules = false
 	player.health = player.max_health
@@ -533,12 +543,12 @@ func _friend_rope_checks() -> void:
 	_put(player, Vector3(700, 0.05, 0))
 	pal.rope = player.global_position + Vector3.UP
 	net.rope.on_event(5, ["pull", me, "catch", 16.0, 5.0, 6.0, 1.8, 3.0])
-	net.set_paused(true)
+	net.hold_player(true)
 	var held_at: Vector3 = player.global_position
 	var roped: bool = net.rope.pulls_you()
 	await _rope_feed(net, pal, 10)
 	var held_still: bool = roped and player.global_position.distance_to(held_at) < 0.01 and player.process_mode == Node.PROCESS_MODE_DISABLED
-	net.set_paused(false)
+	net.hold_player(false)
 	net.rope._clear()
 	_check("friend rope: paused online with a friend's rope on you, you stay held (no drag on a parked body)", held_still, [roped, player.global_position - held_at, player.process_mode])
 	# No rope in their updates for a while (lost, or they left it): it lets go by itself.
@@ -591,8 +601,18 @@ func _friend_rope_checks() -> void:
 	g.friend_hook = true
 	_check("friend rope: your dash throws a friend off your rope; their breaking free lets go of yours; hooking friends off = the hook goes through them",
 		cut_ok == [true, true] and through, [cut_ok, through])
-	net._drop_remote(5)
-	net.rope._clear()
+	# The session ends while they have you on their rope, and while you were down: nothing of it stays on screen, or in the next game.
+	pal.rope = player.global_position + Vector3.UP
+	net.rope.on_event(5, ["pull", me, "catch", 16.0, 5.0, 6.0, 1.8, 3.0])
+	await _rope_feed(net, pal, 2)
+	net.down.down = true
+	net.down.helping = {5: 0.5}
+	net.down._label.visible = true
+	var on_rope: bool = net.rope.hauler == 5 and net.rope._label.visible
+	net.leave()
+	_check("friend rope: the session ends while a friend has you on their rope: the line on screen goes, and so does being down",
+		on_rope and net.rope.hauler == 0 and not net.rope._label.visible and not net.down.down and net.down.helping.is_empty() and not net.down._label.visible,
+		[on_rope, net.rope.hauler, net.rope._label.visible, net.down.down, net.down.helping, net.down._label.visible])
 	net.smoothing = smooth0
 	net.state = was[0]
 	net.names = was[1]
@@ -622,10 +642,8 @@ func _is_rope_body(c) -> bool:
 
 
 ## A boss kill's moment (a fighter whose feel has kill_moment on): your view turns to it through
-## the slow motion, the HUD fades away and comes back after; online, who landed the last hit is
-## named (a friend's hit names them, yours says "you"). The test dummy, its moment switched on.
+## the slow motion, the HUD fades away and comes back after. The test dummy, its moment switched on.
 func _kill_moment_checks() -> void:
-	var net = root.get_node("Net")
 	var km = root.get_node("Fx").kill_moment
 	var hold0: float = km.hold_time
 	km.hold_time = 0.6   # (shorter here, same moment; tests run it on frames, Fx.frame_clock)
@@ -665,20 +683,6 @@ func _kill_moment_checks() -> void:
 	var going: Array = [km.active(), snappedf(km.shown(), 0.01)]
 	root.get_node("Fx").clear()
 	_check("kill moment: a restart in the middle of it ends it", going == [true, 0.0] and not km.active() and km.shown() == 1.0, [going, km.active(), km.shown()])
-	# Online: who landed the last hit (show_finisher); each screen names them.
-	var was: Array = [net.state, net.names.duplicate()]
-	net.state = net.State.HOSTING
-	net.names = {net._my_id(): "Me", 5: "Pal"}
-	var names := [km.finished_by]
-	net.show_finisher(5)
-	names.append(km.finished_by)
-	net.show_finisher(net._my_id())
-	names.append(km.finished_by)
-	net.state = was[0]
-	net.names = was[1]
-	km.set_finished_by("")
-	_check("kill moment: online, everyone's told who finished it (a friend's last hit names them, yours says you); alone it says nothing",
-		names == ["", "Pal", "you"], names)
 	player.invulnerable = false
 	await _mode_back(15)
 
@@ -749,11 +753,11 @@ func _same_looks_checks() -> void:
 	await _rope_feed(net, pal, 3)
 	var rope_off: bool = not r._rope.visible and not r._hook.visible
 	# Their shot hits the wall: a spark and a bullet hole, as yours makes; one into nothing: no mark.
-	net._show_event(5, "shot", [0, PackedVector3Array([Vector3(900, 1.5, -9.5), Vector3(900, 30, -80)]), 0.0, PackedByteArray([1, 0]), false])
+	net.moves.show(5, "shot", [0, PackedVector3Array([Vector3(900, 1.5, -9.5), Vector3(900, 30, -80)]), 0.0, PackedByteArray([1, 0]), false])
 	var holes: int = fx.shots.holes.filter(func(m) -> bool: return is_instance_valid(m) and (m.global_position.distance_to(Vector3(900, 1.5, -9.5)) < 0.1 or m.global_position.distance_to(Vector3(900, 30, -80)) < 1.0)).size()
 	# Their heal: the burst yours makes.
 	var fx0: int = fx.world().get_child_count()
-	net._show_event(5, "item", ["heal", "healed"])
+	net.moves.show(5, "item", ["heal", "healed"])
 	var burst: bool = fx.world().get_child_count() > fx0
 	_check("same looks: a friend's rope and hook look like yours; their shot leaves a spark and a hole on the wall (one into the sky leaves none); their heal bursts",
 		rope_ok and rope_off and holes == 1 and burst, [rope_ok, rope_off, holes, burst])
@@ -763,8 +767,8 @@ func _same_looks_checks() -> void:
 	var lit0: int = P._lit
 	var lit_copies: Array = []
 	for i in 20:
-		net._copy_shot([0, 90000 + i, net.place(), Vector3(900 + i, 40, -9), Vector3.ZERO, 0.3])
-		lit_copies.append(net.shots.get(90000 + i))
+		net.foes._copy([0, 90000 + i, net.place(), Vector3(900 + i, 40, -9), Vector3.ZERO, 0.3])
+		lit_copies.append(net.foes.shots.get(90000 + i))
 	var lights := 0
 	for c in lit_copies:
 		if c != null and c.get("_light") != null:
@@ -778,23 +782,23 @@ func _same_looks_checks() -> void:
 		all_made and lights == P.MAX_LIGHTS - lit0 and at_cap == P.MAX_LIGHTS and P._lit == lit0, [lit0, lights, at_cap, P._lit])
 	# Their punch and hook: moves like any other (Ability), so they come as "ability" events and
 	# play on their copy here (the jab, the sounds); your own go out the same single way.
-	var ab0: int = net.abilities_shown
-	net._show_event(5, "ability", ["fist", "punch"])
-	net._show_event(5, "ability", ["grapple", "hook_fire"])
-	net._show_event(5, "ability", ["grapple", "hook_hit"])
-	net._show_event(5, "ability", ["no_such_move", "punch"])   # (no move has that id: nothing plays)
+	var ab0: int = net.moves.abilities_shown
+	net.moves.show(5, "ability", ["fist", "punch"])
+	net.moves.show(5, "ability", ["grapple", "hook_fire"])
+	net.moves.show(5, "ability", ["grapple", "hook_hit"])
+	net.moves.show(5, "ability", ["no_such_move", "punch"])   # (no move has that id: nothing plays)
 	var pl = get_first_node_in_group("player")
 	var one_way: bool = pl != null and pl.abilities.all().has(pl.fist) and pl.abilities.all().has(pl.grapple) \
 		and not pl.event_sources().has(pl.fist) and not pl.event_sources().has(pl.grapple)
 	_check("same moves: a friend's punch and hook play here as moves; yours go out one way only (as moves, not weapons too)",
-		net.abilities_shown == ab0 + 3 and one_way, [net.abilities_shown - ab0, one_way])
+		net.moves.abilities_shown == ab0 + 3 and one_way, [net.moves.abilities_shown - ab0, one_way])
 	# Their projectile (a weapon of theirs, the test launcher): the same file flies here, a copy that
 	# hurts nobody (their game does the hitting); a file from outside resources/ is ignored.
 	var me = get_first_node_in_group("player")
 	var my_hp: float = me.health if me != null else 0.0
 	var from_r: Vector3 = r.global_position + Vector3.UP * 1.5
-	net._show_event(5, "your_shot", ["res://resources/enemies/shots/bolt.tres", from_r, Vector3(0, 0, -20), 1.0])
-	net._show_event(5, "your_shot", ["res://scripts/projectiles/shot.gd", from_r, Vector3(0, 0, -20), 1.0])
+	net.moves.show(5, "your_shot", ["res://resources/enemies/shots/bolt.tres", from_r, Vector3(0, 0, -20), 1.0])
+	net.moves.show(5, "your_shot", ["res://scripts/projectiles/shot.gd", from_r, Vector3(0, 0, -20), 1.0])
 	var copies: Array = get_nodes_in_group("shots").filter(func(n) -> bool: return n.cosmetic and n.yours)
 	var c0: Vector3 = copies[0].global_position if copies.size() == 1 else Vector3.ZERO
 	await _rope_feed(net, pal, 6)
@@ -1004,7 +1008,7 @@ func _net_score_checks() -> void:
 	_check("scoreboard: the screen and the board are their scenes, each player a score row scene",
 		screen.scene_file_path == "res://scenes/ui/net/score_screen.tscn" and screen.board.scene_file_path == "res://scenes/ui/net/scoreboard.tscn" \
 		and row0 != null and row0.scene_file_path == "res://scenes/ui/net/score_row.tscn" and row0.get_node("%Cols/Name").text != "Name", [screen.scene_file_path, row0.scene_file_path if row0 else null])
-	var board_first: bool = screen.is_open and screen._panel.visible and screen.board.row_count() == 4 and not net.is_paused() \
+	var board_first: bool = screen.is_open and screen._panel.visible and screen.board.row_count() == 4 and not net.holding() and not paused \
 		and not codex.is_open and (screen._panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a < 0.8
 	screen._input(tab)
 	var flips: bool = not screen.is_open and not screen._panel.visible
@@ -1093,7 +1097,7 @@ func _net_death_checks() -> void:
 	var let_go: bool = pl.grapple.state != pl.grapple.HOOKED and net.rope.hauler == 0
 	death.killed_by(5, "rifle")
 	var down_now: bool = let_go and death.dead and pl.process_mode == Node.PROCESS_MODE_DISABLED and death._title.text == "Pal took you out" \
-		and death._sub.text == "rifle" and death._shade.visible and (net.player_flags(pl)[1] & RP.G_DEAD) != 0
+		and death._sub.text == "rifle" and death._shade.visible and (_frame().flags_of(pl)[1] & RP.G_DEAD) != 0
 	for i in 30:
 		death.tick(0.02)
 	var fell: bool = pl.camera.transform.origin.y < cam_was.origin.y - 0.8 and death.looked >= 1
@@ -1101,9 +1105,9 @@ func _net_death_checks() -> void:
 		death.tick(0.02)
 	var back: bool = not death.dead and pl.health == pl.max_health and pl.process_mode == Node.PROCESS_MODE_INHERIT \
 		and pl.global_position.distance_to(Vector3(-60, 0.6, -60)) < 0.5 and not death._shade.visible and pl.camera.transform.is_equal_approx(cam_was)
-	var safe: bool = death.protected() and pl.invulnerable and (net.player_flags(pl)[1] & RP.G_SAFE) != 0
+	var safe: bool = death.protected() and pl.invulnerable and (_frame().flags_of(pl)[1] & RP.G_SAFE) != 0
 	pl.gun.tell_used(pl.arsenal.def(), &"fire")   # shooting ends it (what every shot tells the holder: used)
-	var ended: bool = not death.protected() and not pl.invulnerable and (net.player_flags(pl)[1] & RP.G_SAFE) == 0
+	var ended: bool = not death.protected() and not pl.invulnerable and (_frame().flags_of(pl)[1] & RP.G_SAFE) == 0
 	# A friend's game goes by the host's times (sent with the friendly fire switches); junk is refused.
 	net.state = net.State.JOINED
 	var rules_before: Array = net._rules.duplicate()
@@ -1164,7 +1168,7 @@ func _net_death_checks() -> void:
 	var plain_no: bool = pl.stagger_left == 0.0
 	net._take_friend_hit(5, 15.0, Vector3(0, 0.5, 0) - Vector3(30, 0.5, 0), "hook punch")
 	var reels: bool = absf(pl.stagger_left - pl.grapple.hook_stagger_player) < 0.05 and pl.gun.process_mode == Node.PROCESS_MODE_DISABLED
-	var flagged: bool = int(net.player_flags(pl)[1]) & RP.G_STAGGER != 0
+	var flagged: bool = int(_frame().flags_of(pl)[1]) & RP.G_STAGGER != 0
 	pl.velocity = Vector3.ZERO   # (the punches' shove aside: does walking move you?)
 	var at0: Vector3 = pl.global_position
 	Input.action_press("move_forward")
@@ -1258,7 +1262,7 @@ func _pvp_damage_checks() -> void:
 	r.visible = true
 	var seen0: int = net.blocks_seen
 	for ev: Array in [["block", ["shot"]], ["block", ["perfect"]], ["guard_break", []], ["block", ["nonsense"]], ["block", [7]]]:
-		net._show_event(5, "held", ["sword", ev[0]] + ev[1])
+		net.moves.show(5, "held", ["sword", ev[0]] + ev[1])
 	var guard_shown: bool = net.blocks_seen - seen0 == 3
 	net.remotes.erase(5)
 	_check("pvp damage: a friend's guard blocking, perfect guards and breaking play on your screen (sound and sparks), so you know you hit a guard",
@@ -1462,10 +1466,10 @@ func _net_junk_checks(player: Node) -> void:
 				sent += 1
 		await process_frame
 	net.leave()
-	for id in net.shots.keys():
-		if is_instance_valid(net.shots[id]):
-			net.shots[id].queue_free()
-	net.shots.clear()
+	for id in net.foes.shots.keys():
+		if is_instance_valid(net.foes.shots[id]):
+			net.foes.shots[id].queue_free()
+	net.foes.shots.clear()
 	await _frames(2)
 	var still_here: bool = root.get_tree().current_scene == scene and is_instance_valid(player) and player.health > 0.0
 	_check("net: junk never breaks a game (%d messages: every kind x %d sub-kinds the online code reads, broken payloads, as host and as joiner)" % [sent, kinds.size()],
@@ -1481,9 +1485,9 @@ func _move_flags_checks(player, hud) -> void:
 	var keep: float = dash.charges
 	dash.charges = float(dash.max_charges())
 	var panel_full: Array = hud._panel_state()
-	var still: bool = int(net.player_flags(player)[0]) & RP.F_DASH == 0
+	var still: bool = int(_frame().flags_of(player)[0]) & RP.F_DASH == 0
 	dash._timer = 0.2   # (mid-dash)
-	var dashing: bool = int(net.player_flags(player)[0]) & RP.F_DASH != 0
+	var dashing: bool = int(_frame().flags_of(player)[0]) & RP.F_DASH != 0
 	dash._timer = 0.0
 	dash.charges = maxf(dash.charges - 1.0, 0.0)
 	var redraws: bool = hud._panel_state() != panel_full

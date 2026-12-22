@@ -3,8 +3,7 @@ extends Node3D
 ## A friend's player as you see it online. A suited figure in their own colour: helmet with
 ## a glowing visor (where they look), jointed arms and legs, a pack on the back, the grapple
 ## launcher on the left wrist, and in the right hand the weapon they're holding
-## (each in its own colours). Their name floats above, seen through
-## walls so you can find each other.
+## (each in its own colours). Down in a fight, "DOWN" floats above, seen through walls.
 ## It moves the way they do: walks and runs with their speed, crouches, slides, hangs in the
 ## air, leans into wallruns and dashes, aims where they look, and plays their shots, cuts,
 ## punches and throws when their game says so (Net). Drawn a little behind real time
@@ -15,7 +14,7 @@ extends Node3D
 const HEIGHT := 1.8
 const HEAD_BAND := 0.22   ## hits within this many metres above or below the middle of their helmet are head hits (it follows crouches, slides, leans)
 
-# What the frame from their game says (Net.pack_state's flags).
+# What the frame from their game says (NetFrame).
 const F_LOW := 1
 const F_SLIDE := 2
 const F_FLOOR := 4
@@ -300,7 +299,6 @@ func out_of_it() -> bool:
 	return flags2 & (G_DEAD | G_SAFE) != 0
 
 
-## Friendly fire on or off for this friend (Net decides from the host's switches).
 ## In your party or not (Net decides from NetParty): a partner wears a small downward arrow
 ## over their head in the party colour, seen through walls, so you always know who's with you.
 func set_partner(on: bool) -> void:
@@ -328,6 +326,7 @@ func set_partner(on: bool) -> void:
 		_mark.visible = on
 
 
+## Friendly fire on or off for this friend (Net decides from the host's switches).
 func set_hittable(on: bool) -> void:
 	if on and not is_in_group("hittable"):
 		add_to_group("hittable")
@@ -400,7 +399,7 @@ func place(f: Array) -> void:
 	reload_k = float(f[11]) if f.size() >= 12 else -1.0
 	if using_item != &"" and was_using == &"":
 		drinks_seen += 1
-	var w := -1 if int(f[7]) == Net.NO_WEAPON else int(f[7])   # (their hands empty: nothing shows)
+	var w := -1 if int(f[7]) == NetFrame.NO_WEAPON else int(f[7])   # (their hands empty: nothing shows)
 	if w != weapon:
 		weapon = w
 		for i in _weapons.size():

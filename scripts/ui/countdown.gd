@@ -50,11 +50,3 @@ func _text_c(font: Font, at: Vector2, t: String, sz: int, col: Color) -> void:
 	var p := at - Vector2(w * 0.5, 0)
 	draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, maxi(4, sz / 5), Color(OUTLINE, OUTLINE.a * col.a))
 	draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
-
-
-## The death screen's headline: each fight's boss keeps its own in its FighterDef.
-static func death_title(boss: String) -> String:
-	for m in Modes.LIST:
-		if m.is_kit() and m.fighter != null and m.boss.to_upper() == boss.to_upper() and m.fighter.death_title != "":
-			return m.fighter.death_title
-	return "YOU DIED"

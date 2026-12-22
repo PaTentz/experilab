@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ModeList" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_list.gd" id="1_list"]
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="2_mode"]
+[ext_resource type="Resource" path="res://resources/modes/vertigo.tres" id="m_vertigo"]
+[ext_resource type="Resource" path="res://resources/modes/dummy.tres" id="m_dummy"]
+[ext_resource type="Resource" path="res://resources/modes/hasp.tres" id="m_hasp"]
+[ext_resource type="Resource" path="res://resources/modes/winch.tres" id="m_winch"]
+[ext_resource type="Resource" path="res://resources/modes/beast.tres" id="m_beast"]
+[ext_resource type="Resource" path="res://resources/modes/headsman.tres" id="m_headsman"]
+[ext_resource type="Resource" path="res://resources/modes/reunion.tres" id="m_reunion"]
+[ext_resource type="Resource" path="res://resources/modes/undertaker.tres" id="m_undertaker"]
+[ext_resource type="Resource" path="res://resources/modes/hide.tres" id="m_hide"]
+[ext_resource type="Resource" path="res://resources/modes/choir.tres" id="m_choir"]
+[ext_resource type="Resource" path="res://resources/modes/witness.tres" id="m_witness"]
+[ext_resource type="Resource" path="res://resources/modes/deepmouth.tres" id="m_deepmouth"]
+[ext_resource type="Resource" path="res://resources/modes/knock.tres" id="m_knock"]
+[ext_resource type="Resource" path="res://resources/modes/blade.tres" id="m_blade"]
+[ext_resource type="Resource" path="res://resources/modes/blade_fall.tres" id="m_blade_fall"]
+[ext_resource type="Resource" path="res://resources/modes/blade_dark.tres" id="m_blade_dark"]
+[ext_resource type="Resource" path="res://resources/modes/vow.tres" id="m_vow"]
+[ext_resource type="Resource" path="res://resources/modes/throat.tres" id="m_throat"]
+[ext_resource type="Resource" path="res://resources/modes/gunner.tres" id="m_gunner"]
+[ext_resource type="Resource" path="res://resources/modes/weapon_range.tres" id="m_weapon_range"]
+[ext_resource type="Resource" path="res://resources/modes/arena.tres" id="m_arena"]
+
+[resource]
+script = ExtResource("1_list")
+modes = Array[ExtResource("2_mode")]([ExtResource("m_vertigo"), ExtResource("m_dummy"), ExtResource("m_hasp"), ExtResource("m_winch"), ExtResource("m_beast"), ExtResource("m_headsman"), ExtResource("m_reunion"), ExtResource("m_undertaker"), ExtResource("m_hide"), ExtResource("m_choir"), ExtResource("m_witness"), ExtResource("m_deepmouth"), ExtResource("m_knock"), ExtResource("m_blade"), ExtResource("m_blade_fall"), ExtResource("m_blade_dark"), ExtResource("m_vow"), ExtResource("m_throat"), ExtResource("m_gunner"), ExtResource("m_weapon_range"), ExtResource("m_arena")])
+retired_ids = PackedInt32Array(0, 2, 3, 4, 5, 6, 8, 9, 10, 11, 19, 26)

@@ -1,3 +1,4 @@
+class_name StartupLog
 extends RefCounted
 ## Startup log: each step of starting the game, with the time (ms since the engine started),
 ## one file per launch in lab/startup (an exported game: user://startup), the newest KEEP kept.

@@ -43,7 +43,7 @@ static func copies() -> bool:
 
 func _send(to: int, kind: String, args: Array) -> void:
 	if Net.online():
-		Net.link.send(to, [Net.Msg.NPC, Lab.scene_mode, kind, args])
+		Net.link.send(to, [Net.Msg.NPC, GameFlow.mode, kind, args])
 
 
 ## Friend -> host.
@@ -78,7 +78,7 @@ func tick() -> void:
 		var p := park(get_tree())
 		if c == null and p == null:
 			return
-		Net.link.send(NetLink.ALL, [Net.Msg.NPCS, Lab.scene_mode, NetTracks.now(),
+		Net.link.send(NetLink.ALL, [Net.Msg.NPCS, GameFlow.mode, NetTracks.now(),
 			c.net_state() if c != null else null, p.net_state() if p != null else null], false)
 	elif copies():
 		var p := park(get_tree())
@@ -91,8 +91,8 @@ func tick() -> void:
 
 
 ## Friend: the host's NPCs now.
-func take_state(m: Array) -> void:
-	if not copies() or m.size() < 5 or not m[1] is int or int(m[1]) != Lab.scene_mode or not (m[2] is float):
+func take_state(from: int, m: Array) -> void:
+	if from != NetLink.HOST or not copies() or m.size() < 5 or not m[1] is int or int(m[1]) != GameFlow.mode or not (m[2] is float):
 		return
 	var c := consultant(get_tree())
 	if c != null and m[3] is Array:
@@ -135,7 +135,7 @@ func park_changed() -> void:
 # ---------------------------------------------------------------- messages
 
 func take(from: int, m: Array) -> void:
-	if m.size() < 4 or not m[1] is int or int(m[1]) != Lab.scene_mode or not m[2] is String or not m[3] is Array:
+	if m.size() < 4 or not m[1] is int or int(m[1]) != GameFlow.mode or not m[2] is String or not m[3] is Array:
 		return
 	var kind: String = m[2]
 	var a: Array = m[3]

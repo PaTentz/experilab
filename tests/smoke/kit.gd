@@ -1685,7 +1685,7 @@ func _kit_mode_checks() -> void:
 	var start: Vector3 = a.spots(ArenaSpot.Kind.START)[0].global_position
 	var at_start: bool = player.global_position.distance_to(start) < 1.5
 	var warm: bool = run.state == run.State.WARMUP and not f.brain_on
-	_check("kit mode: the dummy mode builds its arena (no classic box), you at its start, its fighter is the boss, standing still through the 3-2-1",
+	_check("kit mode: the dummy mode builds its arena (not the practice place), you at its start, its fighter is the boss, standing still through the 3-2-1",
 		built and at_start and warm, [built, at_start, run.state, f.brain_on])
 	run.warmup_left = 0.01
 	await _frames(4)
@@ -1756,21 +1756,22 @@ func _kit_mode_checks() -> void:
 	await _frames(4)
 	var won: bool = b.won and run.state == run.State.WON and Progress.beaten.has("TEST DUMMY")
 	_check("kit mode: killing its boss wins the run and marks it beaten", won, [b.won, run.state, Progress.beaten])
+	var said: String = lab.get_node("ConsoleCommands").beaten_line()
+	_check("console: progress names what you have beaten", said.begins_with("Beaten: ") and said.contains("TEST DUMMY"), said)
 	# Leave: the run decides (a door trip: back to the hub), the arena doesn't respawn you.
 	var asked := [false]
 	b.left.connect(func() -> void: asked[0] = true)
 	var trip_was: bool = run.trip
 	run.trip = false
-	b.left.disconnect(run._on_kit_left)   # (the run would reload the scene: here just see it asks)
+	b.left.disconnect(run.restart)   # (the run would reload the scene: here just see it asks)
 	var pos: Vector3 = player.global_position
 	b.leave()
 	await _frames(2)
 	var leave_ok: bool = asked[0] and player.global_position.distance_to(pos) < 0.5
 	run.trip = trip_was
 	# Its codex page and death line come from its own files.
-	var Countdown = load("res://scripts/ui/countdown.gd")
 	var page: Dictionary = load("res://scripts/ui/codex_data.gd").kit_boss("TEST DUMMY", Modes.get_mode(12).fighter)
-	var info_ok: bool = Countdown.death_title("TEST DUMMY") == "YOU GOT DUMMIED" and page["body"].contains("lunge") \
+	var info_ok: bool = Modes.get_mode(12).fighter.death_title == "YOU GOT DUMMIED" and page["body"].contains("lunge") \
 		and page["body"].contains("dash aside") and page["body"].contains("At half health")
 	_check("kit mode: \"leave\" asks the run (not a respawn at the level's start); its codex page and death line come from its FighterDef and moves",
 		leave_ok and info_ok, [asked[0], info_ok])
@@ -1840,7 +1841,7 @@ func _kit_mode_checks() -> void:
 		if tripped:
 			trun.fight.leave()
 		await _frames(25)
-		var home: bool = lab.scene_mode == 7 and get_first_node_in_group("run") != null and get_first_node_in_group("run").mode == 7
+		var home: bool = _flow().mode == 7 and get_first_node_in_group("run") != null and get_first_node_in_group("run").mode == 7
 		_check("kit mode: a door trip from VERTIGO lands in the kit fight, with no door in there; \"leave\" takes you back to VERTIGO",
 			tripped and no_back and home, [tripped, no_back, home])
 	lab.set_value("Lab", "play_mode", mode_was)

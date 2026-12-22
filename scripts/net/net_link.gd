@@ -9,7 +9,6 @@ extends Node
 ## leaving, keep their order under it.
 ## Polled every drawn frame on the real clock, so a hit freeze or slow-mo never stalls it.
 
-signal peer_joined(id: int)        ## host: someone connected
 signal peer_left(id: int)          ## host: someone went away
 signal connected                   ## joiner: reached the host
 signal disconnected(reason: String)   ## joiner: lost the host, or never reached it
@@ -78,8 +77,6 @@ func join(address: String, port: int) -> Error:
 	return OK
 
 
-## A name becomes its IPv4 address when it has one. A playit name also has an IPv6 address,
-## which a PC with IPv6 would pick; the IPv4 route through the tunnel is the one SPLICE tested.
 ## Does a message (the part after its kind) have this shape? `types`: a TYPE_* per entry, in
 ## order (NUMBER: an int or a finite float; ANY: anything). Extra entries are fine. Use it before
 ## reading a friend's message: junk from a broken or cheating game must never error here.
@@ -101,6 +98,8 @@ static func fits(a: Array, types: Array) -> bool:
 	return true
 
 
+## A name becomes its IPv4 address when it has one. A playit name also has an IPv6 address,
+## which a PC with IPv6 would pick; the IPv4 route through the tunnel is the one SPLICE tested.
 static func ipv4_first(address: String) -> String:
 	if address.is_valid_ip_address():
 		return address
@@ -226,9 +225,7 @@ func _process(_delta: float) -> void:
 		var message: Array = entry[2]
 		var marker: Variant = message[0]
 		if marker is String and marker == _JOINED:
-			if _is_host:
-				peer_joined.emit(from)
-			elif from == HOST:
+			if not _is_host and from == HOST:   # (the host hears of a joiner by its first message)
 				_was_connected = true
 				connected.emit()
 		elif marker is String and marker == _LEFT:
