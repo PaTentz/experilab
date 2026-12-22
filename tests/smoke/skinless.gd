@@ -380,11 +380,11 @@ func _witness_checks(player) -> void:
 		var what := "ring" if part.kind == 2 else "eye"
 		if seen.has(what) and (seen[what][1] if what == "ring" else seen[what][0] > 0.0):   # (its shots spread: one at the edge can still go past a ring, or find one)
 			continue
-		f.health.health = 1.4
+		f.health.health = 100.0   # (more than any shot of yours costs it: it has to live through all of them)
 		var spun: Array = f.get_node("Body/Rig")._kick.duplicate()
 		player.gun.shoot()
 		await _frames(4)
-		seen[what] = [1.4 - f.health.health, f.get_node("Body/Rig")._kick != spun]
+		seen[what] = [100.0 - f.health.health, f.get_node("Body/Rig")._kick != spun]
 		await _frames(40)
 		if seen.size() == 2 and seen["eye"][0] > 0.0 and seen["ring"][1]:
 			break

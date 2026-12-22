@@ -21,12 +21,32 @@ var out_of_date := true   ## sections came or went: the tabs are made again when
 
 var _categories := {}   # tab -> its Categories, in order
 var _pages: Array[Page] = []   # per tab, in their order
-var _headings: Array[Heading] = []
+var _headings: Array[Heading] = []   # of the tabs made so far
 var _readouts := {}   # section -> the line over its settings (LabKnobs lab_readout)
 var _values_changed := false   # with the Lab closed: the rows show it when it opens
 var _tab_group := ButtonGroup.new()
 var _stats_in := 0.0
 var _fade: Tween
+
+@onready var search: LabSearch = %SearchView
+@onready var tabs: TabContainer = %Tabs
+@onready var _window: Control = %PanelRoot   # as big as the screen: clicks never reach the game while the Lab is open
+@onready var _tab_buttons: HFlowContainer = %TabButtons   # every tab as a button, wrapping, so none hide in an overflow
+@onready var _search_box: LineEdit = %Search
+@onready var _modes: OptionButton = %Modes
+@onready var _presets_head: Button = %PresetsHead
+@onready var _presets_box: VBoxContainer = %PresetsBox
+@onready var _preset_name: LineEdit = %PresetName
+@onready var _presets: OptionButton = %Presets
+@onready var _ab_button: Button = %AbButton
+@onready var _ab_stop: Button = %AbStop
+@onready var _status: Label = %Status   # (only while it says something)
+@onready var _hint: Label = %KnobHint   # what the setting under the mouse does
+@onready var _window_stats: Label = %PanelStats
+@onready var _corner_stats: Label = %Stats
+@onready var _ab_tag: Label = %AbTag
+@onready var _slow_tag: Label = %SlowTag
+
 
 # One tab's rows: made the first time you open it.
 class Page:
@@ -59,26 +79,6 @@ class Heading:
 	var section: String
 	var shown: Control
 	var rows: Array[LabRow] = []
-
-
-@onready var search: LabSearch = %SearchView
-@onready var tabs: TabContainer = %Tabs
-@onready var _window: Control = %PanelRoot   # as big as the screen: clicks never reach the game while the Lab is open
-@onready var _tab_buttons: HFlowContainer = %TabButtons   # every tab as a button, wrapping, so none hide in an overflow
-@onready var _search_box: LineEdit = %Search
-@onready var _modes: OptionButton = %Modes
-@onready var _presets_head: Button = %PresetsHead
-@onready var _presets_box: VBoxContainer = %PresetsBox
-@onready var _preset_name: LineEdit = %PresetName
-@onready var _presets: OptionButton = %Presets
-@onready var _ab_button: Button = %AbButton
-@onready var _ab_stop: Button = %AbStop
-@onready var _status: Label = %Status   # (only while it says something)
-@onready var _hint: Label = %KnobHint   # what the setting under the mouse does
-@onready var _window_stats: Label = %PanelStats
-@onready var _corner_stats: Label = %Stats
-@onready var _ab_tag: Label = %AbTag
-@onready var _slow_tag: Label = %SlowTag
 
 
 func _ready() -> void:
