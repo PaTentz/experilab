@@ -77,6 +77,8 @@ const SHOULDER := Vector3(0.30, 2.50, 0.03)
 const ARM := 0.70
 const FOREARM := 0.70
 const KEYS: Array[StringName] = [&"armed", &"yaw", &"pitch", &"elbow_out", &"elbow_up", &"elbow_fwd", &"edge", &"both", &"coil", &"crouch", &"lean", &"lunge", &"heat", &"stagger", &"towed"]
+const PULL := 26.0        ## how soon the body comes after an arm that's pulled straight
+const DEAD_FALL := 16.0   ## how fast its dead body falls (metres a second, each second): a little heavier than it is, so it hangs, it doesn't float
 
 var _shown := {}      # (the pose numbers as they are now, on their way from the last move into this one)
 var _from := {}
@@ -88,6 +90,17 @@ var _dangle_v := Vector3.ZERO
 var _nod := Vector2.ZERO
 var _nod_v := Vector2.ZERO
 var _chest_was := 0.0
+var _pull := Vector3.ZERO       # (how far the body has come after its arm, this rig's space)
+var _pull_v := Vector3.ZERO
+var _hand_at := Vector3.ZERO    # (where its left hand is)
+var _arm_way := Vector3.ZERO
+var _arm_z := Vector3.BACK      # (which way round it's twisted)
+var _elbow_at := Vector3.ZERO   # (where the blade begins, this rig's space)
+var _feet := {}                 # limb -> where its foot is (this rig's space)
+var _trails := {}               # what -> Vector2(where it is, how fast it goes): what comes a moment later
+var _swat_at := Vector3.INF     # (where your hook came in, world, and when)
+var _swat_from := -10.0
+var _dead := {}                 # what hangs dead (phase 3) -> [where it is (world), how fast it goes]
 var _moves: AnimationPlayer
 
 @onready var hips: Node3D = $Hips
@@ -246,10 +259,6 @@ func _ease_foot(l: Limb, foot: Vector3, posed: float, delta: float) -> Vector3:
 
 # ---------------------------------------------------------------- dead weight (phase 3, Shed)
 
-const DEAD_FALL := 16.0   ## how fast its dead body falls (metres a second, each second): a little heavier than it is, so it hangs, it doesn't float
-var _dead := {}           # what -> [where it is (world), how fast it goes]
-
-
 ## Its pieces that wear the hide (all of the body; not the blade, nor the strips tied round it).
 func hide_pieces() -> Array:
 	var out := []
@@ -349,16 +358,6 @@ func _set_trunk(gait: float, up: float, stag: float, hips_round: float, belly_ro
 	chest.rotation = Vector3(fwd * 0.55 + breath * 0.02, chest_round * 0.38 - sin(a) * 0.28 * gait, -drag * 0.9 - sin(a) * 0.04 * gait)
 
 
-const PULL := 26.0            ## how soon the body comes after an arm that's pulled straight
-var _pull := Vector3.ZERO     # (how far it has come, this rig's space)
-var _pull_v := Vector3.ZERO
-var _hand_at := Vector3.ZERO  # (where its left hand is)
-var _arm_way := Vector3.ZERO
-var _arm_z := Vector3.BACK    # (which way round it's twisted)
-var _feet := {}               # limb -> where its foot is (this rig's space)
-var _trails := {}             # what -> Vector2(where it is, how fast it goes)
-var _elbow_at := Vector3.ZERO # (where the blade begins, this rig's space)
-
 # `want`, followed a moment later and a little too far: a weight on a spring (`quick` = how soon, `damp` = how little it overshoots).
 func _trail(what: String, want: float, quick: float, damp: float, delta: float) -> float:
 	var s: Vector2 = _trails.get(what, Vector2(want, 0.0))
@@ -371,9 +370,6 @@ func _trail(what: String, want: float, quick: float, damp: float, delta: float) 
 	_trails[what] = s
 	return lerpf(want, s.x, dragged)
 
-
-var _swat_at := Vector3.INF   # (where your hook came in, world)
-var _swat_from := -10.0
 
 # It parries your hook: its blade flicks across there, whatever it's doing, and is back in a third of a second.
 func _on_hook_parried(at: Vector3) -> void:

@@ -78,7 +78,7 @@ func point() -> Vector3:
 func point_to_face(delta: float) -> Vector3:
 	var at := point()
 	if f.def.turn_ease <= 0.0 or f.target == null or not is_instance_valid(f.target) \
-			or (f.move != null and (f.move.times_to_landing or _charges_at(f.move) > 0.0)):   # (a charge, a cut at your landing: they have to be exact)
+			or (f.move != null and (f.move.times_to_landing or charges_at(f.move) > 0.0)):   # (a charge, a cut at your landing: they have to be exact)
 		return at
 	var ahead := at - f.target.global_position
 	_ahead_of_you = ahead if Engine.get_physics_frames() - _ahead_tick > 1 else _ahead_of_you.move_toward(ahead, maxf(f.distance(), 1.0) * AHEAD_MOVES * delta)
@@ -88,7 +88,7 @@ func point_to_face(delta: float) -> Vector3:
 
 ## Where `m` is aimed if its blow falls in `soon` seconds.
 func point_of(m: MoveDef, soon: float) -> Vector3:
-	var fast := _charges_at(m)
+	var fast := charges_at(m)
 	var to := Vector3.INF
 	if fast > 0.0:
 		to = Foresight.meet(f, f.target, f.top_speed(fast), 0.1, MEETS_WITHIN, soon)
@@ -111,7 +111,7 @@ func when_it_lands(m: MoveDef) -> Array:
 	return [off, rad_to_deg(fwd.normalized().angle_to(flat)) if flat.length() > 0.01 else 0.0]
 
 
-# How fast `m` runs at you while it strikes; 0 = it's no charge (no long run in it, or one no faster than it walks).
-func _charges_at(m: MoveDef) -> float:
+## How fast `m` runs at you while it strikes; 0 = it's no charge (no long run in it, or one no faster than it walks).
+func charges_at(m: MoveDef) -> float:
 	var fast := f.timeline(m.id).runs_at
 	return fast if fast > f.def.walk_speed else 0.0

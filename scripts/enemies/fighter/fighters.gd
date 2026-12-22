@@ -22,8 +22,14 @@ class Events:
 	signal glint(f: Fighter, at: Node3D, left: float)   ## a blow you can parry lands in `left` seconds, from `at` (its limb)
 
 
+const CELL := 4.0         ## the cell size of the grid they're looked up in by where they stand, metres
+const WAITS_TICKS := 20   ## one that asked for its turn within this many ticks is waiting for it (they ask 4 times a second)
+
 static var events := Events.new()
 static var _all: Array[Fighter] = []
+static var _grid := {}   # Vector2i cell -> [fighter, where it stood this tick] for each living one in it
+static var _grid_tick := -1
+static var _music_on := false   # (a fighter's music is playing: Music.fight)
 
 ## Lab > Enemies > All enemies > enemy_attackers: how many tickets the enemies around one player share: a normal enemy's attack
 ## takes its FighterDef.attack_cost (1), so 3 = three of them attacking at once, the rest wait
@@ -102,11 +108,6 @@ static func push_apart(f: Fighter, spread: float) -> Vector3:
 	return out
 
 
-const CELL := 4.0   ## the grid's cell size, metres
-static var _grid := {}   # Vector2i cell -> [fighter, where it stood this tick] for each living one in it
-static var _grid_tick := -1
-
-
 static func _grid_now() -> Dictionary:
 	var tick := Engine.get_physics_frames()
 	if tick != _grid_tick:
@@ -179,9 +180,6 @@ static func _its_turn(f: Fighter, now: int) -> bool:
 	return n < f.def.take_turns
 
 
-const WAITS_TICKS := 20   ## one that asked for its turn within this many ticks is waiting for it (they ask 4 times a second)
-
-
 ## `f` is done attacking: its ticket is free for the next one.
 static func release(f: Fighter) -> void:
 	var me := f.get_instance_id()
@@ -213,9 +211,6 @@ static func call_pack(f: Fighter) -> void:
 
 
 # ---------------------------------------------------------------- fight music
-
-static var _music_on := false   # (a fighter's music is playing: Music.fight)
-
 
 ## The fight music follows the fighters: the strongest one fighting you that has music (its
 ## phase's, else its own) sets the track; when none is left, the place's music comes back. A

@@ -16,11 +16,14 @@ var from := Vector3.ZERO ## ...and the last one: where it started,
 var went := Vector3.ZERO ## how far it took them (metres),
 var took := 0.0          ## and for how long (seconds)
 
-var _tick := -1
+var _tick := -1              # the last tick it looked, and what they were doing then
 var _dashing := false
 var _sliding := false
 var _floor := true
 var _vy := 0.0
+var _was := Vector3.ZERO     # where they were a tick ago
+var _from := Vector3.ZERO    # the dash they're in: where it started, and the tick
+var _from_at := 0
 
 static var _all := {}    # instance id -> LastDodge
 
@@ -72,11 +75,6 @@ func _look(who: Node3D, now: int) -> void:
 	_floor = on_floor
 	_vy = vy
 	_was = who.global_position
-
-
-var _was := Vector3.ZERO    # where they were a tick ago
-var _from := Vector3.ZERO
-var _from_at := 0
 
 
 func _did(w: StringName, now: int) -> void:

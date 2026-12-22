@@ -15,10 +15,16 @@ extends Mover
 ## Walls, floors and roofs are kept this far from its middle, metres: for a body wider than its hit shape. 0 = it goes as near as it likes.
 @export_range(0.0, 20.0, 0.1) var berth := 0.0
 
-var way := AirPath.Way.new()   ## its way round what's between it and where it's going
-
 ## After an attack it comes down and lies on the floor until it's over (your chance). Off = it stays in the air.
 @export var falls_after_attack := false
+
+var way := AirPath.Way.new()   ## its way round what's between it and where it's going
+var _want := Vector3.ZERO   # how it flies now, without its bob: keep_going keeps to it
+var _left := INF            # metres until it has to think again
+var _since := 0.0           # seconds it kept going: its path's clock runs on
+var _near: PhysicsShapeQueryParameters3D   # its berth: what of the level is in it...
+var _feel_in := 0.0         # ...it feels for that again in this many seconds...
+var _away := Vector3.ZERO   # ...and which way is away from that, the longer the nearer it is
 
 
 func drive(f: Fighter, goal: Vector3, speed: float, delta: float) -> void:
@@ -26,10 +32,6 @@ func drive(f: Fighter, goal: Vector3, speed: float, delta: float) -> void:
 	_steer(f, way.next(f, at, delta + _since), speed, delta)
 	_since = 0.0
 
-
-var _want := Vector3.ZERO   # (how it flies now, without its bob: keep_going keeps to it)
-var _left := INF            # (metres until it has to think again)
-var _since := 0.0           # (seconds it kept going: its path's clock runs on)
 
 func keep_going(f: Fighter, delta: float) -> bool:
 	if _left <= 0.0 or _dropped(f):
@@ -98,11 +100,6 @@ func _keep_off(f: Fighter, delta: float) -> void:
 		var into := f.velocity.dot(_away.normalized())
 		if into < 0.0:   # (no further in)
 			f.velocity -= _away.normalized() * into * minf(_away.length(), 1.0)
-
-
-var _near: PhysicsShapeQueryParameters3D
-var _feel_in := 0.0
-var _away := Vector3.ZERO
 
 
 func fall(f: Fighter, delta: float) -> void:

@@ -17,12 +17,16 @@ class Ground:
 	var view := Vector3.INF    ## where it goes to see you again, with you above it (INF: straight to you)
 	var view_in := 0.0
 
+
 const LOOK := 0.2          ## it looks for you this often (seconds: a look costs a ray or two)
 const HIGH_FOR := 0.7      ## you have to be up there this long (a jump isn't enough)
 const COVER_LOOK := 0.5    ## it looks for a hiding place this often (seconds)
 const VIEW_RISE := 1.5     ## you stand this much higher (metres): walking up to you ends under your ledge, blind
 const COVER_RINGS: Array[float] = [2.0, 3.5, 5.0, 7.0, 9.0, 12.0, 15.0, 19.0]   ## how far from it it looks (metres)
 const COVER_WAYS := 16     ## ...in this many directions
+const AHEAD_FROM := 0.75   ## you go at least this share of its own speed: it heads you off (slower, it just comes)
+const AHEAD_SIDE := 2.5    ## it waits this far beside your way (metres): never in it, nothing stops you running
+const SIDE_FAR := 8.0      ## a dodge takes it about this far (metres)
 
 
 ## Does it see you (looked up a few times a second)?
@@ -73,9 +77,6 @@ static func circle(f: Fighter, want: float, apart: Vector3, delta: float) -> voi
 	f.walk(Vector3(at.x, f.global_position.y, at.z) + out.rotated(Vector3.UP, g.way * 0.4) * want + apart, pace, delta)
 
 
-const AHEAD_FROM := 0.75   ## you go at least this share of its own speed: it heads you off (slower, it just comes)
-const AHEAD_SIDE := 2.5    ## it waits this far beside your way (metres): never in it, nothing stops you running
-
 ## You're too fast to run after (FighterDef.gets_ahead): the place on your way where it can be before you, a little to the
 ## side of it. Each one picks another, so they're spread along it. INF: just come.
 static func ahead(f: Fighter) -> Vector3:
@@ -101,8 +102,6 @@ static func behind(f: Fighter, want: float) -> Vector3:
 	var far := want if absf(turn) < 1.2 else maxf(want, 6.0)
 	return f.target.global_position + now.rotated(Vector3.UP, clampf(turn, -0.9, 0.9)) * far
 
-
-const SIDE_FAR := 8.0   ## a dodge takes it about this far (metres)
 
 ## Floor under it all the way along a dodge `way` (a wall on the way ends it there: fine).
 static func floor_along(f: Fighter, way: Vector3) -> bool:

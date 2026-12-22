@@ -17,7 +17,15 @@ const JUMPED := 4.0      ## moved this much further in a tick than their speed s
 const UNSEEN := 6        ## nobody looked for more ticks than this: no telling whether they turned
 const SAME_WAY := 0.95   ## going within this much of the way they went last time (1 = exactly): the lap counts for the next second too
 const MOST_TURN := 1.6   ## a curve is followed this far round at most (radians)
+const LAND_LOOK := 3.0   ## it looks this many seconds ahead for where they land
+const WAY_STEP := 0.25   ## their way ahead is worked out in steps this long (seconds)...
+const WAY_POINTS := 33   ## ...this many of them (8 s)...
+const WAY_AGAIN := 0.1   ## ...again this often, once for everybody who asks
 
+static var _tracks := {}   # instance id -> Track
+
+
+## What's known of one of them.
 class Track:
 	extends RefCounted
 	var trail: Array[Vector3] = []   ## newest last
@@ -32,9 +40,6 @@ class Track:
 	var look_in := 0.0
 	var way := PackedVector3Array()   ## (Foresight.way)
 	var way_tick := -1000
-
-
-static var _tracks := {}   # instance id -> Track
 
 
 ## What's known of `who` now (worked out the first time somebody asks in a tick).
@@ -160,8 +165,6 @@ static func over_floor(who: Node3D, p: Vector3) -> Vector3:
 	return p if floor_hit.is_empty() else Vector3(p.x, minf(float(floor_hit["position"].y), from), p.z)
 
 
-const LAND_LOOK := 3.0   ## it looks this many seconds ahead for where they land
-
 ## Seconds until `who`, in the air, is back on a floor, going on as now. 0 = it's on one already; below 0 = not in the next seconds.
 static func lands_in(who: Node3D) -> float:
 	var body := who as CharacterBody3D
@@ -188,10 +191,6 @@ static func lands_in(who: Node3D) -> float:
 		p = next
 	return -1.0
 
-
-const WAY_STEP := 0.25    ## their way ahead is worked out in steps this long (seconds)...
-const WAY_POINTS := 33    ## ...this many of them (8 s)...
-const WAY_AGAIN := 0.1    ## ...again this often, once for everybody who asks
 
 ## Their way ahead, a point every WAY_STEP seconds from now on. It ends in front of what's in their way (a wall, a floor).
 static func way(f: Fighter, who: Node3D) -> PackedVector3Array:

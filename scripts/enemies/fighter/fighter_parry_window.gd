@@ -9,8 +9,8 @@ var open := false        ## the blow of the move it's doing is that close: a pun
 var blow: HitDef         ## that move's first blow you can parry (null: none)
 var cut: ShotDef         ## its blade doesn't hurt: this does, flying off it (null: no such swing)
 var cut_sent := false    ## ...and it left the blade
+var light: EdgeLight     ## the light along the edge of what will hit you (null: not needed yet)
 var _gap_was := -1.0     # in a leap: how far that blow was from you last tick (m)
-var _light: EdgeLight    # the light along the edge of what will hit you: made the first time it's needed
 var _light_full := -1.0  # seconds from the start of this wind-up to when that light is full; below 0: not measured yet
 var _light_after := 0.0  # seconds since it glinted or its cut left: the light goes
 
@@ -99,13 +99,13 @@ func _flight_of(shot: ShotDef) -> float:
 
 ## How far the light along its edge has come (0..1) and how bright it is (0..1): what the player sees of the wind-up of a blow they can parry.
 func edge_light() -> Vector2:
-	return Vector2(_light.grow, _light.bright) if _light != null and _light.visible else Vector2.ZERO
+	return Vector2(light.grow, light.bright) if light != null and light.visible else Vector2.ZERO
 
 
 ## The light goes out (it died).
 func goes_dark() -> void:
-	if _light != null:
-		_light.bright = 0.0
+	if light != null:
+		light.bright = 0.0
 
 
 # A blow you can parry winds up at you: the edge of what will hit you fills with light, from its root out, brighter as it goes, and is full as
@@ -131,16 +131,16 @@ func _tick_light(delta: float) -> void:
 		if _light_full > 0.05:
 			grow = clampf(1.0 - left / _light_full, 0.0, 1.0)
 			bright = grow
-	if _light == null:
+	if light == null:
 		if bright <= 0.0:
 			return
-		_light = EdgeLight.new()
-		_light.name = "EdgeLight"
-		f.add_child(_light)
-	_light.at = shape
-	_light.near = f.global_position + Vector3.UP * (1.0 * f.size)
-	_light.grow = grow
-	_light.bright = maxf(bright, 0.0)
+		light = EdgeLight.new()
+		light.name = "EdgeLight"
+		f.add_child(light)
+	light.at = shape
+	light.near = f.global_position + Vector3.UP * (1.0 * f.size)
+	light.grow = grow
+	light.bright = maxf(bright, 0.0)
 
 
 # The cut its move sends at you: off a swing, or a long one cut from far (null: none).

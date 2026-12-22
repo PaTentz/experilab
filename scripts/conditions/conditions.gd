@@ -333,7 +333,7 @@ func meter_for(def: ConditionDef) -> float:
 func resist(def: ConditionDef) -> float:
 	if body is Fighter:
 		var fd := (body as Fighter).def
-		if def.launch > 0.0 and (body as Fighter).heaviness() >= Fighter.too_heavy:
+		if def.launch > 0.0 and (body as Fighter).push.heaviness() >= Fighter.too_heavy:
 			return 0.0
 		return float(fd.condition_resist.get(def, 1.0)) if fd != null else 1.0
 	return 1.0
@@ -476,7 +476,7 @@ func _on_start(def: ConditionDef, s: float) -> void:
 	if body is Fighter:
 		var f := body as Fighter
 		if def.launch > 0.0:
-			f.lift(def.launch * clampf(s, 0.3, 1.0))
+			f.push.lift(def.launch * clampf(s, 0.3, 1.0))
 		if def.stops_acting or def.launch > 0.0 and def.ends_on_landing:
 			f.condition_hold()
 		elif def.cuts_windup:

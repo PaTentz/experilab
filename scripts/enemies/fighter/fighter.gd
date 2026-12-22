@@ -31,8 +31,8 @@ extends CharacterBody3D
 ## Your hits arrive as one HitInfo (receive_hit), from Combat.strike like every weapon's.
 ##
 ## This script is what it's busy with, its moves, what hits it and its phases. The rest it leaves to its own helpers, all in
-## scripts/enemies/fighter/: body, aim, parry_window, guard, answers and death below, and FighterGround, FighterFloors, FighterPatrol (where
-## it goes), FighterLeaps, FighterSenses, FighterPush, FighterWarmup. A name that starts with an underscore is only for this script and those.
+## scripts/enemies/fighter/: body, aim, parry_window, guard, answers, push and death below, and FighterGround, FighterFloors, FighterPatrol
+## (where it goes), FighterLeaps, FighterSenses, FighterWarmup. A name that starts with an underscore is only for the script it's in.
 ## To make a new one: scenes/enemies/_template/. What's wrong with one: FighterCheck (a yellow triangle on its "Check" node in Godot).
 
 signal move_started(id: StringName)
@@ -74,6 +74,7 @@ const DOZE_STEP := 0.2      ## dozing, it thinks this often (seconds)
 const LOOKS_EVERY := 0.2    ## it looks for you this often (seconds: a look costs a ray)
 const PICK_AGAIN := 0.15    ## a pick that found nothing: it looks again this many seconds later
 const WAITS_FOR := 0.25     ## others are attacking: it asks for its turn again after this many seconds
+const CRASH_ROLLS := 7.0    ## charging into a wall it rolls back off it this fast (m/s)
 const BEHIND_BLIND := 2.0   ## keeping behind you, something between you and it: it comes this close (metres) to see you again
 
 # ---------------------------------------------------------------- set for all of them at once
@@ -137,6 +138,7 @@ var aim := FighterAim.new(self)                    ## turning to you, and where 
 var parry_window := FighterParryWindow.new(self)   ## when you can parry its blow, and the light that shows it
 var guard := FighterGuard.new(self)                ## its blade up against yours, and what your hits are worth
 var answers := FighterAnswers.new(self)            ## its reflexes, and the moves that answer what you do
+var push := FighterPush.new(self)                  ## what moves it besides its own legs: your hits, a cord
 var death := FighterDeath.new(self)                ## how it dies
 
 var ground := FighterGround.Ground.new()   ## where it's going between attacks (circling, hiding)
@@ -222,10 +224,6 @@ var _down_next := 0.0         # a parry knocks it down on its next tick, for thi
 var _flinch_left := 0.0       # seconds until it gets up, or stops flinching...
 var _open_for := 1.0          # ...of this many in all
 var _before_held := &"idle"   # what it was doing when a condition stopped it
-var _shove := Vector3.ZERO    # the flat speed hits gave it, on top of its own movement; fades by itself (FighterPush)
-var _lift_now := 0.0          # a hit's throw up, applied as it next moves
-var _lift_t := 0.0            # just thrown up: this many seconds it isn't pulled back to the floor
-var _tow := Vector3.ZERO      # where a cord pulls it this tick
 
 
 func _ready() -> void:
@@ -392,22 +390,17 @@ func _awake_for(delta: float) -> float:
 
 # Idle, standing still on the floor, nothing hitting or moving it: it may sleep or doze.
 func _can_rest() -> bool:
-	return situation == &"idle" and flight == null and _shove == Vector3.ZERO and _lift_now == 0.0 \
-		and _lift_t <= 0.0 and _live.is_empty() and not mover.airborne(self)
+	return situation == &"idle" and flight == null and not push.moves_it() and _live.is_empty() and not mover.airborne(self)
 
 
 # Its body goes where it's going: on a cord, on its leap, or on its own feet (with what your hits gave it).
 func _moves_on(delta: float) -> void:
-	if _tow != Vector3.ZERO:   # (a cord has it: that way, whatever it was doing)
-		velocity = _tow
-		_tow = Vector3.ZERO
-		_shove = Vector3.ZERO
-		_lift_now = 0.0
-		move_and_slide()
-	elif flight != null:
+	if push.follow_cord():
+		return
+	if flight != null:
 		FighterLeaps.fly(self, delta)
 	else:
-		FighterPush.step(self, delta)
+		push.step(delta)
 		_look_for_crash()
 
 
@@ -422,7 +415,7 @@ func _look_for_crash() -> void:
 			Sfx.play_def(move.crash_sound, global_position + Vector3.UP)
 			crashed.emit()
 			knock_down(how_long)
-			_shove = c.get_normal() * 7.0   # (it rolls back off it)
+			push.slide(c.get_normal() * CRASH_ROLLS)
 			return
 
 
@@ -1063,8 +1056,10 @@ func chain() -> void:
 
 
 # The next move of its string (chain calls it as the tick ends: not from inside the animation player's own call). None if you knocked it out of
-# this one in the same tick: that opening is yours.
+# this one in the same tick: that opening is yours. Nor if the place it or you were in was closed meanwhile (a retry).
 func _goes_on_with(m: MoveDef, tries := 0) -> void:
+	if not is_inside_tree() or (is_instance_valid(target) and not target.is_inside_tree()):
+		return
 	if situation != &"flinch" and start_move(m):
 		_tries = tries
 
@@ -1402,7 +1397,7 @@ func _finished() -> void:
 # It's still alive: pushed, burning, a part of it broken, knocked down, its posture, a flinch, its next phase.
 func _after_hit(hit: HitInfo, part: BodyPart, yours: bool, finisher: bool, r: HitResult) -> void:
 	if r.damage > 0.0 and not hit.soft:
-		FighterPush.move_by(self, hit, r)
+		push.by_hit(hit, r)
 	conditions.build_from(hit)
 	if health.is_dead:   # (a reaction it set off finished it)
 		return
@@ -1412,10 +1407,10 @@ func _after_hit(hit: HitInfo, part: BodyPart, yours: bool, finisher: bool, r: Hi
 		part.wear(r.damage, hit.tags)
 		if yours and not hit.soft and _can_be_knocked() and part.knocks(r.damage):
 			knock_down(move.knock_down)
-	var push := hit.posture * (part.posture_mult if part != null else 1.0) * conditions.posture_taken_mult()
+	var wears := hit.posture * (part.posture_mult if part != null else 1.0) * conditions.posture_taken_mult()
 	if posture != null and not finisher:
-		posture.push(push, hit.tags)
-	if feel != null and not _down and feel.flinches(push) and situation != &"broken" and situation != &"dead" and situation != &"held" \
+		posture.push(wears, hit.tags)
+	if feel != null and not _down and feel.flinches(wears) and situation != &"broken" and situation != &"dead" and situation != &"held" \
 			and not (move != null and (move.hyper_armour or stage == Stage.STRIKE)):
 		flinch()
 	_check_phase()
@@ -1554,6 +1549,24 @@ func play_pose(id: StringName, time: float) -> void:
 	_anim.play(id, -1, _anim.get_animation(id).length / maxf(time, 0.05))
 
 
+## Whatever it was showing stops, and one of its animations plays through as it was made. How long that takes (seconds; 0: it has no such one).
+func play_through(id: StringName) -> float:
+	if _anim == null:
+		return 0.0
+	_anim.stop()
+	if not has_animation(id):
+		return 0.0
+	_anim.speed_scale = 1.0
+	_anim.play(id)
+	return _anim.get_animation(id).length
+
+
+## It stays exactly as it stands now.
+func freeze_pose() -> void:
+	if _anim != null:
+		_anim.pause()
+
+
 # Is it in the wind-up or the middle of a move a strong hit can drop it out of?
 func _can_be_knocked() -> bool:
 	return situation == &"move" and move != null and move.knock_down > 0.0 and stage != Stage.RECOVER
@@ -1661,8 +1674,7 @@ func condition_hold() -> void:
 
 
 func _held_update(delta: float) -> void:
-	if _lift_t > 0.0:   # (just thrown up: off the floor first, no snapping back down)
-		_lift_t -= delta
+	if push.leaves_floor(delta):   # (just thrown up: no snapping back down)
 		velocity.x = 0.0
 		velocity.z = 0.0
 	else:
@@ -1912,7 +1924,7 @@ func leaping() -> bool:
 
 ## Off the floor: launched, thrown, jumping (rip it out: what you tear out of it in the air is doubled).
 func in_air() -> bool:
-	return _lift_t > 0.0 or flight != null or mover.airborne(self)   # (a flyer flying isn't: its mover says)
+	return push.just_lifted() or flight != null or mover.airborne(self)   # (a flyer flying isn't: its mover says)
 
 
 ## The arena spot it leapt to is free again.
@@ -1926,25 +1938,10 @@ func leave_spot() -> void:
 func place_at(at: Vector3) -> void:
 	global_position = at
 	velocity = Vector3.ZERO
-	_shove = Vector3.ZERO
-	_lift_now = 0.0
+	push.stop()
 	reset_physics_interpolation()
 	home = at   # (placed: this is where it stands now)
 	_home_set = true
-
-
-# ---------------------------------------------------------------- moved by you
-
-## How heavy it is for hits that push, lift or pull: its file's weight times its size.
-func heaviness() -> float:
-	return def.weight * size if def != null else size
-
-
-## Thrown straight up at `v` m/s (launched): it leaves the floor this tick.
-func lift(v: float) -> void:
-	velocity.y = v
-	_lift_t = 0.1
-	thrown_up.emit(v)
 
 
 ## Something has hold of it (a cord reeling it in): helpless for up to `time` seconds.
@@ -1953,18 +1950,6 @@ func grabbed(time: float) -> void:
 		return
 	flinch()
 	_flinch_left = time
-
-
-## Pulled along at `v` this tick, whatever its own movement (call it every tick it lasts).
-func tow(v: Vector3) -> void:
-	_tow = v
-
-
-## Dragged `metres` along the ground that way, fading to a stop (walls stop it).
-func drag(way: Vector3, metres: float) -> void:
-	way.y = 0.0
-	if way.length() > 0.01 and metres > 0.0:
-		_shove = way.normalized() * sqrt(2.0 * Fighter.shove_fade * metres)
 
 
 # ---------------------------------------------------------------- what others ask

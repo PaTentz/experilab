@@ -31,8 +31,7 @@ func begin() -> void:
 	if not _waits_for_the_rest():
 		_fall()
 		return
-	if f._anim != null:   # (stopped as it stood, cut through; a moment at most if nobody opens it)
-		f._anim.pause()
+	f.freeze_pose()   # (stopped as it stood, cut through; a moment at most if nobody opens it)
 	if f.feel != null:
 		f.feel.stands_cut()
 	cut.together.opened.connect(_fall, CONNECT_ONE_SHOT)
@@ -41,14 +40,8 @@ func begin() -> void:
 
 # Its death animation first (if it has one), then it bursts and is gone.
 func _fall() -> void:
-	var anim := f._anim
-	var dying := 0.0
-	if anim != null:
-		anim.stop()
-		if not _comes_apart() and not _flies_off() and not _burns_away() and f.feel != null and f.feel.death_animation != &"" and anim.has_animation(f.feel.death_animation):
-			anim.speed_scale = 1.0
-			anim.play(f.feel.death_animation)
-			dying = anim.get_animation(f.feel.death_animation).length
+	var plainly := f.feel != null and not _comes_apart() and not _flies_off() and not _burns_away()
+	var dying := f.play_through(f.feel.death_animation if plainly else &"")
 	f.get_tree().create_timer(dying, false).timeout.connect(_burst)
 
 

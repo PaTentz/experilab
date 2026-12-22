@@ -951,7 +951,7 @@ func _throw_up(f, _player) -> void:
 	s.builds[load("res://resources/conditions/launched.tres")] = 100.0
 	_combat().strike(f, &"hit", 0.05, _combat().center(f), 1, s)   # (a light hit: it mustn't kill a Hasp)
 	if f.conditions.has_id(&"launched"):
-		f.lift(12.0)
+		f.push.lift(12.0)
 
 
 ## Thrown up in the middle of its leap, an enemy stops coming; slammed up there, it's spiked into the floor.

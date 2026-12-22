@@ -456,7 +456,7 @@ func parried(f: Fighter, time: float) -> bool:
 		return false
 	var away := flat(f.global_position - you_for(f))
 	f.force_move(&"knocked")
-	f.drag(away, def.thrown_back)
+	f.push.drag(away, def.thrown_back)
 	threw_back.emit(f)
 	return true
 

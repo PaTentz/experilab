@@ -191,7 +191,7 @@ static func fly(f: Fighter, delta: float) -> void:
 	if k >= 1.0:
 		f.flight = null
 		if l.at_you:   # (it missed: it slides on)
-			f._shove = l.way() * (f.move.leap_skid if f.move != null else 0.0)
+			f.push.slide(l.way() * (f.move.leap_skid if f.move != null else 0.0))
 
 
 # On to `want`, stopped by the level. False: a wall, it drops there.
@@ -210,5 +210,5 @@ static func _flies_on(f: Fighter, want: Vector3) -> bool:
 
 ## It hit you in the air: off you, back the way it came.
 static func bounce_off(f: Fighter) -> void:
-	f._shove = -f.flight.way() * (f.move.leap_bounce if f.move != null else 0.0)
+	f.push.slide(-f.flight.way() * (f.move.leap_bounce if f.move != null else 0.0))
 	f.flight = null
