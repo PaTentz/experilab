@@ -44,7 +44,10 @@ func _init(its_section: String, info: Dictionary) -> void:
 
 ## Shows the setting as it is now.
 func refresh() -> void:
-	_show.call(Lab.current_value(section, setting))
+	var value: Variant = Lab.current_value(section, setting)
+	if value == null:   # (what had it is gone: the row goes when the tabs are made again)
+		return
+	_show.call(value)
 	if Lab.held(section, setting):
 		label.theme_type_variation = &"LabNameHeld"   # (the host's number, online)
 	elif Lab.is_changed(section, setting):

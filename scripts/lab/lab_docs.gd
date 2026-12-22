@@ -29,18 +29,6 @@ static func everything() -> Dictionary:
 	return out
 
 
-## The line a setting is made on, counted from 1 (0: this script doesn't, or there is no script text here).
-static func line_of(path: String, setting: String) -> int:
-	if not FileAccess.file_exists(path):
-		return 0
-	var made := RegEx.create_from_string(r"^\s*(?:@export.*\s)?var\s+%s\b" % setting)
-	var lines := FileAccess.get_file_as_string(path).split("\n")
-	for i in lines.size():
-		if made.search(lines[i]) != null:
-			return i + 1
-	return 0
-
-
 ## The settings made in this script text, each with what is written by it.
 static func settings_in(source: String) -> Dictionary:
 	if _setting == null:

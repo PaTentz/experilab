@@ -21,6 +21,8 @@ var _console: Node
 
 func _ready() -> void:
 	fights = FightCommands.new()
+	fights.said.connect(out)
+	fights.failed.connect(err)
 	add_child(fights)
 	_register.call_deferred()   # (the console starts after the Lab)
 

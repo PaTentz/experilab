@@ -363,7 +363,7 @@ func _on_fighter_left(f: Fighter) -> void:
 	for part: Array in _objects_of(String(titles[f.def]), f):
 		var its := Lab.find_section(part[0])
 		if its != null:
-			its.objects.erase(part[1])
+			its.remove(part[1])
 			if its.objects.is_empty() and not empty.has(its):
 				empty.append(its)
 	if empty.is_empty():

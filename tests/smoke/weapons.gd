@@ -466,7 +466,7 @@ func _exists_checks(player, lab) -> void:
 		var place: Array = LL.places().get("%s/%s" % [s[0], s[2]], [])
 		if place != ["Weapons", "Which weapons exist"] or lab.setting_info(s[0], s[1]).is_empty() or N.of(s[0], s[1]).to_lower() != String(d.title).to_lower():
 			listed.append([d.id, place, N.of(s[0], s[1])])
-	var found: Array = lab.panel.search.matches("weapons exist").map(func(m: Array) -> String: return m[0])
+	var found: Array = lab.panel.search.matches("weapons exist").map(func(m) -> String: return m.section)
 	_check("which weapons exist: the Lab has one list with every weapon in it, each by its name; searching \"exist\" finds them all",
 		listed.is_empty() and W.LIST.all(func(d) -> bool: return found.has(d.lab_section)), [listed, found])
 	var page := func(title: String) -> String:

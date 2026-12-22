@@ -19,14 +19,47 @@ var folds := {}   ## "Section/Group" (or "tab:Weapons/Pistol") -> its LabFold
 var tab_entries := {}   ## tab -> what it shows, in order: section titles, and "Section/Group" for a group listed apart
 var out_of_date := true   ## sections came or went: the tabs are made again when someone looks
 
-var _categories := {}   # tab -> [[category, its entries], ...]
-var _tab_lists: Array = []   # per tab: [the list its rows go in, made yet?]
-var _headings: Array = []   # [section, a small title or a fold, the "Section/setting" keys under it]: it hides when all its rows do
+var _categories := {}   # tab -> its Categories, in order
+var _pages: Array[Page] = []   # per tab, in their order
+var _headings: Array[Heading] = []
 var _readouts := {}   # section -> the line over its settings (LabKnobs lab_readout)
 var _values_changed := false   # with the Lab closed: the rows show it when it opens
 var _tab_group := ButtonGroup.new()
 var _stats_in := 0.0
 var _fade: Tween
+
+# One tab's rows: made the first time you open it.
+class Page:
+	var list: VBoxContainer
+	var is_filled := false
+
+
+# A category of a tab and what it shows (entries: as in tab_entries).
+class Category:
+	var title: String
+	var entries: Array = []
+
+
+# What goes under one title of a category, sorted out before any row is made.
+class Block:
+	var section: LabSection   # (of its first line; another one's settings may share the title)
+	var fold_group: String   # what its fold is remembered by, with the section
+	var lines: Array[Line] = []
+
+
+# One setting of a Block.
+class Line:
+	var section: String
+	var info: Dictionary
+	var small_title := ""   # one that begins with this setting ("" = none does)
+
+
+# A small title or a fold, and the rows under it: it hides when all of them do.
+class Heading:
+	var section: String
+	var shown: Control
+	var rows: Array[LabRow] = []
+
 
 @onready var search: LabSearch = %SearchView
 @onready var tabs: TabContainer = %Tabs
@@ -70,7 +103,7 @@ func _ready() -> void:
 	_search_box.text_changed.connect(_show_search)
 	search.pointed_at.connect(_explain)
 	tabs.tab_changed.connect(_press_tab_button)
-	tabs.tab_changed.connect(_fill_tab)
+	tabs.tab_changed.connect(_on_tab_changed)
 	show_fold(PRESETS_FOLD[0], PRESETS_FOLD[1])
 	list_presets()
 	show_ab()
@@ -201,18 +234,27 @@ func make_tabs(all := false) -> void:
 		return
 	if Lab.enemy_tabs.stale:   # (enemies came and went while it was closed)
 		Lab.bind_fight()
+	Lab.sweep_sections()
 	if out_of_date:
 		_make_empty_tabs()
 	if all:
-		for i in _tab_lists.size():
+		for i in _pages.size():
 			_fill_tab(i)
+
+
+func _on_tab_changed(i: int) -> void:
+	Lab.sweep_sections()
+	if out_of_date:   # (things left with the Lab open, the game running on)
+		make_tabs.call_deferred()   # (not now: that takes away the button you're pressing)
+	else:
+		_fill_tab(i)
 
 
 # Every tab and its button, without their rows; the one you were on gets them now.
 func _make_empty_tabs() -> void:
 	out_of_date = false
 	var was_on := tabs.get_tab_title(tabs.current_tab) if tabs.current_tab >= 0 else ""   # (by name: the tabs may come in another order)
-	_tab_lists.clear()   # (first: taking a tab away moves to another, and that must not fill it with what's gone: an enemy that left)
+	_pages.clear()   # (first: taking a tab away moves to another, and that must not fill it with what's gone: an enemy that left)
 	for old in _tab_buttons.get_children() + tabs.get_children():
 		old.get_parent().remove_child(old)
 		old.queue_free()
@@ -225,11 +267,12 @@ func _make_empty_tabs() -> void:
 		var scroll := ScrollContainer.new()
 		scroll.name = order[i]
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		var list := VBoxContainer.new()
-		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.add_child(list)
+		var page := Page.new()
+		page.list = VBoxContainer.new()
+		page.list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(page.list)
 		tabs.add_child(scroll)
-		_tab_lists.append([list, false])
+		_pages.append(page)
 		var button := Button.new()
 		button.text = order[i]
 		button.toggle_mode = true
@@ -257,21 +300,23 @@ func _lay_out() -> Array[String]:
 	for title: String in Lab.section_titles():
 		if not LabLayout.places().has(title):
 			entries.append(title)
-	var by_place := {}   # [tab, category] -> its entries
+	var by_place := {}   # [tab, category's title] -> that Category
 	for entry in entries:
 		if Lab.find_section(LabLayout.section_of(entry)).settings_at(entry).is_empty():
 			continue
 		var place := Lab.place_of(entry)
 		if not by_place.has(place):
-			by_place[place] = []
-			(_categories.get_or_add(place[0], []) as Array).append([place[1], by_place[place]])
-		(by_place[place] as Array).append(entry)
+			var category := Category.new()
+			category.title = place[1]
+			by_place[place] = category
+			(_categories.get_or_add(place[0], []) as Array).append(category)
+		(by_place[place] as Category).entries.append(entry)
 	if _categories.has("Enemies"):
 		_categories["Enemies"] = _enemies_first(_categories["Enemies"])
 	for tab: String in _categories:
 		tab_entries[tab] = []
-		for category: Array in _categories[tab]:
-			(tab_entries[tab] as Array).append_array(category[1])
+		for category: Category in _categories[tab]:
+			(tab_entries[tab] as Array).append_array(category.entries)
 	var out: Array[String] = LabLayout.tab_names().filter(func(tab: String) -> bool: return _categories.has(tab))
 	for tab: String in _categories:
 		if not out.has(tab):
@@ -283,34 +328,33 @@ func _lay_out() -> Array[String]:
 # moves come first, then how it dies.
 func _enemies_first(categories: Array) -> Array:
 	var is_here := func(entry: String) -> bool: return Lab.find_section(LabLayout.section_of(entry)).of_fight
-	var here: Array = categories.filter(func(category: Array) -> bool: return (category[1] as Array).any(is_here))
+	var here: Array = categories.filter(func(category: Category) -> bool: return category.entries.any(is_here))
 	if here.is_empty():
 		return categories
-	for category: Array in here:
-		var its: Array = category[1]
-		category[1] = its.filter(is_here) + its.filter(func(entry: String) -> bool: return not is_here.call(entry))
-	var rest: Array = categories.filter(func(category: Array) -> bool: return not here.has(category))
+	for category: Category in here:
+		category.entries = category.entries.filter(is_here) + category.entries.filter(func(entry: String) -> bool: return not is_here.call(entry))
+	var rest: Array = categories.filter(func(category: Category) -> bool: return not here.has(category))
 	return rest.slice(0, 1) + here + rest.slice(1)
 
 
 # Puts a tab's rows in, once.
 func _fill_tab(i: int) -> void:
-	if i < 0 or i >= _tab_lists.size() or bool(_tab_lists[i][1]):
+	if i < 0 or i >= _pages.size() or _pages[i].is_filled:
 		return
-	_tab_lists[i][1] = true
+	_pages[i].is_filled = true
 	var tab := tabs.get_tab_title(i)
-	for category: Array in _categories.get(tab, []):
-		_add_category(_tab_lists[i][0], tab, category[0], category[1])
+	for category: Category in _categories.get(tab, []):
+		_add_category(_pages[i].list, tab, category)
 	for entry: String in tab_entries.get(tab, []):
 		_show_what_applies(Lab.find_section(LabLayout.section_of(entry)))
 
 
 # One category: a title that folds, and under it its groups, each folding too (its settings straight
 # under the title when there's only one group).
-func _add_category(list: VBoxContainer, tab: String, category: String, entries: Array) -> void:
-	var box := _add_fold(list, CATEGORY + tab, category, category.to_upper(), &"LabCategory").box
-	var blocks := {}   # its shown name -> [section, group (its fold's key), what it holds: a small title, or [section, info]]
-	for entry: String in entries:
+func _add_category(list: VBoxContainer, tab: String, category: Category) -> void:
+	var box := _add_fold(list, CATEGORY + tab, category.title, category.title.to_upper(), &"LabCategory").box
+	var blocks := {}   # title -> its Block
+	for entry: String in category.entries:
 		var its := Lab.find_section(LabLayout.section_of(entry))
 		if not LabLayout.is_group(entry) and not Lab.is_nested(its.title):   # (a group shown apart from its section: just its settings)
 			_add_readout(box, its)
@@ -318,13 +362,13 @@ func _add_category(list: VBoxContainer, tab: String, category: String, entries: 
 		var things: int = shown.map(func(setting: String) -> int: return its.owners(setting).size()).max()
 		if things > 1:
 			_add_label(box, &"", "(applies to all %d)" % things)
-		_sort_into_blocks(blocks, its, shown, category, entries.size() > 1)
-	for fold: String in blocks:
-		_add_block(box, blocks[fold], fold, blocks.size() > 1)
+		_sort_into_blocks(blocks, its, shown, category)
+	for title: String in blocks:
+		_add_block(box, blocks[title], title, blocks.size() > 1)
 
 
-# Under which title, and which small one in it, each of these settings goes.
-func _sort_into_blocks(blocks: Dictionary, its: LabSection, shown: Array[String], category: String, with_others: bool) -> void:
+# Under which title, and which small one in it, each of these settings of a section goes.
+func _sort_into_blocks(blocks: Dictionary, its: LabSection, shown: Array[String], category: Category) -> void:
 	var nested := Lab.is_nested(its.title)
 	var group := ""
 	var last_small := ""
@@ -335,45 +379,54 @@ func _sort_into_blocks(blocks: Dictionary, its: LabSection, shown: Array[String]
 		if not shown.has(String(info["name"])):
 			continue
 		var full := LabLayout.group_name(its.title, group)
-		var fold := full.get_slice(" > ", 0)
+		var title := full.get_slice(" > ", 0)
 		var small := full.get_slice(" > ", 1) if full.contains(" > ") else ""
 		if nested:
 			small = full
-			fold = Lab.short_name(its.title) if its.title != category else "General"
-		elif fold == "":
-			fold = its.title if with_others and its.title != category else "General"
-		if not blocks.has(fold):
-			blocks[fold] = [its, group if group != "" and not nested else "General", []]
-		var holds: Array = blocks[fold][2]
-		if small != "" and small != last_small:
-			holds.append(small)
+			title = Lab.short_name(its.title) if its.title != category.title else "General"
+		elif title == "":
+			title = its.title if category.entries.size() > 1 and its.title != category.title else "General"
+		if not blocks.has(title):
+			var block := Block.new()
+			block.section = its
+			block.fold_group = group if group != "" and not nested else "General"
+			blocks[title] = block
+		var line := Line.new()
+		line.section = its.title
+		line.info = info
+		line.small_title = small if small != last_small else ""
 		last_small = small
-		holds.append([its.title, info])
+		(blocks[title] as Block).lines.append(line)
 
 
-func _add_block(box: VBoxContainer, block: Array, title: String, folds_away: bool) -> void:
-	var its: LabSection = block[0]
-	var whole: Array = []   # (the keys of every row in it)
+func _add_block(box: VBoxContainer, block: Block, title: String, folds_away: bool) -> void:
+	var its := block.section
+	var over := []   # the Headings the next row is under
 	if folds_away:
-		var fold := _add_fold(box, its.title, block[1], title, &"LabGroup")
-		_headings.append([its.title, fold, whole])
+		var fold := _add_fold(box, its.title, block.fold_group, title, &"LabGroup")
+		over = [_add_heading(its.title, fold)]
 		box = fold.box
+	var over_all := over.duplicate()
 	if Lab.is_nested(its.title):   # (inside its own fold: an enemy has one for every move)
 		_add_readout(box, its)
-	var under: Array = []   # (the keys of the rows under the last small title)
-	for held: Variant in block[2]:
-		if held is String:
-			under = []
-			_headings.append([its.title, _add_label(box, &"LabHeading", held), under])
-			continue
-		var row := LabRow.new(held[0], held[1])
+	for line in block.lines:
+		if line.small_title != "":
+			over = over_all + [_add_heading(its.title, _add_label(box, &"LabHeading", line.small_title))]
+		var row := LabRow.new(line.section, line.info)
 		row.pointed_at.connect(_explain)
 		box.add_child(row)
 		row.refresh()
-		var key := "%s/%s" % [row.section, row.setting]
-		rows[key] = row
-		whole.append(key)
-		under.append(key)
+		rows["%s/%s" % [row.section, row.setting]] = row
+		for heading: Heading in over:
+			heading.rows.append(row)
+
+
+func _add_heading(section: String, shown: Control) -> Heading:
+	var heading := Heading.new()
+	heading.section = section
+	heading.shown = shown
+	_headings.append(heading)
+	return heading
 
 
 func _add_fold(into: Control, section: String, group: String, title: String, look: StringName) -> LabFold:
@@ -412,9 +465,9 @@ func _show_what_applies(its: LabSection) -> void:
 		var key := "%s/%s" % [its.title, setting]
 		if rows.has(key):
 			(rows[key] as LabRow).visible = Lab.needs_met(its.title, setting)
-	for heading: Array in _headings:
-		if heading[0] == its.title:
-			(heading[1] as Control).visible = (heading[2] as Array).any(func(key: String) -> bool: return (rows[key] as LabRow).visible)
+	for heading in _headings:
+		if heading.section == its.title:
+			heading.shown.visible = heading.rows.any(func(row: LabRow) -> bool: return row.visible)
 
 
 func _press_tab_button(i: int) -> void:
@@ -438,6 +491,7 @@ func search_for(query: String) -> void:
 
 
 func _show_search(query: String) -> void:
+	Lab.sweep_sections()
 	search.show_results(query)
 	search.visible = query.strip_edges() != ""
 	tabs.visible = not search.visible

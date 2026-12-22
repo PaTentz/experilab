@@ -470,7 +470,7 @@ func _sound_lab_checks() -> void:
 	var by_word: Array = lab.panel.search.matches("enemies die spark")
 	_check("lab search: 'spark' lists every place it's in, none cut off, how enemies die first, and 'enemies die spark' finds only those",
 		all.size() > lab.panel.search.MOST_ROWS and listed == all.size() and first.contains("ENEMIES") and first.contains("KILL SPARKS") and opened
-		and by_word.size() > 20 and by_word.all(func(f: Array) -> bool: return String(f[0]).containsn("kill")), [all.size(), listed, first, opened, by_word.size()])
+		and by_word.size() > 20 and by_word.all(func(f) -> bool: return f.section.containsn("kill")), [all.size(), listed, first, opened, by_word.size()])
 	var cut := []   # (the same for any word that finds a lot, not only sparks)
 	for w: String in ["explosion", "speed", "color", "damage", "time", "hasp", "gun", "sound"]:
 		lab.panel.search_for(w)
@@ -868,8 +868,8 @@ func _lab_needs_checks() -> void:
 	lab.set_value("Sword", "guard_enabled", false)
 	await _frames(1)
 	var titles_gone := 0
-	for heading: Array in lab.panel._headings:
-		if heading[0] == "Sword" and not (heading[1] as Control).visible:
+	for heading in lab.panel._headings:
+		if heading.section == "Sword" and not heading.shown.visible:
 			titles_gone += 1
 	var guard_gone: bool = not shown.call("guard_meter") and shown.call("guard_enabled")
 	lab.set_value("Sword", "guard_enabled", null)
@@ -1890,10 +1890,60 @@ func _lab_parts_checks() -> void:
 		mixed.clashes.size() == 1 and mixed.clashes[0].contains("lab_part_one.gd") and mixed.clashes[0].contains("lab_part_clash.gd") and mixed.clashes[0].contains("one_reach")
 		and mixed.owners("one_reach") == [one] and mixed.owners("its_own") == [clash], [mixed.clashes, mixed.owners("one_reach"), mixed.owners("its_own")])
 	clash.free()
-	for part: Node in [one, other_one, two]:
-		part.free()
+	await _lab_parts_gone_checks([one, other_one, two])
 	lab._bind_scene()
 	_where_checks()
+
+
+# The same section when things in it are freed in the middle of a level, and others join: only what's there is shown and saved.
+func _lab_parts_gone_checks(parts: Array) -> void:
+	var lab = root.get_node("Lab")
+	var names := func() -> Array: return lab.find_section("Two parts").settings.map(func(i: Dictionary) -> String: return i["name"])
+	var errors := _ErrorCount.new()
+	OS.add_logger(errors)
+	lab.open()
+	lab.panel.tabs.current_tab = range(lab.panel.tabs.get_tab_count()).filter(func(i: int) -> bool: return lab.panel.tabs.get_tab_title(i) == "World")[0]
+	var had_row: bool = lab.panel.rows.has("Two parts/two_reach")
+	# The second part goes with the Lab open: the rows there hold, and the next tab you look at makes them anew.
+	parts[2].free()
+	lab.panel.refresh_all()
+	lab.panel.search_for("second part")
+	lab.panel.search_for("")
+	var world: int = lab.panel.tabs.current_tab
+	lab.panel.tabs.current_tab = world - 1
+	await _frames(2)
+	lab.panel.tabs.current_tab = range(lab.panel.tabs.get_tab_count()).filter(func(i: int) -> bool: return lab.panel.tabs.get_tab_title(i) == "World")[0]
+	await _frames(2)
+	var rows: Dictionary = lab.panel.rows
+	var row_gone: bool = not rows.has("Two parts/two_reach") and rows.has("Two parts/one_reach") and rows.has("Two parts/shared_speed")
+	lab.close()
+	var left: Array = names.call()
+	lab.set_value("Two parts", "two_reach", 9.0)   # (says in the Output that there's no such setting here)
+	var not_saved: bool = not lab.is_changed("Two parts", "two_reach")
+	# Another one like it joins, then one with a third script once the first ones are gone: its settings are there, no clash with theirs.
+	var two: Node = load("res://tests/data/lab_part_two.gd").new()
+	lab.join_section("Two parts", two)
+	var back: Array = names.call()
+	parts[0].free()
+	parts[1].free()
+	var third: Node = load("res://tests/data/lab_part_clash.gd").new()
+	lab.join_section("Two parts", third)
+	var third_has: Array = names.call()
+	third_has.sort()
+	lab.set_value("Two parts", "its_own", 6.0)
+	lab.set_value("Two parts", "one_reach", 3.0)
+	var third_works: bool = third.its_own == 6.0 and third.one_reach == 3.0 and third_has == ["its_own", "one_reach", "shared_speed", "two_grows", "two_reach"]
+	lab.reset_section("Two parts")
+	# Nothing of it left: no section.
+	two.free()
+	third.free()
+	lab.open()
+	var section_gone: bool = not lab.has_section("Two parts")
+	lab.close()
+	OS.remove_logger(errors)
+	_check("lab: a thing of a shared section is freed in the middle of a level: its settings go, the others' stay, a new one's join, no errors",
+		had_row and row_gone and left == ["shared_speed", "one_reach"] and not_saved and back.has("two_reach") and third_works and section_gone and errors.n == 1,   # (1: what set_value said)
+		[had_row, row_gone, left, not_saved, back, third_works, third_has, section_gone, errors.n])
 
 
 # From a setting to its file (the console's `where`, and holding the mouse on its name), and the console with no player there.
@@ -1916,6 +1966,15 @@ func _where_checks() -> void:
 	_check("lab: `where` finds a setting by its name in the code and by the one the Lab shows",
 		lab.console.settings_called("dash_speed", ["Player", "Dash"]) == [["Dash", "dash_speed"]] and lab.console.settings_called("Show FPS And Speed", lab.section_titles()) == [["Lab", "show_stats"]],
 		[lab.console.settings_called("dash_speed", ["Player", "Dash"]), lab.console.settings_called("Show FPS And Speed", lab.section_titles())])
+	# ...your weapon plays with a copy of its file: the file is named.
+	var pistol: WeaponStats = Weapons.def(Weapons.slot_of(&"pistol")).stats
+	var in_its_file: Array = lab.find_section("Pistol").settings.map(func(i: Dictionary) -> String: return lab.where("Pistol", i["name"])).filter(func(w: String) -> bool: return w.contains("\nset to "))
+	_check("lab: `where` names a weapon's own file (%d of the pistol's settings)" % in_its_file.size(),
+		in_its_file.size() > 5 and in_its_file.all(func(w: String) -> bool: return w.contains(" in " + pistol.resource_path.trim_prefix("res://"))), in_its_file.slice(0, 3))
+	# ...and one that no file sets: the heal flask's own script does, as it's made; the run or the arena, in a fight.
+	var in_code: String = lab.where("Heal flask", "charges_max")
+	_check("lab: `where` says when it's code that sets a number, not a scene",
+		in_code.contains("\nset to 3 in code: scripts/items/heal_flask.gd"), in_code)
 	# In the main menu there's no player and no section of one.
 	var sections: Dictionary = lab._sections
 	var you = lab._player
@@ -2207,13 +2266,13 @@ func _lab_gone_enemy_checks() -> void:
 			f.health.take_damage(1e6, f.global_position)
 	await _frames(240)
 	var gone: bool = not lab.has_section("Family Reunion") and (lab.enemy_tabs.stale or lab.panel.out_of_date)   # (its tabs are built anew as it opens)
-	var before: Array = lab.panel._tab_lists.map(func(x: Array) -> bool: return x[1])
+	var before: Array = lab.panel._pages.map(func(page) -> bool: return page.is_filled)
 	var caught := _ErrorCount.new()
 	OS.add_logger(caught)
 	lab.open()
 	await _frames(2)
 	OS.remove_logger(caught)
-	var after: Array = lab.panel._tab_lists.map(func(x: Array) -> bool: return x[1])
+	var after: Array = lab.panel._pages.map(func(page) -> bool: return page.is_filled)
 	var shown: String = lab.panel.tabs.get_tab_title(lab.panel.tabs.current_tab)
 	lab.close()
 	_check("Lab: opened after an enemy kind left, with the Lab on Hits & kills (Enemies next): no errors, and only that tab is filled, none with what's gone",

@@ -560,7 +560,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 	_check("sparks: Max Distance is how far they get however big the explosion is; as it comes there's no limit",
 		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 5.0], limits)
 	lab.set_value("Barrel explosion sparks", "max_distance", null)
-	var found: Array = lab.panel.search.matches("spark").filter(func(m: Array) -> bool: return m[2].name == "max_distance").map(func(m: Array) -> String: return m[0])
+	var found: Array = lab.panel.search.matches("spark").filter(func(m) -> bool: return m.info.name == "max_distance").map(func(m) -> String: return m.section)
 	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + fx.KILLS.size() * 4 + LabLayout.SPARKS_OF.size() + 1 - 2,   # (the slam's and the hook's pieces aren't sparks)
 		 [found.size(), found])
 	lab.set_value("Hasp: kill", "kill_bursts_enabled", null)

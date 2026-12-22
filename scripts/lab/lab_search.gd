@@ -12,10 +12,26 @@ var rows := {}   ## "Section/setting" -> its LabRow, of those shown
 @onready var _list: VBoxContainer = %SearchList
 
 
-## Every setting that has all these words: [[section, group, info], ...]
-func matches(query: String) -> Array:
+## One setting it found.
+class Hit:
+	var section: String
+	var group: String
+	var info: Dictionary   # (its property info: LabSection.settings)
+
+	func _init(its_section: String, its_group: String, its_info: Dictionary) -> void:
+		section = its_section
+		group = its_group
+		info = its_info
+
+	## Where to find it again (Lab.path_of).
+	func path() -> String:
+		return Lab.path_of(section, group)
+
+
+## Every setting that has all these words.
+func matches(query: String) -> Array[Hit]:
 	var words := query.to_lower().replace("_", " ").replace("colour", "color").replace("transparent", "transparency").split(" ", false)
-	var out := []
+	var out: Array[Hit] = []
 	if words.is_empty():
 		return out
 	for title: String in Lab.section_titles():
@@ -26,7 +42,7 @@ func matches(query: String) -> Array:
 				continue
 			var said := _words_of(title, group, info)
 			if Array(words).all(func(word: String) -> bool: return said.contains(word)):
-				out.append([title, group, info])
+				out.append(Hit.new(title, group, info))
 	return out
 
 
@@ -60,8 +76,8 @@ func show_results(query: String) -> void:
 		_list_places(found)
 		return
 	var last := ""
-	for hit: Array in found:
-		var where := Lab.path_of(hit[0], hit[1])   # (where to find it again)
+	for hit in found:
+		var where := hit.path()
 		if where != last:
 			last = where
 			_add_heading(_list, &"LabPlace", where.to_upper())
@@ -70,12 +86,12 @@ func show_results(query: String) -> void:
 
 # Too many to list at once: every place that has some, one line each ("ENEMIES > HASP > KILL SPARKS  (24)"), how
 # enemies die first; click one and its settings open under it.
-func _list_places(found: Array) -> void:
-	var places := {}   # (place -> what was found there, in order)
-	for hit: Array in found:
-		var where := "  ›  ".join(Lab.path_of(hit[0], hit[1]).split("  ›  ").slice(0, 3))
+func _list_places(found: Array[Hit]) -> void:
+	var places := {}   # place -> the Hits there, in order
+	for hit in found:
+		var where := "  ›  ".join(hit.path().split("  ›  ").slice(0, 3))
 		(places.get_or_add(where, []) as Array).append(hit)
-	var is_death := func(where: String) -> bool: return String(places[where][0][0]).contains(": kill")
+	var is_death := func(where: String) -> bool: return (places[where][0] as Hit).section.contains(": kill")
 	for where: String in places.keys().filter(is_death) + places.keys().filter(func(w: String) -> bool: return not is_death.call(w)):
 		var its: Array = places[where]
 		var fold := LabFold.new("%s  (%d)" % [where.to_upper(), its.size()], &"LabGroup")
@@ -90,8 +106,8 @@ func _list_places(found: Array) -> void:
 # The settings found in one place, under small headings.
 func _fill_place(box: VBoxContainer, found: Array) -> void:
 	var last := ""
-	for hit: Array in found:
-		var part := "  ›  ".join(Lab.path_of(hit[0], hit[1]).split("  ›  ").slice(3))
+	for hit: Hit in found:
+		var part := "  ›  ".join(hit.path().split("  ›  ").slice(3))
 		if part != last:
 			last = part
 			_add_heading(box, &"LabPart", part)
@@ -106,8 +122,8 @@ func _add_heading(into: Control, look: StringName, text: String) -> void:
 	into.add_child(line)
 
 
-func _add_row(into: Control, hit: Array) -> void:
-	var row := LabRow.new(hit[0], hit[2])
+func _add_row(into: Control, hit: Hit) -> void:
+	var row := LabRow.new(hit.section, hit.info)
 	row.greys_out = true
 	row.pointed_at.connect(pointed_at.emit)
 	into.add_child(row)

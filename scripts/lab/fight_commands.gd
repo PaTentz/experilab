@@ -1,7 +1,11 @@
 class_name FightCommands
 extends Node
 ## The console's commands that bring something to fight here: `fighter hasp` puts one enemy in front of you, `arena hasp_arena`
-## builds a whole fight far away and takes you there. ConsoleCommands makes this and gives them to the console.
+## builds a whole fight far away and takes you there. ConsoleCommands makes this, gives them to the
+## console and writes there what they say.
+
+signal said(text: String)
+signal failed(why: String)
 
 const FIGHTER_DIR := "res://scenes/enemies/"
 const ARENA_DIR := "res://scenes/enemies/arenas/"
@@ -60,28 +64,28 @@ func cmd_fighter(what: String, value: String = "") -> void:
 			for f in Fighters.all().duplicate():   # (a copy: freeing changes the list)
 				f.queue_free()
 				n += 1
-			Lab.console.out("Removed %d fighters" % n)
+			said.emit("Removed %d fighters" % n)
 		"phase":
 			var pf := _nearest_fighter()
 			if pf == null:
-				Lab.console.err("No fighter here: fighter <name> brings one")
+				failed.emit("No fighter here: fighter <name> brings one")
 			else:
-				Lab.console.out("%s: phase %d" % [pf.def.title, pf.skip_to_phase(value.to_int())])
+				said.emit("%s: phase %d" % [pf.def.title, pf.skip_to_phase(value.to_int())])
 		"move", "ai":
 			var f := _nearest_fighter()
 			if f == null:
-				Lab.console.err("No fighter here: fighter <name> brings one")
+				failed.emit("No fighter here: fighter <name> brings one")
 			elif what == "ai":
 				f.brain_on = value != "off"
-				Lab.console.out("%s: AI %s" % [f.def.title, "on" if f.brain_on else "off"])
+				said.emit("%s: AI %s" % [f.def.title, "on" if f.brain_on else "off"])
 			elif not f.force_move(StringName(value)):
-				Lab.console.err("%s has no move '%s' (tab lists them)" % [f.def.title, value])
+				failed.emit("%s has no move '%s' (tab lists them)" % [f.def.title, value])
 		_:
 			var f := spawn_fighter(what)
 			if f == null:
-				Lab.console.err("No fighter '%s' (tab lists them)" % what)
+				failed.emit("No fighter '%s' (tab lists them)" % what)
 			else:
-				Lab.console.out("%s is here" % f.def.title)
+				said.emit("%s is here" % f.def.title)
 
 
 ## The fight arenas you can build (every scene in scenes/enemies/arenas/).
@@ -122,7 +126,7 @@ func cmd_arena(what: String, value: String = "") -> void:
 			var p := Players.local()
 			if p != null:
 				p.respawn()
-			Lab.console.out("Arena gone")
+			said.emit("Arena gone")
 		"phase":
 			var n := maxi(value.to_int(), 1)
 			FightArena.practice_phase = n
@@ -130,17 +134,17 @@ func cmd_arena(what: String, value: String = "") -> void:
 			var m: Fighter = (here[0] as FightArena).main_fighter() if not here.is_empty() else null
 			if m != null and m.phase < n:
 				m.skip_to_phase(n)
-			Lab.console.out("Practice: every try starts at phase %d" % n if n > 1 else "Practice off: tries start from the beginning (a retry starts over)")
+			said.emit("Practice: every try starts at phase %d" % n if n > 1 else "Practice off: tries start from the beginning (a retry starts over)")
 		"event":
 			var arenas := get_tree().get_nodes_in_group("fight_arenas")
 			if arenas.is_empty():
-				Lab.console.err("No arena: arena <name> builds one")
+				failed.emit("No arena: arena <name> builds one")
 			else:
 				(arenas[0] as FightArena).fire(value, true)
-				Lab.console.out("Event: %s" % value)
+				said.emit("Event: %s" % value)
 		_:
 			var a := build_arena(what)
 			if a == null:
-				Lab.console.err("No arena '%s' (tab lists them)" % what)
+				failed.emit("No arena '%s' (tab lists them)" % what)
 			else:
-				Lab.console.out("Arena %s built" % what)
+				said.emit("Arena %s built" % what)

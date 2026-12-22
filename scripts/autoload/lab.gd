@@ -16,7 +16,7 @@ extends CanvasLayer
 ##
 ## The rest of it is in scripts/lab. The window: LabPanel, with LabRow, LabFold and LabSearch. A section and its settings:
 ## LabSection; an enemy's and its arena's: LabEnemyTabs. Where a setting sits: LabLayout; its shown name: LabNames; what it does:
-## LabDocs. The files: TuningFiles; what was saved under an old name: TuningMigrations.
+## LabDocs; which file it comes from: LabOrigin. The saved files: TuningFiles; what was saved under an old name: TuningMigrations.
 
 @export_group("Game")
 @export var play_mode := 1:   ## what you play: VERTIGO, a fight or the practice arena (changing it restarts)
@@ -38,6 +38,9 @@ extends CanvasLayer
 ## The settings of the section "Lab" that change the game: an A/B side keeps them like any tuning. The rest of it (what you play,
 ## folding, the doors) stays out.
 const LAB_TUNING := EnemyTuning.SETTINGS + ["surface_rules"]
+
+var lab_section := "Lab"   ## its own settings: what you play, this panel (LabKnobs)
+var lab_tab := "Testing"
 
 var is_open := false
 var console_open := false   ## the console (` key) is up
@@ -72,6 +75,18 @@ var _held := {}   # the host's, while you're in their game online: they win, are
 
 var _folded := {}   # "Section/Group" -> folded? Only what you changed, the rest follows fold_by_default
 var _ab := {"on": "", "a": {}, "b": {}}   # A/B compare: the side you're on ("" = off) and the tuning of each
+
+var _stale_warned := false   # it was said this session that some saved values reach nothing
+
+static var _code_names := RegEx.create_from_string("`?\\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\\b`?")   # a setting's name in a text, as in the code
+
+
+# All there is for one section, while every node is asked what it brings (_gather).
+class Found:
+	var things: Array = []
+	var tab := ""
+	var fight := false
+	var leave_out: Array = []
 
 
 func _ready() -> void:
@@ -194,35 +209,38 @@ func _bind_scene() -> void:
 	panel.sections_changed()
 
 
-## Every section from the things that declare their knobs (LabKnobs): the nodes in its group, in
-## tree order (the autoloads first), each in its own section and tab, plus what each brings
-## through lab_sections(); nodes sharing a section share it (all the level's hazards). `globals`:
-## only the autoloads (no level yet).
+## Every section from the things that join the Lab (LabKnobs): the nodes in its group, in tree order (the autoloads first), and what
+## each brings through lab_sections(). All that name the same section share it (the level's hazards). `globals`: only the
+## autoloads (no level yet).
 func _gather(globals: bool) -> void:
 	_sections.clear()
 	LabSection.forget()
 	if engine_settings == null:
 		engine_settings = EngineSettings.new()   # (not before: it starts from how the engine is set by now)
-	var found := {}   # section -> [its objects, tab, changes the fight?, settings left out], in the order first seen
-	var add := func(section: String, objects: Array, tab: String, fight: bool, leave_out: Array) -> void:
-		if section == "":
-			return
-		var it: Array = found.get_or_add(section, [[], tab, false, []])
-		(it[0] as Array).append_array(objects)
-		it[1] = it[1] if it[1] != "" else tab
-		it[2] = it[2] or fight
-		it[3] = it[3] + leave_out
+	var found := {}   # section -> Found, in the order first seen
 	for n: Node in get_tree().get_nodes_in_group(LabKnobs.GROUP):
 		if globals and n.get_parent() != get_tree().root:
 			continue
 		var its := LabKnobs.of(n)
 		if not (globals and n == self):   # (the Lab's own knobs: with a level)
-			add.call(its[0], [n], its[1], its[2], [])
+			_add_found(found, its[0], [n], its[1], its[2])
 		if n.has_method("lab_sections"):
 			for more: Array in n.call("lab_sections"):
-				add.call(String(more[0]), more[1], String(more[2]), bool(more[3]), more[4] if more.size() > 4 else [])
+				_add_found(found, more[0], more[1], more[2], more[3], more[4] if more.size() > 4 else [])
 	for section: String in found:
-		add_section(section, found[section][0], found[section][1], found[section][2], found[section][3])
+		var all: Found = found[section]
+		add_section(section, all.things, all.tab, all.fight, all.leave_out)
+
+
+func _add_found(found: Dictionary, section: String, things: Array, tab: String, fight: bool, leave_out: Array = []) -> void:
+	if section == "":
+		return
+	var all: Found = found.get_or_add(section, Found.new())
+	all.things.append_array(things)
+	if all.tab == "":
+		all.tab = tab
+	all.fight = all.fight or fight
+	all.leave_out.append_array(leave_out)
 
 
 ## A new section with these things in it (LabSection), each remembered as it came. Null when none of them is there.
@@ -250,16 +268,27 @@ func put_section(its: LabSection) -> void:
 ## One more thing for a section that's here, with the section's numbers on it.
 func join_section(section: String, o: Object) -> void:
 	var its := find_section(section)
-	var said := its.clashes.size()
+	var said := its.clashes.duplicate()
 	its.add(o)
-	for clash in its.clashes.slice(said):   # (it has another script than the ones there)
-		push_error(clash)
+	for clash in its.clashes:   # (it has another script than the ones there)
+		if not said.has(clash):
+			push_error(clash)
 	_remember(o, its)
 	apply_section(section)
 
 
 func drop_section(section: String) -> void:
 	_sections.erase(section)
+
+
+## Leaves out what is gone (freed in the middle of a level), and a section with nothing left in it. LabPanel asks this before it
+## shows or makes any rows.
+func sweep_sections() -> void:
+	for its: LabSection in _sections.values():
+		if its.sweep():
+			panel.out_of_date = true
+			if its.objects.is_empty():
+				drop_section(its.title)
 
 
 ## There's a level, and what's in it has its sections. (Not in the main menu.)
@@ -307,12 +336,6 @@ func sweep_own_values() -> void:
 ## their sections now, with the Lab's numbers on them.
 func bind_fight() -> void:
 	enemy_tabs.bind_fight()
-
-
-# ---------------------------------------------------------------- the Lab's own section, and what it brings (LabKnobs)
-
-var lab_section := "Lab"   ## its own settings: what you play, this panel
-var lab_tab := "Testing"
 
 
 ## What it brings: the engine, then with a level what goes for every level and enemy (in its own section: saved values go by
@@ -415,7 +438,7 @@ func own_value(section: String, setting: String) -> Variant:
 
 ## Change a setting: on the game now, saved in a moment. Null = back to what it starts with. (The rows, the console, tests, tools.)
 func set_value(section: String, setting: String, value: Variant) -> void:
-	if setting_info(section, setting).is_empty():
+	if setting_info(section, setting).is_empty() or _owner_of(section, setting) == null:
 		push_warning("Lab: unknown setting %s/%s" % [section, setting])
 		return
 	_apply(section, setting, value)
@@ -542,8 +565,8 @@ func player_values(knobs: Array) -> Dictionary:
 # A section of the player's own (you, a gun's stats, a blade's, a swung weapon's, a move, an item), all of it.
 func _is_players(title: String) -> bool:
 	var it := find_section(title)
-	return it != null and _player != null and it.is_one_of_each() and it.objects.all(func(o: Variant) -> bool:
-		return is_instance_valid(o) and (o is WeaponStats or o is BladeStats or o is MeleeStats or o == _player or (o is Node and _player.is_ancestor_of(o))))
+	return it != null and _player != null and it.is_one_of_each() and it.here().all(func(o: Object) -> bool:
+		return o is WeaponStats or o is BladeStats or o is MeleeStats or o == _player or (o is Node and _player.is_ancestor_of(o)))
 
 
 # ---------------------------------------------------------------- a setting in words
@@ -604,14 +627,16 @@ func where(section: String, setting: String) -> String:
 	if o == null or OS.has_feature("template"):
 		return said
 	var made_in: String = setting_info(section, setting)["declared_in"]
-	var line := LabDocs.line_of(made_in, setting)
+	var line := LabOrigin.line_of(made_in, setting)
 	said += "\nmade in %s%s" % [made_in.trim_prefix("res://"), ":%d" % line if line > 0 else ""]
 	var its_own: Variant = own_value(section, setting)
-	if TuningFiles.same(its_own, (o.get_script() as Script).get_property_default_value(setting)):
+	var its_script: Script = o.get_script()
+	var in_script: Variant = its_script.get_property_default_value(setting)
+	if in_script == null or TuningFiles.same(its_own, in_script):   # (null: made in code, one per sound)
 		said += ", %s there" % its_own
 	else:
-		var file := _file_of(o)
-		said += "\n" + ("set to %s in %s" % [its_own, file] if file != "" else "starts at %s" % its_own)
+		var file := LabOrigin.file_that_sets(o, section, setting, its_own)
+		said += "\nset to %s in %s" % [its_own, file.trim_prefix("res://") if file != "" else "code: %s, or what makes or uses it" % its_script.resource_path.trim_prefix("res://")]
 	if held(section, setting):
 		said += "\nover it: %s, the host's" % _held[section][setting]
 	elif is_changed(section, setting):
@@ -620,18 +645,6 @@ func where(section: String, setting: String) -> String:
 		said += "\na pause-menu setting works on it too: %s in the game now" % o.get(setting)
 	return said
 
-
-# The file a thing's numbers are set in: its own, or the scene it's in, which may sit in another one that sets them again.
-static func _file_of(o: Object) -> String:
-	if o is Resource and (o as Resource).resource_path != "":
-		return (o as Resource).resource_path.get_slice("::", 0).trim_prefix("res://")
-	var n := o as Node
-	while n != null and n.scene_file_path == "":
-		n = n.get_parent()
-	return n.scene_file_path.trim_prefix("res://") + ", or a scene that one is in" if n != null else ""
-
-
-static var _code_names := RegEx.create_from_string("`?\\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\\b`?")
 
 func _in_shown_names(section: String, text: String) -> String:
 	if not text.contains("_"):
@@ -767,9 +780,6 @@ func preset_names() -> PackedStringArray:
 
 
 # ---------------------------------------------------------------- saved values that reach nothing
-
-var _stale_warned := false
-
 
 ## Saved values whose setting doesn't exist anymore (renamed or removed): "Section/setting".
 ## A value for something that isn't in this scene (another boss's knob) is fine: only a
@@ -938,10 +948,10 @@ func _tuning_only(all: Dictionary) -> Dictionary:
 
 # ---------------------------------------------------------------- does a best time count
 
-## Sections that change the fight itself (looks, sound, camera, debug don't count) and aren't as MAIN has them: MAIN is how
-## the game is meant to be (the user, 2026-12-21: a run on your own tuning counts when it's MAIN's). A fight's best time and best
-## phase times only count with none of these (FightArena). Each section says so itself (LabKnobs lab_fight: you, the fist, the
-## hook, the firing knobs, every move, item and weapon), plus what goes for every enemy (EnemyTuning.FIGHT).
+## The sections that change the fight itself (looks, sound, camera and debug don't) and aren't as MAIN has them, which is how the
+## game is meant to be: a fight's best time and best phase times only count when there are none (FightArena). Each section says
+## so itself (LabKnobs lab_fight: you, the fist, the hook, every move, item and weapon), plus what goes for every enemy
+## (EnemyTuning.FIGHT).
 func tweaked() -> Array:
 	# {} where the defaults are MAIN already (an exported game, a test that starts from it: start_from) or are the scripts' own
 	# (scripted runs, --lab-defaults); then any change counts.

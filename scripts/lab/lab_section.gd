@@ -17,7 +17,7 @@ const PLACED_GROUP := "Placed"
 const POSE_GROUP := "Pose"
 
 var title: String
-var objects: Array = []   ## the things in it; one may be gone already (check it)
+var objects: Array = []   ## the things in it; one may be gone already (here() leaves those out)
 var settings: Array = []   ## its settings in the order they show: property infos ("declared_in": the script that makes it)
 var props: Array = []   ## the same, with their group headings between them (is_heading)
 var tab := ""   ## the Lab tab it asks for ("" = one of its own); LabLayout decides
@@ -55,17 +55,35 @@ static func is_heading(info: Dictionary) -> bool:
 func add(o: Object) -> void:
 	if objects.has(o):
 		return
+	sweep()
 	objects.append(o)
 	if not _of_script.has(o.get_script()):
 		_read_settings()
 
 
-## Lets go of what is gone, or is going this frame.
-func sweep() -> void:
-	objects = objects.filter(func(o: Variant) -> bool: return is_instance_valid(o) and not (o is Node and (o as Node).is_queued_for_deletion()))
+func remove(o: Object) -> void:
+	objects.erase(o)
+	_leave_out_gone_settings()
 
 
-## The things a setting goes to: all that have it (one may be gone: check it).
+## Lets go of what is gone, or is going this frame. True when something went.
+func sweep() -> bool:
+	var left := objects.filter(func(o: Variant) -> bool: return is_instance_valid(o) and not (o is Node and (o as Node).is_queued_for_deletion()))
+	if left.size() == objects.size():
+		return false
+	objects = left
+	_leave_out_gone_settings()
+	return true
+
+
+# The settings of a script whose last thing went go with it. (All of them gone: they stay for the next one, an enemy of that kind.)
+func _leave_out_gone_settings() -> void:
+	var scripts := here().map(func(o: Object) -> Script: return o.get_script())
+	if not scripts.is_empty() and not _of_script.keys().all(func(script: Script) -> bool: return scripts.has(script)):
+		_read_settings()
+
+
+## The things one of its settings goes to: all that have it (one may be gone: check it).
 func owners(setting: String) -> Array:
 	if _of_script.size() == 1:
 		return objects
@@ -80,9 +98,23 @@ func owner(setting: String) -> Object:
 	return null
 
 
+## The things in it that are still there.
+func here() -> Array[Object]:
+	var out: Array[Object] = []
+	for o: Variant in objects:
+		if is_instance_valid(o):
+			out.append(o)
+	return out
+
+
 ## Never two things of one kind in it: what's here is one player's, one gun's (not all the hazards of a level).
 func is_one_of_each() -> bool:
-	return objects.size() == _of_script.size()
+	var seen := []
+	for o in here():
+		if seen.has(o.get_script()):
+			return false
+		seen.append(o.get_script())
+	return not seen.is_empty()
 
 
 # ---------------------------------------------------------------- their settings
@@ -134,7 +166,7 @@ func _read_settings() -> void:
 	_of_script.clear()
 	clashes.clear()
 	var firsts: Array[Object] = []   # one of each script
-	for o: Object in objects:
+	for o in here():
 		if not _of_script.has(o.get_script()):
 			_of_script[o.get_script()] = {}
 			firsts.append(o)

@@ -803,14 +803,14 @@ func _pop_up_checks(player) -> void:
 func _color_checks(player) -> void:
 	var lab = root.get_node("Lab")
 	var US = load("res://scripts/ui/ui_style.gd")
-	var found: Array = lab.panel.search.matches("colour").map(func(f: Array) -> String: return "%s/%s" % [f[0], f[2]["name"]])
+	var found: Array = lab.panel.search.matches("colour").map(func(f) -> String: return "%s/%s" % [f.section, f.info["name"]])
 	var missing: Array = ["HUD/speed_lines_color", "HUD/crosshair_color", "HUD/hit_marker_kill_color", "HUD colors/danger", "HUD colors/health",
 		"Grapple/rope_color", "Slam/slam_color", "Sword/hot_color", "Fight feel/parry_color", "Pistol shots/flash_color", "Fight UI/small_bar_color",
 		"FX/number_color"].filter(func(k: String) -> bool: return not found.has(k))
 	var plain := []   # (anything that isn't a colour found by its type)
-	for f: Array in lab.panel.search.matches("color"):
-		if int(f[2]["type"]) == TYPE_COLOR and lab.knob_doc(f[0], f[2]["name"]) == "":
-			plain.append(f[2]["name"])
+	for f in lab.panel.search.matches("color"):
+		if int(f.info["type"]) == TYPE_COLOR and lab.knob_doc(f.section, f.info["name"]) == "":
+			plain.append(f.info["name"])
 	_check("colours: every one found by \"color\" and \"colour\", each explained", missing.is_empty() and plain.is_empty()
 		and found.size() == lab.panel.search.matches("color").size() and found.size() > 60, [found.size(), missing, plain])
 	var pink := Color(1.0, 0.0, 0.6)
@@ -909,7 +909,7 @@ func _soft_checks(player) -> void:
 func _transparency_checks(player) -> void:
 	var lab = root.get_node("Lab")
 	var fx = root.get_node("Fx")
-	var found: Array = lab.panel.search.matches("transparency").map(func(f: Array) -> String: return "%s/%s" % [f[0], f[2]["name"]])
+	var found: Array = lab.panel.search.matches("transparency").map(func(f) -> String: return "%s/%s" % [f.section, f.info["name"]])
 	var need := ["FX/effects_opacity", "FX/weapon_opacity", "FX/slash_opacity", "FX/rope_opacity", "Barrel explosion/explosion_opacity", "FX/number_opacity",
 		"Pistol shots/opacity", "Pistol shots/flash_opacity", "Pistol shots/hit_opacity", "HUD/hud_opacity", "HUD/panel_opacity", "HUD/crosshair_opacity", "Fight UI/small_bar_opacity"]
 	_check("transparency: every slider found by that word", need.all(func(k: String) -> bool: return found.has(k))
@@ -986,7 +986,7 @@ func _fade_checks(player) -> void:
 	var lab = root.get_node("Lab")
 	var fx = root.get_node("Fx")
 	var hud = get_first_node_in_group("hud")
-	var found: Array = lab.panel.search.matches("fade").map(func(f: Array) -> String: return "%s/%s" % [f[0], f[2]["name"]])
+	var found: Array = lab.panel.search.matches("fade").map(func(f) -> String: return "%s/%s" % [f.section, f.info["name"]])
 	var need := ["FX/number_fade_in", "FX/word_fade_in", "FX/condition_fade_out", "FX/rope_fade_out", "FX/effects_fade_in", "Barrel explosion/explosion_fade_out", "HUD/fade_in_time", "HUD/fade_out_time",
 		"HUD/hit_marker_fade_in", "HUD/hurt_flash_fade_in", "Fight UI/small_bar_fade_in", "Pistol shots/fade_out", "Pistol shots/flash_fade_out"]
 	_check("fades: found by \"fade\", in and out", need.all(func(k: String) -> bool: return found.has(k)), need.filter(func(k: String) -> bool: return not found.has(k)))
