@@ -3,8 +3,8 @@ extends Node3D
 ## Plays how a fighter's phase begins when it sheds (ShedDef, docs/boss_kit.md 5s): it goes limp on its blade, its hide falls off it in
 ## strips that lie on the floor, the light runs out of each cut in the wall into its blade and the cut goes dark, the light from above and
 ## the light on it alone go out, and what was under the hide goes dead and hangs off the blade. Then the fight goes on, in the dark.
-## You can move all the time and nothing can hurt you; it can't be hurt either (it's dead to everybody else). Only how it looks: its
-## brain, its moves and where its blade goes are as they were.
+## You can move all the time and nothing can hurt you (FightArena.begin_interlude); it can't be hurt either (it's dead to everybody else).
+## Only how it looks: its brain, its moves and where its blade goes are as they were. Fighter starts it (begins, settle).
 
 const STRANDS := 22          ## the streaks of light that run out of one cut
 const BODY_STRANDS := 9      ## ...and out of one body sunk in the wall
@@ -12,24 +12,25 @@ const TAIL := 0.22           ## how long a streak is, as a share of its way
 const MOTE_TIME := 0.85      ## seconds one streak's head takes from its cut into the blade
 const FLOWS := 0.45          ## how much of the time it takes the light of one cut runs out of it
 const NEXT_CUT := 0.12       ## ...and the next cut starts this much of the time later
+const LIGHT_FROM := 0.075    ## the light starts to run after this share of the time
+const SHORTEST := 0.001      ## a streak shorter than this share of its way isn't drawn
+
+static var _dead := {}       # (a skin -> the same skin, dead: no light round its edge)
 
 var def: ShedDef
 var phase: PhaseDef          ## the one that begins with it
 var who: Fighter
 var arena: FightArena
 var _t := 0.0
-var _player: Player
-var _hurt_was := false
-var _rig: Node               ## its body (BladeRig): what sheds and hangs
-var _room: Node              ## the place (PitRoom): what goes dark
-var _pieces: Array = []      # [[when, its piece]] still to shed
-var _cuts: Array[Vector3] = []
-var _streams: Array[MeshInstance3D] = []
-var _bend: Array[Vector3] = []
-var _first: Array[float] = []   # (when the light starts running out of each: the cuts one after another, the bodies in the wall among them)
-var _n_cuts := 0                # (the first this many of _cuts are cuts, the rest bodies in the wall)
+var _rig: BladeRig           # (its body: what sheds and hangs)
+var _room: PitRoom           # (the place: what goes dark)
+var _pieces: Array = []      # (still to shed, the first one first: [when, the piece of its body, how many strips fall off it])
+var _cuts: Array[Vector3] = []             # (where light runs out of the wall...)
+var _n_cuts := 0                           # (...the first this many of them are cuts, the rest bodies sunk in it)
+var _first: Array[float] = []              # (...when it starts running out of each: the cuts one after another, the bodies among them)
+var _bend: Array[Vector3] = []             # (...which way its streaks bend)
+var _streams: Array[MeshInstance3D] = []   # (...and what they're drawn on)
 var _went_dark := false
-static var _dead := {}       # (a skin -> the same skin, dead: no light round its edge)
 
 
 ## The hide once it's off him: the same skin, no light round its edge (like the bodies hung in the wall).
@@ -64,78 +65,58 @@ static func begins(f: Fighter, p: PhaseDef) -> bool:
 static func settle(f: Fighter) -> void:
 	var rig := rig_of(f)
 	if rig != null:
-		rig.call("shed_all")
-		rig.set("hangs", 1.0)
-		rig.set("drunk", 1.0)
-	var room := room_of(f)
+		rig.shed_all()
+		rig.hangs = 1.0
+		rig.drunk = 1.0
+	var room: PitRoom = PitRoom.of(f.arena) if f.arena != null and is_instance_valid(f.arena) else null
 	if room != null:
-		room.call("drink_all")
+		room.drink_all()
 
 
-## Its body that can shed (BladeRig), or null.
-static func rig_of(f: Fighter) -> Node:
-	var r := f.get_node_or_null("Body/Rig")
-	return r if r != null and r.has_method("shed_all") else null
-
-
-## The place it's in that can go dark (PitRoom), or null.
-static func room_of(f: Fighter) -> Node:
-	if f.arena == null or not is_instance_valid(f.arena):
-		return null
-	for n: Node in f.arena.find_children("*", "PitRoom", true, false):
-		if n.is_inside_tree():
-			return n
-	return null
+## Its body that can shed, or null.
+static func rig_of(f: Fighter) -> BladeRig:
+	return f.get_node_or_null("Body/Rig") as BladeRig
 
 
 func _ready() -> void:
 	add_to_group("sheds")
-	arena.last_act = true
-	_player = Players.local()
-	if _player != null:
-		_hurt_was = _player.invulnerable
-		_player.invulnerable = true
+	arena.begin_interlude(self)
 	Volley.clear_all(get_tree(), arena.all_fighters())
-	if who._anim != null:
-		who._anim.speed_scale = 1.0
-		if who._anim.has_animation(&"end_limp"):
-			who._anim.stop()
-			who._anim.play(&"end_limp", -1, who._anim.get_animation(&"end_limp").length / 0.7)
+	BossPose.play(who, &"end_limp", 0.7)
 	_rig = rig_of(who)
-	_room = room_of(who)
-	var k := _k()
+	_room = PitRoom.of(arena)
 	if _rig != null:
-		var all: Array = _rig.call("hide_pieces")
-		all.shuffle()
-		for i in all.size():   # (the strips shared out among them: as many as it says in all)
-			var many := def.strips / all.size() + int(i < def.strips % all.size())
-			_pieces.append([(0.05 + 0.35 * i / maxf(all.size() - 1, 1)) * k, all[i], many])
+		_share_out_strips()
 	if _room != null:
-		_cuts = _room.call("cut_points")
-		_n_cuts = _cuts.size()
-		for i in _n_cuts:
-			_first.append(NEXT_CUT * def.takes * i)
-		if _room.has_method("body_points"):
-			var bodies: Array[Vector3] = _room.call("body_points")
-			for p in bodies:
-				_cuts.append(p)
-				_first.append(randf_range(0.0, NEXT_CUT * def.takes * maxf(_n_cuts - 1, 1)))
+		_find_light()
 	if def.light_flows:
+		var look := _streak_look()
 		for i in _cuts.size():
-			_streams.append(_stream())
+			_streams.append(_stream(look))
 			_bend.append(Vector3(randf_range(-1, 1), randf_range(0.3, 1.0), randf_range(-1, 1)).normalized() * randf_range(3.0, 7.0))
 	Fx.hitstop(0.1)
 	Fighters.music_check()
 
 
-# Its time, as a share of the 4 seconds it was made for.
-func _k() -> float:
-	return def.takes / 4.0
+# Which piece of its body sheds when, and how many strips fall off it: as many as it says in all.
+func _share_out_strips() -> void:
+	var all := _rig.hide_pieces()
+	all.shuffle()
+	for i in all.size():
+		@warning_ignore("integer_division")
+		var many := def.strips / all.size() + int(i < def.strips % all.size())
+		_pieces.append([(0.0125 + 0.0875 * i / maxf(all.size() - 1, 1)) * def.takes, all[i], many])
 
 
-func _exit_tree() -> void:
-	if _player != null and is_instance_valid(_player):
-		_player.invulnerable = _hurt_was
+# Where it runs out of the wall, and when.
+func _find_light() -> void:
+	_cuts = _room.cut_points()
+	_n_cuts = _cuts.size()
+	for i in _n_cuts:
+		_first.append(NEXT_CUT * def.takes * i)
+	for p in _room.body_points():
+		_cuts.append(p)
+		_first.append(randf_range(0.0, NEXT_CUT * def.takes * maxf(_n_cuts - 1, 1)))
 
 
 func _physics_process(delta: float) -> void:
@@ -143,27 +124,17 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_t += delta
-	var k := _k()
-	# The hide: piece by piece, in strips.
 	while not _pieces.is_empty() and _t >= float(_pieces[0][0]):
 		var p: Array = _pieces.pop_front()
 		_shed(p[1], p[2])
-	# The light: out of each cut into the blade, one after another. The rest goes with the last.
-	var from := 0.3 * k
 	if _room != null:
-		for i in _n_cuts:
-			var starts := from + _first[i]
-			var gone := smoothstep(starts, starts + FLOWS * def.takes, _t) if def.light_flows else float(_t >= 0.55 * def.takes)
-			_room.call("drink_cut", i, gone)
-		if not _went_dark and _t >= from:
-			_went_dark = true
-			_room.call("drink_rest", (0.85 * def.takes - from) if def.light_flows else 0.3)
+		_drink()
 	_flow()
 	if _rig != null:
-		_rig.set("drunk", smoothstep(from + 0.2 * k, 0.85 * def.takes, _t))
-		_rig.set("hangs", smoothstep(0.62 * def.takes, 0.95 * def.takes, _t))
+		_rig.drunk = smoothstep((LIGHT_FROM + 0.05) * def.takes, 0.85 * def.takes, _t)
+		_rig.hangs = smoothstep(0.62 * def.takes, 0.95 * def.takes, _t)
 	if _t >= def.takes:
-		arena.last_act = false
+		arena.end_interlude(self)
 		for s in _streams:
 			s.queue_free()
 		who.comes_back()
@@ -171,16 +142,27 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+# The room goes dark: each cut as its light runs out, one after another; the rest with the last of them.
+func _drink() -> void:
+	var from := LIGHT_FROM * def.takes
+	for i in _n_cuts:
+		var starts := from + _first[i]
+		_room.drink_cut(i, smoothstep(starts, starts + FLOWS * def.takes, _t) if def.light_flows else float(_t >= 0.55 * def.takes))
+	if not _went_dark and _t >= from:
+		_went_dark = true
+		_room.drink_rest((0.85 * def.takes - from) if def.light_flows else 0.3)
+
+
 # One piece of its body: what's under the hide shows, and its strips of hide fall.
 func _shed(piece: MeshInstance3D, many: int) -> void:
 	if _rig == null or not is_instance_valid(piece):
 		return
 	var skin := dead_hide(piece.get_active_material(0))   # (the hide, before what's under it shows)
-	_rig.call("shed_piece", piece)
+	_rig.shed_piece(piece)
 	if not def.hide_falls:
 		return
 	for i in many:
-		var s := Strip.new()
+		var s := ShedStrip.new()
 		s.reach = def.strips_reach
 		s.stay = def.strips_stay
 		s.look = skin
@@ -198,11 +180,11 @@ func _shed(piece: MeshInstance3D, many: int) -> void:
 func _flow() -> void:
 	if _streams.is_empty() or _rig == null:
 		return
-	var to: Vector3 = _rig.call("blade_middle")
+	var to := _rig.blade_middle()
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	var from := 0.3 * _k()
+	var from := LIGHT_FROM * def.takes
 	var c := WallCuts.LIGHT * 1.6   # (over 1: it blooms a little)
 	for i in _streams.size():
 		var im := _streams[i].mesh as ImmediateMesh
@@ -222,7 +204,11 @@ func _flow() -> void:
 				continue
 			var flick := 0.75 + 0.25 * sin(_t * 37.0 + j * 1.7)
 			var own := Vector3(sin(j * 12.9 + i * 3.1), sin(j * 7.3 + i) * 0.6, cos(j * 4.7 + i * 2.3)) * (1.0 + 0.12 * a.distance_to(to))   # (each its own way: a braid that meets in the blade)
-			lines.append([clampf(u - TAIL, 0.0, 1.0), minf(u, 1.0), flick * def.flow_brightness * (1.0 - smoothstep(1.0, 1.0 + TAIL, u)), 0.8 + 0.4 * absf(sin(j * 5.1)), j, mid + own])   # (its head in the blade: the rest goes in after it)
+			var tail := clampf(u - TAIL, 0.0, 1.0)
+			var tip := minf(u, 1.0)
+			if tip - tail < SHORTEST:   # (just born, or gone into the blade)
+				continue
+			lines.append([tail, tip, flick * def.flow_brightness * (1.0 - smoothstep(1.0, 1.0 + TAIL, u)), 0.8 + 0.4 * absf(sin(j * 5.1)), j, mid + own])   # (its head in the blade: the rest goes in after it)
 		if lines.is_empty():
 			continue
 		im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -233,8 +219,6 @@ func _flow() -> void:
 
 # One streak along the way, from `u0` to `u1` of it (0 = the cut, 1 = the blade): its head bright, its tail fading.
 func _line(im: ImmediateMesh, cam: Camera3D, a: Vector3, mid: Vector3, to: Vector3, u0: float, u1: float, bright: float, wide: float, j: int, c: Color) -> void:
-	if u1 - u0 < 0.001:
-		return
 	var n := 14
 	var was_l := Vector3.ZERO
 	var was_r := Vector3.ZERO
@@ -246,9 +230,7 @@ func _line(im: ImmediateMesh, cam: Camera3D, a: Vector3, mid: Vector3, to: Vecto
 		var ahead := _at(a, mid, to, minf(e + 0.02, 1.0)) - p if e < 0.99 else p - _at(a, mid, to, e - 0.02)
 		var view := cam.global_position - p
 		var side := ahead.cross(view)
-		if side.length() < 0.0001:
-			continue
-		side = side.normalized()
+		side = side.normalized() if side.length() > 0.0001 else Vector3.UP   # (you look straight along it)
 		if j >= 0:   # (it quivers, less as it reaches the blade)
 			p += side * sin(_t * 19.0 + u * 21.0 + j * 2.9) * 0.35 * (1.0 - e) + ahead.normalized().cross(side) * cos(_t * 13.0 + u * 17.0 + j) * 0.2 * (1.0 - e)
 		var t := float(k) / n   # (0 = its tail, 1 = its head)
@@ -267,11 +249,25 @@ func _line(im: ImmediateMesh, cam: Camera3D, a: Vector3, mid: Vector3, to: Vecto
 		was_c = col
 
 
+# The place on the bent way from `a` past `mid` to `to`, 0..1 along it.
 static func _at(a: Vector3, mid: Vector3, to: Vector3, e: float) -> Vector3:
 	return a.lerp(mid, e).lerp(mid.lerp(to, e), e)
 
 
-func _stream() -> MeshInstance3D:
+# What the streaks of one cut are drawn on.
+func _stream(look: Material) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = ImmediateMesh.new()
+	n.material_override = look
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.custom_aabb = AABB(Vector3.ONE * -200.0, Vector3.ONE * 400.0)
+	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(n)
+	n.global_transform = Transform3D.IDENTITY
+	return n
+
+
+static func _streak_look() -> StandardMaterial3D:
 	var look := StandardMaterial3D.new()
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -287,83 +283,4 @@ func _stream() -> MeshInstance3D:
 	tex.width = 4
 	tex.height = 64
 	look.albedo_texture = tex
-	var n := MeshInstance3D.new()
-	n.mesh = ImmediateMesh.new()
-	n.material_override = look
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.custom_aabb = AABB(Vector3.ONE * -200.0, Vector3.ONE * 400.0)
-	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(n)
-	n.global_transform = Transform3D.IDENTITY
-	return n
-
-
-## A strip of its hide: it falls off, lands no farther than `reach` from where it came off, lies there `stay` seconds and sinks into the floor.
-class Strip extends MeshInstance3D:
-	var reach := 2.5
-	var stay := 30.0
-	var look: Material
-	var floor_y := 0.0
-	var _v := Vector3.ZERO
-	var _spin := Vector3.ZERO
-	var _from := Vector3.ZERO
-	var _lay := 0.0          # (seconds it has lain there; below 0: still falling)
-	static var _shapes: Array[Mesh] = []
-
-	func start(at: Vector3, v: Vector3) -> void:
-		if _shapes.is_empty():
-			for i in 4:
-				_shapes.append(_shape(0.35 + 0.18 * i, 0.07 + 0.025 * (i % 2), 0.6 + 0.5 * i))
-		mesh = _shapes[randi() % _shapes.size()]
-		material_override = look
-		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		global_transform = Transform3D(Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU)), at)
-		_from = at
-		_v = v
-		_spin = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
-		_lay = -1.0
-		add_to_group("shed_strips")
-
-	func _physics_process(delta: float) -> void:
-		if _lay < 0.0:
-			_v += Vector3.DOWN * 14.0 * delta
-			_v *= exp(-1.2 * delta)   # (a strip of skin: the air holds it a little)
-			var p := global_position + _v * delta
-			var off := (p - _from) * Vector3(1, 0, 1)
-			if off.length() > reach:
-				p = Vector3(_from.x, p.y, _from.z) + off.limit_length(reach)
-				_v.x = 0.0
-				_v.z = 0.0
-			var b := global_basis.rotated(_spin.normalized(), _spin.length() * delta) if _spin.length() > 0.01 else global_basis
-			if p.y <= floor_y + 0.03:
-				p.y = floor_y + 0.03
-				_lay = 0.0
-				b = Basis(Vector3.UP, randf() * TAU)   # (it lies flat)
-			global_transform = Transform3D(b.orthonormalized(), p)
-			return
-		_lay += delta
-		if _lay > stay:
-			global_position.y -= delta * 0.15
-			if _lay > stay + 1.0:
-				queue_free()
-
-	# A thin strip, curled a little, `long` metres.
-	static func _shape(long: float, wide: float, curl: float) -> Mesh:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var n := 8
-		for i in n + 1:
-			var u := float(i) / n
-			var a := (u - 0.5) * curl
-			var c := Vector3(0, sin(a), cos(a)) * long / maxf(curl, 0.01) - Vector3(0, 0, long / maxf(curl, 0.01))
-			for s: float in [-1.0, 1.0]:
-				st.set_normal(Vector3(0, cos(a), -sin(a)))
-				st.set_uv(Vector2(s * 0.5 + 0.5, u))
-				st.set_color(Color(0.0, 1.0, 0.1, 0.0))   # (flesh.gdshader: no bone, all of it seen, a little tendon, not torn)
-				st.add_vertex(c + Vector3(s * wide * (1.0 - 0.6 * absf(u - 0.5)), 0, 0))
-			if i > 0:
-				var b := (i - 1) * 2
-				for v: int in [b, b + 1, b + 2, b + 2, b + 1, b + 3]:   # (one side: its shader draws both)
-					st.add_index(v)
-		return st.commit()
+	return look

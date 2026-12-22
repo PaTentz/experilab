@@ -7,7 +7,7 @@ const FORGETS := 3.0   ## this long after its last answer is due (seconds), with
 var n := 0             ## your parries in a row so far
 var answers := 0       ## (all it gave since it's here: tests)
 var _swing := 0        # (the swing it answered with last: that one has to be parried)
-var _till := -100.0
+var _till := -100.0    # (until then its next answer counts as the same rally)
 var _had := 0          # (how far the one you just missed was)
 
 

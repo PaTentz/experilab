@@ -2491,6 +2491,24 @@ func _fights_like(mode: int) -> Dictionary:
 	return {"high": over_it["position"].y - run.fight.global_position.y if not over_it.is_empty() else -1.0, "moves": tally.values().reduce(func(a, b): return a + b, 0), "kinds": tally.size(), "near": snappedf(near / float(ticks), 0.01), "pace": f.attack_pace(), "mover": f._mover.get_script(), "accel": f._mover.accel, "did": tally}
 
 
+# The last streak of light of one cut, a moment before it's gone into the blade and as only a hair of it is left: [drawn, drawn, errors].
+func _last_streak(shed) -> Array:
+	var S = load("res://scripts/enemies/bosses/shed.gd")
+	var took: float = shed.def.takes
+	var was: float = shed._t
+	var born: float = S.LIGHT_FROM * took + shed._first[0] + S.FLOWS * took * 0.92 * (S.STRANDS - 1) / S.STRANDS
+	var out := []
+	var caught := _ErrorCount.new()
+	OS.add_logger(caught)
+	for left: float in [0.1, S.SHORTEST * 0.5]:
+		shed._t = born + (1.0 + S.TAIL - left) * S.MOTE_TIME
+		shed._flow()
+		out.append(shed._streams[0].mesh.get_surface_count())
+	OS.remove_logger(caught)
+	shed._t = was
+	return out + [caught.n]
+
+
 ## Phase 3 (ShedDef, docs/boss_kit.md 5s): at a third of its health, in phase 2's room, it stands, its hide falls off in strips, the light runs
 ## out of the cuts in the wall into its blade and it's dark; what was under the hide hangs dead off the blade, which does exactly what it did.
 ## Its flying cuts that miss you leave scars of light in the wall.
@@ -2523,6 +2541,8 @@ func _dark_checks() -> void:
 		await physics_frame
 		var shed = get_first_node_in_group("sheds")
 		row["shed"] = shed != null
+		if shed != null:
+			row["last bit"] = _last_streak(shed)
 		row["went dark at"] = [-1.0, -1.0, -1.0]
 		row["hurt him"] = false
 		row["glow"] = []
@@ -2607,6 +2627,7 @@ func _dark_checks() -> void:
 	var o: Dictionary = out["off"]
 	var lit_before: bool = a["lit before"][0] > 0.0 and (a["lit before"][1] as Array).all(func(e: float) -> bool: return e > 0.0)
 	_check("the blade's phase 3: the light runs into the blade as streaks of light (not balls), from every cut and every body sunk in the wall", a.get("streaks are lines", false) and a.get("bodies in the wall", 0) == 10 and a.get("sources", 0) == a["went dark at"].size() + 10 and a.get("streaks at once", 0) == a.get("sources", -1), [a.get("streaks at once"), a.get("sources"), a.get("bodies in the wall")])
+	_check("the blade's phase 3: as the last bit of light goes into the blade there's nothing left to draw, and no error", a["last bit"] == [1, 0, 0], a["last bit"])
 	_check("the blade's phase 3: at a third of its health, however hard the hit, it stands and sheds; nothing hurts either of you and your time stands",
 		a["left"] == 600.0 and a["shed"] and not a["hurt him"] and a["stood"] and absf(a["took"] - 4.0) < 0.1, a)
 	_check("the blade's phase 3: its hide falls off in strips that land near it and sink into the floor after a while; what was under it shows",
