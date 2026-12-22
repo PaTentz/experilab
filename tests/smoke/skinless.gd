@@ -380,11 +380,11 @@ func _witness_checks(player) -> void:
 		var what := "ring" if part.kind == 2 else "eye"
 		if seen.has(what) and (seen[what][1] if what == "ring" else seen[what][0] > 0.0):   # (its shots spread: one at the edge can still go past a ring, or find one)
 			continue
-		f.health.health = 1.4
+		f.health.health = 100.0   # (more than any shot of yours costs it: it has to live through all of them)
 		var spun: Array = f.get_node("Body/Rig")._kick.duplicate()
 		player.gun.shoot()
 		await _frames(4)
-		seen[what] = [1.4 - f.health.health, f.get_node("Body/Rig")._kick != spun]
+		seen[what] = [100.0 - f.health.health, f.get_node("Body/Rig")._kick != spun]
 		await _frames(40)
 		if seen.size() == 2 and seen["eye"][0] > 0.0 and seen["ring"][1]:
 			break
@@ -622,8 +622,8 @@ func _deepmouth_checks(player) -> void:
 		y.health.take_damage(999.0, y.global_position)
 	await _frames(40)
 	var lab = root.get_node("Lab")
-	var there: bool = lab._sections.has("Hatchling: stats") and lab._sections.has("Hatchling: legs")
-	var built: int = lab.kit.rebuilds
+	var there: bool = lab.has_section("Hatchling: stats") and lab.has_section("Hatchling: legs")
+	var built: int = lab.enemy_tabs.rebuilds
 	lab.set_value("Hatchling", "size", 2.0)
 	last.n = 0
 	f.force_move(&"throw")
@@ -631,7 +631,7 @@ func _deepmouth_checks(player) -> void:
 	var sized: Array = Brood.alive_of(f).map(func(y) -> float: return y.size)
 	lab.set_value("Hatchling", "size", null)
 	_check("deepmouth: its young have their settings in the Lab with none alive, and those that hatch take them without rebuilding the menu",
-		there and sized.size() == 5 and sized.all(func(x: float) -> bool: return x == 2.0) and lab.kit.rebuilds == built, [there, sized, built, lab.kit.rebuilds])
+		there and sized.size() == 5 and sized.all(func(x: float) -> bool: return x == 2.0) and lab.enemy_tabs.rebuilds == built, [there, sized, built, lab.enemy_tabs.rebuilds])
 
 	# An effect with its flash at 0 has none at all (it used to be a white ball).
 	var Fx2 = root.get_node("Fx")
@@ -777,7 +777,7 @@ func _part_settings_checks() -> void:
 	await _switch_mode(18, 30)
 	var lab = root.get_node("Lab")
 	var f = get_first_node_in_group("run").fight.main_fighter()
-	var parts: Array = lab._section_order.filter(func(s: String) -> bool: return s.begins_with("Headsman: part ")).map(func(s: String) -> String: return s.get_slice("part ", 1))
+	var parts: Array = lab.section_titles().filter(func(s: String) -> bool: return s.begins_with("Headsman: part ")).map(func(s: String) -> String: return s.get_slice("part ", 1))
 	var of := func(on: String) -> float: return f.find_child(on, true, false).get_node("Part").damage_mult
 	var was := [of.call("Head"), of.call("ThighL")]
 	lab.set_value("Headsman: part Head", "damage_mult", 7.5)
@@ -1076,7 +1076,7 @@ func _enemy_stats_checks() -> void:
 		if f.def != null:
 			here[f.def.title] = true
 	var absent: Array = ["Headsman", "Knock", "Undertaker", "Choir", "Deepmouth", "Witness"].filter(func(t: String) -> bool: return not here.has(t))
-	var listed: bool = not absent.is_empty() and absent.all(func(t: String) -> bool: return lab._sections.has(t + ": stats"))
+	var listed: bool = not absent.is_empty() and absent.all(func(t: String) -> bool: return lab.has_section(t + ": stats"))
 	var named: bool = lab.knob_doc("Headsman: stats", "max_health") != ""
 	var floor_box = _test_box(Vector3(300, -0.5, 300), Vector3(10, 1, 10))
 	var f = _spawn_fighter(Vector3(300, 0.1, 300), {}, "res://scenes/enemies/undertaker.tscn")

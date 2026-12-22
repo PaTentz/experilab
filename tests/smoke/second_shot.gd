@@ -290,18 +290,18 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 	var in_lab: Array = []
 	for s: String in LabLayout.EXPLOSIONS:
 		for e: String in [s, s + " sparks"]:
-			if lab._sections.has(e) and LabLayout.places().has(e):
-				in_lab.append_array(lab._sections[e]["objects"])
+			if lab.has_section(e) and LabLayout.places().has(e):
+				in_lab.append_array(lab.find_section(e).objects)
 	_check("explosions: everything that explodes has its own look and sparks, shared with nothing, and all of them are in the Lab", without.is_empty() and booms.size() == 18 and not twice
-		and booms.all(func(l) -> bool: return in_lab.has(l)) and in_lab.size() == 18 and lab.EXPLOSION_SIZES.keys().all(func(k: String) -> bool: return LabLayout.EXPLOSIONS.has(k)) and lab.EXPLOSION_SIZES.size() == 9, [without, booms.size(), in_lab.size()])
-	var old: Dictionary = lab._moved({"FX": {"explosion_ring": 0.2, "tracers_enabled": false}, "Explosion sparks": {"count": 300, "max_distance": 7.0}})
-	var again: Dictionary = lab._moved(old.duplicate(true))
-	var mine: Dictionary = lab._moved({"Assault rifle grenade": {"air_blast_radius": 12.0, "self_push": 9.0}, "Explosion sparks": {"max_distance": 6.0}})
+		and booms.all(func(l) -> bool: return in_lab.has(l)) and in_lab.size() == 18 and TuningMigrations.EXPLOSION_SIZES.keys().all(func(k: String) -> bool: return LabLayout.EXPLOSIONS.has(k)) and TuningMigrations.EXPLOSION_SIZES.size() == 9, [without, booms.size(), in_lab.size()])
+	var old: Dictionary = TuningMigrations.carry_over({"FX": {"explosion_ring": 0.2, "tracers_enabled": false}, "Explosion sparks": {"count": 300, "max_distance": 7.0}})
+	var again: Dictionary = TuningMigrations.carry_over(old.duplicate(true))
+	var mine: Dictionary = TuningMigrations.carry_over({"Assault rifle grenade": {"air_blast_radius": 12.0, "self_push": 9.0}, "Explosion sparks": {"max_distance": 6.0}})
 	var later: Dictionary = mine.duplicate(true)
 	later["Assault rifle grenade"]["air_blast_radius"] = 3.0
 	_check("lab: a grenade whose size was changed keeps its sparks' speed and reach, and how it throws you; changing the size later changes nothing else",
 		["max_distance", "speed", "upward"].map(func(k: String) -> String: return "%.1f" % mine["Assault rifle grenade air explosion sparks"][k]) == ["20.6", "89.1", "10.3"] and mine["Assault rifle grenade explosion sparks"] == {"max_distance": 6.0}
-		and mine["Assault rifle grenade"]["air_self_push"] == 9.0 and lab._moved(later.duplicate(true)) == later, mine)
+		and mine["Assault rifle grenade"]["air_self_push"] == 9.0 and TuningMigrations.carry_over(later.duplicate(true)) == later, mine)
 	_check("lab: what was tuned for every explosion goes to each explosion, once", again == old and old["FX"] == {"tracers_enabled": false} and not old.has("Explosion sparks")
 		and [touch_s, air_s, "Barrel explosion"].all(func(k: String) -> bool: return old[k] == {"explosion_ring": 0.2} and old[k + " sparks"]["count"] == 300)
 		and old[touch_s + " sparks"]["max_distance"] == 7.0 and old[air_s + " sparks"]["max_distance"] == 12.0 and old["Barrel explosion sparks"]["max_distance"] == 9.0, old)
@@ -408,8 +408,8 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		all.append_array([b, b.sparks])
 	all.append_array([fx.boss_confetti, fx.leprechaun_gold])
 	var in_lab := []
-	for s: String in lab._sections:
-		in_lab.append_array(lab._sections[s]["objects"])
+	for s: String in lab.section_titles():
+		in_lab.append_array(lab.find_section(s).objects)
 	var missing: Array = all.filter(func(l) -> bool: return l == null or in_lab.count(l) != 1 or all.count(l) != 1)
 	var spare: Array = [fx.kill_look, fx.hit_sparks, fx.ground_ring, fx.small_burst].filter(func(l) -> bool: return in_lab.has(l))
 	var homeless: Array = []   # (every enemy there is, with a body that dies)
@@ -420,12 +420,12 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 8 * foes.size() + 19 + 15 + 8,
 		[missing, spare, homeless, grenade_own, crash_own, rings.size(), all.size()])
 	# What was tuned while they were shared went to each, once; what's set in a new place since stays.
-	var old: Dictionary = lab._moved({"Kill sparks": {"count": 449}, "FX": {"kill_size": 2.0, "tracers_enabled": false}, "Clean cut": {"enabled": false},
+	var old: Dictionary = TuningMigrations.carry_over({"Kill sparks": {"count": 449}, "FX": {"kill_size": 2.0, "tracers_enabled": false}, "Clean cut": {"enabled": false},
 		"Fight feel": {"hit_bits": 3.0}, "Hit sparks": {"size": 2.0}, "Other ground rings": {"width": 0.4}, "Small bursts": {"count": 30}, "Winch: kill sparks": {"count": 50}})
 	var gone: Array = ["Kill sparks", "Clean cut", "Fight feel", "Hit sparks", "Other ground rings", "Small bursts"].filter(func(k: String) -> bool: return old.has(k))
-	var nowhere: Array = old.keys().filter(func(k: String) -> bool: return not lab._sections.has(k))
-	_check("lab: what was tuned for all enemies, weapons, rings and bursts goes to each, once", gone.is_empty() and nowhere.is_empty() and lab._moved(old.duplicate(true)) == old
-		and LabLayout.KILLS.all(func(k: String) -> bool: return old[k + ": kill sparks"]["count"] == (50 if k == "Winch" else 449) and old[k + ": kill"] == {"kill_size": 2.0} and old[k + ": sword kill"] == {"enabled": false})
+	var nowhere: Array = old.keys().filter(func(k: String) -> bool: return not lab.has_section(k))
+	_check("lab: what was tuned for all enemies, weapons, rings and bursts goes to each, once", gone.is_empty() and nowhere.is_empty() and TuningMigrations.carry_over(old.duplicate(true)) == old
+		and Array(TuningMigrations.ENEMIES_THEN).all(func(k: String) -> bool: return old[k + ": kill sparks"]["count"] == (50 if k == "Winch" else 449) and old[k + ": kill"] == {"kill_size": 2.0} and old[k + ": sword kill"] == {"enabled": false})
 		and looks.keys().all(func(k: String) -> bool: return old[k] == {"hit_bits": 3.0, "size": 2.0}) and old["FX"] == {"tracers_enabled": false}
 		and old["Jump pad ring"] == {"width": 0.4} and old["Reaction: Steam ring"] == {"width": 0.4} and old["Heal flask burst sparks"] == {"count": 30} and old["Leprechaun gold sparks"] == {"count": 30}, [gone, nowhere])
 
@@ -462,22 +462,22 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 	# 0. The Lab shows a gun only the right mouse settings it uses, named so they say what they do.
 	var lab = root.get_node("Lab")
 	var shown := func(section: String) -> Array:
-		return lab._sections[section]["props"].map(func(p) -> String: return p["name"]).filter(func(n: String) -> bool: return n.begins_with("second_") or n == "kick_push")
+		return lab.find_section(section).props.map(func(p) -> String: return p["name"]).filter(func(n: String) -> bool: return n.begins_with("second_") or n == "kick_push")
 	var lists := {"rifle": shown.call("Assault rifle"), "shotgun": shown.call("Shotgun"), "pistol": shown.call("Pistol"), "sniper": shown.call("Sniper")}
 	_check("lab: each gun shows only the right mouse settings it uses, in plain words",
 		lists == {"rifle": ["second_damage", "second_rest", "kick_push"], "shotgun": ["second_rounds", "second_damage", "second_rest", "kick_push"],
 			"pistol": ["second_rest"], "sniper": []} \
 		and LabNames.of("Assault rifle", "second_rest") == "Cooldown" and lab.knob_doc("Assault rifle", "second_rest").contains("grenade") \
-		and lab.search_matches("explosion ring width").size() == 9, lists)
+		and lab.panel.search.matches("explosion ring width").size() == 9, lists)
 
 	# Every setting's name fits its row without the code's shorthand, and no two in one group share one; a description
 	# never shows a variable's name. (Online ones keep theirs.)
 	var font := ThemeDB.fallback_font
 	var bad := []
 	var seen_n := 0
-	for s: String in lab._section_order:
+	for s: String in lab.section_titles():
 		var used := {}
-		for p: Dictionary in lab._sections[s]["props"]:
+		for p: Dictionary in lab.find_section(s).props:
 			var n: String = p["name"]
 			if p["usage"] & PROPERTY_USAGE_GROUP:
 				used = {}
@@ -562,8 +562,8 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 	_check("sparks: Max Distance is how far they get however big the explosion is; as it comes there's no limit",
 		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 5.0], limits)
 	lab.set_value("Barrel explosion sparks", "max_distance", null)
-	var found: Array = lab.search_matches("spark").filter(func(m: Array) -> bool: return m[2].name == "max_distance").map(func(m: Array) -> String: return m[0])
-	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + LabLayout.KILLS.size() * 4 + LabLayout.SPARKS_OF.size() + 1 - 2,   # (the slam's and the hook's pieces aren't sparks)
+	var found: Array = lab.panel.search.matches("spark").filter(func(m) -> bool: return m.info.name == "max_distance").map(func(m) -> String: return m.section)
+	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + fx.KILLS.size() * 4 + LabLayout.SPARKS_OF.size() + 1 - 2,   # (the slam's and the hook's pieces aren't sparks)
 		 [found.size(), found])
 	lab.set_value("Hasp: kill", "kill_bursts_enabled", null)
 	var simple: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))
@@ -583,16 +583,16 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 		and (kill[0].process_material.get_shader_parameter("way") as Vector3).x > 0.9 and sparks.call(func() -> void: fx.kill_burst(far, Color.RED))[0].amount == 14, kill.size())
 	_check("sparks: kills' and parries' own settings stay theirs", kill[0].amount == 7 and par[0].amount == 16 and is_equal_approx(par_size, 9.0) and par[0].transparency == 0.0, [kill[0].amount, par[0].amount, par_size])
 	# A number typed past the slider's end is taken, and the slider reaches further from then on.
-	lab._set_open(true)
-	lab._fill_tab(2)
-	var rw: Control = lab._make_row("Barrel explosion", {"name": "explosion_light", "type": TYPE_FLOAT, "hint": PROPERTY_HINT_RANGE, "hint_string": "0,30,0.1"}, {})
+	lab.open()
+	var rw: Control = load("res://scripts/lab/lab_row.gd").new("Barrel explosion", lab.setting_info("Barrel explosion", "explosion_light"))
 	root.add_child(rw)
+	rw.refresh()
 	var typed: SpinBox = rw.find_children("*", "SpinBox", true, false)[0]
 	typed.value = 500.0
 	_check("lab: a number typed past the slider is taken and the slider grows", is_equal_approx(BARREL.explosion_light, 500.0) and is_equal_approx(typed.max_value, 1000.0), [BARREL.explosion_light, typed.max_value])
 	rw.queue_free()
 	lab.set_value("Barrel explosion", "explosion_light", null)
-	lab._set_open(false)
+	lab.close()
 	_check("explosion: its fire reaches as far as it hurts (4 m); the size slider halves it", absf(wide[0] - 4.0) < 0.3 and absf(wide[1] - 2.0) < 0.2, wide)
 
 	# 1. It costs no rounds, goes with an empty magazine, leaves a reload running, then rests.

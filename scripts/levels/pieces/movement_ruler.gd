@@ -2,9 +2,9 @@
 class_name MovementRuler
 extends Node3D
 ## Drop it into a level in the editor and it shows how far you can get from where it stands,
-## worked out from the movement numbers in use (the player's and its moves' defaults, with the
-## Lab's saved changes on top: res://lab/active.json). Move it to a gap or a ledge to see if
-## it's makeable. Change the jump in the Lab and it shows the new reach (it re-reads the file).
+## worked out from the movement numbers the game starts with (the player's and its moves' own, with
+## the Lab's saved tuning on top: TuningFiles). Move it to a gap or a ledge to see if
+## it's makeable. Change the jump in the Lab and it shows the new reach (it re-reads the files).
 ##   rings on the floor: how far a running jump, a double jump and a double jump with your dashes
 ##   carry you (flat ground to flat ground, about), a wall-run's length, the hook's range
 ##   marks going up: a jump, a double jump, the highest ledge you can still climb onto
@@ -24,7 +24,7 @@ const SOURCES := {   # Lab section -> the script its knobs live on
 @export var show_hook := true       ## the hook's range ring (big: 42 m)
 
 var _drawn: Node3D
-var _seen_mtime := -1
+var _seen := ""   # when the saved tuning was last written
 
 
 func _ready() -> void:
@@ -37,46 +37,34 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if not Engine.is_editor_hint() or Engine.get_process_frames() % 60 != 0:
 		return
-	var t := FileAccess.get_modified_time("res://lab/active.json") if FileAccess.file_exists("res://lab/active.json") else 0
-	if t != _seen_mtime:
-		_seen_mtime = t
+	var now := ""
+	for path: String in [TuningFiles.active_path(), TuningFiles.preset_folder() + "/MAIN.json"]:
+		now += str(FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else 0) + " "
+	if now != _seen:
+		_seen = now
 		_redraw()
 
 
-## The movement numbers in use: the scripts' defaults with `overrides` ({section: {knob: value}},
-## like the Lab's saved file) on top.
-static func numbers(overrides: Dictionary) -> Dictionary:
+## The movement numbers with this tuning ({section: {knob: value}}) on top of the scripts' own.
+static func numbers(tuning: Dictionary) -> Dictionary:
 	var out := {}
 	for section: String in SOURCES:
 		var script: Script = load(SOURCES[section])
-		var ov: Dictionary = overrides.get(section, {})
+		var ov: Dictionary = tuning.get(section, {})
 		for knob in ["run_speed", "jump_height", "jump_rise_time", "dash_speed", "dash_time", "dash_charges_max",
 				"double_jump", "double_jump_height", "double_jump_rise_time", "double_jump_fall", "double_jump_hang", "double_jump_hang_speed", "mantle_enabled", "mantle_reach", "wallrun_max_time", "grapple_range",
 				"fall_gravity", "hang_gravity", "hang_speed", "jump_boost"]:
 			var d: Variant = script.get_property_default_value(knob)
 			if d != null and not out.has(knob):
 				out[knob] = ov.get(knob, d)
-	var pl: Dictionary = overrides.get("Player", {})   # (an old file: its jump in speed and gravity)
-	var v := float(pl.get("jump_velocity", 0.0))
-	var g := float(pl.get("gravity", 0.0))
-	if (v > 0.0 or g > 0.0) and not pl.has("jump_height"):
-		v = v if v > 0.0 else 8.8
-		g = g if g > 0.0 else 24.0
-		out["jump_height"] = v * v / (2.0 * g) + v * 0.5 / Engine.physics_ticks_per_second
-		out["jump_rise_time"] = v / g
 	out["jump_velocity"] = 2.0 * float(out["jump_height"]) / (float(out["jump_rise_time"]) + 1.0 / Engine.physics_ticks_per_second)
 	out["gravity"] = out["jump_velocity"] / float(out["jump_rise_time"])
 	return out
 
 
-## The movement numbers in use right now: defaults + the Lab's saved changes (res://lab/active.json).
+## The movement numbers the game starts with now.
 static func saved_numbers() -> Dictionary:
-	var ov := {}
-	if FileAccess.file_exists("res://lab/active.json"):
-		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://lab/active.json"))
-		if j is Dictionary:
-			ov = j
-	return numbers(ov)
+	return numbers(TuningFiles.starting_tuning())
 
 
 ## Rising from speed v (gravity g, lighter by hg below hs m/s): Vector2(height, seconds).

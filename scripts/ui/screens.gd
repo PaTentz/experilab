@@ -13,7 +13,7 @@ static func holds_game() -> bool:
 
 ## Does anything open need the mouse?
 static func needs_mouse() -> bool:
-	return Pause.is_open or Lab.is_open or Lab._console_open or Codex.is_open or Telemetry.note_open() \
+	return Pause.is_open or Lab.is_open or Lab.console_open or Codex.is_open or Telemetry.note_open() \
 		or Net.score.screen.is_open or _at_machine() or Pause.in_menu()
 
 

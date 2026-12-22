@@ -21,7 +21,6 @@ func _ready() -> void:
 	add_to_group("main_menu")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	Lab.scene_mode = -1   # no game running: picking a mode mustn't restart this scene
-	_lab_stats(false)           # the fps overlay is for fights
 	Net.set_paused(false)
 	Net.leave()   # back on the menu = out of any online session (hosting ends it for everyone)
 	_wire()
@@ -87,15 +86,9 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	_lab_stats(true)
 	# Quit, or the game took over: finish the background load cleanly, never cut it off.
 	if ResourceLoader.load_threaded_get_status(GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		_game_res = ResourceLoader.load_threaded_get(GAME)
-
-
-func _lab_stats(on: bool) -> void:
-	if Lab._stats_label != null:
-		Lab._stats_label.visible = on and Lab.stats_wanted()
 
 
 ## Start this fight (a Lab play_mode id).

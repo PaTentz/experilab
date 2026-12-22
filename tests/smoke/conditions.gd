@@ -323,7 +323,7 @@ func _condition_checks(player) -> void:
 	var CD = load("res://scripts/ui/codex_data.gd")
 	var page: String = CD.conditions_text()
 	var codex_ok: bool = book.conditions.all(func(d) -> bool: return page.contains(d.label())) and book.reactions.all(func(r) -> bool: return page.contains(r.label()))
-	var lab_ok: bool = lab._sections.has("Conditions") and lab._sections.has("Condition: Burning") and lab._sections.has("Reaction: Shatter")
+	var lab_ok: bool = lab.has_section("Conditions") and lab.has_section("Condition: Burning") and lab.has_section("Reaction: Shatter")
 	lab.set_value("Conditions", "on_you", 1.0)
 	var knob_ok: bool = is_equal_approx(CO.on_you, 1.0)
 	lab.set_value("Conditions", "on_you", null)

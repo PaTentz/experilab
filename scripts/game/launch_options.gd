@@ -24,7 +24,7 @@ static func run(menu: Node) -> void:
 			for g: String in OS.get_cmdline_user_args():
 				if g.begins_with("--goto="):   # with a hub: start in front of that boss's door
 					tree.create_timer(1.0).timeout.connect(func() -> void:
-						Lab.get_node("ConsoleCommands").cmd_goto(g.get_slice("=", 1)))
+						Lab.console.cmd_goto(g.get_slice("=", 1)))
 			tree.create_timer(4.0).timeout.connect(func() -> void:
 				var run := tree.get_first_node_in_group("run") as Run
 				print("autoplay: mode %s arena %s enemies %d doors %d boss %s" % [run.mode if run else "?", run.arena if run else "?",

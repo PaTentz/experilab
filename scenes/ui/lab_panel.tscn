@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://47lxyj3fmy5u"]
 
 [ext_resource type="Theme" uid="uid://bjsr3jo4vsw4w" path="res://resources/ui/compact_theme.tres" id="1_kv3vv"]
+[ext_resource type="Script" path="res://scripts/lab/lab_panel.gd" id="2_panel"]
+[ext_resource type="Script" path="res://scripts/lab/lab_search.gd" id="3_search"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_w1k34"]
 content_margin_left = 12.0
@@ -15,6 +17,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+script = ExtResource("2_panel")
 
 [node name="Stats" type="Label" parent="." unique_id=1147784175]
 unique_name_in_owner = true
@@ -219,6 +222,7 @@ visible = false
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+script = ExtResource("3_search")
 
 [node name="SearchList" type="VBoxContainer" parent="PanelRoot/Panel/Body/SearchView" unique_id=1581372822]
 unique_name_in_owner = true

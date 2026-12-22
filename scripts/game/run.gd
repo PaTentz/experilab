@@ -81,7 +81,7 @@ func _setup() -> void:
 	player = Players.local()
 	if player != null:
 		player.died.connect(_on_player_died)
-	if trip and Lab.door_back_in_fights:   # (a Fight Kit arena was built first: you already stand at its start)
+	if trip and Lab.level_tuning.door_back_in_fights:   # (a Fight Kit arena was built first: you already stand at its start)
 		_add_return_door()
 	for d: Node in get_tree().get_nodes_in_group("portals"):
 		d.connect("entered_door", _on_door.bind(d))

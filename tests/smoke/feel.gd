@@ -683,9 +683,9 @@ func _shot_look_checks(player) -> void:
 	# The Lab: one section a gun, in its own tab, described; nothing in it that does nothing.
 	var missing := []
 	for s: String in ["Assault rifle shots", "Pistol shots", "Shotgun shots", "Sniper shots", "Fire bow shots", "Bomb launcher shots", "Boomerang shots"]:
-		if not lab._sections.has(s) or not String(lab.path_of(s, "Trail")).begins_with("Weapons  ›  " + s.trim_suffix(" shots")):
+		if not lab.has_section(s) or not String(lab.path_of(s, "Trail")).begins_with("Weapons  ›  " + s.trim_suffix(" shots")):
 			missing.append(s)
-	var arrow: Array = lab._sections["Fire bow shots"]["props"].map(func(p: Dictionary) -> String: return p["name"]) if missing.is_empty() else []
+	var arrow: Array = lab.find_section("Fire bow shots").props.map(func(p: Dictionary) -> String: return p["name"]) if missing.is_empty() else []
 	lab.set_value("Assault rifle shots", "width", 6.0)
 	var wide: float = rifle.streak.width
 	lab.set_value("Assault rifle shots", "width", null)
@@ -790,13 +790,13 @@ func _pop_up_checks(player) -> void:
 	var unread := []
 	var n := 0
 	var pops: Array = ["Countdown", "Style meter UI", "Fight UI/Small bars", "Fight UI/Boss bar", "Threat ring"]
-	for e: String in lab._group_tab:
+	for e: String in LabLayout.places().keys().filter(LabLayout.is_group):
 		if (e.begins_with("HUD/") and e != "HUD/Speed lines") or e in ["FX/Damage numbers", "FX/Hit numbers and words together", "FX/Words over enemies", "FX/Conditions on enemies"]:
 			pops.append(e)
 	for e: String in pops:
-		var sec: String = e.get_slice("/", 0) if lab._group_tab.has(e) else e
-		var script: Script = lab._sections[sec]["objects"][0].get_script()
-		for p: String in lab._entry_props(e):
+		var sec := LabLayout.section_of(e)
+		var script: Script = lab.find_section(sec).objects[0].get_script()
+		for p: String in lab.find_section(sec).settings_at(e):
 			n += 1
 			if lab.knob_doc(sec, p) == "":
 				silent.append(p)
@@ -812,16 +812,16 @@ func _pop_up_checks(player) -> void:
 func _color_checks(player) -> void:
 	var lab = root.get_node("Lab")
 	var US = load("res://scripts/ui/ui_style.gd")
-	var found: Array = lab.search_matches("colour").map(func(f: Array) -> String: return "%s/%s" % [f[0], f[2]["name"]])
+	var found: Array = lab.panel.search.matches("colour").map(func(f) -> String: return "%s/%s" % [f.section, f.info["name"]])
 	var missing: Array = ["HUD/speed_lines_color", "HUD/crosshair_color", "HUD/hit_marker_kill_color", "HUD colors/danger", "HUD colors/health",
 		"Grapple/rope_color", "Slam/slam_color", "Sword/hot_color", "Fight feel/parry_color", "Pistol shots/flash_color", "Fight UI/small_bar_color",
 		"FX/number_color"].filter(func(k: String) -> bool: return not found.has(k))
 	var plain := []   # (anything that isn't a colour found by its type)
-	for f: Array in lab.search_matches("color"):
-		if int(f[2]["type"]) == TYPE_COLOR and lab.knob_doc(f[0], f[2]["name"]) == "":
-			plain.append(f[2]["name"])
+	for f in lab.panel.search.matches("color"):
+		if int(f.info["type"]) == TYPE_COLOR and lab.knob_doc(f.section, f.info["name"]) == "":
+			plain.append(f.info["name"])
 	_check("colours: every one found by \"color\" and \"colour\", each explained", missing.is_empty() and plain.is_empty()
-		and found.size() == lab.search_matches("color").size() and found.size() > 60, [found.size(), missing, plain])
+		and found.size() == lab.panel.search.matches("color").size() and found.size() > 60, [found.size(), missing, plain])
 	var pink := Color(1.0, 0.0, 0.6)
 	var was := {"danger": US.DANGER, "rope": player.grapple.ROPE_MATERIAL.albedo_color}
 	lab.set_value("HUD colors", "danger", pink)
@@ -918,11 +918,11 @@ func _soft_checks(player) -> void:
 func _transparency_checks(player) -> void:
 	var lab = root.get_node("Lab")
 	var fx = root.get_node("Fx")
-	var found: Array = lab.search_matches("transparency").map(func(f: Array) -> String: return "%s/%s" % [f[0], f[2]["name"]])
+	var found: Array = lab.panel.search.matches("transparency").map(func(f) -> String: return "%s/%s" % [f.section, f.info["name"]])
 	var need := ["FX/effects_opacity", "FX/weapon_opacity", "FX/slash_opacity", "FX/rope_opacity", "Barrel explosion/explosion_opacity", "FX/number_opacity",
 		"Pistol shots/opacity", "Pistol shots/flash_opacity", "Pistol shots/hit_opacity", "HUD/hud_opacity", "HUD/panel_opacity", "HUD/crosshair_opacity", "Fight UI/small_bar_opacity"]
 	_check("transparency: every slider found by that word", need.all(func(k: String) -> bool: return found.has(k))
-		and lab.search_matches("transparent").size() == found.size(), [found.size(), need.filter(func(k: String) -> bool: return not found.has(k))])
+		and lab.panel.search.matches("transparent").size() == found.size(), [found.size(), need.filter(func(k: String) -> bool: return not found.has(k))])
 	var W2 = load("res://scripts/weapons/weapons.gd")
 	await _hold_weapon(player, W2.slot_of(&"pistol"))
 	var seen := func(opacity: float) -> Array:   # (how see-through the effects of one go are)
@@ -995,7 +995,7 @@ func _fade_checks(player) -> void:
 	var lab = root.get_node("Lab")
 	var fx = root.get_node("Fx")
 	var hud = get_first_node_in_group("hud")
-	var found: Array = lab.search_matches("fade").map(func(f: Array) -> String: return "%s/%s" % [f[0], f[2]["name"]])
+	var found: Array = lab.panel.search.matches("fade").map(func(f) -> String: return "%s/%s" % [f.section, f.info["name"]])
 	var need := ["FX/number_fade_in", "FX/word_fade_in", "FX/condition_fade_out", "FX/rope_fade_out", "FX/effects_fade_in", "Barrel explosion/explosion_fade_out", "HUD/fade_in_time", "HUD/fade_out_time",
 		"HUD/hit_marker_fade_in", "HUD/hurt_flash_fade_in", "Fight UI/small_bar_fade_in", "Pistol shots/fade_out", "Pistol shots/flash_fade_out"]
 	_check("fades: found by \"fade\", in and out", need.all(func(k: String) -> bool: return found.has(k)), need.filter(func(k: String) -> bool: return not found.has(k)))
@@ -1105,7 +1105,7 @@ func _contact_checks() -> void:
 	for k: String in ["contact_shadows", "contact_shadow_length", "contact_shadow_thickness"]:
 		lab.set_value("Engine", k, null)
 	var back := [ProjectSettings.get_setting(key + "enabled"), ProjectSettings.get_setting(key + "shadow_length")]
-	_check("contact shadows: the Lab switches them (World tab), with length and thickness, and back", lab.tab_of_group("Engine", "Contact shadows") == "World" and got[0] == true and got[1] == 2 and is_equal_approx(got[2], 0.05)
+	_check("contact shadows: the Lab switches them (World tab), with length and thickness, and back", lab.place_of("Engine/Contact shadows")[0] == "World" and got[0] == true and got[1] == 2 and is_equal_approx(got[2], 0.05)
 		and was[0] == false and back == was, [was, got, back])
 
 
@@ -1138,7 +1138,7 @@ func _bullet_shape_checks(fx) -> void:
 	var still_bullet: bool = is_instance_valid(made[0])
 	await create_timer(0.2 + 0.3 + 0.4).timeout
 	var gone: bool = trails.all(func(n) -> bool: return not is_instance_valid(n))
-	var moved: Dictionary = load("res://scripts/autoload/lab.gd")._moved({"FX": {"bullet_softness": 0.0, "soft_bullets": true}})
+	var moved: Dictionary = TuningMigrations.carry_over({"FX": {"bullet_softness": 0.0, "soft_bullets": true}})
 	var carried: bool = ["Pistol shots", "Assault rifle shots", "Shotgun shots", "Sniper shots", "Rail shots"].all(func(s: String) -> bool: return moved.get(s, {}).get("bullet_softness", -1.0) == 0.0) \
 		and not moved["FX"].has("bullet_softness")
 	_check("bullet softness: one tuned for all guns before goes to each gun's own Softness", carried, moved)

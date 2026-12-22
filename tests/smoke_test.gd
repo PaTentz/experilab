@@ -271,6 +271,7 @@ func _sections() -> Array:
 		["pause", func() -> void: await _pause_checks()],
 		["codex", func() -> void: await _codex_checks()],
 		["stale", func() -> void: _stale_checks()],
+		["labparts", func() -> void: await _lab_parts_checks()],
 		["maindefaults", func() -> void: await _main_default_checks()],
 		["labgone", func() -> void: await _lab_gone_enemy_checks()],
 		["perf", func() -> void: await _perf_checks()],
@@ -319,12 +320,12 @@ func _reset_section() -> void:
 ## straight on the object, and didn't put it back, or returned early on a failed check).
 func _knobs_to_defaults() -> void:
 	var lab = root.get_node("Lab")
-	for section: String in lab._sections.keys():
-		for info: Dictionary in lab._sections[section]["props"]:
+	for section: String in lab.section_titles():
+		for info: Dictionary in lab.find_section(section).props:
 			var prop: String = info["name"]
 			if info["usage"] & (PROPERTY_USAGE_GROUP | PROPERTY_USAGE_SUBGROUP | PROPERTY_USAGE_CATEGORY) or (section == "Lab" and prop == "play_mode"):
 				continue
-			if not lab._same(lab.current_value(section, prop), lab.default_value(section, prop)) or (lab._overrides.get(section, {}) as Dictionary).has(prop):
+			if not TuningFiles.same(lab.current_value(section, prop), lab.default_value(section, prop)) or (lab._overrides.get(section, {}) as Dictionary).has(prop):
 				lab.set_value(section, prop, null)
 
 

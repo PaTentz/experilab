@@ -195,7 +195,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _toggle_pause() -> void:
-	if Lab.is_open or Lab._console_open or (Pause.in_menu() and not Pause.is_open):
+	if Lab.is_open or Lab.console_open or (Pause.in_menu() and not Pause.is_open):
 		return
 	Pause.set_open(not Pause.is_open)
 	get_viewport().set_input_as_handled()

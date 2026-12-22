@@ -76,7 +76,7 @@ func _their_values(path := "") -> int:
 	var lab = root.get_node("Lab")
 	assert(not lab._use_files, "pictures run with --lab-defaults, so nothing is saved over")
 	var here: int = lab.effective_play_mode()
-	lab._overrides = lab._moved(lab._read_json(path if path != "" else lab.ACTIVE_PATH))
+	lab._overrides = TuningFiles.read_tuning(path if path != "" else lab.active_path)
 	if not lab._overrides.has("Lab"):
 		lab._overrides["Lab"] = {}
 	lab._overrides["Lab"]["play_mode"] = here   # (you stay in the place the picture is of: no switch)
@@ -92,12 +92,12 @@ func _their_values(path := "") -> int:
 ## own numbers again. How many settings MAIN has (0: there is no MAIN here).
 func _main_numbers(on: bool) -> int:
 	var lab = root.get_node("Lab")
-	for id: int in lab._orig:   # (first what they came with, on everything the Lab ever touched: an enemy's numbers outlive its fight)
+	for id: int in lab._own:   # (first what they came with, on everything the Lab ever touched: an enemy's numbers outlive its fight)
 		var o: Object = instance_from_id(id)
 		if o != null:
-			for prop: String in lab._orig[id]:
-				o.set(prop, lab._orig[id][prop])
-	lab.start_from(_all_carried(lab._read_json(lab.PRESET_DIR + "/MAIN.json")) if on else {})
+			for prop: String in lab._own[id]:
+				o.set(prop, lab._own[id][prop])
+	lab.start_from(_all_carried(TuningFiles.read(lab.preset_folder + "/MAIN.json")) if on else {})
 	lab._apply_all()
 	return lab._base.values().reduce(func(n: int, s: Dictionary) -> int: return n + s.size(), 0)
 
@@ -356,14 +356,14 @@ func _magazines() -> void:
 	root.get_node("Lab").set_value("Ammo", "endless", false)
 
 
-## The Lab's tabs that show these sections, built as opening each one would. (Every tab at once, lab._ensure_tabs(true),
-## takes about 5 s: only for a check that reads them all. What is in the Lab at all is in lab._sections, no tab needed.)
+## The Lab's tabs that show these sections, built as opening each one would. (Every tab at once, lab.panel.make_tabs(true),
+## takes about 5 s: only for a check that reads them all. What is in the Lab at all is in lab.section_titles(), no tab needed.)
 func _lab_tabs_of(lab: Node, sections: Array) -> void:
-	if lab._tabs_dirty:
-		lab._rebuild_tabs()
-	for i: int in lab._tab_fill.size():
-		if (lab._tab_fill[i][1] as Array).any(func(e: String) -> bool: return sections.has(e.get_slice("/", 0))):
-			lab._fill_tab(i)
+	if lab.panel.out_of_date:
+		lab.panel._make_empty_tabs()
+	for i: int in lab.panel.tabs.get_tab_count():
+		if (lab.panel.tab_entries[lab.panel.tabs.get_tab_title(i)] as Array).any(func(e: String) -> bool: return sections.has(LabLayout.section_of(e))):
+			lab.panel._fill_tab(i)
 
 
 ## Every Lab setting back to its default (magazines: see above).
