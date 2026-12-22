@@ -56,7 +56,7 @@ signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from yo
 @export var ads_time := 0.12            ## seconds to raise or lower the sights
 @export var ads_zoom := 0.72            ## how much aiming zooms in (0.72 = the view narrows to 72%)
 @export var ads_spread_mult := 0.35   ## accuracy while aiming (0.35 = shots spread 65% less)
-@export var ads_recoil_mult := 0.7   ## recoil while aiming (0.7 = 30% less)
+@export var ads_recoil_mult := 0.7   ## recoil while aiming (0.7 = 30% less). A gun that can't aim (no scope, Aim Needs Scope on) has it all the time
 @export var ads_move_mult := 0.6        ## how fast you move while aiming (0.6 = 60% of normal)
 @export var ads_sens_mult := 1.0        ## extra turn-speed change while aiming with this gun, on top of the normal aiming sensitivity (1 = no change)
 @export_range(0.0, 1.0, 0.05) var ads_keeps_run := 0.0   ## how much of the running inaccuracy aiming does NOT take away. 0: fully aimed, a shot on the run lands where you aim; 1: aiming doesn't help while you run (stop to shoot)
@@ -194,18 +194,20 @@ func can_aim() -> bool:
 	return ads_enabled and (ads_scope or not aim_needs_scope)
 
 
-## The settings that only do something with a switch set: the Lab shows each only then. (Only switches in this
-## gun's own section: the Lab looks no further, so Aim Needs Scope and Endless Ammo hide nothing here.)
+## The settings that only do something with a switch set: the Lab shows each only then. How it aims: only on a gun
+## that can (can_aim), so a scope too while Aim Needs Scope is on (Gun.lab_switches shows them the moment it's turned off).
 func lab_needs() -> Dictionary:
-	var out := {}
-	for p: String in ["ads_time", "ads_zoom", "ads_spread_mult", "ads_recoil_mult", "ads_move_mult", "ads_sens_mult",
-			"ads_keeps_run", "ads_keeps_air", "ads_scope", "kick_aiming"]:
-		out[p] = {ads_enabled = [true]}
+	var aims := {ads_enabled = [true]}
+	if aim_needs_scope:
+		aims.ads_scope = [true]
+	var out := {ads_recoil_mult = {ads_enabled = [true]}, ads_scope = {ads_enabled = [true]}}
+	for p: String in ["ads_time", "ads_zoom", "ads_spread_mult", "ads_move_mult", "ads_sens_mult", "ads_keeps_run", "ads_keeps_air", "kick_aiming"]:
+		out[p] = aims
+	out["bolt_unscopes"] = aims.merged({bolt_action = [true]})
 	for p: String in ["magazine_size", "reload_time", "auto_reload", "active_reload_enabled"]:
 		out[p] = {magazine_enabled = [true]}
 	for p: String in ["perfect_start", "perfect_width", "jam_slowdown", "perfect_damage_mult", "perfect_buff_time"]:
 		out[p] = {magazine_enabled = [true], active_reload_enabled = [true]}
-	out["bolt_unscopes"] = {bolt_action = [true], ads_enabled = [true]}
 	return out
 
 

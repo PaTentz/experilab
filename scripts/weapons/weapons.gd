@@ -8,13 +8,11 @@ extends RefCounted
 
 const ROSTER: WeaponRoster = preload("res://resources/weapons/roster.tres")
 static var LIST: Array[WeaponDef] = ROSTER.weapons   ## every weapon, by slot (the roster's)
+static var _ordered: Array[int] = []   # (worked out once: the roster doesn't change while you play)
 
 
 static func count() -> int:
 	return LIST.size()
-
-
-static var _ordered: Array[int] = []   # (worked out once: the roster doesn't change while you play)
 
 
 ## Every slot in key order (first = key 1). (A copy: change it freely.)

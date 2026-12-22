@@ -60,6 +60,7 @@ var _reload_pose := 0.0
 var _swap_pose := 0.0
 var squeeze := 1.0           ## how much it is stretched for its own field of view this frame (fov_squeeze)
 var _pos := Vector3.ZERO     ## where the gun is (before its own field of view is applied)
+var _away := 0.0             ## seconds its model has stood still, put away
 
 @onready var muzzle: Node3D = $Muzzle
 @onready var eject: Node3D = $Eject   ## where shells fly out of a model without an Eject marker of its own
@@ -106,6 +107,7 @@ func show_weapon(slot: int) -> void:
 	if not gun.works(Weapons.def(slot)):   # the whole view hides; its own handler draws it (the Sword)
 		visible = false
 		return
+	_catch_up()
 	for m in _models:
 		if m != null:
 			m.visible = false
@@ -167,7 +169,11 @@ func shot(weight: float, kick: float) -> void:
 
 func _process(delta: float) -> void:
 	_ease_poses(delta)
-	_show_gun(delta)
+	if gun.in_hand() or (_shown != null and _shown.playing()):
+		_catch_up()
+		_show_gun(delta)
+	else:   # (put away and at rest: nobody sees it, so its model costs nothing while you hold the sword)
+		_away += delta
 	# A scoped gun fully aimed gets out of the way: the HUD draws the scope.
 	visible = not gun.scoped() and gun.in_hand()
 	_tick_kick(delta)
@@ -202,6 +208,14 @@ func _show_gun(delta: float) -> void:
 	_shown.show_heat(gun.heat(), gun.overheated_now(), gun.burning_out())
 	_shown.show_state(delta, maxf(gun.charge, gun.second_charge), false)
 	_shown.show_thrown(gun.thrown_out())
+
+
+## Back in your hands: what was still fading on its model when it was put away (the fire's flare after a shot) went
+## on meanwhile, so it's over now, not still to be seen.
+func _catch_up() -> void:
+	if _away > 0.0 and _shown != null and _shown.visible:
+		_shown.show_state(_away, 0.0, false)
+	_away = 0.0
 
 
 ## The kick comes back into place: easing, or (Kick Bounce) as a spring that overshoots forward and

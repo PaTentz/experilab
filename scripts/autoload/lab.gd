@@ -2109,6 +2109,10 @@ func _refresh_row(section: String, prop: String) -> void:
 		(row["label"] as Label).add_theme_color_override("font_color", Color(0.45, 0.9, 1.0) if held(section, prop) else Color(1.0, 0.75, 0.3) if changed else Color(0.5, 0.5, 0.55) if rows == _search_rows and not needs_met(section, prop) else Color(0.9, 0.9, 0.95))   # (blue: the host's number, online; grey in the search: its switch is off, so it changes nothing now)
 	if _is_switch(section, prop):
 		_sync_shown(section)
+	var owner_of: Object = (_sections[section]["objects"] as Array).front()
+	if is_instance_valid(owner_of) and owner_of.has_method("lab_switches"):   # (one that decides what other sections show)
+		for other: String in owner_of.call("lab_switches", prop):
+			_sync_shown(other)
 
 
 ## A setting that only does something with a switch set (its object's lab_needs() names it) shows

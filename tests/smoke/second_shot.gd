@@ -207,16 +207,102 @@ func _second_shot_checks(player, tele) -> void:
 	gun.try_second()
 	var b: Dictionary = tele._burst.duplicate()
 	_check("kickback: recordings count it apart", b.get("shots", 0) == 1 and b.get("second", 0) == 1, b)
+	# The Lab's test launcher tells the same event as your guns when it hits: its hits are no gun's.
+	var hit := HitResult.new()
+	hit.damage = 50.0
+	var noted := func(d) -> Array:
+		tele.flush_burst()
+		var had: Dictionary = tele._run_stats.duplicate()
+		ars.landed.emit(d, &"fire", hit)
+		return ["gun_hits", "gun_dmg"].map(func(k: String) -> float: return float(tele._run_stats.get(k, 0.0)) - float(had.get(k, 0.0))) + [tele._burst.is_empty()]
+	var launcher: Array = noted.call(load("res://scripts/lab/test_launcher.gd").DEF)
+	var yours: Array = noted.call(W.def(rifle))
+	tele.flush_burst()
+	_check("recordings: a hit of the Lab's test launcher isn't one of your guns'; the rifle's is",
+		launcher == [0.0, 0.0, true] and yours == [1.0, 50.0, false], [launcher, yours])
 
 	gun.shot.disconnect(on_shot)
 	ars.used.disconnect(on_used)
 	player.did.disconnect(on_did)
 	await _hitstop_over()
+	await _gun_settings_checks()
+	await _put_away_checks(player)
 	await _toss_checks(player, at)
 	await _thrown_up_checks(player, at)
 	await _vulnerable_checks(player, at)
 	await _quick_switch_checks(player, at)
 	await _grenade_checks(player, at)
+
+
+## In the Lab a gun shows only the settings that do something on it now: how it aims only while it can (Aim
+## Down Sights on, and a scope while Aim Needs Scope is on), the magazine's, the sweet spot's and the bolt's
+## with their switch. Turning Aim Needs Scope off shows them at once, with the Lab open.
+func _gun_settings_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab._set_open(true)
+	lab._ensure_tabs(true)
+	var aiming := ["ads_time", "ads_zoom", "ads_spread_mult", "ads_move_mult", "ads_sens_mult", "ads_keeps_run", "ads_keeps_air", "kick_aiming"]
+	var sweet_spot := ["perfect_start", "perfect_width", "jam_slowdown", "perfect_damage_mult", "perfect_buff_time"]
+	var asked: Array = ["ads_recoil_mult", "ads_scope", "bolt_unscopes", "magazine_size", "reload_time", "auto_reload", "active_reload_enabled", "recoil_climb"] + aiming + sweet_spot
+	# [what it is, the gun, the switch turned over (its section, its name), what must hide]
+	var cases := [
+		["a gun without a scope", "Assault rifle", [], ["bolt_unscopes"] + aiming],
+		["... Aim Needs Scope off", "Assault rifle", ["Loadout", "aim_needs_scope"], ["bolt_unscopes"]],
+		["... no magazine", "Assault rifle", ["Assault rifle", "magazine_enabled"], ["bolt_unscopes", "magazine_size", "reload_time", "auto_reload", "active_reload_enabled"] + aiming + sweet_spot],
+		["... no perfect reload", "Assault rifle", ["Assault rifle", "active_reload_enabled"], ["bolt_unscopes"] + aiming + sweet_spot],
+		["the sniper", "Sniper", [], []],
+		["... no aiming", "Sniper", ["Sniper", "ads_enabled"], ["ads_recoil_mult", "ads_scope", "bolt_unscopes"] + aiming],
+		["... no scope", "Sniper", ["Sniper", "ads_scope"], ["bolt_unscopes"] + aiming],
+		["... no bolt", "Sniper", ["Sniper", "bolt_action"], ["bolt_unscopes"]],
+	]
+	var wrong := []
+	for c: Array in cases:
+		var turned: Array = c[2]
+		var was: Variant = lab.current_value(turned[0], turned[1]) if not turned.is_empty() else null
+		if not turned.is_empty():
+			lab.set_value(turned[0], turned[1], not was)
+		await _frames(1)
+		for p: String in asked:
+			var shown: bool = (lab._rows["%s/%s" % [c[1], p]]["row"] as Control).visible
+			if shown == (c[3] as Array).has(p):
+				wrong.append([c[0], p, "shown" if shown else "hidden"])
+		if not turned.is_empty():
+			lab.set_value(turned[0], turned[1], was)
+	lab._set_open(false)
+	_check("Lab: a gun shows its aiming settings only while it can aim (a scope, or Aim Needs Scope off, at once), its magazine, sweet spot and bolt settings only with their switch on",
+		wrong.is_empty(), wrong)
+
+
+## Put away in the middle of a shot, a gun's model plays it out (the sniper works its bolt), then stands still: nobody
+## sees it. Back in your hands it's calm (the pistol's fire doesn't flare up again).
+func _put_away_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var view = player.gun.view
+	var got := {}
+	for id: StringName in [&"sniper", &"pistol"]:
+		await _hold_weapon(player, W.slot_of(id))
+		player.gun.shoot()
+		var model = view.shown()
+		var now := func() -> Array: return [model.playing(), model.hold_pose() == [Vector3.ZERO, Vector3.ZERO], view._away, view.visible]
+		await _frames(20 if id == &"sniper" else 1)   # (the sniper: rolled over, its bolt open)
+		player.arsenal.set_weapon(W.slot_of(&"sword"))
+		await _frames(2)
+		got[id] = [now.call()]
+		await _frames(150)
+		got[id].append(now.call())
+		if id == &"pistol":
+			model._heat = 1.0   # (as if it had been put away in the middle of a flare)
+		player.arsenal.set_weapon(W.slot_of(id))
+		await _frames(2)
+		got[id].append(now.call())
+		if id == &"pistol":
+			got[id].append(model._heat)
+	var ok: bool = not got[&"sniper"][0][1] and got[&"pistol"][3] == 0.0
+	for id: StringName in [&"sniper", &"pistol"]:
+		var put_away: Array = got[id][0]
+		var later: Array = got[id][1]
+		ok = ok and put_away[0] and not put_away[3] and not later[0] and later[1] and later[2] > 0.5 and not later[3] and got[id][2] == [false, true, 0.0, true]
+	_check("a gun put away mid-shot: its model plays the shot out, then stands still while you hold the sword, and comes back calm", ok, got)
 
 
 ## The grenade in the air (yours), or null.

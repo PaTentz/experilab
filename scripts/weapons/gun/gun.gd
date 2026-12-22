@@ -730,6 +730,16 @@ func lab_sections() -> Array:
 	return GunLab.sections(self, super())
 
 
+## Aim Needs Scope decides which aiming settings every gun's own section shows (WeaponStats.lab_needs).
+func lab_switches(setting: String) -> Array[String]:
+	var out: Array[String] = []
+	if setting == "aim_needs_scope":
+		for d: WeaponDef in Weapons.LIST:
+			if works(d):
+				out.append(d.lab_section)
+	return out
+
+
 ## (Telemetry calls this on your own player only.)
 func bind_telemetry() -> void:
 	GunRecording.bind(self)

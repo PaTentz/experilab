@@ -10,6 +10,9 @@ extends Resource
 ## (at the END: files store the number) and a handler that works it.
 enum Kind { GUN, BLADE, SWUNG }
 
+const PLAIN_STREAK: StreakDef = preload("res://resources/weapons/rifle/rifle_streak.tres")   ## how a gun's shots look when its file has no streak
+const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)   ## where a friend's hand holds the model (their figure's grip point; the model's Grip lands here)
+
 ## Stable: written in recordings and used by code that cares which weapon it is. Never reuse.
 @export var id := &""
 @export var title := ""                   ## its name on the HUD, the wheel and the pause menu
@@ -202,8 +205,6 @@ func streak_now() -> StreakDef:
 	return streak if streak != null else PLAIN_STREAK
 
 
-const PLAIN_STREAK: StreakDef = preload("res://resources/weapons/rifle/rifle_streak.tres")
-
 ## Whether it exists as the game starts (its file: a gun's and a swung weapon's in_loadout, a blade's enabled).
 func starts_carried() -> bool:
 	if stats != null:
@@ -211,9 +212,6 @@ func starts_carried() -> bool:
 	if blade != null:
 		return blade.enabled
 	return melee.in_loadout if melee != null else true
-
-## Where a friend's hand holds the model (their figure's grip point; the model's Grip lands here).
-const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)
 
 
 ## Its model as a friend holds it online: the very one you hold (a blade: SwordModel), sized to

@@ -122,8 +122,8 @@ is only files: the Swinger works any swung weapon from its files.
   will; the weapon's file stays as it is for friends, the codex and the next start), and what
   stays with it when you put it away (its magazine, cooldown, a background reload).
 - which one is in your hands (`weapon`, `def()`, `coming()` mid-switch, `bare()`), what you
-  carry (`loadout()`, from the Loadout's choices; `weapons_on()`), the number keys
-  (`slot_for_key`, `key_of`).
+  carry (`loadout()`, from the Loadout's choices; `weapons_on()`), a weapon's number key (`key_of`; the
+  other way round: `player.loadout.weapon_on_key`).
 - switching: `switch_to(slot)` (the one in your hands goes down, the next comes up half-way;
   `swap_time`, 0.15 s, Lab > Weapons > Weapon Switch Time; a click made during it fires the one coming up, however early), `set_weapon(slot)` at once, `swap_pose()` (how far
   down every weapon's view is: the gun's and the sword's drop the same), signal `swapped(slot)`.
@@ -159,7 +159,7 @@ model in your hands (guns) and one friends see, and time-to-kill targets
 ## Actions
 
 A weapon is a list of actions (`WeaponDef.actions`, each a `WeaponAction` file; the ones several weapons use in
-resources/weapons/shared/: shoot, charged_shot, aim, slash, guard, launch):
+resources/weapons/shared/: shoot and aim; one weapon's own in its folder, NAME_action.tres):
 
 | field | what |
 |---|---|
@@ -407,7 +407,7 @@ The boomerang is a Gun firing that file (Projectile delivery, Press trigger, cos
 magazine). While it's out the gun can't throw again (`Gun.thrown_out()`; a click waits in the
 fire buffer); its model's "Thrown" node hides (`WeaponModel.show_thrown`, the same on a
 friend's copy) and comes back when it's caught. Right mouse is a new delivery, **Recall**
-(`boomerang_recall.tres`): it turns round now (`Gun.recall()`). Friends: their throw comes
+(`boomerang/boomerang_recall_action.tres`): it turns round now (`Gun.recall()`). Friends: their throw comes
 as their "your_shot" (it flies back to their figure), their call-back as "recall".
 
 | Weapon | Key | What it does |
@@ -437,10 +437,10 @@ them:
 | Shotgun | **clear shots** | each blast pops enemy shots in front (WeaponStats "Clear Shots": `clear_shots_range` 7 m, `clear_shots_cone` 30°). Not shots that can't be blocked, not behind walls. Moment `cleared_shots` |
 | Sniper | **weak spots, openings** | effect files on it: `sniper/sniper_weak_spot_effect.tres` (x1.5 on a weak spot), `sniper/sniper_opening_effect.tres` (x2 + critical + "OPENING" on an enemy that's broken, recovering, flinching or held) |
 | Sword | break posture, defense, mobility | unchanged |
-| Pistol | none: the simple gun (key 2, right after the sword) | left: one shot per click (the Press trigger, `pistol/tap_shoot_action.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |
+| Pistol | none: the simple gun (key 2, right after the sword) | left: one shot per click (the Press trigger, `pistol/tap_shoot_action.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol/pistol_stats.tres`). Built only from files: the first proof that a new gun needs no code |
 | Hammer | **break posture, launch + spike** | heavy hits (posture x2), the charged uppercut launches, the overhead right after spikes (`resources/weapons/hammer/hammer_*_swing.tres`) |
-| Plasma whip | **reach, pull, shock** | 8 m lashes build Shocked (chains in water); its pull brings enemies in or takes you to heavy ones (`plasma_whip/whip_*_swing.tres`, `plasma_whip.tres` pull_you_speed) |
-| Chainsaw | **interrupt** (up close) | held, it grinds Rattled in fast (7 a hit, 10 a second); the rip adds 40 at once (`chainsaw/chainsaw_*_swing.tres`); heat limits it (`chainsaw.tres`) |
+| Plasma whip | **reach, pull, shock** | 8 m lashes build Shocked (chains in water); its pull brings enemies in or takes you to heavy ones (`plasma_whip/whip_*_swing.tres`, `plasma_whip/plasma_whip_stats.tres` pull_you_speed) |
+| Chainsaw | **interrupt** (up close) | held, it grinds Rattled in fast (7 a hit, 10 a second); the rip adds 40 at once (`chainsaw/chainsaw_*_swing.tres`); heat limits it (`chainsaw/chainsaw_stats.tres`) |
 | Boomerang | **hits two** (a line) | through everything in a line, out and back (`boomerang/boomerang_shot.tres` pierce, returns_after) |
 
 Effects can ask about the target: `target` (a weak spot, an opening) and `target_has` (a

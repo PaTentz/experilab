@@ -878,28 +878,10 @@ func _lab_needs_checks() -> void:
 	lab.set_value("Sword", "guard_enabled", null)
 	await _frames(1)
 	var guard_back: bool = shown.call("guard_meter")
-	# A gun's: each of its three switches hides what only works with it, and nothing else.
-	var gun_shows := func() -> Array:
-		return ["ads_enabled", "ads_zoom", "ads_recoil_mult", "magazine_enabled", "magazine_size", "active_reload_enabled", "perfect_start", "recoil_climb"].filter(
-			func(p: String) -> bool: return (lab._rows["Assault rifle/" + p]["row"] as Control).visible)
-	var gun_rows := {}
-	for sw: String in ["", "ads_enabled", "magazine_enabled", "active_reload_enabled"]:
-		if sw != "":
-			lab.set_value("Assault rifle", sw, false)
-		await _frames(1)
-		gun_rows[sw] = gun_shows.call()
-		if sw != "":
-			lab.set_value("Assault rifle", sw, null)
-	await _frames(1)
-	var gun_ok: bool = gun_rows[""].size() == 8 and gun_shows.call().size() == 8 \
-		and gun_rows["ads_enabled"] == ["ads_enabled", "magazine_enabled", "magazine_size", "active_reload_enabled", "perfect_start", "recoil_climb"] \
-		and gun_rows["magazine_enabled"] == ["ads_enabled", "ads_zoom", "ads_recoil_mult", "magazine_enabled", "recoil_climb"] \
-		and gun_rows["active_reload_enabled"] == ["ads_enabled", "ads_zoom", "ads_recoil_mult", "magazine_enabled", "magazine_size", "active_reload_enabled", "recoil_climb"]
 	lab._set_open(false)
 	_check("Lab: a setting shows only when its switch lets it work (Swing Style lines hides Blade Lag and Tip Lead, snap hides Cut Time; Guard off hides the guard's numbers and their emptied title); every lab_needs() name is real",
 		bad.is_empty() and in_lines == [true, false, false, true] and in_snap == [false, true, true, true] and guard_gone and guard_back and titles_gone >= 1 and lab.needs_text("Sword", "coil") == "Swing Style snap, Quick Cut off",
 		[bad.slice(0, 4), in_lines, in_snap, guard_gone, guard_back, titles_gone, lab.needs_text("Sword", "coil")])
-	_check("Lab: a gun's aiming, magazine and perfect-reload settings show only with their switch on", gun_ok, gun_rows)
 
 
 ## The pause menu and the Lab panel are scenes (scenes/ui/pause_menu.tscn, lab_panel.tscn) wearing

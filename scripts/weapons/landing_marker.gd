@@ -6,6 +6,8 @@ extends Node3D
 ## the draw fills; not drawing, it shows a full draw. A bomb shows its first landing (it bounces on
 ## from there). Only you see it: it's an aim help, like the crosshair. Lab > Weapons > "Landing ring (bow and bombs)".
 
+const STEP := 1.0 / 30.0   ## seconds of flight between two looks along the arc
+
 ## Show the ring. Off: you judge the arc yourself.
 @export var on := true
 ## The ring's size, in metres across. Bigger = easier to see far away, hides more of the ground.
@@ -20,8 +22,6 @@ var shown := false        ## the ring is up this frame (tests)
 var landing := Vector3.ZERO   ## where it is (tests)
 var _ring: MeshInstance3D
 var _mat: StandardMaterial3D
-
-const STEP := 1.0 / 30.0
 
 
 func _ready() -> void:

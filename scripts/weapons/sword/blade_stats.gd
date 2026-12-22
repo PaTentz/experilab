@@ -30,7 +30,7 @@ extends Resource
 @export var finisher_mult := 1.6        ## the finisher's damage compared with a normal slash (1.6 = 60% more)
 @export var max_total := 4.0            ## no single cut does more than this many times the slash damage, however speed, moves and ripostes stack (0 = no limit)
 @export var finisher_time_mult := 1.35  ## how much slower the finisher swings than a normal slash (1.35 = 35% slower)
-@export var reach := 3.0                ## how far a slash reaches, in metres from your eyes (starts from the sword's file, sword_def.tres reach)
+@export var reach := 3.0                ## how far a slash reaches, in metres from your eyes
 @export_range(-1.0, 1.0) var arc := 0.3 ## how wide a slash cuts: lower = wider (0.3 is about 145 degrees across)
 @export var input_buffer := 0.2         ## a click this many seconds before the current slash ends still counts as the next slash
 @export var clear_freezes := true      ## a cut always freezes the game for one same moment and a kill for a longer one, and the enemy shakes in it, so you know what happened (off: longer the faster you go, and the enemy stands still). The dash slash has its own

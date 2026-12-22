@@ -25,8 +25,15 @@ extends Node3D
 ## Weapons that need more than this still get a script of their own on top (the rail's coils,
 ## the sword's edge: SwordModel, built in code).
 
+const IN_HANDS := &"in_your_hands"   ## the group of every mesh in your hands (how solid they are: Fx.weapon_opacity)
+const IN_FRONT := &"drawn_in_front"   ## the group of everything drawn in front of the world (draw_in_front)
+## How near it's drawn then: the engine squeezes its depth toward your eye this much (Z clip scale). As near 1 as
+## still clears a wall beside you: lower upsets the shadows in corners (SSAO).
+const FRONT := 0.7
+
 static var hands_opacity := 1.0   ## how solid what's in your hands is (Fx.weapon_opacity sets it: the Lab)
-const IN_HANDS := &"in_your_hands"   ## (the group of every mesh in your hands: how solid they are is Fx.weapon_opacity)
+static var in_front := true       ## what's in your hands is drawn in front of the world (Fx.weapon_in_front sets it: the Lab)
+static var _front_copies := {}    ## a plain material from a file -> its copy for your hands (the world keeps the file's)
 
 ## The "Shot" animation stretches over the whole time between shots (so it follows the Lab's
 ## fire rate: the sniper's bolt). Off: it plays at its own length (the shotgun's pump).
@@ -44,6 +51,8 @@ var _idle_t := 0.0
 var _resting := {}       ## channel name -> true once it was put back at rest
 var _in_hand := false    ## a friend's copy, in their hand: it moves by what they do (`busy`), "Hold" turns it round their grip
 var _hand_rest := Transform3D.IDENTITY
+var _anims := {}         ## channel name -> its AnimationPlayer (or null), looked up once
+var _lengths := {}       ## AnimationPlayer -> its animation's length, once
 
 
 ## Put everything under `n` on the view layer too (your own hands' models, not friends').
@@ -62,19 +71,7 @@ static func _mark(g: GeometryInstance3D) -> void:
 
 
 ## Up against a wall or an enemy, what's in your hands would sink into it. So it's drawn as if it were nearer than
-## anything: the engine squeezes its depth toward your eye (Z clip scale), where it is and how it's lit don't change. As near 1 as
-## still clears a wall beside you: lower upsets the shadows in corners (SSAO).
-const FRONT := 0.7
-const IN_FRONT := &"drawn_in_front"   ## (the group of everything drawn so)
-static var in_front := true           ## (Fx.weapon_in_front sets it: the Lab)
-static var _front_copies := {}        ## a plain material from a file -> its copy for your hands (the world keeps the file's)
-
-
-## How near what's in your hands is drawn now (1 = as everything else).
-static func front() -> float:
-	return FRONT if in_front else 1.0
-
-
+## anything (FRONT); where it is and how it's lit don't change.
 static func draw_in_front(g: GeometryInstance3D) -> void:
 	g.add_to_group(IN_FRONT)
 	if g.material_override == null and g is GPUParticles3D and (g as GPUParticles3D).draw_pass_1 != null:
@@ -88,6 +85,11 @@ static func draw_in_front(g: GeometryInstance3D) -> void:
 			if _yours(was) != was:
 				m.set_surface_override_material(i, _yours(was))
 	_set_front(g)
+
+
+## How near what's in your hands is drawn now (1 = as everything else).
+static func front() -> float:
+	return FRONT if in_front else 1.0
 
 
 ## A plain material for your hands: one made in code is yours already, one from a file gets a copy.
@@ -167,6 +169,11 @@ func shot_length() -> float:
 ## How far through "Shot" (0..1; -1: resting).
 func shot_phase() -> float:
 	return clampf(_shot_t / maxf(shot_length(), 0.001), 0.0, 1.0) if _shot_t >= 0.0 else -1.0
+
+
+## "Shot" or "Reload" is playing.
+func playing() -> bool:
+	return _shot_t >= 0.0 or _reload_k >= 0.0
 
 
 ## Whether this gun shows its own reload (it has a "Reload" animation).
@@ -257,10 +264,6 @@ func _channel(channel: String, k: float) -> void:
 	elif not _resting.get(channel, false):
 		_show(p, 0.0)
 		_resting[channel] = true
-
-
-var _anims := {}     # channel -> its AnimationPlayer (or null), looked up once
-var _lengths := {}   # AnimationPlayer -> its animation's length, once
 
 
 func _anim(channel: String) -> AnimationPlayer:
