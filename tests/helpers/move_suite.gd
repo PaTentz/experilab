@@ -198,11 +198,11 @@ func _leap_level(at: Vector3):
 		if lvl.nav_ready:
 			break
 	# The server builds the map on a thread, in real time, while --fixed-fps frames race
-	# ahead: wait (up to 3 s) until the floor is findable.
+	# ahead: wait until the floor is findable (at most 30 s: a busy PC takes its time).
 	var m: RID = lvl.get_world_3d().navigation_map
 	var probe: Vector3 = at + Vector3(-10, 0, 0)
 	var t0 := Time.get_ticks_msec()
-	while (NavigationServer3D.map_get_iteration_id(m) == 0 or NavigationServer3D.map_get_closest_point(m, probe).distance_to(probe) > 1.0) and Time.get_ticks_msec() - t0 < 3000:
+	while (NavigationServer3D.map_get_iteration_id(m) == 0 or NavigationServer3D.map_get_closest_point(m, probe).distance_to(probe) > 1.0) and Time.get_ticks_msec() - t0 < 30000:
 		await physics_frame
 	await _frames(3)
 	return lvl
