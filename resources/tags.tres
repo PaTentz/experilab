@@ -47,3 +47,15 @@ weapon_tags = Dictionary[String, String]({
 "tap": "one shot per click (as fast as you click, up to its fire rate)",
 "test": "a Lab tool, not a real weapon"
 })
+code_tags = Dictionary[String, String]({
+"condition": "a condition or a reaction hurting it (burning, a shatter): it isn't a blow",
+"crash": "reeled in on a cord, it smashed into the one holding it",
+"glass": "the glass inside it, shaken by its own note (the Choir)",
+"guard hit": "what your perfect guard itself does to it: a plain hit, not one into the opening it makes",
+"hazard": "something in the level: fire, a laser, spikes, a crusher",
+"laser": "a level's laser",
+"off the blade": "a shot sent out by the very swing you can parry: a punch in time stops that swing too",
+"rip": "what your parry tears out of it: its own damage limit counts (FighterDef.rip_most)",
+"sent well": "a shot you sent back on time: it opens a boss like the right answer to its swing",
+"spare": "a parry's own hit: it opens an enemy, it never kills it"
+})

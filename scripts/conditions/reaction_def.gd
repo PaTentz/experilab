@@ -57,3 +57,8 @@ extends Resource
 
 func label() -> String:
 	return title if title != "" else String(id)
+
+
+func _validate_property(property: Dictionary) -> void:
+	if Engine.is_editor_hint() and property["name"] == "hit_tags":
+		TagBook.suggest_hit_tags(property)

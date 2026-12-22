@@ -28,6 +28,15 @@ func _rip_checks(player) -> void:
 		id_of.call(&"punch", &"chainsaw", &"cut"), id_of.call(&"hit", &"shotgun", &"fire"), id_of.call(&"punch", &"hammer", &"swing")]
 	_check("rip book: whip pull, hook punch, chainsaw rip, a bare punch and the hammer uppercut rip; a chainsaw cut, a shotgun shot and a hammer swing don't",
 		finds == ["whip_pull", "hook_punch", "chainsaw_rip", "punch", "uppercut", "", "", ""], finds)
+	var RD = load("res://scripts/rip/rip_def.gd")
+	var kinds: Array = load("res://scripts/combat/hit_kinds.gd").all().map(func(k) -> StringName: return k.id)
+	var odd_rows := []
+	for r in b.rows:
+		var d = load("res://resources/weapons/%s_def.tres" % r.weapon) if RD.weapon_ids().has(String(r.weapon)) else null
+		var acts: Array = d.actions.map(func(a) -> StringName: return a.id) if d != null else []
+		if (r.hit_kind != &"" and not kinds.has(r.hit_kind)) or (r.weapon != &"" and (d == null or d.id != r.weapon)) or (r.action != &"" and not acts.has(r.action)):
+			odd_rows.append([r.id, r.hit_kind, r.weapon, r.action, acts])
+	_check("rip book: every row names a kind of hit, a weapon and an action that exist", odd_rows.is_empty() and b.rows.size() > 5, odd_rows)
 	# A real dummy (400 health: holds a quarter, at most 40).
 	var f = _spawn_fighter(player.global_position + Vector3(0, 0, -3))
 	await _frames(3)

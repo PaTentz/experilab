@@ -40,3 +40,8 @@ func info(amount: float, from: Vector3, source: String) -> HitInfo:
 	h.lift = lift
 	h.pull = pull
 	return h
+
+
+func _validate_property(property: Dictionary) -> void:
+	if Engine.is_editor_hint() and property["name"] == "tags":
+		TagBook.suggest_hit_tags(property)

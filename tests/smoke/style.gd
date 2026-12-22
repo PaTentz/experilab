@@ -57,6 +57,7 @@ func _style_book_checks(m) -> void:
 	_check("style: the book: ranks D C B A S SS SSS X, each word starts with its letter (the pure violence words), each needs more points and drains faster; every move has an event, words and points; every modifier a word",
 		letters == ["D", "C", "B", "A", "S", "SS", "SSS", "X"] and words_ok and rising and moves_ok and mods_ok and b.ranks[0].words[0] == "DECENT",
 		[letters, words_ok, rising, moves_ok, mods_ok])
+	_style_event_check(b)
 
 
 # In a real fight: hitting a test dummy gives points by damage (no feed line), killing it names
@@ -482,6 +483,31 @@ func _style_new_checks(player, m) -> void:
 	var codex_ok: bool = pages.has("Style book") and pages.has("Style meter") and String(pages.get("Heals", "")).contains("not[/b] come back on its own")
 	m.reset()
 	_style_found_all(m)
+
+
+# Every move in the book answers an event the meter really hears (StyleMoveDef.EVENTS: what the Inspector offers), and
+# every moment a weapon or ability tells (Player.did) is in that list.
+func _style_event_check(b) -> void:
+	var MD = load("res://scripts/style/style_move_def.gd")
+	var odd := []
+	for mv in b.moves:
+		if not MD.EVENTS.has(mv.event) or (mv.detail != "" and not MD.details_of(mv.event).has(mv.detail)):
+			odd.append([mv.id, mv.event, mv.detail])
+	var paths := []
+	_gd_files("res://scripts", paths)
+	var did_re := RegEx.create_from_string("did\\.emit\\(&\"([a-z_]+)\"")
+	var told := {}
+	var unheard: Array = MD.EVENTS.keys()
+	for path in paths:
+		if path.ends_with("style_move_def.gd"):
+			continue
+		var text := FileAccess.get_file_as_string(path)
+		for m in did_re.search_all(text):
+			told[m.get_string(1)] = true
+		unheard = unheard.filter(func(e) -> bool: return not text.contains("\"%s\"" % e))
+	var missing: Array = told.keys().filter(func(e) -> bool: return not MD.EVENTS.has(e))
+	_check("style: every move answers an event the meter hears, and the list of events is whole (nothing told that isn't in it, nothing in it that's never told)",
+		odd.is_empty() and unheard.is_empty() and missing.is_empty() and told.size() > 10, [odd, unheard, missing, told.size()])
 	_check("style book: a first-ever SLINGSHOT says NEW! and pays 20 + 100, the next time 20; it's saved; the Codex's Style book goes from %d / %d found (???) to all found with its name; every move and modifier has a hint; Style pages are in the Codex and Heals says health doesn't come back on its own" % [total - 1, total],
 		counted_before and is_equal_approx(first, 20.0 + m.new_bonus) and tagged and is_equal_approx(second, 20.0) and saved and counted_after and hints and codex_ok,
 		[counted_before, first, tagged, second, saved, counted_after, hints, codex_ok])

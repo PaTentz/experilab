@@ -1,3 +1,4 @@
+@tool
 class_name RipDef
 extends Resource
 ## One way to tear health out of an enemy (docs/rip_it_out.md): which hit it is, how much health
@@ -6,8 +7,8 @@ extends Resource
 
 ## Its name in the book (and in the recordings).
 @export var id := &""
-## The way the hit lands: "punch" (your bare fist), "hook" (a hook punch). Empty: any (match by the
-## tag below: a body slam lands as a "hit" tagged "slam"), or use the weapon fields below.
+## The way the hit lands: "punch" (your bare fist), "hook" (a hook punch), "slam" (your body slam). Empty: any (match by
+## the tag below, or use the weapon fields below).
 @export var hit_kind := &""
 ## The weapon it's for (its WeaponDef id: "plasma_whip", "chainsaw", "hammer"). Empty: any.
 @export var weapon := &""
@@ -40,3 +41,24 @@ func matches(kind: StringName, weapon_id: StringName, action_id: StringName, tag
 	if weapon_id != &"" or (hit_kind == &"" and tag == ""):
 		return false
 	return hit_kind == &"" or kind == hit_kind
+
+
+func _validate_property(property: Dictionary) -> void:
+	if not Engine.is_editor_hint():
+		return
+	match String(property["name"]):
+		"hit_kind":
+			TagBook.suggest(property, PackedStringArray(HitKinds.all().map(func(k: HitKind) -> String: return String(k.id))))
+		"weapon":
+			TagBook.suggest(property, weapon_ids())
+		"tag":
+			TagBook.suggest_hit_tags(property)
+
+
+## The weapons there are, by their files' names (their id and "_def.tres"): without loading a single one.
+static func weapon_ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for f: String in ResourceLoader.list_directory("res://resources/weapons"):
+		if f.ends_with("_def.tres"):
+			out.append(f.trim_suffix("_def.tres"))
+	return out

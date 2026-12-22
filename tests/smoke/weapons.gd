@@ -151,6 +151,7 @@ func _weapon_list_checks(player) -> void:
 		unknown.append(["Posture", TB.unknown_hit(posture_keys)])
 	_check("tags: every tag in every file is in the one known list (resources/tags.tres), each with its meaning in plain words",
 		unknown.is_empty() and files.size() > 100 and TB.get_book().hit_tags.size() > 5, [unknown, files.size()])
+	_code_tag_check(TB)
 	# Number keys follow the roster's key order (1 sword, 2 pistol, 3 rifle, 4 shotgun, 5 sniper, 6 the rail in the
 	# freezer, 7 fire bow, 8 bomb launcher, 9 hammer; past 9 no key: the whip, chainsaw, boomerang): each one you carry; the rail is off by default, so 6
 	# picks nothing.
@@ -2108,3 +2109,35 @@ func _data_files(dir: String) -> Array:
 	for sub in DirAccess.get_directories_at(dir):
 		out.append_array(_data_files(dir.path_join(sub)))
 	return out
+
+
+## The tag words typed in code are known ones too (a typo there would quietly switch a rule off), and the book's words for
+## code only (TagBook.code_tags) are all really used, and aren't words a file may use.
+func _code_tag_check(TB) -> void:
+	var book = TB.get_book()
+	var paths := []
+	_gd_files("res://scripts", paths)
+	var word_re := RegEx.create_from_string("\\.tag\\(\"([^\"]+)\"\\)|\\bhit\\.has\\(\"([^\"]+)\"\\)|\\btags\\.(?:has|append)\\(\"([^\"]+)\"\\)|\\.source = &\"([^\"]+)\"|HitInfo\\.make\\([^\\n]*PackedStringArray\\(\\[\"([^\"]+)\"")
+	var odd := []
+	var seen := 0
+	var unused: Array = book.code_tags.keys()
+	for path in paths:
+		var text := FileAccess.get_file_as_string(path)
+		for m in word_re.search_all(text):
+			var w := "".join(m.strings.slice(1))
+			seen += 1
+			if not (book.hit_tags.has(w) or book.weapon_tags.has(w) or book.code_tags.has(w)):
+				odd.append([path.get_file(), w])
+		unused = unused.filter(func(w) -> bool: return not text.contains("\"%s\"" % w))
+	var both: Array = book.code_tags.keys().filter(func(w) -> bool: return book.hit_tags.has(w))
+	_check("tags: every tag word typed in code is known too; the book's code-only words are all in use, and no file may use them",
+		odd.is_empty() and unused.is_empty() and both.is_empty() and seen > 20, [odd, unused, both, seen])
+	# What the Inspector offers (TagBook.suggest): the known words, for one word or a list of them.
+	var one := {"name": "tag", "type": TYPE_STRING, "hint": 0, "hint_string": ""}
+	var many := {"name": "tags", "type": TYPE_PACKED_STRING_ARRAY, "hint": 0, "hint_string": ""}
+	TB.suggest_hit_tags(one)
+	TB.suggest_hit_tags(many)
+	var words := ",".join(PackedStringArray(book.hit_tags.keys()))
+	_check("tags: where a file wants a tag, the Inspector offers the known ones",
+		one["hint"] == PROPERTY_HINT_ENUM_SUGGESTION and one["hint_string"] == words
+		and many["hint"] == PROPERTY_HINT_TYPE_STRING and many["hint_string"] == "%d/%d:%s" % [TYPE_STRING, PROPERTY_HINT_ENUM_SUGGESTION, words], [one, many])
