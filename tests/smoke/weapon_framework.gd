@@ -1430,6 +1430,32 @@ func _launcher_checks(player) -> void:
 	await _frames(3)
 	for k in shots.call():
 		k.queue_free()
+	# A full draw comes down where the ring stood; up against a wall, the ring is on this side of it.
+	await _frames(2)
+	gun.refill_magazines()
+	gun._cooldown = 0.0
+	gun.trigger_held = true
+	await _frames(int(gun.stats.charge_time * 60.0) + 6)
+	var ring_at: Vector3 = lm.landing
+	gun.trigger_held = false
+	await _frames(1)
+	var arrows: Array = shots.call()
+	var arrow_at := Vector3.INF
+	for i in 240:
+		if arrows.size() != 1 or not is_instance_valid(arrows[0]) or arrows[0].is_queued_for_deletion():
+			break
+		arrow_at = arrows[0].global_position
+		await physics_frame
+	for k in shots.call():
+		k.queue_free()
+	var near_wall := _test_box(player.camera.global_position + Vector3(0, 0, -0.7), Vector3(6, 6, 0.4))   # (its face is 0.5 m from your eyes, an arrow starts 0.6 m ahead)
+	await _frames(3)
+	var on_wall: bool = lm.shown and absf(lm.landing.z - (player.camera.global_position.z - 0.5)) < 0.05
+	var wall_at: Vector3 = lm.landing
+	near_wall.queue_free()
+	await _frames(2)
+	_check("landing ring: a full draw's arrow comes down in it; right up against a wall it's on the wall, not behind it",
+		ring_at.z < at.z - 10.0 and arrow_at.distance_to(ring_at) < 2.0 and on_wall, [ring_at, arrow_at, on_wall, wall_at, player.camera.global_position])
 	await _hold_weapon(player, W.slot_of(&"rifle"))
 	await _frames(2)
 	_check("landing ring: where the arc lands, on the floor ahead; a tap's lands nearer than a full draw's; none for a gun whose shot doesn't drop",
