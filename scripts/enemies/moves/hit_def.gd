@@ -1,3 +1,4 @@
+@tool
 class_name HitDef
 extends HitPayload
 ## One hit of a fighter's move (docs/boss_kit.md, 4): which of its hit shapes deals it, and

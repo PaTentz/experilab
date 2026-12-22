@@ -150,6 +150,9 @@ func _validate_property(p: Dictionary) -> void:
 	var hide := false
 	var lk := shown_look()
 	match p["name"]:
+		"tags":
+			if Engine.is_editor_hint():
+				TagBook.suggest_hit_tags(p)
 		"size":
 			hide = lk.uses_radius() or lk.fixed_size() or harm == Harm.BEAM
 		"radius":

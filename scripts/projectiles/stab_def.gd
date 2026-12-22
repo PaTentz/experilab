@@ -1,3 +1,4 @@
+@tool
 class_name StabDef
 extends HitPayload
 ## Blades (or anything) that come up out of the floor in a line across where you'll be (docs/boss_kit.md, 5j): the floor burns in the

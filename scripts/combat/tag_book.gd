@@ -3,7 +3,8 @@ class_name TagBook
 extends Resource
 ## The one list of known tags (resources/tags.tres): every word that says what a hit or a weapon IS, with what it means.
 ## A word that isn't in here is a typo ("lancher") that would quietly match nothing: the Inspector offers these words
-## where a file wants a tag, and the tests fail on any other. Add a tag here first, then use it.
+## wherever a hit, a weapon, a weapon effect, a reaction, a hazard or a body part wants one, and the tests fail on any
+## other. Add a tag here first, then use it.
 
 const PATH := "res://resources/tags.tres"
 
@@ -36,20 +37,31 @@ static func unknown_weapon(tags: PackedStringArray) -> PackedStringArray:
 	return _not_in(tags, get_book().weapon_tags)
 
 
-## In the Inspector this setting offers the known hit tags (a @tool script's _validate_property calls it).
+## In the Inspector this setting offers the known hit tags (called from _validate_property; the script must be a @tool).
 static func suggest_hit_tags(property: Dictionary) -> void:
 	suggest(property, PackedStringArray(get_book().hit_tags.keys()))
 
 
-## In the Inspector this setting (a word, or a list of words) offers these to pick from; any other word can still be typed.
+## The same for the known weapon tags.
+static func suggest_weapon_tags(property: Dictionary) -> void:
+	suggest(property, PackedStringArray(get_book().weapon_tags.keys()))
+
+
+## In the Inspector this setting (a word, a list of words, or a number for each word) offers these to pick from; any
+## other word can still be typed.
 static func suggest(property: Dictionary, words: PackedStringArray) -> void:
 	var list := ",".join(words)
-	if property["type"] == TYPE_PACKED_STRING_ARRAY:
-		property["hint"] = PROPERTY_HINT_TYPE_STRING
-		property["hint_string"] = "%d/%d:%s" % [TYPE_STRING, PROPERTY_HINT_ENUM_SUGGESTION, list]
-	else:
-		property["hint"] = PROPERTY_HINT_ENUM_SUGGESTION
-		property["hint_string"] = list
+	var word := "%d/%d:%s" % [TYPE_STRING, PROPERTY_HINT_ENUM_SUGGESTION, list]
+	match int(property["type"]):
+		TYPE_PACKED_STRING_ARRAY:
+			property["hint"] = PROPERTY_HINT_TYPE_STRING
+			property["hint_string"] = word
+		TYPE_DICTIONARY:
+			property["hint"] = PROPERTY_HINT_TYPE_STRING
+			property["hint_string"] = "%s;%d:" % [word, TYPE_FLOAT]
+		_:
+			property["hint"] = PROPERTY_HINT_ENUM_SUGGESTION
+			property["hint_string"] = list
 
 
 static func _not_in(tags: PackedStringArray, known: Dictionary[String, String]) -> PackedStringArray:

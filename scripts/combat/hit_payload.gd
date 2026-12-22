@@ -1,10 +1,10 @@
 @tool
 class_name HitPayload
 extends Resource
-## What a hit does when it lands, in ONE file shape for everyone (docs/hits.md): an enemy's
-## swing (HitDef), a projectile, yours or theirs (ShotDef), and next your weapons' actions,
-## items and moves (weapons_plan 14f A). Whatever reads hits reads these words and numbers,
-## never the name of what dealt it, so a new weapon or enemy works with everything there is.
+## What a hit does when it lands, in ONE file shape for everyone (docs/hits.md): a swing, an
+## enemy's or a swung weapon's (HitDef), a projectile, yours or theirs (ShotDef), blades out of
+## the floor (StabDef). Whatever reads hits reads these words and numbers, never the name of
+## what dealt it, so a new weapon or enemy works with everything there is.
 
 ## Health it takes. (An enemy's: times the Lab's enemy_damage.) For a sense of scale on you: a
 ## light hit 8-12% of your health, a medium one 20-30%, a heavy one 40-60%.

@@ -2135,9 +2135,27 @@ func _code_tag_check(TB) -> void:
 	# What the Inspector offers (TagBook.suggest): the known words, for one word or a list of them.
 	var one := {"name": "tag", "type": TYPE_STRING, "hint": 0, "hint_string": ""}
 	var many := {"name": "tags", "type": TYPE_PACKED_STRING_ARRAY, "hint": 0, "hint_string": ""}
+	var each := {"name": "tag_mults", "type": TYPE_DICTIONARY, "hint": 0, "hint_string": ""}
 	TB.suggest_hit_tags(one)
 	TB.suggest_hit_tags(many)
+	TB.suggest_hit_tags(each)
 	var words := ",".join(PackedStringArray(book.hit_tags.keys()))
+	var word := "%d/%d:%s" % [TYPE_STRING, PROPERTY_HINT_ENUM_SUGGESTION, words]
+	# ...and the scripts that have such a setting ask for them (only a @tool can, and a script doesn't get that from the one it extends).
+	var tag_export := RegEx.create_from_string("(?m)^@export var (tags|hit_tags|break_tags|add_tags|tag_mults)\\b")
+	var asks := []
+	var blind := []
+	for path in paths:
+		if path.get_file() in ["tag_book.gd", "arena_piece.gd", "posture.gd"]:   # (the book itself; these two don't)
+			continue
+		var text := FileAccess.get_file_as_string(path)
+		var own := tag_export.search(text) != null
+		if own or text.contains("\nextends HitPayload"):
+			asks.append(path.get_file())
+			if not text.begins_with("@tool") or (own and not text.contains("TagBook.suggest")):
+				blind.append(path.get_file())
 	_check("tags: where a file wants a tag, the Inspector offers the known ones",
 		one["hint"] == PROPERTY_HINT_ENUM_SUGGESTION and one["hint_string"] == words
-		and many["hint"] == PROPERTY_HINT_TYPE_STRING and many["hint_string"] == "%d/%d:%s" % [TYPE_STRING, PROPERTY_HINT_ENUM_SUGGESTION, words], [one, many])
+		and many["hint"] == PROPERTY_HINT_TYPE_STRING and many["hint_string"] == word
+		and each["hint"] == PROPERTY_HINT_TYPE_STRING and each["hint_string"] == "%s;%d:" % [word, TYPE_FLOAT]
+		and blind.is_empty() and asks.size() > 8, [one, many, each, blind, asks])

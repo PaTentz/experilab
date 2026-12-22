@@ -1,3 +1,4 @@
+@tool
 class_name WeaponDef
 extends Resource
 ## One weapon you can carry (one .tres in res://resources/weapons/, Inspector-editable). Says
@@ -235,3 +236,13 @@ func make_friend_model(fallback: PackedScene = null) -> WeaponModel:
 	m.held_in_hand()   # (its "Hold" turns it in their hand, round the grip, as it turns in yours)
 	m.stats = stats
 	return m
+
+
+func _validate_property(property: Dictionary) -> void:
+	if not Engine.is_editor_hint():
+		return
+	match String(property["name"]):
+		"tags":
+			TagBook.suggest_weapon_tags(property)
+		"hit_tags":
+			TagBook.suggest_hit_tags(property)
