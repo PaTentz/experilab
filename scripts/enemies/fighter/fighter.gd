@@ -958,6 +958,12 @@ func strike_off(shape: StringName) -> void:
 	_live.erase(shape)
 
 
+## This shape, still on, starts another swing (Doorway's arm): a blow of its own, that hits, is guarded and glints like the first.
+func strike_again(shape: StringName) -> void:
+	_landed.erase(shape)
+	parry_window.begin_again()
+
+
 ## It moves with the swing: `forward` metres per second ahead (negative: back) and `side`
 ## to its right (negative: left), until stop().
 func step(forward: float, side := 0.0) -> void:
@@ -1124,7 +1130,12 @@ func takes(id: StringName, more := 1.0) -> float:
 
 ## Seconds until the blow of the move it's doing falls (below 0: it fell that long ago).
 func time_to_blow() -> float:
-	return seconds_of(move, _anim.current_animation_position, timeline(move.id).acts_at) / maxf(_tempo, 0.05)
+	return time_to(timeline(move.id).acts_at)
+
+
+## Seconds until the move it's doing gets to `at` in its animation (below 0: it was there that long ago).
+func time_to(at: float) -> float:
+	return seconds_of(move, _anim.current_animation_position, at) / maxf(_tempo, 0.05)
 
 
 ## The same, never below 0; 0 when it isn't doing a move.

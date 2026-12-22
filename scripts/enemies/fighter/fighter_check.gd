@@ -8,7 +8,7 @@ extends RefCounted
 ## called. tests/editor_enemies.gd tries it there.
 
 ## The parts a Fighter finds by their names: the name, and the type it has to be.
-const PARTS := {"Moves": "AnimationPlayer", "Mover": "Mover", "Posture": "Posture", "Reflexes": "Reflexes", "Feel": "FighterFeel", "Tether": "Tether", "Gaze": "Gaze"}
+const PARTS := {"Moves": "AnimationPlayer", "Mover": "Mover", "Posture": "Posture", "Reflexes": "Reflexes", "Feel": "FighterFeel", "Tether": "Tether", "Gaze": "Gaze", "Doorway": "Doorway"}
 
 static var _told := {}   # the scenes it has told about already
 

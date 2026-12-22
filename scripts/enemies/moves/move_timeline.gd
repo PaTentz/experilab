@@ -11,8 +11,10 @@ const BLOWS: Array[StringName] = [&"strike_on", &"shoot", &"stab", &"leap_at_you
 
 var winds_until := 0.0   ## its wind-up is over: it steps into its blow, leaps, strikes or shoots. 0 = it has no blow
 var acts_at := 0.0       ## its blow falls: it lands from its leap at you, it's in its swing, it shoots
+var reaches_at := 0.0    ## when that can first be on you: the same, but as it strikes if a leap brought it right to you before that
 var leap_time := 0.0     ## how long that leap at you takes. 0 = its blow doesn't come out of one
-var runs_at := 0.0       ## how fast it steps at you for CHARGE_FROM or longer, m/s. 0 = it doesn't
+var runs_at := 0.0       ## how fast it steps at you for CHARGE_FROM or longer, m/s. 0 = it doesn't...
+var runs_from := 0.0     ## ...and from when
 var stops_at := 0.0      ## nothing followed it: from here on it only gets back from it
 var ends_at := 0.0       ## the animation's end
 var calls: Array[StringName] = []   ## everything it calls, each once
@@ -65,6 +67,7 @@ func _read_blow(all: Array[Call]) -> void:
 				lands = c.at + time
 	acts_at = lands if lands > on else on + minf((off - on) * 0.5, 0.15)
 	leap_time = time if lands > on else 0.0
+	reaches_at = on if time > 0.0 and lands <= on else acts_at
 
 
 # How fast its last long run is. (A step that stops sooner is only a step into the swing.)
@@ -78,6 +81,7 @@ func _read_run(all: Array[Call]) -> void:
 		if c.what == &"step":
 			since = c.at
 			runs_at = c.number
+			runs_from = c.at
 		elif c.what == &"stop" and c.at - since < CHARGE_FROM:
 			runs_at = 0.0
 
