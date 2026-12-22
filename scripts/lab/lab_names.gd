@@ -723,6 +723,7 @@ const NAMES := {
 		"slam_enabled": "Slam",
 		"slam_keep_horizontal": "Sideways Speed Kept",
 		"slam_radius": "Slam Radius",
+		"slam_slide_normal": "Slam Into Normal Slide",
 		"slam_slide_ratio": "Slam To Slide Speed",
 		"slam_slide_max": "Max Slide Speed",
 	},

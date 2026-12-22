@@ -1,8 +1,8 @@
 class_name Slam
 extends Ability
 ## The ground slam: the slide key in mid-air drives you straight down; landing hits everything
-## around you (more the faster you came down). Hold slide as you land and the fall becomes a
-## fast slide. Off the grapple rope it keeps at least half the swing and dives harder.
+## around you (more the faster you came down). Hold slide and a way to go as you land
+## and you're in a slide at once. Off the grapple rope it keeps at least half the swing and dives harder.
 
 @export_group("Slam")
 @export var slam_enabled := true          ## press the slide key in mid-air to slam down
@@ -12,7 +12,8 @@ extends Ability
 @export var slam_radius := 5.0   ## the slam hits everything within this many metres of where you land
 @export var slam_color := Color(1.0, 0.55, 0.18)   ## the colour the cracks glow in where you land a slam (and of the ring, with Slam ring > Ring Opacity above 0)
 @export var slam_damage := 1.75   ## how much damage the slam does
-@export var slam_slide_ratio := 0.45     ## holding slide as you land turns this much of your fall speed into slide speed
+@export var slam_slide_normal := true    ## slam with the slide key held and a way to go (WASD): the moment you land you're in a normal slide, as fast as one you start running, however fast you came down (faster only if you kept more sideways speed). Off: your fall speed becomes slide speed (Slam To Slide Speed)
+@export var slam_slide_ratio := 0.45     ## holding slide and a way to go (WASD) as you land turns this much of your fall speed into slide speed
 @export var slam_slide_max := 24.0   ## the fastest a slam can launch you into a slide, in m/s
 
 var last_slam_frame := -1   ## physics frame of the last slam landing (enemies tell a slam from a shot)
@@ -108,16 +109,14 @@ func landed(fall_speed: float) -> void:
 			var result := Combat.strike_bare(t, &"slam", dmg, Combat.closest_point(t, at), 1, blow)   # (the weapon in your hands adds its slam effects)
 			if result.damage > 0.0:
 				player.hit_confirmed.emit(result)
-	if Input.is_action_pressed("slide"):
-		var dir := Vector3(player.velocity.x, 0.0, player.velocity.z)
-		var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		if input != Vector2.ZERO:
-			dir = player.global_basis * Vector3(input.x, 0.0, input.y)
-		elif dir.length_squared() < 1.0:
-			dir = -player.global_basis.z
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if Input.is_action_pressed("slide") and input != Vector2.ZERO:   # (no way pressed: you only land)
+		var dir := player.global_basis * Vector3(input.x, 0.0, input.y)
 		dir.y = 0.0
-		var carry := minf(maxf(dir.length(), fall_speed * slam_slide_ratio), slam_slide_max)
-		dir = dir.normalized() * carry
+		if slam_slide_normal:
+			dir = player.slide.start_from_slam(dir.normalized(), Vector2(player.velocity.x, player.velocity.z).length())
+		else:
+			dir = dir.normalized() * minf(maxf(dir.length(), fall_speed * slam_slide_ratio), slam_slide_max)
 		player.velocity.x = dir.x
 		player.velocity.z = dir.z
 	player.slammed.emit(fall_speed)
@@ -137,6 +136,10 @@ func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
 		Fx.shockwave((args[0] as Vector3) + Vector3.UP * 0.05, clampf(float(args[1]), 0.5, 20.0), slam_color, Fx.slam_ring)
 		Fx.break_floor(args[0], clampf(float(args[1]), 0.5, 20.0), slam_color, Fx.slam_floor.share(Fx.slam_floor.full_fall * 0.4), Fx.slam_floor, Fx.slam_pieces)   # (how high they fell from isn't sent)
 		Sfx.play("slam", args[0])
+
+
+func lab_needs() -> Dictionary:
+	return {"slam_slide_normal": {slam_enabled = [true]}, "slam_slide_ratio": {slam_enabled = [true], slam_slide_normal = [false]}, "slam_slide_max": {slam_enabled = [true], slam_slide_normal = [false]}}
 
 
 ## The Lab's line over the slam's knobs.

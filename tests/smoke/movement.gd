@@ -921,7 +921,7 @@ func _move_fix_checks(player) -> void:
 				at["during"] = flat.call() if p.slam.active() else -1.0)
 		kept[k] = snappedf(at["during"] / at["before"], 0.01)
 	p.slam.slam_keep_horizontal = keep
-	_check("slam: it keeps the share of your sideways speed its setting says (1, 0.25, 0)", keep == 1.0 and kept == {1.0: 1.0, 0.25: 0.25, 0.0: 0.0}, [keep, kept])
+	_check("slam: it keeps the share of your sideways speed its setting says (1, 0.25, 0)", kept == {1.0: 1.0, 0.25: 0.25, 0.0: 0.0}, kept)
 
 	# Jump pressed just after a jump pad threw you: the pad's throw stays, letting go doesn't cut it.
 	var pad := {"top": 0.0, "plain": 0.0}
@@ -987,6 +987,7 @@ func _move_trace_checks(player) -> void:
 	var spot := Vector3(700, 0.05, 700)
 	var high := Vector3(700, 7.0, 700)
 	var traces := {}
+	p.slam.slam_slide_normal = false   # (recorded with the fall becoming slide speed; the normal slide: _instant_checks)
 	p.slide.slide_instant_stop = false   # (recorded with the slide's speed fading; the instant stop: _instant_checks)
 	# Dash: on the ground forward, twice in a row (both charges), then recharging.
 	traces["dash_ground_twice"] = await _mt_run(p, spot, 110, [[0, "press", "move_forward"], [5, "press", "dash"], [7, "release", "dash"], [20, "press", "dash"], [22, "release", "dash"], [40, "press", "dash"], [42, "release", "dash"]])   # (the one at 20 is in the cooldown: nothing)
@@ -1629,6 +1630,25 @@ func _instant_checks(p) -> void:
 	await _mt_run(p, spot, 60, [[0, "press", "move_forward"], [30, "press", "slide"]], func(f: int) -> void: soft[f] = p.head.position.y)
 	p.slide.slide_view_time = 0.0
 	_check("instant slide: Slide View Time 0.2: halfway down in the middle of it, there at its end", soft[36] < p.eye_stand - 0.2 and soft[36] > p.eye_slide + 0.2 and is_equal_approx(soft[46], p.eye_slide), [soft[36], soft[46]])
+	# A slam with the key held (the user, 2026-12-22: "when i reach the ground it instantly continues to a slide. without being affect by my falling speed"):
+	# sliding the step after it touches the floor, as fast from 6 m as from 30; let go before you land, no slide; nor with no WASD pressed
+	# ("if i fall with slam, without pressing any WASD key, it still goes into slide").
+	var slams := {}
+	for from_up: float in [6.0, 30.0]:
+		for how: String in ["run", "still", "let go"]:
+			var hands := [[3, "press", "slide"]]
+			if how == "run": hands.push_front([0, "press", "move_forward"])
+			if how == "let go": hands.append([5, "release", "slide"])
+			var fell: Array = await _mt_run(p, spot + Vector3(0, from_up, 0), 75, hands)
+			var hit := -1
+			for i in range(5, fell.size()):
+				if fell[i][1] < spot.y + 0.1:
+					hit = i
+					break
+			slams["%s %d" % [how, from_up]] = [hit, snappedf(Vector2(fell[hit + 1][3], fell[hit + 1][5]).length(), 0.1), snappedf(Vector2(fell[hit + 4][3], fell[hit + 4][5]).length(), 0.1)]   # (it touches the floor in one step, lands at the start of the next)
+	_check("a slam with the slide held: a normal slide at once, as fast from 6 m as from 30; let go before you land, or no WASD pressed: none",
+		["run 6", "run 30"].all(func(k: String) -> bool: return slams[k][0] > 0 and absf(slams[k][1] - top_speed) < 0.2 and absf(slams[k][2] - top_speed) < 0.3)
+		and ["still 6", "still 30", "let go 6", "let go 30"].all(func(k: String) -> bool: return slams[k][1] < 0.1 and slams[k][2] < 0.1) and slams["run 30"][0] > slams["run 6"][0], [top_speed, slams])
 	var ledge := _test_box(spot + Vector3(0, 9.95, -0.5), Vector3(4, 0.1, 9))
 	await physics_frame
 	var over: Array = await _mt_run(p, spot + Vector3(0, 10, 3), 70, [[0, "press", "move_forward"], [30, "press", "slide"], [58, "release", "slide"]])

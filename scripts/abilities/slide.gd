@@ -121,6 +121,16 @@ func start_slide(hvel: Vector3) -> Vector3:
 	return hvel
 
 
+## A slam landed with the key held: sliding `way` from this step on, as fast as a slide from running, or as you were going sideways if that's more.
+func start_from_slam(way: Vector3, sideways: float) -> Vector3:
+	_boost_cd = 0.0
+	crouching = false
+	var run := player.max_ground_speed()
+	var speed := maxf(start_slide(way * run).length(), sideways)
+	_boost_left = clampf(run + slide_boost - speed, 0.0, _boost_left)
+	return way * speed
+
+
 ## End a slide (released, too slow, launched, hooked): you stay low as crouched and
 ## stand up when Ctrl/C is up and there's room (never with the short collider stuck on).
 func end_slide() -> void:
