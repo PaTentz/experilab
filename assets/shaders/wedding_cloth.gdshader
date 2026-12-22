@@ -3,6 +3,7 @@ shader_type spatial;
 // them and lies on the floor. Baked in: UV = metres on the cloth; colour r = how near its torn end, g = light that reaches it,
 // b = how far it hangs (0 = sewn on, 1 = its end), a = how thickly it's embroidered.
 render_mode cull_disabled, specular_schlick_ggx;
+#include "res://assets/shaders/noise2.gdshaderinc"
 
 uniform vec4 colour : source_color = vec4(0.52, 0.47, 0.38, 1.0);
 uniform vec4 colour_b : source_color = vec4(0.17, 0.12, 0.085, 1.0);   // rot, old stains
@@ -19,9 +20,6 @@ instance uniform float ground = -1000.0;       // the floor, in its own space
 instance uniform vec4 glow : source_color = vec4(0.0);   // what it glows in now (red: only dodge, light blue: open), alpha = how much
 
 varying vec3 at;
-
-float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 
 void vertex() {
 	at = VERTEX;
@@ -40,9 +38,9 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = UV + 17.0;
-	float strips = abs(n2(vec2(uv.x * 7.0, uv.y * 0.9)) * 2.0 - 1.0) * 0.60 + n2(vec2(uv.x * 26.0, uv.y * 2.5 + 9.0)) * 0.28 + n2(uv * vec2(90.0, 50.0)) * 0.12;
+	float strips = abs(noise(vec2(uv.x * 7.0, uv.y * 0.9)) * 2.0 - 1.0) * 0.60 + noise(vec2(uv.x * 26.0, uv.y * 2.5 + 9.0)) * 0.28 + noise(uv * vec2(90.0, 50.0)) * 0.12;
 	float end = COLOR.r * 1.22 - strips * smoothstep(0.0, 0.55, COLOR.r) * 0.95 * (0.5 + torn);
-	float hole_ = smoothstep(0.80 - 0.10 * torn, 0.83 - 0.10 * torn, n2(uv * vec2(6.0, 3.6) + 4.0) + 0.12 * (n2(uv * 24.0) - 0.5)) * smoothstep(0.10, 0.45, COLOR.r + COLOR.b * 0.5);
+	float hole_ = smoothstep(0.80 - 0.10 * torn, 0.83 - 0.10 * torn, noise(uv * vec2(6.0, 3.6) + 4.0) + 0.12 * (noise(uv * 24.0) - 0.5)) * smoothstep(0.10, 0.45, COLOR.r + COLOR.b * 0.5);
 	if (end > 0.50 || hole_ > 0.5) {
 		discard;
 	}
@@ -63,13 +61,13 @@ void fragment() {
 		vec2 fq = uv * flowers;
 		fq.x += 0.5 * mod(floor(fq.y), 2.0);
 		vec2 fi = floor(fq), fp = fract(fq) - 0.5;
-		fp = (fp + (vec2(h(fi + 3.0), h(fi + 5.0)) - 0.5) * 0.42) * (0.95 + 1.1 * h(fi + 9.0));   // (none of them the same size, nor in line)
-		float turn = h(fi) * 6.28, ang = atan(fp.y, fp.x) + turn, r = length(fp);
+		fp = (fp + (vec2(hash(fi + 3.0), hash(fi + 5.0)) - 0.5) * 0.42) * (0.95 + 1.1 * hash(fi + 9.0));   // (none of them the same size, nor in line)
+		float turn = hash(fi) * 6.28, ang = atan(fp.y, fp.x) + turn, r = length(fp);
 		float petals = 0.29 + 0.07 * cos(ang * 5.0) + 0.045 * cos(ang * 10.0 + 0.8);
 		float vine = abs(fp.x + 0.16 * sin(fp.y * 6.28 + turn));
 		float flower = smoothstep(0.02, -0.02, r - petals), rim_ = smoothstep(0.045, 0.0, abs(r - petals)), heart = smoothstep(0.09, 0.05, r);
 		float worked = max(max(flower * (1.0 - 0.55 * smoothstep(0.10, 0.22, r) * (1.0 - rim_)), rim_), smoothstep(0.035, 0.012, vine));
-		worked = max(worked, heart) * step(0.25, h(fi + 7.0) + COLOR.a) * step(0.02, COLOR.a);   // (none where alpha is 0: over her eyes)
+		worked = max(worked, heart) * step(0.25, hash(fi + 7.0) + COLOR.a) * step(0.02, COLOR.a);   // (none where alpha is 0: over her eyes)
 		thick = max(thread * 0.9, worked);
 		thick = max(thick, smoothstep(0.35, 0.95, COLOR.a));
 		if (thick < 0.45 && glow.a < 0.5) {   // (lit up in one colour its net would only flicker: solid then)
@@ -78,7 +76,7 @@ void fragment() {
 		high = worked * 0.7 + thread * 0.3;
 		through = far * (1.0 - clamp(max(worked, smoothstep(0.35, 0.95, COLOR.a)), 0.0, 1.0));   // (too far to see its holes: it's darker instead)
 	}
-	float big = n2(uv * 2.3), mid = n2(uv * 9.0 + 3.0), fine = n2(uv * 60.0);
+	float big = noise(uv * 2.3), mid = noise(uv * 9.0 + 3.0), fine = noise(uv * 60.0);
 	vec3 c = mix(colour.rgb, colour_b.rgb, clamp(smoothstep(0.40, 0.80, big * 0.55 + mid * 0.45) * 0.85 + COLOR.b * COLOR.b * 0.55, 0.0, 1.0));
 	c = mix(c, end_colour.rgb, fray * 0.85) * (0.75 + 0.35 * fine) * (0.66 + 0.55 * high) * (1.0 - 0.5 * through);
 	float light = mix(1.0, clamp(COLOR.g, 0.0, 1.0), FRONT_FACING ? 1.0 : 0.6);

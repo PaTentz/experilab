@@ -3,6 +3,7 @@ shader_type spatial;
 // material of its own with its own numbers. Baked into the mesh (colour): red = how open it is (0 = deep in
 // a corner), green = how worn (1 = the edge of something), blue = how much is around it.
 // World-aligned: pieces and patches meet without a seam.
+#include "res://assets/shaders/triplanar.gdshaderinc"
 
 uniform sampler2D stone : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D stone_normal : repeat_enable, filter_linear_mipmap_anisotropic, hint_normal;
@@ -60,10 +61,6 @@ void vertex() {
 		way = NORMAL;
 	}
 	at.y -= slid;
-}
-
-vec4 tri(sampler2D t, vec3 p, vec3 w) {
-	return texture(t, p.zy) * w.x + texture(t, p.xz) * w.y + texture(t, p.xy) * w.z;
 }
 
 void fragment() {

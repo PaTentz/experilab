@@ -1,6 +1,7 @@
 shader_type spatial;
 // Iron, brass, leather, bone that was used for years: what weapons and the things in dark places are made of.
 // It stays on the thing as it moves (its own space, not the world's). Vertex colour: red = how worn (its edges), green = light that reaches it.
+#include "res://assets/shaders/triplanar.gdshaderinc"
 
 uniform sampler2D stone : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D stone_normal : repeat_enable, filter_linear_mipmap_anisotropic, hint_normal;
@@ -28,10 +29,6 @@ void vertex() {
 	Z_CLIP_SCALE = in_front;
 	at = VERTEX;
 	way = NORMAL;
-}
-
-vec4 tri(sampler2D t, vec3 p, vec3 w) {
-	return texture(t, p.zy) * w.x + texture(t, p.xz) * w.y + texture(t, p.xy) * w.z;
 }
 
 void fragment() {

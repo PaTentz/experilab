@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://assets/shaders/triplanar.gdshaderinc"
 // Old black leather outside, dark red inside; in rags where red (vertex) says its end is near. blue = red on both sides.
 uniform sampler2D stone : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D stone_normal : repeat_enable, filter_linear_mipmap_anisotropic, hint_normal;
@@ -12,7 +13,6 @@ varying vec3 at;
 varying vec3 way;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-vec4 tri(sampler2D t, vec3 p, vec3 w) { return texture(t, p.zy) * w.x + texture(t, p.xz) * w.y + texture(t, p.xy) * w.z; }
 // In your own view (BodyLegs) it moves; left alone it hangs as it was made. All in his own space, metres, standing.
 instance uniform vec3 blow = vec3(0.0);   // the wind on it, as you go: how far it's pushed at its ends (1 = as much as it hangs)
 instance uniform vec3 leg = vec3(0.0, -1.0, 0.0);   // the way the thigh under it goes (a front flap lies on it)

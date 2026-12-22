@@ -1,6 +1,7 @@
 shader_type spatial;
 // Eyeballs that look at something (the Witness). Each is a true ball, so which way a point faces says where on
 // the eye it is. Baked in: colour = the way its socket faces, alpha = its own number; UV.x = how big it is.
+#include "res://assets/shaders/noise3.gdshaderinc"
 
 uniform vec4 white : source_color = vec4(0.62, 0.56, 0.44, 1.0);
 uniform vec4 vein : source_color = vec4(0.30, 0.05, 0.03, 1.0);
@@ -27,12 +28,6 @@ varying vec3 long_way;
 varying float own;
 
 float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
-float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-float noise3(vec3 p) {
-	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
 
 void vertex() {
 	ball_way = NORMAL;

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
+#include "res://assets/shaders/noise1.gdshaderinc"
 // The hole a boss cuts in the wall to come in (WayIn): two cuts, one for each side, drawn from the top down, the light of what's behind in
 // them; then it's open, the wall's thickness in it, and that light. In metres, from the middle of its foot.
 
@@ -15,13 +16,6 @@ instance uniform float light = 0.0;
 
 varying vec3 at;
 varying vec3 eye;
-
-float rand(float x) { return fract(sin(x * 127.1) * 43758.5453); }
-float noise1(float x) {
-	float i = floor(x);
-	float f = fract(x);
-	return mix(rand(i), rand(i + 1.0), f * f * (3.0 - 2.0 * f));
-}
 
 // How far inside the hole this is, metres (below 0: outside). x: from its left side, y: from its right one.
 vec2 sides(vec2 p) {

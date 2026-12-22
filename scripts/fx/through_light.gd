@@ -10,7 +10,7 @@ var points: Array[Vector3] = []   ## the near one, the far one, where it ends (w
 var time := 0.45                  ## how long it stays, seconds
 var _t := 0.0
 var _im := ImmediateMesh.new()
-static var _look: StandardMaterial3D
+static var _material: StandardMaterial3D
 
 
 static func show_it(on: Node, through: Array[Vector3], stays: float) -> ThroughLight:
@@ -26,14 +26,14 @@ func _init() -> void:
 	top_level = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	if _look == null:
-		_look = StandardMaterial3D.new()
-		_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_look.vertex_color_use_as_albedo = true
-		_look.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material_override = _look
+	if _material == null:
+		_material = StandardMaterial3D.new()
+		_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_material.vertex_color_use_as_albedo = true
+		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material_override = _material
 
 
 func _ready() -> void:

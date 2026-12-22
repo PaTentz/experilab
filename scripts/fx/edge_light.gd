@@ -5,16 +5,16 @@ extends MeshInstance3D
 ## says how far along it is (Fighter._edge_tick); this draws it where its hit shape is now, every frame. It shows through everything, as the glint.
 
 const FADE := 0.12   ## seconds it takes to go once its blow glints or its cut leaves
+const WIDE := 0.02   ## half its width (with its halo) per metre away: about a hundredth of the screen's height across, near or far
 
 var at: Node3D       ## what will hit you (a hit shape: the line runs along its longest side)
 var near := Vector3.ZERO   ## the fighter's middle: the line starts from the end nearest it
 var grow := 0.0      ## how far along the edge it has crept, 0..1
 var bright := 0.0    ## how bright, 0..1 (times Edge Light Strength)
 
-var _im := ImmediateMesh.new()
-static var _look: StandardMaterial3D
+static var _material: StandardMaterial3D
 
-const WIDE := 0.02   ## half its width (with its halo) per metre away: about a hundredth of the screen's height across, near or far
+var _im := ImmediateMesh.new()
 
 
 func _init() -> void:
@@ -22,15 +22,15 @@ func _init() -> void:
 	top_level = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	if _look == null:
-		_look = StandardMaterial3D.new()
-		_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_look.no_depth_test = true
-		_look.vertex_color_use_as_albedo = true
-		_look.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_look.render_priority = 9
+	if _material == null:
+		_material = StandardMaterial3D.new()
+		_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_material.no_depth_test = true
+		_material.vertex_color_use_as_albedo = true
+		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_material.render_priority = 9
 		var g := Gradient.new()   # (across it: a hot thin middle in a soft halo, so it shows on a pale blade too, against what's behind)
 		g.offsets = PackedFloat32Array([0.0, 0.3, 0.44, 0.5, 0.56, 0.7, 1.0])
 		g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0.75), Color(1, 1, 1, 1), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0)])
@@ -40,8 +40,8 @@ func _init() -> void:
 		t.fill_to = Vector2(0, 1)
 		t.width = 4
 		t.height = 64
-		_look.albedo_texture = t
-	material_override = _look
+		_material.albedo_texture = t
+	material_override = _material
 	visible = false
 
 

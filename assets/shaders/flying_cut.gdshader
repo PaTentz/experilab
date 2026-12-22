@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_always;
+#include "res://assets/shaders/noise1.gdshaderinc"
 // A cut that has left its blade and keeps going (ShotBody "cut"): a box one metre each way, bent into a crescent.
 // x = along the cut, -z = where it flies. A bright lip in front, dark behind it, torn into strips at the back.
 
@@ -11,16 +12,6 @@ uniform float bend : hint_range(0.0, 3.0) = 1.1;      // how far its ends trail 
 uniform float bright : hint_range(0.0, 12.0) = 2.0;
 
 varying vec3 at;
-
-float rand(float x) {
-	return fract(sin(x * 127.1) * 43758.5453);
-}
-
-float noise1(float x) {
-	float i = floor(x);
-	float f = fract(x);
-	return mix(rand(i), rand(i + 1.0), f * f * (3.0 - 2.0 * f));
-}
 
 void vertex() {
 	at = VERTEX;

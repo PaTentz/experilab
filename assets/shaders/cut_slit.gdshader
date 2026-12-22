@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled, depth_draw_never;
+#include "res://assets/shaders/noise1.gdshaderinc"
 // The line a flying cut leaves in the floor and the wall (CutSlit): a torn gash with chipped, paler edges. Burning, its inside glows and the
 // place where the blades will come fills up from the middle. Burnt out, only the gash is left. UV = metres to the side, metres along it.
 
@@ -9,13 +10,6 @@ instance uniform float gash = 0.08;      // half as wide as the scar
 instance uniform float heat = 1.0;       // 1 = burning, 0 = a scar
 instance uniform float fill = 0.0;       // how much of where it hurts is full: 1 = now
 instance uniform float ends_at = 1000000.0;
-
-float rand(float x) { return fract(sin(x * 127.1) * 43758.5453); }
-float noise1(float x) {
-	float i = floor(x);
-	float f = fract(x);
-	return mix(rand(i), rand(i + 1.0), f * f * (3.0 - 2.0 * f));
-}
 
 void fragment() {
 	float d = abs(UV.x);
