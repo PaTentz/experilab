@@ -60,19 +60,16 @@ func _rip_checks(player) -> void:
 	var hooked: float = player.health - 50.0
 	var left_after: float = rp.supply_of(f)
 	# A chainsaw cut (its weapon armed, a "punch" kind) rips nothing; its rip does.
-	player.arsenal.used.emit(chainsaw, &"cut")
-	C.arm(chainsaw)
+	C.arm(chainsaw, &"cut")
 	C.strike(f, &"punch", 0.5, f.global_position + Vector3.UP * 0.9)
 	C.disarm()
 	var cut_shards := _rip_shards()
-	player.arsenal.used.emit(chainsaw, &"rip")
-	C.arm(chainsaw)
+	C.arm(chainsaw, &"rip")
 	C.strike(f, &"punch", 0.5, f.global_position + Vector3.UP * 0.9)
 	C.disarm()
 	var rip_shards := _rip_shards()
 	# A gun rips nothing.
-	player.arsenal.used.emit(shotgun, &"fire")
-	C.arm(shotgun)
+	C.arm(shotgun, &"fire")
 	C.strike(f, &"hit", 0.5, f.global_position + Vector3.UP * 0.9)
 	C.disarm()
 	var gun_shards := _rip_shards() - rip_shards
@@ -126,13 +123,13 @@ func _rip_checks(player) -> void:
 	rp.on = true
 	# Style freshness, fixed along the way: a swung weapon (struck as "punch" with itself armed)
 	# wears its own action, not the bare punch.
-	player.arsenal.used.emit(hammer, &"swing")
-	C.arm(hammer)
 	var HI = load(STYLE_HIT)
 	var h = HI.make(1.0, Vector3.FORWARD, "test")
 	h.kind = &"punch"
+	h.weapon = hammer
+	h.action = &"swing"
 	var swung: String = m._thing_of(h)
-	C.disarm()
+	h.weapon = null
 	var bare: String = m._thing_of(h)
 	f.queue_free()
 	await _hitstop_over()
@@ -142,9 +139,11 @@ func _rip_checks(player) -> void:
 	hs.rally = keep[3]
 	hs.hits_heal = true
 	rp.refill()
-	load(STYLE_METER).use_found_file(load(STYLE_METER).FOUND_PATH)
+	load("res://scripts/style/style_found.gd").use_file(load("res://scripts/style/style_found.gd").PATH)
 	await _rip_spill_checks(player)
 	await _rip_more_checks(player)
+	await _floor_under_a_body_check(player)
+	await _one_hit_one_rip_check(player)
 	_check("rip rules: at full health a shard is wasted (the supply still spent); it heals as 'rip'; at style rank B (x1.4) a hook punch heals 11.2; poisoned, its shards are grey and heal nothing; switched off nothing rips; (style freshness) a hammer swing wears 'hammer/swing', a bare punch 'punch'",
 		wasted and as_rip and is_equal_approx(ranked, 11.2) and grey and is_equal_approx(poisoned, 0.0) and off_shards == 0 and swung == "hammer/swing" and bare == "punch",
 		[wasted, as_rip, whys, ranked, grey, poisoned, off_shards, swung, bare])
@@ -238,8 +237,7 @@ func _rip_spill_checks(player) -> void:
 	# Death: what it still holds (40 - 3 slams of 9 = 13) spills at the body: 4 shards (one per 4).
 	var held: float = rp.supply_of(f)
 	f.health.health = 0.05
-	player.arsenal.used.emit(load("res://resources/weapons/shotgun_def.tres"), &"fire")
-	C.arm(load("res://resources/weapons/shotgun_def.tres"))
+	C.arm(load("res://resources/weapons/shotgun_def.tres"), &"fire")
 	var rk = C.strike(f, &"hit", 20.0, f.global_position + Vector3.UP * 0.9)
 	C.disarm()
 	var burst := _rip_list().size()
@@ -382,3 +380,63 @@ func _rip_more_checks(player) -> void:
 func _rip_clear() -> void:
 	for s in _rip_list():
 		s.free()
+
+
+## What lands on the floor lands on the floor, not on the head of a small enemy standing there: a spilled shard, the mark
+## of a shot raining down, what a reaction leaves behind.
+func _floor_under_a_body_check(player) -> void:
+	var at := Vector3(900, 700, 900)
+	var box := _test_box(at + Vector3(0, -0.5, 0), Vector3(20, 1, 20))
+	var small := CharacterBody3D.new()
+	var col := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.4
+	cap.height = 1.0
+	col.shape = cap
+	col.position.y = 0.5
+	small.add_child(col)
+	root.add_child(small)
+	small.global_position = at
+	var f = _spawn_fighter(at + Vector3(6, 0, 0), {})
+	await _frames(3)
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var plain := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.5, at + Vector3.DOWN * 4.0, 1))
+	var in_way: bool = plain.get("collider") == small   # (it does stand in the way)
+	var volley = load("res://scripts/projectiles/volley.gd").new()
+	var heights := [player.rip._floor_below(at).y, volley._floor_under(space, at).y, f.conditions._reactions._floor_under(at + Vector3.UP * 1.4).y]
+	volley.free()
+	small.queue_free()
+	f.queue_free()
+	box.queue_free()
+	await _frames(2)
+	_check("what lands on the floor doesn't land on a small enemy's head: a spilled shard, a raining shot's mark, what a reaction leaves behind",
+		in_way and heights.all(func(y: float) -> bool: return absf(y - at.y) < 0.01), [in_way, heights])
+
+
+## One hit rips once: what it sets off in the enemy (a shock through wet: damage of its own, while the whip still pulls)
+## isn't another pull.
+func _one_hit_one_rip_check(player) -> void:
+	var C = _combat()
+	var rp = player.rip
+	var book = load("res://resources/conditions/book.tres")
+	var f = _spawn_fighter(player.global_position + Vector3(0, 0, -3), {"max_health": 400.0})
+	await _frames(3)
+	rp.refill()
+	rp._hook_fighters()
+	var ids := []
+	var reactions := []
+	var on_rip := func(id: StringName, _amount: float) -> void: ids.append(String(id))
+	var on_reaction := func(r) -> void: reactions.append(String(r.id))
+	rp.ripped.connect(on_rip)
+	f.conditions.reacted.connect(on_reaction)
+	f.conditions.apply(book.find(&"wet"))
+	C.arm(load("res://resources/weapons/plasma_whip_def.tres"), &"pull")
+	C.now.builds = {book.find(&"shocked"): 1000.0}
+	C.strike(f, &"punch", 1.0, C.center(f))
+	C.disarm()
+	rp.ripped.disconnect(on_rip)
+	f.queue_free()
+	await _frames(2)
+	_rip_clear()
+	rp.refill()
+	_check("rip: a whip pull that sets off a shock in a wet enemy rips once, not once more for the shock", ids == ["whip_pull"] and reactions == ["chain_shock"], [ids, reactions])

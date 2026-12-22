@@ -695,7 +695,7 @@ func _on_slammed(fall: float) -> void:
 			continue
 		var hit_at := Combat.closest_point(t, at + Vector3.UP * 0.8)
 		var dmg := cut_damage(_power, move_bonus("plunge"))
-		var blow := Strike.of(_blade_def())
+		var blow := Strike.of(_blade_def(), &"plunge")
 		blow.cut = BladeCut.make(hit_at, player.camera.global_basis.x, Vector3.DOWN, glow_color(_power))   # (point first, straight down)
 		blow.cut.together = _stands_till_thaw()
 		Fx.own_freeze = st.clear_freezes
@@ -978,7 +978,7 @@ func _sweep(final := false) -> int:
 			if hv is HealthComponent and (hv as HealthComponent).max_health <= st.one_cut_health:
 				dmg = maxf(dmg, (hv as HealthComponent).health)
 		# A slash lands as a punch (things that answer punches tell it from a bullet).
-		var blow := Strike.of(_blade_def())
+		var blow := Strike.of(_blade_def(), StringName(move) if move != "" else &"slash")
 		blow.cut = _blade_cut(cam, at)
 		blow.cut.together = _together if move == "dash" else _stands_till_thaw()
 		Fx.no_freeze = _through   # (no body stops you: its one freeze comes at the end)
@@ -1315,7 +1315,7 @@ func _hit_back(f: Fighter, dmg: float) -> void:
 	if not is_inside_tree() or not is_instance_valid(f) or not Combat.can_hurt(f) or dmg <= 0.0:
 		return
 	var at := Combat.closest_point(f, player.camera.global_position)
-	var blow := Strike.of(_blade_def())
+	var blow := Strike.of(_blade_def(), &"guard")
 	blow.cut = _blade_cut(player.camera, at)
 	blow.tag("guard hit")
 	var r := Combat.strike(f, &"parry", dmg, at, blow)

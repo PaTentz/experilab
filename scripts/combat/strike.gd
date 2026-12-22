@@ -7,7 +7,7 @@ extends RefCounted
 
 var kind := &""                  ## how it lands, a HitKind id (Combat.strike says so while it does); "" between hits
 var weapon: WeaponDef            ## the weapon dealing it (credit, its effects); null = not a weapon's own hit
-var action := &""                ## which of that weapon's actions (&"fire", &"kickback"); "" = not said (the last one it started)
+var action := &""                ## which of that weapon's actions (&"fire", &"kickback"): the style meter and rip it out tell its hits apart by it
 var source := &""                ## what is hitting when it isn't what you hold (a punch: &"punch"), "" otherwise
 var head_mult := 1.0             ## its head bonus (WeaponStats.head_mult)
 var tags := PackedStringArray()  ## what it IS (its WeaponDef.hit_tags + any added)

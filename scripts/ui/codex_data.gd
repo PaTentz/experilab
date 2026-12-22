@@ -211,13 +211,13 @@ static func style_book_text() -> String:
 		if m == null or (m.event == "perfect_reload" and Ammo.none()):   # (nothing to reload)
 			continue
 		all += 1
-		n += 1 if StyleMeter.is_found(m.id) else 0
+		n += 1 if StyleFound.is_found(m.id) else 0
 	var t := "Every move the style meter knows. Do one for the first time ever and it says " + TELL + "NEW!" + END + " and pays a bonus.\n[b]%d / %d found[/b]\n\n[table=3]" % [n, all]
 	for m: StyleMoveDef in book.moves:
 		if m == null or (m.event == "perfect_reload" and Ammo.none()):   # (nothing to reload)
 			continue
-		var name := " / ".join(m.words) if StyleMeter.is_found(m.id) else "???"
-		var pts := "%d" % roundi(m.points) if StyleMeter.is_found(m.id) else ""
+		var name := " / ".join(m.words) if StyleFound.is_found(m.id) else "???"
+		var pts := "%d" % roundi(m.points) if StyleFound.is_found(m.id) else ""
 		t += "[cell][b]%s[/b]   [/cell][cell]%s   [/cell][cell][color=#9999aa]%s[/color][/cell]" % [name, pts, m.hint]
 	t += "[/table]\n\n[b]Modifiers[/b] (multiply what you did)\n[table=3]"
 	for d: StyleModDef in book.mods:

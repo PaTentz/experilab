@@ -314,6 +314,8 @@ static func hit_info(kind: StringName, amount: float, at: Vector3) -> HitInfo:
 	h.at = at
 	h.kind = kind
 	h.by = p
+	h.weapon = s.weapon
+	h.action = s.action
 	h.head_mult = s.head_mult
 	h.build = s.builds.duplicate()
 	h.push = s.push

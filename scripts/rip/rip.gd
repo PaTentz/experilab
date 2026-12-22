@@ -38,24 +38,19 @@ const BOOK := "res://resources/rip/rip_book.tres"
 var book: RipBook
 var player: Player
 var _supply := {}        ## fighter instance id -> health it still holds
-var _last_action := {}   ## weapon id -> the action it last started (whose hits are whose)
 
 
 func _ready() -> void:
 	book = load(BOOK) as RipBook
 	if player == null:
 		player = get_parent() as Player
-	_wire.call_deferred()   # (the player's arsenal is built after this)
+	_wire.call_deferred()   # (last, once the player has all its parts)
 
 
 func _wire() -> void:
 	if player != null:
 		player.respawned.connect(refill)   # (a death, a retry: every enemy holds its full supply again)
 	_hook_fighters()
-	if player != null and player.arsenal != null:
-		player.arsenal.used.connect(func(d: WeaponDef, action: StringName) -> void:
-			if d != null:
-				_last_action[d.id] = action)
 
 
 ## Health this enemy still holds for you to rip.
@@ -84,16 +79,15 @@ func refill() -> void:
 	_supply.clear()
 
 
-## Hooks every fighter there is now (and the ones that come: _wire); tests call it too.
+## Hooks every fighter there is now (the ones that come: _enter_tree); tests call it too.
 func _hook_fighters() -> void:
 	for f in Fighters.all():
 		_hook(f)
 
 
 func _hook(f: Fighter) -> void:
-	if f == null or f.get_meta(&"_rip_hooked", 0) == get_instance_id():
+	if f == null or f.hit_taken.is_connected(_on_hit):   # (bound to f or not: it's the same connection)
 		return
-	f.set_meta(&"_rip_hooked", get_instance_id())   # (by this one: a new player hooks it again)
 	f.hit_taken.connect(_on_hit.bind(f))
 	f.died.connect(_on_died.bind(f))
 	f.phase_changed.connect(func(_p: int) -> void: _supply[f.get_instance_id()] = full_supply(f))   # (a boss: full again each new phase)
@@ -119,8 +113,7 @@ func _exit_tree() -> void:   # (the list outlives this player)
 func _on_hit(hit: HitInfo, r: HitResult, f: Fighter) -> void:
 	if not _counts() or hit == null or r == null or hit.by != player or f == null:
 		return
-	var w: StringName = Combat.now.weapon.id if Combat.now.weapon != null else &""
-	var row := book.find(hit.kind, w, _last_action.get(w, &"") if w != &"" else &"", hit.tags)
+	var row := book.find(hit.kind, hit.weapon.id if hit.weapon != null else &"", hit.action, hit.tags)
 	if row != null:
 		tear(f, row)
 
@@ -162,6 +155,11 @@ func _on_died(f: Fighter) -> void:
 		return
 	_out(f, left, clampi(ceili(left / book.burst_shard_health), 1, 12), true)
 	ripped.emit(&"death_burst", left)
+
+
+## A shard healed nothing (RipShard): how much, and why.
+func lose(amount: float, why: String) -> void:
+	lost.emit(amount, why)
 
 
 func _out(f: Fighter, amount: float, n: int, spill: bool) -> void:

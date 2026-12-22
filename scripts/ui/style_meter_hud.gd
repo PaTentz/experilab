@@ -156,9 +156,9 @@ func _draw() -> void:
 	var lines := _meter.feed
 	for i in range(lines.size() - 1, -1, -1):
 		var e: Dictionary = lines[i]
-		var left := _meter.feed_time - (_meter._clock - float(e["t"]))
+		var left := _meter.feed_left(e)
 		var fa := clampf(left / maxf(feed_fade_out, 0.001), 0.0, 1.0) * feed_opacity
-		var born := _meter._clock - float(e["born"])
+		var born := _meter.feed_age(e)
 		if feed_fade_in > 0.0:
 			fa *= clampf(born / feed_fade_in, 0.0, 1.0)
 		var text := _line_text(e)

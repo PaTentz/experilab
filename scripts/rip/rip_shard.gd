@@ -5,26 +5,28 @@ extends Node3D
 ## a death): it arcs to the floor and lies there; come within `magnet` and it drifts to you (only
 ## while you can use it: at full health it waits); it fades after `floor_time`. Built by Rip.
 
+enum Mode { FLYING, SPILLING, LYING }   ## to you, to the floor, on it
+
 var target: Player
 var amount := 0.0
 var flight_time := 0.25
 var size := 0.1
 var color := Color(0.62, 0.03, 0.1)
 var bulge := Vector3.ZERO   ## how far (and which way) it bursts out before it turns to you
-## Spilled: where on the floor it lands ("" = straight to you).
+## Spilled: where on the floor it lands (a Vector3); null = straight to you.
 var floor_at: Variant = null
 var magnet := 4.0            ## (spilled) how close you must be before it drifts to you
 var floor_time := 6.0        ## (spilled) seconds it lies there before it's gone
 var _t := 0.0
 var _from := Vector3.ZERO
-var _mode := 0               ## 0 = flying to you, 1 = spilling to the floor, 2 = lying there
+var _mode := Mode.FLYING
 var _lay := 0.0              ## (lying) seconds so far
 var _mesh: MeshInstance3D
 
 
 func _ready() -> void:
 	_from = global_position
-	_mode = 1 if floor_at is Vector3 else 0
+	_mode = Mode.SPILLING if floor_at is Vector3 else Mode.FLYING
 	_mesh = MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(size, size, size * 3.0)   # (long along its flight: a streak)
@@ -43,7 +45,7 @@ func _ready() -> void:
 
 ## Lying on the floor, waiting for you.
 func lying() -> bool:
-	return _mode == 2
+	return _mode == Mode.LYING
 
 
 func _process(delta: float) -> void:
@@ -52,30 +54,30 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	match _mode:
-		1:   # spilling: an arc from the wound to its spot on the floor
+		Mode.SPILLING:   # an arc from the wound to its spot on the floor
 			var k := clampf(_t / 0.3, 0.0, 1.0)
 			var to: Vector3 = floor_at
 			var p := _from.lerp(to, k) + Vector3.UP * sin(k * PI) * 0.9
 			_face(p)
 			if k >= 1.0:
-				_mode = 2
+				_mode = Mode.LYING
 				_lay = 0.0
 				rotation = Vector3(0.0, randf() * TAU, 0.0)
-		2:   # lying: drifts in when you're close (and could use it), fades when its time is up
+		Mode.LYING:   # drifts in when you're close (and could use it), fades when its time is up
 			_lay += delta
 			_mesh.position.y = 0.06 + sin(_lay * 4.0) * 0.03
 			var left := floor_time - _lay
-			(_mesh.mesh.material as StandardMaterial3D).albedo_color.a = clampf(left / 1.0, 0.0, 1.0)
+			(_mesh.mesh.material as StandardMaterial3D).albedo_color.a = clampf(left, 0.0, 1.0)   # (over its last second)
 			if left <= 0.0:
 				_lose(amount, "faded")
 				queue_free()
 			elif _wanted() and global_position.distance_to(target.global_position) <= magnet:
-				_mode = 0
+				_mode = Mode.FLYING
 				_t = 0.0
 				_from = global_position
 				bulge = Vector3.UP * 0.4
 				_mesh.position.y = 0.0
-		_:   # flying to you
+		Mode.FLYING:
 			var k := clampf(_t / maxf(flight_time, 0.01), 0.0, 1.0)
 			var to := target.global_position + Vector3.UP * 1.1
 			var mid := _from + bulge
@@ -110,4 +112,4 @@ func arrive() -> void:
 ## Health that came out but healed nothing (for the recordings).
 func _lose(amt: float, why: String) -> void:
 	if target != null and is_instance_valid(target) and target.rip != null:
-		target.rip.lost.emit(amt, why)
+		target.rip.lose(amt, why)
