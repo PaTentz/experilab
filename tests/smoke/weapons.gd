@@ -589,6 +589,70 @@ func _items_checks(player) -> void:
 
 ## The sword: weapon 4. Swap, speed = damage, front only, combo, lunge, guard (shots, body
 ## hits, perfect, from behind, lava), riposte, sword only, turning it off.
+## Hit While Dashing off (the user, 2026-12-22: "so that i CANNOT hit while i dash"): a slash, a punch, a shot does nothing in a dash,
+## a slash you're in stops as it starts, and a click in it comes out after it, as a normal one.
+func _dash_no_hit_checks(player) -> void:
+	var sw = player.sword
+	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
+	var tgt = load("res://scenes/parts/target.tscn").instantiate()
+	root.add_child(tgt)
+	tgt.health.max_health = 100000.0
+	tgt.health.health = 100000.0
+	var place := func(yaw: float) -> void:
+		player.global_position = Vector3(300, 0.05, 0)
+		player.rotation.y = yaw
+		player.head.rotation.x = 0.0
+		player.velocity = Vector3.ZERO
+		player.reset_physics_interpolation()
+	place.call(0.0)
+	player.arsenal.switch_to(3)
+	await _frames(int(player.arsenal.swap_time * 60.0) + 6)
+	var no_hit := {}
+	player.buttons.always_read = true
+	for can: bool in [true, false]:
+		player.dash.hit_while_dashing = can
+		place.call(0.0)
+		tgt.global_position = Vector3(301.5, 0, -6.0)
+		await _frames(2)
+		var before: float = tgt.health.health
+		player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
+		sw.slash()
+		no_hit["slash %s" % can] = sw.swinging()
+		no_hit["fire %s" % can] = player.can_fire()
+		player.melee.since_punch = 9.0
+		player.melee.punch()
+		no_hit["punch %s" % can] = player.melee.since_punch < 0.1
+		await _frames(2)
+		no_hit["still dashing %s" % can] = player.is_dashing()
+		await _frames(int(sw._swing_len * 60.0) + 10)
+		await _hitstop_over()
+		no_hit["hurt %s" % can] = before - tgt.health.health > 0.0
+		await _frames(int(sw.st.combo_window * 60.0) + 6)
+	place.call(0.0)
+	sw.slash()
+	no_hit["in a slash"] = sw.swinging()
+	player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
+	no_hit["stopped"] = not sw.swinging()
+	sw._buffer_t = 0.4   # (a click in the dash)
+	await _frames(2)
+	no_hit["waits"] = not sw.swinging() and player.is_dashing()
+	for i in 30:
+		await physics_frame
+		if sw.swinging():
+			break
+	no_hit["after"] = sw.swinging() and not player.is_dashing() and sw.move == ""
+	player.dash.hit_while_dashing = true
+	player.buttons.always_read = false
+	_check("Hit While Dashing off: no slash, punch or shot in a dash, it stops a slash you're in, and a click in it comes out after it, a normal slash; on: all as ever",
+		no_hit["slash true"] and no_hit["fire true"] and no_hit["hurt true"] and no_hit["punch true"] and no_hit["still dashing true"]
+		and not no_hit["slash false"] and not no_hit["fire false"] and not no_hit["hurt false"] and not no_hit["punch false"] and no_hit["still dashing false"]
+		and no_hit["in a slash"] and no_hit["stopped"] and no_hit["waits"] and no_hit["after"], no_hit)
+	await _frames(int(sw._swing_len * 60.0) + 8)
+	tgt.queue_free()
+	pad.queue_free()
+	player.respawn()
+
+
 func _sword_checks(player) -> void:
 	# Untyped on purpose: naming Gun / Sword here would compile them before the autoloads exist.
 	var g = player.gun

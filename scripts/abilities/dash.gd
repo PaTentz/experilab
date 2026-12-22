@@ -17,6 +17,7 @@ extends Ability
 @export_range(0.0, 1.0, 0.05) var dash_keep := 0.3   ## how much of the dash you keep when it ends: 0 = back to the speed you came with (or dash_exit_speed), 1 = you fly on at full dash_speed. It never takes you past dash_speed, and the ground slows you down again as always
 @export_range(0.0, 1.0, 0.05) var dash_keep_rise := 1.0   ## dashing on the way up: how much of that rise you get back when the dash ends. 1 = the jump goes on as if you never stopped, 0 = the dash ends your jump
 @export var dash_where_you_look := false   ## in the air, a dash forward goes where you look, up and down too. Off: dashes are always flat
+@export var hit_while_dashing := true   ## you can hit while you dash: slash, punch, shoot. Off: a dash is only for moving. It stops a slash you're in the middle of, and a click during the dash comes out when it ends, as a normal slash (so no dash slash). You can still guard
 
 @export_group("Perfect Dodge")
 @export var perfect_dodge := true            ## dash into a hit at the last moment: it misses, the game freezes (or slows down) for a moment, and you get the dash back
@@ -64,6 +65,11 @@ func _ready() -> void:
 
 func active() -> bool:
 	return _timer > 0.0
+
+
+## You're dashing and can't hit meanwhile (Hit While Dashing off).
+func stops_hits() -> bool:
+	return active() and not hit_while_dashing
 
 
 ## Game seconds since the last ground dash started (a rope dash doesn't count: it's a burst along
@@ -148,6 +154,8 @@ func try_start(_on_floor: bool, hvel: Vector3, wish: Vector3) -> void:
 ## Dash now (hvel: your flat speed going in; wish: the keys' direction, zero = straight ahead).
 func start(hvel: Vector3, wish: Vector3) -> void:
 	player.abilities.cancel_others(self)   # (a slam stops)
+	if not hit_while_dashing:
+		player.break_off()
 	player.grapple.release()
 	charges -= 1.0
 	_timer = dash_time

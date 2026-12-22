@@ -375,7 +375,7 @@ func _pick_move() -> String:
 			return "grapple" if Combat.surface_distance(h, player.camera.global_position) <= st.reach + 0.5 else "grapple_wait"
 	if st.plunge and not player.is_on_floor() and player.head.rotation.x <= -deg_to_rad(st.plunge_pitch) and player.slam.can_slam():
 		return "plunge"
-	if st.dash_slash and (player.is_dashing() or player.dash.since_start() <= player.dash.dash_time + st.dash_slash_grace):
+	if st.dash_slash and player.dash.hit_while_dashing and (player.is_dashing() or player.dash.since_start() <= player.dash.dash_time + st.dash_slash_grace):
 		return "dash"
 	if st.slide_sweep and player.sliding:
 		return "sweep"
@@ -507,7 +507,7 @@ func _physics_process(delta: float) -> void:
 		elif Combat.surface_distance(h, player.camera.global_position) <= st.reach + 0.5:
 			_strike_wait = 0.0
 			slash()
-	if act and _buffer_t > 0.0 and _caught_t <= 0.0 and not swinging() and not _plunging and _strike_wait <= 0.0:
+	if act and _buffer_t > 0.0 and _caught_t <= 0.0 and not swinging() and not _plunging and _strike_wait <= 0.0 and not player.dash.stops_hits():
 		_buffer_t = 0.0
 		slash()
 	_tick_swing(delta)
@@ -519,6 +519,22 @@ func _physics_process(delta: float) -> void:
 	if guarding:
 		_guard_t += delta
 		_guard_shots()
+
+
+## The slash stops where it is and the blade goes back to rest from there.
+func break_off() -> void:
+	_strike_wait = 0.0
+	if not swinging():
+		return
+	_end_slow_cut()
+	_swing_t = -1.0
+	_since_end = 0.0
+	_recover_ok = true
+	_end_hand = _cur_hand()
+	_end_dir = _cur_dir()
+	_hold_draw = false
+	_lunge_t = 0.0
+	_step_left = 0.0
 
 
 ## (Arsenal) A switch started: a click still waiting was for the one going away.
@@ -562,7 +578,7 @@ func _track_speed(delta: float) -> void:
 
 ## Start a slash (also callable from tests / the console).
 func slash() -> void:
-	if player == null or _broken_t > 0.0:   # (knocked aside: wait)
+	if player == null or _broken_t > 0.0 or player.dash.stops_hits():   # (knocked aside: wait)
 		return
 	_drop_guard()
 	var mv := _pick_move()

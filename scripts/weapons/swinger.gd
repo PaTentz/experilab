@@ -124,6 +124,11 @@ func putting_away(slot: int) -> void:
 		_stop()
 
 
+func break_off() -> void:
+	if busy():
+		_stop()
+
+
 func _stop() -> void:
 	if charging:
 		tell_released(player.arsenal.def(), action.id if action != null else &"fire")

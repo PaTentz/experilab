@@ -1043,9 +1043,19 @@ func can_fire() -> bool:
 		return false
 	if not conditions.acting():   # (frozen)
 		return false
+	if dash.stops_hits():
+		return false
 	if not sprint_mode or not sprint_blocks_shooting:
 		return true
 	return not sprinting and _since_sprint >= sprint_to_fire_delay
+
+
+## Whatever hit you're in the middle of stops here.
+func break_off() -> void:
+	for h: WeaponHandler in handlers:
+		if h != null:
+			h.break_off()
+	melee.break_off()
 
 
 func is_dashing() -> bool:

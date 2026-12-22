@@ -219,6 +219,8 @@ func _arm_lands() -> void:
 
 ## Start a punch (also callable from tests / console).
 func punch() -> void:
+	if player.dash.stops_hits():
+		return
 	_cd = cooldown
 	_active = active_time
 	since_punch = 0.0
@@ -234,6 +236,10 @@ func punch() -> void:
 		_parry_blow(_late_by, _late_down, "late")
 	_late_by = null
 	_sweep()
+
+
+func break_off() -> void:
+	_active = 0.0
 
 
 ## A blow (`hit`) is about to land on you: your punch parries it? Then it does nothing to you.

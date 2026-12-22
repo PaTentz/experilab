@@ -51,6 +51,11 @@ func view_squeeze() -> float:
 	return 1.0
 
 
+## The hit you're in the middle of stops here (a dash, with Hit While Dashing off). A shot already on its way flies on.
+func break_off() -> void:
+	pass
+
+
 ## How far off-centre its hits can go right now (tangent units; the crosshair's size). 0 = dead on.
 func current_spread(_i := -1) -> float:
 	return 0.0

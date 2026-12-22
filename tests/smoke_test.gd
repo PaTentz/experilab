@@ -205,6 +205,7 @@ func _sections() -> Array:
 		["contact", func() -> void: await _contact_checks()],
 		["pad", func() -> void: await _pad_checks(_p())],
 		["sword", func() -> void: await _sword_checks(_p())],
+		["dashnohit", func() -> void: await _dash_no_hit_checks(_p())],
 		["modes", func() -> void: _modes_checks(current_scene)],
 		["run", func() -> void:
 			_telemetry_on()
