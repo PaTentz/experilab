@@ -19,7 +19,5 @@ actions = Array[ExtResource("act_script")]([ExtResource("act_1")])
 crosshair = 0
 aim_assist = 0.0
 shot_sounds = PackedStringArray()
-reload_sounds = null
-reload_cues = null
 hit_tags = PackedStringArray()
 full_name = "test launcher"

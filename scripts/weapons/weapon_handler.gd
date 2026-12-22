@@ -1,9 +1,9 @@
 class_name WeaponHandler
 extends Node3D
 ## Who works one family of weapons (docs/weapons.md). A WeaponDef's `kind` says which handler
-## works it: the Gun (hitscan guns, each with its WeaponStats file), the Sword (its own code).
-## A new family of weapons (a launcher, swung weapons, a chainsaw, a whip...) is a new handler;
-## a new weapon in a family that exists is only files.
+## works it: the Gun (whatever shoots or throws, each with its WeaponStats file), the Sword (its own
+## code), the Swinger (weapons swung by their files: the hammer, the whip, the chainsaw). A new
+## family of weapons is a new handler; a new weapon in a family that exists is only files.
 ## Your weapons are held by the Arsenal (player.arsenal: which slot is in your hands, switching,
 ## what you carry); it tells every handler when your hands change. A handler stands down while
 ## what's in your hands isn't its own. Your buttons come through
@@ -123,7 +123,8 @@ func tell_released(d: WeaponDef, action: StringName) -> void:
 		_holder().released.emit(d, action)
 
 
-## One of its hits landed (a projectile's too, however much later). The result says which weapon.
+## One of its hits landed (a projectile's too, however much later): the holder's `landed` says which
+## weapon and action. (Player.hit_confirmed is the plain one: any hit of yours, whatever it was.)
 func tell_landed(d: WeaponDef, action: StringName, r: HitResult) -> void:
 	if r == null:
 		return

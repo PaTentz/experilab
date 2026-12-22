@@ -1,7 +1,7 @@
 @tool
 class_name WeaponAction
 extends Resource
-## One thing a weapon does (weapons_plan 14f B, docs/weapons.md "Actions"): which button, how the
+## One thing a weapon does (docs/weapons.md "Actions"): which button, how the
 ## button works it (its trigger), how it reaches what it hits (its delivery) and what it costs.
 ## A weapon lists its actions (WeaponDef.actions); one file can serve many weapons (every gun
 ## shoots with resources/weapons/actions/shoot.tres). The buttons, the key list on the HUD, the
@@ -16,9 +16,9 @@ enum UseButton { PRIMARY, SECOND }
 ## rail). Hold: on while held (aim, guard).
 enum Trigger { PRESS, HOLD_REPEATS, CHARGE, HOLD }
 ## How it reaches what it hits. Hitscan: instantly down your aim (the guns). Swing: a blade's arc
-## (the sword, its own code; the hammer and the whip: their `swings`, played by the Swinger). Projectile: something flies (its `shot` file: the fire bow, the bomb
-## launcher, the test launcher). Stance: it hits
-## nothing, it changes you (aiming down sights, a guard). Recall: it calls back what this weapon
+## (the sword, its own code; the hammer and the whip: their `swings`, played by the Swinger).
+## Projectile: something flies (its `shot` file: the fire bow, the bomb launcher, the test launcher).
+## Stance: it hits nothing, it changes you (aiming down sights, a guard). Recall: it calls back what this weapon
 ## threw that comes back (the boomerang: ShotDef.returns_after), so it turns round at once.
 enum Delivery { HITSCAN, SWING, PROJECTILE, STANCE, RECALL }
 ## What using it costs. None. Magazine: rounds from a magazine you reload (the size and reload are

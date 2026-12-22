@@ -64,11 +64,14 @@ func _weapon_list_checks(player) -> void:
 	var N2 = load("res://scripts/autoload/net.gd")
 	var gun = player.gun
 	var lab = root.get_node("Lab")
-	# The weapon check (weapons_plan 14f K): every weapon file is whole. Its own id and a title;
+	# The weapon check: every weapon file is whole. Its own id and a title;
 	# a gun has stats, a Lab section and a model in your hands (with a muzzle); every weapon has a
 	# model friends see, an action on left mouse (one action per button), a category, weapon tags
 	# and hit tags from the known list (resources/tags.tres), a reach, codex text, a Lab section, a
 	# readout (its cost the HUD can show) and, if you carry it at the start, time-to-kill targets.
+	# Two places outside its files name it too: its hit sparks' row in Fx.HITS, its place in LabLayout.TABS.
+	var hits: Array = root.get_node("Fx").HITS
+	var lab_places: Array = load("res://scripts/lab/lab_layout.gd").places().keys()
 	var WA = load("res://scripts/weapons/weapon_action.gd")
 	var TB = load("res://scripts/combat/tag_book.gd")
 	var ttk = load("res://tests/data/weapon_ttk.tres")
@@ -88,6 +91,14 @@ func _weapon_list_checks(player) -> void:
 			bad.append([d.id, "nothing on left mouse"])
 		if d.title == "" or d.codex == "" or not lab._sections.has(d.lab_section):
 			bad.append([d.id, "title / codex / Lab section"])
+		var sparks: String = d.lab_section + " hit sparks"
+		if d.hit_sparks == null or not hits.any(func(e: Array) -> bool: return e[0] == sparks and e[1] == d.hit_sparks):
+			bad.append([d.id, "its own hit_sparks have no row \"%s\" in Fx.HITS (scripts/autoload/fx.gd): they can't be tuned in the Lab" % sparks])
+		for section: String in [d.lab_section, sparks]:
+			if not lab_places.any(func(p: String) -> bool: return p == section or p.begins_with(section + "/")):
+				bad.append([d.id, "\"%s\" has no place in LabLayout.TABS (scripts/lab/lab_layout.gd): the Lab puts it anywhere" % section])
+		if d.stats != null and d.streak == null and not d.action_on(WA.UseButton.PRIMARY).throws():
+			bad.append([d.id, "no streak of its own: its shots look like the rifle's, and tuning one tunes both"])
 		if d.tags.is_empty() or not TB.unknown_weapon(d.tags).is_empty() or d.hit_tags.is_empty() or not TB.unknown_hit(d.hit_tags).is_empty():
 			bad.append([d.id, "tags", TB.unknown_weapon(d.tags), TB.unknown_hit(d.hit_tags)])
 		# (a ranged weapon's tags say how its left mouse fires: "tap" = one shot per click, "charge" = hold and let go)
@@ -117,7 +128,7 @@ func _weapon_list_checks(player) -> void:
 				bad.append([d.id, "no hands model with a muzzle"])
 			if hm != null:
 				hm.free()
-	_check("weapons: the weapon check: every weapon file is whole (id, title, actions, category, known weapon and hit tags, reach, codex, Lab section, readout, models in your hands and for friends, time-to-kill targets)",
+	_check("weapons: the weapon check: every weapon file is whole (id, title, actions, category, known weapon and hit tags, reach, codex, Lab section, readout, models in your hands and for friends, time-to-kill targets, hit sparks and shots of its own, all with a place in the Lab)",
 		ids.size() == W.count() and bad.is_empty() and W.def(-1) == null and W.def(W.count()) == null and W.slot_of(&"nope") == -1, bad)
 	# Every tag in every file is a known one (a typo would quietly match nothing): hit tags on hits,
 	# shots, swings, effects, reactions, weak spots and posture; weapon tags on weapon files.

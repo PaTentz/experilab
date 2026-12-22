@@ -1,8 +1,9 @@
 class_name Momentum
 extends Node
-## Speed into damage: one rule for every weapon you hold (yours: player.momentum; in the Lab, one
-## place: Weapons > All weapons: more damage when you move fast). Running or slower is normal damage (x1;
-## the sword has its own Standing Still Damage); each step up (x2, x3, x4) has the speed that gives it, and between two the damage climbs evenly.
+## Speed into damage: one rule for the sword and every gun (yours: player.momentum; in the Lab, one
+## place: Weapons > All weapons: more damage when you move fast). Running or slower is normal damage
+## (x1; the sword has its own Standing Still Damage); each step up (x2, x3, x4) has the speed that gives
+## it, and between two the damage climbs evenly. The Gun and the Sword ask it as they hit.
 
 const GOLD := Color(1.0, 0.8, 0.18)   ## a gun's colour at the most damage speed gives, like the sword's gold (on the speed lines, its number)
 
