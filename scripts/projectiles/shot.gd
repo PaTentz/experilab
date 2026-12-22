@@ -408,7 +408,7 @@ func _draw(delta: float) -> void:
 		pop()
 		return
 	if aims != null and target_ok():
-		var want := Volley.lead(aims, global_position, target)
+		var want := Volley.lead(aims, global_position, target, speed_k)
 		if aims.level:
 			want.y = 0.0
 		var ang := way_kept.angle_to(want)

@@ -110,7 +110,7 @@ func _base_dir() -> Vector3:
 				d = target.global_position + Vector3.UP * def.aim_up - origin
 		VolleyDef.Aim.LEAD_YOU:
 			if target_ok():
-				d = lead(def, origin, target)
+				d = lead(def, origin, target, speed_of(side))
 		VolleyDef.Aim.FACING:
 			if faces != Vector3.ZERO:
 				d = faces
@@ -127,11 +127,11 @@ func _base_dir() -> Vector3:
 
 
 ## Where you'll be when the shot gets there (Foresight), and over it by what a lobbed one falls on the way.
-## (Too far for its speed: as far as it gets, thrown half up.)
-static func lead(v: VolleyDef, from: Vector3, who: Node3D) -> Vector3:
+## (Too far for its speed: as far as it gets, thrown half up.) `speed_k`: how fast it flies, times its file's speed.
+static func lead(v: VolleyDef, from: Vector3, who: Node3D, speed_k := Shot.speed_scale) -> Vector3:
 	var now := who.global_position
 	var p := now + Vector3.UP * v.aim_up
-	var spd := maxf(v.shot.speed * Shot.speed_scale, 1.0)
+	var spd := maxf(v.shot.speed * speed_k, 1.0)
 	var at := p
 	for i in 3 if v.shot.gravity <= 0.0 else 10:
 		var t := from.distance_to(at) / spd
@@ -158,7 +158,7 @@ func _burst_out() -> void:
 	for layer in def.layers:
 		var slow := 1.0 - def.layer_slow * layer
 		for s: Array in spots:
-			var spd := def.shot.speed * Shot.speed_scale * slow * (1.0 - _rng.randf() * def.speed_jitter)
+			var spd := def.shot.speed * speed_of(side) * slow * (1.0 - _rng.randf() * def.speed_jitter)
 			_spawn(origin + (s[0] as Vector3), (s[1] as Vector3) * spd)
 
 
@@ -234,6 +234,12 @@ static func _cut_gaps(out: Array, v: VolleyDef, n: int, rng: RandomNumberGenerat
 
 
 # ---------------------------------------------------------------- its shots
+
+## How fast the shots of a volley of `whose` side (Volley.side) fly, times their file's speed: yours as fast as the shot they come from,
+## an enemy's by Enemy Shot Speed.
+static func speed_of(whose: Dictionary) -> float:
+	return float(whose.get("speed_k", Shot.speed_scale))
+
 
 # One projectile, at `at`, going `vel`. None when enemies have too many in the air already (yours always go), or when a wall is between its
 # shooter and where it would start (its muzzle is through it).
