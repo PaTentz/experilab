@@ -55,12 +55,13 @@ smoke() {   # smoke <out file> <extra args...>: one Godot process, its exit code
 # test levels side by side (pieces of every kind, the park, lava, the parts, hazards, zones,
 # water, rooms), in the background while the game tests run. Catches what only breaks in the
 # editor (a script a @tool script calls that isn't @tool itself...). A new level to check goes
-# into that scene. Not with --only.
+# into that scene. Its "Enemies" node checks every enemy's yellow triangle there, and closes the editor when it's done
+# (a fixed number of frames could be over before the scene was even open). Not with --only.
 edit_check=0
 if [ $serial -eq 0 ] || [ ${#args[@]} -eq 0 ]; then
 	edit_check=1
 	( for try in 1 2; do   # (a second try only when Windows still held an add-on library the editor copies)
-		timeout 90 "$GODOT" --headless --editor --path . tests/editor_check.tscn --quit-after 120 > "$tmp/ed_levels.txt" 2>&1
+		timeout 90 "$GODOT" --headless --editor --path . tests/editor_check.tscn > "$tmp/ed_levels.txt" 2>&1
 		echo $? > "$tmp/ed_code"
 		grep -q "Error copying library" "$tmp/ed_levels.txt" || break
 		sleep 2
@@ -130,8 +131,11 @@ if [ $edit_check -eq 1 ]; then
 	if [ $ed_held -eq 0 ] && [ "$(cat "$tmp/ed_code" 2>/dev/null)" != "0" ]; then
 		echo "FAIL  editor: it didn't finish opening the levels (exit $(cat "$tmp/ed_code" 2>/dev/null), 124 = timed out)"; ed_fail=1; fail=1
 	fi
+	if [ $ed_held -eq 0 ] && ! grep -q "^EDITOR ENEMIES" "$tmp/ed_levels.txt"; then
+		echo "FAIL  editor: tests/editor_check.tscn never opened, so nothing in it was checked"; ed_fail=1; fail=1
+	fi
 	[ $ed_held -eq 1 ] && echo "SKIPPED  editor: the project is open in another Godot editor, which holds its add-ons; close it to run this check"
-	[ $ed_held -eq 0 ] && [ $ed_fail -eq 0 ] && echo "PASS  editor: VERTIGO and the test levels open clean in the editor"
+	[ $ed_held -eq 0 ] && [ $ed_fail -eq 0 ] && echo "PASS  editor: VERTIGO and the test levels open clean in the editor, and the enemies' yellow triangles tell the truth"
 fi
 fails=$(cat "${parts[@]}" | grep -c "^FAIL")
 [ $fail -eq 0 ] && echo "SMOKE PASS" || echo "SMOKE FAIL ($fails)"

@@ -4,7 +4,8 @@ extends RefCounted
 ## What is wrong with an enemy's scene or its files, in plain words: a part with the wrong name, a move without an animation, a hit that
 ## nothing switches on. Every way to find out asks this one list: the yellow triangle on "Check" in its scene (EnemySceneCheck), the errors
 ## as the first of its kind comes into the game (Fighter), and the tests (tests/smoke/kit.gd).
-## In the editor an enemy's own scripts don't run: so everything here is read with get(), and none of their functions is called.
+## In the editor an enemy's own scripts don't run: so everything here is read with get() (a list with _list), and none of their functions is
+## called. tests/editor_enemies.gd tries it there.
 
 ## The parts a Fighter finds by their names: the name, and the type it has to be.
 const PARTS := {"Moves": "AnimationPlayer", "Mover": "Mover", "Posture": "Posture", "Reflexes": "Reflexes", "Feel": "FighterFeel", "Tether": "Tether", "Gaze": "Gaze"}
@@ -88,10 +89,10 @@ static func _shapes(root: Node) -> Array[StringName]:
 # Everything it can ever do: its file's moves and its phases'. (A phase may bring its own version of a move under the same id.)
 static func _all_moves(def: Resource, out: PackedStringArray) -> Array[Resource]:
 	var all: Array[Resource] = []
-	var lists := [["its def", def.get("moves")]]
-	for ph: Resource in def.get("phases"):
+	var lists := [["its def", _list(def, "moves")]]
+	for ph: Resource in _list(def, "phases"):
 		if ph != null:
-			lists.append(["a phase of it", ph.get("add_moves")])
+			lists.append(["a phase of it", _list(ph, "add_moves")])
 	for list: Array in lists:
 		var ids := {}
 		for m: Resource in list[1]:
@@ -108,14 +109,14 @@ static func _all_moves(def: Resource, out: PackedStringArray) -> Array[Resource]
 static func _check_move(m: Resource, anims: AnimationPlayer, shapes: Array[StringName], sounds: Dictionary, out: PackedStringArray) -> void:
 	var id: StringName = m.get("id")
 	var who := "Move \"%s\"" % id
-	var when: PackedStringArray = m.get("situations")
+	var when := _list(m, "situations")
 	if not when.is_empty() and not when.has("fight"):
-		out.append("%s: its Situations say \"%s\", so it never picks it: only \"fight\" means anything there." % [who, ", ".join(when)])
+		out.append("%s: its Situations say \"%s\", so it never picks it: only \"fight\" means anything there." % [who, ", ".join(PackedStringArray(when))])
 	if not anims.has_animation(id):
 		out.append("%s: \"Moves\" has no animation called \"%s\" (it has to be called like the move's id)." % [who, id])
 		return
-	var hits: Array = (m.get("hits") as Array).filter(func(h: Resource) -> bool: return h != null)
-	var volleys: Array = m.get("volleys")
+	var hits: Array = _list(m, "hits").filter(func(h: Resource) -> bool: return h != null)
+	var volleys := _list(m, "volleys")
 	var on := {}
 	var calls := _calls(anims.get_animation(id))
 	for c: Array in calls:
@@ -131,7 +132,7 @@ static func _check_move(m: Resource, anims: AnimationPlayer, shapes: Array[Strin
 			&"shoot":
 				_check_place(who, "shoot", what, volleys, "volleys", out)
 			&"stab":
-				_check_place(who, "stab", what, m.get("stabs"), "stabs", out)
+				_check_place(who, "stab", what, _list(m, "stabs"), "stabs", out)
 			&"leap":
 				if int(m.get("spot")) < 0:
 					out.append("%s: its animation calls leap(), but the move has no Spot to leap to (leap_at_you() leaps at you)." % who)
@@ -142,12 +143,17 @@ static func _check_move(m: Resource, anims: AnimationPlayer, shapes: Array[Strin
 		if not on.has(h.get("shape")):
 			out.append("%s: it has a hit on \"%s\", but its animation never calls strike_on(\"%s\")." % [who, h.get("shape"), h.get("shape")])
 	var tell_sound := m.get("tell") as Resource
-	if tell_sound == null or (tell_sound.get("file") == null and (tell_sound.get("layers") as Array).is_empty() and tell_sound.get("named") == ""):
+	if tell_sound == null or (_only_named(tell_sound) and tell_sound.get("named") == ""):
 		out.append("%s: its wind-up has no sound (Tell)." % who)
 	if not sounds.is_empty():
 		for s: Resource in [tell_sound, m.get("swing")]:
-			if s != null and s.get("file") == null and (s.get("layers") as Array).is_empty() and s.get("named") != "" and not sounds.has(s.get("named")):
+			if s != null and _only_named(s) and s.get("named") != "" and not sounds.has(s.get("named")):
 				out.append("%s: there is no sound called \"%s\" in the game." % [who, s.get("named")])
+
+
+# Has this sound no file and no recipe of its own: only the name of one of the game's?
+static func _only_named(sound: Resource) -> bool:
+	return sound.get("file") == null and _list(sound, "layers").is_empty()
 
 
 # shoot(2), stab(0)...: is there one at that place in the move's list?
@@ -171,22 +177,22 @@ static func _calls(a: Animation) -> Array:
 static func _check_names(root: Node, def: Resource, all: Array[Resource], out: PackedStringArray) -> void:
 	var named := []   # [where it says so, the move's id]
 	for m in all:
-		for id: StringName in m.get("followups"):
+		for id: StringName in _list(m, "followups"):
 			named.append(["A follow-up of \"%s\"" % m.get("id"), id])
 		named.append(["After Miss of \"%s\"" % m.get("id"), m.get("after_miss")])
 	for of_def: Array in [["After Down", "after_down"], ["Guard Move", "guard_move"], ["Guard Answer", "guard_answer"]]:
 		named.append(["%s in its def" % of_def[0], def.get(of_def[1])])
-	for ph: Resource in def.get("phases"):
+	for ph: Resource in _list(def, "phases"):
 		if ph == null:
 			continue
 		named.append(["The Opening Move of a phase", ph.get("opening_move")])
-		for id: StringName in ph.get("remove_moves"):
+		for id: StringName in _list(ph, "remove_moves"):
 			named.append(["A move a phase takes away", id])
 	for p in root.find_children("*", "BodyPart", true, false):
-		for id: StringName in p.get("removes_moves"):
+		for id: StringName in _list(p, "removes_moves"):
 			named.append(["A move that goes when its \"%s\" breaks" % p.name, id])
 	var reflexes := root.get_node_or_null("Reflexes")
-	for r: Resource in reflexes.get("reflexes") if reflexes != null and reflexes.get("reflexes") != null else []:
+	for r: Resource in _list(reflexes, "reflexes") if reflexes != null else []:
 		if r != null:
 			named.append(["One of its Reflexes", r.get("move")])
 	var feel := root.get_node_or_null("Feel")
@@ -195,3 +201,9 @@ static func _check_names(root: Node, def: Resource, all: Array[Resource], out: P
 	for n: Array in named:
 		if n[1] != null and n[1] != &"" and not all.any(func(m: Resource) -> bool: return m.get("id") == n[1]):
 			out.append("%s is \"%s\", and it has no move with that id." % [n[0], n[1]])
+
+
+# A list of `of`'s. In the editor one that was never touched can come back as nothing (the default isn't worked out there): empty then.
+static func _list(of: Object, called: String) -> Array:
+	var v: Variant = of.get(called)
+	return Array(v) if v != null else []

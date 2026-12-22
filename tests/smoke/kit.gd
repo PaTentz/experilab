@@ -248,35 +248,20 @@ func _kit_fighter_data_checks() -> void:
 		f.free()
 	_check("kit fighters: nothing is wrong with any enemy's scene or files (FighterCheck), and each can show it in Godot (its Check node)",
 		scenes.size() >= 17 and bad.is_empty() and root.get_node("Lab").get_node_or_null("ConsoleCommands") != null, [scenes.size(), bad])
-	# One mistake at a time: [what's done to it, what the list has to say then].
-	var swipe := func(f): return f.def.moves[0]
-	var mistakes := [
-		[func(f) -> void: f.def = null, "It has no def"],
-		[func(f) -> void: f.get_node("Shape").free(), "no CollisionShape3D called \"Shape\""],
-		[func(f) -> void: f.get_node("Body").name = "Boddy", "no Node3D called \"Body\""],
-		[func(f) -> void: f.get_node("Moves").name = "Animations", "\"Animations\" has to be called \"Moves\""],
-		[func(f) -> void: f.get_node("Mover").name = "Walker", "\"Walker\" has to be called \"Mover\""],
-		[func(f) -> void: f.get_node("Body/ArmPivot/Hand").name = "Fist", "strike_on(\"Hand\"), and there is no HitShape with that name"],
-		[func(f) -> void: swipe.call(f).id = &"swpie", "\"Moves\" has no animation called \"swpie\""],
-		[func(f) -> void: f.def.moves[1].id = &"swipe", "Two moves of its def have the id \"swipe\""],
-		[func(f) -> void: swipe.call(f).hits[0].shape = &"Foot", "never calls strike_on(\"Foot\")"],
-		[func(f) -> void: swipe.call(f).tell = null, "its wind-up has no sound"],
-		[func(f) -> void: swipe.call(f).tell.named = "wnidup", "no sound called \"wnidup\""],
-		[func(f) -> void: swipe.call(f).situations = PackedStringArray(["broken"]), "its Situations say \"broken\""],
-		[func(f) -> void: swipe.call(f).followups = [&"stomp"] as Array[StringName], "A follow-up of \"swipe\" is \"stomp\""],
-		[func(f) -> void: f.get_node("Feel").entrance_move = &"roar", "The Entrance Move of its Feel is \"roar\""],
-		[func(f) -> void: _drop_calls(f, &"swipe", &"tell"), "never calls tell()"],
-		[func(f) -> void: _drop_calls(f, &"swipe", &"recover"), "never calls recover()"],
-		[func(f) -> void: _drop_calls(f, &"swipe", &"strike_on", [[0.1, &"shoot", [2]]]), "calls shoot(2), and it has nothing at place 2"]]
-	var missed := []
-	for m: Array in mistakes:
-		var f = _own_copy(COPY_ME)
-		m[0].call(f)
+	# One mistake at a time in the enemy you copy from (the same ones are made in the editor: tests/editor_enemies.gd, in tests/editor_check.tscn).
+	var Mistakes = load("res://tests/editor_enemies.gd")
+	var ask := func(f: Node) -> PackedStringArray:
 		var said: PackedStringArray = FC.problems(f, sounds)
-		if not Array(said).any(func(line: String) -> bool: return line.contains(m[1])):
-			missed.append([m[1], said])
 		f.free()
-	_check("kit fighters: a mistake in an enemy's scene or files is named in words (%d of them tried)" % mistakes.size(), missed.is_empty(), missed)
+		return said
+	var missed := Array(Mistakes.missed(ask))
+	var hums = Mistakes.own_copy(COPY_ME)   # (a sound's name: only the running game knows them)
+	hums.def.moves[0].tell.named = "wnidup"
+	if not Mistakes.named(ask.call(hums), "no sound called \"wnidup\""):
+		missed.append("a sound there isn't")
+	var after: PackedStringArray = ask.call((load(COPY_ME) as PackedScene).instantiate())
+	_check("kit fighters: a mistake in an enemy's scene or files is named in words (%d of them tried, none left behind in the template)" % (Mistakes.mistakes().size() + 1),
+		missed.is_empty() and after.is_empty(), [missed, after])
 
 
 # The script that makes a new enemy out of the template: files of its own under its own name, that ask for nothing there isn't and nothing of the
@@ -308,31 +293,6 @@ func _files_under(dir: String, ending: String) -> Array:
 	return out
 
 
-# One of the scene with files of its own all the way down: what's changed on it stays off the real ones.
-func _own_copy(path: String):
-	var f = (load(path) as PackedScene).instantiate()
-	f.def = f.def.duplicate()
-	f.def.moves.assign(f.def.moves.map(func(m): return m.duplicate(true)))
-	var anims: AnimationPlayer = f.get_node("Moves")
-	var lib: AnimationLibrary = anims.get_animation_library(&"").duplicate(true)
-	anims.remove_animation_library(&"")
-	anims.add_animation_library(&"", lib)
-	return f
-
-
-# Takes every call of `what` out of an animation of `f`, and puts others in: [when, what, with].
-func _drop_calls(f, anim: StringName, what: StringName, instead := []) -> void:
-	var a: Animation = f.get_node("Moves").get_animation(anim)
-	for t in a.get_track_count():
-		if a.track_get_type(t) != Animation.TYPE_METHOD:
-			continue
-		for k in range(a.track_get_key_count(t) - 1, -1, -1):
-			if a.method_track_get_name(t, k) == what:
-				a.track_remove_key(t, k)
-		for c: Array in instead:
-			a.track_insert_key(t, c[0], {"method": c[1], "args": c[2]})
-
-
 # Lists in the Inspector that repeat a list in a script, by hand: the same names in the same order (files keep a number, or the name).
 # And no file of an enemy sets a list to null: it reads as "none", and Godot keeps the setting's own value.
 func _kit_list_checks() -> void:
@@ -359,10 +319,11 @@ func _kit_list_checks() -> void:
 # A move that runs at you faster than it walks is a charge (aimed at where it meets you). Its walking speed tuned in the Lab counts at once:
 # it was only looked at the first time.
 func _kit_charge_checks() -> void:
-	var f = _own_copy("res://scenes/enemies/_template/new_enemy.tscn")
+	var Mistakes = load("res://tests/editor_enemies.gd")
+	var f = Mistakes.own_copy(Mistakes.TEMPLATE)
 	f.find_parts()
 	var m = f.def.moves[1]
-	_drop_calls(f, m.id, &"stop", [[1.6, &"stop", []]])   # (it runs at 16 from 0.72 on: nearly a second)
+	Mistakes.change_calls(f, m.id, &"stop", [[1.6, &"stop", []]])   # (it runs at 16 from 0.72 on: nearly a second)
 	var told := []
 	for walks: float in [20.0, 4.5, 20.0]:
 		f.def.walk_speed = walks
