@@ -729,6 +729,7 @@ const NAMES := {
 	},
 	"Dash": {
 		"dash_charges_max": "Max Dashes",
+		"dash_only": "Nothing Else While Dashing",
 		"dash_add_speed": "Min Dash Speed Gain",
 		"dash_keep": "Dash Speed Kept",
 		"dash_keep_rise": "Upward Speed Kept",

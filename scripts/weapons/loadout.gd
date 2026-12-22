@@ -218,6 +218,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not player.arsenal.can_process() and not player.arsenal.bare():   # (hands locked: no switching)
 		return
+	if player.dash.stops_all():
+		return
 	var k := event as InputEventKey
 	if k != null and k.pressed and not k.echo and number_keys:
 		var n := int(k.physical_keycode) - int(KEY_1) + 1
@@ -253,7 +255,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if radial and _radial_key(event) and event.is_pressed() and not event.is_echo() \
-			and _mouse_ours() and player.arsenal.can_process() and player.arsenal.loadout().size() >= 2:
+			and _mouse_ours() and player.arsenal.can_process() and not player.dash.stops_all() and player.arsenal.loadout().size() >= 2:
 		open_radial()
 		get_viewport().set_input_as_handled()
 

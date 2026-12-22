@@ -18,6 +18,7 @@ extends Ability
 @export_range(0.0, 1.0, 0.05) var dash_keep_rise := 1.0   ## dashing on the way up: how much of that rise you get back when the dash ends. 1 = the jump goes on as if you never stopped, 0 = the dash ends your jump
 @export var dash_where_you_look := false   ## in the air, a dash forward goes where you look, up and down too. Off: dashes are always flat
 @export var hit_while_dashing := true   ## you can hit while you dash: slash, punch, shoot. Off: a dash is only for moving. It stops a slash you're in the middle of, and a click during the dash comes out when it ends, as a normal slash (so no dash slash). You can still guard
+@export var dash_only := false   ## while you dash you can't do anything else until it's done: no hit, guard, aiming, hook, ledge climb, item, reload, weapon switch or E. A guard you hold comes back up when it ends, and a slash, a jump or the hook pressed in the dash comes out then
 
 @export_group("Perfect Dodge")
 @export var perfect_dodge := true            ## dash into a hit at the last moment: it misses, the game freezes (or slows down) for a moment, and you get the dash back
@@ -69,7 +70,16 @@ func active() -> bool:
 
 ## You're dashing and can't hit meanwhile (Hit While Dashing off).
 func stops_hits() -> bool:
-	return active() and not hit_while_dashing
+	return active() and not lets_hit()
+
+
+func lets_hit() -> bool:
+	return hit_while_dashing and not dash_only
+
+
+## You're dashing and can't do anything else meanwhile (Nothing Else While Dashing).
+func stops_all() -> bool:
+	return active() and dash_only
 
 
 ## Game seconds since the last ground dash started (a rope dash doesn't count: it's a burst along
@@ -154,7 +164,7 @@ func try_start(_on_floor: bool, hvel: Vector3, wish: Vector3) -> void:
 ## Dash now (hvel: your flat speed going in; wish: the keys' direction, zero = straight ahead).
 func start(hvel: Vector3, wish: Vector3) -> void:
 	player.abilities.cancel_others(self)   # (a slam stops)
-	if not hit_while_dashing:
+	if not lets_hit():
 		player.break_off()
 	player.grapple.release()
 	charges -= 1.0
@@ -259,7 +269,7 @@ func reset() -> void:
 ## The settings that only do something with a switch set: the Lab shows each only then.
 func lab_needs() -> Dictionary:
 	var slow := {perfect_dodge = [true], dodge_like_parry = [false]}
-	return {"dodge_like_parry": {perfect_dodge = [true]}, "perfect_dodge_slowmo": slow, "perfect_dodge_time": slow, "perfect_dodge_kick": slow}
+	return {"hit_while_dashing": {dash_only = [false]}, "dodge_like_parry": {perfect_dodge = [true]}, "perfect_dodge_slowmo": slow, "perfect_dodge_time": slow, "perfect_dodge_kick": slow}
 
 
 func show_remote(kind: String, _args: Array, _r: Node3D, at: Vector3) -> void:

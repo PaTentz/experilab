@@ -375,7 +375,7 @@ func _pick_move() -> String:
 			return "grapple" if Combat.surface_distance(h, player.camera.global_position) <= st.reach + 0.5 else "grapple_wait"
 	if st.plunge and not player.is_on_floor() and player.head.rotation.x <= -deg_to_rad(st.plunge_pitch) and player.slam.can_slam():
 		return "plunge"
-	if st.dash_slash and player.dash.hit_while_dashing and (player.is_dashing() or player.dash.since_start() <= player.dash.dash_time + st.dash_slash_grace):
+	if st.dash_slash and player.dash.lets_hit() and (player.is_dashing() or player.dash.since_start() <= player.dash.dash_time + st.dash_slash_grace):
 		return "dash"
 	if st.slide_sweep and player.sliding:
 		return "sweep"
@@ -466,7 +466,7 @@ func _physics_process(delta: float) -> void:
 	if player != null and player.arsenal != null and player.arsenal.swapping:   # (clicked while it comes up: it cuts as soon as it's up, however early you clicked)
 		if player.buttons.pressed_early(self, &"slash"):
 			_buffer_t = st.input_buffer
-	else:
+	elif not (player != null and player.dash.stops_hits()):   # (a click in a dash you can't hit in waits for its end)
 		_buffer_t -= delta
 	_riposte_t -= delta
 	_caught_t -= delta

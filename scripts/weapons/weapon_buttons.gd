@@ -57,6 +57,8 @@ func _input_for(h: Node, action_id: StringName) -> String:
 	var a: WeaponAction = d.action(action_id) if d != null else null
 	if a == null:
 		return ""
+	if a.button == WeaponAction.UseButton.SECOND and player.dash.stops_all():   # (the guard, aiming, a second shot: once the dash is done)
+		return ""
 	var taker: Node = alt_taker() if a.button == WeaponAction.UseButton.SECOND else player.held_handler()
 	if taker != h or not InputMap.has_action(a.input()):
 		return ""
@@ -81,7 +83,7 @@ func pressed_early(h: WeaponHandler, action_id: StringName) -> bool:
 
 
 func reload_pressed(h: Node) -> bool:
-	return _mine(h) and InputMap.has_action("reload") and Input.is_action_just_pressed("reload")
+	return _mine(h) and not player.dash.stops_all() and InputMap.has_action("reload") and Input.is_action_just_pressed("reload")
 
 
 ## Right mouse is aiming a gun down its sights right now (sprint stops for it).

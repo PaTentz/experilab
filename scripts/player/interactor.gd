@@ -42,7 +42,7 @@ func _pick() -> Node3D:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if current != null and is_instance_valid(current) and event.is_action_pressed("interact"):
+	if current != null and is_instance_valid(current) and event.is_action_pressed("interact") and not player.dash.stops_all():
 		current.call("interact", player)
 		get_viewport().set_input_as_handled()
 

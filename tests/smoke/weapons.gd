@@ -648,6 +648,55 @@ func _dash_no_hit_checks(player) -> void:
 		and not no_hit["slash false"] and not no_hit["fire false"] and not no_hit["hurt false"] and not no_hit["punch false"] and no_hit["still dashing false"]
 		and no_hit["in a slash"] and no_hit["stopped"] and no_hit["waits"] and no_hit["after"], no_hit)
 	await _frames(int(sw._swing_len * 60.0) + 8)
+	# Nothing Else While Dashing (the user, 2026-12-22: "while dash, you are not allowed to do something else until its done"): with the real keys,
+	# all pressed as the dash starts. Held, the guard and the hook come as it ends; a switch of weapon pressed in it doesn't happen.
+	var wall = _test_box(Vector3(300, 4, -26), Vector3(30, 10, 1))
+	var only := {}
+	player.dash.dash_time = 0.3
+	player.buttons.always_read = true
+	for alone: bool in [false, true]:
+		player.dash.dash_only = alone
+		var seen := {"guard": 0, "hook": 0, "switch": 0, "slash": 0, "jump": 0, "dash": 0}
+		for what: String in ["guard", "hook", "switch", "slash", "jump"]:
+			player.arsenal.switch_to(3)
+			place.call(0.0)
+			tgt.global_position = Vector3(330, 0, 40)
+			await _frames(int(player.arsenal.swap_time * 60.0) + 40)
+			player.dash.charges = 1.0
+			player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
+			await physics_frame
+			match what:
+				"guard": Input.action_press("aim")
+				"hook": Input.action_press("grapple")
+				"slash": Input.action_press("fire")
+				"jump": Input.action_press("jump")
+				"switch":
+					var wheel := InputEventMouseButton.new()
+					wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+					wheel.pressed = true
+					player.loadout._unhandled_input(wheel)
+			var after := 0
+			for i in 40:
+				await physics_frame
+				var did: bool = {"guard": sw.guarding, "hook": player.grapple.state != player.grapple.IDLE, "slash": sw.swinging(), "jump": player.velocity.y > 1.0, "switch": player.arsenal.swapping or player.arsenal.weapon != 3}[what]
+				if player.is_dashing():
+					seen["dash"] += 1
+					seen[what] += int(did)
+				elif after < 12:
+					after += 1
+					seen[what + " after"] = seen.get(what + " after", false) or did
+			for a: String in ["aim", "grapple", "fire", "jump"]:
+				Input.action_release(a)
+			player.grapple.release()
+			await _frames(20)
+		only[alone] = seen
+	player.dash.dash_only = false
+	player.dash.dash_time = 0.13
+	player.buttons.always_read = false
+	_check("Nothing Else While Dashing: no guard, hook, slash or weapon switch in a dash; the guard, the hook, the slash and a jump come as it ends, the switch doesn't; off: all of them work in it",
+		["guard", "hook", "slash", "switch"].all(func(k: String) -> bool: return only[false][k] > 0 and only[true][k] == 0) and only[true]["dash"] > 40
+		and only[true]["guard after"] and only[true]["hook after"] and only[true]["slash after"] and only[true]["jump after"] and only[true]["jump"] == 0 and not only[true]["switch after"], only)
+	wall.queue_free()
 	tgt.queue_free()
 	pad.queue_free()
 	player.respawn()

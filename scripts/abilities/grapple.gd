@@ -175,6 +175,7 @@ var _pal_id := 0              ## the friend your rope caught (their peer id), ke
 var shots := 0                ## hooks thrown (recording: shots vs catches = how often you miss)
 var misses := 0               ## hooks that came back with nothing
 
+var _after_dash := false      ## pressed in a dash that lets you do nothing else: it goes as the dash ends
 var _buffer_t := -1.0         ## a press is waiting (seconds left), -1 = none
 var _buffered := false        ## this throw came from a waiting press
 var _snag_from := Vector3.ZERO
@@ -278,6 +279,7 @@ func cancel() -> void:
 ## A respawn: no rope from before you died pulls you back there.
 func reset() -> void:
 	_roped = false
+	_after_dash = false
 	release()
 
 
@@ -322,7 +324,14 @@ func after_step(delta: float) -> void:
 	_punch_t = maxf(_punch_t - delta, 0.0)
 	# What's in reach (~70 us of rays): every 2nd tick is enough for the HUD's ring and speck;
 	# a press, or one waiting to be thrown, always looks again.
-	var pressing: bool = _buffer_t >= 0.0 or (InputMap.has_action("grapple") and Input.is_action_just_pressed("grapple"))
+	var pressed_now := InputMap.has_action("grapple") and Input.is_action_just_pressed("grapple")
+	if player.dash.stops_all():   # (Nothing Else While Dashing: thrown as the dash ends; not if you let go before, when you hang by holding)
+		_after_dash = _after_dash or pressed_now
+		pressed_now = false
+	elif _after_dash:
+		_after_dash = false
+		pressed_now = pressed_now or not hold_to_hang or Input.is_action_pressed("grapple")
+	var pressing: bool = _buffer_t >= 0.0 or pressed_now
 	if not (enabled and state == IDLE):
 		_aim = {}
 		too_close = false
@@ -333,7 +342,7 @@ func after_step(delta: float) -> void:
 	if aim_hit:
 		aim_point = aim["position"]
 	if enabled and InputMap.has_action("grapple"):
-		if Input.is_action_just_pressed("grapple") and (Screens.has_mouse() or DisplayServer.get_name() == "headless"):   # (not while a page has the mouse: the Codex)
+		if pressed_now and (Screens.has_mouse() or DisplayServer.get_name() == "headless"):   # (not while a page has the mouse: the Codex)
 			if state == IDLE:
 				press(aim)
 			elif not hold_to_hang:
@@ -498,7 +507,7 @@ func _tick_buffer(delta: float, aim: Dictionary) -> void:
 
 
 func _ready_to_fire() -> bool:
-	return enabled and state == IDLE and _cd <= 0.0 and not player.mantle.active()
+	return enabled and state == IDLE and _cd <= 0.0 and not player.mantle.active() and not player.dash.stops_all()
 
 
 ## Throw the hook at `hit` (a _find_target() result), or with {} a miss straight ahead.

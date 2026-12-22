@@ -100,7 +100,7 @@ func shortened() -> float:
 func try_start(on_floor: bool, _hvel: Vector3, wish: Vector3) -> void:
 	if (on_floor and not mantle_from_ground) or (player.abilities.busy(self) and not player.is_dashing()):   # (a dash runs into the climb)
 		return
-	if not mantle_enabled or _cd > 0.0 or wish == Vector3.ZERO or player.is_low():
+	if not mantle_enabled or player.dash.stops_all() or _cd > 0.0 or wish == Vector3.ZERO or player.is_low():
 		return
 	if player.grapple != null and player.grapple.is_pulling() and not player.grapple.hauling():
 		return   # (on your rope: it takes you where you hooked, a ledge on the way doesn't grab you off it)

@@ -2097,6 +2097,14 @@ func _mantle_settings_checks(p) -> void:
 	var first: int = starts.call(dash_in)
 	_check("mantle: a dash runs straight into the climb, no wait against the wall", first > 8 and dash_in[first - 1][7] == 1 and dash_in[first][7] == 0 and first < 8 + 8 and absf(flat.call(after.call(dash_in)) - p.dash.exit_speed()) < 1.0,
 		[first, dash_in.map(func(r: Array) -> int: return r[7]).count(1), flat.call(after.call(dash_in))])
+	p.dash.dash_only = true   # (Nothing Else While Dashing: the dash is done first, then the climb)
+	var dash_first: Array = await go.call({}, 60, [[0, "press", "move_forward"], [0, "press", "jump"], [8, "press", "dash"], [10, "release", "dash"]], func(f: int) -> void:
+		if f == 0:
+			p.global_position.z = spot.z + 1.0)
+	p.dash.dash_only = false
+	var climbs: int = starts.call(dash_first)
+	var dashed: Array = range(dash_first.size()).filter(func(i: int) -> bool: return dash_first[i][7] == 1)
+	_check("mantle: with Nothing Else While Dashing the climb waits till the dash is done", dashed.size() >= int(p.dash.dash_time * 60.0) - 1 and climbs > dashed[-1], [climbs, dashed])
 	# A jump that clears the ledge by itself isn't grabbed.
 	var clears: Array = await go.call({"mantle_grab_ahead": 0.2}, 40, [[0, "press", "move_forward"]], func(f: int) -> void:
 		if f == 1:

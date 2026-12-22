@@ -554,7 +554,8 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 	else:
 		_coyote = maxf(_coyote - delta, 0.0)
 		_ground_time = 0.0
-	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
+	if not dash.stops_all():   # (a jump pressed in a dash that lets you do nothing else waits for its end)
+		_jump_buffer = maxf(_jump_buffer - delta, 0.0)
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer = jump_buffer_time
 	if _jump_rising:
