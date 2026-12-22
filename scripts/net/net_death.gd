@@ -201,7 +201,7 @@ func pick_spot(p: Player) -> Transform3D:
 	for level: Node in get_tree().get_nodes_in_group("respawn_spots"):
 		spots.append_array(level.call("respawn_spots"))
 	if spots.is_empty():
-		return p._spawn
+		return p.respawn_point()
 	var threats: Array[Vector3] = []
 	var killer_at := Vector3.INF
 	for id: int in Net.remotes:
@@ -216,7 +216,7 @@ func pick_spot(p: Player) -> Transform3D:
 	var at := choose(spots, threats, killer_at)
 	spot_gap = at.distance_to(killer_at) if killer_at.is_finite() else -1.0
 	var face := Vector3(-at.x, 0.0, -at.z)   # (facing the middle of the map)
-	var yaw := atan2(-face.x, -face.z) if face.length() > 1.0 else p._spawn.basis.get_euler().y
+	var yaw := atan2(-face.x, -face.z) if face.length() > 1.0 else p.respawn_point().basis.get_euler().y
 	return Transform3D(Basis(Vector3.UP, yaw), at + Vector3.UP * 0.1)
 
 

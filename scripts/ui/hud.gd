@@ -621,7 +621,7 @@ func _draw() -> void:
 			drawers.append(held.event_id)
 		if player.abilities != null:
 			for a: Ability in player.abilities.all():
-				if a.has_method("draw_meter"):
+				if a.has_meter():
 					drawers.append(a.id)
 
 	# Parry: cyan ring bursting out of the crosshair
@@ -793,7 +793,7 @@ func crosshair_style() -> int:
 func _alt_word(d: WeaponDef) -> String:
 	if d == null or player == null:
 		return ""
-	if player.launcher != null and player.launcher.on:   # (the Lab's test launcher has right mouse)
+	if player.test_launcher != null and player.test_launcher.on:   # (the Lab's test launcher has right mouse)
 		return "test launcher"
 	var a := d.second_now(player.arsenal.held_stats())   # (a gun that can't aim, with nothing else on it, says nothing)
 	return a.word if a != null else ""
@@ -1034,8 +1034,8 @@ func _draw_gauges() -> void:
 		held.draw_meter(self, _gauge_layer, c, outline)
 	if player.abilities != null:
 		for a: Ability in player.abilities.all():
-			if a.has_method("draw_meter"):
-				a.call("draw_meter", self, _gauge_layer, c, outline)
+			if a.has_meter():
+				a.draw_meter(self, _gauge_layer, c, outline)
 
 
 ## Nothing else owns the screen's centre: no scope, no wheel open.

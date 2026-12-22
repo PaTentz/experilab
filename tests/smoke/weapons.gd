@@ -535,8 +535,8 @@ func _items_checks(player) -> void:
 		ids[it.id] = true
 		sections_ok = sections_ok and it.lab_section != "" and lab.current_value(it.lab_section, "charges_max") == it.charges_max
 		numbers_ok = numbers_ok and IT.id_of_number(IT.number_of(it)) == it.id
-	_check("items: every kind is on the player, with its own id, Lab section and online number",
-		items.all().size() == IT.KINDS.size() and ids.size() == IT.KINDS.size() and sections_ok and numbers_ok
+	_check("items: every kind is on the player (in KINDS' order), with its own id, Lab section and online number",
+		items.all().size() == IT.KINDS.size() and range(IT.KINDS.size()).all(func(i: int) -> bool: return items.all()[i].get_script() == IT.KINDS[i]) and ids.size() == IT.KINDS.size() and sections_ok and numbers_ok
 		and IT.number_of(null) == 0 and IT.id_of_number(0) == &"" and IT.id_of_number(99) == &"",
 		[items.all().size(), ids.keys(), sections_ok, numbers_ok])
 	# Lab tuning saved before the move still lands on the new knobs.

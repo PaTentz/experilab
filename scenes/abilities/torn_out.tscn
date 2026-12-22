@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="flesh"]
+albedo_color = Color(0.32, 0.02, 0.04, 1)
+metallic_specular = 0.9
+roughness = 0.25
+
+[sub_resource type="SphereMesh" id="lump"]
+material = SubResource("flesh")
+radius = 0.1
+height = 0.16
+
+[node name="Torn" type="MeshInstance3D"]
+editor_description = "What a rip tears out of an enemy, in your fist (scripts/abilities/fist.gd puts it there and takes it away). Its colour is a setting: Lab (F1): Weapons > Punch and parry > Torn Out Color."
+cast_shadow = 0
+mesh = SubResource("lump")

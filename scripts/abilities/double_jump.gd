@@ -31,16 +31,15 @@ var _on := false     ## you're in one: it carries you
 
 func _init() -> void:
 	id = &"double_jump"
-	title = "double jump"
 	lab_section = "Double jump"
 
 
-func _ready() -> void:
+func setup() -> void:
 	player.jumped.connect(done)   # (any other jump; its own says so again right after)
 
 
 func _numbers() -> void:
-	speed = Player.jump_speed(double_jump_height, double_jump_rise_time)
+	speed = JumpArc.jump_speed(double_jump_height, double_jump_rise_time)
 	gravity = speed / double_jump_rise_time
 
 
@@ -61,7 +60,7 @@ func pulls(vy: float) -> bool:
 
 
 func pull(vy: float) -> float:
-	return Player.pull_at(vy, gravity, double_jump_fall, double_jump_hang, double_jump_hang_speed)
+	return JumpArc.pull_at(vy, gravity, double_jump_fall, double_jump_hang, double_jump_hang_speed)
 
 
 ## Still yours to use.
@@ -110,9 +109,6 @@ func jump(hvel: Vector3, wish: Vector3) -> Variant:
 
 ## With the double jump off, none of its settings do anything; the short one's number needs its switch too.
 func lab_needs() -> Dictionary:
-	var out := {}
-	for p: String in ["double_jump_height", "double_jump_rise_time", "double_jump_fall", "double_jump_hang", "double_jump_hang_speed", "double_jump_boost",
-			"double_jump_short", "double_jump_cut", "double_jump_color", "double_jump_steer"]:
-		out[p] = {double_jump = [true]}
+	var out := needs_all("double_jump")
 	out["double_jump_cut"] = {double_jump = [true], double_jump_short = [true]}
 	return out

@@ -12,7 +12,6 @@ var _left := false   ## the jump you haven't used since you left the ground
 
 func _init() -> void:
 	id = &"air_jump"
-	title = "saved jump"
 	lab_section = "Air jump"
 
 

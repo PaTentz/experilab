@@ -11,7 +11,7 @@ func _zone_checks() -> void:
 	var music = root.get_node("Music")
 	var skies = root.get_node("Skies")
 	var home: Vector3 = player.global_position
-	var home_spawn: Transform3D = player._spawn
+	var home_spawn: Transform3D = player.respawn_point()
 	var own_line: float = player.kill_plane_y
 	var lvl = load("res://tests/levels/zone_test.tscn").instantiate()
 	lvl.position = ZN_AT
@@ -82,7 +82,7 @@ func _zone_checks() -> void:
 	var cp2 = lvl.get_node("Checkpoint2")
 	_put(player, cp.global_position + Vector3.UP * 0.1)
 	await _frames(3)
-	var took: bool = cp.taken_by.has(player) and player._spawn.origin.is_equal_approx(cp.spot().origin)
+	var took: bool = cp.taken_by.has(player) and player.respawn_point().origin.is_equal_approx(cp.spot().origin)
 	var line_set: bool = is_equal_approx(player.kill_plane_y, at.y - 12.0)
 	_put(player, at + Vector3(17, 0.5, 17))   # (over the hole)
 	var back := false
@@ -93,17 +93,17 @@ func _zone_checks() -> void:
 			break
 	_put(player, cp2.global_position + Vector3.UP * 0.1)
 	await _frames(3)
-	var facing: Vector3 = -player._spawn.basis.z
+	var facing: Vector3 = -player.respawn_point().basis.z
 	_check("zones: a checkpoint is where you come back; falling past the fall line puts you there; a newer one takes over (facing its way)",
 		took and line_set and back and cp2.taken_by.has(player) and not cp.taken_by.has(player) and facing.distance_to(Vector3.BACK) < 0.01,
 		[took, line_set, back, facing])
 	# Lab > Checkpoints off while one is yours: you come back at the level's start again.
 	var lab_z = root.get_node("Lab")
 	lab_z.set_value("Checkpoints", "enabled", false)
-	var to_start: bool = player._spawn.origin.is_equal_approx(lvl.global_transform * lvl.spawn) and not cp2.taken_by.has(player)
+	var to_start: bool = player.respawn_point().origin.is_equal_approx(lvl.global_transform * lvl.spawn) and not cp2.taken_by.has(player)
 	lab_z.set_value("Checkpoints", "enabled", null)
 	_check("zones: switching checkpoints off (Lab) while one is yours puts your comeback back at the level's start",
-		to_start, [player._spawn.origin, lvl.global_transform * lvl.spawn])
+		to_start, [player.respawn_point().origin, lvl.global_transform * lvl.spawn])
 
 	# An enemy below the fall line is gone.
 	var dummy = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
@@ -267,7 +267,7 @@ func _any_jump_checks(player, lvl, at: Vector3) -> void:
 		_put(player, at + Vector3(0, 160, 0))
 		await _frames(5)   # (out of the column: it brakes you until it notices)
 		_put(player, at + Vector3(0, 160, 0))
-		player.launch(player.thrown(Vector3.UP * lava.bounce))
+		player.launch(player.fit_throw(Vector3.UP * lava.bounce))
 		var hop := 0.0
 		for i in 200:
 			await physics_frame

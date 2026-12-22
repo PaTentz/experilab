@@ -13,7 +13,7 @@ const TITLES: PackedStringArray = ["on the ground", "in the air", "rising", "fal
 	"reloading", "guard up", "using an item", "staggered", "down", "low on health", "untouchable"]
 
 ## The moments marked today, each in plain words ("within 0.5 s of a perfect dodge"). Any other
-## name works too (mark it where it happens; add it here for its words and the Lab's list).
+## name works too (mark it where it happens; add it here for its words, and to MOMENT_LIST).
 const MOMENTS := {
 	&"jumped": "a jump", &"air_jump": "an air jump", &"landed": "landing", &"dashed": "a dash",
 	&"dodged": "a dodge", &"perfect_dodge": "a perfect dodge", &"slam_landed": "a slam landing",
@@ -21,24 +21,23 @@ const MOMENTS := {
 	&"switched": "switching weapons", &"reloaded": "a reload", &"perfect_reload": "a perfect reload",
 	&"fired": "a shot", &"swung": "a slash", &"punched": "a punch", &"punch_parry": "a punch parry", &"parry_rip": "a rip",
 	&"blocked": "a block", &"perfect_guard": "a perfect guard", &"hit": "landing a hit",
-	&"killed": "taking one out", &"hurt": "getting hurt", &"healed": "healing", &"cleared_shots": "popping enemy shots",
+	&"killed": "taking one out", &"hurt": "getting hurt", &"healed": "healing", &"shots_cleared": "popping enemy shots",
+	&"cut": "a cut landing", &"riposte": "a riposte", &"hook_fired": "throwing the hook", &"bullet_chain": "one tossed bullet setting off another",
 }
 
+## The same two lists as the Inspector offers them (it can't read an array). The `state` checks hold them together.
+const FLAG_LIST := "On the ground,In the air,Rising,Falling,Falling fast,Standing still,Moving,Sprinting,Faster than you run,Crouched," \
+	+ "Sliding,Wall-running,On the rope,Dashing,Slamming,Climbing a ledge,Swimming,Wading,Aiming down sights,Reloading,Guard up,Using an item," \
+	+ "Staggered,Down,Low on health,Untouchable"
+const MOMENT_LIST := "jumped,air_jump,landed,dashed,dodged,perfect_dodge,slam_landed,hook_fired,hooked,slingshot,blast_jump,kickback,ignited,bullet_chain," \
+	+ "airburst,shots_cleared,switched,reloaded,perfect_reload,fired,swung,cut,riposte,punched,punch_parry,parry_rip,blocked,perfect_guard,hit,killed,hurt,healed"
+
 ## Every one of these must be true.
-@export_flags("On the ground", "In the air", "Rising", "Falling", "Falling fast", "Standing still", "Moving",
-	"Sprinting", "Faster than you run", "Crouched", "Sliding", "Wall-running", "On the rope", "Dashing",
-	"Slamming", "Climbing a ledge", "Swimming", "Wading", "Aiming down sights", "Reloading", "Guard up",
-	"Using an item", "Staggered", "Down", "Low on health", "Untouchable") var all_of := 0
+@export_custom(PROPERTY_HINT_FLAGS, FLAG_LIST) var all_of := 0
 ## At least one of these must be true (none ticked: no need).
-@export_flags("On the ground", "In the air", "Rising", "Falling", "Falling fast", "Standing still", "Moving",
-	"Sprinting", "Faster than you run", "Crouched", "Sliding", "Wall-running", "On the rope", "Dashing",
-	"Slamming", "Climbing a ledge", "Swimming", "Wading", "Aiming down sights", "Reloading", "Guard up",
-	"Using an item", "Staggered", "Down", "Low on health", "Untouchable") var any_of := 0
+@export_custom(PROPERTY_HINT_FLAGS, FLAG_LIST) var any_of := 0
 ## None of these may be true.
-@export_flags("On the ground", "In the air", "Rising", "Falling", "Falling fast", "Standing still", "Moving",
-	"Sprinting", "Faster than you run", "Crouched", "Sliding", "Wall-running", "On the rope", "Dashing",
-	"Slamming", "Climbing a ledge", "Swimming", "Wading", "Aiming down sights", "Reloading", "Guard up",
-	"Using an item", "Staggered", "Down", "Low on health", "Untouchable") var none_of := 0
+@export_custom(PROPERTY_HINT_FLAGS, FLAG_LIST) var none_of := 0
 
 @export_group("Numbers")
 ## Going at least this fast (m/s, falling counts; you run 9.5). 0 = any speed.
@@ -54,7 +53,7 @@ const MOMENTS := {
 
 @export_group("Just happened")
 ## Something that must have just happened (empty: nothing). The list: MOMENTS.
-@export_custom(PROPERTY_HINT_ENUM_SUGGESTION, "jumped,air_jump,landed,dashed,dodged,perfect_dodge,slam_landed,hooked,slingshot,blast_jump,kickback,ignited,airburst,switched,reloaded,perfect_reload,fired,swung,punched,punch_parry,parry_rip,blocked,perfect_guard,hit,killed,hurt,healed,cleared_shots") var moment := ""
+@export_custom(PROPERTY_HINT_ENUM_SUGGESTION, MOMENT_LIST) var moment := ""
 ## ...within this many seconds.
 @export_range(0.0, 10.0, 0.05, "or_greater", "suffix:s") var within := 0.5
 ## Only the first this many hits after switching weapons (the swap combo). 0 = any hit.

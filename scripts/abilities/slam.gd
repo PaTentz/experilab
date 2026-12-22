@@ -24,7 +24,6 @@ var _top := -INF            ## the highest you have been since you left the floo
 
 func _init() -> void:
 	id = &"slam"
-	title = "slam"
 	lab_section = "Slam"
 	phase = Phase.EARLY
 
@@ -51,11 +50,10 @@ func try_start(on_floor: bool, _hvel: Vector3, _wish: Vector3) -> void:
 
 ## Allowed to slam now: on, not already, not mid-dash, high enough (the sword's plunge asks too).
 func can_slam() -> bool:
-	if not slam_enabled or _slamming or player.abilities.busy(self) or (player.swim != null and player.swim.liquid != null):   # (not mid-dash, not in water)
+	if not slam_enabled or _slamming or player.abilities.busy(self) or player.swim.liquid != null:   # (not mid-dash, not in water)
 		return false
-	var q := PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.DOWN * slam_min_height)
-	q.collision_mask = Layers.SOLID
-	q.exclude = [player.get_rid()]
+	var at := player.global_position
+	var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * slam_min_height, Layers.SOLID, [player.get_rid()])
 	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
@@ -64,7 +62,7 @@ func start(keep := slam_keep_horizontal) -> void:
 	_slamming = true
 	_extra = 0.0
 	var grapple := player.grapple
-	if grapple.is_pulling() and not grapple.hauling() and grapple.rope_slam:   # off the rope: keep half the swing, dive harder
+	if grapple.carries_you() and grapple.rope_slam:   # off the rope: keep half the swing, dive harder
 		keep = maxf(keep, 0.5)
 		_extra = minf(player.velocity.length() * 0.4, 16.0)
 	grapple.release()
@@ -109,10 +107,8 @@ func landed(fall_speed: float) -> void:
 			var result := Combat.strike_bare(t, &"slam", dmg, Combat.closest_point(t, at), blow)   # (the weapon in your hands adds its slam effects)
 			if result.damage > 0.0:
 				player.hit_confirmed.emit(result)
-	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if Input.is_action_pressed("slide") and input != Vector2.ZERO:   # (no way pressed: you only land)
-		var dir := player.global_basis * Vector3(input.x, 0.0, input.y)
-		dir.y = 0.0
+	var dir := player.keys_way()
+	if Input.is_action_pressed("slide") and dir != Vector3.ZERO:   # (no way pressed: you only land)
 		if slam_slide_normal:
 			dir = player.slide.start_from_slam(dir.normalized(), Vector2(player.velocity.x, player.velocity.z).length())
 		else:
@@ -123,11 +119,11 @@ func landed(fall_speed: float) -> void:
 	net_event.emit("land", [player.global_position, slam_radius])
 
 
-func cancel() -> void:
+func give_way() -> void:
 	_slamming = false
 
 
-func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
+func show_remote(kind: String, args: Array, r: Node3D, _at: Vector3) -> void:
 	if kind != "land":
 		return
 	if r.has_method("act"):
@@ -139,7 +135,10 @@ func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
 
 
 func lab_needs() -> Dictionary:
-	return {"slam_slide_normal": {slam_enabled = [true]}, "slam_slide_ratio": {slam_enabled = [true], slam_slide_normal = [false]}, "slam_slide_max": {slam_enabled = [true], slam_slide_normal = [false]}}
+	var out := needs_all("slam_enabled")
+	for p: String in ["slam_slide_ratio", "slam_slide_max"]:
+		out[p] = {slam_enabled = [true], slam_slide_normal = [false]}
+	return out
 
 
 ## The Lab's line over the slam's knobs.

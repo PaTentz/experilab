@@ -36,8 +36,8 @@ Enemies and anything else running later in the frame do too.
 | `UNTOUCHABLE` | a dash's untouchable start |
 
 `is_on(bits)` (all), `any(bits)`, `names(bits)` (plain words). The bits are stable: new ones go at
-the end of the list (and of `TITLES`, which StateCheck owns since phase 4 so weapon files can
-read them without a loop; and of StateCheck's three flag lists; a test checks they match). 30 fit.
+the end of the list, and of `TITLES` and `FLAG_LIST` in StateCheck (weapon files load that one, so
+it can't load the player; a test checks they all match). 30 fit.
 
 ### Numbers
 
@@ -51,11 +51,12 @@ read them without a loop; and of StateCheck's three flag lists; a test checks th
   the last slide started), `since_off(AIR)`.
 - **Other moments**, marked where they happen: `since(&"perfect_dodge")`,
   `within(&"switched", 0.5)`. Today: jumped, air_jump, landed, dashed (a rope dash too), dodged,
-  perfect_dodge, slam_landed, hooked, slingshot, blast_jump, kickback, pop, airburst, cleared_shots, switched (when the new weapon comes
-  up), reloaded, perfect_reload, fired, swung, punched, punch_parry, blocked, perfect_guard, hit,
-  killed, hurt, healed.
-- **A new moment** is one line where it happens: `player.state.mark(&"name")`. Add it to
-  `StateCheck.MOMENTS` (PlayerState.MOMENTS points there) for its plain words and the file editor's list.
+  perfect_dodge, slam_landed, hook_fired, hooked, slingshot, blast_jump, kickback, ignited, bullet_chain, airburst,
+  shots_cleared, switched (when the new weapon comes up), reloaded, perfect_reload, fired, swung, cut, riposte, punched,
+  punch_parry, parry_rip, blocked, perfect_guard, hit, killed, hurt, healed.
+- **A new moment** is one line where it happens: `player.did.emit(&"name")` (the style meter, the HUD and the
+  view hear it too), or `player.state.mark(&"name")` if only your state should know. Add it to
+  `StateCheck.MOMENTS` for its plain words and to `MOMENT_LIST` for the file editor's list.
 - "landed" comes one step after the ground flag turns on (the player handles a landing at the
   start of its next step).
 - Never happened since the last respawn: `PlayerState.NEVER`.

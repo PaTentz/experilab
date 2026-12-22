@@ -130,7 +130,12 @@ func _on_bite() -> void:
 	var body := grapple.caught
 	var at := grapple.bite_point()
 	var alive := is_instance_valid(body)
-	Fx.hook_bite(at, grapple.bite_out(), body if alive else null, alive and grapple._is_enemy(body))
+	Fx.hook_bite(at, grapple.bite_out(), body if alive else null, alive and GrappleAim.is_enemy(body))
+
+
+## The chain and the claw off the screen at once (a respawn: nothing stretches back to where you died).
+func vanish() -> void:
+	_faded_in = 0.0
 
 
 func _show_all(on: bool) -> void:
@@ -265,7 +270,7 @@ func _place_chain() -> void:
 	_skin.set_shader_parameter("grow", grow)
 	_skin.set_shader_parameter("whip", (minf(length * 0.03, 0.5) if flying else 0.25 if grapple.state == Grapple.RETRACTING else 0.0) if alive else 0.0)
 	_skin.set_shader_parameter("twang", minf(length * 0.03, 0.35) * pow(clampf(1.0 - _snap / 0.22, 0.0, 1.0), 2.0) if alive and grapple.state == Grapple.HOOKED else 0.0)
-	_skin.set_shader_parameter("shiver", (0.012 + 0.02 * grapple.sweet_quality()) * minf(length * 0.12, 1.0) if alive and grapple.state == Grapple.HOOKED else 0.0)
+	_skin.set_shader_parameter("shiver", (0.012 + 0.02 * grapple.pull.sweet_quality()) * minf(length * 0.12, 1.0) if alive and grapple.state == Grapple.HOOKED else 0.0)
 	_skin.set_shader_parameter("sag", slack if alive else 0.0)
 	_skin.set_shader_parameter("clock", fmod(_clock, 100.0))
 	_skin.set_shader_parameter("in_front", WeaponModel.front())

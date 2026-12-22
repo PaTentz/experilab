@@ -17,7 +17,7 @@ const STEP := 1.0 / 30.0   ## seconds of flight between two looks along the arc
 ## How see-through it is (1 = solid).
 @export_range(0.1, 1.0, 0.05) var opacity := 0.75
 
-var player: Player
+@export var player: Player   ## the player it belongs to
 var shown := false        ## the ring is up this frame (tests)
 var landing := Vector3.ZERO   ## where it is (tests)
 var _ring: MeshInstance3D

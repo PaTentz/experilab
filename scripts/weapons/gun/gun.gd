@@ -253,7 +253,7 @@ func _tick_clocks(delta: float) -> void:
 	magazine.tick(delta)
 	magazine.tick_holstered(delta)
 	spread.tick(delta)
-	if (player.is_on_floor() and player._launch_t <= 0.0) or player.wallrun.active():   # not the frame you blasted off
+	if (player.is_on_floor() and not player.just_launched()) or player.wallrun.active():   # not the frame you blasted off
 		blast_jumps_left = stats.blast_jumps_in_air
 
 

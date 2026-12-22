@@ -444,7 +444,7 @@ func _friend_rope_checks() -> void:
 	# In the air: you CATCH them. The rope moves them, not you; it lets go when they've reached you.
 	_aim_at(player, r.global_position + Vector3.UP * 0.9)
 	await _rope_feed(net, pal, 2)
-	var aim_seen: bool = _is_rope_body(g._find_target().get("collider"))
+	var aim_seen: bool = _is_rope_body(g.aiming.find().get("collider"))
 	g._cd = 0.0
 	g.fire()
 	await _rope_until(net, pal, func() -> bool: return g.state == g.HOOKED, 40)
@@ -587,7 +587,7 @@ func _friend_rope_checks() -> void:
 	g.friend_hook = false
 	_aim_at(player, r.global_position + Vector3.UP * 0.9)
 	await _rope_feed(net, pal, 2)
-	var through: bool = not (_is_rope_body(g._find_target().get("collider")))
+	var through: bool = not (_is_rope_body(g.aiming.find().get("collider")))
 	g.friend_hook = true
 	_check("friend rope: your dash throws a friend off your rope; their breaking free lets go of yours; hooking friends off = the hook goes through them",
 		cut_ok == [true, true] and through, [cut_ok, through])
@@ -743,8 +743,8 @@ func _same_looks_checks() -> void:
 	_check("same looks: a friend's body is the friend body scene (its joints by name), in their colour; the scene's files stay white",
 		body_ok, [r._root.scene_file_path, r._suit.albedo_color, SUIT.albedo_color, suit_part.size()])
 	# Their rope: your rope's colour, your hook at its end.
-	var rope_ok: bool = r._rope.visible and r._rope.material_override == G.ROPE_MATERIAL \
-		and r._hook.visible and r._hook.mesh == player.grapple._hook.mesh and r._hook.material_override == player.grapple._hook.material_override and r._hook.global_position.is_equal_approx(pal.rope)
+	var rope_ok: bool = r._rope.visible and r._rope.material_override == player.grapple.old_rope.MATERIAL \
+		and r._hook.visible and r._hook.mesh == player.grapple.old_rope.ball.mesh and r._hook.material_override == player.grapple.old_rope.ball.material_override and r._hook.global_position.is_equal_approx(pal.rope)
 	pal.rope = null
 	await _rope_feed(net, pal, 3)
 	var rope_off: bool = not r._rope.visible and not r._hook.visible

@@ -21,7 +21,7 @@ func _init(p: Player) -> void:
 func alt_taker() -> Node:
 	if player == null:
 		return null
-	return player.launcher if player.launcher != null and player.launcher.on else player.held_handler()
+	return player.test_launcher if player.test_launcher != null and player.test_launcher.on else player.held_handler()
 
 
 func _mine(h: Node) -> bool:

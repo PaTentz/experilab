@@ -1,7 +1,7 @@
 class_name ThreatReader
-extends Node
+extends PlayerPart
 ## Reads what you're doing to each enemy, so enemies can see an attack coming and try to
-## get out of the way. One lives on the player (built in Player._ready). Every physics
+## get out of the way. One lives on the player (a part in player.tscn). Every physics
 ## frame it works out, for every enemy, which of your attacks point at it right now; whoever
 ## reads you (an enemy's Reflexes, the Consultant's ThreatSense) asks it with read(enemy) and
 ## decides what (if anything) to do.
@@ -80,8 +80,6 @@ class You:
 @export var above_height := 2.0   ## ...and at least this many metres higher than the top of its body
 @export var show_reads := false   ## a tag over each enemy that reads attacks: what it sees you doing now, and a flash when it reacts
 
-var player: Player
-
 var _you := You.new()
 var _mask := {}     ## enemy id -> threat bits this frame
 var _dir := {}      ## enemy id -> flat direction the threat travels (from you toward it)
@@ -91,9 +89,8 @@ var _weak_t := {}   ## enemy id -> seconds the crosshair has been on its weak sp
 var _flash := {}    ## enemy id -> {bit: seconds left}: shots, swings, what was announced
 
 
-func _ready() -> void:
+func setup() -> void:
 	add_to_group("threat_reader")
-	player = get_parent() as Player
 	process_physics_priority = -10   # read the frame before enemies think on it
 	if player.arsenal != null:   # (any weapon: a close one's swing within its reach, a ranged one's shot down your aim)
 		player.arsenal.used.connect(_on_used)
@@ -334,11 +331,8 @@ func _targets() -> Array[Node]:
 	return get_tree().get_nodes_in_group(WATCHERS)
 
 
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
-var lab_section := "Reading you"   ## its section in the Lab (F1)
-var lab_tab := "Enemies"   ## the Lab tab that section sits in
+func _init() -> void:
+	lab_section = "Reading you"
+	lab_tab = "Enemies"

@@ -1,6 +1,6 @@
 class_name Players
 extends RefCounted
-## Who's playing.
+## Who's playing. Ask here, never the "player" group.
 ##   local()        the one on this screen: UI, sound, camera, settings, recordings
 ##   nearest(at)    the closest player on this PC (bosses, hazards)
 ##   all()          every player on this PC a hazard can hurt (lava, rings, blasts)

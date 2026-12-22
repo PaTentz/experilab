@@ -1,30 +1,28 @@
 class_name Items
-extends Node
-## Your belts: every item you carry (Item), built from KINDS. Two belts: throwables (G throws the selected one, T or
+extends PlayerPart
+## Your belts: every item you carry (Item): the nodes under Items in player.tscn. Two belts: throwables (G throws the selected one, T or
 ## D-pad left-right picks; no item is one yet) and consumables (X uses, hold Square on a pad; Z or D-pad up-down picks).
 ## It ticks them, answers what the HUD, the pause menu and the bosses ask about them, and refills them on a respawn and
-## at a fight's start. The player builds it (player.items).
+## at a fight's start. (player.items)
 
-## Every kind of item, in belt order. The position is also its number online (both games
-## run the same build): add new ones at the END.
+## Every kind of item, in belt order (the nodes stand in the same order). The position is also its number online (both games
+## run the same build): add new ones at the END, here and in player.tscn.
 const KINDS: Array[Script] = [
 	preload("res://scripts/items/heal_flask.gd"),
 ]
 
 static var _ids: Array[StringName] = []   ## each kind's id, in KINDS' order (id_of_number)
 
-var player: Player
 var _list: Array[Item] = []
 var _selected := {Item.THROW: 0, Item.USE: 0}
 
 
-func _ready() -> void:
-	for kind in KINDS:
-		var it: Item = kind.new()
-		it.player = player
-		it.name = String(it.id).capitalize().replace(" ", "")
-		_list.append(it)
-		add_child(it)
+func setup() -> void:
+	for n in get_children():
+		var it := n as Item
+		if it != null:
+			it.player = player
+			_list.append(it)
 
 
 ## Timers first, then the keys, then the uses in progress: a throw sees this tick's cooldown, a drink started now already

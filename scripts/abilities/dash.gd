@@ -55,12 +55,11 @@ var _wait := 0.0           ## game seconds until you may dash again (dash_cooldo
 
 func _init() -> void:
 	id = &"dash"
-	title = "dash"
 	lab_section = "Dash"
 	phase = Phase.LATE
 
 
-func _ready() -> void:
+func setup() -> void:
 	charges = float(max_charges())
 
 
@@ -91,7 +90,17 @@ func since_start() -> float:
 ## One dash back at once (a perfect dodge, a kill with the dash slash): you can use it as soon as this one ends.
 func give_back() -> void:
 	_wait = 0.0
+	add_charge()
+
+
+## One dash back; the wait after the last one goes on (coming off the rope).
+func add_charge() -> void:
 	charges = minf(charges + 1.0, float(max_charges()))
+
+
+## In the untouchable first moments of a dash (dash_iframes).
+func is_untouchable() -> bool:
+	return _iframes > 0.0
 
 
 ## Game seconds this dash still goes on.
@@ -143,7 +152,7 @@ func frame(delta: float) -> void:
 
 func try_start(_on_floor: bool, hvel: Vector3, wish: Vector3) -> void:
 	var pressed := Input.is_action_just_pressed("dash") \
-		or (not player.sprint_mode and InputMap.has_action("sprint") and Input.is_action_just_pressed("sprint"))
+		or (not player.sprint_mode and Input.is_action_just_pressed("sprint"))
 	if not pressed or charges < 1.0 or active() or waiting() or player.is_using_item():
 		return
 	if player.grapple.hauling() and player.grapple.friend_mode != "drag":   # a friend hangs on your rope: the dash throws them instead
@@ -163,7 +172,7 @@ func try_start(_on_floor: bool, hvel: Vector3, wish: Vector3) -> void:
 
 ## Dash now (hvel: your flat speed going in; wish: the keys' direction, zero = straight ahead).
 func start(hvel: Vector3, wish: Vector3) -> void:
-	player.abilities.cancel_others(self)   # (a slam stops)
+	player.abilities.make_way_for(self)   # (a slam stops)
 	if not lets_hit():
 		player.break_off()
 	player.grapple.release()
@@ -256,7 +265,7 @@ func _perfect_dodge() -> void:
 	player.perfect_dodged.emit()
 
 
-func cancel() -> void:
+func give_way() -> void:
 	_timer = 0.0
 
 

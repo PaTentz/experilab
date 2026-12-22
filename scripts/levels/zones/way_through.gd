@@ -87,7 +87,7 @@ func bring_out(p: Player) -> void:
 	_not_yet.append(p)
 	p.global_position = global_position + Vector3.UP * size.y * 0.4
 	p.rotation.y = global_basis.get_euler().y
-	p.velocity = p.thrown(global_basis * throws)   # (as high as it was built to, whatever your jump is)
+	p.velocity = p.fit_throw(global_basis * throws)   # (as high as it was built to, whatever your jump is)
 	p.reset_physics_interpolation()
 	_holding = p
 	_hold_for = 5
@@ -106,7 +106,7 @@ func _physics_process(delta: float) -> void:
 			_holding = null
 		elif _hold_for > 0 or Transition.phase == Transition.Phase.OUT or Transition.phase == Transition.Phase.WAIT:   # (the screen's still black: wait, or you miss it)
 			_holding.global_position = global_position + Vector3.UP * size.y * 0.4
-			_holding.velocity = _holding.thrown(global_basis * throws)
+			_holding.velocity = _holding.fit_throw(global_basis * throws)
 			_hold_for -= 1
 		else:
 			_holding = null

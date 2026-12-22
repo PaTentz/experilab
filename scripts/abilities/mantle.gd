@@ -3,11 +3,10 @@ extends Ability
 ## Climbing a ledge: in the air, move into a wall whose top you can almost reach and you
 ## pull yourself up onto it (mostly up first, then over the lip). While climbing nothing can
 ## hurt you, and the climb takes over your whole step. Jump pads don't break it.
-## The rule (user, 2026-12-15): "mantling should never feel like you re losing speed". So a climb is
-## never slower than you came in (try_start: _takes), runs into the speed you come out with (step:
-## _push), and a wall that stopped you before it doesn't count (hit_wall). The faster you come, the
-## earlier you grab (mantle_grab_ahead), so you rise toward the ledge instead of hitting the wall, and a
-## dash goes straight into the climb.
+## The rule: a climb never feels like you're losing speed. So it is never slower than you came in (_plan: _takes), runs into
+## the speed you come out with (step: _push), and a wall that stopped you before it doesn't count (hit_wall). The faster you
+## come, the earlier you grab (mantle_grab_ahead), so you rise toward the ledge instead of hitting the wall, and a dash goes
+## straight into the climb.
 
 @export_group("Mantle")
 @export var mantle_enabled := true   ## climb up ledges you can almost reach by moving into them
@@ -56,7 +55,6 @@ var _takes := 0.24   ## how long this climb takes (mantle_time_by_height)
 
 func _init() -> void:
 	id = &"mantle"
-	title = "mantle"
 	lab_section = "Mantle"
 	phase = Phase.EARLY
 
@@ -98,72 +96,95 @@ func shortened() -> float:
 
 ## Airborne + pushing into a wall whose top is within reach -> climb onto it.
 func try_start(on_floor: bool, _hvel: Vector3, wish: Vector3) -> void:
+	if not _may_grab(on_floor, wish):
+		return
+	var ahead := _ledge_ahead(on_floor, wish)
+	if ahead.is_empty():
+		return
+	_from = player.global_position
+	_to = ahead["top"]
+	_dir = wish
+	_plan(ahead["gap"], _speed_coming_in())
+	_grab()
+
+
+func _may_grab(on_floor: bool, wish: Vector3) -> bool:
 	if (on_floor and not mantle_from_ground) or (player.abilities.busy(self) and not player.is_dashing()):   # (a dash runs into the climb)
-		return
+		return false
 	if not mantle_enabled or player.dash.stops_all() or _cd > 0.0 or wish == Vector3.ZERO or player.is_low():
-		return
-	if player.grapple != null and player.grapple.is_pulling() and not player.grapple.hauling():
-		return   # (on your rope: it takes you where you hooked, a ledge on the way doesn't grab you off it)
-	if mantle_hold_jump and not Input.is_action_pressed("jump"):
-		return
+		return false
+	if player.grapple.carries_you():   # (it takes you where you hooked, a ledge on the way doesn't grab you off it)
+		return false
+	return not mantle_hold_jump or Input.is_action_pressed("jump")
+
+
+## The ledge you're pushing into: "top" (where you'd stand on it) and "gap" (metres left to its wall), or {} if there's none
+## in reach, no room for you up there, or your jump clears it by itself.
+func _ledge_ahead(on_floor: bool, wish: Vector3) -> Dictionary:
 	var xf := player.global_transform
+	var pos := player.global_position
 	var wall := KinematicCollision3D.new()
 	var toward := maxf(Vector2(player.velocity.x, player.velocity.z).dot(Vector2(wish.x, wish.z)), 0.0)
 	if not player.test_move(xf, wish * maxf(mantle_grab_from, toward * mantle_grab_ahead), wall):
-		return   # nothing in front
+		return {}   # nothing in front
 	if wall.get_collider() is CharacterBody3D:
-		return   # (an enemy is no ledge)
-	var pos := player.global_position
-	var gap := wall.get_travel().length()   # what's left to the wall
-	var ahead := maxf(0.75, gap + 0.6)   # (just past its edge, also from further off)
-	var probe := pos + wish * ahead
-	var q := PhysicsRayQueryParameters3D.create(probe + Vector3.UP * (mantle_reach + 0.05), probe + Vector3.UP * mantle_min_height)
-	q.collision_mask = Layers.SOLID
-	q.exclude = [player.get_rid()]
+		return {}   # (an enemy is no ledge)
+	var gap := wall.get_travel().length()
+	var probe := pos + wish * maxf(0.75, gap + 0.6)   # (just past its edge, also from further off)
+	var q := PhysicsRayQueryParameters3D.create(probe + Vector3.UP * (mantle_reach + 0.05), probe + Vector3.UP * mantle_min_height, Layers.SOLID, [player.get_rid()])
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7 or hit["collider"] is CharacterBody3D:
-		return
-	var ledge: Vector3 = hit["position"] + Vector3.UP * 0.03
-	# Your jump clears it by itself: fly on.
+		return {}
+	var top: Vector3 = hit["position"] + Vector3.UP * 0.03
+	var up := top.y - pos.y
 	if gap > 0.05 and toward > 0.1 and not on_floor:
 		var t := gap / toward
-		if player.velocity.y * t - 0.5 * player.rise_gravity() * t * t > ledge.y - pos.y:
-			return
+		if player.velocity.y * t - 0.5 * player.rise_gravity() * t * t > up:   # (your jump clears it: fly on)
+			return {}
 	# Room to rise straight up, then room to stand on the ledge.
-	if player.test_move(xf, Vector3.UP * (ledge.y - pos.y)):
-		return
-	var up_xf := xf.translated(Vector3.UP * (ledge.y - pos.y))
-	if player.test_move(up_xf, Vector3(ledge.x - pos.x, 0.0, ledge.z - pos.z)):
-		return
-	_from = pos
-	_to = ledge
-	_t = 0.0
-	var share := clampf((ledge.y - pos.y) / maxf(mantle_reach, 0.1), 0.2, 1.0) if mantle_time_by_height else 1.0
-	_dir = wish
+	if player.test_move(xf, Vector3.UP * up) or player.test_move(xf.translated(Vector3.UP * up), Vector3(top.x - pos.x, 0.0, top.z - pos.z)):
+		return {}
+	return {"top": top, "gap": gap}
+
+
+## How fast you come into this climb: what makes it short. What you get back at the top (_speed_in) can be less (a dash only
+## leaves you its exit speed) or more (a wall that stopped you a moment ago).
+func _speed_coming_in() -> float:
 	_speed_in = Vector2(player.velocity.x, player.velocity.z).length()
 	var came_at := _speed_in
-	if player.is_dashing():   # (its speed makes the climb short; what it leaves you with is yours at the top)
+	if player.is_dashing():
 		_speed_in = minf(_speed_in, player.dash.exit_speed())
-		player.dash.cancel()
+		player.dash.stop()
 	if _wall_t > 0.0:
 		came_at = maxf(came_at, _wall_speed)
 		_speed_in = maxf(_speed_in, _wall_keep)
 		_wall_t = 0.0
-	# The climb's full time, and the one that loses no speed: shorter by how much faster than a run you
-	# came, and never longer than its way (up and over) takes at the speed you came, or flew up, with.
-	var over := Vector2(ledge.x - pos.x, ledge.z - pos.z).length()
-	var up := ledge.y - pos.y
+	return came_at
+
+
+## How long the climb from _from to _to takes and how it goes over the lip, with `gap` metres left to the wall, coming at
+## `came_at` m/s.
+func _plan(gap: float, came_at: float) -> void:
+	var over := Vector2(_to.x - _from.x, _to.z - _from.z).length()
+	var up := _to.y - _from.y
 	gap = minf(gap * 0.95, over)
-	if player.test_move(xf, wish * gap + Vector3.UP * up):   # (something in between: straight up first)
+	if player.test_move(player.global_transform, _dir * gap + Vector3.UP * up):   # (something in between: straight up first)
 		gap = 0.0
 	_gap = gap / maxf(over, 0.01)
+	# The climb's full time, and the one that loses no speed: shorter by how much faster than a run you
+	# came, and never longer than its way (up and over) takes at the speed you came, or flew up, with.
+	var share := clampf(up / maxf(mantle_reach, 0.1), 0.2, 1.0) if mantle_time_by_height else 1.0
 	var full := maxf(mantle_time * share, 0.01)
 	var quick := minf(full / maxf(came_at / maxf(player.run_speed, 0.1), 1.0), (Vector2(gap, up).length() + over - gap) / maxf(maxf(came_at, player.velocity.y), 0.1))
 	_takes = maxf(lerpf(full, quick, mantle_speed_time), minf(full, 0.03))
 	_short = _takes / full
 	# Over the lip you speed up into what you come out with (no slowing down and then a jump in speed).
 	_push = clampf(_out() * 0.6 * _takes / maxf(over - gap, 0.1), 0.6, 3.0)
+
+
+func _grab() -> void:
 	_climbing = true
+	_t = 0.0
 	player.grapple.release()
 	player.velocity = Vector3.ZERO
 	player.wallrun.stop()
@@ -202,10 +223,8 @@ func _out() -> float:
 
 ## The way your movement keys point now, or `or_else` with none held.
 func _keys_now(or_else: Vector3) -> Vector3:
-	var k := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var w := player.global_basis * Vector3(k.x, 0.0, k.y)
-	w.y = 0.0
-	return w.normalized() if w.length_squared() > 0.001 else or_else
+	var way := player.keys_way()
+	return way.normalized() if way.length_squared() > 0.001 else or_else
 
 
 func stops_jumps() -> bool:
@@ -216,17 +235,14 @@ func untouchable() -> bool:
 	return _climbing
 
 
-## (A jump pad or another move can't break a climb; only a respawn ends it.)
-## (A jump pad mid-climb doesn't break the climb.)
-func cancel() -> void:
-	pass
-
-
-## Knocked out of it (staggered, down, hands locked): you fall, the climb doesn't pick up again later.
-func let_go() -> void:
+func stop() -> void:
 	_climbing = false
 
 
 func reset() -> void:
 	_climbing = false
 	_wall_t = 0.0
+
+
+func lab_needs() -> Dictionary:
+	return needs_all("mantle_enabled")

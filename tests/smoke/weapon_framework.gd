@@ -39,7 +39,7 @@ func _framework_checks(player) -> void:
 	var CB = _combat()
 	var gun = player.gun
 	var sw = player.sword
-	var lau = player.launcher
+	var lau = player.test_launcher
 	var rifle: int = W.slot_of(&"rifle")
 	var sword: int = W.slot_of(&"sword")
 	var base := Vector3(-600, 800, -600)
@@ -621,7 +621,7 @@ func _jobs_checks(player) -> void:
 	var popped: int = _gun_bullets().clear_shots(gun, eye, fwd)
 	await _frames(1)
 	var pop_ok: bool = popped == 1 and not is_instance_valid(front) and is_instance_valid(side) and is_instance_valid(far) \
-		and is_instance_valid(walled) and is_instance_valid(unblock) and is_instance_valid(mine) and player.state.since(&"cleared_shots") < 0.2
+		and is_instance_valid(walled) and is_instance_valid(unblock) and is_instance_valid(mine) and player.state.since(&"shots_cleared") < 0.2
 	# And its real blast does it.
 	var front2 = spawn.call(bolt, eye + fwd * 3.5 + Vector3.UP * -0.3)
 	gun.ammo = gun.stats.magazine_size
@@ -820,11 +820,11 @@ func _carrying_checks(player) -> void:
 	_key_event(KEY_B, true)
 	await _frames(2)
 	player.controls_locked = true
-	player._sync_hands()
+	player.sync_hands()
 	await _frames(3)
 	var locked_closes: bool = not lo.radial_open and gun.player.arsenal.coming() == rifle
 	player.controls_locked = false
-	player._sync_hands()
+	player.sync_hands()
 	_key_event(KEY_B, false)
 	await _frames(3)
 	_check("ring (hold B): opens, the mouse picks, letting go switches; no move = no change; hands locked closes it",
@@ -1419,7 +1419,7 @@ func _launcher_checks(player) -> void:
 	player.rotation.y = 0.0
 	player.head.rotation.x = deg_to_rad(-5.0)   # (a little down: both arcs land on the test floor)
 	await _frames(3)
-	var lm = player.landing
+	var lm = player.landing_marker
 	var full_at: Vector3 = lm.landing
 	var full_shown: bool = lm.shown and absf(full_at.y - at.y) < 0.2 and full_at.z < at.z - 10.0
 	gun._cooldown = 0.0

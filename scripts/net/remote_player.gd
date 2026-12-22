@@ -208,12 +208,12 @@ func _build_rope() -> void:
 	m.height = 1.0
 	m.radial_segments = 6
 	_rope.mesh = m
-	_rope.material_override = Grapple.ROPE_MATERIAL   # (the same rope and hook as yours: Grapple's look files)
+	_rope.material_override = HookRope.MATERIAL   # (the same rope and hook as yours)
 	_rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rope.visible = false
 	_rope.top_level = true
 	add_child(_rope)
-	_hook = Grapple.HOOK.instantiate() as MeshInstance3D
+	_hook = HookRope.BALL.instantiate() as MeshInstance3D
 	_hook.visible = false
 	_hook.top_level = true
 	add_child(_hook)

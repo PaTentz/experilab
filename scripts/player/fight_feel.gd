@@ -1,5 +1,5 @@
 class_name FightFeel
-extends Node
+extends PlayerPart
 ## How fighting FEELS, whatever weapon you hold (it never changes damage): your hits by their size,
 ## your kills, the last kill of a fight, and getting hit. Enemies on the kit tell it about every hit
 ## of yours (Fighter._land_hit), Player about every hit on you.
@@ -43,11 +43,11 @@ extends Node
 @export_range(0.0, 1.0, 0.01) var hurt_shake := 0.35   ## how much a normal hit on you (25 damage) shakes the view. Bigger hits more, small ones less
 @export_range(0.0, 20.0, 0.5) var hurt_jolt := 4.0   ## how many degrees your view is knocked the way the hit went (25 damage), so you feel where it came from. It comes straight back; 0 = none
 
-var flash := 0.0   ## how white the screen is now (the HUD draws it)
 const SMALL := 20.0     ## damage you deal where the freeze starts growing
 const USUAL_DEALT := 12.5   ## an ordinary hit of yours on an enemy: its lean is set for this much damage
 const USUAL := 25.0    ## an ordinary hit on you: the reactions are set for this much damage
-var player: Player
+
+var flash := 0.0   ## how white the screen is now (the HUD draws it)
 
 
 ## You, on this computer (null: nobody, a menu).
@@ -158,8 +158,5 @@ func hurt(amount: float, way: Vector3, by: Node = null) -> void:
 
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)
-
-
-var lab_section := "Fight feel"   ## its section in the Lab (F1)
-var lab_tab := "Hits & kills"
+	lab_section = "Fight feel"
+	lab_tab = "Hits & kills"

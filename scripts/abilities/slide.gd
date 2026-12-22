@@ -29,7 +29,6 @@ var _boost_left := 0.0     ## what this slide's boost still has to give (slide_b
 
 func _init() -> void:
 	id = &"slide"
-	title = "slide"
 	lab_section = "Slide"
 
 
@@ -58,7 +57,7 @@ func before_move(on_floor: bool, hvel: Vector3) -> Vector3:
 		crouching = false
 		hvel = start_slide(hvel)
 	if sliding and (not held or (on_floor and hvel.length() < slide_end_speed)):
-		end_slide()
+		stop()
 		if slide_instant_stop and on_floor:   # (off a ledge you fly on as fast as you slid)
 			hvel = hvel.limit_length(player.max_ground_speed())
 	if sliding:
@@ -72,7 +71,7 @@ func before_move(on_floor: bool, hvel: Vector3) -> Vector3:
 
 
 func ground(delta: float, hvel: Vector3, wish: Vector3) -> Variant:
-	if crouching:   # also: stuck low under something after a slide (was frozen: a slide only steers)
+	if crouching:   # also: stuck low under something after a slide
 		return wish * crouch_speed if player.instant_ground else hvel.move_toward(wish * crouch_speed, player.ground_accel * delta)
 	if not sliding:
 		return null
@@ -133,10 +132,15 @@ func start_from_slam(way: Vector3, sideways: float) -> Vector3:
 
 ## End a slide (released, too slow, launched, hooked): you stay low as crouched and
 ## stand up when Ctrl/C is up and there's room (never with the short collider stuck on).
-func end_slide() -> void:
+func stop() -> void:
 	if sliding:
 		sliding = false
 		crouching = true
+
+
+## A respawn leaves it: key still held, you slide on as you move off from the spawn point; let go, you stand up.
+func reset() -> void:
+	pass
 
 
 func try_stand() -> void:

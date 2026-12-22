@@ -1,14 +1,12 @@
 class_name Ability
 extends Node
-## One move of yours (scripts/abilities/): the dash, the slam... Abilities (on the player)
-## runs every one inside the player's physics step, in a fixed order; each hook below is one
-## point of that step, so a new move plugs in without the player naming it.
-## The hook and the fist are moves too (they act after your step: after_step).
-## A new move = a script extending this (set id, title, lab_section in _init, its knobs as
-## @exports, the hooks it needs) and a line at the END of Abilities.KINDS. Its knobs get
-## their own Lab section; friends see it through net_event -> show_remote.
+## One move of yours: the dash, the slam... Each is a node under Abilities in player.tscn. Abilities runs them all inside the
+## player's physics step, in the nodes' order; every function below is one point of that step, and a move answers only the ones
+## it needs. The hook and the fist are moves too (they act after your step: after_step).
+## The order, and how to add a move: abilities.gd, at the top.
 
 ## (Online) Something friends should see: their game calls this kind's show_remote with it.
+@warning_ignore("unused_signal")
 signal net_event(kind: String, args: Array)
 
 ## When it may start in the step: EARLY = before ledge grabs (the slam), LATE = after
@@ -16,12 +14,16 @@ signal net_event(kind: String, args: Array)
 enum Phase { EARLY, LATE }
 
 var id := &""             ## stable: sent online and written in recordings. Never reuse one.
-var title := ""           ## its name
 var lab_section := ""     ## its section in the Lab
 var lab_tab := "Movement"   ## the Lab tab that section sits in
 var lab_fight := true      ## (Lab) changing its knobs changes the fight
 var phase := Phase.LATE
-var player: Player
+var player: Player   ## (Abilities sets it, before setup)
+
+
+## Its start: the player, its parts and the other moves can be asked and listened to from here on (in _ready they can't yet).
+func setup() -> void:
+	pass
 
 
 ## Doing it right now.
@@ -84,7 +86,7 @@ func air(_delta: float, _hvel: Vector3, _wish: Vector3) -> Variant:
 	return null
 
 
-## A jump press it answers with its own jump (after the ground jump; KINDS order decides
+## A jump press it answers with its own jump (after the ground jump; the nodes' order decides
 ## between moves: the wall kick, then the saved jump, then the double jump): set the upward
 ## speed, call player.jump_done(), and return your new flat velocity. null = not this one.
 func jump(_hvel: Vector3, _wish: Vector3) -> Variant:
@@ -123,7 +125,7 @@ func stops_jumps() -> bool:
 
 ## After your whole step, once you've moved (the player calls it last in its physics tick): what
 ## acts on where you ended up (the punch's sweep, the hook flying out and catching). Skipped
-## while your hands are off (staggered, crawling, controls locked: Player._sync_hands).
+## while your hands are off (staggered, crawling, controls locked: Player.sync_hands).
 func after_step(_delta: float) -> void:
 	pass
 
@@ -139,9 +141,16 @@ func evades(_hit: HitInfo) -> bool:
 	return false
 
 
-## Something ended it (a jump pad's launch, another move).
-func cancel() -> void:
+## You're thrown (Player.launch), or another move starts: it makes way if it has to. Most go on as they were (the table in
+## abilities.gd).
+func give_way() -> void:
 	pass
+
+
+## You're knocked out of it (staggered, down, hands off for the 3-2-1): it's over, and doesn't pick up again later. If it says
+## nothing of its own here, it does what it does to make way.
+func stop() -> void:
+	give_way()
 
 
 ## Your PlayerState flags while it's doing its thing (PlayerState.DASHING...; 0: none). The state
@@ -162,14 +171,50 @@ func charges_readout() -> Array:
 	return []
 
 
-## A respawn: as if it never happened.
+## It draws something of its own around the crosshair (draw_meter).
+func has_meter() -> bool:
+	return false
+
+
+## Draw it: on `cv`, `c` = the crosshair's middle, `outline` = the crosshair's edge colour.
+func draw_meter(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Color) -> void:
+	pass
+
+
+## A respawn: as if it never happened (only the slide goes on, if you still hold its key).
 func reset() -> void:
-	cancel()
+	stop()
+
+
+## Count what the recordings keep of it (Telemetry calls it once, as a run starts).
+func bind_telemetry() -> void:
+	pass
+
+
+## (Lab) Its settings that only do something with another one set: {setting: {switch: [values it works with]}}. The Lab
+## shows them only then.
+func lab_needs() -> Dictionary:
+	return {}
+
+
+## (Lab) A line over its settings, worked out from them ("" = none).
+func lab_readout() -> String:
+	return ""
 
 
 ## (Online, a friend's screen) Show what net_event said, on their stand-in `r` at `at`.
 func show_remote(_kind: String, _args: Array, _r: Node3D, _at: Vector3) -> void:
 	pass
+
+
+## For lab_needs(): every setting of this move only does something with `switch` (one of them) on, but the ones in `except`.
+func needs_all(switch: String, except: PackedStringArray = PackedStringArray()) -> Dictionary:
+	var out := {}
+	for p: Dictionary in (get_script() as Script).get_script_property_list():
+		var setting: String = p["name"]
+		if p["usage"] & PROPERTY_USAGE_EDITOR and p["type"] != TYPE_NIL and setting != switch and not except.has(setting):
+			out[setting] = {switch: [true]}
+	return out
 
 
 func _notification(what: int) -> void:

@@ -169,6 +169,5 @@ static func clear_shots(gun: Gun, from: Vector3, dir: Vector3) -> int:
 		n += 1
 	if n > 0:
 		Sfx.play("pop", from + dir * 2.0)
-		gun.player.state.mark(&"cleared_shots")
 		gun.shots_cleared.emit(n)
 	return n

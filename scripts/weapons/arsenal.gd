@@ -1,5 +1,5 @@
 class_name Arsenal
-extends Node
+extends PlayerPart
 ## The holder of your weapons (docs/weapons.md "The holder"): one WeaponInstance per weapon, which
 ## one is in your hands, switching (putting one away, raising the next), what you carry. It works no
 ## weapon itself: each weapon's handler (the Gun, the Sword, the Swinger) is told when your hands
@@ -28,7 +28,6 @@ signal blocked(d: WeaponDef, action: StringName, perfect: bool)     ## it stoppe
 ## other change of place. "" as the game starts: the roster's Start Weapon.
 static var left_with := &""
 
-var player: Player
 var weapon := 0          ## the slot in your hands (Weapons.def(weapon) is the weapon)
 var last_weapon := 0     ## the one before (the controller's Triangle / Y goes back to it)
 var swapping := false    ## a switch is under way
@@ -39,7 +38,7 @@ var _brought := -1       ## the slot you came in with, until your hands change: 
 var _bare := false       ## you carry nothing (kept here: def() asks many times a frame)
 
 
-func _ready() -> void:
+func setup() -> void:
 	for i in Weapons.count():
 		var d := Weapons.def(i)
 		# Your own copy of its numbers: the Lab edits it; the file stays as it is (a friend's copy, the
@@ -55,6 +54,10 @@ func _ready() -> void:
 	swap_to = weapon
 	for h: WeaponHandler in _handlers():   # (your hands take up the first weapon: the Gun reads your copy of its numbers from now on)
 		h.hands_changed(weapon, weapon)
+	for d: WeaponDef in Weapons.LIST:   # (what your weapons' shots leave on the floor: read ahead, ShotDef.warm)
+		for a: WeaponAction in d.actions:
+			if a != null and a.shot != null:
+				a.shot.warm()
 
 
 ## Leaving this place (the player goes with it): the next one starts with what's in your hands now.
@@ -214,18 +217,15 @@ func loadout_changed() -> void:
 		set_weapon(owned[0])
 		_brought = came_with   # (not your choice: what you came in with may still be turned on)
 	if player != null and player.is_node_ready():
-		player._sync_hands()   # (nothing left, or the first one back)
+		player.sync_hands()   # (nothing left, or the first one back)
 
 
 func _handlers() -> Array[WeaponHandler]:
 	return player.handlers if player != null else ([] as Array[WeaponHandler])
 
 
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
-var lab_section := "Switching"   ## its section in the Lab (F1)
-var lab_tab := "Weapons"   ## the Lab tab that section sits in
+func _init() -> void:
+	lab_section = "Switching"
+	lab_tab = "Weapons"

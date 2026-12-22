@@ -1,9 +1,9 @@
 class_name StyleMeter
-extends Node
+extends PlayerPart
 ## The style meter (docs/style_meter.md): everything cool you do in a fight is named in the feed
 ## and gives style points; enough points make a rank (D up to X). Going quiet drains it, higher
-## ranks drain faster, and getting hit drops it by as much as the hit took from you. The player
-## builds it (player.style). Its ranks, moves and modifiers are data: resources/style/style_book.tres.
+## ranks drain faster, and getting hit drops it by as much as the hit took from you. It is
+## player.style. Its ranks, moves and modifiers are data: resources/style/style_book.tres.
 ## Offline only for now (the plan: online it's off, nothing is sent).
 
 ## A move (or several at once) was named: its text in the feed and the points it gave.
@@ -69,7 +69,6 @@ const BOOK := "res://resources/style/style_book.tres"
 @export_range(1.0, 50.0, 0.5, "or_greater") var wear_max := 7.0
 
 var book: StyleBook
-var player: Player
 var points := 0.0
 var rank := -1            ## index into book.ranks; -1 = no rank yet
 var rank_word := ""       ## the word picked for the rank now
@@ -88,11 +87,9 @@ var _last_kill := -1.0e6      ## when (_clock)
 var _was_in := false          ## the fight whose numbers `fight` holds is still on
 
 
-func _ready() -> void:
+func setup() -> void:
 	book = load(BOOK) as StyleBook
-	if player == null:
-		player = get_parent() as Player
-	_wire.call_deferred()   # (last, once the player has all its parts)
+	_wire.call_deferred()   # (last in line: whatever else listens to you hears each moment before the meter names it)
 
 
 func _wire() -> void:
@@ -497,11 +494,8 @@ func _fighting() -> bool:
 	return Fighters.any_fighting()
 
 
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
-var lab_section := "Style meter"   ## its section in the Lab (F1)
-var lab_tab := "Health & style"   ## the Lab tab that section sits in
+func _init() -> void:
+	lab_section = "Style meter"
+	lab_tab = "Health & style"

@@ -369,7 +369,7 @@ func _vertigo_checks() -> void:
 	var vy_before: float = player.velocity.y
 	u._physics_process(0.1)
 	var vy_after: float = player.velocity.y
-	player.slam.cancel()
+	player.slam.stop()
 	_check("vertigo: a slam goes straight through an updraft (the lift leaves its fall speed alone)", could and vy_before < -10.0 \
 		and is_equal_approx(vy_after, vy_before), [could, vy_before, vy_after])
 	# Something else leaving it (a friend's body is a StaticBody3D): ignored, you stay in its list

@@ -1,23 +1,20 @@
 class_name Healing
-extends Node
+extends PlayerPart
 ## How you get health back (docs/boss_kit.md, step 7: healing switches). Every way in goes
-## through give(), so the rules here hold for all of them (regen, the heal flask, parries...).
-## Switches to try, mixable (defaults since 2026-12-14: rally + parry heals, regen off); the first set to test: rally + parry heals + finisher heals +
-## hard damage (heal by playing well, while getting hit still costs).
+## through give(), so the rules here hold for all of them (regen, the heal flask, parries...). The switches mix.
 
-## Health came back: how much, and why ("regen", "flask", "parry", "finisher", "rally", "hit").
+## Health came back: how much, and why ("regen", "flask", "parry", "late_parry", "finisher", "rally", "hit").
 signal healed(amount: float, why: String)
 
-## Regen: health comes back on its own after a while without being hit. Off (the default since
-## 2026-12-14): health only comes back from rally, parries and respawns, so you heal by fighting
-## well. (Souls rules turn it off too.)
+## Regen: health comes back on its own after a while without being hit. Off: it only comes back from the other switches here
+## and when you respawn, so you heal by fighting well. (Souls rules turn it off too.)
 @export var regen := false
 ## (regen on) Seconds without being hit before your health starts coming back.
 @export var regen_delay := 4.0
 ## (regen on) How much health comes back per second.
 @export var regen_rate := 20.0
 
-## Rally (like Bloodborne; on by default since 2026-12-14): health a hit just took stays on your bar as a lighter part for a
+## Rally (like Bloodborne): health a hit just took stays on your bar as a lighter part for a
 ## while, and hitting back wins it back. Rewards fighting back right away instead of running.
 @export var rally := true
 ## How long (seconds) the lighter part waits before it starts fading.
@@ -67,7 +64,6 @@ signal healed(amount: float, why: String)
 ## How fast it opens again, in health per second.
 @export var hard_recover := 10.0
 
-var player: Player
 var rally_amount := 0.0   ## how much is still lighter on your bar (can be won back)
 var hard := 0.0           ## how much of the top of your bar is closed off
 var _rally_peak := 0.0
@@ -77,10 +73,7 @@ var _since_hurt := 99.0
 var _fast := Vector2.ZERO   ## your fastest recent speed, and how long ago (Momentum.remember)
 
 
-func _ready() -> void:
-	add_to_group("healing")
-	if player == null:
-		player = get_parent() as Player
+func setup() -> void:
 	player.hurt.connect(_on_hurt)
 	player.hit_confirmed.connect(_on_dealt)
 	player.respawned.connect(clear)
@@ -91,14 +84,14 @@ func cap() -> float:
 	return maxf(player.max_health - (hard if hard_damage else 0.0), 0.0)
 
 
-## Give `amount` health back (`why`: "regen", "flask", "parry", "rally", "finisher").
+## Give `amount` health back (`why`: one of the reasons at `healed`, or "").
 ## Returns how much you got. Nothing for the dead.
 func give(amount: float, why := "") -> float:
 	if amount <= 0.0 or player.health <= 0.0:
 		return 0.0
 	if why == "parry" and not parry_heals:
 		return 0.0
-	if player.conditions != null and player.conditions.heal_blocked():   # (poisoned: nothing comes back)
+	if player.conditions.heal_blocked():   # (poisoned: nothing comes back)
 		return 0.0
 	if why != "rally":   # (rally: its rate is boosted where it's won back, still capped by what you lost)
 		amount *= _style_mult(why)
@@ -126,7 +119,7 @@ func undo(lost: float) -> void:
 ## Your style rank's multiplier for a heal of this kind (docs/style_meter.md, section 6): 1 with no
 ## style meter, no rank, or a heal it doesn't boost.
 func _style_mult(why: String) -> float:
-	return player.style.heal_mult(why) if player.style != null else 1.0
+	return player.style.heal_mult(why)
 
 
 ## Your finisher landed (a kit fighter's posture break, finished).
@@ -216,17 +209,24 @@ func _process(delta: float) -> void:
 		hard = maxf(minf(hard, player.max_health - player.health), 0.0)   # (never over health you have, never below 0)
 
 
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+func _init() -> void:
+	lab_section = "Healing"
+	lab_tab = "Health & style"
+
 
 ## A setting that only works with a switch on shows only then.
 func lab_needs() -> Dictionary:
-	return {hits_heal_per_damage = {hits_heal = [true]}, hits_heal_from_speed = {hits_heal = [true]}, hits_heal_full_speed = {hits_heal = [true]},
-		rally_from_speed = {rally = [true]}}
-
-
-var lab_section := "Healing"   ## its section in the Lab (F1)
-var lab_tab := "Health & style"   ## the Lab tab that section sits in
+	var out := {}
+	var of_switch := {
+		regen = ["regen_delay", "regen_rate"],
+		rally = ["rally_hold", "rally_fade", "rally_per_damage", "rally_from_speed"],
+		hits_heal = ["hits_heal_per_damage", "hits_heal_from_speed", "hits_heal_full_speed"],
+		finisher_heals = ["finisher_heal"],
+		hard_damage = ["hard_share", "hard_hold", "hard_recover"],
+	}
+	for switch: String in of_switch:
+		for setting: String in of_switch[switch]:
+			out[setting] = {switch: [true]}
+	return out

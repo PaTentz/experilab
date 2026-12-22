@@ -52,10 +52,8 @@ func _process(_delta: float) -> void:
 		var v := p.velocity
 		if v.length() > 0.1:
 			DebugDraw3D.draw_arrow(center, center + Vector3(v.x, 0.0, v.z) * 0.25, Color(0.2, 1.0, 0.3), 0.15, true)
-		var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		if input != Vector2.ZERO:
-			var wish := p.global_basis * Vector3(input.x, 0.0, input.y)
-			wish.y = 0.0
+		var wish := p.keys_way()
+		if wish != Vector3.ZERO:
 			DebugDraw3D.draw_arrow(center, center + wish.normalized() * 1.5, Color(0.3, 0.9, 1.0), 0.12, true)
 
 	if show_wall_probes:
@@ -126,7 +124,7 @@ func _draw_zones(p: Player) -> void:
 				DebugDraw3D.draw_box(c, Quaternion.IDENTITY, z["s"], col, true)
 	# You: most checks use your feet, shots use a body this wide.
 	var feet := p.global_position + Vector3.UP * 0.03
-	var dodge := float(p.dash._iframes) > 0.0 or bool(p.invulnerable)
+	var dodge := p.dash.is_untouchable() or bool(p.invulnerable)
 	var you := Color(0.6, 0.6, 0.6) if dodge else Color(0.3, 1.0, 0.45)
 	_circle(feet, Projectile.PLAYER_RADIUS, you)
 	DebugDraw3D.draw_line(feet - Vector3.RIGHT * 0.15, feet + Vector3.RIGHT * 0.15, you)

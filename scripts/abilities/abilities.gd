@@ -1,12 +1,43 @@
 class_name Abilities
-extends Node
-## Your moves (Ability), built from KINDS, run inside the player's physics step: the player
-## calls each phase below at its place, and this asks every move in KINDS order.
+extends PlayerPart
+## Your moves: the nodes under Abilities in player.tscn (each an Ability). The Player calls the functions below at their place
+## in its physics step, and each one asks every move, from the top node to the bottom one.
+##
+## THE ORDER OF THE NODES IS A RULE OF THE GAME. Where two moves answer the same question, the upper one goes first:
+##   starting early (before ledge grabs)   Slam, then Mantle
+##   starting late (right before you move)   Dash, then Grapple: the hook asks what the dash did with your rope
+##   moving you instead of running   Dash, then Swim, then Grapple: a dash works in water and on the rope
+##   before ordinary moving   Slide, then Wallrun: the slide key changes your height before the wall is looked for
+##   answering a jump in the air   Wallrun (the wall kick), then AirJump (the saved jump), then DoubleJump
+##   after your step   Fist, then Grapple: the hook flies and catches last of all
+## The `abilities` checks hold these pairs (tests/smoke/movement.gd).
+##
+## WHAT ENDS A MOVE. give_way(): you're thrown, or another move starts. stop(): you're knocked out of it.
+##                  give_way            stop
+##   Slam, Dash     over                over
+##   Mantle         the climb goes on   over: you fall
+##   Slide          goes on             over: you stay low until there's room to stand
+##   Wallrun        the next step decides   over
+##   Swim           lets the throw happen for a moment, then you swim again (both)
+##   Grapple        the rope stays, but doesn't move you for the rest of this step   lets go, and it's away at once
+##   Fist           the punch goes on   over
+##   the jumps      nothing to end
+## Whoever wants more says it by name: a throw ends a slide and a double jump's own arc (Player.launch), a dash lets go of the
+## rope and the wall (Dash.start).
+##
+## A new move:
+##   1. A script that extends Ability: its id, lab_section and phase in _init, its settings as @exports, and the functions it
+##      answers. Its settings show up in the Lab by themselves.
+##   2. Its node under Abilities in player.tscn, where the order above wants it (above Grapple), with an editor_description.
+##   3. Its line in KINDS, at the same place.
+##   4. A typed variable on Player next to the others, so everything else can say player.<id>.
+##   5. If it shakes or kicks the view: its settings in MoveFeel, and its file in the list of the `movefeel` check
+##      (tests/smoke/feel.gd).
+##   6. If weapons and effects should know you're in it: a flag in PlayerState (state_flags).
+## Its signals are its own (Dash and the others that announce themselves on Player are older); a moment others should hear of
+## goes through player.did.
 
-## Every move, in the order they're asked (online they're known by id, so the order is free).
-## The order matters where moves meet: the slide key changes your height before the wall
-## probe; jumps go wall kick, then saved jump, then double jump. A new move: put it where its
-## hooks belong (usually the end).
+## Every move's script, in the nodes' order: a friend's move is shown online without a player of theirs here (show_remote).
 const KINDS: Array[Script] = [
 	preload("res://scripts/abilities/slam.gd"),
 	preload("res://scripts/abilities/dash.gd"),
@@ -16,22 +47,21 @@ const KINDS: Array[Script] = [
 	preload("res://scripts/abilities/air_jump.gd"),
 	preload("res://scripts/abilities/double_jump.gd"),
 	preload("res://scripts/abilities/swim.gd"),
-	preload("res://scripts/abilities/fist.gd"),     # the fist
-	preload("res://scripts/abilities/grapple/grapple.gd"),   # the hook: LAST (after a dash has had its say on the rope; it drives after the dash)
+	preload("res://scripts/abilities/fist.gd"),
+	preload("res://scripts/abilities/grapple/grapple.gd"),
 ]
 
-var player: Player
 var _list: Array[Ability] = []
 
 
-func _init(p: Player = null) -> void:
-	player = p
-	for kind in KINDS:   # built now (not in _ready): the player reads them from its own _ready on
-		var a: Ability = kind.new()
-		a.player = player
-		a.name = String(a.id).capitalize().replace(" ", "")
-		_list.append(a)
-		add_child(a)
+func setup() -> void:
+	for n in get_children():
+		var a := n as Ability
+		if a != null:
+			a.player = player
+			_list.append(a)
+	for a in _list:
+		a.setup()
 
 
 ## Every move (the Lab, the online hookup).
@@ -57,7 +87,7 @@ func frame(delta: float) -> void:
 
 
 ## After your step (the player's last call each physics tick). A move whose hands are off
-## (Player._sync_hands switches its processing off) sits it out.
+## (Player.sync_hands switches its processing off) sits it out.
 func after_step(delta: float) -> void:
 	for a in _list:
 		if a.can_process():
@@ -174,15 +204,22 @@ func evades(hit: HitInfo) -> bool:
 	return false
 
 
-## End every move but `keep` (starting one that takes over).
-func cancel_others(keep: Ability) -> void:
+## `starting` takes over: every other move makes way.
+func make_way_for(starting: Ability) -> void:
 	for a in _list:
-		if a != keep:
-			a.cancel()
+		if a != starting:
+			a.give_way()
 
 
-func cancel_all() -> void:
-	cancel_others(null)
+## You're thrown: every move makes way.
+func make_way() -> void:
+	make_way_for(null)
+
+
+## You're knocked out of whatever you were doing.
+func stop_all() -> void:
+	for a in _list:
+		a.stop()
 
 
 func reset_all() -> void:

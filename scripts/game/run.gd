@@ -272,7 +272,7 @@ func _build_level(level_name: String, path: String) -> void:
 		p.rotation.y = level.spawn_yaw
 		p.velocity = Vector3.ZERO
 		p.reset_physics_interpolation()
-		p._spawn = p.global_transform
+		p.set_respawn(p.global_transform)
 		var back := return_door(level) if mode == Progress.trip_from else null
 		if back != null:   # back from a fight's door: out of that door
 			p.global_position = back.exit_point()
@@ -318,7 +318,7 @@ func _build_fight(info: ModeInfo) -> void:
 	a.put_player_at_start()
 	var p := get_parent().get_node_or_null("Player") as Player
 	if p != null:
-		p._spawn = p.global_transform   # (a respawn puts you here, not at the classic box)
+		p.set_respawn(p.global_transform)   # (a respawn puts you here, not at the classic box)
 		_come_out(a, p)
 	_put_sky(a)
 

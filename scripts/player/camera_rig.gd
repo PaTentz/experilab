@@ -10,7 +10,7 @@ extends Camera3D
 @export_group("FOV")
 @export var base_fov := 95.0   ## your normal field of view, in degrees (the Settings slider sets this)
 @export var max_fov := 120.0   ## the widest the view can get at high speed, in degrees
-@export var fov_per_speed := 0.8        ## how many degrees the view widens for each m/s above walking speed (makes speed feel faster)
+@export var fov_per_speed := 0.8        ## how many degrees the view widens for each m/s above your running speed (makes speed feel faster)
 @export var max_speed_fov := 15.0   ## the most the view can widen from speed, in degrees
 @export_range(0.0, 5.0, 0.05, "suffix:s") var fov_widen_time := 0.7   ## seconds the view takes to widen when you speed up. Less = it opens at once, more = it creeps wider
 @export_range(0.0, 5.0, 0.05, "suffix:s") var fov_return_time := 0.7   ## seconds it takes to come back when you slow down. Less = it snaps back, more = it stays wide for a while
@@ -90,15 +90,33 @@ func _slide_side() -> float:
 
 
 func _process(delta: float) -> void:
-	if player == null or head == null:
-		return
 	# Real time so shake keeps rattling during hit-stop. (Off the clock, not delta / time scale: in the frame a freeze
 	# starts, delta is still a full one, and the whole shake was over at once.)
 	var real_delta := clampf(Fx.now() - _clock_was, 0.0, 0.1)
 	_clock_was = Fx.now()
+	_spring_dip(delta)
+	_widen(delta)
+	_lean(delta)
+	_follow_climb(delta)
+	_settle_recoil(delta)
+	var knocked := _knock(delta, real_delta)
+	_trauma = maxf(_trauma - real_delta * shake_decay, 0.0)
+	_shake_t += real_delta * 45.0
+	var side := _shake(_shake_t, 0.0)
+	var up := _shake(0.0, _shake_t)
+	h_offset = side * shake_offset
+	v_offset = up * shake_offset
+	var euler := Vector3(
+		head.rotation.x + _recoil_pitch + mantle_pitch + swing_view.x + knocked.x + up * shake_angle,
+		player.rotation.y + _recoil_yaw + swing_view.y + knocked.y + side * shake_angle,
+		_roll + _mantle_roll + swing_view.z + knocked.z + _shake(_shake_t, 77.0) * shake_roll)
+	var origin := player.get_global_transform_interpolated().origin + Vector3(0.0, head.position.y - land_dip - swing_dip, 0.0)
+	global_transform = Transform3D(Basis.from_euler(euler), origin)
 
-	# Landing dip: damped spring, stepped in small slices: one long frame (a loading
-	# hitch) in a single step blows the spring up and flings the camera through the floor.
+
+## The landing dip: a damped spring, stepped in small slices: one long frame (a loading
+## hitch) in a single step blows the spring up and flings the camera through the floor.
+func _spring_dip(delta: float) -> void:
 	var left := minf(delta, 0.25)
 	while left > 0.0:
 		var dt := minf(left, 1.0 / 120.0)
@@ -106,10 +124,12 @@ func _process(delta: float) -> void:
 		land_dip += _dip_vel * dt
 		left -= dt
 
-	# FOV: sustained speed only (dash burst ignored) + eased punch
-	var spd := player.get_horizontal_speed()
-	var fov_src := player.dash.pre_dash_speed if player.is_dashing() else spd
-	_fov_speed = lerpf(_fov_speed, fov_src, 1.0 - exp(-_fov_rate(5.0, 0.7, fov_widen_time if fov_src > _fov_speed else fov_return_time) * delta))
+
+## The field of view: wider with the speed you keep up (a dash's burst doesn't count), plus the short kicks (punch_fov),
+## narrower while you aim.
+func _widen(delta: float) -> void:
+	var speed := player.dash.pre_dash_speed if player.is_dashing() else player.get_horizontal_speed()
+	_fov_speed = lerpf(_fov_speed, speed, 1.0 - exp(-_fov_rate(5.0, 0.7, fov_widen_time if speed > _fov_speed else fov_return_time) * delta))
 	var target_fov := base_fov + (clampf((_fov_speed - player.run_speed) * fov_per_speed, 0.0, max_speed_fov) \
 		+ player.move_feel.fast_view * player.move_feel.past(_fov_speed, player.run_speed + max_speed_fov / maxf(fov_per_speed, 0.01))) * player.move_feel.move_feel
 	_fov_smooth = lerpf(_fov_smooth, target_fov, 1.0 - exp(-_fov_rate(6.0, 0.7, fov_widen_time if target_fov > _fov_smooth else fov_return_time) * delta))
@@ -120,11 +140,13 @@ func _process(delta: float) -> void:
 	var as_far := _kick_peak(30.0, 7.0) / _kick_peak(there, back)   # (slower or faster, a kick goes as far as ever)
 	fov = minf(_fov_smooth + clampf(_fov_punch * as_far, -_fov_kick_most, _fov_kick_most), max_fov) * player.aim_fov_mult()   # (aiming narrows it: what your weapons say)
 
-	# Roll
+
+## The view leans: into fast turns, to the side you strafe or slide to, away from the wall you run on.
+func _lean(delta: float) -> void:
 	var yaw_rate := _yaw_accum / maxf(delta, 0.0001)
 	_yaw_accum = 0.0
 	var carve_target := 0.0
-	if player.sliding or spd > player.run_speed + 3.0:
+	if player.sliding or player.get_horizontal_speed() > player.run_speed + 3.0:
 		carve_target = clampf(-yaw_rate * carve_strength, -0.12, 0.12)
 	_carve = lerpf(_carve, carve_target, 1.0 - exp(-6.0 * delta))
 	var tilt := -Input.get_axis("move_left", "move_right") * deg_to_rad(strafe_tilt_deg) + _carve
@@ -134,8 +156,10 @@ func _process(delta: float) -> void:
 		tilt += -player.wallrun.wall_normal.dot(player.global_basis.x) * deg_to_rad(wallrun_tilt_deg)
 	_roll = lerpf(_roll, tilt, 1.0 - exp(-10.0 * delta))
 
-	# Mantle: look down at the grab, up a little as you come over the top, roll toward
-	# the climbing hand. Offsets only: where you aim never moves.
+
+## A ledge climb: look down at the grab, up a little as you come over the top, roll toward
+## the climbing hand. Offsets only: where you aim never moves.
+func _follow_climb(delta: float) -> void:
 	var want_pitch := 0.0
 	var want_roll := 0.0
 	if player.mantle.active() and player.mantle.mantle_feel:
@@ -146,40 +170,36 @@ func _process(delta: float) -> void:
 	mantle_pitch = lerpf(mantle_pitch, want_pitch, 1.0 - exp(-28.0 * delta))
 	_mantle_roll = lerpf(_mantle_roll, want_roll, 1.0 - exp(-28.0 * delta))
 
-	# Recoil: barely recovers while firing, snaps back when you stop
+
+## Recoil barely recovers while firing, snaps back when you stop.
+func _settle_recoil(delta: float) -> void:
 	_recoil_hold -= delta
 	var rec := recoil_recover_firing if _recoil_hold > 0.0 else recoil_recover
 	_recoil_pitch = lerpf(_recoil_pitch, 0.0, 1.0 - exp(-rec * delta))
 	_recoil_yaw = lerpf(_recoil_yaw, 0.0, 1.0 - exp(-rec * delta))
 
+
+## What hits on you do to the view now (pitch, yaw, roll in radians): knocked aside (jolt), and shaken while the game is
+## frozen on one (rattle).
+func _knock(delta: float, real_delta: float) -> Vector3:
 	_jolt = _jolt.lerp(_jolt_to, 1.0 - exp(-35.0 * delta))
 	_jolt_to = _jolt_to.lerp(Vector3.ZERO, 1.0 - exp(-9.0 * delta))
 	var knocked := _jolt * (PI / 180.0)
 	if _rattle_left > 0.0:   # (real seconds: the game is frozen)
 		_rattle_left -= real_delta
 		var t := _rattle_len - _rattle_left
-		var far := deg_to_rad(_rattle) * clampf(_rattle_left / _rattle_len, 0.0, 1.0)
-		knocked += Vector3(cos(t * 150.0) * 0.5, cos(t * 190.0), sin(t * 170.0)) * far
-
-	# Trauma shake
-	_trauma = maxf(_trauma - real_delta * shake_decay, 0.0)
-	_shake_t += real_delta * 45.0
-	var s := _trauma * _trauma
-	var sx := _noise.get_noise_2d(_shake_t, 0.0) * s
-	var sy := _noise.get_noise_2d(0.0, _shake_t) * s
-	var sr := _noise.get_noise_2d(_shake_t, 77.0) * s
-	h_offset = sx * shake_offset
-	v_offset = sy * shake_offset
-
-	var euler := Vector3(
-		head.rotation.x + _recoil_pitch + mantle_pitch + swing_view.x + knocked.x + sy * shake_angle,
-		player.rotation.y + _recoil_yaw + swing_view.y + knocked.y + sx * shake_angle,
-		_roll + _mantle_roll + swing_view.z + knocked.z + sr * shake_roll)
-	var origin := player.get_global_transform_interpolated().origin + Vector3(0.0, head.position.y - land_dip - swing_dip, 0.0)
-	global_transform = Transform3D(Basis.from_euler(euler), origin)
+		var most := deg_to_rad(_rattle) * clampf(_rattle_left / _rattle_len, 0.0, 1.0)
+		knocked += Vector3(cos(t * 150.0) * 0.5, cos(t * 190.0), sin(t * 170.0)) * most
+	return knocked
 
 
-# ---------------------------------------------------------------- API
+## The screen shake at this place of the noise (each way it shakes has its own line through it): -1..1, more the more trauma
+## there is.
+func _shake(x: float, y: float) -> float:
+	return _noise.get_noise_2d(x, y) * (_trauma * _trauma)
+
+
+# ---------------------------------------------------------------- Shaking, kicking, dipping it
 
 func add_trauma(amount: float) -> void:
 	_trauma = minf(_trauma + amount * shake_multiplier, 1.0)
