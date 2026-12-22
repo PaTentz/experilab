@@ -86,7 +86,7 @@ is_party() {
 }
 is_items() {
 	h=$(net items_host); j=$(net items_joiner)
-	echo "$h" | grep -qE "items_shown=([4-9]|[1-9][0-9])" && echo "$h" | grep -qE "drinks_seen=[2-9]" && echo "$h" | grep -qE "abilities_shown=([4-9]|[1-9][0-9])"
+	echo "$h" | grep -qE "items_shown=([4-9]|[1-9][0-9])" && echo "$h" | grep -qE "drinks_seen=([2-9]|[1-9][0-9])" && echo "$h" | grep -qE "abilities_shown=([4-9]|[1-9][0-9])"
 	check "the joiner throws explosives, drinks heals, dashes and slams: the host sees the throws and the blasts, sees them drinking, hears the dashes and sees the slams land (the item and ability systems' online paths)" $? "host: $h | joiner: $j"
 }
 is_rope() {
