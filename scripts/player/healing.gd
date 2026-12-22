@@ -27,6 +27,9 @@ signal healed(amount: float, why: String)
 ## Health you win back per point of damage you deal (up to what's still lighter).
 ## 10 = a pistol shot (1) wins back 10. More = rally is easier.
 @export var rally_per_damage := 10.0
+## (Rally on) How fast you must be going (m/s) for a hit to win health back. 0 = always. Slower than this, the hit counts for Every Hit Heals instead,
+## if that lets it.
+@export_range(0.0, 60.0, 0.5, "or_greater") var rally_from_speed := 0.0
 
 ## Every hit of yours that really hurts an enemy gives health back, at any time, whatever the weapon: with the lighter part of your bar
 ## gone too. The more it hurts (the faster you are), the more you get. Scratches on something that isn't open give nothing.
@@ -34,6 +37,18 @@ signal healed(amount: float, why: String)
 ## (Every Hit Heals on) Health per point of damage you deal, once there's nothing lighter left to win back. 5 = a cut while running (1) gives 5.
 ## More = you can fight your way back up sooner. The rally has its own number.
 @export_range(0.0, 50.0, 0.5, "or_greater") var hits_heal_per_damage := 5.0
+## (Every Hit Heals on) How fast you must be going (m/s) for a hit to heal: 11 = at 10 nothing, from 11 up it heals. 0 = always.
+@export_range(0.0, 60.0, 0.5, "or_greater") var hits_heal_from_speed := 0.0
+## (Every Hit Heals on) The speed (m/s) where a hit heals all it can: from Hit Heal From Speed (nothing yet) it grows up to here. 0, or not above
+## Hit Heal From Speed = no growing: all of it at once. More = you must go faster for the full heal.
+@export_range(0.0, 60.0, 0.5, "or_greater") var hits_heal_full_speed := 0.0
+
+## Which speed the From Speed and Full Speed settings here look at. Off: only along the ground, the number in the corner of the screen. On: going up and
+## down counts too, so jumps, dives and slams can be fast enough on their own.
+@export var heal_speed_falls := false
+## How long (seconds) your fastest recent speed still counts for them after you slow down, so you can dash and then hit. More = more forgiving, 0 = only
+## your speed right as it hits.
+@export_range(0.0, 2.0, 0.05, "or_greater") var heal_speed_memory := 0.35
 
 ## Parry heals: a punch parry and a perfect sword guard give health back (the amounts are
 ## the Melee's parry_heal and the Sword's perfect_heal). Off: parries don't heal.
@@ -62,6 +77,7 @@ var _rally_peak := 0.0
 var _rally_t := 0.0
 var _hard_t := 0.0
 var _since_hurt := 99.0
+var _fast := Vector2.ZERO   ## your fastest recent speed, and how long ago (Momentum.remember)
 
 
 func _ready() -> void:
@@ -126,6 +142,7 @@ func clear() -> void:
 	rally_amount = 0.0
 	_rally_peak = 0.0
 	hard = 0.0
+	_fast = Vector2.ZERO
 
 
 func _on_hurt(amount: float) -> void:
@@ -148,9 +165,32 @@ func _on_dealt(r: HitResult) -> void:
 		rally_amount = maxf(rally_amount - give(r.heals, "rally"), 0.0)
 	if r == null or r.prop or r.damage <= 0.0:
 		return
-	var left := _win_back(r.damage) if rally and rally_amount > 0.0 else r.damage
+	var speed := heal_speed()
+	var left := _win_back(r.damage) if rally and rally_amount > 0.0 and speed >= rally_from_speed else r.damage
 	if hits_heal:   # (what of it didn't win anything back; a deep cut's own heal counts in it)
-		give(maxf(left * hits_heal_per_damage - r.heals, 0.0), "hit")
+		give(maxf(left * hits_heal_per_damage * _speed_share(speed) - r.heals, 0.0), "hit")
+
+
+## How fast you are for the heals that ask for speed (m/s): your fastest of the last moment.
+func heal_speed() -> float:
+	return maxf(_fast.x, _speed_now())
+
+
+func _speed_now() -> float:
+	return player.velocity.length() if heal_speed_falls else player.get_horizontal_speed()
+
+
+## How much of its heal a hit at `speed` gives (0..1): Hit Heal From Speed, Hit Heal Full Speed.
+func _speed_share(speed: float) -> float:
+	if speed < hits_heal_from_speed:
+		return 0.0
+	if hits_heal_full_speed <= hits_heal_from_speed:
+		return 1.0
+	return clampf((speed - hits_heal_from_speed) / (hits_heal_full_speed - hits_heal_from_speed), 0.0, 1.0)
+
+
+func _physics_process(delta: float) -> void:
+	_fast = Momentum.remember(_fast, _speed_now(), delta, heal_speed_memory)
 
 
 ## The rally: `damage` wins back what's still lighter. Returns the damage it didn't need for that.
@@ -187,7 +227,8 @@ func _init() -> void:
 
 ## A setting that only works with a switch on shows only then.
 func lab_needs() -> Dictionary:
-	return {hits_heal_per_damage = {hits_heal = [true]}}
+	return {hits_heal_per_damage = {hits_heal = [true]}, hits_heal_from_speed = {hits_heal = [true]}, hits_heal_full_speed = {hits_heal = [true]},
+		rally_from_speed = {rally = [true]}}
 
 
 var lab_section := "Healing"   ## its section in the Lab (F1)

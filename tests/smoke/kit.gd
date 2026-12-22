@@ -1252,6 +1252,40 @@ func _kit_heal_checks(player) -> void:
 	any.append(gives.call(1.0, 0.0))
 	_check("kit heal: every hit heals: 5 for a running cut at any time, 15 for one three times as hard; the rally's 10 first, then the rest of the hit; a scratch or cover nothing; a deep cut at least its own 25; without the rally still 5; switched off nothing",
 		any == [5.0, 15.0, 10.0, 7.0, 0.0, 0.0, 25.0, 45.0, 5.0, 0.0], any)
+	# ...and only from the speed you set (the user, 2026-12-22: "at speed 10 there is no heal, only from 11 and above").
+	heal.hits_heal = true
+	heal.rally = true
+	var was_v: Vector3 = player.velocity
+	var at_speed := func(v: Vector3, dmg: float, lighter_now: float, more := {}) -> float:
+		player.velocity = v
+		return gives.call(dmg, lighter_now, more)   # (it forgets your speed first: clear())
+	heal.hits_heal_from_speed = 11.0
+	var fast := [at_speed.call(Vector3(10, 0, 0), 1.0, 0.0), at_speed.call(Vector3(0, 0, 11), 1.0, 0.0), at_speed.call(Vector3(10, 25, 0), 1.0, 0.0), at_speed.call(Vector3(10, 0, 0), 1.0, 30.0),
+		at_speed.call(Vector3(10, 0, 0), 1.0, 0.0, {heals = 25.0})]
+	heal.heal_speed_falls = true
+	fast.append(at_speed.call(Vector3(10, 25, 0), 1.0, 0.0))
+	heal.heal_speed_falls = false
+	heal.hits_heal_full_speed = 31.0
+	fast.append_array([at_speed.call(Vector3(21, 0, 0), 1.0, 0.0), at_speed.call(Vector3(40, 0, 0), 1.0, 0.0)])
+	heal.hits_heal_full_speed = 0.0
+	heal.rally_from_speed = 20.0
+	fast.append_array([at_speed.call(Vector3(15, 0, 0), 1.0, 30.0), at_speed.call(Vector3(20, 0, 0), 1.0, 30.0)])
+	heal.rally_from_speed = 0.0
+	_check("kit heal: from the speed you set: at 10 nothing, at 11 it heals; a jump's height doesn't count unless you say so; the rally and a deep cut's own heal as before; the full heal at its own speed, half of it halfway; the rally from its own speed",
+		fast == [0.0, 5.0, 0.0, 10.0, 25.0, 5.0, 2.5, 5.0, 5.0, 10.0], fast)
+	# Your fastest of the last moment counts: dash, slow down, hit.
+	heal.clear()
+	player.velocity = Vector3(30, 0, 0)
+	heal._physics_process(0.016)
+	player.velocity = Vector3.ZERO
+	heal._physics_process(0.3)
+	var just_after: float = heal.heal_speed()
+	for i in 60:
+		heal._physics_process(0.016)
+	_check("kit heal: the speed it asks for is your fastest of the last 0.35 s, then it's your speed now", just_after == 30.0 and heal.heal_speed() == 0.0, [just_after, heal.heal_speed()])
+	player.velocity = was_v
+	heal.hits_heal_from_speed = 0.0
+	heal.hits_heal = false
 	# Hard damage.
 	heal.rally = false
 	heal.clear()
