@@ -24,6 +24,8 @@ var throws := Vector3.ZERO       ## a fist: a body it kills flies off whole this
 var hit_sparks: HitSparkLook    ## the sparks that fly off an enemy it hits; null = its weapon's
 var bare := false                ## a punch, slam or parried shot: lent the held weapon's effects (strike_bare)
 
+static var _vars: Array[StringName] = []   ## the names of the variables above (copy)
+
 
 ## A weapon's hit: its tags, posture push and what it builds up.
 static func of(def: WeaponDef, action_ := &"") -> Strike:
@@ -50,11 +52,20 @@ func tag(word: String) -> Strike:
 	return self
 
 
-## A copy to change (an effect's version of this hit).
+## A copy to change (an effect's version of this hit): every variable above, lists too.
 func copy() -> Strike:
+	if _vars.is_empty():
+		for p: Dictionary in (get_script() as Script).get_script_property_list():
+			if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				_vars.append(p["name"])
 	var s := Strike.new()
-	for p: String in ["weapon", "action", "source", "head_mult", "posture_mult", "push", "lift", "pull", "travel", "moves", "back_then", "crit", "cut", "throws", "hit_sparks", "bare"]:
-		s.set(p, get(p))
-	s.tags = tags.duplicate()
-	s.builds = builds.duplicate()
+	for v in _vars:
+		s.set(v, _own(get(v)))
 	return s
+
+
+## A value the copy can change without touching the original's.
+static func _own(v: Variant) -> Variant:
+	if v is Dictionary:
+		return (v as Dictionary).duplicate()
+	return (v as PackedStringArray).duplicate() if v is PackedStringArray else v

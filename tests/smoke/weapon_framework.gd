@@ -407,6 +407,7 @@ func _framework_checks(player) -> void:
 	var credit_ok: bool = absf(credit_box.got - 4.0) < 0.001 and credit_box.credit == "test launcher"
 	_check("your projectiles: a split is yours too; the fire it leaves doesn't hurt you; a target that isn't on the kit is hit by the same ray and the credit is the weapon that fired it, not the one you hold",
 		split_ok and leave_ok and credit_ok, [split_ok, leave_ok, patch != null, credit_box.got, credit_box.credit])
+	_strike_copy_check()
 
 	# 9. Punches, slams and parried shots with a weapon in your hands: they keep their own tags and
 	# credit, and the weapon adds only the effects that tick their kind. On the rifle: "x3 on
@@ -2227,3 +2228,36 @@ func _pullback_checks() -> void:
 	_check("Run Pullback: running forward pulls the gun back by it alone (0: not at all), as far as Run Pullback Limit; strafing by Movement Sway; old tuning carries Movement Sway into it, and 1 beside a tuned Movement Sway stays saved",
 		none == Vector3.ZERO and some.z > 0.03 and is_equal_approx(far.z, 0.2) and is_equal_approx(limited.z, 0.09) and strafe0 == strafe3 and strafe0.x < -0.05 and is_equal_approx(sword.z, 0.09)
 		and carried["Gun motion"].get("run_pullback") == 3.0 and kept["Gun motion"]["run_pullback"] == 0.5 and stays and live == 1.0, [none, some, far, strafe0, strafe3, sword, carried, kept, stays, live])
+
+
+## An effect changes a copy of the hit (Strike.copy): it takes along every variable a Strike has, and changing the
+## copy's lists leaves the hit itself alone. Every variable gets a value of its own here, so a new one is tested too.
+func _strike_copy_check() -> void:
+	var strike: Script = load("res://scripts/combat/strike.gd")
+	var made := {TYPE_BOOL: true, TYPE_INT: 7, TYPE_FLOAT: 7.5, TYPE_STRING_NAME: &"x", TYPE_STRING: "x", TYPE_VECTOR3: Vector3(1, 2, 3)}
+	var objects := {"weapon": "res://scripts/weapons/weapon_def.gd", "back_then": "", "cut": "res://scripts/combat/blade_cut.gd", "hit_sparks": "res://scripts/fx/hit_spark_look.gd"}
+	var s = strike.new()
+	var plain = strike.new()
+	var missed := []
+	var vars := []
+	for p: Dictionary in strike.get_script_property_list():
+		if not int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			continue
+		var v: String = p["name"]
+		vars.append(v)
+		if v == "tags":
+			s.tags = PackedStringArray(["a"])
+		elif v == "builds":
+			s.builds = {1: 2.0}
+		elif objects.has(v):
+			s.set(v, load(objects[v]).new() if objects[v] != "" else RefCounted.new())
+		else:
+			s.set(v, made.get(p["type"]))
+		if s.get(v) == plain.get(v):
+			missed.append(v)   # (this check can't tell whether it was copied: give it a value above)
+	var c = s.copy()
+	var lost := vars.filter(func(v: String) -> bool: return c.get(v) != s.get(v))
+	c.tag("b")
+	c.builds[3] = 4.0
+	_check("a hit's copy (what a weapon effect changes) has everything the hit has, and changing it leaves the hit alone",
+		vars.size() > 15 and missed.is_empty() and lost.is_empty() and s.tags == PackedStringArray(["a"]) and s.builds.size() == 1, [vars.size(), missed, lost, s.tags, s.builds])
