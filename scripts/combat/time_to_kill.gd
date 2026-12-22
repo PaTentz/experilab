@@ -1,5 +1,5 @@
 class_name TimeToKill
-## How fast a weapon takes out an Undertaker at perfect aim (1 health: one pistol shot): the line a
+## How fast a weapon takes out an Undertaker at perfect aim (10 health: one pistol shot): the line a
 ## weapon's Lab section shows over its knobs (lab_readout), so a changed number shows what it does right away.
 
 
@@ -14,10 +14,10 @@ const WHOM := "res://resources/kit/undertaker/undertaker.tres"
 ## tie them to the whole fight code.)
 static func health() -> float:
 	var d: Resource = load(WHOM)
-	return float(d.get("max_health")) if d != null else 1.0
+	return float(d.get("max_health")) if d != null else 10.0
 
 
-## How a damage number reads: no more than two decimals, none when whole (0.2, 1, 1.75).
+## How a damage number reads: no more than two decimals, none when whole (2, 10, 17.5).
 static func text(amount: float) -> String:
 	var s := ("%.2f" if absf(amount) < 10.0 else "%.1f" if absf(amount) < 100.0 else "%.0f") % amount
 	if s.contains("."):
@@ -25,7 +25,7 @@ static func text(amount: float) -> String:
 	return s
 
 
-## "an Undertaker (1 health)": the start of every weapon's line.
+## "an Undertaker (10 health)": the start of every weapon's line.
 static func whom() -> String:
 	return "an Undertaker (%s health)" % TimeToKill.text(health())
 

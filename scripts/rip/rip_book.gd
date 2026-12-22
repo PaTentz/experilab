@@ -5,9 +5,9 @@ extends Resource
 
 ## The rows (a weapon row wins over a hit-kind row when both answer).
 @export var rows: Array[RipDef] = []
-## How much of your health an enemy holds for each 1 of its own health (40: an Undertaker, 1,
+## How much of your health an enemy holds for each 1 of its own health (4: an Undertaker, 10,
 ## holds 40, before the cap). A fighter's file can set its own (FighterDef.rip_supply).
-@export_range(0.0, 200.0, 0.5, "or_greater") var supply_share := 40.0
+@export_range(0.0, 20.0, 0.1, "or_greater") var supply_share := 4.0
 ## The most one enemy holds, whatever its health (so a big one isn't a fountain).
 @export_range(0.0, 500.0, 1.0, "or_greater") var supply_cap := 40.0
 ## When an enemy dies, what it still holds spills at the body: one shard per this much health.

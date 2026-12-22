@@ -517,7 +517,7 @@ All of it is on FighterDef, off for everybody unless set (the first boss has it)
   DAMAGE"). The first boss is this. It gets up each time with another move.
 - A perfect guard hits like one normal slash, your speed counted (user, 2026-12-22): a shot sent back (`Projectile.slash_damage`, each shot one slash) and a blow met on your blade (`Sword._hit_back`),
   in full on everybody, open or not; the blow's lands once your parry has opened it (else it knocks a leaping hasp down its own way) and without the bonus some take while open (tag "guard hit"). BladeStats `perfect_shot_slash`, `perfect_blow_slash`, both on; off = as it was (the shot's own damage times `perfect_damage_mult`; a blow: nothing). Test `guardhits`.
-- **`deep_cut`**, **`deep_cut_heals`** (0 = off, the first boss; the Bride and the Groom still have 9 and 25): the first cut or rip into the opening takes at least that much and gives at least that much
+- **`deep_cut`**, **`deep_cut_heals`** (0 = off, the first boss; the Bride and the Groom still have 90 and 25): the first cut or rip into the opening takes at least that much and gives at least that much
   health back, and ends the opening.
 - **`guards_after`** (2 unearned hits within `guards_within`): its guard comes up as soon as its blade is free: `guard_move`, whose animation calls guard_up() and
   guard_down(). It catches blades, fists and shots from in front (HitResult.warded; the sword stops dead: Sword._caught). `guard_answer` = the swing back, always one
@@ -611,7 +611,7 @@ User: "i want phase 2 to have rally then". Only what happens after your parry di
 
 ## 5s. Phase 3 of the first boss: in the dark (2026-12-20)
 User: "the phase 3 should be in the same room of phase 2. he sheds his skins ... absorbs the "energy" or whatever from the room (therefore no light)", "60 each", "ITS THE SAME BOSS", "it should be really dark",
-"the whole blade (only the blade) should glow just a tiny bit more". 180 health: phase 2 at 120, phase 3 at 60. Its brain, its moves, where its blade goes and where your hits land are phase 2's, rally included.
+"the whole blade (only the blade) should glow just a tiny bit more". 1800 health (x10 on 2026-12-22, with all your damage): phase 2 at 1200, phase 3 at 600. Its brain, its moves, where its blade goes and where your hits land are phase 2's, rally included.
 - **`ShedDef`** (PhaseDef `sheds`; `resources/kit/blade/shed.tres`), played by **`Shed`** (like LastAct: it steps out, nothing hurts either of you, your time stands, about 4 s): it goes limp on its
   blade, its hide falls off in strips (`Shed.Strip`: they land no farther than Strips Reach and sink into the floor after Strips Stay), what was under it shows (`assets/materials/blade/under.tres`),
   the light runs out of each lit cut in the wall into the blade and the cut goes dark, the light from above, the light on it alone and the room's own dim light go out. Off = all of it at once.

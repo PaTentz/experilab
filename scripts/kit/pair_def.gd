@@ -85,7 +85,7 @@ extends Resource
 
 @export_group("The end of phase 1")
 ## It ends when the two together have lost this much health.
-@export_range(1.0, 1000.0, 1.0, "or_greater") var ends_after := 60.0
+@export_range(10.0, 2000.0, 10.0, "or_greater") var ends_after := 600.0
 
 @export_group("How it begins")
 ## They stand with their backs to you until you're this near to them (metres).

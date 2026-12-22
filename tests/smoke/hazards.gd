@@ -225,7 +225,7 @@ func _hazard_checks() -> void:
 	_put(player, barrel.global_position + Vector3(0, 0.05, -3))
 	await _frames(2)
 	if shootable:
-		ray["collider"].take_hit(5.0, ray["position"])
+		ray["collider"].take_hit(50.0, ray["position"])
 	var blinked: bool = barrel.state == 1
 	for i in 90:
 		await physics_frame

@@ -71,8 +71,8 @@ func _vow_checks() -> void:
 	await _until(func() -> bool: return pair.state == 2, 200)
 	var ui = root.find_children("*", "FightUi", true, false)[0]
 	await _frames(20)
-	_check("the vow: halfway up the aisle they turn round and it begins: a health bar for each, 90 each, one above the other, his on top",
-		pair.state == 2 and ui.bar.visible and ui.bar_2.visible and ui.bar.position.x == ui.bar_2.position.x and ui.bar.size == ui.bar_2.size and ui.bar.position.y + ui.bar.size.y + 15.0 < ui.bar_2.position.y and pair.both[0].health.max_health == 90.0 and pair.both[1].health.max_health == 90.0,
+	_check("the vow: halfway up the aisle they turn round and it begins: a health bar for each, 900 each, one above the other, his on top",
+		pair.state == 2 and ui.bar.visible and ui.bar_2.visible and ui.bar.position.x == ui.bar_2.position.x and ui.bar.size == ui.bar_2.size and ui.bar.position.y + ui.bar.size.y + 15.0 < ui.bar_2.position.y and pair.both[0].health.max_health == 900.0 and pair.both[1].health.max_health == 900.0,
 		[pair.state, ui.bar.get_rect(), ui.bar_2.get_rect()])
 
 	# A while of it, you turning to the nearer one now and then: who strikes when.
@@ -173,14 +173,14 @@ func _vow_line_checks() -> void:
 	for f in [he, she]:
 		both[f.def.title] = await _parry_him(player, pair, f, true)
 		for g in [pair.other(f), f]:   # (one swing can reach them both)
-			if g.health.max_health - g.health.health < 5.0:
+			if g.health.max_health - g.health.health < 50.0:
 				await _cut_it(player, g)
 		both[f.def.title]["cuts"] = [snappedf(he.health.max_health - he.health.health, 0.1), snappedf(she.health.max_health - she.health.health, 0.1)]
 		for g in [he, she]:
 			g.health.health = g.health.max_health
 		await _until(func() -> bool: return not he.is_down() and not she.is_down(), 200)
 	_check("the vow: in line, your parry goes through the near one into the other: both open, whichever is in front",
-		both.values().all(func(r: Dictionary) -> bool: return r["through"] == 1 and r["thrown"] == 0 and r["he"] and r["she"] and r["lost"] == 0.0 and r["cuts"].all(func(c: float) -> bool: return c >= 9.0)), both)
+		both.values().all(func(r: Dictionary) -> bool: return r["through"] == 1 and r["thrown"] == 0 and r["he"] and r["she"] and r["lost"] == 0.0 and r["cuts"].all(func(c: float) -> bool: return c >= 90.0)), both)
 
 	# You dash past one: the other stays in line for a moment, then it's behind you again.
 	var passes := {}
@@ -237,7 +237,7 @@ func _vow_line_checks() -> void:
 	var early: bool = she.move != null
 	await _frames(25)
 	await _cut_it(player, he)
-	_check("the vow: a cut without an opening only scratches; the second one and the other attacks you", first > 0.0 and first < 9.0 * 0.5 and not early and she.move != null and she.move.is_attack(), [first, early, she.move.id if she.move != null else &""])
+	_check("the vow: a cut without an opening only scratches; the second one and the other attacks you", first > 0.0 and first < 90.0 * 0.5 and not early and she.move != null and she.move.is_attack(), [first, early, she.move.id if she.move != null else &""])
 	player.invulnerable = inv
 	await _mode_back()
 
@@ -326,12 +326,12 @@ func _vow_end_checks() -> void:
 	player.invulnerable = true
 	var gate = arena.find_child("Gate", true, false)
 	var gate_y: float = gate.global_position.y
-	pair.both[0].health.health -= 40.0
+	pair.both[0].health.health -= 400.0
 	await _frames(10)
 	var still: bool = pair.state == 2
 	load("res://scripts/combat/combat.gd").strike(pair.both[1], &"hit", 99999.0, pair.both[1].global_position + Vector3.UP * 1.5, 1)   # (however big a hit is)
 	await _frames(10)
-	var lives: bool = is_equal_approx(pair.both[1].health.health, 70.0)
+	var lives: bool = is_equal_approx(pair.both[1].health.health, 700.0)
 	var leaves: bool = pair.state == 3
 	var hp: float = pair.lost()
 	for f in pair.both:
@@ -342,7 +342,7 @@ func _vow_end_checks() -> void:
 	var side: float = pair.both[0].global_position.distance_to(pair.both[1].global_position)
 	var backs: bool = pair.both.all(func(f) -> bool: return -f.global_basis.z.z > 0.0 or (-f.global_basis.z).dot(Vector3.FORWARD) > 0.8)
 	await _until(func() -> bool: return pair.state == 4, 900)
-	_check("the vow: at 60 damage to the two together (not before) they stop fighting, you can't hurt them any more, and they walk down behind the altar arm in arm, the gate up",
+	_check("the vow: at 600 damage to the two together (not before) they stop fighting, you can't hurt them any more, and they walk down behind the altar arm in arm, the gate up",
 		still and lives and leaves and is_equal_approx(pair.lost(), hp) and arm and side < 1.6 and backs and gate.global_position.y > gate_y + 4.0 and not pair.both[0].visible,
 		[still, lives, leaves, pair.lost() - hp, arm, side, backs, gate.global_position.y - gate_y])
 	_check("the vow: then phase 1 is won, but the boss doesn't count as beaten", arena.won and arena.only_phase and not arena.lost, [arena.won, arena.only_phase])

@@ -82,7 +82,7 @@ const POSE_GROUP := "Pose"
 		enemy_damage = v
 		Fighter.damage_scale = v
 
-@export_range(1.0, 100.0, 0.5) var shared_hits_on_enemies := 20.0:   ## hazards, lava, burning and enemy shots you send back carry one number for you and for enemies, counted in your health (100). On an enemy it's divided by this: 20 = what would take 20 of your health does 1 to an enemy (one pistol shot). More = they hurt enemies less
+@export_range(0.1, 10.0, 0.1, "or_greater") var shared_hits_on_enemies := 2.0:   ## hazards, lava, burning and enemy shots you send back carry one number for you and for enemies, counted in your health (100). On an enemy it's divided by this: 2 = what would take 20 of your health does 10 to an enemy (one pistol shot). More = they hurt enemies less
 	set(v):
 		shared_hits_on_enemies = v
 		Combat.your_health_per_damage = v
@@ -1030,6 +1030,11 @@ static func _moved(ov: Dictionary) -> Dictionary:
 			(sec as Dictionary).erase(o[1])
 			if (sec as Dictionary).is_empty():
 				ov.erase(o[0])
+	var gr: Variant = ov.get("Assault rifle grenade")   # (2026-12-22: all your damage x10: what they tuned for the air explosion too, once: the new name says it's done)
+	if gr is Dictionary and (gr as Dictionary).has("air_blast_damage"):
+		if not (gr as Dictionary).has("air_hit_damage"):
+			gr["air_hit_damage"] = float(gr["air_blast_damage"]) * 10.0
+		(gr as Dictionary).erase("air_blast_damage")
 	_split_explosions(ov)
 	_split_effects(ov)
 	var pl: Variant = ov["Player"] if ov.has("Player") else null   # (2026-12-17: Jump Strength and Gravity became Jump Height and Time To Top: the same jump)

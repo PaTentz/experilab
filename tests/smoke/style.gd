@@ -268,11 +268,11 @@ func _style_heal_checks(player, m) -> void:
 	m.points = m._points_at(4.5)   # (the hit dropped it: back to S for the check)
 	m._update_rank(false)
 	var r = load(STYLE_RESULT).new()
-	r.damage = 1.0
+	r.damage = 10.0
 	var hp0: float = player.health
 	player.hit_confirmed.emit(r)
 	var rally_s: float = player.health - hp0
-	r.damage = 5.0
+	r.damage = 50.0
 	player.hit_confirmed.emit(r)
 	var capped: bool = is_equal_approx(player.health, player.max_health)
 	player.health = player.max_health
@@ -281,7 +281,7 @@ func _style_heal_checks(player, m) -> void:
 	heal.parry_heals = keep[1]
 	heal.hard_damage = keep[2]
 	m.reset()
-	_check("style heals: no rank = normal (10); at B x1.4 a parry gives 14; the flask isn't boosted; switched off = normal; rally at S x1.8: a pistol shot (1) wins back 18 (not 10), never more than you lost",
+	_check("style heals: no rank = normal (10); at B x1.4 a parry gives 14; the flask isn't boosted; switched off = normal; rally at S x1.8: a pistol shot (10) wins back 18 (not 10), never more than you lost",
 		is_equal_approx(plain, 10.0) and is_equal_approx(at_b, 14.0) and is_equal_approx(flask, 10.0) and is_equal_approx(off, 10.0)
 		and is_equal_approx(rally_s, 18.0) and capped, [plain, at_b, flask, off, rally_s, capped])
 
@@ -385,18 +385,18 @@ func _style_record_checks(player, m) -> void:
 	_style_tick(m, 1.0)
 	player.arsenal.used.emit(shotgun, &"fire")
 	C.arm(shotgun)
-	m.wear["shotgun/fire"] = 3.0   # (USED: one more hit of 4 damage makes it STALE)
-	var h = HI.make(4.0, Vector3.FORWARD, "test")
+	m.wear["shotgun/fire"] = 3.0   # (USED: one more hit of 40 damage makes it STALE)
+	var h = HI.make(40.0, Vector3.FORWARD, "test")
 	h.by = player
 	h.at = player.global_position + Vector3(0, 0, -10)
 	var r = HR.new()
-	r.damage = 4.0
+	r.damage = 40.0
 	m._on_fighter_hit(h, r)
 	C.disarm()
 	var s: Dictionary = m.fight_stats()
 	var counted: bool = s["best_letter"] == "B" and is_equal_approx(float(s["rank_time"].get("B", 0.0)), 1.0) \
 		and is_equal_approx(float(s["top_time"]), 1.0) and s["most_used"] == "shotgun/fire" \
-		and is_equal_approx(float(s["used"]["shotgun/fire"]), 4.0) and int(s["went_stale"]) == 1 \
+		and is_equal_approx(float(s["used"]["shotgun/fire"]), 40.0) and int(s["went_stale"]) == 1 \
 		and float(s["score"]) > start_score
 	# Death: the meter empties, the fight's numbers stay (for the death screen).
 	player.died.emit()

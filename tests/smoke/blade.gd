@@ -99,7 +99,7 @@ func _blade_checks(player) -> void:
 	_check("the blade: your parry stops every swing that can be parried and opens it for 1.4 seconds; the others go through it",
 		CAN_PARRY.all(func(id) -> bool: return parried[id]["pressed"] and parried[id]["down"] and parried[id]["lost"] == 0.0 and parried[id]["for"] > 1.2 and parried[id]["for"] < 1.5 and parried[id]["counted"])
 		and ONLY_DODGE.all(func(id) -> bool: return parried[id]["pressed"] and not parried[id]["down"] and parried[id]["lost"] >= 50.0), parried)
-	_check("the blade: a rip into that opening takes what a rip takes of it (Rip Most, 3), it lives", parried[&"side"]["rip"] == 3.0 and parried[&"side"]["lives"], parried[&"side"])
+	_check("the blade: a rip into that opening takes what a rip takes of it (Rip Most, 30), it lives", parried[&"side"]["rip"] == 30.0 and parried[&"side"]["lives"], parried[&"side"])
 
 	# What it learns: you always parry, so the ones you can't come more. Dodging never buys you easier ones.
 	var f = await _beast_at(player, BLADE_BOSS, at, 3.5)
@@ -593,7 +593,7 @@ func _earned_checks(player) -> void:
 	var hp: float = f.health.health
 	await _cut(player, f)
 	var scratch: float = hp - f.health.health
-	_check("the blade: a cut you didn't earn scratches it and gives no health back", scratch > 0.05 and scratch < 0.6 and player.health < 50.5, [scratch, player.health])
+	_check("the blade: a cut you didn't earn scratches it and gives no health back", scratch > 0.5 and scratch < 6.0 and player.health < 50.5, [scratch, player.health])
 	await _crowd_free([f])
 
 	# A perfect guard opens it: nothing comes at you, and every cut while it's open does its normal damage; then they scratch again.
@@ -624,7 +624,7 @@ func _earned_checks(player) -> void:
 		cuts.append([was_open, hp - f.health.health, sw.cut_damage(sw.swing_power(), sw.move_bonus(sw.move, sw.is_finisher()), sw._riposte_this), player.health - 50.0])
 	sw.st.perfect_heal = given
 	_check("the blade: your perfect guard opens it for over a second, its cuts in the air are gone; every cut while it's open does its normal damage (speed, move, riposte), no more, and gives health back: more if you were hit just before, less at any other time",
-		opened and for_s > 1.0 and clean and cuts[0][0] and cuts[1][0] and absf(cuts[0][1] - cuts[0][2]) < 0.02 and absf(cuts[1][1] - cuts[1][2]) < 0.02 and cuts[0][1] < 5.0 \
+		opened and for_s > 1.0 and clean and cuts[0][0] and cuts[1][0] and absf(cuts[0][1] - cuts[0][2]) < 0.02 and absf(cuts[1][1] - cuts[1][2]) < 0.02 and cuts[0][1] < 50.0 \
 		and cuts[0][3] > 1.0 and cuts[1][3] > cuts[0][3] * 1.5 and cuts[1][3] < 40.0, [opened, for_s, clean, cuts])
 	_check("...and once it's up again they scratch, and give nothing back", not cuts[2][0] and absf(cuts[2][1] - cuts[2][2] * f.def.unearned_damage) < 0.02 and cuts[2][3] < 0.1, cuts[2])
 	await _crowd_free([f])
@@ -724,7 +724,7 @@ func _earned_checks(player) -> void:
 	# Everybody else is as before: all of a hit counts, no deep cuts, no guard.
 	var other = load("res://scenes/kit/headsman.tscn").instantiate()
 	var d = other.def
-	_check("only this boss has it: for everybody else every hit counts in full", d.unearned_damage == 1.0 and d.opens_for == 0.0 and d.deep_cut == 0.0 and d.guards_after == 0 and absf(R - 60.0) < 0.01, R)
+	_check("only this boss has it: for everybody else every hit counts in full", d.unearned_damage == 1.0 and d.opens_for == 0.0 and d.deep_cut == 0.0 and d.guards_after == 0 and absf(R - 600.0) < 0.01, R)
 	other.free()
 	floor_box.queue_free()
 	_put(player, was_at)
@@ -1850,7 +1850,7 @@ func _ending_checks() -> void:
 				break
 			if act != null and act.state < 4:
 				row["stood"] = row["stood"] and player.global_position.y > ar.global_position.y - 0.6
-				row["hurt him"] = row["hurt him"] or f.health.take_damage(5.0, f.global_position) or f.health.health < full * mark - 0.01
+				row["hurt him"] = row["hurt him"] or f.health.take_damage(50.0, f.global_position) or f.health.health < full * mark - 0.01
 			player.take_hit(50.0, Vector3.FORWARD, "test")
 			if how == "hanging on a wall" and act.state in [4, 5]:
 				_put(player, ar.global_position + Vector3(0, 8, 30))
@@ -1876,7 +1876,7 @@ func _ending_checks() -> void:
 		if how == "on the floor" and shaft != null:
 			row["kept places"] = maxf((player.global_position - shaft.global_position).distance_to(was_at[0]), (f.global_position - shaft.global_position).distance_to(was_at[1]))
 			row["scars"] = shaft.scars.size()
-		f.receive_hit(load("res://scripts/combat/combat.gd").hit_info(&"hit", 6.0, f.global_position + Vector3.UP))
+		f.receive_hit(load("res://scripts/combat/combat.gd").hit_info(&"hit", 60.0, f.global_position + Vector3.UP))
 		row["you hurt it there"] = f.health.health < full * mark - 0.01
 		# and there it's beaten (through phase 3, at a third of its health): it goes limp and comes apart, no burst, no confetti (its real end isn't built yet)
 		f.brain_on = false
@@ -2327,8 +2327,8 @@ func _open_light_checks(player) -> void:
 			if i == 12 and how in ["cut", "deep cut"]:
 				f.receive_hit(load("res://scripts/kit/hit_info.gd").make(20.0, Vector3.FORWARD, "test", 0, PackedStringArray(["melee"])))
 			if i == 12 and how == "killed":
-				f.health.health = 0.5
-				_combat().strike(f, &"melee", 20.0, f.global_position + Vector3.UP * 1.2)
+				f.health.health = 5.0
+				_combat().strike(f, &"melee", 200.0, f.global_position + Vector3.UP * 1.2)
 			if not is_instance_valid(f) or f.health.is_dead:
 				row["left on the body"] = is_instance_valid(skin) and is_instance_valid(f) and skin.material_overlay == f.feel._open_mat
 				break
@@ -2500,7 +2500,7 @@ func _dark_checks() -> void:
 	var d = as_made.def
 	var marks := [d.max_health, d.phases[0].at_health * d.max_health, d.phases[1].at_health * d.max_health, d.phases[1].rally == d.phases[0].rally, d.phases[1].sheds != null]
 	as_made.free()
-	_check("the blade: 60 health in each of its three phases (180 in all), and phase 3 has phase 2's rally", marks[0] == 180.0 and absf(marks[1] - 120.0) < 0.01 and absf(marks[2] - 60.0) < 0.01 and marks[3] and marks[4], marks)
+	_check("the blade: 600 health in each of its three phases (1800 in all), and phase 3 has phase 2's rally", marks[0] == 1800.0 and absf(marks[1] - 1200.0) < 0.01 and absf(marks[2] - 600.0) < 0.01 and marks[3] and marks[4], marks)
 	var out := {}
 	for how: String in ["plays", "off"]:
 		await _fights_like_start(30)
@@ -2514,7 +2514,7 @@ func _dark_checks() -> void:
 		var was := [sd.on, sd.strips_stay]
 		sd.on = how != "off"
 		sd.strips_stay = 2.0
-		f.health.health = 70.0
+		f.health.health = 700.0
 		var row := {"lit before": [fl._top.light_energy, fl._lamps.map(func(l) -> float: return l.light_energy)], "strips": 0}
 		var hurt_was: bool = player.invulnerable
 		var clock: float = run.time
@@ -2531,7 +2531,7 @@ func _dark_checks() -> void:
 		for i in 60 * 6:
 			if shed == null or not is_instance_valid(shed):
 				break
-			row["hurt him"] = row["hurt him"] or f.health.take_damage(5.0, f.global_position) or f.health.health < 59.99
+			row["hurt him"] = row["hurt him"] or f.health.take_damage(50.0, f.global_position) or f.health.health < 599.9
 			player.take_hit(50.0, Vector3.FORWARD, "test")
 			for k in fl._lamps.size():
 				if row["went dark at"][k] < 0.0 and fl._lamps[k].light_energy < 0.01:
@@ -2609,7 +2609,7 @@ func _dark_checks() -> void:
 	var lit_before: bool = a["lit before"][0] > 0.0 and (a["lit before"][1] as Array).all(func(e: float) -> bool: return e > 0.0)
 	_check("the blade's phase 3: the light runs into the blade as streaks of light (not balls), from every cut and every body sunk in the wall", a.get("streaks are lines", false) and a.get("bodies in the wall", 0) == 10 and a.get("sources", 0) == a["went dark at"].size() + 10 and a.get("streaks at once", 0) == a.get("sources", -1), [a.get("streaks at once"), a.get("sources"), a.get("bodies in the wall")])
 	_check("the blade's phase 3: at a third of its health, however hard the hit, it stands and sheds; nothing hurts either of you and your time stands",
-		a["left"] == 60.0 and a["shed"] and not a["hurt him"] and a["stood"] and absf(a["took"] - 4.0) < 0.1, a)
+		a["left"] == 600.0 and a["shed"] and not a["hurt him"] and a["stood"] and absf(a["took"] - 4.0) < 0.1, a)
 	_check("the blade's phase 3: its hide falls off in strips that land near it and sink into the floor after a while; what was under it shows",
 		a["strips"] >= 14 and a["strips farthest"] <= 2.5 + 0.01 and a["strips left"] == 0 and a["after"]["under"], [a["strips"], a["strips farthest"], a["strips left"]])
 	var dark: Array = a["went dark at"]
@@ -2869,7 +2869,7 @@ func _hit_parts_checks() -> void:
 			return Vector2(c.x, c.z).length()
 		for i in 60 * 20:
 			player.health = player.max_health
-			f.health.health = maxf(f.health.health, 150.0 if mode == 29 else 50.0)
+			f.health.health = maxf(f.health.health, 1500.0 if mode == 29 else 500.0)
 			if i % 240 == 0:
 				_put(player, f.global_position + Vector3(sin(i * 0.013) * 7.0, 0.1, cos(i * 0.013) * 7.0))
 			await physics_frame
@@ -3010,7 +3010,7 @@ func _guard_hits_checks(player) -> void:
 		["shot, standing", "shot, running", "shot, fast", "up close, fast", "blow, standing", "blow, fast"].all(func(k: String) -> bool: return got[k][0] == 1 and absf(got[k][1] - got[k][2]) < 0.08 and got[k][3] > 0.5 and got[k][4])
 		and got["shot, fast"][1] > got["shot, running"][1] and got["shot, running"][1] > got["shot, standing"][1] and got["blow, fast"][1] > got["blow, standing"][1], got)
 	_check("perfect guard: switched off, a cut sent back does its own damage times Perfect Guard Damage and a blow you meet does nothing; both still open it",
-		got["shot, off"][0] == 1 and absf(got["shot, off"][1] - 2.5) < 0.02 and got["blow, off"][1] == 0.0 and got["blow, off"][0] == 1 and got["shot, off"][4] and got["blow, off"][4], got)
+		got["shot, off"][0] == 1 and absf(got["shot, off"][1] - 25.0) < 0.02 and got["blow, off"][1] == 0.0 and got["blow, off"][0] == 1 and got["shot, off"][4] and got["blow, off"][4], got)
 	var lab = root.get_node("Lab")
 	_check("perfect guard: both switches are on from the start and in the Lab", as_made.perfect_shot_slash and as_made.perfect_blow_slash and lab.path_of("Sword", "perfect_shot_slash") != "" and lab.path_of("Sword", "perfect_blow_slash") != "",
 		[lab.path_of("Sword", "perfect_shot_slash"), lab.path_of("Sword", "perfect_blow_slash")])

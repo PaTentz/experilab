@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="hit_1"]
 script = ExtResource("2_hit")
 shape = &"Bar"
-damage = 0.4
+damage = 4.0
 tags = PackedStringArray("saw", "melee")
 builds = Dictionary[ExtResource("4_cd"), float]({
 ExtResource("3_cond"): 7.0

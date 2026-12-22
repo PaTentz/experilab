@@ -16,7 +16,7 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 			loadout_changed.emit()
 
 @export_group("Damage")
-@export var damage := 0.5   ## damage of one bullet (one pellet, for a shotgun). 1 = a pistol shot, which kills an Undertaker (1 health)
+@export var damage := 5.0   ## damage of one bullet (one pellet, for a shotgun). 10 = a pistol shot, which kills an Undertaker (10 health)
 @export var head_mult := 1.5   ## damage on a head hit (players, enemies with a head) compared with a body hit: 1.5 = 50% more, 1 = no bonus. Bosses have their own weak spots instead
 @export var fire_rate := 10.0           ## attack speed: shots per second while holding the trigger. More = faster, empties the magazine sooner (60 is the most)
 @export var max_range := 250.0   ## the farthest a shot can hit, in metres

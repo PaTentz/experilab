@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("x1")
 title = "Choir"
-max_health = 0.4
+max_health = 4.0
 head_height = 0
 subtitle = "They only know the one song"
 about = "Bells of milky glass that drift like jellyfish. The rim is one round mouth of human teeth, and it is full of wet hair."

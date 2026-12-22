@@ -101,8 +101,8 @@ const GROUP := "level_hazards"   ## (not "hazards": that one is the bosses' thro
 	set(v):
 		near_radius = v
 		_changed()
-## Shot: damage it takes to set it off (1 = any hit).
-@export_range(1.0, 1000.0, 1.0, "or_greater") var toughness := 1.0
+## Shot: damage it takes to set it off (10 = one pistol shot).
+@export_range(1.0, 1000.0, 1.0, "or_greater") var toughness := 10.0
 ## Event: the level event word that sets it off.
 @export var event := ""
 ## Seconds of warning before it goes off (less than 0: the usual for its kind: drop 0.8,

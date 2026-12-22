@@ -48,7 +48,7 @@ func _condition_checks(player) -> void:
 		absf(m_normal - 40.0) < 0.01 and absf(m_boss - 250.0) < 0.01 and not_yet and absf(drained - 15.0 / 40.0) < 0.06 and started and immune and boss_not_yet,
 		[m_normal, m_boss, not_yet, drained, started, immune, boss_not_yet])
 
-	# 2. Burning hurts over time (8 a second on a normal enemy, in your health: 0.4 on it), soft: no flinch.
+	# 2. Burning hurts over time (8 a second on a normal enemy, in your health: 4 on it), soft: no flinch.
 	var hp0: float = n.health.health
 	var flinched := false   # (watched every frame: a flinch is over long before the end)
 	for i in 62:
@@ -59,8 +59,8 @@ func _condition_checks(player) -> void:
 	b.conditions.apply(burning)
 	await _frames(62)
 	var b_lost: float = b_hp0 - b.health.health
-	_check("conditions: burning hurts 8 a second (0.4 on an enemy: a fifth of your hits' scale) on a normal enemy, half that on a boss (tier strength), and doesn't make it flinch",
-		lost > 0.35 and lost < 0.475 and b_lost > 0.15 and b_lost < 0.25 and not flinched, [lost, b_lost, flinched])
+	_check("conditions: burning hurts 8 a second (4 on an enemy: its health counts in your hits' scale) on a normal enemy, half that on a boss (tier strength), and doesn't make it flinch",
+		lost > 3.5 and lost < 4.75 and b_lost > 1.5 and b_lost < 2.5 and not flinched, [lost, b_lost, flinched])
 	n.conditions.clear()
 	b.conditions.clear()
 

@@ -377,7 +377,7 @@ func style_summary() -> Dictionary:
 		per_rank[l] = snappedf(float(s["rank_time"][l]), 0.1)
 	var used := {}
 	for t: String in s["used"]:
-		used[t] = snappedf(float(s["used"][t]), 0.01)   # (damage: a rifle bullet is 0.2)
+		used[t] = snappedf(float(s["used"][t]), 0.01)   # (damage: a rifle bullet is 2; before 2026-12-22 all of yours and enemy health were a tenth)
 	return {"best": s["best_letter"], "score": roundi(float(s["score"])), "top_time": snappedf(float(s["top_time"]), 0.1),
 		"rank_time": per_rank, "moves": s["moves"], "most_used": s["most_used"], "used": used, "went_stale": s["went_stale"]}
 

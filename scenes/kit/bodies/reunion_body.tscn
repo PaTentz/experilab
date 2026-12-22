@@ -116,7 +116,7 @@ mesh = ExtResource("x8")
 script = ExtResource("x4")
 kind = 1
 damage_mult = 2
-knock_at = 0.49
+knock_at = 4.9
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Heart/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)

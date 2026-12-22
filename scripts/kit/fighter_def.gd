@@ -11,9 +11,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export var title := "Fighter"
 ## Normal enemy, a stronger normal enemy, a mini-boss or a boss.
 @export var tier := Tier.NORMAL
-## Its health, in your hits: 1 = one pistol shot (an Undertaker), 0.2 = one assault rifle bullet.
+## Its health, in your hits: 10 = one pistol shot (an Undertaker), 2 = one assault rifle bullet.
 ## Changed while some are alive (the Lab), they change at once and keep their share (half stays half).
-@export var max_health := 1.0:
+@export var max_health := 10.0:
 	set(v):
 		if v != max_health:
 			max_health = v

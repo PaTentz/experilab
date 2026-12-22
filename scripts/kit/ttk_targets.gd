@@ -7,7 +7,7 @@ extends Resource
 ## trivial (too fast) or a chore (too slow) shows up before you play it.
 
 ## The reference enemy's health (50 pistol shots: tough, so the weapons' times can be told apart).
-@export var enemy_health := 50.0
+@export var enemy_health := 500.0
 ## How far away the guns shoot it from, in metres.
 @export var gun_distance := 10.0
 ## How far away the sword cuts it from, in metres.

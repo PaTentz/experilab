@@ -222,10 +222,10 @@ static func live_zones() -> Array:
 
 
 
-## Your health (100) per 1 damage on an enemy (a pistol shot): what hurts you and enemies alike
+## Your health (100) per 1 damage on an enemy (a pistol shot is 10): what hurts you and enemies alike
 ## (hazards, lava, burning, enemy shots sent back) is counted in your health, and on an enemy it's
 ## divided by this (the Lab's shared_hits_on_enemies).
-static var your_health_per_damage := 20.0
+static var your_health_per_damage := 2.0
 
 
 ## A number counted in your health, as damage on an enemy.

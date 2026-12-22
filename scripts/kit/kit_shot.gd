@@ -405,7 +405,7 @@ func _blast_radius() -> float:
 
 
 func _blast_damage() -> float:
-	return def.air_blast_damage if shot_down else def.blast_damage
+	return def.air_hit_damage if shot_down else def.blast_damage
 
 
 ## Sent back. One that was hanging still (a waiting shot) goes at its own speed.

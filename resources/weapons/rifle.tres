@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_c0rnk")
-damage = 0.2
+damage = 2.0
 carry_offset = Vector3(-0.16, -0.06, 0.06)
 carry_turn = Vector3(-0.15, 0.6, 0.5)
 second_damage = 1.0

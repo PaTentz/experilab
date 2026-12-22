@@ -14,7 +14,7 @@ signal ripped         ## your hand ripped into an enemy your parry opened
 
 @export_group("Punch")
 @export var enabled := true   ## you can punch (F)
-@export var damage := 1.0   ## damage of a punch (1 = a pistol shot)
+@export var damage := 10.0   ## damage of a punch (10 = a pistol shot)
 @export var reach := 2.6   ## how far a punch reaches, in metres
 @export var cone := 0.55                ## how wide a punch hits in front of you: lower = wider (0.55 is about 57 degrees)
 @export var active_time := 0.14         ## how long a punch can hit and parry, in seconds
@@ -39,7 +39,7 @@ signal ripped         ## your hand ripped into an enemy your parry opened
 
 @export_group("Rip")
 @export var rip := true   ## punch (or hook-punch) an enemy your parry knocked down: your hand rips into it. It dies and everything it held flies to you as health. Off: it's a normal punch
-@export_range(0.0, 200.0, 0.5, "or_greater") var rip_damage := 99.0   ## damage of the rip (1 = a pistol shot; 99 kills anything today). Less = big ones can live through it
+@export_range(0.0, 2000.0, 5.0, "or_greater") var rip_damage := 990.0   ## damage of the rip (10 = a pistol shot; 990 kills anything today). Less = big ones can live through it
 @export_range(0.0, 0.5, 0.005) var rip_freeze := 0.14   ## the game freezes this many seconds as your hand goes in. 0 = no freeze
 @export_range(0.0, 1.0, 0.01) var rip_shake := 0.5   ## how much a rip shakes the view. 0 = none
 @export_range(0.0, 0.5, 0.01) var rip_hold := 0.12   ## how long your hand stays inside before it pulls out, in seconds. You keep moving all the while

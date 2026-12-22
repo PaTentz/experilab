@@ -121,8 +121,8 @@ func _winch_checks(player) -> void:
 		await physics_frame
 		open_for += 1
 	var up_again: bool = await _until(func() -> bool: return w.global_position.y - at.y > 4.0, 240)
-	_check("winch: throw the HASP on its cord up and it's reeled up into the Winch: 0.35 damage, both fall to the floor side by side, down; left alone they get up and the Winch flies off",
-		popped > 0.0 and caught and high > 3.5 and both and is_equal_approx(took, 0.35) and landed and beside and open_for > 60 and open_for < 150 and up_again, [popped, caught, high, both, took, landed, beside, open_for, up_again, w.health.health])
+	_check("winch: throw the HASP on its cord up and it's reeled up into the Winch: 3.5 damage, both fall to the floor side by side, down; left alone they get up and the Winch flies off",
+		popped > 0.0 and caught and high > 3.5 and both and is_equal_approx(took, 3.5) and landed and beside and open_for > 60 and open_for < 150 and up_again, [popped, caught, high, both, took, landed, beside, open_for, up_again, w.health.health])
 	_check("winch: the crash is in the style feed", said.contains("CRASHED"), said)
 	await _crowd_free([f, w])
 
@@ -181,13 +181,13 @@ func _winch_checks(player) -> void:
 		w = duo[1]
 		player.health = 30.0
 		player.healing.rally_amount = 0.0
-		Combat2.strike_bare(w, StringName(how), 0.5, Combat2.center(w))
+		Combat2.strike_bare(w, StringName(how), 5.0, Combat2.center(w))
 		ends[how] = [w.health.health, player.health]
 		player.health = player.max_health
 		await _crowd_free([f, w])
 		await _hitstop_over()
-	_check("winch: a bullet takes 0.5 of its 1.5; one punch or slam ends it and gives you 40 health",
-		is_equal_approx(ends["hit"][0], 1.0) and is_equal_approx(ends["hit"][1], 30.0) and ends["punch"] == [0.0, 70.0] and ends["slam"] == [0.0, 70.0], ends)
+	_check("winch: a bullet takes 5 of its 15; one punch or slam ends it and gives you 40 health",
+		is_equal_approx(ends["hit"][0], 10.0) and is_equal_approx(ends["hit"][1], 30.0) and ends["punch"] == [0.0, 70.0] and ends["slam"] == [0.0, 70.0], ends)
 
 	# Two Winches never hang on the same HASP.
 	duo = await _winch_at(player, at, 8.0)

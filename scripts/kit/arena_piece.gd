@@ -11,7 +11,7 @@ signal broke(piece: ArenaPiece)
 ## Your hits wear it down and break it (cover that doesn't last forever).
 @export var breakable := false
 ## How much damage breaks it.
-@export var max_health := 7.5
+@export var max_health := 75.0
 ## Only hits with one of these tags count ("explosive": only explosions break it). Empty = any.
 @export var break_tags := PackedStringArray()
 ## An arena event fired when it breaks (another piece falls with it, the light changes);

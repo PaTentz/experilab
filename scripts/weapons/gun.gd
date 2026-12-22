@@ -112,7 +112,7 @@ const NOT_FOR_SECOND: Array[String] = ["label", "flags", "push", "lift", "pull",
 	"return_ramp", "split_in_air", "leave", "leave_time"]
 ## ...and more that do nothing on a tossed bullet, or the burning one it becomes (neither explodes nor bounces).
 const NOT_FOR_TOSS: Array[String] = ["bounces", "bounce_keep", "blast_radius", "blast_damage", "self_push", "self_push_up", "self_damage",
-	"air_blast_radius", "air_blast_damage", "air_self_push", "air_self_push_up", "air_self_damage"]
+	"air_blast_radius", "air_hit_damage", "air_self_push", "air_self_push_up", "air_self_damage"]
 
 
 func _ready() -> void:

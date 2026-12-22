@@ -26,13 +26,13 @@ max_speed = 200.0
 gravity = 12.0
 life = 5.0
 blast_radius = 2.5
-blast_damage = 0.5
+blast_damage = 5.0
 explosion = ExtResource("own_boom")
 self_push = 18.0
 leave = "res://scenes/hazards/fire.tscn"
 leave_time = 4.0
 end_sound = SubResource("blast")
-damage = 1.5
+damage = 15.0
 tags = PackedStringArray("shot", "fire")
 builds = Dictionary[ExtResource("cd"), float]({
 ExtResource("c"): 40.0

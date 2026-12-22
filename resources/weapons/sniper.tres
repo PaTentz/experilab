@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_c0rnk")
-damage = 2.5
+damage = 25.0
 head_mult = 3.0
 fire_rate = 1.0
 max_range = 320.0

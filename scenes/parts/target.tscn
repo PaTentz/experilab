@@ -67,3 +67,4 @@ shape = SubResource("CapsuleShape3D_sflp6")
 
 [node name="HealthComponent" type="Node" parent="." unique_id=2118042338]
 script = ExtResource("2_riers")
+max_health = 1000.0

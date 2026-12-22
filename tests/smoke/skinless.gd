@@ -105,14 +105,14 @@ func _undertaker_checks(player) -> void:
 	player.invulnerable = false
 	var f = await _beast_at(player, UNDERTAKER, at, 6.0)
 	await _frames(3)
-	var under = f.receive_hit(Combat2.hit_info(&"hit", 0.3, f.global_position + Vector3.UP))
+	var under = f.receive_hit(Combat2.hit_info(&"hit", 3.0, f.global_position + Vector3.UP))
 	var full: bool = is_equal_approx(f.health.health, f.health.max_health)
 	var thrown := [0.0]
 	var stood: float = await _through(player, f, &"swallow", func(_who) -> void: thrown[0] = maxf(thrown[0], player.velocity.y))
 	thrown[0] = maxf(thrown[0], player.velocity.y)
-	var out = f.receive_hit(Combat2.hit_info(&"hit", 0.12, f.global_position + Vector3.UP))
+	var out = f.receive_hit(Combat2.hit_info(&"hit", 1.2, f.global_position + Vector3.UP))
 	_check("undertaker: under the floor a shot does nothing; it bursts up under you for 35 and throws you; then it can be hit",
-		(under == null or under.damage == 0.0) and full and absf(stood - 35.0) < 0.6 and thrown[0] > 5.0 and out.damage >= 0.12, [full, stood, thrown, out.damage])
+		(under == null or under.damage == 0.0) and full and absf(stood - 35.0) < 0.6 and thrown[0] > 5.0 and out.damage >= 1.2, [full, stood, thrown, out.damage])
 	await _crowd_free([f])
 	f = await _beast_at(player, UNDERTAKER, at, 8.0)
 	await _frames(3)
@@ -212,8 +212,8 @@ func _choir_checks(player) -> void:
 		b.target = player
 	await _frames(4)
 	var lit = five[0]
-	lit.health.take_damage(0.05, lit.global_position, false)
-	_combat().strike(lit, &"hit", 0.05, lit.global_position + Vector3.UP)
+	lit.health.take_damage(0.5, lit.global_position, false)
+	_combat().strike(lit, &"hit", 0.5, lit.global_position + Vector3.UP)
 	await _frames(3)
 	var dark: Array = five.map(func(b) -> float: return snappedf(b.health.health, 0.001))
 	lit.force_move(&"sing")
@@ -221,12 +221,12 @@ func _choir_checks(player) -> void:
 	var growing: float = lit.get_node("Body/Rig").sing
 	player.invulnerable = false
 	player.health = player.max_health
-	_combat().strike(lit, &"hit", 0.05, lit.global_position + Vector3.UP)
+	_combat().strike(lit, &"hit", 0.5, lit.global_position + Vector3.UP)
 	await _frames(3)
 	var after: Array = five.map(func(b) -> float: return snappedf(maxf(b.health.health, 0.0), 0.001) if is_instance_valid(b) else 0.0)
 	var shards: bool = lit.health.is_dead and lit.get_node("Body/Rig/Tip/Bell/Shards").visible and not lit.get_node("Body/Rig/Tip/Bell/Glass").visible if is_instance_valid(lit) else true
-	_check("choir: hit while it's dark it's only hurt; hit while the note grows in it, the note bursts: it dies in shards, the three near it lose 0.25, the far one and you nothing",
-		dark == [0.3, 0.4, 0.4, 0.4, 0.4] and growing > 0.2 and after == [0.0, 0.15, 0.15, 0.15, 0.4] and shards and player.health == player.max_health and notes.call().is_empty(), [dark, growing, after, shards, player.health])
+	_check("choir: hit while it's dark it's only hurt; hit while the note grows in it, the note bursts: it dies in shards, the three near it lose 2.5, the far one and you nothing",
+		dark == [3.0, 4.0, 4.0, 4.0, 4.0] and growing > 0.2 and after == [0.0, 1.5, 1.5, 1.5, 4.0] and shards and player.health == player.max_health and notes.call().is_empty(), [dark, growing, after, shards, player.health])
 
 	# A note sent back into one bursts in it too.
 	var next = five[4]
@@ -242,9 +242,9 @@ func _choir_checks(player) -> void:
 	kept.get_node("Note").enabled = false
 	kept.force_move(&"sing")
 	await _frames(30)
-	_combat().strike(kept, &"hit", 0.05, kept.global_position + Vector3.UP)
+	_combat().strike(kept, &"hit", 0.5, kept.global_position + Vector3.UP)
 	await _frames(3)
-	_check("choir: with the burst switched off, hitting the lit one only hurts it", not kept.health.is_dead and is_equal_approx(kept.health.health, 0.1), kept.health.health)
+	_check("choir: with the burst switched off, hitting the lit one only hurts it", not kept.health.is_dead and is_equal_approx(kept.health.health, 1.0), kept.health.health)
 	await _crowd_free(five.filter(func(b) -> bool: return is_instance_valid(b)))
 
 	# They take turns, each with a voice of its own; with turns off they don't.
@@ -1082,7 +1082,7 @@ func _enemy_stats_checks() -> void:
 	var f = _spawn_fighter(Vector3(300, 0.1, 300), {}, "res://scenes/kit/undertaker.tscn")
 	await _frames(3)
 	f.health.health = f.health.max_health * 0.5
-	lab.set_value("Undertaker: stats", "max_health", 2.0)
+	lab.set_value("Undertaker: stats", "max_health", 20.0)
 	await _frames(2)
 	var grown: Array = [f.health.max_health, f.health.health]
 	lab.set_value("Undertaker: stats", "max_health", null)
@@ -1092,5 +1092,5 @@ func _enemy_stats_checks() -> void:
 	floor_box.queue_free()
 	await _frames(2)
 	_check("enemy stats: every kind is in the Lab even with none here (Headsman, Knock...: its Health); a new Health counts at once on the living, half stays half",
-		listed and named and is_equal_approx(grown[0], 2.0) and is_equal_approx(grown[1], 1.0) and is_equal_approx(back[0], 1.0) and is_equal_approx(back[1], 0.5),
+		listed and named and is_equal_approx(grown[0], 20.0) and is_equal_approx(grown[1], 10.0) and is_equal_approx(back[0], 10.0) and is_equal_approx(back[1], 5.0),
 		[absent, listed, named, grown, back])

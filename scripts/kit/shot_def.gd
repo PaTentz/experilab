@@ -158,7 +158,7 @@ static var BALL: ShotBody = preload("res://resources/kit/shot_bodies/ball.tres")
 ## How far the blast reaches when you shoot it in the air, in metres.
 @export_range(0.0, 20.0, 0.1) var air_blast_radius := 0.0
 ## The damage at the middle of that blast (less toward its edge).
-@export var air_blast_damage := 0.0
+@export var air_hit_damage := 0.0
 ## How hard that blast throws you when you're within it, in m/s (the closer, the harder). 0 = it doesn't move you.
 @export_range(0.0, 40.0, 0.5) var air_self_push := 0.0
 ## How much that throw points up: 0 = straight away from the blast, 1 = straight up.
@@ -189,7 +189,7 @@ func _init() -> void:
 
 ## Its settings that do nothing on an enemy's shot as it's made: the Lab leaves them out (LabKitTabs; your own weapons say theirs).
 func lab_leaves_out() -> Array:
-	var out := ["pierce", "self_push", "self_push_up", "self_damage", "air_blast_radius", "air_blast_damage", "air_self_push", "air_self_push_up", "air_self_damage"]   # (only yours use these)
+	var out := ["pierce", "self_push", "self_push_up", "self_damage", "air_blast_radius", "air_hit_damage", "air_self_push", "air_self_push_up", "air_self_damage"]   # (only yours use these)
 	if long <= 0.0:
 		out.append_array(["shape", "draws"])
 	if split == null:

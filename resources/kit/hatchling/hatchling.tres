@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("x1")
 title = "Hatchling"
-max_health = 0.1
+max_health = 1.0
 head_height = 0
 subtitle = "It has never seen you"
 about = "Pale, soft, and blind: skin has grown over where its eyes were. It has too many legs, and some of them are on its back."

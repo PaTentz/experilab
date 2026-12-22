@@ -13,7 +13,7 @@
 [resource]
 script = ExtResource("8_diwla")
 title = "Hasp"
-max_health = 1.2
+max_health = 12.0
 head_height = 0.0
 dies_to = null
 subtitle = "The one that waits for your mistake"

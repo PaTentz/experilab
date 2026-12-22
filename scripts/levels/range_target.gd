@@ -18,9 +18,9 @@ const DUMMY := "res://scenes/kit/test_dummy.tscn"
 ## quickest, a boss needs 2.5 times as much (Conditions.tier_meter). Normal by default, so a
 ## weapon's job shows (the hammer's launch, the whip's shock); a boss target shows the hard case.
 @export var tier := FighterDef.Tier.NORMAL
-## The "takes out" line: how long your hits needed to deal this much damage (1 = an Undertaker).
+## The "takes out" line: how long your hits needed to deal this much damage (10 = an Undertaker).
 ## Less = a light enemy; more = a tougher one.
-@export var kill_health := 1.0
+@export var kill_health := 10.0
 ## Seconds with no hit before it starts over (the numbers clear, it goes back to its spot).
 @export var rest_after := 3.0
 ## Seconds of hits its damage per second is measured over.

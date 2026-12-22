@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_s")
-damage = 1.5
+damage = 15.0
 fire_rate = 2.2
 max_range = 120.0
 spread_first = 0.004

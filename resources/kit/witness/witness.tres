@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("x1")
 title = "Witness"
-max_health = 1.4
+max_health = 14.0
 head_height = 0
 subtitle = "It saw everything"
 about = "Rings of old gold turning inside each other, crowded with living eyes. In the middle floats one black one."

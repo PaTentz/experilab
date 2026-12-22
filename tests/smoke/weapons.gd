@@ -232,7 +232,7 @@ func _weapon_list_checks(player) -> void:
 		hc_got.append([full[1] == 0, shot == [0, 1], open > 0.5, after == [1, 1], count, out, fresh[1] == 0, still])
 		hc.queue_free()
 	_check("weapons: the hand cannon's cells go dark shot by shot, its screen counts, its prongs open, a reload lights it again (the kept one too); its numbers are the old ones",
-		hc_got.all(func(a: Array) -> bool: return not a.has(false)) and hc_stats.damage == 1.0 and hc_stats.fire_rate == 4.0 and hc_stats.magazine_size == 12 and hc_stats.reload_time == 1.1 and not hc_stats.drops_casing, hc_got)
+		hc_got.all(func(a: Array) -> bool: return not a.has(false)) and hc_stats.damage == 10.0 and hc_stats.fire_rate == 4.0 and hc_stats.magazine_size == 12 and hc_stats.reload_time == 1.1 and not hc_stats.drops_casing, hc_got)
 	# Each gun's own reload, from the "Reload" animation in its scene, in step with the reload:
 	# the rifle's magazine drops and its handle is pulled, the shotgun's shells go in, the
 	# sniper's bolt opens and rounds go in. Every part is back at rest after (the "Hold" too),
@@ -1561,18 +1561,18 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -2.0)
 	var cut0: float = sw.st.one_cut_health
-	sw.st.one_cut_health = 3.0   # (more than a slash: so only the one cut can kill it)
-	tgt.health.max_health = 2.0
-	tgt.health.health = 2.0
+	sw.st.one_cut_health = 30.0   # (more than a slash: so only the one cut can kill it)
+	tgt.health.max_health = 20.0
+	tgt.health.health = 20.0
 	sw._peak = 0.0
 	var weak: float = await slash_dmg.call()
 	var alive_after_still: bool = tgt.health.health > 0.0
-	tgt.health.health = 2.0
+	tgt.health.health = 20.0
 	place.call(0.0)
 	sw._peak = player.run_speed
 	await slash_dmg.call()
 	sw.st.one_cut_health = cut0
-	_check("one cut kills a regular enemy on the move (not standing)", alive_after_still and weak < 2.0 and tgt.health.is_dead, [weak, tgt.health.health])
+	_check("one cut kills a regular enemy on the move (not standing)", alive_after_still and weak < 20.0 and tgt.health.is_dead, [weak, tgt.health.health])
 	tgt.health.revive()
 	tgt.health.max_health = 100000.0
 	tgt.health.health = 100000.0

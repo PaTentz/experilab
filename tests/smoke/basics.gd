@@ -51,7 +51,7 @@ func _basics_lab(player, _hud) -> void:
 	lab.set_value("Assault rifle", "damage", 50.0)
 	_check("lab set applies", player.gun.stats.damage == 50.0 and lab._overrides["Assault rifle"]["damage"] == 50.0)
 	lab.reset_all()
-	_check("lab reset", player.gun.stats.damage == 0.2 and lab._overrides.is_empty(), lab._overrides)
+	_check("lab reset", player.gun.stats.damage == 2.0 and lab._overrides.is_empty(), lab._overrides)
 	_magazines()
 	lab._set_open(true)
 	_check("lab pauses", paused)
@@ -74,7 +74,7 @@ func _basics_lab(player, _hud) -> void:
 	await _frames(10)
 	con.execute_command("viz all off", true)
 	con.execute_command("reset", true)
-	_check("console reset", player.gun.stats.damage == 0.2 and not player.sprint_mode and lab._overrides.is_empty(), lab._overrides)
+	_check("console reset", player.gun.stats.damage == 2.0 and not player.sprint_mode and lab._overrides.is_empty(), lab._overrides)
 
 
 
@@ -226,6 +226,10 @@ func _gun_momentum(player) -> void:
 	# What they tuned on the sword comes along.
 	var came: Dictionary = lab._moved({"Sword": {"momentum_memory": 0.0, "still_mult": 0.4, "max_mult": 2.5, "reach": 4.0}})
 	_check("speed damage: values saved on the sword move to it", came == {"Sword": {"still_mult": 0.4, "reach": 4.0}, "Speed damage": {"speed_memory": 0.0}}, came)
+	# All your damage x10 (2026-12-22): what they tuned for the grenade's air explosion too, and only once.
+	var tenfold: Dictionary = lab._moved({"Assault rifle grenade": {"air_blast_damage": 7.5, "air_blast_radius": 12.0}})
+	var again: Dictionary = lab._moved(tenfold.duplicate(true))
+	_check("damage x10: a saved Air Explosion Damage of 7.5 becomes 75, once", tenfold == {"Assault rifle grenade": {"air_hit_damage": 75.0, "air_blast_radius": 12.0}} and again == tenfold, [tenfold, again])
 	var at: Vector3 = player.global_position - player.global_basis.z * 6.0
 	var dm = _spawn_fighter(at, {"max_health": 5000.0})
 	await _frames(3)
@@ -728,7 +732,7 @@ func _basics_combat(player, hud) -> void:
 			player.gun.shoot()
 		if i % 30 == 0:
 			var t = targets[(i / 30) % targets.size()]
-			var r = t.take_hit(500.0, t.global_position + Vector3(0, 1.8, 0))
+			var r = t.take_hit(5000.0, t.global_position + Vector3(0, 1.8, 0))
 			if r.killed:
 				player.hit_confirmed.emit(r)   # (every hit of yours comes through here, a gun's too)
 		await physics_frame

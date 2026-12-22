@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("x1")
 title = "Hide"
-max_health = 0.3
+max_health = 3.0
 head_height = 0
 open_damage = 1.5
 subtitle = "Somebody is looking for it"

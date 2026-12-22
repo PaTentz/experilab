@@ -170,7 +170,7 @@ light_energy = 0.25
 script = ExtResource("5")
 kind = 1
 damage_mult = 1.5
-knock_at = 0.36
+knock_at = 3.6
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Core/Weak" unique_id=381445176]
 shape = SubResource("core_shape")

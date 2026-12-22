@@ -225,7 +225,7 @@ func _framework_checks(player) -> void:
 			break
 		await physics_frame
 	var head_r = marks[0] if not marks.is_empty() else null
-	var head_ok: bool = head_r != null and head_r.crit and absf(head_r.damage - 0.6) < 0.001 and absf(hp0 - dm.health.health - 0.6) < 0.001 \
+	var head_ok: bool = head_r != null and head_r.crit and absf(head_r.damage - 6.0) < 0.001 and absf(hp0 - dm.health.health - 6.0) < 0.01 \
 		and landed.size() == 1 and landed[0][0] == &"test_launcher" and player.state.since(&"hit") < 0.5
 	marks.clear()
 	_aim_at(player, base + Vector3(0, 1.0, 0))
@@ -235,10 +235,10 @@ func _framework_checks(player) -> void:
 		if not marks.is_empty():
 			break
 		await physics_frame
-	var body_ok: bool = not marks.is_empty() and not marks[0].crit and absf(marks[0].damage - 0.4) < 0.001
+	var body_ok: bool = not marks.is_empty() and not marks[0].crit and absf(marks[0].damage - 4.0) < 0.001
 	# Recordings count it under the weapon that fired it (the launcher counts its own uses too).
 	var rec_ok: bool = tel._player == player and _stat("landed_test_launcher") == t_landed0 + 2.0 \
-		and absf(_stat("dmg_test_launcher") - t_dmg0 - 1.0) < 0.02 and _stat("used_test_launcher") == t_used0 + 2.0
+		and absf(_stat("dmg_test_launcher") - t_dmg0 - 10.0) < 0.02 and _stat("used_test_launcher") == t_used0 + 2.0
 	# From behind you, straight through you: you're not hurt, the dummy is.
 	marks.clear()
 	var hp_me: float = player.health
@@ -296,7 +296,7 @@ func _framework_checks(player) -> void:
 	var ground_dmg: float = marks[0].damage if not marks.is_empty() else -1.0
 	tdef.effects.clear()
 	_check("your projectiles: what you were doing when you fired it counts (an 'x3 in the air' effect: fired in the air, landing after you're down = x3; fired on the ground = x1)",
-		was_air and ground_at_hit and absf(air_dmg - 1.2) < 0.001 and absf(ground_dmg - 0.4) < 0.001, [was_air, ground_at_hit, air_dmg, ground_dmg])
+		was_air and ground_at_hit and absf(air_dmg - 12.0) < 0.001 and absf(ground_dmg - 4.0) < 0.001, [was_air, ground_at_hit, air_dmg, ground_dmg])
 
 	# 6b. The rest of you counts from then too: an effect "x3 while wet" on the launcher. Fired wet
 	# and dried before it lands = x3; fired dry and soaked before it lands = x1.
@@ -330,7 +330,7 @@ func _framework_checks(player) -> void:
 	player.conditions.clear()
 	tdef.effects.clear()
 	_check("your projectiles: all of you when you fired it counts, conditions too (an 'x3 while wet' effect: fired wet, dry when it lands = x3; fired dry, wet when it lands = x1)",
-		absf(wet_then - 1.2) < 0.001 and absf(dry_then - 0.4) < 0.001, [wet_then, dry_then])
+		absf(wet_then - 12.0) < 0.001 and absf(dry_then - 4.0) < 0.001, [wet_then, dry_then])
 
 
 	# 7. Enemies see it coming (the threat reader's SHOT) before it lands.
@@ -404,7 +404,7 @@ func _framework_checks(player) -> void:
 		if credit_box.got >= 0.0:
 			break
 		await physics_frame
-	var credit_ok: bool = absf(credit_box.got - 0.4) < 0.001 and credit_box.credit == "test launcher"
+	var credit_ok: bool = absf(credit_box.got - 4.0) < 0.001 and credit_box.credit == "test launcher"
 	_check("your projectiles: a split is yours too; the fire it leaves doesn't hurt you; a target that isn't on the kit is hit by the same ray and the credit is the weapon that fired it, not the one you hold",
 		split_ok and leave_ok and credit_ok, [split_ok, leave_ok, patch != null, credit_box.got, credit_box.credit])
 
@@ -1657,8 +1657,8 @@ func _swung_checks(player) -> void:
 	await tap.call(&"fire")
 	await until.call(func() -> bool: return sw.swing == null)
 	sw.stats_of(whip).damage_mult = 1.0
-	var doubled: bool = absf((hw0 - dm.health.health) - 1.4) < 0.02
-	_check("swung weapons: left mouse swings, right mouse is their second move (the gun doesn't aim); each has a Lab section editing your copy (whip damage x2: 1.4 a lash)",
+	var doubled: bool = absf((hw0 - dm.health.health) - 14.0) < 0.02
+	_check("swung weapons: left mouse swings, right mouse is their second move (the gun doesn't aim); each has a Lab section editing your copy (whip damage x2: 14 a lash)",
 		rmb_h and lmb_h and rmb_w and lab_ok and doubled, [rmb_h, lmb_h, rmb_w, lab_ok, hw0 - dm.health.health])
 	# A wall between: the lash doesn't reach through it.
 	var wall := _test_box(at + Vector3(0, 1.5, -3.0), Vector3(6, 3, 0.4))
@@ -1789,8 +1789,8 @@ func _step8_checks(player) -> void:
 	sw.held_by_code[&"fire"] = false
 	await _frames(3)
 	var stopped: bool = sw.swing == null and sw._live.is_empty() and sw.move_mult() == 1.0 and pivot.position.is_equal_approx(rest_pos)
-	_check("chainsaw: held, it runs: hits again every 0.1 s (about 10 a second, 0.4 each), rattles, heats, slows you; let go, it stops and rests",
-		running and hits_1s >= 9 and hits_1s <= 11 and absf(dmg_1s - hits_1s * 0.4) < 0.02 and rattle > 0.0 and absf(heat_1s - st.heat_per_s) < 0.05 and stopped,
+	_check("chainsaw: held, it runs: hits again every 0.1 s (about 10 a second, 4 each), rattles, heats, slows you; let go, it stops and rests",
+		running and hits_1s >= 9 and hits_1s <= 11 and absf(dmg_1s - hits_1s * 4.0) < 0.05 and rattle > 0.0 and absf(heat_1s - st.heat_per_s) < 0.05 and stopped,
 		[running, hits_1s, dmg_1s, rattle, heat_1s, stopped])
 	# Kept on, it rattles a normal enemy into Rattled within a few seconds.
 	sw.held_by_code[&"fire"] = true
@@ -1829,8 +1829,8 @@ func _step8_checks(player) -> void:
 	var rip_hot: bool = sw.swing == null
 	sw._heat[saw] = 0.0
 	sw._overheated.erase(saw)
-	_check("chainsaw: right mouse rips: one hit of 1.5, a third of its heat at once; not while it runs, not overheated",
-		absf(rip_dmg - 1.5) < 0.02 and rip_heat > 0.25 and rip_heat <= 0.3 and rip_while_cut and rip_hot, [rip_dmg, rip_heat, rip_while_cut, rip_hot])
+	_check("chainsaw: right mouse rips: one hit of 15, a third of its heat at once; not while it runs, not overheated",
+		absf(rip_dmg - 15.0) < 0.02 and rip_heat > 0.25 and rip_heat <= 0.3 and rip_while_cut and rip_hot, [rip_dmg, rip_heat, rip_while_cut, rip_hot])
 	# Switching away mid-cut ends it: no hit after, no heat after.
 	sw.held_by_code[&"fire"] = true
 	await _frames(10)

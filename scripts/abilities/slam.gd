@@ -11,7 +11,7 @@ extends Ability
 @export_range(0.0, 1.0, 0.05) var slam_keep_horizontal := 1.0 ## how much of your sideways speed you keep when a slam starts. 1 = all of it (you come down at an angle), 0 = straight down. Off the grapple rope you always keep at least half
 @export var slam_radius := 5.0   ## the slam hits everything within this many metres of where you land
 @export var slam_color := Color(1.0, 0.55, 0.18)   ## the colour the cracks glow in where you land a slam (and of the ring, with Slam ring > Ring Opacity above 0)
-@export var slam_damage := 1.75   ## how much damage the slam does
+@export var slam_damage := 17.5   ## how much damage the slam does
 @export var slam_slide_normal := true    ## slam with the slide key held and a way to go (WASD): the moment you land you're in a normal slide, as fast as one you start running, however fast you came down (faster only if you kept more sideways speed). Off: your fall speed becomes slide speed (Slam To Slide Speed)
 @export var slam_slide_ratio := 0.45     ## holding slide and a way to go (WASD) as you land turns this much of your fall speed into slide speed
 @export var slam_slide_max := 24.0   ## the fastest a slam can launch you into a slide, in m/s

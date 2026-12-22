@@ -20,7 +20,7 @@ extends Resource
 		emit_changed()
 
 @export_group("Swing")
-@export var damage := 1.0               ## damage of one slash at normal running speed (1 = a pistol shot) (moving faster or slower changes it, see Momentum)
+@export var damage := 10.0              ## damage of one slash at normal running speed (10 = a pistol shot) (moving faster or slower changes it, see Momentum)
 @export var still_mult := 0.5           ## the sword's damage when standing still, compared with running (0.5 = half, 1 = the same). Only with Speed Adds Damage on
 @export_range(1, 5) var combo_hits := 3 ## how many slashes make one combo; the last one is the big overhead finisher
 @export var swing_time := 0.3           ## seconds each slash takes before the next one can start (lower = faster swings)
@@ -201,7 +201,7 @@ extends Resource
 @export var steer_cuts := true       ## flick the mouse as you click and the slash follows the flick's direction (not the finisher)
 @export var steer_flick := 8.0       ## how big a mouse flick (in degrees) is needed to steer a slash; smaller = easier to steer by accident
 @export var one_cut_kills := true    ## a slash while moving kills regular enemies in one hit (never bosses)
-@export var one_cut_health := 0.5    ## ...only enemies with this much max health or less
+@export var one_cut_health := 5.0    ## ...only enemies with this much max health or less
 @export var one_cut_power := 0.9     ## ...only if you're moving at least this fast (1 = running speed)
 @export var dash_cuts_each := true   ## a dash cut hits each enemy as you pass it, then one big hit at the end (off: all hits land at the end)
 @export var reach_glint := true      ## the blade's edge flares when an enemy is within reach
