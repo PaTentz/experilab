@@ -39,5 +39,5 @@ static func _load() -> void:
 	if FileAccess.file_exists(path):
 		var data: Variant = SafeFile.read_json(path)
 		if data is Dictionary:
-			for k: Variant in data:
+			for k in data:
 				_ids[String(k)] = true
