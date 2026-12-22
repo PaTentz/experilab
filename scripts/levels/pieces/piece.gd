@@ -158,9 +158,11 @@ static func holder_of(it: Node) -> Node:
 	return null
 
 
-## Nothing takes it: no holder, or one that started before this was added.
+## Nothing takes it: no holder, or one that took its pieces before this was added.
 static func builds_itself(it: Node) -> bool:
 	var h := holder_of(it)
+	if h is Level:
+		return not (h as Level).is_gathering()   # (not is_node_ready(): that's true already while its _build() adds pieces)
 	return h == null or h.is_node_ready()
 
 

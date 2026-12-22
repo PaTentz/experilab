@@ -10,8 +10,8 @@ extends Node3D
 ## LevelMover stay with that. Everything else you placed (zones, hazards, liquids, enemies, looks)
 ## works by itself. A level that also builds something in code fills _build().
 ##
-## Player numbers to build around: jump ~1.6 m, double jump ~2.9 m, ledge grab 1.6 m
-## above that, grapple range 42 m (the MovementRuler part shows them).
+## How far you get (a jump, a ledge, the hook) is tuned in the Lab, so no numbers here: put
+## scenes/level_kit/gameplay/movement_ruler.tscn at a gap or a ledge and it shows you.
 
 const PATCH := 48.0   ## metres: one mesh per material in each patch, so patches off screen aren't drawn
 
@@ -83,6 +83,12 @@ func solid_body() -> StaticBody3D:
 	return _world
 
 
+## It's still gathering its pieces: one that turns up now (placed, or added by _build()) becomes part
+## of it. Later ones build their own body.
+func is_gathering() -> bool:
+	return _world == null or _world.get_parent() == null
+
+
 # ---------------------------------------------------------------- adding to it (code)
 
 ## Something solid with no look of its own here (props that draw themselves: trees, a fountain,
@@ -121,6 +127,7 @@ func _take_pieces() -> void:
 			var at := inv * w.global_transform
 			w.add_to(_world, at)
 			_whole_bounds.append(at * w.baked.bounds)
+			_bounds_of = -1
 	var taken: Array[Piece] = []
 	for p: Piece in find_children("*", "Piece", true, false):
 		if Piece.holder_of(p) != self:

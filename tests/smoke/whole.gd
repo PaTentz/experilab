@@ -155,8 +155,28 @@ func _whole_places_checks() -> void:
 	_check("whole: on a mover it is part of the mover, and a lamp placed under it stays", not ride.is_empty() and ride["collider"] == mover \
 		and (down.call(20.0, 0.0) as Dictionary).is_empty() and mover.pieces_taken == 2 and is_instance_valid(lamp) and mover.is_ancestor_of(lamp) \
 		and lamp.global_position.is_equal_approx(at + Vector3(20, 5, 0)), [ride.get("position"), mover.pieces_taken, is_instance_valid(lamp)])
-	alone.queue_free()
-	lvl.queue_free()
+	# A level that adds pieces in code (_build): they're part of it like placed ones, once, not also a body of their own.
+	var coded := GDScript.new()
+	coded.source_code = "extends Level\nvar adds: Array[Node3D] = []\nfunc _build() -> void:\n\tfor n in adds:\n\t\tadd_child(n)\n"
+	coded.reload()
+	var built = coded.new()
+	var block = load("res://scenes/level_kit/pieces/box.tscn").instantiate()
+	block.size = Vector3(6, 2, 6)
+	var rock: Node3D = made.call()
+	rock.position.x = 20.0
+	var rock_shapes: int = rock.baked.shapes.size()
+	built.adds = [block, rock] as Array[Node3D]
+	built.position = at + Vector3(0, 0, 60)
+	root.add_child(built)
+	await _frames(3)
+	var bodies: Array = built.find_children("*", "StaticBody3D", true, false)
+	var shapes: Array = bodies[0].find_children("*", "CollisionShape3D", false, false)
+	var on_rock: Dictionary = down.call(22.2, 62.2)
+	_check("whole: a box and a Whole that a level adds in code are part of its one body, once, and count in how big it is", bodies == [built.solid_body()] \
+		and shapes.size() == 1 + rock_shapes and built.pieces_taken == 3 and not on_rock.is_empty() and on_rock["collider"] == built.solid_body() \
+		and built.bounds().has_point(at + Vector3(0, 1, 60)) and built.bounds().has_point(at + Vector3(22.2, 1, 60)), [bodies.size(), shapes.size(), built.pieces_taken, on_rock.get("position"), built.bounds()])
+	for n: Node3D in [alone, lvl, built]:
+		n.queue_free()
 	await _frames(2)
 
 
@@ -273,7 +293,7 @@ func _throat_checks() -> void:
 	p.invulnerable = true
 	await _frames(5)
 	_check("encounter: you die, you're back at your last checkpoint and the fight is as if it never started",
-		p.global_position.distance_to(back.origin) < 2.0 and not here.any(func(f) -> bool: return is_instance_valid(f)) and e.came == 1 and e.groups()[0].left() == e.groups()[0].size(), [p.global_position - o, e.came, e.groups()[0].left()])
+		p.global_position.distance_to(back.origin) < 2.0 and not here.any(func(f) -> bool: return is_instance_valid(f)) and e.came == 1 and e.groups()[0].left() == e.groups()[0].size() and FS.fight_tickets == 0, [p.global_position - o, e.came, e.groups()[0].left(), FS.fight_tickets])
 	var empty: bool = lv.get_node("Enemies/Crown fight").came == 0
 	_put(p, o + Vector3(0, -8.9, -84))
 	var most := 0
@@ -286,17 +306,10 @@ func _throat_checks() -> void:
 		most = maxi(most, e.came)
 		if e.beaten:
 			break
-	_check("encounter: all its groups come, one after another, and then it's won", e.beaten and most == e.groups().size(), [e.beaten, most])
+	_check("encounter: all its groups come, one after another, and then it's won", e.beaten and most == e.groups().size() and FS.fight_tickets == 0, [e.beaten, most, FS.fight_tickets])
 	await _frames(330)
 	_check("encounter: the ones up in the Crown only come once the cathedral is won", empty and lv.get_node("Enemies/Crown fight").came == 1, [empty, lv.get_node("Enemies/Crown fight").came])
-	var two: Array = [e, lv.get_node("Enemies/Crown fight")]
-	FS.fight_on(two[0], 9)
-	FS.fight_on(two[1], 10)
-	var both: int = FS.fight_tickets
-	FS.fight_over(two[0])
-	var other: int = FS.fight_tickets
-	FS.fight_over(two[1])
-	_check("encounter: two fights on at once: as many attack as the bigger one lets, and one ending leaves the other its own number", both == 10 and other == 10 and FS.fight_tickets == 0, [both, other, FS.fight_tickets])
+	_two_fights_check(lv, p)
 	_check("encounter: its gate is up, the way on is open", gate.position.y - foot > 15.0, gate.position.y - foot)
 	_put(p, o + Vector3(0, 0.1, -42))
 	await _frames(5)
@@ -306,6 +319,28 @@ func _throat_checks() -> void:
 	p.grapple.release()
 	await _crown_checks(lv, p)
 	await _mode_back()
+
+
+# Two fights on at once: as many attack together as the bigger one lets, and the one that ends leaves the other its number.
+func _two_fights_check(lv, p) -> void:
+	var FS = load("res://scripts/enemies/fighter/fighters.gd")
+	var small = load("res://scripts/levels/enemies/encounter.gd").new()
+	var big = load("res://scripts/levels/enemies/encounter.gd").new()
+	small.at_once = 9
+	big.at_once = 10
+	lv.add_child(small)
+	lv.add_child(big)
+	var before: int = FS.fight_tickets
+	big._on_enter(p)   # (what walking into its box calls)
+	small._on_enter(p)
+	var both: Array = [small.going, big.going, FS.fight_tickets]
+	big._win()
+	var one: Array = [small.going, big.going, FS.fight_tickets]
+	small._on_respawned()   # (you died in it)
+	_check("encounter: two fights on at once: as many attack as the bigger one lets, the one that's won leaves the other its own number, and after both it's the usual again",
+		before == 0 and both == [true, true, 10] and one == [true, false, 9] and FS.fight_tickets == 0, [before, both, one, FS.fight_tickets])
+	small.queue_free()
+	big.queue_free()
 
 
 # The Crown: the Throat's open top, and what floats over it.
