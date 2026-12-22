@@ -53,7 +53,7 @@ _check("jump: you leave the floor", not player.is_on_floor(), player.global_posi
 - Say what must be true for the player, and give the numbers. With many parts, use `_check_all`: it names the wrong one.
 - Wait for a thing (`_until`) or for frames, never for real time.
 - Going through a folder: `_files_in(folder, ending, at_least)` fails when the files have moved away.
-- An error made on purpose is named first, by a piece of its text: `_expect_errors(["x.tscn"])`, and `_expect_no_errors()` after it.
+- An error made on purpose is named first, by a piece of its text: `_expect_errors(["its scene is missing"])`, and `_expect_no_errors()` after it.
 - Then break the game on purpose once and see your check fail.
 
 ## Adding a section

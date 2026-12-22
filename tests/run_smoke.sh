@@ -14,7 +14,7 @@
 cd "$(dirname "$0")/.." || exit 1
 . tests/helpers/common.sh
 SHARDS=4      # Godots side by side, each with its share of the sections (tests/helpers/suite_list.gd). More don't help on 6 cores: they slow each other down.
-SLOW=170      # seconds for all of it: past this it still passes, and says so
+SLOW=240      # seconds for all of it (about 190 on a quiet PC): past this it still passes, and says so
 TIMES=tests/section_times.txt
 
 everything=1
