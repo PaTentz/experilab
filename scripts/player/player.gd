@@ -327,6 +327,7 @@ func _step(delta: float) -> void:
 	if on_floor and not _was_on_floor:
 		_on_land()
 		hvel = Vector3(velocity.x, 0.0, velocity.z)
+	_was_on_floor = on_floor   # (before a climb takes the step: else one that starts as you land lands you again every step of it)
 
 	var stepper := abilities.step_owner()
 	if stepper != null:   # (climbing a ledge)
@@ -344,7 +345,6 @@ func _step(delta: float) -> void:
 	velocity.z = hvel.z
 	if not on_floor:
 		_air_vy = velocity.y
-	_was_on_floor = on_floor
 	_go_on()
 	_drawn_along(drawn, delta, on_floor)
 	_left_at = velocity
@@ -780,11 +780,6 @@ func is_low() -> bool:
 func set_height(h: float) -> void:
 	_shape.height = h
 	collider.position.y = h * 0.5
-
-
-## (A move that set you down on a ledge) count as standing there this step: no landing.
-func mark_on_floor() -> void:
-	_was_on_floor = true
 
 
 func is_dashing() -> bool:

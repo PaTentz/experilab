@@ -210,7 +210,6 @@ func step(delta: float) -> void:
 			_dir = _keys_now(_dir)
 		var out := _out()
 		player.velocity = _dir * out
-		player.mark_on_floor()
 		if mantle_hop > 0.0:   # (a throw: the ground under you doesn't eat it)
 			player.launch(player.velocity + Vector3.UP * mantle_hop)
 		Telemetry.log_event("mantle", {"h": snappedf(_to.y - _from.y, 0.01), "in": snappedf(_speed_in, 0.1), "out": snappedf(out, 0.1), "took": snappedf(_takes, 0.01)})

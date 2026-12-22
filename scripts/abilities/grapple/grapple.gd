@@ -1,8 +1,9 @@
 class_name Grapple
 extends Ability
 ## Your grappling hook (hold Q). It flies out to whatever is under the crosshair (walls, towers, ramps, and enemies: a gap
-## closer), then pulls you all the way there: nothing but you ends it early (or being truly stuck, stuck_time). Round a ledge's
-## rim it takes you up and over. Hold back (S) and the rope stops shortening: you swing round the hook point.
+## closer), then pulls you all the way there: nothing but you ends it early (or being truly stuck, stuck_time, or what it holds
+## being gone). Round a ledge's rim it takes you up and over. Hold back (S) and the rope stops shortening: you swing round the
+## hook point.
 ##   let go of Q  -> release, keep all your speed (hold_to_hang off: tap it again)
 ##   jump         -> release with an upward kick
 ##   dash         -> a rope dash along the swing (rope_dash; off: cancel)
@@ -158,6 +159,7 @@ var pull: RopePull
 var gear: HookGear   ## how it looks with Chain Hook on
 var old_rope: HookRope   ## how it looks with it off
 
+var _on_body := false   ## it flies at or holds a body (caught). A switch of its own, because a freed body looks just like null
 var _aim := {}   ## the last look for what's in reach
 var _local := Vector3.ZERO   ## the anchor in target's space
 var _missed := false   ## this throw had nothing to go for: it flies out and comes back
@@ -277,6 +279,7 @@ func _put_away() -> void:
 	state = IDLE
 	target = null
 	caught = null
+	_on_body = false
 	friend_mode = ""
 	consume_hook_punch()
 	gear.vanish()
@@ -413,6 +416,7 @@ func _throw(hit: Dictionary) -> void:
 	_head = hand()
 	_head_was = _head
 	caught = null
+	_on_body = false
 	target = null
 	shots += 1
 	last_catch = ""
@@ -437,6 +441,7 @@ func _aim_at(hit: Dictionary) -> void:
 	rim_out = hit.get("out", Vector3.ZERO)
 	var col := hit["collider"] as Node3D
 	caught = col
+	_on_body = col != null
 	if col is CharacterBody3D or col is RigidBody3D or col is AnimatableBody3D:
 		target = col
 		_local = col.global_transform.affine_inverse() * anchor
@@ -446,6 +451,9 @@ func _aim_at(hit: Dictionary) -> void:
 
 
 func _fly(delta: float) -> void:
+	if _body_gone():
+		release(false, &"gone")
+		return
 	var to := anchor - _head
 	var reach := hook_speed * delta
 	if to.length() <= reach:
@@ -483,6 +491,7 @@ func _knocked_away() -> bool:
 	target = null
 	_punch_target = null
 	caught = null
+	_on_body = false
 	state = RETRACTING
 	_cd = cooldown * 0.5
 	last_catch = "parried"
@@ -522,10 +531,20 @@ func _attach() -> void:
 	attached.emit(pull.length)
 
 
-## Holding: the hook point goes where the thing it holds goes.
+## What it flies at or holds isn't there any more: an enemy whose body is cleared away, cover that broke.
+func _body_gone() -> bool:
+	if not _on_body:
+		return false
+	return not is_instance_valid(caught) or not caught.is_inside_tree() or (caught is ArenaPiece and not caught.visible)
+
+
+## Holding: the hook point goes where the thing it holds goes. Nothing left to hold: it lets go.
 func _hold_on(delta: float) -> void:
+	if _body_gone():
+		release(false, &"gone")
+		return
 	if target != null:
-		if is_instance_valid(target) and target.is_inside_tree() and (friend_mode == "" or (hooked_friend() != null and hooked_friend().visible)):
+		if friend_mode == "" or (hooked_friend() != null and hooked_friend().visible):
 			anchor = target.global_transform * _local
 			if friend_mode != "":
 				_tick_friend(delta)
