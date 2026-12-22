@@ -63,7 +63,7 @@ func _make(space: PhysicsDirectSpaceState3D) -> void:
 	_tick = Engine.get_physics_frames()
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _box
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	for i in A_TICK:
 		if _at >= _n.x * _n.y * _n.z:
 			ready = true

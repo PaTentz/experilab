@@ -118,7 +118,7 @@ func try_start(on_floor: bool, _hvel: Vector3, wish: Vector3) -> void:
 	var ahead := maxf(0.75, gap + 0.6)   # (just past its edge, also from further off)
 	var probe := pos + wish * ahead
 	var q := PhysicsRayQueryParameters3D.create(probe + Vector3.UP * (mantle_reach + 0.05), probe + Vector3.UP * mantle_min_height)
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	q.exclude = [player.get_rid()]
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7 or hit["collider"] is CharacterBody3D:

@@ -89,7 +89,7 @@ func _find_wall() -> bool:
 	var out := (_to - mid) * Vector3(1, 0, 1)
 	out = out.normalized() if out.length() > 0.5 else who.global_basis.z * Vector3(1, 0, 1)
 	var q := PhysicsRayQueryParameters3D.new()
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	var skip: Array[RID] = []
 	for f in arena.all_fighters():
 		skip.append(f.get_rid())

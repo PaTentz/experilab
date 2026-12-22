@@ -30,7 +30,7 @@ static func begin() -> void:
 			forced = a.trim_prefix("--startup-log=")
 	if forced != "":
 		dir = forced
-	elif OS.get_cmdline_user_args().has("--lab-defaults"):
+	elif SafeFile.scripted_run():
 		return
 	DirAccess.make_dir_recursive_absolute(dir)
 	var old := Array(DirAccess.get_files_at(dir)).filter(func(f: String) -> bool: return f.ends_with(".txt"))

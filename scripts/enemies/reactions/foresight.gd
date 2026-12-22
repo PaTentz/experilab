@@ -157,7 +157,7 @@ static func over_floor(who: Node3D, p: Vector3) -> Vector3:
 	if p.y >= from or not who.is_inside_tree():
 		return p
 	var space := who.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, from + 0.9, p.z), p, 1)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, from + 0.9, p.z), p, Layers.SOLID)
 	var skip: Array[RID] = []
 	for i in 6:
 		q.exclude = skip
@@ -188,7 +188,7 @@ static func lands_in(who: Node3D) -> float:
 		v.y -= g * (down if v.y < 0.0 else 1.0) * dt
 		var next := p + v * dt
 		if v.y < 0.0:
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.3, next, 1, [body.get_rid()]))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.3, next, Layers.SOLID, [body.get_rid()]))
 			if not hit.is_empty():
 				if (hit["normal"] as Vector3).y > 0.6:
 					return (i + clampf(inverse_lerp(p.y, next.y, hit["position"].y), 0.0, 1.0)) * dt

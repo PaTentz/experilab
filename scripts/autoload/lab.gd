@@ -222,7 +222,7 @@ func _ready() -> void:
 	condition_tuning = ConditionTuning.new()
 	condition_tuning.name = "ConditionTuning"
 	add_child(condition_tuning)
-	_use_files = not OS.get_cmdline_user_args().has("--lab-defaults")
+	_use_files = not SafeFile.scripted_run()
 	if OS.has_feature("template"):
 		for p: String in ["ACTIVE_PATH", "PRESET_DIR", "FOLDS_PATH", "AB_PATH"]:
 			set(p, String(get(p)).replace("res://lab", "user://lab"))

@@ -1149,7 +1149,7 @@ func _clang_check() -> bool:
 	var cam: CameraRig = player.camera
 	var eye := cam.global_position
 	var q := PhysicsRayQueryParameters3D.create(eye, eye - cam.global_basis.z * st.reach * 0.85)
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	q.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():

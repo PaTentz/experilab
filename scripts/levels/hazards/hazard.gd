@@ -536,7 +536,7 @@ func _beam_ends() -> Array:
 	var to := from - global_basis.z.normalized() * length
 	if is_inside_tree():
 		var q := PhysicsRayQueryParameters3D.create(from, to)
-		q.collision_mask = 1
+		q.collision_mask = Layers.SOLID
 		var ex: Array[RID] = []
 		for p: Player in Players.all():
 			ex.append(p.get_rid())
@@ -566,7 +566,7 @@ func _mover() -> CollisionObject3D:
 func _find_ground() -> void:
 	_ground = global_position.y - 60.0
 	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.DOWN * (size.y * 0.5 + 0.05), global_position + Vector3.DOWN * 80.0)
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		_ground = (hit["position"] as Vector3).y
@@ -772,7 +772,7 @@ func _make_body(lk: HazardLook) -> void:
 	hb.hazard = self
 	_body = hb
 	_body.name = "Body"
-	_body.collision_layer = 1 if lk.solid else PartBox.LAYER
+	_body.collision_layer = Layers.SOLID if lk.solid else Layers.PARTS
 	_body.collision_mask = 0
 	var cs := CollisionShape3D.new()
 	match lk.shape:

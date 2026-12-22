@@ -62,7 +62,7 @@ func _ready() -> void:
 		add_to_group(LevelEvents.GROUP)
 		add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 		var body := StaticBody3D.new()
-		body.collision_layer = 1
+		body.collision_layer = Layers.SOLID
 		body.collision_mask = 0
 		_solid = CollisionShape3D.new()
 		_solid.shape = CylinderShape3D.new()

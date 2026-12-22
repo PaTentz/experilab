@@ -21,7 +21,7 @@ func add(skip: Array[RID]) -> bool:
 		if ParkGrounds.POND.grow(0.5).has_point(Vector2(x, z)):
 			continue
 		var q := PhysicsRayQueryParameters3D.create(Vector3(x, 30, z), Vector3(x, -2, z))
-		q.collision_mask = 1
+		q.collision_mask = Layers.SOLID
 		q.exclude = skip
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
@@ -53,7 +53,7 @@ func redraw() -> void:
 		d.modulate = Color(0.98, 0.97, 0.93)
 		d.albedo_mix = 1.0
 		d.normal_fade = 0.3
-		d.cull_mask = 1
+		d.cull_mask = Layers.WORLD
 		add_child(d)
 		var up := n
 		var side := up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()

@@ -53,7 +53,7 @@ var _asked := false    ## its game is being read, or has been
 var _broken := false   ## its game can't be loaded: out of order
 var _leaving := false
 var _started_ms := 0
-var _no_saves := OS.get_cmdline_user_args().has("--lab-defaults")   ## a test run: the games never read or write your real saves
+var _no_saves := SafeFile.scripted_run()   ## a test run: the games never read or write your real saves
 
 
 func setup(scene_path: String, name_on_it: String, colour: Color) -> ArcadeCabinet:

@@ -268,7 +268,7 @@ func _ray_on(eye: Vector3, look: Vector3, a: Vector3, b: Vector3, r: float, e: N
 	if on_ray.distance_to(pts[1]) > r or on_ray.distance_to(eye) < 0.05:
 		return false
 	var q := PhysicsRayQueryParameters3D.create(eye, pts[1])
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.is_empty() or hit["collider"] == e
 

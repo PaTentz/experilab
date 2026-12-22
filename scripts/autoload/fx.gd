@@ -922,7 +922,7 @@ func shockwave(at: Vector3, radius: float, color: Color, look: RingLook = null) 
 func break_floor(at: Vector3, radius: float, hot: Color, share: float, look: FloorBreakLook, pieces: SparkLook = null) -> FloorBreak:
 	if not look.enabled:
 		return null
-	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 1.5, 1)
+	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 1.5, Layers.SOLID)
 	var hit := _root.get_world_3d().direct_space_state.intersect_ray(ray)
 	if hit.is_empty() or (hit["normal"] as Vector3) == Vector3.ZERO:
 		return null
@@ -967,7 +967,7 @@ func _floor_round(at: Vector3, far: float) -> float:
 	for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
 		var r := 0.5
 		while r < least:
-			if space.intersect_ray(PhysicsRayQueryParameters3D.create(at + way * r + Vector3.UP * 0.6, at + way * r + Vector3.DOWN * 0.6, 1)).is_empty():
+			if space.intersect_ray(PhysicsRayQueryParameters3D.create(at + way * r + Vector3.UP * 0.6, at + way * r + Vector3.DOWN * 0.6, Layers.SOLID)).is_empty():
 				least = r
 			r += 0.5
 	return least
@@ -1242,7 +1242,7 @@ func spray(look: SparkLook, at: Vector3, way: Vector3, colors: Array, opacity :=
 
 ## The ground under a burst, for its sparks to bounce off: a slab where a ray down meets the level.
 func _ground_for(p: GPUParticles3D, at: Vector3, far: float) -> void:
-	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.2, at + Vector3.DOWN * minf(far, 60.0), 1)
+	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.2, at + Vector3.DOWN * minf(far, 60.0), Layers.SOLID)
 	var hit := p.get_world_3d().direct_space_state.intersect_ray(ray)
 	if hit.is_empty():
 		return
@@ -1282,8 +1282,8 @@ func shatter(body: Node3D, way: Vector3, speed: float, look: KillLook = null) ->
 			continue
 		var rb := RigidBody3D.new()
 		rb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-		rb.collision_layer = 2   # (as the spent shells: nothing walks into them)
-		rb.collision_mask = 1
+		rb.collision_layer = Layers.DEBRIS   # (as the spent shells: nothing walks into them)
+		rb.collision_mask = Layers.SOLID
 		rb.mass = 0.5
 		var m := MeshInstance3D.new()
 		m.mesh = from.mesh
@@ -1373,7 +1373,7 @@ func crack_air(at: Vector3, tone: Color) -> AirGlass:
 	_root.add_child(g)
 	# Something in the way (a wall, the body itself): closer and smaller by the same share, so it's never
 	# inside it and looks just as big.
-	var ray := PhysicsRayQueryParameters3D.create(eye, eye + way * (look.distance + 0.1), 1)
+	var ray := PhysicsRayQueryParameters3D.create(eye, eye + way * (look.distance + 0.1), Layers.SOLID)
 	var hit := cam.get_world_3d().direct_space_state.intersect_ray(ray)
 	var share := 1.0 if hit.is_empty() else clampf((eye.distance_to(hit["position"]) - 0.1) / look.distance, 0.15, 1.0)
 	var facing := Basis.looking_at(way, cam.global_basis.y if absf(way.dot(cam.global_basis.y)) < 0.98 else cam.global_basis.x)
@@ -1387,8 +1387,8 @@ func casing(from: Vector3, b: Basis, inherit_velocity: Vector3, gun: WeaponModel
 		return
 	var rb := RigidBody3D.new()
 	rb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON   # real physics object
-	rb.collision_layer = 2   # casings
-	rb.collision_mask = 1    # world only (player is on layer 3)
+	rb.collision_layer = Layers.DEBRIS   # casings
+	rb.collision_mask = Layers.SOLID    # world only (player is on layer 3)
 	rb.mass = 0.05
 	rb.physics_material_override = _casing_phys
 	var m := MeshInstance3D.new()

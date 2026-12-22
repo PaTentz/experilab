@@ -182,7 +182,7 @@ func _floor_below(p: Vector3) -> Vector3:
 	if space == null:
 		return p
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.5, p + Vector3.DOWN * 4.0)
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	var hit := space.intersect_ray(q)
 	return hit["position"] if not hit.is_empty() else p
 

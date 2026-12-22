@@ -13,8 +13,8 @@ var _last := -1.0
 static func make(at: Transform3D, mass_: float, lies_for: float, scale_now := 1.0, bounce := 0.28) -> LoosePiece:
 	var rb := LoosePiece.new()
 	rb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-	rb.collision_layer = 2   # (as the spent shells: nothing walks into them)
-	rb.collision_mask = 1
+	rb.collision_layer = Layers.DEBRIS   # (as the spent shells: nothing walks into them)
+	rb.collision_mask = Layers.SOLID
 	rb.mass = mass_
 	rb.gravity_scale = 1.8
 	rb.angular_damp = 0.6

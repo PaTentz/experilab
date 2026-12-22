@@ -1168,7 +1168,7 @@ func _shown(scene: Node) -> String:
 func _surface_normal(from: Vector3, end: Vector3) -> Variant:
 	var dir := (end - from).normalized()
 	var q := PhysicsRayQueryParameters3D.create(end - dir * 0.5, end + dir * 0.3)
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	var hit := get_viewport().get_world_3d().direct_space_state.intersect_ray(q)
 	return hit["normal"] if not hit.is_empty() else null
 

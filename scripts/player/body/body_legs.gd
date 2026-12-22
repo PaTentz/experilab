@@ -49,7 +49,7 @@ func _ready() -> void:
 		g.extra_cull_margin = 1.5   # (the shader moves them)
 	for g: Node in find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		(g as GeometryInstance3D).layers |= WeaponModel.VIEW_LAYER   # (your hands' light reaches them in dark places)
+		(g as GeometryInstance3D).layers |= Layers.HANDS   # (your hands' light reaches them in dark places)
 	visible = false
 
 

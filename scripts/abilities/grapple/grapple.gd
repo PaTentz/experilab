@@ -1076,7 +1076,7 @@ func _is_good(n: Object) -> bool:
 
 ## What the hook catches on: the level and enemies (layer 1), and friends online (their rope bodies).
 func _hook_mask() -> int:
-	return 1 | (RemotePlayer.HOOK_LAYER if friend_hook else 0)
+	return Layers.SOLID | (Layers.FRIEND_ROPE if friend_hook else 0)
 
 
 func _is_enemy(n: Object) -> bool:
@@ -1090,7 +1090,7 @@ func _is_enemy(n: Object) -> bool:
 	return false
 
 
-func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, mask := 1) -> Dictionary:
+func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, mask := Layers.SOLID) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(from, to)
 	q.collision_mask = mask
 	q.exclude = [player.get_rid()]

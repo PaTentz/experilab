@@ -134,7 +134,7 @@ func _ready() -> void:
 	add_to_group(ThreatReader.WATCHERS)
 	add_to_group("quiet_zones")
 	add_to_group("hittable")   # punches, cuts and slams land on him (Combat.hittables)
-	collision_layer = 1
+	collision_layer = Layers.SOLID
 	collision_mask = 0
 	if dialogue == null:   # (built without his scene)
 		dialogue = load(DIALOGUE_PATH) as DialogueResource

@@ -79,7 +79,7 @@ class FriendArsenal:
 
 
 func _ready() -> void:
-	collision_layer = 4   # the player's layer: enemies' line of sight looks for it
+	collision_layer = Layers.PLAYER   # the player's layer: enemies' line of sight looks for it
 	collision_mask = 0
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()

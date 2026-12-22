@@ -6,7 +6,6 @@ extends Area3D
 ## blocks or detects anything by itself (bullets pass through it): the fighter asks it,
 ## every tick it's on, whether you're inside.
 
-const PLAYER_LAYER := 4   ## (the player's collision layer)
 
 
 func _ready() -> void:
@@ -31,7 +30,7 @@ func players_inside() -> Array[Node3D]:
 		var q := _q
 		q.shape = cs.shape
 		q.transform = cs.global_transform
-		q.collision_mask = PLAYER_LAYER
+		q.collision_mask = Layers.PLAYER
 		for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(q, 4):
 			var b := hit["collider"] as Node3D
 			if b != null and b.is_in_group("player") and not out.has(b):

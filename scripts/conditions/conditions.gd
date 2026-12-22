@@ -545,7 +545,7 @@ func _ground(at: Vector3) -> Vector3:
 	var space := body.get_world_3d().direct_space_state if is_instance_valid(body) and body.is_inside_tree() else null
 	if space == null:
 		return at
-	var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 6.0, 1)
+	var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 6.0, Layers.SOLID)
 	q.exclude = [body.get_rid()] if body is CollisionObject3D else []
 	var hit := space.intersect_ray(q)
 	return hit["position"] if not hit.is_empty() else at

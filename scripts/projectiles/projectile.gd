@@ -171,7 +171,7 @@ func _physics_process(delta: float) -> void:
 	var to := from + velocity * delta
 	# The wall first: whatever is behind it this tick is out of reach (a thin wall indoors).
 	var q := PhysicsRayQueryParameters3D.create(from, to)
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	if source != null and not is_parried and source is CollisionObject3D:
 		q.exclude = [(source as CollisionObject3D).get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)

@@ -685,7 +685,7 @@ func _aim_point() -> Vector3:
 func _level_hit(a: Vector3, b: Vector3) -> Dictionary:
 	if _ray == null:   # (one query for every shot: made once, not per shot per tick)
 		_ray = PhysicsRayQueryParameters3D.new()
-		_ray.collision_mask = 1
+		_ray.collision_mask = Layers.SOLID
 	_ray.from = a
 	_ray.to = b
 	_ray.exclude = _NO_SKIP
@@ -898,7 +898,7 @@ func _hit_yours(from: Vector3, to: Vector3, open := true) -> bool:
 	if by_player == null or not is_instance_valid(by_player):
 		return false
 	if from.distance_to(to) > 0.0001:   # (the ray reaches its size ahead, unless a wall stops it there: head-on, the precise hit comes before the graze)
-		var q := PhysicsRayQueryParameters3D.create(from, to + (to - from).normalized() * (radius if open else 0.0), 1 | RemotePlayer.FRIEND_LAYER | PartBox.LAYER)
+		var q := PhysicsRayQueryParameters3D.create(from, to + (to - from).normalized() * (radius if open else 0.0), Layers.SHOT_HITS)
 		var skip: Array[RID] = [by_player.get_rid()]
 		for i in 8:
 			q.exclude = skip
@@ -1107,7 +1107,7 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 
 ## What it leaves on the floor under where it ended (a fire patch), for leave_time.
 func _leave(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
-	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.2, at + Vector3.DOWN * 6.0, 1)
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.2, at + Vector3.DOWN * 6.0, Layers.SOLID)
 	var hit := space.intersect_ray(q)
 	if hit.is_empty():
 		return

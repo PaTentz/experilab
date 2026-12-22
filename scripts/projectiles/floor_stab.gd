@@ -35,9 +35,9 @@ static func line(d: StabDef, f: Fighter, target: Node3D, what: String) -> Array[
 	var space := f.get_world_3d().direct_space_state
 	for i in d.count:
 		var p := there + way * (i - mid) * d.spacing
-		var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.0, p + Vector3.DOWN * 12.0, 1)
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.0, p + Vector3.DOWN * 12.0, Layers.SOLID)
 		var hit := space.intersect_ray(q)
-		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7 or not space.intersect_ray(PhysicsRayQueryParameters3D.create(target.global_position + Vector3.UP, p + Vector3.UP, 1)).is_empty():   # (no floor there, or a wall before it)
+		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7 or not space.intersect_ray(PhysicsRayQueryParameters3D.create(target.global_position + Vector3.UP, p + Vector3.UP, Layers.SOLID)).is_empty():   # (no floor there, or a wall before it)
 			continue
 		var s := FloorStab.new()
 		s.def = d

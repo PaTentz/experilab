@@ -318,7 +318,7 @@ func clear_shots(from: Vector3, forward: Vector3) -> int:
 		var d := to.length()
 		if d > reach + k.radius or (d > 0.01 and forward.dot(to / d) < cos_cone):
 			continue
-		var q := PhysicsRayQueryParameters3D.create(from, k.global_position, 1)   # (the level only)
+		var q := PhysicsRayQueryParameters3D.create(from, k.global_position, Layers.SOLID)
 		if not space.intersect_ray(q).is_empty():
 			continue
 		k.pop()
@@ -588,7 +588,7 @@ func _toss(a: WeaponAction) -> void:
 	var v := ahead * sd.speed + Vector3.UP * sd.toss_up + player.velocity * sd.toss_carry
 	var eye := player.camera.global_position
 	var from := eye + ahead * 0.6 + Vector3.DOWN * 0.15
-	var near := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, from, 1, [player.get_rid()]))
+	var near := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, from, Layers.SOLID, [player.get_rid()]))
 	if not near.is_empty():   # (right up against a wall: it starts at the wall)
 		from = (near["position"] as Vector3) - ahead * 0.05
 	var k := Shot.fire_yours(sd, player, def(), from, v, self, null, v.length() / maxf(sd.speed, 0.01),
@@ -1088,7 +1088,7 @@ func _shoot_mine(origin: Vector3, dir: Vector3) -> void:
 	var mine := Shot.shootable_on(get_tree(), origin, origin + dir * stats.max_range)
 	if mine == null:
 		return
-	var q := PhysicsRayQueryParameters3D.create(origin, mine.global_position, 1 | PartBox.LAYER, [player.get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(origin, mine.global_position, Layers.SOLID | Layers.PARTS, [player.get_rid()])
 	if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 		mine.set_off()
 
@@ -1101,7 +1101,7 @@ func _shoot_mine(origin: Vector3, dir: Vector3) -> void:
 func _fire_projectile(origin: Vector3, dir: Vector3, dmg: float, a: WeaponAction, k := 1.0) -> Shot:
 	var sd := a.shot
 	var from := origin + dir * 0.6
-	var near := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin, from, 1, [player.get_rid()]))
+	var near := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin, from, Layers.SOLID, [player.get_rid()]))
 	if not near.is_empty():   # (right up against a wall: it starts at the wall)
 		from = (near["position"] as Vector3) - dir * 0.05
 	var speed := a.shot_speed * (lerpf(stats.charge_min_speed, 1.0, charge) if charges() else 1.0)
@@ -1142,7 +1142,7 @@ func recall(action_id := &"recall") -> bool:
 func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce := 0) -> void:
 	var path := shot_path(origin, dir, stats)
 	var query := PhysicsRayQueryParameters3D.new()
-	query.collision_mask = 1 | RemotePlayer.FRIEND_LAYER | PartBox.LAYER   # world + targets + friends online + kit enemies' body parts, not casings
+	query.collision_mask = Layers.SHOT_HITS   # world + targets + friends online + kit enemies' body parts, not casings
 	var skip: Array[RID] = [player.get_rid()]
 	var end_point := path[path.size() - 1]
 	var hit_target := false

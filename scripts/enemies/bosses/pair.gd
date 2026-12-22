@@ -277,7 +277,7 @@ func _place_behind(f: Fighter, you: Vector3) -> float:
 
 func _room(you: Vector3, bearing: float, far: float) -> bool:
 	var from := you + Vector3.UP * 1.2
-	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(sin(bearing), 0.0, cos(bearing)) * far, 1)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(sin(bearing), 0.0, cos(bearing)) * far, Layers.SOLID)
 	var skip: Array[RID] = [both[0].get_rid(), both[1].get_rid()]
 	for p in Players.all():
 		skip.append(p.get_rid())

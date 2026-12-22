@@ -54,7 +54,7 @@ func can_slam() -> bool:
 	if not slam_enabled or _slamming or player.abilities.busy(self) or (player.swim != null and player.swim.liquid != null):   # (not mid-dash, not in water)
 		return false
 	var q := PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.DOWN * slam_min_height)
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	q.exclude = [player.get_rid()]
 	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 

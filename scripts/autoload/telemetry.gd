@@ -58,7 +58,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().node_added.connect(_on_node_added)
 	Fighters.events.joined.connect(_on_fighter_joined)
-	if OS.get_cmdline_user_args().has("--lab-defaults"):
+	if SafeFile.scripted_run():
 		enabled = false
 	# An exported game can't write into its own folder: record into the player's user folder.
 	if OS.has_feature("template"):

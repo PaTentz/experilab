@@ -359,7 +359,7 @@ func _assist_target() -> Dictionary:
 	for f: Array in found:   # nearest the crosshair that you can actually see
 		var t: Node = f[1]
 		var q := PhysicsRayQueryParameters3D.create(xf.origin, Combat.center(t))
-		q.collision_mask = 1
+		q.collision_mask = Layers.SOLID
 		q.exclude = [(_player as CollisionObject3D).get_rid()]
 		var hit: Dictionary = space.intersect_ray(q)
 		if hit.is_empty() or hit["collider"] == t or (hit["collider"] as Node).is_ancestor_of(t) or t.is_ancestor_of(hit["collider"]):

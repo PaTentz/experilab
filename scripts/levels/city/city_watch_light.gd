@@ -13,7 +13,6 @@ extends CitySpotlight
 @export_range(0.0, 20.0, 0.5, "suffix:m") var looks_round := 7.0   ## how far round its point it looks while it can't see you
 @export_range(0.0, 4.0, 0.05) var ground_glow := 0.9   ## how bright its circle on the ground is (the street is too dark to show the light alone)
 
-const WORLD := 1
 
 var at := Vector3.ZERO     ## where its circle is now (in the world)
 var has_you := false
@@ -84,4 +83,4 @@ func _clear(to: Vector3) -> bool:
 
 
 func _ray(from: Vector3, to: Vector3) -> Dictionary:
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, WORLD))
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Layers.SOLID))

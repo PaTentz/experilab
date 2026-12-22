@@ -5,6 +5,12 @@ extends RefCounted
 ## won't read is kept aside (name.broken-<time>) instead of being written over.
 
 
+## A test or a tool runs the game (`-- --lab-defaults`): it plays on the files' own numbers, and nothing of yours is read or
+## written. Everything that saves asks this first.
+static func scripted_run() -> bool:
+	return OS.get_cmdline_user_args().has("--lab-defaults")
+
+
 ## Write text to path, safely. True when it's in place.
 static func write_text(path: String, text: String) -> bool:
 	var tmp := path + ".tmp"

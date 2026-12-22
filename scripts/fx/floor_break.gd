@@ -25,7 +25,7 @@ static func make(look: FloorBreakLook, radius: float, hot: Color) -> FloorBreak:
 	d.normal_fade = 0.5   # (not smeared down the side of an edge)
 	d.upper_fade = 0.2
 	d.lower_fade = 0.2
-	d.cull_mask = 1
+	d.cull_mask = Layers.WORLD
 	d.modulate = Color(hot.r, hot.g, hot.b, look.opacity)   # (the cracks themselves are black: only their glow takes it)
 	d.emission_energy = look.glow
 	d.size = Vector3(radius * 2.0, DEEP, radius * 2.0)

@@ -337,7 +337,7 @@ func _show_aim_name() -> void:
 		# (inside their body's width as seen from here: ~0.55 m either side, at least 1 degree)
 		if fwd.angle_to(to) > maxf(atan(0.55 / d), deg_to_rad(1.0)):
 			continue
-		var q := PhysicsRayQueryParameters3D.create(from, from + to, 1)   # the world only
+		var q := PhysicsRayQueryParameters3D.create(from, from + to, Layers.SOLID)   # the world only
 		q.exclude = [me.get_rid()]
 		if not me.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 			continue

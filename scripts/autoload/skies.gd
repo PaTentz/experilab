@@ -186,7 +186,7 @@ func reseed() -> void:
 
 
 ## The hand light: on the camera, behind and above it, lighting only the view layer
-## (WeaponModel.VIEW_LAYER) - your own weapon - and nothing in the world.
+## (Layers.HANDS) - your own weapon - and nothing in the world.
 func _hand_light_on(level: Node) -> void:
 	var cam := level.get_viewport().get_camera_3d()
 	if cam == null:
@@ -194,7 +194,7 @@ func _hand_light_on(level: Node) -> void:
 	if _hand == null or not is_instance_valid(_hand):
 		_hand = OmniLight3D.new()
 		_hand.name = "HandLight"
-		_hand.light_cull_mask = WeaponModel.VIEW_LAYER
+		_hand.light_cull_mask = Layers.HANDS
 		_hand.shadow_enabled = false
 		_hand.omni_range = 2.5
 		_hand.light_specular = 0.2

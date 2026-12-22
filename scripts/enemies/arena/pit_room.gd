@@ -5,7 +5,6 @@ extends Node3D
 ## places: it makes the floor, the shaft over it, the cuts in its wall and the bodies sunk into it. No bodies hang there: it's a hole, only
 ## blackness above (the user, 2026-12-21: "where would the bodies hang......").
 
-const ITS_LAYER := 1 << 12     ## the visual layer of the light on the boss alone (as in WallCuts)
 const DEPTH := 3.0             ## how far the walls go on under the floor
 const CUTS_EVERY := 9.0        ## a lit cut in its wall for every this many metres of height
 const CUT_LONG := Vector2(9.0, 22.0)
@@ -340,9 +339,9 @@ func _light_it() -> void:
 		return
 	for m: VisualInstance3D in f.find_children("*", "VisualInstance3D", true, false):
 		if not m is Light3D:
-			m.layers |= ITS_LAYER
+			m.layers |= Layers.BOSS_LIGHT
 	_on_it = OmniLight3D.new()
-	_on_it.light_cull_mask = ITS_LAYER
+	_on_it.light_cull_mask = Layers.BOSS_LIGHT
 	_on_it.light_color = Color(0.86, 0.9, 1.0)
 	_on_it.light_specular = 0.2
 	_on_it.omni_range = 120.0

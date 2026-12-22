@@ -23,7 +23,7 @@ var _knobs := {}        ## "Section/knob" -> true: some setting works on it (the
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_save_file = not OS.get_cmdline_user_args().has("--lab-defaults")
+	_save_file = not SafeFile.scripted_run()
 	if _save_file:
 		_carry_over_old_name()
 	for d in SettingDefs.LIST:

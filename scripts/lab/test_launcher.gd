@@ -63,12 +63,12 @@ func fire() -> Shot:
 	var eye := cam.global_position
 	var look := -cam.global_basis.z
 	var space := player.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(eye, eye + look * 300.0, 1 | RemotePlayer.FRIEND_LAYER | PartBox.LAYER)
+	var q := PhysicsRayQueryParameters3D.create(eye, eye + look * 300.0, Layers.SHOT_HITS)
 	q.exclude = [player.get_rid()]
 	var hit := space.intersect_ray(q)
 	var aim: Vector3 = hit["position"] if not hit.is_empty() else eye + look * 300.0
 	var from := eye + look * 0.5
-	var near := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, from, 1, [player.get_rid()]))
+	var near := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, from, Layers.SOLID, [player.get_rid()]))
 	if not near.is_empty():   # (right up against a wall: it starts at the wall)
 		from = (near["position"] as Vector3) - look * 0.05
 	var dir := (aim - from).normalized() if aim.distance_to(from) > 0.3 else look

@@ -256,14 +256,14 @@ func _rain() -> void:
 	for p in points:
 		var floor := _floor_under(space, p)
 		var top := floor + Vector3.UP * def.rain_height
-		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(floor + Vector3.UP * 0.3, top, 1))
+		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(floor + Vector3.UP * 0.3, top, Layers.SOLID))
 		if not up.is_empty():   # (indoors: it falls from just under the ceiling)
 			top = (up["position"] as Vector3) + Vector3.DOWN * (def.shot.radius + 0.3)
 		_drop_later(floor, top)
 
 
 func _floor_under(space: PhysicsDirectSpaceState3D, p: Vector3) -> Vector3:
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.0, p + Vector3.DOWN * 30.0, 1))
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.0, p + Vector3.DOWN * 30.0, Layers.SOLID))
 	return hit["position"] if not hit.is_empty() else p
 
 

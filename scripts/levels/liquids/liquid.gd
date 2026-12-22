@@ -203,7 +203,7 @@ func danger_under_player() -> int:
 	if p.global_position.y > surface_y() + 1.5:
 		return 0
 	var q := PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP * 0.1, p.global_position + Vector3.DOWN * 1.6)
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return 2 if not hit.is_empty() and hit["collider"] == floor_body else 0
 

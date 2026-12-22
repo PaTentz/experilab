@@ -24,7 +24,6 @@ extends Node3D
 ## Weapons that need more than this still get a script of their own on top (the rail's coils,
 ## the sword's edge: SwordModel, built in code).
 
-const VIEW_LAYER := 2   ## (a render layer bit) what's in your own hands: the hand light (Skies) lights only this, so dark worlds keep your weapon readable
 static var hands_opacity := 1.0   ## how solid what's in your hands is (Fx.weapon_opacity sets it: the Lab)
 const IN_HANDS := &"in_your_hands"   ## (the group of every mesh in your hands: how solid they are is Fx.weapon_opacity)
 
@@ -55,7 +54,7 @@ static func mark_view(n: Node) -> void:
 
 
 static func _mark(g: GeometryInstance3D) -> void:
-	g.layers |= VIEW_LAYER
+	g.layers |= Layers.HANDS
 	g.add_to_group(IN_HANDS)
 	g.transparency = 1.0 - hands_opacity
 	draw_in_front(g)

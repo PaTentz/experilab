@@ -123,7 +123,7 @@ func _net_checks() -> void:
 	aloft[1] = Vector3(3, 300, 4)
 	r.place(aloft)
 	var q := PhysicsRayQueryParameters3D.create(Vector3(3, 301, 10), Vector3(3, 301, -2))   # (up in the air: nothing else in the way)
-	q.collision_mask = 1 | RP.FRIEND_LAYER
+	q.collision_mask = Layers.SOLID | Layers.FRIEND
 	await root.get_tree().physics_frame
 	var ray_on: Dictionary = r.get_world_3d().direct_space_state.intersect_ray(q)
 	var layer_on: int = r._hitbox.collision_layer
@@ -132,7 +132,7 @@ func _net_checks() -> void:
 	var ray_off: Dictionary = r.get_world_3d().direct_space_state.intersect_ray(q)
 	var off_hit = r.take_hit(10.0, Vector3(3, 1, 4))
 	_check("net: friendly fire on: your bullets find a friend; off: they pass through and nothing lands",
-		ray_on.get("collider") != null and (ray_on.get("collider") as Object).get_script() == load("res://scripts/net/remote_hitbox.gd") and layer_on == RP.FRIEND_LAYER and r._hitbox.collision_layer == 0 \
+		ray_on.get("collider") != null and (ray_on.get("collider") as Object).get_script() == load("res://scripts/net/remote_hitbox.gd") and layer_on == Layers.FRIEND and r._hitbox.collision_layer == 0 \
 		and ray_off.is_empty() and off_hit.damage == 0.0 and not r.is_in_group("hittable") \
 		and r._hitbox.collision_mask == 0, [ray_on.get("collider"), ray_off])
 	# Everyone sees the same reload: a friend reloading shows their gun's own reload (the rifle's

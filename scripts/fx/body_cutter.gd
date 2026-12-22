@@ -264,8 +264,8 @@ static func _fall(root: Node3D, group: Array, gravity: float, rb := RigidBody3D.
 	for p: CutPart in group:
 		box = box.merge(p.box)
 	rb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-	rb.collision_layer = 2   # (as the spent shells: nothing walks into them)
-	rb.collision_mask = 1
+	rb.collision_layer = Layers.DEBRIS   # (as the spent shells: nothing walks into them)
+	rb.collision_mask = Layers.SOLID
 	rb.mass = 5.0
 	rb.gravity_scale = gravity
 	rb.freeze = true

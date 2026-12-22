@@ -9,13 +9,11 @@ extends Node3D
 ## air, leans into wallruns and dashes, aims where they look, and plays their shots, cuts,
 ## punches and throws when their game says so (Net). Drawn a little behind real time
 ## (Net.smoothing, NetTracks) so a bumpy connection still looks smooth.
-## A hitbox (layer FRIEND_LAYER, group "hittable") lets your weapons land on them when
+## A hitbox (layer Layers.FRIEND, group "hittable") lets your weapons land on them when
 ## friendly fire is on; the hit goes to their game, which takes it like any other.
 
 const HEIGHT := 1.8
 const HEAD_BAND := 0.22   ## hits within this many metres above or below the middle of their helmet are head hits (it follows crouches, slides, leans)
-const FRIEND_LAYER := 16   ## physics layer value of friends' hitboxes: guns look for it, nothing walks into it
-const HOOK_LAYER := 32     ## physics layer value of friends' rope bodies: only the grappling hook looks for it
 
 # What the frame from their game says (Net.pack_state's flags).
 const F_LOW := 1
@@ -242,7 +240,7 @@ func _build_tag() -> void:
 func _build_hitbox() -> void:
 	_hitbox = RemoteHitbox.new()
 	_hitbox.friend = self
-	_hitbox.collision_layer = FRIEND_LAYER
+	_hitbox.collision_layer = Layers.FRIEND
 	_hitbox.collision_mask = 0
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -260,7 +258,7 @@ func _build_rope_body() -> void:
 	_rope_body = FriendRopeBody.new()
 	_rope_body.friend = self
 	_rope_body.sync_to_physics = false
-	_rope_body.collision_layer = HOOK_LAYER
+	_rope_body.collision_layer = Layers.FRIEND_ROPE
 	_rope_body.collision_mask = 0
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -335,7 +333,7 @@ func set_hittable(on: bool) -> void:
 		add_to_group("hittable")
 	elif not on and is_in_group("hittable"):
 		remove_from_group("hittable")
-	_hitbox.collision_layer = FRIEND_LAYER if on else 0
+	_hitbox.collision_layer = Layers.FRIEND if on else 0
 
 
 func hittable() -> bool:

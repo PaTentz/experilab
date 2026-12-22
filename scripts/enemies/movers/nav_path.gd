@@ -110,7 +110,7 @@ const EDGE_STEP := 1.0   ## it looks for the edge this far at a time, and stays 
 
 
 static func _floor_at(body: Node3D, at: Vector3, y: float) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, y + 1.0, at.z), Vector3(at.x, y - 2.0, at.z), 1)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, y + 1.0, at.z), Vector3(at.x, y - 2.0, at.z), Layers.SOLID)
 	if body is CollisionObject3D:
 		q.exclude = [(body as CollisionObject3D).get_rid()]
 	return not body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()

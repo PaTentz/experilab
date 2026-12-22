@@ -386,7 +386,7 @@ func _bake_nav() -> void:
 func _nav_mesh(group: StringName) -> NavigationMesh:
 	var nm := NavigationMesh.new()
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	nm.geometry_collision_mask = 1
+	nm.geometry_collision_mask = Layers.SOLID
 	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
 	nm.geometry_source_group_name = group
 	nm.cell_size = NAV_CELL

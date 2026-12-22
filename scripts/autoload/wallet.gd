@@ -14,7 +14,7 @@ var _save_file := true
 
 
 func _ready() -> void:
-	_save_file = not OS.get_cmdline_user_args().has("--lab-defaults")
+	_save_file = not SafeFile.scripted_run()
 	if _save_file and FileAccess.file_exists(PATH):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if d is Dictionary:

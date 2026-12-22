@@ -48,7 +48,7 @@ func _firm(p: Player) -> bool:
 	var space := p.get_world_3d().direct_space_state
 	for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
 		var at := p.global_position + way * SIDES + Vector3.UP
-		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 2.5, 1)).is_empty():
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 2.5, Layers.SOLID)).is_empty():
 			return false
 	return true
 

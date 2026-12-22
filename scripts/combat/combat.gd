@@ -147,7 +147,7 @@ static func reaches(from: Vector3, t: Node) -> bool:
 static func level_between(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, target: Node = null) -> bool:
 	if a.distance_squared_to(b) < 0.0001:
 		return false
-	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+	var q := PhysicsRayQueryParameters3D.create(a, b, Layers.SOLID)
 	var skip: Array[RID] = []
 	for i in 6:
 		q.exclude = skip

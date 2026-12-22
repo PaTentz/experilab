@@ -73,7 +73,7 @@ func _ready() -> void:
 	if shootable:
 		_box = PartBox.new()
 		_box.name = "PartBox"
-		_box.collision_layer = PartBox.LAYER
+		_box.collision_layer = Layers.PARTS
 		_box.collision_mask = 0
 		var f := get_parent()
 		while f != null and not f.has_method("part_at"):
@@ -91,7 +91,7 @@ func _ready() -> void:
 ## Shots stop (or start) finding it (it broke, the fighter died).
 func set_shootable(on: bool) -> void:
 	if _box != null:
-		_box.collision_layer = PartBox.LAYER if on else 0
+		_box.collision_layer = Layers.PARTS if on else 0
 
 
 ## The shapes your shots find, in the order of its own (a part that changes its shape keeps both the same).

@@ -53,8 +53,8 @@ func _ready() -> void:
 	add_to_group("leprechauns")
 	add_to_group("interactables")
 	add_to_group("hittable")   # punches, cuts, slams and blasts land on it (Combat.hittables)
-	collision_layer = 1
-	collision_mask = 1
+	collision_layer = Layers.SOLID
+	collision_mask = Layers.SOLID
 	_col = CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.2

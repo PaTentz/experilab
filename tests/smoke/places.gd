@@ -1030,7 +1030,7 @@ func _sky_checks() -> void:
 	var friend = load("res://scripts/weapons/weapons.gd").def(0).make_friend_model()
 	var friend_layers: Array = friend.find_children("*", "GeometryInstance3D", true, false).map(func(g) -> int: return g.layers)
 	friend.free()
-	var vl: int = load("res://scripts/weapons/models/weapon_model.gd").VIEW_LAYER
+	var vl: int = Layers.HANDS
 	_check("sky: the hand light sits on the camera and lights your own weapon only (it's on the view layer; a friend's model isn't)",
 		hand != null and hand.light_cull_mask == vl and hand.light_energy > 0.0 and not gun_layers.is_empty() \
 		and gun_layers.any(func(l: int) -> bool: return l & vl) and friend_layers.all(func(l: int) -> bool: return not (l & vl)),

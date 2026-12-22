@@ -144,8 +144,8 @@ func _ready() -> void:
 	add_to_group("fighters")
 	if def == null:
 		def = FighterDef.new()
-	collision_layer = 1   # bullets, the grapple and the world all see it
-	collision_mask = 1
+	collision_layer = Layers.SOLID   # bullets, the grapple and the world all see it
+	collision_mask = Layers.SOLID
 	rng.randomize()
 	for m in def.moves:
 		if m != null:
@@ -502,7 +502,7 @@ func _ahead() -> Vector3:
 	if way.length() < 0.5:
 		return Vector3.ZERO
 	var from := target.global_position + Vector3.UP * 0.9
-	var q := PhysicsRayQueryParameters3D.create(from, from + way, 1, [get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(from, from + way, Layers.SOLID, [get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return way if hit.is_empty() else way.normalized() * maxf(from.distance_to(hit["position"]) - 1.0, 0.0)
 
@@ -1070,7 +1070,7 @@ func _cut_your_side(v: VolleyDef, muzzle: Node3D, at: Vector3) -> void:
 	var to := Volley.lead(v, at, target)
 	var off := (-to * Vector3(1, 0, 1)).normalized().cross(Vector3.UP) * float(side[0])
 	var chest := target.global_position + Vector3.UP * 0.9
-	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(chest, chest + off, 1, [get_rid()]))
+	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(chest, chest + off, Layers.SOLID, [get_rid()]))
 	if not wall.is_empty():
 		off = off.normalized() * maxf((wall["position"] as Vector3).distance_to(chest) - 0.5, 0.0)
 	if off.length() < SIDE_LEAST:

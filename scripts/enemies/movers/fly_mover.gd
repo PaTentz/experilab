@@ -81,7 +81,7 @@ func _keep_off(f: CharacterBody3D, delta: float) -> void:
 		if _near == null:
 			_near = PhysicsShapeQueryParameters3D.new()
 			_near.shape = SphereShape3D.new()
-			_near.collision_mask = 1
+			_near.collision_mask = Layers.SOLID
 			_near.exclude = [f.get_rid()]
 		(_near.shape as SphereShape3D).radius = berth
 		var c := (f as Fighter).get_hit_capsule()

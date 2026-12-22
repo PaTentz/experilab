@@ -545,7 +545,7 @@ func _kit_body_checks(player) -> void:
 	# A shot finds the arm where it sticks out of the body.
 	var tip: Vector3 = f.get_node("Body/ArmPivot/ArmGuard").to_global(Vector3(0, 0, -0.7))
 	var q := PhysicsRayQueryParameters3D.create(tip + Vector3(3, 0, 0), tip - Vector3(3, 0, 0))
-	q.collision_mask = 1 | load("res://scripts/enemies/fighter/part_box.gd").LAYER
+	q.collision_mask = Layers.SOLID | Layers.PARTS
 	var ray: Dictionary = f.get_world_3d().direct_space_state.intersect_ray(q)
 	var shot_finds: bool = not ray.is_empty() and ray["collider"].get("fighter") == f
 	_check("kit body: a head hit crits (only on the head), the weak back takes double and shows as a critical, the armoured arm a third (armour marker), and shots find the arm outside the body",

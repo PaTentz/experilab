@@ -44,7 +44,7 @@ static func leap_height(f: Fighter, from: Vector3, to: Vector3, want: float) -> 
 
 ## A ray hits the level (walls, floors, ceilings), not a body (it, you, other fighters).
 static func hits_level(f: Fighter, space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+	var q := PhysicsRayQueryParameters3D.create(a, b, Layers.SOLID)
 	var skip: Array[RID] = [f.get_rid()]
 	for i in 6:
 		q.exclude = skip
@@ -176,7 +176,7 @@ static func _way(l: Dictionary) -> Vector3:
 
 ## The first thing of the level (not a body) a ray meets, or empty.
 static func level_hit(f: Fighter, space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> Dictionary:
-	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+	var q := PhysicsRayQueryParameters3D.create(a, b, Layers.SOLID)
 	var skip: Array[RID] = [f.get_rid()]
 	for i in 6:
 		q.exclude = skip

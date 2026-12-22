@@ -26,7 +26,7 @@ func _physics_process(_delta: float) -> void:
 	if now == _out:
 		return
 	_out = now
-	f.collision_layer = 1 if now else 0
+	f.collision_layer = Layers.SOLID if now else 0
 	for p in f.parts:
 		p.set_shootable(now)
 

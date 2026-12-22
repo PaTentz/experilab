@@ -86,7 +86,7 @@ func _flight() -> Dictionary:
 func _first_hit(from: Vector3, vel: Vector3, gravity: float) -> Dictionary:
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.new()
-	q.collision_mask = 1 | PartBox.LAYER
+	q.collision_mask = Layers.SOLID | Layers.PARTS
 	q.exclude = [player.get_rid()]
 	var p := from
 	var v := vel

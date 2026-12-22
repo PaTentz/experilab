@@ -12,7 +12,6 @@ const LONGEST := 8.0        ## half of the longest one, metres (the cut as wide 
 const COMES := 1.6          ## seconds until a new one is as bright as it gets
 const AFTER_BURNING := 2.0  ## ...and where a burning line is, that goes first (seconds)
 const LOWEST := 0.3
-const ITS_LAYER := 1 << 12  ## the visual layer of the light on the boss alone
 const FULL := 2.5           ## about this many cuts by a lamp and it's nearly as bright as it gets
 const LIGHT := Color(0.86, 0.84, 0.96)   ## the light in his cuts (2026-12-21, the user: "lets try c"): nearly white, a hint of violet
 
@@ -115,10 +114,10 @@ func _light_it() -> void:
 		return
 	for m: VisualInstance3D in f.find_children("*", "VisualInstance3D", true, false):
 		if not m is Light3D:
-			m.layers |= ITS_LAYER
+			m.layers |= Layers.BOSS_LIGHT
 	_on_it = OmniLight3D.new()
 	_on_it.name = "OnTheBoss"
-	_on_it.light_cull_mask = ITS_LAYER
+	_on_it.light_cull_mask = Layers.BOSS_LIGHT
 	_on_it.light_color = Color(0.86, 0.9, 1.0)
 	_on_it.light_specular = 0.2
 	_on_it.light_energy = 0.0
@@ -159,7 +158,7 @@ func list() -> Array:
 		return []
 	if not keeps:
 		return _own
-	if FightArena.records_path == FightArena.RECORDS_PATH and OS.get_cmdline_user_args().has("--lab-defaults"):
+	if FightArena.records_path == FightArena.RECORDS_PATH and SafeFile.scripted_run():
 		return _scripted.get_or_add(_arena.scene_file_path, [])
 	var r := _arena.record()
 	if not r.has("wall_cuts") or not r["wall_cuts"] is Array:
@@ -298,7 +297,7 @@ static func lines_of(half: Vector2, shape: int) -> Array[PackedVector2Array]:
 # Two surfaces: the cut, laid on the wall, and the light that falls in through it. Null: the wall isn't there.
 func _mesh(cut: Array) -> ArrayMesh:
 	var q := PhysicsRayQueryParameters3D.new()
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	var skip: Array[RID] = []
 	for b: Node in get_tree().get_nodes_in_group("player") + get_tree().get_nodes_in_group("fighters"):
 		if b is CollisionObject3D:

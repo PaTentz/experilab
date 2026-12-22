@@ -376,7 +376,7 @@ static func _load_found() -> void:
 
 ## (scripted runs with --lab-defaults don't write: they'd mark moves found you never did)
 static func _save_found() -> void:
-	if found_path == FOUND_PATH and OS.get_cmdline_user_args().has("--lab-defaults"):
+	if found_path == FOUND_PATH and SafeFile.scripted_run():
 		return
 	SafeFile.write_text(found_path, JSON.stringify(found, "  "))
 

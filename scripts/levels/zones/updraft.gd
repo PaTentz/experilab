@@ -68,7 +68,7 @@ func _ready() -> void:
 	add_to_group("updrafts")
 	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	collision_layer = 0
-	collision_mask = 4   # the player
+	collision_mask = Layers.PLAYER   # the player
 	monitoring = true
 	var cs := CollisionShape3D.new()
 	var shape := CylinderShape3D.new()

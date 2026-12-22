@@ -93,7 +93,7 @@ func tick(delta: float, _on_floor: bool) -> void:
 ## Is the water at `feet` deeper than swim_depth (nothing solid that close under its surface)?
 func _deep_here(feet: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.1, Vector3(feet.x, liquid.surface_y() - swim_depth, feet.z))
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	q.exclude = [player.get_rid()]
 	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 

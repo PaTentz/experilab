@@ -4,8 +4,6 @@ extends StaticBody3D
 ## nothing walks into it, so an arm or a tail sticking out of the body can be shot. A shot
 ## that finds it hands the hit to the fighter, which picks the part by where it landed.
 
-const LAYER := 64   ## physics layer value of kit body parts: only shots look for it
-
 var fighter: Node   ## (the Fighter it belongs to)
 
 

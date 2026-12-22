@@ -21,7 +21,7 @@ static var _loaded := false
 
 
 static func _files() -> bool:
-	return not OS.get_cmdline_user_args().has("--lab-defaults")
+	return not SafeFile.scripted_run()
 
 
 static func load_once() -> void:

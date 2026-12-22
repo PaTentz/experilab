@@ -500,7 +500,7 @@ func _go_on() -> void:
 	if down < THROUGH:
 		return
 	var feet := global_position
-	var ask := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * (down + 0.9), feet, 1, [get_rid()])
+	var ask := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * (down + 0.9), feet, Layers.SOLID, [get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(ask)
 	if not hit.is_empty() and hit["normal"].y > 0.7 and hit["position"].y > feet.y + THROUGH:
 		global_position.y = hit["position"].y + 0.01   # (still falling as fast: the next tick lands you)
@@ -983,7 +983,7 @@ func _standing() -> bool:
 	if is_on_floor():
 		return true
 	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.1, global_position + Vector3.DOWN * 0.25)
-	q.collision_mask = 1
+	q.collision_mask = Layers.SOLID
 	q.exclude = [get_rid()]
 	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
