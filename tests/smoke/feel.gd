@@ -1586,3 +1586,35 @@ func _fov_time_checks(player) -> void:
 		slow_open[0] > now[0] * 2.0 and absf(slow_open[1] - now[1]) < 0.05 and quick_back[1] < now[1] * 0.4 and absf(quick_back[0] - now[0]) < 0.05
 		and long_kick[3] > now[3] * 2.0 and absf(long_kick[2] - now[2]) < 0.4 and now[2] > 4.0 and absf(slow_open[3] - now[3]) < 0.05 and none[2] < now[2] * 1.25 and none[0] < 0.05 and none[1] < 0.05,
 		{"as it was": now, "opens in 2 s": slow_open, "back in 0.1 s": quick_back, "kick back in 1.2 s": long_kick, "all 0": none})
+
+
+## The scene to look at effects in (scenes/fx/fx_preview.tscn, F6): every file in resources/fx is in it and plays.
+func _fx_preview_checks(player) -> void:
+	var fx = root.get_node("Fx")
+	fx.clear()
+	var files := 0
+	var folders: Array[String] = ["res://resources/fx/"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for f: String in ResourceLoader.list_directory(folder):
+			if f.ends_with("/"):
+				folders.append(folder + f)
+			else:
+				files += 1
+	var preview = load("res://scenes/fx/fx_preview.tscn").instantiate()
+	preview.position = Vector3(0, 1500, 0)   # (out of the way of the scene's own level)
+	root.add_child(preview)
+	await _frames(2)
+	var shown := {}
+	var nothing: Array = []
+	for i in preview.shows.size():
+		var called: String = preview.shows[i][0]
+		shown[called.get_slice(",", 0)] = true
+		preview.turn_to(i)
+		await _frames(4)   # (a body cut in two takes a few)
+		if fx.world().get_child_count() == 0 and not called.begins_with("kills/"):   # (some die plainly: nothing to see but what the Lab has on)
+			nothing.append(called)
+	_check("effect preview: every file in resources/fx is in it, and each one plays", files > 80 and shown.size() == files and nothing.is_empty(), [files, shown.size(), nothing])
+	preview.free()
+	fx.clear()
+	player.camera.make_current()
