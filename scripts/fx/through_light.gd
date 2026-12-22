@@ -8,9 +8,11 @@ const RUNS := 0.12   ## seconds it takes to get there
 
 var points: Array[Vector3] = []   ## the near one, the far one, where it ends (world, chest high)
 var time := 0.45                  ## how long it stays, seconds
+
+static var _material: StandardMaterial3D
+
 var _t := 0.0
 var _im := ImmediateMesh.new()
-static var _material: StandardMaterial3D
 
 
 static func show_it(on: Node, through: Array[Vector3], stays: float) -> ThroughLight:

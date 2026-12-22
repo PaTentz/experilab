@@ -23,19 +23,20 @@ var lab_tab := "Sound"       ## the Lab tab that section sits in
 
 var track: AudioStream = WORLD_THEME   ## what plays (a place may set its own; it starts at the next arrival)
 
+var player: AudioStreamPlayer
 var level := 0.0          ## the fade right now (0 silent .. 1 full)
 var want := 0.0           ## where the fade is headed
+var hush := 0.0           ## the dip right now (0 none .. 1 full); hushed() sets where it goes
+var zone_level := 1.0     ## a music zone's loudness right now (1 normal .. 0 silent)
+
+var _hush_want := 0.0
+var _zone_want := 1.0
 var _restart := false     ## once silent: start the track over and fade in (a new arrival)
 var _back := false        ## once silent: fade in again, same place in the track (back up after a death)
-var hush := 0.0           ## the dip right now (0 none .. 1 full); hushed() sets where it goes
-var _hush_want := 0.0
+var _calm: AudioStream    ## the place's track while a fight's own one plays (fight())
+var _zone_base: AudioStream   ## the place's own track while a music zone's plays (zone())
 var _bound: Node          ## the player being followed (a new one = you appeared somewhere)
 var _last_us := 0
-var player: AudioStreamPlayer
-var _calm: AudioStream     ## the place's track while a fight's own one plays (fight())
-var _zone_base: AudioStream   ## the place's own track while a music zone's plays (zone())
-var zone_level := 1.0          ## a music zone's loudness right now (1 normal .. 0 silent)
-var _zone_want := 1.0
 
 
 func _init() -> void:

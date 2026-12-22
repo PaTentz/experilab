@@ -263,7 +263,7 @@ func _build_level(level_name: String, path: String) -> void:
 	main.add_child(level)
 	_put_sky(level)
 	if level.shadow_distance > 0.0:   # big levels: shadows reach further
-		var sun := main.get_node_or_null("Sun") as DirectionalLight3D
+		var sun := get_tree().get_first_node_in_group(&"sun") as DirectionalLight3D
 		if sun != null:
 			sun.directional_shadow_max_distance = level.shadow_distance
 	var p := main.get_node_or_null("Player") as Player
