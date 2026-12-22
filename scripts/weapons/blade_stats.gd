@@ -21,12 +21,14 @@ extends Resource
 
 @export_group("Swing")
 @export var damage := 1.0               ## damage of one slash at normal running speed (1 = a pistol shot) (moving faster or slower changes it, see Momentum)
+@export var still_mult := 0.5           ## the sword's damage when standing still, compared with running (0.5 = half, 1 = the same). Only with Speed Adds Damage on
 @export_range(1, 5) var combo_hits := 3 ## how many slashes make one combo; the last one is the big overhead finisher
 @export var swing_time := 0.3           ## seconds each slash takes before the next one can start (lower = faster swings)
 @export var hit_start := 0.05           ## seconds into a slash before the blade starts hitting things (only with Quick Cut off: Quick Cut hits at once)
 @export var hit_end := 0.15             ## seconds into a slash when the blade stops hitting things (with Quick Cut on: only values under 0.11 change anything; not with Swing Style lines: Cut Time)
 @export var combo_window := 0.45        ## seconds you have after a slash to click again and continue the combo
 @export var finisher_mult := 1.6        ## the finisher's damage compared with a normal slash (1.6 = 60% more)
+@export var max_total := 4.0            ## no single cut does more than this many times the slash damage, however speed, moves and ripostes stack (0 = no limit)
 @export var finisher_time_mult := 1.35  ## how much slower the finisher swings than a normal slash (1.35 = 35% slower)
 @export var reach := 3.0                ## how far a slash reaches, in metres from your eyes (starts from the sword's file, sword_def.tres reach)
 @export_range(-1.0, 1.0) var arc := 0.3 ## how wide a slash cuts: lower = wider (0.3 is about 145 degrees across)
@@ -40,17 +42,6 @@ extends Resource
 @export var finisher_hitstop := 0.09   ## the freeze, in seconds, when the finisher connects
 @export var cuts_shots := true          ## a slash also knocks enemy shots out of the air
 @export var finisher_width := 1.2       ## the finisher only hits this many metres either side of your crosshair, so you have to aim it (0 = as wide as a normal slash)
-
-@export_group("Momentum")
-@export var momentum := true            ## the faster you move, the harder you hit (off: always normal damage)
-@export var still_mult := 0.5           ## damage when standing still, compared with running (0.5 = half)
-@export var max_mult := 2.0             ## damage at dash speed (max_mult_speed), compared with running (2 = double)
-@export var max_mult_speed := 24.0      ## the speed (m/s) that gives max_mult; running is 9.5, a dash about 26
-@export var top_mult := 3.0             ## damage at top speed (top_mult_speed): past dash speed it keeps climbing, more slowly (set it to max_mult to stop at dash speed)
-@export var top_mult_speed := 40.0      ## the speed (m/s) that gives top_mult; grapple swings, dashes off the rope and slam dives get there
-@export var count_speed_once := true    ## moves that ARE speed (dash cut, slide sweep, plunge) get only the speed bonus, nothing extra on top (off: the old stacking: dash x1.25, sweep x1.2, plunge x2.5 growing with fall speed)
-@export var max_total := 4.0            ## no single cut does more than this many times the slash damage, however speed, moves and ripostes stack (0 = no limit)
-@export var momentum_memory := 0.35     ## seconds your fastest recent speed still counts after you slow down, so you can dash and then slash
 
 @export_group("Lunge")
 @export var lunge := true               ## a slash pulls you toward the enemy you're aiming at
@@ -124,6 +115,7 @@ extends Resource
 @export var curves_empty_color := Color(1.0, 1.0, 1.0, 0.12)   ## with Curves Fill Up: the colour of the part that isn't full yet
 
 @export_group("Moves")
+@export var count_speed_once := true    ## moves that ARE speed (dash cut, slide sweep, plunge) get only the speed bonus, nothing extra on top (off: the old stacking: dash x1.25, sweep x1.2, plunge x2.5 growing with fall speed)
 @export var dash_slash := true          ## slash during a dash (or just after) to cut everything along your dash's path
 @export var dash_slash_grace := 0.12    ## a slash this many seconds after a dash ends still counts as a dash cut
 @export var dash_slash_width := 1.6     ## how many metres either side of your path a dash cut reaches
@@ -296,8 +288,6 @@ func lab_needs() -> Dictionary:
 		out[p] = {dash_slash = [true], dash_style = [1]}
 	for p: String in ["dash_slow_from", "dash_slow_speed", "dash_slow_time", "dash_together"]:
 		out[p] = {dash_slash = [true], dash_style = [1], dash_slow = [true]}
-	for p: String in ["still_mult", "max_mult", "max_mult_speed", "top_mult", "top_mult_speed", "momentum_memory"]:
-		out[p] = {momentum = [true]}
 	for p: String in ["lunge_range", "lunge_cone", "lunge_speed", "lunge_time"]:
 		out[p] = {lunge = [true]}
 	for p: String in ["guard_perfect_window", "guard_rearm", "guard_cone", "guard_block", "guard_reach",   # (not the deflect ones: a slash that cuts shots uses them too)
@@ -324,7 +314,7 @@ func lab_needs() -> Dictionary:
 
 func lab_readout() -> String:
 	var parts: Array[String] = []
-	for speed: Array in [["standing", still_mult], ["running", 1.0], ["dash speed", max_mult]]:
+	for speed: Array in [["standing", still_mult], ["running", 1.0], ["at x2 speed", 2.0], ["at x3 speed", 3.0]]:
 		var hp := TimeToKill.health()
 		var dealt := 0.0
 		var t := 0.0

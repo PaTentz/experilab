@@ -258,10 +258,10 @@ func readout(_d: WeaponDef, hud: Node) -> Dictionary:
 ## With Speed Adds Damage on: its damage from your speed after its name ("x1.4", white to
 ## gold), while it's above its standing-still damage, as the sword shows its own.
 func _with_speed(r: Dictionary) -> Dictionary:
-	if stats == null or not stats.momentum or r.has("note"):
+	if stats == null or player == null or not player.momentum.speed_damage or r.has("note"):
 		return r
 	var m := speed_mult()
-	if m > stats.still_mult + 0.05:
+	if m > 1.05:
 		r.note = "x%.1f" % m
 		r.note_color = speed_tint(UiStyle.INFO) if m >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)
 		r.show = true
@@ -455,7 +455,7 @@ func _tick_hot_reloads(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	if player != null and stats != null:
-		var pk := Momentum.remember(Vector2(_peak, _peak_t), player.velocity.length(), delta, stats.momentum_memory)
+		var pk := Momentum.remember(Vector2(_peak, _peak_t), player.velocity.length(), delta, player.momentum.speed_memory)
 		_peak = pk.x
 		_peak_t = pk.y
 	if _ars() != null:   # (holstered guns keep cooling)
@@ -811,17 +811,17 @@ func bolt_unscoped() -> bool:
 	return stats != null and stats.bolt_action and stats.bolt_unscopes and k >= 0.0 and k < BOLT_DONE
 
 
-## Its damage from your speed right now, times its normal damage (its Momentum group: Speed
-## Adds Damage; 1 with that off). A shot takes it as it fires.
+## Its damage from your speed right now, times its normal damage (Momentum: the same for every
+## weapon). A shot takes it as it fires.
 func speed_mult() -> float:
-	if stats == null or not stats.momentum or player == null:
+	if stats == null or player == null:
 		return 1.0
-	return Momentum.mult(maxf(_peak, player.velocity.length()), player.run_speed, stats.still_mult, stats.max_mult, stats.max_mult_speed, stats.top_mult, stats.top_mult_speed)
+	return player.momentum.mult(maxf(_peak, player.velocity.length()))
 
 
 ## 0..1 of the way from running damage to its top-speed damage.
 func speed_share() -> float:
-	return Momentum.share(speed_mult(), stats.max_mult, stats.top_mult) if stats != null and stats.momentum else 0.0
+	return player.momentum.share(speed_mult()) if stats != null and player != null else 0.0
 
 
 ## The speed lines and its speed number go from `base` to gold as your speed raises its damage.
@@ -1435,7 +1435,7 @@ func _bind_sounds() -> void:
 ## With its crosshair: with Speed Adds Damage on, the sword's two curves (their settings are the
 ## sword's: Lab > Weapons > Sword, Curves) for this gun's speed damage, outside its spread.
 func draw_with_crosshair(hud: Hud, c: Vector2, outline: Color, cone: float) -> void:
-	if stats == null or not stats.momentum or player == null:
+	if stats == null or player == null or not player.momentum.speed_damage:
 		return
 	var sw: Sword = null
 	for h: WeaponHandler in player.handlers:
@@ -1444,9 +1444,7 @@ func draw_with_crosshair(hud: Hud, c: Vector2, outline: Color, cone: float) -> v
 	if sw == null or sw.st == null or not sw.st.curves:
 		return
 	var m := speed_mult()
-	var hv := clampf((m - 1.0) / maxf(stats.max_mult - 1.0, 0.01), 0.0, 1.0)
-	var top := clampf((m - stats.max_mult) / (stats.top_mult - stats.max_mult), 0.0, 1.0) if stats.top_mult > stats.max_mult else hv
-	var k := sw.curves_at(hv, top, speed_share())
+	var k := sw.curves_for(m)
 	k.radius = maxf(k.radius, cone + 6.0)
 	var white := Color(hud.crosshair_color, hud.crosshair_color.a * hud.crosshair_opacity)
 	sw.draw_curves(hud, hud, c, outline, white, Color(speed_tint(hud.crosshair_color), white.a), k, sw.curves_seen(hud, m))

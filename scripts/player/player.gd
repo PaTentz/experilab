@@ -115,6 +115,7 @@ var threat: ThreatReader   ## built in _ready: reads your attacks for enemies th
 var items: Items   ## built in _ready: your belts (X drinks a heal; G throws a throwable, none yet)
 var move_feel: MoveFeel     ## built in _ready: how your moves feel (shakes, view kicks, speed, wind)
 var fight_feel: FightFeel   ## built in _ready: how hitting, killing and getting hit feel
+var momentum: Momentum   ## built in _ready: how your speed counts for damage, the same for every weapon
 var healing: Healing   ## built in _ready: how you get health back (rally, parry heals, hard damage...)
 var style: StyleMeter   ## built in _ready: the style meter (docs/style_meter.md)
 var rip: Rip   ## built in _ready: rip it out, close moves tear health out of enemies (docs/rip_it_out.md)
@@ -265,6 +266,10 @@ func _ready() -> void:
 	fight_feel.name = "FightFeel"
 	fight_feel.player = self
 	add_child(fight_feel)
+	momentum = Momentum.new()
+	momentum.name = "Momentum"
+	momentum.player = self
+	add_child(momentum)
 	healing = Healing.new()
 	healing.name = "Healing"
 	healing.player = self

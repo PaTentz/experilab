@@ -927,6 +927,10 @@ func _load_preset() -> void:
 const MOVED_SECTIONS := {"Weapon": "Assault rifle"}
 
 const MOVED := {
+	"Sword/momentum": "Speed damage/speed_damage",   # (2026-12-22: one rule for every weapon)
+	"Sword/max_mult_speed": "Speed damage/x2_speed",
+	"Sword/top_mult_speed": "Speed damage/x3_speed",
+	"Sword/momentum_memory": "Speed damage/speed_memory",
 	"FX/explosion_sparks": "Explosion sparks/count",   # (2026-12-16: every burst of sparks has its own settings)
 	"FX/explosion_spark_size": "Explosion sparks/size",
 	"FX/explosion_spark_opacity": "Explosion sparks/opacity",
@@ -996,6 +1000,7 @@ const MOVED := {
 
 ## Settings that are gone with nothing in their place: a saved value for one is left out when it's read.
 const GONE: PackedStringArray = [
+	"Sword/max_mult", "Sword/top_mult",   # (2026-12-22: the steps are x2, x3, x4, the same for every weapon)
 	"Grapple/zip_time", "Grapple/max_hook_time", "Grapple/reel_with_forward",   # (2026-12-18: the hook pulls you all the way; holding S swings)
 ]
 

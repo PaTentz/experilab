@@ -174,26 +174,58 @@ func _basics_moves(player, _hud) -> void:
 
 
 
-## Speed adds damage to a gun the way it does to the sword, from the gun's own Momentum group:
-## the hand cannon has it on, the other guns off. A shot fired fast hits for its damage times the
-## speed's (two real shots, one with it off); its number after the name shows it, in gold.
+## Speed adds damage the same way to every weapon (player.momentum). A shot fired fast hits for its damage
+## times the speed's (two real shots, one with it off); its number after the name shows it, in gold.
 func _gun_momentum(player) -> void:
 	var lab = root.get_node("Lab")
 	var gun = player.gun
 	var st: WeaponStats = gun.stats_of(Weapons.slot_of(&"pistol"))
-	var others_off := true
-	for id: StringName in [&"rifle", &"shotgun", &"sniper", &"rail", &"fire_bow", &"boomerang"]:
-		var w := Weapons.slot_of(id)
-		if w >= 0 and gun.stats_of(w) != null and gun.stats_of(w).momentum:
-			others_off = false
+	var mo = player.momentum
 	player.velocity = Vector3.ZERO
-	var m: Array = []
-	for v: float in [0.0, player.run_speed, st.max_mult_speed, st.top_mult_speed, 200.0]:
-		gun._peak = v
-		m.append(gun.speed_mult())
-	_check("gun speed damage: the hand cannon's is on, the other guns' off; standing / running / dash speed / top speed / no further",
-		st.momentum and others_off and gun.stats == st and is_equal_approx(m[0], st.still_mult) and is_equal_approx(m[1], 1.0) \
-		and is_equal_approx(m[2], st.max_mult) and is_equal_approx(m[3], st.top_mult) and is_equal_approx(m[4], st.top_mult), m)
+	# One rule for every weapon: each gun and the sword read the same damage at the same speed.
+	var was_stats: WeaponStats = gun.stats
+	var sword = player.handlers.filter(func(h) -> bool: return h.has_method("swing_power"))[0]
+	var want := [1.0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0]
+	var speeds := [0.0, player.run_speed, (player.run_speed + mo.x2_speed) * 0.5, mo.x2_speed, (mo.x2_speed + mo.x3_speed) * 0.5, mo.x3_speed, 200.0]
+	var odd := []
+	for id: StringName in [&"sword", &"pistol", &"rifle", &"shotgun", &"sniper", &"rail", &"fire_bow", &"boomerang"]:
+		if id != &"sword":
+			gun.stats = gun.stats_of(Weapons.slot_of(id))
+		for k in speeds.size():
+			gun._peak = speeds[k]
+			sword._peak = speeds[k]
+			var got: float = sword.power() if id == &"sword" else gun.speed_mult()
+			if not is_equal_approx(got, sword.st.still_mult if id == &"sword" and k == 0 else want[k]):
+				odd.append([id, speeds[k], got, want[k]])
+	gun.stats = was_stats
+	sword._peak = 0.0
+	_check("speed damage: the same for every weapon: x1 up to running (the sword half standing still), x2 at 25, x3 at 60, climbing evenly between, no further",
+		odd.is_empty() and mo.x2_speed == 25.0 and mo.x3_speed == 60.0 and mo.x4_speed == 0.0, odd)
+	# x4 has a speed: it goes on up to it. A step at 0 is skipped. The switch off: always normal.
+	lab.set_value("Speed damage", "x4_speed", 80.0)
+	var four := [mo.mult(60.0), mo.mult(70.0), mo.mult(80.0), mo.top()]
+	lab.set_value("Speed damage", "x4_speed", null)
+	lab.set_value("Speed damage", "x2_speed", 0.0)
+	var no_two: float = mo.mult((player.run_speed + 60.0) * 0.5)
+	lab.set_value("Speed damage", "x2_speed", null)
+	lab.set_value("Speed damage", "speed_damage", false)
+	var off := [mo.mult(0.0), mo.mult(60.0)]
+	lab.set_value("Speed damage", "speed_damage", null)
+	_check("speed damage: x4 once it has a speed; a step at 0 is skipped; the switch off = always normal damage",
+		four == [3.0, 3.5, 4.0, 4.0] and is_equal_approx(no_two, 2.0) and off == [1.0, 1.0], [four, no_two, off])
+	# Speed Memory Time is exact: the whole top speed for that long, then only the speed you have now.
+	var kept := []
+	for keep: float in [0.0, 0.2]:
+		var pk := Vector2(60.0, 0.0)
+		var n := 0
+		while pk.x > 10.0 and n < 200:
+			pk = mo.remember(pk, 10.0, 1.0 / 60.0, keep)
+			n += 1
+		kept.append(n)
+	_check("speed damage: Speed Memory Time 0 = gone the moment you slow down, 0.2 = after 0.2 s", kept[0] == 1 and absi(kept[1] - 13) <= 1, kept)
+	# What they tuned on the sword comes along.
+	var came: Dictionary = lab._moved({"Sword": {"momentum_memory": 0.0, "still_mult": 0.4, "max_mult": 2.5, "reach": 4.0}})
+	_check("speed damage: values saved on the sword move to it", came == {"Sword": {"still_mult": 0.4, "reach": 4.0}, "Speed damage": {"speed_memory": 0.0}}, came)
 	var at: Vector3 = player.global_position - player.global_basis.z * 6.0
 	var dm = _spawn_fighter(at, {"max_health": 5000.0})
 	await _frames(3)
@@ -202,13 +234,13 @@ func _gun_momentum(player) -> void:
 	player.arsenal.landed.connect(on_landed)
 	var shots: Array = []
 	for on: bool in [false, true]:
-		lab.set_value("Pistol", "momentum", on)
+		lab.set_value("Speed damage", "speed_damage", on)
 		_aim_at(player, at + Vector3(0, 1.0, 0))
 		gun.perfect_buff = 0.0
 		gun.ammo = gun.stats.magazine_size
 		await _frames(2)
 		player.velocity = Vector3.ZERO
-		gun._peak = st.top_mult_speed   # (as if you'd just dashed at top speed)
+		gun._peak = mo.x3_speed   # (as if you'd just dashed)
 		gun._peak_t = 0.0
 		landed.clear()
 		gun.shoot()
@@ -217,16 +249,16 @@ func _gun_momentum(player) -> void:
 				break
 			await physics_frame
 		shots.append(landed[0] if not landed.is_empty() else 0.0)
-	gun._peak = st.top_mult_speed
+	gun._peak = mo.x3_speed
 	gun._peak_t = 0.0
 	var ro: Dictionary = gun.readout(Weapons.def(Weapons.slot_of(&"pistol")), get_first_node_in_group("hud"))
-	_check("gun speed damage: a shot fired at top speed hits for its damage x Top Speed Damage; its number shows it in gold",
-		shots[0] > 0.0 and is_equal_approx(shots[1], shots[0] * st.top_mult) and ro.get("note", "") == "x%.1f" % st.top_mult \
-		and (ro.get("note_color", Color.WHITE) as Color).is_equal_approx(Momentum.GOLD), [shots, ro.get("note"), ro.get("note_color")])
+	_check("gun speed damage: a shot fired at x3 speed hits for three times its damage; its number shows it in gold",
+		shots[0] > 0.0 and is_equal_approx(shots[1], shots[0] * 3.0) and ro.get("note", "") == "x3.0" \
+		and (ro.get("note_color", Color.WHITE) as Color).is_equal_approx(mo.GOLD), [shots, ro.get("note"), ro.get("note_color")])
 	player.arsenal.landed.disconnect(on_landed)
 	dm.queue_free()
 	gun._peak = 0.0
-	lab.set_value("Pistol", "momentum", null)
+	lab.set_value("Speed damage", "speed_damage", null)
 	await _frames(2)
 
 

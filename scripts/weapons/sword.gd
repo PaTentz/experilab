@@ -287,17 +287,18 @@ func carries(d: WeaponDef, slot: int) -> bool:
 
 ## The HUD's weapon part (WeaponHandler.readout): the damage your speed gives right now
 ## ("x1.4", from white to gold as it climbs: speed_tint) and, with momentum on, a bar
-## from standing still to top speed with ticks at running and dash speed. Shown while it's
+## from standing still to top speed with a tick at each step (x1, x2...). Shown while it's
 ## above the standing-still damage.
 func readout(_d: WeaponDef, _hud: Node) -> Dictionary:
 	var pw := power()
 	var col := speed_tint() if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)
 	var r := {show = pw > st.still_mult + 0.05, big = "x%.1f" % pw, big_color = col}
-	if st.momentum:
-		var top_m := maxf(st.top_mult, st.max_mult)
-		r.bar = clampf(inverse_lerp(st.still_mult, top_m, pw), 0.0, 1.0)
+	if player.momentum.speed_damage and player.momentum.top() > 1.0:
+		var still := st.still_mult
+		var top_m := player.momentum.top()
+		r.bar = clampf(inverse_lerp(still, top_m, pw), 0.0, 1.0)
 		r.bar_color = Color(col, 0.9)
-		r.ticks = [clampf(inverse_lerp(st.still_mult, top_m, 1.0), 0.0, 1.0), clampf(inverse_lerp(st.still_mult, top_m, st.max_mult), 0.0, 1.0)]
+		r.ticks = range(1, int(top_m)).map(func(x: int) -> float: return clampf(inverse_lerp(still, top_m, x), 0.0, 1.0))
 	return r
 
 
@@ -384,9 +385,7 @@ func _pick_move() -> String:
 
 ## Damage multiplier for this speed (m/s).
 func power_at(speed: float) -> float:
-	if not st.momentum or player == null:
-		return 1.0
-	return Momentum.mult(speed, player.run_speed, st.still_mult, st.max_mult, st.max_mult_speed, st.top_mult, st.top_mult_speed)
+	return player.momentum.mult(speed, st.still_mult) if player != null else 1.0
 
 
 ## Your recent top speed, in m/s (what momentum reads).
@@ -404,19 +403,17 @@ func power() -> float:
 	return power_at(recent_speed())
 
 
-## 0..1 of the way from running to dash-speed damage (the HUD and the blade glow read it).
+## 0..1 of the way from running to x2 damage (the HUD and the blade glow read it).
 func heat(p := -1.0) -> float:
-	return clampf(((power() if p < 0.0 else p) - 1.0) / maxf(st.max_mult - 1.0, 0.01), 0.0, 1.0)
+	return player.momentum.heat(power() if p < 0.0 else p) if player != null else 0.0
 
 
-## 0..1 of the way from dash-speed to top-speed damage: the gold tier.
+## 0..1 of the way from x2 to the most damage speed gives: the gold tier.
 func top_heat(p := -1.0) -> float:
-	if st.top_mult <= st.max_mult:
-		return 0.0
-	return clampf(((power() if p < 0.0 else p) - st.max_mult) / (st.top_mult - st.max_mult), 0.0, 1.0)
+	return player.momentum.top_heat(power() if p < 0.0 else p) if player != null else 0.0
 
 
-## The edge colour for a damage multiplier (default: right now): cyan, orange at dash speed, gold at top speed.
+## The edge colour for a damage multiplier (default: right now): cyan, orange at x2, gold at the most speed gives.
 func glow_color(p := -1.0) -> Color:
 	return st.edge_color.lerp(st.hot_color, heat(p)).lerp(st.top_color, top_heat(p))
 
@@ -571,7 +568,7 @@ func _reach_target() -> bool:
 func _track_speed(delta: float) -> void:
 	if player == null:
 		return
-	var p := Momentum.remember(Vector2(_peak, _peak_t), player.velocity.length(), delta, st.momentum_memory)
+	var p := Momentum.remember(Vector2(_peak, _peak_t), player.velocity.length(), delta, player.momentum.speed_memory)
 	_peak = p.x
 	_peak_t = p.y
 
@@ -625,7 +622,7 @@ func slash() -> void:
 	_power = power()
 	if move == "dash":   # slashing as the dash starts: it's the dash's speed you hit with
 		_power = maxf(_power, power_at(player.dash.dash_speed))
-	_swing_heat = clampf((_power - 1.0) / maxf(st.max_mult - 1.0, 0.01), 0.0, 1.0)
+	_swing_heat = heat(_power)
 	# A cut that starts far from where the blade is (the other side, above...) gets a moment to
 	# get there, smeared, instead of jumping; one that starts near it (the cocked rest) is instant.
 	_windup = 0.0
@@ -2117,13 +2114,18 @@ func _bind_sounds() -> void:
 # ---------------------------------------------------------------- on the HUD
 
 ## The two curves round its crosshair at the damage your speed gives now: how far out and how thick
-## (pixels), half their length and which way round (radians), how full (0..1). Most of the opening up comes by dash speed.
+## (pixels), half their length and which way round (radians), how full (0..1). Most of the opening up comes by x2.
 func curves_now() -> Dictionary:
-	return curves_at(heat(), top_heat() if st.top_mult > st.max_mult else heat(), speed_share())
+	return curves_for(power())
 
 
-## The curves' shape for any weapon's speed damage: `hv` 0..1 from running to dash-speed damage,
-## `top` 0..1 from there to top speed, `full` 0..1 from running to top (a gun's curves use these too).
+## The same for any weapon's damage `m` from your speed (the guns' curves too).
+func curves_for(m: float) -> Dictionary:
+	return curves_at(heat(m), top_heat(m) if player.momentum.top() > 2.0 else heat(m), player.momentum.share(m))
+
+
+## The curves' shape for any weapon's speed damage: `hv` 0..1 from running to x2 damage,
+## `top` 0..1 from there to the most, `full` 0..1 from running to the most.
 func curves_at(hv: float, top: float, full: float) -> Dictionary:
 	return {
 		radius = st.curves_distance + st.curves_spread * (hv * 7.0 + top * 4.0) / 11.0,
@@ -2231,7 +2233,7 @@ func speed_tint(base := Color.WHITE) -> Color:
 
 ## 0..1 of the way from running damage to top-speed damage.
 func speed_share() -> float:
-	return Momentum.share(power(), st.max_mult, st.top_mult)
+	return player.momentum.share(power()) if player != null else 0.0
 
 
 ## Its own counters in the run recording (Telemetry calls this on your own player only).

@@ -820,26 +820,21 @@ func _sword_checks(player) -> void:
 		[hud.crosshair_style() if hud else -1, drew])
 	if hud != null:
 		await _sword_crosshair_checks(player, sw, hud)
-	var mid: float = sw.power_at((sw.st.max_mult_speed + sw.st.top_mult_speed) * 0.5)
-	_check("momentum: still / run / dash speed / climbing slower to top speed / no further", is_equal_approx(sw.power_at(0.0), sw.st.still_mult) \
-		and is_equal_approx(sw.power_at(player.run_speed), 1.0) and is_equal_approx(sw.power_at(sw.st.max_mult_speed), sw.st.max_mult) \
-		and mid > sw.st.max_mult and mid < sw.st.top_mult and is_equal_approx(sw.power_at(sw.st.top_mult_speed), sw.st.top_mult) \
-		and is_equal_approx(sw.power_at(200.0), sw.st.top_mult), mid)
 	# Count speed once: moves that are speed get no bonus on top; skill moves keep theirs; one cap on the total.
 	var once: bool = sw.move_bonus("dash") == 1.0 and sw.move_bonus("sweep") == 1.0 and sw.move_bonus("plunge") == 1.0 \
 		and sw.move_bonus("grapple", false, true) == sw.st.grapple_strike_mult and sw.move_bonus("", true) == sw.st.finisher_mult
 	sw.st.count_speed_once = false
 	var stacked: bool = sw.move_bonus("dash") == sw.st.dash_slash_mult and sw.move_bonus("plunge") == sw.st.plunge_mult
 	sw.st.count_speed_once = true
-	var capped: bool = is_equal_approx(sw.cut_damage(sw.st.top_mult, sw.st.grapple_strike_mult, true), sw.st.damage * sw.st.max_total) \
+	var capped: bool = is_equal_approx(sw.cut_damage(3.0, sw.st.grapple_strike_mult, true), sw.st.damage * sw.st.max_total) \
 		and is_equal_approx(sw.cut_damage(1.0, 1.0), sw.st.damage)
 	var mt: float = sw.st.max_total
 	sw.st.max_total = 0.0
-	capped = capped and sw.cut_damage(sw.st.top_mult, sw.st.grapple_strike_mult, true) > sw.st.damage * mt
+	capped = capped and sw.cut_damage(3.0, sw.st.grapple_strike_mult, true) > sw.st.damage * mt
 	sw.st.max_total = mt
 	_check("sword damage: speed counts once (off = the old stacking), one cap on the total", once and stacked and capped, [once, stacked, capped])
-	_check("sword glow: cyan, orange at dash speed, gold at top speed", sw.top_heat(sw.st.max_mult) == 0.0 and sw.top_heat(sw.st.top_mult) == 1.0 \
-		and sw.glow_color(1.0) == sw.st.edge_color and sw.glow_color(sw.st.max_mult) == sw.st.hot_color and sw.glow_color(sw.st.top_mult) == sw.st.top_color)
+	_check("sword glow: cyan, orange at x2, gold at x3", sw.top_heat(2.0) == 0.0 and sw.top_heat(3.0) == 1.0 \
+		and sw.glow_color(1.0) == sw.st.edge_color and sw.glow_color(2.0) == sw.st.hot_color and sw.glow_color(3.0) == sw.st.top_color)
 	var slash_dmg := func() -> float:
 		var h0: float = tgt.health.health
 		sw.slash()
@@ -851,7 +846,8 @@ func _sword_checks(player) -> void:
 	var still: float = await slash_dmg.call()
 	_check("standing slash hits what's in front", still > 0.0, still)
 	place.call(0.0)
-	sw._peak = sw.st.max_mult_speed   # as if you'd just dashed
+	player.momentum.speed_memory = 0.35   # (long enough for the slash to have it)
+	sw._peak = player.momentum.x2_speed   # as if you'd just dashed
 	var fast: float = await slash_dmg.call()
 	_check("a fast slash hits much harder", fast > still * 2.5, "%.1f vs %.1f" % [fast, still])
 	place.call(PI)
@@ -1265,14 +1261,14 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 		player.velocity = Vector3(s, 0, 0)
 		return sw.curves_now()
 	var slow: Dictionary = at.call(0.0)
-	var dash: Dictionary = at.call(sword.max_mult_speed)
-	var top: Dictionary = at.call(sword.top_mult_speed)
+	var dash: Dictionary = at.call(player.momentum.x2_speed)
+	var top: Dictionary = at.call(player.momentum.x3_speed)
 	var opens: bool = is_equal_approx(slow.radius, 13.0) and is_equal_approx(slow.width, 2.0) and dash.radius > slow.radius + 3.0 \
 		and is_equal_approx(top.radius, 24.0) and is_equal_approx(top.width, 4.5)
 	var only := []
 	for c: Array in [["curves_distance", 30.0, "radius"], ["curves_spread", 0.0, "radius"], ["curves_length", 40.0, "span"], ["curves_thickness", 5.0, "width"], ["curves_thicker", 0.0, "width"], ["curves_turn", 90.0, "turn"]]:
 		lab.set_value("Sword", c[0], c[1])
-		var now: Dictionary = at.call(sword.top_mult_speed)
+		var now: Dictionary = at.call(player.momentum.x3_speed)
 		for k: String in top:
 			if is_equal_approx(now[k], top[k]) == (k == c[2]):
 				only.append([c[0], k, top[k], now[k]])
@@ -1290,10 +1286,10 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	_check("sword crosshair: Combo Dots off as it comes; on = they show while you slash and a moment after", dots == [false, false, true, false]
 		and not sword.combo_dots and lab.knob_doc("Sword", "combo_dots") != "", dots)
 	# Like the health and dash ring: filling up, and showing only for a moment when the damage changes.
-	var whole: float = at.call(sword.max_mult_speed).full
+	var whole: float = at.call(player.momentum.x2_speed).full
 	lab.set_value("Sword", "curves_fill", true)
 	var fills := []
-	for s: float in [0.0, player.run_speed, sword.max_mult_speed, sword.top_mult_speed]:
+	for s: float in [0.0, player.run_speed, player.momentum.x2_speed, player.momentum.x3_speed]:
 		fills.append(snappedf(at.call(s).full, 0.01))
 	var fill_ok: bool = whole == 1.0 and fills == [0.0, 0.0, 0.5, 1.0]
 	var seen := [sw.curves_seen(hud)]   # (always, as it comes)
@@ -1304,7 +1300,7 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	seen.append(sw.curves_seen(hud))   # nothing changed for long: gone
 	at.call(player.run_speed)
 	seen.append(sw.curves_seen(hud))   # (up to running the damage bonus hasn't begun: still gone)
-	at.call(sword.max_mult_speed)
+	at.call(player.momentum.x2_speed)
 	seen.append(sw.curves_seen(hud))   # the damage went up: there
 	hud._clock += sword.curves_fade_after - 0.1
 	seen.append(sw.curves_seen(hud))   # still there
@@ -1313,12 +1309,12 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	# After a dash: speed lost on the way down doesn't start the time again (they stayed, empty, long after the ring was gone).
 	at.call(0.0)
 	sw.curves_seen(hud)
-	at.call(sword.top_mult_speed)
+	at.call(player.momentum.x3_speed)
 	var drop := [sw.curves_seen(hud)]
 	var step: float = (sword.curves_fade_after + sword.curves_fade_out + 0.1) / 10.0
 	for i in 10:
 		hud._clock += step
-		at.call(sword.top_mult_speed * (1.0 - (i + 1) / 10.0))
+		at.call(player.momentum.x3_speed * (1.0 - (i + 1) / 10.0))
 		drop.append(snappedf(sw.curves_seen(hud), 0.1))
 	var drop_ok: bool = drop[3] == 1.0 and drop[-1] == 0.0
 	var fade_ok: bool = seen == [1.0, 0.0, 0.0, 1.0, 1.0, 0.0]
@@ -1329,7 +1325,7 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	sw.curves_seen(hud)
 	hud._clock += 20.0
 	sw.curves_seen(hud)
-	at.call(sword.top_mult_speed)
+	at.call(player.momentum.x3_speed)
 	var ring_was: Variant = hud._changed.get("ring_dash")
 	hud._changed["ring_dash"] = hud._now()
 	var own := []   # [the curves, the ring's dashes]

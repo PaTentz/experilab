@@ -1020,15 +1020,17 @@ func _speed_lines_checks() -> void:
 	gun.player.arsenal.switch_to(0)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
 	sw._peak = 0.0
-	player.velocity = Vector3(40, 0, 0)
+	player.velocity = Vector3(player.run_speed, 0, 0)
 	var gun_col: Color = hud.lines_color_now()
+	player.velocity = Vector3(60, 0, 0)
+	var gun_gold: Color = hud.lines_color_now()
 	gun.player.arsenal.switch_to(3)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
 	var cols := {}
 	var same := true   # the number and its bar wear the lines' colour
 	var one_way := true   # each step up in speed is nearer to gold than the one before, never redder than the straight way there
 	var last := -0.001
-	for s: float in [9.5, 14.0, 18.0, 24.0, 28.0, 32.0, 36.0, 40.0]:
+	for s: float in [9.5, 14.0, 18.0, 25.0, 32.0, 40.0, 50.0, 60.0]:
 		sw._peak = 0.0
 		player.velocity = Vector3(s, 0, 0)
 		cols[s] = hud.lines_color_now()
@@ -1051,9 +1053,9 @@ func _speed_lines_checks() -> void:
 	sw._peak = 0.0
 	gun.player.arsenal.switch_to(was)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
-	_check("speed lines: white with a gun; with the sword white running, then straight to gold at top-speed damage, no red between; the number and its bar the same (switch: white)",
-		gun_col == Color.WHITE and cols[9.5] == Color.WHITE and one_way and same \
-		and cols[40.0].is_equal_approx(sw.st.top_color) and plain == Color.WHITE, [gun_col, cols, plain, one_way, same])
+	_check("speed lines: white running, then straight to gold at x3 damage, with a gun and with the sword, no red between; the number and its bar the same (switch: white)",
+		gun_col == Color.WHITE and gun_gold.is_equal_approx(player.momentum.GOLD) and cols[9.5] == Color.WHITE and one_way and same \
+		and cols[60.0].is_equal_approx(sw.st.top_color) and plain == Color.WHITE, [gun_col, cols, plain, one_way, same])
 
 
 ## Which way the speed lines stream: out of the point you're heading to, whichever way you look.

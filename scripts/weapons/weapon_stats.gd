@@ -21,15 +21,6 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var fire_rate := 10.0           ## attack speed: shots per second while holding the trigger. More = faster, empties the magazine sooner (60 is the most)
 @export var max_range := 250.0   ## the farthest a shot can hit, in metres
 
-@export_group("Momentum")
-@export var momentum := false   ## the faster you move, the harder its shots hit (off: always its normal damage). The speed is the one you have as it fires
-@export var still_mult := 1.0   ## damage when standing still, compared with running (1 = the same, 0.5 = half)
-@export var max_mult := 1.5     ## damage at dash speed (Dash Speed Threshold), compared with running (1.5 = half as much again, 2 = double)
-@export var max_mult_speed := 24.0   ## the speed (m/s) that gives Dash Speed Damage; running is about 10. Less = you get it sooner
-@export var top_mult := 2.0     ## damage at top speed (Top Speed Threshold): past dash speed it keeps climbing, more slowly (set it to Dash Speed Damage to stop there)
-@export var top_mult_speed := 40.0   ## the speed (m/s) that gives Top Speed Damage; grapple swings, dashes off the rope and slam dives get there
-@export var momentum_memory := 0.35  ## seconds your fastest recent speed still counts after you slow down, so you can dash and then shoot. More = more forgiving
-
 @export_group("Pellets")
 @export var pellets := 1                ## bullets per shot (a shotgun fires a cone of them)
 @export var falloff_start := 0.0        ## full damage up to this distance in metres, then it drops off (0 = no drop-off)
@@ -206,8 +197,6 @@ func can_aim() -> bool:
 ## The settings that only do something with a switch set: the Lab shows each only then.
 func lab_needs() -> Dictionary:
 	var out := {}
-	for p: String in ["still_mult", "max_mult", "max_mult_speed", "top_mult", "top_mult_speed", "momentum_memory"]:
-		out[p] = {momentum = [true]}
 	return out
 
 

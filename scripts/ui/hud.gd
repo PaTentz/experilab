@@ -162,7 +162,7 @@ extends Control
 @export var speed_lines := true   ## streaks at the edges of the screen when you go fast; more and brighter the faster you go (falling and dives count too)
 @export var speed_lines_follow := true   ## the streaks come from where you are really heading and stream past you: they burst out of that point going forward, run flat across going sideways, up past you falling, into the middle going back (off: they always creep in to the middle of the screen, whichever way you go)
 @export var speed_lines_from := 13.0   ## the speed (m/s) where the first faint streaks show (running is 9.5, a dash about 26)
-@export var speed_lines_full := 40.0   ## the speed (m/s) where the streaks are at their thickest (40 = the sword's top-speed damage; lower = full streaks sooner)
+@export var speed_lines_full := 40.0   ## the speed (m/s) where the streaks are at their thickest (lower = full streaks sooner)
 @export_range(0.2, 5.0, 0.1) var speed_lines_fade := 1.0   ## how slowly each streak fades in and out again: 1 = quick flickers (about 0.15 seconds), 3 = long soft ones
 @export_range(0.0, 2.0) var speed_lines_strength := 1.0   ## how bright the streaks are (0 = none, 2 = twice as bright)
 @export_range(0, 150) var speed_lines_count := 36   ## how many streaks there are at full speed (the first faint ones are a sixth of that). More = a denser rush, less = a few clean streaks
@@ -173,7 +173,7 @@ extends Control
 @export_range(0.0, 2.0, 0.05) var speed_lines_dash := 1.0   ## how strongly a dash flashes them on, whatever your speed. 0 = a dash adds nothing
 @export_range(0.0, 1.0, 0.05) var speed_lines_top_bottom := 1.0   ## 1 = streaks all round the screen; less = fewer over and under you; 0 = only at the left and right edges
 @export var speed_lines_pointed := false   ## each streak thins to a point at its inner end (off: the same thickness all along)
-@export var speed_lines_sword_colors := true   ## with the sword in hand the streaks go from their own colour to gold as your speed raises its damage, all gold at top-speed damage (off: always speed_lines_color)
+@export var speed_lines_sword_colors := true   ## with the sword in hand the streaks go from their own colour to gold as your speed raises its damage, all gold at the most speed gives (off: always speed_lines_color)
 
 @onready var speed_label: Label = $SpeedLabel
 @onready var kills_label: Label = $KillsLabel

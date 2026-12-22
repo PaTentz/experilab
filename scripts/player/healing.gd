@@ -187,7 +187,7 @@ func _speed_share(speed: float) -> float:
 
 
 func _physics_process(delta: float) -> void:
-	_fast = Momentum.remember(_fast, _speed_now(), delta, heal_speed_memory)
+	_fast = Momentum.remember(_fast, _speed_now(), delta, heal_speed_memory, 60.0)
 
 
 ## The rally: `damage` wins back what's still lighter. Returns the damage it didn't need for that.
