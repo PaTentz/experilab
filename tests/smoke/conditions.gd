@@ -63,6 +63,7 @@ func _condition_checks(player) -> void:
 		lost > 3.5 and lost < 4.75 and b_lost > 1.5 and b_lost < 2.5 and not flinched, [lost, b_lost, flinched])
 	n.conditions.clear()
 	b.conditions.clear()
+	await _burn_owner_check(player, n, burning)
 
 	# 3. Chilled slows; built again it freezes: it stops, its posture holds, it comes back.
 	var chilled = c.call("chilled")
@@ -76,7 +77,7 @@ func _condition_checks(player) -> void:
 	var pv0: float = n.posture.value
 	await _frames(60)
 	var held_posture: bool = is_equal_approx(n.posture.value, pv0) and pv0 > 0.0
-	n.conditions.active[frozen]["left"] = 0.05
+	n.conditions.active[frozen].left = 0.05
 	await _frames(6)
 	var back: bool = not n.conditions.has(frozen) and n.situation == &"idle" and n.conditions.acting()
 	_check("conditions: chilled slows (x0.7), built up again it freezes: held, posture doesn't drain, then it moves again",
@@ -186,7 +187,7 @@ func _condition_checks(player) -> void:
 	ctl.conditions.apply(burning)   # (not control: still lands)
 	var others: bool = ctl.conditions.has(burning)
 	ctl.conditions.clear()
-	ctl.conditions._control_rest_until = root.get_node("Fx").now() + 0.2   # (the rest, cut short: over in 0.2 s of game time)
+	ctl.conditions.control.rest_until = root.get_node("Fx").now() + 0.2   # (the rest, cut short: over in 0.2 s of game time)
 	ctl.conditions.apply(frozen)
 	var still_resting: bool = not ctl.conditions.has(frozen)
 	await _frames(20)
@@ -268,11 +269,12 @@ func _condition_checks(player) -> void:
 	player.conditions.clear()
 	var fire = load("res://scenes/level_kit/hazards/fire.tscn").instantiate()
 	var gives_ok: bool = fire.gives == burning   # (its file gives burning)
+	fire.by = n   # (its shooter's: what burns you counts as theirs)
 	fire.gives_amount = 150.0   # (one touch is enough here: a hurt shoves you off its middle)
 	root.add_child(fire)
 	fire.global_position = player.global_position
 	await _frames(30)
-	var hazard_burn: bool = player.conditions.has(burning)
+	var hazard_burn: bool = player.conditions.has(burning) and player.conditions.started_by(burning) == n
 	fire.queue_free()
 	player.conditions.clear()
 	player.health = player.max_health
@@ -291,6 +293,13 @@ func _condition_checks(player) -> void:
 	lab.set_value("Conditions", "test_condition", 1)
 	CB.strike(old, &"hit", 5.0, old.global_position)
 	lab.set_value("Conditions", "test_condition", null)
+	# (the test's list is the book, in its order)
+	var listed := ""
+	for p in lab.condition_tuning.get_property_list():
+		if p["name"] == "test_condition":
+			listed = p["hint_string"]
+	var in_book: Array = ["None"] + book.conditions.map(func(d) -> String: return String(d.id).capitalize())
+	_check("conditions: the Lab's test lists every condition of the book, in its order", listed == ",".join(in_book) and in_book.size() > 10, listed)
 	old.queue_free()
 	_check("conditions come from: an enemy's fire bolt (two start burning), a fire hazard, water (wet) and lava (burning) files, the Lab's test on your hits (off: nothing)",
 		shot_burn and hazard_burn and gives_ok and water.gives == wet and lava.gives == burning and test_ok and off_ok, [shot_burn, hazard_burn, test_ok, off_ok])
@@ -316,7 +325,7 @@ func _condition_checks(player) -> void:
 	for r in book.reactions:
 		if r == null or r.id == &"" or ids.has(r.id) or r.about == "" or not book.conditions.has(r.has) \
 				or (r.meets != null and not book.conditions.has(r.meets)) or (r.meets == null and r.hit_tags.is_empty()) \
-				or (r.sound != "" and not sfx_bank.has(r.sound)) or (r.leave != "" and not ResourceLoader.exists(r.leave)):
+				or (r.sound != "" and not sfx_bank.has(r.sound)):
 			data_ok = false
 			bad.append(r.id if r != null else "null")
 		ids[r.id] = true
@@ -374,3 +383,24 @@ func _condition_checks(player) -> void:
 	floor_box.queue_free()
 	player.health = player.max_health
 	await _frames(3)
+
+
+## Burning counts as whoever started the one that burns now: yours, and once yours is over, not yours any more (a lava's
+## burn on it afterwards gives you no style points).
+func _burn_owner_check(player, f, burning) -> void:
+	var owners: Array = []
+	var seen := func(hit, _r) -> void:
+		if hit.kind == &"condition":
+			owners.append(hit.by)
+	f.hit_taken.connect(seen)
+	f.conditions.apply(burning, player)
+	await _frames(40)
+	var yours: bool = owners.size() > 0 and owners.all(func(o) -> bool: return o == player)
+	f.conditions.clear()
+	owners.clear()
+	f.conditions.apply(burning)   # (nobody's: lava)
+	await _frames(40)
+	var nobodys: bool = owners.size() > 0 and owners.all(func(o) -> bool: return o == null)
+	f.hit_taken.disconnect(seen)
+	f.conditions.clear()
+	_check("conditions: burning counts as whoever started the one that burns now (yours, then a lava's: nobody's)", yours and nobodys, [yours, nobodys, owners])

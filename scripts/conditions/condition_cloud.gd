@@ -1,4 +1,3 @@
-@tool
 class_name ConditionCloud
 extends Node3D
 ## Something left on the ground for a while (docs/conditions.md): a cloud of steam you can't see
@@ -31,8 +30,6 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint():
-		return
 	_t += delta
 	if _t >= life:
 		queue_free()

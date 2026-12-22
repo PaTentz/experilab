@@ -5,6 +5,7 @@
 [ext_resource type="Resource" uid="uid://b2u1nnafw27ka" path="res://resources/conditions/frozen.tres" id="frozen"]
 [ext_resource type="Resource" uid="uid://6j7vjh5vhqcw" path="res://resources/conditions/wet.tres" id="wet"]
 [ext_resource type="Resource" path="res://resources/fx/reaction_rings/thaw.tres" id="own_ring"]
+[ext_resource type="PackedScene" uid="uid://csun5ws4bb4bh" path="res://scenes/conditions/steam_cloud.tscn" id="left"]
 
 [resource]
 script = ExtResource("1")
@@ -18,6 +19,6 @@ meets = ExtResource("burning")
 hit_tags = PackedStringArray()
 removes_meets = true
 adds = ExtResource("wet")
-leave = "res://scenes/conditions/steam_cloud.tscn"
+leave = ExtResource("left")
 color = Color(0.9, 0.93, 0.96, 1)
 sound = "steam"

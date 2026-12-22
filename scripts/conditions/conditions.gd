@@ -4,7 +4,8 @@ extends Node
 ## (Fighter and Player add it themselves). Hits, shots, liquids, hazards and clouds build its
 ## meters up; a full meter starts that condition; conditions meeting each other (or a kind of
 ## hit) set off reactions. It knows no condition by name: everything comes from the files
-## (ConditionDef, ReactionDef) in the book.
+## (ConditionDef, ReactionDef) in the book. Its helpers: ConditionReactions (what a reaction does), ControlLimit
+## (nothing is locked down for good), ConditionLook (how the body shows it).
 ##
 ## Sleeps (no processing) while nothing is on and no meter is filling.
 
@@ -39,25 +40,43 @@ static var test_amount := 60.0
 
 static var _all: Array[Conditions] = []
 
+
+## One condition that is on.
+class Active:
+	var left: float       ## seconds it has left...
+	var total: float      ## ...of this many
+	var stacks := 1
+	var strength: float   ## 1 = as its file says
+	var by: WeakRef       ## who started it, or null
+	var lasted := 0.0     ## seconds it has been on
+
+
+	func _init(time: float, strength_: float, by_: Node) -> void:
+		left = time
+		total = time
+		strength = strength_
+		by = weakref(by_) if by_ != null else null
+
+
 var body: Node3D
 var meters := {}   ## ConditionDef -> how full its meter is
-## ConditionDef -> {"left": seconds, "stacks": n, "strength": 0..1+, "by": WeakRef or null, "t": seconds on}
-var active := {}
+var active: Dictionary[ConditionDef, Active] = {}
+var control := ControlLimit.new()
 var look: ConditionLook   ## its look on the body (none on your own player: you see the HUD)
 
+var _reactions := ConditionReactions.new(self)
+# What everything on it adds up to (_recalc).
 var _speed := 1.0
 var _taken := 1.0
 var _posture := 1.0
 var _acting := true
 var _holds := false
 var _no_heal := false
-var _control_count := 0
-var _control_last := -100.0
-var _control_rest_until := -100.0
-var _react_at := {}   ## ReactionDef -> when it last went off here
+# Damage over time, waiting for its next tick.
 var _dot := 0.0
 var _dot_t := 0.0
-var _dot_by: WeakRef
+var _meters_shown := false
+var _glowing := false
 
 
 ## The Conditions on `n` (or null).
@@ -137,7 +156,18 @@ func heal_blocked() -> bool:
 
 ## Seconds left of `def` (0 = not on).
 func left(def: ConditionDef) -> float:
-	return float((active[def] as Dictionary)["left"]) if active.has(def) else 0.0
+	return active[def].left if active.has(def) else 0.0
+
+
+## How much of `def`'s time is left, 1 (just started) .. 0.
+func left_frac(def: ConditionDef) -> float:
+	return clampf(active[def].left / maxf(active[def].total, 0.01), 0.0, 1.0) if active.has(def) else 0.0
+
+
+## Who started `def` here (null: nobody, or it's not on).
+func started_by(def: ConditionDef) -> Node:
+	var by: WeakRef = active[def].by if def != null and active.has(def) else null
+	return by.get_ref() as Node if by != null else null
 
 
 ## How full `def`'s meter is, 0..1.
@@ -209,34 +239,16 @@ func _fill(def: ConditionDef, by: Node, depth: int) -> void:
 func apply(def: ConditionDef, by: Node = null, strength_mult := 1.0, depth := 0) -> void:
 	if not on or def == null or _dead() or resist(def) <= 0.0:
 		return
-	var now := _now()
-	if def.control and now < _control_rest_until:
+	if def.control and control.resting():
 		return
 	var s := (1.0 if def.full_time_on_all and body is Fighter else strength()) * strength_mult * (own_reactions if body is Player and by is Player else 1.0)
 	var time := def.duration * maxf(s, 0.1)
 	if active.has(def):
-		var e: Dictionary = active[def]
-		match def.stacking:
-			ConditionDef.Stack.KEEP:
-				return
-			ConditionDef.Stack.ADD:
-				e["stacks"] = mini(int(e["stacks"]) + 1, def.max_stacks)
-		e["left"] = maxf(float(e["left"]), time)
-		e["total"] = maxf(float(e.get("total", time)), float(e["left"]))
-		e["strength"] = maxf(float(e["strength"]), s)
-		if by != null:
-			e["by"] = weakref(by)
-		_recalc()
+		_again(def, time, s, by)
 		return
 	if def.control:
-		if now - _control_last > control_window:
-			_control_count = 0
-		_control_count += 1
-		_control_last = now
-		if _control_count >= control_limit:
-			_control_rest_until = now + time + control_rest
-			_control_count = 0
-	active[def] = {"left": time, "total": time, "stacks": 1, "strength": s, "by": weakref(by) if by != null else null, "t": 0.0}
+		control.landed(time)
+	active[def] = Active.new(time, s, by)
 	set_physics_process(true)
 	_recalc()
 	_on_start(def, s)
@@ -251,6 +263,22 @@ func apply(def: ConditionDef, by: Node = null, strength_mult := 1.0, depth := 0)
 			break
 		if active.has(r.has) and active.has(r.meets):
 			_react(r, null, depth)
+
+
+## It starts while it's already on (ConditionDef.stacking).
+func _again(def: ConditionDef, time: float, s: float, by: Node) -> void:
+	var a := active[def]
+	match def.stacking:
+		ConditionDef.Stack.KEEP:
+			return
+		ConditionDef.Stack.ADD:
+			a.stacks = mini(a.stacks + 1, def.max_stacks)
+	a.left = maxf(a.left, time)
+	a.total = maxf(a.total, a.left)
+	a.strength = maxf(a.strength, s)
+	if by != null:
+		a.by = weakref(by)
+	_recalc()
 
 
 ## A wind-up just started on the body: the first condition on it that waits to cut one
@@ -312,6 +340,14 @@ func before_hit(hit: HitInfo) -> float:
 	return m
 
 
+## `r` goes off here (ConditionReactions). Returns how much more the hit that set it off does (1 = the same).
+func _react(r: ReactionDef, hit: HitInfo, depth: int) -> float:
+	if not _reactions.set_off(r, hit, depth):
+		return 1.0
+	reacted.emit(r)
+	return r.hit_mult
+
+
 # ---------------------------------------------------------------- numbers for this body
 
 ## How big `def`'s meter is on this body: its file's size, times the body's tier and
@@ -324,7 +360,7 @@ func meter_for(def: ConditionDef) -> float:
 	elif body is Player:
 		m *= you_meter
 	if def.control:
-		m *= 1.0 + control_grow * float(_control_count)
+		m *= control.meter_mult()
 	return m
 
 
@@ -361,37 +397,41 @@ func _physics_process(delta: float) -> void:
 	if _glowing:
 		_show_glow()
 	if not active.is_empty():
-		var floor_now := _on_floor()
-		var dashing := body is Player and (body as Player).is_dashing()
-		var dps := 0.0
-		for d: ConditionDef in active.keys():
-			var e: Dictionary = active[d]
-			e["t"] = float(e["t"]) + delta
-			e["left"] = float(e["left"]) - delta
-			if d.ends_on_landing and float(e["t"]) > 0.2 and floor_now:
-				e["left"] = 0.0
-			if d.dash_clears and dashing:
-				e["left"] = 0.0
-			if float(e["left"]) <= 0.0:
-				remove(d)
-				continue
-			if d.damage_per_s > 0.0:
-				dps += d.damage_per_s * float(e["strength"]) * float(e["stacks"])
-				if e["by"] != null:
-					_dot_by = e["by"]
-		if dps > 0.0:
-			_dot += dps * delta
-			_dot_t += delta
-			if _dot_t >= DOT_EVERY:
-				_dot_t = 0.0
-				var amount := _dot
-				_dot = 0.0
-				_hurt(amount, _dot_name(), false, _dot_by.get_ref() as Node if _dot_by != null else null)
-		else:
-			_dot = 0.0
-			_dot_t = 0.0
+		_run_down(delta)
 	if meters.is_empty() and active.is_empty():
 		set_physics_process(false)
+
+
+## What's on runs out, and hurts.
+func _run_down(delta: float) -> void:
+	var floor_now := _on_floor()
+	var dashing := body is Player and (body as Player).is_dashing()
+	var dps := 0.0
+	var by: WeakRef = null   # (whose damage it is: of what hurts it now, the last one somebody started)
+	for d: ConditionDef in active.keys():
+		if not active.has(d):   # (another one ending took it along)
+			continue
+		var a := active[d]
+		a.lasted += delta
+		a.left -= delta
+		if (d.ends_on_landing and a.lasted > 0.2 and floor_now) or (d.dash_clears and dashing) or a.left <= 0.0:
+			remove(d)
+			continue
+		if d.damage_per_s > 0.0:
+			dps += d.damage_per_s * a.strength * float(a.stacks)
+			if a.by != null:
+				by = a.by
+	if dps <= 0.0:
+		_dot = 0.0
+		_dot_t = 0.0
+		return
+	_dot += dps * delta
+	_dot_t += delta
+	if _dot_t >= DOT_EVERY:
+		var amount := _dot
+		_dot = 0.0
+		_dot_t = 0.0
+		hurt(amount, _dot_name(), false, by.get_ref() as Node if by != null else null)
 
 
 ## The name of what's hurting it over time (the burning one with the most damage).
@@ -403,61 +443,8 @@ func _dot_name() -> String:
 	return best.label().to_lower() if best != null else "condition"
 
 
-func _react(r: ReactionDef, hit: HitInfo, depth: int) -> float:
-	var now := _now()
-	if now - float(_react_at.get(r, -100.0)) < reaction_rest:
-		return 1.0
-	_react_at[r] = now
-	var by: Node = hit.by if hit != null else _by(r.meets if r.meets != null else r.has)
-	if by == null:
-		by = _by(r.has)
-	if hit != null and r.crit:   # (the hit that set it off shows as a critical)
-		hit.crit = true
-	if r.removes_has:
-		remove(r.has)
-	if r.removes_meets and r.meets != null:
-		remove(r.meets)
-	var at := Combat.center(body)
-	var s := strength() * (own_reactions if body is Player and by is Player else 1.0)
-	if r.damage > 0.0:
-		_hurt(r.damage * s, r.label().to_lower(), r.crit, by)
-	if r.posture > 0.0 and body is Fighter and (body as Fighter).posture != null:
-		(body as Fighter).posture.push(r.posture, PackedStringArray(["condition"]))
-	if r.adds != null and not _dead():
-		apply(r.adds, by, 1.0, depth)
-	if r.radius > 0.0 and depth < chain_depth:
-		for o in near(at, r.radius):
-			if o == self or (r.reaches_with != null and not o.has(r.reaches_with)):
-				continue
-			if r.reaches_give != null:
-				o.apply(r.reaches_give, by, 1.0, depth + 1)
-			if r.reach_damage > 0.0:
-				var os := o.strength() * (own_reactions if o.body is Player and by is Player else 1.0)
-				o._hurt(r.reach_damage * os, r.label().to_lower(), false, by)
-			if r.radius > 0.0:
-				Fx.tracer(at, Combat.center(o.body), r.color, 2.0, 0.12)
-	if r.leave != "" and ResourceLoader.exists(r.leave):
-		var ps := load(r.leave) as PackedScene
-		var n := ps.instantiate() if ps != null else null
-		if n is Node3D:
-			var w: Node = body.get_parent() if body.get_parent() is Node3D else Fx.world()   # (in the level: it pauses with it)
-			if w != null:
-				w.add_child(n)
-				(n as Node3D).global_position = _ground(at)
-				if n is ConditionCloud:
-					(n as ConditionCloud).by = by
-	if r.word != "":
-		Fx.word(at + Vector3.UP * 0.9, r.word, r.color)
-	if r.burst:
-		Fx.shockwave(at, r.radius if r.radius > 0.0 else 1.5, r.color, r.ring)
-	if r.sound != "":
-		Sfx.play(r.sound, at)
-	reacted.emit(r)
-	return r.hit_mult
-
-
 ## Hurt the body by a condition or reaction (not a hit you can dodge or block).
-func _hurt(amount: float, what: String, crit: bool, by: Node) -> void:
+func hurt(amount: float, what: String, crit: bool, by: Node) -> void:
 	if amount <= 0.0 or _dead() or not is_instance_valid(body):
 		return
 	var h := HitInfo.make(amount, Vector3.ZERO, what, HitInfo.UNDODGEABLE | HitInfo.UNBLOCKABLE, PackedStringArray(["condition"]))
@@ -496,7 +483,7 @@ func _recalc() -> void:
 	var holds := false
 	var no_heal := false
 	for d: ConditionDef in active:
-		var stacks := float((active[d] as Dictionary)["stacks"])
+		var stacks := float(active[d].stacks)
 		sp *= pow(d.speed_mult, stacks)
 		tk *= pow(d.damage_taken_mult, stacks)
 		po *= pow(d.posture_taken_mult, stacks)
@@ -517,13 +504,6 @@ func _recalc() -> void:
 	changed.emit()
 
 
-func _by(def: ConditionDef) -> Node:
-	if def == null or not active.has(def):
-		return null
-	var w: Variant = (active[def] as Dictionary)["by"]
-	return (w as WeakRef).get_ref() as Node if w is WeakRef else null
-
-
 func _dead() -> bool:
 	if not is_instance_valid(body):
 		return true
@@ -538,33 +518,6 @@ func _on_floor() -> bool:
 	if body is Fighter:   # (its mover says: a flyer flying counts as down, landed)
 		return not (body as Fighter).in_air()
 	return body is CharacterBody3D and (body as CharacterBody3D).is_on_floor()
-
-
-## The floor under `at` (clouds sit on it), or `at` if there's none close.
-func _ground(at: Vector3) -> Vector3:
-	var space := body.get_world_3d().direct_space_state if is_instance_valid(body) and body.is_inside_tree() else null
-	if space == null:
-		return at
-	var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 6.0, Layers.SOLID)
-	q.exclude = [body.get_rid()] if body is CollisionObject3D else []
-	var hit := space.intersect_ray(q)
-	return hit["position"] if not hit.is_empty() else at
-
-
-func _now() -> float:
-	return Fx.now()   # (real seconds in the game, frame time in tests)
-
-
-## How much of `def`'s time is left, 1 (just started) .. 0.
-func left_frac(def: ConditionDef) -> float:
-	if not active.has(def):
-		return 0.0
-	var e: Dictionary = active[def]
-	return clampf(float(e["left"]) / maxf(float(e.get("total", 1.0)), 0.01), 0.0, 1.0)
-
-
-var _meters_shown := false
-var _glowing := false
 
 
 ## The body glows its strongest glowing condition's colour, fading as its time runs out (ConditionDef.glow).

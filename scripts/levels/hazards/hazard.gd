@@ -512,7 +512,7 @@ func _hurt(n: Node, at: Vector3, amount: float, dir: Vector3, push := -1.0) -> v
 	if gives != null:
 		var c := Conditions.of(n)
 		if c != null:
-			c.build(gives, gives_amount)
+			c.build(gives, gives_amount, hit.by)
 
 
 func _someone_near() -> bool:

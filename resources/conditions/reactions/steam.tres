@@ -4,6 +4,7 @@
 [ext_resource type="Resource" uid="uid://dy06stqe7hwma" path="res://resources/conditions/burning.tres" id="burning"]
 [ext_resource type="Resource" uid="uid://6j7vjh5vhqcw" path="res://resources/conditions/wet.tres" id="wet"]
 [ext_resource type="Resource" path="res://resources/fx/reaction_rings/steam.tres" id="own_ring"]
+[ext_resource type="PackedScene" uid="uid://csun5ws4bb4bh" path="res://scenes/conditions/steam_cloud.tscn" id="left"]
 
 [resource]
 script = ExtResource("1")
@@ -15,6 +16,6 @@ about = "Water on fire puts it out in a cloud of steam nobody can see through fo
 has = ExtResource("burning")
 meets = ExtResource("wet")
 hit_tags = PackedStringArray()
-leave = "res://scenes/conditions/steam_cloud.tscn"
+leave = ExtResource("left")
 color = Color(0.9, 0.93, 0.96, 1)
 sound = "steam"
