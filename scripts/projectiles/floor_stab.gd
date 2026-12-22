@@ -7,6 +7,8 @@ const BLADE := 2.95                 ## how long the mesh is: only its top comes 
 const RISE := 0.05                  ## seconds it takes to be all the way up
 const SINK := 0.22                  ## seconds it takes to go back down
 
+static var _mats := {}   # (its burning looks, shared)
+
 var def: StabDef
 var shooter: Fighter
 var title := ""
@@ -17,7 +19,6 @@ var _blade: MeshInstance3D
 var _zone: MeshInstance3D
 var _slit: MeshInstance3D
 var _light: MeshInstance3D   ## red light standing up out of the floor, as high as the blades will reach: what you have to jump over
-static var _mats := {}
 
 
 ## A line of them across where `target` will be when the first comes up, along the way it goes (standing still: from `f` to it).
