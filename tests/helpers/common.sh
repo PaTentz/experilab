@@ -7,19 +7,27 @@ if [ ! -f .godot/global_script_class_cache.cfg ]; then
 	"$GODOT" --headless --path . --import > /dev/null 2>&1
 fi
 
-# watched <silence> <out> <command...>: runs it, what it says into <out>, its exit code into <out>.code. Stopped only when it
-# says nothing for <silence> seconds (its code is then "stuck"): a busy PC makes everything slower, and slow isn't wrong.
+SILENCE=180        # seconds without a word: the process is stuck
+SILENT_START=300   # the same until the game is up ("AT    " in smoke_test.gd): starting it says nothing on the way, nor does the editor
+
+# watched <out> <command...>: runs it, what it says into <out>, its exit code into <out>.code. Stopped only when it says
+# nothing for too long (its code is then "stuck" or "stuck at its start"): a busy PC makes everything slower, and slow isn't wrong.
 watched() {
-	local silence=$1 out=$2 size=-1 now quiet=0; shift 2
+	local out=$1 size=-1 now quiet=0 limit=$SILENT_START why="stuck at its start"; shift
 	"$@" > "$out" 2>&1 &
 	local pid=$!
 	while kill -0 $pid 2>/dev/null; do
 		sleep 1
 		now=$(stat -c %s "$out")
-		if [ "$now" != "$size" ]; then size=$now; quiet=0; else quiet=$((quiet + 1)); fi
-		if [ $quiet -ge "$silence" ]; then
+		if [ "$now" != "$size" ]; then
+			size=$now; quiet=0
+			grep -q "^AT    " "$out" && { limit=$SILENCE; why=stuck; }
+		else
+			quiet=$((quiet + 1))
+		fi
+		if [ $quiet -ge "$limit" ]; then
 			kill $pid; wait $pid 2>/dev/null
-			echo stuck > "$out.code"
+			echo "$why" > "$out.code"
 			return
 		fi
 	done

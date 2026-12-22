@@ -15,8 +15,6 @@ cd "$(dirname "$0")/.." || exit 1
 . tests/helpers/common.sh
 SHARDS=4      # Godots side by side, each with its share of the sections (tests/helpers/suite_list.gd). More don't help on 6 cores: they slow each other down.
 SLOW=170      # seconds for all of it: past this it still passes, and says so
-SILENCE=180   # seconds without a word: the process is stuck
-SILENT_START=300   # the same for starting the game and the editor, which say nothing on the way
 TIMES=tests/section_times.txt
 
 everything=1
@@ -37,7 +35,7 @@ start=$SECONDS
 tmp=$(mktemp -d)
 sections() {   # sections <name of the part> <options...>: one Godot that runs them
 	local part=$1; shift
-	watched $SILENCE "$tmp/$part.txt" "$GODOT" --headless --path . --fixed-fps 60 -s res://tests/smoke_test.gd -- --lab-defaults "$@"
+	watched "$tmp/$part.txt" "$GODOT" --headless --path . --fixed-fps 60 -s res://tests/smoke_test.gd -- --lab-defaults "$@"
 }
 errors_in() {   # the lines of <file> that are errors, but for the ones known to be harmless
 	# THREE LEMONS' symbol shader: see HARMLESS in tests/helpers/error_catcher.gd.
@@ -45,14 +43,14 @@ errors_in() {   # the lines of <file> that are errors, but for the ones known to
 }
 
 # The real way in: the main menu opens, PLAY, VERTIGO (mode 7), a few seconds there.
-watched $SILENT_START "$tmp/boot.txt" "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600 -- --lab-defaults --autoplay=7 &
+watched "$tmp/boot.txt" "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600 -- --lab-defaults --autoplay=7 &
 
 # The editor: opens tests/editor_check.tscn, which holds VERTIGO, the other levels and the test levels side by side. Catches
 # what only breaks in the editor (a script a @tool script calls that isn't @tool itself...). Its "Enemies" node checks every
 # enemy's yellow triangle and closes the editor when it's done.
 if [ $everything -eq 1 ]; then
 	( for try in 1 2; do   # (a second try only when Windows still held an add-on library the editor copies)
-		watched $SILENT_START "$tmp/editor.txt" "$GODOT" --headless --editor --path . tests/editor_check.tscn
+		watched "$tmp/editor.txt" "$GODOT" --headless --editor --path . tests/editor_check.tscn
 		grep -q "Error copying library" "$tmp/editor.txt" || break
 		sleep 2
 	done ) &
@@ -78,10 +76,12 @@ took=$((SECONDS - start))
 
 # ---------------------------------------------------------------- what came of it
 
-no() { echo "FAIL  $1"; fail=1; }
+also_failed=0   # what is wrong besides the checks: a process that stopped, the editor...
+no() { echo "FAIL  $1"; fail=1; also_failed=$((also_failed + 1)); }
 how_it_ended() {   # in words, from its exit code
 	case "$1" in
-		stuck) echo "it was stuck: not a word for minutes" ;;
+		stuck) echo "it was stuck: not a word for $SILENCE s" ;;
+		"stuck at its start") echo "it was stuck at its start: $SILENT_START s and the game wasn't up yet, so no section is to blame" ;;
 		*) echo "it stopped by itself (exit $1)" ;;
 	esac
 }
@@ -141,7 +141,7 @@ if [ $save_times -eq 1 ] && [ $fail -eq 0 ]; then
 		END { for (s in t) printf "%s %.1f\n", s, t[s] }' "$tmp/all.txt" $TIMES > "$tmp/times" && cp "$tmp/times" $TIMES
 	echo "saved: $TIMES"
 fi
-echo "$(grep -c "^PASS" "$tmp/all.txt") checks passed, $(grep -c "^FAIL" "$tmp/all.txt") failed"
+echo "$(grep -c "^PASS" "$tmp/all.txt") checks passed, $(($(grep -c "^FAIL" "$tmp/all.txt") + also_failed)) failed"
 end_logs "$tmp" $fail
 echo "took ${took} s"
 [ $everything -eq 1 ] && [ $took -gt $SLOW ] && echo "SLOW: over ${SLOW} s. A busy PC, or run with --times to see which sections grew"
