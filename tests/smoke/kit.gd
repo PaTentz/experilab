@@ -952,21 +952,30 @@ func _one_mark_checks(player) -> void:
 	r.player = player
 	var back := Vector3.BACK
 	var side := Vector3.RIGHT
-	var item := func(kind: String, dir: Vector3, danger: bool, attack: bool, shown := 1.0) -> Dictionary:
-		return {"kind": kind, "dir": dir.normalized(), "wide": 60.0 if kind == "boss" else 34.0, "thick": 6.0, "out": 0.0, "col": C.boss if not attack else C.only_dodge if danger else C.parry, "danger": danger, "attack": attack, "shown": shown, "want": true}
+	var item := func(kind: String, dir: Vector3, danger: bool, attack: bool) -> Object:
+		var m = Ring.Mark.new()
+		m.kind = {"boss": Ring.Kind.BOSS, "attack": Ring.Kind.ATTACK, "shot": Ring.Kind.SHOT}[kind]
+		m.dir = dir.normalized()
+		m.wide = 60.0 if kind == "boss" else 34.0
+		m.thick = 6.0
+		m.col = C.boss if not attack else C.only_dodge if danger else C.parry
+		m.danger = danger
+		m.attack = attack
+		m.shown = 1.0
+		return m
 	var look := func(items: Array) -> Array:
 		r.marks.clear()
 		for i in items.size():
 			r.marks[i] = items[i]
-		return r.one_marks().map(func(s: Dictionary) -> Array: return [s["col"], s["dir"]])
+		return r.one_marks().map(func(s) -> Array: return [s.col, s.dir])
 	var alone: Array = look.call([item.call("boss", back, false, false)])
 	var with_cut: Array = look.call([item.call("shot", back + side * 0.3, false, true), item.call("boss", back, false, false)])
 	var red_wins: Array = look.call([item.call("boss", back, false, true), item.call("shot", back, true, true)])
 	var two: Array = look.call([item.call("boss", back, false, false), item.call("attack", side, true, true)])
 	r.hit_time = 0.6
-	r.cracks.append({"dir": back, "t": 0.6, "amount": 10.0, "zig": PackedFloat32Array()})
+	r.cracks.append(Ring.Crack.new(back, 0.6, 10.0))
 	var hit: Array = look.call([item.call("boss", back, false, false)])
-	r.cracks[0].erase("joined")
+	r.cracks[0].flash.joined = false
 	var hit_under_red: Array = look.call([item.call("boss", back, true, true)])
 	# Boss Mark Opacity for the boss alone, Attack Mark Opacity once an attack from that side is there.
 	r.boss_opacity = 0.3
@@ -974,7 +983,7 @@ func _one_mark_checks(player) -> void:
 	r.cracks.clear()
 	var ops := func(items: Array) -> Array:
 		look.call(items)
-		return r.one_marks().map(func(s: Dictionary) -> float: return snappedf(s["op"], 0.01))
+		return r.one_marks().map(func(s) -> float: return snappedf(s.opacity, 0.01))
 	var op_alone: Array = ops.call([item.call("boss", back, false, false)])
 	var op_red: Array = ops.call([item.call("boss", back, false, false), item.call("attack", back, true, true)])
 	var op_two: Array = ops.call([item.call("boss", back, false, false), item.call("attack", side, false, true)])
@@ -1014,8 +1023,8 @@ func _boss_mark_checks(player) -> void:
 			f.velocity = Vector3.ZERO
 			await physics_frame
 			await process_frame
-		var m: Dictionary = ring.marks.get("boss", {})
-		got[row[0]] = [] if m.is_empty() else [roundi(absf(rad_to_deg(ring.angle_of(m["dir"])))) * (1 if ring.angle_of(m["dir"]) >= 0.0 or absf(ring.angle_of(m["dir"])) > 3.0 else -1), roundi(m["wide"]), m["col"] == load("res://scripts/combat/attack_colors.gd").LOOK.boss, m["shown"] > 0.99]
+		var m = ring.marks.get("boss")
+		got[row[0]] = [] if m == null else [roundi(absf(rad_to_deg(ring.angle_of(m.dir)))) * (1 if ring.angle_of(m.dir) >= 0.0 or absf(ring.angle_of(m.dir)) > 3.0 else -1), roundi(m.wide), m.col == load("res://scripts/combat/attack_colors.gd").LOOK.boss, m.shown > 0.99]
 	player.head.rotation.x = was_look
 	f.queue_free()
 	await _frames(20)
@@ -1144,9 +1153,9 @@ func _kit_ui_checks(player) -> void:
 	f.force_move(&"swipe")
 	await _frames(3)
 	var ring = get_first_node_in_group("hud").threat_ring
-	var told := func() -> Array: return ring.marks.values().filter(func(m: Dictionary) -> bool: return m["want"] and m["attack"])
+	var told := func() -> Array: return ring.marks.values().filter(func(m) -> bool: return m.want and m.attack)
 	var behind_w: Array = told.call()
-	var from_behind: bool = behind_w.size() == 1 and absf(ring.angle_of(behind_w[0]["dir"])) > 2.7 and not behind_w[0]["danger"] and behind_w[0]["col"].s < 0.1
+	var from_behind: bool = behind_w.size() == 1 and absf(ring.angle_of(behind_w[0].dir)) > 2.7 and not behind_w[0].danger and behind_w[0].col.s < 0.1
 	settings.set_value("attack_warnings", false)
 	await _frames(2)
 	var off_none: bool = told.call().is_empty()
@@ -1165,7 +1174,7 @@ func _kit_ui_checks(player) -> void:
 	f.force_move(&"slam")
 	await _frames(3)
 	var slam_w: Array = told.call()
-	var red_w: bool = slam_w.size() == 1 and slam_w[0]["danger"] and slam_w[0]["col"].g < 0.1
+	var red_w: bool = slam_w.size() == 1 and slam_w[0].danger and slam_w[0].col.g < 0.1
 	f.cancel_move()
 	await _kit_until_idle(f)
 	_check("threat ring: attacks: a white mark from behind, none with the setting off, none once in view, red for a hit you can't parry",

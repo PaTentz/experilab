@@ -824,7 +824,7 @@ func _basics_combat(player, hud) -> void:
 	player.take_hit(5.0, Vector3.ZERO, "lava")
 	var marks: Array = hud.threat_ring.cracks.duplicate()
 	_check("threat ring: what hit you cracks it on that side (right = +90°), no stacking; off, nothing", off_none and marks.size() == 1 \
-		and absf(rad_to_deg(hud.threat_ring.angle_of(marks[0]["dir"])) - 90.0) < 10.0, [marks.size(), rad_to_deg(hud.threat_ring.angle_of(marks[0]["dir"])) if marks.size() > 0 else null])
+		and absf(rad_to_deg(hud.threat_ring.angle_of(marks[0].dir)) - 90.0) < 10.0, [marks.size(), rad_to_deg(hud.threat_ring.angle_of(marks[0].dir)) if marks.size() > 0 else null])
 	player.health = player.max_health
 	player.velocity = Vector3.ZERO
 	player.invulnerable = inv
