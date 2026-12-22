@@ -19,7 +19,7 @@
 # Runs with --lab-defaults: your saved Lab settings and run recordings are not touched.
 # (No --fixed-fps: that runs game time faster than real time, and networking is real time.)
 cd "$(dirname "$0")/.." || exit 1
-. tools/godot_path.sh
+. tests/helpers/common.sh
 tmp=$(mktemp -d)
 fail=0
 BAD="--net-lag=150 --net-jitter=30 --net-loss=0.15 --net-seed=7"   # (seeded: the same luck every run)
@@ -136,6 +136,6 @@ done
 if grep -lE "SCRIPT ERROR" "$tmp"/* > /dev/null 2>&1; then
 	echo "SCRIPT ERRORS:"; grep -hE "SCRIPT ERROR" -A2 "$tmp"/* | head -12; fail=1
 fi
-rm -rf "$tmp"
+end_logs "$tmp" $fail
 [ $fail -eq 0 ] && echo "NET OK" || echo "NET FAILED"
 exit $fail
