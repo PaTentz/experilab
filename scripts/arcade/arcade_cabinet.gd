@@ -11,7 +11,7 @@ extends Node3D
 ##     at the machine and nothing can hurt you (Player.at_machine);
 ##   - the music dips (Music.hushed); the machine's own sounds play on their own bus at the
 ##     game's sound volume, and you hear an unplayed machine only when you're close;
-##   - no enemy appears near it (quiet_zones).
+##   - it's a quiet spot (quiet_radius) for the day enemies come to a hub: nothing uses it yet.
 ##
 ## A new machine: put scenes/arcade/arcade_cabinet.tscn in the level and give it its game, name and
 ## neon in the Inspector (Placed). A cabinet of its own shape is its own scene with this script
@@ -43,7 +43,7 @@ const CANVAS := Vector2i(1280, 720)   ## the size every cabinet game is drawn fo
 @export_range(0.0, 1.0, 0.05) var idle_volume := 0.3  ## how loud a machine nobody plays is when you stand at it (it fades out by hear_distance)
 @export var hear_distance := 8.0           ## you hear a machine nobody plays from this many metres away
 @export_range(0.05, 1.5, 0.05) var zoom_time := 0.35  ## seconds the screen takes to grow and fill yours (and to shrink back)
-@export var quiet_radius := 25.0           ## no enemy appears within this many metres of the machine
+@export var quiet_radius := 25.0           ## in a hub: no enemy should appear within this many metres of the machine. Nothing uses it yet: no enemies live in a hub
 
 @export_group("Placed")   # (its own game: set per cabinet in the editor, not in the Lab)
 @export_file("*.tscn") var game_path := ""   ## the game's scene (it plays on the screen)

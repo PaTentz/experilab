@@ -50,7 +50,7 @@ const NET_FLOATS := 9   ## (online) numbers per leprechaun: where (3), facing, s
 
 var lab_section := "Leprechauns"   ## its section in the Lab (F1)
 var lab_tab := "World"   ## the Lab tab that section sits in
-var quiet_radius := 40.0   ## no enemy is sent in at the park or right by its gate (for an enemy spawner)
+var quiet_radius := 40.0   ## for the day enemies come to VERTIGO: none should come in at the park or right by its gate. Nothing uses it yet
 
 var level: Level   ## the level the park is in
 var player: Player
