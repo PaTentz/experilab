@@ -1,8 +1,9 @@
 class_name Grapple
 extends Ability
 ## Your grappling hook (hold Q). It flies out to whatever is under the crosshair (walls, towers, ramps, and enemies: a gap
-## closer), then pulls you all the way there: nothing but you ends it early (or being truly stuck, stuck_time). Round a ledge's
-## rim it takes you up and over. What it holds is gone: it lets go. Hold back (S) and the rope stops shortening: you swing round the hook point.
+## closer), then pulls you all the way there: nothing but you ends it early (or being truly stuck, stuck_time, or what it holds
+## being gone). Round a ledge's rim it takes you up and over. Hold back (S) and the rope stops shortening: you swing round the
+## hook point.
 ##   let go of Q  -> release, keep all your speed (hold_to_hang off: tap it again)
 ##   jump         -> release with an upward kick
 ##   dash         -> a rope dash along the swing (rope_dash; off: cancel)
