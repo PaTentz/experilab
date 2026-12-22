@@ -1,9 +1,9 @@
 class_name ArcadeCabinet
 extends Node3D
-## An arcade machine: a cabinet whose screen runs a whole game: THREE LEMONS (which bets your coins), A
-## Totally Safe Tower, RITUAL LOOP. Walk up, press E (interact): the screen grows until it fills yours and you play;
-## the game's own way out shrinks it back onto the cabinet (THREE LEMONS: Esc, then WALK AWAY; a
-## pad's back button is Esc, and once more walks away).
+## An arcade machine: a cabinet whose screen runs a whole game (THREE LEMONS, which bets your coins; A
+## Totally Safe Tower; RITUAL LOOP). Walk up, press E (interact): the screen grows until it fills
+## yours and you play; the game's own way out shrinks it back onto the cabinet (THREE LEMONS: Esc,
+## then WALK AWAY; a pad's back button is Esc, and once more walks away).
 ##   - its screen shows the game live when you're near (further off it keeps its last
 ##     picture and costs nothing), and stands still and silent while you play another machine;
 ##   - you bet your real coins (Wallet, through ArcadeWallet); nobody playing, it only looks;
@@ -15,8 +15,9 @@ extends Node3D
 ##
 ## A new machine: put scenes/arcade/arcade_cabinet.tscn in the level and give it its game, name and
 ## neon in the Inspector (Placed). A cabinet of its own shape is its own scene with this script
-## (lemons_cabinet, tower_cabinet, ritual_cabinet): it needs a %ScreenGlass (a quad: the game shows on
-## it); a %Marquee (Label3D) gets the name and a %LitPanel the neon colour, if it has them.
+## (lemons_cabinet, tower_cabinet, ritual_cabinet): it needs a %ScreenGlass (a quad, with a
+## StandardMaterial3D as its Material Override: the game shows on it); a %Marquee (Label3D) gets the
+## name and a %LitPanel the neon colour, if it has them.
 ##
 ## What a game needs to fit in one. The cabinet asks for all of it by name, so a wrong name fails
 ## without an error. The game's root has to have:

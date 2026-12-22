@@ -542,10 +542,10 @@ func _save() -> void:
 
 
 # ---------------------------------------------------------------- online (NetNpcs)
-# Nothing below runs when you play alone. The host's game runs the park. The leprechauns go after whoever is nearest, friends too
-# (their stand-ins, FriendTarget); a friend's legs, kicks and catch are counted here and
-# shown on their screen. A friend's PC shows copies of the leprechauns, the host's count and
-# splatters, and the host's lines.
+# Nothing below does anything when you play alone. The host's game runs the park. The
+# leprechauns go after whoever is nearest, friends too (their stand-ins, FriendTarget); a
+# friend's legs, kicks and catch are counted here and shown on their screen. A friend's PC shows
+# copies of the leprechauns, the host's count and splatters, and the host's lines.
 
 func _grab_friend(lep: Leprechaun, t: FriendTarget) -> void:
 	if int(_friend_green.get(t, 0)) > Time.get_ticks_msec():

@@ -48,6 +48,13 @@ func _hear(talk) -> String:
 	return " | ".join(said)
 
 
+## The ground's height in the park: the lawn is 0, the hill bulges. hill: [the middle of its bottom, how wide that is, how high].
+func _hill_y(hill: Array, at: Vector3) -> float:
+	var d := Vector2(at.x - hill[0].x, at.z - hill[0].z).length()
+	var r: float = (hill[1] * hill[1] + hill[2] * hill[2]) / (2.0 * hill[2])
+	return sqrt(r * r - d * d) - (r - hill[2]) if d < hill[1] else 0.0
+
+
 ## The leprechaun park (VERTIGO, through the arch behind the spawn): built and open, 18
 ## different knee-high leprechauns, every line resolves, talking (no = left alone, maybe =
 ## the park heats up), noticing + following, grabbing your legs, kicking one off, the catch
@@ -63,19 +70,18 @@ func _park_checks() -> void:
 		return
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	# The place is a scene (scenes/levels/vertigo/park.tscn, placed in VERTIGO): its pieces became the
-	# level's; the lawn, pond and hill the leprechauns know come from them; spots, benches,
+	# level's; the lawn and the pond the leprechauns know come from them; spots, benches,
 	# swings and the sign from its nodes; the bandstand's railings run between its posts (the
 	# old code stuck them out sideways: a ray past its edge hit them).
 	var g = park.grounds
 	var placed: bool = g.scene_file_path == "res://scenes/levels/vertigo/park.tscn" and g.get_parent() == park.level and g.find_children("*", "Piece", true, false).is_empty()
-	var shape: bool = g.area == Rect2(-36, 89, 72, 72) and g.middle == Vector3(0, 0, 125) and g.pond == Rect2(10, 132, 18, 16) and g.hill.is_equal_approx(Vector3(-19, 0, 146)) \
-		and is_equal_approx(g.hill_r, 11.0) and is_equal_approx(g.hill_h, 4.0) and is_equal_approx(g.ground_y(-19, 146), 4.0)
-	var copy = (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate()   # (a copy somewhere else, its hill made taller: they follow)
+	var shape: bool = g.area == Rect2(-36, 89, 72, 72) and g.middle == Vector3(0, 0, 125) and g.pond == Rect2(10, 132, 18, 16)
+	var copy = (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate()   # (a copy somewhere else: they follow)
+	var hill := [copy.get_node("Hill").position, copy.get_node("Hill").base_radius(), copy.get_node("Hill").height]   # (_hill_y)
 	copy.position = Vector3(100, 500, 0)
-	copy.get_node("Hill").height = 6.0
 	root.add_child(copy)
-	var follows: bool = copy.area.position.is_equal_approx(Vector2(64, 89)) and copy.pond.position.is_equal_approx(Vector2(110, 132)) and copy.hill.is_equal_approx(Vector3(81, 500, 146)) \
-		and is_equal_approx(copy.hill_h, 6.0) and is_equal_approx(copy.ground_y(81, 146), 506.0) and copy.gate_point(0).is_equal_approx(g.gate_point(0) + Vector3(100, 0, 0)) \
+	var follows: bool = copy.area.position.is_equal_approx(Vector2(64, 89)) and copy.pond.position.is_equal_approx(Vector2(110, 132)) \
+		and copy.gate_point(0).is_equal_approx(g.gate_point(0) + Vector3(100, 0, 0)) \
 		and copy.middle.is_equal_approx(Vector3(100, 0, 125))
 	copy.queue_free()
 	shape = shape and follows and g.area == Rect2(-36, 89, 72, 72)   # (and this one's own stay)
@@ -87,7 +93,7 @@ func _park_checks() -> void:
 	var bandstand := Vector3(19, 0.75, 106)
 	var rail_in: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(bandstand, bandstand + Vector3(0, 0, 6))).is_empty()
 	var rail_out: bool = space.intersect_ray(PhysicsRayQueryParameters3D.create(bandstand + Vector3(-7, 0, 5.2), bandstand + Vector3(7, 0, 5.2))).is_empty()
-	_check("park: the place is the placed scene (pieces taken in), the leprechauns' lawn, pond and hill come from it, 25 spots, 13 benches, 3 swings, the sign; the bandstand's railings run between its posts",
+	_check("park: the place is the placed scene (pieces taken in), the leprechauns' lawn and pond come from it, 25 spots, 13 benches, 3 swings, the sign; the bandstand's railings run between its posts",
 		placed and shape and parts_ok and rail_in and rail_out, [placed, shape, follows, acts, g.benches.size(), g.swings.size(), rail_in, rail_out])
 	player.invulnerable = true
 	Progress.npcs.erase("leprechauns")
@@ -376,7 +382,7 @@ func _park_checks() -> void:
 			leg = (leg + 1) % loop.size()
 		else:
 			at += to.normalized() * minf(4.5 / 60.0, to.length())
-		player.global_position = at + Vector3.UP * (park.grounds.ground_y(at.x, at.z) + 0.05)
+		player.global_position = at + Vector3.UP * (_hill_y(hill, at) + 0.05)
 		player.velocity = to.normalized() * 4.5
 		await physics_frame
 		if frame % 30 == 0:
@@ -554,7 +560,7 @@ func _park_checks() -> void:
 	var sunk := []
 	for s in spots:
 		var p: Vector3 = s.global_position
-		if p.y < park.grounds.ground_y(p.x, p.z) - 0.05:
+		if p.y < _hill_y(hill, p) - 0.05:
 			sunk.append([s.act, p])
 	# The walk home: all 18 let loose in the middle of the lawn find their own spot and get back to it
 	# (fishing, the jig on the gazebo floor, the swings, the bench naps, picnics, wandering).

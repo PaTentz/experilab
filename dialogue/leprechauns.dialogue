@@ -355,6 +355,8 @@ $> lep.say("maybe")
 
 # ------------------------------------------------------------------ barks: your bosses
 
+# Bosses you've beaten, by the name the game keeps for them. The first one with a line here is
+# the one they bring up; none of these beaten: a hello instead (b_enter).
 ~ b_boss
 if lep.beaten("BONK")
 	% Heard ye beat BONK. Ye can bonk ME next.

@@ -8,20 +8,16 @@ extends Node3D
 ## the leprechauns themselves (LeprechaunPark).
 ## Its pieces become VERTIGO's geometry like the city's (in the navmesh too).
 ##
-## This script: the park's shape for the leprechauns (inside? on the ground? out of the
-## pond?), read from the placed Ground/Lawn (its first hole is the pond) and the Hill, so
-## moving those, or the whole park, moves what the leprechauns know (the ground stays at
-## height 0); the swings, the benches and the sign's number, for LeprechaunPark; and the ducks
-## and pigeons.
+## This script: the park's shape for the leprechauns (inside? out of the pond?), read from the
+## placed Ground/Lawn (its first hole is the pond), so moving that, or the whole park, moves
+## what the leprechauns know (the ground stays at height 0); the swings, the benches and the
+## sign's number, for LeprechaunPark; and the ducks and pigeons.
 
 const POND_WATER_Y := -0.25
 
 var area: Rect2                        ## the lawn (x, z): inside its walls
 var middle: Vector3                    ## the middle of the lawn (the statue)
 var pond: Rect2
-var hill: Vector3                      ## the middle of its bottom
-var hill_r: float                      ## how wide its bottom is
-var hill_h: float
 
 var benches: Array = []                ## [{pos, yaw, f}] (seat middle on the ground, yaw, facing)
 var swings: Array = []                 ## [{pivot: Node3D, seat: Node3D, lep}]
@@ -36,7 +32,7 @@ func _ready() -> void:
 	read_shape()
 
 
-## The lawn, pond and hill from the placed pieces (before the level takes them in).
+## The lawn and the pond from the placed pieces (before the level takes them in).
 func read_shape() -> void:
 	var lawn := $Ground/Lawn as SlabPiece
 	var p := lawn.global_position
@@ -44,10 +40,6 @@ func read_shape() -> void:
 	middle = Vector3(p.x, 0, p.z)
 	var hole := lawn.holes[0]
 	pond = Rect2(p.x + hole.position.x, p.z + hole.position.y, hole.size.x, hole.size.y)
-	var ball := $Hill as BallPiece
-	hill = ball.global_position
-	hill_r = ball.base_radius()
-	hill_h = minf(ball.height, ball.radius * 2.0)
 
 
 ## Find its living parts (LeprechaunPark, once the level has taken the pieces in).
@@ -80,15 +72,6 @@ func _physics_process(delta: float) -> void:
 
 func inside(p: Vector3) -> bool:
 	return area.has_point(Vector2(p.x, p.z))
-
-
-## Ground height at a point (the hill bulges; everywhere else 0).
-func ground_y(x: float, z: float) -> float:
-	var d := Vector2(x - hill.x, z - hill.z).length()
-	if d >= hill_r:
-		return hill.y
-	var r := (hill_r * hill_r + hill_h * hill_h) / (2.0 * hill_h)
-	return hill.y + sqrt(r * r - d * d) - (r - hill_h)
 
 
 ## A point inside the park, on dry land (out of the pond: pushed to its nearest side).

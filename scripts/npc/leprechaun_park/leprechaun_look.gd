@@ -41,9 +41,14 @@ static var _meshes := {}
 
 
 func _ready() -> void:
-	if Engine.is_editor_hint():   # (only to see it: standing still)
-		build(get_parent().name)
+	if Engine.is_editor_hint():   # (only to see it: standing still; rename it and it changes)
 		set_process(false)
+		build(get_parent().name)
+		get_parent().renamed.connect(func() -> void:
+			for part: Node in get_children():
+				part.free()
+			extras.clear()
+			build(get_parent().name))
 
 
 ## Put it together: its name picks the parts.

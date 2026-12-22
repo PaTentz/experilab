@@ -557,9 +557,9 @@ func _set_tie(length: float) -> void:
 
 
 # ---------------------------------------------------------------- online (NetNpcs)
-# Nothing below runs when you play alone. The host's game runs him. A friend's PC shows a copy: the host's act, flinch, title, tie and
-# lines; hits and scares there go to the host; a talk there runs on the friend's PC with his
-# mind as the host has it, and goes back at the end.
+# Nothing below does anything when you play alone. The host's game runs him. A friend's PC shows
+# a copy: the host's act, flinch, title, tie and lines; hits and scares there go to the host; a
+# talk there runs on the friend's PC with his mind as the host has it, and goes back at the end.
 
 ## (friend) A frame as the host's copy: the look goes on, the thinking is the host's.
 ## True while he's a copy (the rest of his frame is skipped).
