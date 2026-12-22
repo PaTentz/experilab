@@ -34,7 +34,7 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_range(0.0, 25.0, 0.5) var enemy_first_deg := 8.0   ## how near your crosshair (degrees) an enemy has to be to win like that. More = you catch enemies from further off, but a wall next to an enemy is harder to hook; less = you have to aim closer to it
 @export_range(0.0, 20.0) var aim_assist_deg := 4.0   ## when your crosshair is just off something, the hook still finds it this many degrees away (0 = only exactly what you aim at). More = more forgiving, less = more exact
 @export var ledge_pick := true           ## the hook prefers ledge tops and enemies near your crosshair over plain wall or floor, and catches a ledge you aimed just past even if something far behind it was under the crosshair (off: whatever is nearest the crosshair)
-@export_range(0.0, 0.4) var press_buffer := 0.15   ## press the hook while nothing is in reach (or it's still cooling down) and it waits this many seconds, firing the moment something is (0 = a press with nothing in reach is a miss)
+@export_range(0.0, 0.4) var press_buffer := 0.15   ## press the hook while nothing is in reach and it waits this many seconds, firing the moment something is (0 = a press with nothing in reach is a miss). Pressed before it's ready (the last one still flying back, or cooling down), it always waits until it is
 @export_range(0.0, 1.2) var snag_distance := 0.6   ## a hook that missed still catches any edge or wall it flies within this many metres of (0 = a miss always comes back)
 
 ## How much the hook prefers ledge tops and enemies over plain wall near your crosshair. They count
@@ -341,7 +341,7 @@ func _look(pressing: bool) -> void:
 
 func _use_key(pressed: bool) -> void:
 	if pressed and Screens.game_has_mouse():   # (not while a page has the mouse: the Codex)
-		if state == IDLE:
+		if state == IDLE or state == RETRACTING:
 			press(_aim)
 		elif not hold_to_hang:
 			release(true)
@@ -354,32 +354,33 @@ func _use_key(pressed: bool) -> void:
 				_throw({})
 
 
-## The hook key went down. Something in reach: thrown at once. Nothing yet (or still cooling
-## down for a moment): the press waits press_buffer seconds and throws the moment it can, so a
-## press a hair early (flying toward an edge, coming off the last rope) still catches.
+## The hook key went down. Something in reach: thrown at once. Nothing yet: the press waits press_buffer seconds and throws
+## the moment there is, so a press a hair early (flying toward an edge) still catches. The last one still on its way back, or
+## cooling down: the press waits for that first.
 ## `aim` = what's in reach (GrappleAim.find).
 func press(aim: Dictionary = {}) -> bool:
-	if not enabled or state != IDLE or aiming.too_close:
+	if not enabled or state == FLYING or state == HOOKED or aiming.too_close:
 		return false
 	var can_throw := _ready_to_fire()
 	if can_throw and not aim.is_empty():
 		_throw(aim)
 		return true
-	if press_buffer > 0.0 and _cd <= press_buffer:
-		_buffer_t = press_buffer
-		return false
-	if can_throw:
+	if can_throw and press_buffer <= 0.0:
 		_throw({})
 		return true
+	_buffer_t = press_buffer
 	return false
 
 
-## A waiting press: throw at the first thing in reach, or (time up) throw the miss after all.
+## A waiting press: throw at the first thing in reach, or (time up) throw the miss after all. Its time only runs once the last
+## hook is back and cooled down.
 func _tick_buffer(delta: float) -> void:
 	if _buffer_t < 0.0:
 		return
-	if state != IDLE or not enabled:
+	if state == FLYING or state == HOOKED or not enabled:
 		_buffer_t = -1.0
+		return
+	if state == RETRACTING or _cd > 0.0:
 		return
 	if _ready_to_fire() and not _aim.is_empty():
 		_buffer_t = -1.0

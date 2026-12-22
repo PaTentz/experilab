@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/level.svg")
 class_name Run
 extends Node
 ## The game being played: a node of scenes/main.tscn that reads which mode is on (GameFlow.mode, a Modes id), builds its
@@ -114,9 +113,14 @@ func start_fight() -> void:
 		countdown_tick.emit(0)
 
 
-## This mode afresh; out of a fight you came to through a door, it is back to that door instead. (Backspace, the pause menu,
-## the console, and "leave" on the fight's own screens.)
+## This mode afresh: Backspace, the pause menu, the console. A fight you came to through a door is still that trip: its
+## "leave" takes you back out of the door.
 func restart() -> void:
+	GameFlow.restart()
+
+
+## "leave" on a fight's own screens: back to the door you came in by, or (you came by none) this mode afresh.
+func leave() -> void:
 	if trip:
 		back_to_hub()
 	else:
@@ -282,7 +286,7 @@ func _bind_fight(a: FightArena) -> void:
 	a.won_fight.connect(_on_fight_won)
 	a.lost_fight.connect(_on_fight_lost)
 	a.retried.connect(_on_fight_retried)
-	a.left.connect(restart)
+	a.left.connect(leave)
 
 
 ## Its fighters fight (true) or stand still (false: the 3-2-1).

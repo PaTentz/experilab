@@ -177,8 +177,7 @@ func _add_dust(at: Vector3, radius: float, look: RingLook) -> void:
 func break_floor(at: Vector3, radius: float, hot: Color, share: float, look: FloorBreakLook, pieces: SparkLook) -> FloorBreak:
 	if not look.enabled:
 		return null
-	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 1.5, Layers.SOLID)
-	var hit := _stage.get_world_3d().direct_space_state.intersect_ray(ray)
+	var hit := _floor_under(at)
 	if hit.is_empty() or (hit["normal"] as Vector3) == Vector3.ZERO:
 		return null
 	var up: Vector3 = hit["normal"]
@@ -195,6 +194,17 @@ func break_floor(at: Vector3, radius: float, hot: Color, share: float, look: Flo
 		_sparks.throw(pieces, spot + up * 0.05, up, FloorBreak.shades(FloorBreak.tone_at(hit["collider"], spot - up * 0.02)), 1.0,
 			roundi(pieces.count * share), sqrt(share), minf(floor_.reach, _floor_round(spot, floor_.reach)), share, FloorBreak.lump())
 	return floor_
+
+
+# The floor at `at`. Someone's head there (you landed on them): the floor they stand on, not their head; none when they're in the air.
+func _floor_under(at: Vector3) -> Dictionary:
+	var space := _stage.get_world_3d().direct_space_state
+	var from := at + Vector3.UP * 0.5
+	var low := at.y
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, at + Vector3.DOWN * 1.5, Layers.SOLID))
+	if not hit.is_empty() and (hit["collider"] is CharacterBody3D or hit["collider"] is RigidBody3D):
+		low = minf(low, (hit["collider"] as Node3D).global_position.y)   # (their feet)
+	return Combat.level_hit(space, from, Vector3(at.x, low - 1.5, at.z))
 
 
 # How far the floor goes on round `at`, in metres, `far` at most: where it's shortest of four ways (pieces start on it, not in the air).

@@ -411,7 +411,7 @@ func shockwave(at: Vector3, radius: float, color: Color, look: RingLook = null) 
 
 ## The floor breaks where something heavy lands at `at`: cracks `radius` metres out (times the look's size), glowing
 ## `hot`, and pieces of that floor jumping up out of it. `share` (0..1): how big this one is (FloorBreakLook.share). `pieces`:
-## how those fly (null: none). Nothing under you, or the look switched off: nothing.
+## how those fly (null: none). Landed on someone: the floor under them. Nothing under you, or the look switched off: nothing.
 func break_floor(at: Vector3, radius: float, hot: Color, share: float, look: FloorBreakLook, pieces: SparkLook = null) -> FloorBreak:
 	return blasts.break_floor(at, radius, hot, share, look, pieces)
 

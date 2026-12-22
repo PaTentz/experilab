@@ -561,6 +561,30 @@ func _dash_cooldown_checks(player) -> void:
 	lab.set_value("Dash", "dash_charges_max", null)
 
 
+## Landed on someone's head: the floor they stand on breaks, not their head. Someone in the air has none to break.
+func _slam_on_a_head_checks(player, home: Vector3, slam_from: Callable) -> void:
+	for tall: float in [2.0, 6.0]:
+		var them := CharacterBody3D.new()   # (its place is at its feet, as every enemy's)
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(2.0, tall, 2.0)
+		shape.shape = box
+		shape.position.y = tall * 0.5
+		them.add_child(shape)
+		root.add_child(them)
+		them.global_position = home
+		var stood: Array = await slam_from.call(tall + 4.0)
+		var on_head: float = player.global_position.y - home.y
+		var cracks_up: float = stood[0][0].global_position.y - home.y if not stood[0].is_empty() else INF
+		them.global_position = home + Vector3.UP * 8.0
+		var flying: Array = await slam_from.call(tall + 12.0)
+		var up_there: float = player.global_position.y - home.y
+		them.free()
+		_check("slam: onto the head of something %d m tall, the ground under it breaks, not its head; in the air there is none to break" % int(tall),
+			absf(on_head - tall) < 0.3 and stood[0].size() == 1 and absf(cracks_up) < 0.15 and stood[1].size() == 1 and up_there > tall + 7.5 and flying[0].is_empty(),
+			[on_head, cracks_up, stood[1].size(), up_there, flying[0].size()])
+
+
 ## The floor breaks under a slam: bigger from higher up, in the floor's own colour, gone after a while; its switches.
 func _slam_floor_checks(player) -> void:
 	var fx = root.get_node("Fx")
@@ -624,6 +648,7 @@ func _slam_floor_checks(player) -> void:
 	var off: Array = await slam_from.call(3.0)
 	lab.set_value("Slam floor", "enabled", null)
 	_check("slam: Floor Cracks off = the floor stays whole", off[0].is_empty() and off[1].is_empty() and fx.slam_floor.enabled)
+	await _slam_on_a_head_checks(player, home, slam_from)
 	var green := StandardMaterial3D.new()
 	green.albedo_color = Color(0.1, 0.8, 0.2)
 	var body := StaticBody3D.new()
@@ -2467,6 +2492,38 @@ func _hook_aim_checks(player) -> void:
 	g.release()
 	g.state = g.IDLE
 	g._cd = 0.0
+	# Pressed while the last one still flies back, with its whole cooldown to go: thrown once it is back and ready, with nobody
+	# pressing again. Nothing in reach then: a miss, once Early Press Time is up.
+	var again := []
+	for early: float in [g.press_buffer, 0.0]:
+		for at_sky: bool in [false, true]:
+			var early_was: float = g.press_buffer
+			g.press_buffer = early
+			_aim_at(player, Vector3(500, 4.0, -10))
+			await _frames(2)
+			g._throw(g.aiming.find())
+			await _until(func() -> bool: return g.state == g.HOOKED, 60)
+			g.release(true)
+			g._head = Vector3(500, 4.0, -40)   # (a long way back)
+			await physics_frame
+			var back_coming: bool = g.state == g.RETRACTING and g._cd > early
+			if at_sky:
+				_aim_at(player, Vector3(500, 40, -2))
+			shots0 = g.shots
+			g._use_key(true)
+			var early_throw := false
+			var wait := 0
+			while g.shots == shots0 and wait < 120:
+				early_throw = early_throw or g.state == g.FLYING
+				await physics_frame
+				wait += 1
+			again.append([back_coming, not early_throw and g.shots == shots0 + 1, g._missed == at_sky, absf(wait / 60.0 - g.cooldown - (early if at_sky else 0.0)) < 0.06, wait])
+			g.press_buffer = early_was
+			g.stop()
+			g._cd = 0.0
+			_put(player, Vector3(500, 0.05, 0))
+			await _frames(3)
+	_check("hook press buffer: pressed while the last hook still flies back = thrown as soon as it's back and ready, whatever Early Press Time is", again.all(func(r: Array) -> bool: return not r.has(false)), again)
 	# Nothing ever comes into reach: once the wait is up it's a miss (thrown, counted).
 	_aim_at(player, Vector3(500, 40, -2))
 	await _frames(2)

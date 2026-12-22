@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/arena.svg")
 class_name FightArena
 extends Node3D
 ## A fight's arena (docs/boss_kit.md, "Arenas"), designed with its fighter: the root of an arena
@@ -609,7 +608,7 @@ func retry() -> FightArena:
 func leave() -> void:
 	practice_phase = 1   # (leaving ends practice: the next arena starts from the beginning)
 	_unfreeze()
-	if run_owned:   # (a run's fight: back to the hub, or the mode afresh: Run.restart)
+	if run_owned:   # (a run's fight: back to the hub, or the mode afresh: Run.leave)
 		left.emit()
 		return
 	var p := _player

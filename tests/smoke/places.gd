@@ -145,6 +145,25 @@ func _blade_door_checks() -> void:
 			await process_frame
 		seen.append(not (me.sword.view.pivot.transform if win else me.gun.view.transform).is_equal_approx(shown_at))
 		me.controls_locked = false
+		if win:   # Backspace in the middle of it: this fight from its start, not VERTIGO; and still the same trip, so "leave" goes home
+			var old_run: int = run.get_instance_id()
+			await _countdown_over()
+			var key := InputEventKey.new()
+			key.physical_keycode = KEY_BACKSPACE
+			key.pressed = true
+			root.push_input(key)
+			await _until(func() -> bool:
+				var r = get_first_node_in_group("run")
+				var a = get_first_node_in_group("fight_arenas")
+				return r != null and r.get_instance_id() != old_run and a != null and not a.all_fighters().is_empty(), 1500)
+			await _frames(10)
+			run = get_first_node_in_group("run")
+			ar = get_first_node_in_group("fight_arenas")
+			me = get_first_node_in_group("player")
+			me.invulnerable = true
+			_check("vertigo: Backspace in THE BLADE's fight starts that fight again, still on the trip by its door",
+				run.get_instance_id() != old_run and run.mode == 29 and run.trip and ar != null and ar.has_boss() and not ar.won and me.arsenal.weapon == bring,
+				[run.mode, run.trip, ar, me.arsenal.weapon])
 		_check("vertigo: before THE BLADE's fight starts you see %s in your hands, and it moves with your view" % W.title_of(bring), not seen.has(false), seen)
 		await _countdown_over()
 		var held_in: int = me.arsenal.weapon

@@ -1769,7 +1769,7 @@ func _kit_mode_checks() -> void:
 	b.left.connect(func() -> void: asked[0] = true)
 	var trip_was: bool = run.trip
 	run.trip = false
-	b.left.disconnect(run.restart)   # (the run would reload the scene: here just see it asks)
+	b.left.disconnect(run.leave)   # (the run would reload the scene: here just see it asks)
 	var pos: Vector3 = player.global_position
 	b.leave()
 	await _frames(2)
