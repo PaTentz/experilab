@@ -1,9 +1,9 @@
 class_name WeaponStats
 extends Resource
-## All numbers that define how a gun behaves. One .tres per weapon (and later,
-## per weapon part that modifies these).
+## All the numbers of a gun: how it shoots, aims, kicks and reloads. One file per gun
+## (resources/weapons), its section in the Lab; the Arsenal gives you your own copy, the Gun reads it.
 
-signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your hands if you held it)
+signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from your hands if you held it)
 
 @export_group("Loadout")
 ## This weapon exists in the game. Off: it's gone. No number key (the ones after it move up), not on the wheel or
@@ -50,15 +50,6 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var recoil_late_climb_scale := 0.35   ## how much the view still climbs after that (0.35 = 35% of the early kick)
 @export var recoil_wiggle := 0.006      ## how much the aim drifts sideways later in a long burst
 @export var pattern_reset_time := 0.25  ## stop firing for this many seconds and the recoil starts fresh
-
-## Only guns with a scope aim (the Gun's knob of the same name sets it: Lab > Weapons > "All guns: recoil and shot feel").
-static var aim_needs_scope := true
-
-
-## Right mouse aims this gun: its own switch is on, and it has a scope (unless every gun may aim).
-func can_aim() -> bool:
-	return ads_enabled and (ads_scope or not aim_needs_scope)
-
 
 @export_group("Aim (ADS)")
 @export var ads_enabled := true         ## hold right mouse to aim down sights (off: hip-fire only)
@@ -194,9 +185,27 @@ func can_aim() -> bool:
 @export var air_kick := 0.0             ## shooting in the air or on the grapple rope pushes you backward this hard (m/s); never upward (that's the blast jump)
 
 
-## The settings that only do something with a switch set: the Lab shows each only then.
+## Only guns with a scope aim (the Gun's knob of the same name sets it: Lab > Weapons > "All guns: recoil and shot feel").
+static var aim_needs_scope := true
+
+
+## Right mouse aims this gun: its own switch is on, and it has a scope (unless every gun may aim).
+func can_aim() -> bool:
+	return ads_enabled and (ads_scope or not aim_needs_scope)
+
+
+## The settings that only do something with a switch set: the Lab shows each only then. (Only switches in this
+## gun's own section: the Lab looks no further, so Aim Needs Scope and Endless Ammo hide nothing here.)
 func lab_needs() -> Dictionary:
 	var out := {}
+	for p: String in ["ads_time", "ads_zoom", "ads_spread_mult", "ads_recoil_mult", "ads_move_mult", "ads_sens_mult",
+			"ads_keeps_run", "ads_keeps_air", "ads_scope", "kick_aiming"]:
+		out[p] = {ads_enabled = [true]}
+	for p: String in ["magazine_size", "reload_time", "auto_reload", "active_reload_enabled"]:
+		out[p] = {magazine_enabled = [true]}
+	for p: String in ["perfect_start", "perfect_width", "jam_slowdown", "perfect_damage_mult", "perfect_buff_time"]:
+		out[p] = {magazine_enabled = [true], active_reload_enabled = [true]}
+	out["bolt_unscopes"] = {bolt_action = [true], ads_enabled = [true]}
 	return out
 
 
