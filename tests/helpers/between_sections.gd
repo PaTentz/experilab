@@ -5,6 +5,7 @@ extends "res://tests/helpers/suite.gd"
 var _invulnerable := false   # how the player, the weapon in hand and the mode were as the tests started
 var _weapon := 0
 var _mode := 0
+var _ticks := 60
 
 
 ## The game as it is now is what every section starts from. (You start with the sword; the tests with the hand cannon.)
@@ -13,12 +14,14 @@ func remember(player) -> void:
 	_test_gun(player)
 	_weapon = player.arsenal.weapon
 	_mode = root.get_node("Lab").effective_play_mode()
+	_ticks = Engine.physics_ticks_per_second
 
 
-## Out of hit-stop, the start mode on; the player there is now back at its spawn, whole, its start weapon in hand, the
-## style meter empty; nothing of a section left in the root; shots, what they left and rip shards gone.
+## The game running at its own speed, no menu over it, the start mode on; the player there is now back at its spawn, whole,
+## its start weapon in hand, the style meter empty; nothing of a section left in the root; shots, what they left and rip
+## shards gone.
 func reset() -> void:
-	await _hitstop_over()
+	_running_again()
 	if root.get_node("Lab").effective_play_mode() != _mode:   # (a section left another mode on)
 		await _mode_back()
 	_knobs_to_defaults()
@@ -51,6 +54,19 @@ func reset() -> void:
 		if p == null or not p.is_inside_tree() or p.is_on_floor():
 			break
 		await physics_frame
+
+
+## A section that an error stopped half way may leave the game paused, slowed down or under a menu.
+func _running_again() -> void:
+	for menu: String in ["Codex", "Pause"]:
+		root.get_node(menu).set_open(false)
+	if root.get_node("Lab").is_open:
+		root.get_node("Lab").close()
+	paused = false
+	Engine.physics_ticks_per_second = _ticks
+	var speed = root.get_node("Fx").speed
+	speed.key_slow = false
+	speed.clear()
 
 
 ## Every Lab knob back to what its script has (a section that changed one, through the Lab or

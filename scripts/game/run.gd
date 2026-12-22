@@ -69,6 +69,8 @@ func _ready() -> void:
 
 
 func _setup() -> void:
+	if not is_inside_tree():   # (the place couldn't be built: _build_place has gone back to the menu already)
+		return
 	player = Players.local()
 	if player != null:
 		player.died.connect(_on_player_died)

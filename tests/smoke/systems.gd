@@ -1614,9 +1614,9 @@ func _modes_checks(main) -> void:
 	var went := []
 	for wrong: String in ["res://x.tscn", "res://scenes/ui/hud.tscn"]:
 		broken.scene = wrong
-		Engine.print_error_messages = false   # (it says so: that isn't this run's error)
+		_expect_errors([wrong])
 		await _switch_mode(14, 40)
-		Engine.print_error_messages = true
+		_expect_no_errors()
 		var p = get_first_node_in_group("player")
 		went.append([_flow().mode, current_scene.get_node_or_null("Vertigo") != null, p != null and p.is_on_floor(), get_nodes_in_group("fight_arenas").size()])
 	broken.scene = its_scene
@@ -1727,10 +1727,10 @@ func _left_alone_checks(alone, pick: int) -> void:
 	_check("play alone: the PLAY list shows the scene you are in, and the mode saved before can be picked in it", shown == 15 and pick != 15 and after[0], [shown, pick, run.mode])
 	var broken = hasp.duplicate()
 	broken.scene = "res://x.tscn"
-	Engine.print_error_messages = false   # (it says so: that isn't this run's error)
+	_expect_errors(["res://x.tscn"])
 	alone.start(tree, broken)
 	await _frames(40)
-	Engine.print_error_messages = true
+	_expect_no_errors()
 	_check("play alone: a scene that can't be built takes you to the menu, the saved pick stays", current_scene.is_in_group("main_menu") and lab.effective_play_mode() == pick and not SF.trying,
 		[current_scene.name, lab.effective_play_mode(), pick])
 	tree.change_scene_to_file("res://scenes/main.tscn")
@@ -2409,6 +2409,10 @@ func _dead_code_checks(scripts: PackedStringArray) -> void:
 				var text := FileAccess.get_file_as_string(path)
 				for m: RegExMatch in word_rx.search_all(_without_comments(text) if ending == ".gd" else text):
 					words[m.get_string()] = words.get(m.get_string(), 0) + 1
+	for named: String in FOR_TESTS:   # (standing in that list isn't being used by a test)
+		in_tests[named] -= 1
+		if in_tests[named] == 0:
+			in_tests.erase(named)
 	var defs := []   # [file, name]
 	var defined := {}
 	var def_rx := RegEx.create_from_string("(?m)^(?:static )?(?:func|const) ([A-Za-z_][A-Za-z0-9_]*)\\b")
@@ -2536,9 +2540,9 @@ func _settings_file_checks() -> void:
 	var cut := FileAccess.open(p, FileAccess.WRITE)
 	cut.store_string("[kept]\n\nsmoke=7\n\n[loadout]\n\nwheel=[1, 2")
 	cut.close()
-	Engine.print_error_messages = false   # (Godot's own line about it isn't this run's error)
+	_expect_errors(["ConfigFile parse error at user://_smoke_settings.cfg"])
 	S.keep("smoke_2", 8)
-	Engine.print_error_messages = true
+	_expect_no_errors()
 	cfg = ConfigFile.new()
 	cfg.load(p)
 	var whole := Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool: return n.begins_with("_smoke_settings.cfg.broken-"))

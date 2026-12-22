@@ -1,7 +1,7 @@
 extends Logger
 ## Hears every error Godot, the game or a test says while a section runs (OS.add_logger), so the runner can fail that
 ## section: a script error stops the function it is in, and the checks after it would be missing without a word.
-## Warnings aren't errors. A test that makes an error on purpose says so: _expect_errors() in tests/helpers/suite.gd.
+## Warnings aren't errors. A test that makes an error on purpose says which: _expect_errors() in tests/helpers/suite.gd.
 
 ## Harmless, and not ours to mend: only exactly these are let through, and each says why.
 const HARMLESS := {
@@ -12,7 +12,7 @@ const KINDS := ["ERROR", "WARNING", "SCRIPT ERROR", "SHADER ERROR"]   # (Logger.
 
 var _mutex := Mutex.new()   # (errors come from any thread)
 var _said := {}             # what was said, once each -> how many times
-var _expecting := 0
+var _expected := {}         # pieces of the errors a test makes on purpose just now -> did one come?
 
 
 func _log_error(function: String, file: String, line: int, code: String, rationale: String, _notify: bool, type: int, backtraces: Array[ScriptBacktrace]) -> void:
@@ -26,16 +26,35 @@ func _log_error(function: String, file: String, line: int, code: String, rationa
 			break
 	var text := "%s: %s   (%s)" % [KINDS[type], what, where]
 	_mutex.lock()
-	if _expecting == 0:
+	var on_purpose := false
+	for part: String in _expected:
+		if text.contains(part):
+			_expected[part] = true
+			on_purpose = true
+	if not on_purpose:
 		_said[text] = _said.get(text, 0) + 1
 	_mutex.unlock()
 
 
-## While `on`, errors are what a test wants to see and aren't kept.
-func expect(on: bool) -> void:
+## From now on an error with one of `parts` in its line is made on purpose and isn't kept. No parts: every error counts again.
+## Returns the parts asked for before this that no error had: what was to go wrong didn't.
+func expect(parts: PackedStringArray) -> PackedStringArray:
 	_mutex.lock()
-	_expecting += 1 if on else -1
+	var never := PackedStringArray(_expected.keys().filter(func(part: String) -> bool: return not _expected[part]))
+	_expected = {}
+	for part in parts:
+		_expected[part] = false
 	_mutex.unlock()
+	return never
+
+
+## Was hearing errors switched off, by expect() or with Godot's own switch (off, Godot tells nobody about an error, this
+## catcher neither)? It's on again after this.
+func was_off() -> bool:
+	var off := not _expected.is_empty() or not Engine.print_error_messages
+	expect([])
+	Engine.print_error_messages = true
+	return off
 
 
 ## The errors since the last time, one line each, and forgets them.

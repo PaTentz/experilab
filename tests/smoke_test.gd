@@ -103,6 +103,7 @@ func _start_the_game() -> void:
 	check("you start holding the sword (the roster's Start Weapon), in your hand and ready", held == &"sword" and player.sword.in_hand() and not player.arsenal.swapping, held)
 	_between.remember(player)
 	_end()
+	print("AT    the game is up")   # (run_smoke.sh: from here on it says something more often)
 
 
 func _run(name: String) -> void:
@@ -132,6 +133,8 @@ func _begin(name: String) -> void:
 # An error in it fails it: a script error stops the function it is in, and what that hadn't checked yet nobody else will.
 func _end() -> void:
 	_check_errors("%s: no errors while it ran" % _now)
+	if errors.was_off():
+		check("%s: every error counts again as it ends (it stopped before its _expect_no_errors(), or left Engine.print_error_messages off)" % _now, false)
 	times[_now] = Time.get_ticks_msec() - _began
 	if _fails > _failed_before and _suites.sections.get(_now) != null:
 		print("      in the section %s (%s): %s" % [_now, _suites.file_of[_now], _suites.sections[_now].about])

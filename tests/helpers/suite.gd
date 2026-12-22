@@ -104,12 +104,19 @@ func _files_in(dir: String, ending: String, at_least: int) -> PackedStringArray:
 	return out
 
 
-## A check that makes the game say an error on purpose: between (true) and (false) errors don't fail the section.
-func _expect_errors(on: bool) -> void:
-	_runner.errors.expect(on)
+## A check that makes the game say an error on purpose names it first: `parts` are pieces of the errors' lines, as a FAIL
+## shows them. Any other error still fails the section. So does a part that no error had, and forgetting _expect_no_errors().
+func _expect_errors(parts: PackedStringArray) -> void:
+	_runner.errors.expect(parts)
 
 
-## Counts the errors and warnings while it's added (OS.add_logger).
+func _expect_no_errors() -> void:
+	var never: PackedStringArray = _runner.errors.expect([])
+	if not never.is_empty():
+		_check("the errors this makes on purpose really came", false, never)
+
+
+## Counts the errors and warnings while it's added (OS.add_logger). (The errors still fail the section, unless it expects them.)
 class _ErrorCount extends Logger:
 	var n := 0
 	func _log_error(_f: String, _file: String, _line: int, _code: String, _why: String, _notify: bool, _type: int, _bt: Array) -> void:
