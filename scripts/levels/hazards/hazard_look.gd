@@ -27,8 +27,9 @@ enum Motion {
 @export var scene: PackedScene
 ## Where it touches you, its warning zone and its shootable body.
 @export var shape := Shape.BOX
-## (CYLINDER) Its body's radius and height.
+## (CYLINDER) Its body's radius, metres.
 @export var body_radius := 0.45
+## (CYLINDER) Its body's height, metres.
 @export var body_height := 1.2
 ## You can stand on it and it blocks you (a barrel, a block). Else only shots stop on it.
 @export var solid := false

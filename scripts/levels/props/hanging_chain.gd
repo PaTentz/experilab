@@ -3,7 +3,7 @@ class_name HangingChain
 extends MultiMeshInstance3D
 ## A chain going straight up from here: how long is all you set.
 
-@export_range(1.0, 80.0, 1.0, "or_greater") var length := 8.0:
+@export_range(1.0, 80.0, 1.0, "or_greater") var length := 8.0:   ## how long it is, metres
 	set(v):
 		length = v
 		_hang()

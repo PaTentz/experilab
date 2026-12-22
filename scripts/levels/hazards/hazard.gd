@@ -155,6 +155,13 @@ var _rise := 0.0           ## spikes: 0 down .. 1 up
 var _spin_speed := 0.0
 var _helpers: MeshInstance3D
 var _shadow_r := 1.0       ## the drop shadow's radius at full size
+var _ends_now: Array = []  ## the beam's ends this tick
+
+# Who's around, shared by every hazard: worked out once per physics tick (_build_targets), not once per
+# hazard. Keyed on the drawn frame too: freed things go at a frame's end, and a frame can pass with no tick.
+static var _built_on := Vector2i(-1, -1)
+static var _players_now: Array = []
+static var _all_now: Array = []   ## players, then enemies
 
 
 # The Inspector shows only what its harm and its trigger use.
@@ -421,9 +428,6 @@ func _on_tick(delta: float) -> void:
 			_hurt(tg[0], at, damage, _push_dir(at))
 
 
-var _ends_now: Array = []   # (the beam's ends this tick)
-
-
 ## Can it hurt right now? (Spikes only once they're up.)
 func _harmful() -> bool:
 	if state != State.ON:
@@ -443,13 +447,6 @@ func _targets() -> Array:
 	if spare != null:   # (rare: one player it leaves alone)
 		out = out.filter(func(tg: Array) -> bool: return tg[0] != spare)
 	return out
-
-
-# Who's around, worked out once per physics tick for every hazard (not once per hazard). Keyed on
-# the drawn frame too: freed things go at a frame's end, and a frame can pass with no tick.
-static var _built_on := Vector2i(-1, -1)
-static var _players_now: Array = []
-static var _all_now: Array = []   ## players, then enemies
 
 
 static func _build_targets(tree: SceneTree) -> void:

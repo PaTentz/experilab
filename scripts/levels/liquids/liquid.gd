@@ -62,6 +62,8 @@ var hurts_dealt := 0
 var splashes_made := 0
 var _cd := {}          # instance id -> seconds until it can hurt that one again
 var _inside := {}      # enemy instance id -> true while in it (for their splashes)
+var _inv := Transform3D.IDENTITY   # its flat turn and place, inverted (_flat_inv)...
+var _inv_frame := -1               # ...and the physics tick that was worked out on
 
 
 func _enter_tree() -> void:
@@ -196,10 +198,6 @@ func _flat_inv() -> Transform3D:
 		_inv = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin).affine_inverse()
 		_inv_frame = f if is_inside_tree() and not Engine.is_editor_hint() else -1
 	return _inv
-
-
-var _inv := Transform3D.IDENTITY
-var _inv_frame := -1
 
 
 ## Its surface height in the world.

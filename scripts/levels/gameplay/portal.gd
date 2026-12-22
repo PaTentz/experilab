@@ -11,6 +11,9 @@ extends Area3D
 
 signal entered_door(target_mode: int)
 
+const MODES := "res://resources/modes/"
+const LOOK := preload("res://scenes/level_kit/looks/door.tscn")   ## its look (frame, pane, light, sign, pips, beam)
+
 @export_group("Placed")
 ## A boss door: that fight's key ("blade", "beast": the files in resources/modes). Its target, colour, sign, gate, sky window,
 ## beam and "beaten" look all come from the mode's ModeInfo (the exports below are then set
@@ -76,9 +79,6 @@ var _armed := 0.6                   ## no entering in the first moments (you may
 var _nope_t := 0.0
 var _used := false
 var _shown: Node3D                  ## (editor) the door as it'll look; not saved
-
-const MODES := "res://resources/modes/"
-const LOOK := preload("res://scenes/level_kit/looks/door.tscn")   ## its look (frame, pane, light, sign, pips, beam)
 
 
 func _get_configuration_warnings() -> PackedStringArray:

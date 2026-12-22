@@ -1664,7 +1664,7 @@ func _perf_checks() -> void:
 			break
 	fades.force_fades = false
 	fades.swapped.disconnect(on_swap)
-	var bake: float = lvl.nav_bake_ms if lvl != null and lvl.nav_ready else 99999.0
+	var bake: float = lvl.nav.bake_ms if lvl != null and lvl.nav_ready else 99999.0
 	var hub_path: String = Modes.get_mode(7).arena()[1]
 	var kept: bool = RunS._kept.get(hub_path) != null   # (back out of a fight door: not read again)
 	var again := Time.get_ticks_usec()

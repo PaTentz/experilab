@@ -20,7 +20,7 @@ extends HubLevel
 ## By the spawn: the Consultant in his booth, the arcade across the street from him, and behind
 ## you, through the arch in the south wall, the leprechaun park.
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up
-## every climb. Heights follow the player: jump + grab 3.2 m, double jump + grab 4.5 m.
+## every climb.
 ##
 ## Everything is placed in the scene. This script adds what can't be: the leprechauns
 ## (LeprechaunPark), the city's skin (CityLook), the model city (built from the placed pieces, so

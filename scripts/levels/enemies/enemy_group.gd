@@ -12,6 +12,8 @@ signal cleared                    ## the last of them died
 
 enum Trigger { START, NEAR, CALLED }
 
+const LOOK_EVERY := 0.25   ## how often it checks its trigger (seconds)
+
 ## Who comes: one entry per kind of enemy (its scene, its data, how many). A mixed pack = a few
 ## entries (two walkers and a sniper). Empty = nothing comes.
 @export var pack: Array[PackEntry] = []:
@@ -61,8 +63,6 @@ var _look := 0.0
 var _coming: Array = []            # [scene, data] still to bring in (per_tick a tick)
 var _count := 0
 var _spots: Array[Node3D] = []
-
-const LOOK_EVERY := 0.25   ## how often it checks its trigger (seconds)
 
 
 func _get_configuration_warnings() -> PackedStringArray:

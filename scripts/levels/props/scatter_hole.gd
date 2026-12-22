@@ -4,10 +4,12 @@ extends Node3D
 ## Keeps part of a Scatter clear (put it under the Scatter): a circle (radius) or, with radius
 ## 0, a rectangle (size, x and z, turned with the node). Shown in the editor as a pale red patch.
 
+## The clear circle's radius. 0 = a rectangle instead (size).
 @export_custom(PROPERTY_HINT_RANGE, "0,200,0.5,or_greater,suffix:m") var radius := 2.0:
 	set(v):
 		radius = v
 		_changed()
+## The clear rectangle (x, z), when radius is 0.
 @export_custom(PROPERTY_HINT_NONE, "suffix:m") var size := Vector2(4, 4):
 	set(v):
 		size = v
