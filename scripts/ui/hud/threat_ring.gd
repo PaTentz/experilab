@@ -81,6 +81,7 @@ const GLOW_STEPS := 5
 const SHOT_WIDE := 44.0     ## a shot's, degrees
 const SHOT_THICK := 6.0
 const MOST_SHOTS := 6
+const SHOT_MISSES := 2.0    ## one that goes past you by more than this (metres) gets no mark
 const MOST_CRACKS := 6
 const SAME_HIT := deg_to_rad(20.0)   ## hit again from within this of a crack: that crack, not a second one
 const HIT_FLASH := 0.25     ## with one mark, the yellow is only a flash (seconds)
@@ -187,44 +188,71 @@ func _showing() -> bool:
 
 # What there is that you don't see, now.
 func _look_round() -> void:
-	var cam: Camera3D = player.camera
 	var me := player.global_position + Vector3.UP * 0.9
-	var boss := Fighters.boss_in_focus(player, get_tree().get_first_node_in_group("fight_arenas") as FightArena) if boss_mark else null
-	var bosses: Array[Fighter] = []
-	if boss != null:
-		bosses.append(boss)
-		if boss.pair != null:   # (two that are one boss: a mark for each)
-			bosses = boss.pair.both
+	var bosses := _bosses()
 	for i in bosses.size():
-		boss = bosses[i]
-		if not boss.visible or boss.health.is_dead or not _unseen(cam, spot(boss)):
-			continue
-		var to := spot(boss) - me
-		var far := clampf(inverse_lerp(boss_near, maxf(boss_far, boss_near + 0.1), to.length()), 0.0, 1.0)
-		var attacks := warnings and _attacking(boss, me)
-		var m := _mark("boss" if i == 0 else "boss 2", Kind.BOSS, to, lerpf(boss_widest, boss_narrowest, sqrt(far)), lerpf(thickness, thickness * 0.45, far) + (2.0 if attacks else 0.0), 0.0)
-		m.col = AttackColors.of(boss.move_flags()) if attacks else AttackColors.LOOK.open if boss.shows_open() else AttackColors.LOOK.boss
-		m.attack = attacks
-		m.danger = attacks and AttackColors.is_only_dodge(boss.move_flags())
+		_mark_boss(bosses[i], "boss" if i == 0 else "boss 2", me)
 	if not warnings:
 		return
+	_mark_attackers(bosses, me)
+	_mark_burning_lines()
+	if shot_marks:
+		_mark_shots(me)
+
+
+# The boss your fight is about; two that are one boss: both, a mark for each.
+func _bosses() -> Array[Fighter]:
+	var out: Array[Fighter] = []
+	var boss := Fighters.boss_in_focus(player, get_tree().get_first_node_in_group("fight_arenas") as FightArena) if boss_mark else null
+	if boss == null:
+		return out
+	if boss.pair != null:
+		return boss.pair.both
+	out.append(boss)
+	return out
+
+
+func _mark_boss(boss: Fighter, key: String, me: Vector3) -> void:
+	if not boss.visible or boss.health.is_dead or not _unseen(spot(boss)):
+		return
+	var to := spot(boss) - me
+	var far := clampf(inverse_lerp(boss_near, maxf(boss_far, boss_near + 0.1), to.length()), 0.0, 1.0)
+	var attacks := warnings and _attacking(boss, me)
+	var m := _mark(key, Kind.BOSS, to, lerpf(boss_widest, boss_narrowest, sqrt(far)), lerpf(thickness, thickness * 0.45, far) + (2.0 if attacks else 0.0))
+	m.col = AttackColors.of(boss.move_flags()) if attacks else AttackColors.LOOK.open if boss.shows_open() else AttackColors.LOOK.boss
+	m.attack = attacks
+	m.danger = attacks and AttackColors.is_only_dodge(boss.move_flags())
+
+
+# The nearest others that are attacking you.
+func _mark_attackers(bosses: Array[Fighter], me: Vector3) -> void:
 	var near: Array[Fighter] = []
 	for f: Fighter in Fighters.all():
-		if not bosses.has(f) and _attacking(f, me) and _unseen(cam, spot(f)):
+		if not bosses.has(f) and _attacking(f, me) and _unseen(spot(f)):
 			near.append(f)
 	near.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.global_position.distance_squared_to(me) < y.global_position.distance_squared_to(me))
 	for f in near.slice(0, most_warnings):
-		var m := _mark(f.get_instance_id(), Kind.ATTACK, spot(f) - me, warn_wide, thickness * 0.8, 0.0)
-		m.col = AttackColors.of(f.move_flags())
-		m.danger = AttackColors.is_only_dodge(f.move_flags())
-	for s: CutSlit in get_tree().get_nodes_in_group("cut_slits"):   # (a burning line you stand on, or next to: red, until you're off it)
-		var on_it := s.reaches(player.global_position, ShotOnYou.tall(player)) if s.state == CutSlit.Is.BURNING else Vector3.INF
-		if on_it != Vector3.INF and _unseen(cam, on_it):
-			var m := _mark(s.get_instance_id(), Kind.ATTACK, on_it - player.global_position, warn_wide, thickness * 0.8, 0.0)
-			m.col = AttackColors.of(s.def.flags)
-			m.danger = AttackColors.is_only_dodge(s.def.flags)
-	if not shot_marks:
-		return
+		_mark_attack(f.get_instance_id(), spot(f) - me, f.move_flags())
+
+
+# A burning line you stand on, or next to: until you're off it.
+func _mark_burning_lines() -> void:
+	for s: CutSlit in get_tree().get_nodes_in_group("cut_slits"):
+		if s.state != CutSlit.Is.BURNING:
+			continue
+		var at := s.reaches(player.global_position, ShotOnYou.tall(player))
+		if at != Vector3.INF and _unseen(at):
+			_mark_attack(s.get_instance_id(), at - player.global_position, s.def.flags)
+
+
+func _mark_attack(key: int, to: Vector3, flags: int) -> void:
+	var m := _mark(key, Kind.ATTACK, to, warn_wide, thickness * 0.8)
+	m.col = AttackColors.of(flags)
+	m.danger = AttackColors.is_only_dodge(flags)
+
+
+# Shots and flying cuts on their way to you.
+func _mark_shots(me: Vector3) -> void:
 	var n := 0
 	for p in Projectile.hostile(get_tree()):
 		if n >= MOST_SHOTS:
@@ -232,9 +260,9 @@ func _look_round() -> void:
 		var at := p.nearest(me)   # (a long one, a flying cut: the part that's nearest to you)
 		var to_me := me - at
 		var closing := p.velocity.dot(to_me.normalized())
-		if closing <= 0.5 or to_me.length() / closing > shot_time or not _unseen(cam, at):
+		if closing <= 0.5 or to_me.length() / closing > shot_time or not _unseen(at):
 			continue
-		if (to_me - p.velocity.normalized() * to_me.dot(p.velocity.normalized())).length() > 2.0:   # (it goes past you)
+		if (to_me - p.velocity.normalized() * to_me.dot(p.velocity.normalized())).length() > SHOT_MISSES:
 			continue
 		var m := _mark(p.get_instance_id(), Kind.SHOT, -to_me, SHOT_WIDE, SHOT_THICK, thickness * 0.5 + 9.0)
 		m.danger = not p.parryable()
@@ -248,12 +276,12 @@ func _attacking(f: Fighter, me: Vector3) -> bool:
 		and f.global_position.distance_to(me) <= f.move.max_range + warn_margin
 
 
-func _unseen(cam: Camera3D, at: Vector3) -> bool:
-	return not UiStyle.in_view(cam, at, size, 24.0)
+func _unseen(at: Vector3) -> bool:
+	return not UiStyle.in_view(player.camera, at, size, 24.0)
 
 
 # The mark for `key`, there and wanted: `to` = from you to it.
-func _mark(key: Variant, kind: Kind, to: Vector3, wide: float, thick: float, out: float) -> Mark:
+func _mark(key: Variant, kind: Kind, to: Vector3, wide: float, thick: float, out := 0.0) -> Mark:
 	var m: Mark = marks.get(key)
 	if m == null:
 		m = Mark.new()

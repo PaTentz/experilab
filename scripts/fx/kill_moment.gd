@@ -40,7 +40,7 @@ func active() -> bool:
 	return enabled and _now() - _start < hold_time
 
 
-## 0..1: how much the HUD and the end screen show now, they ask it (0 while the moment holds, fading back in after).
+## 0..1: how much the HUD and the end screen show now; they ask it themselves (0 while the moment holds, fading back in after).
 func shown() -> float:
 	if not enabled:
 		return 1.0
