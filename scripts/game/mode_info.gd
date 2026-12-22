@@ -19,7 +19,7 @@ extends Resource
 @export var sky: SkyLook                    ## its world's sky and light (resources/skies/); none: the plain sky
 
 @export_group("Fight")
-## The FighterDef of the boss (the first of its FightArena's fighters). With one, this is a fight.
+## The FighterDef of the boss (the first of its FightArena's fighters). Every fight needs one.
 @export var fighter: FighterDef
 ## Two that are one boss (Pair): the other one's.
 @export var fighter_2: FighterDef
@@ -34,5 +34,6 @@ extends Resource
 @export var tutorial := false               ## a boss that a gated door waits for (none is)
 
 
+## Does it name a boss (its door, the codex, the recordings)? Run itself goes by the scene: an arena is a fight.
 func is_fight() -> bool:
 	return fighter != null
