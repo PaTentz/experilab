@@ -1,32 +1,64 @@
 # The guides
 
-New here? Start with the project's [README](../README.md). These pages go deeper, one subject each.
+New here? Read the project's [README](../README.md) first. Then come back and pick what you want to do.
 
-**Tip:** every script starts with a few lines that say what it is. In Godot, press F1 (or Help > Search Help) and type a
-class name such as `Fighter` or `Portal`: the same words, with every setting explained.
+**Tip:** every script starts with a few lines that say what it is. In Godot, press F1 (or Help > Search Help) and type a class name such as `Fighter` or `Portal`: the same
+words, with every setting explained. Each folder of code has a one-page README too: [scripts/README.md](../scripts/README.md).
 
-## How things work, and how to add one
+## Change numbers
 
 | Page | What it covers |
 |---|---|
-| [boss_kit.md](boss_kit.md) | Enemies and bosses: what one is made of, moves, phases, arenas, warnings |
-| [projectiles.md](projectiles.md) | What enemies and bosses fire: shots, and patterns of shots |
-| [weapons.md](weapons.md) | Your weapons: the files of one, a new gun, second shots, items, carrying, ammo |
+| [lab.md](lab.md) | The Lab (F1), the tuning menu: where numbers are saved, which one wins, how to add a setting |
+| [settings.md](settings.md) | The pause menu's settings: sound, camera, controller |
+
+## Make an enemy or a boss
+
+| Page | What it covers |
+|---|---|
+| [boss_kit.md](boss_kit.md) | **Start here.** A new enemy step by step; what one is made of; moves, hits, warnings, phases, arenas |
+| [projectiles.md](projectiles.md) | What they fire: shots, and patterns of shots |
+| [bosses.md](bosses.md) | What only the two bosses have: the Blade's hall and phases, two that are one boss, practising a phase |
+
+## Make a weapon, change what your hits do
+
+| Page | What it covers |
+|---|---|
+| [weapons.md](weapons.md) | The files of a weapon, a new gun, second shots, items, carrying, ammo, the test range |
 | [hits.md](hits.md) | What a hit does when it lands: one shape for everything that hits |
 | [conditions.md](conditions.md) | Burning, wet, shocked... and what happens when they meet |
 | [rip_it_out.md](rip_it_out.md) | Healing by tearing health out of enemies |
-| [style_meter.md](style_meter.md) | The style rank: what gives points, and why |
+| [style_meter.md](style_meter.md) | The style rank: what gives points |
+
+## Change how you move
+
+| Page | What it covers |
+|---|---|
+| [player.md](player.md) | You: every part of the player, in which order they work, how to add a move |
 | [your_state.md](your_state.md) | "What is the player doing right now", for weapons and effects to ask |
-| [level_pieces.md](level_pieces.md) | Building a level out of pieces: floors, walls, stairs, tubes |
+
+## Build a place
+
+| Page | What it covers |
+|---|---|
+| [build_a_level.md](build_a_level.md) | **Start here.** A new level, step by step |
+| [level_pieces.md](level_pieces.md) | Floors, walls, stairs, tubes; what they are made of; pieces melted into one |
 | [level_parts.md](level_parts.md) | Parts that do something: doors, enemies, pickups, people, machines |
-| [zones.md](zones.md) | Jump pads, checkpoints, the fall line, zones with their own music or sky |
-| [hazards.md](hazards.md) | Things in a level that move or hurt, and what sets them off |
+| [zones.md](zones.md) | Jump pads, checkpoints, the fall line, a place with its own music or sky |
+| [hazards.md](hazards.md) | What hurts or moves, and what sets it off |
 | [liquids.md](liquids.md) | Water, lava and your own |
-| [settings.md](settings.md) | The pause menu's settings |
 
-## The game's design: talks, in the owner's words
+## Models, tests, code
 
-In [design/](design/). What was said, decided and left open; the pages above say what is built.
+| Page | What it covers |
+|---|---|
+| [tools/README.md](../tools/README.md) | Changing a model, making pictures, checking these guides |
+| [scripts/README.md](../scripts/README.md) | The code, folder by folder, and its rules |
+| [scripts/net/README.md](../scripts/net/README.md) | Playing online (parked) |
+
+## What the game should be: talks, in the owner's words
+
+In [design/](design/). What was said, decided and left open. The pages above say what is built.
 
 | Page | What it covers |
 |---|---|
@@ -39,7 +71,14 @@ In [design/](design/). What was said, decided and left open; the pages above say
 | [player_body.md](design/player_body.md) | The player's body |
 | [ultrakill/](design/ultrakill/README.md) | How ULTRAKILL does things: the bar to beat |
 
-## Old plans, done
+## How it got here
 
-In [history/](history/). Only to look up why something is the way it is: `weapons_plan.md`, `fix_first_2026-12-14.md`,
-`fix_first_2_2026-12-14.md`.
+In [history/](history/). Old plans that are done, and older versions of the pages above, kept word for word. Only to look up why something is the way it is. Names and numbers
+in them are of their day.
+
+| Page | What it is |
+|---|---|
+| [boss_kit_history.md](history/boss_kit_history.md) | The enemy guide as it grew |
+| [weapons_history.md](history/weapons_history.md), [weapons_plan.md](history/weapons_plan.md) | The weapon guide as it grew; the plan it came from |
+| [rip_it_out_history.md](history/rip_it_out_history.md), [style_meter_history.md](history/style_meter_history.md) | The same for those two |
+| [fix_first_2026-12-14.md](history/fix_first_2026-12-14.md), [fix_first_2_2026-12-14.md](history/fix_first_2_2026-12-14.md) | Two lists of repairs |
