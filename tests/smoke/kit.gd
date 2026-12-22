@@ -1756,7 +1756,7 @@ func _kit_mode_checks() -> void:
 	await _frames(4)
 	var won: bool = b.won and run.state == run.State.WON and Progress.beaten.has("TEST DUMMY")
 	_check("kit mode: killing its boss wins the run and marks it beaten", won, [b.won, run.state, Progress.beaten])
-	var said: String = lab.get_node("ConsoleCommands").beaten_line()
+	var said: String = lab.console.beaten_line()
 	_check("console: progress names what you have beaten", said.begins_with("Beaten: ") and said.contains("TEST DUMMY"), said)
 	# Leave: the run decides (a door trip: back to the hub), the arena doesn't respawn you.
 	var asked := [false]
