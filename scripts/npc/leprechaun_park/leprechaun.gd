@@ -1,7 +1,8 @@
 class_name Leprechaun
 extends CharacterBody3D
-## One of the park's leprechauns: scenes/npc/leprechaun.tscn, placed in the park (its name is
-## the node's, its look comes from that name: LeprechaunLook). LeprechaunPark runs the crowd.
+## One of the park's leprechauns: scenes/npc/leprechaun.tscn, placed in the park. LeprechaunPark
+## runs the crowd. Its name is the node's: its look comes from it (LeprechaunLook), and what it
+## remembers of you is saved under it, so a renamed one has never met you.
 ## Each has a personality:
 ##   bold    notices you and comes straight for you
 ##   shy     giggles and keeps away... until the park gets worked up (you said maybe)

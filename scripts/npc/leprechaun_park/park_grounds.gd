@@ -1,23 +1,23 @@
 class_name ParkGrounds
 extends Node3D
 ## The leprechaun park as a place: scenes/levels/vertigo/park.tscn, placed in VERTIGO (open it in the
-## editor and change anything). In it: the lawn, its walls and hedges, the paths, the statue
-## (a man on a horse), the fountain, the red-roofed bandstand, the pond, the hill, the swings,
-## benches, picnics, picket fences, trees, lamps, flowers and grass, the rainbow, the "times
-## caught" sign at the gate, the Spots (ParkSpot: where the leprechauns spend their time), and
-## the leprechauns themselves (LeprechaunPark).
+## editor and change it; the root's description says what has to stay). In it: the lawn, its walls
+## and hedges, the paths, the statue (a man on a horse), the fountain, the red-roofed bandstand,
+## the pond, the hill, the swings, benches, picnics, picket fences, trees, lamps, flowers and
+## grass, the rainbow, the "times caught" sign at the gate, the Spots (ParkSpot: where the
+## leprechauns spend their time), and the leprechauns themselves (LeprechaunPark).
 ## Its pieces become VERTIGO's geometry like the city's (in the navmesh too).
 ##
 ## This script: the park's shape for the leprechauns (inside? out of the pond?), read from the
-## placed Ground/Lawn (its first hole is the pond), so moving that, or the whole park, moves
-## what the leprechauns know (the ground stays at height 0); the swings, the benches and the
-## sign's number, for LeprechaunPark; and the ducks and pigeons.
+## placed Ground/Lawn (its first hole is the pond; no hole, no pond and no ducks), so moving that,
+## or the whole park, moves what the leprechauns know (the ground stays at height 0); the swings,
+## the benches and the sign's number, for LeprechaunPark; and the ducks and pigeons.
 
 const POND_WATER_Y := -0.25
 
 var area: Rect2                        ## the lawn (x, z): inside its walls
 var middle: Vector3                    ## the middle of the lawn (the statue)
-var pond: Rect2
+var pond: Rect2                        ## the pond (x, z); empty = there is none
 
 var benches: Array = []                ## [{pos, yaw, f}] (seat middle on the ground, yaw, facing)
 var swings: Array = []                 ## [{pivot: Node3D, seat: Node3D, lep}]
@@ -38,8 +38,9 @@ func read_shape() -> void:
 	var p := lawn.global_position
 	area = Rect2(p.x - lawn.size.x * 0.5, p.z - lawn.size.z * 0.5, lawn.size.x, lawn.size.z)
 	middle = Vector3(p.x, 0, p.z)
-	var hole := lawn.holes[0]
-	pond = Rect2(p.x + hole.position.x, p.z + hole.position.y, hole.size.x, hole.size.y)
+	if not lawn.holes.is_empty():
+		var hole := lawn.holes[0]
+		pond = Rect2(p.x + hole.position.x, p.z + hole.position.y, hole.size.x, hole.size.y)
 
 
 ## Find its living parts (LeprechaunPark, once the level has taken the pieces in).
@@ -55,7 +56,9 @@ func build() -> void:
 	for n: Node in get_tree().get_nodes_in_group("park_count"):
 		if is_ancestor_of(n):
 			sign_count = n
-	_birds()
+	if pond.has_area():
+		_add_ducks()
+	_add_pigeons()
 
 
 func show_count(n: int) -> void:
@@ -77,8 +80,8 @@ func inside(p: Vector3) -> bool:
 ## A point inside the park, on dry land (out of the pond: pushed to its nearest side).
 func clamp_in(p: Vector3) -> Vector3:
 	var q := Vector3(clampf(p.x, area.position.x + 1.8, area.end.x - 1.8), p.y, clampf(p.z, area.position.y + 1.8, area.end.y - 1.8))
-	var wet := pond.grow(1.0)
-	if wet.has_point(Vector2(q.x, q.z)):
+	if over_pond(q, 1.0):
+		var wet := pond.grow(1.0)
 		var sides := [q.x - wet.position.x, wet.end.x - q.x, q.z - wet.position.y, wet.end.y - q.z]
 		match sides.find(sides.min()):
 			0: q.x = wet.position.x - 0.1
@@ -90,7 +93,12 @@ func clamp_in(p: Vector3) -> Vector3:
 
 ## In the pond (fell or hopped in)?
 func in_pond(p: Vector3) -> bool:
-	return p.y < -0.3 and pond.grow(0.2).has_point(Vector2(p.x, p.z))
+	return p.y < -0.3 and over_pond(p, 0.2)
+
+
+## Over the pond, or within `margin` metres of it (at any height)?
+func over_pond(p: Vector3, margin: float) -> bool:
+	return pond.has_area() and pond.grow(margin).has_point(Vector2(p.x, p.z))
 
 
 ## Where followers wait when you've left the park: spread along the inside of the arch.
@@ -100,7 +108,7 @@ func gate_point(slot: int) -> Vector3:
 
 # ---------------------------------------------------------------- ducks and pigeons
 
-func _birds() -> void:
+func _add_ducks() -> void:
 	var white := _plain(Color(0.97, 0.97, 0.95))
 	var brown := _plain(Color(0.55, 0.4, 0.25))
 	var green_head := _plain(Color(0.1, 0.45, 0.25), 0.4)
@@ -117,6 +125,9 @@ func _birds() -> void:
 		_mesh_at(d, bm, Vector3(0, 0.21, -0.26), beak)
 		d.global_position = Vector3(pond.position.x + 3 + i * 3.5, POND_WATER_Y, pond.position.y + 4 + (i % 2) * 6)
 		_ducks.append({"node": d, "to": d.global_position, "t": 0.0})
+
+
+func _add_pigeons() -> void:
 	var grey := _plain(Color(0.55, 0.57, 0.62))
 	for i in 7:
 		var b := Node3D.new()

@@ -84,6 +84,21 @@ func _park_checks() -> void:
 		and copy.gate_point(0).is_equal_approx(g.gate_point(0) + Vector3(100, 0, 0)) \
 		and copy.middle.is_equal_approx(Vector3(100, 0, 125))
 	copy.queue_free()
+	# The pond can go (the lawn's hole taken away in the editor): no ducks, and dry land where it was.
+	var dry = (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate()
+	var no_holes: Array[Rect2] = []
+	dry.get_node("Ground/Lawn").holes = no_holes
+	dry.position = Vector3(100, 500, 0)
+	root.add_child(dry)
+	dry.build()
+	var was_pond := Vector3(119, 0, 140)
+	var no_pond_ok: bool = copy.clamp_in(was_pond) != was_pond and copy.in_pond(was_pond + Vector3.DOWN) \
+		and dry.clamp_in(was_pond) == was_pond and not dry.in_pond(was_pond + Vector3.DOWN) \
+		and dry.find_children("Duck*", "", false, false).is_empty() and dry.find_children("Pigeon*", "", false, false).size() == 7 \
+		and g.find_children("Duck*", "", false, false).size() == 4
+	_check("park: take the pond out in the editor and the park still opens: no ducks, the leprechauns walk where it was", no_pond_ok,
+		[copy.clamp_in(was_pond), dry.clamp_in(was_pond), dry.find_children("Duck*", "", false, false).size(), g.find_children("Duck*", "", false, false).size()])
+	dry.queue_free()
 	shape = shape and follows and g.area == Rect2(-36, 89, 72, 72)   # (and this one's own stay)
 	var spots: Array = g.find_children("*", "ParkSpot", true, false)
 	var acts := {}
@@ -285,11 +300,12 @@ func _park_checks() -> void:
 	for i in 30:
 		if target.state == "popped":
 			target._come_back()
+		var before: Array = park.get_children()   # (an earlier pop's words may still hang elsewhere)
 		target.pop()
 		popped_at = target.global_position
 		await _frames(2)
 		for n in park.get_children():
-			if n is Label3D and n.is_visible_in_tree() and n.text.contains("*poof*"):
+			if n is Label3D and not before.has(n) and n.is_visible_in_tree() and n.text.contains("*poof*"):
 				words = n
 		if words != null:
 			break
@@ -436,7 +452,7 @@ func _park_checks() -> void:
 	var said_by = leps.filter(func(l) -> bool: return l._bark.visible and l._bark.text != "")[0]
 	var S = load("res://scripts/npc/speech_bubble.gd")
 	_check("park: their lines are compact, show only within 5 m and stay up long enough to read", said_by._bark.font_size == 20 \
-		and said_by._bark.visibility_range_end == S.RANGE and said_by._bark.time_left >= S.read_time(said_by._bark.text) - 0.2, [said_by._bark.font_size, said_by._bark.visibility_range_end, said_by._bark.time_left, said_by._bark.text])
+		and said_by._bark.visibility_range_end == 5.0 and said_by._bark.time_left >= S.read_time(said_by._bark.text) - 0.2, [said_by._bark.font_size, said_by._bark.visibility_range_end, said_by._bark.time_left, said_by._bark.text])
 	# Personalities. Shy: noticed you, nobody's said maybe = it backs off and peeks.
 	var shy = leps.filter(func(l) -> bool: return l.mind.kind == "shy")[0]
 	var grumpy = leps.filter(func(l) -> bool: return l.mind.kind == "grumpy")[0]

@@ -19,11 +19,13 @@ extends Node3D
 ## StandardMaterial3D as its Material Override: the game shows on it); a %Marquee (Label3D) gets the
 ## name and a %LitPanel the neon colour, if it has them.
 ##
-## What a game needs to fit in one. The cabinet asks for all of it by name, so a wrong name fails
-## without an error. The game's root has to have:
+## What a game needs to fit in one. The cabinet asks for all of it by name: a missing `closed` gives a
+## warning in the log, any other wrong name just does nothing. The game's root has to have:
 ##   signal closed        you're done: the cabinet takes you out (without it you can't leave)
 ##   var wallet           its money (ArcadeWallet), given to it before it enters the scene
-## and it is drawn for a 1280 x 720 screen and keeps running while the world is paused.
+## and it is drawn for a 1280 x 720 screen, keeps running while the world is paused, and on
+## NOTIFICATION_WM_CLOSE_REQUEST settles what is on the table and saves: the cabinet sends it when
+## you're pulled away in the middle of a game (the level changes), and `closed` is not waited for.
 ## It may have:
 ##   var save_path        where it saves. The machine nobody plays gets "": it must write nothing then
 ##   var _attract, func _attract_start()   it plays by itself for passers-by while nobody's at it

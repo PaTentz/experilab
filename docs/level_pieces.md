@@ -135,13 +135,14 @@ Flowers, Grass (with its holes), Rainbow, Sign (TIMES CAUGHT, the number is Coun
 LeprechaunPark (the leprechauns, their splatters, the green-out).
 - **The leprechauns follow the scene:** the lawn and the pond (the Lawn's first hole) are read
   from it when it loads, so moving or resizing those moves where they walk and where they climb
-  out of the pond.
+  out of the pond. No hole: no pond for them, and no ducks.
 - **Pond:** its water is a Liquid (water kind, 0.8 m deep: you wade through it).
 - **Spots** (ParkSpot): where they spend their time: act (picnic, fish, jig, swing, nap,
   wander), facing the node's way; an "Exit" child is where they step off to; swing spots
   say which swing. Add, move or delete them.
 - **Leprechauns** (LeprechaunPark/Leprechauns): each is a scenes/npc/leprechaun.tscn with its
-  kind and its spot in the Inspector; its name is the node's, and its looks come from the name.
+  kind and its spot in the Inspector; its name is the node's: its looks come from the
+  name, and what it remembers of you is saved under it.
   The crowd's settings are on LeprechaunPark (and in the Lab: World > Leprechauns).
 - **Swings** are nodes in group "swings" with a Seat child (they move, so not pieces);
   **benches** are bench props (group "benches"); the sign's number is the Label3D in group

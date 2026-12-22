@@ -159,13 +159,13 @@ rings = 96
 ring_segments = 4
 
 [node name="Park" type="Node3D" unique_id=633440942]
-editor_description = "The leprechaun park. Move, copy or delete anything in here; move the whole park and the leprechauns, ducks and pigeons go with it (only the ground has to stay at height 0). Who lives here is under LeprechaunPark."
+editor_description = "The leprechaun park. Move, copy or delete what you like in here, but keep Ground/Lawn, at least one bench, and LeprechaunPark with its Leprechauns, Splatters and CatchScreen. Move the whole park and the leprechauns, ducks and pigeons go with it (only the ground has to stay at height 0). Who lives here is under LeprechaunPark."
 script = ExtResource("1_75o7q")
 
 [node name="Ground" type="Node3D" parent="." unique_id=472171732]
 
 [node name="Lawn" type="Node3D" parent="Ground" unique_id=1627712732]
-editor_description = "The leprechauns stay on it: its size is how far they go, and the first of its holes is the pond they keep out of (the ducks swim there)."
+editor_description = "The leprechauns stay on it: its size is how far they go, and the first of its holes is the pond they keep out of (the ducks swim there; no hole, no ducks)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 125)
 script = ExtResource("2_3n317")
 size = Vector3(72, 1, 72)
@@ -1044,7 +1044,7 @@ material_override = ExtResource("18_umev4")
 mesh = SubResource("BoxMesh_6u2rr")
 
 [node name="Benches" type="Node3D" parent="." unique_id=1563310413]
-editor_description = "After you've been caught you wake up in front of one of these, any of them."
+editor_description = "After you've been caught you wake up in front of one of these, any of them. Keep at least one."
 
 [node name="Bench1" parent="Benches" unique_id=925235220 instance=ExtResource("19_fgp54")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -4.2, 0, 101)
@@ -1893,7 +1893,7 @@ script = ExtResource("31_crowd")
 dialogue = ExtResource("19_words")
 
 [node name="Leprechauns" type="Node3D" parent="LeprechaunPark" unique_id=1620921854]
-editor_description = "All of them. One more: put scenes/npc/leprechaun.tscn in here, name it, and pick its Kind and Spot. In the game each starts at its spot, wherever it stands here."
+editor_description = "All of them. One more: put scenes/npc/leprechaun.tscn in here, name it, and pick its Kind and Spot. What one remembers of you is saved under its name: rename it and it has never met you. In the game each starts at its spot, wherever it stands here."
 
 [node name="Seamus" parent="LeprechaunPark/Leprechauns" unique_id=1255816938 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
 transform = Transform3D(-0.29552022, 0, 0.9553365, 0, 1, 0, -0.9553365, 0, -0.29552022, -3.187964, 0, 15.74881)

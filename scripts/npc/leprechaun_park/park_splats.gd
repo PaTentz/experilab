@@ -19,7 +19,7 @@ func add(skip: Array[RID]) -> bool:
 	for attempt in 12:
 		var x := randf_range(grounds.area.position.x + 3.0, grounds.area.end.x - 3.0)
 		var z := randf_range(grounds.area.position.y + 3.0, grounds.area.end.y - 3.0)
-		if grounds.pond.grow(0.5).has_point(Vector2(x, z)):
+		if grounds.over_pond(Vector3(x, 0, z), 0.5):
 			continue
 		var q := PhysicsRayQueryParameters3D.create(Vector3(x, 30, z), Vector3(x, -2, z))
 		q.collision_mask = Layers.SOLID

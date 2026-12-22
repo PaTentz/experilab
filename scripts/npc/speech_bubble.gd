@@ -4,8 +4,6 @@ extends Label3D
 ## through walls). How it looks is its scene, scenes/npc/speech_bubble.tscn; the Consultant and
 ## every leprechaun have one, in their own colours. A talk (Talk) puts its lines here too.
 
-const RANGE := 5.0   ## a line shows only when you're this close, in metres
-
 var time_left := 0.0   ## seconds until the line goes
 
 

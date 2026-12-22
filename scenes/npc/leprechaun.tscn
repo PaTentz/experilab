@@ -9,7 +9,7 @@ radius = 0.2
 height = 0.55
 
 [node name="Leprechaun" type="CharacterBody3D" unique_id=1191151671 groups=["hittable", "interactables", "leprechauns"]]
-editor_description = "One leprechaun. Put it in the park's LeprechaunPark/Leprechauns, name the node (that is its name, and what decides its hat, beard and clothes), then pick its Kind and the Spot it lives at in the Inspector."
+editor_description = "One leprechaun. Put it in the park's LeprechaunPark/Leprechauns, name the node (that is its name, it decides its hat, beard and clothes, and what it remembers of you is saved under it: a renamed one has never met you), then pick its Kind and the Spot it lives at in the Inspector."
 script = ExtResource("1_lep")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1655293624]

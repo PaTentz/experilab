@@ -22,17 +22,17 @@ extends HubLevel
 ## there for bosses that don't exist yet.
 ## By the spawn: the Real Estate Consultant, in his booth (the first NPC; see Consultant).
 ## Behind the spawn, through the arch in the south wall: the leprechaun park (see LeprechaunPark).
-## Across the street from the Consultant: the arcade, a machine that plays THREE LEMONS on your coins and one that plays A Totally Safe Tower (see ArcadeCabinet).
+## Across the street from the Consultant: the arcade, whose machines run whole games: THREE LEMONS, A Totally Safe Tower, RITUAL LOOP (see ArcadeCabinet).
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up
 ## every climb. Heights follow the player: jump + grab 3.2 m, double jump + grab 4.5 m.
 
 ## Built in the editor: scenes/levels/vertigo/vertigo.tscn (City: the pieces by district; Updrafts,
 ## FoundryLava, Lights, Arcade, Doors, EnemySpots, SetPieces (Odd: the ten in strange places),
 ## EnemyJumps, the Consultant, the Park: scenes/levels/vertigo/park.tscn). This script adds what isn't
-## placed: the leprechauns (LeprechaunPark), the model city (built from the placed pieces, so it
-## always matches), the haze (the Lab's fog). Districts: each enemy spot says its own
-## (EnemySpot.district, in the Inspector). No enemies are sent in right now: the old ones are in
-## legacy/ (2026-12-13); the spots stay for the Fight Kit's enemies.
+## placed: the model city (built from the placed pieces, so it always matches), the haze
+## (the Lab's fog). Districts: each enemy spot says its own (EnemySpot.district, in the
+## Inspector). No enemies are sent in right now: the old ones are in legacy/ (2026-12-13); the
+## spots stay for the Fight Kit's enemies.
 
 const CITY_TOP := 15.0     ## buildings are solid up to here; steel frames above (the recordings' height bands)
 

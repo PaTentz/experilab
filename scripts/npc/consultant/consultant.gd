@@ -42,7 +42,7 @@ const CAUGHT_TIME := 20.0   ## you caught him at something: how long he still br
 @export var bark_range := 5.0          ## ...when you're within this many metres (close enough to read it)
 @export var bark_every := 9.0          ## ...at most once every this many seconds
 @export var bark_time := 3.5           ## how long a bark stays over his head, in seconds
-@export var text_range := SpeechBubble.RANGE:   ## what he says shows only when you're this close, in metres (it shows through walls). More = you read him from further away
+@export var text_range := 5.0:   ## what he says shows only when you're this close, in metres (it shows through walls). More = you read him from further away
 	set(v):
 		text_range = v
 		if _bark != null:
