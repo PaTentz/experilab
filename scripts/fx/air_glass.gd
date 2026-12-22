@@ -37,6 +37,22 @@ static func make(look: AirGlassLook, tone: Color, solid: float) -> AirGlass:
 	return g
 
 
+## Puts it up in front of `cam`, toward `at`, under `parent`.
+static func crack(parent: Node3D, cam: Camera3D, look: AirGlassLook, at: Vector3, tone: Color, solid: float) -> AirGlass:
+	var eye := cam.global_position
+	var way := (at - eye).normalized() if at.distance_to(eye) > 0.1 else -cam.global_basis.z
+	var g := AirGlass.make(look, tone, solid)
+	parent.add_child(g)
+	# Something in the way (a wall, the body itself): closer and smaller by the same share, so it's never
+	# inside it and looks just as big.
+	var ray := PhysicsRayQueryParameters3D.create(eye, eye + way * (look.distance + 0.1), Layers.SOLID)
+	var hit := cam.get_world_3d().direct_space_state.intersect_ray(ray)
+	var share := 1.0 if hit.is_empty() else clampf((eye.distance_to(hit["position"]) - 0.1) / look.distance, 0.15, 1.0)
+	var facing := Basis.looking_at(way, cam.global_basis.y if absf(way.dot(cam.global_basis.y)) < 0.98 else cam.global_basis.x)
+	g.global_transform = Transform3D(facing.scaled(Vector3.ONE * share), eye + way * look.distance * share)
+	return g
+
+
 func _process(delta: float) -> void:
 	var now := Fx.now()
 	_front += minf(now - _was, 0.05)   # (real time; a pause doesn't run it on)

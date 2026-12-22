@@ -1418,20 +1418,20 @@ func _number_checks() -> void:
 	fx.damage_number(cam.global_position + fwd * 80.0, 20.0, false)
 	await process_frame
 	await process_frame
-	var near: Label = fx._numbers[0]["label"]
-	var far: Label = fx._numbers[1]["label"]
+	var near: Label = fx.numbers.shown[0].label
+	var far: Label = fx.numbers.shown[1].label
 	var centre: Vector2 = root.get_viewport().get_visible_rect().size * 0.5
 	var far_mid: Vector2 = far.position + far.size * 0.5
-	var tall: float = fx.number_size * fx._px() * 0.8
+	var tall: float = fx.number_size * fx.numbers.px() * 0.8
 	_check("damage numbers: far hit as big as a near one, over the hit", far.visible and near.visible
-		and far.size.y >= tall and absf(far.size.y - near.size.y) < 1.0 and far_mid.distance_to(centre) < 90.0 * fx._px(),
+		and far.size.y >= tall and absf(far.size.y - near.size.y) < 1.0 and far_mid.distance_to(centre) < 90.0 * fx.numbers.px(),
 		"near %.0f far %.0f px, far %.0f px from aim" % [near.size.y, far.size.y, far_mid.distance_to(centre)])
 	fx.damage_numbers = false
 	fx.damage_number(cam.global_position + fwd * 10.0, 5.0, true)
-	var off_ok: bool = fx._numbers.size() == 2
+	var off_ok: bool = fx.numbers.shown.size() == 2
 	fx.damage_numbers = true
 	await create_timer(fx.number_time + 0.1).timeout
-	_check("damage numbers: off switch, gone after their time", off_ok and fx._numbers.is_empty() and fx._num_layer.get_child_count() == 0)
+	_check("damage numbers: off switch, gone after their time", off_ok and fx.numbers.shown.is_empty() and fx.numbers.get_child_count() == 0)
 	fx.clear()
 	# The whole damage in one number: a blast's pellets landing together on a target (some to the
 	# body, some to the head) show ONE number, the health it really lost, critical (head hits in).
@@ -1451,10 +1451,10 @@ func _number_checks() -> void:
 		crits += 1 if tg.take_hit(4.0, at).crit else 0
 	CB.now.head_mult = was_mult
 	var lost: float = hp0 - tg.health.health
-	var shown: Array = fx._numbers.map(func(n: Dictionary) -> String: return (n["label"] as Label).text)
-	var orange: bool = not fx._numbers.is_empty() and (fx._numbers[0]["label"] as Label).label_settings.font_color.is_equal_approx(Color(1.0, 0.4, 0.15))
+	var shown: Array = fx.numbers.shown.map(func(n) -> String: return n.label.text)
+	var orange: bool = not fx.numbers.shown.is_empty() and fx.numbers.shown[0].label.label_settings.font_color.is_equal_approx(Color(1.0, 0.4, 0.15))
 	_check("damage numbers: pellets landing together (head and body) show one number, the whole damage, critical",
-		crits == 2 and is_equal_approx(lost, 28.0) and shown == ["28!"] and orange and fx._numbers[0]["crit"], [crits, lost, shown, orange])
+		crits == 2 and is_equal_approx(lost, 28.0) and shown == ["28!"] and orange and fx.numbers.shown[0].crit, [crits, lost, shown, orange])
 	tg.queue_free()
 	fx.clear()
 

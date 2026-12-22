@@ -166,7 +166,7 @@ func _net_checks() -> void:
 	for i in 8:   # (a later shot: past the moment hits add up into one number, ~0.13 s of frames)
 		await root.get_tree().process_frame
 	net._on_received(1, [net.Msg.HIT_TAKEN, net.my_id(), r.peer_id, 12.0, "rifle", false])
-	var pvp_numbers: Array = fxn._numbers.map(func(n: Dictionary) -> String: return (n["label"] as Label).text)
+	var pvp_numbers: Array = fxn.numbers.shown.map(func(n) -> String: return n.label.text)
 	net.state = net.State.OFFLINE
 	if had_remote == null:
 		net.remotes.erase(r.peer_id)
@@ -744,11 +744,11 @@ func _same_looks_checks() -> void:
 	var rope_off: bool = not r._rope.visible and not r._hook.visible
 	# Their shot hits the wall: a spark and a bullet hole, as yours makes; one into nothing: no mark.
 	net._show_event(5, "shot", [0, PackedVector3Array([Vector3(900, 1.5, -9.5), Vector3(900, 30, -80)]), 0.0, PackedByteArray([1, 0]), false])
-	var holes: int = fx._decals.filter(func(m) -> bool: return is_instance_valid(m) and (m.global_position.distance_to(Vector3(900, 1.5, -9.5)) < 0.1 or m.global_position.distance_to(Vector3(900, 30, -80)) < 1.0)).size()
+	var holes: int = fx.shots.holes.filter(func(m) -> bool: return is_instance_valid(m) and (m.global_position.distance_to(Vector3(900, 1.5, -9.5)) < 0.1 or m.global_position.distance_to(Vector3(900, 30, -80)) < 1.0)).size()
 	# Their heal: the burst yours makes.
-	var fx0: int = fx._root.get_child_count()
+	var fx0: int = fx.world().get_child_count()
 	net._show_event(5, "item", ["heal", "healed"])
-	var burst: bool = fx._root.get_child_count() > fx0
+	var burst: bool = fx.world().get_child_count() > fx0
 	_check("same looks: a friend's rope and hook look like yours; their shot leaves a spark and a hole on the wall (one into the sky leaves none); their heal bursts",
 		rope_ok and rope_off and holes == 1 and burst, [rope_ok, rope_off, holes, burst])
 	# A friend's ring of 20 shots copied here: lit only up to the cap every shot shares (a light

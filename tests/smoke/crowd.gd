@@ -557,11 +557,11 @@ func _fix_checks(player, def, home: Vector3) -> void:
 	# A crowd hitting you freezes the game once per gap, not on every hit.
 	await _hitstop_over()
 	Feel._you_stopped_at = -100.0
-	var t0: float = fx._hitstop_until
+	var t0: float = fx.speed._frozen_until
 	two[0].feel.hit_you(20.0)
-	var first: float = fx._hitstop_until
+	var first: float = fx.speed._frozen_until
 	two[1].feel.hit_you(40.0)   # (a bigger one right after: would freeze longer)
-	var second: float = fx._hitstop_until
+	var second: float = fx.speed._frozen_until
 	_check("crowd fixes hit-stop: one enemy's hit on you freezes the game; another's right after doesn't (the gap)",
 		first > t0 and is_equal_approx(second, first), [first - t0, second - first])
 	await _hitstop_over()

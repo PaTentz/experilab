@@ -522,12 +522,13 @@ func _slam_floor_checks(player) -> void:
 		await physics_frame
 	await _frames(2)   # (and that landing over)
 	var home: Vector3 = player.global_position
+	var lump: Mesh = load("res://scripts/fx/floor_break.gd").lump()   # (what the pieces are)
 	var slam_from := func(height: float) -> Array:   # [its cracks, its pieces]
-		for c in fx._broken:
+		for c in fx.blasts.broken_floors:
 			if is_instance_valid(c):
 				c.free()
-		fx._broken.clear()
-		for p in fx._root.get_children():
+		fx.blasts.broken_floors.clear()
+		for p in fx.world().get_children():
 			if p is GPUParticles3D:
 				p.free()
 		player.global_position = home + Vector3.UP * height
@@ -539,8 +540,8 @@ func _slam_floor_checks(player) -> void:
 			await physics_frame
 			if not player.slam.active():
 				break
-		return [fx._broken.filter(func(c) -> bool: return is_instance_valid(c)),
-			fx._root.get_children().filter(func(p: Node) -> bool: return p is GPUParticles3D and p.draw_pass_1 == fx._lump_mesh)]
+		return [fx.blasts.broken_floors.filter(func(c) -> bool: return is_instance_valid(c)),
+			fx.world().get_children().filter(func(p: Node) -> bool: return p is GPUParticles3D and p.draw_pass_1 == lump)]
 	player.land_dust.emitting = false
 	var low: Array = await slam_from.call(3.0)
 	var cubes: bool = player.land_dust.emitting
@@ -685,9 +686,9 @@ func _mt_reset(p, at: Vector3) -> void:
 		Input.action_release(a)
 	await _hitstop_over()
 	var fx = root.get_node("Fx")
-	if fx.get("_slowmo_tween") != null:
-		fx._slowmo_tween.kill()
-	fx._set_slowmo(1.0)
+	if fx.speed._slowmo_tween != null:
+		fx.speed._slowmo_tween.kill()
+	fx.speed._set_slowmo(1.0)
 	p.grapple.release()   # (no rope left over from the last run)
 	p.launch(Vector3.ZERO)
 	p.global_position = Vector3(at.x, 0.05, at.z)

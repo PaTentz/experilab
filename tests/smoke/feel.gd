@@ -5,7 +5,6 @@ extends "res://tests/smoke/winch.gd"
 func _feel_calm(player) -> void:
 	var fx = root.get_node("Fx")
 	fx.clear()
-	fx._hitstop_until = 0.0
 	player.camera._trauma = 0.0
 	player.camera._fov_punch_target = 0.0
 	player.camera._jolt = Vector3.ZERO
@@ -15,7 +14,7 @@ func _feel_calm(player) -> void:
 ## [seconds the game is frozen for from now, view kick, shake]
 func _feel_now(player) -> Array:
 	var fx = root.get_node("Fx")
-	return [snappedf(maxf(fx._hitstop_until - fx.now(), 0.0), 0.001), snappedf(player.camera._fov_punch_target, 0.01), snappedf(player.camera._trauma, 0.001)]
+	return [snappedf(fx.freeze_left(), 0.001), snappedf(player.camera._fov_punch_target, 0.01), snappedf(player.camera._trauma, 0.001)]
 
 
 func _move_feel_checks(player) -> void:
@@ -211,7 +210,7 @@ func _fight_feel_checks(player) -> void:
 			if is_instance_valid(f) and not f.health.is_dead and not arena.won:
 				fx.clear()
 				Combat2.strike(f, &"hit", 5000.0, f.global_position + Vector3.UP * 0.5)
-				kills.append(fx._slowmo)
+				kills.append(fx.speed._slowmo)
 		await _frames(20)
 	_check("fight feel: only the last kill of a fight slows the game (to 30%)", arena != null and arena.won and kills.size() > 1
 		and is_equal_approx(kills.back(), 0.3) and kills.slice(0, -1).all(func(s: float) -> bool: return s == 1.0), kills)
@@ -418,7 +417,7 @@ func _fist_parry_checks(player) -> void:
 		var panes := 0
 		for i in 40:
 			panes = maxi(panes, _glass().size())
-			froze = maxf(froze, fx._hitstop_until - fx.now())
+			froze = maxf(froze, fx.freeze_left())
 			flashed = maxf(flashed, ff.flash)
 			await physics_frame
 		await _hitstop_over()
@@ -453,7 +452,7 @@ func _fist_parry_checks(player) -> void:
 	var look = fx.parry_glass
 	fx.hitstop(0.3)
 	var pane = fx.crack_air(eye + Vector3(0, 0, -3), Color.CYAN)
-	while fx._in_hitstop and fx._hitstop_until - fx.now() > 0.05:
+	while fx.freeze_left() > 0.05:
 		await physics_frame
 	var frozen: Array = [pane._front >= look.crack_time, pane.falling()]
 	await _hitstop_over()
@@ -500,15 +499,15 @@ func _fist_parry_checks(player) -> void:
 	for on: bool in [true, false]:
 		BARREL.explosion_throws = on
 		var k = await _hasp_at(player, at, 8.0)
-		fx._pieces.clear()
+		fx.kills.pieces.clear()
 		var where: Vector3 = k.global_position + Vector3(0, 0.2, 0)
 		k.health.take_damage(99999.0, where, false)
 		fx.explosion(where, 4.0, Color.ORANGE, BARREL)
 		await _frames(5)
 		var fast := 0.0
-		for p in fx._pieces:
-			fast += p.linear_velocity.length() / fx._pieces.size()
-		own[on] = [fx._pieces.size(), snappedf(fast, 0.1)]
+		for p in fx.kills.pieces:
+			fast += p.linear_velocity.length() / fx.kills.pieces.size()
+		own[on] = [fx.kills.pieces.size(), snappedf(fast, 0.1)]
 		await _crowd_free([k])
 	_check("explosions throw the pieces of what they just killed", own[true][0] > 3 and own[true][0] == own[false][0] and own[true][1] > own[false][1] + 4.0, own)
 	BARREL.explosion_throws = true
@@ -695,7 +694,7 @@ func _pop_up_checks(player) -> void:
 	var hud = get_first_node_in_group("hud")
 	var cam: Camera3D = root.get_viewport().get_camera_3d()
 	var at: Vector3 = cam.global_position - cam.global_basis.z * 8.0
-	var num := func(i: int) -> Label: return fx._numbers[i]["label"]
+	var num := func(i: int) -> Label: return fx.numbers.shown[i].label
 
 	# See-through, its own and the one over all; a change shows on one that's already up.
 	fx.clear()
@@ -706,7 +705,7 @@ func _pop_up_checks(player) -> void:
 	lab.set_value("FX", "number_opacity", 0.5)
 	lab.set_value("FX", "pop_opacity", 0.5)
 	lab.set_value("FX", "pop_size", 2.0)
-	fx._update_numbers(0.0)
+	fx.numbers.step(0.0)
 	var got := [solid, num.call(0).modulate.a, num.call(0).scale.x / big]
 	_check("pop-ups: a number half see-through, everything half again = a quarter, twice as big, on one already up",
 		is_equal_approx(got[0], 1.0) and is_equal_approx(got[1], 0.25) and is_equal_approx(got[2], 2.0), got)
@@ -721,7 +720,7 @@ func _pop_up_checks(player) -> void:
 		for i in 10:
 			fx.damage_number(at, 10.0, false)
 			await _frames(6)   # (a tenth of a second apart: longer than one number lives)
-		totals[join] = [fx._numbers.size(), num.call(-1).text]
+		totals[join] = [fx.numbers.shown.size(), num.call(-1).text]
 		await _frames(24)
 		fx.damage_number(at, 7.0, false)
 		totals[join].append(num.call(-1).text)
@@ -734,13 +733,13 @@ func _pop_up_checks(player) -> void:
 	fx.damage_numbers = false
 	fx.word(at, "CRASH", Color.WHITE)
 	fx.damage_number(at, 5.0, false)
-	var only_word: bool = fx._numbers.size() == 1 and num.call(0).text == "CRASH"
+	var only_word: bool = fx.numbers.shown.size() == 1 and num.call(0).text == "CRASH"
 	fx.damage_numbers = true
 	fx.words = false
 	fx.word(at, "CRASH", Color.WHITE)
 	fx.damage_number(at, 5.0, false)
 	fx.words = true
-	_check("pop-ups: damage numbers off leaves the words, words off leaves the numbers", only_word and fx._numbers.size() == 2 and num.call(1).text == "5", fx._numbers.size())
+	_check("pop-ups: damage numbers off leaves the words, words off leaves the numbers", only_word and fx.numbers.shown.size() == 2 and num.call(1).text == "5", fx.numbers.shown.size())
 	fx.clear()
 
 	# Names and rings over an enemy; the rings round the crosshair; the corner.
@@ -792,7 +791,7 @@ func _pop_up_checks(player) -> void:
 			if lab.knob_doc(sec, p) == "":
 				silent.append(p)
 			var code := ""
-			for path: String in [script.resource_path, "res://scripts/conditions/condition_look.gd", "res://scripts/weapons/gun/gun.gd"]:
+			for path: String in [script.resource_path, "res://scripts/fx/hit_numbers.gd", "res://scripts/conditions/condition_look.gd", "res://scripts/weapons/gun/gun.gd"]:
 				code += FileAccess.get_file_as_string(path)
 			if RegEx.create_from_string("\\b" + p + "\\b").search_all(code).size() < 2:
 				unread.append(p)
@@ -839,12 +838,12 @@ func _soft_checks(player) -> void:
 	var lab = root.get_node("Lab")
 	var fx = root.get_node("Fx")
 	var mats := func() -> Array:   # (what a bullet and its trail are drawn with)
-		var before: Array = fx._root.get_children()
+		var before: Array = fx.world().get_children()
 		var look = load("res://scripts/weapons/gun/streak_def.gd").new()
 		look.bullet_softness = 0.45   # (each gun's own, with its shots)
 		fx.streak(PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 50, -30)]), look, look.color, 1.0)
 		var out := []
-		for n in fx._root.get_children():
+		for n in fx.world().get_children():
 			if not before.has(n):
 				out.append(n.material_override)
 				n.queue_free()
@@ -853,7 +852,7 @@ func _soft_checks(player) -> void:
 	lab.set_value("FX", "soft_bullets", false)
 	lab.set_value("FX", "soft_flashes", false)
 	var hards: Array = mats.call()
-	var old_ball = fx.soft(Color.RED)
+	var old_ball = fx.stage.soft(Color.RED)
 	lab.set_value("FX", "soft_bullets", null)
 	lab.set_value("FX", "soft_flashes", null)
 	_check("soft bullets: the bullet and its trail are as soft as their gun's Softness, and the switches bring back the old bullets and flashes",
@@ -873,7 +872,7 @@ func _soft_checks(player) -> void:
 			if file.ends_with(".gd"):
 				looked += 1
 				var code := FileAccess.get_file_as_string(dir.path_join(file))
-				if not file in ["fx.gd", "lab_names.gd"] and (code.contains("pop_opacity") or code.contains("pop_size")):
+				if not file in ["fx.gd", "hit_numbers.gd", "lab_names.gd"] and (code.contains("pop_opacity") or code.contains("pop_size")):
 					users.append(file)
 	_check("pop-ups: the hit numbers' one slider reaches nothing but them (no other script reads it)", looked > 100 and users.is_empty(), [looked, users])
 	var flash_new := {"flash_softness": 0.35, "flash_spikes": 0.2, "flash_size": 3.0, "flash_randomness": 0.0, "flash_width": 0.5, "flash_length": 4.0,
@@ -888,9 +887,9 @@ func _soft_checks(player) -> void:
 	var fv = player.gun.view
 	var flash_shape: Array = [fv.flash.scale / 3.0, m.get_shader_parameter("spike_count"), m.get_shader_parameter("middle"), fv.flash_light.light_energy, fv.flash_light.omni_range, fv._flash_time]
 	var got := [m.get_shader_parameter("softness"), m.get_shader_parameter("spikes"), big]
-	var ball = fx.soft(Color(1, 0, 0, 0.8), 0.0)
+	var ball = fx.stage.soft(Color(1, 0, 0, 0.8), 0.0)
 	var tw := create_tween()
-	fx._fade_soft(tw, ball, 1.0)
+	fx.stage.fade_soft(tw, ball, 1.0)
 	tw.custom_step(0.5)
 	var half: float = (ball.get_shader_parameter("color") as Color).a
 	tw.custom_step(0.6)
@@ -1054,7 +1053,7 @@ func _fade_checks(player) -> void:
 	# Effects and numbers.
 	lab.set_value("FX", "effects_fade_in", 0.2)
 	lab.set_value("FX", "number_fade_in", 0.5)
-	fx._num_last = {}
+	fx.numbers.last = null
 	var had: Array = fx.world().get_children()
 	fx.explosion(player.global_position + Vector3(0, 30, 0), 2.0, Color.RED, BARREL)
 	var balls: Array = fx.world().get_children().filter(func(n) -> bool: return n is MeshInstance3D and not had.has(n))
@@ -1068,20 +1067,20 @@ func _fade_checks(player) -> void:
 		var before: Array = fx.world().get_children()
 		fx.explosion(player.global_position + Vector3(0, 40, 0), 2.0, Color.RED, kind)
 		var new: Array = fx.world().get_children().filter(func(n) -> bool: return not before.has(n))
-		var dirty: int = new.filter(func(n) -> bool: return n is MeshInstance3D and n.material_override is ShaderMaterial and n.material_override.shader == fx.SOOTY_FIRE).size()
+		var dirty: int = new.filter(func(n) -> bool: return n is MeshInstance3D and n.material_override is ShaderMaterial and n.material_override.shader == fx.stage.SOOTY_FIRE).size()
 		var flung: Array = new.filter(func(n) -> bool: return n is GPUParticles3D)
 		kinds.append([dirty, flung.size() == 1 and (flung[0].draw_pass_1 is ArrayMesh) == sooty and flung[0].process_material.get_shader_parameter("cools") == kind.sparks.cools])
 	_check("effects: an explosion with Sooty Fire on burns dirty, fire and smoke, with splinters that cool; off, it's the clean glow with blocks",
 		kinds[0] == [0, true] and kinds[1] == [1 + BARREL.explosion_smoke_puffs, true], kinds)
 	var clear: bool = balls.size() >= 4 and balls.all(func(n) -> bool: return n.transparency == 1.0)
 	fx.damage_number(player.camera.global_position - player.camera.global_basis.z * 4.0, 5.0, false)
-	var num: Dictionary = fx._numbers.back()
-	fx._update_numbers(0.1)
-	var a1: float = num["label"].modulate.a
+	var num = fx.numbers.shown.back()
+	fx.numbers.step(0.1)
+	var a1: float = num.label.modulate.a
 	lab.set_value("FX", "effects_fade_in", null)
 	lab.set_value("FX", "number_fade_in", null)
-	fx._update_numbers(0.01)
-	_check("fades: effects start clear, a damage number comes up over its time", clear and a1 > 0.15 and a1 < 0.35 and num["label"].modulate.a == 1.0, [balls.size(), clear, a1, num["label"].modulate.a])
+	fx.numbers.step(0.01)
+	_check("fades: effects start clear, a damage number comes up over its time", clear and a1 > 0.15 and a1 < 0.35 and num.label.modulate.a == 1.0, [balls.size(), clear, a1, num.label.modulate.a])
 
 
 ## Contact shadows: a Lab switch over the engine's own setting; off as it comes, and back.
@@ -1114,9 +1113,9 @@ func _bullet_shape_checks(fx) -> void:
 	look.trail_stays = 0.2
 	look.trail_fade_time = 0.3
 	look.speed = 300.0
-	var before: Array = fx._root.get_children()
+	var before: Array = fx.world().get_children()
 	fx.streak(PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 50, -30), Vector3(10, 50, -60)]), look, Color(1, 1, 0), 1.0)
-	var made: Array = fx._root.get_children().filter(func(n) -> bool: return not before.has(n))
+	var made: Array = fx.world().get_children().filter(func(n) -> bool: return not before.has(n))
 	var bullet = made[0].material_override
 	var trails: Array = made.slice(1)
 	var shaped: bool = bullet.get_shader_parameter("middle") == Color(1, 0, 0) and is_equal_approx(bullet.get_shader_parameter("back_w"), 0.2) \
@@ -1202,7 +1201,7 @@ func _parry_rip_checks(player) -> void:
 			me._cd = 0.0
 			me.punch()
 			for i in 20:
-				froze = maxf(froze, fx._hitstop_until - fx.now())
+				froze = maxf(froze, fx.freeze_left())
 				await physics_frame
 		await _hitstop_over()
 		await _frames(40)   # (the shards fly)

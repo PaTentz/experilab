@@ -12,7 +12,8 @@ const DEEP := 0.8   ## metres up and down it reaches (over a small step, not up 
 
 var reach := 0.0   ## how far from its middle it goes, in metres
 
-static var _tones := {}   ## a material -> its colour
+static var _tones := {}   ## a material -> its colour (kept: reading it off its picture takes a moment)
+static var _lump: ArrayMesh
 
 
 static func make(look: FloorBreakLook, radius: float, hot: Color) -> FloorBreak:
@@ -109,8 +110,20 @@ static func tone_of(mat: Material) -> Color:
 	return tone
 
 
-## A rough lump of floor, about 1 m across: flat faces, so the light catches every one.
+## The colours of pieces broken off something of this `tone`.
+static func shades(tone: Color) -> Array[Color]:
+	return [tone, tone.darkened(0.3), tone.darkened(0.55)]
+
+
+## A rough lump of stone, about 1 m across, for whatever throws pieces (one mesh, shared: don't change it).
 static func lump() -> ArrayMesh:
+	if _lump == null:
+		_lump = _make_lump()
+	return _lump
+
+
+# Flat faces, so the light catches every one.
+static func _make_lump() -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var top := PackedVector3Array()

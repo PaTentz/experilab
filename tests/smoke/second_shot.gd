@@ -313,6 +313,7 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 func _own_effects_checks(player, at: Vector3) -> void:
 	var lab = root.get_node("Lab")
 	var fx = root.get_node("Fx")
+	var Book = load("res://scripts/fx/effect_book.gd")
 	var new_sparks := func(before: Array) -> Array:
 		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
 	# Kills: each enemy's sparks set to another number, then each is killed by a plain hit.
@@ -356,7 +357,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	# Hits: a hit by each weapon, by your fist and by a parried shot brings that one's sparks.
 	var W = load("res://scripts/weapons/weapons.gd")
 	var looks := {}
-	for e: Array in fx.HITS:
+	for e: Array in Book.HITS:
 		looks[e[0]] = e[1]
 	var wrong := []
 	var dummy = load("res://scenes/enemies/test_dummy.tscn").instantiate()
@@ -386,7 +387,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 			wrong.append([section, seen])
 		await _hitstop_over()
 	await _crowd_free([dummy])
-	_check("hit sparks: each weapon, your fist, a parried shot and the slam bring their own, and only those change when theirs are set", wrong.is_empty() and i == 16 and fx.HITS.size() == 19, [i, wrong])
+	_check("hit sparks: each weapon, your fist, a parried shot and the slam bring their own, and only those change when theirs are set", wrong.is_empty() and i == 16 and Book.HITS.size() == 19, [i, wrong])
 	# Nothing shared, nothing missing in the Lab: every look there is, once.
 	var all: Array = []
 	for k in kept:
@@ -496,12 +497,13 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 
 	# An explosion looks as big as what it hurts, and its size slider changes only the look.
 	var fx = root.get_node("Fx")
+	var Book = load("res://scripts/fx/effect_book.gd")
 	var far: Vector3 = at + Vector3(0, 40, 0)
 	var widest := func(size: float) -> float:
 		BARREL.explosion_size = size
 		var before: Array = fx.world().get_children()
 		fx.explosion(far, 4.0, Color.ORANGE, BARREL)
-		var new_ones: Array = fx.world().get_children().filter(func(c) -> bool: return c is MeshInstance3D and c.mesh == fx._sphere_mesh and not before.has(c))
+		var new_ones: Array = fx.world().get_children().filter(func(c) -> bool: return c is MeshInstance3D and c.mesh == fx.stage.ball and not before.has(c))
 		var most := 0.0
 		for i in 40:
 			await process_frame
@@ -566,7 +568,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 	lab.set_value("Hasp: kill", "kill_bursts_enabled", null)
 	var simple: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))
 	_check("kill: no enemy explodes as it comes: one small burst (14 sparks from a Hasp), and nothing of the big one's settings touches it",
-		simple.size() == 1 and simple[0].amount == 14 and fx.KILLS.all(func(k: Array) -> bool: return not k[1].big_explosion and k[1].bits.count <= 40), simple.map(func(p) -> int: return p.amount))
+		simple.size() == 1 and simple[0].amount == 14 and Book.KILLS.all(func(k: Array) -> bool: return not k[1].big_explosion and k[1].bits.count <= 40), simple.map(func(p) -> int: return p.amount))
 	lab.set_value("Hasp: kill", "big_explosion", true)
 	var kill: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))
 	lab.set_value("Hasp: kill", "big_explosion", null)
