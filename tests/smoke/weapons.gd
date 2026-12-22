@@ -1400,6 +1400,14 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 		fresh and hidden and opens and only.is_empty() and not sword.curves, [fresh, hidden, mine.size(), opens, slow, dash, top, only])
 
 
+## A slash that is this cut (SwordPath.Cut; a flick's starts on `steer`), to ask the sword's path where its blade goes.
+func _a_cut(sw, cut: int, steer := Vector3.RIGHT) -> RefCounted:
+	var s = load("res://scripts/weapons/sword/sword_swing.gd").new(sw.path, {3: "sweep", 4: "dash", 5: "grapple"}.get(cut, ""), {1: 1, 2: sw.st.combo_hits - 1}.get(cut, 0))
+	s.steered = cut == 6
+	s.steer = steer
+	return s
+
+
 # Swing Style lines (the default): each cut one clean arc, edge first, crossing the crosshair along
 # its angle; Cut Time, Speed Curve, Cut Distance, Hand Move and Follow Through each change it.
 func _lines_checks(player, sw) -> void:
@@ -1414,11 +1422,12 @@ func _lines_checks(player, sw) -> void:
 			was[key] = sw.st.get(key)
 			sw.st.set(key, hold[key])
 		for i in [0, 1, 2]:
-			var n: Vector3 = sw.path.screen_line(i).cross(Vector3.FORWARD)
+			var s = _a_cut(sw, i)
+			var n: Vector3 = sw.path.screen_line(s).cross(Vector3.FORWARD)
 			for j in 11:
-				var tip: Vector3 = sw.view.shown(sw.path.pose(i, j / 10.0).transform(), 0.0, 1.0) * Vector3(0, sw.path.blade_len, 0)
+				var tip: Vector3 = sw.view.shown(sw.path.pose(s, j / 10.0).transform(), 0.0, 1.0) * Vector3(0, sw.path.blade_len, 0)
 				off = maxf(off, absf(tip.dot(n)))
-			var at: Vector3 = sw.view.shown(sw.path.pose(i, sw.path.before_crosshair(i)).transform(), 0.0, 1.0) * Vector3(0, sw.path.blade_len, 0)
+			var at: Vector3 = sw.view.shown(sw.path.pose(s, sw.path.before_crosshair(i)).transform(), 0.0, 1.0) * Vector3(0, sw.path.blade_len, 0)
 			miss = maxf(miss, Vector2(at.x, at.y).length() / -at.z)
 		for key: String in was:
 			sw.st.set(key, was[key])
@@ -1427,12 +1436,9 @@ func _lines_checks(player, sw) -> void:
 	# The lines are clock hours: First Slash Line from 3 to 9 starts at the right; a flick 20 degrees off
 	# straight up snaps to the nearest half hour (15 degrees).
 	sw.st.cut1_line = 6
-	var right: Vector3 = sw.path.screen_line(0)
+	var right: Vector3 = sw.path.screen_line(_a_cut(sw, 0))
 	sw.st.cut1_line = 5
-	var steer_was: Vector3 = sw.path.steer
-	sw.path.steer = Vector3(sin(deg_to_rad(20.0)), cos(deg_to_rad(20.0)), 0.0)
-	var snapped: Vector3 = sw.path.screen_line(6)
-	sw.path.steer = steer_was
+	var snapped: Vector3 = sw.path.screen_line(_a_cut(sw, 6, Vector3(sin(deg_to_rad(20.0)), cos(deg_to_rad(20.0)), 0.0)))
 	_check("lines: a slash's tip stays on its clock line through the crosshair however the sword is held (tilt, lean, turn, moved, rolled, bigger); a flick snaps to a half hour", flat and aim and right.is_equal_approx(Vector3.RIGHT) and snapped.is_equal_approx(Vector3(sin(PI / 12.0), cos(PI / 12.0), 0.0)), [off, miss, right, snapped])
 	sw.swing.step = 0
 	sw.slash()
@@ -1456,7 +1462,7 @@ func _lines_checks(player, sw) -> void:
 			await process_frame
 			if cutting:
 				var local: Vector3 = sw.view.pivot.transform * Vector3(0, sw.path.blade_len, 0)
-				astray = maxf(astray, absf(local.dot(sw.path.screen_line(sw.swing.cut()).cross(Vector3.FORWARD))))
+				astray = maxf(astray, absf(local.dot(sw.path.screen_line(sw.swing).cross(Vector3.FORWARD))))
 			var g: Transform3D = sw.view.pivot.global_transform
 			var tip: Vector3 = g * Vector3(0, sw.path.blade_len * 0.7, 0)
 			if last != Vector3.INF and (tip - last).length() > 0.01:
@@ -1480,13 +1486,13 @@ func _lines_checks(player, sw) -> void:
 	k_curve = sw.swing.along()
 	sw.st.speed_curve = 0.6
 	sw.swing.time = -1.0
-	var hand0: Vector3 = sw.path.pose(0, 0.0).hand
+	var hand0: Vector3 = sw.path.pose(_a_cut(sw, 0), 0.0).hand
 	sw.st.hand_move = 0.4
-	var hand_far: Vector3 = sw.path.pose(0, 0.0).hand
+	var hand_far: Vector3 = sw.path.pose(_a_cut(sw, 0), 0.0).hand
 	sw.st.hand_move = 0.15
-	var f0: Vector3 = sw.path.plane(3).ahead
+	var f0: Vector3 = sw.path.plane(_a_cut(sw, 3)).ahead
 	sw.st.cut_distance = 2.4
-	var f_far: Vector3 = sw.path.plane(3).ahead
+	var f_far: Vector3 = sw.path.plane(_a_cut(sw, 3)).ahead
 	sw.st.cut_distance = 1.4
 	sw.swing.step = 0
 	sw.slash()
@@ -1496,7 +1502,7 @@ func _lines_checks(player, sw) -> void:
 		sw.st.follow_through = ft
 		var e: float = sw.swing.cuts_till()
 		var k: float = 1.0 + ft * sin(clampf((sw.swing.time - e) / maxf(sw.swing.length - e, 0.001), 0.0, 1.0) * PI * 0.5)
-		ends.append(sw.path.pose(0, k).dir)
+		ends.append(sw.path.pose(_a_cut(sw, 0), k).dir)
 	sw.st.follow_through = 0.12
 	sw.swing.time = -1.0
 	_check("lines: Speed Curve (slow start), Hand Move (the fist starts further out), Cut Distance (the slide sweep crosses further out) and Follow Through (carries on) each change the cut",
@@ -1544,17 +1550,17 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	_held_motion_checks(player)
 	# Trailing hold: the fist leads; the blade starts streaming back behind you and has whipped
 	# round to point ahead by the time it crosses the crosshair. Raised: no lag.
-	var t_start: Vector3 = sw.path.pose(0, sw.path.wound_up()).dir
-	var t_hit: Vector3 = sw.path.pose(0, sw.path.before_crosshair(0)).dir
+	var t_start: Vector3 = sw.path.pose(_a_cut(sw, 0), sw.path.wound_up()).dir
+	var t_hit: Vector3 = sw.path.pose(_a_cut(sw, 0), sw.path.before_crosshair(0)).dir
 	sw.st.hold = 0
-	var r_start: Vector3 = sw.path.pose(0, sw.path.wound_up()).dir
+	var r_start: Vector3 = sw.path.pose(_a_cut(sw, 0), sw.path.wound_up()).dir
 	sw.st.hold = 1
 	_check("trailing hold: blade trails back, whips ahead by the hit (raised: no lag)", t_start.z > 0.2 and t_hit.z < -0.5 and r_start.z < 0.0, [t_start, t_hit, r_start])
 	# Through: the hands carry the handle across, right to left, passing the middle (out in front)
 	# as the blade crosses the crosshair.
-	var h0: Vector3 = sw.path.pose(0, 0.0).hand
-	var hm: Vector3 = sw.path.pose(0, sw.path.before_crosshair(0)).hand
-	var h1: Vector3 = sw.path.pose(0, 1.0).hand
+	var h0: Vector3 = sw.path.pose(_a_cut(sw, 0), 0.0).hand
+	var hm: Vector3 = sw.path.pose(_a_cut(sw, 0), sw.path.before_crosshair(0)).hand
+	var h1: Vector3 = sw.path.pose(_a_cut(sw, 0), 1.0).hand
 	_check("through cut: the handle crosses the screen at arm's length", h0.x > 0.25 and absf(hm.x) < 0.12 and hm.z < -0.4 and h1.x < -0.2, [h0, hm, h1])
 	# Near grip: at rest the hilt sits low and close, in the corner, like a gun's grip (far: out in front).
 	sw.st.grip = 0
@@ -1564,10 +1570,10 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	_check("near grip: the hilt rests low and close in the corner (far: out in front)", near_at.y < far_at.y - 0.06 and near_at.z > far_at.z + 0.08, [near_at, far_at])
 	# ...the same up and down: the overhead brings the handle down, the second cut and an upward
 	# flick carry it up; the slide sweep and grapple strike travel too.
-	sw.path.steer = Vector3(0, -1, 0)
 	var ys := []
 	for c in [2, 1, 6, 3, 5]:
-		ys.append([sw.path.pose(c, 0.0).hand, sw.path.pose(c, 1.0).hand])
+		var as_cut = _a_cut(sw, c, Vector3(0, -1, 0))
+		ys.append([sw.path.pose(as_cut, 0.0).hand, sw.path.pose(as_cut, 1.0).hand])
 	_check("through cut: down (overhead), up (second cut, flick up), the sweep and grapple strike travel", ys[0][0].y - ys[0][1].y > 0.4 and ys[1][1].y - ys[1][0].y > 0.25 and ys[2][1].y - ys[2][0].y > 0.4 and ys[3][0].x - ys[3][1].x > 0.4 and ys[4][0].distance_to(ys[4][1]) > 0.5, ys)
 	# Far wind-up: a cut starting by the cocked rest is instant; one starting on the far side gets time.
 	sw.swing.time = -1.0
@@ -1595,7 +1601,7 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	await _frames(30)
 	_check("body dip: the view sinks into a cut and comes back up", dip_max > 0.02 and player.camera.swing_dip < 0.005, [dip_max, player.camera.swing_dip])
 	# Recovery under: on the way back to rest the blade passes below the view (no sweep across it).
-	sw.view._end = sw.path.pose(0, 1.1)
+	sw.view._end = sw.path.pose(_a_cut(sw, 0), 1.1)
 	sw.since_end = sw.st.recover_time * 0.5
 	sw.view.pose = Transform3D()
 	await _frames(2)
@@ -1627,7 +1633,7 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	await _frames(3)
 	sw._turned = Vector2(20.0, 0.0)
 	sw.slash()
-	var steered: bool = sw.swing.cut() == 6 and sw.path.plane(6).side.x < -0.9
+	var steered: bool = sw.swing.cut() == 6 and sw.path.plane(sw.swing).side.x < -0.9
 	sw.swing.time = -1.0
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	sw._turned = Vector2.ZERO

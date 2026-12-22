@@ -123,7 +123,7 @@ func throw_blood() -> void:
 	if not _sword.st.dash_blood or hits == 0:
 		return
 	var cam := _sword.player.camera.global_transform
-	var side := signf(_sword.path.plane(SwordPath.Cut.DASH).side.x)
+	var side := _sword.path.starts_on(SwordPath.Cut.DASH)
 	Fx.hit_bits(cam * _sword.view.along_blade(0.8), (cam.basis * Vector3(-side, -0.35, -0.5)).normalized(), 10 + 8 * mini(hits, 5), 9.0, _blade_blood())
 
 

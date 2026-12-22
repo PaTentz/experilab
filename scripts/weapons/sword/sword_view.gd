@@ -205,8 +205,7 @@ func _carry() -> float:
 func _want_slash(want: Want) -> void:
 	var st := _sword.st
 	var swing := _sword.swing
-	var cut := swing.cut()
-	var kick := _path.view_kick(cut)
+	var kick := _path.view_kick(swing)
 	var from := swing.cuts_from()
 	want.snappy = true
 	if swing.goes_through():   # dash cut: the blade goes through with you, then flicks
@@ -220,7 +219,7 @@ func _want_slash(want: Want) -> void:
 		want.view = -kick * 0.35
 	elif swing.time < from:   # wind up from wherever the blade is (rest, or the end of the last cut)
 		var k := smoothstep(0.0, 1.0, clampf(swing.time / maxf(from, 0.001), 0.0, 1.0))
-		var start := _path.pose(cut, _path.wound_up())
+		var start := _path.pose(swing, _path.wound_up())
 		var dir := swing.from.dir.normalized()
 		var travel := start.point(_path.blade_len) - (swing.from.hand + dir * _path.blade_len)
 		want.hold(BladePose.new(swing.from.hand.lerp(start.hand, k), dir.lerp(start.dir, k), travel))
@@ -231,7 +230,7 @@ func _want_slash(want: Want) -> void:
 		var k := swing.along()
 		if swing.time > till:
 			k = 1.0 + _path.follow_through() * sin(clampf((swing.time - till) / maxf(swing.length - till, 0.001), 0.0, 1.0) * PI * 0.5)
-		_end = _path.pose(cut, k)
+		_end = _path.pose(swing, k)
 		want.hold(_end)
 		want.cutting = swing.time <= till + 0.03
 		if swing.time <= till + 0.04:
@@ -308,7 +307,7 @@ func _spin_guard(want: Want, delta: float) -> void:
 ## holds through the freeze).
 func _turn_view(want: Want, delta: float) -> void:
 	var st := _sword.st
-	var wide := 0.6 * st.speed_swing * _path.heat if st.swing_style != BladeStats.SwingStyle.CLASSIC else 0.0
+	var wide := 0.6 * st.speed_swing * _sword.swing.heat if st.swing_style != BladeStats.SwingStyle.CLASSIC else 0.0
 	var to := want.view * deg_to_rad(1.0) * st.swing_camera * (0.8 + 0.5 * _sword.heat() + wide)
 	_view = _view.lerp(to, 1.0 - exp(-(35.0 if to != Vector3.ZERO else 9.0) * delta))
 	_jolt *= exp(-VIEW_KICK * delta)
@@ -322,7 +321,7 @@ func _sink(delta: float) -> void:
 	var swing := _sword.swing
 	var to := 0.0
 	if swing.on() and not swing.held_back() and swing.time <= swing.cuts_till() + 0.05:
-		to = _sword.st.body_dip * (1.0 + 0.5 * _path.heat)
+		to = _sword.st.body_dip * (1.0 + 0.5 * swing.heat)
 	_dip = lerpf(_dip, to, 1.0 - exp(-(28.0 if to > _dip else 7.0) * delta))
 	_sword.player.camera.swing_dip = _dip
 

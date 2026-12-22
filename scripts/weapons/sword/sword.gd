@@ -31,6 +31,8 @@ signal special(kind: String)                 ## a movement attack started: dash 
 const CAUGHT := 0.3            ## seconds without a slash after an enemy caught your blade
 const FLICK_FADE := 0.06       ## seconds: how fast a turn of the view stops counting as a flick
 const STRIKE_REACH := 0.5      ## metres past its reach a grapple strike still starts
+const NEAR_START := 0.45       ## metres the blade may be from where a cut starts and still need no moment to get there (Far Windup)...
+const WINDUP_PACE := 0.08      ## ...and seconds for each metre more
 const AIM_ASSIST := 0.96       ## how near your aim a shot sent back finds someone, if you have no fist to say so (Punch > Parry Aim Assist)
 
 var st: BladeStats             ## the settings it works with: the blade in your hands' (else the first blade's), your own copy
@@ -387,21 +389,21 @@ func slash() -> void:
 	# A mouse flick as you click steers a combo slash along it (the finisher stays an overhead chop).
 	next.steered = move == "" and st.steer_cuts and not next.is_finisher() \
 		and _turned.length() >= (Pad.steer_flick_pad if Pad.using_pad else st.steer_flick)   # (a stick turns steadily fast: needs a bigger flick)
+	if next.steered:
+		var way := _turned.normalized()
+		next.steer = Vector3(-way.x, -way.y, 0.0)   # (it starts on the far side and runs the way you flicked)
 	next.length = _slash_time(next)
 	next.from = view.held()
 	next.power = power()
 	if move == "dash":   # (slashing as the dash starts: it's the dash's speed you hit with)
 		next.power = maxf(next.power, power_at(player.dash.dash_speed))
+	next.heat = heat(next.power)
+	next.windup = _windup(next)
 	next.riposte = guard.take_riposte()
 	next.time = 0.0
 	swing.finish()
 	swing = next
 	since_swing = 0.0
-	if swing.steered:
-		var way := _turned.normalized()
-		path.steer = Vector3(-way.x, -way.y, 0.0)   # (it starts on the far side and runs the way you flicked)
-	path.heat = heat(swing.power)
-	swing.windup = _windup()
 	lunge.start(swing)
 	view.trail.start(swing.goes_through())
 	player.camera.add_trauma(0.06 if swing.is_big() else 0.03)
@@ -427,13 +429,13 @@ func _slash_time(of: SwordSwing) -> float:
 
 ## Quick Cut: a cut that starts far from where the blade is (the other side, above...) gets a moment to get there, smeared,
 ## instead of jumping; one that starts near it (the cocked rest) is instant.
-func _windup() -> float:
-	if not st.quick_cut or st.far_windup <= 0.0 or swing.held_back():
+func _windup(of: SwordSwing) -> float:
+	if not st.quick_cut or st.far_windup <= 0.0 or of.held_back():
 		return 0.0
 	var reach := path.blade_len * 0.7
-	var start := path.pose(swing.cut(), path.wound_up())
-	var far := (swing.from.hand + swing.from.dir.normalized() * reach).distance_to(start.point(reach))
-	return clampf((far - 0.45) * 0.08, 0.0, st.far_windup)
+	var start := path.pose(of, path.wound_up())
+	var far := (of.from.hand + of.from.dir.normalized() * reach).distance_to(start.point(reach))
+	return clampf((far - NEAR_START) * WINDUP_PACE, 0.0, st.far_windup)
 
 
 ## A grapple strike, waiting till you're there.
@@ -523,13 +525,12 @@ func _bounce_off_wall() -> bool:
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	if hit.is_empty():
 		return false
-	var cut := swing.cut()
 	var k := swing.along()
-	var back := path.pose(cut, maxf(k - 0.3, 0.0))
-	var here := path.pose(cut, k)
+	var back := path.pose(swing, maxf(k - 0.3, 0.0))
+	var here := path.pose(swing, k)
 	swing.stop()
 	since_end = 0.0
-	var a := BladeAction.new(-path.view_kick(cut) * 0.7, false, true)
+	var a := BladeAction.new(-path.view_kick(swing) * 0.7, false, true)
 	view.play(a.key(0.0, here.hand, here.dir).key(0.06, back.hand, back.dir).key(0.17, back.hand, back.dir))
 	var at: Vector3 = hit["position"]
 	Fx.impact(at, Color(1.0, 0.9, 0.6), 0.7)
@@ -549,6 +550,7 @@ func _bounce_off_wall() -> bool:
 func _start_dive() -> void:
 	var next := SwordSwing.new(path, "plunge", swing.step)
 	next.power = power()
+	next.heat = swing.heat   # (how far the view goes along with a dive follows the slash before it, as with a guard's flick or knock)
 	next.diving = true
 	swing.finish()
 	swing = next

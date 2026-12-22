@@ -7,11 +7,13 @@ extends RefCounted
 
 var move := ""                      ## "" (a combo slash), "dash", "sweep", "grapple" or "plunge"
 var step := 0                       ## which slash of the combo (0 = its start); a move leaves the combo where it was
-var steered := false                ## it follows a mouse flick
+var steered := false                ## it follows a mouse flick...
+var steer := Vector3.RIGHT          ## ...starting on this side; the blade goes the other way
 var time := -1.0                    ## seconds into it (-1 = over)
 var length := 0.3                   ## seconds it takes
 var windup := 0.0                   ## extra seconds to reach a far cut start (Quick Cut)
 var power := 1.0                    ## the damage your speed gives it, locked in as it starts
+var heat := 0.0                     ## 0..1: how fast you were as it started (Speed Swing: faster = wider, more turn of the view)
 var riposte := false                ## the slash after a perfect guard
 var riposte_told := false           ## the style meter has heard of it (once a slash, however many it cuts)
 var from: BladePose                 ## how the blade was held as it began
