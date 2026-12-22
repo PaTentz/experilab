@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/enemy_spot.svg")
 class_name Encounter
 extends LevelZone
 ## A fight that a place is built for (docs/level_parts.md): walk into its box and its groups come in, one

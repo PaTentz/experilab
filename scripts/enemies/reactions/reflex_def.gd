@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/move_data.svg")
 class_name ReflexDef
 extends Resource
 ## One reflex of a fighter (docs/boss_kit.md, 4): when it sees you do something (a threat

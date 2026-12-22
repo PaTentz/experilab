@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/decor.svg")
 class_name TornSkin
 extends Node3D
 ## Skin stretched over a hole: a ceiling, a floor. Solid while it's whole, and something red shines through it. On its

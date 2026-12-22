@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/person.svg")
 class_name ParkSpot
 extends Marker3D
 ## A place in the park where a leprechaun spends its time (the Leprechaun says which is its):

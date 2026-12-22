@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/arena.svg")
 class_name ArenaSpot
 extends Marker3D
 ## A place in a fight arena that means something (docs/boss_kit.md, 4): where you start,

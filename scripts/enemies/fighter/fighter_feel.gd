@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name FighterFeel
 extends Node
 ## How a fighter's fight FEELS (docs/boss_kit.md, 4): a child named "Feel". Hit-stop both ways

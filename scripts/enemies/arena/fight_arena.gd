@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/arena.svg")
 class_name FightArena
 extends Node3D
 ## A fight's arena (docs/boss_kit.md, 4), designed with its fighter: the root of an arena

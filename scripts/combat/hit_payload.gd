@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/hit_data.svg")
 class_name HitPayload
 extends Resource
 ## What a hit does when it lands, in ONE file shape for everyone (docs/hits.md): a swing, an

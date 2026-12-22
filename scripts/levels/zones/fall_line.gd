@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/zone.svg")
 class_name FallLine
 extends Node3D
 ## How far down you can fall in this level (docs/zones.md): below its height you're out:

@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/player_part.svg")
 class_name PlayerBody
 extends Node3D
 ## What you see of yourself (scenes/player/body/player_body.tscn, on the Player): the arm that holds your weapon, the

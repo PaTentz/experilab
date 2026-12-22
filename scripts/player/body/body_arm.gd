@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/player_part.svg")
 class_name BodyArm
 extends Node3D
 ## One of your arms, seen through your own eyes (scenes/player/body/arm_right.tscn, arm_left.tscn): upper arm, forearm

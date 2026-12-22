@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/mover.svg")
 class_name LevelMover
 extends AnimatableBody3D
 ## Something in a level that moves (docs/hazards.md): a platform, a door, a swinging arm, a

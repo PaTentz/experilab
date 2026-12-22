@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/zone.svg")
 class_name JumpPad
 extends Node3D
 ## A pad that throws you when you land on it or walk over it (docs/zones.md): straight up, or

@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/weapon_data.svg")
 class_name WeaponDef
 extends Resource
 ## One weapon you can carry (resources/weapons/NAME/NAME_weapon.tres). Says

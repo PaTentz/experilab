@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/zone.svg")
 class_name Updraft
 extends Area3D
 ## A column of rising air: stand or fly into it and it carries you up to its top, easing

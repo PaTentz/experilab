@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/decor.svg")
 class_name Scatter
 extends Node3D
 ## Lots of small things sprinkled over a patch: grass tufts or flowers. Looks only (you walk

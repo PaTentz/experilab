@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_data.svg")
 class_name ShedDef
 extends Resource
 ## How a fighter begins a phase by shedding (PhaseDef.sheds, docs/boss_kit.md 5s): it stops, its hide falls off it in strips, the light of

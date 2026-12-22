@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/player_part.svg")
 class_name HandHold
 extends Marker3D
 ## Where your hand holds a thing (a weapon, the hook's launcher): put one named "Hand" in its scene and your arm

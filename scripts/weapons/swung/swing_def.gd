@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/weapon_data.svg")
 class_name SwingDef
 extends Resource
 ## One swing of a swung weapon (the hammer, the whip; docs/weapons.md "Swung weapons"), built the

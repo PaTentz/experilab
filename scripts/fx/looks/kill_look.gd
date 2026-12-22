@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/look_data.svg")
 class_name KillLook
 extends Resource
 ## How one kind of enemy dies (resources/fx/kills/): its burst (flash, ring, light, sparks, chunks, embers),

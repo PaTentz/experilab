@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/weapon_data.svg")
 class_name RipDef
 extends Resource
 ## One way to tear health out of an enemy (docs/rip_it_out.md): which hit it is, how much health

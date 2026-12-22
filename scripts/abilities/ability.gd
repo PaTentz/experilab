@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/ability.svg")
 class_name Ability
 extends Node
 ## One move of yours: the dash, the slam... Each is a node under Abilities in player.tscn. Abilities runs them all inside the

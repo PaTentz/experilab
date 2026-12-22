@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/weapon.svg")
 class_name LandingMarker
 extends Node3D
 ## Where a shot that drops will land (docs/weapons.md "Arcing shots"): a ring on what it would hit

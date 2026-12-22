@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/enemy_spot.svg")
 class_name PackEntry
 extends Resource
 ## One kind of enemy in a group, and how many (EnemyGroup.pack): a mixed pack is a few of these.

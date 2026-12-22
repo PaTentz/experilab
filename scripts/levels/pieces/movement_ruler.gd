@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/level.svg")
 class_name MovementRuler
 extends Node3D
 ## Drop it into a level in the editor and it shows how far you can get from where it stands,

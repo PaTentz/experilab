@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/door.svg")
 class_name WayThrough
 extends LevelZone
 ## A way into another place without a door: a hole you fall into, a shaft you're lifted up (docs/zones.md). Go into

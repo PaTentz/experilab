@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/sound_data.svg")
 class_name SoundBank
 extends Resource
 ## Every one of the game's own sounds, in the order the Lab's Sound tab shows them

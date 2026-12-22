@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/shot_data.svg")
 class_name ShotDef
 extends HitPayload
 ## One kind of projectile (docs/projectiles.md), an enemy's or yours: how it looks, how it flies,

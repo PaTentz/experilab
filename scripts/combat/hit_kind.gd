@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/hit_data.svg")
 class_name HitKind
 extends Resource
 ## A way a hit of yours lands: a shot, a punch or cut, a hook punch, a slam, a parried shot

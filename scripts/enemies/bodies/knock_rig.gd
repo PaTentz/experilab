@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name KnockRig
 extends Node3D
 ## Knock's body: a rotten door in a surface, the black sky behind it, and an arm with five elbows that comes out of there

@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/level.svg")
 class_name LevelNav
 extends NavigationRegion3D
 ## The map of where enemies can walk in a level: every floor wide enough for them, baked from the

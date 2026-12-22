@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/mover.svg")
 class_name Drifter
 extends Node3D
 ## Something that floats outside the city: goes round a circle (its origin: the middle), nose first, and bobs.

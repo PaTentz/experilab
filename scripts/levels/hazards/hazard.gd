@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/hazard.svg")
 class_name Hazard
 extends Node3D
 ## A level hazard (docs/hazards.md): something that hurts whoever touches it, you and enemies

@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name WitnessRig
 extends Node3D
 ## The Witness's body: gold rings turning inside each other, their eyes wandering, one black eye in the middle. In a

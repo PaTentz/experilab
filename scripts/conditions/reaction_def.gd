@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/hit_data.svg")
 class_name ReactionDef
 extends Resource
 ## Two things meeting on one body (docs/conditions.md): a condition and another condition

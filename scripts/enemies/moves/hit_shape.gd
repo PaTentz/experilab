@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name HitShape
 extends Area3D
 ## A place a fighter's move hits (docs/boss_kit.md, 4): put one anywhere under the fighter

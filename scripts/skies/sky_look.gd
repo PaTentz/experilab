@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/place_data.svg")
 class_name SkyLook
 extends Resource
 ## One world's sky and light (a .tres in resources/skies/). Places that belong to the same

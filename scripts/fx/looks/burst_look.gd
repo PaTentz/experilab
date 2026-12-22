@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/look_data.svg")
 class_name BurstLook
 extends Resource
 ## A small burst (Fx.kill_burst): a white flash, a ring, their light and some sparks. The heal flask's,

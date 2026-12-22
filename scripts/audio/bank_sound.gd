@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/sound_data.svg")
 class_name BankSound
 extends Resource
 ## One of the game's own sounds (resources/sounds/, listed in the SoundBank): played by name

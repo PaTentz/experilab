@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_data.svg")
 class_name RallyDef
 extends Resource
 ## The rally of a phase (PhaseDef.rally; docs/boss_kit.md, 5r): you parry it, or send its cut back, and instead of lying open it catches that and

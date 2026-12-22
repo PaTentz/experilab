@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_spot.svg")
 class_name RangeTarget
 extends Marker3D
 ## A target for the weapon test range (a level part: scenes/level_kit/gameplay/range_target.tscn; docs/

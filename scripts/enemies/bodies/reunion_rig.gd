@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name ReunionRig
 extends Node3D
 ## The Family Reunion's body: a wheel that rolls exactly as fast as it goes over the floor, leans into
