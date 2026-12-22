@@ -18,6 +18,7 @@ func _ready() -> void:
 	add_to_group("main_menu")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	GameFlow.mode = -1   # no game running: picking a mode mustn't restart this scene
+	PlayAlone.check_left()
 	_lab_stats(false)           # the fps overlay is for fights
 	Screens.set_waiting(false)
 	Net.leave()   # back on the menu = out of any online session (hosting ends it for everyone)

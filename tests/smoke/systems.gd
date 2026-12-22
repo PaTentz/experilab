@@ -1568,11 +1568,11 @@ func _modes_checks(main) -> void:
 	var fighters: Array = main.get_tree().get_nodes_in_group("fighters")
 	_check("modes: the practice box loads no fight (no boss, no fighters)", fighters.is_empty() and main.get_tree().get_nodes_in_group("boss").is_empty(), fighters)
 	_check("modes: no tutorial fights now, so a gated door needs nothing (the gate stays for later)", Progress.GATE_NEEDS.is_empty(), Progress.GATE_NEEDS)
-	# A mode whose scene is gone, or is something else: VERTIGO, not an empty world with you falling through it.
+	# A mode whose scene is gone, or is no place at all: VERTIGO, not an empty world with you falling through it.
 	var broken = Modes.get_mode(14)
 	var its_scene: String = broken.scene
 	var went := []
-	for wrong: String in ["res://x.tscn", "res://scenes/enemies/arenas/hasp_arena.tscn"]:
+	for wrong: String in ["res://x.tscn", "res://scenes/ui/hud.tscn"]:
 		broken.scene = wrong
 		Engine.print_error_messages = false   # (it says so: that isn't this run's error)
 		await _switch_mode(14, 40)
@@ -1601,35 +1601,100 @@ func _play_alone_checks() -> void:
 		where == {"hasp_arena": "hasp 15 1", "hasp": "hasp 15 1", "round_room": "blade 29 1", "blade_fall": "blade 29 2", "groom_body": "vow 32 1",
 			"practice_box": "arena 1 1", "throat": "throat 23 1", "vertigo_dig": "vertigo 7 1", "park": "vertigo 7 1", "hazard_test": "hazard_test 0 1",
 			"hud": "", "main_menu": "", "main": ""}, where)
-	# An arena, a level no mode has, an enemy without an arena: you stand in each, on its floor, with its enemy there.
+	# An arena, a level no mode has, new arenas (nobody in it yet; an enemy placed in it by hand), an enemy without an arena:
+	# you stand in each, on its floor, with its enemy there.
 	var pick: int = lab.effective_play_mode()
-	alone.picked = pick
 	var stood := []
-	var enemy: Node = load("res://scenes/enemies/winch.tscn").instantiate()
-	for one: Array in [["hasp_arena", null], ["hazard_test", null], ["winch", enemy]]:
-		if one[1] != null:
-			alone.place = alone._in_the_test_arena(one[1])
-		else:
-			var n = load("res://scenes/enemies/arenas/hasp_arena.tscn" if one[0] == "hasp_arena" else "res://tests/levels/hazard_test.tscn").instantiate()
-			alone.place = alone.place_for(n)
-			n.free()
-		change_scene_to_file("res://scenes/main.tscn")
-		await _frames(40)
-		var run = get_first_node_in_group("run")
-		var p = get_first_node_in_group("player")
-		var foe = run.fight.main_fighter() if run.fight != null else null
-		stood.append([run.info.key, p.is_on_floor(), foe.scene_file_path.get_file().get_basename() if foe != null else "", _flow().mode, lab.effective_play_mode() == pick])
+	var arenas := [_new_arena("empty", false), _new_arena("placed", true)]
+	for path: String in ["res://scenes/enemies/arenas/hasp_arena.tscn", "res://tests/levels/hazard_test.tscn"] + arenas:
+		var n = load(path).instantiate()
+		stood.append(await _stand_alone(alone.place_for(n), pick))
+		n.free()
+	var enemy = load("res://scenes/enemies/winch.tscn").instantiate()
+	stood.append(await _stand_alone(alone._in_the_test_arena(enemy), pick))
 	enemy.free()
-	_check("play alone: you stand in the arena, the level or the test arena with its enemy, and the picked mode stays what it was",
-		stood == [["hasp", true, "hasp", 15, true], ["hazard_test", true, "", 0, true], ["winch", true, "winch", 0, true]], stood)
-	# A retry brings the same enemy; picking a mode in the Lab ends it.
+	for path: String in arenas:
+		DirAccess.remove_absolute(path)
+	_check("play alone: you stand in the arena, the level or the test arena with its enemy (a new arena with nobody in it too), and the picked mode stays what it was",
+		stood == [["hasp", true, "hasp", "HASP", 15, true], ["hazard_test", true, "", "", 0, true], ["test_arena_empty", true, "", "", 0, true],
+			["test_arena_placed", true, "hasp", "HASP", 0, true], ["winch", true, "winch", "WINCH", 0, true]], stood)
 	var again = get_first_node_in_group("run").fight.retry()
 	await _frames(5)
-	var same: bool = again != null and again.main_fighter() != null and again.main_fighter().scene_file_path.ends_with("/winch.tscn")
-	await _switch_mode(12, 12)
-	_check("play alone: a retry has the same enemy; another mode picked in the Lab is that mode",
-		same and alone.place == null and get_first_node_in_group("run").info.key == "dummy", [same, alone.place, get_first_node_in_group("run").info.key])
-	await _mode_back(12)
+	_check("play alone: a retry has the same enemy", again != null and again.main_fighter() != null and again.main_fighter().scene_file_path.ends_with("/winch.tscn"), again)
+	await _left_alone_checks(alone, pick)
+
+
+# The game started on this place alone: [what runs, are you on its floor, its enemy, the boss's name, the mode on, is the saved pick as it was].
+func _stand_alone(where: ModeInfo, pick: int) -> Array:
+	load("res://scripts/game/play_alone.gd").start(self, where)
+	await _frames(40)
+	var run = get_first_node_in_group("run")
+	var foe = run.fight.main_fighter() if run.fight != null else null
+	return [run.info.key, get_first_node_in_group("player").is_on_floor(), foe.scene_file_path.get_file().get_basename() if foe != null else "", run.boss_label(),
+		_flow().mode, root.get_node("Lab").effective_play_mode() == pick]
+
+
+# An arena somebody just started building: the Hasp's floor with nobody to come in, or with a Hasp placed in the scene.
+func _new_arena(what: String, placed: bool) -> String:
+	var a = load("res://scenes/enemies/arenas/hasp_arena.tscn").instantiate()
+	a.scene_file_path = ""   # (a scene of its own, not one made from the Hasp's)
+	a.fighters.clear()
+	if placed:
+		var f = load("res://scenes/enemies/hasp.tscn").instantiate()
+		a.add_child(f)
+		f.owner = a
+		f.position = Vector3(0, 0, -8)
+	var packed := PackedScene.new()
+	packed.pack(a)
+	a.free()
+	var path := "user://test_arena_%s.tscn" % what
+	ResourceSaver.save(packed, path)
+	return path
+
+
+# Out of a scene you tried: your fights count again and the tried ones are forgotten; the mode saved before can be picked, the
+# list shows where you are, and a tried scene that can't be built takes you to the menu with the pick as it was.
+func _left_alone_checks(alone, pick: int) -> void:
+	var lab = root.get_node("Lab")
+	var SF = load("res://scripts/game/safe_file.gd")
+	var FA = load("res://scripts/enemies/arena/fight_arena.gd")
+	var hasp = Modes.get_mode(15)
+	var key: String = FA.record_key(hasp.scene)
+	FA.records_path = "user://test_alone_records.json"
+	SF.write_text(FA.records_path, JSON.stringify({key: {"tries": 3, "best": 0.5, "best_phase": 1, "won": false, "best_time": -1.0}}))
+	FA.forget_records()
+	alone.start(self, hasp)
+	await _frames(20)
+	var p = get_first_node_in_group("player")
+	p.invulnerable = false
+	p.take_hit(99999.0, Vector3.FORWARD, "a test")
+	await _frames(5)
+	Progress.mark_beaten("NOBODY")
+	var tried: Array = [get_first_node_in_group("run").fight.lost, int(FA.record_of(key)["tries"]), SF.trying, Progress.has_beaten("NOBODY")]
+	lab._set_open(true)
+	var list: OptionButton = lab._mode_list
+	var shown: int = list.get_item_id(list.selected)
+	lab._set_open(false)
+	list.item_selected.emit(list.get_item_index(pick))   # (a click on the mode saved before)
+	await _frames(40)
+	var run = get_first_node_in_group("run")
+	var after: Array = [run.mode == pick, alone.place == null, SF.trying, int(FA.record_of(key)["tries"]), Progress.has_beaten("NOBODY")]
+	DirAccess.remove_absolute(FA.records_path)
+	FA.records_path = FA.RECORDS_PATH
+	FA.forget_records()
+	_check("play alone: a fight you tried doesn't count, and is forgotten once you leave; from then on your fights count again",
+		tried == [true, 4, true, true] and after.slice(1) == [true, false, 3, false], [tried, after])
+	_check("play alone: the PLAY list shows the scene you are in, and the mode saved before can be picked in it", shown == 15 and pick != 15 and after[0], [shown, pick, run.mode])
+	var broken = hasp.duplicate()
+	broken.scene = "res://x.tscn"
+	Engine.print_error_messages = false   # (it says so: that isn't this run's error)
+	alone.start(self, broken)
+	await _frames(40)
+	Engine.print_error_messages = true
+	_check("play alone: a scene that can't be built takes you to the menu, the saved pick stays", current_scene.is_in_group("main_menu") and lab.effective_play_mode() == pick and not SF.trying,
+		[current_scene.name, lab.effective_play_mode(), pick])
+	change_scene_to_file("res://scenes/main.tscn")
+	await _frames(12)
 
 
 # Codex (pause menu): every boss has a page, opens on the fight you're in, Esc goes back.

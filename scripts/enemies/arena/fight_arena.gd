@@ -581,11 +581,16 @@ static func _load_records() -> void:
 				records[k] = data[k]
 
 
+## Read the file again before the next answer: the fights since don't count (PlayAlone).
+static func forget_records() -> void:
+	_records_loaded = false
+	records = {}
+
+
 ## (scripted runs with --lab-defaults don't write: they'd push out the real records)
 static func _save_records() -> void:
-	if records_path == RECORDS_PATH and not SafeFile.fights_count():
-		return
-	SafeFile.write_text(records_path, JSON.stringify(records, "  "))
+	if SafeFile.keeps_fights(records_path, RECORDS_PATH):
+		SafeFile.write_text(records_path, JSON.stringify(records, "  "))
 
 
 ## Seconds since it was lost or won.

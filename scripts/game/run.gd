@@ -53,6 +53,7 @@ func _ready() -> void:
 	add_to_group("run")
 	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	PlayAlone.check_left()
 	info = PlayAlone.place if PlayAlone.place != null else Modes.get_mode(Lab.effective_play_mode())
 	if info == null:   # an id this build doesn't know (an old save: a retired boss or hub) -> VERTIGO
 		info = Modes.get_mode(Modes.VERTIGO)
@@ -201,20 +202,21 @@ func _hold(on: bool) -> void:
 
 # ---------------------------------------------------------------- places
 
-## This mode's place, next to the player in main.tscn. A file that isn't there or isn't what it should be says so and takes
-## you to VERTIGO (to the menu when that is the broken one) instead of an empty world.
+## This mode's place, next to the player in main.tscn: an arena is a fight, a level isn't. A file that isn't there or is
+## neither says so and takes you to VERTIGO instead of an empty world (to the menu when VERTIGO is the broken one, or a
+## scene tried from the editor: that leaves the saved pick alone).
 func _build_place() -> void:
 	var ps := SceneLoader.scene(info.scene)
 	var place: Node = ps.instantiate() if ps != null else null
-	if info.is_fight() and place is FightArena:
+	if place is FightArena:
 		_start_in_fight(place as FightArena)
-	elif not info.is_fight() and place is Level:
+	elif place is Level:
 		_start_in_level(place as Level)
 	else:
 		if place != null:
 			place.free()
-		push_error("%s: its scene \"%s\" is not a %s" % [info.resource_path, info.scene, "FightArena" if info.is_fight() else "Level"])
-		if mode == Modes.VERTIGO:
+		push_error("%s: its scene \"%s\" is missing, or neither a Level nor a FightArena" % [info.key, info.scene])
+		if mode == Modes.VERTIGO or PlayAlone.place != null:
 			GameFlow.to_menu()
 		else:
 			GameFlow.play(Modes.VERTIGO)

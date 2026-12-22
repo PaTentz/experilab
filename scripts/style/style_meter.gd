@@ -375,12 +375,11 @@ static func _load_found() -> void:
 
 ## (scripted runs with --lab-defaults don't write: they'd mark moves found you never did)
 static func _save_found() -> void:
-	if found_path == FOUND_PATH and not SafeFile.fights_count():
-		return
-	SafeFile.write_text(found_path, JSON.stringify(found, "  "))
+	if SafeFile.keeps_fights(found_path, FOUND_PATH):
+		SafeFile.write_text(found_path, JSON.stringify(found, "  "))
 
 
-## (tests) Point the style book at another file and forget what was loaded.
+## Point the style book at this file (tests: one of their own) and read it again before the next answer.
 static func use_found_file(path: String) -> void:
 	found_path = path
 	found = {}

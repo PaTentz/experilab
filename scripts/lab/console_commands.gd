@@ -275,7 +275,7 @@ func cmd_mode(what: String) -> void:
 	if id < 0:
 		_err("Use: mode " + " | ".join(Modes.keys()))
 		return
-	Lab.set_value("Lab", "play_mode", id)
+	GameFlow.pick(id)
 	_out("Playing: %s" % what)
 
 

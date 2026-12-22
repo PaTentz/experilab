@@ -4,8 +4,8 @@ extends RefCounted
 ## first (name.tmp) and only then swapped in; a file that won't read is kept aside (name.broken-<time>) before anything
 ## writes over it.
 
-## You are trying out one scene from the editor (PlayAlone): your tuning and settings are as always, but fights, beaten
-## bosses and found moves aren't saved.
+## You are trying out one scene from the editor (PlayAlone): your tuning, settings and coins are as always, but fights,
+## beaten bosses, found moves and what the NPCs remember aren't saved.
 static var trying := false
 
 
@@ -15,9 +15,10 @@ static func scripted_run() -> bool:
 	return OS.get_cmdline_user_args().has("--lab-defaults")
 
 
-## Do the fights of this run go into your records?
-static func fights_count() -> bool:
-	return not trying and not scripted_run()
+## Does what you do in fights go into this save? Not while you try a scene out; a test only writes a file of its own, not
+## the `real` one.
+static func keeps_fights(path: String, real: String) -> bool:
+	return not trying and not (path == real and scripted_run())
 
 
 ## Write text to path, safely. True when it's in place.

@@ -1258,7 +1258,7 @@ func _build_ui() -> void:
 			places.scroll_to_item(_mode_list.selected))
 	_mode_list.item_selected.connect(func(i: int) -> void:
 		if not _syncing_ui:
-			set_value("Lab", "play_mode", _mode_list.get_item_id(i)))
+			GameFlow.pick(_mode_list.get_item_id(i)))
 	(_ui_part("Restart") as Button).pressed.connect(_restart_scene)
 	(_ui_part("Respawn") as Button).pressed.connect(func() -> void:
 		if is_instance_valid(_player):
@@ -2087,7 +2087,7 @@ func _refresh_row(section: String, prop: String) -> void:
 		return
 	if section == "Lab" and prop == "play_mode" and _mode_list != null:
 		_syncing_ui = true
-		_mode_list.select(_mode_list.get_item_index(effective_play_mode()))
+		_mode_list.select(_mode_list.get_item_index(effective_play_mode() if PlayAlone.place == null else GameFlow.mode))   # (a scene tried from the editor: where you are, not the saved pick)
 		_syncing_ui = false
 	for sec: String in _readouts:   # (an enemy's attack speed changes what every one of its moves says)
 		if (sec == section or (section.contains(": ") and sec.get_slice(": ", 0) == section.get_slice(": ", 0))) and is_instance_valid(_readouts[sec]) and _sections.has(sec):

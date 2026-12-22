@@ -27,6 +27,14 @@ static func load_once() -> void:
 		npcs = (data["npcs"] as Dictionary).duplicate(true)
 
 
+## Read the file again before the next answer: what was done since doesn't count (PlayAlone).
+static func forget() -> void:
+	_loaded = false
+	beaten.clear()
+	npcs.clear()
+	last_fight.clear()
+
+
 static func has_beaten(boss: String) -> bool:
 	load_once()
 	return beaten.has(boss)
@@ -53,7 +61,7 @@ static func reset() -> void:
 
 
 static func _save() -> void:
-	if SafeFile.fights_count():
+	if SafeFile.keeps_fights(PATH, PATH):
 		SafeFile.write_text(PATH, JSON.stringify({"version": SAVE_VERSION, "beaten": beaten.keys(), "npcs": npcs}, "  "))
 
 

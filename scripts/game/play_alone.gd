@@ -4,24 +4,42 @@ extends RefCounted
 ## such a scene is an empty view: the player, the sun and the sky are in scenes/main.tscn.) An arena or a level starts as
 ## its mode does; a part of one (a room, a piece of VERTIGO, a boss's body) starts the place it is in; what no place has
 ## yet starts too: a new level as it is, a new enemy alone in the test arena.
-## Your fights don't count meanwhile (SafeFile.trying), and the game still opens where you left it.
+## Your fights don't count meanwhile (SafeFile.trying), and the game still opens where you left it. It ends once you go
+## somewhere else: a door, the menu, a mode picked in the Lab.
 ## Only from the editor: an exported game, the tests and the tools (their own main loop) never come past begin().
 
 const FOLDERS: Array[String] = ["res://scenes/levels/", "res://scenes/level_kit/", "res://scenes/enemies/"]   ## whose scenes are parts of places
 
 static var place: ModeInfo   ## what Run builds instead of the picked mode. Null: nothing runs alone (GameFlow: you went somewhere else)
-static var picked := 0       ## the mode picked in the Lab meanwhile (its PLAY list): left as it is
+static var picked := 0       ## the saved pick meanwhile (Lab.play_mode): left as it is
 
 
 ## The game has started (Transition calls this): on one of these scenes?
 static func begin(tree: SceneTree) -> void:
 	if not OS.has_feature("editor") or tree.get_script() != null or tree.current_scene == null:
 		return
-	place = place_for(tree.current_scene)
-	if place != null:
-		picked = Lab.effective_play_mode()
-		SafeFile.trying = true
-		tree.change_scene_to_file(GameFlow.GAME)
+	var where := place_for(tree.current_scene)
+	if where != null:
+		start(tree, where)
+
+
+static func start(tree: SceneTree, where: ModeInfo) -> void:
+	place = where
+	picked = Lab.effective_play_mode()
+	SafeFile.trying = true
+	tree.change_scene_to_file(GameFlow.GAME)
+
+
+## A place or the menu starts (Run and the main menu say so). When it isn't the scene you tried any more, your fights count
+## again, and the tried ones are forgotten: they are only in memory, and the next real save would write them too. (Not
+## earlier: until the fade is over you are still in the scene you tried.)
+static func check_left() -> void:
+	if place != null or not SafeFile.trying:
+		return
+	SafeFile.trying = false
+	FightArena.forget_records()
+	Progress.forget()
+	StyleMeter.use_found_file(StyleMeter.found_path)
 
 
 ## Where this scene is played; null when it isn't a place, a part of one or an enemy.
@@ -78,12 +96,22 @@ static func _on_its_own(path: String, arena: FightArena) -> ModeInfo:
 	m.id = 0   # (no mode's)
 	m.key = path.get_file().get_basename()
 	m.scene = path
-	if arena != null and not arena.fighters.is_empty():
-		var f := arena.fighters[0].instantiate() as Fighter
-		m.fighter = f.def
-		m.boss = f.def.title.to_upper()
-		f.free()
+	m.fighter = _first_fighter(arena) if arena != null else null
+	if m.fighter != null:
+		m.boss = m.fighter.title.to_upper()
 	return m
+
+
+# Who the fight in an arena is about: the first it lets in, or the first placed in it. Null: nobody is in it yet.
+static func _first_fighter(arena: FightArena) -> FighterDef:
+	for scene in arena.fighters:
+		if scene != null:
+			var f := scene.instantiate() as Fighter
+			var its_def := f.def
+			f.free()
+			return its_def
+	var placed := arena.find_children("*", "Fighter", true, false)
+	return (placed[0] as Fighter).def if not placed.is_empty() else null
 
 
 # An enemy without an arena yet: the test fight, with it instead of the dummy.
