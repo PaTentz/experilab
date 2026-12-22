@@ -613,19 +613,20 @@ func _net_npc_checks() -> void:
 		_check("online NPCs: VERTIGO has the consultant and the park", false)
 		return
 	player.invulnerable = true
-	# Online a menu or a talk can't stop the shared world: only your player waits.
+	# Online a menu can't stop the shared world: only your player waits.
+	var SC = load("res://scripts/ui/screens.gd")
 	net.state = net.State.HOSTING
-	net.set_paused(true)
+	SC.set_waiting(true)
 	await _frames(2)
-	var held: bool = not paused and player.process_mode == Node.PROCESS_MODE_DISABLED and net.is_paused()
-	net.set_paused(false)
+	var held: bool = not paused and player.process_mode == Node.PROCESS_MODE_DISABLED and SC.is_waiting()
+	SC.set_waiting(false)
 	await _frames(2)
-	var free_again: bool = player.process_mode == Node.PROCESS_MODE_INHERIT and not net.is_paused()
+	var free_again: bool = player.process_mode == Node.PROCESS_MODE_INHERIT and not SC.is_waiting()
 	net.state = net.State.OFFLINE
-	net.set_paused(true)
+	SC.set_waiting(true)
 	var offline_pauses: bool = paused
-	net.set_paused(false)
-	_check("online: a menu or talk holds only your player (the world goes on); offline it still pauses the game",
+	SC.set_waiting(false)
+	_check("online: a menu holds only your player (the world goes on); offline it still pauses the game",
 		held and free_again and offline_pauses and not paused, [held, free_again, offline_pauses])
 	# The consultant: the host's state shows on a friend's copy; a friend's hit shows there and goes to the host.
 	c.barks = false

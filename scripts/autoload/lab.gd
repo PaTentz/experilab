@@ -1318,8 +1318,8 @@ func effective_play_mode() -> int:
 ## A new scene came in: if nothing that pauses the game is open, it must not stay paused
 ## (a mode switch from an open Lab once left the game frozen).
 func _unstick_pause() -> void:
-	if Net.is_paused() and not Screens.holds_game():
-		Net.set_paused(false)
+	if Screens.is_waiting() and not Screens.holds_game():
+		Screens.set_waiting(false)
 
 
 ## PLAY (or Restart): close the Lab and go - you picked something to play.

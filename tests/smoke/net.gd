@@ -533,12 +533,12 @@ func _friend_rope_checks() -> void:
 	_put(player, Vector3(700, 0.05, 0))
 	pal.rope = player.global_position + Vector3.UP
 	net.rope.on_event(5, ["pull", me, "catch", 16.0, 5.0, 6.0, 1.8, 3.0])
-	net.set_paused(true)
+	net.hold_player(true)
 	var held_at: Vector3 = player.global_position
 	var roped: bool = net.rope.pulls_you()
 	await _rope_feed(net, pal, 10)
 	var held_still: bool = roped and player.global_position.distance_to(held_at) < 0.01 and player.process_mode == Node.PROCESS_MODE_DISABLED
-	net.set_paused(false)
+	net.hold_player(false)
 	net.rope._clear()
 	_check("friend rope: paused online with a friend's rope on you, you stay held (no drag on a parked body)", held_still, [roped, player.global_position - held_at, player.process_mode])
 	# No rope in their updates for a while (lost, or they left it): it lets go by itself.
@@ -994,7 +994,7 @@ func _net_score_checks() -> void:
 	_check("scoreboard: the screen and the board are their scenes, each player a score row scene",
 		screen.scene_file_path == "res://scenes/ui/net/score_screen.tscn" and screen.board.scene_file_path == "res://scenes/ui/net/scoreboard.tscn" \
 		and row0 != null and row0.scene_file_path == "res://scenes/ui/net/score_row.tscn" and row0.get_node("%Cols/Name").text != "Name", [screen.scene_file_path, row0.scene_file_path if row0 else null])
-	var board_first: bool = screen.is_open and screen._panel.visible and screen.board.row_count() == 4 and not net.is_paused() \
+	var board_first: bool = screen.is_open and screen._panel.visible and screen.board.row_count() == 4 and not net.holding() and not paused \
 		and not codex.is_open and (screen._panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a < 0.8
 	screen._input(tab)
 	var flips: bool = not screen.is_open and not screen._panel.visible

@@ -166,7 +166,7 @@ func _process(delta: float) -> void:
 	var now_us := Time.get_ticks_usec()
 	var real_ms := (now_us - _last_us) / 1000.0 if _last_us > 0 else 0.0
 	_last_us = now_us
-	var paused := Net.is_paused()
+	var paused := Screens.is_waiting()
 	if paused != _was_paused:
 		_was_paused = paused
 		log_event("pause" if paused else "unpause")
@@ -474,7 +474,7 @@ func _hitch_context(ms: int) -> Dictionary:
 		"calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		"orphans": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))}
-	d["win"] = {"focus": DisplayServer.window_is_focused(), "mode": DisplayServer.window_get_mode(), "mouse": Input.mouse_mode, "paused": Net.is_paused()}
+	d["win"] = {"focus": DisplayServer.window_is_focused(), "mode": DisplayServer.window_get_mode(), "mouse": Input.mouse_mode, "paused": Screens.is_waiting()}
 	return d
 
 

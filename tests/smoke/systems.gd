@@ -1352,6 +1352,24 @@ func _pause_checks() -> void:
 	lab.set_value("Lab", "enemy_attackers", null)
 	_check("lab: fewer attackers at once counts as a changed fight (no best time)", counts and lab.tweaked().is_empty(), [counts, lab.tweaked()])
 	await _frames(2)
+	# Backspace restarts the fight, but not from behind a menu (it once did, and the menu stayed up over the new fight). Behind
+	# the open Lab it still does: you restart to try what you just changed.
+	var restarts := []
+	for menu: Array in [[pause.set_open.bind(true), pause.set_open.bind(false)], [codex.set_open.bind(true), codex.set_open.bind(false)],
+			[tel.open_note, tel.close_note], [lab.set_console_open.bind(true), lab.set_console_open.bind(false)],
+			[lab._set_open.bind(true), lab._set_open.bind(false)], [func() -> void: pass, func() -> void: pass]]:
+		(menu[0] as Callable).call()
+		var was: int = get_first_node_in_group("run").get_instance_id()
+		var backspace := InputEventKey.new()
+		backspace.physical_keycode = KEY_BACKSPACE
+		backspace.pressed = true
+		root.push_input(backspace)
+		await _frames(4)
+		(menu[1] as Callable).call()
+		await _frames(2)
+		restarts.append(get_first_node_in_group("run").get_instance_id() != was)
+	_check("Backspace restarts, with the Lab open too; behind the pause menu, the Codex, a note and the console it does nothing",
+		restarts == [false, false, false, false, true, true] and not paused, [restarts, paused])
 
 
 # Tick-rate independence: the Lab lets physics run at 30-240 Hz, so moves must cover the

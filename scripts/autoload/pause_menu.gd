@@ -72,7 +72,7 @@ func _to_menu() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_open and not (Lab.is_open or Lab._console_open or Codex.is_open) and _tab_input(event):
+	if is_open and not (Screens.lab_up() or Codex.is_open) and _tab_input(event):
 		get_viewport().set_input_as_handled()
 		return
 	if not event.is_action_pressed("ui_cancel"):
@@ -81,7 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return   # a controller pauses with Options (Pad); its Circle / B is a game button, only "back" in menus
 	if in_menu() and not is_open:
 		return   # nothing to pause on the menu
-	if Lab.is_open or Lab._console_open:
+	if Screens.lab_up():
 		return
 	if is_open and _page != 0:   # Esc / Circle on another page goes back to the first, not out
 		show_settings(false)

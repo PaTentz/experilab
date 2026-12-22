@@ -38,7 +38,7 @@ func _place() -> void:
 
 ## Something else has the screen (Tab does nothing then).
 func _busy() -> bool:
-	return Lab.is_open or Lab._console_open or Talk.is_open or Pause.is_open or Codex.is_open
+	return Screens.lab_up() or Talk.is_open or Pause.is_open or Codex.is_open
 
 
 func set_open(open: bool) -> void:

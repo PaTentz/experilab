@@ -22,7 +22,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	Lab.scene_mode = -1   # no game running: picking a mode mustn't restart this scene
 	_lab_stats(false)           # the fps overlay is for fights
-	Net.set_paused(false)
+	Screens.set_waiting(false)
 	Net.leave()   # back on the menu = out of any online session (hosting ends it for everyone)
 	_wire()
 	play_button.grab_focus()   # Enter = play

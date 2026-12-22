@@ -131,7 +131,7 @@ func restart() -> void:
 
 
 func _process(delta: float) -> void:
-	if Net.is_paused() and not Net.online():
+	if get_tree().paused:
 		return
 	match state:
 		State.WARMUP:
@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("restart") and (state != State.SANDBOX or mode == Modes.ARENA):
+	if event.is_action_pressed("restart") and (state != State.SANDBOX or mode == Modes.ARENA) and not Screens.menu_up():
 		restart()
 
 

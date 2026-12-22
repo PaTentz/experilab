@@ -842,26 +842,20 @@ var fights_won := 0           ## (tests) fights won here together
 var fights_lost := 0          ## (tests) fights together lost here
 
 
-# ---------------------------------------------------------------- pausing
+# ---------------------------------------------------------------- you in a menu
 
-var _held := false   ## online: a menu or a talk is up. The world goes on; only your player waits.
+var _held := false   ## a menu of yours is up
 
 
-## Menus and talks pause through here. Offline the game stops. Online it can't (the world is
-## shared): your player stands still and takes no input, the rest goes on.
-func set_paused(on: bool) -> void:
-	if not online():
-		_held = false
-		get_tree().paused = on
-		return
-	get_tree().paused = false
+## Online the world can't stop for your menu: your player stands still and takes no input, the rest goes on. (Pausing itself
+## is Screens.set_waiting: it asks here only while you're online.)
+func hold_player(on: bool) -> void:
 	_held = on
 	_hold_player()
 
 
-## Is a menu or a talk holding the game (offline: paused; online: your player waits)?
-func is_paused() -> bool:
-	return _held if online() else get_tree().paused
+func holding() -> bool:
+	return _held
 
 
 func _hold_player() -> void:
