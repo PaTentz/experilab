@@ -1664,7 +1664,7 @@ func _kit_mode_checks() -> void:
 	b.left.connect(func() -> void: asked[0] = true)
 	var trip_was: bool = run.trip
 	run.trip = false
-	b.left.disconnect(run._on_kit_left)   # (the run would reload the scene: here just see it asks)
+	b.left.disconnect(run.restart)   # (the run would reload the scene: here just see it asks)
 	var pos: Vector3 = player.global_position
 	b.leave()
 	await _frames(2)
@@ -1741,7 +1741,7 @@ func _kit_mode_checks() -> void:
 		if tripped:
 			trun.fight.leave()
 		await _frames(25)
-		var home: bool = lab.scene_mode == 7 and get_first_node_in_group("run") != null and get_first_node_in_group("run").mode == 7
+		var home: bool = _flow().mode == 7 and get_first_node_in_group("run") != null and get_first_node_in_group("run").mode == 7
 		_check("kit mode: a door trip from VERTIGO lands in the kit fight, with no door in there; \"leave\" takes you back to VERTIGO",
 			tripped and no_back and home, [tripped, no_back, home])
 	lab.set_value("Lab", "play_mode", mode_was)

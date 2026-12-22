@@ -245,7 +245,7 @@ func _bind() -> void:
 		return
 	_run = get_tree().get_first_node_in_group("run") as Run
 	log_event("scene", {"name": String(get_tree().current_scene.name) if get_tree().current_scene else "",
-		"mode": Modes.key_of(Lab.scene_mode),
+		"mode": Modes.key_of(GameFlow.mode),
 		"arena": _run.arena.to_lower() if _run != null else "?"})
 
 	_player.hurt.connect(func(amount: float) -> void:

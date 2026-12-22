@@ -9,7 +9,6 @@ extends Node
 signal shake_requested(amount: float)
 
 const NORMAL_EXPLOSION_SHAKE := 0.35   ## explosion_shake as it comes (what shakes harder or softer on its own follows the setting from here)
-const StartupLog := preload("res://scripts/game/startup_log.gd")
 const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the HUD counter)
 
 @export_group("Feel")

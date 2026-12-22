@@ -194,7 +194,7 @@ func _run_checks(_main, _player) -> void:
 	await _switch_mode(1, 5)
 	var run3 = get_first_node_in_group("run")
 	_check("arena mode: no fight, targets stay", run3 != run2 and run3.mode == 1 and run3.state == 0
-		and get_nodes_in_group("fighters").is_empty() and not get_nodes_in_group("targets").is_empty() and lab.scene_mode == 1 and not lab.is_open and not paused)
+		and get_nodes_in_group("fighters").is_empty() and not get_nodes_in_group("targets").is_empty() and _flow().mode == 1 and not lab.is_open and not paused)
 	await _switch_mode(12, 5)
 	var run4 = get_first_node_in_group("run")
 	_check("back to the fight", run4 != run3 and run4.mode == 12 and run4.state == 1 and get_nodes_in_group("fighters").size() >= 1, [run4.mode, run4.state])
@@ -605,7 +605,10 @@ func _sound_lab_checks() -> void:
 	# settings work there too (sky detail, music, the controller).
 	var keep_player = lab._player
 	lab._player = null
+	lab._overrides["Transition"] = {"fade_out": 0.77}   # (your own tuning is on them too: the first fade is the one out of the menu)
 	lab._bind_globals()
+	var menu_fade: bool = root.get_node("Transition").fade_out == 0.77
+	lab.set_value("Transition", "fade_out", null)
 	var menu_bound: bool = lab._sections.has("Sky") and lab._sections.has("Music") and lab._sections.has("Controller") and not lab._sections.has("Player")
 	var sk = root.get_node("Skies")
 	st.set_value("sky_detail", 0)
@@ -616,8 +619,8 @@ func _sound_lab_checks() -> void:
 	var menu_reset: bool = sk.detail == int(lab.lab_value("Sky", "detail"))
 	lab._player = keep_player
 	lab._bind_scene()
-	_check("settings: before any level (the main menu) the sky, music and controller knobs are bound and settings work on them; Defaults puts them back",
-		menu_bound and menu_sky and menu_music and menu_reset, [menu_bound, menu_sky, menu_music, menu_reset])
+	_check("settings: before any level (the main menu) the sky, music and controller knobs are bound with your tuning on them, and settings work on them; Defaults puts them back",
+		menu_bound and menu_fade and menu_sky and menu_music and menu_reset, [menu_bound, menu_fade, menu_sky, menu_music, menu_reset])
 	# Parts that had numbers outside the Lab: using things, talking (lines' reading time), doors
 	# (only their tuning: a door's key, target and colour are its own, not knobs), the hook's ledge
 	# aim, effect caps.
@@ -676,13 +679,13 @@ func _sound_lab_checks() -> void:
 	# Main menu: the game opens on it; only VERTIGO (PLAY, focused: Enter plays it), online
 	# Join/Host greyed out until built, Settings, Quit: nothing else. Esc does nothing there; its Settings button opens just the settings page, Back returns.
 	var game_scene := current_scene
-	var lab_mode = lab.get("scene_mode")
+	var mode_was: int = _flow().mode
 	var menu = load("res://scenes/ui/main_menu.tscn").instantiate()
 	root.add_child(menu)
 	current_scene = menu
 	menu.dry_run = true
 	await _frames(2)
-	var preloads: bool = ResourceLoader.load_threaded_get_status(menu.GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE   # game scene loads behind the menu
+	var preloads: bool = ResourceLoader.load_threaded_get_status(_flow().GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE   # game scene loads behind the menu
 	var opens_on_menu: bool = ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/ui/main_menu.tscn" \
 		and ProjectSettings.get_setting("application/config/name") == "EXPERILAB"
 	var buttons: Array = menu.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
@@ -702,7 +705,7 @@ func _sound_lab_checks() -> void:
 	current_scene = game_scene
 	menu.queue_free()
 	lab.set_value("Lab", "play_mode", null)
-	lab.set("scene_mode", lab_mode)
+	_flow().mode = mode_was
 	_check("main menu: opens first, only PLAY (VERTIGO, focused, wins over a Lab pick) + Join (greyed out without a host address) / Host + Settings + Quit, esc ignored, settings + back, game scene preloads",
 		opens_on_menu and only_vertigo and picked and esc_ignored and menu_settings and menu_back and preloads and from_scene,
 		[opens_on_menu, from_scene, buttons, picked, esc_ignored, menu_settings, menu_back, preloads])
@@ -915,8 +918,8 @@ func _menu_scene_checks() -> void:
 func _play_list_checks() -> void:
 	var lab = root.get_node("Lab")
 	var was: Variant = (lab._overrides.get("Lab", {}) as Dictionary).get("play_mode")
-	var was_scene: int = lab.scene_mode
-	lab.scene_mode = -1   # (picks here only change the list, no restart)
+	var was_scene: int = _flow().mode
+	_flow().mode = -1   # (picks here only change the list, no restart)
 	var list: OptionButton = lab._mode_list
 	var pop := list.get_popup()
 	var scroll := pop.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
@@ -941,7 +944,7 @@ func _play_list_checks() -> void:
 	var same_text: bool = pop.get_theme_font_size("font_size") == list.get_theme_font_size("font_size")
 	pop.max_size = lab.PLACES_SIZE
 	lab.set_value("Lab", "play_mode", was)
-	lab.scene_mode = was_scene
+	_flow().mode = was_scene
 	_check("play list: at most %d high, scrolls to the last place, opens on the place you're in (a door's pick too)" % lab.PLACES_SIZE.y,
 		ok and capped and same_text, [got, capped, same_text])
 
@@ -1653,8 +1656,8 @@ func _perf_checks() -> void:
 	var lab = root.get_node("Lab")
 	lab._set_open(false)
 	var worst := 0.0
-	var RunS = load("res://scripts/game/run.gd")
-	RunS._kept.clear()   # (read VERTIGO fresh, as the first time: earlier sections kept it)
+	var loader = load("res://scripts/game/scene_loader.gd")
+	loader.kept.clear()   # (read VERTIGO fresh, as the first time: earlier sections kept it)
 	# As in the game: the screen fades out (tests skip fades unless asked) and picking the place
 	# in the Lab starts reading its files on a thread meanwhile, so the load frame mostly builds it.
 	var hub_file: String = Modes.get_mode(7).arena()[1]
@@ -1684,9 +1687,9 @@ func _perf_checks() -> void:
 	fades.swapped.disconnect(on_swap)
 	var bake: float = lvl.nav_bake_ms if lvl != null and lvl.nav_ready else 99999.0
 	var hub_path: String = Modes.get_mode(7).arena()[1]
-	var kept: bool = RunS._kept.get(hub_path) != null   # (back out of a fight door: not read again)
+	var kept: bool = loader.kept.has(hub_path)   # (back out of a fight door: not read again)
 	var again := Time.get_ticks_usec()
-	var same: bool = RunS.level_scene(hub_path) == RunS._kept.get(hub_path)
+	var same: bool = loader.scene(hub_path) == loader.kept.get(hub_path)
 	var again_ms := (Time.get_ticks_usec() - again) / 1000.0
 	var t0 := Time.get_ticks_usec()
 	lab._bind_scene()

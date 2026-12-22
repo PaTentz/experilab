@@ -47,14 +47,14 @@ func _skin() -> TornSkin:
 func leads_to() -> int:
 	if to != "":
 		return Modes.id_for_key(to)
-	var m := Modes.get_mode(Progress.fight_left)
+	var m := Modes.get_mode(Trip.fight_left)
 	return m.id if m != null and m.is_kit() else Modes.id_for_key(ARENA_DEFAULT)
 
 
 # (the other place is read while you're still on your way)
 func _warm() -> void:
 	if DisplayServer.get_name() != "headless":
-		Run.warm_mode(leads_to())
+		SceneLoader.warm_mode(leads_to())
 
 
 func _on_enter(p: Player) -> void:
@@ -89,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	if _holding != null:
 		if not is_instance_valid(_holding):
 			_holding = null
-		elif _hold_for > 0 or Transition.phase == Transition.Phase.OUT or Transition.phase == Transition.Phase.WAIT:   # (the screen's still black: wait, or you miss it)
+		elif _hold_for > 0 or Transition.is_black():   # (the screen's still black: wait, or you miss it)
 			_holding.global_position = global_position + Vector3.UP * size.y * 0.4
 			_holding.velocity = _holding.thrown(global_basis * throws)
 			_hold_for -= 1

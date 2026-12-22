@@ -991,7 +991,6 @@ func _pit_wall_runs(space: PhysicsDirectSpaceState3D, o: Vector3) -> Array:
 ## Win in the Pit and its ceiling tears open: up into the Throat; down the hole there, or the Crown's, and you fall
 ## back into the fight you came from.
 func _ways_checks() -> void:
-	var progress = load("res://scripts/game/progress.gd")
 	await _switch_mode(18, 20)
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
@@ -1036,7 +1035,7 @@ func _ways_checks() -> void:
 	await _frames(5)
 	var rising: bool = player.velocity.y > 10.0 and player.global_position.y < 0.0
 	await _until(func() -> bool: return player.is_on_floor(), 240)
-	_check("up through it: you come flying up out of the hole in the bone hall and land beside it", up and rising and player.is_on_floor() and player.global_position.distance_to(Vector3(0, 0, 27)) < 6.0 and progress.out_of == "", [up, rising, player.global_position])
+	_check("up through it: you come flying up out of the hole in the bone hall and land beside it", up and rising and player.is_on_floor() and player.global_position.distance_to(Vector3(0, 0, 27)) < 6.0 and Trip.out_of == "", [up, rising, player.global_position])
 	await _frames(60)
 	var there: bool = in_mode.call(23)
 	_put(player, Vector3(0, 1.0, 32.2))
@@ -1062,8 +1061,8 @@ func _ways_checks() -> void:
 	load("res://scripts/levels/level_events.gd").fire(self, "crown_won")
 	var back: bool = await _until(in_mode.bind(18), 500)
 	_check("the Crown: the skin in its road holds you until the last fight is won, then it tears and you're back in the Pit", firm and back, [firm, back])
-	progress.fight_left = -1
-	progress.out_of = ""
+	Trip.fight_left = -1
+	Trip.out_of = ""
 	await _mode_back(10)
 
 

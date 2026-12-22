@@ -4,9 +4,6 @@ extends Control
 ## Settings (the pause menu's page); Quit. The Lab's PLAY dropdown still reaches every mode.
 ## Its layout is the scene (scenes/ui/main_menu.tscn); launch options live in launch_options.gd.
 
-const GAME := "res://scenes/main.tscn"
-const StartupLog := preload("res://scripts/game/startup_log.gd")
-
 var dry_run := false          ## tests: play() picks the mode but doesn't load the game
 var play_button: Button
 var join_button: Button
@@ -20,7 +17,7 @@ var keys_hint: Label
 func _ready() -> void:
 	add_to_group("main_menu")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	Lab.scene_mode = -1   # no game running: picking a mode mustn't restart this scene
+	GameFlow.mode = -1   # no game running: picking a mode mustn't restart this scene
 	_lab_stats(false)           # the fps overlay is for fights
 	Screens.set_waiting(false)
 	Net.leave()   # back on the menu = out of any online session (hosting ends it for everyone)
@@ -35,11 +32,8 @@ func _ready() -> void:
 	if not OS.get_cmdline_user_args().is_empty():
 		LaunchOptions.run(self)   # (--autoplay, --host / --join and the online test bots: launch_options.gd)
 	# Load the game scene on a thread now, so picking a fight doesn't wait for it.
-	if ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_request(GAME)
-		StartupLog.reading(GAME)
-		Transition.wait_for_read(GAME)
-	Run.warm_mode(Modes.VERTIGO)   # (and VERTIGO, where PLAY goes)
+	SceneLoader.warm(GameFlow.GAME)
+	SceneLoader.warm_mode(Modes.VERTIGO)   # (and VERTIGO, where PLAY goes)
 	StartupLog.step("menu: ready")
 
 
@@ -89,8 +83,8 @@ func _process(_delta: float) -> void:
 func _exit_tree() -> void:
 	_lab_stats(true)
 	# Quit, or the game took over: finish the background load cleanly, never cut it off.
-	if ResourceLoader.load_threaded_get_status(GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		_game_res = ResourceLoader.load_threaded_get(GAME)
+	if ResourceLoader.load_threaded_get_status(GameFlow.GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		_game_res = ResourceLoader.load_threaded_get(GameFlow.GAME)
 
 
 func _lab_stats(on: bool) -> void:
@@ -100,14 +94,15 @@ func _lab_stats(on: bool) -> void:
 
 ## Start this fight (a Lab play_mode id).
 func play(mode: int) -> void:
-	Progress.clear_trip()   # from the menu: a straight fight, not a door trip
-	Lab.choose_mode(mode)
-	if not dry_run:
-		# Keep the preloaded scene alive so the swap reuses it (if it's still loading, the
-		# swap's load waits for it behind the black screen).
-		if ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_LOADED:
-			_game_res = ResourceLoader.load_threaded_get(GAME)
-		Transition.go(GAME)
+	Trip.clear()   # from the menu: a straight fight, not a door trip
+	if dry_run:
+		Lab.choose_mode(mode)
+		return
+	# Keep the preloaded scene alive so the swap reuses it (if it's still loading, the
+	# swap's load waits for it behind the black screen).
+	if ResourceLoader.load_threaded_get_status(GameFlow.GAME) == ResourceLoader.THREAD_LOAD_LOADED:
+		_game_res = ResourceLoader.load_threaded_get(GameFlow.GAME)
+	GameFlow.play(mode)
 
 
 ## The scene (scenes/ui/main_menu.tscn) holds the layout and each button's line (its `says`

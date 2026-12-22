@@ -183,7 +183,7 @@ func _net_checks() -> void:
 		net._rules = rules
 		verdicts.append(net.friendly_fire_here())
 	var fight_was: Dictionary = net.fights.fight
-	net.fights.fight = {id = 1, mode = root.get_node("Lab").scene_mode}   # (in a boss fight together, here)
+	net.fights.fight = {id = 1, mode = _flow().mode}   # (in a boss fight together, here)
 	for rules: Array in [[true, true], [true, false]]:
 		net._rules = rules
 		verdicts.append(net.friendly_fire_here())
@@ -224,9 +224,9 @@ func _net_fight_checks() -> void:
 	lab_orig["play_mode"] = 7
 	lab.choose_mode(12)
 	await _frames(30)
-	var stays: bool = lab.scene_mode == 12 and lab.play_mode == 12 and lab.effective_play_mode() == 12
+	var stays: bool = _flow().mode == 12 and lab.play_mode == 12 and lab.effective_play_mode() == 12
 	lab_orig["play_mode"] = orig_was
-	_check("a hub start then a fight's door: the game stays in that fight (no bounce back to the hub)", stays, [lab.scene_mode, lab.play_mode])
+	_check("a hub start then a fight's door: the game stays in that fight (no bounce back to the hub)", stays, [_flow().mode, lab.play_mode])
 	# The door invite, on the host: friends in the same hub are asked; yes = in, no = not; the
 	# countdown waits until all have answered; a late answer does nothing.
 	var names_was: Dictionary = net.names.duplicate()

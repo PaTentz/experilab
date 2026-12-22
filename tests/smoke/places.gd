@@ -177,7 +177,7 @@ func _blade_door_checks() -> void:
 			there and no_door and ended and home and at.distance_to(current_scene.find_child("BladeDoor", true, false).exit_point()) < 1.0,
 			[went, there, no_door, ended, home, at])
 	Progress.beaten = beaten_was
-	Progress.clear_trip()
+	Trip.clear()
 	# One that's off in its own file and on in the Lab (the rail) comes along too; turned off while you're away, you hold the
 	# first one you carry instead.
 	var lab = root.get_node("Lab")
@@ -262,8 +262,8 @@ func _pit_door_checks() -> void:
 		went and there and trip and up and down and still and home and at.distance_to(current_scene.find_child("PitDoor", true, false).exit_point()) < 1.0,
 		{"went": went, "there": there, "trip": trip, "up": up, "down": down, "still": still, "home": home, "at": at})
 	Progress.beaten = beaten_was
-	Progress.clear_trip()
-	Progress.fight_left = -1
+	Trip.clear()
+	Trip.fight_left = -1
 
 
 ## A level's lava field (a Liquid of the lava kind): standing in it burns you and bounces you up, and the HUD
@@ -475,7 +475,7 @@ func _vertigo_checks() -> void:
 	_check("vertigo doors: dying on a trip shows the fight's death screen; leave goes back to VERTIGO at that door", died_in_fight and lost and run_node.mode == 7 \
 		and player.global_position.distance_to(current_scene.find_child("Sealed1", true, false).exit_point()) < 1.5, [died_in_fight, lost, run_node.mode, player.global_position])
 	player.invulnerable = true
-	Progress.clear_trip()
+	Trip.clear()
 	await _mode_back(8)
 
 
@@ -1894,16 +1894,16 @@ func _level_part_checks() -> void:
 		await _frames(1)
 	# The way back from a door trip finds its door even placed deep in the level's scene.
 	var rn = get_first_node_in_group("run")
-	var keep_ret: String = Progress.return_to
-	Progress.return_to = String(door.name)
+	var keep_ret: String = Trip.door
+	Trip.door = String(door.name)
 	var deep_ok: bool = rn != null and rn.return_door(lvl) == door
 	var deep_door = load("res://scenes/level_kit/gameplay/boss_door.tscn").instantiate()
 	deep_door.name = "DeepDoor"
 	deep_door.mode_key = "dummy"
 	holder.add_child(deep_door)
-	Progress.return_to = "DeepDoor"
+	Trip.door = "DeepDoor"
 	deep_ok = deep_ok and rn.return_door(lvl) == deep_door
-	Progress.return_to = keep_ret
+	Trip.door = keep_ret
 	_check("level parts: the way back from a door trip finds its door anywhere in the level (two levels deep too)", deep_ok)
 	lvl.queue_free()
 	await _frames(3)

@@ -68,7 +68,7 @@ func _ready() -> void:
 
 ## The screen is still black: it waits.
 static func waits() -> bool:
-	return Transition.phase == Transition.Phase.OUT or Transition.phase == Transition.Phase.WAIT
+	return Transition.is_black()
 
 
 ## How wide the hole is there (half of it, metres), as high up as `t` (0..1): pointed at both ends.

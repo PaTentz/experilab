@@ -29,12 +29,12 @@ func _ready() -> void:
 
 ## In a fight right now (its arena is loaded).
 func in_fight() -> bool:
-	return not fight.is_empty() and int(fight.get("id", 0)) > 0 and Lab.scene_mode == int(fight.mode)
+	return not fight.is_empty() and int(fight.get("id", 0)) > 0 and GameFlow.mode == int(fight.mode)
 
 
 ## Your place for the others: a fight's own number, else your mode.
 func place() -> int:
-	return PLACE_BASE + int(fight.id) if in_fight() else Lab.scene_mode
+	return PLACE_BASE + int(fight.id) if in_fight() else GameFlow.mode
 
 
 func leader() -> int:
@@ -200,24 +200,20 @@ func answer(yes: bool) -> void:
 
 func _pulled(id: int, mode: int, door: String, hub: int, lead: int, roster: Array) -> void:
 	_hide_invite()
-	if Lab.scene_mode != hub:
+	if GameFlow.mode != hub:
 		_to_host(["leave", id])   # (moved on meanwhile)
 		return
 	fight = {id = id, mode = mode, leader = lead, roster = roster, closed = false, hub = hub, door = door, entered = false}
 	pulled += 1
-	Progress.trip_mode = mode   # in through the same door: out of it again afterwards
-	Progress.trip_from = hub
-	Progress.return_to = door
-	var run := get_tree().get_first_node_in_group("run") as Run
-	if run != null:
-		run.go_mode(mode)
+	Trip.begin(hub, door, mode)   # (in through the same door: out of it again afterwards)
+	GameFlow.play(mode)
 
 
 ## The leader left (or their game closed): the fight is over for everyone in it.
 func _fight_over() -> void:
 	var was := fight
 	fight = {}
-	if was.is_empty() or Lab.scene_mode != int(was.mode):
+	if was.is_empty() or GameFlow.mode != int(was.mode):
 		return
 	Net.last_message = "The fight ended: %s left it." % String(Net.names.get(int(was.leader), "the leader"))
 	var run := get_tree().get_first_node_in_group("run") as Run
@@ -236,15 +232,15 @@ func tick() -> void:
 			if not _reg[id].closed and now >= int(_reg[id].until):
 				_close(id)
 	if not fight.is_empty():
-		if Lab.scene_mode == int(fight.mode):
+		if GameFlow.mode == int(fight.mode):
 			fight.entered = true
-		elif bool(fight.entered) or Lab.scene_mode != int(fight.hub):   # out of it (back door, died, menu)
+		elif bool(fight.entered) or GameFlow.mode != int(fight.hub):   # out of it (back door, died, menu)
 			if int(fight.id) > 0:
 				_to_host(["leave", int(fight.id)])
 			fight = {}
 	if not invite.is_empty():
 		var left := (int(invite.until) - Time.get_ticks_msec()) / 1000.0
-		if left <= 0.0 or Lab.scene_mode != int(invite.hub):
+		if left <= 0.0 or GameFlow.mode != int(invite.hub):
 			answer(false)
 
 

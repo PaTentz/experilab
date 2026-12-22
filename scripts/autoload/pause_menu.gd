@@ -43,7 +43,6 @@ func _ready() -> void:
 	_root.visible = false
 
 
-const MENU := "res://scenes/ui/main_menu.tscn"
 
 var _from_menu := false   ## settings opened from the main menu: Back closes the overlay
 var _dim: ColorRect
@@ -68,7 +67,7 @@ func open_settings_from_menu() -> void:
 
 func _to_menu() -> void:
 	set_open(false)
-	Transition.go(MENU)
+	GameFlow.to_menu()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -170,7 +169,7 @@ func _restart() -> void:
 	if run != null:
 		run.restart()
 	else:
-		Transition.reload()
+		GameFlow.restart()
 
 
 func _open_codex() -> void:

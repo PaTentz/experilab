@@ -38,8 +38,8 @@ const POSE_GROUP := "Pose"
 @export var play_mode := 1:   ## what you play: VERTIGO, a fight or the practice arena (changing it restarts)
 	set(v):
 		play_mode = v
-		if scene_mode >= 0 and v != scene_mode:
-			Run.warm_mode(v)   # (its place starts reading on a thread now, during the fade)
+		if GameFlow.mode >= 0 and v != GameFlow.mode:
+			SceneLoader.warm_mode(v)   # (its place starts reading on a thread now, during the fade)
 			_restart_scene.call_deferred()
 
 @export_group("All doors")
@@ -149,8 +149,6 @@ const POSE_GROUP := "Pose"
 			_ensure_tabs.call_deferred()
 
 var is_open := false
-## Mode the current scene was started in (set by the Run); -1 = not started yet.
-var scene_mode := -1
 
 var _use_files := true
 var _player: Player

@@ -286,7 +286,7 @@ func _back_to_menu(why: String) -> void:
 	_say(why)
 	var s := get_tree().current_scene
 	if s != null and not s.is_in_group("main_menu"):
-		Transition.go(Pause.MENU)
+		GameFlow.to_menu()
 
 
 # ---------------------------------------------------------------- joining

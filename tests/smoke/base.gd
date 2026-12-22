@@ -323,6 +323,11 @@ func _combat():
 	return load("res://scripts/combat/combat.gd")
 
 
+## What starts and changes the game (its "mode": the one being played), loaded by path for the same reason.
+func _flow():
+	return load("res://scripts/game/game_flow.gd")
+
+
 ## Telemetry, hooked to you as a real game does (recording is off in tests: nothing is written).
 ## It stays bound, like the game leaves it.
 func _tel():

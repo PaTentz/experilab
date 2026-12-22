@@ -259,7 +259,7 @@ func cmd_restart() -> void:
 	if run != null:
 		run.restart()
 	else:
-		Transition.reload()
+		GameFlow.restart()
 
 
 func cmd_mark(note: String = "") -> void:

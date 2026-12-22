@@ -1,12 +1,9 @@
 class_name Run
 extends Node
-## The mode being played, picked in the Lab's PLAY list (or through a door): VERTIGO, a Fight
-## Kit fight, the weapon range or the practice arena. A fight: WARMUP (3-2-1, look around; only
-## with a boss there, else it starts at once) ->
-## FIGHT -> WON / LOST; its FightArena runs the fight itself (tries, death and win screens,
-## retry, records). Everything else is a SANDBOX. Backspace restarts any time.
-## (The old bosses' run, with its classic box, clock, best times and end screen, is in
-## legacy/scripts/game/run.gd.)
+## The game being played: a node of scenes/main.tscn that reads which mode is on (GameFlow.mode, a Modes id), builds its
+## place, puts you in it and says how the fight stands: WARMUP (the 3-2-1, only with a boss) -> FIGHT -> WON / LOST. The
+## fight itself (tries, death and win screens, retry, records) is its FightArena's. A place without a fight is a SANDBOX.
+## Its doors and ways through come here too. Backspace restarts, but not in a place you just roam (VERTIGO, the range).
 
 signal state_changed(state: int)
 signal countdown_tick(n: int)   ## 3, 2, 1 during warmup, then 0 = GO
@@ -20,7 +17,7 @@ var enabled := true:         ## tests switch the run off to get a sandbox (no 3-
 			_set_state(State.SANDBOX)
 var mode: int = Modes.ARENA    ## a Modes id, chosen in the Lab (PLAY dropdown), read once at scene start
 var arena := "Classic"     ## which place this run is in (Classic = the practice box)
-var trip := false          ## came through a hub's door: leaving, dying or restarting goes back there
+var trip := false          ## came through a hub's door: leaving or restarting goes back there (a retry after dying doesn't)
 @export var countdown := 3.0   ## seconds of countdown before a boss fight starts (fights without a boss start at once; a boss with a way in of its own comes in instead: its Way In)
 
 var state := State.SANDBOX:
@@ -57,12 +54,12 @@ func _ready() -> void:
 	mode = Lab.effective_play_mode()
 	if not Modes.has(mode):   # an id this build doesn't know (an old save: a retired boss or hub) -> VERTIGO
 		mode = Modes.VERTIGO
-	Lab.scene_mode = mode
+	GameFlow.mode = mode
 	if Lab.effective_play_mode() != mode:   # save the fix, or the Lab (still holding the old id) restarts the scene again
 		Lab.choose_mode(mode)
-	if Progress.trip_mode >= 0 and Progress.trip_mode != mode:
-		Progress.trip_mode = -1   # picked something else (menu, Lab): not a door trip any more
-	trip = Progress.trip_mode == mode and Modes.boss_of(mode) != ""
+	if Trip.to != mode:   # (picked something else, in the menu or the Lab: not a door trip any more)
+		Trip.to = -1
+	trip = Trip.to == mode and Modes.boss_of(mode) != ""
 	var info := Modes.get_mode(mode)
 	if info.is_kit():   # a Fight Kit fight: its own arena scene, its fighters inside it
 		arena = info.key
@@ -122,12 +119,13 @@ func start_fight() -> void:
 		countdown_tick.emit(0)
 
 
+## This mode afresh; out of a fight you came to through a door, it is back to that door instead. (Backspace, the pause menu,
+## the console, and "leave" on the fight's own screens.)
 func restart() -> void:
 	if trip:
 		back_to_hub()
-		return
-	Fx.clear()
-	Transition.reload()
+	else:
+		GameFlow.restart()
 
 
 func _process(delta: float) -> void:
@@ -159,6 +157,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		restart()
 
 
+# Only the online tests get past the first two lines: fights together aren't joined to the arenas yet (docs/boss_kit.md).
 func _on_player_died() -> void:
 	if fight != null:   # (a Fight Kit fight: the arena sees it and says so: _on_kit_lost)
 		return
@@ -218,47 +217,11 @@ func _put_sky(place: Node) -> void:
 		Skies.use(place, info.sky)
 
 
-
-## Places' scenes, kept once read: coming back to VERTIGO out of a fight door doesn't read its
-## files again (a scene nothing holds is dropped and re-read every time).
-static var _kept := {}
-
-
-## Start reading a place's scene in the background (the menu warms VERTIGO while you're on it).
-static func warm(path: String) -> void:
-	if path != "" and not _kept.has(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_request(path)
-		preload("res://scripts/game/startup_log.gd").reading(path)
-		var fades := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Transition")   # (by name: Run compiles before the autoloads in tests)
-		if fades != null:
-			fades.wait_for_read(path)   # (a fade on its way swaps once it's read)
-
-
-## The place a mode plays in, warmed (see warm).
-static func warm_mode(m: int) -> void:
-	var info := Modes.get_mode(m)
-	if info != null and info.is_kit():
-		warm(info.fight_arena)
-	elif info != null and not info.arena().is_empty():
-		warm(info.arena()[1])
-
-
-## A place's scene: kept, warmed (waits for the background read if it isn't done), or read now.
-static func level_scene(path: String) -> PackedScene:
-	var ps := _kept.get(path) as PackedScene
-	if ps == null and ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ps = ResourceLoader.load_threaded_get(path) as PackedScene
-	if ps == null:
-		ps = load(path) as PackedScene
-	_kept[path] = ps
-	return ps
-
 ## Swap the classic box (and its practice targets) for a built level.
-## Loaded by path: Run compiles before the autoloads exist in tests.
 func _build_level(level_name: String, path: String) -> void:
 	var main := get_parent()
 	_clear_classic()
-	var level := level_scene(path).instantiate() as Level   # (every place is one: a test checks)
+	var level := SceneLoader.scene(path).instantiate() as Level   # (every place is one: a test checks)
 	level.name = level_name
 	main.add_child(level)
 	_put_sky(level)
@@ -272,21 +235,21 @@ func _build_level(level_name: String, path: String) -> void:
 		p.rotation.y = level.spawn_yaw
 		p.velocity = Vector3.ZERO
 		p.reset_physics_interpolation()
-		p._spawn = p.global_transform
-		var back := return_door(level) if mode == Progress.trip_from else null
+		p.set_respawn(p.global_transform)
+		var back := return_door(level) if mode == Trip.hub else null
 		if back != null:   # back from a fight's door: out of that door
 			p.global_position = back.exit_point()
 			p.rotation.y = back.exit_yaw()
 			p.reset_physics_interpolation()
 		if Modes.is_hub(mode):
-			Progress.return_to = ""
-			Progress.trip_from = -1
+			Trip.door = ""
+			Trip.hub = -1
 		_come_out(level, p)
 
 
 ## The door you went through to a fight, anywhere in this level (placed deep in its scene too).
 func return_door(level: Node) -> Portal:
-	return level.find_child(Progress.return_to, true, false) as Portal if Progress.return_to != "" else null
+	return level.find_child(Trip.door, true, false) as Portal if Trip.door != "" else null
 
 
 ## The classic box and its practice targets go: a built level or a fight's arena takes over.
@@ -310,7 +273,7 @@ func _clear_classic() -> void:
 ## trips, Progress).
 func _build_fight(info: ModeInfo) -> void:
 	_clear_classic()
-	var a := level_scene(info.fight_arena).instantiate() as FightArena
+	var a := SceneLoader.scene(info.fight_arena).instantiate() as FightArena
 	a.run_owned = true
 	a.start_phase = info.start_phase
 	get_parent().add_child(a)
@@ -318,7 +281,7 @@ func _build_fight(info: ModeInfo) -> void:
 	a.put_player_at_start()
 	var p := get_parent().get_node_or_null("Player") as Player
 	if p != null:
-		p._spawn = p.global_transform   # (a respawn puts you here, not at the classic box)
+		p.set_respawn(p.global_transform)   # (here, not at the classic box)
 		_come_out(a, p)
 	_put_sky(a)
 
@@ -328,7 +291,7 @@ func _bind_fight(a: FightArena) -> void:
 	a.won_fight.connect(_on_kit_won)
 	a.lost_fight.connect(_on_kit_lost)
 	a.retried.connect(_on_kit_retried)
-	a.left.connect(_on_kit_left)
+	a.left.connect(restart)
 
 
 ## Its fighters fight (true) or stand still (false: the 3-2-1).
@@ -375,15 +338,6 @@ func _on_kit_retried(fresh: FightArena) -> void:
 		start_fight()
 
 
-## "leave" on its screen: back to the hub you came from, else this mode afresh.
-func _on_kit_left() -> void:
-	if trip:
-		back_to_hub()
-	else:
-		Fx.clear()
-		Transition.reload()
-
-
 func _clear_group(group: String) -> void:
 	for n: Node in get_tree().get_nodes_in_group(group):
 		n.queue_free()
@@ -404,31 +358,29 @@ func _on_door(target: int, door: Node) -> void:
 	if Modes.is_hub(mode):
 		if Net.online():   # (online) your game runs this fight; friends here get asked to join
 			Net.fights.open(target, String(door.name), mode)
-		Progress.trip_mode = target
-		Progress.trip_from = mode
-		Progress.return_to = door.name
-		go_mode(target)
+		Trip.begin(mode, door.name, target)
+		GameFlow.play(target)
 	else:
 		back_to_hub()
 
 
 ## Into a WayThrough: the place it leads to, out of its other end.
 func go_through(way: WayThrough) -> void:
-	if Transition.phase == Transition.Phase.OUT or Transition.phase == Transition.Phase.WAIT:
+	if Transition.is_black():   # (already on your way)
 		return
 	Telemetry.log_event("way", {"from": arena.to_lower(), "to": Modes.key_of(way.leads_to())})
 	var m := way.leads_to()   # (before the next line: it may be the fight left last)
 	if fight != null:
-		Progress.fight_left = mode
-	Progress.trip_mode = m if Progress.trip_mode == mode else -1   # (in by a hub's door: still the same trip, however far you go; "leave" takes you back to that door)
-	Progress.out_of = way.out_of
-	go_mode(m)
+		Trip.fight_left = mode
+	Trip.to = m if Trip.to == mode else -1   # (in by a hub's door: still the same trip, however far you go; "leave" takes you back to that door)
+	Trip.out_of = way.out_of
+	GameFlow.play(m)
 
 
 # You came here by a WayThrough: out of its other end (once: the next start here is a normal one).
 func _come_out(place: Node, p: Player) -> void:
-	var by := Progress.out_of
-	Progress.out_of = ""
+	var by := Trip.out_of
+	Trip.out_of = ""
 	var way := place.find_child(by, true, false) as WayThrough if by != "" else null
 	if way != null:
 		way.bring_out(p)
@@ -437,20 +389,8 @@ func _come_out(place: Node, p: Player) -> void:
 ## Leave a door trip: the fight is dropped (fresh next time), the hub you came from
 ## reloads (VERTIGO if that's unknown).
 func back_to_hub() -> void:
-	Progress.trip_mode = -1
-	go_mode(hub_of_trip())
-
-
-## The hub this trip started from.
-func hub_of_trip() -> int:
-	return Progress.trip_from if Modes.is_hub(Progress.trip_from) else Modes.VERTIGO
-
-
-func go_mode(m: int) -> void:
-	Fx.clear()
-	Lab.choose_mode(m)   # a different mode: the Lab restarts the scene into it
-	if Lab.scene_mode == m:
-		Transition.reload()
+	Trip.to = -1
+	GameFlow.play(Trip.home())
 
 
 ## The way back on a door trip: a door just behind where you start (Lab > door_back_in_fights; off for now, the user
@@ -458,12 +398,12 @@ func go_mode(m: int) -> void:
 func _add_return_door() -> void:
 	var door := Portal.new()
 	door.name = "DoorBack"
-	door.target_mode = hub_of_trip()
-	door.title = "back to " + Modes.key_of(hub_of_trip())
+	var hub := Modes.get_mode(Trip.home())
+	door.target_mode = hub.id
+	door.title = "back to " + hub.key
 	door.color = Color(0.4, 0.95, 1.0)
 	door.exit_distance = 3.5
-	var hub := Modes.get_mode(hub_of_trip())
-	door.world = hub.sky if hub != null else null   # (the way back: the hub's own sky through it)
+	door.world = hub.sky   # (the way back: the hub's own sky through it)
 	get_parent().add_child(door)
 	var at := player.global_position if player != null else Vector3(0, 0, 34)
 	door.global_position = at + Vector3(0, 0, 3.5).rotated(Vector3.UP, player.rotation.y if player != null else 0.0)

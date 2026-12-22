@@ -3,7 +3,7 @@ extends CanvasLayer
 ## scene runs smoothly (the first frames hitch while the GPU builds new effects), fade in.
 ## A small "loading…" sits in the corner while black (the freezes happen then: the screen
 ## can't redraw mid-freeze, so it has to be up before). Tuned from the Lab's "Transition" section.
-## Files read on a thread (Run.warm: the next place) are waited for while black, not inside
+## Files read in the background (SceneLoader.warm: the next place) are waited for while black, not inside
 ## the swap's frame (a frozen frame instead of a "loading…" screen).
 
 @export var enabled := true                                ## fade to black when switching scenes (off: they swap instantly)
@@ -59,9 +59,13 @@ func busy() -> bool:
 	return phase != Phase.IDLE
 
 
+## On its way to black, or black: whoever comes in waits, or you would miss it.
+func is_black() -> bool:
+	return phase == Phase.OUT or phase == Phase.WAIT
+
+
 ## Load this scene (res:// path), or reload the current one with "".
 func go(path: String = "") -> void:
-	_pull_lab_tuning()
 	started.emit()
 	_target = path
 	if phase == Phase.WAIT or phase == Phase.IN:   # (this scene is only just in, and already off to another: back to black, from as dark as it is now)
@@ -148,14 +152,6 @@ func _show(a: float) -> void:
 	visible = _alpha > 0.0
 	if _alpha <= 0.0:
 		_label.visible = false
-
-
-## The Lab only binds its sections inside a fight; on the main menu read its saved
-## tuning for this section directly so the first fade already uses it.
-func _pull_lab_tuning() -> void:
-	var ov := Lab.tuning_of("Transition")
-	for k: String in ov:
-		set(k, ov[k])
 
 
 func _init() -> void:
