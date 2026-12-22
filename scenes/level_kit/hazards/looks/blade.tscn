@@ -10,6 +10,7 @@
 size = Vector3(1.01, 0.06, 1.2)
 
 [node name="Blade" type="Node3D" unique_id=674900747]
+editor_description = "The look of a blade hazard (the axe). Its parts fit the size of the hazard that uses it."
 
 [node name="Blade" type="MeshInstance3D" parent="." unique_id=398474052]
 material_override = ExtResource("1_xlfrx")

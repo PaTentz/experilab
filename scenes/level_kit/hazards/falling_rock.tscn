@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://resources/hazards/looks/rock.tres" id="hl_look"]
 
 [node name="FallingRock" type="Node3D" unique_id=716082473]
+editor_description = "A rock that falls on whoever walks under it. Hang it where it falls from; Near Radius = how close under it sets it off."
 script = ExtResource("1")
 harm = 3
 look = ExtResource("hl_look")

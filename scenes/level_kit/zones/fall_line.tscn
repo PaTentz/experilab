@@ -3,4 +3,5 @@
 [ext_resource type="Script" uid="uid://dgno73645oni5" path="res://scripts/levels/zones/fall_line.gd" id="1"]
 
 [node name="FallLine" type="Node3D" unique_id=2073371243]
+editor_description = "How far down you can fall: below it you are back at your last checkpoint. Kills = it is a death. One per level, just under the lowest place you can land."
 script = ExtResource("1")

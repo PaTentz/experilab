@@ -4,5 +4,6 @@
 [ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="2"]
 
 [node name="Box" type="Node3D" unique_id=2074804329]
+editor_description = "A box: a block, a platform, a pillar. Size it with Size, never with Scale. Surface = what it is made of."
 script = ExtResource("1")
 surface = ExtResource("2")

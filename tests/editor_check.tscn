@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/rooms/pit.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/rooms/round_room.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/rooms/chapel.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/levels/_template/template.tscn" id="12"]
 
 [node name="EditorCheck" type="Node3D" unique_id=1763590087]
 
@@ -45,3 +46,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10000, 0, 0)
 
 [node name="Chapel" parent="." instance=ExtResource("11")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11000, 0, 0)
+
+[node name="Template" parent="." instance=ExtResource("12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12000, 0, 0)

@@ -4,5 +4,6 @@
 [ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="2"]
 
 [node name="Ball" type="Node3D" unique_id=483593580]
+editor_description = "A ball, or only its top: a dome, a boulder. Height = how much of it stands up; twice the Radius = all of it."
 script = ExtResource("1")
 surface = ExtResource("2")

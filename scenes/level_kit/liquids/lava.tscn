@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://resources/liquids/lava.tres" id="2"]
 
 [node name="Lava" type="Node3D" unique_id=1089991685]
+editor_description = "Lava: it holds you up and burns you. Rects = its area, Top = its surface. It brings its own floor."
 script = ExtResource("1")
 kind = ExtResource("2")
 depth = 1.0

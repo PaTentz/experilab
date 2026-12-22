@@ -13,6 +13,7 @@ shading_mode = 0
 albedo_color = Color(1, 0.75, 0.2, 0.6)
 
 [node name="RangeTarget" type="Marker3D" unique_id=23274671]
+editor_description = "A dummy that never fights back and shows what your hits did. Title is the name over it."
 script = ExtResource("1_rt")
 
 [node name="EditorOnly" type="Node3D" parent="." unique_id=1015628689]

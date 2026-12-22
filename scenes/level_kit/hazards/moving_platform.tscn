@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="4"]
 
 [node name="MovingPlatform" type="AnimatableBody3D" unique_id=674882600]
+editor_description = "A platform that goes back and forth. Offset = where it goes, Time = seconds one way. Put more pieces under it and they move along."
 script = ExtResource("2")
 offset = Vector3(0, 0, 8)
 pause = 1.0

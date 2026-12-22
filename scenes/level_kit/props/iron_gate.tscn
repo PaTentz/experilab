@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/steel.tres" id="4"]
 
 [node name="IronGate" type="AnimatableBody3D"]
+editor_description = "Bars across a way that go up on an event and stay up. Event = the word an Encounter sends when it is won, or an Event Zone when you walk in."
 script = ExtResource("1")
 offset = Vector3(0, 15.5, 0)
 time = 4.5

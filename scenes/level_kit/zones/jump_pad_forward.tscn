@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://brbbqiu8d0kqp" path="res://scripts/levels/zones/jump_pad.gd" id="1"]
 
 [node name="JumpPadForward" type="Node3D" unique_id=640119329]
+editor_description = "Throws you up and ahead, along the arrow. Power = up, Push = along; the line shows where you land."
 script = ExtResource("1")
 power = 14.0
 push = 14.0

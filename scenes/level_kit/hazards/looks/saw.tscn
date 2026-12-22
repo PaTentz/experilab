@@ -19,6 +19,7 @@ height = 0.14
 size = Vector3(0.12, 0.16, 0.08)
 
 [node name="Saw" type="Node3D" unique_id=1680217249]
+editor_description = "The look of a saw. The part called Spin turns."
 
 [node name="Spin" type="Node3D" parent="." unique_id=436094470]
 script = ExtResource("1_j7olo")

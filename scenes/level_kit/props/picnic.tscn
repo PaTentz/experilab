@@ -8,6 +8,7 @@
 size = Vector2(2.6, 2)
 
 [node name="Picnic" type="Node3D" unique_id=594607058]
+editor_description = "A picnic blanket with a basket."
 
 [node name="Blanket" type="MeshInstance3D" parent="." unique_id=1968143651]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)

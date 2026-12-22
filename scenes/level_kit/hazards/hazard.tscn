@@ -3,5 +3,6 @@
 [ext_resource type="Script" uid="uid://f4tksaoh4850" path="res://scripts/levels/hazards/hazard.gd" id="1"]
 
 [node name="Hazard" type="Node3D" unique_id=1631055444]
+editor_description = "The plain hazard the other ones are made from. Harm = what it does, Trigger = what sets it off, Look = what it looks like. Put it under a mover to make it move."
 script = ExtResource("1")
 tags = PackedStringArray()

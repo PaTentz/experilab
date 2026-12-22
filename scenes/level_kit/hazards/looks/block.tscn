@@ -10,6 +10,7 @@
 size = Vector3(1.01, 0.12, 1.01)
 
 [node name="Block" type="Node3D" unique_id=1776022594]
+editor_description = "The look of a crusher block. It fits the size of the hazard that uses it."
 
 [node name="Block" type="MeshInstance3D" parent="." unique_id=1038691965]
 material_override = ExtResource("1_4o4oj")

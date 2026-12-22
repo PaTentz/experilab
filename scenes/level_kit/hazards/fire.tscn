@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://resources/hazards/looks/fire.tres" id="hl_look"]
 
 [node name="Fire" type="Node3D" unique_id=946089078]
+editor_description = "Fire that burns you while you stand in it. Size = how big it is, Trigger = always, on and off, or on an event."
 script = ExtResource("1")
 gives = ExtResource("2")
 harm = 1

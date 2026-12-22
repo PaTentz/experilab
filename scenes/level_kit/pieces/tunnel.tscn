@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="2"]
 
 [node name="Tunnel" type="Node3D"]
+editor_description = "A passage to carve out of a Whole (Carves on). To = where it ends, Bend = its curve."
 script = ExtResource("1")
 surface = ExtResource("2")
 carves = true

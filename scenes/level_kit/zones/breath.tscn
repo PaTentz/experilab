@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://c3to4h668233"]
+
+[ext_resource type="Script" uid="uid://brb2tb28wq2x" path="res://scripts/levels/zones/breath.gd" id="1"]
+[ext_resource type="Material" path="res://assets/materials/throat/breath.tres" id="2"]
+
+[node name="Breath" type="Area3D"]
+editor_description = "Air that throws you up hard, like the breath in the Throat. Height and Radius; Starts With and Stops With = event words that turn it on and off."
+script = ExtResource("1")
+height = 30.0
+radius = 4.0
+look = ExtResource("2")

@@ -3,5 +3,6 @@
 [ext_resource type="Script" path="res://scripts/levels/zones/way_through.gd" id="1"]
 
 [node name="WayThrough" type="Node3D"]
+editor_description = "A hole or a shaft into another place, without a door. To = that place (its key in resources/modes), Out Of = the name of the Way Through you come out of there."
 script = ExtResource("1")
 size = Vector3(8, 4, 8)

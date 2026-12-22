@@ -6,6 +6,7 @@
 [sub_resource type="BoxMesh" id="BoxMesh_qe3ns"]
 
 [node name="Rock" type="Node3D" unique_id=1841992405]
+editor_description = "The look of a falling rock. The part called Rock is what falls."
 
 [node name="Rock" type="Node3D" parent="." unique_id=1189152076]
 script = ExtResource("1_q8lo8")

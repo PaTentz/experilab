@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://pw1jacgixhoq"]
+
+[ext_resource type="Script" uid="uid://cpe5o36tc8u0n" path="res://scripts/levels/props/flame_light.gd" id="1"]
+
+[node name="FlameLight" type="OmniLight3D"]
+editor_description = "A light that burns like a fire: it flickers and leans. Flicker = how much. torch.tscn has one with a flame."
+light_color = Color(1, 0.63, 0.34, 1)
+light_energy = 4.5
+distance_fade_enabled = true
+distance_fade_begin = 55.0
+distance_fade_length = 15.0
+omni_range = 13.0
+omni_attenuation = 1.3
+script = ExtResource("1")

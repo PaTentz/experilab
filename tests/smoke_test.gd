@@ -258,6 +258,7 @@ func _sections() -> Array:
 		["zones", func() -> void:
 			await _zone_checks()
 			await _indoor_zone_checks()],
+		["levelkit", func() -> void: await _level_kit_checks()],
 		["liquids", func() -> void: await _liquid_checks()],
 		["surfaces", func() -> void: await _surface_checks()],
 		["flicker", func() -> void: await _flicker_checks()],

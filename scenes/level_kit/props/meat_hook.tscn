@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/hook.tres" id="6"]
 
 [node name="MeatHook" type="Node3D"]
+editor_description = "A hook on a chain, to hang from a ceiling. The top is where it hangs from."
 
 [node name="Iron" type="MeshInstance3D" parent="."]
 mesh = ExtResource("1")

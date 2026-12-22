@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/grass.tres" id="2"]
 
 [node name="Hill" type="Node3D" unique_id=1878478937]
+editor_description = "A gentle hill: the top of a very big ball. A bigger Radius with the same Height = wider and flatter."
 script = ExtResource("1")
 radius = 16.0
 height = 4.0

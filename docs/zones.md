@@ -24,9 +24,8 @@ Land on it or walk over it and it throws you:
 - Tilt the pad to tilt the throw.
 - It gives your air jumps back, so you can steer at the top.
 
-In the editor it draws the path you'll fly, from the movement numbers in use (with the Lab's
-saved changes), so you can aim it at a ledge. The test checks the real flight matches the
-drawing.
+In the editor it draws the path you'll fly, so you can aim it at a ledge: it's the same whatever your
+jump is in the Lab. The test checks the real flight matches the drawing.
 
 ## Checkpoint (Checkpoint, scenes/level_kit/zones/checkpoint.tscn)
 
@@ -83,10 +82,10 @@ editor). Its air gives your air jump and double jump back. Search the Lab for "u
 sharp, the ease at the top.
 
 It can start or stop on a level event (`starts_with`, `stops_with`), breathe (`out_for`, `in_for` seconds) and
-wear another look (`look`). **Breath** (scripts/levels/zones/breath.gd) is a much harder one with numbers of its own
+wear another look (`look`). **Breath** (scenes/level_kit/zones/breath.tscn) is a much harder one with numbers of its own
 (Lab > World > The Throat's breath): what comes up out of the Well.
 
-## Brink (Brink, scripts/levels/zones/brink.gd)
+## Brink (scenes/level_kit/zones/brink.tscn)
 
 The edge of a place up in the sky: fall into its box and you're back where you last stood on firm floor, as you
 were. No death, no checkpoint, the fight goes on. `clear`: nothing within this many metres of its middle.
@@ -96,9 +95,8 @@ were. No death, no checkpoint, the fight goes on. `clear`: nothing within this m
 Touch its box and you're in another place, thrown out of a WayThrough there. `to`: the mode ("throat"); empty = the
 fight you came from (none: RAWHIDE). `out_of`: the node's name over there. `throws`: how fast you come out of this
 one. `skin`: a TornSkin it's shut by. Used by the Pit's ceiling, the hole in the bone hall and the one in the Crown.
-Going through one keeps the trip from a hub's door: VERTIGO's `PitDoor` (RAWHIDE's fight in the Pit, 2026-12-19, the user: "another door in vertigo to
-take me to the pit (all of the connection the pit up to the crown)") > the Pit > THE THROAT up to the Crown > its hole, back into the Pit; "leave" there
-takes you out of that door.
+Going through one keeps the trip from a hub's door: VERTIGO's `PitDoor` (RAWHIDE's fight in the Pit) > the Pit > THE THROAT up to the Crown > its hole,
+back into the Pit; "leave" there takes you out of that door.
 
 ## Torn skin (TornSkin, scripts/levels/props/torn_skin.gd)
 
@@ -106,7 +104,7 @@ A skin grown over a hole. Solid until it tears (`tears_with`: a level event, "fi
 Crown), then it hangs in strips and its light comes through. Come back through it and it grows shut behind you.
 Lab > World > Torn skin: the blood, how long it takes.
 
-## Falling ash (AshFall, scripts/levels/props/ash_fall.gd)
+## Falling ash (scenes/level_kit/zones/ash_fall.tscn)
 
 Ash coming down round you while you're in its box. Lab > World > Falling ash: on or off, how much.
 
@@ -136,7 +134,7 @@ material (a pad that flashes, a door in its colour). Materials in assets/materia
 | door.tscn | size (width, height, 1) | PostLeft, PostRight, Top (frame, the door's colour), Pane, Light, Sign, Pip (one per gate fight), Beam (hub doors) |
 | liquid_area.tscn | size (x, 1, z), one per rectangle | Surface (the kind's material), Embers (a kind that sparks) |
 
-## Throws and lifts don't depend on the jump (2026-12-19)
-The user, after a heavier jump (5 m in 0.4 s) no longer got them out of the Pit's hole: "Yes, fix it". Pads, holes (WayThrough), the hop out of lava and air
+## Throws and lifts don't depend on the jump
+Pads, holes (WayThrough), the hop out of lava and air
 columns take the player as high and as far as they were built to, whatever the jump is. Build them for gravity 24, one even arc
 (`MovementRuler.BUILT_GRAVITY`; the path a pad draws in the editor). Anything new in a level that throws the player: `p.launch(p.thrown(v))`.

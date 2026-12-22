@@ -3,4 +3,5 @@
 [ext_resource type="Script" uid="uid://de2jn3jr4dmj4" path="res://scripts/levels/zones/updraft.gd" id="1"]
 
 [node name="Updraft" type="Area3D" unique_id=894177551]
+editor_description = "A column of air that carries you up. Height = how far, Radius = how wide. Starts With = the event word that turns it on (empty = always on)."
 script = ExtResource("1")

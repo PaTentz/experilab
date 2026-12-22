@@ -4,5 +4,6 @@
 [ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="2"]
 
 [node name="Arch" type="Node3D"]
+editor_description = "A rib or an arch over a way, for a Whole. Width and Height = the opening under it."
 script = ExtResource("1")
 surface = ExtResource("2")

@@ -3,5 +3,6 @@
 [ext_resource type="Script" uid="uid://dsaco6nykjm5q" path="res://scripts/levels/props/scatter.gd" id="1"]
 
 [node name="Grass" type="Node3D" unique_id=1830663578]
+editor_description = "A patch of grass, drawn all at once. Radius and Count. Put a Scatter Hole under it to keep a spot clear."
 script = ExtResource("1")
 colors = PackedColorArray(0.22, 0.55, 0.2, 1, 0.29, 0.6, 0.23, 1, 0.36, 0.66, 0.26, 1)

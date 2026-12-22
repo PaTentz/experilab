@@ -1,4 +1,4 @@
-extends "res://tests/smoke/zones.gd"
+extends "res://tests/smoke/level_kit.gd"
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
 ## Liquids and swimming (docs/liquids.md), on their test level (tests/levels/liquid_test.tscn):
 ## a pool 2.8 m deep (surface 0.2 m under the deck), a strip of waist-high water to wade

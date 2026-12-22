@@ -1,0 +1,246 @@
+extends "res://tests/smoke/zones.gd"
+## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+## Building levels in the editor: the yellow warnings for parts that would do nothing in the game,
+## what every part says it's for, and the level to start from (docs/build_a_level.md).
+
+const LK := "res://scenes/level_kit/"
+const LK_ROOMS := ["res://scenes/levels", "res://scenes/levels/vertigo", "res://scenes/levels/_template", "res://scenes/enemies/rooms", "res://tests/levels"]
+const LK_NOT_OPENED := {   ## levels the editor check (tests/editor_check.tscn) leaves out: why
+	"blade_fall.tscn": "drawn by its own script, in the game only",
+	"practice_box.tscn": "no level kit in it",
+}
+
+
+# The Scene dock's warnings for a part, as one text ("" = fine).
+func _lk_says(part) -> String:
+	return " ".join(part._get_configuration_warnings())
+
+
+func _lk(scene: String):
+	return load(LK + scene + ".tscn").instantiate()
+
+
+# A level with these parts placed in it, as the editor has it: not running, each owned by the level.
+func _lk_level(parts: Array, script := "level"):
+	var lvl = load("res://scripts/levels/%s.gd" % script).new()
+	lvl.wants_nav = true
+	for p in parts:
+		lvl.add_child(p)
+		p.owner = lvl
+	return lvl
+
+
+# A part with `wrong` set says `why`, and nothing any more once `right` is set.
+func _lk_case(scene: String, wrong: Dictionary, why: String, right: Dictionary, beside: Array = [], script := "level") -> String:
+	var part = _lk(scene)
+	var lvl = _lk_level([part] + beside, script)
+	for k: String in wrong:
+		part.set(k, wrong[k])
+	var bad := _lk_says(part)
+	for k: String in right:
+		part.set(k, right[k])
+	var good := _lk_says(part)
+	lvl.free()
+	return "" if bad.contains(why) and good == "" else "%s %s: \"%s\" then \"%s\"" % [scene, wrong, bad, good]
+
+
+func _level_kit_checks() -> void:
+	_lk_warning_checks()
+	_lk_real_level_checks()
+	_lk_list_checks()
+	await _lk_template_checks()
+
+
+func _lk_warning_checks() -> void:
+	var wrong: Array = []
+	var sender := func(word: String) -> Array:
+		var z = _lk("zones/event_zone")
+		z.event = word
+		return [z]
+	var hearer := func(word: String) -> Array:
+		var m = _lk("hazards/moving_platform")
+		m.start = 2
+		m.event = word
+		return [m]
+	var box := func() -> Array: return [_lk("pieces/box")]
+	wrong.append(_lk_case("pieces/box", {"scale": Vector3(2, 1, 1)}, "It's scaled", {"scale": Vector3.ONE}))
+	wrong.append(_lk_case("pieces/box", {"carves": true}, "under a Whole", {"carves": false}))
+	wrong.append(_lk_case("pieces/box", {"solid": false, "drawn": false}, "Neither solid nor drawn", {"drawn": true}))
+	wrong.append(_lk_case("hazards/moving_platform", {"offset": Vector3.ZERO}, "slides nowhere", {"offset": Vector3.UP}))
+	wrong.append(_lk_case("hazards/moving_platform", {"kind": 3}, "no path", {"points": [Vector3.UP] as Array[Vector3]}))
+	wrong.append(_lk_case("hazards/moving_platform", {"start": 2}, "has no word", {"event": "rocks"}, sender.call("rocks")))
+	wrong.append(_lk_case("hazards/moving_platform", {"start": 2, "event": "rokcs"}, "sends the event \"rokcs\"", {"event": "rocks"}, sender.call("rocks")))
+	wrong.append(_lk_case("hazards/laser", {"trigger": 4}, "has no word", {"event": "rocks"}, sender.call("rocks")))
+	wrong.append(_lk_case("hazards/laser", {"trigger": 4, "event": "rokcs"}, "sends the event", {"trigger": 0}))
+	wrong.append(_lk_case("zones/updraft", {"starts_with": "rokcs"}, "sends the event", {"starts_with": "rocks"}, sender.call("rocks")))
+	wrong.append(_lk_case("zones/updraft", {"out_for": 2.0}, "both numbers", {"in_for": 1.0}))
+	wrong.append(_lk_case("props/torn_skin", {}, "sends the event \"fight_won\"", {"tears_with": "rocks"}, sender.call("rocks")))
+	wrong.append(_lk_case("props/iron_gate", {}, "has no word", {"event": "rocks"}, sender.call("rocks")))
+	wrong.append(_lk_case("zones/event_zone", {}, "no word to send", {"event": "rocks"}, hearer.call("rocks")))
+	wrong.append(_lk_case("zones/event_zone", {"event": "rokcs"}, "waits for the event \"rokcs\"", {"event": "rocks"}, hearer.call("rocks")))
+	wrong.append(_lk_case("enemies/encounter", {"wins_with": "rokcs"}, "waits for the event", {"wins_with": "rocks"}, hearer.call("rocks")))
+	wrong.append(_lk_case("enemies/encounter", {"lives_from": "rokcs"}, "sends the event", {"lives_from": ""}))
+	var one = load("res://scripts/levels/enemies/pack_entry.gd").new()
+	wrong.append(_lk_case("enemies/enemy_group", {}, "No enemies in it", {}))   # (its other half: below)
+	wrong[-1] = "" if (wrong[-1] as String).contains("No enemies in it") else "enemy_group, empty: " + wrong[-1]
+	var with_one: Array = [load("res://scripts/levels/enemies/pack_entry.gd").new()]
+	with_one[0].fighter = load("res://scenes/enemies/witness.tscn")
+	var good_pack := Array(with_one, TYPE_OBJECT, "Resource", load("res://scripts/levels/enemies/pack_entry.gd"))
+	var bad_pack := Array(with_one + [one], TYPE_OBJECT, "Resource", load("res://scripts/levels/enemies/pack_entry.gd"))
+	wrong.append(_lk_case("enemies/enemy_group", {"pack": bad_pack}, "has no Fighter", {"pack": good_pack}))
+	wrong.append(_lk_case("enemies/enemy_group", {"pack": good_pack, "trigger": 2}, "Nobody calls it", {"trigger": 0}))
+	wrong.append(_lk_case("enemies/enemy_spot", {}, "No enemy comes here", {"owner": null}))
+	wrong.append(_lk_case("gameplay/boss_door", {"mode_key": "nobody"}, "no fight called \"nobody\"", {"mode_key": "blade"}, [], "hub_level"))
+	wrong.append(_lk_case("gameplay/boss_door", {}, "leads nowhere", {"sealed": true}, [], "hub_level"))
+	wrong.append(_lk_case("gameplay/boss_door", {"mode_key": "blade"}, "Only a hub's doors", {"mode_key": ""}))
+	wrong.append(_lk_case("zones/way_through", {"to": "nowhere", "out_of": "Hole"}, "no place called \"nowhere\"", {"to": "throat"}))
+	wrong.append(_lk_case("zones/way_through", {"to": "throat"}, "Out Of", {"out_of": "Hole"}))
+	wrong.append(_lk_case("zones/sky_zone", {"sky": null}, "no sky", {"sky": load("res://resources/skies/pit.tres")}))
+	wrong.append(_lk_case("zones/music_zone", {"track": null, "loudness": 1.0}, "Nothing changes", {"loudness": 0.3}))
+	wrong.append(_lk_case("liquids/water", {"rects": [] as Array[Rect2]}, "no area", {"rects": [Rect2(0, 0, 4, 4)] as Array[Rect2]}))
+	wrong.append(_lk_case("liquids/water", {"scale": Vector3(2, 1, 1)}, "scaled or tilted", {"scale": Vector3.ONE}))
+	wrong.append(_lk_case("props/scatter_hole", {}, "under a Scatter", {"owner": null}))
+	# Two of what there's one of per level: the second says so, and only that one.
+	for scene: String in ["gameplay/player_start", "zones/fall_line"]:
+		var a = _lk(scene)
+		var b = _lk(scene)
+		var lvl = _lk_level([a, b])
+		if _lk_says(a) != "" or not _lk_says(b).contains("already"):
+			wrong.append("%s twice: \"%s\" / \"%s\"" % [scene, _lk_says(a), _lk_says(b)])
+		lvl.free()
+	# What only shows with something above or under it.
+	var group = _lk("enemies/enemy_group")
+	group.pack = good_pack
+	var no_paths = _lk_level([group])
+	no_paths.wants_nav = false
+	if not _lk_says(group).contains("Wants Nav"):
+		wrong.append("a group in a level without paths: " + _lk_says(group))
+	no_paths.free()
+	var bigger := Node3D.new()
+	bigger.name = "Bigger"
+	bigger.scale = Vector3.ONE * 2.0
+	var in_it = _lk("pieces/box")
+	bigger.add_child(in_it)
+	var scaled_above = _lk_level([bigger])
+	if not _lk_says(in_it).contains("Bigger, above it"):
+		wrong.append("a piece under something scaled: " + _lk_says(in_it))
+	scaled_above.free()
+	var fight = _lk("enemies/encounter")
+	var place = _lk_level([fight])
+	fight.get_child(0).trigger = 0
+	var own_way: String = _lk_says(fight)
+	fight.get_child(0).free()
+	if not own_way.contains("comes on its own") or not _lk_says(fight).contains("No fight here"):
+		wrong.append("an encounter's groups: \"%s\" / \"%s\"" % [own_way, _lk_says(fight)])
+	place.free()
+	var mover = load("res://scripts/levels/hazards/level_mover.gd").new()
+	var melted = load("res://scripts/levels/whole/whole.gd").new()
+	var cover = load("res://scripts/levels/city/city_cover.gd").new()
+	var bare = _lk_level([mover, melted, cover])
+	if not _lk_says(mover).contains("Nothing moves with it") or not _lk_says(melted).contains("Nothing to melt"):
+		wrong.append("an empty mover, an empty Whole: \"%s\" / \"%s\"" % [_lk_says(mover), _lk_says(melted)])
+	melted.add_child(box.call()[0])
+	if not _lk_says(melted).contains("never baked"):
+		wrong.append("a Whole that was never baked: " + _lk_says(melted))
+	if not _lk_says(cover).contains("no material") or not _lk_says(cover).contains("under a CityLook"):
+		wrong.append("a cover on its own: " + _lk_says(cover))
+	bare.free()
+	wrong = wrong.filter(func(w: String) -> bool: return w != "")
+	_check("level kit: a part that would do nothing in the game says so in the Scene dock (a wrong event word, a scaled piece, a group without enemies, a door to nowhere...), and stops once it's right",
+		wrong.is_empty(), wrong)
+
+
+# What's placed in the game's own levels gives no warning: else they'd be yellow for nothing, and nobody reads them.
+func _lk_real_level_checks() -> void:
+	var said: Array = []
+	var looked := 0
+	var ends: Array = []
+	for scene: String in ["res://scenes/levels/throat.tscn", "res://scenes/levels/vertigo/vertigo.tscn", "res://scenes/levels/weapon_range.tscn",
+			"res://scenes/enemies/rooms/pit.tscn", "res://scenes/enemies/rooms/chapel.tscn", "res://scenes/enemies/rooms/round_room.tscn", "res://scenes/levels/_template/template.tscn"]:
+		var lvl = load(scene).instantiate()
+		for n: Node in lvl.find_children("*", "Node3D", true, false):
+			if n.get_script() == null or not n.has_method("_get_configuration_warnings"):
+				continue
+			looked += 1
+			if _lk_says(n) != "":
+				said.append("%s %s: %s" % [scene.get_file(), lvl.get_path_to(n), _lk_says(n)])
+			if n.has_method("bring_out"):
+				ends.append([String(n.name), n.out_of])
+		if scene.ends_with("throat.tscn"):   # a Whole whose pieces moved since it was baked says so, until they're back
+			var whole = lvl.get_node("Stone")
+			var piece = whole.pieces()[0]
+			piece.position.x += 1.0
+			var moved := _lk_says(whole)
+			piece.position.x -= 1.0
+			_check("level kit: a Whole whose pieces moved since it was baked says to bake it again", moved.contains("press Bake again") and _lk_says(whole) == "", [moved, _lk_says(whole)])
+		lvl.free()
+	_check("level kit: nothing in the game's own levels gives a warning", said.is_empty() and looked > 1000, [looked, said.slice(0, 12)])
+	var names := ends.map(func(e: Array) -> String: return e[0])
+	var lost := ends.filter(func(e: Array) -> bool: return not names.has(e[1]))
+	_check("level kit: every way through comes out of another one that's there", ends.size() >= 3 and lost.is_empty(), [ends, lost])
+
+
+func _lk_scenes(dir: String) -> Array:
+	var out: Array = []
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".tscn"):
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		out.append_array(_lk_scenes(dir.path_join(d)))
+	return out
+
+
+func _lk_list_checks() -> void:
+	var silent: Array = []
+	var kit := _lk_scenes(LK.trim_suffix("/"))
+	for path: String in kit:
+		var part: Node = load(path).instantiate()
+		if part.editor_description.length() < 12:
+			silent.append(path.trim_prefix(LK))
+		part.free()
+	_check("level kit: every part says what it's for (the editor description on its top node)", kit.size() > 80 and silent.is_empty(), [kit.size(), silent])
+	var opened: PackedStringArray = ResourceLoader.get_dependencies("res://tests/editor_check.tscn")
+	var in_check := func(path: String) -> bool: return Array(opened).any(func(d: String) -> bool: return d.ends_with(path))
+	var left_out: Array = []
+	for dir: String in LK_ROOMS:
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".tscn") and not in_check.call(dir.path_join(f)) and not LK_NOT_OPENED.has(f) and not dir.ends_with("vertigo"):   # (VERTIGO's parts come with vertigo.tscn)
+				left_out.append(f)
+	_check("level kit: every level is opened by the editor check (tests/editor_check.tscn)", left_out.is_empty() and in_check.call("vertigo/vertigo.tscn"), left_out)
+
+
+# A copy of the template is a level: you start on its floor, in its walls, and its door takes you back.
+func _lk_template_checks() -> void:
+	var p = get_first_node_in_group("player")
+	var home: Vector3 = p.global_position
+	var copy := "user://_smoke_level.tscn"
+	var f := FileAccess.open(copy, FileAccess.WRITE)
+	f.store_string(FileAccess.get_file_as_string("res://scenes/levels/_template/template.tscn"))
+	f.close()
+	var lvl = load(copy).instantiate()
+	lvl.position = ZN_AT
+	root.add_child(lvl)
+	await _frames(3)
+	_put(p, lvl.global_transform * lvl.spawn)
+	p.rotation.y = lvl.spawn_yaw
+	await _frames(20)
+	var stands: bool = p.is_on_floor() and absf(p.global_position.y - ZN_AT.y) < 0.1
+	var space: PhysicsDirectSpaceState3D = lvl.get_world_3d().direct_space_state
+	var walls := 0
+	for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(ZN_AT + Vector3(0, 4, 0), ZN_AT + Vector3(0, 4, 0) + way * 40.0, 1))
+		if not hit.is_empty() and absf((hit["position"] as Vector3).distance_to(ZN_AT + Vector3(0, 4, 0)) - 20.0) < 0.1:
+			walls += 1
+	var door = lvl.get_node("DoorBack")
+	var led: Array = []
+	door.entered_door.connect(func(to: int) -> void: led.append(to))
+	_put(p, door.exit_point())
+	await _frames(45)   # (a door isn't used in its first moments)
+	var faces: bool = (door.exit_point() - door.global_position).dot(lvl.global_transform * lvl.spawn - door.global_position) > 0.0
+	door.interact(p)
+	_check("level kit: a copy of the template level works: you start on its floor inside its four walls, its door faces you and opens",
+		stands and walls == 4 and faces and led.size() == 1 and door.interact_prompt().begins_with("back"), [stands, p.global_position - ZN_AT, walls, faces, led])
+	lvl.queue_free()
+	DirAccess.remove_absolute(copy)
+	_put(p, home)
+	await _frames(3)

@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://resources/fx/torn_skin_blood.tres" id="4"]
 
 [node name="TornSkin" type="Node3D"]
+editor_description = "Skin stretched over a hole: solid until it tears open on its event. Radius = the hole, Tears With = the event word."
 script = ExtResource("1")
 look = ExtResource("2")
 sound = ExtResource("3")

@@ -9,6 +9,7 @@ radial_segments = 12
 rings = 6
 
 [node name="Lamp" type="OmniLight3D" unique_id=84994829]
+editor_description = "A warm lamp without a post. Light Energy = how bright, Omni Range = how far."
 light_color = Color(1, 0.82, 0.55, 1)
 light_energy = 1.5
 distance_fade_enabled = true

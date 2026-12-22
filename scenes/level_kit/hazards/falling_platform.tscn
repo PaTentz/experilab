@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="4"]
 
 [node name="FallingPlatform" type="AnimatableBody3D" unique_id=1614976776]
+editor_description = "A platform that drops a moment after you step on it, and comes back. Delay = how long it holds you."
 script = ExtResource("2")
 offset = Vector3(0, -40, 0)
 time = 2.5

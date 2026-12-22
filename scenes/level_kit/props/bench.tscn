@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/iron.tres" id="3_pp6l3"]
 
 [node name="Bench" type="Node3D" unique_id=925235220 groups=["benches"]]
+editor_description = "A park bench."
 
 [node name="Seat" type="Node3D" parent="." unique_id=1394726427]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.05)

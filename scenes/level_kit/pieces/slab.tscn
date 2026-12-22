@@ -4,5 +4,6 @@
 [ext_resource type="Resource" path="res://resources/surfaces/floor.tres" id="2"]
 
 [node name="Slab" type="Node3D" unique_id=158835966]
+editor_description = "A floor or a roof with holes in it. Size, and one rectangle in Holes for each hole."
 script = ExtResource("1")
 surface = ExtResource("2")
