@@ -641,6 +641,8 @@ const NAMES := {
 		"rally": "Rally (Win Back Health)",
 		"rally_hold": "Rally Wait Time",
 		"rally_fade": "Rally Fade Time",
+		"hits_heal": "Every Hit Heals",
+		"hits_heal_per_damage": "Hit Heal Per Damage",
 		"hard_share": "Hard Damage Share",
 		"hard_hold": "Hard Damage Duration",
 		"hard_recover": "Hard Damage Recovery",

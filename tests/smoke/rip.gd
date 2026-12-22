@@ -8,6 +8,7 @@ func _rip_checks(player) -> void:
 	var hs = player.healing
 	var keep := [rp.on, player.health, player.invulnerable, hs.rally]
 	rp.on = true
+	hs.hits_heal = false   # (nor this)
 	hs.rally = false   # (rally would heal from the same hits: only the rip is measured)
 	player.style.boosts_heals = false   # (the style rank these hits build would multiply the heals measured here; the rules below turn it on)
 	player.invulnerable = false
@@ -130,6 +131,7 @@ func _rip_checks(player) -> void:
 	rp.on = keep[0]
 	player.invulnerable = keep[2]
 	hs.rally = keep[3]
+	hs.hits_heal = true
 	rp.refill()
 	load(STYLE_METER).use_found_file(load(STYLE_METER).FOUND_PATH)
 	await _rip_spill_checks(player)
@@ -168,6 +170,7 @@ func _rip_spill_checks(player) -> void:
 	_rip_clear()   # (shards other sections left behind: a killed enemy spills what it held)
 	var hs = player.healing
 	var keep := [player.global_position, player.health, player.invulnerable, hs.rally, rp.floor_time, player.gravity]
+	hs.hits_heal = false   # (nor this)
 	hs.rally = false
 	player.invulnerable = true   # (the dummy stands still anyway)
 	player.gravity = 0.0         # (it's moved around: it stays where it's put)
@@ -246,6 +249,7 @@ func _rip_spill_checks(player) -> void:
 	player.health = keep[1]
 	player.invulnerable = keep[2]
 	hs.rally = keep[3]
+	hs.hits_heal = true
 	player.style.boosts_heals = true
 	player.style.reset()
 	player.gravity = keep[5]
@@ -278,6 +282,7 @@ func _rip_more_checks(player) -> void:
 	_rip_clear()   # (shards other sections left behind: a killed enemy spills what it held)
 	var hs = player.healing
 	var keep := [player.health, player.invulnerable, hs.rally, rp.floor_time]
+	hs.hits_heal = false   # (nor this)
 	hs.rally = false
 	player.invulnerable = true
 	player.style.reset()
@@ -354,6 +359,7 @@ func _rip_more_checks(player) -> void:
 	player.health = keep[0]
 	player.invulnerable = keep[1]
 	hs.rally = keep[2]
+	hs.hits_heal = true
 	player.style.boosts_heals = true
 	rp.refill()
 	_check("rip more: on the floor no bonus, launched it's in the air and a hook punch tears 16 (x2); a new phase and a respawn fill it back to 40; health that heals nothing is reported (8 wasted at full health, 9 faded on the floor); the Codex's Heals page lists the rip book; the recordings count heal_rip (+8) and rip_out",

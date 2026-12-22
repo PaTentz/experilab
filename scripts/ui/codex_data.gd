@@ -55,7 +55,7 @@ Get there and you keep your speed, with a little hop over the edge. Hook an enem
 			guns += weapon_text(gd, slot) + "\n"
 	e.append(_page("Your moves", "Guns", guns + ("" if Ammo.none() else "[b]Hot swap[/b]: switch away from an empty or reloading gun and it reloads in the background. Come back early and the reload carries on in your hands.")))
 	e.append(_page("Your moves", "Heals",
-		"Your health does [b]not[/b] come back on its own: you heal by fighting well.\n[b]Rally[/b]: what a hit just took stays on your bar as a lighter part for a moment. Hit back right away to win it back.\n[b]Parries[/b]: a punch parry or a perfect sword guard gives a little back.\n" + rip_text() + "\nYour " + DO + "style rank" + END + " multiplies these (see Style). Health is full again after a death, a retry or a door.\nWith " + TELL + "Souls rules" + END + " (X): a few heal flasks per fight; drinking takes a moment and slows you, and a hit while drinking wastes it."))
+		"Your health does [b]not[/b] come back on its own: you heal by fighting well.\n[b]Rally[/b]: what a hit just took stays on your bar as a lighter part for a moment. Hit back right away to win it back.\n[b]Every hit heals[/b]: later than that, a hit that really hurts still gives health, only less. The harder it hits, the more you get. Scratches give nothing.\n[b]Parries[/b]: a punch parry or a perfect sword guard gives a little back.\n" + rip_text() + "\nYour " + DO + "style rank" + END + " multiplies these (see Style). Health is full again after a death, a retry or a door.\nWith " + TELL + "Souls rules" + END + " (X): a few heal flasks per fight; drinking takes a moment and slows you, and a hit while drinking wastes it."))
 	e.append(_page("Style", "Style meter", style_meter_text()))
 	e.append(_page("Style", "Style book", style_book_text()))
 	# ------------------------------------------------------------ rules
@@ -192,7 +192,7 @@ static func style_meter_text() -> String:
 	var t := "Everything cool you do in a fight earns [b]style[/b]: damage you deal, and named moves on top (they show at the top right). Enough style makes a rank. Doing it while airborne, on a wall, sliding, up close... " + DO + "multiplies" + END + " it.\n"
 	t += "It drains on its own, faster at higher ranks and faster still once you stop. " + BAD + "Getting hit" + END + " drops it by as much as the hit took from you (a quarter of your health = one rank); a perfect dodge costs nothing.\n"
 	t += "[b]Freshness[/b]: the same weapon or move over and over pays less (" + TELL + "STALE" + END + ", then " + BAD + "DEAD" + END + "). Switch it up and it comes back.\n"
-	t += "[b]Why it matters[/b]: your rank multiplies the health that rally, parries and finishers give back.\n\n[table=3]"
+	t += "[b]Why it matters[/b]: your rank multiplies the health that your hits, parries and finishers give back.\n\n[table=3]"
 	if book != null:
 		for r: StyleRankDef in book.ranks:
 			t += "[cell][color=#%s][b]%s[/b][/color]   [/cell][cell]%s   [/cell][cell]heals x%s[/cell]" % [r.color.to_html(false), r.letter, " / ".join(r.words), String.num(r.heal_mult, 2)]

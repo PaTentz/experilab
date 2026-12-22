@@ -623,9 +623,9 @@ func _earned_checks(player) -> void:
 		await _cut(player, f)
 		cuts.append([was_open, hp - f.health.health, sw.cut_damage(sw.swing_power(), sw.move_bonus(sw.move, sw.is_finisher()), sw._riposte_this), player.health - 50.0])
 	sw.st.perfect_heal = given
-	_check("the blade: your perfect guard opens it for over a second, its cuts in the air are gone; every cut while it's open does its normal damage (speed, move, riposte), no more, and only wins back what you lost",
+	_check("the blade: your perfect guard opens it for over a second, its cuts in the air are gone; every cut while it's open does its normal damage (speed, move, riposte), no more, and gives health back: more if you were hit just before, less at any other time",
 		opened and for_s > 1.0 and clean and cuts[0][0] and cuts[1][0] and absf(cuts[0][1] - cuts[0][2]) < 0.02 and absf(cuts[1][1] - cuts[1][2]) < 0.02 and cuts[0][1] < 5.0 \
-		and cuts[0][3] < 0.1 and cuts[1][3] > 1.0 and cuts[1][3] < 40.0, [opened, for_s, clean, cuts])
+		and cuts[0][3] > 1.0 and cuts[1][3] > cuts[0][3] * 1.5 and cuts[1][3] < 40.0, [opened, for_s, clean, cuts])
 	_check("...and once it's up again they scratch, and give nothing back", not cuts[2][0] and absf(cuts[2][1] - cuts[2][2] * f.def.unearned_damage) < 0.02 and cuts[2][3] < 0.1, cuts[2])
 	await _crowd_free([f])
 

@@ -5,7 +5,7 @@ extends Node
 ## Switches to try, mixable (defaults since 2026-12-14: rally + parry heals, regen off); the first set to test: rally + parry heals + finisher heals +
 ## hard damage (heal by playing well, while getting hit still costs).
 
-## Health came back: how much, and why ("regen", "flask", "parry", "finisher", "rally").
+## Health came back: how much, and why ("regen", "flask", "parry", "finisher", "rally", "hit").
 signal healed(amount: float, why: String)
 
 ## Regen: health comes back on its own after a while without being hit. Off (the default since
@@ -27,6 +27,13 @@ signal healed(amount: float, why: String)
 ## Health you win back per point of damage you deal (up to what's still lighter).
 ## 10 = a pistol shot (1) wins back 10. More = rally is easier.
 @export var rally_per_damage := 10.0
+
+## Every hit of yours that really hurts an enemy gives health back, at any time, whatever the weapon: with the lighter part of your bar
+## gone too. The more it hurts (the faster you are), the more you get. Scratches on something that isn't open give nothing.
+@export var hits_heal := true
+## (Every Hit Heals on) Health per point of damage you deal, once there's nothing lighter left to win back. 5 = a cut while running (1) gives 5.
+## More = you can fight your way back up sooner. The rally has its own number.
+@export_range(0.0, 50.0, 0.5, "or_greater") var hits_heal_per_damage := 5.0
 
 ## Parry heals: a punch parry and a perfect sword guard give health back (the amounts are
 ## the Melee's parry_heal and the Sword's perfect_heal). Off: parries don't heal.
@@ -139,12 +146,21 @@ func _on_dealt(r: HitResult) -> void:
 		return
 	if r != null and r.heals > 0.0:   # (a deep cut: its own heal, then what you can still win back)
 		rally_amount = maxf(rally_amount - give(r.heals, "rally"), 0.0)
-	if not rally or r == null or r.prop or r.damage <= 0.0 or rally_amount <= 0.0:
+	if r == null or r.prop or r.damage <= 0.0:
 		return
-	var won := give(minf(r.damage * rally_per_damage * _style_mult("rally"), rally_amount), "rally")
+	var left := _win_back(r.damage) if rally and rally_amount > 0.0 else r.damage
+	if hits_heal:   # (what of it didn't win anything back; a deep cut's own heal counts in it)
+		give(maxf(left * hits_heal_per_damage - r.heals, 0.0), "hit")
+
+
+## The rally: `damage` wins back what's still lighter. Returns the damage it didn't need for that.
+func _win_back(damage: float) -> float:
+	var per := rally_per_damage * _style_mult("rally")
+	var won := give(minf(damage * per, rally_amount), "rally")
 	rally_amount = maxf(rally_amount - maxf(won, 0.0), 0.0)
 	if won <= 0.0 and player.health >= cap():   # (nothing more can come back: hard damage)
 		rally_amount = minf(rally_amount, maxf(cap() - player.health, 0.0))
+	return maxf(damage - won / per, 0.0) if per > 0.0 else damage
 
 
 func _process(delta: float) -> void:
@@ -168,6 +184,11 @@ func _init() -> void:
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+## A setting that only works with a switch on shows only then.
+func lab_needs() -> Dictionary:
+	return {hits_heal_per_damage = {hits_heal = [true]}}
+
 
 var lab_section := "Healing"   ## its section in the Lab (F1)
 var lab_tab := "Health & style"   ## the Lab tab that section sits in

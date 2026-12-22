@@ -50,9 +50,9 @@ static var _found_loaded := false
 ## Your rank multiplies the life good play gives back (each rank's heal_mult in the book: D x1 up
 ## to X x2.5). Off: heals are the same at every rank.
 @export var boosts_heals := true
-## Which heals it boosts (the reason a heal gives: "rally", "parry", "finisher", "rip"). Not regen or
+## Which heals it boosts (the reason a heal gives: "rally", "hit", "parry", "finisher", "rip"). Not regen or
 ## the flask: those aren't from playing well.
-@export var boosted := PackedStringArray(["rally", "parry", "finisher", "rip"])
+@export var boosted := PackedStringArray(["rally", "hit", "parry", "finisher", "rip"])
 
 @export_group("Freshness")
 ## Freshness (docs/style_meter.md, section 4): every weapon action (a weapon's shot, its hold,

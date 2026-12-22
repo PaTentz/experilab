@@ -1210,7 +1210,8 @@ func _kit_heal_checks(player) -> void:
 	player.invulnerable = false
 	var hit := func(n: float) -> void:
 		player.receive_hit(load(HIT_INFO).make(n, Vector3.FORWARD, "test", 0, PackedStringArray()))
-	# Rally.
+	# Rally (alone: what a hit gives at any time comes after it).
+	heal.hits_heal = false
 	heal.clear()
 	if player.style != null:
 		player.style.reset()   # (no style rank: it would multiply the heals, docs/style_meter.md step 2)
@@ -1231,6 +1232,26 @@ func _kit_heal_checks(player) -> void:
 	var nothing_after: bool = player.health == hp_before
 	_check("kit heal: rally: a hit leaves a lighter part, hitting back wins some back (a pistol shot, 1, wins back 10), then it fades",
 		is_equal_approx(lighter, 30.0) and is_equal_approx(won, 10.0) and faded and nothing_after, [lighter, won, faded, nothing_after])
+	# Every hit heals: with nothing left to win back, half of that; a hit that wins back the last bit gives the rest of itself at that rate; a scratch, cover: nothing.
+	heal.hits_heal = true
+	var gives := func(dmg: float, lighter_now: float, more := {}) -> float:
+		heal.clear()
+		heal.rally_amount = lighter_now
+		player.health = 50.0
+		var h = HitResult.new()
+		h.damage = dmg
+		for k: String in more:
+			h.set(k, more[k])
+		player.hit_confirmed.emit(h)
+		return snappedf(player.health - 50.0, 0.01)
+	var any := [gives.call(1.0, 0.0), gives.call(3.0, 0.0), gives.call(1.0, 30.0), gives.call(1.0, 4.0), gives.call(1.0, 0.0, {scratch = true}), gives.call(1.0, 0.0, {prop = true}),
+		gives.call(1.0, 0.0, {heals = 25.0}), gives.call(9.0, 0.0, {heals = 25.0})]
+	heal.rally = false
+	any.append(gives.call(1.0, 30.0))
+	heal.hits_heal = false
+	any.append(gives.call(1.0, 0.0))
+	_check("kit heal: every hit heals: 5 for a running cut at any time, 15 for one three times as hard; the rally's 10 first, then the rest of the hit; a scratch or cover nothing; a deep cut at least its own 25; without the rally still 5; switched off nothing",
+		any == [5.0, 15.0, 10.0, 7.0, 0.0, 0.0, 25.0, 45.0, 5.0, 0.0], any)
 	# Hard damage.
 	heal.rally = false
 	heal.clear()
@@ -1271,6 +1292,7 @@ func _kit_heal_checks(player) -> void:
 	heal.parry_heals = keep[1]
 	heal.finisher_heals = keep[2]
 	heal.hard_damage = keep[3]
+	heal.hits_heal = true
 	heal.clear()
 	player.health = hp0
 	player.invulnerable = inv
