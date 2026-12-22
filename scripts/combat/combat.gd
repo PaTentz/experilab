@@ -1,11 +1,21 @@
 class_name Combat
 extends RefCounted
-## Shared helpers for anything damageable (group "enemies", has take_hit()).
-## Enemies can describe their body with get_hit_capsule() -> [a, b, radius];
-## without it they get the practice-target capsule.
+## Every hit of yours goes through here: strike() (a weapon's) and strike_bare() (a punch, a slam, a parried shot) take a
+## Strike, add the weapon's effects, put it in the shared language (HitInfo) and land it. The first half answers what
+## anything that hits asks about a body: its shape, its middle, its weak spot, is the level in the way. A body is any
+## node in the group "enemies" (or "hittable") with a take_hit(); it can describe its shape with
+## get_hit_capsule() -> [a, b, radius], without it it gets the practice target's.
 
 const DEFAULT_RADIUS := 0.6
 
+## Your health (100) per 1 damage on an enemy (a pistol shot is 10): what hurts you and enemies alike
+## (hazards, lava, burning, enemy shots sent back) is counted in your health, and on an enemy it's
+## divided by this (the Lab's shared_hits_on_enemies).
+static var your_health_per_damage := 2.0
+static var now := Strike.new()   ## the hit landing right now (an empty Strike between hits): what's hit reads it
+
+
+# ---------------------------------------------------------------- bodies
 
 static func enemies(tree: SceneTree) -> Array[Node]:
 	return tree.get_nodes_in_group("enemies")
@@ -143,24 +153,30 @@ static func reaches(from: Vector3, t: Node) -> bool:
 	return false
 
 
-## Is there level geometry (layer 1, not a body) between a and b?
+## Is there level geometry between a and b? (what's in the way of a sight, a hit, a blast)
 static func level_between(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, target: Node = null) -> bool:
+	return not level_hit(space, a, b, target).is_empty()
+
+
+## The first piece of the level on the way from a to b ({position, normal, collider...}), {} if there's none. Bodies
+## share the level's physics layer: they (enemies, loose things) are flown through. With a `target`, the way ends at it.
+static func level_hit(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, target: Node = null) -> Dictionary:
 	if a.distance_squared_to(b) < 0.0001:
-		return false
+		return {}
 	var q := PhysicsRayQueryParameters3D.create(a, b, Layers.SOLID)
 	var skip: Array[RID] = []
 	for i in 6:
 		q.exclude = skip
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
-			return false
+			return {}
 		var c: Object = hit["collider"]
 		if target != null and (c == target or (c is Node and target.is_ancestor_of(c))):
-			return false   # (reached the target itself)
+			return {}   # (reached the target itself)
 		if not (c is CharacterBody3D or c is RigidBody3D):
-			return true
+			return hit
 		skip.append(hit["rid"])
-	return false
+	return {}
 
 
 ## Distance from a point to the enemy's surface (negative = inside).
@@ -171,64 +187,7 @@ static func surface_distance(enemy: Node, to: Vector3) -> float:
 	return best
 
 
-# ---------------------------------------------------------------- attack zones
-## Every check that can hurt the player reports its shape here on the tick it runs,
-## for the Lab's hitbox view and attack timeline. Off (the default) = no cost.
-## Shapes: {"k": "cyl"/"sphere"/"box", ...}; y values are world heights.
-
-static var zones_on := false
-static var _zones: Array = []
-static var last_zone_tick := -1   ## physics tick of the newest check (the timeline compares it)
-
-
-static func _add_zone(z: Dictionary, hold: float) -> void:
-	if not zones_on:
-		return
-	var tick := Engine.get_physics_frames()
-	var now := Time.get_ticks_msec()
-	if tick != last_zone_tick:   # first check of a new tick: drop the old ones (once, not per check)
-		_zones = _zones.filter(func(o: Dictionary) -> bool: return now < int(o["until"]))
-	z["tick"] = tick
-	last_zone_tick = tick
-	z["until"] = now + int(hold * 1000.0)
-	_zones.append(z)
-
-
-## Upright cylinder around `at` (only x/z used) between two world heights.
-static func zone_cylinder(at: Vector3, r: float, y_low: float, y_high: float, hold := 0.0) -> void:
-	if not zones_on:   # (off: no dictionary made; every shot calls this each tick)
-		return
-	_add_zone({"k": "cyl", "c": Vector3(at.x, y_low, at.z), "r": r, "h": y_high - y_low}, hold)
-
-
-
-static func zone_sphere(at: Vector3, r: float, hold := 0.0) -> void:
-	if not zones_on:
-		return
-	_add_zone({"k": "sphere", "c": at, "r": r}, hold)
-
-
-static func zone_box(center: Vector3, size: Vector3) -> void:
-	if not zones_on:
-		return
-	_add_zone({"k": "box", "c": center, "s": size}, 0.0)
-
-
-## Zones checked this tick (plus held ones).
-static func live_zones() -> Array:
-	var tick := Engine.get_physics_frames()
-	var now := Time.get_ticks_msec()
-	return _zones.filter(func(o: Dictionary) -> bool: return o["tick"] == tick or now < int(o["until"]))
-
-
 # ---------------------------------------------------------------- dealing a hit
-
-## Your health (100) per 1 damage on an enemy (a pistol shot is 10): what hurts you and enemies alike
-## (hazards, lava, burning, enemy shots sent back) is counted in your health, and on an enemy it's
-## divided by this (the Lab's shared_hits_on_enemies).
-static var your_health_per_damage := 2.0
-static var now := Strike.new()   ## the hit landing right now (an empty Strike between hits): what's hit reads it
-
 
 ## A number counted in your health, as damage on an enemy.
 static func on_enemy(amount: float) -> float:

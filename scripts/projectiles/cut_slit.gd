@@ -344,7 +344,7 @@ func reaches(feet: Vector3, tall: float, room := 0.0) -> Vector3:
 
 func _touch() -> void:
 	for i in range(0, points.size(), 2):
-		Combat.zone_sphere(points[i] + normals[i] * def.height * 0.5, def.radius)
+		AttackZones.sphere(points[i] + normals[i] * def.height * 0.5, def.radius)
 	for p: Node3D in Players.targets():
 		if _hit.has(p) or not p.has_method("receive_hit"):
 			continue

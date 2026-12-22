@@ -54,6 +54,7 @@ signal player_burned   ## a hurting liquid just hurt you
 @export_group("")
 
 static var _all: Array[Liquid] = []
+static var _drop: SphereMesh
 
 var floor_body: StaticBody3D   ## (kinds you stand on) its floor at the surface
 var surfaces: Array[MeshInstance3D] = []
@@ -227,10 +228,10 @@ func _physics_process(delta: float) -> void:
 		_cd[id] = float(_cd[id]) - delta
 		if _cd[id] <= 0.0:
 			_cd.erase(id)
-	if Combat.zones_on and kind.hurts():
+	if AttackZones.on and kind.hurts():
 		for r in rects:
 			var c := r.get_center()
-			Combat.zone_box(global_position + Vector3(c.x, top + 0.15, c.y), Vector3(r.size.x, 0.3, r.size.y))
+			AttackZones.box(global_position + Vector3(c.x, top + 0.15, c.y), Vector3(r.size.x, 0.3, r.size.y))
 	if kind.hurts():
 		for p: Player in Players.all():   # everyone in it
 			if p.health > 0.0 and _in_it(p, p.is_on_floor()):
@@ -373,18 +374,19 @@ static func splash_fx(where: Node, at: Vector3, strength: float, color: Color) -
 	Sfx.play("splash" if s > 0.5 else "splash_small", at, 0.6 + 0.4 * s)
 
 
+## A splash's drop, one mesh for all of them.
 static func _drop_mesh() -> Mesh:
-	return Shapes.shared("liquid_drop", func() -> Resource:
-		var q := SphereMesh.new()
-		q.radius = 0.035
-		q.height = 0.07
-		q.radial_segments = 6
-		q.rings = 3
+	if _drop == null:
+		_drop = SphereMesh.new()
+		_drop.radius = 0.035
+		_drop.height = 0.07
+		_drop.radial_segments = 6
+		_drop.rings = 3
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.vertex_color_use_as_albedo = true
-		q.material = m
-		return q)
+		_drop.material = m
+	return _drop
 
 
 # ---------------------------------------------------------------- looks

@@ -176,14 +176,12 @@ func _out(f: Fighter, amount: float, n: int, spill: bool) -> void:
 		_send(from, amount / n, Color(0.5, 0.5, 0.5) if blocked else color, spot)
 
 
-## The floor under this spot (a short ray down), or the spot itself if there's none.
+## The floor under this spot (not the head of whoever stands there), or the spot itself if there's none.
 func _floor_below(p: Vector3) -> Vector3:
 	var space := player.get_world_3d().direct_space_state if player.is_inside_tree() else null
 	if space == null:
 		return p
-	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.5, p + Vector3.DOWN * 4.0)
-	q.collision_mask = Layers.SOLID
-	var hit := space.intersect_ray(q)
+	var hit := Combat.level_hit(space, p + Vector3.UP * 1.5, p + Vector3.DOWN * 4.0)
 	return hit["position"] if not hit.is_empty() else p
 
 

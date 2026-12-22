@@ -487,9 +487,9 @@ func _physics_process(delta: float) -> void:
 			return
 		_warn(delta)
 	else:
-		if Combat.zones_on:
+		if AttackZones.on:
 			for o in _along():
-				Combat.zone_sphere(reach + o, radius)
+				AttackZones.sphere(reach + o, radius)
 		if swing > 0:
 			_watch_you()
 		if _hit_player(from, reach):

@@ -75,8 +75,7 @@ func touches_capsule(cap: Array) -> bool:
 
 ## Show it in the Lab's hitbox view (viz hitboxes) while it's on.
 func show_zone() -> void:
-	var C = _combat()   # (looked up, not named: weapon scenes hold hit shapes, and Combat reads the weapon list)
-	if not C.zones_on:   # (the hitbox view is off: nothing to draw, no cost)
+	if not AttackZones.on:   # (the hitbox view is off: nothing to draw, no cost)
 		return
 	for c in get_children():
 		var cs := c as CollisionShape3D
@@ -86,25 +85,16 @@ func show_zone() -> void:
 		var at := cs.global_position
 		var k := cs.global_basis.get_scale().x   # (its fighter's size grows it)
 		if s is SphereShape3D:
-			C.zone_sphere(at, (s as SphereShape3D).radius * k)
+			AttackZones.sphere(at, (s as SphereShape3D).radius * k)
 		elif s is BoxShape3D:
-			C.zone_box(at, (s as BoxShape3D).size * cs.global_basis.get_scale())
+			AttackZones.box(at, (s as BoxShape3D).size * cs.global_basis.get_scale())
 		elif s is CapsuleShape3D:
 			var cap := s as CapsuleShape3D
 			if cap.height > cap.radius * 8.0:   # (a beam: balls along it)
 				for i in 9:
-					C.zone_sphere(at + cs.global_basis.y * cap.height * (i / 8.0 - 0.5), cap.radius * k)
+					AttackZones.sphere(at + cs.global_basis.y * cap.height * (i / 8.0 - 0.5), cap.radius * k)
 			else:
-				C.zone_sphere(at, maxf(cap.radius, cap.height * 0.5) * k)
+				AttackZones.sphere(at, maxf(cap.radius, cap.height * 0.5) * k)
 		elif s is CylinderShape3D:
 			var cyl := s as CylinderShape3D
-			C.zone_cylinder(at, cyl.radius * k, at.y - cyl.height * 0.5 * k, at.y + cyl.height * 0.5 * k)
-
-
-static var _combat_script: Script
-
-
-static func _combat() -> Script:
-	if _combat_script == null:
-		_combat_script = load("res://scripts/combat/combat.gd")
-	return _combat_script
+			AttackZones.cylinder(at, cyl.radius * k, at.y - cyl.height * 0.5 * k, at.y + cyl.height * 0.5 * k)

@@ -148,7 +148,7 @@ func _physics_process(delta: float) -> void:
 		var high := smoothstep(0.0, 1.0, clampf(up / RISE, 0.0, 1.0)) * (1.0 - smoothstep(0.0, SINK, out))
 		_blade.position.y = lerpf(-3.2, def.height + 0.25 - BLADE, high)
 	if live():
-		Combat.zone_sphere(global_position + Vector3.UP * def.height * 0.5, def.radius)
+		AttackZones.sphere(global_position + Vector3.UP * def.height * 0.5, def.radius)
 		_touch()
 	elif up > def.hurts_for + def.stays + SINK:
 		queue_free()
