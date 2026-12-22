@@ -2,12 +2,10 @@ class_name TimeToKill
 ## How fast a weapon takes out an Undertaker at perfect aim (10 health: one pistol shot): the line a
 ## weapon's Lab section shows over its knobs (lab_readout), so a changed number shows what it does right away.
 
-
-static var guns_reload := true   ## (Ammo says: not while ammo is endless)
-
-
 ## The enemy it measures against: the Undertaker, as tuned in its file.
 const WHOM := "res://resources/enemies/undertaker/undertaker.tres"
+
+static var guns_reload := true   ## (Ammo says: not while ammo is endless)
 
 
 ## Its full health. (No class names in here: the weapons' files read this, and a name would
@@ -40,7 +38,8 @@ static func hits(per_hit: float, hp: float) -> int:
 static func seconds(n: int, gap: float, first := 0.0, mag := 0, reload := 0.0) -> float:
 	if n <= 0:
 		return INF
-	var reloads := (n - 1) / mag if mag > 0 else 0
+	@warning_ignore("integer_division")
+	var reloads := (n - 1) / mag if mag > 0 else 0   # (whole magazines before the last hit)
 	return first + (n - 1) * gap + reloads * reload
 
 

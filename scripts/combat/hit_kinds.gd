@@ -1,3 +1,4 @@
+@tool
 class_name HitKinds
 extends RefCounted
 ## Finds the kinds of hit (HitKind files in resources/hit_kinds/) by id.
@@ -11,9 +12,9 @@ static var _by_id := {}
 static func of(id: StringName) -> HitKind:
 	if _by_id.is_empty():
 		for f: String in ResourceLoader.list_directory(DIR):
-			var k := load(DIR.path_join(f)) as HitKind
-			if k != null:
-				_by_id[k.id] = k
+			var found := load(DIR.path_join(f)) as HitKind
+			if found != null:
+				_by_id[found.id] = found
 	var k: HitKind = _by_id.get(id)
 	if k == null:
 		k = HitKind.new()

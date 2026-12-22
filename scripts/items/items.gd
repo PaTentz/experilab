@@ -1,16 +1,17 @@
 class_name Items
 extends Node
-## Your belts: every item you carry (Item), built from KINDS. Two belts: throwables (G throws
-## the selected one, T / D-pad left-right picks; none yet: the fire bow replaced the explosive,
-## so G is free) and consumables (X uses, hold Square on a pad; Z / D-pad up-down picks). It
-## ticks them, answers what the HUD / D-pad / pause menu / bosses ask about them, and refills
-## them on a respawn and at a fight's start.
+## Your belts: every item you carry (Item), built from KINDS. Two belts: throwables (G throws the selected one, T or
+## D-pad left-right picks; no item is one yet) and consumables (X uses, hold Square on a pad; Z or D-pad up-down picks).
+## It ticks them, answers what the HUD, the pause menu and the bosses ask about them, and refills them on a respawn and
+## at a fight's start. The player builds it (player.items).
 
 ## Every kind of item, in belt order. The position is also its number online (both games
 ## run the same build): add new ones at the END.
 const KINDS: Array[Script] = [
 	preload("res://scripts/items/heal_flask.gd"),
 ]
+
+static var _ids: Array[StringName] = []   ## each kind's id, in KINDS' order (id_of_number)
 
 var player: Player
 var _list: Array[Item] = []
@@ -26,8 +27,8 @@ func _ready() -> void:
 		add_child(it)
 
 
-## Timers first, then the keys, then the uses in progress: a throw sees this frame's
-## cooldown, a drink started now already counts this frame.
+## Timers first, then the keys, then the uses in progress: a throw sees this tick's cooldown, a drink started now already
+## counts this tick.
 func _physics_process(delta: float) -> void:
 	for it in _list:
 		it.tick_timers(delta)
@@ -52,8 +53,8 @@ func get_item(id: StringName) -> Item:
 	return null
 
 
-## Items set in your loadout (Loadout.items): only the one you picked of this kind.
-## What's on a belt right now (only items that are on and allowed by the rules).
+## What's on a belt right now: the items that are on and allowed by the rules (with the items set in your loadout: only
+## the one you picked for this belt).
 func belt(kind: StringName) -> Array[Item]:
 	var out: Array[Item] = []
 	var lo: Loadout = player.loadout if player != null else null
@@ -125,15 +126,10 @@ static func id_of_number(n: int) -> StringName:
 	return _ids[n - 1]
 
 
-static var _ids: Array[StringName] = []
-
-
 ## On a friend's screen: play what their item sent (see Item.net_event / show_remote).
 static func show_remote(id: StringName, kind: String, args: Array, r: Node3D, at: Vector3) -> void:
 	for k in KINDS:
 		var it: Item = k.new()
 		if it.id == id:
 			it.show_remote(kind, args, r, at)
-			it.free()
-			return
 		it.free()

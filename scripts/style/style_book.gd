@@ -9,6 +9,8 @@ extends Resource
 @export var moves: Array[StyleMoveDef] = []
 ## The modifiers that stack on any move.
 @export var mods: Array[StyleModDef] = []
+## Freshness levels, freshest first (FRESH, USED, STALE, DEAD). Empty = no freshness.
+@export var freshness: Array[StyleFreshDef] = []
 
 
 ## The moves for this event: the ones whose detail is in `details` if any; else the plain ones.
@@ -30,10 +32,6 @@ func move(id: StringName) -> StyleMoveDef:
 		if m != null and m.id == id:
 			return m
 	return null
-
-
-## Freshness levels, freshest first (FRESH, USED, STALE, DEAD). Empty = no freshness.
-@export var freshness: Array[StyleFreshDef] = []
 
 
 ## The freshness level for this much wear (null: no levels).
