@@ -1147,7 +1147,7 @@ func _fight_sky_checks(skies: Node) -> void:
 	boss.phase_changed.emit(3)
 	_check("sky fight: Lab 'flares' or 'fight_sky' off: no warnings, no phase change", off_ok and not skies.has_mood("flare") and fight.phase == 2)
 	skies.fight_sky = true
-	root.get_node("Net")._show_fx("sky", ["flare", Color(0.2, 0.9, 0.6), 1.0, 1.0, false])
+	root.get_node("Net").foes._show_fx("sky", ["flare", Color(0.2, 0.9, 0.6), 1.0, 1.0, false])
 	_check("sky fight: online, a friend's game shows the host's warning", skies.has_mood("flare"))
 	skies._tick(4.0)
 	# Lightning: the build, then one flash as it lands.
