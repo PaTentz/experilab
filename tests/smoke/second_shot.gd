@@ -253,7 +253,7 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 			await _frames(10)
 			if how == "air":
 				g.shot_down = true
-			g._end(g.global_position, Vector3.ZERO, true)
+			g.end(g.global_position, Vector3.ZERO, true)
 		var sparks: Array = fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
 		var rings: Array = fx.world().get_children().filter(func(c: Node) -> bool: return c is MeshInstance3D and c.mesh is TorusMesh and not before.has(c))
 		got[how] = [sparks.map(func(p) -> int: return p.amount), rings.map(func(m) -> float: return snappedf(m.mesh.outer_radius - m.mesh.inner_radius, 0.01)),
@@ -636,7 +636,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 		var g = _grenade()
 		if how != &"wall":
 			await _hold_weapon(player, W.slot_of(StringName(String(how).rstrip("23"))))
-		await _until(func() -> bool: return not is_instance_valid(g) or g._age > 0.75, 120)
+		await _until(func() -> bool: return not is_instance_valid(g) or g.age > 0.75, 120)
 		if not is_instance_valid(g):
 			shots[how] = "gone"
 			continue
@@ -738,7 +738,7 @@ func _toss_checks_on(player, at: Vector3) -> void:
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
 	var pistol: int = W.slot_of(&"pistol")
-	var in_air := func(what) -> Array: return get_nodes_in_group("shots").filter(func(k) -> bool: return k.def == what and not k._ended and not k.is_queued_for_deletion())
+	var in_air := func(what) -> Array: return get_nodes_in_group("shots").filter(func(k) -> bool: return k.def == what and not k.ended and not k.is_queued_for_deletion())
 	var did := []
 	var on_did := func(what) -> void: did.append(what)
 	player.did.connect(on_did)
@@ -815,7 +815,7 @@ func _toss_checks_on(player, at: Vector3) -> void:
 			await _frames(45 if gun.charges() else 12)
 			Input.action_release("fire")
 		await _until(func() -> bool: return f.health.health < 5000.0, 90)
-		lit[name] = [not is_instance_valid(k) or k._ended, snappedf(5000.0 - f.health.health, 0.1)]
+		lit[name] = [not is_instance_valid(k) or k.ended, snappedf(5000.0 - f.health.health, 0.1)]
 		for left_over in get_nodes_in_group("shots"):
 			left_over.queue_free()
 		await _crowd_free([f])

@@ -2,10 +2,8 @@ class_name Volley
 extends Node
 ## One volley being fired (docs/projectiles.md): it turns a VolleyDef into projectiles: its
 ## shape (fan, ring, cone, sphere, line, grid, hoop; gaps, layers), its aim (at you, leading
-## you, facing, any way, up, rain), its repeats (turning each burst: spirals). A fighter's move
+## you, facing, any way, up; rain: VolleyRain), its repeats (turning each burst: spirals). A fighter's move
 ## starts one with shoot() on its animation; a projectile's split starts one where it ends.
-
-const RAIN_MARK_COLOR := Color(1.0, 0.3, 0.2, 0.55)
 
 var def: VolleyDef
 var shooter: Node3D          ## who fires it (a Fighter, or null: a split of a dead one's shot)
@@ -20,12 +18,13 @@ var side := {}               ## a split of one of yours: whose it is (Shot.side(
 
 var _burst := 0
 var _wait := 0.0
-var _aim := Vector3.ZERO     ## the first burst's aim (kept when re_aim is off)
+var _aim := Vector3.ZERO     # (the first burst's aim, kept when re_aim is off)
+var _walled_at := {}         # start point -> a wall between it and the shooter (this burst)
 var _rng := RandomNumberGenerator.new()
 
 
-## Fire `v` from `origin` (or from `muzzle_` as it moves) at `target_`. Returns the volley
-## (it frees itself when done), or null with no def or no shot.
+## Fire `v` from `origin_` (or from `muzzle_` as it moves) at `target_` (or at `at_point_`), in `wait` seconds, and with it what it says goes
+## along. Returns the volley (it frees itself when done), or null with no def or no shot.
 static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node3D, arena_: FightArena,
 		origin_: Vector3, forward_: Vector3, parent: Node, depth_ := 0, side_ := {}, at_point_ := Vector3.INF, wait := 0.0) -> Volley:
 	if v == null or v.shot == null or parent == null or not parent.is_inside_tree():
@@ -45,30 +44,30 @@ static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node
 	parent.add_child(vo)
 	vo.add_to_group("volleys")
 	if shooter_ is Fighter:
-		var f := shooter_ as Fighter
-		if v.stops_with_move:
-			for s: Signal in [f.flinched, f.posture_broke, f.phase_changed, f.held]:
-				s.connect(vo._cut.unbind(1) if s == f.phase_changed else vo._cut, CONNECT_ONE_SHOT)
-		f.died.connect(vo._cut, CONNECT_ONE_SHOT)
-	if wait > 0.0:   # (its first one in a moment)
+		vo._stop_with(shooter_ as Fighter)
+	if wait > 0.0:
 		vo._wait = wait
 	else:
 		vo._fire()
 	for more: Variant in v.also:
 		if more is VolleyDef and more != v:
-			start(more, shooter_, muzzle_, target_, arena_, origin_, forward_, parent, depth_, side_)
+			start(more, shooter_, muzzle_, target_, arena_, origin_, forward_, parent, depth_, side_, at_point_, wait)
 	return vo
+
+
+# No more bursts once its fighter dies, or (stops_with_move) its move is cut short: a flinch, a break, a phase change.
+func _stop_with(f: Fighter) -> void:
+	if def.stops_with_move:
+		for s: Signal in [f.flinched, f.posture_broke, f.held]:
+			s.connect(queue_free, CONNECT_ONE_SHOT)
+		f.phase_changed.connect(queue_free.unbind(1), CONNECT_ONE_SHOT)
+	f.died.connect(queue_free, CONNECT_ONE_SHOT)
 
 
 func _physics_process(delta: float) -> void:
 	_wait -= delta
 	if _wait <= 0.0:
 		_fire()
-
-
-## Its move was cut short (a flinch, a break, a phase change) or its shooter died: no more bursts.
-func _cut() -> void:
-	queue_free()
 
 
 func _fire() -> void:
@@ -78,8 +77,8 @@ func _fire() -> void:
 	_walled_at.clear()   # (the shooter moved since the last burst)
 	if muzzle != null and is_instance_valid(muzzle) and muzzle.is_inside_tree():
 		origin = muzzle.global_position
-	if def.aim >= 5:
-		_rain()
+	if def.rains():
+		VolleyRain.fall(self, _rng)
 	else:
 		_burst_out()
 	if def.shot.fire_sound != null and def.shot.draws <= 0.0:   # (a drawn one sounds as it flies off: Shot)
@@ -90,44 +89,41 @@ func _fire() -> void:
 		queue_free()
 
 
-func _target_ok() -> bool:
+func target_ok() -> bool:
 	return target != null and is_instance_valid(target) and target.is_inside_tree()
 
 
-func _target_point() -> Vector3:
-	return target.global_position + Vector3.UP * def.aim_up
+# ---------------------------------------------------------------- its aim
 
-
-## The way this burst goes, before its shape (the aim).
+# The way this burst goes, before its shape.
 func _base_dir() -> Vector3:
 	if _burst > 0 and not def.re_aim and _aim != Vector3.ZERO:
 		return _aim
-	var d := forward
 	if at_point != Vector3.INF:
-		d = at_point - origin
-		_aim = d.normalized() if d.length() > 0.01 else forward
+		_aim = (at_point - origin).normalized() if (at_point - origin).length() > 0.01 else forward
 		return _aim
+	var faces := -shooter.global_basis.z if shooter != null and is_instance_valid(shooter) else Vector3.ZERO
+	var d := forward
 	match def.aim:
-		0:   # at you
-			if _target_ok():
-				d = _target_point() - origin
-		1:   # lead you
-			if _target_ok():
+		VolleyDef.Aim.AT_YOU:
+			if target_ok():
+				d = target.global_position + Vector3.UP * def.aim_up - origin
+		VolleyDef.Aim.LEAD_YOU:
+			if target_ok():
 				d = lead(def, origin, target)
-		2:   # facing
-			if shooter != null and is_instance_valid(shooter):
-				d = -shooter.global_basis.z
-		3:   # any way
+		VolleyDef.Aim.FACING:
+			if faces != Vector3.ZERO:
+				d = faces
+		VolleyDef.Aim.ANY_WAY:
 			d = Vector3.FORWARD.rotated(Vector3.UP, _rng.randf() * TAU)
-		4:   # up
+		VolleyDef.Aim.UP:
 			d = Vector3.UP
-	if def.past_you and shooter != null and is_instance_valid(shooter) and _target_ok() and d.dot(-shooter.global_basis.z) <= 0.0:
-		d = -shooter.global_basis.z
+	if def.past_you and faces != Vector3.ZERO and target_ok() and d.dot(faces) <= 0.0:
+		d = faces
 	if def.level:
 		d.y = 0.0
-	d = d.normalized() if d.length() > 0.01 else Vector3.FORWARD
-	_aim = d
-	return d
+	_aim = d.normalized() if d.length() > 0.01 else Vector3.FORWARD
+	return _aim
 
 
 ## Where you'll be when the shot gets there (Foresight), and over it by what a lobbed one falls on the way.
@@ -148,7 +144,9 @@ static func lead(v: VolleyDef, from: Vector3, who: Node3D) -> Vector3:
 	return at - from
 
 
-## One burst: the shape's projectiles, all layers.
+# ---------------------------------------------------------------- its shape
+
+# One burst: the shape's projectiles, all layers.
 func _burst_out() -> void:
 	var f := _base_dir()
 	if def.turn != 0.0:
@@ -161,69 +159,69 @@ func _burst_out() -> void:
 		var slow := 1.0 - def.layer_slow * layer
 		for s: Array in spots:
 			var spd := def.shot.speed * Shot.speed_scale * slow * (1.0 - _rng.randf() * def.speed_jitter)
-			spawn(def.shot, origin + (s[0] as Vector3), (s[1] as Vector3) * spd)
+			_spawn(origin + (s[0] as Vector3), (s[1] as Vector3) * spd)
 
 
 ## The shape of one burst, as [offset from the origin, direction] pairs (gaps taken out).
-## f = its aim, r = right of it, u = up from it. Static: tests and the editor read it too.
+## f = its aim, r = right of it, u = up from it.
 static func shape_of(v: VolleyDef, f: Vector3, r: Vector3, u: Vector3, rng: RandomNumberGenerator) -> Array:
 	var out: Array = []
 	var n := maxi(v.count, 1)
 	match v.shape:
-		1:   # fan
+		VolleyDef.Shape.FAN:
 			for i in n:
 				var a := 0.0 if n == 1 else deg_to_rad(-v.spread * 0.5 + v.spread * i / float(n - 1))
 				out.append([Vector3.ZERO, f.rotated(u, a)])
-		2:   # ring
+		VolleyDef.Shape.RING:
 			var flat := Vector3(f.x, 0.0, f.z)
 			flat = flat.normalized() if flat.length() > 0.01 else Vector3.FORWARD
-			var side := flat.cross(Vector3.UP).normalized()
-			var axis := (Vector3.UP * cos(deg_to_rad(v.tilt)) + side * sin(deg_to_rad(v.tilt))).normalized()
+			var beside := flat.cross(Vector3.UP).normalized()
+			var axis := (Vector3.UP * cos(deg_to_rad(v.tilt)) + beside * sin(deg_to_rad(v.tilt))).normalized()
 			for i in n:
 				out.append([Vector3.ZERO, flat.rotated(axis, TAU * i / float(n))])
-		3:   # cone (random inside it)
+		VolleyDef.Shape.CONE:   # (at random inside it)
 			var half := deg_to_rad(v.spread * 0.5)
 			for i in n:
 				var tip := acos(lerpf(1.0, cos(half), rng.randf()))
 				var spin := rng.randf() * TAU
 				var d := f.rotated(u, tip).rotated(f, spin)
 				out.append([Vector3.ZERO, d.normalized()])
-		4:   # sphere (evenly every way)
+		VolleyDef.Shape.SPHERE:   # (evenly every way)
 			var golden := PI * (3.0 - sqrt(5.0))
 			for i in n:
 				var y := 1.0 - 2.0 * (i + 0.5) / float(n)
 				var rad := sqrt(maxf(1.0 - y * y, 0.0))
 				var th := golden * i
 				out.append([Vector3.ZERO, Vector3(cos(th) * rad, y, sin(th) * rad)])
-		5:   # line
+		VolleyDef.Shape.LINE:
 			for i in n:
 				var x := 0.0 if n == 1 else -v.width * 0.5 + v.width * i / float(n - 1)
 				out.append([r * x, f])
-		6:   # grid (count across, rows high)
+		VolleyDef.Shape.GRID:   # (count across, rows high)
 			var step := 0.0 if n == 1 else v.width / float(n - 1)
 			for row in v.rows:
 				for i in n:
 					var x := -v.width * 0.5 + step * i if n > 1 else 0.0
 					var y := (row - (v.rows - 1) * 0.5) * maxf(step, 0.8)
 					out.append([r * x + u * y, f])
-		7:   # hoop
+		VolleyDef.Shape.HOOP:
 			for i in n:
 				var a := TAU * i / float(n)
 				out.append([(r * cos(a) + u * sin(a)) * v.width * 0.5, f])
 		_:   # single
 			out.append([Vector3.ZERO, f])
-	if v.gaps > 0 and v.shape in [1, 2, 5, 6, 7]:
+	if v.gaps > 0 and v.shape in VolleyDef.WITH_GAPS:
 		out = _cut_gaps(out, v, n, rng)
 	return out
 
 
-## Holes to slip through: `gaps` runs of `gap_width` places taken out (a grid: whole columns).
+# Holes to slip through: `gaps` runs of `gap_width` places taken out (a grid: whole columns).
 static func _cut_gaps(out: Array, v: VolleyDef, n: int, rng: RandomNumberGenerator) -> Array:
 	var holes := {}
-	var wraps := v.shape in [2, 7]   # (a ring and a hoop go round: a gap can cross the start)
+	var goes_round := v.shape == VolleyDef.Shape.RING or v.shape == VolleyDef.Shape.HOOP   # (a gap can cross where it starts)
 	for g in v.gaps:
 		var w := mini(v.gap_width, n - 1)
-		var at := rng.randi_range(0, n - 1) if wraps else rng.randi_range(0, maxi(n - w, 0))
+		var at := rng.randi_range(0, n - 1) if goes_round else rng.randi_range(0, maxi(n - w, 0))
 		for k in w:
 			holes[(at + k) % n] = true
 	if holes.size() >= n:   # (never all of it: there's always something to dodge)
@@ -235,139 +233,40 @@ static func _cut_gaps(out: Array, v: VolleyDef, n: int, rng: RandomNumberGenerat
 	return kept
 
 
-## Drops from above: on you (anywhere within width/2 of you) or on the arena's drop spots.
-## A mark shows where each lands for warn_time first.
-func _rain() -> void:
-	var points: Array[Vector3] = []
-	if def.aim == 6 and arena != null and is_instance_valid(arena):
-		var spots := arena.spots(ArenaSpot.Kind.DROP)
-		spots.shuffle()
-		for s in spots.slice(0, mini(def.count, spots.size())):
-			points.append(s.global_position)
-	if points.is_empty():
-		var c := target.global_position if _target_ok() else origin
-		for i in def.count:
-			var a := _rng.randf() * TAU
-			var d := sqrt(_rng.randf()) * def.width * 0.5
-			points.append(c + Vector3(cos(a) * d, 0.0, sin(a) * d))
-	var space := (get_parent() as Node3D).get_world_3d().direct_space_state if get_parent() is Node3D else null
-	if space == null:
-		return
-	for p in points:
-		var floor := _floor_under(space, p)
-		var top := floor + Vector3.UP * def.rain_height
-		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(floor + Vector3.UP * 0.3, top, Layers.SOLID))
-		if not up.is_empty():   # (indoors: it falls from just under the ceiling)
-			top = (up["position"] as Vector3) + Vector3.DOWN * (def.shot.radius + 0.3)
-		_drop_later(floor, top)
+# ---------------------------------------------------------------- its shots
 
-
-func _floor_under(space: PhysicsDirectSpaceState3D, p: Vector3) -> Vector3:
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.0, p + Vector3.DOWN * 30.0, Layers.SOLID))
-	return hit["position"] if not hit.is_empty() else p
-
-
-## The mark on the floor now, the drop after warn_time (it falls to arrive as the mark ends).
-func _drop_later(floor: Vector3, top: Vector3) -> void:
-	var parent := get_parent()
-	var shot := def.shot
-	var mark := _mark(shot.radius + 0.35 + shot.blast_radius * 0.5)
-	mark.set_meta(&"from", shooter)   # (whose: a fight's end clears only its own fighters' marks)
-	parent.add_child(mark)
-	mark.global_position = floor + Vector3.UP * 0.03
-	# The drop waits on the mark: clear the mark (a fight's end) and the drop never comes.
-	var who: WeakRef = weakref(shooter) if shooter != null and is_instance_valid(shooter) else null
-	var tgt: WeakRef = weakref(target) if _target_ok() else null
-	var d := depth
-	var s := side
-	var fire := func() -> void:
-		var holder := mark.get_parent()
-		mark.queue_free()
-		if holder == null or not holder.is_inside_tree() or (s.is_empty() and Shot.alive >= Shot.max_alive):
-			return
-		var k := Shot.new()
-		k.def = shot
-		k.shooter = who.get_ref() as Node3D if who != null else null
-		k.target = tgt.get_ref() as Node3D if tgt != null else null
-		k.depth = d
-		k.spawn_at = top
-		k.take_side(s)
-		k.velocity = Vector3.DOWN * maxf(shot.speed * Shot.speed_scale, 1.0)
-		holder.add_child(k)
-	if def.warn_time <= 0.0:
-		fire.call()
-		return
-	var t := Timer.new()
-	t.one_shot = true
-	t.wait_time = def.warn_time
-	t.autostart = true
-	t.timeout.connect(fire)
-	mark.add_child(t)
-
-
-static var _mark_mesh: CylinderMesh
-
-static func _mark(radius: float) -> MeshInstance3D:
-	if _mark_mesh == null:
-		_mark_mesh = CylinderMesh.new()
-		_mark_mesh.top_radius = 1.0
-		_mark_mesh.bottom_radius = 1.0
-		_mark_mesh.height = 0.02
-		_mark_mesh.radial_segments = 24
-		var m := StandardMaterial3D.new()
-		m.albedo_color = RAIN_MARK_COLOR
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.emission_enabled = true
-		m.emission = Color(RAIN_MARK_COLOR, 1.0)
-		_mark_mesh.material = m
-	var mi := MeshInstance3D.new()
-	mi.mesh = _mark_mesh
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.scale = Vector3(radius, 1.0, radius)
-	mi.add_to_group("volley_marks")
-	return mi
-
-
-## Fired against a wall (its muzzle through it): the shot would start behind the wall, so it
-## isn't fired.
-func _walled(at: Vector3) -> bool:
-	var known: Variant = _walled_at.get(at)   # (a ring's shots mostly start at one point: one ray for them all)
-	if known != null:
-		return known
-	var from: Vector3 = (shooter as Fighter)._chest()
-	var space := (shooter as Node3D).get_world_3d().direct_space_state
-	var walled := Combat.level_between(space, from, at)
-	_walled_at[at] = walled
-	return walled
-
-
-var _walled_at := {}   # start point -> a wall between it and the shooter (this burst)
-
-
-## One projectile, at `at`, going `vel`. Null when enemies have too many in the air already (yours always go).
-func spawn(shot: ShotDef, at: Vector3, vel: Vector3) -> Shot:
+# One projectile, at `at`, going `vel`. None when enemies have too many in the air already (yours always go), or when a wall is between its
+# shooter and where it would start (its muzzle is through it).
+func _spawn(at: Vector3, vel: Vector3) -> void:
 	if side.is_empty() and Shot.alive >= Shot.max_alive:
-		return null
-	if depth == 0 and is_instance_valid(shooter) and shooter is Fighter and _walled(at):
-		return null
+		return
+	var f := shooter as Fighter if depth == 0 and is_instance_valid(shooter) else null
+	if f != null and _walled(f, at):
+		return
 	var k := Shot.new()
-	k.def = shot
+	k.def = def.shot
 	k.shooter = shooter if shooter != null and is_instance_valid(shooter) else null
 	k.source = k.shooter
-	k.target = target if _target_ok() else null
+	k.target = target if target_ok() else null
 	k.depth = depth
 	k.spawn_at = at
 	k.velocity = vel
 	k.aims = def
 	k.aside = at_point != Vector3.INF
 	k.take_side(side)
-	if depth == 0 and k.shooter is Fighter:
-		k.swing = (k.shooter as Fighter).swing_of(shot)
-		k.glinted = k.swing > 0 and (k.shooter as Fighter).glinting()
+	if f != null:
+		k.swing = f.swing_of(def.shot)
+		k.glinted = k.swing > 0 and f.glinting()
 	get_parent().add_child(k)
-	return k
 
+
+func _walled(f: Fighter, at: Vector3) -> bool:
+	if not _walled_at.has(at):   # (a ring's shots mostly start at one point: one ray for them all)
+		_walled_at[at] = Combat.level_between(f.get_world_3d().direct_space_state, f._chest(), at)
+	return _walled_at[at]
+
+
+# ---------------------------------------------------------------- a fight's end
 
 ## A fight is over: the projectiles, volleys still firing, rain marks, what shots left on the
 ## floor and clouds that `owners` made (an arena's own fighters) go; an enemy's whose shooter is
@@ -382,7 +281,7 @@ static func clear_all(tree: SceneTree, owners: Array = []) -> void:
 					n.queue_free()
 
 
-## Was `n` made by one of `owners` (its shooter, its maker), or by an enemy no longer there?
+# Was `n` made by one of `owners` (its shooter, its maker), or by an enemy no longer there?
 static func _made_by(n: Node, owners: Array) -> bool:
 	if n.get("yours") == true:
 		return false

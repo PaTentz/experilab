@@ -80,7 +80,7 @@ static func mark(shot: Shot, hit: Dictionary) -> void:
 		return
 	var w := of((shot.shooter as Fighter).arena)
 	if w != null:
-		w.add(hit["position"], shot.half_long(), shot.def.shape, shot.def.slit != null and shot.def.slit.on)
+		w.add(hit["position"], ShotShape.half(shot), shot.def.shape, shot.def.slit != null and shot.def.slit.on)
 
 
 func _ready() -> void:
@@ -167,14 +167,14 @@ func list() -> Array:
 
 
 ## One more, where a cut this long (half of it) met the wall.
-func add(at: Vector3, half: Vector3, shape := 0, after_burning := false) -> void:
+func add(at: Vector3, half: Vector3, shape := ShotDef.Shape.LINE, after_burning := false) -> void:
 	if not on or cuts_kept <= 0 or not _ready_now:
 		return
 	var p := to_local(at)
 	var a := atan2(p.x, p.z)
 	var along := global_basis.x * cos(a) - global_basis.z * sin(a)
 	var h := Vector2(half.dot(along), half.y)
-	if shape != 0:   # (a cross or a ring is as big as it is, whichever way it came)
+	if shape != ShotDef.Shape.LINE:   # (a cross or a ring is as big as it is, whichever way it came)
 		h = Vector2(half.length(), 0)
 	h = h.limit_length(LONGEST)
 	if h.length() < 0.5:
@@ -277,14 +277,14 @@ func _light(step: float) -> void:
 # Its lines on the wall, flat: round the wall and up, metres from its middle.
 static func lines_of(half: Vector2, shape: int) -> Array[PackedVector2Array]:
 	var out: Array[PackedVector2Array] = []
-	if shape == 2:
+	if shape == ShotDef.Shape.RING:
 		var ring := PackedVector2Array()
 		var n := maxi(ceili(TAU * half.length() / STEP), 12)
 		for i in n + 1:
 			ring.append(half.rotated(TAU * i / n))
 		out.append(ring)
 		return out
-	for turn: float in (Shot.CROSS if shape == 1 else [0.0]):
+	for turn: float in (ShotShape.CROSS if shape == ShotDef.Shape.CROSS else [0.0]):
 		var h := half.rotated(deg_to_rad(turn))
 		var n := maxi(ceili(h.length() * 2.0 / STEP), 2)
 		var line := PackedVector2Array()
@@ -313,7 +313,7 @@ func _mesh(cut: Array) -> ArrayMesh:
 		var long := 0.0
 		for i in line.size() - 1:
 			long += line[i].distance_to(line[i + 1])
-		if int(cut[4]) == 2:
+		if int(cut[4]) == ShotDef.Shape.RING:
 			long = -1.0   # (a ring has no ends)
 		var along := 0.0
 		var was := -1

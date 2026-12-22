@@ -599,7 +599,7 @@ func _deepmouth_checks(player) -> void:
 	var box := _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
 	player.invulnerable = true
 	var f = await _beast_at(player, DEEPMOUTH, at, 22.0, {"max_health": 3000.0})
-	var sacks := func() -> Array: return get_nodes_in_group("shots").filter(func(s) -> bool: return s.shooter == f and not s._ended)
+	var sacks := func() -> Array: return get_nodes_in_group("shots").filter(func(s) -> bool: return s.shooter == f and not s.ended)
 	var last := {"n": 0}
 	f.shot_fired.connect(func(_v) -> void: last.n += 1)
 
@@ -690,7 +690,7 @@ func _deepmouth_checks(player) -> void:
 	var s = sacks.call()[0] if not sacks.call().is_empty() else null
 	var burst := false
 	for i in 40:
-		if s == null or not is_instance_valid(s) or s._ended:
+		if s == null or not is_instance_valid(s) or s.ended:
 			break
 		_aim_at(player, s.global_position + s.velocity / 60.0)
 		await physics_frame

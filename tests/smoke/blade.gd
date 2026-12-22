@@ -145,7 +145,7 @@ func _flying_cut_checks(player, at: Vector3) -> void:
 			Input.action_press("slide")
 		var sent := false
 		for i in 120:
-			if not is_instance_valid(shot) or shot._ended:
+			if not is_instance_valid(shot) or shot.ended:
 				break
 			if how == "jump":
 				player.global_position.y = at.y + 2.2
@@ -1609,7 +1609,7 @@ func _shape_checks(player) -> void:
 			f.velocity = Vector3.ZERO
 			var shot = null
 			for s in get_nodes_in_group("shots"):
-				shot = s if s.shooter == f and not s._ended else shot
+				shot = s if s.shooter == f and not s.ended else shot
 			seen = seen or shot != null
 			var drawing: bool = shot != null and shot.drawing()
 			var near: float = absf(shot.global_position.z - here.z) if shot != null else INF
@@ -1756,7 +1756,7 @@ func _side_checks(player) -> void:
 				if s.shooter == f:
 					if not shots.has(s.get_instance_id()):
 						shots[s.get_instance_id()] = i
-					if not s.aside and not s._ended:
+					if not s.aside and not s.ended:
 						first = s
 			if first != null and not did and (here.z - first.global_position.z) / first.velocity.length() < 0.1:
 				did = true

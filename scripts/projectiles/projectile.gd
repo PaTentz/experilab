@@ -77,11 +77,12 @@ static func _init_looks() -> void:
 		_mesh.height = 1.0
 		_mesh.radial_segments = 12
 		_mesh.rings = 6
-		_mat_enemy = _glow(Color(1.0, 0.25, 0.55))
-		_mat_parried = _glow(Color(0.3, 0.95, 1.0))
+		_mat_enemy = glowing(Color(1.0, 0.25, 0.55))
+		_mat_parried = glowing(Color(0.3, 0.95, 1.0))
 
 
-static func _glow(c: Color) -> StandardMaterial3D:
+## A plain material that glows in that colour.
+static func glowing(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.emission_enabled = true
@@ -188,7 +189,8 @@ func _physics_process(delta: float) -> void:
 	global_position = to
 
 
-func _seg_dist(a1: Vector3, a2: Vector3, b1: Vector3, b2: Vector3) -> float:
+## How near two lines come to each other, metres.
+static func between(a1: Vector3, a2: Vector3, b1: Vector3, b2: Vector3) -> float:
 	var pts := Geometry3D.get_closest_points_between_segments(a1, a2, b1, b2)
 	return pts[0].distance_to(pts[1])
 
