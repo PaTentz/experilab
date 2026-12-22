@@ -43,7 +43,7 @@ func _ready() -> void:
 	super()
 	if not Engine.is_editor_hint():
 		add_to_group(GROUP)
-		add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+		LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 
 
 func _on_enter(p: Player) -> void:

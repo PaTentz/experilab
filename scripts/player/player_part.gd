@@ -20,4 +20,4 @@ func setup() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_ENTER_TREE:   # (every class in the chain gets this, whatever _init each one has)
-		add_to_group(LabKnobs.GROUP)
+		LabKnobs.join(self)

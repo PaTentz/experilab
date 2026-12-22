@@ -85,7 +85,7 @@ func _ready() -> void:
 		_light_full = _light.light_energy
 	if not Engine.is_editor_hint():
 		add_to_group(LevelEvents.GROUP)
-		add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+		LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 		var body := StaticBody3D.new()
 		body.collision_layer = Layers.SOLID
 		body.collision_mask = 0

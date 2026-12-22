@@ -146,7 +146,7 @@ func _ready() -> void:
 		_redraw()
 		return
 	add_to_group(GROUP)
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 	add_to_group(LevelEvents.GROUP)
 	sync_to_physics = true   # (moved in physics: whoever stands on it is carried)
 	_base = transform

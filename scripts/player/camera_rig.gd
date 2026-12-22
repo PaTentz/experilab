@@ -257,7 +257,7 @@ func add_look_delta(mouse_x: float) -> void:
 
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)

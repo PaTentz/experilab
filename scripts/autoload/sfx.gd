@@ -50,7 +50,7 @@ func _init() -> void:
 	for s: BankSound in BANK_FILE.sounds:
 		if s != null and s.id != "":
 			bank[s.id] = s
-	add_to_group(LabKnobs.GROUP)
+	LabKnobs.join(self)
 
 
 func _ready() -> void:

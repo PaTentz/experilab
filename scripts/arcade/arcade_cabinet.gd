@@ -82,7 +82,7 @@ func _ready() -> void:
 	add_to_group("interactables")
 	add_to_group("quiet_zones")
 	add_to_group("arcade_cabinets")
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section)
 	_bus = "Arcade%d" % get_instance_id()
 	AudioServer.add_bus()
 	var bi := AudioServer.bus_count - 1

@@ -42,7 +42,7 @@ var _time := 0.0
 
 
 func _ready() -> void:
-	add_to_group(LabKnobs.GROUP)
+	LabKnobs.join(self)
 	for i in _stones.size():
 		lit.append(0.0)
 		(_stones[i] as GeometryInstance3D).set_instance_shader_parameter("sign_color", SIGNS[i])

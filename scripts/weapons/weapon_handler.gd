@@ -241,7 +241,7 @@ func count() -> int:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_ENTER_TREE:   # (every class in the chain gets this, whatever _init each handler has)
-		add_to_group(LabKnobs.GROUP)
+		LabKnobs.join(self)
 	elif what == NOTIFICATION_READY and draws_when_paused():
 		process_mode = Node.PROCESS_MODE_ALWAYS   # (from then on Player._sync_hands sets it)
 

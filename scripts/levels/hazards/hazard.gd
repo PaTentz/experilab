@@ -261,7 +261,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	add_to_group(GROUP)
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 	add_to_group(LevelEvents.GROUP)
 	_prev_pos = global_position
 	_next_at = delay + every

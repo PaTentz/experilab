@@ -30,7 +30,7 @@ var _halves: Array[RigidBody3D] = []   ## what a blade or an explosion left of i
 
 func _ready() -> void:
 	add_to_group("targets")
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 	add_to_group("enemies")
 	# Each target tints its own copy of the body material.
 	_body_mat = (body_mesh.material_override as StandardMaterial3D).duplicate()
