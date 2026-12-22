@@ -78,8 +78,6 @@ func join(address: String, port: int) -> Error:
 	return OK
 
 
-## A name becomes its IPv4 address when it has one. A playit name also has an IPv6 address,
-## which a PC with IPv6 would pick; the IPv4 route through the tunnel is the one SPLICE tested.
 ## Does a message (the part after its kind) have this shape? `types`: a TYPE_* per entry, in
 ## order (NUMBER: an int or a finite float; ANY: anything). Extra entries are fine. Use it before
 ## reading a friend's message: junk from a broken or cheating game must never error here.
@@ -101,6 +99,8 @@ static func fits(a: Array, types: Array) -> bool:
 	return true
 
 
+## A name becomes its IPv4 address when it has one. A playit name also has an IPv6 address,
+## which a PC with IPv6 would pick; the IPv4 route through the tunnel is the one SPLICE tested.
 static func ipv4_first(address: String) -> String:
 	if address.is_valid_ip_address():
 		return address

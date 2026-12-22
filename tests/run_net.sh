@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Online check: real games on this PC (headless, real time), hosts and joiners over 127.0.0.1.
 # Every scenario has its own port; three run at once (~1.5 minutes in all; one after another it
-# was ~3.5). Each game prints a "NET ..." line (Net.report()) and quits.
+# was ~3.5). Each game prints a "NET ..." line (report() in tests/net/net_bots.gd) and quits.
 #   together   both walk: each sees the other's figure move
 #   duel       both shoot each other: shots are seen, friendly fire lands, damage numbers come back; kills, deaths and the kill feed (with the weapon) reach both
 #   items      the joiner throws explosives, drinks heals, dashes and slams: the host sees it all

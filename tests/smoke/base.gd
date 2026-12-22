@@ -328,6 +328,11 @@ func _flow():
 	return load("res://scripts/game/game_flow.gd")
 
 
+## A player as it goes over the wire (online), loaded by path for the same reason.
+func _frame():
+	return load("res://scripts/net/net_frame.gd")
+
+
 ## Telemetry, hooked to you as a real game does (recording is off in tests: nothing is written).
 ## It stays bound, like the game leaves it.
 func _tel():

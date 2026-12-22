@@ -26,24 +26,20 @@ var _t := 0.0               ## seconds on this pull
 var _max_t := 3.0
 var _no_rope_t := 0.0       ## seconds their updates haven't shown a rope
 
-var _ui: CanvasLayer
 var _label: Label
 
 
 func _ready() -> void:
-	_ui = CanvasLayer.new()
-	_ui.layer = 79
-	add_child(_ui)
-	_label = Label.new()
-	_label.set_anchors_preset(Control.PRESET_CENTER)
-	_label.position = Vector2(-320, 140)
-	_label.custom_minimum_size = Vector2(640, 0)
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var notice := NetDown.NOTICE.instantiate()
+	add_child(notice)
+	_label = notice.get_node("%Text")
+	_label.position.y += 50.0   # (under NetDown's)
 	_label.add_theme_font_size_override("font_size", 22)
-	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_label.add_theme_constant_override("outline_size", 6)
-	_label.visible = false
-	_ui.add_child(_label)
+
+
+## Leaving the session: nobody has you any more.
+func reset() -> void:
+	_clear()
 
 
 # ---------------------------------------------------------------- your rope on a friend

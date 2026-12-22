@@ -1,15 +1,11 @@
 extends Node
-## Online play with friends. One person hosts (always the same one: their game is the
-## host); friends press Join and type nothing, the host's address is built into the game.
-## Built the way SPLICE is: our own messages over plain ENet (NetLink), the host's game runs
-## the shared world, each game moves its own player and tells the host where it is about
-## 30 times a second; the host passes that on to everyone. Friends are drawn as a
-## RemotePlayer a little behind real time, smoothed by the sender's clock (NetTracks).
-## Now: walking around together, seeing each other's bodies, weapons and moves (shots,
-## cuts, punches, throws, blasts, jumps, dashes, slams, the grapple rope), and hurting each
-## other when friendly fire is on. You only see someone who is in the same place as you (a
-## friend who goes through a boss door vanishes until they come back).
-## Offline play never touches any of this.
+## Online play with friends, the session itself: who hosts, who is in, every message in and out, whose game runs what.
+## Parked: it works, and nothing new is built on it. scripts/net/README.md says how it is put together, what is missing and
+## how to test it.
+## One person hosts (always the same one); friends press Join and type nothing. Each game moves its own player and tells the
+## host about 30 times a second where it is (NetFrame); the host passes that on, and everyone is drawn as a RemotePlayer a
+## little behind real time (NetTracks). You only see who is in the same place as you.
+## Playing alone, all it does is answer "not online" to who asks (online(), runs_here()).
 
 signal status_changed(text: String)   ## for the menu's line: "Connecting...", why it failed
 signal joined                          ## connected and let in: load the level
@@ -44,10 +40,10 @@ enum Msg {
 	REFUSE,   # host -> joiner: [why]: not let in
 	NAMES,    # host -> everyone: [names]: who's here now
 	STATE,    # [bytes] (unreliable); host -> everyone else: [bytes, whose]
-	EVENT,    # [kind, args]: a move to show (shot, swing...); host -> everyone else: [kind, args, whose]
+	EVENT,    # [kind, args]: a move to show (NetMoves); host -> everyone else: [kind, args, whose]
 	RULES,    # host -> everyone: [friendly fire (PvP), ...in boss fights, ...inside a party, respawn delay, spawn protection]
 	HIT,      # [victim, amount, push direction, what, -, -, head hit]: you hurt a friend; host -> victim: [..., shooter (-1 = an enemy), shove, head hit]
-	SHOT,     # host -> everyone: [id, mode, at, velocity, radius]
+	SHOT,     # host -> everyone: [id, mode, at, velocity, radius]: an enemy's shot, a copy flies there (NetFoes)
 	SHOT_GONE,  # host -> everyone: [id]
 	PARRY,    # friend -> host: [id, direction, speed x, damage x]; host -> everyone: [id, velocity]
 	FX,       # host -> everyone: [mode, kind, args]: an enemy's effect or sound (Fx.mirror)
@@ -64,16 +60,7 @@ enum Msg {
 	TUNING,    # host -> everyone: { "Section/knob": value }: the host's fight numbers count for everyone (NetTuning)
 }
 
-## What the frame flags say (RemotePlayer reads them the same way).
-const F_LOW := RemotePlayer.F_LOW
-const F_SLIDE := RemotePlayer.F_SLIDE
-const F_FLOOR := RemotePlayer.F_FLOOR
-const F_WALLRUN := RemotePlayer.F_WALLRUN
-const F_DASH := RemotePlayer.F_DASH
-const F_AIM := RemotePlayer.F_AIM
-const F_ROPE := RemotePlayer.F_ROPE
-const F_WALL_LEFT := RemotePlayer.F_WALL_LEFT
-const STATE_SIZE := 33   ## bytes in a player update (45 with the rope)
+const _STREAMS := [Msg.STATE, Msg.NPCS]   ## sent again all the time: one may get lost
 
 enum State { OFFLINE, HOSTING, JOINING, JOINED }
 var state := State.OFFLINE
@@ -93,37 +80,24 @@ var death := NetDeath.new()     ## dying in the hub online: a few seconds down, 
 var tuning := NetTuning.new()   ## the host's fight numbers (damage, health...) count for everyone
 var down := NetDown.new()   ## going down and being brought back in a fight together
 var rope := NetRope.new()   ## your rope on friends, and theirs on you
+var foes := NetFoes.new()   ## what a place's enemies do to friends: their shots, effects and hits
+var moves := NetMoves.new() ## what players do: yours told to the others, theirs played here
 var peer_place := {}             ## host: where each player is now (their place)
 var _next_send := 0
 var _refused := false
+var _held := false         ## a menu of yours is up (hold_player)
 var _rules := [true, false, false, 3.5, 2.5]   ## joiner: the host's switches (friendly fire: PvP, boss fights, parties; dying: respawn delay, spawn protection)
 var _sent_rules := []          ## host: what everyone was last told
 var _sent_sky := []            ## host: the sky everyone was last told
-var _bound: Player             ## the player whose moves we pass on
-var _shot_ends := PackedVector3Array()   ## this frame's shot rays (a shotgun blast is one message)
-var _shot_weapon := 0
-var _shot_charge := 0.0
-var _shot_kinds := PackedByteArray()   ## each ray's end: 0 nothing, 1 the world, 2 something hit
-var _shot_boosted := false
-var events_shown := 0          ## friends' moves drawn here (tests)
-var items_shown := 0   ## (tests) friends' item effects played here (their throws, blasts...)
-var blocks_seen := 0   ## (tests) friends' guard blocks and breaks played here
-var abilities_shown := 0   ## (tests) friends' moves played here (Ability.show_remote)
 var hits_taken := 0            ## hits from friends taken here (tests)
 var hit_numbers := 0          ## numbers shown for your hits on friends (tests)
 var foe_hits_taken := 0        ## hits from enemies on the host taken here (tests)
-var fx_shown := 0               ## (tests) the host's enemy effects and sounds shown here
-var shots_copied := 0           ## (tests) the host's enemy shots and shells flown here
-var _thrown := {}                ## a friend (id) -> the copy of their boomerang in flight (their recall turns it)
+var blocks_seen := 0           ## (tests) friends' guard blocks and breaks played here
 var staggered_by_players := 0  ## another player's hook punch staggered you (tests)
-var shots := {}                ## shot id -> host's shot, or a friend's copy of it
-var _next_shot_id := 1
-var _new_shots: Array[Node3D] = []   ## host: shots fired this frame (sent once they're placed)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # keeps talking while you're paused
-	get_tree().node_added.connect(_on_node_added)
 	add_child(npcs)
 	add_child(ask)
 	add_child(fights)
@@ -133,6 +107,8 @@ func _ready() -> void:
 	add_child(tuning)
 	add_child(down)
 	add_child(rope)
+	add_child(foes)
+	add_child(moves)
 	link = NetLink.new()
 	link.name = "Link"
 	add_child(link)
@@ -255,16 +231,13 @@ func leave(why := "") -> void:
 	tuning.reset()
 	_sent_rules = []
 	_sent_sky = []
-	_shot_ends = PackedVector3Array()
-	_shot_kinds = PackedByteArray()
 	npcs.reset()
 	fights.reset()
 	peer_place.clear()
-	for id: int in shots.keys():
-		if is_instance_valid(shots[id]) and bool((shots[id] as Node).get("cosmetic")):
-			(shots[id] as Node).queue_free()
-	shots.clear()
-	_new_shots.clear()
+	foes.reset()
+	moves.reset()
+	down.reset()
+	rope.reset()
 	if why != "":
 		last_message = why
 
@@ -348,7 +321,7 @@ func _on_received(from: int, m: Array) -> void:
 			if m.size() >= 2 and m[1] is PackedByteArray:
 				var whose := _relay(from, m, false)
 				if whose > 0:
-					var frame := unpack_state(m[1])
+					var frame := NetFrame.unpack(m[1])
 					if not frame.is_empty():
 						tracks.file(whose, whose, frame)
 						if state == State.HOSTING:
@@ -359,7 +332,7 @@ func _on_received(from: int, m: Array) -> void:
 				if whose > 0 and state == State.HOSTING:
 					npcs.friend_moved(whose, m[1])
 				if whose > 0:
-					_show_event(whose, m[1], m[2])
+					moves.show(whose, m[1], m[2])
 		Msg.RULES:
 			if state == State.JOINED and from == NetLink.HOST and m.size() >= 6 and m[1] is bool and m[2] is bool and m[3] is bool \
 					and (m[4] is float or m[4] is int) and (m[5] is float or m[5] is int):
@@ -392,33 +365,13 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.FOE_HURT:
 			if from == authority() and not runs_here() and m.size() >= 5 and (m[1] is float or m[1] is int) and m[2] is Vector3 and m[3] is String:
 				_take_friend_hit(-1, float(m[1]), m[2], m[3], m[4] if m[4] is Vector3 else Vector3.ZERO)
-		Msg.SHOT:
-			if from == authority() and not runs_here() and m.size() >= 6:
-				_copy_shot(m)
-		Msg.SHOT_GONE:
-			if from == authority() and not runs_here() and m.size() >= 2 and m[1] is int:
-				var s: Variant = shots.get(int(m[1]))
-				if s != null and is_instance_valid(s):
-					(s as Node).queue_free()
-				shots.erase(int(m[1]))
-		Msg.PARRY:
-			if runs_here() and names.has(from) and m.size() >= 5 and m[1] is int and m[2] is Vector3:
-				var p: Variant = shots.get(int(m[1]))
-				if p is Projectile and is_instance_valid(p) and not (p as Projectile).is_parried:
-					(p as Projectile).parry(m[2], clampf(float(m[3]), 0.5, 4.0), clampf(float(m[4]), 0.5, 10.0), null)
-			elif from == authority() and not runs_here() and m.size() >= 3 and m[1] is int and m[2] is Vector3:
-				var c: Variant = shots.get(int(m[1]))
-				if c is Projectile and is_instance_valid(c):
-					(c as Projectile).show_parried(m[2])
+		Msg.SHOT, Msg.SHOT_GONE, Msg.PARRY, Msg.FX:
+			foes.take(from, m)
 		Msg.NPCS:
 			if from == NetLink.HOST:
 				npcs.take_state(m)
 		Msg.NPC:
 			npcs.take(from, m)
-		Msg.FX:
-			if from == authority() and not runs_here() and m.size() >= 4 and m[1] is int and m[2] is String and m[3] is Array:
-				if int(m[1]) == place() and Players.local() != null:
-					_show_fx(m[2], m[3])
 		Msg.FWD:
 			if state == State.HOSTING and names.has(from) and m.size() >= 3 and m[1] is int and m[2] is Array:
 				_forward(from, int(m[1]), m[2])
@@ -473,122 +426,12 @@ func _hello(id: int, their_version: String, their_name: String) -> void:
 
 # ---------------------------------------------------------------- where everyone is
 
-## Your player as bytes: your clock, where you are and look, how you move (F_* flags, and
-## RemotePlayer.G_* in flags2), what you hold, where your grapple rope ends (or null), and the
-## item you're using (Items.number_of: 0 = none), your health (0..1: partners see it), and how
-## far through a reload you are (0..1; -1: not reloading), so everyone sees your gun's reload.
-static func pack_state(mode: int, pos: Vector3, yaw: float, pitch: float, flags: int, flags2 := 0, weapon := 0, rope: Variant = null, item := 0, health := 1.0, reload := -1.0) -> PackedByteArray:
-	var out := StreamPeerBuffer.new()
-	out.put_double(NetTracks.now())
-	out.put_u16(mode)
-	out.put_float(pos.x)
-	out.put_float(pos.y)
-	out.put_float(pos.z)
-	out.put_u16(int(wrapf(yaw, 0.0, TAU) / TAU * 65535.0))
-	out.put_half(pitch)
-	var has_rope := rope is Vector3
-	out.put_u8((flags | F_ROPE) if has_rope else (flags & ~F_ROPE))
-	out.put_u16(flags2)
-	out.put_u8(weapon)
-	out.put_u8(item)
-	out.put_u8(clampi(int(round(health * 255.0)), 0, 255))
-	out.put_u8(0 if reload < 0.0 else 1 + clampi(int(round(reload * 254.0)), 0, 254))   # (0: not reloading)
-	if has_rope:
-		out.put_float((rope as Vector3).x)
-		out.put_float((rope as Vector3).y)
-		out.put_float((rope as Vector3).z)
-	return out.data_array
-
-
-## Bytes -> [sender time, pos, yaw, pitch, mode, flags, flags2, weapon, rope or null, item, health 0..1,
-## reload 0..1 or -1], or []
-## if they don't read right.
-static func unpack_state(bytes: PackedByteArray) -> Array:
-	if bytes.size() != STATE_SIZE and bytes.size() != STATE_SIZE + 12:
-		return []
-	var input := StreamPeerBuffer.new()
-	input.data_array = bytes
-	var sent := input.get_double()
-	var mode := input.get_u16()
-	var pos := Vector3(input.get_float(), input.get_float(), input.get_float())
-	var yaw := input.get_u16() / 65535.0 * TAU
-	var pitch := input.get_half()
-	var flags := input.get_u8()
-	var flags2 := input.get_u16()
-	var weapon := input.get_u8()
-	var item := input.get_u8()
-	var health := input.get_u8() / 255.0
-	var rb := input.get_u8()
-	var reload := -1.0 if rb == 0 else (rb - 1) / 254.0
-	var rope: Variant = null
-	if flags & F_ROPE:
-		if bytes.size() != STATE_SIZE + 12:
-			return []
-		rope = Vector3(input.get_float(), input.get_float(), input.get_float())
-		if not (rope as Vector3).is_finite():
-			return []
-	if not pos.is_finite() or not is_finite(pitch) or (weapon >= Weapons.count() and weapon != NO_WEAPON) or item > Items.KINDS.size():
-		return []
-	return [sent, pos, yaw, pitch, mode, flags, flags2, weapon, rope, item, health, reload]
-
-
-## The weapon number sent while your hands are empty (a loadout with nothing in it).
-const NO_WEAPON := 255
-
-
-## Your player's update, as sent (where you are, how you move, what you hold and use).
-static func state_of(p: Player, mode: int) -> PackedByteArray:
-	var fl := player_flags(p)
-	var rope: Variant = p.grapple.rope_end() if p.grapple != null and p.grapple.is_busy() else null
-	return pack_state(mode, p.global_position, p.rotation.y, p.head.rotation.x, fl[0], fl[1],
-		(NO_WEAPON if p.arsenal.bare() else p.arsenal.weapon) if p.gun != null else 0, rope, Items.number_of(p.items.busy()) if p.items != null else 0, p.health / maxf(p.max_health, 1.0),
-		p.gun.reload_progress if p.gun != null and p.gun.reloading else -1.0)
-
-
-## How your player moves now, as the frame's flags: [flags, flags2].
-static func player_flags(p: Player) -> Array:
-	var f := 0
-	if p.is_low():
-		f |= F_LOW
-	if p.sliding:
-		f |= F_SLIDE
-	if p.is_on_floor():
-		f |= F_FLOOR
-	if p.abilities != null:   # (each move says what friends see of it: a wall run, a dash)
-		for a: Ability in p.abilities.all():
-			f |= a.net_flags()
-	var held := p.held_handler()   # (what it's doing: aiming, charging, guarding)
-	if held != null and held.aim_amount_now() > 0.5:
-		f |= F_AIM
-	var g := 0
-	if held != null and held.charging_now():
-		g |= RemotePlayer.G_CHARGE
-	if held != null and held.guarding_now():
-		g |= RemotePlayer.G_GUARD
-	if p.sprinting:
-		g |= RemotePlayer.G_SPRINT
-	if p.mantle.active():
-		g |= RemotePlayer.G_MANTLE
-	if Net.death.dead:   # (online in the hub: dead, coming back soon; nobody can hit you)
-		g |= RemotePlayer.G_DEAD
-	elif p.health <= 0.0:
-		g |= RemotePlayer.G_DOWN
-	if Net.death.protected():
-		g |= RemotePlayer.G_SAFE
-	if p.stagger_left > 0.0:
-		g |= RemotePlayer.G_STAGGER
-	if p.conditions != null:   # (what friends see on you: burning, wet...)
-		g |= p.conditions.net_bits() << RemotePlayer.G_COND_SHIFT
-	return [f, g]
-
-
 func _process(delta: float) -> void:
 	if not online():
 		return
 	tracks.delay = smoothing
-	_bind_player()
+	moves.tick()
 	_hold_player()
-	_flush_shots()
 	_send_rules()
 	_send_sky()
 	tuning.tick(delta)
@@ -599,8 +442,7 @@ func _process(delta: float) -> void:
 	death.tick(delta)
 	down.tick()
 	rope.tick()
-	if runs_here():
-		_send_new_shots()
+	foes.tick()
 	npcs.tick()
 	if names.size() < 2:
 		return
@@ -611,7 +453,7 @@ func _process(delta: float) -> void:
 	var p := Players.local()
 	if p == null or not p.is_inside_tree():
 		return
-	var bytes := state_of(p, place())
+	var bytes := NetFrame.of(p, place())
 	if state == State.HOSTING:
 		link.send(NetLink.ALL, [Msg.STATE, bytes, NetLink.HOST], false)
 	else:
@@ -637,24 +479,9 @@ func _draw_remotes() -> void:
 			me.get_parent().add_child(r)
 			remotes[id] = r
 		r.place(f)
-		_stand_in(r, runs_here())
+		foes.stand_in(r, runs_here())
 		r.set_hittable(ff and party.can_hit(id) and not r.out_of_it())
 		r.set_partner(party.partner(id))
-
-
-## Where this place runs on your game, its enemies and boss chase and hit your friends
-## through a stand-in at each one's figure (FriendTarget); elsewhere they have none.
-func _stand_in(r: RemotePlayer, on: bool) -> void:
-	var t: FriendTarget = null
-	for c: Node in r.get_children():
-		if c is FriendTarget and not c.is_queued_for_deletion():
-			t = c
-	if on and t == null:
-		t = FriendTarget.new()
-		t.friend = r
-		r.add_child(t)
-	elif not on and t != null:
-		t.queue_free()
 
 
 # ---------------------------------------------------------------- friendly fire
@@ -819,7 +646,20 @@ func send_all(m: Array, reliable := true) -> void:
 		link.send(NetLink.HOST, [Msg.FWD, NetLink.ALL, m], reliable)
 
 
-const _STREAMS := [Msg.STATE, Msg.NPCS]
+## Tell everyone else about a move of yours.
+func send_event(kind: String, args: Array) -> void:
+	if not online() or names.size() < 2:
+		return
+	if state == State.HOSTING:
+		link.send(NetLink.ALL, [Msg.EVENT, kind, args, NetLink.HOST])
+	else:
+		link.send(NetLink.HOST, [Msg.EVENT, kind, args])
+
+
+## An effect or sound an enemy made where this game runs the place: the others here get it too (Fx, Sfx and Skies call this).
+func mirror_fx(kind: String, args: Array) -> void:
+	if runs_here() and names.size() >= 2:
+		send_all([Msg.FX, place(), kind, args])
 
 
 ## Host: pass a message on (Msg.FWD).
@@ -836,16 +676,7 @@ func _forward(from: int, to: int, inner: Array) -> void:
 		link.send(to, [Msg.FWD_IN, from, inner], reliable)
 
 
-# ---------------------------------------------------------------- fights together (NetFights)
-
-var fights_won := 0           ## (tests) fights won here together
-var fights_lost := 0          ## (tests) fights together lost here
-
-
 # ---------------------------------------------------------------- you in a menu
-
-var _held := false   ## a menu of yours is up
-
 
 ## Online the world can't stop for your menu: your player stands still and takes no input, the rest goes on. (Pausing itself
 ## is Screens.set_waiting: it asks here only while you're online.)
@@ -869,245 +700,6 @@ func _hold_player() -> void:
 				me.velocity = Vector3.ZERO
 
 
-# ---------------------------------------------------------------- the enemies (shared)
-# The host's game runs every enemy here. Friends see copies of their shots that fly the
-# same way but hurt nobody (enemies themselves aren't sent: the old ones are in legacy/,
-# 2026-12-13, with their sync in legacy/scripts/net/net_autoload_before.gd). Enemies chase and hit friends through stand-ins
-# (FriendTarget); those hits go to the friend's game. An enemy's effects and sounds made on
-# the host show on friends' screens too (Fx.mirror).
-
-## The place's runner: an enemy or the boss hit a friend's stand-in (FriendTarget): their game takes it.
-func enemy_hit(peer: int, amount: float, push_dir: Vector3, source: String, launch := Vector3.ZERO) -> void:
-	if runs_here() and names.has(peer):
-		send_to(peer, [Msg.FOE_HURT, amount, push_dir, source, launch])
-
-
-## Host: an effect or sound an enemy made, for friends' screens (Fx.mirror).
-func mirror_fx(kind: String, args: Array) -> void:
-	if runs_here() and names.size() >= 2:
-		send_all([Msg.FX, place(), kind, args])
-
-
-func _show_fx(kind: String, a: Array) -> void:
-	if a.is_empty() or not (a[0] is Vector3 or a[0] is String):
-		return
-	fx_shown += 1
-	match kind:
-		"impact":
-			if a.size() >= 3 and a[1] is Color:
-				Fx.impact(a[0], a[1], float(a[2]))
-		"sky":   # [what, ...]: a boss's warning on the sky (Skies.flare / strike)
-			if a[0] == "flare" and a.size() >= 4 and a[1] is Color:
-				Skies.flare(a[1], clampf(float(a[2]), 0.0, 10.0), clampf(float(a[3]), 0.0, 3.0), a.size() >= 5 and a[4] is bool and a[4])
-			elif a[0] == "strike" and a.size() >= 2:
-				Skies.strike(clampf(float(a[1]), 0.0, 1.5))
-		"tracer":
-			if a.size() >= 5 and a[1] is Vector3 and a[2] is Color:
-				Fx.tracer(a[0], a[1], a[2], float(a[3]), float(a[4]))
-		"explosion":
-			if a.size() >= 3 and a[2] is Color:
-				Fx.explosion(a[0], float(a[1]), a[2])
-		"shockwave":
-			if a.size() >= 3 and a[2] is Color:
-				Fx.shockwave(a[0], float(a[1]), a[2])
-		"sound":
-			if a.size() >= 4 and a[0] is String and a[1] is Vector3:
-				Sfx.play(a[0], a[1], float(a[2]), float(a[3]))
-
-
-# The enemies' shots and shells: the host sends each one as it's fired; friends fly a copy.
-
-func _on_node_added(n: Node) -> void:
-	if runs_here() and n is Projectile and not bool(n.get("cosmetic")):
-		_new_shots.append(n as Node3D)
-
-
-func _send_new_shots() -> void:
-	for n: Node3D in _new_shots:
-		if not is_instance_valid(n) or not n.is_inside_tree():
-			continue
-		var id := _next_shot_id
-		_next_shot_id = _next_shot_id % 2000000000 + 1
-		n.set("net_id", id)
-		shots[id] = n
-		n.tree_exiting.connect(func() -> void:
-			shots.erase(id)
-			if runs_here():
-				send_all([Msg.SHOT_GONE, id]))
-		if names.size() < 2:
-			continue
-		if n is Projectile:
-			var p := n as Projectile
-			p.parried_shot.connect(func() -> void:
-				if runs_here():
-					send_all([Msg.PARRY, id, p.velocity]))
-			send_all([Msg.SHOT, id, place(), p.global_position, p.velocity, p.radius])
-	_new_shots.clear()
-
-
-## Friend: a copy of the host's shot, flying the same way.
-func _copy_shot(m: Array) -> void:
-	var me := Players.local()
-	if me == null or not m[1] is int or int(m[2]) != place() or not m[3] is Vector3 or not m[4] is Vector3 \
-			or not (m[3] as Vector3).is_finite() or not (m[4] as Vector3).is_finite():
-		return
-	var id := int(m[1])
-	var p := Projectile.new()
-	p.cosmetic = true
-	p.velocity = m[4]
-	p.radius = clampf(float(m[5]), 0.05, 5.0)
-	var n: Node3D = p
-	n.set("net_id", id)
-	me.get_parent().add_child(n)
-	n.global_position = m[3]
-	shots_copied += 1
-	shots[id] = n
-	n.tree_exiting.connect(func() -> void: shots.erase(id))
-
-
-## Friend: you parried a copy: ask the host to parry the real one.
-func parry_shot(id: int, direction: Vector3, speed_mult: float, damage_mult: float) -> void:
-	if online() and not runs_here():
-		send_to(authority(), [Msg.PARRY, id, direction, speed_mult, damage_mult])
-
-
-# ---------------------------------------------------------------- your moves, for the others
-
-## Hook into your player's moves once per scene (a new scene = a new player).
-func _bind_player() -> void:
-	var p := Players.local()
-	if p == null or p == _bound:
-		return
-	_bound = p
-	p.jumped.connect(func() -> void: send_event("jump", []))
-	p.double_jumped.connect(func() -> void: send_event("double_jump", [p.global_position]))
-	if p.abilities != null:   # every move: what it wants friends to see (Ability.net_event -> its show_remote there)
-		for a: Ability in p.abilities.all():
-			var aid := String(a.id)
-			a.net_event.connect(func(kind: String, args: Array) -> void: send_event("ability", [aid, kind] + args))
-	if p.gun != null:
-		p.gun.shot.connect(func(_from: Vector3, to: Vector3, t: bool, w: bool) -> void:
-			_shot_weapon = p.arsenal.weapon
-			_shot_charge = p.gun.charge
-			_shot_boosted = p.gun.last_boosted
-			_shot_kinds.append(2 if t else (1 if w else 0))
-			_shot_ends.append(to))
-	for s: Node in p.event_sources():   # every weapon handler: what it wants friends to see (its show_remote there; the fist and the hook are moves, above)
-		var sid := String(s.get("event_id"))
-		s.connect("net_event", func(kind: String, args: Array) -> void: send_event("held", [sid, kind] + args))
-	if p.items != null:   # every item: what it wants friends to see (Item.net_event -> its show_remote there)
-		for it: Item in p.items.all():
-			var id := String(it.id)
-			it.net_event.connect(func(kind: String, args: Array) -> void: send_event("item", [id, kind] + args))
-
-
-## One shot's rays (all a shotgun's pellets) go out as one message.
-func _flush_shots() -> void:
-	if _shot_ends.is_empty():
-		return
-	var ends := _shot_ends
-	var kinds := _shot_kinds
-	_shot_ends = PackedVector3Array()
-	_shot_kinds = PackedByteArray()
-	if ends.size() > 32:
-		ends = ends.slice(0, 32)
-		kinds = kinds.slice(0, 32)
-	send_event("shot", [_shot_weapon, ends, _shot_charge, kinds, _shot_boosted])
-
-
-## Tell everyone else about a move of yours.
-func send_event(kind: String, args: Array) -> void:
-	if not online() or names.size() < 2:
-		return
-	if state == State.HOSTING:
-		link.send(NetLink.ALL, [Msg.EVENT, kind, args, NetLink.HOST])
-	else:
-		link.send(NetLink.HOST, [Msg.EVENT, kind, args])
-
-
-## A friend's move: their body plays it and the effects happen where they are.
-func _show_event(whose: int, kind: String, args: Array) -> void:
-	var r: RemotePlayer = remotes.get(whose)
-	if r == null or not is_instance_valid(r) or not r.visible:
-		return   # not here (another place, or not seen yet)
-	var at := r.global_position + Vector3.UP
-	events_shown += 1
-	match kind:
-		"shot":
-			if args.size() < 3 or not args[1] is PackedVector3Array:
-				return
-			var d := Weapons.def(int(args[0]))
-			if d == null or d.kind != WeaponDef.Kind.GUN:   # (tracers are the Gun's; other weapons send their own)
-				return
-			var charge := clampf(float(args[2]), 0.0, 1.0)
-			var kinds: PackedByteArray = args[3] if args.size() >= 4 and args[3] is PackedByteArray else PackedByteArray()
-			var boosted: bool = args.size() >= 5 and args[4] is bool and args[4]
-			r.act("kick")
-			r.fired()
-			var ends: PackedVector3Array = args[1]
-			for i in ends.size():   # (the same effects their game made: Gun._fire_ray)
-				var end := ends[i]
-				if not end.is_finite() or end.distance_to(r.global_position) > 600.0:
-					continue
-				if d.streak_now().by_charge:
-					Gun.draw_streak(r.muzzle(), end, d, charge)
-				else:
-					Gun.draw_streak(r.muzzle(), end, d, 0.0, boosted)   # (bent like theirs: the host's drop numbers)
-				var k := int(kinds[i]) if i < kinds.size() else 1
-				if k == 2:   # (hit something)
-					Fx.impact(end, Color(1.0, 0.85, 0.4), 1.5 if d.stats == null or d.stats.pellets <= 1 else 0.8)
-				elif k == 1:   # (the world: a spark and a bullet hole)
-					Fx.impact(end)
-					var n: Variant = _surface_normal(r.eye(), end)
-					if n is Vector3:
-						Fx.bullet_hole(end, n)
-			Sfx.play_shot(d, charge, at)
-		"your_shot":   # [shot file, from, velocity, speed]: a projectile of theirs (Shot.fire_yours): the same one flies here, hurting nobody
-			if args.size() < 4 or not args[0] is String or not args[1] is Vector3 or not args[2] is Vector3:
-				return
-			var path := String(args[0])
-			if not path.begins_with("res://resources/") or not path.ends_with(".tres") or not ResourceLoader.exists(path):
-				return
-			var sd := load(path) as ShotDef
-			var from: Vector3 = args[1]
-			var vel: Vector3 = args[2]
-			if sd == null or not from.is_finite() or not vel.is_finite() or vel.length() > 2000.0 or from.distance_to(r.global_position) > 30.0:
-				return
-			r.act("kick")
-			var copy := Shot.show_theirs(sd, r.get_parent(), from, vel, clampf(float(args[3]), 0.05, 20.0))
-			shots_copied += 1
-			if copy != null and sd.returns_after > 0.0:   # (a boomerang: it flies back to their figure, and their recall turns it)
-				copy.shooter = r
-				_thrown[whose] = copy
-				r.thrown = copy
-		"recall":   # []: their boomerang turns round now
-			var back: Variant = _thrown.get(whose)
-			if back != null and is_instance_valid(back):
-				(back as Shot).come_back()
-		"held":   # [source id, what, ...]: your own weapon handler of that id plays it on their copy (show_remote)
-			var me := Players.local()
-			if me != null and args.size() >= 2 and args[0] is String and args[1] is String:
-				for s: Node in me.event_sources():
-					if String(s.get("event_id")) == args[0]:
-						s.call("show_remote", args[1], args.slice(2), r, at)
-						break
-		"item":   # [item id, what, ...]: the item plays it (Item.show_remote)
-			if args.size() >= 2 and args[0] is String and args[1] is String:
-				Items.show_remote(StringName(args[0]), args[1], args.slice(2), r, at)
-				items_shown += 1
-		"jump":
-			Sfx.play("jump", at, 0.8)
-		"double_jump":
-			Fx.shockwave(r.global_position, 1.2, Color(0.75, 0.95, 1.0), Fx.double_jump_ring)
-			Sfx.play("jump", at, 0.7, 1.45)
-		"ability":   # [ability id, what, ...]: the move plays it (Ability.show_remote)
-			if args.size() >= 2 and args[0] is String and args[1] is String:
-				if Abilities.show_remote(StringName(args[0]), args[1], args.slice(2), r, at):
-					abilities_shown += 1
-		"rope":   # [what, who, ...]: a rope between friends (NetRope)
-			rope.on_event(whose, args)
-
-
 ## Who finished the boss off (peer id): the kill moment and the end screen say so.
 func show_finisher(who: int) -> void:
 	Fx.kill_moment.set_finished_by("you" if who == _my_id() else String(names.get(who, "a friend")))
@@ -1126,45 +718,8 @@ func _drop_remote(id: int) -> void:
 	remotes.erase(id)
 
 
-## One line on how the session looks from here (the two-game test prints it).
-func report() -> String:
-	var seen := {}
-	for id: int in remotes:
-		var r: Variant = remotes[id]
-		if r != null and is_instance_valid(r):
-			seen[(r as RemotePlayer).shown_name] = snappedf((r as RemotePlayer).travelled, 0.1)
-	var scene := get_tree().current_scene
-	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d hit_numbers=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d partners=%d party_invites=%d party_joins=%d party_taken=%d kills=%d deaths=%d assists=%d feed=%d kill_weapon=%s respawns=%d looked=%d took_out=%d spot_gap=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d abilities_shown=%d rope_hauls=%d rope_cuts=%d rope_pulled=%d rope_free=%d rope_flung=%d finished_by=%s sky=%d reeled=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, hit_numbers, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, party.partners().size(), party.invites_seen, party.joins, party.taken_in_party, score.kills(my_id()), score.deaths(my_id()), score.assists(my_id()), score.feed_lines, score.last_weapon.replace(" ", "_"), death.respawns, death.looked, death.took_out, int(death.spot_gap), fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), abilities_shown, rope.hauls, rope.cuts_seen, rope.pulled, rope.broke_free, rope.flung, Fx.kill_moment.finished_by.replace(" ", "_"), Skies.visit_seed if Skies.look != null else -1, staggered_by_players, _shown(scene)]
-
-
-## (tests) How many times a friend was seen starting to drink a heal (their update's item byte).
-func _drinks_seen() -> int:
-	var n := 0
-	for id: int in remotes:
-		var r: Variant = remotes[id]
-		if r != null and is_instance_valid(r):
-			n += (r as RemotePlayer).drinks_seen
-	return n
-
-
 func _exit_tree() -> void:
 	leave()   # the game is closing: tell the others now, not after their timeout
-
-
-## The message the player sees now: the menu's online line (it takes last_message over), else ours.
-func _shown(scene: Node) -> String:
-	if scene != null and scene.is_in_group("main_menu") and scene.get("net_line") != null:
-		return (scene.get("net_line") as Label).text
-	return last_message
-
-
-## (a friend's shot) The surface at `end`, seen from `from`: its normal, or null when nothing's there.
-func _surface_normal(from: Vector3, end: Vector3) -> Variant:
-	var dir := (end - from).normalized()
-	var q := PhysicsRayQueryParameters3D.create(end - dir * 0.5, end + dir * 0.3)
-	q.collision_mask = Layers.SOLID
-	var hit := get_viewport().get_world_3d().direct_space_state.intersect_ray(q)
-	return hit["normal"] if not hit.is_empty() else null
 
 
 func _init() -> void:

@@ -7,8 +7,7 @@ extends Node
 ## everyone has answered or the time is up; nobody joins after that.
 ## The host keeps the list of fights (who leads, who's in) and passes the messages on.
 ## Each fight is a place of its own (Net.place): two fights of the same boss don't mix.
-## (The old bosses were fought together through BossBase + NetLook: legacy/, 2026-12-13. The
-## Fight Kit has no online copy yet: its fighters aren't sent to friends.)
+## (Its bosses are not on your friends' screens yet: README.md, what is missing.)
 
 const PLACE_BASE := 1000           ## a fight's place number is this + its own number
 const INVITE_TIME := 10.0          ## seconds to answer a door invite

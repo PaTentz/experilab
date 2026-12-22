@@ -838,13 +838,12 @@ func _carrying_checks(player) -> void:
 		and not gun.view.visible and player.fist.process_mode != Node.PROCESS_MODE_DISABLED
 	# Friends see your hands empty (the update sends "nothing"; their copy of you shows no weapon);
 	# a punch borrows no weapon's effects (there's none in your hands).
-	var NetS = root.get_node("Net")
-	var sent: Array = NetS.unpack_state(NetS.state_of(player, 0))
+	var sent: Array = _frame().unpack(_frame().of(player, 0))
 	var r = load("res://scripts/net/remote_player.gd").new()
 	r.setup("Pal", 5)
 	current_scene.add_child(r)
 	r.place(sent)
-	var friends_see: bool = not sent.is_empty() and int(sent[7]) == NetS.NO_WEAPON and r.weapon == -1 and r._held() == null
+	var friends_see: bool = not sent.is_empty() and int(sent[7]) == _frame().NO_WEAPON and r.weapon == -1 and r._held() == null
 	r.queue_free()
 	var no_borrow: bool = gun.def() == null and _combat()._held_def() == null
 	bare_ok = bare_ok and friends_see and no_borrow
@@ -1704,8 +1703,8 @@ func _swung_checks(player) -> void:
 		cut_off and dropped and out_of_hands and back_in and ends_safe, [cut_off, dropped, out_of_hands, back_in, ends_safe])
 	# Friends: each swing goes out (the swinger's net_event "move": slot, swing id; Net sends it as
 	# "held"); a friend's "move" plays on the model in their copy's hand (the swinger's show_remote).
-	if net._bound != player:   # (online it binds as you join; offline the test binds it: sending stays off)
-		net._bind_player()
+	if net.moves._player != player:   # (online it binds as you join; offline the test binds it: sending stays off)
+		net.moves.bind()
 	var sent := []
 	var on_net := func(kind: String, args: Array) -> void: sent.append([kind, args])
 	sw.net_event.connect(on_net)
@@ -1721,10 +1720,10 @@ func _swung_checks(player) -> void:
 	await _frames(2)
 	r.weapon = whip
 	net.remotes[5] = r
-	net._show_event(5, "held", ["swinger", "move", hammer, "hammer_swing_a"])   # (not what they hold: ignored, their body doesn't swing)
+	net.moves.show(5, "held", ["swinger", "move", hammer, "hammer_swing_a"])   # (not what they hold: ignored, their body doesn't swing)
 	var wrong_ignored: bool = r.get("_act") != "swing"
-	net._show_event(5, "held", ["swinger", "move", whip, "whip_lash"])
-	net._show_event(5, "held", ["swinger", "move", "x", 3])                     # (junk: ignored)
+	net.moves.show(5, "held", ["swinger", "move", whip, "whip_lash"])
+	net.moves.show(5, "held", ["swinger", "move", "x", 3])                     # (junk: ignored)
 	net.remotes.erase(5)
 	var m = r._held()
 	var playing: bool = m != null and m.moves() != null and m.moves().current_animation == &"whip_lash"
@@ -1853,15 +1852,15 @@ func _step8_checks(player) -> void:
 	await _frames(2)
 	r.weapon = saw
 	net.remotes[6] = r
-	net._show_event(6, "held", ["swinger", "move", saw, "chainsaw_cut"])
+	net.moves.show(6, "held", ["swinger", "move", saw, "chainsaw_cut"])
 	await _frames(20)
 	var fm = r._held()
 	var f_loop: bool = fm != null and fm.moves().current_animation == &"chainsaw_cut" and fm.moves().is_playing()
-	net._show_event(6, "held", ["swinger", "move", saw, ""])
+	net.moves.show(6, "held", ["swinger", "move", saw, ""])
 	await _frames(2)
 	var f_rest: bool = fm != null and not fm.moves().is_playing() and (fm.get_node("Pivot") as Node3D).position.is_equal_approx(rest_pos)
 	r.set("_act", "")
-	net._show_event(6, "held", ["swinger", "move", saw, "charge"])
+	net.moves.show(6, "held", ["swinger", "move", saw, "charge"])
 	var f_no_arm: bool = r.get("_act") != "swing"
 	_check("chainsaw: a friend's cut runs on the saw in their hand until they let go (back to rest); a wind-up doesn't swing their arm",
 		f_loop and f_rest and f_no_arm, [f_loop, f_rest, f_no_arm])
@@ -1958,7 +1957,7 @@ func _step8_checks(player) -> void:
 	# Friends: their throw flies here back to their figure (their hand empty meanwhile); their call-back turns it.
 	r.weapon = boom
 	var sd = load("res://resources/weapons/shots/boomerang.tres")
-	net._show_event(6, "your_shot", [sd.resource_path, r.global_position + Vector3.UP * 1.4, Vector3(0, 0, -26), 1.0])
+	net.moves.show(6, "your_shot", [sd.resource_path, r.global_position + Vector3.UP * 1.4, Vector3(0, 0, -26), 1.0])
 	await _frames(3)
 	var copy = r.thrown
 	var f_out: bool = copy != null and is_instance_valid(copy) and copy.cosmetic
@@ -1968,7 +1967,7 @@ func _step8_checks(player) -> void:
 	await _frames(2)
 	var hm = r._held()
 	var f_empty: bool = hm != null and hm.get_node_or_null("Thrown") != null and not hm.get_node("Thrown").visible
-	net._show_event(6, "recall", [])
+	net.moves.show(6, "recall", [])
 	var f_turn: bool = f_out and copy.coming_back
 	await until.call(func() -> bool: return not f_end.is_empty(), 240)   # (not the copy itself: a lambda holding it errors once it's freed)
 	await _frames(2)

@@ -8,6 +8,7 @@ extends Node
 ## Being down travels in your regular updates (RemotePlayer.G_DOWN), so nothing is lost on
 ## the way. Works for every boss: it lives in the fight, not in any boss.
 
+const NOTICE := preload("res://scenes/ui/net/notice.tscn")   ## a line under the crosshair (NetRope uses it too)
 const RANGE := 2.5          ## how close a friend has to stand to bring you back (metres)
 const TIME := 3.0           ## seconds they have to stay there
 const BACK_HEALTH := 0.4    ## the share of your health you get up with
@@ -20,24 +21,23 @@ var downs := 0              ## (tests) times you went down
 var revives := 0            ## (tests) times a friend brought you back
 var lost_together := 0      ## (tests) fights lost because everyone was down
 
-var _ui: CanvasLayer
 var _label: Label
 
 
 func _ready() -> void:
-	_ui = CanvasLayer.new()
-	_ui.layer = 79
-	add_child(_ui)
-	_label = Label.new()
-	_label.set_anchors_preset(Control.PRESET_CENTER)
-	_label.position = Vector2(-320, 90)
-	_label.custom_minimum_size = Vector2(640, 0)
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.add_theme_font_size_override("font_size", 24)
-	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_label.add_theme_constant_override("outline_size", 6)
+	var notice := NOTICE.instantiate()
+	add_child(notice)
+	_label = notice.get_node("%Text")
+
+
+## Leaving the session: whole again, nothing on screen.
+func reset() -> void:
+	var p := Players.local()
+	if down and p != null and p.is_inside_tree():
+		get_up(p, 1.0)
+	clear_down()
+	helping.clear()
 	_label.visible = false
-	_ui.add_child(_label)
 
 
 ## Friends in this place (their figures are shown here).
