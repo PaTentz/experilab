@@ -1417,6 +1417,20 @@ func _pause_checks() -> void:
 		restarts.append(get_first_node_in_group("run").get_instance_id() != was)
 	_check("Backspace restarts, with the Lab open too; behind the pause menu, the Codex, a note and the console it does nothing",
 		restarts == [false, false, false, false, true, true] and not paused, [restarts, paused])
+	# The Lab over the pause menu (and the Codex, and a note): its Restart takes them all away, or the new fight would stand still under them.
+	var before: int = get_first_node_in_group("run").get_instance_id()
+	pause.set_open(true)
+	codex.set_open(true)
+	tel.open_note()
+	lab.open()
+	(lab.panel.get_node("%Restart") as Button).pressed.emit()
+	await _frames(12)
+	var fresh: bool = get_first_node_in_group("run").get_instance_id() != before
+	var still_open: Array = [pause.is_open, codex.is_open, tel.note_open(), lab.is_open]
+	tel.close_note()
+	codex.set_open(false)
+	pause.set_open(false)
+	_check("pause: the Lab's Restart over open menus closes them, and the new game runs", fresh and still_open == [false, false, false, false] and not paused, [fresh, still_open, paused])
 
 
 # Tick-rate independence: the Lab lets physics run at 30-240 Hz, so moves must cover the
@@ -1702,8 +1716,23 @@ func _left_alone_checks(alone, pick: int) -> void:
 	Engine.print_error_messages = true
 	_check("play alone: a scene that can't be built takes you to the menu, the saved pick stays", current_scene.is_in_group("main_menu") and lab.effective_play_mode() == pick and not SF.trying,
 		[current_scene.name, lab.effective_play_mode(), pick])
-	change_scene_to_file("res://scenes/main.tscn")
-	await _frames(12)
+	# On the main menu, over its Settings: a click in the Lab's PLAY list goes there, also on the one the list shows already.
+	var pause = root.get_node("Pause")
+	current_scene._open_settings()
+	lab.open()
+	var shows: int = list.get_item_id(list.selected)
+	var settings_up: bool = pause.is_open and _flow().mode == -1
+	list.get_popup().index_pressed.emit(list.selected)
+	await _frames(40)
+	var there: Array = [_flow().mode == pick, current_scene.name == "Main", get_first_node_in_group("run") != null, lab.is_open, pause.is_open, paused]
+	pause.set_open(true)
+	var opens: bool = pause.is_open and pause._tabs.visible   # (the whole pause menu, not the main menu's Settings page)
+	pause.set_open(false)
+	_check("play list: a place picked on the main menu starts it, nothing left lying over it", shows == pick and settings_up and there == [true, true, true, false, false, false] and opens,
+		[shows, settings_up, there, opens])
+	if not there[0]:
+		change_scene_to_file("res://scenes/main.tscn")
+		await _frames(12)
 
 
 # Codex (pause menu): every boss has a page, opens on the fight you're in, Esc goes back.

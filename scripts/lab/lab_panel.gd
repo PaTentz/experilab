@@ -150,11 +150,11 @@ func sections_changed() -> void:
 
 ## A setting has another value.
 func refresh(section: String, setting: String) -> void:
+	if section == "Lab" and setting == "play_mode":   # (on the main menu too, where the Lab's own section isn't here)
+		_modes.select(_modes.get_item_index(Lab.effective_play_mode() if PlayAlone.place == null else GameFlow.mode))   # (a scene tried from the editor: where you are, not the saved pick)
 	var its := Lab.find_section(section)
 	if its == null:   # (an enemy's tab whose last one is gone: the row goes when the tabs are made again)
 		return
-	if section == "Lab" and setting == "play_mode":
-		_modes.select(_modes.get_item_index(Lab.effective_play_mode() if PlayAlone.place == null else GameFlow.mode))   # (a scene tried from the editor: where you are, not the saved pick)
 	for title: String in _readouts:   # (an enemy's attack speed changes what every one of its moves says)
 		if title == section or (section.contains(": ") and title.get_slice(": ", 0) == section.get_slice(": ", 0)):
 			_refresh_readout(title)
@@ -215,6 +215,7 @@ func show_ab() -> void:
 func _fill_play_list() -> void:
 	for choice: Array in LabSection.choices({"hint_string": Modes.lab_hint()}):
 		_modes.add_item(choice[0], choice[1])
+	_modes.allow_reselect = true   # (on the main menu the one it shows can be picked too: you aren't there)
 	_modes.item_selected.connect(func(i: int) -> void: GameFlow.pick(_modes.get_item_id(i)))
 	var open_list := _modes.get_popup()
 	open_list.max_size = OPEN_LIST_SIZE

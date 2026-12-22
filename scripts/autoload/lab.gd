@@ -846,9 +846,8 @@ func effective_play_mode() -> int:
 func restart_scene() -> void:
 	if is_open:
 		close()
-	Fx.clear()
-	if get_tree().current_scene != null:
-		Transition.reload()
+	if get_tree().current_scene != null:   # (none: the next one is on its way in, and reads what you picked)
+		GameFlow.restart()
 
 
 # A new scene came in: if nothing that pauses the game is open, it must not stay paused
