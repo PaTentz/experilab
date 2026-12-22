@@ -4,8 +4,8 @@ extends RefCounted
 ## dozing, fully), whether it gives up on you. Fighter asks these and does something with the answer.
 
 const HEAD := 1.5   ## it looks for your head this high over your feet (metres)
-const VIEW := 40.0  ## you look at it: it's this near the middle of your view (degrees)
 const FEET := 0.4   ## or your feet round a low wall, this high
+const VIEW := 40.0  ## you look at it: it's this near the middle of your view (degrees)
 
 
 ## Nothing of the level between its eyes and `who` (a wall, a floor, a ceiling, a cloud): it
