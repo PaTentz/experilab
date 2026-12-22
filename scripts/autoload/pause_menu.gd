@@ -145,7 +145,7 @@ func _build() -> void:
 	part("Pages").add_child(_players)
 	_players.back.pressed.connect(func() -> void: show_page(0))
 	_stamp = part("Stamp")
-	_stamp.text = Telemetry.build_id()   # which build, for bug reports
+	_stamp.text = BuildInfo.label()   # which build, for bug reports
 
 
 func _spacer(h: float) -> Control:

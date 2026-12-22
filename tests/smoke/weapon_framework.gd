@@ -1273,7 +1273,7 @@ func _range_checks(player) -> void:
 	for t in targets:
 		still = still and t.dummy != null and not t.dummy.brain_on
 	_check("range: the level has its targets (6 distance lanes, a group of 4, heavy, light, 2 in water), all still (no fighting back)",
-		targets.size() == 14 and lanes.size() == 6 and still and Modes.id_for_key("range") == Modes.RANGE, [targets.size(), lanes.size(), still])
+		targets.size() == 14 and lanes.size() == 6 and still and Modes.id_for_key("range") == 14, [targets.size(), lanes.size(), still])
 
 	# Hits: each one shows; enough of them say how long they took to take out a player's health;
 	# the target never goes down.

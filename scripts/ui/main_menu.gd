@@ -30,7 +30,7 @@ func _ready() -> void:
 		Net.last_message = ""
 	StartupLog.step("menu: buttons wired")
 	if not OS.get_cmdline_user_args().is_empty():
-		LaunchOptions.run(self)   # (--autoplay, --host / --join and the online test bots: launch_options.gd)
+		LaunchOptions.run(self)   # (--autoplay, --host / --join and the online test: launch_options.gd)
 	# Load the game scene on a thread now, so picking a fight doesn't wait for it.
 	SceneLoader.warm(GameFlow.GAME)
 	SceneLoader.warm_mode(Modes.VERTIGO)   # (and VERTIGO, where PLAY goes)
@@ -124,7 +124,7 @@ func _wire() -> void:
 	if Net.host_address == "":   # (greyed out until the build knows where the host is)
 		join_button.disabled = true
 		join_button.set_meta(&"says", "no host address in this build yet.")
-	(%Stamp as Label).text = Telemetry.build_id()   # (which build this is, for bug reports)
+	(%Stamp as Label).text = BuildInfo.label()   # (which build this is, for bug reports)
 
 
 func _open_settings() -> void:

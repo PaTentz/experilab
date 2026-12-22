@@ -15,8 +15,8 @@ var enabled := true:         ## tests switch the run off to get a sandbox (no 3-
 		enabled = v
 		if not v and state == State.WARMUP:   # (a countdown already going ends: sandbox, hands free)
 			_set_state(State.SANDBOX)
-var mode: int = Modes.ARENA    ## a Modes id, chosen in the Lab (PLAY dropdown), read once at scene start
-var arena := "Classic"     ## which place this run is in (Classic = the practice box)
+var info: ModeInfo             ## what you play: its place, its boss, its sky. Read once, as the scene starts (the Lab's PLAY list)
+var mode: int = Modes.ARENA    ## its Modes id
 var trip := false          ## came through a hub's door: leaving or restarting goes back there (a retry after dying doesn't)
 @export var countdown := 3.0   ## seconds of countdown before a boss fight starts (fights without a boss start at once; a boss with a way in of its own comes in instead: its Way In)
 
@@ -24,9 +24,11 @@ var state := State.SANDBOX:
 	set(v):
 		state = v
 		_hold(v == State.WARMUP and way_in == null)   # however it changes, the 3-2-1 hold follows it
-var time := 0.0            ## fight clock (seconds)
+## Seconds since the fight began (recordings). Not the time you see: that and your best times are FightArena.time, which
+## stands still while no enemy is fighting.
+var time := 0.0
 var warmup_left := 0.0
-## (a Fight Kit mode) the arena its fight runs in; its main fighter is the boss. Null otherwise.
+## The arena its fight runs in; its main fighter is the boss. Null when this mode has no fight.
 var fight: FightArena
 var player: Player
 var way_in: WayIn   ## its boss is on its way in, instead of the 3-2-1 (you can move meanwhile)
@@ -51,26 +53,17 @@ func _ready() -> void:
 	add_to_group("run")
 	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	mode = Lab.effective_play_mode()
-	if not Modes.has(mode):   # an id this build doesn't know (an old save: a retired boss or hub) -> VERTIGO
-		mode = Modes.VERTIGO
+	info = PlayAlone.place if PlayAlone.place != null else Modes.get_mode(Lab.effective_play_mode())
+	if info == null:   # an id this build doesn't know (an old save: a retired boss or hub) -> VERTIGO
+		info = Modes.get_mode(Modes.VERTIGO)
+		GameFlow.mode = info.id
+		Lab.choose_mode(info.id)   # (saved, or the Lab, still holding the old id, restarts the scene again)
+	mode = info.id
 	GameFlow.mode = mode
-	if Lab.effective_play_mode() != mode:   # save the fix, or the Lab (still holding the old id) restarts the scene again
-		Lab.choose_mode(mode)
 	if Trip.to != mode:   # (picked something else, in the menu or the Lab: not a door trip any more)
 		Trip.to = -1
-	trip = Trip.to == mode and Modes.boss_of(mode) != ""
-	var info := Modes.get_mode(mode)
-	if info.is_kit():   # a Fight Kit fight: its own arena scene, its fighters inside it
-		arena = info.key
-		_build_fight.call_deferred(info)
-	else:
-		var lv := info.arena()
-		arena = lv[0] if not lv.is_empty() else "Classic"
-		if not lv.is_empty():
-			_build_level.call_deferred(lv[0], lv[1])
-		else:
-			_put_sky.call_deferred(get_parent().get_node_or_null("Arena"))   # (the classic box: its world's sky too)
+	trip = Trip.to == mode and info.is_fight()
+	_build_place.call_deferred()
 	_setup.call_deferred()
 
 
@@ -78,7 +71,7 @@ func _setup() -> void:
 	player = Players.local()
 	if player != null:
 		player.died.connect(_on_player_died)
-	if trip and Lab.door_back_in_fights:   # (a Fight Kit arena was built first: you already stand at its start)
+	if trip and Lab.door_back_in_fights:   # (its arena was built first: you already stand at its start)
 		_add_return_door()
 	for d: Node in get_tree().get_nodes_in_group("portals"):
 		d.connect("entered_door", _on_door.bind(d))
@@ -93,7 +86,7 @@ func _setup() -> void:
 
 
 func boss_label() -> String:
-	return Modes.boss_of(mode) if fight != null else ""
+	return info.boss if fight != null else ""
 
 
 # ---------------------------------------------------------------- flow
@@ -159,7 +152,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # Only the online tests get past the first two lines: fights together aren't joined to the arenas yet (docs/boss_kit.md).
 func _on_player_died() -> void:
-	if fight != null:   # (a Fight Kit fight: the arena sees it and says so: _on_kit_lost)
+	if fight != null:   # (the arena sees it and says so: _on_fight_lost)
 		return
 	if state != State.FIGHT and state != State.WARMUP:
 		return
@@ -178,8 +171,6 @@ func lose_together() -> bool:
 
 
 func _lose() -> void:
-	if Net.fights.in_fight():
-		Net.fights_lost += 1
 	player.crawling = false   # (no more crawling: it's over)
 	player.process_mode = Node.PROCESS_MODE_DISABLED   # down, frozen where they fell
 	_end(State.LOST)
@@ -210,19 +201,33 @@ func _hold(on: bool) -> void:
 
 # ---------------------------------------------------------------- places
 
-## This mode's world's sky over `place` (ModeInfo.sky; Skies puts the plain one back when it goes).
+## This mode's place, next to the player in main.tscn. A file that isn't there or isn't what it should be says so and takes
+## you to VERTIGO (to the menu when that is the broken one) instead of an empty world.
+func _build_place() -> void:
+	var ps := SceneLoader.scene(info.scene)
+	var place: Node = ps.instantiate() if ps != null else null
+	if info.is_fight() and place is FightArena:
+		_start_in_fight(place as FightArena)
+	elif not info.is_fight() and place is Level:
+		_start_in_level(place as Level)
+	else:
+		if place != null:
+			place.free()
+		push_error("%s: its scene \"%s\" is not a %s" % [info.resource_path, info.scene, "FightArena" if info.is_fight() else "Level"])
+		if mode == Modes.VERTIGO:
+			GameFlow.to_menu()
+		else:
+			GameFlow.play(Modes.VERTIGO)
+
+
+## Its world's sky over the place (Skies puts the plain one back when the place goes).
 func _put_sky(place: Node) -> void:
-	var info := Modes.get_mode(mode)
-	if place != null and info != null and info.sky != null:
+	if info.sky != null:
 		Skies.use(place, info.sky)
 
 
-## Swap the classic box (and its practice targets) for a built level.
-func _build_level(level_name: String, path: String) -> void:
+func _start_in_level(level: Level) -> void:
 	var main := get_parent()
-	_clear_classic()
-	var level := SceneLoader.scene(path).instantiate() as Level   # (every place is one: a test checks)
-	level.name = level_name
 	main.add_child(level)
 	_put_sky(level)
 	if level.shadow_distance > 0.0:   # big levels: shadows reach further
@@ -252,28 +257,11 @@ func return_door(level: Node) -> Portal:
 	return level.find_child(Trip.door, true, false) as Portal if Trip.door != "" else null
 
 
-## The classic box and its practice targets go: a built level or a fight's arena takes over.
-func _clear_classic() -> void:
-	var main := get_parent()
-	for n: String in ["Arena", "Targets"]:
-		var old := main.get_node_or_null(n)
-		if old == null:
-			continue
-		for c: Node in [old] + old.get_children():
-			for g: StringName in c.get_groups():
-				c.remove_from_group(g)
-		main.remove_child(old)
-		old.queue_free()
+# ---------------------------------------------------------------- fights
 
-
-# ---------------------------------------------------------------- Fight Kit fights
-
-## A Fight Kit mode: its arena scene in place of the classic box, you at its start. The arena
-## runs the fight (tries, death and win screens, retry); the run keeps the mode (3-2-1, door
-## trips, Progress).
-func _build_fight(info: ModeInfo) -> void:
-	_clear_classic()
-	var a := SceneLoader.scene(info.fight_arena).instantiate() as FightArena
+## A fight's arena, you at its start. The arena runs the fight (tries, death and win screens, retry); the run keeps the
+## mode (3-2-1, door trips, Progress).
+func _start_in_fight(a: FightArena) -> void:
 	a.run_owned = true
 	a.start_phase = info.start_phase
 	get_parent().add_child(a)
@@ -281,16 +269,16 @@ func _build_fight(info: ModeInfo) -> void:
 	a.put_player_at_start()
 	var p := get_parent().get_node_or_null("Player") as Player
 	if p != null:
-		p.set_respawn(p.global_transform)   # (here, not at the classic box)
+		p.set_respawn(p.global_transform)
 		_come_out(a, p)
 	_put_sky(a)
 
 
 func _bind_fight(a: FightArena) -> void:
 	fight = a
-	a.won_fight.connect(_on_kit_won)
-	a.lost_fight.connect(_on_kit_lost)
-	a.retried.connect(_on_kit_retried)
+	a.won_fight.connect(_on_fight_won)
+	a.lost_fight.connect(_on_fight_lost)
+	a.retried.connect(_on_fight_retried)
 	a.left.connect(restart)
 
 
@@ -303,13 +291,11 @@ func _fighters_on(on: bool) -> void:
 			f.brain_on = on
 
 
-func _on_kit_won() -> void:
+func _on_fight_won() -> void:
 	if state != State.FIGHT:
 		return
 	if Net.down.down:   # won while down: you won too, up you get
 		Net.down.get_up(player, 1.0)
-	if Net.fights.in_fight():
-		Net.fights_won += 1
 	var part := fight != null and is_instance_valid(fight) and fight.only_phase   # (one phase of a boss that isn't all there yet)
 	if not part and not (fight != null and is_instance_valid(fight) and fight.practicing()):   # (a practice win doesn't count)
 		Progress.mark_beaten(boss_label())
@@ -318,7 +304,7 @@ func _on_kit_won() -> void:
 	_end(State.WON)
 
 
-func _on_kit_lost() -> void:
+func _on_fight_lost() -> void:
 	if state != State.FIGHT and state != State.WARMUP:
 		return
 	Progress.note_fight(boss_label(), false)
@@ -326,7 +312,7 @@ func _on_kit_lost() -> void:
 
 
 ## A retry from the death screen: straight back in, no 3-2-1 (the user's pick 2026-12-11). A boss with its own way in comes in again, faster.
-func _on_kit_retried(fresh: FightArena) -> void:
+func _on_fight_retried(fresh: FightArena) -> void:
 	_bind_fight(fresh)
 	_put_sky(fresh)   # (its light went with the old one)
 	time = 0.0
@@ -354,7 +340,7 @@ static func format_time(t: float) -> String:
 ## A door was walked into: a hub -> that fight (remember the hub and the door), or back to
 ## the hub.
 func _on_door(target: int, door: Node) -> void:
-	Telemetry.log_event("door", {"from": arena.to_lower(), "to": target, "door": String(door.name)})
+	Telemetry.log_event("door", {"from": info.key, "to": target, "door": String(door.name)})
 	if Modes.is_hub(mode):
 		if Net.online():   # (online) your game runs this fight; friends here get asked to join
 			Net.fights.open(target, String(door.name), mode)
@@ -368,7 +354,7 @@ func _on_door(target: int, door: Node) -> void:
 func go_through(way: WayThrough) -> void:
 	if Transition.is_black():   # (already on your way)
 		return
-	Telemetry.log_event("way", {"from": arena.to_lower(), "to": Modes.key_of(way.leads_to())})
+	Telemetry.log_event("way", {"from": info.key, "to": Modes.key_of(way.leads_to())})
 	var m := way.leads_to()   # (before the next line: it may be the fight left last)
 	if fight != null:
 		Trip.fight_left = mode

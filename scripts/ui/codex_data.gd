@@ -72,7 +72,7 @@ Get there and you keep your speed, with a little hop over the edge. Hook an enem
 	e.append(_page("Rules", "Souls rules",
 		"An experiment (search the Lab for \"souls\"): no health regen, a few heals (X), one slower dash with i-frames."))
 	for m in Modes.LIST:   # Fight Kit bosses: their page comes from their own files (FighterDef + MoveDefs)
-		if m.is_kit() and m.fighter != null:
+		if m.is_fight():
 			e.append(kit_boss(m.boss, m.fighter, m.fighter_2))
 	e.append(_page("Rules", "Conditions", conditions_text()))
 	e.append(_page("Rules", "Enemies that read you",

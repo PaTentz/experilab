@@ -38,8 +38,7 @@ const POSE_GROUP := "Pose"
 @export var play_mode := 1:   ## what you play: VERTIGO, a fight or the practice arena (changing it restarts)
 	set(v):
 		play_mode = v
-		if GameFlow.mode >= 0 and v != GameFlow.mode:
-			SceneLoader.warm_mode(v)   # (its place starts reading on a thread now, during the fade)
+		if GameFlow.picked(v):
 			_restart_scene.call_deferred()
 
 @export_group("All doors")

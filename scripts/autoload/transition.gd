@@ -53,6 +53,7 @@ func _ready() -> void:
 	_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 	add_child(_label)
 	_show(0.0)
+	PlayAlone.begin.call_deferred(get_tree())   # (once the first scene is there)
 
 
 func busy() -> bool:

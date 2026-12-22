@@ -1,26 +1,23 @@
 extends Node
-## Run recorder ("flight recorder"). Writes what happens while you play to
-## lab/runs/<date_time>.jsonl, one JSON object per line, so Claude can read a
-## session afterwards instead of you describing it.
+## Autoload "Telemetry": the recorder. What happens while you play goes to lab/runs/<date_time>.jsonl, one JSON object a
+## line, to look back at a fight or to see why it stuttered. log_event() writes a line, count() adds to the fight's numbers
+## (written once, as it ends), note() is for the report on a slow frame (HitchWatch).
 ##
-##   events   hurt (with source), boss hits, boss attacks/phase, dash, slam, parry,
-##            every weapon by its id in the run stats (used_, landed_, dmg_, kills_), each
-##            weapon effect that changed a hit (effect_<its title>), enemy shots your shotgun
-##            popped (shots_cleared), wind-ups cut (windup_cuts), conditions started on enemies
-##            (enemy_<id>), switches by how (switch_key, switch_scroll, switch_radial), ammo
-##            running dry (ammo_dry_<weapon>), ammo pickups, loadout changes,
-##            reload, deaths, run start/end, frame hitches, your marks
-##   hitches  also say what happened in the 2 frames before ("before": shots, hits, swaps,
-##            jumps…), how many nodes spawned, and which scenes appeared for the first
-##            time ("new"): first-time effects are the usual GPU warm-up suspects
-##   samples  every 1/sample_rate s: positions, speed, health, boss state, fps
-##   marks    press F9 (or console: mark <text>) when something feels wrong
+##   events   hurt (by what), the boss's attacks and phases, dash, slam, parry, reload, deaths, swaps, what you carry,
+##            "gun": one per trigger pull. run_start and run_end stand round every fight: won, lost or left, the
+##            boss's health, all its numbers and the style meter's
+##   numbers  every weapon by its id (used_, landed_, dmg_, kills_), each weapon effect that changed a hit
+##            (effect_<its title>), shots your shotgun popped (shots_cleared), wind-ups cut (windup_cuts), conditions
+##            started on enemies (enemy_<id>), how you switch (switch_key, switch_scroll, switch_radial), heal_<by what>...
+##   hitches  slow frames: what happened just before, and where the time went
+##   s        your place, speed and health, the boss's, the frame rate: sample_rate times a second, not while paused
+##   marks    press F9 (console: mark <text>) when something feels wrong: it asks for a line about it (MarkNote)
 ##
-## Cheap: a few dictionaries a second, buffered, flushed to disk every 2 s.
-## Off in tests (--lab-defaults) unless enabled by hand.
+## Cheap: a few dictionaries a second, flushed to disk every 2 s. Off in scripted runs, unless a test turns it on.
 
 const DIR := "res://lab/runs"
-const KEEP_FILES := 40
+const KEEP_FILES := 40   ## the newest; older ones go
+const NOTE := "res://scenes/ui/mark_note.tscn"
 const ErrorLog := preload("res://scripts/game/error_log.gd")
 
 @export var enabled := true   ## every run is recorded to lab/runs, for looking back at later
@@ -34,29 +31,23 @@ var _t0 := 0
 var _sample_in := 0.0
 var _flush_in := 2.0
 var _player: Player
-var _kit: Fighter   ## (a Fight Kit mode) its main fighter, recorded like a boss
-var _heard := {}    ## (a Fight Kit mode) every fighter of it being recorded: instance id -> its number in the fight (1, 2...)
+var _kit: Fighter   ## the fight's main fighter (its boss)
+var _heard := {}    ## every fighter of the fight being recorded: instance id -> its number in the fight (1, 2...)
 var _run: Run
-var _run_stats := {}
+var _run_stats := {}            ## the fight's numbers so far
 var _in_run := false         ## a fight is on: its numbers are being counted (run_start written, run_end not yet)
 var _burst := {}           ## the trigger pull in progress (one "gun" event when it ends): w, shots, hits, dmg, kills, dist, t
-var _last_us := 0
 var _was_paused := false
 var _ended := false         ## the game is closing and the recording is done: a late line would start a new, empty one
-## What happened recently, for hitch reports: this frame and the one before.
-var _recent := {}          ## tag -> count
-var _recent_prev := {}
-var _spawned := 0
-var _spawned_prev := 0
-var _new := []             ## scenes seen for the first time this frame
-var _new_prev := []
-var _seen_scenes := {}
+var _watch := HitchWatch.new()
+var _note: MarkNote          ## F9's question (null until the first)
+var _mark_t := 0.0           ## when that F9 was
 var errors: ErrorLog           ## catches errors/warnings while recording (see error_log.gd)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().node_added.connect(_on_node_added)
+	get_tree().node_added.connect(_watch.came_in)
 	Fighters.events.joined.connect(_on_fighter_joined)
 	if SafeFile.scripted_run():
 		enabled = false
@@ -94,9 +85,9 @@ func _notification(what: int) -> void:
 # ---------------------------------------------------------------- public
 
 ## Drop a marker ("something weird just happened").
-func mark(note := "") -> void:
+func mark(why := "") -> void:
 	Sfx.play("mark")
-	log_event("mark", {"note": note})
+	log_event("mark", {"note": why})
 	if _player != null and is_instance_valid(_player):
 		Fx.shockwave((_player as Node3D).global_position + Vector3.UP * 0.1, 2.5, Color(0.3, 1.0, 1.0), Fx.mark_ring)
 
@@ -123,10 +114,25 @@ func log_event(kind: String, data := {}) -> void:
 		note(kind)
 
 
-## (Also for a weapon's own notes: bind_telemetry.) Remember that something happened this frame (shows up in the next hitch report).
+## Something happened this frame: only the report on a slow one says so.
 func note(tag: String) -> void:
-	if _recent.size() < 16 or _recent.has(tag):
-		_recent[tag] = int(_recent.get(tag, 0)) + 1
+	_watch.note(tag)
+
+
+func note_open() -> bool:
+	return _note != null and _note.visible
+
+
+## Ask what happened (F9). The answer goes in beside the mark.
+func open_note() -> void:
+	if note_open():
+		return
+	if _note == null:
+		_note = (load(NOTE) as PackedScene).instantiate() as MarkNote
+		add_child(_note)
+		_note.written.connect(func(text: String) -> void: log_event("note", {"text": text, "mark_t": _mark_t}))
+	_mark_t = now()
+	_note.open()
 
 
 ## What your hits did to enemies: wind-ups cut, conditions started (once per fighter: one moved
@@ -146,15 +152,6 @@ func _on_enemy_condition(d: ConditionDef) -> void:
 	count("enemy_" + String(d.id))
 
 
-func _on_node_added(n: Node) -> void:
-	_spawned += 1
-	var scene := n.scene_file_path
-	if scene != "" and not _seen_scenes.has(scene):
-		_seen_scenes[scene] = true
-		if _new.size() < 8:
-			_new.append(scene.get_file().get_basename())
-
-
 # ---------------------------------------------------------------- loop
 
 func _process(delta: float) -> void:
@@ -162,30 +159,18 @@ func _process(delta: float) -> void:
 		return
 	_bind()
 	_write_errors()
-	# Wall-clock frame time: delta is scaled by hit-stop, which faked "hitches".
-	var now_us := Time.get_ticks_usec()
-	var real_ms := (now_us - _last_us) / 1000.0 if _last_us > 0 else 0.0
-	_last_us = now_us
+	var real_ms := _watch.frame_ms()
 	var paused := Screens.is_waiting()
 	if paused != _was_paused:
 		_was_paused = paused
 		log_event("pause" if paused else "unpause")
 	if real_ms > hitch_ms and Engine.get_process_frames() > 30:
-		log_event("hitch", _hitch_context(roundi(real_ms)))
-	var r := _recent_prev   # (the two swap and the old one is emptied: nothing new made every frame)
-	_recent_prev = _recent
-	_recent = r
-	_recent.clear()
-	_spawned_prev = _spawned
-	_spawned = 0
-	var n := _new_prev
-	_new_prev = _new
-	_new = n
-	_new.clear()
+		log_event("hitch", _watch.report(roundi(real_ms), get_viewport().get_viewport_rid()))
+	_watch.turn()
 	if not _burst.is_empty() and now() - float(_burst["t"]) > 0.6:
 		flush_burst()
 	_sample_in -= delta
-	if _sample_in <= 0.0 and sample_rate > 0.0:
+	if _sample_in <= 0.0 and sample_rate > 0.0 and not get_tree().paused:
 		_sample_in = 1.0 / sample_rate
 		_sample()
 	_flush_in -= delta
@@ -196,12 +181,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if note_open():
-		if event.is_action_pressed("ui_cancel"):   # skip the note, keep the mark
-			close_note()
-			get_viewport().set_input_as_handled()
-		return
-	if enabled and event.is_action_pressed("run_mark"):   # (F9: the project's input map)
+	if enabled and not note_open() and event.is_action_pressed("run_mark"):   # (F9: the project's input map)
 		mark("F9")
 		open_note()
 		get_viewport().set_input_as_handled()
@@ -245,8 +225,7 @@ func _bind() -> void:
 		return
 	_run = get_tree().get_first_node_in_group("run") as Run
 	log_event("scene", {"name": String(get_tree().current_scene.name) if get_tree().current_scene else "",
-		"mode": Modes.key_of(GameFlow.mode),
-		"arena": _run.arena.to_lower() if _run != null else "?"})
+		"mode": _run.info.key if _run != null else "?"})
 
 	_player.hurt.connect(func(amount: float) -> void:
 		count("hurt_" + String(_player.last_hurt_source), amount)
@@ -327,13 +306,14 @@ func _bind() -> void:
 				count("kills_" + wid))
 	if _run != null:
 		_run.state_changed.connect(_on_run_state)
+		_run.tree_exiting.connect(_end_run.bind("left"))   # (a restart, "leave", the menu, the window closing)
 		if _run.state in [Run.State.WARMUP, Run.State.FIGHT]:   # it already started before we bound
-			_on_run_state(1)
+			_on_run_state(Run.State.WARMUP)
 		if _run.state == Run.State.FIGHT:   # (no boss: no countdown)
-			_on_run_state(2)
+			_on_run_state(Run.State.FIGHT)
 
 
-## (a Fight Kit mode) The arena's main fighter (the living one, in a pack). Every fighter of the
+## The arena's main fighter (the living one, in a pack); null without a fight. Every fighter of the
 ## fight is hooked up the first time it's seen (a wave's as they come, a retry's fresh ones): its
 ## moves, knock-downs, phases and the damage it takes, with its number in the fight ("n").
 func _kit_boss() -> Fighter:
@@ -389,30 +369,38 @@ func style_summary() -> Dictionary:
 
 
 func _on_run_state(s: int) -> void:
-	var fresh := s == 1 or s == 2 and not _in_run   # (a retry from the death screen skips the 3-2-1: straight to FIGHT)
+	var fresh := s == Run.State.WARMUP or s == Run.State.FIGHT and not _in_run   # (a retry from the death screen skips the 3-2-1)
 	if fresh:
 		for id: int in _heard.keys():   # (a new fight: the last one's are gone, the numbers start again)
 			if not is_instance_id_valid(id) or (instance_from_id(id) as Node).is_queued_for_deletion():
 				_heard.erase(id)
-	_kit_boss()   # (a Fight Kit fight: hook its boss now, not at the first sample: its first hits count too; a retry's fresh one on its FIGHT)
+	_kit_boss()   # (hook its boss now, not at the first sample: its first hits count too; a retry's fresh one on its FIGHT)
 	if fresh:
 		flush_burst()   # (shots from before it belong to nothing of this run)
 		_run_stats = {}
 		_in_run = true
-		log_event("run_start", {"tweaks": Lab._overrides, "boss": _run.boss_label()}.merged({"retry": true} if s == 2 else {}))
+		log_event("run_start", {"tweaks": Lab._overrides, "boss": _run.boss_label()}.merged({"retry": true} if s == Run.State.FIGHT else {}))
 	match s:
-		2:
+		Run.State.FIGHT:
 			log_event("fight")
-		3, 4:
-			flush_burst()   # (the burst that ended it: its "gun" event comes before the summary)
-			_in_run = false
-			var boss_hp := -1.0
-			if _kit_boss() != null:
-				boss_hp = _kit.health.health
-			log_event("run_end", {"result": "won" if s == 3 else "lost", "time": snappedf(_run.time, 0.01),
-				"boss_hp_left": maxi(roundi(boss_hp), 0), "stats": _rounded(_run_stats), "style": style_summary()})
-			if _file != null:
-				_file.flush()
+		Run.State.WON:
+			_end_run("won")
+		Run.State.LOST:
+			_end_run("lost")
+
+
+# The fight is over, or you walked out of it: its summary.
+func _end_run(result: String) -> void:
+	if not _in_run:
+		return
+	flush_burst()   # (the burst that ended it: its "gun" event comes before the summary)
+	_in_run = false
+	var fight_time := _run.fight.time if is_instance_valid(_run.fight) else 0.0   # (what the end screen shows; "time" also runs while nothing is fighting yet)
+	var boss_hp := _kit.health.health if _kit_boss() != null else -1.0
+	log_event("run_end", {"result": result, "time": snappedf(_run.time, 0.01), "fight_time": snappedf(fight_time, 0.01),
+		"boss_hp_left": maxi(roundi(boss_hp), 0), "stats": _rounded(_run_stats), "style": style_summary()})
+	if _file != null:
+		_file.flush()
 
 
 # ---------------------------------------------------------------- gun bursts
@@ -454,30 +442,6 @@ func count(key: String, amount := 1.0) -> void:
 		note(key)
 
 
-## A hitch report: how long, plus what happened in the 2 frames before it.
-func _hitch_context(ms: int) -> Dictionary:
-	var before := _recent_prev.duplicate()
-	for k: String in _recent:
-		before[k] = int(before.get(k, 0)) + int(_recent[k])
-	var d := {"ms": ms, "spawned": _spawned_prev + _spawned}
-	if not before.is_empty():
-		d["before"] = before
-	var fresh: Array = _new_prev + _new
-	if not fresh.is_empty():
-		d["new"] = fresh
-	# Where the time went (ms, the last measured frame) and what state the window was in.
-	var vp := get_viewport().get_viewport_rid()
-	d["cost"] = {"proc": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.1),
-		"phys": snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.1),
-		"draw_cpu": snappedf(RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(), 0.1),
-		"gpu": snappedf(RenderingServer.viewport_get_measured_render_time_gpu(vp), 0.1),
-		"calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
-		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
-		"orphans": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))}
-	d["win"] = {"focus": DisplayServer.window_is_focused(), "mode": DisplayServer.window_get_mode(), "mouse": Input.mouse_mode, "paused": Screens.is_waiting()}
-	return d
-
-
 func _rounded(d: Dictionary) -> Dictionary:
 	var out := {}
 	for k: String in d:
@@ -505,7 +469,7 @@ func _open() -> void:
 		push_warning("Telemetry: can't write %s" % path)
 		return
 	_file.store_line(JSON.stringify({"t": 0.0, "ev": "session", "godot": Engine.get_version_info()["string"],
-		"commit": _git_commit(), "build": build_id(), "exported": OS.has_feature("template"), "screen": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y]}))
+		"commit": BuildInfo.commit(), "build": BuildInfo.label(), "exported": OS.has_feature("template"), "screen": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y]}))
 
 
 func _close() -> void:
@@ -525,125 +489,6 @@ func _prune() -> void:
 	files.sort()
 	while files.size() >= KEEP_FILES:
 		DirAccess.remove_absolute("%s/%s" % [dir, files.pop_front()])
-
-
-func _git_commit() -> String:
-	var info := _build_info()
-	if info.has("commit"):
-		return String(info["commit"])
-	var head := FileAccess.get_file_as_string("res://.git/HEAD").strip_edges()
-	if head.begins_with("ref: "):
-		return FileAccess.get_file_as_string("res://.git/" + head.substr(5)).strip_edges().left(7)
-	return head.left(7)
-
-
-# ---------------------------------------------------------------- build stamp
-
-## Written into exported builds by addons/build_stamp (commit + date).
-const BUILD_INFO := "res://build_info.json"
-
-func _build_info() -> Dictionary:
-	if not FileAccess.file_exists(BUILD_INFO):
-		return {}
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUILD_INFO))
-	return d if d is Dictionary else {}
-
-
-## The commit this game was built from ("09b3865"; "" if unknown). Online play only lets
-## games of the same commit play together.
-func commit() -> String:
-	return _git_commit()
-
-
-## "build 09b3865 · 2026-12-06" in exports, "dev build 09b3865" from the editor.
-func build_id() -> String:
-	var info := _build_info()
-	if info.has("commit"):
-		return "build %s · %s" % [info["commit"], info.get("date", "")]
-	var c := _git_commit()
-	return "dev build " + c if c != "" else "dev build"
-
-
-# ---------------------------------------------------------------- F9 note
-
-var last_note := ""          ## the last note written (tests)
-var _note_layer: CanvasLayer
-var _note_edit: LineEdit
-var _note_mark_t := 0.0
-
-
-func note_open() -> bool:
-	return _note_layer != null and _note_layer.visible
-
-
-## F9: freeze the game and ask what happened, in one line. Enter saves it into the
-## recording next to the mark, Esc skips (the mark stays).
-func open_note() -> void:
-	if note_open():
-		return
-	if _note_layer == null:
-		_build_note()
-	_note_mark_t = now()
-	_note_edit.text = ""
-	_note_layer.visible = true
-	Screens.settle()
-	_note_edit.grab_focus()
-
-
-func submit_note(text: String) -> void:
-	text = text.strip_edges()
-	if text != "":
-		last_note = text
-		log_event("note", {"text": text, "mark_t": _note_mark_t})
-	close_note()
-
-
-func close_note() -> void:
-	if not note_open():
-		return
-	_note_layer.visible = false
-	_note_edit.release_focus()
-	Screens.settle()
-
-
-func _build_note() -> void:
-	_note_layer = CanvasLayer.new()
-	_note_layer.layer = 95   # over the pause menu, under the Lab
-	_note_layer.visible = false
-	add_child(_note_layer)
-	var panel := PanelContainer.new()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	panel.offset_left = -380.0
-	panel.offset_right = 380.0
-	panel.offset_top = -230.0
-	panel.offset_bottom = -120.0
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.04, 0.14, 0.92)
-	bg.border_color = Color(0.3, 1.0, 1.0)
-	bg.set_border_width_all(2)
-	bg.set_corner_radius_all(10)
-	bg.set_content_margin_all(16)
-	panel.add_theme_stylebox_override("panel", bg)
-	_note_layer.add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	panel.add_child(v)
-	var l := Label.new()
-	l.text = "what happened? one line is plenty"
-	l.add_theme_font_size_override("font_size", 20)
-	l.add_theme_color_override("font_color", Color(0.3, 1.0, 1.0))
-	v.add_child(l)
-	_note_edit = LineEdit.new()
-	_note_edit.placeholder_text = "e.g. didn't see the grab coming, this jump felt floaty"
-	_note_edit.max_length = 200
-	_note_edit.add_theme_font_size_override("font_size", 20)
-	_note_edit.text_submitted.connect(submit_note)
-	v.add_child(_note_edit)
-	var hint := Label.new()
-	hint.text = "enter: save   ·   esc: skip"
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
-	v.add_child(hint)
 
 
 ## Errors caught since last frame -> "error" events (kind, msg, where, n = how many times so far).

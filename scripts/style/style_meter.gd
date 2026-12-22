@@ -375,7 +375,7 @@ static func _load_found() -> void:
 
 ## (scripted runs with --lab-defaults don't write: they'd mark moves found you never did)
 static func _save_found() -> void:
-	if found_path == FOUND_PATH and SafeFile.scripted_run():
+	if found_path == FOUND_PATH and not SafeFile.fights_count():
 		return
 	SafeFile.write_text(found_path, JSON.stringify(found, "  "))
 

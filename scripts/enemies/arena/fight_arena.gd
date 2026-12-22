@@ -583,7 +583,7 @@ static func _load_records() -> void:
 
 ## (scripted runs with --lab-defaults don't write: they'd push out the real records)
 static func _save_records() -> void:
-	if records_path == RECORDS_PATH and SafeFile.scripted_run():
+	if records_path == RECORDS_PATH and not SafeFile.fights_count():
 		return
 	SafeFile.write_text(records_path, JSON.stringify(records, "  "))
 

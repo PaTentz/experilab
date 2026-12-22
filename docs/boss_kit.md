@@ -246,8 +246,8 @@ inside a band (catches the next "the sword does everything").
    "fighter phase <n>", "arena phase <n>" (FightArena.practice_phase: every try and retry starts
    there, 1 = off; the boss bar says "practice: phase n"). Step 7 done.
 8. **Kit fights are real modes** (systems plan #5, 2026-12-11, before the first new boss):
-   - **ModeInfo** gets `fight_arena`, a FightArena scene. The run builds it in place of the classic
-     box or a Level arena; its main fighter is the mode's boss. Its `fighter` (the main
+   - **ModeInfo**: its `scene` is a FightArena scene (a Level for a mode without a fight), and the run
+     builds it. Its main fighter is the mode's boss. Its `fighter` (the main
      FighterDef) is what the codex, the death line and the door read.
    - **Kit bosses keep their info in their own files**: FighterDef `subtitle`, `about`, `hurt`,
      `phase_text`, `death_title`; MoveDef `codex_tell` and `codex_answer` next to `label`. The codex page is

@@ -8,11 +8,10 @@
 script = ExtResource("1_mode")
 id = 16
 key = "winch"
-aliases = null
 title = "WINCH"
 boss = "WINCH"
 lab_label = "Kit — WINCH (with one HASP then three)"
-fight_arena = "res://scenes/enemies/arenas/winch_arena.tscn"
+scene = "res://scenes/enemies/arenas/winch_arena.tscn"
 fighter = ExtResource("2_def")
 door_color = Color(0.66, 0.32, 1, 1)
 sky = ExtResource("3_sky")

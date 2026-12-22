@@ -226,7 +226,7 @@ func _telemetry_checks(tel) -> void:
 	tel.note("swap_shotgun")
 	var probe := Node.new()
 	root.add_child(probe)
-	var ctx: Dictionary = tel._hitch_context(120)
+	var ctx: Dictionary = tel._watch.report(120, root.get_viewport_rid())
 	probe.queue_free()
 	var before: Dictionary = ctx.get("before", {})
 	_check("hitch report: what happened just before", ctx["ms"] == 120 and before.get("shots") == 1 and before.has("swap_shotgun")
@@ -294,6 +294,38 @@ func _telemetry_checks(tel) -> void:
 		files_before > 0 and DirAccess.get_files_at("user://test_runs").size() == files_before and tel.path == last_path and last_text.contains("a level leaving") and not last_text.contains("too late"),
 		[files_before, DirAccess.get_files_at("user://test_runs").size(), last_path, tel.path])
 	tel._ended = false
+	# A fight you leave before its end: its numbers are written too.
+	tel.enabled = false
+	await _switch_mode(12, 10)
+	tel.enabled = true
+	tel._bind()
+	var left_run = get_first_node_in_group("run")
+	left_run.start_fight()
+	await _frames(20)
+	tel.count("dashes", 3.0)
+	await _mode_back(12)
+	var left := {}
+	tel._file.flush()
+	for line in FileAccess.get_file_as_string(tel.path).split("\n", false):
+		var e = JSON.parse_string(line)
+		if e["ev"] == "run_end":
+			left = e
+	_check("recorder: a fight you leave writes its summary too", left.get("result") == "left" and left["stats"].get("dashes") == 3 and float(left["time"]) > 0.2 \
+		and left.has("fight_time") and int(left["boss_hp_left"]) > 0, left)
+	tel._close()
+	# Which commit this is: a git worktree (its .git is a file) and a branch git has packed away say it too.
+	var B = load("res://scripts/game/build_info.gd")
+	var at := "user://test_runs/git"
+	DirAccess.make_dir_recursive_absolute(at + "/main/worktrees/side")
+	for put: Array in [["main/HEAD", "ref: refs/heads/main"], ["main/packed-refs", "# pack-refs\n1234567890 refs/heads/other\nabcdef1234 refs/heads/main\n"],
+			["main/worktrees/side/HEAD", "ref: refs/heads/other"], ["main/worktrees/side/commondir", "../.."], ["dotgit", "gitdir: " + ProjectSettings.globalize_path(at) + "/main/worktrees/side"]]:
+		var f := FileAccess.open(at + "/" + put[0], FileAccess.WRITE)
+		f.store_string(put[1])
+		f.close()
+	_check("build: the commit is found with a packed branch and in a worktree", B._git_commit(at + "/main") == "abcdef1" and B._git_commit(at + "/dotgit") == "1234567",
+		[B._git_commit(at + "/main"), B._git_commit(at + "/dotgit")])
+	for gone: String in ["main/HEAD", "main/packed-refs", "main/worktrees/side/HEAD", "main/worktrees/side/commondir", "dotgit", "main/worktrees/side", "main/worktrees", "main", ""]:
+		DirAccess.remove_absolute((at + "/" + gone).trim_suffix("/"))
 	tel.enabled = false
 	for f in DirAccess.get_files_at("user://test_runs"):
 		DirAccess.remove_absolute("user://test_runs/" + f)
@@ -713,12 +745,15 @@ func _sound_lab_checks() -> void:
 	var tel = root.get_node("Telemetry")
 	tel.open_note()
 	var froze: bool = paused and tel.note_open()
-	tel.submit_note("  grab came out of nowhere ")
-	var saved: bool = tel.last_note == "grab came out of nowhere" and not paused and not tel.note_open()
+	var wrote := []
+	tel._note.written.connect(func(text: String) -> void: wrote.append(text))
+	tel._note.submit("  grab came out of nowhere ")
+	var saved: bool = wrote == ["grab came out of nowhere"] and not paused and not tel.note_open()
 	tel.open_note()
-	tel._input(esc)
-	var skipped: bool = not tel.note_open() and not paused and tel.last_note == "grab came out of nowhere"
-	_check("F9 note: freezes, enter saves, esc skips; build id shown", froze and saved and skipped and String(tel.build_id()).begins_with("dev build"), [froze, saved, skipped, tel.build_id()])
+	root.push_input(esc)
+	var skipped: bool = not tel.note_open() and not paused and not pause.is_open and wrote.size() == 1
+	var build: String = load("res://scripts/game/build_info.gd").label()
+	_check("F9 note: freezes, enter saves, esc skips; build id shown", froze and saved and skipped and build.begins_with("dev build"), [froze, saved, skipped, build])
 	var ml = lab._mode_list
 	var items := []
 	for i in ml.item_count:
@@ -1320,7 +1355,7 @@ func _pause_checks() -> void:
 	pause.set_open(true)
 	var kept := []
 	for top: Array in [[lab._set_open.bind(true), lab._set_open.bind(false)], [lab.set_console_open.bind(true), lab.set_console_open.bind(false)],
-			[codex.set_open.bind(true), codex.set_open.bind(false)], [tel.open_note, tel.close_note]]:
+			[codex.set_open.bind(true), codex.set_open.bind(false)], [tel.open_note, func() -> void: tel._note.close()]]:
 		(top[0] as Callable).call()
 		(top[1] as Callable).call()
 		kept.append(paused and SC.needs_mouse())
@@ -1359,7 +1394,7 @@ func _pause_checks() -> void:
 	# the open Lab it still does: you restart to try what you just changed.
 	var restarts := []
 	for menu: Array in [[pause.set_open.bind(true), pause.set_open.bind(false)], [codex.set_open.bind(true), codex.set_open.bind(false)],
-			[tel.open_note, tel.close_note], [lab.set_console_open.bind(true), lab.set_console_open.bind(false)],
+			[tel.open_note, func() -> void: tel._note.close()], [lab.set_console_open.bind(true), lab.set_console_open.bind(false)],
 			[lab._set_open.bind(true), lab._set_open.bind(false)], [func() -> void: pass, func() -> void: pass]]:
 		(menu[0] as Callable).call()
 		var was: int = get_first_node_in_group("run").get_instance_id()
@@ -1489,8 +1524,12 @@ func _modes_checks(main) -> void:
 		ids[m.id] = true
 		if Modes.id_for_key(m.key) != m.id:
 			bad.append("key " + m.key)
-		if m.is_kit():   # a Fight Kit mode: its arena's main fighter is its fighter, named as its boss
-			var fa = (load(m.fight_arena) as PackedScene).instantiate() if ResourceLoader.exists(m.fight_arena) else null
+		var place = (load(m.scene) as PackedScene).instantiate() if ResourceLoader.exists(m.scene) else null
+		if place == null:
+			bad.append("%s: its place is missing" % m.key)
+			continue
+		if m.is_fight():   # its arena's main fighter is its fighter, named as its boss
+			var fa = place if "fighters" in place else null
 			var scene_def = null
 			if fa != null and not fa.fighters.is_empty():
 				var f0 = fa.fighters[0].instantiate()
@@ -1503,41 +1542,94 @@ func _modes_checks(main) -> void:
 				var f1 = fa.fighters[1].instantiate()
 				second = f1.def
 				f1.free()
-			if fa == null or m.fighter == null or scene_def != m.fighter or m.boss != named.to_upper() or m.fighter_2 != second:
-				bad.append("%s kit arena / fighter don't match" % m.key)
-			if fa != null:
-				fa.free()
-		elif m.is_boss():   # (every fight is a Fight Kit fight now: the old bosses are in legacy/)
-			bad.append("%s is a boss without a kit arena" % m.key)
-		var lv_path: String = m.arena()[1] if m.arena_name != "" else ""
-		if m.arena_name != "" and not ResourceLoader.exists(lv_path):
-			bad.append("%s arena missing" % m.key)
-		elif m.arena_name != "":   # the run reads it as a Level (spawn, shadows): it must be one
-			var lv_res: Resource = load(lv_path)
-			var s: Script = lv_res as Script
-			if lv_res is PackedScene:   # (a scene: its root's script)
-				var inst: Node = lv_res.instantiate()
-				s = inst.get_script()
-				inst.free()
+			if fa == null or scene_def != m.fighter or m.boss != named.to_upper() or m.fighter_2 != second:
+				bad.append("%s: its arena and its fighter don't match" % m.key)
+		elif m.boss != "":
+			bad.append("%s names a boss but no fighter" % m.key)
+		else:   # the run reads it as a Level (spawn, shadows): it must be one
+			var s: Script = place.get_script()
 			while s != null and s.resource_path != "res://scripts/levels/level.gd":
 				s = s.get_base_script()
 			if s == null:
-				bad.append("%s arena isn't a Level" % m.key)
+				bad.append("%s: its place isn't a Level" % m.key)
+		place.free()
 	var listed := Modes.LIST.map(func(m: ModeInfo) -> String: return m.resource_path.get_file())
 	for f in DirAccess.get_files_at("res://resources/modes"):
 		f = f.trim_suffix(".remap")   # exported builds list remapped resources
-		if f.ends_with(".tres") and not listed.has(f):
-			bad.append(f + " not in Modes.LIST")
+		if f.ends_with(".tres") and f != "mode_list.tres" and not listed.has(f):
+			bad.append(f + " not in mode_list.tres")
 	_check("modes: ids unique, keys find them, fights and arenas real, every mode file listed", bad.is_empty(), bad)
-	var consts: Dictionary = (Modes as Script).get_script_constant_map()
-	var frozen := {"ARENA": 1, "VERTIGO": 7, "DUMMY": 12, "GUNNER": 13, "RANGE": 14, "HASP": 15, "WINCH": 16, "BEAST": 17, "HEADSMAN": 18, "REUNION": 20, "UNDERTAKER": 21, "HIDE": 22, "THROAT": 23, "CHOIR": 24, "WITNESS": 25, "DEEPMOUTH": 27, "KNOCK": 28, "BLADE": 29, "BLADEFALL": 30, "BLADEDARK": 31, "VOW": 32}
-	var moved := frozen.keys().filter(func(k: String) -> bool:
-		return consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
-	var reused: Array = Modes.RETIRED.filter(func(i: int) -> bool: return Modes.has(i) or consts.values().has(i))
-	_check("modes: saved ids never move or come back (Modes = the mode files; retired ids stay unused)", moved.is_empty() and reused.is_empty() and frozen.size() == Modes.LIST.size(), [moved, reused])
+	var frozen := {"arena": 1, "vertigo": 7, "dummy": 12, "gunner": 13, "range": 14, "hasp": 15, "winch": 16, "beast": 17, "headsman": 18, "reunion": 20, "undertaker": 21, "hide": 22, "throat": 23, "choir": 24, "witness": 25, "deepmouth": 27, "knock": 28, "blade": 29, "bladefall": 30, "bladedark": 31, "vow": 32}
+	var moved := frozen.keys().filter(func(k: String) -> bool: return Modes.key_of(frozen[k]) != k)
+	var retired: PackedInt32Array = Modes.FILE.retired_ids
+	var reused: Array = Array(retired).filter(func(i: int) -> bool: return Modes.has(i))
+	_check("modes: saved ids never move or come back (retired ids stay unused)", moved.is_empty() and reused.is_empty() and frozen.size() == Modes.LIST.size() \
+		and Modes.ARENA == 1 and Modes.VERTIGO == 7 and retired.size() == 12, [moved, reused, retired])
 	var fighters: Array = main.get_tree().get_nodes_in_group("fighters")
 	_check("modes: the practice box loads no fight (no boss, no fighters)", fighters.is_empty() and main.get_tree().get_nodes_in_group("boss").is_empty(), fighters)
 	_check("modes: no tutorial fights now, so a gated door needs nothing (the gate stays for later)", Progress.GATE_NEEDS.is_empty(), Progress.GATE_NEEDS)
+	# A mode whose scene is gone, or is something else: VERTIGO, not an empty world with you falling through it.
+	var broken = Modes.get_mode(14)
+	var its_scene: String = broken.scene
+	var went := []
+	for wrong: String in ["res://x.tscn", "res://scenes/enemies/arenas/hasp_arena.tscn"]:
+		broken.scene = wrong
+		Engine.print_error_messages = false   # (it says so: that isn't this run's error)
+		await _switch_mode(14, 40)
+		Engine.print_error_messages = true
+		var p = get_first_node_in_group("player")
+		went.append([_flow().mode, current_scene.get_node_or_null("Vertigo") != null, p != null and p.is_on_floor(), get_nodes_in_group("fight_arenas").size()])
+	broken.scene = its_scene
+	_check("modes: a mode with a missing or wrong scene takes you to VERTIGO", went == [[7, true, true, 0], [7, true, true, 0]], went)
+	await _mode_back(12)
+	await _play_alone_checks()
+
+
+# F6 in the editor on a place, a part of one or an enemy (PlayAlone): the game starts there, with you in it.
+func _play_alone_checks() -> void:
+	var alone = load("res://scripts/game/play_alone.gd")
+	var lab = root.get_node("Lab")
+	var where := {}
+	for path: String in ["scenes/enemies/arenas/hasp_arena", "scenes/enemies/hasp", "scenes/enemies/rooms/round_room", "scenes/enemies/rooms/blade_fall",
+			"scenes/enemies/bodies/groom_body", "scenes/levels/practice_box", "scenes/levels/throat", "scenes/levels/vertigo/vertigo_dig", "scenes/levels/vertigo/park",
+			"tests/levels/hazard_test", "scenes/ui/hud", "scenes/ui/main_menu", "scenes/main"]:
+		var n = load("res://%s.tscn" % path).instantiate()
+		var at = alone.place_for(n)
+		n.free()
+		where[path.get_file()] = "%s %d %d" % [at.key, at.id, at.start_phase] if at != null else ""
+	_check("play alone: each scene starts the place it is or is in (a room of a later phase: that phase); the menu and the HUD start nothing",
+		where == {"hasp_arena": "hasp 15 1", "hasp": "hasp 15 1", "round_room": "blade 29 1", "blade_fall": "blade 29 2", "groom_body": "vow 32 1",
+			"practice_box": "arena 1 1", "throat": "throat 23 1", "vertigo_dig": "vertigo 7 1", "park": "vertigo 7 1", "hazard_test": "hazard_test 0 1",
+			"hud": "", "main_menu": "", "main": ""}, where)
+	# An arena, a level no mode has, an enemy without an arena: you stand in each, on its floor, with its enemy there.
+	var pick: int = lab.effective_play_mode()
+	alone.picked = pick
+	var stood := []
+	var enemy: Node = load("res://scenes/enemies/winch.tscn").instantiate()
+	for one: Array in [["hasp_arena", null], ["hazard_test", null], ["winch", enemy]]:
+		if one[1] != null:
+			alone.place = alone._in_the_test_arena(one[1])
+		else:
+			var n = load("res://scenes/enemies/arenas/hasp_arena.tscn" if one[0] == "hasp_arena" else "res://tests/levels/hazard_test.tscn").instantiate()
+			alone.place = alone.place_for(n)
+			n.free()
+		change_scene_to_file("res://scenes/main.tscn")
+		await _frames(40)
+		var run = get_first_node_in_group("run")
+		var p = get_first_node_in_group("player")
+		var foe = run.fight.main_fighter() if run.fight != null else null
+		stood.append([run.info.key, p.is_on_floor(), foe.scene_file_path.get_file().get_basename() if foe != null else "", _flow().mode, lab.effective_play_mode() == pick])
+	enemy.free()
+	_check("play alone: you stand in the arena, the level or the test arena with its enemy, and the picked mode stays what it was",
+		stood == [["hasp", true, "hasp", 15, true], ["hazard_test", true, "", 0, true], ["winch", true, "winch", 0, true]], stood)
+	# A retry brings the same enemy; picking a mode in the Lab ends it.
+	var again = get_first_node_in_group("run").fight.retry()
+	await _frames(5)
+	var same: bool = again != null and again.main_fighter() != null and again.main_fighter().scene_file_path.ends_with("/winch.tscn")
+	await _switch_mode(12, 12)
+	_check("play alone: a retry has the same enemy; another mode picked in the Lab is that mode",
+		same and alone.place == null and get_first_node_in_group("run").info.key == "dummy", [same, alone.place, get_first_node_in_group("run").info.key])
+	await _mode_back(12)
 
 
 # Codex (pause menu): every boss has a page, opens on the fight you're in, Esc goes back.
@@ -1546,7 +1638,7 @@ func _codex_checks() -> void:
 	await _switch_mode(12, 10)   # (in a fight: the test dummy)
 	var boss_names := []   # (every boss in the mode list, in its order)
 	for m in Modes.LIST:
-		if m.is_boss():
+		if m.is_fight():
 			boss_names.append(m.boss)
 	var codex = root.get_node("Codex")
 	var pause = root.get_node("Pause")
@@ -1576,12 +1668,8 @@ func _codex_checks() -> void:
 		and codex._tree.get_root().get_child_count() == cats.size() and (cx_root.get_node("%Title") as Label).get_theme_color("font_color") == UiStyle.GOLD
 	_check("codex: its layout is its scene, the pages filled in from CodexData", cx_ok, [cx_root.scene_file_path, codex._tree.get_root().get_child_count()])
 	_check("codex: guns, controller, hubs and reading pages", titles.has("Guns") and titles.has("Controller") and titles.has("Hubs & doors") and titles.has("Enemies that read you"))
-	var no_title := []
-	var Countdown = load("res://scripts/ui/countdown.gd")
-	for b in boss_names:
-		if Countdown.death_title(b) == "YOU DIED":
-			no_title.append(b)
-	_check("death screen: every boss has its own line", no_title.is_empty() and Countdown.death_title("") == "YOU DIED", no_title)
+	var no_title := Modes.LIST.filter(func(m: ModeInfo) -> bool: return m.is_fight() and m.fighter.death_title == "").map(func(m: ModeInfo) -> String: return m.key)
+	_check("death screen: every boss has its own line", no_title.is_empty(), no_title)
 	var lab = root.get_node("Lab")
 	_check("stats overlay hides under the codex", not lab.stats_wanted())
 	_check("lab: knobs explain themselves (from the code's ## comment)",
@@ -1660,7 +1748,7 @@ func _perf_checks() -> void:
 	loader.kept.clear()   # (read VERTIGO fresh, as the first time: earlier sections kept it)
 	# As in the game: the screen fades out (tests skip fades unless asked) and picking the place
 	# in the Lab starts reading its files on a thread meanwhile, so the load frame mostly builds it.
-	var hub_file: String = Modes.get_mode(7).arena()[1]
+	var hub_file: String = Modes.get_mode(7).scene
 	var fades = root.get_node("Transition")
 	fades.force_fades = true
 	var at_start := [false, false, false]   # (its files still being read as this frame began; black and waiting for them once; the swap came with them still being read)
@@ -1686,7 +1774,7 @@ func _perf_checks() -> void:
 	fades.force_fades = false
 	fades.swapped.disconnect(on_swap)
 	var bake: float = lvl.nav_bake_ms if lvl != null and lvl.nav_ready else 99999.0
-	var hub_path: String = Modes.get_mode(7).arena()[1]
+	var hub_path: String = Modes.get_mode(7).scene
 	var kept: bool = loader.kept.has(hub_path)   # (back out of a fight door: not read again)
 	var again := Time.get_ticks_usec()
 	var same: bool = loader.scene(hub_path) == loader.kept.get(hub_path)
@@ -2089,7 +2177,7 @@ func _settings_file_checks() -> void:
 ## filled with enemies that were gone (an error for each). Now nothing but the shown tab gets filled.
 func _lab_gone_enemy_checks() -> void:
 	var M = load("res://scripts/game/modes.gd")
-	await _switch_mode(M.THROAT, 60)
+	await _switch_mode(M.id_for_key("throat"), 60)
 	while root.get_node("Transition").busy():
 		await process_frame
 	var lab = root.get_node("Lab")

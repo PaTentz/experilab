@@ -7,10 +7,8 @@
 script = ExtResource("1_mode")
 id = 7
 key = "vertigo"
-aliases = null
 title = "VERTIGO"
 lab_label = "Vertigo (tall city — roam the sky)"
 hub = true
-arena_name = "Vertigo"
-arena_scene = "res://scenes/levels/vertigo/vertigo.tscn"
+scene = "res://scenes/levels/vertigo/vertigo.tscn"
 sky = ExtResource("2_sky")

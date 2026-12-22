@@ -8,11 +8,10 @@
 script = ExtResource("1_mode")
 id = 13
 key = "gunner"
-aliases = null
 title = "GUNNER DUMMY"
 boss = "GUNNER DUMMY"
 lab_label = "Kit — gunner dummy (every projectile and pattern)"
-fight_arena = "res://scenes/enemies/arenas/gunner_arena.tscn"
+scene = "res://scenes/enemies/arenas/gunner_arena.tscn"
 fighter = ExtResource("2_def")
 door_color = Color(1, 0.25, 0.55, 1)
 sky = ExtResource("3_sky")

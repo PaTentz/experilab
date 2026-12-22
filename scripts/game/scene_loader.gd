@@ -18,10 +18,8 @@ static func warm(path: String) -> void:
 ## The place this mode plays in, read ahead.
 static func warm_mode(id: int) -> void:
 	var info := Modes.get_mode(id)
-	if info != null and info.is_kit():
-		warm(info.fight_arena)
-	elif info != null and not info.arena().is_empty():
-		warm(info.arena()[1])
+	if info != null:
+		warm(info.scene)
 
 
 ## A place's scene: kept, read ahead (waits for the end of it if need be) or read now. Null when there is no such file.

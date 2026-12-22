@@ -121,7 +121,7 @@ doors all the same). Open it in the editor and change anything:
   in tests/smoke/places.gd (VG_...): move one of those in the editor and update it there.
 - Hook points (tests) come from the purple boxes 1.9 m or taller.
 
-A level can be a scene: a mode's `arena_scene` (ModeInfo), its root a Level (or a script
+A level is a scene: a mode's `scene` (ModeInfo), its root a Level (or a script
 extending one).
 
 ## The leprechaun park is a scene

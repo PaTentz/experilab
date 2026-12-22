@@ -1,12 +1,11 @@
 class_name Progress
 extends RefCounted
-## What the player has done, kept between scenes (static) and between sessions
-## (user://progress.json): which bosses were beaten at least once, and what NPCs remember.
-## No file I/O when the game runs with --lab-defaults (tests).
+## What you have done, kept between sessions (user://progress.json): which bosses you have beaten at least once, and what
+## the NPCs remember. (Best times are FightRecords'.) The doors, the console and the NPCs ask here.
 
 const PATH := "user://progress.json"
 const SAVE_VERSION := 1   ## bump when the save's shape changes, and convert older saves in load_once
-static var GATE_NEEDS: Array = Modes.gate_needs()   ## the four tutorial bosses: beat them to open every gated door (no boss is gated now: every door is open)
+static var GATE_NEEDS: Array = Modes.gate_needs()   ## the bosses to beat before a gated door opens (none now: every door is open)
 
 static var beaten := {}          ## boss name -> true
 static var npcs := {}           ## NPC id -> what it remembers (its own to_dict)
@@ -14,15 +13,11 @@ static var last_fight := {}     ## the last boss fight this session: {"boss", "w
 static var _loaded := false
 
 
-static func _files() -> bool:
-	return not SafeFile.scripted_run()
-
-
 static func load_once() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	if not _files():
+	if SafeFile.scripted_run():
 		return
 	var data: Variant = SafeFile.read_json(PATH)
 	if data is Dictionary and data.get("beaten") is Array:
@@ -45,7 +40,7 @@ static func mark_beaten(boss: String) -> void:
 	_save()
 
 
-## How many of the four tutorial bosses are beaten (gated doors open at all four).
+## How many of the bosses in GATE_NEEDS you have beaten (a gated door opens at all of them).
 static func gate_count() -> int:
 	load_once()
 	return GATE_NEEDS.filter(func(b: String) -> bool: return beaten.has(b)).size()
@@ -58,9 +53,8 @@ static func reset() -> void:
 
 
 static func _save() -> void:
-	if not _files():
-		return
-	SafeFile.write_text(PATH, JSON.stringify({"version": SAVE_VERSION, "beaten": beaten.keys(), "npcs": npcs}, "  "))
+	if SafeFile.fights_count():
+		SafeFile.write_text(PATH, JSON.stringify({"version": SAVE_VERSION, "beaten": beaten.keys(), "npcs": npcs}, "  "))
 
 
 ## What an NPC remembers ({} the first time).

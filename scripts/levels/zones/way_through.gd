@@ -48,7 +48,7 @@ func leads_to() -> int:
 	if to != "":
 		return Modes.id_for_key(to)
 	var m := Modes.get_mode(Trip.fight_left)
-	return m.id if m != null and m.is_kit() else Modes.id_for_key(ARENA_DEFAULT)
+	return m.id if m != null and m.is_fight() else Modes.id_for_key(ARENA_DEFAULT)
 
 
 # (the other place is read while you're still on your way)

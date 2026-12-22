@@ -168,7 +168,7 @@ func is_host() -> bool:
 
 ## Only the same build plays together (the commit it was made from).
 func version() -> String:
-	return version_override if version_override != "" else Telemetry.commit()
+	return version_override if version_override != "" else BuildInfo.commit()
 
 
 ## Your name for the others: your Windows user name (nothing to type).
