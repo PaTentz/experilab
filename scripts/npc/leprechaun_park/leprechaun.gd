@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/person.svg")
 class_name Leprechaun
 extends CharacterBody3D
 ## One of the park's leprechauns: scenes/npc/leprechaun.tscn, placed in the park. LeprechaunPark

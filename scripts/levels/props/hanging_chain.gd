@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/decor.svg")
 class_name HangingChain
 extends MultiMeshInstance3D
 ## A chain going straight up from here: how long is all you set.

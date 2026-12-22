@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/look_data.svg")
 class_name CleanCutLook
 extends Resource
 ## How a sword kill cuts the body in two (Fx.cut_apart; KillLook.cut). Each enemy has its

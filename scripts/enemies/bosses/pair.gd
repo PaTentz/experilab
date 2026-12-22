@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/arena.svg")
 class_name Pair
 extends Node
 ## Two fighters that are one boss (docs/bosses.md, "Two that are one boss"): a node called "Pair" in a FightArena takes its first two fighters. They keep you

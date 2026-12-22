@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name StiltLegs
 extends Node3D
 ## Two very long legs with a body (its core) hung between them, for any fighter on stilts: put it

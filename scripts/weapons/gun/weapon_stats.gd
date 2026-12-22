@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/weapon_data.svg")
 class_name WeaponStats
 extends Resource
 ## All the numbers of a gun: how it shoots, aims, kicks and reloads. One file per gun

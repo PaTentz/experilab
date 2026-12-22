@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name FleshRig
 extends Node3D
 ## Moves a sculpted body (tools/bodies/) with no bones and no walking animation: legs that reach for the

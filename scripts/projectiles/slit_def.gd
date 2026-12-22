@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/shot_data.svg")
 class_name SlitDef
 extends HitPayload
 ## What a flying cut (ShotDef.slit) cuts open in the floor and the wall when it misses you (docs/boss_kit.md, "Shots, floor blades and burning lines"): a burning line where it

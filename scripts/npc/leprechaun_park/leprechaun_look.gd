@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/person.svg")
 class_name LeprechaunLook
 extends Node3D
 ## One leprechaun's body, put together from random parts: its name picks them, so the same

@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/player_part.svg")
 class_name CameraRig
 extends Camera3D
 ## First-person camera juice: follows the player's *interpolated* position every

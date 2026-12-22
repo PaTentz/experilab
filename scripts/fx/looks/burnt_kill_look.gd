@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/look_data.svg")
 class_name BurntKillLook
 extends Resource
 ## How an enemy killed by an explosion burns away whole, like paper (Fx.burn_away;

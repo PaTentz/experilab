@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name UndertakerRig
 extends Node3D
 ## The Undertaker's body: a lump of broken floor with hands sticking out of it, and, when it comes up, a

@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/person.svg")
 class_name ArcadeGrandma
 extends Node3D
 ## The Grandma who is the THREE LEMONS machine (scenes/arcade/lemons_cabinet.tscn): what moves on her.

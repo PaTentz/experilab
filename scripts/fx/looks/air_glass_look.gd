@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/look_data.svg")
 class_name AirGlassLook
 extends Resource
 ## How the air cracks like glass where you parry (Fx.crack_air; resources/fx/parry/parry_glass.tres). A

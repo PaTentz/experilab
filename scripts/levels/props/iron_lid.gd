@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/decor.svg")
 class_name IronLid
 extends Node3D
 ## The iron jump pad's plates (scenes/level_kit/looks/iron_pad.tscn): something is under them. It beats on them when

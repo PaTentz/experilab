@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/look_data.svg")
 class_name FloorBreakLook
 extends Resource
 ## How the floor breaks where something heavy lands (Fx.break_floor): cracks that shoot out, glow and cool down, and

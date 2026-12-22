@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/enemy.svg")
 class_name Target
 extends StaticBody3D
 ## Cartoon target dummy: watches the player, squashes when hit, pops into

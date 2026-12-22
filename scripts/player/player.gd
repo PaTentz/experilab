@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/player.svg")
 class_name Player
 extends CharacterBody3D
 ## You: running, jumping, steering in the air, getting hit, dying and coming back.

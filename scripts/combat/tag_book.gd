@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/hit_data.svg")
 class_name TagBook
 extends Resource
 ## The one list of known tags (resources/tags.tres): every word that says what a hit or a weapon IS, with what it means.

@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/weapon_data.svg")
 class_name MeleeStats
 extends Resource
 ## A swung weapon's numbers (the hammer, the whip, the chainsaw; not the sword: BladeStats, not your fist: Fist):

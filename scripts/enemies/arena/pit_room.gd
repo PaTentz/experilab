@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/piece.svg")
 class_name PitRoom
 extends Node3D
 ## Where the floor of a boss's hall came down (docs/bosses.md, "The hole under the hall"): cut out in one piece (LooseFloor), it fell down a shaft with you and the boss on

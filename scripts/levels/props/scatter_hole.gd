@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/decor.svg")
 class_name ScatterHole
 extends Node3D
 ## Keeps part of a Scatter clear (put it under the Scatter): a circle (radius) or, with radius

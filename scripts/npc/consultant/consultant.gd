@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/person.svg")
 class_name Consultant
 extends StaticBody3D
 ## The Real Estate Consultant: VERTIGO's first NPC. Stands in his sales booth, thinks he's

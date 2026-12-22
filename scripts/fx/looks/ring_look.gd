@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/look_data.svg")
 class_name RingLook
 extends Resource
 ## How a ring along the ground looks (Fx.shockwave): a slam's, a double jump's, a parry's, a

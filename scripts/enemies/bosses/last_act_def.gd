@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/enemy_data.svg")
 class_name LastActDef
 extends Resource
 ## How a fighter ends a phase (PhaseDef.last_act) in a hall with a floor that can come loose (LooseFloor): it goes limp, cuts all the way

@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/move_data.svg")
 class_name MoveDef
 extends Resource
 ## One move of a fighter (docs/boss_kit.md, "Moves"): WHEN it may be picked and how often, WHAT its

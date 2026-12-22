@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/look_data.svg")
 class_name ExplosionLook
 extends Resource
 ## How one kind of explosion looks (Fx.explosion): its fire, ring, smoke, sparks, and how it throws what

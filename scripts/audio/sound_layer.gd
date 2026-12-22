@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/sound_data.svg")
 class_name SoundLayer
 extends Resource
 ## One layer of a synthesized sound (SoundDef.layers): a tone or noise that slides from one

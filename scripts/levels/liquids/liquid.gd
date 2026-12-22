@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/liquid.svg")
 class_name Liquid
 extends Node3D
 ## A body of liquid in a level (docs/liquids.md): water you swim in, lava that burns you...

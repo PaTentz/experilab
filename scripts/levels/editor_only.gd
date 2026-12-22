@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/decor.svg")
 class_name EditorOnly
 extends Node3D
 ## A level part's look in the editor only: a rough stand-in shape, so you can see and place the

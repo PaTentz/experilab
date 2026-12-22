@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name InnerBurst
 extends Node
 ## What a fighter holds while it winds an attack up can burst inside it: put this under the fighter. Hurt it

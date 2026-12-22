@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/weapon_data.svg")
 class_name WeaponAction
 extends Resource
 ## One thing a weapon does (docs/weapons.md "Actions"): which button, how the

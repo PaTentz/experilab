@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/person.svg")
 class_name SpeechBubble
 extends Label3D
 ## The line over an NPC's head: up long enough to read, and only seen up close (it shows

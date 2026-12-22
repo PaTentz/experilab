@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/decor.svg")
 class_name CitySpotlight
 extends Node3D
 ## A spotlight in the city: a lamp, its beam, and (if it throws light) what it lights up. It swings round

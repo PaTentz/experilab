@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/machine.svg")
 class_name ArcadeCabinet
 extends Node3D
 ## An arcade machine: a cabinet whose screen runs a whole game (THREE LEMONS, which bets your coins; A

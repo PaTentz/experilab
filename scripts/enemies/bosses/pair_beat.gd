@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/move_data.svg")
 class_name PairBeat
 extends Resource
 ## One blow of a string two fighters share (PairString): who does it, with what, and how long after the blow before it.

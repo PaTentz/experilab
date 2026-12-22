@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/person.svg")
 class_name ParkGrounds
 extends Node3D
 ## The leprechaun park as a place: scenes/levels/vertigo/park.tscn, placed in VERTIGO (open it in the

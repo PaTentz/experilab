@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name HideRig
 extends Node3D
 ## The Hide's body: an empty skin. It flies flat like a ray, rears up with its raw inside to you, folds

@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/piece.svg")
 class_name Whole
 extends Node3D
 ## Melts the pieces under it into one surface, like something carved or grown (docs/level_pieces.md, "Whole").

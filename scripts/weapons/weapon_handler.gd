@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/weapon.svg")
 class_name WeaponHandler
 extends Node3D
 ## Who works one family of weapons (docs/weapons.md). A WeaponDef's `kind` says which handler

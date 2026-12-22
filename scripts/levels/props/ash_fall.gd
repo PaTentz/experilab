@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/decor.svg")
 class_name AshFall
 extends LevelZone
 ## Ash coming down out of the sky, all round you while you're in this box. Never indoors: it stops at the box's

@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/hit_data.svg")
 class_name ConditionBook
 extends Resource
 ## Every condition and reaction in the game (res://resources/conditions/book.tres). The Lab, the

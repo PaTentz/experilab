@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name HatchedInside
 extends Node
 ## Its own egg sack sent back into it hatches in there: what comes out eats it from inside while it lies open. Put this

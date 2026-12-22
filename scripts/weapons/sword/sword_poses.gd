@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/weapon_data.svg")
 class_name SwordPoses
 extends Resource
 ## Where the sword sits and how it moves (resources/weapons/sword/sword_poses.tres): every hold, the

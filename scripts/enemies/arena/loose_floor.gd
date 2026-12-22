@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/piece.svg")
 class_name LooseFloor
 extends Node3D
 ## A round hall's floor that can be cut out in one piece and go down with you on it (LastAct): put it in an arena at the middle of the floor, its

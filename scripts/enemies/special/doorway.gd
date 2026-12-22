@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name Doorway
 extends Node
 ## What a fighter that is a door does (docs/boss_kit.md): put it under the fighter, named "Doorway", with a DoorMover and

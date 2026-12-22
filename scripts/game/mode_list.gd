@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/place_data.svg")
 class_name ModeList
 extends Resource
 ## The list of everything you can play: resources/modes/mode_list.tres. Scripts ask Modes, which reads this file.

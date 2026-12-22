@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/look_data.svg")
 class_name HudLook
 extends Resource
 ## The look of everything drawn over the game and of the menus' accents, in one file

@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/arena.svg")
 class_name WallCuts
 extends Node3D
 ## The round wall of a boss's hall keeps the cuts its flying cuts leave in it, from try to try (docs/bosses.md, "The way in and its hall"): it's black behind a

@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name Tether
 extends Node3D
 ## A cord from one fighter to another of its side (docs/boss_kit.md, "What an enemy is made of"): a child named "Tether",

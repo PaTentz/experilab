@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/piece.svg")
 class_name Piece
 extends Node3D
 ## A piece of level you place and size in the editor (docs/level_pieces.md): a box, a ramp,

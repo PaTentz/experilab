@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name LegSkirt
 extends MeshInstance3D
 ## Many legs in one mesh that walk with whatever they carry (shaders with many_legs.gdshaderinc: eels, a hatchling's

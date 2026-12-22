@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/enemy_data.svg")
 class_name WayInDef
 extends Resource
 ## How a boss comes into its hall, instead of the 3-2-1 (WayIn plays it, docs/bosses.md, "The way in and its hall"): it cuts a hole in the wall, the piece bursts in, it

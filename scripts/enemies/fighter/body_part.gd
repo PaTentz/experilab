@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name BodyPart
 extends Area3D
 ## A part of a fighter's body your hits can land on (docs/boss_kit.md, "Hurting it"): a head, a weak

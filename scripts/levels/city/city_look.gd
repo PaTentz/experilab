@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/decor.svg")
 class_name CityLook
 extends Node3D
 ## A piece of VERTIGO that looks like the city (docs/design/vertigo_look.md): the CityCovers under it give the

@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/player.svg")
 class_name PlayerStart
 extends Marker3D
 ## Where you appear in a level (and come back when no checkpoint is yours), facing the way the

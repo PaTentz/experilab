@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name EnemySceneCheck
 extends Node
 ## The "Check" in every enemy's scene: in Godot it wears a yellow triangle as long as something about that enemy is wrong; hold the mouse over

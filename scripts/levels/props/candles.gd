@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/decor.svg")
 class_name Candles
 extends MultiMeshInstance3D
 ## A crowd of burning candles standing on something flat: how many, and over how big a patch. Each stands a

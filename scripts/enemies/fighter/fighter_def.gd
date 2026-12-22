@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/enemy_data.svg")
 class_name FighterDef
 extends Resource
 ## What a fighter IS (docs/boss_kit.md, "What an enemy is made of"): one .tres per enemy or boss, the fighter's scene

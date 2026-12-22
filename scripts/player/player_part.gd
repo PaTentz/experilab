@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/player_part.svg")
 class_name PlayerPart
 extends Node
 ## One part of the player with one job: healing, what you carry, how your moves feel... Each is a node in

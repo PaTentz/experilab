@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name Gaze
 extends Node3D
 ## A fighter's eyes as a light (docs/boss_kit.md): put scenes/enemies/special/gaze.tscn under it, named "Gaze". While it hasn't

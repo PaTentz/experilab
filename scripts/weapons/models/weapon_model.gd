@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/weapon.svg")
 class_name WeaponModel
 extends Node3D
 ## A weapon's model: one scene per weapon (scenes/weapons/models/), linked from its WeaponDef

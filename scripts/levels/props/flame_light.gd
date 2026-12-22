@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/decor.svg")
 class_name FlameLight
 extends OmniLight3D
 ## A light that burns: it flickers and leans about like a fire's (torches, fire bowls). Turn it on and off like

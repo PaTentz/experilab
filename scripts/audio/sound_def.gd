@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/sound_data.svg")
 class_name SoundDef
 extends Resource
 ## A sound a fighter makes (a move's wind-up, its swing, its entrance), as data: one of the

@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/enemy_part.svg")
 class_name ChoirRig
 extends Node3D
 ## The Choir's body: a glass bell that swims like a jellyfish, squeezing its rim together. To sing it tips its

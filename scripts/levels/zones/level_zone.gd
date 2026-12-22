@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/zone.svg")
 class_name LevelZone
 extends Node3D
 ## A box in a level that notices you walking in and out (docs/zones.md): the base of event

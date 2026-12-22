@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/weapon_data.svg")
 class_name RipBook
 extends Resource
 ## Rip it out's data (docs/rip_it_out.md): which hits tear health out of enemies and how much,

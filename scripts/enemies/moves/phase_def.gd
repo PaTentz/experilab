@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/enemy_data.svg")
 class_name PhaseDef
 extends Resource
 ## A phase of a fighter after its first (docs/boss_kit.md, "Phases"): the FighterDef lists them in

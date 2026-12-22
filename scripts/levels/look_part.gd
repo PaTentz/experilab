@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/decor.svg")
 class_name LookPart
 extends Node3D
 ## A piece of a look scene (a mesh, a light, an emitter, a label or a holder) that fits the

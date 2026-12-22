@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/pickup.svg")
 class_name AmmoPickup
 extends Node3D
 ## An ammo pickup (Ammo): kills drop one, or place it in a level (it comes back after

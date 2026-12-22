@@ -1,4 +1,3 @@
-@icon("res://assets/editor_icons/shot_data.svg")
 class_name ShotBody
 extends Resource
 ## What a shot looks like when it has no look scene of its own (ShotDef.body): one mesh shared by

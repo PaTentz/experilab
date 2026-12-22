@@ -1,5 +1,4 @@
 @tool
-@icon("res://assets/editor_icons/weapon_data.svg")
 class_name WeaponEffect
 extends Resource
 ## Something extra a weapon's hits do, and when (docs/weapons.md): "x1.5 damage while sliding",
