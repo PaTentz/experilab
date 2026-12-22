@@ -19,7 +19,6 @@ script = ExtResource("1")
 title = "Test Dummy"
 tier = 3
 max_health = 200.0
-dies_to = null
 subtitle = "The Fight Kit's test fighter"
 about = "A plain fighter for trying the kit: its moves, its phase, its arena."
 hurt = "Anywhere. Hits above its shoulders are head hits. Break its posture for a finisher."
