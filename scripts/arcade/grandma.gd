@@ -3,7 +3,7 @@ extends Node3D
 ## The Grandma who is the THREE LEMONS machine (scenes/arcade/lemons_cabinet.tscn): what moves on her.
 ## Nobody there: she stares down at the reels, and now and then she yanks her own lever arm and her jaw
 ## drops and clacks shut. You come close: her head slowly turns to you and stays on you.
-## Further off than `awake` metres, or while you play a machine, she does nothing and costs nothing.
+## Further off than `AWAKE` metres, or while you play a machine, she does nothing and costs nothing.
 
 @export var grandma_moves := true                             ## Grandma moves: her head, jaw and lever arm. Off: she's a statue
 @export_range(1.0, 9.0, 0.1) var grandma_notices := 4.5       ## she looks at you from this many metres away. More: she has her eye on you from the door; less: only once you stand in front of her
