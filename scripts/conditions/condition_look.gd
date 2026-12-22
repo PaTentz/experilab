@@ -112,7 +112,7 @@ func _fit_pop_ups() -> void:
 		m.set_shader_parameter("opacity", Fx.meter_opacity)
 		m.set_shader_parameter("size_px", 22.0 * s)
 		# Right of the small health bar, one after another.
-		m.set_shader_parameter("offset_px", Vector2(FightUi.bar_half + (15.0 + 25.0 * float(i)) * s, -2.0))
+		m.set_shader_parameter("offset_px", Vector2(SmallBars.half_width + (15.0 + 25.0 * float(i)) * s, -2.0))
 		if over != Vector3.INF:
 			r.global_position = over
 		i += 1

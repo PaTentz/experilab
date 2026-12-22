@@ -142,8 +142,7 @@ func _showing() -> bool:
 func _look_round() -> void:
 	var cam: Camera3D = player.camera
 	var me := player.global_position + Vector3.UP * 0.9
-	var ui := get_tree().get_first_node_in_group("fight_ui") as FightUi
-	var boss: Fighter = ui.focus() if ui != null and boss_mark else null   # (the one with the big health bar)
+	var boss := Fighters.boss_in_focus(player, get_tree().get_first_node_in_group("fight_arenas") as FightArena) if boss_mark else null
 	var bosses: Array[Fighter] = []
 	if boss != null:
 		bosses.append(boss)

@@ -1,8 +1,7 @@
+class_name Countdown
 extends Control
-## Run overlay: the 3-2-1 before a fight. A Fight Kit fight's bar, death and win screens are
-## the fight UI's (scripts/ui/fight_ui.gd). Pure _draw, reads the Run node every frame.
-## (The old bosses' top bar, clock and end screen with its summary are in
-## legacy/scripts/ui/run_ui.gd.)
+## The 3-2-1 before a run (none when its boss comes in with a scene of his own). A boss's bar and the screens a fight ends with are
+## FightUi's.
 
 ## How solid the 3-2-1 before a fight is: 1 = solid, 0 = gone.
 @export_range(0.0, 1.0, 0.05) var countdown_opacity := 1.0
@@ -15,7 +14,7 @@ var lab_tab := "HUD & screen"
 const OUTLINE := Color(0, 0, 0, 0.85)
 
 var _run: Run
-
+var _was_on := false
 
 func _ready() -> void:
 	add_to_group(LabKnobs.GROUP)
@@ -24,29 +23,27 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _run == null or not is_instance_valid(_run):
-		_run = get_tree().get_first_node_in_group("run") as Run
-	if _run == null:
-		return
-	queue_redraw()
+	_run = get_tree().get_first_node_in_group("run") as Run
+	var on := _counting()
+	if on or _was_on:   # (once more as it ends, to wipe it)
+		queue_redraw()
+	_was_on = on
+
+
+func _counting() -> bool:
+	return _run != null and _run.state == Run.State.WARMUP and _run.way_in == null
 
 
 func _draw() -> void:
-	if _run == null or _run.state != Run.State.WARMUP or _run.way_in != null:   # (its boss comes in instead of a 3-2-1)
+	if not _counting():
 		return
-	var font := get_theme_default_font()
-	var cx := size.x * 0.5
-	var n := int(ceil(_run.warmup_left))
-	var t := "%d" % n if n > 0 else "GO!"
-	var s := 120.0 + 40.0 * fmod(_run.warmup_left, 1.0)
-	_text_c(font, Vector2(cx, size.y * 0.42), t, int(s), UiStyle.GOLD)
-	_text_c(font, Vector2(cx, size.y * 0.42 - 130), "get ready", 22, Color(1, 1, 1, 0.85))
+	var at := Vector2(size.x * 0.5, size.y * 0.42)
+	var n := ceili(_run.warmup_left)
+	_say(at, "%d" % n if n > 0 else "GO!", int(120.0 + 40.0 * fmod(_run.warmup_left, 1.0)), UiStyle.GOLD)
+	_say(at - Vector2(0.0, 130.0), "get ready", 22, Color(1, 1, 1, 0.85))
 
 
-func _text_c(font: Font, at: Vector2, t: String, sz: int, col: Color) -> void:
-	sz = maxi(int(sz * countdown_size), 4)
+func _say(at: Vector2, text: String, px: int, col: Color) -> void:
+	px = maxi(int(px * countdown_size), 4)
 	col.a *= countdown_opacity
-	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
-	var p := at - Vector2(w * 0.5, 0)
-	draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, maxi(4, sz / 5), Color(OUTLINE, OUTLINE.a * col.a))
-	draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
+	UiStyle.centred_text(self, at, text, px, col, maxi(4, px / 5), Color(OUTLINE, OUTLINE.a * col.a))

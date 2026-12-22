@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_85g3d"]
 [ext_resource type="Script" uid="uid://d3f3l7foct7a4" path="res://scripts/game/run.gd" id="8_run"]
 [ext_resource type="Script" uid="uid://d0f2hhxg2y7bs" path="res://scripts/ui/countdown.gd" id="9_runui"]
-[ext_resource type="Script" uid="uid://b5pr77kdxvp1w" path="res://scripts/ui/fight_ui.gd" id="kit_fightui"]
+[ext_resource type="PackedScene" uid="uid://b1dd3j4vrd0x0" path="res://scenes/ui/fight_ui.tscn" id="kit_fightui"]
 [ext_resource type="Script" uid="uid://dfeb48p5uctwl" path="res://scripts/ui/style_meter_hud.gd" id="style_ui"]
 
 [node name="Main" type="Node3D" unique_id=972078609]
@@ -35,6 +35,7 @@ grow_vertical = 2
 player = NodePath("../../Player")
 
 [node name="Countdown" type="Control" parent="UI" unique_id=2002037502]
+editor_description = "The 3-2-1 before a run. Drawn only in the game; its size and opacity: Lab, HUD & screen, Countdown."
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -44,17 +45,10 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("9_runui")
 
-[node name="FightUI" type="Control" parent="UI" unique_id=2109632408]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("kit_fightui")
+[node name="FightUI" parent="UI" unique_id=2109632408 instance=ExtResource("kit_fightui")]
 
 [node name="StyleMeter" type="Control" parent="UI" unique_id=1232440082]
+editor_description = "The style rank at the right, with the moves that raised it. Drawn only in the game; its settings: Lab, Style meter UI."
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

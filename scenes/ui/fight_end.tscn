@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dhwd076cu4ob0" path="res://scripts/ui/fight_end.gd" id="1_fc6nx"]
 
 [node name="FightEnd" type="Control" unique_id=1412371116]
+editor_description = "The screen after a fight, filled in by scripts/ui/fight_end.gd: all its lines are here with an example each. Dying shows DeathLine, Title, Progress, KilledBy, StyleRow and Hint; winning shows Title, Sub, BestTime, StyleRow and Hint."
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -36,6 +37,7 @@ theme_override_colors/font_color = Color(0.95, 0.35, 0.35, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 22
+text = "its death line"
 horizontal_alignment = 1
 
 [node name="Title" type="Label" parent="Box" unique_id=989441398]
@@ -45,6 +47,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 34
+text = "TRY 12"
 horizontal_alignment = 1
 
 [node name="Sub" type="Label" parent="Box" unique_id=118734832]
@@ -54,6 +57,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 17
+text = "12 tries  ·  1:32.40"
 horizontal_alignment = 1
 
 [node name="BestTime" type="Label" parent="Box" unique_id=2038551190]
@@ -63,6 +67,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.6)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
+text = "best time 1:20.10"
 horizontal_alignment = 1
 
 [node name="Progress" type="VBoxContainer" parent="Box" unique_id=1855055996]
@@ -79,6 +84,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.6)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 13
+text = "THE BLADE"
 
 [node name="Bar" type="Control" parent="Box/Progress" unique_id=1516392098]
 custom_minimum_size = Vector2(440, 10)
@@ -136,6 +142,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
+text = "62%  ·  phase 2"
 
 [node name="Gap" type="Control" parent="Box/Progress/Row" unique_id=1810052792]
 layout_mode = 2
@@ -148,6 +155,7 @@ theme_override_colors/font_color = Color(1, 0.8, 0.3, 0.9)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
+text = "best 71%  ·  phase 2"
 horizontal_alignment = 2
 
 [node name="Times" type="Label" parent="Box/Progress" unique_id=772901845]
@@ -157,6 +165,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.6)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 13
+text = "this try 1:32.40  ·  all tries 24:10"
 horizontal_alignment = 1
 
 [node name="KilledBy" type="Label" parent="Box" unique_id=1717478573]
@@ -166,6 +175,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 15
+text = "Killed by: lunge"
 horizontal_alignment = 1
 
 [node name="StyleRow" type="HBoxContainer" parent="Box" unique_id=336361521]
@@ -181,6 +191,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 16
+text = "S rank  ·  1240 style  ·  8.2 s at S"
 horizontal_alignment = 1
 
 [node name="StyleBest" type="Label" parent="Box/StyleRow" unique_id=536345293]
@@ -190,6 +201,7 @@ theme_override_colors/font_color = Color(1, 0.8, 0.3, 0.9)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
+text = "best SS"
 horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="Box" unique_id=1179429476]
@@ -199,4 +211,5 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.6)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
+text = "space / click  try again   ·   e  leave"
 horizontal_alignment = 1

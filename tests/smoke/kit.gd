@@ -1033,10 +1033,7 @@ func _boss_mark_checks(player) -> void:
 func _kit_ui_checks(player) -> void:
 	var cmds = root.get_node("Lab").console.fights
 	var CB = _combat()
-	var ui = null
-	for n in get_nodes_in_group("fight_ui"):
-		if n.get_script() == load("res://scripts/ui/fight_ui.gd"):
-			ui = n
+	var ui = get_first_node_in_group("fight_ui")
 	var settings = root.get_node("Settings")
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
@@ -1051,17 +1048,18 @@ func _kit_ui_checks(player) -> void:
 	f.target = player
 	# The boss bar and its chip.
 	f.situation = &"idle"   # (it may have seen you already from its spawn)
-	var before = ui.focus()
+	var focus := func(): return load("res://scripts/enemies/fighter/fighters.gd").boss_in_focus(player, a)
+	var before = focus.call()
 	f.notice()
 	await _frames(3)
-	var after = ui.focus()
+	var after = focus.call()
 	CB.strike(f, &"hit", 30.0, f.global_position + Vector3.UP * 0.9)
 	await _frames(3)
-	var b: Dictionary = ui._bars[f.get_instance_id()]
-	var light_left: bool = float(b["chip"]) > float(b["frac"]) + 0.05
+	var b = ui.bar_of(f)
+	var light_left: bool = b.chip > b.left + 0.05
 	# The bar is its scene (boss_bar.tscn), filled in: its name, the red part as far as its health.
 	var bar_scene: bool = ui.bar.visible and ui.bar.get_node("%Title").text == f.title.to_upper() \
-		and is_equal_approx(ui.bar.get_node("%Fill").anchor_right, float(b["frac"])) and ui.bar.size.x > 100.0
+		and is_equal_approx(ui.bar.get_node("%Fill").anchor_right, b.left) and ui.bar.size.x > 100.0
 	# At the bottom as it comes; Boss Bar At Top puts it at the top, whole on the screen with its name, and each place has its own distance.
 	var lab = root.get_node("Lab")
 	var at := {}
@@ -1078,10 +1076,10 @@ func _kit_ui_checks(player) -> void:
 		and at.values().all(func(v: Array) -> bool: return v[1] >= 0.0 and v[2] and v[3])
 		and needs == {"bar_bottom": {bar_at_top = [false]}, "bar_top": {bar_at_top = [true]}}, at)
 	await create_timer(ui.chip_delay + 1.0).timeout
-	b = ui._bars[f.get_instance_id()]
-	var drained: bool = is_equal_approx(float(b["chip"]), float(b["frac"]))
+	b = ui.bar_of(f)
+	var drained: bool = is_equal_approx(b.chip, b.left)
 	_check("kit ui: the boss bar is the arena's boss once it fights; the part you took stays light, then drains",
-		before == null and after == f and light_left and drained and bar_scene, [before, after, light_left, drained, bar_scene, b])
+		before == null and after == f and light_left and drained and bar_scene, [before, after, light_left, drained, bar_scene, b.chip, b.left])
 	f.cancel_move()
 	await _kit_until_idle(f)
 	# The finisher glow.
@@ -1197,12 +1195,12 @@ func _kit_ui_checks(player) -> void:
 	var kept: Array = [n_of.call(r1, "cleared", "1") - n_of.call(r0, "cleared", "1"), n_of.call(r1, "died", "2") - n_of.call(r0, "died", "2"),
 		n_of.call(r1, "died", "1") - n_of.call(r0, "died", "1"), n_of.call(r1, "killed_by", "lunge") - n_of.call(r0, "killed_by", "lunge"),
 		snappedf(float(r1.get("total_time", 0.0)) - float(r0.get("total_time", 0.0)), 0.1), a.splits.get("1", -1.0), a.phase_reached]
-	var rows: Array = ui.phase_rows(a, f, r1)
+	var rows: Array = ui.end_screen.phase_rows(a, f, r1)
 	var row_ok: bool = rows.size() == 2 and rows[0]["hi"] == 1.0 and rows[0]["time"] == "0:10.00" and rows[0]["counts"] == "cleared %d" % n_of.call(r1, "cleared", "1") \
 		and rows[1]["lo"] == 0.0 and rows[1]["hi"] == rows[0]["lo"] and rows[1]["time"] == "" and rows[1]["died"] == "  ·  died %d" % n_of.call(r1, "died", "2")
-	var tl: String = ui.times_line(a, r1)
-	var words_ok: bool = tl.begins_with("this try 0:14.00") and tl.contains("all tries ") and ui.ordinal(2) == "2nd" and ui.ordinal(3) == "3rd" and ui.ordinal(11) == "11th" \
-		and ui.ordinal(21) == "21st" and ui.ordinal(112) == "112th" and ui.long_time(3800.0) == "1:03:20" and ui.long_time(725.0) == "12:05"
+	var tl: String = ui.end_screen.times_line(a, r1)
+	var words_ok: bool = tl.begins_with("this try 0:14.00") and tl.contains("all tries ") and ui.end_screen.ordinal(2) == "2nd" and ui.end_screen.ordinal(3) == "3rd" and ui.end_screen.ordinal(11) == "11th" \
+		and ui.end_screen.ordinal(21) == "21st" and ui.end_screen.ordinal(112) == "112th" and ui.end_screen.long_time(3800.0) == "1:03:20" and ui.end_screen.long_time(725.0) == "12:05"
 	_check("kit ui: the record keeps each phase you got past (and its time), the phase you died in, what killed you, the time; the death screen shows them under each phase of its bar and in a time line",
 		kept == [1, 0, 1, 1, 14.0, 10.0, 1] and row_ok and words_ok, [kept, rows, tl])
 	var lunges: int = n_of.call(r1, "killed_by", "lunge")
@@ -1211,7 +1209,7 @@ func _kit_ui_checks(player) -> void:
 	await _frames(1)
 	var es = ui.end_screen
 	var end_scene: bool = es.visible and es.get_node("%Title").text == "TRY %d" % (tries0 + 1) \
-		and es.get_node("%KilledBy").text == "Killed by: lunge" + ((" (%s time)" % ui.ordinal(lunges)) if lunges >= 2 else "") and es.get_node("%PhaseCounts").visible \
+		and es.get_node("%KilledBy").text == "Killed by: lunge" + ((" (%s time)" % ui.end_screen.ordinal(lunges)) if lunges >= 2 else "") and es.get_node("%PhaseCounts").visible \
 		and es.get_node("%Hint").text.contains("try again") and es.get_node("%Progress").visible and not ui.bar.visible
 	var fresh = a.retry()
 	await _frames(10)
