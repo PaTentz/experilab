@@ -1,6 +1,6 @@
 class_name Reflexes
 extends Node
-## A fighter's reflexes (docs/boss_kit.md, 4): a child named "Reflexes". It watches what you
+## A fighter's reflexes (docs/boss_kit.md, "Answering you"): a child named "Reflexes". It watches what you
 ## do (the threat reader) and answers with a move (its ReflexDefs), between its own moves.
 ## Each threat has to be seen for the reflex's read time (its reaction time), its chance
 ## has to roll (once per time it sees it), and it can only react so often (the budget), so

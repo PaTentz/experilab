@@ -1,6 +1,6 @@
 class_name ArenaPiece
 extends AnimatableBody3D
-## A part of a fight arena that breaks or changes (docs/boss_kit.md, 4): cover your hits (or
+## A part of a fight arena that breaks or changes (docs/boss_kit.md, "Arenas"): cover your hits (or
 ## its fighter's) wear down, a pillar, a floor that falls. Its looks and shapes are its
 ## children. Use them sparingly: an arena is mostly still, so the few things that change
 ## are read as big moments.

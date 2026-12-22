@@ -1,6 +1,6 @@
 class_name Healing
 extends PlayerPart
-## How you get health back (docs/boss_kit.md, step 7: healing switches). Every way in goes
+## How you get health back (docs/player.md). Every way in goes
 ## through give(), so the rules here hold for all of them (regen, the heal flask, parries...). The switches mix.
 
 ## Health came back: how much, and why ("regen", "flask", "parry", "late_parry", "finisher", "rally", "hit").

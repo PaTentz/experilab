@@ -1,7 +1,7 @@
 @tool
 class_name ArenaSpot
 extends Marker3D
-## A place in a fight arena that means something (docs/boss_kit.md, 4): where you start,
+## A place in a fight arena that means something (docs/boss_kit.md, "Arenas"): where you start,
 ## where its fighters come in, a perch it can leap to, a hook point, cover, where things drop,
 ## where healing orbs can appear. Moves ask for spots ("leap to the nearest perch":
 ## MoveDef.spot); the arena lists them.

@@ -1,6 +1,6 @@
 class_name Foresight
 extends RefCounted
-## Where somebody will be in a moment (docs/boss_kit.md, "Your speed"): the enemies' one answer to it. It keeps
+## Where somebody will be in a moment (docs/boss_kit.md, "Answering you"): the enemies' one answer to it. It keeps
 ## the last seconds of the way each one went, worked out once a tick however many ask:
 ##   soon     along the curve they're on, climbing and falling as they do now
 ##   later    if they keep running the same lap, where they were that far into it last time

@@ -1,6 +1,6 @@
 class_name EdgeLight
 extends MeshInstance3D
-## The light that fills the edge of what's about to hit you while a blow you can parry winds up (AttackColors.edge_light, docs/boss_kit.md 5h):
+## The light that fills the edge of what's about to hit you while a blow you can parry winds up (AttackColors.edge_light, docs/boss_kit.md, "What the colour of an attack means"):
 ## a thin line along it that creeps out from its root and grows brighter, and is full as it glints (ParryGlint: then you parry). The fighter
 ## says how far along it is (Fighter._edge_tick); this draws it where its hit shape is now, every frame. It shows through everything, as the glint.
 

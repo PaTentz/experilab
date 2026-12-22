@@ -1,7 +1,7 @@
 @tool
 class_name SlitDef
 extends HitPayload
-## What a flying cut (ShotDef.slit) cuts open in the floor and the wall when it misses you (docs/boss_kit.md, 5l): a burning line where it
+## What a flying cut (ShotDef.slit) cuts open in the floor and the wall when it misses you (docs/boss_kit.md, "Shots, floor blades and burning lines"): a burning line where it
 ## went. A moment later blades come up through all of it at once, and a dark scar stays. It burns in the colour of what you can only dodge
 ## (AttackColors) and fills up until they come, as the floor does before a floor stab. If the cut gets you, or you open its fighter, the line
 ## goes out and nothing comes. What it does when it gets you is the shared HitPayload.

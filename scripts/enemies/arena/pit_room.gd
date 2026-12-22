@@ -1,6 +1,6 @@
 class_name PitRoom
 extends Node3D
-## Where the floor of a boss's hall came down (docs/boss_kit.md, 5q): cut out in one piece (LooseFloor), it fell down a shaft with you and the boss on
+## Where the floor of a boss's hall came down (docs/bosses.md, "The hole under the hall"): cut out in one piece (LooseFloor), it fell down a shaft with you and the boss on
 ## it, and now it lies at the bottom, from wall to wall. Nothing falls any more: it all stands still. Put it at the middle of one of an arena's
 ## places: it makes the floor, the shaft over it (PitShaft), the cuts in its wall and the bodies sunk into it (SunkBody). No bodies hang there:
 ## it's a hole, only blackness above. FightArena gives it the scars of the floor that fell, Shed drinks its light.

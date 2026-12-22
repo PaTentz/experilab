@@ -1,6 +1,6 @@
 class_name FighterDef
 extends Resource
-## What a fighter IS (docs/boss_kit.md, 4): one .tres per enemy or boss, the fighter's scene
+## What a fighter IS (docs/boss_kit.md, "What an enemy is made of"): one .tres per enemy or boss, the fighter's scene
 ## points at it. The scene is the body (how it looks, its hit shapes, its moves' animations);
 ## this is the numbers and the move list. Any tier: a normal enemy, a stronger one, a
 ## mini-boss, a boss - all the same kit.

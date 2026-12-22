@@ -31,9 +31,8 @@ static var _grid := {}   # Vector2i cell -> [fighter, where it stood this tick] 
 static var _grid_tick := -1
 static var _music_on := false   # (a fighter's music is playing: Music.fight)
 
-## Lab > Enemies > All enemies > enemy_attackers: how many tickets the enemies around one player share: a normal enemy's attack
-## takes its FighterDef.attack_cost (1), so 3 = three of them attacking at once, the rest wait
-## their turn. More = a crowd that swarms you; less = one at a time, readable.
+## Lab > Enemies > All enemies > enemy_attackers: how many tickets the enemies around one player share: an attack takes its
+## FighterDef.attack_cost (most 2, some 1 or 3, a boss 0), so 3 = one or two of them attacking at once, the rest wait their turn. More = a crowd that swarms you; less = one at a time, readable.
 static var attack_tickets := 3
 ## The fight you're in lets more attack at once than that (Encounter.at_once, FightArena.at_once; two
 ## fights on together: the most of the two). 0 = it doesn't say. Set by fight_on() and fight_over().

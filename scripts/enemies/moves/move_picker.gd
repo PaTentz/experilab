@@ -1,6 +1,6 @@
 class_name MovePicker
 extends RefCounted
-## Which move next (docs/boss_kit.md, 4): of the moves allowed right now (range, angle,
+## Which move next (docs/boss_kit.md, "Moves"): of the moves allowed right now (range, angle,
 ## situation, phase, cooldown, not taken away by a broken part), one at random by weight.
 ## Never "always the best one": the best one would always win and the rest would never show.
 

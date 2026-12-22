@@ -2115,7 +2115,7 @@ func _way_in_seen(run, player) -> Dictionary:
 	out["fights"] = f.visible and f.brain_on and f.is_physics_processing()
 	return out
 
-# ---------------------------------------------------------------- phase 2, the fall (docs/boss_kit.md, 5q)
+# ---------------------------------------------------------------- phase 2, the fall (docs/bosses.md, "The hole under the hall")
 
 ## The same boss, to the last move and number, on one whole round floor that touches the walls. It has landed: nothing in there falls.
 func _fall_checks() -> void:
@@ -2512,7 +2512,7 @@ func _last_streak(shed) -> Array:
 	return out + [caught.n]
 
 
-## Phase 3 (ShedDef, docs/boss_kit.md 5s): at a third of its health, in phase 2's room, it stands, its hide falls off in strips, the light runs
+## Phase 3 (ShedDef, docs/bosses.md, "The dark phase"): at a third of its health, in phase 2's room, it stands, its hide falls off in strips, the light runs
 ## out of the cuts in the wall into its blade and it's dark; what was under the hide hangs dead off the blade, which does exactly what it did.
 ## Its flying cuts that miss you leave scars of light in the wall.
 func _dark_checks() -> void:

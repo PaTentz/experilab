@@ -1,6 +1,6 @@
 class_name Tether
 extends Node3D
-## A cord from one fighter to another of its side (docs/boss_kit.md, 5d): a child named "Tether",
+## A cord from one fighter to another of its side (docs/boss_kit.md, "What an enemy is made of"): a child named "Tether",
 ## put where the cord leaves its body. The fighter with it flies over the others, tied to one of
 ## them at a time, and the cord always pulls:
 ##   its leap misses you   -> a moment later the cord drags it out of your reach

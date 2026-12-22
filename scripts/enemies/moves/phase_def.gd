@@ -1,6 +1,6 @@
 class_name PhaseDef
 extends Resource
-## A phase of a fighter after its first (docs/boss_kit.md, 4): the FighterDef lists them in
+## A phase of a fighter after its first (docs/boss_kit.md, "Phases"): the FighterDef lists them in
 ## order. When its health falls to `at_health`, the rules change: moves come and go, it gets
 ## faster, it opens with a move, the arena changes (events), it starts answering how you fight.
 

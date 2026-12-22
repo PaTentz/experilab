@@ -1,6 +1,6 @@
 class_name ReflexDef
 extends Resource
-## One reflex of a fighter (docs/boss_kit.md, 4): when it sees you do something (a threat
+## One reflex of a fighter (docs/boss_kit.md, "Answering you"): when it sees you do something (a threat
 ## from the threat reader), it answers with a move - a sidestep when you aim, a backstep when
 ## you close in, a punish when you heal. Like a person: it needs a moment to read it, it
 ## doesn't always react, and it can't react to everything (the Reflexes node's budget).

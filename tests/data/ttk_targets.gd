@@ -1,6 +1,6 @@
 class_name TtkTargets
 extends Resource
-## The weapon test's targets (docs/boss_kit.md, step 7): how long each weapon may take to kill
+## The weapon test's targets: how long each weapon may take to kill
 ## a reference enemy, firing for real (fire rate, reloads, charge, the bolt; body hits, you
 ## standing still). The smoke test fires every weapon and fails when one falls outside its
 ## range, or when a weapon has no range yet: a new or changed weapon that would make bosses

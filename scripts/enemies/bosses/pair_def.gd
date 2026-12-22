@@ -1,6 +1,6 @@
 class_name PairDef
 extends Resource
-## Two fighters that are one boss (Pair plays it, docs/boss_kit.md 5t): where they stand, the strings they share, and what your parry
+## Two fighters that are one boss (Pair plays it, docs/bosses.md, "Two that are one boss"): where they stand, the strings they share, and what your parry
 ## does when they stand in line. "The first" is the one whose health bar is on top, "the second" the one under it.
 
 ## The name of the two of them together (the end screen, the PLAY list).

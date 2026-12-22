@@ -1,6 +1,6 @@
 class_name WallCuts
 extends Node3D
-## The round wall of a boss's hall keeps the cuts its flying cuts leave in it, from try to try (docs/boss_kit.md, 5p): it's black behind a
+## The round wall of a boss's hall keeps the cuts its flying cuts leave in it, from try to try (docs/bosses.md, "The way in and its hall"): it's black behind a
 ## closed wall until it's cut open, and each cut lets in a little pale, still light. The more it has tried to kill you, the more you see.
 ## Put it at the middle of the hall's floor; the OmniLight3Ds under it are the hall's light: the nearest cuts make them brighter.
 ## They never hurt, and they're no colour an attack has. They're kept with the arena's tries (FightRecords).

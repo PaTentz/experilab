@@ -1,6 +1,6 @@
 class_name WalkMover
 extends Mover
-## A fighter that walks (docs/boss_kit.md, 4). It goes round walls and cover on the level's
+## A fighter that walks (docs/boss_kit.md, "Getting around"). It goes round walls and cover on the level's
 ## navmesh when there is one (NavPath), straight at the goal otherwise.
 
 @export var accel := 30.0   ## how fast it gets up to speed and stops, metres per second per second (less = heavier, slidier)

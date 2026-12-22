@@ -2,7 +2,7 @@ class_name LastActDef
 extends Resource
 ## How a fighter ends a phase (PhaseDef.last_act) in a hall with a floor that can come loose (LooseFloor): it goes limp, cuts all the way
 ## round the hall, comes down in the middle, the whole floor goes down with you both on it, and the fight goes on there (LastAct plays it,
-## docs/boss_kit.md 5o). Nothing hurts you meanwhile, and you can move all the time.
+## docs/bosses.md, "Breaking the floor"). Nothing hurts you meanwhile, and you can move all the time.
 
 ## Off = you're both down there at once.
 @export var on := true

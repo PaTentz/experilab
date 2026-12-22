@@ -1,6 +1,6 @@
 class_name BurrowMover
 extends WalkMover
-## A fighter that goes under the floor (docs/boss_kit.md, 4) and only comes out to attack. Down there
+## A fighter that goes under the floor (docs/boss_kit.md, "Getting around") and only comes out to attack. Down there
 ## nothing hits it or stops at it, but something that shakes the floor (a slam, an explosion) pulls it
 ## out. On another floor than you, it comes up through yours after a while.
 

@@ -1,6 +1,6 @@
 class_name HitInfo
 extends RefCounted
-## One hit, in the shared language between your side and the fight kit (docs/boss_kit.md, 3).
+## One hit, in the shared language between your side and the fight kit (docs/boss_kit.md, "Hits").
 ## The same object travels both ways: an enemy's move hitting you (Player.receive_hit), and
 ## your weapons hitting an enemy built on the kit (Combat.strike hands it to receive_hit).
 ## What is hit answers what a hit IS (its tags and flags), never the name of what dealt it, so a new

@@ -1,7 +1,7 @@
 @tool
 class_name HitDef
 extends HitPayload
-## One hit of a fighter's move (docs/boss_kit.md, 4): which of its hit shapes deals it, and
+## One hit of a fighter's move (docs/boss_kit.md, "Hits"): which of its hit shapes deals it, and
 ## what it does when it lands (the shared HitPayload: damage, tags, flags, conditions, push,
 ## lift, pull). The move's animation switches the shape on and off (strike_on / strike_off);
 ## while it's on, the shape hits you at most once.

@@ -1,6 +1,6 @@
 class_name MoveDef
 extends Resource
-## One move of a fighter (docs/boss_kit.md, 4): WHEN it may be picked and how often, WHAT its
+## One move of a fighter (docs/boss_kit.md, "Moves"): WHEN it may be picked and how often, WHAT its
 ## hits are. HOW it plays (the timing: the wind-up, the hit, the recovery) is the animation
 ## with the same name in the fighter's Moves AnimationPlayer: its method track calls tell(),
 ## strike_on("Shape"), strike_off("Shape"), step(speed), stop(), chain() and recover() on

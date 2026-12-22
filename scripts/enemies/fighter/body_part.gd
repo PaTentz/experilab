@@ -1,7 +1,7 @@
 @tool
 class_name BodyPart
 extends Area3D
-## A part of a fighter's body your hits can land on (docs/boss_kit.md, 4): a head, a weak
+## A part of a fighter's body your hits can land on (docs/boss_kit.md, "Hurting it"): a head, a weak
 ## spot, an armoured plate, a limb that breaks. Put one under the fighter (on the bone or
 ## node it belongs to, so it follows the animation), give it a CollisionShape3D child that
 ## covers that part of the body. Where one of your hits lands decides the part; no part
