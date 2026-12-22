@@ -44,8 +44,6 @@ uniform float metal : hint_range(0.0, 1.0) = 0.0;
 
 instance uniform float rides = 0.0;   // 1: it's on something that moves, so the look is laid on it and not on the world
 
-instance uniform float slid = 0.0;    // it slid this far up, metres (a wall that rushes past: RisingWall). Only its look: it stands still
-
 instance uniform vec2 dark_up = vec2(0.0);   // it goes black from this height to this one, metres over its own middle (0, 0: it doesn't)
 
 varying vec3 at;
@@ -60,7 +58,6 @@ void vertex() {
 		at = VERTEX;
 		way = NORMAL;
 	}
-	at.y -= slid;
 }
 
 void fragment() {

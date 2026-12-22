@@ -41,7 +41,7 @@ static func fire(gun: Gun, origin: Vector3, dir: Vector3, s: GunShot) -> void:
 				continue
 			end = hit["position"]
 			if not what.has_method("take_hit") or (what is Node and not Combat.can_hurt(what as Node)):   # (the countdown: it glances off)
-				_mark_wall(gun, what, end, hit["normal"])
+				_mark_wall(gun, end, hit["normal"])
 				hit_world = true
 				done = true
 				break
@@ -87,11 +87,10 @@ static func _hit(gun: Gun, s: GunShot, what: Object, at: Vector3, dist: float) -
 		gun.player.hit_confirmed.emit(result)   # (every hit of yours, whatever landed it: the HUD marker, healing, your state, the hook)
 
 
-static func _mark_wall(gun: Gun, what: Object, at: Vector3, normal: Vector3) -> void:
+static func _mark_wall(gun: Gun, at: Vector3, normal: Vector3) -> void:
 	var look := gun.def().streak_now()
 	Fx.impact(at, Color(1.0, 1.0, 0.85, look.hit_opacity), look.wall_size)
-	if not what is RisingWall:   # (it would stand still on a wall that rushes past)
-		Fx.bullet_hole(at, normal)
+	Fx.bullet_hole(at, normal)
 
 
 ## Where a bullet goes, as points to cast between: straight from `origin` along `dir`, then (bullet drop)
