@@ -131,7 +131,8 @@ func _records_anew() -> bool:
 ## For pictures: the user's own tuning (lab/active.json, or a preset's path), loaded the way the
 ## Lab loads it (moved values carried). Read only: a --lab-defaults run never writes it back.
 ## Returns how many values it holds. Call it first: it replaces every Lab value, so a picture's own
-## extras (ring always on...) go after it. Tests themselves stay at the defaults.
+## extras (ring always on...) go after it. Tests themselves stay at the defaults. No suite uses it: a picture script
+## (extends SceneTree) does, with load("res://tests/helpers/suite.gd").new(self)._their_values().
 func _their_values(path := "") -> int:
 	var lab = root.get_node("Lab")
 	assert(not lab._use_files, "pictures run with --lab-defaults, so nothing is saved over")
