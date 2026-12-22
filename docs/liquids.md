@@ -70,7 +70,7 @@ paths go straight across lava (it gets its own navmesh with lava's floor walkabl
 own navigation layer, made only when such an enemy shows up in a level with lava), so it can
 chase you over lava or wait in the middle. Water on the list: it doesn't float or slow down,
 it walks along the bottom (its paths still go round deep water: it couldn't climb out). A
-copy of lava made in code (Level.lava with other numbers) still counts as lava. Empty list:
+copy of a kind made in code, with other numbers, still counts as that kind. Empty list:
 everything affects it like everyone else.
 
 ## Lab > World: liquids

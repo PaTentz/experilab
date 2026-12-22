@@ -20,8 +20,9 @@
 4. **One thing sets off another** with an event word: an Event Zone or a won Encounter sends it, every mover,
    hazard, updraft and gate with the same word reacts (docs/hazards.md).
 5. **Make it playable:** copy a file in `resources/modes` (weapon_range.tres), give it an id of its own, a key and
-   your scene, and add it to the list (scripts/game/modes.gd says where). Then it's in the Lab's PLAY list, and
-   `mode` and its key in the console starts it.
+   your scene, and add it to the list in `resources/modes/mode_list.tres`. The id: the next free one, never one of its `retired_ids`.
+   Then it's in the Lab's PLAY list, and `mode` and its key in the console starts it. Before that, F6 on your scene in the
+   Godot editor already starts the game in it.
 6. **Lead to it:** a door in a hub (boss_door.tscn) for a fight, or a Way Through for a place.
 
 Good to know:
