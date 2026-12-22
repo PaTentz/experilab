@@ -624,6 +624,7 @@ func _basics_guns(player, _hud) -> void:
 		player.dash.dodge_like_parry == false and felt[true] == [[snappedf(ff.parry_freeze, 0.01), snappedf(ff.parry_flash, 0.01), 0.0, false], 0.0, true]
 		and felt[false] == [[0.0, 0.0, 0.0, true], 0.0, true]
 		and ["perfect_dodge_slowmo", "perfect_dodge_time", "perfect_dodge_kick"].all(func(s: String) -> bool: return needs[s]["dodge_like_parry"] == [false]), felt)
+	_check("perfect dodge: the word \"dodge\" under the crosshair is off, with its switch in the Lab", _hud.dodge_word == false and lab.path_of("HUD", "dodge_word") != "", lab.path_of("HUD", "dodge_word"))
 	_lab_reset()
 	player.respawn()
 	await _frames(5)

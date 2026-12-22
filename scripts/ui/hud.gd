@@ -67,7 +67,7 @@ extends Control
 @export var interact_prompt := true        ## shows a prompt like "e  enter molto" when something you can use is in reach
 @export_range(0.0, 1.0, 0.05) var prompt_fade_in := 0.0    ## how long that prompt takes to appear, in seconds. 0 = at once
 @export_range(0.0, 1.0, 0.05) var prompt_fade_out := 0.0   ## how long that prompt takes to go away, in seconds. 0 = at once
-@export_range(0.0, 1.0, 0.05) var prompt_opacity := 1.0   ## how solid that prompt and the word "dodge" are: 1 = solid, 0 = gone
+@export_range(0.0, 1.0, 0.05) var prompt_opacity := 1.0   ## how solid that prompt is (and the word "dodge", when it's on): 1 = solid, 0 = gone
 @export_range(0.3, 4.0, 0.05) var prompt_size := 1.0      ## how big they are (1 = normal)
 
 @export_group("Flashes over the screen")
@@ -81,6 +81,7 @@ extends Control
 @export_range(0.0, 1.0, 0.01) var dodge_fade_in := 0.0      ## how long the perfect dodge's frame and word take to appear, in seconds. 0 = at once
 @export_range(0.05, 3.0, 0.05) var dodge_time := 0.5        ## how long they take to fade out, in seconds
 @export_range(0.0, 1.0, 0.05) var dodge_frame := 0.45      ## how solid the cyan frame round the screen on a perfect dodge is. 0 = none
+@export var dodge_word := false   ## shows the word "dodge" under the crosshair on a perfect dodge
 @export_range(0.0, 1.0, 0.05) var condition_edge := 1.0    ## how strong the colour at the screen's edges is while you burn, freeze and so on. 0 = none
 
 @export_group("Corner counters")
@@ -542,7 +543,7 @@ func _draw() -> void:
 	if _hurt > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(hurt_flash_color, hurt_flash * _hurt * hurt_flash_color.a * _risen("hurt", hurt_flash_fade_in)))
 
-	# Perfect dodge: a cyan frame round the screen and the word under the crosshair
+	# Perfect dodge: a cyan frame round the screen and, switched on, the word under the crosshair
 	if _dodge > 0.0:
 		var t := 28.0 * _dodge
 		var col := Color(UiStyle.MOVE, dodge_frame * _dodge * _risen("dodge", dodge_fade_in))
@@ -550,8 +551,9 @@ func _draw() -> void:
 		draw_rect(Rect2(0.0, size.y - t, size.x, t), col)
 		draw_rect(Rect2(0.0, t, t, size.y - t * 2.0), col)
 		draw_rect(Rect2(size.x - t, t, t, size.y - t * 2.0), col)
-		var wa := _dodge * prompt_opacity * _risen("dodge", dodge_fade_in)
-		draw_word("dodge", c + Vector2(0.0, 60.0 - _dodge * 10.0), Color(0.4, 1.0, 1.0, wa), outline)
+		if dodge_word:
+			var wa := _dodge * prompt_opacity * _risen("dodge", dodge_fade_in)
+			draw_word("dodge", c + Vector2(0.0, 60.0 - _dodge * 10.0), Color(0.4, 1.0, 1.0, wa), outline)
 
 	# Scope (a scoped gun fully aimed): dark all round a round window, the lens darkening at
 	# its edge, a duplex reticle (thick outside, thin near the middle), a red dot, and faint

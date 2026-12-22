@@ -170,7 +170,7 @@ const SPLITS := {
 		"Panel": ["panel_opacity", "dash_box_width", "dash_box_height", "dash_box_gap"],
 		"Red flash": ["hurt_flash", "hurt_flash_color", "hurt_flash_fade_in", "hurt_flash_time"],
 		"Parry ring": ["parry_ring", "parry_ring_fade_in", "parry_ring_time"],
-		"Perfect dodge": ["dodge_fade_in", "dodge_time", "dodge_frame"],
+		"Perfect dodge": ["dodge_word", "dodge_fade_in", "dodge_time", "dodge_frame"],
 		"Status edge": ["condition_edge"],
 	},
 	"Player": {

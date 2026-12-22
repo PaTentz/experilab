@@ -893,6 +893,7 @@ const NAMES := {
 		"parry_ring_time": "Parry Ring Fade Out",
 		"dodge_time": "Dodge Fade Out",
 		"dodge_frame": "Dodge Frame Opacity",
+		"dodge_word": "Dodge Word",
 		"condition_edge": "Condition Edge Strength",
 		"low_health_at": "Low Health Threshold",
 		"low_health_strength": "Low Health Darkness",
