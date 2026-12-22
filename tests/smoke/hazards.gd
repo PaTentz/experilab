@@ -202,6 +202,18 @@ func _hazard_checks() -> void:
 		and is_equal_approx(player.max_health - player.health, 35.0) and absf(rock._ground - at.y) < 0.3 and absf(rock._shadow.global_position.y - at.y) < 0.3,
 		[warned, rock.state, player.max_health - player.health, rock._ground - at.y])
 
+	# One that's back soon (Rearm 1 s, sooner than a fallen rock is gone) is whole again, and stays so.
+	rock.rearm = 1.0
+	_put(player, at + Vector3(0, 0.1, 24))
+	await _until(func() -> bool: return rock.state == 0, 200)
+	rock.set_off(0.0)
+	await _until(func() -> bool: return rock.state == 3, 200)
+	await _until(func() -> bool: return rock.state == 0, 200)
+	var shrunk: bool = rock._rock.scale.x < 0.9
+	await _frames(100)
+	_check("hazards: a rock that's back soon after its fall hangs there whole", rock.gone_off == 2 and rock.state == 0 and shrunk \
+		and rock._rock.scale.is_equal_approx(Vector3.ONE) and rock._rock.position == Vector3.ZERO, [rock.gone_off, rock.state, rock._rock.scale])
+
 	# An event zone: walk in, its event sets off what listens (a rock 6 m away: it falls, you're
 	# not under it).
 	var zone = lvl.get_node("RockZone")
@@ -237,6 +249,14 @@ func _hazard_checks() -> void:
 	_check("hazards: a barrel takes your shots; it blinks, blows up (hurts less at range, throws you) and sets off the one next to it",
 		shootable and blinked and barrel.gone_off == 1 and barrel2.gone_off == 1 and lost > 15.0 and lost < 45.0 and thrown > 3.0 and barrel.state == 3,
 		[shootable, blinked, barrel.gone_off, barrel2.gone_off, lost, thrown])
+
+	# Back again (Rearm), it stands there at its own size, not as big as its last blink left it.
+	_put(player, at + Vector3(0, 0.1, 24))
+	barrel.rearm = 1.0
+	var swollen: float = barrel._look.scale.x
+	await _until(func() -> bool: return barrel.state == 0, 200)
+	_check("hazards: a barrel that comes back is its own size", barrel.state == 0 and barrel._look.visible and swollen != 1.0 \
+		and barrel._look.scale == Vector3.ONE, [barrel.state, swollen, barrel._look.scale])
 
 	# A mine goes off when you step near it.
 	var mine = lvl.get_node("Mine")

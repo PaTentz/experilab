@@ -149,6 +149,7 @@ var _light: OmniLight3D
 var _shadow: MeshInstance3D
 var _rock: Node3D          ## Drop: what falls
 var _rock_v := 0.0
+var _rock_tween: Tween     ## the fallen one shrinking away, or the new one growing
 var _ground := 0.0         ## Drop: where it lands (height, world)
 var _body: StaticBody3D    ## Shot, or solid looks: what your hits find
 var _rise := 0.0           ## spikes: 0 down .. 1 up
@@ -627,18 +628,23 @@ func _fall(delta: float) -> void:
 		_shake_near(at, 0.35)
 		Sfx.play("blast", at, 0.35, 1.8)
 		_enter(State.SPENT)
-		var tw := _rock.create_tween()
-		tw.tween_interval(1.2)
-		tw.tween_property(_rock, "scale", Vector3.ONE * 0.01, 0.4)
+		_rock_tween = _rock.create_tween()
+		_rock_tween.tween_interval(1.2)
+		_rock_tween.tween_property(_rock, "scale", Vector3.ONE * 0.01, 0.4)
 
 
 ## A spent hazard is back: the rock hangs where it started again, the barrel stands again.
 func _rearm() -> void:
 	_enter(State.OFF)
+	if harm == Harm.BLAST and _look != null:
+		_look.scale = Vector3.ONE   # (its last blink left it a little bigger or smaller)
 	if _rock != null:
+		if _rock_tween != null:   # (back before the fallen one was gone: it would shrink the new one)
+			_rock_tween.kill()
 		_rock.position = Vector3.ZERO
 		_rock.scale = Vector3.ONE * 0.01
-		_rock.create_tween().tween_property(_rock, "scale", Vector3.ONE, 0.3)
+		_rock_tween = _rock.create_tween()
+		_rock_tween.tween_property(_rock, "scale", Vector3.ONE, 0.3)
 
 
 # ---------------------------------------------------------------- blast
@@ -780,7 +786,6 @@ func _build_look() -> void:
 		_make_body(lk)
 
 
-
 ## Your hits need something to land on: a body the shape of its look (a barrel is solid,
 ## you can stand on it; a shootable saw only stops shots).
 func _make_body(lk: HazardLook) -> void:
@@ -841,7 +846,6 @@ func _show_zone() -> void:
 				AttackZones.sphere(global_position, radius)
 			else:
 				AttackZones.box(global_position + (Vector3.UP * size.y * 0.5 if sh == HazardLook.Shape.ON_FLOOR else Vector3.ZERO), size)
-
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
