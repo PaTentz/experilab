@@ -18,6 +18,9 @@ const WORLD_THEME := preload("res://assets/music/world_theme.wav")
 @export_range(0.05, 5.0, 0.05) var fade_out := 1.0        ## seconds it takes to die away when you die or leave. more: a long tail; less: it cuts out
 @export_range(0.0, 1.0, 0.05) var hushed_volume := 0.2   ## how loud the music stays while you play an arcade machine (its own sounds take over). 0: silent; 1: no dip
 
+var lab_section := "Music"   ## its section in the Lab (F1)
+var lab_tab := "Sound"       ## the Lab tab that section sits in
+
 var track: AudioStream = WORLD_THEME   ## what plays (a place may set its own; it starts at the next arrival)
 
 var level := 0.0          ## the fade right now (0 silent .. 1 full)
@@ -33,6 +36,10 @@ var _calm: AudioStream     ## the place's track while a fight's own one plays (f
 var _zone_base: AudioStream   ## the place's own track while a music zone's plays (zone())
 var zone_level := 1.0          ## a music zone's loudness right now (1 normal .. 0 silent)
 var _zone_want := 1.0
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)
 
 
 func _ready() -> void:
@@ -123,9 +130,9 @@ func zone(s: AudioStream, loud := 1.0) -> void:
 			_zone_base = _calm if _calm != null else track
 		_set_place_track(s)
 	elif _zone_base != null:
-		var back := _zone_base
+		var places_own := _zone_base
 		_zone_base = null
-		_set_place_track(back)
+		_set_place_track(places_own)
 
 
 func _set_place_track(s: AudioStream) -> void:
@@ -177,9 +184,13 @@ func _bind() -> void:
 	arrive()
 
 
-## Every track loops, whole: a WAV is set to loop from start to end here, so replacing the file
-## (and its import settings resetting) can never make the music stop after one play.
+## Every track loops, whole, whatever its import settings say: a .wav is set to loop from start to end here, an .ogg or
+## .mp3 on a copy of its own (its file may be a sound somewhere else that doesn't loop).
 static func _looped(s: AudioStream) -> AudioStream:
+	if s is AudioStreamOggVorbis or s is AudioStreamMP3:
+		var looping := s.duplicate() as AudioStream
+		looping.set(&"loop", true)
+		return looping
 	var w := s as AudioStreamWAV
 	if w != null and w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -187,12 +198,3 @@ static func _looped(s: AudioStream) -> AudioStream:
 		w.loop_end = int(w.get_length() * w.mix_rate)
 	return s
 
-
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
-# ---------------------------------------------------------------- in the Lab (LabKnobs)
-
-var lab_section := "Music"   ## its section in the Lab (F1)
-var lab_tab := "Sound"   ## the Lab tab that section sits in

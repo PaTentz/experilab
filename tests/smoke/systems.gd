@@ -311,6 +311,11 @@ func _music_checks() -> void:
 		and mu.track.loop_mode == AudioStreamWAV.LOOP_FORWARD and mu.track.loop_begin == 0 and mu.track.get_length() > 120.0
 		and absf(mu.track.loop_end - mu.track.get_length() * mu.track.mix_rate) < 2.0
 		and root.get_node("Lab")._sections.has("Music"), [mu._bound, mu.track.loop_mode, mu.track.get_length()])
+	var others := {}   # (any other track someone sets on a boss or a music zone)
+	for kind: AudioStream in [AudioStreamOggVorbis.new(), AudioStreamMP3.new()]:
+		others[kind.get_class()] = [mu._looped(kind).loop, kind.loop]
+	_check("music: an .ogg and an .mp3 loop too, on a copy (the file itself stays as it is)",
+		others == {"AudioStreamOggVorbis": [true, false], "AudioStreamMP3": [true, false]}, others)
 	# Appearing: silent first (an old track fades out), then the track from the top, fading in.
 	mu.level = 0.8
 	mu.want = 1.0
@@ -402,6 +407,11 @@ func _sound_lab_checks() -> void:
 	_check("sounds: each its own file in the bank (unique names, layers or a file, each builds, each has its Lab rows); a file wins over the layers",
 		bank_bad.is_empty() and sfx.bank.size() == bank_files.size() and bank_files.size() >= 100 and sfx._stream_of(with_file) == with_file.file,
 		[bank_bad.slice(0, 4), sfx.bank.size(), bank_files.size()])
+	# All of them are made ahead, on other threads: there before anything plays them, the same as made on the spot.
+	await _until(func() -> bool: return sfx._to_make.is_empty() and sfx._bank_making.is_empty(), 600)
+	var not_ready: Array = sfx.bank.keys().filter(func(id: String) -> bool: return not sfx._streams.has(id))
+	_check("sounds: the whole bank is made while the game starts, the same as made on the spot",
+		not_ready.is_empty() and sfx._streams["beep"].data == sfx._build(sfx.bank["beep"].recipe()).data and sfx._streams["beep"].data.size() > 100, not_ready.slice(0, 4))
 	# The hand cannon and the AR have their own shots, with a boom or thump and a tail that rings on.
 	var secs := func(id: String) -> float: return float((sfx._stream_of(sfx.bank[id]) as AudioStreamWAV).data.size() / 2) / float(sfx.RATE)
 	var pistol_def = load("res://resources/weapons/pistol_def.tres")
