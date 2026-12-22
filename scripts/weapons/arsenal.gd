@@ -1,5 +1,5 @@
 class_name Arsenal
-extends Node
+extends PlayerPart
 ## The holder of your weapons (weapons_plan 14f F, docs/weapons.md "The holder"): one
 ## WeaponInstance per weapon, which one is in your hands, switching (putting one away, raising
 ## the next), what you carry. It works no weapon itself: each weapon's handler (the Gun, the
@@ -28,7 +28,6 @@ signal blocked(d: WeaponDef, action: StringName, perfect: bool)     ## it stoppe
 ## other change of place. "" as the game starts: the roster's Start Weapon.
 static var left_with := &""
 
-var player: Player
 var weapon := 0          ## the slot in your hands (Weapons.def(weapon) is the weapon)
 var last_weapon := 0     ## the one before (the controller's Triangle / Y goes back to it)
 var swapping := false    ## a switch is under way
@@ -39,7 +38,7 @@ var _brought := -1       ## the slot you came in with, until your hands change: 
 var _none := false       ## no weapon exists (every one is off): your hands are empty however you carry
 
 
-func _ready() -> void:
+func setup() -> void:
 	for i in Weapons.count():
 		var d := Weapons.def(i)
 		# Your own copy of its numbers (weapons_plan 14f F): the Lab edits it, later upgrades and mods
@@ -55,6 +54,10 @@ func _ready() -> void:
 	swap_to = weapon
 	for h: WeaponHandler in _handlers():   # (your hands take up the first weapon: the Gun leaves its scene's numbers for your copy)
 		h.hands_changed(weapon, weapon)
+	for d: WeaponDef in Weapons.LIST:   # (what your weapons' shots leave on the floor: read ahead, ShotDef.warm)
+		for a: WeaponAction in d.actions:
+			if a != null and a.shot != null:
+				a.shot.warm()
 
 
 ## Leaving this place (the player goes with it): the next one starts with what's in your hands now.
@@ -220,11 +223,8 @@ func _handlers() -> Array[WeaponHandler]:
 	return player.handlers if player != null else ([] as Array[WeaponHandler])
 
 
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
-var lab_section := "Switching"   ## its section in the Lab (F1)
-var lab_tab := "Weapons"   ## the Lab tab that section sits in
+func _init() -> void:
+	lab_section = "Switching"
+	lab_tab = "Weapons"

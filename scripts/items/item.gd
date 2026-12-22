@@ -9,7 +9,7 @@ extends Node
 ##   the HUD pips, the D-pad and keys, its own Lab section, the run summary and recordings,
 ##   and online: friends see you using it, and its effects show on their screens
 ## A new item = one script that extends Item (what it is in _init, what it does in _start /
-## _finish) + one line in Items.KINDS. Items puts it on the player.
+## _finish), its node under Items in player.tscn, and its line in Items.KINDS (what friends see online).
 
 signal used       ## a use was accepted (a charge spent; slow items start here)
 signal finished   ## it took effect (instant items: right after used; slow ones: at the end)

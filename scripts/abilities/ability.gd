@@ -1,12 +1,9 @@
 class_name Ability
 extends Node
-## One move of yours (scripts/abilities/): the dash, the slam... Abilities (on the player)
-## runs every one inside the player's physics step, in a fixed order; each hook below is one
-## point of that step, so a new move plugs in without the player naming it.
-## The hook and the fist are moves too (they act after your step: after_step).
-## A new move = a script extending this (set id, title, lab_section in _init, its knobs as
-## @exports, the hooks it needs) and a line at the END of Abilities.KINDS. Its knobs get
-## their own Lab section; friends see it through net_event -> show_remote.
+## One move of yours: the dash, the slam... Each is a node under Abilities in player.tscn. Abilities runs them all inside the
+## player's physics step, in the nodes' order; every function below is one point of that step, and a move answers only the ones
+## it needs. The hook and the fist are moves too (they act after your step: after_step).
+## The order, and how to add a move: abilities.gd, at the top.
 
 ## (Online) Something friends should see: their game calls this kind's show_remote with it.
 signal net_event(kind: String, args: Array)
@@ -21,7 +18,12 @@ var lab_section := ""     ## its section in the Lab
 var lab_tab := "Movement"   ## the Lab tab that section sits in
 var lab_fight := true      ## (Lab) changing its knobs changes the fight
 var phase := Phase.LATE
-var player: Player
+var player: Player   ## (Abilities sets it, before setup)
+
+
+## Its start: the player, its parts and the other moves can be asked and listened to from here on (in _ready they can't yet).
+func setup() -> void:
+	pass
 
 
 ## Doing it right now.
@@ -84,7 +86,7 @@ func air(_delta: float, _hvel: Vector3, _wish: Vector3) -> Variant:
 	return null
 
 
-## A jump press it answers with its own jump (after the ground jump; KINDS order decides
+## A jump press it answers with its own jump (after the ground jump; the nodes' order decides
 ## between moves: the wall kick, then the saved jump, then the double jump): set the upward
 ## speed, call player.jump_done(), and return your new flat velocity. null = not this one.
 func jump(_hvel: Vector3, _wish: Vector3) -> Variant:

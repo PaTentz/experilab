@@ -1,5 +1,5 @@
 class_name Interactor
-extends Node
+extends PlayerPart
 ## Use things with the interact key (E): doors now, anything later. Something usable joins
 ## the group "interactables" and has:
 ##   interact_point() -> Vector3   where it is (what you look at / stand near)
@@ -10,7 +10,6 @@ extends Node
 @export var reach := 3.0          ## you can use things (doors) within this many metres of your eyes
 @export var aim_dot := 0.5        ## how directly you must look at something to use it (1 = dead centre); right up close, any angle works
 
-var player: Player
 var current: Node3D = null
 
 
@@ -61,11 +60,8 @@ static func key_name(action: String) -> String:
 	return Keys.name_of(action, false, false).to_lower()   # (the one place key names are read: Keys)
 
 
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
-var lab_section := "Using things"   ## its section in the Lab (F1)
-var lab_tab := "Camera & controls"   ## the Lab tab that section sits in
+func _init() -> void:
+	lab_section = "Using things"
+	lab_tab = "Camera & controls"

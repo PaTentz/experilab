@@ -76,7 +76,7 @@ const ARM_HOLD := 0.08   ## it stays there
 const ARM_BACK := 0.16   ## and comes back
 
 
-func _ready() -> void:
+func setup() -> void:
 	punched.connect(func() -> void: net_event.emit("punch", []))
 	_bind_sounds()
 	punched.connect(func() -> void: player.did.emit(&"punched"))

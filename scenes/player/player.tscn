@@ -8,6 +8,34 @@
 [ext_resource type="Script" uid="uid://c551itit1yufq" path="res://scripts/weapons/sword/sword.gd" id="7_sword"]
 [ext_resource type="Script" uid="uid://brj7bvoeegt2v" path="res://scripts/weapons/swung/swinger.gd" id="8_swinger"]
 [ext_resource type="PackedScene" path="res://scenes/player/body/player_body.tscn" id="9_body"]
+[ext_resource type="Script" uid="uid://cfhq1lqvci2cd" path="res://scripts/lab/test_launcher.gd" id="p_testlauncher"]
+[ext_resource type="Script" uid="uid://b0x561gknoan4" path="res://scripts/player/interactor.gd" id="p_interactor"]
+[ext_resource type="Script" uid="uid://cipyqsgqpvf6g" path="res://scripts/weapons/arsenal.gd" id="p_arsenal"]
+[ext_resource type="Script" uid="uid://dir8ykutieg6n" path="res://scripts/weapons/landing_marker.gd" id="p_landingmarker"]
+[ext_resource type="Script" uid="uid://clmf8qxx1ffur" path="res://scripts/combat/threat_reader.gd" id="p_threatreader"]
+[ext_resource type="Script" uid="uid://cwtxuqe55wdwb" path="res://scripts/items/items.gd" id="p_items"]
+[ext_resource type="Script" uid="uid://bxonacxghqgm3" path="res://scripts/items/heal_flask.gd" id="p_healflask"]
+[ext_resource type="Script" uid="uid://bf4vadfk41dio" path="res://scripts/weapons/loadout.gd" id="p_loadout"]
+[ext_resource type="Script" uid="uid://31xo7xdftqb8" path="res://scripts/weapons/ammo.gd" id="p_ammo"]
+[ext_resource type="Script" uid="uid://bw4n5uh3q60gc" path="res://scripts/player/move_feel.gd" id="p_movefeel"]
+[ext_resource type="Script" uid="uid://dgbgbku21exed" path="res://scripts/player/fight_feel.gd" id="p_fightfeel"]
+[ext_resource type="Script" uid="uid://bwhv80n1gkgea" path="res://scripts/weapons/momentum.gd" id="p_momentum"]
+[ext_resource type="Script" uid="uid://dx8jf1dnjhnco" path="res://scripts/player/healing.gd" id="p_healing"]
+[ext_resource type="Script" uid="uid://dv6k35ryq5hb" path="res://scripts/style/style_meter.gd" id="p_stylemeter"]
+[ext_resource type="Script" uid="uid://c6lvuf66ack8a" path="res://scripts/rip/rip.gd" id="p_rip"]
+[ext_resource type="Script" uid="uid://dvy6aa5jdu3yp" path="res://scripts/conditions/conditions.gd" id="p_conditions"]
+[ext_resource type="Script" uid="uid://dlpbhqapad7wg" path="res://scripts/abilities/abilities.gd" id="p_abilities"]
+[ext_resource type="Script" uid="uid://qcbjbffqhmkw" path="res://scripts/abilities/slam.gd" id="p_slam"]
+[ext_resource type="Script" uid="uid://n837odcjdc4x" path="res://scripts/abilities/dash.gd" id="p_dash"]
+[ext_resource type="Script" uid="uid://7ls4rkvvudvj" path="res://scripts/abilities/mantle.gd" id="p_mantle"]
+[ext_resource type="Script" uid="uid://ckjtio1bhqpoc" path="res://scripts/abilities/slide.gd" id="p_slide"]
+[ext_resource type="Script" uid="uid://c5x0japjihwek" path="res://scripts/abilities/wallrun.gd" id="p_wallrun"]
+[ext_resource type="Script" uid="uid://ci86gkyjdm056" path="res://scripts/abilities/air_jump.gd" id="p_airjump"]
+[ext_resource type="Script" uid="uid://dlq53jbka1inw" path="res://scripts/abilities/double_jump.gd" id="p_doublejump"]
+[ext_resource type="Script" uid="uid://dkg2jsfo7yan2" path="res://scripts/abilities/swim.gd" id="p_swim"]
+[ext_resource type="Script" uid="uid://de3a653qa5nkc" path="res://scripts/abilities/fist.gd" id="p_fist"]
+[ext_resource type="Script" uid="uid://es1lxj6o8hnn" path="res://scripts/abilities/grapple/grapple.gd" id="p_grapple"]
+[ext_resource type="Script" uid="uid://dr4jd1pw351gh" path="res://scripts/player/player_state.gd" id="p_state"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_75vfm"]
 resource_local_to_scene = true
@@ -15,19 +43,29 @@ radius = 0.4
 height = 1.8
 
 [node name="Player" type="CharacterBody3D" unique_id=1167869221]
+editor_description = "You. This node runs, jumps, steers in the air, takes hits and dies; each other thing you can do is a node below, with its own file. Moves are under Abilities, their order matters.
+File: scripts/player/player.gd. The whole player on one page: docs/player.md
+In the Lab (F1): Movement > Running; Movement > Jumping; Movement > Steering and floating in the air; Movement > Your height; Health & style > Your health; Camera & controls > Mouse
+The rule for every node here: a number saved in the Lab wins over the one in the Inspector. A setting nobody touched in the Lab uses the Inspector's."
 collision_layer = 4
 floor_max_angle = 0.87266463
 floor_snap_length = 0.35
 script = ExtResource("1_gmlin")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2060785738]
+editor_description = "Your body for walls, floors and hits: a capsule. The Player makes it lower while you slide or crouch (its settings Stand Height and Slide Height), so its height here is only the start."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_75vfm")
 
 [node name="Head" type="Node3D" parent="." unique_id=532800809]
+editor_description = "Your eyes: it goes down when you slide, crouch or crawl, and up again. Looking up and down turns this node, looking left and right turns the whole Player."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 
 [node name="CameraRig" type="Camera3D" parent="Head" unique_id=969488627 node_paths=PackedStringArray("player", "head")]
+editor_description = "The camera: it follows your eyes and adds what you feel, like the wider view at speed, leaning, landing dips and shakes. What you hold hangs under it.
+File: scripts/player/camera_rig.gd
+In the Lab (F1): Camera & controls > Field of view; Camera & controls > Screen shake; Camera & controls > Leaning and landing dips
+A number saved in the Lab wins over the one here."
 top_level = true
 current = true
 fov = 95.0
@@ -37,20 +75,245 @@ player = NodePath("../..")
 head = NodePath("..")
 
 [node name="Gun" parent="Head/CameraRig" unique_id=635682634 node_paths=PackedStringArray("player") instance=ExtResource("3_p47bc")]
+editor_description = "Works every weapon that is a gun: firing, spread, recoil, reloading. Each gun has its own numbers in resources/weapons.
+File: scripts/weapons/gun/gun.gd (scene: scenes/weapons/gun.tscn)
+In the Lab (F1): Weapons > Pistol; Weapons > Assault rifle; Weapons > Shotgun; Weapons > Sniper; Weapons > Rail; Weapons > Fire bow
+A number saved in the Lab wins over the one here."
 player = NodePath("../../..")
 
 [node name="Sword" type="Node3D" parent="Head/CameraRig" unique_id=203701384 node_paths=PackedStringArray("player")]
+editor_description = "Works the sword: slashes, the guard, the special cuts.
+File: scripts/weapons/sword/sword.gd
+In the Lab (F1): Weapons > Sword
+A number saved in the Lab wins over the one here."
 script = ExtResource("7_sword")
 player = NodePath("../../..")
 
 [node name="Swinger" type="Node3D" parent="Head/CameraRig" unique_id=214986693 node_paths=PackedStringArray("player")]
+editor_description = "Works every swung weapon: the hammer, the whip.
+File: scripts/weapons/swung/swinger.gd
+In the Lab (F1): Weapons > Hammer; Weapons > Plasma whip
+A number saved in the Lab wins over the one here."
 script = ExtResource("8_swinger")
 player = NodePath("../../..")
 
 [node name="Body" parent="." instance=ExtResource("9_body")]
+editor_description = "What you see of yourself: your arms. Looks only, it follows your weapons and your fist.
+File: scripts/player/body/player_body.gd
+In the Lab (F1): Camera & controls > Your body
+A number saved in the Lab wins over the one here."
 
 [node name="SlideSparks" parent="." unique_id=1310707161 instance=ExtResource("5_sparks")]
+editor_description = "The sparks under you while you slide fast on the ground."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 
 [node name="LandDust" parent="." unique_id=705167572 instance=ExtResource("6_dust")]
+editor_description = "The dust when you land hard (a slam breaks the floor instead)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+
+[node name="TestLauncher" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+editor_description = "For testing: right mouse fires any projectile file as yours. Off unless you turn it on in the Lab. It stands here and not beside the Gun, because it is no weapon you hold.
+File: scripts/lab/test_launcher.gd
+In the Lab (F1): Testing > Fire any shot file
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_testlauncher")
+player = NodePath("..")
+
+[node name="Interactor" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "Using things with E: doors, people, machines. It finds the one you look at.
+File: scripts/player/interactor.gd
+In the Lab (F1): Camera & controls > Using things (E)
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_interactor")
+player = NodePath("..")
+
+[node name="Arsenal" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "Holds your weapons: which one is in your hands, and switching between them.
+File: scripts/weapons/arsenal.gd
+In the Lab (F1): Weapons > All weapons: switching and carrying
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_arsenal")
+player = NodePath("..")
+
+[node name="LandingMarker" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+editor_description = "The ring on the ground where an arrow or a bomb will land.
+File: scripts/weapons/landing_marker.gd
+In the Lab (F1): Weapons > Landing ring (bow and bombs)
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_landingmarker")
+player = NodePath("..")
+
+[node name="ThreatReader" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "Works out which of your attacks point at which enemy, for the enemies that try to dodge them.
+File: scripts/combat/threat_reader.gd
+In the Lab (F1): Enemies > Reading your attacks
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_threatreader")
+player = NodePath("..")
+
+[node name="Items" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "Your belts: what you throw (G) and what you use (X). Every item is a node below; a new one also gets its line in KINDS in the script.
+File: scripts/items/items.gd"
+script = ExtResource("p_items")
+player = NodePath("..")
+
+[node name="HealFlask" type="Node" parent="Items"]
+editor_description = "The heal flask you drink (only with Souls Rules on).
+File: scripts/items/heal_flask.gd
+In the Lab (F1): Health & style > Heal flask
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_healflask")
+
+[node name="Loadout" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "Which weapons you carry, and the keys, the mouse wheel and the ring that pick one.
+File: scripts/weapons/loadout.gd
+In the Lab (F1): Weapons > All weapons: switching and carrying
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_loadout")
+player = NodePath("..")
+
+[node name="Ammo" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "Ammo beyond the magazine, and how you get it back.
+File: scripts/weapons/ammo.gd
+In the Lab (F1): Weapons > All guns: ammo
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_ammo")
+player = NodePath("..")
+
+[node name="MoveFeel" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "How your moves feel: their shakes and view kicks, the view at high speed, the wind. It never changes how you move.
+File: scripts/player/move_feel.gd
+In the Lab (F1): Movement > Screen shake and view kick from moves; Sound > Wind
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_movefeel")
+player = NodePath("..")
+
+[node name="FightFeel" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "How fighting feels: the freeze, shake and flash when you hit, kill, parry or get hit. It never changes damage.
+File: scripts/player/fight_feel.gd
+In the Lab (F1): Hits & kills > When you hit; Hits & kills > When you kill; Hits & kills > When you parry; Hits & kills > When you get hit
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_fightfeel")
+player = NodePath("..")
+
+[node name="Momentum" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "More damage when you move fast: one rule for every weapon.
+File: scripts/weapons/momentum.gd
+In the Lab (F1): Weapons > All weapons: more damage when you move fast
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_momentum")
+player = NodePath("..")
+
+[node name="Healing" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "How you get health back: winning it back by hitting, parrying, finishing enemies. All healing goes through here.
+File: scripts/player/healing.gd
+In the Lab (F1): Health & style > Healing by fighting
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_healing")
+player = NodePath("..")
+
+[node name="StyleMeter" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "The style meter: names what you do in a fight, counts the points and gives the rank.
+File: scripts/style/style_meter.gd
+In the Lab (F1): Health & style > Style meter: points and ranks
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_stylemeter")
+player = NodePath("..")
+
+[node name="Rip" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "Rip it out: your close, violent moves tear health out of enemies and it flies to you.
+File: scripts/rip/rip.gd
+In the Lab (F1): Health & style > Rip it out (health from enemies)
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_rip")
+player = NodePath("..")
+
+[node name="Conditions" type="Node" parent="."]
+editor_description = "What is on you now: burning, wet, frozen, poisoned... Every enemy has the same kind of node. It has to stay right under the Player.
+File: scripts/conditions/conditions.gd
+In the Lab (F1): Status effects > All status effects"
+script = ExtResource("p_conditions")
+
+[node name="Abilities" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "Your moves. Their order is a rule of the game: where two moves answer the same key or moment, the upper one goes first (the wall kick before the double jump, the dash before the hook). How to add a move is at the top of the file.
+File: scripts/abilities/abilities.gd"
+script = ExtResource("p_abilities")
+player = NodePath("..")
+
+[node name="Slam" type="Node" parent="Abilities"]
+editor_description = "The ground slam: the slide key in the air drives you straight down and hits what is around you.
+File: scripts/abilities/slam.gd
+In the Lab (F1): Movement > Slam
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_slam")
+
+[node name="Dash" type="Node" parent="Abilities"]
+editor_description = "The dash, and the perfect dodge. It has to stand above Grapple: the hook asks what the dash did with your rope.
+File: scripts/abilities/dash.gd
+In the Lab (F1): Movement > Dash
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_dash")
+
+[node name="Mantle" type="Node" parent="Abilities"]
+editor_description = "Climbing up onto a ledge you can almost reach.
+File: scripts/abilities/mantle.gd
+In the Lab (F1): Movement > Climbing ledges
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_mantle")
+
+[node name="Slide" type="Node" parent="Abilities"]
+editor_description = "Slide and crouch, one key. It has to stand above Wallrun: it changes your height before a wall is looked for.
+File: scripts/abilities/slide.gd
+In the Lab (F1): Movement > Slide and crouch
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_slide")
+
+[node name="Wallrun" type="Node" parent="Abilities"]
+editor_description = "Running along walls and kicking off them. It has to stand above the two air jumps: next to a wall, jump is the wall kick.
+File: scripts/abilities/wallrun.gd
+In the Lab (F1): Movement > Wall-run
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_wallrun")
+
+[node name="AirJump" type="Node" parent="Abilities"]
+editor_description = "The saved jump: leave the ground without jumping and you still have that one jump in the air. It has to stand above DoubleJump.
+File: scripts/abilities/air_jump.gd
+In the Lab (F1): Movement > Jumping
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_airjump")
+
+[node name="DoubleJump" type="Node" parent="Abilities"]
+editor_description = "The double jump: once more in the air.
+File: scripts/abilities/double_jump.gd
+In the Lab (F1): Movement > Jumping
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_doublejump")
+
+[node name="Swim" type="Node" parent="Abilities"]
+editor_description = "Swimming in deep water, and wading in shallow water.
+File: scripts/abilities/swim.gd
+In the Lab (F1): Movement > Swimming
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_swim")
+
+[node name="Fist" type="Node" parent="Abilities"]
+editor_description = "The punch, and the parry it does.
+File: scripts/abilities/fist.gd
+In the Lab (F1): Weapons > Punch and parry
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_fist")
+
+[node name="Grapple" type="Node" parent="Abilities"]
+editor_description = "The grappling hook. It has to stay last: it flies and pulls after everything else has moved you.
+File: scripts/abilities/grapple/grapple.gd
+In the Lab (F1): Movement > Grapple hook
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_grapple")
+
+[node name="State" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "What you are doing right now (sliding, in the air, just parried...), for weapons and effects that ask. It does nothing by itself.
+File: scripts/player/player_state.gd
+In the Lab (F1): Testing > Limits for fast, falling and low health
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_state")
+player = NodePath("..")

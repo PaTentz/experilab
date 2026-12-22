@@ -167,6 +167,27 @@ func _jump_feel_checks(player) -> void:
 	_check("Max Fall Speed 10: a long drop never goes faster than 10 m/s (without it, far faster)", drops[10.0] <= 10.01 and drops[0.0] > 20.0, drops)
 
 
+# Every node of player.tscn says in the editor what it is, and the Lab places it names are really there.
+func _scene_text_checks(player) -> void:
+	var places := {}
+	for tab: Array in load("res://scripts/lab/lab_layout.gd").TABS:
+		for category: Array in tab[1]:
+			places["%s > %s" % [tab[0], category[0]]] = true
+	var bad := []
+	var named := 0
+	for n: Node in [player] + player.find_children("*").filter(func(c: Node) -> bool: return c.owner == player):
+		if n.editor_description == "":
+			bad.append([n.name, "says nothing"])
+		for line: String in n.editor_description.split("\n"):
+			if not line.begins_with("In the Lab (F1): "):
+				continue
+			for place: String in line.trim_prefix("In the Lab (F1): ").split("; "):
+				named += 1
+				if not places.has(place):
+					bad.append([n.name, place])
+	_check("player.tscn: every part and move is a node that says what it is, and every Lab place it names is in the Lab", bad.is_empty() and named >= 30, [named, bad])
+
+
 # The shared item system (Item / Items): what every item gets without its own code.
 # The shared ability system (Ability / Abilities): what every move gets without its own code.
 func _ability_checks(player) -> void:
@@ -188,6 +209,14 @@ func _ability_checks(player) -> void:
 	_check("abilities: every move is on the player with its own id and its knobs in its own Lab section",
 		ids.size() == AB.KINDS.size() and bad.is_empty() \
 		and player.abilities.all().all(func(a) -> bool: return player.get(String(a.id)) == a), bad)   # (player.<id> is each move)
+	# The moves are nodes in player.tscn, and their order is a rule of the game (abilities.gd, at the top).
+	var names: Array = player.abilities.all().map(func(a) -> String: return String(a.name))
+	var before := [["Slam", "Mantle"], ["Dash", "Swim"], ["Swim", "Grapple"], ["Slide", "Wallrun"], ["Wallrun", "AirJump"], ["AirJump", "DoubleJump"], ["Fist", "Grapple"]]
+	var wrong := before.filter(func(two: Array) -> bool: return names.find(two[0]) < 0 or names.find(two[0]) > names.find(two[1]))
+	var listed: bool = names.size() == AB.KINDS.size() and range(names.size()).all(func(i: int) -> bool: return player.abilities.all()[i].get_script() == AB.KINDS[i])
+	_check("abilities: the moves stand in player.tscn in the order the rules need (the wall kick before the air jumps, the dash before the hook), and KINDS has the same ones in the same order",
+		wrong.is_empty() and listed and player.abilities.get_child_count() == names.size(), [wrong, names])
+	_scene_text_checks(player)
 	# A move's knobs change the fight: a run with them changed sets no best time (items too).
 	lab.set_value("Dash", "dash_speed", 30.0)
 	lab.set_value("Heal flask", "amount", 60.0)

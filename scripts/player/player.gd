@@ -106,38 +106,38 @@ var fall_kills := false   ## falling off the world is a death, not a trip back t
 @onready var head: Node3D = $Head
 @onready var camera: CameraRig = $Head/CameraRig
 @onready var gun: Gun = $Head/CameraRig/Gun
-var fist: Fist       ## the fist: one of your moves (abilities; F)
-var grapple: Grapple   ## the hook: one of your moves (abilities; hold Q)
+@onready var fist: Fist = $Abilities/Fist   ## the fist: one of your moves (F)
+@onready var grapple: Grapple = $Abilities/Grapple   ## the hook: one of your moves (hold Q)
 @onready var sword: Sword = $Head/CameraRig/Sword       ## slash, guard (a WeaponHandler in the scene)
 @onready var swinger: Swinger = $Head/CameraRig/Swinger   ## works the swung weapons (the hammer, the whip)
-var interactor: Interactor   ## built in _ready (E: doors and other usable things)
-var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
-var items: Items   ## built in _ready: your belts (X drinks a heal; G throws a throwable, none yet)
-var move_feel: MoveFeel     ## built in _ready: how your moves feel (shakes, view kicks, speed, wind)
-var fight_feel: FightFeel   ## built in _ready: how hitting, killing and getting hit feel
-var momentum: Momentum   ## built in _ready: how your speed counts for damage, the same for every weapon
-var healing: Healing   ## built in _ready: how you get health back (rally, parry heals, hard damage...)
-var style: StyleMeter   ## built in _ready: the style meter (docs/style_meter.md)
-var rip: Rip   ## built in _ready: rip it out, close moves tear health out of enemies (docs/rip_it_out.md)
-var abilities: Abilities   ## built in _ready: your moves (the dash, the slam...), run inside this step
-var dash: Dash   ## (abilities' dash, for the camera, HUD and friends that read it)
-var slam: Slam
-var mantle: Mantle
-var wallrun: Wallrun
-var air_jump: AirJump
-var double_jump: DoubleJump
-var slide: Slide
-var swim: Swim   ## (swimming: deep water; also wading)
+@onready var interactor: Interactor = $Interactor   ## E: doors and other usable things
+@onready var threat: ThreatReader = $ThreatReader   ## reads your attacks for enemies that try to dodge them
+@onready var items: Items = $Items   ## your belts (X drinks a heal; G throws a throwable, none yet)
+@onready var move_feel: MoveFeel = $MoveFeel   ## how your moves feel (shakes, view kicks, speed, wind)
+@onready var fight_feel: FightFeel = $FightFeel   ## how hitting, killing and getting hit feel
+@onready var momentum: Momentum = $Momentum   ## how your speed counts for damage, the same for every weapon
+@onready var healing: Healing = $Healing   ## how you get health back (rally, parry heals, hard damage...)
+@onready var style: StyleMeter = $StyleMeter   ## the style meter (docs/style_meter.md)
+@onready var rip: Rip = $Rip   ## rip it out: close moves tear health out of enemies (docs/rip_it_out.md)
+@onready var abilities: Abilities = $Abilities   ## your moves (the dash, the slam...), run inside this step
+@onready var dash: Dash = $Abilities/Dash
+@onready var slam: Slam = $Abilities/Slam
+@onready var mantle: Mantle = $Abilities/Mantle
+@onready var wallrun: Wallrun = $Abilities/Wallrun
+@onready var air_jump: AirJump = $Abilities/AirJump
+@onready var double_jump: DoubleJump = $Abilities/DoubleJump
+@onready var slide: Slide = $Abilities/Slide
+@onready var swim: Swim = $Abilities/Swim   ## (swimming: deep water; also wading)
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
-var conditions: Conditions   ## burning, wet, frozen... on you now (built in _ready; docs/conditions.md)
-var state: PlayerState   ## what you're doing right now, for weapons and effects to read (built in _ready; docs/your_state.md)
+@onready var conditions: Conditions = $Conditions   ## burning, wet, frozen... on you now (docs/conditions.md)
+@onready var state: PlayerState = $State   ## what you're doing right now, for weapons and effects to read (docs/your_state.md)
 var handlers: Array[WeaponHandler] = []   ## who works your weapons (the CameraRig's WeaponHandler children: _find_handlers): handler_of()
 var buttons: WeaponButtons   ## fire, alt-fire and reload, handed to whoever works what you hold
-var arsenal: Arsenal   ## the holder of your weapons: which one is in your hands, switching (built in _ready; docs/weapons.md "The holder")
-var loadout: Loadout   ## what you carry and how you switch (keys, mouse wheel, the ring; built in _ready)
-var ammo: Ammo   ## ammo beyond the magazine (a Lab switch: magazines only, own reserve, shared pool; built in _ready)
-var launcher: TestLauncher   ## the Lab's test launcher (off unless the Lab turns it on): your projectiles, before any weapon fires them
-var landing: LandingMarker   ## where a shot that drops will land (the fire bow, bombs): a ring on the ground
+@onready var arsenal: Arsenal = $Arsenal   ## the holder of your weapons: which one is in your hands, switching (docs/weapons.md "The holder")
+@onready var loadout: Loadout = $Loadout   ## what you carry and how you switch (keys, mouse wheel, the ring)
+@onready var ammo: Ammo = $Ammo   ## ammo beyond the magazine (a Lab switch: magazines only, own reserve, shared pool)
+@onready var launcher: TestLauncher = $TestLauncher   ## the Lab's test launcher (off unless the Lab turns it on): your projectiles, before any weapon fires them
+@onready var landing: LandingMarker = $LandingMarker   ## where a shot that drops will land (the fire bow, bombs): a ring on the ground
 var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
 var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets it from the liquid)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
@@ -219,95 +219,25 @@ func _ready() -> void:
 	_shape = collider.shape as CapsuleShape3D
 	_spawn = global_transform
 	health = max_health
-	interactor = Interactor.new()
-	interactor.name = "Interactor"
-	interactor.player = self
-	add_child(interactor)
 	handlers = _find_handlers()
-	arsenal = Arsenal.new()
-	arsenal.name = "Arsenal"
-	arsenal.player = self
-	add_child(arsenal)
-	launcher = TestLauncher.new()
-	launcher.name = "TestLauncher"
-	launcher.player = self
-	camera.add_child(launcher)
-	landing = LandingMarker.new()
-	landing.name = "LandingMarker"
-	landing.player = self
-	add_child(landing)
-	threat = ThreatReader.new()
-	threat.name = "ThreatReader"
-	add_child(threat)
-	items = Items.new()
-	items.name = "Items"
-	items.player = self
-	add_child(items)
-	loadout = Loadout.new()
-	loadout.name = "Loadout"
-	loadout.player = self
-	add_child(loadout)
-	for d: WeaponDef in Weapons.LIST:   # (what your weapons' shots leave on the floor: read ahead, ShotDef.warm)
-		for a: WeaponAction in d.actions:
-			if a != null and a.shot != null:
-				a.shot.warm()
+	arsenal.setup()
+	threat.setup()
+	items.setup()
 	loadout.changed.connect(func() -> void:
 		arsenal.loadout_changed()
 		_sync_hands())
-	ammo = Ammo.new()
-	ammo.name = "Ammo"
-	ammo.player = self
-	add_child(ammo)
-	move_feel = MoveFeel.new()
-	move_feel.name = "MoveFeel"
-	move_feel.player = self
-	add_child(move_feel)
-	fight_feel = FightFeel.new()
-	fight_feel.name = "FightFeel"
-	fight_feel.player = self
-	add_child(fight_feel)
-	momentum = Momentum.new()
-	momentum.name = "Momentum"
-	momentum.player = self
-	add_child(momentum)
-	healing = Healing.new()
-	healing.name = "Healing"
-	healing.player = self
-	add_child(healing)
-	style = StyleMeter.new()
-	style.name = "StyleMeter"
-	style.player = self
-	add_child(style)
-	rip = Rip.new()
-	rip.name = "Rip"
-	rip.player = self
-	add_child(rip)
-	conditions = Conditions.new()
-	conditions.name = "Conditions"
-	add_child(conditions)
-	abilities = Abilities.new(self)
-	abilities.name = "Abilities"
-	add_child(abilities)
-	dash = abilities.get_ability(&"dash") as Dash
-	slam = abilities.get_ability(&"slam") as Slam
-	mantle = abilities.get_ability(&"mantle") as Mantle
-	wallrun = abilities.get_ability(&"wallrun") as Wallrun
-	air_jump = abilities.get_ability(&"air_jump") as AirJump
-	double_jump = abilities.get_ability(&"double_jump") as DoubleJump
-	slide = abilities.get_ability(&"slide") as Slide
-	swim = abilities.get_ability(&"swim") as Swim
-	fist = abilities.get_ability(&"fist") as Fist
-	grapple = abilities.get_ability(&"grapple") as Grapple
+	ammo.setup()
+	healing.setup()
+	style.setup()
+	rip.setup()
+	abilities.setup()
 	# Any weapon, and the fist: attacking in the air slows your fall (attack_float_time).
 	arsenal.used.connect(func(_d: WeaponDef, _a: StringName) -> void: _float_t = attack_float_time)
 	fist.punched.connect(func() -> void: _float_t = attack_float_time)
 	arsenal.charging.connect(func(_d: WeaponDef, _a: StringName) -> void: _charging = true)
 	arsenal.released.connect(func(_d: WeaponDef, _a: StringName) -> void: _charging = false)
 	arsenal.swapped.connect(func(_slot: int) -> void: _charging = false)
-	state = PlayerState.new()   # (after the moves, the gun and the sword: it listens to them)
-	state.name = "State"
-	state.player = self
-	add_child(state)
+	state.setup()   # (last: it listens to your moves and your weapons)
 	if not Lab.is_open:   # (a restart from the open Lab leaves it the mouse)
 		Screens.take_mouse(true)
 

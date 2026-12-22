@@ -35,7 +35,7 @@ func _init() -> void:
 	lab_section = "Double jump"
 
 
-func _ready() -> void:
+func setup() -> void:
 	player.jumped.connect(done)   # (any other jump; its own says so again right after)
 
 

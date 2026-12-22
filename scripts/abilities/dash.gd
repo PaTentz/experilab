@@ -60,7 +60,7 @@ func _init() -> void:
 	phase = Phase.LATE
 
 
-func _ready() -> void:
+func setup() -> void:
 	charges = float(max_charges())
 
 

@@ -1,5 +1,5 @@
 class_name Momentum
-extends Node
+extends PlayerPart
 ## Speed into damage: one rule for every weapon you hold (yours: player.momentum; in the Lab, one
 ## place: Weapons > All weapons: more damage when you move fast). Running or slower is normal damage (x1;
 ## the sword has its own Standing Still Damage); each step up (x2, x3, x4) has the speed that gives it, and between two the damage climbs evenly.
@@ -16,8 +16,6 @@ const GOLD := Color(1.0, 0.8, 0.18)   ## a gun's colour at the most damage speed
 @export_range(0.0, 100.0, 0.5, "or_greater") var x4_speed := 0.0
 ## Seconds your fastest recent speed still counts after you slow down, so you can dash and then hit. 0 = only the speed you have right now.
 @export_range(0.0, 2.0, 0.05, "or_greater") var speed_memory := 0.35
-
-var player: Player
 
 
 ## Damage multiplier at `speed` m/s; `still`: standing still, climbing to 1 at running speed.
@@ -74,14 +72,11 @@ static func remember(peak: Vector2, speed: float, delta: float, keep: float, sin
 	return peak
 
 
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
-var lab_section := "Speed damage"   ## its section in the Lab (F1)
-var lab_tab := "Weapons"   ## the Lab tab that section sits in
+func _init() -> void:
+	lab_section = "Speed damage"
+	lab_tab = "Weapons"
 
 
 ## A setting that only works with a switch on shows only then.

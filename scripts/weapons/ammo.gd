@@ -1,5 +1,5 @@
 class_name Ammo
-extends Node
+extends PlayerPart
 ## Ammo (docs/weapons.md "Carrying"), in the Lab (section "Ammo"). `endless` (on): there is none: no magazines, no
 ## reloading, nothing about it on screen. Off: magazines, and what's beyond them is `mode`:
 ##   magazines only   reloads never run out (as before)
@@ -44,12 +44,11 @@ const PICKUP := preload("res://scenes/level_kit/gameplay/ammo_pickup.tscn")
 @export var drop_life := 25.0         ## seconds a dropped pickup waits before it's gone
 @export_range(0.0, 0.1, 0.005) var trickle := 0.0     ## a slow refill: this share of a full reserve per second, always (0 = none)
 
-var player: Player
 var _reserve := {}   ## slot -> magazines left (own reserve)
 var pool := 0.0      ## magazines left (shared pool)
 
 
-func _ready() -> void:
+func setup() -> void:
 	TimeToKill.guns_reload = not endless
 	refill_all()
 	Fighters.events.died.connect(_on_fighter_died)   # (the fighter list says: no watching every node added)
@@ -167,11 +166,8 @@ func _mag(slot: int) -> int:
 	return maxi(player.arsenal.stats_of(slot).magazine_size, 1)
 
 
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
-var lab_section := "Ammo"   ## its section in the Lab (F1)
-var lab_tab := "Weapons"   ## the Lab tab that section sits in
+func _init() -> void:
+	lab_section = "Ammo"
+	lab_tab = "Weapons"

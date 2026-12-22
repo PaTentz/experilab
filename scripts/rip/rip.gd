@@ -1,10 +1,10 @@
 class_name Rip
-extends Node
+extends PlayerPart
 ## Rip it out (docs/rip_it_out.md): your close, violent moves tear health out of enemies. Each
 ## enemy holds a limited supply; a hit the rip book knows (a whip pull, a hook punch, a chainsaw
 ## rip, a punch, an uppercut) takes its share, which flies to you as crimson shards and heals you
 ## when it arrives (Healing.give, reason "rip": the style rank multiplies it, full health wastes
-## it, poison blocks it). Guns rip nothing. The player builds it (player.rip). Offline only for now.
+## it, poison blocks it). Guns rip nothing. It is player.rip. Offline only for now.
 
 ## A hit tore health out: the book row's id and how much (before it lands).
 signal ripped(id: StringName, amount: float)
@@ -36,16 +36,13 @@ const BOOK := "res://resources/rip/rip_book.tres"
 @export var death_burst := true
 
 var book: RipBook
-var player: Player
 var _supply := {}        ## fighter instance id -> health it still holds
 var _last_action := {}   ## weapon id -> the action it last started (whose hits are whose)
 
 
-func _ready() -> void:
+func setup() -> void:
 	book = load(BOOK) as RipBook
-	if player == null:
-		player = get_parent() as Player
-	_wire.call_deferred()   # (the player's arsenal is built after this)
+	_wire.call_deferred()   # (last in line, like the style meter)
 
 
 func _wire() -> void:
@@ -208,11 +205,8 @@ func _counts() -> bool:
 	return on and book != null and player != null and Net.state == Net.State.OFFLINE
 
 
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
-var lab_section := "Rip it out"   ## its section in the Lab (F1)
-var lab_tab := "Health & style"   ## the Lab tab that section sits in
+func _init() -> void:
+	lab_section = "Rip it out"
+	lab_tab = "Health & style"

@@ -1,5 +1,5 @@
 class_name PlayerState
-extends Node
+extends PlayerPart
 ## What you're doing right now, for weapons and effects to read (docs/your_state.md). One lives
 ## on the player (player.state); the player works it out at the end of its step every physics
 ## frame, so whatever reads it later in the frame (guns, the sword, enemies) sees the step you
@@ -58,7 +58,6 @@ const NEVER := 1.0e6   ## since() for something that hasn't happened (since the 
 		if is_inside_tree():
 			_sync_box()
 
-var player: Player
 var flags := 0             ## what's true now (bits above)
 var speed := 0.0           ## m/s, falling included
 var flat_speed := 0.0      ## m/s along the ground
@@ -80,15 +79,14 @@ var _box: Label
 
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	lab_section = "Your state"
+	lab_tab = "Testing"
 	_on_at.resize(TITLES.size())
 	_off_at.resize(TITLES.size())
 	_forget()
 
 
-func _ready() -> void:
-	if player == null:
-		player = get_parent() as Player
+func setup() -> void:
 	var p := player
 	p.jumped.connect(mark.bind(&"jumped"))
 	p.air_jumped.connect(mark.bind(&"air_jump"))
@@ -381,9 +379,3 @@ func _readout() -> String:
 			recent.append("%s %.1f" % [String(m).replace("_", " "), s])
 	lines.append("JUST:  " + (", ".join(recent) if not recent.is_empty() else "-"))
 	return "\n".join(lines)
-
-
-# ---------------------------------------------------------------- in the Lab (LabKnobs)
-
-var lab_section := "Your state"   ## its section in the Lab (F1)
-var lab_tab := "Testing"   ## the Lab tab that section sits in

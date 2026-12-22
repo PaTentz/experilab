@@ -1,5 +1,5 @@
 class_name Loadout
-extends Node
+extends PlayerPart
 ## What you carry and how you switch, keyboard and mouse (docs/weapons.md "Carrying"). Every
 ## choice is a Lab switch (section "Carrying"), so playing decides (weapons_plan phase 6):
 ##   carry      everything (every weapon that exists, keys in the roster's order: 1 sword, 2 pistol...)
@@ -57,7 +57,6 @@ const MAX_SLOTS := 8
 @export_enum("anywhere", "outside fights", "only at a rack") var change_where := 1
 @export var change_on_retry := true   ## a fight's death screen: L opens the LOADOUT page, so you can change it before you try again
 
-var player: Player
 var at_rack := false   ## the LOADOUT page was opened at a rack (it says so; closing the menu ends it)
 var radial_open := false
 var radial_pick := -1   ## the weapon (its slot in Weapons) the mouse points at in the ring (-1: none)
@@ -322,11 +321,8 @@ func _process(_delta: float) -> void:
 		close_radial(false)   # (hands locked, a menu opened: the ring goes without switching)
 
 
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
-var lab_section := "Carrying"   ## its section in the Lab (F1)
-var lab_tab := "Weapons"   ## the Lab tab that section sits in
+func _init() -> void:
+	lab_section = "Carrying"
+	lab_tab = "Weapons"

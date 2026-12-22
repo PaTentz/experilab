@@ -181,7 +181,7 @@ var _buffered := false        ## this throw came from a waiting press
 var _snag_from := Vector3.ZERO
 
 
-func _ready() -> void:
+func setup() -> void:
 	fired.connect(func() -> void: net_event.emit("hook_fire", []))
 	attached.connect(func(_d: float) -> void: net_event.emit("hook_hit", []))
 	_bind_sounds()
@@ -204,18 +204,7 @@ func _ready() -> void:
 	_hook.visible = false
 	add_child(_hook)
 	gear = HookGear.make(self)
-	_give_gear.call_deferred()
-
-
-## The launcher hangs under your camera (which isn't there yet while the moves are made).
-func _give_gear() -> void:
-	if player != null and player.camera != null and gear.get_parent() == null:
-		player.camera.add_child(gear)
-
-
-func _exit_tree() -> void:
-	if is_instance_valid(gear) and gear.get_parent() == null:
-		gear.free()
+	player.camera.add_child(gear)   # (the launcher hangs under your camera)
 
 
 func state_flags() -> int:

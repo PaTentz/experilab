@@ -1,5 +1,5 @@
 class_name MoveFeel
-extends Node
+extends PlayerPart
 ## How your movement FEELS (it never changes how you move): each move's shake and view kick, the
 ## view and the speed lines past your usual top speed, and the wind. A move plays its own with
 ## play(&"dash"): its numbers are the knobs named after it (dash_shake, dash_kick).
@@ -40,7 +40,6 @@ extends Node
 
 const RATE := 22050
 const WIND_SECONDS := 3.0
-var player: Player
 var wind := 0.0   ## how strong the wind is now, 0..1
 var _air: AudioStreamPlayer
 static var _stream: AudioStreamWAV   ## the wind, made once
@@ -125,8 +124,5 @@ static func _wind_stream() -> AudioStreamWAV:
 
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)
-
-
-var lab_section := "Movement feel"   ## its section in the Lab (F1)
-var lab_tab := "Movement"
+	lab_section = "Movement feel"
+	lab_tab = "Movement"
