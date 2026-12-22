@@ -42,6 +42,7 @@ var _in_run := false         ## a fight is on: its numbers are being counted (ru
 var _burst := {}           ## the trigger pull in progress (one "gun" event when it ends): w, shots, hits, dmg, kills, dist, t
 var _last_us := 0
 var _was_paused := false
+var _ended := false         ## the game is closing and the recording is done: a late line would start a new, empty one
 ## What happened recently, for hitch reports: this frame and the one before.
 var _recent := {}          ## tag -> count
 var _recent_prev := {}
@@ -72,14 +73,19 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_close()
+	_ended = true
 	if errors != null:
 		OS.remove_logger(errors)
 		errors = null
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_CRASH:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:   # (the scene still writes its last lines as it leaves: _exit_tree closes the file)
+		if _file != null:
+			_file.flush()
+	elif what == NOTIFICATION_CRASH:
 		_close()
+		_ended = true
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		if enabled and _file != null:   # was the window in the background during a freeze?
 			log_event("focus", {"on": what == NOTIFICATION_APPLICATION_FOCUS_IN})
@@ -102,7 +108,7 @@ func folder() -> String:
 
 
 func log_event(kind: String, data := {}) -> void:
-	if not enabled:
+	if not enabled or _ended:
 		return
 	if _file == null:
 		_open()

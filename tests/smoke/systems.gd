@@ -281,6 +281,19 @@ func _telemetry_checks(tel) -> void:
 			counted = int(e["counts"].get("script|res://scripts/x.gd:12 @ _tick|boom every frame", 0))
 	tel.errors = null
 	_check("recorder: errors go in the recording (script + engine), repeats written 3x then counted", boom == 3 and engine_err and counted == 5, [boom, engine_err, counted])
+	# Closing the window: what the level still says as it leaves goes in the same recording, and nothing after that starts another.
+	tel.mark("open again")
+	var last_path: String = tel.path
+	var files_before := DirAccess.get_files_at("user://test_runs").size()
+	tel._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	tel.log_event("layers", {"from": "a level leaving"})
+	tel._exit_tree()
+	tel.log_event("layers", {"from": "too late"})
+	var last_text: String = FileAccess.get_file_as_string(last_path)
+	_check("recorder: closing the window ends the one recording there is, the level's last lines in it, and starts no other",
+		files_before > 0 and DirAccess.get_files_at("user://test_runs").size() == files_before and tel.path == last_path and last_text.contains("a level leaving") and not last_text.contains("too late"),
+		[files_before, DirAccess.get_files_at("user://test_runs").size(), last_path, tel.path])
+	tel._ended = false
 	tel.enabled = false
 	for f in DirAccess.get_files_at("user://test_runs"):
 		DirAccess.remove_absolute("user://test_runs/" + f)
@@ -1762,7 +1775,39 @@ func _main_default_checks() -> void:
 		read == [{}, {"Player": {"run_speed": 11.0}}], read)
 
 
+# A tuning file with a typo in it (it's meant to be edited by hand too) must never cost what was saved in it.
+func _broken_tuning_checks() -> void:
+	var lab = root.get_node("Lab")
+	var dir := "user://smoke_broken"
+	DirAccess.make_dir_recursive_absolute(dir)
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + "/" + f)
+	var typo := '{"Player": {"run_speed": 11.0,, }}'
+	var write := func(path: String) -> void:
+		var w := FileAccess.open(path, FileAccess.WRITE)
+		w.store_string(typo)
+		w.close()
+	write.call(dir + "/active.json")
+	var first: Dictionary = lab._first_tuning(dir + "/active.json", lab.PRESET_DIR)
+	var kept := Array(DirAccess.get_files_at(dir)).filter(func(f: String) -> bool: return f.contains(".broken-"))
+	var says: bool = lab._say_on_open != ""
+	lab._say_on_open = ""
+	_check("a tuning file that won't read: a copy is kept beside it, the game starts on MAIN and the Lab says so",
+		kept.size() == 1 and FileAccess.get_file_as_string(dir + "/" + kept[0]) == typo and first.has("Player") and says, [kept, first.size(), says])
+	var saved: Dictionary = lab._overrides.duplicate(true)
+	var presets: String = lab.PRESET_DIR
+	lab.PRESET_DIR = dir
+	write.call(dir + "/BROKEN.json")
+	var loaded: bool = lab.load_preset("BROKEN")
+	lab.PRESET_DIR = presets
+	_check("a preset that won't read changes nothing when you load it", not loaded and lab._overrides == saved, [loaded])
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + "/" + f)
+	DirAccess.remove_absolute(dir)
+
+
 func _stale_checks() -> void:
+	_broken_tuning_checks()
 	var lab = root.get_node("Lab")
 	var saved: Dictionary = lab._overrides.duplicate(true)
 	lab._overrides = {"Player": {"zz_renamed_knob": 1.0, "run_speed": 9.0}, "SOME FIGHTER: stats": {"max_health": 900.0}, "Gone section": {"zz_other": 1}}

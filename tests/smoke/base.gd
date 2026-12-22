@@ -27,12 +27,23 @@ func _read_args() -> void:
 	_args_read = true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
-			_only = a.trim_prefix("--only=").split(",")
+			_only.append_array(a.trim_prefix("--only=").split(","))
 		elif a.begins_with("--skip="):
-			_skip = a.trim_prefix("--skip=").split(",")
+			_skip.append_array(a.trim_prefix("--skip=").split(","))
 		_print_times = _print_times or a == "--times"
 		_quiet = _quiet or a == "--quiet-setup"
 		_record_traces = _record_traces or a == "--record-traces"
+
+
+## Every name given to --only and --skip (and the runner's own lists) must be a section: a typo would test nothing and
+## still say PASS. Returns the ones that aren't.
+func _unknown_names(sections: PackedStringArray, more: Array) -> PackedStringArray:
+	_read_args()
+	var out := PackedStringArray()
+	for s: String in Array(_only) + Array(_skip) + more:
+		if not sections.has(s) and not out.has(s):
+			out.append(s)
+	return out
 
 
 func _want(section: String) -> bool:

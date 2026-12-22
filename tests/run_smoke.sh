@@ -33,6 +33,12 @@ for a in "$@"; do
 	esac
 done
 
+# A fresh clone has no .godot folder yet: Godot reads every file once, or nothing finds anything.
+if [ ! -f .godot/global_script_class_cache.cfg ]; then
+	echo "First time here: Godot imports the project (a few minutes)..."
+	"$GODOT" --headless --path . --import > /dev/null 2>&1
+fi
+
 fail=0
 start=$SECONDS
 tmp=$(mktemp -d)
@@ -90,7 +96,7 @@ fi
 took=$((SECONDS - start))
 
 for p in "${parts[@]}"; do
-	grep -E "^(PASS|FAIL)" "$p"
+	grep -E "^(PASS|FAIL|STOPPED)" "$p"
 done
 cat "${parts[@]}" | grep -E "^TIME" | awk '!seen[$NF]++' | sort -k2,2 -n -r   # (setup runs in each: the first one shown)
 for p in "${parts[@]}"; do
@@ -129,7 +135,7 @@ if [ $edit_check -eq 1 ]; then
 fi
 fails=$(cat "${parts[@]}" | grep -c "^FAIL")
 [ $fail -eq 0 ] && echo "SMOKE PASS" || echo "SMOKE FAIL ($fails)"
-rm -rf "$tmp"
+if [ $fail -eq 0 ]; then rm -rf "$tmp"; else echo "everything the processes said: $(cygpath -w "$tmp" 2>/dev/null || echo "$tmp")"; fi
 echo "took ${took} s"
 [ $took -gt $SLOW ] && echo "SLOW: over ${SLOW} s - run with --times to see which sections grew"
 

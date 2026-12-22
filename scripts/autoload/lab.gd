@@ -179,6 +179,7 @@ var _rows := {}
 ## a title or a fold hides when all its rows do
 var _titles := []
 var _save_in := -1.0
+var _say_on_open := ""      ## said the next time the panel opens (something that happened as the game started)
 var _poll_in := 0.5
 var _last_file_text := ""
 var _syncing_ui := false
@@ -318,6 +319,12 @@ func _process(delta: float) -> void:
 			_poll_active_file()
 
 
+func _exit_tree() -> void:
+	if _save_in > 0.0:   # (quitting right after a change: still saved)
+		_save_in = -1.0
+		_write_active()
+
+
 func _input(event: InputEvent) -> void:
 	var toggle: bool = event.is_action_pressed("lab_toggle") if InputMap.has_action("lab_toggle") \
 		else (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F1)
@@ -339,6 +346,9 @@ func _set_open(open: bool) -> void:
 		_ensure_tabs()
 		_refresh_row("Lab", "play_mode")   # (a door or the menu may have changed the place since)
 		_warn_stale()
+		if _say_on_open != "":
+			_flash_status(_say_on_open)
+			_say_on_open = ""
 	_panel_root.visible = open
 	_stats_label.visible = show_stats and not open
 	Screens.settle()   # (opened over the pause menu, that one still has the game)
@@ -622,7 +632,12 @@ func _start_value(section: String, prop: String, o: Object) -> Variant:
 ## underneath already: start_from; nothing there says so twice.)
 func _first_tuning(active: String, presets: String) -> Dictionary:
 	if FileAccess.file_exists(active) or OS.has_feature("template"):
-		return _moved(_read_json(active))
+		if not _is_broken(active):
+			return _moved(_read_json(active))
+		SafeFile.read_json(active)   # (keeps a copy: the next change writes over the broken one)
+		_say_on_open = "%s wouldn't read (a typo in it?). A copy is kept beside it; you're on the MAIN preset now" % active.get_file()
+		if OS.has_feature("template"):   # (MAIN is underneath already)
+			return {}
 	var main := _moved(_read_json(presets + "/MAIN.json"))
 	(main.get("Lab", {}) as Dictionary).erase("play_mode")   # (where you were, not a number)
 	return main
@@ -789,15 +804,25 @@ func _read_text(path: String) -> String:
 	return FileAccess.get_file_as_string(path)
 
 
-func _read_json(path: String) -> Dictionary:
-	var text := _read_text(path)
+## The tuning written in this text: an empty one is no tuning ({}), one with a mistake in it is null.
+func _parse(text: String) -> Variant:
 	if text.strip_edges().is_empty():
 		return {}
-	var data: Variant = JSON.parse_string(text)
-	if data is Dictionary:
-		return data
-	push_warning("Lab: could not parse %s" % path)
-	return {}
+	var json := JSON.new()   # (not JSON.parse_string: a typo in a file edited by hand is no error of the game's)
+	return json.data if json.parse(text) == OK and json.data is Dictionary else null
+
+
+## There is something in the file, and it isn't a tuning.
+func _is_broken(path: String) -> bool:
+	return _parse(_read_text(path)) == null
+
+
+func _read_json(path: String) -> Dictionary:
+	var data: Variant = _parse(_read_text(path))
+	if data == null:
+		push_warning("Lab: could not parse %s" % path)
+		return {}
+	return data
 
 
 func _write_json(path: String, data: Dictionary) -> String:
@@ -820,9 +845,10 @@ func _poll_active_file() -> void:
 	if text == _last_file_text:
 		return
 	_last_file_text = text
-	var data: Variant = JSON.parse_string(text) if not text.strip_edges().is_empty() else {}
-	if not data is Dictionary:
-		_flash_status("active.json has a JSON error - ignored")
+	var data: Variant = _parse(text)
+	if data == null:
+		SafeFile.read_json(ACTIVE_PATH)   # (keeps a copy: the next change here writes over it)
+		_flash_status("active.json has a JSON error - ignored, a copy is kept beside it")
 		return
 	_overrides = _moved(data)   # (old knob names in it: renamed, as at startup)
 	if is_instance_valid(_player):
@@ -1170,10 +1196,13 @@ func save_preset(preset_name: String) -> bool:
 	return true
 
 
-## Public. Returns false if the preset doesn't exist.
+## Public. Returns false (and changes nothing) if the preset doesn't exist or won't read.
 func load_preset(preset_name: String) -> bool:
 	var path := "%s/%s.json" % [PRESET_DIR, preset_name.strip_edges()]
 	if not FileAccess.file_exists(path):
+		return false
+	if _is_broken(path):
+		_flash_status("Preset '%s' has a JSON error - nothing changed" % preset_name)
 		return false
 	var playing := effective_play_mode()
 	var picked: bool = (_overrides.get("Lab", {}) as Dictionary).has("play_mode")

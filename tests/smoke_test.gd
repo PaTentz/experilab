@@ -10,6 +10,15 @@ func _initialize() -> void:
 		printerr("STOPPED: run with -- --lab-defaults, or the user's saved Lab values get overwritten")
 		quit(1)
 		return
+	var known := PackedStringArray(_sections().map(func(s: Array) -> String: return s[0]))
+	var unknown := _unknown_names(known, ON_MAIN)
+	if not unknown.is_empty():
+		for u: String in unknown:
+			var near := Array(known)
+			near.sort_custom(func(a: String, b: String) -> bool: return a.similarity(u) > b.similarity(u))
+			printerr("STOPPED: there is no section \"%s\" (closest: %s). The names are in _sections(), tests/smoke_test.gd" % [u, ", ".join(near.slice(0, 3))])
+		quit(1)
+		return
 	Engine.max_fps = 0
 	root.get_node("Fx").frame_clock = true   # (hit-stop and the kill moment count frames, not the real clock: same results on a busy machine)
 	var main = load("res://scenes/main.tscn").instantiate()
