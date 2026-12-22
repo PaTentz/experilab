@@ -1,6 +1,6 @@
 # Tools
 
-Things that MAKE files of the game, or look at it. The game never runs any of this, and none of it is in an export.
+Things that MAKE files of the game, or check it. The game never runs any of this, and none of it is in an export.
 Each script's first lines say what it makes and the exact command. They need Godot (found by `tools/godot_path.sh`)
 and, for the `.js` ones, [Node.js](https://nodejs.org).
 
@@ -35,11 +35,13 @@ Most models in `assets/models/` are `.res` files made by a script here, not by h
 | The hook's launcher and claw | `hook_parts.gd` |
 | The arcade machines | `grandma_cabinet.gd`, `ritual_cabinet.gd`, `tower_cabinet.gd` (`carving.gd`: what they share) |
 | Pictures | `stone_textures.gd` (stone, bone, rust), `floor_cracks.gd` (what a slam does to the floor) |
+| The wind you hear at high speed | `wind_loop.gd` |
 
 ## The rest
 
 | Script | What it does |
 |---|---|
+| `check_docs.js` | Checks the guides (`docs/`, every README, `CLAUDE.md`) against the project: files, links, `Class.member`, Lab places, test sections, and the code comments that send you to a page. `node tools/check_docs.js`; run it after moving or renaming something |
 | `shot.gd` | Takes pictures of a level from the spots you name |
 | `quiet_run.ps1` | Runs Godot on a hidden desktop, so measuring speed doesn't disturb you |
 | `sync_three_lemons.sh` | Copies THREE LEMONS in again from its own project (see `prototypes/README.md`) |
