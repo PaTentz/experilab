@@ -228,7 +228,7 @@ id = &"riposte"
 event = "riposte"
 words = PackedStringArray("RIPOSTE")
 points = 40.0
-hint = "Land a sword cut right after a perfect guard: it cuts twice as deep."
+hint = "Land a sword cut right after a perfect guard."
 
 [sub_resource type="Resource" id="move_shots_cleared"]
 script = ExtResource("3_move")

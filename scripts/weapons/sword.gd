@@ -1068,7 +1068,7 @@ func _stands_till_thaw() -> BladeCut.Together:
 ## each once a slash, with `t` shaking in it. Off: longer for a big cut and the faster you go.
 func _freeze_on(t: Node, r: HitResult, big: bool) -> void:
 	if not st.clear_freezes or move == "dash":
-		Fx.hitstop((st.finisher_hitstop if big or _riposte_this else st.hitstop) * (1.0 + 0.6 * top_heat(_power)))   # top speed lands heavier
+		Fx.hitstop((st.finisher_hitstop if big or (_riposte_this and st.riposte_mult > 1.0) else st.hitstop) * (1.0 + 0.6 * top_heat(_power)))   # top speed lands heavier
 		return
 	var f := t as Fighter
 	var killed := r.killed and not (f != null and f.def != null and f.def.tier >= FighterDef.Tier.MINI_BOSS)   # (a boss's death is its own moment)
