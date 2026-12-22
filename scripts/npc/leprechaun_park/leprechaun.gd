@@ -401,11 +401,10 @@ func pop(by := 0) -> void:
 	if state == GRAB:
 		park.let_go(self)
 	_leave_spot()
-	var at := global_position + Vector3.UP * 0.3
 	pop_fx()
 	Net.npcs.to_friends("p_popfx", [park.leps.find(self)], by)
 	if randf() < 0.6:
-		park.bark_text(at, "b_hit_self", mind)
+		park.last_words(self)
 	state = POPPED
 	_pop_t = park.pop_time
 	visible = false

@@ -168,6 +168,10 @@ func _park_checks() -> void:
 		and rows[0].get_theme_stylebox("panel").border_color == Color(UiStyle.GOLD, 0.85) and rows[1].get_theme_stylebox("panel") == talk.QUIET
 	_check("talk: the box is its scene, answers are the answer scene, the picked one gold-edged", box_ok,
 		[talk._root.scene_file_path, rows.size(), rows[0].get_theme_stylebox("panel").border_color if rows.size() > 0 else null])
+	# A line of its own (someone else got popped, a neighbour's chat) doesn't come up over the talk.
+	park.bark(lep, "b_hit_other", true)
+	await _frames(3)
+	_check("park: while you talk to one, only the talk is over its head", talk.is_open and lep.talking and not lep._bark.visible, lep._bark.text)
 	talk.choose(0)
 	await _hear(talk)
 	await _frames(2)
@@ -266,6 +270,24 @@ func _park_checks() -> void:
 		if target.visible and target.state != "popped":
 			break
 	_check("park: a shot finds one; hit = it pops (gone), then comes back", hit.get("collider") == target and gone and target.visible and target.state != "popped", [hit.get("collider"), target, gone, target.visible, target.state])
+	# Its last words stay in the air where it was, though it's gone itself (six times in ten: so try a few).
+	var words = null
+	var popped_at := Vector3.ZERO
+	for i in 30:
+		if target.state == "popped":
+			target._come_back()
+		target.pop()
+		popped_at = target.global_position
+		await _frames(2)
+		for n in park.get_children():
+			if n is Label3D and n.is_visible_in_tree() and n.text.contains("*poof*"):
+				words = n
+		if words != null:
+			break
+	var said_there: bool = words != null and not target.visible and words.global_position.distance_to(popped_at) < 1.2
+	var it := weakref(words)
+	var words_go: bool = words != null and words.time_left >= 3.9 and await _until(func() -> bool: return it.get_ref() == null, int(words.time_left * 60.0) + 60)
+	_check("park: a popped one's last words show where it was, long enough to read, then go", said_there and words_go, [said_there, words_go])
 	# The real E: looking at one in reach shows "talk"; a popped one (gone) doesn't.
 	var near_one = leps[3]
 	for l in leps:

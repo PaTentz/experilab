@@ -66,6 +66,7 @@ var _event_cd := {}
 var _talker: Leprechaun
 var _t := 0.0
 var _splat_check := 0.0
+var _save_waiting := false
 var friend_grabs := {}           ## (online, host) a friend's stand-in -> the ones on their legs
 var _friend_green := {}          ## (online, host) a friend's stand-in -> msec their green-out ends (nobody grabs them meanwhile)
 var _held_n := 0                 ## (online, a friend) how many are on your legs (the host says)
@@ -351,26 +352,37 @@ func bark(lep: Leprechaun, cue: String, force := false) -> void:
 		return
 	if cue == "b_legend" and randf() < 0.3:   # sometimes the count instead
 		cue = "b_caught_0" if caught_count == 0 else ("b_caught_few" if caught_count < 20 else "b_caught_lots")
-	lep.mind.caught_total = caught_count
-	lep.mind.bosses = Progress.beaten.keys()
-	var l: DialogueLine = await DialogueManager.get_next_dialogue_line(dialogue, cue, [{"lep": lep.mind}])
+	var l := await _line(lep, cue)
 	if l == null and cue == "b_boss":   # only bosses with no line of their own beaten: a plain hello
-		l = await DialogueManager.get_next_dialogue_line(dialogue, "b_enter", [{"lep": lep.mind}])
+		l = await _line(lep, "b_enter")
 	if l == null or not is_instance_valid(lep) or lep.state == Leprechaun.POPPED:
 		return
 	_show(lep, l.text)
 
 
-## A line said into the air where something just happened (a popped one's last words).
-func bark_text(at: Vector3, cue: String, mind: LeprechaunMind) -> void:
-	var near := _nearest(at, 6.0)
-	if near != null:
-		bark(near, cue, true)
-	var _unused := mind
+## One's words for a cue (null: none fit).
+func _line(lep: Leprechaun, cue: String) -> DialogueLine:
+	lep.mind.caught_total = caught_count
+	lep.mind.bosses = Progress.beaten.keys()
+	return await DialogueManager.get_next_dialogue_line(dialogue, cue, [{"lep": lep.mind}])
+
+
+## A popped one's last words, left in the air where it was.
+func last_words(lep: Leprechaun) -> void:
+	_last_bark = _t
+	var bubble := lep.line_label().duplicate() as SpeechBubble
+	add_child(bubble)
+	bubble.global_position = lep.line_label().global_position
+	var l := await _line(lep, "b_hit_self")
+	if l != null:
+		bubble.say(l.text)
+	get_tree().create_timer(bubble.time_left, false).timeout.connect(bubble.queue_free)
 
 
 ## A line over one's head (and, hosting, over its copy on friends' screens).
 func _show(lep: Leprechaun, text: String) -> void:
+	if lep.talking:
+		return   # (you're talking to it: that's what is over its head)
 	lep.show_line(text)
 	Net.npcs.to_friends("p_line", [leps.find(lep), text, SpeechBubble.read_time(text)])
 
@@ -387,7 +399,7 @@ func _chat(a: Leprechaun) -> void:
 		_last_bark = -99.0
 		bark(a, "b_legend")
 		return
-	var l: DialogueLine = await DialogueManager.get_next_dialogue_line(dialogue, "chat", [{"lep": a.mind}])
+	var l := await _line(a, "chat")
 	if l == null:
 		return
 	var halves := l.text.split("||")
@@ -432,7 +444,9 @@ func _nearest(at: Vector3, within: float) -> Leprechaun:
 ## One got popped: a neighbour comments.
 func on_popped(lep: Leprechaun) -> void:
 	Telemetry.log_event("lep_pop", {"name": lep.mind.name})
-	_save()
+	if not _save_waiting:   # (one blast can take a whole picnic: saved once, not once each)
+		_save_waiting = true
+		_save.call_deferred()
 	for l: Leprechaun in leps:
 		if l != lep and l.state != Leprechaun.POPPED and l.global_position.distance_to(lep.global_position) < 10.0:
 			get_tree().create_timer(0.8).timeout.connect(func() -> void: bark(l, "b_hit_other", true))
@@ -517,6 +531,7 @@ func _load() -> void:
 
 
 func _save() -> void:
+	_save_waiting = false
 	if NetNpcs.copies():
 		return   # (the host's game remembers the park, not yours)
 	var minds := {}
