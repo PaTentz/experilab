@@ -53,7 +53,6 @@ const LOOK_EVERY := 0.25   ## how often it checks its trigger (seconds)
 
 
 func _ready() -> void:
-	add_to_group("enemy_groups")
 	_look = randf() * LOOK_EVERY   # (groups don't all look on the same frame)
 	if trigger != Trigger.START:
 		for e: PackEntry in pack:

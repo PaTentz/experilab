@@ -42,7 +42,6 @@ static func of(arena: Node) -> LooseFloor:
 
 
 func _ready() -> void:
-	add_to_group("loose_floors")
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_noise.frequency = 0.23
 	_piece = solid(self, 0.0, cut_radius - CRACK, floor_look)

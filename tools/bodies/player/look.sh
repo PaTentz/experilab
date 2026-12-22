@@ -7,7 +7,7 @@ if [ -z "$OUT" ]; then echo "say which folder"; exit 1; fi
 export OUT
 mkdir -p "$OUT"
 shift
-GODOT="${GODOT:-/c/Users/Razonard/Downloads/Godot_v4.8-stable_win64_console.exe}"
+. tools/godot_path.sh
 if [ $# -eq 0 ]; then set -- hunt run ready; fi
 pids=()
 for p in "$@"; do

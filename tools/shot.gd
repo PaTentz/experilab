@@ -1,9 +1,9 @@
 extends SceneTree
-## Screenshots of a level from set spots, to check how something looks. One run, many views:
-##   godot --path . --resolution 1600x900 -s res://tests/perf/shot.gd -- --lab-defaults mode=7 \
+## Takes pictures of a level from the spots you name, to see how something looks. One run, many views:
+##   godot --path . --resolution 1600x900 -s res://tools/shot.gd -- --lab-defaults mode=7 \
 ##     view=52,9,10:52,0,40:C:/tmp/foundry.png  view=...
 ## view = eye x,y,z : look-at x,y,z : png path. The player is frozen there (no gravity),
-## HUD hidden unless hud=1. (The old molto=1, MOLTO's heating floor, is in legacy/ with MOLTO.)
+## HUD hidden unless hud=1.
 const P := preload("res://tests/perf/perf.gd")
 
 

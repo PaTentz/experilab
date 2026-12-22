@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fast headless checks: the real game boots clean, then the smoke test runs.
+# Fast headless checks: the real game starts and gets into VERTIGO, then every section of the smoke test runs.
 # Usage: bash tests/run_smoke.sh               (override Godot with GODOT=/path/to/godot)
 #        bash tests/run_smoke.sh --only=kit,vertigo      just those sections, one after another (names: _sections() in tests/smoke_test.gd)
 #        bash tests/run_smoke.sh --times               how long each section took, slowest first
@@ -13,21 +13,21 @@
 # 2 and a half minutes ("yourspeed", in the first, takes 17 to 34 s by luck: leave it room). Not more processes: this PC has
 # 6 cores, and the editor and boot checks run alongside; a 5th made every process slower (tried 2026-12-14).
 # Then the perf section runs alone (its timings need a quiet machine).
-GODOT="${GODOT:-/c/Users/Razonard/Downloads/Godot_v4.8-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
-SLOW=140     # seconds, a full run (75 with --serial or --only): past this the run still passes but says to look at --times
-LIMIT=180    # seconds: past this it's stuck, not slow
+. tools/godot_path.sh
+SLOW=170     # seconds, a full run: past this it still passes, but says to look at --times
+LIMIT=180    # seconds: past this a process is stuck, not slow (both longer with --serial, where one does everything)
 # Four shards side by side, balanced by --times (more didn't help: 2026-12-14, six on 12 threads
 # slowed each other to the same wall time, 30 % more work in all). The rest go in the last.
 SHARD_A="yourspeed,ttk_a,ttk_b,ttk_c,movetrace,skinlessmode,hasp,pit,haspmode,rawhidemode,run,secondshot"
 SHARD_B="park,sound_lab,sword,look,consultant,hazards,liquids,whole,throat,ways,pitwalls,blade,blademode,bladeending,bladehall,bladefall"
 SHARD_C="bladeanswers,bladeline,bladeshapes,bladeside,turninground,vertigo,kit,basics_lab,holder,crowd,kitmode,winch,winchmode,mantleset,choir,witness,deepmouth,knockdoor,popups,firerate,basics_guns,foresight,lob"
 
-serial=0
+serial=0   # one process instead of four
 args=()
 for a in "$@"; do
 	case "$a" in
-		--serial) serial=1; SLOW=75 ;;
+		--serial) serial=1; SLOW=600; LIMIT=900 ;;
 		--only=*) serial=1; args+=("$a") ;;
 		*) args+=("$a") ;;
 	esac
@@ -42,8 +42,9 @@ fi
 fail=0
 start=$SECONDS
 tmp=$(mktemp -d)
-# The real game boots clean (in the background, alongside the tests).
-timeout 30 "$GODOT" --headless --path . --fixed-fps 60 --quit-after 120 -- --lab-defaults > "$tmp/boot.txt" 2>&1 &
+# The real way in, in the background alongside the tests: the main menu opens, PLAY, VERTIGO (mode 7), a few seconds there.
+( timeout 90 "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600 -- --lab-defaults --autoplay=7 > "$tmp/boot.txt" 2>&1
+  echo $? > "$tmp/boot.code" ) &
 boot_pid=$!
 smoke() {   # smoke <out file> <extra args...>: one Godot process, its exit code into <out>.code
 	local out=$1; shift
@@ -89,9 +90,13 @@ wait $boot_pid 2>/dev/null
 # that each time it's compiled; in a window it doesn't, and the symbols look right, 2026-12-18. Only exactly that line is let through.)
 sed -i '/^ERROR: Condition "!actions.custom_samplers.has(function->arguments\[j\].tex_builtin)" is true. Continuing.$/d' "$tmp/boot.txt" "${parts[@]}"
 if grep -qE "SCRIPT ERROR|^ERROR" "$tmp/boot.txt"; then
-	echo "BOOT FAILED:"; grep -A3 -E "SCRIPT ERROR|^ERROR" "$tmp/boot.txt" | head -20; fail=1
+	echo "FAIL  the game starts with errors:"; grep -A3 -E "SCRIPT ERROR|^ERROR" "$tmp/boot.txt" | head -20; fail=1
+elif [ "$(cat "$tmp/boot.code")" != "0" ]; then
+	echo "FAIL  the game starts, but didn't end by itself (exit $(cat "$tmp/boot.code"), 124 = stuck)"; fail=1
+elif ! grep -q "^autoplay: mode 7 " "$tmp/boot.txt"; then
+	echo "FAIL  the game starts, but PLAY didn't get to VERTIGO"; fail=1
 else
-	echo "PASS  game boots clean"
+	echo "PASS  the game starts: main menu, PLAY, VERTIGO"
 fi
 took=$((SECONDS - start))
 

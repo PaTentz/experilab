@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Performance check: real frame times in a window (it draws), vsync off. Takes ~1.5 minutes
-# (quick: ~0.5). Compare with the numbers in the last run; anything INVALID didn't measure
-# what it says (see the reason) and its numbers mean nothing.
+# (quick: ~0.5). Run it before and after a change, with nothing else busy, and compare the two.
 # Usage: bash tests/run_perf.sh [quick]      (override Godot with GODOT=/path/to/godot)
 #   frames       standing in each level (and, in VERTIGO, every script's cost)
 #   door_windows a door's window into its world, up close: on vs off
@@ -10,14 +9,14 @@
 # (The old enemies' and bosses' perf scripts - enemy_build, crowd, boss_stress - are in
 # legacy/tests/perf/, with the old enemies.)
 # All run with --lab-defaults: your saved Lab settings and run recordings are not touched.
-GODOT="${GODOT:-/c/Users/Razonard/Downloads/Godot_v4.8-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
+. tools/godot_path.sh
 quick=0; [ "$1" = "quick" ] && quick=1
 
 run() {   # run <timeout s> <resolution> <script> <args...>: prints its result lines
 	local t=$1 res=$2 script=$3; shift 3
 	out=$(timeout "$t" "$GODOT" --path . --resolution "$res" -s "res://tests/perf/$script" -- --lab-defaults "$@" 2>&1)
-	echo "$out" | grep -E "^(FRAMES|BUILD|CROWD|BOSS|PERF)"
+	echo "$out" | grep -E "^(FRAMES|CROWD|PERF)"
 	echo "$out" | grep -E "SCRIPT ERROR" | head -3
 }
 

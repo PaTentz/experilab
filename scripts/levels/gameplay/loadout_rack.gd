@@ -7,7 +7,6 @@ extends Node3D
 
 func _ready() -> void:
 	add_to_group("interactables")
-	add_to_group("loadout_racks")
 
 
 func interact_point() -> Vector3:

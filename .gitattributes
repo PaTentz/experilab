@@ -1,2 +1,4 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+# (Windows reads a .bat with jumps in it wrong without its own line ends)
+*.bat text eol=crlf

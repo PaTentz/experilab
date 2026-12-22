@@ -160,7 +160,7 @@ the other two were dropped):
 the book (resources/style/style_book.tres: 8 ranks, 24 moves, 9 modifiers), `StyleMeterHud`, Lab sections
 "Style meter" and "Style meter UI" (both Health & style tab), Settings "style meter" + "style meter
 size" (HUD), tests/smoke/style.gd (section "style", 8 checks, each shown to fail). Screenshot:
-`tests/perf/shot.gd ... hud=1 style=<points>`. All five steps built. Not wired yet: hazard kills
+`tools/shot.gd ... hud=1 style=<points>`. All five steps built. Not wired yet: hazard kills
 (needs "who lured it").
 
 **Step 2 BUILT 2026-12-14** (the payoff): each rank has a heal_mult in the book (D x1, C x1.2, B x1.4,
