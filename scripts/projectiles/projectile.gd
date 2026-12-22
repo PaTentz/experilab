@@ -181,7 +181,7 @@ func _physics_process(delta: float) -> void:
 		reach = hit["position"]
 
 	# (Only copies of the host's shots fly on this code: Shot, the real ones, has its own
-	# flight and does the hurting. The old enemy shots that hurt from here went 2026-12-13.)
+	# flight and does the hurting.)
 
 	if not hit.is_empty() and not (cosmetic and (hit["collider"] as Node).is_in_group("enemies")):
 		_explode(hit["position"], 1.0)
