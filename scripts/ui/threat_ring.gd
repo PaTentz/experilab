@@ -173,7 +173,7 @@ func _look_round() -> void:
 		if not bosses.has(f) and _attacking(f, me) and _unseen(cam, spot(f)):
 			near.append(f)
 	near.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.global_position.distance_squared_to(me) < y.global_position.distance_squared_to(me))
-	for f: Fighter in near.slice(0, most_warnings):
+	for f in near.slice(0, most_warnings):
 		var m := _mark(f.get_instance_id(), "attack", spot(f) - me, warn_wide, thickness * 0.8, 0.0)
 		m["col"] = AttackColors.of(f.move_flags())
 		m["danger"] = AttackColors.is_only_dodge(f.move_flags())

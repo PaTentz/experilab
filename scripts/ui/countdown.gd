@@ -48,6 +48,5 @@ func _text_c(font: Font, at: Vector2, t: String, sz: int, col: Color) -> void:
 	col.a *= countdown_opacity
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	var p := at - Vector2(w * 0.5, 0)
-	@warning_ignore("integer_division")
 	draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, maxi(4, sz / 5), Color(OUTLINE, OUTLINE.a * col.a))
 	draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)

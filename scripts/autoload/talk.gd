@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Talking to NPCs, without stopping the game: their lines come up over their head (in the
+## Talking to NPCs, without stopping the game: their lines type out over their head (in the
 ## look of their own speech bubble), your answers come up just under the crosshair, and you
 ## keep moving and looking the whole time. Offline and online it works the same.
 ##   Talk.start(resource, cue, states, bubble)   states: what the dialogue can read and change
