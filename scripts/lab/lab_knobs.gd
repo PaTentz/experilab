@@ -22,6 +22,9 @@ class_name LabKnobs
 ##   func lab_parts() -> Array        [name, node] of each part of it that gets a section (Fighter)
 ##   func lab_leaves_out() -> Array   settings it has from the script it builds on that do nothing on it (FighterDef, ShotDef)
 ##
+## A number the Lab has saved for a setting lies over the one in the scene, the .tres and the script: changing it there does nothing
+## till the Lab's is put back (docs/lab.md; the console's `where <setting>` tells).
+##
 ## Sections come in tree order, the autoloads first; LabLayout says where each is shown and LabNames what each setting is called.
 ## Your saved tuning goes by section and setting: renaming or moving either needs a line in TuningMigrations, or what was saved for
 ## it is lost.

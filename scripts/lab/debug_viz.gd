@@ -22,7 +22,7 @@ extends Node
 
 var _player: Player
 var _gun: Node
-var _nav_edges := PackedVector3Array()   ## edges of the shown navmesh, built once per bake
+var _nav_edges := PackedVector3Array()   # edges of the shown navmesh, built once per bake
 var _nav_mesh: NavigationMesh
 
 

@@ -54,7 +54,6 @@ const CONTACT := "rendering/lights_and_shadows/contact_shadow/"
 		ProjectSettings.set_setting(CONTACT + "surface_thickness", v)
 
 
-
 func _init() -> void:
 	# Start from what the engine is actually doing (setters re-apply the same values).
 	max_fps = Engine.max_fps

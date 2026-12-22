@@ -14,9 +14,10 @@ extends CanvasLayer
 ## Only what you changed is saved, 0.3 seconds after you did: {"Section": {"setting": value}}. The file is read again twice a
 ## second: change it by hand or from a tool and the game follows.
 ##
-## The rest of it is in scripts/lab. The window: LabPanel, with LabRow, LabFold and LabSearch. A section and its settings:
-## LabSection; an enemy's and its arena's: LabEnemyTabs. Where a setting sits: LabLayout; its shown name: LabNames; what it does:
-## LabDocs; which file it comes from: LabOrigin. The saved files: TuningFiles; what was saved under an old name: TuningMigrations.
+## How to add, rename or move a setting, and what each file is: docs/lab.md. The rest of the Lab is in scripts/lab. The window:
+## LabPanel, with LabRow, LabFold and LabSearch. A section and its settings: LabSection; an enemy's and its arena's: LabEnemyTabs.
+## Where a setting sits: LabLayout; its shown name: LabNames; what it does: LabDocs; which file it comes from: LabOrigin. The saved
+## files: TuningFiles; what was saved under an old name: TuningMigrations.
 
 @export_group("Game")
 @export var play_mode := 1:   ## what you play: VERTIGO, a fight or the practice arena (changing it restarts)
@@ -281,8 +282,8 @@ func drop_section(section: String) -> void:
 	_sections.erase(section)
 
 
-## Leaves out what is gone (freed in the middle of a level), and a section with nothing left in it. LabPanel asks this before it
-## shows or makes any rows.
+## Leaves out what is gone (freed in the middle of a level, an arena with its boss), and a section with nothing left in it. Before
+## any rows are made, or the Lab would ask things that are gone.
 func sweep_sections() -> void:
 	for its: LabSection in _sections.values():
 		if its.sweep():

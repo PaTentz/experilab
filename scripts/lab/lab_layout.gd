@@ -271,20 +271,15 @@ const GROUP_NAMES := {
 	"Sword/Lunge": "Pull toward enemies",
 	"Sword/Slash step": "Step forward on every slash",
 	"Sword/Look": "Colors, trail and sparks",
-	"Sword/Crosshair": "Crosshair",
 	"Sword/Moves": "Special cuts (dash, plunge, slide, hook)",
 	"Sword/Cuts": "Angles and width of the cuts",
 	"Sword/Motion": "Camera and carry pose",
 	"Sword/Feel": "Swing animation",
-	"Sword/Sway": "Sway",
 	"Player/Sprint": "Sprint and walk",
-	"Player/Jump": "Jump",
 	"Player/Air": "Steering",
 	"Player/Attacking in the air": "Floating while you attack",
 	"Player/Down": "Crawling when down",
 	"Player/Body": "Size and eye height",
-	"Player/Health": "Health",
-	"Player/Knockback": "Knockback",
 	"Player/Souls rules": "On and off",
 	"Dash/Souls rules": "Its dash",
 	"Mantle/Mantle": "Reach and time",
@@ -360,76 +355,6 @@ const KINDS := [
 	["Reaction: ", "Status effects", "When two combine (reactions)"],
 ]
 
-
-static func tab_names() -> Array[String]:
-	var out: Array[String] = []
-	for t: Array in TABS:
-		out.append(t[0])
-	return out
-
-
-## Every place it names, in order: "Section" or "Section/Group" -> [tab, category].
-static func places() -> Dictionary:
-	if _places.is_empty():
-		for t: Array in TABS:
-			for c: Array in t[1]:
-				for entry: String in c[1]:
-					_places[entry] = [t[0], c[0]]
-	return _places
-
-static var _places := {}
-
-
-## A group listed apart from the rest of its section ("Player/Air"), not a whole section.
-static func is_group(entry: String) -> bool:
-	return entry.contains("/") and places().has(entry)
-
-
-## The section an entry belongs to.
-static func section_of(entry: String) -> String:
-	return entry.get_slice("/", 0) if is_group(entry) else entry
-
-
-## The groups of a section that are listed apart from it.
-static func groups_apart(section: String) -> PackedStringArray:
-	if _apart.is_empty():
-		for entry: String in places():
-			if is_group(entry):
-				(_apart.get_or_add(entry.get_slice("/", 0), []) as Array).append(entry.get_slice("/", 1))
-	return PackedStringArray(_apart.get(section, []))
-
-static var _apart := {}
-
-
-## Where an entry is shown: [tab, category]. For a section that isn't listed, `tab` is the one it asks for itself, and `of_fight`
-## says it's an enemy's or its arena's (an enemy's "Hasp: move leap" sits with the rest of the Hasp).
-static func place_of(entry: String, tab: String, of_fight: bool) -> Array:
-	if places().has(entry):
-		return places()[entry]
-	for k: Array in KINDS:
-		if entry.begins_with(k[0]):
-			return [k[1], k[2] if k[2] != "" else entry.trim_prefix(k[0])]
-	if of_fight or (tab == "Enemies" and entry.contains(": ")):
-		return ["Enemies", entry.get_slice(": ", 0)]
-	return [tab if tab != "" else entry, entry]
-
-
-## A section's name inside its category ("Hasp: move leap" -> "Leap"). (One may have a name given: LabSection.shown_as.)
-static func short_name(section: String) -> String:
-	var s := section.get_slice(": ", 1) if section.contains(": ") else section
-	if s.begins_with("move "):   # ("move leap hit 1" -> "Leap: hit 1")
-		s = s.trim_prefix("move ").replace(" hit ", ": hit ")
-	elif s.begins_with("part "):
-		s = "Body part: " + s.trim_prefix("part ")
-	elif s.begins_with("reflex "):
-		s = "Reaction " + s.trim_prefix("reflex ")
-	elif s == "kill bits":   # (the simple death's; the other three are only for the big one: KillLook.big_explosion)
-		s = "kill sparks"
-	elif s in ["kill sparks", "kill chunks", "kill embers"]:
-		s = "big death explosion: " + s.trim_prefix("kill ")
-	return s.left(1).to_upper() + s.substr(1)
-
-
 ## Everything that explodes: its section -> the title its settings sit under ("" = alone in its category).
 const EXPLOSIONS := {
 	"Assault rifle grenade explosion": "Grenade explosion when it touches something",
@@ -442,7 +367,6 @@ const EXPLOSIONS := {
 	"Gunner falling star explosion": "Falling star explosion",
 	"Gunner oil glob explosion": "Oil glob explosion",
 }
-
 
 ## Sparks that sit with what makes them: their section -> the title they fold under (after ">": the small heading).
 const SPARKS_OF := {
@@ -474,6 +398,74 @@ const SPARKS_OF := {
 	"Breaking cover burst sparks": "Burst sparks",
 	"Boss kill confetti": "Confetti",
 }
+
+static var _places := {}   # places(), worked out once
+static var _apart := {}   # section -> its groups that are listed apart from it, worked out once
+
+
+static func tab_names() -> Array[String]:
+	var out: Array[String] = []
+	for t: Array in TABS:
+		out.append(t[0])
+	return out
+
+
+## Every place it names, in order: "Section" or "Section/Group" -> [tab, category].
+static func places() -> Dictionary:
+	if _places.is_empty():
+		for t: Array in TABS:
+			for c: Array in t[1]:
+				for entry: String in c[1]:
+					_places[entry] = [t[0], c[0]]
+	return _places
+
+
+## A group listed apart from the rest of its section ("Player/Air"), not a whole section.
+static func is_group(entry: String) -> bool:
+	return entry.contains("/") and places().has(entry)
+
+
+## The section an entry belongs to.
+static func section_of(entry: String) -> String:
+	return entry.get_slice("/", 0) if is_group(entry) else entry
+
+
+## The groups of a section that are listed apart from it.
+static func groups_apart(section: String) -> PackedStringArray:
+	if _apart.is_empty():
+		for entry: String in places():
+			if is_group(entry):
+				(_apart.get_or_add(entry.get_slice("/", 0), []) as Array).append(entry.get_slice("/", 1))
+	return PackedStringArray(_apart.get(section, []))
+
+
+## Where an entry is shown: [tab, category]. For a section that isn't listed, `tab` is the one it asks for itself, and `of_fight`
+## says it's an enemy's or its arena's (an enemy's "Hasp: move leap" sits with the rest of the Hasp).
+static func place_of(entry: String, tab: String, of_fight: bool) -> Array:
+	if places().has(entry):
+		return places()[entry]
+	for k: Array in KINDS:
+		if entry.begins_with(k[0]):
+			return [k[1], k[2] if k[2] != "" else entry.trim_prefix(k[0])]
+	if of_fight or (tab == "Enemies" and entry.contains(": ")):
+		return ["Enemies", entry.get_slice(": ", 0)]
+	return [tab if tab != "" else entry, entry]
+
+
+## A section's name inside its category ("Hasp: move leap" -> "Leap"). (One may have a name given: LabSection.shown_as.)
+static func short_name(section: String) -> String:
+	var s := section.get_slice(": ", 1) if section.contains(": ") else section
+	if s.begins_with("move "):   # ("move leap hit 1" -> "Leap: hit 1")
+		s = s.trim_prefix("move ").replace(" hit ", ": hit ")
+	elif s.begins_with("part "):
+		s = "Body part: " + s.trim_prefix("part ")
+	elif s.begins_with("reflex "):
+		s = "Reaction " + s.trim_prefix("reflex ")
+	elif s == "kill bits":   # (the simple death's; the other three are only for the big one: KillLook.big_explosion)
+		s = "kill sparks"
+	elif s in ["kill sparks", "kill chunks", "kill embers"]:
+		s = "big death explosion: " + s.trim_prefix("kill ")
+	return s.left(1).to_upper() + s.substr(1)
 
 
 ## An explosion's group as it's shown: "Grenade explosion when it touches something > Sparks: flight".

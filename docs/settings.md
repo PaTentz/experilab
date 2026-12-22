@@ -4,7 +4,7 @@ Systems plan #2 (2026-12-11). Every setting is one file in resources/settings/ (
 SettingDef), listed in order in scripts/settings/setting_defs.gd. The pause menu builds its
 rows from them: headings, labels, sliders, switches, choices, the value text and the help line.
 
-**A setting works on Lab knobs.** Its file names the knobs (`targets`, "Section/knob") and how
+**A setting works on Lab knobs** (the Lab: [lab.md](lab.md)). Its file names the knobs (`targets`, "Section/knob") and how
 it works on them (`how`). Whenever the Lab sets one of those knobs on the game, it puts the
 setting on top of its own value:
 

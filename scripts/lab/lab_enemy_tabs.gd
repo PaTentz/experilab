@@ -376,17 +376,9 @@ func _on_fighter_left(f: Fighter) -> void:
 		Lab.drop_section(its.title)
 	Lab.sweep_own_values()
 	stale = true
-	_sweep.call_deferred()
-
-
-# What went along with it (its arena, the arena's pieces) leaves its sections too, or the Lab would ask things that are gone.
-func _sweep() -> void:
-	if not _is_up():
-		return
-	for its in _its_sections():
-		its.sweep()
-		if its.objects.is_empty():
-			Lab.drop_section(its.title)
+	(func() -> void:   # (what went along with it: its arena, the arena's pieces)
+		if _is_up():
+			Lab.sweep_sections()).call_deferred()
 
 
 # All that build made.
