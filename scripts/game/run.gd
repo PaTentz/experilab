@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/level.svg")
 class_name Run
 extends Node
 ## The game being played: a node of scenes/main.tscn that reads which mode is on (GameFlow.mode, a Modes id), builds its

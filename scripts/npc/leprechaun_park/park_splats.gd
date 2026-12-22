@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/decor.svg")
 class_name ParkSplats
 extends Node3D
 ## The white splatters, one more for every time you're caught: dropped from above onto
