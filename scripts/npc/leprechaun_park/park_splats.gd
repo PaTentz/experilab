@@ -2,8 +2,9 @@ class_name ParkSplats
 extends Node3D
 ## The white splatters, one more for every time you're caught: dropped from above onto
 ## whatever's there (grass, a bench, the statue, the gazebo roof, a tree). Kept as plain
-## numbers so they save; drawn as decals. Lives in world coordinates.
+## numbers (world coordinates) so they save; drawn as decals. LeprechaunPark says when.
 
+var grounds: ParkGrounds               ## the place they land in (the park sets it)
 var max_splatters := 60                ## the most kept (the oldest go first; the count keeps going)
 var splats: Array = []                 ## [[x, y, z, nx, ny, nz, spin, size, variant], ...]
 var nodes: Array[Decal] = []           ## the decals drawn for them, in the same order
@@ -16,9 +17,9 @@ static var _tex: Array[ImageTexture] = []
 func add(skip: Array[RID]) -> bool:
 	var space := get_world_3d().direct_space_state
 	for attempt in 12:
-		var x := randf_range(ParkGrounds.AREA.position.x + 3.0, ParkGrounds.AREA.end.x - 3.0)
-		var z := randf_range(ParkGrounds.AREA.position.y + 3.0, ParkGrounds.AREA.end.y - 3.0)
-		if ParkGrounds.POND.grow(0.5).has_point(Vector2(x, z)):
+		var x := randf_range(grounds.area.position.x + 3.0, grounds.area.end.x - 3.0)
+		var z := randf_range(grounds.area.position.y + 3.0, grounds.area.end.y - 3.0)
+		if grounds.pond.grow(0.5).has_point(Vector2(x, z)):
 			continue
 		var q := PhysicsRayQueryParameters3D.create(Vector3(x, 30, z), Vector3(x, -2, z))
 		q.collision_mask = Layers.SOLID

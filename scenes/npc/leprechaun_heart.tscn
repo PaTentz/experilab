@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://5slgbv7usre1"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pink"]
+albedo_color = Color(1, 0.35, 0.6, 1)
+emission_enabled = true
+emission = Color(1, 0.3, 0.55, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_half"]
+radius = 0.06
+height = 0.12
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tip"]
+top_radius = 0.0
+bottom_radius = 0.1
+height = 0.1
+
+[node name="Heart" type="Node3D" unique_id=1726503300]
+editor_description = "The little heart that floats up from a leprechaun when it notices you, or when you say maybe. How it rises is in leprechaun.gd (heart)."
+
+[node name="Left" type="MeshInstance3D" parent="." unique_id=470040898]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.02, 0)
+material_override = SubResource("StandardMaterial3D_pink")
+mesh = SubResource("SphereMesh_half")
+
+[node name="Right" type="MeshInstance3D" parent="." unique_id=1580072342]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.045, 0.02, 0)
+material_override = SubResource("StandardMaterial3D_pink")
+mesh = SubResource("SphereMesh_half")
+
+[node name="Tip" type="MeshInstance3D" parent="." unique_id=1790756873]
+transform = Transform3D(-1, -8.742278e-08, 0, 8.742278e-08, -1, 0, 0, 0, 1, 0, -0.035, 0)
+material_override = SubResource("StandardMaterial3D_pink")
+mesh = SubResource("CylinderMesh_tip")

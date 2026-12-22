@@ -31,6 +31,10 @@
 [ext_resource type="Resource" path="res://resources/surfaces/sign_green.tres" id="28_6n3ik"]
 [ext_resource type="Script" uid="uid://bdrr0i1nh3qin" path="res://scripts/npc/leprechaun_park/park_spot.gd" id="29_h4b65"]
 [ext_resource type="Script" uid="uid://dqnyw63q8843b" path="res://scripts/levels/liquids/liquid.gd" id="30_liquid"]
+[ext_resource type="Script" uid="uid://b8ookixd4wb0r" path="res://scripts/npc/leprechaun_park/leprechaun_park.gd" id="31_crowd"]
+[ext_resource type="PackedScene" uid="uid://b1j2qdjfm4e2h" path="res://scenes/npc/leprechaun.tscn" id="32_lep"]
+[ext_resource type="Script" uid="uid://divpct3ky8t83" path="res://scripts/npc/leprechaun_park/park_splats.gd" id="33_splats"]
+[ext_resource type="PackedScene" uid="uid://xctd4ojaqt6o" path="res://scenes/npc/park_catch_screen.tscn" id="34_green"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w7e6p"]
 transparency = 1
@@ -156,7 +160,6 @@ ring_segments = 4
 
 [node name="Park" type="Node3D" unique_id=633440942]
 script = ExtResource("1_75o7q")
-dialogue = ExtResource("19_words")
 
 [node name="Ground" type="Node3D" parent="." unique_id=472171732]
 
@@ -1806,29 +1809,29 @@ act = "jig"
 [node name="Exit" type="Marker3D" parent="Spots/Jig4" unique_id=1910059818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5000002, -0.25, 4)
 
-[node name="Swing1" type="Marker3D" parent="Spots" unique_id=1662745485]
+[node name="Swing1" type="Marker3D" parent="Spots" unique_id=1662745485 node_paths=PackedStringArray("swing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, 0.58, 116)
 script = ExtResource("29_h4b65")
 act = "swing"
-swing = 0
+swing = NodePath("../../Swings/Swing1")
 
 [node name="Exit" type="Marker3D" parent="Spots/Swing1" unique_id=1543873737]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.58, -1.199997)
 
-[node name="Swing2" type="Marker3D" parent="Spots" unique_id=792140397]
+[node name="Swing2" type="Marker3D" parent="Spots" unique_id=792140397 node_paths=PackedStringArray("swing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0.58, 116)
 script = ExtResource("29_h4b65")
 act = "swing"
-swing = 1
+swing = NodePath("../../Swings/Swing2")
 
 [node name="Exit" type="Marker3D" parent="Spots/Swing2" unique_id=850750602]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.58, -1.199997)
 
-[node name="Swing3" type="Marker3D" parent="Spots" unique_id=1424516137]
+[node name="Swing3" type="Marker3D" parent="Spots" unique_id=1424516137 node_paths=PackedStringArray("swing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0.58, 116)
 script = ExtResource("29_h4b65")
 act = "swing"
-swing = 2
+swing = NodePath("../../Swings/Swing3")
 
 [node name="Exit" type="Marker3D" parent="Spots/Swing3" unique_id=1016973163]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.58, -1.199997)
@@ -1876,3 +1879,98 @@ script = ExtResource("29_h4b65")
 [node name="Wander5" type="Marker3D" parent="Spots" unique_id=220785726]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 1.983462, 150)
 script = ExtResource("29_h4b65")
+
+[node name="LeprechaunPark" type="Node3D" parent="." unique_id=363141119]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 125)
+script = ExtResource("31_crowd")
+dialogue = ExtResource("19_words")
+
+[node name="Leprechauns" type="Node3D" parent="LeprechaunPark" unique_id=1620921854]
+
+[node name="Seamus" parent="LeprechaunPark/Leprechauns" unique_id=1255816938 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(-0.29552022, 0, 0.9553365, 0, 1, 0, -0.9553365, 0, -0.29552022, -3.187964, 0, 15.74881)
+spot = NodePath("../../../Spots/Picnic1")
+
+[node name="Paddy" parent="LeprechaunPark/Leprechauns" unique_id=1416283039 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 13, 0, 6)
+spot = NodePath("../../../Spots/Fish1")
+
+[node name="Fergus" parent="LeprechaunPark/Leprechauns" unique_id=1452479248 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0.25, -17.4)
+kind = "drunk"
+spot = NodePath("../../../Spots/Jig1")
+
+[node name="Declan" parent="LeprechaunPark/Leprechauns" unique_id=1136195171 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -22)
+kind = "shy"
+spot = NodePath("../../../Spots/Wander1")
+
+[node name="Finn" parent="LeprechaunPark/Leprechauns" unique_id=2089810781 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, 0.58, -9)
+spot = NodePath("../../../Spots/Swing1")
+
+[node name="Colm" parent="LeprechaunPark/Leprechauns" unique_id=1235533192 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.45, -24)
+kind = "grumpy"
+spot = NodePath("../../../Spots/Nap1")
+
+[node name="Ronan" parent="LeprechaunPark/Leprechauns" unique_id=1780606720 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(-0.6795856, 0, -0.73359627, 0, 1, 0, 0.73359627, 0, -0.6795856, -4.623557, 0, 15.42235)
+spot = NodePath("../../../Spots/Picnic2")
+
+[node name="Eamon" parent="LeprechaunPark/Leprechauns" unique_id=1938827697 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 19, 0, 6)
+kind = "shy"
+spot = NodePath("../../../Spots/Fish2")
+
+[node name="Cormac" parent="LeprechaunPark/Leprechauns" unique_id=1648647393 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 20.6, 0.25, -19)
+kind = "drunk"
+spot = NodePath("../../../Spots/Jig2")
+
+[node name="Niall" parent="LeprechaunPark/Leprechauns" unique_id=1424330751 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 5)
+spot = NodePath("../../../Spots/Wander2")
+
+[node name="Darragh" parent="LeprechaunPark/Leprechauns" unique_id=545844469 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(0.97510576, 0, -0.22174025, 0, 1, 0, 0.22174025, 0, 0.97510576, -4.1884794, 0, 16.82884)
+kind = "grumpy"
+spot = NodePath("../../../Spots/Picnic3")
+
+[node name="Ciaran" parent="LeprechaunPark/Leprechauns" unique_id=113234385 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 25, 0, 6)
+kind = "shy"
+spot = NodePath("../../../Spots/Fish3")
+
+[node name="Dermot" parent="LeprechaunPark/Leprechauns" unique_id=483779912 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0.58, -9)
+spot = NodePath("../../../Spots/Swing2")
+
+[node name="Oisin" parent="LeprechaunPark/Leprechauns" unique_id=1157871414 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 19, 0.25, -20.6)
+kind = "drunk"
+spot = NodePath("../../../Spots/Jig3")
+
+[node name="Padraig" parent="LeprechaunPark/Leprechauns" unique_id=1324579986 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4, 0.45, 33.4)
+kind = "grumpy"
+spot = NodePath("../../../Spots/Nap2")
+
+[node name="Tadhg" parent="LeprechaunPark/Leprechauns" unique_id=1591699634 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 3)
+kind = "shy"
+spot = NodePath("../../../Spots/Wander3")
+
+[node name="Lorcan" parent="LeprechaunPark/Leprechauns" unique_id=279771416 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(0.3894184, 0, 0.921061, 0, 1, 0, -0.921061, 0, 0.3894184, 8.782902, 0, 29.33101)
+spot = NodePath("../../../Spots/Picnic4")
+
+[node name="Brendan" parent="LeprechaunPark/Leprechauns" unique_id=414570689 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 25)
+kind = "drunk"
+spot = NodePath("../../../Spots/Wander4")
+
+[node name="Splatters" type="Node3D" parent="LeprechaunPark" unique_id=1758980890]
+script = ExtResource("33_splats")
+
+[node name="CatchScreen" parent="LeprechaunPark" unique_id=806823147 instance=ExtResource("34_green")]

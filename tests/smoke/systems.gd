@@ -1586,6 +1586,7 @@ func _codex_checks() -> void:
 func _flicker_checks() -> void:
 	for path: String in ["res://scripts/levels/vertigo.gd"]:   # (the old bosses' code-built arenas are in legacy/)
 		var lvl: Node3D = load(path).new()
+		lvl.add_child(load("res://scenes/levels/vertigo/park.tscn").instantiate())
 		get_root().add_child(lvl)
 		await process_frame
 		var boxes: Array = []

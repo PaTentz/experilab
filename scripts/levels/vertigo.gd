@@ -70,12 +70,9 @@ func _build() -> void:
 			spawn_points.append(s.as_point())
 
 
-## The leprechauns, in the park through the arch behind the spawn (the place itself is the
-## placed Park). See LeprechaunPark.
+## The leprechauns, in the park through the arch behind the spawn (placed with it).
 func _park() -> void:
-	park = LeprechaunPark.new()
-	park.name = "LeprechaunPark"
-	add_child(park)
+	park = $Park/LeprechaunPark
 	park.build(self)
 
 

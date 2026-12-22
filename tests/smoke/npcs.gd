@@ -67,27 +67,22 @@ func _park_checks() -> void:
 	# swings and the sign from its nodes; the bandstand's railings run between its posts (the
 	# old code stuck them out sideways: a ray past its edge hit them).
 	var g = park.grounds
-	var G = load("res://scripts/npc/leprechaun_park/park_grounds.gd")
 	var placed: bool = g.scene_file_path == "res://scenes/levels/vertigo/park.tscn" and g.get_parent() == park.level and g.find_children("*", "Piece", true, false).is_empty()
-	var shape: bool = G.AREA == Rect2(-36, 89, 72, 72) and G.POND == Rect2(10, 132, 18, 16) and G.HILL.is_equal_approx(Vector3(-19, 0, 146)) \
-		and is_equal_approx(G.HILL_R, 11.0) and is_equal_approx(G.HILL_H, 4.0) and is_equal_approx(G.ground_y(-19, 146), 4.0)
+	var shape: bool = g.area == Rect2(-36, 89, 72, 72) and g.middle == Vector3(0, 0, 125) and g.pond == Rect2(10, 132, 18, 16) and g.hill.is_equal_approx(Vector3(-19, 0, 146)) \
+		and is_equal_approx(g.hill_r, 11.0) and is_equal_approx(g.hill_h, 4.0) and is_equal_approx(g.ground_y(-19, 146), 4.0)
 	var copy = (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate()   # (a copy somewhere else, its hill made taller: they follow)
 	copy.position = Vector3(100, 500, 0)
 	copy.get_node("Hill").height = 6.0
-	var keep := [G.AREA, G.POND, G.HILL, G.HILL_R, G.HILL_H]
 	root.add_child(copy)
-	var follows: bool = G.AREA.position.is_equal_approx(Vector2(64, 89)) and G.POND.position.is_equal_approx(Vector2(110, 132)) and G.HILL.is_equal_approx(Vector3(81, 500, 146)) \
-		and is_equal_approx(G.HILL_H, 6.0) and is_equal_approx(G.ground_y(81, 146), 506.0)
+	var follows: bool = copy.area.position.is_equal_approx(Vector2(64, 89)) and copy.pond.position.is_equal_approx(Vector2(110, 132)) and copy.hill.is_equal_approx(Vector3(81, 500, 146)) \
+		and is_equal_approx(copy.hill_h, 6.0) and is_equal_approx(copy.ground_y(81, 146), 506.0) and copy.gate_point(0).is_equal_approx(g.gate_point(0) + Vector3(100, 0, 0)) \
+		and copy.middle.is_equal_approx(Vector3(100, 0, 125))
 	copy.queue_free()
-	G.AREA = keep[0]
-	G.POND = keep[1]
-	G.HILL = keep[2]
-	G.HILL_R = keep[3]
-	G.HILL_H = keep[4]
-	shape = shape and follows
+	shape = shape and follows and g.area == Rect2(-36, 89, 72, 72)   # (and this one's own stay)
+	var spots: Array = g.find_children("*", "ParkSpot", true, false)
 	var acts := {}
-	for s: Dictionary in g.spots:
-		acts[s["act"]] = int(acts.get(s["act"], 0)) + 1
+	for s in spots:
+		acts[s.act] = int(acts.get(s.act, 0)) + 1
 	var parts_ok: bool = acts == {"picnic": 5, "fish": 5, "jig": 4, "swing": 3, "nap": 3, "wander": 5} and g.benches.size() == 13 and g.swings.size() == 3 and g.sign_count != null
 	var bandstand := Vector3(19, 0.75, 106)
 	var rail_in: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(bandstand, bandstand + Vector3(0, 0, 6))).is_empty()
@@ -121,7 +116,7 @@ func _park_checks() -> void:
 		player.velocity.z = 8.0   # (drifting south as you fall, as you'd steer)
 		await physics_frame
 		if player.is_on_floor():
-			dropped_in = load("res://scripts/npc/leprechaun_park/park_grounds.gd").inside(player.global_position)
+			dropped_in = g.inside(player.global_position)
 			break
 	player.velocity = Vector3.ZERO
 	_check("park: falling from high in the city over the south wall lands you in the park", dropped_in, player.global_position)
@@ -159,7 +154,7 @@ func _park_checks() -> void:
 		l._bark_cd = 9999.0
 	# Talking: no = that one leaves you alone for a while.
 	var lep = leps[0]
-	_put(player, park.CENTER + Vector3(0, 0.1, -12))
+	_put(player, park.grounds.middle + Vector3(0, 0.1, -12))
 	await _frames(2)
 	lep.mind.from_dict({})
 	lep.interact(player)
@@ -500,11 +495,11 @@ func _park_checks() -> void:
 	slab.collision_layer = 1
 	var slab_shape := CollisionShape3D.new()
 	var slab_box := BoxShape3D.new()
-	slab_box.size = Vector3(park.grounds.AREA.size.x + 10.0, 1.0, park.grounds.AREA.size.y + 10.0)
+	slab_box.size = Vector3(park.grounds.area.size.x + 10.0, 1.0, park.grounds.area.size.y + 10.0)
 	slab_shape.shape = slab_box
 	slab.add_child(slab_shape)
 	park.add_child(slab)
-	slab.global_position = Vector3(park.grounds.CENTER.x, 20.0, park.grounds.CENTER.z)
+	slab.global_position = Vector3(park.grounds.middle.x, 20.0, park.grounds.middle.z)
 	await physics_frame
 	var splat_keep: Array = park.splatters.splats.duplicate(true)
 	var skipped_ok: bool = park.splatters.add([slab.get_rid()] as Array[RID]) and float(park.splatters.splats[-1][1]) < 19.0
@@ -535,10 +530,10 @@ func _park_checks() -> void:
 	_check("park: pigeons stay for someone standing by, fly off when someone runs past", stayed and flushed, [stayed, flushed, pigeon["fly"]])
 	# Every spot is on the ground or on its thing (bench, swing, gazebo), never sunk inside the hill.
 	var sunk := []
-	for s: Dictionary in park.grounds.spots:
-		var p: Vector3 = s["pos"]
+	for s in spots:
+		var p: Vector3 = s.global_position
 		if p.y < park.grounds.ground_y(p.x, p.z) - 0.05:
-			sunk.append([s["act"], p])
+			sunk.append([s.act, p])
 	# The walk home: all 18 let loose in the middle of the lawn find their own spot and get back to it
 	# (fishing, the jig on the gazebo floor, the swings, the bench naps, picnics, wandering).
 	_put(player, Vector3(0, 0.1, 70))   # out of the park: nobody notices you
@@ -674,8 +669,8 @@ func _net_npc_checks() -> void:
 	var t = load("res://scripts/net/friend_target.gd").new()
 	t.friend = r
 	r.add_child(t)
-	r.global_position = park.CENTER + Vector3(4, 0.1, 4)
-	player.global_position = park.CENTER + Vector3(-30, 0.1, -30)   # (far: the friend is the nearest)
+	r.global_position = park.grounds.middle + Vector3(4, 0.1, 4)
+	player.global_position = park.grounds.middle + Vector3(-30, 0.1, -30)   # (far: the friend is the nearest)
 	net.state = net.State.HOSTING
 	var picked: bool = park.target_for(r.global_position + Vector3(1, 0, 0)) == t
 	var pile_was: int = park.pile_size
