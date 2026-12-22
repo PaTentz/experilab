@@ -741,8 +741,7 @@ func _sword_checks(player) -> void:
 	# Its look and its poses are data: the model is scenes/weapons/models/sword.tscn (yours and a
 	# friend's, this sword's own blade and edge colours), its holds come from sword_poses.tres.
 	var piv: Node3D = sw.get_node("Pivot")
-	var SM = load("res://scripts/weapons/models/sword_model.gd")
-	var friend_sword: Node3D = SM.new()
+	var friend_sword: Node3D = sdef.make_friend_model()
 	root.add_child(friend_sword)
 	var fm = friend_sword.get_node_or_null("Muzzle")
 	var pose_data: Resource = load("res://resources/weapons/sword_poses.tres")
@@ -757,17 +756,17 @@ func _sword_checks(player) -> void:
 	sw.st.grip = was_grip
 	sw.st.hold = was_hold
 	var edge_node := piv.find_child("Edge", true, false) as MeshInstance3D
-	_check("sword: its model is the scene (the burning blade: its fire, the metal it lights, the guard's cells; a friend's has the Muzzle at the tip), its own edge colour; its poses come from sword_poses.tres",
-		piv.find_child("Grip", true, false) != null and sw.view.fires.size() == 1 and sw.view.iron.size() == 2 and sw.view.cells != null and piv.get_node_or_null("Muzzle") == null \
-		and fm != null and is_equal_approx(fm.position.y, sw.path.blade_len) and edge_node != null and sw.view.edge_mat == edge_node.material_override \
-		and sw.view.blade_mat == null and from_data, [piv.get_child_count(), fm != null, sw.path.blade_len, from_data, sw.view.fires.size(), sw.view.iron.size()])
+	_check("sword: its model is the scene (the burning blade: its fire, the metal it lights, the guard's cells, the Muzzle at the tip; a friend's is the same), its own edge colour; its poses come from sword_poses.tres",
+		piv.find_child("Grip", true, false) != null and sw.view.model.fires.size() == 1 and sw.view.model.iron.size() == 2 and sw.view.model.cells != null \
+		and fm != null and is_equal_approx(fm.position.y, sw.path.blade_len) and friend_sword.scene_file_path == sw.view.model.scene_file_path and friend_sword.transform == Transform3D() and edge_node != null and sw.view.model.edge == edge_node.material_override \
+		and sw.view.model.blade == null and from_data, [piv.get_child_count(), fm != null, sw.path.blade_len, from_data, sw.view.model.fires.size(), sw.view.model.iron.size()])
 	var keep_meter: float = sw.guard.meter
 	sw.guard.meter = sw.st.guard_meter * 0.5
 	sw.view._burn(0.0)
-	var fire_slow := [sw.view.fires[0].get_instance_shader_parameter(&"life"), sw.view.cells.get_instance_shader_parameter(&"dark_count")]
+	var fire_slow := [sw.view.model.fires[0].get_instance_shader_parameter(&"life"), sw.view.model.cells.get_instance_shader_parameter(&"dark_count")]
 	sw.guard.meter = sw.st.guard_meter
 	sw.view._burn(1.0)
-	var fire_fast := [sw.view.fires[0].get_instance_shader_parameter(&"life"), sw.view.cells.get_instance_shader_parameter(&"dark_count")]
+	var fire_fast := [sw.view.model.fires[0].get_instance_shader_parameter(&"life"), sw.view.model.cells.get_instance_shader_parameter(&"dark_count")]
 	sw.guard.meter = keep_meter
 	_check("sword: the fire in its blade smoulders while you are slow (Fire At Rest) and burns full at dash speed; the guard's five cells go dark as the guard meter empties (half: 2 dark, full: none)",
 		is_equal_approx(fire_slow[0], sw.st.fire_rest) and is_equal_approx(fire_slow[1], 2.0) and is_equal_approx(fire_fast[0], 1.0) and is_equal_approx(fire_fast[1], 0.0), [fire_slow, fire_fast])

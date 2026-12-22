@@ -23,6 +23,7 @@ tags = PackedStringArray("blade")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 crosshair = 3
 aim_assist = 0.0
+friend_scale = 1.0
 friend_hold = 1
 shot_sounds = PackedStringArray()
 reload_sounds = null

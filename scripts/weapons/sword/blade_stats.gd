@@ -17,6 +17,7 @@ enum HandGrip { NORMAL, REVERSE }
 enum GuardLook { TURN, SPIN }
 enum DashStyle { HELD_BACK, THROUGH }
 
+const BURNING_BLADE: PackedScene = preload("res://scenes/weapons/models/sword.tscn")   ## its model with Model empty
 const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cutting
 
 @export_group("Sword")
@@ -249,6 +250,11 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_range(0.0, 3.0) var step_bob := 1.0     ## how much each step shows on the blade (a figure-eight with a dip per footfall)
 @export_range(0.0, 3.0) var breathing := 1.0    ## how much the blade drifts when you stand still (0 = frozen)
 @export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the blade
+
+
+## Its model, in your hands and in a friend's: a scene with a SwordModel on top.
+func model_scene() -> PackedScene:
+	return model if model != null else BURNING_BLADE
 
 
 ## One slash's damage: `speed_mult` (from your speed), times `bonus` (a finisher, a move), times

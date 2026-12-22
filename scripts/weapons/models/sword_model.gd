@@ -1,85 +1,73 @@
 class_name SwordModel
 extends WeaponModel
-## The sword's look, the same for everyone (scenes/weapons/models/sword.tscn, made by tools/bodies/sword.js): from the
-## hand cannon's forge, a long straight blade of its blue-black metal split down its length round the same fire, pale
-## plates down its spine, five glass cells in the guard (the guard meter). The old one, a katana-ish blade from boxes,
-## is kept: scenes/weapons/models/kept/sword_plain.tscn (Sword > Look in Godot: Model). The blade runs along +Y from the hand
-## (origin); the edge faces +X. Your Sword builds it in your hand (build() into its pivot,
-## its edge heating with your speed); a friend's figure holds one of these, whose edge flares
-## while they swing.
+## The sword's look, the same for everyone: the script on the top node of a sword's scene. The game's is
+## scenes/weapons/models/sword.tscn (its meshes: tools/bodies/sword.js): from the hand cannon's forge, a long straight
+## blade of its blue-black metal split down its length round the same fire, pale plates down its spine, five glass cells
+## in the guard (the guard meter). The old one, a katana-ish blade from boxes, is kept: kept/sword_plain.tscn (to use
+## it: Sword > Look in Godot, Model). In your hands SwordView heats it with your speed; a friend's figure holds one whose
+## edge flares while they swing.
+##
+## What a sword's scene holds (the blade runs along +Y from the hand, the origin; its edge faces +X):
+##   - "Edge": the glowing edge. "Blade": the metal; a plain-coloured one takes Blade Color.
+##   - "Hand" (a HandHold): where your hand holds it. "Muzzle" (a Marker3D): its tip.
+##   - "Cells": the guard's glass cells.
+##   - what burns is in the group "burns", the metal it lights in "lit_from_inside".
 
 const BLADE_COLOR := Color(0.86, 0.9, 1.0)
 const EDGE_COLOR := Color(0.75, 0.16, 0.06)   ## (embers: the old plain sword's was cyan, Color(0.3, 0.95, 1.0))
-const PARTS := preload("res://scenes/weapons/models/sword.tscn")   ## the model (its parts, an Edge, a Muzzle marker at the tip; what burns in the group "burns", the metal it lights in "lit_from_inside", glass cells named Cells)
-const LENGTH := 0.9   ## (hand to tip if the model has no Muzzle marker)
+const LENGTH := 0.9       ## hand to tip, if it has no Muzzle marker
+const TRAIL_TIME := 0.13  ## seconds a friend's arc stays (yours: Trail Time in the Lab)
 
-var _edge: StandardMaterial3D
-var _length := LENGTH
-var _trail: SlashTrail   ## (a friend's) the glowing arc while they swing, in world space: the same one yours leaves
+var blade: StandardMaterial3D              ## its blade's own colour (null: the metal keeps its look)
+var edge: StandardMaterial3D               ## its edge's (both this sword's own copies)
+var fires: Array[GeometryInstance3D] = []  ## what burns in it
+var iron: Array[GeometryInstance3D] = []   ## the metal that fire lights
+var cells: GeometryInstance3D              ## the guard's glass cells (or null)
+var hand: HandHold                         ## (null: it has none)
+var length := LENGTH                       ## hand to tip (metres)
 
-const TRAIL_TIME := 0.13   ## seconds the arc stays (your own: Trail Time in the Lab)
+var _trail: SlashTrail                     ## a friend's: the arc while they swing, the same one yours leaves
 
 
 func _ready() -> void:
-	if get_child_count() == 0:   # (a friend's: built here, casting a shadow)
-		var m := build(self, BLADE_COLOR, EDGE_COLOR, true, true)
-		_edge = m["edge"]
-		_length = m["length"]
+	var metal := (find_child("Blade") as MeshInstance3D).material_override as StandardMaterial3D
+	if metal != null:
+		blade = metal.duplicate()
+	var glow := (find_child("Edge") as MeshInstance3D).material_override as StandardMaterial3D
+	edge = glow.duplicate()
+	edge.emission_enabled = true   # (its glow heats through emission; an unlit material's file doesn't keep this switch)
+	for part: MeshInstance3D in find_children("*", "MeshInstance3D"):
+		if metal != null and part.material_override == metal:
+			part.material_override = blade
+		elif part.material_override == glow:
+			part.material_override = edge
+		if part.is_in_group(&"burns"):
+			fires.append(part)
+		elif part.is_in_group(&"lit_from_inside"):
+			iron.append(part)
+	cells = find_child("Cells") as GeometryInstance3D
+	hand = get_node_or_null("Hand") as HandHold
+	var tip := get_node_or_null("Muzzle") as Node3D
+	if tip != null:
+		length = tip.position.y
+	paint(BLADE_COLOR, EDGE_COLOR)
+	if _in_hand:
 		_trail = SlashTrail.new(self, true)
 
 
-## Put the sword's parts into `into` (from `scene`, else scenes/weapons/models/sword.tscn: edit the model
-## there), its blade (a plain-coloured one) and edge in these colours. Returns {"blade": its material (null: its metal
-## keeps its own), "edge": the edge's material (both this sword's own), "length": hand to tip (metres: the Muzzle
-## marker), "fires" / "iron": what burns and the metal it lights, "cells": the guard's glass cells (or null)}.
-## muzzle: keep that marker (a friend's sword: where its effects start).
-static func build(into: Node3D, blade_color: Color, edge_color: Color, shadow := false, muzzle := false, scene: PackedScene = null) -> Dictionary:
-	var parts: Node3D = (scene if scene != null else PARTS).instantiate()
-	var blade_node := parts.find_child("Blade", true, false) as MeshInstance3D
-	var blade_src: Material = blade_node.material_override if blade_node != null and blade_node.material_override is StandardMaterial3D else null
-	var edge_src: Material = (parts.find_child("Edge", true, false) as MeshInstance3D).material_override
-	var blade_mat: StandardMaterial3D = null
-	if blade_src != null:
-		blade_mat = blade_src.duplicate() as StandardMaterial3D
-		blade_mat.albedo_color = blade_color
-	var edge_mat := edge_src.duplicate() as StandardMaterial3D
-	edge_mat.albedo_color = edge_color
-	edge_mat.emission = edge_color
-	edge_mat.emission_enabled = true   # (its glow heats through emission; an unlit material's file doesn't keep this switch)
-	var tip := parts.get_node_or_null("Muzzle") as Node3D
-	var length := tip.position.y if tip != null else LENGTH
-	var fires: Array[GeometryInstance3D] = []
-	var iron: Array[GeometryInstance3D] = []
-	var cells: GeometryInstance3D = parts.find_child("Cells", true, false) as GeometryInstance3D
-	for n in parts.find_children("*", "MeshInstance3D", true, false):
-		n.owner = null   # (its scene's root is gone: an owner left behind makes every add slow)
-		var mi := n as MeshInstance3D
-		if blade_src != null and mi.material_override == blade_src:
-			mi.material_override = blade_mat
-		elif mi.material_override == edge_src:
-			mi.material_override = edge_mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if mi.is_in_group(&"burns"):
-			fires.append(mi)
-		elif mi.is_in_group(&"lit_from_inside"):
-			iron.append(mi)
-	for c in parts.get_children():
-		parts.remove_child(c)
-		c.owner = null
-		if c == tip and not muzzle:
-			c.free()
-			continue
-		into.add_child(c)
-	parts.free()
-	return {"blade": blade_mat, "edge": edge_mat, "length": length, "fires": fires, "iron": iron, "cells": cells}
+func paint(blade_color: Color, edge_color: Color) -> void:
+	if blade != null:
+		blade.albedo_color = blade_color
+	edge.albedo_color = edge_color
+	edge.emission = edge_color
 
 
+## (A friend's; yours is drawn by SwordView.)
 func show_state(delta: float, _charge: float, busy: bool) -> void:
-	if _edge != null:
-		_edge.emission_energy_multiplier = 3.0 if busy else 1.6
+	edge.emission_energy_multiplier = 3.0 if busy else 1.6
 	if _trail == null:
 		return
 	_trail.grow_old(delta, TRAIL_TIME)
 	if busy and is_visible_in_tree():
-		_trail.add(global_transform.orthonormalized(), _length, 0.3)
+		_trail.add(global_transform.orthonormalized(), length, 0.3)
 	_trail.draw(TRAIL_TIME, EDGE_COLOR, 0.75)

@@ -9,20 +9,15 @@ const GUARD_CELLS := 5         ## the guard's glass cells: the guard meter
 const VIEW_KICK := 14.0        ## how fast a hit's jolt of the view fades
 
 var pivot: Node3D              ## holds the model (Sword/Pivot)
+var model: SwordModel          ## the same one friends see
 var pose := Transform3D()      ## where the blade is now, before In your hands (camera space)
 var trail: SlashTrail
 var spin := GuardSpin.new()    ## Guard Animation: spin
 var action: BladeAction        ## the blade action playing (null: none)
-var fires: Array[GeometryInstance3D] = []   ## what burns in the blade (it burns up with your speed)
-var iron: Array[GeometryInstance3D] = []    ## the metal that fire lights
-var cells: GeometryInstance3D               ## the guard's glass cells (or null)
-var edge_mat: StandardMaterial3D
-var blade_mat: StandardMaterial3D           ## (null: the model's metal keeps its own look)
 
 var _sword: Sword
 var _path: SwordPath
-var _hand: HandHold                 ## where your hand holds it (null: the model has none)...
-var _hand_home := Transform3D()     ## ...and its place on the handle (it moves when the hand lets go)
+var _hand_home := Transform3D()     ## your hand's place on the handle (it moves when the hand lets go)
 var _drawn := Transform3D()         ## the pose as it's drawn: In your hands on top
 var _action_t := 0.0                ## seconds into the action
 var _end: BladePose                 ## where the last cut finished (the recovery arcs back from there)
@@ -61,17 +56,13 @@ func build() -> void:
 	pivot.visible = false
 	_sword.add_child(pivot)
 	var st := _sword.st
-	var parts := SwordModel.build(pivot, st.blade_color, st.edge_color, false, false, st.model)   # (its look: the same one friends see)
+	model = st.model_scene().instantiate() as SwordModel
+	pivot.add_child(model)
+	model.paint(st.blade_color, st.edge_color)
 	WeaponModel.mark_view(pivot)
-	blade_mat = parts["blade"]
-	edge_mat = parts["edge"]
-	_path.blade_len = parts["length"]
-	fires = parts["fires"]
-	iron = parts["iron"]
-	cells = parts["cells"]
-	_hand = pivot.get_node_or_null("Hand") as HandHold
-	if _hand != null:
-		_hand_home = _hand.transform
+	_path.blade_len = model.length
+	if model.hand != null:
+		_hand_home = model.hand.transform
 	trail = SlashTrail.new(_sword)   # (in camera space)
 	WeaponModel.draw_in_front(trail.node)   # (with the blade)
 	if _sword.player != null:
@@ -121,9 +112,9 @@ func along_blade(share: float) -> Vector3:
 	return _drawn.origin + _drawn.basis.y * _path.blade_len * share
 
 
-## Where your hand holds it (your arm: PlayerBody).
+## Where your hand holds it (your arm: PlayerBody; null: the model doesn't say).
 func hand() -> HandHold:
-	return _hand
+	return model.hand
 
 
 # ---------------------------------------------------------------- every frame
@@ -430,19 +421,20 @@ func _edge_roll(prev: Transform3D, now: Transform3D, delta: float) -> float:
 
 ## Your hand on the handle: where it is, how it's held (Hand Grip; Guard Animation spin lets go of it on the way).
 func _place_hand() -> void:
-	if _hand == null:
+	var holds := model.hand
+	if holds == null:
 		return
 	var st := _sword.st
 	var reverse := st.hand_grip == BladeStats.HandGrip.REVERSE
 	if st.guard_look == BladeStats.GuardLook.SPIN:
-		_hand.reverse = false
-		_hand.transform = spin.hand(_hand_home, pivot.transform, reverse)
-		_hand.pose = &"open" if spin.loose() else &"round"
+		holds.reverse = false
+		holds.transform = spin.hand(_hand_home, pivot.transform, reverse)
+		holds.pose = &"open" if spin.loose() else &"round"
 		return
-	_hand.reverse = reverse
-	if _hand.transform != _hand_home:   # (switched back)
-		_hand.transform = _hand_home
-		_hand.pose = &"round"
+	holds.reverse = reverse
+	if holds.transform != _hand_home:   # (switched back)
+		holds.transform = _hand_home
+		holds.pose = &"round"
 
 
 # ---------------------------------------------------------------- its glow, its fire, its arc
@@ -450,9 +442,9 @@ func _place_hand() -> void:
 ## The edge: cyan at running speed, heating to orange as your speed climbs; it flashes white. Something in cutting reach:
 ## it glints (bright, a touch whiter), so you know a slash lands.
 func _glow(col: Color) -> void:
-	edge_mat.albedo_color = col
-	edge_mat.emission = col
-	edge_mat.emission_energy_multiplier = 0.8 + _sword.heat() * 2.5 + _sword.top_heat() * 2.0 + _flash * 3.0 + _glint * 2.0 + (1.0 if _sword.guard.perfect() else 0.0)
+	model.edge.albedo_color = col
+	model.edge.emission = col
+	model.edge.emission_energy_multiplier = 0.8 + _sword.heat() * 2.5 + _sword.top_heat() * 2.0 + _flash * 3.0 + _glint * 2.0 + (1.0 if _sword.guard.perfect() else 0.0)
 
 
 ## The fire in the blade: smoulders while you're slow (Fire Rest), burns full at dash speed and flares at top speed and
@@ -460,14 +452,14 @@ func _glow(col: Color) -> void:
 func _burn(heat: float) -> void:
 	var life := lerpf(_sword.st.fire_rest, 1.0, heat)
 	var flare := maxf(_sword.top_heat(), maxf(_flash, _glint * 0.4))
-	for f in fires:
+	for f in model.fires:
 		f.set_instance_shader_parameter(&"life", life)
 		f.set_instance_shader_parameter(&"heat", flare)
-	for m in iron:
+	for m in model.iron:
 		m.set_instance_shader_parameter(&"inner_light", _sword.st.fire_light * (life + flare * 1.5))
-	if cells != null:
-		cells.set_instance_shader_parameter(&"dark_count", float(GUARD_CELLS - ceili(_sword.guard.left() * GUARD_CELLS - 0.001)))
-		cells.set_instance_shader_parameter(&"heat", 1.0 if _sword.guard.perfect() else 0.0)
+	if model.cells != null:
+		model.cells.set_instance_shader_parameter(&"dark_count", float(GUARD_CELLS - ceili(_sword.guard.left() * GUARD_CELLS - 0.001)))
+		model.cells.set_instance_shader_parameter(&"heat", 1.0 if _sword.guard.perfect() else 0.0)
 
 
 ## The arc the blade leaves: longer the faster you go, a thin line for a dash cut (you have to see past it).
