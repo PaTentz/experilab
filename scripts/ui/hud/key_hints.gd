@@ -1,6 +1,6 @@
 class_name KeyHints
 extends HudWidget
-## The keys, along the bottom right of the panel; H folds them to a small reminder in the corner (remembered, like the Lab's groups).
+## The keys, along the bottom, to the right of the panel; H folds them to a small reminder in the corner (remembered, like the Lab's groups).
 ## They follow what you've bound, what's in your hands (its own words: its file) and whether you hold a controller.
 
 const FOLDED_SIZE := 12

@@ -35,7 +35,8 @@ grow_vertical = 2
 player = NodePath("../../Player")
 
 [node name="Countdown" type="Control" parent="UI" unique_id=2002037502]
-editor_description = "The 3-2-1 before a run. Drawn only in the game; its size and opacity: Lab, HUD & screen, Countdown."
+editor_description = "The 3-2-1 before a run. Drawn only in the game.
+In the Lab (F1): HUD & screen > 3-2-1 countdown"
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -48,7 +49,8 @@ script = ExtResource("9_runui")
 [node name="FightUI" parent="UI" unique_id=2109632408 instance=ExtResource("kit_fightui")]
 
 [node name="StyleMeter" type="Control" parent="UI" unique_id=1232440082]
-editor_description = "The style rank at the right, with the moves that raised it. Drawn only in the game; its settings: Lab, Style meter UI."
+editor_description = "The style rank at the right, with the moves that raised it. Drawn only in the game.
+In the Lab (F1): Health & style > Style meter: on screen"
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

@@ -3,7 +3,8 @@
 [ext_resource type="Theme" uid="uid://dvd4mbwfuvqqd" path="res://resources/ui/theme.tres" id="1_psigv"]
 
 [node name="Talk" type="Control" unique_id=992491376]
-editor_description = "Talking to someone, run by scripts/autoload/talk.gd: LineBox is what they say (over their head), Answers what you can say (under the crosshair, one talk_answer.tscn each). The words here are an example, and the game puts each part in its place."
+editor_description = "Talking to someone, run by scripts/autoload/talk.gd: LineBox is what they say (over their head), Answers what you can say (under the crosshair, one talk_answer.tscn each). The words here are an example, and the game puts each part in its place.
+In the Lab (F1): World > People talking"
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

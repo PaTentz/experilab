@@ -16,6 +16,7 @@ const OUTLINE := Color(0, 0, 0, 0.85)
 var _run: Run
 var _was_on := false
 
+
 func _ready() -> void:
 	add_to_group(LabKnobs.GROUP)
 	process_mode = Node.PROCESS_MODE_ALWAYS

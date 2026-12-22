@@ -958,6 +958,47 @@ func _menu_scene_checks() -> void:
 		from_files and slots_ok and bad.is_empty(), [from_files, slots_ok, bad.slice(0, 5)])
 
 
+## Every piece of the HUD and of the fight's screen, and the screens that have settings, say in the editor what they are and where in the Lab
+## their settings are: exactly the places those settings are shown in (move one in lab_layout.gd and its text has to follow).
+func _screen_text_checks() -> void:
+	var lab = root.get_node("Lab")
+	var places := func(o: Object) -> Dictionary:   # where the settings of `o` are shown
+		var out := {}
+		var mine: Array = lab.find_section(o.lab_section).settings_of(o)
+		var group := ""
+		for info: Dictionary in lab.find_section(o.lab_section).props:
+			if LabSection.is_heading(info):
+				group = info["name"]
+			elif mine.has(info["name"]):
+				var entry := "%s/%s" % [o.lab_section, group]
+				out[" > ".join(lab.place_of(entry if LabLayout.is_group(entry) else o.lab_section))] = true
+		return out
+	var hud = get_first_node_in_group("hud")
+	var fight = get_first_node_in_group("fight_ui")
+	var rows := [[hud, hud], [fight, fight], [fight.get_node("SmallBars"), fight.get_node("SmallBars")], [fight.get_parent().get_node("Countdown"), fight.get_parent().get_node("Countdown")],
+		[fight.get_parent().get_node("StyleMeter"), fight.get_parent().get_node("StyleMeter")], [root.get_node("Talk")._root, root.get_node("Talk")], [root.get_node("Transition")._rect.owner, root.get_node("Transition")]]
+	for piece: Node in hud.get_children():
+		rows.append([piece, piece])
+	var wrong := []
+	var named := 0
+	for row: Array in rows:
+		var text: String = row[0].editor_description
+		var said := {}
+		for line: String in text.split("\n"):
+			if line.begins_with("In the Lab (F1): "):
+				for place: String in line.trim_prefix("In the Lab (F1): ").split("; "):
+					said[place] = true
+		var there: Dictionary = places.call(row[1])
+		if row[0] == fight:   # (it speaks for its bars too)
+			there.merge(places.call(fight.get_node("SmallBars")))
+		if row[0] == hud.flashes:   # (the white one's settings are the parry's: FightFeel)
+			there.merge(places.call(hud.parry_ring))
+		named += said.size()
+		if text.split("\n")[0].length() < 12 or not (said.has_all(there.keys()) and there.has_all(said.keys())):
+			wrong.append([row[0].name, said.keys(), there.keys()])
+	_check("the HUD's and the screens' scenes: every piece says what it is and exactly where in the Lab its settings are", wrong.is_empty() and rows.size() >= 24 and named >= 20, [rows.size(), named, wrong])
+
+
 ## The Lab's open PLAY list: a capped height with the rest reached by scrolling (down to the last
 ## place), in the Lab's own text size, and it opens on the place you're in, also when a door
 ## or the menu picked that one and not the list.
@@ -1003,6 +1044,7 @@ func _look_checks() -> void:
 	SL.step("test")
 	_check("startup log: off in scripted runs (--lab-defaults): nothing written into lab/startup", not SL._on and SL._path == "", [SL._on, SL._path])   # (the folder itself is there once you have played)
 	_menu_scene_checks()
+	_screen_text_checks()
 	var look = root.get_node("Look")
 	await _frames(2)
 	_check("look: off by default", not look.outline_active() and look.toon_count() == 0)

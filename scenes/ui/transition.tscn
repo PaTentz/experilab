@@ -1,7 +1,8 @@
 [gd_scene format=3 uid="uid://xw57wf25bsxb"]
 
 [node name="Transition" type="Control"]
-editor_description = "The black between two scenes, with \"loading...\" in its corner. Shown and faded by scripts/autoload/transition.gd; its colour and times: Lab, HUD & screen, Transition."
+editor_description = "The black between two scenes, with \"loading...\" in its corner. Shown and faded by scripts/autoload/transition.gd.
+In the Lab (F1): HUD & screen > Fading between levels"
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

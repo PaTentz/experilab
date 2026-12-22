@@ -12,7 +12,8 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [node name="StateBox" type="CanvasLayer"]
-editor_description = "What the game knows about you right now, as text (a debug box: Show State in the Lab). Filled in by scripts/player/player_state.gd."
+editor_description = "What the game knows about you right now, as text (a debug box: Show State). Filled in by scripts/player/player_state.gd.
+In the Lab (F1): Testing > Limits for fast, falling and low health"
 layer = 50
 
 [node name="Panel" type="PanelContainer" parent="."]

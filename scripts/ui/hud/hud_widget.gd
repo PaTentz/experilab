@@ -1,7 +1,8 @@
 class_name HudWidget
 extends Control
 ## One piece of the HUD (scenes/ui/hud.tscn): what they all have in common. Each is a node of its own over the whole screen, drawn
-## from the middle or the edges of it: hide it with its eye, or move it, in the scene. Its settings are in the Lab's section "HUD".
+## from the middle or the edges of it: hide it with its eye, or move it, in the scene, where its text also says which place of the Lab (F1)
+## its settings are in. (The Lab keeps them all in one section, "HUD"; lab_layout.gd says which group shows where.)
 ##
 ## A new one: a script that extends this (draw_widget: what it looks like; _process: when it's drawn again), a node with it in
 ## hud.tscn, where the order of the nodes is what lies over what, and a line in hud.gd if something else asks it things.

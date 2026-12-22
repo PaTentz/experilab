@@ -6,7 +6,8 @@
 [ext_resource type="PackedScene" uid="uid://d1kwjsbd5urj8" path="res://scenes/ui/boss_bar.tscn" id="4_bar"]
 
 [node name="FightUI" type="Control"]
-editor_description = "What a fight shows you: the boss's bar, small bars over enemies you hit, and the screen it ends with. The words here are an example: the game fills them in and hides what isn't needed. Sizes, places and times are in the Lab (F1): HUD & screen, Fight UI."
+editor_description = "What a fight shows you: the boss's bar, small bars over enemies you hit, and the screen it ends with. The words here are an example: the game fills them in and hides what isn't needed.
+In the Lab (F1): Enemies > Health bars; HUD & screen > Death screen"
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -17,7 +18,8 @@ mouse_filter = 2
 script = ExtResource("1_ui")
 
 [node name="SmallBars" type="Control" parent="."]
-editor_description = "The small bars over normal enemies, for a few seconds after you hit them. Drawn only in the game."
+editor_description = "The small bars over normal enemies, for a few seconds after you hit them. Drawn only in the game.
+In the Lab (F1): Enemies > Health bars"
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,11 +31,13 @@ script = ExtResource("2_small")
 
 [node name="FightEnd" parent="." instance=ExtResource("3_end")]
 visible = false
-editor_description = "The screen after a fight: you died, or you won. Click its eye to see it here; to change it, open its scene (fight_end.tscn)."
+editor_description = "The screen after a fight: you died, or you won. Click its eye to see it here; to change it, open its scene (fight_end.tscn).
+In the Lab (F1): HUD & screen > Death screen"
 layout_mode = 1
 
 [node name="BossBar" parent="." instance=ExtResource("4_bar")]
-editor_description = "The boss's bar. Its look is its scene (boss_bar.tscn); where it sits and how wide it is: Lab, Fight UI, Boss bar."
+editor_description = "The boss's bar. Its look is its scene (boss_bar.tscn); where it sits and how wide it is are settings.
+In the Lab (F1): Enemies > Health bars"
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
