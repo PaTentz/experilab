@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x9"]
 [ext_resource type="Script" path="res://scripts/enemies/reactions/reflexes.gd" id="x10"]
 [ext_resource type="Script" path="res://scripts/enemies/reactions/reflex_def.gd" id="x11"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="check"]
 
 [sub_resource type="CapsuleShape3D" id="r1"]
 radius = 0.48
@@ -125,3 +126,6 @@ death_bits = Array[Color]([Color(0.4, 0.38, 0.34, 1), Color(0.03, 0.03, 0.03, 1)
 death_pieces = 7
 death_shake = 0.5
 death_sound = SubResource("r7")
+
+[node name="Check" type="Node" parent="."]
+script = ExtResource("check")

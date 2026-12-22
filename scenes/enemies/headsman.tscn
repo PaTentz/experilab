@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x8"]
 [ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x9"]
 [ext_resource type="Script" path="res://scripts/enemies/fighter/state_light.gd" id="x10"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="check"]
 
 [sub_resource type="CapsuleShape3D" id="r1"]
 radius = 0.62
@@ -111,3 +112,5 @@ warn_power = 7
 open = Color(1, 0.6, 0.2, 1)
 open_power = 2.5
 
+[node name="Check" type="Node" parent="."]
+script = ExtResource("check")

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_def.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="3"]
+
+[sub_resource type="Resource" id="hit"]
+script = ExtResource("2")
+shape = &"Hand"
+damage = 20.0
+push = 4.0
+
+[sub_resource type="Resource" id="swing"]
+script = ExtResource("3")
+named = "swing_big"
+
+[sub_resource type="Resource" id="tell"]
+script = ExtResource("3")
+named = "draw"
+
+[resource]
+script = ExtResource("1")
+id = &"lunge"
+label = "lunge"
+codex_tell = "leans back from afar, arm ahead"
+codex_answer = "dash aside: it can't turn in the middle of it"
+min_range = 3.5
+max_range = 9.0
+max_angle = 25.0
+cooldown = 4.0
+hits = Array[ExtResource("2")]([SubResource("hit")])
+track_tell = 240.0
+parry_down = 2.0
+tell = SubResource("tell")
+swing = SubResource("swing")

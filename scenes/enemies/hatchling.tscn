@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://resources/fx/kills/hatchling.tres" id="x9"]
 [ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x10"]
 [ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x11"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="check"]
 
 [sub_resource type="CapsuleShape3D" id="r1"]
 radius = 0.34
@@ -99,3 +100,5 @@ death_pieces = 0
 death_shake = 0.03
 death_sound = SubResource("r7")
 
+[node name="Check" type="Node" parent="."]
+script = ExtResource("check")

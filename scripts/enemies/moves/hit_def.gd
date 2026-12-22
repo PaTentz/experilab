@@ -1,3 +1,4 @@
+@tool
 class_name HitDef
 extends HitPayload
 ## One hit of a fighter's move (docs/boss_kit.md, 4): which of its hit shapes deals it, and
@@ -14,6 +15,7 @@ extends HitPayload
 
 
 func _init() -> void:
+	# A hit of a move is "melee" unless its file says otherwise: that's what your parry meets. Adding a word ("heavy")? Keep "melee" beside it.
 	# (Never a number here: Godot leaves out of a saved file what equals HitPayload's own default, so a
-	# hit saved at 10 damage would come back as this one's. No tags at all = melee is what we want.)
+	# hit saved at 10 damage would come back as this one's.)
 	tags = PackedStringArray(["melee"])

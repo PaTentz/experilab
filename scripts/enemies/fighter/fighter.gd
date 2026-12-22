@@ -18,6 +18,7 @@ extends CharacterBody3D
 ##   BodyPart  heads, weak spots, armour, parts that break
 ##   StateLight, BladeTrail, LegSkirt   lights that say what it's doing, what its blade leaves in the air, many legs that step
 ##   InnerBurst, HatchedInside   what bursts in it, and what its own sack does when it's sent back
+##   EnemySceneCheck   says in Godot what's wrong with its scene (FighterCheck)
 ##
 ## The loop: it notices you, walks to its distance, picks a move (MovePicker). The move's
 ## animation does the timing: its method track calls tell() (the wind-up starts: its sound),
@@ -32,6 +33,7 @@ extends CharacterBody3D
 ## This script is what it's busy with, its moves, what hits it and its phases. The rest it leaves to its own helpers, all in
 ## scripts/enemies/fighter/: body, aim, parry_window, guard, answers and death below, and FighterGround, FighterFloors, FighterPatrol (where
 ## it goes), FighterLeaps, FighterSenses, FighterPush, FighterWarmup. A name that starts with an underscore is only for this script and those.
+## To make a new one: scenes/enemies/_template/. What's wrong with one: FighterCheck (a yellow triangle on its "Check" node in Godot).
 
 signal move_started(id: StringName)
 signal move_ended(id: StringName)
@@ -229,6 +231,7 @@ var _tow := Vector3.ZERO      # where a cord pulls it this tick
 func _ready() -> void:
 	add_to_group("enemies")
 	add_to_group("fighters")
+	FighterCheck.tell(self, Sfx.bank)
 	if def == null:
 		def = FighterDef.new()
 	collision_layer = Layers.SOLID   # bullets, the grapple and the world all see it
