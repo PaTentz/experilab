@@ -73,7 +73,7 @@ extends Resource
 @export_range(0.0, 5.0) var speed := 1.0               ## how fast the veins drift
 @export_range(30.0, 900.0) var tide_period := 300.0    ## seconds of one slow tide (the moon and veins swell and calm)
 @export_range(0.0, 1.0) var tide_depth := 0.5          ## how much the tide changes (0: none)
-@export var events := PackedStringArray()             ## the rare sky events that can happen here (Skies.EVENTS)
+@export_enum("blood_moon", "aurora_storm", "eclipse", "lightning") var events := PackedStringArray()   ## the rare sky events that can happen here (what each does: Skies.EVENTS)
 
 ## The numbers the sky shader takes, by its uniform names.
 const SHADER_KEYS := ["top_color", "mid_color", "horizon_color", "below_color", "horizon_glow", "bands",

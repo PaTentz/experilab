@@ -17,12 +17,8 @@ static func material(look: SkyLook, moon_dir: Vector3, rim: Color, cleared := fa
 		var c := SkyFight.calm(Skies.cleared_calm)
 		for k: String in c:
 			v[k] = v[k] * float(c[k])
-	v["veins"] *= Skies.veins_scale * float(Skies.detail == 2)
-	v["aurora"] *= float(Skies.detail == 2)
-	v["cloud_sea"] *= float(Skies.detail == 2)
-	v["stars"] *= Skies.stars_scale * float(Skies.detail >= 1)
+	v = Skies.as_set(v)
 	v["skyline"] = 0.0   # (a window shows the sky above, not that world's far city)
-	v["moon"] *= Skies.moon_scale
 	for k: String in SkyLook.SHADER_KEYS:
 		m.set_shader_parameter(k, v[k])
 	m.set_shader_parameter("noise", Skies.noise())

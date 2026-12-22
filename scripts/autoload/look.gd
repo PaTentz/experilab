@@ -1,20 +1,26 @@
 extends Node
-## Cartoon look, tuned from the Lab's "Look" tab (both off by default):
-##   Outline - ink lines on silhouettes and creases (a screen-space pass on the camera,
+## Looks laid over the whole game, switched and tuned in the Lab (World > Look). What each group is:
+##   Outline - off: ink lines on silhouettes and creases (a pass over the screen, on the camera:
 ##             assets/shaders/outline.gdshader)
-##   Toon    - banded light and hard highlights on every lit material (StandardMaterial3D
-##             diffuse/specular "toon" modes), including things spawned mid-fight
-##   Fog     - VERTIGO's haze: far things fade, low things fade more (Look.use_fog)
-##   Lava    - the one lava material (assets/shaders/lava.gdshader) every lava surface uses:
-##             VERTIGO's foundry, lava in levels (on by default)
+##   Toon    - off: banded light and hard highlights on every lit material (StandardMaterial3D's own
+##             "toon" modes), things spawned in the middle of a fight too
+##   Lava    - the one lava material every lava surface uses (assets/shaders/lava.gdshader, or the old
+##             flat orange): VERTIGO's foundry, lava in levels
+##   Fog     - VERTIGO's haze: far things fade, low things fade more. It's put on the place's own copy
+##             of the environment, which Skies keeps; the sky up now gives its colour
 ##   City    - VERTIGO's corner that looks like a city, or its colored squares (CityLook)
 
+signal lava_look_changed   ## the lava look switched (lava surfaces swap their material and embers)
+signal city_look_changed   ## the city look switched (CityLook)
+
 const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
+const LAVA_SHADER := preload("res://assets/shaders/lava.gdshader")
 
 @export_group("Outline")
 @export var outline := false:   ## draws dark outlines around shapes, like a cartoon
 	set(v):
 		outline = v
+		set_process(v)
 		_sync_outline()
 @export_range(0.5, 5.0) var thickness := 2.0:            ## how thick the outlines are, in pixels (at 1080p)
 	set(v):
@@ -45,7 +51,7 @@ const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 @export var toon := false:                                ## cartoon lighting: light in flat bands with hard highlights
 	set(v):
 		toon = v
-		_apply_toon_all()
+		_sync_toon()
 
 @export_group("Lava")
 @export var lava_shader := true:   ## lava drawn so it reads as "this hurts": molten, churning, crust plates; warning tiles crack open and glow before they burn (off: the old flat orange)
@@ -97,61 +103,83 @@ const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 		city_look = v
 		city_look_changed.emit()
 
-var _fog_env: Environment   ## the fogged level's own copy of its environment (other levels keep theirs clear)
-var _fog_node: WorldEnvironment   ## the node using it: once that is gone (the level left), so is the haze
+var lab_section := "Look"   ## its section in the Lab (F1)
+var lab_tab := "World"      ## the Lab tab that section sits in
 
-## The lava look switched or changed (lava surfaces swap their material / embers).
-signal lava_look_changed
-
-## The city look switched on or off (CityLook).
-signal city_look_changed
-
-const LAVA_SHADER := preload("res://assets/shaders/lava.gdshader")
+var _outline_mat: ShaderMaterial
+var _quad: MeshInstance3D   ## what draws the outline, on the camera (freed with it: a restart loads a new one)
+var _original := {}         ## StandardMaterial3D -> [diffuse_mode, specular_mode] before toon
 var _lava_mat: ShaderMaterial
 var _lava_flat: StandardMaterial3D
+var _fog_env: Environment   ## the environment of the place that asked for the haze (other places keep theirs clear)
 
-var _mat: ShaderMaterial
-var _quad: MeshInstance3D
-var _original := {}     ## StandardMaterial3D -> [diffuse_mode, specular_mode] before toon
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_mat = ShaderMaterial.new()
-	_mat.shader = OUTLINE_SHADER
-	_mat.render_priority = 100   # after every other transparent thing
+	_outline_mat = ShaderMaterial.new()
+	_outline_mat.shader = OUTLINE_SHADER
+	_outline_mat.render_priority = 100   # after every other transparent thing
 	for p: String in ["thickness", "line_color", "depth_sensitivity", "normal_sensitivity", "fade_start", "fade_end"]:
 		_param(p, get(p))
-	get_tree().node_added.connect(_on_node_added)
+	set_process(outline)
+	_sync_toon()
+	Skies.changed.connect(_apply_fog)
 
 
+# (Only while the outline is on: it follows whatever camera draws the game.)
 func _process(_delta: float) -> void:
 	_sync_outline()
 
 
-## Keep the outline quad on whatever camera is rendering (scenes reload on restart).
+func _exit_tree() -> void:
+	if is_instance_valid(_quad) and not _quad.is_inside_tree():
+		_quad.free()
+
+
+# ---------------------------------------------------------------- outline
+
+func outline_active() -> bool:
+	return is_instance_valid(_quad) and _quad.is_inside_tree()
+
+
+# On the camera that draws the game now; off: on none.
 func _sync_outline() -> void:
-	if _mat == null:
+	if _outline_mat == null:   # (before _ready)
 		return
-	if _quad == null or not is_instance_valid(_quad):   # freed along with the last scene's camera
-		_quad = MeshInstance3D.new()
-		_quad.name = "OutlinePass"
-		var q := QuadMesh.new()
-		q.size = Vector2(2, 2)
-		_quad.mesh = q
-		_quad.material_override = _mat
-		_quad.extra_cull_margin = 16384.0
-		_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if not outline or cam == null:
-		if _quad.get_parent() != null:
-			_quad.get_parent().remove_child(_quad)
+	var cam := get_viewport().get_camera_3d() if outline and is_inside_tree() else null
+	var now_on := _quad.get_parent() if is_instance_valid(_quad) else null
+	if now_on == cam:
 		return
-	if _quad.get_parent() != cam:
-		if _quad.get_parent() != null:
-			_quad.get_parent().remove_child(_quad)
+	if now_on != null:
+		now_on.remove_child(_quad)
+	if cam != null:
+		if not is_instance_valid(_quad):
+			_quad = _make_quad()
 		cam.add_child(_quad)
 
+
+func _make_quad() -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = Vector2(2, 2)
+	var m := MeshInstance3D.new()
+	m.name = "OutlinePass"
+	m.mesh = q
+	m.material_override = _outline_mat
+	m.extra_cull_margin = 16384.0
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+
+func _param(p: String, v: Variant) -> void:
+	if _outline_mat != null:
+		_outline_mat.set_shader_parameter(p, v)
+
+
+# ---------------------------------------------------------------- lava
 
 ## The one lava material every lava surface uses (the shader, or the old flat orange when
 ## the Lab's lava_shader is off). Each surface sets its own `heat` (see lava.gdshader).
@@ -166,7 +194,7 @@ func lava_material() -> Material:
 		_lava_flat.emission_enabled = true
 		_lava_flat.emission = Color(1.0, 0.3, 0.05)
 		_lava_flat.emission_energy_multiplier = 1.4
-	return _lava_mat if lava_shader else _lava_flat
+	return _lava_mat as Material if lava_shader else _lava_flat as Material
 
 
 func _lava_param(p: String, v: Variant) -> void:
@@ -174,32 +202,19 @@ func _lava_param(p: String, v: Variant) -> void:
 		_lava_mat.set_shader_parameter(p, v)
 
 
-## A level asks for the haze (VERTIGO's _ready). Its WorldEnvironment gets its own copy of
-## the environment (the shared .tres stays untouched), which the Fog knobs then drive.
-## When the level leaves (modes switch inside the same main scene, so the WorldEnvironment
-## stays), the original environment goes back. Returns the copy (null: no WorldEnvironment).
+# ---------------------------------------------------------------- the haze
+
+## A place asks for the haze (VERTIGO's _ready): the Fog knobs then drive its own copy of the environment (Skies.env_for: the
+## shared one stays as it is, and goes back when the place leaves). Returns the copy (null: no WorldEnvironment).
 func use_fog(level: Node) -> Environment:
-	_fog_env = Skies.env_for(level)   # (the place's own copy: Skies puts the original back when it leaves)
-	if _fog_env == null:
-		return null
-	_fog_node = _fog_env_holder()
+	_fog_env = Skies.env_for(level)
 	_apply_fog()
-	level.tree_exiting.connect(func() -> void:
-		_fog_env = null
-		_fog_node = null, CONNECT_ONE_SHOT)
 	return _fog_env
-
-
-func _fog_env_holder() -> WorldEnvironment:
-	for n: Node in get_tree().root.find_children("*", "WorldEnvironment", true, false):
-		if (n as WorldEnvironment).environment == _fog_env:
-			return n
-	return null
 
 
 ## The haze VERTIGO uses right now (null elsewhere, or once VERTIGO is gone).
 func fog_env() -> Environment:
-	return _fog_env if is_instance_valid(_fog_node) and _fog_node.environment == _fog_env else null
+	return _fog_env if _fog_env != null and Skies.env_now() == _fog_env else null
 
 
 func _apply_fog() -> void:
@@ -218,38 +233,35 @@ func _apply_fog() -> void:
 	e.fog_height_density = fog_low
 
 
-func outline_active() -> bool:
-	return _quad != null and is_instance_valid(_quad) and _quad.is_inside_tree()
-
-
-func _param(p: String, v: Variant) -> void:
-	if _mat != null:
-		_mat.set_shader_parameter(p, v)
-
-
-func _exit_tree() -> void:
-	if _quad != null and is_instance_valid(_quad) and not _quad.is_inside_tree():
-		_quad.free()
-
-
 # ---------------------------------------------------------------- toon
 
-func _on_node_added(n: Node) -> void:
-	if toon and n is GeometryInstance3D:
-		_toon_node.call_deferred(n)   # materials are often set right after add_child
+## How many materials are toon-shaded right now (tests).
+func toon_count() -> int:
+	return _original.size()
 
 
-func _apply_toon_all() -> void:
+# Everything there is, and (while it's on) everything that comes.
+func _sync_toon() -> void:
 	if not is_inside_tree():
 		return
+	var added := get_tree().node_added
 	if toon:
+		if not added.is_connected(_on_node_added):
+			added.connect(_on_node_added)
 		_toon_tree(get_tree().root)
-	else:
-		for m: StandardMaterial3D in _original:
-			if is_instance_valid(m):
-				m.diffuse_mode = _original[m][0]
-				m.specular_mode = _original[m][1]
-		_original.clear()
+		return
+	if added.is_connected(_on_node_added):
+		added.disconnect(_on_node_added)
+	for m: StandardMaterial3D in _original:
+		if is_instance_valid(m):
+			m.diffuse_mode = _original[m][0]
+			m.specular_mode = _original[m][1]
+	_original.clear()
+
+
+func _on_node_added(n: Node) -> void:
+	if n is GeometryInstance3D:
+		_toon_node.call_deferred(n)   # materials are often set right after add_child
 
 
 func _toon_tree(n: Node) -> void:
@@ -281,18 +293,3 @@ func _toon_mat(m: Material) -> void:
 	_original[s] = [s.diffuse_mode, s.specular_mode]
 	s.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	s.specular_mode = BaseMaterial3D.SPECULAR_TOON
-
-
-## How many materials are toon-shaded right now (tests).
-func toon_count() -> int:
-	return _original.size()
-
-
-func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
-# ---------------------------------------------------------------- in the Lab (LabKnobs)
-
-var lab_section := "Look"   ## its section in the Lab (F1)
-var lab_tab := "World"   ## the Lab tab that section sits in

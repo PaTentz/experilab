@@ -1940,12 +1940,18 @@ func _compile_checks() -> void:
 				for m: RegExMatch in wipe_rx.search_all(FileAccess.get_file_as_string(dir + "/" + f)):
 					wiped.append(f + ": " + m.get_string().left(60))
 	_check("tidy: no exported packed array starts as [] (the editor would wipe its saved values)", wiped.is_empty(), wiped)
-	var skies_with := {}
-	for sky: String in ["drift", "furnace", "hollow_city", "wrong_place"]:
-		skies_with[sky] = Array(load("res://resources/skies/%s.tres" % sky).events)
+	# Every sky's rare events are real ones (a wrong name would only show minutes into a visit), and the editor offers just those.
 	var known: Dictionary = root.get_node("Skies").EVENTS
-	_check("skies: the four worlds with rare sky events still have them, every name a real one",
-		skies_with.values().all(func(e: Array) -> bool: return not e.is_empty() and e.all(func(x: String) -> bool: return known.has(x))), skies_with)
+	var skies_with := {}
+	var offered: Array = []
+	for file: String in ResourceLoader.list_directory("res://resources/skies"):
+		var sky: Resource = load("res://resources/skies/" + file)
+		if not sky.events.is_empty():
+			skies_with[file.get_basename()] = Array(sky.events)
+		offered = sky.get_property_list().filter(func(p: Dictionary) -> bool: return p["name"] == "events").map(func(p: Dictionary) -> String: return p["hint_string"])
+	_check("skies: the worlds with rare sky events still have them, every name a real one, all of them on offer in the editor",
+		skies_with.has_all(["drift", "furnace", "hollow_city", "wrong_place"]) and skies_with.values().all(func(e: Array) -> bool: return known.has_all(e))
+		and offered.size() == 1 and offered[0].ends_with(":" + ",".join(known.keys())), [skies_with, offered])
 
 
 func _save_file_checks() -> void:
