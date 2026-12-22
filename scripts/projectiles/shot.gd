@@ -132,6 +132,11 @@ func nearest(at: Vector3) -> Vector3:
 	return ShotShape.nearest(self, at)
 
 
+## Its file's damage times Enemy Damage (the Lab's).
+func damage_to_you() -> float:
+	return def.damage * Fighter.damage_scale
+
+
 ## The way it flies, or would (one that hangs still).
 func way() -> Vector3:
 	if velocity.length() > 0.01:
@@ -403,7 +408,7 @@ func _draw(delta: float) -> void:
 		pop()
 		return
 	if aims != null and target_ok():
-		var want := Volley.lead(aims, global_position, target)
+		var want := Volley.lead(aims, global_position, target, speed_k)
 		if aims.level:
 			want.y = 0.0
 		var ang := way_kept.angle_to(want)

@@ -250,7 +250,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if _radial_key(event) and not event.is_pressed():
-			close_radial(true)
+			close_radial(not player.dash.stops_all())   # (in such a dash it closes without switching, as the keys and the wheel do nothing)
 			get_viewport().set_input_as_handled()
 		return
 	if radial and _radial_key(event) and event.is_pressed() and not event.is_echo() \

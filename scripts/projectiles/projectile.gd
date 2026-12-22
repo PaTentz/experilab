@@ -123,6 +123,11 @@ func blockable() -> bool:
 	return true
 
 
+## What it takes off you if it gets you, and what stopping it costs the guard.
+func damage_to_you() -> float:
+	return damage
+
+
 ## Stopped dead (a guard that can't send it back): a puff, gone.
 func absorb() -> void:
 	_explode(global_position, 0.8)

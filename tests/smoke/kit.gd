@@ -2196,6 +2196,31 @@ func _kit_shot_checks(player) -> void:
 	for c in holder.get_children():
 		c.queue_free()
 	await _frames(2)
+	# What one of yours splits into starts at your shot's speed (here x2); an enemy's at Enemy Shot Speed (here x0.5).
+	KS.speed_scale = 0.5
+	var start_speeds := func(yours: bool) -> Array:   # (each piece just made, times its file's speed)
+		return get_nodes_in_group("shots").filter(func(k) -> bool: return k.yours == yours and k.depth == 1 and not k.ended).map(
+			func(k) -> float: return snappedf(k.velocity.length() / k.def.speed, 0.01))
+	var theirs = make.call(shot.call("burst"), at + Vector3(10, 1, 6), Vector3(0, 0, 1))
+	theirs.end(theirs.global_position, Vector3.ZERO, false)
+	var their_pieces: Array = start_speeds.call(false)
+	var my_burst = KS.fire_yours(shot.call("burst"), player, null, at + Vector3(10, 1, 6), Vector3(0, 0, 1), null, null, 2.0)
+	var my_side: Dictionary = my_burst.side()
+	my_burst.end(my_burst.global_position, Vector3.ZERO, false)
+	var my_pieces: Array = start_speeds.call(true)
+	var drops_now = vol.call("rain_on_you").duplicate()
+	drops_now.warn_time = 0.0
+	drops_now.repeats = 1
+	VO.start(drops_now, player, null, null, null, at + Vector3(10, 0, 6), Vector3.FORWARD, holder, 1, my_side)
+	var my_drops: Array = start_speeds.call(true).slice(my_pieces.size())
+	KS.speed_scale = 1.0
+	_check("projectiles: what your own shot splits into starts at your shot's speed (a ring, drops from above), an enemy's at Enemy Shot Speed",
+		their_pieces.size() == 10 and their_pieces.all(func(k: float) -> bool: return k == 0.5) and my_pieces.size() == 10 and my_pieces.all(func(k: float) -> bool: return k == 2.0)
+		and my_drops.size() == 5 and my_drops.all(func(k: float) -> bool: return k == 2.0), [their_pieces, my_pieces, my_drops])
+	VO.clear_all(self)
+	for k in get_nodes_in_group("shots"):
+		k.queue_free()
+	await _frames(2)
 
 	# 7. Volleys: repeats that turn (a spiral), cut short when its enemy flinches; rain marks first.
 	fd.target = player

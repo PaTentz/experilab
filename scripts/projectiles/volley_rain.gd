@@ -69,7 +69,7 @@ static func _drop(v: Volley, ground: Vector3, top: Vector3) -> void:
 		k.depth = depth
 		k.spawn_at = top
 		k.take_side(side)
-		k.velocity = Vector3.DOWN * maxf(shot.speed * Shot.speed_scale, 1.0)
+		k.velocity = Vector3.DOWN * maxf(shot.speed * Volley.speed_of(side), 1.0)
 		holder.add_child(k)
 	if v.def.warn_time <= 0.0:
 		let_go.call()
