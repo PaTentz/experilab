@@ -88,6 +88,22 @@ func _check_all(label: String, parts: Dictionary, values := {}) -> void:
 	_check(label, wrong.is_empty(), values if wrong.is_empty() else "not so: %s   %s" % [", ".join(wrong), values])
 
 
+## Every file under `dir` whose name ends in `ending`. Fewer than `at_least` fails: a folder that moved away has nothing wrong in it.
+func _files_in(dir: String, ending: String, at_least: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	var todo := [dir]
+	while not todo.is_empty():
+		var here: String = todo.pop_back()
+		for sub in DirAccess.get_directories_at(here):
+			todo.append(here.path_join(sub))
+		for file in DirAccess.get_files_at(here):
+			if file.ends_with(ending):
+				out.append(here.path_join(file))
+	if out.size() < at_least:
+		_check("the tests find the files they go through: %s in %s" % [ending, dir], false, "%d, and there should be %d or more" % [out.size(), at_least])
+	return out
+
+
 ## A check that makes the game say an error on purpose: between (true) and (false) errors don't fail the section.
 func _expect_errors(on: bool) -> void:
 	_runner.errors.expect(on)
@@ -214,15 +230,6 @@ func _test_box(pos: Vector3, size: Vector3) -> StaticBody3D:
 func _hitstop_over() -> void:
 	while Engine.time_scale < 1.0:
 		await process_frame
-
-
-func _gd_files(dir: String, out: Array) -> void:
-	for f in DirAccess.get_files_at(dir):
-		if f.ends_with(".gd"):
-			out.append(dir.path_join(f))
-	for d in DirAccess.get_directories_at(dir):
-		if not d.begins_with(".") and d != "addons":
-			_gd_files(dir.path_join(d), out)
 
 
 func _script_members(path: String) -> Dictionary:

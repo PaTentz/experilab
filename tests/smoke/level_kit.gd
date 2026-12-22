@@ -186,33 +186,25 @@ func _lk_real_level_checks() -> void:
 	_check("level kit: every way through comes out of another one that's there", ends.size() >= 3 and lost.is_empty(), [ends, lost])
 
 
-func _lk_scenes(dir: String) -> Array:
-	var out: Array = []
-	for f in DirAccess.get_files_at(dir):
-		if f.ends_with(".tscn"):
-			out.append(dir.path_join(f))
-	for d in DirAccess.get_directories_at(dir):
-		out.append_array(_lk_scenes(dir.path_join(d)))
-	return out
-
-
 func _lk_list_checks() -> void:
 	var silent: Array = []
-	var kit := _lk_scenes(LK.trim_suffix("/"))
+	var kit := _files_in(LK.trim_suffix("/"), ".tscn", 80)
 	for path: String in kit:
 		var part: Node = load(path).instantiate()
 		if part.editor_description.length() < 12:
 			silent.append(path.trim_prefix(LK))
 		part.free()
-	_check("level kit: every part says what it's for (the editor description on its top node)", kit.size() > 80 and silent.is_empty(), [kit.size(), silent])
+	_check("level kit: every part says what it's for (the editor description on its top node)", silent.is_empty(), [kit.size(), silent])
 	var opened: PackedStringArray = ResourceLoader.get_dependencies("res://tests/editor_check.tscn")
 	var in_check := func(path: String) -> bool: return Array(opened).any(func(d: String) -> bool: return d.ends_with(path))
 	var left_out: Array = []
+	var levels := 0
 	for dir: String in LK_ROOMS:
 		for f in DirAccess.get_files_at(dir):
+			levels += 1 if f.ends_with(".tscn") else 0
 			if f.ends_with(".tscn") and not in_check.call(dir.path_join(f)) and not LK_NOT_OPENED.has(f) and not dir.ends_with("vertigo"):   # (VERTIGO's parts come with vertigo.tscn)
 				left_out.append(f)
-	_check("level kit: every level is opened by the editor check (tests/editor_check.tscn)", left_out.is_empty() and in_check.call("vertigo/vertigo.tscn"), left_out)
+	_check("level kit: every level is opened by the editor check (tests/editor_check.tscn)", left_out.is_empty() and in_check.call("vertigo/vertigo.tscn") and levels >= 15, [left_out, levels])
 
 
 # A copy of the template is a level: you start on its floor, in its walls, and its door takes you back.

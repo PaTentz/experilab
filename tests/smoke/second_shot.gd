@@ -442,7 +442,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	for foe: String in foes:
 		lab.set_value(foe + ": kill bits", "count", null)
 	_check("kills: each enemy (and the practice targets) dies with its own sparks, whatever the others are set to",
-		died.keys() == foes.keys() and range(foes.size()).all(func(k: int) -> bool: return died.values()[k] == ([111 + 11 * k] if kept[k].kill_bursts_enabled else [])), died)   # (one whose burst is off throws none)
+		foes.size() >= 12 and died.keys() == foes.keys() and range(foes.size()).all(func(k: int) -> bool: return died.values()[k] == ([111 + 11 * k] if kept[k].kill_bursts_enabled else [])), died)   # (one whose burst is off throws none)
 	# Hits: a hit by each weapon, by your fist and by a parried shot brings that one's sparks.
 	var W = load("res://scripts/weapons/weapons.gd")
 	var looks := {}

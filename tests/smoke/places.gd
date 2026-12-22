@@ -1991,7 +1991,7 @@ func _piece_checks() -> void:
 	var R = load("res://scripts/levels/pieces/movement_ruler.gd")
 	var r: Dictionary = R.reach(R.numbers({}))
 	var player = get_first_node_in_group("player")
-	var higher: Dictionary = R.reach(R.numbers({"Player": {"jump_height": 2.6}}))
+	var higher: Dictionary = R.reach(R.numbers({"Player": {"jump_height": 2.6, "jump_rise_time": 0.46}}))
 	var follows: bool = higher["jump_height"] > r["jump_height"] + 0.5 and higher["jump_distance"] > r["jump_distance"]
 	var sane: bool = r["double_jump_height"] > r["jump_height"] and r["ledge_height"] > r["double_jump_height"] \
 		and r["dash_jump_distance"] >= r["double_jump_distance"] and r["double_jump_distance"] > r["jump_distance"] and is_equal_approx(r["hook_range"], player.grapple.grapple_range)

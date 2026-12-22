@@ -287,19 +287,9 @@ func _kit_new_enemy_checks() -> void:
 				bad.append([path, asked.get_string(1)])
 	var scene: String = made.get("res://scenes/enemies/%s.tscn" % "zz_try", "")
 	var its: String = made.get("res://resources/enemies/%s/%s.tres" % ["zz_try", "zz_try"], "")
-	var listed: Array = _files_under("res://scripts/", ".gd").filter(func(f: String) -> bool: return FileAccess.get_file_as_string(f).contains(Maker.LISTED))
+	var listed: Array = Array(_files_in("res://scripts", ".gd", 300)).filter(func(f: String) -> bool: return FileAccess.get_file_as_string(f).contains(Maker.LISTED))
 	_check("kit fighters: a new enemy is made out of the template with files of its own (make_enemy.gd), and there's one list its death goes into",
 		made.size() == 6 and bad.is_empty() and scene.contains("name=\"ZzTry\"") and its.contains("title = \"Zz \\\"Try\\\"\"") and listed.size() == 1, [made.keys(), bad, listed])
-
-
-func _files_under(dir: String, ending: String) -> Array:
-	var out := []
-	for file in DirAccess.get_files_at(dir):
-		if file.ends_with(ending):
-			out.append(dir + file)
-	for sub in DirAccess.get_directories_at(dir):
-		out.append_array(_files_under(dir + sub + "/", ending))
-	return out
 
 
 # Lists in the Inspector that repeat a list in a script, by hand: the same names in the same order (files keep a number, or the name).
@@ -321,7 +311,7 @@ func _kit_list_checks() -> void:
 		Array(hint.call(move, "spot")) == ["None:-1"] + spots and habits == load("res://scripts/enemies/reactions/habits.gd").NAMES and threats.size() == names.size() and off.is_empty(),
 		[hint.call(move, "spot"), spots, habits, threats, off])
 	var set_to_null := RegEx.create_from_string("(?m)^\\w+ = null$")
-	var nulls: Array = _files_under("res://resources/enemies/", ".tres").filter(func(f: String) -> bool: return set_to_null.search(FileAccess.get_file_as_string(f)) != null)
+	var nulls: Array = Array(_files_in("res://resources/enemies", ".tres", 100)).filter(func(f: String) -> bool: return set_to_null.search(FileAccess.get_file_as_string(f)) != null)
 	_check("kit files: no enemy's file sets anything to null (it isn't \"none\": it's the setting's own value)", nulls.is_empty(), nulls)
 
 
@@ -1765,7 +1755,7 @@ func _kit_mode_checks() -> void:
 	await _frames(4)
 	var won: bool = b.won and run.state == run.State.WON and Progress.beaten.has("TEST DUMMY")
 	_check("kit mode: killing its boss wins the run and marks it beaten", won, [b.won, run.state, Progress.beaten])
-	var said: String = ConsoleCommands.beaten_line()
+	var said: String = lab.console.beaten_line()
 	_check("console: progress names what you have beaten", said.begins_with("Beaten: ") and said.contains("TEST DUMMY"), said)
 	# Leave: the run decides (a door trip: back to the hub), the arena doesn't respawn you.
 	var asked := [false]
@@ -2246,8 +2236,8 @@ func _kit_shot_checks(player) -> void:
 	await _frames(2)
 	# Every pattern file has a shot; every gunner move has its animation with a shoot() in it.
 	var data_ok := true
-	for fname in DirAccess.get_files_at("res://resources/enemies/volleys"):
-		if fname.ends_with(".tres") and load("res://resources/enemies/volleys/" + fname).shot == null:
+	for pattern in _files_in("res://resources/enemies/volleys", ".tres", 20):
+		if load(pattern).shot == null:
 			data_ok = false
 	var anims = fd.get_node("Moves")
 	for m in fd.def.moves:

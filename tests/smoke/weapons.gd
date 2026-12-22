@@ -148,7 +148,7 @@ func _weapon_list_checks(player) -> void:
 	var unknown := []
 	var files := []
 	for top in ["res://resources", "res://scenes"]:
-		files.append_array(_data_files(top))
+		files.append_array(Array(_files_in(top, ".tres", 0)) + Array(_files_in(top, ".tscn", 0)))
 	var list_re := RegEx.create_from_string("(?m)^(tags|hit_tags|break_tags|add_tags) = PackedStringArray\\(([^)]*)\\)")
 	var dict_re := RegEx.create_from_string("(?ms)^tag_mults = Dictionary\\[String, float\\]\\(\\{(.*?)\\}\\)")
 	var word_re := RegEx.create_from_string("\"([^\"]*)\"")
@@ -2366,23 +2366,11 @@ func _held_motion_checks(player) -> void:
 		[wider, light.offset.x, heavy.offset.x, settled, dips, knocked, hit.offset.x, floor_ok, hi - lo, weights, carries])
 
 
-## Every .tres / .tscn under `dir` (the tag check reads them as text).
-func _data_files(dir: String) -> Array:
-	var out := []
-	for f in DirAccess.get_files_at(dir):
-		if f.ends_with(".tres") or f.ends_with(".tscn"):
-			out.append(dir.path_join(f))
-	for sub in DirAccess.get_directories_at(dir):
-		out.append_array(_data_files(dir.path_join(sub)))
-	return out
-
-
 ## The tag words typed in code are known ones too (a typo there would quietly switch a rule off), and the book's words for
 ## code only (TagBook.code_tags) are all really used, and aren't words a file may use.
 func _code_tag_check(TB) -> void:
 	var book = TB.get_book()
-	var paths := []
-	_gd_files("res://scripts", paths)
+	var paths := _files_in("res://scripts", ".gd", 300)
 	var word_re := RegEx.create_from_string("\\.tag\\(\"([^\"]+)\"\\)|\\bhit\\.has\\(\"([^\"]+)\"\\)|\\btags\\.(?:has|append)\\(\"([^\"]+)\"\\)|\\.source = &\"([^\"]+)\"|HitInfo\\.make\\([^\\n]*PackedStringArray\\(\\[\"([^\"]+)\"")
 	var odd := []
 	var seen := 0

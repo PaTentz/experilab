@@ -1,7 +1,6 @@
 class_name UiStyle
 ## One look for every menu (main menu, pause, settings, codex): rounded dark-glass buttons
-## that light up gold when hovered or focused (mouse and controller look the same), and a
-## frosted backdrop that blurs the game behind a menu instead of just dimming it.
+## that light up gold when hovered or focused (mouse and controller look the same).
 
 ## The colours, text sizes and outline: one file (HudLook), edit it in the Inspector. The names
 ## below read it.
@@ -14,23 +13,11 @@ static var DIM_TEXT: Color = LOOK.dim_text
 ## The looks themselves are files: edit them in the Inspector.
 const THEME := preload("res://resources/ui/theme.tres")   ## menus: buttons, labels, check buttons, sliders
 const COMPACT_THEME := preload("res://resources/ui/compact_theme.tres")   ## the same look, smaller (the Lab)
-const BLUR := preload("res://assets/shaders/backdrop_blur.gdshader")   ## the frosted backdrop's shader
 
 
 ## The menus' look (resources/ui/theme.tres).
 static func theme() -> Theme:
 	return THEME
-
-
-## Full-screen frosted glass: the game behind, blurred and tinted.
-static func backdrop() -> ColorRect:
-	var r := ColorRect.new()
-	var m := ShaderMaterial.new()
-	m.shader = BLUR
-	r.material = m
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
-	r.mouse_filter = Control.MOUSE_FILTER_STOP
-	return r
 
 
 ## A big gold title with the ink outline.

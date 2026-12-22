@@ -23,7 +23,7 @@ save_times=0
 args=()
 for a in "$@"; do
 	case "$a" in
-		--list) "$GODOT" --headless --path . -s res://tests/smoke_test.gd -- --lab-defaults --list 2>&1 | grep -v "^Godot Engine\|^SMOKE BEGINS\|^$"; exit "${PIPESTATUS[0]}" ;;
+		--list) "$GODOT" --headless --path . -s res://tests/smoke_test.gd -- --lab-defaults --list 2>&1 | grep -v "^Godot Engine\|^SMOKE BEGINS\|^\[godot_ai\|^$"; exit "${PIPESTATUS[0]}" ;;
 		--shards=*) SHARDS=${a#*=} ;;
 		--save-times) save_times=1; args+=(--times) ;;
 		--only=* | --shard=* | --alone) everything=0; args+=("$a") ;;

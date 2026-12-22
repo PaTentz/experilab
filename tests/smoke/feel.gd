@@ -107,9 +107,7 @@ func _move_feel_checks(player) -> void:
 	# (MoveFeel finds a move's settings by its name: one it has no setting for would be silent.)
 	var played := {}
 	var name_in := RegEx.create_from_string("move_feel\\.play\\(&\"(\\w+)\"")
-	var files := []
-	_gd_files("res://scripts", files)
-	for f: String in files:
+	for f in _files_in("res://scripts", ".gd", 300):
 		for m in name_in.search_all(FileAccess.get_file_as_string(f)):
 			played[m.get_string(1)] = "%s_shake" % m.get_string(1) in mf or "%s_kick" % m.get_string(1) in mf
 	_check("move feel: every move that plays its shake and kick has a setting for it", played.size() >= 8 and not played.values().has(false), played)
@@ -914,19 +912,11 @@ func _soft_checks(player) -> void:
 		and fx.soft_bullets and fx.soft_flashes, [softs, hards])
 	await _bullet_shape_checks(fx)
 	var users := []   # (one slider once faded ten other things: it may only be read by the hit numbers and words)
-	var dirs := ["res://scripts"]
-	var looked := 0
-	while not dirs.is_empty():
-		var dir: String = dirs.pop_back()
-		for sub: String in DirAccess.get_directories_at(dir):
-			dirs.append(dir.path_join(sub))
-		for file: String in DirAccess.get_files_at(dir):
-			if file.ends_with(".gd"):
-				looked += 1
-				var code := FileAccess.get_file_as_string(dir.path_join(file))
-				if not file in ["fx.gd", "hit_numbers.gd", "lab_names.gd"] and (code.contains("pop_opacity") or code.contains("pop_size")):
-					users.append(file)
-	_check("pop-ups: the hit numbers' one slider reaches nothing but them (no other script reads it)", looked > 100 and users.is_empty(), [looked, users])
+	for path in _files_in("res://scripts", ".gd", 300):
+		var code := FileAccess.get_file_as_string(path)
+		if not path.get_file() in ["fx.gd", "hit_numbers.gd", "lab_names.gd"] and (code.contains("pop_opacity") or code.contains("pop_size")):
+			users.append(path.get_file())
+	_check("pop-ups: the hit numbers' one slider reaches nothing but them (no other script reads it)", users.is_empty(), users)
 	var flash_new := {"flash_softness": 0.35, "flash_spikes": 0.2, "flash_size": 3.0, "flash_randomness": 0.0, "flash_width": 0.5, "flash_length": 4.0,
 		"flash_spike_count": 9, "flash_middle_color": Color(1, 0, 0), "flash_light": 7.0, "flash_light_reach": 12.0, "flash_time": 2.0}
 	for k: String in flash_new:

@@ -482,8 +482,7 @@ func _style_event_check(b) -> void:
 		if not MD.EVENTS.has(mv.event) or (mv.detail != "" and not MD.details_of(mv.event).has(mv.detail)):
 			odd.append([mv.id, mv.event, mv.detail])
 	var told := {}
-	var paths := []
-	_gd_files("res://scripts", paths)
+	var paths := _files_in("res://scripts", ".gd", 300)
 	var did_re := RegEx.create_from_string("\\bdid\\.emit\\(&\"([a-z_]+)\"")
 	for path in paths:
 		for line: String in FileAccess.get_file_as_string(path).split("\n"):

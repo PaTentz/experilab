@@ -21,6 +21,7 @@ func sections() -> Array:
 			_group_name_checks()),
 		section("compile", "Every script compiles; no dead functions; the project's tidiness rules", func() -> void: _compile_checks()),
 		section("saves", "Save files: written whole, a broken one is kept aside; the settings file", func() -> void:
+			_save_guard_checks()
 			_save_file_checks()
 			_settings_file_checks()),
 		section("flicker", "No two boxes of a level draw a face in the same place", func() -> void: await _flicker_checks()),
@@ -799,7 +800,9 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: the fights, the hub and the test places, saved ids kept", items == ["Vertigo (tall city — roam the sky)=7", "Kit — test dummy (Fight Kit test fight)=12", "Kit — HASP (one then three)=15", "Kit — WINCH (with one HASP then three)=16", "Kit — RAWHIDE (one then two)=17", "Kit — HEADSMAN (one then one)=18", "Kit — FAMILY REUNION (one then one)=20", "Kit — UNDERTAKER (one then two)=21", "Kit — HIDE (one then three)=22", "Kit — CHOIR (one then five)=24", "Kit — WITNESS (one then two)=25", "Kit — DEEPMOUTH (one then two)=27", "Kit — KNOCK (one then two)=28", "Kit — THE BLADE (first boss)=29", "Kit — THE BLADE phase 2 (start in the fall)=30", "Kit — THE BLADE phase 3 (start in the dark)=31", "Kit — THE VOW (phase 1)=32", "The Throat (first look)=23", "Kit — gunner dummy (every projectile and pattern)=13", "Weapon range (try every weapon on targets)=14", "Arena (practice — no boss)=1"], items)
+	var offered := Modes.LIST.map(func(m: ModeInfo) -> String: return "%s=%d" % [m.lab_label, m.id])   # (that every mode file is in the list, and that ids never move: _modes_checks)
+	_check("play menu: the fights, the hub and the test places, saved ids kept",
+		items == offered and items.size() > 20 and items[0].ends_with("=%d" % Modes.VERTIGO) and Modes.LIST.all(func(m: ModeInfo) -> bool: return m.lab_label != ""), items)
 
 
 ## Lab tabs by what you change (user 2026-12-13, "not categorized correctly"): the tabs in their
@@ -1300,9 +1303,7 @@ func _bad_name_lookups(files: Array, texts: Dictionary) -> Array:
 
 
 func _name_lookup_checks() -> void:
-	var files: Array = []
-	_gd_files("res://scripts", files)
-	_gd_files("res://tests", files)
+	var files := Array(_files_in("res://scripts", ".gd", 300)) + Array(_files_in("res://tests", ".gd", 30))
 	var texts := {}
 	var looked := 0
 	for f in files:
@@ -1320,8 +1321,7 @@ func _name_lookup_checks() -> void:
 	# script or the engine really has, so a rename on one side can't go quiet (the arcade's games included:
 	# a machine reaching into THREE LEMONS must name what its code really has).
 	var game: Array = files.filter(func(f: String) -> bool: return f.begins_with("res://scripts/"))
-	var hosted: Array = []   # (games our arcade machines run, with their own code: what they have counts too)
-	_gd_files("res://prototypes", hosted)
+	var hosted := Array(_files_in("res://prototypes", ".gd", 1))   # (games our arcade machines run, with their own code: what they have counts too)
 	for f in hosted:
 		texts[f] = FileAccess.get_file_as_string(f)
 	var known := _known_names(game + hosted, texts)
@@ -1501,8 +1501,6 @@ func _tick_checks(player) -> void:
 	_check("tick rate: jump, run and dash match at 60 and 120 Hz", off.is_empty(), [off, res])
 
 
-# Modes: the one list of ways to play. Ids are saved, so they must never move; every boss
-# entry's scene really is that boss; only the fought boss is in the scene.
 # Damage numbers are drawn on the screen over the hit: a hit 80 m away reads as big as one at 5 m.
 func _number_checks() -> void:
 	var fx = root.get_node("Fx")
@@ -1555,6 +1553,8 @@ func _number_checks() -> void:
 	fx.clear()
 
 
+# Modes: the one list of ways to play. Ids are saved, so they must never move; every boss
+# entry's scene really is that boss; only the fought boss is in the scene.
 func _modes_checks(main) -> void:
 	var ids := {}
 	var bad := []
@@ -1811,42 +1811,48 @@ func _codex_checks() -> void:
 	await _mode_back(10)
 
 
-## No flickering surfaces: in every code-built level, two boxes of different colours must
-## never put a face on the same plane facing the same way (z-fighting).
+# The boxes VERTIGO is made of, as you see them with Lab > World > City look off (on, some are drawn with another skin, and
+# Whole places have a baked surface: neither is looked at here). Two faces in the same place in different materials flicker.
 func _flicker_checks() -> void:
-	for path: String in ["res://scripts/levels/vertigo.gd"]:   # (the old bosses' code-built arenas are in legacy/)
-		var lvl: Node3D = load(path).new()
-		lvl.add_child(load("res://scenes/levels/vertigo/park.tscn").instantiate())
-		root.add_child(lvl)
-		await process_frame
-		var boxes: Array = []
-		for p: Dictionary in lvl.parts:   # the level's boxes (drawn merged, so read the list)
-			var xf: Transform3D = p["xf"]
-			if xf.basis.is_equal_approx(Basis()):
-				var s: Vector3 = p["size"]
-				boxes.append([AABB(lvl.global_transform * xf.origin - s * 0.5, s), p["mat"]])
-		var bad: Array = []
-		for i in boxes.size():
-			for j in range(i + 1, boxes.size()):
-				if boxes[i][1] == boxes[j][1]:
-					continue
-				var a: AABB = boxes[i][0]
-				var b: AABB = boxes[j][0]
-				for ax in 3:
-					for side in 2:
-						var pa: float = a.position[ax] + (a.size[ax] if side == 1 else 0.0)
-						var pb: float = b.position[ax] + (b.size[ax] if side == 1 else 0.0)
-						if absf(pa - pb) > 0.002:
-							continue
-						var area := 1.0
-						for o in 3:
-							if o != ax:
-								area *= maxf(minf(a.end[o], b.end[o]) - maxf(a.position[o], b.position[o]), 0.0)
-						if area > 0.01:
-							bad.append("%s %s" % [a, b])
-		_check("no flickering faces in " + path.get_file().get_basename(), bad.is_empty(), bad.slice(0, 3))
-		lvl.queue_free()
-		await process_frame
+	var lvl: Node3D = load("res://scenes/levels/vertigo/vertigo.tscn").instantiate()
+	root.add_child(lvl)
+	await process_frame
+	var boxes: Array = []   # [where, material], by where they begin along x
+	for p: Dictionary in lvl.parts:
+		var xf: Transform3D = p["xf"]
+		if xf.basis.is_equal_approx(Basis()):
+			var s: Vector3 = p["size"]
+			boxes.append([AABB(lvl.global_transform * xf.origin - s * 0.5, s), p["mat"]])
+	boxes.sort_custom(func(one: Array, other: Array) -> bool: return one[0].position.x < other[0].position.x)
+	var bad: Array = []
+	for i in boxes.size():
+		var a: AABB = boxes[i][0]
+		for j in range(i + 1, boxes.size()):
+			var b: AABB = boxes[j][0]
+			if b.position.x > a.end.x + 0.002:   # (this one and all after it are beside it)
+				break
+			if boxes[i][1] != boxes[j][1] and _same_face(a, b):
+				bad.append("%s %s" % [a, b])
+	_check("no flickering faces in vertigo", bad.is_empty() and boxes.size() > 400, [boxes.size(), "boxes", bad.size(), bad.slice(0, 3)])
+	lvl.queue_free()
+	await process_frame
+
+
+# The two have a face in the same place, looking the same way, for more than a hand's breadth.
+func _same_face(a: AABB, b: AABB) -> bool:
+	for ax in 3:
+		for side in 2:
+			var pa: float = a.position[ax] + (a.size[ax] if side == 1 else 0.0)
+			var pb: float = b.position[ax] + (b.size[ax] if side == 1 else 0.0)
+			if absf(pa - pb) > 0.002:
+				continue
+			var area := 1.0
+			for o in 3:
+				if o != ax:
+					area *= maxf(minf(a.end[o], b.end[o]) - maxf(a.position[o], b.position[o]), 0.0)
+			if area > 0.01:
+				return true
+	return false
 
 
 # Performance budgets: costs that once crept in unnoticed (the Lab rebuilding ~630 rows on
@@ -2350,80 +2356,24 @@ func _group_name_checks() -> void:
 
 
 func _compile_checks() -> void:
-	var bad := []
-	var todo := ["res://scripts"]
-	var n := 0
-	while not todo.is_empty():
-		var dir: String = todo.pop_back()
-		for d: String in DirAccess.get_directories_at(dir):
-			todo.append(dir + "/" + d)
-		for f: String in DirAccess.get_files_at(dir):
-			if f.ends_with(".gd"):
-				n += 1
-				var s: Script = load(dir + "/" + f)
-				if s == null or not s.can_instantiate():
-					bad.append(f)
-	_check("compile: every game script compiles (%d), even ones no test loads" % n, bad.is_empty() and n > 90, bad)
+	var scripts := _files_in("res://scripts", ".gd", 300)
+	var bad := Array(scripts).filter(func(path: String) -> bool:
+		var s: Script = load(path)
+		return s == null or not s.can_instantiate())
+	_check("compile: every game script compiles (%d), even ones no test loads" % scripts.size(), bad.is_empty(), bad)
+	_dead_code_checks(scripts)
 	# Every material file lives under assets/materials/ (world ones at its top, the rest in folders).
-	var strays := []
-	var mats := 0
-	todo = ["res://scenes", "res://resources", "res://assets"]
-	while not todo.is_empty():
-		var dir: String = todo.pop_back()
-		for d: String in DirAccess.get_directories_at(dir):
-			todo.append(dir + "/" + d)
-		for f: String in DirAccess.get_files_at(dir):
-			if f.ends_with(".tres") and FileAccess.get_file_as_string(dir + "/" + f).get_slice("\n", 0).contains("Material"):
-				mats += 1
-				if not dir.begins_with("res://assets/materials"):
-					strays.append(dir + "/" + f)
-	# No dead code: every function and const in scripts/ is named somewhere besides its own line (scripts,
-	# scenes, resources, dialogue, tests). Engine callbacks are skipped.
-	var words := {}
-	var defs := []   # [file, name]
-	var word_rx := RegEx.create_from_string("[A-Za-z_][A-Za-z0-9_]*")
-	var def_rx := RegEx.create_from_string("(?m)^(?:static )?(?:func ([A-Za-z_][A-Za-z0-9_]*)\\(|const ([A-Za-z_][A-Za-z0-9_]*)\\b)")
-	todo = ["res://scripts", "res://scenes", "res://resources", "res://dialogue", "res://tests"]
-	while not todo.is_empty():
-		var dir: String = todo.pop_back()
-		for d: String in DirAccess.get_directories_at(dir):
-			if d != "_scratch":
-				todo.append(dir + "/" + d)
-		for f: String in DirAccess.get_files_at(dir):
-			if not (f.ends_with(".gd") or f.ends_with(".tscn") or f.ends_with(".tres") or f.ends_with(".dialogue")):
-				continue
-			var text := FileAccess.get_file_as_string(dir + "/" + f)
-			for m: RegExMatch in word_rx.search_all(text):
-				var w := m.get_string()
-				words[w] = int(words.get(w, 0)) + 1
-			if dir.begins_with("res://scripts") and f.ends_with(".gd"):
-				for m: RegExMatch in def_rx.search_all(text):
-					defs.append([f, m.get_string(1) if m.get_string(1) != "" else m.get_string(2)])
-	var callbacks := ["_ready", "_process", "_physics_process", "_input", "_unhandled_input", "_init", "_enter_tree", "_exit_tree",
-		"_notification", "_draw", "_gui_input", "_get_property_list", "_get", "_set", "_to_string", "_validate_property",
-		"_get_configuration_warnings", "_create_mesh_array", "_log_message", "_log_error", "_run", "_initialize", "_finalize", "_shortcut_input", "_unhandled_key_input"]
-	var defined := {}
-	for d: Array in defs:
-		defined[d[1]] = int(defined.get(d[1], 0)) + 1
-	var dead := []
-	for d: Array in defs:
-		if not callbacks.has(d[1]) and int(words.get(d[1], 0)) <= int(defined[d[1]]):
-			dead.append("%s: %s" % d)
-	_check("tidy: no dead functions or consts (every one of %d in scripts/ is used somewhere)" % defs.size(), dead.is_empty() and defs.size() > 1000, dead)
-	_check("tidy: every material file (%d) is under assets/materials/" % mats, strays.is_empty() and mats > 50, strays)
+	var mats: Array = (Array(_files_in("res://scenes", ".tres", 0)) + Array(_files_in("res://resources", ".tres", 200)) + Array(_files_in("res://assets", ".tres", 50))).filter(
+		func(path: String) -> bool: return FileAccess.get_file_as_string(path).get_slice("\n", 0).contains("Material"))
+	var strays := mats.filter(func(path: String) -> bool: return not path.begins_with("res://assets/materials/"))
+	_check("tidy: every material file (%d) is under assets/materials/" % mats.size(), strays.is_empty() and mats.size() > 50, strays)
 	# Godot 4.8: an exported "x: PackedStringArray = []" loads empty in the editor, and saving the
 	# file then deletes its values (it wiped the skies' events, 2026-12-15). Write ":= PackedStringArray()".
 	var wiped := []
 	var wipe_rx := RegEx.create_from_string("(?m)^@export.*: *Packed\\w+ *= *\\[.*$")
-	todo = ["res://scripts"]
-	while not todo.is_empty():
-		var dir: String = todo.pop_back()
-		for d: String in DirAccess.get_directories_at(dir):
-			todo.append(dir + "/" + d)
-		for f: String in DirAccess.get_files_at(dir):
-			if f.ends_with(".gd"):
-				for m: RegExMatch in wipe_rx.search_all(FileAccess.get_file_as_string(dir + "/" + f)):
-					wiped.append(f + ": " + m.get_string().left(60))
+	for path in scripts:
+		for m: RegExMatch in wipe_rx.search_all(FileAccess.get_file_as_string(path)):
+			wiped.append(path.get_file() + ": " + m.get_string().left(60))
 	_check("tidy: no exported packed array starts as [] (the editor would wipe its saved values)", wiped.is_empty(), wiped)
 	# Every sky's rare events are real ones (a wrong name would only show minutes into a visit), and the editor offers just those.
 	var known: Dictionary = root.get_node("Skies").EVENTS
@@ -2437,6 +2387,60 @@ func _compile_checks() -> void:
 	_check("skies: the worlds with rare sky events still have them, every name a real one, all of them on offer in the editor",
 		skies_with.has_all(["drift", "furnace", "hollow_city", "wrong_place"]) and skies_with.values().all(func(e: Array) -> bool: return known.has_all(e))
 		and offered.size() == 1 and offered[0].ends_with(":" + ",".join(known.keys())), [skies_with, offered])
+
+
+## What only the tests ask (is it so? how many?) or need to start and stop something themselves. Anything else that only the
+## tests call is left over: it goes.
+const FOR_TESTS := ["row_count", "since_on", "since_off", "shown_key", "search_for", "lit_open", "tickets_taken", "start_now", "has_id", "disarm",
+	"unknown_hit", "unknown_weapon", "entry_titles", "current_text", "tab_of", "outline_active", "toon_count", "default_of", "can_afford", "get_ability",
+	"is_ready", "_view_visible", "_muffled", "sweet_spot"]
+
+
+# Every function and const in scripts/ is named somewhere besides its own line: in a script, a scene, a resource or a dialogue.
+# What a comment says about it doesn't count. What Godot calls by itself is skipped.
+func _dead_code_checks(scripts: PackedStringArray) -> void:
+	var in_game := {}    # word -> how often
+	var in_tests := {}
+	var word_rx := RegEx.create_from_string("[A-Za-z_][A-Za-z0-9_]*")
+	for dir: String in ["res://scripts", "res://scenes", "res://resources", "res://dialogue", "res://prototypes", "res://tests"]:   # (prototypes/: the games in the arcade use our wallet)
+		var words := in_tests if dir == "res://tests" else in_game
+		for ending: String in [".gd", ".tscn", ".tres", ".dialogue"]:
+			for path in _files_in(dir, ending, 0):
+				var text := FileAccess.get_file_as_string(path)
+				for m: RegExMatch in word_rx.search_all(_without_comments(text) if ending == ".gd" else text):
+					words[m.get_string()] = words.get(m.get_string(), 0) + 1
+	var defs := []   # [file, name]
+	var defined := {}
+	var def_rx := RegEx.create_from_string("(?m)^(?:static )?(?:func|const) ([A-Za-z_][A-Za-z0-9_]*)\\b")
+	for path in scripts:
+		for m: RegExMatch in def_rx.search_all(FileAccess.get_file_as_string(path)):
+			defs.append([path.get_file(), m.get_string(1)])
+			defined[m.get_string(1)] = defined.get(m.get_string(1), 0) + 1
+	var callbacks := ["_ready", "_process", "_physics_process", "_input", "_unhandled_input", "_init", "_enter_tree", "_exit_tree",
+		"_notification", "_draw", "_gui_input", "_get_property_list", "_get", "_set", "_to_string", "_validate_property",
+		"_get_configuration_warnings", "_create_mesh_array", "_log_message", "_log_error", "_run", "_initialize", "_finalize", "_shortcut_input", "_unhandled_key_input"]
+	var unused := defs.filter(func(d: Array) -> bool: return not callbacks.has(d[1]) and in_game.get(d[1], 0) <= defined[d[1]])
+	var dead := unused.filter(func(d: Array) -> bool: return not in_tests.has(d[1])).map(func(d: Array) -> String: return "%s: %s" % d)
+	var tests_only := unused.filter(func(d: Array) -> bool: return in_tests.has(d[1]) and not FOR_TESTS.has(d[1])).map(func(d: Array) -> String: return "%s: %s" % d)
+	_check("tidy: no dead functions or consts (every one of %d in scripts/ is used somewhere)" % defs.size(), dead.is_empty() and defs.size() > 1000, dead)
+	_check("tidy: nothing in scripts/ is there only for the tests, but for what FOR_TESTS names", tests_only.is_empty() and FOR_TESTS.all(func(n: String) -> bool: return defined.has(n)), tests_only)
+
+
+# A script's text without what its comments say (a # inside a string stays).
+func _without_comments(text: String) -> String:
+	return RegEx.create_from_string("(\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*')|#[^\\n]*").sub(text, "$1", true)
+
+
+# Every script that writes a file asks first whether it's a test that runs (SafeFile.scripted_run, keeps_fights): a new save
+# that forgets it would write over the owner's own at the next test.
+func _save_guard_checks() -> void:
+	const WRITES_FOR_OTHERS := ["safe_file.gd", "tuning_files.gd", "whole.gd"]   # (SafeFile itself; the Lab's files: the Lab asks; a level part baked by a tool)
+	var writes := RegEx.create_from_string("FileAccess\\.open\\(.*WRITE|SafeFile\\.write_text\\(|ResourceSaver\\.save\\(|ConfigFile\\.new\\(")
+	var writers := Array(_files_in("res://scripts", ".gd", 300)).filter(func(path: String) -> bool: return writes.search(_without_comments(FileAccess.get_file_as_string(path))) != null)
+	var forgot := writers.filter(func(path: String) -> bool:
+		var text := _without_comments(FileAccess.get_file_as_string(path))
+		return not WRITES_FOR_OTHERS.has(path.get_file()) and not text.contains("SafeFile.scripted_run()") and not text.contains("SafeFile.keeps_fights("))
+	_check("saves: every script that writes a file leaves yours alone in a test run", forgot.is_empty() and writers.size() >= 8, [forgot, writers.size()])
 
 
 func _save_file_checks() -> void:
