@@ -813,15 +813,19 @@ func _same_looks_checks() -> void:
 		if W.def(i).kind == 1:
 			blade = i
 	var arc := false
+	var arc_off := INF
 	if blade >= 0:
 		net.tracks.file(5, 5, [net.tracks.now(), pal.pos, 0.0, 0.0, net.place(), 4, 0, blade, null])
 		await _frames(2)
 		r.act("swing")
 		for i in 6:
 			await process_frame
-		arc = r._held()._trail.points.size() >= 2
-	_check("same looks: a friend sliding fast throws your slide sparks (stopping: none); their sword swing leaves your sword's arc",
-		sparks and sparks_off and arc, [sparks, sparks_off, arc])
+		var ribbon = r._held()._trail
+		arc = ribbon.points.size() >= 2
+		if arc:   # (its newest end, where it is drawn, is at the tip of their blade)
+			arc_off = (ribbon.node.global_transform * ribbon.points[-1].tip).distance_to(r._held().muzzle().global_position)
+	_check("same looks: a friend sliding fast throws your slide sparks (stopping: none); their sword swing leaves your sword's arc, where their sword is",
+		sparks and sparks_off and arc and arc_off < 0.2, [sparks, sparks_off, arc, arc_off])
 	net._drop_remote(5)
 	net.smoothing = smooth0
 	net.state = was[0]

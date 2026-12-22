@@ -25,8 +25,7 @@ func _ready() -> void:
 		var m := build(self, BLADE_COLOR, EDGE_COLOR, true, true)
 		_edge = m["edge"]
 		_length = m["length"]
-		_trail = SlashTrail.new(self)
-		_trail.node.top_level = true
+		_trail = SlashTrail.new(self, true)
 
 
 ## Put the sword's parts into `into` (from `scene`, else scenes/weapons/models/sword.tscn: edit the model

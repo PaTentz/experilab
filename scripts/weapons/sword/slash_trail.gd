@@ -17,10 +17,12 @@ class Point:
 	var age := 0.0   ## seconds
 
 
-## Makes its node, a child of `under` named Trail.
-func _init(under: Node3D) -> void:
+## Makes its node, a child of `under` named Trail. in_world: its points are places in the world, so it stays where they
+## are drawn while `under` moves on (else they are places in `under`: yours, in your camera's space).
+func _init(under: Node3D, in_world := false) -> void:
 	node = MeshInstance3D.new()
 	node.name = "Trail"
+	node.top_level = in_world   # (before it is in the tree: after, it would keep the place `under` is at, on top of its points')
 	node.mesh = _mesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.material_override = _material()
