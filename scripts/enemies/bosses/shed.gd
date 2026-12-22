@@ -96,11 +96,7 @@ func _ready() -> void:
 		_hurt_was = _player.invulnerable
 		_player.invulnerable = true
 	Volley.clear_all(get_tree(), arena.all_fighters())
-	if who._anim != null:
-		who._anim.speed_scale = 1.0
-		if who._anim.has_animation(&"end_limp"):
-			who._anim.stop()
-			who._anim.play(&"end_limp", -1, who._anim.get_animation(&"end_limp").length / 0.7)
+	who.play_pose(&"end_limp", 0.7)
 	_rig = rig_of(who)
 	_room = room_of(who)
 	var k := _k()

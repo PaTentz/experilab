@@ -66,8 +66,6 @@ func _ready() -> void:
 		_player.invulnerable = true
 		_player.kill_plane_y = -1.0e6   # (it's a long way down, and it isn't a death)
 	Volley.clear_all(get_tree(), arena.all_fighters())
-	if who._anim != null:
-		who._anim.speed_scale = 1.0
 	if def.glow > 0.0:
 		_lamp = OmniLight3D.new()
 		_lamp.light_color = Color(0.80, 0.88, 1.0)
@@ -78,7 +76,7 @@ func _ready() -> void:
 		add_child(_lamp)
 		_lamp.global_position = who.global_position + Vector3.UP * 1.6
 		_lamp.reset_physics_interpolation()
-	_pose(&"end_limp", def.limp_for)
+	who.play_pose(&"end_limp", def.limp_for)
 	Sfx.play_def(def.limp_sound, who.global_position)
 	Fx.hitstop(0.14)
 	Fighters.music_check()
@@ -89,13 +87,6 @@ func _exit_tree() -> void:
 		_player.invulnerable = _hurt_was
 		if state != Is.LIGHT:   # (else it's the shaft's)
 			_player.kill_plane_y = _plane_was
-
-
-func _pose(id: StringName, over: float) -> void:
-	if who._anim == null or not who._anim.has_animation(id):
-		return
-	who._anim.stop()
-	who._anim.play(id, -1, who._anim.get_animation(id).length / maxf(over, 0.05))
 
 
 func _goes(s: Is) -> void:
@@ -138,7 +129,7 @@ func _physics_process(delta: float) -> void:
 				_at = atan2(out.x, out.z)
 				_from = who.global_position
 				_to = _on_ring(0.0)
-				_pose(&"end_round", 1.0)
+				who.play_pose(&"end_round", 1.0)
 				_goes(Is.TO_WALL)
 		Is.TO_WALL:
 			_leap(def.leap_for, 2.5, _at + PI * 0.5 + PI, delta)
@@ -158,7 +149,7 @@ func _physics_process(delta: float) -> void:
 				Fx.shake(def.thud)
 				_from = who.global_position
 				_to = _comes_down()
-				_pose(&"end_down", def.down_for)
+				who.play_pose(&"end_down", def.down_for)
 				_goes(Is.DOWN)
 		Is.DOWN:
 			var to := _to - _from

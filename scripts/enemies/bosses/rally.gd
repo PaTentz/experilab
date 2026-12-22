@@ -16,7 +16,7 @@ func takes(f: Fighter) -> bool:
 	var d := _def(f)
 	if d == null or not d.on or f.is_down() or f.health.is_dead or f.target == null or not is_instance_valid(f.target):
 		return false
-	if f._clock > _till:
+	if f.clock > _till:
 		n = 0
 	_had = 0
 	n += 1
@@ -25,14 +25,14 @@ func takes(f: Fighter) -> bool:
 			Telemetry.count("rallies_won")
 		over()
 		return false
-	var near := f._dist() <= d.up_close
-	if _on_its_way(f) and (n > 1 or near or not f._leap.is_empty()):   # (its blade is on its way to you already: that's the answer. From far it sends your first one back, then it comes)
-		_swing = f._swing
-		_till = f._clock + FORGETS
+	var near := f.distance() <= d.up_close
+	if _on_its_way(f) and (n > 1 or near or f.flight != null):   # (its blade is on its way to you already: that's the answer. From far it sends your first one back, then it comes)
+		_swing = f.swing
+		_till = f.clock + FORGETS
 		_clash(f)
 		return true
 	var id := d.near_move if near else d.far_move
-	var m := f._by_id.get(id) as MoveDef
+	var m := f.move_by_id(id)
 	var ready_in: float = f.cooling.get(id, 0.0)
 	if m == null or not f.start_move(m):
 		over()
@@ -40,8 +40,8 @@ func takes(f: Fighter) -> bool:
 	f.cooling[id] = ready_in   # (what it answers with isn't used up: it picks its moves as often as ever)
 	var falls_in := d.first_answer * pow(1.0 - d.faster_each_time, n - 1)
 	f.hurry_to(falls_in)
-	_swing = f._swing
-	_till = f._clock + falls_in + FORGETS
+	_swing = f.swing
+	_till = f.clock + falls_in + FORGETS
 	_clash(f)
 	return true
 
@@ -57,7 +57,7 @@ func missed(swing: int) -> void:
 func goes_on(f: Fighter) -> void:
 	if n == 0 and _had > 0:
 		n = _had
-		_till = f._clock + FORGETS
+		_till = f.clock + FORGETS
 
 
 func over() -> void:
@@ -74,14 +74,14 @@ static func _def(f: Fighter) -> RallyDef:
 
 # Is it leaping at you with a blow you can parry, not fallen yet (the rush behind its cut)?
 static func _on_its_way(f: Fighter) -> bool:
-	return f.situation == &"move" and f.move != null and f.stage != Fighter.Stage.RECOVER and not f._was_parried and not f._touched \
-		and f._parry_hit != null and f.calls_of(f.move.id).has(&"leap_at_you")
+	return f.situation == &"move" and f.move != null and f.stage != Fighter.Stage.RECOVER and not f.was_parried and not f.touched() \
+		and f.parry_window.blow != null and f.timeline(f.move.id).calls.has(&"leap_at_you")
 
 
 # It catches it: steel on steel, a little higher each time.
 func _clash(f: Fighter) -> void:
 	answers += 1
-	Telemetry.log_event("boss_rally", {"parry": n, "answer": f.move.id, "dist": snappedf(f._dist(), 0.1)})
+	Telemetry.log_event("boss_rally", {"parry": n, "answer": f.move.id, "dist": snappedf(f.distance(), 0.1)})
 	var way := (f.target.global_position - f.global_position).normalized()
 	var at := f.global_position + Vector3.UP * 1.4 + way * 0.9
 	Fx.impact(at, Color(1.0, 0.95, 0.85), 1.8)

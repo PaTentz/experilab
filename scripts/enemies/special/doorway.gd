@@ -218,7 +218,7 @@ func _draw(p: Player) -> void:
 	var d := to.length()
 	if d > draws_from or d < 0.2 or to.dot(_mover.frame.basis.z) < 0.0:   # (beside it or behind it: nothing)
 		return
-	if FighterLeaps.hits_level(_f, _f.get_world_3d().direct_space_state, p.global_position + Vector3.UP * 0.9, _mover.middle(_f.size) - _mover.frame.basis.z * 0.5):
+	if LevelRay.blocked(_f, _f.get_world_3d().direct_space_state, p.global_position + Vector3.UP * 0.9, _mover.middle(_f.size) - _mover.frame.basis.z * 0.5):
 		return
 	var runs := clampf(p.velocity.length() / maxf(p.run_speed, 1.0), 0.25, 1.0)
 	p.draw_in(to / d * draws * runs * smoothstep(draws_from, draws_from * 0.45, d))
@@ -385,26 +385,26 @@ func _way_out(p: Player) -> Dictionary:
 	var go := Vector3(v.x, 0.0, v.z)
 	go = go.normalized() if go.length() > 0.5 else -p.global_basis.z
 	var froms: Array[Vector3] = [mine - _mover.frame.basis.z * 2.5]
-	var up := FighterLeaps.level_hit(_f, space, froms[0], froms[0] + Vector3.UP * 7.0)
+	var up := LevelRay.hit(_f, space, froms[0], froms[0] + Vector3.UP * 7.0)
 	froms.append(froms[0] + Vector3.UP * (5.0 if up.is_empty() else maxf((up["position"] as Vector3).y - froms[0].y - 2.0, 0.0)))
 	var best := {}
 	var least := INF
 	for from in froms:
 		for i in 20:
 			var r := go.rotated(Vector3.UP, TAU * i / 20.0)
-			var hit := FighterLeaps.level_hit(_f, space, from, from + r * 60.0)
+			var hit := LevelRay.hit(_f, space, from, from + r * 60.0)
 			if hit.is_empty() or absf((hit["normal"] as Vector3).y) > 0.4:
 				continue
-			var at := DoorMover.frame_on(_f, space, hit, from, go, _f.size)
+			var at := DoorMover.frame_on(_f, space, hit, go, _f.size)
 			if at.is_empty():
 				continue
 			var fr: Transform3D = at["frame"]
 			var mid := fr.origin + fr.basis.y * DoorMover.MIDDLE * _f.size
 			var n := -fr.basis.z
 			var d := mid.distance_to(mine)
-			if d < out_from or d > FARTHEST or FighterLeaps.hits_level(_f, space, mid + n, mid + n * 12.0):
+			if d < out_from or d > FARTHEST or LevelRay.blocked(_f, space, mid + n, mid + n * 12.0):
 				continue
-			if not FighterLeaps.hits_level(_f, space, mid + n * 7.0, mid + n * 7.0 + Vector3.DOWN * 25.0):   # (nothing to land on)
+			if not LevelRay.blocked(_f, space, mid + n * 7.0, mid + n * 7.0 + Vector3.DOWN * 25.0):   # (nothing to land on)
 				continue
 			var worth := absf(d - 22.0) * 0.4 - n.dot(go) * 6.0
 			if worth < least:
@@ -431,3 +431,8 @@ func _other_door(at: Transform3D) -> void:
 	tw.tween_callback(func() -> void: Sfx.play_def(gone_sound, at.origin, 0.8, 1.1))
 	tw.tween_property(r, "out", 0.0, 0.35).set_delay(0.25)
 	tw.tween_callback(body.queue_free)
+
+
+## Settings of its own inside it (Fighter.lab_parts).
+func lab_parts() -> Array:
+	return Fighter.burst_parts(shut_look, "shut look", "shut look sparks")

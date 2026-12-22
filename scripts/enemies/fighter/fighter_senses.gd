@@ -1,8 +1,7 @@
 class_name FighterSenses
 extends RefCounted
-## What a fighter notices, split out of fighter.gd: whether it sees someone (no wall, floor,
-## ceiling or cloud between), how awake it should be (sleeping far off, dozing, full), whether it
-## gives up on you. The situations that use these stay on the Fighter.
+## What a fighter notices: whether it sees someone (no wall, floor, ceiling or cloud between), how awake it should be (asleep far off,
+## dozing, fully), whether it gives up on you. Fighter asks these and does something with the answer.
 
 const HEAD := 1.5   ## it looks for your head this high over your feet (metres)
 const VIEW := 40.0  ## you look at it: it's this near the middle of your view (degrees)
@@ -23,7 +22,7 @@ static func sees_from(f: Fighter, p: Vector3, who: Node3D) -> bool:
 	var eye: Vector3 = (c[1] as Vector3) + p - f.global_position
 	var space := f.get_world_3d().direct_space_state
 	for at: Vector3 in [who.global_position + Vector3.UP * HEAD, who.global_position + Vector3.UP * FEET]:
-		if not FighterLeaps.hits_level(f, space, eye, at) and not ConditionCloud.sight_blocked(f.get_tree(), eye, at):
+		if not LevelRay.blocked(f, space, eye, at) and not ConditionCloud.sight_blocked(f.get_tree(), eye, at):
 			return true
 	return false
 
@@ -52,7 +51,7 @@ static func awake_level(f: Fighter) -> int:
 	if t == null:
 		return Fighter.Awake.ASLEEP
 	f.target = t
-	var d := f._mover.distance(f, t.global_position)
+	var d := f.mover.distance(f, t.global_position)
 	if d > maxf(f.def.sleep_beyond, f.def.sight_range):
 		return Fighter.Awake.ASLEEP
 	if f.def.dozing_beyond > 0.0 and d > f.def.dozing_beyond:

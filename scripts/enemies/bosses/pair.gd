@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 			_t += delta
 			for f in both:
 				var to := _flat(_you(f) - f.global_position)
-				f._turn_round(atan2(-to.x, -to.z), 230.0 / maxf(def.turn_time, 0.1), delta)
+				f.aim.turn_round(atan2(-to.x, -to.z), 230.0 / maxf(def.turn_time, 0.1), delta)
 			if _t >= def.turn_time:
 				_start()
 		Is.FIGHTS:
@@ -207,8 +207,8 @@ func in_line() -> bool:
 func leads(f: Fighter, delta: float) -> bool:
 	if state == Is.GONE:
 		return false
-	if state != Is.FIGHTS or not f._target_alive():
-		f._hold(delta)
+	if state != Is.FIGHTS or not f.target_alive():
+		f.hold(delta)
 		return true
 	var you := _you(f)
 	if Foresight.speed(f.target) > 5.0 and _clock - _dashed_at > 0.12:   # (not where a dash would take you: it's over in a moment, and it would run along with you)
@@ -224,15 +224,15 @@ func leads(f: Fighter, delta: float) -> bool:
 			way = on.normalized() if on.length() > def.near_at else way
 		var goal := you + way * def.near_at
 		if absf(far - def.near_at) > 0.5 or lines and _flat(goal - f.global_position).length() > 0.8:
-			f._walk(goal, f.top_speed(f.def.walk_speed) * (1.0 if far > def.near_at or lines else 0.55), delta)
+			f.walk(goal, f.top_speed(f.def.walk_speed) * (1.0 if far > def.near_at or lines else 0.55), delta)
 		else:
-			f._hold(delta)
+			f.hold(delta)
 		return true
 	if float(_late[f]) > 0.0:   # (you got past the other one: it's in line, for this long)
 		if far > def.line_far * 0.6:
-			f._walk(you + way * def.line_far * 0.5, f.top_speed(f.def.walk_speed), delta)
+			f.walk(you + way * def.line_far * 0.5, f.top_speed(f.def.walk_speed), delta)
 		else:
-			f._hold(delta)
+			f.hold(delta)
 		return true
 	var at := atan2(off.x, off.z)
 	var to := _place_behind(f, you)
@@ -244,13 +244,13 @@ func leads(f: Fighter, delta: float) -> bool:
 	else:
 		_round.erase(f)
 	if absf(left) < 0.2 and absf(far - def.behind_at) < 0.8:
-		f._hold(delta)
+		f.hold(delta)
 		return true
 	var r := clampf(far, 4.0, def.behind_at + 1.5)
 	r = lerpf(def.behind_at, r, clampf(absf(left) / 1.2, 0.0, 1.0))
 	var next := at + clampf(left, -0.85, 0.85)
 	var base := (def.first_goes_round if f == both[0] else def.second_goes_round) if absf(left) > 0.4 else f.def.walk_speed
-	f._walk(you + Vector3(sin(next), 0.0, cos(next)) * r, f.top_speed(base), delta)
+	f.walk(you + Vector3(sin(next), 0.0, cos(next)) * r, f.top_speed(base), delta)
 	return true
 
 
@@ -291,7 +291,7 @@ func _fight(delta: float) -> void:
 	if lost() >= def.ends_after:
 		_leave()
 		return
-	if not both[0]._target_alive() or not both[0].brain_on or not both[1].brain_on or (arena != null and (arena.lost or arena.won)):
+	if not both[0].target_alive() or not both[0].brain_on or not both[1].brain_on or (arena != null and (arena.lost or arena.won)):
 		return
 	_watch_you(delta)
 	_answer_you()
@@ -417,19 +417,19 @@ func _hold_blows(delta: float) -> void:
 			_held += delta
 			if apart() > 110.0 or _held >= def.holds_most or f != learned:
 				f.holds_back = false
-	if learned == null or learned.holds_back or learned.move == null or learned.move.parry_down <= 0.0 or learned._swing == _held_swing or _opposite or _times <= def.learns_after:
+	if learned == null or learned.holds_back or learned.move == null or learned.move.parry_down <= 0.0 or learned.swing == _held_swing or _opposite or _times <= def.learns_after:
 		return
 	var soon := learned.falls_in()
 	if soon > Fighter.parry_lead + 0.06 and soon < Fighter.parry_lead + 0.34:
 		learned.holds_back = true
 		_held = 0.0
-		_held_swing = learned._swing
+		_held_swing = learned.swing
 
 
 # The two of them ran past each other: a little further, and they stand.
 func _stop_rush() -> void:
 	for f in both:
-		if f.move != null and f.move.id == &"rush" and f.stage == Fighter.Stage.STRIKE and f._step.x > 0.0:
+		if f.move != null and f.move.id == &"rush" and f.stage == Fighter.Stage.STRIKE and f.stepping.x > 0.0:
 			_rushed_at = _clock
 			var past := _flat(f.global_position - _rush_to)
 			if past.dot(-f.global_basis.z) > def.rush_past:
@@ -644,7 +644,7 @@ func _leave() -> void:
 		f.cancel_move()
 		f.break_off()
 		f.steps_out()
-		f._stand_pose()
+		f.stand_pose()
 	_path.clear()
 	var w := get_node_or_null(way_out)
 	if w != null:

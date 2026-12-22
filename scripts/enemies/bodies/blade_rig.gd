@@ -103,6 +103,8 @@ var _moves: AnimationPlayer
 func _ready() -> void:
 	super()
 	_moves = owner.get_parent().get_node_or_null("Moves") as AnimationPlayer if owner != null and owner.get_parent() != null else null
+	if _f != null:
+		_f.hook_parried.connect(_on_hook_parried)
 
 
 func _build() -> void:
@@ -373,10 +375,11 @@ func _trail(what: String, want: float, quick: float, damp: float, delta: float) 
 var _swat_at := Vector3.INF   # (where your hook came in, world)
 var _swat_from := -10.0
 
-## Its blade flicks across there, whatever it's doing, and is back in a third of a second (it parries your hook).
-func swat(at: Vector3) -> void:
-	_swat_at = at
-	_swat_from = _t
+# It parries your hook: its blade flicks across there, whatever it's doing, and is back in a third of a second.
+func _on_hook_parried(at: Vector3) -> void:
+	if _f.stage != Fighter.Stage.STRIKE:   # (in the middle of a swing, the swing does it)
+		_swat_at = at
+		_swat_from = _t
 
 
 # The way a blade points, from its two numbers.

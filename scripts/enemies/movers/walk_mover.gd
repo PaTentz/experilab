@@ -13,7 +13,7 @@ var _left := INF            # (metres until it has to think again: a corner, or 
 var _since := 0.0           # (seconds it kept going: its path's clock runs on)
 
 
-func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> void:
+func drive(f: Fighter, goal: Vector3, speed: float, delta: float) -> void:
 	if not _layers_set:
 		_layers_set = true
 		_set_layers(f)
@@ -36,7 +36,7 @@ func walks() -> bool:
 	return true
 
 
-func keep_going(f: CharacterBody3D, delta: float) -> bool:
+func keep_going(f: Fighter, delta: float) -> bool:
 	if _left <= 0.0:
 		return false
 	_left -= Vector2(f.velocity.x, f.velocity.z).length() * delta
@@ -47,7 +47,7 @@ func keep_going(f: CharacterBody3D, delta: float) -> bool:
 	return true
 
 
-func hold(f: CharacterBody3D, delta: float) -> void:
+func hold(f: Fighter, delta: float) -> void:
 	_want = Vector3.ZERO
 	_left = INF
 	f.velocity.x = move_toward(f.velocity.x, 0.0, accel * delta)
@@ -57,7 +57,6 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 
 # Lava (or another liquid you stand on) listed in its data's unaffected_by: its paths go
 # across it (Level.nav_layers_for). Checked on its first step (its level is there by then).
-func _set_layers(f: CharacterBody3D) -> void:
-	var d: Variant = f.get("def")
-	if d is FighterDef and not (d as FighterDef).unaffected_by.is_empty():
+func _set_layers(f: Fighter) -> void:
+	if not f.def.unaffected_by.is_empty():
 		nav.layers = Level.nav_layers_for(f)

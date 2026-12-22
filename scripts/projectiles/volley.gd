@@ -335,7 +335,7 @@ func _walled(at: Vector3) -> bool:
 	var known: Variant = _walled_at.get(at)   # (a ring's shots mostly start at one point: one ray for them all)
 	if known != null:
 		return known
-	var from: Vector3 = (shooter as Fighter)._chest()
+	var from: Vector3 = (shooter as Fighter).body.chest()
 	var space := (shooter as Node3D).get_world_3d().direct_space_state
 	var walled := Combat.level_between(space, from, at)
 	_walled_at[at] = walled
@@ -364,7 +364,7 @@ func spawn(shot: ShotDef, at: Vector3, vel: Vector3) -> Shot:
 	k.take_side(side)
 	if depth == 0 and k.shooter is Fighter:
 		k.swing = (k.shooter as Fighter).swing_of(shot)
-		k.glinted = k.swing > 0 and (k.shooter as Fighter).glinting()
+		k.glinted = k.swing > 0 and (k.shooter as Fighter).parry_window.open
 	get_parent().add_child(k)
 	return k
 

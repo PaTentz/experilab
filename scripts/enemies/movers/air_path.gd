@@ -123,7 +123,7 @@ func _near(f: Fighter, p: Vector3) -> int:
 					found.append([_star.get_point_position(i).distance_squared_to(p), i])
 	found.sort_custom(func(u: Array, v: Array) -> bool: return u[0] < v[0])
 	for k in mini(found.size(), 12):
-		if not FighterLeaps.hits_level(f, space, p, _star.get_point_position(found[k][1])):
+		if not LevelRay.blocked(f, space, p, _star.get_point_position(found[k][1])):
 			return found[k][1]
 	return -1
 
@@ -175,11 +175,11 @@ class Way:
 		var side := (b - a).cross(Vector3.UP).normalized() * 0.8
 		if side == Vector3.ZERO:
 			side = Vector3.RIGHT * 0.8
-		return not FighterLeaps.hits_level(f, space, a, b) and not FighterLeaps.hits_level(f, space, a + side, b + side) \
-			and not FighterLeaps.hits_level(f, space, a - side, b - side)
+		return not LevelRay.blocked(f, space, a, b) and not LevelRay.blocked(f, space, a + side, b + side) \
+			and not LevelRay.blocked(f, space, a - side, b - side)
 
 
 ## `up` metres over `p`, or lower under a floor or a roof (`room` metres under it).
 static func over(f: Fighter, p: Vector3, up: float, room: float) -> Vector3:
-	var hit := FighterLeaps.level_hit(f, f.get_world_3d().direct_space_state, p + Vector3.UP * 0.5, p + Vector3.UP * (up + room))
+	var hit := LevelRay.hit(f, f.get_world_3d().direct_space_state, p + Vector3.UP * 0.5, p + Vector3.UP * (up + room))
 	return p + Vector3.UP * (up if hit.is_empty() else clampf(float(hit["position"].y) - p.y - room, 0.3, up))

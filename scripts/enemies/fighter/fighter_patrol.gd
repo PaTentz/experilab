@@ -51,7 +51,7 @@ static func walk(f: Fighter, delta: float) -> bool:
 		elif r.along > long or r.along < 0.0:
 			r.way = -r.way
 			r.along = clampf(r.along, 0.0, long)
-	f._walk(r.path.to_global(curve.sample_baked(r.along)) - Vector3.UP * height, speed, delta)
+	f.walk(r.path.to_global(curve.sample_baked(r.along)) - Vector3.UP * height, speed, delta)
 	var going := Vector3(f.velocity.x, 0.0, f.velocity.z)
 	r.stuck = r.stuck + delta if f.get_real_velocity().length() < speed * 0.25 else 0.0
 	if r.stuck > STUCK:

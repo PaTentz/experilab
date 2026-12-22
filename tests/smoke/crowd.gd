@@ -372,7 +372,7 @@ func _crowd_checks(player) -> void:
 		and rf.is_on_floor() and rf.global_position.y < r0.y - 1.0
 	var fly_h: float = ff.global_position.y - player.global_position.y
 	var fly_flat: float = Vector2(ff.global_position.x - player.global_position.x, ff.global_position.z - player.global_position.z).length()
-	var fly_dist: float = ff._dist()
+	var fly_dist: float = ff.distance()
 	var fly_ok: bool = absf(fly_h - 3.0) < 0.6 and fly_flat < 6.0 and not ff.in_air() \
 		and is_equal_approx(fly_dist, ff.global_position.distance_to(player.global_position))
 	_check("crowd movers: no mover = rooted (fell %.1f m, stayed put, on the floor); a flyer comes at you %.1f m up (3), %.1f m off flat, not 'in the air' for flying, its distance counts height (%.1f)" % [r0.y - rf.global_position.y, fly_h, fly_flat, fly_dist],
@@ -548,7 +548,7 @@ func _fix_checks(player, def, home: Vector3) -> void:
 		f.spot = s
 		f.leap(1.0)
 		spots.append(s)
-	var leap_ratio: float = float(cold._leap["time"]) / float(two[0]._leap["time"])
+	var leap_ratio: float = cold.flight.time / two[0].flight.time
 	_check("crowd fixes pace: chilled (pace %.2f) it flinches and leaps slower: flinch x%.2f, leap x%.2f (1 / pace)" % [pace, flinch_ratio, leap_ratio],
 		pace < 0.95 and absf(flinch_ratio - 1.0 / pace) < 0.02 and absf(leap_ratio - 1.0 / pace) < 0.02, [pace, flinch_ratio, leap_ratio])
 	for s in spots:

@@ -6,6 +6,8 @@ extends Area3D
 ## blocks or detects anything by itself (bullets pass through it): the fighter asks it,
 ## every tick it's on, whether you're inside.
 
+static var _q: PhysicsShapeQueryParameters3D   # (one, used again and again: this runs every tick of a strike)
+static var _combat_script: Script
 
 
 func _ready() -> void:
@@ -16,16 +18,13 @@ func _ready() -> void:
 
 
 ## The bodies of players inside it right now.
-static var _q: PhysicsShapeQueryParameters3D
-
-
 func players_inside() -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for c in get_children():
 		var cs := c as CollisionShape3D
 		if cs == null or cs.shape == null or cs.disabled:
 			continue
-		if _q == null:   # (one query object, reused: this runs every tick of a strike)
+		if _q == null:
 			_q = PhysicsShapeQueryParameters3D.new()
 		var q := _q
 		q.shape = cs.shape
@@ -40,8 +39,8 @@ func players_inside() -> Array[Node3D]:
 
 ## Does it touch a body given as a capsule [segment start, segment end, radius] (world space:
 ## Combat.hit_capsule)? How your swung weapons find what they hit (enemies are capsules, not
-## bodies on the player's layer). Spheres, boxes and capsules; the segment is checked at a few
-## points along it (bodies are short, shapes are big: close enough).
+## bodies on the player's layer). The segment is checked at a few points along it (bodies are
+## short, shapes are big: close enough).
 func touches_capsule(cap: Array) -> bool:
 	if cap.size() < 3:
 		return false
@@ -56,21 +55,19 @@ func touches_capsule(cap: Array) -> bool:
 		var inv := xf.affine_inverse()
 		var k := xf.basis.get_scale().x
 		for i in 7:
-			var p := inv * a.lerp(b, i / 6.0)   # (in the shape's own space)
-			var s := cs.shape
-			var d := INF
-			if s is SphereShape3D:
-				d = p.length() - (s as SphereShape3D).radius
-			elif s is BoxShape3D:
-				var h := (s as BoxShape3D).size * 0.5
-				d = (p - p.clamp(-h, h)).length()
-			elif s is CapsuleShape3D:
-				var cap_s := s as CapsuleShape3D
-				var half := maxf(cap_s.height * 0.5 - cap_s.radius, 0.0)
-				d = (p - Vector3(0.0, clampf(p.y, -half, half), 0.0)).length() - cap_s.radius
-			if d * k <= r:
+			if ShapeMath.distance(cs.shape, inv * a.lerp(b, i / 6.0)) * k <= r:
 				return true
 	return false
+
+
+## About how far it reaches from its middle, metres.
+func reach() -> float:
+	var r := 0.0
+	for c in get_children():
+		var cs := c as CollisionShape3D
+		if cs != null and cs.shape != null:
+			r = maxf(r, (ShapeMath.reach(cs.shape) + cs.position.length()) * cs.global_basis.get_scale().x)
+	return r
 
 
 ## Show it in the Lab's hitbox view (viz hitboxes) while it's on.
@@ -99,9 +96,6 @@ func show_zone() -> void:
 		elif s is CylinderShape3D:
 			var cyl := s as CylinderShape3D
 			C.zone_cylinder(at, cyl.radius * k, at.y - cyl.height * 0.5 * k, at.y + cyl.height * 0.5 * k)
-
-
-static var _combat_script: Script
 
 
 static func _combat() -> Script:

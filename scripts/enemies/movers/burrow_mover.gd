@@ -36,32 +36,31 @@ func is_out(f: Fighter) -> bool:
 	return f.is_down() or (f.move != null and f.move.is_attack() and f.stage >= Fighter.Stage.STRIKE)
 
 
-func lets_hit(f: CharacterBody3D, hit: HitInfo) -> bool:
-	var who := f as Fighter
-	if is_out(who):
+func lets_hit(f: Fighter, hit: HitInfo) -> bool:
+	if is_out(f):
 		return true
 	if hit.soft or not (hit.has("slam") or hit.has("explosive")):
 		return false
 	Sfx.play_def(dug_sound, f.global_position + Vector3.UP)
-	who.fall_open(dug_out)
+	f.fall_open(dug_out)
 	return true
 
 
-func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> void:
-	_watch_floor(f as Fighter, delta)
+func drive(f: Fighter, goal: Vector3, speed: float, delta: float) -> void:
+	_watch_floor(f, delta)
 	super.drive(f, goal, speed, delta)
 
 
-func keep_going(f: CharacterBody3D, delta: float) -> bool:
+func keep_going(f: Fighter, delta: float) -> bool:
 	if not super.keep_going(f, delta):
 		return false
-	_watch_floor(f as Fighter, delta)
+	_watch_floor(f, delta)
 	return true
 
 
-func hold(f: CharacterBody3D, delta: float) -> void:
-	if (f as Fighter).move == null:
-		_watch_floor(f as Fighter, delta)
+func hold(f: Fighter, delta: float) -> void:
+	if f.move == null:
+		_watch_floor(f, delta)
 	super.hold(f, delta)
 
 
@@ -69,7 +68,7 @@ func walks() -> bool:   # (it comes up through your floor instead)
 	return false
 
 
-func airborne(_f: CharacterBody3D) -> bool:
+func airborne(_f: Fighter) -> bool:
 	return false
 
 
@@ -102,8 +101,8 @@ func _spot_on_floor(f: Fighter, who: Node3D) -> Vector3:
 		var first := f.rng.randi() % WAYS
 		for i in WAYS:
 			var p := at + Vector3.FORWARD.rotated(Vector3.UP, TAU * (first + i) / WAYS) * far
-			var hit := FighterLeaps.level_hit(f, space, p + Vector3.UP * 1.0, p + Vector3.DOWN * 0.6)
-			if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7 or FighterLeaps.hits_level(f, space, at + Vector3.UP * 0.8, p + Vector3.UP * 0.8):
+			var hit := LevelRay.hit(f, space, p + Vector3.UP * 1.0, p + Vector3.DOWN * 0.6)
+			if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7 or LevelRay.blocked(f, space, at + Vector3.UP * 0.8, p + Vector3.UP * 0.8):
 				continue
 			return hit["position"] + Vector3.UP * 0.02
 	return Vector3.INF

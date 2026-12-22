@@ -15,7 +15,7 @@ signal fired
 signal attached(distance: float)
 signal released
 signal ended(why: StringName)   ## the rope came off you, and why: arrived / you (your key, a jump, a slam...) / stuck / timeout / gone (what it held is gone)
-signal parried   ## an enemy knocked the hook away (Fighter.parry_hook): it comes back, you keep your speed
+signal parried   ## an enemy knocked the hook away (FighterGuard.parry_hook): it comes back, you keep your speed
 signal missed   ## a hook came back with nothing (recording: how often you miss)
 signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of speed
 
@@ -666,7 +666,7 @@ func _knocked_away() -> bool:
 	if _rope_len < 0.0 or not is_instance_valid(caught):
 		return false
 	var f := _fighter_of(caught)
-	if f == null or not f.parry_hook(anchor):
+	if f == null or not f.guard.parry_hook(anchor):
 		return false
 	_head = anchor
 	_target = null
@@ -694,7 +694,7 @@ func _would_parry(n: Variant) -> bool:   # (Variant: what was in reach a tick ag
 	if not is_instance_valid(n):
 		return false
 	var f := _fighter_of(n)
-	return f != null and f.would_parry_hook()
+	return f != null and f.guard.would_parry_hook()
 
 
 func _attach() -> void:

@@ -245,7 +245,7 @@ func _bursts() -> void:
 	who.rotation.y = _facing
 	who.reset_physics_interpolation()
 	who.visible = true
-	_pose(&"in_stand", _at(5) - _at(4))
+	who.play_pose(&"in_stand", _at(5) - _at(4))
 
 
 func _leaps() -> void:
@@ -256,7 +256,7 @@ func _leaps() -> void:
 		var to := p.global_position - _to
 		if Vector2(to.x, to.z).length() > 0.5:
 			who.rotation.y = atan2(-to.x, -to.z)
-	_pose(&"in_leap", _at(6) - _at(5))
+	who.play_pose(&"in_leap", _at(6) - _at(5))
 
 
 # Its own place, or short of it if you stand there.
@@ -284,12 +284,6 @@ func _lands() -> void:
 	Fx.shake(def.thud * 0.8)
 
 
-func _pose(id: StringName, over: float) -> void:
-	if who._anim != null and who._anim.has_animation(id):
-		who._anim.stop()
-		who._anim.play(id, -1, who._anim.get_animation(id).length / maxf(over, 0.05))
-
-
 func _settle() -> void:
 	var k := clampf(_t / SETTLES, 0.0, 1.0)
 	_glow(lerpf(1.0, def.light_left, smoothstep(0.0, 1.0, k)))
@@ -313,5 +307,5 @@ func finish() -> void:
 		who.reset_physics_interpolation()
 	who.visible = true
 	who.set_physics_process(true)
-	who._stand_pose()
+	who.stand_pose()
 	who.notice_if_idle()

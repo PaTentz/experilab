@@ -408,12 +408,12 @@ func _kit_fighter_checks(player) -> void:
 	# Too far for any move: it walks in (its Mover).
 	_put(player, Vector3(f.global_position.x, 1.0, f.global_position.z + 16.0))
 	await _frames(2)
-	var far0: float = f._dist()
+	var far0: float = f.distance()
 	f.brain_on = true
 	f.cooling.clear()
 	f._rest = 9.0   # (no move yet: only walking)
 	await _frames(60)
-	var far1: float = f._dist()
+	var far1: float = f.distance()
 	f.brain_on = false
 	await _frames(20)
 	_check("kit fighter: too far for its moves, it walks toward you", far0 - far1 > 3.0, [far0, far1])
@@ -700,10 +700,13 @@ func _kit_feel_checks(player) -> void:
 	f.brain_on = true
 	await _frames(3)
 	var music_on: bool = music.track == fight_track
-	_check("kit feel: when it first sees you, its entrance move and its own fight music",
-		noticed[0] and started == [&"slam"] and music_on, [noticed[0], started, music_on])
+	var stood: Vector3 = f.global_position
+	await _frames(20)   # (you're 7 m off, further than it fights from: free, it would be on its way)
+	var strayed: float = f.global_position.distance_to(stood)
+	_check("kit feel: when it first sees you, its entrance move (it stands for it, it doesn't walk meanwhile) and its own fight music",
+		noticed[0] and started == [&"slam"] and f.move != null and strayed < 0.05 and music_on, [noticed[0], started, strayed, music_on])
 	f.brain_on = false
-	await _frames(int(2.2 * 60))
+	await _frames(int(2.2 * 60) - 20)
 	f.cancel_move()
 	# Hit-stop on you, the flash on it.
 	f.get_node("Feel").hit_you(20.0)   # (heavy enough to freeze)
@@ -1899,9 +1902,10 @@ func _kit_indoor_checks(player) -> void:
 	var f = _spawn_fighter(at + Vector3(15, 0, 0))   # (in the side room)
 	_put(player, at + Vector3(8, 0.1, -7))       # (in the hall, behind the wall beside its doorway)
 	await _frames(4)
-	var under: float = f.leap_height(at + Vector3(-6, 0, 4), at + Vector3(6, 0, 4), 6.0)   # (hall: roof at 6 m)
-	var blocked: float = f.leap_height(at + Vector3(0, 0, 0), at + Vector3(0, 0, -14), 3.0)   # (through the north wall)
-	var open: float = f.leap_height(at + Vector3(-6, 0, 16), at + Vector3(6, 0, 16), 3.0)   # (outside)
+	var leaps = load("res://scripts/enemies/fighter/fighter_leaps.gd")
+	var under: float = leaps.leap_height(f, at + Vector3(-6, 0, 4), at + Vector3(6, 0, 4), 6.0)   # (hall: roof at 6 m)
+	var blocked: float = leaps.leap_height(f, at + Vector3(0, 0, 0), at + Vector3(0, 0, -14), 3.0)   # (through the north wall)
+	var open: float = leaps.leap_height(f, at + Vector3(-6, 0, 16), at + Vector3(6, 0, 16), 3.0)   # (outside)
 	var leap_ok: bool = under >= 0.0 and under < 6.0 and is_equal_approx(blocked, -1.0) and is_equal_approx(open, 3.0)
 	# Sight: it can't see you through the wall; it waits; then you step into its doorway's line.
 	var hidden: bool = not f.sees(player)
@@ -2237,10 +2241,10 @@ func _kit_shot_checks(player) -> void:
 	_put(player, at + Vector3(12, -0.5, -2))
 	fd.target = player
 	await _frames(3)
-	var hidden_bl: Dictionary = fd._blocked_now()
+	var hidden_bl: Dictionary = fd.blocked_now()
 	side_wall.queue_free()
 	await _frames(2)
-	var open_bl: Dictionary = fd._blocked_now()
+	var open_bl: Dictionary = fd.blocked_now()
 	var sight_ok: bool = hidden_bl.has(&"ring") and not hidden_bl.has(&"rain_on_you") and not open_bl.has(&"ring")
 	VO.clear_all(self)
 	await _frames(2)
