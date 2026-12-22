@@ -199,7 +199,7 @@ func _indoor_zone_checks() -> void:
 	tg.global_position = o + Vector3(12.5, 0, -3)
 	_put(player, o + Vector3(-8, 0.1, 6))
 	await _frames(3)
-	var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
+	var bdef = load("res://resources/weapons/bomb_launcher/bomb_launcher_weapon.tres")
 	var KS = load("res://scripts/projectiles/shot.gd")
 	var blow := func(where: Vector3) -> void:   # (a bomb of yours going off right there)
 		var k = KS.fire_yours(bdef.action(&"fire").shot, player, bdef, where, Vector3.UP)

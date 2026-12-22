@@ -653,7 +653,7 @@ func _shot_look_checks(player) -> void:
 
 	# A trail: behind what flies, along its way, gone after it; none with trail_time 0.
 	var ST = load("res://scripts/fx/shot_trail.gd")
-	var shot_def = load("res://resources/weapons/shots/boomerang.tres").duplicate()
+	var shot_def = load("res://resources/weapons/boomerang/boomerang_shot.tres").duplicate()
 	var trails := func() -> Array:
 		return fx.world().get_children().filter(func(n) -> bool: return n.get_script() == ST)
 	var KS = load("res://scripts/projectiles/shot.gd")

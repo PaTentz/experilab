@@ -1,6 +1,6 @@
 class_name WeaponDef
 extends Resource
-## One weapon you can carry (one .tres in res://resources/weapons/, Inspector-editable). Says
+## One weapon you can carry (resources/weapons/NAME/NAME_weapon.tres). Says
 ## what it is and who works it; everything else (the HUD, the D-pad wheel, the pause menu,
 ## online, bosses, sounds, the consultant) asks this instead of naming weapons.
 ## A new weapon = a WeaponDef (+ its WeaponStats if it's a gun) and a line in the roster (roster.tres): its
@@ -41,8 +41,8 @@ enum Kind { GUN, BLADE, SWUNG }
 @export var reach := 0.0
 ## What it does, one action per button (docs/weapons.md "Actions"): left mouse (the gun's shot,
 ## the sword's slash) and right mouse (aim, guard; none: right mouse does nothing with it). Each
-## says its trigger, delivery, cost and its word on the key list. Shared files in
-## resources/weapons/actions/.
+## says its trigger, delivery, cost and its word on the key list. The ones several weapons
+## use are in resources/weapons/shared/.
 @export var actions: Array[WeaponAction] = []
 
 @export_group("Aim")
@@ -202,7 +202,7 @@ func streak_now() -> StreakDef:
 	return streak if streak != null else PLAIN_STREAK
 
 
-const PLAIN_STREAK: StreakDef = preload("res://resources/weapons/streaks/rifle.tres")
+const PLAIN_STREAK: StreakDef = preload("res://resources/weapons/rifle/rifle_streak.tres")
 
 ## Whether it exists as the game starts (its file: a gun's and a swung weapon's in_loadout, a blade's enabled).
 func starts_carried() -> bool:

@@ -5,7 +5,7 @@ extends WeaponHandler
 ## your projectiles before any weapon fires them (heads and weak spots, your state when fired,
 ## effects, conditions, friends seeing them online), and lets you try any shot file on enemies.
 ## Not a weapon you carry: no slot, no ammo, no model. Its hits count as its own weapon file
-## (resources/weapons/test_launcher_def.tres: its words, credit, and effects to try).
+## (resources/weapons/test_launcher/test_launcher_weapon.tres: its words, credit, and effects to try).
 
 ## The shot files it can fire (the enemies' files in resources/enemies/shots/), in `shot` order.
 const SHOTS: Array[String] = [
@@ -18,7 +18,7 @@ const SHOTS: Array[String] = [
 	"res://resources/enemies/shots/wisp.tres",
 ]
 ## Its own weapon file: what its hits are and who gets the credit.
-const DEF := preload("res://resources/weapons/test_launcher_def.tres")
+const DEF := preload("res://resources/weapons/test_launcher/test_launcher_weapon.tres")
 
 ## On: right mouse fires the test shot instead of aiming or guarding. Off: right mouse is your weapon's again. Every start has it off (it isn't saved).
 @export var on := false

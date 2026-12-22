@@ -35,7 +35,7 @@ const STEP_NAMES := ["right", "left", "overhead"]
 ## Every pose and arc the blade uses (hands, blade directions, guard poses, cut tables): data,
 ## edit it in the Inspector (SwordPoses). (A var, not a const: a const's fields get baked into
 ## the compiled script, and changes to the file in a running game would never show.)
-static var POSES: SwordPoses = preload("res://resources/weapons/sword_poses.tres")
+static var POSES: SwordPoses = preload("res://resources/weapons/sword/sword_poses.tres")
 
 var step := 0                  ## the slash in progress / last one (0 = combo start)
 var since_swing := 99.0        ## seconds since the last slash started (bosses read it for counters)
@@ -1539,7 +1539,7 @@ func _build_model() -> void:
 ## Each cut is the blade swinging flat through one plane around a point in front of your
 ## right shoulder (camera space: -Z forward, +X right, +Y up). The plane passes through
 ## the crosshair, so every cut crosses what you aim at; its tilt is the cut's angle. Where the pivot is,
-## every hold, the moves' poses and the guard poses: POSES (resources/weapons/sword_poses.tres).
+## every hold, the moves' poses and the guard poses: POSES (resources/weapons/sword/sword_poses.tres).
 
 
 ## Where the dash cut holds the blade while you dash (left hip raised, right side trailing).

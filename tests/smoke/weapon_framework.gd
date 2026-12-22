@@ -8,7 +8,7 @@ extends "res://tests/smoke/your_state.gd"
 const WDEF := "res://scripts/weapons/weapon_def.gd"
 const WEFFECT := "res://scripts/weapons/weapon_effect.gd"
 const KSHOT := "res://scripts/projectiles/shot.gd"
-const TEST_DEF := "res://resources/weapons/test_launcher_def.tres"
+const TEST_DEF := "res://resources/weapons/test_launcher/test_launcher_weapon.tres"
 
 
 ## Something that takes hits but isn't on the fight kit (a crate, an old target): what it got.
@@ -1983,7 +1983,7 @@ func _step8_checks(player) -> void:
 		recalled and turned and back_quick and wall_turn and wall_far < 4.5 and wall_caught and rmb, [recalled, turned, back_quick, out_d, wall_turn, wall_far, wall_caught, rmb])
 	# Friends: their throw flies here back to their figure (their hand empty meanwhile); their call-back turns it.
 	r.weapon = boom
-	var sd = load("res://resources/weapons/shots/boomerang.tres")
+	var sd = load("res://resources/weapons/boomerang/boomerang_shot.tres")
 	net._show_event(6, "your_shot", [sd.resource_path, r.global_position + Vector3.UP * 1.4, Vector3(0, 0, -26), 1.0])
 	await _frames(3)
 	var copy = r.thrown

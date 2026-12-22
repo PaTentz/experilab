@@ -294,8 +294,8 @@ func _style_fresh_checks(player, m) -> void:
 	var HI = load(STYLE_HIT)
 	var HR = load(STYLE_RESULT)
 	var C = _combat()   # (by path: naming it would need the autoloads before they exist)
-	var shotgun = load("res://resources/weapons/shotgun_def.tres")
-	var sword = load("res://resources/weapons/sword_def.tres")
+	var shotgun = load("res://resources/weapons/shotgun/shotgun_weapon.tres")
+	var sword = load("res://resources/weapons/sword/sword_weapon.tres")
 	var hit := func(dmg: float, kind := &"hit", killed := false) -> float:
 		var h = HI.make(dmg, Vector3.FORWARD, "test")
 		h.by = player
@@ -375,7 +375,7 @@ func _style_ui_line_has(_m, text: String) -> bool:
 # line says it (and your best if it's higher); the run recording's run_end gets the summary.
 func _style_record_checks(player, m) -> void:
 	var C = _combat()
-	var shotgun = load("res://resources/weapons/shotgun_def.tres")
+	var shotgun = load("res://resources/weapons/shotgun/shotgun_weapon.tres")
 	var HI = load(STYLE_HIT)
 	var HR = load(STYLE_RESULT)
 	m.reset()

@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3 uid="uid://b27mo2aibhkay"]
+
+[ext_resource type="Script" path="res://scripts/projectiles/shot_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/enemies/shot_bodies/bolt.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/fx/hits/burning_bullet.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="5"]
+
+[sub_resource type="Resource" id="crack"]
+script = ExtResource("4")
+wave = "noise"
+duration = 0.16
+volume = 0.5
+smooth = 0.2
+
+[sub_resource type="Resource" id="boom"]
+script = ExtResource("4")
+from_hz = 420.0
+to_hz = 70.0
+duration = 0.22
+volume = 0.55
+
+[sub_resource type="Resource" id="ignite"]
+script = ExtResource("5")
+layers = Array[ExtResource("4")]([SubResource("crack"), SubResource("boom")])
+
+[resource]
+script = ExtResource("1")
+label = "burning bullet"
+color = Color(1, 0.45, 0.1, 1)
+radius = 0.14
+body = ExtResource("2")
+glow = true
+trail_time = 0.3
+trail_width = 1.2
+speed = 90.0
+max_speed = 400.0
+homing = 720.0
+homing_for = 10.0
+life = 4.0
+hit_sparks = ExtResource("3")
+fire_sound = SubResource("ignite")
+damage = 30.0
+tags = PackedStringArray("shot")

@@ -16,10 +16,10 @@ func _rip_checks(player) -> void:
 	var C = _combat()
 	var b = rp.book
 	# The book: which hits rip, which don't.
-	var hammer = load("res://resources/weapons/hammer_def.tres")
-	var chainsaw = load("res://resources/weapons/chainsaw_def.tres")
-	var whip = load("res://resources/weapons/plasma_whip_def.tres")
-	var shotgun = load("res://resources/weapons/shotgun_def.tres")
+	var hammer = load("res://resources/weapons/hammer/hammer_weapon.tres")
+	var chainsaw = load("res://resources/weapons/chainsaw/chainsaw_weapon.tres")
+	var whip = load("res://resources/weapons/plasma_whip/plasma_whip_weapon.tres")
+	var shotgun = load("res://resources/weapons/shotgun/shotgun_weapon.tres")
 	var id_of := func(kind: StringName, w: StringName, a: StringName) -> String:
 		var r = b.find(kind, w, a)
 		return String(r.id) if r != null else ""
@@ -229,8 +229,8 @@ func _rip_spill_checks(player) -> void:
 	# Death: what it still holds (40 - 3 slams of 9 = 13) spills at the body: 4 shards (one per 4).
 	var held: float = rp.supply_of(f)
 	f.health.health = 0.05
-	player.arsenal.used.emit(load("res://resources/weapons/shotgun_def.tres"), &"fire")
-	C.arm(load("res://resources/weapons/shotgun_def.tres"))
+	player.arsenal.used.emit(load("res://resources/weapons/shotgun/shotgun_weapon.tres"), &"fire")
+	C.arm(load("res://resources/weapons/shotgun/shotgun_weapon.tres"))
 	var rk = C.strike(f, &"hit", 20.0, f.global_position + Vector3.UP * 0.9)
 	C.disarm()
 	var burst := _rip_list().size()

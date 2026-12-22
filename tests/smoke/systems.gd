@@ -404,7 +404,7 @@ func _sound_lab_checks() -> void:
 		[bank_bad.slice(0, 4), sfx.bank.size(), bank_files.size()])
 	# The hand cannon and the AR have their own shots, with a boom or thump and a tail that rings on.
 	var secs := func(id: String) -> float: return float((sfx._stream_of(sfx.bank[id]) as AudioStreamWAV).data.size() / 2) / float(sfx.RATE)
-	var pistol_def = load("res://resources/weapons/pistol_def.tres")
+	var pistol_def = load("res://resources/weapons/pistol/pistol_weapon.tres")
 	_check("sounds: the hand cannon plays its own shot (a boom ringing on), the AR a longer crack than before",
 		pistol_def.shot_sounds == PackedStringArray(["hand_cannon"]) and secs.call("hand_cannon") > 0.5 and secs.call("rifle") > 0.25,
 		[pistol_def.shot_sounds, secs.call("hand_cannon"), secs.call("rifle")])

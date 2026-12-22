@@ -737,7 +737,7 @@ func _sword_checks(player) -> void:
 	var friend_sword: Node3D = SM.new()
 	root.add_child(friend_sword)
 	var fm = friend_sword.get_node_or_null("Muzzle")
-	var pose_data: Resource = load("res://resources/weapons/sword_poses.tres")
+	var pose_data: Resource = load("res://resources/weapons/sword/sword_poses.tres")
 	var was_rest: Vector3 = pose_data.rest_pos
 	var was_grip: int = sw.st.grip
 	var was_hold: int = sw.st.hold
@@ -2142,9 +2142,9 @@ func _held_motion_checks(player) -> void:
 	var breathes: bool = floor_ok and hi - lo > 0.001 and hi - lo < 0.012
 	player.velocity = vel_was
 	player.rotation.y = yaw_was
-	var rifle = load("res://resources/weapons/rifle_stats.tres")
-	var shotgun = load("res://resources/weapons/shotgun_stats.tres")
-	var sniper = load("res://resources/weapons/sniper_stats.tres")
+	var rifle = load("res://resources/weapons/rifle/rifle_stats.tres")
+	var shotgun = load("res://resources/weapons/shotgun/shotgun_stats.tres")
+	var sniper = load("res://resources/weapons/sniper/sniper_stats.tres")
 	var weights: bool = sniper.handling_weight > shotgun.handling_weight and shotgun.handling_weight > rifle.handling_weight
 	var carries: bool = rifle.carry_turn != shotgun.carry_turn and shotgun.carry_turn != sniper.carry_turn and rifle.carry_turn != sniper.carry_turn
 	_check("held motion: a heavier weapon trails a turn wider and settles later; a big fall dips it more than a hop; a hit from the left knocks it right; still, it breathes; each gun its own weight and sprint carry",

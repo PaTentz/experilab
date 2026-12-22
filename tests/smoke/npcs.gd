@@ -323,7 +323,7 @@ func _park_checks() -> void:
 				_aim_at(player, t.global_position + Vector3.UP * 0.3)
 				player.sword.slash()
 			"blast":   # (a bomb of yours dropped on it)
-				var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
+				var bdef = load("res://resources/weapons/bomb_launcher/bomb_launcher_weapon.tres")
 				load("res://scripts/projectiles/shot.gd").fire_yours(bdef.actions[0].shot, player, bdef, t.global_position + Vector3(0, 1.5, 0), Vector3.DOWN)
 		for i in 40:
 			await physics_frame

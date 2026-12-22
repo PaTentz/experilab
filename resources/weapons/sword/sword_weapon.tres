@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://ctupanvy6py7k"]
+
+[ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="5_f2jtl"]
+[ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="6_wvt0t"]
+[ext_resource type="Resource" path="res://resources/weapons/sword/slash_action.tres" id="act_1"]
+[ext_resource type="Resource" path="res://resources/weapons/sword/guard_action.tres" id="act_2"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" uid="uid://dlp6ea5dmgcd5" path="res://resources/weapons/sword/sword_stats.tres" id="blade"]
+[ext_resource type="Resource" path="res://resources/fx/hits/sword.tres" id="own_hits"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"sword"
+hit_sparks = ExtResource("own_hits")
+title = "sword"
+kind = 1
+blade = ExtResource("blade")
+lab_section = "Sword"
+lab_tab = "Weapons"
+category = 1
+tags = PackedStringArray("blade")
+reach = 3.0
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
+crosshair = 3
+aim_assist = 0.0
+friend_hold = 1
+shot_sounds = PackedStringArray()
+hit_word = "sword"
+hit_tags = PackedStringArray("melee", "blade")
+full_name = "sword"
+codex = "Key {key} (or the wheel). [b]Combo[/b]: LMB slashes right, back across, then a big {do}OVERHEAD FINISHER{end} - keep clicking to carry the combo on. Aim at something close and the slash carries you the last metres to it (corner brackets show what it would lunge at).
+[b]Speed is damage[/b], for every weapon: running x1 (the sword only x0.5 standing still); fast x2 (the blade glows orange); as fast as a dash {do}x3{end} (gold, heavier hits). The number at the bottom left shows it. Speed counts once: moves that are speed (dash cut, sweep, plunge) get just the speed bonus, and no cut does more than x4.
+[b]Guard[/b] (hold RMB): shots in front bounce off, hits in front mostly don't get through. What it stops comes out of the [b]guard meter[/b] (the arc under the crosshair): run it dry and the guard {tell}BREAKS{end} - the rest of that hit gets through and your blade is knocked aside for a moment. Lowered, the meter fills back. Raise it just as it lands for a {do}PERFECT GUARD{end}: no damage, none off the meter (some back), the shot flies back and hits like one of your slashes (your speed counts), a blow hits back the one who swung just the same. A cut right after it is a {do}RIPOSTE{end}: a normal cut, with extra style. Grabs still get through.
+[b]Cuts[/b]: a slash also cuts shots out of the air. The overhead finisher only cuts a strip down the middle: aim it.
+[b]Moves[/b]:
+  Slash {do}while dashing{end} - a DASH CUT through everything along your path.
+  Slash {do}while sliding{end} - a low SWEEP that reaches beside and a little behind you.
+  Slash {do}in the air looking down{end} - PLUNGE blade-first, a heavy hit round where you land (on top of the slam).
+  Slash {do}an enemy you hooked{end} - a GRAPPLE STRIKE (x1.5 on top of the rope's speed); still flying in, it strikes the moment you arrive."
+codex_own_page = true

@@ -8,17 +8,18 @@ consultant all read these files.
 
 | File | What it is |
 |------|------------|
-| `NAME_def.tres` (WeaponDef) | what the weapon is: its id, name, kind (which handler works it: gun or blade), how it's used, its crosshair and aim help, its model, shot looks and sounds, what its hits are (hit tags, posture, condition build-up, effects), its codex text |
-| `NAME.tres` (WeaponStats, guns only) | how it shoots: damage, fire rate, spread, recoil, magazine and reload, charge, pierce, crosshair style, aim, how it kicks in your hands (`kick_*`: back, up, side, return, bounce, while aiming; since 2026-12-17, each gun its own, set to what `shot_weight` gave it before), whether you carry it (`in_loadout`) |
-| `NAME_blade.tres` (BladeStats, blades only) | how it cuts: damage and combo, lunge, guard and guard meter, its moves (dash cut, plunge, slide sweep, grapple strike, each on/off with its numbers), cuts, look, feel and sway, whether you carry it (`enabled`). On the WeaponDef as `blade`; the Sword works the blade in your hands with your copy of it (the Lab's "Sword" section edits that copy) |
+| `NAME/NAME_weapon.tres` (WeaponDef) | what the weapon is: its id, name, kind (which handler works it: gun or blade), how it's used, its crosshair and aim help, its model, shot looks and sounds, what its hits are (hit tags, posture, condition build-up, effects), its codex text |
+| `NAME/NAME_stats.tres` (WeaponStats, guns only) | how it shoots: damage, fire rate, spread, recoil, magazine and reload, charge, pierce, crosshair style, aim, how it kicks in your hands (`kick_*`: back, up, side, return, bounce, while aiming; since 2026-12-17, each gun its own, set to what `shot_weight` gave it before), whether you carry it (`in_loadout`) |
+| `sword/sword_stats.tres` (BladeStats, blades only) | how it cuts: damage and combo, lunge, guard and guard meter, its moves (dash cut, plunge, slide sweep, grapple strike, each on/off with its numbers), cuts, look, feel and sway, whether you carry it (`enabled`). On the WeaponDef as `blade`; the Sword works the blade in your hands with your copy of it (the Lab's "Sword" section edits that copy) |
 | `scripts/weapons/momentum.gd` (no file per weapon) | speed into damage, the same for every weapon (2026-12-22): x1 running, x2 at 25, x3 at 60, x4 off. Only the sword does less standing still (its own setting, half). Lab > Weapons > All weapons: more damage when you move fast |
-| `streaks/NAME.tres` (StreakDef, guns) | how its shot looks (Lab: its "shots"): the bullet (colour, width, length, speed, Softness, Middle Color, Front and Back Width for a taper, Back Fade, Glow), the flash at its tip (colour, size, Flash Length and Width, Time, Randomness, Spikes and Spike Count, Softness, Middle Color, Light and Light Reach), the trail (length, width, opacity, its own colour, Trail Stays and Trail Fade Time: it hangs where the shot went) and where it lands. Each gun its own since 2026-12-17 |
+| `NAME/NAME_streak.tres` (StreakDef, guns) | how its shot looks (Lab: its "shots"): the bullet (colour, width, length, speed, Softness, Middle Color, Front and Back Width for a taper, Back Fade, Glow), the flash at its tip (colour, size, Flash Length and Width, Time, Randomness, Spikes and Spike Count, Softness, Middle Color, Light and Light Reach), the trail (length, width, opacity, its own colour, Trail Stays and Trail Fade Time: it hangs where the shot went) and where it lands. Each gun its own since 2026-12-17 |
 | `scenes/weapons/models/NAME_hands.tscn` (guns) | its model: points forward (-Z), a "Muzzle" marker where shots leave, a "Grip" part where the hand holds it |
 
 ## A new gun
 
-1. Copy a gun's two files (e.g. `rifle_def.tres` and `rifle_stats.tres`), rename them, and point the
-   new WeaponDef's `stats` at the new WeaponStats.
+1. Make a folder for it in resources/weapons, copy a gun's three files into it (e.g. `rifle_weapon.tres`,
+   `rifle_stats.tres` and `rifle_streak.tres`), rename them, and point the new WeaponDef's `stats` and
+   `streak` at your copies.
 2. Give it a new `id` (never reuse one) and a `title`; set `lab_section` (its Lab section's
    name) and `lab_tab`.
 3. Make its model (copy a `*_hands.tscn`) and set `hands_model`.
@@ -26,7 +27,10 @@ consultant all read these files.
    Inspector), and into its `key_order` where its number key should be (left out: it goes last).
    The roster also says the weapon in your hands when the game starts (`start_weapon`: the sword for now, 2026-12-18; was the hand cannon; after that, what you hold comes with you through every door, 2026-12-19: `Arsenal.left_with`), what a new player carries (`default_loadout`) and where weapons sit on
    the wheel before it's arranged (`default_wheel`: 8 places, up first, then clockwise).
-5. Tune it in the Lab (its own section) and save the numbers into its WeaponStats.
+5. Give it hit sparks of its own (`hit_sparks`: copy one in resources/fx/hits) and a line with them in `Fx.HITS`
+   (scripts/autoload/fx.gd), named "<its lab_section> hit sparks". Then a place for its sections in the Lab:
+   `LabLayout.TABS` (scripts/lab/lab_layout.gd). The weapon check (`--only=weaponlist`) names whatever is missing.
+6. Tune it in the Lab (its own section) and save the numbers into its WeaponStats.
 
 Its actions come with the copy (`actions`: shoot on left mouse, aim on right). A semi-auto gun
 (one shot per click, the pistol): give it the tap_shoot action (Press trigger) and the "tap" tag
@@ -67,7 +71,7 @@ and `Z_CLIP_SCALE = in_front;` in its vertex(); a test names the part that lacks
 A weapon's `kind` says which **handler** works it. A handler is a node on you that does the
 using: the **Gun** (every gun, from its WeaponStats; its magazines and reloads), the
 **Sword** (its own code; its model is scenes/weapons/models/sword.tscn, the same for friends,
-and every hold, cut arc and guard pose is data in resources/weapons/sword_poses.tres) and the **Swinger** (the hammer, the whip: swings from files and
+and every hold, cut arc and guard pose is data in resources/weapons/sword/sword_poses.tres) and the **Swinger** (the hammer, the whip: swings from files and
 animations, "Swung weapons" below). All extend `WeaponHandler` (scripts/weapons/weapon_handler.gd):
 
 - `works(def)`: does it work this weapon? `carries(def, slot)`: is it in your loadout?
@@ -154,8 +158,8 @@ model in your hands (guns) and one friends see, and time-to-kill targets
 
 ## Actions
 
-A weapon is a list of actions (`WeaponDef.actions`, each a `WeaponAction` file; shared ones in
-resources/weapons/actions/: shoot, charged_shot, aim, slash, guard, launch):
+A weapon is a list of actions (`WeaponDef.actions`, each a `WeaponAction` file; the ones several weapons use in
+resources/weapons/shared/: shoot, charged_shot, aim, slash, guard, launch):
 
 | field | what |
 |---|---|
@@ -190,14 +194,14 @@ its variants later (the user, 2026-12-17: "each gun have a special ability at ri
 weapon variants (like ultrakill. not complete copy, but inspired)"). A gun's file lists aim first, so turning aiming back on
 gives it the button.
 
-- **The hand cannon's charged shot** (actions/charged_pierce.tres, Charge trigger; right_mouse 0, the toss is 1). The user:
+- **The hand cannon's charged shot** (pistol/charged_pierce_action.tres, Charge trigger; right_mouse 0, the toss is 1). The user:
   "the hand cannons right click (special ability) will be a charged shot", "check how ultrakill does it" (its Piercer: hold
   0.5 s, a beam that hits 3 times, letting go early cancels, 2.5 s rest, the revolver works meanwhile). Ours: hold right mouse
   `charged_time`, let go at full charge: a beam through `charged_pierce` enemies after the first, each hit `charged_damage`
   times a shot (head hits double as usual); sooner, nothing fires. Rests `charged_rest`; left mouse works meanwhile
   (`Gun.tick_second_charge`). Charging: the cells, the fire and the screen swell, the prongs creep open, the HUD's charge
   arc fills; the beam is thicker (its streak `by_charge`).
-- **The AR's heat and Burn Out** (WeaponStats "Heat" and "Burn Out"; actions/burn_out.tres; right_mouse 0, the grenade is 1).
+- **The AR's heat and Burn Out** (WeaponStats "Heat" and "Burn Out"; rifle/burn_out_action.tres; right_mouse 0, the grenade is 1).
   The user: "the AR should overheat gradually, until 50 bullets (the until 50 bullets is for me to try it. there should be
   relevant setting). so we need some kind of indicators for overheating and cooling down", then ULTRAKILL's Overheat
   nailgun as the model. Every bullet adds 1/`heat_shots`; the 50th overheats it: it can't fire for `overheat_stop` and is
@@ -212,8 +216,8 @@ A second action with the Hitscan delivery is a **second shot**: `Gun.try_second(
 `second_rounds` rounds at once at `second_damage` each, throws you `kick_push` m/s away from your aim, and has
 its own rest (`second_rest`), kept per weapon. For `kick_hold` seconds your keys can turn the throw but not
 brake it (`Player.keep_thrown`), or holding forward would cancel it. It never waits for the last normal shot and cuts a reload
-short. The shotgun's **Kickback** (actions/kickback.tres) is the first; the rifle's **grenade** (actions/grenade.tres) throws a shot file instead (Projectile delivery), and `shoot_size` on that file lets you shoot it in the air. The
-pistol's **toss** (actions/toss.tres) throws one unfired bullet up (a TossDef: shots/tossed_bullet.tres). It harms nobody;
+short. The shotgun's **Kickback** (shotgun/kickback_action.tres) is the first; the rifle's **grenade** (rifle/grenade_action.tres) throws a shot file instead (Projectile delivery), and `shoot_size` on that file lets you shoot it in the air. The
+pistol's **toss** (pistol/toss_action.tres) throws one unfired bullet up (a TossDef: pistol/tossed_bullet_shot.tres). It harms nobody;
 hit it in the air with anything (a bullet, an arrow, a blast, the sword, a swung weapon, your fist: Shot.shootable_on
 and Shot.ignite_where) and its `ignites` file flies from there: first through every other
 tossed bullet in the air, the nearest each time (`chain_range`; `chain_damage` more for each), then at the enemy nearest your
@@ -308,8 +312,8 @@ gun's draw also sets the speed, from `charge_min_speed` (a tap) to full.
 
 | Weapon | Key | What it does |
 |---|---|---|
-| Fire bow | 7 | hold to draw, let go to loose (Charge trigger). The arrow (`shots/fire_arrow.tres`) sets what it hits burning, blasts small and leaves fire on the floor for 4 s. A tap lobs it short and weak. Replaces the old G explosive (user 2026-12-10); G is free |
-| Bomb launcher | 8 | one click, one bomb (Press trigger). The bomb (`shots/bomb.tres`) hops off walls and floors up to 3 times, losing speed each hop (`bounce_keep`), and blows after 2.5 s or on an enemy |
+| Fire bow | 7 | hold to draw, let go to loose (Charge trigger). The arrow (`fire_bow/fire_arrow_shot.tres`) sets what it hits burning, blasts small and leaves fire on the floor for 4 s. A tap lobs it short and weak. Replaces the old G explosive (user 2026-12-10); G is free |
+| Bomb launcher | 8 | one click, one bomb (Press trigger). The bomb (`bomb_launcher/bomb_shot.tres`) hops off walls and floors up to 3 times, losing speed each hop (`bounce_keep`), and blows after 2.5 s or on an enemy |
 
 **Your own blasts** (14b 12): they never hurt you (`self_damage` 0 on both files) and throw you
 (`self_push`, `self_push_up`): a blast at your feet is a blast jump. Player.own_blast does it
@@ -330,7 +334,7 @@ A weapon of kind **Swung** is worked by the **Swinger** (scripts/weapons/swung/s
 swing handler (14b 7): a new swung weapon is only files and a scene, no code. Its swings are
 built the way an enemy's moves are (MoveDef + its animation):
 
-- **What a swing hits** is a swing file (`SwingDef`, resources/weapons/swings/): its hits (each a
+- **What a swing hits** is a swing file (`SwingDef`, `NAME_swing.tres` beside its weapon): its hits (each a
   HitDef: the hit shape it uses, damage, tags, build-up, push / lift / pull), its sound, a short
   freeze when it lands, and `then` (the swing a click plays right after it).
 - **How it plays** is the animation of the same name in the weapon's model scene (a
@@ -420,7 +424,7 @@ Lab, Testing tab, **Test launcher**: turn it on and right mouse fires any shot f
 (pick it in `shot`; speed, damage and head bonus are knobs; `home_on_aim` lets homing shots
 home on what you aim at). Its switch isn't saved: every start has it off, so right mouse
 is always your weapon's when the game opens (any Lab knob can do this: `lab_not_saved()`). It's for trying projectile ideas before they're weapons; it isn't
-a weapon you carry (`test_launcher_def.tres`, not in the weapon roster).
+a weapon you carry (`test_launcher/test_launcher_weapon.tres`, not in the weapon roster).
 
 ## Jobs: what each weapon is for (phase 5)
 
@@ -429,15 +433,15 @@ them:
 
 | Weapon | Job | How (where to tune it) |
 |---|---|---|
-| Assault rifle | **interrupt** | its hits build **Rattled** (`rifle_def.tres` builds, 9 a hit; `rattled.tres`). Full, it cuts the wind-up it's in, or the next one within 3 s. A control condition: each one in a row needs a longer stream, bosses longest |
+| Assault rifle | **interrupt** | its hits build **Rattled** (`rifle/rifle_weapon.tres` builds, 9 a hit; `rattled.tres`). Full, it cuts the wind-up it's in, or the next one within 3 s. A control condition: each one in a row needs a longer stream, bosses longest |
 | Shotgun | **clear shots** | each blast pops enemy shots in front (WeaponStats "Clear Shots": `clear_shots_range` 7 m, `clear_shots_cone` 30°). Not shots that can't be blocked, not behind walls. Moment `cleared_shots` |
-| Sniper | **weak spots, openings** | effect files on it: `effects/sniper_weak_spot.tres` (x1.5 on a weak spot), `effects/sniper_opening.tres` (x2 + critical + "OPENING" on an enemy that's broken, recovering, flinching or held) |
+| Sniper | **weak spots, openings** | effect files on it: `sniper/sniper_weak_spot_effect.tres` (x1.5 on a weak spot), `sniper/sniper_opening_effect.tres` (x2 + critical + "OPENING" on an enemy that's broken, recovering, flinching or held) |
 | Sword | break posture, defense, mobility | unchanged |
-| Pistol | none: the simple gun (key 2, right after the sword) | left: one shot per click (the Press trigger, `tap_shoot.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |
-| Hammer | **break posture, launch + spike** | heavy hits (posture x2), the charged uppercut launches, the overhead right after spikes (`resources/weapons/swings/hammer_*.tres`) |
-| Plasma whip | **reach, pull, shock** | 8 m lashes build Shocked (chains in water); its pull brings enemies in or takes you to heavy ones (`swings/whip_*.tres`, `plasma_whip.tres` pull_you_speed) |
-| Chainsaw | **interrupt** (up close) | held, it grinds Rattled in fast (7 a hit, 10 a second); the rip adds 40 at once (`swings/chainsaw_*.tres`); heat limits it (`chainsaw.tres`) |
-| Boomerang | **hits two** (a line) | through everything in a line, out and back (`shots/boomerang.tres` pierce, returns_after) |
+| Pistol | none: the simple gun (key 2, right after the sword) | left: one shot per click (the Press trigger, `pistol/tap_shoot_action.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |
+| Hammer | **break posture, launch + spike** | heavy hits (posture x2), the charged uppercut launches, the overhead right after spikes (`resources/weapons/hammer/hammer_*_swing.tres`) |
+| Plasma whip | **reach, pull, shock** | 8 m lashes build Shocked (chains in water); its pull brings enemies in or takes you to heavy ones (`plasma_whip/whip_*_swing.tres`, `plasma_whip.tres` pull_you_speed) |
+| Chainsaw | **interrupt** (up close) | held, it grinds Rattled in fast (7 a hit, 10 a second); the rip adds 40 at once (`chainsaw/chainsaw_*_swing.tres`); heat limits it (`chainsaw.tres`) |
+| Boomerang | **hits two** (a line) | through everything in a line, out and back (`boomerang/boomerang_shot.tres` pierce, returns_after) |
 
 Effects can ask about the target: `target` (a weak spot, an opening) and `target_has` (a
 condition on it); `word` shows at the hit. A kit fighter answers `target_facts(at)`.
@@ -496,7 +500,7 @@ nightmarish?", then "more sci-fi/technological but keep the previous version som
 - **In the game:** scenes/weapons/models/pistol_hands.tscn (made by tools/bodies/hand_cannon.js). Three split rails round a fire, prongs that
   snap open, twelve cells: one goes dark with every shot. The screen on its back shows your rounds (scripts/weapons/models/hand_cannon_model.gd).
 - **Kept, the half-bone one:** scenes/weapons/models/kept/pistol_hands_bone.tscn (its own meshes; made by hand_cannon_bone.js). To use it: put it
-  in resources/weapons/pistol_def.tres, "hands model".
+  in resources/weapons/pistol/pistol_weapon.tres, "hands model".
 - It throws out no casings (a setting of every weapon: "drops casing"). Its bullets and flash are ember orange.
 
 ## The AR's look (2026-12-16)
@@ -508,11 +512,11 @@ metal, same pale plates (machined, not bone), same fire. The AR nearly goes out 
 - **Remade (2026-12-17), the hand cannon's long sibling:** the user: "i dont like the front side of the AR that it is like a spear", then "re-imagine and then remake the AR, so that it looks like its from the same \"universe\" as the hand cannon". scenes/weapons/models/rifle_hands.tscn (meshes: tools/bodies/ar.js, assets/models/ar/): a cage of four split rails, one size to the muzzle, round a twisting fire; coils between them go red hot while you fire; the hand cannon's pale bladed plates down its back; four prongs at the muzzle flick with every bullet; twelve glass cells in a ring on its back, facing you, fill as it heats; hoses round the hand into the wrist. Then "still the hand cannon appears bigger and looks like it's more powerful than the AR": 1.36 times as big (was 1.1), the cage shorter (its fat middle comes into view), the fire smoulders at rest (calm_embers 0.4, was 0.12), the rod out of its back short; the grenade tube, the block, the piston and the shell as before. Same script, same numbers.
 - **Remade again (2026-12-17), a war engine you hold:** the user: "still the AR, doensnt look as chubby and badass as the hand cannon", and on the cells on its back "with the AR you are constantly moving forward and shooting and the back of the gun hides a lot". On top of the receiver an engine: four glass cells in a V (the hand cannon's cells, the fire inside) with brass collars, each with a pale head that pumps when a bullet leaves, in turn (RifleModel, `pump`, `pump_time`; a Burn Out blurs them). Four exhaust pipes curl back along its sides and go red, orange, nearly white with its heat. A little screen at the engine's back, facing you, like the hand cannon's: the bullets left before it overheats (0 while it's overheated). The coils are brass now, the plates over the cage only; the ring of cells on its back and the rod out of it are gone.
 - **Pistons (2026-12-17):** the user: "the 4 cilinders on top of the AR instead of only their caps going up and down, the whole cylinder could go inside the weapon 😉 so they would feel like pistons". Each cylinder (glass, bands, collar, head) is one part, Cyl1 to Cyl4; with every bullet one plunges 0.04 m into its socket in the block and comes back up in 0.15 s (RifleModel `pump`, `pump_time`).
-- **Kept, the ribbed one:** scenes/weapons/models/kept/rifle_hands_ribs.tscn (meshes: tools/bodies/rifle.js). To use it: resources/weapons/rifle_def.tres, "hands model". Blue-black armour open at the sides, four pale ribs a side round the
+- **Kept, the ribbed one:** scenes/weapons/models/kept/rifle_hands_ribs.tscn (meshes: tools/bodies/rifle.js). To use it: resources/weapons/rifle/rifle_weapon.tres, "hands model". Blue-black armour open at the sides, four pale ribs a side round the
   opening: the block slams back with every bullet inside them, embers behind it that burn up as you fire. Thirteen cooling plates round the barrel go red hot while you fire and cool when you stop; twelve
   lamps on its back fill with the heat. Only a look, it never stops shooting. The lights on the tube underneath: the next grenade is ready.
   Its numbers (how fast it heats, cools) are on the scene's top node (scripts/weapons/models/rifle_model.gd).
-- 1.1 times as big as first made (`BIG` in rifle.js). Orange flash and tracers (resources/weapons/streaks/rifle.tres). It throws out its own shell: any
+- 1.1 times as big as first made (`BIG` in rifle.js). Orange flash and tracers (resources/weapons/rifle/rifle_streak.tres). It throws out its own shell: any
   weapon's scene can have one ("casing" on its top node; empty = the plain block).
 - **Kept, the orange blocks:** scenes/weapons/models/kept/rifle_hands_blocks.tscn.
 
@@ -521,11 +525,11 @@ metal, same pale plates (machined, not bone), same fire. The AR nearly goes out 
 The user: "can we also remake the sword?", "first of all the looks", then yes to Claude's idea ("lets try that and we ll see"). **Only its looks: damage, cuts and moves are as they were.**
 - **In the game:** scenes/weapons/models/sword.tscn (meshes: tools/bodies/sword.js, assets/models/sword/). From the guns' forge: a long straight blade of their blue-black metal, one edge, split down its length round the same fire; pale plates with little blades down its spine; a heavy guard with five glass cells on each face; a wrapped grip and a pommel with a pale cap.
 - **The fire shows how hard you'll hit:** it smoulders while you're slow (Sword > Look: Fire At Rest) and burns up to full at dash speed, flaring at top speed and on a hit; it lights the metal round it (Fire Light On Metal). The guard's cells go dark as the guard meter empties. The edge and the trail glow in embers now (Slow Edge Color: was cyan).
-- **Kept, the plain one:** scenes/weapons/models/kept/sword_plain.tscn. To use it: Sword > Look in Godot (resources/weapons/sword_stats.tres), Model, and set Slow Edge Color back to cyan (0.3, 0.95, 1).
-- **Tuning its hold and poses (2026-12-18, the user: "i wanna be able to tweak everything important about the sword, like the slices animations, the way you wield the swod if its backwards"):** Sword > In your hands: Hand Grip (how your hand holds it: reverse or normal; 2026-12-19), Flip The Sword (was called Reverse Grip: it turns the sword, not the hand), Grip Tilt, View Right / Down / Forward / Roll / Size, on top of every pose. The poses themselves stay in resources/weapons/sword_poses.tres (x/y/z rows in the Lab were tried and taken out: the user, "its too much"). The sword keeps drawing while the Lab pauses the game, so changes show at once. Not in the Lab yet: the per-cut lists (cut sides, starts, view kicks, guard poses).
+- **Kept, the plain one:** scenes/weapons/models/kept/sword_plain.tscn. To use it: Sword > Look in Godot (resources/weapons/sword/sword_stats.tres), Model, and set Slow Edge Color back to cyan (0.3, 0.95, 1).
+- **Tuning its hold and poses (2026-12-18, the user: "i wanna be able to tweak everything important about the sword, like the slices animations, the way you wield the swod if its backwards"):** Sword > In your hands: Hand Grip (how your hand holds it: reverse or normal; 2026-12-19), Flip The Sword (was called Reverse Grip: it turns the sword, not the hand), Grip Tilt, View Right / Down / Forward / Roll / Size, on top of every pose. The poses themselves stay in resources/weapons/sword/sword_poses.tres (x/y/z rows in the Lab were tried and taken out: the user, "its too much"). The sword keeps drawing while the Lab pauses the game, so changes show at once. Not in the Lab yet: the per-cut lists (cut sides, starts, view kicks, guard poses).
 - **Cut lines (2026-12-18, the user: the slices "go zig-zag", "i need ways to tweak how to slices work and look"):** Swing Style lines, now the default: each cut one clean arc round the fist, in one plane, edge first all the way, passing over the crosshair along its angle. Knobs in Weapons > Sword > Cuts: Cut 1 / Cut 2 / Finisher Angle (now -180 to 180: past 90 the cut runs the other way), Cut Arc, Finisher Arc, Cut Height, and new Cut Time, Speed Curve, Cut Distance, Hand Move, Follow Through. Snap and classic stay to pick (with Hand Path, Hand Sweep, Tip Lead, Whip, Cross Lead, Hand Travel, Coil). The zig-zag was the through path's handle and tip going different ways, the whip lag, and the trip to the start drawing a trail the wrong way (lines: none).
 - **Clock lines (2026-12-18, the user: "if i change some settings the slices of the sword go WHEREVER... imagine the screen is crossed by 12 lines all of them meeting at the center of the screen. our normal slices should always follow these lines"):** with Swing Style lines, the two combo slashes, the finisher and a flick-steered slash follow a line on the screen through the crosshair, picked as a clock face: First / Second Slash Line, Finisher Line (from 2½ to 8½, from 8 to 2, from 12 to 6 by default; 24 starts, half hours written ½). The tip runs exactly on that line, edge first; In your hands moves only the handle during those slashes (Grip Tilt / Lean, View Roll and the sway fade out while it cuts; Blade Turn stays). A flick snaps to the nearest half hour. The moves (slide sweep, dash cut, hook strike) keep their own arcs, with Cut Distance and Slash Height. The angle sliders stay for snap and classic.
-- **The dash slash (2026-12-18, the user: "can we add a "better" "animation" for when you dash and slice? a more fitting one?", "maybe sometimes slow-mo amplifies the AWESOMENESS OF the game", then "alright i trust you" to Claude's idea):** the dash is the cut. The blade comes out in front, flat, low and thin under the crosshair, and sweeps across for the whole dash; each body is cut as you reach it and none stops you (before: a freeze per body, up to half a second in all); then a flick throws the blood off, with one short freeze. Three or more in the way: time drops to 20% just before the first, the dead stand cut with a burning line in them, and after the last one time snaps back and they all come apart at once (never a boss). Damage, reach and the dash are as they were. Lab > Weapons > Sword > Special cuts (dash, plunge, slide, hook): Dash Slash Style (the old one is "held back till the dash ends"), Dash Slash Freeze, Dash Slash Blood, Dash Slash Slow Motion, Enemies For Slow Motion, Dash Slash Game Speed, Longest Slow Motion, Come Apart All At Once. Dash Back On Kill (off, the user: "make the switch but keep it off for now, i will try it some other time"): a dash slash that kills gives that dash back, one however many it kills. The way it moves: `dash_...` in resources/weapons/sword_poses.tres. For other moves: `Fx.hold_slow()` / `end_slow()`, `Fx.no_freeze`, `BladeCut.together`.
+- **The dash slash (2026-12-18, the user: "can we add a "better" "animation" for when you dash and slice? a more fitting one?", "maybe sometimes slow-mo amplifies the AWESOMENESS OF the game", then "alright i trust you" to Claude's idea):** the dash is the cut. The blade comes out in front, flat, low and thin under the crosshair, and sweeps across for the whole dash; each body is cut as you reach it and none stops you (before: a freeze per body, up to half a second in all); then a flick throws the blood off, with one short freeze. Three or more in the way: time drops to 20% just before the first, the dead stand cut with a burning line in them, and after the last one time snaps back and they all come apart at once (never a boss). Damage, reach and the dash are as they were. Lab > Weapons > Sword > Special cuts (dash, plunge, slide, hook): Dash Slash Style (the old one is "held back till the dash ends"), Dash Slash Freeze, Dash Slash Blood, Dash Slash Slow Motion, Enemies For Slow Motion, Dash Slash Game Speed, Longest Slow Motion, Come Apart All At Once. Dash Back On Kill (off, the user: "make the switch but keep it off for now, i will try it some other time"): a dash slash that kills gives that dash back, one however many it kills. The way it moves: `dash_...` in resources/weapons/sword/sword_poses.tres. For other moves: `Fx.hold_slow()` / `end_slow()`, `Fx.no_freeze`, `BladeCut.together`.
 - **Clear freezes (2026-12-18, the user: "i want the freezes to be for a player like a means of "timing" you know?", "hitstop, freezes and slowmos would help players understand when something happens", on heavy hits on you: "freeze for an instant but keep it short"):** a freeze marks the moment something happened, and what shakes in it says what. You cut it: 0.05 s, it shakes. You killed it: 0.1 s, it shakes harder, lit up, the cut burning across it, and falls apart as time comes back (one freeze for all one slash kills). You parried: 0.16 s, as before. You got hit for 10 or more: 0.05 s, your view shakes and it doesn't (an enemy's shots too). Smaller hits on you: none. Always as long, however fast you go. The combo's last hit counts as a cut or a kill. The slash's trail gets out of the way while it's frozen. Not changed: the dash slash, slow motion, a boss dying. Lab > Weapons > Sword > Freezes when you cut and kill (Clear Freezes off = as before); Lab > Hits & kills > When you get hit (Same Freeze Every Time off = as before). The guns and the punch: only if they like it.
 
 ## The parry (talk, 2026-12-17)

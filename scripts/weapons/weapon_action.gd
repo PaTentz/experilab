@@ -4,7 +4,7 @@ extends Resource
 ## One thing a weapon does (docs/weapons.md "Actions"): which button, how the
 ## button works it (its trigger), how it reaches what it hits (its delivery) and what it costs.
 ## A weapon lists its actions (WeaponDef.actions); one file can serve many weapons (every gun
-## shoots with resources/weapons/actions/shoot.tres). The buttons, the key list on the HUD, the
+## shoots with resources/weapons/shared/shoot_action.tres). The buttons, the key list on the HUD, the
 ## weapon events (which action) and the ammo read these, never the weapon's name.
 ## New triggers, deliveries and costs are added at the END of their lists (files store the
 ## number), each with the first weapon that needs it.

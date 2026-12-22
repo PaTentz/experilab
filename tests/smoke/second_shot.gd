@@ -267,7 +267,9 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 	# Everything that explodes has a look and sparks nothing else uses, each in the Lab, and its old tuning came along.
 	var booms := []
 	var without := []
-	var dirs: Array = ["res://resources/weapons/shots", "res://resources/enemies/shots", "res://scenes/level_kit/hazards"]
+	var dirs: Array = ["res://resources/enemies/shots", "res://scenes/level_kit/hazards"]
+	for weapon: String in DirAccess.get_directories_at("res://resources/weapons"):
+		dirs.append("res://resources/weapons/" + weapon)
 	for dir: String in dirs:
 		for file: String in DirAccess.get_files_at(dir):
 			var thing: Object = load(dir.path_join(file))
@@ -365,9 +367,9 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	await _frames(4)
 	dummy.health.max_health = 1e7
 	dummy.health.health = 1e7
-	var weapons: Array = Array(DirAccess.get_files_at("res://resources/weapons")).filter(func(x: String) -> bool: return x.ends_with("_def.tres"))
+	var weapons: Array = W.LIST + [load("res://resources/weapons/test_launcher/test_launcher_weapon.tres")]
 	var i := 0
-	for e: Array in weapons.map(func(x: String) -> Array: return [load("res://resources/weapons/" + x), null]) + [[null, fx.punch_hits], [null, fx.parried_shot_hits], [null, fx.slam_hits]]:
+	for e: Array in weapons.map(func(d) -> Array: return [d, null]) + [[null, fx.punch_hits], [null, fx.parried_shot_hits], [null, fx.slam_hits]]:
 		i += 1
 		var mine = e[1] if e[1] != null else e[0].hit_sparks
 		if mine == null or not looks.values().has(mine):
@@ -392,8 +394,8 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	for k in kept:
 		all.append_array([k, k.bits, k.sparks, k.chunks, k.embers, k.cut, k.punch, k.burn] if k != null else [null])
 	all.append_array(looks.values())
-	var nade = load("res://resources/weapons/shots/grenade.tres")
-	var bullet_own: bool = load("res://resources/weapons/shots/burning_bullet.tres").hit_sparks == looks["Pistol burning bullet hit sparks"]
+	var nade = load("res://resources/weapons/rifle/grenade_shot.tres")
+	var bullet_own: bool = load("res://resources/weapons/pistol/burning_bullet_shot.tres").hit_sparks == looks["Pistol burning bullet hit sparks"]
 	var grenade_own: bool = bullet_own and nade.hit_sparks == looks["Assault rifle grenade hit sparks"] and nade.air_hit_sparks == looks["Assault rifle grenade air hit sparks"]
 	var rings := [fx.slam_ring, fx.double_jump_ring, fx.parry_ring, fx.sword_plunge_ring, fx.jump_pad_ring, fx.checkpoint_ring, fx.falling_rock_ring, fx.mark_ring, fx.winch_crash_ring]
 	for r in load("res://scripts/conditions/condition_book.gd").main().reactions:
@@ -442,7 +444,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 	var gun = player.gun
 	var ars = player.arsenal
 	var rifle: int = W.slot_of(&"rifle")
-	var sd = load("res://resources/weapons/shots/grenade.tres")
+	var sd = load("res://resources/weapons/rifle/grenade_shot.tres")
 	var dummy := func(pos: Vector3) -> Node3D:
 		var d = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 		root.add_child(d)
@@ -730,7 +732,7 @@ func _toss_checks(player, at: Vector3) -> void:
 func _toss_checks_on(player, at: Vector3) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
 	var KS = load("res://scripts/projectiles/shot.gd")
-	var sd = load("res://resources/weapons/shots/tossed_bullet.tres")
+	var sd = load("res://resources/weapons/pistol/tossed_bullet_shot.tres")
 	var burning = sd.ignites
 	var weak: float = burning.damage * 1.5   # (a HASP's core is its weak spot: 1.5 times)
 	var gun = player.gun
@@ -993,7 +995,7 @@ func _thrown_up_checks(player, at: Vector3) -> void:
 ## The Vulnerable condition: everything does double damage to it for 3 s, on a boss too; it glows and fades.
 func _vulnerable_checks(player, at: Vector3) -> void:
 	var ST = load("res://scripts/combat/strike.gd")
-	var rifle = load("res://resources/weapons/rifle_def.tres")
+	var rifle = load("res://resources/weapons/rifle/rifle_weapon.tres")
 	var got := {}
 	for who in ["light", "boss"]:
 		var f = await _hasp_at(player, at, 6.0, {"max_health": 5000.0, "tier": 3} if who == "boss" else {"max_health": 5000.0})
