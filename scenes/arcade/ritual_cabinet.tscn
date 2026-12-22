@@ -48,11 +48,13 @@ height = 0.9
 radius = 0.44
 
 [node name="RitualCabinet" type="Node3D"]
+editor_description = "The RITUAL LOOP machine: its god, holding the screen. Its game, name and neon are in the Inspector (Placed); everything else about arcade machines is in the Lab (F1) > World > Arcade."
 script = ExtResource("1")
 game_path = "res://prototypes/ritual_loop/ritual_loop.tscn"
 title = "ritual loop"
 
 [node name="God" type="Node3D" parent="."]
+editor_description = "Its eye, its teeth and the flame on its stones move. Its settings are in the Inspector here, and in the Lab (F1) > World > Arcade Ritual God."
 script = ExtResource("2")
 
 [node name="Lump" type="MeshInstance3D" parent="God"]
@@ -89,6 +91,7 @@ mesh = ExtResource("ring")
 
 [node name="Stones" type="Node3D" parent="God"]
 unique_name_in_owner = true
+editor_description = "The ring the flame goes round, in this order. Their colours are the game's (SIGNS in ritual_god.gd)."
 
 [node name="Stone0" type="MeshInstance3D" parent="God/Stones"]
 transform = Transform3D(0.99955, -0.029996, 0, 0.029563, 0.985141, 0.169182, -0.005075, -0.169106, 0.985585, 0, 2.102631, 0.675601)
@@ -133,6 +136,7 @@ mesh = ExtResource("altar_fire")
 
 [node name="ScreenGlass" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
+editor_description = "The screen: the game is drawn on it. The machine finds it by its name (%ScreenGlass), so keep the name."
 transform = Transform3D(1, 0, 0, 0, 0.9855848, 0.1691823, 0, -0.1691823, 0.9855848, 0, 1.42, 0.6)
 material_override = SubResource("Glass")
 mesh = SubResource("Screen")

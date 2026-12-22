@@ -159,11 +159,13 @@ rings = 96
 ring_segments = 4
 
 [node name="Park" type="Node3D" unique_id=633440942]
+editor_description = "The leprechaun park. Move, copy or delete anything in here; move the whole park and the leprechauns, ducks and pigeons go with it (only the ground has to stay at height 0). Who lives here is under LeprechaunPark."
 script = ExtResource("1_75o7q")
 
 [node name="Ground" type="Node3D" parent="." unique_id=472171732]
 
 [node name="Lawn" type="Node3D" parent="Ground" unique_id=1627712732]
+editor_description = "The leprechauns stay on it: its size is how far they go, and the first of its holes is the pond they keep out of (the ducks swim there)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 125)
 script = ExtResource("2_3n317")
 size = Vector3(72, 1, 72)
@@ -930,6 +932,7 @@ sides = 48
 surface = ExtResource("3_og5fn")
 
 [node name="Swings" type="Node3D" parent="." unique_id=1008788693]
+editor_description = "Each Swing turns round its top bar. A spot with the act swing (Spots) says which one is sat on."
 
 [node name="PostWestN" type="Node3D" parent="Swings" unique_id=935217293]
 transform = Transform3D(1, 0, 0, 0, 0.95079637, -0.30981648, 0, 0.30981648, 0.95079637, -30, -0.076194525, 115.040276)
@@ -1041,6 +1044,7 @@ material_override = ExtResource("18_umev4")
 mesh = SubResource("BoxMesh_6u2rr")
 
 [node name="Benches" type="Node3D" parent="." unique_id=1563310413]
+editor_description = "After you've been caught you wake up in front of one of these, any of them."
 
 [node name="Bench1" parent="Benches" unique_id=925235220 instance=ExtResource("19_fgp54")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -4.2, 0, 101)
@@ -1720,12 +1724,14 @@ font_size = 40
 outline_size = 0
 
 [node name="Count" type="Label3D" parent="Sign" unique_id=77111466 groups=["park_count"]]
+editor_description = "How many times you've been caught. The game writes it."
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 1.62, -0.05)
 text = "0"
 font_size = 72
 outline_size = 0
 
 [node name="Spots" type="Node3D" parent="." unique_id=1890475812]
+editor_description = "Where the leprechauns spend their time: what one does there is its Act, and it faces the way the marker does. An Exit under a spot is where it steps off to. Which leprechaun lives at which spot is in the leprechaun's own Inspector."
 
 [node name="Picnic1" type="Marker3D" parent="Spots" unique_id=1369608239]
 transform = Transform3D(-0.29552022, 0, 0.9553365, 0, 1, 0, -0.9553365, 0, -0.29552022, -3.187964, 0, 140.74881)
@@ -1881,11 +1887,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 1.983462, 150)
 script = ExtResource("29_h4b65")
 
 [node name="LeprechaunPark" type="Node3D" parent="." unique_id=363141119]
+editor_description = "Runs the crowd. How far they notice you, how fast they are, how many on your legs is caught: all in the Inspector here, and in the game in the Lab (F1) > World > Leprechauns. The Lab's saved numbers win over these."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 125)
 script = ExtResource("31_crowd")
 dialogue = ExtResource("19_words")
 
 [node name="Leprechauns" type="Node3D" parent="LeprechaunPark" unique_id=1620921854]
+editor_description = "All of them. One more: put scenes/npc/leprechaun.tscn in here, name it, and pick its Kind and Spot."
 
 [node name="Seamus" parent="LeprechaunPark/Leprechauns" unique_id=1255816938 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
 transform = Transform3D(-0.29552022, 0, 0.9553365, 0, 1, 0, -0.9553365, 0, -0.29552022, -3.187964, 0, 15.74881)
@@ -1971,6 +1979,7 @@ kind = "drunk"
 spot = NodePath("../../../Spots/Wander4")
 
 [node name="Splatters" type="Node3D" parent="LeprechaunPark" unique_id=1758980890]
+editor_description = "The white splatters, one for every time you've been caught. The game puts them here and remembers them."
 script = ExtResource("33_splats")
 
 [node name="CatchScreen" parent="LeprechaunPark" unique_id=806823147 instance=ExtResource("34_green")]

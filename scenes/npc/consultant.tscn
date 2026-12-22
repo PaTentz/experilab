@@ -120,48 +120,50 @@ roughness = 0.2
 size = Vector3(0.4, 0.1, 0.04)
 
 [node name="Consultant" type="StaticBody3D" unique_id=1430287329]
+editor_description = "The Consultant and his booth. What he says is dialogue/consultant.dialogue; how he behaves is in the Inspector here, and in the game in the Lab (F1) > World > People talking > NPCs. The Lab's saved numbers win over these."
 script = ExtResource("1_npc")
 dialogue = ExtResource("3_words")
 
-[node name="CollisionShape3D1" type="CollisionShape3D" parent="." unique_id=1097294244]
+[node name="DeskSolid" type="CollisionShape3D" parent="." unique_id=1097294244]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, -0.75)
 shape = SubResource("BoxShape3D_v8ewv")
 
 [node name="Hitbox" type="CollisionShape3D" parent="." unique_id=1930226042]
 unique_name_in_owner = true
+editor_description = "Where your hits land on him. It ducks with him when he flinches."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.26, 0)
 shape = SubResource("CapsuleShape3D_bfhsc")
 
 [node name="Visual" type="Node3D" parent="." unique_id=90286894]
-unique_name_in_owner = true
 
-[node name="Part2" type="MeshInstance3D" parent="Visual" unique_id=2133905926]
+[node name="Desk" type="MeshInstance3D" parent="Visual" unique_id=2133905926]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, -0.75)
 material_override = SubResource("StandardMaterial3D_v2x7d")
 mesh = SubResource("BoxMesh_jtuxk")
 
-[node name="Part3" type="MeshInstance3D" parent="Visual" unique_id=1415654466]
+[node name="DeskTop" type="MeshInstance3D" parent="Visual" unique_id=1415654466]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.87, -0.75)
 material_override = SubResource("StandardMaterial3D_p1lx8")
 mesh = SubResource("BoxMesh_k27m2")
 
-[node name="Part4" type="MeshInstance3D" parent="Visual" unique_id=1903910925]
+[node name="PostLeft" type="MeshInstance3D" parent="Visual" unique_id=1903910925]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.35, 0.45)
 material_override = SubResource("StandardMaterial3D_v2x7d")
 mesh = SubResource("BoxMesh_5i31m")
 
-[node name="Part5" type="MeshInstance3D" parent="Visual" unique_id=947685000]
+[node name="PostRight" type="MeshInstance3D" parent="Visual" unique_id=947685000]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 2.35, 0.45)
 material_override = SubResource("StandardMaterial3D_v2x7d")
 mesh = SubResource("BoxMesh_g3eix")
 
-[node name="Part6" type="MeshInstance3D" parent="Visual" unique_id=928399222]
+[node name="SignBoard" type="MeshInstance3D" parent="Visual" unique_id=928399222]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, 0.45)
 material_override = SubResource("StandardMaterial3D_bxrkl")
 mesh = SubResource("BoxMesh_ni0bx")
 
 [node name="Sign" type="Label3D" parent="Visual" unique_id=1685532614]
 unique_name_in_owner = true
+editor_description = "The big words on his sign: the title he goes by right now. The game writes it."
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 4.68, 0.38)
 pixel_size = 0.0055
 modulate = Color(1, 0.85, 0.3, 1)
@@ -171,7 +173,7 @@ outline_size = 8
 autowrap_mode = 3
 width = 600.0
 
-[node name="Label3D7" type="Label3D" parent="Visual" unique_id=1599587529]
+[node name="SignSmallPrint" type="Label3D" parent="Visual" unique_id=1599587529]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 4.25, 0.38)
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.2, 0.05, 0.3, 0.9)
@@ -181,29 +183,31 @@ outline_size = 8
 
 [node name="Body" type="Node3D" parent="Visual" unique_id=1319868776]
 unique_name_in_owner = true
+editor_description = "Him: this is what leans, ducks, spins and gets knocked about."
 
-[node name="Part8" type="MeshInstance3D" parent="Visual/Body" unique_id=609288986]
+[node name="LegL" type="MeshInstance3D" parent="Visual/Body" unique_id=609288986]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.35, 0)
 material_override = SubResource("StandardMaterial3D_enbog")
 mesh = SubResource("BoxMesh_andns")
 
-[node name="Part9" type="MeshInstance3D" parent="Visual/Body" unique_id=1896841421]
+[node name="LegR" type="MeshInstance3D" parent="Visual/Body" unique_id=1896841421]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.35, 0)
 material_override = SubResource("StandardMaterial3D_enbog")
 mesh = SubResource("BoxMesh_nwpht")
 
-[node name="Part10" type="MeshInstance3D" parent="Visual/Body" unique_id=588839330]
+[node name="Jacket" type="MeshInstance3D" parent="Visual/Body" unique_id=588839330]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 material_override = SubResource("StandardMaterial3D_enbog")
 mesh = SubResource("BoxMesh_efimv")
 
-[node name="Part11" type="MeshInstance3D" parent="Visual/Body" unique_id=1431560949]
+[node name="Shirt" type="MeshInstance3D" parent="Visual/Body" unique_id=1431560949]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -0.17)
 material_override = SubResource("StandardMaterial3D_l3r81")
 mesh = SubResource("BoxMesh_jv2gc")
 
 [node name="Tie" type="MeshInstance3D" parent="Visual/Body" unique_id=1292683599]
 unique_name_in_owner = true
+editor_description = "It gets shorter with every sword cut, and is whole again after a talk."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -0.185)
 material_override = SubResource("StandardMaterial3D_0dcba")
 mesh = SubResource("BoxMesh_anjvm")
@@ -212,23 +216,24 @@ mesh = SubResource("BoxMesh_anjvm")
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.28, 0)
 
-[node name="Part12" type="MeshInstance3D" parent="Visual/Body/ArmL" unique_id=1450061537]
+[node name="Shoulder" type="MeshInstance3D" parent="Visual/Body/ArmL" unique_id=1450061537]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0, 0)
 material_override = SubResource("StandardMaterial3D_enbog")
 mesh = SubResource("BoxMesh_y4iy1")
 
-[node name="Part13" type="MeshInstance3D" parent="Visual/Body/ArmL" unique_id=543800831]
+[node name="Forearm" type="MeshInstance3D" parent="Visual/Body/ArmL" unique_id=543800831]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32, -0.42, -0.04)
 material_override = SubResource("StandardMaterial3D_enbog")
 mesh = SubResource("BoxMesh_bu3yw")
 
-[node name="Part14" type="MeshInstance3D" parent="Visual/Body/ArmL" unique_id=819922273]
+[node name="Hand" type="MeshInstance3D" parent="Visual/Body/ArmL" unique_id=819922273]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32, -0.8, -0.08)
 material_override = SubResource("StandardMaterial3D_kox2p")
 mesh = SubResource("BoxMesh_lka61")
 
 [node name="Mirror" type="MeshInstance3D" parent="Visual/Body/ArmL" unique_id=639111714]
 unique_name_in_owner = true
+editor_description = "The hand mirror he flexes in. Hidden until he does."
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, -0.32, -0.98, -0.08)
 visible = false
 material_override = SubResource("StandardMaterial3D_e3se1")
@@ -238,23 +243,24 @@ mesh = SubResource("BoxMesh_ov4c4")
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.28, 0)
 
-[node name="Part15" type="MeshInstance3D" parent="Visual/Body/ArmR" unique_id=1374578624]
+[node name="Shoulder" type="MeshInstance3D" parent="Visual/Body/ArmR" unique_id=1374578624]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, 0)
 material_override = SubResource("StandardMaterial3D_enbog")
 mesh = SubResource("BoxMesh_r3d8p")
 
-[node name="Part16" type="MeshInstance3D" parent="Visual/Body/ArmR" unique_id=392454655]
+[node name="Forearm" type="MeshInstance3D" parent="Visual/Body/ArmR" unique_id=392454655]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, -0.42, -0.04)
 material_override = SubResource("StandardMaterial3D_enbog")
 mesh = SubResource("BoxMesh_irfma")
 
-[node name="Part17" type="MeshInstance3D" parent="Visual/Body/ArmR" unique_id=387003856]
+[node name="Hand" type="MeshInstance3D" parent="Visual/Body/ArmR" unique_id=387003856]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, -0.8, -0.08)
 material_override = SubResource("StandardMaterial3D_kox2p")
 mesh = SubResource("BoxMesh_6nhtx")
 
 [node name="Banana" type="MeshInstance3D" parent="Visual/Body/ArmR" unique_id=250003215]
 unique_name_in_owner = true
+editor_description = "His phone. Hidden until he takes a call."
 transform = Transform3D(0.9689124, -0.24740396, 0, -1.0814371e-08, -4.2352507e-08, -1, 0.24740396, 0.9689124, -4.371139e-08, 0.3, -0.95, -0.12)
 visible = false
 material_override = SubResource("StandardMaterial3D_bnbr2")
@@ -264,23 +270,24 @@ mesh = SubResource("BoxMesh_usowd")
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 
-[node name="Part18" type="MeshInstance3D" parent="Visual/Body/Head" unique_id=1371621667]
+[node name="Face" type="MeshInstance3D" parent="Visual/Body/Head" unique_id=1371621667]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.21, 0)
 material_override = SubResource("StandardMaterial3D_kox2p")
 mesh = SubResource("BoxMesh_hqv8x")
 
-[node name="Part19" type="MeshInstance3D" parent="Visual/Body/Head" unique_id=285716353]
+[node name="Hair" type="MeshInstance3D" parent="Visual/Body/Head" unique_id=285716353]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
 material_override = SubResource("StandardMaterial3D_k4pjm")
 mesh = SubResource("BoxMesh_o87h1")
 
-[node name="Part20" type="MeshInstance3D" parent="Visual/Body/Head" unique_id=1079793298]
+[node name="Shades" type="MeshInstance3D" parent="Visual/Body/Head" unique_id=1079793298]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, -0.19)
 material_override = SubResource("StandardMaterial3D_g4q0j")
 mesh = SubResource("BoxMesh_cofcw")
 
 [node name="Zzz" type="Label3D" parent="Visual/Body" unique_id=521138709]
 unique_name_in_owner = true
+editor_description = "Shows while he naps."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.85, 0)
 visible = false
 pixel_size = 0.0035
@@ -294,6 +301,7 @@ outline_size = 8
 
 [node name="Tag" type="Label3D" parent="Visual/Body" unique_id=1669207957]
 unique_name_in_owner = true
+editor_description = "The name over his head: the title he goes by right now. The game writes it."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0)
 visibility_range_end = 10.0
 pixel_size = 0.0028
@@ -307,6 +315,7 @@ outline_size = 8
 
 [node name="Bark" parent="Visual/Body" unique_id=1053985746 instance=ExtResource("4_bubble")]
 unique_name_in_owner = true
+editor_description = "What he says to you as you pass, over his head. This is scenes/npc/speech_bubble.tscn in his colours."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.65, 0)
 visible = false
 modulate = Color(1, 0.85, 0.3, 1)
