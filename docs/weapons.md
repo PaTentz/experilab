@@ -430,7 +430,7 @@ them:
 | Weapon | Job | How (where to tune it) |
 |---|---|---|
 | Assault rifle | **interrupt** | its hits build **Rattled** (`rifle_def.tres` builds, 9 a hit; `rattled.tres`). Full, it cuts the wind-up it's in, or the next one within 3 s. A control condition: each one in a row needs a longer stream, bosses longest |
-| Shotgun | **clear shots** | each blast pops enemy shots in front (WeaponStats "Clear Shots": `clear_shots_range` 7 m, `clear_shots_cone` 30°). Not shots that can't be blocked, not behind walls. Moment `cleared_shots` |
+| Shotgun | **clear shots** | each blast pops enemy shots in front (WeaponStats "Clear Shots": `clear_shots_range` 7 m, `clear_shots_cone` 30°). Not shots that can't be blocked, not behind walls. Moment `shots_cleared` |
 | Sniper | **weak spots, openings** | effect files on it: `effects/sniper_weak_spot.tres` (x1.5 on a weak spot), `effects/sniper_opening.tres` (x2 + critical + "OPENING" on an enemy that's broken, recovering, flinching or held) |
 | Sword | break posture, defense, mobility | unchanged |
 | Pistol | none: the simple gun (key 2, right after the sword) | left: one shot per click (the Press trigger, `tap_shoot.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |

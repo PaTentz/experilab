@@ -20,9 +20,12 @@ const TURN_RATE := 45.0   ## how fast the hand turns round a handle to follow th
 @onready var hands: Node3D = $Hands
 
 var _turn := Vector3.ZERO   ## the way the wrist was last frame (turning hands)
+var _poses := {}   ## a pose's name -> its hand (the nodes under Hands: Round is &"round")
 
 
 func _ready() -> void:
+	for h: Node3D in hands.get_children():
+		_poses[StringName(String(h.name).to_snake_case())] = h
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for g: Node in find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -39,11 +42,7 @@ func rest() -> void:
 ## The hand in `pose` at `grip` (camera space; x = thumb side, y = toward the wrist), `size` times life-size. `turns`:
 ## it may turn round x. `squeeze`: what it holds is drawn with its own field of view (GunView), so the arm is too.
 func reach(grip: Transform3D, pose: StringName, size: float, turns: bool, squeeze: float, delta: float) -> void:
-	var hand: Node3D = null
-	for h: Node3D in hands.get_children():
-		h.visible = h.name == String(pose).capitalize()
-		if h.visible:
-			hand = h
+	var hand: Node3D = _hand(pose)
 	visible = hand != null
 	if hand == null:
 		return
@@ -73,6 +72,17 @@ func reach(grip: Transform3D, pose: StringName, size: float, turns: bool, squeez
 		bend = elbow_way
 	fore.transform = limb(el, wrist, hand.transform.basis.z if fore_turns else bend, size)   # (it turns with the hand: its plates on the side of the back of the hand)
 	upper.transform = limb(top, el, bend, size)
+
+
+## The hand in this pose, the others put away (null: this arm has none like that, and says so once).
+func _hand(pose: StringName) -> Node3D:
+	if not _poses.has(pose):
+		push_warning("%s has no hand '%s', so it isn't seen. It has: %s" % [name, pose, ", ".join(_poses.keys().filter(func(p: StringName) -> bool: return _poses[p] != null))])
+		_poses[pose] = null
+	for p: StringName in _poses:
+		if _poses[p] != null:
+			(_poses[p] as Node3D).visible = p == pose
+	return _poses[pose]
 
 
 ## The way from the wrist to the elbow: `way`, but never further off the hand `h` than a wrist bends.

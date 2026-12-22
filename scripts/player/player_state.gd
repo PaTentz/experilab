@@ -8,11 +8,11 @@ extends PlayerPart
 ##   numbers  speed, fall speed, seconds in the air / on the ground / standing still, health...
 ##   moments  what just happened: every flag turning on / off is timed by itself; other moments
 ##            (jumped, perfect dodge, switched weapon, perfect reload...) are marked where they
-##            happen: mark(&"name"). A new moment is that one line; nothing else to edit.
-## A StateCheck file asks it "does this apply now?" (weapon effects, phase 4).
+##            happen: player.did.emit(&"name"), or mark(&"name"). To offer a new one in the files too: StateCheck.MOMENTS.
+## A StateCheck file asks it "does this apply now?" (weapon effects).
 
-## The flags. Stable: online-free, but files (StateCheck) store them as bits. Never renumber;
-## a new one goes at the END (TITLES too, and StateCheck's export list). 30 fit.
+## The flags. Files (StateCheck) store them as bits: never renumber;
+## a new one goes at the END (and in StateCheck's TITLES and FLAG_LIST). 30 fit.
 const GROUND := 1 << 0
 const AIR := 1 << 1
 const RISING := 1 << 2
@@ -103,16 +103,14 @@ func setup() -> void:
 			mark(&"hurt"))
 	p.hit_confirmed.connect(_on_hit)
 	p.respawned.connect(clear)
-	if p.gun != null:
-		weapon = p.arsenal.weapon
-		p.arsenal.used.connect(_on_used)   # (the holder's weapon events: any weapon the same way)
-		p.arsenal.blocked.connect(func(_d: WeaponDef, _a: StringName, perfect: bool) -> void: _on_guarded(perfect))
-		p.arsenal.swapped.connect(_on_switched)
+	weapon = p.arsenal.weapon
+	p.arsenal.used.connect(_on_used)   # (the holder's weapon events: any weapon the same way)
+	p.arsenal.blocked.connect(func(_d: WeaponDef, _a: StringName, perfect: bool) -> void: _on_guarded(perfect))
+	p.arsenal.swapped.connect(_on_switched)
 	p.did.connect(mark)   # (every named moment of yours: a perfect reload, a punch parry, hooked, a slingshot...)
-	if p.healing != null:
-		p.healing.healed.connect(func(a: float, _why: String) -> void:
-			if a > 0.0:
-				mark(&"healed"))
+	p.healing.healed.connect(func(a: float, _why: String) -> void:
+		if a > 0.0:
+			mark(&"healed"))
 	_sync_box()
 
 
@@ -242,9 +240,8 @@ func update(delta: float) -> void:
 		f |= CROUCHED
 	if p.sliding:
 		f |= SLIDING
-	if p.abilities != null:   # (each move says its own: wall run, rope, dash, slam, climb, swim)
-		for a: Ability in p.abilities.all():
-			f |= a.state_flags()
+	for a: Ability in p.abilities.all():   # (each move says its own: wall run, rope, dash, slam, climb, swim)
+		f |= a.state_flags()
 	if p.wade_mult < 1.0:
 		f |= WADING
 	var held := p.held_handler()   # (whoever works what you hold says what it's doing)
@@ -264,7 +261,7 @@ func update(delta: float) -> void:
 	health = clampf(p.health / maxf(p.max_health, 0.01), 0.0, 1.0)
 	if health > 0.0 and health <= low_health_at:
 		f |= LOW_HEALTH
-	if p.abilities != null and p.abilities.untouchable():
+	if p.abilities.untouchable():
 		f |= UNTOUCHABLE
 	flags = f
 	# Edges: each flag that turned on or off now.

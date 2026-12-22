@@ -620,7 +620,7 @@ func _jobs_checks(player) -> void:
 	var popped: int = gun.clear_shots(eye, fwd)
 	await _frames(1)
 	var pop_ok: bool = popped == 1 and not is_instance_valid(front) and is_instance_valid(side) and is_instance_valid(far) \
-		and is_instance_valid(walled) and is_instance_valid(unblock) and is_instance_valid(mine) and player.state.since(&"cleared_shots") < 0.2
+		and is_instance_valid(walled) and is_instance_valid(unblock) and is_instance_valid(mine) and player.state.since(&"shots_cleared") < 0.2
 	# And its real blast does it.
 	var front2 = spawn.call(bolt, eye + fwd * 3.5 + Vector3.UP * -0.3)
 	gun.ammo = gun.stats.magazine_size

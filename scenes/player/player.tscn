@@ -19,6 +19,7 @@
 [ext_resource type="Script" uid="uid://bf4vadfk41dio" path="res://scripts/weapons/loadout.gd" id="p_loadout"]
 [ext_resource type="Script" uid="uid://31xo7xdftqb8" path="res://scripts/weapons/ammo.gd" id="p_ammo"]
 [ext_resource type="Script" uid="uid://bw4n5uh3q60gc" path="res://scripts/player/move_feel.gd" id="p_movefeel"]
+[ext_resource type="AudioStream" path="res://assets/sounds/wind_loop.res" id="p_wind"]
 [ext_resource type="Script" uid="uid://dgbgbku21exed" path="res://scripts/player/fight_feel.gd" id="p_fightfeel"]
 [ext_resource type="Script" uid="uid://bwhv80n1gkgea" path="res://scripts/weapons/momentum.gd" id="p_momentum"]
 [ext_resource type="Script" uid="uid://dx8jf1dnjhnco" path="res://scripts/player/healing.gd" id="p_healing"]
@@ -192,6 +193,10 @@ In the Lab (F1): Movement > Screen shake and view kick from moves; Sound > Wind
 A number saved in the Lab wins over the one here."
 script = ExtResource("p_movefeel")
 player = NodePath("..")
+
+[node name="Wind" type="AudioStreamPlayer" parent="MoveFeel"]
+editor_description = "The wind you hear when you're very fast. MoveFeel starts and stops it and sets how loud and high it is; put another looping sound here to change it."
+stream = ExtResource("p_wind")
 
 [node name="FightFeel" type="Node" parent="." node_paths=PackedStringArray("player")]
 editor_description = "How fighting feels: the freeze, shake and flash when you hit, kill, parry or get hit. It never changes damage.

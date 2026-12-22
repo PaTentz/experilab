@@ -2,7 +2,8 @@ class_name MoveFeel
 extends PlayerPart
 ## How your movement FEELS (it never changes how you move): each move's shake and view kick, the
 ## view and the speed lines past your usual top speed, and the wind. A move plays its own with
-## play(&"dash"): its numbers are the knobs named after it (dash_shake, dash_kick).
+## play(&"dash"): its numbers are the settings named after it, dash_shake and dash_kick. (Nothing else names them in the code,
+## so a search for "dash_shake" finds only the setting: it's used.)
 ## (The view at ordinary speeds, tilts and the landing dip: Camera. The streaks: HUD, Speed lines.)
 
 @export_range(0.0, 2.0, 0.05) var move_feel := 1.0   ## how strong everything in this section is at once: 0 = speed and moves do nothing to your view and make no wind, 1 = as set below, 2 = double
@@ -38,26 +39,20 @@ extends PlayerPart
 @export_range(0.5, 3.0, 0.05) var wind_pitch := 1.7   ## how much higher it sounds at full speed than when it starts. More = it whistles, 1 = always the same low rush
 @export_range(1.0, 30.0, 0.5) var wind_follow := 8.0   ## how quickly the wind follows your speed. More = it jumps with every dash, less = it swells and fades slowly
 
-const RATE := 22050
-const WIND_SECONDS := 3.0
 var wind := 0.0   ## how strong the wind is now, 0..1
-var _air: AudioStreamPlayer
-static var _stream: AudioStreamWAV   ## the wind, made once
+
+@onready var _air: AudioStreamPlayer = $Wind   ## (its sound: assets/sounds/wind_loop.res, made by tools/wind_loop.gd)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # (paused or dead you stand still: the wind has to hear about it to die down)
-	if _stream == null:
-		_stream = _wind_stream()
-	_air = AudioStreamPlayer.new()
-	_air.stream = _stream
-	add_child(_air)
 
 
 ## A move's shake and kick (`amount`: how much of them, 0..1 or more).
 func play(move: StringName, amount := 1.0) -> void:
 	var shake: Variant = get(String(move) + "_shake")
 	var kick: Variant = get(String(move) + "_kick")
+	assert(shake != null or kick != null, "MoveFeel has no setting for the move '%s'" % move)
 	if shake != null:
 		player.camera.add_trauma(float(shake) * amount * move_feel)
 	if kick != null and float(kick) != 0.0:
@@ -81,46 +76,12 @@ func _process(delta: float) -> void:
 	_air.volume_db = linear_to_db(loud)
 	_air.pitch_scale = lerpf(1.0, wind_pitch, wind)
 	if not _air.playing:
-		_air.play(randf() * WIND_SECONDS)
+		_air.play(randf() * _air.stream.get_length())
 
 
 ## How loud it is now (0 = silent), with the Sound tab's volumes.
 func wind_loudness() -> float:
 	return wind * wind_volume * move_feel * Sfx.volume * Sfx.player_volume * 2.0 if Sfx.enabled else 0.0
-
-
-## Soft noise with slow gusts, its end faded into its start so it loops unheard.
-static func _wind_stream() -> AudioStreamWAV:
-	var n := int(RATE * WIND_SECONDS)
-	var fade := RATE / 4
-	var raw := PackedFloat32Array()
-	raw.resize(n + fade)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var low := 0.0
-	var lower := 0.0
-	var top := 0.001
-	for i in n + fade:
-		low += 0.16 * (rng.randf_range(-1.0, 1.0) - low)
-		lower += 0.02 * (low - lower)
-		var t := TAU * i / float(n)
-		raw[i] = (low - lower) * (0.8 + 0.13 * sin(t * 2.0) + 0.07 * sin(t * 5.0))
-		top = maxf(top, absf(raw[i]))
-	var bytes := PackedByteArray()
-	bytes.resize(n * 2)
-	for i in n:
-		var v := raw[i]
-		if i < fade:
-			var k := float(i) / fade
-			v = v * sqrt(k) + raw[n + i] * sqrt(1.0 - k)
-		bytes.encode_s16(i * 2, int(clampf(v / top, -1.0, 1.0) * 30000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = RATE
-	w.data = bytes
-	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	w.loop_end = n
-	return w
 
 
 func _init() -> void:
