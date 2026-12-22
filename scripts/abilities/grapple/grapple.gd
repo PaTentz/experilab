@@ -14,7 +14,7 @@ extends Ability
 signal fired
 signal attached(distance: float)
 signal released
-signal ended(why: StringName)   ## the rope came off you, and why: arrived / you (your key, a jump, a slam...) / stuck / timeout / gone (what it held is gone) / respawn
+signal ended(why: StringName)   ## the rope came off you, and why: arrived / you (your key, a jump, a slam...) / stuck / timeout / gone (what it held is gone) / stopped (staggered, down, the 3-2-1) / respawn
 signal parried   ## an enemy knocked the hook away (Fighter.parry_hook): it comes back, you keep your speed
 signal missed   ## a hook came back with nothing (recording: how often you miss)
 signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of speed
@@ -249,32 +249,38 @@ func give_way() -> void:
 	_roped = false
 
 
+## Your hands are off now, so it couldn't fly back: you let go, and it's away at once.
 func stop() -> void:
-	_roped = false
-	release()
+	release(false, &"stopped")
+	_put_away()
 
 
 ## A respawn: no rope from before you died, no claw flying in from there, and the hook is ready.
 func reset() -> void:
-	_roped = false
-	_after_dash = false
-	_buffer_t = -1.0
 	var was_on := state == HOOKED
 	if hauling():
 		Net.rope.stop_haul(_pal_id)
 	elif was_on:
 		_refund()
+	_put_away()
+	_cd = 0.0
+	if was_on:
+		last_end = &"respawn"
+		ended.emit(last_end)
+
+
+## Nothing of it is left: no claw in the air, no press still waiting to be thrown, no hook punch.
+func _put_away() -> void:
+	_roped = false
+	_after_dash = false
+	_buffer_t = -1.0
 	state = IDLE
 	target = null
 	caught = null
 	friend_mode = ""
 	consume_hook_punch()
-	_cd = 0.0
 	gear.vanish()
 	old_rope.vanish()
-	if was_on:
-		last_end = &"respawn"
-		ended.emit(last_end)
 
 
 ## After your step, right after you moved: your key, the hook flying out, catching, holding or coming back, the rope's look.

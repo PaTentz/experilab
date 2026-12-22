@@ -19,8 +19,9 @@ extends PlayerPart
 ##   Slide          goes on             over: you stay low until there's room to stand
 ##   Wallrun        the next step decides   over
 ##   Swim           lets the throw happen for a moment, then you swim again (both)
-##   Grapple        the rope stays, but doesn't move you for the rest of this step   lets go
-##   the jumps, Fist   nothing to end
+##   Grapple        the rope stays, but doesn't move you for the rest of this step   lets go, and it's away at once
+##   Fist           the punch goes on   over
+##   the jumps      nothing to end
 ## Whoever wants more says it by name: a throw ends a slide and a double jump's own arc (Player.launch), a dash lets go of the
 ## rope and the wall (Dash.start).
 ##

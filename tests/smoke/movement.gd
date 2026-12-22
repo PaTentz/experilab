@@ -185,6 +185,9 @@ func _scene_text_checks(player) -> void:
 				named += 1
 				if not places.has(place):
 					bad.append([n.name, place])
+	var parts: Array = player.find_children("*", "PlayerPart", true, false)
+	_check("player.tscn: every part hangs right under the Player (it starts only those) and knows its player",
+		parts.size() >= 14 and parts.all(func(n: Node) -> bool: return n.get_parent() == player and n.player == player), parts.map(func(n: Node) -> String: return String(n.name)))
 	_check("player.tscn: every part and move is a node that says what it is, and every Lab place it names is in the Lab", bad.is_empty() and named >= 30, [named, bad])
 
 
@@ -1029,6 +1032,24 @@ func _move_fix_checks(player) -> void:
 	p.controls_locked = false
 	_check("hands off (the 3-2-1): a dash it cuts short doesn't go on at GO", dashed["dashing"] and dashed["after"] < 0.1, dashed)
 
+	# A punch on its way, and the sparks of a slide, as your hands go off: neither stays hanging there till GO.
+	var left := {"arm": false, "arm after": true, "sparks": false, "sparks after": true, "parries": true}
+	await _mt_run(p, spot, 60, [[2, "press", "move_forward"], [20, "press", "slide"]], func(f: int) -> void:
+		if f == 34:
+			p.fist.punch()
+		elif f == 37:
+			left["arm"] = p.fist.arm_out()
+			left["sparks"] = p.slide_sparks.emitting
+			p.controls_locked = true
+		elif f == 42:
+			left["arm after"] = p.fist.arm_out()
+			left["sparks after"] = p.slide_sparks.emitting
+			left["parries"] = p.fist.since_punch <= p.fist.parry_window
+		elif f == 50:
+			p.controls_locked = false)
+	p.controls_locked = false
+	_check("hands off (the 3-2-1): a punch and a slide's sparks are over at once, not frozen till GO", left["arm"] and left["sparks"] and not left["arm after"] and not left["sparks after"] and not left["parries"], left)
+
 	# A jump pressed in the air just before the 3-2-1 takes your controls (too early, waiting for the ground): it doesn't come out by itself at GO, seconds later.
 	var jumps := [p.air_jump.saved_air_jump, p.double_jump.double_jump]
 	_mt_set_jumps(p, false, false)   # (else the press is a jump in the air)
@@ -1281,7 +1302,56 @@ func _move_trace_checks(player) -> void:
 	_check("move traces: every move (dash, slam, mantle, wall-run, air jumps, slide, crouch, the rope, the punch) moves exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.map(func(d: Array) -> Variant: return d[0]) if diffs.size() > 4 else diffs)
 
 
-# Grappling hook: hook a block up high, get reeled in, keep speed on release; a miss comes back.
+## The hook under the 3-2-1 (your hands are off, so nothing of it is drawn or moved on till GO), with both of its looks, on the tower of _grapple_checks.
+func _hook_hands_off_checks(player) -> void:
+	var g = player.grapple
+	var keep := [g.chain_hook, g.hold_to_hang]
+	g.hold_to_hang = false
+	var shown := func() -> bool: return g.old_rope.line.visible or g.old_rope.ball.visible or g.gear.claw.visible or g.gear.chain.visible
+	var rows := []
+	for chain: bool in [true, false]:
+		g.chain_hook = chain
+		for how: String in ["hooked", "respawned"]:
+			_put(player, Vector3(-30, 0.05, 30.3))
+			player.rotation.y = 0.0
+			player.head.rotation.x = 0.0
+			await _until(func() -> bool: return g.state == g.IDLE and g.cooldown_left() <= 0.0, 120)
+			g.fire()
+			await _until(func() -> bool: return g.state == g.HOOKED, 60)
+			await _frames(3)
+			var row := [chain, how, g.state == g.HOOKED and shown.call()]
+			if how == "respawned":
+				player.respawn()
+			player.controls_locked = true
+			await _frames(5)
+			row.append(shown.call())
+			await _frames(20)
+			player.controls_locked = false
+			await _frames(3)
+			rows.append(row + [g.state == g.IDLE, shown.call(), g.last_end])
+	_check("grapple: the 3-2-1 takes your hands off the rope (or you respawn into it): no rope, claw or chain stays hanging in the air, and it doesn't pull you on at GO",
+		rows.all(func(r: Array) -> bool: return r[2] and not r[3] and r[4] and not r[5] and r[6] == (&"stopped" if r[1] == "hooked" else &"respawn")), rows)
+	# A hook press with nothing in reach waits a moment: cut off by the 3-2-1, it isn't thrown at GO.
+	_put(player, Vector3(-30, 0.05, 30.3))
+	player.rotation.y = 0.0
+	player.head.rotation.x = 1.4   # (the sky)
+	await _until(func() -> bool: return g.state == g.IDLE and g.cooldown_left() <= 0.0, 120)
+	await _frames(5)
+	var thrown: int = g.shots
+	Input.action_press("grapple")
+	await _frames(3)
+	var waiting: bool = g._buffer_t > 0.0 and g.shots == thrown
+	player.controls_locked = true
+	Input.action_release("grapple")
+	await _frames(20)
+	player.controls_locked = false
+	await _frames(30)
+	_check("grapple: a hook press still waiting as the 3-2-1 begins isn't thrown at GO", waiting and g.shots == thrown, [waiting, g.shots - thrown])
+	player.head.rotation.x = 0.0
+	g.chain_hook = keep[0]
+	g.hold_to_hang = keep[1]
+
+
 ## The ride: it takes you there, whatever is hooked, and only you end it (or being truly stuck).
 func _hook_ride_checks(player) -> void:
 	var g = player.grapple
@@ -1434,6 +1504,7 @@ func _chain_hook_checks(player, g) -> void:
 	await _frames(int(g.cooldown * 60.0) + 15)
 
 
+# Grappling hook: hook a block up high, get reeled in, keep speed on release; a miss comes back.
 func _grapple_checks(player) -> void:
 	var g = player.grapple
 	g.hold_to_hang = false   # the test fires from code, not by holding E
@@ -1476,6 +1547,7 @@ func _grapple_checks(player) -> void:
 	player.respawn()
 	var fresh := [g.state == g.IDLE, g.cooldown_left()]
 	_check("grapple: you respawn while the rope holds: it's gone at once and the hook is ready", held_on and fresh == [true, 0.0], [held_on, fresh])
+	await _hook_hands_off_checks(player)
 	# Let Go On Touch: hooked above you with a short Release Distance, your head hits it first;
 	# on, the rope lets go there; off (and Let Go When Stuck at 0), you hang while you hold the key.
 	var keep_rd: float = g.release_distance

@@ -251,26 +251,25 @@ func _ready() -> void:
 	_spawn = global_transform
 	health = max_health
 	handlers = _find_handlers()
-	arsenal.setup()
-	threat.setup()
-	items.setup()
+	for n in get_children():   # (from the top one down: Arsenal before what listens to it, State last)
+		var part := n as PlayerPart
+		if part != null:
+			part.setup()
+	_listen_to_hands()
+	if not Lab.is_open:   # (a restart from the open Lab leaves it the mouse)
+		Screens.take_mouse(true)
+
+
+func _listen_to_hands() -> void:
 	loadout.changed.connect(func() -> void:
 		arsenal.loadout_changed()
 		sync_hands())
-	ammo.setup()
-	healing.setup()
-	style.setup()
-	rip.setup()
-	abilities.setup()
 	# Any weapon, and the fist: attacking in the air slows your fall (attack_float_time).
 	arsenal.used.connect(func(_d: WeaponDef, _a: StringName) -> void: _float_t = attack_float_time)
 	fist.punched.connect(func() -> void: _float_t = attack_float_time)
 	arsenal.charging.connect(func(_d: WeaponDef, _a: StringName) -> void: _charging = true)
 	arsenal.released.connect(func(_d: WeaponDef, _a: StringName) -> void: _charging = false)
 	arsenal.swapped.connect(func(_slot: int) -> void: _charging = false)
-	state.setup()   # (last: it listens to your moves and your weapons)
-	if not Lab.is_open:   # (a restart from the open Lab leaves it the mouse)
-		Screens.take_mouse(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -335,7 +334,7 @@ func _step(delta: float) -> void:
 		return
 
 	_update_sprint(delta)
-	abilities.start(Ability.Phase.LATE, on_floor, hvel, wish)   # (the dash)
+	abilities.start(Ability.Phase.LATE, on_floor, hvel, wish)   # (the dash, then a jump off the rope)
 
 	hvel = _new_hvel(delta, on_floor, hvel, wish)
 	velocity.x = hvel.x
@@ -360,6 +359,7 @@ func _step(delta: float) -> void:
 func _held_step(delta: float) -> bool:
 	if stagger_left <= 0.0 and not controls_locked and not crawling:
 		return false
+	slide_sparks.emitting = false   # (the slide you were in is over)
 	if stagger_left > 0.0:   # you slide to a stop
 		stagger_left = maxf(stagger_left - delta, 0.0)
 		var slow := 18.0 * delta

@@ -4,7 +4,7 @@ extends Ability
 ## shots in reach: they fly back toward whatever is closest to the crosshair, faster and stronger. It parries an
 ## enemy's own blow too (a leap, a kick: whatever the sword's perfect guard can): punch it as it
 ## comes and it costs you nothing, throws it back and leaves it down (MoveDef.parry_down). An enemy your parry opened, you rip.
-## Its settings are the Lab's Melee section (Weapons > Melee): saved tuning knows it by that name.
+## Its settings are the Lab's Melee section (Weapons > Punch and parry): saved tuning knows it by that name.
 
 signal punched
 signal parried(count: int)
@@ -267,6 +267,14 @@ func punch() -> void:
 
 func break_off() -> void:
 	_active = 0.0
+
+
+## Your hands are off now: the punch is over, its arm out of view, and it parries nothing any more.
+func stop() -> void:
+	break_off()
+	since_punch = 99.0
+	_arm_t = 99.0
+	_pose_arm()
 
 
 ## A blow (`hit`) is about to land on you: your punch parries it? Then it does nothing to you.

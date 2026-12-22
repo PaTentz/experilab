@@ -47,9 +47,11 @@ func twang() -> void:
 	since_taut = 0.0
 
 
-## Off the screen at once (a respawn: no rope from where you died).
+## Off the screen at once, also when nobody draws it any more (a respawn, your hands off): nothing fades out.
 func vanish() -> void:
 	_seen = 0.0
+	line.visible = false
+	ball.visible = false
 
 
 func draw(delta: float) -> void:

@@ -1,8 +1,8 @@
 class_name PlayerPart
 extends Node
 ## One part of the player with one job: healing, what you carry, how your moves feel... Each is a node in
-## scenes/player/player.tscn with its own section in the Lab. The Player calls setup() on every part, in the order they
-## have in the scene, once all of them are there.
+## scenes/player/player.tscn, right under the Player, with its own section in the Lab. The Player calls setup() on every
+## part, from the top one to the bottom one, once all of them are there.
 
 ## The player it belongs to.
 @export var player: Player
@@ -12,8 +12,8 @@ var lab_section := ""
 var lab_tab := ""
 
 
-## Its start, from the Player's _ready: the player's other parts and moves can be asked and listened to from here on (in _ready
-## they can't yet).
+## Its start, from the Player's _ready: whatever needs the player's other parts and moves goes here (in _ready they can't be
+## asked yet; that is only for what concerns nobody else, like reading its own saved choices).
 func setup() -> void:
 	pass
 
