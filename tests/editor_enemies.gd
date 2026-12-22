@@ -55,6 +55,7 @@ static func mistakes() -> Array:
 		[func(f: Node) -> void: f.get_node("Body").name = "Boddy", "no Node3D called \"Body\""],
 		[func(f: Node) -> void: f.get_node("Moves").name = "Animations", "\"Animations\" has to be called \"Moves\""],
 		[func(f: Node) -> void: f.get_node("Mover").name = "Walker", "\"Walker\" has to be called \"Mover\""],
+		[func(f: Node) -> void: _add(f, "res://scripts/enemies/special/doorway.gd", "Door"), "\"Door\" has to be called \"Doorway\""],
 		[func(f: Node) -> void: f.get_node("Body/ArmPivot/Hand").name = "Fist", "strike_on(\"Hand\"), and there is no HitShape with that name"],
 		[func(f: Node) -> void: _move(f, 0).set("id", &"swpie"), "\"Moves\" has no animation called \"swpie\""],
 		[func(f: Node) -> void: _move(f, 1).set("id", &"swipe"), "Two moves of its def have the id \"swipe\""],
@@ -66,6 +67,13 @@ static func mistakes() -> Array:
 		[func(f: Node) -> void: change_calls(f, &"swipe", &"tell"), "never calls tell()"],
 		[func(f: Node) -> void: change_calls(f, &"swipe", &"recover"), "never calls recover()"],
 		[func(f: Node) -> void: change_calls(f, &"swipe", &"strike_on", [[0.1, &"shoot", [2]]]), "calls shoot(2), and it has nothing at place 2"]]
+
+
+static func _add(f: Node, script: String, called: String) -> void:
+	var n := Node.new()
+	n.set_script(load(script))
+	n.name = called
+	f.add_child(n)
 
 
 ## The mistakes `ask` says nothing about: what it should have said, and what it did. (`ask`: an enemy in, its problems out; it frees the enemy.)
