@@ -60,7 +60,7 @@ static func fire(gun: Gun, origin: Vector3, dir: Vector3, s: GunShot) -> void:
 		if done:
 			break
 	gun.shot.emit(origin, end, hit_target, hit_world)
-	draw_streak(gun.view.muzzle.global_position, end, gun.def(), 1.0 if s.charged() else s.charge, s.boosted)
+	draw_streak(gun.view.muzzle.global_position, end, gun.def(), gun.stats, 1.0 if s.charged() else s.charge, s.boosted)
 
 
 ## It met something it can hurt.
@@ -117,15 +117,15 @@ static func falloff(s: WeaponStats, dist: float) -> float:
 
 
 ## The streak (StreakDef) of a shot of `d` from `from` to where it ended: straight, or bent like the shot
-## (bullet drop) over the same distance. `charge`: a charged shot's is wider; `boosted`: after a perfect reload.
-static func draw_streak(from: Vector3, to: Vector3, d: WeaponDef, charge := 0.0, boosted := false) -> void:
+## (bullet drop, by the numbers `s` it was fired with) over the same distance. `charge`: a charged shot's is
+## wider; `boosted`: after a perfect reload.
+static func draw_streak(from: Vector3, to: Vector3, d: WeaponDef, s: WeaponStats, charge := 0.0, boosted := false) -> void:
 	var look := d.streak_now()
 	var color := look.boosted_color if boosted else look.color
 	var width := look.width * (1.0 + charge * 3.0 if look.by_charge else 1.0)
 	var way := PackedVector3Array([from])
-	var s := d.stats
 	var total := from.distance_to(to)
-	var end_drop := s.drop_at(total) if s != null else 0.0
+	var end_drop := s.drop_at(total)
 	if end_drop <= 0.0:
 		way.append(to)
 	else:   # (it sits above the straight line between its ends by drop(d) short of the even share)

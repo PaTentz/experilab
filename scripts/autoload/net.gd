@@ -1050,15 +1050,17 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 			var boosted: bool = args.size() >= 5 and args[4] is bool and args[4]
 			r.act("kick")
 			r.fired()
+			var me := Players.local()
+			var numbers := me.arsenal.stats_of(int(args[0])) if me != null else d.stats   # (the host's drop numbers are on your own copy: its streak bends like the shot did)
 			var ends: PackedVector3Array = args[1]
 			for i in ends.size():   # (the same effects their game made: GunBullets.fire)
 				var end := ends[i]
 				if not end.is_finite() or end.distance_to(r.global_position) > 600.0:
 					continue
 				if d.streak_now().by_charge:
-					GunBullets.draw_streak(r.muzzle(), end, d, charge)
+					GunBullets.draw_streak(r.muzzle(), end, d, numbers, charge)
 				else:
-					GunBullets.draw_streak(r.muzzle(), end, d, 0.0, boosted)   # (bent like theirs: the host's drop numbers)
+					GunBullets.draw_streak(r.muzzle(), end, d, numbers, 0.0, boosted)
 				var k := int(kinds[i]) if i < kinds.size() else 1
 				if k == 2:   # (hit something)
 					Fx.impact(end, Color(1.0, 0.85, 0.4), 1.5 if d.stats == null or d.stats.pellets <= 1 else 0.8)

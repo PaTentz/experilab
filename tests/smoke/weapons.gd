@@ -2008,12 +2008,54 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 		[curve_ok, lows, s.drop_at(150.0), level_crit, level_end, tick_crit, tick_end, tick_px, eye_y, far.global_position, player.camera.global_position, player.head.rotation.x])
 	await _until_bolt_home(gun)
 	far.queue_free()
+	await _drop_streak_check(gun)
 	lane.queue_free()
 	player.head.rotation.x = 0.0
 	gun.player.arsenal.switch_to(0)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	player.respawn()
 	await _frames(5)
+
+
+## The streak bends with the drop you set in the Lab, not with the file's: ten times the drop, and its highest piece
+## stands as far above the straight line from the muzzle to the hole as those numbers say.
+func _drop_streak_check(gun) -> void:
+	var lab = root.get_node("Lab")
+	var file: WeaponStats = gun.def().stats
+	lab.set_value("Sniper", "drop_at_200", file.drop_at_200 * 10.0)
+	var wall := _test_box(Vector3(600, 5, -230), Vector3(10, 40, 0.5))
+	gun.player.head.rotation.x = atan(file.drop_at(230.0) * 10.0 / 230.0)
+	gun.ammo = gun.stats.magazine_size
+	await _frames(3)
+	var ends := []
+	var grab := func(_from: Vector3, to: Vector3, _t: bool, _w: bool) -> void: ends.append(to)
+	gun.shot.connect(grab)
+	var fx = root.get_node("Fx")
+	var before: Array = fx._root.get_children()
+	gun.try_fire()
+	gun.shot.disconnect(grab)
+	var pieces := 0
+	var bend := 0.0   # (the highest a joint of the streak stands above the straight line)
+	var asked := 0.0
+	var by_file := 0.0
+	if not ends.is_empty():
+		var from: Vector3 = gun.view.muzzle.global_position
+		var total: float = from.distance_to(ends[0])
+		for n: Node in fx._root.get_children():
+			if before.has(n) or not n is MeshInstance3D or (n as MeshInstance3D).global_basis.z.length() < 5.0:
+				continue
+			pieces += 1
+			var at: Vector3 = (n as MeshInstance3D).global_position - (n as MeshInstance3D).global_basis.z * 0.5   # (its far end)
+			var t: float = clampf(from.distance_to(at) / total, 0.0, 1.0)
+			bend = maxf(bend, at.y - from.lerp(ends[0], t).y)
+			asked = maxf(asked, gun.stats.drop_at(total) * t - gun.stats.drop_at(total * t))
+			by_file = maxf(by_file, file.drop_at(total) * t - file.drop_at(total * t))
+	_check("sniper drop: its streak bends by the drop set in the Lab (ten times the file's), as the shot does",
+		ends.size() == 1 and (ends[0] as Vector3).z < -229.0 and pieces >= 3 and by_file > 0.1 and asked > by_file * 5.0 and absf(bend - asked) < asked * 0.1,
+		[ends, pieces, bend, asked, by_file])
+	lab.set_value("Sniper", "drop_at_200", null)
+	wall.queue_free()
+	await _until_bolt_home(gun)
 
 
 func _until_bolt_home(gun) -> void:
