@@ -25,6 +25,7 @@ var _tabs: HBoxContainer
 var _tab_buttons: Array[Button] = []
 var _main: VBoxContainer     ## the GAME page
 var _resume: Button
+var _back: Button            ## out of a fight, back to VERTIGO (there only in a fight)
 var _players: OnlinePlayers  ## the PLAYERS page
 var _players_button: Button
 var _rec_button: Button
@@ -111,6 +112,8 @@ func _build() -> void:
 	_resume = part("Resume")
 	_resume.pressed.connect(func() -> void: set_open(false))
 	(part("Restart") as Button).pressed.connect(_restart)
+	_back = part("BackToVertigo")
+	_back.pressed.connect(_back_to_vertigo)
 	_players_button = part("OnlinePlayers")
 	_players_button.pressed.connect(func() -> void: show_page(Page.PLAYERS))
 	(part("Codex") as Button).pressed.connect(_open_codex)
@@ -152,6 +155,12 @@ func _restart() -> void:
 		GameFlow.restart()
 
 
+func _back_to_vertigo() -> void:
+	set_open(false)
+	if Run.current != null:
+		Run.current.back_to_hub()
+
+
 func _open_codex() -> void:
 	Codex.set_open(true)
 
@@ -181,6 +190,7 @@ func show_page(i: int) -> void:
 	settings.visible = _page == Page.SETTINGS
 	_players.visible = _page == Page.PLAYERS
 	_players_button.visible = Net.online()
+	_back.visible = Run.current != null and is_instance_valid(Run.current.fight)
 	_rec_button.visible = Telemetry.enabled
 	_stamp.visible = _page == Page.GAME   # the settings footer sits there
 	_tabs.visible = not _from_menu

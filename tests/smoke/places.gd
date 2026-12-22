@@ -107,6 +107,41 @@ func _vertigo_spotlight_checks(lvl) -> void:
 	_put(p, lvl.spawn)
 
 
+## The pause menu's "Back to VERTIGO": there only in a fight; pressed in the middle of one, you come out of the door you went in by.
+func _pause_back_checks() -> void:
+	var pause = root.get_node("Pause")
+	var button: Button = pause.part("BackToVertigo")
+	await _until(func() -> bool: return not root.get_node("Transition").busy(), 600)
+	pause.set_open(true)
+	var in_town: bool = button.is_visible_in_tree()
+	pause.set_open(false)
+	var went: bool = await _door_enter("BladeDoor")
+	await _until(func() -> bool: return get_first_node_in_group("fight_arenas") != null, 1500)
+	await _countdown_over()
+	await _until(func() -> bool: return not root.get_node("Transition").busy(), 600)
+	pause.set_open(true)
+	await process_frame
+	var in_fight: bool = button.is_visible_in_tree()
+	# All its buttons there can be in a fight, the recordings' too: nothing lies over the build's name at the bottom.
+	pause._rec_button.visible = true
+	await process_frame
+	await process_frame
+	var tall: float = ProjectSettings.get_setting("display/window/size/viewport_height")   # (the test's own window is another size)
+	var pages: Control = pause.part("Pages")
+	var top: float = (tall - pages.size.y) * 0.5
+	var room: float = tall + pause._stamp.offset_top - (top + pages.size.y)
+	button.pressed.emit()
+	var home: bool = await _until(func() -> bool:
+		var r = get_first_node_in_group("run")
+		return r != null and r.mode == 7 and current_scene.find_child("BladeDoor", true, false) != null, 600)
+	await _frames(30)
+	var at: Vector3 = get_first_node_in_group("player").global_position
+	_check("pause: Back to VERTIGO is there only in a fight; it takes you out of it, out of the door you went in by, the game running",
+		not in_town and went and in_fight and home and not pause.is_open and not paused
+		and at.distance_to(current_scene.find_child("BladeDoor", true, false).exit_point()) < 1.0, [in_town, went, in_fight, home, paused, at])
+	_check("pause: with every button there, the menu still fits the screen", room >= 0.0 and top >= 0.0, [room, top])
+
+
 ## The first boss's door on VERTIGO's plaza, used like you would: E at the door, the boss is there and no door
 ## is (Lab door_back_in_fights off); "leave" (E) after losing, and after winning, brings you back out of it.
 func _blade_door_checks() -> void:
@@ -203,6 +238,7 @@ func _blade_door_checks() -> void:
 			there and no_door and ended and home and at.distance_to(current_scene.find_child("BladeDoor", true, false).exit_point()) < 1.0,
 			[went, there, no_door, ended, home, at])
 	Progress.beaten = beaten_was
+	await _pause_back_checks()
 	Trip.clear()
 	# One that's off in its own file and on in the Lab (the rail) comes along too; turned off while you're away, you hold the
 	# first one you carry instead.

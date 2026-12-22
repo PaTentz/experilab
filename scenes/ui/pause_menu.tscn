@@ -78,7 +78,7 @@ flat = true
 [node name="Main" type="VBoxContainer" parent="Center/Pages" unique_id=718272710]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 9
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Center/Pages/Main" unique_id=799105489]
 layout_mode = 2
@@ -104,6 +104,13 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 40)
 layout_mode = 2
 text = "Restart run"
+
+[node name="BackToVertigo" type="Button" parent="Center/Pages/Main" unique_id=731902846]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+tooltip_text = "out of this fight, back to the door you came in by"
+text = "Back to VERTIGO"
 
 [node name="OnlinePlayers" type="Button" parent="Center/Pages/Main" unique_id=76402853]
 unique_name_in_owner = true
