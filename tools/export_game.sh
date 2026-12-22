@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Makes the game friends get: an .exe with its files beside it, and all of it in one zip.
-#   bash tools/export_game.sh "/f/GODOT/FULL GAMES"          (a Godot window comes up: it has to, to make the shaders ready)
-#   bash tools/export_game.sh <a folder> --check             (no window and no .exe, only EXPERILAB.pck, to look at what would be in it)
+#   bash tools/export_game.sh "/f/GODOT/FULL GAMES"
+#   bash tools/export_game.sh <a folder> --check             (quicker: no .exe, only EXPERILAB.pck, to look at what would be in it)
+# You see no window. The real one needs one, or the shaders aren't made ready and the game stutters the first time each effect shows:
+# tools/quiet_run.ps1 gives it a desktop of its own.
 # It works on a copy, because an open Godot editor holds on to the add-ons' files. In the copy is what git knows about, as it is on
 # the disk now, your MAIN preset too. The build says which commit it is ("+" at the end: there were changes nobody committed).
 set -o pipefail
 cd "$(dirname "$0")/.." || exit 1
-. tools/godot_path.sh
+. tools/godot_path.sh; export GODOT   # (quiet_run.ps1 asks for it too)
 TO=${1:-}; CHECK=${2:-}
 [ -n "$TO" ] && [ -d "$TO" ] || { echo "Say which folder it goes to:  bash tools/export_game.sh <folder that is there>"; exit 1; }
 TO=$(cd "$TO" && pwd)
-NEW=$(git ls-files -o --exclude-standard -- scripts scenes resources assets dialogue addons)
+NEW=$(git ls-files -o --exclude-standard -- scripts scenes resources assets dialogue prototypes addons ':(exclude)addons/godot_ai')
 [ -z "$NEW" ] || { echo "Not in this build, git doesn't know them yet:"; sed 's/^/  /' <<< "$NEW"; }
 
 export BUILD_COMMIT; BUILD_COMMIT=$(git rev-parse --short=7 HEAD) || exit 1
@@ -22,12 +24,13 @@ git ls-files -z | while IFS= read -r -d '' f; do [ ! -f "$f" ] || printf '%s\0' 
 echo "Reading the project in (a new copy: a minute or two)..."
 "$GODOT" --headless --path "$COPY" --import > "$WORK/import.log" 2>&1
 
+echo "Exporting..."
 if [ "$CHECK" = "--check" ]; then
-	OUT=EXPERILAB.pck; HOW=(--headless --path "$COPY" --export-pack)
+	"$GODOT" --headless --path "$COPY" --export-pack EXPERILAB "$(cygpath -m "$NEW_GAME/EXPERILAB.pck")" > "$WORK/export.log" 2>&1
 else
-	OUT=EXPERILAB.exe; HOW=(--path "$COPY" --export-release)
+	powershell -NoProfile -ExecutionPolicy Bypass -File tools/quiet_run.ps1 "$(cygpath -m "$WORK/export.log")" 1800 \
+		--path "$(cygpath -m "$COPY")" --export-release EXPERILAB "$(cygpath -m "$NEW_GAME/EXPERILAB.exe")"
 fi
-"$GODOT" "${HOW[@]}" EXPERILAB "$(cygpath -m "$NEW_GAME/$OUT" 2>/dev/null || echo "$NEW_GAME/$OUT")" > "$WORK/export.log" 2>&1
 CODE=$?
 grep "ERROR" "$WORK/export.log" | sort | uniq -c | head -20
 [ $CODE = 0 ] && [ -f "$NEW_GAME/EXPERILAB.pck" ] || { tail -20 "$WORK/export.log"; echo "It didn't work (Godot said $CODE). What was in $TO is still there."; exit 1; }
