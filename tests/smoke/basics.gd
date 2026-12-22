@@ -315,7 +315,7 @@ func _basics_guns(player, _hud) -> void:
 	gun.start_reload()
 	await physics_frame
 	gun.press_reload()
-	_check("missed timing jams", gun.reload_jammed)
+	_check("missed timing jams", gun.inst.jammed)
 	var frames := 0
 	while gun.reloading and frames < 600:
 		await physics_frame
@@ -396,7 +396,7 @@ func _basics_guns(player, _hud) -> void:
 		worst = maxf(worst, player.camera.unproject_position(e).distance_to(centre))
 	var honest: bool = ring > 5.0 and worst <= ring + 1.0 and worst > ring * 0.4
 	var cone: bool = rays[0] == gun.stats.pellets and gun.stats.pellets > 1
-	var falls: bool = gun.falloff(3.0) == 1.0 and is_equal_approx(gun.falloff(40.0), gun.stats.falloff_min_mult)
+	var falls: bool = _gun_bullets().falloff(gun.stats, 3.0) == 1.0 and is_equal_approx(_gun_bullets().falloff(gun.stats, 40.0), gun.stats.falloff_min_mult)
 	# Shotgun ADS (on by default, unlike the rifle): tighter cone, the circle follows.
 	var hip_spread: float = gun.current_spread()
 	var hip_ring: float = hud_x.spread_radius()
@@ -431,10 +431,10 @@ func _basics_guns(player, _hud) -> void:
 	await _frames(5)
 	gun.player.arsenal.switch_to(0)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
-	var rifle_kept: bool = gun.player.arsenal.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0 and hud_x.crosshair_style() == 0
+	var rifle_kept: bool = gun.player.arsenal.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and _gun_bullets().falloff(gun.stats, 200.0) == 1.0 and hud_x.crosshair_style() == 0
 	# A quick tap fires exactly one bullet: the click (kept a moment in case the gun isn't ready)
 	# is used up by the shot it fired, so letting go before the next is ready fires no second one.
-	gun.reload_jammed = false
+	gun.inst.jammed = false
 	gun.ammo = gun.stats.magazine_size
 	await _frames(int(60.0 / gun.stats.fire_rate) + 2)
 	var tap_ammo: int = gun.ammo
@@ -449,7 +449,7 @@ func _basics_guns(player, _hud) -> void:
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	# Each gun has its own cooldown: a shotgun blast doesn't lock the rifle you swap to, and
 	# swapping back doesn't skip the shotgun's; a click just before it's ready still fires.
-	gun.reload_jammed = false
+	gun.inst.jammed = false
 	gun.ammo = gun.stats.magazine_size
 	var blasted: bool = gun.try_fire()
 	gun.player.arsenal.switch_to(0)
@@ -484,12 +484,12 @@ func _basics_guns(player, _hud) -> void:
 			if r.damage > 0.0:   # not after it died; head hits counted as body hits
 				got[0] += r.damage / (gun.stats.head_mult if r.crit else 1.0)   # (the gun's head bonus)
 				got[1] += 1
-		gun.hit_confirmed.connect(on_hit)
+		gun.player.hit_confirmed.connect(on_hit)
 		for attempt in 8:   # the spread is random: a far blast can (rarely) miss with every pellet
 			if got[1] == 0:
 				gun._cooldown = 0.0   # (a real retry: not swallowed by the last shot's cooldown)
 				gun.shoot()
-		gun.hit_confirmed.disconnect(on_hit)
+		gun.player.hit_confirmed.disconnect(on_hit)
 		per_pellet.append(got[0] / maxf(got[1], 1.0))
 		dm.queue_free()
 		await _hitstop_over()
@@ -520,6 +520,21 @@ func _basics_guns(player, _hud) -> void:
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	var carried: bool = gun.player.arsenal.weapon == 0 and gun.reloading and gun.reload_progress > 0.1
 	_check("hot swap: an empty gun reloads while holstered; back early, its reload carries on", bg_started and refilled and carried, [bg_started, refilled, carried, gun.reload_progress])
+	# A jam is over with its reload: put away empty again, the next reload goes at full speed.
+	gun.reload_progress = 0.05
+	gun.press_reload()
+	var jammed: bool = gun.reloading and gun.inst.jammed
+	await _until(func() -> bool: return not gun.reloading, 600)
+	jammed = jammed and gun.ammo == gun.stats.magazine_size
+	gun.ammo = 0
+	for to: int in [1, 0]:
+		gun.player.arsenal.switch_to(to)
+		await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
+	var from_k: float = gun.reload_progress
+	await _frames(12)
+	var pace: float = (gun.reload_progress - from_k) * gun.stats.reload_time / 0.2   # (1 = a normal reload's)
+	_check("hot swap: after a jammed reload is done, the next one that carries on in your hands isn't jammed", jammed and gun.reloading and not gun.inst.jammed and absf(pace - 1.0) < 0.1,
+		[jammed, gun.reloading, gun.inst.jammed, pace])
 	gun.reloading = false
 	gun.ammo = gun.stats.magazine_size
 	lab.set_value("Shotgun", "in_loadout", false)

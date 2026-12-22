@@ -8,3 +8,4 @@ id = &"burn_out"
 word = "burn out"
 button = 1
 trigger = 0
+pours_heat = true

@@ -1464,7 +1464,7 @@ func _kit_weapon_ttk(player, part := 0, parts := 1) -> void:
 					player.sword.slash()
 			elif gun.stats.charge_time > 0.0:
 				gun.trigger_held = not (gun.charging and gun.charge >= 1.0)   # (let go at a full charge)
-			elif gun._shot_action().trigger == 0:   # (one shot per click: click again every other frame)
+			elif gun.shot_action().trigger == 0:   # (one shot per click: click again every other frame)
 				gun.trigger_held = not gun.trigger_held
 			await physics_frame
 			frames += 1

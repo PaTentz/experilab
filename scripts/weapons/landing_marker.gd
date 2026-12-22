@@ -72,7 +72,7 @@ func _flight() -> Dictionary:
 	if not on or player == null or player.gun == null or not player.gun.in_hand() or player.health <= 0.0:
 		return {}
 	var g: Gun = player.gun
-	var a := g._shot_action()
+	var a := g.shot_action()
 	if a == null or a.delivery != WeaponAction.Delivery.PROJECTILE or a.shot == null or a.shot.gravity <= 0.0:
 		return {}
 	var cam := player.camera

@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://yjda0cju7ruq"]
 
 [ext_resource type="Script" uid="uid://catba58ag7hbm" path="res://scripts/weapons/gun/gun.gd" id="1_mgo42"]
-[ext_resource type="Resource" path="res://resources/weapons/rifle_stats.tres" id="2_mfrst"]
 [ext_resource type="Script" uid="uid://ccps4vptry6xv" path="res://scripts/weapons/gun/gun_view.gd" id="3_view"]
 [ext_resource type="Shader" path="res://assets/shaders/soft_glow.gdshader" id="soft_glow"]
 
@@ -16,7 +15,6 @@ height = 0.18
 
 [node name="Gun" type="Node3D" unique_id=635682634]
 script = ExtResource("1_mgo42")
-stats = ExtResource("2_mfrst")
 
 [node name="Model" type="Node3D" parent="." unique_id=730220408]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, -0.28, -0.55)

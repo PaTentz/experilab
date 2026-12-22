@@ -2920,14 +2920,14 @@ func _hit_parts_checks() -> void:
 		# a shot through the empty spot, and one at his body
 		was = f.health.health
 		if empty != Vector3.INF:
-			player.gun._fire_ray(empty + across * 3.0, -across, 10.0, false)
+			_fire_bullet(player, empty + across * 3.0, -across, 10.0)
 		await _frames(3)
 		row["shot through the empty spot"] = snappedf(was - f.health.health, 0.01)
 		was = f.health.health
 		var ray := PhysicsRayQueryParameters3D.create(chest + side * 3.0, chest - side * 3.0, 1 | 64, [player.get_rid()])
 		var seen: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(ray)
 		row["ray finds"] = [str(seen.get("collider").get_class()), snappedf(chest.distance_to(seen.get("position", Vector3.ZERO)), 0.01)] if not seen.is_empty() else []
-		player.gun._fire_ray(chest + side * 3.0, -side, 10.0, false)
+		_fire_bullet(player, chest + side * 3.0, -side, 10.0)
 		await _frames(3)
 		row["shot at the body"] = snappedf(was - f.health.health, 0.01)
 		for n: Node in [f, rig]:

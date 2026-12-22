@@ -617,7 +617,7 @@ func _jobs_checks(player) -> void:
 	var wall := _test_box(eye + fwd * 5.6 + Vector3.UP * 0.5, Vector3(1.0, 0.4, 0.2))
 	made.append(wall)
 	await _frames(2)
-	var popped: int = gun.clear_shots(eye, fwd)
+	var popped: int = _gun_bullets().clear_shots(gun, eye, fwd)
 	await _frames(1)
 	var pop_ok: bool = popped == 1 and not is_instance_valid(front) and is_instance_valid(side) and is_instance_valid(far) \
 		and is_instance_valid(walled) and is_instance_valid(unblock) and is_instance_valid(mine) and player.state.since(&"cleared_shots") < 0.2
@@ -954,7 +954,7 @@ func _ammo_checks(player) -> void:
 	var took: bool = gun.ammo == mag_r and am.rounds(rifle) == 0 and am.rounds(shotgun) == mag_s
 	gun.ammo = 3
 	var dry0: float = _stat("ammo_dry_rifle")
-	gun._dry_ms = -10000
+	gun.magazine.dry_ms = -10000
 	gun.start_reload()
 	var dry: bool = not gun.reloading and gun.ammo == 3 and _stat("ammo_dry_rifle") - dry0 == 1.0
 	gun.ammo = 0

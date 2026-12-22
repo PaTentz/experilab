@@ -206,10 +206,10 @@ func _state_checks(player) -> void:
 	var keep: float = st.still_speed
 	st.still_speed = 0.0   # (nothing counts as still)
 	await _frames(40)
-	var no_still: float = gun._still_t
+	var no_still: float = gun.spread.settled
 	st.still_speed = keep
 	await _frames(40)
-	var settled: float = gun._still_t
+	var settled: float = gun.spread.settled
 	var hint := ""
 	var picks := ""   # (the file editor's list of moments)
 	for p: Dictionary in SC.new().get_property_list():

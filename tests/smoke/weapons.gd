@@ -274,14 +274,14 @@ func _weapon_list_checks(player) -> void:
 	# Shot feel: one table for every gun, by how heavy its shot is. Heavier kicks and shakes more;
 	# only medium and heavy shots punch the view in; a head hit freezes only with heavy guns (a
 	# fast rifle never stutters). The guns sit in order: rifle light, shotgun heavy, sniper heaviest.
-	var G = load("res://scripts/weapons/gun/gun.gd")
+	var G = load("res://scripts/weapons/gun/gun_feel.gd")
 	var ws := {}
 	for id in [&"rifle", &"shotgun", &"sniper"]:
 		ws[id] = W.def(W.slot_of(id)).stats.shot_weight
-	var table: bool = G.feel_kick(1.0) > G.feel_kick(0.5) and G.feel_kick(0.5) > G.feel_kick(0.0) \
-		and G.feel_shake(1.0) > G.feel_shake(0.0) and G.feel_zoom(0.3) == 0.0 and G.feel_zoom(1.0) == 1.0 \
-		and G.feel_head_freeze(ws[&"rifle"]) == 0.0 and G.feel_head_freeze(ws[&"sniper"]) == 1.0 \
-		and G.feel_head_freeze(ws[&"shotgun"]) > 0.0 and G.feel_head_freeze(ws[&"shotgun"]) < 1.0
+	var table: bool = G.kick(1.0) > G.kick(0.5) and G.kick(0.5) > G.kick(0.0) \
+		and G.shake(1.0) > G.shake(0.0) and G.zoom(0.3) == 0.0 and G.zoom(1.0) == 1.0 \
+		and G.head_freeze(ws[&"rifle"]) == 0.0 and G.head_freeze(ws[&"sniper"]) == 1.0 \
+		and G.head_freeze(ws[&"shotgun"]) > 0.0 and G.head_freeze(ws[&"shotgun"]) < 1.0
 	var order: bool = ws[&"rifle"] < ws[&"shotgun"] and ws[&"shotgun"] < ws[&"sniper"]
 	# Live: a rifle shot jumps the gun back by exactly the table's kick for its weight.
 	var g = player.gun
@@ -294,7 +294,7 @@ func _weapon_list_checks(player) -> void:
 	g.ammo = g.stats.magazine_size
 	g._cooldown = 0.0
 	var shot_ok: bool = g.try_fire()
-	var kick_ok: bool = absf(g.view._kick * g.stats.kick_back - g.stats.kick_back * g.shot_kick) < 0.002 and absf(g.stats.kick_back - G.feel_kick(ws[&"rifle"])) < 0.002
+	var kick_ok: bool = absf(g.view._kick * g.stats.kick_back - g.stats.kick_back * g.shot_kick) < 0.002 and absf(g.stats.kick_back - G.kick(ws[&"rifle"])) < 0.002
 	g.player.arsenal.set_weapon(was)
 	_check("shot feel: one table for every gun (heavier kicks and shakes more, only medium+ shots punch the view, only heavy guns freeze on a head hit); rifle < shotgun < sniper; a rifle shot kicks by its own Kick Back (what the table gave it)",
 		table and order and shot_ok and kick_ok, [table, ws, shot_ok, g.view._kick])
@@ -352,13 +352,13 @@ func _weapon_list_checks(player) -> void:
 	g.ammo = 0
 	g.start_reload()
 	while g.reloading:
-		g._tick_reload(0.05)
+		g.magazine.tick(0.05)
 	var full_steps: bool = heard == Array(g.def().reload_sounds) and sfx._last_play.has("mag_in") and not sfx._last_play.has("reload") and not sfx._last_play.has("reloaded")
 	heard.clear()
 	g.ammo = 0
 	g.start_reload()
-	g._tick_reload(g._reload_duration * 0.2)
-	g._finish_reload(true)
+	g.magazine.tick(g.magazine._seconds * 0.2)
+	g.magazine._finish(true)
 	var closing: bool = heard == ["mag_out", "charge_release"]
 	g.reload_cue.disconnect(on_cue)
 	sfx.enabled = sfx_was
@@ -1852,12 +1852,12 @@ func _sniper_checks(gun, hud_x) -> void:
 	Input.action_press("move_left")
 	await _frames(30)
 	var running: float = gun.current_spread()
-	var run_raw: float = gun._move_add
+	var run_raw: float = gun.spread.moving
 	Input.action_press("jump")
 	await _frames(2)
 	Input.action_release("jump")
 	await _frames(12)
-	var airborne: bool = not player.is_on_floor() and gun._air_add > 0.03
+	var airborne: bool = not player.is_on_floor() and gun.spread.in_air > 0.03
 	var flying: float = gun.current_spread()
 	Input.action_release("move_left")
 	for f in 120:
@@ -1872,7 +1872,7 @@ func _sniper_checks(gun, hud_x) -> void:
 	# A scoped head shot: one shot, one kill; nothing behind it is touched.
 	var results := []
 	var grab := func(r: HitResult) -> void: results.append(r)
-	gun.hit_confirmed.connect(grab)
+	player.hit_confirmed.connect(grab)
 	var sfx = root.get_node("Sfx")
 	var sfx_was: bool = sfx.enabled
 	sfx.enabled = true
@@ -1925,7 +1925,7 @@ func _sniper_checks(gun, hud_x) -> void:
 	var back_k: float = gun.bolt_progress()
 	var resumed: bool = away_clean and back_k > 0.3 and back_k < 1.0 and absf(gun.view._shown.shot_phase() - back_k) < 0.05 and not gun.try_fire()
 	body = body and resumed
-	gun.hit_confirmed.disconnect(grab)
+	player.hit_confirmed.disconnect(grab)
 	gun.bolt_pulled.disconnect(on_pull)
 	await _frames(int(cycle * 60.0) + 5)
 	_check("sniper: hip fire 0.03 still, 0.012 crouched still, wild moving, settling after a stop; fully scoped dead on (still, running, in the air); scoped head shot one-shots 5 health (x3), body = plain damage, nothing goes through; the bolt unscopes, throws the casing at the pull, blocks a 2nd shot till home, rescopes; own sounds",
@@ -1984,7 +1984,7 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 	await _frames(5)
 	var results := []
 	var grab_hit := func(r: HitResult) -> void: results.append(r)
-	gun.hit_confirmed.connect(grab_hit)
+	player.hit_confirmed.connect(grab_hit)
 	ends.clear()
 	gun.try_fire()
 	var level_crit: bool = results.size() == 1 and results[0].crit
@@ -2002,7 +2002,7 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 	var tick_end: Vector3 = ends[0] if not ends.is_empty() else Vector3.ZERO
 	Input.action_release("aim")
 	gun.shot.disconnect(grab)
-	gun.hit_confirmed.disconnect(grab_hit)
+	player.hit_confirmed.disconnect(grab_hit)
 	_check("sniper drop: none to 150 m, 0.6 m at 200, more past it; a level shot lands that low on walls; the 200 m scope tick on a head 200 m off hits it, level aim doesn't",
 		curve_ok and walls_ok and not level_crit and tick_crit and tick_px > 0.0,
 		[curve_ok, lows, s.drop_at(150.0), level_crit, level_end, tick_crit, tick_end, tick_px, eye_y, far.global_position, player.camera.global_position, player.head.rotation.x])

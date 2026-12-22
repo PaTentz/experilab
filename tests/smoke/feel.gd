@@ -646,7 +646,7 @@ func _shot_look_checks(player) -> void:
 	rifle.streak.speed = 20.0
 	var hp: float = f.health.health
 	var from: Vector3 = player.camera.global_position
-	player.gun._fire_ray(from, from.direction_to(f.get_weak_spot()[0]), 10.0, false)
+	_fire_bullet(player, from, from.direction_to(f.get_weak_spot()[0]), 10.0)
 	_check("shot look: a bullet you can watch fly still hits at once", f.health.health < hp, [hp, f.health.health])
 	rifle.streak.speed = was
 	await _crowd_free([f])
@@ -792,7 +792,7 @@ func _pop_up_checks(player) -> void:
 			if lab.knob_doc(sec, p) == "":
 				silent.append(p)
 			var code := ""
-			for path: String in [script.resource_path, "res://scripts/conditions/condition_look.gd", "res://scripts/weapons/gun/gun.gd"]:
+			for path: String in [script.resource_path, "res://scripts/conditions/condition_look.gd", "res://scripts/weapons/gun/gun_hud.gd"]:
 				code += FileAccess.get_file_as_string(path)
 			if RegEx.create_from_string("\\b" + p + "\\b").search_all(code).size() < 2:
 				unread.append(p)
