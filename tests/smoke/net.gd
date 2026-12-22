@@ -219,7 +219,7 @@ func _net_fight_checks() -> void:
 	await _switch_mode(7, 12)
 	# A hub start, then a fight's door: the next scene stays that fight (the Lab once put the hub
 	# back, the value it first saw, and the game bounced into VERTIGO again).
-	var lab_orig: Dictionary = lab._orig[lab.get_instance_id()]
+	var lab_orig: Dictionary = lab._own[lab.get_instance_id()]
 	var orig_was: Variant = lab_orig.get("play_mode")
 	lab_orig["play_mode"] = 7
 	lab.choose_mode(12)

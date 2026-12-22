@@ -26,7 +26,7 @@ func _initialize() -> void:
 	var got := {}
 	for round in 2:
 		for on: bool in [true, false]:
-			lab.door_windows = on
+			lab.level_tuning.door_windows = on
 			for i in 30:
 				await process_frame
 			var render := Vector2.ZERO

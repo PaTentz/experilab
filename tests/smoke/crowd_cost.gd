@@ -48,15 +48,18 @@ func _crowd_cost_checks(player) -> void:
 	_check("crowd cost: near() and keeping apart (a grid of 4 m cells): one across a cell's edge is found, one too far isn't, and the push points away from it",
 		grid_ok, [found.size(), too_far.size(), push])
 
-	# The Lab's kit tabs listen to the fighter list, which outlives the Lab as the game closes:
-	# with its Lab gone, a fighter coming and going is ignored (it was a script error at quit).
-	var gone_lab := Node.new()
-	var tabs = load("res://scripts/lab/lab_enemy_tabs.gd").new(gone_lab)
-	gone_lab.free()
+	# The Lab's enemy sections listen to the fighter list: with no level in the Lab (the main menu, the game closing) a fighter
+	# coming and going is ignored (it was a script error at quit).
+	var lab = root.get_node("Lab")
+	var you = lab._player
+	lab._player = null
+	var tabs = load("res://scripts/lab/lab_enemy_tabs.gd").new()
 	var passer: Array = await _crowd(1, home + Vector3(0, 0, -30), 0.0, def)
 	await _crowd_free(passer)
-	_check("crowd cost: the Lab's kit tabs with their Lab gone ignore a fighter coming and going (no error as the game closes)", tabs.rebuilds == 0, tabs.rebuilds)
+	_check("crowd cost: with no level in the Lab its enemy sections ignore a fighter coming and going (no error as the game closes)",
+		you != null and tabs.rebuilds == 0 and tabs.titles.is_empty(), [you, tabs.rebuilds, tabs.titles])
 	tabs = null
+	lab._player = you
 
 	# A walker's path: on a small navmesh made here, a walker standing off it (2 m up, a ledge)
 	# with a goal that stays put asks for a path once, not every tick; the goal moving 2 m asks again.

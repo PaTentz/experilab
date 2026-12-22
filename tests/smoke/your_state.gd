@@ -227,7 +227,7 @@ func _state_checks(player) -> void:
 	offered.sort()
 	var moments_ok: bool = offered == known
 	var lab = root.get_node("Lab")
-	var lab_ok: bool = lab._sections.has("Your state")
+	var lab_ok: bool = lab.has_section("Your state")
 	st.show_state = true
 	await _frames(2)
 	var box_ok: bool = st._box != null and st._box.text.begins_with("NOW:  on the ground")

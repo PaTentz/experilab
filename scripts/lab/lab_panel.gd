@@ -1,0 +1,476 @@
+class_name LabPanel
+extends Control
+## The Lab's window (F1), and the three things it writes over the game: the fps and speed corner, "on B" while you compare, the
+## F3 slow-mo. The script of scenes/ui/lab_panel.tscn: its parts, their places, texts and colors are edited there, text sizes and
+## row colors in its theme (resources/ui/compact_theme.tres). This fills in what comes from data: what there is to PLAY, the
+## presets, the tabs with a row for every setting (where each sits: LabLayout) and the search.
+##
+## The Lab (autoload) makes it and holds all the numbers; this only shows them and passes on what you do. A tab's rows are made
+## the first time you open it: all of them at once take about a second, and every load would make them again.
+
+const PRESETS_FOLD := ["Lab panel", "Presets"]   ## the presets fold, remembered like the groups
+const OPEN_LIST_SIZE := Vector2i(480, 300)   ## the open PLAY list, at most (the screen is 648 high)
+const SIDE_A := Color(0.4, 0.95, 1.0)   ## the "on A" / "on B" over the game
+const SIDE_B := Color(1.0, 0.6, 0.25)
+const CATEGORY := "tab:"   ## a category folds under "tab:Weapons/Pistol" in the folds file
+
+var rows := {}   ## "Section/setting" -> its LabRow, of the tabs made so far
+var folds := {}   ## "Section/Group" (or "tab:Weapons/Pistol") -> its LabFold
+var tab_entries := {}   ## tab -> what it shows, in order: section titles, and "Section/Group" for a group listed apart
+var out_of_date := true   ## sections came or went: the tabs are made again when someone looks
+
+var _categories := {}   # tab -> [[category, its entries], ...]
+var _tab_lists: Array = []   # per tab: [the list its rows go in, made yet?]
+var _headings: Array = []   # [section, a small title or a fold, the "Section/setting" keys under it]: it hides when all its rows do
+var _readouts := {}   # section -> the line over its settings (LabKnobs lab_readout)
+var _values_changed := false   # with the Lab closed: the rows show it when it opens
+var _tab_group := ButtonGroup.new()
+var _stats_in := 0.0
+var _fade: Tween
+
+@onready var search: LabSearch = %SearchView
+@onready var tabs: TabContainer = %Tabs
+@onready var _window: Control = %PanelRoot   # as big as the screen: clicks never reach the game while the Lab is open
+@onready var _tab_buttons: HFlowContainer = %TabButtons   # every tab as a button, wrapping, so none hide in an overflow
+@onready var _search_box: LineEdit = %Search
+@onready var _modes: OptionButton = %Modes
+@onready var _presets_head: Button = %PresetsHead
+@onready var _presets_box: VBoxContainer = %PresetsBox
+@onready var _preset_name: LineEdit = %PresetName
+@onready var _presets: OptionButton = %Presets
+@onready var _ab_button: Button = %AbButton
+@onready var _ab_stop: Button = %AbStop
+@onready var _status: Label = %Status   # (only while it says something)
+@onready var _hint: Label = %KnobHint   # what the setting under the mouse does
+@onready var _window_stats: Label = %PanelStats
+@onready var _corner_stats: Label = %Stats
+@onready var _ab_tag: Label = %AbTag
+@onready var _slow_tag: Label = %SlowTag
+
+
+func _ready() -> void:
+	_fill_play_list()
+	(%Restart as Button).pressed.connect(Lab.restart_scene)
+	(%Respawn as Button).pressed.connect(func() -> void:
+		var you := Players.local()
+		if you != null:
+			you.respawn())
+	(%ResetTab as Button).pressed.connect(func() -> void:
+		for entry: String in shown_entries():
+			Lab.reset_entry(entry))
+	(%ResetAll as Button).pressed.connect(Lab.reset_all)
+	_presets_head.pressed.connect(func() -> void:
+		Lab.set_folded(PRESETS_FOLD[0], PRESETS_FOLD[1], not Lab.is_folded(PRESETS_FOLD[0], PRESETS_FOLD[1])))
+	(%SavePreset as Button).pressed.connect(func() -> void: Lab.save_preset(_preset_name.text))
+	(%LoadPreset as Button).pressed.connect(func() -> void:
+		if _presets.selected >= 0:
+			Lab.load_preset(_presets.get_item_text(_presets.selected)))
+	_ab_button.pressed.connect(Lab.ab_swap)
+	_ab_stop.pressed.connect(Lab.ab_stop)
+	_search_box.text_changed.connect(_show_search)
+	search.pointed_at.connect(_explain)
+	tabs.tab_changed.connect(_press_tab_button)
+	tabs.tab_changed.connect(_fill_tab)
+	show_fold(PRESETS_FOLD[0], PRESETS_FOLD[1])
+	list_presets()
+	show_ab()
+	show_open(false)
+
+
+func _process(delta: float) -> void:
+	_show_stats(delta)
+	_slow_tag.visible = Fx.key_slowmo()
+	if _slow_tag.visible:
+		_slow_tag.text = "slow-mo %sx   ·   F3 to stop" % String.num(Fx.slowmo_key_speed, 2)
+
+
+# ---------------------------------------------------------------- what the Lab tells it
+
+func show_open(open: bool) -> void:
+	_window.visible = open
+	if not open:
+		return
+	make_tabs()
+	refresh("Lab", "play_mode")   # (a door or the menu may have changed the place since)
+	if _values_changed:
+		refresh_all()
+
+
+## A line in the panel that fades after a moment.
+func say(text: String) -> void:
+	_status.text = text
+	_status.visible = true
+	_status.modulate.a = 1.0
+	if _fade != null:   # (the last message's fade would hide this one early)
+		_fade.kill()
+	_fade = _status.create_tween()
+	_fade.tween_interval(2.5)
+	_fade.tween_property(_status, "modulate:a", 0.0, 0.5)
+	_fade.tween_callback(_status.hide)
+
+
+## Other things are here now (a new level, a fight): the tabs are made again, now if the Lab is open.
+func sections_changed() -> void:
+	out_of_date = true
+	make_tabs()
+
+
+## A setting has another value.
+func refresh(section: String, setting: String) -> void:
+	var its := Lab.find_section(section)
+	if its == null:   # (an enemy's tab whose last one is gone: the row goes when the tabs are made again)
+		return
+	if section == "Lab" and setting == "play_mode":
+		_modes.select(_modes.get_item_index(Lab.effective_play_mode()))
+	for title: String in _readouts:   # (an enemy's attack speed changes what every one of its moves says)
+		if title == section or (section.contains(": ") and title.get_slice(": ", 0) == section.get_slice(": ", 0)):
+			_refresh_readout(title)
+	var key := "%s/%s" % [section, setting]
+	for row: LabRow in [rows.get(key), search.rows.get(key)]:
+		if row != null:
+			row.refresh()
+	if its.is_switch(setting):
+		_show_what_applies(its)
+
+
+## Any of them may have another value (a preset, the other A/B side, the host's numbers).
+func refresh_all() -> void:
+	_values_changed = not Lab.is_open   # (F2 in the middle of a fight: nobody sees the rows, they wait till the Lab opens)
+	if _values_changed:
+		return
+	refresh("Lab", "play_mode")
+	var seen := {}
+	for row: LabRow in rows.values() + search.rows.values():
+		if Lab.find_section(row.section) != null:
+			row.refresh()
+			seen[row.section] = true
+	for title: String in _readouts:
+		_refresh_readout(title)
+	for title: String in seen:
+		_show_what_applies(Lab.find_section(title))
+
+
+func show_fold(section: String, group: String) -> void:
+	var folded := Lab.is_folded(section, group)
+	if [section, group] == PRESETS_FOLD:
+		_presets_box.visible = not folded
+		_presets_head.text = LabFold.title_text("PRESETS", folded)
+	elif folds.has("%s/%s" % [section, group]):
+		(folds["%s/%s" % [section, group]] as LabFold).show_folded(folded)
+
+
+func list_presets() -> void:
+	_presets.clear()
+	for preset in Lab.preset_names():
+		_presets.add_item(preset)
+
+
+func show_ab() -> void:
+	var side := Lab.ab_slot().to_upper()
+	_ab_button.text = "start A/B compare  (F2)" if side == "" else "on %s   ·   F2: go to %s" % [side, "A" if side == "B" else "B"]
+	_ab_stop.visible = side != ""
+	_ab_tag.visible = side != ""
+	_ab_tag.text = "on %s   ·   F2 swaps" % side
+	_ab_tag.add_theme_color_override("font_color", SIDE_A if side == "A" else SIDE_B)
+
+
+func _fill_play_list() -> void:
+	for choice: Array in LabSection.choices({"hint_string": Modes.lab_hint()}):
+		_modes.add_item(choice[0], choice[1])
+	_modes.item_selected.connect(func(i: int) -> void: Lab.set_value("Lab", "play_mode", _modes.get_item_id(i)))
+	var open_list := _modes.get_popup()
+	open_list.max_size = OPEN_LIST_SIZE
+	open_list.about_to_popup.connect(func() -> void:   # (the first opening scrolls before the list has its size: again once it has)
+		for i in 2:   # (a click comes in before that frame's layout: one is too few)
+			await get_tree().process_frame
+		if _modes.selected >= 0:
+			open_list.scroll_to_item(_modes.selected))
+
+
+# ---------------------------------------------------------------- the tabs
+
+## What the tab you see shows (Reset tab puts these back).
+func shown_entries() -> Array:
+	return tab_entries.get(tabs.get_tab_title(tabs.current_tab), []) if tabs.current_tab >= 0 else []
+
+
+## Makes the tabs anew if what's here changed, but only when someone will see them: the Lab is open, or `all` (tests: every
+## tab with its rows, open or not).
+func make_tabs(all := false) -> void:
+	if not (Lab.is_open or all):
+		return
+	if Lab.enemy_tabs.stale:   # (enemies came and went while it was closed)
+		Lab.bind_fight()
+	if out_of_date:
+		_make_empty_tabs()
+	if all:
+		for i in _tab_lists.size():
+			_fill_tab(i)
+
+
+# Every tab and its button, without their rows; the one you were on gets them now.
+func _make_empty_tabs() -> void:
+	out_of_date = false
+	var was_on := tabs.get_tab_title(tabs.current_tab) if tabs.current_tab >= 0 else ""   # (by name: the tabs may come in another order)
+	_tab_lists.clear()   # (first: taking a tab away moves to another, and that must not fill it with what's gone: an enemy that left)
+	for old in _tab_buttons.get_children() + tabs.get_children():
+		old.get_parent().remove_child(old)
+		old.queue_free()
+	rows.clear()
+	folds.clear()
+	_headings.clear()
+	_readouts.clear()
+	var order := _lay_out()
+	for i in order.size():
+		var scroll := ScrollContainer.new()
+		scroll.name = order[i]
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		var list := VBoxContainer.new()
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(list)
+		tabs.add_child(scroll)
+		_tab_lists.append([list, false])
+		var button := Button.new()
+		button.text = order[i]
+		button.toggle_mode = true
+		button.button_group = _tab_group
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func() -> void: tabs.current_tab = i)
+		_tab_buttons.add_child(button)
+	if order.has(was_on):
+		tabs.current_tab = order.find(was_on)
+	_press_tab_button(tabs.current_tab)
+	_fill_tab(tabs.current_tab)
+	if _search_box.text.strip_edges() != "":
+		_show_search(_search_box.text)   # (the results too, on what's here now)
+
+
+# Sorts everything that's here into its tab and category (LabLayout). Returns the tabs in order: the listed ones, then any a
+# level's own things name.
+func _lay_out() -> Array[String]:
+	tab_entries.clear()
+	_categories.clear()
+	var entries: Array[String] = []
+	for entry: String in LabLayout.places():   # (the layout's own order first)
+		if Lab.find_section(LabLayout.section_of(entry)) != null:
+			entries.append(entry)
+	for title: String in Lab.section_titles():
+		if not LabLayout.places().has(title):
+			entries.append(title)
+	var by_place := {}   # [tab, category] -> its entries
+	for entry in entries:
+		if Lab.find_section(LabLayout.section_of(entry)).settings_at(entry).is_empty():
+			continue
+		var place := Lab.place_of(entry)
+		if not by_place.has(place):
+			by_place[place] = []
+			(_categories.get_or_add(place[0], []) as Array).append([place[1], by_place[place]])
+		(by_place[place] as Array).append(entry)
+	if _categories.has("Enemies"):
+		_categories["Enemies"] = _enemies_first(_categories["Enemies"])
+	for tab: String in _categories:
+		tab_entries[tab] = []
+		for category: Array in _categories[tab]:
+			(tab_entries[tab] as Array).append_array(category[1])
+	var out: Array[String] = LabLayout.tab_names().filter(func(tab: String) -> bool: return _categories.has(tab))
+	for tab: String in _categories:
+		if not out.has(tab):
+			out.append(tab)
+	return out
+
+
+# The Enemies tab: what goes for all of them, then the ones that are here, then the rest. In each that is here its numbers and
+# moves come first, then how it dies.
+func _enemies_first(categories: Array) -> Array:
+	var is_here := func(entry: String) -> bool: return Lab.find_section(LabLayout.section_of(entry)).of_fight
+	var here: Array = categories.filter(func(category: Array) -> bool: return (category[1] as Array).any(is_here))
+	if here.is_empty():
+		return categories
+	for category: Array in here:
+		var its: Array = category[1]
+		category[1] = its.filter(is_here) + its.filter(func(entry: String) -> bool: return not is_here.call(entry))
+	var rest: Array = categories.filter(func(category: Array) -> bool: return not here.has(category))
+	return rest.slice(0, 1) + here + rest.slice(1)
+
+
+# Puts a tab's rows in, once.
+func _fill_tab(i: int) -> void:
+	if i < 0 or i >= _tab_lists.size() or bool(_tab_lists[i][1]):
+		return
+	_tab_lists[i][1] = true
+	var tab := tabs.get_tab_title(i)
+	for category: Array in _categories.get(tab, []):
+		_add_category(_tab_lists[i][0], tab, category[0], category[1])
+	for entry: String in tab_entries.get(tab, []):
+		_show_what_applies(Lab.find_section(LabLayout.section_of(entry)))
+
+
+# One category: a title that folds, and under it its groups, each folding too (its settings straight
+# under the title when there's only one group).
+func _add_category(list: VBoxContainer, tab: String, category: String, entries: Array) -> void:
+	var box := _add_fold(list, CATEGORY + tab, category, category.to_upper(), &"LabCategory").box
+	var blocks := {}   # its shown name -> [section, group (its fold's key), what it holds: a small title, or [section, info]]
+	for entry: String in entries:
+		var its := Lab.find_section(LabLayout.section_of(entry))
+		if not LabLayout.is_group(entry) and not Lab.is_nested(its.title):   # (a group shown apart from its section: just its settings)
+			_add_readout(box, its)
+		var shown := its.settings_at(entry)
+		var things: int = shown.map(func(setting: String) -> int: return its.owners(setting).size()).max()
+		if things > 1:
+			_add_label(box, &"", "(applies to all %d)" % things)
+		_sort_into_blocks(blocks, its, shown, category, entries.size() > 1)
+	for fold: String in blocks:
+		_add_block(box, blocks[fold], fold, blocks.size() > 1)
+
+
+# Under which title, and which small one in it, each of these settings goes.
+func _sort_into_blocks(blocks: Dictionary, its: LabSection, shown: Array[String], category: String, with_others: bool) -> void:
+	var nested := Lab.is_nested(its.title)
+	var group := ""
+	var last_small := ""
+	for info: Dictionary in its.props:
+		if LabSection.is_heading(info):
+			group = info["name"]
+			continue
+		if not shown.has(String(info["name"])):
+			continue
+		var full := LabLayout.group_name(its.title, group)
+		var fold := full.get_slice(" > ", 0)
+		var small := full.get_slice(" > ", 1) if full.contains(" > ") else ""
+		if nested:
+			small = full
+			fold = Lab.short_name(its.title) if its.title != category else "General"
+		elif fold == "":
+			fold = its.title if with_others and its.title != category else "General"
+		if not blocks.has(fold):
+			blocks[fold] = [its, group if group != "" and not nested else "General", []]
+		var holds: Array = blocks[fold][2]
+		if small != "" and small != last_small:
+			holds.append(small)
+		last_small = small
+		holds.append([its.title, info])
+
+
+func _add_block(box: VBoxContainer, block: Array, title: String, folds_away: bool) -> void:
+	var its: LabSection = block[0]
+	var whole: Array = []   # (the keys of every row in it)
+	if folds_away:
+		var fold := _add_fold(box, its.title, block[1], title, &"LabGroup")
+		_headings.append([its.title, fold, whole])
+		box = fold.box
+	if Lab.is_nested(its.title):   # (inside its own fold: an enemy has one for every move)
+		_add_readout(box, its)
+	var under: Array = []   # (the keys of the rows under the last small title)
+	for held: Variant in block[2]:
+		if held is String:
+			under = []
+			_headings.append([its.title, _add_label(box, &"LabHeading", held), under])
+			continue
+		var row := LabRow.new(held[0], held[1])
+		row.pointed_at.connect(_explain)
+		box.add_child(row)
+		row.refresh()
+		var key := "%s/%s" % [row.section, row.setting]
+		rows[key] = row
+		whole.append(key)
+		under.append(key)
+
+
+func _add_fold(into: Control, section: String, group: String, title: String, look: StringName) -> LabFold:
+	var fold := LabFold.new(title, look, 12)
+	fold.clicked.connect(func() -> void: Lab.set_folded(section, group, not Lab.is_folded(section, group)))
+	into.add_child(fold)
+	folds["%s/%s" % [section, group]] = fold
+	show_fold(section, group)
+	return fold
+
+
+func _add_label(into: Control, look: StringName, text: String) -> Label:
+	var line := Label.new()
+	line.theme_type_variation = look
+	line.text = text
+	into.add_child(line)
+	return line
+
+
+# The line some sections show over their settings (a gun: how fast it takes out a player).
+func _add_readout(into: VBoxContainer, its: LabSection) -> void:
+	var says := its.readout()
+	if not _readouts.has(its.title) and says != "":   # (nothing to say: a move with no blow)
+		_readouts[its.title] = _add_label(into, &"LabReadout", says)
+		(_readouts[its.title] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _refresh_readout(title: String) -> void:
+	if is_instance_valid(_readouts[title]) and Lab.find_section(title) != null:
+		(_readouts[title] as Label).text = Lab.find_section(title).readout()
+
+
+# A section's rows whose switches make them do something, not the others, nor a title with nothing left under it.
+func _show_what_applies(its: LabSection) -> void:
+	for setting: String in its.needs():
+		var key := "%s/%s" % [its.title, setting]
+		if rows.has(key):
+			(rows[key] as LabRow).visible = Lab.needs_met(its.title, setting)
+	for heading: Array in _headings:
+		if heading[0] == its.title:
+			(heading[1] as Control).visible = (heading[2] as Array).any(func(key: String) -> bool: return (rows[key] as LabRow).visible)
+
+
+func _press_tab_button(i: int) -> void:
+	if i >= 0 and i < _tab_buttons.get_child_count():
+		(_tab_buttons.get_child(i) as Button).button_pressed = true   # (the group lets go of the last one)
+
+
+func _explain(row: LabRow) -> void:
+	var does := Lab.knob_doc(row.section, row.setting)
+	_hint.text = "%s  ·  %s" % [LabNames.of(row.section, row.setting), does if does != "" else "(no description yet)"]
+	if not Lab.needs_met(row.section, row.setting):
+		_hint.text += "  ·  (does nothing now, and its place hides it: it needs %s)" % Lab.needs_text(row.section, row.setting)
+
+
+# ---------------------------------------------------------------- the search
+
+## As if you typed it in the search box.
+func search_for(query: String) -> void:
+	_search_box.text = query
+	_show_search(query)
+
+
+func _show_search(query: String) -> void:
+	search.show_results(query)
+	search.visible = query.strip_edges() != ""
+	tabs.visible = not search.visible
+	_tab_buttons.visible = not search.visible
+
+
+# ---------------------------------------------------------------- the numbers in the corner
+
+func _show_stats(delta: float) -> void:
+	_corner_stats.visible = _corner_wanted()
+	if not (_corner_stats.visible or Lab.is_open):
+		return
+	_stats_in -= delta   # (4 times a second is plenty to read: less text layout)
+	if _stats_in > 0.0:
+		return
+	_stats_in = 0.25
+	var text := "%d fps   %.1f ms   %d nodes   %d draws" % [
+		Engine.get_frames_per_second(),
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
+	var you := Players.local()
+	if you != null:
+		var doing := PackedStringArray()
+		for what: Array in [["sprinting", you.sprinting], ["sliding", you.sliding], ["crouching", you.crouching],
+				["wallrunning", you.wallrun.active()], ["dashing", you.is_dashing()], ["air", not you.is_on_floor()]]:
+			if what[1]:
+				doing.append(what[0])
+		text += "\nspeed %.1f   dash %.1f   time x%.2f\n%s" % [you.velocity.length(), you.dash.charges, Engine.time_scale, " ".join(doing)]
+	_corner_stats.text = text
+	_window_stats.text = text
+
+
+# It's for fights: hidden while any menu (the Lab, pause, settings, codex, the main menu) is up, so it never draws over one.
+func _corner_wanted() -> bool:
+	return Lab.show_stats and not (Lab.is_open or Pause.is_open or Codex.is_open or get_tree().get_first_node_in_group("main_menu") != null)

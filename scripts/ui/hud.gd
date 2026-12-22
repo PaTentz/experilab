@@ -1415,5 +1415,5 @@ var lab_tab := "HUD & screen"   ## the Lab tab that section sits in
 ## The colours that mean one thing everywhere on screen (HudLook; the menus' own and the text
 ## sizes stay in its file: those are read once).
 func lab_sections() -> Array:
-	return [["HUD colors", [UiStyle.LOOK], "Screen", false, ["gold", "ink", "cyan", "dim_text", "small", "mid", "big", "outline_px"]]]
+	return [["HUD colors", [UiStyle.LOOK], "HUD & screen", false, ["gold", "ink", "cyan", "dim_text", "small", "mid", "big", "outline_px"]]]
 

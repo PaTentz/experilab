@@ -229,8 +229,8 @@ func _kit_threat_checks(player) -> void:
 # (recover), and the wind-up has a sound you can fight by ear.
 func _kit_fighter_data_checks() -> void:
 	var bad := []
-	var cmds = root.get_node("Lab").get_node_or_null("ConsoleCommands")
-	var names: Array = load("res://scripts/lab/console_commands.gd").fighter_names()
+	var cmds = root.get_node("Lab").console.fights
+	var names: Array = cmds.fighter_names()
 	var sfx = root.get_node("Sfx")
 	for n: String in names:
 		var f = (load("res://scenes/enemies/%s.tscn" % n) as PackedScene).instantiate()
@@ -336,7 +336,7 @@ func _kit_picker_checks() -> void:
 # its brain walks in and picks a move that fits the distance, your hits land as HitInfo
 # (head hits crit), it dies and goes. Also the console brings one in, facing you.
 func _kit_fighter_checks(player) -> void:
-	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
+	var cmds = root.get_node("Lab").console.fights
 	var floor_box := _test_box(Vector3(300, -0.5, 300), Vector3(60, 1, 60))
 	var inv: bool = player.invulnerable
 	player.invulnerable = false
@@ -512,7 +512,7 @@ func _kit_reflex_habit_checks() -> void:
 # breaks it (it stops, takes more), and it gets back up. At half health the next phase:
 # faster, opening with its slam, answering your habits.
 func _kit_body_checks(player) -> void:
-	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
+	var cmds = root.get_node("Lab").console.fights
 	var CB = _combat()
 	var floor_box := _test_box(Vector3(300, -0.5, 300), Vector3(60, 1, 60))
 	var inv: bool = player.invulnerable
@@ -665,7 +665,7 @@ func _kit_body_checks(player) -> void:
 # fighter (melee x3, ends the break); its entrance when it first sees you, with its fight
 # music; its death animation before it goes, and the music back.
 func _kit_feel_checks(player) -> void:
-	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
+	var cmds = root.get_node("Lab").console.fights
 	var CB = _combat()
 	var sfx = root.get_node("Sfx")
 	var music = root.get_node("Music")
@@ -777,7 +777,7 @@ func _kit_until_idle(f, limit := 600) -> void:
 # piece breaks from your hits; a fighter's phase fires the arena's event (the ledge falls,
 # its orb spot goes out). Every arena has a start and a spawn spot per fighter.
 func _kit_arena_checks(player) -> void:
-	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
+	var cmds = root.get_node("Lab").console.fights
 	var CB = _combat()
 	var MP = load("res://scripts/enemies/moves/move_picker.gd")
 	var AS = load("res://scripts/enemies/arena/arena_spot.gd")
@@ -920,7 +920,7 @@ func _one_mark_checks(player) -> void:
 # The boss's mark on the ring (ThreatRing): whoever has the big health bar has it (a mini-boss outside an arena too), the same for
 # all; it goes by which side it's on, wider the closer it is, all round right over you, gone while you see it.
 func _boss_mark_checks(player) -> void:
-	root.get_node("Lab").get_node("ConsoleCommands")._clear_arenas()
+	root.get_node("Lab").console.fights._clear_arenas()
 	await _frames(2)
 	var ring = get_first_node_in_group("hud").ring
 	var back: Vector3 = player.global_basis.z
@@ -956,7 +956,7 @@ func _boss_mark_checks(player) -> void:
 # you, frozen, then a retry brings a fresh arena with you at its start (tries kept); beating
 # it is a win with its tries.
 func _kit_ui_checks(player) -> void:
-	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
+	var cmds = root.get_node("Lab").console.fights
 	var CB = _combat()
 	var ui = null
 	for n in get_nodes_in_group("fight_ui"):
@@ -1286,9 +1286,9 @@ func _kit_heal_checks(player) -> void:
 	var was_open: bool = lab.is_open
 	lab.is_open = true   # (its numbers are written with it open too)
 	player.velocity = Vector3(30, -40, 0)
-	lab._stats_t = 0.0
-	lab._update_stats()
-	_check("speed: the number in the corner is your real speed, up and down too", "speed 50.0" in lab._panel_stats.text, [lab._panel_stats.text])
+	lab.panel._stats_in = 0.0
+	lab.panel._show_stats(0.0)
+	_check("speed: the number in the corner is your real speed, up and down too", "speed 50.0" in lab.panel._window_stats.text, [lab.panel._window_stats.text])
 	lab.is_open = was_open
 	player.velocity = was_v
 	heal.hits_heal_from_speed = 0.0
@@ -1344,7 +1344,7 @@ func _kit_heal_checks(player) -> void:
 # move, the arena's event); an arena's practice phase starts every try there, retries too;
 # phase 1 turns it off.
 func _kit_phase_checks(player) -> void:
-	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
+	var cmds = root.get_node("Lab").console.fights
 	var FA = load("res://scripts/enemies/arena/fight_arena.gd")
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
@@ -1621,11 +1621,11 @@ func _kit_mode_checks() -> void:
 	# the arena its own tab; all fight changes. Its "brain on" switch is no knob (the 3-2-1).
 	var T: String = f.def.title
 	var m0 = f.def.moves[0]
-	var kit_secs: bool = lab._sections.has(T) and lab._sections.has(T + ": stats") and lab._sections.has(T + ": posture") \
-		and not lab._prop_info(T + ": movement", "accel").is_empty() and lab._sections.has("%s: move %s" % [T, m0.id]) \
-		and (m0.hits.is_empty() or not lab._prop_info("%s: move %s hit 1" % [T, m0.id], "damage").is_empty()) \
-		and lab._sections.has(T + ": part Head") and lab._sections.has("Arena") and lab.path_of(T + ": posture", "") == "Enemies  ›  %s  ›  Posture" % T \
-		and lab._fight_sections.has(T + ": posture") and lab._prop_info(T, "brain_on").is_empty() and not lab._prop_info(T, "corpse_time").is_empty()
+	var kit_secs: bool = lab.has_section(T) and lab.has_section(T + ": stats") and lab.has_section(T + ": posture") \
+		and not lab.setting_info(T + ": movement", "accel").is_empty() and lab.has_section("%s: move %s" % [T, m0.id]) \
+		and (m0.hits.is_empty() or not lab.setting_info("%s: move %s hit 1" % [T, m0.id], "damage").is_empty()) \
+		and lab.has_section(T + ": part Head") and lab.has_section("Arena") and lab.path_of(T + ": posture", "") == "Enemies  ›  %s  ›  Posture" % T \
+		and lab._fight_sections.has(T + ": posture") and lab.setting_info(T, "brain_on").is_empty() and not lab.setting_info(T, "corpse_time").is_empty()
 	# A body part keeps its own numbers: the head changed, the other parts not.
 	var head = f.parts.filter(func(p): return p.name == "Head")[0]
 	var others: Array = f.parts.filter(func(p): return p.name != "Head").map(func(p): return p.damage_mult)
@@ -1699,22 +1699,24 @@ func _kit_mode_checks() -> void:
 	# A best counts on your own tuning when it's MAIN's; a number off MAIN, or a setting back at the script's own where MAIN has
 	# one, doesn't (a MAIN in a throwaway folder, not yours).
 	var lab_m = root.get_node("Lab")
-	var keep := [lab_m.PRESET_DIR, lab_m._use_files, lab_m._base, lab_m._overrides]
+	var keep := [lab_m.preset_folder, lab_m._use_files, lab_m._base, lab_m._overrides]
 	DirAccess.make_dir_recursive_absolute("user://test_presets")
-	SafeFile.write_text("user://test_presets/MAIN.json", JSON.stringify({"Player": {"run_speed": 15.0}}))
-	lab_m.PRESET_DIR = "user://test_presets"
+	SafeFile.write_text("user://test_presets/MAIN.json", JSON.stringify({"Player": {"run_speed": 15.0}, "Lab": {"enemy_attackers": 5}}))
+	lab_m.preset_folder = "user://test_presets"
 	lab_m._use_files = true
 	lab_m._base = {}
 	var on_main := {}
 	for row: Array in [["as MAIN", {"Player": {"run_speed": 15.0}}], ["faster", {"Player": {"run_speed": 18.0}}], ["script's own", {}]]:
 		lab_m._overrides = row[1]
+		lab_m.set_value("Lab", "enemy_attackers", 5)   # (a whole number, MAIN's own: the file has it as 5.0)
 		on_main[row[0]] = lab_m.tweaked()
 	lab_m._overrides = {}
+	lab_m.set_value("Lab", "enemy_attackers", null)
 	lab_m._base = {"Player": {"run_speed": 15.0}}   # (an exported game: MAIN is the defaults, any change counts)
 	on_main["exe, as it starts"] = lab_m.tweaked()
 	lab_m._overrides = {"Player": {"run_speed": 18.0}}
 	on_main["exe, changed"] = lab_m.tweaked()
-	lab_m.PRESET_DIR = keep[0]
+	lab_m.preset_folder = keep[0]
 	lab_m._use_files = keep[1]
 	lab_m._base = keep[2]
 	lab_m._overrides = keep[3]
@@ -1784,10 +1786,10 @@ func _kit_fixes_1212(player) -> void:
 		and absf((cap2[1] - cap2[0]).length() - (cap1[1] - cap1[0]).length() * 2.0) < 0.05
 	# Its Lab tabs (it isn't in a fight).
 	var ftitle: String = f.def.title
-	var tabs_ok: bool = lab._sections.has(ftitle)
+	var tabs_ok: bool = lab.has_section(ftitle)
 	f.queue_free()
 	await _frames(3)
-	tabs_ok = tabs_ok and not lab._sections.has(ftitle)   # (gone with it)
+	tabs_ok = tabs_ok and not lab.has_section(ftitle)   # (gone with it)
 	# Every kit enemy's damage, at once.
 	lab.set_value("Lab", "enemy_damage", 2.0)
 	var dmg_on: bool = is_equal_approx(load("res://scripts/enemies/fighter/fighter.gd").damage_scale, 2.0) and lab.tweaked().has("Lab")
@@ -1845,10 +1847,10 @@ func _kit_fixes_1212b(player) -> void:
 	await _frames(3)
 	var t: String = f1.def.title
 	var own := 0
-	for s: String in lab._sections:
+	for s: String in lab.section_titles():
 		if s.begins_with(t + " (") and not s.contains(":"):
 			own += 1
-	var tabs_ok: bool = own == 2 and not lab._sections.has(t)
+	var tabs_ok: bool = own == 2 and not lab.has_section(t)
 	# The empty slot is skipped: at 80% it's in phase 3 (the remover), the move gone everywhere.
 	var gone_id: StringName = f1.def.moves[0].id
 	f2.health.health = f2.health.max_health * 0.8

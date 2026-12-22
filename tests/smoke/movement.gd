@@ -111,15 +111,18 @@ func _jump_feel_checks(player) -> void:
 	player.jump_rise_time = keep_jump[1]
 	var old: Dictionary = TuningMigrations.carry_over({"Player": {"jump_velocity": 16.0, "gravity": 24.0, "run_speed": 15.0}})
 	var only_speed: Dictionary = TuningMigrations.carry_over({"Player": {"jump_velocity": 12.0}})
-	var ruled: Dictionary = R.numbers({"Player": {"jump_velocity": 16.0, "gravity": 24.0}})
+	var ruled: Dictionary = R.numbers(TuningMigrations.carry_over({"Player": {"jump_velocity": 16.0, "gravity": 24.0}}))
+	var starts: Dictionary = TuningFiles.starting_tuning()   # (what the game starts with: the saved tuning, else MAIN)
+	var ruler_now: Dictionary = R.saved_numbers()
 	_check("Jump Height 3 m, Time To Top 0.5 s: the jump peaks 3 m up about 0.5 s after you press; the default is the old 8.8 m/s jump at gravity 24",
 		absf(top[0] - y_start - 3.0) < 0.03 and absf(top[1] / 60.0 - 0.5) < 0.05 and absf(player.jump_velocity - 8.8) < 0.01 and absf(player.gravity - 24.0) < 0.01,
 		[snappedf(top[0] - y_start, 0.01), top[1], player.jump_velocity, player.gravity])
-	_check("Jump Height and Time To Top: a saved Jump Strength 16 and Gravity 24 become 5.47 m (what it really reached) and 0.67 s (the same jump; nothing else touched); a saved Jump Strength alone keeps the default gravity; the ruler reads old files the same",
+	_check("Jump Height and Time To Top: a saved Jump Strength 16 and Gravity 24 become 5.47 m (what it really reached) and 0.67 s (the same jump; nothing else touched); a saved Jump Strength alone keeps the default gravity; the ruler reads old files the same, and shows the jump the game starts with",
 		absf(old["Player"]["jump_height"] - (16.0 * 16.0 / 48.0 + 8.0 / 60.0)) < 0.001 and absf(old["Player"]["jump_rise_time"] - 16.0 / 24.0) < 0.001
 		and not old["Player"].has("jump_velocity") and not old["Player"].has("gravity") and old["Player"]["run_speed"] == 15.0
 		and absf(only_speed["Player"]["jump_height"] - 3.1) < 0.001 and absf(only_speed["Player"]["jump_rise_time"] - 0.5) < 0.001
-		and absf(ruled["jump_velocity"] - 16.0) < 0.001 and absf(ruled["gravity"] - 24.0) < 0.001, [old, only_speed, ruled])
+		and absf(ruled["jump_velocity"] - 16.0) < 0.001 and absf(ruled["gravity"] - 24.0) < 0.001
+		and starts["Player"].has("jump_height") and ruler_now["jump_height"] == starts["Player"]["jump_height"] and ruler_now["run_speed"] == starts["Player"]["run_speed"], [old, only_speed, ruled, ruler_now])
 	player.max_fall_speed = 0.0
 	# Air control: faster than Air Move Speed your keys turn your flight (any key) and keep its
 	# speed, even while you turn the mouse; keys behind you brake at Air Braking only; slower, they
@@ -205,10 +208,10 @@ func _ability_checks(player) -> void:
 	# counts as a fight change (items too, by their own lab_tab: the heal flask); none named in the Lab.
 	var wbad: Array = []
 	for d in Weapons.LIST:
-		if lab._section_tab.get(d.lab_section, "") != d.lab_tab or not lab._sections.has(d.lab_section):
+		if not lab.has_section(d.lab_section) or lab.find_section(d.lab_section).tab != d.lab_tab:
 			wbad.append([d.id, "tab"])
 		var wknob := "aim_assist" if d.kind == 0 else "combo_window"
-		if lab._prop_info(d.lab_section, wknob).is_empty():
+		if lab.setting_info(d.lab_section, wknob).is_empty():
 			wbad.append([d.id, "knob", wknob])
 			continue
 		var was = lab.current_value(d.lab_section, wknob)
@@ -216,8 +219,8 @@ func _ability_checks(player) -> void:
 		if not lab.tweaked().has(d.lab_section):
 			wbad.append([d.id, "not a fight change"])
 		lab.set_value(d.lab_section, wknob, null)
-	var wnames: bool = Weapons.LIST.all(func(d) -> bool: return d.lab_section == "" or not lab._sections.has(d.lab_section) or (lab._sections[d.lab_section]["objects"] as Array).size() == 1)   # (its own section: no other thing shares the name)
-	var ex_tab: bool = lab._sections.has("Heal flask") and not lab._sections.has("Explosives")   # (the explosive is gone: the fire bow replaced it)
+	var wnames: bool = Weapons.LIST.all(func(d) -> bool: return d.lab_section == "" or not lab.has_section(d.lab_section) or (lab.find_section(d.lab_section).objects as Array).size() == 1)   # (its own section: no other thing shares the name)
+	var ex_tab: bool = lab.has_section("Heal flask") and not lab.has_section("Explosives")   # (the explosive is gone: the fire bow replaced it)
 	var wold: Dictionary = TuningMigrations.carry_over({"Controller": {"assist_shotgun": 0.5, "assist_rifle": 0.8, "assist_cone": 7.0}})
 	var wmoved: bool = wold.get("Shotgun", {}) == {"aim_assist": 0.5} and wold.get("Assault rifle", {}) == {"aim_assist": 0.8} \
 		and wold.get("Controller", {}) == {"assist_cone": 7.0}

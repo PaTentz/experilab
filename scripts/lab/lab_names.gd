@@ -2,8 +2,7 @@ class_name LabNames
 ## The names the Lab shows. A setting goes by its variable's name ("Dash Recharge"), with the code's
 ## shorthand spelled out (WORDS). Only the ones that are still unclear get a name here. A name says
 ## what it belongs to and what it is, in the words other games use ("Explosion Ring Opacity"): no
-## sentences, no riddles, nothing that only makes sense with its title (the user, 2026-12-16, after
-## every setting had been renamed to things like "Seconds for one back").
+## sentences, no riddles ("Seconds for one back"), nothing that only makes sense with its title.
 ##
 ## NAMES: "which settings" -> { variable: name }. Looked up in this order (see `_homes`): the section
 ## itself ("Sword"), its kind ("gun", "shots", "melee", "move", "stats"...), then "" (everywhere).
@@ -17,6 +16,7 @@ const WORDS := {
 	"Grapple": "Hook", "Mantle": "Climb", "Sens": "Sensitivity",
 }
 
+## The swung weapons' sections: they share the names under "melee".
 const MELEE: Array[String] = ["Hammer", "Plasma whip", "Chainsaw"]
 
 const NAMES := {
@@ -1400,7 +1400,6 @@ static func of(section: String, prop: String) -> String:
 	if out.size() > 1 and out[-1] == "S" and out[-2] == "Per":
 		out[-1] = "Second"
 	return " ".join(out)
-
 
 
 ## Its description when it has one here ("" = its own, from its script).

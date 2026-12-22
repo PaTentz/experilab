@@ -399,7 +399,7 @@ func _on_run_state(s: int) -> void:
 		flush_burst()   # (shots from before it belong to nothing of this run)
 		_run_stats = {}
 		_in_run = true
-		log_event("run_start", {"tweaks": Lab._overrides, "boss": _run.boss_label()}.merged({"retry": true} if s == 2 else {}))
+		log_event("run_start", {"tweaks": Lab.tuning(), "boss": _run.boss_label()}.merged({"retry": true} if s == 2 else {}))
 	match s:
 		2:
 			log_event("fight")

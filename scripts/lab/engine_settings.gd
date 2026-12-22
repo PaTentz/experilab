@@ -1,6 +1,7 @@
+class_name EngineSettings
 extends RefCounted
-## Engine / rendering knobs exposed in the Dev Lab "Engine" tab.
-## Each setter applies straight to the running engine.
+## The Lab's settings of the engine itself: frame rate, window, sharpness, contact shadows (its section "Engine"; where they sit:
+## LabLayout). Each one goes straight to the running engine.
 
 const CONTACT := "rendering/lights_and_shadows/contact_shadow/"
 
@@ -22,8 +23,7 @@ const CONTACT := "rendering/lights_and_shadows/contact_shadow/"
 @export var fullscreen := false:   ## fill the whole screen (the Settings fullscreen box changes this)
 	set(v):
 		fullscreen = v
-		if Settings.is_node_ready():   # the Lab applies saved tuning before Settings has started
-			Settings.apply_window()
+		Settings.apply_window()
 
 @export_group("Rendering")
 @export_range(0.25, 2.0) var render_scale := 1.0:     ## renders the 3D view at a lower resolution for speed (1 = full, 0.5 = half)

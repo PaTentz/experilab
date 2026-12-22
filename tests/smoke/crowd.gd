@@ -57,16 +57,16 @@ func _crowd_checks(player) -> void:
 	var on_left := func(f) -> void: if f.def == def: left[0] += 1
 	FS.events.joined.connect(on_join)
 	FS.events.left.connect(on_left)
-	var rebuilds0: int = lab.kit.rebuilds
+	var rebuilds0: int = lab.enemy_tabs.rebuilds
 	var fs: Array = await _crowd(5, home + Vector3(0, 0, -30), 4.0, def)
 	await _frames(2)
 	var listed: int = FS.all().filter(func(f) -> bool: return fs.has(f)).size()
 	var found: int = FS.near(home + Vector3(0, 0, -30), 5.0).size()
-	var rebuilds: int = lab.kit.rebuilds - rebuilds0   # (a new kind only adds its own tabs: the others' are never built again in a fight)
+	var rebuilds: int = lab.enemy_tabs.rebuilds - rebuilds0   # (a new kind only adds its own tabs: the others' are never built again in a fight)
 	lab.set_value("Crowd Dummy", "corpse_time", 2.5)   # (the Lab's number for its kind reaches a newcomer too)
 	var extra: Array = await _crowd(1, home + Vector3(0, 0, -36), 0.0, def)
 	await _frames(2)
-	var rebuilds_after: int = lab.kit.rebuilds - rebuilds0
+	var rebuilds_after: int = lab.enemy_tabs.rebuilds - rebuilds0
 	var lab_on_new: float = extra[0].corpse_time
 	lab.set_value("Crowd Dummy", "corpse_time", null)
 	var back_own: float = extra[0].corpse_time
@@ -155,20 +155,20 @@ func _crowd_checks(player) -> void:
 
 	# The last of its kind gone, then another one: nothing is built anew while the Lab is closed (it stopped the game for 30 to 45 ms),
 	# and the newcomer has the Lab's numbers. Opened, the Lab shows what's there now.
-	var built0: int = lab.kit.rebuilds
+	var built0: int = lab.enemy_tabs.rebuilds
 	lab.set_value("Crowd Dummy", "corpse_time", null)
-	var none_left: bool = not lab._sections.has("Crowd Dummy")
+	var none_left: bool = not lab.has_section("Crowd Dummy")
 	lab._overrides["Crowd Dummy"] = {"corpse_time": 2.5}
 	var back: Array = await _crowd(1, home + Vector3(0, 0, -30), 0.0, def)
 	await _frames(2)
 	var back_time: float = back[0].corpse_time
 	lab.set_value("Crowd Dummy", "corpse_time", null)
 	var back_now: float = back[0].corpse_time
-	var none_built: bool = lab.kit.rebuilds == built0
-	lab._set_open(true)
-	var once: int = lab.kit.rebuilds - built0
-	var shown: bool = lab._sections.has("Crowd Dummy") and lab._sections["Crowd Dummy"]["objects"] == back and lab._section_order.count("Crowd Dummy: stats") == 1
-	lab._set_open(false)
+	var none_built: bool = lab.enemy_tabs.rebuilds == built0
+	lab.open()
+	var once: int = lab.enemy_tabs.rebuilds - built0
+	var shown: bool = lab.has_section("Crowd Dummy") and lab.find_section("Crowd Dummy").objects == back and lab.has_section("Crowd Dummy: stats")
+	lab.close()
 	await _crowd_free(back)
 	_check("crowd: the last of a kind goes and another comes: the Lab's tabs aren't built anew until it's opened, and the newcomer has its numbers",
 		none_left and is_equal_approx(back_time, 2.5) and is_equal_approx(back_now, 1.0) and none_built and once == 1 and shown,

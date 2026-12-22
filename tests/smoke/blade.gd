@@ -1313,7 +1313,7 @@ func _blade_lab_checks(player) -> void:
 		right = right and absf(quick[0] - one[0] / 1.5) < 0.05 and absf(quick[1] - one[1] / 1.5) < 0.05 and absf(quick[2] - one[2] / 1.5) < 0.02
 	_check("blade in the Lab: Wind-Up Time makes only its wind-up longer or shorter (the blow lasts as long, and it knows when it falls); Attack Speed makes all of it faster", right, took)
 	# Every shot it fires is reached, each on its own, under a name of its own.
-	var mine: Array = lab.kit.names.filter(func(s: String) -> bool: return s.begins_with(T + ": "))
+	var mine: Array = lab.section_titles().filter(func(s: String) -> bool: return s.begins_with(T + ": ") and lab.find_section(s).of_fight)
 	var shots := {}
 	for m in f.def.moves:
 		for v in m.volleys:
@@ -1321,13 +1321,13 @@ func _blade_lab_checks(player) -> void:
 	shots[f.def.guard_sends.shot] = true
 	var homes := {}
 	for s: String in mine:
-		var o = lab._sections[s]["objects"][0]
+		var o = lab.find_section(s).objects[0]
 		if shots.has(o):
 			homes[o] = s
 	var called := {}
 	for s: String in mine:
-		called[load("res://scripts/lab/lab_layout.gd").short_name(s)] = true
-	var shots_ok: bool = shots.size() == 9 and homes.size() == 9 and called.size() == mine.size() and lab._sections.size() > 0
+		called[lab.short_name(s)] = true
+	var shots_ok: bool = shots.size() == 9 and homes.size() == 9 and called.size() == mine.size()
 	if homes.size() == 9:
 		var first = homes.keys()[0]
 		var others: Array = homes.keys().slice(1).map(func(o): return o.damage)
@@ -1336,7 +1336,7 @@ func _blade_lab_checks(player) -> void:
 		lab.set_value(homes[first], "damage", null)
 	_check("blade in the Lab: each of its flying cuts has its own settings (the one it sends back too), and no two things of it share a name", shots_ok, [shots.size(), homes.values(), called.size(), mine.size()])
 	# What does nothing on a move isn't there; what does is.
-	var has := func(id: String, prop: String) -> bool: return not lab._prop_info("%s: move %s" % [T, id], prop).is_empty()
+	var has := func(id: String, prop: String) -> bool: return not lab.setting_info("%s: move %s" % [T, id], prop).is_empty()
 	var left_out: bool = not has.call("side", "leap_far") and has.call("rush", "leap_far") and has.call("side", "step_stops_at") and not has.call("rush", "step_stops_at") \
 		and has.call("side", "weight") and not has.call("after_dash", "weight") and not has.call("guard", "windup") and has.call("landing", "times_to_landing") and not has.call("side", "times_to_landing")
 	var vol := T + ": move side volley 1"

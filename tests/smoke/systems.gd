@@ -190,7 +190,7 @@ func _run_checks(_main, _player) -> void:
 	run2 = run_faded
 
 	# Play mode (Lab PLAY menu): arena = no fight, practice stuff stays; back to the fight.
-	lab._set_open(true)   # picked from the Lab's PLAY menu: the Lab closes, the game runs (once stayed paused = frozen)
+	lab.open()   # picked from the Lab's PLAY menu: the Lab closes, the game runs (once stayed paused = frozen)
 	await _switch_mode(1, 5)
 	var run3 = get_first_node_in_group("run")
 	_check("arena mode: no fight, targets stay", run3 != run2 and run3.mode == 1 and run3.state == 0
@@ -381,10 +381,10 @@ func _music_checks() -> void:
 
 func _sound_lab_checks() -> void:
 	var lab = root.get_node("Lab")
-	lab._ensure_tabs(true)   # (every tab built, as opening each one would: this section doesn't lean on another having done it)
+	lab.panel.make_tabs(true)   # (every tab built, as opening each one would: this section doesn't lean on another having done it)
 	var sfx = root.get_node("Sfx")
 	var names := []
-	for info in lab._sections["Sound"]["props"]:
+	for info in lab.find_section("Sound").props:
 		names.append(String(info["name"]))
 	_check("sound tab: per-sound rows", names.has("shot_vol") and names.has("crack_pitch"), names.size())
 	_check("sound tab: no engine group header", not names.has("Editor Description"))
@@ -409,7 +409,7 @@ func _sound_lab_checks() -> void:
 		pistol_def.shot_sounds == PackedStringArray(["hand_cannon"]) and secs.call("hand_cannon") > 0.5 and secs.call("rifle") > 0.25,
 		[pistol_def.shot_sounds, secs.call("hand_cannon"), secs.call("rifle")])
 	# The dot crosshair: its size is a setting, and its spread ring shows once the spread is wider than the dot.
-	var hud_d: Object = lab._sections["HUD"]["objects"][0]
+	var hud_d: Object = lab.find_section("HUD").objects[0]
 	lab.set_value("HUD", "crosshair_dot_size", 1.4)
 	var dot_ok: bool = is_equal_approx(hud_d.crosshair_dot_size, 1.4) and hud_d.dot_ring_shows(4.0) and not hud_d.dot_ring_shows(3.5) \
 		and lab.knob_doc("HUD", "crosshair_dot_size") != "" and lab.path_of("HUD", "Crosshair look").begins_with("HUD & screen  ›  Crosshair")
@@ -426,7 +426,7 @@ func _sound_lab_checks() -> void:
 	# The small cross: every gun can pick it, its spread ring waits till the spread is past its ends.
 	var picks := []
 	for sec: String in ["Pistol", "Assault rifle", "Shotgun", "Sniper"]:
-		var pairs: Array = lab._enum_pairs(lab._prop_info(sec, "crosshair"))
+		var pairs: Array = LabSection.choices(lab.setting_info(sec, "crosshair"))
 		picks.append(pairs.any(func(p: Array) -> bool: return p[0] == "small cross" and p[1] == 4))
 	var tiny: Array = [hud_d.dot_ring_shows(5.6, 4), hud_d.dot_ring_shows(5.8, 4)]
 	lab.set_value("HUD", "small_cross_size", 6.0)
@@ -439,51 +439,52 @@ func _sound_lab_checks() -> void:
 	_check("sound tab: muting one sound", is_equal_approx(float(sfx._sound_vol.get("shot", 1.0)), 0.0))
 	lab.set_value("Sound", "shot_vol", null)
 	_check("sound tab: reset restores 1.0", is_equal_approx(float(sfx.get("shot_vol")), 1.0))
-	_check("lab: tab buttons match tabs", lab._tab_buttons.get_child_count() == lab._tabs.get_tab_count())
+	_check("lab: tab buttons match tabs", lab.panel._tab_buttons.get_child_count() == lab.panel.tabs.get_tab_count())
 	var groups := func(section: String) -> Array:
-		return lab._sections[section]["props"].filter(func(i: Dictionary) -> bool: return i["usage"] & PROPERTY_USAGE_GROUP).map(func(i: Dictionary) -> String: return i["name"])
+		return lab.find_section(section).props.filter(func(i: Dictionary) -> bool: return i["usage"] & PROPERTY_USAGE_GROUP).map(func(i: Dictionary) -> String: return i["name"])
 	_check("lab regroup: small tabs shared, hook groups first; the sound groups by kind (no per-boss groups: the old bosses are in legacy/)",
-		lab._tab_sections.get("HUD & screen", []).has("Run") and lab._tab_sections["Testing"].has("Lab")
-		and not lab._tab_sections.has("Run") and not lab._sections.has("Boss")
+		lab.panel.tab_entries.get("HUD & screen", []).has("Run") and lab.panel.tab_entries["Testing"].has("Lab")
+		and not lab.panel.tab_entries.has("Run") and not lab.has_section("Boss")
 		and groups.call("Grapple").slice(0, 4) == ["Hook", "Aim help", "Reel", "Swing"] and groups.call("Sound").has("Enemy and boss sounds")
 		and groups.call("Sound").filter(func(g: String) -> bool: return g.ends_with(" sounds")).size() == 4
-		and names.has("wall_vol"), [lab._tab_sections.keys(), groups.call("Sound"), groups.call("Grapple").slice(0, 4)])
+		and names.has("wall_vol"), [lab.panel.tab_entries.keys(), groups.call("Sound"), groups.call("Grapple").slice(0, 4)])
 	await _lab_tabs_checks(lab)
 
 	# Search: rows from any tab in one list; they edit and show changes like the tab rows.
-	lab.search("air jump")
-	var shown: bool = lab._search_view.visible and not lab._tabs.visible and lab._search_rows.has("Air jump/saved_air_jump")
+	var finds = lab.panel.search
+	lab.panel.search_for("air jump")
+	var shown: bool = finds.visible and not lab.panel.tabs.visible and finds.rows.has("Air jump/saved_air_jump")
 	lab.set_value("Air jump", "saved_air_jump", false)
-	var lbl: Label = lab._search_rows["Air jump/saved_air_jump"]["label"] if shown else null
+	var lbl: Label = finds.rows["Air jump/saved_air_jump"].label if shown else null
 	var marked: bool = lbl != null and lbl.get_theme_color("font_color").g < 0.8   # orange = changed
 	lab.set_value("Air jump", "saved_air_jump", null)
 	# A word that finds hundreds: every place is there, none cut off, how enemies die first; one opens on its settings.
-	lab.search("spark")
-	var all: Array = lab.search_matches("spark")
-	var spots: Array = lab._search_list.get_children().filter(func(c: Node) -> bool: return c is Button)
-	var listed: int = spots.reduce(func(sum: int, b: Button) -> int: return sum + int(b.text.get_slice("(", b.text.get_slice_count("(") - 1)), 0)
-	var first: String = spots[0].text
-	spots[0].pressed.emit()
-	var opened: bool = lab._search_rows.keys().size() > 10 and lab._search_rows.keys().all(func(k: String) -> bool: return k.contains(": kill bits/"))
-	var by_word: Array = lab.search_matches("enemies die spark")
+	lab.panel.search_for("spark")
+	var all: Array = lab.panel.search.matches("spark")
+	var spots: Array = finds._list.get_children().filter(func(c: Node) -> bool: return c is LabFold)
+	var count := func(fold: LabFold) -> int: return int(fold._title.text.get_slice("(", fold._title.text.get_slice_count("(") - 1))
+	var listed: int = spots.reduce(func(sum: int, fold: LabFold) -> int: return sum + count.call(fold), 0)
+	var first: String = spots[0]._title.text
+	spots[0]._title.pressed.emit()
+	var opened: bool = finds.rows.keys().size() > 10 and finds.rows.keys().all(func(k: String) -> bool: return k.contains(": kill bits/"))
+	var by_word: Array = lab.panel.search.matches("enemies die spark")
 	_check("lab search: 'spark' lists every place it's in, none cut off, how enemies die first, and 'enemies die spark' finds only those",
-		all.size() > lab.SEARCH_MAX and listed == all.size() and first.contains("ENEMIES") and first.contains("KILL SPARKS") and opened
+		all.size() > lab.panel.search.MOST_ROWS and listed == all.size() and first.contains("ENEMIES") and first.contains("KILL SPARKS") and opened
 		and by_word.size() > 20 and by_word.all(func(f: Array) -> bool: return String(f[0]).containsn("kill")), [all.size(), listed, first, opened, by_word.size()])
 	var cut := []   # (the same for any word that finds a lot, not only sparks)
 	for w: String in ["explosion", "speed", "color", "damage", "time", "hasp", "gun", "sound"]:
-		lab.search(w)
-		var shown_n: int = lab._search_list.get_children().reduce(func(sum: int, c: Node) -> int:
-			return sum + (int((c as Button).text.get_slice("(", (c as Button).text.get_slice_count("(") - 1)) if c is Button else 0), 0)
-		if lab.search_matches(w).size() <= lab.SEARCH_MAX or shown_n != lab.search_matches(w).size():
-			cut.append([w, lab.search_matches(w).size(), shown_n])
+		lab.panel.search_for(w)
+		var shown_n: int = finds._list.get_children().reduce(func(sum: int, c: Node) -> int: return sum + (count.call(c) if c is LabFold else 0), 0)
+		if lab.panel.search.matches(w).size() <= lab.panel.search.MOST_ROWS or shown_n != lab.panel.search.matches(w).size():
+			cut.append([w, lab.panel.search.matches(w).size(), shown_n])
 	_check("lab search: no word's results are cut off (explosion, speed, color, damage...)", cut.is_empty(), cut)
-	var none: bool = lab.search_matches("zzzq").is_empty() and lab.search_matches("hook range").size() >= 1
-	lab.search("")
-	_check("lab search: finds across tabs, marks changes, empty = tabs back", shown and marked and none and lab._tabs.visible and not lab._search_view.visible,
+	var none: bool = lab.panel.search.matches("zzzq").is_empty() and lab.panel.search.matches("hook range").size() >= 1
+	lab.panel.search_for("")
+	_check("lab search: finds across tabs, marks changes, empty = tabs back", shown and marked and none and lab.panel.tabs.visible and not finds.visible,
 		[shown, marked, none])
 
 	# A/B: A keeps the tuning you had, B is a copy you change; F2 flips; the Lab's own settings stay out.
-	var hud: Object = lab._sections["HUD"]["objects"][0]
+	var hud: Object = lab.find_section("HUD").objects[0]
 	var mode_before: int = lab.effective_play_mode()
 	var f2 := InputEventKey.new()
 	f2.keycode = KEY_F2
@@ -491,7 +492,7 @@ func _sound_lab_checks() -> void:
 	lab._input(f2)   # in-game F2 with no A/B running: nothing happens
 	var no_surprise: bool = lab.ab_slot() == ""
 	lab.ab_swap()
-	var on_b: bool = lab.ab_slot() == "b" and lab._ab_tag.visible
+	var on_b: bool = lab.ab_slot() == "b" and lab.panel._ab_tag.visible
 	lab.set_value("HUD", "dash_box_width", 11.0)
 	lab.ab_swap()
 	var w_a := float(hud.get("dash_box_width"))
@@ -501,7 +502,7 @@ func _sound_lab_checks() -> void:
 	var kept := float(hud.get("dash_box_width"))
 	lab.set_value("HUD", "dash_box_width", null)
 	_check("lab A/B: F2 flips between A and B, stop keeps the one you're on, stray F2 starts nothing", no_surprise and on_b and w_a == 18.0 and w_b == 11.0 and kept == 11.0
-		and lab.ab_slot() == "" and not lab._ab_tag.visible and lab.effective_play_mode() == mode_before, [on_b, w_a, w_b, kept])
+		and lab.ab_slot() == "" and not lab.panel._ab_tag.visible and lab.effective_play_mode() == mode_before, [on_b, w_a, w_b, kept])
 	# Pause menu settings scale the tuning (never replace it); Esc on the settings page goes back.
 	var st = root.get_node("Settings")
 	var pl = get_first_node_in_group("player")
@@ -524,11 +525,11 @@ func _sound_lab_checks() -> void:
 	st.reset()
 	_lab_tabs_of(lab, ["Engine", "Player", "Camera", "Sound"])   # the twins show once their tabs are built
 	var back_to_default: bool = is_equal_approx(pl.mouse_sensitivity, d_mouse) and is_equal_approx(pl.ads_sensitivity, d_ads) and is_equal_approx(pl.camera.base_fov, d_fov) and not pl.invert_y \
-		and not st.wants_fullscreen() and lab._rows.has("Engine/fullscreen")
+		and not st.wants_fullscreen() and lab.panel.rows.has("Engine/fullscreen")
 	# Every Settings item has its Lab twin (the tuning it scales or flips).
 	for k in ["mouse_sensitivity", "ads_sensitivity", "invert_y"]:
-		back_to_default = back_to_default and lab._rows.has("Player/" + k)
-	back_to_default = back_to_default and lab._rows.has("Camera/base_fov") and lab._rows.has("Sound/enabled") and lab._rows.has("Sound/volume")
+		back_to_default = back_to_default and lab.panel.rows.has("Player/" + k)
+	back_to_default = back_to_default and lab.panel.rows.has("Camera/base_fov") and lab.panel.rows.has("Sound/enabled") and lab.panel.rows.has("Sound/volume")
 	var pause = root.get_node("Pause")
 	pause.set_open(true)
 	pause.show_settings(true)
@@ -559,7 +560,7 @@ func _sound_lab_checks() -> void:
 			continue
 		for t: String in d.targets:
 			var p := t.split("/")
-			if lab._prop_info(p[0], p[1]).is_empty():
+			if lab.setting_info(p[0], p[1]).is_empty():
 				sbad.append([d.id, "no Lab twin", t])
 		var start = d.start_value()
 		var tv: Variant
@@ -573,11 +574,11 @@ func _sound_lab_checks() -> void:
 		st.set_value(d.id, tv)
 		for t: String in d.targets:
 			var p := t.split("/")
-			if lab._prop_info(p[0], p[1]).is_empty():
+			if lab.setting_info(p[0], p[1]).is_empty():
 				continue
 			var labv = lab.lab_value(p[0], p[1])
 			var want = d.combine(labv, tv, true)
-			var got = lab._sections[p[0]]["objects"][0].get(p[1])
+			var got = lab.find_section(p[0]).objects[0].get(p[1])
 			var same: bool = is_equal_approx(float(got), float(want)) if typeof(want) == TYPE_FLOAT else got == want
 			if not same or not (lab.current_value(p[0], p[1]) == labv):
 				sbad.append([d.id, t, "got", got, "want", want])
@@ -595,10 +596,10 @@ func _sound_lab_checks() -> void:
 			st._push(d)
 		for t: String in d.targets:
 			var p := t.split("/")
-			if lab._prop_info(p[0], p[1]).is_empty():
+			if lab.setting_info(p[0], p[1]).is_empty():
 				continue
 			var want = d.combine(lab.lab_value(p[0], p[1]), d.start_value(), false)
-			var got = lab._sections[p[0]]["objects"][0].get(p[1])
+			var got = lab.find_section(p[0]).objects[0].get(p[1])
 			if not ((is_equal_approx(float(got), float(want))) if typeof(want) == TYPE_FLOAT else got == want):
 				sbad.append([d.id, t, "after Defaults", got, want])
 	# Before any level (the main menu: no player yet): the always-there parts' knobs are bound, so
@@ -606,7 +607,7 @@ func _sound_lab_checks() -> void:
 	var keep_player = lab._player
 	lab._player = null
 	lab._bind_globals()
-	var menu_bound: bool = lab._sections.has("Sky") and lab._sections.has("Music") and lab._sections.has("Controller") and not lab._sections.has("Player")
+	var menu_bound: bool = lab.has_section("Sky") and lab.has_section("Music") and lab.has_section("Controller") and not lab.has_section("Player")
 	var sk = root.get_node("Skies")
 	st.set_value("sky_detail", 0)
 	var menu_sky: bool = sk.detail == 0
@@ -621,9 +622,9 @@ func _sound_lab_checks() -> void:
 	# Parts that had numbers outside the Lab: using things, talking (lines' reading time), doors
 	# (only their tuning: a door's key, target and colour are its own, not knobs), the hook's ledge
 	# aim, effect caps.
-	var new_knobs: bool = lab._prop_info("Using things", "reach").size() > 0 and lab._prop_info("Talking", "line_per_letter").size() > 0 \
-		and lab._prop_info("Grapple", "ledge_weight").size() > 0 and lab._prop_info("FX", "max_casings").size() > 0
-	var doors_ok: bool = not lab._sections.has("Doors") or (lab._prop_info("Doors", "exit_distance").size() > 0 and lab._prop_info("Doors", "target_mode").is_empty() and lab._prop_info("Doors", "mode_key").is_empty())
+	var new_knobs: bool = lab.setting_info("Using things", "reach").size() > 0 and lab.setting_info("Talking", "line_per_letter").size() > 0 \
+		and lab.setting_info("Grapple", "ledge_weight").size() > 0 and lab.setting_info("FX", "max_casings").size() > 0
+	var doors_ok: bool = not lab.has_section("Doors") or (lab.setting_info("Doors", "exit_distance").size() > 0 and lab.setting_info("Doors", "target_mode").is_empty() and lab.setting_info("Doors", "mode_key").is_empty())
 	var t_was: float = Speech.read_time("hello there")
 	lab.set_value("Talking", "line_per_letter", 1.0)
 	var t_slow: float = Speech.read_time("hello there")
@@ -668,11 +669,6 @@ func _sound_lab_checks() -> void:
 		and is_equal_approx(float(st.default_of("volume")), 0.5) and st.default_of("fullscreen") == OS.has_feature("template")
 	_check("settings defaults: sound on, volume 50%, fullscreen only in the exported game", defaults_ok,
 		[sfx_d.get_script().get_property_default_value("enabled"), st.default_of("sound"), st.default_of("volume"), st.default_of("fullscreen")])
-	# The exported game drops the godot_ai editor bridge (nothing to talk to).
-	var had_helper: bool = root.get_node_or_null("_mcp_game_helper") != null
-	lab._drop_dev_helpers()
-	await _frames(1)
-	_check("exported game: the editor bridge autoload gets removed", root.get_node_or_null("_mcp_game_helper") == null, had_helper)
 	# Main menu: the game opens on it; only VERTIGO (PLAY, focused: Enter plays it), online
 	# Join/Host greyed out until built, Settings, Quit: nothing else. Esc does nothing there; its Settings button opens just the settings page, Back returns.
 	var game_scene := current_scene
@@ -716,7 +712,7 @@ func _sound_lab_checks() -> void:
 	tel._input(esc)
 	var skipped: bool = not tel.note_open() and not paused and tel.last_note == "grab came out of nowhere"
 	_check("F9 note: freezes, enter saves, esc skips; build id shown", froze and saved and skipped and String(tel.build_id()).begins_with("dev build"), [froze, saved, skipped, tel.build_id()])
-	var ml = lab._mode_list
+	var ml = lab.panel._modes
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
@@ -728,10 +724,10 @@ func _sound_lab_checks() -> void:
 ## every enemy), every knob shown exactly once, Reset tab touches only what that tab shows, and
 ## a search result names its tab first.
 func _lab_tabs_checks(lab: Node) -> void:
-	lab._ensure_tabs(true)   # (built now: the tabs may be from before this scene's sections came in)
+	lab.panel.make_tabs(true)   # (built now: the tabs may be from before this scene's sections came in)
 	var tabs: Array = []
-	for i in lab._tabs.get_tab_count():
-		tabs.append(lab._tabs.get_tab_title(i))
+	for i in lab.panel.tabs.get_tab_count():
+		tabs.append(lab.panel.tabs.get_tab_title(i))
 	var names: Array = LabLayout.tab_names()
 	var listed: Array = tabs.filter(func(t: String) -> bool: return names.has(t))
 	# No tab outside the list: a new system's section that names none would quietly get one of its own.
@@ -739,43 +735,43 @@ func _lab_tabs_checks(lab: Node) -> void:
 	var in_order: bool = listed == names.filter(func(t: String) -> bool: return tabs.has(t)) and names.size() == 11 \
 		and tabs.slice(0, 4) == ["Movement", "Weapons", "Hits & kills", "Enemies"]
 	# What the layout names is really there (a renamed section or group would leave a hole in it).
+	var entry_props := func(e: String) -> Array: return lab.find_section(LabLayout.section_of(e)).settings_at(e)
 	for e: String in LabLayout.places():
 		var sec: String = e.get_slice("/", 0)
-		if lab._sections.has(sec) and (lab._entry_props(e) as Array).is_empty():
+		if lab.has_section(sec) and entry_props.call(e).is_empty():
 			stray.append("nothing in " + e)
-	var placed: bool = lab._tab_sections["Testing"].has("Lab/Lab panel") and lab._tab_sections["Camera & controls"].has("Player/Mouse") \
-		and lab._tab_sections["Health & style"][0] == "Player/Health" and lab._tab_sections["Enemies"][0] == "Lab/All enemies" \
+	var placed: bool = lab.panel.tab_entries["Testing"].has("Lab/Lab panel") and lab.panel.tab_entries["Camera & controls"].has("Player/Mouse") \
+		and lab.panel.tab_entries["Health & style"][0] == "Player/Health" and lab.panel.tab_entries["Enemies"][0] == "Lab/All enemies" \
 		and lab.path_of("FX", "Soft bullets").begins_with("Weapons  ›  All guns: bullets") and lab.path_of("Pistol shots", "Bullet") == "Weapons  ›  Pistol  ›  Bullet" and lab.path_of("Fight UI", "Small bars") == "Enemies  ›  Health bars  ›  Normal enemies" \
-		and lab._entry_props("Lab/Numbers on screen").has("show_stats") and lab._entry_props("FX/Shell casings") == ["casings_enabled", "max_casings", "casing_time"] and not lab._entry_props("Player").has("max_health") \
-		and not lab._entry_props("Lab").has("enemy_damage")
+		and entry_props.call("Lab/Numbers on screen").has("show_stats") and entry_props.call("FX/Shell casings") == ["casings_enabled", "max_casings", "casing_time"] and not entry_props.call("Player").has("max_health") \
+		and not entry_props.call("Lab").has("enemy_damage")
 	var seen := {}
 	var twice: Array = []
-	for t: String in lab._tab_sections:
-		for e: String in lab._tab_sections[t]:
-			var sec: String = e.get_slice("/", 0) if lab._group_tab.has(e) else e
-			for p: String in lab._entry_props(e):
+	for t: String in lab.panel.tab_entries:
+		for e: String in lab.panel.tab_entries[t]:
+			var sec := LabLayout.section_of(e)
+			for p: String in entry_props.call(e):
 				var k := "%s/%s" % [sec, p]
 				if seen.has(k):
 					twice.append(k)
 				seen[k] = true
 	var lost: Array = []
-	for sec: String in lab._section_order:
-		for info: Dictionary in lab._sections[sec]["props"]:
+	for sec: String in lab.section_titles():
+		for info: Dictionary in lab.find_section(sec).props:
 			if not (info["usage"] & PROPERTY_USAGE_GROUP) and not seen.has("%s/%s" % [sec, info["name"]]):
 				lost.append("%s/%s" % [sec, info["name"]])
 	# Reset tab on Controls puts the mouse back but leaves running (same section, Movement tab).
 	lab.set_value("Player", "mouse_sensitivity", 0.004)
 	lab.set_value("Player", "run_speed", 12.0)
-	lab._tabs.current_tab = tabs.find("Camera & controls")
-	for e: String in lab.current_tab_sections():
-		lab.reset_entry(e)
+	lab.panel.tabs.current_tab = tabs.find("Camera & controls")
+	(lab.panel.get_node("%ResetTab") as Button).pressed.emit()
 	var reset_ok: bool = not (lab._overrides.get("Player", {}) as Dictionary).has("mouse_sensitivity") \
 		and (lab._overrides.get("Player", {}) as Dictionary).has("run_speed")
 	lab.set_value("Player", "run_speed", null)
-	lab.search("fold by default")
+	lab.panel.search_for("fold by default")
 	await _frames(1)
-	var heads: Array = lab._search_list.get_children().filter(func(c: Node) -> bool: return c is Label).map(func(c: Label) -> String: return c.text)
-	lab.search("")
+	var heads: Array = lab.panel.search._list.get_children().filter(func(c: Node) -> bool: return c is Label).map(func(c: Label) -> String: return c.text)
+	lab.panel.search_for("")
 	var search_ok: bool = heads.has("TESTING  ›  THIS LAB PANEL  ›  LAB PANEL")
 	_check("lab tabs: in order, moved groups where they act, every knob shown once, Reset tab only its own, search names the tab",
 		in_order and stray.is_empty() and placed and twice.is_empty() and lost.is_empty() and seen.size() > 500 and reset_ok and search_ok,
@@ -786,60 +782,60 @@ func _lab_tabs_checks(lab: Node) -> void:
 	var misplaced: Array = []
 	for n: Node in get_nodes_in_group(LabKnobs.GROUP):
 		var w: Array = LabKnobs.of(n)
+		for more: Array in n.lab_sections() if n.has_method("lab_sections") else []:
+			if lab.has_section(more[0]) and more[2] != "" and lab.tab_of(more[0]) != more[2]:
+				misplaced.append("%s, brought by %s" % [more[0], n.name])
 		if w[0] == "":
 			continue
-		if not lab._sections.has(w[0]) or not (lab._sections[w[0]]["objects"] as Array).has(n) or (w[1] != "" and lab.tab_of(w[0]) != w[1]):
+		if not lab.has_section(w[0]) or not (lab.find_section(w[0]).objects as Array).has(n) or (w[1] != "" and lab.tab_of(w[0]) != w[1]):
 			misplaced.append("%s (%s)" % [n.name, w[0]])
-	var had_pads: bool = lab._sections.has("Jump pads")
+	var had_pads: bool = lab.has_section("Jump pads")
 	var pad: Node = load("res://scripts/levels/zones/jump_pad.gd").new()
 	current_scene.add_child(pad)
 	lab._bind_scene()
-	var pad_in: bool = lab._sections.has("Jump pads") and (lab._sections["Jump pads"]["objects"] as Array).has(pad) and lab.tab_of("Jump pads") == "World"
+	var pad_in: bool = lab.has_section("Jump pads") and (lab.find_section("Jump pads").objects as Array).has(pad) and lab.tab_of("Jump pads") == "World"
 	pad.free()
 	lab._bind_scene()
 	_check("lab: every thing names its own section and tab (LabKnobs) and sits there; a new jump pad shows up by itself",
-		misplaced.is_empty() and not had_pads and pad_in and not lab._sections.has("Jump pads"), [misplaced.slice(0, 4), had_pads, pad_in])
+		misplaced.is_empty() and not had_pads and pad_in and not lab.has_section("Jump pads"), [misplaced.slice(0, 4), had_pads, pad_in])
 
 
 ## The Lab panel stays on the screen: every tab (all groups open) and the presets, nothing
 ## past the right edge (long fight names in the PLAY list used to push the panel off it).
 func _lab_fits_checks() -> void:
 	var lab = root.get_node("Lab")
-	lab._set_open(true)
-	var was_folded: bool = lab.is_folded(lab.PRESETS_FOLD[0], lab.PRESETS_FOLD[1])
-	lab.set_folded(lab.PRESETS_FOLD[0], lab.PRESETS_FOLD[1], false)
-	lab._show_presets_fold()
+	lab.open()
+	var was_folded: bool = lab.is_folded(lab.panel.PRESETS_FOLD[0], lab.panel.PRESETS_FOLD[1])
+	lab.set_folded(lab.panel.PRESETS_FOLD[0], lab.panel.PRESETS_FOLD[1], false)
 	var vp := root.get_visible_rect().size
-	var panel: Control = lab._panel_root.get_child(0)
+	var panel: Control = lab.panel._window.get_child(0)
 	var set_width := -panel.offset_left   # (the width set in scenes/ui/lab_panel.tscn)
 	var off: Array[String] = []
 	var widest := 0.0
 	var tallest := 0.0   # (the tallest one-line setting, and the fewest of them a tab shows at once on a screen 648 high: the real one, this run's may be taller)
 	var fewest := 1000.0
-	for b: Node in lab._tab_buttons.get_children():
+	for b: Node in lab.panel._tab_buttons.get_children():
 		(b as Button).pressed.emit()
 		await _frames(1)
-		for key: String in lab._fold_boxes.keys():
-			(lab._fold_boxes[key].get_parent() as Control).visible = true
-			(lab._fold_boxes[key] as Control).visible = true   # (shown only: your folds stay as they were)
+		for fold: LabFold in lab.panel.folds.values():
+			fold.show_folded(false)   # (shown only: your folds stay as they were)
 		await _frames(2)
 		widest = maxf(widest, panel.size.x)
-		for key: String in lab._rows:
-			var row: Control = lab._rows[key]["row"]
+		for key: String in lab.panel.rows:
+			var row: Control = lab.panel.rows[key]
 			if row.is_visible_in_tree():
 				tallest = maxf(tallest, row.size.y)
-		fewest = minf(fewest, ((lab._tabs.get_current_tab_control() as Control).size.y - (vp.y - 648.0)) / maxf(tallest + 1.0, 1.0))
+		fewest = minf(fewest, ((lab.panel.tabs.get_current_tab_control() as Control).size.y - (vp.y - 648.0)) / maxf(tallest + 1.0, 1.0))
 		if panel.size.x > set_width + 0.5 and off.size() < 4:
 			off.append("%s widens the panel to %d" % [(b as Button).text, panel.size.x])
 		for c: Node in panel.find_children("*", "Control", true, false):
 			var ctl := c as Control
 			if ctl.is_visible_in_tree() and ctl.get_global_rect().end.x > vp.x + 0.5 and off.size() < 4:
 				off.append("%s: %s %s" % [(b as Button).text, ctl.get_class(), ctl.get_global_rect()])
-	var presets_shown: bool = lab._presets_box.is_visible_in_tree()
-	lab.set_folded(lab.PRESETS_FOLD[0], lab.PRESETS_FOLD[1], was_folded)
-	lab._show_presets_fold()
-	lab._set_open(false)
-	_check("Lab panel: every tab and the presets fit on the screen, at its set width", off.is_empty() and presets_shown and widest <= set_width + 0.5 and lab._tab_buttons.get_child_count() > 10, [off, presets_shown, widest])
+	var presets_shown: bool = lab.panel._presets_box.is_visible_in_tree()
+	lab.set_folded(lab.panel.PRESETS_FOLD[0], lab.panel.PRESETS_FOLD[1], was_folded)
+	lab.close()
+	_check("Lab panel: every tab and the presets fit on the screen, at its set width", off.is_empty() and presets_shown and widest <= set_width + 0.5 and lab.panel._tab_buttons.get_child_count() > 10, [off, presets_shown, widest])
 	_check("Lab panel: small rows, at least 24 settings show at once (presets open too)", tallest > 0.0 and tallest <= 16.0 and fewest >= 24.0, [tallest, fewest])
 
 
@@ -849,18 +845,19 @@ func _lab_fits_checks() -> void:
 ## lab_needs() is a real setting of that section (a typo would leave a knob always shown).
 func _lab_needs_checks() -> void:
 	var lab = root.get_node("Lab")
-	lab._set_open(true)
-	lab._ensure_tabs(true)
+	lab.open()
+	lab.panel.make_tabs(true)
 	await _frames(1)
 	var bad: Array[String] = []
-	for section: String in lab._sections:
-		for prop: String in lab._needs_of(section):
-			if lab._prop_info(section, prop).is_empty():
+	for section: String in lab.section_titles():
+		var needs: Dictionary = lab.find_section(section).needs()
+		for prop: String in needs:
+			if lab.setting_info(section, prop).is_empty():
 				bad.append("%s/%s" % [section, prop])
-			for sw: String in lab._needs_of(section)[prop]:
-				if lab._prop_info(section, sw).is_empty():
+			for sw: String in needs[prop]:
+				if lab.setting_info(section, sw).is_empty():
 					bad.append("%s/%s needs %s" % [section, prop, sw])
-	var shown := func(prop: String) -> bool: return (lab._rows["Sword/" + prop]["row"] as Control).visible
+	var shown := func(prop: String) -> bool: return (lab.panel.rows["Sword/" + prop] as Control).visible
 	lab.set_value("Sword", "swing_style", 2)
 	await _frames(1)
 	var in_lines := [shown.call("cut_time"), shown.call("whip"), shown.call("tip_lead"), shown.call("swing_style")]
@@ -871,14 +868,14 @@ func _lab_needs_checks() -> void:
 	lab.set_value("Sword", "guard_enabled", false)
 	await _frames(1)
 	var titles_gone := 0
-	for t: Array in lab._titles:
-		if t[0] == "Sword" and not (lab._fold_headers.get(t[1], t[1]) as Control).visible:
+	for heading: Array in lab.panel._headings:
+		if heading[0] == "Sword" and not (heading[1] as Control).visible:
 			titles_gone += 1
 	var guard_gone: bool = not shown.call("guard_meter") and shown.call("guard_enabled")
 	lab.set_value("Sword", "guard_enabled", null)
 	await _frames(1)
 	var guard_back: bool = shown.call("guard_meter")
-	lab._set_open(false)
+	lab.close()
 	_check("Lab: a setting shows only when its switch lets it work (Swing Style lines hides Blade Lag and Tip Lead, snap hides Cut Time; Guard off hides the guard's numbers and their emptied title); every lab_needs() name is real",
 		bad.is_empty() and in_lines == [true, false, false, true] and in_snap == [false, true, true, true] and guard_gone and guard_back and titles_gone >= 1 and lab.needs_text("Sword", "coil") == "Swing Style snap, Quick Cut off",
 		[bad.slice(0, 4), in_lines, in_snap, guard_gone, guard_back, titles_gone, lab.needs_text("Sword", "coil")])
@@ -892,7 +889,7 @@ func _menu_scene_checks() -> void:
 	var pm = root.get_node("Pause")
 	var lab = root.get_node("Lab")
 	var US = load("res://scripts/ui/ui_style.gd")
-	var lab_ui: Control = lab._ui
+	var lab_ui: Control = lab.panel
 	var bad: Array = []
 	for pair: Array in [[pm._root, "pause"], [lab_ui, "lab"]]:
 		for b: Node in (pair[0] as Node).find_children("*", "BaseButton", true, true):   # (the scene's own; pickers are read, not pressed)
@@ -901,10 +898,10 @@ func _menu_scene_checks() -> void:
 	var from_files: bool = pm._root.scene_file_path == "res://scenes/ui/pause_menu.tscn" \
 		and lab_ui != null and lab_ui.scene_file_path == "res://scenes/ui/lab_panel.tscn" \
 		and US.theme().resource_path == "res://resources/ui/theme.tres" and pm._root.theme == US.theme() \
-		and US.compact_theme().resource_path == "res://resources/ui/compact_theme.tres" and lab._panel_root.theme == US.compact_theme() \
+		and US.compact_theme().resource_path == "res://resources/ui/compact_theme.tres" and lab.panel._window.theme == US.compact_theme() \
 		and (pm._dim.material as ShaderMaterial).shader.resource_path == "res://assets/shaders/backdrop_blur.gdshader"
 	var slots_ok: bool = pm._carry_buttons.size() == load("res://scripts/weapons/loadout.gd").MAX_SLOTS and pm._slot_buttons.size() == root.get_node("Pad").SLOTS \
-		and pm._tab_buttons.size() == pm.PAGES.size() and lab._mode_list.item_count == lab._enum_pairs(lab._own_prop("play_mode")).size()
+		and pm._tab_buttons.size() == pm.PAGES.size() and lab.panel._modes.item_count == LabSection.choices(lab.setting_info("Lab", "play_mode")).size()
 	_check("menus are scenes: the pause menu and the Lab panel come from their scenes and theme files, every button does something, the slots match the game's",
 		from_files and slots_ok and bad.is_empty(), [from_files, slots_ok, bad.slice(0, 5)])
 
@@ -917,17 +914,17 @@ func _play_list_checks() -> void:
 	var was: Variant = (lab._overrides.get("Lab", {}) as Dictionary).get("play_mode")
 	var was_scene: int = lab.scene_mode
 	lab.scene_mode = -1   # (picks here only change the list, no restart)
-	var list: OptionButton = lab._mode_list
+	var list: OptionButton = lab.panel._modes
 	var pop := list.get_popup()
 	var scroll := pop.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
 	var bar := scroll.get_v_scroll_bar()
-	var capped: bool = pop.max_size == lab.PLACES_SIZE and lab.PLACES_SIZE.y <= root.get_visible_rect().size.y * 0.5
+	var capped: bool = pop.max_size == lab.panel.OPEN_LIST_SIZE and lab.panel.OPEN_LIST_SIZE.y <= root.get_visible_rect().size.y * 0.5
 	pop.max_size.y = 120   # (too low for them all: it has to scroll)
 	var got: Array = []
 	var ok := true
 	for i: int in [list.item_count - 1, 0, list.item_count / 2]:   # (the last one first: a first opening once stayed at the top)
 		lab.choose_mode(list.get_item_id(i))   # (as a door does)
-		lab._set_open(true)
+		lab.open()
 		await _frames(1)
 		list.show_popup()
 		await _frames(3)
@@ -937,12 +934,12 @@ func _play_list_checks() -> void:
 			and pop.position.y + pop.size.y <= root.get_visible_rect().size.y
 		got.append([i, list.selected, scroll.scroll_vertical, bar.page, bar.max_value, pop.position.y, pop.size])
 		pop.hide()
-		lab._set_open(false)
+		lab.close()
 	var same_text: bool = pop.get_theme_font_size("font_size") == list.get_theme_font_size("font_size")
-	pop.max_size = lab.PLACES_SIZE
+	pop.max_size = lab.panel.OPEN_LIST_SIZE
 	lab.set_value("Lab", "play_mode", was)
 	lab.scene_mode = was_scene
-	_check("play list: at most %d high, scrolls to the last place, opens on the place you're in (a door's pick too)" % lab.PLACES_SIZE.y,
+	_check("play list: at most %d high, scrolls to the last place, opens on the place you're in (a door's pick too)" % lab.panel.OPEN_LIST_SIZE.y,
 		ok and capped and same_text, [got, capped, same_text])
 
 
@@ -958,7 +955,7 @@ func _look_checks() -> void:
 	await _frames(2)
 	_check("look: off by default", not look.outline_active() and look.toon_count() == 0)
 	var lab = root.get_node("Lab")
-	_check("look: Lab tab", lab._sections.has("Look"))
+	_check("look: Lab tab", lab.has_section("Look"))
 	look.outline = true
 	look.toon = true
 	await _frames(2)
@@ -1061,7 +1058,7 @@ func _speed_lines_checks() -> void:
 	lab.set_value("HUD", "speed_lines_sword_colors", null)
 	lab.set_value("HUD", "speed_lines_color", null)
 	_check("speed lines: their colour is a Lab setting, in the Feel tab", tinted.is_equal_approx(Color(0.2, 0.9, 0.4, 0.5))
-		and lab.tab_of_group("HUD", "Speed lines") == "Movement" and hud.speed_lines_color == Color.WHITE, tinted)
+		and lab.place_of("HUD/Speed lines")[0] == "Movement" and hud.speed_lines_color == Color.WHITE, tinted)
 	player.velocity = Vector3.ZERO
 	sw._peak = 0.0
 	gun.player.arsenal.switch_to(was)
@@ -1302,21 +1299,21 @@ func _pause_checks() -> void:
 	_check("pause: Esc pauses + shows the menu", pause.is_open and paused and pause._root.visible)
 	pause._unhandled_input(esc)
 	_check("pause: Esc again resumes", not pause.is_open and not paused)
-	lab._set_open(true)
+	lab.open()
 	pause._unhandled_input(esc)
 	_check("pause: Esc leaves the open Lab alone", not pause.is_open)
-	lab._set_open(false)
+	lab.close()
 	pause.set_open(true)
 	pause._open_lab()
 	_check("pause: Lab button opens the Lab", not pause.is_open and lab.is_open)
-	lab._set_open(false)
+	lab.close()
 	# Menus over menus: closing the top one leaves the game and the mouse to the one under it.
 	var SC = load("res://scripts/ui/screens.gd")
 	var codex = root.get_node("Codex")
 	var tel = root.get_node("Telemetry")
 	pause.set_open(true)
 	var kept := []
-	for top: Array in [[lab._set_open.bind(true), lab._set_open.bind(false)], [lab.set_console_open.bind(true), lab.set_console_open.bind(false)],
+	for top: Array in [[lab.open, lab.close], [lab.set_console_open.bind(true), lab.set_console_open.bind(false)],
 			[codex.set_open.bind(true), codex.set_open.bind(false)], [tel.open_note, tel.close_note]]:
 		(top[0] as Callable).call()
 		(top[1] as Callable).call()
@@ -1343,9 +1340,7 @@ func _pause_checks() -> void:
 	lab._apply_all()
 	_check("lab: a preset and 'reset all' keep you in the mode you're in", reset_ok and preset_ok, [reset_ok, loaded, preset_ok, mine])
 	# A row whose enemy is gone doesn't break the refresh.
-	lab._rows["Gone enemy/speed"] = {}
-	lab._refresh_row("Gone enemy", "speed")
-	lab._rows.erase("Gone enemy/speed")
+	lab.panel.refresh("Gone enemy", "speed")
 	# The enemy knobs that make a fight easier count as a tweak.
 	lab.set_value("Lab", "enemy_attackers", 1)
 	var counts: bool = lab.tweaked() == ["Lab"]
@@ -1562,15 +1557,32 @@ func _codex_checks() -> void:
 			no_title.append(b)
 	_check("death screen: every boss has its own line", no_title.is_empty() and Countdown.death_title("") == "YOU DIED", no_title)
 	var lab = root.get_node("Lab")
-	_check("stats overlay hides under the codex", not lab.stats_wanted())
+	_check("stats overlay hides under the codex", not lab.panel._corner_wanted())
 	_check("lab: knobs explain themselves (from the code's ## comment)",
 		lab.knob_doc("Grapple", "yank").contains("toward it") and lab.knob_doc("Grapple", "no_such_knob") == "")
 	var undocumented := []
-	for section: String in lab._section_order:
-		for info: Dictionary in lab._sections[section]["props"]:
+	for section: String in lab.section_titles():
+		for info: Dictionary in lab.find_section(section).props:
 			if not (int(info["usage"]) & PROPERTY_USAGE_GROUP) and lab.knob_doc(section, info["name"]) == "":
 				undocumented.append("%s/%s" % [section, info["name"]])
 	_check("lab: every knob has a description", undocumented.is_empty(), undocumented)
+	# An exported game has no comments in its scripts: it reads them from a table the export makes (addons/build_stamp).
+	var live := {}
+	var each := func(go: Callable) -> void:
+		for section: String in lab.section_titles():
+			for info: Dictionary in lab.find_section(section).props:
+				if not LabSection.is_heading(info):
+					go.call("%s/%s" % [section, info["name"]], lab.knob_doc(section, info["name"]))
+	each.call(func(key: String, says: String) -> void: live[key] = says)
+	LabDocs._by_script = JSON.parse_string(JSON.stringify(LabDocs.everything()))
+	var scripts_in_it := LabDocs._by_script.size()
+	var other := []
+	each.call(func(key: String, says: String) -> void:
+		if says != live[key]:
+			other.append(key))
+	_check("lab: the table of descriptions the export makes has every setting's, the same as beside it in the script",
+		live.size() > 1000 and other.is_empty() and LabDocs._by_script.size() == scripts_in_it, [live.size(), other.slice(0, 4), scripts_in_it, LabDocs._by_script.size()])
+	LabDocs._by_script = {}
 	var esc := InputEventAction.new()
 	esc.action = "ui_cancel"
 	esc.pressed = true
@@ -1633,7 +1645,7 @@ const BUDGET_HOOK_AIM_US := 500.0     ## one hook aim search (it runs every fram
 
 func _perf_checks() -> void:
 	var lab = root.get_node("Lab")
-	lab._set_open(false)
+	lab.close()
 	var worst := 0.0
 	var RunS = load("res://scripts/game/run.gd")
 	RunS._kept.clear()   # (read VERTIGO fresh, as the first time: earlier sections kept it)
@@ -1674,15 +1686,15 @@ func _perf_checks() -> void:
 	lab._bind_scene()
 	var bind_ms := (Time.get_ticks_usec() - t0) / 1000.0
 	var knobs := 0
-	for sec: String in lab._sections:
-		for info: Dictionary in lab._sections[sec]["props"]:
+	for sec: String in lab.section_titles():
+		for info: Dictionary in lab.find_section(sec).props:
 			knobs += 0 if info["usage"] & PROPERTY_USAGE_GROUP else 1
 	var bind_max := knobs * BUDGET_LAB_BIND_KNOB_US / 1000.0
-	lab._tabs_dirty = true
+	lab.panel.out_of_date = true
 	t0 = Time.get_ticks_usec()
-	lab._set_open(true)
+	lab.open()
 	var open_ms := (Time.get_ticks_usec() - t0) / 1000.0
-	lab._set_open(false)
+	lab.close()
 	await _mode_back(5)
 	var words_with := true   # (a file read by path in _ready is read inside the load frame: 34 ms for his)
 	for pair: Array in [["res://scenes/npc/consultant.tscn", "consultant.dialogue"], ["res://scenes/levels/vertigo/park.tscn", "leprechauns.dialogue"]]:
@@ -1748,8 +1760,8 @@ func _main_default_checks() -> void:
 	var off := []
 	for s: String in lab._base:
 		for k: String in lab._base[s]:
-			var info: Dictionary = lab._prop_info(s, k)
-			if not info.is_empty() and not lab._same(lab.lab_value(s, k), lab._from_json(lab._base[s][k], info["type"])):
+			var info: Dictionary = lab.setting_info(s, k)
+			if not info.is_empty() and not TuningFiles.same(lab.lab_value(s, k), TuningFiles.from_json(lab._base[s][k], info["type"])):
 				off.append("%s/%s" % [s, k])
 	_check("an exe's defaults: the MAIN preset's numbers are all on the game", n > 100 and off.is_empty() and p.run_speed == float(lab._base["Player"]["run_speed"]), [n, off.slice(0, 5), p.run_speed])
 	_main_numbers(false)
@@ -1757,9 +1769,9 @@ func _main_default_checks() -> void:
 	lab._apply_all()
 	_check("an exe's defaults: the tests' other sections have the scripts' numbers again", p.run_speed == own and lab._base.is_empty(), [p.run_speed, own])
 	# The project fresh from GitHub: no tuning of its own there (user: "will the game open with MY MAIN settings?"), so it starts with MAIN.
-	var main: Dictionary = TuningMigrations.carry_over(lab._read_json(lab.PRESET_DIR + "/MAIN.json"))
+	var main: Dictionary = TuningFiles.read_tuning(lab.preset_folder + "/MAIN.json")
 	(main.get("Lab", {}) as Dictionary).erase("play_mode")
-	var fresh: Dictionary = lab._first_tuning("user://no_such_tuning.json", lab.PRESET_DIR)
+	var fresh: Dictionary = TuningFiles.starting_tuning("user://no_such_tuning.json", lab.preset_folder)
 	_check("a fresh download: with no tuning of its own yet the game starts with the MAIN preset, not where MAIN was saved",
 		not FileAccess.file_exists("user://no_such_tuning.json") and fresh == main and fresh.has("Player") and not (fresh.get("Lab", {}) as Dictionary).has("play_mode"), [fresh.size(), main.size()])
 	# One that's there is yours, whatever it holds: all reset (empty) stays all reset.
@@ -1769,7 +1781,7 @@ func _main_default_checks() -> void:
 		var w := FileAccess.open(mine, FileAccess.WRITE)
 		w.store_string(text)
 		w.close()
-		read.append(lab._first_tuning(mine, lab.PRESET_DIR))
+		read.append(TuningFiles.starting_tuning(mine, lab.preset_folder))
 	DirAccess.remove_absolute(mine)
 	_check("your own tuning, once there is one, is all it starts with (MAIN isn't mixed in, reset stays reset)",
 		read == [{}, {"Player": {"run_speed": 11.0}}], read)
@@ -1788,22 +1800,133 @@ func _broken_tuning_checks() -> void:
 		w.store_string(typo)
 		w.close()
 	write.call(dir + "/active.json")
-	var first: Dictionary = lab._first_tuning(dir + "/active.json", lab.PRESET_DIR)
+	var saved: Dictionary = lab._overrides.duplicate(true)
+	var active: String = lab.active_path
+	lab.active_path = dir + "/active.json"
+	lab._read_your_tuning()   # (as the game starts)
+	var first: Dictionary = lab._overrides
+	lab.active_path = active
+	lab._overrides = saved.duplicate(true)
 	var kept := Array(DirAccess.get_files_at(dir)).filter(func(f: String) -> bool: return f.contains(".broken-"))
 	var says: bool = lab._say_on_open != ""
 	lab._say_on_open = ""
 	_check("a tuning file that won't read: a copy is kept beside it, the game starts on MAIN and the Lab says so",
 		kept.size() == 1 and FileAccess.get_file_as_string(dir + "/" + kept[0]) == typo and first.has("Player") and says, [kept, first.size(), says])
-	var saved: Dictionary = lab._overrides.duplicate(true)
-	var presets: String = lab.PRESET_DIR
-	lab.PRESET_DIR = dir
+	var presets: String = lab.preset_folder
+	lab.preset_folder = dir
 	write.call(dir + "/BROKEN.json")
 	var loaded: bool = lab.load_preset("BROKEN")
-	lab.PRESET_DIR = presets
+	lab.preset_folder = presets
 	_check("a preset that won't read changes nothing when you load it", not loaded and lab._overrides == saved, [loaded])
 	for f in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir + "/" + f)
 	DirAccess.remove_absolute(dir)
+
+
+## One section of the Lab made by several scripts (tests/data/lab_part_*.gd: two that build on the same one): shown, set, reset,
+## saved and loaded, each setting on the things that have it; two scripts that make one with the same name is said as an error.
+func _lab_parts_checks() -> void:
+	var lab = root.get_node("Lab")
+	var load_part := func(which: String, reach: float) -> Node:
+		var n: Node = load("res://tests/data/lab_part_%s.gd" % which).new()
+		n.set(which + "_reach", reach)   # (as a scene sets it: what Reset puts back)
+		current_scene.add_child(n)
+		return n
+	var one: Node = load_part.call("one", 2.5)
+	var other_one: Node = load_part.call("one", 4.0)
+	var two: Node = load_part.call("two", 3.0)
+	lab._bind_scene()
+	# Shown: every setting of both, the one from the script they build on once, groups with one name as one, under its own rows.
+	var its: LabSection = lab.find_section("Two parts")
+	var headings: Array = its.props.filter(LabSection.is_heading).map(func(i: Dictionary) -> String: return i["name"])
+	var settings: Array = its.props.filter(func(i: Dictionary) -> bool: return not LabSection.is_heading(i)).map(func(i: Dictionary) -> String: return i["name"])
+	_lab_tabs_of(lab, ["Two parts"])
+	var rows: Dictionary = lab.panel.rows
+	var in_rows: bool = settings.all(func(s: String) -> bool: return rows.has("Two parts/" + s))
+	var readout: String = lab.panel._readouts["Two parts"].text if lab.panel._readouts.has("Two parts") else ""
+	_check("lab: a section of two different scripts shows the settings of both, the shared one once, with its docs, its line and its place",
+		its.objects == [one, other_one, two] and settings.size() == 4 and headings.count("Reach") == 1 and headings.count("Both") == 1 and in_rows and its.clashes.is_empty()
+		and lab.tab_of("Two parts") == "World" and lab._fight_sections.has("Two parts") and readout == "the second part reaches 3.0 m"
+		and lab.knob_doc("Two parts", "two_reach") == "how far the second part reaches" and lab.knob_doc("Two parts", "shared_speed") == "how fast both parts are"
+		and lab.where("Two parts", "two_reach").contains("lab_part_two.gd:"), [settings, headings, in_rows, its.clashes, readout, lab.where("Two parts", "two_reach")])
+	# Set: each goes to those that have it, the shared one to all; a switch in one script shows and hides that script's.
+	var hidden: bool = not (rows["Two parts/two_reach"] as Control).visible
+	lab.set_value("Two parts", "two_grows", true)
+	var shows: bool = (rows["Two parts/two_reach"] as Control).visible
+	lab.set_value("Two parts", "one_reach", 7.0)
+	lab.set_value("Two parts", "two_reach", 5.0)
+	lab.set_value("Two parts", "shared_speed", 6.0)
+	var parts := [one, other_one, two]
+	var now := func() -> Array:
+		return [parts[0].one_reach, parts[1].one_reach, parts[2].two_reach, parts[2].two_grows] + parts.map(func(part) -> float: return part.shared_speed)
+	var all_set: Array = now.call()
+	# Saved, and back to what each came with; then loaded again, on parts that came since too (a new level).
+	var presets: String = lab.preset_folder
+	lab.preset_folder = "user://_test_lab_parts"
+	lab.save_preset("parts")
+	var saved: Variant = TuningFiles.read(lab.preset_folder + "/parts.json").get("Two parts")
+	var was: Dictionary = lab._overrides.duplicate(true)
+	lab.reset_section("Two parts")
+	var all_reset: Array = now.call()
+	var nothing_left: bool = not lab._overrides.has("Two parts")
+	two.free()
+	two = load_part.call("two", 1.0)
+	parts[2] = two
+	lab._bind_scene()
+	lab.load_preset("parts")
+	var all_loaded: Array = now.call()
+	DirAccess.remove_absolute(lab.preset_folder + "/parts.json")
+	DirAccess.remove_absolute(lab.preset_folder)
+	lab.preset_folder = presets
+	was.erase("Two parts")
+	lab._overrides = was
+	var set_right := [7.0, 7.0, 5.0, true, 6.0, 6.0, 6.0]
+	_check("lab: in a section of two scripts a setting goes to the things that have it; reset gives each its own back, a preset has them all",
+		hidden and shows and all_set == set_right and all_reset == [2.5, 4.0, 3.0, false, 1.0, 1.0, 1.0] and nothing_left and all_loaded == set_right
+		and saved == {"one_reach": 7.0, "two_reach": 5.0, "two_grows": true, "shared_speed": 6.0}, [hidden, shows, all_set, all_reset, nothing_left, saved, all_loaded])
+	# Two scripts that make a setting with one name: said, and only the first one's works.
+	var clash: Node = load("res://tests/data/lab_part_clash.gd").new()
+	var mixed := LabSection.new("Mixed", [one, clash])
+	_check("lab: two scripts that make a setting with the same name in one section: said with both files, and the setting stays the first one's",
+		mixed.clashes.size() == 1 and mixed.clashes[0].contains("lab_part_one.gd") and mixed.clashes[0].contains("lab_part_clash.gd") and mixed.clashes[0].contains("one_reach")
+		and mixed.owners("one_reach") == [one] and mixed.owners("its_own") == [clash], [mixed.clashes, mixed.owners("one_reach"), mixed.owners("its_own")])
+	clash.free()
+	for part: Node in [one, other_one, two]:
+		part.free()
+	lab._bind_scene()
+	_where_checks()
+
+
+# From a setting to its file (the console's `where`, and holding the mouse on its name), and the console with no player there.
+func _where_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Player", "run_speed", 21.5)
+	var said: String = lab.where("Player", "run_speed")
+	lab.set_value("Player", "run_speed", null)
+	var made_in: PackedStringArray = said.get_slice("made in ", 1).get_slice("\n", 0).get_slice(",", 0).split(":")
+	var its_line: String = FileAccess.get_file_as_string("res://" + made_in[0]).split("\n")[int(made_in[1]) - 1] if made_in.size() == 2 else ""
+	# ...and one that a scene or a .tres sets to something else than its script does.
+	var set_in := ""
+	for section: String in lab.section_titles():
+		for setting: String in lab.find_section(section).settings_at(section):
+			if set_in == "" and lab.where(section, setting).contains("\nset to "):
+				set_in = lab.where(section, setting)
+	var file: String = set_in.get_slice("\nset to ", 1).get_slice("\n", 0).get_slice(" in ", 1).get_slice(",", 0)
+	_check("lab: `where` says the file and line a setting is made on, the number a scene or a .tres sets it to, and the Lab's over it",
+		its_line.contains("var run_speed") and said.contains("over it: 21.5 in the Lab") and file.get_extension() in ["tscn", "tres"] and FileAccess.file_exists("res://" + file), [said, its_line, set_in])
+	_check("lab: `where` finds a setting by its name in the code and by the one the Lab shows",
+		lab.console.settings_called("dash_speed", ["Player", "Dash"]) == [["Dash", "dash_speed"]] and lab.console.settings_called("Show FPS And Speed", lab.section_titles()) == [["Lab", "show_stats"]],
+		[lab.console.settings_called("dash_speed", ["Player", "Dash"]), lab.console.settings_called("Show FPS And Speed", lab.section_titles())])
+	# In the main menu there's no player and no section of one.
+	var sections: Dictionary = lab._sections
+	var you = lab._player
+	lab._sections = {}
+	lab._player = null
+	lab.console.cmd_god()   # (it used to stop on an error)
+	var nothing: Variant = lab.current_value("Player", "invulnerable")
+	lab._sections = sections
+	lab._player = you
+	_check("lab: with no player there, a setting has no value and the console's `god` changes nothing", nothing == null and not lab.is_changed("Player", "invulnerable"), nothing)
 
 
 func _stale_checks() -> void:
@@ -1819,12 +1942,13 @@ func _stale_checks() -> void:
 	lab._overrides = saved
 	# Your own tuning (what you play now, and every preset: MAIN) loaded as the Lab loads it: every value still reaches a setting.
 	var bad_presets := []
-	var files := [lab.ACTIVE_PATH] if FileAccess.file_exists(lab.ACTIVE_PATH) else []
-	for f in DirAccess.get_files_at(lab.PRESET_DIR):
+	var files := [lab.active_path] if FileAccess.file_exists(lab.active_path) else []
+	for f in DirAccess.get_files_at(lab.preset_folder):
 		if f.ends_with(".json"):
-			files.append(lab.PRESET_DIR + "/" + f)
+			files.append(lab.preset_folder + "/" + f)
 	for path: String in files:
-		var dead: Array = lab.stale_keys(TuningMigrations.carry_over(lab._read_json(path)))
+		var saved_there: Dictionary = TuningFiles.read_tuning(path)
+		var dead: Array = lab.stale_keys(saved_there) + _saved_in_the_wrong_section(saved_there)
 		if not dead.is_empty():
 			bad_presets.append([path.get_file(), dead])
 	# Every old name the migrations know: nothing in the game has it anymore (a step on a living name would run at every start), and
@@ -1832,18 +1956,21 @@ func _stale_checks() -> void:
 	var astray := []
 	for old: String in TuningMigrations.MOVED:
 		var arrived: Dictionary = TuningMigrations.carry_over({old.get_slice("/", 0): {old.get_slice("/", 1): 1.0}})
-		if not lab._prop_info(old.get_slice("/", 0), old.get_slice("/", 1)).is_empty() or arrived.is_empty():
+		if not lab.setting_info(old.get_slice("/", 0), old.get_slice("/", 1)).is_empty() or arrived.is_empty():
 			astray.append(old)
 		for s: String in arrived:
 			for k: String in arrived[s]:
-				if lab._prop_info(s, k).is_empty():
+				if lab.setting_info(s, k).is_empty():
 					astray.append("%s -> %s/%s" % [old, s, k])
 	for old: String in TuningMigrations.MOVED_SECTIONS:
-		if lab._sections.has(old) or not lab._sections.has(TuningMigrations.MOVED_SECTIONS[old]):
+		if lab.has_section(old) or not lab.has_section(TuningMigrations.MOVED_SECTIONS[old]):
 			astray.append(old)
 	for old: String in TuningMigrations.GONE:
-		if not lab._prop_info(old.get_slice("/", 0), old.get_slice("/", 1)).is_empty():
+		if not lab.setting_info(old.get_slice("/", 0), old.get_slice("/", 1)).is_empty():
 			astray.append(old)
+	_check("lab: a saved value in a section that has no such setting, or whose name nothing has, is found (what a renamed section leaves behind), one for an enemy that isn't here isn't",
+		_saved_in_the_wrong_section({"Player": {"run_speed": 9.0, "hook_speed": 1.0}, "Swordd": {"damage": 1.0}, "Winch: move no such move": {"damage": 1.0}}) == ["Player/hook_speed", "Swordd"],
+		_saved_in_the_wrong_section({"Player": {"run_speed": 9.0, "hook_speed": 1.0}, "Swordd": {"damage": 1.0}, "Winch: move no such move": {"damage": 1.0}}))
 	_check("lab: what was saved under an old name (%d of them) lands on a setting that is there, and no old name is a setting today" % TuningMigrations.MOVED.size(), astray.is_empty(), astray)
 	_check("lab: a saved value for a setting that is gone (the hook's Pull Time Before Swing) is left out, the rest of its section stays",
 		TuningMigrations.carry_over({"Grapple": {"zip_time": 0.6, "hook_speed": 180.0}}) == {"Grapple": {"hook_speed": 180.0}} and TuningMigrations.carry_over({"Grapple": {"zip_time": 0.6}}).is_empty())
@@ -1851,10 +1978,27 @@ func _stale_checks() -> void:
 		flagged and dropped == 2 and kept and bad_presets.is_empty(), [st, dropped, kept, bad_presets])
 
 
+# The saved values whose section is here but has no such setting ("Section/setting"), and the sections with a name nothing has: not
+# here, not in the layout, not an enemy's. (Lab.stale_keys only asks if a setting with that name is made anywhere.)
+func _saved_in_the_wrong_section(tuning: Dictionary) -> Array:
+	var lab = root.get_node("Lab")
+	var tabs = load("res://scripts/lab/lab_enemy_tabs.gd")
+	var enemies: Array = (tabs.all_defs() + tabs.all_pairs()).map(func(d) -> String: return d.title)
+	var out := []
+	for section: String in tuning:
+		if lab.has_section(section):
+			for setting: String in tuning[section]:
+				if lab.setting_info(section, setting).is_empty():
+					out.append("%s/%s" % [section, setting])
+		elif not LabLayout.places().has(section) and not enemies.has(section.get_slice(": ", 0)):
+			out.append(section)
+	return out
+
+
 # Every file and folder the project names by its path is there: in scripts, scenes, resources, shaders, tests and tools, in
 # comments too. (A path that's wrong mostly fails quietly: an empty arena, an enemy without its Lab tab.)
 func _path_checks() -> void:
-	const MADE := ["res://build_info.json", "res://main_tuning.json"]   # (made by the export: addons/build_stamp)
+	const MADE := ["res://build_info.json", "res://main_tuning.json", "res://lab_docs.json"]   # (made by the export: addons/build_stamp)
 	const PER_PC := ["res://lab", "res://.git", "res://lab/runs", "res://lab/startup"]
 	const NOT_REAL := ["res://x.tscn", "res://scripts/x.gd", "res://planted.gd"]   # (made-up names some checks use)
 	var rx := RegEx.create_from_string("res://[A-Za-z0-9_./-]*[A-Za-z0-9_](?=(.{0,3}))")
@@ -2047,32 +2191,32 @@ func _lab_gone_enemy_checks() -> void:
 		await process_frame
 	var lab = root.get_node("Lab")
 	var p = get_first_node_in_group("player")
-	lab._set_open(true)
+	lab.open()
 	await _frames(2)
-	var hits: int = range(lab._tabs.get_tab_count()).filter(func(i: int) -> bool: return lab._tabs.get_tab_title(i) == "Hits & kills")[0]
-	var enemies_next: bool = lab._tabs.get_tab_title(hits + 1) == "Enemies"
-	lab._tabs.current_tab = hits
-	lab._set_open(false)
+	var hits: int = range(lab.panel.tabs.get_tab_count()).filter(func(i: int) -> bool: return lab.panel.tabs.get_tab_title(i) == "Hits & kills")[0]
+	var enemies_next: bool = lab.panel.tabs.get_tab_title(hits + 1) == "Enemies"
+	lab.panel.tabs.current_tab = hits
+	lab.close()
 	lab.bind_fight()   # (a new fight: the Lab, opened again, fills only the tab you were on)
 	await _frames(3)
-	lab._set_open(true)
+	lab.open()
 	await _frames(2)
-	lab._set_open(false)
-	var had: bool = lab._sections.has("Family Reunion")
+	lab.close()
+	var had: bool = lab.has_section("Family Reunion")
 	for f in p.get_tree().get_nodes_in_group("fighters"):
 		if f.def != null and f.def.title == "Family Reunion":
 			f.health.take_damage(1e6, f.global_position)
 	await _frames(240)
-	var gone: bool = not lab._sections.has("Family Reunion") and (lab.kit.stale or lab._tabs_dirty)   # (its tabs are built anew as it opens)
-	var before: Array = lab._tab_fill.map(func(x: Array) -> bool: return x[2])
+	var gone: bool = not lab.has_section("Family Reunion") and (lab.enemy_tabs.stale or lab.panel.out_of_date)   # (its tabs are built anew as it opens)
+	var before: Array = lab.panel._tab_lists.map(func(x: Array) -> bool: return x[1])
 	var caught := _ErrorCount.new()
 	OS.add_logger(caught)
-	lab._set_open(true)
+	lab.open()
 	await _frames(2)
 	OS.remove_logger(caught)
-	var after: Array = lab._tab_fill.map(func(x: Array) -> bool: return x[2])
-	var shown: String = lab._tabs.get_tab_title(lab._tabs.current_tab)
-	lab._set_open(false)
+	var after: Array = lab.panel._tab_lists.map(func(x: Array) -> bool: return x[1])
+	var shown: String = lab.panel.tabs.get_tab_title(lab.panel.tabs.current_tab)
+	lab.close()
 	_check("Lab: opened after an enemy kind left, with the Lab on Hits & kills (Enemies next): no errors, and only that tab is filled, none with what's gone",
 		enemies_next and had and gone and not before[0] and caught.n == 0 and shown == "Hits & kills" and after.count(true) == 1 and after[hits], [enemies_next, had, gone, before, caught.n, after, shown])
 

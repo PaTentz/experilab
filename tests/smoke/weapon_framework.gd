@@ -1648,8 +1648,8 @@ func _swung_checks(player) -> void:
 	await _frames(2)
 	# The Lab: each has its own section editing your copy of its numbers (damage counts at once).
 	var lab = root.get_node("Lab")
-	var lab_ok: bool = lab._sections.has("Hammer") and lab._sections.has("Plasma whip") \
-		and (lab._sections["Hammer"]["objects"] as Array).has(sw.stats_of(hammer)) and (lab._sections["Plasma whip"]["objects"] as Array).has(sw.stats_of(whip))
+	var lab_ok: bool = lab.has_section("Hammer") and lab.has_section("Plasma whip") \
+		and (lab.find_section("Hammer").objects as Array).has(sw.stats_of(hammer)) and (lab.find_section("Plasma whip").objects as Array).has(sw.stats_of(whip))
 	dm = dummy.call(6.0)
 	await _frames(3)
 	var hw0: float = dm.health.health

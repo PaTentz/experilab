@@ -86,7 +86,7 @@ func _weapon_list_checks(player) -> void:
 				on[a.button] = a.id
 		if d.action_on(WA.UseButton.PRIMARY) == null:
 			bad.append([d.id, "nothing on left mouse"])
-		if d.title == "" or d.codex == "" or not lab._sections.has(d.lab_section):
+		if d.title == "" or d.codex == "" or not lab.has_section(d.lab_section):
 			bad.append([d.id, "title / codex / Lab section"])
 		if d.tags.is_empty() or not TB.unknown_weapon(d.tags).is_empty() or d.hit_tags.is_empty() or not TB.unknown_hit(d.hit_tags).is_empty():
 			bad.append([d.id, "tags", TB.unknown_weapon(d.tags), TB.unknown_hit(d.hit_tags)])
@@ -464,9 +464,9 @@ func _exists_checks(player, lab) -> void:
 	for d in W.LIST:
 		var s: Array = sw[d.id]
 		var place: Array = LL.places().get("%s/%s" % [s[0], s[2]], [])
-		if place != ["Weapons", "Which weapons exist"] or lab._prop_info(s[0], s[1]).is_empty() or N.of(s[0], s[1]).to_lower() != String(d.title).to_lower():
+		if place != ["Weapons", "Which weapons exist"] or lab.setting_info(s[0], s[1]).is_empty() or N.of(s[0], s[1]).to_lower() != String(d.title).to_lower():
 			listed.append([d.id, place, N.of(s[0], s[1])])
-	var found: Array = lab.search_matches("weapons exist").map(func(m: Array) -> String: return m[0])
+	var found: Array = lab.panel.search.matches("weapons exist").map(func(m: Array) -> String: return m[0])
 	_check("which weapons exist: the Lab has one list with every weapon in it, each by its name; searching \"exist\" finds them all",
 		listed.is_empty() and W.LIST.all(func(d) -> bool: return found.has(d.lab_section)), [listed, found])
 	var page := func(title: String) -> String:

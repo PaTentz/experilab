@@ -1,6 +1,6 @@
 class_name NavPath
 extends RefCounted
-## Walking on the level's navmesh (Lab > Game > pathfinding). Only changes WHERE an enemy
+## Walking on the level's navmesh (Lab > Enemies > All enemies > pathfinding). Only changes WHERE an enemy
 ## walks: when a wall, a rim or a building is in the way it heads for the next corner
 ## round it. Attacks (lunges, charges, grabs) never use it: they stay straight, readable
 ## lines. No navmesh (classic arena, still baking, switch off) = straight at the goal,

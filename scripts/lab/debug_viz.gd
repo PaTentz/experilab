@@ -1,7 +1,7 @@
+class_name DebugViz
 extends Node
-## Debug overlays drawn with the Debug Draw 3D addon. Lives under the Lab
-## autoload and shows up as the Lab's "Debug" tab (and the console's `viz` command).
-## Everything is off by default and costs nothing while off.
+## Debug lines in the world, drawn with the Debug Draw 3D addon: where shots went, hitboxes, attack zones, enemies' routes. The
+## Lab makes it: its switches are the section "Debug" there (and the console's `viz` command). All off, it draws nothing.
 
 @export_group("Debug Draw")
 @export var show_shots := false         ## draws every shot as a line: red = hit an enemy, yellow = hit the level, grey = missed
@@ -39,6 +39,8 @@ func _process(_delta: float) -> void:
 		if _gun != null and _gun.has_signal("shot"):
 			_gun.connect("shot", _on_shot)
 	if not _player.is_inside_tree():   # scene reload in progress
+		return
+	if not (show_velocity or show_wall_probes or show_ground_normal or show_hitboxes or show_attack_zones or show_nav):   # (show_shots draws as the gun says: _on_shot)
 		return
 
 	var _cfg = DebugDraw3D.new_scoped_config().set_thickness(0.0)   # thin 1 px lines (default is volumetric)

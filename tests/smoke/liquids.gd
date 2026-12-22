@@ -29,7 +29,7 @@ func _liquid_checks() -> void:
 	_check("liquids: the level counts its liquids; kinds are files (water swims, lava burns and holds you up)",
 		lvl.liquids.size() == 3 and pool.kind.resource_path.ends_with("water.tres") and pool.kind.swim \
 		and not lvl.get_node("Lava").kind.swim and lvl.get_node("Lava").kind.hurts() and not pool.kind.hurts() \
-		and lab._sections.has("Liquids") and lab._sections.has("Swimming"), [lvl.liquids.size(), lab._sections.has("Liquids"), lab._sections.has("Swimming")])
+		and lab.has_section("Liquids") and lab.has_section("Swimming"), [lvl.liquids.size(), lab.has_section("Liquids"), lab.has_section("Swimming")])
 
 	# Falling in: a splash, the water takes most of the fall (you don't hit the bottom 2.8 m
 	# down), then you drift up and float with your eyes just above the surface.

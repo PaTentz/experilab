@@ -220,8 +220,8 @@ func apply_window() -> void:
 
 
 func wants_fullscreen() -> bool:
-	if Lab._engine_settings != null:
-		return bool(Lab._engine_settings.get("fullscreen"))   # (the Lab's knob, this setting on top)
+	if Lab.engine_settings != null:
+		return Lab.engine_settings.fullscreen   # (the Lab's knob, this setting on top)
 	return on_top("Engine", "fullscreen", bool(Lab.tuning_of("Engine").get("fullscreen", false)))
 
 

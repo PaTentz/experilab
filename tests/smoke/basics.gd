@@ -34,28 +34,28 @@ func _basics_lab(player, _hud) -> void:
 	player.camera.set("_dip_vel", 0.0)
 
 	# Dev Lab: tabs built from exports, set/reset applies live, no file I/O in tests
-	_check("lab: a scene load with the Lab closed builds no panel (fast loads)", lab._tabs_dirty and lab._rows.is_empty(), lab._rows.size())
-	lab._ensure_tabs(true)   # build every tab, as opening each one would
-	_check("lab has rows", lab._rows.has("Player/run_speed") and lab._rows.has("Assault rifle/damage"), lab._rows.size())
+	_check("lab: a scene load with the Lab closed builds no panel (fast loads)", lab.panel.out_of_date and lab.panel.rows.is_empty(), lab.panel.rows.size())
+	lab.panel.make_tabs(true)   # build every tab, as opening each one would
+	_check("lab has rows", lab.panel.rows.has("Player/run_speed") and lab.panel.rows.has("Assault rifle/damage"), lab.panel.rows.size())
 	# Groups start folded; one you open stays open when the tabs are rebuilt (scene reload).
-	var gbox = lab._fold_boxes.get("Grapple/Swing")
-	var folded_default: bool = gbox != null and not gbox.visible and lab._fold_headers["Grapple/Swing"].text.begins_with("▸")
+	var fold: LabFold = lab.panel.folds.get("Grapple/Swing")
+	var folded_default: bool = fold != null and fold.is_folded() and fold._title.text.begins_with("▸")
 	lab.set_folded("Grapple", "Swing", false)
-	var shown: bool = gbox.visible
-	lab._tabs_dirty = true
+	var shown: bool = not fold.is_folded()
+	lab.panel.out_of_date = true
 	_lab_tabs_of(lab, ["Grapple"])
-	var kept: bool = lab._fold_boxes["Grapple/Swing"].visible and lab._rows.has("Grapple/swing_mode")
+	var kept: bool = not lab.panel.folds["Grapple/Swing"].is_folded() and lab.panel.rows.has("Grapple/swing_mode")
 	lab.set_folded("Grapple", "Swing", true)
 	_check("lab: groups start folded, open on click, stay open on rebuild", folded_default and shown and kept \
-		and not lab._fold_boxes["Grapple/Swing"].visible, [folded_default, shown, kept])
+		and lab.panel.folds["Grapple/Swing"].is_folded(), [folded_default, shown, kept])
 	lab.set_value("Assault rifle", "damage", 50.0)
 	_check("lab set applies", player.gun.stats.damage == 50.0 and lab._overrides["Assault rifle"]["damage"] == 50.0)
 	lab.reset_all()
 	_check("lab reset", player.gun.stats.damage == 2.0 and lab._overrides.is_empty(), lab._overrides)
 	_magazines()
-	lab._set_open(true)
+	lab.open()
 	_check("lab pauses", paused)
-	lab._set_open(false)
+	lab.close()
 	_check("lab unpauses", not paused)
 
 	# Console commands route through the Lab; debug overlays draw without errors

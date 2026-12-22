@@ -4,7 +4,7 @@ extends Area3D
 ## (VERTIGO) each boss has one, with a beam of light above it; in a boss arena one takes
 ## you back to the hub you came from (that fight is dropped: the boss is fresh next time).
 ## A gated door (a hard fight) stays locked until the fights in Progress.GATE_NEEDS are beaten once (none, for now), or
-## Lab > Game > doors_unlocked. A sealed door is a dark frame kept for a boss that doesn't
+## Lab > World > Doors > All Doors Unlocked. A sealed door is a dark frame kept for a boss that doesn't
 ## exist yet: nothing happens.
 ## Its front is local +Z: you walk in from that side, and come back out facing that way.
 
@@ -36,8 +36,8 @@ signal entered_door(target_mode: int)
 @export var gated := false   ## the door only opens once the fights in Progress.GATE_NEEDS are beaten
 @export var sealed := false            ## a dark, closed frame kept for a future boss: it can't be used
 
-var beacon := false   ## a beam of light in the door's colour rises into the sky above it (hub doors: spot them from anywhere; Lab > door_beacons)
-var world: SkyLook   ## the world behind the door: its pane is a window into that sky (Lab > door_windows; null: a plain pane in the door's colour)
+var beacon := false   ## a beam of light in the door's colour rises into the sky above it (hub doors: spot them from anywhere; Lab > World > Doors)
+var world: SkyLook   ## the world behind the door: its pane is a window into that sky (Lab > World > Doors; null: a plain pane in the door's colour)
 var cleared := false  ## that world's boss is beaten: the window shows its calm sky
 var _sign: Label3D
 var _beam: MeshInstance3D
@@ -161,7 +161,7 @@ func locked() -> bool:
 		return true
 	if not gated:
 		return false
-	if Lab.doors_unlocked:
+	if Lab.level_tuning.doors_unlocked:
 		return false
 	return Progress.gate_count() < Progress.GATE_NEEDS.size()
 
@@ -169,12 +169,12 @@ func locked() -> bool:
 func _refresh() -> void:
 	var shut := locked()
 	_pane_mat.albedo_color = Color(0.25, 0.25, 0.3, 0.85) if shut else Color(color, 0.55)
-	_pane.material_override = _window_mat if _window_mat != null and not shut and Lab.door_windows else _pane_mat
+	_pane.material_override = _window_mat if _window_mat != null and not shut and Lab.level_tuning.door_windows else _pane_mat
 	_sign.text = ("%s · locked %d/%d" % [title, Progress.gate_count(), Progress.GATE_NEEDS.size()]) if shut else title
 	_sign.modulate = Color(0.75, 0.75, 0.8) if shut else color.lightened(0.4)
 	if _beam != null:
-		_beam.visible = Lab.door_beacons
-		_beam_mat.albedo_color = Color(0.55, 0.55, 0.6, Lab.door_beacon_strength * 0.6) if shut else Color(color.darkened(0.1), Lab.door_beacon_strength)
+		_beam.visible = Lab.level_tuning.door_beacons
+		_beam_mat.albedo_color = Color(0.55, 0.55, 0.6, Lab.level_tuning.door_beacon_strength * 0.6) if shut else Color(color.darkened(0.1), Lab.level_tuning.door_beacon_strength)
 	for i in _pips.size():
 		var on := Progress.has_beaten(Progress.GATE_NEEDS[i])
 		var m := _pips[i].material_override as StandardMaterial3D
@@ -205,11 +205,11 @@ func exit_yaw() -> float:
 	return atan2(-n.x, -n.z)
 
 
-## Touching it: only opens it with Lab > Game > doors_on_touch (normally you press E).
+## Touching it: only opens it with Lab > World > Doors > Doors Open On Touch (normally you press E).
 func _on_body(body: Node3D) -> void:
 	if not body.is_in_group("player"):
 		return
-	if Lab.doors_on_touch:
+	if Lab.level_tuning.doors_on_touch:
 		interact(body)
 
 

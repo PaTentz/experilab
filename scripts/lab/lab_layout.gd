@@ -368,35 +368,54 @@ static func tab_names() -> Array[String]:
 	return out
 
 
-## Every place it names: "Section" or "Section/Group" -> [tab, category].
+## Every place it names, in order: "Section" or "Section/Group" -> [tab, category].
 static func places() -> Dictionary:
-	var out := {}
-	for t: Array in TABS:
-		for c: Array in t[1]:
-			for e: String in c[1]:
-				out[e] = [t[0], c[0]]
-	return out
+	if _places.is_empty():
+		for t: Array in TABS:
+			for c: Array in t[1]:
+				for entry: String in c[1]:
+					_places[entry] = [t[0], c[0]]
+	return _places
+
+static var _places := {}
 
 
-## Where a section that isn't listed goes: [tab, category]. `tab`: the one it names itself; `kit`: a
-## fight's own (an enemy's "Hasp: move leap" sits with the rest of the Hasp).
-static func place_unlisted(section: String, tab: String, kit: bool) -> Array:
+## A group listed apart from the rest of its section ("Player/Air"), not a whole section.
+static func is_group(entry: String) -> bool:
+	return entry.contains("/") and places().has(entry)
+
+
+## The section an entry belongs to.
+static func section_of(entry: String) -> String:
+	return entry.get_slice("/", 0) if is_group(entry) else entry
+
+
+## The groups of a section that are listed apart from it.
+static func groups_apart(section: String) -> PackedStringArray:
+	if _apart.is_empty():
+		for entry: String in places():
+			if is_group(entry):
+				(_apart.get_or_add(entry.get_slice("/", 0), []) as Array).append(entry.get_slice("/", 1))
+	return PackedStringArray(_apart.get(section, []))
+
+static var _apart := {}
+
+
+## Where an entry is shown: [tab, category]. For a section that isn't listed, `tab` is the one it asks for itself, and `of_fight`
+## says it's an enemy's or its arena's (an enemy's "Hasp: move leap" sits with the rest of the Hasp).
+static func place_of(entry: String, tab: String, of_fight: bool) -> Array:
+	if places().has(entry):
+		return places()[entry]
 	for k: Array in KINDS:
-		if section.begins_with(k[0]):
-			return [k[1], k[2] if k[2] != "" else section.trim_prefix(k[0])]
-	if kit or (tab == "Enemies" and section.contains(": ")):
-		return ["Enemies", section.get_slice(": ", 0)]
-	return [tab if tab != "" else section, section]
+		if entry.begins_with(k[0]):
+			return [k[1], k[2] if k[2] != "" else entry.trim_prefix(k[0])]
+	if of_fight or (tab == "Enemies" and entry.contains(": ")):
+		return ["Enemies", entry.get_slice(": ", 0)]
+	return [tab if tab != "" else entry, entry]
 
 
-## Sections that go by a name of their own (MoveDef.lab_name): section -> that name.
-static var shown_as := {}
-
-
-## A section's name inside its category ("Hasp: move leap" -> "Leap").
+## A section's name inside its category ("Hasp: move leap" -> "Leap"). (One may have a name given: LabSection.shown_as.)
 static func short_name(section: String) -> String:
-	if shown_as.has(section):
-		return shown_as[section]
 	var s := section.get_slice(": ", 1) if section.contains(": ") else section
 	if s.begins_with("move "):   # ("move leap hit 1" -> "Leap: hit 1")
 		s = s.trim_prefix("move ").replace(" hit ", ": hit ")
@@ -486,10 +505,12 @@ static func group_name(section: String, group: String) -> String:
 
 
 static func is_gun(section: String) -> bool:
-	for c: Array in TABS[1][1]:
-		if (c[1] as Array).has(section + " shots"):
-			return true
-	return false
+	return places().get(section + " shots", [""])[0] == "Weapons"
+
+
+## Its settings are sorted in a way of its own: regroup gives another order than for the rest of its kind.
+static func has_own_order(section: String) -> bool:
+	return SPLITS.has(section) or section.ends_with(" hit sparks")
 
 
 ## A section's settings with the ones named in SPLITS put under the group they're shown in.

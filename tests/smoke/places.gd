@@ -30,7 +30,7 @@ func _hub_door_checks(hub: String) -> void:
 			bad.append("%s %s" % [d.name, at])
 	_check(hub + " doors: floor and headroom where you come out of every door", bad.is_empty(), bad)
 	# Console "goto <boss>": in front of that door, looking at it (it's what E would use).
-	var cmds = root.get_node("Lab/ConsoleCommands")
+	var cmds = root.get_node("Lab").console
 	var player = get_first_node_in_group("player")
 	var at_all := true
 	var why := []
@@ -1081,7 +1081,7 @@ func _sky_checks() -> void:
 	settings.reset()
 	_check("sky: Lab knobs work live (detail plain: no veins, the moon stays; off: the old plain sky back, then on again); the setting picks the detail; every knob described",
 		plain_veins == 0.0 and plain_moon > 0.0 and full_veins > 0.0 and off_ok and env.sky.sky_material == mat and set_detail == 1 \
-		and lab._sections.has("Sky") and ["enabled", "detail", "tide", "events", "hand_light", "world_light"].all(func(k: String) -> bool: return lab.knob_doc("Sky", k) != ""),
+		and lab.has_section("Sky") and ["enabled", "detail", "tide", "events", "hand_light", "world_light"].all(func(k: String) -> bool: return lab.knob_doc("Sky", k) != ""),
 		[plain_veins, plain_moon, full_veins, off_ok, set_detail])
 	# Online: a joiner takes the host's seed (the moon moves there) and its event.
 	var basis0: Basis = sun.global_basis
@@ -1869,14 +1869,14 @@ func _level_part_checks() -> void:
 	var fx: Dictionary = piece.as_set_piece()
 	var piece_ok: bool = fx.get("kind", "") == "charger" and is_equal_approx(float(fx.get("range", 0.0)), 12.0) and (fx["pos"] as Vector3).distance_to(far + Vector3(-10, 0, 0)) < 0.01
 	var cab_ok: bool = cab.game_path == "res://prototypes/three_lemons/three_lemons.tscn" and cab.title == "three lemons" \
-		and cab.is_in_group("arcade_cabinets") and lab._prop_info("Arcade", "neon").is_empty() and lab._prop_info("Arcade", "game_path").is_empty() \
-		and not lab._prop_info("Arcade", "live_distance").is_empty()
+		and cab.is_in_group("arcade_cabinets") and lab.setting_info("Arcade", "neon").is_empty() and lab.setting_info("Arcade", "game_path").is_empty() \
+		and not lab.setting_info("Arcade", "live_distance").is_empty()
 	# The door's own settings (key, target, colour, sign) stay its own; its tuning is in Lab > Doors.
-	cab_ok = cab_ok and lab._prop_info("Doors", "mode_key").is_empty() and lab._prop_info("Doors", "target_mode").is_empty() \
-		and lab._prop_info("Doors", "color").is_empty() and not lab._prop_info("Doors", "exit_distance").is_empty()
+	cab_ok = cab_ok and lab.setting_info("Doors", "mode_key").is_empty() and lab.setting_info("Doors", "target_mode").is_empty() \
+		and lab.setting_info("Doors", "color").is_empty() and not lab.setting_info("Doors", "exit_distance").is_empty()
 	# Door size: each door's width and height are its own; the Lab's size grows every door.
 	lab.set_value("Doors", "size", 2.0)
-	var doors_grow: bool = door.scale.is_equal_approx(Vector3.ONE * 2.0) and lab._prop_info("Doors", "width").is_empty() and lab._prop_info("Doors", "height").is_empty()
+	var doors_grow: bool = door.scale.is_equal_approx(Vector3.ONE * 2.0) and lab.setting_info("Doors", "width").is_empty() and lab.setting_info("Doors", "height").is_empty()
 	lab.set_value("Doors", "size", null)
 	cab_ok = cab_ok and doors_grow and door.scale.is_equal_approx(Vector3.ONE)
 	var npc_ok: bool = npc.is_in_group("npcs") and npc.global_position.distance_to(far + Vector3(4, 0, 8)) < 0.01
