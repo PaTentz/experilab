@@ -96,8 +96,6 @@ func start_warmup() -> void:
 	time = 0.0
 	warmup_left = way_in.time if way_in != null else countdown
 	_last_count = -1
-	if player != null:
-		player.respawn_on_death = false
 	_set_state(State.WARMUP)
 
 

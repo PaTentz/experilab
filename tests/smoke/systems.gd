@@ -21,7 +21,7 @@ func _run_checks(_main, _player) -> void:
 	player.health = player.max_health
 	run.countdown = 0.6
 	run.start_warmup()
-	_check("run warmup", run.state == 1 and not player.respawn_on_death)
+	_check("run warmup", run.state == 1 and player.stays_down.on() and player.respawn_on_death)
 	# The 3-2-1 is tension: you can only look around (no moving, jumping, shooting, swapping),
 	# and the fighter doesn't attack yet. GO lets you go.
 	await _frames(1)

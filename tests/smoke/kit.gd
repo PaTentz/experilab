@@ -1274,7 +1274,7 @@ func _kit_ui_checks(player) -> void:
 	_check("kit ui: beating it is a win, with its tries counted", won, [fresh.won, fresh.record()])
 	await create_timer(1.6).timeout
 	await _hitstop_over()
-	var resp_flag = player.respawn_on_death
+	var stays: bool = player.stays_down.on()
 	cmds._clear_arenas()
 	await _frames(2)
 	player.invulnerable = false
@@ -1285,7 +1285,7 @@ func _kit_ui_checks(player) -> void:
 	await _frames(2)
 	var reborn: bool = player.health >= player.max_health and player.global_position.distance_to(player.respawn_point().origin) < 1.5
 	player.invulnerable = true
-	_check("kit ui: out of the arena, dying respawns you again (killed: whole, back at the start)", resp_flag == false and player.respawn_on_death and back[0] and reborn, [resp_flag, player.respawn_on_death, back[0], reborn])
+	_check("kit ui: out of the arena, dying respawns you again (killed: whole, back at the start)", stays and not player.stays_down.on() and back[0] and reborn, [stays, player.stays_down.on(), back[0], reborn])
 	_put(player, pos0)
 	player.invulnerable = inv
 
@@ -1601,12 +1601,30 @@ func _kit_review_checks(player, cmds) -> void:
 	await _frames(3)
 	player.respawn()
 	await _frames(3)
-	var respawns_after: bool = bool(player.respawn_on_death) and not player.fall_kills and player.health > 0.0
+	var respawns_after: bool = not player.stays_down.on() and not player.falls_kill.on() and player.health > 0.0
 	player.global_position = Vector3(player.global_position.x, player.kill_plane_y - 5.0, player.global_position.z)
 	await _frames(3)
 	var outside_respawns: bool = player.global_position.y > player.kill_plane_y and player.health > 0.0
 	_check("kit review: falling off an arena is a death it sees (the death screen, frozen); outside a fight a fall still just respawns you",
 		fell_lost and respawns_after and outside_respawns, [fell_lost, respawns_after, outside_respawns, player.health])
+	# What a fight, a level or a scene holds over you (Holds): two at once, and one that goes without letting go.
+	var scene := Node.new()
+	var just_back := Node.new()
+	player.safe.hold(scene)
+	player.safe.hold(just_back)
+	player.take_hit(5.0, Vector3.FORWARD, "test")
+	player.safe.let_go(scene)
+	player.take_hit(5.0, Vector3.FORWARD, "test")
+	var whole: bool = player.health == player.max_health
+	just_back.free()
+	player.take_hit(5.0, Vector3.FORWARD, "test")
+	var hurt_again: bool = player.health < player.max_health
+	player.fall_line.hold(scene, -500.0)
+	var lower: float = player.fall_height()
+	scene.free()
+	_check("kit review: two that keep you safe at once: you're safe till both are done, also when one is gone without a word; your own settings never change",
+		whole and hurt_again and not player.invulnerable and lower == -500.0 and player.fall_height() == player.kill_plane_y, [whole, hurt_again, player.invulnerable, lower, player.fall_height()])
+	player.health = player.max_health
 	player.invulnerable = inv
 	# Rally: a hit on cover (a prop) wins nothing back; a hit on a foe does.
 	var heal = player.healing
@@ -1756,7 +1774,7 @@ func _kit_mode_checks() -> void:
 	await _frames(4)
 	var won: bool = b.won and run.state == run.State.WON and Progress.beaten.has("TEST DUMMY")
 	_check("kit mode: killing its boss wins the run and marks it beaten", won, [b.won, run.state, Progress.beaten])
-	var said: String = lab.get_node("ConsoleCommands").beaten_line()
+	var said: String = lab.console.beaten_line()
 	_check("console: progress names what you have beaten", said.begins_with("Beaten: ") and said.contains("TEST DUMMY"), said)
 	# Leave: the run decides (a door trip: back to the hub), the arena doesn't respawn you.
 	var asked := [false]

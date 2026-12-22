@@ -17,7 +17,6 @@ extends Node3D
 		_preview()
 @export_group("")
 
-var _before := {}   ## player instance id -> [their own line, fall_kills] (given back when it's gone)
 var _sheet: MeshInstance3D
 
 
@@ -39,12 +38,9 @@ func _physics_process(_delta: float) -> void:
 		return
 	var y := global_position.y
 	for p: Player in Players.all():
-		var id := p.get_instance_id()
-		if not _before.has(id):
-			_before[id] = [p.kill_plane_y, p.fall_kills]
-		p.kill_plane_y = y
+		p.fall_line.hold(self, y)
 		if kills:
-			p.fall_kills = true
+			p.falls_kill.hold(self)
 	if Engine.get_physics_frames() % 6 != 0:   # (enemies below it: looked for 10 times a second, plenty for a fall)
 		return
 	for e: Node in Combat.enemies(get_tree()):
@@ -60,11 +56,8 @@ func _exit_tree() -> void:
 	if Engine.is_editor_hint():
 		return
 	for p: Player in Players.all():
-		var was: Array = _before.get(p.get_instance_id(), [])
-		if not was.is_empty():
-			p.kill_plane_y = was[0]
-			p.fall_kills = was[1]
-	_before.clear()
+		p.fall_line.let_go(self)
+		p.falls_kill.let_go(self)
 
 
 func _preview() -> void:

@@ -85,13 +85,13 @@ func get_up(p: Player, share := BACK_HEALTH) -> void:
 	p.process_mode = Node.PROCESS_MODE_INHERIT   # (frozen by a lost fight: back on)
 	p.health = maxf(p.health, p.max_health * share)
 	p.respawned.emit()   # (back in it: the music comes back up)
-	var was := p.invulnerable
-	p.invulnerable = true   # a moment to get your bearings
+	var moment := RefCounted.new()   # a moment to get your bearings (each time you get up its own)
+	p.safe.hold(moment)
 	var ref: WeakRef = weakref(p)   # (the scene may change before the timer ends)
 	get_tree().create_timer(SAFE_AFTER).timeout.connect(func() -> void:
 		var q: Variant = ref.get_ref()
 		if q != null:
-			(q as Player).invulnerable = was)
+			(q as Player).safe.let_go(moment))
 	Fx.kill_burst(p.global_position + Vector3.UP, Color(0.5, 1.0, 0.6))
 
 
