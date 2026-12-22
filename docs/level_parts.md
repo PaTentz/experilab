@@ -30,7 +30,8 @@ Zones (jump pads, checkpoints, fall lines, music, sky, updrafts) are in docs/zon
 and movers in docs/hazards.md, liquids in docs/liquids.md, the pieces themselves in
 docs/level_pieces.md.
 
-Not a part yet: an NPC spot (it waits for the shared NPC base).
+Not a part yet: an NPC spot. Someone new who talks gets a scene of their own; for their lines, put
+scenes/npc/speech_bubble.tscn (SpeechBubble) over their head. The one to look at: scenes/npc/consultant.tscn.
 
 **The arcade's games** are copies of their own projects (change them there, never here), then run
 Godot once with `--headless --path . --import`:

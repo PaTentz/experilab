@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://bj38n5pnsvb1h"]
+
+[ext_resource type="Script" uid="uid://vobu8e4jehvo" path="res://scripts/npc/speech_bubble.gd" id="1_bubble"]
+
+[node name="SpeechBubble" type="Label3D" unique_id=718203945]
+editor_description = "What an NPC says, over its head. The size and the width are here for all of them; each NPC's own scene changes the colours and the height. How close you must be to see it (Visibility Range > End) is here for the leprechauns; the Consultant has his own: Text Range."
+visibility_range_end = 5.0
+visibility_range_end_margin = 0.5
+visibility_range_fade_mode = 1
+pixel_size = 0.0028
+billboard = 1
+no_depth_test = true
+fixed_size = true
+text = "What they say shows here."
+font_size = 20
+outline_size = 7
+autowrap_mode = 3
+width = 340.0
+script = ExtResource("1_bubble")

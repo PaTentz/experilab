@@ -48,6 +48,13 @@ func _hear(talk) -> String:
 	return " | ".join(said)
 
 
+## The ground's height in the park: the lawn is 0, the hill bulges. hill: [the middle of its bottom, how wide that is, how high].
+func _hill_y(hill: Array, at: Vector3) -> float:
+	var d := Vector2(at.x - hill[0].x, at.z - hill[0].z).length()
+	var r: float = (hill[1] * hill[1] + hill[2] * hill[2]) / (2.0 * hill[2])
+	return sqrt(r * r - d * d) - (r - hill[2]) if d < hill[1] else 0.0
+
+
 ## The leprechaun park (VERTIGO, through the arch behind the spawn): built and open, 18
 ## different knee-high leprechauns, every line resolves, talking (no = left alone, maybe =
 ## the park heats up), noticing + following, grabbing your legs, kicking one off, the catch
@@ -63,36 +70,45 @@ func _park_checks() -> void:
 		return
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	# The place is a scene (scenes/levels/vertigo/park.tscn, placed in VERTIGO): its pieces became the
-	# level's; the lawn, pond and hill the leprechauns know come from them; spots, benches,
+	# level's; the lawn and the pond the leprechauns know come from them; spots, benches,
 	# swings and the sign from its nodes; the bandstand's railings run between its posts (the
 	# old code stuck them out sideways: a ray past its edge hit them).
 	var g = park.grounds
-	var G = load("res://scripts/npc/leprechaun_park/park_grounds.gd")
 	var placed: bool = g.scene_file_path == "res://scenes/levels/vertigo/park.tscn" and g.get_parent() == park.level and g.find_children("*", "Piece", true, false).is_empty()
-	var shape: bool = G.AREA == Rect2(-36, 89, 72, 72) and G.POND == Rect2(10, 132, 18, 16) and G.HILL.is_equal_approx(Vector3(-19, 0, 146)) \
-		and is_equal_approx(G.HILL_R, 11.0) and is_equal_approx(G.HILL_H, 4.0) and is_equal_approx(G.ground_y(-19, 146), 4.0)
-	var copy = (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate()   # (a copy somewhere else, its hill made taller: they follow)
+	var shape: bool = g.area == Rect2(-36, 89, 72, 72) and g.middle == Vector3(0, 0, 125) and g.pond == Rect2(10, 132, 18, 16)
+	var copy = (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate()   # (a copy somewhere else: they follow)
+	var hill := [copy.get_node("Hill").position, copy.get_node("Hill").base_radius(), copy.get_node("Hill").height]   # (_hill_y)
 	copy.position = Vector3(100, 500, 0)
-	copy.get_node("Hill").height = 6.0
-	var keep := [G.AREA, G.POND, G.HILL, G.HILL_R, G.HILL_H]
 	root.add_child(copy)
-	var follows: bool = G.AREA.position.is_equal_approx(Vector2(64, 89)) and G.POND.position.is_equal_approx(Vector2(110, 132)) and G.HILL.is_equal_approx(Vector3(81, 500, 146)) \
-		and is_equal_approx(G.HILL_H, 6.0) and is_equal_approx(G.ground_y(81, 146), 506.0)
+	var follows: bool = copy.area.position.is_equal_approx(Vector2(64, 89)) and copy.pond.position.is_equal_approx(Vector2(110, 132)) \
+		and copy.gate_point(0).is_equal_approx(g.gate_point(0) + Vector3(100, 0, 0)) \
+		and copy.middle.is_equal_approx(Vector3(100, 0, 125))
 	copy.queue_free()
-	G.AREA = keep[0]
-	G.POND = keep[1]
-	G.HILL = keep[2]
-	G.HILL_R = keep[3]
-	G.HILL_H = keep[4]
-	shape = shape and follows
+	# The pond can go (the lawn's hole taken away in the editor): no ducks, and dry land where it was.
+	var dry = (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate()
+	var no_holes: Array[Rect2] = []
+	dry.get_node("Ground/Lawn").holes = no_holes
+	dry.position = Vector3(100, 500, 0)
+	root.add_child(dry)
+	dry.build()
+	var was_pond := Vector3(119, 0, 140)
+	var no_pond_ok: bool = copy.clamp_in(was_pond) != was_pond and copy.in_pond(was_pond + Vector3.DOWN) \
+		and dry.clamp_in(was_pond) == was_pond and not dry.in_pond(was_pond + Vector3.DOWN) \
+		and dry.find_children("Duck*", "", false, false).is_empty() and dry.find_children("Pigeon*", "", false, false).size() == 7 \
+		and g.find_children("Duck*", "", false, false).size() == 4
+	_check("park: take the pond out in the editor and the park still opens: no ducks, the leprechauns walk where it was", no_pond_ok,
+		[copy.clamp_in(was_pond), dry.clamp_in(was_pond), dry.find_children("Duck*", "", false, false).size(), g.find_children("Duck*", "", false, false).size()])
+	dry.queue_free()
+	shape = shape and follows and g.area == Rect2(-36, 89, 72, 72)   # (and this one's own stay)
+	var spots: Array = g.find_children("*", "ParkSpot", true, false)
 	var acts := {}
-	for s: Dictionary in g.spots:
-		acts[s["act"]] = int(acts.get(s["act"], 0)) + 1
+	for s in spots:
+		acts[s.act] = int(acts.get(s.act, 0)) + 1
 	var parts_ok: bool = acts == {"picnic": 5, "fish": 5, "jig": 4, "swing": 3, "nap": 3, "wander": 5} and g.benches.size() == 13 and g.swings.size() == 3 and g.sign_count != null
 	var bandstand := Vector3(19, 0.75, 106)
 	var rail_in: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(bandstand, bandstand + Vector3(0, 0, 6))).is_empty()
 	var rail_out: bool = space.intersect_ray(PhysicsRayQueryParameters3D.create(bandstand + Vector3(-7, 0, 5.2), bandstand + Vector3(7, 0, 5.2))).is_empty()
-	_check("park: the place is the placed scene (pieces taken in), the leprechauns' lawn, pond and hill come from it, 25 spots, 13 benches, 3 swings, the sign; the bandstand's railings run between its posts",
+	_check("park: the place is the placed scene (pieces taken in), the leprechauns' lawn and pond come from it, 25 spots, 13 benches, 3 swings, the sign; the bandstand's railings run between its posts",
 		placed and shape and parts_ok and rail_in and rail_out, [placed, shape, follows, acts, g.benches.size(), g.swings.size(), rail_in, rail_out])
 	player.invulnerable = true
 	Progress.npcs.erase("leprechauns")
@@ -121,7 +137,7 @@ func _park_checks() -> void:
 		player.velocity.z = 8.0   # (drifting south as you fall, as you'd steer)
 		await physics_frame
 		if player.is_on_floor():
-			dropped_in = load("res://scripts/npc/leprechaun_park/park_grounds.gd").inside(player.global_position)
+			dropped_in = g.inside(player.global_position)
 			break
 	player.velocity = Vector3.ZERO
 	_check("park: falling from high in the city over the south wall lands you in the park", dropped_in, player.global_position)
@@ -159,8 +175,9 @@ func _park_checks() -> void:
 		l._bark_cd = 9999.0
 	# Talking: no = that one leaves you alone for a while.
 	var lep = leps[0]
-	_put(player, park.CENTER + Vector3(0, 0.1, -12))
+	_put(player, park.grounds.middle + Vector3(0, 0.1, -12))
 	await _frames(2)
+	lep.global_position = player.global_position + Vector3(0, 0, -2)   # (beside you: a talk ends when you're far off)
 	lep.mind.from_dict({})
 	lep.interact(player)
 	var ans: Array = await _talk_to_answers(talk)
@@ -173,6 +190,12 @@ func _park_checks() -> void:
 		and rows[0].get_theme_stylebox("panel").border_color == Color(UiStyle.GOLD, 0.85) and rows[1].get_theme_stylebox("panel") == talk.QUIET
 	_check("talk: the box is its scene, answers are the answer scene, the picked one gold-edged", box_ok,
 		[talk._root.scene_file_path, rows.size(), rows[0].get_theme_stylebox("panel").border_color if rows.size() > 0 else null])
+	# A line of its own (someone else got popped, a neighbour's chat) doesn't come up over the talk.
+	for l in [leps[1], lep]:
+		park.bark(l, "b_hit_other", true)
+	await _frames(3)
+	_check("park: while you talk to one, only the talk is over its head", talk.is_open and lep.talking and leps[1]._bark.visible and not lep._bark.visible,
+		[talk.is_open, lep.talking, leps[1]._bark.visible, lep._bark.visible])
 	talk.choose(0)
 	await _hear(talk)
 	await _frames(2)
@@ -271,6 +294,25 @@ func _park_checks() -> void:
 		if target.visible and target.state != "popped":
 			break
 	_check("park: a shot finds one; hit = it pops (gone), then comes back", hit.get("collider") == target and gone and target.visible and target.state != "popped", [hit.get("collider"), target, gone, target.visible, target.state])
+	# Its last words stay in the air where it was, though it's gone itself (six times in ten: so try a few).
+	var words = null
+	var popped_at := Vector3.ZERO
+	for i in 30:
+		if target.state == "popped":
+			target._come_back()
+		var before: Array = park.get_children()   # (an earlier pop's words may still hang elsewhere)
+		target.pop()
+		popped_at = target.global_position
+		await _frames(2)
+		for n in park.get_children():
+			if n is Label3D and not before.has(n) and n.is_visible_in_tree() and n.text.contains("*poof*"):
+				words = n
+		if words != null:
+			break
+	var said_there: bool = words != null and not target.visible and words.global_position.distance_to(popped_at) < 1.2
+	var it: WeakRef = weakref(words)
+	var words_go: bool = words != null and words.time_left >= 3.9 and await _until(func() -> bool: return it.get_ref() == null, int(words.time_left * 60.0) + 60)
+	_check("park: a popped one's last words show where it was, long enough to read, then go", said_there and words_go, [said_there, words_go])
 	# The real E: looking at one in reach shows "talk"; a popped one (gone) doesn't.
 	var near_one = leps[3]
 	for l in leps:
@@ -359,7 +401,7 @@ func _park_checks() -> void:
 			leg = (leg + 1) % loop.size()
 		else:
 			at += to.normalized() * minf(4.5 / 60.0, to.length())
-		player.global_position = at + Vector3.UP * (park.grounds.ground_y(at.x, at.z) + 0.05)
+		player.global_position = at + Vector3.UP * (_hill_y(hill, at) + 0.05)
 		player.velocity = to.normalized() * 4.5
 		await physics_frame
 		if frame % 30 == 0:
@@ -408,9 +450,9 @@ func _park_checks() -> void:
 	player.arsenal.switch_to(0)
 	_check("park: they comment when you dash, hook, blow something up, or draw the sword", said.values().all(func(v): return v), said)
 	var said_by = leps.filter(func(l) -> bool: return l._bark.visible and l._bark.text != "")[0]
-	var S = load("res://scripts/npc/speech.gd")
-	_check("park: their lines are compact, show only within 5 m and stay up long enough to read", said_by._bark.font_size == S.FONT \
-		and said_by._bark.visibility_range_end == 5.0 and said_by._bark_t >= S.read_time(said_by._bark.text) - 0.2, [said_by._bark.font_size, said_by._bark.visibility_range_end, said_by._bark_t, said_by._bark.text])
+	var S = load("res://scripts/npc/speech_bubble.gd")
+	_check("park: their lines are compact, show only within 5 m and stay up long enough to read", said_by._bark.font_size == 20 \
+		and said_by._bark.visibility_range_end == 5.0 and said_by._bark.time_left >= S.read_time(said_by._bark.text) - 0.2, [said_by._bark.font_size, said_by._bark.visibility_range_end, said_by._bark.time_left, said_by._bark.text])
 	# Personalities. Shy: noticed you, nobody's said maybe = it backs off and peeks.
 	var shy = leps.filter(func(l) -> bool: return l.mind.kind == "shy")[0]
 	var grumpy = leps.filter(func(l) -> bool: return l.mind.kind == "grumpy")[0]
@@ -500,11 +542,11 @@ func _park_checks() -> void:
 	slab.collision_layer = 1
 	var slab_shape := CollisionShape3D.new()
 	var slab_box := BoxShape3D.new()
-	slab_box.size = Vector3(park.grounds.AREA.size.x + 10.0, 1.0, park.grounds.AREA.size.y + 10.0)
+	slab_box.size = Vector3(park.grounds.area.size.x + 10.0, 1.0, park.grounds.area.size.y + 10.0)
 	slab_shape.shape = slab_box
 	slab.add_child(slab_shape)
 	park.add_child(slab)
-	slab.global_position = Vector3(park.grounds.CENTER.x, 20.0, park.grounds.CENTER.z)
+	slab.global_position = Vector3(park.grounds.middle.x, 20.0, park.grounds.middle.z)
 	await physics_frame
 	var splat_keep: Array = park.splatters.splats.duplicate(true)
 	var skipped_ok: bool = park.splatters.add([slab.get_rid()] as Array[RID]) and float(park.splatters.splats[-1][1]) < 19.0
@@ -535,10 +577,10 @@ func _park_checks() -> void:
 	_check("park: pigeons stay for someone standing by, fly off when someone runs past", stayed and flushed, [stayed, flushed, pigeon["fly"]])
 	# Every spot is on the ground or on its thing (bench, swing, gazebo), never sunk inside the hill.
 	var sunk := []
-	for s: Dictionary in park.grounds.spots:
-		var p: Vector3 = s["pos"]
-		if p.y < park.grounds.ground_y(p.x, p.z) - 0.05:
-			sunk.append([s["act"], p])
+	for s in spots:
+		var p: Vector3 = s.global_position
+		if p.y < _hill_y(hill, p) - 0.05:
+			sunk.append([s.act, p])
 	# The walk home: all 18 let loose in the middle of the lawn find their own spot and get back to it
 	# (fishing, the jig on the gazebo floor, the swings, the bench naps, picnics, wandering).
 	_put(player, Vector3(0, 0.1, 70))   # out of the park: nobody notices you
@@ -674,8 +716,8 @@ func _net_npc_checks() -> void:
 	var t = load("res://scripts/net/friend_target.gd").new()
 	t.friend = r
 	r.add_child(t)
-	r.global_position = park.CENTER + Vector3(4, 0.1, 4)
-	player.global_position = park.CENTER + Vector3(-30, 0.1, -30)   # (far: the friend is the nearest)
+	r.global_position = park.grounds.middle + Vector3(4, 0.1, 4)
+	player.global_position = park.grounds.middle + Vector3(-30, 0.1, -30)   # (far: the friend is the nearest)
 	net.state = net.State.HOSTING
 	var picked: bool = park.target_for(r.global_position + Vector3(1, 0, 0)) == t
 	var pile_was: int = park.pile_size
@@ -716,7 +758,7 @@ func _consultant_checks() -> void:
 	c.text_range = 25.0   # (the Lab knob, live)
 	var follows: bool = c._bark.visibility_range_end == 25.0 and c._tag.visibility_range_end == c.tag_range
 	c.text_range = tr0
-	var S = load("res://scripts/npc/speech.gd")
+	var S = load("res://scripts/npc/speech_bubble.gd")
 	var reads: bool = S.read_time("Hi.") >= 4.0 and S.read_time("x".repeat(100)) > 9.0
 	_check("consultant: what he says shows only within 5 m, compact (his tag on its own knob); he calls out and can be caught only where you can read him; lines stay up long enough to read", near_only and follows and reads,
 		[c._tag.visibility_range_end, c._bark.visibility_range_end, follows])
@@ -876,7 +918,7 @@ func _consultant_checks() -> void:
 	_put(player, c.global_position + Vector3(-5, 0.05, 0))
 	await _frames(20)
 	var barked: bool = c._bark.visible and c._bark.text != ""
-	c._hide_bark()
+	c._bark.hide_line()
 	c.reads_attacks = true
 	c.read_time = 0.05
 	player.arsenal.switch_to(0)
@@ -898,7 +940,7 @@ func _consultant_checks() -> void:
 	# own reaction + line, a shotgun blast is one reaction, he escalates, then brings it up.
 	c.reads_attacks = false
 	c.mind.from_dict({})
-	c._hide_bark()
+	c._bark.hide_line()
 	c._flinch_t = 0.0
 	await _frames(30)
 	_put(player, c.global_position + c.global_basis.z * -4.0 + Vector3(0, 0.05, 0))
@@ -981,7 +1023,7 @@ func _consultant_checks() -> void:
 			"nap":
 				looks[a] = c._zzz.visible and c._head.rotation.x < -0.3
 	c.start_act("mirror")   # (not the nap: walking up never catches a nap)
-	c._hide_bark()
+	c._bark.hide_line()
 	_put(player, c.global_position + c.global_basis.z * -4.4 + Vector3(0, 0.05, 0))   # close enough to read him (text_range), not caught yet (catch_range): you can watch
 	c._mutter_t = 0.0
 	await _frames(6)

@@ -1358,9 +1358,9 @@ func _arcade_checks() -> void:
 	_check("arcade: online the world goes on, you wait at the machine and nothing hurts you; a pad's back button, twice, leaves",
 		in_ok and held and b_cancels and out_ok and free_again, [in_ok, held, b_cancels, out_ok, free_again, me.health])
 	# Pulled away mid-game (a scene change): you're let go, your coins as the game left them.
-	var extra = load("res://scenes/arcade/arcade_cabinet.tscn").instantiate().setup(cab.game_path, "test machine", Color.WHITE)
+	var extra = _machine(cab.game_path, "test machine", Color.WHITE)
 	current_scene.add_child(extra)
-	var twin = load("res://scenes/arcade/arcade_cabinet.tscn").instantiate().setup(cab.game_path, "its twin", Color.RED)
+	var twin = _machine(cab.game_path, "its twin", Color.RED)
 	current_scene.add_child(twin)
 	# Its body is the scene; its own name on the marquee, its game on the glass, its neon on its own panel.
 	var body_ok: bool = extra.get_node("%Marquee").text == "TEST MACHINE" and extra._screen.material_override.albedo_texture == extra.viewport.get_texture() \
@@ -1403,6 +1403,15 @@ func _arcade_checks() -> void:
 	await _grandma_checks(cab, me)
 	await _ritual_god_checks(ritual, me)
 	await _ritual_machine_checks(ritual, me)
+
+
+## A plain cabinet, set up as the Inspector would.
+func _machine(game_path: String, title: String, neon: Color) -> Node3D:
+	var c = load("res://scenes/arcade/arcade_cabinet.tscn").instantiate()
+	c.game_path = game_path
+	c.title = title
+	c.neon = neon
+	return c
 
 
 ## The slot machine is Grandma: down at the reels when nobody's near, her head turns to you when you come,

@@ -113,7 +113,7 @@ doors all the same). Open it in the editor and change anything:
   the **Consultant**. See docs/level_parts.md.
 - **Park:** the leprechaun park is its own scene, scenes/levels/vertigo/park.tscn, placed here (see
   below).
-- Still built by code (scripts/levels/vertigo.gd): the leprechauns, the model city in the
+- Still built by code (scripts/levels/vertigo.gd): the model city in the
   spire (made from the pieces, so it always matches), the haze (the Lab's fog), the encounters.
   That's all: the old code's numbers (district rectangles, sewer holes, gate sizes...) are
   gone (2026-12-12). Each enemy spot says its own district (EnemySpot.district). The few
@@ -131,21 +131,27 @@ scenes/levels/vertigo/park.tscn (2026-12-11, converted from its old code and che
 inside VERTIGO. Groups: Ground (Lawn: a slab whose first hole is the pond; PondFloor), Walls,
 Hedges, Paths (look-only), Statue (bronze looks over an invisible solid body), Fountain (with
 its spray), Gazebo (the bandstand), Pond, Hill, Swings, Benches, Picnics, Fences, Trees, Lamps,
-Flowers, Grass (with its holes), Rainbow, Sign (TIMES CAUGHT, the number is Count), Spots.
-- **The leprechauns follow the scene:** the lawn, the pond (the Lawn's first hole) and the
-  Hill are read from it when it loads, so moving or resizing those moves where they walk,
-  where they climb out of the pond and how high the hill is under them.
+Flowers, Grass (with its holes), Rainbow, Sign (TIMES CAUGHT, the number is Count), Spots,
+LeprechaunPark (the leprechauns, their splatters, the green-out).
+- **The leprechauns follow the scene:** the lawn and the pond (the Lawn's first hole) are read
+  from it when it loads, so moving or resizing those moves where they walk and where they climb
+  out of the pond. No hole: no pond for them, and no ducks.
 - **Pond:** its water is a Liquid (water kind, 0.8 m deep: you wade through it).
 - **Spots** (ParkSpot): where they spend their time: act (picnic, fish, jig, swing, nap,
-  wander), facing the node's way; an "Exit" child is where they step off to; swing spots say
-  which swing (counting from 0, in the Swings group's order). Add, move or delete them.
+  wander), facing the node's way; an "Exit" child is where they step off to; swing spots
+  say which swing. Add, move or delete them.
+- **Leprechauns** (LeprechaunPark/Leprechauns): each is a scenes/npc/leprechaun.tscn with its
+  kind and its spot in the Inspector; its name is the node's: its looks come from the
+  name, and what it remembers of you is saved under it.
+  The crowd's settings are on LeprechaunPark (and in the Lab: World > Leprechauns).
 - **Swings** are nodes in group "swings" with a Seat child (they move, so not pieces);
   **benches** are bench props (group "benches"); the sign's number is the Label3D in group
   "park_count".
 - Changed on the way: the hill is a little rounder to stand on (up to 14 cm), the fountain's
   basin is solid out to its drawn edge, and the bandstand's railings run between its posts
   (the old code turned them sideways, so they stuck out as invisible 3 m walls).
-- Still code (scripts/npc/leprechaun_park/): the ducks and pigeons, the leprechauns themselves.
+- Still code (scripts/npc/leprechaun_park/): the ducks and pigeons, and what a leprechaun looks
+  like (leprechaun_look.gd builds it from its name).
 
 ## Whole: many pieces, one surface
 
