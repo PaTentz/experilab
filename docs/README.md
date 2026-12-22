@@ -82,3 +82,4 @@ in them are of their day.
 | [weapons_history.md](history/weapons_history.md), [weapons_plan.md](history/weapons_plan.md) | The weapon guide as it grew; the plan it came from |
 | [rip_it_out_history.md](history/rip_it_out_history.md), [style_meter_history.md](history/style_meter_history.md) | The same for those two |
 | [fix_first_2026-12-14.md](history/fix_first_2026-12-14.md), [fix_first_2_2026-12-14.md](history/fix_first_2_2026-12-14.md) | Two lists of repairs |
+| [overhaul_2026-12-22.md](history/overhaul_2026-12-22.md) | The big clean-up: what changed, what plays differently, **what is not decided yet** |
