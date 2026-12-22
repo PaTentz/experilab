@@ -6,7 +6,8 @@ extends CharacterBody3D
 ##   your weapons   Arsenal holds them, Gun, Sword and Swinger work them (handlers)
 ##   what you see   Head (your eyes) and CameraRig
 ##   healing, style, how it all feels...   the parts (PlayerPart)
-## Every setting of the "Player" section stays in this script: the Lab reads a section from one node only.
+## Its settings are the Lab's "Player" section. One that moves to a part keeps what was saved for it if that part's lab_section
+## is "Player" too (LabSection).
 
 @warning_ignore_start("unused_signal")   # (some are only sent by your moves and weapons)
 signal jumped
@@ -324,6 +325,7 @@ func _step(delta: float) -> void:
 	if on_floor and not _was_on_floor:
 		_on_land()
 		hvel = Vector3(velocity.x, 0.0, velocity.z)
+	_was_on_floor = on_floor   # (before a climb takes the step: else one that starts as you land lands you again every step of it)
 
 	var stepper := abilities.step_owner()
 	if stepper != null:   # (climbing a ledge)
@@ -341,7 +343,6 @@ func _step(delta: float) -> void:
 	velocity.z = hvel.z
 	if not on_floor:
 		_air_vy = velocity.y
-	_was_on_floor = on_floor
 	_go_on()
 	_drawn_along(drawn, delta, on_floor)
 	_left_at = velocity
@@ -777,11 +778,6 @@ func is_low() -> bool:
 func set_height(h: float) -> void:
 	_shape.height = h
 	collider.position.y = h * 0.5
-
-
-## (A move that set you down on a ledge) count as standing there this step: no landing.
-func mark_on_floor() -> void:
-	_was_on_floor = true
 
 
 func is_dashing() -> bool:

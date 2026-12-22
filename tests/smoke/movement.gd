@@ -1051,6 +1051,29 @@ func _move_fix_checks(player) -> void:
 	ledge.queue_free()
 	_check("drawn somewhere during a climb: no sudden jump to the side as you come over the edge", pull["climbing"] > 3 and pull["over"] > 0 and pull["jumped"] < 0.15, pull)
 
+	# Climb From The Ground, and a climb that starts in the very step you land: one landing, not one for every step of the climb.
+	var from_ground: bool = p.mantle.mantle_from_ground
+	p.mantle.mantle_enabled = true
+	p.mantle.mantle_from_ground = true
+	var step := _test_box(spot + Vector3(0, p.mantle.mantle_reach * 0.4, -4), Vector3(4, p.mantle.mantle_reach * 0.8, 4))
+	await physics_frame
+	var lands := {"landed": 0, "climbing": 0, "landed in the climb": -1}
+	var count := func(_f: float) -> void: lands["landed"] += 1
+	await _mt_run(p, spot + Vector3(0, 1.5, -1.3), 60, [], func(f: int) -> void:
+		if f == 0:
+			p.landed.connect(count)
+		elif p.is_on_floor() and lands["landed"] == 0:   # (it touched the floor: the next step lands, and climbs)
+			Input.action_press("move_forward")
+			Input.action_press("jump")
+		if p.mantle.active():
+			lands["climbing"] += 1
+			lands["landed in the climb"] = lands["landed"])
+	p.landed.disconnect(count)
+	p.mantle.mantle_from_ground = from_ground
+	p.mantle.mantle_enabled = climbs
+	step.queue_free()
+	_check("mantle: a climb that starts as you land is one landing, not one for every step of it", lands["climbing"] >= 3 and lands["landed in the climb"] == 1, lands)
+
 	# A dash still going as the 3-2-1 takes your controls is over: it doesn't go on by itself at GO.
 	var dashed := {"dashing": false, "after": 0.0}
 	await _mt_run(p, spot, 50, [[2, "press", "dash"], [4, "release", "dash"]], func(f: int) -> void:
