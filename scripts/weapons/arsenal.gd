@@ -1,22 +1,22 @@
 class_name Arsenal
 extends Node
-## The holder of your weapons (weapons_plan 14f F, docs/weapons.md "The holder"): one
-## WeaponInstance per weapon, which one is in your hands, switching (putting one away, raising
-## the next), what you carry. It works no weapon itself: each weapon's handler (the Gun, the
-## Sword, the next ones) is told when your hands change and does its own part. What you carry
-## and the keys that switch are the Loadout's (player.loadout); this follows them.
+## The holder of your weapons (docs/weapons.md "The holder"): one WeaponInstance per weapon, which
+## one is in your hands, switching (putting one away, raising the next), what you carry. It works no
+## weapon itself: each weapon's handler (the Gun, the Sword, the Swinger) is told when your hands
+## change and does its own part. What you carry and the keys that switch are the Loadout's
+## (player.loadout); this follows them.
 
 ## Your hands now hold `slot` (half-way through a switch, or at once). Weapons.def(slot) says
 ## which weapon.
 signal swapped(slot: int)
 
-# The weapon events (weapons_plan 14f G): whatever weapon it is, it tells these (WeaponHandler.tell_used
+# The weapon events: whatever weapon it is, it tells these (WeaponHandler.tell_used
 # and the rest), so enemies reading you, your state, recordings and the HUD hear every weapon the
 # same way. `action` says which of the weapon's actions (&"fire", &"slash", &"guard", a sword move).
 signal used(d: WeaponDef, action: StringName)       ## an action started: a shot left, a swing began
 signal charging(d: WeaponDef, action: StringName)   ## a held action began charging (the rail)
 signal released(d: WeaponDef, action: StringName)   ## a held action was let go: fired, or dropped
-signal landed(d: WeaponDef, action: StringName, result: HitResult)   ## one of its hits landed (a projectile's too, later)
+signal landed(d: WeaponDef, action: StringName, result: HitResult)   ## one of its hits landed (what it threw too)
 signal blocked(d: WeaponDef, action: StringName, perfect: bool)     ## it stopped a hit on you (a guard, a deflect)
 
 @export_group("Swap time")
@@ -36,14 +36,14 @@ var swap_to := 0         ## (mid-switch) the slot coming up
 var _swap_t := 0.0
 var _instances: Array[WeaponInstance] = []
 var _brought := -1       ## the slot you came in with, until your hands change: held as soon as it's one you carry (the Lab turns weapons on a moment after you're in)
-var _none := false       ## no weapon exists (every one is off): your hands are empty however you carry
+var _bare := false       ## you carry nothing (kept here: def() asks many times a frame)
 
 
 func _ready() -> void:
 	for i in Weapons.count():
 		var d := Weapons.def(i)
-		# Your own copy of its numbers (weapons_plan 14f F): the Lab edits it, later upgrades and mods
-		# will; the file stays as it is (a friend's copy, the codex and a new run read the file).
+		# Your own copy of its numbers: the Lab edits it; the file stays as it is (a friend's copy, the
+		# codex and a new run read the file).
 		var own: WeaponStats = d.stats.duplicate() as WeaponStats if d.kind == WeaponDef.Kind.GUN and d.stats != null else null
 		var inst := WeaponInstance.new(d, i, own)
 		_instances.append(inst)
@@ -53,7 +53,7 @@ func _ready() -> void:
 	weapon = _brought if _brought >= 0 else Weapons.start_slot()   # (what you came in with; as the game starts, the roster's start weapon: the sword)
 	last_weapon = weapon
 	swap_to = weapon
-	for h: WeaponHandler in _handlers():   # (your hands take up the first weapon: the Gun leaves its scene's numbers for your copy)
+	for h: WeaponHandler in _handlers():   # (your hands take up the first weapon: the Gun reads your copy of its numbers from now on)
 		h.hands_changed(weapon, weapon)
 
 
@@ -83,7 +83,7 @@ func instance(slot: int) -> WeaponInstance:
 
 ## The instance in your hands (null while you carry nothing).
 func held() -> WeaponInstance:
-	return null if (_none or _carries_a_loadout()) and bare() else instance(weapon)
+	return null if _bare else instance(weapon)
 
 
 ## A gun's numbers (null for weapons without gun numbers, or no such slot).
@@ -99,7 +99,7 @@ func held_stats() -> WeaponStats:
 
 ## The weapon in your hands (null while you carry nothing: an empty loadout, or none exists).
 func def() -> WeaponDef:
-	return null if (_none or _carries_a_loadout()) and bare() else Weapons.def(weapon)
+	return null if _bare else Weapons.def(weapon)
 
 
 ## The weapon in your hands, or the one coming up mid-switch.
@@ -109,7 +109,7 @@ func coming() -> int:
 
 ## You carry nothing (a loadout with every slot empty, or no weapon exists): hands empty, only your punch.
 func bare() -> bool:
-	return loadout().is_empty()
+	return _bare
 
 
 ## What you carry right now, in key order. Carrying everything: every weapon that's on
@@ -178,6 +178,7 @@ func set_weapon(w: int) -> void:
 	if w == weapon or instance(w) == null:
 		return
 	_brought = -1
+	_bare = loadout().is_empty()   # (turned on this moment: loadout_changed is still to come)
 	var old := weapon
 	last_weapon = old
 	weapon = w
@@ -203,7 +204,7 @@ func loadout_changed() -> void:
 	if not is_node_ready():
 		return
 	var owned := loadout()
-	_none = weapons_on().is_empty()
+	_bare = owned.is_empty()   # (first: a weapon that comes up below asks what you hold)
 	if swapping and not owned.has(swap_to):
 		swapping = false
 	if owned.has(_brought) and weapon != _brought:
