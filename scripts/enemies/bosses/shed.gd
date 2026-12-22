@@ -14,6 +14,7 @@ const FLOWS := 0.45          ## how much of the time it takes the light of one c
 const NEXT_CUT := 0.12       ## ...and the next cut starts this much of the time later
 const LIGHT_FROM := 0.075    ## the light starts to run after this share of the time
 const SHORTEST := 0.001      ## a streak shorter than this share of its way isn't drawn
+const FLOOR_WITHIN := 100.0  ## it looks this far down for the floor under it, metres
 
 static var _dead := {}       # (a skin -> the same skin, dead: no light round its edge)
 
@@ -22,6 +23,7 @@ var phase: PhaseDef          ## the one that begins with it
 var who: Fighter
 var arena: FightArena
 var _t := 0.0
+var _floor_y := 0.0          # (how high the floor under it is: it drops there from a leap, and its strips lie on it)
 var _rig: BladeRig           # (its body: what sheds and hangs)
 var _room: PitRoom           # (the place: what goes dark)
 var _pieces: Array = []      # (still to shed, the first one first: [when, the piece of its body, how many strips fall off it])
@@ -80,6 +82,8 @@ static func rig_of(f: Fighter) -> BladeRig:
 
 func _ready() -> void:
 	add_to_group("sheds")
+	var under := LevelRay.hit(who, who.get_world_3d().direct_space_state, who.global_position + Vector3.UP, who.global_position + Vector3.DOWN * FLOOR_WITHIN)
+	_floor_y = who.global_position.y if under.is_empty() else float(under["position"].y)
 	arena.begin_interlude(self)
 	Volley.clear_all(get_tree(), arena.all_fighters())
 	who.play_pose(&"end_limp", 0.7)
@@ -124,6 +128,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_t += delta
+	who.drops_limp(_floor_y, delta)
 	while not _pieces.is_empty() and _t >= float(_pieces[0][0]):
 		var p: Array = _pieces.pop_front()
 		_shed(p[1], p[2])
@@ -166,7 +171,7 @@ func _shed(piece: MeshInstance3D, many: int) -> void:
 		s.reach = def.strips_reach
 		s.stay = def.strips_stay
 		s.look = skin
-		s.floor_y = who.global_position.y
+		s.floor_y = _floor_y
 		arena.add_child(s)
 		var box := piece.get_aabb()
 		var at := piece.global_transform * (box.position + box.size * Vector3(randf(), randf(), randf()))

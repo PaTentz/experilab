@@ -29,7 +29,6 @@ var _t := 0.0                # (seconds in this part of it)
 var _from := Vector3.ZERO    # (its leap: from here...)
 var _to := Vector3.ZERO      # (...to there)
 var _at := 0.0               # (the way round it starts from, radians)
-var _fell := 0.0             # (it's caught in the air: how fast it falls)
 var _falls_for := 0.0        # (seconds you've been falling with the floor)
 var _bit := 0.0              # (seconds until its blade throws up sparks again)
 var _stone := 0.0            # (...and stones)
@@ -142,8 +141,7 @@ func _physics_process(delta: float) -> void:
 
 func _hang_limp(delta: float) -> void:
 	var mid := floor_.global_position
-	_fell += 40.0 * delta   # (caught in the air: down it comes)
-	who.global_position.y = maxf(who.global_position.y - _fell * delta, minf(who.global_position.y, mid.y))
+	who.drops_limp(mid.y, delta)
 	if _t < def.limp_for:
 		return
 	var out := (who.global_position - mid) * Vector3(1, 0, 1)

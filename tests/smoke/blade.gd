@@ -2647,6 +2647,7 @@ func _dark_checks() -> void:
 	_check("the blade's phase 3: a flying cut that ends in the wall leaves a scar of light there, its own and empty on each try, and the room gets lighter",
 		a["scars"][0] and a["scars"][1] == 0 and a["scars"][2] == 1 and a["scars"][4] > a["scars"][3] + 0.5, a["scars"])
 	_check("the blade's phase 3: with the shedding off it's there at once: dark, the body hanging, no strips", not o["shed"] and o["after"]["phase"] == 3 and o["after"]["top"] < 0.01 and o["after"]["hangs"] == 1.0 and o["strips"] == 0, o)
+	await _shed_in_the_air_checks()
 	# The bodies hung in the hall are dead: his skin, but no light round their edges (it shows in the dark); his own body keeps it. In the fall
 	# none hang: it's a hole, only blackness above.
 	var hung := []
@@ -2681,6 +2682,36 @@ func _dark_checks() -> void:
 		and practice[4] == 0 and practice[5] == 0 and practice[6] != "" and practice[7] != "", practice)
 	f.brain_on = false
 	player.invulnerable = false
+	await _mode_back()
+
+
+# A hit takes it to phase 3 high up in a leap: down it comes at once, and its hide lies on the floor, not in the air.
+func _shed_in_the_air_checks() -> void:
+	await _fights_like_start(30)
+	var ar = get_first_node_in_group("run").fight
+	var f = ar.all_fighters()[0]
+	var ground: float = _fall_of(ar).global_position.y
+	f.health.health = 700.0
+	f.flight = load("res://scripts/enemies/fighter/fighter_leaps.gd").Leap.new(f.global_position, f.global_position + Vector3(0, 0, 10), 1.0, 4.5)
+	await _until(func() -> bool: return f.global_position.y - ground > 3.0, 60)
+	f.push.slide(Vector3(15, 0, 0))   # (your hit pushes it as well)
+	var up: float = f.global_position.y - ground
+	f.health.take_damage(1.0e6, f.global_position)
+	await _frames(2)
+	var hung_at: Vector3 = f.global_position
+	var sheds: bool = get_first_node_in_group("sheds") != null
+	await _frames(36)   # (the hit freezes it for the first of them)
+	var down: float = f.global_position.y - ground
+	var lying := []
+	for i in 400:
+		if get_first_node_in_group("sheds") == null:
+			break
+		lying.append_array(get_nodes_in_group("shed_strips").filter(func(s) -> bool: return s._lay >= 0.0).map(func(s) -> float: return s.global_position.y - ground))
+		await physics_frame
+	await _frames(20)
+	var off: float = ((f.global_position - hung_at) * Vector3(1, 0, 1)).length()
+	_check("the blade's phase 3: reached high up in a leap, it drops to the floor at once, its strips lie on the floor too, and it goes on right there",
+		sheds and up > 3.0 and absf(down) < 0.05 and lying.size() > 14 and lying.max() < 0.1 and f.phase == 3 and off < 0.1, [sheds, up, down, lying.size(), lying.max(), f.phase, off])
 	await _mode_back()
 
 
