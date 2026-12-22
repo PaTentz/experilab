@@ -20,3 +20,15 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - **Already in other games:** bosses that become your weapons (Devil May Cry 3, Dark Souls), a living sword that wears people (Soul Edge in Soulcalibur), playing as the sword (Maken X, 1999, and small games; there you know it from the start). The name: a 1997 PlayStation / PC game was called Sentient. A quick look, so "not found" isn't "doesn't exist".
 
 **Open:** if you are the sword; why you hunt the others; how the story is told; what VERTIGO is in it; the name.
+
+**User (to: you are the sword, the hunter is the body you wear):** "maybe you are the hunter, but towards the end of the game, you realize that you are basically a "sentient" too. first of all dont think about the rest of the bosses. for example in chainsaw man, there are MANY weapon-beings. there is great variety"
+**So:** maybe you are the hunter, who finds out near the end that he is a sentient too (theirs, a maybe). The other bosses talked about are left out of this talk. Weapon-beings can be very different from each other.
+**Out with it (Claude's from above):** you are the sword; the last boss is the hunter's body; a weapon growing up your arm (it would tell you too early); which of the five bosses fit; the worry that they'd all be alike.
+**Claude's proposal (nothing agreed):**
+- **What you are:** the weapon that was made to kill the other ones. Nobody told you. So why you hunt is never said: you take it as "it's a game, there's a boss". That hole is the clue.
+- **The clues are rules the game already has:** you always come back; what you tear out of enemies heals you; your arms are metal with red lights (it looks like armour).
+- **How you find out:** the ring. Purple = the boss, the whole circle = it's right where you are (built, docs/boss_kit.md 5i). The whole game teaches you that. Near the end, in an empty room, the whole circle turns purple and there's nobody there. No words.
+- **What a sentient is:** a weapon that is alive. Nothing else is fixed: some wear a body (THE BLADE), some grew one, some look nothing like a person. You look the most like one.
+- **After it (only a thought):** all the others are dead, so you're the last one, and somebody sends a hunter.
+- **Worst thing:** "you are one of them" is a well-known turn, and with this name many will guess it. How you find out has to carry it. The ring's mark has a switch: with it off you'd miss it.
+- **Keep away from in Chainsaw Man:** a blade coming out of the arm, a head that turns into the weapon, a trigger you pull, coming back by blood.
