@@ -51,10 +51,7 @@ var _t := randf() * 30.0
 
 
 func _ready() -> void:
-	var p := get_parent()
-	while p != null and not p is Fighter:
-		p = p.get_parent()
-	_f = p as Fighter
+	_f = Fighter.over(self)
 	if _f != null:
 		_mover = _f.get_node_or_null("Mover") as DoorMover
 		_f.died.connect(fall)
@@ -65,7 +62,7 @@ func _ready() -> void:
 	_dust = get_node_or_null("Dust")
 	_bright = _light.light_energy
 	if _f == null and frame == Transform3D.IDENTITY:   # (only put somewhere to look at)
-		frame = (p if p != null else get_parent() as Node3D).global_transform
+		frame = (get_parent() as Node3D).global_transform
 	for i in LENGTHS:
 		_arm.append(get_node("Arm%d" % (i + 1)))
 	_hand = get_node("Hand")

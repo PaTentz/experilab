@@ -58,10 +58,7 @@ func _ready() -> void:
 		_petals.append(get_node("Column/Petal%d" % i))
 	if Engine.is_editor_hint():
 		return
-	var n := get_parent()
-	while n != null and not n is Fighter:
-		n = n.get_parent()
-	_f = n as Fighter
+	_f = Fighter.over(self)
 	if _f != null:
 		_mover = _f.get_node_or_null("Mover") as BurrowMover
 	for m in column.find_children("*", "MeshInstance3D", true, false):

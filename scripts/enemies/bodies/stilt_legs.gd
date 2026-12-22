@@ -58,10 +58,7 @@ func _ready() -> void:
 	set_process(Engine.is_editor_hint())   # (in the editor: the pose, live, as you move the numbers)
 	if Engine.is_editor_hint():
 		return
-	var n := get_parent()
-	while n != null and not n is Fighter:
-		n = n.get_parent()
-	_f = n as Fighter
+	_f = Fighter.over(self)
 
 
 func _process(_delta: float) -> void:

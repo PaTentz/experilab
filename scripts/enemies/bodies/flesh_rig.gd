@@ -62,10 +62,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	process_physics_priority = 1   # (after its fighter moved)
-	var n := get_parent()
-	while n != null and not n is Fighter:
-		n = n.get_parent()
-	_f = n as Fighter
+	_f = Fighter.over(self)
 	for m in find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).set_instance_shader_parameter(&"shift", _t)   # (no two look quite the same)
 

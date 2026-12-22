@@ -1,6 +1,6 @@
 @tool
 class_name VowRig
-extends FleshRig
+extends SwungRig
 ## The two of THE VOW, one rig for both: Body says whose it is (his: the bell's iron clapper on its chain in his right hand, his left
 ## arm a stump; hers: the bone spike on her left hand, his hand still round her right wrist). Their moves' animations turn the numbers
 ## under Pose; "its weapon's side" is his right and her left, so the same numbers are the same swing for both.
@@ -42,10 +42,6 @@ extends FleshRig
 @export_range(0.0, 1.0) var stagger := 0.0
 
 @export_group("Moving")
-## Seconds it takes to get from the end of one move into the start of the next. More = softer, less clear.
-@export_range(0.0, 0.5, 0.01) var settle := 0.12
-## How much its body comes after its weapon, each part a moment later and a little too far. 0 = all of it turns at once (stiff).
-@export_range(0.0, 2.0, 0.05) var dragged := 1.0
 ## How far its clothes blow back as it runs. 0 = they hang still.
 @export_range(0.0, 3.0, 0.05) var blown := 1.0
 
@@ -85,11 +81,6 @@ const LINK := 0.105   ## one link of his chain covers this much of it, metres
 const LINKS := 260
 
 var takes_arm: Node3D        ## its other hand holds on to this (the end of a phase: she takes his arm); null = it hangs
-var _shown := {}             # (the pose numbers as they are now, on their way from the last move into this one)
-var _from := {}
-var _since := 10.0
-var _doing := &""
-var _trails := {}            # what -> Vector2(where it is, how fast it goes)
 var _weapon_arm: Limb
 var _other_arm: Limb
 var _dangle := Vector3.ZERO
@@ -106,15 +97,10 @@ var _thrown_from := 0.0          # (how far off that was as it let go, metres)
 var _blow := Vector3.ZERO
 var _blow_v := Vector3.ZERO
 var _links: MultiMesh
-var _moves: AnimationPlayer
 var _cloth: Array[MeshInstance3D] = []
 var _glows: Array[MeshInstance3D] = []   # (all of its cloth)
 var _hot: Array[MeshInstance3D] = []
 
-@onready var hips: Node3D = $Hips
-@onready var belly: Node3D = $Hips/Belly
-@onready var chest: Node3D = $Hips/Belly/Chest
-@onready var head: Node3D = $Hips/Belly/Chest/Head
 @onready var weapon: Node3D = $Weapon
 @onready var lamp: OmniLight3D = $Weapon/Lamp
 @onready var low: Node3D = $Low
@@ -122,7 +108,6 @@ var _hot: Array[MeshInstance3D] = []
 
 func _ready() -> void:
 	super()
-	_moves = owner.get_parent().get_node_or_null("Moves") as AnimationPlayer if owner != null and owner.get_parent() != null else null
 	for m: Node in find_children("*", "MeshInstance3D", true, false):
 		var mat := (m as MeshInstance3D).get_active_material(0) as ShaderMaterial
 		if mat != null and mat.shader != null and mat.shader.resource_path.ends_with("wedding_cloth.gdshader"):   # (it moves in its shader: it glows there too)
@@ -177,10 +162,6 @@ func _an_arm(n: String, s: float, long: float) -> Limb:
 	return l
 
 
-func _hips() -> Node3D:
-	return hips
-
-
 func _hips_rest() -> Vector3:
 	return hips_at
 
@@ -193,6 +174,14 @@ func _stand() -> Dictionary:
 	return {"right": Vector3(stands, 0.12, 0.0), "left": Vector3(stands, 0.12, 0.0), "right_tip": 0.0, "left_tip": 0.0, "toes_out": 0.2}
 
 
+func _pose_keys() -> Array[StringName]:
+	return KEYS
+
+
+func _round_keys() -> Array[StringName]:
+	return [&"yaw"]
+
+
 func _poses() -> Array:
 	_settle()
 	var back_foot := &"right" if weapon_side > 0.0 else &"left"   # (the foot on its weapon's side stays back, the other goes in)
@@ -202,25 +191,6 @@ func _poses() -> Array:
 	var thrown_back := {back_foot: Vector3(stands + 0.10, 0.12, 0.62 * k), front_foot: Vector3(stands + 0.10, 0.12, -0.18), String(back_foot) + "_tip": -0.35, String(front_foot) + "_tip": 0.35}
 	var step: float = (_trails["lunge"] as Vector2).x if dragged > 0.0 and _trails.has("lunge") else float(_shown["lunge"])
 	return [[clampf(step, 0.0, 1.0), wide], [_shown["stagger"], thrown_back]]
-
-
-# The pose's numbers, carried over softly from whatever it was doing.
-func _settle() -> void:
-	var dt := get_physics_process_delta_time()
-	var doing := StringName(_moves.current_animation) if _moves != null else &""
-	if _shown.is_empty():
-		for k in KEYS:
-			_shown[k] = float(get(k))
-		_from = _shown.duplicate()
-	if doing != _doing:
-		_doing = doing
-		_from = _shown.duplicate()
-		_from["yaw"] = wrapf(float(_from["yaw"]), -180.0, 180.0)   # (once round is where it was)
-		_since = 0.0
-	_since += dt
-	var w := smoothstep(0.0, 1.0, clampf(_since / maxf(settle, 0.001), 0.0, 1.0))
-	for k in KEYS:
-		_shown[k] = lerpf(_from[k], float(get(k)), w)
 
 
 func _place_trunk(gait: float, delta: float) -> void:
@@ -249,19 +219,6 @@ func _place_trunk(gait: float, delta: float) -> void:
 	_burn()
 
 
-# `want`, followed a moment later and a little too far: a weight on a spring (`quick` = how soon, `damp` = how little it overshoots).
-func _trail(what: String, want: float, quick: float, damp: float, delta: float) -> float:
-	var s: Vector2 = _trails.get(what, Vector2(want, 0.0))
-	var left := minf(delta, 0.1)
-	while left > 0.0:
-		var dt := minf(left, 1.0 / 120.0)
-		s.y += ((want - s.x) * quick * quick - s.y * 2.0 * damp * quick) * dt
-		s.x += s.y * dt
-		left -= dt
-	_trails[what] = s
-	return lerpf(want, s.x, dragged)
-
-
 func _set_trunk(gait: float, up: float, stag: float, hips_round: float, belly_round: float, chest_round: float, down: float, lean_: float, lunge_: float) -> void:
 	var a := phase * TAU
 	var k := hips_at.y / 1.5
@@ -273,13 +230,6 @@ func _set_trunk(gait: float, up: float, stag: float, hips_round: float, belly_ro
 	belly.rotation = Vector3(fwd * 0.35, belly_round * 0.32, -sin(a) * 0.04 * gait)
 	chest.position = chest_at - belly_at
 	chest.rotation = Vector3(fwd * 0.55 + breath * 0.02, chest_round * 0.38 - sin(a) * 0.20 * gait, -sin(a) * 0.03 * gait)
-
-
-# The way a weapon points, from its two numbers.
-static func way_of(yaw_: float, pitch_: float) -> Vector3:
-	var y := deg_to_rad(yaw_)
-	var p := deg_to_rad(pitch_)
-	return Vector3(sin(y) * cos(p), sin(p), -cos(y) * cos(p))
 
 
 # Where you are, for a weapon that points at you: it goes on watching until its blow leaves (a thrown one: where you'll be when it gets there).
