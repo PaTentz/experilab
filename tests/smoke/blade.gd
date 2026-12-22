@@ -2837,7 +2837,15 @@ func _purple_checks() -> void:
 	var WI = load("res://scripts/enemies/bosses/way_in.gd")
 	hall.append(WI._hole_look != null and WI._hole_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT) and WI._shaft_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT))
 	_check("...the light in his cuts in the hall is his (the cuts, the light in the air, the hall's lamps, the hole he cuts to come in)", hall.size() >= 5 and hall.all(func(x: bool) -> bool: return x) \
-		and W._line_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT) and W._air_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT), hall)
+		and w._line_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT) and w._air_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT), hall)
+	var bright: float = w._line_look.get_shader_parameter(&"bright")
+	var in_the_air: float = w._air_look.get_shader_parameter(&"power")
+	var fall = W.new()   # (the scars in the fall are another one)
+	fall.cut_brightness = bright + 1.0
+	fall.light_in_the_air = in_the_air + 0.5
+	var each := [w._line_look.get_shader_parameter(&"bright") - bright, w._air_look.get_shader_parameter(&"power") - in_the_air, fall._line_look.get_shader_parameter(&"bright") - bright]
+	fall.free()
+	_check("...and how bright the cuts are is each place's own: a change in the fall leaves the hall as it is", each == [0.0, 0.0, 1.0], each)
 	player.invulnerable = false
 	await _mode_back()
 
