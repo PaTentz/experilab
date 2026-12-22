@@ -224,11 +224,11 @@ func _gun_momentum(player) -> void:
 		kept.append(n)
 	_check("speed damage: Speed Memory Time 0 = gone the moment you slow down, 0.2 = after 0.2 s", kept[0] == 1 and absi(kept[1] - 13) <= 1, kept)
 	# What they tuned on the sword comes along.
-	var came: Dictionary = lab._moved({"Sword": {"momentum_memory": 0.0, "still_mult": 0.4, "max_mult": 2.5, "reach": 4.0}})
+	var came: Dictionary = TuningMigrations.carry_over({"Sword": {"momentum_memory": 0.0, "still_mult": 0.4, "max_mult": 2.5, "reach": 4.0}})
 	_check("speed damage: values saved on the sword move to it", came == {"Sword": {"still_mult": 0.4, "reach": 4.0}, "Speed damage": {"speed_memory": 0.0}}, came)
 	# All your damage x10 (2026-12-22): what they tuned for the grenade's air explosion too, and only once.
-	var tenfold: Dictionary = lab._moved({"Assault rifle grenade": {"air_blast_damage": 7.5, "air_blast_radius": 12.0}})
-	var again: Dictionary = lab._moved(tenfold.duplicate(true))
+	var tenfold: Dictionary = TuningMigrations.carry_over({"Assault rifle grenade": {"air_blast_damage": 7.5, "air_blast_radius": 12.0}})
+	var again: Dictionary = TuningMigrations.carry_over(tenfold.duplicate(true))
 	_check("damage x10: a saved Air Explosion Damage of 7.5 becomes 75, once", tenfold == {"Assault rifle grenade": {"air_hit_damage": 75.0, "air_blast_radius": 12.0}} and again == tenfold, [tenfold, again])
 	var at: Vector3 = player.global_position - player.global_basis.z * 6.0
 	var dm = _spawn_fighter(at, {"max_health": 5000.0})

@@ -1129,7 +1129,7 @@ func _bullet_shape_checks(fx) -> void:
 	var still_bullet: bool = is_instance_valid(made[0])
 	await create_timer(0.2 + 0.3 + 0.4).timeout
 	var gone: bool = trails.all(func(n) -> bool: return not is_instance_valid(n))
-	var moved: Dictionary = load("res://scripts/autoload/lab.gd")._moved({"FX": {"bullet_softness": 0.0, "soft_bullets": true}})
+	var moved: Dictionary = TuningMigrations.carry_over({"FX": {"bullet_softness": 0.0, "soft_bullets": true}})
 	var carried: bool = ["Pistol shots", "Assault rifle shots", "Shotgun shots", "Sniper shots", "Rail shots"].all(func(s: String) -> bool: return moved.get(s, {}).get("bullet_softness", -1.0) == 0.0) \
 		and not moved["FX"].has("bullet_softness")
 	_check("bullet softness: one tuned for all guns before goes to each gun's own Softness", carried, moved)

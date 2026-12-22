@@ -246,15 +246,15 @@ func _ready() -> void:
 		if fd is Dictionary:
 			for k: Variant in fd:
 				var fk := String(k)
-				for old: String in MOVED_SECTIONS:   # (a renamed section keeps its folds)
+				for old: String in TuningMigrations.MOVED_SECTIONS:   # (a renamed section keeps its folds)
 					if fk.begins_with(old + "/"):
-						fk = MOVED_SECTIONS[old] + fk.substr(old.length())
+						fk = TuningMigrations.MOVED_SECTIONS[old] + fk.substr(old.length())
 				_folded[fk] = bool(fd[k])
 			_show_presets_fold()   # (the panel was built before your folds were read)
 		var ab := _read_json(AB_PATH)
 		if ab.get("on", "") in ["a", "b"] and ab.get("a") is Dictionary and ab.get("b") is Dictionary:
-			ab["a"] = _moved(ab["a"])
-			ab["b"] = _moved(ab["b"])
+			ab["a"] = TuningMigrations.carry_over(ab["a"])
+			ab["b"] = TuningMigrations.carry_over(ab["b"])
 			_ab = ab
 	_sync_ab_ui()
 	_refresh_presets()
@@ -633,19 +633,19 @@ func _start_value(section: String, prop: String, o: Object) -> Variant:
 func _first_tuning(active: String, presets: String) -> Dictionary:
 	if FileAccess.file_exists(active) or OS.has_feature("template"):
 		if not _is_broken(active):
-			return _moved(_read_json(active))
+			return TuningMigrations.carry_over(_read_json(active))
 		SafeFile.read_json(active)   # (keeps a copy: the next change writes over the broken one)
 		_say_on_open = "%s wouldn't read (a typo in it?). A copy is kept beside it; you're on the MAIN preset now" % active.get_file()
 		if OS.has_feature("template"):   # (MAIN is underneath already)
 			return {}
-	var main := _moved(_read_json(presets + "/MAIN.json"))
+	var main := TuningMigrations.carry_over(_read_json(presets + "/MAIN.json"))
 	(main.get("Lab", {}) as Dictionary).erase("play_mode")   # (where you were, not a number)
 	return main
 
 
 ## These saved values ({ "Section": { "property": value } }, a preset) are the defaults from now on.
 func start_from(values: Dictionary) -> void:
-	_base = _moved(values.duplicate(true))
+	_base = TuningMigrations.carry_over(values.duplicate(true))
 	(_base.get("Lab", {}) as Dictionary).erase("play_mode")   # (where you were, not a number)
 
 
@@ -666,7 +666,7 @@ func set_value(section: String, prop: String, value: Variant) -> void:
 		_refresh_row(section, prop)
 		return
 	var ov: Dictionary = _overrides.get(section, {})
-	if value == null or (_same(value, default_value(section, prop)) and not (section == "Gun motion" and prop == "run_pullback" and ov.has("move_lean"))):   # (Run Pullback at 1 beside a tuned Movement Sway stays saved, or the next start would carry Movement Sway into it again: _moved)
+	if value == null or _same(value, default_value(section, prop)):
 		ov.erase(prop)
 	else:
 		ov[prop] = _to_json(value)
@@ -850,7 +850,7 @@ func _poll_active_file() -> void:
 		SafeFile.read_json(ACTIVE_PATH)   # (keeps a copy: the next change here writes over it)
 		_flash_status("active.json has a JSON error - ignored, a copy is kept beside it")
 		return
-	_overrides = _moved(data)   # (old knob names in it: renamed, as at startup)
+	_overrides = TuningMigrations.carry_over(data)   # (old knob names in it: renamed, as at startup)
 	if is_instance_valid(_player):
 		_apply_all()
 		_refresh_all_rows()
@@ -947,241 +947,6 @@ func _load_preset() -> void:
 		load_preset(_preset_list.get_item_text(_preset_list.selected))
 
 
-## Knobs that moved (section/name) -> where they are now. Saved tuning and presets made
-## before the move still load: the old key becomes the new one.
-## Sections renamed: old name -> new (saved tuning under the old name moves over).
-const MOVED_SECTIONS := {"Weapon": "Assault rifle"}
-
-const MOVED := {
-	"Sword/momentum": "Speed damage/speed_damage",   # (2026-12-22: one rule for every weapon)
-	"Sword/max_mult_speed": "Speed damage/x2_speed",
-	"Sword/top_mult_speed": "Speed damage/x3_speed",
-	"Sword/momentum_memory": "Speed damage/speed_memory",
-	"FX/explosion_sparks": "Explosion sparks/count",   # (2026-12-16: every burst of sparks has its own settings)
-	"FX/explosion_spark_size": "Explosion sparks/size",
-	"FX/explosion_spark_opacity": "Explosion sparks/opacity",
-	"FX/explosion_spark_time": "Explosion sparks/time",
-	"Loadout/swap_time": "Switching/swap_time",   # (2026-12-13: switching is the holder's, the Arsenal)
-	"Controller/assist_rifle": "Assault rifle/aim_assist",   # (2026-12-11: each gun's aim assist is in its stats)
-	"Controller/assist_shotgun": "Shotgun/aim_assist",
-	"Controller/assist_rail": "Rail/aim_assist",
-	"Controller/assist_sniper": "Sniper/aim_assist",
-	"Player/heals": "Heal flask/charges_max",
-	"Player/heal_amount": "Heal flask/amount",
-	"Player/heal_time": "Heal flask/use_time",
-	"Player/heal_move_mult": "Heal flask/use_move_mult",
-	"Player/hit_cancels_heal": "Heal flask/hit_cancels",
-	"Loadout/shotgun_enabled": "Shotgun/in_loadout",
-	"Loadout/rail_enabled": "Rail/in_loadout",
-	"Player/dash_speed": "Dash/dash_speed",
-	"Player/dash_time": "Dash/dash_time",
-	"Player/dash_exit_speed": "Dash/dash_exit_speed",
-	"Player/dash_charges_max": "Dash/dash_charges_max",
-	"Player/dash_recharge": "Dash/dash_recharge",
-	"Player/perfect_dodge": "Dash/perfect_dodge",
-	"Player/perfect_dodge_window": "Dash/perfect_dodge_window",
-	"Player/perfect_dodge_slowmo": "Dash/perfect_dodge_slowmo",
-	"Player/perfect_dodge_time": "Dash/perfect_dodge_time",
-	"Player/perfect_dodge_refund": "Dash/perfect_dodge_refund",
-	"Player/souls_dash_charges": "Dash/souls_dash_charges",
-	"Player/souls_dash_recharge": "Dash/souls_dash_recharge",
-	"Player/dash_iframes": "Dash/dash_iframes",
-	"Player/slam_enabled": "Slam/slam_enabled",
-	"Player/slam_min_height": "Slam/slam_min_height",
-	"Player/slam_speed": "Slam/slam_speed",
-	"Player/slam_keep_horizontal": "Slam/slam_keep_horizontal",
-	"Player/slam_radius": "Slam/slam_radius",
-	"Player/slam_damage": "Slam/slam_damage",
-	"Player/slam_slide_ratio": "Slam/slam_slide_ratio",
-	"Player/slam_slide_max": "Slam/slam_slide_max",
-	"Player/mantle_enabled": "Mantle/mantle_enabled",
-	"Player/mantle_reach": "Mantle/mantle_reach",
-	"Player/mantle_min_height": "Mantle/mantle_min_height",
-	"Player/mantle_time": "Mantle/mantle_time",
-	"Player/mantle_exit_speed": "Mantle/mantle_exit_speed",
-	"Player/mantle_feel": "Mantle/mantle_feel",
-	"Player/mantle_nod_deg": "Mantle/mantle_nod_deg",
-	"Player/mantle_roll_deg": "Mantle/mantle_roll_deg",
-	"Player/wallrun_min_speed": "Wall-run/wallrun_min_speed",
-	"Player/wallrun_max_time": "Wall-run/wallrun_max_time",
-	"Player/wallrun_gravity_scale": "Wall-run/wallrun_gravity_scale",
-	"Player/wall_kick": "Wall-run/wall_kick",
-	"Player/wall_jump_up": "Wall-run/wall_jump_up",
-	"Player/saved_air_jump": "Air jump/saved_air_jump",
-	"Player/double_jump": "Double jump/double_jump",
-	"Player/double_jump_velocity": "Double jump/double_jump_velocity",
-	"Player/double_jump_steer": "Double jump/double_jump_steer",
-	"Player/slide_min_speed": "Slide/slide_min_speed",
-	"Player/slide_boost": "Slide/slide_boost",
-	"Player/slide_boost_cooldown": "Slide/slide_boost_cooldown",
-	"Player/slide_friction": "Slide/slide_friction",
-	"Player/slide_steer": "Slide/slide_steer",
-	"Player/slope_accel": "Slide/slope_accel",
-	"Player/slide_end_speed": "Slide/slide_end_speed",
-	"Player/slide_jump_bonus": "Slide/slide_jump_bonus",
-	"Player/crouch_enabled": "Slide/crouch_enabled",
-	"Player/crouch_speed": "Slide/crouch_speed",
-}
-
-
-## Settings that are gone with nothing in their place: a saved value for one is left out when it's read.
-const GONE: PackedStringArray = [
-	"Sword/max_mult", "Sword/top_mult",   # (2026-12-22: the steps are x2, x3, x4, the same for every weapon)
-	"Grapple/zip_time", "Grapple/max_hook_time", "Grapple/reel_with_forward",   # (2026-12-18: the hook pulls you all the way; holding S swings)
-]
-
-
-static func _moved(ov: Dictionary) -> Dictionary:
-	for gone: String in GONE:
-		var from: Variant = ov.get(gone.get_slice("/", 0))
-		if from is Dictionary and (from as Dictionary).erase(gone.get_slice("/", 1)) and (from as Dictionary).is_empty():
-			ov.erase(gone.get_slice("/", 0))
-	for old: String in MOVED_SECTIONS:   # (a whole section renamed: its tuning comes along)
-		var was: Variant = ov.get(old)
-		if was is Dictionary:
-			if not ov.get(MOVED_SECTIONS[old]) is Dictionary:
-				ov[MOVED_SECTIONS[old]] = {}
-			for k: Variant in was:
-				if not (ov[MOVED_SECTIONS[old]] as Dictionary).has(k):
-					ov[MOVED_SECTIONS[old]][k] = was[k]
-			ov.erase(old)
-	for old: String in MOVED:
-		var o := old.split("/")
-		var n := String(MOVED[old]).split("/")
-		var sec: Variant = ov.get(o[0])
-		if sec is Dictionary and (sec as Dictionary).has(o[1]):
-			if not ov.get(n[0]) is Dictionary:
-				ov[n[0]] = {}
-			ov[n[0]][n[1]] = sec[o[1]]
-			(sec as Dictionary).erase(o[1])
-			if (sec as Dictionary).is_empty():
-				ov.erase(o[0])
-	var gr: Variant = ov.get("Assault rifle grenade")   # (2026-12-22: all your damage x10: what they tuned for the air explosion too, once: the new name says it's done)
-	if gr is Dictionary and (gr as Dictionary).has("air_blast_damage"):
-		if not (gr as Dictionary).has("air_hit_damage"):
-			gr["air_hit_damage"] = float(gr["air_blast_damage"]) * 10.0
-		(gr as Dictionary).erase("air_blast_damage")
-	_split_explosions(ov)
-	_split_effects(ov)
-	var pl: Variant = ov["Player"] if ov.has("Player") else null   # (2026-12-17: Jump Strength and Gravity became Jump Height and Time To Top: the same jump)
-	if pl is Dictionary and ((pl as Dictionary).has("jump_velocity") or (pl as Dictionary).has("gravity")):
-		var v := float(pl.get("jump_velocity", 8.8))
-		var g := maxf(float(pl.get("gravity", 24.0)), 0.01)
-		if not (pl as Dictionary).has("jump_height"):
-			pl["jump_height"] = v * v / (2.0 * g) + v * 0.5 / Engine.physics_ticks_per_second   # (what that jump really reached: Player._jump_numbers)
-		if not (pl as Dictionary).has("jump_rise_time"):
-			pl["jump_rise_time"] = v / g
-		(pl as Dictionary).erase("jump_velocity")
-		(pl as Dictionary).erase("gravity")
-	var dj: Variant = ov.get("Double jump")   # (2026-12-19: Double Jump Strength became a height and a time to top, with the normal jump's other settings: the same double jump)
-	if dj is Dictionary and (dj as Dictionary).has("double_jump_velocity"):
-		var from: Dictionary = pl if pl is Dictionary else {}
-		var top := float(from.get("jump_rise_time", 0.3666667))
-		var pull := Player.jump_speed(float(from.get("jump_height", 1.6866667)), top) / top
-		var up := float(dj["double_jump_velocity"])
-		dj.merge({"double_jump_height": up * up / (2.0 * pull) + up * 0.5 / Engine.physics_ticks_per_second, "double_jump_rise_time": up / pull})
-		for same: Array in [["fall_gravity", "double_jump_fall"], ["hang_gravity", "double_jump_hang"], ["hang_speed", "double_jump_hang_speed"], ["variable_jump", "double_jump_short"], ["jump_cut", "double_jump_cut"]]:
-			if from.has(same[0]) and not (dj as Dictionary).has(same[1]):
-				dj[same[1]] = from[same[0]]
-		(dj as Dictionary).erase("double_jump_velocity")
-	if pl is Dictionary and (pl as Dictionary).has("air_accel"):   # (2026-12-17: Air Steering in m/s², and its braking split off as Air Braking: the same flight)
-		var push := float(pl["air_accel"]) * float(pl.get("air_wish_cap", 9.0))
-		if not (pl as Dictionary).has("air_steer"):
-			pl["air_steer"] = push
-		if not (pl as Dictionary).has("air_brake"):
-			pl["air_brake"] = push
-		(pl as Dictionary).erase("air_accel")
-	var gm: Variant = ov.get("Gun motion")   # (2026-12-17: running forward got its own setting, Run Pullback, out of Movement Sway: it starts where that was)
-	if gm is Dictionary and (gm as Dictionary).has("move_lean") and not (gm as Dictionary).has("run_pullback"):
-		gm["run_pullback"] = gm["move_lean"]
-	return ov
-
-
-## (2026-12-16) Every enemy shared one way to die, every weapon one kind of hit sparks, most rings and small
-## bursts one look; now each has its own. What was tuned for all goes to each.
-static func _split_effects(ov: Dictionary) -> void:
-	var dies := ["kill_bursts_enabled", "kill_size", "kill_opacity", "kill_fade_out", "kill_light", "kill_ring_size", "kill_ring_width", "bits_opacity", "body_piece_time"]
-	for old: Array in [["FX", dies, ": kill"], ["Kill sparks", [], ": kill sparks"], ["Kill chunks", [], ": kill chunks"], ["Kill embers", [], ": kill embers"],
-			["Clean cut", [], ": sword kill"], ["Punch kill", [], ": punch kill"], ["Burnt kill", [], ": explosion kill"]]:
-		_hand_out(ov, old[0], old[1], LabLayout.KILLS.map(func(t: String) -> String: return t + String(old[2])))
-	var hits: Array = LabLayout.SPARKS_OF.keys().filter(func(s: String) -> bool: return s.ends_with(" hit sparks"))
-	_hand_out(ov, "Fight feel", ["hit_bits", "hit_bits_speed"], hits)
-	_hand_out(ov, "Hit sparks", [], hits)
-	_hand_out(ov, "Other ground rings", [], ["Sword plunge ring", "Jump pad ring", "Checkpoint ring", "Falling rock ring", "Recording mark ring", "Winch: crash ring",
-		"Reaction: Chain shock ring", "Reaction: Flare ring", "Reaction: Shatter ring", "Reaction: Spike ring", "Reaction: Steam ring", "Reaction: Thaw ring"])
-	_hand_out(ov, "FX", ["bullet_softness"], ["Pistol shots", "Assault rifle shots", "Shotgun shots", "Sniper shots", "Rail shots"])   # (2026-12-17: each gun's bullets their own softness)
-	_hand_out(ov, "Small bursts", [], ["Heal flask burst sparks", "Lava burn burst sparks", "Breaking cover burst sparks", "Boss kill confetti", "Leprechaun gold sparks"])
-
-
-## What was tuned in `from` (these settings of it; none named = all) goes to every section in `to` and is gone
-## from there. One already tuned in its new place stays.
-static func _hand_out(ov: Dictionary, from: String, names: Array, to: Array) -> void:
-	var had: Variant = ov[from] if ov.has(from) else null
-	if not had is Dictionary:
-		return
-	var moving := {}
-	for k: String in (had as Dictionary).keys():
-		if names.is_empty() or names.has(k):
-			moving[k] = had[k]
-			(had as Dictionary).erase(k)
-	if (had as Dictionary).is_empty():
-		ov.erase(from)
-	if moving.is_empty():
-		return
-	for s: String in to:
-		var now: Dictionary = ov.get(s, {})
-		now.merge(moving)
-		ov[s] = now
-
-
-## Everything that explodes: how many metres its blast was when all explosions shared one set of settings (or what it was
-## set to: EXPLOSION_REACH).
-const EXPLOSION_SIZES := {"Assault rifle grenade explosion": 3.5, "Assault rifle grenade air explosion": 6.0, "Bomb launcher explosion": 4.0, "Fire bow explosion": 2.5,
-	"Barrel explosion": 4.5, "Mine explosion": 3.5, "Gunner rock explosion": 2.5, "Gunner falling star explosion": 1.8, "Gunner oil glob explosion": 2.5}
-const EXPLOSION_REACH := {"Assault rifle grenade explosion": ["Assault rifle grenade", "blast_radius"], "Assault rifle grenade air explosion": ["Assault rifle grenade", "air_blast_radius"],
-	"Bomb launcher explosion": ["Bomb launcher shots", "blast_radius"], "Fire bow explosion": ["Fire bow shots", "blast_radius"]}
-
-
-## (2026-12-16) Every explosion shared one set of settings; now each has its own. What was tuned for all
-## goes to each, so they look as they did.
-static func _split_explosions(ov: Dictionary) -> void:
-	var look := {}
-	var all: Variant = ov["FX"] if ov.has("FX") else null
-	if all is Dictionary:
-		for k: String in (all as Dictionary).keys():
-			if k.begins_with("explosion_"):
-				look[k] = all[k]
-				(all as Dictionary).erase(k)
-		if (all as Dictionary).is_empty():
-			ov.erase("FX")
-	var sparks: Dictionary = ov.get("Explosion sparks", {})
-	ov.erase("Explosion sparks")
-	if look.is_empty() and sparks.is_empty():
-		return
-	var thrown: Dictionary = ov.get("Assault rifle grenade", {})   # (its two explosions threw you the same)
-	for k: String in ["self_push", "self_push_up", "self_damage"]:
-		if thrown.has(k) and not thrown.has("air_" + k):
-			thrown["air_" + k] = thrown[k]
-	for to: String in EXPLOSION_SIZES:
-		var flying := sparks.duplicate()
-		var reach := float(EXPLOSION_SIZES[to])
-		if EXPLOSION_REACH.has(to):
-			var set_to: Dictionary = ov.get(EXPLOSION_REACH[to][0], {})
-			var r := float(set_to.get(EXPLOSION_REACH[to][1], reach))
-			if not is_equal_approx(r, reach):   # (its own size was changed: as fast as they flew at that size)
-				flying.merge({"speed": 26.0, "upward": 3.0})
-				reach = r
-		for k: String in ["speed", "upward", "max_distance"]:   # (they were for a 3.5 m one; bigger ones threw them that much further)
-			if flying.has(k):
-				flying[k] = snappedf(float(flying[k]) * reach / 3.5, 0.1)
-		for e: Array in [[to, look], [to + " sparks", flying]]:
-			if (e[1] as Dictionary).is_empty():
-				continue
-			var now: Dictionary = ov.get(e[0], {})
-			now.merge(e[1])
-			ov[e[0]] = now
-
-
 ## Public (console, tools). Returns false if the name is empty.
 func save_preset(preset_name: String) -> bool:
 	var preset := preset_name.strip_edges().validate_filename()
@@ -1206,7 +971,7 @@ func load_preset(preset_name: String) -> bool:
 		return false
 	var playing := effective_play_mode()
 	var picked: bool = (_overrides.get("Lab", {}) as Dictionary).has("play_mode")
-	_overrides = _moved(_read_json(path))
+	_overrides = TuningMigrations.carry_over(_read_json(path))
 	(_overrides.get("Lab", {}) as Dictionary).erase("play_mode")   # (an older one says where you were when you saved it: you stay where you are)
 	if picked:
 		choose_mode(playing)
@@ -1791,7 +1556,7 @@ func _main_for_bests() -> Dictionary:
 	if not _base.is_empty() or not _use_files:
 		return {}
 	var path := PRESET_DIR + "/MAIN.json"
-	return _moved(_read_json(path)) if FileAccess.file_exists(path) else {}
+	return TuningMigrations.carry_over(_read_json(path)) if FileAccess.file_exists(path) else {}
 
 
 ## A section's settings that aren't MAIN's (only these keys if any are given): set to another number, or left at the script's

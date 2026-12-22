@@ -105,9 +105,9 @@ func _prop_tokens() -> Array:
 
 
 func _find_section(token: String) -> String:
-	for old: String in Lab.MOVED_SECTIONS:   # (an old name still finds the renamed section)
+	for old: String in TuningMigrations.MOVED_SECTIONS:   # (an old name still finds the renamed section)
 		if _token(old) == _token(token):
-			token = Lab.MOVED_SECTIONS[old]
+			token = TuningMigrations.MOVED_SECTIONS[old]
 	for section: String in Lab._section_order:
 		if _token(section) == _token(token):
 			return section

@@ -109,9 +109,8 @@ func _jump_feel_checks(player) -> void:
 			top = [player.global_position.y, i + 2]
 	player.jump_height = keep_jump[0]
 	player.jump_rise_time = keep_jump[1]
-	var LAB = load("res://scripts/autoload/lab.gd")
-	var old: Dictionary = LAB._moved({"Player": {"jump_velocity": 16.0, "gravity": 24.0, "run_speed": 15.0}})
-	var only_speed: Dictionary = LAB._moved({"Player": {"jump_velocity": 12.0}})
+	var old: Dictionary = TuningMigrations.carry_over({"Player": {"jump_velocity": 16.0, "gravity": 24.0, "run_speed": 15.0}})
+	var only_speed: Dictionary = TuningMigrations.carry_over({"Player": {"jump_velocity": 12.0}})
 	var ruled: Dictionary = R.numbers({"Player": {"jump_velocity": 16.0, "gravity": 24.0}})
 	_check("Jump Height 3 m, Time To Top 0.5 s: the jump peaks 3 m up about 0.5 s after you press; the default is the old 8.8 m/s jump at gravity 24",
 		absf(top[0] - y_start - 3.0) < 0.03 and absf(top[1] / 60.0 - 0.5) < 0.05 and absf(player.jump_velocity - 8.8) < 0.01 and absf(player.gravity - 24.0) < 0.01,
@@ -146,8 +145,7 @@ func _jump_feel_checks(player) -> void:
 	player.air_steer = keep_air[0]
 	player.air_brake = keep_air[1]
 	player.air_turn = keep_air[2]
-	var LAB2 = load("res://scripts/autoload/lab.gd")
-	var was: Dictionary = LAB2._moved({"Player": {"air_accel": 28.0}})["Player"]
+	var was: Dictionary = TuningMigrations.carry_over({"Player": {"air_accel": 28.0}})["Player"]
 	_check("air control: flying at 15, S slows you only by Air Braking (0: not at all), A alone turns you left keeping 15 (Air Turning 0: not at all), turning the mouse with A or W held never adds speed, and from a standstill W takes you to Air Move Speed (9) and no further",
 		air["brake0"][0] == 15.0 and air["brake63"][0] < 10.0 and air["A"][0] == 15.0 and air["A"][1] > 10.0 and air["A turn0"][1] == 0.0 and air["A turn0"][0] == 15.0
 		and air["A mouse"][2] <= 15.01 and air["W mouse"][2] <= 15.01 and air["from still"][0] == 9.0 and air["from still"][2] <= 9.01
@@ -196,7 +194,7 @@ func _ability_checks(player) -> void:
 	lab.set_value("Dash", "dash_speed", null)
 	lab.set_value("Heal flask", "amount", null)
 	# Saved tuning from before the moves had their own scripts lands on the new knobs.
-	var old: Dictionary = lab._moved({"Player": {"dash_speed": 30.0, "slam_radius": 7.0, "perfect_dodge": false, "mantle_time": 0.3, "wall_kick": 9.0, "double_jump_steer": 0.2, "slide_boost": 6.0, "run_speed": 10.0}})
+	var old: Dictionary = TuningMigrations.carry_over({"Player": {"dash_speed": 30.0, "slam_radius": 7.0, "perfect_dodge": false, "mantle_time": 0.3, "wall_kick": 9.0, "double_jump_steer": 0.2, "slide_boost": 6.0, "run_speed": 10.0}})
 	var migrated: bool = old.get("Dash", {}) == {"dash_speed": 30.0, "perfect_dodge": false} and old.get("Slam", {}) == {"slam_radius": 7.0} \
 		and old.get("Mantle", {}) == {"mantle_time": 0.3} and old.get("Wall-run", {}) == {"wall_kick": 9.0} \
 		and old.get("Double jump", {}) == {"double_jump_steer": 0.2} and old.get("Slide", {}) == {"slide_boost": 6.0} \
@@ -220,7 +218,7 @@ func _ability_checks(player) -> void:
 		lab.set_value(d.lab_section, wknob, null)
 	var wnames: bool = Weapons.LIST.all(func(d) -> bool: return d.lab_section == "" or not lab._sections.has(d.lab_section) or (lab._sections[d.lab_section]["objects"] as Array).size() == 1)   # (its own section: no other thing shares the name)
 	var ex_tab: bool = lab._sections.has("Heal flask") and not lab._sections.has("Explosives")   # (the explosive is gone: the fire bow replaced it)
-	var wold: Dictionary = lab._moved({"Controller": {"assist_shotgun": 0.5, "assist_rifle": 0.8, "assist_cone": 7.0}})
+	var wold: Dictionary = TuningMigrations.carry_over({"Controller": {"assist_shotgun": 0.5, "assist_rifle": 0.8, "assist_cone": 7.0}})
 	var wmoved: bool = wold.get("Shotgun", {}) == {"aim_assist": 0.5} and wold.get("Assault rifle", {}) == {"aim_assist": 0.8} \
 		and wold.get("Controller", {}) == {"assist_cone": 7.0}
 	_check("weapons: each one's Lab section sits where its WeaponDef says and counts as a fight change (its own section, no other thing in it; items by their own tab); old per-gun assist knobs move to each gun's aim_assist",
@@ -370,7 +368,7 @@ func _double_jump_checks(player) -> void:
 	_check("double jump: pressed early in a strong rise it adds no more than its height; a pad throws you as high after one, and the next jump is the normal one",
 		soon["doubles"] == 1 and soon["up"] < 5.6 and not thrown[0][0] and thrown[1][0] and absf(thrown[0][1] - thrown[1][1]) < 0.1 and absf(next - 5.0) < 0.15, [soon, thrown, next])
 	# Saved from before: its Strength becomes the same double jump, at the gravity you had; with it off, only its switch shows.
-	var old: Dictionary = lab._moved({"Player": {"jump_height": 5.0, "jump_rise_time": 0.4, "fall_gravity": 0.6}, "Double jump": {"double_jump_velocity": 16.0}})["Double jump"]
+	var old: Dictionary = TuningMigrations.carry_over({"Player": {"jump_height": 5.0, "jump_rise_time": 0.4, "fall_gravity": 0.6}, "Double jump": {"double_jump_velocity": 16.0}})["Double jump"]
 	var same: float = _player_script().jump_speed(old["double_jump_height"], old["double_jump_rise_time"])
 	var off_shows: bool = lab.needs_met("Double jump", "double_jump_height")
 	lab.set_value("Double jump", "double_jump", false)

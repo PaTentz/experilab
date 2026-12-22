@@ -293,15 +293,15 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 			if lab._sections.has(e) and LabLayout.places().has(e):
 				in_lab.append_array(lab._sections[e]["objects"])
 	_check("explosions: everything that explodes has its own look and sparks, shared with nothing, and all of them are in the Lab", without.is_empty() and booms.size() == 18 and not twice
-		and booms.all(func(l) -> bool: return in_lab.has(l)) and in_lab.size() == 18 and lab.EXPLOSION_SIZES.keys().all(func(k: String) -> bool: return LabLayout.EXPLOSIONS.has(k)) and lab.EXPLOSION_SIZES.size() == 9, [without, booms.size(), in_lab.size()])
-	var old: Dictionary = lab._moved({"FX": {"explosion_ring": 0.2, "tracers_enabled": false}, "Explosion sparks": {"count": 300, "max_distance": 7.0}})
-	var again: Dictionary = lab._moved(old.duplicate(true))
-	var mine: Dictionary = lab._moved({"Assault rifle grenade": {"air_blast_radius": 12.0, "self_push": 9.0}, "Explosion sparks": {"max_distance": 6.0}})
+		and booms.all(func(l) -> bool: return in_lab.has(l)) and in_lab.size() == 18 and TuningMigrations.EXPLOSION_SIZES.keys().all(func(k: String) -> bool: return LabLayout.EXPLOSIONS.has(k)) and TuningMigrations.EXPLOSION_SIZES.size() == 9, [without, booms.size(), in_lab.size()])
+	var old: Dictionary = TuningMigrations.carry_over({"FX": {"explosion_ring": 0.2, "tracers_enabled": false}, "Explosion sparks": {"count": 300, "max_distance": 7.0}})
+	var again: Dictionary = TuningMigrations.carry_over(old.duplicate(true))
+	var mine: Dictionary = TuningMigrations.carry_over({"Assault rifle grenade": {"air_blast_radius": 12.0, "self_push": 9.0}, "Explosion sparks": {"max_distance": 6.0}})
 	var later: Dictionary = mine.duplicate(true)
 	later["Assault rifle grenade"]["air_blast_radius"] = 3.0
 	_check("lab: a grenade whose size was changed keeps its sparks' speed and reach, and how it throws you; changing the size later changes nothing else",
 		["max_distance", "speed", "upward"].map(func(k: String) -> String: return "%.1f" % mine["Assault rifle grenade air explosion sparks"][k]) == ["20.6", "89.1", "10.3"] and mine["Assault rifle grenade explosion sparks"] == {"max_distance": 6.0}
-		and mine["Assault rifle grenade"]["air_self_push"] == 9.0 and lab._moved(later.duplicate(true)) == later, mine)
+		and mine["Assault rifle grenade"]["air_self_push"] == 9.0 and TuningMigrations.carry_over(later.duplicate(true)) == later, mine)
 	_check("lab: what was tuned for every explosion goes to each explosion, once", again == old and old["FX"] == {"tracers_enabled": false} and not old.has("Explosion sparks")
 		and [touch_s, air_s, "Barrel explosion"].all(func(k: String) -> bool: return old[k] == {"explosion_ring": 0.2} and old[k + " sparks"]["count"] == 300)
 		and old[touch_s + " sparks"]["max_distance"] == 7.0 and old[air_s + " sparks"]["max_distance"] == 12.0 and old["Barrel explosion sparks"]["max_distance"] == 9.0, old)
@@ -419,12 +419,12 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 8 * foes.size() + 19 + 15 + 8,
 		[missing, spare, homeless, grenade_own, crash_own, rings.size(), all.size()])
 	# What was tuned while they were shared went to each, once; what's set in a new place since stays.
-	var old: Dictionary = lab._moved({"Kill sparks": {"count": 449}, "FX": {"kill_size": 2.0, "tracers_enabled": false}, "Clean cut": {"enabled": false},
+	var old: Dictionary = TuningMigrations.carry_over({"Kill sparks": {"count": 449}, "FX": {"kill_size": 2.0, "tracers_enabled": false}, "Clean cut": {"enabled": false},
 		"Fight feel": {"hit_bits": 3.0}, "Hit sparks": {"size": 2.0}, "Other ground rings": {"width": 0.4}, "Small bursts": {"count": 30}, "Winch: kill sparks": {"count": 50}})
 	var gone: Array = ["Kill sparks", "Clean cut", "Fight feel", "Hit sparks", "Other ground rings", "Small bursts"].filter(func(k: String) -> bool: return old.has(k))
 	var nowhere: Array = old.keys().filter(func(k: String) -> bool: return not lab._sections.has(k))
-	_check("lab: what was tuned for all enemies, weapons, rings and bursts goes to each, once", gone.is_empty() and nowhere.is_empty() and lab._moved(old.duplicate(true)) == old
-		and LabLayout.KILLS.all(func(k: String) -> bool: return old[k + ": kill sparks"]["count"] == (50 if k == "Winch" else 449) and old[k + ": kill"] == {"kill_size": 2.0} and old[k + ": sword kill"] == {"enabled": false})
+	_check("lab: what was tuned for all enemies, weapons, rings and bursts goes to each, once", gone.is_empty() and nowhere.is_empty() and TuningMigrations.carry_over(old.duplicate(true)) == old
+		and Array(TuningMigrations.ENEMIES_THEN).all(func(k: String) -> bool: return old[k + ": kill sparks"]["count"] == (50 if k == "Winch" else 449) and old[k + ": kill"] == {"kill_size": 2.0} and old[k + ": sword kill"] == {"enabled": false})
 		and looks.keys().all(func(k: String) -> bool: return old[k] == {"hit_bits": 3.0, "size": 2.0}) and old["FX"] == {"tracers_enabled": false}
 		and old["Jump pad ring"] == {"width": 0.4} and old["Reaction: Steam ring"] == {"width": 0.4} and old["Heal flask burst sparks"] == {"count": 30} and old["Leprechaun gold sparks"] == {"count": 30}, [gone, nowhere])
 
@@ -561,7 +561,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 5.0], limits)
 	lab.set_value("Barrel explosion sparks", "max_distance", null)
 	var found: Array = lab.search_matches("spark").filter(func(m: Array) -> bool: return m[2].name == "max_distance").map(func(m: Array) -> String: return m[0])
-	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + LabLayout.KILLS.size() * 4 + LabLayout.SPARKS_OF.size() + 1 - 2,   # (the slam's and the hook's pieces aren't sparks)
+	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + fx.KILLS.size() * 4 + LabLayout.SPARKS_OF.size() + 1 - 2,   # (the slam's and the hook's pieces aren't sparks)
 		 [found.size(), found])
 	lab.set_value("Hasp: kill", "kill_bursts_enabled", null)
 	var simple: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))

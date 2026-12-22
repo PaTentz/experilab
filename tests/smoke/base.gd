@@ -76,7 +76,7 @@ func _their_values(path := "") -> int:
 	var lab = root.get_node("Lab")
 	assert(not lab._use_files, "pictures run with --lab-defaults, so nothing is saved over")
 	var here: int = lab.effective_play_mode()
-	lab._overrides = lab._moved(lab._read_json(path if path != "" else lab.ACTIVE_PATH))
+	lab._overrides = TuningMigrations.carry_over(lab._read_json(path if path != "" else lab.ACTIVE_PATH))
 	if not lab._overrides.has("Lab"):
 		lab._overrides["Lab"] = {}
 	lab._overrides["Lab"]["play_mode"] = here   # (you stay in the place the picture is of: no switch)

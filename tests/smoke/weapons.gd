@@ -400,7 +400,7 @@ func _weapon_list_checks(player) -> void:
 	gun.player.arsenal.switch_to(0)
 	for f in int(gun.player.arsenal.swap_time * 60.0) + 4:
 		await physics_frame
-	var old_keys: Dictionary = lab._moved({"Loadout": {"shotgun_enabled": false, "rail_enabled": true, "swap_time": 0.2}})
+	var old_keys: Dictionary = TuningMigrations.carry_over({"Loadout": {"shotgun_enabled": false, "rail_enabled": true, "swap_time": 0.2}})
 	var migrated: bool = old_keys.get("Shotgun", {}).get("in_loadout") == false and old_keys.get("Rail", {}).get("in_loadout") == true \
 		and not old_keys.has("Loadout") and old_keys.get("Switching", {}) == {"swap_time": 0.2}
 	_check("weapons: a gun's in-loadout switch drops it (holding it: the first one you carry comes up); old saved switches migrate",
@@ -528,7 +528,7 @@ func _items_checks(player) -> void:
 		and IT.number_of(null) == 0 and IT.id_of_number(0) == &"" and IT.id_of_number(99) == &"",
 		[items.all().size(), ids.keys(), sections_ok, numbers_ok])
 	# Lab tuning saved before the move still lands on the new knobs.
-	var moved: Dictionary = lab._moved({"Player": {"heals": 5, "fov": 90}})
+	var moved: Dictionary = TuningMigrations.carry_over({"Player": {"heals": 5, "fov": 90}})
 	_check("items: old saved Lab knobs (heals on the player) load onto the heal flask",
 		moved.get("Heal flask", {}).get("charges_max") == 5 and not moved["Player"].has("heals") and moved["Player"].get("fov") == 90, moved)
 	_put(player, Vector3(-30, 0.05, 40))

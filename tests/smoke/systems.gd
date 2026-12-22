@@ -1757,7 +1757,7 @@ func _main_default_checks() -> void:
 	lab._apply_all()
 	_check("an exe's defaults: the tests' other sections have the scripts' numbers again", p.run_speed == own and lab._base.is_empty(), [p.run_speed, own])
 	# The project fresh from GitHub: no tuning of its own there (user: "will the game open with MY MAIN settings?"), so it starts with MAIN.
-	var main: Dictionary = lab._moved(lab._read_json(lab.PRESET_DIR + "/MAIN.json"))
+	var main: Dictionary = TuningMigrations.carry_over(lab._read_json(lab.PRESET_DIR + "/MAIN.json"))
 	(main.get("Lab", {}) as Dictionary).erase("play_mode")
 	var fresh: Dictionary = lab._first_tuning("user://no_such_tuning.json", lab.PRESET_DIR)
 	_check("a fresh download: with no tuning of its own yet the game starts with the MAIN preset, not where MAIN was saved",
@@ -1824,11 +1824,29 @@ func _stale_checks() -> void:
 		if f.ends_with(".json"):
 			files.append(lab.PRESET_DIR + "/" + f)
 	for path: String in files:
-		var dead: Array = lab.stale_keys(lab._moved(lab._read_json(path)))
+		var dead: Array = lab.stale_keys(TuningMigrations.carry_over(lab._read_json(path)))
 		if not dead.is_empty():
 			bad_presets.append([path.get_file(), dead])
+	# Every old name the migrations know: nothing in the game has it anymore (a step on a living name would run at every start), and
+	# what was saved under it arrives in settings that are there.
+	var astray := []
+	for old: String in TuningMigrations.MOVED:
+		var arrived: Dictionary = TuningMigrations.carry_over({old.get_slice("/", 0): {old.get_slice("/", 1): 1.0}})
+		if not lab._prop_info(old.get_slice("/", 0), old.get_slice("/", 1)).is_empty() or arrived.is_empty():
+			astray.append(old)
+		for s: String in arrived:
+			for k: String in arrived[s]:
+				if lab._prop_info(s, k).is_empty():
+					astray.append("%s -> %s/%s" % [old, s, k])
+	for old: String in TuningMigrations.MOVED_SECTIONS:
+		if lab._sections.has(old) or not lab._sections.has(TuningMigrations.MOVED_SECTIONS[old]):
+			astray.append(old)
+	for old: String in TuningMigrations.GONE:
+		if not lab._prop_info(old.get_slice("/", 0), old.get_slice("/", 1)).is_empty():
+			astray.append(old)
+	_check("lab: what was saved under an old name (%d of them) lands on a setting that is there, and no old name is a setting today" % TuningMigrations.MOVED.size(), astray.is_empty(), astray)
 	_check("lab: a saved value for a setting that is gone (the hook's Pull Time Before Swing) is left out, the rest of its section stays",
-		lab._moved({"Grapple": {"zip_time": 0.6, "hook_speed": 180.0}}) == {"Grapple": {"hook_speed": 180.0}} and lab._moved({"Grapple": {"zip_time": 0.6}}).is_empty())
+		TuningMigrations.carry_over({"Grapple": {"zip_time": 0.6, "hook_speed": 180.0}}) == {"Grapple": {"hook_speed": 180.0}} and TuningMigrations.carry_over({"Grapple": {"zip_time": 0.6}}).is_empty())
 	_check("lab: stale saved values flagged (a fight not loaded here keeps its knobs), stale_drop forgets only those; your saved tuning (active.json and every preset, %d files) all still reaches a setting" % files.size(),
 		flagged and dropped == 2 and kept and bad_presets.is_empty(), [st, dropped, kept, bad_presets])
 
