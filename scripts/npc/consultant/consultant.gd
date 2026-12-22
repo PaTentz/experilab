@@ -23,10 +23,14 @@ extends StaticBody3D
 
 signal cue(sound: StringName)   ## a sound to play here (Sfx)
 
-const DIALOGUE_PATH := "res://dialogue/consultant.dialogue"   ## where his words are when his scene doesn't say
 const ID := "consultant"
 const SIZE := 1.2          ## he's a bit bigger than you (it's the shoulders)
 const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
+const CAUGHT_TIME := 20.0   ## you caught him at something: how long he still brings it up when you talk, in seconds
+
+## Every word he says (dialogue/consultant.dialogue). Set in his scene, so it's read along with the
+## level (in the background while the menu is up), not in the middle of a frame.
+@export var dialogue: DialogueResource
 
 @export_group("Talk")
 @export var doubts_to_break := 3       ## while you're strangers, how many good pushes it takes to break his first titles (they count across visits)
@@ -71,6 +75,7 @@ const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 @export var mutter_every := 6.0        ## while at it, a line to himself this often, in seconds (each stays up long enough to read)
 @export var mutter_range := 5.0       ## ...shown only when you're within this many metres
 @export var catch_range := 3.5         ## walk this close (metres) and you catch him at it: he stops and covers for himself. Less = you can stand and watch (and read his lines) longer before he notices
+# (idle_allowed reads these by name: do_ and the act, as ConsultantIdle.ACTS has it)
 @export var do_mirror := true          ## flexing in a hand mirror (kisses his bicep)
 @export var do_pushups := true         ## push-ups behind the desk (gives up after three)
 @export var do_phone := true           ## a very important call on a banana
@@ -80,20 +85,14 @@ const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 @export_group("Booth")
 @export var quiet_radius := 35.0       ## no enemy appears within this many metres of his booth
 
+var lab_section := "NPCs"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in
+
 var mind := ConsultantMind.new()
-## Every word he says (dialogue/consultant.dialogue). Set in his scene, so it's read along with the
-## level (in the background while the menu is up), not in the middle of a frame.
-@export var dialogue: DialogueResource
+var idle := ConsultantIdle.new()
 var sense: ThreatSense
 var talking := false
 
-var _visual: Node3D
-var _body: Node3D
-var _head: Node3D
-var _muscles: Array[Node3D] = []
-var _sign: Label3D
-var _tag: Label3D
-var _bark: SpeechBubble
 var _bark_cd := 3.0
 var _flinch_t := 0.0
 var _player: Node3D          ## whoever is closest (online on the host: friends too)
@@ -113,34 +112,40 @@ var _spin := 0.0           ## a turn left to spin (rail, hook)
 var _hop := 0.0            ## height off the ground (slam)
 var _hop_v := 0.0
 var _duck := 0.0
-var _tie: MeshInstance3D
-var _hitbox: CollisionShape3D
-var idle := ConsultantIdle.new()
 var _idle_cd := 4.0
 var _mutter_t := 0.0
 var _caught := ""          ## what you just caught him doing (he brings it up if you talk soon)
 var _caught_t := 0.0
-var _mirror: MeshInstance3D
-var _banana: MeshInstance3D
-var _zzz: Label3D
 var _act_y := 0.0
+
+# His booth and body are the scene (scenes/npc/consultant.tscn): the parts he moves.
+@onready var _body: Node3D = %Body
+@onready var _head: Node3D = %Head
+@onready var _muscles: Array[Node3D] = [%ArmL, %ArmR]
+@onready var _tie: MeshInstance3D = %Tie
+@onready var _mirror: MeshInstance3D = %Mirror
+@onready var _banana: MeshInstance3D = %Banana
+@onready var _sign: Label3D = %Sign
+@onready var _tag: Label3D = %Tag
+@onready var _zzz: Label3D = %Zzz
+@onready var _bark: SpeechBubble = %Bark
+@onready var _hitbox: CollisionShape3D = %Hitbox
 
 
 func _ready() -> void:
 	add_to_group("interactables")
 	add_to_group("npcs")
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section)
 	add_to_group(ThreatReader.WATCHERS)
 	add_to_group("quiet_zones")
 	add_to_group("hittable")   # punches, cuts and slams land on him (Combat.hittables)
 	collision_layer = Layers.SOLID
 	collision_mask = 0
-	if dialogue == null:   # (built without his scene)
-		dialogue = load(DIALOGUE_PATH) as DialogueResource
+	text_range = text_range   # (they show through walls: only up close)
+	tag_range = tag_range
 	mind.from_dict(Progress.npc(ID))
 	_tune()
 	mind.title_changed.connect(_on_title)
-	_find_parts()
 	_show_title(false)
 	sense = ThreatSense.attach(self, ThreatReader.CHARGE | ThreatReader.SHOT \
 		| ThreatReader.SWING | ThreatReader.DASH | ThreatReader.SLAM | ThreatReader.CLOSING, _on_threat)
@@ -172,18 +177,18 @@ func interact(_by: Node = null) -> void:
 		Net.npcs.to_host("c_talk")
 		return
 	_tune()
-	if idle.act != "":   # caught in the act
-		_caught = idle.act
-		_caught_t = 20.0
-		_stop_act()
+	_begin_talk(_was_caught_at())
+	Telemetry.log_event("npc_talk", {"npc": ID, "title": mind.title_i, "phase": mind.phase(), "talks": mind.talks})
+	Talk.start(dialogue, "start", [{"him": mind}], _bark)   # (his lines over his head, in his bubble's look)
+
+
+## caught: what you walked in on, for him to explain ("" = nothing).
+func _begin_talk(caught: String) -> void:
 	talking = true
 	_bark.hide_line()
 	mind.begin(_now(), Progress.last_fight)
-	mind.caught = _caught if _caught_t > 0.0 else ""
-	_caught = ""
+	mind.caught = caught
 	Progress.last_fight = {}
-	Telemetry.log_event("npc_talk", {"npc": ID, "title": mind.title_i, "phase": mind.phase(), "talks": mind.talks})
-	Talk.start(dialogue, "start", [{"him": mind}], _bark)   # (his lines over his head, in his bubble's look)
 
 
 func _on_talk_ended(walked_off: bool) -> void:
@@ -272,7 +277,7 @@ func get_hit_capsule() -> Array:
 
 ## A bullet, a pellet, a rail beam or a slam. Nothing hurts him (damage 0).
 func take_hit(_amount: float, at: Vector3) -> HitResult:
-	var p := _player_node()
+	var p := Players.nearest(global_position)
 	var kind := "bullet"
 	if p != null and int(p.slam.last_slam_frame) == Engine.get_physics_frames():
 		kind = "slam"
@@ -286,7 +291,7 @@ func take_hit(_amount: float, at: Vector3) -> HitResult:
 
 ## A punch, or a sword cut (the sword calls this too).
 func take_punch(_amount: float, at: Vector3) -> HitResult:
-	var p := _player_node()
+	var p := Players.nearest(global_position)
 	var blade: WeaponDef = Combat.now.weapon if Combat.now.weapon != null else (p.arsenal.def() if p != null and p.gun != null else null)
 	hit(blade.hit_word if blade != null and blade.is_melee() else "punch", at)
 	return HitResult.new()
@@ -348,18 +353,13 @@ func react(kind: String, at: Vector3) -> void:
 			push = 0.8
 		"sword":
 			push = 0.35
-			_tie.scale.y = maxf(_tie.scale.y * 0.7, 0.15)   # shorter every cut
-			_tie.position.y = 1.24 - 0.19 * _tie.scale.y
+			_set_tie(maxf(_tie.scale.y * 0.7, 0.15))   # shorter every cut
 		"slam":
 			_hop_v = 6.0
 			push = 0.2
 	_jolt_v += Vector3(local.z, 0.0, -local.x) * push * 14.0   # tips away from the hit
 	_flinch_t = 0.0   # he stands back up to complain
 	cue.emit(&"oof" if HitKinds.of(StringName(kind)).rough else &"squeak")   # (a body hit: its HitKind says)
-
-
-func _player_node() -> Player:
-	return Players.nearest(global_position)
 
 
 ## The jolt springs back, the spin finishes, the hop lands.
@@ -435,10 +435,8 @@ func _tick_idle(delta: float) -> void:
 			_stop_act()
 			return
 	if dist <= catch_range and idle.act != "nap":   # you walked up on him
-		_caught = idle.act
-		_caught_t = 20.0
 		_say_from("caught_" + idle.act, bark_time, true)
-		_stop_act()
+		_catch()
 		_bark_cd = bark_every
 		return
 	_mutter_t -= delta
@@ -451,9 +449,25 @@ func _tick_idle(delta: float) -> void:
 ## Woken from a nap (a scare, a hit or a talk).
 func _wake() -> void:
 	if idle.act == "nap":
-		_caught = "nap"
-		_caught_t = 20.0
+		_catch()
+	else:
+		_stop_act()
+
+
+## Caught at it: he stops, and brings it up if you talk to him soon.
+func _catch() -> void:
+	_caught = idle.act
+	_caught_t = CAUGHT_TIME
 	_stop_act()
+
+
+## What you caught him at, by talking to him now or just before ("" = nothing): told once.
+func _was_caught_at() -> String:
+	if idle.act != "":
+		_catch()
+	var what := _caught if _caught_t > 0.0 else ""
+	_caught = ""
+	return what
 
 
 # ---------------------------------------------------------------- barks
@@ -531,33 +545,19 @@ func _animate(delta: float) -> void:
 		_head.rotation.y = lerp_angle(_head.rotation.y, 0.0, 1.0 - exp(-3.0 * delta))
 
 
-## His booth and body are the scene (scenes/npc/consultant.tscn: edit them there); the parts he
-## moves, by name.
-func _find_parts() -> void:
-	_visual = %Visual
-	_body = %Body
-	_head = %Head
-	_muscles = [%ArmL, %ArmR]
-	_sign = %Sign
-	_tag = %Tag
-	_bark = %Bark
-	_tie = %Tie
-	_mirror = %Mirror
-	_banana = %Banana
-	_zzz = %Zzz
-	_hitbox = %Hitbox
-	text_range = text_range   # (they show through walls: only up close)
-	tag_range = tag_range
-
-
 ## After a talk his tie is back to full length (he says he's growing it out).
 func _grow_tie() -> void:
-	_tie.scale.y = 1.0
-	_tie.position.y = 1.05
+	_set_tie(1.0)
+
+
+## How long his tie is (1 = whole): it hangs from the knot.
+func _set_tie(length: float) -> void:
+	_tie.scale.y = length
+	_tie.position.y = 1.24 - 0.19 * length
 
 
 # ---------------------------------------------------------------- online (NetNpcs)
-# The host's game runs him. A friend's PC shows a copy: the host's act, flinch, title, tie and
+# Nothing below runs when you play alone. The host's game runs him. A friend's PC shows a copy: the host's act, flinch, title, tie and
 # lines; hits and scares there go to the host; a talk there runs on the friend's PC with his
 # mind as the host has it, and goes back at the end.
 
@@ -595,15 +595,7 @@ func net_state() -> Array:
 func net_apply(s: Array) -> void:
 	if s.size() < 7 or not s[0] is String:
 		return
-	var act: String = s[0]
-	if act != idle.act:
-		if act == "" or not act in ConsultantIdle.ACTS:
-			idle.stop()
-		else:
-			idle.start(act, 9999.0)
-	if absf(idle.t - float(s[1])) > 0.3:
-		idle.t = float(s[1])
-	idle._ow = bool(s[2])
+	idle.follow(s[0], float(s[1]), bool(s[2]))
 	var flinching := bool(s[3])
 	if flinching and not _net_flinch:
 		cue.emit(&"squeak")
@@ -615,8 +607,7 @@ func net_apply(s: Array) -> void:
 			_bark.hide_line()
 		var tie := clampf(float(s[6]), 0.1, 1.0)
 		if absf(tie - _tie.scale.y) > 0.01:
-			_tie.scale.y = tie
-			_tie.position.y = 1.24 - 0.19 * tie
+			_set_tie(tie)
 	var title := clampi(int(s[5]), 0, ConsultantMind.LAST)
 	if title != mind.title_i:
 		mind.title_i = title
@@ -632,14 +623,9 @@ func net_threat() -> void:
 ## (host) A friend wants to talk: he's theirs now. Returns [his mind, what they caught him at].
 func net_talk_starts() -> Array:
 	_tune()
-	if idle.act != "":
-		_caught = idle.act
-		_caught_t = 20.0
-		_stop_act()
+	var caught := _was_caught_at()
 	talking = true
 	_bark.hide_line()
-	var caught := _caught if _caught_t > 0.0 else ""
-	_caught = ""
 	Telemetry.log_event("npc_talk", {"npc": ID, "title": mind.title_i, "phase": mind.phase(), "talks": mind.talks, "friend": true})
 	return [mind.to_dict(), caught]
 
@@ -651,12 +637,8 @@ func net_talk(d: Dictionary, caught: String) -> void:
 		return
 	mind.from_dict(d)
 	_show_title(false)
-	talking = true
 	_talk_here = true
-	_bark.hide_line()
-	mind.begin(_now(), Progress.last_fight)
-	mind.caught = caught
-	Progress.last_fight = {}
+	_begin_talk(caught)
 	Talk.start(dialogue, "start", [{"him": mind}], _bark)   # (his lines over his head, in his bubble's look)
 
 
@@ -671,9 +653,3 @@ func net_talk_ended(d: Dictionary) -> void:
 		_on_title(mind.title_i)
 	else:
 		_save()
-
-
-# ---------------------------------------------------------------- in the Lab (LabKnobs)
-
-var lab_section := "NPCs"   ## its section in the Lab (F1)
-var lab_tab := "World"   ## the Lab tab that section sits in

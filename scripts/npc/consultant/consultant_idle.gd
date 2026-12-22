@@ -27,6 +27,18 @@ func start(what: String, seconds: float) -> void:
 	_ow = false
 
 
+## (online, a friend) Does what the host's does: this act ("" = none), `seconds` into it.
+func follow(what: String, seconds: float, hurt: bool) -> void:
+	if what != act:
+		if what in ACTS:
+			start(what, 9999.0)
+		else:
+			stop()
+	if absf(t - seconds) > 0.3:
+		t = seconds
+	_ow = hurt
+
+
 func stop() -> void:
 	if act != "":
 		last = act
