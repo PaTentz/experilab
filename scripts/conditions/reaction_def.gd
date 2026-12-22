@@ -44,7 +44,7 @@ extends Resource
 ## Damage to each one it reaches.
 @export_range(0.0, 500.0, 1.0, "or_greater") var reach_damage := 0.0
 ## Something left where it happened: a cloud of steam, burning ground (a scene). Empty: nothing.
-@export_file("*.tscn") var leave := ""
+@export var leave: PackedScene
 
 @export_group("Look")
 @export var color := Color(1, 1, 1)   ## its colour: the word that pops up, the ring that bursts out, the line a chain draws
@@ -57,3 +57,8 @@ extends Resource
 
 func label() -> String:
 	return title if title != "" else String(id)
+
+
+func _validate_property(property: Dictionary) -> void:
+	if Engine.is_editor_hint() and property["name"] == "hit_tags":
+		TagBook.suggest_hit_tags(property)

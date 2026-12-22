@@ -5,7 +5,7 @@ extends "res://tests/smoke/surfaces.gd"
 
 const STYLE_HIT := "res://scripts/combat/hit_info.gd"
 const STYLE_RESULT := "res://scripts/combat/hit_result.gd"
-const STYLE_METER := "res://scripts/style/style_meter.gd"
+const STYLE_FOUND := "res://scripts/style/style_found.gd"
 const STYLE_FOUND_TMP := "user://_test_style_book.json"
 
 
@@ -19,13 +19,14 @@ func _style_checks(player, main) -> void:
 	_style_found_all(m)   # (a throwaway style book with every move found: the other checks count exact points, no NEW! bonus)
 	_style_book_checks(m)
 	await _style_fight_checks(player, m)
+	await _hit_name_checks(player, m)
 	_style_unit_checks(player, m)
 	_style_heal_checks(player, m)
 	_style_fresh_checks(player, m)
 	_style_record_checks(player, m)
 	await _style_ui_checks(player, m, main)
 	_style_new_checks(player, m)
-	load(STYLE_METER).use_found_file(load(STYLE_METER).FOUND_PATH)   # (back to the real one)
+	load(STYLE_FOUND).use_file(load(STYLE_FOUND).PATH)   # (back to the real one)
 	m.on = keep[0]
 	m.multi_kill_window = keep[1]
 	player.invulnerable = keep[2]
@@ -57,6 +58,7 @@ func _style_book_checks(m) -> void:
 	_check("style: the book: ranks D C B A S SS SSS X, each word starts with its letter (the pure violence words), each needs more points and drains faster; every move has an event, words and points; every modifier a word",
 		letters == ["D", "C", "B", "A", "S", "SS", "SSS", "X"] and words_ok and rising and moves_ok and mods_ok and b.ranks[0].words[0] == "DECENT",
 		[letters, words_ok, rising, moves_ok, mods_ok])
+	_style_event_check(b)
 
 
 # In a real fight: hitting a test dummy gives points by damage (no feed line), killing it names
@@ -301,6 +303,8 @@ func _style_fresh_checks(player, m) -> void:
 		h.by = player
 		h.at = player.global_position + Vector3(0, 0, -10)
 		h.kind = kind
+		h.weapon = C.now.weapon
+		h.action = C.now.action
 		var r = HR.new()
 		r.damage = dmg / m.points_per_damage   # (the numbers below are points: 40 = two pistol shots' worth)
 		r.killed = killed
@@ -310,8 +314,7 @@ func _style_fresh_checks(player, m) -> void:
 	m.multi_kill_window = 0.0
 	m.reset()
 	m._since_fight = 0.0
-	player.arsenal.used.emit(shotgun, &"fire")
-	C.arm(shotgun)
+	C.arm(shotgun, &"fire")
 	var first: float = hit.call(40.0)   # FRESH: 40 x1.5
 	var worn_one: bool = is_equal_approx(float(m.wear.get("shotgun/fire", 0.0)), 40.0 / m.points_per_damage / m.damage_per_wear)
 	m.wear["shotgun/fire"] = 4.0   # (STALE)
@@ -322,15 +325,13 @@ func _style_fresh_checks(player, m) -> void:
 	C.disarm()
 	var hook: float = hit.call(20.0, &"hook")   # the hook is its own thing: fresh (20 x1.5 + HOOK PUNCH 50 x1.5)
 	m.wear["shotgun/fire"] = 4.0
-	player.arsenal.used.emit(sword, &"slash")
-	C.arm(sword)
+	C.arm(sword, &"slash")
 	hit.call(80.0)   # one step of wear on the sword rests the shotgun by one
 	C.disarm()
 	var rested: bool = is_equal_approx(float(m.wear.get("shotgun/fire", 0.0)), 3.0)
 	_style_tick(m, 2.0)
 	var timed: bool = is_equal_approx(float(m.wear.get("shotgun/fire", 0.0)), 3.0 - 2.0 * m.rest_per_second)
-	player.arsenal.used.emit(shotgun, &"hold")
-	C.arm(shotgun)
+	C.arm(shotgun, &"hold")
 	var other_action: float = hit.call(40.0)   # its other action: its own wear, fresh
 	C.disarm()
 	# A parry over and over: FRESH, FRESH, USED, USED, then STALE (each adds a step of wear).
@@ -346,8 +347,7 @@ func _style_fresh_checks(player, m) -> void:
 	m.reset()
 	m._since_fight = 0.0
 	m.wear["shotgun/fire"] = 6.5
-	player.arsenal.used.emit(shotgun, &"fire")
-	C.arm(shotgun)
+	C.arm(shotgun, &"fire")
 	var off: float = hit.call(40.0)
 	C.disarm()
 	m.fresh_on = true
@@ -383,16 +383,15 @@ func _style_record_checks(player, m) -> void:
 	m.add_points(m._points_at(2.5))   # B, halfway
 	var start_score: float = m.fight["score"]
 	_style_tick(m, 1.0)
-	player.arsenal.used.emit(shotgun, &"fire")
-	C.arm(shotgun)
 	m.wear["shotgun/fire"] = 3.0   # (USED: one more hit of 40 damage makes it STALE)
 	var h = HI.make(40.0, Vector3.FORWARD, "test")
 	h.by = player
 	h.at = player.global_position + Vector3(0, 0, -10)
+	h.weapon = shotgun
+	h.action = &"fire"
 	var r = HR.new()
 	r.damage = 40.0
 	m._on_fighter_hit(h, r)
-	C.disarm()
 	var s: Dictionary = m.fight_stats()
 	var counted: bool = s["best_letter"] == "B" and is_equal_approx(float(s["rank_time"].get("B", 0.0)), 1.0) \
 		and is_equal_approx(float(s["top_time"]), 1.0) and s["most_used"] == "shotgun/fire" \
@@ -442,7 +441,7 @@ func _style_found_all(m, but := "") -> void:
 	var f := FileAccess.open(STYLE_FOUND_TMP, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d))
 	f.close()
-	load(STYLE_METER).use_found_file(STYLE_FOUND_TMP)
+	load(STYLE_FOUND).use_file(STYLE_FOUND_TMP)
 
 
 # Step 5, the style book: a move done for the first time ever says NEW! and pays the bonus on top,
@@ -450,7 +449,7 @@ func _style_found_all(m, but := "") -> void:
 # its name and points (hidden ones: ??? with how to do it); every move and modifier has a hint;
 # the Heals page says health doesn't come back on its own.
 func _style_new_checks(player, m) -> void:
-	var SM = load(STYLE_METER)
+	var SF = load(STYLE_FOUND)
 	var CD = load("res://scripts/ui/codex_data.gd")
 	_style_found_all(m, "slingshot")
 	var total: int = m.book.moves.size()
@@ -465,8 +464,8 @@ func _style_new_checks(player, m) -> void:
 	p0 = m.points
 	m.event("slingshot")
 	var second: float = m.points - p0
-	SM.use_found_file(STYLE_FOUND_TMP)   # (forget it, read the file again: it was saved)
-	var saved: bool = SM.is_found(&"slingshot")
+	SF.use_file(STYLE_FOUND_TMP)   # (forget it, read the file again: it was saved)
+	var saved: bool = SF.is_found(&"slingshot")
 	var after: String = CD.style_book_text()
 	var counted_after: bool = after.contains("%d / %d found" % [total, total]) and after.contains("SLINGSHOT") and not after.contains("???")
 	var hints := true
@@ -483,3 +482,68 @@ func _style_new_checks(player, m) -> void:
 	_check("style book: a first-ever SLINGSHOT says NEW! and pays 20 + 100, the next time 20; it's saved; the Codex's Style book goes from %d / %d found (???) to all found with its name; every move and modifier has a hint; Style pages are in the Codex and Heals says health doesn't come back on its own" % [total - 1, total],
 		counted_before and is_equal_approx(first, 20.0 + m.new_bonus) and tagged and is_equal_approx(second, 20.0) and saved and counted_after and hints and codex_ok,
 		[counted_before, first, tagged, second, saved, counted_after, hints, codex_ok])
+
+
+# Every move in the book answers an event in the list the Inspector offers (StyleMoveDef.EVENTS), and that list is what
+# the meter is really told: your named moments (Player.did) and what it says to itself (event(), moves_for()).
+func _style_event_check(b) -> void:
+	var MD = load("res://scripts/style/style_move_def.gd")
+	var odd := []
+	for mv in b.moves:
+		if not MD.EVENTS.has(mv.event) or (mv.detail != "" and not MD.details_of(mv.event).has(mv.detail)):
+			odd.append([mv.id, mv.event, mv.detail])
+	var told := {}
+	var paths := []
+	_gd_files("res://scripts", paths)
+	var did_re := RegEx.create_from_string("\\bdid\\.emit\\(&\"([a-z_]+)\"")
+	for path in paths:
+		for found in did_re.search_all(FileAccess.get_file_as_string(path)):
+			told[found.get_string(1)] = true
+	var moments := told.size()
+	var own_re := RegEx.create_from_string("\\b(?:event|moves_for)\\(\"([a-z_]+)\"")
+	for found in own_re.search_all(FileAccess.get_file_as_string("res://scripts/style/style_meter.gd")):
+		told[found.get_string(1)] = true
+	var missing: Array = told.keys().filter(func(e) -> bool: return not MD.EVENTS.has(e))
+	var never: Array = MD.EVENTS.keys().filter(func(e) -> bool: return not told.has(e))
+	_check("style: every move answers an event the meter hears, and the list of events is whole (nothing told that isn't in it, nothing in it that's never told)",
+		odd.is_empty() and missing.is_empty() and never.is_empty() and moments > 10 and told.size() > moments, [odd, missing, never, moments, told.size()])
+
+
+# A real hit of the sword says which of its moves it was: that's what the meter wears out and what rip it out looks for. A
+# move that forgot would quietly share one freshness with all the others.
+func _hit_name_checks(player, m) -> void:
+	var home: Vector3 = player.global_position
+	var at := Vector3(-900, 0, 1500)
+	var floor_box := _test_box(at + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	_put(player, at)
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var named := {}   # (the move -> what its hits said)
+	for move: String in ["slash", "dash", "sweep", "plunge"]:
+		_put(player, at + Vector3(0, 9.0 if move == "plunge" else 0.05, 0))
+		player.rotation.y = 0.0
+		player.head.rotation.x = -1.4 if move == "plunge" else 0.0
+		var f = _spawn_fighter(at + Vector3(0, 0.05, -1.8), {"max_health": 100000.0})
+		await _frames(3)
+		m._hook_fighters()
+		var said := []
+		f.hit_taken.connect(func(h, _r) -> void:
+			if h.weapon != null:   # (a plunge is a slam too: that one is nobody's weapon)
+				said.append("%s/%s" % [h.weapon.id, h.action]))
+		m.reset()
+		match move:
+			"dash":
+				player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
+			"sweep":
+				player.sliding = true
+		player.sword.slash()
+		await _until(func() -> bool: return not said.is_empty(), 90)
+		player.sliding = false
+		named[move] = [said, m.fight_stats()["used"].keys().filter(func(thing: String) -> bool: return thing != "slam")]
+		f.queue_free()
+		await _hitstop_over()
+		await _frames(50)   # (the move over, its combo lapsed)
+	floor_box.queue_free()
+	_put(player, home)
+	m.reset()
+	_check("a sword hit says which move it was, and the style meter wears that one: a slash, a dash cut, a slide sweep, a plunge",
+		named.keys().all(func(k: String) -> bool: return named[k][0] == ["sword/" + k] and named[k][1] == ["sword/" + k]), named)

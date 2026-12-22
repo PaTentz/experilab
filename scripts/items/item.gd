@@ -108,14 +108,13 @@ func tick_timers(delta: float) -> void:
 		charges = minf(charges + delta / refill_time, float(charges_max))
 
 
-## ...then, after the keys, the use in progress and the item's own doings.
+## ...then, after the keys, the use in progress.
 func tick_use(delta: float) -> void:
 	if _use_t > 0.0:
 		_use_t -= delta
 		if _use_t <= 0.0:
 			_use_t = 0.0
 			_take_effect()
-	_tick(delta)
 
 
 func _take_effect() -> void:
@@ -142,11 +141,6 @@ func _start() -> void:
 
 ## It takes effect (slow items: at the end of the use, e.g. the heal lands).
 func _finish() -> void:
-	pass
-
-
-## Every physics frame, for what it does on its own (the explosive: being punched in the air).
-func _tick(_delta: float) -> void:
 	pass
 
 

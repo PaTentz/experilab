@@ -278,7 +278,7 @@ func get_hit_capsule() -> Array:
 func take_hit(_amount: float, at: Vector3) -> HitResult:
 	var p := Players.nearest(global_position)
 	var kind := "bullet"
-	if p != null and int(p.slam.last_slam_frame) == Engine.get_physics_frames():
+	if Combat.now.kind == &"slam":
 		kind = "slam"
 	elif Combat.now.weapon != null and not Combat.now.weapon.is_melee():   # (what each weapon feels like: its WeaponDef says; a shot you fired earlier: that weapon)
 		kind = Combat.now.weapon.hit_word

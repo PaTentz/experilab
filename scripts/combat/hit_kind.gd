@@ -29,3 +29,8 @@ extends Resource
 @export var style_move := false
 ## A body hit (the Consultant says oof, not a squeak).
 @export var rough := false
+
+
+func _validate_property(property: Dictionary) -> void:
+	if Engine.is_editor_hint() and property["name"] == "tags":
+		TagBook.suggest_hit_tags(property)

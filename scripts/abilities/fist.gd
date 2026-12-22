@@ -322,7 +322,7 @@ func _throws_back(f: Fighter, down: float, way: Vector3) -> void:
 		s.tag("spare")   # (it lives: open for your rip)
 		if rip:
 			f.rip_until = Fx.now() + down
-	var r := Combat.strike_bare(f, &"punch", damage * parry_damage_mult, Combat.center(f), 1, s)
+	var r := Combat.strike_bare(f, &"punch", damage * parry_damage_mult, Combat.center(f), s)
 	if r != null and r.damage > 0.0:
 		player.hit_confirmed.emit(r)
 
@@ -381,7 +381,7 @@ func _sweep() -> void:
 			punch.throws = _throw_way(fwd)
 			punch.hit_sparks = Fx.punch_hits
 			punch.source = &"hook punch" if hooked else &"punch"   # (a player it lands on is told: a punch, whatever is in your hand)
-			var result := Combat.strike_bare(t, &"hook" if hooked else &"punch", dmg, Combat.center(t), 1, punch)   # (the weapon in your hands adds its punch effects)
+			var result := Combat.strike_bare(t, &"hook" if hooked else &"punch", dmg, Combat.center(t), punch)   # (the weapon in your hands adds its punch effects)
 			if hooked and not result.killed and hook.hook_stagger > 0.0 and t.has_method("stagger"):   # (whatever can reel does: a player online)
 				t.call("stagger", hook.hook_stagger, player.global_position)
 			if hooked:
@@ -410,7 +410,7 @@ func _rip(f: Fighter) -> void:
 	s.source = &"rip"
 	s.hit_sparks = Fx.punch_hits
 	s.tag("rip")
-	var r := Combat.strike_bare(f, &"punch", rip_damage, at, 1, s)
+	var r := Combat.strike_bare(f, &"punch", rip_damage, at, s)
 	if r != null and r.damage > 0.0:
 		player.hit_confirmed.emit(r)
 	if rip_blood:

@@ -708,7 +708,7 @@ func _earned_checks(player) -> void:
 	f.force_move(&"guard")
 	await _until(func() -> bool: return f.guard.is_up(), 60)
 	hp = f.health.health
-	var res = C.strike(f, &"hit", 1.0, f.global_position + Vector3(0, 1.5, 0.3), 1, shot)
+	var res = C.strike(f, &"hit", 1.0, f.global_position + Vector3(0, 1.5, 0.3), shot)
 	await _frames(2)
 	var coming: Array = get_nodes_in_group("shots").filter(func(s) -> bool: return s.shooter == f)
 	var sent: bool = res.warded and f.health.health == hp and coming.size() == 1 and coming[0].parryable() and coming[0].velocity.dot(player.global_position - coming[0].global_position) > 0.0
@@ -717,7 +717,7 @@ func _earned_checks(player) -> void:
 	var behind = f.global_position - Vector3(0, 0, 4)
 	_put(player, behind)
 	f.rotation.y = PI
-	var from_behind = C.strike(f, &"punch", 1.0, f.global_position + Vector3(0, 1.5, -0.3), 1, S2.of(load("res://scripts/weapons/weapons.gd").def(load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))))
+	var from_behind = C.strike(f, &"punch", 1.0, f.global_position + Vector3(0, 1.5, -0.3), S2.of(load("res://scripts/weapons/weapons.gd").def(load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))))
 	_check("the blade: its guard sends a bullet back at you as a shot you can parry; from behind it, your cut lands", sent and not from_behind.warded and from_behind.damage > 0.0, [res.warded, coming.size(), from_behind.warded, from_behind.damage])
 	await _crowd_free([f])
 
@@ -2990,6 +2990,7 @@ func _guard_hits_checks(player) -> void:
 	sw.st.perfect_heal = 0.0
 	sw.st.perfect_damage_mult = 2.0
 	var got := {}
+	var said := {}
 	for row: Array in [["shot, standing", &"cut", 14.0, 0.0, true], ["shot, running", &"cut", 14.0, player.run_speed, true], ["shot, fast", &"cut", 14.0, 40.0, true], ["shot, off", &"cut", 14.0, 40.0, false],
 			["up close, fast", &"side", 3.2, 40.0, true], ["blow, standing", &"rush", 12.0, 0.0, true], ["blow, fast", &"rush", 12.0, 40.0, true], ["blow, off", &"rush", 12.0, 40.0, false]]:
 		sw.st.perfect_shot_slash = row[4]
@@ -3005,6 +3006,10 @@ func _guard_hits_checks(player) -> void:
 		player.healing._rally_peak = 60.0
 		player.healing._rally_t = -20.0   # (none of it fades while it winds up)
 		var hp: float = f.health.health
+		var answers := []   # (what your guard's own hits say they are)
+		f.hit_taken.connect(func(h, _r) -> void:
+			if h.has("guard hit") and h.weapon != null:
+				answers.append("%s/%s" % [h.weapon.id, h.action]))
 		var perfect := [0]
 		var count := func(what: StringName) -> void: perfect[0] += int(what == &"perfect_guard")
 		player.did.connect(count)
@@ -3028,6 +3033,7 @@ func _guard_hits_checks(player) -> void:
 				break
 		sw.force_guard = false
 		player.did.disconnect(count)
+		said[row[0]] = answers
 		got[row[0]] = [perfect[0], snappedf(hp - f.health.health, 0.01), snappedf(sw.cut_damage(sw.power_at(row[3]), 1.0), 0.01), snappedf(player.health - 40.0, 0.1), f.is_down()]
 		await _hitstop_over()
 		await _crowd_free([f])
@@ -3037,6 +3043,8 @@ func _guard_hits_checks(player) -> void:
 	_check("perfect guard: a cut you send back, one that got right up to you and a rush you meet each do one normal slash's damage, more the faster you are, and win back health like a hit",
 		["shot, standing", "shot, running", "shot, fast", "up close, fast", "blow, standing", "blow, fast"].all(func(k: String) -> bool: return got[k][0] == 1 and absf(got[k][1] - got[k][2]) < 0.08 and got[k][3] > 0.5 and got[k][4])
 		and got["shot, fast"][1] > got["shot, running"][1] and got["shot, running"][1] > got["shot, standing"][1] and got["blow, fast"][1] > got["blow, standing"][1], got)
+	_check("perfect guard: the slash it gives back for a blow says it's the sword's guard (what the style meter and rip it out tell hits apart by)",
+		said["blow, standing"] == ["sword/guard"] and said["blow, fast"] == ["sword/guard"] and said["blow, off"].is_empty(), said)
 	_check("perfect guard: switched off, a cut sent back does its own damage times Perfect Guard Damage and a blow you meet does nothing; both still open it",
 		got["shot, off"][0] == 1 and absf(got["shot, off"][1] - 25.0) < 0.02 and got["blow, off"][1] == 0.0 and got["blow, off"][0] == 1 and got["shot, off"][4] and got["blow, off"][4], got)
 	var lab = root.get_node("Lab")

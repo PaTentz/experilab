@@ -106,7 +106,7 @@ func _name_of(peer: int) -> String:
 static func weapon_name() -> String:
 	if Combat.now.source != &"":
 		return String(Combat.now.source)
-	var named := HitKinds.of(Combat.striking).score_name   # (a slam, a parried shot: the kind says)
+	var named := HitKinds.of(Combat.now.kind).score_name   # (a slam, a parried shot: the kind says)
 	if named != "":
 		return named
 	if Combat.now.weapon != null and Combat.now.weapon.title != "":
@@ -115,7 +115,7 @@ static func weapon_name() -> String:
 	var d: WeaponDef = null
 	if p != null and p.gun != null and not p.arsenal.bare():   # (hands empty: nothing to name)
 		d = Weapons.def(int(p.arsenal.weapon))
-	if HitKinds.of(Combat.striking).tags.has("melee"):   # (punches say so themselves: Fist sets Combat.now.source)
+	if HitKinds.of(Combat.now.kind).tags.has("melee"):   # (punches say so themselves: Fist sets Combat.now.source)
 		return d.title if d != null and d.is_melee() else "punch"
 	return d.title if d != null and d.title != "" else "a hit"
 

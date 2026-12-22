@@ -41,7 +41,7 @@ static func _places(v: Volley, rng: RandomNumberGenerator) -> Array[Vector3]:
 
 
 static func _floor_under(space: PhysicsDirectSpaceState3D, p: Vector3) -> Vector3:
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.0, p + Vector3.DOWN * 30.0, Layers.SOLID))
+	var hit := Combat.level_hit(space, p + Vector3.UP * 2.0, p + Vector3.DOWN * 30.0)   # (not the head of whoever stands there)
 	return hit["position"] if not hit.is_empty() else p
 
 

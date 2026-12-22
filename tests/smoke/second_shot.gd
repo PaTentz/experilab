@@ -349,7 +349,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 			await _frames(20)
 		var before: Array = fx.world().get_children()
 		var s = load("res://scripts/combat/strike.gd").new()
-		load("res://scripts/combat/combat.gd").strike(f, &"hit", 99999.0, f.global_position + Vector3.UP, 1, s)
+		load("res://scripts/combat/combat.gd").strike(f, &"hit", 99999.0, f.global_position + Vector3.UP, s)
 		await _hitstop_over()
 		await _until(func() -> bool: return not kept[-1].kill_bursts_enabled and not f.get_node("Body").visible or (new_sparks.call(before) as Array).any(func(p) -> bool: return p.amount > 100), 300)   # (some play their death first)
 		died[foe] = (new_sparks.call(before) as Array).map(func(p) -> int: return p.amount).filter(func(a: int) -> bool: return a > 100)
@@ -385,7 +385,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		var s = load("res://scripts/combat/strike.gd").new()
 		s.weapon = e[0]
 		s.hit_sparks = e[1]
-		load("res://scripts/combat/combat.gd").strike(dummy, &"hit", 20.0, dummy.global_position + Vector3.UP, 1, s)
+		load("res://scripts/combat/combat.gd").strike(dummy, &"hit", 20.0, dummy.global_position + Vector3.UP, s)
 		var seen: Array = (new_sparks.call(before) as Array).map(func(p) -> float: return snappedf(p.transparency, 0.1))
 		lab.set_value(section, "opacity", null)
 		if seen.size() != 1 or not is_equal_approx(seen[0], 0.7):
@@ -949,7 +949,7 @@ func _toss_checks_on(player, at: Vector3) -> void:
 func _throw_up(f, _player) -> void:
 	var s = load("res://scripts/combat/strike.gd").new()
 	s.builds[load("res://resources/conditions/launched.tres")] = 100.0
-	_combat().strike(f, &"hit", 0.05, _combat().center(f), 1, s)   # (a light hit: it mustn't kill a Hasp)
+	_combat().strike(f, &"hit", 0.05, _combat().center(f), s)   # (a light hit: it mustn't kill a Hasp)
 	if f.conditions.has_id(&"launched"):
 		f.push.lift(12.0)
 
@@ -1002,7 +1002,7 @@ func _vulnerable_checks(player, at: Vector3) -> void:
 	for who in ["light", "boss"]:
 		var f = await _hasp_at(player, at, 6.0, {"max_health": 5000.0, "tier": 3} if who == "boss" else {"max_health": 5000.0})
 		var low := func() -> Vector3: return f.global_position + Vector3.UP * 0.5   # (never its head)
-		var hit := func() -> float: return _combat().strike(f, &"hit", 10.0, low.call(), 1, ST.of(rifle)).damage
+		var hit := func() -> float: return _combat().strike(f, &"hit", 10.0, low.call(), ST.of(rifle)).damage
 		var before: float = hit.call()
 		f.conditions.meters.clear()   # (the rifle's rattle)
 		f.conditions.apply(load("res://resources/conditions/exposed.tres"))

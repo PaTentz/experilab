@@ -112,3 +112,8 @@ static func body_of(t: Object) -> Object:
 		return null
 	var f: Variant = t.get("fighter")
 	return f if f is Object and is_instance_valid(f) else t
+
+
+func _validate_property(property: Dictionary) -> void:
+	if Engine.is_editor_hint() and property["name"] == "add_tags":
+		TagBook.suggest_hit_tags(property)

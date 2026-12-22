@@ -100,7 +100,7 @@ static func deal(shot: Shot, t: Object, amount: float, at: Vector3, builds: Dict
 	s.travel = shot.velocity if shot.velocity.length() > 0.01 else Vector3.ZERO
 	s.back_then = shot.back_then
 	s.hit_sparks = def.air_hit_sparks if shot.shot_down and def.air_hit_sparks != null else def.hit_sparks
-	var r := Combat.strike(t, &"hit", amount, at, 1, s)
+	var r := Combat.strike(t, &"hit", amount, at, s)
 	if r != null:
 		if r.damage > 0.0 and is_instance_valid(shot.by_player):
 			shot.by_player.hit_confirmed.emit(r)
@@ -148,7 +148,7 @@ static func _strike_sent_back(shot: Shot, t: Node, at: Vector3) -> void:
 	elif is_instance_valid(shot.shooter) and shot.shooter is Fighter:   # (only bounced off your guard: that's no parry)
 		(shot.shooter as Fighter).rally.missed(shot.swing)
 	var amount := shot.slash_damage if shot.slash_damage >= 0.0 else Combat.on_enemy(shot.damage)   # (its own damage is counted in your health)
-	var result := Combat.strike_bare(t, &"parry", amount, at, 1, s)
+	var result := Combat.strike_bare(t, &"parry", amount, at, s)
 	var you := shot.parried_by if is_instance_valid(shot.parried_by) else null
 	if you != null and result != null and result.damage > 0.0:
 		you.hit_confirmed.emit(result)

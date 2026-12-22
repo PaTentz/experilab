@@ -1186,7 +1186,7 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 					blow.builds[c] = float(blow.builds.get(c, 0.0)) + _second.builds[c]
 				if _second.id == &"burn_out" and stats.burn_builds > 0.0:   # (a Burn Out's bullets burn)
 					blow.builds[BURNING] = float(blow.builds.get(BURNING, 0.0)) + stats.burn_builds
-			var result := Combat.strike(collider, &"hit", d, end_point, 1, blow)
+			var result := Combat.strike(collider, &"hit", d, end_point, blow)
 			if result != null and result.crit and feel_head_freeze(stats.shot_weight) * head_freeze > 0.002:   # (a head hit lands hard: heavy guns)
 				Fx.hitstop(feel_head_freeze(stats.shot_weight) * head_freeze)
 			Fx.impact(end_point, def().streak_now().hit_look(), def().streak_now().hit_size)

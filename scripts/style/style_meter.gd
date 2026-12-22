@@ -14,11 +14,6 @@ signal rank_changed(rank: int, up: bool, by_hit: bool)
 signal found_move(id: StringName)
 
 const BOOK := "res://resources/style/style_book.tres"
-## The moves you have ever done (the style book in the Codex): { move id: true }, kept on disk.
-const FOUND_PATH := "user://style_book.json"
-static var found_path := FOUND_PATH   ## (tests point this at a throwaway file)
-static var found := {}
-static var _found_loaded := false
 
 ## The meter works (off: no points, no feed, no rank).
 @export var on := true
@@ -78,26 +73,26 @@ var player: Player
 var points := 0.0
 var rank := -1            ## index into book.ranks; -1 = no rank yet
 var rank_word := ""       ## the word picked for the rank now
-## The feed, newest last: {key, text, count, points, t, born, tag, tag_color} (tag: STALE, DEAD).
+## The feed, newest last: {key, text, count, points, t (last done), born, tag (STALE, DEAD, NEW!), tag_color}.
 var feed: Array[Dictionary] = []
-var _clock := 0.0
-var _quiet := 0.0
-var _since_fight := 1.0e6
-var _last_kill := -1.0e6
 ## How worn each thing is (thing -> wear; freshness). A weapon action is "rifle/fire", a verb "hook".
 var wear := {}
-var _last_action := {}   ## (weapon id -> the action it last started: whose hits are whose, when the hit doesn't say)
 ## This fight so far (kept through your death, for the death screen, the records and the run
 ## recordings; a new fight starts it again): see fight_stats().
 var fight := {}
-var _was_in := false
+
+var _clock := 0.0             ## seconds it has run
+var _quiet := 0.0             ## seconds without any style
+var _since_fight := 1.0e6     ## seconds since an enemy was fighting you
+var _last_kill := -1.0e6      ## when (_clock)
+var _was_in := false          ## the fight whose numbers `fight` holds is still on
 
 
 func _ready() -> void:
 	book = load(BOOK) as StyleBook
 	if player == null:
 		player = get_parent() as Player
-	_wire.call_deferred()   # (the player's melee, sword and gun are built after this)
+	_wire.call_deferred()   # (last, once the player has all its parts)
 
 
 func _wire() -> void:
@@ -108,11 +103,7 @@ func _wire() -> void:
 	player.respawned.connect(reset)
 	_hook_fighters()   # (the ones there before this player)
 	player.perfect_dodged.connect(func() -> void: event("perfect_dodge"))
-	player.did.connect(func(what: StringName) -> void: event(String(what)))   # (your named moments: the book's moves with that event)
-	if player.arsenal != null:
-		player.arsenal.used.connect(func(d: WeaponDef, action: StringName) -> void:
-			if d != null:
-				_last_action[d.id] = action)
+	player.did.connect(func(moment: StringName) -> void: event(String(moment)))   # (your named moments: the book's moves with that event)
 
 
 # ---------------------------------------------------------------- reading it
@@ -182,6 +173,16 @@ func fight_stats() -> Dictionary:
 	return s
 
 
+## Seconds this feed line has been there.
+func feed_age(line: Dictionary) -> float:
+	return _clock - float(line["born"])
+
+
+## Seconds it stays before it goes (doing the move again starts them over).
+func feed_left(line: Dictionary) -> float:
+	return feed_time - (_clock - float(line["t"]))
+
+
 ## A fight is on now (or just ended): what you do counts.
 func in_fight() -> bool:
 	return _since_fight <= fight_linger or _fighting()
@@ -191,10 +192,10 @@ func in_fight() -> bool:
 
 ## Something happened (a perfect dodge, a parry, a shatter...): its move goes in the feed, if
 ## there is one for it and a fight is on. `details` narrow it ("crit", "hook", "shatter").
-func event(name: String, details: Array = [], at: Variant = null, flags := -1) -> void:
+func event(what: String, details: Array = [], at: Variant = null, flags := -1) -> void:
 	if not _counts() or not in_fight():
 		return
-	var ms := book.moves_for(name, details)
+	var ms := book.moves_for(what, details)
 	if not ms.is_empty():
 		score(ms, at, flags)
 
@@ -291,7 +292,7 @@ func _on_fighter_hit(hit: HitInfo, r: HitResult) -> void:
 		if multi_kill_window > 0.0 and _clock - _last_kill <= multi_kill_window:
 			ms.append_array(book.moves_for("multi_kill"))
 		_last_kill = _clock
-	var kind := _kind_of(hit)
+	var kind := HitKinds.of(hit.kind)
 	if kind.style_move:   # (a hook, a slam, a parry: moves of their own)
 		ms.append_array(book.moves_for("hit", [kind.style_verb]).filter(func(m: StyleMoveDef) -> bool: return m.detail != ""))
 	if not ms.is_empty():
@@ -308,20 +309,12 @@ func _on_fighter_hit(hit: HitInfo, r: HitResult) -> void:
 func _thing_of(hit: HitInfo) -> String:
 	if hit.kind == &"condition" or hit.kind == &"hazard":
 		return ""
-	var kind := _kind_of(hit)
-	if kind.style_verb != "" and (not kind.verb_only_bare or Combat.now.weapon == null):   # (a swung weapon lands as a punch too, with itself as the weapon: that one's its action)
+	var kind := HitKinds.of(hit.kind)
+	if kind.style_verb != "" and (not kind.verb_only_bare or hit.weapon == null):   # (a swung weapon lands as a punch too, with itself as the weapon: that one's its action)
 		return kind.style_verb
-	if Combat.now.weapon == null or Combat.now.weapon.id == &"":
+	if hit.weapon == null or hit.weapon.id == &"":
 		return ""
-	var act: StringName = Combat.now.action if Combat.now.action != &"" else _last_action.get(Combat.now.weapon.id, &"")
-	return "%s/%s" % [Combat.now.weapon.id, act]
-
-
-## The way a hit landed (HitKind): a body slam lands as a "hit" tagged "slam".
-func _kind_of(hit: HitInfo) -> HitKind:
-	if hit.tags.has("slam") and Combat.now.weapon == null:
-		return HitKinds.of(&"slam")
-	return HitKinds.of(hit.kind)
+	return "%s/%s" % [hit.weapon.id, hit.action]
 
 
 ## Use wears `thing` by `amount`; every other thing rests by rest_on_other of it.
@@ -341,51 +334,17 @@ func _wear(thing: String, amount: float) -> void:
 		fight["went_stale"] = int(fight["went_stale"]) + 1
 
 
-## The moves among these never done before: now found (saved; found_move for each).
+## The moves among these never done before: now found (StyleFound; found_move for each).
 func _first_time(ms: Array[StyleMoveDef]) -> Array[StringName]:
 	var got: Array[StringName] = []
-	_load_found()
 	for m: StyleMoveDef in ms:
-		if m.id != &"" and not found.has(String(m.id)) and not got.has(m.id):
+		if m.id != &"" and not got.has(m.id) and not StyleFound.is_found(m.id):
 			got.append(m.id)
-			found[String(m.id)] = true
 	if not got.is_empty():
-		_save_found()
+		StyleFound.add(got)
 		for id in got:
 			found_move.emit(id)
 	return got
-
-
-## Have you ever done this move? (the style book)
-static func is_found(id: StringName) -> bool:
-	_load_found()
-	return found.has(String(id))
-
-
-static func _load_found() -> void:
-	if _found_loaded:
-		return
-	_found_loaded = true
-	found = {}
-	if FileAccess.file_exists(found_path):
-		var data: Variant = SafeFile.read_json(found_path)
-		if data is Dictionary:
-			for k in data:
-				found[String(k)] = true
-
-
-## (scripted runs with --lab-defaults don't write: they'd mark moves found you never did)
-static func _save_found() -> void:
-	if found_path == FOUND_PATH and SafeFile.scripted_run():
-		return
-	SafeFile.write_text(found_path, JSON.stringify(found, "  "))
-
-
-## (tests) Point the style book at another file and forget what was loaded.
-static func use_found_file(path: String) -> void:
-	found_path = path
-	found = {}
-	_found_loaded = false
 
 
 ## A fight starts its numbers again (the first thing that counts after no fight).
@@ -463,7 +422,7 @@ func _process(delta: float) -> void:
 			drain *= quiet_drain_mult
 		points = maxf(points - drain * delta, 0.0)
 		_update_rank(false)
-	while not feed.is_empty() and (_clock - float(feed[0]["t"]) > feed_time or feed.size() > feed_lines):
+	while not feed.is_empty() and (feed_left(feed[0]) < 0.0 or feed.size() > feed_lines):
 		feed.pop_front()
 	if not wear.is_empty() and rest_per_second > 0.0:
 		for k: String in wear.keys():
@@ -474,7 +433,7 @@ func _process(delta: float) -> void:
 
 func _to_feed(key: String, text: String, pts: float, tag := "", tag_color := Color.WHITE) -> void:
 	for e: Dictionary in feed:
-		if e["key"] == key and _clock - float(e["t"]) <= feed_time:
+		if e["key"] == key and feed_left(e) >= 0.0:
 			e["count"] = int(e["count"]) + 1
 			e["points"] = float(e["points"]) + pts
 			e["t"] = _clock

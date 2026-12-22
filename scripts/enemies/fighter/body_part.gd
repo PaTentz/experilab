@@ -1,3 +1,4 @@
+@tool
 class_name BodyPart
 extends Area3D
 ## A part of a fighter's body your hits can land on (docs/boss_kit.md, 4): a head, a weak
@@ -66,6 +67,8 @@ func box_rid() -> RID:
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():   # (a @tool only so the Inspector can offer the known tags)
+		return
 	monitoring = false
 	monitorable = false
 	collision_layer = 0
@@ -233,3 +236,8 @@ func _set_crack_overlay(mat: Material) -> void:
 	for m in _crack_meshes():
 		m.set_meta("kit_overlay", mat)   # (what a Feel flash goes back to)
 		m.material_overlay = mat
+
+
+func _validate_property(property: Dictionary) -> void:
+	if Engine.is_editor_hint() and property["name"] in ["tag_mults", "break_tags"]:
+		TagBook.suggest_hit_tags(property)

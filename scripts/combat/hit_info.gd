@@ -3,8 +3,9 @@ extends RefCounted
 ## One hit, in the shared language between your side and the fight kit (docs/boss_kit.md, 3).
 ## The same object travels both ways: an enemy's move hitting you (Player.receive_hit), and
 ## your weapons hitting an enemy built on the kit (Combat.strike hands it to receive_hit).
-## Nothing here names a weapon or an enemy: what a hit IS lives in its tags and flags, so a
-## new weapon, ability or enemy works with everything that already exists.
+## What is hit answers what a hit IS (its tags and flags), never the name of what dealt it, so a new
+## weapon, ability or enemy works with everything that already exists. Who gets the credit (`by`,
+## `weapon`, `action`) is for what counts your hits: the style meter, rip it out, recordings.
 
 ## What a hit allows (on enemy moves; your side checks them). A hit is dodgeable, blockable
 ## and parryable unless it says otherwise.
@@ -24,24 +25,23 @@ var flags := 0                 ## what it allows (UNDODGEABLE, UNBLOCKABLE, UNPA
 var from_dir := Vector3.ZERO   ## the way it travels (from the attacker toward what it hits); zero = from nowhere (the floor)
 var at := Vector3.ZERO         ## where it lands (world)
 var source := ""               ## who or what it is, in words: recordings, "what got you", the kill feed
-var kind := &""                ## how your side delivered it: &"hit" (a shot), &"punch", &"hook", &"parry", &"slam"
+var kind := &""                ## how it was delivered, a HitKind id: &"hit" (a shot), &"punch", &"hook", &"parry", &"slam"; also &"condition", &"hazard"
 var head_mult := 1.0           ## the head bonus of what's hitting (a gun's WeaponStats.head_mult)
-var extra := 1                 ## a parried shot's strength (a golden one counts twice)
 var by: Node                   ## who dealt it (credit: conditions it starts, reactions it sets off), or null
+var weapon: WeaponDef          ## your weapon that dealt it (Strike.weapon); null = none did (a punch, a slam, a parried shot, a condition, an enemy)
+var action := &""              ## which of that weapon's actions (&"fire", &"kickback", &"dash")
 ## Conditions it builds up on what it hits: ConditionDef -> how much (docs/conditions.md).
 var build := {}
 var soft := false              ## a condition ticking (burning...): no shove, no shake, nothing interrupted
 var crit := false              ## show it as a critical (a reaction: a shatter)
 var parried := false           ## a perfect guard sent it back (the guard says so; what dealt it reads it after)
-var slash_damage := -1.0        ## what a shot sent back that way does to an enemy (a normal slash of yours); below 0: its own damage
-var met := false   ## your fist met it (Fist.parries)
+var slash_damage := -1.0       ## what a shot sent back that way does to an enemy (a normal slash of yours); below 0: its own damage
+var met := false               ## your fist met it (Fist.parries)
 var moves := 0                 ## what you were doing when it left you (PlayerState flags: in the air, sliding...); 0 = not yours
 var push := 0.0                ## shoves what it hurts away along from_dir, m/s (HitPayload.push; the body applies it, less if heavy)
 var lift := 0.0                ## throws what it hurts up, m/s (HitPayload.lift)
 var pull := 0.0                ## drags what it hurts back toward where it came from, m/s (HitPayload.pull)
-
 var cut: BladeCut              ## the cut a blade makes (Strike.cut): a body it kills comes apart along it; null = no blade
-
 var throws := Vector3.ZERO     ## a fist (Strike.throws): a body it kills flies off whole this way; zero = it doesn't
 var hit_sparks: HitSparkLook   ## the sparks that fly off what it hits (Strike.hit_sparks, else the weapon's); null = the plain ones
 

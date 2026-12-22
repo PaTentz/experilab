@@ -13,9 +13,9 @@ extends Node
 @export var show_nav := false          ## draws the floor enemies can walk on (blue edges) and each walker's route (orange = going around something)
 
 @export_group("Boss Attacks")
-## Red = where a boss attack can hit you right now (only while it can), orange = a landing / slam that just checked.
+## Red = where a boss attack can hit you right now (only while it can).
 ## Green ring at your feet: most attacks check that point, shots check a body this wide.
-@export var show_attack_zones := false:   ## shows where a boss attack can hit you: red while it can, orange for a landing or slam that just checked. A green ring at your feet shows the point most attacks check
+@export var show_attack_zones := false:   ## shows where a boss attack can hit you: red while it can. A green ring at your feet shows the point most attacks check
 	set(v):
 		show_attack_zones = v
 		_sync_zones()
@@ -110,12 +110,12 @@ func _on_shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool) -> 
 # ---------------------------------------------------------------- boss attacks
 
 func _sync_zones() -> void:
-	Combat.zones_on = show_attack_zones
+	AttackZones.on = show_attack_zones
 
 
 func _draw_zones(p: Player) -> void:
-	for z: Dictionary in Combat.live_zones():
-		var col := Color(1.0, 0.2, 0.2) if z["tick"] == Engine.get_physics_frames() else Color(1.0, 0.6, 0.15)
+	for z: Dictionary in AttackZones.live():
+		var col := Color(1.0, 0.2, 0.2)
 		var c: Vector3 = z["c"]
 		match z["k"]:
 			"cyl":

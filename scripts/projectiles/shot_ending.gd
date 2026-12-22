@@ -94,7 +94,7 @@ static func _blast_sent_back(shot: Shot, at: Vector3) -> void:
 		s.builds = _half_builds(shot.def)
 		s.hit_sparks = Fx.parried_shot_hits
 		var amount := Combat.on_enemy(shot.def.blast_damage * _left(shot, Combat.center(t).distance_to(at)))
-		var result := Combat.strike_bare(t, &"parry", amount, Combat.closest_point(t, at), 1, s)
+		var result := Combat.strike_bare(t, &"parry", amount, Combat.closest_point(t, at), s)
 		if is_instance_valid(shot.parried_by) and result != null and result.damage > 0.0:
 			shot.parried_by.hit_confirmed.emit(result)
 
@@ -148,10 +148,9 @@ static func _half_builds(def: ShotDef) -> Dictionary:
 
 # ---------------------------------------------------------------- what it leaves
 
-# On the floor under where it ended (a fire patch), for leave_time.
+# On the floor under where it ended (a fire patch; not on the head of whoever it hit), for leave_time.
 static func _leave(shot: Shot, at: Vector3) -> void:
-	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.2, at + Vector3.DOWN * 6.0, Layers.SOLID)
-	var floor_at := shot.get_world_3d().direct_space_state.intersect_ray(q)
+	var floor_at := Combat.level_hit(shot.get_world_3d().direct_space_state, at + Vector3.UP * 0.2, at + Vector3.DOWN * 6.0)
 	if floor_at.is_empty():
 		return
 	var scene := load(shot.def.leave) as PackedScene if ResourceLoader.exists(shot.def.leave) else null

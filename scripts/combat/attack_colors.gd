@@ -1,8 +1,9 @@
 class_name AttackColors
 extends Resource
-## What the colour of an attack tells you, everywhere (the user, 2026-12-18: "its clear what is what"): red = get out, you can
-## only dodge it; anything else you can parry, when it glints white. And light blue = a boss lies open: hit it now. One file (resources/ui/attack_colors.tres): the enemies'
-## bodies, what they shoot, the glint and the ring round the crosshair (ThreatRing) all ask it, by what the hit really is (its flags).
+## What the colour of an attack tells you, the same for every enemy and boss: red = get out, you can only dodge it;
+## anything else you can parry, when it glints white; light blue = a boss lies open: hit it now. One file
+## (resources/ui/attack_colors.tres): the enemies' bodies, what they shoot, the glint and the ring round the crosshair
+## (ThreatRing) all ask it, by what the hit really is (its flags).
 
 static var LOOK: AttackColors:   # (read when first asked: the file is made of this script)
 	get:

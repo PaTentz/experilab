@@ -334,9 +334,9 @@ func _meets_enemies(from: Vector3, to: Vector3, open: bool, delta: float) -> boo
 
 
 func _meets_you(from: Vector3, to: Vector3) -> bool:
-	if Combat.zones_on:
+	if AttackZones.on:
 		for o in ShotShape.along(self):
-			Combat.zone_sphere(to + o, radius)
+			AttackZones.sphere(to + o, radius)
 	if swing > 0:
 		ShotOnYou.watch(self)
 	if ShotOnYou.hit(self, from, to):

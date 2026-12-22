@@ -3,7 +3,8 @@ class_name ConditionBook
 extends Resource
 ## Every condition and reaction in the game (res://resources/conditions/book.tres). The Lab, the
 ## codex, online and the tests read this list; a new condition or reaction = its file + a line
-## here. Order matters only for show (the codex, the Lab's tabs).
+## here, at the end: the Lab saves its test condition as a place in this list. Else the order is only for show (the
+## codex, the Lab's tabs).
 
 const PATH := "res://resources/conditions/book.tres"
 

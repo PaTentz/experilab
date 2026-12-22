@@ -964,26 +964,26 @@ func _net_score_checks() -> void:
 	var C = _combat()
 	var names_seen: Array = []
 	for kind: StringName in [&"hit", &"punch", &"slam", &"hook", &"parry"]:
-		C.striking = kind
+		C.now.kind = kind
 		names_seen.append(score.weapon_name())
-	C.striking = &"hit"   # (a bomb you fired earlier: its weapon, whatever you hold now)
+	C.now.kind = &"hit"   # (a bomb you fired earlier: its weapon, whatever you hold now)
 	C.now.weapon = W.def(W.slot_of(&"bomb_launcher"))
 	names_seen.append(score.weapon_name())
 	C.now.weapon = null
 	for src: StringName in [&"punch", &"hook punch"]:   # (a punch says what it is)
-		C.striking = &"punch"
+		C.now.kind = &"punch"
 		C.now.source = src
 		names_seen.append(score.weapon_name())
 	C.now.source = &""
 	pl.arsenal.weapon = W.slot_of(&"sword")   # sword in hand: a cut and the sword's strike are the sword; a punch is still a punch
 	for kind: StringName in [&"punch", &"hook"]:
-		C.striking = kind
+		C.now.kind = kind
 		names_seen.append(score.weapon_name())
-	C.striking = &"punch"
+	C.now.kind = &"punch"
 	C.now.source = &"punch"
 	names_seen.append(score.weapon_name())
 	C.now.source = &""
-	C.striking = &""
+	C.now.kind = &""
 	pl.arsenal.weapon = weapon_was
 	var weapons_ok: bool = names_seen == ["assault rifle", "punch", "slam", "punch", "parried shot", "bomb launcher", "punch", "hook punch", "sword", "sword", "punch"]
 	_check("kills: the weapon is named (gun in hand, slam, parried shot, a bomb fired earlier, a punch or hook punch whatever you hold, the sword's cuts and strikes), and the kill feed shows each kill", weapons_ok and feed_shown, [names_seen, feed_shown])

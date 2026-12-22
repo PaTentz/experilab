@@ -1,4 +1,3 @@
-@tool
 class_name ConditionLook
 extends Node3D
 ## How a body shows its conditions (docs/conditions.md): what drifts off it (flames rise, drips
@@ -13,6 +12,7 @@ var height := 1.8
 var radius := 0.45
 var _bits := {}      ## ConditionDef -> its particles node
 var _coat: MeshInstance3D
+var _coat_full := 0.0   ## its coat's own strength (its file's)
 var _badges: Array[Label3D] = []
 var _shown: Array[ConditionDef] = []
 var _rings := {}     ## ConditionDef -> its build-up ring (show_meters)
@@ -76,7 +76,7 @@ func show_list(list: Array[ConditionDef]) -> void:
 
 
 func _process(delta: float) -> void:
-	if not Engine.is_editor_hint() and not (_badges.is_empty() and _rings.is_empty() and _coat == null):
+	if not (_badges.is_empty() and _rings.is_empty() and _coat == null):
 		_fade(delta)
 		_fit_pop_ups()
 
@@ -93,7 +93,7 @@ func _fade(delta: float) -> void:
 
 ## How solid and big its names, rings and coat are (the Lab's Status effects tab: Fx).
 func _fit_pop_ups() -> void:
-	var cam := get_viewport().get_camera_3d() if not Engine.is_editor_hint() else null
+	var cam := get_viewport().get_camera_3d()
 	var over := _fighter.over_head() if is_instance_valid(_fighter) and _fighter.is_inside_tree() and cam != null else Vector3.INF
 	var up := cam.global_basis.y if cam != null else Vector3.UP
 	for b in _badges:
@@ -118,9 +118,6 @@ func _fit_pop_ups() -> void:
 		i += 1
 	if _coat != null and _coat.visible:
 		(_coat.material_override as StandardMaterial3D).albedo_color.a = _coat_full * Fx.coat_opacity * float(_coat.get_meta(&"up", 0.0))
-
-
-var _coat_full := 0.0   ## its coat's own strength (its file's)
 
 
 ## Online: show the conditions in these slots (ConditionDef.net_slot bits).
@@ -205,4 +202,3 @@ func show_meters(fills: Dictionary) -> void:
 			_rings[d] = ring
 		ring.position = Vector3(0.0, height + 0.2, 0.0)   # (a kit enemy: beside its small bar, _fit_pop_ups)
 		(ring.material_override as ShaderMaterial).set_shader_parameter("fill", float(fills[d]))
-

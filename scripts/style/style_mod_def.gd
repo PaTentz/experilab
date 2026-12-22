@@ -20,13 +20,15 @@ extends Resource
 ## Moves it never stacks on (LAST SECOND, "just after a perfect dodge", says nothing new on the
 ## perfect dodge itself).
 @export var skip_moves: Array[StringName] = []
+## When it applies, in plain words (the style book in the Codex).
+@export_multiline var hint := ""
 
 
 ## Does it apply? `state`: your PlayerState; `flags`: what you were doing back then (-1: now);
 ## `dist`: how far what you hit is (-1: no target); `move_ids`: the moves it would stack on.
 func applies(state: Variant, flags := -1, dist := -1.0, move_ids: Array = []) -> bool:
-	for id in move_ids:
-		if skip_moves.has(id):
+	for move in move_ids:
+		if skip_moves.has(move):
 			return false
 	if min_distance > 0.0 or max_distance > 0.0:
 		if dist < 0.0:
@@ -36,5 +38,3 @@ func applies(state: Variant, flags := -1, dist := -1.0, move_ids: Array = []) ->
 		if max_distance > 0.0 and dist > max_distance:
 			return false
 	return when == null or when.test(state, flags)
-## When it applies, in plain words (the style book in the Codex).
-@export_multiline var hint := ""

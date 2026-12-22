@@ -169,6 +169,9 @@ func _validate_property(p: Dictionary) -> void:
 	var unused := false
 	var lk := shown_look()
 	match p["name"]:
+		"tags":
+			if Engine.is_editor_hint():
+				TagBook.suggest_hit_tags(p)
 		"size":
 			unused = lk.uses_radius() or lk.fixed_size() or harm == Harm.BEAM
 		"radius":
@@ -374,7 +377,7 @@ func _physics_process(delta: float) -> void:
 		State.SPENT:
 			if (rearm > 0.0 and _t >= rearm) or (trigger == Trigger.TIMED and _t >= 1.6):   # (Timed: its clock says when it goes next)
 				_rearm()
-	if Combat.zones_on and on and _harmful():
+	if AttackZones.on and on and _harmful():
 		_show_zone()
 
 
@@ -533,7 +536,7 @@ func _hurt(n: Node, at: Vector3, amount: float, dir: Vector3, push := -1.0) -> v
 	if gives != null:
 		var c := Conditions.of(n)
 		if c != null:
-			c.build(gives, gives_amount)
+			c.build(gives, gives_amount, hit.by)
 
 
 func _someone_near() -> bool:
@@ -829,15 +832,15 @@ func _show_zone() -> void:
 	match harm:
 		Harm.BEAM:
 			var e := _beam_ends()
-			Combat.zone_cylinder(e[1], width, (e[1] as Vector3).y - width, (e[1] as Vector3).y + width)
+			AttackZones.cylinder(e[1], width, (e[1] as Vector3).y - width, (e[1] as Vector3).y + width)
 		Harm.BLAST:
 			pass
 		_:
 			var sh := shown_look().shape
 			if sh == HazardLook.Shape.DISC:
-				Combat.zone_sphere(global_position, radius)
+				AttackZones.sphere(global_position, radius)
 			else:
-				Combat.zone_box(global_position + (Vector3.UP * size.y * 0.5 if sh == HazardLook.Shape.ON_FLOOR else Vector3.ZERO), size)
+				AttackZones.box(global_position + (Vector3.UP * size.y * 0.5 if sh == HazardLook.Shape.ON_FLOOR else Vector3.ZERO), size)
 
 
 
