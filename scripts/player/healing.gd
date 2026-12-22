@@ -43,10 +43,7 @@ signal healed(amount: float, why: String)
 ## Hit Heal From Speed = no growing: all of it at once. More = you must go faster for the full heal.
 @export_range(0.0, 60.0, 0.5, "or_greater") var hits_heal_full_speed := 0.0
 
-## Which speed the From Speed and Full Speed settings here look at. Off: only along the ground, the number in the corner of the screen. On: going up and
-## down counts too, so jumps, dives and slams can be fast enough on their own.
-@export var heal_speed_falls := false
-## How long (seconds) your fastest recent speed still counts for them after you slow down, so you can dash and then hit. More = more forgiving, 0 = only
+## How long (seconds) your fastest recent speed still counts for the From Speed and Full Speed settings here after you slow down, so you can dash and then hit. More = more forgiving, 0 = only
 ## your speed right as it hits.
 @export_range(0.0, 2.0, 0.05, "or_greater") var heal_speed_memory := 0.35
 
@@ -177,7 +174,7 @@ func heal_speed() -> float:
 
 
 func _speed_now() -> float:
-	return player.velocity.length() if heal_speed_falls else player.get_horizontal_speed()
+	return player.velocity.length()   # (up and down too, as for damage; the number in the corner)
 
 
 ## How much of its heal a hit at `speed` gives (0..1): Hit Heal From Speed, Hit Heal Full Speed.

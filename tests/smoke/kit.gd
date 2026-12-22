@@ -1262,17 +1262,15 @@ func _kit_heal_checks(player) -> void:
 	heal.hits_heal_from_speed = 11.0
 	var fast := [at_speed.call(Vector3(10, 0, 0), 1.0, 0.0), at_speed.call(Vector3(0, 0, 11), 1.0, 0.0), at_speed.call(Vector3(10, 25, 0), 1.0, 0.0), at_speed.call(Vector3(10, 0, 0), 1.0, 30.0),
 		at_speed.call(Vector3(10, 0, 0), 1.0, 0.0, {heals = 25.0})]
-	heal.heal_speed_falls = true
-	fast.append(at_speed.call(Vector3(10, 25, 0), 1.0, 0.0))
-	heal.heal_speed_falls = false
+	fast.append(at_speed.call(Vector3(0, -30, 0), 1.0, 0.0))
 	heal.hits_heal_full_speed = 31.0
 	fast.append_array([at_speed.call(Vector3(21, 0, 0), 1.0, 0.0), at_speed.call(Vector3(40, 0, 0), 1.0, 0.0)])
 	heal.hits_heal_full_speed = 0.0
 	heal.rally_from_speed = 20.0
 	fast.append_array([at_speed.call(Vector3(15, 0, 0), 1.0, 30.0), at_speed.call(Vector3(20, 0, 0), 1.0, 30.0)])
 	heal.rally_from_speed = 0.0
-	_check("kit heal: from the speed you set: at 10 nothing, at 11 it heals; a jump's height doesn't count unless you say so; the rally and a deep cut's own heal as before; the full heal at its own speed, half of it halfway; the rally from its own speed",
-		fast == [0.0, 5.0, 0.0, 10.0, 25.0, 5.0, 2.5, 5.0, 5.0, 10.0], fast)
+	_check("kit heal: from the speed you set: at 10 nothing, at 11 it heals; going up and down counts too (a jump, a dive); the rally and a deep cut's own heal as before; the full heal at its own speed, half of it halfway; the rally from its own speed",
+		fast == [0.0, 5.0, 5.0, 10.0, 25.0, 5.0, 2.5, 5.0, 5.0, 10.0], fast)
 	# Your fastest of the last moment counts: dash, slow down, hit.
 	heal.clear()
 	player.velocity = Vector3(30, 0, 0)
@@ -1283,6 +1281,15 @@ func _kit_heal_checks(player) -> void:
 	for i in 60:
 		heal._physics_process(0.016)
 	_check("kit heal: the speed it asks for is your fastest of the last 0.35 s, then it's your speed now", just_after == 30.0 and heal.heal_speed() == 0.0, [just_after, heal.heal_speed()])
+	# The numbers on screen say that same speed.
+	var lab = root.get_node("Lab")
+	var was_open: bool = lab.is_open
+	lab.is_open = true   # (its numbers are written with it open too)
+	player.velocity = Vector3(30, -40, 0)
+	lab._stats_t = 0.0
+	lab._update_stats()
+	_check("speed: the number in the corner is your real speed, up and down too", "speed 50.0" in lab._panel_stats.text, [lab._panel_stats.text])
+	lab.is_open = was_open
 	player.velocity = was_v
 	heal.hits_heal_from_speed = 0.0
 	heal.hits_heal = false

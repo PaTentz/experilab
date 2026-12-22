@@ -373,7 +373,7 @@ func _process(delta: float) -> void:
 			_update_help()
 		speed_label.visible = show_speed
 		if show_speed:   # (only when shown, and only what changed: setting these re-lays the label)
-			var spd := player.get_horizontal_speed()
+			var spd := player.velocity.length()   # (up and down too: what damage and healing count)
 			var st := "%d" % int(spd)
 			if speed_label.text != st:
 				speed_label.text = st

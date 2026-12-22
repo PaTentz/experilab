@@ -2171,7 +2171,7 @@ func _update_stats() -> void:
 		if not p.is_on_floor():
 			flags.append("air")
 		text += "\nspeed %.1f   dash %.1f   time x%.2f\n%s" % [
-			p.get_horizontal_speed(), p.dash.charges, Engine.time_scale, " ".join(flags)]
+			p.velocity.length(), p.dash.charges, Engine.time_scale, " ".join(flags)]
 	_stats_label.text = text
 	_panel_stats.text = text
 

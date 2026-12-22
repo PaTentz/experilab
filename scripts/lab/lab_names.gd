@@ -646,7 +646,6 @@ const NAMES := {
 		"hits_heal_from_speed": "Hit Heal From Speed",
 		"hits_heal_full_speed": "Hit Heal Full Speed",
 		"rally_from_speed": "Rally From Speed",
-		"heal_speed_falls": "Heal Speed Counts Falling",
 		"heal_speed_memory": "Heal Speed Memory",
 		"hard_share": "Hard Damage Share",
 		"hard_hold": "Hard Damage Duration",
