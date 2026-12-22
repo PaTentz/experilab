@@ -53,7 +53,9 @@ var pair: Pair           ## its fighters are two that are one boss (a node calle
 # How this try goes.
 var time := 0.0          ## seconds of fighting
 var place := 1           ## which of its places you're in: 1 = as it's built, 2 = its boss's phase 2...
-var last_act := false    ## something plays between two phases (begin_interlude): nothing hurts either of you, your time stands
+var in_interlude: bool:  ## something plays between two phases (begin_interlude): nothing hurts either of you, your time stands
+	get:
+		return _playing != null
 var splits := {}         ## your time in each phase you got past: {phase: seconds} (the speedrun splits)
 var lost := false        ## you died
 var won := false         ## it's beaten
@@ -80,7 +82,7 @@ var _phase_from := 0.0   # (the fight's clock when that phase began)
 var _struck_source := ""  # (the source of the last hit a fighter landed)
 var _end_t := 0.0        # (seconds since it was lost or won, in game time: a pause doesn't count)
 var _going_again := false   # (the press came, the fight starts again in a moment)
-var _player: Node3D
+var _player: Player
 var _player_respawned := true
 var _playing: Node       # (what plays between two phases)
 var _spared: Player      # (...and who nothing hurts meanwhile)
@@ -110,21 +112,21 @@ func _ready() -> void:
 		if m != null:
 			turn_into(starts_at())
 			m.skip_to_phase.call_deferred(starts_at())
-	_player = get_tree().get_first_node_in_group("player") as Node3D
+	_player = get_tree().get_first_node_in_group("player") as Player
 	if _player != null:
-		_player_respawned = bool(_player.get("respawn_on_death"))
-		_player.set("respawn_on_death", false)   # (dying here is the death screen, then a retry)
-		_player.set("fall_kills", true)   # (falling off is a death here too: the arena sees it)
-		_player.connect("died", _on_player_died)
+		_player_respawned = _player.respawn_on_death
+		_player.respawn_on_death = false   # (dying here is the death screen, then a retry)
+		_player.fall_kills = true   # (falling off is a death here too: the arena sees it)
+		_player.died.connect(_on_player_died)
 
 
 func _exit_tree() -> void:
 	Fighters.fight_tickets = 0
 	if _player != null and is_instance_valid(_player):
-		_player.set("respawn_on_death", _player_respawned)
-		_player.set("fall_kills", false)
-		if _player.is_connected("died", _on_player_died):
-			_player.disconnect("died", _on_player_died)
+		_player.respawn_on_death = _player_respawned
+		_player.fall_kills = false
+		if _player.died.is_connected(_on_player_died):
+			_player.died.disconnect(_on_player_died)
 		if _player.process_mode == Node.PROCESS_MODE_DISABLED:
 			_player.process_mode = Node.PROCESS_MODE_INHERIT
 
@@ -346,14 +348,13 @@ func turn_into(n: int, stays := false) -> void:
 	if not stays:
 		_put_boss_at_spawn()
 	var start := spots(ArenaSpot.Kind.START)
-	var p := _player as Player
-	if p == null or start.is_empty():
+	if _player == null or start.is_empty():
 		return
-	p.grapple.release()
+	_player.grapple.release()
 	if not stays:
-		p.global_transform = Transform3D(Basis(Vector3.UP, start[0].global_rotation.y), start[0].global_position)
-		p.velocity = Vector3.ZERO
-		p.reset_physics_interpolation()
+		_player.global_transform = Transform3D(Basis(Vector3.UP, start[0].global_rotation.y), start[0].global_position)
+		_player.velocity = Vector3.ZERO
+		_player.reset_physics_interpolation()
 
 
 # `scars`: what the fight cut into the floor that fell, to lie in the next one too.
@@ -413,7 +414,6 @@ static func _is_a(c: Node, type: String) -> bool:
 ## Something plays between two phases now (`by`: LastAct, Shed, a Pair walking out): your time stands and nothing can hurt you, until it says
 ## it's over or goes.
 func begin_interlude(by: Node) -> void:
-	last_act = true
 	_playing = by
 	_spared = Players.local()
 	if _spared != null:
@@ -426,7 +426,6 @@ func end_interlude(by: Node) -> void:
 	if _playing != by:   # (it said so before it went)
 		return
 	_playing = null
-	last_act = false
 	if _spared != null and is_instance_valid(_spared):
 		_spared.invulnerable = _spared_was
 	_spared = null
@@ -586,8 +585,7 @@ func _retry_pressed(event: InputEvent) -> void:
 func loadout_key(event: InputEvent) -> bool:
 	if not event.is_action_pressed("loadout_change"):
 		return false
-	var lo: Loadout = _player.get("loadout") if _player != null else null
-	return lo != null and lo.change_on_retry
+	return _player != null and _player.loadout != null and _player.loadout.change_on_retry
 
 
 ## Again: the arena as it was at the start (fresh fighters, pieces, events), you at its
@@ -620,8 +618,8 @@ func leave() -> void:
 		return
 	var p := _player
 	queue_free()
-	if p != null and p.has_method("respawn"):
-		p.call("respawn")
+	if p != null:
+		p.respawn()
 	# (the music: its fighters leave the list as it goes, Fighters.music_check)
 
 
@@ -637,7 +635,4 @@ func put_player_at_start() -> void:
 	var start := spots(ArenaSpot.Kind.START)
 	var at: Transform3D = start[0].global_transform if not start.is_empty() else global_transform
 	at.origin += Vector3.UP * 0.1
-	if _player.has_method("respawn"):
-		_player.call("respawn", Transform3D(Basis(Vector3.UP, at.basis.get_euler().y), at.origin))
-	else:
-		_player.global_transform = at
+	_player.respawn(Transform3D(Basis(Vector3.UP, at.basis.get_euler().y), at.origin))

@@ -3,17 +3,16 @@ extends RefCounted
 ## What the two of a Pair strike with: which of their strings (PairString) comes next, and each blow of it started so that it falls when it
 ## should, one after the other. The Pair asks it every tick they fight (goes_on).
 
-const FAR_ROUND := 110.0     ## degrees between the two, seen from you: they're on opposite sides of you
 const RUSHES_FROM := 125.0   ## they run past each other from this far apart...
 const RUSH_ROOM := 3.5       ## ...with neither nearer to you than this (metres)
 const RUSH_WAITS := 1.0      ## they wait this long for that, or it doesn't come (seconds)
 
 var now: PairString          ## the string they're in (null: between two)
-var rest := 0.6              ## seconds until the next one
-var unseen := 0              ## blows of it so far from where you couldn't see
 var rushed_at := -100.0      ## when they last ran past each other
 
 var _pair: Pair
+var _rest := 0.6             # (seconds until the next string)
+var _unseen := 0             # (blows of this one so far from where you couldn't see)
 var _beat := 0               # (the next blow of it)
 var _waited := 0.0           # (seconds that blow has been held up)
 var _cooling := {}           # string -> until when
@@ -28,19 +27,34 @@ func _init(pair: Pair) -> void:
 ## One tick: the next string, when it's time, or the next blow of this one.
 func goes_on(delta: float) -> void:
 	if now == null:
-		rest -= delta
-		if rest > 0.0 or not _pair.may_begin():
+		_rest -= delta
+		if _rest > 0.0 or not _pair.may_begin():
 			return
 		now = _pick()
 		if now == null:
-			rest = 0.2
+			_rest = 0.2
 			return
 		_beat = 0
-		unseen = 0
+		_unseen = 0
 		_waited = 0.0
 		_pair.string_began.emit(now)
 	if not _pair.answering():
 		_next_beat(delta)
+
+
+## This string is over, however far it got (they're open, or they go).
+func drop() -> void:
+	now = null
+
+
+## The next one comes no sooner than this many seconds from now.
+func rest_for(seconds: float) -> void:
+	_rest = seconds
+
+
+## A blow just began where you can't see it.
+func struck_unseen() -> void:
+	_unseen += 1
 
 
 ## The two of them ran past each other: a little further, and they stand.
@@ -82,18 +96,18 @@ func _weight(s: PairString) -> float:
 	var b := s.beats[0]
 	var who := who_does(b)
 	var together := b.who == PairBeat.Who.BOTH
-	if together and (_pair.apart() < FAR_ROUND or both[0].situation != &"fight" or both[1].situation != &"fight"):
+	if together and (_pair.apart() < Pair.BEHIND or both[0].situation != &"fight" or both[1].situation != &"fight"):
 		return 0.0
 	if who.any(func(f: Fighter) -> bool: return not Pair.can_strike(f)):
 		return 0.0
-	if not together and float(_pair._late[who[0]]) > 0.0:   # (it stands in line behind the other: it stays there)
+	if not together and _pair.keeps_in_line(who[0]):   # (it stands in line behind the other: it stays there)
 		return 0.0
 	var w := s.weight * (0.25 if s == _before else 1.0)
 	if not _pair.seen(who[0]):   # (rather one that begins with the one you look at, the other after it)
 		w *= 0.3
 	if who[0].situation != &"fight":   # (rather the one that's ready: the other one still gets back from its last blow)
 		w *= 0.25
-	if _before != null and _rushes(_before) and who[0] == _pair._anchor:   # (they stand in line for a moment: the near one goes on)
+	if _before != null and _rushes(_before) and who[0] == _pair.near_one:   # (they stand in line for a moment: the near one goes on)
 		w *= 5.0
 	return w
 
@@ -105,7 +119,7 @@ static func _rushes(s: PairString) -> bool:
 func _over() -> void:
 	_cooling[now] = _pair.clock + now.cooldown
 	var def := _pair.def
-	rest = 0.05 if _rushes(now) else _pair.both[0].rng.randf_range(def.rest_min, maxf(def.rest_max, def.rest_min))
+	_rest = 0.05 if _rushes(now) else _pair.both[0].rng.randf_range(def.rest_min, maxf(def.rest_max, def.rest_min))
 	_before = now
 	now = null
 
@@ -120,8 +134,23 @@ func who_does(b: PairBeat) -> Array[Fighter]:
 		PairBeat.Who.SECOND:
 			return [_pair.both[1]]
 		PairBeat.Who.NEAR:
-			return [_pair._anchor]
+			return [_pair.near_one]
 	return [_pair.both[0], _pair.both[1]]
+
+
+## Every move this blow can be.
+func moves_of(b: PairBeat) -> Array[StringName]:
+	if b.who == PairBeat.Who.BOTH:
+		return [_together(b)]
+	var out := b.moves.duplicate()
+	if b.far_move != &"":
+		out.append(b.far_move)
+	return out
+
+
+# What both do at once: they run past each other, unless it says another move.
+static func _together(b: PairBeat) -> StringName:
+	return b.moves[0] if not b.moves.is_empty() else &"rush"
 
 
 # What it does for this blow: another move when you're far off or up high.
@@ -171,21 +200,18 @@ func _rush(b: PairBeat, delta: float) -> void:
 		return
 	_on_to_next()
 	_rush_to = _pair.you_for(_pair.both[0])
-	for f in _pair.both:
-		f.force_move(b.moves[0] if not b.moves.is_empty() else &"rush")
-	_pair.striker = _pair.both[0]
-	_pair.last_falls = _pair.clock + _pair.striker.falls_in()
+	_pair.strike_together(_together(b))
 
 
 # One blow of one of them, started so that it falls when it should.
 func _blow(b: PairBeat, f: Fighter, delta: float) -> void:
 	var def := _pair.def
 	var clock := _pair.clock
-	if float(_pair._late[f]) > 0.0:   # (it stands in line behind the other: it stays there)
+	if _pair.keeps_in_line(f):   # (it stands in line behind the other: it stays there)
 		return
 	var id := _which(b, f)
 	var looks := _pair.seen(f)
-	if not looks and unseen >= def.unseen_blows:
+	if not looks and _unseen >= def.unseen_blows:
 		_waited += delta
 		if _waited > def.waits_for_look:
 			_on_to_next()
@@ -198,4 +224,4 @@ func _blow(b: PairBeat, f: Fighter, delta: float) -> void:
 	if clock + needs < at - delta * 0.5:
 		return
 	_on_to_next()
-	_pair._strike(f, id, more, looks)
+	_pair.strike(f, id, more, looks)

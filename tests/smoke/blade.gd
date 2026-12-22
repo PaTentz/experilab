@@ -1845,7 +1845,7 @@ func _ending_checks() -> void:
 		var stood_at: Vector3 = player.global_position
 		var was_at := [Vector3.ZERO, Vector3.ZERO]   # (you and he, from the middle of the floor)
 		for t in 900:
-			if ar.place == 2 and not ar.last_act:
+			if ar.place == 2 and not ar.in_interlude:
 				break
 			if act != null and act.state < 4:
 				row["stood"] = row["stood"] and player.global_position.y > ar.global_position.y - 0.6
@@ -2562,7 +2562,7 @@ func _dark_checks() -> void:
 			row["sources"] = shed._streams.size()
 			row["bodies in the wall"] = shed._cuts.size() - shed._n_cuts
 			row["streaks are lines"] = row.get("streaks are lines", true) and shed._streams.all(func(s) -> bool: return s.mesh is ImmediateMesh)
-			row["stood"] = row.get("stood", true) and ar.last_act and run.time == clock
+			row["stood"] = row.get("stood", true) and ar.in_interlude and run.time == clock
 			row["strips"] = maxi(row["strips"], get_nodes_in_group("shed_strips").size())
 			var far := 0.0
 			for s in get_nodes_in_group("shed_strips"):
@@ -2572,7 +2572,7 @@ func _dark_checks() -> void:
 			await physics_frame
 		row["took"] = snappedf(t, 0.01)
 		await physics_frame
-		row["after"] = {"phase": f.phase, "fights": f.situation, "place": ar.place, "dead": f.health.is_dead, "time runs": not ar.last_act, "you as you were": player.invulnerable == hurt_was, "brain": f.situation == (&"fight" if f.brain_on else &"idle"),
+		row["after"] = {"phase": f.phase, "fights": f.situation, "place": ar.place, "dead": f.health.is_dead, "time runs": not ar.in_interlude, "you as you were": player.invulnerable == hurt_was, "brain": f.situation == (&"fight" if f.brain_on else &"idle"),
 			"top": fl._top.light_energy, "cuts": fl._lamps.map(func(l) -> float: return l.light_energy), "on him": fl._on_it.light_energy if fl._on_it != null else 0.0,
 			"dark mood": root.get_node("Skies").has_mood(fl.DARK_MOOD), "hangs": rig.hangs, "drunk": rig.drunk, "under": rig.hide_pieces().all(func(m) -> bool: return m.material_override == rig.under),
 			"same moves": f.moves == f.def.moves, "speed": f.speed, "rally": f.def.phases[1].rally == f.def.phases[0].rally}

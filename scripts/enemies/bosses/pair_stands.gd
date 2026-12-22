@@ -26,9 +26,9 @@ func leads(f: Fighter, delta: float) -> void:
 	var off := Pair.flat(f.global_position - you)
 	var far := off.length()
 	var way := off / far if far > 0.1 else f.global_basis.z
-	if f == _pair._anchor or not Pair.fit(o):
+	if f == _pair.near_one or not Pair.fit(o):
 		_stand_near(f, you, way, far, delta)
-	elif float(_pair._late[f]) > 0.0:   # (you got past the other one: it's in line, for this long)
+	elif _pair.keeps_in_line(f):   # (you got past the other one: it's in line, for this long)
 		if far > def.line_far * 0.6:
 			f._walk(you + way * def.line_far * 0.5, f.top_speed(f.def.walk_speed), delta)
 		else:
@@ -41,7 +41,7 @@ func leads(f: Fighter, delta: float) -> void:
 func _stand_near(f: Fighter, you: Vector3, way: Vector3, far: float, delta: float) -> void:
 	var near_at := _pair.def.near_at
 	var o := _pair.other(f)
-	var lines := Pair.fit(o) and float(_pair._late[o]) > 0.0
+	var lines := Pair.fit(o) and _pair.keeps_in_line(o)
 	if lines:   # (you got past it: it steps in front of the other one, wherever you stopped)
 		var on := Pair.flat(o.global_position - you)
 		way = on.normalized() if on.length() > near_at else way
@@ -78,7 +78,7 @@ func _bearing_behind(f: Fighter, you: Vector3) -> float:
 	var known: Array = _behind.get(f, [0.0, -1.0])
 	if _pair.clock - float(known[1]) < 0.1:
 		return known[0]
-	var a := Pair.flat(_pair._anchor.global_position - you)
+	var a := Pair.flat(_pair.near_one.global_position - you)
 	var across := atan2(-a.x, -a.z)
 	var best := across
 	for k in TRIES:

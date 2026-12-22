@@ -29,6 +29,7 @@ signal gone
 var state := Is.WAITS
 var both: Array[Fighter] = []    ## the first (his bar is the upper one), the second
 var arena: FightArena
+var near_one: Fighter            ## the one that stays in front of you: the other goes behind you
 var strings := PairStrings.new(self)   ## what they strike with: the string they're in
 var learned: Fighter             ## the one that holds its blow back now, because you always go past it
 var going: PairWayOut            ## they're on their way out (null: not yet)
@@ -41,7 +42,6 @@ var last_falls := -100.0         ## when that blow falls or fell
 var _stands := PairStands.new(self)
 var _t := 0.0                    # (seconds they've been turning round)
 var _was_open := false
-var _anchor: Fighter             # (the near one: it stays in front of you, the other goes behind you)
 var _late := {}                  # fighter -> seconds it still stays in line
 
 # Who you got past.
@@ -81,18 +81,32 @@ func begin(a: FightArena, two: Array[Fighter]) -> void:
 # A move they're asked for and don't have just never comes: say so.
 func _check_moves() -> void:
 	for f in both:
-		if not f.move_names().has(&"knocked"):   # (a parry out of line throws it back with this one: parried)
-			push_warning("%s has no move \"knocked\": parried out of line, nothing happens to it" % f.def.title)
-	for s in def.strings if def != null else []:
-		for b in s.beats if s != null else []:
+		_check_move(f, &"knocked", "parried out of line, nothing happens to it")   # (parried)
+	if def == null:
+		return
+	for f in both:
+		_check_move(f, answer_of(f), "it never strikes back when you get past it, or cut the other one")
+	for s in def.strings:
+		for b in s.beats if s != null else ([] as Array[PairBeat]):
+			if strings.moves_of(b).is_empty():
+				push_warning("a blow of the string \"%s\" names no move: it never comes" % s.label)
 			for f in strings.who_does(b) if b.who != PairBeat.Who.NEAR else both:
-				for id: StringName in b.moves + ([b.far_move] if b.far_move != &"" else []):
-					if not f.move_names().has(id):
-						push_warning("%s has no move \"%s\": that blow of its string never comes" % [f.def.title, id])
+				for id in strings.moves_of(b):
+					_check_move(f, id, "that blow of the string \"%s\" never comes" % s.label)
+
+
+static func _check_move(f: Fighter, id: StringName, so: String) -> void:
+	if id != &"" and not f.move_names().has(id):
+		push_warning("%s has no move \"%s\": %s" % [f.def.title, id, so])
 
 
 func other(f: Fighter) -> Fighter:
 	return both[1] if f == both[0] else both[0]
+
+
+## The move this one answers you with (none: it doesn't).
+func answer_of(f: Fighter) -> StringName:
+	return def.first_answers if f == both[0] else def.second_answers
 
 
 ## What the two have lost together.
@@ -182,8 +196,8 @@ func _start() -> void:
 	for f in both:
 		f.brain_on = true
 		f.notice()
-	_anchor = both[0]
-	strings.rest = 0.4
+	near_one = both[0]
+	strings.rest_for(0.4)
 	_opposite = true
 
 
@@ -223,6 +237,11 @@ func in_line() -> bool:
 	return apart() <= def.line_width and both[0].global_position.distance_to(you) <= def.line_far and both[1].global_position.distance_to(you) <= def.line_far
 
 
+## Does this one stand in line behind the other now, because you just got past that one (and not behind you)?
+func keeps_in_line(f: Fighter) -> bool:
+	return float(_late[f]) > 0.0
+
+
 ## (Fighter) Between its attacks it goes where the two of them want it. True: it did.
 func leads(f: Fighter, delta: float) -> bool:
 	if state == Is.GONE:
@@ -252,13 +271,13 @@ func _fight(delta: float) -> void:
 	_hold_blows(delta)
 	strings.stop_rush()
 	if both[0].is_down() or both[1].is_down():
-		strings.now = null
+		strings.drop()
 		_answers = null
 		_was_open = true
 		return
 	if _was_open:
 		_was_open = false
-		strings.rest = def.rest_after_open
+		strings.rest_for(def.rest_after_open)
 	strings.goes_on(delta)
 
 
@@ -282,13 +301,13 @@ func _answer_you() -> void:
 		return
 	if not can_strike(f):
 		return
-	if float(_late[other(f)]) > 0.0 and not in_line() and clock < _answers_by - ANSWERS_WITHIN + LINES_UP:   # (it steps into the line first)
+	if keeps_in_line(other(f)) and not in_line() and clock < _answers_by - ANSWERS_WITHIN + LINES_UP:   # (it steps into the line first)
 		return
-	var id := def.first_answers if f == both[0] else def.second_answers
+	var id := answer_of(f)
 	if id == &"" or clock + f.takes(id) < last_falls + def.never_closer:
 		return
 	_answers = null
-	_strike(f, id, 1.0, true)
+	strike(f, id, 1.0, true)
 
 
 ## Not in the middle of a blow: standing, or getting back from its last one.
@@ -307,7 +326,7 @@ func _watch_you(delta: float) -> void:
 	var d1 := flat(both[1].global_position - you).length()
 	_choose_near_one(d0, d1)
 	var a := apart()
-	if a > BEHIND and float(_late[both[0]]) <= 0.0 and float(_late[both[1]]) <= 0.0:   # (one that still steps into the line isn't behind you again)
+	if a > BEHIND and not keeps_in_line(both[0]) and not keeps_in_line(both[1]):   # (one that still steps into the line isn't behind you again)
 		_opposite = true
 	elif a < (95.0 if minf(d0, d1) < 3.0 else 70.0):   # (you stopped right beside it: past it as well)
 		if _opposite and _you_did_it(0 if d0 < d1 else 1, you):
@@ -335,12 +354,12 @@ func _remember(you: Vector3) -> void:
 
 # The one nearer to you is the near one, but not at every step: only once it's clearly nearer.
 func _choose_near_one(d0: float, d1: float) -> void:
-	if _anchor == null or not fit(_anchor):
-		_anchor = both[0] if fit(both[0]) else both[1]
-	elif _anchor == both[0] and d1 < d0 - 1.5 and fit(both[1]):
-		_anchor = both[1]
-	elif _anchor == both[1] and d0 < d1 - 1.5 and fit(both[0]):
-		_anchor = both[0]
+	if near_one == null or not fit(near_one):
+		near_one = both[0] if fit(both[0]) else both[1]
+	elif near_one == both[0] and d1 < d0 - 1.5 and fit(both[1]):
+		near_one = both[1]
+	elif near_one == both[1] and d0 < d1 - 1.5 and fit(both[0]):
+		near_one = both[0]
 
 
 # You went past this one, it didn't run past you, and no blow threw you there.
@@ -354,7 +373,7 @@ func _you_passed(f: Fighter) -> void:
 	_last_passed = f
 	if learned != null and learned != f:
 		learned = null
-	_anchor = f
+	near_one = f
 	_passed_at = clock
 	var o := other(f)
 	_late[o] = 0.0 if learned == f else (def.first_stays if o == both[0] else def.second_stays)
@@ -392,15 +411,23 @@ func seen(f: Fighter) -> bool:
 	return to.length() < 0.5 or look.length() < 0.01 or rad_to_deg(look.angle_to(to)) < SEES
 
 
-# This one strikes now: `more` = its wind-up takes this many times as long, `looks` = you can see it.
-func _strike(f: Fighter, id: StringName, more: float, looks: bool) -> void:
+## This one strikes now: `more` = its wind-up takes this many times as long, `looks` = you can see it.
+func strike(f: Fighter, id: StringName, more: float, looks: bool) -> void:
 	if not f.force_move(id):
 		return
 	f.winds_more = more
 	striker = f
 	last_falls = clock + f.falls_in()
 	if not looks:
-		strings.unseen += 1
+		strings.struck_unseen()
+
+
+## Both strike at the same moment (they run past each other).
+func strike_together(id: StringName) -> void:
+	for f in both:
+		f.force_move(id)
+	striker = both[0]
+	last_falls = clock + striker.falls_in()
 
 
 ## (PairStrings) The last blow is still on its way: when it falls, as it stands now (it can be held back).
@@ -424,7 +451,7 @@ func parried(f: Fighter, time: float) -> bool:
 			var from := near.global_position + Vector3.UP * 2.0
 			var to := other(near).global_position + Vector3.UP * 2.0
 			ThroughLight.show_it(arena, [from, to, to + (to - from).normalized() * 4.0], def.through_time)
-		strings.now = null
+		strings.drop()
 		went_through.emit(near, other(near))
 		return false
 	var away := flat(f.global_position - you_for(f))
@@ -445,19 +472,19 @@ func scratched(f: Fighter) -> void:
 	if cuts.size() < def.scratches:
 		return
 	var o := other(f)
-	var id := def.first_answers if o == both[0] else def.second_answers
+	var id := answer_of(o)
 	if id == &"" or not (o.situation == &"fight" or o.situation == &"move" and o.stage == Fighter.Stage.RECOVER) or last_falls > clock:
 		return
 	cuts.clear()
 	var looks := seen(o)
-	_strike(o, id, 1.0 if looks else def.unseen_winds_up, looks)
+	strike(o, id, 1.0 if looks else def.unseen_winds_up, looks)
 
 
 # ---------------------------------------------------------------- the end of the phase
 
 func _leave() -> void:
 	state = Is.LEAVES
-	strings.now = null
+	strings.drop()
 	learned = null
 	if arena != null:
 		arena.begin_interlude(self)

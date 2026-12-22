@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 			if warmup_left <= 0.0:
 				start_fight()
 		State.FIGHT:
-			if fight == null or not is_instance_valid(fight) or not fight.last_act:   # (it's cutting the floor out: your time stands)
+			if fight == null or not is_instance_valid(fight) or not fight.in_interlude:   # (a scene between two phases: your time stands)
 				time += delta
 
 
