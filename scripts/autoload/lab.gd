@@ -711,7 +711,7 @@ func _who_wins() -> String:
 
 # The file your changes came from: MAIN till there's one of your own.
 func _your_file() -> String:
-	return (active_path if FileAccess.file_exists(active_path) and not TuningFiles.is_broken(active_path) else preset_folder + "/MAIN.json").trim_prefix("res://")
+	return (active_path if TuningFiles.reads(active_path) else preset_folder + "/MAIN.json").trim_prefix("res://")
 
 
 func _write_active() -> void:

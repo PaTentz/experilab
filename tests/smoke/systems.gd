@@ -2410,8 +2410,7 @@ func _compile_checks() -> void:
 
 func _save_file_checks() -> void:
 	var p := "user://_smoke_safe.json"
-	for f in [p, p + ".tmp"]:
-		DirAccess.remove_absolute(f)
+	_smoke_saves_gone()
 	SafeFile.write_text(p, "{\"a\": 1}")
 	var wrote: bool = SafeFile.write_text(p, "{\"a\": 2}")
 	var back: Variant = SafeFile.read_json(p)
@@ -2423,6 +2422,10 @@ func _save_file_checks() -> void:
 	var broken: Variant = SafeFile.read_json(p)
 	var kept: Array = Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool: return n.begins_with("_smoke_safe.json.broken-") and int(n.get_slice("-", 1)) >= t0)
 	_check("saves: a file that won't read comes back empty but is kept aside, not written over", broken == null and kept.size() == 1, kept)
+	DirAccess.rename_absolute("user://" + kept[0], p + ".broken-1")   # (as if kept long ago: a new copy would get another name)
+	SafeFile.read_json(p)
+	var copies: Array = Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool: return n.begins_with("_smoke_safe.json.broken-"))
+	_check("saves: the same damaged file read again isn't copied again", copies == ["_smoke_safe.json.broken-1"], copies)
 	# Stopped right between taking the old file away and swapping the new one in: the new one is read.
 	SafeFile.write_text(p, "{\"a\": 3}")
 	DirAccess.rename_absolute(p, p + ".tmp")
@@ -2430,6 +2433,7 @@ func _save_file_checks() -> void:
 	_smoke_saves_gone()
 	_check("saves: a save cut off between the old file and the new one gives the new one; no file at all gives nothing",
 		late is Dictionary and int(late["a"]) == 3 and SafeFile.read_json(p) == null, late)
+	_cut_off_checks(p)
 	# Your coins: the same safe writing (a wallet that wouldn't read used to be 0 coins, and the next coin wrote that over it).
 	var w = root.get_node("Wallet")
 	var was := [w.path, w._save_file, w.coins]
@@ -2452,6 +2456,37 @@ func _save_file_checks() -> void:
 	w.coins = was[2]
 	_smoke_saves_gone()
 	_check("saves: your coins read back as saved; a wallet file that won't read is kept aside before the next coin is written", coins_back == 42 and old_kept.size() == 1, [coins_back, old_kept])
+
+
+# The same cut-off save for everything that looks for its file by itself: your fight records, the style moves you found, the Lab's
+# numbers. Only p.tmp is there.
+func _cut_off_checks(p: String) -> void:
+	var cut_off := func(data: Dictionary) -> void:
+		SafeFile.write_text(p, JSON.stringify(data))
+		DirAccess.rename_absolute(p, p + ".tmp")
+	var Records = load("res://scripts/enemies/arena/fight_records.gd")
+	var Found = load("res://scripts/style/style_found.gd")
+	var records_were := [Records.path, Records.all, Records.loaded]
+	var found_was := [Found.path, Found._ids, Found._loaded]
+	cut_off.call({"res://x.tscn": {"tries": 465}})
+	Records.path = p
+	Records.forget()
+	var tries: int = int(Records.of("res://x.tscn")["tries"])
+	Records.path = records_were[0]
+	Records.all = records_were[1]
+	Records.loaded = records_were[2]
+	cut_off.call({"some_move": true})
+	Found.use_file(p)
+	var knows: bool = Found.is_found(&"some_move") and not Found.is_found(&"another_move")
+	Found.path = found_was[0]
+	Found._ids = found_was[1]
+	Found._loaded = found_was[2]
+	var yours := {"Player": {"run_speed": 77.0}}
+	cut_off.call(yours)
+	var tuning := [TuningFiles.starting_tuning(p, root.get_node("Lab").preset_folder), TuningFiles.read_tuning(p), TuningFiles.reads(p)]
+	_smoke_saves_gone()
+	_check("saves: a save cut off gives back your fight records, the style moves you found and the Lab's numbers too",
+		tries == 465 and knows and tuning == [yours, yours, true] and not TuningFiles.reads(p), [tries, knows, tuning])
 
 
 func _smoke_saves_gone() -> void:

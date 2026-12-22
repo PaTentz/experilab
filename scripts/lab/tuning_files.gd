@@ -40,7 +40,7 @@ static func ab_path() -> String:
 ## Your tuning as the game starts: active.json, whatever it holds. A project fresh from GitHub has none yet, and one with a typo
 ## in it won't read: then it's the MAIN preset. (Not in an exported game: it has MAIN underneath already, Lab.start_from.)
 static func starting_tuning(active := active_path(), presets := preset_folder()) -> Dictionary:
-	if FileAccess.file_exists(active) and not is_broken(active):
+	if reads(active):
 		return read_tuning(active)
 	return {} if OS.has_feature("template") else main_preset(presets)
 
@@ -71,7 +71,7 @@ static func count(tuning: Dictionary) -> int:
 
 ## The saved tuning in a file, old names brought up to today's ({} when it isn't there or won't read).
 static func read_tuning(path: String) -> Dictionary:
-	return TuningMigrations.carry_over(read(path)) if FileAccess.file_exists(path) else {}
+	return TuningMigrations.carry_over(read(path))
 
 
 static func read(path: String) -> Dictionary:
@@ -82,8 +82,10 @@ static func read(path: String) -> Dictionary:
 	return data
 
 
+## What is in the file ("" when it isn't there).
 static func text_of(path: String) -> String:
-	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+	var file := SafeFile.json_file(path)
+	return FileAccess.get_file_as_string(file) if FileAccess.file_exists(file) else ""
 
 
 ## What is written in this text: an empty one is nothing ({}), one with a mistake in it is null.
@@ -92,6 +94,11 @@ static func parse(text: String) -> Variant:
 		return {}
 	var json := JSON.new()   # (not JSON.parse_string: a typo in a file edited by hand is no error of the game's)
 	return json.data if json.parse(text) == OK and json.data is Dictionary else null
+
+
+## The file is there (an empty one too) and it reads.
+static func reads(path: String) -> bool:
+	return FileAccess.file_exists(SafeFile.json_file(path)) and not is_broken(path)
 
 
 ## There is something in the file, and it won't read.
