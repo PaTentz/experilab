@@ -22,7 +22,7 @@ const PUNCH_SIZE := 1.9   ## how big the fist is next to the old block's own gro
 
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)
+	LabKnobs.join(self)
 	process_priority = 60   # (after the camera, what's in your hands and the hook's launcher: HookGear is 50)
 	process_mode = Node.PROCESS_MODE_ALWAYS   # (the Lab open: a switch shows at once; no time passes)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

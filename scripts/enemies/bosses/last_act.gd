@@ -34,7 +34,6 @@ var _falls_for := 0.0        # (seconds you've been falling with the floor)
 var _bit := 0.0              # (seconds until its blade throws up sparks again)
 var _stone := 0.0            # (...and stones)
 var _player: Player
-var _plane_was := 0.0
 var _lamp: OmniLight3D
 var _black: ColorRect
 var _lump: Mesh = FloorBreak.lump()
@@ -64,8 +63,7 @@ func _ready() -> void:
 	arena.begin_interlude(self)
 	_player = Players.local()
 	if _player != null:
-		_plane_was = _player.kill_plane_y
-		_player.kill_plane_y = -1.0e6   # (it's a long way down, and it isn't a death)
+		_player.put_fall_line(self, -1.0e6)   # (it's a long way down, and it isn't a death)
 	Volley.clear_all(get_tree(), arena.all_fighters())
 	if def.glow > 0.0:
 		_make_lamp()
@@ -76,8 +74,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _player != null and is_instance_valid(_player) and state != Is.LIGHT:   # (else it's the shaft's)
-		_player.kill_plane_y = _plane_was
+	if _player != null and is_instance_valid(_player):
+		_player.drop_fall_line(self)
 
 
 # Its own light: it walks along the dark wall in it.
@@ -313,7 +311,7 @@ func _next_place() -> void:
 		_player.global_position = mid + _in(me, far, OVER)
 		_player.velocity.y = minf(_player.velocity.y, 0.0)
 		_player.reset_physics_interpolation()
-		_player.kill_plane_y = _plane_was
+		_player.drop_fall_line(self)
 
 
 # You see again: the fight goes on.

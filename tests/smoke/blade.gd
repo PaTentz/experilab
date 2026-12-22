@@ -1820,7 +1820,7 @@ func _ending_checks() -> void:
 		var breaks = f.def.phases[0].last_act
 		breaks.on = how != "switched off"
 		player.invulnerable = false
-		var plane: float = player.kill_plane_y
+		var plane: float = player.fall_height()
 		_put(player, ar.global_position + Vector3(6, 0.1, 10))
 		await _frames(10)
 		var scars := [[Vector2(-20, -9), Vector2(24, 3)], [Vector2(5, -25), Vector2(-9, 26)]]
@@ -1847,9 +1847,15 @@ func _ending_checks() -> void:
 		row["acted"] = act != null
 		var stood_at: Vector3 = player.global_position
 		var was_at := [Vector3.ZERO, Vector3.ZERO]   # (you and he, from the middle of the floor)
+		var lab = root.get_node("Lab")
 		for t in 900:
 			if ar.place == 2 and not ar.in_interlude:
 				break
+			if t == 40 and how == "on the floor":   # (F2, twice: all your numbers go on the game again. Nothing can hurt you all the same)
+				lab.ab_swap()
+				lab.ab_swap()
+				lab.ab_stop()
+				row["falls as far as it goes"] = player.fall_height() < -1000.0
 			if act != null and act.state < 4:
 				row["stood"] = row["stood"] and player.global_position.y > ar.global_position.y - 0.6
 				row["hurt him"] = row["hurt him"] or f.health.take_damage(50.0, f.global_position) or f.health.health < full * mark - 0.01
@@ -1901,11 +1907,11 @@ func _ending_checks() -> void:
 		player = get_first_node_in_group("player")
 		player.invulnerable = false
 		var now = run.fight
-		after.append([player.global_position.y > now.global_position.y - 0.3, player.is_on_floor(), player.process_mode != Node.PROCESS_MODE_DISABLED, is_equal_approx(player.kill_plane_y, plane),
+		after.append([player.global_position.y > now.global_position.y - 0.3, player.is_on_floor(), player.process_mode != Node.PROCESS_MODE_DISABLED, is_equal_approx(player.fall_height(), plane),
 			now.place == 1 and now.all_fighters()[0].phase == 1, not now.get_node("LooseFloor").loose, get_nodes_in_group("last_acts").is_empty(), now.all_fighters()[0]._by_id.has(&"cut")])
 	var a: Dictionary = out["on the floor"]
-	_check("the blade breaks the floor: at its mark (two thirds of its health), however hard the hit; it goes round, you stand and can't be hurt, nor can it, and your time stands still",
-		a["acted"] and absf(a["left"] - 2.0 / 3.0) < 0.001 and a["stood"] and not a["hurt him"] and a["clock"] == 0.0, a)
+	_check("the blade breaks the floor: at its mark (two thirds of its health), however hard the hit; it goes round, you stand and can't be hurt (F2 in the middle of it changes nothing), nor can it, and your time stands still",
+		a["falls as far as it goes"] and a["acted"] and absf(a["left"] - 2.0 / 3.0) < 0.001 and a["stood"] and not a["hurt him"] and a["clock"] == 0.0, a)
 	_check("the blade breaks the floor: it goes down whole, one round piece 30 m from its middle to its edge, with you both standing on it as on any floor, and within 8 seconds it's dark and you're in the shaft",
 		a["holes"] == ["none"] and is_equal_approx(a["wide"], 30.0) and a["rides"] > 60 and a["off it"] == 0 and a["dark"] and a["fell"] > 10.0 and a["ticks"] < 8 * Engine.physics_ticks_per_second, a)
 	_check("the blade breaks the floor: in the shaft it's that same floor: each of you where you were on it, and the fight's scars are still in it", a["kept places"] < 0.3 and a["scars"] == 2, a)
@@ -2536,7 +2542,7 @@ func _dark_checks() -> void:
 		sd.strips_stay = 2.0
 		f.health.health = 700.0
 		var row := {"lit before": [fl._top.light_energy, fl._lamps.map(func(l) -> float: return l.light_energy)], "strips": 0}
-		var hurt_was: bool = player.invulnerable
+		var hurt_was: bool = player.is_spared()
 		var clock: float = run.time
 		f.health.take_damage(1.0e6, f.global_position)   # (one hit, however big, stops at the mark)
 		row["left"] = snappedf(f.health.health, 0.01)
@@ -2575,7 +2581,7 @@ func _dark_checks() -> void:
 			await physics_frame
 		row["took"] = snappedf(t, 0.01)
 		await physics_frame
-		row["after"] = {"phase": f.phase, "fights": f.situation, "place": ar.place, "dead": f.health.is_dead, "time runs": not ar.in_interlude, "you as you were": player.invulnerable == hurt_was, "brain": f.situation == (&"fight" if f.brain_on else &"idle"),
+		row["after"] = {"phase": f.phase, "fights": f.situation, "place": ar.place, "dead": f.health.is_dead, "time runs": not ar.in_interlude, "you as you were": player.is_spared() == hurt_was, "brain": f.situation == (&"fight" if f.brain_on else &"idle"),
 			"top": fl._top.light_energy, "cuts": fl._lamps.map(func(l) -> float: return l.light_energy), "on him": fl._on_it.light_energy if fl._on_it != null else 0.0,
 			"dark mood": root.get_node("Skies").has_mood(fl.DARK_MOOD), "hangs": rig.hangs, "drunk": rig.drunk, "under": rig.hide_pieces().all(func(m) -> bool: return m.material_override == rig.under),
 			"same moves": f.moves == f.def.moves, "speed": f.speed, "rally": f.def.phases[1].rally == f.def.phases[0].rally}

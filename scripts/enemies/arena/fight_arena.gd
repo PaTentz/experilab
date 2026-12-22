@@ -83,10 +83,8 @@ var _struck_source := ""  # (the source of the last hit a fighter landed)
 var _end_t := 0.0        # (seconds since it was lost or won, in game time: a pause doesn't count)
 var _going_again := false   # (the press came, the fight starts again in a moment)
 var _player: Player
-var _player_respawned := true
 var _playing: Node       # (what plays between two phases)
 var _spared: Player      # (...and who nothing hurts meanwhile)
-var _spared_was := false
 
 
 func _ready() -> void:
@@ -112,19 +110,17 @@ func _ready() -> void:
 		if m != null:
 			turn_into(starts_at())
 			m.skip_to_phase.call_deferred(starts_at())
-	_player = get_tree().get_first_node_in_group("player") as Player
+	_player = Players.local()
 	if _player != null:
-		_player_respawned = _player.respawn_on_death
-		_player.respawn_on_death = false   # (dying here is the death screen, then a retry)
-		_player.fall_kills = true   # (falling off is a death here too: the arena sees it)
+		_player.fight = self   # (dying here, falling off too, is the death screen, then a retry)
 		_player.died.connect(_on_player_died)
 
 
 func _exit_tree() -> void:
 	Fighters.fight_over(self)
 	if _player != null and is_instance_valid(_player):
-		_player.respawn_on_death = _player_respawned
-		_player.fall_kills = false
+		if _player.fight == self:
+			_player.fight = null
 		if _player.died.is_connected(_on_player_died):
 			_player.died.disconnect(_on_player_died)
 		if _player.process_mode == Node.PROCESS_MODE_DISABLED:
@@ -417,8 +413,7 @@ func begin_interlude(by: Node) -> void:
 	_playing = by
 	_spared = Players.local()
 	if _spared != null:
-		_spared_was = _spared.invulnerable
-		_spared.invulnerable = true
+		_spared.spare(self)
 	by.tree_exiting.connect(end_interlude.bind(by), CONNECT_ONE_SHOT)
 
 
@@ -427,7 +422,7 @@ func end_interlude(by: Node) -> void:
 		return
 	_playing = null
 	if _spared != null and is_instance_valid(_spared):
-		_spared.invulnerable = _spared_was
+		_spared.unspare(self)
 	_spared = null
 
 

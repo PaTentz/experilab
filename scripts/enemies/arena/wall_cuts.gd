@@ -294,9 +294,10 @@ func _to_the_wall() -> PhysicsRayQueryParameters3D:
 	var q := PhysicsRayQueryParameters3D.new()
 	q.collision_mask = Layers.SOLID
 	var skip: Array[RID] = []
-	for b: Node in get_tree().get_nodes_in_group("player") + get_tree().get_nodes_in_group("fighters"):
-		if b is CollisionObject3D:
-			skip.append((b as CollisionObject3D).get_rid())
+	for p in Players.all():
+		skip.append(p.get_rid())
+	for f in Fighters.all():
+		skip.append(f.get_rid())
 	q.exclude = skip
 	return q
 

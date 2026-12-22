@@ -103,7 +103,7 @@ var _window_knobs := []         ## the knobs the door windows were last drawn wi
 
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)
+	LabKnobs.join(self)
 
 
 func _ready() -> void:

@@ -51,7 +51,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	add_to_group("run")
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	PlayAlone.check_left()
 	info = PlayAlone.place if PlayAlone.place != null else Modes.get_mode(Lab.effective_play_mode())
@@ -96,8 +96,6 @@ func start_warmup() -> void:
 	time = 0.0
 	warmup_left = way_in.time if way_in != null else countdown
 	_last_count = -1
-	if player != null:
-		player.respawn_on_death = false
 	_set_state(State.WARMUP)
 
 

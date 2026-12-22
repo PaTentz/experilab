@@ -29,10 +29,7 @@ var _go := Vector3.ZERO
 
 func _ready() -> void:
 	gait = randf()
-	var n := get_parent()
-	while n != null and not n is Fighter:
-		n = n.get_parent()
-	_f = n as Fighter
+	_f = Fighter.over(self)
 	set_instance_shader_parameter(&"lift", lift)
 	set_instance_shader_parameter(&"wriggle", wriggle)
 

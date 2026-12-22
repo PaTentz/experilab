@@ -42,10 +42,7 @@ var _pace := 1.0
 
 
 func _ready() -> void:
-	var n := get_parent()
-	while n != null and not n is Fighter:
-		n = n.get_parent()
-	_f = n as Fighter
+	_f = Fighter.over(self)
 	process_physics_priority = 1   # (after its fighter moved)
 	for i in 4:
 		_rings.append(get_node("Ring%d" % (i + 1)))

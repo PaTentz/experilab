@@ -40,7 +40,7 @@ var _last_us := 0
 
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)
+	LabKnobs.join(self)
 
 
 func _ready() -> void:

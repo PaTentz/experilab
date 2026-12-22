@@ -187,7 +187,7 @@ var hook_blood: SparkLook = preload("res://resources/fx/hook/hook_blood.tres")
 
 func _init() -> void:
 	StartupLog.begin()   # (the first autoload: from here every startup step is written down, startup_log.gd)
-	add_to_group(LabKnobs.GROUP)
+	LabKnobs.join(self)
 
 
 func _ready() -> void:

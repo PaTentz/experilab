@@ -43,14 +43,9 @@ extends Ability
 @export_range(0.0, 1.0, 0.05) var wall_kick_free := 0.35   ## seconds after a wall kick before air turning (Player, Air) bends your flight again, so the kick really takes you off the wall. Less = you swing back to where you look sooner, 0 = the kick hardly pushes you away with forward held
 
 const CLIMB_ACCEL := 60.0   ## how quickly the climb and dive speeds are reached (m/s each second)
-const CARRY_ACCEL := 110.0  ## how quickly a wall that goes up has you at its speed (m/s each second)
-const CARRIES := 2.0        ## slower than this (m/s) it only holds you like any other wall, for as long as those do
-const CATCHES := 6.0        ## ...and once that time is up it has you again only where it goes this fast
 
 var wall_normal := Vector3.ZERO        ## the wall you're running on, pointing away from it (camera tilt, friends see you lean)
 var last_wall_normal := Vector3.ZERO   ## the wall this step's probes found (zero: none; also the debug overlay)
-var _rising: RisingWall   # (the wall beside you goes up: it takes you with it)
-var _carried := 0.0       # (how fast it takes you up now, m/s: on top of how you go up or down the wall yourself)
 var _running := false
 var _time := 0.0   ## on walls since you last stood on the ground (wallrun_fresh_run: since you last got on one)
 var _cd := 0.0
@@ -93,7 +88,6 @@ func tick(delta: float, on_floor: bool) -> void:
 
 
 func before_move(on_floor: bool, hvel: Vector3) -> Vector3:
-	_rising = null
 	last_wall_normal = Vector3.ZERO if on_floor else _find_wall()
 	if on_floor:
 		_running = false
@@ -108,23 +102,20 @@ func air(delta: float, hvel: Vector3, wish: Vector3) -> Variant:
 	if wallrun_new_wall and wall_n != Vector3.ZERO and wall_n.dot(_timed_wall) < 0.7:   # (turned 45 degrees or more: another wall)
 		_time = 0.0
 	# (steering can brake you and turn you around: you stay on while you do)
-	var lift := _lift()   # (a wall that goes up has you however slow you are, and for as long as it does)
-	var fast_enough := along.length() > wallrun_min_speed or (_running and wallrun_steer > 0.0) or lift > 0.0
+	var fast_enough := along.length() > wallrun_min_speed or (_running and wallrun_steer > 0.0)
 	var leaving := wallrun_let_go and wish.dot(wall_n) > 0.5
 	if wallrun_enabled and wall_n != Vector3.ZERO and wish != Vector3.ZERO and not leaving and _cd <= 0.0 \
-			and (_time < wallrun_max_time or lift > (CARRIES if _running else CATCHES)) and fast_enough:
+			and _time < wallrun_max_time and fast_enough:
 		# Stick to the wall, keep speed, barely fall.
 		if not _running:
 			player.velocity.y = maxf(player.velocity.y, wallrun_start_up)
-			_carried = 0.0
 			player.wallran.emit(along.length())
 		_running = true
 		player.double_jump.refill()   # a wall gives the double jump back
 		wall_normal = wall_n
 		_timed_wall = wall_n
-		if lift <= CARRIES:
-			_time += delta
-		var vy := player.velocity.y - _carried
+		_time += delta
+		var vy := player.velocity.y
 		var light := vy - player.gravity * wallrun_gravity_scale * delta
 		if vy > wallrun_max_rise:   # (a jump into the wall: your normal arc, down to the rise it allows)
 			light = minf(light, maxf(vy - player.gravity * delta, wallrun_max_rise))
@@ -134,8 +125,7 @@ func air(delta: float, hvel: Vector3, wish: Vector3) -> Variant:
 			light = maxf(light, move_toward(vy, climb, CLIMB_ACCEL * delta))
 		elif climb < 0.0:
 			light = minf(light, move_toward(vy, climb, CLIMB_ACCEL * delta))
-		_carried = move_toward(_carried, lift, CARRY_ACCEL * delta)
-		player.velocity.y = light + _carried
+		player.velocity.y = light
 		var speed := maxf(along.length(), hvel.length() * 0.9)
 		var keys := wish - wall_n * wish.dot(wall_n)   # your keys, along the wall
 		if wallrun_steer > 0.0 and keys.length() > 0.3:
@@ -149,11 +139,6 @@ func air(delta: float, hvel: Vector3, wish: Vector3) -> Variant:
 		_cd = wallrun_rest
 	_running = false
 	return null
-
-
-## How fast the wall beside you takes you up, m/s (RisingWall; 0: it's like any other).
-func _lift() -> float:
-	return _rising.lift_at(player.global_position.y) if _rising != null and is_instance_valid(_rising) else 0.0
 
 
 ## How fast you want to go up (or down, below 0) on the wall: forward held, by how far up or down
@@ -175,7 +160,7 @@ func jump(hvel: Vector3, wish: Vector3) -> Variant:
 	hvel += last_wall_normal * wall_kick
 	hvel = hvel.normalized() * maxf(hvel.length(), keep)
 	hvel = _steered_kick(hvel, wish)
-	player.velocity.y = wall_jump_up + _lift()   # (off one that goes up, with its speed)
+	player.velocity.y = wall_jump_up
 	player.hold_air_turn(wall_kick_free)
 	player.jump_done()
 	_running = false
@@ -233,6 +218,5 @@ func _find_wall() -> Vector3:
 			if s != null and not s.allows(&"wall_run"):
 				continue   # a no-wall-run surface (docs/level_pieces.md): not a wall to run on or kick off
 			if absf(n.y) < 0.3:
-				_rising = c.get_collider() as RisingWall
 				return Vector3(n.x, 0.0, n.z).normalized()
 	return Vector3.ZERO

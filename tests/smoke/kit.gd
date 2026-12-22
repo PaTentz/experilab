@@ -1274,7 +1274,7 @@ func _kit_ui_checks(player) -> void:
 	_check("kit ui: beating it is a win, with its tries counted", won, [fresh.won, fresh.record()])
 	await create_timer(1.6).timeout
 	await _hitstop_over()
-	var resp_flag = player.respawn_on_death
+	var in_it: bool = player.fight != null
 	cmds._clear_arenas()
 	await _frames(2)
 	player.invulnerable = false
@@ -1285,7 +1285,7 @@ func _kit_ui_checks(player) -> void:
 	await _frames(2)
 	var reborn: bool = player.health >= player.max_health and player.global_position.distance_to(player.respawn_point().origin) < 1.5
 	player.invulnerable = true
-	_check("kit ui: out of the arena, dying respawns you again (killed: whole, back at the start)", resp_flag == false and player.respawn_on_death and back[0] and reborn, [resp_flag, player.respawn_on_death, back[0], reborn])
+	_check("kit ui: out of the arena, dying respawns you again (killed: whole, back at the start)", in_it and player.fight == null and back[0] and reborn, [in_it, player.fight, back[0], reborn])
 	_put(player, pos0)
 	player.invulnerable = inv
 
@@ -1601,7 +1601,7 @@ func _kit_review_checks(player, cmds) -> void:
 	await _frames(3)
 	player.respawn()
 	await _frames(3)
-	var respawns_after: bool = bool(player.respawn_on_death) and not player.fall_kills and player.health > 0.0
+	var respawns_after: bool = player.fight == null and player.health > 0.0
 	player.global_position = Vector3(player.global_position.x, player.kill_plane_y - 5.0, player.global_position.z)
 	await _frames(3)
 	var outside_respawns: bool = player.global_position.y > player.kill_plane_y and player.health > 0.0

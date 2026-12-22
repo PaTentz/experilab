@@ -115,7 +115,7 @@ var _fog_env: Environment   ## the environment of the place that asked for the h
 
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)
+	LabKnobs.join(self)
 
 
 func _ready() -> void:

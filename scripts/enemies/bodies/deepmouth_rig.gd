@@ -58,10 +58,7 @@ var _shake := 0.0
 func _ready() -> void:
 	_t = randf() * 30.0
 	_blink = randf_range(0.5, 1.5) * blinks_every
-	var n := get_parent()
-	while n != null and not n is Fighter:
-		n = n.get_parent()
-	_f = n as Fighter
+	_f = Fighter.over(self)
 	water.set_instance_shader_parameter(&"shift", randf() * 20.0)
 	if _f != null:
 		_f.died.connect(fall)

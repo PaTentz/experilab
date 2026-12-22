@@ -1,6 +1,6 @@
 @tool
 class_name BladeRig
-extends FleshRig
+extends SwungRig
 ## The first boss's body: thin legs, a trunk the blade drags round, a left arm that hangs until it takes hold of the
 ## blade too, and a right forearm that is the blade. Its moves' animations turn the numbers under Pose; where the blade
 ## points is written down as it is (degrees round it, degrees up), so a swing is two numbers going from one side to the other.
@@ -38,13 +38,8 @@ extends FleshRig
 @export_range(0.0, 1.0) var towed := 0.0
 
 @export_group("Moving")
-## Seconds it takes to get from the end of one move into the start of the next. More = softer, less clear.
-@export_range(0.0, 0.5, 0.01) var settle := 0.12
 ## How much its left arm and head swing about as the blade drags it round. 0 = stiff.
 @export_range(0.0, 3.0, 0.05) var limp := 1.0
-## THE BLADE IS THE BOSS, the body only what it wears: how much the body gets yanked along after it. The blade goes first, then the shoulder, the
-## chest, the hips, the feet, each a moment later and a little too far. 0 = all of it turns at once (stiff). It never changes where the blade is.
-@export_range(0.0, 2.0, 0.05) var dragged := 1.0
 @export_group("Blade")
 ## How bright the nerves in its blade are when it does nothing. They glow in Nerves Colour; red only as they heat up for a swing you can only dodge.
 @export_range(0.0, 2.0, 0.05) var nerves := 0.12
@@ -80,10 +75,6 @@ const KEYS: Array[StringName] = [&"armed", &"yaw", &"pitch", &"elbow_out", &"elb
 const PULL := 26.0        ## how soon the body comes after an arm that's pulled straight
 const DEAD_FALL := 16.0   ## how fast its dead body falls (metres a second, each second): a little heavier than it is, so it hangs, it doesn't float
 
-var _shown := {}      # (the pose numbers as they are now, on their way from the last move into this one)
-var _from := {}
-var _since := 10.0
-var _doing := &""
 var _left: Limb
 var _dangle := Vector3.ZERO     # (where its left hand swings, and how fast)
 var _dangle_v := Vector3.ZERO
@@ -97,16 +88,10 @@ var _arm_way := Vector3.ZERO
 var _arm_z := Vector3.BACK      # (which way round it's twisted)
 var _elbow_at := Vector3.ZERO   # (where the blade begins, this rig's space)
 var _feet := {}                 # limb -> where its foot is (this rig's space)
-var _trails := {}               # what -> Vector2(where it is, how fast it goes): what comes a moment later
 var _swat_at := Vector3.INF     # (where your hook came in, world, and when)
 var _swat_from := -10.0
 var _dead := {}                 # what hangs dead (phase 3) -> [where it is (world), how fast it goes]
-var _moves: AnimationPlayer
 
-@onready var hips: Node3D = $Hips
-@onready var belly: Node3D = $Hips/Belly
-@onready var chest: Node3D = $Hips/Belly/Chest
-@onready var head: Node3D = $Hips/Belly/Chest/Head
 @onready var arm: Node3D = $ArmR
 @onready var blade: Node3D = $Blade
 @onready var steel: MeshInstance3D = $Blade/Steel
@@ -115,7 +100,6 @@ var _moves: AnimationPlayer
 
 func _ready() -> void:
 	super()
-	_moves = owner.get_parent().get_node_or_null("Moves") as AnimationPlayer if owner != null and owner.get_parent() != null else null
 	if _f != null:
 		_f.hook_parried.connect(_on_hook_parried)
 
@@ -151,10 +135,6 @@ func _build() -> void:
 	_left.side = -1.0
 
 
-func _hips() -> Node3D:
-	return hips
-
-
 func _hips_rest() -> Vector3:
 	return HIPS
 
@@ -167,30 +147,16 @@ func _stand() -> Dictionary:
 	return {"right": Vector3(0.17, 0.12, 0.0), "left": Vector3(0.17, 0.12, 0.0), "right_tip": 0.0, "left_tip": 0.0, "toes_out": 0.15}
 
 
+func _pose_keys() -> Array[StringName]:
+	return KEYS
+
+
 func _poses() -> Array:
 	_settle()
 	var wide := {"right": Vector3(0.34, 0.12, 0.52), "left": Vector3(0.26, 0.12, -0.62), "right_tip": -0.5, "left_tip": 0.0}
 	var back := {"right": Vector3(0.30, 0.12, 0.62), "left": Vector3(0.34, 0.12, -0.20), "right_tip": -0.35, "left_tip": 0.35}
 	var behind := {"right": Vector3(0.15, 0.10, 1.45), "left": Vector3(0.10, 0.16, 1.15), "right_tip": -1.35, "left_tip": -1.2}
 	return [[clampf((_trails["lunge"] as Vector2).x if dragged > 0.0 and _trails.has("lunge") else _shown["lunge"], 0.0, 1.0), wide], [_shown["stagger"], back], [_shown["towed"], behind]]
-
-
-# The pose's numbers, carried over softly from whatever it was doing: a string goes on from where the last swing ended.
-func _settle() -> void:
-	var dt := get_physics_process_delta_time()
-	var doing := StringName(_moves.current_animation) if _moves != null else &""
-	if _shown.is_empty():
-		for k in KEYS:
-			_shown[k] = float(get(k))
-		_from = _shown.duplicate()
-	if doing != _doing:
-		_doing = doing
-		_from = _shown.duplicate()
-		_since = 0.0
-	_since += dt
-	var w := smoothstep(0.0, 1.0, clampf(_since / maxf(settle, 0.001), 0.0, 1.0))
-	for k in KEYS:
-		_shown[k] = lerpf(_from[k], float(get(k)), w)
 
 
 func _place_trunk(gait: float, delta: float) -> void:
@@ -358,31 +324,11 @@ func _set_trunk(gait: float, up: float, stag: float, hips_round: float, belly_ro
 	chest.rotation = Vector3(fwd * 0.55 + breath * 0.02, chest_round * 0.38 - sin(a) * 0.28 * gait, -drag * 0.9 - sin(a) * 0.04 * gait)
 
 
-# `want`, followed a moment later and a little too far: a weight on a spring (`quick` = how soon, `damp` = how little it overshoots).
-func _trail(what: String, want: float, quick: float, damp: float, delta: float) -> float:
-	var s: Vector2 = _trails.get(what, Vector2(want, 0.0))
-	var left := minf(delta, 0.1)
-	while left > 0.0:
-		var dt := minf(left, 1.0 / 120.0)
-		s.y += ((want - s.x) * quick * quick - s.y * 2.0 * damp * quick) * dt
-		s.x += s.y * dt
-		left -= dt
-	_trails[what] = s
-	return lerpf(want, s.x, dragged)
-
-
 # It parries your hook: its blade flicks across there, whatever it's doing, and is back in a third of a second.
 func _on_hook_parried(at: Vector3) -> void:
 	if _f.stage != Fighter.Stage.STRIKE:   # (in the middle of a swing, the swing does it)
 		_swat_at = at
 		_swat_from = _t
-
-
-# The way a blade points, from its two numbers.
-static func way_of(yaw_: float, pitch_: float) -> Vector3:
-	var y := deg_to_rad(yaw_)
-	var p := deg_to_rad(pitch_)
-	return Vector3(sin(y) * cos(p), sin(p), -cos(y) * cos(p))
 
 
 func _place_blade(up: float, gait: float, stag: float) -> void:

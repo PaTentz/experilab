@@ -88,7 +88,7 @@ func _ready() -> void:
 func build(lvl: Level) -> void:
 	level = lvl
 	add_to_group("leprechaun_park")
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section)
 	add_to_group("quiet_zones")
 	grounds.build()
 	splatters.grounds = grounds

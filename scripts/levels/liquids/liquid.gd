@@ -100,7 +100,7 @@ func _ready() -> void:
 		_preview()
 		return
 	add_to_group(GROUP)
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 	if kind == null:
 		kind = WATER
 	if kind.hurts():

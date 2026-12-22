@@ -12,7 +12,7 @@ func _zone_checks() -> void:
 	var skies = root.get_node("Skies")
 	var home: Vector3 = player.global_position
 	var home_spawn: Transform3D = player.respawn_point()
-	var own_line: float = player.kill_plane_y
+	var own_line: float = player.fall_height()
 	var lvl = load("res://tests/levels/zone_test.tscn").instantiate()
 	lvl.position = ZN_AT
 	root.add_child(lvl)
@@ -83,7 +83,7 @@ func _zone_checks() -> void:
 	_put(player, cp.global_position + Vector3.UP * 0.1)
 	await _frames(3)
 	var took: bool = cp.taken_by.has(player) and player.respawn_point().origin.is_equal_approx(cp.spot().origin)
-	var line_set: bool = is_equal_approx(player.kill_plane_y, at.y - 12.0)
+	var line_set: bool = is_equal_approx(player.fall_height(), at.y - 12.0)
 	_put(player, at + Vector3(17, 0.5, 17))   # (over the hole)
 	var back := false
 	for i in 120:
@@ -162,13 +162,13 @@ func _zone_checks() -> void:
 
 	lvl.queue_free()
 	await _frames(2)
-	var line_back: bool = is_equal_approx(player.kill_plane_y, own_line)
+	var line_back: bool = is_equal_approx(player.fall_height(), own_line)
 	player.set_respawn(home_spawn)
 	player.health = player.max_health
 	_put(player, home)
 	await _frames(2)
 	lab._bind_scene()
-	_check("zones: when the level is gone, your own fall line is back", line_back, player.kill_plane_y)
+	_check("zones: when the level is gone, your own fall line is back", line_back, player.fall_height())
 
 
 # Indoors (tests/levels/indoor_test.tscn): an indoor zone changes only the light (the sky

@@ -152,4 +152,4 @@ func show_remote(_kind: String, _args: Array, _r: Node3D, _at: Vector3) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_ENTER_TREE:   # (every class in the chain gets this, whatever _init each one has)
-		add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section, set by each one)
+		LabKnobs.join(self)   # (its knobs in the Lab: lab_section, set by each one)

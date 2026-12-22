@@ -1,8 +1,9 @@
 class_name LabKnobs
 ## How anything puts its settings in the Lab (F1) by itself: no Lab code for a new system.
 ##
-## A node joins GROUP (add_to_group(LabKnobs.GROUP), in its _init). Its settings are its @exports (float, int, bool, Color), each
-## with a plain ## comment beside it: the Lab shows that. It says where they go with these, all optional but the first:
+## A node calls LabKnobs.join(self), in its _init or as it comes into the level. Its settings are its @exports (float, int, bool,
+## Color), each with a plain ## comment beside it: the Lab shows that. One that comes later (a fight started again builds its arena
+## anew) gets your numbers too. It says where they go with these, all optional but the first:
 ##   var lab_section := "Hazards"     its section. All with the same one share it: one number for all the hazards of a level. They
 ##                                    may have different scripts (a system in several scripts keeps one section): each setting goes
 ##                                    to those that have it, and no two scripts may make one with the same name (LabSection)
@@ -30,7 +31,23 @@ class_name LabKnobs
 ## Your saved tuning goes by section and setting: renaming or moving either needs a line in TuningMigrations, or what was saved for
 ## it is lost.
 
-const GROUP := &"lab"
+const GROUP := &"lab"   ## all that joined
+
+static var latecomers := Callable()   ## the Lab's: told of each one as it comes into the game (Lab.take_in). It's not called by its name here: what has settings may be loaded before the autoloads are there
+
+## `n` has settings for the Lab.
+static func join(n: Node) -> void:
+	n.add_to_group(GROUP)
+	if n.is_inside_tree():
+		_came(n)
+	else:
+		n.tree_entered.connect(_came.bind(n), CONNECT_ONE_SHOT)
+
+
+# The Lab looks through the group as a level starts; one that comes after that is told to it.
+static func _came(n: Node) -> void:
+	if latecomers.is_valid():
+		latecomers.call(n)
 
 
 ## Where this one goes: [section, tab, changes the fight?]. Section "" = none of its own (it may still bring some: lab_sections).

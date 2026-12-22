@@ -64,6 +64,7 @@ var _say_on_open := ""   # said the next time the Lab opens (something that happ
 
 var _player: Player
 var _sections := {}   # its title -> LabSection, in the order they were found (tree order, the autoloads first)
+var _late: Array[Node] = []   # what joined with the level already going, till the end of the frame (take_in)
 var _fight_sections := {}   # every section that said it changes the fight, also when what's in it is gone (a boss you just beat)
 
 # The numbers, each {section: {setting: value}} but _own.
@@ -91,7 +92,8 @@ class Found:
 func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	add_to_group(LabKnobs.GROUP)   # (its own knobs too: lab_section below)
+	LabKnobs.join(self)   # (its own knobs too: lab_section below)
+	LabKnobs.latecomers = take_in
 	level_tuning = LevelTuning.new()
 	enemy_tuning = EnemyTuning.new()
 	condition_tuning = ConditionTuning.new()
@@ -220,15 +222,52 @@ func _gather(globals: bool) -> void:
 	for n: Node in get_tree().get_nodes_in_group(LabKnobs.GROUP):
 		if globals and n.get_parent() != get_tree().root:
 			continue
-		var its := LabKnobs.of(n)
-		if not (globals and n == self):   # (the Lab's own knobs: with a level)
-			_add_found(found, its[0], [n], its[1], its[2])
-		if n.has_method("lab_sections"):
-			for more: Array in n.call("lab_sections"):
-				_add_found(found, more[0], more[1], more[2], more[3], more[4] if more.size() > 4 else [])
+		_ask(n, found, not (globals and n == self))   # (the Lab's own knobs: with a level)
 	for section: String in found:
-		var all: Found = found[section]
-		add_section(section, all.things, all.tab, all.fight, all.leave_out)
+		_add_section_of(section, found[section])
+
+
+## Something joined the Lab in a level that's already going (LabKnobs.join: a fight started again, a room that comes with a boss's
+## next phase): with all else that came this frame it goes into its section, or brings it, and gets your numbers.
+func take_in(n: Node) -> void:
+	if not has_level():   # (it's found as that starts)
+		return
+	if _late.is_empty():
+		_take_in_late.call_deferred()
+	_late.append(n)
+
+
+func _take_in_late() -> void:
+	var came := _late.filter(func(n: Variant) -> bool: return is_instance_valid(n) and (n as Node).is_inside_tree())
+	_late.clear()
+	if not has_level():   # (it went: the next one's things are looked for as it starts)
+		return
+	var found := {}
+	for n: Node in came:
+		_ask(n, found)
+	for section: String in found:
+		if not has_section(section):
+			if _add_section_of(section, found[section]) != null:
+				apply_section(section)
+			continue
+		for thing: Variant in (found[section] as Found).things:
+			if is_instance_valid(thing) and not find_section(section).objects.has(thing):
+				join_section(section, thing)
+	panel.out_of_date = true
+
+
+# What this node brings: its own settings (`own`), and the sections it has for other things.
+func _ask(n: Node, found: Dictionary, own := true) -> void:
+	var its := LabKnobs.of(n)
+	if own:
+		_add_found(found, its[0], [n], its[1], its[2])
+	if n.has_method("lab_sections"):
+		for more: Array in n.call("lab_sections"):
+			_add_found(found, more[0], more[1], more[2], more[3], more[4] if more.size() > 4 else [])
+
+
+func _add_section_of(section: String, all: Found) -> LabSection:
+	return add_section(section, all.things, all.tab, all.fight, all.leave_out)
 
 
 func _add_found(found: Dictionary, section: String, things: Array, tab: String, fight: bool, leave_out: Array = []) -> void:
@@ -273,7 +312,8 @@ func join_section(section: String, o: Object) -> void:
 		if not said.has(clash):
 			push_error(clash)
 	_remember(o, its)
-	apply_section(section)
+	for setting: String in its.settings_of(o):
+		_put(section, setting, _your_value(section, setting), o)
 
 
 func drop_section(section: String) -> void:
@@ -361,11 +401,16 @@ func lab_sections() -> Array:
 
 ## Set one setting on everything in a section that has it (null = what each of them starts with).
 func _apply(section: String, setting: String, value: Variant) -> void:
-	if not _held.is_empty() and held(section, setting):
-		value = _held[section][setting]
 	for o: Variant in (_sections[section] as LabSection).owners(setting):   # untyped: an enemy in it may be gone
 		if is_instance_valid(o):
-			(o as Object).set(setting, Settings.on_top(section, setting, value if value != null else _start_value(section, setting, o)))
+			_put(section, setting, value, o)
+
+
+# The same on one of them. In someone's game online theirs wins.
+func _put(section: String, setting: String, value: Variant, o: Object) -> void:
+	if not _held.is_empty() and held(section, setting):
+		value = _held[section][setting]
+	o.set(setting, Settings.on_top(section, setting, value if value != null else _start_value(section, setting, o)))
 
 
 func _apply_all() -> void:

@@ -889,6 +889,14 @@ func _judge_dodge() -> void:
 	_struck = false
 
 
+## The one this node belongs to: the fighter it hangs under, however deep. Null: none (a body open on its own in the editor).
+static func over(n: Node) -> Fighter:
+	n = n.get_parent()
+	while n != null and not n is Fighter:
+		n = n.get_parent()
+	return n as Fighter
+
+
 ## A move's name for you (its label, or its id with spaces).
 static func move_label(m: MoveDef) -> String:
 	if m == null:

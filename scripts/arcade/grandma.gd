@@ -30,7 +30,7 @@ var _head_at := DOWN
 
 
 func _ready() -> void:
-	add_to_group(LabKnobs.GROUP)
+	LabKnobs.join(self)
 	_pose(0.0)
 
 

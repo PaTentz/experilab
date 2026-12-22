@@ -33,10 +33,7 @@ var _f: Fighter   # (whose body it is)
 
 func _ready() -> void:
 	_t = randf() * 10.0
-	var n := get_parent()
-	while n != null and not n is Fighter:
-		n = n.get_parent()
-	_f = n as Fighter
+	_f = Fighter.over(self)
 	set_physics_process(not Engine.is_editor_hint())
 	set_process(Engine.is_editor_hint())
 	process_physics_priority = 1   # (after its fighter moved)

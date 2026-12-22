@@ -1272,6 +1272,7 @@ const DOCS := {
 	"Assault rifle/kick_push": "firing a grenade throws you back this fast (m/s), away from where you aim. 0 = it doesn't throw you",
 	"Assault rifle/second_damage": "multiplies all of the grenade's damage at once, the direct hit and both explosions: 1 = as set below, 2 = double",
 	"Assault rifle/second_rest": "how long until you can fire the next grenade. Less: you can fire them more often",
+	"The Blade: body/dragged": "THE BLADE IS THE BOSS, the body only what it wears: how much the body gets yanked along after it. The blade goes first, then the shoulder, the chest, the hips, the feet, each a moment later and a little too far. 0 = all of it turns at once (stiff). It never changes where the blade is.",
 }
 
 

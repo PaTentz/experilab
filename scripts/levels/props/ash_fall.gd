@@ -39,7 +39,7 @@ func _ready() -> void:
 	super()
 	if Engine.is_editor_hint():
 		return
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 	_ash = GPUParticles3D.new()
 	_ash.amount = MOST
 	_ash.amount_ratio = clampf(thickness / 3.0, 0.0, 1.0)

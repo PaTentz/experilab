@@ -47,7 +47,7 @@ A typo in `active.json` loses nothing: a copy of the file is kept beside it, and
 **Add a setting.** An `@export` (a float, int, bool or Color) in a script that is in the Lab, with a `##` line beside it. In an
 export group called `Placed` it is set per piece in the editor and stays out of the Lab.
 
-**Put a new system in the Lab.** The node joins the group `LabKnobs.GROUP` and says `var lab_section := "My thing"`. A line in
+**Put a new system in the Lab.** The node calls `LabKnobs.join(self)` and says `var lab_section := "My thing"`. A line in
 `LabLayout.TABS` says where it shows. Settings that only work with a switch on, a play button, things that aren't nodes: all it
 can say is listed at the top of `scripts/lab/lab_knobs.gd`.
 
