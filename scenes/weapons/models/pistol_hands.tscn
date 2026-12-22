@@ -206,7 +206,7 @@ _data = {
 }
 
 [node name="PistolHands" type="Node3D"]
-editor_description = "Pistol, the hand cannon: how it looks in your hands and in a friend's. It points along -Z. Keep the names Muzzle (where shots leave), Grip (where the hand holds it), Shot and Reload (its animations). Its numbers are in resources/weapons/pistol."
+editor_description = "Pistol, the hand cannon: how it looks in your hands and in a friend's. It points along -Z. Keep these names, scripts find them by name: Muzzle (where shots leave), Hand (where your arm holds it), Grip (where a friend's hand does), Shot and Reload (its animations), Claw1 to Claw3, Screen. Its numbers are in resources/weapons/pistol."
 script = ExtResource("1_model")
 
 [node name="Rails" type="MeshInstance3D" parent="." groups=["lit_from_inside"]]

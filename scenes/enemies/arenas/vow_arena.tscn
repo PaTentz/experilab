@@ -42,7 +42,7 @@ script = ExtResource("7")
 kind = 1
 
 [node name="WayOut" type="Node3D" parent="."]
-editor_description = "Where the two walk after you beat them: up to you, past you, through the door."
+editor_description = "The way the two leave when phase 1 is won: past the altar, one on each side (Beside, the other side is worked out), together behind it (Behind), through the gate (Door) and down (Below). Pair walks them from one marker to the next: move the markers to change the way."
 
 [node name="Beside" type="Marker3D" parent="WayOut"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0.6, -35.6)

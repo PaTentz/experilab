@@ -52,7 +52,7 @@ size = Vector3(0.05, 0.05, 0.2)
 size = Vector3(0.062, 0.062, 0.02)
 
 [node name="RailHands" type="Node3D" unique_id=478072410]
-editor_description = "Rail: how it looks in your hands and in a friend's. It points along -Z. Keep the names Muzzle (where shots leave), Grip (where the hand holds it), Shot and Reload (its animations). Its numbers are in resources/weapons/rail."
+editor_description = "Rail: how it looks in your hands and in a friend's. It points along -Z. Keep these names, scripts find them by name: Muzzle (where shots leave), Grip (where a hand holds it), Coil (glows as it charges). Its numbers are in resources/weapons/rail."
 script = ExtResource("1_u14nf")
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1938601975]

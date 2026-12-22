@@ -193,7 +193,7 @@ script = ExtResource("x1")
 def = ExtResource("x2")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-editor_description = "The capsule it stands and walks with. Its feet are at 0."
+editor_description = "The capsule it flies with. Its underside is at 0."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 shape = SubResource("r1")
 

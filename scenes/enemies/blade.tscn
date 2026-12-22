@@ -114,7 +114,7 @@ callback_mode_method = 1
 libraries/ = ExtResource("x5")
 
 [node name="Reflexes" type="Node" parent="."]
-editor_description = "What it answers when it sees you attack, between its own moves: a jump aside, a parry. Each answer is a file with how fast and how often."
+editor_description = "What it answers when it sees you do something, between its own moves. Each entry of Reflexes says what it reacts to, which of its moves it answers with, how fast and how often. This one rushes you when you dash, and slips aside when you aim at it, charge a shot or shoot near it."
 script = ExtResource("x10")
 reflexes = Array[ExtResource("x11")]([SubResource("you_dash"), SubResource("you_aim")])
 budget = 3

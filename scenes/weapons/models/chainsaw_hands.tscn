@@ -172,7 +172,7 @@ _data = {
 }
 
 [node name="ChainsawHands" type="Node3D" unique_id=1327962336]
-editor_description = "Chainsaw: how it looks in your hands and in a friend's. It points along -Z. Keep the names Muzzle (where shots leave), Grip (where the hand holds it), Shot and Reload (its animations). Its numbers are in resources/weapons/chainsaw."
+editor_description = "Chainsaw: how it looks in your hands and in a friend's. It points along -Z. Keep these names, scripts find them by name: Grip (where a hand holds it), Moves (its animations: chainsaw_cut and chainsaw_rip), and the shapes that hit, which those animations switch on: Bar and Rip. Muzzle does nothing here. Its numbers are in resources/weapons/chainsaw."
 script = ExtResource("1_model")
 
 [node name="Grip" type="Marker3D" parent="." unique_id=1567961021]
