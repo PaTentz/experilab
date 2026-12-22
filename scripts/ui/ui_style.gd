@@ -1,7 +1,6 @@
 class_name UiStyle
-## One look for every menu (main menu, pause, settings, codex): rounded dark-glass buttons
-## that light up gold when hovered or focused (mouse and controller look the same), and a
-## frosted backdrop that blurs the game behind a menu instead of just dimming it.
+## The colours, text sizes and small drawing helpers everything on screen shares: a colour here means the same thing everywhere. The menus'
+## buttons and panels are a theme file (resources/ui/theme.tres; the Lab's is compact_theme.tres), the HUD's is hud_theme.tres.
 
 ## The colours, text sizes and outline: one file (HudLook), edit it in the Inspector. The names
 ## below read it.
@@ -10,39 +9,6 @@ static var GOLD: Color = LOOK.gold
 static var INK: Color = LOOK.ink
 static var CYAN: Color = LOOK.cyan
 static var DIM_TEXT: Color = LOOK.dim_text
-
-## The looks themselves are files: edit them in the Inspector.
-const THEME := preload("res://resources/ui/theme.tres")   ## menus: buttons, labels, check buttons, sliders
-const COMPACT_THEME := preload("res://resources/ui/compact_theme.tres")   ## the same look, smaller (the Lab)
-const BLUR := preload("res://assets/shaders/backdrop_blur.gdshader")   ## the frosted backdrop's shader
-
-
-## The menus' look (resources/ui/theme.tres).
-static func theme() -> Theme:
-	return THEME
-
-
-## Full-screen frosted glass: the game behind, blurred and tinted.
-static func backdrop() -> ColorRect:
-	var r := ColorRect.new()
-	var m := ShaderMaterial.new()
-	m.shader = BLUR
-	r.material = m
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
-	r.mouse_filter = Control.MOUSE_FILTER_STOP
-	return r
-
-
-## A big gold title with the ink outline.
-static func title(text: String, size := 50) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", GOLD)
-	l.add_theme_color_override("font_outline_color", INK)
-	l.add_theme_constant_override("outline_size", maxi(size / 4, 8))
-	return l
 
 
 ## A small line of text (hints, quips).
@@ -53,11 +19,6 @@ static func line(text: String, size := 14, color := DIM_TEXT) -> Label:
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	return l
-
-
-## The same look, smaller: for dense panels (the Lab), where every pixel holds a knob.
-static func compact_theme() -> Theme:
-	return COMPACT_THEME
 
 
 # ---------------------------------------------------------------- the HUD's one look
@@ -87,8 +48,6 @@ static var HEALTH: Color:
 	get: return LOOK.health   ## your health while it's fine (it turns DANGER low)
 static var PANEL: Color:
 	get: return LOOK.panel     ## the light backing behind grouped HUD parts
-const HUD_PANEL_W := 270.0   ## the bottom-left panel's width (it starts 16 px from the left)
-const HUD_PANEL_RIGHT := 16.0 + HUD_PANEL_W   ## where it ends: bottom-centre things (the boss bar) keep clear of it
 
 
 ## Text over the game, outlined so it reads on bright and dark ground.
@@ -96,6 +55,14 @@ static func hud_text(ci: CanvasItem, at: Vector2, s: String, px: int, col: Color
 	var f := font if font != null else ThemeDB.fallback_font
 	ci.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, HUD_OUTLINE_PX, Color(HUD_OUTLINE, HUD_OUTLINE.a * col.a))
 	ci.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+
+
+## One line with its middle over `at` (which is on its baseline), in `on`'s own font, with an edge of `edge_px`.
+static func centred_text(on: Control, at: Vector2, s: String, px: int, col: Color, edge_px: int, edge: Color) -> void:
+	var font := on.get_theme_default_font()
+	at.x -= hud_text_w(s, px, font) * 0.5
+	on.draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, edge_px, edge)
+	on.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 
 static func hud_text_w(s: String, px: int, font: Font = null) -> float:

@@ -50,7 +50,7 @@ func _move_feel_checks(player) -> void:
 	var at_speed := func(v: Vector3) -> Array:
 		player.velocity = v
 		await _frames(150)
-		return [snappedf(cam._fov_smooth - cam.base_fov, 0.1), hud._streaks.size(), snappedf(mf.wind, 0.01), mf._air.playing]
+		return [snappedf(cam._fov_smooth - cam.base_fov, 0.1), hud.speed_lines._streaks.size(), snappedf(mf.wind, 0.01), mf._air.playing]
 	var usual_top: float = player.run_speed + cam.max_speed_fov / cam.fov_per_speed
 	var still: Array = await at_speed.call(Vector3.ZERO)
 	var top: Array = await at_speed.call(Vector3(0, 0, -usual_top))
@@ -786,23 +786,23 @@ func _pop_up_checks(player) -> void:
 	fx.pop_size = 2.0
 	fx.badge_opacity = 0.5
 	fx.meter_opacity = 0.4
-	hud.gauge_opacity = 0.6
-	hud.gauge_size = 1.5
-	hud.corner_opacity = 0.0
-	hud._changed["kills"] = hud._now()
+	hud.gauges.gauge_opacity = 0.6
+	hud.gauges.gauge_size = 1.5
+	hud.counters.corner_opacity = 0.0
+	hud.note("kills")
 	look._process(0.0)
 	await _frames(2)
 	var ring = look._rings.values()[0].material_override
-	var over := [look._badges[0].modulate.a, ring.get_shader_parameter("opacity"), hud._gauge_layer.modulate.a, hud._gauge_layer.scale.x, hud.kills_label.modulate.a]
+	var over := [look._badges[0].modulate.a, ring.get_shader_parameter("opacity"), hud.gauges.modulate.a, hud.gauges.scale.x, hud.counters.kills_label.modulate.a]
 	_check("pop-ups: names and rings over an enemy, the counters and the rings on the crosshair go by their own sliders, whatever the hit numbers' one says",
 		is_equal_approx(over[0], 0.5) and is_equal_approx(over[1], 0.4) and is_equal_approx(over[2], 0.6) and is_equal_approx(over[3], 1.5) and over[4] == 0.0, over)
 	fx.pop_opacity = 1.0
 	fx.pop_size = 1.0
 	fx.badge_opacity = 1.0
 	fx.meter_opacity = 1.0
-	hud.gauge_opacity = 1.0
-	hud.gauge_size = 1.0
-	hud.corner_opacity = 1.0
+	hud.gauges.gauge_opacity = 1.0
+	hud.gauges.gauge_size = 1.0
+	hud.counters.corner_opacity = 1.0
 	await _crowd_free([f])
 	_put(player, was_at)
 	floor_box.queue_free()
@@ -817,13 +817,14 @@ func _pop_up_checks(player) -> void:
 			pops.append(e)
 	for e: String in pops:
 		var sec := LabLayout.section_of(e)
-		var script: Script = lab.find_section(sec).objects[0].get_script()
+		var paths: Array = ["res://scripts/fx/hit_numbers.gd", "res://scripts/conditions/condition_look.gd", "res://scripts/weapons/gun/gun_hud.gd"]
+		paths.append_array(lab.find_section(sec).here().map(func(o) -> String: return o.get_script().resource_path))
 		for p: String in lab.find_section(sec).settings_at(e):
 			n += 1
 			if lab.knob_doc(sec, p) == "":
 				silent.append(p)
 			var code := ""
-			for path: String in [script.resource_path, "res://scripts/fx/hit_numbers.gd", "res://scripts/conditions/condition_look.gd", "res://scripts/weapons/gun/gun_hud.gd"]:
+			for path: String in paths:
 				code += FileAccess.get_file_as_string(path)
 			if RegEx.create_from_string("\\b" + p + "\\b").search_all(code).size() < 2:
 				unread.append(p)
@@ -1004,12 +1005,16 @@ func _transparency_checks(player) -> void:
 	var hud = get_first_node_in_group("hud")
 	lab.set_value("HUD", "hud_opacity", 0.5)
 	lab.set_value("HUD", "panel_opacity", 0.5)
-	var h := [hud.modulate.a, hud._panel_layer.modulate.a]
+	await process_frame
+	await process_frame
+	var h := [hud.modulate.a, hud.panel.modulate.a]
 	lab.set_value("HUD", "hud_opacity", null)
 	lab.set_value("HUD", "panel_opacity", null)
+	await process_frame
+	await process_frame
 	_check("transparency: a gun's own flash and hits, the weapons and arm in your hands, the HUD and its box; and back",
 		one[0] == 0.75 and one[1] == 0.25 and hands.size() > 20 and hands.has(player.camera.get_node("FistArm")) and fit and hands.all(func(g) -> bool: return g.transparency == 0.0)
-		and h == [0.5, 0.5] and hud.modulate.a == 1.0 and hud._panel_layer.modulate.a == 1.0, [one, hands.size(), fit, h])
+		and h == [0.5, 0.5] and hud.modulate.a == 1.0 and hud.panel.modulate.a == 1.0, [one, hands.size(), fit, h])
 
 
 ## Fade in and fade out settings: pop-ups, flashes, bars and effects come up and go over the time you set.
@@ -1023,25 +1028,27 @@ func _fade_checks(player) -> void:
 	_check("fades: found by \"fade\", in and out", need.all(func(k: String) -> bool: return found.has(k)), need.filter(func(k: String) -> bool: return not found.has(k)))
 	# The hit marker: up over its time, and a second hit on the way doesn't start it again.
 	lab.set_value("HUD", "hit_marker_fade_in", 0.2)
-	hud._hit = 1.0
-	hud._process(0.1)
-	var half: float = hud._risen("hit", hud.hit_marker_fade_in)
-	hud._hit = 1.0
-	hud._process(0.05)
-	var more: float = hud._risen("hit", hud.hit_marker_fade_in)
-	var held: float = hud._hit
-	hud._process(0.1)
-	hud._process(0.1)
-	var after: float = hud._hit
+	var x = hud.hit_marker
+	var hit = load("res://scripts/combat/hit_result.gd").new()
+	player.hit_confirmed.emit(hit)
+	x._process(0.1)
+	var half: float = x.flash.risen(x.hit_marker_fade_in)
+	player.hit_confirmed.emit(hit)
+	x._process(0.05)
+	var more: float = x.flash.risen(x.hit_marker_fade_in)
+	var held: float = x.flash.left
+	x._process(0.1)
+	x._process(0.1)
+	var after: float = x.flash.left
 	lab.set_value("HUD", "hit_marker_fade_in", null)
-	hud._hit = 0.0
+	x.flash.left = 0.0
 	_check("fades: the hit marker comes up over its time, quick hits don't restart it, then it goes",
 		absf(half - 0.5) < 0.05 and more > half + 0.2 and held == 1.0 and after < 0.6, [half, more, held, after])
 	# The parts that show when they change.
 	lab.set_value("HUD", "fade_in_time", 1.0)
 	lab.set_value("HUD", "fade_out_time", 2.0)
 	hud._came.erase("smoke")
-	hud._changed["smoke"] = hud._now()
+	hud.note("smoke")
 	var parts := []
 	var start: float = hud._clock
 	for t: float in [0.0, 0.5, 1.5, 3.0, 4.5]:   # (shown 2 s, out over 2)

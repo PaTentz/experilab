@@ -407,10 +407,10 @@ func _style_record_checks(player, m) -> void:
 	rec["best_style"] = 5
 	rec["best_style_letter"] = "SS"
 	var ui = get_first_node_in_group("fight_ui")
-	var line: Array = ui.style_line(rec)
+	var line: Array = ui.end_screen.style_line(rec, player)
 	var line_ok: bool = line.size() == 2 and String(line[0]).begins_with("B rank") and String(line[0]).ends_with("s at B") and line[1] == "best SS"
 	rec["best_style"] = 1
-	var no_best: bool = ui.style_line(rec)[1] == ""
+	var no_best: bool = ui.end_screen.style_line(rec, player)[1] == ""
 	# The recording's summary.
 	var tel = root.get_node("Telemetry")
 	var keep_p = tel._player

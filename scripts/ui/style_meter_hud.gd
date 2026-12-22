@@ -3,7 +3,7 @@ extends Control
 ## The style meter on screen (docs/style_meter.md, "Code"), upper right: the big rank LETTER in
 ## its colour (what you read mid-fight, from the corner of your eye), its word under it, a thin
 ## bar for how far into the rank you are, and the feed under that (what you just did, newest
-## nearest the letter, older ones below: the user, 2026-12-21, "it should be below not above"). A rank up slams the letter in; a hit breaks the old one apart. Pure
+## nearest the letter, older ones below). A rank up slams the letter in; a hit breaks the old one apart. Pure
 ## _draw: reads the player's StyleMeter every frame.
 
 ## Shows the style meter (Settings: "style meter").
@@ -16,7 +16,7 @@ extends Control
 @export_range(0.0, 2.0, 0.05) var rank_fade_in := 0.0
 ## How long the letter takes to fade out once the rank is gone, in seconds. 0 = gone at once.
 @export_range(0.0, 3.0, 0.05) var rank_fade_out := 0.4
-## How solid the lines over it are (what you just did): 1 = solid, 0 = gone.
+## How solid the lines under it are (what you just did): 1 = solid, 0 = gone.
 @export_range(0.0, 1.0, 0.05) var feed_opacity := 1.0
 ## How long a line of the list takes to appear, in seconds. 0 = at once.
 @export_range(0.0, 1.0, 0.05) var feed_fade_in := 0.0

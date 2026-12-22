@@ -177,7 +177,7 @@ func _add_heat(slot: int, amount: float) -> void:
 		_overheated[slot] = true
 
 
-func readout(d: WeaponDef, _hud: Node) -> Dictionary:
+func readout(d: WeaponDef, _hud: Hud) -> Dictionary:
 	if not works(d):
 		return {}
 	if charging and in_hand():

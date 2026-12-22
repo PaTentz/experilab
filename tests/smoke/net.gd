@@ -1141,21 +1141,21 @@ func _net_death_checks() -> void:
 	_check("a dead player lies there (no DOWN tag), a protected one blinks; neither can be hit; then they can", dead_off and lying and safe_off and hittable_again,
 		[dead_off, lying, safe_off, hittable_again])
 	# The killer: the kill marker and sound (not counted as popped), and "You took out Pal".
-	var popped_was: int = hud._kills
+	var popped_was: int = hud.counters.kills
 	var took_was: int = death.took_out
 	death.you_took_out(5)
-	var marker: bool = hud._kill and hud._kills == popped_was and death._pop.visible and death._pop.text == "You took out Pal" and death.took_out == took_was + 1
+	var marker: bool = hud.hit_marker.last.killed and hud.hit_marker.flash.left > 0.0 and hud.counters.kills == popped_was and death._pop.visible and death._pop.text == "You took out Pal" and death.took_out == took_was + 1
 	# A player's hit marks the side it came from (the damage marker points at them).
 	pl.global_position = Vector3(0, 0.5, 0)
-	var cracks_were: bool = hud.ring.hit_cracks
-	hud.ring.hit_cracks = true
-	var marks_was: int = hud.ring.cracks.size()
+	var cracks_were: bool = hud.threat_ring.hit_cracks
+	hud.threat_ring.hit_cracks = true
+	var marks_was: int = hud.threat_ring.cracks.size()
 	pl.invulnerable = false
 	var boss_ff_was: bool = net.friendly_fire_bosses
 	net.friendly_fire_bosses = true   # (this scene has a boss in it: let the hit land)
 	net._take_friend_hit(5, 5.0, Vector3(0, 0.5, 0) - Vector3(30, 0.5, 0), "rifle")
-	var side: bool = pl.last_hurt_from.is_equal_approx(Vector3(1, 0, 0)) and hud.ring.cracks.size() >= mini(marks_was + 1, 6)
-	hud.ring.hit_cracks = cracks_were
+	var side: bool = pl.last_hurt_from.is_equal_approx(Vector3(1, 0, 0)) and hud.threat_ring.cracks.size() >= mini(marks_was + 1, 6)
+	hud.threat_ring.hit_cracks = cracks_were
 	net.friendly_fire_bosses = boss_ff_was
 	_check("the killer gets the kill marker (not counted as popped) and \"You took out NAME\"; a player's hit marks the side it came from",
 		marker and side, [marker, side, pl.last_hurt_from])
@@ -1485,13 +1485,13 @@ func _move_flags_checks(player, hud) -> void:
 	var dash = player.dash
 	var keep: float = dash.charges
 	dash.charges = float(dash.max_charges())
-	var panel_full: Array = hud._panel_state()
+	var panel_full: Array = hud.panel._state()
 	var still: bool = int(_frame().flags_of(player)[0]) & RP.F_DASH == 0
 	dash._timer = 0.2   # (mid-dash)
 	var dashing: bool = int(_frame().flags_of(player)[0]) & RP.F_DASH != 0
 	dash._timer = 0.0
 	dash.charges = maxf(dash.charges - 1.0, 0.0)
-	var redraws: bool = hud._panel_state() != panel_full
+	var redraws: bool = hud.panel._state() != panel_full
 	dash.charges = keep
 	_check("moves say their own flags: a dash is in your update to friends while it lasts; a spent charge redraws the HUD panel's pips",
 		still and dashing and redraws, [still, dashing, redraws])

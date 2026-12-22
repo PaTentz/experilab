@@ -142,6 +142,21 @@ static func any_fighting() -> bool:
 	return false
 
 
+## The boss (or mini-boss) your fight is about, the one with the big bar and the purple mark: the arena's main one, else the nearest
+## that's fighting you. Null if none.
+static func boss_in_focus(player: Player, arena: FightArena) -> Fighter:
+	if arena != null:
+		var m := arena.main_fighter()
+		if m != null and m.def.tier >= FighterDef.Tier.MINI_BOSS and (m.fighting() or arena.lost):
+			return m
+	var best: Fighter = null
+	for f in _all:
+		if f.def.tier >= FighterDef.Tier.MINI_BOSS and f.fighting():
+			if best == null or (player != null and f.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
+				best = f
+	return best
+
+
 # ---------------------------------------------------------------- the group rule
 
 ## May `f` start an attack on its target now? It takes a ticket (its def's attack_cost) if

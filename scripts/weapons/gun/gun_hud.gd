@@ -13,7 +13,7 @@ const JAM := Color(1.0, 0.3, 0.35)         ## a jammed reload's ring
 ## The ammo, big, and the magazine; while reloading, the active-reload bar (its gold zone, where you are)
 ## in place of the name; the word "perfect" after a perfect reload. No magazine: only the name. With Speed
 ## Adds Damage on: its damage from your speed after its name ("x1.4", white to gold), while it's above normal.
-static func readout(gun: Gun, hud: Node) -> Dictionary:
+static func readout(gun: Gun, hud: Hud) -> Dictionary:
 	var r := _ammo(gun, hud)
 	if not gun.player.momentum.speed_damage or r.has("note"):
 		return r
@@ -25,12 +25,12 @@ static func readout(gun: Gun, hud: Node) -> Dictionary:
 	return r
 
 
-static func _ammo(gun: Gun, hud: Node) -> Dictionary:
+static func _ammo(gun: Gun, hud: Hud) -> Dictionary:
 	if not gun.has_magazine():
 		return {}
 	var stats := gun.stats
-	var flash: float = float(hud.get("perfect_flash")) if hud != null else 0.0
-	var on_bar: bool = hud == null or int(hud.get("reload_style")) != 1
+	var flash: float = hud.perfect_flash if hud != null else 0.0
+	var on_bar: bool = hud == null or hud.gauges.reload_style != 1
 	var low := gun.ammo * 5 <= stats.magazine_size
 	var spare := gun.player.ammo.rounds(gun.player.arsenal.weapon)   # (-1: reloads never run out)
 	var r := {
@@ -51,7 +51,7 @@ static func _ammo(gun: Gun, hud: Node) -> Dictionary:
 			r.zone_color = Color(UiStyle.REWARD, 0.9 if not gun.inst.tried else 0.3)
 		r.marker = clampf(gun.reload_progress, 0.0, 1.0)
 		r.marker_color = UiStyle.DANGER if jammed else UiStyle.INFO
-		r.label = "jammed" if jammed else "reload: R in the gold"
+		r.label = "jammed" if jammed else "reload: %s in the gold" % Keys.name_of("reload", false, false)
 		r.label_color = UiStyle.DANGER if jammed else UiStyle.HUD_DIM
 	elif flash > 0.0:
 		r.note = "perfect"
@@ -63,7 +63,7 @@ static func _ammo(gun: Gun, hud: Node) -> Dictionary:
 
 ## With Speed Adds Damage on: the sword's two curves (their settings are the sword's: Lab > Weapons >
 ## Sword, Curves) for this gun's speed damage, outside its spread.
-static func draw_curves(gun: Gun, hud: Hud, c: Vector2, outline: Color, cone: float) -> void:
+static func draw_curves(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, cone: float) -> void:
 	if not gun.player.momentum.speed_damage:
 		return
 	var st := gun.player.sword.st
@@ -72,8 +72,8 @@ static func draw_curves(gun: Gun, hud: Hud, c: Vector2, outline: Color, cone: fl
 	var m := gun.speed_mult()
 	var k := SpeedCurves.new(st, gun.player.momentum, m)
 	k.radius = maxf(k.radius, cone + 6.0)
-	var white := Color(hud.crosshair_color, hud.crosshair_color.a * hud.crosshair_opacity)
-	k.draw(hud, c, outline, white, Color(gun.speed_tint(hud.crosshair_color), white.a), SpeedCurves.seen(st, hud, m))
+	var white := Color(hud.crosshair.crosshair_color, hud.crosshair.crosshair_color.a * hud.crosshair.crosshair_opacity)
+	k.draw(hud, cv, c, outline, white, Color(gun.speed_tint(hud.crosshair.crosshair_color), white.a), SpeedCurves.seen(st, hud, m))
 
 
 ## Over the crosshair: a charge fills an arc clockwise from the top (full = a solid white ring); right
@@ -98,31 +98,31 @@ static func draw_over_crosshair(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2, 
 
 static func _draw_charge(hud: Hud, cv: CanvasItem, c: Vector2, r: float, amount: float, outline: Color) -> void:
 	cv.draw_arc(c, r, TOP, TOP + TAU * amount, 48, outline, 5.0)
-	cv.draw_arc(c, r, TOP, TOP + TAU * amount, 48, hud.charge_color if amount < 1.0 else Color.WHITE, 2.5)
+	cv.draw_arc(c, r, TOP, TOP + TAU * amount, 48, hud.gauges.charge_color if amount < 1.0 else Color.WHITE, 2.5)
 
 
 ## A gun that heats: an arc under the crosshair, on the ring (Lab > HUD & screen > Heat arc).
 static func _draw_heat(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2) -> void:
-	if gun.stats.heat_shots <= 0 or not hud.heat_arc:
+	if gun.stats.heat_shots <= 0 or not hud.gauges.heat_arc:
 		return
 	var heat := gun.heat()
 	var stopped := gun.overheated_now()
 	if heat <= 0.001 and not stopped:
 		return
-	var r := hud.ring_r() + (hud.ring_thickness + hud.heat_arc_gap if hud.heat_arc_gap > 0.0 else 0.0)
-	var span := deg_to_rad(hud.heat_arc_span)
+	var r := hud.health_ring.radius() + (hud.health_ring.ring_thickness + hud.gauges.heat_arc_gap if hud.gauges.heat_arc_gap > 0.0 else 0.0)
+	var span := deg_to_rad(hud.gauges.heat_arc_span)
 	var from := PI * 0.5 + span * 0.5   # (its left end: it fills to the right)
-	var thick := hud.ring_thickness
+	var thick := hud.health_ring.ring_thickness
 	var t := Time.get_ticks_msec() * 0.001
-	var col := hud.heat_color.lerp(hud.heat_full_color, smoothstep(0.55, 1.0, heat))
+	var col := hud.gauges.heat_color.lerp(hud.gauges.heat_full_color, smoothstep(0.55, 1.0, heat))
 	if stopped:
-		col = hud.overheat_color
+		col = hud.gauges.overheat_color
 		col.a *= 0.55 + 0.45 * sin(t * 18.0)
 	elif heat > 0.8 and not gun.burning_out():   # (nearly overheated: it flickers)
 		col.a *= 0.65 + 0.35 * sin(t * 30.0)
-	if hud.ring_edge > 0.0:
-		cv.draw_arc(c, r, from, from - span, 32, hud.crosshair_edge_color, thick + hud.ring_edge * 2.0)
-	cv.draw_arc(c, r, from, from - span, 32, hud.ring_empty_color, thick)
+	if hud.health_ring.ring_edge > 0.0:
+		cv.draw_arc(c, r, from, from - span, 32, hud.crosshair.crosshair_edge_color, thick + hud.health_ring.ring_edge * 2.0)
+	cv.draw_arc(c, r, from, from - span, 32, hud.health_ring.ring_empty_color, thick)
 	cv.draw_arc(c, r, from, from - span * (1.0 if stopped else heat), 32, col, thick)
 
 
@@ -133,12 +133,12 @@ static func _draw_heat(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2) -> void:
 static func draw_meter(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 	if not gun.has_magazine():
 		return
-	if hud.reload_style != 0:
+	if hud.gauges.reload_style != 0:
 		if gun.reloading:
 			_draw_reload_ring(gun, hud, cv, c, outline)
 		elif hud.perfect_flash > 0.0:
 			_draw_perfect(hud, cv, c, outline)
-	if hud.centre_free and not gun.player.crawling:
+	if hud.centre_free() and not gun.player.crawling:
 		_draw_low_ammo(gun, hud, cv, c)
 
 
@@ -146,7 +146,7 @@ static func draw_meter(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2, outline: 
 ## sweet spot it lights up, a jam turns it red.
 static func _draw_reload_ring(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 	var stats := gun.stats
-	var r := hud.reload_ring_radius
+	var r := hud.gauges.reload_ring_radius
 	var t := clampf(gun.reload_progress, 0.0, 1.0)
 	var appear := clampf(t * 8.0, 0.0, 1.0)   # eases in over the first bit of the reload
 	var ang := TOP + TAU * t
@@ -159,7 +159,7 @@ static func _draw_reload_ring(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2, ou
 		var a1 := a0 + TAU * stats.perfect_width
 		var inside := t >= stats.perfect_start and t <= stats.perfect_start + stats.perfect_width
 		var alpha := (0.3 if tried else (1.0 if inside else 0.8)) * appear
-		var zone := Color(hud.reload_sweet_color, alpha * hud.reload_sweet_color.a)
+		var zone := Color(hud.gauges.reload_sweet_color, alpha * hud.gauges.reload_sweet_color.a)
 		var w := 7.0 if inside and not tried else 5.0
 		cv.draw_arc(c, r, a0, a1, 24, Color(outline, alpha), w + 3.0, true)
 		cv.draw_arc(c, r, a0, a1, 24, zone, w, true)
@@ -174,25 +174,20 @@ static func _draw_reload_ring(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2, ou
 
 ## A perfect reload: a ring bursts outwards with the word over it.
 static func _draw_perfect(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
-	var r := hud.reload_ring_radius
+	var r := hud.gauges.reload_ring_radius
 	var k := 1.0 - hud.perfect_flash   # 0 -> 1 as it fades
-	var alpha := hud.perfect_flash * hud.reload_sweet_color.a
-	cv.draw_arc(c, r + k * 26.0, 0.0, TAU, 72, Color(hud.reload_sweet_color, alpha), 2.0 + 5.0 * hud.perfect_flash, true)
-	var word := "perfect"
-	var font := hud.get_theme_default_font()
-	var wide := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	var at := c + Vector2(-wide * 0.5, -r - 14.0 - k * 10.0)
-	cv.draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, hud.perfect_flash))
-	cv.draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(hud.reload_sweet_color.lightened(0.12), alpha))
+	var alpha := hud.perfect_flash * hud.gauges.reload_sweet_color.a
+	cv.draw_arc(c, r + k * 26.0, 0.0, TAU, 72, Color(hud.gauges.reload_sweet_color, alpha), 2.0 + 5.0 * hud.perfect_flash, true)
+	UiStyle.centred_text(cv as Control, c - Vector2(0.0, r + 14.0 + k * 10.0), "perfect", 16, Color(hud.gauges.reload_sweet_color.lightened(0.12), alpha), 5, Color(outline, hud.perfect_flash))
 
 
 ## (Not while reloading: the reload ring is there then.)
 static func _draw_low_ammo(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2) -> void:
-	if hud.low_ammo_at <= 0.0 or not gun.in_hand() or gun.reloading:
+	if hud.gauges.low_ammo_at <= 0.0 or not gun.in_hand() or gun.reloading:
 		return
 	var size := gun.stats.magazine_size
-	if float(gun.ammo) > float(size) * hud.low_ammo_at:
+	if float(gun.ammo) > float(size) * hud.gauges.low_ammo_at:
 		return
 	var col := UiStyle.DANGER if gun.ammo <= 1 or gun.ammo * 10 <= size else UiStyle.USE
 	var t := "%d" % gun.ammo if gun.ammo > 0 else "reload"
-	UiStyle.hud_text(cv, c + Vector2(hud.ring_r() * 0.55, hud.ring_r() * 0.95), t, UiStyle.HUD_SMALL, col, hud.get_theme_default_font())
+	UiStyle.hud_text(cv, c + Vector2(hud.health_ring.radius() * 0.55, hud.health_ring.radius() * 0.95), t, UiStyle.HUD_SMALL, col, hud.get_theme_default_font())

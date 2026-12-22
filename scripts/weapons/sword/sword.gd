@@ -612,12 +612,12 @@ func exclusive() -> bool:
 	return st.enabled and st.sword_only
 
 
-func readout(_d: WeaponDef, _hud: Node) -> Dictionary:
+func readout(_d: WeaponDef, _hud: Hud) -> Dictionary:
 	return hud.readout()
 
 
-func draw_crosshair(on: Hud, c: Vector2, outline: Color) -> bool:
-	hud.draw_crosshair(on, c, outline)
+func draw_crosshair(on: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> bool:
+	hud.draw_crosshair(on, cv, c, outline)
 	return true
 
 

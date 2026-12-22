@@ -11,6 +11,7 @@ gradient = SubResource("Gradient_m1kxf")
 fill_to = Vector2(0, 1)
 
 [node name="MainMenu" type="Control" unique_id=1853743425]
+editor_description = "The menu the game starts with, run by scripts/ui/main_menu.gd. The line a button shows when you point at it is its \"says\" (Inspector, Metadata)."
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

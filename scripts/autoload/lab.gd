@@ -90,7 +90,7 @@ class Found:
 
 
 func _ready() -> void:
-	layer = 100
+	layer = UiLayers.LAB
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	LabKnobs.join(self)   # (its own knobs too: lab_section below)
 	LabKnobs.latecomers = take_in

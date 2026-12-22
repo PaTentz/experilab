@@ -388,7 +388,7 @@ func _idle_size() -> Vector2i:
 
 func _build_overlay() -> void:
 	_layer = CanvasLayer.new()
-	_layer.layer = 85   # over the HUD; under talk, the pause menu, the codex, the Lab and transitions
+	_layer.layer = UiLayers.ARCADE
 	_layer.visible = false
 	add_child(_layer)
 	_shade = ColorRect.new()

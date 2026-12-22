@@ -165,7 +165,7 @@ func _show_under(l: Liquid) -> void:
 	if _view == null:
 		_view = CanvasLayer.new()
 		_view.name = "UnderLiquid"
-		_view.layer = -1   # (under the HUD)
+		_view.layer = UiLayers.UNDER_LIQUID
 		_tint = ColorRect.new()
 		_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE

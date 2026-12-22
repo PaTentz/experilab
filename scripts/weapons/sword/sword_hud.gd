@@ -30,28 +30,28 @@ func readout() -> Dictionary:
 	return r
 
 
-func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> void:
+func draw_crosshair(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 	var st := _sword.st
-	var white := hud.crosshair_color
+	var white := hud.crosshair.crosshair_color
 	var col := _sword.speed_tint(white)
-	white.a *= hud.crosshair_opacity
-	col.a *= hud.crosshair_opacity
-	hud.draw_mark(c, st.crosshair, outline, white)
+	white.a *= hud.crosshair.crosshair_opacity
+	col.a *= hud.crosshair.crosshair_opacity
+	hud.crosshair.draw_mark(cv, c, st.crosshair, outline, white)
 	var r := 13.0   # (the room kept free in the middle: the dots and the guard's bar sit outside it)
 	if st.curves:
 		var k := curves()
 		r = maxf(r, k.radius)
-		k.draw(hud, c, outline, white, col, curves_seen(hud))
+		k.draw(hud, cv, c, outline, white, col, curves_seen(hud))
 	if dots_show():
 		for i in st.combo_hits:
 			var p := c + Vector2((float(i) - float(st.combo_hits - 1) * 0.5) * 9.0, r + 10.0)
-			UiStyle.dot(hud, p, 3.2, outline)
-			UiStyle.dot(hud, p, 2.0, col if i <= _sword.swing.step else Color(1, 1, 1, 0.25))
+			UiStyle.dot(cv, p, 3.2, outline)
+			UiStyle.dot(cv, p, 2.0, col if i <= _sword.swing.step else Color(1, 1, 1, 0.25))
 	if _sword.guard.up:
-		_draw_guard_bar(hud, Vector2(c.x, c.y - r - 8.0), outline)
+		_draw_guard_bar(cv, Vector2(c.x, c.y - r - 8.0), outline)
 	var t := _sword.lunge.target
 	if t != null and is_instance_valid(t) and not _sword.swinging():
-		_draw_brackets(hud, Combat.center(t), outline, col)
+		_draw_brackets(cv, Combat.center(t), outline, col)
 
 
 ## The curves at the damage your speed gives now.
@@ -70,15 +70,15 @@ func dots_show() -> bool:
 
 
 ## A bar across while guarding, bright in the perfect window.
-func _draw_guard_bar(hud: Hud, mid: Vector2, outline: Color) -> void:
+func _draw_guard_bar(cv: CanvasItem, mid: Vector2, outline: Color) -> void:
 	var perfect := _sword.guard.perfect()
 	var half := Vector2(26.0, 0.0)
-	hud.draw_line(mid - half, mid + half, outline, 6.5 if perfect else 4.5)
-	hud.draw_line(mid - half, mid + half, Color(0.6, 1.0, 1.0) if perfect else Color(1, 1, 1, 0.75), 3.5 if perfect else 2.0)
+	cv.draw_line(mid - half, mid + half, outline, 6.5 if perfect else 4.5)
+	cv.draw_line(mid - half, mid + half, Color(0.6, 1.0, 1.0) if perfect else Color(1, 1, 1, 0.75), 3.5 if perfect else 2.0)
 
 
 ## Corner brackets on what a slash would lunge at.
-func _draw_brackets(hud: Hud, at: Vector3, outline: Color, col: Color) -> void:
+func _draw_brackets(cv: CanvasItem, at: Vector3, outline: Color, col: Color) -> void:
 	var cam: Camera3D = _sword.player.camera
 	if cam.is_position_behind(at):
 		return
@@ -86,8 +86,8 @@ func _draw_brackets(hud: Hud, at: Vector3, outline: Color, col: Color) -> void:
 	for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 		var corner := sp + d * BRACKET
 		var pts := PackedVector2Array([corner - Vector2(d.x * 8.0, 0.0), corner, corner - Vector2(0.0, d.y * 8.0)])
-		hud.draw_polyline(pts, outline, 4.5)
-		hud.draw_polyline(pts, Color(col, 0.9), 2.0)
+		cv.draw_polyline(pts, outline, 4.5)
+		cv.draw_polyline(pts, Color(col, 0.9), 2.0)
 
 
 ## The guard meter: an arc under the crosshair while you guard or it fills back up (amber, then red as it runs low;

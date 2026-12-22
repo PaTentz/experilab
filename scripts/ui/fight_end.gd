@@ -2,7 +2,8 @@ class_name FightEnd
 extends Control
 ## The end of a fight on the Fight Kit (scenes/ui/fight_end.tscn): the death screen (the try,
 ## how far you got with its phase marks and your best, what killed you, your style, the keys)
-## and the win line. Its parts, colours and fonts are the scene; FightUi fills it in.
+## and the win line. Its parts, colours and fonts are the scene; FightUi shows it and
+## says which fight ended.
 
 ## The phase marks on the "how far you got" bar, and your best so far (gold).
 @export var mark_color := Color(1, 1, 1, 0.85)
@@ -25,58 +26,83 @@ func _ready() -> void:
 	(%PhaseCounts as Control).draw.connect(_draw_phases)
 
 
-## Fade: `dim` for the darkening, `k` for the words (both 0..1).
-func fade(dim: float, k: float) -> void:
-	(%Dim as CanvasItem).modulate.a = dim
-	(%Box as CanvasItem).modulate.a = k
+## Fill it in for this frame, with the fight that ended.
+func fill(ui: FightUi) -> void:
+	var a := ui.arena
+	var t := a.since_end()
+	(%Dim as CanvasItem).modulate.a = clampf(t / 0.4, 0.0, 1.0) * ui.end_dark
+	(%Box as CanvasItem).modulate.a = clampf((t - 0.25) / 0.3, 0.0, 1.0)
+	if a.won:
+		_won(a)
+	else:
+		_lost(a, ui.player)
+	_style(style_line(a.record(), ui.player), ui.player)
+	var looks_out := a.won and a.way_on()   # (there's something to see: all but the keys goes)
+	_only_hint(smoothstep(ui.won_stays, ui.won_stays + 0.8, t) if looks_out else 0.0)
 
 
-## Fade all but the keys (0..1): you won, and there's something to see. After show_won.
-func only_hint(k: float) -> void:
+## Won: the name beaten, tries and time, your best time if it was better, the leave key.
+func _won(a: FightArena) -> void:
+	_only(["Title", "Sub", "BestTime", "StyleRow", "Hint"])
+	var r := a.record()
+	var beaten := "BEATEN" if a.ended_name == "" else "%s BEATEN" % a.ended_name.to_upper()
+	var tries := int(r["tries"])
+	var best := float(r["best_time"])
+	(%Title as Label).text = "%s: PHASE 1 BEATEN" % a.ended_name.to_upper() if a.only_phase else beaten
+	(%Title as Label).modulate = best_color.lightened(0.2)
+	(%Sub as Label).text = "the rest of the fight isn't built yet" if a.only_phase \
+		else "%d %s" % [tries, "try" if tries == 1 else "tries"] + ("  ·  %s" % Run.format_time(a.time) if a.ended_boss else "")
+	_line("BestTime", "best time %s" % Run.format_time(best) if a.ended_boss and best >= 0.0 and best < a.time else "")
+	_line("Hint", ("the ceiling is open   ·   " if a.way_on() else "") + "%s  leave" % _leave_key() if a.since_end() >= a.retry_delay else "")
+
+
+## Lost: its death line, the try, how far you got (what it had left, its phases, your best), what killed you, the keys.
+func _lost(a: FightArena, player: Player) -> void:
+	_only(["DeathLine", "Title", "Progress", "KilledBy", "StyleRow", "Hint"])
+	var r := a.record()
+	var m := a.main_fighter()
+	var phased := m != null and not m.def.phases.is_empty()
+	_line("DeathLine", m.def.death_title if m != null and m.def != null else "")
+	(%Title as Label).text = "PRACTICE" if a.practicing() else "TRY %d" % int(r["tries"])   # (practice tries aren't counted)
+	(%Title as Label).modulate = Color.WHITE
+	(%BarName as Label).text = a.ended_name.to_upper()
+	(%BarLeft as Control).anchor_right = clampf(1.0 - a.progress, 0.0, 1.0)
+	var best := float(r["best"])
+	_marks = m.phase_marks() if m != null else PackedFloat32Array()
+	_best = best if best > a.progress + 0.001 else -1.0
+	(%BarMarks as Control).queue_redraw()
+	(%Got as Label).text = "%d%%" % roundi(a.progress * 100.0) + ("  ·  phase %d" % a.phase_reached if phased else "")
+	var wins := int(r.get("wins", 0))
+	(%BestPct as Label).text = "best %d%%" % roundi(best * 100.0) + ("  ·  phase %d" % int(r["best_phase"]) if phased else "") \
+		+ ("  ·  beaten %d %s" % [wins, "time" if wins == 1 else "times"] if wins > 0 else "")
+	_phases = phase_rows(a, m, r) if phased else []
+	(%PhaseCounts as CanvasItem).visible = phased
+	(%PhaseCounts as Control).queue_redraw()
+	(%Times as CanvasItem).visible = true
+	_line("Times", times_line(a, r))
+	var killed := int((r.get("killed_by", {}) as Dictionary).get(a.killed_by, 0))
+	_line("KilledBy", "Killed by: %s" % a.killed_by + (" (%s time)" % ordinal(killed) if killed >= 2 else "") if a.killed_by != "" else "")
+	_line("Hint", _again_keys(player) if a.can_retry() else "")
+
+
+func _again_keys(player: Player) -> String:
+	if Pad.using_pad:
+		return "%s  try again   ·   %s  leave" % [Pad.button_for("jump"), _leave_key()]
+	var changes := player != null and player.loadout != null and player.loadout.change_on_retry
+	return "%s / click  try again   ·   %s  leave" % [Keys.name_of("jump", false, false).to_lower(), _leave_key()] \
+		+ ("   ·   %s  change loadout" % Keys.name_of("loadout_change", false, false).to_lower() if changes else "")
+
+
+func _leave_key() -> String:
+	return Pad.button_for("pad_use") if Pad.using_pad else Keys.name_of("interact", false, false).to_lower()
+
+
+## Fade all but the keys (0..1).
+func _only_hint(k: float) -> void:
 	(%Dim as CanvasItem).self_modulate.a = 1.0 - k
 	for c in (%Box as Node).get_children():
 		if c.name != &"Hint":
 			(c as CanvasItem).modulate.a = 1.0 - k
-
-
-## Won: the name beaten, tries and time, your best time if it was better, the style line, the leave key.
-func show_won(title: String, sub: String, best_time: String, style_main: String, style_best: String, style_color: Color, hint: String) -> void:
-	_only(["Title", "Sub", "BestTime", "StyleRow", "Hint"])
-	(%Title as Label).text = title
-	(%Title as Label).modulate = best_color.lightened(0.2)
-	(%Sub as Label).text = sub
-	_line("BestTime", best_time)
-	_style(style_main, style_best, style_color)
-	_line("Hint", hint)
-
-
-## Lost: its death line, the try, how far you got (left = what it had left, marks, best), what
-## killed you, the style line, the keys.
-func show_lost(death_line: String, title: String, name_: String, left: float, marks: PackedFloat32Array, best: float,
-		got: String, best_text: String, killed_by: String, style_main: String, style_best: String, style_color: Color, hint: String) -> void:
-	_only(["DeathLine", "Title", "Progress", "KilledBy", "StyleRow", "Hint"])
-	(%PhaseCounts as CanvasItem).visible = not _phases.is_empty()
-	_line("DeathLine", death_line)
-	(%Title as Label).text = title
-	(%Title as Label).modulate = Color.WHITE
-	(%BarName as Label).text = name_
-	(%BarLeft as Control).anchor_right = clampf(left, 0.0, 1.0)
-	_marks = marks
-	_best = best
-	(%BarMarks as Control).queue_redraw()
-	(%Got as Label).text = got
-	(%BestPct as Label).text = best_text
-	_line("KilledBy", killed_by)
-	_style(style_main, style_best, style_color)
-	_line("Hint", hint)
-
-
-## Before show_lost: the phases under the bar (see _phases; [] = none, a fight without phases) and the time line ("" = none).
-func set_record(phases: Array, times: String) -> void:
-	_phases = phases
-	(%PhaseCounts as Control).queue_redraw()
-	(%Times as Label).text = times
-	(%Times as Label).visible = times != ""
 
 
 func _only(names: Array) -> void:
@@ -90,13 +116,82 @@ func _line(part: String, text: String) -> void:
 	l.visible = l.visible and text != ""
 
 
-func _style(main: String, best: String, col: Color) -> void:
-	(%StyleRow as CanvasItem).visible = main != ""
-	(%StyleMain as Label).text = main
-	(%StyleMain as Label).modulate = col
-	(%StyleBest as Label).text = best
-	(%StyleBest as Label).visible = best != ""
+func _style(line: PackedStringArray, player: Player) -> void:
+	(%StyleRow as CanvasItem).visible = not line.is_empty()
+	if line.is_empty():
+		return
+	(%StyleMain as Label).text = line[0]
+	(%StyleMain as Label).modulate = player.style.fight_stats()["best_color"]
+	(%StyleBest as Label).text = line[1]
+	(%StyleBest as Label).visible = line[1] != ""
 
+
+# ---------------------------------------------------------------- its words
+
+## (and for tests) Under each phase of the death screen's bar (_phases): how often you got past it and died in it, its
+## time this try (the one you died in: how long you lasted in it) and your best. Phase 1 is the bar's right end: his health from full.
+func phase_rows(a: FightArena, m: Fighter, r: Dictionary) -> Array:
+	var marks := Array(m.phase_marks())
+	marks.sort()
+	marks.reverse()
+	var cleared: Dictionary = r.get("cleared", {})
+	var died: Dictionary = r.get("died", {})
+	var best: Dictionary = r.get("best_split", {})
+	var out := []
+	for k in range(1, marks.size() + 2):
+		var key := str(k)
+		var done := a.splits.has(key)
+		var t := Run.format_time(float(a.splits[key])) if done else Run.format_time(a.phase_time()) if k == a.phase_reached else ""
+		var b := float(best.get(key, -1.0))
+		var new_best := done and b >= 0.0 and is_equal_approx(float(a.splits[key]), b)
+		var sep := "  ·  " if t != "" else ""
+		out.append({"name": "phase %d" % k, "lo": float(marks[k - 1]) if k - 1 < marks.size() else 0.0, "hi": 1.0 if k == 1 else float(marks[k - 2]),
+			"counts": "cleared %d" % int(cleared.get(key, 0)), "died": "  ·  died %d" % int(died.get(key, 0)), "time": t,
+			"best": (sep + "new best") if new_best else (sep + "best %s" % Run.format_time(b)) if b >= 0.0 else "",
+			"new_best": new_best, "died_here": not done and k == a.phase_reached})
+	return out
+
+
+## (and for tests) The death screen's time line: this try, your best time, all your tries together. "" for a fight without a boss.
+func times_line(a: FightArena, r: Dictionary) -> String:
+	if not a.ended_boss:
+		return ""
+	var parts: PackedStringArray = ["this try %s" % Run.format_time(a.time)]
+	if float(r["best_time"]) >= 0.0:
+		parts.append("best time %s" % Run.format_time(float(r["best_time"])))
+	if float(r.get("total_time", 0.0)) > 0.0:
+		parts.append("all tries %s" % long_time(float(r["total_time"])))
+	return "  ·  ".join(parts)
+
+
+## (and for tests) The style line's two parts: ["S rank  ·  1240 style  ·  8.2 s at S", "best SS"];
+## empty when there's nothing to say (no meter, switched off, no rank reached this try).
+static func style_line(r: Dictionary, player: Player) -> PackedStringArray:
+	if player == null or player.style == null or not player.style.on:
+		return []
+	var s: Dictionary = player.style.fight_stats()
+	var l := String(s["best_letter"])
+	if l == "":
+		return []
+	var main := "%s rank  ·  %d style  ·  %.1f s at %s" % [l, roundi(float(s["score"])), float(s["top_time"]), l]
+	return [main, "best %s" % String(r.get("best_style_letter", "")) if int(r.get("best_style", -1)) > int(s["best_rank"]) else ""]
+
+
+## 1:03:20 or 12:05: a long time, to the second.
+static func long_time(t: float) -> String:
+	var s := int(t)
+	return "%d:%02d:%02d" % [s / 3600, s / 60 % 60, s % 60] if s >= 3600 else "%d:%02d" % [s / 60, s % 60]
+
+
+## 2nd, 3rd, 11th, 21st.
+static func ordinal(n: int) -> String:
+	var end := "th"
+	if n % 100 < 11 or n % 100 > 13:
+		end = ["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"][n % 10]
+	return "%d%s" % [n, end]
+
+
+# ---------------------------------------------------------------- under the bar
 
 func _draw_phases() -> void:
 	var c := %PhaseCounts as Control

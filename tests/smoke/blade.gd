@@ -1493,7 +1493,7 @@ func _line_checks(player) -> void:
 					f.knock_down(1.4)
 				for p in line.points:
 					row["wall"] = maxf(row["wall"], p.y - at.y)
-				row["ring"] = row["ring"] or get_first_node_in_group("hud").ring.marks.has(line.get_instance_id())
+				row["ring"] = row["ring"] or get_first_node_in_group("hud").threat_ring.marks.has(line.get_instance_id())
 			if line != null and line.state == 1:
 				row["burned"] = maxf(row["burned"], line._t)
 			var before: float = player.health
@@ -2322,7 +2322,8 @@ func _rally_checks(player) -> void:
 func _open_light_checks(player) -> void:
 	var look = load("res://scripts/combat/attack_colors.gd").LOOK
 	var Tier = load("res://scripts/enemies/fighter/fighter_def.gd").Tier
-	var ring = get_first_node_in_group("hud").ring
+	var ring = get_first_node_in_group("hud").threat_ring
+	var boss_col := func() -> Variant: return ring.marks["boss"].col if ring.marks.has("boss") else null
 	var was_at: Vector3 = player.global_position
 	var inv: bool = player.invulnerable
 	var on_was: bool = look.open_light
@@ -2349,7 +2350,7 @@ func _open_light_checks(player) -> void:
 		await _frames(20)
 		var skin: MeshInstance3D = f.feel._meshes[0]
 		var lit := func() -> float: return skin.material_overlay.albedo_color.a if f.feel.lit_open() and skin.material_overlay == f.feel._open_mat else 0.0
-		var row := {"before": lit.call(), "mark before": ring.marks.get("boss", {}).get("col"), "alpha": [], "wrong": 0, "down for": 0, "mark": null}
+		var row := {"before": lit.call(), "mark before": boss_col.call(), "alpha": [], "wrong": 0, "down for": 0, "mark": null}
 		f.knock_down(1.0)
 		row["at once"] = lit.call()
 		row["color"] = f.feel._open_mat.albedo_color
@@ -2365,7 +2366,7 @@ func _open_light_checks(player) -> void:
 				row["left on the body"] = is_instance_valid(skin) and is_instance_valid(f) and skin.material_overlay == f.feel._open_mat
 				break
 			if i == 10:
-				row["mark"] = ring.marks.get("boss", {}).get("col")
+				row["mark"] = boss_col.call()
 			row["down for"] += int(f.is_down())
 			if i % 10 == 5:
 				row["alpha"].append(snappedf(lit.call(), 0.01))
@@ -2375,7 +2376,7 @@ func _open_light_checks(player) -> void:
 			row["after"] = lit.call()
 			f.notice()   # (its mind is off: it stood there as if it had lost you)
 			await _frames(12)
-			row["mark after"] = ring.marks.get("boss", {}).get("col")
+			row["mark after"] = boss_col.call()
 			f.def.tier = tier
 			f.def.deep_cut = deep
 		got[how] = row

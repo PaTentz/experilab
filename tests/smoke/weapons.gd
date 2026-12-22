@@ -869,13 +869,8 @@ func _sword_checks(player) -> void:
 	var hud = get_first_node_in_group("hud")
 	if hud != null:
 		await process_frame
-	# The HUD names no weapon: whoever works what you hold draws its own crosshair and meters
-	# (WeaponHandler.draw_crosshair / draw_meter), the hook its ring; the others don't draw.
-	var drew: Array = hud.drawers.duplicate() if hud != null else []
-	_check("sword crosshair: its file says its own, the sword draws it and its guard meter, the hook its ring, the gun nothing (the HUD asks whoever is held)",
-		hud == null or (hud.crosshair_style() == 3 and drew.has(&"crosshair:sword") and drew.has(&"sword") and drew.has(&"grapple") and not drew.has(&"gun")),
-		[hud.crosshair_style() if hud else -1, drew])
 	if hud != null:
+		await _own_crosshair_check(player, sw, g, hud)
 		await _sword_crosshair_checks(player, sw, hud)
 	# Count speed once: moves that are speed get no bonus on top; skill moves keep theirs; one cap on the total.
 	var once: bool = sw.move_bonus("dash") == 1.0 and sw.move_bonus("sweep") == 1.0 and sw.move_bonus("plunge") == 1.0 \
@@ -1341,6 +1336,29 @@ func _sword_checks(player) -> void:
 	await _frames(5)
 
 
+## The HUD names no weapon: it asks whoever works what you hold to draw its own crosshair and meters (WeaponHandler.draw_crosshair,
+## draw_meter). Seen as it really draws: the sword's drawing is swapped for one that says where it was asked to draw what.
+func _own_crosshair_check(player, sw, gun, hud) -> void:
+	var asked := GDScript.new()   # (made here: the tests load before the game does)
+	asked.source_code = "extends SwordHud\nvar drawn := {}\nfunc draw_crosshair(on: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:\n\tdrawn[\"crosshair\"] = cv\n\tsuper(on, cv, c, outline)\nfunc draw_meter(cv: CanvasItem, c: Vector2, outline: Color) -> void:\n\tdrawn[\"meter\"] = cv\n\tsuper(cv, c, outline)\n"
+	asked.reload()
+	var was = sw.hud
+	sw.hud = asked.new(sw)
+	# What each answers (true: it drew its own, no plain cross), asked while the crosshair draws: only then may it be drawn on.
+	var own := {}
+	hud.crosshair.draw.connect(func() -> void:
+		own["sword"] = sw.draw_crosshair(hud, hud.crosshair, hud.crosshair.middle(), Color.BLACK)
+		own["gun"] = gun.draw_crosshair(hud, hud.crosshair, hud.crosshair.middle(), Color.BLACK)
+		sw.hud.drawn.erase("crosshair"), CONNECT_ONE_SHOT)   # (that was us: the HUD's own drawing comes after this)
+	await process_frame
+	await process_frame
+	var drawn: Dictionary = sw.hud.drawn
+	sw.hud = was
+	_check("sword crosshair: its file says its own, and the HUD has it draw that on the crosshair and its guard meter on the rings; a gun has none of its own; the hook is asked for its ring",
+		hud.crosshair.style() == 3 and drawn == {"crosshair": hud.crosshair, "meter": hud.gauges} and own == {"sword": true, "gun": false}
+		and hud.gauges.drawers() == [sw, player.grapple], [hud.crosshair.style(), drawn, own, hud.gauges.drawers()])
+
+
 ## Its crosshair: the small cross, no curves; the curves come with their switch, each setting
 ## changes only its own thing, and they open up with your speed's damage.
 func _sword_crosshair_checks(player, sw, hud) -> void:
@@ -1429,7 +1447,7 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	sw.hud.curves_seen(hud)
 	at.call(player.momentum.x3_speed)
 	var ring_was: Variant = hud._changed.get("ring_dash")
-	hud._changed["ring_dash"] = hud._now()
+	hud.note("ring_dash")
 	var own := []   # [the curves, the ring's dashes]
 	for wait: float in [0.0, 0.2, 0.2, sword.curves_fade_after - 0.4, 1.0, 1.1]:   # (0, 0.2 and 0.4 s in; the time up; 1 s later; gone)
 		hud._clock += wait
@@ -2086,7 +2104,7 @@ func _sniper_checks(gun, hud_x) -> void:
 	Input.action_press("aim")
 	await _frames(int(gun.stats.ads_time * 60.0) + 6)
 	var still: float = gun.current_spread()
-	var scope_ok: bool = gun.aim_amount >= 0.95 and not gun.view.visible and hip_ok and still < 0.002 and hud_x.crosshair_style() == 2
+	var scope_ok: bool = gun.aim_amount >= 0.95 and not gun.view.visible and hip_ok and still < 0.002 and hud_x.crosshair.style() == 2
 	# Scoped, on the run and in the air: still dead on (the hip spread there is wide).
 	Input.action_press("move_left")
 	await _frames(30)
@@ -2231,7 +2249,7 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 	await _until_bolt_home(gun)
 	await _frames(int(gun.stats.ads_time * 60.0) + 30)   # (back in the scope, the kick settled)
 	var half_fov: float = deg_to_rad(player.camera.fov) * 0.5
-	var tick_px: float = hud_x.holdover_px(200.0)
+	var tick_px: float = hud_x.scope.holdover_px(200.0)
 	player.head.rotation.x = atan(tick_px / (hud_x.size.y * 0.5) * tan(half_fov))   # the 200 m tick put where the dot was
 	await _frames(3)
 	results.clear()

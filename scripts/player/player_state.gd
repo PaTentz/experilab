@@ -11,6 +11,8 @@ extends PlayerPart
 ##            happen: player.did.emit(&"name"), or mark(&"name"). To offer a new one in the files too: StateCheck.MOMENTS.
 ## A StateCheck file asks it "does this apply now?" (weapon effects).
 
+const STATE_BOX := preload("res://scenes/ui/state_box.tscn")   ## the box the Lab's Show State puts up
+
 ## The flags. Files (StateCheck) store them as bits: never renumber;
 ## a new one goes at the END (and in StateCheck's TITLES and FLAG_LIST). 30 fit.
 const GROUND := 1 << 0
@@ -340,28 +342,12 @@ func _on_guarded(perfect: bool) -> void:
 
 func _sync_box() -> void:
 	if show_state and _box == null:
-		var layer := CanvasLayer.new()
-		layer.layer = 50
-		layer.name = "StateBox"
-		add_child(layer)
-		var panel := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.05, 0.06, 0.08, 0.72)
-		sb.set_corner_radius_all(6)
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		sb.content_margin_top = 8
-		sb.content_margin_bottom = 8
-		panel.add_theme_stylebox_override("panel", sb)
-		panel.position = Vector2(16, 180)
-		layer.add_child(panel)
-		_box = Label.new()
-		_box.add_theme_font_size_override("font_size", 14)
-		_box.add_theme_color_override("font_color", Color(0.88, 0.92, 0.95))
-		panel.add_child(_box)
+		var scene := STATE_BOX.instantiate()
+		add_child(scene)
+		_box = scene.get_node("%Text")
 		_box.text = _readout()
 	elif not show_state and _box != null:
-		_box.get_parent().get_parent().queue_free()
+		_box.owner.queue_free()
 		_box = null
 
 

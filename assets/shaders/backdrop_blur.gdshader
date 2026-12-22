@@ -1,4 +1,4 @@
-// The frosted-glass backdrop behind menus (UiStyle.backdrop): the game behind, blurred and tinted.
+// The frosted-glass backdrop behind menus: the game behind, blurred and tinted.
 shader_type canvas_item;
 uniform sampler2D screen: hint_screen_texture, filter_linear_mipmap;
 uniform vec4 tint: source_color = vec4(0.08, 0.04, 0.14, 0.62);

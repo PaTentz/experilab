@@ -40,7 +40,7 @@ func active() -> bool:
 	return enabled and _now() - _start < hold_time
 
 
-## 0..1: how much the HUD and the end screen show now (0 while the moment holds, fading back in after).
+## 0..1: how much the HUD and the end screen show now; they ask it themselves (0 while the moment holds, fading back in after).
 func shown() -> float:
 	if not enabled:
 		return 1.0
@@ -51,9 +51,6 @@ func shown() -> float:
 
 
 func _process(_delta: float) -> void:
-	var hud := get_tree().get_first_node_in_group("hud") as Hud
-	if hud != null:
-		hud.modulate.a = shown() * hud.hud_opacity
 	if not active() or not turn_view:
 		return
 	var p := Players.local()

@@ -946,27 +946,36 @@ func _kit_arena_checks(player) -> void:
 # it breaks (and a hit flash goes back to the cracks); the ring's attack marks: one from behind, none in view, red for the
 # One Mark Per Side: the same mark, only its colour changes; the most urgent colour; a second one only for another side.
 func _one_mark_checks(player) -> void:
-	var Ring = load("res://scripts/ui/threat_ring.gd")
+	var Ring = load("res://scripts/ui/hud/threat_ring.gd")
 	var C = load("res://scripts/combat/attack_colors.gd").LOOK
 	var r = Ring.new()
 	r.player = player
 	var back := Vector3.BACK
 	var side := Vector3.RIGHT
-	var item := func(kind: String, dir: Vector3, danger: bool, attack: bool, shown := 1.0) -> Dictionary:
-		return {"kind": kind, "dir": dir.normalized(), "wide": 60.0 if kind == "boss" else 34.0, "thick": 6.0, "out": 0.0, "col": C.boss if not attack else C.only_dodge if danger else C.parry, "danger": danger, "attack": attack, "shown": shown, "want": true}
+	var item := func(kind: String, dir: Vector3, danger: bool, attack: bool) -> Object:
+		var m = Ring.Mark.new()
+		m.kind = {"boss": Ring.Kind.BOSS, "attack": Ring.Kind.ATTACK, "shot": Ring.Kind.SHOT}[kind]
+		m.dir = dir.normalized()
+		m.wide = 60.0 if kind == "boss" else 34.0
+		m.thick = 6.0
+		m.col = C.boss if not attack else C.only_dodge if danger else C.parry
+		m.danger = danger
+		m.attack = attack
+		m.shown = 1.0
+		return m
 	var look := func(items: Array) -> Array:
 		r.marks.clear()
 		for i in items.size():
 			r.marks[i] = items[i]
-		return r.one_marks().map(func(s: Dictionary) -> Array: return [s["col"], s["dir"]])
+		return r.one_marks().map(func(s) -> Array: return [s.col, s.dir])
 	var alone: Array = look.call([item.call("boss", back, false, false)])
 	var with_cut: Array = look.call([item.call("shot", back + side * 0.3, false, true), item.call("boss", back, false, false)])
 	var red_wins: Array = look.call([item.call("boss", back, false, true), item.call("shot", back, true, true)])
 	var two: Array = look.call([item.call("boss", back, false, false), item.call("attack", side, true, true)])
 	r.hit_time = 0.6
-	r.cracks.append({"dir": back, "t": 0.6, "amount": 10.0, "zig": PackedFloat32Array()})
+	r.cracks.append(Ring.Crack.new(back, 0.6, 10.0))
 	var hit: Array = look.call([item.call("boss", back, false, false)])
-	r.cracks[0].erase("joined")
+	r.cracks[0].flash.joined = false
 	var hit_under_red: Array = look.call([item.call("boss", back, true, true)])
 	# Boss Mark Opacity for the boss alone, Attack Mark Opacity once an attack from that side is there.
 	r.boss_opacity = 0.3
@@ -974,7 +983,7 @@ func _one_mark_checks(player) -> void:
 	r.cracks.clear()
 	var ops := func(items: Array) -> Array:
 		look.call(items)
-		return r.one_marks().map(func(s: Dictionary) -> float: return snappedf(s["op"], 0.01))
+		return r.one_marks().map(func(s) -> float: return snappedf(s.opacity, 0.01))
 	var op_alone: Array = ops.call([item.call("boss", back, false, false)])
 	var op_red: Array = ops.call([item.call("boss", back, false, false), item.call("attack", back, true, true)])
 	var op_two: Array = ops.call([item.call("boss", back, false, false), item.call("attack", side, false, true)])
@@ -997,7 +1006,7 @@ func _one_mark_checks(player) -> void:
 func _boss_mark_checks(player) -> void:
 	root.get_node("Lab").console.fights._clear_arenas()
 	await _frames(2)
-	var ring = get_first_node_in_group("hud").ring
+	var ring = get_first_node_in_group("hud").threat_ring
 	var back: Vector3 = player.global_basis.z
 	var right: Vector3 = player.global_basis.x
 	var was_look: float = player.head.rotation.x
@@ -1014,8 +1023,8 @@ func _boss_mark_checks(player) -> void:
 			f.velocity = Vector3.ZERO
 			await physics_frame
 			await process_frame
-		var m: Dictionary = ring.marks.get("boss", {})
-		got[row[0]] = [] if m.is_empty() else [roundi(absf(rad_to_deg(ring.angle_of(m["dir"])))) * (1 if ring.angle_of(m["dir"]) >= 0.0 or absf(ring.angle_of(m["dir"])) > 3.0 else -1), roundi(m["wide"]), m["col"] == load("res://scripts/combat/attack_colors.gd").LOOK.boss, m["shown"] > 0.99]
+		var m = ring.marks.get("boss")
+		got[row[0]] = [] if m == null else [roundi(absf(rad_to_deg(ring.angle_of(m.dir)))) * (1 if ring.angle_of(m.dir) >= 0.0 or absf(ring.angle_of(m.dir)) > 3.0 else -1), roundi(m.wide), m.col == load("res://scripts/combat/attack_colors.gd").LOOK.boss, m.shown > 0.99]
 	player.head.rotation.x = was_look
 	f.queue_free()
 	await _frames(20)
@@ -1033,10 +1042,7 @@ func _boss_mark_checks(player) -> void:
 func _kit_ui_checks(player) -> void:
 	var cmds = root.get_node("Lab").console.fights
 	var CB = _combat()
-	var ui = null
-	for n in get_nodes_in_group("fight_ui"):
-		if n.get_script() == load("res://scripts/ui/fight_ui.gd"):
-			ui = n
+	var ui = get_first_node_in_group("fight_ui")
 	var settings = root.get_node("Settings")
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
@@ -1051,17 +1057,18 @@ func _kit_ui_checks(player) -> void:
 	f.target = player
 	# The boss bar and its chip.
 	f.situation = &"idle"   # (it may have seen you already from its spawn)
-	var before = ui.focus()
+	var focus := func(): return load("res://scripts/enemies/fighter/fighters.gd").boss_in_focus(player, a)
+	var before = focus.call()
 	f.notice()
 	await _frames(3)
-	var after = ui.focus()
+	var after = focus.call()
 	CB.strike(f, &"hit", 30.0, f.global_position + Vector3.UP * 0.9)
 	await _frames(3)
-	var b: Dictionary = ui._bars[f.get_instance_id()]
-	var light_left: bool = float(b["chip"]) > float(b["frac"]) + 0.05
+	var b = ui.bar_of(f)
+	var light_left: bool = b.chip > b.left + 0.05
 	# The bar is its scene (boss_bar.tscn), filled in: its name, the red part as far as its health.
 	var bar_scene: bool = ui.bar.visible and ui.bar.get_node("%Title").text == f.title.to_upper() \
-		and is_equal_approx(ui.bar.get_node("%Fill").anchor_right, float(b["frac"])) and ui.bar.size.x > 100.0
+		and is_equal_approx(ui.bar.get_node("%Fill").anchor_right, b.left) and ui.bar.size.x > 100.0
 	# At the bottom as it comes; Boss Bar At Top puts it at the top, whole on the screen with its name, and each place has its own distance.
 	var lab = root.get_node("Lab")
 	var at := {}
@@ -1078,10 +1085,10 @@ func _kit_ui_checks(player) -> void:
 		and at.values().all(func(v: Array) -> bool: return v[1] >= 0.0 and v[2] and v[3])
 		and needs == {"bar_bottom": {bar_at_top = [false]}, "bar_top": {bar_at_top = [true]}}, at)
 	await create_timer(ui.chip_delay + 1.0).timeout
-	b = ui._bars[f.get_instance_id()]
-	var drained: bool = is_equal_approx(float(b["chip"]), float(b["frac"]))
+	b = ui.bar_of(f)
+	var drained: bool = is_equal_approx(b.chip, b.left)
 	_check("kit ui: the boss bar is the arena's boss once it fights; the part you took stays light, then drains",
-		before == null and after == f and light_left and drained and bar_scene, [before, after, light_left, drained, bar_scene, b])
+		before == null and after == f and light_left and drained and bar_scene, [before, after, light_left, drained, bar_scene, b.chip, b.left])
 	f.cancel_move()
 	await _kit_until_idle(f)
 	# The finisher glow.
@@ -1145,10 +1152,10 @@ func _kit_ui_checks(player) -> void:
 	await _frames(2)
 	f.force_move(&"swipe")
 	await _frames(3)
-	var ring = get_first_node_in_group("hud").ring
-	var told := func() -> Array: return ring.marks.values().filter(func(m: Dictionary) -> bool: return m["want"] and m["attack"])
+	var ring = get_first_node_in_group("hud").threat_ring
+	var told := func() -> Array: return ring.marks.values().filter(func(m) -> bool: return m.want and m.attack)
 	var behind_w: Array = told.call()
-	var from_behind: bool = behind_w.size() == 1 and absf(ring.angle_of(behind_w[0]["dir"])) > 2.7 and not behind_w[0]["danger"] and behind_w[0]["col"].s < 0.1
+	var from_behind: bool = behind_w.size() == 1 and absf(ring.angle_of(behind_w[0].dir)) > 2.7 and not behind_w[0].danger and behind_w[0].col.s < 0.1
 	settings.set_value("attack_warnings", false)
 	await _frames(2)
 	var off_none: bool = told.call().is_empty()
@@ -1167,7 +1174,7 @@ func _kit_ui_checks(player) -> void:
 	f.force_move(&"slam")
 	await _frames(3)
 	var slam_w: Array = told.call()
-	var red_w: bool = slam_w.size() == 1 and slam_w[0]["danger"] and slam_w[0]["col"].g < 0.1
+	var red_w: bool = slam_w.size() == 1 and slam_w[0].danger and slam_w[0].col.g < 0.1
 	f.cancel_move()
 	await _kit_until_idle(f)
 	_check("threat ring: attacks: a white mark from behind, none with the setting off, none once in view, red for a hit you can't parry",
@@ -1197,12 +1204,12 @@ func _kit_ui_checks(player) -> void:
 	var kept: Array = [n_of.call(r1, "cleared", "1") - n_of.call(r0, "cleared", "1"), n_of.call(r1, "died", "2") - n_of.call(r0, "died", "2"),
 		n_of.call(r1, "died", "1") - n_of.call(r0, "died", "1"), n_of.call(r1, "killed_by", "lunge") - n_of.call(r0, "killed_by", "lunge"),
 		snappedf(float(r1.get("total_time", 0.0)) - float(r0.get("total_time", 0.0)), 0.1), a.splits.get("1", -1.0), a.phase_reached]
-	var rows: Array = ui.phase_rows(a, f, r1)
+	var rows: Array = ui.end_screen.phase_rows(a, f, r1)
 	var row_ok: bool = rows.size() == 2 and rows[0]["hi"] == 1.0 and rows[0]["time"] == "0:10.00" and rows[0]["counts"] == "cleared %d" % n_of.call(r1, "cleared", "1") \
 		and rows[1]["lo"] == 0.0 and rows[1]["hi"] == rows[0]["lo"] and rows[1]["time"] == "" and rows[1]["died"] == "  ·  died %d" % n_of.call(r1, "died", "2")
-	var tl: String = ui.times_line(a, r1)
-	var words_ok: bool = tl.begins_with("this try 0:14.00") and tl.contains("all tries ") and ui.ordinal(2) == "2nd" and ui.ordinal(3) == "3rd" and ui.ordinal(11) == "11th" \
-		and ui.ordinal(21) == "21st" and ui.ordinal(112) == "112th" and ui.long_time(3800.0) == "1:03:20" and ui.long_time(725.0) == "12:05"
+	var tl: String = ui.end_screen.times_line(a, r1)
+	var words_ok: bool = tl.begins_with("this try 0:14.00") and tl.contains("all tries ") and ui.end_screen.ordinal(2) == "2nd" and ui.end_screen.ordinal(3) == "3rd" and ui.end_screen.ordinal(11) == "11th" \
+		and ui.end_screen.ordinal(21) == "21st" and ui.end_screen.ordinal(112) == "112th" and ui.end_screen.long_time(3800.0) == "1:03:20" and ui.end_screen.long_time(725.0) == "12:05"
 	_check("kit ui: the record keeps each phase you got past (and its time), the phase you died in, what killed you, the time; the death screen shows them under each phase of its bar and in a time line",
 		kept == [1, 0, 1, 1, 14.0, 10.0, 1] and row_ok and words_ok, [kept, rows, tl])
 	var lunges: int = n_of.call(r1, "killed_by", "lunge")
@@ -1211,7 +1218,7 @@ func _kit_ui_checks(player) -> void:
 	await _frames(1)
 	var es = ui.end_screen
 	var end_scene: bool = es.visible and es.get_node("%Title").text == "TRY %d" % (tries0 + 1) \
-		and es.get_node("%KilledBy").text == "Killed by: lunge" + ((" (%s time)" % ui.ordinal(lunges)) if lunges >= 2 else "") and es.get_node("%PhaseCounts").visible \
+		and es.get_node("%KilledBy").text == "Killed by: lunge" + ((" (%s time)" % ui.end_screen.ordinal(lunges)) if lunges >= 2 else "") and es.get_node("%PhaseCounts").visible \
 		and es.get_node("%Hint").text.contains("try again") and es.get_node("%Progress").visible and not ui.bar.visible
 	var fresh = a.retry()
 	await _frames(10)

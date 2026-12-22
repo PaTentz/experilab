@@ -704,12 +704,12 @@ func count() -> int:
 
 # ---------------------------------------------------------------- on the HUD (GunHud)
 
-func readout(_d: WeaponDef, hud: Node) -> Dictionary:
+func readout(_d: WeaponDef, hud: Hud) -> Dictionary:
 	return GunHud.readout(self, hud)
 
 
-func draw_with_crosshair(hud: Hud, c: Vector2, outline: Color, cone: float) -> void:
-	GunHud.draw_curves(self, hud, c, outline, cone)
+func draw_with_crosshair(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, cone: float) -> void:
+	GunHud.draw_curves(self, hud, cv, c, outline, cone)
 
 
 func draw_over_crosshair(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, style: int, cone: float) -> void:
