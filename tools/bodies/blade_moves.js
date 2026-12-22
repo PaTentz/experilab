@@ -476,26 +476,26 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	r.write('resources/enemies/blade/phase_2.tres', 'res://scripts/enemies/moves/phase_def.gd', ['at_health = 0.6666667', `last_act = ${r.e('Resource', 'res://resources/enemies/blade/ending.tres')}`, `rally = ${r.e('Resource', 'res://resources/enemies/blade/rally.tres')}`]);
 }
 {
-	const bits = (file, p) => new Res('SparkLook').write(file, 'res://scripts/fx/spark_look.gd', p);
-	bits('resources/fx/blade_floor_rubble.tres', ['count = 46', 'size = 4.5', 'size_variation = 0.9', 'spin = 9.0', 'pattern = 3', 'spread = 35.0', 'speed = 5.0', 'speed_variation = 0.8', 'upward = 6.0', 'start_distance = 1.2', 'time = 1.8', 'max_distance = 14.0', 'shrink_from = 0.7', 'gravity = 24.0']);
-	bits('resources/fx/blade_floor_sparks.tres', ['count = 22', 'size = 0.45', 'size_variation = 0.7', 'streak = 0.04', 'start_distance = 0.9', 'brightness = 1.6', 'own_colors = true', 'color_1 = Color(1, 0.82, 0.55, 1)', 'color_2 = Color(0.75, 0.6, 0.45, 1)', 'cools = 0.6', 'pattern = 3', 'spread = 40.0', 'speed = 15.0', 'speed_variation = 0.7', 'upward = 6.0', 'time = 0.6', 'max_distance = 10.0', 'gravity = 22.0']);
-	bits('resources/fx/blade_floor_stones.tres', ['count = 18', 'size = 6.0', 'size_variation = 0.9', 'spin = 10.0', 'pattern = 3', 'spread = 16.0', 'speed = 11.0', 'speed_variation = 0.8', 'upward = 6.0', 'start_distance = 0.6', 'time = 1.4', 'max_distance = 14.0', 'shrink_from = 0.7', 'gravity = 24.0']);
+	const bits = (file, p) => new Res('SparkLook').write(file, 'res://scripts/fx/looks/spark_look.gd', p);
+	bits('resources/fx/blade/blade_floor_rubble.tres', ['count = 46', 'size = 4.5', 'size_variation = 0.9', 'spin = 9.0', 'pattern = 3', 'spread = 35.0', 'speed = 5.0', 'speed_variation = 0.8', 'upward = 6.0', 'start_distance = 1.2', 'time = 1.8', 'max_distance = 14.0', 'shrink_from = 0.7', 'gravity = 24.0']);
+	bits('resources/fx/blade/blade_floor_sparks.tres', ['count = 22', 'size = 0.45', 'size_variation = 0.7', 'streak = 0.04', 'start_distance = 0.9', 'brightness = 1.6', 'own_colors = true', 'color_1 = Color(1, 0.82, 0.55, 1)', 'color_2 = Color(0.75, 0.6, 0.45, 1)', 'cools = 0.6', 'pattern = 3', 'spread = 40.0', 'speed = 15.0', 'speed_variation = 0.7', 'upward = 6.0', 'time = 0.6', 'max_distance = 10.0', 'gravity = 22.0']);
+	bits('resources/fx/blade/blade_floor_stones.tres', ['count = 18', 'size = 6.0', 'size_variation = 0.9', 'spin = 10.0', 'pattern = 3', 'spread = 16.0', 'speed = 11.0', 'speed_variation = 0.8', 'upward = 6.0', 'start_distance = 0.6', 'time = 1.4', 'max_distance = 14.0', 'shrink_from = 0.7', 'gravity = 24.0']);
 	const r = new Res('LastActDef'), g = s => r.e('Resource', s);
 	const limp = r.sound([{ w: 'sine', a: 1180, b: 1170, d: 1.1, v: 0.2, attack: 0.01 }, { w: 'sine', a: 3210, b: 3190, d: 0.8, v: 0.09, attack: 0.01 }, { w: 'noise', d: 0.2, v: 0.6, smooth: 0.3 }], 1.3);
 	const cut = r.sound([{ w: 'noise', d: 2.5, v: 0.8, attack: 0.5, smooth: 0.35 }, { w: 'saw', a: 70, b: 260, d: 2.5, v: 0.22, attack: 0.6, vibrato_hz: 17, vibrato_depth: 0.05 }, { w: 'sine', a: 900, b: 2300, d: 2.5, v: 0.08, attack: 1.0 }], 1.3);
 	const drop = r.sound([{ w: 'sine', a: 70, b: 32, d: 0.7, v: 0.95 }, { w: 'noise', d: 0.6, v: 0.8, smooth: 0.75 }], 1.5);
 	const breaks = r.sound([{ w: 'sine', a: 85, b: 24, d: 1.3, v: 1.0 }, { w: 'noise', d: 1.6, v: 0.95, attack: 0.01, smooth: 0.7 }, { w: 'noise', d: 0.3, v: 0.7, smooth: 0.15 }], 1.7);
-	r.write('resources/enemies/blade/ending.tres', 'res://scripts/enemies/bosses/last_act_def.gd', [`rubble = ${g('res://resources/fx/blade_floor_rubble.tres')}`, `sparks = ${g('res://resources/fx/blade_floor_sparks.tres')}`, `stones = ${g('res://resources/fx/blade_floor_stones.tres')}`,
+	r.write('resources/enemies/blade/ending.tres', 'res://scripts/enemies/bosses/last_act_def.gd', [`rubble = ${g('res://resources/fx/blade/blade_floor_rubble.tres')}`, `sparks = ${g('res://resources/fx/blade/blade_floor_sparks.tres')}`, `stones = ${g('res://resources/fx/blade/blade_floor_stones.tres')}`,
 		`limp_sound = ${limp}`, `cut_sound = ${cut}`, `drop_sound = ${drop}`, `break_sound = ${breaks}`]);
 }
 // ---------- its way in: it cuts a hole in the wall
 {
-	new Res('SparkLook').write('resources/fx/blade_wall_burst.tres', 'res://scripts/fx/spark_look.gd', ['count = 26', 'size = 9.0', 'size_variation = 0.95', 'spin = 9.0', 'pattern = 3', 'spread = 34.0', 'speed = 17.0', 'speed_variation = 0.85', 'upward = 4.0', 'start_distance = 0.7', 'time = 1.7', 'max_distance = 26.0', 'shrink_from = 0.75', 'gravity = 24.0']);
+	new Res('SparkLook').write('resources/fx/blade/blade_wall_burst.tres', 'res://scripts/fx/looks/spark_look.gd', ['count = 26', 'size = 9.0', 'size_variation = 0.95', 'spin = 9.0', 'pattern = 3', 'spread = 34.0', 'speed = 17.0', 'speed_variation = 0.85', 'upward = 4.0', 'start_distance = 0.7', 'time = 1.7', 'max_distance = 26.0', 'shrink_from = 0.75', 'gravity = 24.0']);
 	const r = new Res('WayInDef'), g = s => r.e('Resource', s);
 	const cut = r.sound([{ w: 'noise', d: 0.42, v: 0.8, attack: 0.03, smooth: 0.25 }, { w: 'saw', a: 210, b: 90, d: 0.4, v: 0.22, attack: 0.02, vibrato_hz: 21, vibrato_depth: 0.06 }, { w: 'sine', a: 2300, b: 1500, d: 0.6, v: 0.1, attack: 0.02 }], 1.3);
 	const burst = r.sound([{ w: 'sine', a: 95, b: 26, d: 1.0, v: 1.0 }, { w: 'noise', d: 1.2, v: 0.9, attack: 0.005, smooth: 0.65 }, { w: 'noise', d: 0.22, v: 0.8, smooth: 0.15 }], 1.6);
 	const land = r.sound([{ w: 'sine', a: 80, b: 34, d: 0.5, v: 0.9 }, { w: 'noise', d: 0.35, v: 0.6, smooth: 0.6 }, { w: 'sine', a: 1180, b: 1170, d: 0.9, v: 0.14, attack: 0.01 }], 1.3);
-	r.write('resources/enemies/blade/way_in.tres', 'res://scripts/enemies/bosses/way_in_def.gd', [`sparks = ${g('res://resources/fx/blade_floor_sparks.tres')}`, `stones = ${g('res://resources/fx/blade_wall_burst.tres')}`, `cut_sound = ${cut}`, `burst_sound = ${burst}`, `land_sound = ${land}`]);
+	r.write('resources/enemies/blade/way_in.tres', 'res://scripts/enemies/bosses/way_in_def.gd', [`sparks = ${g('res://resources/fx/blade/blade_floor_sparks.tres')}`, `stones = ${g('res://resources/fx/blade/blade_wall_burst.tres')}`, `cut_sound = ${cut}`, `burst_sound = ${burst}`, `land_sound = ${land}`]);
 }
 // ---------- what it is
 {

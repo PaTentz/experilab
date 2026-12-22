@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://f4tksaoh4850" path="res://scripts/levels/hazards/hazard.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/hazards/looks/barrel.tres" id="hl_look"]
-[ext_resource type="Resource" path="res://resources/fx/barrel_explosion.tres" id="own_boom"]
+[ext_resource type="Resource" path="res://resources/fx/explosions/barrel_explosion.tres" id="own_boom"]
 
 [node name="Barrel" type="Node3D" unique_id=1835347682]
 script = ExtResource("1")

@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="2_1u531"]
 [ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/audio/sound_layer.gd" id="3_yex42"]
 [ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/audio/sound_def.gd" id="s"]
-[ext_resource type="Resource" path="res://resources/fx/gunner_star_explosion.tres" id="own_boom"]
+[ext_resource type="Resource" path="res://resources/fx/explosions/gunner_star_explosion.tres" id="own_boom"]
 
 [sub_resource type="Resource" id="fire"]
 script = ExtResource("s")

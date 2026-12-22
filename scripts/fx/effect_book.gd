@@ -48,11 +48,11 @@ const HITS := [
 
 ## What explodes besides your weapons (those bring theirs: Gun.lab_sections): its section in the Lab, its look, its tab.
 const EXPLODERS := [
-	["Barrel explosion", preload("res://resources/fx/barrel_explosion.tres"), "World"],
-	["Mine explosion", preload("res://resources/fx/mine_explosion.tres"), "World"],
-	["Gunner rock explosion", preload("res://resources/fx/gunner_rock_explosion.tres"), "Enemies"],
-	["Gunner falling star explosion", preload("res://resources/fx/gunner_star_explosion.tres"), "Enemies"],
-	["Gunner oil glob explosion", preload("res://resources/fx/gunner_oil_explosion.tres"), "Enemies"]]
+	["Barrel explosion", preload("res://resources/fx/explosions/barrel_explosion.tres"), "World"],
+	["Mine explosion", preload("res://resources/fx/explosions/mine_explosion.tres"), "World"],
+	["Gunner rock explosion", preload("res://resources/fx/explosions/gunner_rock_explosion.tres"), "Enemies"],
+	["Gunner falling star explosion", preload("res://resources/fx/explosions/gunner_star_explosion.tres"), "Enemies"],
+	["Gunner oil glob explosion", preload("res://resources/fx/explosions/gunner_oil_explosion.tres"), "Enemies"]]
 
 const NOT_FOR_LUMPS := ["streak", "splinters", "cools"]   ## what only sparks do, not lumps of stone
 

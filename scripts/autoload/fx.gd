@@ -157,33 +157,33 @@ var punch_hits: HitSparkLook = preload("res://resources/fx/hits/punch.tres")
 var parried_shot_hits: HitSparkLook = preload("res://resources/fx/hits/parried_shot.tres")
 var slam_hits: HitSparkLook = preload("res://resources/fx/hits/slam.tres")
 var kill_look: KillLook = preload("res://resources/fx/kills/other.tres")   ## only for an enemy that was given none of its own (not in the Lab)
-var explosions: ExplosionLook = preload("res://resources/fx/other_explosions.tres")   ## only for an explosion that was given no look of its own (not in the Lab)
+var explosions: ExplosionLook = preload("res://resources/fx/explosions/other_explosions.tres")   ## only for an explosion that was given no look of its own (not in the Lab)
 var small_burst: BurstLook = preload("res://resources/fx/bursts/other.tres")   ## only for a burst that was given no look of its own (not in the Lab)
 var heal_flask_burst: BurstLook = preload("res://resources/fx/bursts/heal_flask.tres")
 var breaking_cover_burst: BurstLook = preload("res://resources/fx/bursts/breaking_cover.tres")
 var lava_burn_burst: BurstLook = preload("res://resources/fx/bursts/lava_burn.tres")   ## (LiquidKind.burn)
 var boss_confetti: SparkLook = preload("res://resources/fx/bursts/boss_confetti.tres")
 var leprechaun_gold: SparkLook = preload("res://resources/fx/bursts/leprechaun_gold.tres")
-var parry_glass: AirGlassLook = preload("res://resources/fx/parry_glass.tres")   ## a parry cracks the air
-var parry_sparks: SparkLook = preload("res://resources/fx/parry_sparks.tres")
+var parry_glass: AirGlassLook = preload("res://resources/fx/parry/parry_glass.tres")   ## a parry cracks the air
+var parry_sparks: SparkLook = preload("res://resources/fx/parry/parry_sparks.tres")
 ## The rings along the ground, each its own (a reaction's: ReactionDef.ring).
-var ground_ring: RingLook = preload("res://resources/fx/ground_ring.tres")   ## only for a ring that was given no look of its own (not in the Lab)
-var slam_ring: RingLook = preload("res://resources/fx/slam_ring.tres")
-var double_jump_ring: RingLook = preload("res://resources/fx/double_jump_ring.tres")
-var parry_ring: RingLook = preload("res://resources/fx/parry_ring.tres")
-var sword_plunge_ring: RingLook = preload("res://resources/fx/sword_plunge_ring.tres")
-var jump_pad_ring: RingLook = preload("res://resources/fx/jump_pad_ring.tres")
-var checkpoint_ring: RingLook = preload("res://resources/fx/checkpoint_ring.tres")
-var falling_rock_ring: RingLook = preload("res://resources/fx/falling_rock_ring.tres")
-var mark_ring: RingLook = preload("res://resources/fx/mark_ring.tres")
-var winch_crash_ring: RingLook = preload("res://resources/fx/winch_crash_ring.tres")   ## (Tether.crash_ring)
+var ground_ring: RingLook = preload("res://resources/fx/rings/ground_ring.tres")   ## only for a ring that was given no look of its own (not in the Lab)
+var slam_ring: RingLook = preload("res://resources/fx/slam/slam_ring.tres")
+var double_jump_ring: RingLook = preload("res://resources/fx/rings/double_jump_ring.tres")
+var parry_ring: RingLook = preload("res://resources/fx/parry/parry_ring.tres")
+var sword_plunge_ring: RingLook = preload("res://resources/fx/rings/sword_plunge_ring.tres")
+var jump_pad_ring: RingLook = preload("res://resources/fx/level/jump_pad_ring.tres")
+var checkpoint_ring: RingLook = preload("res://resources/fx/level/checkpoint_ring.tres")
+var falling_rock_ring: RingLook = preload("res://resources/fx/level/falling_rock_ring.tres")
+var mark_ring: RingLook = preload("res://resources/fx/rings/mark_ring.tres")
+var winch_crash_ring: RingLook = preload("res://resources/fx/rings/winch_crash_ring.tres")   ## (Tether.crash_ring)
 ## The floor breaking under a slam, and the pieces of it that jump up.
-var slam_floor: FloorBreakLook = preload("res://resources/fx/slam_floor.tres")
-var slam_pieces: SparkLook = preload("res://resources/fx/slam_pieces.tres")
+var slam_floor: FloorBreakLook = preload("res://resources/fx/slam/slam_floor.tres")
+var slam_pieces: SparkLook = preload("res://resources/fx/slam/slam_pieces.tres")
 ## The hook's claw biting: sparks and bits of a wall, or blood.
-var hook_sparks: SparkLook = preload("res://resources/fx/hook_sparks.tres")
-var hook_pieces: SparkLook = preload("res://resources/fx/hook_pieces.tres")
-var hook_blood: SparkLook = preload("res://resources/fx/hook_blood.tres")
+var hook_sparks: SparkLook = preload("res://resources/fx/hook/hook_sparks.tres")
+var hook_pieces: SparkLook = preload("res://resources/fx/hook/hook_pieces.tres")
+var hook_blood: SparkLook = preload("res://resources/fx/hook/hook_blood.tres")
 
 
 func _init() -> void:
@@ -225,7 +225,7 @@ func world() -> Node3D:
 # middle of a fight it stuttered for a tenth of a second.
 func _warm_up() -> void:
 	explosion(FAR_BELOW, 1.0, Color.WHITE)
-	explosion(FAR_BELOW, 1.0, Color.WHITE, preload("res://resources/fx/grenade_explosion.tres"))   # (a sooty one, with splinters)
+	explosion(FAR_BELOW, 1.0, Color.WHITE, preload("res://resources/fx/explosions/grenade_explosion.tres"))   # (a sooty one, with splinters)
 	var glass := AirGlass.make(parry_glass, Color.WHITE, 1.0)
 	stage.add_child(glass)
 	glass.global_position = FAR_BELOW
