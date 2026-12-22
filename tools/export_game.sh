@@ -32,7 +32,8 @@ else
 		--path "$(cygpath -m "$COPY")" --export-release EXPERILAB "$(cygpath -m "$NEW_GAME/EXPERILAB.exe")"
 fi
 CODE=$?
-grep "ERROR" "$WORK/export.log" | sort | uniq -c | head -20
+# (Left out: what Godot says each time while it makes the shaders ready, looking at scenes that aren't in a game, and as it closes.)
+grep "ERROR" "$WORK/export.log" | grep -vE '"!is_inside_tree\(\)" is true. Returning: Transform3D|Index p_pass = [0-9] is out of bounds|leaked at exit|still in use at exit' | sort | uniq -c | head -20
 [ $CODE = 0 ] && [ -f "$NEW_GAME/EXPERILAB.pck" ] || { tail -20 "$WORK/export.log"; echo "It didn't work (Godot said $CODE). What was in $TO is still there."; exit 1; }
 
 if [ "$CHECK" != "--check" ]; then
