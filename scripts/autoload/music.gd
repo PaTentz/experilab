@@ -197,4 +197,3 @@ static func _looped(s: AudioStream) -> AudioStream:
 		w.loop_begin = 0
 		w.loop_end = int(w.get_length() * w.mix_rate)
 	return s
-

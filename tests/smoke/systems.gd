@@ -312,7 +312,11 @@ func _music_checks() -> void:
 		and absf(mu.track.loop_end - mu.track.get_length() * mu.track.mix_rate) < 2.0
 		and root.get_node("Lab")._sections.has("Music"), [mu._bound, mu.track.loop_mode, mu.track.get_length()])
 	var others := {}   # (any other track someone sets on a boss or a music zone)
-	for kind: AudioStream in [AudioStreamOggVorbis.new(), AudioStreamMP3.new()]:
+	var mp3 := AudioStreamMP3.new()
+	var silence := PackedByteArray([0xFF, 0xFB, 0x90, 0x00])   # (one frame of nothing, 417 bytes: an empty one can't be copied)
+	silence.resize(417)
+	mp3.data = silence + silence + silence + silence
+	for kind: AudioStream in [AudioStreamOggVorbis.new(), mp3]:
 		others[kind.get_class()] = [mu._looped(kind).loop, kind.loop]
 	_check("music: an .ogg and an .mp3 loop too, on a copy (the file itself stays as it is)",
 		others == {"AudioStreamOggVorbis": [true, false], "AudioStreamMP3": [true, false]}, others)
