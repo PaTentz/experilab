@@ -243,14 +243,14 @@ func _throat_checks() -> void:
 	p.jump_velocity = was[1]
 	# The cathedral's fight: it starts when you walk in, dying ends it as if it never began, winning opens the gate.
 	p.grapple.release()
-	var crown = lv.get_node("Crown fight")
+	var crown = lv.get_node("Enemies/Crown fight")
 	crown._on_respawned()   # (at MAIN's numbers the last hook throws you right into the Crown: walking in starts its fight, and its checkpoint is yours)
 	p._spawn = spawn_was
-	var e = lv.get_node("Cathedral fight")
+	var e = lv.get_node("Enemies/Cathedral fight")
 	e.came = 0
 	for q in e.groups():
 		q.process_mode = Node.PROCESS_MODE_INHERIT
-	var gate = lv.get_node("Gate")
+	var gate = lv.get_node("Ways/Gate")
 	var foot: float = gate.position.y
 	var FS = load("res://scripts/enemies/fighter/fighters.gd")
 	_put(p, o + Vector3(0, 0.1, 27))
@@ -274,7 +274,7 @@ func _throat_checks() -> void:
 	await _frames(5)
 	_check("encounter: you die, you're back at your last checkpoint and the fight is as if it never started",
 		p.global_position.distance_to(back.origin) < 2.0 and not here.any(func(f) -> bool: return is_instance_valid(f)) and e.came == 1 and e.groups()[0].left() == e.groups()[0].size(), [p.global_position - o, e.came, e.groups()[0].left()])
-	var empty: bool = lv.get_node("Crown fight").came == 0
+	var empty: bool = lv.get_node("Enemies/Crown fight").came == 0
 	_put(p, o + Vector3(0, -8.9, -84))
 	var most := 0
 	for i in 400:
@@ -288,8 +288,8 @@ func _throat_checks() -> void:
 			break
 	_check("encounter: all its groups come, one after another, and then it's won", e.beaten and most == e.groups().size(), [e.beaten, most])
 	await _frames(330)
-	_check("encounter: the ones up in the Crown only come once the cathedral is won", empty and lv.get_node("Crown fight").came == 1, [empty, lv.get_node("Crown fight").came])
-	var two: Array = [e, lv.get_node("Crown fight")]
+	_check("encounter: the ones up in the Crown only come once the cathedral is won", empty and lv.get_node("Enemies/Crown fight").came == 1, [empty, lv.get_node("Enemies/Crown fight").came])
+	var two: Array = [e, lv.get_node("Enemies/Crown fight")]
 	FS.fight_on(two[0], 9)
 	FS.fight_on(two[1], 10)
 	var both: int = FS.fight_tickets
@@ -325,10 +325,10 @@ func _crown_checks(lv, p) -> void:
 	for i in 240:
 		await physics_frame
 		top = maxf(top, p.global_position.y - o.y)
-	var ring = lv.get_node("FloatRing")
+	var ring = lv.get_node("Floating/FloatRing")
 	_check("the crown: the breath throws you out of the Well and through the floating ring", top > ring.global_position.y - o.y + 5.0 and top < 45.0, [top, ring.global_position - o])
 	# What floats: it carries you, and you can run along its side.
-	var crown = lv.get_node("FloatCrown")
+	var crown = lv.get_node("Floating/FloatCrown")
 	_put(p, crown.global_transform * Vector3(0, 1.2, -30.5))
 	await _frames(40)
 	var from: Vector3 = p.global_position
@@ -336,7 +336,7 @@ func _crown_checks(lv, p) -> void:
 	await _frames(90)
 	var slid: float = held.distance_to(crown.global_transform.affine_inverse() * p.global_position)
 	_check("floating things: the turning crown carries you", p.is_on_floor() and p.global_position.distance_to(from) > 1.0 and slid < 0.3, [p.global_position.distance_to(from), slid])
-	var blade = lv.get_node("FloatBladeEast")
+	var blade = lv.get_node("Floating/FloatBladeEast")
 	var b: Basis = blade.global_basis
 	_put(p, blade.global_position + b.x * 1.75 + b.z * 8.0 + Vector3.DOWN * 0.5)
 	p.velocity = -b.z * 18.0 - b.x * 4.0
@@ -360,7 +360,7 @@ func _crown_checks(lv, p) -> void:
 	await _frames(60)
 	_check("the edge: fall off and you're back where you last stood, unhurt", p.global_position.distance_to(stood) < 1.5 and p.health >= hp, [p.global_position - o, stood - o])
 	# Its fight: all over it, on the ground and in the air; won, the breath stops and starts coming and going.
-	var e = lv.get_node("Crown fight")
+	var e = lv.get_node("Enemies/Crown fight")
 	e.came = 0
 	e.going = false
 	for q in e.groups():
@@ -372,8 +372,8 @@ func _crown_checks(lv, p) -> void:
 	for f in here:
 		box = box.expand(f.global_position - o)
 	_check("the crown: its enemies are there before you, all over it", here.size() > 15 and box.size.x > 80.0 and box.size.y > 25.0 and box.size.z > 85.0, [here.size(), box])
-	var breath = lv.get_node("Breath")
-	var blew: bool = breath.blowing and not lv.get_node("Breathing").blowing
+	var breath = lv.get_node("Zones/Breath")
+	var blew: bool = breath.blowing and not lv.get_node("Zones/Breathing").blowing
 	_put(p, o + Vector3(0, 0.1, 14))
 	for i in 400:
 		await _frames(5)
@@ -387,7 +387,7 @@ func _crown_checks(lv, p) -> void:
 	var seen := [false, false]
 	for i in 800:
 		await physics_frame
-		seen[int(lv.get_node("Breathing").blowing)] = true
+		seen[int(lv.get_node("Zones/Breathing").blowing)] = true
 		if seen[0] and seen[1]:
 			break
 	_check("the crown: won, the breath stops and starts to come and go, all the way down", blew and e.beaten and not breath.blowing and not breath._column.visible and seen[0] and seen[1], [blew, e.beaten, breath.blowing, seen])

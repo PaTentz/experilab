@@ -2,7 +2,7 @@ class_name Level
 extends Node3D
 ## The root of a level: takes in what you placed under it and makes it one place. Put this script
 ## on a scene's root, drag parts in from scenes/level_kit, and list the scene as a mode's place
-## (ModeInfo.arena_scene). scenes/levels/_template is one to start from.
+## (ModeInfo). scenes/levels/_template is one to start from; docs/build_a_level.md says how.
 ##
 ## As the level starts, every Piece and Whole under it becomes one solid body on the "solid"
 ## layer (you stand on it, the hook catches it), with one mesh per material per patch of the map
@@ -15,7 +15,8 @@ extends Node3D
 
 const PATCH := 48.0   ## metres: one mesh per material in each patch, so patches off screen aren't drawn
 
-@export var spawn := Vector3(0, 0.1, 34)   ## where you appear (a PlayerStart in the scene wins over this)
+## Where you appear, when no PlayerStart is placed in it (place one: it wins over this). A fight's room uses its arena's Start.
+@export var spawn := Vector3(0, 0.1, 34)
 @export var spawn_yaw := 0.0                ## which way you face there (radians)
 ## Shadows reach this far in this level (0 = the scene's default). Big levels need more.
 @export var shadow_distance := 0.0

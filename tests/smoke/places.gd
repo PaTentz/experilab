@@ -50,7 +50,7 @@ func _hub_door_checks(hub: String) -> void:
 ## it has you when you stand still and loses you when you run.
 func _vertigo_spotlight_checks(lvl) -> void:
 	var look = root.get_node("Look")
-	var lights: Array = lvl.get_node("VertigoCity").find_children("*", "CitySpotlight", true, false)
+	var lights: Array = lvl.get_node("Skin").find_children("*", "CitySpotlight", true, false)
 	var watch = null
 	var solid := 0
 	var still := []
@@ -538,7 +538,7 @@ func _vertigo_fog_checks() -> void:
 ## grab no), every enemy spot sane.
 func _vertigo_city_checks(lvl) -> void:
 	var lab = root.get_node("Lab")
-	var look = lvl.get_node("VertigoCity")
+	var look = lvl.get_node("Skin")
 	var covers: Array = look.find_children("*", "CityCover", true, false)
 	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
 	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 108 and idle.is_empty(), [covers.size(), idle])
@@ -991,6 +991,12 @@ func _vertigo_district_checks(lvl) -> void:
 	_check("vertigo: every enemy spot clear, standing on something, out of the lava, in a district", bad.is_empty() \
 		and lvl.spawn_points.any(func(s): return s["district"] == "pit") and lvl.spawn_points.any(func(s): return s["district"] == "alley")
 		and lvl.spawn_points.any(func(s): return s["district"] == "offices"), [bad.size(), bad.slice(0, 3)])
+	var kept: Node = load("res://scenes/levels/vertigo/vertigo.tscn").instantiate()
+	var later := kept.get_node("PlacesForLater").find_children("*", "Marker3D", true, false).size()
+	kept.free()
+	_check("vertigo: every enemy spot is a place to come back at, and the 38 places kept for later enemies are only there in the editor",
+		lvl.spawn_points.size() == lvl.get_node("EnemySpots").get_child_count() and later == 38 and lvl.get_node_or_null("PlacesForLater") == null,
+		[lvl.spawn_points.size(), later])
 
 
 ## The worlds' skies (Skies): VERTIGO gets the Hollow City's sky and light, the moon where the
@@ -1837,9 +1843,8 @@ func _hud_panel_checks() -> void:
 
 
 ## Systems plan #6 part one: level parts placed like in the editor (scenes/level_kit). A small level
-## built from them: a fight door takes everything from its mode (an unknown key: sealed), enemy
-## spots say what a spawner gets from them (a spot, a set piece), the cabinet's game
-## is its own (and not a Lab knob), the Consultant stands where placed; no part keeps its
+## built from them: a fight door takes everything from its mode (an unknown key: sealed), an enemy
+## spot says where it is and what fits there, the cabinet's game is its own (and not a Lab knob), the Consultant stands where placed; no part keeps its
 ## editor-only look in the game.
 func _level_part_checks() -> void:
 	var lab = root.get_node("Lab")
@@ -1859,13 +1864,7 @@ func _level_part_checks() -> void:
 	spot.slot = "roof"
 	spot.district = "alley"
 	spot.position = Vector3(10, 0, 0)
-	var piece = load("res://scenes/level_kit/enemies/enemy_spot.tscn").instantiate()
-	piece.name = "SetPiece"
-	piece.kind = "charger"
-	piece.notice_range = 12.0
-	piece.position = Vector3(-10, 0, 0)
 	holder.add_child(spot)
-	holder.add_child(piece)
 	var cab = load("res://scenes/arcade/arcade_cabinet.tscn").instantiate()
 	cab.position = far + Vector3(0, 0, 8)
 	var npc = load("res://scenes/npc/consultant.tscn").instantiate()
@@ -1881,10 +1880,7 @@ func _level_part_checks() -> void:
 		and door.title == "dummy" and door.world == fm.sky and door.is_in_group("quiet_zones") and door.is_in_group("portals") and not door.sealed
 	var bad_ok: bool = bad_door.sealed and not bad_door.is_in_group("portals")
 	var pt: Dictionary = spot.as_point()
-	var spot_ok: bool = pt.get("slot", "") == "roof" and pt.get("district", "") == "alley" and (pt["pos"] as Vector3).distance_to(far + Vector3(10, 0, 0)) < 0.01 \
-		and spot.is_in_group("enemy_spots")
-	var fx: Dictionary = piece.as_set_piece()
-	var piece_ok: bool = fx.get("kind", "") == "charger" and is_equal_approx(float(fx.get("range", 0.0)), 12.0) and (fx["pos"] as Vector3).distance_to(far + Vector3(-10, 0, 0)) < 0.01
+	var spot_ok: bool = pt.get("slot", "") == "roof" and pt.get("district", "") == "alley" and (pt["pos"] as Vector3).distance_to(far + Vector3(10, 0, 0)) < 0.01
 	var cab_ok: bool = cab.game_path == "res://prototypes/three_lemons/three_lemons.tscn" and cab.title == "three lemons" \
 		and cab.is_in_group("arcade_cabinets") and lab._prop_info("Arcade", "neon").is_empty() and lab._prop_info("Arcade", "game_path").is_empty() \
 		and not lab._prop_info("Arcade", "live_distance").is_empty()
@@ -1898,11 +1894,11 @@ func _level_part_checks() -> void:
 	cab_ok = cab_ok and doors_grow and door.scale.is_equal_approx(Vector3.ONE)
 	var npc_ok: bool = npc.is_in_group("npcs") and npc.global_position.distance_to(far + Vector3(4, 0, 8)) < 0.01
 	var editor_looks := 0
-	for n: Node in [door, bad_door, spot, piece, cab, npc]:
+	for n: Node in [door, bad_door, spot, cab, npc]:
 		if n.get_node_or_null("EditorOnly") != null:
 			editor_looks += 1
-	_check("level parts: a fight door takes its mode (dummy: target, colour, gate, sky, quiet zone; an unknown key is sealed); enemy spots say what a spawner gets (a roof spot in the alley; a set piece with its kind and 12 m notice range)",
-		door_ok and bad_ok and spot_ok and piece_ok, [door_ok, bad_ok, pt, fx])
+	_check("level parts: a fight door takes its mode (dummy: target, colour, gate, sky, quiet zone; an unknown key is sealed); an enemy spot says where it is and what fits there (a roof spot in the alley)",
+		door_ok and bad_ok and spot_ok, [door_ok, bad_ok, pt])
 	_check("level parts: the cabinet plays its own game (its game and colour aren't Lab knobs, its tuning is); the Consultant stands where placed; no editor-only look in the game",
 		cab_ok and npc_ok and editor_looks == 0, [cab_ok, npc_ok, editor_looks])
 	for i in 300:   # (its game loads on a thread: let it finish before the piece goes)

@@ -474,7 +474,7 @@ func _group_checks(player, def, home: Vector3) -> void:
 	var none_far: bool = g2.waves == 0
 	_put(player, home + Vector3(0, 0, -21))   # (9 m from it: inside its unseen range, the first time doesn't care)
 	await _frames(30)
-	var spots: Array = g2.get_children().filter(func(c) -> bool: return c is EnemySpot)
+	var spots: Array = g2.get_children().filter(func(c) -> bool: return c.has_method("as_point"))
 	var on_spots: bool = g2.fighters.size() == 3 and g2.fighters[0].home.is_equal_approx(spots[0].global_position) \
 		and g2.fighters[1].home.is_equal_approx(spots[1].global_position) and g2.fighters[2].home.is_equal_approx(spots[0].global_position)
 	_check("crowd group near: nothing while you're 30 m off; 9 m off they come (an ambush), on its spots in order and round again",

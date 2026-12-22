@@ -59,8 +59,7 @@ func _build() -> void:
 	for u: Updraft in find_children("*", "Updraft", true, false):
 		updrafts.append(u)
 	for s: EnemySpot in find_children("*", "EnemySpot", true, false):
-		if s.kind == "":   # (the spots enemies are sent to; set pieces wait at the others)
-			spawn_points.append(s.as_point())
+		spawn_points.append(s.as_point())
 
 
 ## The leprechauns, in the park through the arch behind the spawn (the place itself is the

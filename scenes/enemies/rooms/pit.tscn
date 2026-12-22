@@ -41,7 +41,6 @@ size = Vector3(0.07, 1, 0.07)
 
 [node name="Level" type="Node3D" parent="."]
 script = ExtResource("1")
-spawn = Vector3(0, 0.1, 20)
 wants_nav = true
 nav_radius = 1.25
 nav_height = 3.25
