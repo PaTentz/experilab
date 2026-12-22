@@ -1,7 +1,7 @@
 class_name AirPath
 extends RefCounted
 ## The free air of a level, so what flies finds its way round floors, walls and pillars
-## (docs/boss_kit.md, 4): the level cut into cells, the empty ones joined. Made once per level, a
+## (docs/boss_kit.md, "Getting around"): the level cut into cells, the empty ones joined. Made once per level, a
 ## little every tick, the first time something flying has no straight line to where it's going. A
 ## level too big for it (VERTIGO): they fly straight, as ever.
 

@@ -1,6 +1,6 @@
 class_name ShedDef
 extends Resource
-## How a fighter begins a phase by shedding (PhaseDef.sheds, docs/boss_kit.md 5s): it stops, its hide falls off it in strips, the light of
+## How a fighter begins a phase by shedding (PhaseDef.sheds, docs/bosses.md, "The dark phase"): it stops, its hide falls off it in strips, the light of
 ## the place runs out of the cuts in its wall into its blade, and it's dark. What was under the hide hangs dead off the blade from then on.
 ## Shed plays it. Nothing hurts you meanwhile, and you can move all the time.
 

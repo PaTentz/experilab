@@ -1,6 +1,6 @@
 class_name StyleModDef
 extends Resource
-## A modifier on any style move (docs/style_meter.md, section 3): how you did it. AIRBORNE, ON THE
+## A modifier on any style move (docs/style_meter.md, "Points"): how you did it. AIRBORNE, ON THE
 ## WALL, ON THE ROPE, POINT BLANK... Its word goes in front of the move ("AIRBORNE + KILL") and
 ## its multiplier on the points. Several stack: their multipliers multiply.
 

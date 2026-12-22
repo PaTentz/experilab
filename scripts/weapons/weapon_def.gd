@@ -89,7 +89,7 @@ const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)   ## where a friend's hand holds
 @export_group("Hits")
 ## The sparks that fly off an enemy it hits, its own (a HitSparkLook file: resources/fx/hits/). Empty: the plain ones.
 @export var hit_sparks: HitSparkLook
-## What its hits ARE, in the shared language (docs/boss_kit.md, 3): "bullet", "precise",
+## What its hits ARE, in the shared language (docs/boss_kit.md, "Hits"): "bullet", "precise",
 ## "melee", "blade", "beam", "explosive", "fire"... Enemies built on the fight kit answer these
 ## words (a weak spot that takes double from "precise", armour that cracks from "explosive"),
 ## never the weapon's name, so a new weapon works on every enemy from day one.

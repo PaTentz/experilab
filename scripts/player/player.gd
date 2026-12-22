@@ -800,7 +800,7 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 	receive_hit(HitInfo.from_source(amount, from_dir, source))
 
 
-## Every hit that reaches you lands here (docs/boss_kit.md, 3). What gets you out of it reads
+## Every hit that reaches you lands here (docs/boss_kit.md, "Hits"). What gets you out of it reads
 ## the hit's flags, never who threw it: a move can dodge what's dodgeable, the guard can stop
 ## what's blockable.
 func receive_hit(hit: HitInfo) -> void:

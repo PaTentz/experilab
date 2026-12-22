@@ -1,6 +1,6 @@
 class_name FlyMover
 extends Mover
-## A fighter that flies (docs/boss_kit.md, 4): straight at where it wants to be, at its
+## A fighter that flies (docs/boss_kit.md, "Getting around"): straight at where it wants to be, at its
 ## `height` above it, no gravity, a slow bob. Flying isn't "in the air" for the fight (rip x2,
 ## launches): only a hit's throw is, and falling when it's knocked down.
 

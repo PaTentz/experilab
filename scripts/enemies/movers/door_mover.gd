@@ -1,6 +1,6 @@
 class_name DoorMover
 extends Mover
-## A fighter that is a door (docs/boss_kit.md, 4): it only ever stands in a surface. In a fight it's gone between its
+## A fighter that is a door (docs/boss_kit.md, "Getting around"): it only ever stands in a surface. In a fight it's gone between its
 ## attacks; for each it comes out of a wall, a floor or a ceiling you're about to pass. Before the fight it stands shut
 ## in the wall nearest to where it was put.
 

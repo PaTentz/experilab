@@ -1,9 +1,9 @@
 # Level pieces: building levels in the editor
 
-New here? docs/build_a_level.md first: the steps, and a level to start from.
+New here? [build_a_level.md](build_a_level.md) first: the steps, and a level to start from.
 
 Levels are built from pieces you place, size and turn in the editor. (Parts that *do* something,
-like doors, enemies, NPCs and the arcade, are in docs/level_parts.md.)
+like doors, enemies, NPCs and the arcade, are in [level_parts.md](level_parts.md).)
 
 ## The pieces (scenes/level_kit/pieces/, or Add Node by class)
 
@@ -34,7 +34,7 @@ ball: what you stand on is what you see. Round pieces merge with the boxes like 
 What a piece is made of: one file per kind (floor, wall, ramp, platform, block, hook). Change
 the file and every piece with it changes. Also: steel, sky, grass, path, stone, hedge, wood, white_wood,
 bark, leaves_1-4, iron, bronze, water, roof_red, gold, lamp_glow, lily_pad, seat_red, basket,
-sign_green (their materials are in assets/materials).
+sign_green (their materials are in assets/materials). The ones that start with a place's name (blade_, pit_, chapel, the throat folder) are for that place.
 
 ### Surface rules
 
@@ -50,8 +50,8 @@ no_wall_run_look: thin level lines; assets/materials/markers/, shader
 assets/shaders/surface_marker.gdshader), so you can tell from across the room. Clear a
 rule's look to have no mark, or point it at another material. The editor shows the marks too.
 
-To give one kind of piece a rule, make a new surface file (e.g. steel_no_hook.tres: same
-material, no_hook on) and use it on those pieces; changing steel.tres itself changes every
+To give one kind of piece a rule, make a new surface file (a copy of steel.tres with
+no_hook on) and use it on those pieces; changing steel.tres itself changes every
 steel piece in the game. Nothing in the game has a rule on yet.
 
 A surface's `hook_post` (on in hook.tres): a box made of it, 1.9 m tall or more, is a hook post;
@@ -65,8 +65,8 @@ off: every surface allows everything (to compare; the marks stay).
 
 ## In the game
 
-A level is a scene whose root is a Level (scripts/levels/level.gd: wants_nav, shadow_distance;
-where you appear is a PlayerStart placed in it). Its pieces become its geometry at the start:
+A level is a scene whose root is a Level (scripts/levels/level.gd: wants_nav, nav_radius, shadow_distance).
+Where you appear is a PlayerStart placed in it. Its pieces become its geometry at the start:
 one solid body (layer 1: you stand on it, the hook catches it), the looks merged into a mesh
 per surface per 48 m patch, the enemy paths baked from it
 when wants_nav is on. The piece nodes are gone after. A piece outside a Level (an arena)
@@ -91,9 +91,9 @@ as a thin pole), picnic (blanket and basket, looks only). Drop one in and turn i
 ## The movement ruler (MovementRuler)
 
 Drop one into a level (scenes/level_kit/gameplay/movement_ruler.tscn) and move it to a gap or a ledge. It draws,
-from where it stands, how far you get with the movement numbers in use: the scripts' defaults
-with the Lab's saved changes on top (res://lab/active.json; it re-reads it every second, so a
-Lab change shows at once):
+from where it stands, how far you get with the movement numbers the game starts with: the scripts' defaults with your
+saved Lab changes on top (`lab/active.json`), or with MAIN (`lab/presets/MAIN.json`) if you have
+none yet. It looks at both files every second, so a Lab change shows at once:
 - rings on the floor: a running jump, a double jump, a double jump with your dashes (flat to
   flat, about), a wall-run's length, the hook's range;
 - marks going up: a jump, a double jump, the highest ledge you can still climb onto.
@@ -101,16 +101,16 @@ Editor only; `show_in_game` keeps it while playing. Tested against a real jump.
 
 ## VERTIGO
 
-scenes/levels/vertigo/vertigo.tscn. Open it in the editor and change anything:
+scenes/levels/vertigo/vertigo.tscn, the main place. scripts/levels/vertigo.gd says how the city is laid out. Open the scene in the editor and change anything:
 - **Blocks:** the pieces, grouped by district (Street, Outer walls, Bridges, Northeast...,
   Offices, Alley, Cover), and in it by building (Building, Frame, Crane: its body, ledges, posts,
   decks). Walls keep their openings, the street slab its holes. **Skin** is what's drawn over them:
-  looks only (docs/design/vertigo_look.md).
+  looks only, a scene for each part of the city (scenes/levels/vertigo/vertigo_city.tscn holds them). Its rules: docs/design/vertigo_look.md.
 - **Updrafts** (Updraft: height, radius in the Inspector; you see the column in the editor),
   **FoundryLava** (a Liquid of the lava kind: its rectangles and top; see docs/liquids.md),
   **Lights**, **Arcade** (walls are pieces; carpet, sign, lights, the cabinet part).
-- **Doors** (boss door parts; Reserved = sealed), **EnemySpots**, **PlacesForLater** (38 good places
-  for later enemies, only in the editor; Odd: the ten in strange places), **EnemyJumps** (NavigationLink3D: the jumps walkers take up to roofs),
+- **Doors** (boss door parts; Reserved = sealed), **EnemySpots**, **PlacesForLater** (good places
+  for later enemies, only in the editor; Odd: the ones in strange places), **EnemyJumps** (NavigationLink3D: the jumps walkers take up to roofs),
   the **Consultant**. See docs/level_parts.md.
 - **Park:** the leprechaun park is its own scene, scenes/levels/vertigo/park.tscn, placed here (see
   below).
@@ -142,9 +142,7 @@ LeprechaunPark (the leprechauns, their splatters, the green-out).
 - **Swings** are nodes in group "swings" with a Seat child (they move, so not pieces);
   **benches** are bench props (group "benches"); the sign's number is the Label3D in group
   "park_count".
-- Changed on the way: the hill is a little rounder to stand on (up to 14 cm), the fountain's
-  basin is solid out to its drawn edge, and the bandstand's railings run between its posts
-  (the old code turned them sideways, so they stuck out as invisible 3 m walls).
+
 - Still code (scripts/npc/leprechaun_park/): the ducks and pigeons, and what a leprechaun looks
   like (leprechaun_look.gd builds it from its name).
 

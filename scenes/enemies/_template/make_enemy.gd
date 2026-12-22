@@ -1,7 +1,7 @@
 extends SceneTree
 ## Makes a new enemy out of the one in this folder: its scene, its file, two moves, their animations and its way to die, all under its own
 ## name, ready to be changed in Godot. From the project's folder:
-##   godot --headless --path . -s res://scenes/enemies/_template/make_enemy.gd -- --lab-defaults gravedigger "The Gravedigger"
+##   bash tools/new_enemy.sh gravedigger "The Gravedigger"
 ## The first is what its files are called (small letters, _ for a space), the second its name in the game. It never writes over anything.
 ## (--lab-defaults: as for every tool, nothing of your saved Lab numbers is read or written.)
 
@@ -20,7 +20,7 @@ const LISTED := "\t[\"Practice targets\", preload("
 
 func _initialize() -> void:
 	var said := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("--"))
-	quit(_make(said[0], said[1]) if said.size() == 2 else _no("Say what its files are called and its name: -- --lab-defaults gravedigger \"The Gravedigger\""))
+	quit(_make(said[0], said[1]) if said.size() == 2 else _no("Say what its files are called and its name: bash tools/new_enemy.sh gravedigger \"The Gravedigger\""))
 
 
 func _make(file_name: String, title: String) -> int:

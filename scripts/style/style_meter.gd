@@ -50,7 +50,7 @@ const BOOK := "res://resources/style/style_book.tres"
 @export var boosted := PackedStringArray(["rally", "hit", "parry", "finisher", "rip"])
 
 @export_group("Freshness")
-## Freshness (docs/style_meter.md, section 4): every weapon action (a weapon's shot, its hold,
+## Freshness (docs/style_meter.md, "Freshness"): every weapon action (a weapon's shot, its hold,
 ## a sword move) and every verb (punch, hook, slam, parry, guard) wears out as you use it and
 ## pays less (FRESH x1.5, USED x1, STALE x0.5, DEAD x0: the levels are in the book). Using other
 ## things and time rest it. Off: everything always pays x1.

@@ -80,7 +80,7 @@ Only fast things warn (`warning`, seconds; below 0 = the usual for its kind):
 
 Saws, blades and fire don't warn: you can see them.
 
-### In the hit language (docs/boss_kit.md, 3)
+### In the hit language (docs/boss_kit.md, "Hits")
 
 A hazard's hit is a HitInfo like an enemy's move:
 

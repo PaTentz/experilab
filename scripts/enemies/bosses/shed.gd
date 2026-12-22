@@ -1,6 +1,6 @@
 class_name Shed
 extends Node3D
-## Plays how a fighter's phase begins when it sheds (ShedDef, docs/boss_kit.md 5s): it goes limp on its blade, its hide falls off it in
+## Plays how a fighter's phase begins when it sheds (ShedDef, docs/bosses.md, "The dark phase"): it goes limp on its blade, its hide falls off it in
 ## strips that lie on the floor, the light runs out of each cut in the wall into its blade and the cut goes dark, the light from above and
 ## the light on it alone go out, and what was under the hide goes dead and hangs off the blade. Then the fight goes on, in the dark.
 ## You can move all the time and nothing can hurt you (FightArena.begin_interlude); it can't be hurt either (it's dead to everybody else).

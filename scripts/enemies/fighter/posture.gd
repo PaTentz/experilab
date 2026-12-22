@@ -1,6 +1,6 @@
 class_name Posture
 extends Node
-## A fighter's posture (docs/boss_kit.md, 4): a child named "Posture". Your good play fills
+## A fighter's posture (docs/boss_kit.md, "Hurting it"): a child named "Posture". Your good play fills
 ## it (every hit pushes it; parries, slams and weak spots push harder); when it's full the
 ## fighter breaks: it stops what it was doing and can't act for a moment, and takes extra
 ## damage - your big window. It drains back down when you leave it alone. No Posture node =

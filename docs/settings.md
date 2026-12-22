@@ -1,6 +1,6 @@
 # Player settings (pause menu > Settings)
 
-Systems plan #2 (2026-12-11). Every setting is one file in resources/settings/ (a
+How the player's own settings work and how to add one. Every setting is one file in resources/settings/ (a
 SettingDef), listed in order in scripts/settings/setting_defs.gd. The pause menu builds its
 rows from them: headings, labels, sliders, switches, choices, the value text and the help line.
 
@@ -42,15 +42,6 @@ More in a SettingDef:
 
 ## The menus' look
 
-- The pause menu's layout is a scene, **scenes/ui/pause_menu.tscn**: pages, buttons, texts,
-  sizes, the loadout slots and the wheel's buttons. Edit it in the editor. Each part the code
-  uses has a unique name (%Resume, %Slots, %List...), so moving a part in the scene is fine.
-  The code only wires the buttons and builds what comes from data: scripts/autoload/pause_menu.gd
-  (opening, tabs, the GAME page), scripts/ui/loadout_page.gd, scripts/ui/settings_page.gd (a
-  SettingRow per SettingDef) and the online PLAYERS page.
-- The Lab panel works the same way: **scenes/ui/lab_panel.tscn** (its width is the Panel's
-  left offset, 480). The tabs and knob rows come from the knobs.
-- Both wear the theme files in **resources/ui/**: theme.tres (menus), compact_theme.tres (the
-  Lab: the same look, smaller), backdrop_blur.gdshader (the frosted glass behind a menu).
-- A button added to either scene must be wired in the code: the smoke test fails on a button
-  that does nothing.
+The menus are scenes in scenes/ui/ (the pause menu, the main menu, the Lab panel): pages, buttons, texts, sizes. Move and restyle things there. The parts the code uses have a unique
+name (%Resume, %Slots), so moving them is fine. The code in scripts/ui/ wires the buttons and fills in what comes from data. How they look comes from the theme files
+in resources/ui/. A button nobody wired fails a test.

@@ -1,8 +1,7 @@
 # Conditions and reactions
 
-Burning, wet, shocked, frozen... and what happens when they meet. Built 2026-12-12 as phase 2 of
-docs/history/weapons_plan.md: the synergy engine the new weapons will be built around. Everything is
-files; the code never names a condition.
+Burning, wet, shocked, frozen, and what happens when they meet: how they work and how to add one. Everything is files; the code never names a
+condition. The plan they came from, with ideas for more: [history/weapons_plan.md](history/weapons_plan.md).
 
 ## The idea
 
@@ -15,8 +14,7 @@ files; the code never names a condition.
   kind of hit (frozen + a slam). Whichever arrives second sets it off.
 - **Both ways.** The same files work on kit enemies and on you (weaker on you: Lab > Status effects >
   on_you). Your own reactions hurt you less (own_reactions).
-- **Not on the old bosses and enemies.** Only kit enemies (Fighter) and players have conditions.
-  A hit with build-up on anything else does nothing.
+- **Who has them:** enemies (`Fighter`) and you. A hit with build-up on anything else does nothing.
 
 ## The files
 
@@ -56,21 +54,21 @@ condition on everything inside), `blocks_sight` (enemies can't see through it: t
 need sight wait); its look is the scene's own `Look` child (particles; the soft dot material is assets/materials/conditions/soft_dot.tres). In group `condition_clouds`; the end
 of a fight clears them (Volley.clear_all).
 
-## What's in the book (wave 1)
+## What's in the book
 
 | Condition | Does | Comes from now |
 |---|---|---|
-| Burning | 8 damage a second, 5 s; a dash shakes it off | lava, fire hazards, fire left by shots, the gunner's fire bolts, burning ground |
+| Burning | 8 damage a second, 5 s; a dash shakes it off | lava, fire hazards, burning ground, the fire bow, the Witness's beam, the gunner's fire bolts |
 | Wet | nothing alone; conducts shock, freezes at once, puts out fire | water (wading or swimming), the gunner's water orbs |
-| Shocked | 1.2 s: cuts a wind-up, a little damage, slower | the gunner's shock orbs, chain shock |
+| Shocked | 1.2 s: cuts a wind-up, a little damage, slower | the gunner's shock orbs, chain shock, the plasma whip |
 | Chilled | 30% slower; filled again it freezes | the gunner's frost shards |
 | Frozen | can't act, posture holds, 3 s | chilled twice, wet + chilled |
 | Oiled | 10% slower, 12 s; fire makes it flare | the gunner's oil globs |
-| Marked | the next precise hit is a critical | (the sniper, later) |
-| Exposed, shown as "Vulnerable" | everything does double damage to it for 3 s, the same on bosses; it glows gold, fading | nothing now (it was the pistol's right mouse until 2026-12-16) |
-| Slowed | 40% slower | (weapons, later) |
-| Launched | thrown up, helpless until it lands, more posture damage | (the hammer, later) |
-| Rattled | 3 s: cuts the wind-up it's in, or the next one it starts (once); a control condition | the assault rifle's hits (its job: interrupt) |
+| Marked | the next precise hit is a critical | nothing now |
+| Exposed, shown as "Vulnerable" | everything does double damage to it for 3 s, the same on bosses; it glows gold, fading | nothing now |
+| Slowed | 40% slower | nothing now |
+| Launched | thrown up, helpless until it lands, more posture damage | the hammer's uppercut |
+| Rattled | 3 s: cuts the wind-up it's in, or the next one it starts (once); a control condition | the assault rifle's hits, the chainsaw |
 
 | Reaction | When | Result |
 |---|---|---|
@@ -83,9 +81,8 @@ of a fight clears them (Volley.clear_all).
 | Critical | marked + a precise hit | that hit does 1.75 times, marked ends |
 | Spike | launched + a slam / explosive / heavy hit | that hit does 1.5 times, big posture blow |
 
-To try them on enemies before weapons have them: **Lab > Status effects > test_condition**
-(every hit of yours also builds it). The gunner dummy (Play > Kit — gunner dummy) fires the
-element shots at you.
+To try one on an enemy: Lab > Status effects > All status effects, the group Test: every hit of yours also builds the condition you pick there. To have them on you: the
+gunner dummy (`fighter gunner_dummy` in the console) fires a shot for each element.
 
 ## Where build-up comes from (the fields)
 
@@ -98,8 +95,7 @@ element shots at you.
 
 ## Rules (they keep it fair)
 
-1. **Tiers.** Lab > Status effects > Enemy tiers: meter size and strength per tier (normal 0.4 / 1,
-   strong 0.8 / 0.85, mini-boss 1.5 / 0.65, boss 2.5 / 0.5). An enemy's file adds
+1. **Tiers.** The stronger the enemy, the bigger its meter and the weaker the condition on it (Lab > Status effects > All status effects, the group Enemy tiers). An enemy's file adds
    `condition_meter`, `condition_strength` and `condition_resist` (per condition: 0 immune, 0.5
    resistant, 2 weak).
 2. **Control wears off.** Each control condition that lands makes the next one's meter 75%
@@ -112,8 +108,7 @@ element shots at you.
 5. **Clean ends.** Death, a respawn and the end of a fight clear conditions and clouds.
 6. **Soft damage.** A condition ticking on you doesn't shove you, shake the view, waste your
    drink, or play the hurt sound; it does stop your health coming back while it ticks.
-7. **Cheap.** A body with nothing on sleeps. Damage ticks twice a second. 30 enemies with 3
-   conditions each: ~4 ms frames (2026-12-12).
+7. **Cheap.** A body with nothing on sleeps. Damage ticks twice a second.
 
 ## What it does to a kit enemy (Fighter)
 
@@ -126,7 +121,7 @@ element shots at you.
   `take_waiting_cut()`).
 - **Build-up you can see:** while a meter fills (not yet started), a small ring right of the enemy's
   small health bar (the same size on screen near and far), in
-  the condition's colour, fills round (ConditionLook.show_meters; Lab: Conditions > show_build_up).
+  the condition's colour, fills round (its switch: Lab > Status effects > All status effects).
 - Posture doesn't drain while frozen.
 - Steam (any `blocks_sight` cloud) blocks its sight: `sees()` is false through it.
 
@@ -136,21 +131,18 @@ element shots at you.
 - A small box each above your health (the strongest first, a line for the time left), and the
   screen edges in its colour (screen_tint).
 - `blocks_heal`: no regen, no flask, no parry heal.
-- Online: your conditions with a `net_slot` go out in 6 bits of the player update; friends see
-  the same look on you (ConditionLook).
-
-## Not built yet (waves 2 and 3, weapons_plan.md 4c)
-
-Acid, poison and gas, bleeding, pinned, pulled, blinded, revealed, stunned; taunted, confused,
-floating, heavy, hasted, fortified, regenerating, enraged, tracked, deafened. World reactions
-(ice floors, burning cover, shots catching fire through fire). Enemies reacting to their
-conditions (running for water). Kit enemies' conditions shown on friends' copies online.
 
 ## Code
 
-`scripts/conditions/`: `condition_def.gd`, `reaction_def.gd`, `condition_book.gd`,
-`conditions.gd` (the part on a body), `condition_look.gd`, `condition_cloud.gd`,
-`condition_tuning.gd` (the Lab tab). Hooks: `Fighter` (conditions, pace, held, lift),
-`Player` (conditions, receive_hit, can_fire, movement), `Healing.give`, `Liquid`, `Hazard`,
-`Shot`, `Combat.hit_info`, `Volley.clear_all`, `HUD`, `CodexData.conditions_text`,
-`Net` / `RemotePlayer`. Tests: `tests/smoke/conditions.gd` (`--only=conditions`).
+scripts/conditions/. `Conditions` is the part on a body: every enemy and you have one. It fills the meters, runs what's on, and ends it.
+
+| Script | Its job |
+|---|---|
+| `ConditionDef`, `ReactionDef`, `ConditionBook` | the files |
+| `ConditionReactions` | what happens when two meet |
+| `ControlLimit` | freezing and the like wear off (rule 2) |
+| `ConditionLook` | what you see on the body |
+| `ConditionCloud` | what's left on the ground |
+| `ConditionTuning` | the settings they share, in the Lab |
+
+A `Fighter` asks its `pace` for how fast it still is. Your side: `Player.receive_hit`, `Healing.give`. Test: `--only=conditions`.

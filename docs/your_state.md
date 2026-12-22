@@ -1,8 +1,7 @@
 # Your state
 
-What you're doing right now, in one place, for weapons and effects to read. Built 2026-12-12 as
-phase 3 of docs/history/weapons_plan.md (section 5). Phase 4's weapon effects ("while sliding: spread
-x0.6", "the first hit after switching: +20%") are built on it.
+What you're doing right now, in one place, for whoever asks: weapon effects ("double damage in the air"), the style meter's modifiers, the HUD, the guns' spread. How to ask
+it, and how to add something to it.
 
 ## The part: `PlayerState` (`player.state`)
 
@@ -85,17 +84,17 @@ fired it, so its effects read you back then, not when it lands.
 ## Your hits carry it
 
 `HitInfo.moves` holds the flags from the moment the hit left you; `Combat.hit_info` fills it.
-Something that lands later sets `Combat.moves` around its strike: your projectiles (an arrow,
+Something that lands later sets `Strike.moves` itself: your projectiles (an arrow,
 a bomb) keep the flags from when you fired them.
 
 ## What reads it today
 
-- The guns' stance spread: crouched, in the air, moving, standing still (`still_speed` is the
-  state's now; it used to be written in the gun).
+- The guns' spread: crouched, in the air, moving, standing still.
+- A weapon's extra effects (`WeaponEffect.when`) and the style meter's modifiers (`StyleModDef.when`).
 - **Not on it, on purpose:**
   - The sword's dash slash keeps the dash's own clock (`Dash.since_start()`): a rope dash says
     "dashed" too but isn't a ground dash.
-  - The sword's speed damage keeps its own top-speed memory until phase 4.
+  - More damage at speed keeps its own memory of your top speed (`Momentum`).
   - Enemies reading your attacks (`ThreatReader`) is about what you do *to them*.
 
 ## Lab
@@ -115,6 +114,5 @@ a bomb) keep the flags from when you fired them.
 - Game time: slow-mo stretches it.
 - A respawn forgets everything.
 - One pass a frame, no rays.
-- Local only: friends already see your moves, so nothing new goes online.
 
 Tests: `tests/smoke/your_state.gd` (`--only=state`).

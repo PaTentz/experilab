@@ -1,6 +1,6 @@
 class_name Pair
 extends Node
-## Two fighters that are one boss (docs/boss_kit.md 5t): a node called "Pair" in a FightArena takes its first two fighters. They keep you
+## Two fighters that are one boss (docs/bosses.md, "Two that are one boss"): a node called "Pair" in a FightArena takes its first two fighters. They keep you
 ## between them and share their strings (PairDef): one blow at a time, never two at the same moment. Parry one of them while the other
 ## stands behind it, seen from where you are, and your parry goes through into both: both are open. Out of line it only throws that one back.
 

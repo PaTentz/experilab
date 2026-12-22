@@ -1,6 +1,6 @@
 class_name FighterFloors
 extends RefCounted
-## You're on another floor than a walking fighter: it comes to yours (docs/boss_kit.md, 4). By the
+## You're on another floor than a walking fighter: it comes to yours (docs/boss_kit.md, "Getting around"). By the
 ## ramps and stairs (the navmesh); one that can (FighterDef.jumps_floors) leaps up or down to your
 ## floor as soon as an arc fits. No way up at all: whatever it does otherwise (it waits, or hides).
 

@@ -86,7 +86,7 @@ static func add_cleared(r: Dictionary, phase: String, seconds: float) -> void:
 		r["best_split"] = best
 
 
-## Your style this try (docs/style_meter.md, 8): the best rank you ever reached here and the best score.
+## Your style this try (docs/style_meter.md, "Ranks"): the best rank you ever reached here and the best score.
 static func add_style(r: Dictionary) -> void:
 	var p := Players.local()
 	if p == null or p.style == null or not p.style.on:

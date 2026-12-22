@@ -1,6 +1,6 @@
 class_name FightUi
 extends Control
-## What a fight on the Fight Kit shows you (docs/boss_kit.md, the UI talk 2026-12-11):
+## What a fight on the Fight Kit shows you (the UI talk of 2026-12-11: docs/history/boss_kit_history.md):
 ##   - the boss bar: bottom centre (or top: bar_at_top), its name above, notches where its phases begin, the part
 ##     you just took drains away after a moment; a mini-boss gets a smaller one
 ##   - its posture: a short bar under that, growing from the middle, only while it builds;

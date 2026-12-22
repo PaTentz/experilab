@@ -1,6 +1,6 @@
 class_name WayInDef
 extends Resource
-## How a boss comes into its hall, instead of the 3-2-1 (WayIn plays it, docs/boss_kit.md 5p): it cuts a hole in the wall, the piece bursts in, it
+## How a boss comes into its hall, instead of the 3-2-1 (WayIn plays it, docs/bosses.md, "The way in and its hall"): it cuts a hole in the wall, the piece bursts in, it
 ## stands there in the light for a moment, then it leaps to its place and the fight is on. You can move all the time; until it lands
 ## nothing hurts it or you.
 

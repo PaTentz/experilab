@@ -1,5 +1,5 @@
 extends "res://tests/smoke/blade.gd"
-## THE VOW, phase 1 (docs/design/enemies_and_bosses_talk.md, docs/boss_kit.md 5t): the bride and the groom are one boss. They keep you between them,
+## THE VOW, phase 1 (docs/design/enemies_and_bosses_talk.md, docs/bosses.md, "Two that are one boss"): the bride and the groom are one boss. They keep you between them,
 ## your parry goes through them both when they stand in line, and the phase ends after 600 damage to the two together.
 
 const VOW := 32

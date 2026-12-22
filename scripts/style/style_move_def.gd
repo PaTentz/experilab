@@ -1,7 +1,7 @@
 @tool
 class_name StyleMoveDef
 extends Resource
-## Something cool you did that the style meter names in its feed (docs/style_meter.md, section 3):
+## Something cool you did that the style meter names in its feed (docs/style_meter.md, "Points"):
 ## a kill, a hook punch, a perfect dodge, a shatter... Its words show; its points go on the meter.
 ## A new move is a new entry in the style book, on one of the events in EVENTS.
 

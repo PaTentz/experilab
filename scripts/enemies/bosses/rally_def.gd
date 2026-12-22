@@ -1,6 +1,6 @@
 class_name RallyDef
 extends Resource
-## The rally of a phase (PhaseDef.rally; docs/boss_kit.md, 5r): you parry it, or send its cut back, and instead of lying open it catches that and
+## The rally of a phase (PhaseDef.rally; docs/bosses.md, "The rally"): you parry it, or send its cut back, and instead of lying open it catches that and
 ## answers at once, faster each time, until one of you misses. Win it and it's open. Its answers are moves it already has (Rally plays it).
 
 ## Off = your parry opens it at once, as before this phase.

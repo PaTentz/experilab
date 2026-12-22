@@ -1,6 +1,6 @@
 class_name Healing
 extends PlayerPart
-## How you get health back (docs/boss_kit.md, step 7: healing switches). Every way in goes
+## How you get health back (docs/player.md). Every way in goes
 ## through give(), so the rules here hold for all of them (regen, the heal flask, parries...). The switches mix.
 
 ## Health came back: how much, and why ("regen", "flask", "parry", "late_parry", "finisher", "rally", "hit").
@@ -116,7 +116,7 @@ func undo(lost: float) -> void:
 		healed.emit(player.health - before, "late_parry")
 
 
-## Your style rank's multiplier for a heal of this kind (docs/style_meter.md, section 6): 1 with no
+## Your style rank's multiplier for a heal of this kind (docs/style_meter.md, "Ranks"): 1 with no
 ## style meter, no rank, or a heal it doesn't boost.
 func _style_mult(why: String) -> float:
 	return player.style.heal_mult(why)

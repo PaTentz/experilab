@@ -1,9 +1,12 @@
-# Projectiles: what the new enemies and bosses fire
+# Projectiles: what enemies fire, and what you throw
 
-Part of the fight kit (docs/boss_kit.md). Everything here is a file you edit in the Inspector;
-no code for a new projectile or a new pattern.
+How shots work, and how to make a new one or a new pattern. Everything here is a file you edit in the Inspector, no code. Part of the
+fight kit ([boss_kit.md](boss_kit.md)); weapons that throw things use the same files ([weapons.md](weapons.md)).
 
-## The idea (decided 2026-12-12)
+**A new shot:** copy a file in `resources/enemies/shots/`. **A new pattern:** copy one in `resources/enemies/volleys/` and set its `shot`. Put it in a move's `volleys` and call
+`shoot(0)` in that move's animation. **Try a shot by itself:** Lab > Testing > Fire any shot file, then right mouse.
+
+## The idea
 
 - **Two kinds of file.** A **shot** (`ShotDef`, `resources/enemies/shots/`) says what a projectile
   IS: how it looks, how it flies, what its hit is, what happens when it ends. A **volley**
@@ -26,47 +29,38 @@ no code for a new projectile or a new pattern.
 
 ## How a move fires
 
-A `MoveDef` has **Shots > volleys**. Its animation's method track calls `shoot(0)` for the first
-volley, `shoot(1)` for the second, each at its own moment; `shoot(0, "Body/Muzzle")` fires from
-that node (empty: its chest). The shots then fly on their own. A move that fires something that
-can't be parried or blocked plays the danger cue on its tell, like an unblockable swing.
+Its animation calls `shoot(0)` for the first of its `volleys`, `shoot(1)` for the second, each at its own moment. `shoot(0, "Body/Muzzle")` fires from that node; without it, from the chest.
+The shots then fly on their own. What can't be parried or blocked is red by itself ([boss_kit.md](boss_kit.md#what-the-colour-of-an-attack-means)).
 
 ## A shot (ShotDef)
 
 | Group | What's in it |
 |---|---|
-| Look | colour, size (its body and its hit), its body file (`body`: resources/enemies/shot_bodies/ ball, bolt (points along its flight), disc; a new body = a new file with its mesh), its own light (only a few at once get one), or its own scene |
-| Flight | speed; speeding up or slowing (accel, min, max); falling (gravity: a lob); homing (how fast it turns, for how long); curving; weaving (how far, how often); stop-and-go (stops after X s, hangs Y s, then aims at you again at a new speed); bounces off walls, floors, ceilings; life |
-| Hit (the shared HitPayload, docs/hits.md) | damage (times the Lab's enemy_damage), push / lift / pull (direct hits only, not its blast), tags ("fire", "explosive"...), flags (can't dodge / can't block / can't parry), conditions it builds up (`builds`: burning, wet... docs/conditions.md; its blast gives half) |
-| When it ends | a blast (radius, damage less toward its edge; walls stop it); a split into a new volley where it ends (in the air too, if asked); something left on the floor (a fire patch) for N seconds |
-| Sound | when fired (once per burst), when it ends |
+| Look | colour, size (its body and its hit), `body`: a file in `resources/enemies/shot_bodies/` (ball, bolt, disc, cut, note; a new one = a new file with its mesh), or a scene of its own (`look`). A cut metres long: `long`, `slant`, `shape` (line, cross, ring), `draws` (it hangs there being drawn first) |
+| Trail | a trail behind it |
+| Flight | speed, speeding up or slowing, falling (a lob), homing, curving, weaving, stopping to aim again (`pause_after`, `pause_for`), bouncing, how long it lives, flying on through what it hits (`pierce`) |
+| Coming back | the boomerang: `returns_after` |
+| The hit | damage, tags, flags, conditions, push, lift, pull: the block every hit has ([hits.md](hits.md)) |
+| When it ends | a blast, a volley it splits into (`split`), something it leaves on the floor (`leave`: a fire patch), a burning line (`slit`) |
+| Hatching | an enemy that comes out where it lands |
+| Shot in the air | how big it is for your bullets (0 = you can't shoot it down), and its blast then |
+| Its explosion's look, Sound | |
 
 ## A volley (VolleyDef)
 
 | Group | What's in it |
 |---|---|
-| Aim | at you; leading you (where you'll be); the way it faces; any way; up; rain on you (drops from above, anywhere within a width of you); rain on the arena's Drop spots. Rain shows a mark on the floor first (warn time); indoors it falls from just under the ceiling |
-| Shape | single, fan (spread), ring (tilt: flat, or standing up), cone (random inside it), sphere (every way), line (a row side by side), grid (a wall: across x rows), hoop (a circle flying at you); gaps (how many holes, how wide; a grid loses whole columns); layers (the same burst again, each slower: rings in rings); speed jitter |
-| Repeat | bursts in a row, time between, a turn each burst (spirals), aim again each burst or not, stops when its move is cut short |
-| With it | other volleys fired at the same moment |
+| Aim | at you, at where you'll be, the way it faces, any way, up, rain on you, rain on the arena's DROP spots. Rain marks the floor first (`warn_time`) |
+| Shape | single, fan, ring, cone, sphere, line, grid (a wall), hoop (a circle flying at you). `gaps`: holes to go through. `layers`: the same again, slower, behind it |
+| Repeat | bursts in a row, a turn each burst (spirals), aim again each burst or not |
+| With it | other volleys at the same moment (`also`) |
 
 ## Ready-made
 
-**Shots:** orb, pellet, bolt, homing wisp, rock (lob + blast, can't parry), fire flask (lob,
-leaves fire), waiting orb (stop-and-go), curving orb, weaving orb, bouncing disc, speeding orb,
-heavy orb (big, slow, can't parry), falling star (rain, blast, can't block), bursting orb
-(splits into a ring of pellets). Element shots (they build a condition, docs/conditions.md): fire bolt
-(burning), water orb (wet), shock orb (shocked), frost shard (chilled), oil glob (oiled).
+The files' names say what they are: look in `resources/enemies/shots/` and `resources/enemies/volleys/`. The ones that start with `blade_` are the first boss's, the volleys that start with `el_` build conditions.
 
-**Volleys:** aimed, fan3, fan_gap, ring, spiral, flower (rings in rings), shotgun (cone),
-lead_bolts, sphere, wall (with a gap), hoop, line, wisps, rocks, fire_flask, burst,
-stop_go_ring, whirl (curving rings), weave_fan, bounce_fan, speeding_ring, heavy, rain_on_you,
-rain_spots, ring_and_aimed (two at once). Element volleys: el_fire, el_water, el_shock, el_frost, el_oil.
-
-**The gunner dummy** (mode 13, "Kit — gunner dummy" in the Lab's PLAY list, or the console:
-`fighter gunner_dummy`, then `fighter move ring`) stands back and fires all of them, one move
-each (`resources/enemies/gunner_dummy/`). Its arena has pillars and low walls to hide behind and six
-Drop spots.
+**See them all:** `fighter gunner_dummy` in the console, then `fighter move ring` (tab lists the moves). Or Lab > Testing > Where you start, "gunner dummy". It stands back and fires everything there is, one move each. Its arena has
+cover and DROP spots.
 
 ## How it meets you
 
@@ -81,28 +75,31 @@ Drop spots.
 - **Yours:** a shot file you fire (a weapon of yours, the Lab's test launcher) is yours from the
   start, and hits like a gun's ray (heads, weak spots), with your weapon's tags and effects and
   your state from when you fired it. Unlike a parried one it splits and leaves things (yours: they
-  never hurt you). See docs/weapons.md, "Your projectiles".
+  never hurt you). More: [weapons.md](weapons.md#arcing-shots-and-things-that-come-back).
 - **Cover:** shots and their blasts wear down breakable arena pieces (ArenaPiece.breakable).
 - **Sight:** a move with **needs_sight** isn't picked while a wall hides you (the gunner
   dummy's shots; its rain still comes). A muzzle pushed through a wall fires nothing.
 
 ## Safety and cost
 
-- Walls first: each tick a shot checks the level before you, so nothing behind a wall is hit.
-- At most `enemy_shot_cap` (Lab, 500) in the air; more are simply not fired. Only 12 shots at
-  once get their own light. Meshes and materials are shared.
-- A fight's end (won, lost, retry, leaving) clears every shot, volley still firing, rain mark
-  and fire left behind (`Volley.clear_all`).
+- Each tick a shot checks the level before you, so nothing behind a wall is hit.
+- Only so many are in the air at once (the setting below); more are simply not fired. Only a few at once have a light of their own.
+- When a fight ends (won, lost, tried again, left), its shots, its rain marks and what they left on the floor go (`Volley.clear_all`).
 
 ## In the Lab
 
-- **Lab: enemy_shot_speed** (every enemy shot's speed, times) and **enemy_shot_cap**.
-- In a kit fight, each fighter's tab gets **NAME: move ID volley N** (each pattern) and
-  **NAME: shot LABEL** (each projectile file, once) and **NAME: shot LABEL split**.
+- All enemies at once: Lab > Enemies > All enemies (how fast their shots fly, how many at most).
+- One enemy: Enemies > its name, the shots and patterns of its moves. A shot used by several moves is there once.
 
 ## Code
 
-`scripts/projectiles/shot_def.gd`, `volley_def.gd` (the files), `kit_shot.gd` (one projectile in
-flight; it is a `Projectile`, so the HUD warns of it and parry and guard treat it like the old
-shots), `volley.gd` (fires a volley: shapes are `Volley.shape_of`, also used by
-tests), `Fighter.shoot()`. Tests: `_kit_shot_checks` in tests/smoke/kit.gd.
+scripts/projectiles/. `Projectile` is what all have in common, `Shot` is one flying shot, and its parts each do one job:
+
+| Script | Its job |
+|---|---|
+| `Volley`, `VolleyRain` | fire a pattern; rain from above. `Fighter.shoot` starts one |
+| `ShotShape`, `ShotLook` | which part of it can hit; what it looks like |
+| `ShotOnYou`, `ShotOfYours` | an enemy's shot getting to you; yours getting to an enemy |
+| `ShotEnding` | how it ends: blast, split, what it leaves, what hatches (`Brood`) |
+| `FloorStab`, `CutSlit` | blades out of the floor, a burning line |
+| `BulletChain` | the pistol's tossed bullets |

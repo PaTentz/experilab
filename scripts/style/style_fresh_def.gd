@@ -1,6 +1,6 @@
 class_name StyleFreshDef
 extends Resource
-## One level of freshness (docs/style_meter.md, section 4): how worn out a weapon action or a verb
+## One level of freshness (docs/style_meter.md, "Freshness"): how worn out a weapon action or a verb
 ## (hook punch, slam, parry...) is, and what that does to the points it earns. Using a thing wears
 ## it; using other things and time rest it. Lives in the style book, freshest first.
 

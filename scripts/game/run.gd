@@ -149,7 +149,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		restart()
 
 
-# Only the online tests get past the first two lines: fights together aren't joined to the arenas yet (docs/boss_kit.md).
+# Only the online tests get past the first two lines: fights together aren't joined to the arenas yet.
 func _on_player_died() -> void:
 	if fight != null:   # (the arena sees it and says so: _on_fight_lost)
 		return

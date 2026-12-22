@@ -31,9 +31,8 @@ static var _grid := {}   # Vector2i cell -> [fighter, where it stood this tick] 
 static var _grid_tick := -1
 static var _music_on := false   # (a fighter's music is playing: Music.fight)
 
-## Lab > Enemies > All enemies > enemy_attackers: how many tickets the enemies around one player share: a normal enemy's attack
-## takes its FighterDef.attack_cost (1), so 3 = three of them attacking at once, the rest wait
-## their turn. More = a crowd that swarms you; less = one at a time, readable.
+## Lab > Enemies > All enemies > enemy_attackers: how many tickets the enemies around one player share: an attack takes its
+## FighterDef.attack_cost (most 2, a few 1 or 3; the bosses and Winch 0: they never wait), so 3 = one of 2 and one of 1, or three of 1. The rest wait their turn. More = a crowd that swarms you; less = one at a time, readable.
 static var attack_tickets := 3
 ## The fight you're in lets more attack at once than that (Encounter.at_once, FightArena.at_once; two
 ## fights on together: the most of the two). 0 = it doesn't say. Set by fight_on() and fight_over().
@@ -146,7 +145,7 @@ static func any_fighting() -> bool:
 # ---------------------------------------------------------------- the group rule
 
 ## May `f` start an attack on its target now? It takes a ticket (its def's attack_cost) if
-## enough are free around that target, and keeps it until release(). A cost of 0 (a boss)
+## enough are free around that target, and keeps it until release(). A cost of 0 (a boss, Winch)
 ## always may. One it already holds: yes.
 static func take_ticket(f: Fighter) -> bool:
 	var cost := f.def.attack_cost if f.def != null else 1

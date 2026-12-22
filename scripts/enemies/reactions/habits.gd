@@ -1,6 +1,6 @@
 class_name Habits
 extends RefCounted
-## How you fight a fighter, as it sees it (docs/boss_kit.md, 4): close or far, melee or
+## How you fight a fighter, as it sees it (docs/boss_kit.md, "Answering you"): close or far, melee or
 ## ranged, always moving or standing still, parrying or dodging what it does - never which weapon. A phase that answers habits
 ## (PhaseDef.answers_habits) makes the moves made for your habit (MoveDef.habit) come more.
 ## Counted over the last `memory` seconds or so (old play fades out).

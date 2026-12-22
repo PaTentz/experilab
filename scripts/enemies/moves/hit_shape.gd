@@ -1,6 +1,6 @@
 class_name HitShape
 extends Area3D
-## A place a fighter's move hits (docs/boss_kit.md, 4): put one anywhere under the fighter
+## A place a fighter's move hits (docs/boss_kit.md, "Hits"): put one anywhere under the fighter
 ## (on the limb that swings, so it follows the animation), give it a CollisionShape3D child,
 ## and name it; a move's HitDef names it, the animation switches it on and off. It never
 ## blocks or detects anything by itself (bullets pass through it): the fighter asks it,

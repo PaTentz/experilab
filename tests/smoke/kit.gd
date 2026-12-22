@@ -1311,7 +1311,7 @@ func _kit_heal_checks(player) -> void:
 	heal.hits_heal = false
 	heal.clear()
 	if player.style != null:
-		player.style.reset()   # (no style rank: it would multiply the heals, docs/style_meter.md step 2)
+		player.style.reset()   # (no style rank: it would multiply the heals, docs/style_meter.md, "Ranks")
 	heal.rally = true
 	heal.hard_damage = false
 	player.health = player.max_health

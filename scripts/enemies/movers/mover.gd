@@ -1,6 +1,6 @@
 class_name Mover
 extends Node
-## How a fighter gets around (docs/boss_kit.md, 4): a child named "Mover". The fighter says
+## How a fighter gets around (docs/boss_kit.md, "Getting around"): a child named "Mover". The fighter says
 ## where it wants to be and how fast; the mover decides how (walking, flying, not at all).
 ## A swarm or a giant gets its own mover, never a new kind of fighter. This base one doesn't
 ## move (a turret, a rooted thing): it only falls.

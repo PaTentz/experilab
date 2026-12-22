@@ -1,6 +1,6 @@
 class_name FighterFeel
 extends Node
-## How a fighter's fight FEELS (docs/boss_kit.md, 4): a child named "Feel". Hit-stop both ways
+## How a fighter's fight FEELS (docs/boss_kit.md, "Feel and dying"): a child named "Feel". Hit-stop both ways
 ## (its big hits on you, your big hits on it), a flash when you hit it, how it reacts to your
 ## blows (by its poise: light hits make it twitch, heavy ones make it flinch), its entrance
 ## when it first sees you, and its death. No Feel node = none of it (hits still count).
