@@ -82,11 +82,10 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 
 func _ready() -> void:
+	_look = randf() * LOOK_EVERY   # (groups don't all look on the same frame)
 	if Engine.is_editor_hint():
 		set_physics_process(false)
-		return
-	_look = randf() * LOOK_EVERY   # (groups don't all look on the same frame)
-	if trigger != Trigger.START:
+	elif trigger != Trigger.START:
 		for e: PackEntry in pack:
 			if e != null and e.fighter != null:
 				Fighter.get_ready(e.fighter, e.def)

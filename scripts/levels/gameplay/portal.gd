@@ -5,7 +5,7 @@ extends Area3D
 ## (VERTIGO) each boss has one, with a beam of light above it; in any other level a door takes
 ## you back to the hub you came from (a fight you leave is dropped: the boss is fresh next time).
 ## A gated door (a hard fight) stays locked until the fights in Progress.GATE_NEEDS are beaten once (none, for now), or
-## the Lab's doors_unlocked is on. A sealed door is a dark frame kept for a boss that doesn't
+## Lab > Game > doors_unlocked. A sealed door is a dark frame kept for a boss that doesn't
 ## exist yet: nothing happens.
 ## Its front is local +Z: you walk in from that side, and come back out facing that way.
 
@@ -282,7 +282,7 @@ func exit_yaw() -> float:
 	return atan2(-n.x, -n.z)
 
 
-## Touching it: only opens it with the Lab's doors_on_touch (normally you press E).
+## Touching it: only opens it with Lab > Game > doors_on_touch (normally you press E).
 func _on_body(body: Node3D) -> void:
 	if not body.is_in_group("player"):
 		return
