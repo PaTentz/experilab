@@ -15,6 +15,8 @@ extends Ability
 @export var slope_accel := 30.0   ## how much a downhill slope speeds up your slide
 @export var slide_end_speed := 3.0   ## a slide ends when you slow below this speed (m/s)
 @export var slide_jump_bonus := 1.5   ## extra speed (m/s) for jumping out of a slide
+@export var slide_instant_stop := true   ## letting go of the slide on the ground has you back at running speed at once. Off: the slide's extra speed fades (Overspeed Slowdown). Jump while you still hold the slide to take its speed with you
+@export_range(0.0, 0.5, 0.01, "or_greater", "suffix:s") var slide_view_time := 0.0   ## how long your view takes to go down into a slide or crouch, and back up. 0 = at once, more = softer
 @export_group("Crouch")
 @export var crouch_enabled := true      ## the crouch key crouches when you're slow (when fast it slides, in the air it slams)
 @export var crouch_speed := 3.5        ## how fast you move while crouched, in m/s (keep it below the slide start speed)
@@ -57,6 +59,8 @@ func before_move(on_floor: bool, hvel: Vector3) -> Vector3:
 		hvel = start_slide(hvel)
 	if sliding and (not held or (on_floor and hvel.length() < slide_end_speed)):
 		end_slide()
+		if slide_instant_stop and on_floor:   # (off a ledge you fly on as fast as you slid)
+			hvel = hvel.limit_length(player.max_ground_speed())
 	if sliding:
 		hvel = _build_up(hvel)
 	if on_floor and not sliding and not crouching and held and crouch_enabled:

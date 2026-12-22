@@ -501,6 +501,7 @@ func _go_on() -> void:
 		global_position.y = hit["position"].y + 0.01   # (still falling as fast: the next tick lands you)
 
 
+var _was_crawling := false
 const THROUGH := 0.15   ## this far (metres) under a floor you came through it
 
 
@@ -513,7 +514,13 @@ func _process(delta: float) -> void:
 		head.rotation.z = sin(stagger_left * 18.0) * 0.07 * stagger_left / maxf(_stagger_len, 0.01)
 	elif head.rotation.z != 0.0:
 		head.rotation.z = lerpf(head.rotation.z, 0.0, 1.0 - exp(-10.0 * delta))
-	head.position.y = lerpf(head.position.y, eye, 1.0 - exp(-16.0 * delta))
+	if crawling or _was_crawling:   # (down, and getting up again: soft)
+		head.position.y = lerpf(head.position.y, eye, 1.0 - exp(-16.0 * delta))
+		_was_crawling = crawling or absf(head.position.y - eye) > 0.02
+	elif slide.slide_view_time <= 0.0:
+		head.position.y = eye
+	else:
+		head.position.y = move_toward(head.position.y, eye, absf(eye_stand - eye_slide) / slide.slide_view_time * delta)
 	abilities.frame(delta)
 
 

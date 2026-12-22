@@ -987,6 +987,7 @@ func _move_trace_checks(player) -> void:
 	var spot := Vector3(700, 0.05, 700)
 	var high := Vector3(700, 7.0, 700)
 	var traces := {}
+	p.slide.slide_instant_stop = false   # (recorded with the slide's speed fading; the instant stop: _instant_checks)
 	# Dash: on the ground forward, twice in a row (both charges), then recharging.
 	traces["dash_ground_twice"] = await _mt_run(p, spot, 110, [[0, "press", "move_forward"], [5, "press", "dash"], [7, "release", "dash"], [20, "press", "dash"], [22, "release", "dash"], [40, "press", "dash"], [42, "release", "dash"]])   # (the one at 20 is in the cooldown: nothing)
 	# Dash with no keys held: straight ahead. And sideways.
@@ -1607,6 +1608,32 @@ func _instant_checks(p) -> void:
 	_check("instant control: a wall jump still takes you off the wall", spot.x - off[-1][0] > 1.0, [spot.x - off[-1][0]])
 	p.instant_ground = false
 	p.instant_air = false
+	# The slide (the user, 2026-12-22: "CHECK about when i press and release the button", "is it instant? or almost instant?", "Make it instant"):
+	# in and out in one tick, W still held; off a ledge you keep the speed; the view down and up at once, or in its time.
+	var slid := {}
+	for on: bool in [true, false]:
+		p.slide.slide_instant_stop = on
+		var eyes := {}
+		var rows: Array = await _mt_run(p, spot, 60, [[0, "press", "move_forward"], [30, "press", "slide"], [42, "release", "slide"]], func(f: int) -> void:
+			eyes[f] = p.head.position.y)
+		slid[on] = [30, 41, 42, 43].map(func(i: int) -> float: return absf(rows[i][5]))
+		slid["eyes %s" % on] = [eyes[29], eyes[33], eyes[41], eyes[45]]
+	p.slide.slide_instant_stop = true
+	var top_speed: float = p.run_speed + p.slide.slide_boost
+	_check("instant slide: a press has you at full slide speed that tick, letting go back at running speed the next, W held; off it fades",
+		slid[true][0] > top_speed - 0.2 and slid[true][1] > p.run_speed + 2.0 and absf(slid[true][2] - p.run_speed) < 0.05 and absf(slid[true][3] - p.run_speed) < 0.05 and slid[false][2] > p.run_speed + 1.0, slid)
+	_check("instant slide: the view is down, and up again, at once (Slide View Time 0)",
+		is_equal_approx(slid["eyes true"][0], p.eye_stand) and is_equal_approx(slid["eyes true"][1], p.eye_slide) and is_equal_approx(slid["eyes true"][3], p.eye_stand), slid["eyes true"])
+	p.slide.slide_view_time = 0.2
+	var soft := {}
+	await _mt_run(p, spot, 60, [[0, "press", "move_forward"], [30, "press", "slide"]], func(f: int) -> void: soft[f] = p.head.position.y)
+	p.slide.slide_view_time = 0.0
+	_check("instant slide: Slide View Time 0.2: halfway down in the middle of it, there at its end", soft[36] < p.eye_stand - 0.2 and soft[36] > p.eye_slide + 0.2 and is_equal_approx(soft[46], p.eye_slide), [soft[36], soft[46]])
+	var ledge := _test_box(spot + Vector3(0, 9.95, -0.5), Vector3(4, 0.1, 9))
+	await physics_frame
+	var over: Array = await _mt_run(p, spot + Vector3(0, 10, 3), 70, [[0, "press", "move_forward"], [30, "press", "slide"], [58, "release", "slide"]])
+	ledge.queue_free()
+	_check("instant slide: let go off a ledge, you fly on as fast as you slid", over[57][1] < spot.y + 9.9 and absf(over[62][5]) > p.run_speed + 2.0, [over[57][1], over[62][5]])
 	await _mt_reset(p, spot)
 	if root.has_node("MoveTraceFloor"):
 		root.get_node("MoveTraceFloor").queue_free()

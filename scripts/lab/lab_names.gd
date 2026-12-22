@@ -766,6 +766,8 @@ const NAMES := {
 		"slide_build_up": "Slide Build-Up Time",
 		"slide_steer": "Slide Steering",
 		"slope_accel": "Downhill Acceleration",
+		"slide_instant_stop": "Instant Slide Stop",
+		"slide_view_time": "Slide View Time",
 		"slide_jump_bonus": "Slide Jump Bonus Speed",
 		"crouch_enabled": "Crouch",
 	},
