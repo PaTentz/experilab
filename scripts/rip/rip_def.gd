@@ -55,10 +55,12 @@ func _validate_property(property: Dictionary) -> void:
 			TagBook.suggest_hit_tags(property)
 
 
-## The weapons there are, by their files' names (their id and "_def.tres"): without loading a single one.
+## The weapons there are: each has a folder named after its id, with <id>_weapon.tres in it. Without loading a single one.
 static func weapon_ids() -> PackedStringArray:
+	const FOLDER := "res://resources/weapons/"
 	var out := PackedStringArray()
-	for f: String in ResourceLoader.list_directory("res://resources/weapons"):
-		if f.ends_with("_def.tres"):
-			out.append(f.trim_suffix("_def.tres"))
+	for entry: String in ResourceLoader.list_directory(FOLDER):
+		var id := entry.trim_suffix("/")
+		if ResourceLoader.exists(FOLDER + id + "/" + id + "_weapon.tres"):
+			out.append(id)
 	return out

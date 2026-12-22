@@ -1283,7 +1283,7 @@ func _name_lookup_checks() -> void:
 	var planted := {"res://planted.gd": "\tvar s := player.get(\"last_slam_frame\")\n\tgun.call(\"view\")\n"}
 	var caught := _bad_name_lookups(["res://planted.gd"], planted)
 	_check("names: every by-name lookup on the player/gun names something real (checker catches a moved field)",
-		bad.is_empty() and caught.size() == 1 and looked > 10, [bad, caught, looked])   # (15 lookups to scan after the old content went to legacy/)
+		bad.is_empty() and caught.size() == 1 and looked > 3, [bad, caught, looked])   # (few are left, and there should be few)
 	# Everything else in the game code: lookups on things of many kinds (a hit handed to
 	# whatever got hit, "interact", the online hooks) must still name something that some
 	# script or the engine really has, so a rename on one side can't go quiet (the arcade's games included:

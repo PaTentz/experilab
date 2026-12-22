@@ -157,20 +157,10 @@ func _liquid_checks() -> void:
 	_check("liquids: back on dry land you walk at full speed", player.wade_mult == 1.0, player.wade_mult)
 
 	# Enemies: in deep water they float (their middle at the surface); wading slows them.
-	var body := CharacterBody3D.new()
-	var cs := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.4
-	cap.height = 1.8
-	cs.shape = cap
-	cs.position.y = 0.9
-	body.add_child(cs)
-	body.collision_mask = 1
-	body.collision_layer = 0
+	var body = _spawn_fighter(at + Vector3(2, -2.6, 2), {}, "res://scenes/enemies/test_dummy.tscn", lvl)
+	body.set_physics_process(false)   # (only its mover works here)
 	var mover = load("res://scripts/enemies/movers/mover.gd").new()
 	body.add_child(mover)
-	lvl.add_child(body)
-	body.global_position = at + Vector3(2, -2.6, 2)
 	for i in 240:
 		await physics_frame
 		mover.fall(body, 1.0 / 60.0)
@@ -210,6 +200,9 @@ func _liquid_checks() -> void:
 	es.reload()
 	var foe := CharacterBody3D.new()
 	foe.set_script(es)
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.4
+	cap.height = 1.8
 	var fcs := CollisionShape3D.new()
 	fcs.shape = cap
 	fcs.position.y = 0.9

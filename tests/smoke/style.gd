@@ -497,8 +497,10 @@ func _style_event_check(b) -> void:
 	_gd_files("res://scripts", paths)
 	var did_re := RegEx.create_from_string("\\bdid\\.emit\\(&\"([a-z_]+)\"")
 	for path in paths:
-		for found in did_re.search_all(FileAccess.get_file_as_string(path)):
-			told[found.get_string(1)] = true
+		for line: String in FileAccess.get_file_as_string(path).split("\n"):
+			if not line.strip_edges().begins_with("#"):   # (a comment tells nothing)
+				for found in did_re.search_all(line):
+					told[found.get_string(1)] = true
 	var moments := told.size()
 	var own_re := RegEx.create_from_string("\\b(?:event|moves_for)\\(\"([a-z_]+)\"")
 	for found in own_re.search_all(FileAccess.get_file_as_string("res://scripts/style/style_meter.gd")):

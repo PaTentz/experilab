@@ -32,7 +32,7 @@ func _rip_checks(player) -> void:
 	var kinds: Array = load("res://scripts/combat/hit_kinds.gd").all().map(func(k) -> StringName: return k.id)
 	var odd_rows := []
 	for r in b.rows:
-		var d = load("res://resources/weapons/%s_def.tres" % r.weapon) if RD.weapon_ids().has(String(r.weapon)) else null
+		var d = load("res://resources/weapons/%s/%s_weapon.tres" % [r.weapon, r.weapon]) if RD.weapon_ids().has(String(r.weapon)) else null
 		var acts: Array = d.actions.map(func(a) -> StringName: return a.id) if d != null else []
 		if (r.hit_kind != &"" and not kinds.has(r.hit_kind)) or (r.weapon != &"" and (d == null or d.id != r.weapon)) or (r.action != &"" and not acts.has(r.action)):
 			odd_rows.append([r.id, r.hit_kind, r.weapon, r.action, acts])
@@ -402,9 +402,8 @@ func _floor_under_a_body_check(player) -> void:
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var plain := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.5, at + Vector3.DOWN * 4.0, 1))
 	var in_way: bool = plain.get("collider") == small   # (it does stand in the way)
-	var volley = load("res://scripts/projectiles/volley.gd").new()
-	var heights := [player.rip._floor_below(at).y, volley._floor_under(space, at).y, f.conditions._reactions._floor_under(at + Vector3.UP * 1.4).y]
-	volley.free()
+	var rain = load("res://scripts/projectiles/volley_rain.gd")
+	var heights := [player.rip._floor_below(at).y, rain._floor_under(space, at).y, f.conditions._reactions._floor_under(at + Vector3.UP * 1.4).y]
 	# Blades sent up at you while you're in the air right over an enemy.
 	var stab = load("res://scripts/projectiles/stab_def.gd").new()
 	stab.count = 1
