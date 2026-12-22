@@ -184,7 +184,7 @@ func _gun_momentum(player) -> void:
 	player.velocity = Vector3.ZERO
 	# One rule for every weapon: each gun and the sword read the same damage at the same speed.
 	var was_stats: WeaponStats = gun.stats
-	var sword = player.handlers.filter(func(h) -> bool: return h.has_method("swing_power"))[0]
+	var sword = player.handlers.filter(func(h) -> bool: return h.get_script().get_global_name() == &"Sword")[0]
 	var want := [1.0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0]
 	var speeds := [0.0, player.run_speed, (player.run_speed + mo.x2_speed) * 0.5, mo.x2_speed, (mo.x2_speed + mo.x3_speed) * 0.5, mo.x3_speed, 200.0]
 	var odd := []
