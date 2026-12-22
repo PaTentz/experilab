@@ -259,9 +259,11 @@ func reset() -> void:
 	_roped = false
 	_after_dash = false
 	_buffer_t = -1.0
+	var was_on := state == HOOKED
 	if hauling():
 		Net.rope.stop_haul(_pal_id)
-	var was_on := state == HOOKED
+	elif was_on:
+		_refund()
 	state = IDLE
 	target = null
 	caught = null

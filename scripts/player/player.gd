@@ -913,8 +913,9 @@ func respawn_point() -> Transform3D:
 ## Back on your feet, full health, at the start (or at `where`: online, a safe spot NetDeath picks).
 func respawn(where: Variant = null) -> void:
 	health = max_health
-	_forget_input()
+	_thrown_t = 0.0
 	_turn_wait = 0.0
+	_float_t = 0.0
 	_charging = false
 	conditions.clear()
 	if stagger_left > 0.0:
@@ -935,7 +936,7 @@ func respawn(where: Variant = null) -> void:
 	respawned.emit()
 
 
-## What you pressed or did a moment ago is over: no jump from before the 3-2-1 at GO, or from before you died where you come back.
+## What you pressed or did a moment ago is over: no jump from before the 3-2-1 at GO.
 func _forget_input() -> void:
 	_jump_buffer = 0.0
 	_coyote = 0.0

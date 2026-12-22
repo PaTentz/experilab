@@ -181,7 +181,7 @@ func draw_meter(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Color) -> voi
 	pass
 
 
-## A respawn: as if it never happened.
+## A respawn: as if it never happened (only the slide goes on, if you still hold its key).
 func reset() -> void:
 	stop()
 

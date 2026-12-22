@@ -138,6 +138,11 @@ func stop() -> void:
 		crouching = true
 
 
+## A respawn leaves it: key still held, you slide on as you move off from the spawn point; let go, you stand up.
+func reset() -> void:
+	pass
+
+
 func try_stand() -> void:
 	if not sliding and not crouching:
 		return
