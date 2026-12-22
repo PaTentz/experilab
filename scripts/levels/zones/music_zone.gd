@@ -26,8 +26,7 @@ static var _stack: Array[MusicZone] = []   ## the ones you're in, oldest first
 @export var enabled := true:   ## music zones change the music (off: the place's music everywhere)
 	set(v):
 		enabled = v
-		if not v and _stack.has(self):   # (switched off while you're in it: back to the place's at once)
-			_stack.erase(self)
+		if _stack.has(self):   # (switched while you're in it: it goes or comes at once)
 			_apply()
 
 
@@ -47,7 +46,7 @@ func _ready() -> void:
 
 
 func _on_enter(p: Player) -> void:
-	if p != Players.local() or not enabled:
+	if p != Players.local():
 		return
 	_stack.erase(self)
 	_stack.append(self)
@@ -61,14 +60,15 @@ func _on_leave(p: Player) -> void:
 	_apply()
 
 
-## The newest zone you're in sets the music; none: the place's.
+## The newest zone you're in that's on sets the music; none: the place's.
 static func _apply() -> void:
 	_stack = _stack.filter(func(z: MusicZone) -> bool: return is_instance_valid(z) and z.is_inside_tree())
-	if _stack.is_empty():
+	var playing := _stack.filter(func(z: MusicZone) -> bool: return z.enabled)
+	if playing.is_empty():
 		Music.zone(null, 1.0)
 	else:
-		var z: MusicZone = _stack[-1]
-		Music.zone(z.track, z.loudness)
+		var top: MusicZone = playing[-1]
+		Music.zone(top.track, top.loudness)
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
