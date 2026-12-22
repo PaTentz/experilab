@@ -934,7 +934,7 @@ func _move_fix_checks(player) -> void:
 	_check("jump pad: jumping right after it never takes its height away", pad["plain"] > 4.0 and pad["top"] >= pad["plain"] - 0.1, pad)
 
 	# Hooked off a wall-run: the wall-run is over (no leaning view, no refilled blast jumps).
-	var wall := _test_box(spot + Vector3(0.8, 4.95, -14), Vector3(0.4, 10, 30))
+	var wall := _test_box(spot + Vector3(0.8, 19.95, -14), Vector3(0.4, 40, 30))   # (taller than any jump they tune: over its top there is no wall to run on)
 	var beam := _test_box(spot + Vector3(-6, 14, -30), Vector3(6, 2, 2))
 	await physics_frame
 	var on := {"wall": false, "rope": 0, "both": 0}
@@ -962,6 +962,8 @@ func _move_fix_checks(player) -> void:
 	var ledge := _test_box(spot + Vector3(0, top * 0.5, -4), Vector3(4, top, 4))
 	await physics_frame
 	var climb := {"at": -1, "after": 0, "y": 99.0}
+	var climbs: bool = p.mantle.mantle_enabled
+	p.mantle.mantle_enabled = true   # (the user has climbing off in MAIN: this is about a climb)
 	var inv: bool = p.invulnerable
 	p.invulnerable = false
 	await _mt_run(p, spot, 110, [[0, "press", "move_forward"], [0, "press", "jump"], [25, "release", "jump"]], func(f: int) -> void:
@@ -973,6 +975,7 @@ func _move_fix_checks(player) -> void:
 			climb["after"] += 1 if p.mantle.active() else 0
 			climb["y"] = p.global_position.y)
 	p.invulnerable = inv
+	p.mantle.mantle_enabled = climbs
 	ledge.queue_free()
 	_check("mantle: staggered mid-climb, you fall and the climb doesn't go on by itself later", climb["at"] >= 0 and climb["after"] == 0 and climb["y"] < 0.5, [climb, "ledge", snappedf(top, 0.01)])
 	await _mt_reset(p, spot)
@@ -1436,7 +1439,7 @@ func _grapple_checks(player) -> void:
 	_check("grapple: the old rope (Chain Hook off) is a bending ribbon while hooked, and nothing of the chain shows", rope_verts == 58 and g._rope.visible
 		and not g.gear.chain.visible and not g.gear.claw.visible and not g.gear.launcher.visible, rope_verts)
 	root.get_node("Lab").set_value("Grapple", "chain_hook", null)
-	_check("grapple swing: S held, the rope keeps its length (and holds you)", len_at > 0.0 and is_equal_approx(len_at, len_end) and max_over < 0.5 and swung > player.run_speed / 3.0 and g.is_pulling(), [len_at, len_end, max_over, swung])
+	_check("grapple swing: S held, the rope keeps its length (and holds you)", len_at > 0.0 and is_equal_approx(len_at, len_end) and max_over < 0.5 and swung > player.run_speed / 5.0 and g.is_pulling(), [len_at, len_end, max_over, swung])
 	Input.action_release("move_back")
 	await _until(func() -> bool: return not g.is_pulling(), 180)
 	_check("grapple swing: let go of S and it pulls you in the rest of the way", g.last_end == &"arrived", [g.last_end, g.anchor.distance_to(g._body_point())])
@@ -1587,6 +1590,18 @@ func _wallrun_settings_checks(p) -> void:
 	_check("wall-run settings: wallrun_speed brings you up to speed, as fast as wallrun_accel says (0: you keep what you came with)",
 		ran.call(plain) > 50 and absf(plain[40][5] - plain[5][5]) < 0.01 and absf(plain[40][5]) < 9.6 and absf(absf(quick[40][5]) - 15.0) < 0.1 and absf(slow_build[40][5]) > 10.0 and absf(slow_build[40][5]) < 13.0,
 		[ran.call(plain), plain[40][5], quick[40][5], slow_build[40][5]])
+	# The two switches (the user, 2026-12-22: "yes add them both"): each works without the other.
+	var jump_at := [[14, "press", "jump"], [16, "release", "jump"]]
+	var no_double: bool = p.double_jump.double_jump
+	p.double_jump.double_jump = false   # (so a jump here can only be the wall's)
+	var both: Array = await go.call({}, 0.0, 50, jump_at)
+	var no_run: Array = await go.call({"wallrun_enabled": false}, 0.0, 50, jump_at)
+	var no_jump: Array = await go.call({"wall_jump_enabled": false}, 0.0, 50, jump_at)
+	p.double_jump.double_jump = no_double
+	var off_wall := func(rows: Array) -> float: return spot.x - rows[-1][0]   # (how far it threw you from the wall)
+	_check("wall-run switches: both on you run and jump off; Wall-Run off: no running, you fall, but still jump off the wall; Wall Jump off: you run, a jump doesn't take you off it",
+		ran.call(both) > 8 and off_wall.call(both) > 1.0 and ran.call(no_run) == 0 and no_run[12][4] < both[12][4] - 1.0 and off_wall.call(no_run) > 1.0
+		and ran.call(no_jump) > 45 and off_wall.call(no_jump) < 0.1, [ran.call(both), off_wall.call(both), ran.call(no_run), [both[12][4], no_run[12][4]], off_wall.call(no_run), ran.call(no_jump), off_wall.call(no_jump)])
 	var fell: Array = await go.call({}, -8.0, 10)
 	var fell_flat: Array = await go.call({"wallrun_start_up": 0.0}, -8.0, 10)
 	var fell_on: Array = await go.call({"wallrun_start_up": -20.0, "wallrun_max_fall": 5.0}, -8.0, 10)

@@ -768,6 +768,8 @@ const NAMES := {
 		"crouch_enabled": "Crouch",
 	},
 	"Wall-run": {
+		"wallrun_enabled": "Wall-Run",
+		"wall_jump_enabled": "Wall Jump",
 		"wallrun_gravity_scale": "Wall-Run Gravity",
 		"wallrun_steer": "Wall-Run Steering",
 		"wallrun_climb": "Wall Climb Speed",

@@ -5,6 +5,9 @@ extends Ability
 ## wall; forward and a look up or down runs you up or down it. Jump next to any wall, running
 ## on it or not, and you kick off it, never losing speed.
 
+@export var wallrun_enabled := true     ## you run along walls. Off: a wall never holds you, you fall past it like past anything else (jumping off walls has its own switch)
+@export var wall_jump_enabled := true   ## you can jump off a wall you're next to, running on it or not. Off: a jump there is only what you have left in the air (the saved jump, the double jump)
+
 @export_group("Wall")
 @export var wallrun_min_speed := 7.0   ## you need to be moving at least this fast (m/s) to run along a wall
 @export var wallrun_max_time := 1.4   ## the longest you can stay on a wall, in seconds
@@ -109,7 +112,7 @@ func air(delta: float, hvel: Vector3, wish: Vector3) -> Variant:
 	var lift := _lift()   # (a wall that goes up has you however slow you are, and for as long as it does)
 	var fast_enough := along.length() > wallrun_min_speed or (_running and wallrun_steer > 0.0) or lift > 0.0
 	var leaving := wallrun_let_go and wish.dot(wall_n) > 0.5
-	if wall_n != Vector3.ZERO and wish != Vector3.ZERO and not leaving and _cd <= 0.0 \
+	if wallrun_enabled and wall_n != Vector3.ZERO and wish != Vector3.ZERO and not leaving and _cd <= 0.0 \
 			and (_time < wallrun_max_time or lift > (CARRIES if _running else CATCHES)) and fast_enough:
 		# Stick to the wall, keep speed, barely fall.
 		if not _running:
@@ -167,7 +170,7 @@ func _climb_wanted(wish: Vector3) -> float:
 
 ## The wall kick: away from the wall and up, never slower than you were (or than running).
 func jump(hvel: Vector3, wish: Vector3) -> Variant:
-	if last_wall_normal == Vector3.ZERO:
+	if not wall_jump_enabled or last_wall_normal == Vector3.ZERO:
 		return null
 	var keep := maxf(hvel.length(), player.run_speed)
 	hvel += last_wall_normal * wall_kick
@@ -212,6 +215,18 @@ func reset() -> void:
 	_running = false
 	_time = 0.0
 	_cd = 0.0
+
+
+## With a switch off, its own settings do nothing. (Wallrun Reach is for both, so it stays.)
+func lab_needs() -> Dictionary:
+	var out := {}
+	for p: String in ["wallrun_min_speed", "wallrun_max_time", "wallrun_gravity_scale", "wallrun_steer", "wallrun_climb", "wallrun_dive", "wallrun_look_from",
+			"wallrun_look_full", "wallrun_speed", "wallrun_accel", "wallrun_start_up", "wallrun_max_rise", "wallrun_max_fall", "wallrun_let_go", "wallrun_rest",
+			"wallrun_fresh_run", "wallrun_new_wall"]:
+		out[p] = {wallrun_enabled = [true]}
+	for p: String in ["wall_kick", "wall_kick_steer", "wall_jump_up", "wall_kick_free"]:
+		out[p] = {wall_jump_enabled = [true]}
+	return out
 
 
 func _find_wall() -> Vector3:
