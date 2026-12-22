@@ -111,10 +111,10 @@ func _ready() -> void:
 	_build_rope()
 	_build_tag()
 	_build_hitbox()
-	_sparks = (load("res://scenes/fx/slide_sparks.tscn") as PackedScene).instantiate()
+	_sparks = (BackgroundReader.here("res://scenes/fx/slide_sparks.tscn") as PackedScene).instantiate()
 	_sparks.position.y = 0.05
 	add_child(_sparks)
-	_dust = (load("res://scenes/fx/land_dust.tscn") as PackedScene).instantiate()
+	_dust = (BackgroundReader.here("res://scenes/fx/land_dust.tscn") as PackedScene).instantiate()
 	_dust.position.y = 0.05
 	add_child(_dust)
 	_build_rope_body()

@@ -426,7 +426,7 @@ func _way_out(p: Player) -> Dictionary:
 
 # The door you come out of: there for a moment, then it's only wall again.
 func _other_door(at: Transform3D) -> void:
-	var body := (load(_f.get_node("Body").scene_file_path) as PackedScene).instantiate() as Node3D
+	var body := (BackgroundReader.here(_f.get_node("Body").scene_file_path) as PackedScene).instantiate() as Node3D
 	var r := body.get_node("Rig") as KnockRig
 	r.frame = Transform3D(at.basis.scaled(Vector3.ONE * _f.size), at.origin)
 	r.out = 1.0

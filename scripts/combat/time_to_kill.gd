@@ -11,7 +11,7 @@ static var guns_reload := true   ## (Ammo says: not while ammo is endless)
 ## Its full health. (No class names in here: the weapons' files read this, and a name would
 ## tie them to the whole fight code.)
 static func health() -> float:
-	var d: Resource = load(WHOM)
+	var d: Resource = BackgroundReader.here(WHOM)
 	return float(d.get("max_health")) if d != null else 10.0
 
 

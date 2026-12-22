@@ -12,7 +12,7 @@ static var _by_id := {}
 static func of(id: StringName) -> HitKind:
 	if _by_id.is_empty():
 		for f: String in ResourceLoader.list_directory(DIR):
-			var found := load(DIR.path_join(f)) as HitKind
+			var found := BackgroundReader.here(DIR.path_join(f)) as HitKind
 			if found != null:
 				_by_id[found.id] = found
 	var k: HitKind = _by_id.get(id)

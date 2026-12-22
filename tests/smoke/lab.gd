@@ -180,6 +180,7 @@ func _lab_parts_gone_checks(parts: Array) -> void:
 	OS.add_logger(errors)
 	lab.open()
 	lab.panel.tabs.current_tab = range(lab.panel.tabs.get_tab_count()).filter(func(i: int) -> bool: return lab.panel.tabs.get_tab_title(i) == "World")[0]
+	lab.panel.fill_whole_tab(lab.panel.tabs.current_tab)
 	var had_row: bool = lab.panel.rows.has("Two parts/two_reach")
 	# The second part goes with the Lab open: the rows there hold, and the next tab you look at makes them anew.
 	parts[2].free()
@@ -191,6 +192,7 @@ func _lab_parts_gone_checks(parts: Array) -> void:
 	await _frames(2)
 	lab.panel.tabs.current_tab = range(lab.panel.tabs.get_tab_count()).filter(func(i: int) -> bool: return lab.panel.tabs.get_tab_title(i) == "World")[0]
 	await _frames(2)
+	lab.panel.fill_whole_tab(lab.panel.tabs.current_tab)
 	var rows: Dictionary = lab.panel.rows
 	var row_gone: bool = not rows.has("Two parts/two_reach") and rows.has("Two parts/one_reach") and rows.has("Two parts/shared_speed")
 	lab.close()
@@ -368,7 +370,39 @@ func _lab_gone_enemy_checks() -> void:
 	lab.close()
 	_check("Lab: opened after an enemy kind left, with the Lab on Hits & kills (Enemies next): no errors, and only that tab is filled, none with what's gone",
 		enemies_next and had and gone and not before[0] and caught.n == 0 and shown == "Hits & kills" and after.count(true) == 1 and after[hits], [enemies_next, had, gone, before, caught.n, after, shown])
+	await _lab_unfold_checks()
 	await _lab_retry_checks(M.id_for_key("beast"))
+
+
+## The Lab makes a title's rows as you unfold it: thousands at once stood still for up to 3 seconds. What you unfold is right the
+## first time: its numbers as they are now, and what does nothing with today's switches hidden, a whole title too.
+func _lab_unfold_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.open()
+	lab.panel.out_of_date = true
+	lab.panel.make_tabs()
+	lab.set_value("Sword", "guard_enabled", false)
+	var weapons: int = range(lab.panel.tabs.get_tab_count()).filter(func(i: int) -> bool: return lab.panel.tabs.get_tab_title(i) == "Weapons")[0]
+	lab.panel.tabs.current_tab = weapons
+	var none_yet: bool = not lab.panel.rows.has("Sword/guard_enabled") and lab.panel.folds.has("tab:Weapons/Sword") and lab.panel.folds["tab:Weapons/Sword"].is_folded()
+	var was_folded: Dictionary = lab._folded.duplicate()
+	lab.panel.folds["tab:Weapons/Sword"]._title.pressed.emit()
+	var titles: Array = lab.panel.folds.keys().filter(func(k: String) -> bool: return k.begins_with("Sword/"))
+	var hidden_unmade: Array = titles.filter(func(k: String) -> bool: return not lab.panel.folds[k].visible)
+	var still_none: bool = titles.size() > 5 and not lab.panel.rows.has("Sword/guard_enabled")
+	for k: String in titles:
+		lab.panel.folds[k]._title.pressed.emit()
+	var rows: Dictionary = lab.panel.rows
+	var right: bool = rows.has("Sword/guard_enabled") and rows.has("Sword/guard_meter") and rows["Sword/guard_enabled"].visible and not rows["Sword/guard_meter"].visible \
+		and rows["Sword/guard_enabled"].label.theme_type_variation == &"LabNameChanged"
+	var others: bool = not rows.keys().any(func(k: String) -> bool: return k.begins_with("Pistol/"))
+	lab.set_value("Sword", "guard_enabled", null)
+	var back: bool = rows["Sword/guard_meter"].visible
+	lab._folded = was_folded
+	lab.panel.out_of_date = true
+	lab.close()
+	_check("Lab: a title's rows are made as you unfold it, and are right from the first look (your number, what a switch hides); the rest isn't made",
+		none_yet and still_none and right and others and back, [none_yet, still_none, right, others, back, titles.size(), hidden_unmade])
 
 
 ## A fight started again is a new arena with new jump pads and updrafts: they have your numbers, and the Lab still sets them. What a fight

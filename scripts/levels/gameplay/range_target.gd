@@ -41,7 +41,7 @@ var _last := ""              # the last hit, in words
 
 
 func _ready() -> void:
-	var scene: PackedScene = load(DUMMY)
+	var scene: PackedScene = BackgroundReader.here(DUMMY)
 	dummy = scene.instantiate() as Fighter
 	dummy.def = dummy.def.duplicate()
 	dummy.def.max_health = 1000000.0   # (it never goes down: it heals back on its own)

@@ -128,7 +128,7 @@ func open_note() -> void:
 	if note_open():
 		return
 	if _note == null:
-		_note = (load(NOTE) as PackedScene).instantiate() as MarkNote
+		_note = (BackgroundReader.here(NOTE) as PackedScene).instantiate() as MarkNote
 		add_child(_note)
 		_note.written.connect(func(text: String) -> void: log_event("note", {"text": text, "mark_t": _mark_t}))
 	_mark_t = now()

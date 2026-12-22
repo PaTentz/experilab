@@ -56,7 +56,7 @@ func _physics_process(delta: float) -> void:
 
 ## Fire one now, from just in front of your eyes toward what's under the crosshair. Returns it (or null).
 func fire() -> Shot:
-	var sd := load(SHOTS[clampi(shot, 0, SHOTS.size() - 1)]) as ShotDef
+	var sd := BackgroundReader.here(SHOTS[clampi(shot, 0, SHOTS.size() - 1)]) as ShotDef
 	if sd == null or player == null:
 		return null
 	var cam := player.camera

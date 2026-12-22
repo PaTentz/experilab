@@ -9,7 +9,7 @@ extends Resource
 static var LOOK: AttackColors:   # (read when first asked: the file is made of this script)
 	get:
 		if _look == null:
-			_look = load("res://resources/ui/attack_colors.tres")
+			_look = BackgroundReader.here("res://resources/ui/attack_colors.tres")
 		return _look
 static var _look: AttackColors
 

@@ -27,7 +27,7 @@ var died_here_count := 0      ## (tests) deaths of your player sent to the host
 
 var _ui: CanvasLayer
 var _feed: VBoxContainer
-var screen: ScoreScreen = load("res://scenes/ui/net/score_screen.tscn").instantiate()   ## Tab, online: the scoreboard over the game
+var screen: ScoreScreen = BackgroundReader.here("res://scenes/ui/net/score_screen.tscn").instantiate()   ## Tab, online: the scoreboard over the game
 
 
 func _ready() -> void:

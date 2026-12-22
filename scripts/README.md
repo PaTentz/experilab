@@ -50,6 +50,7 @@ The word in brackets is the test section that finds a slip: `bash tests/run_smok
 - **Setting names are saved.** Renaming an `@export`, or a script's `lab_section`, needs a line in `scripts/lab/tuning_migrations.gd`. (`stale` finds a saved number that reaches nothing.)
 - **The ids of places are saved**: never change one or use an old one again. (`modes`)
 - **An empty exported list is `PackedStringArray()`**, never `[]`: with `[]` the Godot editor wipes what is saved in it. (`compile`)
+- **Read files with `BackgroundReader`, never `load()`**: `here()` to have it now, `ask()` to have it later. Two threads reading at once can freeze the game. (`names`)
 - **No function or constant that nothing uses.** (`compile`)
 - **Material files live under `assets/materials/`.** (`compile`)
 - **A path in the code or in a comment has to exist, and a group has to be listed** in Project Settings > Globals > Groups. (`paths`)

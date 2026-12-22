@@ -166,7 +166,7 @@ static func _weapon_keys_row() -> String:
 
 ## Rip it out, for the Heals page (from the rip book: its moves, amounts, what each enemy holds).
 static func rip_text() -> String:
-	var book := load(Rip.BOOK) as RipBook
+	var book := BackgroundReader.here(Rip.BOOK) as RipBook
 	if book == null:
 		return ""
 	var straight: PackedStringArray = []
@@ -188,7 +188,7 @@ static func rip_text() -> String:
 
 ## The Style meter page: how it works, its ranks and what each does to your heals (from the book).
 static func style_meter_text() -> String:
-	var book := load(StyleMeter.BOOK) as StyleBook
+	var book := BackgroundReader.here(StyleMeter.BOOK) as StyleBook
 	var t := "Everything cool you do in a fight earns [b]style[/b]: damage you deal, and named moves on top (they show at the top right). Enough style makes a rank. Doing it while airborne, on a wall, sliding, up close... " + DO + "multiplies" + END + " it.\n"
 	t += "It drains on its own, faster at higher ranks and faster still once you stop. " + BAD + "Getting hit" + END + " drops it by as much as the hit took from you (a quarter of your health = one rank); a perfect dodge costs nothing.\n"
 	t += "[b]Freshness[/b]: the same weapon or move over and over pays less (" + TELL + "STALE" + END + ", then " + BAD + "DEAD" + END + "). Switch it up and it comes back.\n"
@@ -202,7 +202,7 @@ static func style_meter_text() -> String:
 ## The Style book page: every move, found ones by name and points, the rest hidden (with how
 ## to do them), "N / M found"; then the modifiers.
 static func style_book_text() -> String:
-	var book := load(StyleMeter.BOOK) as StyleBook
+	var book := BackgroundReader.here(StyleMeter.BOOK) as StyleBook
 	if book == null:
 		return ""
 	var n := 0

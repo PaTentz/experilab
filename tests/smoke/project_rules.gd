@@ -70,9 +70,10 @@ func _name_lookup_checks() -> void:
 	_check("names: every other by-name lookup in the game names something real (checker catches a renamed hit/hook)",
 		loose.is_empty() and caught2.size() == 2, [loose, caught2])
 	# Two threads reading scripts that need each other can lock Godot up for good (a start in 200 did): one door for it.
-	var alone := game.filter(func(f: String) -> bool: return texts[f].contains("ResourceLoader.load_threaded_"))
-	_check("names: only BackgroundReader reads files on a thread, one at a time (two at once can freeze the game)",
-		alone == ["res://scripts/game/background_reader.gd"], alone)
+	var reads := RegEx.create_from_string(r'(?m)^[^#\n]*(?:load_threaded_|(?<![\w.])load\(|ResourceLoader\.load\()')
+	var alone := game.filter(func(f: String) -> bool: return reads.search(texts[f]) != null)
+	_check("names: only BackgroundReader reads files, load() too: here() or ask() (two threads at once can freeze the game)",
+		alone == ["res://scripts/game/background_reader.gd"] and reads.search("\tvar x := load(path)") != null and reads.search("\t# load(this)\n\tcfg.load(path)") == null, alone)
 	# A button asked for by a name that isn't in the Input Map (Project Settings, or a pad's own from Pad) does nothing, without an error.
 	var asked := RegEx.create_from_string(r'\.(?:is_action\w*|action_press|action_release|get_action_strength)\("(\w+)"')
 	var asks := 0

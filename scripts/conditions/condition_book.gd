@@ -18,7 +18,7 @@ static var _main: ConditionBook
 ## The game's book (loaded once).
 static func main() -> ConditionBook:
 	if _main == null:
-		_main = load(PATH) as ConditionBook
+		_main = BackgroundReader.here(PATH) as ConditionBook
 		if _main == null:
 			_main = ConditionBook.new()
 	return _main

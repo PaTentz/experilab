@@ -5,8 +5,9 @@ extends Control
 ## row colors in its theme (resources/ui/compact_theme.tres). This fills in what comes from data: what there is to PLAY, the
 ## presets, the tabs with a row for every setting (where each sits: LabLayout) and the search.
 ##
-## The Lab (autoload) makes it and holds all the numbers; this only shows them and passes on what you do. A tab's rows are made
-## the first time you open it: all of them at once take about a second, and every load would make them again.
+## The Lab (autoload) makes it and holds all the numbers; this only shows them and passes on what you do. Rows are made as you unfold
+## what they are in: a tab's titles the first time you open it, a title's rows the first time you unfold it. There are thousands: all of
+## the Enemies tab at once stood still for 3 seconds.
 
 const PRESETS_FOLD := ["Lab panel", "Presets"]   ## the presets fold, remembered like the groups
 const OPEN_LIST_SIZE := Vector2i(480, 300)   ## the open PLAY list, at most (the screen is 648 high)
@@ -14,14 +15,14 @@ const SIDE_A := Color(0.4, 0.95, 1.0)   ## the "on A" / "on B" over the game
 const SIDE_B := Color(1.0, 0.6, 0.25)
 const CATEGORY := "tab:"   ## a category folds under "tab:Weapons/Pistol" in the folds file
 
-var rows := {}   ## "Section/setting" -> its LabRow, of the tabs made so far
+var rows := {}   ## "Section/setting" -> its LabRow, of what was unfolded so far
 var folds := {}   ## "Section/Group" (or "tab:Weapons/Pistol") -> its LabFold
 var tab_entries := {}   ## tab -> what it shows, in order: section titles, and "Section/Group" for a group listed apart
 var out_of_date := true   ## sections came or went: the tabs are made again when someone looks
 
 var _categories := {}   # tab -> its Categories, in order
 var _pages: Array[Page] = []   # per tab, in their order
-var _headings: Array[Heading] = []   # of the tabs made so far
+var _headings := {}   # section -> its Headings, of what was unfolded so far
 var _readouts := {}   # section -> the line over its settings (LabKnobs lab_readout)
 var _values_changed := false   # with the Lab closed: the rows show it when it opens
 var _tab_group := ButtonGroup.new()
@@ -48,7 +49,7 @@ var _fade: Tween
 @onready var _slow_tag: Label = %SlowTag
 
 
-# One tab's rows: made the first time you open it.
+# One tab: its categories are made the first time you open it.
 class Page:
 	var list: VBoxContainer
 	var is_filled := false
@@ -74,11 +75,10 @@ class Line:
 	var small_title := ""   # one that begins with this setting ("" = none does)
 
 
-# A small title or a fold, and the rows under it: it hides when all of them do.
+# A small title or a fold, and the settings under it: it hides when none of them does anything now (its rows may not be made yet).
 class Heading:
-	var section: String
 	var shown: Control
-	var rows: Array[LabRow] = []
+	var lines: Array[Line] = []
 
 
 func _ready() -> void:
@@ -184,8 +184,10 @@ func refresh_all() -> void:
 			seen[row.section] = true
 	for title: String in _readouts:
 		_refresh_readout(title)
+	seen.merge(_headings)   # (a title over rows not made yet hides too)
 	for title: String in seen:
-		_show_what_applies(Lab.find_section(title))
+		if Lab.has_section(title):
+			_show_what_applies(Lab.find_section(title))
 
 
 func show_fold(section: String, group: String) -> void:
@@ -234,7 +236,7 @@ func shown_entries() -> Array:
 
 
 ## Makes the tabs anew if what's here changed, but only when someone will see them: the Lab is open, or `all` (tests: every
-## tab with its rows, open or not).
+## tab with all its rows, folded or not).
 func make_tabs(all := false) -> void:
 	if not (Lab.is_open or all):
 		return
@@ -245,7 +247,7 @@ func make_tabs(all := false) -> void:
 		_make_empty_tabs()
 	if all:
 		for i in _pages.size():
-			_fill_tab(i)
+			fill_whole_tab(i)
 
 
 func _on_tab_changed(i: int) -> void:
@@ -343,22 +345,25 @@ func _enemies_first(categories: Array) -> Array:
 	return rest.slice(0, 1) + here + rest.slice(1)
 
 
-# Puts a tab's rows in, once.
+## A tab with every row it has, folded or not (tests).
+func fill_whole_tab(i: int) -> void:
+	_fill_tab(i)
+	for fold: LabFold in _pages[i].list.get_children():
+		fold.fill_whole()
+
+
+# Puts a tab's categories in, once.
 func _fill_tab(i: int) -> void:
 	if i < 0 or i >= _pages.size() or _pages[i].is_filled:
 		return
 	_pages[i].is_filled = true
 	var tab := tabs.get_tab_title(i)
 	for category: Category in _categories.get(tab, []):
-		_add_category(_pages[i].list, tab, category)
-	for entry: String in tab_entries.get(tab, []):
-		_show_what_applies(Lab.find_section(LabLayout.section_of(entry)))
+		_add_fold(_pages[i].list, CATEGORY + tab, category.title, category.title.to_upper(), &"LabCategory", _fill_category.bind(category))
 
 
-# One category: a title that folds, and under it its groups, each folding too (its settings straight
-# under the title when there's only one group).
-func _add_category(list: VBoxContainer, tab: String, category: Category) -> void:
-	var box := _add_fold(list, CATEGORY + tab, category.title, category.title.to_upper(), &"LabCategory").box
+# What's under a category's title: its groups, each folding too (its settings straight under the title when there's only one group).
+func _fill_category(box: VBoxContainer, category: Category) -> void:
 	var blocks := {}   # title -> its Block
 	for entry: String in category.entries:
 		var its := Lab.find_section(LabLayout.section_of(entry))
@@ -370,7 +375,13 @@ func _add_category(list: VBoxContainer, tab: String, category: Category) -> void
 			_add_label(box, &"", "(applies to all %d)" % things)
 		_sort_into_blocks(blocks, its, shown, category)
 	for title: String in blocks:
-		_add_block(box, blocks[title], title, blocks.size() > 1)
+		var block: Block = blocks[title]
+		if blocks.size() > 1:
+			_add_heading(block.section.title, _add_fold(box, block.section.title, block.fold_group, title, &"LabGroup", _fill_block.bind(block)), block.lines)
+		else:
+			_fill_block(box, block)
+	for entry: String in category.entries:
+		_show_what_applies(Lab.find_section(LabLayout.section_of(entry)))
 
 
 # Under which title, and which small one in it, each of these settings of a section goes.
@@ -405,38 +416,44 @@ func _sort_into_blocks(blocks: Dictionary, its: LabSection, shown: Array[String]
 		(blocks[title] as Block).lines.append(line)
 
 
-func _add_block(box: VBoxContainer, block: Block, title: String, folds_away: bool) -> void:
+# A group's rows, under small titles.
+func _fill_block(box: VBoxContainer, block: Block) -> void:
 	var its := block.section
-	var over := []   # the Headings the next row is under
-	if folds_away:
-		var fold := _add_fold(box, its.title, block.fold_group, title, &"LabGroup")
-		over = [_add_heading(its.title, fold)]
-		box = fold.box
-	var over_all := over.duplicate()
 	if Lab.is_nested(its.title):   # (inside its own fold: an enemy has one for every move)
 		_add_readout(box, its)
+	var over: Array[Line] = []   # the lines of the small title the next row is under
+	var sections := {}
 	for line in block.lines:
 		if line.small_title != "":
-			over = over_all + [_add_heading(its.title, _add_label(box, &"LabHeading", line.small_title))]
+			over = []
+			_add_heading(its.title, _add_label(box, &"LabHeading", line.small_title), over)
+		over.append(line)
+		sections[line.section] = true
 		var row := LabRow.new(line.section, line.info)
 		row.pointed_at.connect(_explain)
 		box.add_child(row)
 		row.refresh()
 		rows["%s/%s" % [row.section, row.setting]] = row
-		for heading: Heading in over:
-			heading.rows.append(row)
+	for section: String in sections:
+		_show_what_applies(Lab.find_section(section))
 
 
-func _add_heading(section: String, shown: Control) -> Heading:
+func _add_heading(section: String, shown: Control, lines: Array[Line]) -> void:
 	var heading := Heading.new()
-	heading.section = section
 	heading.shown = shown
-	_headings.append(heading)
-	return heading
+	heading.lines = lines
+	(_headings.get_or_add(section, []) as Array).append(heading)
 
 
-func _add_fold(into: Control, section: String, group: String, title: String, look: StringName) -> LabFold:
+# `fill` puts what's in it into its box, the first time it's unfolded.
+func _add_fold(into: Control, section: String, group: String, title: String, look: StringName, fill: Callable) -> LabFold:
 	var fold := LabFold.new(title, look, 12)
+	fold.fill = func() -> void:
+		Lab.sweep_sections()
+		if out_of_date:   # (things left with the Lab open: its settings may be gone)
+			make_tabs.call_deferred()   # (not now: that takes away the title you're pressing)
+		else:
+			fill.call(fold.box)
 	fold.clicked.connect(func() -> void: Lab.set_folded(section, group, not Lab.is_folded(section, group)))
 	into.add_child(fold)
 	folds["%s/%s" % [section, group]] = fold
@@ -471,9 +488,8 @@ func _show_what_applies(its: LabSection) -> void:
 		var key := "%s/%s" % [its.title, setting]
 		if rows.has(key):
 			(rows[key] as LabRow).visible = Lab.needs_met(its.title, setting)
-	for heading in _headings:
-		if heading.section == its.title:
-			heading.shown.visible = heading.rows.any(func(row: LabRow) -> bool: return row.visible)
+	for heading: Heading in _headings.get(its.title, []):
+		heading.shown.visible = heading.lines.any(func(line: Line) -> bool: return Lab.needs_met(line.section, line.info["name"]))
 
 
 func _press_tab_button(i: int) -> void:

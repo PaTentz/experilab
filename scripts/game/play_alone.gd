@@ -118,7 +118,7 @@ static func _first_fighter(arena: FightArena) -> FighterDef:
 static func _in_the_test_arena(f: Fighter) -> ModeInfo:
 	var test := Modes.get_mode(Modes.id_for_key("dummy"))
 	var arena := SceneLoader.scene(test.scene).instantiate() as FightArena
-	arena.fighters = [load(f.scene_file_path)] as Array[PackedScene]
+	arena.fighters = [BackgroundReader.here(f.scene_file_path)] as Array[PackedScene]
 	var packed := PackedScene.new()
 	packed.pack(arena)
 	arena.free()

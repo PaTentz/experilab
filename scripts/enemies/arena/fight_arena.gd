@@ -591,7 +591,7 @@ func retry() -> FightArena:
 		return null
 	var parent := get_parent()
 	var at := transform
-	var fresh := (load(scene_file_path) as PackedScene).instantiate() as FightArena
+	var fresh := (BackgroundReader.here(scene_file_path) as PackedScene).instantiate() as FightArena
 	fresh.transform = at
 	fresh.run_owned = run_owned
 	fresh.start_phase = start_phase

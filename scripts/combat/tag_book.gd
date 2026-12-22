@@ -24,7 +24,7 @@ static var _book: TagBook
 ## The book (loaded once).
 static func get_book() -> TagBook:
 	if _book == null:
-		_book = load(PATH) as TagBook
+		_book = BackgroundReader.here(PATH) as TagBook
 	return _book
 
 

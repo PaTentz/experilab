@@ -153,7 +153,7 @@ static func _leave(shot: Shot, at: Vector3) -> void:
 	var floor_at := Combat.level_hit(shot.get_world_3d().direct_space_state, at + Vector3.UP * 0.2, at + Vector3.DOWN * 6.0)
 	if floor_at.is_empty():
 		return
-	var scene := load(shot.def.leave) as PackedScene if ResourceLoader.exists(shot.def.leave) else null
+	var scene := BackgroundReader.here(shot.def.leave) as PackedScene if ResourceLoader.exists(shot.def.leave) else null
 	var n := scene.instantiate() as Node3D if scene != null else null
 	if n == null:
 		return

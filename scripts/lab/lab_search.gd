@@ -95,11 +95,9 @@ func _list_places(found: Array[Hit]) -> void:
 	for where: String in places.keys().filter(is_death) + places.keys().filter(func(w: String) -> bool: return not is_death.call(w)):
 		var its: Array = places[where]
 		var fold := LabFold.new("%s  (%d)" % [where.to_upper(), its.size()], &"LabGroup")
+		fold.fill = _fill_place.bind(fold.box, its)
 		fold.show_folded(true)
-		fold.clicked.connect(func() -> void:
-			fold.show_folded(not fold.is_folded())
-			if fold.box.get_child_count() == 0:   # (its rows are made the first time it's opened)
-				_fill_place(fold.box, its))
+		fold.clicked.connect(func() -> void: fold.show_folded(not fold.is_folded()))
 		_list.add_child(fold)
 
 

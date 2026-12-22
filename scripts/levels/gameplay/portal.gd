@@ -97,7 +97,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 ## The mode with this key, out of its file (null: none). For the editor, where Modes has no list.
 static func mode_named(key: String) -> ModeInfo:
 	for file in ResourceLoader.list_directory(MODES):
-		var m := load(MODES + file) as ModeInfo
+		var m := BackgroundReader.here(MODES + file) as ModeInfo
 		if m != null and m.key == key:
 			return m
 	return null

@@ -16,7 +16,7 @@ static func run(menu: Node) -> void:
 	_done = true
 	var args := OS.get_cmdline_user_args()
 	if Array(args).any(func(a: String) -> bool: return a.begins_with("--net-")) and ResourceLoader.exists(TEST_BOTS):
-		load(TEST_BOTS).run(menu.get_tree())
+		BackgroundReader.here(TEST_BOTS).run(menu.get_tree())
 	for a: String in args:
 		if a == "--host":
 			(func() -> void:

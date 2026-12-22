@@ -88,7 +88,7 @@ var _was_in := false          ## the fight whose numbers `fight` holds is still 
 
 
 func setup() -> void:
-	book = load(BOOK) as StyleBook
+	book = BackgroundReader.here(BOOK) as StyleBook
 	_wire.call_deferred()   # (last in line: whatever else listens to you hears each moment before the meter names it)
 
 

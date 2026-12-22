@@ -6,6 +6,7 @@ extends VBoxContainer
 signal clicked
 
 var box := VBoxContainer.new()   ## what's under the title: put things in here
+var fill := Callable()   ## puts things in the box, the first time it's unfolded (it may be a lot, and most stay folded); none: they're in it already
 
 var _title := Button.new()
 var _under := MarginContainer.new()
@@ -32,8 +33,25 @@ func is_folded() -> bool:
 
 
 func show_folded(folded: bool) -> void:
+	if not folded:
+		_fill()
 	_under.visible = not folded
 	_title.text = title_text(_text, folded)
+
+
+## Makes all that's in it, folds inside it too, folded or not (tests look through every row).
+func fill_whole() -> void:
+	_fill()
+	for inside in box.get_children():
+		if inside is LabFold:
+			(inside as LabFold).fill_whole()
+
+
+func _fill() -> void:
+	var makes := fill
+	fill = Callable()   # (once)
+	if makes.is_valid():
+		makes.call()
 
 
 ## A title as it shows, with its arrow.

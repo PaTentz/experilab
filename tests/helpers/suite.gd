@@ -462,14 +462,14 @@ func _magazines() -> void:
 	root.get_node("Lab").set_value("Ammo", "endless", false)
 
 
-## The Lab's tabs that show these sections, built as opening each one would. (Every tab at once, lab.panel.make_tabs(true),
+## The Lab's tabs that show these sections, with every row, folded or not. (Every tab at once, lab.panel.make_tabs(true),
 ## takes about 5 s: only for a check that reads them all. What is in the Lab at all is in lab.section_titles(), no tab needed.)
 func _lab_tabs_of(lab: Node, titles: Array) -> void:
 	if lab.panel.out_of_date:
 		lab.panel._make_empty_tabs()
 	for i: int in lab.panel.tabs.get_tab_count():
 		if (lab.panel.tab_entries[lab.panel.tabs.get_tab_title(i)] as Array).any(func(e: String) -> bool: return titles.has(LabLayout.section_of(e))):
-			lab.panel._fill_tab(i)
+			lab.panel.fill_whole_tab(i)
 
 
 ## Every Lab setting back to its default (magazines: see above).

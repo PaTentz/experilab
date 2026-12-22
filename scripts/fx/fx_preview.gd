@@ -80,7 +80,7 @@ func _add_folder(folder: String) -> void:
 		if file.ends_with("/"):
 			_add_folder(folder + file)
 		else:
-			_add(load(folder + file))
+			_add(BackgroundReader.here(folder + file))
 
 
 # Every way this file is seen in the game.

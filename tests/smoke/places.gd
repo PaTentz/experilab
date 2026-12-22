@@ -1409,9 +1409,34 @@ func _arcade_checks() -> void:
 		DirAccess.remove_absolute(c.game_path)
 		c.free()
 	_check("arcade: the machines' games are read one at a time, the next when the one before is in", busy and waited and first_done and second_done, [busy, waited, first_done, second_done])
+	await _read_apart_checks()
 	await _grandma_checks(cab, me)
 	await _ritual_god_checks(ritual, me)
 	await _ritual_machine_checks(ritual, me)
+
+
+## A file read here while another is read on a thread: Godot can leave that one waiting for good (1 start in 150 did, and the next
+## door froze the game). So the one that is on ends first, and the next starts only once nothing was read here for some frames.
+func _read_apart_checks() -> void:
+	var reader = load("res://scripts/game/background_reader.gd")
+	var ahead := "user://_smoke_read_1.tscn"
+	var here := "user://_smoke_read_2.tscn"
+	DirAccess.copy_absolute("res://scenes/levels/throat.tscn", ahead)
+	DirAccess.copy_absolute("res://scenes/enemies/rooms/pit.tscn", here)
+	await _until(func(): return not reader.busy(), 900)
+	reader.settle()
+	var from := Engine.get_process_frames()
+	reader.ask(ahead)
+	var began: bool = await _until(func(): return reader._on == ahead or reader._kept.has(ahead), 300)
+	var after := Engine.get_process_frames() - from
+	var was_on: bool = reader._on == ahead
+	var got: Resource = reader.here(here)
+	var ended: bool = reader._on == "" and reader._kept.get(ahead) is PackedScene
+	_check("reading: a file read here lets the one on another thread end first, and the next one waits till it's calm",
+		began and was_on and after >= reader.CALM_FRAMES and got is PackedScene and ended, [began, was_on, after, got, ended])
+	reader.forget(ahead)
+	for f: String in [ahead, here]:
+		DirAccess.remove_absolute(f)
 
 
 ## A plain cabinet, set up as the Inspector would.

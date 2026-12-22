@@ -50,5 +50,5 @@ static func alive_of(mother: Fighter) -> Array[Fighter]:
 
 static func scene_of(path: String) -> PackedScene:
 	if not _scenes.has(path):
-		_scenes[path] = load(path) as PackedScene
+		_scenes[path] = BackgroundReader.here(path) as PackedScene
 	return _scenes[path]

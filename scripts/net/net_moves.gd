@@ -156,7 +156,7 @@ func _show_thrown(whose: int, r: RemotePlayer, args: Array) -> void:
 	var path := String(args[0])
 	if not path.begins_with("res://resources/") or not path.ends_with(".tres") or not ResourceLoader.exists(path):
 		return
-	var sd := load(path) as ShotDef
+	var sd := BackgroundReader.here(path) as ShotDef
 	var from: Vector3 = args[1]
 	var vel: Vector3 = args[2]
 	if sd == null or not from.is_finite() or not vel.is_finite() or vel.length() > 2000.0 or from.distance_to(r.global_position) > 30.0:

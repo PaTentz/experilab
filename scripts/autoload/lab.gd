@@ -107,7 +107,7 @@ func _ready() -> void:
 		_read_your_folds()
 		_read_your_ab()
 		print(_who_wins())
-	panel = (load("res://scenes/ui/lab_panel.tscn") as PackedScene).instantiate()   # (not preloaded: its script uses the Lab)
+	panel = (BackgroundReader.here("res://scenes/ui/lab_panel.tscn") as PackedScene).instantiate()   # (not preloaded: its script uses the Lab)
 	add_child(panel)
 	enemy_tabs = LabEnemyTabs.new()
 	viz = DebugViz.new()

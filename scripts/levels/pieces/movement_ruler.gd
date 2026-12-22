@@ -49,7 +49,7 @@ func _process(_delta: float) -> void:
 static func numbers(tuning: Dictionary) -> Dictionary:
 	var out := {}
 	for section: String in SOURCES:
-		var script: Script = load(SOURCES[section])
+		var script: Script = BackgroundReader.here(SOURCES[section])
 		var ov: Dictionary = tuning.get(section, {})
 		for knob: String in ["run_speed", "jump_height", "jump_rise_time", "dash_speed", "dash_time", "dash_charges_max",
 				"double_jump", "double_jump_height", "double_jump_rise_time", "double_jump_fall", "double_jump_hang", "double_jump_hang_speed", "mantle_enabled", "mantle_reach", "wallrun_max_time", "grapple_range",

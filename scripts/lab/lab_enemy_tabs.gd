@@ -163,7 +163,7 @@ func _add_young(by_def: Dictionary) -> void:
 				if path == "":
 					continue
 				if not is_instance_valid(_samples.get(path)):
-					var one := (load(path) as PackedScene).instantiate() as Fighter
+					var one := (BackgroundReader.here(path) as PackedScene).instantiate() as Fighter
 					one.find_parts()
 					_samples[path] = one
 				var f: Fighter = _samples[path]
@@ -289,7 +289,7 @@ static func all_defs() -> Array[FighterDef]:
 			continue
 		var path := KIT_DIR + dir + dir.trim_suffix("/") + ".tres"
 		if ResourceLoader.exists(path):
-			var r := load(path)
+			var r := BackgroundReader.here(path)
 			if r is FighterDef:
 				out.append(r)
 			elif r is PairDef:

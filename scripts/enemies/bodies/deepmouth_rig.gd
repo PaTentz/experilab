@@ -106,7 +106,7 @@ func fall() -> void:
 			var mid := Vector3(cos(a) * 0.78, 0.66, sin(a) * 0.78)
 			var rb := LoosePiece.make(Transform3D(at.basis, ring.global_transform * mid), 30.0, lies_for, k, 0.1)
 			var m := MeshInstance3D.new()
-			m.mesh = load("res://assets/models/deepmouth/chunk_%d.res" % (i + 1))
+			m.mesh = BackgroundReader.here("res://assets/models/deepmouth/chunk_%d.res" % (i + 1))
 			m.scale = Vector3.ONE * k
 			rb.add_child(m)
 			for s: float in [-0.36, 0.0, 0.36]:

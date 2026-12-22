@@ -45,7 +45,7 @@ func spawn_fighter(fighter_name: String) -> Fighter:
 	var p := Players.local()
 	if p == null or not ResourceLoader.exists(path):
 		return null
-	var f := (load(path) as PackedScene).instantiate() as Fighter
+	var f := (BackgroundReader.here(path) as PackedScene).instantiate() as Fighter
 	if f == null:
 		return null
 	var fwd := -p.global_basis.z
@@ -105,7 +105,7 @@ func build_arena(arena_name: String) -> FightArena:
 	if p == null or not ResourceLoader.exists(path):
 		return null
 	_clear_arenas()
-	var a := (load(path) as PackedScene).instantiate() as FightArena
+	var a := (BackgroundReader.here(path) as PackedScene).instantiate() as FightArena
 	if a == null:
 		return null
 	a.position = ARENA_AT

@@ -1,16 +1,21 @@
+@tool
 class_name BackgroundReader
 extends RefCounted
-## Reads files on another thread while the game goes on: the next place, what shots leave on the floor, the arcade's games.
+## Every file the game reads while it runs: on another thread while the game goes on (the next place, what shots leave on the floor,
+## the arcade's games), or here and now.
 ##
-## ONE at a time, and never beside a load on the main thread that it can help: Godot 4.8 can lock up for good when two threads
-## read scripts that need each other (seen: a start in 200 to 1000 that froze; three arcade games at once, 1 load in 4). So:
-## - never call load_threaded_request yourself, ask() here (a check says so);
-## - what is asked for starts a frame later, when the frame that asked is done with its own loading;
-## - before the main thread loads a place, now() or settle() lets the read that is on finish.
+## ONE thread reads at a time: when two read scripts that need each other, Godot 4.8 can leave one of them waiting for good. The arcade
+## stays dark, and the next door freezes the game (seen: 1 start in 150; three arcade games at once, 1 in 4). So:
+## - never call load() or load_threaded_request yourself (a check says so): here() to have it now, ask() to have it later;
+## - here() lets the read that is on finish first;
+## - a read asked for starts once nothing was read here for a few frames.
+
+const CALM_FRAMES := 10   ## a level that just came in still reads things of its own for a few frames
 
 static var _kept := {}                    ## path -> what was read: it stays until somebody forget()s it
 static var _waiting: Array[String] = []   ## asked for, in turn
 static var _on := ""                      ## being read now
+static var _last_here := -CALM_FRAMES     ## the frame the main thread last read something
 
 
 ## Read this ahead, in its turn. Nothing happens if it's read, being read or no file.
@@ -18,7 +23,7 @@ static func ask(path: String) -> void:
 	if path == "" or _kept.has(path) or is_reading(path) or not ResourceLoader.exists(path):
 		return
 	if ResourceLoader.has_cached(path):   # (somebody has it: hold on to it too)
-		_kept[path] = load(path)
+		_kept[path] = here(path)
 		return
 	_waiting.append(path)
 	var tree := Engine.get_main_loop() as SceneTree
@@ -36,19 +41,32 @@ static func busy() -> bool:
 	return _on != "" or not _waiting.is_empty()
 
 
+## What load() does, safely: this file, here and now. In the game's scripts always this one.
+static func here(path: String) -> Resource:
+	if not ResourceLoader.has_cached(path):   # (one that's in memory reads nothing: no waiting in the middle of a fight)
+		settle()
+	return load(path)
+
+
 ## It is needed now: what was read ahead, or read here and now. Null when there is no such file.
 static func now(path: String) -> Resource:
+	_last_here = Engine.get_process_frames()   # (what is in it reads more as it comes in)
 	if _kept.has(path):
 		return _kept[path]
-	settle()
+	settle()   # (it may be the one that is on)
 	_waiting.erase(path)
 	if not _kept.has(path) and ResourceLoader.exists(path):
-		_kept[path] = load(path)
+		_kept[path] = here(path)
 	return _kept.get(path)
 
 
-## The main thread is about to load a lot: the read that is on ends first (the rest keeps waiting).
+## The main thread is about to read a lot: the read that is on ends first (the rest keeps waiting).
 static func settle() -> void:
+	_last_here = Engine.get_process_frames()
+	_finish()
+
+
+static func _finish() -> void:
 	if _on == "":
 		return
 	_kept[_on] = ResourceLoader.load_threaded_get(_on)
@@ -69,8 +87,8 @@ static func stop() -> void:
 
 static func _on_frame() -> void:
 	if _on != "" and ResourceLoader.load_threaded_get_status(_on) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		settle()
-	if _on == "" and not _waiting.is_empty():
+		_finish()
+	if _on == "" and not _waiting.is_empty() and Engine.get_process_frames() - _last_here >= CALM_FRAMES:
 		var next: String = _waiting.pop_front()
 		if ResourceLoader.load_threaded_request(next) == OK:
 			_on = next

@@ -40,7 +40,7 @@ var _supply := {}        ## fighter instance id -> health it still holds
 
 
 func setup() -> void:
-	book = load(BOOK) as RipBook
+	book = BackgroundReader.here(BOOK) as RipBook
 	_wire.call_deferred()   # (last in line, like the style meter)
 
 

@@ -104,7 +104,7 @@ func part(n: String) -> Node:
 
 
 func _build() -> void:
-	_root = (load(SCENE) as PackedScene).instantiate()
+	_root = (BackgroundReader.here(SCENE) as PackedScene).instantiate()
 	add_child(_root)
 	_dim = part("Dim")
 	_main = part("Main")
@@ -126,7 +126,7 @@ func _build() -> void:
 	loadout.back.pressed.connect(func() -> void: show_page(Page.GAME))
 	settings = part("SettingsPage")
 	settings.back.pressed.connect(func() -> void: show_settings(false))
-	_players = (load(PLAYERS_SCENE) as PackedScene).instantiate()
+	_players = (BackgroundReader.here(PLAYERS_SCENE) as PackedScene).instantiate()
 	_players.visible = false
 	part("Pages").add_child(_players)
 	_players.back.pressed.connect(func() -> void: show_page(Page.GAME))
