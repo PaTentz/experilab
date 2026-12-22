@@ -1,9 +1,7 @@
 class_name FighterGround
 extends RefCounted
-## Where a fighter goes between its attacks, split out of fighter.gd: circling you
-## (FighterDef.circle_speed) and getting out of your sight while you're too high up for it
-## (FighterDef.hide_out_of_reach). What it remembers of it (which way, where to) is a Ground each
-## fighter keeps.
+## Where a fighter goes between its attacks: it circles you (FighterDef.circle_speed), and gets out of your sight while you're too high up
+## for it (FighterDef.hide_out_of_reach). What it remembers of that (which way, where to) is a Ground, one for each fighter (Fighter.ground).
 
 ## One fighter's memory of where it's going.
 class Ground:
@@ -70,9 +68,9 @@ static func circle(f: Fighter, want: float, apart: Vector3, delta: float) -> voi
 		g.way = -g.way
 		g.stuck = 0.0
 		g.way_left = maxf(f.def.circle_turn.x, 1.0)
-	var out := -f._flat_to_target()
+	var out := -f.flat_to_target()
 	var at := f.target.global_position
-	f._walk(Vector3(at.x, f.global_position.y, at.z) + out.rotated(Vector3.UP, g.way * 0.4) * want + apart, pace, delta)
+	f.walk(Vector3(at.x, f.global_position.y, at.z) + out.rotated(Vector3.UP, g.way * 0.4) * want + apart, pace, delta)
 
 
 const AHEAD_FROM := 0.75   ## you go at least this share of its own speed: it heads you off (slower, it just comes)
@@ -98,7 +96,7 @@ static func behind(f: Fighter, want: float) -> Vector3:
 	var back := -FighterSenses.way_of_view(f.target)
 	back.y = 0.0
 	back = back.normalized() if back.length() > 0.01 else Vector3.BACK
-	var now := -f._flat_to_target()
+	var now := -f.flat_to_target()
 	var turn := now.signed_angle_to(back, Vector3.UP)
 	var far := want if absf(turn) < 1.2 else maxf(want, 6.0)
 	return f.target.global_position + now.rotated(Vector3.UP, clampf(turn, -0.9, 0.9)) * far
@@ -113,9 +111,9 @@ static func floor_along(f: Fighter, way: Vector3) -> bool:
 	var d := 1.5
 	while d <= SIDE_FAR:
 		var p := f.global_position + way.normalized() * d
-		if FighterLeaps.hits_level(f, space, f.global_position + Vector3.UP * 0.9, p + Vector3.UP * 0.9):
+		if LevelRay.blocked(f, space, f.global_position + Vector3.UP * 0.9, p + Vector3.UP * 0.9):
 			return true
-		if not FighterLeaps.hits_level(f, space, p + Vector3.UP * 0.9, p + Vector3.DOWN * 1.2):
+		if not LevelRay.blocked(f, space, p + Vector3.UP * 0.9, p + Vector3.DOWN * 1.2):
 			return false
 		d += 1.3
 	return true
@@ -126,12 +124,12 @@ static func way_clear(f: Fighter, there := Vector3.INF) -> bool:
 	var space := f.get_world_3d().direct_space_state
 	var a := f.global_position
 	var b := f.target.global_position if there == Vector3.INF else there
-	if FighterLeaps.hits_level(f, space, a + Vector3.UP * 0.9, b + Vector3.UP * 0.9):
+	if LevelRay.blocked(f, space, a + Vector3.UP * 0.9, b + Vector3.UP * 0.9):
 		return false
 	var steps := maxi(ceili(a.distance_to(b) / 1.5), 1)
 	for i in range(1, steps):
 		var p := a.lerp(b, float(i) / steps)
-		if not FighterLeaps.hits_level(f, space, p + Vector3.UP * 0.9, p + Vector3.DOWN * 1.3):
+		if not LevelRay.blocked(f, space, p + Vector3.UP * 0.9, p + Vector3.DOWN * 1.3):
 			return false
 	return true
 
@@ -166,11 +164,11 @@ static func hide(f: Fighter, delta: float) -> void:
 		else:
 			g.cover = f.global_position
 	if g.cover == Vector3.INF:
-		f._walk(f.global_position - f._flat_to_target() * 4.0, f.top_speed(f.def.walk_speed), delta)
+		f.walk(f.global_position - f.flat_to_target() * 4.0, f.top_speed(f.def.walk_speed), delta)
 	elif Vector2(g.cover.x - f.global_position.x, g.cover.z - f.global_position.z).length() > 0.4:
-		f._walk(g.cover, f.top_speed(f.def.walk_speed), delta)
+		f.walk(g.cover, f.top_speed(f.def.walk_speed), delta)
 	else:
-		f._hold(delta)
+		f.hold(delta)
 
 
 ## The nearest spot on the ground round it where you don't see it (INF: none).
@@ -192,8 +190,8 @@ static func find_spot(f: Fighter, ok: Callable) -> Vector3:
 				if Vector2(on.x - p.x, on.z - p.z).length() > 0.5 or absf(on.y - p.y) > 2.0:   # (inside a wall, off the edge)
 					continue
 				p = on
-			elif not FighterLeaps.hits_level(f, space, p + Vector3.UP, p + Vector3.DOWN) \
-					or FighterLeaps.hits_level(f, space, f.global_position + Vector3.UP * 0.5, p + Vector3.UP * 0.5):   # (no floor, or no straight way there)
+			elif not LevelRay.blocked(f, space, p + Vector3.UP, p + Vector3.DOWN) \
+					or LevelRay.blocked(f, space, f.global_position + Vector3.UP * 0.5, p + Vector3.UP * 0.5):   # (no floor, or no straight way there)
 				continue
 			if ok.call(p):
 				return p
@@ -206,4 +204,4 @@ static func hidden_at(f: Fighter, p: Vector3) -> bool:
 	var eye := f.target.global_position + Vector3.UP * FighterSenses.HEAD
 	var c := f.get_hit_capsule()
 	var tall: float = (c[1] as Vector3).y + float(c[2]) - f.global_position.y
-	return FighterLeaps.hits_level(f, space, eye, p + Vector3.UP * tall) and FighterLeaps.hits_level(f, space, eye, p + Vector3.UP * 0.3)
+	return LevelRay.blocked(f, space, eye, p + Vector3.UP * tall) and LevelRay.blocked(f, space, eye, p + Vector3.UP * 0.3)

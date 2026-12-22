@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/enemies/special/inner_burst.gd" id="x10"]
 [ext_resource type="Resource" path="res://resources/enemies/choir/burst.tres" id="x11"]
 [ext_resource type="Script" path="res://scripts/enemies/fighter/state_light.gd" id="x12"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="check"]
 
 [sub_resource type="CapsuleShape3D" id="r1"]
 radius = 1.1
@@ -238,3 +239,5 @@ warn_power = 9
 open = Color(0.55, 1, 0.8, 1)
 open_power = 0
 
+[node name="Check" type="Node" parent="."]
+script = ExtResource("check")

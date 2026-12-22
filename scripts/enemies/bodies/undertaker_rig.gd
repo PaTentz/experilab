@@ -74,8 +74,8 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _f != null:   # (far off it moves less often: Fighter.body_step)
-		delta = _f.body_step(delta)
+	if _f != null:   # (far off it moves less often: FighterBody.step)
+		delta = _f.body.step(delta)
 		if delta <= 0.0:
 			return
 	_pose(delta)

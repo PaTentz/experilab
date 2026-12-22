@@ -255,7 +255,7 @@ func _bursts() -> void:
 	who.rotation.y = _facing
 	who.reset_physics_interpolation()
 	who.visible = true
-	BossPose.play(who, &"in_stand", _at(5) - _at(4))
+	who.play_pose(&"in_stand", _at(5) - _at(4))
 
 
 func _leaps() -> void:
@@ -266,7 +266,7 @@ func _leaps() -> void:
 		var to := p.global_position - _to
 		if Vector2(to.x, to.z).length() > 0.5:
 			who.rotation.y = atan2(-to.x, -to.z)
-	BossPose.play(who, &"in_leap", _at(6) - _at(5))
+	who.play_pose(&"in_leap", _at(6) - _at(5))
 
 
 # Its own place, or short of it if you stand there.
@@ -318,5 +318,5 @@ func finish() -> void:
 		who.reset_physics_interpolation()
 	who.visible = true
 	who.set_physics_process(true)
-	who._stand_pose()
+	who.stand_pose()
 	who.notice_if_idle()

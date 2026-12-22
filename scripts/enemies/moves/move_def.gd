@@ -24,7 +24,7 @@ extends Resource
 @export var max_range := 3.0
 ## ...and within this many degrees of where it faces (180 = anywhere, even behind it).
 @export_range(0.0, 180.0) var max_angle := 60.0
-## The situations it can be picked in ("fight" = the normal fight). Empty = only ever as a
+## With "fight" in it (the only one there is) it picks this by itself. Empty = only ever as a
 ## follow-up of another move, never picked on its own.
 @export var situations := PackedStringArray(["fight"])
 ## The phases it can be picked in (1 = the first). Empty = every phase.
@@ -46,6 +46,7 @@ extends Resource
 ## less each time); a reflex can still start it sooner. More = it waits longer for you to make
 ## the first mistake; 0 = it doesn't wait.
 @export var patience := 0.0
+# (This list repeats ArenaSpot.Kind, in its order: the kit check compares the two.)
 ## Only when its arena has a free spot of this kind (a perch to leap to, cover); the move's
 ## animation goes there with leap(). None = it doesn't need one.
 @export_enum("None:-1", "Start:0", "Spawn:1", "Perch:2", "Hook:3", "Cover:4", "Drop:5", "Orb:6") var spot := -1
@@ -173,30 +174,25 @@ extends Resource
 @export_range(1, 10) var after_miss_times := 1
 
 
-## What the fighter that does it says about its animation (LabEnemyTabs, for the Lab): the calls it makes, when its wind-up ends
-## when its blow falls, when it has stopped (nothing followed) and when it ends (seconds), and whose move it is.
-var calls: Array[StringName] = []
-var winds_until := 0.0
-var acts_at := 0.0
-var stops_at := 0.0
-var ends_at := 0.0
+## What the Lab needs to know to show its settings (LabEnemyTabs fills them in): when things happen in its animation, and whose move it is.
+var timeline: MoveTimeline
 var whose: WeakRef
 
 
 ## Its settings that can't do anything on this move as it's made (a leap's, on one that never leaps): the Lab leaves them out.
 func lab_leaves_out() -> Array:
 	var out := []
-	if whose == null:   # (nobody said what its animation does)
+	if timeline == null:   # (nobody said what its animation does)
 		return out
-	if not calls.has(&"leap_at_you"):
+	if not timeline.calls.has(&"leap_at_you"):
 		out.append_array(["leap_lead", "leap_lead_up", "leap_far", "leap_skid", "leap_bounce"])
-	if not calls.has(&"leap") and spot < 0:
+	if not timeline.calls.has(&"leap") and spot < 0:
 		out.append_array(["spot", "spot_pick"])
-	if not calls.has(&"step"):
+	if not timeline.calls.has(&"step"):
 		out.append_array(["step_stops_at", "wall_crash"])
-	if winds_until <= 0.0:
+	if timeline.winds_until <= 0.0:
 		out.append("windup")
-	if not is_attack() or stops_at >= ends_at:
+	if not is_attack() or timeline.stops_at >= timeline.ends_at:
 		out.append("pause_after")
 	if answers != "":   # (never picked by chance)
 		out.append("weight")
@@ -216,16 +212,16 @@ func lab_leaves_out() -> Array:
 ## The line the Lab shows over its settings: how long you have to read it and to hit back, at the settings as they are.
 func lab_readout() -> String:
 	var def := whose.get_ref() as FighterDef if whose != null else null
-	if def == null or winds_until <= 0.0:
+	if def == null or timeline == null or timeline.winds_until <= 0.0:
 		return ""
-	var time := (winds_until * windup + acts_at - winds_until) / maxf(def.attack_speed, 0.05)
+	var time := (timeline.winds_until * windup + timeline.acts_at - timeline.winds_until) / maxf(def.attack_speed, 0.05)
 	if hits.is_empty() and not stabs.is_empty() and stabs[0] != null:   # (the floor warns you first, at its own pace)
 		time += stabs[0].warn
 	if hits.is_empty() and not volleys.is_empty() and volleys[0] != null and volleys[0].shot != null:   # (one it draws in the air first)
 		time += volleys[0].shot.draws
 	var says := "%.2f s from when it starts winding up until it %s." % [time, "lets its shot go" if hits.is_empty() and stabs.is_empty() else "hits"]
-	if stops_at < ends_at:
-		says += " When nothing follows it, at least %.2f s until its next move." % ((ends_at - stops_at) * pause_after / maxf(def.attack_speed, 0.05) + def.rest_min)
+	if timeline.stops_at < timeline.ends_at:
+		says += " When nothing follows it, at least %.2f s until its next move." % ((timeline.ends_at - timeline.stops_at) * pause_after / maxf(def.attack_speed, 0.05) + def.rest_min)
 	return says
 
 

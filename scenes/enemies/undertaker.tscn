@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_feel.gd" id="x9"]
 [ext_resource type="Resource" path="res://resources/fx/kills/undertaker.tres" id="x10"]
 [ext_resource type="Script" path="res://scripts/enemies/fighter/state_light.gd" id="x11"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="check"]
 
 [sub_resource type="CapsuleShape3D" id="r1"]
 radius = 0.6
@@ -155,3 +156,5 @@ warn_power = 3.5
 open = Color(1, 0.3, 0.08, 1)
 open_power = 2.5
 
+[node name="Check" type="Node" parent="."]
+script = ExtResource("check")

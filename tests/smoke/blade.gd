@@ -82,7 +82,7 @@ func _blade_checks(player) -> void:
 		var seen := [0]   # (frames since the glint: the rush is met a moment after it; on its very first frame is a hair too soon, 0.2 s before the blow)
 		var lost := await _through(player, f, id, func(who) -> void:
 			_aim_at(player, who.global_position + Vector3.UP * 1.5)
-			seen[0] += 1 if who._glinted else 0
+			seen[0] += 1 if who.parry_window.open else 0
 			if not pressed[0] and ((seen[0] > (5 if id == &"rush" else 0) and who.parry_now() > 0.0) or (ONLY_DODGE.has(id) and who.stage == 2)):
 				pressed[0] = true
 				player.fist.punch())
@@ -311,7 +311,7 @@ func _string_checks(player, at: Vector3) -> void:
 	f.blocked[&"tall_big"] = true
 	var blows := []
 	var clock := [0.0]
-	f.move_started.connect(func(_id: StringName) -> void: blows.append([clock[0] + f.acts_at(_id), _id]))
+	f.move_started.connect(func(_id: StringName) -> void: blows.append([clock[0] + f.timeline(_id).acts_at, _id]))
 	f.force_move(&"side")
 	var most := 0
 	var near_at := -1.0
@@ -321,7 +321,7 @@ func _string_checks(player, at: Vector3) -> void:
 		most = maxi(most, f.shots_coming())
 		if first_cut < 0.0 and most > 0:
 			first_cut = clock[0]
-		if near_at < 0.0 and f._dist() < 3.6:
+		if near_at < 0.0 and f.distance() < 3.6:
 			near_at = clock[0]
 		await physics_frame
 	var gaps := []
@@ -373,7 +373,7 @@ func _round_it(player, at: Vector3, values: Dictionary) -> Dictionary:
 		turns.append(r if Engine.time_scale > 0.99 else 0.0)
 		most = maxf(most, absf(r))
 		was = f.rotation.y
-		off.append(rad_to_deg((-f.global_basis.z).angle_to(f._flat_to_target())))
+		off.append(rad_to_deg((-f.global_basis.z).angle_to(f.flat_to_target())))
 	off.sort()
 	player.max_health = 100.0
 	player.health = 100.0
@@ -425,10 +425,10 @@ func _answer_checks(player) -> void:
 			await physics_frame
 		if how != "nothing":
 			await _do_dodge(player, how)
-		var early = f._answer()
+		var early = f.answers.pick()
 		var got = null
 		for i in 80:
-			got = f._answer()
+			got = f.answers.pick()
 			if got != null:
 				break
 			await physics_frame
@@ -509,8 +509,8 @@ func _answered(player, at: Vector3, how: String, then: String) -> Dictionary:
 	var did := false
 	var acted := -1.0   # (when you did it: an answer too late would be no answer)
 	for i in 150:
-		if started < 0.0 and f._answer() != null:
-			f._answered = -1
+		if started < 0.0 and f.answers.pick() != null:
+			f.answers._answered = -1
 			f.force_move(id)
 			started = clock
 			f.blocked[id] = true   # (once: in a fight it answers your next dodge too)
@@ -533,7 +533,7 @@ func _answered(player, at: Vector3, how: String, then: String) -> Dictionary:
 		if not did:
 			match then:
 				"parry":
-					if f.move != null and f._glinted:
+					if f.move != null and f.parry_window.open:
 						did = true
 						player.fist.punch()
 				"dash another way":
@@ -648,7 +648,7 @@ func _earned_checks(player) -> void:
 		var went := false
 		var open := false
 		for i in 150:
-			var left: float = f.acts_at(row[0]) - (f._anim.current_animation_position if f.move != null else 0.0)
+			var left: float = f.timeline(row[0]).acts_at - (f._anim.current_animation_position if f.move != null else 0.0)
 			if not went and f.move != null and (get_nodes_in_group("shots").any(func(s) -> bool: return s.shooter == f) if row[1] == "late" else left < 0.5):
 				went = true
 				player.dash.charges = 3.0
@@ -673,11 +673,11 @@ func _earned_checks(player) -> void:
 			f.blocked[m.id] = true
 	player.invulnerable = true
 	await _cut(player, f)
-	var after_one = f._guard_wanted()
+	var after_one = f.guard.wanted()
 	await _cut(player, f)
-	var after_two = f._guard_wanted()
+	var after_two = f.guard.wanted()
 	f.force_move(&"guard")
-	await _until(func() -> bool: return f.guards(), 60)
+	await _until(func() -> bool: return f.guard.is_up(), 60)
 	hp = f.health.health
 	var caught := [0]
 	f.guarded.connect(func(_h) -> void: caught[0] += 1)
@@ -706,7 +706,7 @@ func _earned_checks(player) -> void:
 	var S2 = load("res://scripts/combat/strike.gd")
 	var shot = S2.of(load("res://scripts/weapons/weapons.gd").def(load("res://scripts/weapons/weapons.gd").slot_of(&"pistol")))
 	f.force_move(&"guard")
-	await _until(func() -> bool: return f.guards(), 60)
+	await _until(func() -> bool: return f.guard.is_up(), 60)
 	hp = f.health.health
 	var res = C.strike(f, &"hit", 1.0, f.global_position + Vector3(0, 1.5, 0.3), 1, shot)
 	await _frames(2)
@@ -751,7 +751,7 @@ func _guard_once_checks(player, at: Vector3) -> void:
 		await _frames(40)   # (the cuts are a while ago)
 		if how.ends_with("raised blade"):
 			f.force_move(&"guard")
-			await _until(func() -> bool: return f.guards(), 60)
+			await _until(func() -> bool: return f.guard.is_up(), 60)
 		f.brain_on = true
 		f._rest = 0.0
 		if not how.ends_with("raised blade"):
@@ -768,7 +768,7 @@ func _guard_once_checks(player, at: Vector3) -> void:
 				_put(player, f.global_position - to.normalized() * 14.0 + Vector3(0, 0.1, 0))
 			elif how == "far off" and to.length() < 9.0:
 				_put(player, f.global_position - to.normalized() * 14.0 + Vector3(0, 0.1, 0))
-			up += 1 if f.guards() else 0
+			up += 1 if f.guard.is_up() else 0
 			await physics_frame
 		got[how] = {"guards": began.count(&"guard"), "up for": snappedf(up / 60.0, 0.01), "attacks": began.filter(func(id) -> bool: return id != &"guard" and id != &"slip").size()}
 		await _crowd_free([f])
@@ -848,7 +848,7 @@ func _guarded(player, f, id: StringName) -> bool:
 	var open := false
 	for i in 120:
 		_aim_at(player, f.global_position + Vector3.UP * 1.5)
-		player.sword.force_guard = f.move != null and f._glinted
+		player.sword.force_guard = f.move != null and f.parry_window.open
 		await physics_frame
 		if f.is_down():
 			open = true
@@ -931,11 +931,11 @@ func _body_drag_checks(player) -> void:
 	for i in 60 * 15:
 		f.health.health = f.health.max_health
 		player.velocity = Vector3(sin(i * 0.05), 0, cos(i * 0.05)) * (1.0 if (i / 200) % 2 == 0 else -1.0) * (60.0 if i % 70 < 8 else 15.0)
-		if f._dist() > 22.0:
+		if f.distance() > 22.0:
 			_put(player, f.global_position * Vector3(1, 0, 1) + Vector3(0, at.y + 0.1, 6))
 			put_at = i
 		await physics_frame
-		if Engine.time_scale < 0.99 or f._body_n > 1 or i - put_at < 12:   # (far off behind you its body moves every other tick, on purpose: nobody sees that; and here you were just put somewhere else: its head whips round)
+		if Engine.time_scale < 0.99 or f.body._step_in > 1 or i - put_at < 12:   # (far off behind you its body moves every other tick, on purpose: nobody sees that; and here you were just put somewhere else: its head whips round)
 			was.clear()
 			step.clear()
 			continue
@@ -945,7 +945,7 @@ func _body_drag_checks(player) -> void:
 				var s: Vector3 = p - was[k]
 				if step.has(k):
 					if (s - step[k]).length() > jolt.get(k, 0.0):
-						when[k] = "%s %.2f s, tick %d, %.0f m" % [f.move.id if f.move != null else f.situation, f._anim.current_animation_position if f._anim.is_playing() else 0.0, i, f._dist()]
+						when[k] = "%s %.2f s, tick %d, %.0f m" % [f.move.id if f.move != null else f.situation, f._anim.current_animation_position if f._anim.is_playing() else 0.0, i, f.distance()]
 					jolt[k] = maxf(jolt.get(k, 0.0), (s - step[k]).length())
 					if s.dot(step[k]) < 0.0 and s.length() > 0.004 and step[k].length() > 0.004:
 						if i - int(back_at.get(k, -99)) <= 3:   # (one way, back, and one way again within 3 ticks)
@@ -1012,7 +1012,7 @@ func _hook_parry_checks(player) -> void:
 				await _until(func() -> bool: return f.stage == 2, 120)
 			"guards":
 				f.force_move(&"guard")
-				await _until(func() -> bool: return f.guards(), 60)
+				await _until(func() -> bool: return f.guard.is_up(), 60)
 			"open":
 				f.knock_down(1.4)
 		var parried := [0]
@@ -1022,7 +1022,7 @@ func _hook_parry_checks(player) -> void:
 		_aim_at(player, f.global_position + Vector3.UP * 1.5)
 		await _frames(2)   # (the view turns on the next frame)
 		var hp: float = f.health.health
-		var gap: float = f._dist()
+		var gap: float = f.distance()
 		var threw: bool = g.fire()
 		var pulled := 0.0   # (how fast, at most, it moved you toward the boss)
 		var caught := false
@@ -1032,7 +1032,7 @@ func _hook_parry_checks(player) -> void:
 			await physics_frame
 			caught = caught or g.state == 2
 			pulled = maxf(pulled, player.velocity.dot((f.global_position - player.global_position).normalized()))
-			least = minf(least, f._dist())
+			least = minf(least, f.distance())
 			if back_in < 0 and g.state == 0 and g._cd <= 0.0:
 				back_in = i
 			if how == "open" and least < 3.2:
@@ -1193,7 +1193,7 @@ func _blade_mode_checks() -> void:
 		for t in 20 * tps:
 			i = _run_on(player, way, i, pace)
 			await physics_frame
-			if f._dist() < 8.0:
+			if f.distance() < 8.0:
 				near += 1
 				first = float(t) / tps - drew if first < 0.0 else first
 			if f.move != null:
@@ -1291,7 +1291,7 @@ func _blade_lab_checks(player) -> void:
 				await physics_frame
 			f.blocked.erase(id)
 			f.force_move(id)
-			var said: float = f._acts_in()
+			var said: float = f.acts_in()
 			var t := [0, 0]
 			while f.move != null and f.move.id == id and f.stage != 3 and t[0] < 400:
 				t[0] += 1
@@ -1304,7 +1304,7 @@ func _blade_lab_checks(player) -> void:
 		lab.set_value(T + ": stats", "attack_speed", null)
 	var right := true
 	for id: StringName in [&"side", &"side_big", &"rush"]:
-		var w: float = f.winds_until(id)
+		var w: float = f.timeline(id).winds_until
 		var one: Array = took[[id, [1.0, 1.0]]]
 		for k: float in [2.0, 0.5]:
 			var now: Array = took[[id, [k, 1.0]]]
@@ -1346,7 +1346,7 @@ func _blade_lab_checks(player) -> void:
 	var says_2: String = by_id[&"side"].lab_readout()
 	lab.set_value(T + ": move side", "windup", null)
 	_check("blade in the Lab: a move shows no setting that does nothing on it (a leap's, on one that never leaps), and says how long you have to read it",
-		left_out and rows_of_one and has.call("side", "pause_after") and not has.call("guard", "pause_after") and absf(says.to_float() - f._seconds(by_id[&"side"], 0.0, f.acts_at(&"side"))) < 0.01 and says_2.to_float() > says.to_float() + 0.3, [left_out, rows_of_one, says, says_2])
+		left_out and rows_of_one and has.call("side", "pause_after") and not has.call("guard", "pause_after") and absf(says.to_float() - f.seconds_of(by_id[&"side"], 0.0, f.timeline(&"side").acts_at)) < 0.01 and says_2.to_float() > says.to_float() + 0.3, [left_out, rows_of_one, says, says_2])
 	# Pause After: only getting back from it when nothing follows. [until it stops, from there until it's done]
 	var waits := {}
 	for id: StringName in [&"side", &"side_big", &"cut"]:
@@ -1367,7 +1367,7 @@ func _blade_lab_checks(player) -> void:
 				t[int(f.stage == 3)] += 1
 				await physics_frame
 			f.blocked[id] = true
-			waits[[id, k]] = [t[0] / 60.0, t[1] / 60.0, f.ends_at(id) - f.stops_at(id)]
+			waits[[id, k]] = [t[0] / 60.0, t[1] / 60.0, f.timeline(id).ends_at - f.timeline(id).stops_at]
 			_clear("shots")
 		lab.set_value("%s: move %s" % [T, id], "pause_after", null)
 		by_id[id].followup_chance = chance
@@ -1403,7 +1403,7 @@ func _blade_lab_checks(player) -> void:
 			tick[0] += 1
 			busy[0] = f.move != null
 			player.velocity = Vector3.ZERO
-			if f._dist() > 5.0:
+			if f.distance() > 5.0:
 				_put(player, f.global_position * Vector3(1, 0, 1) + Vector3(0, at.y + 0.1, 3))
 			await physics_frame
 		f.brain_on = false
@@ -2128,7 +2128,7 @@ func _fall_checks() -> void:
 	_clear("shots")
 	_clear("volleys")
 	var p = f.def.phases[0]
-	var same: Array = [f.phase == 2, f.moves == f.def.moves, p.add_moves.is_empty(), p.remove_moves.is_empty(), p.speed == 1.0, f.attack_pace() == hall["pace"], f._mover.get_script() == hall["mover"], f._mover.accel == hall["accel"], p.opening_move == &""]
+	var same: Array = [f.phase == 2, f.moves == f.def.moves, p.add_moves.is_empty(), p.remove_moves.is_empty(), p.speed == 1.0, f.attack_pace() == hall["pace"], f.mover.get_script() == hall["mover"], f.mover.accel == hall["accel"], p.opening_move == &""]
 	# It picks its moves as often as in the hall too, from near and from far off, and they cool as long.
 	var MP = load("res://scripts/enemies/moves/move_picker.gd")
 	var picks := func(phase: int, dist: float) -> Dictionary:
@@ -2488,7 +2488,7 @@ func _fights_like(mode: int) -> Dictionary:
 	for k: String in ["move_left", "move_right", "move_forward", "jump", "dash"]:
 		Input.action_release(k)
 	var over_it: Dictionary = run.fight.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(run.fight.global_position + Vector3.UP * 3.0, run.fight.global_position + Vector3.UP * 200.0, 1, [player.get_rid(), f.get_rid()]))
-	return {"high": over_it["position"].y - run.fight.global_position.y if not over_it.is_empty() else -1.0, "moves": tally.values().reduce(func(a, b): return a + b, 0), "kinds": tally.size(), "near": snappedf(near / float(ticks), 0.01), "pace": f.attack_pace(), "mover": f._mover.get_script(), "accel": f._mover.accel, "did": tally}
+	return {"high": over_it["position"].y - run.fight.global_position.y if not over_it.is_empty() else -1.0, "moves": tally.values().reduce(func(a, b): return a + b, 0), "kinds": tally.size(), "near": snappedf(near / float(ticks), 0.01), "pace": f.attack_pace(), "mover": f.mover.get_script(), "accel": f.mover.accel, "did": tally}
 
 
 # The last streak of light of one cut, a moment before it's gone into the blade and as only a hair of it is left: [drawn, drawn, errors].
@@ -2737,7 +2737,7 @@ func _edge_light_checks(player) -> void:
 			_aim_at(player, f.global_position + Vector3.UP * 1.5)
 			await process_frame
 			await physics_frame
-			var e: Vector2 = f.edge_light()
+			var e: Vector2 = f.parry_window.edge_light()
 			if e.y > 0.0 and row["first"] < 0:
 				row["first"] = i
 			if row["full"] < 0 and e.x >= 0.999:
@@ -2746,9 +2746,9 @@ func _edge_light_checks(player) -> void:
 				row["gone"] = i
 			row["shrank"] = row["shrank"] or (e.x < was - 0.001 and e.y > 0.0 and row["full"] < 0)
 			was = e.x
-			if e.y > 0.0 and f._edge.ends().size() == 2:
-				var edge = f._edge.at
-				var ends: Array = f._edge.ends()
+			if e.y > 0.0 and f.parry_window._light.ends().size() == 2:
+				var edge = f.parry_window._light.at
+				var ends: Array = f.parry_window._light.ends()
 				row["on the blade"] = row["on the blade"] and edge.name == &"Edge" \
 					and ends[0].distance_to(f.global_position + Vector3.UP) < ends[1].distance_to(f.global_position + Vector3.UP)
 		row["glint"] = glint[0]
@@ -2919,7 +2919,7 @@ func _hit_parts_checks() -> void:
 		for p in f.parts:
 			for c in p.get_children():
 				if c is CollisionShape3D:
-					shapes.append(C.shape_capsule(c, 0.0))
+					shapes.append(load("res://scripts/combat/shape_math.gd").capsule_of(c))
 		var empty := Vector3.INF
 		var across := side
 		for h: float in [1.2, 0.8, 1.6, 2.0, 2.4]:
@@ -3020,7 +3020,7 @@ func _guard_hits_checks(player) -> void:
 					if s.shooter == f and not s.is_parried and s.nearest(eye.global_position).distance_to(eye.global_position) < 3.4:
 						sw.force_guard = true
 			else:
-				glinted += int(f._glinted)
+				glinted += int(f.parry_window.open)
 				sw.force_guard = sw.force_guard or glinted > 5
 			await physics_frame
 			if f.health.health < hp or f.is_down():

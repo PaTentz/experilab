@@ -33,6 +33,8 @@ var _mat: StandardMaterial3D
 var _lamp: OmniLight3D
 var _power := 0.0
 var _t := 0.0
+var _shown := Color(-1.0, 0.0, 0.0)   # what it shines like now
+var _shown_power := -1.0
 
 
 func _ready() -> void:
@@ -79,6 +81,10 @@ func _process(delta: float) -> void:
 
 
 func _show(c: Color, p: float) -> void:
+	if c == _shown and p == _shown_power:
+		return
+	_shown = c
+	_shown_power = p
 	_mat.albedo_color = c * clampf(0.15 + p, 0.1, 1.0)
 	_mat.emission = c
 	_mat.emission_energy_multiplier = p

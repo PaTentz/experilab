@@ -82,7 +82,7 @@ func _ready() -> void:
 	add_to_group("sheds")
 	arena.begin_interlude(self)
 	Volley.clear_all(get_tree(), arena.all_fighters())
-	BossPose.play(who, &"end_limp", 0.7)
+	who.play_pose(&"end_limp", 0.7)
 	_rig = rig_of(who)
 	_room = PitRoom.of(arena)
 	if _rig != null:

@@ -316,9 +316,14 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	var new_sparks := func(before: Array) -> Array:
 		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
 	# Kills: each enemy's sparks set to another number, then each is killed by a plain hit.
-	var foes := {"Hasp": "res://scenes/enemies/hasp.tscn", "Winch": "res://scenes/enemies/winch.tscn", "Rawhide": "res://scenes/enemies/beast.tscn", "Headsman": "res://scenes/enemies/headsman.tscn", "The Blade": "res://scenes/enemies/blade.tscn", "The Groom": "res://scenes/enemies/groom.tscn", "The Bride": "res://scenes/enemies/bride.tscn",
-		"Family Reunion": "res://scenes/enemies/reunion.tscn", "Undertaker": "res://scenes/enemies/undertaker.tscn", "Hide": "res://scenes/enemies/hide.tscn", "Choir": "res://scenes/enemies/choir.tscn", "Witness": "res://scenes/enemies/witness.tscn", "Deepmouth": "res://scenes/enemies/deepmouth.tscn", "Knock": "res://scenes/enemies/knock.tscn", "Hatchling": "res://scenes/enemies/hatchling.tscn", "Gunner Dummy": "res://scenes/enemies/gunner_dummy.tscn",
-		"Test Dummy": "res://scenes/enemies/test_dummy.tscn", "Practice targets": "res://scenes/level_kit/gameplay/target.tscn"}
+	var foes := {}   # its name -> its scene: every enemy there is that dies its own way (its scene has a Feel), and the practice targets
+	for file: String in DirAccess.get_files_at("res://scenes/enemies"):
+		if file.ends_with(".tscn"):
+			var one = load("res://scenes/enemies/" + file).instantiate()
+			if one.get_node_or_null("Feel") != null:
+				foes[one.def.title] = one.scene_file_path
+			one.free()
+	foes["Practice targets"] = "res://scenes/level_kit/gameplay/target.tscn"
 	var n := 100
 	for foe: String in foes:
 		n += 11
@@ -411,13 +416,10 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		in_lab.append_array(lab._sections[s]["objects"])
 	var missing: Array = all.filter(func(l) -> bool: return l == null or in_lab.count(l) != 1 or all.count(l) != 1)
 	var spare: Array = [fx.kill_look, fx.hit_sparks, fx.ground_ring, fx.small_burst].filter(func(l) -> bool: return in_lab.has(l))
-	var homeless: Array = []   # (every enemy there is, with a body that dies)
-	for file: String in DirAccess.get_files_at("res://scenes/enemies"):
-		if file.ends_with(".tscn") and FileAccess.get_file_as_string("res://scenes/enemies/" + file).contains("[node name=\"Feel\"") and not foes.values().has("res://scenes/enemies/" + file):
-			homeless.append(file)
+	var homeless: Array = foes.keys().filter(func(foe: String) -> bool: return not in_lab.has(kept[foes.keys().find(foe)]))   # (a new enemy without its line in KILLS)
 	_check("effects: every enemy's death, weapon's hit sparks, ring and small burst has its own settings in the Lab, shared with nothing",
 		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 8 * foes.size() + 19 + 15 + 8,
-		[missing, spare, homeless, grenade_own, crash_own, rings.size(), all.size()])
+		[homeless, missing, spare, grenade_own, crash_own, rings.size(), all.size()])
 	# What was tuned while they were shared went to each, once; what's set in a new place since stays.
 	var old: Dictionary = lab._moved({"Kill sparks": {"count": 449}, "FX": {"kill_size": 2.0, "tracers_enabled": false}, "Clean cut": {"enabled": false},
 		"Fight feel": {"hit_bits": 3.0}, "Hit sparks": {"size": 2.0}, "Other ground rings": {"width": 0.4}, "Small bursts": {"count": 30}, "Winch: kill sparks": {"count": 50}})
@@ -561,7 +563,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 5.0], limits)
 	lab.set_value("Barrel explosion sparks", "max_distance", null)
 	var found: Array = lab.search_matches("spark").filter(func(m: Array) -> bool: return m[2].name == "max_distance").map(func(m: Array) -> String: return m[0])
-	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + LabLayout.KILLS.size() * 4 + LabLayout.SPARKS_OF.size() + 1 - 2,   # (the slam's and the hook's pieces aren't sparks)
+	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + fx.KILLS.size() * 4 + LabLayout.SPARKS_OF.size() + 1 - 2,   # (the slam's and the hook's pieces aren't sparks)
 		 [found.size(), found])
 	lab.set_value("Hasp: kill", "kill_bursts_enabled", null)
 	var simple: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))
@@ -960,9 +962,9 @@ func _thrown_up_checks(player, at: Vector3) -> void:
 	f2.notice()
 	await _second_ready(player, gun, at + Vector3(0, 0.1, 9), 0.0)
 	f2.start_move(f2.def.moves[0])
-	var leapt: bool = await _until(func() -> bool: return not f2._leap.is_empty(), 200)
+	var leapt: bool = await _until(func() -> bool: return f2.flight != null, 200)
 	await _frames(8)
-	var flying: bool = not f2._leap.is_empty()
+	var flying: bool = f2.flight != null
 	var p1: Vector3 = f2.global_position
 	_throw_up(f2, player)
 	var up := 0.0
@@ -970,7 +972,7 @@ func _thrown_up_checks(player, at: Vector3) -> void:
 		await physics_frame
 		up = maxf(up, f2.global_position.y - p1.y)
 	var on: float = Vector2(f2.global_position.x - p1.x, f2.global_position.z - p1.z).length()
-	_check("thrown up: caught in the middle of its leap, it stops coming and goes up", leapt and flying and f2._leap.is_empty() and up > 2.0 and on < 1.0, [leapt, flying, up, on])
+	_check("thrown up: caught in the middle of its leap, it stops coming and goes up", leapt and flying and f2.flight == null and up > 2.0 and on < 1.0, [leapt, flying, up, on])
 	await _crowd_free([f2])
 	await _hitstop_over()
 

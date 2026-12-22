@@ -30,9 +30,9 @@ func leads(f: Fighter, delta: float) -> void:
 		_stand_near(f, you, way, far, delta)
 	elif _pair.keeps_in_line(f):   # (you got past the other one: it's in line, for this long)
 		if far > def.line_far * 0.6:
-			f._walk(you + way * def.line_far * 0.5, f.top_speed(f.def.walk_speed), delta)
+			f.walk(you + way * def.line_far * 0.5, f.top_speed(f.def.walk_speed), delta)
 		else:
-			f._hold(delta)
+			f.hold(delta)
 	else:
 		_go_behind(f, you, off, delta)
 
@@ -47,9 +47,9 @@ func _stand_near(f: Fighter, you: Vector3, way: Vector3, far: float, delta: floa
 		way = on.normalized() if on.length() > near_at else way
 	var goal := you + way * near_at
 	if absf(far - near_at) > 0.5 or lines and Pair.flat(goal - f.global_position).length() > 0.8:
-		f._walk(goal, f.top_speed(f.def.walk_speed) * (1.0 if far > near_at or lines else 0.55), delta)
+		f.walk(goal, f.top_speed(f.def.walk_speed) * (1.0 if far > near_at or lines else 0.55), delta)
 	else:
-		f._hold(delta)
+		f.hold(delta)
 
 
 # Round you, to behind you: `off` is where it is from you.
@@ -65,12 +65,12 @@ func _go_behind(f: Fighter, you: Vector3, off: Vector3, delta: float) -> void:
 	else:
 		_round.erase(f)
 	if absf(left) < 0.2 and absf(far - def.behind_at) < 0.8:
-		f._hold(delta)
+		f.hold(delta)
 		return
 	var r := lerpf(def.behind_at, clampf(far, 4.0, def.behind_at + 1.5), clampf(absf(left) / 1.2, 0.0, 1.0))
 	var next := at + clampf(left, -0.85, 0.85)
 	var base := (def.first_goes_round if f == _pair.both[0] else def.second_goes_round) if absf(left) > 0.4 else f.def.walk_speed
-	f._walk(you + Vector3(sin(next), 0.0, cos(next)) * r, f.top_speed(base), delta)
+	f.walk(you + Vector3(sin(next), 0.0, cos(next)) * r, f.top_speed(base), delta)
 
 
 # The bearing from you the far one goes to: right across from the near one, or as near to that as there's room (you with your back to a wall).

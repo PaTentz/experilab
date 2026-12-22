@@ -185,8 +185,11 @@ const WAITS_TICKS := 20   ## one that asked for its turn within this many ticks 
 ## `f` is done attacking: its ticket is free for the next one.
 static func release(f: Fighter) -> void:
 	var me := f.get_instance_id()
-	for key: int in _holders:
-		(_holders[key] as Dictionary).erase(me)
+	for key: int in _holders.keys():
+		var held: Dictionary = _holders[key]
+		held.erase(me)
+		if held.is_empty():
+			_holders.erase(key)
 
 
 ## How many tickets are taken around `target` (tests, the Lab readout).

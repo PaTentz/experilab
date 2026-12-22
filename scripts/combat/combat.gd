@@ -41,34 +41,6 @@ static func shots_pass(collider: Object) -> bool:
 	return collider is Fighter and (collider as Fighter).hit_on_parts()
 
 
-## A body part's shape as [segment start, segment end, radius], grow metres bigger all round: a box becomes the capsule
-## along its longest side that holds it, a sphere a ball.
-static func shape_capsule(cs: CollisionShape3D, grow := 0.0) -> Array:
-	var xf := cs.global_transform
-	var s := cs.shape
-	var c := xf.origin
-	if s is SphereShape3D:
-		return [c, c, (s as SphereShape3D).radius * xf.basis.get_scale().x + grow]
-	var half := Vector3.ZERO
-	if s is BoxShape3D:
-		half = (s as BoxShape3D).size * 0.5
-	elif s is CapsuleShape3D:
-		half = Vector3((s as CapsuleShape3D).radius, (s as CapsuleShape3D).height * 0.5, (s as CapsuleShape3D).radius)
-	elif s is CylinderShape3D:
-		half = Vector3((s as CylinderShape3D).radius, (s as CylinderShape3D).height * 0.5, (s as CylinderShape3D).radius)
-	else:
-		return [c, c, 0.3 + grow]
-	var axes := [xf.basis.x * half.x, xf.basis.y * half.y, xf.basis.z * half.z]
-	var lengths: Array = axes.map(func(v: Vector3) -> float: return v.length())
-	var k: int = lengths.find(lengths.max())
-	var r := 0.0
-	for i in 3:
-		if i != k:
-			r = maxf(r, lengths[i])
-	var along: Vector3 = (axes[k] as Vector3).normalized() * maxf(float(lengths[k]) - r, 0.0)
-	return [c - along, c + along, r + grow]
-
-
 static func center(enemy: Node) -> Vector3:
 	var c := hit_capsule(enemy)
 	return (c[0] + c[1]) * 0.5

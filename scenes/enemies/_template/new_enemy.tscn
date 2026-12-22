@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter.gd" id="1"]
+[ext_resource type="Resource" path="res://scenes/enemies/_template/new_enemy.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/body_part.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_shape.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/enemies/movers/walk_mover.gd" id="5"]
+[ext_resource type="AnimationLibrary" path="res://scenes/enemies/_template/new_enemy_moves.tres" id="6"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_feel.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="8"]
+[ext_resource type="Resource" path="res://resources/fx/kills/other.tres" id="9"]
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+
+[sub_resource type="StandardMaterial3D" id="skin"]
+albedo_color = Color(0.32, 0.27, 0.25, 1)
+roughness = 0.8
+
+[sub_resource type="CapsuleMesh" id="torso"]
+material = SubResource("skin")
+height = 1.6
+
+[sub_resource type="StandardMaterial3D" id="bone"]
+albedo_color = Color(0.75, 0.7, 0.6, 1)
+
+[sub_resource type="SphereMesh" id="skull"]
+material = SubResource("bone")
+radius = 0.28
+height = 0.56
+
+[sub_resource type="SphereShape3D" id="head_shape"]
+radius = 0.32
+
+[sub_resource type="BoxMesh" id="arm"]
+material = SubResource("bone")
+size = Vector3(0.16, 0.16, 1.6)
+
+[sub_resource type="SphereShape3D" id="hand_shape"]
+radius = 0.55
+
+[node name="NewEnemy" type="CharacterBody3D"]
+editor_description = "An enemy. Everything it does comes from its parts: they are found by their names, so keep the names.
+Under Placed > Def is its file: its health, its speed, its moves.
+It can have more parts, each found by its name too: Reflexes (what it answers when it sees you do something), Tether, Gaze. Look at the other enemies for how."
+script = ExtResource("1")
+def = ExtResource("2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+editor_description = "The capsule it stands and walks with, and where your hits land on it. Its feet are at 0. (On what you see instead: Hits On Parts in its file.)"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("body_shape")
+
+[node name="Body" type="Node3D" parent="."]
+editor_description = "What you see of it: put your model in here. The animations in Moves move it. It looks along -Z, the way the arm points."
+
+[node name="Torso" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+mesh = SubResource("torso")
+
+[node name="Head" type="Area3D" parent="Body"]
+editor_description = "A BodyPart: a place where your hits do something else. This one is a head (Crit: your weapon's head bonus) and takes double. Others are armour, or break off. Put them on what moves, so they go with it."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+script = ExtResource("3")
+damage_mult = 2.0
+crit = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Head"]
+shape = SubResource("head_shape")
+
+[node name="Skull" type="MeshInstance3D" parent="Body/Head"]
+mesh = SubResource("skull")
+
+[node name="ArmPivot" type="Node3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 0.87758255, 0.47942555, 0, -0.47942555, 0.87758255, 0.45, 1.35, 0)
+
+[node name="Arm" type="MeshInstance3D" parent="Body/ArmPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.8)
+mesh = SubResource("arm")
+
+[node name="Hand" type="Area3D" parent="Body/ArmPivot"]
+editor_description = "A HitShape: where its blows hit you. It does nothing by itself: a move's animation switches it on with strike_on(\"Hand\") and off with strike_off(\"Hand\"), and the hit in that move's file names it too (Hits > Shape)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.5)
+script = ExtResource("4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/ArmPivot/Hand"]
+shape = SubResource("hand_shape")
+
+[node name="Mover" type="Node" parent="."]
+editor_description = "How it gets around: this one walks. Others fly, burrow or go through doors (scripts/enemies/movers). Without one it stands where it is."
+script = ExtResource("5")
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+editor_description = "One animation for each move, called like the move's id (swipe, lunge). It moves the Body, and it is the move's timing: on its calls track it calls tell() as the wind-up starts, strike_on and strike_off around the blow, step(speed) and stop() to go with it, recover() when it's your turn.
+flinch, down and death play by themselves; RESET is how it stands."
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("6")
+
+[node name="Feel" type="Node" parent="."]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies. Kill is its way to die: every enemy has a file of its own for that, in resources/fx/kills."
+script = ExtResource("7")
+kill = ExtResource("9")
+
+[node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
+script = ExtResource("8")

@@ -174,7 +174,7 @@ func _think_checks(player, home: Vector3) -> void:
 	def.rest_min = 0.5
 	def.rest_max = 0.5
 	var counts := GDScript.new()   # (a walker that counts how often it's told where to go; made here: the tests load before the game does)
-	counts.source_code = "extends WalkMover\nvar drives := 0\nfunc drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> void:\n\tdrives += 1\n\tsuper.drive(f, goal, speed, delta)\n"
+	counts.source_code = "extends WalkMover\nvar drives := 0\nfunc drive(f: Fighter, goal: Vector3, speed: float, delta: float) -> void:\n\tdrives += 1\n\tsuper.drive(f, goal, speed, delta)\n"
 	counts.reload()
 	var res := {}
 	for how: Array in [["old", 0.0, 0], ["new", 0.1, 0], ["boss", 0.1, 3]]:

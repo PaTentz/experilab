@@ -69,7 +69,7 @@ func _ready() -> void:
 	Volley.clear_all(get_tree(), arena.all_fighters())
 	if def.glow > 0.0:
 		_make_lamp()
-	BossPose.play(who, &"end_limp", def.limp_for)
+	who.play_pose(&"end_limp", def.limp_for)
 	Sfx.play_def(def.limp_sound, who.global_position)
 	Fx.hitstop(0.14)
 	Fighters.music_check()
@@ -152,7 +152,7 @@ func _hang_limp(delta: float) -> void:
 	_at = atan2(out.x, out.z)
 	_from = who.global_position
 	_to = _on_ring(0.0)
-	BossPose.play(who, &"end_round", 1.0)
+	who.play_pose(&"end_round", 1.0)
 	_goes(Is.TO_WALL)
 
 
@@ -169,7 +169,7 @@ func _cut_round(delta: float) -> void:
 	Fx.shake(def.thud)
 	_from = who.global_position
 	_to = _middle_or_beside_you()
-	BossPose.play(who, &"end_down", def.down_for)
+	who.play_pose(&"end_down", def.down_for)
 	_goes(Is.DOWN)
 
 

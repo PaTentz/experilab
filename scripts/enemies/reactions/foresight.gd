@@ -92,10 +92,10 @@ static func _watch(t: Track, who: Node3D, now: int) -> void:
 # How long ago they were last here, going the same way (0 = not in the seconds it remembers).
 static func _lap(t: Track) -> float:
 	var n := t.trail.size()
-	var way := Vector3(t.v.x, 0.0, t.v.z)
-	if way.length() < 3.0:
+	var heads := Vector3(t.v.x, 0.0, t.v.z)
+	if heads.length() < 3.0:
 		return 0.0
-	way = way.normalized()
+	heads = heads.normalized()
 	var best := 0.0
 	var best_d := LAP_NEAR
 	for back in range(int(LAP_FROM / STEP), n - 2):
@@ -104,7 +104,7 @@ static func _lap(t: Track) -> float:
 		if d < best_d:
 			var went := t.trail[n - back] - p
 			went.y = 0.0
-			if went.normalized().dot(way) > 0.6:
+			if went.normalized().dot(heads) > 0.6:
 				best_d = d
 				best = back * STEP
 		elif best > 0.0 and d > LAP_NEAR * 1.5:   # (the lap before that one doesn't matter)
@@ -156,18 +156,8 @@ static func over_floor(who: Node3D, p: Vector3) -> Vector3:
 	var from := who.global_position.y
 	if p.y >= from or not who.is_inside_tree():
 		return p
-	var space := who.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, from + 0.9, p.z), p, Layers.SOLID)
-	var skip: Array[RID] = []
-	for i in 6:
-		q.exclude = skip
-		var hit := space.intersect_ray(q)
-		if hit.is_empty():
-			return p
-		if not hit["collider"] is CharacterBody3D:   # (somebody standing there is no floor)
-			return Vector3(p.x, minf(float(hit["position"].y), from), p.z)
-		skip.append(hit["rid"])
-	return p
+	var floor_hit := LevelRay.hit(null, who.get_world_3d().direct_space_state, Vector3(p.x, from + 0.9, p.z), p)   # (somebody standing there is no floor)
+	return p if floor_hit.is_empty() else Vector3(p.x, minf(float(floor_hit["position"].y), from), p.z)
 
 
 const LAND_LOOK := 3.0   ## it looks this many seconds ahead for where they land
@@ -219,7 +209,7 @@ static func way(f: Fighter, who: Node3D) -> PackedVector3Array:
 		if not ended:
 			p = at(who, i * WAY_STEP)
 			if t.lap <= i * WAY_STEP or i * WAY_STEP <= SOON:   # (where they've been before there's a way)
-				var hit := FighterLeaps.level_hit(f, space, last + up, p + up)
+				var hit := LevelRay.hit(f, space, last + up, p + up)
 				if not hit.is_empty():
 					p = last + (p - last).normalized() * maxf((hit["position"] as Vector3).distance_to(last + up) - 0.8, 0.0)
 					ended = true

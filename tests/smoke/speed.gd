@@ -240,7 +240,7 @@ func _ahead_checks() -> void:
 			player.velocity = Vector3(18.0 * way, player.velocity.y, 0.0)
 			if t == 6:
 				started = f.force_move(&"leap")
-			if turns and not f._leap.is_empty():
+			if turns and f.flight != null:
 				way = -1.0
 			await physics_frame
 			if player.global_position.x - o.x > 20.0:

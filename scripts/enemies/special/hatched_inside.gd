@@ -96,3 +96,8 @@ func _stop() -> void:
 	if _young != null:
 		_young.visible = false
 	set_physics_process(false)
+
+
+## Settings of its own inside it (Fighter.lab_parts).
+func lab_parts() -> Array:
+	return Fighter.burst_parts(look, "hatched bite", "hatched bite sparks")

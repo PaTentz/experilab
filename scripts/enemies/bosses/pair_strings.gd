@@ -60,7 +60,7 @@ func struck_unseen() -> void:
 ## The two of them ran past each other: a little further, and they stand.
 func stop_rush() -> void:
 	for f in _pair.both:
-		if f.move != null and f.move.id == &"rush" and f.stage == Fighter.Stage.STRIKE and f._step.x > 0.0:
+		if f.move != null and f.move.id == &"rush" and f.stage == Fighter.Stage.STRIKE and f.stepping.x > 0.0:
 			rushed_at = _pair.clock
 			var past := Pair.flat(f.global_position - _rush_to)
 			if past.dot(-f.global_basis.z) > _pair.def.rush_past:

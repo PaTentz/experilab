@@ -25,7 +25,7 @@ func _to_the_altar(quiet := true) -> Array:
 		pair.def.scratches = 0
 		_put(player, Vector3(0, 0.1, 0))
 		pair.start_now()
-		await _until(func() -> bool: return pair.apart() > 150.0 and pair.both[0]._dist() < 8.0 and pair.both[1]._dist() < 8.0, 400)
+		await _until(func() -> bool: return pair.apart() > 150.0 and pair.both[0].distance() < 8.0 and pair.both[1].distance() < 8.0, 400)
 	return [player, pair, run]
 
 
@@ -39,7 +39,7 @@ func _one_blow(player, pair, f, id: StringName, far := 0.0, meanwhile := Callabl
 	if far > 0.0:
 		_put(f, Vector3(0, 0.1, -far))
 	else:
-		await _until(func() -> bool: return pair.apart() > 150.0 and f._dist() < 6.0, 240)
+		await _until(func() -> bool: return pair.apart() > 150.0 and f.distance() < 6.0, 240)
 	_aim_at(player, f.global_position + Vector3.UP * 1.6)
 	pair.strike(f, id, 1.0, true)
 	for i in 200:
@@ -127,7 +127,7 @@ func _vow_checks() -> void:
 		for t in 60 * 10:
 			at = _run_on(player, way, at, pace)
 			await physics_frame
-			near += int(minf(pair.both[0]._dist(), pair.both[1]._dist()) < 9.0)
+			near += int(minf(pair.both[0].distance(), pair.both[1].distance()) < 9.0)
 		on_you[pace] = snappedf(near / 600.0, 0.01)
 	_check("the vow: run laps at 10 or at 24 m/s and one of them is within 9 m of you at least half the time", on_you.values().all(func(k: float) -> bool: return k > 0.5), on_you)
 	await _mode_back()
@@ -223,7 +223,7 @@ func _vow_line_checks() -> void:
 		var count := func(w, _times: int) -> void: n[0] += 1 if w == f else 0
 		pair.passed.connect(count)
 		var dashed := await _dash_past(player, pair, f)
-		var near: float = f._dist()
+		var near: float = f.distance()
 		var lined := 0
 		var back := -1.0
 		for i in 240:
@@ -314,7 +314,7 @@ func _parry_him(player, pair, f, lined: bool) -> Dictionary:
 		player.sword.force_guard = f._struck
 		await physics_frame
 		if out["through"] + out["thrown"] > 0:
-			from = f._dist()
+			from = f.distance()
 			break
 	out["he"] = pair.both[0].is_down()
 	out["she"] = pair.both[1].is_down()
@@ -323,7 +323,7 @@ func _parry_him(player, pair, f, lined: bool) -> Dictionary:
 	pair._late[o] = 0.0
 	if not lined:
 		await _frames(24)
-		out["away"] = f._dist() - from
+		out["away"] = f.distance() - from
 	out["lost"] = player.max_health - player.health
 	pair.went_through.disconnect(a)
 	pair.threw_back.disconnect(b)
@@ -333,7 +333,7 @@ func _parry_him(player, pair, f, lined: bool) -> Dictionary:
 # You dash past this one (a little to its side). True: you did.
 func _dash_past(player, pair, f) -> bool:
 	pair.near_one = f
-	await _until(func() -> bool: return pair.apart() > 150.0 and f._dist() < 6.0 and f.situation == &"fight", 300)
+	await _until(func() -> bool: return pair.apart() > 150.0 and f.distance() < 6.0 and f.situation == &"fight", 300)
 	await _until(func() -> bool: return player.dash.charges >= 1.0, 200)
 	await _frames(55)
 	var to: Vector3 = f.global_position - player.global_position

@@ -16,7 +16,6 @@ id = &"sidestep"
 max_range = 99.0
 max_angle = 180.0
 situations = PackedStringArray()
-phases = null
 cooldown = 0.0
 weight = 0.0
 track_tell = 0.0

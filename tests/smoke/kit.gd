@@ -12,7 +12,10 @@ func _kit_checks(player) -> void:
 	await _kit_dodge_guard_checks(player)
 	await _kit_strike_checks(player)
 	await _kit_threat_checks(player)
-	await _kit_fighter_data_checks()
+	_kit_fighter_data_checks()
+	_kit_new_enemy_checks()
+	_kit_list_checks()
+	_kit_charge_checks()
 	_kit_picker_checks()
 	await _kit_fighter_checks(player)
 	_kit_reflex_habit_checks()
@@ -224,65 +227,148 @@ func _kit_threat_checks(player) -> void:
 		[reader.names_of(quiet_read), reader.names_of(over), reader.names_of(beside), reader.names_of(blasted), reader.names_of(calm), drank, reader.names_of(healing)])
 
 
-# Every fighter's data matches its scene: each move has its animation, the animation winds up
-# (tell), every hit shape it switches on exists and has a hit, it gives you an opening
-# (recover), and the wind-up has a sound you can fight by ear.
+# Nothing is wrong with any enemy's scene or files, by the list the editor's yellow triangle and the game's errors read too
+# (FighterCheck): the parts by their right names, each move's animation, wind-up, sound, hits that something switches on, its opening...
+# Each scene has the node that shows it in Godot. Then that the list finds things: one mistake at a time in the enemy you copy from.
 func _kit_fighter_data_checks() -> void:
+	var FC = load("res://scripts/enemies/fighter/fighter_check.gd")
+	var sounds: Dictionary = root.get_node("Sfx").bank
+	const COPY_ME := "res://scenes/enemies/_template/new_enemy.tscn"
+	var scenes: Array = load("res://scripts/lab/console_commands.gd").fighter_names().map(func(n: String) -> String: return "res://scenes/enemies/%s.tscn" % n)
+	var known: Array = load("res://scripts/lab/lab_enemy_tabs.gd").all_defs()
 	var bad := []
-	var cmds = root.get_node("Lab").get_node_or_null("ConsoleCommands")
-	var names: Array = load("res://scripts/lab/console_commands.gd").fighter_names()
-	var sfx = root.get_node("Sfx")
-	for n: String in names:
-		var f = (load("res://scenes/enemies/%s.tscn" % n) as PackedScene).instantiate()
-		var anim: AnimationPlayer = f.get_node_or_null("Moves")
-		var shapes := {}
-		for s in f.find_children("*", "Area3D", true, false):
-			if s.get_script() == load("res://scripts/enemies/moves/hit_shape.gd"):
-				shapes[StringName(s.name)] = true
-		if f.def == null or anim == null:
-			bad.append([n, "needs a def and a Moves player"])
-			f.free()
-			continue
-		var all: Array = f.def.moves.duplicate()   # (its phases' own too)
-		for ph in f.def.phases:
-			if ph != null:
-				all.append_array(ph.add_moves)
-		for m in all:
-			if m == null or not anim.has_animation(m.id):
-				bad.append([n, m.id if m != null else "null move", "no animation"])
-				continue
-			var a: Animation = anim.get_animation(m.id)
-			var calls := {}
-			var on_shapes := []
-			for t in a.get_track_count():
-				if a.track_get_type(t) != Animation.TYPE_METHOD:
-					continue
-				for k in a.track_get_key_count(t):
-					var meth: StringName = a.method_track_get_name(t, k)
-					calls[meth] = true
-					if meth == &"strike_on":
-						on_shapes.append(StringName(a.method_track_get_params(t, k)[0]))
-			var hit_shapes: Array = m.hits.map(func(h) -> StringName: return h.shape)
-			for s: StringName in on_shapes:
-				var sends: bool = m.hits.is_empty() and not m.volleys.is_empty()   # (its blade only sends a cut: the cut is the hit)
-				if not shapes.has(s) or not (hit_shapes.has(s) or sends):
-					bad.append([n, m.id, "strike_on %s: no such HitShape or no hit for it" % s])
-			if not calls.has(&"tell") or not calls.has(&"recover"):
-				bad.append([n, m.id, "needs tell and recover", calls.keys()])
-			for hs: StringName in hit_shapes:
-				if not on_shapes.has(hs):
-					bad.append([n, m.id, "its hit on %s is never switched on (strike_on)" % hs])
-			for sd in [m.tell, m.swing]:
-				if sd != null and sd.file == null and sd.layers.is_empty() and sd.named != "" and not sfx.bank.has(sd.named):
-					bad.append([n, m.id, "sound '%s' isn't one of the game's sounds" % sd.named])
-			if m.tell == null or not m.tell.is_set():
-				bad.append([n, m.id, "needs a wind-up sound (tell)"])
-			for fu: StringName in m.followups:
-				if not all.any(func(o) -> bool: return o != null and o.id == fu):
-					bad.append([n, m.id, "follow-up %s isn't one of its moves" % fu])
+	for path: String in scenes + [COPY_ME]:
+		var f = (load(path) as PackedScene).instantiate()
+		for line: String in FC.problems(f, sounds):
+			bad.append([path.get_file(), line])
+		if path != COPY_ME and not known.has(f.def):
+			bad.append([path.get_file(), "its file isn't resources/enemies/NAME/NAME.tres: it has no place in the Lab until one is there"])
+		if f.get_node_or_null("Check") == null or f.get_node("Check").get_script() != load("res://scripts/enemies/fighter/enemy_scene_check.gd") or f.get_node("Check").owner != f:
+			bad.append([path.get_file(), "no Check node: Godot can't show what's wrong with it"])
 		f.free()
-	_check("kit fighters: every move has its animation, winds up (tell) with a sound, hits with shapes that exist, gives an opening (recover)",
-		not names.is_empty() and bad.is_empty() and cmds != null, [names, bad])
+	_check("kit fighters: nothing is wrong with any enemy's scene or files (FighterCheck), and each can show it in Godot (its Check node)",
+		scenes.size() >= 17 and bad.is_empty() and root.get_node("Lab").get_node_or_null("ConsoleCommands") != null, [scenes.size(), bad])
+	# One mistake at a time: [what's done to it, what the list has to say then].
+	var swipe := func(f): return f.def.moves[0]
+	var mistakes := [
+		[func(f) -> void: f.def = null, "It has no def"],
+		[func(f) -> void: f.get_node("Shape").free(), "no CollisionShape3D called \"Shape\""],
+		[func(f) -> void: f.get_node("Body").name = "Boddy", "no Node3D called \"Body\""],
+		[func(f) -> void: f.get_node("Moves").name = "Animations", "\"Animations\" has to be called \"Moves\""],
+		[func(f) -> void: f.get_node("Mover").name = "Walker", "\"Walker\" has to be called \"Mover\""],
+		[func(f) -> void: f.get_node("Body/ArmPivot/Hand").name = "Fist", "strike_on(\"Hand\"), and there is no HitShape with that name"],
+		[func(f) -> void: swipe.call(f).id = &"swpie", "\"Moves\" has no animation called \"swpie\""],
+		[func(f) -> void: f.def.moves[1].id = &"swipe", "Two moves of its def have the id \"swipe\""],
+		[func(f) -> void: swipe.call(f).hits[0].shape = &"Foot", "never calls strike_on(\"Foot\")"],
+		[func(f) -> void: swipe.call(f).tell = null, "its wind-up has no sound"],
+		[func(f) -> void: swipe.call(f).tell.named = "wnidup", "no sound called \"wnidup\""],
+		[func(f) -> void: swipe.call(f).situations = PackedStringArray(["broken"]), "its Situations say \"broken\""],
+		[func(f) -> void: swipe.call(f).followups = [&"stomp"] as Array[StringName], "A follow-up of \"swipe\" is \"stomp\""],
+		[func(f) -> void: f.get_node("Feel").entrance_move = &"roar", "The Entrance Move of its Feel is \"roar\""],
+		[func(f) -> void: _drop_calls(f, &"swipe", &"tell"), "never calls tell()"],
+		[func(f) -> void: _drop_calls(f, &"swipe", &"recover"), "never calls recover()"],
+		[func(f) -> void: _drop_calls(f, &"swipe", &"strike_on", [[0.1, &"shoot", [2]]]), "calls shoot(2), and it has nothing at place 2"]]
+	var missed := []
+	for m: Array in mistakes:
+		var f = _own_copy(COPY_ME)
+		m[0].call(f)
+		var said: PackedStringArray = FC.problems(f, sounds)
+		if not Array(said).any(func(line: String) -> bool: return line.contains(m[1])):
+			missed.append([m[1], said])
+		f.free()
+	_check("kit fighters: a mistake in an enemy's scene or files is named in words (%d of them tried)" % mistakes.size(), missed.is_empty(), missed)
+
+
+# The script that makes a new enemy out of the template: files of its own under its own name, that ask for nothing there isn't and nothing of the
+# template's, and the place in KILLS its way to die goes to.
+func _kit_new_enemy_checks() -> void:
+	var Maker = load("res://scenes/enemies/_template/make_enemy.gd")
+	var made: Dictionary = Maker.files("zz_try", "Zz \"Try\"")
+	var bad := []
+	for path: String in made:
+		if FileAccess.file_exists(path) or not path.contains("zz_try") or made[path].contains("uid://") or made[path].contains("_template"):
+			bad.append(path)
+		for asked: RegExMatch in RegEx.create_from_string("path=\"(res://[^\"]+)\"").search_all(made[path]):
+			if not made.has(asked.get_string(1)) and not FileAccess.file_exists(asked.get_string(1)):
+				bad.append([path, asked.get_string(1)])
+	var scene: String = made.get("res://scenes/enemies/%s.tscn" % "zz_try", "")
+	var its: String = made.get("res://resources/enemies/%s/%s.tres" % ["zz_try", "zz_try"], "")
+	var listed: Array = _files_under("res://scripts/", ".gd").filter(func(f: String) -> bool: return FileAccess.get_file_as_string(f).contains(Maker.LISTED))
+	_check("kit fighters: a new enemy is made out of the template with files of its own (make_enemy.gd), and there's one list its death goes into",
+		made.size() == 6 and bad.is_empty() and scene.contains("name=\"ZzTry\"") and its.contains("title = \"Zz \\\"Try\\\"\"") and listed.size() == 1, [made.keys(), bad, listed])
+
+
+func _files_under(dir: String, ending: String) -> Array:
+	var out := []
+	for file in DirAccess.get_files_at(dir):
+		if file.ends_with(ending):
+			out.append(dir + file)
+	for sub in DirAccess.get_directories_at(dir):
+		out.append_array(_files_under(dir + sub + "/", ending))
+	return out
+
+
+# One of the scene with files of its own all the way down: what's changed on it stays off the real ones.
+func _own_copy(path: String):
+	var f = (load(path) as PackedScene).instantiate()
+	f.def = f.def.duplicate()
+	f.def.moves.assign(f.def.moves.map(func(m): return m.duplicate(true)))
+	var anims: AnimationPlayer = f.get_node("Moves")
+	var lib: AnimationLibrary = anims.get_animation_library(&"").duplicate(true)
+	anims.remove_animation_library(&"")
+	anims.add_animation_library(&"", lib)
+	return f
+
+
+# Takes every call of `what` out of an animation of `f`, and puts others in: [when, what, with].
+func _drop_calls(f, anim: StringName, what: StringName, instead := []) -> void:
+	var a: Animation = f.get_node("Moves").get_animation(anim)
+	for t in a.get_track_count():
+		if a.track_get_type(t) != Animation.TYPE_METHOD:
+			continue
+		for k in range(a.track_get_key_count(t) - 1, -1, -1):
+			if a.method_track_get_name(t, k) == what:
+				a.track_remove_key(t, k)
+		for c: Array in instead:
+			a.track_insert_key(t, c[0], {"method": c[1], "args": c[2]})
+
+
+# Lists in the Inspector that repeat a list in a script, by hand: the same names in the same order (files keep a number, or the name).
+# And no file of an enemy sets a list to null: it reads as "none", and Godot keeps the setting's own value.
+func _kit_list_checks() -> void:
+	var hint := func(r: Resource, prop: String) -> PackedStringArray:
+		for p in r.get_property_list():
+			if p["name"] == prop:
+				return (p["hint_string"] as String).split(",")
+		return PackedStringArray()
+	var move = load("res://scripts/enemies/moves/move_def.gd").new()
+	var kinds: Dictionary = load("res://scripts/enemies/arena/arena_spot.gd").Kind
+	var spots: Array = kinds.keys().map(func(k: String) -> String: return "%s:%d" % [k.capitalize(), kinds[k]])
+	var habits: Array = Array(hint.call(move, "habit")).slice(1)
+	var threats: PackedStringArray = hint.call(load("res://scripts/enemies/reactions/reflex_def.gd").new(), "threats")
+	var names: Dictionary = load("res://scripts/combat/threat_reader.gd").NAMES
+	var off := range(threats.size()).filter(func(i: int) -> bool: return not threats[i].to_lower().contains(String(names.get(1 << i, "?")).left(3)))   # ("Shooting near it": shot)
+	_check("kit lists: what the Inspector offers for a move's spot and habit, and for a reflex, is what the game knows, in the same order",
+		Array(hint.call(move, "spot")) == ["None:-1"] + spots and habits == load("res://scripts/enemies/reactions/habits.gd").NAMES and threats.size() == names.size() and off.is_empty(),
+		[hint.call(move, "spot"), spots, habits, threats, off])
+	var set_to_null := RegEx.create_from_string("(?m)^\\w+ = null$")
+	var nulls: Array = _files_under("res://resources/enemies/", ".tres").filter(func(f: String) -> bool: return set_to_null.search(FileAccess.get_file_as_string(f)) != null)
+	_check("kit files: no enemy's file sets anything to null (it isn't \"none\": it's the setting's own value)", nulls.is_empty(), nulls)
+
+
+# A move that runs at you faster than it walks is a charge (aimed at where it meets you). Its walking speed tuned in the Lab counts at once:
+# it was only looked at the first time.
+func _kit_charge_checks() -> void:
+	var f = _own_copy("res://scenes/enemies/_template/new_enemy.tscn")
+	f.find_parts()
+	var m = f.def.moves[1]
+	_drop_calls(f, m.id, &"stop", [[1.6, &"stop", []]])   # (it runs at 16 from 0.72 on: nearly a second)
+	var told := []
+	for walks: float in [20.0, 4.5, 20.0]:
+		f.def.walk_speed = walks
+		told.append(f.aim._charges_at(m))
+	f.free()
+	_check("kit fighters: running at you faster than it walks is a charge, whatever its walking speed is set to by now", told == [0.0, 16.0, 0.0], told)
 
 
 # The picker: only moves allowed now (range, angle, situation, cooldown; weight 0 = only as a
@@ -392,6 +478,17 @@ func _kit_fighter_checks(player) -> void:
 	var hits: int = log.filter(func(e) -> bool: return e[0] == "struck").size()
 	_check("kit fighter: a follow-up chains in (swipe, then swipe_back), each hit landing once",
 		starts == [&"swipe", &"swipe_back"] and hits == 2 and player.max_health - player.health == 32.0, [log, player.health])
+	# You knock it out of the first in the very tick the second would come: it doesn't come.
+	sw.followup_chance = 1.0
+	f.force_move(&"swipe")
+	await _frames(2)
+	f.chain()
+	f.flinch()
+	await _frames(2)
+	var stopped: Array = [f.situation, f.move != null]
+	sw.followup_chance = chance_was
+	await _until(func() -> bool: return f.situation == &"idle", 120)
+	_check("kit fighter: made to flinch in the tick a follow-up would start, it flinches, and the follow-up doesn't come", stopped == [&"flinch", false], stopped)
 	# The brain: you at 6 m in front, it picks the move that fits (the lunge, 3.5-8 m).
 	log.clear()
 	player.health = player.max_health
@@ -408,12 +505,12 @@ func _kit_fighter_checks(player) -> void:
 	# Too far for any move: it walks in (its Mover).
 	_put(player, Vector3(f.global_position.x, 1.0, f.global_position.z + 16.0))
 	await _frames(2)
-	var far0: float = f._dist()
+	var far0: float = f.distance()
 	f.brain_on = true
 	f.cooling.clear()
 	f._rest = 9.0   # (no move yet: only walking)
 	await _frames(60)
-	var far1: float = f._dist()
+	var far1: float = f.distance()
 	f.brain_on = false
 	await _frames(20)
 	_check("kit fighter: too far for its moves, it walks toward you", far0 - far1 > 3.0, [far0, far1])
@@ -700,10 +797,13 @@ func _kit_feel_checks(player) -> void:
 	f.brain_on = true
 	await _frames(3)
 	var music_on: bool = music.track == fight_track
-	_check("kit feel: when it first sees you, its entrance move and its own fight music",
-		noticed[0] and started == [&"slam"] and music_on, [noticed[0], started, music_on])
+	var stood: Vector3 = f.global_position
+	await _frames(20)   # (you're 7 m off, further than it fights from: free, it would be on its way)
+	var strayed: float = f.global_position.distance_to(stood)
+	_check("kit feel: when it first sees you, its entrance move (it stands for it, it doesn't walk meanwhile) and its own fight music",
+		noticed[0] and started == [&"slam"] and f.move != null and strayed < 0.05 and music_on, [noticed[0], started, strayed, music_on])
 	f.brain_on = false
-	await _frames(int(2.2 * 60))
+	await _frames(int(2.2 * 60) - 20)
 	f.cancel_move()
 	# Hit-stop on you, the flash on it.
 	f.get_node("Feel").hit_you(20.0)   # (heavy enough to freeze)
@@ -1921,9 +2021,10 @@ func _kit_indoor_checks(player) -> void:
 	var f = _spawn_fighter(at + Vector3(15, 0, 0))   # (in the side room)
 	_put(player, at + Vector3(8, 0.1, -7))       # (in the hall, behind the wall beside its doorway)
 	await _frames(4)
-	var under: float = f.leap_height(at + Vector3(-6, 0, 4), at + Vector3(6, 0, 4), 6.0)   # (hall: roof at 6 m)
-	var blocked: float = f.leap_height(at + Vector3(0, 0, 0), at + Vector3(0, 0, -14), 3.0)   # (through the north wall)
-	var open: float = f.leap_height(at + Vector3(-6, 0, 16), at + Vector3(6, 0, 16), 3.0)   # (outside)
+	var leaps = load("res://scripts/enemies/fighter/fighter_leaps.gd")
+	var under: float = leaps.leap_height(f, at + Vector3(-6, 0, 4), at + Vector3(6, 0, 4), 6.0)   # (hall: roof at 6 m)
+	var blocked: float = leaps.leap_height(f, at + Vector3(0, 0, 0), at + Vector3(0, 0, -14), 3.0)   # (through the north wall)
+	var open: float = leaps.leap_height(f, at + Vector3(-6, 0, 16), at + Vector3(6, 0, 16), 3.0)   # (outside)
 	var leap_ok: bool = under >= 0.0 and under < 6.0 and is_equal_approx(blocked, -1.0) and is_equal_approx(open, 3.0)
 	# Sight: it can't see you through the wall; it waits; then you step into its doorway's line.
 	var hidden: bool = not f.sees(player)
@@ -2259,10 +2360,10 @@ func _kit_shot_checks(player) -> void:
 	_put(player, at + Vector3(12, -0.5, -2))
 	fd.target = player
 	await _frames(3)
-	var hidden_bl: Dictionary = fd._blocked_now()
+	var hidden_bl: Dictionary = fd.blocked_now()
 	side_wall.queue_free()
 	await _frames(2)
-	var open_bl: Dictionary = fd._blocked_now()
+	var open_bl: Dictionary = fd.blocked_now()
 	var sight_ok: bool = hidden_bl.has(&"ring") and not hidden_bl.has(&"rain_on_you") and not open_bl.has(&"ring")
 	VO.clear_all(self)
 	await _frames(2)

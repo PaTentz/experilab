@@ -256,13 +256,13 @@ func _spawn(at: Vector3, vel: Vector3) -> void:
 	k.take_side(side)
 	if f != null:
 		k.swing = f.swing_of(def.shot)
-		k.glinted = k.swing > 0 and f.glinting()
+		k.glinted = k.swing > 0 and f.parry_window.open
 	get_parent().add_child(k)
 
 
 func _walled(f: Fighter, at: Vector3) -> bool:
 	if not _walled_at.has(at):   # (a ring's shots mostly start at one point: one ray for them all)
-		_walled_at[at] = Combat.level_between(f.get_world_3d().direct_space_state, f._chest(), at)
+		_walled_at[at] = Combat.level_between(f.get_world_3d().direct_space_state, f.body.chest(), at)
 	return _walled_at[at]
 
 

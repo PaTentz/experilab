@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://xx8wrcdh0apb" path="res://scripts/enemies/special/tether.gd" id="tet"]
 [ext_resource type="Resource" path="res://resources/fx/kills/winch.tres" id="own_kill"]
 [ext_resource type="Resource" path="res://resources/fx/winch_crash_ring.tres" id="own_crash"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="check"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.6
@@ -368,3 +369,6 @@ calm = Color(0.66, 0.32, 1, 1)
 calm_power = 0.9
 open = Color(0.8, 0.5, 1, 1)
 open_power = 4.0
+
+[node name="Check" type="Node" parent="."]
+script = ExtResource("check")

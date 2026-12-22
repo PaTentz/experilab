@@ -149,7 +149,7 @@ func _physics_process(delta: float) -> void:
 			_t += delta
 			for f in both:
 				var to := flat(you_for(f) - f.global_position)
-				f._turn_round(atan2(-to.x, -to.z), 230.0 / maxf(def.turn_time, 0.1), delta)
+				f.aim.turn_round(atan2(-to.x, -to.z), 230.0 / maxf(def.turn_time, 0.1), delta)
 			if _t >= def.turn_time:
 				_start()
 		Is.FIGHTS:
@@ -246,10 +246,10 @@ func keeps_in_line(f: Fighter) -> bool:
 func leads(f: Fighter, delta: float) -> bool:
 	if state == Is.GONE:
 		return false
-	if state == Is.FIGHTS and f._target_alive():
+	if state == Is.FIGHTS and f.target_alive():
 		_stands.leads(f, delta)
 	else:
-		f._hold(delta)
+		f.hold(delta)
 	return true
 
 
@@ -264,7 +264,7 @@ func _fight(delta: float) -> void:
 	if lost() >= def.ends_after:
 		_leave()
 		return
-	if not both[0]._target_alive() or not both[0].brain_on or not both[1].brain_on or (arena != null and (arena.lost or arena.won)):
+	if not both[0].target_alive() or not both[0].brain_on or not both[1].brain_on or (arena != null and (arena.lost or arena.won)):
 		return
 	_watch_you(delta)
 	_answer_you()
@@ -392,13 +392,13 @@ func _hold_blows(delta: float) -> void:
 			_held += delta
 			if apart() > BEHIND or _held >= def.holds_most or f != learned:
 				f.holds_back = false
-	if learned == null or learned.holds_back or learned.move == null or learned.move.parry_down <= 0.0 or learned._swing == _held_swing or _opposite or _times <= def.learns_after:
+	if learned == null or learned.holds_back or learned.move == null or learned.move.parry_down <= 0.0 or learned.swing == _held_swing or _opposite or _times <= def.learns_after:
 		return
 	var soon := learned.falls_in()
 	if soon > Fighter.parry_lead + 0.06 and soon < Fighter.parry_lead + 0.34:
 		learned.holds_back = true
 		_held = 0.0
-		_held_swing = learned._swing
+		_held_swing = learned.swing
 
 
 ## Can you see this one (about where you look)?
@@ -492,7 +492,7 @@ func _leave() -> void:
 		f.cancel_move()
 		f.break_off()
 		f.steps_out()
-		f._stand_pose()
+		f.stand_pose()
 	going = PairWayOut.new(self)
 	leaving.emit()
 	if not going.is_there():

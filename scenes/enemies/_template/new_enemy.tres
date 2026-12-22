@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="2"]
+[ext_resource type="Resource" path="res://scenes/enemies/_template/swipe.tres" id="3"]
+[ext_resource type="Resource" path="res://scenes/enemies/_template/lunge.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+title = "New Enemy"
+max_health = 30.0
+about = "What it is, in a sentence or two."
+hurt = "Anywhere. Its head takes double."
+keep_distance = 2.2
+moves = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
