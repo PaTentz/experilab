@@ -49,8 +49,24 @@ func go(look: FloorBreakLook) -> void:
 
 ## The colours of everything `level` is built of, worked out now (Level, as it's built): not in the fight, as it first breaks.
 static func learn(level: Level) -> void:
+	var mats := {}   # (each once: hundreds of parts share a few)
 	for p: Dictionary in level.parts:
-		tone_of(p["mat"])
+		mats[p["mat"]] = true
+	for mat: Material in mats:
+		tone_of(mat)
+		if _picture_missing(mat):
+			_learn_later(mat as BaseMaterial3D)
+
+
+# Grass, stone and hedge get their picture from noise, which Godot makes on a thread after the file is loaded.
+static func _learn_later(mat: BaseMaterial3D) -> void:
+	await mat.albedo_texture.changed
+	tone_of(mat)
+
+
+static func _picture_missing(mat: Material) -> bool:
+	var picture := (mat as BaseMaterial3D).albedo_texture as NoiseTexture2D if mat is BaseMaterial3D else null
+	return picture != null and picture.get_image() == null
 
 
 ## The floor's own colour at `at` (what a ray down hit), so the pieces that fly up look like pieces of it.
@@ -85,6 +101,7 @@ static func tone_at(body: Object, at: Vector3) -> Color:
 	return tone_of(mat)
 
 
+## A material's colour, its picture's too. Kept once it's known (a noise picture still being made: asked again next time).
 static func tone_of(mat: Material) -> Color:
 	if mat == null:
 		return STONE
@@ -114,7 +131,8 @@ static func tone_of(mat: Material) -> Color:
 				tone += c / seen.size()
 			tone = tone.darkened(0.35)
 	tone.a = 1.0
-	_tones[mat] = tone
+	if not _picture_missing(mat):
+		_tones[mat] = tone
 	return tone
 
 

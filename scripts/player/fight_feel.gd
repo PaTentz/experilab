@@ -75,7 +75,7 @@ func landed(f: Fighter, hit: HitInfo, r: HitResult) -> void:
 	var sparks := hit.hit_sparks if hit.hit_sparks != null else Fx.hit_sparks   # (each weapon its own)
 	if sparks.hit_bits > 0.0:
 		var colors: Array = f.feel.death_bits if f.feel != null else []
-		Fx.hit_bits(hit.at, hit.from_dir, roundi(clampf(r.damage / 80.0, 2.0, 14.0) * sparks.hit_bits * fight_feel), sparks.hit_bits_speed, colors, sparks)
+		Fx.hit_bits(hit.at, hit.from_dir, sparks.count_for(r.damage, fight_feel), sparks.hit_bits_speed, colors, sparks)
 	if r.killed:
 		_killed(f)
 

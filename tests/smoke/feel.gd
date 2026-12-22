@@ -1615,6 +1615,17 @@ func _fx_preview_checks(player) -> void:
 		if fx.world().get_child_count() == 0 and not called.begins_with("kills/"):   # (some die plainly: nothing to see but what the Lab has on)
 			nothing.append(called)
 	_check("effect preview: every file in resources/fx is in it, and each one plays", files > 80 and shown.size() == files and nothing.is_empty(), [files, shown.size(), nothing])
+	# A hit's sparks are as many as a hit's in the game: its Lab settings work here too.
+	var at: int = preview.shows.find_custom(func(s: Array) -> bool: return s[0] == "hits/pistol.tres")
+	var pistol = load("res://resources/fx/hits/pistol.tres")
+	var was: float = pistol.hit_bits
+	var many := {}
+	for k: float in [0.0, 1.0, 10.0]:
+		pistol.hit_bits = k
+		preview.turn_to(at)
+		many[k] = fx.world().get_children().filter(func(p: Node) -> bool: return p is GPUParticles3D and not p.is_queued_for_deletion()).map(func(p) -> int: return p.amount)
+	pistol.hit_bits = was
+	_check("effect preview: a hit throws as many sparks as in the game (Hit Spark Amount 0, 1 and 10)", many == {0.0: [], 1.0: [2], 10.0: [20]}, many)
 	preview.free()
 	fx.clear()
 	player.camera.make_current()

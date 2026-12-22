@@ -7,6 +7,7 @@ extends Node3D
 const FOLDER := "res://resources/fx/"
 const COLOR := Color(1.0, 0.45, 0.2)          ## of what takes its colour from whoever makes it
 const HIT_WAY := Vector3(0.6, 0.15, -0.8)     ## the way the hit goes
+const HIT_DAMAGE := 100.0                     ## how big that hit is (a big one throws more sparks, as in the game)
 const PIECES := 6.0                           ## how fast a body breaks up (FighterFeel.death_pieces)
 
 @export var only: Resource                                           ## see just this one: drop a file from resources/fx here (empty: all of them)
@@ -97,9 +98,13 @@ func _add(look: Resource) -> void:
 	elif look is KillLook:
 		_add_deaths(called, look as KillLook)
 	elif look is HitSparkLook:   # (a SparkLook too: asked first)
-		shows.append([called, func() -> void: Fx.hit_bits(_up(1.2), -HIT_WAY, (look as HitSparkLook).count, (look as HitSparkLook).speed, [], look as HitSparkLook)])
+		shows.append([called, _hit.bind(look as HitSparkLook)])
 	elif look is SparkLook:
 		shows.append([called, func() -> void: Fx.spray(look as SparkLook, _up(0.3), Vector3.UP, [COLOR])])
+
+
+func _hit(look: HitSparkLook) -> void:
+	Fx.hit_bits(_up(1.2), -HIT_WAY, look.count_for(HIT_DAMAGE), look.hit_bits_speed, [], look)
 
 
 func _add_deaths(called: String, look: KillLook) -> void:
