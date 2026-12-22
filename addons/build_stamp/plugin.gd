@@ -1,6 +1,6 @@
 @tool
 extends EditorPlugin
-## Adds the build stamp exporter. The stamp only exists inside exports (never on disk).
+## Adds what goes into an exported game and only there: which build it is, your MAIN tuning, the Lab's explanations (stamp_exporter.gd).
 
 var _exporter: EditorExportPlugin
 

@@ -2281,6 +2281,50 @@ func _path_checks() -> void:
 				if not (FileAccess.file_exists(path) or ResourceLoader.exists(path) or DirAccess.dir_exists_absolute(path)):
 					gone[path] = dir.trim_prefix("res://") + "/" + f
 	_check("paths: every file the project names by its path is there (%d names in %d files)" % [named, files], gone.is_empty() and files > 900 and named > 3000, gone)
+	_export_leaves_out_checks()
+
+
+# An exported game has everything it asks for: nothing in it names a file (or a class made in one) that export_presets.cfg leaves
+# out. The project itself runs without a word then: only the build is broken.
+func _export_leaves_out_checks() -> void:
+	const NOT_MISSED := ["res://assets/editor_icons", "res://tests/net/net_bots.gd"]   # (@icon: only the editor looks; LaunchOptions asks first whether it's there)
+	var presets := ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	var filters := []
+	for f: String in String(presets.get_value("preset.0", "exclude_filter", "")).split(",", false):
+		filters.append("res://" + f.strip_edges())
+	var left_out := func(path: String) -> bool: return filters.any(func(f: String) -> bool: return path.match(f))
+	var class_line := RegEx.create_from_string("(?m)^class_name +(\\w+)")
+	var made := {}   # class -> the file left out that makes it
+	var going := {}   # path -> its text, less the comments
+	var todo := ["res://scripts", "res://scenes", "res://resources", "res://assets", "res://dialogue", "res://prototypes", "res://tests", "res://tools", "res://addons/dialogue_manager", "res://addons/limbo_console"]
+	while not todo.is_empty():
+		var dir: String = todo.pop_back()
+		for d: String in DirAccess.get_directories_at(dir):
+			todo.append(dir + "/" + d)
+		for f: String in DirAccess.get_files_at(dir):
+			var path := dir + "/" + f
+			if not f.get_extension() in ["gd", "tscn", "tres", "gdshader", "dialogue"]:
+				continue
+			var text := FileAccess.get_file_as_string(path)
+			if left_out.call(path):
+				for m: RegExMatch in class_line.search_all(text):
+					made[m.get_string(1)] = path
+			else:
+				going[path] = "\n".join(Array(text.split("\n")).map(func(l: String) -> String: return l.get_slice("#", 0) if f.ends_with(".gd") else l))
+	var missing := {}
+	var names := RegEx.create_from_string("res://[A-Za-z0-9_./-]*[A-Za-z0-9_]")
+	var of_class := RegEx.create_from_string("\\b(%s)\\b" % "|".join(made.keys())) if not made.is_empty() else null
+	for path: String in going:
+		for m: RegExMatch in names.search_all(going[path]):
+			var it := m.get_string()
+			if left_out.call(it) and not NOT_MISSED.any(func(known: String) -> bool: return it.begins_with(known)) and FileAccess.file_exists(it):
+				missing[it] = path
+		if path.ends_with(".gd") and of_class != null:
+			for m: RegExMatch in of_class.search_all(going[path]):
+				missing[made[m.get_string(1)]] = path
+	_check("paths: an exported game has every file its own files ask for (%d go in, %d patterns stay out)" % [going.size(), filters.size()],
+		missing.is_empty() and going.size() > 1500 and filters.size() > 8, missing)
 
 
 ## Every group a script or a scene of the game uses is registered in the project (Project Settings > Globals > Groups,

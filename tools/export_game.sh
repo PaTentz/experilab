@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Makes the game friends get: an .exe with its files beside it, and all of it in one zip.
+#   bash tools/export_game.sh "/f/GODOT/FULL GAMES"          (a Godot window comes up: it has to, to make the shaders ready)
+#   bash tools/export_game.sh <a folder> --check             (no window and no .exe, only EXPERILAB.pck, to look at what would be in it)
+# It works on a copy, because an open Godot editor holds on to the add-ons' files. In the copy is what git knows about, as it is on
+# the disk now, your MAIN preset too. The build says which commit it is ("+" at the end: there were changes nobody committed).
+set -o pipefail
+cd "$(dirname "$0")/.." || exit 1
+. tools/godot_path.sh
+TO=${1:-}; CHECK=${2:-}
+[ -n "$TO" ] && [ -d "$TO" ] || { echo "Say which folder it goes to:  bash tools/export_game.sh <folder that is there>"; exit 1; }
+TO=$(cd "$TO" && pwd)
+NEW=$(git ls-files -o --exclude-standard -- scripts scenes resources assets dialogue addons)
+[ -z "$NEW" ] || { echo "Not in this build, git doesn't know them yet:"; sed 's/^/  /' <<< "$NEW"; }
+
+export BUILD_COMMIT; BUILD_COMMIT=$(git rev-parse --short=7 HEAD) || exit 1
+export BUILD_DIRTY=0; [ -z "$(git status --porcelain --untracked-files=no -- . ':(exclude)addons/godot_ai' ':(exclude,glob)**/~*')" ] || BUILD_DIRTY=1
+
+WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
+COPY=$WORK/project; NEW_GAME=$WORK/game; mkdir "$COPY" "$NEW_GAME"
+git ls-files -z | while IFS= read -r -d '' f; do [ ! -f "$f" ] || printf '%s\0' "$f"; done | tar c --null -T - | tar x -C "$COPY" || exit 1
+echo "Reading the project in (a new copy: a minute or two)..."
+"$GODOT" --headless --path "$COPY" --import > "$WORK/import.log" 2>&1
+
+if [ "$CHECK" = "--check" ]; then
+	OUT=EXPERILAB.pck; HOW=(--headless --path "$COPY" --export-pack)
+else
+	OUT=EXPERILAB.exe; HOW=(--path "$COPY" --export-release)
+fi
+"$GODOT" "${HOW[@]}" EXPERILAB "$(cygpath -m "$NEW_GAME/$OUT" 2>/dev/null || echo "$NEW_GAME/$OUT")" > "$WORK/export.log" 2>&1
+CODE=$?
+grep "ERROR" "$WORK/export.log" | sort | uniq -c | head -20
+[ $CODE = 0 ] && [ -f "$NEW_GAME/EXPERILAB.pck" ] || { tail -20 "$WORK/export.log"; echo "It didn't work (Godot said $CODE). What was in $TO is still there."; exit 1; }
+
+if [ "$CHECK" != "--check" ]; then
+	(cd "$NEW_GAME" && powershell -NoProfile -Command "Compress-Archive -Path EXPERILAB.exe, EXPERILAB.pck, *.dll -DestinationPath EXPERILAB.zip") || exit 1
+fi
+mv -f "$NEW_GAME"/* "$TO"/ || { echo "Couldn't put it in $TO: is the game open?"; exit 1; }
+echo "Build $BUILD_COMMIT$([ $BUILD_DIRTY = 1 ] && echo +) is in $TO: $(ls "$TO" | grep '^EXPERILAB\.' | tr '\n' ' ')"
