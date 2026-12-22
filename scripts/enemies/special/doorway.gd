@@ -76,6 +76,10 @@ var _through := {}         # (who went through: not again for a moment)
 var _is_open := false
 var _was_down := false
 var _tries := 0
+var _nth := -1             # (the swing it's on: 0 = the first since it opened)
+var _aim := Vector3.ZERO   # (where that one goes through: where you'll be...)
+var _high := 0.0           # (...at a height settled as it starts)
+var _swings := false       # (it's swinging now, not feeling about: it hurts)
 
 
 func _ready() -> void:
@@ -268,12 +272,6 @@ func _swing() -> void:
 		at -= _mover.frame.basis.z * (off + 1.0)
 	_rig.tip = at
 	_swings = t > 0.05 and t < 1.15   # (only a swing hurts, not the arm feeling about)
-
-
-var _aim := Vector3.ZERO
-var _nth := -1
-var _high := 0.0
-var _swings := false
 
 
 # Are they going for the open door? (Its arm lets them: what's in there bites.)

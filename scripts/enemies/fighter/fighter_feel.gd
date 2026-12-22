@@ -5,6 +5,9 @@ extends Node
 ## blows (by its poise: light hits make it twitch, heavy ones make it flinch), its entrance
 ## when it first sees you, and its death. No Feel node = none of it (hits still count).
 
+static var you_stop_gap := 0.35   ## (Lab: enemy_hitstop_gap) after any enemy's hit freezes the game on you, no other does for this long
+static var _you_stopped_at := -100.0
+
 @export_group("Hit-stop")
 ## Seconds the game freezes when one of its hits lands on you. 0 = none. More = its hits feel heavier.
 ## (With Same Freeze Every Time off, in When you get hit: for a 20-damage hit, bigger ones up to double.)
@@ -97,10 +100,6 @@ func _ready() -> void:
 	_glow_mat.albedo_color = Color(broken_glow, 0.0)
 	_burn_mat = _flash_mat.duplicate() as StandardMaterial3D
 	_open_mat = _flash_mat.duplicate() as StandardMaterial3D
-
-
-static var you_stop_gap := 0.35   ## (Lab: enemy_hitstop_gap) after any enemy's hit freezes the game on you, no other does for this long
-static var _you_stopped_at := -100.0
 
 
 ## One of its hits landed on you for `damage` (a crowd hitting you freezes the game at most

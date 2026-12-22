@@ -294,7 +294,7 @@ func _rip_more_checks(player) -> void:
 	rp._hook_fighters()
 	var row = rp.book.find(&"hook", &"", &"")
 	var ground_ok: bool = not f.in_air()
-	f.lift(9.0)
+	f.push.lift(9.0)
 	await physics_frame
 	await physics_frame
 	var up: bool = f.in_air()

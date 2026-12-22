@@ -327,7 +327,7 @@ func _kit_charge_checks() -> void:
 	var told := []
 	for walks: float in [20.0, 4.5, 20.0]:
 		f.def.walk_speed = walks
-		told.append(f.aim._charges_at(m))
+		told.append(f.aim.charges_at(m))
 	f.free()
 	_check("kit fighters: running at you faster than it walks is a charge, whatever its walking speed is set to by now", told == [0.0, 16.0, 0.0], told)
 
@@ -2432,7 +2432,7 @@ func _hit_move_checks(player) -> void:
 	f.def.weight = 2.0
 	var r2 = f.receive_hit(pay.info(1.0, Vector3(1, 0, 0), "test"))
 	f.def.weight = 1.0
-	f._shove = Vector3.ZERO
+	f.push.stop()
 	FI.too_heavy = 0.9
 	var r3 = f.receive_hit(pay.info(1.0, Vector3(1, 0, 0), "test"))
 	FI.too_heavy = 3.0
@@ -2443,7 +2443,7 @@ func _hit_move_checks(player) -> void:
 	var r5 = f.receive_hit(pay.info(1.0, Vector3(1, 0, 0), "test"))
 	FI.moved_scale = 1.0
 	var weight_ok: bool = r2.moved.distance_to(Vector3(4, 0, 0)) < 0.01 and r3.too_heavy and r3.moved == Vector3.ZERO \
-		and r4.moved == Vector3.ZERO and r5.moved == Vector3.ZERO and not r5.too_heavy and f._shove == Vector3.ZERO
+		and r4.moved == Vector3.ZERO and r5.moved == Vector3.ZERO and not r5.too_heavy and not f.push.moves_it()
 	f.health.health = f.health.max_health
 	# A wall: the shove stops there and the enemy doesn't walk back from it.
 	made.append(_test_box(at + Vector3(4, 1.5, 0), Vector3(0.6, 3, 10)))

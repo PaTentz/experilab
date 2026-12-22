@@ -10,12 +10,6 @@ const WIDEST := 4.0        ## ...in a big level, at most: as wide as it takes to
 const MOST := 32000        ## more cells than this, even that wide: no air paths in this level
 const A_TICK := 500        ## cells looked at per physics tick while it's being made
 
-## It's made, or there won't be one: no need to ask again.
-static func settled(f: Node3D) -> bool:
-	var a := of(f)
-	return a != null or not f.get_tree().get_nodes_in_group("level").any(func(n: Node) -> bool: return _made.has(n) and not (_made[n] as AirPath).too_big)
-
-
 static var _made := {}     # (Level -> AirPath)
 
 var ready := false
@@ -47,6 +41,12 @@ static func of(f: Node3D) -> AirPath:
 		a._make(f.get_world_3d().direct_space_state)
 		return a if a.ready else null
 	return null
+
+
+## It's made, or there won't be one: no need to ask again.
+static func settled(f: Node3D) -> bool:
+	var a := of(f)
+	return a != null or not f.get_tree().get_nodes_in_group("level").any(func(n: Node) -> bool: return _made.has(n) and not (_made[n] as AirPath).too_big)
 
 
 func _init(box: AABB) -> void:

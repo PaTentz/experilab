@@ -215,7 +215,7 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 			player.velocity = Vector3.ZERO
 			f.force_move(id)
 			var inside := false
-			var edge = f._hit_shapes[&"Edge"]
+			var edge = f.hit_shape(&"Edge")
 			for i in 150:
 				if f.move == null or f.stage == 3:
 					break
@@ -2725,9 +2725,9 @@ func _edge_light_checks(player) -> void:
 				row["gone"] = i
 			row["shrank"] = row["shrank"] or (e.x < was - 0.001 and e.y > 0.0 and row["full"] < 0)
 			was = e.x
-			if e.y > 0.0 and f.parry_window._light.ends().size() == 2:
-				var edge = f.parry_window._light.at
-				var ends: Array = f.parry_window._light.ends()
+			if e.y > 0.0 and f.parry_window.light.ends().size() == 2:
+				var edge = f.parry_window.light.at
+				var ends: Array = f.parry_window.light.ends()
 				row["on the blade"] = row["on the blade"] and edge.name == &"Edge" \
 					and ends[0].distance_to(f.global_position + Vector3.UP) < ends[1].distance_to(f.global_position + Vector3.UP)
 		row["glint"] = glint[0]

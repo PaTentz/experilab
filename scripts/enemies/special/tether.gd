@@ -233,7 +233,7 @@ func _missed() -> bool:
 func _drag() -> void:
 	var away := _flat(on.global_position - on.target.global_position) if on.target != null else Vector3.ZERO
 	var way := away + _flat(_f.global_position - on.global_position) * 0.7
-	on.drag(way if way.length() > 0.1 else away, drag_distance)
+	on.push.drag(way if way.length() > 0.1 else away, drag_distance)
 	_leapt = false
 	_pull_show = 0.6
 	Sfx.play_def(tight_sound, on.global_position + Vector3.UP)
@@ -265,7 +265,7 @@ func _reel() -> void:
 	elif _t > reel_delay + REEL_LIMIT:   # (stuck under a roof: it falls back down)
 		_let_go()
 	else:
-		on.tow(gap.normalized() * reel_speed)
+		on.push.tow(gap.normalized() * reel_speed)
 
 
 func _crash() -> void:
@@ -292,8 +292,8 @@ func _crash() -> void:
 	var to_you := _flat(who.target.global_position - who.global_position) if who.target != null else Vector3.ZERO
 	if to_you == Vector3.ZERO:
 		to_you = -_flat(_f.global_basis.z)
-	who.drag(to_you, APART)   # (they fall side by side, not one on top of the other: the one it reeled in nearer to you)
-	_f.drag(-to_you, APART)
+	who.push.drag(to_you, APART)   # (they fall side by side, not one on top of the other: the one it reeled in nearer to you)
+	_f.push.drag(-to_you, APART)
 	crashed.emit(who)
 
 
