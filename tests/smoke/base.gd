@@ -99,7 +99,7 @@ func _all_carried(main: Dictionary) -> Dictionary:
 	for s: String in out:
 		if out[s] is Dictionary:
 			(out[s] as Dictionary).erase("in_loadout")
-	for prop: String in ["glint", "parry_attacks"]:
+	for prop: String in ["glint", "parry_attacks", "can_parry"]:
 		(out.get("Melee", {}) as Dictionary).erase(prop)
 	return out
 
