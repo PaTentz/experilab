@@ -1561,7 +1561,7 @@ func _kit_weapon_ttk(player, part := 0, parts := 1) -> void:
 					player.sword.slash()
 			elif gun.stats.charge_time > 0.0:
 				gun.trigger_held = not (gun.charging and gun.charge >= 1.0)   # (let go at a full charge)
-			elif gun._shot_action().trigger == 0:   # (one shot per click: click again every other frame)
+			elif gun.shot_action().trigger == 0:   # (one shot per click: click again every other frame)
 				gun.trigger_held = not gun.trigger_held
 			await physics_frame
 			frames += 1
@@ -1859,7 +1859,7 @@ func _kit_fixes_1212(player) -> void:
 	tg.add_to_group(reader.WATCHERS)   # (a stand-in for an enemy that reads you)
 	tg.global_position = Vector3(30, 0, -30)
 	_put(player, Vector3(30, 1, -10))
-	var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
+	var bdef = load("res://resources/weapons/bomb_launcher/bomb_launcher_weapon.tres")
 	var hang = bdef.actions[0].shot.duplicate()   # (one that hangs over it: barely moving, a 1 s fuse)
 	hang.gravity = 0.01
 	hang.speed = 0.5
@@ -2355,7 +2355,7 @@ func _kit_shot_checks(player) -> void:
 	await _frames(2)
 	var capped: int = get_nodes_in_group("shots").size()
 	# (full of theirs: yours still fly, and don't count)
-	var mine = KS.fire_yours(load("res://resources/weapons/shots/grenade.tres"), player, null, at + Vector3.UP * 3.0, Vector3.UP)
+	var mine = KS.fire_yours(load("res://resources/weapons/rifle/grenade_shot.tres"), player, null, at + Vector3.UP * 3.0, Vector3.UP)
 	var mine_flies: bool = mine != null and KS.alive == 20
 	if mine != null:
 		mine.queue_free()
@@ -2383,7 +2383,7 @@ func _kit_shot_checks(player) -> void:
 	_check("projectiles: no more than the cap fly at once", capped == 20, capped)
 	# Its look is its body file (ShotDef.body): the mesh shared from the file, sized by the file's
 	# size x its width, pointing along its flight if the file says so; a new body file needs no code.
-	var bd = load("res://resources/weapons/bomb_launcher_def.tres")
+	var bd = load("res://resources/weapons/bomb_launcher/bomb_launcher_weapon.tres")
 	var odd = load("res://scripts/projectiles/shot_body.gd").new()
 	odd.mesh = PrismMesh.new()
 	odd.size = Vector3(1, 2, 3)
@@ -2503,7 +2503,7 @@ func _hit_move_checks(player) -> void:
 	shot_def.damage = 1.0
 	var from_pt: Vector3 = at + Vector3(0, 1.0, -6)
 	_put(player, at + Vector3(0, 0.1, -8))
-	load("res://scripts/projectiles/shot.gd").fire_yours(shot_def, player, load("res://resources/weapons/test_launcher_def.tres"), from_pt, (f.global_position + Vector3(0, 1.0, 0) - from_pt).normalized())
+	load("res://scripts/projectiles/shot.gd").fire_yours(shot_def, player, load("res://resources/weapons/test_launcher/test_launcher_weapon.tres"), from_pt, (f.global_position + Vector3(0, 1.0, 0) - from_pt).normalized())
 	await create_timer(1.2).timeout
 	var shot_push: float = f.global_position.z - at.z
 	f.queue_free()

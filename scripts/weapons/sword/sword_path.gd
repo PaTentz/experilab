@@ -29,7 +29,7 @@ const EDGE_GRAPPLE := Vector3(-0.3, 0.6, -0.7)    ## ...where the grapple strike
 
 ## Every pose and arc the blade uses: data, edit it in the Inspector. (A var, not a const: a const's fields get baked
 ## into the compiled script, and changes to the file in a running game would never show.)
-static var POSES: SwordPoses = preload("res://resources/weapons/sword_poses.tres")
+static var POSES: SwordPoses = preload("res://resources/weapons/sword/sword_poses.tres")
 
 var st: BladeStats                     ## the settings of the blade in your hands
 var blade_len := SwordModel.LENGTH     ## hand to tip

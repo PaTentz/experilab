@@ -5,7 +5,6 @@ extends WeaponModel
 ## (scenes/weapons/models/fire_bow_hands.tscn): move the blocks in the editor; `draw_back` is how
 ## far a full draw pulls the string.
 
-@export var friend := false   ## a friend's model (full draw while they draw) rather than yours
 @export var draw_back := 0.16   ## metres a full draw pulls the string and arrow back
 
 var _string: Node3D
@@ -24,7 +23,7 @@ func _ready() -> void:
 
 
 func show_state(delta: float, charge: float, busy: bool) -> void:
-	var k := (1.0 if busy else 0.0) if friend else clampf(charge, 0.0, 1.0)
+	var k := (1.0 if busy else 0.0) if _in_hand else clampf(charge, 0.0, 1.0)
 	var back := Vector3(0.0, 0.0, draw_back * k)
 	if _string != null:
 		_string.position = _string_rest + back

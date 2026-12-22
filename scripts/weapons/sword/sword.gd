@@ -8,7 +8,7 @@ extends WeaponHandler
 ##
 ## This script decides what the blade does, tick by tick. The rest of the sword, each with one job:
 ##   BladeStats   its settings (your copy of the WeaponDef's: Lab > Weapons > Sword)
-##   SwordPoses   every pose, as data (resources/weapons/sword_poses.tres)
+##   SwordPoses   every pose, as data (resources/weapons/sword/sword_poses.tres)
 ##   SwordPath    where the blade is in each cut and hold: pure maths (snap and classic: OldSwings)
 ##   SwordSwing   the slash in progress, from click to end; DashCut: the part of it that is a dash cut's
 ##   SwordLunge   the pull toward an enemy, the step forward

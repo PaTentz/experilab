@@ -1,9 +1,9 @@
 class_name WeaponStats
 extends Resource
-## All numbers that define how a gun behaves. One .tres per weapon (and later,
-## per weapon part that modifies these).
+## All the numbers of a gun: how it shoots, aims, kicks and reloads. One file per gun
+## (resources/weapons), its section in the Lab; the Arsenal gives you your own copy, the Gun reads it.
 
-signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your hands if you held it)
+signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from your hands if you held it)
 
 @export_group("Loadout")
 ## This weapon exists in the game. Off: it's gone. No number key (the ones after it move up), not on the wheel or
@@ -51,21 +51,12 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var recoil_wiggle := 0.006      ## how much the aim drifts sideways later in a long burst
 @export var pattern_reset_time := 0.25  ## stop firing for this many seconds and the recoil starts fresh
 
-## Only guns with a scope aim (the Gun's knob of the same name sets it: Lab > Weapons > "All guns: recoil and shot feel").
-static var aim_needs_scope := true
-
-
-## Right mouse aims this gun: its own switch is on, and it has a scope (unless every gun may aim).
-func can_aim() -> bool:
-	return ads_enabled and (ads_scope or not aim_needs_scope)
-
-
 @export_group("Aim (ADS)")
 @export var ads_enabled := true         ## hold right mouse to aim down sights (off: hip-fire only)
 @export var ads_time := 0.12            ## seconds to raise or lower the sights
 @export var ads_zoom := 0.72            ## how much aiming zooms in (0.72 = the view narrows to 72%)
 @export var ads_spread_mult := 0.35   ## accuracy while aiming (0.35 = shots spread 65% less)
-@export var ads_recoil_mult := 0.7   ## recoil while aiming (0.7 = 30% less)
+@export var ads_recoil_mult := 0.7   ## recoil while aiming (0.7 = 30% less). A gun that can't aim (no scope, Aim Needs Scope on) has it all the time
 @export var ads_move_mult := 0.6        ## how fast you move while aiming (0.6 = 60% of normal)
 @export var ads_sens_mult := 1.0        ## extra turn-speed change while aiming with this gun, on top of the normal aiming sensitivity (1 = no change)
 @export_range(0.0, 1.0, 0.05) var ads_keeps_run := 0.0   ## how much of the running inaccuracy aiming does NOT take away. 0: fully aimed, a shot on the run lands where you aim; 1: aiming doesn't help while you run (stop to shoot)
@@ -194,9 +185,29 @@ func can_aim() -> bool:
 @export var air_kick := 0.0             ## shooting in the air or on the grapple rope pushes you backward this hard (m/s); never upward (that's the blast jump)
 
 
-## The settings that only do something with a switch set: the Lab shows each only then.
+## Only guns with a scope aim (the Gun's knob of the same name sets it: Lab > Weapons > "All guns: recoil and shot feel").
+static var aim_needs_scope := true
+
+
+## Right mouse aims this gun: its own switch is on, and it has a scope (unless every gun may aim).
+func can_aim() -> bool:
+	return ads_enabled and (ads_scope or not aim_needs_scope)
+
+
+## The settings that only do something with a switch set: the Lab shows each only then. How it aims: only on a gun
+## that can (can_aim), so a scope too while Aim Needs Scope is on (Gun.lab_switches shows them the moment it's turned off).
 func lab_needs() -> Dictionary:
-	var out := {}
+	var aims := {ads_enabled = [true]}
+	if aim_needs_scope:
+		aims.ads_scope = [true]
+	var out := {ads_recoil_mult = {ads_enabled = [true]}, ads_scope = {ads_enabled = [true]}}
+	for p: String in ["ads_time", "ads_zoom", "ads_spread_mult", "ads_move_mult", "ads_sens_mult", "ads_keeps_run", "ads_keeps_air", "kick_aiming"]:
+		out[p] = aims
+	out["bolt_unscopes"] = aims.merged({bolt_action = [true]})
+	for p: String in ["magazine_size", "reload_time", "auto_reload", "active_reload_enabled"]:
+		out[p] = {magazine_enabled = [true]}
+	for p: String in ["perfect_start", "perfect_width", "jam_slowdown", "perfect_damage_mult", "perfect_buff_time"]:
+		out[p] = {magazine_enabled = [true], active_reload_enabled = [true]}
 	return out
 
 

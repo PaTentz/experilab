@@ -164,6 +164,11 @@ func refresh(section: String, setting: String) -> void:
 			row.refresh()
 	if its.is_switch(setting):
 		_show_what_applies(its)
+	for thing: Object in its.objects:
+		if is_instance_valid(thing) and thing.has_method("lab_switches"):   # (one that decides what other sections show)
+			for other: String in thing.call("lab_switches", setting):
+				if Lab.has_section(other):
+					_show_what_applies(Lab.find_section(other))
 
 
 ## Any of them may have another value (a preset, the other A/B side, the host's numbers).

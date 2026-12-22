@@ -1,8 +1,8 @@
 @tool
 class_name TossDef
 extends ShotDef
-## Something you toss up instead of firing it (the pistol's unfired bullet: resources/weapons/shots/
-## tossed_bullet.tres). It harms nobody by itself and is gone when it lands. Hit it in the air with any weapon and
+## Something you toss up instead of firing it (the pistol's unfired bullet: resources/weapons/pistol/
+## tossed_bullet_shot.tres). It harms nobody by itself and is gone when it lands. Hit it in the air with any weapon and
 ## it ignites: `ignites` flies from there at the enemy nearest your crosshair (Shot.set_off).
 
 ## What flies out of it when you hit it (a shot file).

@@ -14,6 +14,7 @@ class_name LabKnobs
 ## What is in a section (a node, or what lab_sections brings) may have these too:
 ##   func lab_needs() -> Dictionary   {setting: {switch: [values]}}: settings that do nothing till a switch is at one of the values.
 ##                                    Each shows only then (BladeStats)
+##   func lab_switches(setting) -> Array[String]   other sections whose lab_needs() read that setting: they show anew too (Gun)
 ##   func lab_readout() -> String     a line over its settings, worked out from them (a gun: how fast it kills)
 ##   func lab_not_saved() -> PackedStringArray   settings for this session only: never saved (TestLauncher)
 ##   func lab_preview_sound(setting) -> String, func play(sound)   a play button by a sound's setting (Sfx)

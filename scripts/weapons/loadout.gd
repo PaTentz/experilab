@@ -1,7 +1,7 @@
 class_name Loadout
 extends Node
 ## What you carry and how you switch, keyboard and mouse (docs/weapons.md "Carrying"). Every
-## choice is a Lab switch (section "Carrying"), so playing decides (weapons_plan phase 6):
+## choice is a Lab switch (section "Carrying"; the section named "Loadout" is the Gun's, not this):
 ##   carry      everything (every weapon that exists, keys in the roster's order: 1 sword, 2 pistol...)
 ##              or a loadout of `slot_count` slots: keys 1, 2, 3... are the slots, a slot can be
 ##              empty, and you can carry nothing at all (only your punch)
@@ -10,7 +10,7 @@ extends Node
 ##   items      cycled in fights (T, Z) or one throwable and one consumable set in your loadout
 ##   changing   anywhere / outside fights / only at a loadout rack; and on a fight's death screen
 ## Your slots and items are kept (Settings.keep); the switches are Lab knobs. The pause menu's
-## LOADOUT page is where you set them. The controller is left as it was for now.
+## LOADOUT page is where you set them. The controller switches its own way (Pad).
 
 signal changed   ## the slots, the items or how you carry changed
 signal switched(how: String)   ## you asked for a weapon: "key", "scroll" or "radial" (recordings)

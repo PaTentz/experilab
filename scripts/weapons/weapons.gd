@@ -8,13 +8,11 @@ extends RefCounted
 
 const ROSTER: WeaponRoster = preload("res://resources/weapons/roster.tres")
 static var LIST: Array[WeaponDef] = ROSTER.weapons   ## every weapon, by slot (the roster's)
+static var _ordered: Array[int] = []   # (worked out once: the roster doesn't change while you play)
 
 
 static func count() -> int:
 	return LIST.size()
-
-
-static var _ordered: Array[int] = []   # (worked out once: the roster doesn't change while you play)
 
 
 ## Every slot in key order (first = key 1). (A copy: change it freely.)
@@ -46,12 +44,12 @@ static func def(slot: int) -> WeaponDef:
 	return LIST[slot] if slot >= 0 and slot < LIST.size() else null
 
 
-## The slot of a weapon by id (-1 if there's none).
 ## The slot you start with: the roster's start_weapon (the sword), else the first.
 static func start_slot() -> int:
 	return maxi(LIST.find(ROSTER.start_weapon), 0) if ROSTER.start_weapon != null else 0
 
 
+## The slot of a weapon by id (-1 if there's none).
 static func slot_of(id: StringName) -> int:
 	for i in LIST.size():
 		if LIST[i].id == id:

@@ -1,6 +1,6 @@
 class_name SwordPoses
 extends Resource
-## Where the sword sits and how it moves (resources/weapons/sword_poses.tres): every hold, the
+## Where the sword sits and how it moves (resources/weapons/sword/sword_poses.tres): every hold, the
 ## cut arcs, the guard poses, the moves' poses. All in camera space, metres: -Z is forward,
 ## +X right, +Y up. A "pos" is where the hand is; a "dir" is the way the blade points from it
 ## (any length: only its direction counts). The Sword reads these; its Lab knobs (grip, hold,

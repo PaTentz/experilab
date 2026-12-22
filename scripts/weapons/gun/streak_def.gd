@@ -2,7 +2,7 @@
 class_name StreakDef
 extends Resource
 ## How a gun's shot LOOKS on its way and where it lands (the shot itself lands at once: this never
-## changes what you hit). One per gun (WeaponDef.streak, resources/weapons/streaks/), in the Lab's
+## changes what you hit). One per gun (WeaponDef.streak, its NAME_streak.tres), in the Lab's
 ## Weapons tab, with its gun. Fx.streak draws it.
 
 @export_group("Bullet")

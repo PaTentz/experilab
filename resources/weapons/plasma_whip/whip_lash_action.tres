@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponAction" format=3 uid="uid://cilr4wxi6xiht"]
+
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1_qv0nd"]
+[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swung/swing_def.gd" id="1_sw"]
+[ext_resource type="Resource" uid="uid://j846sjonxg5g" path="res://resources/weapons/plasma_whip/whip_lash_swing.tres" id="s2"]
+
+[resource]
+script = ExtResource("1_act")
+id = &"fire"
+word = "lash"
+trigger = 0
+delivery = 1
+swings = Array[ExtResource("1_sw")]([ExtResource("s2")])

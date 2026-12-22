@@ -1,10 +1,10 @@
 @tool
 class_name WeaponAction
 extends Resource
-## One thing a weapon does (weapons_plan 14f B, docs/weapons.md "Actions"): which button, how the
+## One thing a weapon does (docs/weapons.md "Actions"): which button, how the
 ## button works it (its trigger), how it reaches what it hits (its delivery) and what it costs.
 ## A weapon lists its actions (WeaponDef.actions); one file can serve many weapons (every gun
-## shoots with resources/weapons/actions/shoot.tres). The buttons, the key list on the HUD, the
+## shoots with resources/weapons/shared/shoot_action.tres). The buttons, the key list on the HUD, the
 ## weapon events (which action) and the ammo read these, never the weapon's name.
 ## New triggers, deliveries and costs are added at the END of their lists (files store the
 ## number), each with the first weapon that needs it.
@@ -16,9 +16,9 @@ enum UseButton { PRIMARY, SECOND }
 ## rail). Hold: on while held (aim, guard).
 enum Trigger { PRESS, HOLD_REPEATS, CHARGE, HOLD }
 ## How it reaches what it hits. Hitscan: instantly down your aim (the guns). Swing: a blade's arc
-## (the sword, its own code; the hammer and the whip: their `swings`, played by the Swinger). Projectile: something flies (its `shot` file: the fire bow, the bomb
-## launcher, the test launcher). Stance: it hits
-## nothing, it changes you (aiming down sights, a guard). Recall: it calls back what this weapon
+## (the sword, its own code; the hammer and the whip: their `swings`, played by the Swinger).
+## Projectile: something flies (its `shot` file: the fire bow, the bomb launcher, the test launcher).
+## Stance: it hits nothing, it changes you (aiming down sights, a guard). Recall: it calls back what this weapon
 ## threw that comes back (the boomerang: ShotDef.returns_after), so it turns round at once.
 enum Delivery { HITSCAN, SWING, PROJECTILE, STANCE, RECALL }
 ## What using it costs. None. Magazine: rounds from a magazine you reload (the size and reload are
@@ -54,8 +54,22 @@ const INPUTS := ["fire", "aim"]
 ## again in time and the next one plays: a combo. A charge trigger swings the first one when let
 ## go, harder the longer it was held.
 @export var swings: Array[SwingDef] = []
+@export_group("Heat")
+## It fires nothing by itself: it pours out the gun's heat, which fires burning bullets for as long as it lasts
+## (the AR's Burn Out; WeaponStats "Burn Out" says how fast and how hard).
+@export var pours_heat := false
 
 
 ## Its InputMap action ("fire", "aim").
 func input() -> String:
 	return INPUTS[clampi(button, 0, INPUTS.size() - 1)]
+
+
+## It fires something that flies (its `shot` file).
+func throws() -> bool:
+	return delivery == Delivery.PROJECTILE and shot != null
+
+
+## It shoots: bullets, or something that flies.
+func shoots() -> bool:
+	return delivery == Delivery.HITSCAN or throws()

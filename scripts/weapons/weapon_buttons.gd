@@ -19,10 +19,9 @@ func _init(p: Player) -> void:
 
 ## Who gets right mouse: the test launcher while it's on, else what you hold.
 func alt_taker() -> Node:
-	var l: Node = player.launcher if player != null else null
-	if l != null and l.get("on"):
-		return l
-	return player.held_handler() if player != null else null
+	if player == null:
+		return null
+	return player.launcher if player.launcher != null and player.launcher.on else player.held_handler()
 
 
 func _mine(h: Node) -> bool:

@@ -8,7 +8,7 @@ extends "res://tests/smoke/your_state.gd"
 const WDEF := "res://scripts/weapons/weapon_def.gd"
 const WEFFECT := "res://scripts/weapons/weapon_effect.gd"
 const KSHOT := "res://scripts/projectiles/shot.gd"
-const TEST_DEF := "res://resources/weapons/test_launcher_def.tres"
+const TEST_DEF := "res://resources/weapons/test_launcher/test_launcher_weapon.tres"
 
 
 ## Something that takes hits but isn't on the fight kit (a crate, an old target): what it got.
@@ -618,7 +618,7 @@ func _jobs_checks(player) -> void:
 	var wall := _test_box(eye + fwd * 5.6 + Vector3.UP * 0.5, Vector3(1.0, 0.4, 0.2))
 	made.append(wall)
 	await _frames(2)
-	var popped: int = gun.clear_shots(eye, fwd)
+	var popped: int = _gun_bullets().clear_shots(gun, eye, fwd)
 	await _frames(1)
 	var pop_ok: bool = popped == 1 and not is_instance_valid(front) and is_instance_valid(side) and is_instance_valid(far) \
 		and is_instance_valid(walled) and is_instance_valid(unblock) and is_instance_valid(mine) and player.state.since(&"cleared_shots") < 0.2
@@ -955,7 +955,7 @@ func _ammo_checks(player) -> void:
 	var took: bool = gun.ammo == mag_r and am.rounds(rifle) == 0 and am.rounds(shotgun) == mag_s
 	gun.ammo = 3
 	var dry0: float = _stat("ammo_dry_rifle")
-	gun._dry_ms = -10000
+	gun.magazine.dry_ms = -10000
 	gun.start_reload()
 	var dry: bool = not gun.reloading and gun.ammo == 3 and _stat("ammo_dry_rifle") - dry0 == 1.0
 	gun.ammo = 0
@@ -1431,6 +1431,32 @@ func _launcher_checks(player) -> void:
 	await _frames(3)
 	for k in shots.call():
 		k.queue_free()
+	# A full draw comes down where the ring stood; up against a wall, the ring is on this side of it.
+	await _frames(2)
+	gun.refill_magazines()
+	gun._cooldown = 0.0
+	gun.trigger_held = true
+	await _frames(int(gun.stats.charge_time * 60.0) + 6)
+	var ring_at: Vector3 = lm.landing
+	gun.trigger_held = false
+	await _frames(1)
+	var arrows: Array = shots.call()
+	var arrow_at := Vector3.INF
+	for i in 240:
+		if arrows.size() != 1 or not is_instance_valid(arrows[0]) or arrows[0].is_queued_for_deletion():
+			break
+		arrow_at = arrows[0].global_position
+		await physics_frame
+	for k in shots.call():
+		k.queue_free()
+	var near_wall := _test_box(player.camera.global_position + Vector3(0, 0, -0.7), Vector3(6, 6, 0.4))   # (its face is 0.5 m from your eyes, an arrow starts 0.6 m ahead)
+	await _frames(3)
+	var on_wall: bool = lm.shown and absf(lm.landing.z - (player.camera.global_position.z - 0.5)) < 0.05
+	var wall_at: Vector3 = lm.landing
+	near_wall.queue_free()
+	await _frames(2)
+	_check("landing ring: a full draw's arrow comes down in it; right up against a wall it's on the wall, not behind it",
+		ring_at.z < at.z - 10.0 and arrow_at.distance_to(ring_at) < 2.0 and on_wall, [ring_at, arrow_at, on_wall, wall_at, player.camera.global_position])
 	await _hold_weapon(player, W.slot_of(&"rifle"))
 	await _frames(2)
 	_check("landing ring: where the arc lands, on the floor ahead; a tap's lands nearer than a full draw's; none for a gun whose shot doesn't drop",
@@ -1966,7 +1992,7 @@ func _step8_checks(player) -> void:
 		recalled and turned and back_quick and wall_turn and wall_far < 4.5 and wall_caught and rmb, [recalled, turned, back_quick, out_d, wall_turn, wall_far, wall_caught, rmb])
 	# Friends: their throw flies here back to their figure (their hand empty meanwhile); their call-back turns it.
 	r.weapon = boom
-	var sd = load("res://resources/weapons/shots/boomerang.tres")
+	var sd = load("res://resources/weapons/boomerang/boomerang_shot.tres")
 	net._show_event(6, "your_shot", [sd.resource_path, r.global_position + Vector3.UP * 1.4, Vector3(0, 0, -26), 1.0])
 	await _frames(3)
 	var copy = r.thrown
@@ -2088,6 +2114,22 @@ func _rifle_look(player) -> void:
 	lab.set_value("Assault rifle", "right_mouse", null)
 	_check("the AR's look: its heat is the gun's: the pipes go red hot, the screen counts the bullets left before it overheats (50 cold), it cools once you stop; its tube's lights say when the next grenade is ready",
 		cold == [0.0, 50.0] and hot[0] > 0.3 and is_equal_approx(hot[0], hot[1]) and hot[2] > 0.4 and hot[3] == float(50 - hot[4]) and after == [0.0, 50.0] and out == 0.0 and back == 1.0, [cold, hot, after, out, back])
+	# An Eject marker in a gun's scene: its shells fly from there; none, from the one place every gun shares.
+	var port := Marker3D.new()
+	port.name = "Eject"
+	port.position = Vector3(0.0, 0.5, 0.0)
+	var from_at := []
+	for marked: bool in [false, true]:
+		if marked:
+			m.add_child(port)
+		await _until(func() -> bool: return gun._cooldown <= 0.0, 60)
+		var went: bool = gun.try_fire()
+		var place: Node3D = port if marked else gun.view.eject
+		from_at.append([went, root.get_node("Fx").shots.casings.back().global_position.distance_to(place.global_position)])
+	var apart: float = port.global_position.distance_to(gun.view.eject.global_position)
+	port.free()
+	_check("a gun's shells fly from its scene's Eject marker, or from the place every gun shares when it has none",
+		apart > 0.2 and from_at.all(func(e: Array) -> bool: return e[0] and e[1] < 0.01), [apart, from_at])
 	lab.set_value("Ammo", "endless", null)
 
 

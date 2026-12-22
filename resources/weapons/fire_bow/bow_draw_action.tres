@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeaponAction" format=3 uid="uid://crn7bc5e86g6d"]
+
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1_altsy"]
+[ext_resource type="Resource" uid="uid://s41ptayua8ge" path="res://resources/weapons/fire_bow/fire_arrow_shot.tres" id="2_shot"]
+[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swung/swing_def.gd" id="4_n1e5h"]
+
+[resource]
+script = ExtResource("1_act")
+id = &"fire"
+word = "draw"
+trigger = 2
+delivery = 2
+cost = 1
+shot = ExtResource("2_shot")

@@ -5,7 +5,7 @@ extends WeaponHandler
 ## your projectiles before any weapon fires them (heads and weak spots, your state when fired,
 ## effects, conditions, friends seeing them online), and lets you try any shot file on enemies.
 ## Not a weapon you carry: no slot, no ammo, no model. Its hits count as its own weapon file
-## (resources/weapons/test_launcher_def.tres: its words, credit, and effects to try).
+## (resources/weapons/test_launcher/test_launcher_weapon.tres: its words, credit, and effects to try).
 
 ## The shot files it can fire (the enemies' files in resources/enemies/shots/), in `shot` order.
 const SHOTS: Array[String] = [
@@ -18,7 +18,7 @@ const SHOTS: Array[String] = [
 	"res://resources/enemies/shots/wisp.tres",
 ]
 ## Its own weapon file: what its hits are and who gets the credit.
-const DEF := preload("res://resources/weapons/test_launcher_def.tres")
+const DEF := preload("res://resources/weapons/test_launcher/test_launcher_weapon.tres")
 
 ## On: right mouse fires the test shot instead of aiming or guarding. Off: right mouse is your weapon's again. Every start has it off (it isn't saved).
 @export var on := false
@@ -67,10 +67,7 @@ func fire() -> Shot:
 	q.exclude = [player.get_rid()]
 	var hit := space.intersect_ray(q)
 	var aim: Vector3 = hit["position"] if not hit.is_empty() else eye + look * 300.0
-	var from := eye + look * 0.5
-	var near := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, from, Layers.SOLID, [player.get_rid()]))
-	if not near.is_empty():   # (right up against a wall: it starts at the wall)
-		from = (near["position"] as Vector3) - look * 0.05
+	var from := GunThrows.start(player, look, 0.0, 0.5)
 	var dir := (aim - from).normalized() if aim.distance_to(from) > 0.3 else look
 	var k := Shot.fire_yours(sd, player, DEF, from, dir, self, _target_near(eye, look) if home_on_aim else null, speed_mult, Combat.on_enemy(damage_mult), head_mult)   # (the enemies' files count in your health: on an enemy, like any shared hit)
 	if k != null:

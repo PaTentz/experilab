@@ -1,15 +1,18 @@
 @tool
 class_name WeaponDef
 extends Resource
-## One weapon you can carry (one .tres in res://resources/weapons/, Inspector-editable). Says
+## One weapon you can carry (resources/weapons/NAME/NAME_weapon.tres). Says
 ## what it is and who works it; everything else (the HUD, the D-pad wheel, the pause menu,
 ## online, bosses, sounds, the consultant) asks this instead of naming weapons.
-## A new weapon = a WeaponDef (+ its WeaponStats if it's a gun) and a line in Weapons.LIST: its
+## A new weapon = a WeaponDef (+ its WeaponStats if it's a gun) and a line in the roster (roster.tres): its
 ## Lab section and tab, its aim assist and the rest come from those files, nothing else names it.
 
 ## Who works it (its WeaponHandler, docs/weapons.md). New families of weapons add a kind here
 ## (at the END: files store the number) and a handler that works it.
 enum Kind { GUN, BLADE, SWUNG }
+
+const PLAIN_STREAK: StreakDef = preload("res://resources/weapons/rifle/rifle_streak.tres")   ## how a gun's shots look when its file has no streak
+const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)   ## where a friend's hand holds the model (their figure's grip point; the model's Grip lands here)
 
 ## Stable: written in recordings and used by code that cares which weapon it is. Never reuse.
 @export var id := &""
@@ -42,8 +45,8 @@ enum Kind { GUN, BLADE, SWUNG }
 @export var reach := 0.0
 ## What it does, one action per button (docs/weapons.md "Actions"): left mouse (the gun's shot,
 ## the sword's slash) and right mouse (aim, guard; none: right mouse does nothing with it). Each
-## says its trigger, delivery, cost and its word on the key list. Shared files in
-## resources/weapons/actions/.
+## says its trigger, delivery, cost and its word on the key list. The ones several weapons
+## use are in resources/weapons/shared/.
 @export var actions: Array[WeaponAction] = []
 
 @export_group("Aim")
@@ -203,8 +206,6 @@ func streak_now() -> StreakDef:
 	return streak if streak != null else PLAIN_STREAK
 
 
-const PLAIN_STREAK: StreakDef = preload("res://resources/weapons/streaks/rifle.tres")
-
 ## Whether it exists as the game starts (its file: a gun's and a swung weapon's in_loadout, a blade's enabled).
 func starts_carried() -> bool:
 	if stats != null:
@@ -212,9 +213,6 @@ func starts_carried() -> bool:
 	if blade != null:
 		return blade.enabled
 	return melee.in_loadout if melee != null else true
-
-## Where a friend's hand holds the model (their figure's grip point; the model's Grip lands here).
-const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)
 
 
 ## Its model as a friend holds it online: the very one you hold, sized to their figure and casting a shadow.
@@ -230,9 +228,7 @@ func make_friend_model(fallback: PackedScene = null) -> WeaponModel:
 		m.position = FRIEND_HOLD - (grip.position * friend_scale if grip != null else Vector3.ZERO)
 	for g: Node in m.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	if "friend" in m:   # (the rail: its coils burn while they charge, not by your charge)
-		m.set("friend", true)
-	m.held_in_hand()   # (its "Hold" turns it in their hand, round the grip, as it turns in yours)
+	m.held_in_hand()
 	m.stats = stats
 	return m
 

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponAction" format=3 uid="uid://c5s3t62oou7od"]
+
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1_05svo"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
+[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swung/swing_def.gd" id="1_sw"]
+[ext_resource type="Resource" uid="uid://bbf17613dc16k" path="res://resources/weapons/hammer/hammer_a_swing.tres" id="s2"]
+[ext_resource type="Resource" uid="uid://2savmc4gdsi4" path="res://resources/weapons/hammer/hammer_b_swing.tres" id="s3"]
+[ext_resource type="Resource" uid="uid://c7jitdg6tnsms" path="res://resources/weapons/hammer/hammer_overhead_swing.tres" id="s4"]
+
+[resource]
+script = ExtResource("1_act")
+id = &"fire"
+word = "swing"
+trigger = 0
+delivery = 1
+swings = Array[ExtResource("1_sw")]([ExtResource("s2"), ExtResource("s3"), ExtResource("s4")])

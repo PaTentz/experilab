@@ -323,6 +323,18 @@ func _combat():
 	return load("res://scripts/combat/combat.gd")
 
 
+## What a gun's bullets do, loaded by path for the same reason.
+func _gun_bullets():
+	return load("res://scripts/weapons/gun/gun_bullets.gd")
+
+
+## One bullet of the gun in hand, from where you like, doing `damage`.
+func _fire_bullet(player, from: Vector3, dir: Vector3, damage: float) -> void:
+	var s = load("res://scripts/weapons/gun/gun_shot.gd").new()
+	s.damage = damage
+	_gun_bullets().fire(player.gun, from, dir, s)
+
+
 ## Telemetry, hooked to you as a real game does (recording is off in tests: nothing is written).
 ## It stays bound, like the game leaves it.
 func _tel():

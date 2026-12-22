@@ -2,7 +2,7 @@ class_name Ammo
 extends Node
 ## Ammo (docs/weapons.md "Carrying"), in the Lab (section "Ammo"). `endless` (on): there is none: no magazines, no
 ## reloading, nothing about it on screen. Off: magazines, and what's beyond them is `mode`:
-##   magazines only   reloads never run out (as before)
+##   magazines only   reloads never run out
 ##   own reserve      each gun carries `reserve_mags` full magazines besides the one in it
 ##   shared pool      every gun reloads from one pool, `pool_mags` magazines' worth (a sniper
 ##                    magazine costs the same share as a rifle one)

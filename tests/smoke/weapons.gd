@@ -64,11 +64,14 @@ func _weapon_list_checks(player) -> void:
 	var N2 = load("res://scripts/autoload/net.gd")
 	var gun = player.gun
 	var lab = root.get_node("Lab")
-	# The weapon check (weapons_plan 14f K): every weapon file is whole. Its own id and a title;
+	# The weapon check: every weapon file is whole. Its own id and a title;
 	# a gun has stats, a Lab section and a model in your hands (with a muzzle); every weapon has a
 	# model friends see, an action on left mouse (one action per button), a category, weapon tags
 	# and hit tags from the known list (resources/tags.tres), a reach, codex text, a Lab section, a
 	# readout (its cost the HUD can show) and, if you carry it at the start, time-to-kill targets.
+	# Two places outside its files name it too: its hit sparks' row in EffectBook.HITS, its place in LabLayout.TABS.
+	var hits: Array = load("res://scripts/fx/effect_book.gd").HITS
+	var lab_places: Array = load("res://scripts/lab/lab_layout.gd").places().keys()
 	var WA = load("res://scripts/weapons/weapon_action.gd")
 	var TB = load("res://scripts/combat/tag_book.gd")
 	var ttk = load("res://tests/data/weapon_ttk.tres")
@@ -88,6 +91,14 @@ func _weapon_list_checks(player) -> void:
 			bad.append([d.id, "nothing on left mouse"])
 		if d.title == "" or d.codex == "" or not lab.has_section(d.lab_section):
 			bad.append([d.id, "title / codex / Lab section"])
+		var sparks: String = d.lab_section + " hit sparks"
+		if d.hit_sparks == null or not hits.any(func(e: Array) -> bool: return e[0] == sparks and e[1] == d.hit_sparks):
+			bad.append([d.id, "its own hit_sparks have no row \"%s\" in EffectBook.HITS (scripts/fx/effect_book.gd): they can't be tuned in the Lab" % sparks])
+		for section: String in [d.lab_section, sparks]:
+			if not lab_places.any(func(p: String) -> bool: return p == section or p.begins_with(section + "/")):
+				bad.append([d.id, "\"%s\" has no place in LabLayout.TABS (scripts/lab/lab_layout.gd): the Lab puts it anywhere" % section])
+		if d.stats != null and d.streak == null and not d.action_on(WA.UseButton.PRIMARY).throws():
+			bad.append([d.id, "no streak of its own: its shots look like the rifle's, and tuning one tunes both"])
 		if d.tags.is_empty() or not TB.unknown_weapon(d.tags).is_empty() or d.hit_tags.is_empty() or not TB.unknown_hit(d.hit_tags).is_empty():
 			bad.append([d.id, "tags", TB.unknown_weapon(d.tags), TB.unknown_hit(d.hit_tags)])
 		# (a ranged weapon's tags say how its left mouse fires: "tap" = one shot per click, "charge" = hold and let go)
@@ -117,7 +128,7 @@ func _weapon_list_checks(player) -> void:
 				bad.append([d.id, "no hands model with a muzzle"])
 			if hm != null:
 				hm.free()
-	_check("weapons: the weapon check: every weapon file is whole (id, title, actions, category, known weapon and hit tags, reach, codex, Lab section, readout, models in your hands and for friends, time-to-kill targets)",
+	_check("weapons: the weapon check: every weapon file is whole (id, title, actions, category, known weapon and hit tags, reach, codex, Lab section, readout, models in your hands and for friends, time-to-kill targets, hit sparks and shots of its own, all with a place in the Lab)",
 		ids.size() == W.count() and bad.is_empty() and W.def(-1) == null and W.def(W.count()) == null and W.slot_of(&"nope") == -1, bad)
 	# Every tag in every file is a known one (a typo would quietly match nothing): hit tags on hits,
 	# shots, swings, effects, reactions, weak spots and posture; weapon tags on weapon files.
@@ -275,14 +286,14 @@ func _weapon_list_checks(player) -> void:
 	# Shot feel: one table for every gun, by how heavy its shot is. Heavier kicks and shakes more;
 	# only medium and heavy shots punch the view in; a head hit freezes only with heavy guns (a
 	# fast rifle never stutters). The guns sit in order: rifle light, shotgun heavy, sniper heaviest.
-	var G = load("res://scripts/weapons/gun/gun.gd")
+	var G = load("res://scripts/weapons/gun/gun_feel.gd")
 	var ws := {}
 	for id in [&"rifle", &"shotgun", &"sniper"]:
 		ws[id] = W.def(W.slot_of(id)).stats.shot_weight
-	var table: bool = G.feel_kick(1.0) > G.feel_kick(0.5) and G.feel_kick(0.5) > G.feel_kick(0.0) \
-		and G.feel_shake(1.0) > G.feel_shake(0.0) and G.feel_zoom(0.3) == 0.0 and G.feel_zoom(1.0) == 1.0 \
-		and G.feel_head_freeze(ws[&"rifle"]) == 0.0 and G.feel_head_freeze(ws[&"sniper"]) == 1.0 \
-		and G.feel_head_freeze(ws[&"shotgun"]) > 0.0 and G.feel_head_freeze(ws[&"shotgun"]) < 1.0
+	var table: bool = G.kick(1.0) > G.kick(0.5) and G.kick(0.5) > G.kick(0.0) \
+		and G.shake(1.0) > G.shake(0.0) and G.zoom(0.3) == 0.0 and G.zoom(1.0) == 1.0 \
+		and G.head_freeze(ws[&"rifle"]) == 0.0 and G.head_freeze(ws[&"sniper"]) == 1.0 \
+		and G.head_freeze(ws[&"shotgun"]) > 0.0 and G.head_freeze(ws[&"shotgun"]) < 1.0
 	var order: bool = ws[&"rifle"] < ws[&"shotgun"] and ws[&"shotgun"] < ws[&"sniper"]
 	# Live: a rifle shot jumps the gun back by exactly the table's kick for its weight.
 	var g = player.gun
@@ -295,7 +306,7 @@ func _weapon_list_checks(player) -> void:
 	g.ammo = g.stats.magazine_size
 	g._cooldown = 0.0
 	var shot_ok: bool = g.try_fire()
-	var kick_ok: bool = absf(g.view._kick * g.stats.kick_back - g.stats.kick_back * g.shot_kick) < 0.002 and absf(g.stats.kick_back - G.feel_kick(ws[&"rifle"])) < 0.002
+	var kick_ok: bool = absf(g.view._kick * g.stats.kick_back - g.stats.kick_back * g.shot_kick) < 0.002 and absf(g.stats.kick_back - G.kick(ws[&"rifle"])) < 0.002
 	g.player.arsenal.set_weapon(was)
 	_check("shot feel: one table for every gun (heavier kicks and shakes more, only medium+ shots punch the view, only heavy guns freeze on a head hit); rifle < shotgun < sniper; a rifle shot kicks by its own Kick Back (what the table gave it)",
 		table and order and shot_ok and kick_ok, [table, ws, shot_ok, g.view._kick])
@@ -353,13 +364,13 @@ func _weapon_list_checks(player) -> void:
 	g.ammo = 0
 	g.start_reload()
 	while g.reloading:
-		g._tick_reload(0.05)
+		g.magazine.tick(0.05)
 	var full_steps: bool = heard == Array(g.def().reload_sounds) and sfx._last_play.has("mag_in") and not sfx._last_play.has("reload") and not sfx._last_play.has("reloaded")
 	heard.clear()
 	g.ammo = 0
 	g.start_reload()
-	g._tick_reload(g._reload_duration * 0.2)
-	g._finish_reload(true)
+	g.magazine.tick(g.magazine._seconds * 0.2)
+	g.magazine._finish(true)
 	var closing: bool = heard == ["mag_out", "charge_release"]
 	g.reload_cue.disconnect(on_cue)
 	sfx.enabled = sfx_was
@@ -745,7 +756,7 @@ func _sword_checks(player) -> void:
 	var friend_sword: Node3D = sdef.make_friend_model()
 	root.add_child(friend_sword)
 	var fm = friend_sword.get_node_or_null("Muzzle")
-	var pose_data: Resource = load("res://resources/weapons/sword_poses.tres")
+	var pose_data: Resource = load("res://resources/weapons/sword/sword_poses.tres")
 	var was_rest: Vector3 = pose_data.rest_pos
 	var was_grip: int = sw.st.grip
 	var was_hold: int = sw.st.hold
@@ -2050,12 +2061,12 @@ func _sniper_checks(gun, hud_x) -> void:
 	Input.action_press("move_left")
 	await _frames(30)
 	var running: float = gun.current_spread()
-	var run_raw: float = gun._move_add
+	var run_raw: float = gun.spread.moving
 	Input.action_press("jump")
 	await _frames(2)
 	Input.action_release("jump")
 	await _frames(12)
-	var airborne: bool = not player.is_on_floor() and gun._air_add > 0.03
+	var airborne: bool = not player.is_on_floor() and gun.spread.in_air > 0.03
 	var flying: float = gun.current_spread()
 	Input.action_release("move_left")
 	for f in 120:
@@ -2070,7 +2081,7 @@ func _sniper_checks(gun, hud_x) -> void:
 	# A scoped head shot: one shot, one kill; nothing behind it is touched.
 	var results := []
 	var grab := func(r: HitResult) -> void: results.append(r)
-	gun.hit_confirmed.connect(grab)
+	player.hit_confirmed.connect(grab)
 	var sfx = root.get_node("Sfx")
 	var sfx_was: bool = sfx.enabled
 	sfx.enabled = true
@@ -2123,7 +2134,7 @@ func _sniper_checks(gun, hud_x) -> void:
 	var back_k: float = gun.bolt_progress()
 	var resumed: bool = away_clean and back_k > 0.3 and back_k < 1.0 and absf(gun.view._shown.shot_phase() - back_k) < 0.05 and not gun.try_fire()
 	body = body and resumed
-	gun.hit_confirmed.disconnect(grab)
+	player.hit_confirmed.disconnect(grab)
 	gun.bolt_pulled.disconnect(on_pull)
 	await _frames(int(cycle * 60.0) + 5)
 	_check("sniper: hip fire 0.03 still, 0.012 crouched still, wild moving, settling after a stop; fully scoped dead on (still, running, in the air); scoped head shot one-shots 5 health (x3), body = plain damage, nothing goes through; the bolt unscopes, throws the casing at the pull, blocks a 2nd shot till home, rescopes; own sounds",
@@ -2182,7 +2193,7 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 	await _frames(5)
 	var results := []
 	var grab_hit := func(r: HitResult) -> void: results.append(r)
-	gun.hit_confirmed.connect(grab_hit)
+	player.hit_confirmed.connect(grab_hit)
 	ends.clear()
 	gun.try_fire()
 	var level_crit: bool = results.size() == 1 and results[0].crit
@@ -2200,18 +2211,63 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 	var tick_end: Vector3 = ends[0] if not ends.is_empty() else Vector3.ZERO
 	Input.action_release("aim")
 	gun.shot.disconnect(grab)
-	gun.hit_confirmed.disconnect(grab_hit)
+	player.hit_confirmed.disconnect(grab_hit)
 	_check("sniper drop: none to 150 m, 0.6 m at 200, more past it; a level shot lands that low on walls; the 200 m scope tick on a head 200 m off hits it, level aim doesn't",
 		curve_ok and walls_ok and not level_crit and tick_crit and tick_px > 0.0,
 		[curve_ok, lows, s.drop_at(150.0), level_crit, level_end, tick_crit, tick_end, tick_px, eye_y, far.global_position, player.camera.global_position, player.head.rotation.x])
 	await _until_bolt_home(gun)
 	far.queue_free()
+	await _drop_streak_check(gun)
 	lane.queue_free()
 	player.head.rotation.x = 0.0
 	gun.player.arsenal.switch_to(0)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	player.respawn()
 	await _frames(5)
+
+
+## The streak bends with the drop you set in the Lab, not with the file's: ten times the drop, and its highest piece
+## stands as far above the straight line from the muzzle to the hole as those numbers say.
+func _drop_streak_check(gun) -> void:
+	var lab = root.get_node("Lab")
+	var file: WeaponStats = gun.def().stats
+	lab.set_value("Sniper", "drop_at_200", file.drop_at_200 * 10.0)
+	for spread: String in ["spread_first", "spread_max"]:   # (dead straight from the hip: at this range the spread could meet the floor before the wall)
+		lab.set_value("Sniper", spread, 0.0)
+	var wall := _test_box(Vector3(600, 5, -230), Vector3(10, 40, 0.5))
+	gun.player.head.rotation.x = atan(file.drop_at(230.0) * 10.0 / 230.0)
+	gun.ammo = gun.stats.magazine_size
+	await _frames(3)
+	var ends := []
+	var grab := func(_from: Vector3, to: Vector3, _t: bool, _w: bool) -> void: ends.append(to)
+	gun.shot.connect(grab)
+	var fx = root.get_node("Fx")
+	var before: Array = fx.world().get_children()
+	gun.try_fire()
+	gun.shot.disconnect(grab)
+	var pieces := 0
+	var bend := 0.0   # (the highest a joint of the streak stands above the straight line)
+	var asked := 0.0
+	var by_file := 0.0
+	if not ends.is_empty():
+		var from: Vector3 = gun.view.muzzle.global_position
+		var total: float = from.distance_to(ends[0])
+		for n: Node in fx.world().get_children():
+			if before.has(n) or not n is MeshInstance3D or (n as MeshInstance3D).global_basis.z.length() < 5.0:
+				continue
+			pieces += 1
+			var at: Vector3 = (n as MeshInstance3D).global_position - (n as MeshInstance3D).global_basis.z * 0.5   # (its far end)
+			var t: float = clampf(from.distance_to(at) / total, 0.0, 1.0)
+			bend = maxf(bend, at.y - from.lerp(ends[0], t).y)
+			asked = maxf(asked, gun.stats.drop_at(total) * t - gun.stats.drop_at(total * t))
+			by_file = maxf(by_file, file.drop_at(total) * t - file.drop_at(total * t))
+	_check("sniper drop: its streak bends by the drop set in the Lab (ten times the file's), as the shot does",
+		ends.size() == 1 and (ends[0] as Vector3).z < -229.0 and pieces >= 3 and by_file > 0.1 and asked > by_file * 5.0 and absf(bend - asked) < asked * 0.1,
+		[ends, pieces, bend, asked, by_file])
+	for p: String in ["drop_at_200", "spread_first", "spread_max"]:
+		lab.set_value("Sniper", p, null)
+	wall.queue_free()
+	await _until_bolt_home(gun)
 
 
 func _until_bolt_home(gun) -> void:
@@ -2287,9 +2343,9 @@ func _held_motion_checks(player) -> void:
 	var breathes: bool = floor_ok and hi - lo > 0.001 and hi - lo < 0.012
 	player.velocity = vel_was
 	player.rotation.y = yaw_was
-	var rifle = load("res://resources/weapons/rifle_stats.tres")
-	var shotgun = load("res://resources/weapons/shotgun_stats.tres")
-	var sniper = load("res://resources/weapons/sniper_stats.tres")
+	var rifle = load("res://resources/weapons/rifle/rifle_stats.tres")
+	var shotgun = load("res://resources/weapons/shotgun/shotgun_stats.tres")
+	var sniper = load("res://resources/weapons/sniper/sniper_stats.tres")
 	var weights: bool = sniper.handling_weight > shotgun.handling_weight and shotgun.handling_weight > rifle.handling_weight
 	var carries: bool = rifle.carry_turn != shotgun.carry_turn and shotgun.carry_turn != sniper.carry_turn and rifle.carry_turn != sniper.carry_turn
 	_check("held motion: a heavier weapon trails a turn wider and settles later; a big fall dips it more than a hop; a hit from the left knocks it right; still, it breathes; each gun its own weight and sprint carry",

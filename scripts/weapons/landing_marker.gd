@@ -1,11 +1,12 @@
 class_name LandingMarker
 extends Node3D
-## Where a shot that drops will land (weapons_plan 14b 11, docs/weapons.md "Arcing shots"): a ring
-## on what it would hit first, while you hold a weapon whose shot flies and falls (the fire bow,
-## the bomb launcher). It follows the shot's own flight (its file's speed and fall, the gun's
-## draw): drawing a bow, the ring walks out as the draw fills; not drawing, it shows a full
-## draw. A bomb shows its first landing (it bounces on from there). Only you see it: it's an aim
-## help, like the crosshair. Lab > Weapons > "Landing ring (bow and bombs)".
+## Where a shot that drops will land (docs/weapons.md "Arcing shots"): a ring on what it would hit
+## first, while you hold a weapon whose shot flies and falls (the fire bow, the bomb launcher). It
+## starts where the shot does and flies as fast (GunThrows): drawing a bow, the ring walks out as
+## the draw fills; not drawing, it shows a full draw. A bomb shows its first landing (it bounces on
+## from there). Only you see it: it's an aim help, like the crosshair. Lab > Weapons > "Landing ring (bow and bombs)".
+
+const STEP := 1.0 / 30.0   ## seconds of flight between two looks along the arc
 
 ## Show the ring. Off: you judge the arc yourself.
 @export var on := true
@@ -21,8 +22,6 @@ var shown := false        ## the ring is up this frame (tests)
 var landing := Vector3.ZERO   ## where it is (tests)
 var _ring: MeshInstance3D
 var _mat: StandardMaterial3D
-
-const STEP := 1.0 / 30.0
 
 
 func _ready() -> void:
@@ -72,14 +71,12 @@ func _flight() -> Dictionary:
 	if not on or player == null or player.gun == null or not player.gun.in_hand() or player.health <= 0.0:
 		return {}
 	var g: Gun = player.gun
-	var a := g._shot_action()
-	if a == null or a.delivery != WeaponAction.Delivery.PROJECTILE or a.shot == null or a.shot.gravity <= 0.0:
+	var a := g.shot_action()
+	if a == null or not a.throws() or a.shot.gravity <= 0.0:
 		return {}
-	var cam := player.camera
-	var dir := -cam.global_basis.z
-	var draw := g.charge if g.charging else 1.0
-	var speed := a.shot.speed * a.shot_speed * (lerpf(g.stats.charge_min_speed, 1.0, draw) if g.charges() else 1.0)
-	return {from = cam.global_position + dir * 0.6, vel = dir * minf(speed, a.shot.max_speed * a.shot_speed), gravity = a.shot.gravity, color = a.shot.color}
+	var dir := -player.camera.global_basis.z
+	var speed := a.shot.speed * GunThrows.speed(g, a, g.charge if g.charging else 1.0)
+	return {from = GunThrows.start(player, dir), vel = dir * minf(speed, a.shot.max_speed * a.shot_speed), gravity = a.shot.gravity, color = a.shot.color}
 
 
 ## Steps the arc until it meets the level or a body; returns the ray hit ({} if nothing in reach).

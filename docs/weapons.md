@@ -8,17 +8,18 @@ consultant all read these files.
 
 | File | What it is |
 |------|------------|
-| `NAME_def.tres` (WeaponDef) | what the weapon is: its id, name, kind (which handler works it: gun or blade), how it's used, its crosshair and aim help, its model, shot looks and sounds, what its hits are (hit tags, posture, condition build-up, effects), its codex text |
-| `NAME.tres` (WeaponStats, guns only) | how it shoots: damage, fire rate, spread, recoil, magazine and reload, charge, pierce, crosshair style, aim, how it kicks in your hands (`kick_*`: back, up, side, return, bounce, while aiming; since 2026-12-17, each gun its own, set to what `shot_weight` gave it before), whether you carry it (`in_loadout`) |
-| `NAME_blade.tres` (BladeStats, blades only) | how it cuts: damage and combo, lunge, guard and guard meter, its moves (dash cut, plunge, slide sweep, grapple strike, each on/off with its numbers), cuts, look, feel and sway, whether you carry it (`enabled`). On the WeaponDef as `blade`; the Sword works the blade in your hands with your copy of it (the Lab's "Sword" section edits that copy) |
+| `NAME/NAME_weapon.tres` (WeaponDef) | what the weapon is: its id, name, kind (which handler works it: gun or blade), how it's used, its crosshair and aim help, its model, shot looks and sounds, what its hits are (hit tags, posture, condition build-up, effects), its codex text |
+| `NAME/NAME_stats.tres` (WeaponStats, guns only) | how it shoots: damage, fire rate, spread, recoil, magazine and reload, charge, pierce, crosshair style, aim, how it kicks in your hands (`kick_*`: back, up, side, return, bounce, while aiming; since 2026-12-17, each gun its own, set to what `shot_weight` gave it before), whether you carry it (`in_loadout`) |
+| `sword/sword_stats.tres` (BladeStats, blades only) | how it cuts: damage and combo, lunge, guard and guard meter, its moves (dash cut, plunge, slide sweep, grapple strike, each on/off with its numbers), cuts, look, feel and sway, whether you carry it (`enabled`). On the WeaponDef as `blade`; the Sword works the blade in your hands with your copy of it (the Lab's "Sword" section edits that copy) |
 | `scripts/weapons/momentum.gd` (no file per weapon) | speed into damage, the same for every weapon (2026-12-22): x1 running, x2 at 25, x3 at 60, x4 off. Only the sword does less standing still (its own setting, half). Lab > Weapons > All weapons: more damage when you move fast |
-| `streaks/NAME.tres` (StreakDef, guns) | how its shot looks (Lab: its "shots"): the bullet (colour, width, length, speed, Softness, Middle Color, Front and Back Width for a taper, Back Fade, Glow), the flash at its tip (colour, size, Flash Length and Width, Time, Randomness, Spikes and Spike Count, Softness, Middle Color, Light and Light Reach), the trail (length, width, opacity, its own colour, Trail Stays and Trail Fade Time: it hangs where the shot went) and where it lands. Each gun its own since 2026-12-17 |
+| `NAME/NAME_streak.tres` (StreakDef, guns) | how its shot looks (Lab: its "shots"): the bullet (colour, width, length, speed, Softness, Middle Color, Front and Back Width for a taper, Back Fade, Glow), the flash at its tip (colour, size, Flash Length and Width, Time, Randomness, Spikes and Spike Count, Softness, Middle Color, Light and Light Reach), the trail (length, width, opacity, its own colour, Trail Stays and Trail Fade Time: it hangs where the shot went) and where it lands. Each gun its own since 2026-12-17 |
 | `scenes/weapons/models/NAME_hands.tscn` (guns) | its model: points forward (-Z), a "Muzzle" marker where shots leave, a "Grip" part where the hand holds it |
 
 ## A new gun
 
-1. Copy a gun's two files (e.g. `rifle_def.tres` and `rifle_stats.tres`), rename them, and point the
-   new WeaponDef's `stats` at the new WeaponStats.
+1. Make a folder for it in resources/weapons, copy a gun's three files into it (e.g. `rifle_weapon.tres`,
+   `rifle_stats.tres` and `rifle_streak.tres`), rename them, and point the new WeaponDef's `stats` and
+   `streak` at your copies.
 2. Give it a new `id` (never reuse one) and a `title`; set `lab_section` (its Lab section's
    name) and `lab_tab`.
 3. Make its model (copy a `*_hands.tscn`) and set `hands_model`.
@@ -26,7 +27,10 @@ consultant all read these files.
    Inspector), and into its `key_order` where its number key should be (left out: it goes last).
    The roster also says the weapon in your hands when the game starts (`start_weapon`: the sword for now, 2026-12-18; was the hand cannon; after that, what you hold comes with you through every door, 2026-12-19: `Arsenal.left_with`), what a new player carries (`default_loadout`) and where weapons sit on
    the wheel before it's arranged (`default_wheel`: 8 places, up first, then clockwise).
-5. Tune it in the Lab (its own section) and save the numbers into its WeaponStats.
+5. Give it hit sparks of its own (`hit_sparks`: copy one in resources/fx/hits) and a line with them in `EffectBook.HITS` (scripts/fx/effect_book.gd),
+   named "<its lab_section> hit sparks". Then a place for its sections in the Lab:
+   `LabLayout.TABS` (scripts/lab/lab_layout.gd). The weapon check (`--only=weaponlist`) names whatever is missing.
+6. Tune it in the Lab (its own section) and save the numbers into its WeaponStats.
 
 Its actions come with the copy (`actions`: shoot on left mouse, aim on right). A semi-auto gun
 (one shot per click, the pistol): give it the tap_shoot action (Press trigger) and the "tap" tag
@@ -67,7 +71,7 @@ and `Z_CLIP_SCALE = in_front;` in its vertex(); a test names the part that lacks
 A weapon's `kind` says which **handler** works it. A handler is a node on you that does the
 using: the **Gun** (every gun, from its WeaponStats; its magazines and reloads), the
 **Sword** (its own code; its model is scenes/weapons/models/sword.tscn, the same for friends,
-and every hold, cut arc and guard pose is data in resources/weapons/sword_poses.tres) and the **Swinger** (the hammer, the whip: swings from files and
+and every hold, cut arc and guard pose is data in resources/weapons/sword/sword_poses.tres) and the **Swinger** (the hammer, the whip: swings from files and
 animations, "Swung weapons" below). All extend `WeaponHandler` (scripts/weapons/weapon_handler.gd):
 
 - `works(def)`: does it work this weapon? `carries(def, slot)`: is it in your loadout?
@@ -92,7 +96,7 @@ animations, "Swung weapons" below). All extend `WeaponHandler` (scripts/weapons/
   reach (enemies see a swing coming from there).
 - the holder tells it: `putting_away(slot)` (a switch away started: stop a charge, a reload),
   `kept(slot)` (called off half-way), `hands_changed(old, now)` (your hands changed).
-- its own sounds: it connects its signals to `Sfx.play` itself (`_bind_sounds()`); Sfx names
+- its own sounds: it connects its signals to `Sfx.play` itself (the gun: GunSounds); Sfx names
   no weapon.
 - online: `net_event.emit(kind, args)` for what friends should see, `event_id` (stable, sent),
   `show_remote(kind, args, r, at)` to play it on a friend's copy. Net binds every one the same
@@ -118,8 +122,8 @@ is only files: the Swinger works any swung weapon from its files.
   will; the weapon's file stays as it is for friends, the codex and the next start), and what
   stays with it when you put it away (its magazine, cooldown, a background reload).
 - which one is in your hands (`weapon`, `def()`, `coming()` mid-switch, `bare()`), what you
-  carry (`loadout()`, from the Loadout's choices; `weapons_on()`), the number keys
-  (`slot_for_key`, `key_of`).
+  carry (`loadout()`, from the Loadout's choices; `weapons_on()`), a weapon's number key (`key_of`; the
+  other way round: `player.loadout.weapon_on_key`).
 - switching: `switch_to(slot)` (the one in your hands goes down, the next comes up half-way;
   `swap_time`, 0.15 s, Lab > Weapons > Weapon Switch Time; a click made during it fires the one coming up, however early), `set_weapon(slot)` at once, `swap_pose()` (how far
   down every weapon's view is: the gun's and the sword's drop the same), signal `swapped(slot)`.
@@ -154,8 +158,8 @@ model in your hands (guns) and one friends see, and time-to-kill targets
 
 ## Actions
 
-A weapon is a list of actions (`WeaponDef.actions`, each a `WeaponAction` file; shared ones in
-resources/weapons/actions/: shoot, charged_shot, aim, slash, guard, launch):
+A weapon is a list of actions (`WeaponDef.actions`, each a `WeaponAction` file; the ones several weapons use in
+resources/weapons/shared/: shoot and aim; one weapon's own in its folder, NAME_action.tres):
 
 | field | what |
 |---|---|
@@ -190,14 +194,14 @@ its variants later (the user, 2026-12-17: "each gun have a special ability at ri
 weapon variants (like ultrakill. not complete copy, but inspired)"). A gun's file lists aim first, so turning aiming back on
 gives it the button.
 
-- **The hand cannon's charged shot** (actions/charged_pierce.tres, Charge trigger; right_mouse 0, the toss is 1). The user:
+- **The hand cannon's charged shot** (pistol/charged_pierce_action.tres, Charge trigger; right_mouse 0, the toss is 1). The user:
   "the hand cannons right click (special ability) will be a charged shot", "check how ultrakill does it" (its Piercer: hold
   0.5 s, a beam that hits 3 times, letting go early cancels, 2.5 s rest, the revolver works meanwhile). Ours: hold right mouse
   `charged_time`, let go at full charge: a beam through `charged_pierce` enemies after the first, each hit `charged_damage`
   times a shot (head hits double as usual); sooner, nothing fires. Rests `charged_rest`; left mouse works meanwhile
   (`Gun.tick_second_charge`). Charging: the cells, the fire and the screen swell, the prongs creep open, the HUD's charge
   arc fills; the beam is thicker (its streak `by_charge`).
-- **The AR's heat and Burn Out** (WeaponStats "Heat" and "Burn Out"; actions/burn_out.tres; right_mouse 0, the grenade is 1).
+- **The AR's heat and Burn Out** (WeaponStats "Heat" and "Burn Out"; rifle/burn_out_action.tres; right_mouse 0, the grenade is 1).
   The user: "the AR should overheat gradually, until 50 bullets (the until 50 bullets is for me to try it. there should be
   relevant setting). so we need some kind of indicators for overheating and cooling down", then ULTRAKILL's Overheat
   nailgun as the model. Every bullet adds 1/`heat_shots`; the 50th overheats it: it can't fire for `overheat_stop` and is
@@ -212,8 +216,8 @@ A second action with the Hitscan delivery is a **second shot**: `Gun.try_second(
 `second_rounds` rounds at once at `second_damage` each, throws you `kick_push` m/s away from your aim, and has
 its own rest (`second_rest`), kept per weapon. For `kick_hold` seconds your keys can turn the throw but not
 brake it (`Player.keep_thrown`), or holding forward would cancel it. It never waits for the last normal shot and cuts a reload
-short. The shotgun's **Kickback** (actions/kickback.tres) is the first; the rifle's **grenade** (actions/grenade.tres) throws a shot file instead (Projectile delivery), and `shoot_size` on that file lets you shoot it in the air. The
-pistol's **toss** (actions/toss.tres) throws one unfired bullet up (a TossDef: shots/tossed_bullet.tres). It harms nobody;
+short. The shotgun's **Kickback** (shotgun/kickback_action.tres) is the first; the rifle's **grenade** (rifle/grenade_action.tres) throws a shot file instead (Projectile delivery), and `shoot_size` on that file lets you shoot it in the air. The
+pistol's **toss** (pistol/toss_action.tres) throws one unfired bullet up (a TossDef: pistol/tossed_bullet_shot.tres). It harms nobody;
 hit it in the air with anything (a bullet, an arrow, a blast, the sword, a swung weapon, your fist: Shot.shootable_on
 and Shot.ignite_where) and its `ignites` file flies from there: first through every other
 tossed bullet in the air, the nearest each time (`chain_range`; `chain_damage` more for each), then at the enemy nearest your
@@ -310,8 +314,8 @@ gun's draw also sets the speed, from `charge_min_speed` (a tap) to full.
 
 | Weapon | Key | What it does |
 |---|---|---|
-| Fire bow | 7 | hold to draw, let go to loose (Charge trigger). The arrow (`shots/fire_arrow.tres`) sets what it hits burning, blasts small and leaves fire on the floor for 4 s. A tap lobs it short and weak. Replaces the old G explosive (user 2026-12-10); G is free |
-| Bomb launcher | 8 | one click, one bomb (Press trigger). The bomb (`shots/bomb.tres`) hops off walls and floors up to 3 times, losing speed each hop (`bounce_keep`), and blows after 2.5 s or on an enemy |
+| Fire bow | 7 | hold to draw, let go to loose (Charge trigger). The arrow (`fire_bow/fire_arrow_shot.tres`) sets what it hits burning, blasts small and leaves fire on the floor for 4 s. A tap lobs it short and weak. Replaces the old G explosive (user 2026-12-10); G is free |
+| Bomb launcher | 8 | one click, one bomb (Press trigger). The bomb (`bomb_launcher/bomb_shot.tres`) hops off walls and floors up to 3 times, losing speed each hop (`bounce_keep`), and blows after 2.5 s or on an enemy |
 
 **Your own blasts** (14b 12): they never hurt you (`self_damage` 0 on both files) and throw you
 (`self_push`, `self_push_up`): a blast at your feet is a blast jump. Player.own_blast does it
@@ -334,7 +338,7 @@ A weapon of kind **Swung** is worked by the **Swinger** (scripts/weapons/swung/s
 swing handler (14b 7): a new swung weapon is only files and a scene, no code. Its swings are
 built the way an enemy's moves are (MoveDef + its animation):
 
-- **What a swing hits** is a swing file (`SwingDef`, resources/weapons/swings/): its hits (each a
+- **What a swing hits** is a swing file (`SwingDef`, `NAME_swing.tres` beside its weapon): its hits (each a
   HitDef: the hit shape it uses, damage, tags, build-up, push / lift / pull), its sound, a short
   freeze when it lands, and `then` (the swing a click plays right after it).
 - **How it plays** is the animation of the same name in the weapon's model scene (a
@@ -409,7 +413,7 @@ The boomerang is a Gun firing that file (Projectile delivery, Press trigger, cos
 magazine). While it's out the gun can't throw again (`Gun.thrown_out()`; a click waits in the
 fire buffer); its model's "Thrown" node hides (`WeaponModel.show_thrown`, the same on a
 friend's copy) and comes back when it's caught. Right mouse is a new delivery, **Recall**
-(`boomerang_recall.tres`): it turns round now (`Gun.recall()`). Friends: their throw comes
+(`boomerang/boomerang_recall_action.tres`): it turns round now (`Gun.recall()`). Friends: their throw comes
 as their "your_shot" (it flies back to their figure), their call-back as "recall".
 
 | Weapon | Key | What it does |
@@ -426,7 +430,7 @@ Lab, Testing tab, **Test launcher**: turn it on and right mouse fires any shot f
 (pick it in `shot`; speed, damage and head bonus are knobs; `home_on_aim` lets homing shots
 home on what you aim at). Its switch isn't saved: every start has it off, so right mouse
 is always your weapon's when the game opens (any Lab knob can do this: `lab_not_saved()`). It's for trying projectile ideas before they're weapons; it isn't
-a weapon you carry (`test_launcher_def.tres`, not in the weapon roster).
+a weapon you carry (`test_launcher/test_launcher_weapon.tres`, not in the weapon roster).
 
 ## Jobs: what each weapon is for (phase 5)
 
@@ -435,15 +439,15 @@ them:
 
 | Weapon | Job | How (where to tune it) |
 |---|---|---|
-| Assault rifle | **interrupt** | its hits build **Rattled** (`rifle_def.tres` builds, 9 a hit; `rattled.tres`). Full, it cuts the wind-up it's in, or the next one within 3 s. A control condition: each one in a row needs a longer stream, bosses longest |
+| Assault rifle | **interrupt** | its hits build **Rattled** (`rifle/rifle_weapon.tres` builds, 9 a hit; `rattled.tres`). Full, it cuts the wind-up it's in, or the next one within 3 s. A control condition: each one in a row needs a longer stream, bosses longest |
 | Shotgun | **clear shots** | each blast pops enemy shots in front (WeaponStats "Clear Shots": `clear_shots_range` 7 m, `clear_shots_cone` 30°). Not shots that can't be blocked, not behind walls. Moment `cleared_shots` |
-| Sniper | **weak spots, openings** | effect files on it: `effects/sniper_weak_spot.tres` (x1.5 on a weak spot), `effects/sniper_opening.tres` (x2 + critical + "OPENING" on an enemy that's broken, recovering, flinching or held) |
+| Sniper | **weak spots, openings** | effect files on it: `sniper/sniper_weak_spot_effect.tres` (x1.5 on a weak spot), `sniper/sniper_opening_effect.tres` (x2 + critical + "OPENING" on an enemy that's broken, recovering, flinching or held) |
 | Sword | break posture, defense, mobility | unchanged |
-| Pistol | none: the simple gun (key 2, right after the sword) | left: one shot per click (the Press trigger, `tap_shoot.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |
-| Hammer | **break posture, launch + spike** | heavy hits (posture x2), the charged uppercut launches, the overhead right after spikes (`resources/weapons/swings/hammer_*.tres`) |
-| Plasma whip | **reach, pull, shock** | 8 m lashes build Shocked (chains in water); its pull brings enemies in or takes you to heavy ones (`swings/whip_*.tres`, `plasma_whip.tres` pull_you_speed) |
-| Chainsaw | **interrupt** (up close) | held, it grinds Rattled in fast (7 a hit, 10 a second); the rip adds 40 at once (`swings/chainsaw_*.tres`); heat limits it (`chainsaw.tres`) |
-| Boomerang | **hits two** (a line) | through everything in a line, out and back (`shots/boomerang.tres` pierce, returns_after) |
+| Pistol | none: the simple gun (key 2, right after the sword) | left: one shot per click (the Press trigger, `pistol/tap_shoot_action.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol/pistol_stats.tres`). Built only from files: the first proof that a new gun needs no code |
+| Hammer | **break posture, launch + spike** | heavy hits (posture x2), the charged uppercut launches, the overhead right after spikes (`resources/weapons/hammer/hammer_*_swing.tres`) |
+| Plasma whip | **reach, pull, shock** | 8 m lashes build Shocked (chains in water); its pull brings enemies in or takes you to heavy ones (`plasma_whip/whip_*_swing.tres`, `plasma_whip/plasma_whip_stats.tres` pull_you_speed) |
+| Chainsaw | **interrupt** (up close) | held, it grinds Rattled in fast (7 a hit, 10 a second); the rip adds 40 at once (`chainsaw/chainsaw_*_swing.tres`); heat limits it (`chainsaw/chainsaw_stats.tres`) |
+| Boomerang | **hits two** (a line) | through everything in a line, out and back (`boomerang/boomerang_shot.tres` pierce, returns_after) |
 
 Effects can ask about the target: `target` (a weak spot, an opening) and `target_has` (a
 condition on it); `word` shows at the hit. A kit fighter answers `target_facts(at)`.

@@ -658,7 +658,7 @@ gun's file, not in the Lab). Arrow, bomb and boomerang do fly, with size, speed,
 lingers, and the impact's size; for flying shots size, speed, drop, trail. Gun hits stay instant, only the look flies.
 
 **User (2026-12-15):** "Yes, build it". **Built:** a Lab tab, Shots, one section a gun ("Assault rifle shots"...), also editable in the Inspector:
-- **Guns** (`resources/weapons/streaks/`, StreakDef): `color`, `width`, `length` (0 = a beam), `speed`, `beam_time`, trail (`trail_time`,
+- **Guns** (`NAME_streak.tres` in its folder in `resources/weapons/`, StreakDef): `color`, `width`, `length` (0 = a beam), `speed`, `beam_time`, trail (`trail_time`,
   `trail_width`, `trail_strength`), flash on an enemy (`hit_size`, `hit_color`) and on a wall (`wall_size`). Hits stay instant at any speed.
   New look by default: rifle, pistol and shotgun bullets are seen flying with a faint trail. Sniper and rail stay beams.
 - **Fire arrow, bomb, boomerang** (their ShotDef files): everything they had (size, speed, gravity, homing, bounces, blast...) plus a ribbon
@@ -760,7 +760,7 @@ explode when it touches anything, or i can shout it in the air, for explosion! w
 touch, so the harder thing pays more; thrown in an arc, slow enough to hit; your own blast throws you and doesn't hurt. Waiting on the user.
 
 **User (2026-12-15):** "Yes, build it"
-**Built:** the rifle's right mouse throws a grenade (action `grenade.tres`, shot `resources/weapons/shots/grenade.tres`; 2 s rest, no rounds).
+**Built:** the rifle's right mouse throws a grenade (action `grenade_action.tres`, shot `resources/weapons/rifle/grenade_shot.tres`; 2 s rest, no rounds).
 On touch: 20 direct + up to 50 within 3.5 m. Shot in the air by any gun (from 0.4 s after the throw): up to 100 within 6 m, AIRBURST on the
 style meter. Your own blast throws you (about 4.4 m up from your feet; a jump 1.6 m) and doesn't hurt. All numbers: Lab > Weapons > Assault
 rifle > Grenade (right mouse). The 0.4 s is there because with left mouse held it blew up in your face, above all in the air, where you fall
