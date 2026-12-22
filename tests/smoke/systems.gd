@@ -1833,6 +1833,37 @@ func _stale_checks() -> void:
 		flagged and dropped == 2 and kept and bad_presets.is_empty(), [st, dropped, kept, bad_presets])
 
 
+# Every file and folder the project names by its path is there: in scripts, scenes, resources, shaders, tests and tools, in
+# comments too. (A path that's wrong mostly fails quietly: an empty arena, an enemy without its Lab tab.)
+func _path_checks() -> void:
+	const MADE := ["res://build_info.json", "res://main_tuning.json"]   # (made by the export: addons/build_stamp)
+	const PER_PC := ["res://lab", "res://.git", "res://lab/runs", "res://lab/startup"]
+	const NOT_REAL := ["res://x.tscn", "res://scripts/x.gd", "res://planted.gd"]   # (made-up names some checks use)
+	var rx := RegEx.create_from_string("res://[A-Za-z0-9_./-]*[A-Za-z0-9_](?=(.{0,3}))")
+	var gone := {}
+	var files := 0
+	var named := 0
+	var todo := ["res://scripts", "res://scenes", "res://resources", "res://assets", "res://dialogue", "res://tests", "res://tools", "res://addons/build_stamp"]
+	while not todo.is_empty():
+		var dir: String = todo.pop_back()
+		for d: String in DirAccess.get_directories_at(dir):
+			if not d in ["_scratch", "node_modules"]:
+				todo.append(dir + "/" + d)
+		for f: String in DirAccess.get_files_at(dir):
+			if not f.get_extension() in ["gd", "tscn", "tres", "gdshader", "gdshaderinc", "dialogue", "js", "sh", "cfg"] or f.begins_with("_probe_"):
+				continue
+			files += 1
+			for m: RegExMatch in rx.search_all(FileAccess.get_file_as_string(dir + "/" + f)):
+				var path := m.get_string()
+				var next := m.get_string(1)
+				if next.left(1) in ["%", "*", "<", "$"] or next in ['" +', '"+ '] or next.left(2) == '"\\' or path.ends_with("_") or path in MADE or path in NOT_REAL or PER_PC.any(func(p: String) -> bool: return path == p or path.begins_with(p + "/")):
+					continue   # (put together from parts, made elsewhere, or not on every PC)
+				named += 1
+				if not (FileAccess.file_exists(path) or ResourceLoader.exists(path) or DirAccess.dir_exists_absolute(path)):
+					gone[path] = dir.trim_prefix("res://") + "/" + f
+	_check("paths: every file the project names by its path is there (%d names in %d files)" % [named, files], gone.is_empty() and files > 900 and named > 3000, gone)
+
+
 func _compile_checks() -> void:
 	var bad := []
 	var todo := ["res://scripts"]

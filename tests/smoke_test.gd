@@ -232,6 +232,7 @@ func _sections() -> Array:
 		["gaps", func() -> void: await _friend_gap_checks()],
 		["fightnet", func() -> void: await _net_fight_checks()],
 		["npcnet", func() -> void: await _net_npc_checks()],
+		["paths", func() -> void: _path_checks()],
 		["compile", func() -> void: _compile_checks()],
 		["saves", func() -> void:
 			_save_file_checks()

@@ -1693,6 +1693,9 @@ func _kit_mode_checks() -> void:
 	FA.records_path = FA.RECORDS_PATH
 	FA.records = keep_recs
 	_check("kit mode: tries and bests are saved and read back in a later session", saved_ok, FA.records)
+	var old_key: String = "res://scenes/" + "kit/arenas/blade_arena.tscn"
+	_check("kit mode: a fight keeps its record wherever its scene is moved to (the name in the file is the old path, for good)",
+		FA.record_key("res://scenes/" + "anywhere/blade_arena.tscn") == old_key and is_same(run.fight.record(), FA.record_of(FA.record_key(run.fight.scene_file_path))), [FA.record_key("res://scenes/" + "anywhere/blade_arena.tscn"), run.fight])
 	# A best counts on your own tuning when it's MAIN's; a number off MAIN, or a setting back at the script's own where MAIN has
 	# one, doesn't (a MAIN in a throwaway folder, not yours).
 	var lab_m = root.get_node("Lab")

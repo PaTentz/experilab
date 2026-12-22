@@ -420,10 +420,17 @@ func has_boss() -> bool:
 ## (seconds, every try), cleared / died: {phase: times you got past it / a try ended in it}, killed_by: {what: times it killed you},
 ## best_split: {phase: your fastest time through it} (a fight the Lab changed sets none, like best_time).
 func record() -> Dictionary:
-	return record_of(scene_file_path if scene_file_path != "" else String(name))
+	return record_of(record_key(scene_file_path) if scene_file_path != "" else String(name))
 
 
-## The record of the arena with this scene path.
+## The name a fight goes by in the saved records: the path its scene had when the first record was saved. Never change it: every
+## fight anyone has would look never played (older games share the file too). So an arena's scene can move to any folder, but
+## renaming its file starts a new record.
+static func record_key(scene_path: String) -> String:
+	return "res://scenes/" + "kit/arenas/" + scene_path.get_file()   # (in two parts: a name, no folder of today)
+
+
+## The record with this name.
 static func record_of(key: String) -> Dictionary:
 	_load_records()
 	if not records.has(key):
