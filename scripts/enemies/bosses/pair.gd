@@ -10,6 +10,7 @@ const ANSWERS_WITHIN := 0.8   ## seconds after you got past it, or it doesn't an
 const LINES_UP := 0.4         ## of those, how long it has to get into the line first
 const BEHIND := 110.0         ## further apart than this, seen from you (degrees): one is behind you
 const SEES := 62.0            ## degrees from the middle of your view that you still see one of them
+const KEEPS := 1.0            ## the health phase 1 leaves each of them at least
 
 signal turned                                   ## they turned round: it begins
 signal string_began(s: PairString)
@@ -119,17 +120,30 @@ func lost() -> float:
 
 ## The health no hit takes this one under: phase 1 ends there, however big the hit.
 func stops_at(f: Fighter) -> float:
-	return maxf(f.health.max_health - maxf(def.ends_after - (lost() - (f.health.max_health - f.health.health)), 0.0), 1.0)
+	return maxf(f.health.max_health - maxf(ends_at() - (lost() - (f.health.max_health - f.health.health)), 0.0), KEEPS)
+
+
+## Phase 1 ends when the two have lost this much together: PairDef.ends_after, or all they can lose if that's less.
+func ends_at() -> float:
+	var most := 0.0
+	for f in both:
+		most += f.health.max_health - KEEPS
+	return minf(def.ends_after, most)
 
 
 ## How far you are through phase 1 (0..1).
 func progress() -> float:
-	return clampf(lost() / maxf(def.ends_after, 0.1), 0.0, 1.0)
+	return clampf(lost() / maxf(ends_at(), 0.1), 0.0, 1.0)
 
 
 func _on_hit(_hit: HitInfo, _r: HitResult) -> void:
-	if state == Is.WAITS:
+	if state == Is.WAITS and not _over():
 		_turn()
+
+
+# You're dead, or they're beaten: a late shot or a burn begins nothing any more.
+func _over() -> bool:
+	return arena != null and (arena.lost or arena.won)
 
 
 func _physics_process(delta: float) -> void:
@@ -261,10 +275,12 @@ static func fit(f: Fighter) -> bool:
 # ---------------------------------------------------------------- the fight
 
 func _fight(delta: float) -> void:
-	if lost() >= def.ends_after:
+	if _over():
+		return
+	if lost() >= ends_at() - 0.001:   # (a sum of fractions can end up a hair under it)
 		_leave()
 		return
-	if not both[0].target_alive() or not both[0].brain_on or not both[1].brain_on or (arena != null and (arena.lost or arena.won)):
+	if not both[0].target_alive() or not both[0].brain_on or not both[1].brain_on:
 		return
 	_watch_you(delta)
 	_answer_you()
@@ -463,7 +479,7 @@ func parried(f: Fighter, time: float) -> bool:
 
 ## (Fighter) You cut this one without having opened it: the other one doesn't stand and watch.
 func scratched(f: Fighter) -> void:
-	if state != Is.FIGHTS or def.scratches <= 0:
+	if state != Is.FIGHTS or def.scratches <= 0 or _over():
 		return
 	var cuts: Array = _cuts[f]
 	cuts.append(clock)

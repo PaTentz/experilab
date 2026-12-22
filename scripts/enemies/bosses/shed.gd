@@ -49,7 +49,7 @@ static func dead_hide(skin: Material) -> Material:
 
 ## This phase begins that way: it's on.
 static func begins(f: Fighter, p: PhaseDef) -> bool:
-	if p.sheds == null or not p.sheds.on or f.arena == null or not is_instance_valid(f.arena) or f.arena.lost or Net.online():
+	if p.sheds == null or not p.sheds.on or f.arena == null or not is_instance_valid(f.arena) or Net.online():
 		return false
 	var s := Shed.new()
 	s.def = p.sheds

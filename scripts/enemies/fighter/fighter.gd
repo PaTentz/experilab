@@ -1710,6 +1710,8 @@ func _on_conditions_changed() -> void:
 # ---------------------------------------------------------------- its phases
 
 func _check_phase() -> void:
+	if arena != null and is_instance_valid(arena) and arena.lost:   # (you're dead: a burn or a late shot begins nothing any more)
+		return
 	while phase - 1 < def.phases.size() and not health.is_dead:
 		var p := def.phases[phase - 1]
 		if p == null:   # (an empty slot in its list: skipped, the phases after it still come)

@@ -1916,6 +1916,30 @@ func _ending_checks() -> void:
 	_check("the blade breaks the floor: switched off you're both down there at once", not out["switched off"]["acted"] and out["switched off"]["ticks"] < 10, out["switched off"])
 	_check("the blade: the next try is in its hall again, from the beginning, and you're as you were", after.all(func(r: Array) -> bool: return r.all(func(x: bool) -> bool: return x)), after)
 	await _mode_back()
+	await _lost_is_over_checks()
+
+
+# You set it on fire, then you die: the burn takes it to its mark behind the death screen, and nothing begins there any more.
+func _lost_is_over_checks() -> void:
+	await _fights_like_start(29)
+	var ar = get_first_node_in_group("run").fight
+	var f = ar.all_fighters()[0]
+	var player = get_first_node_in_group("player")
+	var mark: float = f.def.phases[0].at_health * f.health.max_health
+	f.health.health = mark + 3.0
+	f.conditions.apply(load("res://resources/conditions/burning.tres"), player)
+	player.invulnerable = false
+	player.take_hit(1.0e6, Vector3.FORWARD, "test")
+	await _until(func() -> bool: return ar.lost, 60)
+	var over: bool = ar.lost and f.health.health > mark
+	var lies_at: Vector3 = player.global_position
+	await _until(func() -> bool: return f.health.health <= mark, 400)
+	var burned: bool = f.health.health <= mark
+	await _frames(10)
+	_check("the blade: once you've died a burn that takes it to its mark begins no phase: the hall stays, and you stay where you fell",
+		over and burned and f.phase == 1 and ar.place == 1 and not ar.in_interlude and player.global_position.distance_to(lies_at) < 0.1,
+		[over, burned, f.phase, ar.place, ar.in_interlude, player.global_position.distance_to(lies_at)])
+	await _mode_back()
 
 
 # The shaft it's in now, or null.

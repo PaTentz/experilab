@@ -41,7 +41,7 @@ var _lump: Mesh = FloorBreak.lump()
 
 ## This phase begins that way, and there's a floor for it: it's on.
 static func begins(f: Fighter, p: PhaseDef) -> bool:
-	if p.last_act == null or not p.last_act.on or f.arena == null or not is_instance_valid(f.arena) or f.arena.lost or Net.online():
+	if p.last_act == null or not p.last_act.on or f.arena == null or not is_instance_valid(f.arena) or Net.online():
 		return false
 	var fl := LooseFloor.of(f.arena)
 	if fl == null or fl.loose:
