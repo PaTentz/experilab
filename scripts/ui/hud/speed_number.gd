@@ -13,6 +13,10 @@ const FAST_AT := 15.0   ## this much faster than running (m/s) it's all orange
 var _color := Color.TRANSPARENT   # what it was last set to
 
 
+func setup() -> void:
+	label.visible = show_speed   # (paused from its first frame, the example in the scene would show)
+
+
 func _process(_delta: float) -> void:
 	label.visible = show_speed
 	if not show_speed:
