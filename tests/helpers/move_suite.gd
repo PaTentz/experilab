@@ -139,7 +139,9 @@ func _compare_traces(file: String, traces: Dictionary, section: String, says: St
 	if _records_anew():
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/golden"))
 		var f := FileAccess.open(file, FileAccess.WRITE)
-		f.store_string("{\n%s\n}\n" % ",\n".join(traces.keys().map(func(k: String) -> String: return "%s:%s" % [JSON.stringify(k), JSON.stringify(traces[k])])))   # (a line a scenario, so git shows which ones changed)
+		var names := traces.keys()
+		names.sort()
+		f.store_string("{\n%s\n}\n" % ",\n".join(names.map(func(k: String) -> String: return "%s:%s" % [JSON.stringify(k), JSON.stringify(traces[k])])))   # (a line a scenario, so git shows which ones changed)
 		f.close()
 		_check("%s: recorded anew (--record-traces; later runs compare against these)" % section, true, traces.keys())
 		return
