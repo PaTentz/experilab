@@ -1050,13 +1050,13 @@ func _holder_checks(player) -> void:
 	# The sword drops out of view for a switch, like a gun.
 	ars.set_weapon(sword)
 	await _frames(20)
-	var rest_y: float = player.sword._pivot.position.y
+	var rest_y: float = player.sword.view.pivot.position.y
 	ars.switch_to(rifle)
 	var low := 0.0
 	for i in int(ars.swap_time * 60.0 * 0.45):
 		await physics_frame
 		await process_frame
-		low = maxf(low, rest_y - player.sword._pivot.position.y)
+		low = maxf(low, rest_y - player.sword.view.pivot.position.y)
 	for i in int(ars.swap_time * 60.0) + 4:
 		await physics_frame
 	_check("holder: a switch drops the sword out of view too (the holder's swap pose), then the next weapon is in your hands",
@@ -1186,9 +1186,9 @@ func _aim_answer_checks(player) -> void:
 	var faded: bool = is_equal_approx(player.aim_fov_mult(), 1.0) and not player.scoped()
 	var hud = get_first_node_in_group("hud")
 	var sword_cross: bool = hud == null or hud.crosshair_style() == W.def(W.slot_of(&"sword")).crosshair_style(null)
-	player.sword.guarding = true
+	player.sword.guard.up = true
 	var guard_slow: bool = is_equal_approx(player.max_ground_speed(), player.run_speed * player.sword.st.guard_move_mult)
-	player.sword.guarding = false
+	player.sword.guard.up = false
 	ars.set_weapon(W.slot_of(&"rifle"))
 	await _frames(2)
 	_check("holder: aiming and guarding are each weapon's own answer (view, speed, scope); put away mid-aim, the zoom fades out; nothing reads gun numbers off the sword",

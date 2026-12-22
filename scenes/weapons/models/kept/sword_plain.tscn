@@ -4,6 +4,7 @@
 [ext_resource type="Material" path="res://assets/materials/weapons/sword_gold.tres" id="2_d56wx"]
 [ext_resource type="Material" path="res://assets/materials/weapons/sword_blade.tres" id="3_lol6y"]
 [ext_resource type="Material" path="res://assets/materials/weapons/sword_edge.tres" id="4_yljgg"]
+[ext_resource type="Script" uid="uid://ch4mypqau363j" path="res://scripts/weapons/models/sword_model.gd" id="model"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_mo1ky"]
 size = Vector3(0.026, 0.2, 0.022)
@@ -66,6 +67,7 @@ size = Vector3(0.008, 0.156, 0.014)
 size = Vector3(0.03, 0.06, 0.012)
 
 [node name="SwordParts" type="Node3D" unique_id=1131850847]
+script = ExtResource("model")
 
 [node name="Grip" type="MeshInstance3D" parent="." unique_id=118507263]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)

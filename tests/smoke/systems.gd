@@ -47,7 +47,7 @@ func _run_checks(_main, _player) -> void:
 		Input.action_release(a)
 	player.buttons.always_read = false
 	player.sword.swung.disconnect(on_swing)
-	var no_act: bool = player.gun.ammo == rounds and swings[0] == 0 and player.gun.aim_amount == 0.0 and not player.sword.guarding
+	var no_act: bool = player.gun.ammo == rounds and swings[0] == 0 and player.gun.aim_amount == 0.0 and not player.sword.guard.up
 	var moved_h := Vector2(player.global_position.x - hold_p.x, player.global_position.z - hold_p.z).length()
 	var parts_off: bool = [player.arsenal, player.fist, player.grapple, player.interactor, player.items, player.items.get_item(&"heal")].all(
 		func(n: Node) -> bool: return not n.can_process())

@@ -329,11 +329,11 @@ func _slash_at(player, sw, at: Vector3, c: Array) -> Dictionary:
 	var hits := [0]
 	var on_hit := func(_r) -> void: hits[0] += 1
 	sw.slashed.connect(on_hit)
-	sw.step = 0
-	sw._since_end = 99.0
+	sw.swing.step = 0
+	sw.since_end = 99.0
 	player.velocity = Vector3(0, 0, -c[3])
 	sw.slash()
-	sw._power = sw.power_at(c[3]) if c[3] > 0.0 else sw._power
+	sw.swing.power = sw.power_at(c[3]) if c[3] > 0.0 else sw.swing.power
 	var r := {"hits": 0, "dead": 0, "freeze": 0.0, "frozen_frames": 0, "shook": 0.0, "gone_frozen": 0, "gone": 0, "back": true}
 	for i in 60:
 		await process_frame
@@ -1277,9 +1277,10 @@ func _your_body_checks(player) -> void:
 	var grips := {}
 	for g: int in [0, 1]:
 		sw.st.hand_grip = g
+		sw.view._place_hand()   # (as at the end of a drawn frame)
 		body._process(0.016)
 		var hand: Node3D = body.weapon_arm.hands.get_node("Round")
-		grips[g] = [snappedf(hand.global_basis.x.normalized().dot(sw._pivot.global_basis.y.normalized()), 0.01), off_by.call(body.weapon_arm, sw.hand_hold(), 1.0), sw._pivot.transform]
+		grips[g] = [snappedf(hand.global_basis.x.normalized().dot(sw.view.pivot.global_basis.y.normalized()), 0.01), off_by.call(body.weapon_arm, sw.hand_hold(), 1.0), sw.view.pivot.transform]
 	sw.st.hand_grip = kept
 	_check("your body: Hand Grip reverse (how it starts) has the thumb at the handle's end, normal has it by the blade; the sword doesn't move",
 		kept == 1 and grips[0][0] > 0.95 and grips[1][0] < -0.95 and grips[0][1] < 0.02 and grips[1][1] < 0.02 and grips[0][2] == grips[1][2], grips)
@@ -1287,28 +1288,28 @@ func _your_body_checks(player) -> void:
 	var kept_look: int = sw.st.guard_look
 	sw.st.guard_look = 1
 	var spun := {"back": 0.0, "round": 0.0, "open": 0, "up at once": false}
-	var clock: float = atan2(sw._pivot.basis.y.x, sw._pivot.basis.y.y)
+	var clock: float = atan2(sw.view.pivot.basis.y.x, sw.view.pivot.basis.y.y)
 	var thumb := func() -> float:
-		return snappedf((body.weapon_arm.hands.get_node("Round") as Node3D).global_basis.x.normalized().dot(sw._pivot.global_basis.y.normalized()), 0.01)
+		return snappedf((body.weapon_arm.hands.get_node("Round") as Node3D).global_basis.x.normalized().dot(sw.view.pivot.global_basis.y.normalized()), 0.01)
 	sw.force_guard = true
 	await physics_frame
 	await physics_frame
-	spun["up at once"] = sw.guarding
+	spun["up at once"] = sw.guard.up
 	var ways := {"up": [], "down": []}
 	for part: String in ["up", "down"]:
 		for i in 45:
 			await process_frame
-			var now: float = atan2(sw._pivot.basis.y.x, sw._pivot.basis.y.y)
+			var now: float = atan2(sw.view.pivot.basis.y.x, sw.view.pivot.basis.y.y)
 			var by_now := angle_difference(clock, now)   # (+ = clockwise)
 			clock = now
 			spun["round"] += by_now
-			if sw._spin.turning():   # (up it only goes clockwise, down only the other way; and where it is, along the way)
+			if sw.view.spin.turning():   # (up it only goes clockwise, down only the other way; and where it is, along the way)
 				spun["back"] = minf(spun["back"], by_now if part == "up" else -by_now)
-				(ways[part] as Array).append([sw._spin._k, sw._spin._way(sw._spin._k, sw._spin._down_now, sw._spin._up_now)])
+				(ways[part] as Array).append([sw.view.spin._k, sw.view.spin._way(sw.view.spin._k, sw.view.spin._down_now, sw.view.spin._up_now)])
 			if body.weapon_arm.hands.get_node("Open").visible:
 				spun["open"] += 1
 		body._process(0.016)
-		spun[part] = [snappedf(spun["round"], 0.01), spun["open"], thumb.call(), snappedf(sw._pivot.basis.y.normalized().x, 0.01), snappedf(off_by.call(body.weapon_arm, sw.hand_hold(), 1.0), 0.001)]
+		spun[part] = [snappedf(spun["round"], 0.01), spun["open"], thumb.call(), snappedf(sw.view.pivot.basis.y.normalized().x, 0.01), snappedf(off_by.call(body.weapon_arm, sw.hand_hold(), 1.0), 0.001)]
 		sw.force_guard = false
 	_check("your body: Guard Animation spin: the guard is up at once, the blade turns clockwise, the hand lets go, catches it lying across with the thumb by the blade, and lets go again on the way back",
 		kept_look == 0 and spun["up at once"] and spun["back"] > -0.1 and spun["up"][0] > 2.5 and spun["up"][1] > 0 and spun["up"][2] > 0.95 and spun["up"][3] < -0.9 and spun["up"][4] < 0.02
@@ -1327,15 +1328,15 @@ func _your_body_checks(player) -> void:
 		sw.force_guard = go
 		await physics_frame
 		for i in 60:
-			var from_dir: Vector3 = sw._pose_xf.basis.y
-			var k0: float = sw._spin._k
+			var from_dir: Vector3 = sw.view.pose.basis.y
+			var k0: float = sw.view.spin._k
 			await process_frame
-			var share := absf(sw._spin._k - k0)
-			if sw._spin.turning():
-				jump = maxf(jump, sw._pose_xf.basis.y.angle_to(from_dir) - share * 8.0)
-			if sw._spin.turning() and (sw._spin._k > 0.6 if go else sw._spin._k < 0.3):
+			var share := absf(sw.view.spin._k - k0)
+			if sw.view.spin.turning():
+				jump = maxf(jump, sw.view.pose.basis.y.angle_to(from_dir) - share * 8.0)
+			if sw.view.spin.turning() and (sw.view.spin._k > 0.6 if go else sw.view.spin._k < 0.3):
 				break
-		turned_at.append(snappedf(sw._spin._k, 0.01))
+		turned_at.append(snappedf(sw.view.spin._k, 0.01))
 	_check("your body: Guard Animation spin: letting go of the guard is the same way backwards; let go half way, it turns back from there without a jump",
 		ways["up"].size() > 3 and ways["down"].size() > 3 and apart < 25.0 and jump < 0.35 and turned_at[0] < 1.0 and turned_at[1] > 0.0, [ways["up"].size(), ways["down"].size(), apart, jump, turned_at])
 	sw.force_guard = false
@@ -1348,30 +1349,31 @@ func _your_body_checks(player) -> void:
 			sw.force_guard = what != "dive"
 			await _frames(40)
 			match what:
-				"perfect": sw._perfect_guard()
-				"break": sw._break_guard()
-				"dive": sw._act([[0.0, sw._cur_hand(), sw._cur_dir()], [0.08, sw.POSES.plunge_raise_pos, sw.POSES.plunge_raise_back], [0.17, sw.POSES.plunge_pos, sw.POSES.plunge_dir, sw.EDGE_DIVE]], Vector3.ZERO, true, false)
+				"perfect": sw.guard._perfect()
+				"break": sw.guard._break()
+				"dive": sw.view.play(load("res://scripts/weapons/sword/blade_action.gd").new().key_pose(0.0, sw.view.held()).key(0.08, sw.path.POSES.plunge_raise_pos, sw.path.POSES.plunge_raise_back).key_pose(0.17, sw.path.dive()))
 			if what == "break":
 				sw.force_guard = false
-			var played: bool = sw._act_t >= 0.0
-			var b0: Basis = sw._pose_xf.basis
+			var played: bool = sw.view.action != null
+			var b0: Basis = sw.view.pose.basis
 			var sum := 0.0
 			for i in 90:
 				await process_frame
-				var b1: Basis = sw._pose_xf.basis
-				sum += absf(rad_to_deg(sw._turned(b0, b1.y).x.signed_angle_to(b1.x, b1.y)))
+				var b1: Basis = sw.view.pose.basis
+				sum += absf(rad_to_deg(sw.view.held().pointed(b0, b1.y).x.signed_angle_to(b1.x, b1.y)))
 				b0 = b1
-				if sw._act_t < 0.0:
+				if sw.view.action == null:
 					break
 			rolled["%s %d" % [what, look]] = [played, snappedf(sum, 1.0)]
 			sw.force_guard = false
-			sw.reset_guard()
+			sw.guard.reset()
 			await _frames(30)
 	_check("your body: a perfect guard, a broken guard and a dive don't roll the blade in his fist (they rolled it 280 to 980 degrees)",
 		rolled.values().all(func(r: Array) -> bool: return r[0] and r[1] < 90.0), rolled)
 	sw.st.guard_look = kept_look
+	sw.view._place_hand()
 	body._process(0.016)
-	_check("your body: Guard Animation back to turn: the hand sits where it always did", sw.hand_hold().transform == sw._hand_home and sw.hand_hold().pose == &"round" and sw.hand_hold().reverse, sw.hand_hold().transform)
+	_check("your body: Guard Animation back to turn: the hand sits where it always did", sw.hand_hold().transform == sw.view._hand_home and sw.hand_hold().pose == &"round" and sw.hand_hold().reverse, sw.hand_hold().transform)
 	# In a cut it stays on the handle, wherever the sword goes.
 	player.sword.slash()
 	var worst := 0.0

@@ -1437,17 +1437,14 @@ func _bind_sounds() -> void:
 func draw_with_crosshair(hud: Hud, c: Vector2, outline: Color, cone: float) -> void:
 	if stats == null or player == null or not player.momentum.speed_damage:
 		return
-	var sw: Sword = null
-	for h: WeaponHandler in player.handlers:
-		if h is Sword:
-			sw = h
-	if sw == null or sw.st == null or not sw.st.curves:
+	var st := player.sword.st
+	if not st.curves:
 		return
 	var m := speed_mult()
-	var k := sw.curves_for(m)
+	var k := SpeedCurves.new(st, player.momentum, m)
 	k.radius = maxf(k.radius, cone + 6.0)
 	var white := Color(hud.crosshair_color, hud.crosshair_color.a * hud.crosshair_opacity)
-	sw.draw_curves(hud, hud, c, outline, white, Color(speed_tint(hud.crosshair_color), white.a), k, sw.curves_seen(hud, m))
+	k.draw(hud, c, outline, white, Color(speed_tint(hud.crosshair_color), white.a), SpeedCurves.seen(st, hud, m))
 
 
 ## Over the crosshair: a charge fills a cyan arc clockwise from the top (full = a solid ring);

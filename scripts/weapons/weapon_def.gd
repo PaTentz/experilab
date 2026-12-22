@@ -60,7 +60,7 @@ enum Kind { GUN, BLADE, SWUNG }
 ## Its model (points forward, -Z). Its "Muzzle" marker is where shots and the flash leave; a
 ## "Grip" part is where the hand holds it. The same model for everyone: in your hands (first
 ## person, no shadow) and in a friend's hand online (friend_scale, casting a shadow).
-## Blades leave it empty: the sword's look is SwordModel.
+## A blade leaves it empty: its model is in its own numbers (BladeStats, Model).
 @export var hands_model: PackedScene
 @export var friend_scale := 0.7   ## how big it is in a friend's hand compared with yours (yours sits right by the camera)
 ## How a friend's figure holds it online: a gun up in both hands, or a blade trailing low.
@@ -217,18 +217,17 @@ func starts_carried() -> bool:
 const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)
 
 
-## Its model as a friend holds it online: the very one you hold (a blade: SwordModel), sized to
-## their figure and casting a shadow. `fallback`: a gun's model when this gun has none.
+## Its model as a friend holds it online: the very one you hold, sized to their figure and casting a shadow.
+## `fallback`: a gun's model when this gun has none.
 func make_friend_model(fallback: PackedScene = null) -> WeaponModel:
-	if kind == Kind.BLADE and hands_model == null:   # (the Sword builds its look in code: SwordModel)
-		return SwordModel.new()
-	var scene := hands_model if hands_model != null else fallback
+	var scene := hands_model if hands_model != null else (blade.model_scene() if blade != null else fallback)
 	var m: WeaponModel = scene.instantiate() as WeaponModel if scene != null else null
 	if m == null:
 		return null
 	m.scale = Vector3.ONE * friend_scale
-	var grip := m.get_node_or_null("Grip") as Node3D
-	m.position = FRIEND_HOLD - (grip.position * friend_scale if grip != null else Vector3.ZERO)
+	if blade == null:   # (a blade's hand is already at its middle)
+		var grip := m.get_node_or_null("Grip") as Node3D
+		m.position = FRIEND_HOLD - (grip.position * friend_scale if grip != null else Vector3.ZERO)
 	for g: Node in m.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if "friend" in m:   # (the rail: its coils burn while they charge, not by your charge)

@@ -19,8 +19,10 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/sword/wraps.res" id="m_wraps"]
 [ext_resource type="ArrayMesh" path="res://assets/models/sword/bands.res" id="m_bands"]
 [ext_resource type="ArrayMesh" path="res://assets/models/sword/cap.res" id="m_cap"]
+[ext_resource type="Script" uid="uid://ch4mypqau363j" path="res://scripts/weapons/models/sword_model.gd" id="model"]
 
 [node name="SwordParts" type="Node3D"]
+script = ExtResource("model")
 
 [node name="Body" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)

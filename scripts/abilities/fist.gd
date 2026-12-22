@@ -432,21 +432,9 @@ func _throw_way(fwd: Vector3) -> Vector3:
 	return flat.normalized() if flat.length() > 0.1 else -player.global_basis.z
 
 
-## Toward the enemy nearest the crosshair (if close enough to it), else straight ahead.
+## Toward the enemy nearest the crosshair (within Parry Aim Assist), else straight ahead.
 func _parry_direction(from: Vector3, fwd: Vector3) -> Vector3:
-	var best_dot := parry_aim_assist
-	var best := Vector3.ZERO
-	for t: Node in Combat.enemies(get_tree()):
-		if not Combat.is_alive(t):
-			continue
-		var center := Combat.center(t)
-		var d := (center - player.camera.global_position).normalized().dot(fwd)
-		if d > best_dot:
-			best_dot = d
-			best = center
-	if best != Vector3.ZERO:
-		return (best - from).normalized()
-	return fwd
+	return Combat.aimed_way(get_tree(), from, player.camera.global_position, fwd, parry_aim_assist)
 
 
 ## The Lab's line over the punch knobs.

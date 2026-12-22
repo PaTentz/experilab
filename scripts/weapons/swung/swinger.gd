@@ -1,10 +1,10 @@
 class_name Swinger
 extends WeaponHandler
-## Works every swung weapon (WeaponDef.Kind.SWUNG: the hammer, the whip; docs/weapons.md "Swung
-## weapons"), the shared swing handler of weapons_plan 14b 7. A swung weapon is files and a
-## scene, no code: its actions list their swings (SwingDef: the hits), its model scene
-## (SwungModel) has one animation per swing that turns hit shapes on and off, the way an enemy's
-## moves are built (MoveDef + its animation), and its MeleeStats are its Lab section.
+## Works every swung weapon (WeaponDef.Kind.SWUNG: the hammer, the whip, the chainsaw; docs/weapons.md
+## "Swung weapons"). A swung weapon is files and a scene, no code: its actions list their swings
+## (SwingDef: the hits), its model scene (SwungModel) has one animation per swing that turns hit
+## shapes on and off, the way an enemy's moves are built (MoveDef + its animation), and its
+## MeleeStats are its Lab section.
 ## Press: the action's swings in turn (pressed again in time: the next one, a combo). Charge: hold
 ## (the model's "charge" animation), let go to swing the first one, harder the longer you held.
 ## A hit lands once per shape each time the shape goes live. A pull that catches something too
@@ -320,6 +320,7 @@ func _end_hold() -> void:
 	if a != null:
 		tell_released(player.arsenal.def(), a.id)
 	swung.emit(player.arsenal.weapon, &"")   # (friends: back to rest)
+
 
 func _play(a: WeaponAction, i: int, k: float) -> void:
 	var s: SwingDef = a.swings[i]

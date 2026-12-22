@@ -377,7 +377,7 @@ func _sync_hands() -> void:
 		if part != null:
 			var off: bool = down or (controls_locked and not part is WeaponHandler)   # (locked: what you hold is still drawn, it only can't act: hold_still)
 			part.process_mode = Node.PROCESS_MODE_DISABLED if off or (bare and part in weapon_parts) \
-				else (Node.PROCESS_MODE_ALWAYS if part.has_method("draws_when_paused") else Node.PROCESS_MODE_INHERIT)   # (the sword: its pose shows Lab changes while paused)
+				else (Node.PROCESS_MODE_ALWAYS if part is WeaponHandler and (part as WeaponHandler).draws_when_paused() else Node.PROCESS_MODE_INHERIT)   # (the sword: its pose shows Lab changes while paused)
 	for h: WeaponHandler in handlers:
 		h.hold_still(controls_locked)
 	if crawling or bare:   # (hands on the ground: no weapon in view; each shows itself again when you're up)

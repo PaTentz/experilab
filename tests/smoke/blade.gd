@@ -251,7 +251,7 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 			for how: String in (["late dash"] if ONLY_DODGE.has(id) else ["guard", "punch"]):
 				var f = await _beast_at(player, BLADE_BOSS, at, d)
 				_just_this(f, id)
-				player.sword._lowered_t = 9.0
+				player.sword.guard._lowered = 9.0
 				player.health = player.max_health
 				player.velocity = Vector3.ZERO
 				await _frames(30)
@@ -621,7 +621,7 @@ func _earned_checks(player) -> void:
 		hp = f.health.health
 		var was_open: bool = f.is_down()
 		await _cut(player, f)
-		cuts.append([was_open, hp - f.health.health, sw.cut_damage(sw.swing_power(), sw.move_bonus(sw.move, sw.is_finisher()), sw._riposte_this), player.health - 50.0])
+		cuts.append([was_open, hp - f.health.health, sw.st.cut_damage(sw.swing.power, sw.move_bonus(sw.swing.move, sw.swing.is_finisher()), sw.swing.riposte), player.health - 50.0])
 	sw.st.perfect_heal = given
 	_check("the blade: your perfect guard opens it for over a second, its cuts in the air are gone; every cut while it's open does its normal damage (speed, move, riposte), no more, and gives health back: more if you were hit just before, less at any other time",
 		opened and for_s > 1.0 and clean and cuts[0][0] and cuts[1][0] and absf(cuts[0][1] - cuts[0][2]) < 0.02 and absf(cuts[1][1] - cuts[1][2]) < 0.02 and cuts[0][1] < 50.0 \
@@ -789,7 +789,7 @@ func _sent_back_checks(player, at: Vector3) -> void:
 		var f = await _beast_at(player, BLADE_BOSS, at, 14.0)
 		_just_this(f, &"cut")
 		player.health = player.max_health
-		player.sword._lowered_t = 9.0
+		player.sword.guard._lowered = 9.0
 		player.sword.force_guard = how == "guard held up"
 		await _frames(40)
 		f.force_move(&"cut")
@@ -842,7 +842,7 @@ func _cut(player, f) -> void:
 # It does `id` ("" = what it's doing already) and your guard comes up as it glints: did that open it?
 func _guarded(player, f, id: StringName) -> bool:
 	player.velocity = Vector3.ZERO
-	player.sword._lowered_t = 9.0
+	player.sword.guard._lowered = 9.0
 	if id != &"":
 		f.force_move(id)
 	var open := false
@@ -1595,7 +1595,7 @@ func _shape_checks(player) -> void:
 		f._by_id[id].followup_chance = 0.0
 		player.health = player.max_health
 		player.dash.charges = 3.0
-		player.sword._lowered_t = 9.0
+		player.sword.guard._lowered = 9.0
 		await _frames(15)
 		glints[0] = 0
 		f.force_move(id)
@@ -2385,7 +2385,7 @@ func _rallied(player, at: Vector3, how: String) -> Dictionary:
 		r.parries = 1
 	player.invulnerable = false
 	player.health = player.max_health
-	player.sword._lowered_t = 9.0
+	player.sword.guard._lowered = 9.0
 	var cools: Dictionary = {&"cut": f.cooling.get(&"cut", 0.0), &"swing_back": f.cooling.get(&"swing_back", 0.0)}
 	var out := {"lab": root.get_node("Lab").path_of(f.def.title + ": rally", "parries") if how == "near" else "", "parries": 0, "answers": [], "at": [], "open": -1.0, "lost": 0.0, "n after a miss": -1}
 	var did := [0]
@@ -2941,8 +2941,8 @@ func _hit_parts_checks() -> void:
 		await _frames(10)
 		_aim_at(player, chest)
 		var sw = player.sword
-		sw.step = 0
-		sw._since_end = 99.0
+		sw.swing.step = 0
+		sw.since_end = 99.0
 		sw.slash()
 		await _frames(40)
 		row["sword on the body"] = snappedf(was - f.health.health, 0.01)
@@ -2997,7 +2997,7 @@ func _guard_hits_checks(player) -> void:
 		sw.st.perfect_blow_slash = row[4]
 		var f = await _beast_at(player, BLADE_BOSS, at, row[2])
 		_just_this(f, row[1])
-		sw._lowered_t = 9.0
+		sw.guard._lowered = 9.0
 		sw.force_guard = false
 		await _frames(40)
 		player.healing.clear()
@@ -3034,7 +3034,7 @@ func _guard_hits_checks(player) -> void:
 		sw.force_guard = false
 		player.did.disconnect(count)
 		said[row[0]] = answers
-		got[row[0]] = [perfect[0], snappedf(hp - f.health.health, 0.01), snappedf(sw.cut_damage(sw.power_at(row[3]), 1.0), 0.01), snappedf(player.health - 40.0, 0.1), f.is_down()]
+		got[row[0]] = [perfect[0], snappedf(hp - f.health.health, 0.01), snappedf(sw.st.cut_damage(sw.power_at(row[3]), 1.0), 0.01), snappedf(player.health - 40.0, 0.1), f.is_down()]
 		await _hitstop_over()
 		await _crowd_free([f])
 		_clear("shots")

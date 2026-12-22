@@ -529,12 +529,12 @@ All of it is on FighterDef, off for everybody unless set (the first boss has it)
   sends it back but doesn't open it).
 - Open = your hits do their normal damage, all of them, for as long as it's open, and win back what a hit normally does (user, 2026-12-22: "when he is open it means he eats normal damage. not EXTRA
   DAMAGE"). The first boss is this. It gets up each time with another move.
-- A perfect guard hits like one normal slash, your speed counted (user, 2026-12-22): a shot sent back (`Projectile.slash_damage`, each shot one slash) and a blow met on your blade (`Sword._hit_back`),
+- A perfect guard hits like one normal slash, your speed counted (user, 2026-12-22): a shot sent back (`Projectile.slash_damage`, each shot one slash) and a blow met on your blade (`SwordGuard._hit_back`),
   in full on everybody, open or not; the blow's lands once your parry has opened it (else it knocks a leaping hasp down its own way) and without the bonus some take while open (tag "guard hit"). BladeStats `perfect_shot_slash`, `perfect_blow_slash`, both on; off = as it was (the shot's own damage times `perfect_damage_mult`; a blow: nothing). Test `guardhits`.
 - **`deep_cut`**, **`deep_cut_heals`** (0 = off, the first boss; the Bride and the Groom still have 90 and 25): the first cut or rip into the opening takes at least that much and gives at least that much
   health back, and ends the opening.
 - **`guards_after`** (2 unearned hits within `guards_within`): its guard comes up as soon as its blade is free: `guard_move`, whose animation calls guard_up() and
-  guard_down(). It catches blades, fists and shots from in front (HitResult.warded; the sword stops dead: Sword._caught). `guard_answer` = the swing back, always one
+  guard_down(). It catches blades, fists and shots from in front (HitResult.warded; the sword stops dead: Sword.caught). `guard_answer` = the swing back, always one
   you can parry. `guard_sends` = what shots come back as. Not caught: blasts, slams, what you send back, anything from behind.
 - Its guard answers you attacking it, never an old cut: two cuts are one guard; against a blade only within `guards_near` (6 m) and only while it sees you coming or
   swinging (ThreatReader); stop for `guard_patience` (0.25 s) or step back and it drops it and attacks. Shots it guards against from any distance.

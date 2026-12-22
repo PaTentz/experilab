@@ -1,9 +1,9 @@
 class_name MeleeStats
 extends Resource
-## A swung weapon's numbers (the hammer, the whip): what its Lab section edits. The guns have
-## WeaponStats (fire rate, magazine, spread); a swung weapon has none of those, so it gets its own
-## file instead of a section full of knobs that do nothing (weapons_plan 14b 5). Each hit's own
-## damage, push, lift and pull are in its swing files (SwingDef); these scale them all.
+## A swung weapon's numbers (the hammer, the whip, the chainsaw; not the sword: BladeStats, not your fist: Fist):
+## what its Lab section edits. The guns have WeaponStats (fire rate, magazine, spread); a swung weapon has none of
+## those, so it gets its own file instead of a section full of knobs that do nothing. Each hit's own damage, push,
+## lift and pull are in its swing files (SwingDef); these scale them all.
 
 signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from your hands if you held it)
 

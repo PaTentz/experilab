@@ -22,7 +22,7 @@ extends Node3D
 ##     "Reload" to move the whole gun in your view (rolled over to work a bolt, turned to show
 ##     its side while reloading). Left at zero, it does nothing.
 ## Weapons that need more than this still get a script of their own on top (the rail's coils,
-## the sword's edge: SwordModel, built in code).
+## the sword's edge and fire: SwordModel).
 
 static var hands_opacity := 1.0   ## how solid what's in your hands is (Fx.weapon_opacity sets it: the Lab)
 const IN_HANDS := &"in_your_hands"   ## (the group of every mesh in your hands: how solid they are is Fx.weapon_opacity)
