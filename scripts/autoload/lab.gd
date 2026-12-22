@@ -524,12 +524,15 @@ func start_from(values: Dictionary) -> void:
 
 
 func reset_section(section: String) -> void:
-	if not _sections.has(section):   # (not in this scene: nothing to set, only its changes to forget)
-		if _overrides.erase(section):
-			_save_in = 0.3
-		return
-	for setting: String in (_overrides.get(section, {}) as Dictionary).keys():
-		set_value(section, setting, null)
+	if _sections.has(section):
+		for setting: String in _to_reset(section):
+			set_value(section, setting, null)
+	elif _overrides.has(section):   # (not in this scene: nothing to set, only its changes to forget)
+		for setting: String in _to_reset(section):
+			(_overrides[section] as Dictionary).erase(setting)
+		if (_overrides[section] as Dictionary).is_empty():
+			_overrides.erase(section)
+		_save_in = 0.3
 
 
 ## Puts back just what one place of the layout shows (a section whose group sits in another tab keeps that group's changes).
@@ -539,24 +542,21 @@ func reset_entry(entry: String) -> void:
 		reset_section(title)
 		return
 	var shown := (_sections[title] as LabSection).settings_at(entry)
-	for setting: String in (_overrides.get(title, {}) as Dictionary).keys():
+	for setting: String in _to_reset(title):
 		if shown.has(setting):
 			set_value(title, setting, null)
 
 
-## Everything back to its original, but not what you're playing (that's a pick, not tuning).
+## Everything back to its original.
 func reset_all() -> void:
-	var playing := effective_play_mode()
-	var picked := is_changed("Lab", "play_mode")
 	for title: String in _overrides.keys():
-		if title != "Lab":
-			reset_section(title)
-			continue
-		for setting: String in (_overrides[title] as Dictionary).keys():
-			if setting != "play_mode":
-				set_value(title, setting, null)
-	if picked:
-		choose_mode(playing)
+		reset_section(title)
+
+
+# What a reset puts back in a section: every change in it, but never the place you are in (that's a pick, not tuning).
+func _to_reset(section: String) -> Array:
+	return (_overrides.get(section, {}) as Dictionary).keys().filter(func(setting: String) -> bool:
+		return section != "Lab" or setting != "play_mode")
 
 
 # ---------------------------------------------------------------- online: the host's numbers (NetTuning)
@@ -756,7 +756,7 @@ func _who_wins() -> String:
 
 # The file your changes came from: MAIN till there's one of your own.
 func _your_file() -> String:
-	return (active_path if FileAccess.file_exists(active_path) and not TuningFiles.is_broken(active_path) else preset_folder + "/MAIN.json").trim_prefix("res://")
+	return (active_path if TuningFiles.reads(active_path) else preset_folder + "/MAIN.json").trim_prefix("res://")
 
 
 func _write_active() -> void:
@@ -891,9 +891,8 @@ func effective_play_mode() -> int:
 func restart_scene() -> void:
 	if is_open:
 		close()
-	Fx.clear()
-	if get_tree().current_scene != null:
-		Transition.reload()
+	if get_tree().current_scene != null:   # (none: the next one is on its way in, and reads what you picked)
+		GameFlow.restart()
 
 
 # A new scene came in: if nothing that pauses the game is open, it must not stay paused
@@ -1006,10 +1005,13 @@ func tweaked() -> Array:
 	return out
 
 
-# One of a section's settings (only these, if any are given) isn't MAIN's: set to another number, or left at the script's own
-# where MAIN has one.
+# One of a section's settings (only these, if any are given) isn't MAIN's. A side that has no number saved for it plays with what
+# it starts with. (Not known while the section isn't here: then only the same number saved on both sides counts as MAIN's.)
 func _is_off_main(title: String, main: Dictionary, only: Array) -> bool:
 	var yours: Dictionary = _overrides.get(title, {})
 	var its: Dictionary = main.get(title, {})
 	return (yours.keys() + its.keys()).any(func(setting: String) -> bool:
-		return (only.is_empty() or only.has(setting)) and not (yours.has(setting) and its.has(setting) and TuningFiles.same(yours[setting], its[setting])))
+		if not only.is_empty() and not only.has(setting):
+			return false
+		var start: Variant = TuningFiles.to_json(default_value(title, setting))
+		return not TuningFiles.same(yours.get(setting, start), its.get(setting, start)))

@@ -135,6 +135,12 @@ func open_note() -> void:
 	_note.open()
 
 
+## No answer (the mark stays).
+func close_note() -> void:
+	if note_open():
+		_note.close()
+
+
 ## What your hits did to enemies: wind-ups cut, conditions started (once per fighter: one moved
 ## out of the tree and back joins again).
 func _on_fighter_joined(f: Fighter) -> void:

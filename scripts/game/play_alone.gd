@@ -4,7 +4,7 @@ extends RefCounted
 ## such a scene is an empty view: the player, the sun and the sky are in scenes/main.tscn.) An arena or a level starts as
 ## its mode does; a part of one (a room, a piece of VERTIGO, a boss's body) starts the place it is in; what no place has
 ## yet starts too: a new level as it is, a new enemy alone in the test arena.
-## Your fights don't count meanwhile (SafeFile.trying), and the game still opens where you left it. It ends once you go
+## Your fights don't count meanwhile (SafeFile.trying), and the mode picked before stays picked. It ends once you go
 ## somewhere else: a door, the menu, a mode picked in the Lab.
 ## Only from the editor: an exported game, the tests and the tools (their own main loop) never come past begin().
 

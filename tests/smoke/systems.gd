@@ -1417,6 +1417,20 @@ func _pause_checks() -> void:
 		restarts.append(get_first_node_in_group("run").get_instance_id() != was)
 	_check("Backspace restarts, with the Lab open too; behind the pause menu, the Codex, a note and the console it does nothing",
 		restarts == [false, false, false, false, true, true] and not paused, [restarts, paused])
+	# The Lab over the pause menu (and the Codex, and a note): its Restart takes them all away, or the new fight would stand still under them.
+	var before: int = get_first_node_in_group("run").get_instance_id()
+	pause.set_open(true)
+	codex.set_open(true)
+	tel.open_note()
+	lab.open()
+	(lab.panel.get_node("%Restart") as Button).pressed.emit()
+	await _frames(12)
+	var fresh: bool = get_first_node_in_group("run").get_instance_id() != before
+	var still_open: Array = [pause.is_open, codex.is_open, tel.note_open(), lab.is_open]
+	tel.close_note()
+	codex.set_open(false)
+	pause.set_open(false)
+	_check("pause: the Lab's Restart over open menus closes them, and the new game runs", fresh and still_open == [false, false, false, false] and not paused, [fresh, still_open, paused])
 
 
 # Tick-rate independence: the Lab lets physics run at 30-240 Hz, so moves must cover the
@@ -1702,8 +1716,23 @@ func _left_alone_checks(alone, pick: int) -> void:
 	Engine.print_error_messages = true
 	_check("play alone: a scene that can't be built takes you to the menu, the saved pick stays", current_scene.is_in_group("main_menu") and lab.effective_play_mode() == pick and not SF.trying,
 		[current_scene.name, lab.effective_play_mode(), pick])
-	change_scene_to_file("res://scenes/main.tscn")
-	await _frames(12)
+	# On the main menu, over its Settings: a click in the Lab's PLAY list goes there, also on the one the list shows already.
+	var pause = root.get_node("Pause")
+	current_scene._open_settings()
+	lab.open()
+	var shows: int = list.get_item_id(list.selected)
+	var settings_up: bool = pause.is_open and _flow().mode == -1
+	list.get_popup().index_pressed.emit(list.selected)
+	await _frames(40)
+	var there: Array = [_flow().mode == pick, current_scene.name == "Main", get_first_node_in_group("run") != null, lab.is_open, pause.is_open, paused]
+	pause.set_open(true)
+	var opens: bool = pause.is_open and pause._tabs.visible   # (the whole pause menu, not the main menu's Settings page)
+	pause.set_open(false)
+	_check("play list: a place picked on the main menu starts it, nothing left lying over it", shows == pick and settings_up and there == [true, true, true, false, false, false] and opens,
+		[shows, settings_up, there, opens])
+	if not there[0]:
+		change_scene_to_file("res://scenes/main.tscn")
+		await _frames(12)
 
 
 # Codex (pause menu): every boss has a page, opens on the fight you're in, Esc goes back.
@@ -2410,8 +2439,7 @@ func _compile_checks() -> void:
 
 func _save_file_checks() -> void:
 	var p := "user://_smoke_safe.json"
-	for f in [p, p + ".tmp"]:
-		DirAccess.remove_absolute(f)
+	_smoke_saves_gone()
 	SafeFile.write_text(p, "{\"a\": 1}")
 	var wrote: bool = SafeFile.write_text(p, "{\"a\": 2}")
 	var back: Variant = SafeFile.read_json(p)
@@ -2423,6 +2451,10 @@ func _save_file_checks() -> void:
 	var broken: Variant = SafeFile.read_json(p)
 	var kept: Array = Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool: return n.begins_with("_smoke_safe.json.broken-") and int(n.get_slice("-", 1)) >= t0)
 	_check("saves: a file that won't read comes back empty but is kept aside, not written over", broken == null and kept.size() == 1, kept)
+	DirAccess.rename_absolute("user://" + kept[0], p + ".broken-1")   # (as if kept long ago: a new copy would get another name)
+	SafeFile.read_json(p)
+	var copies: Array = Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool: return n.begins_with("_smoke_safe.json.broken-"))
+	_check("saves: the same damaged file read again isn't copied again", copies == ["_smoke_safe.json.broken-1"], copies)
 	# Stopped right between taking the old file away and swapping the new one in: the new one is read.
 	SafeFile.write_text(p, "{\"a\": 3}")
 	DirAccess.rename_absolute(p, p + ".tmp")
@@ -2430,6 +2462,7 @@ func _save_file_checks() -> void:
 	_smoke_saves_gone()
 	_check("saves: a save cut off between the old file and the new one gives the new one; no file at all gives nothing",
 		late is Dictionary and int(late["a"]) == 3 and SafeFile.read_json(p) == null, late)
+	_cut_off_checks(p)
 	# Your coins: the same safe writing (a wallet that wouldn't read used to be 0 coins, and the next coin wrote that over it).
 	var w = root.get_node("Wallet")
 	var was := [w.path, w._save_file, w.coins]
@@ -2452,6 +2485,37 @@ func _save_file_checks() -> void:
 	w.coins = was[2]
 	_smoke_saves_gone()
 	_check("saves: your coins read back as saved; a wallet file that won't read is kept aside before the next coin is written", coins_back == 42 and old_kept.size() == 1, [coins_back, old_kept])
+
+
+# The same cut-off save for everything that looks for its file by itself: your fight records, the style moves you found, the Lab's
+# numbers. Only p.tmp is there.
+func _cut_off_checks(p: String) -> void:
+	var cut_off := func(data: Dictionary) -> void:
+		SafeFile.write_text(p, JSON.stringify(data))
+		DirAccess.rename_absolute(p, p + ".tmp")
+	var Records = load("res://scripts/enemies/arena/fight_records.gd")
+	var Found = load("res://scripts/style/style_found.gd")
+	var records_were := [Records.path, Records.all, Records.loaded]
+	var found_was := [Found.path, Found._ids, Found._loaded]
+	cut_off.call({"res://x.tscn": {"tries": 465}})
+	Records.path = p
+	Records.forget()
+	var tries: int = int(Records.of("res://x.tscn")["tries"])
+	Records.path = records_were[0]
+	Records.all = records_were[1]
+	Records.loaded = records_were[2]
+	cut_off.call({"some_move": true})
+	Found.use_file(p)
+	var knows: bool = Found.is_found(&"some_move") and not Found.is_found(&"another_move")
+	Found.path = found_was[0]
+	Found._ids = found_was[1]
+	Found._loaded = found_was[2]
+	var yours := {"Player": {"run_speed": 77.0}}
+	cut_off.call(yours)
+	var tuning := [TuningFiles.starting_tuning(p, root.get_node("Lab").preset_folder), TuningFiles.read_tuning(p), TuningFiles.reads(p)]
+	_smoke_saves_gone()
+	_check("saves: a save cut off gives back your fight records, the style moves you found and the Lab's numbers too",
+		tries == 465 and knows and tuning == [yours, yours, true] and not TuningFiles.reads(p), [tries, knows, tuning])
 
 
 func _smoke_saves_gone() -> void:

@@ -43,8 +43,6 @@ static func read() -> void:
 	if loaded:
 		return
 	loaded = true
-	if not FileAccess.file_exists(path):
-		return
 	var data: Variant = SafeFile.read_json(path)
 	if data is Dictionary:
 		for k: String in data:

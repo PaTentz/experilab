@@ -1799,7 +1799,9 @@ func _kit_mode_checks() -> void:
 	var lab_m = root.get_node("Lab")
 	var keep := [lab_m.preset_folder, lab_m._use_files, lab_m._base, lab_m._overrides]
 	DirAccess.make_dir_recursive_absolute("user://test_presets")
-	SafeFile.write_text("user://test_presets/MAIN.json", JSON.stringify({"Player": {"run_speed": 15.0}, "Lab": {"enemy_attackers": 5}}))
+	var own_run: float = lab_m.own_value("Player", "run_speed")
+	var own_dash: float = lab_m.own_value("Dash", "dash_speed")   # (MAIN may hold the script's own number: then it's MAIN's with and without a saved one)
+	SafeFile.write_text("user://test_presets/MAIN.json", JSON.stringify({"Player": {"run_speed": 15.0}, "Dash": {"dash_speed": own_dash}, "Lab": {"enemy_attackers": 5}}))
 	lab_m.preset_folder = "user://test_presets"
 	lab_m._use_files = true
 	lab_m._base = {}
@@ -1808,19 +1810,48 @@ func _kit_mode_checks() -> void:
 		lab_m._overrides = row[1]
 		lab_m.set_value("Lab", "enemy_attackers", 5)   # (a whole number, MAIN's own: the file has it as 5.0)
 		on_main[row[0]] = lab_m.tweaked()
+	lab_m._overrides = {"Player": {"run_speed": 15.0}}
+	lab_m.set_value("Lab", "enemy_attackers", 5)
+	lab_m.set_value("Dash", "dash_speed", own_dash + 5.0)
+	on_main["dash changed"] = lab_m.tweaked()
+	lab_m.set_value("Dash", "dash_speed", own_dash)
+	on_main["dash put back"] = lab_m.tweaked()
 	lab_m._overrides = {}
 	lab_m.set_value("Lab", "enemy_attackers", null)
 	lab_m._base = {"Player": {"run_speed": 15.0}}   # (an exported game: MAIN is the defaults, any change counts)
 	on_main["exe, as it starts"] = lab_m.tweaked()
 	lab_m._overrides = {"Player": {"run_speed": 18.0}}
 	on_main["exe, changed"] = lab_m.tweaked()
+	lab_m._overrides = {"Player": {"run_speed": own_run}}
+	on_main["exe, script's own"] = lab_m.tweaked()
 	lab_m.preset_folder = keep[0]
 	lab_m._use_files = keep[1]
 	lab_m._base = keep[2]
 	lab_m._overrides = keep[3]
 	DirAccess.remove_absolute("user://test_presets/MAIN.json")
 	_check("kit mode: a best counts when your fight settings are MAIN's (from Godot or in an exe); off MAIN it doesn't",
-		on_main == {"as MAIN": [], "faster": ["Player"], "script's own": ["Player"], "exe, as it starts": [], "exe, changed": ["Player"]}, on_main)
+		on_main == {"as MAIN": [], "faster": ["Player"], "script's own": ["Player"], "dash changed": ["Dash"], "dash put back": [],
+			"exe, as it starts": [], "exe, changed": ["Player"], "exe, script's own": ["Player"]} and own_run != 15.0, on_main)
+	# Reset tab on the Testing tab, in the middle of a fight: its settings go back, you stay in the fight.
+	lab.open()
+	var titles := range(lab.panel.tabs.get_tab_count()).map(func(i: int) -> String: return lab.panel.tabs.get_tab_title(i))
+	var tab_was: int = lab.panel.tabs.current_tab
+	lab.panel.tabs.current_tab = titles.find("Testing")
+	lab.set_value("Debug", "show_shots", true)
+	var in_fight: int = run.get_instance_id()
+	var reset_there: bool = lab.panel.shown_entries().has("Lab") and lab.panel.shown_entries().has("Debug")
+	(lab.panel.get_node("%ResetTab") as Button).pressed.emit()
+	lab.reset_section("Lab")   # (the console's: reset lab)
+	lab.panel.tabs.current_tab = tab_was
+	lab.close()
+	await _frames(12)
+	var stayed: bool = _flow().mode == 12 and lab.effective_play_mode() == 12 and is_instance_id_valid(in_fight)
+	_check("lab: Reset tab on the Testing tab, in a fight: its settings are back, you're still in the same fight", reset_there and not lab.is_changed("Debug", "show_shots") and stayed,
+		[reset_there, stayed, _flow().mode])
+	if not stayed:
+		lab.set_value("Lab", "play_mode", mode_was)
+		await _frames(20)
+		return
 	# The door route, for real: from VERTIGO through a door into the kit fight (no door
 	# in there), "leave" takes you back to VERTIGO.
 	await _switch_mode(7, 20)
