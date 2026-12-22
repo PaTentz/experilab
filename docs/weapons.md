@@ -96,7 +96,7 @@ animations, "Swung weapons" below). All extend `WeaponHandler` (scripts/weapons/
   reach (enemies see a swing coming from there).
 - the holder tells it: `putting_away(slot)` (a switch away started: stop a charge, a reload),
   `kept(slot)` (called off half-way), `hands_changed(old, now)` (your hands changed).
-- its own sounds: it connects its signals to `Sfx.play` itself (`_bind_sounds()`); Sfx names
+- its own sounds: it connects its signals to `Sfx.play` itself (the gun: GunSounds); Sfx names
   no weapon.
 - online: `net_event.emit(kind, args)` for what friends should see, `event_id` (stable, sent),
   `show_remote(kind, args, r, at)` to play it on a friend's copy. Net binds every one the same
