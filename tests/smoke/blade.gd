@@ -79,9 +79,11 @@ func _blade_checks(player) -> void:
 		_just_this(f, id)
 		await _frames(40)
 		var pressed := [false]
+		var seen := [0]   # (frames since the glint: the rush is met a moment after it; on its very first frame is a hair too soon, 0.2 s before the blow)
 		var lost := await _through(player, f, id, func(who) -> void:
 			_aim_at(player, who.global_position + Vector3.UP * 1.5)
-			if not pressed[0] and ((who._glinted and who.parry_now() > 0.0) or (ONLY_DODGE.has(id) and who.stage == 2)):
+			seen[0] += 1 if who._glinted else 0
+			if not pressed[0] and ((seen[0] > (5 if id == &"rush" else 0) and who.parry_now() > 0.0) or (ONLY_DODGE.has(id) and who.stage == 2)):
 				pressed[0] = true
 				player.melee.punch())
 		await _frames(3)
@@ -97,7 +99,7 @@ func _blade_checks(player) -> void:
 	_check("the blade: your parry stops every swing that can be parried and opens it for 1.4 seconds; the others go through it",
 		CAN_PARRY.all(func(id) -> bool: return parried[id]["pressed"] and parried[id]["down"] and parried[id]["lost"] == 0.0 and parried[id]["for"] > 1.2 and parried[id]["for"] < 1.5 and parried[id]["counted"])
 		and ONLY_DODGE.all(func(id) -> bool: return parried[id]["pressed"] and not parried[id]["down"] and parried[id]["lost"] >= 50.0), parried)
-	_check("the blade: a rip into that opening goes as deep as a cut (9), it lives", parried[&"side"]["rip"] == 9.0 and parried[&"side"]["lives"], parried[&"side"])
+	_check("the blade: a rip into that opening takes what a rip takes of it (Rip Most, 3), it lives", parried[&"side"]["rip"] == 3.0 and parried[&"side"]["lives"], parried[&"side"])
 
 	# What it learns: you always parry, so the ones you can't come more. Dodging never buys you easier ones.
 	var f = await _beast_at(player, BLADE_BOSS, at, 3.5)
@@ -569,8 +571,8 @@ func _answered(player, at: Vector3, how: String, then: String) -> Dictionary:
 	return {"lost": lost, "started": snappedf(started, 0.01), "did": did, "acted": snappedf(acted, 0.01), "blow": snappedf(blow, 0.01), "landed": snappedf(landed, 0.01), "burned": snappedf(burned, 0.01)}
 
 
-## Only the right answer hurts it: cuts you didn't earn scratch; a parry opens it (a dodge never), and the next cut
-## goes deep. Keep cutting and it parries you; its answer can be parried.
+## Only the right answer hurts it: cuts you didn't earn scratch; a parry opens it (a dodge never), and while it's open
+## every cut does its normal damage, no more. Keep cutting and it parries you; its answer can be parried.
 func _earned_checks(player) -> void:
 	var inv: bool = player.invulnerable
 	var was_at: Vector3 = player.global_position
@@ -594,25 +596,37 @@ func _earned_checks(player) -> void:
 	_check("the blade: a cut you didn't earn scratches it and gives no health back", scratch > 0.05 and scratch < 0.6 and player.health < 50.5, [scratch, player.health])
 	await _crowd_free([f])
 
-	# A perfect guard opens it: nothing comes at you, and the next cut, standing still, goes deep.
+	# A perfect guard opens it: nothing comes at you, and every cut while it's open does its normal damage; then they scratch again.
 	f = await _beast_at(player, BLADE_BOSS, at, 3.2)
 	_just_this(f, &"side")
 	player.health = 50.0
 	player.healing.clear()
+	var given: float = sw.st.perfect_heal
+	sw.st.perfect_heal = 0.0
 	hp = f.health.health
 	var opened := await _guarded(player, f, &"side")
 	var for_s: float = f._flinch_left
 	await _hitstop_over()
 	var clean: bool = get_nodes_in_group("kit_shots").filter(func(s) -> bool: return s.shooter == f and not s.is_queued_for_deletion()).is_empty()
-	var before: float = player.health
-	await _cut(player, f)
-	var deep: float = hp - f.health.health
-	var healed: float = player.health - before
-	await _frames(25)
-	await _cut(player, f)
-	var second: float = hp - f.health.health - deep
-	_check("the blade: your perfect guard opens it for over a second, its cuts in the air are gone; your next cut takes 9 standing still and gives 25 health; the one after scratches",
-		opened and for_s > 1.0 and clean and deep >= 9.0 and healed >= 24.0 and second < 1.5, [opened, for_s, clean, deep, healed, second])
+	f._flinch_left = 2.2   # (the check waits half a second before each cut, to forget your speed)
+	var cuts := []   # ([still open as it's cut, what it took, what it should: speed, move and riposte, health back])
+	for k in 3:
+		player.healing.clear()
+		player.health = 50.0
+		if k == 1:   # (you were hit just before: what a normal cut wins back, no more)
+			player.healing.rally_amount = 40.0
+			player.healing._rally_peak = 40.0
+		if k == 2:
+			await _until(func() -> bool: return not f.is_down(), 120)
+		hp = f.health.health
+		var was_open: bool = f.is_down()
+		await _cut(player, f)
+		cuts.append([was_open, hp - f.health.health, sw.cut_damage(sw.swing_power(), sw.move_bonus(sw.move, sw.is_finisher()), sw._riposte_this), player.health - 50.0])
+	sw.st.perfect_heal = given
+	_check("the blade: your perfect guard opens it for over a second, its cuts in the air are gone; every cut while it's open does its normal damage (speed, move, riposte), no more, and only wins back what you lost",
+		opened and for_s > 1.0 and clean and cuts[0][0] and cuts[1][0] and absf(cuts[0][1] - cuts[0][2]) < 0.02 and absf(cuts[1][1] - cuts[1][2]) < 0.02 and cuts[0][1] < 5.0 \
+		and cuts[0][3] < 0.1 and cuts[1][3] > 1.0 and cuts[1][3] < 40.0, [opened, for_s, clean, cuts])
+	_check("...and once it's up again they scratch, and give nothing back", not cuts[2][0] and absf(cuts[2][1] - cuts[2][2] * f.def.unearned_damage) < 0.02 and cuts[2][3] < 0.1, cuts[2])
 	await _crowd_free([f])
 
 	# Every swing you can parry opens it. A dodge never does, not a red one at the last moment either.
@@ -1037,7 +1051,7 @@ func _hook_parry_checks(player) -> void:
 		await _crowd_free([f])
 	_check("the blade: it parries your hook whatever it's doing (waits, winds up, swings, guards): it holds on to nothing, doesn't pull you at all, and you can throw it again within half a second",
 		["waits", "winds up", "swings", "guards"].all(func(h: String) -> bool: return got[h]["threw"] and got[h]["parried"] == 1 and not got[h]["caught"] and got[h]["pulled"] < 0.1 and got[h]["nearer by"] < 0.2 and got[h]["again after"] >= 0.0 and got[h]["again after"] <= 0.5), got)
-	_check("the blade: open, the hook catches and pulls you in from 15 m in time for the deep cut", got["open"]["parried"] == 0 and got["open"]["caught"] and got["open"]["still open"] and got["open"]["deep"] >= 9.0, got["open"])
+	_check("the blade: open, the hook catches and pulls you in from 15 m in time for a cut that does its full damage", got["open"]["parried"] == 0 and got["open"]["caught"] and got["open"]["still open"] and got["open"]["deep"] >= 0.9, got["open"])
 
 	# Your speed stays yours, and the wall beside it is still yours to hook.
 	var f = await _beast_at(player, BLADE_BOSS, at, 10.0, {"answer_chance": 0.0})
@@ -1049,10 +1063,20 @@ func _hook_parry_checks(player) -> void:
 	g._cd = 0.0
 	await _frames(2)
 	g.fire()
-	await _until(func() -> bool: return g.state == 3 or g.state == 2, 30)
+	var took := 0   # (frames till it's knocked away)
+	while took < 30 and g.state != 3 and g.state != 2:
+		await physics_frame
+		took += 1
 	var speed: float = Vector2(player.velocity.x, player.velocity.z).length()
 	var knocked: bool = g.state == 3 and g.last_catch == "parried"
 	await _frames(40)
+	# (the same flight with no hook thrown: what the air alone leaves you, no key held)
+	_put(player, at + Vector3(0, 6.0, 10))
+	player.velocity = Vector3(14, 0, -4)
+	await _frames(2)
+	for i in took:
+		await physics_frame
+	var without: float = Vector2(player.velocity.x, player.velocity.z).length()
 	player.velocity = Vector3.ZERO
 	_put(player, at + Vector3(0, 0.1, 10))
 	var mid: Vector3 = _combat().center(f)
@@ -1067,7 +1091,7 @@ func _hook_parry_checks(player) -> void:
 	await _frames(3)
 	var beside_open: Dictionary = g._find_target()
 	_check("the blade: a parried hook costs you no speed; aiming beside it hooks the wall, not it, till it's open; no catch is shown on it",
-		knocked and speed > 12.0 and beside.get("collider") == boxes[1] and not cue and beside_open.get("collider") == f, [knocked, speed, beside.get("collider"), cue, beside_open.get("collider")])
+		knocked and speed > 1.0 and speed > without - 0.5 and beside.get("collider") == boxes[1] and not cue and beside_open.get("collider") == f, [knocked, speed, without, took, beside.get("collider"), cue, beside_open.get("collider")])
 	await _crowd_free([f])
 	for b in boxes:
 		b.queue_free()
@@ -2275,9 +2299,11 @@ func _open_light_checks(player) -> void:
 	player.invulnerable = true
 	look.open_light = true
 	var got := {}
-	for how: String in ["open", "deep cut", "killed", "switched off", "a normal one", "behind you"]:
+	for how: String in ["open", "cut", "deep cut", "killed", "switched off", "a normal one", "behind you"]:
 		var f = await _beast_at(player, BLADE_BOSS, at, 6.0)
 		var tier: int = f.def.tier
+		var deep: float = f.def.deep_cut
+		f.def.deep_cut = 9.0 if how == "deep cut" else 0.0   # (some have one: the Bride and the Groom)
 		f.brain_on = false
 		f.break_off()
 		f.situation = &"idle"
@@ -2298,7 +2324,7 @@ func _open_light_checks(player) -> void:
 		for i in 100:
 			await physics_frame
 			await process_frame
-			if i == 12 and how == "deep cut":
+			if i == 12 and how in ["cut", "deep cut"]:
 				f.receive_hit(load("res://scripts/kit/hit_info.gd").make(20.0, Vector3.FORWARD, "test", 0, PackedStringArray(["melee"])))
 			if i == 12 and how == "killed":
 				f.health.health = 0.5
@@ -2319,6 +2345,7 @@ func _open_light_checks(player) -> void:
 			await _frames(12)
 			row["mark after"] = ring.marks.get("boss", {}).get("col")
 			f.def.tier = tier
+			f.def.deep_cut = deep
 		got[how] = row
 		await _hitstop_over()
 		await _crowd_free([f])
@@ -2327,7 +2354,8 @@ func _open_light_checks(player) -> void:
 	_check("the open light: a boss that falls open is lit light blue all over at once, fainter as its time runs out, gone as it gets up",
 		o["before"] == 0.0 and is_equal_approx(o["at once"], look.open_strength) and o["color"].b > o["color"].r + 0.4 and not _reads_red(o["color"]) and o["alpha"][0] > o["alpha"][2] and o["alpha"][2] > o["alpha"][4] and o["alpha"][4] > 0.0
 		and o["wrong"] <= 1 and o["after"] == 0.0 and o["down for"] > 50, o)
-	_check("the open light: your deep cut ends it, as it ends the opening", got["deep cut"]["down for"] < 45 and got["deep cut"]["wrong"] <= 1 and got["deep cut"]["after"] == 0.0 and got["deep cut"]["alpha"][0] > 0.0, got["deep cut"])
+	_check("the open light: a cut that isn't a deep one leaves it open and lit", got["cut"]["down for"] > 50 and got["cut"]["wrong"] <= 1, got["cut"])
+	_check("the open light: a deep cut ends it (whoever has one), as it ends the opening", got["deep cut"]["down for"] < 45 and got["deep cut"]["wrong"] <= 1 and got["deep cut"]["after"] == 0.0 and got["deep cut"]["alpha"][0] > 0.0, got["deep cut"])
 	_check("the open light: killed while it's open, the body it leaves isn't lit", got["killed"].has("left on the body") and not got["killed"]["left on the body"], got["killed"])
 	_check("the open light: not with the switch off, not on a normal enemy", ["switched off", "a normal one"].all(func(h: String) -> bool: return got[h]["at once"] == 0.0 and got[h]["down for"] > 50 and got[h]["alpha"].max() == 0.0), [got["switched off"], got["a normal one"]])
 	_check("the open light: behind you, its mark on the ring turns light blue while it's open, then purple again", got["behind you"]["mark before"] == look.boss and got["behind you"]["mark"] == look.open and got["behind you"]["mark after"] == look.boss, got["behind you"])

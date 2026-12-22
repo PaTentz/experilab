@@ -32,9 +32,10 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## The right answer opens it for this many seconds: it stops, its own cuts in the air are gone, nothing comes at you. A dodge never opens it.
 ## 0 = as its moves say (MoveDef.parry_down).
 @export_range(0.0, 5.0, 0.05) var opens_for := 0.0
-## Your first cut (or rip) into that opening takes at least this much, however slow you are. Then it's on its feet again. 0 = a hit like any other.
+## Your first cut (or rip) into that opening takes at least this much, however slow you are. Then it's on its feet again. 0 = none of
+## that: every hit of yours does its normal damage for as long as it's open.
 @export_range(0.0, 500.0, 0.5, "or_greater") var deep_cut := 0.0
-## That cut gives you this much health back, on top of what you can win back with the rally.
+## That cut gives you at least this much health back (with Deep Cut above 0): this, or all you can still win back with the rally if that's more.
 @export_range(0.0, 200.0, 1.0) var deep_cut_heals := 0.0
 ## IT PARRIES YOU. After this many hits you didn't earn it puts its guard up, as soon as its blade is free. 0 = never.
 @export_range(0, 20) var guards_after := 0

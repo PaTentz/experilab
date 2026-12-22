@@ -467,7 +467,7 @@ Nobody picks these colours by hand: the flags of the hit decide (UNBLOCKABLE or 
 - **Shots:** one you can't send back is always red, whatever its file says (KitShot.shown_color).
 - **The ring** (5i), for attackers, the boss and shots: white or red.
 - **Light blue = a boss lies open, hit it now** (2026-12-20, the user: "i want a more general indicator for when a boss is open"): its whole body is lit for exactly as long as it's
-  knocked down, fainter as that runs out; your deep cut ends it. Every boss and mini-boss gets it by itself (`Fighter.shows_open`, `FighterFeel.lies_open`), no normal enemy, and not the pause
+  knocked down, fainter as that runs out; a deep cut ends it, for those who have one (5k). Every boss and mini-boss gets it by itself (`Fighter.shows_open`, `FighterFeel.lies_open`), no normal enemy, and not the pause
   after its own attacks. A parry the rally answers (5r) doesn't light it. Settings: `open_light` (switch), `open`, `open_strength`. Test `openlight`.
 - **The edge fills with light before a white one** (2026-12-20, the user: "what could we do to improve the "telegraph" visual of the "white" attacks?", "Build it"):
   from the start of the wind-up of a blow you can parry, aimed at you, a soft line of light creeps along the edge of what will hit you, from its root
@@ -513,7 +513,10 @@ All of it is on FighterDef, off for everybody unless set (the first boss has it)
 - **`opens_for`** (1.4 s): your parry opens it, a shot of its own sent back on time too; a dodge never does (user, 2026-12-19: "no the dodges should NOT open it"): it stops, its cuts in the air and floor stabs are gone.
 - A shot of its own sent back on time opens it too when it hits (Projectile.sent_well: a perfect guard or a punch parry; a guard that was just up, or a slash,
   sends it back but doesn't open it).
-- **`deep_cut`** (9), **`deep_cut_heals`** (25): your first cut or rip into that opening, however slow you are. Then it's up again, each time with another move.
+- Open = your hits do their normal damage, all of them, for as long as it's open, and win back what a hit normally does (user, 2026-12-22: "when he is open it means he eats normal damage. not EXTRA
+  DAMAGE"). The first boss is this. It gets up each time with another move.
+- **`deep_cut`**, **`deep_cut_heals`** (0 = off, the first boss; the Bride and the Groom still have 9 and 25): the first cut or rip into the opening takes at least that much and gives at least that much
+  health back, and ends the opening.
 - **`guards_after`** (2 unearned hits within `guards_within`): its guard comes up as soon as its blade is free: `guard_move`, whose animation calls guard_up() and
   guard_down(). It catches blades, fists and shots from in front (HitResult.warded; the sword stops dead: Sword._caught). `guard_answer` = the swing back, always one
   you can parry. `guard_sends` = what shots come back as. Not caught: blasts, slams, what you send back, anything from behind.
