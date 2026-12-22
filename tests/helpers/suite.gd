@@ -1,77 +1,145 @@
-extends SceneTree
-## Smoke test, part: Shared helpers and the run's bookkeeping (_check, _frames, _put, ...).
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+extends RefCounted
+## What every test file in tests/smoke/ is: a suite. It lists its own sections (sections()) and has what checks are written
+## with: _check, _frames, _until, _put, _test_box, _spawn_fighter, _switch_mode... How to add one: tests/README.md.
+##
+## Suites about fighting extend FightSuite (fight_suite.gd), suites about moving extend MoveSuite (move_suite.gd): the same,
+## with more helpers. The runner (tests/smoke_test.gd) makes one of each suite and runs the sections asked for.
+## Private names of the game are read here on purpose: rename one, and look for it in tests/ too.
 
+const Section := preload("res://tests/helpers/section.gd")
+
+# Files more than one suite loads.
+const BOOK := "res://resources/conditions/book.tres"
+const PSTATE := "res://scripts/player/player_state.gd"
+const SCHECK := "res://scripts/player/state_check.gd"
+const STYLE_HIT := "res://scripts/combat/hit_info.gd"
+const STYLE_FOUND := "res://scripts/style/style_found.gd"
+const STYLE_FOUND_TMP := "user://_test_style_book.json"
 
 var BARREL = load("res://resources/fx/explosions/barrel_explosion.tres")   ## how a barrel explodes (the tests' explosion)
-var _fails := 0
-## Pass `-- --only=argosy,shrike` to run just those sections (the setup checks always run), and
-## `-- --times` to print how long each section took (wall clock), slowest first, at the end.
-## `-- --skip=park,vertigo` runs every section but those, and `-- --quiet-setup` leaves out the
-## setup checks' PASS lines (a FAIL still shows): run_smoke.sh uses both to run the sections
-## in a few processes at once, each doing the setup, only one printing it.
-var _only: PackedStringArray = []
-var _skip: PackedStringArray = []
-var _times := {}
-var _lap_ms := Time.get_ticks_msec()
-var _print_times := false
-var _quiet := false
-var _record_traces := false   ## --record-traces: the move traces are saved anew (after a deliberate change to a move)
-var _args_read := false
+
+var _runner   ## tests/smoke_test.gd: it is the game's SceneTree, and it keeps the score
 
 
-func _read_args() -> void:
-	if _args_read:
-		return
-	_args_read = true
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--only="):
-			_only.append_array(a.trim_prefix("--only=").split(","))
-		elif a.begins_with("--skip="):
-			_skip.append_array(a.trim_prefix("--skip=").split(","))
-		_print_times = _print_times or a == "--times"
-		_quiet = _quiet or a == "--quiet-setup"
-		_record_traces = _record_traces or a == "--record-traces"
+func _init(runner) -> void:
+	_runner = runner
 
 
-## Every name given to --only and --skip (and the runner's own lists) must be a section: a typo would test nothing and
-## still say PASS. Returns the ones that aren't.
-func _unknown_names(sections: PackedStringArray, more: Array) -> PackedStringArray:
-	_read_args()
+## This file's sections, one row each: section("name", "what it checks", func() -> void: ...). They get the player and the
+## scene there are as they start, put back by tests/helpers/between_sections.gd. Every suite has its own.
+func sections() -> Array:
+	return []
+
+
+func section(name: String, about: String, checks: Callable) -> Section:
+	return Section.new(name, about, checks)
+
+
+# ---------------------------------------------------------------- the game, by the names a SceneTree script has for it
+
+var tree: SceneTree:
+	get: return _runner
+var root: Window:
+	get: return _runner.root
+var current_scene: Node:
+	get: return _runner.current_scene
+	set(scene): _runner.current_scene = scene
+var paused: bool:
+	get: return _runner.paused
+	set(on): _runner.paused = on
+var physics_frame: Signal:
+	get: return _runner.physics_frame
+var process_frame: Signal:
+	get: return _runner.process_frame
+
+
+func get_nodes_in_group(group: StringName) -> Array[Node]:
+	return _runner.get_nodes_in_group(group)
+
+
+func get_first_node_in_group(group: StringName) -> Node:
+	return _runner.get_first_node_in_group(group)
+
+
+func create_timer(seconds: float, process_always := true, in_physics := false, ignore_time_scale := false) -> SceneTreeTimer:
+	return _runner.create_timer(seconds, process_always, in_physics, ignore_time_scale)
+
+
+## The player and the HUD there are now (a new mode makes new ones).
+func _p():
+	return get_first_node_in_group("player")
+
+
+func _hud():
+	return get_first_node_in_group("hud")
+
+
+# ---------------------------------------------------------------- checks
+
+## One check: PASS or FAIL, what must be true, and the numbers behind it.
+func _check(label: String, ok: bool, detail: Variant = "") -> void:
+	_runner.check(label, ok, detail)
+
+
+## The same for a check of many parts: `parts` says each by name ({"all five are listed": listed == 5, ...}), and a FAIL
+## names the ones that aren't so. `values`: the numbers behind them, by name too.
+func _check_all(label: String, parts: Dictionary, values := {}) -> void:
+	var wrong := parts.keys().filter(func(part: String) -> bool: return not parts[part])
+	_check(label, wrong.is_empty(), values if wrong.is_empty() else "not so: %s   %s" % [", ".join(wrong), values])
+
+
+## Every file under `dir` whose name ends in `ending`. Fewer than `at_least` fails: a folder that moved away has nothing wrong in it.
+func _files_in(dir: String, ending: String, at_least: int) -> PackedStringArray:
 	var out := PackedStringArray()
-	for s: String in Array(_only) + Array(_skip) + more:
-		if not sections.has(s) and not out.has(s):
-			out.append(s)
+	var todo := [dir]
+	while not todo.is_empty():
+		var here: String = todo.pop_back()
+		for sub in DirAccess.get_directories_at(here):
+			todo.append(here.path_join(sub))
+		for file in DirAccess.get_files_at(here):
+			if file.ends_with(ending):
+				out.append(here.path_join(file))
+	if out.size() < at_least:
+		_check("the tests find the files they go through: %s in %s" % [ending, dir], false, "%d, and there should be %d or more" % [out.size(), at_least])
 	return out
 
 
-func _want(section: String) -> bool:
-	_read_args()
-	if _times.is_empty():
-		_lap("setup")
-	return (_only.is_empty() or section in _only) and not section in _skip
+## A check that makes the game say an error on purpose names it first: `parts` are pieces of the errors' lines, as a FAIL
+## shows them. Any other error still fails the section. So does a part that no error had, and forgetting _expect_no_errors().
+func _expect_errors(parts: PackedStringArray) -> void:
+	_runner.errors.expect(parts)
 
 
-func _lap(section: String) -> void:
-	var now := Time.get_ticks_msec()
-	_times[section] = now - _lap_ms
-	_lap_ms = now
+func _expect_no_errors() -> void:
+	var never: PackedStringArray = _runner.errors.expect([])
+	if not never.is_empty():
+		_check("the errors this makes on purpose really came", false, never)
 
 
-func _check(label: String, ok: bool, detail: Variant = "") -> void:
-	_read_args()
-	if ok and _quiet and _times.is_empty():   # a setup check, and another process prints those
-		return
-	print("%s  %s  %s" % ["PASS" if ok else "FAIL", label, str(detail)])
-	if not ok:
-		_fails += 1
+## Counts the errors and warnings while it's added (OS.add_logger). (The errors still fail the section, unless it expects them.)
+class _ErrorCount extends Logger:
+	var n := 0
+	func _log_error(_f: String, _file: String, _line: int, _code: String, _why: String, _notify: bool, _type: int, _bt: Array) -> void:
+		n += 1
 
+
+## Did this section run in this process already?
+func _has_run(section_name: String) -> bool:
+	return _runner.times.has(section_name)
+
+
+## Asked with --record-traces: recordings are saved anew instead of compared.
+func _records_anew() -> bool:
+	return _runner.options.record_traces
+
+
+# ---------------------------------------------------------------- helpers
 
 ## For pictures: the user's own tuning (lab/active.json, or a preset's path), loaded the way the
 ## Lab loads it (moved values carried). Read only: a --lab-defaults run never writes it back.
 ## Returns how many values it holds. Call it first: it replaces every Lab value, so a picture's own
-## extras (ring always on...) go after it. Tests themselves stay at the defaults.
+## extras (ring always on...) go after it. Tests themselves stay at the defaults. No suite uses it: a picture script
+## (extends SceneTree) does, with load("res://tests/helpers/suite.gd").new(self)._their_values().
 func _their_values(path := "") -> int:
 	var lab = root.get_node("Lab")
 	assert(not lab._use_files, "pictures run with --lab-defaults, so nothing is saved over")
@@ -170,15 +238,6 @@ func _test_box(pos: Vector3, size: Vector3) -> StaticBody3D:
 func _hitstop_over() -> void:
 	while Engine.time_scale < 1.0:
 		await process_frame
-
-
-func _gd_files(dir: String, out: Array) -> void:
-	for f in DirAccess.get_files_at(dir):
-		if f.ends_with(".gd"):
-			out.append(dir.path_join(f))
-	for d in DirAccess.get_directories_at(dir):
-		if not d.begins_with(".") and d != "addons":
-			_gd_files(dir.path_join(d), out)
 
 
 func _script_members(path: String) -> Dictionary:
@@ -317,13 +376,12 @@ func _hold_weapon(player, w: int, pin: Node3D = null) -> void:
 		pin.velocity = Vector3.ZERO
 
 
-## The Combat helpers, loaded by path: combat.gd reads the Run, which uses autoloads, so
-## naming Combat here would break this script's compile (it compiles before the autoloads).
+## Combat, by a short name many checks use.
 func _combat():
 	return load("res://scripts/combat/combat.gd")
 
 
-## What a gun's bullets do, loaded by path for the same reason.
+## What a gun's bullets do.
 func _gun_bullets():
 	return load("res://scripts/weapons/gun/gun_bullets.gd")
 
@@ -335,12 +393,12 @@ func _fire_bullet(player, from: Vector3, dir: Vector3, damage: float) -> void:
 	_gun_bullets().fire(player.gun, from, dir, s)
 
 
-## What starts and changes the game (its "mode": the one being played), loaded by path for the same reason.
+## What starts and changes the game (its "mode": the one being played).
 func _flow():
 	return load("res://scripts/game/game_flow.gd")
 
 
-## A player as it goes over the wire (online), loaded by path for the same reason.
+## A player as it goes over the wire (online).
 func _frame():
 	return load("res://scripts/net/net_frame.gd")
 
@@ -351,6 +409,27 @@ func _tel():
 	var tel = root.get_node("Telemetry")
 	tel._bind()
 	return tel
+
+
+## Telemetry recording, as for a real player, into a folder of this process alone (others may be recording too).
+func _telemetry_on():
+	var tel = root.get_node("Telemetry")
+	tel.dir = "user://test_runs/%d" % OS.get_process_id()
+	tel.enabled = true
+	return tel
+
+
+## Recording off again, and what this process recorded deleted.
+func _drop_recordings() -> void:
+	var tel = root.get_node("Telemetry")
+	tel._close()
+	tel.enabled = false
+	var folder := "user://test_runs/%d" % OS.get_process_id()
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)
 
 
 ## One of this run's telemetry numbers (0 if never counted).
@@ -380,11 +459,11 @@ func _magazines() -> void:
 
 ## The Lab's tabs that show these sections, built as opening each one would. (Every tab at once, lab.panel.make_tabs(true),
 ## takes about 5 s: only for a check that reads them all. What is in the Lab at all is in lab.section_titles(), no tab needed.)
-func _lab_tabs_of(lab: Node, sections: Array) -> void:
+func _lab_tabs_of(lab: Node, titles: Array) -> void:
 	if lab.panel.out_of_date:
 		lab.panel._make_empty_tabs()
 	for i: int in lab.panel.tabs.get_tab_count():
-		if (lab.panel.tab_entries[lab.panel.tabs.get_tab_title(i)] as Array).any(func(e: String) -> bool: return sections.has(LabLayout.section_of(e))):
+		if (lab.panel.tab_entries[lab.panel.tabs.get_tab_title(i)] as Array).any(func(e: String) -> bool: return titles.has(LabLayout.section_of(e))):
 			lab.panel._fill_tab(i)
 
 
@@ -392,3 +471,102 @@ func _lab_tabs_of(lab: Node, sections: Array) -> void:
 func _lab_reset() -> void:
 	root.get_node("Lab").reset_all()
 	_magazines()
+
+
+func _rip_world() -> Node:
+	return current_scene if current_scene != null else root
+
+
+func _rip_list() -> Array:
+	var out: Array = []
+	for c in _rip_world().get_children():
+		if c.get_script() == load("res://scripts/rip/rip_shard.gd") and not c.is_queued_for_deletion():
+			out.append(c)
+	return out
+
+
+## No shards around (other sections kill enemies: they spill what they held).
+func _rip_clear() -> void:
+	for s in _rip_list():
+		s.free()
+
+
+## Guns the way they were before the redesign: they spread on the move, every one aims, the
+## shotgun pushes by itself. (lab.reset_all puts them back: call it again after one.)
+func _old_guns() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Loadout", "steady_on_the_move", false)
+	lab.set_value("Loadout", "aim_needs_scope", false)
+	lab.set_value("Loadout", "shots_push_you", true)
+
+
+## A throwaway style book with every move found except `but`.
+func _style_found_all(m, but := "") -> void:
+	var d := {}
+	for mv in m.book.moves:
+		if String(mv.id) != but:
+			d[String(mv.id)] = true
+	var f := FileAccess.open(STYLE_FOUND_TMP, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	load(STYLE_FOUND).use_file(STYLE_FOUND_TMP)
+
+
+## A level's lava field (a Liquid of the lava kind): standing in it burns you and bounces you up, and the HUD
+## says LAVA! meanwhile; on an island inside it (`safe`) nothing burns and the HUD is quiet;
+## it's drawn with the shared lava shader (Lab > Look > lava_shader off: the old flat
+## orange; embers switch off too); the navmesh has no floor over it (walkers go round).
+func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
+	var player = get_first_node_in_group("player")
+	var lab = root.get_node("Lab")
+	var look = root.get_node("Look")
+	var pool = null
+	for l in lvl.liquids:
+		if l.contains(hot):
+			pool = l
+	if pool == null:
+		_check(tag + ": a lava field at %s" % hot, false)
+		return
+	var inv: bool = player.invulnerable
+	player.invulnerable = false
+	var hp0: float = player.max_health
+	player.health = hp0
+	_put(player, hot)
+	var bounced := false
+	var warned := false
+	for i in 20:
+		await physics_frame
+		bounced = bounced or player.velocity.y > 3.0
+		warned = warned or pool.danger_under_player() == 2
+	var burned: bool = player.health < hp0 and player.last_hurt_source == "lava"
+	player.health = hp0
+	_put(player, safe)
+	var quiet := true
+	var landed := false
+	for i in 60:   # at least 20 frames on the island; up to 60 to settle (an earlier hit-pause can still slow time)
+		await physics_frame
+		quiet = quiet and pool.danger_under_player() == 0
+		landed = landed or player.is_on_floor()
+		if landed and i >= 20:
+			break
+	var safe_ok: bool = quiet and player.health == hp0 and landed
+	_check(tag + ": lava burns and bounces, HUD warns; an island in it is safe", burned and bounced and warned and safe_ok,
+		[burned, bounced, warned, quiet, landed, player.health, player.global_position])
+	var shader: bool = pool.surfaces.all(func(s): return s.material_override == look.lava_material()) and look.lava_material() is ShaderMaterial
+	lab.set_value("Look", "lava_shader", false)
+	lab.set_value("Look", "lava_embers", false)
+	var flat: bool = pool.surfaces.all(func(s): return s.material_override is StandardMaterial3D) and pool.embers.all(func(e): return not e.emitting)
+	lab.set_value("Look", "lava_shader", null)
+	lab.set_value("Look", "lava_embers", null)
+	var back: bool = pool.surfaces.all(func(s): return s.material_override is ShaderMaterial) and pool.embers.all(func(e): return e.emitting) \
+		and lab.knob_doc("Look", "lava_shader") != ""
+	for i in 900:
+		if lvl.nav_ready:
+			break
+		await physics_frame
+	var near: Vector3 = NavigationServer3D.map_get_closest_point(lvl.nav.get_navigation_map(), hot)
+	var off_nav: float = Vector2(near.x - hot.x, near.z - hot.z).length()
+	_check(tag + ": lava drawn with the shared shader (Lab switch: old look, embers off); no navmesh on it", shader and flat and back \
+		and lvl.nav_ready and (off_nav > 1.5 or near.y > hot.y + 0.8), [shader, flat, back, lvl.nav_ready, near])
+	player.invulnerable = inv
+	player.health = player.max_health

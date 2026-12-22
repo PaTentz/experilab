@@ -136,10 +136,10 @@ func _show_boss() -> void:
 
 ## `nth` of `of` bars, one above the other, the first on top.
 func _fill(b: BossBar, f: Fighter, nth: int, of: int) -> void:
-	var mini := f.def.tier == FighterDef.Tier.MINI_BOSS
-	var w := minf(bar_width * (0.6 if mini else 1.0), minf(size.x * 0.7, size.x - 2.0 * (HudPanel.RIGHT + 16.0)))   # (clear of the HUD panel and its weapon list)
+	var small := f.def.tier == FighterDef.Tier.MINI_BOSS
+	var w := minf(bar_width * (0.6 if small else 1.0), minf(size.x * 0.7, size.x - 2.0 * (HudPanel.RIGHT + 16.0)))   # (clear of the HUD panel and its weapon list)
 	b.position = Vector2((size.x - w) * 0.5, bar_top + BAR_STEP * nth if bar_at_top else size.y - bar_bottom - BAR_STEP * (of - 1 - nth))
-	b.size = Vector2(w, 7.0 if mini else 9.0)
+	b.size = Vector2(w, 7.0 if small else 9.0)
 	var state := bar_of(f)
 	b.modulate.a = bar_opacity * (clampf((Fx.now() - state.since) / maxf(bar_fade_in, 0.001), 0.0, 1.0) if state.since >= 0.0 else 1.0)
 	b.fill(f, state, arena.starts_at() if arena != null else 1, posture_bar)

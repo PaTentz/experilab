@@ -1,11 +1,13 @@
-extends "res://tests/smoke/conditions.gd"
-## Smoke test, part: your state (docs/your_state.md): the flags follow your body, their edges and
+extends "res://tests/helpers/suite.gd"
+## Your state (docs/your_state.md): the flags follow your body, their edges and
 ## the moments are timed, a respawn forgets them, a StateCheck file answers and says itself in
 ## plain words, your hits carry what you were doing, the guns read it, the Lab shows it.
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
 
-const PSTATE := "res://scripts/player/player_state.gd"
-const SCHECK := "res://scripts/player/state_check.gd"
+
+func sections() -> Array:
+	return [
+		section("state", "What you are doing right now (your state), and what reads it", func() -> void: await _state_checks(_p())),
+	]
 
 
 func _state_checks(player) -> void:

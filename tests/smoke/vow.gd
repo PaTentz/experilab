@@ -1,10 +1,18 @@
-extends "res://tests/smoke/blade.gd"
+extends "res://tests/helpers/fight_suite.gd"
 ## THE VOW, phase 1 (docs/design/enemies_and_bosses_talk.md, docs/bosses.md, "Two that are one boss"): the bride and the groom are one boss. They keep you between them,
 ## your parry goes through them both when they stand in line, and the phase ends after 600 damage to the two together.
 
 const VOW := 32
 const HIS := {&"swing": 28.0, &"tall": 28.0, &"round": 50.0, &"throw": 28.0}
 const HERS := {&"stab": 25.0, &"leap": 25.0, &"cut": 22.0, &"stab_big": 50.0}
+
+
+func sections() -> Array:
+	return [
+		section("vow", "The Vow: two of them, one boss; how it begins, standing in line, one health", func() -> void: await _vow_checks()).on_main(),
+		section("vowline", "The Vow's blows: what each costs you, and what gets you out of it", func() -> void: await _vow_line_checks()).on_main(),
+		section("vowend", "The Vow: phase 1 ends after what the two took together", func() -> void: await _vow_end_checks()).on_main(),
+	]
 
 
 # Into the chapel, up the aisle, and they've turned round. Quiet: they stand where they stand, and only do what a test tells them to.

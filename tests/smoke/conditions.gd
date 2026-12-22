@@ -1,12 +1,15 @@
-extends "res://tests/smoke/net.gd"
-## Smoke test, part: conditions and reactions (docs/conditions.md): meters, tiers, what each
+extends "res://tests/helpers/suite.gd"
+## Conditions and reactions (docs/conditions.md): meters, tiers, what each
 ## condition does to a kit enemy and to you, reactions between them, clouds, the rules that keep
 ## them in check, the data, the Lab, the codex and the online look.
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
 
 const COND := "res://scripts/conditions/conditions.gd"
-const BOOK := "res://resources/conditions/book.tres"
+
+
+func sections() -> Array:
+	return [
+		section("conditions", "Burning, frozen, wet and the others: filling up, what each does, what two do together", func() -> void: await _condition_checks(_p())),
+	]
 
 
 func _condition_checks(player) -> void:
@@ -136,7 +139,7 @@ func _condition_checks(player) -> void:
 		clouds[0].global_position = base + Vector3(20, 0, 6)
 	await _frames(2)
 	var blind: bool = not steam_d.sees(player)
-	load("res://scripts/projectiles/volley.gd").clear_all(self)
+	load("res://scripts/projectiles/volley.gd").clear_all(tree)
 	await _frames(2)
 	var sees_again: bool = steam_d.sees(player)
 	_check("reactions: wet on burning puts it out in steam; enemies can't see through the steam; the end of a fight clears it",
@@ -158,7 +161,7 @@ func _condition_checks(player) -> void:
 	await _frames(40)   # (the burning ground builds burning on it)
 	_check("reactions: a flare (fire on oil) hurts (45 of your health: 2.25 on an enemy), ends the oil, sets those close burning, and the burning ground it leaves keeps setting them alight",
 		flare_hurt >= 2.2 and not fl.conditions.has(oiled) and ground.size() == 1 and near_d.conditions.has(burning), [flare_hurt, fl.conditions.has(oiled), ground.size(), near_d.conditions.has(burning)])
-	load("res://scripts/projectiles/volley.gd").clear_all(self)
+	load("res://scripts/projectiles/volley.gd").clear_all(tree)
 
 	# 8. Flash freeze and thaw.
 	var ff = dummy.call(Vector3(-10, 0, 10), 0)
@@ -169,7 +172,7 @@ func _condition_checks(player) -> void:
 	ff.conditions.apply(burning)
 	var thaw: bool = not ff.conditions.has(frozen) and not ff.conditions.has(burning) and ff.conditions.has(wet)
 	_check("reactions: cold on wet freezes at once; fire on ice thaws it (wet, not burning)", flash and thaw, [flash, thaw])
-	load("res://scripts/projectiles/volley.gd").clear_all(self)
+	load("res://scripts/projectiles/volley.gd").clear_all(tree)
 
 	# 9. Control wears off: each freeze makes the next meter bigger; after 3 in a row, a rest.
 	var ctl = dummy.call(Vector3(-20, 0, 10), 0)
@@ -373,7 +376,7 @@ func _condition_checks(player) -> void:
 	_check("conditions: what drifts off a body is its drift scene (any scene, tinted, sized to the body); a cloud's look is its scene's Look child",
 		drift_ok and cloud_look, [drifted.name if drifted != null else null, drift_ok, cloud_look])
 	player.conditions.clear()
-	load("res://scripts/projectiles/volley.gd").clear_all(self)
+	load("res://scripts/projectiles/volley.gd").clear_all(tree)
 	_check("conditions: death clears them; the book's ids, slots, sounds and scenes hold together; codex page, Lab tabs and knobs; friends see yours online (bits -> the same look)",
 		dead_clear and data_ok and codex_ok and lab_ok and knob_ok and bits != 0 and look_ok, [dead_clear, bad, codex_ok, lab_ok, knob_ok, bits, look_ok])
 

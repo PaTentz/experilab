@@ -44,6 +44,8 @@ Most models in `assets/models/` are `.res` files made by a script here, not by h
 |---|---|
 | `new_enemy.sh` | Makes a new enemy that works, from the template: [docs/boss_kit.md](../docs/boss_kit.md#make-a-new-enemy) |
 | `check_docs.js` | Checks the guides (`docs/`, every README, `CLAUDE.md`) against the project: files, links, `Class.member`, Lab places, test sections, and the code comments that send you to a page. `node tools/check_docs.js`; run it after moving or renaming something |
+| `warnings.sh` | Lists what Godot's compiler warns about in our scripts. None is how it should be (the tests run it too) |
+| `export_game.sh` | Makes the game friends get, .exe and zip: `bash tools/export_game.sh <folder>`. With `--check`: only the pack, to look at what goes in |
 | `shot.gd` | Takes pictures of a level from the spots you name |
 | `quiet_run.ps1` | Runs Godot on a hidden desktop, so measuring speed doesn't disturb you |
 | `sync_three_lemons.sh` | Copies THREE LEMONS in again from its own project (see `prototypes/README.md`) |

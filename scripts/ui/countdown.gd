@@ -47,4 +47,5 @@ func _draw() -> void:
 func _say(at: Vector2, text: String, px: int, col: Color) -> void:
 	px = maxi(int(px * countdown_size), 4)
 	col.a *= countdown_opacity
+	@warning_ignore("integer_division")
 	UiStyle.centred_text(self, at, text, px, col, maxi(4, px / 5), Color(OUTLINE, OUTLINE.a * col.a))

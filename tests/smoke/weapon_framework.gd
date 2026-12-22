@@ -1,14 +1,38 @@
-extends "res://tests/smoke/your_state.gd"
-## Smoke test, part: the weapon framework (docs/weapons.md): who works each weapon (handlers),
+extends "res://tests/helpers/suite.gd"
+## Weapon framework (docs/weapons.md): who works each weapon (handlers),
 ## the questions every weapon answers, the buttons handed to what you hold, effect files on
 ## hits, your own projectiles (heads, your state when fired, walls, splits, what they leave,
 ## enemies seeing them coming, credit), the Lab's test launcher, and the signals recordings use.
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
 
 const WDEF := "res://scripts/weapons/weapon_def.gd"
 const WEFFECT := "res://scripts/weapons/weapon_effect.gd"
 const KSHOT := "res://scripts/projectiles/shot.gd"
 const TEST_DEF := "res://resources/weapons/test_launcher/test_launcher_weapon.tres"
+
+
+func sections() -> Array:
+	return [
+		section("framework", "What every weapon answers, the buttons it gets, your own projectiles", func() -> void: await _framework_checks(_p())),
+		section("jobs", "What each gun is for: Rattled and the others", func() -> void: await _jobs_checks(_p())),
+		section("carrying", "What you carry, switching, the weapon you had before", func() -> void: await _carrying_checks(_p())),
+		section("holder", "The hands: every weapon's own magazine, numbers, events and actions; the range; the bow, the bombs, the swung weapons", func() -> void:
+			var p = _p()
+			await _holder_checks(p)
+			await _own_numbers_checks(p)
+			await _weapon_event_checks(p)
+			await _aim_answer_checks(p)
+			await _action_checks(p)
+			await _range_checks(p)
+			await _launcher_checks(p)
+			await _swung_checks(p)
+			await _step8_checks(p)),
+		section("ammo", "Spare magazines, pickups, one pool for every gun", func() -> void: await _ammo_checks(_p())),
+		section("endless", "Endless Ammo: nothing runs out and nothing counts bullets", func() -> void: await _endless(_p(), _hud())),
+		section("riflelook", "The AR's moving parts and its heat", func() -> void: await _rifle_look(_p())),
+		section("heat", "The AR overheats at the 50th bullet, and Burn Out", func() -> void: await _heat_checks(_p())),
+		section("charged", "The hand cannon's charged beam", func() -> void: await _charged_checks(_p())),
+		section("pullback", "Run Pullback: how far running pulls the gun back", func() -> void: _pullback_checks()),
+	]
 
 
 ## Something that takes hits but isn't on the fight kit (a crate, an old target): what it got.
@@ -699,10 +723,6 @@ func _jobs_checks(player) -> void:
 			m.queue_free()
 	await _hold_weapon(player, rifle)
 	await _frames(3)
-
-
-func Combat_center(f) -> Vector3:
-	return _combat().center(f)
 
 
 func Conditions_show(on: bool) -> void:

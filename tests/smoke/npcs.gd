@@ -1,7 +1,13 @@
-extends "res://tests/smoke/places.gd"
-## Smoke test, part: People: the leprechaun park, the consultant, and both online.
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+extends "res://tests/helpers/suite.gd"
+## People: the leprechaun park, the consultant, and both online.
+
+
+func sections() -> Array:
+	return [
+		section("consultant", "The Real Estate Consultant: talking, moods, what he does when you hit him", func() -> void: await _consultant_checks()).on_main(),
+		section("park", "The leprechaun park: 18 of them, talking, grabbing, the catch", func() -> void: await _park_checks()).on_main(),
+		section("npcnet", "Online: the consultant and the park are the same for both", func() -> void: await _net_npc_checks()),
+	]
 
 
 # ---------------------------------------------------------------- the Real Estate Consultant (VERTIGO's NPC)

@@ -1,10 +1,15 @@
-extends "res://tests/smoke/level_kit.gd"
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+extends "res://tests/helpers/suite.gd"
 ## Liquids and swimming (docs/liquids.md), on their test level (tests/levels/liquid_test.tscn):
 ## a pool 2.8 m deep (surface 0.2 m under the deck), a strip of waist-high water to wade
 ## through, and a lava patch.
 
 const LQ_AT := Vector3(0, 900, 0)   # (out of the way of the scene's own level)
+
+
+func sections() -> Array:
+	return [
+		section("liquids", "Water to swim and wade in, and lava (tests/levels/liquid_test.tscn)", func() -> void: await _liquid_checks()),
+	]
 
 
 ## Keeps the last hit it was given.

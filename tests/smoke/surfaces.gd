@@ -1,11 +1,16 @@
-extends "res://tests/smoke/liquids.gd"
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+extends "res://tests/helpers/move_suite.gd"
 ## Surface rules (docs/level_pieces.md): a surface file can say the hook can't catch it or you
 ## can't wall-run on it; pieces made of it follow, merged into a level or not, with a mark
 ## over their look. Lab > Game > surface_rules off: everything allowed again.
 
 const SF_AT := Vector3(700, 0, 700)
 const SF_SCRIPT := "res://scripts/levels/pieces/surface.gd"
+
+
+func sections() -> Array:
+	return [
+		section("surfaces", "Surfaces the hook can't catch or you can't run along", func() -> void: await _surface_checks()),
+	]
 
 
 func _surface_checks() -> void:

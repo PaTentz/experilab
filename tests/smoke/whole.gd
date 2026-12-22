@@ -1,7 +1,13 @@
-extends "res://tests/smoke/speed.gd"
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+extends "res://tests/helpers/move_suite.gd"
 ## Pieces melted into one surface (scripts/levels/whole/, docs/level_pieces.md "Whole"): nothing is lost in the
 ## bake, and moving on it is the same as on the plain pieces.
+
+
+func sections() -> Array:
+	return [
+		section("whole", "Pieces melted into one surface: no holes, and moving on it is the same", func() -> void: await _whole_checks(_p())),
+		section("throat", "The Throat: it can be walked, climbed, hooked and run along", func() -> void: await _throat_checks()).on_main(),
+	]
 
 
 # The same little course, as plain pieces or melted into one: a floor, a long wall, a block to climb.
@@ -82,11 +88,11 @@ func _whole_checks(p) -> void:
 		}
 		for m: String in got[k]:
 			for r: Array in got[k][m]:
-				r[0] -= o.x
-				r[2] -= o.z
-	var speed := func(r: Array) -> float: return Vector2(r[3], r[5]).length()
+				r[Col.X] -= o.x
+				r[Col.Z] -= o.z
+	var speed := func(r: Array) -> float: return Vector2(r[Col.VX], r[Col.VZ]).length()
 	var most := func(rows: Array, v: Callable) -> float: return rows.map(v).max()
-	var on_wall := func(rows: Array) -> int: return rows.filter(func(r: Array) -> bool: return r[14] == 1).size()
+	var on_wall := func(rows: Array) -> int: return rows.filter(func(r: Array) -> bool: return r[Col.WALLRUNNING] == 1).size()
 	for k: String in ["melted", "wandering"]:
 		for m: String in ["run", "slide", "jump"]:
 			var a: Array = got["plain"][m]
@@ -94,17 +100,17 @@ func _whole_checks(p) -> void:
 			var off := 0.0
 			var slower := 0.0
 			for i in a.size():
-				off = maxf(off, Vector3(a[i][0] - b[i][0], a[i][1] - b[i][1], a[i][2] - b[i][2]).length())
+				off = maxf(off, Vector3(a[i][Col.X] - b[i][Col.X], a[i][Col.Y] - b[i][Col.Y], a[i][Col.Z] - b[i][Col.Z]).length())
 				slower = maxf(slower, speed.call(a[i]) - speed.call(b[i]))
 			_check("whole (%s): %s is the same as on plain pieces" % [k, m], most.call(a, speed) > 14.0 and off < 0.1 and slower < 0.1, [snappedf(most.call(a, speed), 0.01), snappedf(off, 0.001), snappedf(slower, 0.001)])
 		var wa: Array = got["plain"]["wall"]
 		var wb: Array = got[k]["wall"]
 		if k == "wandering":   # (the wall really does wander, or this proves nothing)
-			var to_wall := wb.filter(func(r: Array) -> bool: return r[14] == 1).map(func(r: Array) -> float: return r[0])
+			var to_wall := wb.filter(func(r: Array) -> bool: return r[Col.WALLRUNNING] == 1).map(func(r: Array) -> float: return r[Col.X])
 			_check("whole (wandering): its wall wanders", to_wall.max() - to_wall.min() > 0.1, to_wall.max() - to_wall.min())
-		_check("whole (%s): a wall-run holds as long and keeps its speed" % k, on_wall.call(wa) > 45 and on_wall.call(wb) >= on_wall.call(wa) - 3 and speed.call(wb[60]) > speed.call(wa[60]) - 0.3 and absf(wb[60][1] - wa[60][1]) < 0.5,
-			[on_wall.call(wa), on_wall.call(wb), snappedf(speed.call(wa[60]), 0.01), snappedf(speed.call(wb[60]), 0.01), snappedf(wa[60][1], 0.01), snappedf(wb[60][1], 0.01)])
-		_check("whole (%s): you climb onto its edges" % k, got["plain"]["climb"][-1][1] > 2.15 and absf(got[k]["climb"][-1][1] - got["plain"]["climb"][-1][1]) < 0.1, [got["plain"]["climb"][-1][1], got[k]["climb"][-1][1]])
+		_check("whole (%s): a wall-run holds as long and keeps its speed" % k, on_wall.call(wa) > 45 and on_wall.call(wb) >= on_wall.call(wa) - 3 and speed.call(wb[60]) > speed.call(wa[60]) - 0.3 and absf(wb[60][Col.Y] - wa[60][Col.Y]) < 0.5,
+			[on_wall.call(wa), on_wall.call(wb), snappedf(speed.call(wa[60]), 0.01), snappedf(speed.call(wb[60]), 0.01), snappedf(wa[60][Col.Y], 0.01), snappedf(wb[60][Col.Y], 0.01)])
+		_check("whole (%s): you climb onto its edges" % k, got["plain"]["climb"][-1][Col.Y] > 2.15 and absf(got[k]["climb"][-1][Col.Y] - got["plain"]["climb"][-1][Col.Y]) < 0.1, [got["plain"]["climb"][-1][Col.Y], got[k]["climb"][-1][Col.Y]])
 	p.run_speed = was[0]
 	p.jump_velocity = was[1]
 	for c: Node in courses:

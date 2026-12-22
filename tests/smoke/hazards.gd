@@ -1,8 +1,13 @@
-extends "res://tests/smoke/kit.gd"
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+extends "res://tests/helpers/suite.gd"
 ## Level movers and hazards (docs/hazards.md), on their test level (tests/levels/hazard_test.tscn).
 
 const HZ_AT := Vector3(0, 500, 0)   # (out of the way of the scene's own level)
+
+
+func sections() -> Array:
+	return [
+		section("hazards", "Movers and everything that hurts by itself (tests/levels/hazard_test.tscn)", func() -> void: await _hazard_checks()).on_main(),
+	]
 
 
 func _hazard_checks() -> void:

@@ -1,7 +1,5 @@
-extends "res://tests/smoke/weapons.gd"
-## Smoke test, part: Places: VERTIGO (doors, lava, districts, a door trip), skies, the arcade, level parts.
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+extends "res://tests/helpers/suite.gd"
+## Places: VERTIGO (doors, lava, districts, a door trip), skies, the arcade, level parts.
 
 # What these tests expect of VERTIGO's placed pieces (scenes/levels/vertigo/vertigo.tscn). Moving one of
 # these in the editor = update it here too (the test then checks the new spot still works).
@@ -11,6 +9,15 @@ const VG_TOWER := Vector3(0, 0, -72)        # the water tower in the north stree
 const VG_TOWER_TOP := 6.5
 const VG_ARCADE := Rect2(-22, 66, 9, 12)    # the arcade by the spawn (x, z, width, depth)
 const VG_OFFICE_ROOMS: Array[Vector2] = [Vector2(-77, -8), Vector2(-77, 8), Vector2(-63, -8), Vector2(-63, 8), Vector2(-35, -8), Vector2(-35, 8)]   # under each skylight
+
+
+func sections() -> Array:
+	return [
+		section("vertigo", "VERTIGO: the street, the doors, updrafts, lava, a trip through a door and back", func() -> void: await _vertigo_checks()),
+		section("sky", "The worlds' skies, their light and events", func() -> void: await _sky_checks()).on_main(),
+		section("parts", "Level parts placed as in the editor: doors, enemy spots, cabinets, groups", func() -> void: await _level_part_checks()).on_main(),
+		section("pieces", "Level pieces become solid ground, with their holes", func() -> void: await _piece_checks()),
+	]
 
 
 func _hub_door_checks(hub: String) -> void:
@@ -264,66 +271,6 @@ func _pit_door_checks() -> void:
 	Progress.beaten = beaten_was
 	Trip.clear()
 	Trip.fight_left = -1
-
-
-## A level's lava field (a Liquid of the lava kind): standing in it burns you and bounces you up, and the HUD
-## says LAVA! meanwhile; on an island inside it (`safe`) nothing burns and the HUD is quiet;
-## it's drawn with the shared lava shader (Lab > Look > lava_shader off: the old flat
-## orange; embers switch off too); the navmesh has no floor over it (walkers go round).
-func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
-	var player = get_first_node_in_group("player")
-	var lab = root.get_node("Lab")
-	var look = root.get_node("Look")
-	var pool = null
-	for l in lvl.liquids:
-		if l.contains(hot):
-			pool = l
-	if pool == null:
-		_check(tag + ": a lava field at %s" % hot, false)
-		return
-	var inv: bool = player.invulnerable
-	player.invulnerable = false
-	var hp0: float = player.max_health
-	player.health = hp0
-	_put(player, hot)
-	var bounced := false
-	var warned := false
-	for i in 20:
-		await physics_frame
-		bounced = bounced or player.velocity.y > 3.0
-		warned = warned or pool.danger_under_player() == 2
-	var burned: bool = player.health < hp0 and player.last_hurt_source == "lava"
-	player.health = hp0
-	_put(player, safe)
-	var quiet := true
-	var landed := false
-	for i in 60:   # at least 20 frames on the island; up to 60 to settle (an earlier hit-pause can still slow time)
-		await physics_frame
-		quiet = quiet and pool.danger_under_player() == 0
-		landed = landed or player.is_on_floor()
-		if landed and i >= 20:
-			break
-	var safe_ok: bool = quiet and player.health == hp0 and landed
-	_check(tag + ": lava burns and bounces, HUD warns; an island in it is safe", burned and bounced and warned and safe_ok,
-		[burned, bounced, warned, quiet, landed, player.health, player.global_position])
-	var shader: bool = pool.surfaces.all(func(s): return s.material_override == look.lava_material()) and look.lava_material() is ShaderMaterial
-	lab.set_value("Look", "lava_shader", false)
-	lab.set_value("Look", "lava_embers", false)
-	var flat: bool = pool.surfaces.all(func(s): return s.material_override is StandardMaterial3D) and pool.embers.all(func(e): return not e.emitting)
-	lab.set_value("Look", "lava_shader", null)
-	lab.set_value("Look", "lava_embers", null)
-	var back: bool = pool.surfaces.all(func(s): return s.material_override is ShaderMaterial) and pool.embers.all(func(e): return e.emitting) \
-		and lab.knob_doc("Look", "lava_shader") != ""
-	for i in 900:
-		if lvl.nav_ready:
-			break
-		await physics_frame
-	var near: Vector3 = NavigationServer3D.map_get_closest_point(lvl.nav.get_navigation_map(), hot)
-	var off_nav: float = Vector2(near.x - hot.x, near.z - hot.z).length()
-	_check(tag + ": lava drawn with the shared shader (Lab switch: old look, embers off); no navmesh on it", shader and flat and back \
-		and lvl.nav_ready and (off_nav > 1.5 or near.y > hot.y + 0.8), [shader, flat, back, lvl.nav_ready, near])
-	player.invulnerable = inv
-	player.health = player.max_health
 
 
 ## VERTIGO: the tall hub. One fight door for now, THE BLADE's (2026-12-19): its other frames
@@ -1440,16 +1387,16 @@ func _arcade_checks() -> void:
 		[paused, me.at_machine, AudioServer.get_bus_index(bus)])
 	w.coins = start
 	await _tower_machine_checks(tower, me)
-	# Their games are read one at a time: three at once froze the game for good, 1 load in 4 (two big scenes stand in).
+	# Their games are read one at a time: three at once froze the game for good, 1 load in 4 (copies of two big scenes stand in:
+	# one that was open before would be there at once).
 	var reader = load("res://scripts/game/background_reader.gd")
 	await _until(func(): return not reader.busy(), 900)
 	var first = cab.get_script().new()
 	var second = cab.get_script().new()
-	# (two nothing has read yet: a level read before is there at once)
-	var unread: Array = ["res://scenes/levels/throat.tscn", "res://scenes/enemies/rooms/pit.tscn", "res://scenes/enemies/rooms/chapel.tscn", "res://scenes/enemies/rooms/round_room.tscn", "res://scenes/enemies/rooms/blade_fall.tscn", "res://scenes/levels/weapon_range.tscn"].filter(
-		func(f: String) -> bool: return not ResourceLoader.has_cached(f))
-	first.game_path = unread[0] if unread.size() > 1 else ""
-	second.game_path = unread[1] if unread.size() > 1 else ""
+	first.game_path = "user://_smoke_game_1.tscn"
+	second.game_path = "user://_smoke_game_2.tscn"
+	DirAccess.copy_absolute("res://scenes/levels/throat.tscn", first.game_path)
+	DirAccess.copy_absolute("res://scenes/enemies/rooms/pit.tscn", second.game_path)
 	first._read_ahead()
 	var busy: bool = reader.busy()
 	second._read_ahead()
@@ -1459,6 +1406,7 @@ func _arcade_checks() -> void:
 	var second_done: bool = second._asked and await _until(func(): return not reader.busy(), 900)
 	for c in [first, second]:
 		reader.forget(c.game_path)
+		DirAccess.remove_absolute(c.game_path)
 		c.free()
 	_check("arcade: the machines' games are read one at a time, the next when the one before is in", busy and waited and first_done and second_done, [busy, waited, first_done, second_done])
 	await _grandma_checks(cab, me)
@@ -1612,9 +1560,9 @@ func _ritual_god_checks(cab, me) -> void:
 	var took := 0.0
 	for side: float in [1.2, -1.2]:
 		stand.call(side, 2.2)
-		var from := Time.get_ticks_msec()
+		var from := Engine.get_physics_frames()   # (steps of the game: a busy PC takes longer for each)
 		await _until(func(): return g.opened >= 1.0, 240)
-		took = maxf(took, (Time.get_ticks_msec() - from) / 1000.0)
+		took = maxf(took, (Engine.get_physics_frames() - from) / 60.0)
 		await _until(func(): return signf(g._eye.rotation.y) == signf(side) and absf(g._eye.rotation.y) > 0.3, 240)
 		turns.append(g._eye.rotation.y)
 	_check("ritual god: nobody near, its eye is shut; you come close, it snaps open and is on the side you stand on",

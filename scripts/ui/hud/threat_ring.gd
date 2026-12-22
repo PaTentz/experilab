@@ -231,7 +231,7 @@ func _mark_attackers(bosses: Array[Fighter], me: Vector3) -> void:
 		if not bosses.has(f) and _attacking(f, me) and _unseen(spot(f)):
 			near.append(f)
 	near.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.global_position.distance_squared_to(me) < y.global_position.distance_squared_to(me))
-	for f in near.slice(0, most_warnings):
+	for f: Fighter in near.slice(0, most_warnings):
 		_mark_attack(f.get_instance_id(), spot(f) - me, f.move_flags())
 
 

@@ -1,5 +1,25 @@
-extends "res://tests/smoke/winch.gd"
+extends "res://tests/helpers/fight_suite.gd"
 ## How moving and fighting feel (MoveFeel, FightFeel): shakes, view kicks, the wind, freezes, kills.
+
+
+func sections() -> Array:
+	return [
+		section("fov", "How fast the view widens, comes back and kicks", func() -> void: await _fov_time_checks(_p())),
+		section("movefeel", "Shakes and view kicks of every move, the wind, the speed lines", func() -> void: await _move_feel_checks(_p())),
+		section("fightfeel", "Freezes, shakes and view kicks of hits and kills", func() -> void: await _fight_feel_checks(_p())),
+		section("clearfreezes", "The sword's freezes and the one for a hit on you", func() -> void: await _clear_freeze_checks(_p())),
+		section("fistparry", "Your fist against a leap: on time, early, late, looking away", func() -> void: await _fist_parry_checks(_p())),
+		section("parryrip", "The glint, a parry that opens instead of kills, and the rip", func() -> void: await _parry_rip_checks(_p())),
+		section("firerate", "Every fire rate is the rate you get", func() -> void: await _fire_rate_checks(_p())),
+		section("shotlook", "How shots look: speed, length, trail", func() -> void: await _shot_look_checks(_p())),
+		section("popups", "Everything that pops up: how solid, how big, numbers adding up", func() -> void: await _pop_up_checks(_p())),
+		section("colors", "The Lab's colours are all found by that word, and each changes what is drawn", func() -> void: await _color_checks(_p())),
+		section("fxpreview", "Every effect file is in the preview scene and plays", func() -> void: await _fx_preview_checks(_p())),
+		section("transparency", "The Lab's transparency sliders each reach what they are about", func() -> void: await _transparency_checks(_p())),
+		section("fades", "The fade in and fade out times", func() -> void: await _fade_checks(_p())),
+		section("contact", "The switch for contact shadows", func() -> void: await _contact_checks()),
+		section("yourbody", "Your own arms: the hand is on what it holds", func() -> void: await _your_body_checks(_p())),
+	]
 
 
 func _feel_calm(player) -> void:
@@ -87,9 +107,7 @@ func _move_feel_checks(player) -> void:
 	# (MoveFeel finds a move's settings by its name: one it has no setting for would be silent.)
 	var played := {}
 	var name_in := RegEx.create_from_string("move_feel\\.play\\(&\"(\\w+)\"")
-	var files := []
-	_gd_files("res://scripts", files)
-	for f: String in files:
+	for f in _files_in("res://scripts", ".gd", 300):
 		for m in name_in.search_all(FileAccess.get_file_as_string(f)):
 			played[m.get_string(1)] = "%s_shake" % m.get_string(1) in mf or "%s_kick" % m.get_string(1) in mf
 	_check("move feel: every move that plays its shake and kick has a setting for it", played.size() >= 8 and not played.values().has(false), played)
@@ -895,19 +913,11 @@ func _soft_checks(player) -> void:
 		and fx.soft_bullets and fx.soft_flashes, [softs, hards])
 	await _bullet_shape_checks(fx)
 	var users := []   # (one slider once faded ten other things: it may only be read by the hit numbers and words)
-	var dirs := ["res://scripts"]
-	var looked := 0
-	while not dirs.is_empty():
-		var dir: String = dirs.pop_back()
-		for sub: String in DirAccess.get_directories_at(dir):
-			dirs.append(dir.path_join(sub))
-		for file: String in DirAccess.get_files_at(dir):
-			if file.ends_with(".gd"):
-				looked += 1
-				var code := FileAccess.get_file_as_string(dir.path_join(file))
-				if not file in ["fx.gd", "hit_numbers.gd", "lab_names.gd"] and (code.contains("pop_opacity") or code.contains("pop_size")):
-					users.append(file)
-	_check("pop-ups: the hit numbers' one slider reaches nothing but them (no other script reads it)", looked > 100 and users.is_empty(), [looked, users])
+	for path in _files_in("res://scripts", ".gd", 300):
+		var code := FileAccess.get_file_as_string(path)
+		if not path.get_file() in ["fx.gd", "hit_numbers.gd", "lab_names.gd"] and (code.contains("pop_opacity") or code.contains("pop_size")):
+			users.append(path.get_file())
+	_check("pop-ups: the hit numbers' one slider reaches nothing but them (no other script reads it)", users.is_empty(), users)
 	var flash_new := {"flash_softness": 0.35, "flash_spikes": 0.2, "flash_size": 3.0, "flash_randomness": 0.0, "flash_width": 0.5, "flash_length": 4.0,
 		"flash_spike_count": 9, "flash_middle_color": Color(1, 0, 0), "flash_light": 7.0, "flash_light_reach": 12.0, "flash_time": 2.0}
 	for k: String in flash_new:
@@ -921,7 +931,7 @@ func _soft_checks(player) -> void:
 	var flash_shape: Array = [fv.flash.scale / 3.0, m.get_shader_parameter("spike_count"), m.get_shader_parameter("middle"), fv.flash_light.light_energy, fv.flash_light.omni_range, fv._flash_time]
 	var got := [m.get_shader_parameter("softness"), m.get_shader_parameter("spikes"), big]
 	var ball = fx.stage.soft(Color(1, 0, 0, 0.8), 0.0)
-	var tw := create_tween()
+	var tw := tree.create_tween()
 	fx.stage.fade_soft(tw, ball, 1.0)
 	tw.custom_step(0.5)
 	var half: float = (ball.get_shader_parameter("color") as Color).a

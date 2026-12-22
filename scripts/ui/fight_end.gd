@@ -180,6 +180,7 @@ static func style_line(r: Dictionary, player: Player) -> PackedStringArray:
 ## 1:03:20 or 12:05: a long time, to the second.
 static func long_time(t: float) -> String:
 	var s := int(t)
+	@warning_ignore("integer_division")
 	return "%d:%02d:%02d" % [s / 3600, s / 60 % 60, s % 60] if s >= 3600 else "%d:%02d" % [s / 60, s % 60]
 
 

@@ -130,7 +130,7 @@ How the code of this hangs together: [scripts/README.md](scripts/README.md).
 
 ```
 bash tests/run_smoke.sh                      everything, about 3 minutes
-bash tests/run_smoke.sh --only=sword,kit     only these sections (their names: tests/smoke_test.gd)
+bash tests/run_smoke.sh --only=sword,kit     only these sections (all of them, what each checks: --list)
 bash tests/run_perf.sh                       how fast it runs, in a window
 node tools/check_docs.js                     do the guides still say what is there
 ```
@@ -160,8 +160,8 @@ The rest is in [scripts/README.md](scripts/README.md#rules).
 
 ## Making a build
 
-In Godot: Project > Export > EXPERILAB. The first time Godot asks to install its export templates. The settings are in `export_presets.cfg`. A
-build starts from the tuning in `lab/presets/MAIN.json` and knows which commit it was made from.
+`bash tools/export_game.sh <folder>` makes the .exe and a zip of it, from a copy of the project (your open editor doesn't get in the way), in about 10
+minutes. Godot needs its export templates for it: Editor > Manage Export Templates. What goes in is in `export_presets.cfg`. A build starts from the tuning in `lab/presets/MAIN.json` and knows which commit it was made from.
 
 ## Words you will meet
 

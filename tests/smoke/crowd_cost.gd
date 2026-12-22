@@ -1,6 +1,14 @@
-extends "res://tests/smoke/feel.gd"
+extends "res://tests/helpers/fight_suite.gd"
 ## What many fighters cost (docs/history/fix_first_2_2026-12-14.md, part 2): the savings each keep the
 ## same behaviour. (The timings themselves: tests/perf/crowd.gd, bash tests/run_perf.sh.)
+
+var FS   # (Fighters, loaded as the section runs)
+
+
+func sections() -> Array:
+	return [
+		section("crowdcost", "What many enemies save, without behaving differently", func() -> void: await _crowd_cost_checks(_p())),
+	]
 
 
 func _crowd_cost_checks(player) -> void:

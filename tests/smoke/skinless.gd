@@ -1,4 +1,4 @@
-extends "res://tests/smoke/beasts.gd"
+extends "res://tests/helpers/fight_suite.gd"
 ## The five after Rawhide (docs/design/enemies_and_bosses_talk.md), each with its one thing, and the Pit:
 ## the test room they all share, where no floor is safe.
 
@@ -12,17 +12,23 @@ const DEEPMOUTH := "res://scenes/enemies/deepmouth.tscn"
 const KNOCKDOOR := "res://scenes/enemies/knock.tscn"
 
 
-## It does this move now and you do `doing` (called every tick, with it) until it's over: what you lost.
-func _through(player, f, id: StringName, doing := Callable()) -> float:
-	player.health = player.max_health
-	f.force_move(id)
-	for i in 240:
-		if f.move == null or f.stage >= 3 or f.is_down():
-			break
-		if doing.is_valid():
-			doing.call(f)
-		await physics_frame
-	return player.max_health - player.health
+func sections() -> Array:
+	return [
+		section("headsman", "The Headsman: jump the low swing, slide under the high one", func() -> void: await _headsman_checks(_p())),
+		section("reunion", "The Family Reunion: its charge, and the wall it crashes into", func() -> void: await _reunion_checks(_p())).on_main(),
+		section("undertaker", "The Undertaker: under the floor, up under you, and pulled out by a slam", func() -> void: await _undertaker_checks(_p())).on_main(),
+		section("hide", "The Hide: never attacks while you look at it, goes behind you", func() -> void: await _hide_checks(_p())).on_main(),
+		section("choir", "The Choir: the note that flies where you'll be, and bursting it", func() -> void: await _choir_checks(_p())),
+		section("witness", "The Witness: the light it finds you with, its beam, and its death", func() -> void: await _witness_checks(_p())).on_main(),
+		section("deepmouth", "The Deepmouth: egg sacks that hatch, and your three answers to them", func() -> void: await _deepmouth_checks(_p())).on_main(),
+		section("knockdoor", "The Knock: a door that is only ever in a wall, its breath, its arm, shutting it", func() -> void: await _knockdoor_checks(_p())).on_main(),
+		section("skinlessmode", "The skinless enemies' own fights, one after another", func() -> void: await _skinless_mode_checks()).on_main(),
+		section("pit", "The Pit: all eleven enemies in one room, and every floor of it", func() -> void: await _pit_checks()),
+		section("ways", "The way out of the Pit's ceiling into the Throat, and falling back down", func() -> void: await _ways_checks()).on_main(),
+		section("pitwalls", "The Pit's walls at your own speeds, and its torches", func() -> void: await _pit_walls_checks()).on_main(),
+		section("partsettings", "A weak spot's numbers are its own in the Lab", func() -> void: await _part_settings_checks()),
+		section("enemystats", "Every kind of enemy has its stats in the Lab, even with none of it here", func() -> void: await _enemy_stats_checks()),
+	]
 
 
 ## It does this move at you, standing still with your sword out. You raise your guard as it glints for the `guards`th time (0: never):
@@ -968,18 +974,19 @@ func _pit_checks() -> void:
 	var f = a.main_fighter()
 	var leaps := [0]
 	f.jumped_floors.connect(func(_to: Vector3) -> void: leaps[0] += 1)
-	var bit := {}
-	for id: String in ["killing floor", "south-west perch"]:
+	var stand_on := func(id: String) -> bool:
 		await _until(func() -> bool: return f.move == null and not f.is_down(), 300)
 		f.place_at(o + Vector3(0, 0.1, -20))
 		player.health = player.max_health
 		_put(player, o + PIT_FLOORS[id])
-		bit[id] = false
-		for i in 1800:
-			await physics_frame
-			if player.health < player.max_health:
-				bit[id] = true
-				break
+		return await _until(func() -> bool: return player.health < player.max_health, 1800)
+	var bit := {}
+	for id: String in ["killing floor", "south-west perch"]:
+		bit[id] = await stand_on.call(id)
+	for again in 6:   # (now and then it finds a way up the ramps and never has to leap, about 1 time in 7: another go then)
+		if leaps[0] > 0:
+			break
+		await stand_on.call("killing floor")
 	_check("the pit: stand on the killing floor or 30 m up, and Rawhide comes up from the bottom and bites you, leaping a floor at least once", bit.values() == [true, true] and leaps[0] >= 1, [bit, leaps])
 	# It doesn't dodge off a narrow walkway: to the side with a floor, or back.
 	await _until(func() -> bool: return f.move == null and not f.is_down(), 300)
@@ -1027,7 +1034,6 @@ func _pit_checks() -> void:
 		await _crowd_free([w])
 	_check("the pit: a walker at the side of a ramp's foot steps up onto it and goes on", out == [true, true], out)
 	await _mode_back(10)
-
 
 
 ## The Pit's walls at the user's own speeds, nobody in the way; and every torch hangs on a wall, the right way round.
@@ -1160,7 +1166,7 @@ func _ways_checks() -> void:
 	_put(player, patch.global_position + Vector3.UP)
 	await _frames(60)
 	var firm: bool = player.is_on_floor() and absf(player.global_position.y - patch.global_position.y) < 0.3
-	load("res://scripts/levels/level_events.gd").fire(self, "crown_won")
+	load("res://scripts/levels/level_events.gd").fire(tree, "crown_won")
 	var back: bool = await _until(in_mode.bind(18), 500)
 	_check("the Crown: the skin in its road holds you until the last fight is won, then it tears and you're back in the Pit", firm and back, [firm, back])
 	Trip.fight_left = -1

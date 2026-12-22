@@ -1,12 +1,13 @@
-extends "res://tests/smoke/surfaces.gd"
-## Smoke test, part: the style meter (docs/style_meter.md).
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+extends "res://tests/helpers/suite.gd"
+## Style meter (docs/style_meter.md).
 
-const STYLE_HIT := "res://scripts/combat/hit_info.gd"
 const STYLE_RESULT := "res://scripts/combat/hit_result.gd"
-const STYLE_FOUND := "res://scripts/style/style_found.gd"
-const STYLE_FOUND_TMP := "user://_test_style_book.json"
+
+
+func sections() -> Array:
+	return [
+		section("style", "The style meter: points for each move, ranks, the style book", func() -> void: await _style_checks(_p(), current_scene)),
+	]
 
 
 func _style_checks(player, main) -> void:
@@ -413,7 +414,7 @@ func _style_record_checks(player, m) -> void:
 	var no_best: bool = ui.end_screen.style_line(rec, player)[1] == ""
 	# The recording's summary.
 	var tel = root.get_node("Telemetry")
-	var keep_p = tel._player
+	var keep_p = tel._player if is_instance_valid(tel._player) else null
 	tel._player = player
 	var sum: Dictionary = tel.style_summary()
 	tel._player = keep_p
@@ -430,18 +431,6 @@ func _style_record_checks(player, m) -> void:
 	_check("style records: this fight's numbers (B, 1 s at it, shotgun used most, 1 went stale) stay through your death; the arena record keeps best style B; the death screen line says 'B rank ... s at B' and 'best SS' only when that's higher; run_end's summary has them; the next fight starts again",
 		counted and kept and recorded and line_ok and no_best and summary_ok and fresh_fight,
 		[counted, s, kept, recorded, rec, line, no_best, summary_ok, sum, fresh_fight])
-
-
-## A throwaway style book with every move found except `but`.
-func _style_found_all(m, but := "") -> void:
-	var d := {}
-	for mv in m.book.moves:
-		if String(mv.id) != but:
-			d[String(mv.id)] = true
-	var f := FileAccess.open(STYLE_FOUND_TMP, FileAccess.WRITE)
-	f.store_string(JSON.stringify(d))
-	f.close()
-	load(STYLE_FOUND).use_file(STYLE_FOUND_TMP)
 
 
 # Step 5, the style book: a move done for the first time ever says NEW! and pays the bonus on top,
@@ -493,8 +482,7 @@ func _style_event_check(b) -> void:
 		if not MD.EVENTS.has(mv.event) or (mv.detail != "" and not MD.details_of(mv.event).has(mv.detail)):
 			odd.append([mv.id, mv.event, mv.detail])
 	var told := {}
-	var paths := []
-	_gd_files("res://scripts", paths)
+	var paths := _files_in("res://scripts", ".gd", 300)
 	var did_re := RegEx.create_from_string("\\bdid\\.emit\\(&\"([a-z_]+)\"")
 	for path in paths:
 		for line: String in FileAccess.get_file_as_string(path).split("\n"):

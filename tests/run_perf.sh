@@ -10,14 +10,14 @@
 # legacy/tests/perf/, with the old enemies.)
 # All run with --lab-defaults: your saved Lab settings and run recordings are not touched.
 cd "$(dirname "$0")/.." || exit 1
-. tools/godot_path.sh
+. tests/helpers/common.sh
 quick=0; [ "$1" = "quick" ] && quick=1
 
 run() {   # run <timeout s> <resolution> <script> <args...>: prints its result lines
 	local t=$1 res=$2 script=$3; shift 3
 	out=$(timeout "$t" "$GODOT" --path . --resolution "$res" -s "res://tests/perf/$script" -- --lab-defaults "$@" 2>&1)
-	echo "$out" | grep -E "^(FRAMES|CROWD|PERF)"
-	echo "$out" | grep -E "SCRIPT ERROR" | head -3
+	echo "$out" | grep -E "^(FRAMES|CROWD|PERF)" || echo "NOTHING MEASURED: $script $* (it stopped, or wasn't done in $t s)"
+	echo "$out" | grep -A2 -E "SCRIPT ERROR|^ERROR" | head -6
 }
 
 if [ $quick -eq 1 ]; then

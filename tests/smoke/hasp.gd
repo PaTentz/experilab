@@ -1,25 +1,14 @@
-extends "res://tests/smoke/crowd.gd"
+extends "res://tests/helpers/fight_suite.gd"
 ## HASP, the first new enemy (docs/design/enemies_and_bosses_talk.md), and the kit pieces it brought:
 ## circling, planted feet, leaping at you, waiting for its moment, the knock-down, hiding when
 ## you're out of reach, waves in an arena, the light that says what it's doing.
 
-const HASP := "res://scenes/enemies/hasp.tscn"
 
-
-## One far from everything on a floor of its own, its dice fixed, you `gap` metres in front of it.
-func _hasp_at(player, at: Vector3, gap: float, def_values := {}):
-	_put(player, at + Vector3(0, 0.1, gap))
-	var f = _spawn_fighter(at, def_values, HASP)
-	f.rng.seed = 7
-	f.target = player
-	f.rotation.y = PI   # (facing you)
-	await _frames(3)
-	return f
-
-
-## Waits for its move to reach `stage` (at most `cap` frames).
-func _hasp_stage(f, stage: int, cap := 120) -> bool:
-	return await _until(func() -> bool: return f.stage == stage, cap)
+func sections() -> Array:
+	return [
+		section("hasp", "The Hasp: circling, its leap, the knock-down, hiding, the light that says what it does", func() -> void: await _hasp_checks(_p())),
+		section("haspmode", "The Hasp's own fight: one first, then a pack", func() -> void: await _hasp_mode_checks()).on_main(),
+	]
 
 
 func _hasp_checks(player) -> void:
@@ -162,7 +151,7 @@ func _hasp_checks(player) -> void:
 		[got, nothing, through_wall, took, out_of_turn])
 	# The reader tells it: really landing, dashing and hooking are what it sees.
 	f = await _hasp_at(player, at, 7.5)
-	var reader = TR.find(self)
+	var reader = TR.find(tree)
 	var told := []
 	for sig: Array in [["landed", [8.0], TR.LAND], ["landed", [1.0], 0], ["dashed", [], TR.DASHED], ["did", [&"hooked"], TR.HOOKED]]:
 		await _frames(25)
@@ -598,10 +587,9 @@ func _hasp_moment(f, player, kind: int) -> bool:
 	if f.situation != &"fight":
 		return false
 	if kind != 0:
-		load("res://scripts/combat/threat_reader.gd").find(self).announce(kind, player.global_position, 40.0)
+		load("res://scripts/combat/threat_reader.gd").find(tree).announce(kind, player.global_position, 40.0)
 	await _frames(20)
 	return f.move != null and f.move.id == &"leap"
-
 
 
 ## Its mode: the arena has one first, then a pack of three; only one of the pack attacks at a time;
