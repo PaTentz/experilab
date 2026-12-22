@@ -3,6 +3,7 @@ extends CanvasLayer
 ## scene runs smoothly (the first frames hitch while the GPU builds new effects), fade in.
 ## A small "loading…" sits in the corner while black (the freezes happen then: the screen
 ## can't redraw mid-freeze, so it has to be up before). Tuned from the Lab's "Transition" section.
+## The black and the label are a scene (scenes/ui/transition.tscn).
 ## Files read in the background (SceneLoader.warm: the next place) are waited for while black, not inside
 ## the swap's frame (a frozen frame instead of a "loading…" screen).
 
@@ -17,6 +18,8 @@ extends CanvasLayer
 signal started   ## leaving this scene (the music fades out)
 signal swapped   ## the new scene is in (still black)
 signal finished  ## faded back in
+
+const SCENE := preload("res://scenes/ui/transition.tscn")   ## the black and the "loading…" label: edit them there
 
 enum Phase { IDLE, OUT, WAIT, IN }
 
@@ -35,23 +38,12 @@ var _label: Label
 
 
 func _ready() -> void:
-	layer = 120   # over the HUD, pause menu and Lab
+	layer = UiLayers.TRANSITION
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_rect = ColorRect.new()
-	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_rect)
-	_label = Label.new()
-	_label.text = "loading…"
-	_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_label.offset_left = -520.0
-	_label.offset_top = -56.0
-	_label.offset_right = -32.0
-	_label.offset_bottom = -28.0
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_label.add_theme_font_size_override("font_size", 16)
-	_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
-	add_child(_label)
+	var root := SCENE.instantiate()
+	add_child(root)
+	_rect = root.get_node("%Black")
+	_label = root.get_node("%Loading")
 	_show(0.0)
 	PlayAlone.begin.call_deferred(get_tree())   # (once the first scene is there)
 

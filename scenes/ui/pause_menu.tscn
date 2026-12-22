@@ -11,6 +11,7 @@ shader_parameter/tint = Color(0.08, 0.04, 0.14, 0.62)
 shader_parameter/lod = 2.6
 
 [node name="PauseMenu" type="Control" unique_id=352345720]
+editor_description = "The pause menu (Esc), opened and run by scripts/autoload/pause_menu.gd. Its pages are Main, Loadout (scripts/ui/loadout_page.gd) and SettingsPage (scripts/ui/settings_page.gd): click a page's eye to see it. Buttons and colours: resources/ui/theme.tres."
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -18,7 +19,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("1_0lmf7")
-metadata/u = false
 
 [node name="Dim" type="ColorRect" parent="." unique_id=1072626216]
 unique_name_in_owner = true

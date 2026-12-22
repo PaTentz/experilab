@@ -9,6 +9,7 @@ shader_parameter/tint = Color(0.06, 0.03, 0.12, 0.82)
 shader_parameter/lod = 2.6
 
 [node name="Codex" type="Control" unique_id=1375732037]
+editor_description = "The Codex (pause menu, Codex), opened and filled in by scripts/autoload/codex.gd. Its pages' words are in scripts/ui/codex_data.gd."
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

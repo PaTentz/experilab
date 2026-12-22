@@ -35,7 +35,7 @@ var _from_menu := false      ## settings opened from the main menu: Back closes 
 
 
 func _ready() -> void:
-	layer = 90
+	layer = UiLayers.MENU
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	_root.visible = false
@@ -87,7 +87,7 @@ func set_open(open: bool) -> void:
 	_root.visible = open
 	Screens.settle()
 	if open:
-		_hint.text = _keys("Esc to resume  ·  Q / E tabs  ·  F1 lab", "%s to resume  ·  %s / %s tabs  ·  %s goes back" % [Pad.button_for("pad_pause"), "L1" if Pad.is_playstation() else "LB", "R1" if Pad.is_playstation() else "RB", "Circle" if Pad.is_playstation() else "B"])
+		_hint.text = _keys("Esc to resume  ·  Q / E tabs  ·  %s lab" % Keys.name_of("lab_toggle", false, false), "%s to resume  ·  %s / %s tabs  ·  %s goes back" % [Pad.button_for("pad_pause"), "L1" if Pad.is_playstation() else "LB", "R1" if Pad.is_playstation() else "RB", "Circle" if Pad.is_playstation() else "B"])
 		show_settings(false)
 		_resume.grab_focus()
 		opened.emit()

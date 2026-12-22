@@ -949,8 +949,8 @@ func _menu_scene_checks() -> void:
 				bad.append("%s %s" % [pair[1], (pair[0] as Node).get_path_to(b)])
 	var from_files: bool = pm._root.scene_file_path == "res://scenes/ui/pause_menu.tscn" \
 		and lab_ui != null and lab_ui.scene_file_path == "res://scenes/ui/lab_panel.tscn" \
-		and US.theme().resource_path == "res://resources/ui/theme.tres" and pm._root.theme == US.theme() \
-		and US.compact_theme().resource_path == "res://resources/ui/compact_theme.tres" and lab.panel._window.theme == US.compact_theme() \
+		and pm._root.theme.resource_path == "res://resources/ui/theme.tres" \
+		and lab.panel._window.theme.resource_path == "res://resources/ui/compact_theme.tres" \
 		and (pm._dim.material as ShaderMaterial).shader.resource_path == "res://assets/shaders/backdrop_blur.gdshader"
 	var slots_ok: bool = pm.loadout.slots.size() == load("res://scripts/weapons/loadout.gd").MAX_SLOTS and pm.loadout.wheel.size() == root.get_node("Pad").SLOTS \
 		and pm._tab_buttons.size() == pm.PAGES.size() and lab.panel._modes.item_count == LabSection.choices(lab.setting_info("Lab", "play_mode")).size()

@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://xw57wf25bsxb"]
+
+[node name="Transition" type="Control"]
+editor_description = "The black between two scenes, with \"loading...\" in its corner. Shown and faded by scripts/autoload/transition.gd; its colour and times: Lab, HUD & screen, Transition."
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Black" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03, 0.02, 0.06, 1)
+
+[node name="Loading" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -520.0
+offset_top = -56.0
+offset_right = -32.0
+offset_bottom = -28.0
+theme_override_colors/font_color = Color(1, 1, 1, 0.6)
+theme_override_font_sizes/font_size = 16
+text = "loading…"
+horizontal_alignment = 2

@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Talking to NPCs, without stopping the game: their lines type out over their head (in the
+## Talking to NPCs, without stopping the game: their lines show over their head (in the
 ## look of their own speech bubble), your answers come up just under the crosshair, and you
 ## keep moving and looking the whole time. Offline and online it works the same.
 ##   Talk.start(resource, cue, states, bubble)   states: what the dialogue can read and change
@@ -41,7 +41,7 @@ var _answer_hint: Label
 
 
 func _ready() -> void:
-	layer = 90
+	layer = UiLayers.MENU
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	_root.visible = false
@@ -315,6 +315,8 @@ func _build() -> void:
 	_hint = _root.get_node("%Hint")
 	_answers = _root.get_node("%Answers")
 	_answer_hint = _root.get_node("%AnswerHint")
+	for l: Control in [_speaker, _text, _hint, _answer_hint]:   # (the scene has example words in them)
+		l.set("text", "")
 	for l: Label in [_hint, _answer_hint]:
 		l.add_theme_color_override("font_outline_color", UiStyle.INK)
 	_picked = PICKED.duplicate() as StyleBoxFlat

@@ -17,7 +17,7 @@ var _hint: Label
 
 
 func _ready() -> void:
-	layer = 95
+	layer = UiLayers.OVER_MENU
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_entries = CodexData.entries()
 	_build()

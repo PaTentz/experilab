@@ -30,7 +30,7 @@ class HitNumber:
 
 func _init() -> void:
 	name = "DamageNumbers"
-	layer = 5   # over the HUD, under the pause menu, codex and Lab
+	layer = UiLayers.HIT_NUMBERS
 
 
 func _process(delta: float) -> void:

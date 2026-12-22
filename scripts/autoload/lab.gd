@@ -89,7 +89,7 @@ class Found:
 
 
 func _ready() -> void:
-	layer = 100
+	layer = UiLayers.LAB
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group(LabKnobs.GROUP)   # (its own knobs too: lab_section below)
 	level_tuning = LevelTuning.new()

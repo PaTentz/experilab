@@ -282,7 +282,7 @@ func _fall(delta: float) -> void:
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var layer := CanvasLayer.new()
-	layer.layer = 0   # (over the world, under the HUD and the win screen)
+	layer.layer = UiLayers.DARK
 	add_child(layer)
 	layer.add_child(_black)
 	_goes(Is.DARK)

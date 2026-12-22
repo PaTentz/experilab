@@ -1,9 +1,11 @@
 [gd_scene format=3 uid="uid://rujajiryp6m6"]
 
 [node name="Answer" type="PanelContainer" unique_id=1005648619]
+editor_description = "One answer you can give, in the talk screen (scripts/autoload/talk.gd fills it in). Its box when picked or not: resources/ui/talk_answer_picked.tres, talk_answer_quiet.tres."
 
 [node name="Text" type="Label" parent="." unique_id=458590091]
 layout_mode = 2
 theme_override_constants/line_spacing = -3
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 15
+text = "1   what you can answer"
