@@ -1164,20 +1164,6 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 			if is_equal_approx(now[k], top[k]) == (k == c[2]):
 				only.append([c[0], k, top[k], now[k]])
 		lab.set_value("Sword", c[0], null)
-	# The word "riposte" is as big as "dodge" (one drawing for both: Hud.draw_word): clear of the guard meter's arc at any size, under "dodge" when both are up.
-	var was_size: float = hud.prompt_size
-	var was_dodge: float = hud._dodge
-	var drops := []
-	for k: float in [1.0, 2.0]:
-		hud.prompt_size = k
-		for d: float in [0.0, 1.0]:
-			hud._dodge = d
-			drops.append(sw.riposte_drop(hud, 13.0))
-	hud.prompt_size = was_size
-	hud._dodge = was_dodge
-	var tall: float = hud.WORD_SIZE
-	_check("sword crosshair: the word riposte, as big as dodge, stays clear of the guard meter (33 px) at any size and goes under dodge when both are up",
-		drops[0] - tall * 0.75 > 33.0 and drops[2] - tall * 1.5 > 33.0 and drops[1] - tall * 0.75 >= 60.0 - 10.0 and is_equal_approx(drops[1] - drops[0], tall) and is_equal_approx(drops[3] - drops[2], tall * 2.0), drops)
 	# The combo's dots: gone as it comes; switched on, they show for a slash and a moment after.
 	var since_was: float = sw.since_swing
 	var dots := []

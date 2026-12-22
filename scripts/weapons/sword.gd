@@ -2122,14 +2122,14 @@ func curves_seen(hud: Hud, m := -1.0) -> float:
 
 ## Its crosshair: the small cross (or the dot) and, switched on (st.curves), two curves that open out
 ## as your speed climbs (curves_now); combo pips under it; a bar across while guarding (bright in
-## the perfect window); "riposte" when one is ready; corner brackets on what a slash would lunge at.
+## the perfect window); corner brackets on what a slash would lunge at.
 func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 	var white := hud.crosshair_color
 	var col := speed_tint(white)
 	white.a *= hud.crosshair_opacity
 	col.a *= hud.crosshair_opacity
 	hud.draw_mark(c, st.crosshair, outline, white)
-	var r := 13.0   # (the room kept free in the middle: the pips, the guard's bar and the word sit outside it)
+	var r := 13.0   # (the room kept free in the middle: the pips and the guard's bar sit outside it)
 	if st.curves:
 		var k := curves_now()
 		r = maxf(r, k.radius)
@@ -2145,8 +2145,6 @@ func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 		var gc := Color(0.6, 1.0, 1.0) if perfect else Color(1, 1, 1, 0.75)
 		hud.draw_line(Vector2(c.x - 26.0, gy), Vector2(c.x + 26.0, gy), outline, 6.5 if perfect else 4.5)
 		hud.draw_line(Vector2(c.x - 26.0, gy), Vector2(c.x + 26.0, gy), gc, 3.5 if perfect else 2.0)
-	if riposte_ready:
-		hud.draw_word("riposte", c + Vector2(0.0, riposte_drop(hud, r)), Color(0.45, 1.0, 1.0), outline)
 	var t: Node = lunge_target
 	if t != null and is_instance_valid(t) and not swinging():
 		var cam: Camera3D = player.camera
@@ -2159,13 +2157,6 @@ func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 				hud.draw_polyline(pts, outline, 4.5)
 				hud.draw_polyline(pts, Color(col, 0.9), 2.0)
 	return true
-
-
-## How far under the crosshair the word "riposte" sits (its baseline), in pixels: its top stays clear of the guard meter's
-## arc however big the word is, and it goes under "dodge" while that's up too. `r`: the room kept free in the middle.
-func riposte_drop(hud: Hud, r: float) -> float:
-	var tall := Hud.WORD_SIZE * hud.prompt_size
-	return r + 23.0 + tall * 0.75 + (tall if hud.dodge_word_up() else 0.0)
 
 
 ## Its guard meter: an arc under the crosshair while you guard or it fills back up (amber, then

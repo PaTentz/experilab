@@ -68,7 +68,7 @@ extends Control
 @export_range(0.0, 1.0, 0.05) var prompt_fade_in := 0.0    ## how long that prompt takes to appear, in seconds. 0 = at once
 @export_range(0.0, 1.0, 0.05) var prompt_fade_out := 0.0   ## how long that prompt takes to go away, in seconds. 0 = at once
 @export_range(0.0, 1.0, 0.05) var prompt_opacity := 1.0   ## how solid that prompt and the word "dodge" are: 1 = solid, 0 = gone
-@export_range(0.3, 4.0, 0.05) var prompt_size := 1.0      ## how big they and the sword's word "riposte" are (1 = normal)
+@export_range(0.3, 4.0, 0.05) var prompt_size := 1.0      ## how big they are (1 = normal)
 
 @export_group("Flashes over the screen")
 @export_range(0.0, 1.0, 0.01) var hurt_flash := 0.22       ## how red the whole screen flashes when you're hit. 0 = none
@@ -1046,10 +1046,10 @@ func _scaled_at(at: Vector2, k: float) -> void:
 	draw_set_transform(at, 0.0, Vector2.ONE * k)
 
 
-const WORD_SIZE := 26   ## the words for what you just did ("dodge", the sword's "riposte"): all this big, times prompt_size
+const WORD_SIZE := 26   ## the word for what you just did ("dodge"): this big, times prompt_size
 
 
-## One of those words, its middle over `at` (which is on its baseline).
+## That word, its middle over `at` (which is on its baseline).
 func draw_word(word: String, at: Vector2, col: Color, outline: Color) -> void:
 	var font := get_theme_default_font()
 	var from := Vector2(-font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE).x * 0.5, 0.0)
@@ -1057,11 +1057,6 @@ func draw_word(word: String, at: Vector2, col: Color, outline: Color) -> void:
 	draw_string_outline(font, from, word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, 6, Color(outline, outline.a * col.a))
 	draw_string(font, from, word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, col)
 	draw_set_transform(Vector2.ZERO)
-
-
-## The word "dodge" is on the screen now.
-func dodge_word_up() -> bool:
-	return _dodge > 0.0 and prompt_opacity > 0.0
 
 
 ## Everything the panel shows, as values: when this changes, the panel is drawn again.
