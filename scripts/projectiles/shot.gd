@@ -1105,10 +1105,9 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 			ap.receive_hit(h)
 
 
-## What it leaves on the floor under where it ended (a fire patch), for leave_time.
+## What it leaves on the floor under where it ended (a fire patch; not on the head of whoever it hit), for leave_time.
 func _leave(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
-	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.2, at + Vector3.DOWN * 6.0, Layers.SOLID)
-	var hit := space.intersect_ray(q)
+	var hit := Combat.level_hit(space, at + Vector3.UP * 0.2, at + Vector3.DOWN * 6.0)
 	if hit.is_empty():
 		return
 	var ps := load(def.leave) as PackedScene if ResourceLoader.exists(def.leave) else null

@@ -382,8 +382,8 @@ func _rip_clear() -> void:
 		s.free()
 
 
-## What lands on the floor lands on the floor, not on the head of a small enemy standing there: a spilled shard, the mark
-## of a shot raining down, what a reaction leaves behind.
+## What lands on the floor lands on the floor, not on the head of an enemy standing there: a spilled shard, the mark of a
+## shot raining down, what a reaction leaves behind, a blade out of the floor, the fire an arrow leaves.
 func _floor_under_a_body_check(player) -> void:
 	var at := Vector3(900, 700, 900)
 	var box := _test_box(at + Vector3(0, -0.5, 0), Vector3(20, 1, 20))
@@ -405,12 +405,33 @@ func _floor_under_a_body_check(player) -> void:
 	var volley = load("res://scripts/projectiles/volley.gd").new()
 	var heights := [player.rip._floor_below(at).y, volley._floor_under(space, at).y, f.conditions._reactions._floor_under(at + Vector3.UP * 1.4).y]
 	volley.free()
+	# Blades sent up at you while you're in the air right over an enemy.
+	var stab = load("res://scripts/projectiles/stab_def.gd").new()
+	stab.count = 1
+	var was_at: Vector3 = player.global_position
+	player.global_position = f.global_position + Vector3.UP * 4.0
+	for blade in load("res://scripts/projectiles/floor_stab.gd").line(stab, f, player, "test"):
+		heights.append(blade.global_position.y)
+		blade.free()
+	player.global_position = was_at
+	# A real fire arrow, down onto an enemy's head: its fire burns at the enemy's feet.
+	var bow = load("res://resources/weapons/fire_bow_def.tres")
+	var took := []
+	f.hit_taken.connect(func(h, _r) -> void: took.append(snappedf(h.at.y - at.y, 0.1)))
+	var were := get_nodes_in_group("projectiles_left")
+	load("res://scripts/projectiles/shot.gd").fire_yours(bow.action(&"fire").shot, player, bow, f.global_position + Vector3.UP * 5.0, Vector3.DOWN)
+	var fires := func() -> Array: return get_nodes_in_group("projectiles_left").filter(func(n) -> bool: return not were.has(n))
+	await _until(func() -> bool: return not fires.call().is_empty(), 120)
+	var fire_at: Array = fires.call().map(func(n) -> float: return n.global_position.y)
+	for n in fires.call():
+		n.queue_free()
 	small.queue_free()
 	f.queue_free()
 	box.queue_free()
 	await _frames(2)
-	_check("what lands on the floor doesn't land on a small enemy's head: a spilled shard, a raining shot's mark, what a reaction leaves behind",
-		in_way and heights.all(func(y: float) -> bool: return absf(y - at.y) < 0.01), [in_way, heights])
+	_check("what lands on the floor doesn't land on an enemy's head: a spilled shard, a raining shot's mark, what a reaction leaves behind, a blade out of the floor, the fire an arrow leaves",
+		in_way and heights.size() == 4 and heights.all(func(y: float) -> bool: return absf(y - at.y) < 0.01) and not took.is_empty() and took[0] > 1.0 and fire_at.size() == 1 and absf(fire_at[0] - at.y) < 0.01,
+		[in_way, heights, took, fire_at])
 
 
 ## One hit rips once: what it sets off in the enemy (a shock through wet: damage of its own, while the whip still pulls)
