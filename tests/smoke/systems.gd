@@ -21,7 +21,7 @@ func _run_checks(_main, _player) -> void:
 	player.health = player.max_health
 	run.countdown = 0.6
 	run.start_warmup()
-	_check("run warmup", run.state == 1 and not player.respawn_on_death)
+	_check("run warmup", run.state == 1 and player.fight == run.fight)
 	# The 3-2-1 is tension: you can only look around (no moving, jumping, shooting, swapping),
 	# and the fighter doesn't attack yet. GO lets you go.
 	await _frames(1)
@@ -2561,6 +2561,59 @@ func _lab_gone_enemy_checks() -> void:
 	lab.close()
 	_check("Lab: opened after an enemy kind left, with the Lab on Hits & kills (Enemies next): no errors, and only that tab is filled, none with what's gone",
 		enemies_next and had and gone and not before[0] and caught.n == 0 and shown == "Hits & kills" and after.count(true) == 1 and after[hits], [enemies_next, had, gone, before, caught.n, after, shown])
+	await _lab_retry_checks(M.id_for_key("beast"))
+
+
+## A fight started again is a new arena with new jump pads and updrafts: they have your numbers, and the Lab still sets them. What a fight
+## does to you for its own sake (no respawning in it) is not your setting: the Lab shows yours, and yours doesn't get you out of a death.
+func _lab_retry_checks(beast: int) -> void:
+	await _switch_mode(beast, 20)
+	await _countdown_over()
+	var lab = root.get_node("Lab")
+	var run = get_first_node_in_group("run")
+	var numbers := func(kind: String, setting: String) -> Array:   # (a Breath is an Updraft with a page of its own)
+		return run.fight.find_children("*", kind, true, false).filter(func(n: Node) -> bool: return n.lab_section in ["Updrafts", "Jump pads"]).map(func(n: Node) -> float: return n.get(setting))
+	var own: Array = numbers.call("Updraft", "lift_speed")
+	lab.set_value("Updrafts", "lift_speed", 40.0)
+	lab.set_value("Jump pads", "power_scale", 2.0)
+	var first = run.fight
+	run.fight.retry()
+	await _frames(10)
+	var caught := _ErrorCount.new()   # (what the Lab knew of the old arena is gone)
+	OS.add_logger(caught)
+	var kept: Array = numbers.call("Updraft", "lift_speed") + numbers.call("JumpPad", "power_scale")
+	lab.set_value("Updrafts", "lift_speed", 25.0)
+	var live: Array = numbers.call("Updraft", "lift_speed")
+	var saved: Dictionary = lab.tuning_of("Updrafts").duplicate()
+	lab.set_value("Updrafts", "lift_speed", null)
+	lab.set_value("Jump pads", "power_scale", null)
+	var back: Array = numbers.call("Updraft", "lift_speed")
+	OS.remove_logger(caught)
+	_check("Lab: a fight started again keeps your numbers on its new jump pads and updrafts, and the Lab still sets them, saves them and puts them back",
+		run.fight != first and own.size() >= 1 and kept.count(40.0) == own.size() and kept.count(2.0) == kept.size() - own.size() and kept.has(2.0) and live.all(func(v: float) -> bool: return v == 25.0)
+		and saved == {"lift_speed": 25.0} and back == own and caught.n == 0, [own, kept, live, saved, back, caught.n])
+	# The routes the Lab shows: the beast after you, on its way.
+	var f = run.fight.main_fighter()
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	f.brain_on = true
+	f.notice()
+	var its_way: bool = await _until(func() -> bool: return lab.viz.routes().has(f.mover.nav), 240)
+	_check("Lab: Show Enemy Routes has the way of an enemy that comes after you", its_way, [f.situation, f.mover.nav.path, lab.viz.routes().size()])
+	f.brain_on = false
+	var shows: Variant = lab.default_value("Player", "respawn_on_death")
+	lab.set_value("Player", "respawn_on_death", true)
+	await _mode_back(10)
+	await _switch_mode(beast, 20)   # (the same place, loaded anew)
+	await _countdown_over()
+	run = get_first_node_in_group("run")
+	player = get_first_node_in_group("player")
+	player.invulnerable = false
+	player.take_hit(player.max_health * 50.0, Vector3.FORWARD, "test")
+	await _frames(3)
+	_check("Lab: in a fight Respawn On Death shows your own setting, not what the fight does; on, a fight still ends with your death",
+		shows == true and run.fight.lost and player.health <= 0.0 and player.process_mode == Node.PROCESS_MODE_DISABLED, [shows, run.fight.lost, player.health, player.process_mode])
+	lab.set_value("Player", "respawn_on_death", null)
 
 
 ## Counts the errors while it's added (OS.add_logger).

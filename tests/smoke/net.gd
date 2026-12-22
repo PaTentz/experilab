@@ -305,7 +305,8 @@ func _net_down_checks() -> void:
 	var me: int = net._my_id()
 	net.names = {me: "Me", 5: "Pal"}
 	net.fights.fight = {id = 1, mode = 1, leader = me, roster = [me, 5], closed = true, hub = 7, door = "Sealed1", entered = true}
-	run.start_warmup()   # (as a fight does: no respawning in it)
+	player.fight = run   # (as a fight does: no respawning in it)
+	run.start_warmup()
 	run.start_fight()
 	player.invulnerable = false
 	var pal: Array = [player.global_position + Vector3(20, 0, 0), 0]   # where the friend is, their flags2
@@ -1105,9 +1106,9 @@ func _net_death_checks() -> void:
 		death.tick(0.02)
 	var back: bool = not death.dead and pl.health == pl.max_health and pl.process_mode == Node.PROCESS_MODE_INHERIT \
 		and pl.global_position.distance_to(Vector3(-60, 0.6, -60)) < 0.5 and not death._shade.visible and pl.camera.transform.is_equal_approx(cam_was)
-	var safe: bool = death.protected() and pl.invulnerable and (_frame().flags_of(pl)[1] & RP.G_SAFE) != 0
+	var safe: bool = death.protected() and pl.is_spared() and (_frame().flags_of(pl)[1] & RP.G_SAFE) != 0
 	pl.gun.tell_used(pl.arsenal.def(), &"fire")   # shooting ends it (what every shot tells the holder: used)
-	var ended: bool = not death.protected() and not pl.invulnerable and (_frame().flags_of(pl)[1] & RP.G_SAFE) == 0
+	var ended: bool = not death.protected() and not pl.is_spared() and (_frame().flags_of(pl)[1] & RP.G_SAFE) == 0
 	# A friend's game goes by the host's times (sent with the friendly fire switches); junk is refused.
 	net.state = net.State.JOINED
 	var rules_before: Array = net._rules.duplicate()

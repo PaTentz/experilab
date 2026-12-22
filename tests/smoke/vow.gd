@@ -381,7 +381,7 @@ func _vow_end_checks() -> void:
 	_check("the vow: at 600 damage to the two together (not before) they stop fighting, you can't hurt them any more, and they walk down behind the altar arm in arm, the gate up",
 		still and lives and leaves and is_equal_approx(pair.lost(), hp) and arm and side < 1.6 and backs and gate.global_position.y > gate_y + 4.0 and not pair.both[0].visible,
 		[still, lives, leaves, pair.lost() - hp, arm, side, backs, gate.global_position.y - gate_y])
-	_check("the vow: nothing can hurt you while they walk out, and then it can again", not safe.has(false) and not arena.in_interlude and not player.invulnerable, [safe, arena.in_interlude, player.invulnerable])
+	_check("the vow: nothing can hurt you while they walk out, and then it can again", not safe.has(false) and not arena.in_interlude and not player.is_spared(), [safe, arena.in_interlude, player.is_spared()])
 	_check("the vow: then phase 1 is won, but the boss doesn't count as beaten", arena.won and arena.only_phase and not arena.lost, [arena.won, arena.only_phase])
 	await _mode_back()
 

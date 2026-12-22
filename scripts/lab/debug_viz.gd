@@ -124,7 +124,7 @@ func _draw_zones(p: Player) -> void:
 				DebugDraw3D.draw_box(c, Quaternion.IDENTITY, z["s"], col, true)
 	# You: most checks use your feet, shots use a body this wide.
 	var feet := p.global_position + Vector3.UP * 0.03
-	var dodge := p.dash.is_untouchable() or bool(p.invulnerable)
+	var dodge := p.dash.is_untouchable() or p.is_spared()
 	var you := Color(0.6, 0.6, 0.6) if dodge else Color(0.3, 1.0, 0.45)
 	_circle(feet, Projectile.PLAYER_RADIUS, you)
 	DebugDraw3D.draw_line(feet - Vector3.RIGHT * 0.15, feet + Vector3.RIGHT * 0.15, you)
@@ -161,10 +161,15 @@ func _draw_nav() -> void:
 					_nav_edges.append(v[poly[(k + 1) % poly.size()]] + Vector3.UP * 0.05)
 		if not _nav_edges.is_empty():
 			DebugDraw3D.draw_lines(_nav_edges, Color(0.3, 0.6, 1.0, 0.6))
-	for e: Node in get_tree().get_nodes_in_group("enemies"):
-		var np: Variant = e.get("nav")
-		if np == null or not (np is RefCounted):
-			continue
-		var path: PackedVector3Array = np.get("path")
-		if path.size() >= 2:
-			DebugDraw3D.draw_line_path(path, Color(1.0, 0.55, 0.1) if bool(np.get("detour")) else Color(0.4, 1.0, 0.5))
+	for way in routes():
+		DebugDraw3D.draw_line_path(way.path, Color(1.0, 0.55, 0.1) if way.detour else Color(0.4, 1.0, 0.5))
+
+
+## The way each walker is going now.
+static func routes() -> Array[NavPath]:
+	var out: Array[NavPath] = []
+	for f in Fighters.all():
+		var walker := f.mover as WalkMover
+		if walker != null and walker.nav.path.size() >= 2:
+			out.append(walker.nav)
+	return out

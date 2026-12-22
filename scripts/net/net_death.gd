@@ -30,9 +30,7 @@ var _looked_now := false
 var _left := 0.0
 var _player: WeakRef
 var _cam_rest: Transform3D
-var _was_invulnerable := false
 var _safe_links: Array = []   ## [signal, callable]: what ends spawn protection early
-var _protecting := false     ## spawn protection is on (we set invulnerable: we give it back)
 
 var _ui: CanvasLayer
 var _shade: ColorRect
@@ -146,9 +144,7 @@ func _come_back(p: Player) -> void:
 	p.respawn(spot)
 	_hide_screen()
 	if Net.spawn_protection_here() > 0.0:
-		_was_invulnerable = p.invulnerable
-		p.invulnerable = true
-		_protecting = true
+		p.spare(self)
 		safe_left = Net.spawn_protection_here()
 		for link: Array in _attack_signals(p):
 			var cb: Callable = _end_safe if int(link[1]) == 0 else _end_safe.unbind(int(link[1]))
@@ -173,8 +169,6 @@ func _attack_signals(p: Player) -> Array:
 
 
 func _end_safe() -> void:
-	var had := _protecting
-	_protecting = false
 	safe_left = 0.0
 	for link: Array in _safe_links:
 		var s: Signal = link[0]
@@ -182,8 +176,8 @@ func _end_safe() -> void:
 			s.disconnect(link[1])
 	_safe_links.clear()
 	var p: Player = _player.get_ref() if _player != null else null
-	if had and p != null and is_instance_valid(p):
-		p.invulnerable = _was_invulnerable
+	if p != null and is_instance_valid(p):
+		p.unspare(self)
 
 
 ## Is your player protected right now (just back)?

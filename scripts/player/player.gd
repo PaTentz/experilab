@@ -6,7 +6,8 @@ extends CharacterBody3D
 ##   your weapons   Arsenal holds them, Gun, Sword and Swinger work them (handlers)
 ##   what you see   Head (your eyes) and CameraRig
 ##   healing, style, how it all feels...   the parts (PlayerPart)
-## Every setting of the "Player" section stays in this script: the Lab reads a section from one node only.
+## Its settings are the Lab's "Player" section. One that moves to a part keeps what was saved for it if that part's lab_section
+## is "Player" too (LabSection).
 
 @warning_ignore_start("unused_signal")   # (some are only sent by your moves and weapons)
 signal jumped
@@ -175,7 +176,9 @@ var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets
 # Health
 var health := 100.0
 var at_machine := false   ## playing an arcade machine: nothing can hurt you (online the world goes on around you)
-var fall_kills := false   ## falling off the world is a death, not a trip back to the start (set by a FightArena while it runs)
+var fight: Node   ## the fight you're in (its FightArena): dying in it, a fall too, is its to deal with, you don't come back by yourself
+var _spared_by := {}   ## who keeps you safe for now, beside your Invulnerable setting: spare()
+var _fall_lines := {}   ## who drew a line of its own under you, instead of your Death Height -> [its height, falling below it is a death]
 var last_hurt_source := ""   ## what hit you last (for the run recorder)
 var last_hurt_from := Vector3.ZERO   ## flat direction toward what hit you last (zero = from nowhere, e.g. lava)
 var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
@@ -233,7 +236,7 @@ var _drawn := Vector3.ZERO   ## what draws you its way in your next step (draw_i
 #region Starting, and each tick
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 
 
 func _enter_tree() -> void:
@@ -351,7 +354,7 @@ func _step(delta: float) -> void:
 
 	slide_sparks.emitting = sliding and on_floor and hvel.length() > 5.0
 
-	if global_position.y < kill_plane_y:
+	if global_position.y < fall_height():
 		_fell_out()
 
 
@@ -468,7 +471,7 @@ func _crawl(delta: float) -> void:
 		crawl_pull += delta * TAU * 0.9 * (hvel.length() / maxf(crawl_speed, 0.1))   # (a pull a little under every second)
 	_go_on()
 	_was_on_floor = is_on_floor()
-	if global_position.y < kill_plane_y:
+	if global_position.y < fall_height():
 		_fell_out()
 
 #endregion
@@ -806,7 +809,7 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 ## the hit's flags, never who threw it: a move can dodge what's dodgeable, the guard can stop
 ## what's blockable.
 func receive_hit(hit: HitInfo) -> void:
-	if invulnerable or at_machine or abilities.untouchable() or health <= 0.0:
+	if is_spared() or at_machine or abilities.untouchable() or health <= 0.0:
 		return
 	if abilities.evades(hit):   # (a dash: a perfect dodge, or its untouchable start)
 		return
@@ -858,7 +861,7 @@ func _past_your_guard(hit: HitInfo) -> float:
 
 func _die(source: String) -> void:
 	died.emit()
-	if not respawn_on_death:
+	if fight != null or not respawn_on_death:
 		return
 	if Net.online():
 		Net.death.die(self, source)   # a few seconds down, looking at who did it, then back somewhere safe
@@ -867,10 +870,24 @@ func _die(source: String) -> void:
 		respawn()
 
 
+## Nothing can hurt you until `by` says unspare: a scene between two phases, the moment after you're back online.
+func spare(by: Object) -> void:
+	_spared_by[by] = true
+
+
+func unspare(by: Object) -> void:
+	_spared_by.erase(by)
+
+
+## Nothing can hurt you now: your Invulnerable setting, or something spares you.
+func is_spared() -> bool:
+	return invulnerable or not _spared_by.is_empty()
+
+
 ## Staggered for `time` seconds (another player's hook punch), shoved along `push`. Down,
 ## dead or untouchable: nothing.
 func stagger(time: float, push := Vector3.ZERO) -> void:
-	if time <= 0.0 or health <= 0.0 or invulnerable or crawling:
+	if time <= 0.0 or health <= 0.0 or is_spared() or crawling:
 		return
 	stagger_left = maxf(stagger_left, time)
 	stagger_time = stagger_left
@@ -888,10 +905,32 @@ func is_down() -> bool:
 	return health <= 0.0
 
 
-## Fell off the world: back to the start, or (fall_kills: a kit arena) a death like any
-## other, so the fight sees it.
+## Below this height you're out from now on, until `by` drops its line (a level's FallLine, a floor that falls with you on it).
+## `kills`: that's a death, not a trip back to the start.
+func put_fall_line(by: Object, height: float, kills := false) -> void:
+	_fall_lines[by] = [height, kills]
+
+
+func drop_fall_line(by: Object) -> void:
+	_fall_lines.erase(by)
+
+
+## Below this height you're out now: the lowest line somebody drew, else your own Death Height.
+func fall_height() -> float:
+	return _fall_line()[0]
+
+
+func _fall_line() -> Array:
+	var lowest := []
+	for line: Array in _fall_lines.values():
+		if lowest.is_empty() or line[0] < lowest[0]:
+			lowest = line
+	return lowest if not lowest.is_empty() else [kill_plane_y, false]
+
+
+## Fell off the world: back to the start, or (in a fight, or below a line that kills) a death like any other, so the fight sees it.
 func _fell_out() -> void:
-	if not fall_kills or health <= 0.0:
+	if fight == null and not _fall_line()[1] or health <= 0.0:
 		respawn()
 		return
 	last_hurt_source = "a fall"   # (what got you: the fight's "killed by")
