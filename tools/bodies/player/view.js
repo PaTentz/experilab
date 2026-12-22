@@ -78,9 +78,10 @@ const HANDS = {   // how each holds (its Grip: the middle of what it holds)
 	round: { hold: round(-.076, -.0280, .0142), grip: [0, -.076, -.0280], thumb: [[.0205, -.024, -.006], [.0370, -.051, -.022], [.0290, -.079, -.046], [.0060, -.093, -.055]], thumbBack: [.6, .1, -.5] },
 	gun: { hold: block(-.076, -.0350, .0290, .0225, .006), grip: [0, -.076, -.0350], thumb: [[.0190, -.020, -.006], [.0360, -.027, -.037], [.0350, -.050, -.0665], [.0310, -.086, -.0700]], thumbBack: [.5, .5, -.6], fixed: [[.10, .95, 1.75]] },
 	fist: { hold: () => 1, grip: [0, -.060, -.020], thumb: [[.0205, -.026, -.006], [.0385, -.050, -.026], [.0310, -.076, -.0555], [.0030, -.084, -.0640]], thumbBack: [.5, -.2, -.7], fixed: [0, 1, 2, 3].map(i => [1.42 - .03 * i, 3.02 - .02 * i, 4.05]) },
+	open: { hold: () => 1, grip: [0, -.076, -.0280], thumb: [[.0205, -.022, -.008], [.0440, -.042, -.020], [.0560, -.067, -.034], [.0590, -.090, -.046]], thumbBack: [.8, .5, -.2], fixed: [0, 1, 2, 3].map(i => [.30 + .07 * i, .72 + .10 * i, 1.10 + .12 * i]), splay: .8 },   // (letting go of the sword: the spinning guard)
 	claw: { hold: round(-.092, -.0500, .0330), grip: [0, -.092, -.0500], thumb: [[.0205, -.022, -.010], [.0430, -.042, -.036], [.0440, -.070, -.0640], [.0260, -.088, -.0830]], thumbBack: [.8, .5, -.2], splay: 1 },
 };
-for (const [n, sides] of [['round', 'rl'], ['gun', 'r'], ['fist', 'l'], ['claw', 'l']]) for (const s of sides) { part('hand_' + n + '_' + s, () => hand(HANDS[n], s === 'l')); grips['hand_' + n + '_' + s] = HANDS[n].grip; }
+for (const [n, sides] of [['round', 'rl'], ['gun', 'r'], ['fist', 'l'], ['claw', 'l'], ['open', 'r']]) for (const s of sides) { part('hand_' + n + '_' + s, () => hand(HANDS[n], s === 'l')); grips['hand_' + n + '_' + s] = HANDS[n].grip; }
 // ================================================================ the arms, the legs, the boots: his own
 const o = [0, 0, 0], front = [0, 0, -1], X = [1, 0, 0];
 for (const s of 'rl') part('upper_arm_' + s, () => { B.upperArm(o, [0, -.300, 0], front); B.sleeve(K.frame(o, [0, -.300, 0], front), s.toUpperCase()); });

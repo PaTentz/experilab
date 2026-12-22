@@ -5,6 +5,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/player/forearm_r.res" id="fore"]
 [ext_resource type="ArrayMesh" path="res://assets/models/player/hand_round_r.res" id="round"]
 [ext_resource type="ArrayMesh" path="res://assets/models/player/hand_gun_r.res" id="gun"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_open_r.res" id="open"]
 
 [node name="ArmRight" type="Node3D"]
 script = ExtResource("arm")
@@ -28,3 +29,9 @@ mesh = ExtResource("gun")
 
 [node name="Grip" type="Marker3D" parent="Hands/Gun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.076, -0.035)
+
+[node name="Open" type="MeshInstance3D" parent="Hands"]
+mesh = ExtResource("open")
+
+[node name="Grip" type="Marker3D" parent="Hands/Open"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.076, -0.028)

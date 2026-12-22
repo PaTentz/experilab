@@ -1872,6 +1872,8 @@ func _process(delta: float) -> void:
 		var a := _act_pose(_act_t)
 		var a2 := _act_pose(_act_t + 0.02)
 		var motion: Vector3 = (a2[0] + a2[1] * _blade_len) - (a[0] + a[1] * _blade_len)
+		if st.guard_look == 1 and guarding and not _act_trail:   # (a block on the upright blade: it's knocked back as it stands)
+			motion = POSES.spin_guard_edge
 		xf = Transform3D(_blade_basis(a[1], motion if motion.length() > 0.001 else Vector3(-1.0, 0.2, 0.0)), a[0])
 		var act_len: float = float(_act_keys.back()[0])
 		view_want = _act_kick * clampf(1.0 - _act_t / maxf(act_len, 0.01), 0.0, 1.0)
@@ -1891,7 +1893,7 @@ func _process(delta: float) -> void:
 		view_want = Vector3(0.8, 0.4, -1.2)
 	elif guarding:
 		var gp := _guard_pose()
-		xf = Transform3D(_blade_basis(gp[1], Vector3(0.0, 0.25, -1.0)), gp[0])
+		xf = Transform3D(_blade_basis(gp[1], POSES.spin_guard_edge if st.guard_look == 1 else Vector3(0.0, 0.25, -1.0)), gp[0])
 		snappy = _guard_t < 0.12   # snaps up to meet it
 	elif _since_end < st.recover_time and _recover_ok:
 		# Back to rest along a bowed arc, the blade turning up through vertical: not a straight slide.

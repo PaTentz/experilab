@@ -28,6 +28,9 @@ the weapons, the left hand, maybe feet? i dont know.. )"
 - The right arm holds the sword and the pistol. The left arm punches, tears the heart out and holds the hook's launcher; the rest of the time it's off the screen.
 - The sword is held in a reverse grip: thumb at the end of the handle, the blade out by the little finger, trailing behind (the user, 2026-12-19, with a picture: "i also want a setting to
   change the hand grip for the sword. because the way i had imagined it is that you hold it that way"). Lab > Weapons > Sword > In your hands > Hand Grip: reverse / normal.
+- **A try, not decided (2026-12-22): the spinning guard.** The user: "the hand now turns anticlowise (which makes no sense based on how he holds the sword)", "the hand turning clockwise , leaving the sword with its
+  clowise momentum, and he grabs it again (normally now, not backhand", "the sword now is straight (kinda like how ghostrunner holds the sword". "i might not like it and just throw it away". Lab > Weapons > Sword > Guard > Guard Animation:
+  turn (as before, how it starts) / spin. `scripts/weapons/guard_spin.gd`, its poses in `sword_poses.gd` (spin_guard_*), the open hand `hand_open_r.res`. To throw it away: those, and `guard_look` in `sword.gd` and `blade_stats.gd`.
 - **No legs (the user, 2026-12-19, after hearing that ULTRAKILL and DOOM Eternal don't show them: "no i think we will not show either").** Legs and Legs In Slide start off, the
   switches stay in the Lab; what's below about his legs is how they look when they're on.
 - Legs and boots: when you look down, and out in front of you in a slide. They run, jump, dash, slam and crouch with you.
