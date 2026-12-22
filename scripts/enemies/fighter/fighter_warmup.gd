@@ -15,9 +15,6 @@ static func get_ready(scene: PackedScene, with_def: FighterDef = null) -> void:
 		f.def = with_def
 	f.find_parts()
 	warm(f)
-	for m: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
-		if m.mesh != null:   # (what burns away needs its triangles: read from the graphics card once, then kept)
-			m.mesh.generate_triangle_mesh()
 	f.free()
 
 
