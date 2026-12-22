@@ -42,6 +42,7 @@ roughness = 0.9
 metallic_specular = 0.1
 
 [node name="VertigoOffices" type="Node3D"]
+editor_description = "The looks of the offices in VERTIGO. Only looks: what you stand on is in vertigo.tscn (Blocks). The CityCovers say which blocks wear what; the idea behind it is in docs/design/vertigo_look.md."
 
 [node name="Covers" type="Node3D" parent="."]
 

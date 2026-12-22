@@ -15,6 +15,7 @@ rings = 18
 ring_segments = 6
 
 [node name="HookClaw" type="Node3D"]
+editor_description = "The claw that flies when you hook, and opens and shuts. HookGear moves it; its shapes are made by tools/hook_parts.gd."
 
 [node name="Body" type="Node3D" parent="."]
 transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 0, 0, 0.85)

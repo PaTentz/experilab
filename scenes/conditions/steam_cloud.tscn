@@ -12,6 +12,7 @@ offsets = PackedFloat32Array(0, 0.25, 1)
 colors = PackedColorArray(0.9, 0.92, 0.95, 0, 0.9, 0.92, 0.95, 0.55, 0.9, 0.92, 0.95, 0)
 
 [node name="SteamCloud" type="Node3D" unique_id=1716371218]
+editor_description = "The steam where fire meets water. How long it stays: the settings on this node (ConditionCloud)."
 script = ExtResource("1")
 radius = 3.5
 height = 3.0

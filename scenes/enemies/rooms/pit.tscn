@@ -38,6 +38,7 @@
 size = Vector3(0.07, 1, 0.07)
 
 [node name="Pit" type="Node3D"]
+editor_description = "THE PIT: the place most enemies are tried out in. Every arena in scenes/enemies/arenas that uses it shares this one, so a change here is a change in all of them."
 
 [node name="Level" type="Node3D" parent="."]
 script = ExtResource("1")

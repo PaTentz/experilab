@@ -4,6 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/deepmouth/hatchling.res" id="x2"]
 
 [node name="HatchlingBody" type="Node3D"]
+editor_description = "The body of the Hatchling: its pieces, where your hits land on it and where its own blows come from. Keep the names of the nodes: the animations and the script find them by name. Its meshes are made by tools/bodies."
 
 [node name="Rig" type="Node3D" parent="."]
 

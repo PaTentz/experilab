@@ -67,14 +67,17 @@ chance = 0.35
 cooldown = 5.0
 
 [node name="TestDummy" type="CharacterBody3D" unique_id=31969494]
+editor_description = "Test Dummy: for testing: a plain fighter with a bit of everything. Its health, its moves and what else it is made of are in resources/enemies/test_dummy (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
 script = ExtResource("1")
 def = ExtResource("2")
 
 [node name="Shape" type="CollisionShape3D" parent="." unique_id=1103534742]
+editor_description = "The capsule it stands and walks with. Its feet are at 0."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("body_shape")
 
 [node name="Body" type="Node3D" parent="." unique_id=301658754]
+editor_description = "What you see of it. The animations in Moves move it."
 
 [node name="Torso" type="MeshInstance3D" parent="Body" unique_id=2016319155]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
@@ -140,26 +143,32 @@ script = ExtResource("4")
 shape = SubResource("ground_hit")
 
 [node name="Mover" type="Node" parent="." unique_id=784093152]
+editor_description = "How it gets around: it walks, round walls and cover. How fast is Walk Speed in its file."
 script = ExtResource("3")
 
 [node name="Moves" type="AnimationPlayer" parent="." unique_id=2069757641]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
 callback_mode_process = 0
 callback_mode_method = 1
 libraries/ = ExtResource("body_anims")
 
 [node name="Posture" type="Node" parent="." unique_id=1474141264]
+editor_description = "Fills up as you hit and parry it. Full: it breaks and can't act for a moment."
 script = ExtResource("6")
 max_posture = 120.0
 drain_delay = 2.0
 drain_rate = 25.0
 
 [node name="Reflexes" type="Node" parent="." unique_id=155697986]
+editor_description = "What it answers when it sees you attack, between its own moves: a jump aside, a parry. Each answer is a file with how fast and how often."
 script = ExtResource("7")
 reflexes = Array[ExtResource("8")]([SubResource("reflex_back"), SubResource("reflex_side")])
 
 [node name="Feel" type="Node" parent="." unique_id=1114861741]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
 script = ExtResource("9")
 kill = ExtResource("own_kill")
 
 [node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
 script = ExtResource("check")

@@ -10,6 +10,7 @@ radius = 0.14
 height = 0.28
 
 [node name="GrappleHook" type="MeshInstance3D" unique_id=1294177865]
+editor_description = "The hook's old look: a plain ball."
 material_override = SubResource("StandardMaterial3D_4xa4u")
 cast_shadow = 0
 mesh = SubResource("SphereMesh_c4agw")

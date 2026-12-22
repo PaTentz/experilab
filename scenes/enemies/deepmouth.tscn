@@ -226,26 +226,32 @@ layers = Array[ExtResource("x9")]([SubResource("r18"), SubResource("r19"), SubRe
 volume = 1.4
 
 [node name="Deepmouth" type="CharacterBody3D"]
+editor_description = "Deepmouth: an old well that walks and shoots egg sacks out of its mouth. Its health, its moves and what else it is made of are in resources/enemies/deepmouth (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
 script = ExtResource("x1")
 size = 1.3
 def = ExtResource("x2")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
+editor_description = "The capsule it stands and walks with. Its feet are at 0."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 shape = SubResource("r1")
 
 [node name="Body" parent="." instance=ExtResource("x3")]
+editor_description = "What you see of it, a scene of its own: open that to change it. The animations in Moves move it, and a script in it moves what no animation can."
 
 [node name="Mover" type="Node" parent="."]
+editor_description = "How it gets around: it walks, round walls and cover. How fast is Walk Speed in its file."
 script = ExtResource("x4")
 accel = 16
 
 [node name="Moves" type="AnimationPlayer" parent="."]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
 callback_mode_process = 0
 callback_mode_method = 1
 libraries/ = ExtResource("x5")
 
 [node name="Feel" type="Node" parent="."]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
 script = ExtResource("x6")
 kill = ExtResource("x7")
 poise = 0
@@ -259,6 +265,7 @@ death_shake = 0.25
 death_sound = SubResource("r12")
 
 [node name="HatchedInside" type="Node" parent="."]
+editor_description = "Send its own egg sack back into it and it hatches in there."
 script = ExtResource("x10")
 look = ExtResource("x11")
 sound = SubResource("r17")
@@ -267,4 +274,5 @@ young = NodePath("../Body/Rig/Ring/Young")
 mouth = NodePath("../Body/Rig/Ring/Mouth")
 
 [node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
 script = ExtResource("check")

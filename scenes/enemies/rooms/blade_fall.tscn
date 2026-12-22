@@ -9,6 +9,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/blade/worn.res" id="6"]
 
 [node name="Fall" type="Node3D"]
+editor_description = "Where the Blade's hall comes down in phase 2: the floor you fell on, in the dark at the bottom of a shaft. BladeArena builds it (Places)."
 
 [node name="Indoors" parent="." instance=ExtResource("7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -130, 0)

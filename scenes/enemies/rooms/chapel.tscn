@@ -34,6 +34,7 @@
 [ext_resource type="PackedScene" path="res://scenes/level_kit/zones/indoor_zone.tscn" id="32"]
 
 [node name="Chapel" type="Node3D"]
+editor_description = "The chapel of the Vow: the hall, the seated dead and the candles. What you see is made by tools/bodies/chapel.js; what is solid is in here."
 
 [node name="Level" type="Node3D" parent="."]
 script = ExtResource("1")

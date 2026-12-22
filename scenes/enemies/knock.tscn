@@ -394,15 +394,18 @@ layers = Array[ExtResource("x9")]([SubResource("r42"), SubResource("r43"), SubRe
 volume = 1.6
 
 [node name="Knock" type="CharacterBody3D"]
+editor_description = "Knock: a rotten door with an arm behind it. Its health, its moves and what else it is made of are in resources/enemies/knock (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
 script = ExtResource("x1")
 size = 1.1
 def = ExtResource("x2")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
+editor_description = "The capsule it stands and walks with. Its feet are at 0."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 shape = SubResource("r1")
 
 [node name="Body" parent="." instance=ExtResource("x3")]
+editor_description = "What you see of it, a scene of its own: open that to change it. The animations in Moves move it, and a script in it moves what no animation can."
 
 [node name="Arm" type="Area3D" parent="."]
 script = ExtResource("x4")
@@ -424,9 +427,11 @@ shape = SubResource("r5")
 disabled = true
 
 [node name="Mover" type="Node" parent="."]
+editor_description = "How it gets around: it is a door, and comes out of whatever wall, floor or ceiling you are about to pass."
 script = ExtResource("x5")
 
 [node name="Doorway" type="Node" parent="."]
+editor_description = "What the door does: it knocks, opens, pulls you towards it, and its arm sweeps across your way. Run into it and it swallows you."
 script = ExtResource("x6")
 shut_look = ExtResource("x7")
 knock_sound = SubResource("r11")
@@ -438,11 +443,13 @@ shut_sound = SubResource("r37")
 gone_sound = SubResource("r41")
 
 [node name="Moves" type="AnimationPlayer" parent="."]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
 callback_mode_process = 0
 callback_mode_method = 1
 libraries/ = ExtResource("x10")
 
 [node name="Feel" type="Node" parent="."]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
 script = ExtResource("x11")
 kill = ExtResource("x12")
 poise = 0
@@ -456,4 +463,5 @@ death_shake = 0.25
 death_sound = SubResource("r47")
 
 [node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
 script = ExtResource("check")

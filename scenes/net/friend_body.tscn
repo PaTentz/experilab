@@ -146,6 +146,7 @@ size = Vector3(0.07, 0.1, 0.12)
 size = Vector3(0.02, 0.03, 0.05)
 
 [node name="FriendBody" type="Node3D" unique_id=1805123977]
+editor_description = "What another player looks like to you: a figure of blocks. RemotePlayer (scripts/net) moves it."
 
 [node name="Hips" type="Node3D" parent="." unique_id=207140378]
 unique_name_in_owner = true

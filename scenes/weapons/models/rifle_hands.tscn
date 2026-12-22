@@ -203,6 +203,7 @@ _data = {
 }
 
 [node name="RifleHands" type="Node3D"]
+editor_description = "Assault rifle: how it looks in your hands and in a friend's. It points along -Z. Keep the names Muzzle (where shots leave), Grip (where the hand holds it), Shot and Reload (its animations). Its numbers are in resources/weapons/rifle."
 script = ExtResource("1_model")
 casing = ExtResource("m_casing")
 casing_material = ExtResource("brass")

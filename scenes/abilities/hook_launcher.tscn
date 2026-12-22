@@ -77,6 +77,7 @@ initial_velocity_max = 2.4
 gravity = Vector3(0, -6, 0)
 
 [node name="HookLauncher" type="Node3D"]
+editor_description = "The hook's launcher on your left arm. HookGear puts it there and spins its reel; its shapes are made by tools/hook_parts.gd."
 
 [node name="Shell" type="MeshInstance3D" parent="."]
 material_override = ExtResource("steel")

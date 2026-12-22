@@ -9,12 +9,15 @@
 [ext_resource type="Script" path="res://scripts/enemies/arena/arena_spot.gd" id="7"]
 
 [node name="VowArena" type="Node3D"]
+editor_description = "The fight with the Bride and the Groom (THE VOW), the second boss. The settings on this node (FightArena) say who fights here. F6 plays it."
 script = ExtResource("1")
 fighters = Array[PackedScene]([ExtResource("2"), ExtResource("3")])
 
 [node name="Room" parent="." instance=ExtResource("4")]
+editor_description = "The chapel: scenes/enemies/rooms/chapel.tscn."
 
 [node name="Pair" type="Node" parent="."]
+editor_description = "Makes the two one boss: who attacks while the other waits, and what they do together. Its file is in resources/enemies/vow."
 script = ExtResource("5")
 def = ExtResource("6")
 way_out = NodePath("../WayOut")
@@ -39,6 +42,7 @@ script = ExtResource("7")
 kind = 1
 
 [node name="WayOut" type="Node3D" parent="."]
+editor_description = "Where the two walk after you beat them: up to you, past you, through the door."
 
 [node name="Beside" type="Marker3D" parent="WayOut"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0.6, -35.6)

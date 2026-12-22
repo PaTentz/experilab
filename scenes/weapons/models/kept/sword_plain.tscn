@@ -67,6 +67,7 @@ size = Vector3(0.008, 0.156, 0.014)
 size = Vector3(0.03, 0.06, 0.012)
 
 [node name="SwordParts" type="Node3D" unique_id=1131850847]
+editor_description = "Kept, not in the game: the plain sword from before the burning one. The sword's Model setting can still show it."
 script = ExtResource("model")
 
 [node name="Grip" type="MeshInstance3D" parent="." unique_id=118507263]

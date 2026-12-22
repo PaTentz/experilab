@@ -43,6 +43,7 @@ emission_energy_multiplier = 2.0
 size = Vector3(0.04, 0.04, 0.07)
 
 [node name="FireBowHands" type="Node3D" unique_id=928818305]
+editor_description = "Fire bow: how it looks in your hands and in a friend's. It points along -Z. Keep the names Muzzle (where shots leave), Grip (where the hand holds it), Shot and Reload (its animations). Its numbers are in resources/weapons/fire_bow."
 script = ExtResource("1_bow")
 
 [node name="Grip" type="MeshInstance3D" parent="." unique_id=54438347]

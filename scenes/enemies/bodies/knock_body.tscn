@@ -114,6 +114,7 @@ radius = 0.3
 height = 0.95
 
 [node name="KnockBody" type="Node3D"]
+editor_description = "The body of Knock: its pieces, where your hits land on it and where its own blows come from. KnockRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. Its meshes are made by tools/bodies."
 physics_interpolation_mode = 2
 
 [node name="Rig" type="Node3D" parent="."]

@@ -56,6 +56,7 @@ radius = 1.4
 height = 0.9
 
 [node name="DeepmouthBody" type="Node3D"]
+editor_description = "The body of Deepmouth: its pieces, where your hits land on it and where its own blows come from. DeepmouthRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. Its meshes are made by tools/bodies."
 
 [node name="Rig" type="Node3D" parent="."]
 script = ExtResource("x1")

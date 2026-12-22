@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://assets/models/levels/round_room_rock.res" id="2"]
 
 [node name="RoundRoom" type="Node3D"]
+editor_description = "The round hall of the Blade, carved out of rock (a Whole: press Bake after a change)."
 
 [node name="Level" type="Node3D" parent="."]
 script = ExtResource("1")

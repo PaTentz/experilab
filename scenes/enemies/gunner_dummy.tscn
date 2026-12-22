@@ -38,14 +38,17 @@ height = 0.5
 radius = 0.32
 
 [node name="GunnerDummy" type="CharacterBody3D" unique_id=532255852]
+editor_description = "Gunner Dummy: for testing: it stands back and fires every kind of shot there is, one after another. Its health, its moves and what else it is made of are in resources/enemies/gunner_dummy (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
 script = ExtResource("1")
 def = ExtResource("2")
 
 [node name="Shape" type="CollisionShape3D" parent="." unique_id=31670757]
+editor_description = "The capsule it stands and walks with. Its feet are at 0."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("body_shape")
 
 [node name="Body" type="Node3D" parent="." unique_id=1195263824]
+editor_description = "What you see of it. The animations in Moves move it."
 
 [node name="Torso" type="MeshInstance3D" parent="Body" unique_id=1312631801]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
@@ -71,22 +74,27 @@ crit = true
 shape = SubResource("head_shape")
 
 [node name="Mover" type="Node" parent="." unique_id=521580736]
+editor_description = "How it gets around: it walks, round walls and cover. How fast is Walk Speed in its file."
 script = ExtResource("3")
 
 [node name="Moves" type="AnimationPlayer" parent="." unique_id=834268231]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
 callback_mode_process = 0
 callback_mode_method = 1
 libraries/ = ExtResource("body_anims")
 
 [node name="Posture" type="Node" parent="." unique_id=1985110425]
+editor_description = "Fills up as you hit and parry it. Full: it breaks and can't act for a moment."
 script = ExtResource("6")
 max_posture = 160.0
 drain_delay = 2.0
 drain_rate = 25.0
 
 [node name="Feel" type="Node" parent="." unique_id=2023167637]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
 script = ExtResource("9")
 kill = ExtResource("own_kill")
 
 [node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
 script = ExtResource("check")
