@@ -1,14 +1,20 @@
-extends "res://tests/smoke/zones.gd"
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+extends "res://tests/helpers/suite.gd"
 ## Building levels in the editor: the yellow warnings for parts that would do nothing in the game,
 ## what every part says it's for, and the level to start from (docs/build_a_level.md).
 
 const LK := "res://scenes/level_kit/"
+const LK_AT := Vector3(0, 700, 0)   # (out of the way of the scene's own level)
 const LK_ROOMS := ["res://scenes/levels", "res://scenes/levels/vertigo", "res://scenes/levels/_template", "res://scenes/enemies/rooms", "res://tests/levels"]
 const LK_NOT_OPENED := {   ## levels the editor check (tests/editor_check.tscn) leaves out: why
 	"blade_fall.tscn": "drawn by its own script, in the game only",
 	"practice_box.tscn": "no level kit in it",
 }
+
+
+func sections() -> Array:
+	return [
+		section("levelkit", "The warnings a level part shows in the editor, and the level to start from", func() -> void: await _level_kit_checks()),
+	]
 
 
 # The Scene dock's warnings for a part, as one text ("" = fine).
@@ -218,18 +224,18 @@ func _lk_template_checks() -> void:
 	f.store_string(FileAccess.get_file_as_string("res://scenes/levels/_template/template.tscn"))
 	f.close()
 	var lvl = load(copy).instantiate()
-	lvl.position = ZN_AT
+	lvl.position = LK_AT
 	root.add_child(lvl)
 	await _frames(3)
 	_put(p, lvl.global_transform * lvl.spawn)
 	p.rotation.y = lvl.spawn_yaw
 	await _frames(20)
-	var stands: bool = p.is_on_floor() and absf(p.global_position.y - ZN_AT.y) < 0.1
+	var stands: bool = p.is_on_floor() and absf(p.global_position.y - LK_AT.y) < 0.1
 	var space: PhysicsDirectSpaceState3D = lvl.get_world_3d().direct_space_state
 	var walls := 0
 	for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(ZN_AT + Vector3(0, 4, 0), ZN_AT + Vector3(0, 4, 0) + way * 40.0, 1))
-		if not hit.is_empty() and absf((hit["position"] as Vector3).distance_to(ZN_AT + Vector3(0, 4, 0)) - 20.0) < 0.1:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(LK_AT + Vector3(0, 4, 0), LK_AT + Vector3(0, 4, 0) + way * 40.0, 1))
+		if not hit.is_empty() and absf((hit["position"] as Vector3).distance_to(LK_AT + Vector3(0, 4, 0)) - 20.0) < 0.1:
 			walls += 1
 	var door = lvl.get_node("DoorBack")
 	var led: Array = []
@@ -239,7 +245,7 @@ func _lk_template_checks() -> void:
 	var faces: bool = (door.exit_point() - door.global_position).dot(lvl.global_transform * lvl.spawn - door.global_position) > 0.0
 	door.interact(p)
 	_check("level kit: a copy of the template level works: you start on its floor inside its four walls, its door faces you and opens",
-		stands and walls == 4 and faces and led.size() == 1 and door.interact_prompt().begins_with("back"), [stands, p.global_position - ZN_AT, walls, faces, led])
+		stands and walls == 4 and faces and led.size() == 1 and door.interact_prompt().begins_with("back"), [stands, p.global_position - LK_AT, walls, faces, led])
 	lvl.queue_free()
 	DirAccess.remove_absolute(copy)
 	_put(p, home)

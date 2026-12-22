@@ -1,21 +1,14 @@
-extends "res://tests/smoke/crowd_cost.gd"
+extends "res://tests/helpers/fight_suite.gd"
 ## The skinless ones (docs/design/enemies_and_bosses_talk.md): Rawhide and the five after it.
 
 const RAWHIDE := "res://scenes/enemies/beast.tscn"
 
 
-## One on its own (its dice fixed) on the floor at `at`, you `gap` metres in front of it, looking at it.
-func _beast_at(player, scene: String, at: Vector3, gap: float, def_values := {}):
-	_put(player, at + Vector3(0, 0.1, gap))
-	player.velocity = Vector3.ZERO
-	var f = _spawn_fighter(at, def_values, scene)
-	f.rng.seed = 7
-	f.target = player
-	f.rotation.y = PI
-	player.rotation.y = 0.0
-	player.head.rotation.x = 0.0
-	await _frames(3)
-	return f
+func sections() -> Array:
+	return [
+		section("rawhide", "Rawhide: rearing up, the leap, the jump aside, heading you off", func() -> void: await _rawhide_checks(_p())).on_main(),
+		section("rawhidemode", "Rawhide's own fight", func() -> void: await _rawhide_mode_checks()).on_main(),
+	]
 
 
 func _rawhide_checks(player) -> void:
@@ -141,41 +134,3 @@ func _rawhide_checks(player) -> void:
 
 func _rawhide_mode_checks() -> void:
 	await _pack_mode_checks(17, "rawhide", 2, 2)
-
-
-## A fight on the enemies' test ground: no countdown, one first, then its pack; only one of them
-## attacks at a time; won when the last one is down.
-func _pack_mode_checks(mode: int, who: String, pack_size: int, at_once := 1) -> void:
-	await _switch_mode(mode, 20)
-	var run = get_first_node_in_group("run")
-	var player = get_first_node_in_group("player")
-	player.invulnerable = true
-	var a = run.fight
-	var first: int = a.all_fighters().size()
-	var on: bool = run.state == run.State.FIGHT and not player.controls_locked and not a.has_boss() and a.main_fighter().def == Modes.get_mode(mode).fighter
-	a.main_fighter().health.take_damage(99999.0, player.global_position, false)
-	var living := func() -> Array: return a.all_fighters().filter(func(x) -> bool: return not x.health.is_dead)
-	var came: bool = await _until(func() -> bool: return living.call().size() == pack_size, 500)
-	var most := 0
-	var attacks := 0
-	var busy := {}
-	for i in 900:
-		await physics_frame
-		var hitting: Array = []
-		for x in living.call():
-			var hits: bool = x.situation == &"move" and x.move != null and x.move.is_attack()
-			if hits:
-				hitting.append(x)
-			attacks += 1 if hits and not busy.get(x, false) else 0
-			busy[x] = hits
-		for x in hitting:   # (ones that take turns do it with those near them, FighterDef.turns_within: two far apart may each go)
-			var near: int = hitting.filter(func(o) -> bool: return x.def.take_turns <= 0 or o.global_position.distance_to(x.global_position) <= x.def.turns_within).size()
-			most = maxi(most, near)
-	for x in living.call():
-		x.health.take_damage(99999.0, x.global_position, false)
-	await _frames(5)
-	_check("%s mode: on at once, one first, then %d; at most %d attack at a time (several attacks in 15 s); won when the last is down" % [who, pack_size, at_once],
-		first == 1 and on and came and most >= 1 and most <= at_once and attacks >= mini(3, pack_size + 1) and a.won, [first, on, came, most, attacks, a.won])
-	await _until(func() -> bool: return a.all_fighters().is_empty(), 300)
-	Progress.beaten.erase(Modes.get_mode(mode).boss)
-	await _mode_back(10)

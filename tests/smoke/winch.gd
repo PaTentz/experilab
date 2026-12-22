@@ -1,9 +1,16 @@
-extends "res://tests/smoke/second_shot.gd"
+extends "res://tests/helpers/fight_suite.gd"
 ## The Winch, the second new enemy (docs/design/enemies_and_bosses_talk.md), and the shared cord it
 ## brought (Tether): the drag after a missed leap, the crash when you throw the corded one up, the
 ## snap, the fall when nobody is left, and the close-up hit that ends it.
 
 const WINCH := "res://scenes/enemies/winch.tscn"
+
+
+func sections() -> Array:
+	return [
+		section("winch", "The Winch and its cord: the drag after a missed leap, the snap, the fall", func() -> void: await _winch_checks(_p())).on_main(),
+		section("winchmode", "The Winch's own fight, playing by itself", func() -> void: await _winch_mode_checks()).on_main(),
+	]
 
 
 ## A HASP `gap` metres in front of you and a Winch up behind it, awake, the cord on (unless `tie` is off).

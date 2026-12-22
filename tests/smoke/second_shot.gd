@@ -1,17 +1,14 @@
-extends "res://tests/smoke/hasp.gd"
+extends "res://tests/helpers/fight_suite.gd"
 ## Guns for a fast game (docs/design/weapons_redesign.md, step 1): accurate on the move, aiming only with
 ## a scope, and the shotgun's Kickback on right mouse. (The old ways, behind their switches:
 ## basics.gd, weapons.gd.)
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
 
 
-## Guns the way they were before the redesign: they spread on the move, every one aims, the
-## shotgun pushes by itself. (lab.reset_all puts them back: call it again after one.)
-func _old_guns() -> void:
-	var lab = root.get_node("Lab")
-	lab.set_value("Loadout", "steady_on_the_move", false)
-	lab.set_value("Loadout", "aim_needs_scope", false)
-	lab.set_value("Loadout", "shots_push_you", true)
+func sections() -> Array:
+	return [
+		section("secondshot", "Guns for a fast game: accurate on the move, only scopes aim, every gun's right mouse", func() -> void: await _second_shot_checks(_p(), _telemetry_on())),
+		section("airattack", "Attacking in the air slows your fall", func() -> void: await _air_attack_checks(_p())),
+	]
 
 
 func _second_shot_checks(player, tele) -> void:
@@ -393,7 +390,6 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 	_check("lab: what was tuned for every explosion goes to each explosion, once", again == old and old["FX"] == {"tracers_enabled": false} and not old.has("Explosion sparks")
 		and [touch_s, air_s, "Barrel explosion"].all(func(k: String) -> bool: return old[k] == {"explosion_ring": 0.2} and old[k + " sparks"]["count"] == 300)
 		and old[touch_s + " sparks"]["max_distance"] == 7.0 and old[air_s + " sparks"]["max_distance"] == 12.0 and old["Barrel explosion sparks"]["max_distance"] == 9.0, old)
-
 
 
 ## Every enemy dies its own way, every weapon has its own hit sparks, every ring and small burst its own look:
@@ -955,10 +951,10 @@ func _toss_checks_on(player, at: Vector3) -> void:
 	hidden.velocity = Vector3.ZERO
 	var pane = _test_box(at + Vector3(0, 2, 11), Vector3(4, 4, 0.1))
 	await _frames(10)
-	var through: bool = KS.ignite_where(self, player.camera.global_position, func(_p, _s) -> bool: return true)
+	var through: bool = KS.ignite_where(tree, player.camera.global_position, func(_p, _s) -> bool: return true)
 	pane.queue_free()
 	await _frames(3)
-	var open: bool = KS.ignite_where(self, player.camera.global_position, func(_p, _s) -> bool: return true)
+	var open: bool = KS.ignite_where(tree, player.camera.global_position, func(_p, _s) -> bool: return true)
 	_check("toss: it flies at the enemy nearest your crosshair, not at one behind a wall, and where you look when there's nobody; a swing doesn't reach it through a wall",
 		took == ["far", "near", true] and not through and open, [took, through, open])
 	for left_over in get_nodes_in_group("shots"):
@@ -1031,15 +1027,6 @@ func _toss_checks_on(player, at: Vector3) -> void:
 	player.invulnerable = inv
 	await _hitstop_over()
 	await _frames(5)
-
-
-## An enemy thrown up into the air (the Launched condition, as the hammer's uppercut gives it).
-func _throw_up(f, _player) -> void:
-	var s = load("res://scripts/combat/strike.gd").new()
-	s.builds[load("res://resources/conditions/launched.tres")] = 100.0
-	_combat().strike(f, &"hit", 0.05, _combat().center(f), s)   # (a light hit: it mustn't kill a Hasp)
-	if f.conditions.has_id(&"launched"):
-		f.push.lift(12.0)
 
 
 ## Thrown up in the middle of its leap, an enemy stops coming; slammed up there, it's spiked into the floor.
@@ -1194,19 +1181,6 @@ func _quick_switch_checks_on(player, at: Vector3) -> void:
 		all_ok and quiet, [long, took, quiet, used])
 	player.buttons.always_read = false
 	ars.used.disconnect(on_used)
-
-
-## You at `pos`, still, aiming `pitch` degrees up, the gun in hand full and rested.
-func _second_ready(player, gun, pos: Vector3, pitch: float) -> void:
-	player.velocity = Vector3.ZERO
-	_put(player, pos)
-	player.rotation.y = 0.0
-	player.head.rotation.x = deg_to_rad(pitch)
-	await _frames(3 if pos.y > 305.0 else 40)
-	gun.reloading = false
-	gun.ammo = gun.stats.magazine_size
-	gun._cooldown = 0.0
-	player.arsenal.instance(player.arsenal.weapon).second_cooldown = 0.0
 
 
 ## Attacking in the air slows your fall (Player.attack_float_time): every weapon and the fist, with

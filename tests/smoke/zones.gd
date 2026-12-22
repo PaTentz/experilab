@@ -1,8 +1,15 @@
-extends "res://tests/smoke/hazards.gd"
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+extends "res://tests/helpers/suite.gd"
 ## Level zones (docs/zones.md), on their test level (tests/levels/zone_test.tscn).
 
 const ZN_AT := Vector3(0, 700, 0)   # (out of the way of the scene's own level)
+
+
+func sections() -> Array:
+	return [
+		section("zones", "Jump pads, checkpoints, music and sky zones, rooms indoors (tests/levels/zone_test.tscn)", func() -> void:
+			await _zone_checks()
+			await _indoor_zone_checks()),
+	]
 
 
 func _zone_checks() -> void:

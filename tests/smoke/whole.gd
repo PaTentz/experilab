@@ -1,7 +1,13 @@
-extends "res://tests/smoke/speed.gd"
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+extends "res://tests/helpers/move_suite.gd"
 ## Pieces melted into one surface (scripts/levels/whole/, docs/level_pieces.md "Whole"): nothing is lost in the
 ## bake, and moving on it is the same as on the plain pieces.
+
+
+func sections() -> Array:
+	return [
+		section("whole", "Pieces melted into one surface: no holes, and moving on it is the same", func() -> void: await _whole_checks(_p())),
+		section("throat", "The Throat: it can be walked, climbed, hooked and run along", func() -> void: await _throat_checks()).on_main(),
+	]
 
 
 # The same little course, as plain pieces or melted into one: a floor, a long wall, a block to climb.

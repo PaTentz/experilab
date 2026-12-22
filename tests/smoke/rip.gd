@@ -1,5 +1,11 @@
-extends "res://tests/smoke/style.gd"
+extends "res://tests/helpers/suite.gd"
 ## Rip it out (docs/rip_it_out.md), step 1: the book, each enemy's supply, shards that fly to you.
+
+
+func sections() -> Array:
+	return [
+		section("rip", "Rip it out: what rips, what an enemy holds, the shards that fly to you and heal", func() -> void: await _rip_checks(_p())),
+	]
 
 
 func _rip_checks(player) -> void:
@@ -166,10 +172,6 @@ func _rip_last_color() -> Color:
 	return col
 
 
-func _rip_world() -> Node:
-	return current_scene if current_scene != null else root
-
-
 # Step 2: a slam (or the hammer's overhead) spills its shards on the floor around the enemy;
 # far away they lie there, within the magnet range they drift to you and heal; at full health
 # they wait; they fade when their time is up; a dying enemy spills what it still held.
@@ -269,14 +271,6 @@ func _rip_spill_checks(player) -> void:
 		[finds, style_slam, lying, near_body, far_heal, close_heal, all_taken, waited, then_came, faded, held, rk != null and rk.killed, burst, dry, burst_lying, burst_heal])
 
 
-func _rip_list() -> Array:
-	var out: Array = []
-	for c in _rip_world().get_children():
-		if c.get_script() == load("res://scripts/rip/rip_shard.gd") and not c.is_queued_for_deletion():
-			out.append(c)
-	return out
-
-
 func _rip_lying() -> int:
 	return _rip_list().filter(func(s) -> bool: return s.lying()).size()
 
@@ -374,12 +368,6 @@ func _rip_more_checks(player) -> void:
 		and is_equal_approx(float(losses.get("wasted", 0.0)), 8.0) and is_equal_approx(float(losses.get("faded", 0.0)), 9.0)
 		and codex_ok and (not bound or (is_equal_approx(counted, 8.0) and out_counted)) and bound,
 		[ground_ok, up, air, phase_full, respawn_full, losses, codex_ok, bound, counted, out_counted])
-
-
-## No shards around (other sections kill enemies: they spill what they held).
-func _rip_clear() -> void:
-	for s in _rip_list():
-		s.free()
 
 
 ## What lands on the floor lands on the floor, not on the head of an enemy standing there: a spilled shard, the mark of a

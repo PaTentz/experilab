@@ -1,8 +1,18 @@
-extends "res://tests/smoke/vow.gd"
+extends "res://tests/helpers/suite.gd"
 ## The basics (what used to be the setup every test process ran): running and dashing, the
 ## camera, the Lab and the console; mantle, slam, melee, parry, enemy shots; the guns (aiming,
 ## magazines, spread, the shotgun, the rail, the sniper, perfect dodge, sprint); a realistic
 ## stretch of combat with the HUD, then no leaks. Four sections, so they run in any process.
+
+
+func sections() -> Array:
+	return [
+		section("basics_lab", "Running and dashing, the camera's dip and widening, the Lab window, the console and the debug pictures", func() -> void: await _basics_lab(_p(), _hud())),
+		section("basics_moves", "Slam, punch and the fist's parry, enemy shots hitting you, health and what heals you", func() -> void: await _basics_moves(_p(), _hud())),
+		section("basics_guns", "Aiming, magazines and reloads, spread, the shotgun, the rail, the perfect dodge, sprint", func() -> void: await _basics_guns(_p(), _hud())),
+		section("oneshot", "The switch that makes anything that hurts you kill you", func() -> void: await _one_shot_checks(_p())),
+		section("basics_combat", "A stretch of real fighting with the HUD: kills, key hints, the look file, and nothing left over after it", func() -> void: await _basics_combat(_p(), _hud())),
+	]
 
 
 func _basics_lab(player, _hud) -> void:
@@ -75,7 +85,6 @@ func _basics_lab(player, _hud) -> void:
 	con.execute_command("viz all off", true)
 	con.execute_command("reset", true)
 	_check("console reset", player.gun.stats.damage == 2.0 and not player.sprint_mode and lab._overrides.is_empty(), lab._overrides)
-
 
 
 func _basics_moves(player, _hud) -> void:
@@ -171,7 +180,6 @@ func _basics_moves(player, _hud) -> void:
 	pad.queue_free()
 	player.respawn()
 	await _frames(5)
-
 
 
 ## Speed adds damage the same way to every weapon (player.momentum). A shot fired fast hits for its damage
@@ -619,8 +627,6 @@ func _basics_guns(player, _hud) -> void:
 	rp.queue_free()
 	player.respawn()
 	await _frames(5)
-	await _sniper_checks(gun, hud_x)
-	await _sniper_drop_checks(gun, hud_x)
 
 	# Perfect dodge (with the slow motion: Feels Like A Parry off): a hit in the first moments of a dash misses, slows time and gives the
 	# dash back (once per dash); lava or the switch off still hurt (the dodge itself and a late hit:
@@ -697,7 +703,6 @@ func _basics_guns(player, _hud) -> void:
 	Input.action_release("move_forward")
 	_lab_reset()
 	await _frames(30)
-
 
 
 ## Lab > Player > Health: everything one-shots you.

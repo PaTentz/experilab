@@ -1,4 +1,4 @@
-extends "res://tests/smoke/rip.gd"
+extends "res://tests/helpers/fight_suite.gd"
 ## Many fighters (docs/history/fix_first_2026-12-14.md, part 1): the one list (Fighters), the Lab taking
 ## a new one of a kind into its tabs without rebuilding them, attack tickets, the pack, the
 ## spread, the fight's music and clearing, awake levels, giving up, the movers.
@@ -6,35 +6,10 @@ extends "res://tests/smoke/rip.gd"
 var FS   # (Fighters, loaded by path when the section runs: the kit names autoloads)
 
 
-## Test dummies as normal enemies (one shared copy of the dummy's file: tier normal, its moves),
-## `n` of them round `at`, brain off until asked. `mover`: a Mover to put in its walker's place
-## ("none": no mover node at all).
-func _crowd(n: int, at: Vector3, r: float, def, mover: Variant = null) -> Array:
-	var out := []
-	for i in n:
-		var f = load("res://scenes/enemies/test_dummy.tscn").instantiate()
-		f.def = def
-		f.brain_on = false
-		if mover != null:
-			var old: Node = f.get_node("Mover")
-			f.remove_child(old)
-			old.free()
-			if mover is Node:
-				mover.name = "Mover"
-				f.add_child(mover)
-		root.add_child(f)
-		var a := TAU * float(i) / float(n)
-		f.global_position = at + Vector3(cos(a), 0.0, sin(a)) * r
-		out.append(f)
-	await _frames(3)
-	return out
-
-
-func _crowd_free(fs: Array) -> void:
-	for f in fs:
-		if is_instance_valid(f):
-			f.queue_free()
-	await _frames(2)
+func sections() -> Array:
+	return [
+		section("crowd", "Many enemies at once: the one list, taking turns to attack, the pack, giving up", func() -> void: await _crowd_checks(_p())).on_main(),
+	]
 
 
 func _crowd_checks(player) -> void:
@@ -249,7 +224,7 @@ func _crowd_checks(player) -> void:
 		pr[0].set_meta(&"from", pr[1])
 		root.add_child(pr[0])
 	gone_one[0].free()
-	VO.clear_all(self, [two[0]])
+	VO.clear_all(tree, [two[0]])
 	var cleared := [mine.is_queued_for_deletion(), theirs.is_queued_for_deletion(), orphan.is_queued_for_deletion()]
 	theirs.queue_free()
 	await _crowd_free(two)
@@ -396,26 +371,6 @@ func _crowd_checks(player) -> void:
 	FS.attack_tickets = keep[1]
 	FS.pack_range = keep[2]
 	_put(player, home)
-
-
-## An enemy group part (scenes/level_kit/enemies/enemy_group.tscn) at `at`, not yet in the tree's physics.
-func _group(at: Vector3, def, setup: Callable):
-	var g = load("res://scenes/level_kit/enemies/enemy_group.tscn").instantiate()
-	var e = load("res://scripts/levels/enemies/pack_entry.gd").new()
-	e.fighter = load("res://scenes/enemies/test_dummy.tscn")
-	e.def = def
-	e.count = 3
-	g.pack.append(e)
-	setup.call(g)
-	root.add_child(g)
-	g.global_position = at
-	return g
-
-
-func _group_kill(g) -> void:
-	for f in g.fighters:
-		if is_instance_valid(f) and not f.health.is_dead:
-			f.health.take_damage(99999.0, f.global_position, false)
 
 
 func _group_checks(player, def, home: Vector3) -> void:

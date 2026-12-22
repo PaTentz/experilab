@@ -1,4 +1,4 @@
-extends "res://tests/smoke/whole.gd"
+extends "res://tests/helpers/fight_suite.gd"
 ## The first boss, its first body (docs/design/enemies_and_bosses_talk.md): every swing says from its first moment whether you
 ## can parry it, a wide flying cut you can send back, and it keeps up with you.
 
@@ -6,6 +6,33 @@ const BLADE_BOSS := "res://scenes/enemies/blade.tscn"
 const CAN_PARRY: Array[StringName] = [&"side", &"tall", &"back", &"side_next", &"tall_next", &"behind", &"rush"]
 const SENDS_A_CUT: Array[StringName] = [&"side", &"tall", &"back", &"side_next", &"tall_next", &"behind", &"side_big", &"tall_big"]   # (only the cut that flies off the blade hurts)
 const ONLY_DODGE: Array[StringName] = [&"side_big", &"tall_big"]
+
+
+func sections() -> Array:
+	return [
+		section("blade", "The Blade: every swing, what it costs you and what gets you out of it", func() -> void: await _blade_checks(_p())).on_main(),
+		section("bladebody", "The Blade goes first and its body is dragged after it, without shaking", func() -> void: await _body_drag_checks(_p())),
+		section("bladehook", "The Blade parries your hook unless it's open", func() -> void: await _hook_parry_checks(_p())),
+		section("bladelab", "The Blade's settings in the Lab each do what they say", func() -> void: await _blade_lab_checks(_p())),
+		section("bladeearned", "Only the right answer hurts the Blade; cut on and it parries you", func() -> void: await _earned_checks(_p())),
+		section("bladeanswers", "The Blade answers what you did to get out of the way: a dash, a jump, a slide", func() -> void: await _answer_checks(_p())).on_main(),
+		section("bladeline", "The line its red tall cut leaves: it burns, blades come up, a scar stays", func() -> void: await _line_checks(_p())).on_main(),
+		section("bladeshapes", "The Blade's shapes from far off: the cross, the wheel, the cut as wide as the hall", func() -> void: await _shape_checks(_p())).on_main(),
+		section("bladeside", "The Blade learns which side you always dash to", func() -> void: await _side_checks(_p())).on_main(),
+		section("attackcolors", "The colour of an attack means the same for everybody: red is only dodge", func() -> void: await _attack_color_checks(_p())),
+		section("openlight", "A boss that lies open is lit light blue for exactly that long", func() -> void: await _open_light_checks(_p())).on_main(),
+		section("edgelight", "Before a blow you can parry, the edge that will hit you fills with light", func() -> void: await _edge_light_checks(_p())).on_main(),
+		section("fallcuts", "The Blade's cuts mark the fall's wall and light the room", func() -> void: await _fall_cut_checks()).on_main(),
+		section("bladepurple", "The Blade's own colour is purple in every phase; red only for what you can only dodge", func() -> void: await _purple_checks()).on_main(),
+		section("hitparts", "Your hits land on the Blade's body, wherever that is", func() -> void: await _hit_parts_checks()).on_main(),
+		section("guardhits", "A perfect guard hits like one slash of yours", func() -> void: await _guard_hits_checks(_p())).on_main(),
+		section("blademode", "The Blade's fight: alone in its hall, and you don't lose it at your speeds", func() -> void: await _blade_mode_checks()).on_main(),
+		section("bladeending", "Half its health gone: the hall comes down, and it goes on in the shaft", func() -> void: await _ending_checks()).on_main(),
+		section("bladehall", "The way in: it cuts through the wall, and its cuts stay there from try to try", func() -> void: await _hall_checks()).on_main(),
+		section("bladefall", "Phase 2 is the same boss, to the last move and number", func() -> void: await _fall_checks()).on_main(),
+		section("bladerally", "The rally: parry it and it answers, faster each time", func() -> void: await _rally_checks(_p())).on_main(),
+		section("bladedark", "Phase 3: it sheds its hide and it gets dark", func() -> void: await _dark_checks()).on_main(),
+	]
 
 
 # It can only do this one: nothing follows it, and no cut from the one before is still in the air.
@@ -1550,10 +1577,10 @@ func _line_checks(player) -> void:
 		most = maxi(most, now.filter(func(s) -> bool: return s.state == 1 or s.state == 2).size())
 		await physics_frame
 	var scars := get_nodes_in_group("cut_scars").size()
-	_volley().clear_all(self, [f])
+	_volley().clear_all(tree, [f])
 	await _frames(2)
 	var after_fight := [get_nodes_in_group("cut_scars").size(), get_nodes_in_group("cut_slits").size()]
-	_volley().clear_all(self)
+	_volley().clear_all(tree)
 	await _frames(2)
 	_check("the blade: red tall cuts one after the other never burn two lines at once; the scars stop at the setting (3), stay when the fight ends and are gone for the next",
 		sent.size() >= 5 and most == 1 and scars == 3 and after_fight[0] >= 3 and after_fight[1] == 0 and get_nodes_in_group("cut_scars").is_empty(), [sent.size(), most, scars, after_fight, get_nodes_in_group("cut_scars").size()])

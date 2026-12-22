@@ -1,7 +1,25 @@
-extends "res://tests/smoke/npcs.gd"
-## Smoke test, part: Online: the link, shared fights, boss looks, friends' stand-ins, downs.
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+extends "res://tests/helpers/suite.gd"
+## Online: the link, shared fights, boss looks, friends' stand-ins, downs.
+
+
+func sections() -> Array:
+	return [
+		section("down", "Online: down, and a friend gets you up", func() -> void: await _net_down_checks()),
+		section("gaps", "Online: what enemies can read off a friend", func() -> void: await _friend_gap_checks()),
+		section("fightnet", "Online: going into a fight together, one health bar for both", func() -> void: await _net_fight_checks()),
+		section("net", "Online: addresses, names, a friend's smooth movement", func() -> void: await _net_checks()),
+		section("party", "Online: parties, invites, who may hurt whom", func() -> void: await _net_party_checks()),
+		section("ask", "Online: the yes / no box", func() -> void: await _net_ask_checks()),
+		section("players", "Online: the list of players", func() -> void: await _online_players_checks()),
+		section("junk", "Online: broken messages from a friend's game never break yours", func() -> void: await _net_junk_checks(_p())),
+		section("moveflags", "What a move shows to friends and on the HUD", func() -> void: _move_flags_checks(_p(), _hud())),
+		section("score", "Online: who gets the kill", func() -> void: await _net_score_checks()),
+		section("death", "Online: dying in the hub and coming back", func() -> void: await _net_death_checks()),
+		section("pvpdamage", "Online: weapon damage between players", func() -> void: await _pvp_damage_checks()),
+		section("friendrope", "Online: the rope between friends", func() -> void: await _friend_rope_checks()),
+		section("samelooks", "Online: a friend sees what you see", func() -> void: await _same_looks_checks()),
+		section("killmoment", "The moment a boss dies: the view turns, the HUD fades", func() -> void: await _kill_moment_checks()),
+	]
 
 
 ## Online pieces that don't need two games (tests/run_net.sh runs two real ones): the

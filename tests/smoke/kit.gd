@@ -1,10 +1,19 @@
-extends "res://tests/smoke/weapon_framework.gd"
-## Smoke test, part: the fight kit (docs/boss_kit.md): the shared language between your side and
+extends "res://tests/helpers/suite.gd"
+## Fight kit (docs/boss_kit.md): the shared language between your side and
 ## the enemies built on the kit (HitInfo, hit tags, move flags, the threats the reader sees).
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
 
 const HIT_INFO := "res://scripts/combat/hit_info.gd"
+
+
+func sections() -> Array:
+	return [
+		section("ttk_a", "How long the weapons take to kill, fired for real (a third of them; tests/data/weapon_ttk.tres)", func() -> void: await _kit_weapon_ttk(_p(), 0, 3)),
+		section("ttk_b", "The second third of the weapons", func() -> void: await _kit_weapon_ttk(_p(), 1, 3)),
+		section("ttk_c", "The last third of the weapons", func() -> void: await _kit_weapon_ttk(_p(), 2, 3)),
+		section("kit", "What every enemy is made of: hits, dodging and guarding them, moves, phases, arenas, its shots", func() -> void: await _kit_checks(_p())),
+		section("hits", "One description of a hit for everyone: push, lift, pull, how heavy", func() -> void: await _hit_move_checks(_p())),
+		section("kitmode", "A fight from its mode file: its arena, the 3-2-1, dying, winning", func() -> void: await _kit_mode_checks()).on_main(),
+	]
 
 
 func _kit_checks(player) -> void:
@@ -189,7 +198,7 @@ func _kit_strike_checks(_player) -> void:
 # What you do, as the enemies see it: over one (ABOVE), healing near it (HEAL), and a one-off
 # a weapon or ability announces where it happens (a BLAST) - no names anywhere.
 func _kit_threat_checks(player) -> void:
-	var reader = load("res://scripts/combat/threat_reader.gd").find(self)
+	var reader = load("res://scripts/combat/threat_reader.gd").find(tree)
 	var tg = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(tg)
 	tg.add_to_group(reader.WATCHERS)   # (a stand-in for an enemy that reads you: only those are worked out)
@@ -695,7 +704,7 @@ func _kit_body_checks(player) -> void:
 	f._rest = 99.0   # (no attacks: only reflexes)
 	f.brain_on = true
 	f._go(&"fight")
-	var reader = load("res://scripts/combat/threat_reader.gd").find(self)
+	var reader = load("res://scripts/combat/threat_reader.gd").find(tree)
 	var seen_bits := 0
 	for i in 120:
 		seen_bits |= reader.read(f)
@@ -1756,7 +1765,7 @@ func _kit_mode_checks() -> void:
 	await _frames(4)
 	var won: bool = b.won and run.state == run.State.WON and Progress.beaten.has("TEST DUMMY")
 	_check("kit mode: killing its boss wins the run and marks it beaten", won, [b.won, run.state, Progress.beaten])
-	var said: String = lab.get_node("ConsoleCommands").beaten_line()
+	var said: String = ConsoleCommands.beaten_line()
 	_check("console: progress names what you have beaten", said.begins_with("Beaten: ") and said.contains("TEST DUMMY"), said)
 	# Leave: the run decides (a door trip: back to the hub), the arena doesn't respawn you.
 	var asked := [false]
@@ -1853,7 +1862,7 @@ func _kit_mode_checks() -> void:
 # knob for every kit enemy's damage (a fight change); a kit enemy outside a fight gets its Lab
 # tabs; the codex's weapon text comes from the weapon files.
 func _kit_fixes_1212(player) -> void:
-	var reader = load("res://scripts/combat/threat_reader.gd").find(self)
+	var reader = load("res://scripts/combat/threat_reader.gd").find(tree)
 	var lab = root.get_node("Lab")
 	var tg = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(tg)
@@ -2192,7 +2201,7 @@ func _kit_shot_checks(player) -> void:
 	var fire_ok: bool = left.size() == 1 and absf((left[0] as Node3D).global_position.y - (at.y - 0.5)) < 0.1
 	_check("projectiles: a rock's blast hurts you near it but not past a wall; a bursting orb splits into its ring; a fire flask leaves fire where it lands",
 		blast_lost > 0.0 and walled and pellets == 10 and fire_ok, [blast_lost, walled, pellets, left.size()])
-	VO.clear_all(self)
+	VO.clear_all(tree)
 	for c in holder.get_children():
 		c.queue_free()
 	await _frames(2)
@@ -2207,7 +2216,7 @@ func _kit_shot_checks(player) -> void:
 	await _frames(20)
 	var after_cut: int = get_nodes_in_group("shots").size()
 	var cut_ok: bool = not is_instance_valid(sp) and after_cut == spiral_n
-	VO.clear_all(self)
+	VO.clear_all(tree)
 	await _frames(2)
 	var rain = VO.start(vol.call("rain_on_you"), fd, null, player, null, at, Vector3.FORWARD, holder)
 	await _frames(3)
@@ -2218,7 +2227,7 @@ func _kit_shot_checks(player) -> void:
 	var from_above: bool = drops.size() >= 5 and drops.all(func(k) -> bool: return k.velocity.y < -10.0 and k.global_position.y > at.y + 2.0)
 	_check("projectiles: a spiral fires turning bursts and stops when its enemy flinches; rain shows its marks first, then drops fall from above",
 		spiral_n == 15 and cut_ok and marks == 5 and drops_early == 0 and from_above, [spiral_n, cut_ok, marks, drops_early, drops.size()])
-	VO.clear_all(self)
+	VO.clear_all(tree)
 	await _frames(2)
 
 	# 8. The gunner dummy: a move fires its ring from its muzzle; the move's flags count its shot's.
@@ -2233,7 +2242,7 @@ func _kit_shot_checks(player) -> void:
 	fd.force_move(&"heavy")
 	var heavy_flags: int = fd.move_flags()
 	fd.cancel_move()
-	VO.clear_all(self)
+	VO.clear_all(tree)
 	await _frames(2)
 	# Every pattern file has a shot; every gunner move has its animation with a shoot() in it.
 	var data_ok := true
@@ -2252,7 +2261,7 @@ func _kit_shot_checks(player) -> void:
 	VO.start(vol.call("ring_and_aimed"), null, null, player, null, at, Vector3.FORWARD, holder)
 	await _frames(1)
 	var both: int = get_nodes_in_group("shots").size()
-	VO.clear_all(self)
+	VO.clear_all(tree)
 	await _frames(2)
 	_check("projectiles: a pattern fires the patterns it lists with it", both == 19, both)
 
@@ -2319,13 +2328,13 @@ func _kit_shot_checks(player) -> void:
 	fd.shot_fired.connect(count_now)
 	_put(player, at + Vector3(12, -0.5, -22))   # (in front of it: it faces you, its muzzle toward the wall)
 	fd.target = player
-	VO.clear_all(self)
+	VO.clear_all(tree)
 	await _frames(2)
 	fd.force_move(&"aimed")
 	await create_timer(0.8, true, false, true).timeout
 	var open_n: int = fired_n[0]
 	fd.cancel_move()
-	VO.clear_all(self)
+	VO.clear_all(tree)
 	var side_wall: StaticBody3D = _test_box(fd.global_position + Vector3(0, 1.75, -0.75), Vector3(4, 1.5, 0.2))   # (between its chest and its muzzle)
 	await _frames(3)
 	fired_n[0] = -1
@@ -2343,7 +2352,7 @@ func _kit_shot_checks(player) -> void:
 	await _frames(2)
 	var open_bl: Dictionary = fd.blocked_now()
 	var sight_ok: bool = hidden_bl.has(&"ring") and not hidden_bl.has(&"rain_on_you") and not open_bl.has(&"ring")
-	VO.clear_all(self)
+	VO.clear_all(tree)
 	await _frames(2)
 	_check("projectiles: a dash goes through a shot; a parried rock blasts its enemy, not you; a hanging shot parried flies back; shots break cover; a muzzle through a wall fires nothing; sight-only moves wait while a wall hides you",
 		dodge_ok and prock_ok and hang_ok and cover_ok and muzzle_ok and sight_ok, [dodge_ok, dodge_seen, prock_ok, hang_ok, cover_ok, open_n, fired_n[0], sight_ok])
@@ -2361,7 +2370,7 @@ func _kit_shot_checks(player) -> void:
 	if mine != null:
 		mine.queue_free()
 	KS.max_alive = was_cap
-	VO.clear_all(self)
+	VO.clear_all(tree)
 	await _frames(2)
 	# Bursts come as often as `every` says: 30 gaps of 0.11 s take 3.3 s (they took 3.5: each gap
 	# rounded up to a whole tick).
@@ -2375,7 +2384,7 @@ func _kit_shot_checks(player) -> void:
 		await physics_frame
 		ticks += 1
 	_check("projectiles: the enemies' cap leaves yours alone; a volley's bursts come as often as its file says", mine_flies and absf(ticks - 198) <= 2, [mine_flies, ticks])
-	VO.clear_all(self)
+	VO.clear_all(tree)
 	wall_box.queue_free()
 	floor_box.queue_free()
 	holder.queue_free()

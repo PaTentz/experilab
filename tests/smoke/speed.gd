@@ -1,9 +1,20 @@
-extends "res://tests/smoke/skinless.gd"
-## Smoke test, part: enemies against a fast player: knowing where you'll be (Foresight), keeping up, heading you off,
+extends "res://tests/helpers/fight_suite.gd"
+## Enemies against a fast player: knowing where you'll be (Foresight), keeping up, heading you off,
 ## aiming ahead; and the rounds they walk while they haven't noticed you.
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
 
 const PIT_LAP := [Vector3(0, 0.1, 20), Vector3(22, 0.1, 18), Vector3(24, 0.1, -8), Vector3(14, 0.1, -24), Vector3(-12, 0.1, -25), Vector3(-26, 0.1, -16), Vector3(-24, 0.1, 12)]
+
+
+func sections() -> Array:
+	return [
+		section("foresight", "Enemies know where you'll be: the lap you keep running, the curve you're on", func() -> void: await _foresight_checks()),
+		section("yourspeed", "At 30 m/s every enemy still gets you", func() -> void: await _your_speed_checks()),
+		section("turninground", "Dash round any enemy and its body turns with weight, without jerking", func() -> void: await _turning_round_checks(_p())).on_main(),
+		section("ahead", "A leap lands where you were going; turn back as it takes off and it misses", func() -> void: await _ahead_checks()),
+		section("lob", "A thrown rock comes down on you, near and far", func() -> void: await _lob_checks()),
+		section("landingaim", "A cut at you as you land counts the floor", func() -> void: await _landing_aim_checks()),
+		section("round", "The round a group walks before it notices you", func() -> void: await _round_checks()).on_main(),
+	]
 
 
 ## The Pit with a pack of `count` of this enemy in it (none: 0), all of them after you; you can't die.
@@ -35,20 +46,6 @@ func _pit_lap(ar) -> PackedVector3Array:
 	for k in PIT_LAP.size():
 		out.append_array(NavigationServer3D.map_get_path(map, ar.global_position + PIT_LAP[k], ar.global_position + PIT_LAP[(k + 1) % PIT_LAP.size()], true).slice(1))
 	return out
-
-
-# One tick of running along `way` at `pace` m/s from its point `i`: the point it's going to now.
-func _run_on(player, way: PackedVector3Array, i: int, pace: float) -> int:
-	var to: Vector3 = way[i] - player.global_position
-	to.y = 0.0
-	while to.length() < 2.0:
-		i = (i + 1) % way.size()
-		to = way[i] - player.global_position
-		to.y = 0.0
-	var v := to.normalized() * pace
-	player.velocity = Vector3(v.x, player.velocity.y, v.z)
-	player.rotation.y = atan2(-v.x, -v.z)
-	return i
 
 
 func _foresight_checks() -> void:
@@ -106,25 +103,6 @@ func _foresight_checks() -> void:
 	_check("foresight: it knows the lap you keep running (3 s ahead, round corners), the curve you're on, and where your jump takes you",
 		lap > 4.0 and lap < 9.0 and off.size() > 5 and lap_off < 5.0 and arc_off < 1.2 and up_off < 0.8, [lap, lap_off, arc_off, up_off])
 
-
-## At 30 m/s, never dodging: every one of them has to get you sooner or later; and nothing slows you down.
-# How often it turned one way and back again within a tenth of a second, each time fast enough to see (150 degrees a second): `turns` = degrees a tick.
-func _shivers(turns: PackedFloat32Array) -> int:
-	var n := 0
-	var last := -100   # (when it last went over to the other side)
-	var side := 0.0
-	for i in turns.size():
-		if absf(turns[i]) < 2.5:
-			continue
-		if side != 0.0 and signf(turns[i]) != side:
-			if i - last <= 6:
-				n += 1
-			last = i
-		side = signf(turns[i])
-	return n
-
-
-const TWITCH := 7.5   ## its turn changes by this much from one tick to the next (degrees), the other way round: you see it jerk
 
 ## Every enemy, as you dash and strafe round it: its body comes round with weight, it doesn't jerk one way and back
 ## (the user, 2026-12-18: "the body of the boss looks jittery", "the other enemies had that problem too").

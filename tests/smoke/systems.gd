@@ -1,7 +1,40 @@
-extends "res://tests/smoke/base.gd"
-## Smoke test, part: The game's systems: the run, telemetry, sounds, look, pause, modes, codex, perf, saved tuning, names.
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+extends "res://tests/helpers/suite.gd"
+## The game's systems: the run, telemetry, sounds, look, pause, modes, codex, perf, saved tuning, names.
+
+
+func sections() -> Array:
+	return [
+		section("tick", "A jump, a run and a dash cover the same ground at 120 physics steps a second as at 60", func() -> void: await _tick_checks(_p())),
+		section("number", "Damage numbers read as big far away as near", func() -> void: await _number_checks()),
+		section("names", "Every look-up by name in the scripts names something that exists", func() -> void: _name_lookup_checks()),
+		section("modes", "The list of ways to play: ids that never move, doors, starting a scene on its own", func() -> void: await _modes_checks(current_scene)),
+		section("run", "A fight from the 3-2-1 to the win and the restart", func() -> void:
+			_telemetry_on()
+			await _run_checks(current_scene, _p())).on_main(),
+		section("telemetry", "The recording of that fight can be read back afterwards", func() -> void:   # (it reads what the run section recorded: that runs first if it didn't)
+			var tel = _telemetry_on()
+			if not _has_run("run"):
+				await _run_checks(current_scene, _p())
+			await _telemetry_checks(tel)).on_main().after("run"),
+		section("paths", "Every file and every group the project names exists", func() -> void:
+			_path_checks()
+			_group_name_checks()),
+		section("compile", "Every script compiles; no dead functions; the project's tidiness rules", func() -> void: _compile_checks()),
+		section("saves", "Save files: written whole, a broken one is kept aside; the settings file", func() -> void:
+			_save_file_checks()
+			_settings_file_checks()),
+		section("flicker", "No two boxes of a level draw a face in the same place", func() -> void: await _flicker_checks()),
+		section("sound_lab", "Every sound is a file with its Lab rows; the PLAY menu", func() -> void: await _sound_lab_checks()),
+		section("music", "The world's music follows you", func() -> void: _music_checks()),
+		section("look", "The look settings: outlines, lava, the start-up log", func() -> void: await _look_checks()),
+		section("pause", "The pause menu", func() -> void: await _pause_checks()),
+		section("codex", "The codex: a page for every boss", func() -> void: await _codex_checks()),
+		section("stale", "Every value the owner saved still reaches a setting", func() -> void: _stale_checks()),
+		section("labparts", "One Lab section made by several scripts", func() -> void: await _lab_parts_checks()),
+		section("maindefaults", "The MAIN preset as what every setting starts from", func() -> void: await _main_default_checks()),
+		section("labgone", "The Lab opened after an enemy kind left", func() -> void: await _lab_gone_enemy_checks()),
+		section("perf", "Time budgets: loading VERTIGO, opening the Lab, the hook's aim search", func() -> void: await _perf_checks()).alone(),
+	]
 
 
 # Run loop, in a Fight Kit fight (the test dummy): countdown -> fight (the practice box gone) ->
@@ -284,15 +317,15 @@ func _telemetry_checks(tel) -> void:
 	# Closing the window: what the level still says as it leaves goes in the same recording, and nothing after that starts another.
 	tel.mark("open again")
 	var last_path: String = tel.path
-	var files_before := DirAccess.get_files_at("user://test_runs").size()
+	var files_before := DirAccess.get_files_at(tel.dir).size()
 	tel._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	tel.log_event("layers", {"from": "a level leaving"})
 	tel._exit_tree()
 	tel.log_event("layers", {"from": "too late"})
 	var last_text: String = FileAccess.get_file_as_string(last_path)
 	_check("recorder: closing the window ends the one recording there is, the level's last lines in it, and starts no other",
-		files_before > 0 and DirAccess.get_files_at("user://test_runs").size() == files_before and tel.path == last_path and last_text.contains("a level leaving") and not last_text.contains("too late"),
-		[files_before, DirAccess.get_files_at("user://test_runs").size(), last_path, tel.path])
+		files_before > 0 and DirAccess.get_files_at(tel.dir).size() == files_before and tel.path == last_path and last_text.contains("a level leaving") and not last_text.contains("too late"),
+		[files_before, DirAccess.get_files_at(tel.dir).size(), last_path, tel.path])
 	tel._ended = false
 	# A fight you leave before its end: its numbers are written too.
 	tel.enabled = false
@@ -315,7 +348,7 @@ func _telemetry_checks(tel) -> void:
 	tel._close()
 	# Which commit this is: a git worktree (its .git is a file) and a branch git has packed away say it too.
 	var B = load("res://scripts/game/build_info.gd")
-	var at := "user://test_runs/git"
+	var at: String = tel.dir + "/git"
 	DirAccess.make_dir_recursive_absolute(at + "/main/worktrees/side")
 	for put: Array in [["main/HEAD", "ref: refs/heads/main"], ["main/packed-refs", "# pack-refs\n1234567890 refs/heads/other\nabcdef1234 refs/heads/main\n"],
 			["main/worktrees/side/HEAD", "ref: refs/heads/other"], ["main/worktrees/side/commondir", "../.."], ["dotgit", "gitdir: " + ProjectSettings.globalize_path(at) + "/main/worktrees/side"]]:
@@ -326,9 +359,7 @@ func _telemetry_checks(tel) -> void:
 		[B._git_commit(at + "/main"), B._git_commit(at + "/dotgit")])
 	for gone: String in ["main/HEAD", "main/packed-refs", "main/worktrees/side/HEAD", "main/worktrees/side/commondir", "dotgit", "main/worktrees/side", "main/worktrees", "main", ""]:
 		DirAccess.remove_absolute((at + "/" + gone).trim_suffix("/"))
-	tel.enabled = false
-	for f in DirAccess.get_files_at("user://test_runs"):
-		DirAccess.remove_absolute("user://test_runs/" + f)
+	_drop_recordings()
 
 
 # Music: the world theme follows you: in when you appear, a dip on death, out when you leave.
@@ -1635,7 +1666,7 @@ func _play_alone_checks() -> void:
 
 # The game started on this place alone: [what runs, are you on its floor, its enemy, the boss's name, the mode on, is the saved pick as it was].
 func _stand_alone(where: ModeInfo, pick: int) -> Array:
-	load("res://scripts/game/play_alone.gd").start(self, where)
+	load("res://scripts/game/play_alone.gd").start(tree, where)
 	await _frames(40)
 	var run = get_first_node_in_group("run")
 	var foe = run.fight.main_fighter() if run.fight != null else null
@@ -1672,7 +1703,7 @@ func _left_alone_checks(alone, pick: int) -> void:
 	Records.path = "user://test_alone_records.json"
 	SF.write_text(Records.path, JSON.stringify({key: {"tries": 3, "best": 0.5, "best_phase": 1, "won": false, "best_time": -1.0}}))
 	Records.forget()
-	alone.start(self, hasp)
+	alone.start(tree, hasp)
 	await _frames(20)
 	var p = get_first_node_in_group("player")
 	p.invulnerable = false
@@ -1697,12 +1728,12 @@ func _left_alone_checks(alone, pick: int) -> void:
 	var broken = hasp.duplicate()
 	broken.scene = "res://x.tscn"
 	Engine.print_error_messages = false   # (it says so: that isn't this run's error)
-	alone.start(self, broken)
+	alone.start(tree, broken)
 	await _frames(40)
 	Engine.print_error_messages = true
 	_check("play alone: a scene that can't be built takes you to the menu, the saved pick stays", current_scene.is_in_group("main_menu") and lab.effective_play_mode() == pick and not SF.trying,
 		[current_scene.name, lab.effective_play_mode(), pick])
-	change_scene_to_file("res://scenes/main.tscn")
+	tree.change_scene_to_file("res://scenes/main.tscn")
 	await _frames(12)
 
 
@@ -1786,7 +1817,7 @@ func _flicker_checks() -> void:
 	for path: String in ["res://scripts/levels/vertigo.gd"]:   # (the old bosses' code-built arenas are in legacy/)
 		var lvl: Node3D = load(path).new()
 		lvl.add_child(load("res://scenes/levels/vertigo/park.tscn").instantiate())
-		get_root().add_child(lvl)
+		root.add_child(lvl)
 		await process_frame
 		var boxes: Array = []
 		for p: Dictionary in lvl.parts:   # the level's boxes (drawn merged, so read the list)
@@ -2561,10 +2592,3 @@ func _lab_gone_enemy_checks() -> void:
 	lab.close()
 	_check("Lab: opened after an enemy kind left, with the Lab on Hits & kills (Enemies next): no errors, and only that tab is filled, none with what's gone",
 		enemies_next and had and gone and not before[0] and caught.n == 0 and shown == "Hits & kills" and after.count(true) == 1 and after[hits], [enemies_next, had, gone, before, caught.n, after, shown])
-
-
-## Counts the errors while it's added (OS.add_logger).
-class _ErrorCount extends Logger:
-	var n := 0
-	func _log_error(_f: String, _file: String, _line: int, _code: String, _why: String, _notify: bool, _type: int, _bt: Array) -> void:
-		n += 1

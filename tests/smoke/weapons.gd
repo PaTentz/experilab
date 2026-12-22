@@ -1,7 +1,21 @@
-extends "res://tests/smoke/movement.gd"
-## Smoke test, part: Weapons and items: the weapon list, items, the sword, threat reading, Souls rules.
-## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+extends "res://tests/helpers/move_suite.gd"
+## Weapons and items: the weapon list, items, the sword, threat reading, Souls rules.
+
+
+func sections() -> Array:
+	return [
+		section("sniper", "The sniper: wide from the hip, dead on in the scope, the bolt, how its bullet drops far away", func() -> void:
+			_old_guns()   # (every gun aiming and spreading on the move, behind their switches)
+			await _sniper_checks(_p().gun, _hud())
+			await _sniper_drop_checks(_p().gun, _hud())),
+		section("souls", "The Souls rules: no healing by itself, heals you drink, one dash that can't be hit", func() -> void: await _souls_checks(_p())),
+		section("items", "Every item: its place on the player, its Lab section, cooldown, charges", func() -> void: await _items_checks(_p())),
+		section("weaponlist", "Every weapon file is whole, every weapon is in the list, and the rest of the game asks the list", func() -> void: await _weapon_list_checks(_p())),
+		section("sword", "The sword: speed is damage, the combo, the lunge, the guard, the riposte", func() -> void: await _sword_checks(_p())),
+		section("swordtrace", "Every cut, the dive and the guard, step by step, exactly as recorded (tests/golden/sword_traces.json)", func() -> void: await _sword_trace_checks(_p())),
+		section("dashnohit", "The switches for not hitting, or doing nothing else, while you dash", func() -> void: await _dash_no_hit_checks(_p())),
+		section("threat", "Enemies read your aim and your shots", func() -> void: await _threat_checks()).on_main(),
+	]
 
 
 # Souls rules (Player > Souls rules): no regen, drinkable heals, one dash with i-frames.

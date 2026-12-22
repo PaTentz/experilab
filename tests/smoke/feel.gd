@@ -1,5 +1,25 @@
-extends "res://tests/smoke/winch.gd"
+extends "res://tests/helpers/fight_suite.gd"
 ## How moving and fighting feel (MoveFeel, FightFeel): shakes, view kicks, the wind, freezes, kills.
+
+
+func sections() -> Array:
+	return [
+		section("fov", "How fast the view widens, comes back and kicks", func() -> void: await _fov_time_checks(_p())),
+		section("movefeel", "Shakes and view kicks of every move, the wind, the speed lines", func() -> void: await _move_feel_checks(_p())),
+		section("fightfeel", "Freezes, shakes and view kicks of hits and kills", func() -> void: await _fight_feel_checks(_p())),
+		section("clearfreezes", "The sword's freezes and the one for a hit on you", func() -> void: await _clear_freeze_checks(_p())),
+		section("fistparry", "Your fist against a leap: on time, early, late, looking away", func() -> void: await _fist_parry_checks(_p())),
+		section("parryrip", "The glint, a parry that opens instead of kills, and the rip", func() -> void: await _parry_rip_checks(_p())),
+		section("firerate", "Every fire rate is the rate you get", func() -> void: await _fire_rate_checks(_p())),
+		section("shotlook", "How shots look: speed, length, trail", func() -> void: await _shot_look_checks(_p())),
+		section("popups", "Everything that pops up: how solid, how big, numbers adding up", func() -> void: await _pop_up_checks(_p())),
+		section("colors", "The Lab's colours are all found by that word, and each changes what is drawn", func() -> void: await _color_checks(_p())),
+		section("fxpreview", "Every effect file is in the preview scene and plays", func() -> void: await _fx_preview_checks(_p())),
+		section("transparency", "The Lab's transparency sliders each reach what they are about", func() -> void: await _transparency_checks(_p())),
+		section("fades", "The fade in and fade out times", func() -> void: await _fade_checks(_p())),
+		section("contact", "The switch for contact shadows", func() -> void: await _contact_checks()),
+		section("yourbody", "Your own arms: the hand is on what it holds", func() -> void: await _your_body_checks(_p())),
+	]
 
 
 func _feel_calm(player) -> void:
@@ -920,7 +940,7 @@ func _soft_checks(player) -> void:
 	var flash_shape: Array = [fv.flash.scale / 3.0, m.get_shader_parameter("spike_count"), m.get_shader_parameter("middle"), fv.flash_light.light_energy, fv.flash_light.omni_range, fv._flash_time]
 	var got := [m.get_shader_parameter("softness"), m.get_shader_parameter("spikes"), big]
 	var ball = fx.stage.soft(Color(1, 0, 0, 0.8), 0.0)
-	var tw := create_tween()
+	var tw := tree.create_tween()
 	fx.stage.fade_soft(tw, ball, 1.0)
 	tw.custom_step(0.5)
 	var half: float = (ball.get_shader_parameter("color") as Color).a
