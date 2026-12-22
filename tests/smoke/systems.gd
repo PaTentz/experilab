@@ -624,11 +624,11 @@ func _sound_lab_checks() -> void:
 	var new_knobs: bool = lab._prop_info("Using things", "reach").size() > 0 and lab._prop_info("Talking", "line_per_letter").size() > 0 \
 		and lab._prop_info("Grapple", "ledge_weight").size() > 0 and lab._prop_info("FX", "max_casings").size() > 0
 	var doors_ok: bool = not lab._sections.has("Doors") or (lab._prop_info("Doors", "exit_distance").size() > 0 and lab._prop_info("Doors", "target_mode").is_empty() and lab._prop_info("Doors", "mode_key").is_empty())
-	var t_was: float = Speech.read_time("hello there")
+	var t_was: float = SpeechBubble.read_time("hello there")
 	lab.set_value("Talking", "line_per_letter", 1.0)
-	var t_slow: float = Speech.read_time("hello there")
+	var t_slow: float = SpeechBubble.read_time("hello there")
 	lab.set_value("Talking", "line_per_letter", null)
-	var talk_ok: bool = t_slow > t_was + 5.0 and is_equal_approx(Speech.read_time("hello there"), t_was)
+	var talk_ok: bool = t_slow > t_was + 5.0 and is_equal_approx(SpeechBubble.read_time("hello there"), t_was)
 	_check("lab: using things, talking, doors (tuning only), the hook's ledge aim and effect caps are knobs; talking's reading time changes how long lines stay",
 		new_knobs and doors_ok and talk_ok, [new_knobs, doors_ok, talk_ok])
 	# A choice with its own numbers (frame rate limit): unpicked it shows the Lab's number as its

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bv5j3crwkufx2" path="res://scripts/npc/consultant/consultant.gd" id="1_npc"]
 [ext_resource type="Resource" uid="uid://d4ewp5rook88u" path="res://dialogue/consultant.dialogue" id="3_words"]
+[ext_resource type="PackedScene" uid="uid://bj38n5pnsvb1h" path="res://scenes/npc/speech_bubble.tscn" id="4_bubble"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_v8ewv"]
 size = Vector3(3.2, 0.85, 1)
@@ -304,21 +305,10 @@ outline_modulate = Color(0.2, 0.05, 0.3, 0.9)
 font_size = 22
 outline_size = 8
 
-[node name="Bark" type="Label3D" parent="Visual/Body" unique_id=1053985746]
+[node name="Bark" parent="Visual/Body" unique_id=1053985746 instance=ExtResource("4_bubble")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.65, 0)
 visible = false
-visibility_range_end = 5.0
-visibility_range_end_margin = 0.5
-visibility_range_fade_mode = 1
-pixel_size = 0.0028
-billboard = 1
-no_depth_test = true
-fixed_size = true
 modulate = Color(1, 0.85, 0.3, 1)
 outline_modulate = Color(0.2, 0.05, 0.3, 0.9)
-font_size = 20
-outline_size = 7
 vertical_alignment = 2
-autowrap_mode = 3
-width = 340.0

@@ -14,6 +14,8 @@ extends CharacterBody3D
 
 signal cue(sound: StringName)   ## a sound to play here (Sfx)
 
+const BUBBLE := preload("res://scenes/npc/speech_bubble.tscn")
+const HEIGHT := 0.55
 const ACT_POSE := {"picnic": "sit", "fish": "fish", "jig": "dance", "swing": "sit", "nap": "lie", "wander": "stand"}
 
 var park: Node                  ## LeprechaunPark
@@ -29,8 +31,7 @@ var held_on: Node3D             ## whose legs it's on (you, or online on the hos
 var net_hide_until := 0         ## (online, a friend) you popped it: stays hidden this long (msec) though older updates still show it
 
 var _nav := NavPath.new()   ## the way round benches, trees and the pond (flat distances, like the enemies)
-var _bark: Label3D
-var _bark_t := 0.0
+var _bark: SpeechBubble
 var _bark_cd := 0.0
 var _pop_t := 0.0
 var _kick_t := 0.0              ## kicked off: no grabbing for a moment
@@ -42,7 +43,6 @@ var _zig := 0.0
 var _blocked_t := 0.0
 var _col: CollisionShape3D
 
-const HEIGHT := 0.55
 
 static var _heart_mat: StandardMaterial3D
 static var _heart_ball: SphereMesh
@@ -62,19 +62,8 @@ func _ready() -> void:
 	_col.shape = cap
 	_col.position.y = HEIGHT * 0.5
 	add_child(_col)
-	_bark = Label3D.new()
-	_bark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_bark.fixed_size = true
-	_bark.pixel_size = 0.0028
-	_bark.font_size = 30
-	_bark.outline_size = 10
-	_bark.modulate = Color(1, 1, 1)
+	_bark = BUBBLE.instantiate() as SpeechBubble
 	_bark.outline_modulate = Color(0.05, 0.25, 0.1, 0.95)
-	_bark.width = 520.0
-	_bark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	Speech.style(_bark)   # (compact, only within Speech.RANGE)
-	_bark.no_depth_test = true
-	_bark.visible = false
 	add_child(_bark)
 	_bark_cd = randf_range(2.0, 8.0)
 
@@ -98,13 +87,7 @@ func _physics_process(delta: float) -> void:
 			_face(you.global_position, delta)
 		return
 	if NetNpcs.copies():   # (online, a friend) the host's game moves it; its lines come from there too
-		_bark_t -= delta
-		if _bark_t <= 0.0 and _bark.visible:
-			_bark.visible = false
 		return
-	_bark_t -= delta
-	if _bark_t <= 0.0 and _bark.visible:
-		_bark.visible = false
 	_bark_cd -= delta
 	snub_t -= delta
 	_kick_t -= delta
@@ -474,19 +457,17 @@ func say(cue_name: String, extra_gap := 0.0, force := false) -> void:
 
 
 ## Show a line (the park fetched it).
-func show_line(text: String, time: float) -> void:
-	_bark.text = text
-	_bark.visible = true
-	_bark_t = maxf(time, Speech.read_time(text))   # (long enough to read)
+func show_line(text: String, time := 0.0) -> void:
+	_bark.say(text, time)
 
 
 ## Where its lines show (Talk puts a conversation there too).
-func line_label() -> Label3D:
+func line_label() -> SpeechBubble:
 	return _bark
 
 
 func hide_line() -> void:
-	_bark.visible = false
+	_bark.hide_line()
 
 
 func _maybe_idle_bark(d: float) -> void:

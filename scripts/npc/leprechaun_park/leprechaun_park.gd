@@ -383,7 +383,7 @@ func bark(lep: Leprechaun, cue: String, force := false) -> void:
 		l = await DialogueManager.get_next_dialogue_line(dialogue, "b_enter", [{"lep": lep.mind}])
 	if l == null or not is_instance_valid(lep) or lep.state == "popped":
 		return
-	_show(lep, l.text, Speech.read_time(l.text))
+	_show(lep, l.text)
 
 
 ## A line said into the air where something just happened (a popped one's last words).
@@ -410,11 +410,11 @@ func _chat(a: Leprechaun) -> void:
 	if l == null:
 		return
 	var halves := l.text.split("||")
-	_show(a, halves[0].strip_edges(), Speech.read_time(halves[0]))
+	_show(a, halves[0].strip_edges())
 	if halves.size() > 1 and is_instance_valid(b):
 		await get_tree().create_timer(1.9).timeout
 		if is_instance_valid(b) and b.state != "popped":
-			_show(b, halves[1].strip_edges(), Speech.read_time(halves[1]))
+			_show(b, halves[1].strip_edges())
 
 
 ## Something you did that they comment on (each kind at most every 8 s).
@@ -572,9 +572,9 @@ func speed_of(t: Node3D) -> float:
 
 
 ## A line over one's head (and, hosting, over its copy on friends' screens).
-func _show(lep: Leprechaun, text: String, time: float) -> void:
-	lep.show_line(text, time)
-	Net.npcs.to_friends("p_line", [leps.find(lep), text, time])
+func _show(lep: Leprechaun, text: String) -> void:
+	lep.show_line(text)
+	Net.npcs.to_friends("p_line", [leps.find(lep), text, SpeechBubble.read_time(text)])
 
 
 func _grab_friend(lep: Leprechaun, t: FriendTarget) -> void:

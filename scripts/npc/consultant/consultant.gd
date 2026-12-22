@@ -36,10 +36,10 @@ const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 
 @export_group("Barks")
 @export var barks := true              ## he calls out to you when you walk past
-@export var bark_range := 5.0          ## ...when you're within this many metres (close enough to read it: Speech.RANGE)
+@export var bark_range := 5.0          ## ...when you're within this many metres (close enough to read it)
 @export var bark_every := 9.0          ## ...at most once every this many seconds
 @export var bark_time := 3.5           ## how long a bark stays over his head, in seconds
-@export var text_range := Speech.RANGE:   ## what he says shows only when you're this close, in metres (it shows through walls). More = you read him from further away
+@export var text_range := SpeechBubble.RANGE:   ## what he says shows only when you're this close, in metres (it shows through walls). More = you read him from further away
 	set(v):
 		text_range = v
 		if _bark != null:
@@ -68,7 +68,7 @@ const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 @export var idle_acts := true          ## when nobody's talking to him he does things: flexes in a mirror, push-ups, a call on a banana, shadow-boxing, a nap
 @export var idle_gap := 5.0            ## seconds of standing around between two of them (a bit random)
 @export var idle_time := 16.0          ## how long each one goes on, in seconds (a bit random)
-@export var mutter_every := 6.0        ## while at it, a line to himself this often, in seconds (each stays up long enough to read: Speech)
+@export var mutter_every := 6.0        ## while at it, a line to himself this often, in seconds (each stays up long enough to read)
 @export var mutter_range := 5.0       ## ...shown only when you're within this many metres
 @export var catch_range := 3.5         ## walk this close (metres) and you catch him at it: he stops and covers for himself. Less = you can stand and watch (and read his lines) longer before he notices
 @export var do_mirror := true          ## flexing in a hand mirror (kisses his bicep)
@@ -93,8 +93,7 @@ var _head: Node3D
 var _muscles: Array[Node3D] = []
 var _sign: Label3D
 var _tag: Label3D
-var _bark: Label3D
-var _bark_t := 0.0
+var _bark: SpeechBubble
 var _bark_cd := 3.0
 var _flinch_t := 0.0
 var _player: Node3D          ## whoever is closest (online on the host: friends too)
@@ -178,7 +177,7 @@ func interact(_by: Node = null) -> void:
 		_caught_t = 20.0
 		_stop_act()
 	talking = true
-	_hide_bark()
+	_bark.hide_line()
 	mind.begin(_now(), Progress.last_fight)
 	mind.caught = _caught if _caught_t > 0.0 else ""
 	_caught = ""
@@ -406,7 +405,7 @@ func start_act(what: String) -> void:
 		return
 	idle.start(what, idle_time * randf_range(0.8, 1.25))
 	_mutter_t = 1.0
-	_hide_bark()
+	_bark.hide_line()
 	Telemetry.log_event("npc_idle", {"npc": ID, "act": what})
 
 
@@ -467,10 +466,6 @@ func _physics_process(delta: float) -> void:
 	_tick_hits(delta)
 	_tick_idle(delta)
 	_bark_cd -= delta
-	if _bark_t > 0.0:
-		_bark_t -= delta
-		if _bark_t <= 0.0:
-			_hide_bark()
 	_animate(delta)
 	if not barks or talking or _player == null or _bark_cd > 0.0 or _flinch_t > 0.0 or idle.act != "":
 		return
@@ -499,14 +494,7 @@ func _say_from(cue_name: String, time: float, force := false) -> void:
 
 ## A line over his head for `time` seconds.
 func show_line(text: String, time: float) -> void:
-	_bark.text = text
-	_bark.visible = true
-	_bark_t = maxf(time, Speech.read_time(text))   # (long enough to read)
-
-
-func _hide_bark() -> void:
-	_bark.visible = false
-	_bark_t = 0.0
+	_bark.say(text, time)
 
 
 # ---------------------------------------------------------------- look
@@ -593,10 +581,6 @@ func _copy_tick(delta: float) -> bool:
 		idle.t += delta
 	_flinch_t = maxf(_flinch_t - delta, 0.0)
 	_tick_hits(delta)
-	if _bark_t > 0.0:
-		_bark_t -= delta
-		if _bark_t <= 0.0:
-			_hide_bark()
 	_animate(delta)
 	return true
 
@@ -628,7 +612,7 @@ func net_apply(s: Array) -> void:
 	if not _talk_here:
 		talking = bool(s[4])
 		if talking:
-			_hide_bark()
+			_bark.hide_line()
 		var tie := clampf(float(s[6]), 0.1, 1.0)
 		if absf(tie - _tie.scale.y) > 0.01:
 			_tie.scale.y = tie
@@ -653,7 +637,7 @@ func net_talk_starts() -> Array:
 		_caught_t = 20.0
 		_stop_act()
 	talking = true
-	_hide_bark()
+	_bark.hide_line()
 	var caught := _caught if _caught_t > 0.0 else ""
 	_caught = ""
 	Telemetry.log_event("npc_talk", {"npc": ID, "title": mind.title_i, "phase": mind.phase(), "talks": mind.talks, "friend": true})
@@ -669,7 +653,7 @@ func net_talk(d: Dictionary, caught: String) -> void:
 	_show_title(false)
 	talking = true
 	_talk_here = true
-	_hide_bark()
+	_bark.hide_line()
 	mind.begin(_now(), Progress.last_fight)
 	mind.caught = caught
 	Progress.last_fight = {}

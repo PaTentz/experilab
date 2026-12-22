@@ -408,9 +408,9 @@ func _park_checks() -> void:
 	player.arsenal.switch_to(0)
 	_check("park: they comment when you dash, hook, blow something up, or draw the sword", said.values().all(func(v): return v), said)
 	var said_by = leps.filter(func(l) -> bool: return l._bark.visible and l._bark.text != "")[0]
-	var S = load("res://scripts/npc/speech.gd")
-	_check("park: their lines are compact, show only within 5 m and stay up long enough to read", said_by._bark.font_size == S.FONT \
-		and said_by._bark.visibility_range_end == 5.0 and said_by._bark_t >= S.read_time(said_by._bark.text) - 0.2, [said_by._bark.font_size, said_by._bark.visibility_range_end, said_by._bark_t, said_by._bark.text])
+	var S = load("res://scripts/npc/speech_bubble.gd")
+	_check("park: their lines are compact, show only within 5 m and stay up long enough to read", said_by._bark.font_size == 20 \
+		and said_by._bark.visibility_range_end == S.RANGE and said_by._bark.time_left >= S.read_time(said_by._bark.text) - 0.2, [said_by._bark.font_size, said_by._bark.visibility_range_end, said_by._bark.time_left, said_by._bark.text])
 	# Personalities. Shy: noticed you, nobody's said maybe = it backs off and peeks.
 	var shy = leps.filter(func(l) -> bool: return l.mind.kind == "shy")[0]
 	var grumpy = leps.filter(func(l) -> bool: return l.mind.kind == "grumpy")[0]
@@ -716,7 +716,7 @@ func _consultant_checks() -> void:
 	c.text_range = 25.0   # (the Lab knob, live)
 	var follows: bool = c._bark.visibility_range_end == 25.0 and c._tag.visibility_range_end == c.tag_range
 	c.text_range = tr0
-	var S = load("res://scripts/npc/speech.gd")
+	var S = load("res://scripts/npc/speech_bubble.gd")
 	var reads: bool = S.read_time("Hi.") >= 4.0 and S.read_time("x".repeat(100)) > 9.0
 	_check("consultant: what he says shows only within 5 m, compact (his tag on its own knob); he calls out and can be caught only where you can read him; lines stay up long enough to read", near_only and follows and reads,
 		[c._tag.visibility_range_end, c._bark.visibility_range_end, follows])
@@ -876,7 +876,7 @@ func _consultant_checks() -> void:
 	_put(player, c.global_position + Vector3(-5, 0.05, 0))
 	await _frames(20)
 	var barked: bool = c._bark.visible and c._bark.text != ""
-	c._hide_bark()
+	c._bark.hide_line()
 	c.reads_attacks = true
 	c.read_time = 0.05
 	player.arsenal.switch_to(0)
@@ -898,7 +898,7 @@ func _consultant_checks() -> void:
 	# own reaction + line, a shotgun blast is one reaction, he escalates, then brings it up.
 	c.reads_attacks = false
 	c.mind.from_dict({})
-	c._hide_bark()
+	c._bark.hide_line()
 	c._flinch_t = 0.0
 	await _frames(30)
 	_put(player, c.global_position + c.global_basis.z * -4.0 + Vector3(0, 0.05, 0))
@@ -981,7 +981,7 @@ func _consultant_checks() -> void:
 			"nap":
 				looks[a] = c._zzz.visible and c._head.rotation.x < -0.3
 	c.start_act("mirror")   # (not the nap: walking up never catches a nap)
-	c._hide_bark()
+	c._bark.hide_line()
 	_put(player, c.global_position + c.global_basis.z * -4.4 + Vector3(0, 0.05, 0))   # close enough to read him (text_range), not caught yet (catch_range): you can watch
 	c._mutter_t = 0.0
 	await _frames(6)
