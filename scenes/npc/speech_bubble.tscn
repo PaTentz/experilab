@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bj38n5pnsvb1h"]
 
-[ext_resource type="Script" uid="uid://d1qmoeqj7ft5y" path="res://scripts/npc/speech_bubble.gd" id="1_bubble"]
+[ext_resource type="Script" uid="uid://vobu8e4jehvo" path="res://scripts/npc/speech_bubble.gd" id="1_bubble"]
 
 [node name="SpeechBubble" type="Label3D" unique_id=718203945]
 editor_description = "What an NPC says, over its head. The size, width and how close you must be to see it are here for all of them; each NPC's own scene only changes the colours and the height."
