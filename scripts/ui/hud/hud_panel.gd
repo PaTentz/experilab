@@ -197,7 +197,7 @@ func _draw_drink(font: Font, x: float, y: float, edge: Color) -> void:
 		else:
 			draw_rect(pip, Color(1, 1, 1, 0.12))
 		x += PIP_STEP
-	var hint := ("X " + it.verb) if left > 0 else it.none_left
+	var hint := "%s %s" % [Keys.name_of("heal", false, false), it.verb] if left > 0 else it.none_left
 	UiStyle.hud_text(self, Vector2(x + 2.0, y + 5.0), hint, UiStyle.HUD_SMALL, UiStyle.HUD_DIM, font)
 
 

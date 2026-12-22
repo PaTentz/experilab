@@ -74,7 +74,7 @@ func _draw_mouse_wheel(c: Vector2) -> void:
 		UiStyle.hud_text(self, over, key, 12, Color(1, 1, 1, 0.45), font)
 	if lit_way != Vector2.ZERO:
 		_draw_pointer(c, lit_way, radius)
-	var hint := "move the mouse to a weapon, let go of B"
+	var hint := "move the mouse to a weapon, let go of %s" % Keys.name_of("weapon_radial", false, false)
 	UiStyle.hud_text(self, c + Vector2(-UiStyle.hud_text_w(hint, HINT_SIZE, font) * 0.5, radius + 70.0), hint, HINT_SIZE, Color(1, 1, 1, 0.6), font)
 
 

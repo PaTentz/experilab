@@ -51,7 +51,7 @@ static func _ammo(gun: Gun, hud: Hud) -> Dictionary:
 			r.zone_color = Color(UiStyle.REWARD, 0.9 if not gun.inst.tried else 0.3)
 		r.marker = clampf(gun.reload_progress, 0.0, 1.0)
 		r.marker_color = UiStyle.DANGER if jammed else UiStyle.INFO
-		r.label = "jammed" if jammed else "reload: R in the gold"
+		r.label = "jammed" if jammed else "reload: %s in the gold" % Keys.name_of("reload", false, false)
 		r.label_color = UiStyle.DANGER if jammed else UiStyle.HUD_DIM
 	elif flash > 0.0:
 		r.note = "perfect"

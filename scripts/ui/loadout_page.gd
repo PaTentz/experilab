@@ -138,11 +138,15 @@ func _show_slots(player: Player, lo: Loadout, carrying: bool, locked: bool) -> v
 func _show_items(player: Player, lo: Loadout, locked: bool) -> void:
 	var t := player.items.get_item(lo.throwable) if lo.throwable != &"" else null
 	var u := player.items.get_item(lo.consumable) if lo.consumable != &"" else null
-	throw_button.text = "throw (G):  %s" % (t.title if t != null else "none")
-	use_button.text = "use (X):  %s" % (u.title if u != null else "none")
+	throw_button.text = "throw (%s):  %s" % [_key("throw"), t.title if t != null else "none"]
+	use_button.text = "use (%s):  %s" % [_key("heal"), u.title if u != null else "none"]
 	throw_button.disabled = locked
 	use_button.disabled = locked
-	throw_button.visible = player.items.all().any(func(it: Item) -> bool: return it.belt == Item.THROW)   # (no throwable exists now: G is free)
+	throw_button.visible = player.items.all().any(func(it: Item) -> bool: return it.belt == Item.THROW)   # (no throwable exists now)
+
+
+func _key(action: String) -> String:
+	return Keys.name_of(action, false, false)
 
 
 # What is on your belts, and the keys for them.
@@ -154,7 +158,7 @@ func _show_belts(belts: Items) -> void:
 			thrown = " → ".join(belts.belt(Item.THROW).map(func(it: Item) -> String: return it.title))
 		if not belts.belt(Item.USE).is_empty():
 			used = " → ".join(belts.belt(Item.USE).map(func(it: Item) -> String: return "%s ×%d" % [it.title, int(it.charges)]))
-	var line := ("THROWABLES  (%s cycles · %s throws):  %s\n" % ["D-pad left / right" if Pad.using_pad else "T",
-		Pad.button_for("throw") if Pad.using_pad else "G", thrown]) if thrown != "" else ""
+	var line := ("THROWABLES  (%s cycles · %s throws):  %s\n" % ["D-pad left / right" if Pad.using_pad else _key("throwable_next"),
+		Pad.button_for("throw") if Pad.using_pad else _key("throw"), thrown]) if thrown != "" else ""
 	_belts.text = line + "CONSUMABLES  (%s cycles · hold %s to use):  %s" % [
-		"D-pad up / down" if Pad.using_pad else "Z", Pad.button_for("pad_use") if Pad.using_pad else "X", used]
+		"D-pad up / down" if Pad.using_pad else _key("item_next"), Pad.button_for("pad_use") if Pad.using_pad else _key("heal"), used]

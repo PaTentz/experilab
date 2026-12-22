@@ -795,6 +795,7 @@ func _basics_combat(player, hud) -> void:
 	_check("keys: a rebound key shows its new name everywhere (HUD hints, Codex controls, the use prompt), read from the input map",
 		rebound_hint.contains("K punch/parry") and not rebound_hint.contains("F punch") and rebound_hint.contains("MOUSE 4 use") \
 		and controls.contains("[b]K[/b]") and use_name == "mouse 4", [rebound_hint.left(120), controls.find("[b]K[/b]"), use_name])
+	await _key_hint_checks(player)
 	# The bottom-left panel is drawn again when what it shows changes, not every frame.
 	var panel_draws := [0]
 	var count_draw := func() -> void: panel_draws[0] += 1
@@ -858,3 +859,44 @@ func _basics_combat(player, hud) -> void:
 			n += 1
 		hs_counts.append(n)
 	_check("hit-stop: tests count it in frames (0.1 s = 6-8 frames, the same fast machine or slow)", absi(hs_counts[0] - hs_counts[1]) <= 1 and hs_counts.all(func(c: int) -> bool: return c >= 6 and c <= 8), hs_counts)
+
+
+## The hints that name one key in the middle of a sentence: every one says the key the input map has.
+func _key_hint_checks(player) -> void:
+	var pause = root.get_node("Pause")
+	var actions := ["heal", "throw", "grapple", "move_back", "reload", "lab_toggle"]
+	var says := func() -> Array:
+		pause.set_open(true)
+		var hint: String = pause._hint.text
+		pause.loadout.refresh()
+		var belts: String = pause.loadout.throw_button.text + pause.loadout._belts.text
+		pause.set_open(false)
+		var hook: String = load("res://scripts/ui/codex_data.gd").entries().filter(func(p) -> bool: return p["title"] == "Grappling hook")[0]["body"]
+		player.gun.shoot()
+		player.gun.start_reload()
+		var gun: String = player.gun.readout(null, get_first_node_in_group("hud")).get("label", "")
+		player.gun.magazine.stop()
+		return [hint, belts, hook, gun]
+	var endless: bool = player.ammo.endless
+	player.ammo.endless = false
+	root.get_node("Lab").set_value("Assault rifle", "magazine_enabled", true)
+	var was: Array = says.call()
+	var saved := {}
+	for i in actions.size():
+		saved[actions[i]] = InputMap.action_get_events(actions[i])
+		InputMap.action_erase_events(actions[i])
+		var k := InputEventKey.new()
+		k.physical_keycode = KEY_KP_1 + i
+		InputMap.action_add_event(actions[i], k)
+	var now: Array = says.call()
+	player.ammo.endless = endless
+	root.get_node("Lab").set_value("Assault rifle", "magazine_enabled", null)
+	for a: String in actions:
+		InputMap.action_erase_events(a)
+		for ev in saved[a]:
+			InputMap.action_add_event(a, ev)
+	var named := func(i: int) -> String: return OS.get_keycode_string(KEY_KP_1 + i).to_upper()
+	_check("keys: the hints inside a sentence follow a rebound key too (pause menu, loadout page, the hook's codex page, a reload's sweet spot)",
+		was[0].contains("F1 lab") and now[0].contains(named.call(5) + " lab") and was[1].contains("hold X to use") and now[1].contains("hold %s to use" % named.call(0))
+		and was[2].contains("Hold Q:") and now[2].contains("Hold %s:" % named.call(2)) and now[2].contains("Hold %s on the rope" % named.call(3))
+		and was[3] == "reload: R in the gold" and now[3] == "reload: %s in the gold" % named.call(4), [was, now])

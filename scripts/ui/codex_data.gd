@@ -40,7 +40,7 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 		if bd.codex_own_page and bd.codex != "" and carried(bd):
 			e.append(_page("Your moves", weapon_name(bd).capitalize(), weapon_text(bd, slot)))
 	e.append(_page("Your moves", "Grappling hook",
-		"Hold Q: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses). It catches with a yank and pulls you all the way there, up and over a ledge's rim too. Hold S on the rope and it stops shortening: you " + DO + "SWING" + END + ". Let go of S and it pulls again.
+		"Hold " + _k("grapple") + ": the hook flies to what's under the crosshair (walls, towers, ramps - and bosses). It catches with a yank and pulls you all the way there, up and over a ledge's rim too. Hold " + _k("move_back") + " on the rope and it stops shortening: you " + DO + "SWING" + END + ". Let go of " + _k("move_back") + " and it pulls again.
 [b]Aim help[/b]: just off a ledge, it still catches the ledge's top (a faint dot shows where it will catch). Pressed a moment early - nothing in reach yet, or still cooling down - it waits and throws as soon as it can. A hook that only just misses catches an edge it brushes on the way.
 [b]Let go[/b] = keep all your speed. Jump = let go with a kick up. Coming off the rope gives back your air jump, double jump and one dash, and a fresh wall-run.
 [b]Slingshot[/b]: let go at the bottom of a swing (or just before you arrive on a zip) for a burst of speed. The rope hums tighter as you near the spot.
@@ -70,7 +70,7 @@ Get there and you keep your speed, with a little hop over the edge. Hook an enem
 	e.append(_page("Rules", "Shock rings",
 		"Rings that roll out along the floor from slams and landings. Your feet need to be off the ground as they pass: jump, or stand on something."))
 	e.append(_page("Rules", "Souls rules",
-		"An experiment (search the Lab for \"souls\"): no health regen, a few heals (X), one slower dash with i-frames."))
+		"An experiment (search the Lab for \"souls\"): no health regen, a few heals (" + _k("heal") + "), one slower dash with i-frames."))
 	for m in Modes.LIST:   # Fight Kit bosses: their page comes from their own files (FighterDef + MoveDefs)
 		if m.is_fight():
 			e.append(kit_boss(m.boss, m.fighter, m.fighter_2))
