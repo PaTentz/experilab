@@ -568,7 +568,7 @@ func _sound_lab_checks() -> void:
 	esc.action = "ui_cancel"
 	esc.pressed = true
 	pause._unhandled_input(esc)
-	var esc_back: bool = pause.is_open and pause._main.visible and not pause._settings_box.visible
+	var esc_back: bool = pause.is_open and pause._main.visible and not pause.settings.visible
 	pause.set_open(false)
 	_check("settings: sensitivity, aim sensitivity, fov, invert, fullscreen, volume go on top of their Lab knobs (the Lab keeps its own number, no tweak counted) and reset, each has a Lab twin; esc on the page goes back", applied and back_to_default and esc_back and not paused,
 		[applied, back_to_default, esc_back])
@@ -584,8 +584,8 @@ func _sound_lab_checks() -> void:
 		if ids.has(d.id) or d.label == "" or d.section == "" or d.hint == "":
 			sbad.append([d.id, "named"])
 		ids[d.id] = true
-		var r: Array = pm._rows.get(d.id, [])
-		var widget_ok: bool = not r.is_empty() and ((d.kind == 0 and r[0] is HSlider) or (d.kind == 1 and r[0] is CheckButton) or (d.kind == 2 and r[0] is OptionButton))
+		var r = pm.settings.rows.get(d.id)
+		var widget_ok: bool = r != null and ((d.kind == 0 and r.control is HSlider) or (d.kind == 1 and r.control is CheckButton) or (d.kind == 2 and r.control is OptionButton))
 		if not widget_ok:
 			sbad.append([d.id, "row"])
 			continue
@@ -613,8 +613,8 @@ func _sound_lab_checks() -> void:
 			var same: bool = is_equal_approx(float(got), float(want)) if typeof(want) == TYPE_FLOAT else got == want
 			if not same or not (lab.current_value(p[0], p[1]) == labv):
 				sbad.append([d.id, t, "got", got, "want", want])
-		pm._refresh_settings()
-		var w = pm._rows[d.id][0]
+		pm.settings.refresh()
+		var w = r.control
 		var shows: bool = (w is HSlider and is_equal_approx(w.value, float(tv))) or (w is CheckButton and w.button_pressed == bool(tv)) or (w is OptionButton and w.selected == int(tv))
 		if not shows:
 			sbad.append([d.id, "menu shows", tv])
@@ -731,7 +731,7 @@ func _sound_lab_checks() -> void:
 	pause._unhandled_input(esc)
 	var esc_ignored: bool = not pause.is_open
 	menu._open_settings()
-	var menu_settings: bool = pause.is_open and pause._settings_box.visible
+	var menu_settings: bool = pause.is_open and pause.settings.visible
 	pause._unhandled_input(esc)   # Esc on that page = Back = straight to the menu
 	var menu_back: bool = not pause.is_open and not paused
 	current_scene = game_scene
@@ -941,7 +941,7 @@ func _menu_scene_checks() -> void:
 		and US.theme().resource_path == "res://resources/ui/theme.tres" and pm._root.theme == US.theme() \
 		and US.compact_theme().resource_path == "res://resources/ui/compact_theme.tres" and lab._panel_root.theme == US.compact_theme() \
 		and (pm._dim.material as ShaderMaterial).shader.resource_path == "res://assets/shaders/backdrop_blur.gdshader"
-	var slots_ok: bool = pm._carry_buttons.size() == load("res://scripts/weapons/loadout.gd").MAX_SLOTS and pm._slot_buttons.size() == root.get_node("Pad").SLOTS \
+	var slots_ok: bool = pm.loadout.slots.size() == load("res://scripts/weapons/loadout.gd").MAX_SLOTS and pm.loadout.wheel.size() == root.get_node("Pad").SLOTS \
 		and pm._tab_buttons.size() == pm.PAGES.size() and lab._mode_list.item_count == lab._enum_pairs(lab._own_prop("play_mode")).size()
 	_check("menus are scenes: the pause menu and the Lab panel come from their scenes and theme files, every button does something, the slots match the game's",
 		from_files and slots_ok and bad.is_empty(), [from_files, slots_ok, bad.slice(0, 5)])

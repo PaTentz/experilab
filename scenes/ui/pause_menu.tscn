@@ -2,6 +2,8 @@
 
 [ext_resource type="Theme" uid="uid://dvd4mbwfuvqqd" path="res://resources/ui/theme.tres" id="1_0lmf7"]
 [ext_resource type="Shader" uid="uid://bsqdjalobq7h0" path="res://assets/shaders/backdrop_blur.gdshader" id="2_f6eus"]
+[ext_resource type="Script" uid="uid://bn4y7mb8wi6wb" path="res://scripts/ui/loadout_page.gd" id="3_load"]
+[ext_resource type="Script" uid="uid://b1tybb2s7irjf" path="res://scripts/ui/settings_page.gd" id="4_sett"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_8uki6"]
 shader = ExtResource("2_f6eus")
@@ -9,7 +11,6 @@ shader_parameter/tint = Color(0.08, 0.04, 0.14, 0.62)
 shader_parameter/lod = 2.6
 
 [node name="PauseMenu" type="Control" unique_id=352345720]
-visible = false
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -42,13 +43,6 @@ layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="TabPrev" type="Label" parent="Center/Pages/Tabs" unique_id=1669736154]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.45)
-theme_override_font_sizes/font_size = 13
-horizontal_alignment = 1
-
 [node name="TabGame" type="Button" parent="Center/Pages/Tabs" unique_id=2060144637]
 unique_name_in_owner = true
 layout_mode = 2
@@ -80,13 +74,6 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 15
 text = "PLAYERS"
 flat = true
-
-[node name="TabNext" type="Label" parent="Center/Pages/Tabs" unique_id=709734023]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.45)
-theme_override_font_sizes/font_size = 13
-horizontal_alignment = 1
 
 [node name="Main" type="VBoxContainer" parent="Center/Pages" unique_id=718272710]
 unique_name_in_owner = true
@@ -181,6 +168,7 @@ visible = false
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
+script = ExtResource("3_load")
 
 [node name="Title" type="Label" parent="Center/Pages/Loadout" unique_id=720181543]
 layout_mode = 2
@@ -402,6 +390,7 @@ visible = false
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 theme_override_constants/separation = 4
+script = ExtResource("4_sett")
 
 [node name="Title" type="Label" parent="Center/Pages/SettingsPage" unique_id=1476221992]
 layout_mode = 2

@@ -888,11 +888,11 @@ func _carrying_checks(player) -> void:
 	rack.interact(player)
 	await process_frame
 	var pause = root.get_node("Pause")
-	var rack_yes: bool = pause.is_open and lo.at_rack and lo.can_change() and pause._carry_part.visible and pause._carry_buttons[0].visible and not pause._carry_buttons[0].disabled
+	var rack_yes: bool = pause.is_open and lo.at_rack and lo.can_change() and pause.loadout.carry_part.visible and pause.loadout.slots[0].visible and not pause.loadout.slots[0].disabled
 	lo.carry = 0   # (carrying everything, items set: the page says so and the items get the focus: the first one shown, the heal flask while no throwable exists)
 	lo.items = 1
-	pause._refresh_loadout()
-	var all_page: bool = pause._why.visible and pause._why.text.contains("every weapon") and pause._loadout_focus() == pause._use_button and not pause._throw_button.visible
+	pause.loadout.refresh()
+	var all_page: bool = pause.loadout.why.visible and pause.loadout.why.text.contains("every weapon") and pause.loadout.first() == pause.loadout.use_button and not pause.loadout.throw_button.visible
 	lo.items = 0
 	lo.carry = 1
 	rack_yes = rack_yes and all_page

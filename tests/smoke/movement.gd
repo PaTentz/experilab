@@ -2719,14 +2719,14 @@ func _pad_checks(player) -> void:
 	l1.button_index = JOY_BUTTON_LEFT_SHOULDER
 	l1.pressed = true
 	pause._tab_input(r1)
-	var on_loadout: bool = pause._page == 1 and pause._loadout_box.visible and not pause._main.visible
+	var on_loadout: bool = pause._page == 1 and pause.loadout.visible and not pause._main.visible
 	# Loadout: pressing the up slot puts the next weapon there; the one it replaced takes its place.
-	pause._cycle_slot(0)
+	pause.loadout.cycle_wheel(0)
 	var arranged: Array = settings.get_wheel()
-	var label_ok: bool = pause._slot_buttons[0].text == "shotgun" and pause._slot_buttons[2].text == "assault rifle"
+	var label_ok: bool = pause.loadout.wheel[0].text == "shotgun" and pause.loadout.wheel[2].text == "assault rifle"
 	settings.set_wheel([])
 	pause._tab_input(r1)
-	var on_settings: bool = pause._page == 2 and pause._settings_box.visible
+	var on_settings: bool = pause._page == 2 and pause.settings.visible
 	pause._tab_input(r1)
 	pause._tab_input(l1)
 	var wrapped: bool = pause._page == 2
