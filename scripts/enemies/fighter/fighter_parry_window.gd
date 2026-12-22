@@ -159,6 +159,6 @@ func _what_lights_up(sends: ShotDef) -> HitShape:
 		return null
 	if blow == null and (sends == null or sends.flags & HitInfo.UNPARRYABLE) or f.move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE):
 		return null
-	if f.target == null or not f.target.is_in_group("player"):
+	if not f.target is Player:
 		return null
 	return f.hit_shape(blow.shape) if blow != null else f.first_hit_shape()

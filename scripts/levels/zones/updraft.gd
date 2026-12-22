@@ -52,7 +52,7 @@ var strength := 1.0      ## how much of its look shows, 0..1
 var _called := true      # (its event came, and not the one that ends it)
 var _breath := 0.0
 var _column: MeshInstance3D
-var _inside: Array[CharacterBody3D] = []
+var _inside: Array[Player] = []
 
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -80,7 +80,7 @@ func _ready() -> void:
 		_preview()
 		return
 	add_to_group("updrafts")
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 	collision_layer = 0
 	collision_mask = Layers.PLAYER   # the player
 	monitoring = true
@@ -93,7 +93,7 @@ func _ready() -> void:
 	add_child(cs)
 	body_entered.connect(_on_enter)
 	body_exited.connect(func(b: Node3D) -> void:
-		if b is CharacterBody3D:   # (only those can be in the list: a friend's body, a StaticBody, leaving threw an error each time)
+		if b is Player:   # (only those can be in the list: a friend's body, a StaticBody, leaving threw an error each time)
 			_inside.erase(b))
 	_column = _build_visual()
 	if starts_with != "" or stops_with != "":
@@ -119,8 +119,8 @@ func _breathe(delta: float) -> void:
 		_breath = fmod(_breath + delta, out_for + in_for)
 		now = _breath < out_for
 	if now and not blowing and enabled:
-		for b in _inside:
-			_entered(b)
+		for p in _inside:
+			_entered(p)
 	blowing = now
 	var want := 1.0 if blowing else 0.0
 	if strength != want:
@@ -165,20 +165,20 @@ func _build_visual() -> MeshInstance3D:
 
 
 func _on_enter(body: Node3D) -> void:
-	if not body.is_in_group("player") or not body is CharacterBody3D:
+	var p := body as Player
+	if p == null:
 		return
-	_inside.append(body as CharacterBody3D)
+	_inside.append(p)
 	if blowing:
-		_entered(body)
+		_entered(p)
 
 
-func _entered(body: Node3D) -> void:
-	if not is_instance_valid(body):
+func _entered(p: Player) -> void:
+	if not is_instance_valid(p) or not enabled:
 		return
-	if enabled and refresh_air and body.has_method("refresh_air"):
-		body.call("refresh_air")
-	if enabled:
-		Sfx.play("vent", global_position + Vector3.UP * minf(height, 3.0), 0.5)
+	if refresh_air:
+		p.refresh_air()
+	Sfx.play("vent", global_position + Vector3.UP * minf(height, 3.0), 0.5)
 
 
 func _physics_process(delta: float) -> void:
@@ -187,18 +187,11 @@ func _physics_process(delta: float) -> void:
 	_breathe(delta)
 	if not enabled or not blowing:
 		return
-	for b in _inside:
-		if not is_instance_valid(b):
+	for p in _inside:
+		if not is_instance_valid(p) or p.slam.active() or p.grapple.is_pulling():   # (a slam goes straight through; on the rope, the rope is in charge)
 			continue
-		var slam: Object = b.get("slam")
-		if slam != null and slam.call("active"):
-			continue   # a slam goes straight through
-		var grapple: Node = b.get("grapple")
-		if grapple != null and grapple.has_method("is_pulling") and grapple.call("is_pulling"):
-			continue   # on the rope: the rope is in charge
-		b.velocity.y = move_toward(b.velocity.y, lift_at(b.global_position.y), lift_accel * delta)
-		if b is Player:
-			(b as Player).hold_updraft()   # (the same lift however heavy your jump is)
+		p.velocity.y = move_toward(p.velocity.y, lift_at(p.global_position.y), lift_accel * delta)
+		p.hold_updraft()   # (the same lift however heavy your jump is)
 
 
 ## The upward speed the column pushes toward at this height: full speed, easing to zero

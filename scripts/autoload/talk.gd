@@ -192,7 +192,7 @@ func _process(_delta: float) -> void:
 	_root.visible = not get_tree().paused   # (a menu over it: out of the way)
 	if bubble != null and not is_instance_valid(bubble):
 		bubble = null
-	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var player := Players.local()
 	if bubble != null and player != null and not get_tree().paused:
 		var gap := player.global_position - bubble.global_position
 		gap.y = 0.0
@@ -322,7 +322,7 @@ func _build() -> void:
 
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)

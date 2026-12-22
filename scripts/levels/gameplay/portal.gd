@@ -141,7 +141,7 @@ func _ready() -> void:
 	collision_mask = Layers.PLAYER   # the player
 	monitoring = true
 	add_to_group("portals")
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 	add_to_group("interactables")
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -284,7 +284,7 @@ func exit_yaw() -> float:
 
 ## Touching it: only opens it with Lab > World > Doors > Doors Open On Touch (normally you press E).
 func _on_body(body: Node3D) -> void:
-	if not body.is_in_group("player"):
+	if not body is Player:
 		return
 	if Lab.level_tuning.doors_on_touch:
 		interact(body)

@@ -34,7 +34,7 @@ func _physics_process(delta: float) -> void:
 	if body != null:
 		body.rotation.y = _spin
 		body.position.y = 0.25 + sin(_spin * 1.4) * 0.06
-	var p := get_tree().get_first_node_in_group("player") as Player
+	var p := Players.local()
 	if p == null or p.ammo == null or not p.ammo.limited() or p.ammo.all_full():
 		return
 	var to := p.global_position + Vector3.UP * 0.9 - global_position
