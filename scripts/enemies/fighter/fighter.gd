@@ -74,6 +74,7 @@ const DOZE_STEP := 0.2      ## dozing, it thinks this often (seconds)
 const LOOKS_EVERY := 0.2    ## it looks for you this often (seconds: a look costs a ray)
 const PICK_AGAIN := 0.15    ## a pick that found nothing: it looks again this many seconds later
 const WAITS_FOR := 0.25     ## others are attacking: it asks for its turn again after this many seconds
+const LIMP_FALL := 40.0     ## out of the fight in the air it drops this much faster every second (m/s)
 const CRASH_ROLLS := 7.0    ## charging into a wall it rolls back off it this fast (m/s)
 const BEHIND_BLIND := 2.0   ## keeping behind you, something between you and it: it comes this close (metres) to see you again
 
@@ -1728,6 +1729,8 @@ func _on_conditions_changed() -> void:
 # ---------------------------------------------------------------- its phases
 
 func _check_phase() -> void:
+	if arena != null and is_instance_valid(arena) and arena.lost:   # (you're dead: a burn or a late shot begins nothing any more)
+		return
 	while phase - 1 < def.phases.size() and not health.is_dead:
 		var p := def.phases[phase - 1]
 		if p == null:   # (an empty slot in its list: skipped, the phases after it still come)
@@ -1825,13 +1828,23 @@ func phase_marks() -> PackedFloat32Array:
 
 # ---------------------------------------------------------------- out of the fight, dead
 
-## Out of the fight for a while (LastAct): as good as dead to everybody, nothing hits it, it does nothing by itself.
+## Out of the fight for a while (LastAct, Shed, a Pair on its way out): as good as dead to everybody, nothing hits it, it does nothing by itself.
 func steps_out() -> void:
 	health.is_dead = true
 	_down = false
 	_down_next = 0.0
 	_opening = &""
+	velocity = Vector3.ZERO
+	push.stop()   # (or it would slide on once it's back)
 	_go_down()
+
+
+## One tick of its way down, out of the fight: caught in the air it drops to `floor_y`, faster and faster. (Lower than that it stays.)
+func drops_limp(floor_y: float, delta: float) -> void:
+	velocity.y -= LIMP_FALL * delta
+	global_position.y = maxf(global_position.y + velocity.y * delta, minf(global_position.y, floor_y))
+	if global_position.y <= floor_y:
+		velocity.y = 0.0
 
 
 ## Back in it.

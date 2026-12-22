@@ -398,6 +398,14 @@ func _vow_end_checks() -> void:
 	await _frames(90)
 	var line: String = (root.find_children("*", "FightUi", true, false)[0].end_screen.get_node("%DeathLine") as Label).text
 	_check("the vow: dead, the screen has their own line", line == "KISSED THE BRIDE", line)
+	for i in 3:   # (shots of yours that were still in the air)
+		load("res://scripts/combat/combat.gd").strike(pair.both[1], &"hit", 5.0, pair.both[1].global_position + Vector3.UP * 1.5)
+		await _frames(5)
+	_check("the vow: once you've died, late hits on one of them don't make the other one strike", pair.lost() > 4.0 and pair.both[0].move == null, [pair.lost(), pair.both[0].move])
+	pair.both[0].health.health -= 595.0
+	load("res://scripts/combat/combat.gd").strike(pair.both[1], &"hit", 20.0, pair.both[1].global_position + Vector3.UP * 1.5)
+	await _frames(10)
+	_check("the vow: once you've died, a late hit that reaches the end of phase 1 doesn't send them off", pair.lost() >= 600.0 and pair.state == 2 and not run.fight.in_interlude, [pair.lost(), pair.state, run.fight.in_interlude])
 	run.fight.retry()
 	await _until(func() -> bool:
 		run = get_first_node_in_group("run")
@@ -406,4 +414,17 @@ func _vow_end_checks() -> void:
 	player = get_first_node_in_group("player")
 	await _until(func() -> bool: return next.state != 0, 200)
 	_check("the vow: after a death they're turned round as you start again, from the doors", next.state != 0 and player.global_position.z > 30.0 and next.lost() == 0.0, [next.state, player.global_position.z, next.lost()])
+	await _mode_back()
+
+	# Phase 1 Damage set to more than the two of them have.
+	got = await _to_the_altar()
+	pair = got[1]
+	got[0].invulnerable = true
+	pair.def.ends_after = 2000.0
+	var ends := []
+	for f in pair.both:
+		load("res://scripts/combat/combat.gd").strike(f, &"hit", 99999.0, f.global_position + Vector3.UP * 1.5)
+		await _frames(5)
+		ends.append([pair.state, f.health.health, pair.progress()])
+	_check("the vow: with Phase 1 Damage at more than they have together, phase 1 ends when neither can lose any more", ends[0][0] == 2 and ends[1] == [3, 1.0, 1.0], ends)
 	await _mode_back()
