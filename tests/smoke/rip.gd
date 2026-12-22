@@ -333,6 +333,22 @@ func _rip_more_checks(player) -> void:
 	await create_timer(rp.flight_time + 0.3).timeout
 	var counted: float = _stat("heal_rip") - before
 	var out_counted: bool = _stat("rip_out") > 0.0
+	# Bosses hold none: a real slam, punch and hook punch into what each of them holds.
+	_rip_clear()
+	var own: float = f.def.rip_supply
+	var fell := {}
+	player.health = 50.0
+	for who: String in ["", "blade", "bride", "groom"]:   # ("": a normal enemy, so it's known the hits do tear)
+		f.def.rip_supply = load("res://resources/kit/%s/%s.tres" % [who, who]).rip_supply if who != "" else own
+		for kind: StringName in [&"slam", &"punch", &"hook"]:
+			rp.refill()
+			_combat().arm(null)
+			_combat().strike_bare(f, kind, 0.1, f.global_position + Vector3.UP * 0.5)
+			fell["%s %s" % [who, kind]] = _rip_shards()
+			_rip_clear()
+	f.def.rip_supply = own
+	_check("rip: a slam, a punch and a hook punch tear shards out of a normal enemy, none out of a boss (the Blade, the Bride, the Groom)",
+		fell.keys().all(func(k: String) -> bool: return fell[k] > 0 if k.begins_with(" ") else fell[k] == 0), fell)
 	f.queue_free()
 	await _hitstop_over()
 	player.health = keep[0]

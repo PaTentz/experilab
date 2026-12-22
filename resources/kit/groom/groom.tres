@@ -16,6 +16,7 @@ tier = 3
 max_health = 90.0
 head_height = 0.0
 hits_on_parts = true
+rip_supply = 0.0
 rip_most = 3.0
 subtitle = "He still has her hand"
 about = "Dead for centuries, his coat grown into his skin like wax. They were cut apart at the altar holding hands: his arm ends there. What he swings is the clapper of their wedding bell."

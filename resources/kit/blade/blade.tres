@@ -34,6 +34,7 @@ tier = 3
 max_health = 180.0
 head_height = 0.0
 hits_on_parts = true
+rip_supply = 0.0
 rip_most = 3.0
 subtitle = "It is wearing somebody"
 about = "A living blade. The body is only what it wears: grey hide, sewn shut with black cord. It moves a little wrong, because the arm pulls the body."

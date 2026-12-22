@@ -17,6 +17,7 @@ tier = 3
 max_health = 90.0
 head_height = 0.0
 hits_on_parts = true
+rip_supply = 0.0
 rip_most = 3.0
 subtitle = "The ring is still on it"
 about = "Dead for centuries, her veil grown into her face. His hand still holds her wrist. The finger with the ring on it went on growing."

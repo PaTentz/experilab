@@ -182,7 +182,7 @@ static func rip_text() -> String:
 	var t := "[b]Rip it out[/b]: close moves tear health out of enemies and it flies to you (" + DO + ", ".join(straight) + END + ")."
 	if not spilled.is_empty():
 		t += " Smashes spill it on the floor around them (" + DO + ", ".join(spilled) + END + "): come close and it comes to you."
-	t += " On an enemy in the air it's " + DO + "doubled" + END + ". Each enemy only holds so much (more the tougher it is, at most %d); when it dies, what's left spills at the body. Guns rip nothing." % roundi(book.supply_cap)
+	t += " On an enemy in the air it's " + DO + "doubled" + END + ". Each enemy only holds so much (more the tougher it is, at most %d); when it dies, what's left spills at the body. Bosses hold none. Guns rip nothing." % roundi(book.supply_cap)
 	return t
 
 
