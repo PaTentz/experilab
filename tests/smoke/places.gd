@@ -1362,11 +1362,14 @@ func _arcade_checks() -> void:
 		[paused, me.at_machine, AudioServer.get_bus_index(bus)])
 	w.coins = start
 	await _tower_machine_checks(tower, me)
-	# Their games are read one at a time: three at once froze the game for good, 1 load in 4 (two big scenes stand in).
+	# Their games are read one at a time: three at once froze the game for good, 1 load in 4 (copies of two big scenes stand in:
+	# one that was open before would be there at once).
 	var first = cab.get_script().new()
 	var second = cab.get_script().new()
-	first.game_path = "res://scenes/levels/throat.tscn"
-	second.game_path = "res://scenes/enemies/rooms/pit.tscn"
+	first.game_path = "user://_smoke_game_1.tscn"
+	second.game_path = "user://_smoke_game_2.tscn"
+	DirAccess.copy_absolute("res://scenes/levels/throat.tscn", first.game_path)
+	DirAccess.copy_absolute("res://scenes/enemies/rooms/pit.tscn", second.game_path)
 	first._read_ahead()
 	var busy: bool = first._someone_reads()
 	second._read_ahead()
@@ -1377,6 +1380,7 @@ func _arcade_checks() -> void:
 	for c in [first, second]:
 		if c._asked:
 			ResourceLoader.load_threaded_get(c.game_path)
+		DirAccess.remove_absolute(c.game_path)
 		c.free()
 	_check("arcade: the machines' games are read one at a time, the next when the one before is in", busy and waited and first_done and second_done, [busy, waited, first_done, second_done])
 	await _grandma_checks(cab, me)
@@ -1530,9 +1534,9 @@ func _ritual_god_checks(cab, me) -> void:
 	var took := 0.0
 	for side: float in [1.2, -1.2]:
 		stand.call(side, 2.2)
-		var from := Time.get_ticks_msec()
+		var from := Engine.get_physics_frames()   # (steps of the game: a busy PC takes longer for each)
 		await _until(func(): return g.opened >= 1.0, 240)
-		took = maxf(took, (Time.get_ticks_msec() - from) / 1000.0)
+		took = maxf(took, (Engine.get_physics_frames() - from) / 60.0)
 		await _until(func(): return signf(g._eye.rotation.y) == signf(side) and absf(g._eye.rotation.y) > 0.3, 240)
 		turns.append(g._eye.rotation.y)
 	_check("ritual god: nobody near, its eye is shut; you come close, it snaps open and is on the side you stand on",
