@@ -447,9 +447,23 @@ func _kit_fighter_checks(player) -> void:
 	f.flinch()
 	await _frames(2)
 	var stopped: Array = [f.situation, f.move != null]
+	# The place is closed in that very tick (a retry): nothing starts any more.
+	await _until(func() -> bool: return f.situation == &"idle", 120)
+	f.force_move(&"swipe")
+	await _frames(2)
+	var place: Node = f.get_parent()
+	log.clear()
+	f.chain()
+	place.remove_child(f)
+	await _frames(1)
+	var went_on: Array = log.duplicate()
+	place.add_child(f)
+	f.cancel_move()
+	f.back_to_it()
 	sw.followup_chance = chance_was
 	await _until(func() -> bool: return f.situation == &"idle", 120)
 	_check("kit fighter: made to flinch in the tick a follow-up would start, it flinches, and the follow-up doesn't come", stopped == [&"flinch", false], stopped)
+	_check("kit fighter: taken out of the game in the tick a follow-up would start (a retry), it starts nothing", went_on.is_empty(), went_on)
 	# The brain: you at 6 m in front, it picks the move that fits (the lunge, 3.5-8 m).
 	log.clear()
 	player.health = player.max_health

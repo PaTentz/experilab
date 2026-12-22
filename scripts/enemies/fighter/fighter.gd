@@ -1056,8 +1056,10 @@ func chain() -> void:
 
 
 # The next move of its string (chain calls it as the tick ends: not from inside the animation player's own call). None if you knocked it out of
-# this one in the same tick: that opening is yours.
+# this one in the same tick: that opening is yours. Nor if the place it or you were in was closed meanwhile (a retry).
 func _goes_on_with(m: MoveDef, tries := 0) -> void:
+	if not is_inside_tree() or (is_instance_valid(target) and not target.is_inside_tree()):
+		return
 	if situation != &"flinch" and start_move(m):
 		_tries = tries
 
