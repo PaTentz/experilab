@@ -1048,22 +1048,24 @@ func chain() -> void:
 		return
 	var back := answers.pick()
 	if back != null:
-		start_move.call_deferred(back)
+		_goes_on_with.call_deferred(back)
 		return
 	if not _touched and not was_parried and _tries < move.after_miss_times and move.after_miss != &"" and rng.randf() < move.after_miss_chance:
 		var again := move_by_id(move.after_miss)
 		if again != null and target_alive() and MovePicker.allowed(again, &"fight", phase, distance(), angle_to_target(), {}, blocked_now(false), {}):
-			_try_again.call_deferred(again, _tries + 1)
+			_goes_on_with.call_deferred(again, _tries + 1)
 			return
 	if move.followups.is_empty() or rng.randf() >= move.followup_chance:
 		return
 	var next := MovePicker.pick_followup(move, _by_id, rng, _without_lines(blocked), habits.current() if answering else {})
-	if next != null:   # (after the animation player is done with this tick: not from inside its own call)
-		start_move.call_deferred(next)
+	if next != null:
+		_goes_on_with.call_deferred(next)
 
 
-func _try_again(m: MoveDef, tries: int) -> void:
-	if start_move(m):
+# The next move of its string (chain calls it as the tick ends: not from inside the animation player's own call). None if you knocked it out of
+# this one in the same tick: that opening is yours.
+func _goes_on_with(m: MoveDef, tries := 0) -> void:
+	if situation != &"flinch" and start_move(m):
 		_tries = tries
 
 

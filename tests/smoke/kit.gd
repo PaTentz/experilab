@@ -478,6 +478,17 @@ func _kit_fighter_checks(player) -> void:
 	var hits: int = log.filter(func(e) -> bool: return e[0] == "struck").size()
 	_check("kit fighter: a follow-up chains in (swipe, then swipe_back), each hit landing once",
 		starts == [&"swipe", &"swipe_back"] and hits == 2 and player.max_health - player.health == 32.0, [log, player.health])
+	# You knock it out of the first in the very tick the second would come: it doesn't come.
+	sw.followup_chance = 1.0
+	f.force_move(&"swipe")
+	await _frames(2)
+	f.chain()
+	f.flinch()
+	await _frames(2)
+	var stopped: Array = [f.situation, f.move != null]
+	sw.followup_chance = chance_was
+	await _until(func() -> bool: return f.situation == &"idle", 120)
+	_check("kit fighter: made to flinch in the tick a follow-up would start, it flinches, and the follow-up doesn't come", stopped == [&"flinch", false], stopped)
 	# The brain: you at 6 m in front, it picks the move that fits (the lunge, 3.5-8 m).
 	log.clear()
 	player.health = player.max_health
