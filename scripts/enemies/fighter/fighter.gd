@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy.svg")
 class_name Fighter
 extends CharacterBody3D
 ## Every enemy and boss built on the fight kit (docs/boss_kit.md): the root of its scene. Any

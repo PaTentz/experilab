@@ -10,6 +10,4 @@ section = "CONTROLLER"
 hint = "how strongly the controller vibrates on shots and hits. 0% = off."
 max_value = 1.5
 shown = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("Controller/rumble_strength")

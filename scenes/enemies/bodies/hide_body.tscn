@@ -14,6 +14,7 @@ size = Vector3(1.5, 0.4, 2)
 radius = 0.42
 
 [node name="Body" type="Node3D"]
+editor_description = "The body of Hide: its pieces, where your hits land on it and where its own blows come from. HideRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. Its meshes are made by tools/bodies."
 
 [node name="Rig" type="Node3D" parent="."]
 script = ExtResource("x1")

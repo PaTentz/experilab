@@ -471,14 +471,14 @@ func flush_burst() -> void:
 		return
 	var b := _burst
 	_burst = {}
-	var name: String = gun_name(int(b["w"]))
-	var e := {"w": name, "shots": b["shots"], "hits": b["hits"], "dmg": snappedf(float(b["dmg"]), 0.01), "kills": b["kills"]}
+	var e := {"w": gun_name(int(b["w"])), "shots": b["shots"], "hits": b["hits"], "dmg": snappedf(float(b["dmg"]), 0.01), "kills": b["kills"]}
 	for k: String in ["second", "aimed"]:   # (of those shots: how many on right mouse, how many aimed)
 		if b.has(k):
 			e[k] = b[k]
 	var d: Array = b["dist"]
 	if not d.is_empty():
 		d.sort()
+		@warning_ignore("integer_division")
 		e["dist"] = snappedf(float(d[d.size() / 2]), 0.1)   # median distance of the hits
 	log_event("gun", e)
 

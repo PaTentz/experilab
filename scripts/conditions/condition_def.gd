@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/hit_data.svg")
 class_name ConditionDef
 extends Resource
 ## One condition (docs/conditions.md): burning, wet, shocked, frozen... One .tres each in

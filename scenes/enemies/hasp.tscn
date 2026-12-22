@@ -132,14 +132,17 @@ script = ExtResource("13")
 layers = Array[ExtResource("14")]([SubResource("die_crack"), SubResource("die_boom"), SubResource("die_snap"), SubResource("die_clack1"), SubResource("die_clack2"), SubResource("die_clack3")])
 
 [node name="Hasp" type="CharacterBody3D" unique_id=131017820]
+editor_description = "Hasp: a small core on two very long legs. It waits until you are busy, then leaps. Its health, its moves and what else it is made of are in resources/enemies/hasp (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
 script = ExtResource("1")
 def = ExtResource("2")
 
 [node name="Shape" type="CollisionShape3D" parent="." unique_id=618812816]
+editor_description = "The capsule it stands and walks with. Its feet are at 0."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("body_shape")
 
 [node name="Body" type="Node3D" parent="." unique_id=705824509]
+editor_description = "What you see of it. The animations in Moves move it."
 
 [node name="Core" type="Node3D" parent="Body" unique_id=557532421]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
@@ -235,19 +238,23 @@ script = ExtResource("5")
 shape = SubResource("shin_shape")
 
 [node name="Mover" type="Node" parent="." unique_id=67846728]
+editor_description = "How it gets around: it walks, round walls and cover. How fast is Walk Speed in its file."
 script = ExtResource("3")
 accel = 22.0
 
 [node name="Moves" type="AnimationPlayer" parent="." unique_id=1553472635]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
 callback_mode_process = 0
 callback_mode_method = 1
 libraries/ = ExtResource("10")
 
 [node name="Reflexes" type="Node" parent="." unique_id=1413722747]
+editor_description = "What it answers when it sees you do something, between its own moves. Each entry of Reflexes says what it reacts to, which of its moves it answers with, how fast and how often. This one leaps at you when you dash, land, heal or hook something, and steps aside when you aim at it or charge a shot."
 script = ExtResource("6")
 reflexes = Array[ExtResource("11")]([SubResource("its_moment"), SubResource("dodge")])
 
 [node name="Feel" type="Node" parent="." unique_id=1907986057]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
 script = ExtResource("9")
 kill = ExtResource("own_kill")
 poise = 0.0
@@ -260,9 +267,11 @@ death_shake = 0.35
 death_sound = SubResource("die")
 
 [node name="Light" type="Node" parent="." unique_id=1935308289]
+editor_description = "Shows what it is doing: dim while it moves, bright from the wind-up until the blow, flickering while it is open."
 script = ExtResource("7")
 glow = NodePath("../Body/Core/Glow")
 lamp = NodePath("../Body/Core/Lamp")
 
 [node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
 script = ExtResource("check")

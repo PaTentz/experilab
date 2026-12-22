@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/move_data.svg")
 class_name PairString
 extends Resource
 ## A string of blows two fighters share (PairDef): its beats, one after the other, never two at the same moment.

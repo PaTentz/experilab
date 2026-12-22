@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/level_kit/gameplay/target.tscn" id="7_target"]
 
 [node name="Arena" type="Node3D" unique_id=962145347]
+editor_description = "The practice box: the plain room with targets the game had first. Many tests run on its floor, so measure before you move anything."
 script = ExtResource("6_level")
 spawn = Vector3(0, 1, 34)
 

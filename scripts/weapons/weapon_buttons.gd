@@ -82,7 +82,7 @@ func pressed_early(h: WeaponHandler, action_id: StringName) -> bool:
 
 
 func reload_pressed(h: Node) -> bool:
-	return _mine(h) and not player.dash.stops_all() and InputMap.has_action("reload") and Input.is_action_just_pressed("reload")
+	return _mine(h) and not player.dash.stops_all() and Input.is_action_just_pressed("reload")
 
 
 ## Right mouse is aiming a gun down its sights right now (sprint stops for it).

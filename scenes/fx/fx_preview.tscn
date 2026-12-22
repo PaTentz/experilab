@@ -47,6 +47,7 @@ material = SubResource("StandardMaterial3D_skin")
 size = Vector3(0.22, 0.8, 0.22)
 
 [node name="FxPreview" type="Node3D"]
+editor_description = "Look at any effect without playing: press F6. It shows every file in resources/fx, one after another; pick one in the settings on this node."
 script = ExtResource("1_look")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]

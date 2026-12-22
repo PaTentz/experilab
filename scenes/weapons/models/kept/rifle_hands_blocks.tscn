@@ -138,6 +138,7 @@ _data = {
 }
 
 [node name="RifleHands" type="Node3D" unique_id=498078398]
+editor_description = "Kept, not in the game: the first assault rifle, out of plain blocks."
 script = ExtResource("1_ciuyx")
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1316848740]

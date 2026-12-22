@@ -9,7 +9,5 @@ label = "always show the HUD"
 section = "HUD"
 hint = "everything on the HUD stays shown. off: the weapon list, a full magazine, coins and kills show when they change, then fade."
 kind = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("HUD/always_show")
 how = 4

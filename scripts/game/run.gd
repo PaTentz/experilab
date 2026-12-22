@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/level.svg")
 class_name Run
 extends Node
 ## The game being played: a node of scenes/main.tscn that reads which mode is on (GameFlow.mode, a Modes id), builds its
@@ -332,6 +333,7 @@ func _clear_group(group: String) -> void:
 static func format_time(t: float) -> String:
 	if t < 0.0:
 		return "--:--.--"
+	@warning_ignore("integer_division")
 	return "%d:%05.2f" % [int(t) / 60, fmod(t, 60.0)]
 
 

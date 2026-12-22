@@ -10,7 +10,5 @@ section = "SCREEN"
 hint = "fill the whole screen."
 kind = 1
 on_in_builds = true
-choices = null
-choice_values = null
 targets = PackedStringArray("Engine/fullscreen")
 how = 2

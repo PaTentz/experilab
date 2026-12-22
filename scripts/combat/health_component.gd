@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name HealthComponent
 extends Node
 ## Reusable health pool. Add as a child of anything that can be damaged,

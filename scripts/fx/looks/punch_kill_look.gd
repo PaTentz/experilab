@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/look_data.svg")
 class_name PunchKillLook
 extends Resource
 ## How an enemy killed with your fist flies off whole and breaks on what it hits (Fx.throw_body;

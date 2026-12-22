@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/pickup.svg")
 class_name LoadoutRack
 extends Node3D
 ## A loadout rack: walk up and press E to change your loadout here (the pause menu's LOADOUT

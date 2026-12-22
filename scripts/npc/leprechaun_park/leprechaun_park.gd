@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/person.svg")
 class_name LeprechaunPark
 extends Node3D
 ## The leprechauns of VERTIGO's park, south of the spawn through the arch in the city's south

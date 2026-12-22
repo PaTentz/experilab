@@ -33,12 +33,10 @@ func _init() -> void:
 			var fore := arm * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-7)), Vector3(0, -0.70, 0))
 			put["forearm_l"] = fore
 			put["hand_l"] = fore * Transform3D(Basis(), Vector3(0, -0.70, 0))
-	var look: Material
 	var format := 0
 	for n: String in put:
 		var m := load(FROM % n) as ArrayMesh
 		for i in m.get_surface_count():
-			look = m.surface_get_material(i) if look == null else look
 			format = m.surface_get_format(i)
 			print(n, " surface ", i, " ", m.surface_get_material(i).resource_path if m.surface_get_material(i) != null else "-", " points ", (m.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), " ", m.get_aabb())
 			st.append_from(m, i, up * flat * (put[n] as Transform3D))

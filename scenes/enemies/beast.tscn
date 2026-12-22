@@ -105,15 +105,18 @@ layers = Array[ExtResource("x12")]([SubResource("r4"), SubResource("r5"), SubRes
 volume = 1.2
 
 [node name="Beast" type="CharacterBody3D"]
+editor_description = "Rawhide: a skinned beast the size of a horse. One jumps at you while the others run ahead of you. Its health, its moves and what else it is made of are in resources/enemies/beast (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
 script = ExtResource("x1")
 size = 1.45
 def = ExtResource("x2")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
+editor_description = "The capsule it stands and walks with. Its feet are at 0."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("r1")
 
 [node name="Body" parent="." instance=ExtResource("x3")]
+editor_description = "What you see of it, a scene of its own: open that to change it. The animations in Moves move it, and a script in it moves what no animation can."
 
 [node name="Bite" type="Area3D" parent="Body"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1)
@@ -123,21 +126,25 @@ script = ExtResource("x4")
 shape = SubResource("r2")
 
 [node name="Mover" type="Node" parent="."]
+editor_description = "How it gets around: it walks, round walls and cover. How fast is Walk Speed in its file."
 script = ExtResource("x5")
 accel = 48
 
 [node name="Moves" type="AnimationPlayer" parent="."]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
 callback_mode_process = 0
 callback_mode_method = 1
 libraries/ = ExtResource("x6")
 
 [node name="Reflexes" type="Node" parent="."]
+editor_description = "What it answers when it sees you do something, between its own moves. Each entry of Reflexes says what it reacts to, which of its moves it answers with, how fast and how often. This one dodges when you aim at it, charge a shot or shoot near it."
 script = ExtResource("x7")
 reflexes = Array[ExtResource("x8")]([SubResource("r3")])
 budget = 5
 budget_time = 6
 
 [node name="Feel" type="Node" parent="."]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
 script = ExtResource("x9")
 kill = ExtResource("x10")
 poise = 0
@@ -150,6 +157,7 @@ death_shake = 0.3
 death_sound = SubResource("r11")
 
 [node name="Light" type="Node" parent="."]
+editor_description = "Shows what it is doing: dim while it moves, bright from the wind-up until the blow, flickering while it is open."
 script = ExtResource("x13")
 glow = NodePath("../Body/Rig/Hips/Waist/Chest/Neck/Head/Eyes")
 lamp = NodePath("../Body/Rig/Hips/Waist/Chest/Neck/Head/Lamp")
@@ -161,4 +169,5 @@ open = Color(1, 0.75, 0.3, 1)
 open_power = 2
 
 [node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
 script = ExtResource("check")

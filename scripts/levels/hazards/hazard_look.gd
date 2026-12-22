@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/look_data.svg")
 class_name HazardLook
 extends Resource
 ## What a hazard looks like and how that shape behaves (resources/hazards/looks/, one file each):

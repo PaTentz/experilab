@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/level.svg")
 class_name Level
 extends Node3D
 ## The root of a level: takes in what you placed under it and makes it one place. Put this script

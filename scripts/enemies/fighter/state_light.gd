@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name StateLight
 extends Node
 ## A light in a fighter's body that says what it's doing, on its own (no animation needed): put it

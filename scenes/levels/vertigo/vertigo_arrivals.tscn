@@ -14,6 +14,7 @@
 size = Vector2(15.1, 4.1)
 
 [node name="VertigoArrivals" type="Node3D"]
+editor_description = "The looks of the arrivals hall under the street in VERTIGO. Only looks: what you stand on is in vertigo.tscn (Blocks). The CityCovers say which blocks wear what; the idea behind it is in docs/design/vertigo_look.md."
 
 [node name="Covers" type="Node3D" parent="."]
 

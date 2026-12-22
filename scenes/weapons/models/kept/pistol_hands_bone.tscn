@@ -246,6 +246,7 @@ _data = {
 }
 
 [node name="PistolHands" type="Node3D"]
+editor_description = "Kept, not in the game: the hand cannon before it became a machine, out of bone."
 script = ExtResource("1_model")
 
 [node name="Ribs" type="MeshInstance3D" parent="." groups=["lit_from_inside"]]

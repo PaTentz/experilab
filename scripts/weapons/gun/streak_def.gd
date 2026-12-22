@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/weapon_data.svg")
 class_name StreakDef
 extends Resource
 ## How a gun's shot LOOKS on its way and where it lands (the shot itself lands at once: this never

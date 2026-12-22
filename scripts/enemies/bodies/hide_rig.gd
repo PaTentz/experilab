@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name HideRig
 extends Node3D
 ## The Hide's body: an empty skin. It flies flat like a ray, rears up with its raw inside to you, folds
@@ -9,6 +10,7 @@ extends Node3D
 ## Reared up behind you, spread wide: it's about to come.
 @export_range(0.0, 1.0) var rear := 0.0
 ## Folding shut.
+@warning_ignore("shadowed_global_identifier")   # (its animations say this name)
 @export_range(0.0, 1.0) var wrap := 0.0
 ## Crumpled on the floor: open.
 @export_range(0.0, 1.0) var flop := 0.0

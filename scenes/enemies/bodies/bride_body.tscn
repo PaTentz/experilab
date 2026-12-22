@@ -77,6 +77,7 @@ size = Vector3(0.42, 0.7, 2.3)
 size = Vector3(1.7, 2.6, 2.2)
 
 [node name="Body" type="Node3D"]
+editor_description = "The body of the Bride: its pieces, where your hits land on it and where its own blows come from. VowRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. Its meshes are made by tools/bodies."
 
 [node name="Rig" type="Node3D" parent="."]
 script = ExtResource("x1")

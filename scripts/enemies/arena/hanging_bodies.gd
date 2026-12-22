@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/decor.svg")
 class_name HangingBodies
 extends Node3D
 ## Bodies hung high up in a hall, each on its own cord: one at every Marker3D under it, between its shoulders (turn and size it as you like).

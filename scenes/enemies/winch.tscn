@@ -270,14 +270,17 @@ layers = Array[ExtResource("lay")]([SubResource("l17"), SubResource("l18"), SubR
 volume = 1.2
 
 [node name="Winch" type="CharacterBody3D" unique_id=526634910]
+editor_description = "Winch: a cable reel over the others: its cord pulls the one it is tied to out of your reach. Its health, its moves and what else it is made of are in resources/enemies/winch (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
 script = ExtResource("fgt")
 def = ExtResource("def")
 
 [node name="Shape" type="CollisionShape3D" parent="." unique_id=1010792818]
+editor_description = "The capsule it flies with. Its underside is at 0."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 shape = SubResource("body_shape")
 
 [node name="Body" type="Node3D" parent="." unique_id=143982903]
+editor_description = "What you see of it. The animations in Moves move it."
 
 [node name="Frame" type="Node3D" parent="Body" unique_id=153831432]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
@@ -330,6 +333,7 @@ light_energy = 0.25
 omni_range = 6.0
 
 [node name="Tether" type="Node3D" parent="." unique_id=1755424569]
+editor_description = "The cord to one of the others. It always pulls: one that leapt at you and missed is dragged back out of your reach. Parry that one or knock it down and the cord snaps for a while."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 script = ExtResource("tet")
 drum = NodePath("../Body/Frame/Drum")
@@ -341,15 +345,18 @@ crash_sound = SubResource("s_crash")
 snap_sound = SubResource("s_snap")
 
 [node name="Mover" type="Node" parent="." unique_id=79706975]
+editor_description = "How it gets around: it flies, at its Height above where it wants to be."
 script = ExtResource("fly")
 height = 7.0
 accel = 9.0
 
 [node name="Moves" type="AnimationPlayer" parent="." unique_id=1271972023]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
 callback_mode_process = 0
 libraries/ = ExtResource("anm")
 
 [node name="Feel" type="Node" parent="." unique_id=1836670578]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
 script = ExtResource("fel")
 kill = ExtResource("own_kill")
 poise = 0.0
@@ -362,6 +369,7 @@ death_shake = 0.35
 death_sound = SubResource("s_die")
 
 [node name="Light" type="Node" parent="." unique_id=325800431]
+editor_description = "Shows what it is doing: dim while it moves, bright from the wind-up until the blow, flickering while it is open."
 script = ExtResource("lgt")
 glow = NodePath("../Body/Frame/Drum/Cable")
 lamp = NodePath("../Body/Frame/Lamp")
@@ -371,4 +379,5 @@ open = Color(0.8, 0.5, 1, 1)
 open_power = 4.0
 
 [node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
 script = ExtResource("check")

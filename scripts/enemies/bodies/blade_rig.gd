@@ -165,12 +165,12 @@ func _place_trunk(gait: float, delta: float) -> void:
 	var up := clampf(_shown["armed"], 0.0, 1.0)
 	var stag: float = _shown["stagger"]
 	# Its trunk goes round with the blade, and the drag of it when it only carries it.
-	var round := -deg_to_rad(clampf(_shown["yaw"], -150.0, 150.0)) * 0.42 * up - float(_shown["coil"]) * 0.75
+	var turned := -deg_to_rad(clampf(_shown["yaw"], -150.0, 150.0)) * 0.42 * up - float(_shown["coil"]) * 0.75
 	# Where the blade is: worked out on a body that keeps up with it, so what follows never moves it.
-	_set_trunk(gait, up, stag, round, round, round, _shown["crouch"], _shown["lean"], _shown["lunge"])
+	_set_trunk(gait, up, stag, turned, turned, turned, _shown["crouch"], _shown["lean"], _shown["lunge"])
 	_place_blade(up, gait, stag)
 	if dragged > 0.0 and not Engine.is_editor_hint():   # (then the body comes after it)
-		var chest_at := _trail("chest", round, 23.0, 0.50, delta)
+		var chest_at := _trail("chest", turned, 23.0, 0.50, delta)
 		var belly_at := _trail("belly", chest_at, 18.0, 0.50, delta)
 		var hips_at := _trail("hips", belly_at, 14.0, 0.48, delta)
 		_set_trunk(gait, up, stag, hips_at, belly_at, chest_at, _trail("crouch", _shown["crouch"], 15.0, 0.55, delta), _trail("lean", _shown["lean"], 17.0, 0.50, delta),

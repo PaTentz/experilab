@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/weapon_data.svg")
 class_name BladeStats
 extends Resource
 ## A blade's numbers: how it swings, how speed adds to its damage, its lunge, guard and guard

@@ -372,6 +372,7 @@ func _net_down_checks() -> void:
 	_check("down (online, a fight together): die with a friend up = down (the fight goes on, enemies go for them), you crawl slowly, eyes low; they stand by you = back up at 40%%; your screen shows you bringing them back; all down = lost; win while down = up",
 		seen and went_down and left_be and crawled and back and helping and down_again and lost and won_up,
 		[seen, went_down, left_be, crawled, crawled_m, back, helping, down_again, lost, won_up, player.health])
+	await create_timer(net.down.SAFE_AFTER).timeout   # (you just got up: nothing can hurt you for a moment, the next checks want you as you were)
 	net._drop_remote(5)
 	net.fights.reset()
 	net.down.down = false

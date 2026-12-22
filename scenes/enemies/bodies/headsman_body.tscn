@@ -67,6 +67,7 @@ size = Vector3(0.8, 0.7, 3.3)
 radius = 0.36
 
 [node name="Body" type="Node3D"]
+editor_description = "The body of the Headsman: its pieces, where your hits land on it and where its own blows come from. HeadsmanRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. Its meshes are made by tools/bodies."
 
 [node name="Rig" type="Node3D" parent="."]
 script = ExtResource("x1")

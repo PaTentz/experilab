@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name BladeTrail
 extends MeshInstance3D
 ## What an enemy's blade leaves in the air as it swings (your sword's: SlashTrail): a sheet between its two

@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/hazard.svg")
 class_name ConditionCloud
 extends Node3D
 ## Something left on the ground for a while (docs/conditions.md): a cloud of steam you can't see

@@ -17,6 +17,8 @@ signal thawed                           ## a hit freeze just ended
 const NORMAL_EXPLOSION_SHAKE := 0.35      ## explosion_shake as it comes (what shakes harder or softer on its own follows the setting from here)
 const FAR_BELOW := Vector3.DOWN * 5000.0  ## where nobody sees an effect being made ready
 const HIT_YELLOW: Array[Color] = [Color(1.0, 0.85, 0.5)]   ## a hit's sparks, when nothing says their colours
+const STEEL_WHITE := Color(1.0, 0.95, 0.85)   ## the flash of steel on steel...
+const STEEL_SPARKS: Array[Color] = [Color.WHITE, Color(1.0, 0.8, 0.45)]   ## ...and its sparks
 
 @export_group("Feel")
 @export var hitstop_enabled := true   ## big hits freeze the game for a split second, to make them feel heavy
@@ -146,8 +148,6 @@ var frame_clock := false
 ## Online, host: above 0 while something the host runs acts (an enemy, the leprechauns); the effects and positional sounds made
 ## then are passed on to friends' screens too (Net.mirror_fx).
 var mirror := 0
-var own_freeze := false        ## the hit landing right now brings its own freeze (a sword's cut): the ones for any big hit or kill stay out of it
-var no_freeze := false         ## hits landing right now don't freeze the game (a move that flies through what it hits)
 
 # How each effect looks (files in resources/fx; EffectBook: their sections in the Lab).
 var hit_sparks: HitSparkLook = preload("res://resources/fx/hits/other.tres")   ## only for a hit that was given none of its own (not in the Lab)
@@ -249,9 +249,10 @@ func now() -> float:
 	return speed.now()
 
 
-## Freezes (almost) everything for a split second. Overlapping calls extend it. `time_scale` below 0: the Lab's.
+## Freezes (almost) everything for a split second. Overlapping calls extend it. `time_scale` below 0: the Lab's. A hit that
+## lets nothing freeze (Strike.no_freeze) is landing now: nothing happens.
 func hitstop(seconds: float, time_scale := -1.0) -> void:
-	if not no_freeze:
+	if not Combat.now.no_freeze:
 		speed.freeze(seconds, time_scale)
 
 
@@ -378,6 +379,13 @@ func casing(from: Vector3, b: Basis, gun_velocity: Vector3, gun: WeaponModel = n
 ## sparks (1 m across; its colour comes from its vertices). Solid things: they stop turning as they come to rest.
 func spray(look: SparkLook, at: Vector3, way: Vector3, colors: Array, opacity := 1.0, count := -1, faster := 1.0, reach := 1.0, farther := -1.0, mesh: Mesh = null) -> GPUParticles3D:
 	return sparks.throw(look, at, way, colors, opacity, count, faster, reach, farther, mesh)
+
+
+## Steel on steel at `at`: a white flash, `count` sparks along `way`, a clang (`pitch`: 1 = as it is).
+func clash(at: Vector3, way: Vector3, size := 1.8, count := 22, pitch := 1.0) -> void:
+	impact(at, STEEL_WHITE, size)
+	spray(parry_sparks, at, way, STEEL_SPARKS, 1.0, count)
+	Sfx.play("sword_clang", at, 1.0, pitch)
 
 
 ## A burst of sparks in `colors` (none: all the colours there are).

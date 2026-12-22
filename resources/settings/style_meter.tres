@@ -10,7 +10,5 @@ section = "HUD"
 hint = "in fights, the rank letter (D up to X) and what you just did, upper right. off: it still counts, you just don't see it."
 kind = 1
 default_on = true
-choices = null
-choice_values = null
 targets = PackedStringArray("Style meter UI/shown")
 how = 3

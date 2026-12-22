@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/decor.svg")
 class_name ParkSplats
 extends Node3D
 ## The white splatters, one more for every time you're caught: dropped from above onto
@@ -59,8 +60,8 @@ func redraw() -> void:
 		var up := n
 		var side := up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
 		var fwd := side.cross(up).normalized()
-		var basis := Basis(side, up, fwd).rotated(up, float(s[6]))
-		d.global_transform = Transform3D(basis, Vector3(s[0], s[1], s[2]))
+		var turned := Basis(side, up, fwd).rotated(up, float(s[6]))
+		d.global_transform = Transform3D(turned, Vector3(s[0], s[1], s[2]))
 		nodes.append(d)
 
 

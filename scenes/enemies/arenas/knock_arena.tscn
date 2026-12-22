@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/knock.tscn" id="4"]
 
 [node name="KnockArena" type="Node3D"]
+editor_description = "A practice arena for Knock, in the Pit. The settings on this node (FightArena) say who comes in (Fighters) and in which waves; they come in at the Spawn markers. F6 plays it."
 script = ExtResource("1")
 fighters = Array[PackedScene]([ExtResource("4"), ExtResource("4"), ExtResource("4")])
 waves = PackedInt32Array(1, 2)

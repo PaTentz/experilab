@@ -10,6 +10,4 @@ section = "CONTROLLER"
 hint = "how fast the right stick turns the view (holding it sideways still speeds up)."
 min_value = 0.2
 max_value = 3.0
-choices = null
-choice_values = null
 targets = PackedStringArray("Controller/turn_speed", "Controller/boost_speed", "Controller/pitch_speed")

@@ -22,6 +22,7 @@
 [ext_resource type="Script" uid="uid://ch4mypqau363j" path="res://scripts/weapons/models/sword_model.gd" id="model"]
 
 [node name="SwordParts" type="Node3D"]
+editor_description = "The sword you hold: the blade, the guard and the grip. How it moves is worked out in scripts/weapons/sword; its numbers are in resources/weapons/sword."
 script = ExtResource("model")
 
 [node name="Body" type="Node3D" parent="."]

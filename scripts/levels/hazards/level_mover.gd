@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/mover.svg")
 class_name LevelMover
 extends AnimatableBody3D
 ## Something in a level that moves (docs/hazards.md): a platform, a door, a swinging arm, a
@@ -242,8 +243,8 @@ func _progress(at: float, one: float) -> float:
 				return 1.0
 			return 1.0 - _ease(clampf((at - one - return_after) / one, 0.0, 1.0))
 		Loop.AROUND:
-			var u := fmod(at, one + pause)
-			return _ease(u / one) if u < one else 1.0
+			var round_at := fmod(at, one + pause)
+			return _ease(round_at / one) if round_at < one else 1.0
 	var cycle := 2.0 * (one + pause)
 	var u := fmod(at, cycle)
 	if u < one:

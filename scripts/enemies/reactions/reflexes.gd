@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name Reflexes
 extends Node
 ## A fighter's reflexes (docs/boss_kit.md, "Answering you"): a child named "Reflexes". It watches what you

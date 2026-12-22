@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name ChoirRig
 extends Node3D
 ## The Choir's body: a glass bell that swims like a jellyfish, squeezing its rim together. To sing it tips its
@@ -51,8 +52,8 @@ func _ready() -> void:
 	set_physics_process(not Engine.is_editor_hint())
 	set_process(Engine.is_editor_hint())
 	process_physics_priority = 1   # (after its fighter moved)
-	for m in [$Tip/Bell/Glass, $Tip/Bell/Mouth, $Tip/Bell/Threads, $Tip/Bell/Hair]:
-		_skin.append(m as GeometryInstance3D)
+	for m: GeometryInstance3D in [$Tip/Bell/Glass, $Tip/Bell/Mouth, $Tip/Bell/Threads, $Tip/Bell/Hair]:
+		_skin.append(m)
 	hair.set_instance_shader_parameter(&"shift", _t)
 	shards.visible = false
 	if _f != null:

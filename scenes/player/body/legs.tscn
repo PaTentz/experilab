@@ -12,6 +12,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/player/coat_flap_l.res" id="flap_l"]
 
 [node name="Legs" type="Node3D"]
+editor_description = "Your legs and coat tails. You see them only with Legs on in the Body's settings; BodyLegs moves them."
 script = ExtResource("legs")
 
 [node name="Chest" type="MeshInstance3D" parent="."]

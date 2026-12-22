@@ -10,7 +10,5 @@ section = "HUD"
 hint = "in fights, a mark on the ring around the crosshair when something you can't see is about to hit you: white = turn and parry, red = get out. off: you go by sound."
 kind = 1
 default_on = true
-choices = null
-choice_values = null
 targets = PackedStringArray("Threat ring/warnings")
 how = 3

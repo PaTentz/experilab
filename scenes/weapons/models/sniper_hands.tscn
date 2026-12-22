@@ -281,6 +281,7 @@ _data = {
 }
 
 [node name="SniperHands" type="Node3D" unique_id=171917318]
+editor_description = "Sniper: how it looks in your hands and in a friend's. It points along -Z. Keep these names, scripts find them by name: Muzzle (where shots leave), Grip (where a hand holds it), Shot, Reload and Idle (its animations). Its numbers are in resources/weapons/sniper."
 script = ExtResource("1_effjq")
 shot_fills_cycle = true
 

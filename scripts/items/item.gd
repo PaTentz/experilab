@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/pickup.svg")
 class_name Item
 extends Node
 ## One thing on your belts: a throwable (G throws, T / D-pad left-right cycles) or a

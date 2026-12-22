@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/decor.svg")
 class_name CityCover
 extends Node3D
 ## A new skin for the level's plain blocks (docs/design/vertigo_look.md): every box of the level inside this

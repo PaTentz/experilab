@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/person.svg")
 class_name Consultant
 extends StaticBody3D
 ## The Real Estate Consultant: VERTIGO's first NPC. Stands in his sales booth, thinks he's
@@ -235,7 +236,7 @@ func _show_title(animate: bool) -> void:
 	for m: Node3D in _muscles:
 		var to := Vector3.ONE * k
 		if animate:
-			var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)   # deflates while the talk has the game paused
+			var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)   # (goes on while the game is paused)
 			tw.tween_property(m, "scale", to * 0.8, 0.12)
 			tw.tween_property(m, "scale", to, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		else:

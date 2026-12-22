@@ -13,23 +13,27 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/rooms/blade_fall.tscn" id="11"]
 
 [node name="BladeArena" type="Node3D"]
+editor_description = "The fight with the Blade, the first boss. The settings on this node (FightArena) say who fights here and what the hall turns into when a phase begins (Places). F6 plays it."
 script = ExtResource("1")
 fighters = Array[PackedScene]([ExtResource("4")])
 hunts_after = 0.0
 places = Array[PackedScene]([ExtResource("11")])
 
 [node name="Room" parent="." instance=ExtResource("2")]
+editor_description = "The hall itself: scenes/enemies/rooms/round_room.tscn."
 
 [node name="Indoors" parent="Room" index="1"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -400, 0)
 size = Vector3(80, 455, 80)
 
 [node name="LooseFloor" type="Node3D" parent="."]
+editor_description = "The part of the floor that is cut out and falls with you on it when phase 2 begins."
 script = ExtResource("5")
 floor_look = ExtResource("6")
 wall_look = ExtResource("7")
 
 [node name="WallCuts" type="Node3D" parent="."]
+editor_description = "The cuts its flying cuts leave in the wall. They stay from try to try."
 script = ExtResource("8")
 
 [node name="Lamp1" type="OmniLight3D" parent="WallCuts"]
@@ -69,6 +73,7 @@ light_specular = 0.3
 omni_range = 26.0
 
 [node name="Bodies" type="Node3D" parent="."]
+editor_description = "The empty bodies that hang in the hall. Only a look."
 script = ExtResource("9")
 body = ExtResource("10")
 

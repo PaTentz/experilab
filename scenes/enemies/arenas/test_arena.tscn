@@ -106,6 +106,7 @@ _data = {
 }
 
 [node name="TestArena" type="Node3D" unique_id=1385471813]
+editor_description = "A plain arena for trying things: the Test Dummy, two pillars and a ledge. New enemies without an arena of their own are tried here too (F6 on them). The settings on this node (FightArena) say who comes in (Fighters) and in which waves; they come in at the Spawn markers."
 script = ExtResource("1")
 fighters = Array[PackedScene]([ExtResource("2")])
 

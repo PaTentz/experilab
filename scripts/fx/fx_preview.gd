@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/decor.svg")
 class_name FxPreview
 extends Node3D
 ## See any effect without playing: open scenes/fx/fx_preview.tscn and press F6. It plays every file in resources/fx, one

@@ -22,7 +22,7 @@ func _initialize() -> void:
 	await process_frame
 	root.msaa_3d = Viewport.MSAA_DISABLED
 	root.scaling_3d_scale = 2.0
-	var H = load(HERE + "body.gd")
+	var H: GDScript = load(HERE + "body.gd")
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.105, 0.098, 0.100)

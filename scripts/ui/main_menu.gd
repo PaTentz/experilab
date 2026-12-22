@@ -121,7 +121,7 @@ func _open_settings() -> void:
 ## The line under the buttons says what this one does (focused or hovered; hover works on
 ## greyed-out ones too): its `says` metadata, read as it shows (Join's changes with no host).
 func _says(b: Button) -> void:
-	var show := func() -> void: blurb.text = String(b.get_meta(&"says", ""))
-	b.focus_entered.connect(show)
-	b.mouse_entered.connect(show)
+	var say := func() -> void: blurb.text = String(b.get_meta(&"says", ""))
+	b.focus_entered.connect(say)
+	b.mouse_entered.connect(say)
 

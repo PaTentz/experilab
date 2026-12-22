@@ -24,7 +24,7 @@ static func warm(f: Fighter) -> void:
 		return
 	_warm_shots(f.def)
 	_warm_sounds(f)
-	BodyCutter.warm(f)   # (so a blade can cut it in two without a stutter)
+	BodyCutter.warm(f)   # (so it can be cut in two or burn away without a stutter)
 
 
 # What its shots leave on the floor starts reading (VolleyDef.warm), not as the first lands.
@@ -35,7 +35,7 @@ static func _warm_shots(def: FighterDef) -> void:
 			all.append_array(ph.add_moves)
 	for m in all:
 		if m != null:
-			for v in m.volleys + [m.at_your_dash]:
+			for v: VolleyDef in m.volleys + [m.at_your_dash]:
 				if v != null:
 					v.warm()
 

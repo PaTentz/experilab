@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/piece.svg")
 class_name ArenaPiece
 extends AnimatableBody3D
 ## A part of a fight arena that breaks or changes (docs/boss_kit.md, "Arenas"): cover your hits (or

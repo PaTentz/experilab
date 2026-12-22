@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player/body/legs.tscn" id="legs"]
 
 [node name="Body" type="Node3D"]
+editor_description = "What you see of yourself: the arm that holds the weapon, the one that punches and the one with the hook. PlayerBody (scripts/player/body) puts them where your weapon and your fist are."
 script = ExtResource("body")
 
 [node name="WeaponArm" parent="." instance=ExtResource("right")]

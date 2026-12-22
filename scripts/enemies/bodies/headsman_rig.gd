@@ -118,8 +118,8 @@ func _place_trunk(gait: float, delta: float) -> void:
 
 # The blade: resting on its shoulder; or out from its body, going round.
 func _place_blade(armed: float, delta: float) -> void:
-	var round := -swing * deg_to_rad(round_to)
-	var out := Vector3(sin(round), 0.0, -cos(round))
+	var turned := -swing * deg_to_rad(round_to)
+	var out := Vector3(sin(turned), 0.0, -cos(turned))
 	var hand := Vector3(0.86, 2.42, -0.42) + Vector3(0.0, sin(phase * TAU) * 0.05, 0.0)
 	var way := Vector3(0.10, 0.62, 0.78).normalized()
 	if armed > 0.0:

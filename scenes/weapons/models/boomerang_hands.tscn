@@ -19,6 +19,7 @@ albedo_color = Color(0.22, 0.22, 0.28, 1)
 size = Vector3(0.06, 0.15, 0.08)
 
 [node name="BoomerangHands" type="Node3D" unique_id=277076244]
+editor_description = "Boomerang: how it looks in your hands and in a friend's. It points along -Z. Keep these names, scripts find them by name: Muzzle (where it leaves your hand), Grip (where a hand holds it), Thrown (what flies off: hidden until you catch it). Its numbers are in resources/weapons/boomerang."
 script = ExtResource("1_wm")
 
 [node name="Thrown" type="Node3D" parent="." unique_id=1501999318]

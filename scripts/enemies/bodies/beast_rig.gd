@@ -164,6 +164,7 @@ func _place_strands() -> void:
 	var j := h * jaw_bone.transform
 	for i in _strands.size():
 		var s := 1.0 if i % 2 == 0 else -1.0
+		@warning_ignore("integer_division")
 		var k := float(i / 2)
 		var a := h * Vector3(s * (0.122 - k * 0.010), -0.050, -0.13 - k * 0.062)
 		var b := j * Vector3(s * (0.122 - k * 0.012), -0.025, -0.08 - k * 0.066)

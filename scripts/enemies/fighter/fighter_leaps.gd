@@ -69,7 +69,7 @@ static func leap_height(f: Fighter, from: Vector3, to: Vector3, want: float) -> 
 	var low := mid - f.global_position + Vector3.UP * 0.1   # (its middle, a little up off the floor)
 	var top: Vector3 = c[1] + Vector3.UP * float(c[2]) - f.global_position   # (the top of its head)
 	var space := f.get_world_3d().direct_space_state
-	for h in [want, want * 0.6, want * 0.3, minf(want, 0.3)]:
+	for h: float in [want, want * 0.6, want * 0.3, minf(want, 0.3)]:
 		if arc_clear(f, space, from, to, h, [low, top]):
 			return h
 	return -1.0

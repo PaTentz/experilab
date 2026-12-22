@@ -84,6 +84,4 @@ func _clash(f: Fighter) -> void:
 	Telemetry.log_event("boss_rally", {"parry": n, "answer": f.move.id, "dist": snappedf(f.distance(), 0.1)})
 	var way := (f.target.global_position - f.global_position).normalized()
 	var at := f.global_position + Vector3.UP * 1.4 + way * 0.9
-	Fx.impact(at, Color(1.0, 0.95, 0.85), 1.8)
-	Fx.spray(Fx.parry_sparks, at, way, [Color.WHITE, Color(1.0, 0.8, 0.45)], 1.0, 22)
-	Sfx.play("sword_clang", at, 1.0, 1.0 + 0.12 * (n - 1))
+	Fx.clash(at, way, 1.8, 22, 1.0 + 0.12 * (n - 1))

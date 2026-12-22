@@ -55,14 +55,17 @@ layers = Array[ExtResource("x10")]([SubResource("r3"), SubResource("r4"), SubRes
 volume = 1.15
 
 [node name="Hide" type="CharacterBody3D"]
+editor_description = "Hide: the skin Rawhide lost. It only comes while you look somewhere else. Its health, its moves and what else it is made of are in resources/enemies/hide (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
 script = ExtResource("x1")
 def = ExtResource("x2")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
+editor_description = "The capsule it flies with. Its underside is at 0."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
 shape = SubResource("r1")
 
 [node name="Body" parent="." instance=ExtResource("x3")]
+editor_description = "What you see of it, a scene of its own: open that to change it. The animations in Moves move it, and a script in it moves what no animation can."
 
 [node name="Fold" type="Area3D" parent="Body"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -72,6 +75,7 @@ script = ExtResource("x4")
 shape = SubResource("r2")
 
 [node name="Mover" type="Node" parent="."]
+editor_description = "How it gets around: it flies, at its Height above where it wants to be."
 script = ExtResource("x5")
 height = 1.5
 accel = 34
@@ -79,11 +83,13 @@ bob = 0.2
 falls_after_attack = true
 
 [node name="Moves" type="AnimationPlayer" parent="."]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
 callback_mode_process = 0
 callback_mode_method = 1
 libraries/ = ExtResource("x6")
 
 [node name="Feel" type="Node" parent="."]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
 script = ExtResource("x7")
 kill = ExtResource("x8")
 poise = 0
@@ -96,6 +102,7 @@ death_shake = 0.2
 death_sound = SubResource("r6")
 
 [node name="Light" type="Node" parent="."]
+editor_description = "Shows what it is doing: dim while it moves, bright from the wind-up until the blow, flickering while it is open."
 script = ExtResource("x11")
 glow = NodePath("../Body/Rig/Sheet/Eyes")
 lamp = NodePath("../Body/Rig/Sheet/Lamp")
@@ -107,4 +114,5 @@ open = Color(1, 0.2, 0.08, 1)
 open_power = 2
 
 [node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
 script = ExtResource("check")

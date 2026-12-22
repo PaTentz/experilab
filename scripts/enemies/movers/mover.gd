@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name Mover
 extends Node
 ## How a fighter gets around (docs/boss_kit.md, "Getting around"): a child named "Mover". The fighter says

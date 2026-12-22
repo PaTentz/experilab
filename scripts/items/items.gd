@@ -31,9 +31,9 @@ func _physics_process(delta: float) -> void:
 	for it in _list:
 		it.tick_timers(delta)
 	var free := not player.dash.stops_all()
-	if free and InputMap.has_action("throw") and Input.is_action_just_pressed("throw"):
+	if free and Input.is_action_just_pressed("throw"):
 		use(Item.THROW)
-	if free and InputMap.has_action("heal") and Input.is_action_just_pressed("heal"):
+	if free and Input.is_action_just_pressed("heal"):
 		use(Item.USE)
 	for it in _list:
 		it.tick_use(delta)

@@ -7,6 +7,7 @@ const OUT := "res://assets/models/arcade/"
 
 var _st: SurfaceTool
 var _unit := 1.0   # metres for one unit of the shape
+@warning_ignore("unused_private_class_variable")   # (for the tools that extend this)
 var _rng := RandomNumberGenerator.new()
 
 
@@ -24,6 +25,7 @@ func _into(m: ArrayMesh, material: String) -> void:
 func _save(m: ArrayMesh, name: String) -> void:
 	var tris := 0
 	for i in m.get_surface_count():
+		@warning_ignore("integer_division")
 		tris += m.surface_get_array_index_len(i) / 3
 	ResourceSaver.save(m, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
 	print(name, " ", m.get_aabb(), " ", tris, " triangles")

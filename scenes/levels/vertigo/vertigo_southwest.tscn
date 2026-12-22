@@ -59,6 +59,7 @@ radial_segments = 5
 rings = 1
 
 [node name="VertigoSouthwest" type="Node3D"]
+editor_description = "The looks of the rest of the southwest: the soul club, the queue, the teeth, the gate to the park in VERTIGO. Only looks: what you stand on is in vertigo.tscn (Blocks). The CityCovers say which blocks wear what; the idea behind it is in docs/design/vertigo_look.md."
 
 [node name="Covers" type="Node3D" parent="."]
 

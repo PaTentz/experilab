@@ -227,12 +227,12 @@ func _hands() -> void:
 		for f: Array in FINGERS + [THUMB]:   # a black claw on every one
 			var tip: Vector3 = f[3]
 			var along := (tip - (f[2] as Vector3)).normalized()
-			var root := tip - along * 0.016 + Vector3(0, 0, 0.008)
+			var base := tip - along * 0.016 + Vector3(0, 0, 0.008)
 			var mid := tip + along * 0.034 + Vector3(0, 0, 0.012)
 			var end := tip + along * 0.078 - Vector3(0, 0, 0.012)
 			var far := func(p3: Vector3) -> float:
 				var p := p3 * flip
-				return _smin(_limb(p, root, mid, 0.031, 0.021), _limb(p, mid, end, 0.021, 0.002), 0.008)
+				return _smin(_limb(p, base, mid, 0.031, 0.021), _limb(p, mid, end, 0.021, 0.002), 0.008)
 			var at := tip * flip
 			_carve(far, NAIL, at - Vector3.ONE * 0.12, at + Vector3.ONE * 0.12, 0.0065)
 	_into(m, _mat("bone"))
@@ -271,12 +271,12 @@ func _lids() -> void:
 			var x := k * 0.645
 			var r := _lid_out(x)
 			var long := lerpf(0.080, 0.185, sqrt(1.0 - k * k)) * _rng.randf_range(0.82, 1.15) * (1.0 if up > 0.0 else 0.82)
-			var root := Vector3(x, up * 0.012, r + 0.004)
+			var base := Vector3(x, up * 0.012, r + 0.004)
 			var tip := Vector3(x * 1.035 + _rng.randf_range(-0.012, 0.012), -up * long, r + 0.050)
-			var mid := root.lerp(tip, 0.5) + Vector3(0, 0, 0.020)
+			var mid := base.lerp(tip, 0.5) + Vector3(0, 0, 0.020)
 			var thick := lerpf(0.018, 0.029, sqrt(1.0 - k * k))
-			_carve(func(p: Vector3) -> float: return _smin(_limb(p, root, mid, thick, thick * 0.80), _limb(p, mid, tip, thick * 0.80, 0.003), 0.01), BONE,
-				Vector3(x - 0.07, minf(root.y, tip.y) - 0.04, r - 0.04), Vector3(x + 0.07, maxf(root.y, tip.y) + 0.04, r + 0.12), 0.0080,
+			_carve(func(p: Vector3) -> float: return _smin(_limb(p, base, mid, thick, thick * 0.80), _limb(p, mid, tip, thick * 0.80, 0.003), 0.01), BONE,
+				Vector3(x - 0.07, minf(base.y, tip.y) - 0.04, r - 0.04), Vector3(x + 0.07, maxf(base.y, tip.y) + 0.04, r + 0.12), 0.0080,
 				func(p: Vector3) -> float: return 0.75 * smoothstep(long * 0.55, 0.0, p.y * -up))
 		_into(m, _mat("bone"))
 		_save(m, "ritual_lid_up" if up > 0.0 else "ritual_lid_low")

@@ -69,6 +69,7 @@ use_custom_data = true
 mesh = SubResource("r10")
 
 [node name="Gaze" type="Node3D"]
+editor_description = "A fighter's eyes as a light: put it under one and call it Gaze. Before the fight it looks for you with it; in the fight a move of its own makes it burn."
 script = ExtResource("x1")
 
 [node name="Beam" type="Area3D" parent="."]

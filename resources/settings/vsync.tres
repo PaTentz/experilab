@@ -11,7 +11,5 @@ hint = "matches frames to your monitor, so the picture doesn't tear. off: a litt
 kind = 1
 default_on = true
 shown = 3
-choices = null
-choice_values = null
 targets = PackedStringArray("Engine/vsync")
 how = 5

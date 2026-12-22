@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_data.svg")
 class_name PairDef
 extends Resource
 ## Two fighters that are one boss (Pair plays it, docs/bosses.md, "Two that are one boss"): where they stand, the strings they share, and what your parry

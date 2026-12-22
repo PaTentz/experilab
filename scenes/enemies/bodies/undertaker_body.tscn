@@ -71,6 +71,7 @@ scale_max = 1
 particle_flag_rotate_y = true
 
 [node name="Body" type="Node3D"]
+editor_description = "The body of the Undertaker: its pieces, where your hits land on it and where its own blows come from. UndertakerRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. Its meshes are made by tools/bodies."
 
 [node name="Rig" type="Node3D" parent="."]
 script = ExtResource("x1")

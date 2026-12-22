@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/vertigo/vertigo_arrivals.tscn" id="10"]
 
 [node name="VertigoCity" type="Node3D"]
+editor_description = "What VERTIGO looks like: every district's looks, laid over the plain blocks in vertigo.tscn (Blocks). Nothing in here is solid. Which came first matters: a block goes to the first district here that covers it."
 script = ExtResource("1")
 
 [node name="Spire" parent="." instance=ExtResource("7")]

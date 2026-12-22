@@ -9,7 +9,5 @@ label = "invert up / down"
 section = "MOUSE"
 hint = "moving the mouse up looks down."
 kind = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("Player/invert_y")
 how = 2

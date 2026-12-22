@@ -9,9 +9,6 @@ const SIDES: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector
 
 var _rng := RandomNumberGenerator.new()
 var _st: SurfaceTool
-var _colour := Color.BLACK
-
-
 var _which := 1.0   # (which of the lost things this is: riding_up.gdshader moves each on its own)
 
 

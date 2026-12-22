@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/door.svg")
 class_name Portal
 extends Area3D
 ## A door: walk up, press E (interact) and the screen fades to another place. In a hub level

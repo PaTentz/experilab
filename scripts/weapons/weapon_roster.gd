@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/weapon_data.svg")
 class_name WeaponRoster
 extends Resource
 ## Every weapon you can carry and the order of their keys, in one file you edit in the

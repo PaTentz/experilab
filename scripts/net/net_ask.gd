@@ -18,11 +18,11 @@ func _ready() -> void:
 	_build_ui()
 
 
-## Ask: `text` on screen for `seconds`; `answer` gets true (Y) or false (N, or time ran out).
+## Ask: `text` on screen for `seconds`; `then` gets true (Y) or false (N, or time ran out).
 ## A question with the same key replaces the old one (it isn't answered).
-func ask(key: String, text: String, seconds: float, answer: Callable) -> void:
+func ask(key: String, text: String, seconds: float, then: Callable) -> void:
 	drop(key)
-	_queue.append({key = key, text = text, until = Fx.now() + seconds, answer = answer})
+	_queue.append({key = key, text = text, until = Fx.now() + seconds, answer = then})
 	_next()
 
 

@@ -40,6 +40,7 @@ radial_segments = 10
 rings = 6
 
 [node name="TossedBullet" type="Node3D"]
+editor_description = "The bullet the pistol can toss up to shoot at. How it flies: resources/weapons/pistol/tossed_bullet_shot.tres."
 
 [node name="Case" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.025, 0)

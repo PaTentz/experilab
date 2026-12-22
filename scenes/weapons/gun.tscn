@@ -14,9 +14,11 @@ radius = 0.09
 height = 0.18
 
 [node name="Gun" type="Node3D" unique_id=635682634]
+editor_description = "Works every weapon that is a gun: firing, spread, recoil, reloading. Which gun it is comes from the weapon in your hands: its files are in resources/weapons, one folder each."
 script = ExtResource("1_mgo42")
 
 [node name="Model" type="Node3D" parent="." unique_id=730220408]
+editor_description = "Holds the gun's model in front of you and moves it: your steps, the kick, aiming, reloading. Only looks."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, -0.28, -0.55)
 script = ExtResource("3_view")
 

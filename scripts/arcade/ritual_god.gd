@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/person.svg")
 class_name ArcadeRitualGod
 extends Node3D
 ## The god who is the RITUAL LOOP machine (scenes/arcade/ritual_cabinet.tscn): what moves on it.

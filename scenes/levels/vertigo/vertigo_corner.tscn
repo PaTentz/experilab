@@ -86,6 +86,7 @@ rings = 128
 ring_segments = 5
 
 [node name="VertigoCorner" type="Node3D"]
+editor_description = "The looks of VERTIGO's southwest corner: four buildings round a crossing (tiny people, one full of water, one of meat, one with a single tenant and a big door), and what floats outside the glass. Only looks: what you stand on is in vertigo.tscn (Blocks). The CityCovers say which blocks wear what; the idea behind it is in docs/design/vertigo_look.md."
 
 [node name="Covers" type="Node3D" parent="."]
 

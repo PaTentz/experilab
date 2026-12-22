@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/player_part.svg")
 class_name PlayerHead
 extends Node3D
 ## Your eyes (the Head node in player.tscn, the camera hangs under it): how high they are standing, sliding, crouching and

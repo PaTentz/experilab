@@ -70,15 +70,10 @@ func _ready() -> void:
 	var kept: Array = Settings.get_kept("loadout_slots", [])
 	_slots.clear()
 	var first: Array = Weapons.ROSTER.default_loadout.map(func(d: WeaponDef) -> StringName: return d.id)   # (the roster says what a new player carries)
-	for id in (kept if not kept.is_empty() else first):
+	for id: Variant in (kept if not kept.is_empty() else first):
 		_slots.append(StringName(id))
 	throwable = StringName(Settings.get_kept("loadout_throwable", ""))   # (none yet: the fire bow replaced the explosive)
 	consumable = StringName(Settings.get_kept("loadout_consumable", "heal"))
-	if not InputMap.has_action("weapon_radial"):   # (project.godot has it; a stripped test project may not)
-		InputMap.add_action("weapon_radial")
-		var k := InputEventKey.new()
-		k.physical_keycode = KEY_B
-		InputMap.action_add_event("weapon_radial", k)
 
 
 func _changed() -> void:

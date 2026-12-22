@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://bkn6usl1b7lfw" path="res://scenes/level_kit/gameplay/player_start.tscn" id="start"]
 
 [node name="WeaponRange" type="Node3D" unique_id=1688454676]
+editor_description = "The weapon range: targets at 10 to 200 m, a group close together, a heavy and a light one, and two in water, for trying what a weapon does. F6 plays it."
 script = ExtResource("1")
 
 [node name="PlayerStart" parent="." instance=ExtResource("start")]

@@ -12,6 +12,5 @@ kind = 2
 default_value = 0.0
 shown = 3
 choices = PackedStringArray("standard", "shooter classic", "wheel on L1")
-choice_values = null
 targets = PackedStringArray("Controller/layout")
 how = 5

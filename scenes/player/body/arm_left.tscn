@@ -8,6 +8,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/player/hand_claw_l.res" id="claw"]
 
 [node name="ArmLeft" type="Node3D"]
+editor_description = "Your left arm: upper arm, forearm and the hands it can have. BodyArm bends it so the hand is where it should be."
 script = ExtResource("arm")
 left = true
 shoulder = Vector3(-0.28, -0.42, 0.16)

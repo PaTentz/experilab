@@ -160,7 +160,7 @@ func apply_layout(wheel := false) -> void:
 				InputMap.action_erase_event(action, e)
 		for e: InputEvent in b.get(action, []):
 			InputMap.action_add_event(action, e)
-	for action in ["look_left", "look_right", "look_up", "look_down"]:
+	for action: String in ["look_left", "look_right", "look_up", "look_down"]:
 		InputMap.action_set_deadzone(action, 0.02)   # the round dead zone is ours (deadzone)
 
 
@@ -448,6 +448,7 @@ func wheel_pages() -> int:
 	var pages := 1
 	for i in slots.size():
 		if owned.has(slots[i]):
+			@warning_ignore("integer_division")
 			pages = maxi(pages, i / SLOTS + 1)
 	return pages
 
@@ -469,6 +470,7 @@ func _open_wheel() -> void:
 	var gun: Gun = _player.gun
 	var slots := wheel_slots()
 	var at := slots.find(int(gun.player.arsenal.weapon)) if gun != null else -1
+	@warning_ignore("integer_division")
 	wheel_page = clampi(at / SLOTS if at >= 0 else 0, 0, wheel_pages() - 1)   # opens on the page you're holding
 	for a: String in GAME_BUTTONS:   # whatever the page buttons were doing stops now (not the wheel's own button)
 		if a == "pad_swap":

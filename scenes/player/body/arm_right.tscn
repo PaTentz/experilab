@@ -8,6 +8,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/player/hand_open_r.res" id="open"]
 
 [node name="ArmRight" type="Node3D"]
+editor_description = "Your right arm: upper arm, forearm and the hands it can have. BodyArm bends it so the hand is where it should be."
 script = ExtResource("arm")
 
 [node name="Upper" type="MeshInstance3D" parent="."]

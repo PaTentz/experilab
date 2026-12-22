@@ -32,6 +32,7 @@ size = Vector3(4, 1.2, 0.6)
 size = Vector3(4, 1.2, 0.6)
 
 [node name="GunnerArena" type="Node3D" unique_id=671781148]
+editor_description = "A plain arena for looking at shots: the Gunner Dummy and a few pillars to hide behind. The settings on this node (FightArena) say who comes in (Fighters) and in which waves; they come in at the Spawn markers. F6 plays it."
 script = ExtResource("1")
 fighters = Array[PackedScene]([ExtResource("2")])
 

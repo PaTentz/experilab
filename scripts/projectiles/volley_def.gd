@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/shot_data.svg")
 class_name VolleyDef
 extends Resource
 ## How an enemy fires (docs/projectiles.md): which projectile (a ShotDef), how many, in what

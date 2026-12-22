@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/player_part.svg")
 class_name BodyLegs
 extends Node3D
 ## Your chest, legs and boots, seen when you look down and when you slide (scenes/player/body/legs.tscn). They stand

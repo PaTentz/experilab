@@ -9,7 +9,5 @@ label = "invert up / down"
 section = "CONTROLLER"
 hint = "pushing the stick up looks down."
 kind = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("Controller/invert_y")
 how = 2

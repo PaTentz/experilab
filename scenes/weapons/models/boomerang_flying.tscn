@@ -10,6 +10,7 @@ emission_energy_multiplier = 0.6
 size = Vector3(0.6, 0.06, 0.16)
 
 [node name="BoomerangFlying" type="Node3D" unique_id=1870546079]
+editor_description = "The boomerang in the air. How it flies: resources/weapons/boomerang/boomerang_shot.tres."
 
 [node name="Tilt" type="Node3D" parent="." unique_id=1098913750]
 transform = Transform3D(1, 0, 0, 0, 0.819152, -0.573576, 0, 0.573576, 0.819152, 0, 0, 0)

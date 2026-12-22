@@ -157,10 +157,10 @@ static func _only_named(sound: Resource) -> bool:
 
 
 # shoot(2), stab(0)...: is there one at that place in the move's list?
-static func _check_place(who: String, call: String, place: Variant, list: Array, list_name: String, out: PackedStringArray) -> void:
+static func _check_place(who: String, called: String, place: Variant, list: Array, list_name: String, out: PackedStringArray) -> void:
 	var i := int(place) if place != null else 0
 	if i < 0 or i >= list.size() or list[i] == null:
-		out.append("%s: its animation calls %s(%d), and it has nothing at place %d of its %s (the first is 0)." % [who, call, i, i, list_name])
+		out.append("%s: its animation calls %s(%d), and it has nothing at place %d of its %s (the first is 0)." % [who, called, i, i, list_name])
 
 
 # Everything an animation calls: [[what, with], ...].

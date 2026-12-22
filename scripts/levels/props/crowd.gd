@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/decor.svg")
 class_name Crowd
 extends Node3D
 ## Rows of people sitting still (the dead guests of the VOW's wedding): how many in a row, how many rows, each row higher and further back

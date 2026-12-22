@@ -10,7 +10,5 @@ section = "GRAPHICS"
 hint = "draws the world at a lower resolution, for speed. the HUD stays sharp. 100% = full; lower = faster, blurrier."
 min_value = 0.5
 shown = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("Engine/render_scale")
 how = 5

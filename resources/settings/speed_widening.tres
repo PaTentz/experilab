@@ -9,6 +9,4 @@ label = "speed widening"
 section = "SCREEN"
 hint = "how much the view widens when you go fast. 0% = it stays as set above."
 shown = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("Camera/max_speed_fov")

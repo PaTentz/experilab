@@ -188,16 +188,20 @@ layers = Array[ExtResource("x9")]([SubResource("r12"), SubResource("r13"), SubRe
 volume = 1.5
 
 [node name="Choir" type="CharacterBody3D"]
+editor_description = "Choir: bells of glass that float and sing in turns: the lit one shoots. Its health, its moves and what else it is made of are in resources/enemies/choir (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
 script = ExtResource("x1")
 def = ExtResource("x2")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
+editor_description = "The capsule it flies with. Its underside is at 0."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 shape = SubResource("r1")
 
 [node name="Body" parent="." instance=ExtResource("x3")]
+editor_description = "What you see of it, a scene of its own: open that to change it. The animations in Moves move it, and a script in it moves what no animation can."
 
 [node name="Mover" type="Node" parent="."]
+editor_description = "How it gets around: it flies, at its Height above where it wants to be."
 script = ExtResource("x4")
 height = 7
 accel = 11
@@ -205,11 +209,13 @@ bob = 0.5
 room = 4
 
 [node name="Moves" type="AnimationPlayer" parent="."]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
 callback_mode_process = 0
 callback_mode_method = 1
 libraries/ = ExtResource("x5")
 
 [node name="Feel" type="Node" parent="."]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
 script = ExtResource("x6")
 kill = ExtResource("x7")
 poise = 0
@@ -223,12 +229,14 @@ death_shake = 0.15
 death_sound = SubResource("r11")
 
 [node name="Note" type="Node" parent="."]
+editor_description = "The note it is about to sing can go off inside it: hurt it just then."
 script = ExtResource("x10")
 own_damage = 4.0
 look = ExtResource("x11")
 sound = SubResource("r21")
 
 [node name="Light" type="Node" parent="."]
+editor_description = "Shows what it is doing: dim while it moves, bright from the wind-up until the blow, flickering while it is open."
 script = ExtResource("x12")
 glow = NodePath("../Body/Rig/Tip/Bell/Grain")
 lamp = NodePath("../Body/Rig/Tip/Bell/Lamp")
@@ -240,4 +248,5 @@ open = Color(0.55, 1, 0.8, 1)
 open_power = 0
 
 [node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
 script = ExtResource("check")

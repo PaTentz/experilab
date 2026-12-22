@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/level.svg")
 class_name MovementRuler
 extends Node3D
 ## Drop it into a level in the editor and it shows how far you can get from where it stands,
@@ -50,7 +51,7 @@ static func numbers(tuning: Dictionary) -> Dictionary:
 	for section: String in SOURCES:
 		var script: Script = load(SOURCES[section])
 		var ov: Dictionary = tuning.get(section, {})
-		for knob in ["run_speed", "jump_height", "jump_rise_time", "dash_speed", "dash_time", "dash_charges_max",
+		for knob: String in ["run_speed", "jump_height", "jump_rise_time", "dash_speed", "dash_time", "dash_charges_max",
 				"double_jump", "double_jump_height", "double_jump_rise_time", "double_jump_fall", "double_jump_hang", "double_jump_hang_speed", "mantle_enabled", "mantle_reach", "wallrun_max_time", "grapple_range",
 				"fall_gravity", "hang_gravity", "hang_speed", "jump_boost"]:
 			var d: Variant = script.get_property_default_value(knob)
@@ -168,10 +169,10 @@ func _ring(radius: float, color: Color, text: String, i: int) -> void:
 	var pts := PackedVector3Array()
 	var n := 64
 	for k in n:
-		var a := TAU * k / n
-		var b := TAU * (k + 1) / n
-		pts.append(Vector3(sin(a), 0.05, cos(a)) * Vector3(radius, 1, radius))
-		pts.append(Vector3(sin(b), 0.05, cos(b)) * Vector3(radius, 1, radius))
+		var from := TAU * k / n
+		var to := TAU * (k + 1) / n
+		pts.append(Vector3(sin(from), 0.05, cos(from)) * Vector3(radius, 1, radius))
+		pts.append(Vector3(sin(to), 0.05, cos(to)) * Vector3(radius, 1, radius))
 	_lines(pts, color)
 	var a := 0.35 + i * 0.22   # (labels spread round so they don't stack)
 	_label(Vector3(sin(a) * radius, 0.4, cos(a) * radius), text, color)

@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/player_part.svg")
 class_name Conditions
 extends Node
 ## The conditions on one body (docs/conditions.md): a kit enemy or a player gets one of these

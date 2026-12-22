@@ -9,6 +9,4 @@ label = "aim assist"
 section = "CONTROLLER"
 hint = "how strongly the stick's aim is helped onto enemies (controller only). 0% = off."
 shown = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("Controller/assist_slowdown", "Controller/assist_pull")

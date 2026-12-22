@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/look_data.svg")
 class_name SparkLook
 extends Resource
 ## How a burst of sparks looks and flies (explosions, kills, hits, parries: resources/fx/). Fx.spray

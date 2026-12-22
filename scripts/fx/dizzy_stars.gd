@@ -20,7 +20,7 @@ static func make(radius := 1.5, star := 0.38) -> DizzyStars:
 		var one := Node3D.new()   # two crossed cubes = a sparkly star
 		var a := TAU * i / 4.0
 		one.position = Vector3(cos(a), 0.0, sin(a)) * radius
-		for r in [0.0, PI / 4.0]:
+		for r: float in [0.0, PI / 4.0]:
 			var mi := MeshInstance3D.new()
 			mi.mesh = box
 			mi.material_override = m

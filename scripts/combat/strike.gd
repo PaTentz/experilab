@@ -24,6 +24,8 @@ var cut: BladeCut                ## the cut it makes, for a blade: a body it kil
 var throws := Vector3.ZERO       ## a fist: a body it kills flies off whole this way (its length: how much harder than normal); zero = it doesn't
 var hit_sparks: HitSparkLook    ## the sparks that fly off an enemy it hits; null = its weapon's
 var bare := false                ## a punch, slam or parried shot: lent the held weapon's effects (strike_bare)
+var no_freeze := false           ## nothing freezes the game while it lands (a cut that flies through what it hits)
+var own_freeze := false          ## whoever deals it freezes the game itself: the freezes for any big hit or kill stay out of it
 
 static var _vars: Array[StringName] = []   ## the names of the variables above (copy)
 

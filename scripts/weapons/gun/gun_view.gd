@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/weapon.svg")
 class_name GunView
 extends Node3D
 ## How the gun in your hands looks and moves (the Gun's "Model" node). It holds each weapon's

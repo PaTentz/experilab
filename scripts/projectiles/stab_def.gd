@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/shot_data.svg")
 class_name StabDef
 extends HitPayload
 ## Blades (or anything) that come up out of the floor in a line across where you'll be (docs/boss_kit.md, "Shots, floor blades and burning lines"): the floor burns in the

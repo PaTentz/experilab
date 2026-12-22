@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name DeepmouthRig
 extends Node3D
 ## The Deepmouth's body: a ring of old stones full of black water, carried by eels. To throw, it tips its mouth toward

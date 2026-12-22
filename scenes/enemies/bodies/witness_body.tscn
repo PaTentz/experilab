@@ -90,6 +90,7 @@ layers = Array[ExtResource("23")]([SubResource("clang0"), SubResource("clang1"),
 volume = 1.2
 
 [node name="WitnessBody" type="Node3D"]
+editor_description = "The body of the Witness: its pieces, where your hits land on it and where its own blows come from. WitnessRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. Its meshes are made by tools/bodies."
 
 [node name="Rig" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5333, 0)

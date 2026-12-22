@@ -4,10 +4,10 @@ const HERE := "res://tools/bodies/player/"
 const W := "res://assets/materials/weapons/"
 static func v(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
-static func tinted(path: String, set: Dictionary) -> ShaderMaterial:
+static func tinted(path: String, params: Dictionary) -> ShaderMaterial:
 	var m := (load(path) as ShaderMaterial).duplicate() as ShaderMaterial
-	for k: String in set:
-		m.set_shader_parameter(k, set[k])
+	for k: String in params:
+		m.set_shader_parameter(k, params[k])
 	return m
 static func glow(c: Color, e: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

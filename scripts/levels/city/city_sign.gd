@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/decor.svg")
 class_name CitySign
 extends Node3D
 ## A sign in the city: glowing letters, a board behind them, some light on the street. Only a look. Faces

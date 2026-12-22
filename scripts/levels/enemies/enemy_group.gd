@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/enemy_spot.svg")
 class_name EnemyGroup
 extends Node3D
 ## A group of enemies out in a level (a level part: scenes/level_kit/enemies/enemy_group.tscn; see

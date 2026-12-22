@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/look_data.svg")
 class_name AttackColors
 extends Resource
 ## What the colour of an attack tells you, the same for every enemy and boss: red = get out, you can only dodge it;

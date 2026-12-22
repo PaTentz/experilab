@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/place_data.svg")
 class_name ModeInfo
 extends Resource
 ## One thing you can play: VERTIGO, a fight, the weapon range, the practice place. Each is a .tres in resources/modes/, listed

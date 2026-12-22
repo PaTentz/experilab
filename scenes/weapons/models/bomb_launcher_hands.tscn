@@ -34,6 +34,7 @@ size = Vector3(0.2, 0.12, 0.16)
 size = Vector3(0.1, 0.2, 0.12)
 
 [node name="BombLauncherHands" type="Node3D" unique_id=1760401190]
+editor_description = "Bomb launcher: how it looks in your hands and in a friend's. It points along -Z. Keep these names, scripts find them by name: Muzzle (where bombs leave), Grip (where a hand holds it). Its numbers are in resources/weapons/bomb_launcher."
 script = ExtResource("1_wm")
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=525280876]

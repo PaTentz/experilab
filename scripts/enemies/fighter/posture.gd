@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/enemy_part.svg")
 class_name Posture
 extends Node
 ## A fighter's posture (docs/boss_kit.md, "Hurting it"): a child named "Posture". Your good play fills

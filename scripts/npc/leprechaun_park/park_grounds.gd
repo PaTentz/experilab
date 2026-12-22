@@ -1,3 +1,4 @@
+@icon("res://assets/editor_icons/person.svg")
 class_name ParkGrounds
 extends Node3D
 ## The leprechaun park as a place: scenes/levels/vertigo/park.tscn, placed in VERTIGO (open it in the
@@ -103,6 +104,7 @@ func over_pond(p: Vector3, margin: float) -> bool:
 
 ## Where followers wait when you've left the park: spread along the inside of the arch.
 func gate_point(slot: int) -> Vector3:
+	@warning_ignore("integer_division")
 	return Vector3(middle.x - 7.0 + float(slot % 8) * 2.0, 0, area.position.y + 2.2 + float(slot / 8) * 1.2)
 
 

@@ -1,4 +1,5 @@
 @tool
+@icon("res://assets/editor_icons/enemy_spot.svg")
 class_name EnemySpot
 extends Marker3D
 ## Where an enemy of an EnemyGroup stands as it comes in: put it under the group, one per enemy
