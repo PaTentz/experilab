@@ -289,6 +289,14 @@ func _throat_checks() -> void:
 	_check("encounter: all its groups come, one after another, and then it's won", e.beaten and most == e.groups().size(), [e.beaten, most])
 	await _frames(330)
 	_check("encounter: the ones up in the Crown only come once the cathedral is won", empty and lv.get_node("Crown fight").came == 1, [empty, lv.get_node("Crown fight").came])
+	var two: Array = [e, lv.get_node("Crown fight")]
+	FS.fight_on(two[0], 9)
+	FS.fight_on(two[1], 10)
+	var both: int = FS.fight_tickets
+	FS.fight_over(two[0])
+	var other: int = FS.fight_tickets
+	FS.fight_over(two[1])
+	_check("encounter: two fights on at once: as many attack as the bigger one lets, and one ending leaves the other its own number", both == 10 and other == 10 and FS.fight_tickets == 0, [both, other, FS.fight_tickets])
 	_check("encounter: its gate is up, the way on is open", gate.position.y - foot > 15.0, gate.position.y - foot)
 	_put(p, o + Vector3(0, 0.1, -42))
 	await _frames(5)

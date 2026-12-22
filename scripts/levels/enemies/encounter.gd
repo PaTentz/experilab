@@ -71,7 +71,7 @@ func _on_enter(p: Player) -> void:
 	_next = 0.0 if came == 0 else -1.0
 	if not p.respawned.is_connected(_on_respawned):
 		p.respawned.connect(_on_respawned)
-	Fighters.fight_tickets = at_once
+	Fighters.fight_on(self, at_once)
 	started.emit()
 
 
@@ -134,7 +134,7 @@ func _on_respawned() -> void:
 
 
 func _stop() -> void:
-	Fighters.fight_tickets = 0
+	Fighters.fight_over(self)
 	if is_instance_valid(_who) and _who.respawned.is_connected(_on_respawned):
 		_who.respawned.disconnect(_on_respawned)
 

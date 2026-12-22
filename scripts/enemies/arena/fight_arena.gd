@@ -81,7 +81,7 @@ var _events: AnimationPlayer
 
 func _ready() -> void:
 	add_to_group("fight_arenas")
-	Fighters.fight_tickets = at_once
+	Fighters.fight_on(self, at_once)
 	Fighters.events.joined.connect(_on_fighter_moved)   # (the fighter list says: no watching every node added)
 	Fighters.events.left.connect(_on_fighter_moved)
 	_events = get_node_or_null("Events") as AnimationPlayer
@@ -143,7 +143,7 @@ func more_to_come() -> bool:
 
 
 func _exit_tree() -> void:
-	Fighters.fight_tickets = 0
+	Fighters.fight_over(self)
 	if _player != null and is_instance_valid(_player):
 		_player.set("respawn_on_death", _player_respawned)
 		_player.set("fall_kills", false)
