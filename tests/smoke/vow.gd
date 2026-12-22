@@ -330,10 +330,15 @@ func _vow_end_checks() -> void:
 	pair.both[0].health.health -= 400.0
 	await _frames(10)
 	var still: bool = pair.state == 2
+	player.invulnerable = false
+	player.health = player.max_health
 	load("res://scripts/combat/combat.gd").strike(pair.both[1], &"hit", 99999.0, pair.both[1].global_position + Vector3.UP * 1.5, 1)   # (however big a hit is)
 	await _frames(10)
 	var lives: bool = is_equal_approx(pair.both[1].health.health, 700.0)
 	var leaves: bool = pair.state == 3
+	player.take_hit(1.0e6, Vector3.FORWARD, "test")   # (anything still in the hall: dead now, you'd lie there for good)
+	await _frames(3)
+	var safe := [arena.last_act, player.health == player.max_health, not arena.lost]
 	var hp: float = pair.lost()
 	for f in pair.both:
 		await _cut_it(player, f)
@@ -346,6 +351,7 @@ func _vow_end_checks() -> void:
 	_check("the vow: at 600 damage to the two together (not before) they stop fighting, you can't hurt them any more, and they walk down behind the altar arm in arm, the gate up",
 		still and lives and leaves and is_equal_approx(pair.lost(), hp) and arm and side < 1.6 and backs and gate.global_position.y > gate_y + 4.0 and not pair.both[0].visible,
 		[still, lives, leaves, pair.lost() - hp, arm, side, backs, gate.global_position.y - gate_y])
+	_check("the vow: nothing can hurt you while they walk out, and then it can again", not safe.has(false) and not arena.last_act and not player.invulnerable, [safe, arena.last_act, player.invulnerable])
 	_check("the vow: then phase 1 is won, but the boss doesn't count as beaten", arena.won and arena.only_phase and not arena.lost, [arena.won, arena.only_phase])
 	await _mode_back()
 

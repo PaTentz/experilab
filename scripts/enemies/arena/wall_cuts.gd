@@ -3,7 +3,7 @@ extends Node3D
 ## The round wall of a boss's hall keeps the cuts its flying cuts leave in it, from try to try (docs/boss_kit.md, 5p): it's black behind a
 ## closed wall until it's cut open, and each cut lets in a little pale, still light. The more it has tried to kill you, the more you see.
 ## Put it at the middle of the hall's floor; the OmniLight3Ds under it are the hall's light: the nearest cuts make them brighter.
-## They never hurt, and they're no colour an attack has. They're kept with the arena's tries (FightArena.records).
+## They never hurt, and they're no colour an attack has. They're kept with the arena's tries (FightRecords).
 ## PitRoom makes one of its own for the dark room under the hall (keeps off: those are gone on the next try).
 
 const STEP := 0.5           ## metres between two places of a cut
@@ -146,7 +146,7 @@ func list() -> Array:
 		return []
 	if not keeps:
 		return _own
-	if FightArena.records_path == FightArena.RECORDS_PATH and SafeFile.scripted_run():
+	if FightRecords.hands_off():
 		return _scripted.get_or_add(_arena.scene_file_path, [])
 	var r := _arena.record()
 	if not r.has("wall_cuts") or not r["wall_cuts"] is Array:

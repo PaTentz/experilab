@@ -1147,11 +1147,33 @@ func _kit_ui_checks(player) -> void:
 		and fresh.main_fighter() != null and fresh.main_fighter().health.health == fresh.main_fighter().health.max_health
 	_check("kit ui: dying in an arena: the death screen (try, what killed you, frozen, a breath before retry), then a retry: fresh arena, you at its start, whole, tries kept",
 		died_ok and can and retried and end_scene, [died_ok, a.killed_by if is_instance_valid(a) else "", can, retried, end_scene])
+	# Two of them swinging at the same moment: what got you is the move of the one whose hit it was.
+	var fm = fresh.main_fighter()
+	var second = load("res://scenes/enemies/test_dummy.tscn").instantiate()
+	fresh.add_child(second)
+	await _frames(2)
+	var swings: Array = [[fm, &"lunge"], [second, &"swipe"]]
+	for s: Array in swings:
+		s[0].cancel_move()
+		s[0].move = s[0]._by_id[s[1]]
+		s[0].stage = 2
+	var whose := []
+	for s: Array in swings:
+		var one = load(HIT_INFO).make(10.0, fwd, "test dummy", 0, PackedStringArray(["melee"]))
+		one.by = s[0]
+		fresh._on_struck(one)
+		whose.append(fresh.killed_by)
+	for s: Array in swings:
+		s[0].move = null
+		s[0].stage = 0
+	var both_in: int = fresh.all_fighters().size()
+	second.queue_free()
+	await _frames(2)
+	_check("kit ui: with two of them swinging at once, what hit you is the move of the one whose blow it was", both_in == 2 and whose == ["lunge", "swipe"], [both_in, whose])
 	# Finished off by something else (a saw) after its hit: that's what killed you.
 	player.invulnerable = false
 	player.health = 30.0
 	var h2 = load(HIT_INFO).make(10.0, fwd, "test dummy lunge", 0, PackedStringArray(["melee"]))
-	var fm = fresh.main_fighter()
 	fm.move = fm._by_id[&"lunge"]
 	fm.stage = 2
 	fresh._on_struck(h2)
@@ -1679,23 +1701,23 @@ func _kit_mode_checks() -> void:
 		leave_ok and info_ok, [asked[0], info_ok])
 	Progress.beaten.erase("TEST DUMMY")
 	# Records last between sessions: saved, then read back fresh (a throwaway file, not yours).
-	var FA = load("res://scripts/enemies/arena/fight_arena.gd")
-	var keep_recs: Dictionary = FA.records.duplicate(true)
-	FA.records_path = "user://test_fight_records.json"
-	FA.records = {"res://x.tscn": {"tries": 7, "best": 0.5, "best_phase": 2, "won": true, "best_time": 61.5, "wins": 2, "cleared": {"1": 5}, "best_split": {"1": 31.5}}}
-	FA._save_records()
-	FA.records = {}
-	FA._records_loaded = false
-	FA._load_records()
-	var saved_ok: bool = int(FA.records.get("res://x.tscn", {}).get("tries", 0)) == 7 and is_equal_approx(float(FA.records["res://x.tscn"]["best_time"]), 61.5) \
-		and int(FA.records["res://x.tscn"]["wins"]) == 2 and int(FA.records["res://x.tscn"]["cleared"]["1"]) == 5 and is_equal_approx(float(FA.records["res://x.tscn"]["best_split"]["1"]), 31.5)
-	DirAccess.remove_absolute(FA.records_path)
-	FA.records_path = FA.RECORDS_PATH
-	FA.records = keep_recs
-	_check("kit mode: tries and bests are saved and read back in a later session", saved_ok, FA.records)
+	var FR = load("res://scripts/enemies/arena/fight_records.gd")
+	var keep_recs: Dictionary = FR.all.duplicate(true)
+	FR.path = "user://test_fight_records.json"
+	FR.all = {"res://x.tscn": {"tries": 7, "best": 0.5, "best_phase": 2, "won": true, "best_time": 61.5, "wins": 2, "cleared": {"1": 5}, "best_split": {"1": 31.5}}}
+	FR.save()
+	FR.all = {}
+	FR.loaded = false
+	FR.read()
+	var saved_ok: bool = int(FR.all.get("res://x.tscn", {}).get("tries", 0)) == 7 and is_equal_approx(float(FR.all["res://x.tscn"]["best_time"]), 61.5) \
+		and int(FR.all["res://x.tscn"]["wins"]) == 2 and int(FR.all["res://x.tscn"]["cleared"]["1"]) == 5 and is_equal_approx(float(FR.all["res://x.tscn"]["best_split"]["1"]), 31.5)
+	DirAccess.remove_absolute(FR.path)
+	FR.path = FR.PATH
+	FR.all = keep_recs
+	_check("kit mode: tries and bests are saved and read back in a later session", saved_ok, FR.all)
 	var old_key: String = "res://scenes/" + "kit/arenas/blade_arena.tscn"
 	_check("kit mode: a fight keeps its record wherever its scene is moved to (the name in the file is the old path, for good)",
-		FA.record_key("res://scenes/" + "anywhere/blade_arena.tscn") == old_key and is_same(run.fight.record(), FA.record_of(FA.record_key(run.fight.scene_file_path))), [FA.record_key("res://scenes/" + "anywhere/blade_arena.tscn"), run.fight])
+		FR.key_of("res://scenes/" + "anywhere/blade_arena.tscn") == old_key and is_same(run.fight.record(), FR.of(FR.key_of(run.fight.scene_file_path))), [FR.key_of("res://scenes/" + "anywhere/blade_arena.tscn"), run.fight])
 	# A best counts on your own tuning when it's MAIN's; a number off MAIN, or a setting back at the script's own where MAIN has
 	# one, doesn't (a MAIN in a throwaway folder, not yours).
 	var lab_m = root.get_node("Lab")

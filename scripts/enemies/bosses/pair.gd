@@ -460,7 +460,7 @@ func _leave() -> void:
 	strings.now = null
 	learned = null
 	if arena != null:
-		arena.last_act = true
+		arena.begin_interlude(self)
 	for f in both:
 		f.cancel_move()
 		f.break_off()

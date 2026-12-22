@@ -2039,31 +2039,31 @@ func _hall_checks() -> void:
 	w = run.fight.get_node("WallCuts")
 	w.list().clear()
 	# the game closed and opened again: they're in the file of your tries
-	var FA = load("res://scripts/enemies/arena/fight_arena.gd")
-	var records_was: Dictionary = FA.records
-	var loaded_was: bool = FA._records_loaded
-	FA.records_path = "user://test_wall_cuts.json"
-	FA.records = {}
-	FA._records_loaded = true
+	var FR = load("res://scripts/enemies/arena/fight_records.gd")
+	var records_was: Dictionary = FR.all
+	var loaded_was: bool = FR.loaded
+	FR.path = "user://test_wall_cuts.json"
+	FR.all = {}
+	FR.loaded = true
 	w = run.fight.get_node("WallCuts")
 	await _until(func() -> bool: return w._ready_now, 30)
 	w._again()
 	for i in 3:
 		w.add(run.fight.global_position + Vector3(sin(i + 1.0) * 31.5, 4.0, cos(i + 1.0) * 31.5), Vector3(0, 3, 0), i)
 	var put: Array = w.list().duplicate(true)
-	FA._save_records()
-	FA.records = {}
-	FA._records_loaded = false
+	FR.save()
+	FR.all = {}
+	FR.loaded = false
 	w._again()
 	var read: Array = w.list()
 	var same: bool = put.size() == 3 and read.size() == 3 and w._shown.size() == 3
 	for i in mini(put.size(), read.size()):
 		for k in 5:
 			same = same and absf(float(put[i][k]) - float(read[i][k])) < 0.001
-	DirAccess.remove_absolute(FA.records_path)
-	FA.records_path = FA.RECORDS_PATH
-	FA.records = records_was
-	FA._records_loaded = loaded_was
+	DirAccess.remove_absolute(FR.path)
+	FR.path = FR.PATH
+	FR.all = records_was
+	FR.loaded = loaded_was
 	await _frames(5)
 	run.fight.retry()
 	await _frames(20)
