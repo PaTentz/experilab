@@ -5,7 +5,7 @@ extends Node3D
 ## along its own +Z; put it a few centimetres off the wall. No red or white ones that flicker (those colors
 ## tell you about attacks), no purple ones (that's what you can hook).
 
-@export_multiline var text := "OPEN":
+@export_multiline var text := "OPEN":   ## what it says
 	set(v):
 		text = v
 		_build()
@@ -25,11 +25,11 @@ extends Node3D
 	set(v):
 		board = v
 		_build()
-@export var board_color := Color(0.03, 0.03, 0.035):
+@export var board_color := Color(0.03, 0.03, 0.035):   ## the board's color
 	set(v):
 		board_color = v
 		_build()
-@export var font: Font:
+@export var font: Font:   ## its letters (empty = Godot's plain ones)
 	set(v):
 		font = v
 		_build()

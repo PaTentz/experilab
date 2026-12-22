@@ -1,15 +1,15 @@
 # Level parts: pieces you place in the editor
 
-Systems plan #6, part one (2026-12-11). A level is built from parts you drag into its scene in
-the Godot editor, move and turn there, and set in the Inspector. Nothing about a part is
-written into the level's code. scenes/level_kit/ holds them.
+A level is built from parts you drag into its scene in the Godot editor, move and turn there, and
+set in the Inspector. Nothing about a part is written into the level's code. scenes/level_kit/
+holds them; what you stand on is in docs/level_pieces.md.
 
 | Part | Scene | What you set |
 |---|---|---|
 | Boss door | boss_door.tscn (Portal) | `mode_key` ("dummy", "gunner"...): the door takes its target, colour, sign, gate, sky window and beam from that mode's ModeInfo. Its own size: `width`, `height` (Lab > Doors > size grows every door, for testing). `exit_distance`. Empty `mode_key` = a plain door with its own exports. |
-| Enemy spot | enemy_spot.tscn (EnemySpot) | `slot` (ground / roof / air: what fits there), `district` ("plaza", "alley"... empty = plaza's), `kind` (empty = a spot enemies could be sent to; set = a set piece that waits here), `notice_range`. Put under an enemy group, its fighters stand on them (in order). Also respawn spots online. |
+| Enemy spot | enemy_spot.tscn (EnemySpot) | Where an enemy of a group stands: put it under the enemy group, one per enemy (in order). On its own it does nothing; in VERTIGO players who die online also come back at them. `slot` (ground / roof / air: what fits there), `district` ("plaza", "alley"... empty = plaza's). |
 | Enemy group | enemy_group.tscn (EnemyGroup) | `pack` (who comes: PackEntry each, a kind and how many: `fighter` the enemy scene, `def` its data if not the scene's, `count`; a few entries = a mixed pack), `trigger` (START: as the level starts; NEAR: a player within `trigger_range`; CALLED: only when something calls `bring_in()`), `unseen_range` (never brought in nearer to a player than this, except a NEAR ambush the first time), `ring` (with no enemy spots under it, they stand in a ring this wide), `keep_off` (a spot nearer to a player than this isn't used if there's another for the same kind: nothing comes in on top of you), `respawn_after` (seconds after the last dies until it may come back; 0 = never), `music` (its fight music over theirs). **Patrol:** put a Path3D under it and draw the way: they walk (or fly) it until they notice you, seeing only in front of them (closed = round and round, open = up and back; `round_gap` = metres between two of them, 0 = spread along all of it). Under one enemy spot instead, only the one who stands there walks it. The Throat's "HallPack" and "HallSkins" are examples. It is their encounter: its music, their shots cleared when the last dies, `spawned` / `cleared` signals. Each fighter's home is its spot (it walks back there when it gives up). The Throat is full of them (VERTIGO has no enemies for now). |
-| Encounter | a LevelZone with scripts/levels/enemies/encounter.gd (Encounter), EnemyGroups with trigger CALLED under it | One big fight from several groups, in the order they stand in the scene. `lives_from` (they only live here after this level event: the fight before is won), `waits` (the first group lives here: there before you come, each after you once it sees or hears you), `next_at` (the next group comes when this many are left), `breath` (seconds before it does), `at_once` (how many may attack at the same time here; 0 = the game's own limit), `hunts_after`, `wins_with` (the LevelEvent it sends when won: a gate opens on it). Die and it starts again from its first group. scenes/levels/throat.tscn "Cathedral fight" is the example. |
+| Encounter | encounter.tscn (Encounter): an enemy group for each wave under it, trigger CALLED | One big fight from several groups, in the order they stand in the scene. `lives_from` (they only live here after this level event: the fight before is won), `waits` (the first group lives here: there before you come, each after you once it sees or hears you), `next_at` (the next group comes when this many are left), `breath` (seconds before it does), `at_once` (how many may attack at the same time here; 0 = the game's own limit), `hunts_after`, `wins_with` (the LevelEvent it sends when won: a gate opens on it). Die and it starts again from its first group. scenes/levels/throat.tscn "Cathedral fight" is the example. |
 | Candles | scenes/level_kit/props/candles.tscn (Candles) | A patch of candles of all heights, cheap by the hundred. |
 | Candle wheel | scenes/level_kit/props/candle_wheel.tscn | An iron wheel of candles on a chain: hook it, stand on it. |
 | Iron gate | scenes/level_kit/props/iron_gate.tscn | Bars across a way; goes up on the LevelEvent you name. |
@@ -52,11 +52,14 @@ machine the others stand still and silent.
 - **Editor look:** each part has an "EditorOnly" child, a rough stand-in shape in the part's
   colour. You see it in the editor and it's gone in the game (scripts/levels/editor_only.gd),
   where the part builds its real look.
-- **Enemy spots:** a level reads every enemy spot in the scene when it starts, next to any
-  spots its code still gives (respawn spots for now; nothing sends enemies there yet).
+- **Enemies:** one enemy = drag its scene in; a pack = enemy_group.tscn; a fight that's won or lost,
+  with a gate that opens after it = encounter.tscn.
+- **Yellow warnings:** a part that would do nothing in the game says so in the Scene dock (a yellow
+  triangle; click it to read why): an event word nobody sends, a group without enemies, a door to
+  a fight that doesn't exist, a scaled piece, a Whole that wasn't baked again.
 - **Doors:** the way back from a door trip finds its door anywhere in the level (not only
   directly under it), so a door placed deep in a scene works.
 
-**VERTIGO** (2026-12-11) is built from these parts: its doors, enemy spots, set pieces
-(SetPieces; Odd = the ten in strange places), cabinet and Consultant are placed in
-scenes/levels/vertigo/vertigo.tscn.
+**VERTIGO** is built from these parts: its doors, enemy spots, cabinet and Consultant
+are placed in scenes/levels/vertigo/vertigo.tscn. PlacesForLater there keeps 38 good places for later
+enemies (only in the editor: nothing reads them).

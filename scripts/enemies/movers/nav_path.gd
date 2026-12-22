@@ -5,7 +5,7 @@ extends RefCounted
 ## round it. Attacks (lunges, charges, grabs) never use it: they stay straight, readable
 ## lines. No navmesh (classic arena, still baking, switch off) = straight at the goal,
 ## exactly the old behaviour.
-## Jump links (Level.jump_link) join floors at different heights: when the way goes
+## Jump links (NavigationLink3D placed in the level) join floors at different heights: when the way goes
 ## through one, `leap` is set and leap_from / leap_to say where it starts and lands. A
 ## walker that can jump (the charger) walks to leap_from and jumps; others ignore it.
 ##
@@ -32,7 +32,7 @@ var _i := 1
 var _refresh := 0.0
 var _since := 0.0                  # (seconds since the last query)
 var _goal_was := Vector3.INF       # (the goal at the last query)
-var layers := 1                    ## the navigation layers it paths on (Level.nav_layers_for: walkers lava can't hurt cross it)
+var layers := 1                    ## the navigation layers it paths on (LevelNav.layers_for: walkers lava can't hurt cross it)
 
 static var _params: NavigationPathQueryParameters3D
 static var _result: NavigationPathQueryResult3D

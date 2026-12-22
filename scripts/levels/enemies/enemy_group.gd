@@ -1,3 +1,4 @@
+@tool
 class_name EnemyGroup
 extends Node3D
 ## A group of enemies out in a level (a level part: scenes/level_kit/enemies/enemy_group.tscn; see
@@ -11,12 +12,26 @@ signal cleared                    ## the last of them died
 
 enum Trigger { START, NEAR, CALLED }
 
+const LOOK_EVERY := 0.25   ## how often it checks its trigger (seconds)
+
 ## Who comes: one entry per kind of enemy (its scene, its data, how many). A mixed pack = a few
 ## entries (two walkers and a sniper). Empty = nothing comes.
-@export var pack: Array[PackEntry] = []
+@export var pack: Array[PackEntry] = []:
+	set(v):
+		pack = v
+		if Engine.is_editor_hint():
+			for e in pack:
+				if e != null and not e.changed.is_connected(update_configuration_warnings):
+					e.changed.connect(update_configuration_warnings)
+			update_configuration_warnings()
 ## When they come: START = when the level starts; NEAR = when a player comes within
 ## trigger_range; CALLED = only when something calls bring_in() (a door, a switch, a script).
-@export var trigger := Trigger.START
+@export var trigger := Trigger.START:
+	set(v):
+		trigger = v
+		update_configuration_warnings()
+		if get_parent() is Encounter:   # (it wants its groups set to CALLED)
+			get_parent().update_configuration_warnings()
 ## (NEAR) How close a player has to come (metres). More = they come in sooner, further off.
 @export var trigger_range := 30.0
 ## Never brought in while a player is nearer than this (metres), except the first time with
@@ -49,12 +64,28 @@ var _coming: Array = []            # [scene, data] still to bring in (per_tick a
 var _count := 0
 var _spots: Array[Node3D] = []
 
-const LOOK_EVERY := 0.25   ## how often it checks its trigger (seconds)
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var out := PackedStringArray()
+	if size() == 0:
+		out.append("No enemies in it: add an entry to Pack and give it a Fighter (a scene from scenes/enemies).")
+	elif pack.any(func(e: PackEntry) -> bool: return e == null or e.fighter == null):
+		out.append("An entry of its Pack has no Fighter: nothing comes for that one.")
+	if trigger == Trigger.CALLED and not get_parent() is Encounter and owner != null:
+		out.append("Nobody calls it: put it under an Encounter, or choose another Trigger. (Fine if a script calls bring_in().)")
+	var at := get_parent()
+	while at != null and not at is Level:
+		at = at.get_parent()
+	if at != null and not (at as Level).wants_nav:
+		out.append("Its enemies can't find their way: turn on Wants Nav on the level (the top node).")
+	return out
 
 
 func _ready() -> void:
 	_look = randf() * LOOK_EVERY   # (groups don't all look on the same frame)
-	if trigger != Trigger.START:
+	if Engine.is_editor_hint():
+		set_physics_process(false)
+	elif trigger != Trigger.START:
 		for e: PackEntry in pack:
 			if e != null and e.fighter != null:
 				FighterWarmup.get_ready(e.fighter, e.def)

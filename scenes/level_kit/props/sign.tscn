@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://c53eghjiq2n2"]
 
 [node name="Sign" type="Label3D" unique_id=1433038474]
+editor_description = "Floating letters. Text is what it says."
 pixel_size = 0.01
 outline_modulate = Color(0, 0, 0, 0.85)
 text = "SIGN"

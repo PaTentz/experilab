@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://mijbmm4gcmdi"]
+
+[ext_resource type="Script" uid="uid://cvk7rcek6dkl0" path="res://scripts/levels/hazards/floating_thing.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/box.tscn" id="2"]
+
+[node name="FloatingThing" type="AnimatableBody3D"]
+editor_description = "Something big that hangs in the air and drifts; it carries you. Put pieces or a Whole under it. Drift = how far up and down, Turn Time = one turn round."
+script = ExtResource("1")
+
+[node name="Box" parent="." instance=ExtResource("2")]

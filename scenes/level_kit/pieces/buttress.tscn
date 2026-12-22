@@ -4,5 +4,6 @@
 [ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="2"]
 
 [node name="Buttress" type="Node3D"]
+editor_description = "A support that swells out of the wall behind it, for a Whole. Put its foot on the wall."
 script = ExtResource("1")
 surface = ExtResource("2")

@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://mrleqxor55nb" path="res://scenes/level_kit/hazards/laser.tscn" id="6"]
 
 [node name="SweepingLaser" type="AnimatableBody3D" unique_id=692512332]
+editor_description = "A beam that turns round and round. Time = seconds for one turn; below 0 = the other way."
 script = ExtResource("2")
 kind = 2
 time = 6.0

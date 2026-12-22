@@ -25,6 +25,8 @@
 [ext_resource type="Resource" path="res://resources/liquids/lava.tres" id="24_lava"]
 [ext_resource type="PackedScene" path="res://scenes/level_kit/gameplay/loadout_rack.tscn" id="24_rack"]
 [ext_resource type="PackedScene" path="res://scenes/levels/vertigo/vertigo_city.tscn" id="25_city"]
+[ext_resource type="Script" uid="uid://ctgdyu4gqekqx" path="res://scripts/levels/editor_only.gd" id="29_eo"]
+[ext_resource type="PackedScene" uid="uid://bkn6usl1b7lfw" path="res://scenes/level_kit/gameplay/player_start.tscn" id="start"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ejs31"]
 albedo_color = Color(0.13, 0.05, 0.2, 1)
@@ -33,56 +35,60 @@ albedo_color = Color(0.13, 0.05, 0.2, 1)
 size = Vector2(8.2, 11.2)
 
 [node name="Vertigo" type="Node3D" unique_id=762520763]
+editor_description = "VERTIGO, the main place: the city. The top of its script (scripts/levels/vertigo.gd) is a map of it in words."
 script = ExtResource("1_q5vjd")
-spawn = Vector3(0, 0.1, 82)
 shadow_distance = 160.0
 wants_nav = true
 
-[node name="City" type="Node3D" parent="." unique_id=2012466594]
+[node name="PlayerStart" parent="." instance=ExtResource("start")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 82)
 
-[node name="Street" type="Node3D" parent="City" unique_id=1750719814]
+[node name="Blocks" type="Node3D" parent="." unique_id=2012466594]
+editor_description = "The city itself: what you stand on, run along and hook, by district. In the game most of it is drawn with the looks in Skin."
 
-[node name="Slab" type="Node3D" parent="City/Street" unique_id=1943782689]
+[node name="Street" type="Node3D" parent="Blocks" unique_id=1750719814]
+
+[node name="Slab" type="Node3D" parent="Blocks/Street" unique_id=1943782689]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
 script = ExtResource("2_nnltw")
 size = Vector3(180, 1, 176)
 holes = Array[Rect2]([Rect2(-43, 61, 4, 4), Rect2(39, 61, 4, 4), Rect2(-14, 61, 4, 4), Rect2(10, 61, 4, 4), Rect2(28, -14, 56, 28), Rect2(24, 24, 66, 64)])
 surface = ExtResource("3_t32fl")
 
-[node name="ToThePark" type="Node3D" parent="City/Street"]
+[node name="ToThePark" type="Node3D" parent="Blocks/Street"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 88.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(20, 1, 1)
 surface = ExtResource("3_t32fl")
 
-[node name="Outer walls" type="Node3D" parent="City" unique_id=530892946]
+[node name="Outer walls" type="Node3D" parent="Blocks" unique_id=530892946]
 
-[node name="Box" type="Node3D" parent="City/Outer walls" unique_id=1834870211]
+[node name="Wall4" type="Node3D" parent="Blocks/Outer walls" unique_id=1834870211]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -88.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(182, 70, 1)
 surface = ExtResource("5_o6res")
 
-[node name="Box2" type="Node3D" parent="City/Outer walls" unique_id=445008481]
+[node name="Wall5" type="Node3D" parent="Blocks/Outer walls" unique_id=445008481]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90.5, 0, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 70, 176)
 surface = ExtResource("5_o6res")
 
-[node name="Box3" type="Node3D" parent="City/Outer walls" unique_id=1270631730]
+[node name="Wall6" type="Node3D" parent="Blocks/Outer walls" unique_id=1270631730]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90.5, 0, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 70, 176)
 surface = ExtResource("5_o6res")
 
-[node name="Wall" type="Node3D" parent="City/Outer walls" unique_id=2077229025]
+[node name="Wall" type="Node3D" parent="Blocks/Outer walls" unique_id=2077229025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64, 0, 88.5)
 script = ExtResource("6_4io48")
 length = 54.0
 height = 70.0
 surface = ExtResource("5_o6res")
 
-[node name="Wall2" type="Node3D" parent="City/Outer walls" unique_id=625323177]
+[node name="Wall2" type="Node3D" parent="Blocks/Outer walls" unique_id=625323177]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 88.5)
 script = ExtResource("6_4io48")
 length = 74.0
@@ -90,1778 +96,1852 @@ height = 12.0
 openings = Array[Rect2]([Rect2(-10, 0, 20, 9)])
 surface = ExtResource("5_o6res")
 
-[node name="Wall3" type="Node3D" parent="City/Outer walls" unique_id=1007651660]
+[node name="Wall3" type="Node3D" parent="Blocks/Outer walls" unique_id=1007651660]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 0, 88.5)
 script = ExtResource("6_4io48")
 length = 54.0
 height = 70.0
 surface = ExtResource("5_o6res")
 
-[node name="Bridges" type="Node3D" parent="City" unique_id=1845544252]
+[node name="Bridges" type="Node3D" parent="Blocks" unique_id=1845544252]
 
-[node name="Box" type="Node3D" parent="City/Bridges" unique_id=491672839]
+[node name="Bridge1" type="Node3D" parent="Blocks/Bridges" unique_id=491672839]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.6, -52)
 script = ExtResource("4_y5ea2")
 size = Vector3(44, 0.4, 4)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box2" type="Node3D" parent="City/Bridges" unique_id=1623476391]
+[node name="Bridge2" type="Node3D" parent="Blocks/Bridges" unique_id=1623476391]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.6, 52)
 script = ExtResource("4_y5ea2")
 size = Vector3(44, 0.4, 4)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box3" type="Node3D" parent="City/Bridges" unique_id=1730322278]
+[node name="Bridge3" type="Node3D" parent="Blocks/Bridges" unique_id=1730322278]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 14.6, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 0.4, 44)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box4" type="Node3D" parent="City/Bridges" unique_id=1303957208]
+[node name="Bridge4" type="Node3D" parent="Blocks/Bridges" unique_id=1303957208]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 14.6, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 0.4, 44)
 surface = ExtResource("7_dpcd7")
 
-[node name="Northeast" type="Node3D" parent="City" unique_id=224285317]
+[node name="Northeast" type="Node3D" parent="Blocks" unique_id=224285317]
 
-[node name="Box" type="Node3D" parent="City/Northeast" unique_id=840137425]
+[node name="Building1" type="Node3D" parent="Blocks/Northeast"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northeast/Building1" unique_id=840137425]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -30)
 script = ExtResource("4_y5ea2")
 size = Vector3(10, 15, 10)
 surface = ExtResource("5_o6res")
 
-[node name="Box2" type="Node3D" parent="City/Northeast" unique_id=527543048]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northeast/Building1" unique_id=527543048]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.25, 2.6, -28.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box3" type="Node3D" parent="City/Northeast" unique_id=504365968]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northeast/Building1" unique_id=504365968]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.25, 5.6000004, -31.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box4" type="Node3D" parent="City/Northeast" unique_id=242772533]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northeast/Building1" unique_id=242772533]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.25, 8.6, -28.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box5" type="Node3D" parent="City/Northeast" unique_id=653511199]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northeast/Building1" unique_id=653511199]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.25, 11.6, -31.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box6" type="Node3D" parent="City/Northeast" unique_id=519975538]
+[node name="Post1" type="Node3D" parent="Blocks/Northeast/Building1" unique_id=519975538]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 15, -34.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box7" type="Node3D" parent="City/Northeast" unique_id=41485460]
+[node name="Post2" type="Node3D" parent="Blocks/Northeast/Building1" unique_id=41485460]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 15, -34.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box8" type="Node3D" parent="City/Northeast" unique_id=673308677]
+[node name="Post3" type="Node3D" parent="Blocks/Northeast/Building1" unique_id=673308677]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 15, -25.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box9" type="Node3D" parent="City/Northeast" unique_id=287920424]
+[node name="Post4" type="Node3D" parent="Blocks/Northeast/Building1" unique_id=287920424]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 15, -25.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box10" type="Node3D" parent="City/Northeast" unique_id=1326531403]
+[node name="Deck1" type="Node3D" parent="Blocks/Northeast/Building1" unique_id=1326531403]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 17.599998, -32)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box11" type="Node3D" parent="City/Northeast" unique_id=384224196]
+[node name="Deck2" type="Node3D" parent="Blocks/Northeast/Building1" unique_id=384224196]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 20.599998, -30)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 8)
 surface = ExtResource("8_q85ox")
 
-[node name="Box12" type="Node3D" parent="City/Northeast" unique_id=1256697838]
+[node name="Building2" type="Node3D" parent="Blocks/Northeast"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=1256697838]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 0, -30)
 script = ExtResource("4_y5ea2")
 size = Vector3(10, 15, 10)
 surface = ExtResource("5_o6res")
 
-[node name="Box13" type="Node3D" parent="City/Northeast" unique_id=1741737737]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=1741737737]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75.75, 2.6, -24.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box14" type="Node3D" parent="City/Northeast" unique_id=423061761]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=423061761]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.25, 5.6000004, -24.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box15" type="Node3D" parent="City/Northeast" unique_id=790681147]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=790681147]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75.75, 8.6, -24.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box16" type="Node3D" parent="City/Northeast" unique_id=1188105124]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=1188105124]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.25, 11.6, -24.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box17" type="Node3D" parent="City/Northeast" unique_id=336422736]
+[node name="Post1" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=336422736]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 15, -34.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box18" type="Node3D" parent="City/Northeast" unique_id=1025068711]
+[node name="Post2" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=1025068711]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.5, 15, -34.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box19" type="Node3D" parent="City/Northeast" unique_id=915591371]
+[node name="Post3" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=915591371]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 15, -25.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box20" type="Node3D" parent="City/Northeast" unique_id=1016991]
+[node name="Post4" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=1016991]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.5, 15, -25.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box21" type="Node3D" parent="City/Northeast" unique_id=1469332244]
+[node name="Deck1" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=1469332244]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 17.599998, -32)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box22" type="Node3D" parent="City/Northeast" unique_id=1363442689]
+[node name="Deck2" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=1363442689]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 20.599998, -28)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box23" type="Node3D" parent="City/Northeast" unique_id=130793171]
+[node name="Deck3" type="Node3D" parent="Blocks/Northeast/Building2" unique_id=130793171]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 23.599998, -30)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 8)
 surface = ExtResource("8_q85ox")
 
-[node name="Box24" type="Node3D" parent="City/Northeast" unique_id=933819319]
+[node name="Building3" type="Node3D" parent="Blocks/Northeast"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=933819319]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0, -52)
 script = ExtResource("4_y5ea2")
 size = Vector3(10, 15, 10)
 surface = ExtResource("5_o6res")
 
-[node name="Box25" type="Node3D" parent="City/Northeast" unique_id=1213266420]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=1213266420]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.25, 2.6, -50.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box26" type="Node3D" parent="City/Northeast" unique_id=176724455]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=176724455]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.25, 5.6000004, -53.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box27" type="Node3D" parent="City/Northeast" unique_id=1855056676]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=1855056676]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.25, 8.6, -50.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box28" type="Node3D" parent="City/Northeast" unique_id=54761526]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=54761526]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.25, 11.6, -53.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box29" type="Node3D" parent="City/Northeast" unique_id=116546909]
+[node name="Post1" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=116546909]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.5, 15, -56.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 12, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box30" type="Node3D" parent="City/Northeast" unique_id=1216576667]
+[node name="Post2" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=1216576667]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 15, -56.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 12, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box31" type="Node3D" parent="City/Northeast" unique_id=525263008]
+[node name="Post3" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=525263008]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.5, 15, -47.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 12, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box32" type="Node3D" parent="City/Northeast" unique_id=1683565956]
+[node name="Post4" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=1683565956]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 15, -47.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 12, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box33" type="Node3D" parent="City/Northeast" unique_id=1632468086]
+[node name="Deck1" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=1632468086]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 17.599998, -54)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box34" type="Node3D" parent="City/Northeast" unique_id=794498120]
+[node name="Deck2" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=794498120]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 20.599998, -50)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box35" type="Node3D" parent="City/Northeast" unique_id=1077585517]
+[node name="Deck3" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=1077585517]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 23.599998, -54)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box36" type="Node3D" parent="City/Northeast" unique_id=20771454]
+[node name="Deck4" type="Node3D" parent="Blocks/Northeast/Building3" unique_id=20771454]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 26.599998, -52)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 8)
 surface = ExtResource("8_q85ox")
 
-[node name="Box37" type="Node3D" parent="City/Northeast" unique_id=2103550586]
+[node name="Building4" type="Node3D" parent="Blocks/Northeast"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=2103550586]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 0, -52)
 script = ExtResource("4_y5ea2")
 size = Vector3(10, 15, 10)
 surface = ExtResource("5_o6res")
 
-[node name="Box38" type="Node3D" parent="City/Northeast" unique_id=1129611937]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=1129611937]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75.75, 2.6, -46.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box39" type="Node3D" parent="City/Northeast" unique_id=1998272785]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=1998272785]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.25, 5.6000004, -46.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box40" type="Node3D" parent="City/Northeast" unique_id=160732286]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=160732286]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75.75, 8.6, -46.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box41" type="Node3D" parent="City/Northeast" unique_id=1329051754]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=1329051754]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.25, 11.6, -46.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box42" type="Node3D" parent="City/Northeast" unique_id=1211234319]
+[node name="Post1" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=1211234319]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 15, -56.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box43" type="Node3D" parent="City/Northeast" unique_id=1933296480]
+[node name="Post2" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=1933296480]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.5, 15, -56.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box44" type="Node3D" parent="City/Northeast" unique_id=1913903951]
+[node name="Post3" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=1913903951]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 15, -47.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box45" type="Node3D" parent="City/Northeast" unique_id=1055179537]
+[node name="Post4" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=1055179537]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.5, 15, -47.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box46" type="Node3D" parent="City/Northeast" unique_id=1575824911]
+[node name="Deck1" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=1575824911]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 17.599998, -54)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box47" type="Node3D" parent="City/Northeast" unique_id=164220982]
+[node name="Deck2" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=164220982]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 20.599998, -50)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box48" type="Node3D" parent="City/Northeast" unique_id=315703703]
+[node name="Deck3" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=315703703]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 23.599998, -54)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box49" type="Node3D" parent="City/Northeast" unique_id=155138248]
+[node name="Deck4" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=155138248]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 26.599998, -50)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box50" type="Node3D" parent="City/Northeast" unique_id=296898669]
+[node name="Deck5" type="Node3D" parent="Blocks/Northeast/Building4" unique_id=296898669]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 29.599998, -52)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 8)
 surface = ExtResource("8_q85ox")
 
-[node name="Box51" type="Node3D" parent="City/Northeast" unique_id=61312116]
+[node name="Building5" type="Node3D" parent="Blocks/Northeast"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northeast/Building5" unique_id=61312116]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -74)
 script = ExtResource("4_y5ea2")
 size = Vector3(10, 15, 10)
 surface = ExtResource("5_o6res")
 
-[node name="Box52" type="Node3D" parent="City/Northeast" unique_id=203387325]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northeast/Building5" unique_id=203387325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.25, 2.6, -72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box53" type="Node3D" parent="City/Northeast" unique_id=1067715650]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northeast/Building5" unique_id=1067715650]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.25, 5.6000004, -75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box54" type="Node3D" parent="City/Northeast" unique_id=2059597553]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northeast/Building5" unique_id=2059597553]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.25, 8.6, -72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box55" type="Node3D" parent="City/Northeast" unique_id=1437138857]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northeast/Building5" unique_id=1437138857]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.25, 11.6, -75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box56" type="Node3D" parent="City/Northeast" unique_id=1679742669]
+[node name="Post1" type="Node3D" parent="Blocks/Northeast/Building5" unique_id=1679742669]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 15, -78.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box57" type="Node3D" parent="City/Northeast" unique_id=409370664]
+[node name="Post2" type="Node3D" parent="Blocks/Northeast/Building5" unique_id=409370664]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 15, -78.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box58" type="Node3D" parent="City/Northeast" unique_id=39251957]
+[node name="Post3" type="Node3D" parent="Blocks/Northeast/Building5" unique_id=39251957]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 15, -69.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box59" type="Node3D" parent="City/Northeast" unique_id=1554605673]
+[node name="Post4" type="Node3D" parent="Blocks/Northeast/Building5" unique_id=1554605673]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 15, -69.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box60" type="Node3D" parent="City/Northeast" unique_id=363278376]
+[node name="Deck1" type="Node3D" parent="Blocks/Northeast/Building5" unique_id=363278376]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 17.599998, -76)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box61" type="Node3D" parent="City/Northeast" unique_id=1140529932]
+[node name="Deck2" type="Node3D" parent="Blocks/Northeast/Building5" unique_id=1140529932]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 20.599998, -74)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 8)
 surface = ExtResource("8_q85ox")
 
-[node name="Box62" type="Node3D" parent="City/Northeast" unique_id=2110908103]
+[node name="Building6" type="Node3D" parent="Blocks/Northeast"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northeast/Building6" unique_id=2110908103]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0, -74)
 script = ExtResource("4_y5ea2")
 size = Vector3(10, 15, 10)
 surface = ExtResource("5_o6res")
 
-[node name="Box63" type="Node3D" parent="City/Northeast" unique_id=197958806]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northeast/Building6" unique_id=197958806]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.25, 2.6, -72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box64" type="Node3D" parent="City/Northeast" unique_id=558324061]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northeast/Building6" unique_id=558324061]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.25, 5.6000004, -75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box65" type="Node3D" parent="City/Northeast" unique_id=1753821660]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northeast/Building6" unique_id=1753821660]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.25, 8.6, -72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box66" type="Node3D" parent="City/Northeast" unique_id=1739384342]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northeast/Building6" unique_id=1739384342]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.25, 11.6, -75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box67" type="Node3D" parent="City/Northeast" unique_id=484461319]
+[node name="Post1" type="Node3D" parent="Blocks/Northeast/Building6" unique_id=484461319]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.5, 15, -78.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box68" type="Node3D" parent="City/Northeast" unique_id=1412835011]
+[node name="Post2" type="Node3D" parent="Blocks/Northeast/Building6" unique_id=1412835011]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 15, -78.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box69" type="Node3D" parent="City/Northeast" unique_id=346311429]
+[node name="Post3" type="Node3D" parent="Blocks/Northeast/Building6" unique_id=346311429]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.5, 15, -69.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box70" type="Node3D" parent="City/Northeast" unique_id=1766566836]
+[node name="Post4" type="Node3D" parent="Blocks/Northeast/Building6" unique_id=1766566836]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 15, -69.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box71" type="Node3D" parent="City/Northeast" unique_id=1953956299]
+[node name="Deck1" type="Node3D" parent="Blocks/Northeast/Building6" unique_id=1953956299]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 17.599998, -74)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 8)
 surface = ExtResource("8_q85ox")
 
-[node name="Box72" type="Node3D" parent="City/Northeast" unique_id=2058668940]
+[node name="Building7" type="Node3D" parent="Blocks/Northeast"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northeast/Building7" unique_id=2058668940]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -52)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("5_o6res")
 
-[node name="Box73" type="Node3D" parent="City/Northeast" unique_id=81375821]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northeast/Building7" unique_id=81375821]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.25, 2.6, -60.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box74" type="Node3D" parent="City/Northeast" unique_id=1052370018]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northeast/Building7" unique_id=1052370018]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.75, 5.6000004, -60.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box75" type="Node3D" parent="City/Northeast" unique_id=663334597]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northeast/Building7" unique_id=663334597]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.25, 8.6, -60.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box76" type="Node3D" parent="City/Northeast" unique_id=979071051]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northeast/Building7" unique_id=979071051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.75, 11.6, -60.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box77" type="Node3D" parent="City/Northeast" unique_id=792308157]
+[node name="Building8" type="Node3D" parent="Blocks/Northeast"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northeast/Building8" unique_id=792308157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0, -30)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("5_o6res")
 
-[node name="Box78" type="Node3D" parent="City/Northeast" unique_id=119972394]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northeast/Building8" unique_id=119972394]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.75, 2.6, -31.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box79" type="Node3D" parent="City/Northeast" unique_id=1267766014]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northeast/Building8" unique_id=1267766014]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.75, 5.6000004, -28.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box80" type="Node3D" parent="City/Northeast" unique_id=266122616]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northeast/Building8" unique_id=266122616]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.75, 8.6, -31.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box81" type="Node3D" parent="City/Northeast" unique_id=625132234]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northeast/Building8" unique_id=625132234]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.75, 11.6, -28.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box82" type="Node3D" parent="City/Northeast" unique_id=435426747]
+[node name="HookBeam1" type="Node3D" parent="Blocks/Northeast" unique_id=435426747]
 transform = Transform3D(0.7071068, 0, -0.70710677, 0, 1, 0, 0.7071068, 0, 0.70710677, 41, 31.5, -41)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 1, 31.112698)
 surface = ExtResource("9_eefw0")
 
-[node name="Box83" type="Node3D" parent="City/Northeast" unique_id=1158349378]
+[node name="HookBeam2" type="Node3D" parent="Blocks/Northeast" unique_id=1158349378]
 transform = Transform3D(-0.7071068, 0, -0.70710677, 0, 1, 0, 0.7071068, 0, -0.70710677, 63, 31.5, -41)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 1, 31.112698)
 surface = ExtResource("9_eefw0")
 
-[node name="Box84" type="Node3D" parent="City/Northeast" unique_id=653128739]
+[node name="HookBeam3" type="Node3D" parent="Blocks/Northeast" unique_id=653128739]
 transform = Transform3D(0.7071068, 0, 0.70710677, 0, 1, 0, -0.7071068, 0, 0.70710677, 41, 31.5, -63)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 1, 31.112698)
 surface = ExtResource("9_eefw0")
 
-[node name="Box85" type="Node3D" parent="City/Northeast" unique_id=2119355503]
+[node name="HookBeam4" type="Node3D" parent="Blocks/Northeast" unique_id=2119355503]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 33.5, -65)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 1, 26)
 surface = ExtResource("9_eefw0")
 
-[node name="Box86" type="Node3D" parent="City/Northeast" unique_id=1055009704]
+[node name="HookBeam5" type="Node3D" parent="Blocks/Northeast" unique_id=1055009704]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 29.5, -52)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 1, 44)
 surface = ExtResource("9_eefw0")
 
-[node name="Box87" type="Node3D" parent="City/Northeast" unique_id=14383781]
+[node name="HookBlock1" type="Node3D" parent="Blocks/Northeast" unique_id=14383781]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 37, -41)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 2, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box88" type="Node3D" parent="City/Northeast" unique_id=650789114]
+[node name="HookBlock2" type="Node3D" parent="Blocks/Northeast" unique_id=650789114]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 39, -41)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 2, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box89" type="Node3D" parent="City/Northeast" unique_id=1932079693]
+[node name="HookBlock3" type="Node3D" parent="Blocks/Northeast" unique_id=1932079693]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 35, -63)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 2, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box90" type="Node3D" parent="City/Northeast" unique_id=1813270859]
+[node name="HookBlock4" type="Node3D" parent="Blocks/Northeast" unique_id=1813270859]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 41, -63)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 2, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box91" type="Node3D" parent="City/Northeast" unique_id=317779752]
+[node name="HookBlock5" type="Node3D" parent="Blocks/Northeast" unique_id=317779752]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 39, -52)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 2, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box92" type="Node3D" parent="City/Northeast" unique_id=303314375]
+[node name="HookBlock6" type="Node3D" parent="Blocks/Northeast" unique_id=303314375]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 43, -74)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 2, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box93" type="Node3D" parent="City/Northeast" unique_id=242788817]
+[node name="HookBlock7" type="Node3D" parent="Blocks/Northeast" unique_id=242788817]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 45, -30)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 2, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box94" type="Node3D" parent="City/Northeast" unique_id=691724606]
+[node name="HookBlock8" type="Node3D" parent="Blocks/Northeast" unique_id=691724606]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 37, -41)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 2, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Northwest" type="Node3D" parent="City" unique_id=164202672]
+[node name="Northwest" type="Node3D" parent="Blocks" unique_id=164202672]
 
-[node name="Box" type="Node3D" parent="City/Northwest" unique_id=1143008188]
+[node name="Building1" type="Node3D" parent="Blocks/Northwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northwest/Building1" unique_id=1143008188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -30)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 6, 16)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box2" type="Node3D" parent="City/Northwest" unique_id=1885449146]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northwest/Building1" unique_id=1885449146]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.25, 2.6, -31.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box3" type="Node3D" parent="City/Northwest" unique_id=635441682]
+[node name="Building2" type="Node3D" parent="Blocks/Northwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northwest/Building2" unique_id=635441682]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 0, -30)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 9, 16)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box4" type="Node3D" parent="City/Northwest" unique_id=832731379]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northwest/Building2" unique_id=832731379]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72.25, 2.6, -21.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box5" type="Node3D" parent="City/Northwest" unique_id=768820750]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northwest/Building2" unique_id=768820750]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75.75, 5.6000004, -21.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box6" type="Node3D" parent="City/Northwest" unique_id=772490483]
+[node name="Building3" type="Node3D" parent="Blocks/Northwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northwest/Building3" unique_id=772490483]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, -52)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 12, 16)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box7" type="Node3D" parent="City/Northwest" unique_id=978055982]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northwest/Building3" unique_id=978055982]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 2.6, -53.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box8" type="Node3D" parent="City/Northwest" unique_id=1416108158]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northwest/Building3" unique_id=1416108158]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 5.6000004, -50.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box9" type="Node3D" parent="City/Northwest" unique_id=1503765415]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northwest/Building3" unique_id=1503765415]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 8.6, -53.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box10" type="Node3D" parent="City/Northwest" unique_id=1923298412]
+[node name="Building4" type="Node3D" parent="Blocks/Northwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northwest/Building4" unique_id=1923298412]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 0, -52)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box11" type="Node3D" parent="City/Northwest" unique_id=958429971]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northwest/Building4" unique_id=958429971]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72.25, 2.6, -43.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box12" type="Node3D" parent="City/Northwest" unique_id=1563691100]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northwest/Building4" unique_id=1563691100]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75.75, 5.6000004, -43.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box13" type="Node3D" parent="City/Northwest" unique_id=105047343]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northwest/Building4" unique_id=105047343]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72.25, 8.6, -43.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box14" type="Node3D" parent="City/Northwest" unique_id=511300188]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northwest/Building4" unique_id=511300188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75.75, 11.6, -43.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box15" type="Node3D" parent="City/Northwest" unique_id=2060986883]
+[node name="Building5" type="Node3D" parent="Blocks/Northwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northwest/Building5" unique_id=2060986883]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -74)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 9, 16)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box16" type="Node3D" parent="City/Northwest" unique_id=2008537049]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northwest/Building5" unique_id=2008537049]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.25, 2.6, -75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box17" type="Node3D" parent="City/Northwest" unique_id=1643463577]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northwest/Building5" unique_id=1643463577]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.25, 5.6000004, -72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box18" type="Node3D" parent="City/Northwest" unique_id=1440747820]
+[node name="Building6" type="Node3D" parent="Blocks/Northwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northwest/Building6" unique_id=1440747820]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, -74)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 12, 16)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box19" type="Node3D" parent="City/Northwest" unique_id=663806795]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northwest/Building6" unique_id=663806795]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 2.6, -75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box20" type="Node3D" parent="City/Northwest" unique_id=1989316926]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northwest/Building6" unique_id=1989316926]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 5.6000004, -72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box21" type="Node3D" parent="City/Northwest" unique_id=446893083]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northwest/Building6" unique_id=446893083]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 8.6, -75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box22" type="Node3D" parent="City/Northwest" unique_id=931867612]
+[node name="Building7" type="Node3D" parent="Blocks/Northwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northwest/Building7" unique_id=931867612]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 0, -74)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box23" type="Node3D" parent="City/Northwest" unique_id=1990602473]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northwest/Building7" unique_id=1990602473]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.25, 2.6, -75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box24" type="Node3D" parent="City/Northwest" unique_id=1309625530]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northwest/Building7" unique_id=1309625530]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.25, 5.6000004, -72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box25" type="Node3D" parent="City/Northwest" unique_id=2055446951]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northwest/Building7" unique_id=2055446951]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.25, 8.6, -75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box26" type="Node3D" parent="City/Northwest" unique_id=2028937431]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northwest/Building7" unique_id=2028937431]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.25, 11.6, -72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box27" type="Node3D" parent="City/Northwest" unique_id=355607232]
+[node name="Post1" type="Node3D" parent="Blocks/Northwest/Building7" unique_id=355607232]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -81.5, 15, -81.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box28" type="Node3D" parent="City/Northwest" unique_id=717769297]
+[node name="Post2" type="Node3D" parent="Blocks/Northwest/Building7" unique_id=717769297]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66.5, 15, -81.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box29" type="Node3D" parent="City/Northwest" unique_id=838367286]
+[node name="Post3" type="Node3D" parent="Blocks/Northwest/Building7" unique_id=838367286]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -81.5, 15, -66.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box30" type="Node3D" parent="City/Northwest" unique_id=690023219]
+[node name="Post4" type="Node3D" parent="Blocks/Northwest/Building7" unique_id=690023219]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66.5, 15, -66.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box31" type="Node3D" parent="City/Northwest" unique_id=789660359]
+[node name="Deck1" type="Node3D" parent="Blocks/Northwest/Building7" unique_id=789660359]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 17.599998, -74)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 14)
 surface = ExtResource("8_q85ox")
 
-[node name="Box32" type="Node3D" parent="City/Northwest" unique_id=982241303]
+[node name="Building8" type="Node3D" parent="Blocks/Northwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northwest/Building8" unique_id=982241303]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -52)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box33" type="Node3D" parent="City/Northwest" unique_id=910250107]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northwest/Building8" unique_id=910250107]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.75, 2.6, -60.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box34" type="Node3D" parent="City/Northwest" unique_id=337741746]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northwest/Building8" unique_id=337741746]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.25, 5.6000004, -60.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box35" type="Node3D" parent="City/Northwest" unique_id=1174028879]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northwest/Building8" unique_id=1174028879]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.75, 8.6, -60.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box36" type="Node3D" parent="City/Northwest" unique_id=1763542742]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northwest/Building8" unique_id=1763542742]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.25, 11.6, -60.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box37" type="Node3D" parent="City/Northwest" unique_id=1604435115]
+[node name="Building9" type="Node3D" parent="Blocks/Northwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Northwest/Building9" unique_id=1604435115]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, -30)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box38" type="Node3D" parent="City/Northwest" unique_id=213309623]
+[node name="Ledge1" type="Node3D" parent="Blocks/Northwest/Building9" unique_id=213309623]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.75, 2.6, -28.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box39" type="Node3D" parent="City/Northwest" unique_id=1172555269]
+[node name="Ledge2" type="Node3D" parent="Blocks/Northwest/Building9" unique_id=1172555269]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.75, 5.6000004, -31.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box40" type="Node3D" parent="City/Northwest" unique_id=1674128484]
+[node name="Ledge3" type="Node3D" parent="Blocks/Northwest/Building9" unique_id=1674128484]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.75, 8.6, -28.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box41" type="Node3D" parent="City/Northwest" unique_id=1006960616]
+[node name="Ledge4" type="Node3D" parent="Blocks/Northwest/Building9" unique_id=1006960616]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.75, 11.6, -31.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box42" type="Node3D" parent="City/Northwest" unique_id=314047491]
+[node name="SkyPad1" type="Node3D" parent="Blocks/Northwest" unique_id=314047491]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57.696697, 21.400002, -57.696697)
 script = ExtResource("4_y5ea2")
 size = Vector3(7, 0.6, 7)
 surface = ExtResource("11_02miq")
 
-[node name="Box43" type="Node3D" parent="City/Northwest" unique_id=1622713231]
+[node name="SkyPad2" type="Node3D" parent="Blocks/Northwest" unique_id=1622713231]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -56.31745, 25.400002, -66.40493)
 script = ExtResource("4_y5ea2")
 size = Vector3(7, 0.6, 7)
 surface = ExtResource("11_02miq")
 
-[node name="Box44" type="Node3D" parent="City/Northwest" unique_id=213742675]
+[node name="SkyPad3" type="Node3D" parent="Blocks/Northwest" unique_id=213742675]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.173256, 29.400002, -70.40766)
 script = ExtResource("4_y5ea2")
 size = Vector3(7, 0.6, 7)
 surface = ExtResource("11_02miq")
 
-[node name="Box45" type="Node3D" parent="City/Northwest" unique_id=1579041736]
+[node name="SkyPad4" type="Node3D" parent="Blocks/Northwest" unique_id=1579041736]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70.40766, 33.4, -64.173256)
 script = ExtResource("4_y5ea2")
 size = Vector3(7, 0.6, 7)
 surface = ExtResource("11_02miq")
 
-[node name="Box46" type="Node3D" parent="City/Northwest" unique_id=1095341508]
+[node name="SkyPad5" type="Node3D" parent="Blocks/Northwest" unique_id=1095341508]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66.40493, 37.4, -56.31745)
 script = ExtResource("4_y5ea2")
 size = Vector3(9, 0.6, 9)
 surface = ExtResource("11_02miq")
 
-[node name="Southwest" type="Node3D" parent="City" unique_id=363962379]
+[node name="Southwest" type="Node3D" parent="Blocks" unique_id=363962379]
 
-[node name="Box" type="Node3D" parent="City/Southwest" unique_id=1131162648]
+[node name="Building1" type="Node3D" parent="Blocks/Southwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Southwest/Building1" unique_id=1131162648]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 30)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 12, 16)
 surface = ExtResource("5_o6res")
 
-[node name="Box2" type="Node3D" parent="City/Southwest" unique_id=797317325]
+[node name="Ledge1" type="Node3D" parent="Blocks/Southwest/Building1" unique_id=797317325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.25, 2.6, 28.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box3" type="Node3D" parent="City/Southwest" unique_id=23990742]
+[node name="Ledge2" type="Node3D" parent="Blocks/Southwest/Building1" unique_id=23990742]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.25, 5.6000004, 31.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box4" type="Node3D" parent="City/Southwest" unique_id=1936541474]
+[node name="Ledge3" type="Node3D" parent="Blocks/Southwest/Building1" unique_id=1936541474]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.25, 8.6, 28.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box5" type="Node3D" parent="City/Southwest" unique_id=387342997]
+[node name="Building2" type="Node3D" parent="Blocks/Southwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Southwest/Building2" unique_id=387342997]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 0, 30)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("5_o6res")
 
-[node name="Box6" type="Node3D" parent="City/Southwest" unique_id=1048210968]
+[node name="Ledge1" type="Node3D" parent="Blocks/Southwest/Building2" unique_id=1048210968]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75.75, 2.6, 21.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box7" type="Node3D" parent="City/Southwest" unique_id=1785962939]
+[node name="Ledge2" type="Node3D" parent="Blocks/Southwest/Building2" unique_id=1785962939]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72.25, 5.6000004, 21.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box8" type="Node3D" parent="City/Southwest" unique_id=1535948406]
+[node name="Ledge3" type="Node3D" parent="Blocks/Southwest/Building2" unique_id=1535948406]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75.75, 8.6, 21.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box9" type="Node3D" parent="City/Southwest" unique_id=1600579239]
+[node name="Ledge4" type="Node3D" parent="Blocks/Southwest/Building2" unique_id=1600579239]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72.25, 11.6, 21.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box10" type="Node3D" parent="City/Southwest" unique_id=1973113025]
+[node name="Building3" type="Node3D" parent="Blocks/Southwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Southwest/Building3" unique_id=1973113025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 52)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("5_o6res")
 
-[node name="Box11" type="Node3D" parent="City/Southwest" unique_id=354679950]
+[node name="Ledge1" type="Node3D" parent="Blocks/Southwest/Building3" unique_id=354679950]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 2.6, 50.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box12" type="Node3D" parent="City/Southwest" unique_id=90019696]
+[node name="Ledge2" type="Node3D" parent="Blocks/Southwest/Building3" unique_id=90019696]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 5.6000004, 53.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box13" type="Node3D" parent="City/Southwest" unique_id=1583708659]
+[node name="Ledge3" type="Node3D" parent="Blocks/Southwest/Building3" unique_id=1583708659]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 8.6, 50.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box14" type="Node3D" parent="City/Southwest" unique_id=959539544]
+[node name="Ledge4" type="Node3D" parent="Blocks/Southwest/Building3" unique_id=959539544]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 11.6, 53.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box15" type="Node3D" parent="City/Southwest" unique_id=1279395361]
+[node name="Building4" type="Node3D" parent="Blocks/Southwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Southwest/Building4" unique_id=1279395361]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 0, 52)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 12, 16)
 surface = ExtResource("5_o6res")
 
-[node name="Box16" type="Node3D" parent="City/Southwest" unique_id=859842707]
+[node name="Ledge1" type="Node3D" parent="Blocks/Southwest/Building4" unique_id=859842707]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75.75, 2.6, 43.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box17" type="Node3D" parent="City/Southwest" unique_id=469381579]
+[node name="Ledge2" type="Node3D" parent="Blocks/Southwest/Building4" unique_id=469381579]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72.25, 5.6000004, 43.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box18" type="Node3D" parent="City/Southwest" unique_id=1466280537]
+[node name="Ledge3" type="Node3D" parent="Blocks/Southwest/Building4" unique_id=1466280537]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75.75, 8.6, 43.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box19" type="Node3D" parent="City/Southwest" unique_id=1728327574]
+[node name="Building5" type="Node3D" parent="Blocks/Southwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Southwest/Building5" unique_id=1728327574]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 74)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 12, 16)
 surface = ExtResource("5_o6res")
 
-[node name="Box20" type="Node3D" parent="City/Southwest" unique_id=121162922]
+[node name="Ledge1" type="Node3D" parent="Blocks/Southwest/Building5" unique_id=121162922]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 2.6, 72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box21" type="Node3D" parent="City/Southwest" unique_id=419660797]
+[node name="Ledge2" type="Node3D" parent="Blocks/Southwest/Building5" unique_id=419660797]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 5.6000004, 75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box22" type="Node3D" parent="City/Southwest" unique_id=463230304]
+[node name="Ledge3" type="Node3D" parent="Blocks/Southwest/Building5" unique_id=463230304]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.25, 8.6, 72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box23" type="Node3D" parent="City/Southwest" unique_id=1715793401]
+[node name="Building6" type="Node3D" parent="Blocks/Southwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Southwest/Building6" unique_id=1715793401]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 0, 74)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("5_o6res")
 
-[node name="Box24" type="Node3D" parent="City/Southwest" unique_id=964009787]
+[node name="Ledge1" type="Node3D" parent="Blocks/Southwest/Building6" unique_id=964009787]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.25, 2.6, 72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box25" type="Node3D" parent="City/Southwest" unique_id=29749891]
+[node name="Ledge2" type="Node3D" parent="Blocks/Southwest/Building6" unique_id=29749891]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.25, 5.6000004, 75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box26" type="Node3D" parent="City/Southwest" unique_id=1834734584]
+[node name="Ledge3" type="Node3D" parent="Blocks/Southwest/Building6" unique_id=1834734584]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.25, 8.6, 72.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box27" type="Node3D" parent="City/Southwest" unique_id=950319339]
+[node name="Ledge4" type="Node3D" parent="Blocks/Southwest/Building6" unique_id=950319339]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.25, 11.6, 75.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box28" type="Node3D" parent="City/Southwest" unique_id=1998041]
+[node name="Post1" type="Node3D" parent="Blocks/Southwest/Building6" unique_id=1998041]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -81.5, 15, 66.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box29" type="Node3D" parent="City/Southwest" unique_id=1456010127]
+[node name="Post2" type="Node3D" parent="Blocks/Southwest/Building6" unique_id=1456010127]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66.5, 15, 66.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box30" type="Node3D" parent="City/Southwest" unique_id=800635235]
+[node name="Post3" type="Node3D" parent="Blocks/Southwest/Building6" unique_id=800635235]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -81.5, 15, 81.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box31" type="Node3D" parent="City/Southwest" unique_id=1730858896]
+[node name="Post4" type="Node3D" parent="Blocks/Southwest/Building6" unique_id=1730858896]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66.5, 15, 81.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 3, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box32" type="Node3D" parent="City/Southwest" unique_id=405247983]
+[node name="Deck1" type="Node3D" parent="Blocks/Southwest/Building6" unique_id=405247983]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 17.599998, 74)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 14)
 surface = ExtResource("8_q85ox")
 
-[node name="Box33" type="Node3D" parent="City/Southwest" unique_id=5883037]
+[node name="Building7" type="Node3D" parent="Blocks/Southwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Southwest/Building7" unique_id=5883037]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 30)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("5_o6res")
 
-[node name="Box34" type="Node3D" parent="City/Southwest" unique_id=260665509]
+[node name="Ledge1" type="Node3D" parent="Blocks/Southwest/Building7" unique_id=260665509]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.75, 2.6, 31.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box35" type="Node3D" parent="City/Southwest" unique_id=1197651982]
+[node name="Ledge2" type="Node3D" parent="Blocks/Southwest/Building7" unique_id=1197651982]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.75, 5.6000004, 28.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box36" type="Node3D" parent="City/Southwest" unique_id=1020609813]
+[node name="Ledge3" type="Node3D" parent="Blocks/Southwest/Building7" unique_id=1020609813]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.75, 8.6, 31.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box37" type="Node3D" parent="City/Southwest" unique_id=1419205918]
+[node name="Ledge4" type="Node3D" parent="Blocks/Southwest/Building7" unique_id=1419205918]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.75, 11.6, 28.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box38" type="Node3D" parent="City/Southwest" unique_id=1613775576]
+[node name="Building8" type="Node3D" parent="Blocks/Southwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Southwest/Building8" unique_id=1613775576]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 74)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("5_o6res")
 
-[node name="Box39" type="Node3D" parent="City/Southwest" unique_id=499620478]
+[node name="Ledge1" type="Node3D" parent="Blocks/Southwest/Building8" unique_id=499620478]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.25, 2.6, 82.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box40" type="Node3D" parent="City/Southwest" unique_id=237416075]
+[node name="Ledge2" type="Node3D" parent="Blocks/Southwest/Building8" unique_id=237416075]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.75, 5.6000004, 82.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box41" type="Node3D" parent="City/Southwest" unique_id=773185881]
+[node name="Ledge3" type="Node3D" parent="Blocks/Southwest/Building8" unique_id=773185881]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.25, 8.6, 82.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box42" type="Node3D" parent="City/Southwest" unique_id=181274508]
+[node name="Ledge4" type="Node3D" parent="Blocks/Southwest/Building8" unique_id=181274508]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.75, 11.6, 82.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 1.5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box43" type="Node3D" parent="City/Southwest" unique_id=744154013]
+[node name="Building9" type="Node3D" parent="Blocks/Southwest"]
+
+[node name="Body" type="Node3D" parent="Blocks/Southwest/Building9" unique_id=744154013]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 52)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 15, 16)
 surface = ExtResource("5_o6res")
 
-[node name="Box44" type="Node3D" parent="City/Southwest" unique_id=471398927]
+[node name="Ledge1" type="Node3D" parent="Blocks/Southwest/Building9" unique_id=471398927]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.75, 2.6, 53.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box45" type="Node3D" parent="City/Southwest" unique_id=1605121032]
+[node name="Ledge2" type="Node3D" parent="Blocks/Southwest/Building9" unique_id=1605121032]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.75, 5.6000004, 50.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box46" type="Node3D" parent="City/Southwest" unique_id=1359143524]
+[node name="Ledge3" type="Node3D" parent="Blocks/Southwest/Building9" unique_id=1359143524]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.75, 8.6, 53.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box47" type="Node3D" parent="City/Southwest" unique_id=2121664847]
+[node name="Ledge4" type="Node3D" parent="Blocks/Southwest/Building9" unique_id=2121664847]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.75, 11.6, 50.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box48" type="Node3D" parent="City/Southwest" unique_id=115832841]
+[node name="HookBeam1" type="Node3D" parent="Blocks/Southwest" unique_id=115832841]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -52, 9.7, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(0.6, 0.6, 28)
 surface = ExtResource("9_eefw0")
 
-[node name="Box49" type="Node3D" parent="City/Southwest" unique_id=795869356]
+[node name="HookBeam2" type="Node3D" parent="Blocks/Southwest" unique_id=795869356]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -41, 9.7, 52)
 script = ExtResource("4_y5ea2")
 size = Vector3(0.6, 0.6, 60)
 surface = ExtResource("9_eefw0")
 
-[node name="Box50" type="Node3D" parent="City/Southwest" unique_id=336600307]
+[node name="HookBeam3" type="Node3D" parent="Blocks/Southwest" unique_id=336600307]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -63, 9.7, 52)
 script = ExtResource("4_y5ea2")
 size = Vector3(0.6, 0.6, 60)
 surface = ExtResource("9_eefw0")
 
-[node name="Box51" type="Node3D" parent="City/Southwest" unique_id=2081509954]
+[node name="HookBeam4" type="Node3D" parent="Blocks/Southwest" unique_id=2081509954]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -60, 9.7, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(0.6, 0.6, 44)
 surface = ExtResource("9_eefw0")
 
-[node name="Box52" type="Node3D" parent="City/Southwest" unique_id=1171580842]
+[node name="Bridge1" type="Node3D" parent="Blocks/Southwest" unique_id=1171580842]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42.5, 5.6000004, 52)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 8)
 surface = ExtResource("7_dpcd7")
 
-[node name="Southeast" type="Node3D" parent="City" unique_id=574358985]
+[node name="Southeast" type="Node3D" parent="Blocks" unique_id=574358985]
 
-[node name="Box" type="Node3D" parent="City/Southeast" unique_id=941331068]
+[node name="Frame1" type="Node3D" parent="Blocks/Southeast"]
+
+[node name="Post1" type="Node3D" parent="Blocks/Southeast/Frame1" unique_id=941331068]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, 22.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box2" type="Node3D" parent="City/Southeast" unique_id=1185910018]
+[node name="Post2" type="Node3D" parent="Blocks/Southeast/Frame1" unique_id=1185910018]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 0, 22.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box3" type="Node3D" parent="City/Southeast" unique_id=1405992924]
+[node name="Post3" type="Node3D" parent="Blocks/Southeast/Frame1" unique_id=1405992924]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, 37.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box4" type="Node3D" parent="City/Southeast" unique_id=113356297]
+[node name="Post4" type="Node3D" parent="Blocks/Southeast/Frame1" unique_id=113356297]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 0, 37.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box5" type="Node3D" parent="City/Southeast" unique_id=2028720366]
+[node name="Deck1" type="Node3D" parent="Blocks/Southeast/Frame1" unique_id=2028720366]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 2.6, 26.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box6" type="Node3D" parent="City/Southeast" unique_id=1767916956]
+[node name="Deck2" type="Node3D" parent="Blocks/Southeast/Frame1" unique_id=1767916956]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 5.6000004, 33.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box7" type="Node3D" parent="City/Southeast" unique_id=311918433]
+[node name="Deck3" type="Node3D" parent="Blocks/Southeast/Frame1" unique_id=311918433]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 8.6, 30)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 14)
 surface = ExtResource("8_q85ox")
 
-[node name="Box8" type="Node3D" parent="City/Southeast" unique_id=35102890]
+[node name="Frame2" type="Node3D" parent="Blocks/Southeast"]
+
+[node name="Post1" type="Node3D" parent="Blocks/Southeast/Frame2" unique_id=35102890]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.5, 0, 22.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 12, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box9" type="Node3D" parent="City/Southeast" unique_id=1794009912]
+[node name="Post2" type="Node3D" parent="Blocks/Southeast/Frame2" unique_id=1794009912]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.5, 0, 22.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 12, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box10" type="Node3D" parent="City/Southeast" unique_id=1724951731]
+[node name="Post3" type="Node3D" parent="Blocks/Southeast/Frame2" unique_id=1724951731]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.5, 0, 37.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 12, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box11" type="Node3D" parent="City/Southeast" unique_id=21867175]
+[node name="Post4" type="Node3D" parent="Blocks/Southeast/Frame2" unique_id=21867175]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.5, 0, 37.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 12, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box12" type="Node3D" parent="City/Southeast" unique_id=651856343]
+[node name="Deck1" type="Node3D" parent="Blocks/Southeast/Frame2" unique_id=651856343]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 2.6, 26.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box13" type="Node3D" parent="City/Southeast" unique_id=552358601]
+[node name="Deck2" type="Node3D" parent="Blocks/Southeast/Frame2" unique_id=552358601]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 5.6000004, 33.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box14" type="Node3D" parent="City/Southeast" unique_id=830454580]
+[node name="Deck3" type="Node3D" parent="Blocks/Southeast/Frame2" unique_id=830454580]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 8.6, 26.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box15" type="Node3D" parent="City/Southeast" unique_id=1896227282]
+[node name="Deck4" type="Node3D" parent="Blocks/Southeast/Frame2" unique_id=1896227282]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 11.6, 30)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 14)
 surface = ExtResource("8_q85ox")
 
-[node name="Box16" type="Node3D" parent="City/Southeast" unique_id=1812678651]
+[node name="Frame3" type="Node3D" parent="Blocks/Southeast"]
+
+[node name="Post1" type="Node3D" parent="Blocks/Southeast/Frame3" unique_id=1812678651]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.5, 0, 44.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 18, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box17" type="Node3D" parent="City/Southeast" unique_id=1725568515]
+[node name="Post2" type="Node3D" parent="Blocks/Southeast/Frame3" unique_id=1725568515]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 0, 44.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 18, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box18" type="Node3D" parent="City/Southeast" unique_id=1160481511]
+[node name="Post3" type="Node3D" parent="Blocks/Southeast/Frame3" unique_id=1160481511]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.5, 0, 59.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 18, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box19" type="Node3D" parent="City/Southeast" unique_id=583736681]
+[node name="Post4" type="Node3D" parent="Blocks/Southeast/Frame3" unique_id=583736681]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 0, 59.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 18, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box20" type="Node3D" parent="City/Southeast" unique_id=729621832]
+[node name="Deck1" type="Node3D" parent="Blocks/Southeast/Frame3" unique_id=729621832]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 2.6, 48.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box21" type="Node3D" parent="City/Southeast" unique_id=1952374633]
+[node name="Deck2" type="Node3D" parent="Blocks/Southeast/Frame3" unique_id=1952374633]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 5.6000004, 55.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box22" type="Node3D" parent="City/Southeast" unique_id=1309814681]
+[node name="Deck3" type="Node3D" parent="Blocks/Southeast/Frame3" unique_id=1309814681]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 8.6, 48.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box23" type="Node3D" parent="City/Southeast" unique_id=2043297692]
+[node name="Deck4" type="Node3D" parent="Blocks/Southeast/Frame3" unique_id=2043297692]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 11.6, 55.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box24" type="Node3D" parent="City/Southeast" unique_id=1672555703]
+[node name="Deck5" type="Node3D" parent="Blocks/Southeast/Frame3" unique_id=1672555703]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 14.6, 48.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box25" type="Node3D" parent="City/Southeast" unique_id=1007003723]
+[node name="Deck6" type="Node3D" parent="Blocks/Southeast/Frame3" unique_id=1007003723]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 17.599998, 52)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 14)
 surface = ExtResource("8_q85ox")
 
-[node name="Box26" type="Node3D" parent="City/Southeast" unique_id=1677731440]
+[node name="Frame4" type="Node3D" parent="Blocks/Southeast"]
+
+[node name="Post1" type="Node3D" parent="Blocks/Southeast/Frame4" unique_id=1677731440]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.5, 0, 44.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box27" type="Node3D" parent="City/Southeast" unique_id=7610622]
+[node name="Post2" type="Node3D" parent="Blocks/Southeast/Frame4" unique_id=7610622]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.5, 0, 44.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box28" type="Node3D" parent="City/Southeast" unique_id=1590006056]
+[node name="Post3" type="Node3D" parent="Blocks/Southeast/Frame4" unique_id=1590006056]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.5, 0, 59.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box29" type="Node3D" parent="City/Southeast" unique_id=388033920]
+[node name="Post4" type="Node3D" parent="Blocks/Southeast/Frame4" unique_id=388033920]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.5, 0, 59.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box30" type="Node3D" parent="City/Southeast" unique_id=34245635]
+[node name="Deck1" type="Node3D" parent="Blocks/Southeast/Frame4" unique_id=34245635]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 2.6, 48.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box31" type="Node3D" parent="City/Southeast" unique_id=1088337726]
+[node name="Deck2" type="Node3D" parent="Blocks/Southeast/Frame4" unique_id=1088337726]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 5.6000004, 55.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box32" type="Node3D" parent="City/Southeast" unique_id=1867330570]
+[node name="Deck3" type="Node3D" parent="Blocks/Southeast/Frame4" unique_id=1867330570]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 8.6, 48.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box33" type="Node3D" parent="City/Southeast" unique_id=2080350899]
+[node name="Deck4" type="Node3D" parent="Blocks/Southeast/Frame4" unique_id=2080350899]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 11.6, 55.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box34" type="Node3D" parent="City/Southeast" unique_id=1964666812]
+[node name="Deck5" type="Node3D" parent="Blocks/Southeast/Frame4" unique_id=1964666812]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 14.6, 52)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 14)
 surface = ExtResource("8_q85ox")
 
-[node name="Box35" type="Node3D" parent="City/Southeast" unique_id=212373229]
+[node name="Frame5" type="Node3D" parent="Blocks/Southeast"]
+
+[node name="Post1" type="Node3D" parent="Blocks/Southeast/Frame5" unique_id=212373229]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, 66.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box36" type="Node3D" parent="City/Southeast" unique_id=1902242963]
+[node name="Post2" type="Node3D" parent="Blocks/Southeast/Frame5" unique_id=1902242963]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 0, 66.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box37" type="Node3D" parent="City/Southeast" unique_id=322251237]
+[node name="Post3" type="Node3D" parent="Blocks/Southeast/Frame5" unique_id=322251237]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, 81.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box38" type="Node3D" parent="City/Southeast" unique_id=58200418]
+[node name="Post4" type="Node3D" parent="Blocks/Southeast/Frame5" unique_id=58200418]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 0, 81.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box39" type="Node3D" parent="City/Southeast" unique_id=1802450340]
+[node name="Deck1" type="Node3D" parent="Blocks/Southeast/Frame5" unique_id=1802450340]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 2.6, 70.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box40" type="Node3D" parent="City/Southeast" unique_id=906732871]
+[node name="Deck2" type="Node3D" parent="Blocks/Southeast/Frame5" unique_id=906732871]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 5.6000004, 74)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 14)
 surface = ExtResource("8_q85ox")
 
-[node name="Box41" type="Node3D" parent="City/Southeast" unique_id=1424276051]
+[node name="Frame6" type="Node3D" parent="Blocks/Southeast"]
+
+[node name="Post1" type="Node3D" parent="Blocks/Southeast/Frame6" unique_id=1424276051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.5, 0, 66.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box42" type="Node3D" parent="City/Southeast" unique_id=1005010120]
+[node name="Post2" type="Node3D" parent="Blocks/Southeast/Frame6" unique_id=1005010120]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 0, 66.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box43" type="Node3D" parent="City/Southeast" unique_id=1433207779]
+[node name="Post3" type="Node3D" parent="Blocks/Southeast/Frame6" unique_id=1433207779]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.5, 0, 81.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box44" type="Node3D" parent="City/Southeast" unique_id=802210181]
+[node name="Post4" type="Node3D" parent="Blocks/Southeast/Frame6" unique_id=802210181]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 0, 81.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 9, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box45" type="Node3D" parent="City/Southeast" unique_id=94525772]
+[node name="Deck1" type="Node3D" parent="Blocks/Southeast/Frame6" unique_id=94525772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 2.6, 70.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box46" type="Node3D" parent="City/Southeast" unique_id=370753981]
+[node name="Deck2" type="Node3D" parent="Blocks/Southeast/Frame6" unique_id=370753981]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 5.6000004, 77.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box47" type="Node3D" parent="City/Southeast" unique_id=1071968544]
+[node name="Deck3" type="Node3D" parent="Blocks/Southeast/Frame6" unique_id=1071968544]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 8.6, 74)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 14)
 surface = ExtResource("8_q85ox")
 
-[node name="Box48" type="Node3D" parent="City/Southeast" unique_id=388233245]
+[node name="Frame7" type="Node3D" parent="Blocks/Southeast"]
+
+[node name="Post1" type="Node3D" parent="Blocks/Southeast/Frame7" unique_id=388233245]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.5, 0, 66.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box49" type="Node3D" parent="City/Southeast" unique_id=923099643]
+[node name="Post2" type="Node3D" parent="Blocks/Southeast/Frame7" unique_id=923099643]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.5, 0, 66.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box50" type="Node3D" parent="City/Southeast" unique_id=934986691]
+[node name="Post3" type="Node3D" parent="Blocks/Southeast/Frame7" unique_id=934986691]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.5, 0, 81.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box51" type="Node3D" parent="City/Southeast" unique_id=1851418659]
+[node name="Post4" type="Node3D" parent="Blocks/Southeast/Frame7" unique_id=1851418659]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.5, 0, 81.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box52" type="Node3D" parent="City/Southeast" unique_id=406713253]
+[node name="Deck1" type="Node3D" parent="Blocks/Southeast/Frame7" unique_id=406713253]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 2.6, 70.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box53" type="Node3D" parent="City/Southeast" unique_id=1180182955]
+[node name="Deck2" type="Node3D" parent="Blocks/Southeast/Frame7" unique_id=1180182955]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 5.6000004, 74)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 14)
 surface = ExtResource("8_q85ox")
 
-[node name="Box54" type="Node3D" parent="City/Southeast" unique_id=1911716865]
+[node name="Frame8" type="Node3D" parent="Blocks/Southeast"]
+
+[node name="Post1" type="Node3D" parent="Blocks/Southeast/Frame8" unique_id=1911716865]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, 44.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box55" type="Node3D" parent="City/Southeast" unique_id=620257477]
+[node name="Post2" type="Node3D" parent="Blocks/Southeast/Frame8" unique_id=620257477]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 0, 44.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box56" type="Node3D" parent="City/Southeast" unique_id=1192502540]
+[node name="Post3" type="Node3D" parent="Blocks/Southeast/Frame8" unique_id=1192502540]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, 59.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box57" type="Node3D" parent="City/Southeast" unique_id=1871457586]
+[node name="Post4" type="Node3D" parent="Blocks/Southeast/Frame8" unique_id=1871457586]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 0, 59.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box58" type="Node3D" parent="City/Southeast" unique_id=350174838]
+[node name="Deck1" type="Node3D" parent="Blocks/Southeast/Frame8" unique_id=350174838]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 2.6, 48.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box59" type="Node3D" parent="City/Southeast" unique_id=175956434]
+[node name="Deck2" type="Node3D" parent="Blocks/Southeast/Frame8" unique_id=175956434]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 5.6000004, 55.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box60" type="Node3D" parent="City/Southeast" unique_id=2004188280]
+[node name="Deck3" type="Node3D" parent="Blocks/Southeast/Frame8" unique_id=2004188280]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 8.6, 48.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box61" type="Node3D" parent="City/Southeast" unique_id=1519463300]
+[node name="Deck4" type="Node3D" parent="Blocks/Southeast/Frame8" unique_id=1519463300]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 11.6, 55.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box62" type="Node3D" parent="City/Southeast" unique_id=175078434]
+[node name="Deck5" type="Node3D" parent="Blocks/Southeast/Frame8" unique_id=175078434]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 14.6, 52)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 14)
 surface = ExtResource("8_q85ox")
 
-[node name="Box63" type="Node3D" parent="City/Southeast" unique_id=392774884]
+[node name="Frame9" type="Node3D" parent="Blocks/Southeast"]
+
+[node name="Post1" type="Node3D" parent="Blocks/Southeast/Frame9" unique_id=392774884]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.5, 0, 22.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box64" type="Node3D" parent="City/Southeast" unique_id=1835502013]
+[node name="Post2" type="Node3D" parent="Blocks/Southeast/Frame9" unique_id=1835502013]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 0, 22.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box65" type="Node3D" parent="City/Southeast" unique_id=1997456860]
+[node name="Post3" type="Node3D" parent="Blocks/Southeast/Frame9" unique_id=1997456860]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.5, 0, 37.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box66" type="Node3D" parent="City/Southeast" unique_id=1096042506]
+[node name="Post4" type="Node3D" parent="Blocks/Southeast/Frame9" unique_id=1096042506]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 0, 37.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 15, 1)
 surface = ExtResource("8_q85ox")
 
-[node name="Box67" type="Node3D" parent="City/Southeast" unique_id=1361723867]
+[node name="Deck1" type="Node3D" parent="Blocks/Southeast/Frame9" unique_id=1361723867]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 2.6, 26.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box68" type="Node3D" parent="City/Southeast" unique_id=1584156609]
+[node name="Deck2" type="Node3D" parent="Blocks/Southeast/Frame9" unique_id=1584156609]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 5.6000004, 33.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box69" type="Node3D" parent="City/Southeast" unique_id=76065495]
+[node name="Deck3" type="Node3D" parent="Blocks/Southeast/Frame9" unique_id=76065495]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 8.6, 26.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box70" type="Node3D" parent="City/Southeast" unique_id=64912996]
+[node name="Deck4" type="Node3D" parent="Blocks/Southeast/Frame9" unique_id=64912996]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 11.6, 33.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box71" type="Node3D" parent="City/Southeast" unique_id=1310046234]
+[node name="Deck5" type="Node3D" parent="Blocks/Southeast/Frame9" unique_id=1310046234]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 14.6, 30)
 script = ExtResource("4_y5ea2")
 size = Vector3(14, 0.4, 14)
 surface = ExtResource("8_q85ox")
 
-[node name="Box72" type="Node3D" parent="City/Southeast" unique_id=773576285]
+[node name="Crane1" type="Node3D" parent="Blocks/Southeast"]
+
+[node name="Mast" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=773576285]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 35, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box73" type="Node3D" parent="City/Southeast" unique_id=1412164901]
+[node name="Step1" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=1412164901]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 2.6, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 0.4, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box74" type="Node3D" parent="City/Southeast" unique_id=1267680464]
+[node name="Step2" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=1267680464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 5.6000004, 66)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 0.4, 4)
 surface = ExtResource("9_eefw0")
 
-[node name="Box75" type="Node3D" parent="City/Southeast" unique_id=1308233422]
+[node name="Step3" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=1308233422]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 8.6, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 0.4, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box76" type="Node3D" parent="City/Southeast" unique_id=171914543]
+[node name="Step4" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=171914543]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 11.6, 60)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 0.4, 4)
 surface = ExtResource("9_eefw0")
 
-[node name="Box77" type="Node3D" parent="City/Southeast" unique_id=1761631544]
+[node name="Step5" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=1761631544]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 14.6, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 0.4, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box78" type="Node3D" parent="City/Southeast" unique_id=1103725032]
+[node name="Step6" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=1103725032]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 17.599998, 66)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 0.4, 4)
 surface = ExtResource("9_eefw0")
 
-[node name="Box79" type="Node3D" parent="City/Southeast" unique_id=193037828]
+[node name="Step7" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=193037828]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 20.599998, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 0.4, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box80" type="Node3D" parent="City/Southeast" unique_id=918625821]
+[node name="Step8" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=918625821]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 23.599998, 60)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 0.4, 4)
 surface = ExtResource("9_eefw0")
 
-[node name="Box81" type="Node3D" parent="City/Southeast" unique_id=2044616954]
+[node name="Step9" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=2044616954]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 26.599998, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 0.4, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box82" type="Node3D" parent="City/Southeast" unique_id=1392733648]
+[node name="Top" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=1392733648]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 29.599998, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 8)
 surface = ExtResource("8_q85ox")
 
-[node name="Box83" type="Node3D" parent="City/Southeast" unique_id=1151763750]
+[node name="Arm1" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=1151763750]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 35, 43.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 1, 41)
 surface = ExtResource("8_q85ox")
 
-[node name="Box84" type="Node3D" parent="City/Southeast" unique_id=372061189]
+[node name="Arm2" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=372061189]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 63, 35, 68.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 1, 9)
 surface = ExtResource("8_q85ox")
 
-[node name="Box85" type="Node3D" parent="City/Southeast" unique_id=210706634]
+[node name="Weight" type="Node3D" parent="Blocks/Southeast/Crane1" unique_id=210706634]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 32, 71.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 3, 3)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box86" type="Node3D" parent="City/Southeast" unique_id=416670518]
+[node name="Crane2" type="Node3D" parent="Blocks/Southeast"]
+
+[node name="Mast" type="Node3D" parent="Blocks/Southeast/Crane2" unique_id=416670518]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 25, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box87" type="Node3D" parent="City/Southeast" unique_id=1897374758]
+[node name="Step1" type="Node3D" parent="Blocks/Southeast/Crane2" unique_id=1897374758]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 2.6, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 0.4, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box88" type="Node3D" parent="City/Southeast" unique_id=1717546549]
+[node name="Step2" type="Node3D" parent="Blocks/Southeast/Crane2" unique_id=1717546549]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 5.6000004, 44)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 0.4, 4)
 surface = ExtResource("9_eefw0")
 
-[node name="Box89" type="Node3D" parent="City/Southeast" unique_id=843336348]
+[node name="Step3" type="Node3D" parent="Blocks/Southeast/Crane2" unique_id=843336348]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 8.6, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 0.4, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box90" type="Node3D" parent="City/Southeast" unique_id=1686135211]
+[node name="Step4" type="Node3D" parent="Blocks/Southeast/Crane2" unique_id=1686135211]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 11.6, 38)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 0.4, 4)
 surface = ExtResource("9_eefw0")
 
-[node name="Box91" type="Node3D" parent="City/Southeast" unique_id=1157269775]
+[node name="Step5" type="Node3D" parent="Blocks/Southeast/Crane2" unique_id=1157269775]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 14.6, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 0.4, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box92" type="Node3D" parent="City/Southeast" unique_id=1311380373]
+[node name="Step6" type="Node3D" parent="Blocks/Southeast/Crane2" unique_id=1311380373]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 17.599998, 44)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 0.4, 4)
 surface = ExtResource("9_eefw0")
 
-[node name="Box93" type="Node3D" parent="City/Southeast" unique_id=155155432]
+[node name="Top" type="Node3D" parent="Blocks/Southeast/Crane2" unique_id=155155432]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 19.599998, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(8, 0.4, 8)
 surface = ExtResource("8_q85ox")
 
-[node name="Box94" type="Node3D" parent="City/Southeast" unique_id=1683461835]
+[node name="Arm1" type="Node3D" parent="Blocks/Southeast/Crane2" unique_id=1683461835]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 59.5, 25, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 1, 39)
 surface = ExtResource("8_q85ox")
 
-[node name="Box95" type="Node3D" parent="City/Southeast" unique_id=1399658984]
+[node name="Arm2" type="Node3D" parent="Blocks/Southeast/Crane2" unique_id=1399658984]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 36.5, 25, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 1, 7)
 surface = ExtResource("8_q85ox")
 
-[node name="Box96" type="Node3D" parent="City/Southeast" unique_id=1348687016]
+[node name="Weight" type="Node3D" parent="Blocks/Southeast/Crane2" unique_id=1348687016]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 22, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 3, 3)
 surface = ExtResource("10_h2uhq")
 
-[node name="Spire" type="Node3D" parent="City" unique_id=1857558120]
+[node name="Spire" type="Node3D" parent="Blocks" unique_id=1857558120]
 
-[node name="Wall" type="Node3D" parent="City/Spire" unique_id=140057625]
+[node name="Wall" type="Node3D" parent="Blocks/Spire" unique_id=140057625]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7.5)
 script = ExtResource("6_4io48")
 length = 16.0
@@ -1869,21 +1949,21 @@ height = 3.8
 openings = Array[Rect2]([Rect2(-1.5, 0, 3, 1.1)])
 surface = ExtResource("5_o6res")
 
-[node name="Wall2" type="Node3D" parent="City/Spire" unique_id=874092412]
+[node name="Wall2" type="Node3D" parent="Blocks/Spire" unique_id=874092412]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7.5)
 script = ExtResource("6_4io48")
 length = 16.0
 height = 3.8
 surface = ExtResource("5_o6res")
 
-[node name="Wall3" type="Node3D" parent="City/Spire" unique_id=251236405]
+[node name="Wall3" type="Node3D" parent="Blocks/Spire" unique_id=251236405]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -7.5, 0, 0)
 script = ExtResource("6_4io48")
 length = 14.0
 height = 3.8
 surface = ExtResource("5_o6res")
 
-[node name="Wall4" type="Node3D" parent="City/Spire" unique_id=1654667983]
+[node name="Wall4" type="Node3D" parent="Blocks/Spire" unique_id=1654667983]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 7.5, 0, 0)
 script = ExtResource("6_4io48")
 length = 14.0
@@ -1891,270 +1971,270 @@ height = 3.8
 openings = Array[Rect2]([Rect2(-1.5, 0, 3, 1.1)])
 surface = ExtResource("5_o6res")
 
-[node name="Box" type="Node3D" parent="City/Spire" unique_id=1873971491]
+[node name="Deck1" type="Node3D" parent="Blocks/Spire" unique_id=1873971491]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(16, 0.4, 16)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box2" type="Node3D" parent="City/Spire" unique_id=1266246245]
+[node name="Plinth1" type="Node3D" parent="Blocks/Spire" unique_id=1266246245]
 script = ExtResource("4_y5ea2")
 size = Vector3(5.2, 0.9, 5.2)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box3" type="Node3D" parent="City/Spire" unique_id=2044722203]
+[node name="Step1" type="Node3D" parent="Blocks/Spire" unique_id=2044722203]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 0, 9.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 2.2, 3)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box4" type="Node3D" parent="City/Spire" unique_id=2064511322]
+[node name="Step2" type="Node3D" parent="Blocks/Spire" unique_id=2064511322]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0, -2.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 2.2, 3)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box5" type="Node3D" parent="City/Spire" unique_id=426015837]
+[node name="Base1" type="Node3D" parent="Blocks/Spire" unique_id=426015837]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(10, 3, 10)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box6" type="Node3D" parent="City/Spire" unique_id=1005907545]
+[node name="Tower1" type="Node3D" parent="Blocks/Spire" unique_id=1005907545]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.200001, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 32.8, 6)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box7" type="Node3D" parent="City/Spire" unique_id=1660772003]
+[node name="Ledge1" type="Node3D" parent="Blocks/Spire" unique_id=1660772003]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.3, 4.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box8" type="Node3D" parent="City/Spire" unique_id=1794026690]
+[node name="Ledge2" type="Node3D" parent="Blocks/Spire" unique_id=1794026690]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 11.8, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box9" type="Node3D" parent="City/Spire" unique_id=1785940958]
+[node name="Ledge3" type="Node3D" parent="Blocks/Spire" unique_id=1785940958]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.3, -4.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box10" type="Node3D" parent="City/Spire" unique_id=1142456428]
+[node name="Ledge4" type="Node3D" parent="Blocks/Spire" unique_id=1142456428]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 16.8, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box11" type="Node3D" parent="City/Spire" unique_id=973685809]
+[node name="Ledge5" type="Node3D" parent="Blocks/Spire" unique_id=973685809]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 19.3, 4.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box12" type="Node3D" parent="City/Spire" unique_id=1497398894]
+[node name="Ledge6" type="Node3D" parent="Blocks/Spire" unique_id=1497398894]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 21.8, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box13" type="Node3D" parent="City/Spire" unique_id=1940498583]
+[node name="Ledge7" type="Node3D" parent="Blocks/Spire" unique_id=1940498583]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 24.3, -4.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box14" type="Node3D" parent="City/Spire" unique_id=423124587]
+[node name="Ledge8" type="Node3D" parent="Blocks/Spire" unique_id=423124587]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 26.8, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box15" type="Node3D" parent="City/Spire" unique_id=1478323881]
+[node name="Ledge9" type="Node3D" parent="Blocks/Spire" unique_id=1478323881]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 29.3, 4.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box16" type="Node3D" parent="City/Spire" unique_id=872465988]
+[node name="Ledge10" type="Node3D" parent="Blocks/Spire" unique_id=872465988]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 31.8, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box17" type="Node3D" parent="City/Spire" unique_id=245184212]
+[node name="Ledge11" type="Node3D" parent="Blocks/Spire" unique_id=245184212]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 34.3, -4.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 0.4, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box18" type="Node3D" parent="City/Spire" unique_id=552488965]
+[node name="Ledge12" type="Node3D" parent="Blocks/Spire" unique_id=552488965]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 36.8, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 0.4, 5)
 surface = ExtResource("7_dpcd7")
 
-[node name="Sky" type="Node3D" parent="City" unique_id=801243973]
+[node name="Sky" type="Node3D" parent="Blocks" unique_id=801243973]
 
-[node name="Box" type="Node3D" parent="City/Sky" unique_id=194496294]
+[node name="SkyPad1" type="Node3D" parent="Blocks/Sky" unique_id=194496294]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.776604, 27.400002, 33.259663)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 0.6, 6)
 surface = ExtResource("11_02miq")
 
-[node name="Box2" type="Node3D" parent="City/Sky" unique_id=238985195]
+[node name="SkyPad2" type="Node3D" parent="Blocks/Sky" unique_id=238985195]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.259663, 30.400002, 13.776604)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 0.6, 6)
 surface = ExtResource("11_02miq")
 
-[node name="Box3" type="Node3D" parent="City/Sky" unique_id=72027599]
+[node name="SkyPad3" type="Node3D" parent="Blocks/Sky" unique_id=72027599]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.259663, 27.400002, -13.776604)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 0.6, 6)
 surface = ExtResource("11_02miq")
 
-[node name="Box4" type="Node3D" parent="City/Sky" unique_id=119540903]
+[node name="SkyPad4" type="Node3D" parent="Blocks/Sky" unique_id=119540903]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.776604, 30.400002, -33.259663)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 0.6, 6)
 surface = ExtResource("11_02miq")
 
-[node name="Box5" type="Node3D" parent="City/Sky" unique_id=1878834667]
+[node name="SkyPad5" type="Node3D" parent="Blocks/Sky" unique_id=1878834667]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.776604, 27.400002, -33.259663)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 0.6, 6)
 surface = ExtResource("11_02miq")
 
-[node name="Box6" type="Node3D" parent="City/Sky" unique_id=691981781]
+[node name="SkyPad6" type="Node3D" parent="Blocks/Sky" unique_id=691981781]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.259663, 30.400002, -13.776604)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 0.6, 6)
 surface = ExtResource("11_02miq")
 
-[node name="Box7" type="Node3D" parent="City/Sky" unique_id=488486358]
+[node name="SkyPad7" type="Node3D" parent="Blocks/Sky" unique_id=488486358]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.259663, 27.400002, 13.776604)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 0.6, 6)
 surface = ExtResource("11_02miq")
 
-[node name="Box8" type="Node3D" parent="City/Sky" unique_id=1908325063]
+[node name="SkyPad8" type="Node3D" parent="Blocks/Sky" unique_id=1908325063]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.776604, 30.400002, 33.259663)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 0.6, 6)
 surface = ExtResource("11_02miq")
 
-[node name="Box9" type="Node3D" parent="City/Sky" unique_id=1580291055]
+[node name="SkyPad9" type="Node3D" parent="Blocks/Sky" unique_id=1580291055]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 23.400002, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 0.6, 5)
 surface = ExtResource("11_02miq")
 
-[node name="Box10" type="Node3D" parent="City/Sky" unique_id=996345014]
+[node name="SkyPad10" type="Node3D" parent="Blocks/Sky" unique_id=996345014]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 26.400002, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 0.6, 5)
 surface = ExtResource("11_02miq")
 
-[node name="Box11" type="Node3D" parent="City/Sky" unique_id=1542942918]
+[node name="SkyPad11" type="Node3D" parent="Blocks/Sky" unique_id=1542942918]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 29.400002, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 0.6, 5)
 surface = ExtResource("11_02miq")
 
-[node name="Box12" type="Node3D" parent="City/Sky" unique_id=703414598]
+[node name="SkyPad12" type="Node3D" parent="Blocks/Sky" unique_id=703414598]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 25.400002, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 0.6, 5)
 surface = ExtResource("11_02miq")
 
-[node name="Box13" type="Node3D" parent="City/Sky" unique_id=671753518]
+[node name="TopPad1" type="Node3D" parent="Blocks/Sky" unique_id=671753518]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 60, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(12, 2, 12)
 surface = ExtResource("11_02miq")
 
-[node name="Box14" type="Node3D" parent="City/Sky" unique_id=1623862451]
+[node name="HookBlock1" type="Node3D" parent="Blocks/Sky" unique_id=1623862451]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 60, -7)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 2, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box15" type="Node3D" parent="City/Sky" unique_id=440116616]
+[node name="HookBlock2" type="Node3D" parent="Blocks/Sky" unique_id=440116616]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 60, 7)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 2, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Sewer" type="Node3D" parent="City" unique_id=1606944423]
+[node name="Sewer" type="Node3D" parent="Blocks" unique_id=1606944423]
 
-[node name="Box" type="Node3D" parent="City/Sewer" unique_id=630154967]
+[node name="Floor1" type="Node3D" parent="Blocks/Sewer" unique_id=630154967]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -7, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(88, 1, 6)
 surface = ExtResource("3_t32fl")
 
-[node name="Box2" type="Node3D" parent="City/Sewer" unique_id=474291770]
+[node name="Wall1" type="Node3D" parent="Blocks/Sewer" unique_id=474291770]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, 60.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(88, 5, 1)
 surface = ExtResource("5_o6res")
 
-[node name="Box3" type="Node3D" parent="City/Sewer" unique_id=1868325306]
+[node name="Wall2" type="Node3D" parent="Blocks/Sewer" unique_id=1868325306]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.5, -6, 65.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(39, 5, 1)
 surface = ExtResource("5_o6res")
 
-[node name="Box4" type="Node3D" parent="City/Sewer" unique_id=828425959]
+[node name="Wall3" type="Node3D" parent="Blocks/Sewer" unique_id=828425959]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, -6, 65.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(39, 5, 1)
 surface = ExtResource("5_o6res")
 
-[node name="Box5" type="Node3D" parent="City/Sewer" unique_id=954276188]
+[node name="Floor2" type="Node3D" parent="Blocks/Sewer" unique_id=954276188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -7, 70)
 script = ExtResource("4_y5ea2")
 size = Vector3(12, 1, 8)
 surface = ExtResource("3_t32fl")
 
-[node name="Box6" type="Node3D" parent="City/Sewer" unique_id=1586284727]
+[node name="Wall4" type="Node3D" parent="Blocks/Sewer" unique_id=1586284727]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, 73.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(12, 5, 1)
 surface = ExtResource("5_o6res")
 
-[node name="Box7" type="Node3D" parent="City/Sewer" unique_id=239198243]
+[node name="Wall5" type="Node3D" parent="Blocks/Sewer" unique_id=239198243]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, -6, 69.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 5, 7)
 surface = ExtResource("5_o6res")
 
-[node name="Box8" type="Node3D" parent="City/Sewer" unique_id=460150106]
+[node name="Wall6" type="Node3D" parent="Blocks/Sewer" unique_id=460150106]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, -6, 69.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 5, 7)
 surface = ExtResource("5_o6res")
 
-[node name="Box9" type="Node3D" parent="City/Sewer" unique_id=1212579360]
+[node name="Wall7" type="Node3D" parent="Blocks/Sewer" unique_id=1212579360]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.5, -6, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 5, 4)
 surface = ExtResource("5_o6res")
 
-[node name="Box10" type="Node3D" parent="City/Sewer" unique_id=848251363]
+[node name="Wall8" type="Node3D" parent="Blocks/Sewer" unique_id=848251363]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.5, -6, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 5, 4)
 surface = ExtResource("5_o6res")
 
-[node name="Hollow tower" type="Node3D" parent="City" unique_id=1207897575]
+[node name="Hollow tower" type="Node3D" parent="Blocks" unique_id=1207897575]
 
-[node name="Wall" type="Node3D" parent="City/Hollow tower" unique_id=576758005]
+[node name="Wall" type="Node3D" parent="Blocks/Hollow tower" unique_id=576758005]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 68.5, 0, -74)
 script = ExtResource("6_4io48")
 length = 12.0
@@ -2162,186 +2242,186 @@ height = 27.0
 openings = Array[Rect2]([Rect2(-1.5, 0, 3, 1.1)])
 surface = ExtResource("5_o6res")
 
-[node name="Wall2" type="Node3D" parent="City/Hollow tower" unique_id=921968066]
+[node name="Wall2" type="Node3D" parent="Blocks/Hollow tower" unique_id=921968066]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 79.5, 0, -74)
 script = ExtResource("6_4io48")
 length = 12.0
 height = 27.0
 surface = ExtResource("5_o6res")
 
-[node name="Wall3" type="Node3D" parent="City/Hollow tower" unique_id=1761530332]
+[node name="Wall3" type="Node3D" parent="Blocks/Hollow tower" unique_id=1761530332]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 0, -79.5)
 script = ExtResource("6_4io48")
 height = 27.0
 surface = ExtResource("5_o6res")
 
-[node name="Wall4" type="Node3D" parent="City/Hollow tower" unique_id=1281117684]
+[node name="Wall4" type="Node3D" parent="Blocks/Hollow tower" unique_id=1281117684]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 0, -68.5)
 script = ExtResource("6_4io48")
 height = 27.0
 surface = ExtResource("5_o6res")
 
-[node name="Foundry" type="Node3D" parent="City" unique_id=1232717705]
+[node name="Foundry" type="Node3D" parent="Blocks" unique_id=1232717705]
 
-[node name="Box" type="Node3D" parent="City/Foundry" unique_id=50026547]
+[node name="Step1" type="Node3D" parent="Blocks/Foundry" unique_id=50026547]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0, 30)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 1.5, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box2" type="Node3D" parent="City/Foundry" unique_id=315912436]
+[node name="Step2" type="Node3D" parent="Blocks/Foundry" unique_id=315912436]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 0, 30)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 1.5, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box3" type="Node3D" parent="City/Foundry" unique_id=1623779927]
+[node name="Step3" type="Node3D" parent="Blocks/Foundry" unique_id=1623779927]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 85)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 1.5, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box4" type="Node3D" parent="City/Foundry" unique_id=326720250]
+[node name="Step4" type="Node3D" parent="Blocks/Foundry" unique_id=326720250]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 0, 85)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 1.5, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box5" type="Node3D" parent="City/Foundry" unique_id=1547102171]
+[node name="Step5" type="Node3D" parent="Blocks/Foundry" unique_id=1547102171]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 0, 74)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 1.5, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box6" type="Node3D" parent="City/Foundry" unique_id=1994086788]
+[node name="Step6" type="Node3D" parent="Blocks/Foundry" unique_id=1994086788]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 0, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 1.5, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box7" type="Node3D" parent="City/Foundry" unique_id=1537705167]
+[node name="Step7" type="Node3D" parent="Blocks/Foundry" unique_id=1537705167]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0, 85)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 1.5, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box8" type="Node3D" parent="City/Foundry" unique_id=467531726]
+[node name="Step8" type="Node3D" parent="Blocks/Foundry" unique_id=467531726]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 0, 41)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 1.5, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box9" type="Node3D" parent="City/Foundry" unique_id=262734047]
+[node name="Step9" type="Node3D" parent="Blocks/Foundry" unique_id=262734047]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0, 85)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 1.5, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box10" type="Node3D" parent="City/Foundry" unique_id=65450932]
+[node name="Step10" type="Node3D" parent="Blocks/Foundry" unique_id=65450932]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 0, 85)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 1.5, 4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box11" type="Node3D" parent="City/Foundry" unique_id=1351420921]
+[node name="Wall1" type="Node3D" parent="Blocks/Foundry" unique_id=1351420921]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0, 32)
 script = ExtResource("4_y5ea2")
 size = Vector3(0.8, 8, 12)
 surface = ExtResource("5_o6res")
 
-[node name="Box12" type="Node3D" parent="City/Foundry" unique_id=1529389609]
+[node name="Step11" type="Node3D" parent="Blocks/Foundry" unique_id=1529389609]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0, 41.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 1.5, 5)
 surface = ExtResource("8_q85ox")
 
-[node name="Box13" type="Node3D" parent="City/Foundry" unique_id=731046481]
+[node name="Wall2" type="Node3D" parent="Blocks/Foundry" unique_id=731046481]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0, 50)
 script = ExtResource("4_y5ea2")
 size = Vector3(0.8, 8, 10)
 surface = ExtResource("5_o6res")
 
-[node name="Box14" type="Node3D" parent="City/Foundry" unique_id=1908446685]
+[node name="Step12" type="Node3D" parent="Blocks/Foundry" unique_id=1908446685]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0, 58.7)
 script = ExtResource("4_y5ea2")
 size = Vector3(5, 2, 6.4)
 surface = ExtResource("8_q85ox")
 
-[node name="Box15" type="Node3D" parent="City/Foundry" unique_id=741288931]
+[node name="HookPost1" type="Node3D" parent="Blocks/Foundry" unique_id=741288931]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0, 52)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 14, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box16" type="Node3D" parent="City/Foundry" unique_id=1646784417]
+[node name="HookPost2" type="Node3D" parent="Blocks/Foundry" unique_id=1646784417]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 63)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 14, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Box17" type="Node3D" parent="City/Foundry" unique_id=543471100]
+[node name="HookPost3" type="Node3D" parent="Blocks/Foundry" unique_id=543471100]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0, 74)
 script = ExtResource("4_y5ea2")
 size = Vector3(2, 14, 2)
 surface = ExtResource("9_eefw0")
 
-[node name="Pit" type="Node3D" parent="City" unique_id=465793379]
+[node name="Pit" type="Node3D" parent="Blocks" unique_id=465793379]
 
-[node name="Box" type="Node3D" parent="City/Pit" unique_id=1271021112]
+[node name="Floor1" type="Node3D" parent="Blocks/Pit" unique_id=1271021112]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -7, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(56, 1, 28)
 surface = ExtResource("3_t32fl")
 
-[node name="Box2" type="Node3D" parent="City/Pit" unique_id=570661257]
+[node name="Wall1" type="Node3D" parent="Blocks/Pit" unique_id=570661257]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -7, -14.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(58, 6, 1)
 surface = ExtResource("5_o6res")
 
-[node name="Box3" type="Node3D" parent="City/Pit" unique_id=137270047]
+[node name="Wall2" type="Node3D" parent="Blocks/Pit" unique_id=137270047]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -7, 14.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(58, 6, 1)
 surface = ExtResource("5_o6res")
 
-[node name="Box4" type="Node3D" parent="City/Pit" unique_id=1385713306]
+[node name="Wall3" type="Node3D" parent="Blocks/Pit" unique_id=1385713306]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, -7, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 28)
 surface = ExtResource("5_o6res")
 
-[node name="Box5" type="Node3D" parent="City/Pit" unique_id=1649726628]
+[node name="Wall4" type="Node3D" parent="Blocks/Pit" unique_id=1649726628]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84.5, -7, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(1, 6, 28)
 surface = ExtResource("5_o6res")
 
-[node name="Box6" type="Node3D" parent="City/Pit" unique_id=799039342]
+[node name="Wall5" type="Node3D" parent="Blocks/Pit" unique_id=799039342]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -6, -6)
 script = ExtResource("4_y5ea2")
 size = Vector3(44, 13, 1)
 surface = ExtResource("5_o6res")
 
-[node name="Box7" type="Node3D" parent="City/Pit" unique_id=248918387]
+[node name="Wall6" type="Node3D" parent="Blocks/Pit" unique_id=248918387]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -6, 6)
 script = ExtResource("4_y5ea2")
 size = Vector3(44, 13, 1)
 surface = ExtResource("5_o6res")
 
-[node name="Box8" type="Node3D" parent="City/Pit" unique_id=1838389102]
+[node name="Step1" type="Node3D" parent="Blocks/Pit" unique_id=1838389102]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.5, -6, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 6, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box9" type="Node3D" parent="City/Pit" unique_id=309441876]
+[node name="Step2" type="Node3D" parent="Blocks/Pit" unique_id=309441876]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.5, -6, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 7, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Ramp" type="Node3D" parent="City/Pit" unique_id=973539516]
+[node name="Ramp" type="Node3D" parent="Blocks/Pit" unique_id=973539516]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 56, -6, 10)
 script = ExtResource("12_qflnb")
 width = 5.0
@@ -2349,15 +2429,15 @@ rise = 6.0
 run = 28.0
 surface = ExtResource("13_ecmkx")
 
-[node name="Box10" type="Node3D" parent="City/Pit" unique_id=68643054]
+[node name="Block1" type="Node3D" parent="Blocks/Pit" unique_id=68643054]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 0, -18.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 4, 5)
 surface = ExtResource("10_h2uhq")
 
-[node name="Offices" type="Node3D" parent="City" unique_id=246407973]
+[node name="Offices" type="Node3D" parent="Blocks" unique_id=246407973]
 
-[node name="Wall" type="Node3D" parent="City/Offices" unique_id=1407867978]
+[node name="Wall" type="Node3D" parent="Blocks/Offices" unique_id=1407867978]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -56, 0, -16.5)
 script = ExtResource("6_4io48")
 length = 58.0
@@ -2365,7 +2445,7 @@ height = 5.0
 openings = Array[Rect2]([Rect2(-25, 0, 4, 3), Rect2(5, 0, 4, 3)])
 surface = ExtResource("5_o6res")
 
-[node name="Wall2" type="Node3D" parent="City/Offices" unique_id=1050081140]
+[node name="Wall2" type="Node3D" parent="Blocks/Offices" unique_id=1050081140]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -56, 0, 16.5)
 script = ExtResource("6_4io48")
 length = 58.0
@@ -2373,7 +2453,7 @@ height = 5.0
 openings = Array[Rect2]([Rect2(-11, 0, 4, 3), Rect2(5, 0, 4, 3)])
 surface = ExtResource("5_o6res")
 
-[node name="Wall3" type="Node3D" parent="City/Offices" unique_id=565130102]
+[node name="Wall3" type="Node3D" parent="Blocks/Offices" unique_id=565130102]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -84.5, 0, 0)
 script = ExtResource("6_4io48")
 length = 32.0
@@ -2381,7 +2461,7 @@ height = 5.0
 openings = Array[Rect2]([Rect2(-12, 0, 3, 1)])
 surface = ExtResource("5_o6res")
 
-[node name="Wall4" type="Node3D" parent="City/Offices" unique_id=1150952358]
+[node name="Wall4" type="Node3D" parent="Blocks/Offices" unique_id=1150952358]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -27.5, 0, 0)
 script = ExtResource("6_4io48")
 length = 32.0
@@ -2389,7 +2469,7 @@ height = 5.0
 openings = Array[Rect2]([Rect2(-11, 0, 4, 3), Rect2(7, 0, 4, 3)])
 surface = ExtResource("5_o6res")
 
-[node name="Wall5" type="Node3D" parent="City/Offices" unique_id=1346035040]
+[node name="Wall5" type="Node3D" parent="Blocks/Offices" unique_id=1346035040]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -70, 0, 0)
 script = ExtResource("6_4io48")
 length = 32.0
@@ -2397,7 +2477,7 @@ height = 5.0
 openings = Array[Rect2]([Rect2(-12, 0, 3, 3), Rect2(5, 0, 3, 1)])
 surface = ExtResource("5_o6res")
 
-[node name="Wall6" type="Node3D" parent="City/Offices" unique_id=705398467]
+[node name="Wall6" type="Node3D" parent="Blocks/Offices" unique_id=705398467]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -56, 0, 0)
 script = ExtResource("6_4io48")
 length = 32.0
@@ -2405,7 +2485,7 @@ height = 5.0
 openings = Array[Rect2]([Rect2(-7, 0, 3, 1), Rect2(9, 0, 3, 3)])
 surface = ExtResource("5_o6res")
 
-[node name="Wall7" type="Node3D" parent="City/Offices" unique_id=275630647]
+[node name="Wall7" type="Node3D" parent="Blocks/Offices" unique_id=275630647]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -42, 0, 0)
 script = ExtResource("6_4io48")
 length = 32.0
@@ -2413,7 +2493,7 @@ height = 5.0
 openings = Array[Rect2]([Rect2(-11, 0, 3, 3), Rect2(3, 0, 3, 1)])
 surface = ExtResource("5_o6res")
 
-[node name="Wall8" type="Node3D" parent="City/Offices" unique_id=782314562]
+[node name="Wall8" type="Node3D" parent="Blocks/Offices" unique_id=782314562]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70.25, 0, 0)
 script = ExtResource("6_4io48")
 length = 27.5
@@ -2421,7 +2501,7 @@ height = 5.0
 openings = Array[Rect2]([Rect2(-9.75, 0, 3, 3), Rect2(6.25, 0, 3, 1)])
 surface = ExtResource("5_o6res")
 
-[node name="Wall9" type="Node3D" parent="City/Offices" unique_id=1026438568]
+[node name="Wall9" type="Node3D" parent="Blocks/Offices" unique_id=1026438568]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.75, 0, 0)
 script = ExtResource("6_4io48")
 length = 13.5
@@ -2429,83 +2509,83 @@ height = 5.0
 openings = Array[Rect2]([Rect2(-2.25, 0, 3, 1)])
 surface = ExtResource("5_o6res")
 
-[node name="Slab" type="Node3D" parent="City/Offices" unique_id=434017656]
+[node name="Slab" type="Node3D" parent="Blocks/Offices" unique_id=434017656]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70.25, 5, 0)
 script = ExtResource("2_nnltw")
 size = Vector3(29.5, 0.5, 34)
 holes = Array[Rect2]([Rect2(-8.75, -10, 4, 4), Rect2(-8.75, 6, 4, 4), Rect2(5.25, -10, 4, 4), Rect2(5.25, 6, 4, 4), Rect2(33.25, -10, 4, 4), Rect2(33.25, 6, 4, 4)])
 surface = ExtResource("7_dpcd7")
 
-[node name="Slab2" type="Node3D" parent="City/Offices" unique_id=1583696323]
+[node name="Slab2" type="Node3D" parent="Blocks/Offices" unique_id=1583696323]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.75, 5, 0)
 script = ExtResource("2_nnltw")
 size = Vector3(15.5, 0.5, 34)
 holes = Array[Rect2]([Rect2(-44.25, -10, 4, 4), Rect2(-44.25, 6, 4, 4), Rect2(-30.25, -10, 4, 4), Rect2(-30.25, 6, 4, 4), Rect2(-2.25, -10, 4, 4), Rect2(-2.25, 6, 4, 4)])
 surface = ExtResource("7_dpcd7")
 
-[node name="Box" type="Node3D" parent="City/Offices" unique_id=848394778]
+[node name="Block1" type="Node3D" parent="Blocks/Offices" unique_id=848394778]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 0, 0)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 2.6, 4)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box2" type="Node3D" parent="City/Offices" unique_id=83204699]
+[node name="Block2" type="Node3D" parent="Blocks/Offices" unique_id=83204699]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -87, 0, 10)
 script = ExtResource("4_y5ea2")
 size = Vector3(4, 2.6, 4)
 surface = ExtResource("10_h2uhq")
 
-[node name="Alley" type="Node3D" parent="City" unique_id=81791140]
+[node name="Alley" type="Node3D" parent="Blocks" unique_id=81791140]
 
-[node name="Box" type="Node3D" parent="City/Alley" unique_id=1276385991]
+[node name="Pillar1" type="Node3D" parent="Blocks/Alley" unique_id=1276385991]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 0, -86.6)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.6, 5, 1.6)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box2" type="Node3D" parent="City/Alley" unique_id=917576089]
+[node name="Pillar2" type="Node3D" parent="Blocks/Alley" unique_id=917576089]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -56, 0, -83.4)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.6, 5, 1.6)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box3" type="Node3D" parent="City/Alley" unique_id=578416573]
+[node name="Pillar3" type="Node3D" parent="Blocks/Alley" unique_id=578416573]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42, 0, -86.6)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.6, 5, 1.6)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box4" type="Node3D" parent="City/Alley" unique_id=469834176]
+[node name="Pillar4" type="Node3D" parent="Blocks/Alley" unique_id=469834176]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, -83.4)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.6, 5, 1.6)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box5" type="Node3D" parent="City/Alley" unique_id=1829272148]
+[node name="Pillar5" type="Node3D" parent="Blocks/Alley" unique_id=1829272148]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, -86.6)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.6, 5, 1.6)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box6" type="Node3D" parent="City/Alley" unique_id=514568548]
+[node name="Pillar6" type="Node3D" parent="Blocks/Alley" unique_id=514568548]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 0, -83.4)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.6, 5, 1.6)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box7" type="Node3D" parent="City/Alley" unique_id=2089259692]
+[node name="Pillar7" type="Node3D" parent="Blocks/Alley" unique_id=2089259692]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 0, -86.6)
 script = ExtResource("4_y5ea2")
 size = Vector3(1.6, 5, 1.6)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box8" type="Node3D" parent="City/Alley" unique_id=808513437]
+[node name="Block1" type="Node3D" parent="Blocks/Alley" unique_id=808513437]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.5, 0, -84.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(7, 5, 7)
 surface = ExtResource("10_h2uhq")
 
-[node name="Ramp" type="Node3D" parent="City/Alley" unique_id=1821019444]
+[node name="Ramp" type="Node3D" parent="Blocks/Alley" unique_id=1821019444]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 74, 0, -85)
 script = ExtResource("12_qflnb")
 width = 3.0
@@ -2513,151 +2593,152 @@ rise = 5.0
 run = 9.0
 surface = ExtResource("13_ecmkx")
 
-[node name="Box9" type="Node3D" parent="City/Alley" unique_id=257849938]
+[node name="Step1" type="Node3D" parent="Blocks/Alley" unique_id=257849938]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -78.5, 0, -86.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 2.6, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box10" type="Node3D" parent="City/Alley" unique_id=1199516631]
+[node name="Step2" type="Node3D" parent="Blocks/Alley" unique_id=1199516631]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -81.5, 0, -86.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 5.2, 3)
 surface = ExtResource("7_dpcd7")
 
-[node name="Box11" type="Node3D" parent="City/Alley" unique_id=1168478309]
+[node name="Block2" type="Node3D" parent="Blocks/Alley" unique_id=1168478309]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -86.5, 0, -85)
 script = ExtResource("4_y5ea2")
 size = Vector3(7, 9, 6)
 surface = ExtResource("10_h2uhq")
 
-[node name="Water tower" type="Node3D" parent="City" unique_id=290663318]
+[node name="Water tower" type="Node3D" parent="Blocks" unique_id=290663318]
 
-[node name="Box" type="Node3D" parent="City/Water tower" unique_id=2115882622]
+[node name="Body1" type="Node3D" parent="Blocks/Water tower" unique_id=2115882622]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -72)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 6.5, 6)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box2" type="Node3D" parent="City/Water tower" unique_id=566214464]
+[node name="Step1" type="Node3D" parent="Blocks/Water tower" unique_id=566214464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -72)
 script = ExtResource("4_y5ea2")
 size = Vector3(3, 1.2, 3)
 surface = ExtResource("10_h2uhq")
 
-[node name="Cover" type="Node3D" parent="City" unique_id=1452173318]
+[node name="Cover" type="Node3D" parent="Blocks" unique_id=1452173318]
 
-[node name="Box" type="Node3D" parent="City/Cover" unique_id=638106351]
+[node name="Cover1" type="Node3D" parent="Blocks/Cover" unique_id=638106351]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 17.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 1.2, 1)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box2" type="Node3D" parent="City/Cover" unique_id=1029354731]
+[node name="Cover2" type="Node3D" parent="Blocks/Cover" unique_id=1029354731]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 17.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 1.2, 1)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box3" type="Node3D" parent="City/Cover" unique_id=1945300632]
+[node name="Cover3" type="Node3D" parent="Blocks/Cover" unique_id=1945300632]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -17.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 1.2, 1)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box4" type="Node3D" parent="City/Cover" unique_id=265830115]
+[node name="Cover4" type="Node3D" parent="Blocks/Cover" unique_id=265830115]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -17.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 1.2, 1)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box5" type="Node3D" parent="City/Cover" unique_id=755943185]
+[node name="Cover5" type="Node3D" parent="Blocks/Cover" unique_id=755943185]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -30.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 1.2, 1)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box6" type="Node3D" parent="City/Cover" unique_id=1041427208]
+[node name="Cover6" type="Node3D" parent="Blocks/Cover" unique_id=1041427208]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -37.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 1.2, 1)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box7" type="Node3D" parent="City/Cover" unique_id=1845723090]
+[node name="Cover7" type="Node3D" parent="Blocks/Cover" unique_id=1845723090]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -59.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 1.2, 1)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box8" type="Node3D" parent="City/Cover" unique_id=1131454575]
+[node name="Cover8" type="Node3D" parent="Blocks/Cover" unique_id=1131454575]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -65.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 1.2, 1)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box9" type="Node3D" parent="City/Cover" unique_id=1727262682]
+[node name="Cover9" type="Node3D" parent="Blocks/Cover" unique_id=1727262682]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 31.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 1.2, 1)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box10" type="Node3D" parent="City/Cover" unique_id=1884883152]
+[node name="Cover10" type="Node3D" parent="Blocks/Cover" unique_id=1884883152]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 36.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 1.2, 1)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box11" type="Node3D" parent="City/Cover" unique_id=1163780857]
+[node name="Cover11" type="Node3D" parent="Blocks/Cover" unique_id=1163780857]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 56.5)
 script = ExtResource("4_y5ea2")
 size = Vector3(6, 1.2, 1)
 surface = ExtResource("10_h2uhq")
 
-[node name="Arcade" type="Node3D" parent="City" unique_id=142064619]
+[node name="Arcade" type="Node3D" parent="Blocks" unique_id=142064619]
 
-[node name="Box" type="Node3D" parent="City/Arcade" unique_id=30199116]
+[node name="Wall1" type="Node3D" parent="Blocks/Arcade" unique_id=30199116]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 0, 66.2)
 script = ExtResource("4_y5ea2")
 size = Vector3(9, 4.6, 0.4)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box2" type="Node3D" parent="City/Arcade" unique_id=1325644052]
+[node name="Wall2" type="Node3D" parent="Blocks/Arcade" unique_id=1325644052]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 0, 77.8)
 script = ExtResource("4_y5ea2")
 size = Vector3(9, 4.6, 0.4)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box3" type="Node3D" parent="City/Arcade" unique_id=102477647]
+[node name="Wall3" type="Node3D" parent="Blocks/Arcade" unique_id=102477647]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.8, 0, 72)
 script = ExtResource("4_y5ea2")
 size = Vector3(0.4, 4.6, 12)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box4" type="Node3D" parent="City/Arcade" unique_id=1257568801]
+[node name="Wall4" type="Node3D" parent="Blocks/Arcade" unique_id=1257568801]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.2, 0, 67.75)
 script = ExtResource("4_y5ea2")
 size = Vector3(0.4, 4.6, 3.5)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box5" type="Node3D" parent="City/Arcade" unique_id=881265726]
+[node name="Wall5" type="Node3D" parent="Blocks/Arcade" unique_id=881265726]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.2, 0, 76.25)
 script = ExtResource("4_y5ea2")
 size = Vector3(0.4, 4.6, 3.5)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box6" type="Node3D" parent="City/Arcade" unique_id=1829789635]
+[node name="Wall6" type="Node3D" parent="Blocks/Arcade" unique_id=1829789635]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.2, 3.4, 72)
 script = ExtResource("4_y5ea2")
 size = Vector3(0.4, 1.2, 5)
 surface = ExtResource("10_h2uhq")
 
-[node name="Box7" type="Node3D" parent="City/Arcade" unique_id=2044256195]
+[node name="Roof1" type="Node3D" parent="Blocks/Arcade" unique_id=2044256195]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 4.6000004, 72)
 script = ExtResource("4_y5ea2")
 size = Vector3(9, 0.4, 12)
 surface = ExtResource("10_h2uhq")
 
 [node name="Updrafts" type="Node3D" parent="." unique_id=1200277893]
+editor_description = "Columns of air that carry you up. There is always one near, so you are never stranded."
 
 [node name="Updraft" type="Area3D" parent="Updrafts" unique_id=1266001093]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 0, -41)
@@ -2756,11 +2837,13 @@ script = ExtResource("14_85txp")
 height = 18.0
 
 [node name="FoundryLava" type="Node3D" parent="." unique_id=1008124317]
+editor_description = "The molten steel in the streets of the foundry (southeast)."
 script = ExtResource("15_55cg5")
 kind = ExtResource("24_lava")
 rects = Array[Rect2]([Rect2(24, 24, 66, 37), Rect2(24, 61, 15, 4), Rect2(43, 61, 47, 4), Rect2(24, 65, 66, 23)])
 
 [node name="Lights" type="Node3D" parent="." unique_id=134152215]
+editor_description = "The lamps of the hidden rooms. The sun and the sky come from the mode, the street lights are in Skin."
 
 [node name="SpireLamp" type="OmniLight3D" parent="Lights" unique_id=493772227]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
@@ -2774,6 +2857,7 @@ light_color = Color(0.6, 1, 0.7, 1)
 omni_range = 9.0
 
 [node name="Arcade" type="Node3D" parent="." unique_id=746457620]
+editor_description = "What stands in the arcade: the machines, sign, carpet and lights. Its walls are in Blocks."
 
 [node name="Carpet" type="MeshInstance3D" parent="Arcade" unique_id=329586373]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 0.02, 72)
@@ -2811,6 +2895,7 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20.
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20.75, 0, 75.5)
 
 [node name="EnemyJumps" type="Node3D" parent="." unique_id=1250302126]
+editor_description = "Where enemies that walk can jump between a street and a roof."
 
 [node name="Jump" type="NavigationLink3D" parent="EnemyJumps" unique_id=344034775]
 start_position = Vector3(70, -6, -10)
@@ -2893,6 +2978,7 @@ start_position = Vector3(-30, 0, 62.5)
 end_position = Vector3(-30, 15, 58)
 
 [node name="EnemySpots" type="Node3D" parent="." unique_id=1641875055]
+editor_description = "Where online players come back when they die in VERTIGO. Later: where enemies come from (put the spots under an EnemyGroup then)."
 
 [node name="Roof" parent="EnemySpots" unique_id=1022494082 instance=ExtResource("18_4io48")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 21, -30)
@@ -3412,6 +3498,7 @@ slot = "roof"
 district = "alley"
 
 [node name="Doors" type="Node3D" parent="." unique_id=2017042330]
+editor_description = "The doors to the fights. The sealed ones are dark frames kept for bosses that do not exist yet."
 
 [node name="Sealed1" parent="Doors" unique_id=153902040 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, 19, 0, 19)
@@ -3473,175 +3560,126 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.7)
 color = Color(0.5, 0.5, 0.6, 1)
 sealed = true
 
-[node name="SetPieces" type="Node3D" parent="." unique_id=2029563898]
+[node name="PlacesForLater" type="Node3D" parent="." unique_id=2029563898]
+script = ExtResource("29_eo")
+editor_description = "Good places for enemies that will come later. Nothing reads them and they aren't in the game: they only keep the spots. The name says what a place suits: Lookout = high, with a long view. Runway = a long straight to charge along. Guard = in the way of something. Hover = open air. Lob = shoots over what's in front of it. Pack = room for a few at once. Nest = watches one way, doesn't move."
 
-[node name="Odd" type="Node3D" parent="SetPieces" unique_id=232917315]
+[node name="Odd" type="Node3D" parent="PlacesForLater" unique_id=232917315]
+editor_description = "Places that are hard to get to, or off the usual way."
 
-[node name="Sniper" parent="SetPieces/Odd" unique_id=1863789281 instance=ExtResource("18_4io48")]
+[node name="Lookout" type="Marker3D" parent="PlacesForLater/Odd" unique_id=1863789281]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.5, -72)
-kind = "sniper"
-notice_range = 35.0
 
-[node name="Sniper2" parent="SetPieces/Odd" unique_id=1489001983 instance=ExtResource("18_4io48")]
+[node name="Lookout2" type="Marker3D" parent="PlacesForLater/Odd" unique_id=1489001983]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 35, 71.5)
-kind = "sniper"
-notice_range = 9.0
 
-[node name="Mortar" parent="SetPieces/Odd" unique_id=1009519007 instance=ExtResource("18_4io48")]
+[node name="Lob" type="Marker3D" parent="PlacesForLater/Odd" unique_id=1009519007]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 25, 41)
-kind = "mortar"
-notice_range = 25.0
 
-[node name="Mortar2" parent="SetPieces/Odd" unique_id=1496122127 instance=ExtResource("18_4io48")]
+[node name="Lob2" type="Marker3D" parent="PlacesForLater/Odd" unique_id=1496122127]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66.40493, 38, -56.31745)
-kind = "mortar"
-notice_range = 35.0
 
-[node name="Sniper3" parent="SetPieces/Odd" unique_id=1292650141 instance=ExtResource("18_4io48")]
+[node name="Lookout3" type="Marker3D" parent="PlacesForLater/Odd" unique_id=1292650141]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 32.5, -41)
-kind = "sniper"
-notice_range = 35.0
 
-[node name="Brute" parent="SetPieces/Odd" unique_id=1699470207 instance=ExtResource("18_4io48")]
+[node name="Guard" type="Marker3D" parent="PlacesForLater/Odd" unique_id=1699470207]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, -4.5)
-kind = "brute"
-notice_range = 8.0
 
-[node name="Hunters" parent="SetPieces/Odd" unique_id=367014342 instance=ExtResource("18_4io48")]
+[node name="Pack" type="Marker3D" parent="PlacesForLater/Odd" unique_id=367014342]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, -6, 63)
-kind = "hunters"
-notice_range = 12.0
 
-[node name="Floater" parent="SetPieces/Odd" unique_id=214353704 instance=ExtResource("18_4io48")]
+[node name="Hover" type="Marker3D" parent="PlacesForLater/Odd" unique_id=214353704]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 14, -74)
-kind = "floater"
-notice_range = 10.0
 
-[node name="Brute2" parent="SetPieces/Odd" unique_id=1936821433 instance=ExtResource("18_4io48")]
+[node name="Guard2" type="Marker3D" parent="PlacesForLater/Odd" unique_id=1936821433]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15, -52)
-kind = "brute"
-notice_range = 20.0
 
-[node name="Brute3" parent="SetPieces/Odd" unique_id=798385796 instance=ExtResource("18_4io48")]
+[node name="Guard3" type="Marker3D" parent="PlacesForLater/Odd" unique_id=798385796]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.776604, 28, -33.259663)
-kind = "brute"
-notice_range = 15.0
 
-[node name="Brute" parent="SetPieces" unique_id=2060131019 instance=ExtResource("18_4io48")]
+[node name="Guard" type="Marker3D" parent="PlacesForLater" unique_id=2060131019]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -64)
-kind = "brute"
 
-[node name="Brute2" parent="SetPieces" unique_id=983628384 instance=ExtResource("18_4io48")]
+[node name="Guard2" type="Marker3D" parent="PlacesForLater" unique_id=983628384]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -62)
-kind = "brute"
 
-[node name="Floater" parent="SetPieces" unique_id=917107863 instance=ExtResource("18_4io48")]
+[node name="Hover" type="Marker3D" parent="PlacesForLater" unique_id=917107863]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 9, -66)
-kind = "floater"
 
-[node name="Charger" parent="SetPieces" unique_id=654196978 instance=ExtResource("18_4io48")]
+[node name="Runway" type="Marker3D" parent="PlacesForLater" unique_id=654196978]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 0, -84.4)
-kind = "charger"
 
-[node name="Charger2" parent="SetPieces" unique_id=1237371282 instance=ExtResource("18_4io48")]
+[node name="Runway2" type="Marker3D" parent="PlacesForLater" unique_id=1237371282]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 0, -85.6)
-kind = "charger"
 
-[node name="Charger3" parent="SetPieces" unique_id=1785093839 instance=ExtResource("18_4io48")]
+[node name="Runway3" type="Marker3D" parent="PlacesForLater" unique_id=1785093839]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0, -84.4)
-kind = "charger"
 
-[node name="Charger4" parent="SetPieces" unique_id=1228631621 instance=ExtResource("18_4io48")]
+[node name="Runway4" type="Marker3D" parent="PlacesForLater" unique_id=1228631621]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71, 0, -85.6)
-kind = "charger"
 
-[node name="Sniper" parent="SetPieces" unique_id=1611880293 instance=ExtResource("18_4io48")]
+[node name="Lookout" type="Marker3D" parent="PlacesForLater" unique_id=1611880293]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.5, 5, -86.5)
-kind = "sniper"
 
-[node name="Sniper2" parent="SetPieces" unique_id=657329630 instance=ExtResource("18_4io48")]
+[node name="Lookout2" type="Marker3D" parent="PlacesForLater" unique_id=657329630]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.5, 5, -83.5)
-kind = "sniper"
 
-[node name="Mortar" parent="SetPieces" unique_id=1781794380 instance=ExtResource("18_4io48")]
+[node name="Lob" type="Marker3D" parent="PlacesForLater" unique_id=1781794380]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -86.5, 9, -85)
-kind = "mortar"
 
-[node name="Hunters" parent="SetPieces" unique_id=1499989243 instance=ExtResource("18_4io48")]
+[node name="Pack" type="Marker3D" parent="PlacesForLater" unique_id=1499989243]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 0, -85)
-kind = "hunters"
 
-[node name="Brute3" parent="SetPieces" unique_id=1821984425 instance=ExtResource("18_4io48")]
+[node name="Guard3" type="Marker3D" parent="PlacesForLater" unique_id=1821984425]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -85)
-kind = "brute"
 
-[node name="Charger5" parent="SetPieces" unique_id=1978142603 instance=ExtResource("18_4io48")]
+[node name="Runway5" type="Marker3D" parent="PlacesForLater" unique_id=1978142603]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -79.5, 0, -11)
-kind = "charger"
 
-[node name="Charger6" parent="SetPieces" unique_id=944116288 instance=ExtResource("18_4io48")]
+[node name="Runway6" type="Marker3D" parent="PlacesForLater" unique_id=944116288]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -79.5, 0, 11)
-kind = "charger"
 
-[node name="Charger7" parent="SetPieces" unique_id=1594447948 instance=ExtResource("18_4io48")]
+[node name="Runway7" type="Marker3D" parent="PlacesForLater" unique_id=1594447948]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.5, 0, -11)
-kind = "charger"
 
-[node name="Charger8" parent="SetPieces" unique_id=1582073346 instance=ExtResource("18_4io48")]
+[node name="Runway8" type="Marker3D" parent="PlacesForLater" unique_id=1582073346]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.5, 0, 11)
-kind = "charger"
 
-[node name="Charger9" parent="SetPieces" unique_id=2025787843 instance=ExtResource("18_4io48")]
+[node name="Runway9" type="Marker3D" parent="PlacesForLater" unique_id=2025787843]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.5, 0, -11)
-kind = "charger"
 
-[node name="Charger10" parent="SetPieces" unique_id=904449639 instance=ExtResource("18_4io48")]
+[node name="Runway10" type="Marker3D" parent="PlacesForLater" unique_id=904449639]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.5, 0, 11)
-kind = "charger"
 
-[node name="Mortar2" parent="SetPieces" unique_id=271567575 instance=ExtResource("18_4io48")]
+[node name="Lob2" type="Marker3D" parent="PlacesForLater" unique_id=271567575]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -78, 5.5, 13)
-kind = "mortar"
 
-[node name="Charger11" parent="SetPieces" unique_id=490634570 instance=ExtResource("18_4io48")]
+[node name="Runway11" type="Marker3D" parent="PlacesForLater" unique_id=490634570]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, -6, -10)
-kind = "charger"
 
-[node name="Charger12" parent="SetPieces" unique_id=267617062 instance=ExtResource("18_4io48")]
+[node name="Runway12" type="Marker3D" parent="PlacesForLater" unique_id=267617062]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, -6, 0)
-kind = "charger"
 
-[node name="Sniper3" parent="SetPieces" unique_id=767262372 instance=ExtResource("18_4io48")]
+[node name="Lookout3" type="Marker3D" parent="PlacesForLater" unique_id=767262372]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 4, -18.5)
-kind = "sniper"
-notice_range = 40.0
 
-[node name="Floater2" parent="SetPieces" unique_id=1380606730 instance=ExtResource("18_4io48")]
+[node name="Hover2" type="Marker3D" parent="PlacesForLater" unique_id=1380606730]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 10, 30)
-kind = "floater"
 
-[node name="Floater3" parent="SetPieces" unique_id=245412119 instance=ExtResource("18_4io48")]
+[node name="Hover3" type="Marker3D" parent="PlacesForLater" unique_id=245412119]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 9, 74)
-kind = "floater"
 
-[node name="Floater4" parent="SetPieces" unique_id=1558161733 instance=ExtResource("18_4io48")]
+[node name="Hover4" type="Marker3D" parent="PlacesForLater" unique_id=1558161733]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 9, 63)
-kind = "floater"
 
-[node name="Turret" parent="SetPieces" unique_id=2106616371 instance=ExtResource("18_4io48")]
+[node name="Nest" type="Marker3D" parent="PlacesForLater" unique_id=2106616371]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 6, 74)
-kind = "turret"
-notice_range = 35.0
 
-[node name="Turret2" parent="SetPieces" unique_id=730226983 instance=ExtResource("18_4io48")]
+[node name="Nest2" type="Marker3D" parent="PlacesForLater" unique_id=730226983]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 1.5, 30)
-kind = "turret"
-notice_range = 35.0
 
-[node name="Turret3" parent="SetPieces" unique_id=1973002501 instance=ExtResource("18_4io48")]
+[node name="Nest3" type="Marker3D" parent="PlacesForLater" unique_id=1973002501]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 12, 30)
-kind = "turret"
-notice_range = 35.0
 
 [node name="Consultant" parent="." unique_id=884149701 instance=ExtResource("22_q85ox")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 18, 0, 72)
@@ -3651,4 +3689,5 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 18, 
 [node name="LoadoutRack" parent="." unique_id=2146676281 instance=ExtResource("24_rack")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.5, 0, 79)
 
-[node name="VertigoCity" parent="." instance=ExtResource("25_city")]
+[node name="Skin" parent="." instance=ExtResource("25_city")]
+editor_description = "Only looks: walls, signs, lights and steam laid over the blocks. Nothing here is solid. Lab > World > City look turns it off."

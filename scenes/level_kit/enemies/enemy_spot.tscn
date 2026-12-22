@@ -13,6 +13,7 @@ shading_mode = 0
 albedo_color = Color(1, 0.25, 0.3, 0.6)
 
 [node name="EnemySpot" type="Marker3D" unique_id=469894904]
+editor_description = "Where one enemy of a group stands: put it under an Enemy Group. On its own it does nothing."
 script = ExtResource("1_spot")
 
 [node name="EditorOnly" type="Node3D" parent="." unique_id=1497932065]

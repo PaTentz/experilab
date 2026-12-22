@@ -23,6 +23,9 @@ var _base_pos := Vector3.ZERO
 var _t := 0.0
 var _player: Player
 var _squash: Tween
+var _hit_at := Vector3.ZERO    ## where the last hit landed
+var _hit_way := Vector3.ZERO   ## the way the last hit went (its burst flies that way)
+var _halves: Array[RigidBody3D] = []   ## what a blade or an explosion left of it
 
 
 func _ready() -> void:
@@ -56,10 +59,6 @@ func _physics_process(delta: float) -> void:
 		var d := _player.global_position - global_position
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-8.0 * delta))
 	visual.position.y = absf(sin(_t * 2.0)) * 0.15
-
-
-var _hit_at := Vector3.ZERO    ## where the last hit landed
-var _hit_way := Vector3.ZERO   ## the way the last hit went (its burst flies that way)
 
 
 ## Called by weapons. Works out headshots and applies damage.
@@ -120,9 +119,6 @@ func _on_died(crit: bool) -> void:
 	if not flies and (cut == null or dies.cut.burst_too) and (not burns or dies.burn.burst_too):
 		Fx.kill(global_position + Vector3(0.0, 1.1, 0.0), color, [], _hit_way, dies)
 	get_tree().create_timer(respawn_time).timeout.connect(health.revive)
-
-
-var _halves: Array[RigidBody3D] = []   ## what a blade or an explosion left of it
 
 
 func _on_revived() -> void:

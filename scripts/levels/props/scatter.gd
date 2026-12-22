@@ -9,6 +9,7 @@ extends Node3D
 
 enum Kind { GRASS, FLOWERS }
 
+## What's sprinkled.
 @export var kind := Kind.GRASS:
 	set(v):
 		kind = v
@@ -43,11 +44,12 @@ enum Kind { GRASS, FLOWERS }
 	set(v):
 		colors = v
 		_changed()
-## How big they are: grass tufts about 0.05-0.09, flower heads about 0.06-0.1.
+## How big the smallest are: grass tufts about 0.05, flower heads about 0.06.
 @export_custom(PROPERTY_HINT_RANGE, "0.01,2,0.01,or_greater,suffix:m") var min_size := 0.05:
 	set(v):
 		min_size = v
 		_changed()
+## How big the biggest are: grass tufts about 0.09, flower heads about 0.1.
 @export_custom(PROPERTY_HINT_RANGE, "0.01,2,0.01,or_greater,suffix:m") var max_size := 0.09:
 	set(v):
 		max_size = v

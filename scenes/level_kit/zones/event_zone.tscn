@@ -3,4 +3,5 @@
 [ext_resource type="Script" uid="uid://bui44qvnmixxs" path="res://scripts/levels/zones/event_zone.gd" id="1"]
 
 [node name="EventZone" type="Node3D" unique_id=951233329]
+editor_description = "Sends a word when you walk in; every mover, hazard and updraft with the same word reacts. Event = the word, Once = only the first time."
 script = ExtResource("1")

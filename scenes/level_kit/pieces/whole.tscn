@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://wfdnr4oxwpli"]
+
+[ext_resource type="Script" uid="uid://xghb84ueii6o" path="res://scripts/levels/whole/whole.gd" id="1"]
+
+[node name="Whole" type="Node3D"]
+editor_description = "Melts the pieces under it into one surface, like carved rock. Rock on = solid everywhere, and pieces with Carves on cut it out. Press Bake after every change: the game uses only what was baked."
+script = ExtResource("1")

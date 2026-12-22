@@ -3,5 +3,6 @@
 [ext_resource type="Script" uid="uid://bhlgu1a1ef5mb" path="res://scripts/levels/zones/checkpoint.gd" id="1"]
 
 [node name="Checkpoint" type="Node3D" unique_id=566410573]
+editor_description = "Walk in and this is where you come back from then on, facing the arrow. Size = the box you walk into."
 script = ExtResource("1")
 size = Vector3(3, 3, 3)

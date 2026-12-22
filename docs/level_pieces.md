@@ -1,8 +1,9 @@
 # Level pieces: building levels in the editor
 
-Systems plan #6 part two (2026-12-11). Levels are built from pieces you place, size and turn in
-the editor, instead of code. (Parts that *do* something, like doors, enemy spots, NPCs and the
-arcade, are in docs/level_parts.md.)
+New here? docs/build_a_level.md first: the steps, and a level to start from.
+
+Levels are built from pieces you place, size and turn in the editor. (Parts that *do* something,
+like doors, enemies, NPCs and the arcade, are in docs/level_parts.md.)
 
 ## The pieces (scenes/level_kit/pieces/, or Add Node by class)
 
@@ -64,10 +65,10 @@ off: every surface allows everything (to compare; the marks stay).
 
 ## In the game
 
-A level is a scene whose root is a Level (scripts/levels/level.gd: spawn, spawn_yaw,
-wants_nav, shadow_distance are on the scene). Its pieces become its geometry at the start:
+A level is a scene whose root is a Level (scripts/levels/level.gd: wants_nav, shadow_distance;
+where you appear is a PlayerStart placed in it). Its pieces become its geometry at the start:
 one solid body (layer 1: you stand on it, the hook catches it), the looks merged into a mesh
-per surface per 48 m patch (as fast as the code-built levels), the enemy paths baked from it
+per surface per 48 m patch, the enemy paths baked from it
 when wants_nav is on. The piece nodes are gone after. A piece outside a Level (an arena)
 builds its own solid body. A piece under a LevelMover (docs/hazards.md) is not merged: it
 becomes the mover's own shape and moves with it.
@@ -89,7 +90,7 @@ as a thin pole), picnic (blanket and basket, looks only). Drop one in and turn i
 
 ## The movement ruler (MovementRuler)
 
-Drop one into a level (Add Node > MovementRuler) and move it to a gap or a ledge. It draws,
+Drop one into a level (scenes/level_kit/gameplay/movement_ruler.tscn) and move it to a gap or a ledge. It draws,
 from where it stands, how far you get with the movement numbers in use: the scripts' defaults
 with the Lab's saved changes on top (res://lab/active.json; it re-reads it every second, so a
 Lab change shows at once):
@@ -98,36 +99,30 @@ Lab change shows at once):
 - marks going up: a jump, a double jump, the highest ledge you can still climb onto.
 Editor only; `show_in_game` keeps it while playing. Tested against a real jump.
 
-## VERTIGO is a scene now
+## VERTIGO
 
-scenes/levels/vertigo/vertigo.tscn (2026-12-11, converted from its old code; the conversion was
-checked against the code version: ~53,000 rays, the enemy spots, jumps, updrafts, lava and
-doors all the same). Open it in the editor and change anything:
-- **City:** the pieces, grouped by district (Street, Outer walls, Bridges, Northeast...,
-  Offices, Alley, Cover). Walls keep their openings, the street slab its holes.
+scenes/levels/vertigo/vertigo.tscn. Open it in the editor and change anything:
+- **Blocks:** the pieces, grouped by district (Street, Outer walls, Bridges, Northeast...,
+  Offices, Alley, Cover), and in it by building (Building, Frame, Crane: its body, ledges, posts,
+  decks). Walls keep their openings, the street slab its holes. **Skin** is what's drawn over them:
+  looks only (docs/design/vertigo_look.md).
 - **Updrafts** (Updraft: height, radius in the Inspector; you see the column in the editor),
   **FoundryLava** (a Liquid of the lava kind: its rectangles and top; see docs/liquids.md),
   **Lights**, **Arcade** (walls are pieces; carpet, sign, lights, the cabinet part).
-- **Doors** (boss door parts; Reserved = sealed), **EnemySpots**, **SetPieces** (Odd: the ten
-  in strange places), **EnemyJumps** (NavigationLink3D: the jumps walkers take up to roofs),
+- **Doors** (boss door parts; Reserved = sealed), **EnemySpots**, **PlacesForLater** (38 good places
+  for later enemies, only in the editor; Odd: the ten in strange places), **EnemyJumps** (NavigationLink3D: the jumps walkers take up to roofs),
   the **Consultant**. See docs/level_parts.md.
 - **Park:** the leprechaun park is its own scene, scenes/levels/vertigo/park.tscn, placed here (see
   below).
 - Still built by code (scripts/levels/vertigo.gd): the model city in the
-  spire (made from the pieces, so it always matches), the haze (the Lab's fog), the encounters.
-  That's all: the old code's numbers (district rectangles, sewer holes, gate sizes...) are
-  gone (2026-12-12). Each enemy spot says its own district (EnemySpot.district). The few
-  facts the tests check (the water tower, the alley line, the office rooms, the arcade) are
-  in tests/smoke/places.gd (VG_...): move one of those in the editor and update it there.
+  spire (made from the pieces, so it always matches), the haze (the Lab's fog).
+- The few facts the tests check (the water tower, the alley line, the office rooms, the arcade)
+  are in tests/smoke/places.gd (VG_...): move one of those in the editor and update it there.
 - Hook points (tests) come from the purple boxes 1.9 m or taller.
 
-A level can be a scene: a mode's `arena_scene` (ModeInfo), its root a Level (or a script
-extending one).
+## The leprechaun park
 
-## The leprechaun park is a scene
-
-scenes/levels/vertigo/park.tscn (2026-12-11, converted from its old code and checked against it:
-~99,000 rays, every leprechaun spot, bench, swing and the sign the same). Open it on its own or
+scenes/levels/vertigo/park.tscn. Open it on its own or
 inside VERTIGO. Groups: Ground (Lawn: a slab whose first hole is the pond; PondFloor), Walls,
 Hedges, Paths (look-only), Statue (bronze looks over an invisible solid body), Fountain (with
 its spray), Gazebo (the bandstand), Pond, Hill, Swings, Benches, Picnics, Fences, Trees, Lamps,
@@ -155,11 +150,12 @@ LeprechaunPark (the leprechauns, their splatters, the green-out).
 
 ## Whole: many pieces, one surface
 
-A level that should look grown or carved, not stacked: put its pieces under a **Whole** node (scripts/levels/whole/whole.gd) and press its
+A level that should look grown or carved, not stacked: put its pieces under a **Whole** (scenes/level_kit/pieces/whole.tscn) and press its
 **Bake** button. All of them melt into one closed surface, saved as a file (assets/models/levels/). The pieces stay: move one, bake again
 (the test "whole: ... baked as its pieces are now" tells you when you forgot). scenes/levels/throat.tscn is the example.
-- **Four new pieces** (scenes/level_kit/pieces/): round_room (a round shaft), tunnel (a way through, along points you drag), arch, buttress (a support
-  that swells out of a wall). Boxes, ramps and cylinders melt too. A piece can be solid or dug out of the rock.
+- **Four pieces are made for it** (scenes/level_kit/pieces/): round_room (a round shaft), tunnel (a way through: `to` is where it ends, `bend`
+  how far it curves), arch, buttress (a support that swells out of a wall). Boxes, ramps and cylinders melt too. A piece can be solid or dug out
+  of the rock (**carves**).
 - **joint** (each piece): how softly it runs into the others. A top that should be level with the floor beside it: 0.1 to 0.5, or it swells there.
 - **wander**: how far walls stray from straight. Sideways only: floors stay exactly flat.
 - **surface** (resources/surfaces/throat/): what a piece is made of; where two meet there's a clean line.

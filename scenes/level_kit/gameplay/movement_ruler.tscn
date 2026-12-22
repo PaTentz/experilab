@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://vdr8qgys8aar"]
+
+[ext_resource type="Script" uid="uid://dcrcnv0fnjbxk" path="res://scripts/levels/pieces/movement_ruler.gd" id="1"]
+
+[node name="MovementRuler" type="Node3D"]
+editor_description = "Shows how far and how high you get from where it stands: rings for the jumps, marks for the ledges. Put it at a gap to check it. Only in the editor."
+script = ExtResource("1")

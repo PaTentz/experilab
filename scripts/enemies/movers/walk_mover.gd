@@ -56,7 +56,7 @@ func hold(f: Fighter, delta: float) -> void:
 
 
 # Lava (or another liquid you stand on) listed in its data's unaffected_by: its paths go
-# across it (Level.nav_layers_for). Checked on its first step (its level is there by then).
+# across it (LevelNav.layers_for). Checked on its first step (its level is there by then).
 func _set_layers(f: Fighter) -> void:
 	if not f.def.unaffected_by.is_empty():
-		nav.layers = Level.nav_layers_for(f)
+		nav.layers = LevelNav.layers_for(f)

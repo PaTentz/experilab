@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bfonrr6b3fbjy" path="res://scripts/levels/zones/music_zone.gd" id="1"]
 
 [node name="QuietZone" type="Node3D" unique_id=787982282]
+editor_description = "No music while you are in its box."
 script = ExtResource("1")
 loudness = 0.0
 size = Vector3(10, 6, 10)

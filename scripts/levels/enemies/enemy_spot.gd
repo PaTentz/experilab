@@ -1,34 +1,24 @@
+@tool
 class_name EnemySpot
 extends Marker3D
-## A place enemies come from (a level part: scenes/level_kit/enemies/enemy_spot.tscn; see docs/level_parts.md).
-## Nothing sends enemies here right now (the old Encounters is in legacy/, 2026-12-13): the
-## spots stay as the level's plan for the Fight Kit's enemies.
-##   - `kind` empty: now and then an enemy from this district's mix is sent here, out of your
-##     sight (only ones that fit `slot`).
-##   - `kind` set: a set piece: that enemy waits here from the start and comes back after dying.
+## Where an enemy of an EnemyGroup stands as it comes in: put it under the group, one per enemy
+## (scenes/level_kit/enemies/enemy_spot.tscn; docs/level_parts.md). A Path3D under it is walked by
+## whoever stands there. On its own it does nothing, except in VERTIGO: online players who die come
+## back at its spots.
 
-## What fits here: "ground" = walkers, "roof" = snipers, mortars, chargers, "air" = floaters.
+## What fits here: "ground" = walkers, "roof" = whoever shoots from up high, "air" = flyers. A group with
+## keep_off set sends an enemy only to another spot of the same slot.
 @export_enum("ground", "roof", "air") var slot := "ground"
-## Whose enemy mix it sends ("plaza", "alley", "pit"...). Empty = the plaza's.
+## The part of the city it's in ("plaza", "alley", "pit"...). Empty = the plaza. Only a note for now.
 @export var district := ""
-## A set piece: this enemy kind waits here ("charger", "turret", "sniper": the old
-## enemies' names, kept as a note of what stood here). Empty = not a set piece: enemies are sent here now and then.
-@export var kind := ""
-## (set pieces) It notices you only this near (metres); a turret shoots only this far. 0 = its own.
-@export var notice_range := 0.0
 
 
-func _ready() -> void:
-	add_to_group("enemy_spots")
+func _get_configuration_warnings() -> PackedStringArray:
+	if owner == null or get_parent() is EnemyGroup or owner.has_method(&"respawn_spots"):   # (VERTIGO: VertigoLevel.respawn_spots)
+		return PackedStringArray()
+	return PackedStringArray(["No enemy comes here: put it under an EnemyGroup."])
 
 
-## As a spawner takes it: a spot {pos, slot, district}, or a set piece {kind, pos (, range)}.
+## As a level lists it: {pos, slot, district}.
 func as_point() -> Dictionary:
 	return {"pos": global_position, "slot": slot, "district": district if district != "" else "plaza"}
-
-
-func as_set_piece() -> Dictionary:
-	var f := {"kind": kind, "pos": global_position}
-	if notice_range > 0.0:
-		f["range"] = notice_range
-	return f

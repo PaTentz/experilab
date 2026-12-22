@@ -4,10 +4,12 @@ extends Node3D
 ## Keeps part of a Scatter clear (put it under the Scatter): a circle (radius) or, with radius
 ## 0, a rectangle (size, x and z, turned with the node). Shown in the editor as a pale red patch.
 
+## The clear circle's radius. 0 = a rectangle instead (size).
 @export_custom(PROPERTY_HINT_RANGE, "0,200,0.5,or_greater,suffix:m") var radius := 2.0:
 	set(v):
 		radius = v
 		_changed()
+## The clear rectangle (x, z), when radius is 0.
 @export_custom(PROPERTY_HINT_NONE, "suffix:m") var size := Vector2(4, 4):
 	set(v):
 		size = v
@@ -21,6 +23,10 @@ func covers(p: Vector3) -> bool:
 	if radius > 0.0:
 		return Vector2(l.x, l.z).length() < radius
 	return absf(l.x) < size.x * 0.5 and absf(l.z) < size.y * 0.5
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	return PackedStringArray(["It only does something under a Scatter (grass, flowers)."]) if owner != null and not get_parent() is Scatter else PackedStringArray()
 
 
 func _ready() -> void:
@@ -58,10 +64,6 @@ func _draw_look() -> void:
 		_look.mesh = c
 	else:
 		_look.mesh = Piece.box_mesh(Vector3(size.x, 0.03, size.y))
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1, 0.3, 0.3, 0.25)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_look.material_override = m
+	_look.material_override = EditorView.see_through(Color(1, 0.3, 0.3, 0.25))
 	_look.position.y = 0.03
 	add_child(_look, false, Node.INTERNAL_MODE_BACK)

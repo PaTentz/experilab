@@ -1,0 +1,72 @@
+[gd_scene format=3 uid="uid://jmy3iv6jqlgd"]
+
+[ext_resource type="Script" uid="uid://6sehuy457e3q" path="res://scripts/levels/level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/slab.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/wall.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/box.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/gameplay/player_start.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/gameplay/boss_door.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/props/lamp.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/zones/fall_line.tscn" id="8"]
+
+[node name="MyLevel" type="Node3D"]
+editor_description = "A level to start from: copy this folder, rename the scene and this node, then drag parts in from scenes/level_kit. docs/build_a_level.md says how to play it."
+script = ExtResource("1")
+wants_nav = true
+
+[node name="Blocks" type="Node3D" parent="."]
+editor_description = "What you stand on and run along (scenes/level_kit/pieces). Size a piece with its Size, never with Scale."
+
+[node name="Floor" parent="Blocks" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+size = Vector3(42, 1, 42)
+
+[node name="WallNorth" parent="Blocks" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -20.5)
+length = 42.0
+height = 8.0
+
+[node name="WallSouth" parent="Blocks" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 20.5)
+length = 42.0
+height = 8.0
+
+[node name="WallEast" parent="Blocks" instance=ExtResource("3")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 20.5, 0, 0)
+length = 40.0
+height = 8.0
+
+[node name="WallWest" parent="Blocks" instance=ExtResource("3")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -20.5, 0, 0)
+length = 40.0
+height = 8.0
+
+[node name="Platform" parent="Blocks" instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8)
+size = Vector3(6, 1.5, 6)
+
+[node name="Lights" type="Node3D" parent="."]
+editor_description = "Lamps and torches (scenes/level_kit/props). The sun and the sky come from the mode, not from here."
+
+[node name="Lamp" parent="Lights" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
+light_energy = 3.0
+omni_range = 24.0
+
+[node name="Enemies" type="Node3D" parent="."]
+editor_description = "Enemy groups and encounters go here (scenes/level_kit/enemies)."
+
+[node name="Zones" type="Node3D" parent="."]
+editor_description = "Jump pads, checkpoints, music, sky, wind (scenes/level_kit/zones)."
+
+[node name="FallLine" parent="Zones" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, 0)
+
+[node name="PlayerStart" parent="." instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 14)
+
+[node name="DoorBack" parent="." instance=ExtResource("6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 19)
+target_mode = 7
+color = Color(0.4, 0.95, 1, 1)
+title = "back to vertigo"

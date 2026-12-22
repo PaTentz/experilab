@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://resources/hazards/looks/spikes.tres" id="hl_look"]
 
 [node name="Spikes" type="Node3D" unique_id=1844448106]
+editor_description = "Spikes that come up out of the floor and go down again. On Time and Off Time = how long; Trigger = Near makes them wait for someone."
 script = ExtResource("1")
 look = ExtResource("hl_look")
 size = Vector3(2, 0.6, 2)

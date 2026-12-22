@@ -9,6 +9,7 @@ radial_segments = 12
 rings = 6
 
 [node name="RoomLamp" type="OmniLight3D" unique_id=343507498]
+editor_description = "A warm lamp for a room: like lamp.tscn, but its light does not go through walls (it throws shadows, so use a few)."
 light_color = Color(1, 0.82, 0.55, 1)
 light_energy = 1.5
 shadow_enabled = true

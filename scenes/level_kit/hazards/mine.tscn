@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://resources/fx/explosions/mine_explosion.tres" id="own_boom"]
 
 [node name="Mine" type="Node3D" unique_id=1406993674]
+editor_description = "It explodes when someone comes close. Near Radius = how close, Radius = how far the blast reaches."
 script = ExtResource("1")
 harm = 4
 look = ExtResource("hl_look")

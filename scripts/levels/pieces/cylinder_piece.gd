@@ -16,6 +16,7 @@ extends Piece
 	set(v):
 		top_radius = v
 		_changed()
+## How tall it is.
 @export_custom(PROPERTY_HINT_RANGE, "0.01,200,0.5,or_greater,suffix:m") var height := 2.0:
 	set(v):
 		height = v

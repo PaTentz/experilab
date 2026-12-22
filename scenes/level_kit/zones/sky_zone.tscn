@@ -3,5 +3,6 @@
 [ext_resource type="Script" uid="uid://bceifj73o1b3g" path="res://scripts/levels/zones/sky_zone.gd" id="1"]
 
 [node name="SkyZone" type="Node3D" unique_id=769977859]
+editor_description = "Its own sky and light while you are in its box. Sky = a file in resources/skies."
 script = ExtResource("1")
 size = Vector3(10, 6, 10)

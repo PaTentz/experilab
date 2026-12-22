@@ -3,4 +3,5 @@
 [ext_resource type="Script" uid="uid://brbbqiu8d0kqp" path="res://scripts/levels/zones/jump_pad.gd" id="1"]
 
 [node name="JumpPad" type="Node3D" unique_id=1919394690]
+editor_description = "Throws you straight up when you step on it. Power = how hard; the line shows the way you fly."
 script = ExtResource("1")

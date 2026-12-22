@@ -4,6 +4,15 @@ extends LevelZone
 ## Ash coming down out of the sky, all round you while you're in this box. Never indoors: it stops at the box's
 ## edge. Lab > World > Falling ash.
 
+@export_group("Placed")
+## Its colour.
+@export var color := Color(0.80, 0.83, 0.88)
+## How fast it comes down, metres a second.
+@export_range(0.1, 20.0, 0.1) var fall := 2.2
+## Which way the wind takes it, metres a second.
+@export var wind := Vector3(3.0, 0.0, 1.0)
+@export_group("")
+# The same for every one of them: the Lab (F1) sets these.
 @export var enabled := true:   ## ash falls where a place has it (off: clear air)
 	set(v):
 		enabled = v
@@ -15,15 +24,6 @@ extends LevelZone
 		if _ash != null:
 			_ash.amount_ratio = clampf(v / 3.0, 0.0, 1.0)
 		_on()
-
-@export_group("Placed")
-## Its colour.
-@export var color := Color(0.80, 0.83, 0.88)
-## How fast it comes down, metres a second.
-@export_range(0.1, 20.0, 0.1) var fall := 2.2
-## Which way the wind takes it, metres a second.
-@export var wind := Vector3(3.0, 0.0, 1.0)
-@export_group("")
 
 const ROUND := Vector3(26.0, 15.0, 26.0)   ## it fills this much round your eyes (half sizes, metres)
 const MOST := 2400   ## flakes at thickness 3

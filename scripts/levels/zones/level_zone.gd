@@ -79,14 +79,8 @@ func _preview() -> void:
 		return
 	if _box == null:
 		_box = MeshInstance3D.new()
+		_box.material_override = EditorView.see_through(Color(zone_color(), 0.18))
 		add_child(_box, false, Node.INTERNAL_MODE_BACK)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var c := zone_color()
-		m.albedo_color = Color(c, 0.18)
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_box.material_override = m
 	var bm := BoxMesh.new()
 	bm.size = size
 	_box.mesh = bm

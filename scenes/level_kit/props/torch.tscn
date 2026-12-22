@@ -10,6 +10,7 @@ center_offset = Vector3(0, 0.75, 0)
 custom_aabb = AABB(-0.6, 0, -0.6, 1.2, 1.6, 1.2)
 
 [node name="Torch" type="Node3D"]
+editor_description = "A torch for a wall: iron, flame and a light that flickers."
 
 [node name="Iron" type="MeshInstance3D" parent="."]
 mesh = ExtResource("1")

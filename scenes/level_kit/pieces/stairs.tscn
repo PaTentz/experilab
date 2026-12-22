@@ -4,5 +4,6 @@
 [ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="2"]
 
 [node name="Stairs" type="Node3D" unique_id=410808348]
+editor_description = "Stairs up toward the blue arrow (its -Z). Height, Depth and how many Steps."
 script = ExtResource("1")
 surface = ExtResource("2")

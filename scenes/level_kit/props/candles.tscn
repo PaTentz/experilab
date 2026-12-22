@@ -4,5 +4,6 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/props/candle.res" id="2"]
 
 [node name="Candles" type="MultiMeshInstance3D"]
+editor_description = "A patch of candles of all heights, cheap by the hundred. Count and Radius."
 script = ExtResource("1")
 candle = ExtResource("2")

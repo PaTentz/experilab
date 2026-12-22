@@ -4,5 +4,6 @@
 [ext_resource type="Resource" path="res://resources/surfaces/ramp.tres" id="2"]
 
 [node name="Ramp" type="Node3D" unique_id=1064834050]
+editor_description = "A slope up toward the blue arrow (its -Z), from its low end. Rise = how high, Run = how long."
 script = ExtResource("1")
 surface = ExtResource("2")

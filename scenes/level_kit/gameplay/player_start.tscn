@@ -18,6 +18,7 @@ size = Vector3(0.15, 0.15, 1.2)
 size = Vector3(0.5, 0.15, 0.15)
 
 [node name="PlayerStart" type="Marker3D" unique_id=878170695]
+editor_description = "Where you appear in the level, facing the way the arrow points. One per level."
 script = ExtResource("1_ps")
 
 [node name="EditorOnly" type="Node3D" parent="." unique_id=1628179719]

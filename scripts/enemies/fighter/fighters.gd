@@ -35,13 +35,26 @@ static var _music_on := false   # (a fighter's music is playing: Music.fight)
 ## takes its FighterDef.attack_cost (1), so 3 = three of them attacking at once, the rest wait
 ## their turn. More = a crowd that swarms you; less = one at a time, readable.
 static var attack_tickets := 3
-## The fight you're in lets more attack at once than that (Encounter.at_once). 0 = it doesn't say.
+## The fight you're in lets more attack at once than that (Encounter.at_once, FightArena.at_once; two
+## fights on together: the most of the two). 0 = it doesn't say. Set by fight_on() and fight_over().
 static var fight_tickets := 0
 ## Lab > Enemies > All enemies > enemy_pack_range: one that notices you calls the idle ones within this many metres (its pack)
 ## to the fight too. 0 = each one notices you on its own.
 static var pack_range := 12.0
 
 static var _holders := {}   # target instance id -> {fighter instance id: cost}
+static var _fights := {}    # the fights that are on: instance id -> the tickets it allows
+
+
+## This fight is on, and lets this many tickets' worth of enemies attack at once (0 = the usual number).
+static func fight_on(fight: Node, tickets: int) -> void:
+	_fights[fight.get_instance_id()] = tickets
+	fight_tickets = _fights.values().max()
+
+
+static func fight_over(fight: Node) -> void:
+	_fights.erase(fight.get_instance_id())
+	fight_tickets = 0 if _fights.is_empty() else _fights.values().max()
 
 
 static func join(f: Fighter) -> void:

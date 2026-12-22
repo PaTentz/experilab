@@ -7,10 +7,13 @@
 [ext_resource type="PackedScene" path="res://scenes/level_kit/gameplay/range_target.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/level_kit/props/sign.tscn" id="6"]
 [ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="7"]
+[ext_resource type="PackedScene" uid="uid://bkn6usl1b7lfw" path="res://scenes/level_kit/gameplay/player_start.tscn" id="start"]
 
 [node name="WeaponRange" type="Node3D" unique_id=1688454676]
 script = ExtResource("1")
-spawn = Vector3(0, 0.1, 6)
+
+[node name="PlayerStart" parent="." instance=ExtResource("start")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 6)
 
 [node name="Floor" parent="." unique_id=1573889636 instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, -95)

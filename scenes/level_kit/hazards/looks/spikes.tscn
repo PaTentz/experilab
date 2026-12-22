@@ -14,6 +14,7 @@ radial_segments = 6
 size = Vector3(1, 0.04, 1)
 
 [node name="Spikes" type="Node3D" unique_id=2032634410]
+editor_description = "The look of spikes: one spike, copied over the size of the hazard. The part called Spin comes up out of the floor."
 
 [node name="Spin" type="Node3D" parent="." unique_id=1582413144]
 script = ExtResource("1_jrv5j")

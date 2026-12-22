@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/level_kit/hazards/saw.tscn" id="5"]
 
 [node name="MovingSaw" type="AnimatableBody3D" unique_id=192120340]
+editor_description = "A saw that goes back and forth. Offset = where it goes, Time = seconds one way."
 script = ExtResource("2")
 offset = Vector3(6, 0, 0)
 time = 1.6

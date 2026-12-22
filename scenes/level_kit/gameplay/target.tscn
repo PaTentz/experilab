@@ -31,6 +31,7 @@ height = 0.16
 radius = 0.6
 
 [node name="Target" type="StaticBody3D" unique_id=119719442]
+editor_description = "A practice target that pops and comes back. Move Amp makes it slide from side to side."
 script = ExtResource("1_hov33")
 kill = ExtResource("own_kill")
 

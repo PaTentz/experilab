@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://resources/fx/explosions/barrel_explosion.tres" id="own_boom"]
 
 [node name="Barrel" type="Node3D" unique_id=1835347682]
+editor_description = "It explodes when you shoot it. Radius = how far the blast reaches, Rearm = seconds until it is back."
 script = ExtResource("1")
 harm = 4
 look = ExtResource("hl_look")

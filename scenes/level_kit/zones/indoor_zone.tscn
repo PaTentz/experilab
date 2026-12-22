@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://resources/skies/indoor.tres" id="2"]
 
 [node name="IndoorZone" type="Node3D" unique_id=2072888026]
+editor_description = "Indoor light while you are in its box; the sky outside the windows stays. Size it to the room."
 script = ExtResource("1")
 sky = ExtResource("2")
 light_only = true

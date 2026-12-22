@@ -1,9 +1,11 @@
+@tool
 class_name CityCover
 extends Node3D
 ## A new skin for the level's plain blocks (docs/design/vertigo_look.md): every box of the level inside this
 ## node's area that's made of `instead_of` is drawn with `material`. Only the look: the blocks stay as
 ## solid, as big and where they were. Put it under a CityLook, whose switch brings the squares back.
-## Origin: the middle of the area's bottom.
+## Origin: the middle of the area's bottom. In the editor its area is a faint box; the skin itself shows
+## in the game.
 ##
 ## What it draws knows its own block, so a look can fit it (a door in the middle, a trim on the edges):
 ## UV = metres from the middle of a face's bottom edge (a top: from its middle), UV2 = the face's size,
@@ -11,10 +13,18 @@ extends Node3D
 
 const SIDES: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD, Vector3.UP, Vector3.DOWN]
 
-@export var size := Vector3(10, 10, 10)   ## the area it covers (metres)
+const OUTLINE := Color(0.55, 0.85, 1.0, 0.3)   ## (VERTIGO has over a hundred of these: faint, or you see nothing else)
+
+@export var size := Vector3(10, 10, 10):   ## the area it covers (metres)
+	set(v):
+		size = v
+		_preview()
 ## Only blocks made of this. Empty: all of them.
 @export var instead_of: Surface
-@export var material: Material   ## what they're drawn with
+@export var material: Material:   ## what they're drawn with
+	set(v):
+		material = v
+		update_configuration_warnings()
 ## A second look over the same faces (the glass between a window's irons). Empty: none.
 @export var over: Material
 ## On: a block that sticks out of the area (the street, a long wall) is only covered inside it. Off: a
@@ -25,6 +35,44 @@ const SIDES: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector
 @export var shadows := true   ## it throws a shadow
 
 var covered := 0   ## how many blocks it covers (tests)
+var _outline: MeshInstance3D
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var out := PackedStringArray()
+	if material == null:
+		out.append("It has no material: the blocks it covers would be drawn plain white.")
+	if not basis.is_equal_approx(Basis()):
+		out.append("It's turned or scaled, and its area isn't: set Size, and leave its rotation at 0.")
+	var up := get_parent()
+	while up != null and not up is CityLook:
+		if up is Level:
+			out.append("It covers nothing: put it under a CityLook.")
+			break
+		up = up.get_parent()
+	return out
+
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		set_notify_local_transform(true)
+		_preview()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and Engine.is_editor_hint():
+		update_configuration_warnings()
+
+
+# In the editor: its area, as a faint box of lines.
+func _preview() -> void:
+	if not Engine.is_editor_hint() or not is_inside_tree():
+		return
+	if _outline != null:
+		_outline.queue_free()
+	var half := Vector3(size.x, 0.0, size.z) * 0.5
+	_outline = EditorView.lines(EditorView.box(-half, half + Vector3.UP * size.y), OUTLINE)
+	add_child(_outline, false, Node.INTERNAL_MODE_BACK)
 
 
 ## Its area, in the level.

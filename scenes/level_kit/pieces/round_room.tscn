@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="2"]
 
 [node name="RoundRoom" type="Node3D"]
+editor_description = "A round room with a dome, to carve out of a Whole (Carves on). Radius, Walls, Dome."
 script = ExtResource("1")
 surface = ExtResource("2")
 carves = true

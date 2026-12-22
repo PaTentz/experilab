@@ -149,7 +149,7 @@ static func add_to(into: Node, scene: PackedScene, size := Vector3.ONE, radius :
 	for c in root.get_children():
 		root.remove_child(c)
 		for o: Node in [c] + c.find_children("*", "", true, false):
-			o.owner = null   # (still owned by the scene's root, gone now: costs ~1 ms on every add, 2026-12-14)
+			o.owner = null   # (an owner outside the tree costs about 1 ms on every add)
 		into.add_child(c, false, Node.INTERNAL_MODE_BACK if internal else Node.INTERNAL_MODE_DISABLED)
 	root.free()
 

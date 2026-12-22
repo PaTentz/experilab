@@ -13,16 +13,12 @@ const MOOD := "sky_zone"
 static var _stack: Array[SkyZone] = []
 static var _shown: Array[String] = []   ## sky moods this started that are still showing
 
-@export var enabled := true:   ## sky zones change the sky (off: the place's sky everywhere)
-	set(v):
-		enabled = v
-		if not v and _stack.has(self):   # (switched off while you're in it: back to the place's at once)
-			_stack.erase(self)
-			_apply()
-
 @export_group("Placed")
 ## The sky in it: a sky look file (resources/skies/).
-@export var sky: SkyLook
+@export var sky: SkyLook:
+	set(v):
+		sky = v
+		update_configuration_warnings()
 ## Only its light (indoors): the light everything gets, the moonlight, the haze and the glow
 ## change, the sky itself stays the place's (what you see through windows and doors).
 ## resources/skies/indoor.tres is a ready indoor light; scenes/level_kit/zones/indoor_zone.tscn uses it.
@@ -30,10 +26,21 @@ static var _shown: Array[String] = []   ## sky moods this started that are still
 ## Seconds it takes to fade in and out.
 @export_range(0.1, 10.0, 0.1, "suffix:s") var fade := 1.5
 @export_group("")
+# The same for every one of them: the Lab (F1) sets these.
+@export var enabled := true:   ## sky zones change the sky (off: the place's sky everywhere)
+	set(v):
+		enabled = v
+		if not v and _stack.has(self):   # (switched off while you're in it: back to the place's at once)
+			_stack.erase(self)
+			_apply()
 
 
 func zone_color() -> Color:
 	return Color(1.0, 0.6, 0.25)
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	return PackedStringArray(["It has no sky, so nothing changes in it: give it a sky look (resources/skies)."]) if sky == null else PackedStringArray()
 
 
 func _ready() -> void:

@@ -20,11 +20,6 @@ const AREA_LOOK := preload("res://scenes/level_kit/looks/liquid_area.tscn")   ##
 
 signal player_burned   ## a hurting liquid just hurt you
 
-@export var on := true   ## liquids that hurt (lava) hurt (off: they still hold you up and look the same)
-@export_range(0.0, 4.0, 0.05) var damage_scale := 1.0   ## every liquid's damage times this (0.5 = half)
-@export var hurts_enemies := true   ## hurting liquids hurt enemies too (lure them in)
-@export var splashes := true        ## falling in throws up a splash and makes a sound
-
 @export_group("Placed")
 ## What it is (water, lava, or a kind of your own: res://resources/liquids/).
 @export var kind: LiquidKind = WATER:
@@ -52,6 +47,11 @@ signal player_burned   ## a hurting liquid just hurt you
 ## swimming kinds deeper than a walker's waist; lava is always left out.
 @export var walkers_go_round := true
 @export_group("")
+# The same for every one of them: the Lab (F1) sets these.
+@export var on := true   ## liquids that hurt (lava) hurt (off: they still hold you up and look the same)
+@export_range(0.0, 4.0, 0.05) var damage_scale := 1.0   ## every liquid's damage times this (0.5 = half)
+@export var hurts_enemies := true   ## hurting liquids hurt enemies too (lure them in)
+@export var splashes := true        ## falling in throws up a splash and makes a sound
 
 static var _all: Array[Liquid] = []
 
@@ -62,6 +62,8 @@ var hurts_dealt := 0
 var splashes_made := 0
 var _cd := {}          # instance id -> seconds until it can hurt that one again
 var _inside := {}      # enemy instance id -> true while in it (for their splashes)
+var _inv := Transform3D.IDENTITY   # its flat turn and place, inverted (_flat_inv)...
+var _inv_frame := -1               # ...and the physics tick that was worked out on
 
 
 func _enter_tree() -> void:
@@ -77,8 +79,23 @@ func _exit_tree() -> void:
 		Look.lava_look_changed.disconnect(_restyle)
 
 
+func _get_configuration_warnings() -> PackedStringArray:
+	var out := PackedStringArray()
+	if rects.is_empty():
+		out.append("It has no area: add a rectangle to Rects.")
+	if not basis.get_scale().is_equal_approx(Vector3.ONE) or not basis.y.normalized().is_equal_approx(Vector3.UP):
+		out.append("It's scaled or tilted: it can only turn round the vertical. Its size is in Rects.")
+	return out
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and Engine.is_editor_hint():
+		update_configuration_warnings()
+
+
 func _ready() -> void:
 	if Engine.is_editor_hint():
+		set_notify_local_transform(true)   # (scaled or tilted: its warning)
 		_preview()
 		return
 	add_to_group(GROUP)
@@ -172,7 +189,6 @@ func contains(p: Vector3) -> bool:
 	return false
 
 
-## Its surface height in the world.
 ## Its turn (flat) and place, inverted: worked out once a physics tick (asked for every
 ## enemy and player around it).
 func _flat_inv() -> Transform3D:
@@ -184,10 +200,7 @@ func _flat_inv() -> Transform3D:
 	return _inv
 
 
-var _inv := Transform3D.IDENTITY
-var _inv_frame := -1
-
-
+## Its surface height in the world.
 func surface_y() -> float:
 	return (global_position.y if is_inside_tree() else position.y) + top
 
@@ -296,7 +309,7 @@ func _hurt(n: Node) -> void:
 	var what := kind.what if kind.what != "" else kind.title.to_lower()
 	hurts_dealt += 1
 	var at := (n as Node3D).global_position
-	var hit := HitInfo.from_source(dmg, Vector3.ZERO, what)   # (from_source: "lava" can't be dodged or blocked)
+	var hit := HitInfo.make(dmg, Vector3.ZERO, what, kind.flags)
 	hit.kind = &"hazard"   # (not you hitting it: Fighter.receive_hit)
 	hit.at = at
 	if n is Player:
@@ -405,6 +418,7 @@ func _restyle() -> void:
 func _preview() -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree():
 		return
+	update_configuration_warnings()
 	for c in get_children(true):
 		if c.has_meta("preview"):
 			c.queue_free()
@@ -416,8 +430,7 @@ func _preview() -> void:
 		flat.emission_enabled = true
 		flat.emission = Color(1.0, 0.35, 0.05)
 		mat = flat
-	var lines := ImmediateMesh.new()
-	lines.surface_begin(Mesh.PRIMITIVE_LINES)
+	var lines := PackedVector3Array()
 	for r in rects:
 		var mi := MeshInstance3D.new()
 		var plane := PlaneMesh.new()
@@ -428,27 +441,8 @@ func _preview() -> void:
 		mi.set_meta("preview", true)
 		add_child(mi, false, Node.INTERNAL_MODE_BACK)
 		if k.swim:
-			var y0 := top - depth
-			var cs := [Vector2(r.position.x, r.position.y), Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.end.y), Vector2(r.position.x, r.end.y)]
-			for i in 4:
-				var a: Vector2 = cs[i]
-				var b: Vector2 = cs[(i + 1) % 4]
-				for y: float in [y0, top]:
-					lines.surface_add_vertex(Vector3(a.x, y, a.y))
-					lines.surface_add_vertex(Vector3(b.x, y, b.y))
-				lines.surface_add_vertex(Vector3(a.x, y0, a.y))
-				lines.surface_add_vertex(Vector3(a.x, top, a.y))
-	if not k.swim or rects.is_empty():
-		lines.surface_add_vertex(Vector3.ZERO)
-		lines.surface_add_vertex(Vector3.ZERO)
-	lines.surface_end()
-	var wire := MeshInstance3D.new()
-	wire.mesh = lines
-	var lm := StandardMaterial3D.new()
-	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lm.albedo_color = Color(0.5, 0.85, 1.0, 0.6)
-	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wire.material_override = lm
+			lines.append_array(EditorView.box(Vector3(r.position.x, top - depth, r.position.y), Vector3(r.end.x, top, r.end.y)))
+	var wire := EditorView.lines(lines, Color(0.5, 0.85, 1.0, 0.6))
 	wire.set_meta("preview", true)
 	add_child(wire, false, Node.INTERNAL_MODE_BACK)
 

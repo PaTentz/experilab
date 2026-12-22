@@ -1,8 +1,9 @@
+@tool
 class_name Portal
 extends Area3D
-## A door: walk up, press E (interact) and the screen fades to another fight. In a hub level
-## (VERTIGO) each boss has one, with a beam of light above it; in a boss arena one takes
-## you back to the hub you came from (that fight is dropped: the boss is fresh next time).
+## A door: walk up, press E (interact) and the screen fades to another place. In a hub level
+## (VERTIGO) each boss has one, with a beam of light above it; in any other level a door takes
+## you back to the hub you came from (a fight you leave is dropped: the boss is fresh next time).
 ## A gated door (a hard fight) stays locked until the fights in Progress.GATE_NEEDS are beaten once (none, for now), or
 ## Lab > World > Doors > All Doors Unlocked. A sealed door is a dark frame kept for a boss that doesn't
 ## exist yet: nothing happens.
@@ -10,8 +11,52 @@ extends Area3D
 
 signal entered_door(target_mode: int)
 
+const MODES := "res://resources/modes/"
+const LOOK := preload("res://scenes/level_kit/looks/door.tscn")   ## its look (frame, pane, light, sign, pips, beam)
+
+@export_group("Placed")
+## A boss door: that fight's key ("blade", "beast": the files in resources/modes). Its target, colour, sign, gate, sky window,
+## beam and "beaten" look all come from the mode's ModeInfo (the exports below are then set
+## from it). Empty = a plain door, set by the exports. (A level part: scenes/level_kit/gameplay/boss_door.tscn.)
+@export var mode_key := "":
+	set(v):
+		mode_key = v
+		_preview()
+## A plain door in a hub: the fight it leads to. In any other level every door takes you back to the hub you came from.
+@export var target_mode := 0:
+	set(v):
+		target_mode = v
+		update_configuration_warnings()
+@export var color := Color(0.7, 0.45, 1.0):   ## the colour of the door
+	set(v):
+		color = v
+		_preview()
+## A boss door keeps the colour set here instead of its mode's (two doors side by side whose fights are the same red).
+@export var own_color := false:
+	set(v):
+		own_color = v
+		_preview()
+@export var title := "":             ## the small text over the door
+	set(v):
+		title = v
+		_preview()
+@export var width := 2.4:    ## how wide this door is, in metres
+	set(v):
+		width = v
+		_preview()
+@export var height := 3.2:   ## how tall this door is, in metres
+	set(v):
+		height = v
+		_preview()
+@export var gated := false   ## the door only opens once the fights in Progress.GATE_NEEDS are beaten
+@export var sealed := false:            ## a dark, closed frame kept for a future boss: it can't be used
+	set(v):
+		sealed = v
+		_preview()
+@export_group("")
+# The same for every one of them: the Lab (F1) sets these.
 @export var exit_distance := 3.0    ## when you come back, you appear this many metres in front of the door
-@export var quiet_radius := 15.0       ## in a hub, no enemy is sent in this close to the door (you come out here, often right after a fight)
+@export var quiet_radius := 15.0       ## in a hub: no enemy should come in this close to the door (you come out here, often right after a fight). Nothing uses it yet: no enemies live in a hub
 ## Every door bigger or smaller (1 = as placed). The whole door grows: frame, window, sign,
 ## the space you walk into. For trying out how easy doors are to spot; one door's own size is
 ## its width and height (Inspector).
@@ -19,22 +64,6 @@ signal entered_door(target_mode: int)
 	set(v):
 		size = v
 		scale = Vector3.ONE * size
-
-## This door's own settings (Inspector; the Lab leaves these alone).
-@export_group("Placed")
-## A boss door: that mode's key ("pique", "dummy"). Its target, colour, sign, gate, sky window,
-## beam and "beaten" look all come from the mode's ModeInfo (the exports below are then set
-## from it). Empty = a plain door, set by the exports. (A level part: scenes/level_kit/gameplay/boss_door.tscn.)
-@export var mode_key := ""
-@export var target_mode := 0        ## which fight this door leads to
-@export var color := Color(0.7, 0.45, 1.0)   ## the colour of the door
-## A boss door keeps the colour set here instead of its mode's (two doors side by side whose fights are the same red).
-@export var own_color := false
-@export var title := ""             ## the small text over the door
-@export var width := 2.4    ## how wide this door is, in metres
-@export var height := 3.2   ## how tall this door is, in metres
-@export var gated := false   ## the door only opens once the fights in Progress.GATE_NEEDS are beaten
-@export var sealed := false            ## a dark, closed frame kept for a future boss: it can't be used
 
 var beacon := false   ## a beam of light in the door's colour rises into the sky above it (hub doors: spot them from anywhere; Lab > World > Doors)
 var world: SkyLook   ## the world behind the door: its pane is a window into that sky (Lab > World > Doors; null: a plain pane in the door's colour)
@@ -49,11 +78,59 @@ var _pips: Array[MeshInstance3D] = []
 var _armed := 0.6                   ## no entering in the first moments (you may spawn near one)
 var _nope_t := 0.0
 var _used := false
+var _shown: Node3D                  ## (editor) the door as it'll look; not saved
 
-const LOOK := preload("res://scenes/level_kit/looks/door.tscn")   ## its look (frame, pane, light, sign, pips, beam)
+
+func _get_configuration_warnings() -> PackedStringArray:
+	if sealed:
+		return PackedStringArray()
+	if mode_key != "" and mode_named(mode_key) == null:
+		return PackedStringArray(["There's no fight called \"%s\", so in the game this door is sealed: Mode Key is the key of a file in resources/modes." % mode_key])
+	if mode_key == "" and target_mode == 0 and owner is HubLevel:
+		return PackedStringArray(["It leads nowhere: write a fight's key in Mode Key (the files in resources/modes), or turn on Sealed."])
+	if mode_key != "" and owner is Level and not owner is HubLevel:
+		return PackedStringArray(["Only a hub's doors lead to a fight (a level whose top node is a HubLevel, like VERTIGO): here it takes you back to the hub you came from."])
+	return PackedStringArray()
+
+
+## The mode with this key, out of its file (null: none). For the editor, where Modes has no list.
+static func mode_named(key: String) -> ModeInfo:
+	for file in ResourceLoader.list_directory(MODES):
+		var m := load(MODES + file) as ModeInfo
+		if m != null and m.key == key:
+			return m
+	return null
+
+
+# In the editor: the door as it'll look in the game, in its fight's colour and with its name over it.
+func _preview() -> void:
+	if not Engine.is_editor_hint() or not is_inside_tree():
+		return
+	update_configuration_warnings()
+	if _shown != null:
+		_shown.queue_free()
+	_shown = LookPart.make(LOOK, Vector3(width, height, 1.0))
+	add_child(_shown, false, Node.INTERNAL_MODE_BACK)
+	var m := mode_named(mode_key) if mode_key != "" and not sealed else null
+	var its := m.door_color if m != null and not own_color else color
+	var frame := LookPart.own_material(_shown, (_shown.get_node("Top") as MeshInstance3D).material_override) as StandardMaterial3D
+	frame.albedo_color = its.darkened(0.45)
+	frame.emission = its
+	var pane := LookPart.own_material(_shown, (_shown.get_node("Pane") as MeshInstance3D).material_override) as StandardMaterial3D
+	pane.albedo_color = Color(0.06, 0.05, 0.09, 0.95) if sealed else Color(its, 0.55)
+	(_shown.get_node("Sign") as Label3D).text = "" if sealed else (title if title != "" else mode_key)
+	(_shown.get_node("Light") as OmniLight3D).visible = not sealed
+	(_shown.get_node("Light") as OmniLight3D).light_color = its
+	for only_in_game: String in ["Pip", "Beam"]:
+		_shown.get_node(only_in_game).free()
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		set_process(false)
+		create_shape_owner(self)   # (its shape is made in the game: this stops Godot's warning that it has none)
+		_preview()
+		return
 	if mode_key != "":
 		_take_mode()
 	if sealed:
@@ -90,7 +167,7 @@ func _take_mode() -> void:
 	if not own_color:
 		color = m.door_color
 	gated = m.door_gate
-	add_to_group("quiet_zones")   # nothing is sent in right by a door (quiet_radius)
+	add_to_group("quiet_zones")   # (quiet_radius)
 	beacon = true   # a beam of light above it: findable from anywhere
 	world = m.sky   # (a window into its world: that sky, through the door)
 	cleared = Progress.has_beaten(m.boss)

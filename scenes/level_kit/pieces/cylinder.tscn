@@ -4,5 +4,6 @@
 [ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="2"]
 
 [node name="Cylinder" type="Node3D" unique_id=1775090768]
+editor_description = "A pillar, a column, a round platform. Radius and Height; few Sides make it edged."
 script = ExtResource("1")
 surface = ExtResource("2")

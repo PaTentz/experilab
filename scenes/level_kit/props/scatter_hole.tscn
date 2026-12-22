@@ -3,4 +3,5 @@
 [ext_resource type="Script" uid="uid://b02yl4nudw28j" path="res://scripts/levels/props/scatter_hole.gd" id="1"]
 
 [node name="ScatterHole" type="Node3D" unique_id=799679248]
+editor_description = "Keeps a part of a patch of grass or flowers clear: put it under the patch. Radius = a circle, 0 = the Size rectangle."
 script = ExtResource("1")

@@ -30,7 +30,7 @@ only if it can be made smooth; not done). One that only drifts up and down (a fl
 
 A **Whole** under a mover works too (docs/level_pieces.md): its baked surface rides along.
 
-**Floating thing** (FloatingThing, scripts/levels/hazards/floating_thing.gd): a mover for something big that
+**Floating thing** (scenes/level_kit/hazards/floating_thing.tscn): a mover for something big that
 hangs in the air. `drift` (metres up and back), `drift_time`, `turn_time` (one turn round its middle, 0 = none).
 Its own Lab section: Lab > World > Floating things. In the Throat's Crown.
 
@@ -107,7 +107,9 @@ Events animation plays, and movers and hazards hear it). Anywhere else it goes t
 
 `LevelEvents.fire(tree, "word")`: everything in the group "level_events" with
 on_level_event(word) hears it. A fight arena's events (a fighter's phase, a piece breaking)
-are passed on here too, so a boss phase can start the saws.
+are passed on here too, so a boss phase can start the saws. A new kind of part says which words it
+waits for in hears(), and which it sends in sends(): then a word with nobody at the other end shows
+as a yellow warning in the Scene dock.
 
 ## Ready-made (scenes/level_kit/hazards/)
 
@@ -124,9 +126,10 @@ are passed on here too, so a boss phase can start the saws.
 | moving_platform.tscn | a 4 x 4 m platform sliding 8 m |
 | falling_platform.tscn | drops when you stand on it, back after 3 s |
 | moving_saw.tscn | a saw sliding 6 m |
+| floating_thing.tscn | something big hanging in the air, drifting and slowly turning |
 | axe.tscn | an axe on an arm, swinging |
 | sweeping_laser.tscn | a laser that turns round (6 s a turn) |
-| event_zone.tscn | an event zone |
+| event_zone.tscn (in level_kit/zones) | an event zone |
 
 ## Looks (resources/hazards/looks/ + scenes/level_kit/hazards/looks/)
 

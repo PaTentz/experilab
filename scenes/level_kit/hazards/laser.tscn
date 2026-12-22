@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://resources/hazards/looks/laser.tres" id="hl_look"]
 
 [node name="Laser" type="Node3D" unique_id=933069122]
+editor_description = "A beam along the blue arrow (its -Z) that stops at walls. Length = how far it reaches, On Time and Off Time = how long it is on and off."
 script = ExtResource("1")
 harm = 2
 look = ExtResource("hl_look")

@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/lamp_glow.tres" id="3_kdfvm"]
 
 [node name="LampPost" type="Node3D" unique_id=2142130383]
+editor_description = "A lamp on a post, for a street or a park."
 
 [node name="Post" type="Node3D" parent="." unique_id=1516590011]
 script = ExtResource("1_h87xf")

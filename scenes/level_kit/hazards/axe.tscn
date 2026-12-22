@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://resources/hazards/looks/blade.tres" id="hl_look"]
 
 [node name="Axe" type="AnimatableBody3D" unique_id=221264760]
+editor_description = "An axe that swings on its pivot (the top). Time = one full swing, Angle = how far it swings."
 script = ExtResource("2")
 kind = 1
 axis = Vector3(1, 0, 0)

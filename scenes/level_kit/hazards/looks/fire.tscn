@@ -87,6 +87,7 @@ material = SubResource("StandardMaterial3D_qkatn")
 size = Vector2(0.1, 0.1)
 
 [node name="Fire" type="Node3D" unique_id=1487729088]
+editor_description = "The look of a fire hazard. The bigger the hazard, the more flames."
 
 [node name="Scorch" type="MeshInstance3D" parent="." unique_id=820830317]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)

@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://f66ohwqekxs1"]
+
+[ext_resource type="Script" uid="uid://bvjeri22cnci6" path="res://scripts/levels/zones/brink.gd" id="1"]
+
+[node name="Brink" type="Node3D"]
+editor_description = "The edge of a place in the sky: fall into its box and you are back where you last stood, unhurt. Clear = how far round its middle it is not there (the place itself)."
+script = ExtResource("1")
+size = Vector3(60, 5, 60)

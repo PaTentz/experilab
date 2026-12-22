@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/hook.tres" id="8"]
 
 [node name="CandleWheel" type="Node3D"]
+editor_description = "An iron wheel of candles on a chain: hook it, stand on it."
 
 [node name="Iron" type="MeshInstance3D" parent="."]
 mesh = ExtResource("1")

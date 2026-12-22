@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="2"]
 
 [node name="Cone" type="Node3D" unique_id=509371305]
+editor_description = "A cone: a roof, a spike. Radius = how wide its bottom is, Top Radius = its top (0 = a point)."
 script = ExtResource("1")
 top_radius = 0.0
 surface = ExtResource("2")

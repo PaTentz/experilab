@@ -7,11 +7,7 @@ extends Area3D
 ## Its base is at its position; it rises `height` metres. Place them in the editor (you see the
 ## column there); Lab > Updrafts tunes them all.
 
-@export var enabled := true          ## updrafts lift you (off: they're just a glow)
-@export var lift_speed := 15.0       ## how fast the column carries you up, in m/s
-@export var lift_accel := 70.0       ## how quickly you reach that speed (higher = a sharper kick upward)
-@export var ease_top := 3.0          ## over the last this-many metres the lift fades out, so you float off the top
-@export var refresh_air := true      ## entering a column gives your air jump and double jump back
+const LOOK := preload("res://assets/materials/updraft.tres")   ## what it looks like with no `look` of its own
 
 @export_group("Placed")
 @export_custom(PROPERTY_HINT_RANGE, "1,200,0.5,or_greater,suffix:m") var height := 10.0:   ## how high it carries you, from its base
@@ -23,15 +19,33 @@ extends Area3D
 		radius = v
 		_preview()
 ## It comes on when this level event is fired (LevelEvents; a fight that's won...). Empty = on from the start.
-@export var starts_with := ""
+@export var starts_with := "":
+	set(v):
+		starts_with = v
+		LevelEvents.words_changed(self)
 ## It stops for good when this level event is fired. Empty = never.
-@export var stops_with := ""
+@export var stops_with := "":
+	set(v):
+		stops_with = v
+		LevelEvents.words_changed(self)
 ## It breathes: on for this many seconds, then off for the next number. 0 = always on.
-@export_range(0.0, 60.0, 0.5, "suffix:s") var out_for := 0.0
-@export_range(0.0, 60.0, 0.5, "suffix:s") var in_for := 0.0   ## (how long it's off between two breaths)
+@export_range(0.0, 60.0, 0.5, "suffix:s") var out_for := 0.0:
+	set(v):
+		out_for = v
+		update_configuration_warnings()
+@export_range(0.0, 60.0, 0.5, "suffix:s") var in_for := 0.0:   ## (how long it's off between two breaths)
+	set(v):
+		in_for = v
+		update_configuration_warnings()
 ## What its column looks like. Empty = the plain one.
 @export var look: Material
 @export_group("")
+# The same for every one of them: the Lab (F1) sets these.
+@export var enabled := true          ## updrafts lift you (off: they're just a glow)
+@export var lift_speed := 15.0       ## how fast the column carries you up, in m/s
+@export var lift_accel := 70.0       ## how quickly you reach that speed (higher = a sharper kick upward)
+@export var ease_top := 3.0          ## over the last this-many metres the lift fades out, so you float off the top
+@export var refresh_air := true      ## entering a column gives your air jump and double jump back
 
 var blowing := true      ## it lifts now (its events and its breathing; `enabled` is the Lab's)
 var strength := 1.0      ## how much of its look shows, 0..1
@@ -40,29 +54,29 @@ var _breath := 0.0
 var _column: MeshInstance3D
 var _inside: Array[CharacterBody3D] = []
 
-static var _mat: ShaderMaterial
 
-const SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
-uniform vec4 tint: source_color = vec4(0.45, 0.9, 1.0, 1.0);
-uniform float speed = 0.9;
-varying float h;
-void vertex() { h = UV.y; }
-void fragment() {
-	// bands of air sliding up, brightest in the middle of the column, fading at the top
-	float bands = 0.5 + 0.5 * sin((UV.y * 9.0 + TIME * speed * 6.0));
-	float edge = pow(1.0 - abs(UV.x * 2.0 - 1.0), 0.6);
-	float fade = smoothstep(0.0, 0.08, 1.0 - UV.y) * smoothstep(0.0, 0.05, UV.y);
-	ALBEDO = tint.rgb;
-	ALPHA = 1.0;
-	ALBEDO *= (0.05 + 0.14 * bands) * fade * (0.4 + 0.6 * edge);
-}
-"""
+func _get_configuration_warnings() -> PackedStringArray:
+	var out := PackedStringArray()
+	for word in hears():
+		if LevelEvents.warn_unsent(self, word) != "":
+			out.append(LevelEvents.warn_unsent(self, word))
+	if (out_for > 0.0) != (in_for > 0.0):
+		out.append("It only breathes with both numbers set, Out For and In For: like this it's always on.")
+	return out
+
+
+## The level event words it waits for (LevelEvents).
+func hears() -> PackedStringArray:
+	var out := PackedStringArray()
+	for word: String in [starts_with, stops_with]:
+		if word != "":
+			out.append(word)
+	return out
 
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
+		create_shape_owner(self)   # (its shape is made in the game: this stops Godot's warning that it has none)
 		_preview()
 		return
 	add_to_group("updrafts")
@@ -133,11 +147,6 @@ func _preview() -> void:
 
 
 func _build_visual() -> MeshInstance3D:
-	if _mat == null:
-		var sh := Shader.new()
-		sh.code = SHADER
-		_mat = ShaderMaterial.new()
-		_mat.shader = sh
 	var mi := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = radius
@@ -148,7 +157,7 @@ func _build_visual() -> MeshInstance3D:
 	cyl.radial_segments = 16
 	cyl.rings = 1
 	mi.mesh = cyl
-	mi.material_override = look if look != null else _mat
+	mi.material_override = look if look != null else LOOK
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(0, height * 0.5, 0)
 	add_child(mi, false, Node.INTERNAL_MODE_BACK)

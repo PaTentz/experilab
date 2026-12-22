@@ -51,8 +51,9 @@ func _whole_checks(p) -> void:
 	w.get_child(0).position.x += 1.0
 	_check("whole: it knows when a piece moved after the bake", fresh and w.baked.made_from != w.state())
 	w.free()
+	await _whole_places_checks()
 	# The levels that use it were baked after their pieces were last changed.
-	for path: String in ["res://scenes/levels/throat.tscn"]:
+	for path: String in ["res://scenes/levels/throat.tscn", "res://scenes/enemies/rooms/pit.tscn", "res://scenes/enemies/rooms/round_room.tscn"]:
 		var lvl = load(path).instantiate()
 		var wholes: Array = lvl.find_children("*", "Whole", true, false)
 		_check("whole: %s is baked as its pieces are now (else: press its Bake button)" % path.get_file(),
@@ -109,6 +110,73 @@ func _whole_checks(p) -> void:
 	for c: Node in courses:
 		c.queue_free()
 	await _mt_reset(p, Vector3(700, 0.05, 700))
+	await _frames(2)
+
+
+# Where a Whole can stand: outside any level it builds its own baked surface (a hole in it is a hole, not a
+# block); on a mover it rides along, and what else is under it stays there.
+func _whole_places_checks() -> void:
+	var made := func() -> Node3D:   # (a block 6 m wide with a hole 3 m wide through it, top to bottom)
+		var w = load("res://scripts/levels/whole/whole.gd").new()
+		w.rock = false
+		w.wander = 0.0
+		w.blend = 0.0
+		for b: Array in [[6.0, 2.0, 0.0, false], [3.0, 4.0, -1.0, true]]:
+			var q = load("res://scenes/level_kit/pieces/box.tscn").instantiate()
+			q.size = Vector3(b[0], b[1], b[0])
+			q.position.y = b[2]
+			q.carves = b[3]
+			w.add_child(q)
+		w.baked = w.bake()
+		return w
+	var at := Vector3(1700, 0, 700)
+	var alone: Node3D = made.call()
+	root.add_child(alone)
+	alone.global_position = at
+	var lvl = load("res://scripts/levels/level.gd").new()
+	var mover = load("res://scripts/levels/hazards/level_mover.gd").new()
+	mover.kind = 4   # (Still)
+	var ridden: Node3D = made.call()
+	var lamp := OmniLight3D.new()
+	lamp.position.y = 5.0
+	ridden.add_child(lamp)
+	mover.add_child(ridden)
+	mover.position = Vector3(20, 0, 0)
+	lvl.add_child(mover)
+	lvl.position = at   # (before it's in: a mover's body stays where it started)
+	root.add_child(lvl)
+	await _frames(3)
+	var down := func(x: float, z: float) -> Dictionary:
+		return alone.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(x, 10, z), at + Vector3(x, -10, z), 1))
+	var solid: Dictionary = down.call(2.2, 2.2)
+	_check("whole: outside a level it builds its own surface, and a hole in it is a hole", not solid.is_empty() and alone.is_ancestor_of(solid["collider"]) \
+		and absf((solid["position"] as Vector3).y - at.y - 2.0) < 0.1 and (down.call(0.0, 0.0) as Dictionary).is_empty(), [solid.get("position"), down.call(0.0, 0.0)])
+	var ride: Dictionary = down.call(22.2, 2.2)
+	_check("whole: on a mover it is part of the mover, and a lamp placed under it stays", not ride.is_empty() and ride["collider"] == mover \
+		and (down.call(20.0, 0.0) as Dictionary).is_empty() and mover.pieces_taken == 2 and is_instance_valid(lamp) and mover.is_ancestor_of(lamp) \
+		and lamp.global_position.is_equal_approx(at + Vector3(20, 5, 0)), [ride.get("position"), mover.pieces_taken, is_instance_valid(lamp)])
+	# A level that adds pieces in code (_build): they're part of it like placed ones, once, not also a body of their own.
+	var coded := GDScript.new()
+	coded.source_code = "extends Level\nvar adds: Array[Node3D] = []\nfunc _build() -> void:\n\tfor n in adds:\n\t\tadd_child(n)\n"
+	coded.reload()
+	var built = coded.new()
+	var block = load("res://scenes/level_kit/pieces/box.tscn").instantiate()
+	block.size = Vector3(6, 2, 6)
+	var rock: Node3D = made.call()
+	rock.position.x = 20.0
+	var rock_shapes: int = rock.baked.shapes.size()
+	built.adds = [block, rock] as Array[Node3D]
+	built.position = at + Vector3(0, 0, 60)
+	root.add_child(built)
+	await _frames(3)
+	var bodies: Array = built.find_children("*", "StaticBody3D", true, false)
+	var shapes: Array = bodies[0].find_children("*", "CollisionShape3D", false, false)
+	var on_rock: Dictionary = down.call(22.2, 62.2)
+	_check("whole: a box and a Whole that a level adds in code are part of its one body, once, and count in how big it is", bodies == [built.solid_body()] \
+		and shapes.size() == 1 + rock_shapes and built.pieces_taken == 3 and not on_rock.is_empty() and on_rock["collider"] == built.solid_body() \
+		and built.bounds().has_point(at + Vector3(0, 1, 60)) and built.bounds().has_point(at + Vector3(22.2, 1, 60)), [bodies.size(), shapes.size(), built.pieces_taken, on_rock.get("position"), built.bounds()])
+	for n: Node3D in [alone, lvl, built]:
+		n.queue_free()
 	await _frames(2)
 
 
@@ -195,14 +263,14 @@ func _throat_checks() -> void:
 	p.jump_velocity = was[1]
 	# The cathedral's fight: it starts when you walk in, dying ends it as if it never began, winning opens the gate.
 	p.grapple.release()
-	var crown = lv.get_node("Crown fight")
+	var crown = lv.get_node("Enemies/Crown fight")
 	crown._on_respawned()   # (at MAIN's numbers the last hook throws you right into the Crown: walking in starts its fight, and its checkpoint is yours)
 	p._spawn = spawn_was
-	var e = lv.get_node("Cathedral fight")
+	var e = lv.get_node("Enemies/Cathedral fight")
 	e.came = 0
 	for q in e.groups():
 		q.process_mode = Node.PROCESS_MODE_INHERIT
-	var gate = lv.get_node("Gate")
+	var gate = lv.get_node("Ways/Gate")
 	var foot: float = gate.position.y
 	var FS = load("res://scripts/enemies/fighter/fighters.gd")
 	_put(p, o + Vector3(0, 0.1, 27))
@@ -225,8 +293,8 @@ func _throat_checks() -> void:
 	p.invulnerable = true
 	await _frames(5)
 	_check("encounter: you die, you're back at your last checkpoint and the fight is as if it never started",
-		p.global_position.distance_to(back.origin) < 2.0 and not here.any(func(f) -> bool: return is_instance_valid(f)) and e.came == 1 and e.groups()[0].left() == e.groups()[0].size(), [p.global_position - o, e.came, e.groups()[0].left()])
-	var empty: bool = lv.get_node("Crown fight").came == 0
+		p.global_position.distance_to(back.origin) < 2.0 and not here.any(func(f) -> bool: return is_instance_valid(f)) and e.came == 1 and e.groups()[0].left() == e.groups()[0].size() and FS.fight_tickets == 0, [p.global_position - o, e.came, e.groups()[0].left(), FS.fight_tickets])
+	var empty: bool = lv.get_node("Enemies/Crown fight").came == 0
 	_put(p, o + Vector3(0, -8.9, -84))
 	var most := 0
 	for i in 400:
@@ -238,9 +306,10 @@ func _throat_checks() -> void:
 		most = maxi(most, e.came)
 		if e.beaten:
 			break
-	_check("encounter: all its groups come, one after another, and then it's won", e.beaten and most == e.groups().size(), [e.beaten, most])
+	_check("encounter: all its groups come, one after another, and then it's won", e.beaten and most == e.groups().size() and FS.fight_tickets == 0, [e.beaten, most, FS.fight_tickets])
 	await _frames(330)
-	_check("encounter: the ones up in the Crown only come once the cathedral is won", empty and lv.get_node("Crown fight").came == 1, [empty, lv.get_node("Crown fight").came])
+	_check("encounter: the ones up in the Crown only come once the cathedral is won", empty and lv.get_node("Enemies/Crown fight").came == 1, [empty, lv.get_node("Enemies/Crown fight").came])
+	_two_fights_check(lv, p)
 	_check("encounter: its gate is up, the way on is open", gate.position.y - foot > 15.0, gate.position.y - foot)
 	_put(p, o + Vector3(0, 0.1, -42))
 	await _frames(5)
@@ -250,6 +319,28 @@ func _throat_checks() -> void:
 	p.grapple.release()
 	await _crown_checks(lv, p)
 	await _mode_back()
+
+
+# Two fights on at once: as many attack together as the bigger one lets, and the one that ends leaves the other its number.
+func _two_fights_check(lv, p) -> void:
+	var FS = load("res://scripts/enemies/fighter/fighters.gd")
+	var small = load("res://scripts/levels/enemies/encounter.gd").new()
+	var big = load("res://scripts/levels/enemies/encounter.gd").new()
+	small.at_once = 9
+	big.at_once = 10
+	lv.add_child(small)
+	lv.add_child(big)
+	var before: int = FS.fight_tickets
+	big._on_enter(p)   # (what walking into its box calls)
+	small._on_enter(p)
+	var both: Array = [small.going, big.going, FS.fight_tickets]
+	big._win()
+	var one: Array = [small.going, big.going, FS.fight_tickets]
+	small._on_respawned()   # (you died in it)
+	_check("encounter: two fights on at once: as many attack as the bigger one lets, the one that's won leaves the other its own number, and after both it's the usual again",
+		before == 0 and both == [true, true, 10] and one == [true, false, 9] and FS.fight_tickets == 0, [before, both, one, FS.fight_tickets])
+	small.queue_free()
+	big.queue_free()
 
 
 # The Crown: the Throat's open top, and what floats over it.
@@ -269,10 +360,10 @@ func _crown_checks(lv, p) -> void:
 	for i in 240:
 		await physics_frame
 		top = maxf(top, p.global_position.y - o.y)
-	var ring = lv.get_node("FloatRing")
+	var ring = lv.get_node("Floating/FloatRing")
 	_check("the crown: the breath throws you out of the Well and through the floating ring", top > ring.global_position.y - o.y + 5.0 and top < 45.0, [top, ring.global_position - o])
 	# What floats: it carries you, and you can run along its side.
-	var crown = lv.get_node("FloatCrown")
+	var crown = lv.get_node("Floating/FloatCrown")
 	_put(p, crown.global_transform * Vector3(0, 1.2, -30.5))
 	await _frames(40)
 	var from: Vector3 = p.global_position
@@ -280,7 +371,7 @@ func _crown_checks(lv, p) -> void:
 	await _frames(90)
 	var slid: float = held.distance_to(crown.global_transform.affine_inverse() * p.global_position)
 	_check("floating things: the turning crown carries you", p.is_on_floor() and p.global_position.distance_to(from) > 1.0 and slid < 0.3, [p.global_position.distance_to(from), slid])
-	var blade = lv.get_node("FloatBladeEast")
+	var blade = lv.get_node("Floating/FloatBladeEast")
 	var b: Basis = blade.global_basis
 	_put(p, blade.global_position + b.x * 1.75 + b.z * 8.0 + Vector3.DOWN * 0.5)
 	p.velocity = -b.z * 18.0 - b.x * 4.0
@@ -304,7 +395,7 @@ func _crown_checks(lv, p) -> void:
 	await _frames(60)
 	_check("the edge: fall off and you're back where you last stood, unhurt", p.global_position.distance_to(stood) < 1.5 and p.health >= hp, [p.global_position - o, stood - o])
 	# Its fight: all over it, on the ground and in the air; won, the breath stops and starts coming and going.
-	var e = lv.get_node("Crown fight")
+	var e = lv.get_node("Enemies/Crown fight")
 	e.came = 0
 	e.going = false
 	for q in e.groups():
@@ -316,8 +407,8 @@ func _crown_checks(lv, p) -> void:
 	for f in here:
 		box = box.expand(f.global_position - o)
 	_check("the crown: its enemies are there before you, all over it", here.size() > 15 and box.size.x > 80.0 and box.size.y > 25.0 and box.size.z > 85.0, [here.size(), box])
-	var breath = lv.get_node("Breath")
-	var blew: bool = breath.blowing and not lv.get_node("Breathing").blowing
+	var breath = lv.get_node("Zones/Breath")
+	var blew: bool = breath.blowing and not lv.get_node("Zones/Breathing").blowing
 	_put(p, o + Vector3(0, 0.1, 14))
 	for i in 400:
 		await _frames(5)
@@ -331,7 +422,7 @@ func _crown_checks(lv, p) -> void:
 	var seen := [false, false]
 	for i in 800:
 		await physics_frame
-		seen[int(lv.get_node("Breathing").blowing)] = true
+		seen[int(lv.get_node("Zones/Breathing").blowing)] = true
 		if seen[0] and seen[1]:
 			break
 	_check("the crown: won, the breath stops and starts to come and go, all the way down", blew and e.beaten and not breath.blowing and not breath._column.visible and seen[0] and seen[1], [blew, e.beaten, breath.blowing, seen])

@@ -3,4 +3,5 @@
 [ext_resource type="Script" uid="uid://dqnyw63q8843b" path="res://scripts/levels/liquids/liquid.gd" id="1"]
 
 [node name="Water" type="Node3D" unique_id=816369045]
+editor_description = "Water to swim in. Rects = its area, Top = its surface, Depth = how deep. Build the pool round it with pieces."
 script = ExtResource("1")

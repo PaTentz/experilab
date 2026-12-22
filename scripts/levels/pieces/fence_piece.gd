@@ -5,10 +5,12 @@ extends Piece
 ## Origin: the middle of its bottom. Solid as one plain slab (you can't squeeze between the
 ## boards; you can jump it if it's low).
 
+## How long it runs.
 @export_custom(PROPERTY_HINT_RANGE, "0.2,200,0.5,or_greater,suffix:m") var length := 4.0:
 	set(v):
 		length = v
 		_changed()
+## How tall its boards are.
 @export_custom(PROPERTY_HINT_RANGE, "0.2,10,0.05,or_greater,suffix:m") var height := 1.0:
 	set(v):
 		height = v

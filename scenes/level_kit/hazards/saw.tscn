@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://resources/hazards/looks/saw.tres" id="hl_look"]
 
 [node name="Saw" type="Node3D" unique_id=961300817]
+editor_description = "A spinning saw that hurts what touches it. Radius = how big. Put it under a mover to make it move."
 script = ExtResource("1")
 look = ExtResource("hl_look")
 tags = PackedStringArray()

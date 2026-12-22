@@ -4,5 +4,6 @@
 [ext_resource type="Resource" path="res://resources/surfaces/wall.tres" id="2"]
 
 [node name="Wall" type="Node3D" unique_id=1655555348]
+editor_description = "A wall along its x with doors and windows. Length, Height, and one rectangle in Openings for each hole."
 script = ExtResource("1")
 surface = ExtResource("2")

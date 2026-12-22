@@ -5,6 +5,7 @@ extends Piece
 ## its bottom. A whole ball has height = twice its radius; a lower height keeps only its top
 ## (a big radius with a small height = a gentle hill).
 
+## How big the ball is: from its middle to its skin.
 @export_custom(PROPERTY_HINT_RANGE, "0.05,200,0.5,or_greater,suffix:m") var radius := 1.0:
 	set(v):
 		radius = v

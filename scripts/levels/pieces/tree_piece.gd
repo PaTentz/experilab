@@ -9,10 +9,12 @@ extends Piece
 const LEAVES := [preload("res://resources/surfaces/leaves_1.tres"), preload("res://resources/surfaces/leaves_2.tres"),
 	preload("res://resources/surfaces/leaves_3.tres"), preload("res://resources/surfaces/leaves_4.tres")]
 
+## How tall the trunk is, up to the crown.
 @export_custom(PROPERTY_HINT_RANGE, "0.5,40,0.5,or_greater,suffix:m") var trunk_height := 3.8:
 	set(v):
 		trunk_height = v
 		_changed()
+## How thick the trunk is: from its middle to its bark.
 @export_custom(PROPERTY_HINT_RANGE, "0.05,5,0.05,or_greater,suffix:m") var trunk_radius := 0.3:
 	set(v):
 		trunk_radius = v

@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://2ojg7cbl7ymu"]
+
+[ext_resource type="Script" uid="uid://dn6yj4gbiyps5" path="res://scripts/levels/enemies/encounter.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://dqb536baujv1h" path="res://scenes/level_kit/enemies/enemy_group.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://ckyrl64qs6e47" path="res://scenes/level_kit/enemies/enemy_spot.tscn" id="3"]
+
+[node name="Encounter" type="Node3D"]
+editor_description = "A fight that is won or lost: walk into its box and its EnemyGroups come in, one after another, from top to bottom. Wins With is the event word it sends when it is won: give an Iron Gate the same word and it opens. The Cathedral fight in throat.tscn is one."
+script = ExtResource("1")
+size = Vector3(20, 8, 20)
+
+[node name="First" parent="." instance=ExtResource("2")]
+trigger = 2
+
+[node name="Spot" parent="First" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5)

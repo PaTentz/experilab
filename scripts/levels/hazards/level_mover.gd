@@ -22,9 +22,6 @@ enum Start { ALWAYS, STOOD_ON, EVENT }
 
 const GROUP := "movers"
 
-@export var moving := true          ## movers move (off: everything stops where it is)
-@export_range(0.1, 4.0, 0.05) var speed_scale := 1.0   ## every mover's speed times this (2 = twice as fast, 0.5 = half)
-
 @export_group("Placed")
 ## How it moves (see above).
 @export var kind := Kind.SLIDE:
@@ -74,12 +71,19 @@ const GROUP := "movers"
 	set(v):
 		start = v
 		notify_property_list_changed()
+		LevelEvents.words_changed(self)
 ## Event: the level event word that starts it.
-@export var event := ""
+@export var event := "":
+	set(v):
+		event = v
+		LevelEvents.words_changed(self)
 ## Always: seconds ahead or behind the others (to stagger a row of them). Stood on and
 ## Event: seconds it waits after being set off (a falling platform's wobble).
 @export_custom(PROPERTY_HINT_RANGE, "0,30,0.05,or_greater,suffix:s") var delay := 0.0
 @export_group("")
+# The same for every one of them: the Lab (F1) sets these.
+@export var moving := true          ## movers move (off: everything stops where it is)
+@export_range(0.1, 4.0, 0.05) var speed_scale := 1.0   ## every mover's speed times this (2 = twice as fast, 0.5 = half)
 
 var running := false     ## it's moving (or waiting out its delay)
 var t := 0.0             ## seconds into its motion
@@ -90,31 +94,55 @@ var _wait := 0.0
 var _line: MeshInstance3D
 
 
+# The Inspector shows only what its kind and its start use.
 func _validate_property(p: Dictionary) -> void:
-	var hide := false
+	var unused := false
 	match p["name"]:
 		"offset":
-			hide = kind != Kind.SLIDE
+			unused = kind != Kind.SLIDE
 		"points":
-			hide = kind != Kind.PATH
+			unused = kind != Kind.PATH
 		"axis":
-			hide = kind != Kind.SWING and kind != Kind.SPIN
+			unused = kind != Kind.SWING and kind != Kind.SPIN
 		"angle":
-			hide = kind != Kind.SWING
+			unused = kind != Kind.SWING
 		"time":
-			hide = kind == Kind.STILL
+			unused = kind == Kind.STILL
 		"pause", "smooth", "loop":
-			hide = kind != Kind.SLIDE and kind != Kind.PATH
+			unused = kind != Kind.SLIDE and kind != Kind.PATH
 		"return_after":
-			hide = (kind != Kind.SLIDE and kind != Kind.PATH) or loop != Loop.ONCE
+			unused = (kind != Kind.SLIDE and kind != Kind.PATH) or loop != Loop.ONCE
 		"event":
-			hide = start != Start.EVENT
-	if hide:
+			unused = start != Start.EVENT
+	if unused:
 		p["usage"] = PROPERTY_USAGE_NO_EDITOR
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var out := PackedStringArray()
+	if get_child_count() == 0:
+		out.append("Nothing moves with it: put level pieces (a Box, a Slab...) or a hazard under it.")
+	if kind == Kind.SLIDE and offset.is_zero_approx():
+		out.append("It slides nowhere: set Offset, where it goes from where it stands.")
+	if kind == Kind.PATH and points.is_empty():
+		out.append("It has no path: add the corners it goes through to Points.")
+	if start == Start.EVENT:
+		if event == "":
+			out.append("It waits for a level event but has no word: write the one an Event Zone or an Encounter sends in Event.")
+		elif LevelEvents.warn_unsent(self, event) != "":
+			out.append(LevelEvents.warn_unsent(self, event))
+	return out
+
+
+## The level event words it waits for (LevelEvents).
+func hears() -> PackedStringArray:
+	return PackedStringArray([event]) if start == Start.EVENT and event != "" else PackedStringArray()
 
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
+		create_shape_owner(self)   # (its shapes come from its pieces, in the game: this stops Godot's warning that it has none)
+		child_order_changed.connect(update_configuration_warnings)
 		_redraw()
 		return
 	add_to_group(GROUP)
@@ -128,65 +156,21 @@ func _ready() -> void:
 		t = delay
 
 
-## Its pieces (and pieces inside them) become its own shapes and looks; anything else under
-## a piece stays, moved up to the mover.
+## The Pieces and Wholes under it become its own shapes and looks; anything else under them stays.
 func take_pieces() -> void:
 	var inv := global_transform.affine_inverse()
 	for w: Whole in find_children("*", "Whole", true, false):
-		if w.rider_of() == self:
-			_take_whole(w, inv * w.global_transform)
-	var mine: Array[Node] = []
-	for p: Node in find_children("*", "Piece", true, false):
-		if p.has_method("holder") and p.call("holder") == self:
-			mine.append(p)
-	for p: Node in mine:
-		var rel: Transform3D = inv * (p as Node3D).global_transform
-		if not rel.basis.get_scale().is_equal_approx(Vector3.ONE):
-			push_warning("Piece %s is scaled: set its size instead (the scale is left out)" % p.get_path())
-		rel.basis = rel.basis.orthonormalized()
-		for part: Dictionary in p.call("parts"):
-			var xf: Transform3D = rel * (part["xf"] as Transform3D)
-			if part["shape"] != null:
-				var cs := CollisionShape3D.new()
-				cs.shape = part["shape"]
-				cs.transform = xf
-				Surface.tag(cs, part.get("surface"))
-				add_child(cs)
-			if part["mesh"] != null:
-				var mi := MeshInstance3D.new()
-				mi.mesh = part["mesh"]
-				mi.material_override = part["mat"]
-				mi.transform = xf
-				add_child(mi)
+		if not w.taken and Piece.holder_of(w) == self:
+			w.add_to(self, inv * w.global_transform, true)
+	var mine: Array[Piece] = []
+	for p: Piece in find_children("*", "Piece", true, false):
+		if Piece.holder_of(p) != self:
+			continue
+		if not p.is_melted_in():
+			p.add_to(self, p.unscaled(inv * p.global_transform))
 		pieces_taken += 1
-	for p: Node in mine:
-		for c: Node in p.get_children():
-			if not c.has_method("boxes"):
-				c.reparent(self)
-		p.get_parent().remove_child(p)
-		p.queue_free()
-
-
-# A Whole under it: its baked surface, riding along (its look is laid on it, not on the world).
-func _take_whole(w: Whole, rel: Transform3D) -> void:
-	if w.baked == null:
-		push_warning("Whole %s was never baked: baking it now (press its Bake button)" % w.get_path())
-		w.baked = w.bake()
-	for i in w.baked.meshes.size():
-		var cs := CollisionShape3D.new()
-		cs.shape = w.baked.shapes[i]
-		cs.transform = rel
-		Surface.tag(cs, w.baked.surfaces[i])
-		add_child(cs)
-		var mi := MeshInstance3D.new()
-		mi.mesh = w.baked.meshes[i]
-		mi.transform = rel
-		mi.material_override = w.baked.surfaces[i].look()
-		add_child(mi)
-		mi.set_instance_shader_parameter(&"rides", 1.0)
-	pieces_taken += w.pieces().size()
-	w.get_parent().remove_child(w)
-	w.queue_free()
+		mine.append(p)
+	Piece.clear_away(mine)
 
 
 ## Set it off (Stood on / Event, or by hand): it starts after its delay. Already going: nothing.
@@ -314,17 +298,10 @@ func _stood_on() -> bool:
 func _redraw() -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree():
 		return
-	if _line == null:
-		_line = MeshInstance3D.new()
-		add_child(_line, false, Node.INTERNAL_MODE_BACK)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(1.0, 0.8, 0.2)
-		m.no_depth_test = true
-		_line.material_override = m
-
-	var im := ImmediateMesh.new()
-	var pts: Array[Vector3] = []
+	update_configuration_warnings()
+	if _line != null:
+		_line.queue_free()
+	var pts := PackedVector3Array()
 	match kind:
 		Kind.SLIDE:
 			pts = [Vector3.ZERO, offset]
@@ -343,18 +320,13 @@ func _redraw() -> void:
 			var a := deg_to_rad(angle) if kind == Kind.SWING else PI
 			for i in 33:
 				pts.append(Basis(ax, lerpf(-a, a, i / 32.0)) * arm)
-	if pts.size() >= 2:
-		im.surface_begin(Mesh.PRIMITIVE_LINES)
-		for i in pts.size() - 1:
-			im.surface_add_vertex(pts[i])
-			im.surface_add_vertex(pts[i + 1])
-		if kind == Kind.SLIDE or kind == Kind.PATH:
-			var e: Vector3 = pts[-1]
-			for d: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
-				im.surface_add_vertex(e - d * 0.3)
-				im.surface_add_vertex(e + d * 0.3)
-		im.surface_end()
-	_line.mesh = im
+	var drawn := EditorView.joined(pts)
+	if pts.size() >= 2 and (kind == Kind.SLIDE or kind == Kind.PATH):
+		for d: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+			drawn.append(pts[-1] - d * 0.3)
+			drawn.append(pts[-1] + d * 0.3)
+	_line = EditorView.lines(drawn, Color(1.0, 0.8, 0.2), true)
+	add_child(_line, false, Node.INTERNAL_MODE_BACK)
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)

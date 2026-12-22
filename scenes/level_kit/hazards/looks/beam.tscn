@@ -12,6 +12,7 @@ radius = 1.2
 height = 2.4
 
 [node name="BeamLook" type="Node3D" unique_id=1242381864]
+editor_description = "The beam of every laser hazard, 1 m long and thick here: the hazard stretches it."
 
 [node name="Beam" type="MeshInstance3D" parent="." unique_id=963548948]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)

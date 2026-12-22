@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dsaco6nykjm5q" path="res://scripts/levels/props/scatter.gd" id="1"]
 
 [node name="Flowers" type="Node3D" unique_id=741309401]
+editor_description = "A patch of flowers, drawn all at once. Radius and Count. Put a Scatter Hole under it to keep a spot clear."
 script = ExtResource("1")
 kind = 1
 radius = 2.0

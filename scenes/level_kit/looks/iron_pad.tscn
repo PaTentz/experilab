@@ -29,6 +29,7 @@ cap_bottom = false
 size = Vector3(0.5, 0.4, 0.04)
 
 [node name="IronPad" type="Node3D"]
+editor_description = "The other look for a jump pad: iron plates that fly open. Set it as the Look Scene of a pad."
 script = ExtResource("2")
 
 [node name="Rim" type="MeshInstance3D" parent="."]

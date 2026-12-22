@@ -21,6 +21,14 @@ var _before := {}   ## player instance id -> [their own line, fall_kills] (given
 var _sheet: MeshInstance3D
 
 
+func _get_configuration_warnings() -> PackedStringArray:
+	if owner is Level:
+		var first := owner.find_children("*", "FallLine", true, false)[0]
+		if first != self:
+			return PackedStringArray(["This level already has a fall line (%s): delete one of them." % first.name])
+	return PackedStringArray()
+
+
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		_preview()
@@ -64,13 +72,8 @@ func _preview() -> void:
 		return
 	if _sheet == null:
 		_sheet = MeshInstance3D.new()
+		_sheet.material_override = EditorView.see_through(Color(1.0, 0.2, 0.15, 0.12))
 		add_child(_sheet, false, Node.INTERNAL_MODE_BACK)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = Color(1.0, 0.2, 0.15, 0.12)
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_sheet.material_override = m
 	var pm := PlaneMesh.new()
 	pm.size = size
 	_sheet.mesh = pm
