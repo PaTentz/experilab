@@ -123,7 +123,7 @@ static func whole(root: Node3D, body: Node3D, gravity: float, opacity: float, as
 	return _fall(root, parts, gravity, as_)
 
 
-## Keeps what cutting this body needs ready, so nothing waits for the graphics card when a blade kills it.
+## Keeps what cutting or burning this body needs ready, so nothing waits for the graphics card when it dies.
 static func warm(body: Node) -> void:
 	for n in body.find_children("*", "MeshInstance3D", true, false):
 		var mesh := (n as MeshInstance3D).mesh

@@ -659,6 +659,12 @@ func _kill_moment_checks() -> void:
 	km.hold_time = hold0
 	_check("kill moment: the boss dies, your view swings round to it (from behind you), the HUD fades away and comes back after",
 		started and away > 120.0 and toward < 15.0 and hidden[0] < 0.1 and hidden[1] and back == 1.0, [started, roundi(away), roundi(toward), hidden, back])
+	# A restart in the middle of one ends it (it went on in the new fight: no HUD, your view pulled round to where the old boss died).
+	km.play(null, mid)
+	await _frames(20)
+	var going: Array = [km.active(), snappedf(km.shown(), 0.01)]
+	root.get_node("Fx").clear()
+	_check("kill moment: a restart in the middle of it ends it", going == [true, 0.0] and not km.active() and km.shown() == 1.0, [going, km.active(), km.shown()])
 	# Online: who landed the last hit (show_finisher); each screen names them.
 	var was: Array = [net.state, net.names.duplicate()]
 	net.state = net.State.HOSTING

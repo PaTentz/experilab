@@ -205,7 +205,7 @@ func lab_sections() -> Array:
 	return EffectBook.lab_sections()
 
 
-## Every effect gone, no freeze and no slow motion any more (a restart).
+## Every effect gone, no freeze, no slow motion and no kill moment any more (a restart).
 func clear() -> void:
 	stage.clear()
 	numbers.clear()
@@ -213,6 +213,7 @@ func clear() -> void:
 	blasts.clear()
 	kills.clear()
 	speed.clear()
+	kill_moment.stop()
 
 
 ## Where a new effect goes (its position there is the world's).

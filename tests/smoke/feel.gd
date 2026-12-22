@@ -251,6 +251,16 @@ func _clear_freeze_checks(player) -> void:
 	_check("clear freezes off: nothing shakes or waits, a kill's body goes while it's frozen", got["old"].dead == 1 and got["old"].shook == 0.0 and got["old"].gone_frozen == 1, got["old"])
 	_check("clear freezes with every freeze off (Lab): the dead fall at once, nobody is left standing", got["no freezes"].dead == 1 and got["no freezes"].frozen_frames == 0
 		and got["no freezes"].gone == 1 and got["no freezes"].shook == 0.0, got["no freezes"])
+	# A restart in the middle of one ends it, and the next is only as long as it asks for (it lasted till the old one would have ended).
+	await _hitstop_over()
+	fx.hitstop(2.0)
+	var long: float = fx.freeze_left()
+	fx.clear()
+	var cleared: float = fx.freeze_left()
+	fx.hitstop(0.05)
+	var next: float = fx.freeze_left()
+	await _hitstop_over()
+	_check("clear freezes: a restart in the middle of a freeze ends it, the next one is as short as ever", long > 1.5 and cleared == 0.0 and next > 0.0 and next <= 0.051, [long, cleared, next])
 
 	# A hit on you.
 	player.invulnerable = false

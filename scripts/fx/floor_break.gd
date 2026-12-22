@@ -12,7 +12,7 @@ const DEEP := 0.8   ## metres up and down it reaches (over a small step, not up 
 
 var reach := 0.0   ## how far from its middle it goes, in metres
 
-static var _tones := {}   ## a material -> its colour (kept: reading it off its picture takes a moment)
+static var _tones := {}   ## a material -> its colour (kept, restarts too: reading it off its picture takes a moment)
 static var _lump: ArrayMesh
 
 
@@ -47,6 +47,12 @@ func go(look: FloorBreakLook) -> void:
 	tw.tween_callback(queue_free)
 
 
+## The colours of everything `level` is built of, worked out now (Level, as it's built): not in the fight, as it first breaks.
+static func learn(level: Level) -> void:
+	for p: Dictionary in level.parts:
+		tone_of(p["mat"])
+
+
 ## The floor's own colour at `at` (what a ray down hit), so the pieces that fly up look like pieces of it.
 static func tone_at(body: Object, at: Vector3) -> Color:
 	var mat: Material = null
@@ -55,11 +61,13 @@ static func tone_at(body: Object, at: Vector3) -> Color:
 		return STONE
 	var level := node.get_parent() as Level
 	if level != null:
-		for p: Dictionary in level.parts:
+		for i in range(level.parts.size() - 1, -1, -1):   # (the last one built is over the others)
+			var p: Dictionary = level.parts[i]
 			var local: Vector3 = (level.global_transform * (p["xf"] as Transform3D)).affine_inverse() * at
 			var half: Vector3 = (p["size"] as Vector3) * 0.5 + Vector3.ONE * 0.03
 			if absf(local.x) <= half.x and absf(local.y) <= half.y and absf(local.z) <= half.z:
-				mat = p["mat"]   # (the last one built over the others)
+				mat = p["mat"]
+				break
 	if mat == null:
 		var least := INF
 		var near: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)

@@ -14,7 +14,6 @@ extends Node
 var finished_by := ""                ## online: who landed the last hit ("you", or a friend's name); "" = nobody said
 var played := 0                      ## (tests) moments played
 
-var _target: Node3D
 var _at := Vector3.ZERO              ## where it was (it shrinks away, the view keeps looking there)
 var _start := -100.0                 ## real time it started (seconds)
 var _who_at := -100.0                ## real time finished_by was set
@@ -28,12 +27,16 @@ func _ready() -> void:
 func play(target: Node3D, at: Variant = null) -> void:
 	if not enabled:
 		return
-	_target = target
 	_at = at if at is Vector3 else (target.global_position + Vector3.UP * 2.0 if target != null else Vector3.ZERO)
 	_start = _now()
 	played += 1
 	if _now() - _who_at > 3.0:   # (who finished it may come a moment before, online: keep that)
 		finished_by = ""
+
+
+## Over now, whatever was left of it: the HUD is back, your view is yours (Fx.clear: a restart in the middle of it).
+func stop() -> void:
+	_start = -100.0
 
 
 ## Who landed the last hit (online): "you" or their name.

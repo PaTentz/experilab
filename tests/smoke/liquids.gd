@@ -12,8 +12,7 @@ func _liquid_checks() -> void:
 	var lab = root.get_node("Lab")
 	var home: Vector3 = player.global_position
 	var inv: bool = player.invulnerable
-	var km = root.get_node("Fx").kill_moment
-	km._start = -100.0   # (a kill moment left from an earlier section would still be turning your view)
+	root.get_node("Fx").kill_moment.stop()   # (a kill moment left from an earlier section would still be turning your view)
 	var lvl = load("res://tests/levels/liquid_test.tscn").instantiate()
 	lvl.position = LQ_AT
 	root.add_child(lvl)
