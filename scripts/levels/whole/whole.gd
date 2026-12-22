@@ -5,6 +5,8 @@ extends Node3D
 ## Put pieces under it, press Bake. Pieces count from the top of the tree to the bottom: each is added, or
 ## (its `carves` on) cut out of what's there so far. The pieces stay: move one, bake again.
 ## Floors stay exactly flat, however rough the walls are.
+## In the game only the baked surface is used: its Level, or the LevelMover it rides on, takes it
+## (anywhere else it builds its own body).
 
 const CHUNK := 12          ## cells along one side of what one thread makes at a time
 const PATCH := 24.0        ## metres: one mesh and one solid shape per patch
@@ -37,6 +39,7 @@ const SHIFT := Vector3(0.3717, 0.4143, 0.2931)   ## (of a cell: round numbers, l
 		baked = v
 		_show()
 
+var taken := false   ## (in the game) its surface is part of a level or a mover now
 var _fields: Array[Field] = []
 var _looks: Array[Surface] = []
 var _noise: FastNoiseLite
@@ -47,6 +50,11 @@ var _view: Node3D
 
 func _ready() -> void:
 	_show()
+	if not Engine.is_editor_hint() and Piece.builds_itself(self):
+		var body := StaticBody3D.new()
+		body.name = "Body"
+		add_child(body)
+		add_to(body, Transform3D())
 
 
 ## Its pieces, in the order they count.
@@ -57,12 +65,19 @@ func pieces() -> Array[Piece]:
 	return out
 
 
-## The LevelMover it rides on, or null (then it's the level's).
-func rider_of() -> Node:
-	var n := get_parent()
-	while n != null and not n is AnimatableBody3D:
-		n = n.get_parent()
-	return n
+## Its baked surface, solid and drawn, straight onto `body` at `at` in the body's space. `rides`: the
+## body moves, so the rock's grain lies on it and not on the world.
+func add_to(body: Node3D, at: Transform3D, rides := false) -> void:
+	taken = true
+	if baked == null:
+		push_warning("Whole %s was never baked: baking it now (press its Bake button)" % get_path())
+		baked = bake()
+	for i in baked.meshes.size():
+		body.add_child(Piece.shape_node(baked.shapes[i], at, baked.surfaces[i]))
+		var mi := Piece.mesh_node(baked.meshes[i], at, baked.surfaces[i].look())
+		body.add_child(mi)
+		if rides:
+			mi.set_instance_shader_parameter(&"rides", 1.0)
 
 
 ## A number for how its pieces are now (compare with baked.made_from).
@@ -496,4 +511,4 @@ func _show() -> void:
 	_view = Node3D.new()
 	add_child(_view, false, Node.INTERNAL_MODE_BACK)
 	for i in baked.meshes.size():
-		_view.add_child(Piece._mesh_of(baked.meshes[i], Transform3D(), baked.surfaces[i].look()))
+		_view.add_child(Piece.mesh_node(baked.meshes[i], Transform3D(), baked.surfaces[i].look()))

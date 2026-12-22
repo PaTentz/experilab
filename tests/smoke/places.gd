@@ -318,7 +318,7 @@ func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
 		if lvl.nav_ready:
 			break
 		await physics_frame
-	var near: Vector3 = NavigationServer3D.map_get_closest_point(lvl.nav_region.get_navigation_map(), hot)
+	var near: Vector3 = NavigationServer3D.map_get_closest_point(lvl.nav.get_navigation_map(), hot)
 	var off_nav: float = Vector2(near.x - hot.x, near.z - hot.z).length()
 	_check(tag + ": lava drawn with the shared shader (Lab switch: old look, embers off); no navmesh on it", shader and flat and back \
 		and lvl.nav_ready and (off_nav > 1.5 or near.y > hot.y + 0.8), [shader, flat, back, lvl.nav_ready, near])
@@ -393,13 +393,13 @@ func _vertigo_checks() -> void:
 			break
 		await physics_frame
 	_check("vertigo: navmesh bakes, roofs have jump links; the enemy spots are kept (online respawns use them)", lvl.nav_ready and lvl.jump_links.size() >= 15 \
-		and lvl.spawn_points.size() > 60 and lvl.respawn_spots().size() > 40, [lvl.nav_ready, lvl.nav_bake_ms, lvl.jump_links.size(), lvl.spawn_points.size()])
+		and lvl.spawn_points.size() > 60 and lvl.respawn_spots().size() > 40, [lvl.nav_ready, lvl.nav.bake_ms, lvl.jump_links.size(), lvl.spawn_points.size()])
 	# Built in the editor (scenes/levels/vertigo/vertigo.tscn): its pieces became the city (none left as
 	# nodes), the hook posts are counted from the purple ones, its doors are the placed parts.
 	var left_pieces: int = lvl.find_children("*", "Piece", true, false).size()
 	_check("vertigo: built from its scene: 400+ pieces taken in, none left; hook points from the purple posts; the placed doors (THE BLADE's, THE PIT's, nine sealed)",
-		lvl.pieces_taken > 400 and left_pieces == 0 and lvl.hook_points.size() >= 10 and lvl.door_spots().keys() == ["blade", "beast"] and lvl.reserved_spots().size() == 9,
-		[lvl.pieces_taken, left_pieces, lvl.hook_points.size(), lvl.door_spots().keys(), lvl.reserved_spots().size()])
+		lvl.pieces_taken > 400 and left_pieces == 0 and lvl.hook_points.size() >= 10 and lvl.door_spots().keys() == ["blade", "beast"] and _sealed_doors(lvl) == 9,
+		[lvl.pieces_taken, left_pieces, lvl.hook_points.size(), lvl.door_spots().keys(), _sealed_doors(lvl)])
 	_check("vertigo: no enemies are sent in (the old ones are in legacy/)", current_scene.find_child("Encounters", true, false) == null \
 		and get_nodes_in_group("enemies").is_empty())
 	await _vertigo_district_checks(lvl)
@@ -764,9 +764,26 @@ func _vertigo_city_checks(lvl) -> void:
 		[city, plain, still, look.visible, squares.visible])
 
 
+## Is p inside (or within `margin` of) any of the level's boxes? Turned ones (ramps, beams) count
+## by their bounding box.
+func _inside_solid(lvl, p: Vector3, margin := 0.0) -> bool:
+	return lvl.parts.any(func(part: Dictionary) -> bool:
+		var box: AABB = (part["xf"] as Transform3D) * AABB((part["size"] as Vector3) * -0.5, part["size"])
+		return box.grow(margin).has_point(p))
+
+
+## Is p over a liquid that hurts (its x/z)?
+func _in_lava(lvl, p: Vector3) -> bool:
+	return lvl.liquids.any(func(l) -> bool: return l.kind.hurts() and l.contains(p))
+
+
+func _sealed_doors(lvl) -> int:
+	return lvl.find_children("*", "Portal", true, false).filter(func(d) -> bool: return d.sealed).size()
+
+
 func _vertigo_district_checks(lvl) -> void:
 	var player = get_first_node_in_group("player")
-	var map: RID = lvl.nav_region.get_navigation_map()
+	var map: RID = lvl.nav.get_navigation_map()
 	var space := root.get_world_3d().direct_space_state
 	var ray := func(a: Vector3, b: Vector3) -> Dictionary:
 		var q := PhysicsRayQueryParameters3D.create(a, b)
@@ -798,7 +815,7 @@ func _vertigo_district_checks(lvl) -> void:
 		var z := 25.0
 		while z < 88.0:
 			var p := Vector3(x, 0, z)
-			if lvl.in_lava(p):
+			if _in_lava(lvl, p):
 				var d := minf(minf(p.x, p.z) - 24.0, 99.0)   # to the street at the foundry's edge
 				for o: Vector3 in outs:
 					d = minf(d, Vector2(o.x - p.x, o.z - p.z).length())
@@ -886,8 +903,8 @@ func _vertigo_district_checks(lvl) -> void:
 	# Alley: nothing on the middle line, end to end (a straight rail shot), and walkable.
 	var clear: bool = ray.call(Vector3(-76, 1.0, VG_ALLEY_Z), Vector3(72, 1.0, VG_ALLEY_Z)).is_empty()
 	_check("vertigo alley: 148 m straight with nothing in the way, walkable end to end, a perch and a balcony at the ends", clear \
-		and path_to.call(Vector3(-70, 0, VG_ALLEY_Z), Vector3(70, 0, VG_ALLEY_Z)) and lvl.inside_solid(Vector3(-86.5, 8.5, VG_ALLEY_Z)) \
-		and lvl.inside_solid(Vector3(86.5, 4.5, VG_ALLEY_Z)), [clear])
+		and path_to.call(Vector3(-70, 0, VG_ALLEY_Z), Vector3(70, 0, VG_ALLEY_Z)) and _inside_solid(lvl, Vector3(-86.5, 8.5, VG_ALLEY_Z)) \
+		and _inside_solid(lvl, Vector3(86.5, 4.5, VG_ALLEY_Z)), [clear])
 
 	# Low cover: 1.2 m blocks (crouch behind, hop over), ground on both sides.
 	var covers: Array = lvl.parts.filter(func(p): return is_equal_approx(p["size"].y, 1.2) and absf(p["xf"].origin.y - 0.6) < 0.01)
@@ -968,8 +985,8 @@ func _vertigo_district_checks(lvl) -> void:
 	for sp: Dictionary in lvl.spawn_points:
 		var p: Vector3 = sp["pos"]
 		var under: Dictionary = ray.call(p + Vector3.UP * 0.5, p + Vector3.DOWN * 0.7)
-		if lvl.inside_solid(p + Vector3.UP * 1.0, 0.3) \
-				or (sp["slot"] != "air" and (under.is_empty() or (sp["slot"] == "ground" and lvl.in_lava(p)))):
+		if _inside_solid(lvl, p + Vector3.UP * 1.0, 0.3) \
+				or (sp["slot"] != "air" and (under.is_empty() or (sp["slot"] == "ground" and _in_lava(lvl, p)))):
 			bad.append(sp)
 	_check("vertigo: every enemy spot clear, standing on something, out of the lava, in a district", bad.is_empty() \
 		and lvl.spawn_points.any(func(s): return s["district"] == "pit") and lvl.spawn_points.any(func(s): return s["district"] == "alley")
@@ -1954,7 +1971,7 @@ func _piece_checks() -> void:
 		surfaces[m.material_override] = true
 	var merged: bool = meshes > 0 and meshes <= surfaces.size() * 2 and hook_drawn and lvl.parts.size() >= 10   # (a mesh per surface per 48 m patch, not one per box; this level spans two patches)
 	var leafy: bool = w.find_children("*", "MeshInstance3D", false, false).any(func(m: MeshInstance3D) -> bool: return m.material_override == load("res://assets/materials/leaves_1.tres") or m.material_override == load("res://assets/materials/leaves_2.tres") or m.material_override == load("res://assets/materials/leaves_3.tres") or m.material_override == load("res://assets/materials/leaves_4.tres"))   # (round looks merge too)
-	var nav: bool = await _until(func(): return lvl.nav_ready, 600) and lvl.nav_region.navigation_mesh.get_polygon_count() > 0
+	var nav: bool = await _until(func(): return lvl.nav_ready, 600) and lvl.nav.navigation_mesh.get_polygon_count() > 0
 	_check("level pieces: a level of pieces (floor with a hole, wall with a door, ramp, stairs, a turned box, a hook post, a pillar, a cone, a ball, a hill, a fence, a tree, an invisible box, a look-only box) is solid where it should be and open where it shouldn't; merged looks (fewer meshes than boxes, round ones too); enemy paths baked; the piece nodes are gone",
 		taken and floor_ok and wall_ok and ramp_ok and stairs_ok and turned_ok and post_ok and round_ok and merged and leafy and nav,
 		[taken, lvl.pieces_taken, left, floor_ok, wall_ok, ramp_ok, stairs_ok, turned_ok, post_ok, pillar_ok, cone_ok, ball_ok, hill_ok, fence_ok, tree_ok, tree_top, ghost_ok, meshes, hook_drawn, leafy, nav])

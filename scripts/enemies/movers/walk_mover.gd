@@ -56,8 +56,8 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 
 
 # Lava (or another liquid you stand on) listed in its data's unaffected_by: its paths go
-# across it (Level.nav_layers_for). Checked on its first step (its level is there by then).
+# across it (LevelNav.layers_for). Checked on its first step (its level is there by then).
 func _set_layers(f: CharacterBody3D) -> void:
 	var d: Variant = f.get("def")
 	if d is FighterDef and not (d as FighterDef).unaffected_by.is_empty():
-		nav.layers = Level.nav_layers_for(f)
+		nav.layers = LevelNav.layers_for(f)

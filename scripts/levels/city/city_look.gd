@@ -25,7 +25,7 @@ func cover(level: Level) -> void:
 		areas.append(c.area(level))
 		mats.append(c.instead_of.look() if c.instead_of != null else null)
 	var new := {}     # cover -> arrays
-	for i: int in level._pending.duplicate():
+	for i in level.undrawn():
 		var part: Dictionary = level.parts[i]
 		var xf: Transform3D = part["xf"]
 		var box: Vector3 = part["size"]
@@ -59,7 +59,7 @@ func cover(level: Level) -> void:
 			left = still
 		if not taken:
 			continue
-		level._pending.erase(i)
+		level.leave_undrawn(i)
 		for r in left:
 			level.look(Piece.box_mesh(r.size), Transform3D(Basis(), r.get_center()), part["mat"])
 	for c: CityCover in new:

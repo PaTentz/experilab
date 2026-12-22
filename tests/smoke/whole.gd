@@ -51,8 +51,9 @@ func _whole_checks(p) -> void:
 	w.get_child(0).position.x += 1.0
 	_check("whole: it knows when a piece moved after the bake", fresh and w.baked.made_from != w.state())
 	w.free()
+	await _whole_places_checks()
 	# The levels that use it were baked after their pieces were last changed.
-	for path: String in ["res://scenes/levels/throat.tscn"]:
+	for path: String in ["res://scenes/levels/throat.tscn", "res://scenes/enemies/rooms/pit.tscn", "res://scenes/enemies/rooms/round_room.tscn"]:
 		var lvl = load(path).instantiate()
 		var wholes: Array = lvl.find_children("*", "Whole", true, false)
 		_check("whole: %s is baked as its pieces are now (else: press its Bake button)" % path.get_file(),
@@ -109,6 +110,53 @@ func _whole_checks(p) -> void:
 	for c: Node in courses:
 		c.queue_free()
 	await _mt_reset(p, Vector3(700, 0.05, 700))
+	await _frames(2)
+
+
+# Where a Whole can stand: outside any level it builds its own baked surface (a hole in it is a hole, not a
+# block); on a mover it rides along, and what else is under it stays there.
+func _whole_places_checks() -> void:
+	var made := func() -> Node3D:   # (a block 6 m wide with a hole 3 m wide through it, top to bottom)
+		var w = load("res://scripts/levels/whole/whole.gd").new()
+		w.rock = false
+		w.wander = 0.0
+		w.blend = 0.0
+		for b: Array in [[6.0, 2.0, 0.0, false], [3.0, 4.0, -1.0, true]]:
+			var q = load("res://scenes/level_kit/pieces/box.tscn").instantiate()
+			q.size = Vector3(b[0], b[1], b[0])
+			q.position.y = b[2]
+			q.carves = b[3]
+			w.add_child(q)
+		w.baked = w.bake()
+		return w
+	var at := Vector3(1700, 0, 700)
+	var alone: Node3D = made.call()
+	root.add_child(alone)
+	alone.global_position = at
+	var lvl = load("res://scripts/levels/level.gd").new()
+	var mover = load("res://scripts/levels/hazards/level_mover.gd").new()
+	mover.kind = 4   # (Still)
+	var ridden: Node3D = made.call()
+	var lamp := OmniLight3D.new()
+	lamp.position.y = 5.0
+	ridden.add_child(lamp)
+	mover.add_child(ridden)
+	mover.position = Vector3(20, 0, 0)
+	lvl.add_child(mover)
+	lvl.position = at   # (before it's in: a mover's body stays where it started)
+	root.add_child(lvl)
+	await _frames(3)
+	var down := func(x: float, z: float) -> Dictionary:
+		return alone.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(x, 10, z), at + Vector3(x, -10, z), 1))
+	var solid: Dictionary = down.call(2.2, 2.2)
+	_check("whole: outside a level it builds its own surface, and a hole in it is a hole", not solid.is_empty() and alone.is_ancestor_of(solid["collider"]) \
+		and absf((solid["position"] as Vector3).y - at.y - 2.0) < 0.1 and (down.call(0.0, 0.0) as Dictionary).is_empty(), [solid.get("position"), down.call(0.0, 0.0)])
+	var ride: Dictionary = down.call(22.2, 2.2)
+	_check("whole: on a mover it is part of the mover, and a lamp placed under it stays", not ride.is_empty() and ride["collider"] == mover \
+		and (down.call(20.0, 0.0) as Dictionary).is_empty() and mover.pieces_taken == 2 and is_instance_valid(lamp) and mover.is_ancestor_of(lamp) \
+		and lamp.global_position.is_equal_approx(at + Vector3(20, 5, 0)), [ride.get("position"), mover.pieces_taken, is_instance_valid(lamp)])
+	alone.queue_free()
+	lvl.queue_free()
 	await _frames(2)
 
 

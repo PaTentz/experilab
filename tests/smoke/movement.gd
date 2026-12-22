@@ -2399,14 +2399,21 @@ func _hook_aim_checks(player) -> void:
 	await _frames(5)
 
 
-## A small code-built level far off: street, a 6 m roof, a jump link between them (navmesh
-## baked). Returns it once the navmesh is ready.
+## A small level far off: a street, a 6 m roof, a jump link between them (navmesh baked).
+## Returns it once the navmesh is ready.
 func _leap_level(at: Vector3):
-	var s := GDScript.new()
-	s.source_code = "extends Level\nfunc _build() -> void:\n\twants_nav = true\n\tblock(-15, -1, -15, 15, 0, 15, FLOOR)\n\tblock(0, 0, -6, 12, 6, 6)\n\tjump_link(Vector3(-2, 0, 0), Vector3(3, 6, 0))\n"
-	s.reload()
-	var lvl = s.new()
+	var lvl = load("res://scripts/levels/level.gd").new()
+	lvl.wants_nav = true
 	lvl.position = at
+	for b: Array in [[Vector3(0, -1, 0), Vector3(30, 1, 30)], [Vector3(6, 0, 0), Vector3(12, 6, 12)]]:
+		var piece = load("res://scripts/levels/pieces/box_piece.gd").new()
+		piece.position = b[0]
+		piece.size = b[1]
+		lvl.add_child(piece)
+	var link := NavigationLink3D.new()
+	link.start_position = Vector3(-2, 0, 0)
+	link.end_position = Vector3(3, 6, 0)
+	lvl.add_child(link)
 	current_scene.add_child(lvl)
 	for i in 240:
 		await physics_frame

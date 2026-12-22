@@ -182,7 +182,7 @@ func _liquid_checks() -> void:
 		if lvl.nav_ready:
 			break
 		await physics_frame
-	var map = lvl.nav_region.get_navigation_map()
+	var map = lvl.nav.get_navigation_map()
 	var in_pool: Vector3 = NavigationServer3D.map_get_closest_point(map, at + Vector3(0, -3, 0))
 	var in_wade: Vector3 = NavigationServer3D.map_get_closest_point(map, at + Vector3(14, 0, 0))
 	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, at + Vector3(-9, 0, 0), at + Vector3(9, 0, 0), true)
@@ -257,7 +257,7 @@ func _liquid_checks() -> void:
 # doesn't burn it and its paths cross lava; water doesn't float or slow it. Everyone else as
 # before (the same dummy without the list burns).
 func _unaffected_checks(lvl, at: Vector3, map: RID) -> void:
-	var GB = load("res://scripts/levels/level.gd")
+	var NAV = load("res://scripts/levels/level_nav.gd")
 	var LQ = load("res://scripts/levels/liquids/liquid.gd")
 	var lava_kind = load("res://resources/liquids/lava.tres")
 	var water_kind = load("res://resources/liquids/water.tres")
@@ -268,20 +268,20 @@ func _unaffected_checks(lvl, at: Vector3, map: RID) -> void:
 	await _frames(40)
 	var burned: bool = plain.health.health < hp_plain
 	var unhurt: bool = proof.health.health == hp_proof
-	# A copy of lava made in code (Level.lava with other numbers) is still lava.
+	# A copy of lava made in code (other numbers for one pool) is still lava.
 	var copy = lava_kind.duplicate()
 	copy.set_meta("from", lava_kind.resource_path)
 	_check("liquids: lava burns an enemy, but not one whose data lists lava under unaffected_by (copies of lava too)",
 		burned and unhurt and LQ.unaffected(proof, copy) and not LQ.unaffected(plain, lava_kind), [burned, unhurt])
 
 	# Its paths cross the lava; everyone else's go round it (the floor's hole there).
-	var bit: int = GB.nav_layers_for(proof)
-	var plain_bit: int = GB.nav_layers_for(plain)
+	var bit: int = NAV.layers_for(proof)
+	var plain_bit: int = NAV.layers_for(plain)
 	for i in 600:
-		if lvl._extra_ready.get(bit, false):
+		if lvl.nav.across_baked.get(bit, false):
 			break
 		await physics_frame
-	var polys: int = lvl.nav_extra[bit].navigation_mesh.get_polygon_count() if lvl.nav_extra.has(bit) and lvl.nav_extra[bit].navigation_mesh != null else -1
+	var polys: int = lvl.nav.across[bit].navigation_mesh.get_polygon_count() if lvl.nav.across.has(bit) and lvl.nav.across[bit].navigation_mesh != null else -1
 	var a := at + Vector3(-14, 0, -7)
 	var b := at + Vector3(-14, 0, 7)
 	var across := PackedVector3Array()
@@ -300,8 +300,8 @@ func _unaffected_checks(lvl, at: Vector3, map: RID) -> void:
 	var w_round: float = widest.call(round_)
 	var reaches: bool = across.size() >= 2 and Vector2(across[-1].x - b.x, across[-1].z - b.z).length() < 0.6
 	_check("liquids: an enemy lava can't hurt paths straight across the lava; everyone else's paths go round it",
-		bit > 1 and plain_bit == 1 and lvl._extra_ready.get(bit, false) and reaches and w_across < 1.0 and w_round > 4.0,
-		[bit, plain_bit, lvl._extra_ready.get(bit, false), reaches, w_across, w_round, across, polys])
+		bit > 1 and plain_bit == 1 and lvl.nav.across_baked.get(bit, false) and reaches and w_across < 1.0 and w_round > 4.0,
+		[bit, plain_bit, lvl.nav.across_baked.get(bit, false), reaches, w_across, w_round, across, polys])
 	plain.queue_free()
 	proof.queue_free()
 

@@ -53,12 +53,9 @@ func _lose(p: Player) -> void:
 
 # Switched off: whoever had it comes back at the level's start again.
 func _back_to_start() -> void:
-	var g: Node = get_parent()
-	while g != null and not (g is Level):
-		g = g.get_parent()
+	var lvl := Level.of(self)
 	for p: Player in taken_by.duplicate():
-		if g != null and is_instance_valid(p):
-			var lvl := g as Level
+		if lvl != null and is_instance_valid(p):
 			p.set_respawn(Transform3D(Basis(Vector3.UP, lvl.spawn_yaw), lvl.global_transform * lvl.spawn))
 		_lose(p)
 

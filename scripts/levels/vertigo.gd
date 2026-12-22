@@ -1,7 +1,7 @@
 class_name VertigoLevel
 extends HubLevel
-## VERTIGO: a tall city to roam, 180 x 176 m across, ~60 m of
-## sky. The higher you go, the stranger it gets, everywhere on the map:
+## VERTIGO, the main place: a tall city to roam, 180 x 176 m across, ~60 m of sky
+## (scenes/levels/vertigo/vertigo.tscn). The higher you go, the stranger it gets, everywhere on the map:
 ##   0 - 15 m   CITY        streets, solid buildings, balconies to climb, bridges at 15 m
 ##   15 - 28 m  SCAFFOLDING orange steel frames and cranes rising out of the rooftops
 ##   28 m +     SKY         pale floating platforms and purple hook anchors in open air
@@ -10,35 +10,29 @@ extends HubLevel
 ##   NW  UPDRAFTS  low terraces, air columns in the streets, a floating spiral
 ##   SW  CANYONS   tall blocks with narrow streets: roof-hop and wallrun
 ##   SE  FOUNDRY   open steel frames to climb inside, two cranes, molten steel in the streets
-## Its districts, each built around a move:
-##   FOUNDRY (SE)      molten steel: islands, a wallrun wall, grapple posts
-##   THE DIG (east)    a 6 m pit, wallrun walls along it
-##   OFFICES (west)    rooms, doors, slide vents, skylights to slam through
-##   THE ALLEY (north) 176 m straight
-##   low cover round the plaza and streets, a water tower to blast-jump up. The set pieces (SetPieces in the scene) mark
-##   where fixed fights go; no enemies live here for now.
-## The centre is a plaza with the spire (ledges spiral to the top). Hidden: a room inside
-## the spire's base, a sewer, a hollow tower, an island in the sky. Two sealed doors wait
-## there for bosses that don't exist yet.
-## By the spawn: the Real Estate Consultant, in his booth (the first NPC; see Consultant).
-## Behind the spawn, through the arch in the south wall: the leprechaun park (see LeprechaunPark).
-## Across the street from the Consultant: the arcade, a machine that plays THREE LEMONS on your coins and one that plays A Totally Safe Tower (see ArcadeCabinet).
+## Between them:
+##   THE DIG (east)     a 6 m pit, wallrun walls along it
+##   OFFICES (west)     rooms, doors, slide vents, skylights to slam through
+##   THE ALLEY (north)  176 m straight
+##   THE PLAZA          the spire (ledges spiral to the top), low cover, a water tower to blast-jump up
+## Hidden: a room in the spire's base with a model of the whole city, a sewer, a hollow tower, an island in the sky.
+## Two doors are open (THE BLADE, THE PIT); the sealed ones wait for bosses that don't exist yet.
+## By the spawn: the Consultant in his booth, the arcade across the street from him, and behind
+## you, through the arch in the south wall, the leprechaun park.
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up
 ## every climb. Heights follow the player: jump + grab 3.2 m, double jump + grab 4.5 m.
+##
+## Everything is placed in the scene. This script adds what can't be: the leprechauns
+## (LeprechaunPark), the city's skin (CityLook), the model city (built from the placed pieces, so
+## it always matches), the haze (the Lab's fog), and the time you spend at each height for the
+## recordings. No enemies live here for now: the EnemySpots are where online players come back.
 
-## Built in the editor: scenes/levels/vertigo/vertigo.tscn (City: the pieces by district; Updrafts,
-## FoundryLava, Lights, Arcade, Doors, EnemySpots, SetPieces (Odd: the ten in strange places),
-## EnemyJumps, the Consultant, the Park: scenes/levels/vertigo/park.tscn). This script adds what isn't
-## placed: the leprechauns (LeprechaunPark), the model city (built from the placed pieces, so it
-## always matches), the haze (the Lab's fog). Districts: each enemy spot says its own
-## (EnemySpot.district, in the Inspector). No enemies are sent in right now: the old ones are in
-## legacy/ (2026-12-13); the spots stay for the Fight Kit's enemies.
-
+const FLOOR := preload("res://assets/materials/grid_floor.tres")   ## the street's material (the model city leaves it out)
 const CITY_TOP := 15.0     ## buildings are solid up to here; steel frames above (the recordings' height bands)
 
 var updrafts: Array[Updraft] = []
-## Where enemies may appear: {pos, slot, district}. Slots:
-## "ground" (street), "roof" (a rooftop or frame top), "air" (open sky, for floaters).
+## Its EnemySpots: {pos, slot, district}. Slots: "ground" (street), "roof" (a rooftop or frame
+## top), "air" (open sky, for flyers).
 var spawn_points: Array[Dictionary] = []
 var park: LeprechaunPark
 
@@ -59,7 +53,6 @@ func _ready() -> void:
 
 ## (The placed pieces are in by now: Level takes them first.)
 func _build() -> void:
-	wants_nav = true   # enemies walk round buildings and jump links up to the roofs
 	_park()
 	for c: CityLook in find_children("*", "CityLook", true, false):
 		c.cover(self)
@@ -79,24 +72,10 @@ func _park() -> void:
 	park.build(self)
 
 
-# ---------------------------------------------------------------- where enemies go
+# ---------------------------------------------------------------- where players come back
 
-## Is p inside (or within `margin` of) any of the level's boxes? Rotated ones (ramps,
-## beams) count by their bounding box.
-func inside_solid(p: Vector3, margin := 0.0) -> bool:
-	for part: Dictionary in parts:
-		var xf: Transform3D = part["xf"]
-		var s: Vector3 = part["size"]
-		var b := xf.basis
-		var ext := (b.x * s.x * 0.5).abs() + (b.y * s.y * 0.5).abs() + (b.z * s.z * 0.5).abs()   # half-size of its bounding box
-		var d := (p - xf.origin).abs() - ext
-		if d.x < margin and d.y < margin and d.z < margin:
-			return true
-	return false
-
-
-## Where a player can come back after dying online (NetDeath picks): the street and rooftop
-## spots enemies use (already clear of lava, doors and walls), not the ones up in the air.
+## Where a player can come back after dying online (NetDeath picks): the EnemySpots on the streets
+## and rooftops (clear of lava, doors and walls), not the ones up in the air.
 func respawn_spots() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for sp: Dictionary in spawn_points:

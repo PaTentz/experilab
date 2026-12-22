@@ -25,6 +25,6 @@ extends Piece
 func boxes() -> Array:
 	var face := Rect2(-length * 0.5, 0, length, height)
 	var out: Array = []
-	for r: Rect2 in Level.rects_minus(face, openings):
+	for r: Rect2 in rects_minus(face, openings):
 		out.append(Piece.box_between(Vector3(r.position.x, r.position.y, -thickness * 0.5), Vector3(r.end.x, r.end.y, thickness * 0.5)))
 	return out

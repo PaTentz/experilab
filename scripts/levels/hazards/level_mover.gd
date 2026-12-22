@@ -128,65 +128,21 @@ func _ready() -> void:
 		t = delay
 
 
-## Its pieces (and pieces inside them) become its own shapes and looks; anything else under
-## a piece stays, moved up to the mover.
+## The Pieces and Wholes under it become its own shapes and looks; anything else under them stays.
 func take_pieces() -> void:
 	var inv := global_transform.affine_inverse()
 	for w: Whole in find_children("*", "Whole", true, false):
-		if w.rider_of() == self:
-			_take_whole(w, inv * w.global_transform)
-	var mine: Array[Node] = []
-	for p: Node in find_children("*", "Piece", true, false):
-		if p.has_method("holder") and p.call("holder") == self:
-			mine.append(p)
-	for p: Node in mine:
-		var rel: Transform3D = inv * (p as Node3D).global_transform
-		if not rel.basis.get_scale().is_equal_approx(Vector3.ONE):
-			push_warning("Piece %s is scaled: set its size instead (the scale is left out)" % p.get_path())
-		rel.basis = rel.basis.orthonormalized()
-		for part: Dictionary in p.call("parts"):
-			var xf: Transform3D = rel * (part["xf"] as Transform3D)
-			if part["shape"] != null:
-				var cs := CollisionShape3D.new()
-				cs.shape = part["shape"]
-				cs.transform = xf
-				Surface.tag(cs, part.get("surface"))
-				add_child(cs)
-			if part["mesh"] != null:
-				var mi := MeshInstance3D.new()
-				mi.mesh = part["mesh"]
-				mi.material_override = part["mat"]
-				mi.transform = xf
-				add_child(mi)
+		if not w.taken and Piece.holder_of(w) == self:
+			w.add_to(self, inv * w.global_transform, true)
+	var mine: Array[Piece] = []
+	for p: Piece in find_children("*", "Piece", true, false):
+		if Piece.holder_of(p) != self:
+			continue
+		if not p.is_melted_in():
+			p.add_to(self, p.unscaled(inv * p.global_transform))
 		pieces_taken += 1
-	for p: Node in mine:
-		for c: Node in p.get_children():
-			if not c.has_method("boxes"):
-				c.reparent(self)
-		p.get_parent().remove_child(p)
-		p.queue_free()
-
-
-# A Whole under it: its baked surface, riding along (its look is laid on it, not on the world).
-func _take_whole(w: Whole, rel: Transform3D) -> void:
-	if w.baked == null:
-		push_warning("Whole %s was never baked: baking it now (press its Bake button)" % w.get_path())
-		w.baked = w.bake()
-	for i in w.baked.meshes.size():
-		var cs := CollisionShape3D.new()
-		cs.shape = w.baked.shapes[i]
-		cs.transform = rel
-		Surface.tag(cs, w.baked.surfaces[i])
-		add_child(cs)
-		var mi := MeshInstance3D.new()
-		mi.mesh = w.baked.meshes[i]
-		mi.transform = rel
-		mi.material_override = w.baked.surfaces[i].look()
-		add_child(mi)
-		mi.set_instance_shader_parameter(&"rides", 1.0)
-	pieces_taken += w.pieces().size()
-	w.get_parent().remove_child(w)
-	w.queue_free()
+		mine.append(p)
+	Piece.clear_away(mine)
 
 
 ## Set it off (Stood on / Event, or by hand): it starts after its delay. Already going: nothing.
