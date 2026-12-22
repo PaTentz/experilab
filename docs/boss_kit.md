@@ -439,8 +439,8 @@ into the wall), no square alcoves. Square ones stopped a wall run dead. The test
 
 ## 5g. What the first boss brought (2026-12-18)
 
-Its first body only (scenes/enemies/blade.tscn, resources/enemies/blade/, tests/smoke/blade.gd). Its moves, animations, sounds, cuts and floor stab are written by
-`node tools/bodies/blade_moves.js`: to change many at once, change them there. It stops instead of overwriting a file changed by hand. New pieces anyone can use:
+Its first body only (scenes/enemies/blade.tscn, resources/enemies/blade/, tests/smoke/blade.gd). Its moves, animations, sounds, cuts and floor stab are files you change
+in Godot; there's no other source of them. (`tools/bodies/first_draft.js` writes first drafts of a new enemy's from numbers, and never touches a file that is there.) New pieces anyone can use:
 - **Long shots** (ShotDef `long`, `slant`): a cut flying at you, metres wide. It hits and is parried anywhere along it (`Projectile.nearest`), and
   meets you as tall as you are: slide under it. Its look is a ShotBody with its own `material` (shader instance uniform "colour").
 - **VolleyDef `aim_up`**: how high on you it aims.
@@ -529,7 +529,7 @@ All of it is on FighterDef, off for everybody unless set (the first boss has it)
   catches and pulls you in. Test: `bladehook`.
 - **The blade drags the body** (BladeRig `dragged`, 1; 0 = the stiff body it had): the blade's place is worked out first, then the shoulder, chest, hips and feet come after it,
   each a moment later and a little too far (`_trail`), and an arm pulled straight pulls the body (`_pull`). It never moves where the blade is, so hits stay as they are. Its left
-  hand loses its grip when the blade gets out of reach. Poses are joined with curves (CURVES in blade_moves.js), not straight lines. FleshRig `_ease_foot`: any body can
+  hand loses its grip when the blade gets out of reach. Poses are joined with curves (cubic tracks), not straight lines. FleshRig `_ease_foot`: any body can
   soften its feet. Test `bladebody`: the blade stays put, the body is late, nothing shakes.
   The sway of its run comes on softly too (from standing into its sidestep it used to be there in one tick). Measuring a body: its Fighter updates it every other tick when it's over 20 m
   off and behind you (`body_step`), so leave those ticks out.
@@ -646,7 +646,7 @@ A node called **Pair** (`scripts/enemies/bosses/pair.gd`) in a FightArena takes 
 - **Learning:** `learns_after` passes of the same one: it holds its blow wound up (`holds_back`) until the other is behind you.
 - **Dash:** `FighterDef.dash_through`: your dash goes through it though you run into it like a wall.
 - **The end of the phase:** at `ends_after` damage together (no hit takes more: `Pair.stops_at`) they stop, meet beside the altar, her hand back at his arm, and walk the Marker3Ds under `way_out`. `FightArena.phase_over()`: won, but `only_phase`: it doesn't count as beaten.
-- **Two bars:** `FightUi.bar_2`, under the first (the user, 2026-12-22: "one above the other, not side by side"). **The bodies:** `VowRig`, one rig for both; sculpted by `tools/bodies/groom.js`, `bride.js`, `chapel.js`, `guests.js`; moves, animations, defs and body scenes are written by `tools/bodies/vow_moves.js` (it stops if one was changed by hand).
+- **Two bars:** `FightUi.bar_2`, under the first (the user, 2026-12-22: "one above the other, not side by side"). **The bodies:** `VowRig`, one rig for both; sculpted by `tools/bodies/groom.js`, `bride.js`, `chapel.js`, `guests.js`; moves, animations, defs and body scenes are files you change in Godot.
 - **Cloth that moves in its shader** glows in its shader too (group `own_glow`, instance uniform `glow`): an overlay doesn't move with it.
 - **The guests** (`Crowd`): rows of three seated bodies as one MultiMesh; their heads turn to you in `wax.gdshader` (`watches`).
 - **In the Lab:** Enemies > The Vow (the two together, each string and its blows), The Groom, The Bride. **Codex:** `ModeInfo.fighter_2`, one page for both. **Tests:** `vow`, `vowline`, `vowend`.
