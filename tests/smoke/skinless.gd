@@ -896,7 +896,7 @@ func _pit_checks() -> void:
 		f.place_at(o + Vector3(0, 0.1, -20))
 		player.health = player.max_health
 		_put(player, o + PIT_FLOORS[id])
-		return await _until(func() -> bool: return player.health < player.max_health, 1800)
+		return await _until(func() -> bool: return player.health < player.max_health, 5400)   # (20 s as a rule; 1 time in 20 it falls off a walkway on the way and has to come up again)
 	var bit := {}
 	for id: String in ["killing floor", "south-west perch"]:
 		bit[id] = await stand_on.call(id)
