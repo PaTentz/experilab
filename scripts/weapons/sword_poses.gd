@@ -114,14 +114,6 @@ extends Resource
 ## ...and the blade's direction (the first: across, a little up; then higher and flat, lower
 ## and steeper, hand right blade rising, hand in tip dipping left, angled tip pushed ahead).
 @export var guard_dir: Array[Vector3] = [Vector3(-1.0, 0.22, -0.12), Vector3(-1.0, 0.04, -0.25), Vector3(-1.0, 0.42, -0.05), Vector3(-0.85, 0.5, -0.25), Vector3(-1.0, -0.08, -0.1), Vector3(-0.95, 0.32, -0.38)]
-## Guard Animation, spin: the blade stands upright. Where the hand holds it...
-@export var spin_guard_pos := Vector3(0.24, -0.27, -0.46)
-## ...and the same six poses for it (offset, then the blade's direction): straight; higher and laid over; lower;
-## out to the right; in to the left; pushed ahead.
-@export var spin_guard_hand: Array[Vector3] = [Vector3.ZERO, Vector3(0.03, 0.06, 0.02), Vector3(0.0, -0.05, 0.0), Vector3(0.05, 0.0, 0.0), Vector3(-0.06, 0.0, 0.0), Vector3(0.03, 0.03, -0.03)]
-@export var spin_guard_dir: Array[Vector3] = [Vector3(-0.02, 1.0, -0.15), Vector3(-0.5, 0.8, -0.2), Vector3(-0.2, 1.0, -0.05), Vector3(0.18, 1.0, -0.15), Vector3(-0.25, 1.0, -0.2), Vector3(-0.15, 0.9, -0.4)]
-## ...and the way its edge faces (straight ahead, you'd see only its thin edge).
-@export var spin_guard_edge := Vector3(-0.75, 0.0, -0.66)
 ## Which guard poses a hit from above moves the blade to (numbers into the lists above, from 0).
 @export var poses_above: Array[int] = [1, 5]
 @export var poses_below: Array[int] = [2, 4]   ## (from below)

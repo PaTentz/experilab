@@ -1274,7 +1274,7 @@ func _your_body_checks(player) -> void:
 	sw.st.hand_grip = kept
 	_check("your body: Hand Grip reverse (how it starts) has the thumb at the handle's end, normal has it by the blade; the sword doesn't move",
 		kept == 1 and grips[0][0] > 0.95 and grips[1][0] < -0.95 and grips[0][1] < 0.02 and grips[1][1] < 0.02 and grips[0][2] == grips[1][2], grips)
-	# Guard Animation, spin: the blade goes round clockwise, the hand lets go of it and catches it upright, thumb by the blade.
+	# Guard Animation, spin: the blade goes round clockwise, the hand lets go of it and catches it across the view (where the other guard holds it), thumb by the blade.
 	var kept_look: int = sw.st.guard_look
 	sw.st.guard_look = 1
 	var spun := {"back": 0.0, "round": 0.0, "open": 0, "up at once": false}
@@ -1297,10 +1297,10 @@ func _your_body_checks(player) -> void:
 			if body.weapon_arm.hands.get_node("Open").visible:
 				spun["open"] += 1
 		body._process(0.016)
-		spun[part] = [snappedf(spun["round"], 0.01), spun["open"], thumb.call(), snappedf(sw._pivot.basis.y.normalized().y, 0.01), snappedf(off_by.call(body.weapon_arm, sw.hand_hold(), 1.0), 0.001)]
+		spun[part] = [snappedf(spun["round"], 0.01), spun["open"], thumb.call(), snappedf(sw._pivot.basis.y.normalized().x, 0.01), snappedf(off_by.call(body.weapon_arm, sw.hand_hold(), 1.0), 0.001)]
 		sw.force_guard = false
-	_check("your body: Guard Animation spin: the guard is up at once, the blade turns clockwise, the hand lets go, catches it upright with the thumb by the blade, and takes it back in reverse",
-		kept_look == 0 and spun["up at once"] and spun["back"] > -0.1 and spun["up"][0] > 2.5 and spun["up"][1] > 0 and spun["up"][2] > 0.95 and spun["up"][3] > 0.9 and spun["up"][4] < 0.02
+	_check("your body: Guard Animation spin: the guard is up at once, the blade turns clockwise, the hand lets go, catches it lying across with the thumb by the blade, and takes it back in reverse",
+		kept_look == 0 and spun["up at once"] and spun["back"] > -0.1 and spun["up"][0] > 2.5 and spun["up"][1] > 0 and spun["up"][2] > 0.95 and spun["up"][3] < -0.9 and spun["up"][4] < 0.02
 		and spun["down"][0] > 5.5 and spun["down"][1] > spun["up"][1] and spun["down"][2] < -0.95 and spun["down"][4] < 0.02, spun)
 	sw.st.guard_look = kept_look
 	body._process(0.016)

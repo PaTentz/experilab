@@ -79,7 +79,7 @@ extends Resource
 @export var riposte_window := 0.9       ## seconds after a perfect guard in which your next slash is a riposte
 @export var riposte_mult := 1.0   ## riposte damage compared with a normal slash at the same speed (1 = just like any other cut, 2 = double)
 @export var guard_move_mult := 0.7      ## how fast you move while guarding (0.7 = 70% of normal)
-@export_enum("turn", "spin") var guard_look := 0   ## how the sword comes up when you guard. turn: it swings over the top and lies across your view. spin: your hand turns clockwise, lets go, the sword goes on round and you catch it standing upright, thumb by the blade. Only the look: the guard is up the moment you press either way
+@export_enum("turn", "spin") var guard_look := 0   ## how the sword comes up when you guard. turn: it swings over the top and lies across your view. spin: your hand turns clockwise, lets go, the sword goes on round and you catch it lying across your view, thumb by the blade. Only the look: the guard is up the moment you press either way
 @export_range(0.05, 0.6, 0.01) var guard_spin_time := 0.22   ## seconds the sword takes to go round into your hand, and back when you let go of the guard. Less = snappier, more = you see it better
 
 @export_group("Guard meter")

@@ -1,8 +1,8 @@
 class_name GuardSpin
 extends RefCounted
 ## The guard's other look (Sword > Guard > Guard Animation: spin). Raising the guard, the hand turns clockwise and takes
-## the blade round with it, lets go, the blade finishes the turn on its own and the hand catches it upright, thumb by
-## the blade. Lowering it, the blade goes on round clockwise, back into the hold you had. Looks only: the guard is up
+## the blade round with it, lets go, the blade finishes the turn on its own and the hand catches it where the guard holds
+## it, across your view, thumb by the blade. Lowering it, the blade goes on round clockwise, back into the hold you had. Looks only: the guard is up
 ## the moment you press, wherever the blade is. The Sword asks it for the pose, your arm for where the hand is.
 ## Everything in camera space, metres.
 

@@ -1427,7 +1427,7 @@ func _next_pose(toward: Vector3) -> int:
 ## Where the blade is held in its current guard pose: [hand, blade direction]. Low on the
 ## meter it trembles (more the emptier it is).
 func _guard_pose() -> Array:
-	var pose: Array = [POSES.spin_guard_hand[_pose_i], POSES.spin_guard_dir[_pose_i]] if st.guard_look == 1 else [POSES.guard_hand[_pose_i], POSES.guard_dir[_pose_i]]
+	var pose: Array = [POSES.guard_hand[_pose_i], POSES.guard_dir[_pose_i]]
 	var hand: Vector3 = _guard_pos() + (pose[0] as Vector3)
 	var strain := clampf(1.0 - meter_left() / 0.35, 0.0, 1.0)
 	if strain > 0.0:
@@ -1511,8 +1511,6 @@ func _draw_pos() -> Vector3:
 
 ## Where the guard holds the blade up across your view.
 func _guard_pos() -> Vector3:
-	if st.guard_look == 1:
-		return POSES.spin_guard_pos
 	return POSES.near_guard_pos if st.grip == 1 else POSES.guard_pos
 
 
@@ -1872,8 +1870,8 @@ func _process(delta: float) -> void:
 		var a := _act_pose(_act_t)
 		var a2 := _act_pose(_act_t + 0.02)
 		var motion: Vector3 = (a2[0] + a2[1] * _blade_len) - (a[0] + a[1] * _blade_len)
-		if st.guard_look == 1 and guarding and not _act_trail:   # (a block on the upright blade: it's knocked back as it stands)
-			motion = POSES.spin_guard_edge
+		if st.guard_look == 1 and guarding and not _act_trail:   # (a block: the blade is knocked back as it lies, it doesn't turn over)
+			motion = Vector3(0.0, 0.25, -1.0)
 		xf = Transform3D(_blade_basis(a[1], motion if motion.length() > 0.001 else Vector3(-1.0, 0.2, 0.0)), a[0])
 		var act_len: float = float(_act_keys.back()[0])
 		view_want = _act_kick * clampf(1.0 - _act_t / maxf(act_len, 0.01), 0.0, 1.0)
@@ -1893,7 +1891,7 @@ func _process(delta: float) -> void:
 		view_want = Vector3(0.8, 0.4, -1.2)
 	elif guarding:
 		var gp := _guard_pose()
-		xf = Transform3D(_blade_basis(gp[1], POSES.spin_guard_edge if st.guard_look == 1 else Vector3(0.0, 0.25, -1.0)), gp[0])
+		xf = Transform3D(_blade_basis(gp[1], Vector3(0.0, 0.25, -1.0)), gp[0])
 		snappy = _guard_t < 0.12   # snaps up to meet it
 	elif _since_end < st.recover_time and _recover_ok:
 		# Back to rest along a bowed arc, the blade turning up through vertical: not a straight slide.
