@@ -51,10 +51,10 @@ func _crowd_checks(player) -> void:
 	var gone: int = FS.all().filter(func(f) -> bool: return f.def == def).size()
 	FS.events.joined.disconnect(on_join)
 	FS.events.left.disconnect(on_left)
-	_check("crowd: every fighter is on one list as it comes (5 + 1 joined), near() finds them, it leaves the list when freed; a new one of a kind joins the Lab's tabs without rebuilding them (none for a new kind either) and gets the Lab's numbers (corpse time 2.5, then back to its own 1)",
-		listed == 5 and found == 5 and joined[0] == 6 and left[0] == 1 and gone == 5 and not stale and rebuilds == 0 and rebuilds_after == 0
-		and is_equal_approx(lab_on_new, 2.5) and is_equal_approx(back_own, 1.0),
-		[listed, found, joined[0], left[0], gone, stale, rebuilds, rebuilds_after, lab_on_new, back_own])
+	_check_all("crowd: every fighter is on one list as it comes (5 + 1 joined), near() finds them, it leaves the list when freed; a new one of a kind joins the Lab's tabs without rebuilding them (none for a new kind either) and gets the Lab's numbers (corpse time 2.5, then back to its own 1)",
+		{"five are listed": listed == 5, "near() finds five": found == 5, "six joined": joined[0] == 6, "one left": left[0] == 1, "five are listed after it": gone == 5,
+			"the freed one isn't": not stale, "no tabs rebuilt": rebuilds == 0 and rebuilds_after == 0, "the new one has the Lab's number": is_equal_approx(lab_on_new, 2.5), "and then its own": is_equal_approx(back_own, 1.0)},
+		{"listed": listed, "found": found, "joined": joined[0], "left": left[0], "after": gone, "rebuilds": [rebuilds, rebuilds_after], "corpse time": [lab_on_new, back_own]})
 
 	# Tickets, by hand: 3 may attack at once, the 4th waits until one is done; a boss (cost 0)
 	# never waits; one alone may always attack, whatever its cost.

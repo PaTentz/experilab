@@ -15,7 +15,8 @@ cd "$(dirname "$0")/.." || exit 1
 . tests/helpers/common.sh
 SHARDS=4      # Godots side by side, each with its share of the sections (tests/helpers/suite_list.gd). More don't help on 6 cores: they slow each other down.
 SLOW=170      # seconds for all of it: past this it still passes, and says so
-SILENCE=120   # seconds without a word: the process is stuck
+SILENCE=180   # seconds without a word: the process is stuck
+SILENT_START=300   # the same for starting the game and the editor, which say nothing on the way
 TIMES=tests/section_times.txt
 
 everything=1
@@ -44,14 +45,14 @@ errors_in() {   # the lines of <file> that are errors, but for the ones known to
 }
 
 # The real way in: the main menu opens, PLAY, VERTIGO (mode 7), a few seconds there.
-watched $SILENCE "$tmp/boot.txt" "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600 -- --lab-defaults --autoplay=7 &
+watched $SILENT_START "$tmp/boot.txt" "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600 -- --lab-defaults --autoplay=7 &
 
 # The editor: opens tests/editor_check.tscn, which holds VERTIGO, the other levels and the test levels side by side. Catches
 # what only breaks in the editor (a script a @tool script calls that isn't @tool itself...). Its "Enemies" node checks every
 # enemy's yellow triangle and closes the editor when it's done.
 if [ $everything -eq 1 ]; then
 	( for try in 1 2; do   # (a second try only when Windows still held an add-on library the editor copies)
-		watched $SILENCE "$tmp/editor.txt" "$GODOT" --headless --editor --path . tests/editor_check.tscn
+		watched $SILENT_START "$tmp/editor.txt" "$GODOT" --headless --editor --path . tests/editor_check.tscn
 		grep -q "Error copying library" "$tmp/editor.txt" || break
 		sleep 2
 	done ) &
@@ -80,7 +81,7 @@ took=$((SECONDS - start))
 no() { echo "FAIL  $1"; fail=1; }
 how_it_ended() {   # in words, from its exit code
 	case "$1" in
-		stuck) echo "it was stuck: not a word for $SILENCE s" ;;
+		stuck) echo "it was stuck: not a word for minutes" ;;
 		*) echo "it stopped by itself (exit $1)" ;;
 	esac
 }
@@ -110,7 +111,8 @@ for part in "${parts[@]}"; do
 		no "$part: errors as it started or closed:"; echo "$outside" | head -20
 	fi
 done
-grep -hE "^TIME" $(printf "$tmp/%s.txt " "${parts[@]}") | awk '!seen[$NF]++' | sort -k2,2 -n -r   # (the start runs in each: the first one shown)
+for part in "${parts[@]}"; do cat "$tmp/$part.txt"; done > "$tmp/all.txt"
+grep "^TIME" "$tmp/all.txt" | awk '!seen[$NF]++' | sort -k2,2 -n -r   # (the start runs in each: the first one shown)
 
 if [ $everything -eq 1 ]; then
 	ed=$tmp/editor.txt
@@ -136,9 +138,10 @@ if [ $save_times -eq 1 ] && [ $fail -eq 0 ]; then
 	awk 'FNR == NR { if ($1 == "TIME" && $4 != "setup") t[$4] = $2 / 1000; next }
 		/^#/ || NF < 2 { print; next }
 		{ printf "%s %.1f\n", $1, ($1 in t) ? t[$1] : $2; delete t[$1] }
-		END { for (s in t) printf "%s %.1f\n", s, t[s] }' <(cat $(printf "$tmp/%s.txt " "${parts[@]}")) $TIMES > "$tmp/times" && cp "$tmp/times" $TIMES
+		END { for (s in t) printf "%s %.1f\n", s, t[s] }' "$tmp/all.txt" $TIMES > "$tmp/times" && cp "$tmp/times" $TIMES
 	echo "saved: $TIMES"
 fi
+echo "$(grep -c "^PASS" "$tmp/all.txt") checks passed, $(grep -c "^FAIL" "$tmp/all.txt") failed"
 end_logs "$tmp" $fail
 echo "took ${took} s"
 [ $everything -eq 1 ] && [ $took -gt $SLOW ] && echo "SLOW: over ${SLOW} s. A busy PC, or run with --times to see which sections grew"

@@ -1,7 +1,7 @@
 extends Logger
 ## Hears every error Godot, the game or a test says while a section runs (OS.add_logger), so the runner can fail that
 ## section: a script error stops the function it is in, and the checks after it would be missing without a word.
-## Warnings aren't errors. A test that makes an error on purpose says so: expected_errors() in tests/helpers/suite.gd.
+## Warnings aren't errors. A test that makes an error on purpose says so: _expect_errors() in tests/helpers/suite.gd.
 
 ## Harmless, and not ours to mend: only exactly these are let through, and each says why.
 const HARMLESS := {
