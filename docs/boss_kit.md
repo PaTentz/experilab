@@ -9,6 +9,20 @@ while it is built, then on a brand-new boss. What happens to the old ones is dec
 
 ---
 
+## 0. Making a new enemy, step by step
+
+1. From the project's folder: `godot --headless --path . -s res://scenes/enemies/_template/make_enemy.gd -- --lab-defaults gravedigger "The Gravedigger"`.
+   It copies the small working enemy in `scenes/enemies/_template/` (it walks to you, swipes, lunges, dies) under the new name.
+2. Open `scenes/enemies/gravedigger.tscn` in Godot. Click its nodes: each says what it's for (hold the mouse over it in the Scene dock). Put its look in `Body`,
+   its animations in `Moves` (called like the moves' ids), its numbers and moves in the files in `resources/enemies/gravedigger/`.
+3. A yellow triangle on the `Check` node: something is wrong with it, and it says what. It looks again each time you save.
+4. Fight it: in the game's console, `fighter gravedigger`. Its name, its tabs in the Lab and its codex page come from its files
+   (its def has to stay `resources/enemies/NAME/NAME.tres`).
+5. The tests: `bash tests/run_smoke.sh --only=kit,secondshot`.
+6. Only for a practice arena of its own: a scene in `scenes/enemies/arenas/`, a mode in `resources/modes/` with the next free id, its line in `Modes.LIST`, and that id in tests/smoke/systems.gd.
+
+---
+
 ## 1. What we want (decided)
 
 - **Hard and fair, Souls-like.** Even the easiest boss takes a first-timer 10 tries or more.
@@ -102,13 +116,13 @@ Everything lives in `scripts/enemies/` and `scenes/enemies/`; data in `resources
     **Hits on its body** (FighterDef `hits_on_parts`, 2026-12-21; the user: "smartly and carefully"): on = every hit of yours lands
     on its BodyParts, wherever they are as it moves, as the games we aim at do (hurt shapes on the bones, covering the body you
     see): the sword, fist, slam, dash and plunge count each part `part_reach` (0.15 m) bigger (`Combat.hit_capsules`,
-    `shape_capsule`); your shots hit the parts exactly and fly on through its standing shape (`Combat.shots_pass`). Where it
+    `ShapeMath.capsule_of`); your shots hit the parts exactly and fly on through its standing shape (`Combat.shots_pass`). Where it
     is for the ring, the hook and its bar is its body too (`Fighter.get_hit_capsule`: its lowest part to its highest). You
     still bump into its standing shape. Off (every other enemy for now) = one standing shape from its feet up. On for The
     Blade: in phase 3 his body hangs off the blade up to 2.4 m from where he stands (96% of the time he's open it was outside
     his standing shape). Test `hitparts`.
   - `HitShapes`: named shapes a move switches on during its strike.
-  - `Mover`: how it gets around (`WalkMover`, `FlyMover`, `RootedMover`; a swarm or a giant
+  - `Mover`: how it gets around (`WalkMover`, `FlyMover`, `BurrowMover`, `DoorMover`; none = it stands where it is; a swarm or a giant
     gets its own mover, not a new fighter type).
   - `Senses`: sight (cone, range, light) + `ThreatSense` (reflexes).
   - `Posture`, `Warnings` (off-screen cues), `Feel` (hit reactions, hit-stop, finisher).
@@ -133,8 +147,8 @@ Everything lives in `scripts/enemies/` and `scenes/enemies/`; data in `resources
 
 **The brain.**
 
-- Situations (a LimboAI state machine, as today's bosses): searching, fighting, staggered,
-  posture-broken, phase change, dead. Each situation has its own move pool.
+- Situations (`Fighter.situation`, one word: what it's busy with): idle, fight, move, flinch, broken,
+  held, home, dead (`Fighter.SITUATIONS` says what each is). It only picks a move in "fight".
 - `MovePicker`: the weighted pick above.
 - `Reflexes`: `ThreatSense` sees a threat (after its read time, if its chance rolls, if its
   budget allows), then picks from the reflex moves made for that threat (a sidestep for AIM,
@@ -157,7 +171,7 @@ Everything lives in `scripts/enemies/` and `scenes/enemies/`; data in `resources
 - `ArenaSpot` markers with a kind: perch, hook point, cover, drop zone, orb spot, spawn.
   Moves can ask for them ("leap to the nearest perch"). Indoors too: a leap lowers its arc
   under a ceiling, and a spot it can't arc to (behind a wall, under a roof too low) isn't
-  picked (Fighter.leap_height, can_reach).
+  picked (FighterLeaps.leap_height, can_reach).
 - `ArenaPiece`: something that breaks or changes (cover, a pillar, a floor), used sparingly.
 - Arena events: named changes a phase fires ("floor_falls"), set up in the arena scene.
 
@@ -298,8 +312,8 @@ crowds out in a level:
   (resources/enemies/anims/), shared by every enemy on that body. A crowd's hits freeze the game
   at most once per enemy_hitstop_gap; the kill moment only for mini-bosses and bosses;
   chilled ones flinch, recover and leap at their pace; path queries spread over frames.
-- **fighter.gd split:** FighterSenses (sight, awake, giving up), FighterLeaps (spots, arcs),
-  FighterPush (being moved by hits).
+- **fighter.gd split:** what it's busy with, its moves, what hits it and its phases stay in it; every other job has a file beside it
+  (its header lists them).
 - **Tests:** the smoke section `crowd` (tests/smoke/crowd.gd).
 
 ## 5c. What HASP brought (2026-12-15, the first new enemy)
@@ -472,7 +486,7 @@ Nobody picks these colours by hand: the flags of the hit decide (UNBLOCKABLE or 
 - **The edge fills with light before a white one** (2026-12-20, the user: "what could we do to improve the "telegraph" visual of the "white" attacks?", "Build it"):
   from the start of the wind-up of a blow you can parry, aimed at you, a soft line of light creeps along the edge of what will hit you, from its root
   out, brighter as it goes, and is full as it glints (a cut off a swing or from far: full as it leaves the blade); then it goes in 0.12 s. The glint
-  is still when you parry. Never on a red one. Every enemy by itself (`Fighter._edge_tick`, `EdgeLight`): a weapon with Root and Tip markers (as
+  is still when you parry. Never on a red one. Every enemy by itself (`FighterParryWindow`, `EdgeLight`): a weapon with Root and Tip markers (as
   its trail uses) gets it along them, anything else along the long side of its hit shape. Settings: `edge_light` (switch), `edge_strength` (0.8).
   Test `edgelight`.
 - **A new enemy or shot you can parry:** don't make its warning light or its colour red. The test `attackcolors` says so for every one of them.
@@ -524,7 +538,7 @@ All of it is on FighterDef, off for everybody unless set (the first boss has it)
   you can parry. `guard_sends` = what shots come back as. Not caught: blasts, slams, what you send back, anything from behind.
 - Its guard answers you attacking it, never an old cut: two cuts are one guard; against a blade only within `guards_near` (6 m) and only while it sees you coming or
   swinging (ThreatReader); stop for `guard_patience` (0.25 s) or step back and it drops it and attacks. Shots it guards against from any distance.
-- **`parries_hook`**: it knocks your grappling hook away whatever it's doing, unless it's open (Fighter.parry_hook, BladeRig.swat): the hook holds on to nothing, doesn't
+- **`parries_hook`**: it knocks your grappling hook away whatever it's doing, unless it's open (`FighterGuard.parry_hook`; the first boss shows it: BladeRig): the hook holds on to nothing, doesn't
   pull you, and comes straight back. The hook's aim help doesn't go for it then (aim beside it and you hook what's there), and no catch is shown on it. Open, the hook
   catches and pulls you in. Test: `bladehook`.
 - **The blade drags the body** (BladeRig `dragged`, 1; 0 = the stiff body it had): the blade's place is worked out first, then the shoulder, chest, hips and feet come after it,
@@ -560,7 +574,7 @@ A long shot (ShotDef `long`) has a `shape`: a line, a cross (two cuts), a ring (
 
 FighterDef `dash_habit_after` (0 = never; the first boss: 3) + MoveDef `at_your_dash` (a VolleyDef; on its two red cuts: `volleys/blade_side.tres`). LastDodge measures every dash from outside (from where, how far, how
 long); `Habits.dashed()` keeps your last 5 to a side (left or right as you face it; a dash at it or away from it doesn't count) and forgets them after `habit_memory`. Once `dash_habit_after` of them went the same way, and at least
-70% of all, `dash_side()` says how far and how long yours go. Then `Fighter._cut_your_side()` sends the second volley right behind the first, to where that dash would end, timed to be there as it ends. Not if a wall is nearer
+70% of all, `dash_side()` says how far and how long yours go. Then `FighterAnswers.cut_your_side()` sends the second volley right behind the first, to where that dash would end, timed to be there as it ends. Not if a wall is nearer
 than 3 m on that side. So: the same side again = 50, the other side or standing out of the first one's way = nothing. A phase or the def has to switch on `answers_habits` as well. The second cut is `Shot.aside`:
 it doesn't count as coming at you and leaves no burning line. Test `bladeside`.
 
@@ -654,13 +668,13 @@ A node called **Pair** (`scripts/enemies/bosses/pair.gd`) in a FightArena takes 
 ## In the Lab
 
 **When it stops** (every kit enemy, 2026-12-19): FighterDef `longest_string` (at most this many attacks straight out of each other, then nothing follows, no answer to your dash either; 0 = no limit) and
-MoveDef `pause_after` (only getting back from that move when nothing followed it: from its last `recover` / `chain` key to its end, `Fighter.stops_at`). What follows comes as soon as ever.
-**A swing whose cut flies off the blade** (the first boss, 2026-12-19): a MoveDef with no `hits`, a volley, and an animation that calls both `strike_on` and `shoot` (`Fighter.swings_a_cut`). The blade then
+MoveDef `pause_after` (only getting back from that move when nothing followed it: from its last `recover` / `chain` key to its end, `MoveTimeline.stops_at`). What follows comes as soon as ever.
+**A swing whose cut flies off the blade** (the first boss, 2026-12-19): a MoveDef with no `hits`, a volley, and an animation that calls both `strike_on` and `shoot` (`FighterParryWindow.cut`). The blade then
 does nothing to you; only the shot does, once, so it has to leave from its body (the node it's shot from) and sweep out. `strike_on` still gives the swing its sound and trail. The shot knows which swing it
 came off (`Shot.swing`): it glints as you can parry it (the blade glints if you're close), and a punch at the glint works as against a blade.
 **How fast it attacks** (every kit enemy, since 2026-12-19): FighterDef `attack_speed` (all its attacks: wind-up, blow, getting back; not its running or its rests) and MoveDef `windup`
-(that move's wind-up only: the time you have to read it). The wind-up ends where the animation steps into the blow, leaps, strikes or shoots (`Fighter.winds_until`). Anything that asks
-when a blow falls goes through `Fighter._seconds`, so aiming, the glint and the cut at your landing stay right. Over a move's settings the Lab says how many seconds that is.
+(that move's wind-up only: the time you have to read it). The wind-up ends where the animation steps into the blow, leaps, strikes or shoots (`MoveTimeline.winds_until`). Anything that asks
+when a blow falls goes through `Fighter.seconds_of`, so aiming, the glint and the cut at your landing stay right. Over a move's settings the Lab says how many seconds that is.
 **Names and what's left out:** MoveDef `lab_name` = what a move is called in the Lab (empty = its id; only the Blade's moves have one). A move or a shot leaves out the settings that can't do anything on it
 (`lab_leaves_out()`, from what its animation calls); a pattern shows some only with the aim or shape they need (`lab_needs()`). Two shots with the same label say whose they are ("flying cut from its side cut").
 Test `bladelab`.
