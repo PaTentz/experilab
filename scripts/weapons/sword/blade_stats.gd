@@ -5,6 +5,10 @@ extends Resource
 ## On its WeaponDef (`blade`), as a gun has its WeaponStats; the Sword works whichever blade is
 ## in your hands with that blade's numbers. Its Lab section is the WeaponDef's lab_section
 ## ("Sword"): the Lab tunes your copy. docs/weapons.md.
+## The numbers here are only where it starts: the game plays with what is saved in the Lab (lab/presets/MAIN.json),
+## which changes many of them.
+
+const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cutting
 
 @export_group("Sword")
 ## This weapon exists in the game. Off: it's gone. No number key (the ones after it move up), not on the wheel or
@@ -247,7 +251,11 @@ func cut_damage(speed_mult: float, bonus: float, riposte := false) -> float:
 	return damage * m
 
 
-## The Lab's line over its knobs: slashes (a combo, the last the finisher) to take out an Undertaker.
+## Seconds into a slash before the blade starts cutting: at once with Quick Cut (a hair, so you see it start), else hit_start.
+func first_hit() -> float:
+	return QUICK_START if quick_cut else hit_start
+
+
 ## The settings that only do something with a switch set: the Lab shows each only then.
 ## {setting: {switch: [values it works with]}} (Swing Style: 0 classic, 1 snap, 2 lines; Hold: 1 trailing; Hand Path: 0 pivot, 1 through).
 func lab_needs() -> Dictionary:
@@ -312,6 +320,7 @@ func lab_needs() -> Dictionary:
 	return out
 
 
+## The Lab's line over its knobs: how many slashes take out the usual enemy, and how long that is.
 func lab_readout() -> String:
 	var parts: Array[String] = []
 	for speed: Array in [["standing", still_mult], ["running", 1.0], ["at x2 speed", 2.0], ["at x3 speed", 3.0]]:
@@ -320,10 +329,10 @@ func lab_readout() -> String:
 		var t := 0.0
 		var n := 0
 		while dealt < hp and n < 50:
-			var fin := (n % combo_hits) == combo_hits - 1
+			var fin := combo_hits > 1 and n % combo_hits == combo_hits - 1
 			dealt += cut_damage(float(speed[1]), finisher_mult if fin else 1.0)
 			n += 1
 			if dealt < hp:
 				t += swing_time * (finisher_time_mult if fin else 1.0)
-		parts.append(("%s %s: 1 slash" % [speed[0], TimeToKill.text(cut_damage(float(speed[1]), 1.0))]) if n == 1 else "%s %s: %d slashes, %.2f s" % [speed[0], TimeToKill.text(cut_damage(float(speed[1]), 1.0)), n, t + hit_start])
+		parts.append(("%s %s: 1 slash" % [speed[0], TimeToKill.text(cut_damage(float(speed[1]), 1.0))]) if n == 1 else "%s %s: %d slashes, %.2f s" % [speed[0], TimeToKill.text(cut_damage(float(speed[1]), 1.0)), n, t + first_hit()])
 	return "Takes out %s:  %s" % [TimeToKill.whom(), "  ·  ".join(parts)]

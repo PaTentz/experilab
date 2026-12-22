@@ -31,7 +31,6 @@ var st: BladeStats
 var _stats := {}   # slot -> that blade's BladeStats (your copy)
 var _st_slot := -1   # (the slot st is from)
 
-const STEP_NAMES := ["right", "left", "overhead"]
 ## Every pose and arc the blade uses (hands, blade directions, guard poses, cut tables): data,
 ## edit it in the Inspector (SwordPoses). (A var, not a const: a const's fields get baked into
 ## the compiled script, and changes to the file in a running game would never show.)
@@ -1055,9 +1054,16 @@ func _blade_cut(cam: Node3D, at: Vector3) -> BladeCut:
 	return BladeCut.make(at, cam.global_basis * f.cross(u), cam.global_basis * -u, glow_color(_power))   # (it starts on the u side and leaves on the other)
 
 
+## What the recording calls the slash in progress (or the last one).
+func cut_name() -> String:
+	if move != "":
+		return move
+	return "overhead" if is_finisher() else ("right" if step % 2 == 0 else "left")
+
+
 ## A sword hit in the recording (what cut, how hard, did it kill).
 func _log_hit(r: HitResult) -> void:
-	Telemetry.log_event("sword_hit", {"move": move if move != "" else STEP_NAMES[clampi(step, 0, 2)], "steer": _steer,
+	Telemetry.log_event("sword_hit", {"move": cut_name(), "step": step, "steer": _steer,
 		"dmg": snappedf(r.damage, 0.01), "kill": r.killed, "power": snappedf(_power, 0.01), "n": _hits_this})
 
 
@@ -1337,7 +1343,12 @@ func meter_left() -> float:
 
 
 func on_respawn() -> void:
+	break_off()   # (a lunge still on its way would pull you off the spawn point)
 	_end_slow_cut()
+	_act_t = -1.0
+	_buffer_t = 0.0
+	_riposte_t = 0.0
+	riposte_ready = false
 	reset_guard()   # (a guard broken before you died is whole again)
 
 
@@ -1617,7 +1628,7 @@ func _cut_phi(i: int, k: float) -> float:
 
 ## When the blade starts and stops cutting in this slash (seconds in; quick: at once).
 func _hit_s() -> float:
-	return (0.012 if st.quick_cut else st.hit_start) * (_swing_len / st.swing_time) + (_windup if st.quick_cut else 0.0)
+	return st.first_hit() * (_swing_len / st.swing_time) + (_windup if st.quick_cut else 0.0)
 
 
 func _hit_e() -> float:
@@ -1991,7 +2002,7 @@ func _process(delta: float) -> void:
 	_edge_mat.emission = col
 	_edge_mat.emission_energy_multiplier = 0.8 + heat_v * 2.5 + top_heat() * 2.0 + _flash * 3.0 + _glint * 2.0 + (1.0 if guard_perfect() else 0.0)
 	_show_fire(heat_v)
-	_update_trail(delta, cutting, col)
+	_update_trail(delta, cutting and not frozen, col)   # (paused in the middle of a cut: no more points in the same place)
 
 
 ## Guard Animation, spin: the blade on its way round to the guard and back (GuardSpin). free: no slash or other move has it.

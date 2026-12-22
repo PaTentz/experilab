@@ -719,6 +719,25 @@ func _sword_checks(player) -> void:
 	var lab_copy: bool = is_equal_approx(sw.st.damage, 77.0) and not is_equal_approx(sdef.blade.damage, 77.0) and is_equal_approx(sw.cut_damage(1.0, 1.0), 77.0)
 	lab.set_value("Sword", "damage", null)
 	_check("sword: its numbers are its WeaponDef's BladeStats (your copy, reach from the WeaponDef); the Lab edits your copy, not the file", from_file and lab_copy and is_equal_approx(sw.st.damage, sdef.blade.damage), [from_file, lab_copy, sw.st.damage])
+	# A combo of one has no finisher, the third slash of four isn't one: the Lab's line over the settings (how many slashes
+	# take out the usual enemy, how long that is) and what the recording calls each slash say so.
+	var ttk = load("res://scripts/combat/time_to_kill.gd")
+	var single: Resource = sdef.blade.duplicate()
+	single.combo_hits = 1
+	single.damage = ttk.health() / 4.0
+	var says: String = single.lab_readout()
+	var four: String = "running %s: 4 slashes, %.2f s" % [ttk.text(single.damage), 3.0 * single.swing_time + single.first_hit()]
+	var combo0: int = sw.st.combo_hits
+	var step0_was: int = sw.step
+	sw.st.combo_hits = 4
+	var names := []
+	for i in 4:
+		sw.step = i
+		names.append(sw.cut_name())
+	sw.st.combo_hits = combo0
+	sw.step = step0_was
+	_check("sword: with a combo of one no slash counts as the finisher in the Lab's line, and the recording names only the last of four \"overhead\"",
+		says.contains(four) and single.first_hit() < single.hit_start and names == ["right", "left", "right", "overhead"], [says, four, names])
 	# Its look and its poses are data: the model is scenes/weapons/models/sword.tscn (yours and a
 	# friend's, this sword's own blade and edge colours), its holds come from sword_poses.tres.
 	var piv: Node3D = sw.get_node("Pivot")
@@ -943,6 +962,34 @@ func _sword_checks(player) -> void:
 	var died_lunge: Array = await died_mid.call(-5.4)
 	var died_step: Array = await died_mid.call(0.0)
 	_check("sword: dying in the middle of a lunge or a slash step ends it", died_lunge == [true, false, true, true] and died_step == [false, true, true, true], [died_lunge, died_step])
+	# Back at the spawn point with the lunge still on: it's over, it doesn't pull you off the spot.
+	place.call(0.0)
+	tgt.global_position = Vector3(300, 0, -5.4)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
+	sw.slash()
+	await _frames(2)
+	var lunging: bool = sw._lunge_t > 0.0 and player.global_position.z < -0.2
+	player.respawn(Transform3D(Basis(), Vector3(300, 0.05, 0)))
+	await _frames(20)
+	_check("sword: coming back in the middle of a lunge leaves you on the spawn point, the slash over", lunging and not sw.swinging() and player.global_position.distance_to(Vector3(300, 0.05, 0)) < 0.1, [lunging, player.global_position])
+	# Paused in the middle of a cut: the arc doesn't go on growing where the blade stands.
+	place.call(0.0)
+	tgt.global_position = Vector3(330, 0, 0)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
+	sw.slash()
+	for i in 20:
+		await process_frame
+		if sw._trail_pts.size() >= 2:
+			break
+	paused = true
+	await process_frame
+	var arc: int = sw._trail_pts.size()
+	for i in 30:
+		await process_frame
+	var arc_after: int = sw._trail_pts.size()
+	paused = false
+	_check("sword: paused in the middle of a cut, its arc stays as long as it was", arc >= 2 and arc_after == arc, [arc, arc_after])
+	await _frames(int(sw._swing_len * 60.0) + 4)
 	tgt.global_position = Vector3(300, 0, -2.0)
 	# Guard vs a shot from the front, raised just in time: a PERFECT deflect.
 	place.call(0.0)
