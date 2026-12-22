@@ -116,6 +116,16 @@ text = "Respawn"
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="Undo" type="Button" parent="PanelRoot/Panel/Body/ActionRow" unique_id=1203947561]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+tooltip_text = "takes back the last thing you did here: a setting, a reset, a preset you loaded or saved over"
+disabled = true
+text = "Undo"
+text_overrun_behavior = 3
+clip_text = true
+
 [node name="ResetTab" type="Button" parent="PanelRoot/Panel/Body/ActionRow" unique_id=712348503]
 unique_name_in_owner = true
 layout_mode = 2

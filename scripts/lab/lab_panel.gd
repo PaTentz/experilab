@@ -10,7 +10,7 @@ extends Control
 ## the Enemies tab at once stood still for 3 seconds.
 
 const PRESETS_FOLD := ["Lab panel", "Presets"]   ## the presets fold, remembered like the groups
-const OPEN_LIST_SIZE := Vector2i(480, 300)   ## the open PLAY list, at most (the screen is 648 high)
+const OPEN_LIST_SIZE := Vector2i(480, 300)   ## the open PLAY list and that of the presets, at most (the screen is 648 high)
 const SIDE_A := Color(0.4, 0.95, 1.0)   ## the "on A" / "on B" over the game
 const SIDE_B := Color(1.0, 0.6, 0.25)
 const CATEGORY := "tab:"   ## a category folds under "tab:Weapons/Pistol" in the folds file
@@ -35,6 +35,8 @@ var _fade: Tween
 @onready var _tab_buttons: HFlowContainer = %TabButtons   # every tab as a button, wrapping, so none hide in an overflow
 @onready var _search_box: LineEdit = %Search
 @onready var _modes: OptionButton = %Modes
+@onready var _undo: Button = %Undo
+@onready var _reset_tab: Button = %ResetTab
 @onready var _presets_head: Button = %PresetsHead
 @onready var _presets_box: VBoxContainer = %PresetsBox
 @onready var _preset_name: LineEdit = %PresetName
@@ -88,16 +90,19 @@ func _ready() -> void:
 		var you := Players.local()
 		if you != null:
 			you.respawn())
-	(%ResetTab as Button).pressed.connect(func() -> void:
-		for entry: String in shown_entries():
-			Lab.reset_entry(entry))
+	_reset_tab.pressed.connect(func() -> void: Lab.reset_entries(shown_entries(), "Reset tab %s" % tabs.get_tab_title(tabs.current_tab)))
+	_undo.pressed.connect(Lab.undo)
 	(%ResetAll as Button).pressed.connect(Lab.reset_all)
 	_presets_head.pressed.connect(func() -> void:
 		Lab.set_folded(PRESETS_FOLD[0], PRESETS_FOLD[1], not Lab.is_folded(PRESETS_FOLD[0], PRESETS_FOLD[1])))
 	(%SavePreset as Button).pressed.connect(func() -> void: Lab.save_preset(_preset_name.text))
 	(%LoadPreset as Button).pressed.connect(func() -> void:
 		if _presets.selected >= 0:
-			Lab.load_preset(_presets.get_item_text(_presets.selected)))
+			var picked := _presets.get_item_text(_presets.selected)
+			if _presets.get_item_metadata(_presets.selected) == true:
+				Lab.load_backup(picked)
+			else:
+				Lab.load_preset(picked))
 	_ab_button.pressed.connect(Lab.ab_swap)
 	_ab_stop.pressed.connect(Lab.ab_stop)
 	_search_box.text_changed.connect(_show_search)
@@ -105,8 +110,11 @@ func _ready() -> void:
 	tabs.tab_changed.connect(_press_tab_button)
 	tabs.tab_changed.connect(_on_tab_changed)
 	show_fold(PRESETS_FOLD[0], PRESETS_FOLD[1])
+	_presets.get_popup().max_size = OPEN_LIST_SIZE
+	_presets.get_popup().add_theme_font_size_override("font_separator_size", _presets.get_popup().get_theme_font_size("font_size"))
 	list_presets()
 	show_ab()
+	show_undo()
 	show_open(false)
 
 
@@ -199,10 +207,28 @@ func show_fold(section: String, group: String) -> void:
 		(folds["%s/%s" % [section, group]] as LabFold).show_folded(folded)
 
 
+## Your presets, then the copies the Lab kept by itself.
 func list_presets() -> void:
+	var was_on := _presets.get_item_text(_presets.selected) if _presets.selected >= 0 else ""
 	_presets.clear()
 	for preset in Lab.preset_names():
 		_presets.add_item(preset)
+	var kept := Lab.backup_names()
+	if not kept.is_empty():
+		_presets.add_separator("backups the Lab made, newest first")
+	for backup in kept:
+		_presets.add_item(backup)
+		_presets.set_item_metadata(_presets.item_count - 1, true)
+	for i in _presets.item_count:
+		if _presets.get_item_text(i) == was_on:
+			_presets.select(i)
+
+
+## What Undo takes back, on its button.
+func show_undo() -> void:
+	var said := Lab.undo_says()
+	_undo.disabled = said == ""
+	_undo.text = "Undo" if said == "" else "Undo: %s" % said.left(1).to_upper() + said.substr(1)
 
 
 func show_ab() -> void:
@@ -517,6 +543,7 @@ func _show_search(query: String) -> void:
 	search.show_results(query)
 	search.visible = query.strip_edges() != ""
 	tabs.visible = not search.visible
+	_reset_tab.disabled = search.visible   # (you don't see the tab it would reset)
 	_tab_buttons.visible = not search.visible
 
 

@@ -99,6 +99,7 @@ func _add_number(info: Dictionary) -> void:
 	var slider := HSlider.new()
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.scrollable = false   # (the wheel scrolls the list: over a slider it changed the number too, and that was saved)
 	var number := SpinBox.new()
 	number.custom_minimum_size.x = 60.0
 	for it: Range in [slider, number]:
@@ -108,6 +109,7 @@ func _add_number(info: Dictionary) -> void:
 		it.allow_greater = true
 		it.allow_lesser = true
 	slider.share(number)
+	number.gui_input.connect(_stop_typing_on_wheel.bind(number))
 	number.value_changed.connect(func(value: float) -> void:
 		_stretch(number, value)
 		if whole:
@@ -119,6 +121,15 @@ func _add_number(info: Dictionary) -> void:
 	_show = func(value: Variant) -> void:
 		_stretch(number, float(value))
 		number.set_value_no_signal(float(value))
+
+
+# A number box you are typing in takes the wheel for itself: the wheel ends the typing (what you typed counts, as when you click
+# somewhere else), so it scrolls the list there too.
+static func _stop_typing_on_wheel(event: InputEvent, number: SpinBox) -> void:
+	var click := event as InputEventMouseButton
+	if click != null and click.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and number.get_line_edit().is_editing():
+		number.apply()
+		number.get_line_edit().release_focus()
 
 
 # A number typed past the slider's end: the slider reaches twice that far from now on (not a share: 0 to 1 is all there is).

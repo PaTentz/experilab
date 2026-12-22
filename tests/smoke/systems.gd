@@ -547,6 +547,24 @@ func _sound_lab_checks() -> void:
 		if lab.panel.search.matches(w).size() <= lab.panel.search.MOST_ROWS or shown_n != lab.panel.search.matches(w).size():
 			cut.append([w, lab.panel.search.matches(w).size(), shown_n])
 	_check("lab search: no word's results are cut off (explosion, speed, color, damage...)", cut.is_empty(), cut)
+	# Plain words, the best match first: a place's own words count, how enemies die comes last unless you ask for that.
+	var first_of := func(words: String) -> String:
+		var hits: Array = lab.panel.search.matches(words)
+		return "%s/%s" % [hits[0].section, hits[0].info["name"]] if not hits.is_empty() else ""
+	var firsts := ["slash damage", "sword damage", "jump height", "slam", "guard", "invincibility"].map(first_of)
+	var enemy_health: Array = lab.panel.search.matches("enemy health")
+	var late_deaths: Array = lab.panel.search.matches("gravity").map(func(f) -> bool: return f.is_death() or f.is_boss_death())
+	var by_text: Array = lab.panel.search.matches("paraglider")   # (no setting is called that)
+	lab.panel.search_for("dash distance")   # (none is called that either, but one says it)
+	var told_so: bool = finds._list.get_child(0).text.contains("explanation") and finds.rows.size() > 0
+	_check("lab search: the best match comes first, plain words find what the Lab calls otherwise, how enemies die comes last, and if no name fits it looks in the explanations",
+		firsts == ["Sword/damage", "Sword/damage", "Player/jump_height", "Slam/slam_enabled", "Sword/guard_enabled", "Player/invulnerable"]
+		and enemy_health.size() > 0 and lab.panel.search.matches("hp").size() >= enemy_health.size() and lab.panel.search.matches("bleed").size() > 0
+		and late_deaths.has(true) and late_deaths.has(false) and late_deaths.find(true) > late_deaths.rfind(false) and by_text.is_empty() and told_so,
+		[firsts, enemy_health.size(), late_deaths.find(true), late_deaths.rfind(false), by_text.size(), told_so])
+	var tab_word: Array = lab.panel.search.matches("health").map(func(f) -> String: return "%s/%s" % [f.section, f.info["name"]])
+	_check("lab search: a word that is only a tab's name doesn't list the whole tab ('health' isn't everything in Health & style)",
+		tab_word.has("Player/max_health") and tab_word.size() < 125 and lab.panel.search.matches("world").size() < 60, [tab_word.size(), lab.panel.search.matches("world").size()])
 	var none: bool = lab.panel.search.matches("zzzq").is_empty() and lab.panel.search.matches("hook range").size() >= 1
 	lab.panel.search_for("")
 	_check("lab search: finds across tabs, marks changes, empty = tabs back", shown and marked and none and lab.panel.tabs.visible and not finds.visible,

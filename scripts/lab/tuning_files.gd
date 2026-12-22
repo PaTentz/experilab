@@ -4,9 +4,10 @@ class_name TuningFiles
 ## {"Section": {"setting": value}}, only what isn't at its default. Used by the Lab, and by the level builder's movement ruler.
 ##
 ## In the project they are in res://lab, readable and made to be edited by hand too: active.json (yours, not in git), presets/
-## (MAIN.json is how the game is meant to be), folds.json and ab.json (this PC's). An exported game can't write into its own
-## folder: there they are in user://lab, and it has MAIN inside it.
+## (MAIN.json is how the game is meant to be), folds.json and ab.json (this PC's), backups/ (copies the Lab makes by itself). An exported
+## game can't write into its own folder: there they are in user://lab, and it has MAIN inside it.
 
+const BACKUPS_KEPT := 40   ## the newest this many stay, as with the recordings (lab/runs)
 const MAIN_PACKED := "res://main_tuning.json"   ## the MAIN preset in an exported game (addons/build_stamp puts it in)
 
 
@@ -23,6 +24,11 @@ static func active_path() -> String:
 
 static func preset_folder() -> String:
 	return folder() + "/presets"
+
+
+## Copies the Lab keeps before something changes a lot at once (back_up).
+static func backup_folder() -> String:
+	return folder() + "/backups"
 
 
 ## Which groups of the Lab you folded.
@@ -111,6 +117,39 @@ static func write(path: String, data: Dictionary) -> String:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var text := JSON.stringify(data, "  ", true) + "\n"
 	return text if SafeFile.write_text(path, text) else ""
+
+
+## Keeps a copy in this folder, named after the time and what came next ("2026-12-23 14.05.12 before Reset ALL.json"). Not when
+## the newest one there holds the same.
+static func back_up(into: String, data: Dictionary, why: String) -> void:
+	var kept := backups(into)
+	if not kept.is_empty() and read("%s/%s.json" % [into, kept[0]]) == data:
+		return
+	var time := Time.get_datetime_string_from_system(false, true).replace(":", ".")
+	if not kept.is_empty() and kept[0].begins_with(time):   # (more in one second: numbered, so by name they stay in order)
+		time += "-%02d" % (maxi(kept[0].trim_prefix(time + "-").get_slice(" ", 0).to_int(), 1) + 1 if kept[0].begins_with(time + "-") else 2)
+	var name_of := "%s %s" % [time, why.validate_filename()]
+	if write("%s/%s.json" % [into, name_of], data) == "":
+		return
+	for old in backups(into).slice(BACKUPS_KEPT):
+		DirAccess.remove_absolute("%s/%s.json" % [into, old])
+
+
+## The backups in this folder by name, the newest first.
+static func backups(from: String) -> PackedStringArray:
+	var out := names_in(from)
+	out.sort()
+	out.reverse()
+	return out
+
+
+## The tunings in a folder, by name.
+static func names_in(from: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for file in DirAccess.get_files_at(from) if DirAccess.dir_exists_absolute(from) else PackedStringArray():
+		if file.ends_with(".json"):
+			out.append(file.get_basename())
+	return out
 
 
 # ---------------------------------------------------------------- values

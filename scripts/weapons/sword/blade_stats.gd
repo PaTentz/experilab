@@ -34,7 +34,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 		emit_changed()
 
 @export_group("Swing")
-@export var damage := 10.0              ## damage of one slash at normal running speed (10 = a pistol shot) (moving faster or slower changes it, see Momentum)
+@export var damage := 10.0              ## damage of one slash at normal running speed (10 = a pistol shot) (moving faster or slower changes it: Weapons > All weapons: more damage when you move fast)
 @export var still_mult := 0.5           ## the sword's damage when standing still, compared with running (0.5 = half, 1 = the same). Only with Speed Adds Damage on
 @export_range(1, 5) var combo_hits := 3 ## how many slashes make one combo; the last one is the big overhead finisher
 @export var swing_time := 0.3           ## seconds each slash takes before the next one can start (lower = faster swings)
@@ -45,7 +45,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export var max_total := 4.0            ## no single cut does more than this many times the slash damage, however speed, moves and ripostes stack (0 = no limit)
 @export var finisher_time_mult := 1.35  ## how much slower the finisher swings than a normal slash (1.35 = 35% slower)
 @export var reach := 3.0                ## how far a slash reaches, in metres from your eyes
-@export_range(-1.0, 1.0) var arc := 0.3 ## how wide a slash cuts: lower = wider (0.3 is about 145 degrees across)
+@export_range(0.0, 360.0, 1.0) var slash_width := 145.0   ## how wide a slash cuts in front of you, in degrees across: more = wider (180 = everything in front of you, 360 = all round you)
 @export var input_buffer := 0.2         ## a click this many seconds before the current slash ends still counts as the next slash
 @export var clear_freezes := true      ## a cut always freezes the game for one same moment and a kill for a longer one, and the enemy shakes in it, so you know what happened (off: longer the faster you go, and the enemy stands still). The dash slash has its own
 @export_range(0.0, 0.3, 0.005) var cut_freeze := 0.05    ## seconds the game freezes when you cut an enemy and it lives. Always the same; once per slash
@@ -61,7 +61,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export var lunge := true               ## a slash pulls you toward the enemy you're aiming at
 @export var lunge_range := 6.0          ## how far away (metres) an enemy can be for the slash to pull you to it
 @export_range(0.0, 1.0) var lunge_cone := 0.85   ## how directly you must aim at an enemy for the pull (1 = dead centre only, lower = more forgiving)
-@export var lunge_speed := 20.0         ## how fast the pull moves you, in m/s (it doesn't count toward momentum damage)
+@export var lunge_speed := 20.0         ## how fast the pull moves you, in m/s (it doesn't count as speed for more damage)
 @export var lunge_time := 0.14          ## the longest a pull lasts, in seconds
 
 @export_group("Slash step")
@@ -72,7 +72,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export var guard_enabled := true       ## hold right mouse to block hits and bounce shots back
 @export var guard_perfect_window := 0.2 ## seconds right after you raise the guard that count as a PERFECT guard
 @export var guard_rearm := 0.35         ## seconds the guard must be down before a new perfect guard is possible (stops mashing)
-@export_range(-1.0, 1.0) var guard_cone := 0.2   ## how wide the guard protects in front of you: lower = wider
+@export_range(0.0, 360.0, 1.0) var guard_width := 157.0   ## how wide the guard protects in front of you, in degrees across: more = wider (180 = everything in front of you, 360 = your back too)
 @export var guard_block := 0.75         ## how much of a hit the guard stops (0.75 = 75%; a perfect guard stops all of it)
 @export var guard_reach := 3.0          ## shots within this many metres in front of you get bounced back
 @export var deflect_speed_mult := 2.0   ## how much faster a bounced shot flies than it came in (one you only block, without a perfect guard, gets 0.7 of this)
@@ -149,7 +149,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export var plunge_radius := 2.6        ## a plunge hits everything within this many metres of where you land
 @export var plunge_mult := 2.5          ## plunge damage compared with a normal slash, growing with fall speed (only with count_speed_once off; on, the dive's fall speed is the speed bonus; the slam's shockwave hits too either way)
 @export var slide_sweep := true         ## slash while sliding for a low, wide cut around your feet
-@export_range(-1.0, 1.0) var sweep_arc := -0.3   ## how wide the slide sweep cuts: lower = wider (-0.3 is about 215 degrees, reaching a little behind you)
+@export_range(0.0, 360.0, 1.0) var sweep_width := 215.0   ## how wide the slide sweep cuts, in degrees across: more = wider (over 180 it reaches behind you, 360 = all round you)
 @export var sweep_reach_bonus := 0.8    ## how many metres further the slide sweep reaches than a normal slash
 @export var sweep_mult := 1.2   ## slide sweep damage compared with a normal slash (only with count_speed_once off: the slide speed already counts)
 @export var grapple_strike := true      ## slash an enemy you've hooked (on the rope or just arrived) for a huge hit
@@ -314,7 +314,7 @@ func lab_needs() -> Dictionary:
 		out[p] = {dash_slash = [true], dash_style = [DashStyle.THROUGH], dash_slow = [true]}
 	for p: String in ["lunge_range", "lunge_cone", "lunge_speed", "lunge_time"]:
 		out[p] = {lunge = [true]}
-	for p: String in ["guard_perfect_window", "guard_rearm", "guard_cone", "guard_block", "guard_reach",   # (not the deflect ones: a slash that cuts shots uses them too)
+	for p: String in ["guard_perfect_window", "guard_rearm", "guard_width", "guard_block", "guard_reach",   # (not the deflect ones: a slash that cuts shots uses them too)
 			"perfect_shot_slash", "perfect_blow_slash", "perfect_heal", "riposte_window", "riposte_mult", "guard_move_mult",
 			"guard_meter", "guard_refill", "guard_refill_delay", "guard_break_time", "perfect_refill", "guard_heavy"]:
 		out[p] = {guard_enabled = [true]}
@@ -325,7 +325,7 @@ func lab_needs() -> Dictionary:
 		out[p] = {dash_slash = [true]}
 	for p: String in ["plunge_pitch", "plunge_keep", "plunge_radius"]:
 		out[p] = {plunge = [true]}
-	for p: String in ["sweep_arc", "sweep_reach_bonus"]:
+	for p: String in ["sweep_width", "sweep_reach_bonus"]:
 		out[p] = {slide_sweep = [true]}
 	for p: String in ["grapple_strike_mult", "grapple_strike_wait"]:
 		out[p] = {grapple_strike = [true]}

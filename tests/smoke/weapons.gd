@@ -769,6 +769,8 @@ func _sword_checks(player) -> void:
 	var four: String = "running %s: 4 slashes, %.2f s" % [ttk.text(single.damage), 3.0 * single.swing_time + single.first_hit()]
 	var combo0: int = sw.st.combo_hits
 	var step0_was: int = sw.swing.step
+	var move_was: String = sw.swing.move   # (a dive a check before this one left)
+	sw.swing.move = ""
 	sw.st.combo_hits = 4
 	var names := []
 	for i in 4:
@@ -776,6 +778,7 @@ func _sword_checks(player) -> void:
 		names.append(sw.swing.label())
 	sw.st.combo_hits = combo0
 	sw.swing.step = step0_was
+	sw.swing.move = move_was
 	_check("sword: with a combo of one no slash counts as the finisher in the Lab's line, and the recording names only the last of four \"overhead\"",
 		says.contains(four) and single.first_hit() < single.hit_start and names == ["right", "left", "right", "overhead"], [says, four, names])
 	# Its look and its poses are data: the model is scenes/weapons/models/sword.tscn (yours and a

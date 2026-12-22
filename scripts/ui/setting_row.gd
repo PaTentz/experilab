@@ -37,6 +37,7 @@ func _make_slider() -> void:
 	s.min_value = def.min_value
 	s.max_value = def.max_value
 	s.step = def.step
+	s.scrollable = false   # (the wheel scrolls the page: over a slider it changed the setting too)
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	s.custom_minimum_size = Vector2(200, 22)

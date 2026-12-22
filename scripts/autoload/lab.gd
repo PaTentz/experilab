@@ -17,7 +17,7 @@ extends CanvasLayer
 ## How to add, rename or move a setting, and what each file is: docs/lab.md. The rest of the Lab is in scripts/lab. The window:
 ## LabPanel, with LabRow, LabFold and LabSearch. A section and its settings: LabSection; an enemy's and its arena's: LabEnemyTabs.
 ## Where a setting sits: LabLayout; its shown name: LabNames; what it does: LabDocs; which file it comes from: LabOrigin. The saved
-## files: TuningFiles; what was saved under an old name: TuningMigrations.
+## files: TuningFiles; what was saved under an old name: TuningMigrations. Taking back what you did: LabUndo.
 
 @export_group("Game")
 @export var play_mode := 1:   ## what you play: VERTIGO, a fight or the practice arena (changing it restarts)
@@ -56,6 +56,7 @@ var console: ConsoleCommands
 
 var active_path := TuningFiles.active_path()   ## where your changes are saved
 var preset_folder := TuningFiles.preset_folder()
+var backup_folder := TuningFiles.backup_folder()
 var _use_files := true   # nothing of yours is read or written in a test or a tool's run
 var _last_file_text := ""   # active.json as we last read or wrote it
 var _save_in := -1.0
@@ -75,6 +76,8 @@ var _held := {}   # the host's, while you're in their game online: they win, are
 
 var _folded := {}   # "Section/Group" -> folded? Only what you changed, the rest follows fold_by_default
 var _ab := {"on": "", "a": {}, "b": {}}   # A/B compare: the side you're on ("" = off) and the tuning of each
+
+var _undos := {"": LabUndo.new()}   # what you did, to take back: each A/B side its own ("" = not comparing)
 
 var _stale_warned := false   # it was said this session that some saved values reach nothing
 
@@ -490,17 +493,30 @@ func set_value(section: String, setting: String, value: Variant) -> void:
 	if (_sections[section] as LabSection).is_not_saved(setting):   # (a switch that's only for now: the next start has it as it was)
 		panel.refresh(section, setting)
 		return
+	if value == null:   # (a reset is a step of its own, not the end of the drag before it)
+		new_step()
+	_save(section, setting, null if value == null or TuningFiles.same(value, default_value(section, setting)) else TuningFiles.to_json(value))
+	panel.refresh(section, setting)
+	_save_in = 0.3
+
+
+# What is saved for a setting from now on, as a file has it (null: nothing, it's at its default). Undo can put back what was.
+func _save(section: String, setting: String, value: Variant) -> void:
 	var yours: Dictionary = _overrides.get(section, {})
-	if value == null or TuningFiles.same(value, default_value(section, setting)):
+	var was: Variant = yours.get(setting)
+	if typeof(was) == typeof(value) and was == value:
+		return
+	if not _is_place(section, setting):
+		_undo().note(section, setting, was, "%s, %s" % [short_name(section), LabNames.of(section, setting)])
+		panel.show_undo()
+	if value == null:
 		yours.erase(setting)
 	else:
-		yours[setting] = TuningFiles.to_json(value)
+		yours[setting] = value
 	if yours.is_empty():
 		_overrides.erase(section)
 	else:
 		_overrides[section] = yours
-	panel.refresh(section, setting)
-	_save_in = 0.3
 
 
 ## Your changes: {section: {setting: value}}, what isn't at its default (don't write in it: set_value).
@@ -524,39 +540,114 @@ func start_from(values: Dictionary) -> void:
 
 
 func reset_section(section: String) -> void:
-	if _sections.has(section):
-		for setting: String in _to_reset(section):
-			set_value(section, setting, null)
-	elif _overrides.has(section):   # (not in this scene: nothing to set, only its changes to forget)
-		for setting: String in _to_reset(section):
-			(_overrides[section] as Dictionary).erase(setting)
-		if (_overrides[section] as Dictionary).is_empty():
-			_overrides.erase(section)
-		_save_in = 0.3
+	_all_at_once("Reset " + short_name(section), func() -> void: _reset(section, _to_reset(section)))
 
 
-## Puts back just what one place of the layout shows (a section whose group sits in another tab keeps that group's changes).
-func reset_entry(entry: String) -> void:
-	var title := LabLayout.section_of(entry)
-	if not _sections.has(title):
-		reset_section(title)
-		return
-	var shown := (_sections[title] as LabSection).settings_at(entry)
-	for setting: String in _to_reset(title):
-		if shown.has(setting):
-			set_value(title, setting, null)
+## Puts back just what these places of the layout show (a section whose group sits in another tab keeps that group's changes).
+func reset_entries(entries: Array, said: String) -> void:
+	_all_at_once(said, func() -> void:
+		for entry: String in entries:
+			var its := find_section(LabLayout.section_of(entry))
+			if its != null:
+				var shown := its.settings_at(entry)
+				_reset(its.title, _to_reset(its.title).filter(func(setting: String) -> bool: return shown.has(setting))))
 
 
 ## Everything back to its original.
 func reset_all() -> void:
-	for title: String in _overrides.keys():
-		reset_section(title)
+	_all_at_once("Reset ALL", func() -> void:
+		for title: String in _overrides.keys():
+			_reset(title, _to_reset(title)))
+
+
+func _reset(section: String, settings: Array) -> void:
+	for setting: String in settings:
+		if _owner_of(section, setting) != null and not setting_info(section, setting).is_empty():
+			set_value(section, setting, null)
+		else:   # (not in this scene: nothing to set, only its change to forget)
+			_save(section, setting, null)
+			_save_in = 0.3
+
+
+# Something that may change a lot of settings: one step for Undo, and a copy of your tuning as it was before. Did it change any?
+func _all_at_once(said: String, change: Callable) -> bool:
+	var before := TuningFiles.without_place(_overrides.duplicate(true))
+	_undo().begin(said)
+	change.call()
+	_undo().end()
+	panel.show_undo()
+	var n := _undo().last_size()
+	if TuningFiles.without_place(_overrides.duplicate(true)) == before:
+		return false
+	_back_up(before, "before " + said)
+	panel.say("%s: %d %s changed. Undo takes it back" % [said, n, "setting" if n == 1 else "settings"])
+	return true
+
+
+# A test keeps none of yours: it may only write in a folder of its own.
+func _back_up(tuning_was: Dictionary, why: String) -> void:
+	if _use_files or backup_folder != TuningFiles.backup_folder():
+		TuningFiles.back_up(backup_folder, tuning_was, why)
+		panel.list_presets()
 
 
 # What a reset puts back in a section: every change in it, but never the place you are in (that's a pick, not tuning).
 func _to_reset(section: String) -> Array:
-	return (_overrides.get(section, {}) as Dictionary).keys().filter(func(setting: String) -> bool:
-		return section != "Lab" or setting != "play_mode")
+	return (_overrides.get(section, {}) as Dictionary).keys().filter(func(setting: String) -> bool: return not _is_place(section, setting))
+
+
+func _is_place(section: String, setting: String) -> bool:
+	return section == "Lab" and setting == "play_mode"
+
+
+# ---------------------------------------------------------------- taking back what you did (LabUndo)
+
+func _undo() -> LabUndo:
+	return _undos.get_or_add(ab_slot(), LabUndo.new())
+
+
+## The next change is a step of its own for Undo, also when it's the same setting again right away.
+func new_step() -> void:
+	_undo().settle()
+
+
+## What Undo would take back, in words ("" = nothing).
+func undo_says() -> String:
+	return _undo().says()
+
+
+## Takes back the last thing you did here: a setting you changed, a reset, a preset you loaded or saved over another. Returns
+## what it was ("" = there was nothing).
+func undo() -> String:
+	var step := _undo().take()
+	if step == null:
+		return ""
+	if step.file != "":
+		var now: Variant = TuningFiles.parse(TuningFiles.text_of(step.file))   # (what's in it goes: a copy stays)
+		if now is Dictionary:
+			_back_up(now, "%s before Undo" % step.file.get_file().get_basename())
+		SafeFile.write_text(step.file, step.text)
+		panel.list_presets()
+	for section: String in step.was:
+		var yours: Dictionary = _overrides.get(section, {})
+		for setting: String in step.was[section]:
+			if step.was[section][setting] == null:
+				yours.erase(setting)
+			else:
+				yours[setting] = step.was[section][setting]
+		if yours.is_empty():
+			_overrides.erase(section)
+		else:
+			_overrides[section] = yours
+		for setting: String in step.was[section]:
+			if _sections.has(section):
+				reapply(section, setting)
+		_save_in = 0.3
+	get_tree().call_group(&"pop_ups", "queue_redraw")
+	panel.refresh_all()
+	panel.show_undo()
+	panel.say("Undone: %s" % step.said)
+	return step.said
 
 
 # ---------------------------------------------------------------- online: the host's numbers (NetTuning)
@@ -789,38 +880,62 @@ func save_preset(preset_name: String) -> bool:
 	if file.is_empty():
 		panel.say("Type a preset name first")
 		return false
-	TuningFiles.write("%s/%s.json" % [preset_folder, file], TuningFiles.without_place(_overrides.duplicate(true)))
+	var path := "%s/%s.json" % [preset_folder, file]
+	var was := TuningFiles.text_of(path)
+	var text := TuningFiles.write(path, TuningFiles.without_place(_overrides.duplicate(true)))
+	if text == "":
+		panel.say("Couldn't save preset '%s'" % file)
+		return false
+	if was not in ["", text]:   # (it was there, with other numbers: they aren't lost)
+		_undo().note_file(path, was, "saving over preset '%s'" % file)
+		panel.show_undo()
+		var before: Variant = TuningFiles.parse(was)
+		if before != null:
+			_back_up(before, "%s before you saved over it" % file)
 	panel.list_presets()
-	panel.say("Saved preset '%s'" % file)
+	panel.say("Saved preset '%s'%s" % [file, " over the old one. Undo takes it back" if was not in ["", text] else ""])
 	return true
 
 
 ## Returns false (and changes nothing) if the preset doesn't exist or won't read.
 func load_preset(preset_name: String) -> bool:
-	var path := "%s/%s.json" % [preset_folder, preset_name.strip_edges()]
+	return _load("%s/%s.json" % [preset_folder, preset_name.strip_edges()], "preset '%s'" % preset_name)
+
+
+## The same with one of the copies the Lab keeps by itself (TuningFiles.back_up).
+func load_backup(backup_name: String) -> bool:
+	return _load("%s/%s.json" % [backup_folder, backup_name], "backup of %s" % " ".join(backup_name.split(" ").slice(0, 2)))
+
+
+func _load(path: String, said: String) -> bool:
 	if not FileAccess.file_exists(path):
 		return false
 	if TuningFiles.is_broken(path):
-		panel.say("Preset '%s' has a JSON error - nothing changed" % preset_name)
+		panel.say("The %s has a JSON error - nothing changed" % said)
 		return false
-	var playing := effective_play_mode()
-	var picked := is_changed("Lab", "play_mode")
-	_overrides = TuningFiles.without_place(TuningFiles.read_tuning(path))   # (you stay where you are, whatever an older one says)
-	if picked:
-		choose_mode(playing)
+	var loaded := TuningFiles.without_place(TuningFiles.read_tuning(path))   # (you stay where you are, whatever an older one says)
+	var changed := _all_at_once("Load " + said, func() -> void:
+		for title: String in _overrides.keys():
+			for setting: String in _to_reset(title):
+				if not loaded.get(title) is Dictionary or not (loaded[title] as Dictionary).has(setting):
+					_save(title, setting, null)
+		for title: String in loaded:
+			for setting: String in loaded[title] if loaded[title] is Dictionary else {}:
+				_save(title, setting, loaded[title][setting]))
 	_apply_all()
 	panel.refresh_all()
 	_write_active()
-	panel.say("Loaded preset '%s'" % preset_name)
+	panel.say("Loaded %s%s" % [said, ". Undo takes it back" if changed else ": it's what you have"])
 	return true
 
 
 func preset_names() -> PackedStringArray:
-	var out := PackedStringArray()
-	for file in DirAccess.get_files_at(preset_folder) if DirAccess.dir_exists_absolute(preset_folder) else PackedStringArray():
-		if file.ends_with(".json"):
-			out.append(file.get_basename())
-	return out
+	return TuningFiles.names_in(preset_folder)
+
+
+## The copies the Lab kept by itself, the newest first.
+func backup_names() -> PackedStringArray:
+	return TuningFiles.backups(backup_folder)
 
 
 # ---------------------------------------------------------------- saved values that reach nothing
@@ -850,11 +965,9 @@ func stale_keys(saved: Variant = null) -> Array:
 ## Forget the stale values (console: stale_drop). Returns how many went.
 func drop_stale() -> int:
 	var gone := stale_keys()
-	for key: String in gone:
-		var its: Dictionary = _overrides[key.get_slice("/", 0)]
-		its.erase(key.get_slice("/", 1))
-		if its.is_empty():
-			_overrides.erase(key.get_slice("/", 0))
+	_all_at_once("stale_drop", func() -> void:
+		for key: String in gone:
+			_save(key.get_slice("/", 0), key.get_slice("/", 1), null))
 	if not gone.is_empty():
 		_write_active()
 	_stale_warned = false
@@ -937,20 +1050,15 @@ func ab_slot() -> String:
 ## After that each press stores what you have in this slot and loads the other one.
 ## The Lab's own settings (what you play, folding...) stay out of it.
 func ab_swap() -> void:
+	new_step()
 	if ab_slot() == "":
+		_undos = {"a": _undo(), "b": _undo().copy()}
 		_ab = {"on": "b", "a": _tuning_only(_overrides), "b": _tuning_only(_overrides)}
 		panel.say("A/B on: A = your tuning, you're on B (a copy). change things, F2 flips")
 	else:
 		var other := "a" if ab_slot() == "b" else "b"
 		_ab[ab_slot()] = _tuning_only(_overrides)
-		var labs: Dictionary = (_overrides.get("Lab", {}) as Dictionary).duplicate()   # (the Lab's own settings stay; its tuning knobs come from the slot)
-		for setting: String in LAB_TUNING:
-			labs.erase(setting)
-		_overrides = (_ab[other] as Dictionary).duplicate(true)
-		labs.merge(_overrides.get("Lab", {}))
-		_overrides.erase("Lab")
-		if not labs.is_empty():
-			_overrides["Lab"] = labs
+		_overrides = _whole_side(other)
 		_ab["on"] = other
 		_apply_all()
 		panel.refresh_all()
@@ -959,17 +1067,35 @@ func ab_swap() -> void:
 	_keep_ab()
 
 
+# The tuning of a side with the Lab's own settings as they are now: those aren't compared.
+func _whole_side(side: String) -> Dictionary:
+	var labs: Dictionary = (_overrides.get("Lab", {}) as Dictionary).duplicate()
+	for setting: String in LAB_TUNING:   # (its tuning knobs come from the side)
+		labs.erase(setting)
+	var out: Dictionary = (_ab[side] as Dictionary).duplicate(true)
+	labs.merge(out.get("Lab", {}))
+	out.erase("Lab")
+	if not labs.is_empty():
+		out["Lab"] = labs
+	return out
+
+
 ## Stop comparing and keep the slot you're on.
 func ab_stop() -> void:
 	if ab_slot() == "":
 		return
+	var other := "a" if ab_slot() == "b" else "b"
+	if _ab[other] != _tuning_only(_overrides):
+		_back_up(TuningFiles.without_place(_whole_side(other)), "side %s when you stopped comparing" % other.to_upper())
 	panel.say("A/B off: kept %s" % ab_slot().to_upper())
+	_undos = {"": _undo()}
 	_ab = {"on": "", "a": {}, "b": {}}
 	_keep_ab()
 
 
 func _keep_ab() -> void:
 	panel.show_ab()
+	panel.show_undo()
 	if _use_files:
 		TuningFiles.write(TuningFiles.ab_path(), _ab)
 

@@ -6,6 +6,7 @@
 lab/active.json
 lab/folds.json
 lab/ab.json
+lab/backups/
 
 # Run recordings and start-up logs (per machine)
 lab/runs/

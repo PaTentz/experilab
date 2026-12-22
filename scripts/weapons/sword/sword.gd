@@ -315,7 +315,7 @@ func _something_in_reach() -> bool:
 		if not Combat.is_alive(t):
 			continue
 		var dist := Combat.surface_distance(t, eye)
-		if dist <= st.reach and (dist <= SwordHits.CLOSE or (Combat.closest_point(t, eye) - eye).normalized().dot(fwd) >= st.arc) and Combat.reaches(eye, t):
+		if dist <= st.reach and (dist <= SwordHits.CLOSE or (Combat.closest_point(t, eye) - eye).normalized().dot(fwd) >= Combat.cone(st.slash_width)) and Combat.reaches(eye, t):
 			return true
 	return false
 

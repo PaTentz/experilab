@@ -37,6 +37,7 @@ func _register() -> void:
 		[cmd_get, "get", "Show a setting: get <section> <property>"],
 		[cmd_where, "where", "Where a setting is made (script and line), the number it has there, and what lies over it: where <setting> [section]  (e.g. where run_speed)"],
 		[cmd_reset, "reset", "Reset one section (or everything if none given) to defaults"],
+		[cmd_undo, "undo", "Take back the last thing changed in the Lab or here: a setting, a reset, a preset"],
 		[cmd_tweaks, "tweaks", "List every setting that differs from the defaults"],
 		[cmd_preset_save, "preset_save", "Save the current tweaks as a named preset"],
 		[cmd_preset_load, "preset_load", "Load a named preset"],
@@ -161,6 +162,7 @@ func cmd_set(section: String, prop: String, value: String) -> void:
 	if v == null:
 		err("Can't read '%s' as %s" % [value, type_string(info["type"])])
 		return
+	Lab.new_step()
 	Lab.set_value(s, prop, v)
 	out("%s/%s = %s" % [s, prop, str(Lab.current_value(s, prop))])
 
@@ -210,6 +212,11 @@ func cmd_reset(section: String = "") -> void:
 	if not s.is_empty():
 		Lab.reset_section(s)
 		out("%s back to defaults" % s)
+
+
+func cmd_undo() -> void:
+	var said := Lab.undo()
+	out("Undone: %s" % said if said != "" else "Nothing to undo")
 
 
 func cmd_tweaks() -> void:

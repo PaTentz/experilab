@@ -213,7 +213,7 @@ func _in_front(to_it: Vector3) -> bool:
 	var b := Vector3(fwd.x, 0.0, fwd.z)
 	if a.length() < 0.01 or b.length() < 0.01:
 		return true   # straight above / below: the blade covers it
-	return a.normalized().dot(b.normalized()) >= _sword.st.guard_cone
+	return a.normalized().dot(b.normalized()) >= Combat.cone(_sword.st.guard_width)
 
 
 ## What a block sounds and kicks like: a blade or fist ("cut"), something big ("heavy"), else a shot.

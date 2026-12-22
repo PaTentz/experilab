@@ -140,6 +140,12 @@ static func aimed_way(tree: SceneTree, from: Vector3, eye: Vector3, forward: Vec
 	return (best - from).normalized() if best != Vector3.ZERO else forward
 
 
+## "In front of you" for something this many degrees across (a slash, the guard, a punch): the smallest dot of your way and the way to a
+## thing that is still in it.
+static func cone(degrees_across: float) -> float:
+	return cos(deg_to_rad(clampf(degrees_across, 0.0, 360.0) * 0.5))   # (more than all round is still all round)
+
+
 ## Is there level geometry between a and b? (what's in the way of a sight, a hit, a blast)
 static func level_between(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, target: Node = null) -> bool:
 	return not level_hit(space, a, b, target).is_empty()

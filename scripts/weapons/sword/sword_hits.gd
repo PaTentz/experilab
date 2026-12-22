@@ -44,10 +44,10 @@ func _reach() -> Reach:
 	r.right = cam.global_basis.x
 	r.look = r.fwd
 	r.metres = st.reach
-	r.cone = st.arc
+	r.cone = Combat.cone(st.slash_width)
 	if _sword.swing.move == "sweep":   # round your feet, by where you're heading, not where you look
 		r.metres += st.sweep_reach_bonus
-		r.cone = st.sweep_arc
+		r.cone = Combat.cone(st.sweep_width)
 		r.look = Vector3(r.fwd.x, 0.0, r.fwd.z).normalized() if absf(r.fwd.y) < 0.99 else -_sword.player.global_basis.z
 	elif _sword.swing.is_finisher():
 		r.strip = st.finisher_width
@@ -232,7 +232,7 @@ func _cut_shots(reach: Reach) -> void:
 		if not shot.parryable():
 			continue
 		var to := shot.nearest(reach.eye) - reach.eye
-		if to.length() < SwordGuard.CLOSE or to.normalized().dot(reach.fwd) >= st.arc:
+		if to.length() < SwordGuard.CLOSE or to.normalized().dot(reach.fwd) >= Combat.cone(st.slash_width):
 			shot.parry(_sword.aimed(shot.global_position, reach.fwd), st.deflect_speed_mult, maxf(st.deflect_damage_mult, CUT_SHOT_DAMAGE), _sword.player)
 			n += 1
 	if n > 0:

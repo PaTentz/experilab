@@ -16,7 +16,7 @@ signal ripped         ## your hand ripped into an enemy your parry opened
 @export var enabled := true   ## you can punch (F)
 @export var damage := 10.0   ## damage of a punch (10 = a pistol shot)
 @export var reach := 2.6   ## how far a punch reaches, in metres
-@export var cone := 0.55                ## how wide a punch hits in front of you: lower = wider (0.55 is about 57 degrees)
+@export_range(0.0, 360.0, 1.0) var punch_width := 113.0   ## how wide a punch hits in front of you, in degrees across: more = wider (180 = everything in front of you)
 @export var active_time := 0.14         ## how long a punch can hit and parry, in seconds
 @export var cooldown := 0.45   ## seconds before you can punch again
 
@@ -370,13 +370,13 @@ func _sweep() -> void:
 	if can_parry:
 		_parry_shots(eye, fwd)
 	if Shot.ignite_where(get_tree(), eye, func(p: Vector3, size: float) -> bool:   # (your fist sets it off too)
-			return (p - eye).length() <= reach + size and ((p - eye).length() <= 0.4 + size or (p - eye).normalized().dot(fwd) >= cone)):
+			return (p - eye).length() <= reach + size and ((p - eye).length() <= 0.4 + size or (p - eye).normalized().dot(fwd) >= Combat.cone(punch_width))):
 		_arm_lands()
 	for t: Node in Combat.hittables(get_tree()):
 		if _hit_this_punch.has(t) or not Combat.can_hurt(t):
 			continue
 		var at := Combat.closest_point(t, eye)
-		if Combat.surface_distance(t, eye) <= reach - Combat.DEFAULT_RADIUS and (at - eye).normalized().dot(fwd) >= cone and Combat.reaches(eye, t):
+		if Combat.surface_distance(t, eye) <= reach - Combat.DEFAULT_RADIUS and (at - eye).normalized().dot(fwd) >= Combat.cone(punch_width) and Combat.reaches(eye, t):
 			_hit_this_punch.append(t)
 			_meet(t, at, fwd)
 
@@ -388,7 +388,7 @@ func _parry_shots(eye: Vector3, fwd: Vector3) -> void:
 		if not proj.parryable():
 			continue
 		var to := proj.nearest(eye) - eye
-		if to.length() < 0.8 or to.normalized().dot(fwd) >= cone * 0.5:
+		if to.length() < 0.8 or to.normalized().dot(fwd) >= Combat.cone(punch_width) * 0.5:
 			proj.parry(_parry_direction(proj.global_position, fwd), parry_speed_mult, parry_damage_mult, player)
 			proj.sent_well = true
 			count += 1

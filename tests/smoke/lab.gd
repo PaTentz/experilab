@@ -7,6 +7,8 @@ func sections() -> Array:
 		section("stale", "Every value the owner saved still reaches a setting", func() -> void: _stale_checks()),
 		section("labparts", "One Lab section made by several scripts", func() -> void: await _lab_parts_checks()),
 		section("maindefaults", "The MAIN preset as what every setting starts from", func() -> void: await _main_default_checks()),
+		section("labundo", "The Lab: nothing you tuned is lost by one click or the mouse wheel", func() -> void: await _lab_undo_checks()),
+		section("labwidths", "The Width settings in degrees, and the sword's settings in a sensible order", func() -> void: await _width_checks()),
 		section("labgone", "The Lab opened after an enemy kind left", func() -> void: await _lab_gone_enemy_checks()),
 	]
 
@@ -170,6 +172,274 @@ func _lab_parts_checks() -> void:
 	await _lab_parts_gone_checks([one, other_one, two])
 	lab._bind_scene()
 	_where_checks()
+
+
+## Slash, guard, slide sweep and punch: how wide each is, in degrees across, more = wider. What was saved the old way (less was wider)
+## is as wide as it was. And the sword's Swing settings begin with what a slash does.
+func _width_checks() -> void:
+	var lab = root.get_node("Lab")
+	var old: Dictionary = TuningMigrations.carry_over({"Sword": {"arc": 0.3, "guard_cone": 0.2, "sweep_arc": -0.3}, "Melee": {"cone": 0.55}})
+	var again: Dictionary = TuningMigrations.carry_over(old.duplicate(true))
+	var now := {"Sword": {"slash_width": 145.0, "guard_width": 157.0, "sweep_width": 215.0}, "Melee": {"punch_width": 113.0}}
+	var as_wide := true
+	for section: String in now:
+		for setting: String in now[section]:
+			as_wide = as_wide and absf(float(old[section][setting]) - float(now[section][setting])) < 0.5 and lab.default_value(section, setting) == now[section][setting]
+	_check("widths: what was saved the old way is as wide in degrees, once, and so is what the game starts with", as_wide and again == old and not old["Sword"].has("arc") and not old["Melee"].has("cone"), [old, again])
+	# In the game: something 60 degrees to the side is out of reach at 100 across, in reach at 140.
+	var p = get_first_node_in_group("player")
+	var sword = p.find_children("*", "Sword", true, false)[0]
+	var cam: Camera3D = p.camera
+	var level := Vector3(-cam.global_basis.z.x, 0.0, -cam.global_basis.z.z).normalized()
+	var beside: Vector3 = level.rotated(Vector3.UP, deg_to_rad(60.0)) * 2.0
+	var reached := []
+	for width: float in [100.0, 140.0]:
+		lab.set_value("Sword", "slash_width", width)
+		lab.set_value("Sword", "guard_width", width)
+		var arc = sword.hits._reach()
+		arc.look = level
+		reached.append([arc.covers(arc.eye + beside, 2.0), sword.guard._in_front(beside)])
+	lab.set_value("Sword", "slash_width", null)
+	lab.set_value("Sword", "guard_width", null)
+	var over: bool = is_equal_approx(Combat.cone(500.0), -1.0) and is_equal_approx(Combat.cone(360.0), -1.0)
+	var punched := []
+	for width: float in [60.0, 170.0]:
+		lab.set_value("Melee", "punch_width", width)
+		punched.append(await _punch_lands_beside(p, 45.0))
+	lab.set_value("Melee", "punch_width", null)
+	_check("widths: more is wider, for a slash, the guard and a punch; more than all round stays all round", reached == [[false, false], [true, true]] and punched == [false, true] and over, [reached, punched, over])
+	var swing: Array[String] = []
+	var group := ""
+	for info: Dictionary in lab.find_section("Sword").props:
+		if LabSection.is_heading(info):
+			group = info["name"]
+		elif group == "Swing":
+			swing.append(String(info["name"]))
+	_check("lab: the sword's Swing begins with Slash Damage and keeps its script's order, what was put with it comes last",
+		swing.slice(0, 4) == ["damage", "still_mult", "combo_hits", "swing_time"] and swing.slice(-3) == ["steer_cuts", "steer_flick", "quick_cut"], swing)
+
+
+# Counts the punches that land on it.
+class PunchMe extends Node3D:
+	var hits := 0
+	func get_hit_capsule() -> Array:
+		return [global_position, global_position + Vector3.UP * 0.1, 0.1]
+	func take_hit(amount: float, _at: Vector3) -> HitResult:
+		hits += 1
+		var out := HitResult.new()
+		out.damage = amount
+		return out
+
+
+# A punch at something this many degrees beside the middle of your view.
+func _punch_lands_beside(p: Node, degrees: float) -> bool:
+	var eye: Vector3 = p.camera.global_position
+	var level := Vector3(-p.camera.global_basis.z.x, 0.0, -p.camera.global_basis.z.z).normalized()
+	var target := PunchMe.new()
+	target.add_to_group("hittable")
+	root.add_child(target)
+	target.global_position = eye + level.rotated(Vector3.UP, deg_to_rad(degrees)) * 1.6
+	await _frames(2)
+	p.fist._hit_this_punch.clear()
+	p.fist._sweep()
+	var hit: bool = target.hits > 0
+	target.free()
+	return hit
+
+
+## The mouse wheel over a slider scrolls and changes nothing; Undo takes back a change, a reset, a preset loaded or saved over; before
+## anything that changes a lot at once a copy is kept, and that can be loaded.
+func _lab_undo_checks() -> void:
+	var lab = root.get_node("Lab")
+	var saved: Dictionary = lab._overrides.duplicate(true)
+	var presets: String = lab.preset_folder
+	var backups: String = lab.backup_folder
+	lab.preset_folder = "user://_test_undo/presets"
+	lab.backup_folder = "user://_test_undo/backups"
+	for folder: String in [lab.preset_folder, lab.backup_folder]:
+		for f in DirAccess.get_files_at(folder) if DirAccess.dir_exists_absolute(folder) else PackedStringArray():
+			DirAccess.remove_absolute(folder + "/" + f)
+	lab._overrides = {}
+	lab._undos = {"": LabUndo.new()}
+	lab._apply_all()
+	lab.panel.show_undo()
+	var p = get_first_node_in_group("player")
+	var own: float = p.run_speed
+	var button: Button = lab.panel.get_node("%Undo")
+	await _lab_wheel_checks(lab)
+	# One change, and a drag of a slider (many numbers in a moment): each is one step.
+	var off_first: bool = button.disabled and lab.undo() == ""
+	lab.set_value("Slam", "slam_damage", 21.0)
+	for v: float in [11.0, 12.0, 13.0]:
+		lab.set_value("Player", "run_speed", v)
+	var on: bool = not button.disabled and button.text.contains("Run Speed")
+	button.pressed.emit()
+	var dragged_back: bool = p.run_speed == own and lab._overrides == {"Slam": {"slam_damage": 21.0}}
+	lab.undo()
+	_check("lab undo: a setting goes back to what it was, a whole drag at once, one step after the other; with nothing left the button is off",
+		off_first and on and dragged_back and lab._overrides.is_empty() and button.disabled, [off_first, on, button.text, dragged_back, lab._overrides])
+	# A reset right after a drag is a step of its own.
+	lab.set_value("Player", "run_speed", 15.0)
+	lab.set_value("Player", "run_speed", null)
+	lab.undo()
+	var before_reset: bool = p.run_speed == 15.0
+	lab.undo()
+	_check("lab undo: a row's R right after a drag: the first Undo gives back what you had just set, the next what was before", before_reset and p.run_speed == own and lab._overrides.is_empty(), [before_reset, p.run_speed])
+	# Reset ALL: everything back at once, also what isn't in this scene; a copy was kept.
+	lab.set_value("Player", "run_speed", 13.0)
+	lab.set_value("Slam", "slam_damage", 21.0)
+	lab.set_value("Player", "run_speed", 14.0)
+	lab._overrides["Not here: stats"] = {"health": 7.0}
+	var mine: Dictionary = lab._overrides.duplicate(true)
+	(lab.panel.get_node("%ResetAll") as Button).pressed.emit()
+	var gone: bool = lab._overrides.is_empty() and p.run_speed == own
+	var kept: PackedStringArray = lab.backup_names()
+	var in_it: Dictionary = TuningFiles.read("%s/%s.json" % [lab.backup_folder, kept[0]]) if kept.size() == 1 else {}
+	lab.undo()
+	_check("lab undo: Reset ALL is one step, all of it comes back (also what isn't in this scene), and a copy was kept before it",
+		gone and lab._overrides == mine and p.run_speed == 14.0 and in_it == mine and kept[0].contains("before Reset ALL"), [gone, lab._overrides, p.run_speed, kept, in_it])
+	# A preset: saved over (the old one comes back), loaded (your tuning comes back).
+	lab.save_preset("one")
+	lab.set_value("Player", "run_speed", 16.0)
+	lab.save_preset("one")
+	var over: float = TuningFiles.read(lab.preset_folder + "/one.json")["Player"]["run_speed"]
+	lab.undo()
+	var old_one: float = TuningFiles.read(lab.preset_folder + "/one.json")["Player"]["run_speed"]
+	lab.set_value("Player", "run_speed", 17.0)
+	lab.set_value("Slide", "slide_boost", 9.0)
+	mine = lab._overrides.duplicate(true)
+	lab.load_preset("one")
+	var loaded: bool = p.run_speed == 14.0 and not lab.is_changed("Slide", "slide_boost")
+	lab.undo()
+	_check("lab undo: a preset you saved over has its old numbers again, and one you loaded gives you back your own",
+		over == 16.0 and old_one == 14.0 and loaded and lab._overrides == mine and p.run_speed == 17.0, [over, old_one, loaded, lab._overrides])
+	# The copies are in the list under your presets, and one loads.
+	var list: OptionButton = lab.panel.get_node("%Presets")
+	kept = lab.backup_names()
+	var names := range(list.item_count).map(func(i: int) -> String: return list.get_item_text(i))
+	var first_kept: int = names.find(kept[-1])
+	list.select(first_kept)
+	(lab.panel.get_node("%LoadPreset") as Button).pressed.emit()
+	_check("lab backups: they're in the list after your presets, the newest first, and one loads like a preset",
+		names[0] == "one" and first_kept == names.size() - 1 and names[2] == kept[0] and kept.size() >= 2 and p.run_speed == 14.0 and lab._overrides.has("Not here: stats"), [names, kept, p.run_speed])
+	# Undoing a save keeps what the preset held; the same loaded again changes nothing and is no step; names don't grow.
+	lab.set_value("Player", "run_speed", 13.5)
+	lab.save_preset("one")
+	lab.undo()
+	var newest: Dictionary = TuningFiles.read("%s/%s.json" % [lab.backup_folder, lab.backup_names()[0]])
+	lab.load_preset("one")
+	var says: String = lab.undo_says()
+	lab.load_preset("one")
+	var no_step: bool = lab.undo_says() == says and lab.panel._status.text.contains("it's what you have")
+	for i in 8:
+		lab.set_value("Player", "run_speed", 20.0 + i)
+		lab.load_backup(lab.backup_names()[0])
+	var longest: int = Array(lab.backup_names()).map(func(n: String) -> int: return n.length()).max()
+	_check("lab undo: taking back a save over a preset keeps a copy of what it held; loading what you have is no step; a backup of a backup has no longer name",
+		newest["Player"]["run_speed"] == 13.5 and no_step and longest < 90, [newest, no_step, lab.panel._status.text, longest])
+	# Only the newest stay, and the same numbers twice are kept once.
+	for i in 45:
+		TuningFiles.back_up(lab.backup_folder, {"Player": {"run_speed": float(i)}}, "n")
+	TuningFiles.back_up(lab.backup_folder, {"Player": {"run_speed": 44.0}}, "n")
+	kept = lab.backup_names()
+	_check("lab backups: the newest 40 stay, the same twice is kept once", kept.size() == TuningFiles.BACKUPS_KEPT
+		and TuningFiles.read("%s/%s.json" % [lab.backup_folder, kept[0]]) == {"Player": {"run_speed": 44.0}}
+		and TuningFiles.read("%s/%s.json" % [lab.backup_folder, kept[1]]) == {"Player": {"run_speed": 43.0}}, [kept.size(), kept.slice(0, 2)])
+	# A/B: each side takes back its own; stopping keeps a copy of the side you leave.
+	lab.set_value("Lab", "show_stats", not lab.show_stats)   # (the Lab's own: not compared, and in both copies)
+	lab.new_step()
+	lab.set_value("Player", "run_speed", 12.0)
+	lab.ab_swap()
+	lab.set_value("Player", "run_speed", 18.0)
+	lab.ab_swap()
+	var a_says: String = lab.undo_says()
+	lab.set_value("Slam", "slam_damage", 5.0)
+	lab.ab_swap()
+	lab.undo()
+	var b_back: bool = p.run_speed == 12.0 and lab._overrides["Slam"]["slam_damage"] == 21.0
+	lab.ab_stop()
+	kept = lab.backup_names()
+	var side_a: Dictionary = TuningFiles.read("%s/%s.json" % [lab.backup_folder, kept[0]])
+	_check("lab undo: while comparing, each side takes back only its own; stopping keeps a copy of the side you leave",
+		a_says.contains("Run Speed") and b_back and side_a["Slam"]["slam_damage"] == 5.0 and side_a["Lab"].has("show_stats") and kept[0].contains("side A"), [a_says, b_back, kept[0], side_a])
+	# While you search the tabs are hidden: Reset tab would reset one you don't see.
+	lab.panel.search_for("slam")
+	var locked: bool = (lab.panel.get_node("%ResetTab") as Button).disabled
+	lab.panel.search_for("")
+	_check("lab: Reset tab is off while you search (you don't see that tab), and on again after", locked and not (lab.panel.get_node("%ResetTab") as Button).disabled, [locked])
+	for folder: String in [lab.preset_folder, lab.backup_folder]:
+		for f in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder + "/" + f)
+		DirAccess.remove_absolute(folder)
+	DirAccess.remove_absolute("user://_test_undo")
+	lab.preset_folder = presets
+	lab.backup_folder = backups
+	lab._undos = {"": LabUndo.new()}
+	lab._overrides = saved
+	lab._apply_all()
+	lab.panel.list_presets()
+	lab.panel.show_undo()
+
+
+# The wheel over a slider, and over a number box you're typing in: the list scrolls, the number stays. The same on the settings page.
+func _lab_wheel_checks(lab: Node) -> void:
+	lab.open()
+	lab.panel.search_for("slam")
+	await _frames(4)
+	var list: ScrollContainer = lab.panel.search
+	var row: LabRow = lab.panel.search.rows["Slam/slam_damage"]
+	var slider: HSlider = row.find_children("*", "HSlider", true, false)[0]
+	var number: SpinBox = row.find_children("*", "SpinBox", true, false)[0]
+	var moved := []
+	for over: Control in [slider, number, number.get_line_edit()]:
+		list.scroll_vertical = 0
+		await _frames(2)
+		var before: float = number.value
+		var at: Vector2 = over.get_global_rect().get_center()
+		if over is LineEdit:   # (typing in it...)
+			(over as LineEdit).grab_focus()
+			(over as LineEdit).edit()
+		elif over == number:   # (...or its arrows just clicked, the mouse still on them)
+			number.get_line_edit().grab_focus()
+			at = Vector2(number.get_global_rect().end.x - 4.0, at.y)
+		var typing: bool = over == slider or number.get_line_edit().is_editing()
+		for i in 3:
+			var tick := InputEventMouseButton.new()
+			tick.button_index = MOUSE_BUTTON_WHEEL_DOWN
+			tick.pressed = true
+			tick.factor = 1.0
+			tick.position = at
+			tick.global_position = tick.position
+			root.push_input(tick, true)
+		await _frames(2)
+		moved.append([list.scroll_vertical > 0 and typing, number.value == before])
+	# What you had typed counts, as when you click somewhere else.
+	list.scroll_vertical = 0
+	await _frames(2)
+	var typed: LineEdit = number.get_line_edit()
+	typed.grab_focus()
+	typed.edit()
+	typed.text = "31"
+	var away := InputEventMouseButton.new()
+	away.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	away.pressed = true
+	away.factor = 1.0
+	away.position = typed.get_global_rect().get_center()
+	away.global_position = away.position
+	root.push_input(away, true)
+	await _frames(2)
+	var typed_in := [lab.tuning(), list.scroll_vertical, number.value]
+	var kept: bool = lab.tuning() == {"Slam": {"slam_damage": 31.0}} and list.scroll_vertical > 0
+	lab.undo()
+	lab.panel.search_for("")
+	lab.close()
+	var d := SettingDef.new()
+	d.kind = SettingDef.Kind.SLIDER
+	var page_row := SettingRow.of(d)
+	var page_slider: bool = page_row.control is HSlider and not (page_row.control as HSlider).scrollable
+	page_row.free()
+	_check("lab: the mouse wheel over a slider, a number box's arrows, or one you're typing in scrolls the list and changes nothing (what you typed counts); the settings page too",
+		kept and moved == [[true, true], [true, true], [true, true]] and lab._overrides.is_empty() and page_slider, [moved, kept, typed_in, lab._overrides, page_slider])
 
 
 # The same section when things in it are freed in the middle of a level, and others join: only what's there is shown and saved.

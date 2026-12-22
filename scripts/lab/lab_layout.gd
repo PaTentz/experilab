@@ -515,10 +515,12 @@ static func regroup(section: String, props: Array) -> Array:
 	for g: String in groups:
 		if (groups[g] as Array).is_empty():
 			continue
-		if split.has(g):   # (in the order they're listed there)
+		if split.has(g):   # (what the group had stays in its script's order, then the ones listed there, in that order)
 			var order: Array = split[g]
-			(groups[g] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-				return order.find(a["name"]) < order.find(b["name"]))
+			var own: Array = (groups[g] as Array).filter(func(info: Dictionary) -> bool: return not order.has(String(info["name"])))
+			var listed: Array = (groups[g] as Array).filter(func(info: Dictionary) -> bool: return order.has(String(info["name"])))
+			listed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return order.find(String(a["name"])) < order.find(String(b["name"])))
+			groups[g] = own + listed
 		groups[g] = _switch_first(groups[g])
 		if section.ends_with(" hit sparks"):   # (how many and how fast first, as for any sparks)
 			var first := func(i: Dictionary) -> bool: return String(i["name"]).begins_with("hit_bits")

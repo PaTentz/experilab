@@ -126,6 +126,7 @@ static func carry_over(tuning: Dictionary) -> Dictionary:
 	_jump_in_metres(tuning)
 	_double_jump_in_metres(tuning)
 	_split_air_steering(tuning)
+	_widths_in_degrees(tuning)
 	return tuning
 
 
@@ -250,6 +251,15 @@ static func _split_air_steering(tuning: Dictionary) -> void:
 	var push := float(player["air_accel"]) * float(player.get("air_wish_cap", 9.0))
 	player.merge({"air_steer": push, "air_brake": push})
 	player.erase("air_accel")
+
+
+# 2026-12-23, how wide a slash, the guard, the slide sweep and a punch reach is in degrees across, more = wider (it was the
+# cosine of half that, so less was wider): the same width.
+static func _widths_in_degrees(tuning: Dictionary) -> void:
+	for was: Array in [["Sword", "arc", "slash_width"], ["Sword", "guard_cone", "guard_width"], ["Sword", "sweep_arc", "sweep_width"], ["Melee", "cone", "punch_width"]]:
+		var cosine: Variant = _take(tuning, was[0], was[1])
+		if cosine != null:
+			_put_new(tuning, was[0], was[2], snappedf(2.0 * rad_to_deg(acos(clampf(float(cosine), -1.0, 1.0))), 0.1))
 
 
 # ---------------------------------------------------------------- helpers

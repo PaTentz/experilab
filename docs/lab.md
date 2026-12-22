@@ -38,9 +38,17 @@ and hold only what isn't at its default.
 | `presets/MAIN.json` | how the game is meant to be. In git, and packed into every export |
 | `presets/*.json` | other presets you saved |
 | `active.json` | what you play with now. Change it by hand while the game runs and the game follows |
+| `backups/*.json` | copies the Lab makes by itself, the newest 40: your tuning before a reset or a preset you load, a preset before you save over it, the A/B side you leave. They're in the preset list, under your presets |
 | `ab.json`, `folds.json` | the two sides of an A/B compare; which groups you folded |
 
 A typo in `active.json` loses nothing: a copy of the file is kept beside it, and the game starts on MAIN.
+
+**Took a wrong step?** The Undo button takes back the last thing you did in the Lab, step after step: a setting you changed, a reset,
+a preset you loaded or saved over (`undo` in the console). It forgets when the game closes; the backups stay.
+
+**Searching.** The best match comes first. Plain words work too (`hp`, `gore`, `enemy health`). How enemies die comes last, unless you ask
+for that (`death`, `spark`...). If nothing goes by that name, the Lab looks in the explanations. A word people use that the Lab calls
+otherwise: a line in `CALLED` in `scripts/lab/lab_search.gd`.
 
 ## How to
 
@@ -75,6 +83,7 @@ goes by those.
 | `lab_layout.gd`, `lab_names.gd`, `lab_docs.gd` | where a setting shows, what it's called, what it does |
 | `lab_origin.gd` | which file a setting's number comes from (`where`) |
 | `lab_panel.gd`, `lab_row.gd`, `lab_fold.gd`, `lab_search.gd` | the window (`scenes/ui/lab_panel.tscn`), one setting's row, a title that folds, the search |
+| `lab_undo.gd` | what you did, for the Undo button |
 | `tuning_files.gd`, `tuning_migrations.gd` | reading and writing the files; old names to today's |
 | `console_commands.gd`, `fight_commands.gd` | what you can type in the console |
 | `engine_settings.gd`, `debug_viz.gd`, `test_launcher.gd` | things of the Lab's own: the engine, debug lines, firing any shot file |
