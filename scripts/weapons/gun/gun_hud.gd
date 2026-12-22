@@ -13,7 +13,7 @@ const JAM := Color(1.0, 0.3, 0.35)         ## a jammed reload's ring
 ## The ammo, big, and the magazine; while reloading, the active-reload bar (its gold zone, where you are)
 ## in place of the name; the word "perfect" after a perfect reload. No magazine: only the name. With Speed
 ## Adds Damage on: its damage from your speed after its name ("x1.4", white to gold), while it's above normal.
-static func readout(gun: Gun, hud: Node) -> Dictionary:
+static func readout(gun: Gun, hud: Hud) -> Dictionary:
 	var r := _ammo(gun, hud)
 	if not gun.player.momentum.speed_damage or r.has("note"):
 		return r
@@ -25,12 +25,12 @@ static func readout(gun: Gun, hud: Node) -> Dictionary:
 	return r
 
 
-static func _ammo(gun: Gun, hud: Node) -> Dictionary:
+static func _ammo(gun: Gun, hud: Hud) -> Dictionary:
 	if not gun.has_magazine():
 		return {}
 	var stats := gun.stats
-	var flash: float = float(hud.get("perfect_flash")) if hud != null else 0.0
-	var on_bar: bool = hud == null or int(hud.get("reload_style")) != 1
+	var flash: float = hud.perfect_flash if hud != null else 0.0
+	var on_bar: bool = hud == null or hud.reload_style != 1
 	var low := gun.ammo * 5 <= stats.magazine_size
 	var spare := gun.player.ammo.rounds(gun.player.arsenal.weapon)   # (-1: reloads never run out)
 	var r := {
@@ -63,7 +63,7 @@ static func _ammo(gun: Gun, hud: Node) -> Dictionary:
 
 ## With Speed Adds Damage on: the sword's two curves (their settings are the sword's: Lab > Weapons >
 ## Sword, Curves) for this gun's speed damage, outside its spread.
-static func draw_curves(gun: Gun, hud: Hud, c: Vector2, outline: Color, cone: float) -> void:
+static func draw_curves(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, cone: float) -> void:
 	if not gun.player.momentum.speed_damage:
 		return
 	var st := gun.player.sword.st
@@ -73,7 +73,7 @@ static func draw_curves(gun: Gun, hud: Hud, c: Vector2, outline: Color, cone: fl
 	var k := SpeedCurves.new(st, gun.player.momentum, m)
 	k.radius = maxf(k.radius, cone + 6.0)
 	var white := Color(hud.crosshair_color, hud.crosshair_color.a * hud.crosshair_opacity)
-	k.draw(hud, c, outline, white, Color(gun.speed_tint(hud.crosshair_color), white.a), SpeedCurves.seen(st, hud, m))
+	k.draw(hud, cv, c, outline, white, Color(gun.speed_tint(hud.crosshair_color), white.a), SpeedCurves.seen(st, hud, m))
 
 
 ## Over the crosshair: a charge fills an arc clockwise from the top (full = a solid white ring); right

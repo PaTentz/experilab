@@ -77,9 +77,9 @@ func lab_target(_d: WeaponDef) -> Object:
 ##   bar (0..1)      a thin bar under it, filled this far (-1: no fill, only the track)
 ##   bar_color, ticks (Array of 0..1 marks), zone (Vector2 start, width) + zone_color,
 ##   marker (0..1, a line across) + marker_color
-## `hud` is the HUD, for its own settings and flashes (its reload_style, its "perfect" flash).
+## `hud` is the HUD, for its own settings and flashes (its reload_style, its "perfect" flash); null: only the numbers.
 ## Empty: only the weapon's name.
-func readout(_d: WeaponDef, _hud: Node) -> Dictionary:
+func readout(_d: WeaponDef, _hud: Hud) -> Dictionary:
 	return {}
 
 
@@ -140,13 +140,13 @@ func tell_blocked(d: WeaponDef, action: StringName, perfect: bool) -> void:
 
 
 # ---------------------------------------------------------------- on the HUD (its own drawing)
-# The HUD calls these on whoever works what's in your hands, while it draws: draw on `hud`
-# (hud.draw_arc, UiStyle.dot(hud, ...); the meters on `cv`, the HUD's gauge layer), round the screen's centre `c`; `outline` is the HUD's dark
-# edge colour. The HUD itself never asks which weapon it is.
+# The HUD calls these on whoever works what's in your hands, while it draws: draw on `cv` (cv.draw_arc,
+# UiStyle.dot(cv, ...)), round the screen's centre `c`; `outline` is the HUD's dark edge colour, `hud` is for its
+# settings (its colours, its rings). The HUD itself never asks which weapon it is.
 
 ## Its own crosshair (its file says crosshair "Its own": 3). True: it drew one. False: the HUD
 ## draws the plain cross.
-func draw_crosshair(_hud: Hud, _c: Vector2, _outline: Color) -> bool:
+func draw_crosshair(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Color) -> bool:
 	return false
 
 
@@ -156,9 +156,9 @@ func draw_over_crosshair(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Colo
 	pass
 
 
-## With the crosshair, whichever drew it, on the HUD itself (not the gauge layer: Rings Opacity
-## leaves it alone): a gun's speed curves. `cone`: the crosshair's spread in px.
-func draw_with_crosshair(_hud: Hud, _c: Vector2, _outline: Color, _cone: float) -> void:
+## With the crosshair, whichever drew it, and not on the rings' layer (Rings Opacity leaves it alone):
+## a gun's speed curves. `cone`: the crosshair's spread in px.
+func draw_with_crosshair(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Color, _cone: float) -> void:
 	pass
 
 

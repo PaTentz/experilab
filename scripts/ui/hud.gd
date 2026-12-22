@@ -579,10 +579,10 @@ func _draw() -> void:
 				draw_line(c + d * (cone - 4.0 * k), c + d * (cone + 7.0 * k), white, 2.0 * k)
 			UiStyle.dot(self, c, 1.8 * k + 1.3 * e, rim)
 			UiStyle.dot(self, c, 1.8 * k, white)
-		elif style == 3 and held != null and held.draw_crosshair(self, c, rim):   # its own (the sword)
+		elif style == 3 and held != null and held.draw_crosshair(self, self, c, rim):   # its own (the sword)
 			drawers.append(StringName("crosshair:" + String(held.event_id)))
 		elif style == 2 or style == 4:   # dot, small cross: precise guns; a faint ring shows when the spread opens up
-			draw_mark(c, style, rim, white)
+			draw_mark(self, c, style, rim, white)
 			if dot_ring_shows(cone, style):
 				draw_arc(c, cone, 0.0, TAU, 48, Color(white, 0.37 * white.a), 1.5)
 		else:   # cross: the gap between the lines is the spread (2 px minimum, so the centre stays visible)
@@ -592,7 +592,7 @@ func _draw() -> void:
 				draw_line(c + d * gap, c + d * (gap + 8.0 * k), rim, 2.0 * k + 2.0 * crosshair_edge)
 				draw_line(c + d * gap, c + d * (gap + 8.0 * k), white, 2.0 * k)
 		if held != null:
-			held.draw_with_crosshair(self, c, rim, cone)
+			held.draw_with_crosshair(self, self, c, rim, cone)
 
 	# Interact prompt under the crosshair ("e  enter molto")
 	if interact_prompt and not Talk.is_open and player != null and player.interactor != null:   # (mid-talk: the talk shows its own keys)
@@ -846,36 +846,33 @@ func holdover_px(dist: float) -> float:
 	return hs.drop_at(dist) / dist / tan(half_fov) * size.y * 0.5
 
 
-## Pixels from the centre to the edge of the live spread: every bullet lands inside.
-## From the gun's real spread and the camera's real field of view, so stance, Lab
-## spread, aiming and the Settings field of view all keep it honest. 0 = crosshairs off.
 ## The dot (2) or the small cross (4), with its dark edge: for the guns that use one, and the sword.
-func draw_mark(c: Vector2, style: int, rim: Color, col: Color) -> void:
+func draw_mark(cv: CanvasItem, c: Vector2, style: int, rim: Color, col: Color) -> void:
 	if style == 4:
 		var w := small_cross_thickness * 0.5
 		var to := small_cross_gap + small_cross_size
 		if crosshair_edge > 0.0:
-			_plus(c, w + crosshair_edge, small_cross_gap - crosshair_edge, to + crosshair_edge, rim)
-		_plus(c, w, small_cross_gap, to, col)
+			_plus(cv, c, w + crosshair_edge, small_cross_gap - crosshair_edge, to + crosshair_edge, rim)
+		_plus(cv, c, w, small_cross_gap, to, col)
 		return
 	var dot_r := Vector2(crosshair_dot_width, crosshair_dot_height) * crosshair_dot_size
-	UiStyle.oval(self, c, dot_r + Vector2.ONE * 1.3 * crosshair_edge, rim)
-	UiStyle.oval(self, c, dot_r, col)
+	UiStyle.oval(cv, c, dot_r + Vector2.ONE * 1.3 * crosshair_edge, rim)
+	UiStyle.oval(cv, c, dot_r, col)
 
 
 ## A plus of four bars, each `w` to either side of its line, running from `from` to `to` pixels out;
 ## no part is drawn twice, so a see-through colour stays even.
-func _plus(c: Vector2, w: float, from: float, to: float, col: Color) -> void:
+func _plus(cv: CanvasItem, c: Vector2, w: float, from: float, to: float, col: Color) -> void:
 	if from <= 0.0:
-		draw_rect(Rect2(c - Vector2(w, w), Vector2(w, w) * 2.0), col)
+		cv.draw_rect(Rect2(c - Vector2(w, w), Vector2(w, w) * 2.0), col)
 	from = maxf(from, w)   # (the bars start past the middle square, drawn or not)
 	if to <= from:
 		return
 	var n := to - from
-	draw_rect(Rect2(c + Vector2(from, -w), Vector2(n, w * 2.0)), col)
-	draw_rect(Rect2(c + Vector2(-to, -w), Vector2(n, w * 2.0)), col)
-	draw_rect(Rect2(c + Vector2(-w, from), Vector2(w * 2.0, n)), col)
-	draw_rect(Rect2(c + Vector2(-w, -to), Vector2(w * 2.0, n)), col)
+	cv.draw_rect(Rect2(c + Vector2(from, -w), Vector2(n, w * 2.0)), col)
+	cv.draw_rect(Rect2(c + Vector2(-to, -w), Vector2(n, w * 2.0)), col)
+	cv.draw_rect(Rect2(c + Vector2(-w, from), Vector2(w * 2.0, n)), col)
+	cv.draw_rect(Rect2(c + Vector2(-w, -to), Vector2(w * 2.0, n)), col)
 
 
 ## The faint spread ring of the dot (and the small cross: style 4) shows as soon as the spread is wider than
@@ -886,6 +883,9 @@ func dot_ring_shows(cone: float, style := 2) -> bool:
 	return cone > crosshair_dot_size * maxf(crosshair_dot_width, crosshair_dot_height) + 1.3 * crosshair_edge + 1.2
 
 
+## Pixels from the centre to the edge of the live spread: every bullet lands inside.
+## From the gun's real spread and the camera's real field of view, so stance, Lab
+## spread, aiming and the Settings field of view all keep it honest. 0 = crosshairs off.
 func spread_radius() -> float:
 	if crosshair_style() < 0:
 		return 0.0

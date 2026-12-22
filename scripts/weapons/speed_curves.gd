@@ -31,8 +31,8 @@ static func seen(st: BladeStats, hud: Hud, mult: float) -> float:
 	return 1.0 if st.curves_always else hud.shown("curves", st.curves_fade_after, st.curves_fade_in, st.curves_fade_out)
 
 
-## Draws them round `c`, `see` (0..1) visible: in `col` (the speed's colour) or `white` with Curves Go Yellow off.
-func draw(hud: Hud, c: Vector2, outline: Color, white: Color, col: Color, see: float) -> void:
+## Draws them on `cv` round `c`, `see` (0..1) visible: in `col` (the speed's colour) or `white` with Curves Go Yellow off.
+func draw(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, white: Color, col: Color, see: float) -> void:
 	see *= _st.curves_opacity
 	if see <= 0.0:
 		return
@@ -45,8 +45,8 @@ func draw(hud: Hud, c: Vector2, outline: Color, white: Color, col: Color, see: f
 		var low := mid + span * side
 		var high := mid - span * side
 		if _st.curves_edge > 0.0:
-			hud.draw_arc(c, radius, low, high, 32, Color(outline, outline.a * see), width + 2.0 * _st.curves_edge)
+			cv.draw_arc(c, radius, low, high, 32, Color(outline, outline.a * see), width + 2.0 * _st.curves_edge)
 		if full < 1.0:
-			hud.draw_arc(c, radius, low, high, 32, empty, width)
+			cv.draw_arc(c, radius, low, high, 32, empty, width)
 		if full > 0.0:
-			hud.draw_arc(c, radius, low, lerpf(low, high, full), 32, line, width)
+			cv.draw_arc(c, radius, low, lerpf(low, high, full), 32, line, width)
