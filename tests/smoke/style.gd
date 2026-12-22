@@ -19,6 +19,7 @@ func _style_checks(player, main) -> void:
 	_style_found_all(m)   # (a throwaway style book with every move found: the other checks count exact points, no NEW! bonus)
 	_style_book_checks(m)
 	await _style_fight_checks(player, m)
+	await _hit_name_checks(player, m)
 	_style_unit_checks(player, m)
 	_style_heal_checks(player, m)
 	_style_fresh_checks(player, m)
@@ -485,26 +486,66 @@ func _style_new_checks(player, m) -> void:
 		[counted_before, first, tagged, second, saved, counted_after, hints, codex_ok])
 
 
-# Every move in the book answers an event the meter really hears (StyleMoveDef.EVENTS: what the Inspector offers), and
-# every moment a weapon or ability tells (Player.did) is in that list.
+# Every move in the book answers an event in the list the Inspector offers (StyleMoveDef.EVENTS), and that list is what
+# the meter is really told: your named moments (Player.did) and what it says to itself (event(), moves_for()).
 func _style_event_check(b) -> void:
 	var MD = load("res://scripts/style/style_move_def.gd")
 	var odd := []
 	for mv in b.moves:
 		if not MD.EVENTS.has(mv.event) or (mv.detail != "" and not MD.details_of(mv.event).has(mv.detail)):
 			odd.append([mv.id, mv.event, mv.detail])
+	var told := {}
 	var paths := []
 	_gd_files("res://scripts", paths)
-	var did_re := RegEx.create_from_string("did\\.emit\\(&\"([a-z_]+)\"")
-	var told := {}
-	var unheard: Array = MD.EVENTS.keys()
+	var did_re := RegEx.create_from_string("\\bdid\\.emit\\(&\"([a-z_]+)\"")
 	for path in paths:
-		if path.ends_with("style_move_def.gd"):
-			continue
-		var text := FileAccess.get_file_as_string(path)
-		for m in did_re.search_all(text):
-			told[m.get_string(1)] = true
-		unheard = unheard.filter(func(e) -> bool: return not text.contains("\"%s\"" % e))
+		for found in did_re.search_all(FileAccess.get_file_as_string(path)):
+			told[found.get_string(1)] = true
+	var moments := told.size()
+	var own_re := RegEx.create_from_string("\\b(?:event|moves_for)\\(\"([a-z_]+)\"")
+	for found in own_re.search_all(FileAccess.get_file_as_string("res://scripts/style/style_meter.gd")):
+		told[found.get_string(1)] = true
 	var missing: Array = told.keys().filter(func(e) -> bool: return not MD.EVENTS.has(e))
+	var never: Array = MD.EVENTS.keys().filter(func(e) -> bool: return not told.has(e))
 	_check("style: every move answers an event the meter hears, and the list of events is whole (nothing told that isn't in it, nothing in it that's never told)",
-		odd.is_empty() and unheard.is_empty() and missing.is_empty() and told.size() > 10, [odd, unheard, missing, told.size()])
+		odd.is_empty() and missing.is_empty() and never.is_empty() and moments > 10 and told.size() > moments, [odd, missing, never, moments, told.size()])
+
+
+# A real hit of the sword says which of its moves it was: that's what the meter wears out and what rip it out looks for. A
+# move that forgot would quietly share one freshness with all the others.
+func _hit_name_checks(player, m) -> void:
+	var home: Vector3 = player.global_position
+	var at := Vector3(-900, 0, 1500)
+	var floor_box := _test_box(at + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	_put(player, at)
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var named := {}   # (the move -> what its hits said)
+	for move: String in ["slash", "dash", "sweep", "plunge"]:
+		_put(player, at + Vector3(0, 9.0 if move == "plunge" else 0.05, 0))
+		player.rotation.y = 0.0
+		player.head.rotation.x = -1.4 if move == "plunge" else 0.0
+		var f = _spawn_fighter(at + Vector3(0, 0.05, -1.8), {"max_health": 100000.0})
+		await _frames(3)
+		m._hook_fighters()
+		var said := []
+		f.hit_taken.connect(func(h, _r) -> void:
+			if h.weapon != null:   # (a plunge is a slam too: that one is nobody's weapon)
+				said.append("%s/%s" % [h.weapon.id, h.action]))
+		m.reset()
+		match move:
+			"dash":
+				player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
+			"sweep":
+				player.sliding = true
+		player.sword.slash()
+		await _until(func() -> bool: return not said.is_empty(), 90)
+		player.sliding = false
+		named[move] = [said, m.fight_stats()["used"].keys().filter(func(thing: String) -> bool: return thing != "slam")]
+		f.queue_free()
+		await _hitstop_over()
+		await _frames(50)   # (the move over, its combo lapsed)
+	floor_box.queue_free()
+	_put(player, home)
+	m.reset()
+	_check("a sword hit says which move it was, and the style meter wears that one: a slash, a dash cut, a slide sweep, a plunge",
+		named.keys().all(func(k: String) -> bool: return named[k][0] == ["sword/" + k] and named[k][1] == ["sword/" + k]), named)

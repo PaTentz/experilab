@@ -1514,8 +1514,12 @@ func _swung_checks(player) -> void:
 	player.head.rotation.x = 0.0
 	await _hold_weapon(player, hammer)
 	await _frames(3)
+	var named := {}   # (what every swing that landed below said it was: weapon/action)
 	var dummy := func(dist: float, weight := 1.0):
 		var dm = _spawn_fighter(at + Vector3(0, 0, -dist), {"max_health": 100000.0, "weight": weight, "tier": 0})   # (tier 0, a normal enemy: the test dummy is boss-tier, its meters 2.5 times as big)
+		dm.hit_taken.connect(func(h, _r) -> void:
+			if h.kind == &"punch":
+				named["%s/%s" % [h.weapon.id if h.weapon != null else &"", h.action]] = true)
 		return dm
 	var tap := func(id: StringName) -> void:
 		sw.held_by_code[id] = true
@@ -1693,6 +1697,10 @@ func _swung_checks(player) -> void:
 	await _frames(4)
 	var dropped: bool = was_charging and not sw.charging and sw.swing == null and sw.hits_landed == hs0
 	dm.queue_free()
+	var words: Array = named.keys()
+	words.sort()
+	_check("swung weapons: every swing that lands says its weapon and which of its actions it was (what the style meter wears out, what rip it out looks for)",
+		words == ["hammer/fire", "hammer/uppercut", "plasma_whip/fire", "plasma_whip/pull"], words)
 	# Carrying: its Lab switch off takes it out of your weapons.
 	sw.stats_of(hammer).in_loadout = false
 	var out_of_hands: bool = not player.arsenal.weapons_on().has(hammer)

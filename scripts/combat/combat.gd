@@ -205,8 +205,8 @@ static func strike(t: Object, kind: StringName, amount: float, at: Vector3, with
 	var kind_before := s.kind
 	s.kind = kind
 	now = s
-	var fx := s.weapon if s.weapon != null else (_held_def() if s.bare else null)
-	var r := _deliver(t, amount, at) if fx == null or fx.effects.is_empty() else _with_effects(fx, t, amount, at)
+	var lender := s.weapon if s.weapon != null else (_held_def() if s.bare else null)   # (the weapon whose effects it gets)
+	var r := _deliver(t, amount, at) if lender == null or lender.effects.is_empty() else _with_effects(lender, t, amount, at)
 	s.kind = kind_before
 	now = before
 	return r
@@ -232,11 +232,11 @@ static func _deliver(t: Object, amount: float, at: Vector3) -> HitResult:
 	return t.call("take_hit", amount, at)
 
 
-## Combat.now with the effects of a weapon (WeaponDef.effects; `fx`: its own, or the one in your hands for a bare
-## hit): each one that applies now (its "when", about you; a thrown or flying thing: what you did when it left
+## Combat.now with the effects of a weapon (WeaponDef.effects; `lender`: its own, or the one in your hands for
+## a bare hit): each one that applies now (its "when", about you; a thrown or flying thing: what you did when it left
 ## you) changes the hit, then it lands like any other. Every target gets the damage; enemies on the fight kit get
 ## the rest too.
-static func _with_effects(fx: WeaponDef, t: Object, amount: float, at: Vector3) -> HitResult:
+static func _with_effects(lender: WeaponDef, t: Object, amount: float, at: Vector3) -> HitResult:
 	var p := Players.local()
 	var base := now
 	var you: Variant = base.back_then if base.back_then != null else (p.state if p != null else null)   # (a projectile: you when it left you)
@@ -246,7 +246,7 @@ static func _with_effects(fx: WeaponDef, t: Object, amount: float, at: Vector3) 
 	var s := base.copy()
 	var mult := 1.0
 	var words: Array[WeaponEffect] = []
-	for e: WeaponEffect in fx.effects:
+	for e: WeaponEffect in lender.effects:
 		if e == null or not e.applies(you, base.kind, base.moves, base.weapon != null, facts, conds):
 			continue
 		if p != null:
