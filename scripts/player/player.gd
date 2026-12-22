@@ -640,7 +640,7 @@ func _handle_jump(hvel: Vector3, wish := Vector3.ZERO) -> Vector3:
 	return hvel
 
 
-## The jump press you're still owed is spent on something else (letting go of the rope).
+## The jump press you're still owed is gone: spent on something else (letting go of the rope), or from before you died.
 func use_jump_press() -> void:
 	_jump_buffer = 0.0
 
@@ -913,6 +913,7 @@ func respawn_point() -> Transform3D:
 ## Back on your feet, full health, at the start (or at `where`: online, a safe spot NetDeath picks).
 func respawn(where: Variant = null) -> void:
 	health = max_health
+	use_jump_press()   # (a jump pressed as you fell out of the world is over: it doesn't come out here)
 	_thrown_t = 0.0
 	_turn_wait = 0.0
 	_float_t = 0.0

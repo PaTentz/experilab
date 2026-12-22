@@ -1046,6 +1046,19 @@ func _move_fix_checks(player) -> void:
 		elif f > 50:
 			go["up"] = maxf(go["up"], p.global_position.y - spot.y))
 	p.controls_locked = false
+
+	# The same press as you fall out of the world: back at the start, you don't jump.
+	var back := {"waiting": false, "there": false, "up": 0.0}
+	await _mt_run(p, spot, 50, [[12, "press", "jump"], [15, "release", "jump"]], func(f: int) -> void:
+		if f == 0:
+			p.global_position.y += 2.5
+		elif f == 14:
+			back["waiting"] = p._jump_buffer > 0.0 and not p.is_on_floor()
+			p.respawn(Transform3D(p.global_basis, spot))
+			back["there"] = p.global_position.is_equal_approx(spot)
+		elif f > 14:
+			back["up"] = maxf(back["up"], p.global_position.y - spot.y))
+	_check("a jump pressed as you fall out of the world doesn't come out where you come back", back["waiting"] and back["there"] and back["up"] < 0.1, back)
 	_mt_set_jumps(p, jumps[0], jumps[1])
 	_check("hands off (the 3-2-1): a jump pressed just before it doesn't happen at GO", go["in the air"] and go["waiting"] and go["landed"] and go["up"] < 0.1, go)
 	await _mt_reset(p, spot)
