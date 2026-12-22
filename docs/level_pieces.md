@@ -114,14 +114,11 @@ scenes/levels/vertigo/vertigo.tscn. Open it in the editor and change anything:
   the **Consultant**. See docs/level_parts.md.
 - **Park:** the leprechaun park is its own scene, scenes/levels/vertigo/park.tscn, placed here (see
   below).
-- Still built by code (scripts/levels/vertigo.gd): the leprechauns, the model city in the
+- Still built by code (scripts/levels/vertigo.gd): the model city in the
   spire (made from the pieces, so it always matches), the haze (the Lab's fog).
 - The few facts the tests check (the water tower, the alley line, the office rooms, the arcade)
   are in tests/smoke/places.gd (VG_...): move one of those in the editor and update it there.
 - Hook points (tests) come from the purple boxes 1.9 m or taller.
-
-A level can be a scene: a mode's `arena_scene` (ModeInfo), its root a Level (or a script
-extending one).
 
 ## The leprechaun park
 

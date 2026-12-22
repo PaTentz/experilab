@@ -22,10 +22,11 @@ extends HubLevel
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up
 ## every climb.
 ##
-## Everything is placed in the scene. This script adds what can't be: the leprechauns
-## (LeprechaunPark), the city's skin (CityLook), the model city (built from the placed pieces, so
-## it always matches), the haze (the Lab's fog), and the time you spend at each height for the
-## recordings. No enemies live here for now: the EnemySpots are where online players come back.
+## Everything is placed in the scene. This script does what a scene can't: it brings the park to
+## life (LeprechaunPark), lays the city's skin over the blocks (CityLook), builds the model city
+## (from the placed pieces, so it always matches), turns on the haze (the Lab's fog), and counts
+## the time you spend at each height for the recordings. No enemies live here for now: the
+## EnemySpots are where online players come back.
 
 const FLOOR := preload("res://assets/materials/grid_floor.tres")   ## the street's material (the model city leaves it out)
 const CITY_TOP := 15.0     ## buildings are solid up to here; steel frames above (the recordings' height bands)

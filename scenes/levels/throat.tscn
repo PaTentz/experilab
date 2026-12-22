@@ -413,6 +413,7 @@ cap_bottom = false
 size = Vector2(2800, 2800)
 
 [node name="Throat" type="Node3D"]
+editor_description = "THE THROAT: the dark place you climb out of the Pit. A bone hall, a cathedral, the Well that throws you up, and the Crown under the open sky."
 script = ExtResource("1")
 wants_nav = true
 nav_radius = 1.25
@@ -423,6 +424,7 @@ shadow_distance = 70
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 28)
 
 [node name="Stone" type="Node3D" parent="."]
+editor_description = "The bone hall and the Well: solid rock with the ways carved out of it (a Whole). Changed a piece under it? Press Bake."
 script = ExtResource("3")
 rock = true
 cell = 0.45
@@ -437,6 +439,7 @@ baked = ExtResource("2")
 [node name="Well" type="Node3D" parent="Stone"]
 
 [node name="Cathedral" type="Node3D" parent="."]
+editor_description = "The cathedral between the hall and the Well (a Whole: press Bake after a change)."
 script = ExtResource("3")
 rock = true
 cell = 0.55
@@ -1207,6 +1210,7 @@ joint = 0.35
 surface = ExtResource("6")
 
 [node name="Crown" type="Node3D" parent="."]
+editor_description = "The ground on top, under the open sky, round the mouth of the Well (a Whole: press Bake after a change)."
 script = ExtResource("3")
 rock = false
 cell = 0.55
@@ -3096,6 +3100,7 @@ carves = true
 joint = 0.3
 
 [node name="OldCrown" type="Node3D" parent="."]
+editor_description = "A huge broken crown lying over the Crown (a Whole: press Bake after a change)."
 transform = Transform3D(1, 0, 0, 0, 0.97437, -0.224951, 0, 0.224951, 0.97437, 0, 63.7, -172)
 script = ExtResource("3")
 rock = false
@@ -4904,6 +4909,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 15.5, 32)
 slot = "air"
 
 [node name="AshSea" type="MeshInstance3D" parent="."]
+editor_description = "The sea of ash round the Crown. Only a look."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 46, -186)
 mesh = SubResource("sea")
 material_override = ExtResource("69")

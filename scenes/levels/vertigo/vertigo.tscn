@@ -35,6 +35,7 @@ albedo_color = Color(0.13, 0.05, 0.2, 1)
 size = Vector2(8.2, 11.2)
 
 [node name="Vertigo" type="Node3D" unique_id=762520763]
+editor_description = "VERTIGO, the main place: the city. The top of its script (scripts/levels/vertigo.gd) is a map of it in words."
 script = ExtResource("1_q5vjd")
 shadow_distance = 160.0
 wants_nav = true
@@ -2737,6 +2738,7 @@ size = Vector3(9, 0.4, 12)
 surface = ExtResource("10_h2uhq")
 
 [node name="Updrafts" type="Node3D" parent="." unique_id=1200277893]
+editor_description = "Columns of air that carry you up. There is always one near, so you are never stranded."
 
 [node name="Updraft" type="Area3D" parent="Updrafts" unique_id=1266001093]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 0, -41)
@@ -2835,11 +2837,13 @@ script = ExtResource("14_85txp")
 height = 18.0
 
 [node name="FoundryLava" type="Node3D" parent="." unique_id=1008124317]
+editor_description = "The molten steel in the streets of the foundry (southeast)."
 script = ExtResource("15_55cg5")
 kind = ExtResource("24_lava")
 rects = Array[Rect2]([Rect2(24, 24, 66, 37), Rect2(24, 61, 15, 4), Rect2(43, 61, 47, 4), Rect2(24, 65, 66, 23)])
 
 [node name="Lights" type="Node3D" parent="." unique_id=134152215]
+editor_description = "The lamps of the hidden rooms. The sun and the sky come from the mode, the street lights are in Skin."
 
 [node name="SpireLamp" type="OmniLight3D" parent="Lights" unique_id=493772227]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
@@ -2853,6 +2857,7 @@ light_color = Color(0.6, 1, 0.7, 1)
 omni_range = 9.0
 
 [node name="Arcade" type="Node3D" parent="." unique_id=746457620]
+editor_description = "What stands in the arcade: the machines, sign, carpet and lights. Its walls are in Blocks."
 
 [node name="Carpet" type="MeshInstance3D" parent="Arcade" unique_id=329586373]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 0.02, 72)
@@ -2890,6 +2895,7 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20.
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20.75, 0, 75.5)
 
 [node name="EnemyJumps" type="Node3D" parent="." unique_id=1250302126]
+editor_description = "Where enemies that walk can jump between a street and a roof."
 
 [node name="Jump" type="NavigationLink3D" parent="EnemyJumps" unique_id=344034775]
 start_position = Vector3(70, -6, -10)
@@ -3492,6 +3498,7 @@ slot = "roof"
 district = "alley"
 
 [node name="Doors" type="Node3D" parent="." unique_id=2017042330]
+editor_description = "The doors to the fights. The sealed ones are dark frames kept for bosses that do not exist yet."
 
 [node name="Sealed1" parent="Doors" unique_id=153902040 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, 19, 0, 19)
