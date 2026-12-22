@@ -23,6 +23,10 @@ func covers(p: Vector3) -> bool:
 	return absf(l.x) < size.x * 0.5 and absf(l.z) < size.y * 0.5
 
 
+func _get_configuration_warnings() -> PackedStringArray:
+	return PackedStringArray(["It only does something under a Scatter (grass, flowers)."]) if owner != null and not get_parent() is Scatter else PackedStringArray()
+
+
 func _ready() -> void:
 	set_notify_transform(true)
 	_draw_look()
@@ -58,10 +62,6 @@ func _draw_look() -> void:
 		_look.mesh = c
 	else:
 		_look.mesh = Piece.box_mesh(Vector3(size.x, 0.03, size.y))
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1, 0.3, 0.3, 0.25)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_look.material_override = m
+	_look.material_override = EditorView.see_through(Color(1, 0.3, 0.3, 0.25))
 	_look.position.y = 0.03
 	add_child(_look, false, Node.INTERNAL_MODE_BACK)

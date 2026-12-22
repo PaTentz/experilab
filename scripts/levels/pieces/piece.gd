@@ -103,10 +103,46 @@ func material() -> Material:
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
+		set_notify_local_transform(true)   # (scaled, or moved in a Whole: its warnings)
+		# Opening a level: what its Whole was baked into is shown, not it (drawing a cave's pieces first
+		# took seconds). One you add to a Whole later is drawn, so you see where you put it.
+		melted = is_melted_in() and whole_of().shows_baked() and not whole_of().is_node_ready()
 		_redraw()
 		return
 	if builds_itself(self) and not is_melted_in():
 		_build_own()
+
+
+func _notification(what: int) -> void:
+	if Engine.is_editor_hint() and is_inside_tree() and what in [NOTIFICATION_LOCAL_TRANSFORM_CHANGED, NOTIFICATION_ENTER_TREE, NOTIFICATION_EXIT_TREE]:
+		if melted and whole_of() == null:   # (dragged out of its Whole)
+			melted = false
+		_warn_again()
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var out := PackedStringArray()
+	var n: Node = self if not is_melted_in() else null   # (in a Whole a scale counts)
+	while n is Node3D and not n is Level:
+		if is_scaled((n as Node3D).transform):
+			out.append("%s scaled, and in the game the scale is left out: set Scale back to 1 and give the piece a size instead." % ("It's" if n == self else "%s, above it, is" % n.name))
+			break
+		n = n.get_parent()
+	if carves and whole_of() == null:
+		out.append("Carves only does something under a Whole: here it's a solid piece like any other.")
+	elif carves and not solid:
+		out.append("It carves nothing while Solid is off.")
+	elif not solid and not drawn:
+		out.append("Neither solid nor drawn: in the game there's nothing here.")
+	return out
+
+
+# (editor) Something about it changed that its warnings, or its Whole's, look at.
+func _warn_again() -> void:
+	update_configuration_warnings()
+	var w := whole_of()
+	if w != null:
+		w.warn_again()
 
 
 ## What takes the solid parts of a Piece or a Whole in the game: the nearest LevelMover above it
@@ -219,6 +255,7 @@ static func box_mesh(size: Vector3) -> BoxMesh:
 func _changed() -> void:
 	if Engine.is_editor_hint() and is_inside_tree():
 		_redraw()
+		_warn_again()
 
 
 func _redraw() -> void:
@@ -247,11 +284,7 @@ func _redraw() -> void:
 
 static func _ghost() -> StandardMaterial3D:
 	if _ghost_mat == null:
-		_ghost_mat = StandardMaterial3D.new()
-		_ghost_mat.albedo_color = Color(0.6, 0.85, 1.0, 0.25)
-		_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_ghost_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_ghost_mat = EditorView.see_through(Color(0.6, 0.85, 1.0, 0.25))
 	return _ghost_mat
 
 

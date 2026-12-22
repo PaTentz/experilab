@@ -15,7 +15,10 @@ signal won
 @export var waits := true
 ## The ones who live here are only there after this level event (the fight before this one is won): two big
 ## places don't cost you both at once. Empty = from the start. Walk in without it and they come anyway.
-@export var lives_from := ""
+@export var lives_from := "":
+	set(v):
+		lives_from = v
+		LevelEvents.words_changed(self)
 ## The next group comes as soon as no more than this many of the ones here are left. 0 = only once all are
 ## dead. More = they overlap, no pause between them.
 @export_range(0, 20) var next_at := 2
@@ -27,7 +30,10 @@ signal won
 ## They know where you are this many seconds after they come in.
 @export_range(0.0, 20.0, 0.1, "suffix:s") var hunts_after := 0.8
 ## The level event it fires when it's won (LevelEvents): a gate opens, air starts to rise. Empty = none.
-@export var wins_with := ""
+@export var wins_with := "":
+	set(v):
+		wins_with = v
+		LevelEvents.words_changed(self)
 @export_group("")
 
 var going := false     ## it's on now
@@ -52,9 +58,33 @@ func groups() -> Array[EnemyGroup]:
 	return out
 
 
+func _get_configuration_warnings() -> PackedStringArray:
+	var out := PackedStringArray()
+	if groups().is_empty():
+		out.append("No fight here: put an EnemyGroup under it for each group that comes, in the order they come.")
+	for g in groups():
+		if g.trigger != EnemyGroup.Trigger.CALLED:
+			out.append("%s comes on its own, whatever happens here: set its Trigger to Called." % g.name)
+	for word: String in [LevelEvents.warn_unsent(self, lives_from), LevelEvents.warn_unheard(self, wins_with)]:
+		if word != "":
+			out.append(word)
+	return out
+
+
+## The level event words it waits for, and the ones it sends (LevelEvents).
+func hears() -> PackedStringArray:
+	return PackedStringArray([lives_from]) if lives_from != "" else PackedStringArray()
+
+
+func sends() -> PackedStringArray:
+	return PackedStringArray([wins_with]) if wins_with != "" else PackedStringArray()
+
+
 func _ready() -> void:
 	super()
-	if not Engine.is_editor_hint() and lives_from != "":
+	if Engine.is_editor_hint():
+		child_order_changed.connect(update_configuration_warnings)
+	elif lives_from != "":
 		add_to_group(LevelEvents.GROUP)
 
 
@@ -97,18 +127,18 @@ func _physics_process(delta: float) -> void:
 	if _look > 0.0:
 		return
 	_look = 0.5
-	var left := 0
+	var alive := 0
 	for g in all:
-		left += g.left()
+		alive += g.left()
 		for f in g.fighters:
 			if is_instance_valid(f) and not f.health.is_dead:
 				f.to_the_end = true   # (nobody walks home from this one)
 				if not waits or came > 1:
 					f.notice_if_idle()
 	if came < all.size():
-		if left <= next_at:
+		if alive <= next_at:
 			_next = breath if came > 0 else 0.0
-	elif left == 0:
+	elif alive == 0:
 		_win()
 
 
@@ -116,7 +146,8 @@ func _win() -> void:
 	going = false
 	beaten = true
 	_stop()
-	LevelEvents.fire(get_tree(), wins_with)
+	if LevelEvents.fire(get_tree(), wins_with) == 0 and wins_with != "":
+		push_warning("Encounter %s: nothing waits for the event \"%s\"" % [get_path(), wins_with])
 	won.emit()
 
 

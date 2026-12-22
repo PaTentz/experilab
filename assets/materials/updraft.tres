@@ -1,0 +1,6 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://srgg2wivsox4"]
+
+[ext_resource type="Shader" path="res://assets/shaders/updraft.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")

@@ -25,15 +25,16 @@ extends Node3D
 enum Harm { TOUCH, AREA, BEAM, DROP, BLAST }
 enum Trigger { ALWAYS, TIMED, NEAR, SHOT, EVENT }
 
-const GROUP := "level_hazards"   ## (not "hazards": that one is the bosses' throwaway shots, cleared when a fight ends)
-
-@export var on := true                 ## hazards hurt (off: they still move and show, but nothing hurts)
-@export_range(0.0, 4.0, 0.05) var damage_scale := 1.0   ## every hazard's damage times this (0.5 = half)
-@export var hurts_enemies := true      ## hazards hurt enemies too (lure them into a saw)
-## What it builds up on whatever it hurts (fire: burning; docs/conditions.md). Empty: nothing.
-@export var gives: ConditionDef
-@export_range(0.0, 500.0, 5.0) var gives_amount := 60.0   ## how much each time it hurts (about 100 fills a meter on you; more = it starts sooner)
-@export_range(0.0, 3.0, 0.05) var warning_scale := 1.0  ## every warning's time times this (more = more time to get out of the way)
+const GROUP := "level_hazards"   ## (not "hazards": what's in that group is thrown away when a fight ends)
+const BEAM := preload("res://scenes/level_kit/hazards/looks/beam.tscn")
+const DROP_SHADOW := preload("res://scenes/level_kit/hazards/looks/drop_shadow.tscn")
+const USUAL_LOOK := {   ## what each harm looks like with no `look` set
+	Harm.TOUCH: preload("res://resources/hazards/looks/saw.tres"),
+	Harm.AREA: preload("res://resources/hazards/looks/fire.tres"),
+	Harm.BEAM: preload("res://resources/hazards/looks/laser.tres"),
+	Harm.DROP: preload("res://resources/hazards/looks/rock.tres"),
+	Harm.BLAST: preload("res://resources/hazards/looks/barrel.tres"),
+}
 
 @export_group("Placed")
 ## The kind of harm (see above).
@@ -78,6 +79,8 @@ const GROUP := "level_hazards"   ## (not "hazards": that one is the bosses' thro
 @export_range(0.0, 60.0, 0.5) var knockback := 6.0
 ## What got you, in words (the death screen, the recordings). Empty: the look's name.
 @export var what := ""
+## What it builds up on whatever it hurts (fire: burning; docs/conditions.md). Empty: nothing.
+@export var gives: ConditionDef
 ## What the hit is, in the shared hit language ("melee", "fire", "explosive"...). Empty: the
 ## usual words for its harm.
 @export var tags := PackedStringArray()
@@ -104,13 +107,22 @@ const GROUP := "level_hazards"   ## (not "hazards": that one is the bosses' thro
 ## Shot: damage it takes to set it off (10 = one pistol shot).
 @export_range(1.0, 1000.0, 1.0, "or_greater") var toughness := 10.0
 ## Event: the level event word that sets it off.
-@export var event := ""
+@export var event := "":
+	set(v):
+		event = v
+		LevelEvents.words_changed(self)
 ## Seconds of warning before it goes off (less than 0: the usual for its kind: drop 0.8,
 ## blast 0.6, laser 0.5, spikes 0.4, others none).
 @export_custom(PROPERTY_HINT_RANGE, "-1,10,0.05,or_greater,suffix:s") var warning := -1.0
 ## Drop and Blast: seconds until it's back after going off (0 = once only).
 @export_custom(PROPERTY_HINT_RANGE, "0,120,0.5,or_greater,suffix:s") var rearm := 6.0
 @export_group("")
+# The same for every one of them: the Lab (F1) sets these.
+@export var on := true                 ## hazards hurt (off: they still move and show, but nothing hurts)
+@export_range(0.0, 4.0, 0.05) var damage_scale := 1.0   ## every hazard's damage times this (0.5 = half)
+@export var hurts_enemies := true      ## hazards hurt enemies too (lure them into a saw)
+@export_range(0.0, 500.0, 5.0) var gives_amount := 60.0   ## how much each time it hurts (about 100 fills a meter on you; more = it starts sooner)
+@export_range(0.0, 3.0, 0.05) var warning_scale := 1.0  ## every warning's time times this (more = more time to get out of the way)
 
 enum State { OFF, WARN, ON, SPENT }
 
@@ -143,38 +155,38 @@ var _rise := 0.0           ## spikes: 0 down .. 1 up
 var _spin_speed := 0.0
 var _helpers: MeshInstance3D
 var _shadow_r := 1.0       ## the drop shadow's radius at full size
-const LOOKS := "res://scenes/level_kit/hazards/looks/"   ## the beam and the drop shadow (each look's own scene is in its HazardLook file)
 
 
+# The Inspector shows only what its harm and its trigger use.
 func _validate_property(p: Dictionary) -> void:
-	var hide := false
+	var unused := false
 	var lk := shown_look()
 	match p["name"]:
 		"size":
-			hide = lk.uses_radius() or lk.fixed_size() or harm == Harm.BEAM
+			unused = lk.uses_radius() or lk.fixed_size() or harm == Harm.BEAM
 		"radius":
-			hide = not lk.uses_radius() and harm != Harm.BLAST
+			unused = not lk.uses_radius() and harm != Harm.BLAST
 		"length", "width":
-			hide = harm != Harm.BEAM
+			unused = harm != Harm.BEAM
 		"on_time":
-			hide = trigger == Trigger.ALWAYS or harm == Harm.DROP or harm == Harm.BLAST
+			unused = trigger == Trigger.ALWAYS or harm == Harm.DROP or harm == Harm.BLAST
 		"off_time":
-			hide = trigger != Trigger.TIMED or harm == Harm.DROP or harm == Harm.BLAST
+			unused = trigger != Trigger.TIMED or harm == Harm.DROP or harm == Harm.BLAST
 		"every":
-			hide = trigger != Trigger.TIMED or (harm != Harm.DROP and harm != Harm.BLAST)
+			unused = trigger != Trigger.TIMED or (harm != Harm.DROP and harm != Harm.BLAST)
 		"delay":
-			hide = trigger != Trigger.TIMED
+			unused = trigger != Trigger.TIMED
 		"near_radius":
-			hide = trigger != Trigger.NEAR
+			unused = trigger != Trigger.NEAR
 		"toughness":
-			hide = trigger != Trigger.SHOT
+			unused = trigger != Trigger.SHOT
 		"event":
-			hide = trigger != Trigger.EVENT
+			unused = trigger != Trigger.EVENT
 		"rearm":
-			hide = harm != Harm.DROP and harm != Harm.BLAST
+			unused = harm != Harm.DROP and harm != Harm.BLAST
 		"hit_every":
-			hide = harm == Harm.BLAST
-	if hide:
+			unused = harm == Harm.BLAST
+	if unused:
 		p["usage"] = PROPERTY_USAGE_NO_EDITOR
 
 
@@ -182,11 +194,7 @@ func _validate_property(p: Dictionary) -> void:
 func shown_look() -> HazardLook:
 	if look != null:
 		return look
-	return load(LOOK_FILES + String(USUAL_LOOK.get(harm, "saw")) + ".tres") as HazardLook
-
-
-const LOOK_FILES := "res://resources/hazards/looks/"
-const USUAL_LOOK := {Harm.TOUCH: "saw", Harm.AREA: "fire", Harm.BEAM: "laser", Harm.DROP: "rock", Harm.BLAST: "barrel"}
+	return USUAL_LOOK[harm]
 
 
 ## A one-time thing (it goes off, then is spent until it's back): Drop, Blast.
@@ -262,6 +270,22 @@ func _changed() -> void:
 	notify_property_list_changed()
 	if Engine.is_editor_hint() and is_inside_tree():
 		_build_look()
+		LevelEvents.words_changed(self)   # (its trigger decides whether it waits for a word)
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var out := PackedStringArray()
+	if trigger == Trigger.EVENT:
+		if event == "":
+			out.append("It waits for a level event but has no word: write the one an Event Zone or an Encounter sends in Event.")
+		elif LevelEvents.warn_unsent(self, event) != "":
+			out.append(LevelEvents.warn_unsent(self, event))
+	return out
+
+
+## The level event words it waits for (LevelEvents).
+func hears() -> PackedStringArray:
+	return PackedStringArray([event]) if trigger == Trigger.EVENT and event != "" else PackedStringArray()
 
 
 ## Set it off (Near, Shot, Event, a chain, or by hand): its warning, then it goes. Already
@@ -722,9 +746,9 @@ func _build_look() -> void:
 	if lk.scene != null:
 		_look.add_child(LookPart.make(lk.scene, size, radius))
 	if harm == Harm.BEAM:
-		_add_look("beam")
+		_look.add_child(LookPart.make(BEAM, size, radius))
 	if harm == Harm.DROP or (harm == Harm.BLAST and lk.scene == null):
-		_add_look("drop_shadow")
+		_look.add_child(LookPart.make(DROP_SHADOW, size, radius))
 	_spin = _look.find_child("Spin", true, false)
 	_rock = _look.find_child("Rock", true, false)
 	_light = _look.find_child("Light", true, false)
@@ -755,14 +779,6 @@ func _build_look() -> void:
 	elif trigger == Trigger.SHOT or lk.shootable:
 		_make_body(lk)
 
-
-## One look scene under the look, fitted to this hazard (LookPart).
-func _add_look(file: String) -> void:
-	var path := LOOKS + file + ".tscn"
-	if not ResourceLoader.exists(path):
-		push_warning("Hazard: no look scene " + path)
-		return
-	_look.add_child(LookPart.make(load(path), size, radius))
 
 
 ## Your hits need something to land on: a body the shape of its look (a barrel is solid,
@@ -801,38 +817,15 @@ func _make_body(lk: HazardLook) -> void:
 ## In the editor: the reach you can't see in the game's look: a blast's radius, the Near
 ## distance, a drop's line to the ground.
 func _draw_helpers() -> void:
-	var im := ImmediateMesh.new()
-	var any := false
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
+	var drawn := PackedVector3Array()
 	if harm == Harm.BLAST:
-		_ring(im, radius, Vector3.UP * 0.5)
-		any = true
+		drawn.append_array(EditorView.circle(radius, Vector3.UP * 0.5))
 	if trigger == Trigger.NEAR:
-		_ring(im, near_radius, Vector3.UP * 0.05)
-		any = true
+		drawn.append_array(EditorView.circle(near_radius, Vector3.UP * 0.05))
 	if harm == Harm.DROP:
-		im.surface_add_vertex(Vector3.ZERO)
-		im.surface_add_vertex(Vector3.DOWN * 30.0)
-		any = true
-	if not any:
-		im.surface_add_vertex(Vector3.ZERO)
-		im.surface_add_vertex(Vector3.ZERO)
-	im.surface_end()
-	_helpers = MeshInstance3D.new()
-	_helpers.mesh = im
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.35, 0.2)
-	_helpers.material_override = m
+		drawn.append_array([Vector3.ZERO, Vector3.DOWN * 30.0])
+	_helpers = EditorView.lines(drawn, Color(1.0, 0.35, 0.2))
 	add_child(_helpers, false, Node.INTERNAL_MODE_BACK)
-
-
-static func _ring(im: ImmediateMesh, r: float, at: Vector3) -> void:
-	for i in 48:
-		var a := TAU * i / 48.0
-		var b := TAU * (i + 1) / 48.0
-		im.surface_add_vertex(at + Vector3(cos(a), 0, sin(a)) * r)
-		im.surface_add_vertex(at + Vector3(cos(b), 0, sin(b)) * r)
 
 
 func _show_zone() -> void:

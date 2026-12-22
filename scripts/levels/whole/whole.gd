@@ -38,6 +38,7 @@ const SHIFT := Vector3(0.3717, 0.4143, 0.2931)   ## (of a cell: round numbers, l
 	set(v):
 		baked = v
 		_show()
+		update_configuration_warnings()
 
 var taken := false   ## (in the game) its surface is part of a level or a mover now
 var _fields: Array[Field] = []
@@ -46,6 +47,7 @@ var _noise: FastNoiseLite
 var _out: Array = []   # (per chunk: what its thread made)
 var _chunks: Array[Vector3i] = []
 var _view: Node3D
+var _looks_soon := false   # (editor: warn_again() is on its way)
 
 
 func _ready() -> void:
@@ -55,6 +57,26 @@ func _ready() -> void:
 		body.name = "Body"
 		add_child(body)
 		add_to(body, Transform3D())
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	if pieces().is_empty():
+		return PackedStringArray(["Nothing to melt: put level pieces under it, then press Bake."])
+	if baked == null:
+		return PackedStringArray(["It was never baked: press Bake."])
+	if baked.made_from != state():
+		return PackedStringArray(["Its pieces changed since it was baked, and the game only uses what was baked: press Bake again."])
+	return PackedStringArray()
+
+
+## (Editor) One of its pieces changed: look at its warning again, in a moment (you may still be dragging it).
+func warn_again() -> void:
+	if _looks_soon:
+		return
+	_looks_soon = true
+	await get_tree().create_timer(0.5).timeout
+	_looks_soon = false
+	update_configuration_warnings()
 
 
 ## Its pieces, in the order they count.
@@ -497,16 +519,20 @@ func _gather(patch: float) -> WholeBake:
 
 # ---------------------------------------------------------------- in the editor
 
+## (Editor) What it was baked into is on screen, not its pieces.
+func shows_baked() -> bool:
+	return baked != null and not show_pieces
+
+
 func _show() -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree():
 		return
 	if _view != null:
 		_view.queue_free()
 		_view = null
-	var melted := baked != null and not show_pieces
 	for p in pieces():
-		p.melted = melted
-	if not melted:
+		p.melted = shows_baked() and p.is_melted_in()
+	if not shows_baked():
 		return
 	_view = Node3D.new()
 	add_child(_view, false, Node.INTERNAL_MODE_BACK)

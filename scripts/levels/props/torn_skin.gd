@@ -10,9 +10,6 @@ const ACROSS := 8
 const ALONG := 16
 const OPEN_AT := 0.35      ## this much torn and you can go through
 
-@export var blood := true              ## blood bursts out as it tears, and drips after
-@export_range(0.2, 10.0, 0.1) var tear_time := 1.5   ## seconds it takes to tear open
-
 @export_group("Placed")
 ## How big the hole is: its radius.
 @export_range(0.5, 20.0, 0.1, "or_greater", "suffix:m") var radius := 3.4:
@@ -25,7 +22,10 @@ const OPEN_AT := 0.35      ## this much torn and you can go through
 		bulge = v
 		_fit()
 ## It tears when this level event is fired (LevelEvents). A won fight fires "fight_won" in its arena.
-@export var tears_with := "fight_won"
+@export var tears_with := "fight_won":
+	set(v):
+		tears_with = v
+		LevelEvents.words_changed(self)
 ## Its look.
 @export var look: Material:
 	set(v):
@@ -37,6 +37,9 @@ const OPEN_AT := 0.35      ## this much torn and you can go through
 ## The blood that bursts out.
 @export var burst: SparkLook
 @export_group("")
+# The same for every one of them: the Lab (F1) sets these.
+@export var blood := true              ## blood bursts out as it tears, and drips after
+@export_range(0.2, 10.0, 0.1) var tear_time := 1.5   ## seconds it takes to tear open
 
 signal opened   ## it starts to tear
 
@@ -47,6 +50,28 @@ var _solid: CollisionShape3D
 var _drip := 0.0
 var _light: Light3D        # (its light, "Light" in its scene: it comes through as it tears)
 var _light_full := 0.0
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var out := PackedStringArray()
+	if LevelEvents.warn_unsent(self, tears_with) != "" and not _over_a_way_through():
+		out.append(LevelEvents.warn_unsent(self, tears_with))
+	return out
+
+
+## The level event words it waits for (LevelEvents).
+func hears() -> PackedStringArray:
+	return PackedStringArray([tears_with]) if tears_with != "" else PackedStringArray()
+
+
+# (a WayThrough tears its skin itself, when you come out of it)
+func _over_a_way_through() -> bool:
+	if owner == null:
+		return false
+	for n: Node in owner.find_children("*", "Node3D", true, false):
+		if n is WayThrough and n.get_node_or_null((n as WayThrough).skin) == self:
+			return true
+	return false
 
 
 func _ready() -> void:

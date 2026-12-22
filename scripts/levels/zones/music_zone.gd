@@ -10,6 +10,19 @@ const GROUP := "music_zones"
 
 static var _stack: Array[MusicZone] = []   ## the ones you're in, oldest first
 
+@export_group("Placed")
+## Its track (empty: the place's track keeps playing, only the loudness changes).
+@export var track: AudioStream:
+	set(v):
+		track = v
+		update_configuration_warnings()
+## How loud the music is in it: 1 normal, 0.3 a murmur, 0 silent.
+@export_range(0.0, 1.0, 0.05) var loudness := 1.0:
+	set(v):
+		loudness = v
+		update_configuration_warnings()
+@export_group("")
+# The same for every one of them: the Lab (F1) sets these.
 @export var enabled := true:   ## music zones change the music (off: the place's music everywhere)
 	set(v):
 		enabled = v
@@ -17,16 +30,13 @@ static var _stack: Array[MusicZone] = []   ## the ones you're in, oldest first
 			_stack.erase(self)
 			_apply()
 
-@export_group("Placed")
-## Its track (empty: the place's track keeps playing, only the loudness changes).
-@export var track: AudioStream
-## How loud the music is in it: 1 normal, 0.3 a murmur, 0 silent.
-@export_range(0.0, 1.0, 0.05) var loudness := 1.0
-@export_group("")
-
 
 func zone_color() -> Color:
 	return Color(0.75, 0.45, 1.0)
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	return PackedStringArray(["Nothing changes in it: give it a track, or make it quieter (Loudness)."]) if track == null and loudness == 1.0 else PackedStringArray()
 
 
 func _ready() -> void:

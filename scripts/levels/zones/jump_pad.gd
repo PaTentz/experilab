@@ -9,10 +9,6 @@ extends Node3D
 const GROUP := "jump_pads"
 const LOOK := preload("res://scenes/level_kit/looks/jump_pad.tscn")   ## its look (Ring, Arrow)
 
-@export var enabled := true                  ## jump pads throw you (off: they're just floor)
-@export_range(0.25, 3.0, 0.05) var power_scale := 1.0   ## every pad's throw times this (more = higher and further)
-@export var refresh_air := true              ## a pad gives your air jump and double jump back
-
 @export_group("Placed")
 ## How fast it throws you up, in m/s (about 16 = 5 m up, 24 = 12 m up).
 @export_range(1.0, 80.0, 0.5, "or_greater", "suffix:m/s") var power := 18.0:
@@ -35,6 +31,10 @@ const LOOK := preload("res://scenes/level_kit/looks/jump_pad.tscn")   ## its loo
 		look_scene = v
 		_preview()
 @export_group("")
+# The same for every one of them: the Lab (F1) sets these.
+@export var enabled := true                  ## jump pads throw you (off: they're just floor)
+@export_range(0.25, 3.0, 0.05) var power_scale := 1.0   ## every pad's throw times this (more = higher and further)
+@export var refresh_air := true              ## a pad gives your air jump and double jump back
 
 signal launched(who: Player)
 
@@ -126,20 +126,7 @@ func _build_look() -> void:
 func _draw_flight() -> void:
 	if not is_inside_tree():
 		return
-	var pts := flight()
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
-	var inv := global_transform.affine_inverse()
-	for p in pts:
-		im.surface_add_vertex(inv * p)
-	im.surface_end()
-	var mi := MeshInstance3D.new()
-	mi.mesh = im
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.4, 0.9, 1.0)
-	mi.material_override = m
-	_look.add_child(mi)
+	_look.add_child(EditorView.lines(EditorView.joined(global_transform.affine_inverse() * flight()), Color(0.4, 0.9, 1.0)))
 
 
 func _preview() -> void:

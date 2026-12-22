@@ -9,9 +9,15 @@ const ARENA_DEFAULT := "beast"   ## the Pit's fight when you didn't come from on
 
 @export_group("Placed")
 ## The place it leads to: its key ("throat"). Empty = the fight you came from.
-@export var to := ""
+@export var to := "":
+	set(v):
+		to = v
+		update_configuration_warnings()
 ## The node name of the WayThrough you come out of there.
-@export var out_of := ""
+@export var out_of := "":
+	set(v):
+		out_of = v
+		update_configuration_warnings()
 ## How fast you come out of this one, and which way (its own space), m/s.
 @export var throws := Vector3(0, 10, 0)
 ## The skin over it (TornSkin): torn while you come out, then it grows shut behind you. Empty = none.
@@ -26,6 +32,15 @@ var _shut := false
 
 func zone_color() -> Color:
 	return Color(0.9, 0.2, 0.2)
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var out := PackedStringArray()
+	if to != "" and Portal.mode_named(to) == null:
+		out.append("There's no place called \"%s\": To is a mode's key (the files in resources/modes), or empty for the fight you came from." % to)
+	if out_of == "":
+		out.append("You'd come out at that place's start: write in Out Of the name of the WayThrough you come out of there.")
+	return out
 
 
 func _ready() -> void:

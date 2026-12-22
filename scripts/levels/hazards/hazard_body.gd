@@ -20,7 +20,7 @@ func receive_hit(hit: HitInfo) -> HitResult:
 	return r
 
 
-func take_hit(amount: float, at: Vector3) -> HitResult:
+func take_hit(amount: float, _at: Vector3) -> HitResult:
 	return receive_hit(HitInfo.make(amount, Vector3.ZERO, "hit"))
 
 
