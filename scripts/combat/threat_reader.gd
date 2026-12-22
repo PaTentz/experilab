@@ -2,8 +2,9 @@ class_name ThreatReader
 extends Node
 ## Reads what you're doing to each enemy, so enemies can see an attack coming and try to
 ## get out of the way. One lives on the player (built in Player._ready). Every physics
-## frame it works out, for every enemy, which of your attacks point at it right now; an
-## enemy's ThreatSense asks it with read(enemy) and decides what (if anything) to do.
+## frame it works out, for every enemy, which of your attacks point at it right now; whoever
+## reads you (an enemy's Reflexes, the Consultant's ThreatSense) asks it with read(enemy) and
+## decides what (if anything) to do.
 ## It only looks at what an enemy could plausibly see: where your crosshair is, a rail
 ## charging, a scope held on it, a shot or swing that just went off, you closing in, dashing
 ## or slamming.
@@ -38,7 +39,31 @@ enum { AIM = 1, WEAK = 2, CHARGE = 4, SHOT = 8, CLOSING = 16, SWING = 32, DASH =
 const NAMES := {AIM: "aim", WEAK: "weak", CHARGE: "charge", SHOT: "shot", CLOSING: "closing", SWING: "swing",
 	DASH: "dash", SLAM: "slam", HOOK: "hook", HEAL: "heal", ABOVE: "above", LOB: "lob", BLAST: "blast", BLINK: "blink",
 	LAND: "land", DASHED: "dashed", HOOKED: "hooked"}
+const SIGHT := CLOSING | DASH | HEAL   ## what it only knows by seeing you: not through a wall
 const LAND_FALL := 3.0   ## coming down slower than this (m/s: a step, a curb) isn't a landing
+
+
+## What you're doing this tick, the same for every enemy.
+class You:
+	var eye: Vector3
+	var look: Vector3
+	var gun_out: bool     ## a ranged weapon in your hands: they watch your crosshair
+	var sword_out: bool   ## a close one: they watch you closing in
+	var flat_vel: Vector3
+	var hooked: Node3D    ## what your grapple holds
+	var healing: bool
+
+
+	func update(p: Player) -> void:
+		eye = p.camera.global_position
+		look = -p.camera.global_basis.z
+		var held: WeaponDef = p.arsenal.def() if p.gun != null else null
+		gun_out = held != null and not held.is_melee()
+		sword_out = held != null and held.is_melee()
+		flat_vel = Vector3(p.velocity.x, 0.0, p.velocity.z)
+		hooked = p.grapple.hooked_enemy() if p.grapple != null else null
+		healing = p.is_using_item()
+
 
 @export var enabled := true   ## enemies can see your attacks coming (off: no enemy reads you, whatever its own switch says)
 @export var aim_hold := 0.35   ## seconds your crosshair must stay on an enemy before it counts as aiming at it (quick sweeps across don't count)
@@ -57,12 +82,13 @@ const LAND_FALL := 3.0   ## coming down slower than this (m/s: a step, a curb) i
 
 var player: Player
 
+var _you := You.new()
 var _mask := {}     ## enemy id -> threat bits this frame
 var _dir := {}      ## enemy id -> flat direction the threat travels (from you toward it)
 var _aim_t := {}    ## enemy id -> seconds the crosshair has been on it
 var _scope_t := {}  ## enemy id -> seconds a scope has been on it
 var _weak_t := {}   ## enemy id -> seconds the crosshair has been on its weak spot
-var _flash := {}    ## enemy id -> {bit: seconds left} for SHOT / SWING
+var _flash := {}    ## enemy id -> {bit: seconds left}: shots, swings, what was announced
 
 
 func _ready() -> void:
@@ -117,16 +143,7 @@ func _physics_process(delta: float) -> void:
 		_weak_t.clear()
 		_flash.clear()
 		return
-	var cam := player.camera
-	var eye := cam.global_position
-	var look := -cam.global_basis.z
-	var held: WeaponDef = player.arsenal.def() if player.gun != null else null
-	var gun_out := held != null and not held.is_melee()   # (a ranged weapon in your hands: they watch your crosshair)
-	var sword_out := held != null and held.is_melee()   # (a close one: they watch you closing in)
-	var flat_vel := Vector3(player.velocity.x, 0.0, player.velocity.z)
-	var hooked: Node3D = player.grapple.hooked_enemy() if player.grapple != null else null
-	var healing := player.is_using_item()
-	var space := player.get_world_3d().direct_space_state
+	_you.update(player)
 	var seen := {}
 	var reach := maxf(maxf(aim_range, heal_range), maxf(dash_range, melee_range)) + 2.0   # (further: nothing here can count)
 	for e: Node in _targets():
@@ -134,61 +151,14 @@ func _physics_process(delta: float) -> void:
 			continue
 		var id := e.get_instance_id()
 		seen[id] = true
-		var bits := 0
 		var c := Combat.hit_capsule(e)   # (once per enemy: some bodies work it out each call)
-		var dist := Geometry3D.get_closest_point_to_segment(eye, c[0], c[1]).distance_to(eye) - float(c[2])
+		var dist := Geometry3D.get_closest_point_to_segment(_you.eye, c[0], c[1]).distance_to(_you.eye) - float(c[2])
 		if dist > reach and not _flash.has(id):
 			_aim_t.erase(id)
 			_scope_t.erase(id)
 			_weak_t.erase(id)
 			continue
-		var to := flat((c[0] + c[1]) * 0.5 - player.global_position)
-		# Crosshair on it (held), on its weak spot (held), a rail charge at it.
-		var on_body := gun_out and _ray_on(eye, look, c[0], c[1], float(c[2]) + aim_margin, e)
-		_aim_t[id] = float(_aim_t.get(id, 0.0)) + delta if on_body else 0.0
-		if _aim_t[id] >= aim_hold:
-			bits |= AIM
-		var scoped: bool = on_body and player.scoped()
-		_scope_t[id] = float(_scope_t.get(id, 0.0)) + delta if scoped else 0.0
-		if on_body and (player.gun.charging or _scope_t[id] >= aim_hold):
-			bits |= CHARGE
-		var on_weak := false
-		if gun_out and e.has_method("get_weak_spot"):
-			var w: Array = e.call("get_weak_spot")
-			on_weak = not w.is_empty() and _faces(w[0], c, eye) and _ray_on(eye, look, w[0], w[0], float(w[1]) + aim_margin * 0.5, e)
-		_weak_t[id] = float(_weak_t.get(id, 0.0)) + delta if on_weak else 0.0
-		if _weak_t[id] >= aim_hold:
-			bits |= WEAK
-		# Closing in with the sword, dashing at it, slamming onto it, hooked.
-		if sword_out and dist <= melee_range and look.dot(to) > 0.5 and flat_vel.dot(to) >= closing_speed:
-			bits |= CLOSING
-		if player.is_dashing() and dist <= dash_range and flat_vel.length() > 0.1 and flat_vel.normalized().dot(to) > 0.8:
-			bits |= DASH
-			_dir[id] = flat_vel.normalized()
-		if player.slam.active() and player.global_position.y > (e as Node3D).global_position.y + 0.5:
-			var flat_d := Vector2(e.global_position.x - player.global_position.x, e.global_position.z - player.global_position.z).length()
-			if flat_d <= player.slam.slam_radius + slam_margin:
-				bits |= SLAM
-		if hooked == e:
-			bits |= HOOK
-		if healing and dist <= heal_range:
-			bits |= HEAL
-		var top := maxf((c[0] as Vector3).y, (c[1] as Vector3).y) + float(c[2])
-		var side := Vector2(player.global_position.x - (e as Node3D).global_position.x, player.global_position.z - (e as Node3D).global_position.z).length()
-		if side <= above_range and player.global_position.y >= top + above_height:
-			bits |= ABOVE
-		# What it would only see (closing in, a dash, a heal): not through a wall.
-		var sight_bits := CLOSING | DASH | HEAL
-		if bits & sight_bits and Combat.level_between(space, eye, (c[0] + c[1]) * 0.5, e):
-			bits &= ~sight_bits
-		# Flashes (shots, swings) still running.
-		var f: Dictionary = _flash.get(id, {})
-		for b: int in f.keys():
-			f[b] = float(f[b]) - delta
-			if f[b] <= 0.0:
-				f.erase(b)
-			else:
-				bits |= b
+		var bits := _aimed_at(e, c, delta) | _moves_at(e as Node3D, c, dist) | _flashes_on(id, delta)
 		if bits != 0:
 			_mask[id] = bits
 	for d: Dictionary in [_aim_t, _scope_t, _weak_t, _flash]:
@@ -197,7 +167,72 @@ func _physics_process(delta: float) -> void:
 				d.erase(id)
 
 
-## A shot went off: every enemy on or close to its line sees it.
+## Your crosshair on it, on its weak spot, a big shot lined up (`c`: its hit capsule).
+func _aimed_at(e: Node, c: Array, delta: float) -> int:
+	var id := e.get_instance_id()
+	var bits := 0
+	var on_body := _you.gun_out and _ray_on(_you.eye, _you.look, c[0], c[1], float(c[2]) + aim_margin, e)
+	if _held(_aim_t, id, on_body, delta) >= aim_hold:
+		bits |= AIM
+	var scope_t := _held(_scope_t, id, on_body and player.scoped(), delta)
+	if on_body and (player.gun.charging or scope_t >= aim_hold):
+		bits |= CHARGE
+	var on_weak := false
+	if _you.gun_out and e.has_method("get_weak_spot"):
+		var w: Array = e.call("get_weak_spot")
+		on_weak = not w.is_empty() and _faces(w[0], c, _you.eye) and _ray_on(_you.eye, _you.look, w[0], w[0], float(w[1]) + aim_margin * 0.5, e)
+	if _held(_weak_t, id, on_weak, delta) >= aim_hold:
+		bits |= WEAK
+	return bits
+
+
+## Counts how long something has been true of an enemy (`times`: its id -> seconds); false starts it over.
+func _held(times: Dictionary, id: int, now: bool, delta: float) -> float:
+	times[id] = float(times.get(id, 0.0)) + delta if now else 0.0
+	return times[id]
+
+
+## You closing in on it, dashing at it, slamming onto it, hooked to it, healing near it, over it.
+func _moves_at(e: Node3D, c: Array, dist: float) -> int:
+	var bits := 0
+	var pos := player.global_position
+	var mid: Vector3 = (c[0] + c[1]) * 0.5
+	var to := flat(mid - pos)
+	var side := Vector2(e.global_position.x - pos.x, e.global_position.z - pos.z).length()
+	if _you.sword_out and dist <= melee_range and _you.look.dot(to) > 0.5 and _you.flat_vel.dot(to) >= closing_speed:
+		bits |= CLOSING
+	if player.is_dashing() and dist <= dash_range and _you.flat_vel.length() > 0.1 and _you.flat_vel.normalized().dot(to) > 0.8:
+		bits |= DASH
+		_dir[e.get_instance_id()] = _you.flat_vel.normalized()
+	if player.slam.active() and pos.y > e.global_position.y + 0.5 and side <= player.slam.slam_radius + slam_margin:
+		bits |= SLAM
+	if _you.hooked == e:
+		bits |= HOOK
+	if _you.healing and dist <= heal_range:
+		bits |= HEAL
+	var top := maxf((c[0] as Vector3).y, (c[1] as Vector3).y) + float(c[2])
+	if side <= above_range and pos.y >= top + above_height:
+		bits |= ABOVE
+	if bits & SIGHT and Combat.level_between(player.get_world_3d().direct_space_state, _you.eye, mid, e):
+		bits &= ~SIGHT
+	return bits
+
+
+## The flashes still running on it (shots, swings, what was announced).
+func _flashes_on(id: int, delta: float) -> int:
+	var f: Dictionary = _flash.get(id, {})
+	var bits := 0
+	for b: int in f.keys():
+		f[b] = float(f[b]) - delta
+		if f[b] <= 0.0:
+			f.erase(b)
+		else:
+			bits |= b
+	if f.is_empty():
+		_flash.erase(id)
+	return bits
+
+
 ## One of your weapons was used: a close one (a swing, a sword move) reads as a strike within its
 ## reach; a hitscan gun as a shot down your aim. (Projectiles are read in flight: incoming.)
 func _on_used(d: WeaponDef, _action: StringName) -> void:
@@ -210,6 +245,7 @@ func _on_used(d: WeaponDef, _action: StringName) -> void:
 		_on_fired()
 
 
+## A shot went off: every enemy on or close to its line sees it.
 func _on_fired() -> void:
 	var cam := player.camera
 	var eye := cam.global_position
