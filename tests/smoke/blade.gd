@@ -1820,7 +1820,7 @@ func _ending_checks() -> void:
 		var breaks = f.def.phases[0].last_act
 		breaks.on = how != "switched off"
 		player.invulnerable = false
-		var plane: float = player.fall_height()
+		var plane: float = player.kill_plane_y
 		_put(player, ar.global_position + Vector3(6, 0.1, 10))
 		await _frames(10)
 		var scars := [[Vector2(-20, -9), Vector2(24, 3)], [Vector2(5, -25), Vector2(-9, 26)]]
@@ -1901,7 +1901,7 @@ func _ending_checks() -> void:
 		player = get_first_node_in_group("player")
 		player.invulnerable = false
 		var now = run.fight
-		after.append([player.global_position.y > now.global_position.y - 0.3, player.is_on_floor(), player.process_mode != Node.PROCESS_MODE_DISABLED, is_equal_approx(player.fall_height(), plane),
+		after.append([player.global_position.y > now.global_position.y - 0.3, player.is_on_floor(), player.process_mode != Node.PROCESS_MODE_DISABLED, is_equal_approx(player.kill_plane_y, plane),
 			now.place == 1 and now.all_fighters()[0].phase == 1, not now.get_node("LooseFloor").loose, get_nodes_in_group("last_acts").is_empty(), now.all_fighters()[0]._by_id.has(&"cut")])
 	var a: Dictionary = out["on the floor"]
 	_check("the blade breaks the floor: at its mark (two thirds of its health), however hard the hit; it goes round, you stand and can't be hurt, nor can it, and your time stands still",
@@ -2536,7 +2536,7 @@ func _dark_checks() -> void:
 		sd.strips_stay = 2.0
 		f.health.health = 700.0
 		var row := {"lit before": [fl._top.light_energy, fl._lamps.map(func(l) -> float: return l.light_energy)], "strips": 0}
-		var hurt_was: bool = player.cant_be_hurt()
+		var hurt_was: bool = player.invulnerable
 		var clock: float = run.time
 		f.health.take_damage(1.0e6, f.global_position)   # (one hit, however big, stops at the mark)
 		row["left"] = snappedf(f.health.health, 0.01)
@@ -2575,7 +2575,7 @@ func _dark_checks() -> void:
 			await physics_frame
 		row["took"] = snappedf(t, 0.01)
 		await physics_frame
-		row["after"] = {"phase": f.phase, "fights": f.situation, "place": ar.place, "dead": f.health.is_dead, "time runs": not ar.in_interlude, "you as you were": player.cant_be_hurt() == hurt_was, "brain": f.situation == (&"fight" if f.brain_on else &"idle"),
+		row["after"] = {"phase": f.phase, "fights": f.situation, "place": ar.place, "dead": f.health.is_dead, "time runs": not ar.in_interlude, "you as you were": player.invulnerable == hurt_was, "brain": f.situation == (&"fight" if f.brain_on else &"idle"),
 			"top": fl._top.light_energy, "cuts": fl._lamps.map(func(l) -> float: return l.light_energy), "on him": fl._on_it.light_energy if fl._on_it != null else 0.0,
 			"dark mood": root.get_node("Skies").has_mood(fl.DARK_MOOD), "hangs": rig.hangs, "drunk": rig.drunk, "under": rig.hide_pieces().all(func(m) -> bool: return m.material_override == rig.under),
 			"same moves": f.moves == f.def.moves, "speed": f.speed, "rally": f.def.phases[1].rally == f.def.phases[0].rally}

@@ -124,7 +124,7 @@ func _draw_zones(p: Player) -> void:
 				DebugDraw3D.draw_box(c, Quaternion.IDENTITY, z["s"], col, true)
 	# You: most checks use your feet, shots use a body this wide.
 	var feet := p.global_position + Vector3.UP * 0.03
-	var dodge := p.dash.is_untouchable() or p.cant_be_hurt()
+	var dodge := p.dash.is_untouchable() or bool(p.invulnerable)
 	var you := Color(0.6, 0.6, 0.6) if dodge else Color(0.3, 1.0, 0.45)
 	_circle(feet, Projectile.PLAYER_RADIUS, you)
 	DebugDraw3D.draw_line(feet - Vector3.RIGHT * 0.15, feet + Vector3.RIGHT * 0.15, you)

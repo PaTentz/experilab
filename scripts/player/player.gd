@@ -176,10 +176,7 @@ var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets
 # Health
 var health := 100.0
 var at_machine := false   ## playing an arcade machine: nothing can hurt you (online the world goes on around you)
-var safe := Holds.new()   ## held: nothing can hurt you (between two phases of a boss; online, just back)
-var stays_down := Holds.new()   ## held: dying doesn't put you back at the start, whoever holds it shows what comes next (a fight)
-var falls_kill := Holds.new()   ## held: falling off the world is a death, not a trip back to the start (a fight, a level's fall line)
-var fall_line := Holds.new()   ## held, a height: falling below it counts as off the world, instead of below kill_plane_y (a level, a floor going down)
+var fall_kills := false   ## falling off the world is a death, not a trip back to the start (set by a FightArena while it runs)
 var last_hurt_source := ""   ## what hit you last (for the run recorder)
 var last_hurt_from := Vector3.ZERO   ## flat direction toward what hit you last (zero = from nowhere, e.g. lava)
 var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
@@ -355,7 +352,7 @@ func _step(delta: float) -> void:
 
 	slide_sparks.emitting = sliding and on_floor and hvel.length() > 5.0
 
-	if global_position.y < fall_height():
+	if global_position.y < kill_plane_y:
 		_fell_out()
 
 
@@ -472,7 +469,7 @@ func _crawl(delta: float) -> void:
 		crawl_pull += delta * TAU * 0.9 * (hvel.length() / maxf(crawl_speed, 0.1))   # (a pull a little under every second)
 	_go_on()
 	_was_on_floor = is_on_floor()
-	if global_position.y < fall_height():
+	if global_position.y < kill_plane_y:
 		_fell_out()
 
 #endregion
@@ -810,7 +807,7 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 ## the hit's flags, never who threw it: a move can dodge what's dodgeable, the guard can stop
 ## what's blockable.
 func receive_hit(hit: HitInfo) -> void:
-	if cant_be_hurt() or at_machine or abilities.untouchable() or health <= 0.0:
+	if invulnerable or at_machine or abilities.untouchable() or health <= 0.0:
 		return
 	if abilities.evades(hit):   # (a dash: a perfect dodge, or its untouchable start)
 		return
@@ -862,7 +859,7 @@ func _past_your_guard(hit: HitInfo) -> float:
 
 func _die(source: String) -> void:
 	died.emit()
-	if not respawn_on_death or stays_down.on():
+	if not respawn_on_death:
 		return
 	if Net.online():
 		Net.death.die(self, source)   # a few seconds down, looking at who did it, then back somewhere safe
@@ -874,7 +871,7 @@ func _die(source: String) -> void:
 ## Staggered for `time` seconds (another player's hook punch), shoved along `push`. Down,
 ## dead or untouchable: nothing.
 func stagger(time: float, push := Vector3.ZERO) -> void:
-	if time <= 0.0 or health <= 0.0 or cant_be_hurt() or crawling:
+	if time <= 0.0 or health <= 0.0 or invulnerable or crawling:
 		return
 	stagger_left = maxf(stagger_left, time)
 	stagger_time = stagger_left
@@ -892,19 +889,10 @@ func is_down() -> bool:
 	return health <= 0.0
 
 
-## Nothing can hurt you: your own setting says so, or somebody holds you safe for now.
-func cant_be_hurt() -> bool:
-	return invulnerable or safe.on()
-
-
-## How low you can fall before you're off the world: a level's line, or your own.
-func fall_height() -> float:
-	return fall_line.or_else(kill_plane_y)
-
-
-## Fell off the world: back to the start, or (falls_kill: a fight) a death like any other, so the fight sees it.
+## Fell off the world: back to the start, or (fall_kills: a kit arena) a death like any
+## other, so the fight sees it.
 func _fell_out() -> void:
-	if not falls_kill.on() or health <= 0.0:
+	if not fall_kills or health <= 0.0:
 		respawn()
 		return
 	last_hurt_source = "a fall"   # (what got you: the fight's "killed by")
