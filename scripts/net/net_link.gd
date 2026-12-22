@@ -9,7 +9,6 @@ extends Node
 ## leaving, keep their order under it.
 ## Polled every drawn frame on the real clock, so a hit freeze or slow-mo never stalls it.
 
-signal peer_joined(id: int)        ## host: someone connected
 signal peer_left(id: int)          ## host: someone went away
 signal connected                   ## joiner: reached the host
 signal disconnected(reason: String)   ## joiner: lost the host, or never reached it
@@ -226,9 +225,7 @@ func _process(_delta: float) -> void:
 		var message: Array = entry[2]
 		var marker: Variant = message[0]
 		if marker is String and marker == _JOINED:
-			if _is_host:
-				peer_joined.emit(from)
-			elif from == HOST:
+			if not _is_host and from == HOST:   # (the host hears of a joiner by its first message)
 				_was_connected = true
 				connected.emit()
 		elif marker is String and marker == _LEFT:

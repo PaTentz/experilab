@@ -62,7 +62,7 @@ func open(mode: int, door: String, hub: int) -> void:
 
 func _to_host(m: Array) -> void:
 	if Net.is_host():
-		_take(Net.my_id(), m)
+		take(Net.my_id(), m)
 	elif Net.online():
 		Net.link.send(NetLink.HOST, [Net.Msg.FIGHT, m])
 
@@ -70,16 +70,12 @@ func _to_host(m: Array) -> void:
 ## Host -> someone (the host itself included).
 func _tell(peer: int, m: Array) -> void:
 	if peer == Net.my_id():
-		_take(NetLink.HOST, m)
+		take(NetLink.HOST, m)
 	elif Net.names.has(peer):
 		Net.link.send(peer, [Net.Msg.FIGHT, m])
 
 
 func take(from: int, m: Array) -> void:
-	_take(from, m)
-
-
-func _take(from: int, m: Array) -> void:
 	if m.is_empty() or not m[0] is String:
 		return
 	var a := m.slice(1)

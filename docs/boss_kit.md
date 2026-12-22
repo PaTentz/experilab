@@ -581,7 +581,7 @@ A boss can come in by itself instead of the 3-2-1, and its hall can keep the cut
 - **The wall that keeps its cuts** (`WallCuts`, a node in a round arena): every long flying cut (`ShotDef.long`) of its that meets the wall stays in it as a thin gap with pale, still light, from try to try and from day to day (in the arena's record). 40 at
   most, then the oldest closes. The OmniLight3Ds under the node are the hall's light: more cuts near one make it brighter, up to a limit. A light from your side falls only on the boss, so it stays the palest thing in the dark.
 - **Bodies in the dark** (`HangingBodies`): one at each Marker3D under it. They do nothing. `worn.res` is made by `tools/bodies/worn_body.gd` from the boss's own body.
-- After a death a fight's place gets its own light back (`Run._on_kit_retried`): before, every boss's place lost it with the first death.
+- After a death a fight's place gets its own light back (`Run._on_fight_retried`): before, every boss's place lost it with the first death.
 - Lab: Enemies › The Blade › Way in, and › Hall.
 
 ## 6. Left for later, on purpose

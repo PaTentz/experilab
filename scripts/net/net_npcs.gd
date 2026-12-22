@@ -91,8 +91,8 @@ func tick() -> void:
 
 
 ## Friend: the host's NPCs now.
-func take_state(m: Array) -> void:
-	if not copies() or m.size() < 5 or not m[1] is int or int(m[1]) != GameFlow.mode or not (m[2] is float):
+func take_state(from: int, m: Array) -> void:
+	if from != NetLink.HOST or not copies() or m.size() < 5 or not m[1] is int or int(m[1]) != GameFlow.mode or not (m[2] is float):
 		return
 	var c := consultant(get_tree())
 	if c != null and m[3] is Array:

@@ -33,7 +33,7 @@ var host_address := "dismissed-lightweight.tun.ply.gg:44954"
 @export_range(0, 300, 5) var fake_jitter_ms := 0     ## and arrives up to this much earlier or later at random (a bumpy line)
 @export_range(0.0, 0.5, 0.01) var fake_loss := 0.0   ## pretend this share of position updates gets lost on the way (0.15 = 15%)
 
-## Every message is [Msg, ...]. Joiner -> host unless marked.
+## Every message is [Msg, ...]. Joiner -> host unless marked. A joiner isn't in until its HELLO was answered with WELCOME.
 enum Msg {
 	HELLO,    # [version, name]
 	WELCOME,  # host -> joiner: [names]: you're in
@@ -113,7 +113,6 @@ func _ready() -> void:
 	link.name = "Link"
 	add_child(link)
 	link.connect_timeout = JOIN_TIMEOUT
-	link.peer_joined.connect(func(_id: int) -> void: pass)   # (the joiner says hello first: version and name)
 	link.peer_left.connect(_on_peer_left)
 	link.connected.connect(_on_connected)
 	link.disconnected.connect(_on_disconnected)
@@ -291,105 +290,197 @@ func _on_peer_left(id: int) -> void:
 		link.send(NetLink.ALL, [Msg.NAMES, names])
 
 
+# ---------------------------------------------------------------- messages in
+
+## Each message goes to its own function here, or to the part it is for. They all check what they read: it may be anything.
 func _on_received(from: int, m: Array) -> void:
 	if not m[0] is int:
 		return
 	match int(m[0]):
-		Msg.HELLO:
-			if state == State.HOSTING and m.size() >= 3 and m[1] is String and m[2] is String:
-				_hello(from, m[1], m[2])
-		Msg.WELCOME:
-			if state == State.JOINING and from == NetLink.HOST and m.size() >= 2 and m[1] is Dictionary:
-				names = (m[1] as Dictionary).duplicate()
-				state = State.JOINED
-				_say("Joined.")
-				last_message = ""
-				joined.emit()
-		Msg.REFUSE:
-			if from == NetLink.HOST and m.size() >= 2 and m[1] is String:
-				_refused = true
-				leave()
-				_say(m[1])
-		Msg.NAMES:
-			if state == State.JOINED and from == NetLink.HOST and m.size() >= 2 and m[1] is Dictionary:
-				names = (m[1] as Dictionary).duplicate()
-				for id: int in remotes.keys():
-					if not names.has(id):
-						_drop_remote(id)
-						tracks.forget(id)
-		Msg.STATE:
-			if m.size() >= 2 and m[1] is PackedByteArray:
-				var whose := _relay(from, m, false)
-				if whose > 0:
-					var frame := NetFrame.unpack(m[1])
-					if not frame.is_empty():
-						tracks.file(whose, whose, frame)
-						if state == State.HOSTING:
-							peer_place[whose] = int(frame[4])
-		Msg.EVENT:
-			if m.size() >= 3 and m[1] is String and m[2] is Array:
-				var whose := _relay(from, m, true)
-				if whose > 0 and state == State.HOSTING:
-					npcs.friend_moved(whose, m[1])
-				if whose > 0:
-					moves.show(whose, m[1], m[2])
-		Msg.RULES:
-			if state == State.JOINED and from == NetLink.HOST and m.size() >= 6 and m[1] is bool and m[2] is bool and m[3] is bool \
-					and (m[4] is float or m[4] is int) and (m[5] is float or m[5] is int):
-				_rules = [m[1], m[2], m[3], clampf(float(m[4]), 0.5, 10.0), clampf(float(m[5]), 0.0, 6.0)]
-		Msg.SKY:
-			if state == State.JOINED and from == NetLink.HOST and m.size() >= 2 and m[1] is Array:
-				Skies.apply_sync(m[1])
-		Msg.HIT:
-			if m.size() >= 5 and m[1] is int and (m[2] is float or m[2] is int) and m[3] is Vector3 and m[4] is String:
-				if state == State.HOSTING and names.has(from):
-					var head: bool = m.size() >= 8 and m[7] is bool and m[7]   # (a head hit: the number they see is critical)
-					if int(m[1]) == NetLink.HOST:
-						_take_friend_hit(from, float(m[2]), m[3], m[4], Vector3.ZERO, head)
-					elif names.has(int(m[1])):
-						link.send(int(m[1]), [Msg.HIT, m[1], m[2], m[3], m[4], from, Vector3.ZERO, head])
-				elif state == State.JOINED and from == NetLink.HOST and m.size() >= 6 and m[5] is int:
-					_take_friend_hit(int(m[5]), float(m[2]), m[3], m[4], m[6] if m.size() >= 7 and m[6] is Vector3 else Vector3.ZERO,
-						m.size() >= 8 and m[7] is bool and m[7])
-		Msg.HIT_TAKEN:
-			if m.size() >= 4 and m[1] is int and m[2] is int and (m[3] is float or m[3] is int) and is_finite(float(m[3])):
-				if state == State.HOSTING and names.has(from):
-					score.landed(int(m[1]), from, float(m[3]), String(m[4]) if m.size() >= 5 and m[4] is String else "a hit")
-					var head: bool = m.size() >= 6 and m[5] is bool and m[5]
-					if int(m[1]) == NetLink.HOST:
-						_show_hit_taken(from, float(m[3]), head)
-					elif names.has(int(m[1])):
-						link.send(int(m[1]), [Msg.HIT_TAKEN, m[1], from, m[3], "", head])
-				elif state == State.JOINED and from == NetLink.HOST:
-					_show_hit_taken(int(m[2]), float(m[3]), m.size() >= 6 and m[5] is bool and m[5])
-		Msg.FOE_HURT:
-			if from == authority() and not runs_here() and m.size() >= 5 and (m[1] is float or m[1] is int) and m[2] is Vector3 and m[3] is String:
-				_take_friend_hit(-1, float(m[1]), m[2], m[3], m[4] if m[4] is Vector3 else Vector3.ZERO)
-		Msg.SHOT, Msg.SHOT_GONE, Msg.PARRY, Msg.FX:
-			foes.take(from, m)
-		Msg.NPCS:
-			if from == NetLink.HOST:
-				npcs.take_state(m)
-		Msg.NPC:
-			npcs.take(from, m)
-		Msg.FWD:
-			if state == State.HOSTING and names.has(from) and m.size() >= 3 and m[1] is int and m[2] is Array:
-				_forward(from, int(m[1]), m[2])
-		Msg.FWD_IN:
-			if state == State.JOINED and from == NetLink.HOST and m.size() >= 3 and m[1] is int and m[2] is Array \
-					and not (m[2] as Array).is_empty() and m[2][0] is int and not int(m[2][0]) in [Msg.FWD, Msg.FWD_IN]:
-				_on_received(int(m[1]), m[2])
-		Msg.FIGHT:
-			if m.size() >= 2 and m[1] is Array:
-				fights.take(from, m[1])
-		Msg.PARTY:
-			if m.size() >= 2 and m[1] is Array:
-				party.take(from, m[1])
-		Msg.SCORE:
-			if m.size() >= 2 and m[1] is Array:
-				score.take(from, m[1])
-		Msg.TUNING:
-			tuning.take(from, m)
+		Msg.HELLO: _got_hello(from, m)
+		Msg.WELCOME: _got_welcome(from, m)
+		Msg.REFUSE: _got_refusal(from, m)
+		Msg.NAMES: _got_names(from, m)
+		Msg.STATE: _got_state(from, m)
+		Msg.EVENT: _got_event(from, m)
+		Msg.RULES: _got_rules(from, m)
+		Msg.SKY: _got_sky(from, m)
+		Msg.HIT: _got_hit(from, m)
+		Msg.HIT_TAKEN: _got_hit_taken(from, m)
+		Msg.FOE_HURT: _got_foe_hit(from, m)
+		Msg.FWD: _got_to_pass_on(from, m)
+		Msg.FWD_IN: _got_passed_on(from, m)
+		Msg.SHOT, Msg.SHOT_GONE, Msg.PARRY, Msg.FX: foes.take(from, m)
+		Msg.NPCS: npcs.take_state(from, m)
+		Msg.NPC: npcs.take(from, m)
+		Msg.FIGHT: fights.take(from, _list_in(m))
+		Msg.PARTY: party.take(from, _list_in(m))
+		Msg.SCORE: score.take(from, _list_in(m))
+		Msg.TUNING: tuning.take(from, m)
+
+
+## You joined and this is the host talking.
+func _from_host(from: int) -> bool:
+	return state == State.JOINED and from == NetLink.HOST
+
+
+static func _list_in(m: Array) -> Array:
+	return m[1] if m.size() >= 2 and m[1] is Array else []
+
+
+static func _is_number(v: Variant) -> bool:
+	return v is float or v is int
+
+
+## Is there a yes at this place of the message? (It may be too short.)
+static func _yes_at(m: Array, i: int) -> bool:
+	return m.size() > i and m[i] is bool and m[i]
+
+
+## Somebody wants in. The same version: they are, and everyone gets the new list. Another one: refused, and why.
+func _got_hello(id: int, m: Array) -> void:
+	if state != State.HOSTING or m.size() < 3 or not m[1] is String or not m[2] is String:
+		return
+	if m[1] != version():
+		link.send(id, [Msg.REFUSE, "The host has version %s, you have %s. Get the newest version from the host." % [version(), m[1]]])
+		get_tree().create_timer(0.5, true, false, true).timeout.connect(func() -> void:
+			if state == State.HOSTING:
+				link.kick(id))
+		return
+	names[id] = clean_name(m[2])
+	link.send(id, [Msg.WELCOME, names])
+	link.send(id, [Msg.RULES] + _rules_now())
+	tuning.send_to(id)
+	link.send(id, [Msg.SKY, Skies.sync_state()])
+	link.send(NetLink.ALL, [Msg.NAMES, names])
+
+
+func _got_welcome(from: int, m: Array) -> void:
+	if state != State.JOINING or from != NetLink.HOST or m.size() < 2 or not m[1] is Dictionary:
+		return
+	names = (m[1] as Dictionary).duplicate()
+	state = State.JOINED
+	_say("Joined.")
+	last_message = ""
+	joined.emit()
+
+
+func _got_refusal(from: int, m: Array) -> void:
+	if from != NetLink.HOST or m.size() < 2 or not m[1] is String:
+		return
+	_refused = true
+	leave()
+	_say(m[1])
+
+
+func _got_names(from: int, m: Array) -> void:
+	if not _from_host(from) or m.size() < 2 or not m[1] is Dictionary:
+		return
+	names = (m[1] as Dictionary).duplicate()
+	for id: int in remotes.keys():
+		if not names.has(id):
+			_drop_remote(id)
+			tracks.forget(id)
+
+
+func _got_state(from: int, m: Array) -> void:
+	if m.size() < 2 or not m[1] is PackedByteArray:
+		return
+	var whose := _relay(from, m, false)
+	var frame: Array = NetFrame.unpack(m[1]) if whose > 0 else []
+	if frame.is_empty():
+		return
+	tracks.file(whose, whose, frame)
+	if state == State.HOSTING:
+		peer_place[whose] = int(frame[4])
+
+
+func _got_event(from: int, m: Array) -> void:
+	if m.size() < 3 or not m[1] is String or not m[2] is Array:
+		return
+	var whose := _relay(from, m, true)
+	if whose <= 0:
+		return
+	if state == State.HOSTING:
+		npcs.friend_moved(whose, m[1])
+	moves.show(whose, m[1], m[2])
+
+
+func _got_rules(from: int, m: Array) -> void:
+	if _from_host(from) and m.size() >= 6 and m[1] is bool and m[2] is bool and m[3] is bool and _is_number(m[4]) and _is_number(m[5]):
+		_rules = [m[1], m[2], m[3], clampf(float(m[4]), 0.5, 10.0), clampf(float(m[5]), 0.0, 6.0)]
+
+
+func _got_sky(from: int, m: Array) -> void:
+	if _from_host(from) and m.size() >= 2 and m[1] is Array:
+		Skies.apply_sync(m[1])
+
+
+## A friend's weapon hit somebody: you, or (you host) another friend, whose game gets it.
+func _got_hit(from: int, m: Array) -> void:
+	if m.size() < 5 or not m[1] is int or not _is_number(m[2]) or not m[3] is Vector3 or not m[4] is String:
+		return
+	var victim := int(m[1])
+	var head := _yes_at(m, 7)
+	if state == State.HOSTING and names.has(from):
+		if victim == NetLink.HOST:
+			_take_friend_hit(from, float(m[2]), m[3], m[4], Vector3.ZERO, head)
+		elif names.has(victim):
+			link.send(victim, [Msg.HIT, victim, m[2], m[3], m[4], from, Vector3.ZERO, head])
+	elif _from_host(from) and m.size() >= 6 and m[5] is int:
+		var launch: Vector3 = m[6] if m.size() >= 7 and m[6] is Vector3 else Vector3.ZERO
+		_take_friend_hit(int(m[5]), float(m[2]), m[3], m[4], launch, head)
+
+
+## What a hit on a friend really did: shown to the shooter, counted by the host.
+func _got_hit_taken(from: int, m: Array) -> void:
+	if m.size() < 4 or not m[1] is int or not m[2] is int or not _is_number(m[3]) or not is_finite(float(m[3])):
+		return
+	var shooter := int(m[1])
+	var amount := float(m[3])
+	var head := _yes_at(m, 5)
+	if state == State.HOSTING and names.has(from):
+		score.landed(shooter, from, amount, String(m[4]) if m.size() >= 5 and m[4] is String else "a hit")
+		if shooter == NetLink.HOST:
+			_show_hit_taken(from, amount, head)
+		elif names.has(shooter):
+			link.send(shooter, [Msg.HIT_TAKEN, shooter, from, m[3], "", head])
+	elif _from_host(from):
+		_show_hit_taken(int(m[2]), amount, head)
+
+
+## An enemy hit you in the game that runs this place.
+func _got_foe_hit(from: int, m: Array) -> void:
+	if from == authority() and not runs_here() and m.size() >= 5 and _is_number(m[1]) and m[2] is Vector3 and m[3] is String:
+		_take_friend_hit(-1, float(m[1]), m[2], m[3], m[4] if m[4] is Vector3 else Vector3.ZERO)
+
+
+## Host: a message a friend sends to another one, or to everyone. What only the host may say isn't passed on.
+func _got_to_pass_on(from: int, m: Array) -> void:
+	if state != State.HOSTING or not names.has(from) or m.size() < 3 or not m[1] is int or not m[2] is Array:
+		return
+	var to := int(m[1])
+	var inner: Array = m[2]
+	if inner.is_empty() or not inner[0] is int \
+			or int(inner[0]) in [Msg.FWD, Msg.FWD_IN, Msg.HELLO, Msg.WELCOME, Msg.REFUSE, Msg.NAMES, Msg.RULES, Msg.SKY, Msg.TUNING]:
+		return
+	var reliable := not int(inner[0]) in _STREAMS
+	if to == NetLink.ALL:
+		_on_received(from, inner)
+		link.send(-from, [Msg.FWD_IN, from, inner], reliable)
+	elif to == NetLink.HOST:
+		_on_received(from, inner)
+	elif names.has(to):
+		link.send(to, [Msg.FWD_IN, from, inner], reliable)
+
+
+## A message from another friend, passed on by the host.
+func _got_passed_on(from: int, m: Array) -> void:
+	if not _from_host(from) or m.size() < 3 or not m[1] is int or not m[2] is Array:
+		return
+	var inner: Array = m[2]
+	if not inner.is_empty() and inner[0] is int and not int(inner[0]) in [Msg.FWD, Msg.FWD_IN]:
+		_on_received(int(m[1]), inner)
 
 
 ## A player's update or move: the host passes it on to everyone else. Returns whose it is
@@ -406,22 +497,6 @@ func _relay(from: int, m: Array, reliable: bool) -> int:
 	if state == State.JOINED and from == NetLink.HOST and m.size() > n and m[n] is int:
 		return int(m[n])
 	return 0
-
-
-## Joiner -> host: who I am. Same version = in (everyone gets the new list); else refused.
-func _hello(id: int, their_version: String, their_name: String) -> void:
-	if their_version != version():
-		link.send(id, [Msg.REFUSE, "The host has version %s, you have %s. Get the newest version from the host." % [version(), their_version]])
-		get_tree().create_timer(0.5, true, false, true).timeout.connect(func() -> void:
-			if state == State.HOSTING:
-				link.kick(id))
-		return
-	names[id] = clean_name(their_name)
-	link.send(id, [Msg.WELCOME, names])
-	link.send(id, [Msg.RULES] + _rules_now())
-	tuning.send_to(id)
-	link.send(id, [Msg.SKY, Skies.sync_state()])
-	link.send(NetLink.ALL, [Msg.NAMES, names])
 
 
 # ---------------------------------------------------------------- where everyone is
@@ -662,20 +737,6 @@ func mirror_fx(kind: String, args: Array) -> void:
 		send_all([Msg.FX, place(), kind, args])
 
 
-## Host: pass a message on (Msg.FWD).
-func _forward(from: int, to: int, inner: Array) -> void:
-	if inner.is_empty() or not inner[0] is int or int(inner[0]) in [Msg.FWD, Msg.FWD_IN, Msg.HELLO, Msg.WELCOME, Msg.REFUSE, Msg.NAMES, Msg.RULES, Msg.SKY, Msg.TUNING]:
-		return
-	var reliable := not int(inner[0]) in _STREAMS
-	if to == NetLink.ALL:
-		_on_received(from, inner)
-		link.send(-from, [Msg.FWD_IN, from, inner], reliable)
-	elif to == NetLink.HOST:
-		_on_received(from, inner)
-	elif names.has(to):
-		link.send(to, [Msg.FWD_IN, from, inner], reliable)
-
-
 # ---------------------------------------------------------------- you in a menu
 
 ## Online the world can't stop for your menu: your player stands still and takes no input, the rest goes on. (Pausing itself
@@ -698,11 +759,6 @@ func _hold_player() -> void:
 			me.process_mode = mode
 			if hold:
 				me.velocity = Vector3.ZERO
-
-
-## Who finished the boss off (peer id): the kill moment and the end screen say so.
-func show_finisher(who: int) -> void:
-	Fx.kill_moment.set_finished_by("you" if who == _my_id() else String(names.get(who, "a friend")))
 
 
 func _my_id() -> int:

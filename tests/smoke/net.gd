@@ -642,10 +642,8 @@ func _is_rope_body(c) -> bool:
 
 
 ## A boss kill's moment (a fighter whose feel has kill_moment on): your view turns to it through
-## the slow motion, the HUD fades away and comes back after; online, who landed the last hit is
-## named (a friend's hit names them, yours says "you"). The test dummy, its moment switched on.
+## the slow motion, the HUD fades away and comes back after. The test dummy, its moment switched on.
 func _kill_moment_checks() -> void:
-	var net = root.get_node("Net")
 	var km = root.get_node("Fx").kill_moment
 	var hold0: float = km.hold_time
 	km.hold_time = 0.6   # (shorter here, same moment; tests run it on frames, Fx.frame_clock)
@@ -679,20 +677,6 @@ func _kill_moment_checks() -> void:
 	km.hold_time = hold0
 	_check("kill moment: the boss dies, your view swings round to it (from behind you), the HUD fades away and comes back after",
 		started and away > 120.0 and toward < 15.0 and hidden[0] < 0.1 and hidden[1] and back == 1.0, [started, roundi(away), roundi(toward), hidden, back])
-	# Online: who landed the last hit (show_finisher); each screen names them.
-	var was: Array = [net.state, net.names.duplicate()]
-	net.state = net.State.HOSTING
-	net.names = {net._my_id(): "Me", 5: "Pal"}
-	var names := [km.finished_by]
-	net.show_finisher(5)
-	names.append(km.finished_by)
-	net.show_finisher(net._my_id())
-	names.append(km.finished_by)
-	net.state = was[0]
-	net.names = was[1]
-	km.set_finished_by("")
-	_check("kill moment: online, everyone's told who finished it (a friend's last hit names them, yours says you); alone it says nothing",
-		names == ["", "Pal", "you"], names)
 	player.invulnerable = false
 	await _mode_back(15)
 

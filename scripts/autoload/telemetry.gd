@@ -216,7 +216,7 @@ func _sample() -> void:
 
 # ---------------------------------------------------------------- binding
 
-## (Re)connect whenever the scene is (re)loaded.
+## A new scene is a new player and a new run: listen to them.
 func _bind() -> void:
 	if _player != null and is_instance_valid(_player):
 		return
@@ -226,91 +226,135 @@ func _bind() -> void:
 	_run = get_tree().get_first_node_in_group("run") as Run
 	log_event("scene", {"name": String(get_tree().current_scene.name) if get_tree().current_scene else "",
 		"mode": _run.info.key if _run != null else "?"})
-
-	_player.hurt.connect(func(amount: float) -> void:
-		count("hurt_" + String(_player.last_hurt_source), amount)
-		log_event("hurt", {"dmg": amount, "src": _player.last_hurt_source, "hp": roundi(float(_player.health))}))
-	_player.died.connect(func() -> void: log_event("died", {"src": _player.last_hurt_source}))
-	if _player.style != null:   # the style meter (docs/style_meter.md): every line it names, every rank change
-		_player.style.scored.connect(func(text: String, pts: float) -> void: log_event("style", {"text": text, "pts": snappedf(pts, 0.1)}))
-		_player.style.rank_changed.connect(func(_r: int, up: bool, by_hit: bool) -> void:
-			log_event("style_rank", {"rank": _player.style.letter(), "up": up, "by_hit": by_hit}))
-		_player.style.found_move.connect(func(id: StringName) -> void: log_event("style_new", {"move": String(id)}))
-	if _player.healing != null:   # every heal by where it came from (run_end stats: heal_rip, heal_rally, heal_parry...)
-		_player.healing.healed.connect(func(amount: float, why: String) -> void: count("heal_" + (why if why != "" else "other"), amount))
-	if _player.rip != null:   # rip it out (docs/rip_it_out.md): each rip, and health that came out but healed nothing
-		_player.rip.ripped.connect(func(id: StringName, amount: float) -> void: count("rip_out", amount); log_event("rip", {"move": String(id), "hp": snappedf(amount, 0.1)}))
-		_player.rip.lost.connect(func(amount: float, why: String) -> void: count("rip_" + why, amount))
-	_player.dashed.connect(func() -> void: count("dashes"); log_event("dash", {"speed": snappedf(float(_player.get_horizontal_speed()), 0.1), "up": snappedf(_player.velocity.y, 0.1)}.merged(
-		{"out": snappedf(_player.dash.exit_speed(), 0.1)} if _player.is_dashing() else {})))
-	_player.wallran.connect(func(speed: float) -> void: count("wallruns"); log_event("wallrun", {"speed": snappedf(speed, 0.1)}))
-	_player.jumped.connect(func() -> void: note("jump"))
-	_player.landed.connect(func(_f: float) -> void: note("land"))
-	_player.mantled.connect(func() -> void: note("mantle"))
-	_player.air_jumped.connect(func() -> void: count("air_jumps"); log_event("air_jump"))
-	_player.effect_applied.connect(func(e: WeaponEffect) -> void:   # each weapon effect that changed a hit, by its title (or file)
-		count("effect_" + (e.title if e.title != "" else (e.resource_path.get_file().get_basename() if e.resource_path != "" else "unnamed")).replace(" ", "_")))
-	if _player.items != null:   # every item: counted when it takes effect (it logs its own details)
-		for it: Item in _player.items.all():
-			if it.stat != "":
-				var stat := it.stat
-				it.finished.connect(func() -> void: count(stat))
-				it.wasted.connect(func() -> void: count(stat + "_wasted"))
-			var id := String(it.id)
-			it.wasted.connect(func() -> void: log_event(id + "_wasted"))
-	_player.dodged.connect(func() -> void: count("dodges"))
-	_player.perfect_dodged.connect(func() -> void: count("perfect_dodges"))
-	_player.slammed.connect(func(fall: float) -> void: count("slams"); log_event("slam", {"fall": snappedf(fall, 0.1)}))
-	_player.hit_confirmed.connect(func(r: HitResult) -> void:   # (hits not from a gun: those count in gun_hits)
-		if r.weapon == null or r.weapon.kind != WeaponDef.Kind.GUN:
-			count("other_hits")
-			count("other_dmg", r.damage))
-	if _player.loadout != null:   # how you switch (key / scroll / radial), what you carry
-		_player.loadout.switched.connect(func(how: String) -> void: count("switch_" + how))
-		_player.loadout.changed.connect(func() -> void:
-			log_event("loadout", {"carry": _player.loadout.carry, "slots": _player.loadout.slot_ids().map(func(s: StringName) -> String: return String(s)), "items": _player.loadout.items}))
-	if _player.ammo != null:   # ammo on: running dry (by weapon), pickups
-		_player.ammo.ran_dry.connect(func(slot: int) -> void: count("ammo_dry_" + String(Weapons.def(slot).id)))
-		_player.ammo.picked_up.connect(func(_share: float) -> void: count("ammo_pickups"))
-	# Your weapons and your moves (the fist, the hook) each count their own details (bind_telemetry).
-	var counters: Array = _player.event_sources()
+	_hear_body(_player)
+	_hear_moves(_player)
+	_hear_style(_player.style)
+	_hear_hits(_player)
+	_hear_what_you_carry(_player)
+	var counters: Array = _player.event_sources()   # (your weapons and your moves, like the fist and the hook, count their own details)
 	if _player.abilities != null:
 		counters.append_array(_player.abilities.all())
 	for s: Node in counters:
 		if s.has_method("bind_telemetry"):
 			s.call("bind_telemetry")
-	if _player.arsenal != null:
-		_player.arsenal.swapped.connect(func(w: int) -> void:
-			flush_burst()
-			count("swaps")
-			log_event("swap", {"to": gun_name(w)}))
-	# Every weapon the same way, whatever works it (a gun, the sword, the Lab's test launcher, new
-	# families later): used_<id>, landed_<id>, dmg_<id>, kills_<id> (its WeaponDef id). A
-	# projectile's hit counts for the weapon that fired it, however much later it lands.
-	# (The holder's weapon events: docs/weapons.md "Weapon events".)
-	if _player.arsenal != null:
-		_player.arsenal.used.connect(func(d: WeaponDef, a: StringName) -> void:
-			if d == null:
-				return
-			count("used_" + String(d.id))
-			var act := d.action(a)
-			if act != null and act.button == WeaponAction.UseButton.SECOND:   # (right mouse: the Kickback...)
-				count("second_" + String(d.id)))
-		_player.arsenal.landed.connect(func(d: WeaponDef, _a: StringName, r: HitResult) -> void:
-			if d == null or r == null:
-				return
-			var wid := String(d.id)
-			count("landed_" + wid)
-			count("dmg_" + wid, r.damage)
-			if r.killed:
-				count("kills_" + wid))
-	if _run != null:
-		_run.state_changed.connect(_on_run_state)
-		_run.tree_exiting.connect(_end_run.bind("left"))   # (a restart, "leave", the menu, the window closing)
-		if _run.state in [Run.State.WARMUP, Run.State.FIGHT]:   # it already started before we bound
-			_on_run_state(Run.State.WARMUP)
-		if _run.state == Run.State.FIGHT:   # (no boss: no countdown)
-			_on_run_state(Run.State.FIGHT)
+	_hear_weapons(_player.arsenal)
+	_hear_run()
+
+
+# Your health: what hurts you, what heals you (heal_rip, heal_rally, heal_parry...), what you rip out (docs/rip_it_out.md).
+func _hear_body(p: Player) -> void:
+	p.hurt.connect(func(amount: float) -> void:
+		count("hurt_" + String(p.last_hurt_source), amount)
+		log_event("hurt", {"dmg": amount, "src": p.last_hurt_source, "hp": roundi(float(p.health))}))
+	p.died.connect(func() -> void: log_event("died", {"src": p.last_hurt_source}))
+	if p.healing != null:
+		p.healing.healed.connect(func(amount: float, why: String) -> void: count("heal_" + (why if why != "" else "other"), amount))
+	if p.rip != null:
+		p.rip.ripped.connect(func(id: StringName, amount: float) -> void:
+			count("rip_out", amount)
+			log_event("rip", {"move": String(id), "hp": snappedf(amount, 0.1)}))
+		p.rip.lost.connect(func(amount: float, why: String) -> void: count("rip_" + why, amount))   # (it came out, but healed nothing)
+
+
+func _hear_moves(p: Player) -> void:
+	p.dashed.connect(func() -> void:
+		count("dashes")
+		var e := {"speed": snappedf(float(p.get_horizontal_speed()), 0.1), "up": snappedf(p.velocity.y, 0.1)}
+		if p.is_dashing():
+			e["out"] = snappedf(p.dash.exit_speed(), 0.1)
+		log_event("dash", e))
+	p.wallran.connect(func(speed: float) -> void:
+		count("wallruns")
+		log_event("wallrun", {"speed": snappedf(speed, 0.1)}))
+	p.air_jumped.connect(func() -> void:
+		count("air_jumps")
+		log_event("air_jump"))
+	p.slammed.connect(func(fall: float) -> void:
+		count("slams")
+		log_event("slam", {"fall": snappedf(fall, 0.1)}))
+	p.dodged.connect(count.bind("dodges"))
+	p.perfect_dodged.connect(count.bind("perfect_dodges"))
+	p.jumped.connect(note.bind("jump"))
+	p.landed.connect(func(_f: float) -> void: note("land"))
+	p.mantled.connect(note.bind("mantle"))
+
+
+# The style meter (docs/style_meter.md): every line it names, every rank change, every move done for the first time.
+func _hear_style(style: StyleMeter) -> void:
+	if style == null:
+		return
+	style.scored.connect(func(text: String, pts: float) -> void: log_event("style", {"text": text, "pts": snappedf(pts, 0.1)}))
+	style.rank_changed.connect(func(_r: int, up: bool, by_hit: bool) -> void:
+		log_event("style_rank", {"rank": style.letter(), "up": up, "by_hit": by_hit}))
+	style.found_move.connect(func(id: StringName) -> void: log_event("style_new", {"move": String(id)}))
+
+
+# Hits that aren't a gun's (a gun counts its own: gun_hits), and each weapon effect that changed a hit, by its title or file.
+func _hear_hits(p: Player) -> void:
+	p.hit_confirmed.connect(func(r: HitResult) -> void:
+		if r.weapon == null or r.weapon.kind != WeaponDef.Kind.GUN:
+			count("other_hits")
+			count("other_dmg", r.damage))
+	p.effect_applied.connect(func(e: WeaponEffect) -> void:
+		var title := e.title
+		if title == "":
+			title = e.resource_path.get_file().get_basename() if e.resource_path != "" else "unnamed"
+		count("effect_" + title.replace(" ", "_")))
+
+
+# Every weapon the same way, whatever works it: used_<id>, landed_<id>, dmg_<id>, kills_<id> (its WeaponDef id). A projectile's
+# hit counts for the weapon that fired it, however much later it lands (docs/weapons.md, "Weapon events").
+func _hear_weapons(arsenal: Arsenal) -> void:
+	if arsenal == null:
+		return
+	arsenal.swapped.connect(func(w: int) -> void:
+		flush_burst()
+		count("swaps")
+		log_event("swap", {"to": gun_name(w)}))
+	arsenal.used.connect(func(d: WeaponDef, a: StringName) -> void:
+		if d == null:
+			return
+		count("used_" + String(d.id))
+		var act := d.action(a)
+		if act != null and act.button == WeaponAction.UseButton.SECOND:   # (right mouse: the Kickback...)
+			count("second_" + String(d.id)))
+	arsenal.landed.connect(func(d: WeaponDef, _a: StringName, r: HitResult) -> void:
+		if d == null or r == null:
+			return
+		var wid := String(d.id)
+		count("landed_" + wid)
+		count("dmg_" + wid, r.damage)
+		if r.killed:
+			count("kills_" + wid))
+
+
+# Your loadout (how you switch: key, scroll, radial), your items (each logs its own details), your ammo.
+func _hear_what_you_carry(p: Player) -> void:
+	var lo := p.loadout
+	if lo != null:
+		lo.switched.connect(func(how: String) -> void: count("switch_" + how))
+		lo.changed.connect(func() -> void:
+			log_event("loadout", {"carry": lo.carry, "slots": lo.slot_ids().map(func(s: StringName) -> String: return String(s)), "items": lo.items}))
+	if p.items != null:
+		for it: Item in p.items.all():
+			if it.stat != "":
+				it.finished.connect(count.bind(it.stat))
+				it.wasted.connect(count.bind(it.stat + "_wasted"))
+			it.wasted.connect(log_event.bind(String(it.id) + "_wasted"))
+	if p.ammo != null:
+		p.ammo.ran_dry.connect(func(slot: int) -> void: count("ammo_dry_" + String(Weapons.def(slot).id)))
+		p.ammo.picked_up.connect(func(_share: float) -> void: count("ammo_pickups"))
+
+
+func _hear_run() -> void:
+	if _run == null:
+		return
+	_run.state_changed.connect(_on_run_state)
+	_run.tree_exiting.connect(_end_run.bind("left"))   # (a restart, "leave", the menu, the window closing)
+	if _run.state in [Run.State.WARMUP, Run.State.FIGHT]:   # (it started before we listened)
+		_on_run_state(Run.State.WARMUP)
+	if _run.state == Run.State.FIGHT:   # (no boss: no countdown)
+		_on_run_state(Run.State.FIGHT)
 
 
 ## The arena's main fighter (the living one, in a pack); null without a fight. Every fighter of the

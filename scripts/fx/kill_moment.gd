@@ -2,7 +2,7 @@ class_name KillMoment
 extends Node
 ## The moment a big enemy dies (Fx.kill_moment; every boss uses it, anything big can):
 ## your view turns to it through the slow motion, the HUD fades away, and the end screen
-## waits until the moment is over. Online, everyone sees who finished it (finished_by).
+## waits until the moment is over.
 ## Runs on real time: the slow motion doesn't stretch it.
 
 @export var enabled := true          ## a boss kill plays its moment: your view turns to it, the HUD fades away, the end screen waits
@@ -11,13 +11,11 @@ extends Node
 @export var hold_time := 1.4         ## seconds the moment lasts (real time) before the HUD and the end screen come back
 @export var hud_fade := 0.25         ## seconds the HUD takes to fade out, and back in
 
-var finished_by := ""                ## online: who landed the last hit ("you", or a friend's name); "" = nobody said
 var played := 0                      ## (tests) moments played
 
 var _target: Node3D
 var _at := Vector3.ZERO              ## where it was (it shrinks away, the view keeps looking there)
 var _start := -100.0                 ## real time it started (seconds)
-var _who_at := -100.0                ## real time finished_by was set
 
 
 func _ready() -> void:
@@ -32,14 +30,6 @@ func play(target: Node3D, at: Variant = null) -> void:
 	_at = at if at is Vector3 else (target.global_position + Vector3.UP * 2.0 if target != null else Vector3.ZERO)
 	_start = _now()
 	played += 1
-	if _now() - _who_at > 3.0:   # (who finished it may come a moment before, online: keep that)
-		finished_by = ""
-
-
-## Who landed the last hit (online): "you" or their name.
-func set_finished_by(who: String) -> void:
-	finished_by = who
-	_who_at = _now()
 
 
 ## The moment is on now.
