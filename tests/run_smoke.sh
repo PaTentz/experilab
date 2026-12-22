@@ -9,8 +9,8 @@
 # A full run is split over 4 Godot processes running at once (each loads the game first):
 # the three lists below hold the slow sections, the fourth process runs everything else, so a
 # new section always runs somewhere: the fourth slowly grows. Rebalance with --times when one process gets
-# much slower than the others. Rebalanced 2026-12-18: each takes 100 to 115 s on a quiet PC, the whole run about
-# 2 minutes ("yourspeed", in the fourth, takes 17 to 34 s by luck: leave it room). Not more processes: this PC has
+# much slower than the others. Rebalanced 2026-12-22 (yourspeed to the first): each takes 130 to 150 s, the whole run about
+# 2 and a half minutes ("yourspeed", in the first, takes 17 to 34 s by luck: leave it room). Not more processes: this PC has
 # 6 cores, and the editor and boot checks run alongside; a 5th made every process slower (tried 2026-12-14).
 # Then the perf section runs alone (its timings need a quiet machine).
 GODOT="${GODOT:-/c/Users/Razonard/Downloads/Godot_v4.8-stable_win64_console.exe}"
@@ -19,7 +19,7 @@ SLOW=140     # seconds, a full run (75 with --serial or --only): past this the r
 LIMIT=180    # seconds: past this it's stuck, not slow
 # Four shards side by side, balanced by --times (more didn't help: 2026-12-14, six on 12 threads
 # slowed each other to the same wall time, 30 % more work in all). The rest go in the last.
-SHARD_A="ttk_a,ttk_b,ttk_c,movetrace,skinlessmode,hasp,pit,haspmode,rawhidemode,run,secondshot"
+SHARD_A="yourspeed,ttk_a,ttk_b,ttk_c,movetrace,skinlessmode,hasp,pit,haspmode,rawhidemode,run,secondshot"
 SHARD_B="park,sound_lab,sword,look,consultant,hazards,liquids,whole,throat,ways,pitwalls,blade,blademode,bladeending,bladehall,bladefall"
 SHARD_C="bladeanswers,bladeline,bladeshapes,bladeside,turninground,vertigo,kit,basics_lab,holder,crowd,kitmode,winch,winchmode,mantleset,choir,witness,deepmouth,knockdoor,popups,firerate,basics_guns,foresight,lob"
 
