@@ -716,7 +716,7 @@ func _sword_checks(player) -> void:
 	var from_file: bool = sdef.blade != null and sw.st == sw.stats_of(SWORD) and sw.st != sdef.blade and is_equal_approx(sw.st.damage, sdef.blade.damage) \
 		and is_equal_approx(sw.st.reach, sdef.blade.reach) and is_equal_approx(sw.reach_of(sdef), sw.st.reach) and sw.lab_target(sdef) == sw.st
 	lab.set_value("Sword", "damage", 77.0)
-	var lab_copy: bool = is_equal_approx(sw.st.damage, 77.0) and not is_equal_approx(sdef.blade.damage, 77.0) and is_equal_approx(sw.cut_damage(1.0, 1.0), 77.0)
+	var lab_copy: bool = is_equal_approx(sw.st.damage, 77.0) and not is_equal_approx(sdef.blade.damage, 77.0) and is_equal_approx(sw.st.cut_damage(1.0, 1.0), 77.0)
 	lab.set_value("Sword", "damage", null)
 	_check("sword: its numbers are its WeaponDef's BladeStats (your copy, how far it reaches too); the Lab edits your copy, not the file", from_file and lab_copy and is_equal_approx(sw.st.damage, sdef.blade.damage), [from_file, lab_copy, sw.st.damage])
 	# A combo of one has no finisher, the third slash of four isn't one: the Lab's line over the settings (how many slashes
@@ -771,6 +771,18 @@ func _sword_checks(player) -> void:
 	_check("sword: the fire in its blade smoulders while you are slow (Fire At Rest) and burns full at dash speed; the guard's five cells go dark as the guard meter empties (half: 2 dark, full: none)",
 		is_equal_approx(fire_slow[0], sw.st.fire_rest) and is_equal_approx(fire_slow[1], 2.0) and is_equal_approx(fire_fast[0], 1.0) and is_equal_approx(fire_fast[1], 0.0), [fire_slow, fire_fast])
 	friend_sword.queue_free()
+	# The old plain sword, picked as its Model: taken in hand, it's the one you hold, its blade in Blade Color, cutting at its own length.
+	var burning_long: float = sw.path.blade_len
+	sw.st.model = load("res://scenes/weapons/models/kept/sword_plain.tscn")
+	sw.hands_changed(0, SWORD)
+	var old_one = sw.view.model
+	var old_one_ok: bool = old_one.scene_file_path == sw.st.model.resource_path and piv.get_child_count() == 1 and old_one.blade != null and old_one.blade.albedo_color == sw.st.blade_color \
+		and is_equal_approx(sw.path.blade_len, old_one.muzzle().position.y) and sw.path.blade_len < burning_long and sw.hand_hold() == null
+	await _frames(2)   # (drawn without a hand, a fire or cells of its own)
+	sw.st.model = null
+	sw.hands_changed(0, SWORD)
+	_check("sword: another Model (the kept plain sword) is the one you hold, with its own length; none: the burning blade again",
+		old_one_ok and sw.view.model.fires.size() == 1 and is_equal_approx(sw.path.blade_len, burning_long) and piv.get_child_count() == 1, [old_one_ok, burning_long, sw.path.blade_len, piv.get_child_count()])
 	# In your hands: the grip / view knobs act on what's drawn, on top of every pose.
 	var pose_xf := Transform3D(Basis(), Vector3(0.3, -0.3, -0.4))
 	var as_posed: Transform3D = sw.view.shown(pose_xf)
@@ -845,11 +857,11 @@ func _sword_checks(player) -> void:
 	sw.st.count_speed_once = false
 	var stacked: bool = sw.move_bonus("dash") == sw.st.dash_slash_mult and sw.move_bonus("plunge") == sw.st.plunge_mult
 	sw.st.count_speed_once = true
-	var capped: bool = is_equal_approx(sw.cut_damage(3.0, sw.st.grapple_strike_mult, true), sw.st.damage * sw.st.max_total) \
-		and is_equal_approx(sw.cut_damage(1.0, 1.0), sw.st.damage)
+	var capped: bool = is_equal_approx(sw.st.cut_damage(3.0, sw.st.grapple_strike_mult, true), sw.st.damage * sw.st.max_total) \
+		and is_equal_approx(sw.st.cut_damage(1.0, 1.0), sw.st.damage)
 	var mt: float = sw.st.max_total
 	sw.st.max_total = 0.0
-	capped = capped and sw.cut_damage(3.0, sw.st.grapple_strike_mult, true) > sw.st.damage * mt
+	capped = capped and sw.st.cut_damage(3.0, sw.st.grapple_strike_mult, true) > sw.st.damage * mt
 	sw.st.max_total = mt
 	_check("sword damage: speed counts once (off = the old stacking), one cap on the total", once and stacked and capped, [once, stacked, capped])
 	_check("sword glow: cyan, orange at x2, gold at x3", sw.top_heat(2.0) == 0.0 and sw.top_heat(3.0) == 1.0 \
@@ -881,7 +893,7 @@ func _sword_checks(player) -> void:
 		steps.append(sw.swing.step)
 		await _frames(int(sw.swing.length * 60.0) + 2)
 		await _hitstop_over()
-	_check("combo: 0, 1, finisher", steps == [0, 1, 2] and sw.is_finisher(), steps)
+	_check("combo: 0, 1, finisher", steps == [0, 1, 2] and sw.swing.is_finisher(), steps)
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	sw.slash()
 	_check("combo starts over after a pause", sw.swing.step == 0, sw.swing.step)
@@ -1175,9 +1187,9 @@ func _sword_checks(player) -> void:
 	sw.guard._riposte_left = 1.0
 	var rip_double: float = await slash_dmg.call()
 	sw.st.riposte_mult = rip_mult
-	var rip_fast: float = sw.cut_damage(3.0, 1.0, true)
+	var rip_fast: float = sw.st.cut_damage(3.0, 1.0, true)
 	_check("riposte: a cut like any other (your speed counts, nothing on top), and tells the style meter once (a plain slash after it doesn't); Riposte Damage 2 doubles it",
-		rip_mult == 1.0 and absf(rip - still) < still * 0.1 and is_equal_approx(rip_fast, sw.cut_damage(3.0, 1.0)) and rip_double > still * 1.8 and not sw.guard.riposte_ready and told_rip == 1 and told[0] == 1,
+		rip_mult == 1.0 and absf(rip - still) < still * 0.1 and is_equal_approx(rip_fast, sw.st.cut_damage(3.0, 1.0)) and rip_double > still * 1.8 and not sw.guard.riposte_ready and told_rip == 1 and told[0] == 1,
 		["%.2f vs %.2f, at 2: %.2f" % [rip, still, rip_double], rip_fast, told_rip, told[0]])
 	_check("hits leave cut marks", sw.hits.marks_made > 0, sw.hits.marks_made)
 	# The overhead finisher cuts a strip down the middle: a target off to the side is skipped.
@@ -1832,6 +1844,11 @@ func _sword_trace_checks(player) -> void:
 	var guard := func(on: bool) -> Callable: return func() -> void: sw.force_guard = on
 	var combo := {2: click, 30: click, 58: click}
 	traces["combo"] = await _sword_trace(player, combo, 100, [Vector3(0, 0, -2.0)])
+	var fast := func() -> void:   # (Speed Swing: wider, more turn of the view)
+		sw._peak = 40.0
+		sw._peak_t = 0.0
+		click.call()
+	traces["combo at top speed"] = await _sword_trace(player, {2: fast, 30: fast, 58: fast}, 100, [Vector3(0, 0, -2.0)])
 	traces["steered by a flick"] = await _sword_trace(player, {2: func() -> void:
 		sw._turned = Vector2(20.0, 8.0)
 		click.call()}, 35)
@@ -1871,7 +1888,7 @@ func _sword_trace_checks(player) -> void:
 		if traces[k].all(func(r: Array) -> bool: return Vector3(r[6], r[7], r[8]).distance_to(Vector3(traces[k][0][6], traces[k][0][7], traces[k][0][8])) < 0.5):
 			idle.append(k)
 	_check("sword traces: every cut, the dive and the guard happened (the blade moved, the combo went to its third slash, whoever stood there was cut)",
-		idle.is_empty() and [steps["combo"], steps["snap"], steps["classic"]] == [2, 2, 2] and cuts["combo"] == 1 and cuts["lunge"] == 1 and cuts["slide"] == 1 and cuts["dash, through them"] == 2
+		idle.is_empty() and [steps["combo"], steps["combo at top speed"], steps["snap"], steps["classic"]] == [2, 2, 2, 2] and cuts["combo"] == 1 and cuts["combo at top speed"] == 1 and cuts["lunge"] == 1 and cuts["slide"] == 1 and cuts["dash, through them"] == 2
 		and cuts["dash, held back"] == 1 and cuts["on the hook"] == 1 and cuts["dive"] == 1 and cuts["off a wall"] == 0, [idle, steps, cuts])
 	_compare_traces(SWORD_TRACES, traces, "swordtrace", "sword traces: every cut, the dive and the guard are exactly as recorded")
 
@@ -1903,7 +1920,7 @@ func _sword_trace(player, plan: Dictionary, frames: int, foes: Array = [], up :=
 		await physics_frame
 		var hand: Transform3D = sw.view.pivot.transform
 		var lately: bool = sw.since_swing < 1.0   # (else that's still the one before this run)
-		var row := [sw.swing.step if lately else 0, sw.cut_count() if lately else 0, snappedf(full - health.call(), 0.01)]
+		var row := [sw.swing.step if lately else 0, sw.swing.hits if lately else 0, snappedf(full - health.call(), 0.01)]
 		for v: Vector3 in [hand.origin, hand * Vector3(0.0, sw.path.blade_len, 0.0), player.camera.swing_view]:
 			row.append_array([snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)])
 		row.append(snappedf(player.camera.swing_dip, 0.001))

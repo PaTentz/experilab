@@ -139,6 +139,8 @@ func _use(slot: int) -> void:
 	_blade = Weapons.def(slot)
 	st = stats_of(slot)
 	path.st = st
+	if view.pivot != null:
+		view.hold_model()
 
 
 func _loadout_changed() -> void:
@@ -155,26 +157,6 @@ func _loadout_changed() -> void:
 
 func swinging() -> bool:
 	return swing.on()
-
-
-## Bodies the slash in progress has cut so far (its sounds climb with each one).
-func cut_count() -> int:
-	return swing.hits
-
-
-## The slash in progress (or the last one) is the combo's big last hit.
-func is_finisher() -> bool:
-	return swing.is_finisher()
-
-
-## A big swing: the finisher or a movement attack (sounds, freezes).
-func is_big() -> bool:
-	return swing.is_big()
-
-
-## The speed multiplier locked in by the slash in progress (or the last one).
-func swing_power() -> float:
-	return swing.power
 
 
 ## A grapple strike is waiting for you to arrive on the rope.
@@ -239,12 +221,6 @@ func move_bonus(move: String, finisher := false, strike := false) -> float:
 		"grapple":
 			return st.grapple_strike_mult if strike else 1.0
 	return st.finisher_mult if finisher else 1.0
-
-
-## Damage of one cut: slash damage x speed bonus x the move's bonus (x riposte), never more than max_total times the
-## slash damage.
-func cut_damage(speed_mult: float, bonus: float, riposte := false) -> float:
-	return st.cut_damage(speed_mult, bonus, riposte)
 
 
 # ---------------------------------------------------------------- every tick

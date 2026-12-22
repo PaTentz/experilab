@@ -49,24 +49,34 @@ func _init(sword: Sword) -> void:
 	_path = sword.path
 
 
-## Makes the model and the arc under the Sword (from its _ready).
+## Makes the pivot with the model, and the arc, under the Sword (from its _ready).
 func build() -> void:
 	pivot = Node3D.new()
 	pivot.name = "Pivot"
 	pivot.visible = false
 	_sword.add_child(pivot)
-	var st := _sword.st
-	model = st.model_scene().instantiate() as SwordModel
-	pivot.add_child(model)
-	model.paint(st.blade_color, st.edge_color)
-	WeaponModel.mark_view(pivot)
-	_path.blade_len = model.length
-	if model.hand != null:
-		_hand_home = model.hand.transform
+	hold_model()
 	trail = SlashTrail.new(_sword)   # (in camera space)
 	WeaponModel.draw_in_front(trail.node)   # (with the blade)
 	if _sword.player != null:
 		_motion.attach(_sword.player)
+
+
+## The model of the blade in your hands goes under the pivot, in place of another blade's.
+func hold_model() -> void:
+	var st := _sword.st
+	var scene := st.model_scene()
+	if model != null:
+		if model.scene_file_path == scene.resource_path:
+			return
+		model.free()
+	model = scene.instantiate() as SwordModel
+	pivot.add_child(model)
+	model.paint(st.blade_color, st.edge_color)
+	WeaponModel.mark_view(model)
+	_path.blade_len = model.length
+	if model.hand != null:
+		_hand_home = model.hand.transform
 
 
 # ---------------------------------------------------------------- what the Sword tells it

@@ -621,7 +621,7 @@ func _earned_checks(player) -> void:
 		hp = f.health.health
 		var was_open: bool = f.is_down()
 		await _cut(player, f)
-		cuts.append([was_open, hp - f.health.health, sw.cut_damage(sw.swing_power(), sw.move_bonus(sw.swing.move, sw.is_finisher()), sw.swing.riposte), player.health - 50.0])
+		cuts.append([was_open, hp - f.health.health, sw.st.cut_damage(sw.swing.power, sw.move_bonus(sw.swing.move, sw.swing.is_finisher()), sw.swing.riposte), player.health - 50.0])
 	sw.st.perfect_heal = given
 	_check("the blade: your perfect guard opens it for over a second, its cuts in the air are gone; every cut while it's open does its normal damage (speed, move, riposte), no more, and gives health back: more if you were hit just before, less at any other time",
 		opened and for_s > 1.0 and clean and cuts[0][0] and cuts[1][0] and absf(cuts[0][1] - cuts[0][2]) < 0.02 and absf(cuts[1][1] - cuts[1][2]) < 0.02 and cuts[0][1] < 50.0 \
@@ -2999,7 +2999,7 @@ func _guard_hits_checks(player) -> void:
 				break
 		sw.force_guard = false
 		player.did.disconnect(count)
-		got[row[0]] = [perfect[0], snappedf(hp - f.health.health, 0.01), snappedf(sw.cut_damage(sw.power_at(row[3]), 1.0), 0.01), snappedf(player.health - 40.0, 0.1), f.is_down()]
+		got[row[0]] = [perfect[0], snappedf(hp - f.health.health, 0.01), snappedf(sw.st.cut_damage(sw.power_at(row[3]), 1.0), 0.01), snappedf(player.health - 40.0, 0.1), f.is_down()]
 		await _hitstop_over()
 		await _crowd_free([f])
 		_clear("shots")

@@ -137,7 +137,7 @@ func guard_hit(hit: HitInfo) -> float:
 
 
 func _perfect_hit(hit: HitInfo) -> void:
-	var slash := _sword.cut_damage(_sword.power(), 1.0)
+	var slash := _sword.st.cut_damage(_sword.power(), 1.0)
 	hit.parried = true
 	if _sword.st.perfect_shot_slash:   # (a shot that got all the way to you: it goes back with this)
 		hit.slash_damage = slash
@@ -204,7 +204,7 @@ func _send_back(shot: Projectile, fwd: Vector3) -> void:
 	shot.parry(_sword.aimed(shot.global_position, fwd), st.deflect_speed_mult, st.perfect_damage_mult, _sword.player)
 	shot.sent_well = true
 	if st.perfect_shot_slash:
-		shot.slash_damage = _sword.cut_damage(_sword.power(), 1.0)
+		shot.slash_damage = st.cut_damage(_sword.power(), 1.0)
 
 
 func _in_front(to_it: Vector3) -> bool:

@@ -75,8 +75,8 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_range(-1.0, 1.0) var guard_cone := 0.2   ## how wide the guard protects in front of you: lower = wider
 @export var guard_block := 0.75         ## how much of a hit the guard stops (0.75 = 75%; a perfect guard stops all of it)
 @export var guard_reach := 3.0          ## shots within this many metres in front of you get bounced back
-@export var deflect_speed_mult := 2.0   ## how much faster a bounced shot flies than it came in
-@export var deflect_damage_mult := 1.0  ## damage of a normally bounced shot (it flies straight back, weak)
+@export var deflect_speed_mult := 2.0   ## how much faster a bounced shot flies than it came in (one you only block, without a perfect guard, gets 0.7 of this)
+@export var deflect_damage_mult := 1.0  ## damage of a normally bounced shot (it flies straight back, weak). A shot you cut out of the air always does at least double, even with less here
 @export var perfect_shot_slash := true   ## a shot you send back with a perfect guard hits like one normal slash of yours, stronger the faster you're moving. Off: its own damage times Perfect Guard Damage
 @export var perfect_blow_slash := true   ## perfect-guarding a blow (a blade, a fist, a leap) hits the one who swung like one normal slash of yours, stronger the faster you're moving. Off: it does no damage
 @export var perfect_damage_mult := 2.0  ## (with Shots Sent Back = Slash off) damage of a shot bounced by a perfect guard, compared with what it would have done to you (it aims itself at the nearest enemy)

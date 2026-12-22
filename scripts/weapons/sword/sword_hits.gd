@@ -161,7 +161,7 @@ func land_dive(at: Vector3) -> void:
 func _damage_to(t: Node, is_strike: bool) -> float:
 	var st := _sword.st
 	var swing := _sword.swing
-	var dmg := _sword.cut_damage(swing.power, _sword.move_bonus(swing.move, swing.is_finisher(), is_strike), swing.riposte)
+	var dmg := st.cut_damage(swing.power, _sword.move_bonus(swing.move, swing.is_finisher(), is_strike), swing.riposte)
 	# On the move, a slash goes straight through a regular enemy: one cut, one kill (One Cut Kills).
 	if st.one_cut_kills and swing.move != "plunge" and swing.power >= st.one_cut_power and not _is_boss(t):
 		var health: Variant = t.get("health")
