@@ -48,6 +48,9 @@ public static class Quiet {
   }
 }
 "@
+# (which Godot: the GODOT variable, the owner's own copy, "godot" from your PATH, as in tools/godot_path.sh)
 $godot = "C:\Users\Razonard\Downloads\Godot_v4.8-stable_win64_console.exe"
+if ($env:GODOT) { $godot = $env:GODOT }
+elseif (-not (Test-Path $godot)) { $godot = (Get-Command godot -ErrorAction Stop).Source }
 $line = '"' + $godot + '" ' + (($rest | ForEach-Object { if ($_ -match '[\s;]') { '"' + $_ + '"' } else { $_ } }) -join ' ')
 exit [Quiet]::Run($line, (Get-Location).Path, $out, $seconds)

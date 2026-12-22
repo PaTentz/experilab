@@ -18,8 +18,8 @@
 #        bash tests/run_net.sh rope          just one scenario (any name above)
 # Runs with --lab-defaults: your saved Lab settings and run recordings are not touched.
 # (No --fixed-fps: that runs game time faster than real time, and networking is real time.)
-GODOT="${GODOT:-/c/Users/Razonard/Downloads/Godot_v4.8-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
+. tools/godot_path.sh
 tmp=$(mktemp -d)
 fail=0
 BAD="--net-lag=150 --net-jitter=30 --net-loss=0.15 --net-seed=7"   # (seeded: the same luck every run)

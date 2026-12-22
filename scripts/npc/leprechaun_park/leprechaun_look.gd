@@ -1,9 +1,10 @@
+@tool
 class_name LeprechaunLook
 extends Node3D
-## One leprechaun's body, built from random parts (the seed picks them, so the same
-## leprechaun looks the same every visit). All knee-high: about 0.5 m to the top of the
-## head; hats sit on top. Faces -Z. Poses: stand / walk / sit / lie / dance / swing / fish,
-## animated by the Leprechaun (it sets `pose`, `move_speed` and `look_at_dir`).
+## One leprechaun's body, put together from random parts: its name picks them, so the same
+## leprechaun looks the same every visit (and you see it in the editor). All knee-high: about
+## 0.5 m to the top of the head; hats sit on top. Faces -Z. The Leprechaun says what it does
+## (`pose`, `move_speed`, `head_turn`), this moves the parts.
 
 const HATS := ["top hat", "bowler", "flat cap", "tricorn", "flower crown", "tiny crown", "bald"]
 const BEARDS := ["long", "short", "braided", "moustache", "big"]
@@ -33,17 +34,27 @@ var _arm_r: Node3D
 var _leg_l: Node3D
 var _leg_r: Node3D
 var _rod: Node3D
-var _stick: Node3D
 var _phase := 0.0
 
 static var _mats := {}
 static var _meshes := {}
 
 
-## Build a random leprechaun from a seed.
-func build(seed_value: int) -> void:
+func _ready() -> void:
+	if Engine.is_editor_hint():   # (only to see it: standing still; rename it and it changes)
+		set_process(false)
+		build(get_parent().name)
+		get_parent().renamed.connect(func() -> void:
+			for part: Node in get_children():
+				part.free()
+			extras.clear()
+			build(get_parent().name))
+
+
+## Put it together: its name picks the parts.
+func build(its_name: String) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
+	rng.seed = hash(its_name)
 	_phase = rng.randf() * TAU
 	hat = HATS[rng.randi() % HATS.size()]
 	beard = BEARDS[rng.randi() % BEARDS.size()]
@@ -146,7 +157,7 @@ func build(seed_value: int) -> void:
 			var a := TAU * i / 3.0
 			_part(_body, "sphere", Vector3(0.014, 0.014, 0.006), Vector3(-w * 0.45 + cos(a) * 0.012, 0.16 + sin(a) * 0.012, -w * 0.86), Color(0.2, 0.85, 0.25))
 	if extras.has("stick"):
-		_stick = _part(_arm_r, "cyl", Vector3(0.008, 0.3, 0.008), Vector3(0, -0.1, -0.02), Color(0.4, 0.25, 0.12))
+		_part(_arm_r, "cyl", Vector3(0.008, 0.3, 0.008), Vector3(0, -0.1, -0.02), Color(0.4, 0.25, 0.12))
 	# A fishing rod, only out while fishing.
 	_rod = Node3D.new()
 	_rod.position = Vector3(0, -0.11, 0)
@@ -157,36 +168,36 @@ func build(seed_value: int) -> void:
 
 
 func _hat(gold: Color) -> void:
-	var top := 0.085
+	var top_y := 0.085
 	var band := Color(0.08, 0.06, 0.05)
 	var hat_c := coat_color.darkened(0.25)
 	match hat:
 		"top hat":
-			_part(_head, "cyl", Vector3(0.12, 0.012, 0.12), Vector3(0, top - 0.01, 0), hat_c)
-			_part(_head, "cyl", Vector3(0.075, 0.16, 0.075), Vector3(0, top + 0.07, 0), hat_c)
-			_part(_head, "cyl", Vector3(0.077, 0.03, 0.077), Vector3(0, top + 0.01, 0), band)
-			_part(_head, "box", Vector3(0.04, 0.03, 0.01), Vector3(0, top + 0.01, -0.078), gold, 0.3)
+			_part(_head, "cyl", Vector3(0.12, 0.012, 0.12), Vector3(0, top_y - 0.01, 0), hat_c)
+			_part(_head, "cyl", Vector3(0.075, 0.16, 0.075), Vector3(0, top_y + 0.07, 0), hat_c)
+			_part(_head, "cyl", Vector3(0.077, 0.03, 0.077), Vector3(0, top_y + 0.01, 0), band)
+			_part(_head, "box", Vector3(0.04, 0.03, 0.01), Vector3(0, top_y + 0.01, -0.078), gold, 0.3)
 		"bowler":
-			_part(_head, "cyl", Vector3(0.11, 0.01, 0.11), Vector3(0, top - 0.015, 0), band)
-			_part(_head, "sphere", Vector3(0.08, 0.07, 0.08), Vector3(0, top + 0.0, 0), band)
+			_part(_head, "cyl", Vector3(0.11, 0.01, 0.11), Vector3(0, top_y - 0.015, 0), band)
+			_part(_head, "sphere", Vector3(0.08, 0.07, 0.08), Vector3(0, top_y + 0.0, 0), band)
 		"flat cap":
-			var cap := _part(_head, "sphere", Vector3(0.092, 0.04, 0.1), Vector3(0, top - 0.01, 0.005), Color(0.42, 0.36, 0.28))
+			var cap := _part(_head, "sphere", Vector3(0.092, 0.04, 0.1), Vector3(0, top_y - 0.01, 0.005), Color(0.42, 0.36, 0.28))
 			cap.rotation.x = -0.12
-			_part(_head, "box", Vector3(0.1, 0.01, 0.05), Vector3(0, top - 0.025, -0.095), Color(0.38, 0.32, 0.25))
+			_part(_head, "box", Vector3(0.1, 0.01, 0.05), Vector3(0, top_y - 0.025, -0.095), Color(0.38, 0.32, 0.25))
 		"tricorn":
-			var tri := _part(_head, "tri", Vector3(0.13, 0.05, 0.13), Vector3(0, top + 0.005, 0), hat_c.darkened(0.3))
+			var tri := _part(_head, "tri", Vector3(0.13, 0.05, 0.13), Vector3(0, top_y + 0.005, 0), hat_c.darkened(0.3))
 			tri.rotation.y = PI / 6.0
-			_part(_head, "box", Vector3(0.03, 0.03, 0.01), Vector3(0, top + 0.01, -0.07), gold, 0.3)
+			_part(_head, "box", Vector3(0.03, 0.03, 0.01), Vector3(0, top_y + 0.01, -0.07), gold, 0.3)
 		"flower crown":
 			for i in 9:
 				var a := TAU * i / 9.0
 				var c: Color = [Color(1.0, 0.45, 0.6), Color(1.0, 0.9, 0.3), Color(0.7, 0.5, 1.0), Color(1, 1, 1)][i % 4]
-				_part(_head, "sphere", Vector3(0.02, 0.02, 0.02), Vector3(cos(a) * 0.075, top - 0.02, sin(a) * 0.075), c)
+				_part(_head, "sphere", Vector3(0.02, 0.02, 0.02), Vector3(cos(a) * 0.075, top_y - 0.02, sin(a) * 0.075), c)
 		"tiny crown":
-			_part(_head, "cyl", Vector3(0.055, 0.035, 0.055), Vector3(0, top + 0.005, 0), gold, 0.25)
+			_part(_head, "cyl", Vector3(0.055, 0.035, 0.055), Vector3(0, top_y + 0.005, 0), gold, 0.25)
 			for i in 5:
 				var a := TAU * i / 5.0
-				_part(_head, "cone", Vector3(0.015, 0.035, 0.015), Vector3(cos(a) * 0.05, top + 0.04, sin(a) * 0.05), gold, 0.25)
+				_part(_head, "cone", Vector3(0.015, 0.035, 0.015), Vector3(cos(a) * 0.05, top_y + 0.04, sin(a) * 0.05), gold, 0.25)
 		_:   # bald
 			pass
 
@@ -198,13 +209,7 @@ func _part(parent: Node3D, kind: String, size: Vector3, at: Vector3, color: Colo
 	mi.mesh = _mesh(kind)
 	mi.material_override = _mat(color, rough)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if size.length() < 0.05 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	match kind:
-		"sphere", "torus":
-			mi.scale = size
-		"cyl", "cone", "tri":
-			mi.scale = Vector3(size.x, size.y, size.z)
-		_:
-			mi.scale = size
+	mi.scale = size
 	mi.position = at
 	parent.add_child(mi)
 	return mi

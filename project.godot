@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="EXPERILAB"
+config/description="A fast first-person action game, dark and gory. New here? README.md in the project's folder says where everything is."
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 run/max_fps=240
@@ -48,7 +49,92 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/build_stamp/plugin.cfg", "res://addons/dialogue_manager/plugin.cfg", "res://addons/godot_ai/plugin.cfg", "res://addons/gut/plugin.cfg", "res://addons/limbo_console/plugin.cfg")
+enabled=PackedStringArray("res://addons/build_stamp/plugin.cfg", "res://addons/dialogue_manager/plugin.cfg", "res://addons/godot_ai/plugin.cfg", "res://addons/limbo_console/plugin.cfg")
+
+[file_customization]
+
+folder_colors={
+"res://addons/": "gray",
+"res://assets/": "purple",
+"res://dialogue/": "teal",
+"res://docs/": "pink",
+"res://lab/": "yellow",
+"res://legacy/": "gray",
+"res://prototypes/": "red",
+"res://resources/": "orange",
+"res://scenes/": "green",
+"res://scripts/": "blue",
+"res://tests/": "gray",
+"res://tools/": "gray"
+}
+
+[global_group]
+
+ammo_pickups="Ammo lying in a level (AmmoPickup)"
+arcade_cabinets="The arcade machines you can play"
+arena_pieces="Cover in a boss room that shots break (ArenaPiece)"
+benches="Where leprechauns sit down"
+burns="Parts of a weapon model that glow when it is charged"
+checkpoints="Zones that move your respawn (Checkpoint)"
+condition_clouds="Clouds that put a condition on who stands in them"
+cut_scars="Marks a flying cut left in a floor"
+cut_slits="Open cuts in a floor that still hurt"
+drawn_in_front="Meshes drawn over the world: what is in your hands"
+enemies="Everything alive you can fight, and the practice targets"
+enemy_spots="Places where a wave can put an enemy (EnemySpot)"
+engine_glass="The assault rifle's lit glass"
+fight_arenas="The place of a fight (FightArena): the door, the boss, the waves"
+fight_ui="The boss bar and the hurt flash"
+fighters="Enemies and bosses made with Fighter"
+floor_stabs="Blades about to come out of the floor"
+gets_hot="Parts of a gun that glow as it heats up"
+healing="The player's Healing node"
+hittable="What your weapons can hit though it is no enemy (hazards, NPCs, friends)"
+hud="The HUD: health, ammo, crosshair"
+in_your_hands="Every mesh in your hands"
+interactables="What E works on: doors, NPCs, machines"
+jump_pads="Zones that throw you up (JumpPad)"
+lab="Every node whose settings show in the Lab (F1)"
+last_acts="A boss's last act"
+lava="Liquids that burn"
+leprechaun_park="The park of the leprechauns"
+leprechauns="Each leprechaun"
+level="The level you are in (Level)"
+level_events="What listens to a named event of the level (LevelEvents)"
+level_hazards="Things in a level that hurt (Hazard)"
+liquids="Water, lava and the like (Liquid)"
+lit_from_inside="Parts of a weapon model with their own light"
+main_menu="The main menu while it is open"
+movers="Parts of a level that move on an event (LevelMover)"
+music_zones="Zones with their own music"
+npcs="People you can talk to"
+own_glow="Parts of a body that keep their own glow when it flashes"
+park_count="The park's counter of popped leprechauns"
+player="You (and online a friend, where an enemy looks for someone to fight)"
+pop_ups="What moves out of the way while the Lab is open"
+portals="Doors to a level or a fight (Portal)"
+projectiles="Everything that flies, yours and theirs"
+projectiles_left="What a fighter fired or left behind: cleared when its fight ends"
+quiet_zones="Places where no enemy should appear. Nothing asks yet: kept for when enemies come back to VERTIGO"
+remote_players="Friends online"
+reserved_doors="Door frames kept free for later"
+respawn_spots="Where you can come back in VERTIGO"
+run="The one Run node: which place you are in, retry, win and lose"
+shed_strips="Hanging skin of the boss that sheds"
+sheds="The boss part that sheds skin"
+shots="Enemies' shots in the air (Shot)"
+sight_blockers="What enemies cannot see through"
+sky_zones="Zones with their own sky"
+style_ui="The style meter on screen"
+swings="The park's swings"
+targets="Practice targets"
+threat_reader="The player's ThreatReader"
+threat_watchers="What tells the ThreatReader about its attacks: enemies and the Consultant"
+updrafts="Zones that carry you up"
+volley_marks="Marks on the ground where a shot will land"
+volleys="Volleys being fired"
+vow_cloth="The bride's and the groom's cloth"
+vow_hot="The parts of the bride and the groom that glow"
 
 [input]
 

@@ -92,7 +92,6 @@ func _ready() -> void:
 	camera.name = "Eye"
 	camera.position.y = RemotePlayer.HEIGHT * 0.9
 	add_child(camera)
-	add_to_group("friend_targets")
 	Players.add_stand_in(self)
 
 

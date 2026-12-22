@@ -1,0 +1,45 @@
+# Tools
+
+Things that MAKE files of the game, or look at it. The game never runs any of this, and none of it is in an export.
+Each script's first lines say what it makes and the exact command. They need Godot (found by `tools/godot_path.sh`)
+and, for the `.js` ones, [Node.js](https://nodejs.org).
+
+## Changing a model
+
+Most models in `assets/models/` are `.res` files made by a script here, not by hand. You have two ways to change one:
+
+1. **Use your own mesh.** Open the scene (`scenes/enemies/bodies/NAME_body.tscn`, `scenes/weapons/models/NAME_hands.tscn`),
+   pick the part, and give its MeshInstance3D your own imported `.glb` mesh. Keep the node's name: the scripts that move
+   the body find its parts by name.
+2. **Change the script.** Edit the numbers in `tools/bodies/NAME.js`, then run its two halves:
+
+   ```
+   node tools/bodies/sculpt.js NAME <any folder outside the project>
+   godot --headless --path . -s tools/bodies/save_meshes.gd -- --lab-defaults <that folder>/NAME.json
+   ```
+
+   The second one also makes the lighter versions for far away and gives each part its material
+   (`assets/materials/NAME/PART.tres`).
+
+| What it makes | Script |
+|---|---|
+| Enemies' bodies | `bodies/beast.js` (Rawhide), `choir.js`, `deepmouth.js`, `headsman.js`, `hide.js` (Rawhide's empty skin), `knock.js`, `reunion.js`, `undertaker.js`, `witness.js`, `people.js` (faces, arms and hands the others use) |
+| Bosses' bodies | `bodies/blade.js`, `groom.js` and `bride.js` (`wedding.js`: what the two share), `worn_body.gd` (the empty bodies in the Blade's hall) |
+| Boss rooms | `bodies/chapel.js`, `guests.js` (the seated dead) |
+| Weapons | `bodies/hand_cannon.js` (the pistol), `ar.js`, `sword.js`. Kept, not in the game: `hand_cannon_bone.js`, `rifle.js` |
+| Iron things | `bodies/props.js` (torch, meat hook, chain), `iron_pad.js` (the jump pad) |
+| Your own arms | `bodies/player/view.sh`; the whole body, with pictures: `bodies/player/look.sh` |
+| How the shapes are made | `bodies/sculpt.js` (flesh), `solid.js` (wood, iron), `hard.js` (machined metal), `player/kit.js` (plates and cloth) |
+| VERTIGO's city, only looks | `city_shapes.gd` |
+| The hook's launcher and claw | `hook_parts.gd` |
+| The arcade machines | `grandma_cabinet.gd`, `ritual_cabinet.gd`, `tower_cabinet.gd` (`carving.gd`: what they share) |
+| Pictures | `stone_textures.gd` (stone, bone, rust), `floor_cracks.gd` (what a slam does to the floor) |
+
+## The rest
+
+| Script | What it does |
+|---|---|
+| `shot.gd` | Takes pictures of a level from the spots you name |
+| `quiet_run.ps1` | Runs Godot on a hidden desktop, so measuring speed doesn't disturb you |
+| `sync_three_lemons.sh` | Copies THREE LEMONS in again from its own project (see `prototypes/README.md`) |
+| `godot_path.sh` | Which Godot all of these use |

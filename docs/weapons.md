@@ -298,6 +298,8 @@ A shot file (resources/enemies/shots/, the same files enemies fire) fired by you
 
 ## Arcing shots: the fire bow and the bomb launcher
 
+*(The bomb launcher works, but nobody is working on it for now.)*
+
 A gun whose shot action has the Projectile delivery fires that action's **shot file**
 (`WeaponAction.shot`, a ShotDef like any enemy's; `shot_speed` scales its speed) as yours,
 instead of a ray. So a bow or a launcher is a Gun: it gets the magazine, reload, ammo pickups,
@@ -325,6 +327,8 @@ Numbers are first guesses (time to kill a 100-health target: bow ~12.7 s, bomb ~
 the weapon check's ranges). Sounds reuse "throw", "shot" and "blast".
 
 ## Swung weapons: the hammer and the plasma whip
+
+*(Both work, but nobody is working on them for now.)*
 
 A weapon of kind **Swung** is worked by the **Swinger** (scripts/weapons/swung/swinger.gd), the shared
 swing handler (14b 7): a new swung weapon is only files and a scene, no code. Its swings are
@@ -366,6 +370,8 @@ Numbers are first guesses (time to kill the reference enemy: hammer ~10.7 s, whi
 Sounds reuse "swing" and "swing_big".
 
 ## Held swings and heat: the chainsaw
+
+*(It works, but nobody is working on it for now.)*
 
 An action with the **Hold** trigger and the Swing delivery runs its first swing for as long as
 the button is held (`Swinger._tick_hold`): its animation loops (set the animation to loop in
@@ -489,60 +495,4 @@ too. A respawn (and so a retry) fills everything.
 **Recordings:** `switch_key`, `switch_scroll`, `switch_radial`, `ammo_dry_<weapon>`,
 `ammo_pickups`, and a `loadout` event on every change.
 
-## The pistol's look: a hand cannon (2026-12-16)
-
-The user: "i want it to look and feel more like a hand cannon gun", "i was talking more about how it looks", "bigger and more sci-fi? and
-nightmarish?", then "more sci-fi/technological but keep the previous version somewhere". **Only its looks: damage, fire rate, rounds and reload are as they were.**
-- **In the game:** scenes/weapons/models/pistol_hands.tscn (made by tools/bodies/hand_cannon.js). Three split rails round a fire, prongs that
-  snap open, twelve cells: one goes dark with every shot. The screen on its back shows your rounds (scripts/weapons/models/hand_cannon_model.gd).
-- **Kept, the half-bone one:** scenes/weapons/models/kept/pistol_hands_bone.tscn (its own meshes; made by hand_cannon_bone.js). To use it: put it
-  in resources/weapons/pistol_def.tres, "hands model".
-- It throws out no casings (a setting of every weapon: "drops casing"). Its bullets and flash are ember orange.
-
-## The AR's look (2026-12-16)
-
-The user: "We need to remake how the AR looks", then "do they feel like they are from the same "universe"?" (they half did), and yes to ribs and fire, "just a tad
-bigger". **The guns share one body:** the hand cannon has the spine, the AR the ribs, the shotgun could get the jaw when it is remade (Claude's idea). Same blue-black
-metal, same pale plates (machined, not bone), same fire. The AR nearly goes out at rest, where the pistol always burns.
-
-- **Remade (2026-12-17), the hand cannon's long sibling:** the user: "i dont like the front side of the AR that it is like a spear", then "re-imagine and then remake the AR, so that it looks like its from the same \"universe\" as the hand cannon". scenes/weapons/models/rifle_hands.tscn (meshes: tools/bodies/ar.js, assets/models/ar/): a cage of four split rails, one size to the muzzle, round a twisting fire; coils between them go red hot while you fire; the hand cannon's pale bladed plates down its back; four prongs at the muzzle flick with every bullet; twelve glass cells in a ring on its back, facing you, fill as it heats; hoses round the hand into the wrist. Then "still the hand cannon appears bigger and looks like it's more powerful than the AR": 1.36 times as big (was 1.1), the cage shorter (its fat middle comes into view), the fire smoulders at rest (calm_embers 0.4, was 0.12), the rod out of its back short; the grenade tube, the block, the piston and the shell as before. Same script, same numbers.
-- **Remade again (2026-12-17), a war engine you hold:** the user: "still the AR, doensnt look as chubby and badass as the hand cannon", and on the cells on its back "with the AR you are constantly moving forward and shooting and the back of the gun hides a lot". On top of the receiver an engine: four glass cells in a V (the hand cannon's cells, the fire inside) with brass collars, each with a pale head that pumps when a bullet leaves, in turn (RifleModel, `pump`, `pump_time`; a Burn Out blurs them). Four exhaust pipes curl back along its sides and go red, orange, nearly white with its heat. A little screen at the engine's back, facing you, like the hand cannon's: the bullets left before it overheats (0 while it's overheated). The coils are brass now, the plates over the cage only; the ring of cells on its back and the rod out of it are gone.
-- **Pistons (2026-12-17):** the user: "the 4 cilinders on top of the AR instead of only their caps going up and down, the whole cylinder could go inside the weapon 😉 so they would feel like pistons". Each cylinder (glass, bands, collar, head) is one part, Cyl1 to Cyl4; with every bullet one plunges 0.04 m into its socket in the block and comes back up in 0.15 s (RifleModel `pump`, `pump_time`).
-- **Kept, the ribbed one:** scenes/weapons/models/kept/rifle_hands_ribs.tscn (meshes: tools/bodies/rifle.js). To use it: resources/weapons/rifle_def.tres, "hands model". Blue-black armour open at the sides, four pale ribs a side round the
-  opening: the block slams back with every bullet inside them, embers behind it that burn up as you fire. Thirteen cooling plates round the barrel go red hot while you fire and cool when you stop; twelve
-  lamps on its back fill with the heat. Only a look, it never stops shooting. The lights on the tube underneath: the next grenade is ready.
-  Its numbers (how fast it heats, cools) are on the scene's top node (scripts/weapons/models/rifle_model.gd).
-- 1.1 times as big as first made (`BIG` in rifle.js). Orange flash and tracers (resources/weapons/streaks/rifle.tres). It throws out its own shell: any
-  weapon's scene can have one ("casing" on its top node; empty = the plain block).
-- **Kept, the orange blocks:** scenes/weapons/models/kept/rifle_hands_blocks.tscn.
-
-## The sword's look (2026-12-18)
-
-The user: "can we also remake the sword?", "first of all the looks", then yes to Claude's idea ("lets try that and we ll see"). **Only its looks: damage, cuts and moves are as they were.**
-- **In the game:** scenes/weapons/models/sword.tscn (meshes: tools/bodies/sword.js, assets/models/sword/). From the guns' forge: a long straight blade of their blue-black metal, one edge, split down its length round the same fire; pale plates with little blades down its spine; a heavy guard with five glass cells on each face; a wrapped grip and a pommel with a pale cap.
-- **The fire shows how hard you'll hit:** it smoulders while you're slow (Sword > Look: Fire At Rest) and burns up to full at dash speed, flaring at top speed and on a hit; it lights the metal round it (Fire Light On Metal). The guard's cells go dark as the guard meter empties. The edge and the trail glow in embers now (Slow Edge Color: was cyan).
-- **Kept, the plain one:** scenes/weapons/models/kept/sword_plain.tscn. To use it: Sword > Look in Godot (resources/weapons/sword_stats.tres), Model, and set Slow Edge Color back to cyan (0.3, 0.95, 1).
-- **Tuning its hold and poses (2026-12-18, the user: "i wanna be able to tweak everything important about the sword, like the slices animations, the way you wield the swod if its backwards"):** Sword > In your hands: Hand Grip (how your hand holds it: reverse or normal; 2026-12-19), Flip The Sword (was called Reverse Grip: it turns the sword, not the hand), Grip Tilt, View Right / Down / Forward / Roll / Size, on top of every pose. The poses themselves stay in resources/weapons/sword_poses.tres (x/y/z rows in the Lab were tried and taken out: the user, "its too much"). The sword keeps drawing while the Lab pauses the game, so changes show at once. Not in the Lab yet: the per-cut lists (cut sides, starts, view kicks, guard poses).
-- **Cut lines (2026-12-18, the user: the slices "go zig-zag", "i need ways to tweak how to slices work and look"):** Swing Style lines, now the default: each cut one clean arc round the fist, in one plane, edge first all the way, passing over the crosshair along its angle. Knobs in Weapons > Sword > Cuts: Cut 1 / Cut 2 / Finisher Angle (now -180 to 180: past 90 the cut runs the other way), Cut Arc, Finisher Arc, Cut Height, and new Cut Time, Speed Curve, Cut Distance, Hand Move, Follow Through. Snap and classic stay to pick (with Hand Path, Hand Sweep, Tip Lead, Whip, Cross Lead, Hand Travel, Coil). The zig-zag was the through path's handle and tip going different ways, the whip lag, and the trip to the start drawing a trail the wrong way (lines: none).
-- **Clock lines (2026-12-18, the user: "if i change some settings the slices of the sword go WHEREVER... imagine the screen is crossed by 12 lines all of them meeting at the center of the screen. our normal slices should always follow these lines"):** with Swing Style lines, the two combo slashes, the finisher and a flick-steered slash follow a line on the screen through the crosshair, picked as a clock face: First / Second Slash Line, Finisher Line (from 2½ to 8½, from 8 to 2, from 12 to 6 by default; 24 starts, half hours written ½). The tip runs exactly on that line, edge first; In your hands moves only the handle during those slashes (Grip Tilt / Lean, View Roll and the sway fade out while it cuts; Blade Turn stays). A flick snaps to the nearest half hour. The moves (slide sweep, dash cut, hook strike) keep their own arcs, with Cut Distance and Slash Height. The angle sliders stay for snap and classic.
-- **The dash slash (2026-12-18, the user: "can we add a "better" "animation" for when you dash and slice? a more fitting one?", "maybe sometimes slow-mo amplifies the AWESOMENESS OF the game", then "alright i trust you" to Claude's idea):** the dash is the cut. The blade comes out in front, flat, low and thin under the crosshair, and sweeps across for the whole dash; each body is cut as you reach it and none stops you (before: a freeze per body, up to half a second in all); then a flick throws the blood off, with one short freeze. Three or more in the way: time drops to 20% just before the first, the dead stand cut with a burning line in them, and after the last one time snaps back and they all come apart at once (never a boss). Damage, reach and the dash are as they were. Lab > Weapons > Sword > Special cuts (dash, plunge, slide, hook): Dash Slash Style (the old one is "held back till the dash ends"), Dash Slash Freeze, Dash Slash Blood, Dash Slash Slow Motion, Enemies For Slow Motion, Dash Slash Game Speed, Longest Slow Motion, Come Apart All At Once. Dash Back On Kill (off, the user: "make the switch but keep it off for now, i will try it some other time"): a dash slash that kills gives that dash back, one however many it kills. The way it moves: `dash_...` in resources/weapons/sword_poses.tres. For other moves: `Fx.hold_slow()` / `end_slow()`, `Fx.no_freeze`, `BladeCut.together`.
-- **Clear freezes (2026-12-18, the user: "i want the freezes to be for a player like a means of "timing" you know?", "hitstop, freezes and slowmos would help players understand when something happens", on heavy hits on you: "freeze for an instant but keep it short"):** a freeze marks the moment something happened, and what shakes in it says what. You cut it: 0.05 s, it shakes. You killed it: 0.1 s, it shakes harder, lit up, the cut burning across it, and falls apart as time comes back (one freeze for all one slash kills). You parried: 0.16 s, as before. You got hit for 10 or more: 0.05 s, your view shakes and it doesn't (an enemy's shots too). Smaller hits on you: none. Always as long, however fast you go. The combo's last hit counts as a cut or a kill. The slash's trail gets out of the way while it's frozen. Not changed: the dash slash, slow motion, a boss dying. Lab > Weapons > Sword > Freezes when you cut and kill (Clear Freezes off = as before); Lab > Hits & kills > When you get hit (Same Freeze Every Time off = as before). The guns and the punch: only if they like it.
-
-## The parry (talk, 2026-12-17)
-**User:** "lets talk about parry. i hardly used it because it doesnt feel satisfying man... i dont know... i dont even rememeber i have it. it doesnt feel really vital to the gameplay"
-**What the code and recordings say:** the moment is there (a 0.16 s freeze, white flash, view kick, sparks, the air cracking like glass). What's weak is the reward and the chances: 10 health times your rank, while you're at full health 73-82% of the time; a perfect dodge pays more (dash back, slow motion, LAST SECOND x2) and needs no facing; nothing shows which attacks can be parried, and the top killers come from behind (Hide) and below (Undertaker). 1 parry in the whole Throat run.
-**Claude's proposal (nothing agreed):** a parry fills the gun in your hand (the AR's heat gone, the hand cannon's charged shot ready at once), plus a flash on every attack you can parry.
-**User:** "Not that" (a parry filling your gun). Asked which part isn't satisfying (the moment, what it does for you, knowing when): "1, 2, 3 ALL of them".
-**Claude's next proposal (nothing agreed):** Bloodborne's parry: a parry (the punch, or a hand cannon shot into the attack's flash) doesn't kill, it opens the enemy; punch it while it's open and your hand rips into it: a visceral, gory finish that tears out a lot of health for you (the rip shards) and style. Every attack you can parry flashes. It never stops you or takes your speed.
-**User:** "Yes, go deeper". **The deeper version (Claude, nothing agreed):**
-- **The flash:** a glint on the limb that will hit, exactly while a parry works (its last 0.2 s), so the flash is the timing.
-- **Two ways to parry:** the punch as now, or a hand cannon shot (the charged one too) that hits it during the glint, from any distance. The shot still does its damage: small ones die as now, the rest open.
-- **Open:** a parry never kills; it staggers it for its move's `parry_down` (1.2 to 3.2 s, already in every parryable move).
-- **The rip:** punch an open enemy (or hook-punch it from up to 42 m) and your hand goes in and tears something out: its heart, its core (it doesn't explode, the body drops). Its whole rip supply flies to you as shards, big style, its own freeze. You keep moving at full speed.
-- **Signature line:** glint, shoot it from far, hook in, rip.
-- **Sample first:** flash, punch parry opens, the rip, on the Headsman and Hasp; then the hand cannon parry; then every enemy and their own rips.
-**User:** "Yes, build the sample". **Built (2026-12-17), the punch part; the hand cannon parry and each enemy's own rip are next:**
-- **Glint:** every enemy blow you can parry glints on the limb that will hit, Parry Time (0.2 s) before it reaches you (a leap: when it reaches you, not when it lands). A punch from then on parries it, even one that reaches it before its blow is out.
-- **Opens:** a parried blow still does its damage but never kills: the enemy is down for its move's time (1.2 to 3.2 s), thrown back by Parry Knockback.
-- **Rip:** punch (or hook-punch) it while it's down: it dies where it stands, everything it held flies to you as health (40 at most today, times your rank), RIPPED (100 style), the game freezes 0.14 s, blood bursts toward you, your fist comes back out holding what it tore out. You never stop.
-- All in Lab > Weapons > Punch and parry > Melee: Parry Opens Instead Of Kills, Parry Glint (color, size), and the Rip group (Rip, Rip Damage 99, Rip Freeze, Rip Shake, Rip Hand Time, Rip Blood, Rip Torn Out, Torn Out Color).
+How the pistol, the AR and the sword came to look as they do, and the talk about the parry: docs/design/weapon_looks.md.

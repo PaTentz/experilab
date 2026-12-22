@@ -74,6 +74,7 @@ size = Vector3(1, 1.1, 0.5)
 size = Vector3(0.12, 1.44, 0.12)
 
 [node name="TowerCabinet" type="Node3D" unique_id=742847945]
+editor_description = "The A Totally Safe Tower machine. Its game, name and neon are in the Inspector (Placed); everything else about arcade machines is in the Lab (F1) > World > Arcade."
 script = ExtResource("1_odv30")
 game_path = "res://prototypes/tower/scenes/rage_arcade.tscn"
 title = "a totally safe tower"
@@ -128,6 +129,7 @@ mesh = SubResource("TextMesh_onvwi")
 
 [node name="ScreenGlass" type="MeshInstance3D" parent="." unique_id=394449409]
 unique_name_in_owner = true
+editor_description = "The screen: the game is drawn on it. The machine finds it by its name (%ScreenGlass), so keep the name."
 transform = Transform3D(1, 0, 0, 0, 0.9855848, 0.16918235, 0, -0.16918235, 0.9855848, 0.06, 1.5, 0.6)
 material_override = SubResource("StandardMaterial3D_aj6u2")
 mesh = SubResource("QuadMesh_guqtw")

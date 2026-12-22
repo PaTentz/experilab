@@ -1,9 +1,9 @@
 class_name ArcadeCabinet
 extends Node3D
-## An arcade machine: a cabinet whose screen runs a whole game. THREE LEMONS bets your coins; A Totally
-## Safe Tower has no money in it. Walk up, press E (interact): the screen grows until it fills yours and you play;
-## the game's own way out shrinks it back onto the cabinet (THREE LEMONS: Esc, then WALK AWAY; a
-## pad's back button is Esc, and once more walks away).
+## An arcade machine: a cabinet whose screen runs a whole game (THREE LEMONS, which bets your coins; A
+## Totally Safe Tower; RITUAL LOOP). Walk up, press E (interact): the screen grows until it fills
+## yours and you play; the game's own way out shrinks it back onto the cabinet (THREE LEMONS: Esc,
+## then WALK AWAY; a pad's back button is Esc, and once more walks away).
 ##   - its screen shows the game live when you're near (further off it keeps its last
 ##     picture and costs nothing), and stands still and silent while you play another machine;
 ##   - you bet your real coins (Wallet, through ArcadeWallet); nobody playing, it only looks;
@@ -12,10 +12,28 @@ extends Node3D
 ##   - the music dips (Music.hushed); the machine's own sounds play on their own bus at the
 ##     game's sound volume, and you hear an unplayed machine only when you're close;
 ##   - no enemy appears near it (quiet_zones).
-## A game fits a cabinet when it: takes `wallet` (set before it's added), says `closed` when
-## you leave, keeps running while the world is paused, and is drawn for a 1280 x 720 screen.
-## A new game is a new cabinet: setup(scene path, title, colour). A cabinet of its own shape is its own
-## scene with this script (scenes/arcade/tower_cabinet.tscn): all it needs is a %ScreenGlass.
+##
+## A new machine: put scenes/arcade/arcade_cabinet.tscn in the level and give it its game, name and
+## neon in the Inspector (Placed). A cabinet of its own shape is its own scene with this script
+## (lemons_cabinet, tower_cabinet, ritual_cabinet): it needs a %ScreenGlass (a quad, with a
+## StandardMaterial3D as its Material Override: the game shows on it); a %Marquee (Label3D) gets the
+## name and a %LitPanel the neon colour, if it has them.
+##
+## What a game needs to fit in one. The cabinet asks for all of it by name: a missing `closed` gives a
+## warning in the log, any other wrong name just does nothing. The game's root has to have:
+##   signal closed        you're done: the cabinet takes you out (without it you can't leave)
+##   var wallet           its money (ArcadeWallet), given to it before it enters the scene
+## and it is drawn for a 1280 x 720 screen, keeps running while the world is paused, and on
+## NOTIFICATION_WM_CLOSE_REQUEST settles what is on the table and saves: the cabinet sends it when
+## you're pulled away in the middle of a game (the level changes), and `closed` is not waited for.
+## It may have:
+##   var save_path        where it saves. The machine nobody plays gets "": it must write nothing then
+##   var _attract, func _attract_start()   it plays by itself for passers-by while nobody's at it
+##   var _over            its "no money" notice (a CanvasItem): hidden while nobody's at it
+##   var _menu, func _to_menu()   its own menu and the way out from it: with the menu up, a pad's
+##                        back button leaves (without them it only ever sends Esc)
+## In a test run the Engine has the meta "tl_nosave" while a game enters the scene: it must read and
+## write no save then.
 
 const CANVAS := Vector2i(1280, 720)   ## the size every cabinet game is drawn for (letterboxed to fit yours)
 
@@ -34,7 +52,10 @@ const CANVAS := Vector2i(1280, 720)   ## the size every cabinet game is drawn fo
 @export_group("")
 
 static var _built_in := -1           ## the frame an idle game was last built in: the machines take turns, a frame each
-static var _reading := ""          ## the game read on a thread last: one at a time (three at once locked Godot up, 1 load in 4, 2026-12-19)
+static var _reading := ""          ## the game read on a thread last: one at a time (three at once can lock Godot up)
+
+var lab_section := "Arcade"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in
 
 var playing := false                 ## you're at it (from the press to the end of the shrink back)
 var game: Node                       ## the game on the screen (idle: one that only looks)
@@ -56,19 +77,12 @@ var _started_ms := 0
 var _no_saves := SafeFile.scripted_run()   ## a test run: the games never read or write your real saves
 
 
-func setup(scene_path: String, name_on_it: String, colour: Color) -> ArcadeCabinet:
-	game_path = scene_path
-	title = name_on_it
-	neon = colour
-	return self
-
-
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # (the screen and the way back work while the world is paused)
 	add_to_group("interactables")
 	add_to_group("quiet_zones")
 	add_to_group("arcade_cabinets")
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section)
 	_bus = "Arcade%d" % get_instance_id()
 	AudioServer.add_bus()
 	var bi := AudioServer.bus_count - 1
@@ -98,7 +112,8 @@ func _exit_tree() -> void:
 		AudioServer.remove_bus(bi)
 
 
-## Its game is read on a thread while the level loads, when no other machine's is (the idle machine is built once it's in).
+## Its game is read on a thread while the level loads, when no other machine's is. The idle machine is
+## built once it's in: up to a third of a second, so do it under the loading screen, not as you walk up.
 func _read_ahead() -> void:
 	if _asked or game_path == "" or _someone_reads():
 		return
@@ -221,6 +236,8 @@ func _load_game(look_only: bool) -> void:
 		game.set("save_path", "")
 	if game.has_signal("closed"):
 		game.connect("closed", _on_closed)
+	else:
+		push_warning("arcade: %s has no signal \"closed\": nobody can leave it" % game_path)
 	if look_only:
 		_idle_show.call_deferred()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if playing else SubViewport.UPDATE_ONCE   # (while you play it draws every frame; idle, _process decides)
@@ -389,10 +406,8 @@ func _build_overlay() -> void:
 
 # ---------------------------------------------------------------- the cabinet
 
-## A lacquered cabinet facing +Z (turn the node to face the room): base, control deck with
-## buttons, the screen tipped back a little, a lit marquee with the title, a lever on the right.
-## Its body is the scene (scenes/arcade/arcade_cabinet.tscn: edit it there). Here: its screen shows
-## its game, its name on the marquee, its lit panel in its neon colour (a scene without those two wears its own name).
+## Its body is its scene, facing +Z (turn the node to face the room). Here: the game on its screen, its
+## name on the marquee, its lit panel in its neon colour (a scene without those two wears its own name).
 func _body_parts() -> void:
 	_screen = %ScreenGlass
 	var sc := (_screen.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
@@ -409,9 +424,3 @@ func _body_parts() -> void:
 	lit.albedo_color = neon.darkened(0.5)
 	lit.emission = neon
 	panel.material_override = lit
-
-
-# ---------------------------------------------------------------- in the Lab (LabKnobs)
-
-var lab_section := "Arcade"   ## its section in the Lab (F1)
-var lab_tab := "World"   ## the Lab tab that section sits in

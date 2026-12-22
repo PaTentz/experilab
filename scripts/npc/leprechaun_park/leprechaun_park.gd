@@ -1,13 +1,12 @@
 class_name LeprechaunPark
 extends Node3D
-## VERTIGO's park: an open, walled lawn south of the spawn, through the arch in the city's
-## south wall, full of leprechauns (see Leprechaun): knee-high, every one different, all of
-## them after you. Design: docs/design/leprechaun_park.md. Lines: dialogue/leprechauns.dialogue.
+## The leprechauns of VERTIGO's park, south of the spawn through the arch in the city's south
+## wall: knee-high, every one different, all of them after you. A node in the park's scene
+## (scenes/levels/vertigo/park.tscn), with each Leprechaun placed under it.
+## Design: docs/design/leprechaun_park.md. Lines: dialogue/leprechauns.dialogue.
 ##
-## Its parts:
-##   ParkGrounds      the place (scenes/levels/vertigo/park.tscn: lawn, statue, fountain, bandstand, pond,
-##                    hill, swings, benches, trees...), its shape, where they spend their time,
-##                    ducks and pigeons
+## With it work:
+##   ParkGrounds      the place, its shape, the swings and benches, ducks and pigeons
 ##   ParkSplats       the white splatters, one more each time you're caught
 ##   ParkCatchScreen  the green-out
 ## This script runs the crowd:
@@ -17,18 +16,13 @@ extends Node3D
 ##   barks     one line at a time across the park, fetched from the dialogue
 ##   memory    the count, the splatters and what each one remembers are saved
 
-signal caught(count: int)
-
 const ID := "leprechauns"
-const DIALOGUE_PATH := "res://dialogue/leprechauns.dialogue"
-const CENTER := ParkGrounds.CENTER   ## (the park's middle)
 const POSES := ["stand", "walk", "sit", "lie", "dance", "swing", "fish", "grab"]   ## (online) LeprechaunLook.pose, by number
 const NET_FLOATS := 9   ## (online) numbers per leprechaun: where (3), facing, swing tilt, pose, speed, head turn, shown
-const NAMES := ["Seamus", "Paddy", "Fergus", "Declan", "Finn", "Colm", "Ronan", "Eamon", "Cormac",
-	"Niall", "Darragh", "Ciaran", "Dermot", "Oisin", "Padraig", "Tadhg", "Lorcan", "Brendan"]
-## Who's who (by place in NAMES): 7 bold, 4 shy, 3 grumpy, 4 drunk.
-const KIND_OF := ["bold", "bold", "drunk", "shy", "bold", "grumpy", "bold", "shy", "drunk", "bold",
-	"grumpy", "shy", "bold", "drunk", "grumpy", "shy", "bold", "drunk"]
+
+## Every word the leprechauns say. Set in the scene, so it's read along with the level (in the
+## background while the menu is up), not in the middle of a frame.
+@export var dialogue: DialogueResource
 
 @export_group("Noticing you")
 @export var notice_range := 14.0      ## they notice you within this many metres
@@ -54,122 +48,73 @@ const KIND_OF := ["bold", "bold", "drunk", "shy", "bold", "grumpy", "bold", "shy
 @export var snub_time := 40.0         ## after you say no, that one leaves you alone this long
 @export var max_splatters := 60       ## the most white splatters kept in the park (the count keeps going)
 
+var lab_section := "Leprechauns"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in
+var quiet_radius := 40.0   ## no enemy is sent in at the park or right by its gate (for an enemy spawner)
 
-var level: Level                        ## the VertigoLevel that builds us (level geometry goes there)
-var grounds: ParkGrounds               ## the place itself
-var splatters: ParkSplats
+var level: Level   ## the level the park is in
 var player: Player
+var leps: Array[Leprechaun] = []   ## the crowd, in the order they're placed
 var heat := 0.0
 var caught_count := 0
-var leps: Array[Leprechaun] = []
 var grabbers: Array[Leprechaun] = []
-var dialogue: DialogueResource
 var catching := false
-var was_inside := false
 
-var _catch_screen: ParkCatchScreen
-var _crowd: Node3D                     ## the leprechauns hang here (world coordinates)
+var _was_inside := false
 var _last_bark := -99.0
 var _event_cd := {}
 var _talker: Leprechaun
 var _t := 0.0
 var _splat_check := 0.0
+var _save_waiting := false
 var friend_grabs := {}           ## (online, host) a friend's stand-in -> the ones on their legs
 var _friend_green := {}          ## (online, host) a friend's stand-in -> msec their green-out ends (nobody grabs them meanwhile)
 var _held_n := 0                 ## (online, a friend) how many are on your legs (the host says)
 var _was_copy := false
 var _net_talk := false           ## (online, a friend) the talk going on is with one of the host's
 
-
-## The park placed in the level (scenes/levels/vertigo/park.tscn); not there: added now (the level
-## takes its pieces in after its code has run).
-func _placed_grounds(lvl: Level) -> ParkGrounds:
-	for g: Node in lvl.find_children("*", "ParkGrounds", true, false):
-		return g as ParkGrounds
-	var g := (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate() as ParkGrounds
-	lvl.add_child(g)
-	return g
+@onready var grounds: ParkGrounds = get_parent()
+@onready var splatters: ParkSplats = $Splatters
+@onready var _catch_screen: ParkCatchScreen = $CatchScreen
 
 
-## Build everything (called by VERTIGO's _build, so the solid parts make it into the navmesh).
+func _ready() -> void:
+	set_physics_process(false)   # (until the level opens it: build)
+
+
+# ---------------------------------------------------------------- opening it
+
+## The park opens (VERTIGO's _build, once the level has taken the park's pieces in).
 func build(lvl: Level) -> void:
 	level = lvl
-	position = CENTER
 	add_to_group("leprechaun_park")
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section)
 	add_to_group("quiet_zones")
-	grounds = _placed_grounds(lvl)
-	dialogue = grounds.dialogue if grounds.dialogue != null else load(DIALOGUE_PATH) as DialogueResource   # (the scene holds it: read with the level)
-	grounds.build(lvl)
-	splatters = ParkSplats.new()
-	splatters.name = "Splatters"
-	splatters.position = -CENTER
-	add_child(splatters)
-	_crowd = Node3D.new()
-	_crowd.name = "Leprechauns"
-	_crowd.position = -CENTER
-	add_child(_crowd)
+	grounds.build()
+	splatters.grounds = grounds
 	_load()
-	_leprechauns()
-	splatters.redraw()
-
-
-var quiet_radius: float:   ## no enemy is sent in at the park or right by its gate (for an enemy spawner)
-	get:
-		return 40.0
-
-
-# ---------------------------------------------------------------- the leprechauns
-
-func _leprechauns() -> void:
-	var saved: Dictionary = Progress.npc(ID).get("leps", {})
-	var order := ["picnic", "fish", "jig", "wander", "swing", "nap", "picnic", "fish", "jig", "wander",
-		"picnic", "fish", "swing", "jig", "nap", "wander", "picnic", "wander"]
-	var used := {}
-	for i in NAMES.size():
-		var lep := Leprechaun.new()
-		lep.name = "Leprechaun_" + NAMES[i]
-		lep.park = self
-		lep.mind.name = NAMES[i]
-		lep.mind.kind = KIND_OF[i]
-		lep.mind.from_dict(saved.get(NAMES[i], {}))
-		lep.grab_slot = i
-		lep.home = _free_spot(order[i], used)
-		_crowd.add_child(lep)
-		lep.dress(hash(NAMES[i]))
-		lep.global_position = lep.home["pos"]
-		lep.rotation.y = lep.home["yaw"]
-		lep._sit_down()
-		lep.cue.connect(func(c: StringName) -> void:
-			Fx.mirror += int(c != &"coins")   # (online, host: friends hear it too; a pop's coins they make themselves)
-			Sfx.play(String(c), lep.global_position + Vector3.UP * 0.4)
-			Fx.mirror -= int(c != &"coins"))
+	var remembered: Dictionary = Progress.npc(ID).get("leps", {})
+	for lep: Leprechaun in $Leprechauns.get_children():
+		lep.cue.connect(_on_cue.bind(lep))
+		lep.join(self, leps.size(), remembered.get(lep.mind.name, {}))
 		leps.append(lep)
-		if lep.home.has("swing"):
-			grounds.swings[int(lep.home["swing"])]["lep"] = lep
+		for s: Dictionary in grounds.swings:
+			if s["pivot"] == lep.home.get("swing"):
+				s["lep"] = lep
+	splatters.redraw()
+	set_physics_process(true)
 
 
-func _free_spot(act: String, used: Dictionary) -> Dictionary:
-	for s: Dictionary in grounds.spots:
-		if s["act"] == act and not used.has(s):
-			used[s] = true
-			return s
-	for s: Dictionary in grounds.spots:   # none of that kind left: wander
-		if s["act"] == "wander":
-			return s
-	return grounds.spots[0]
-
-
-## Where a popped one comes back: its own spot.
-func respawn_spot(lep: Leprechaun) -> Dictionary:
-	return lep.home
+## A sound from one of them. Online, friends hear the host's too (Fx.mirror), but for a pop's
+## coins: those they make themselves.
+func _on_cue(sound: StringName, lep: Leprechaun) -> void:
+	var mirrored := int(sound != &"coins")
+	Fx.mirror += mirrored
+	Sfx.play(String(sound), lep.global_position + Vector3.UP * 0.4)
+	Fx.mirror -= mirrored
 
 
 # ---------------------------------------------------------------- running it
-
-func _ready() -> void:
-	set_physics_process(true)
-
 
 func _physics_process(delta: float) -> void:
 	_t += delta
@@ -182,10 +127,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick_friends()
 	heat = maxf(heat - delta / maxf(heat_fade, 1.0), 0.0)
-	var inside_now := ParkGrounds.inside(player.global_position)
-	if inside_now != was_inside:
+	var inside_now := grounds.inside(player.global_position)
+	if inside_now != _was_inside:
 		_crossed(inside_now)
-		was_inside = inside_now
+		_was_inside = inside_now
 	# Your legs: each one on them slows you; enough of them and you're caught.
 	if not catching:
 		if not grabbers.is_empty() and not inside_now:
@@ -205,13 +150,13 @@ func _tick_swings() -> void:
 	for s: Dictionary in grounds.swings:
 		var lep: Leprechaun = s["lep"]
 		var pivot: Node3D = s["pivot"]
-		var busy := lep != null and lep.state == "act" and lep.home.has("swing")
+		var busy := lep != null and lep.state == Leprechaun.AT_SPOT and lep.home.has("swing")
 		pivot.rotation.x = lerpf(pivot.rotation.x, sin(_t * 2.2 + pivot.global_position.x) * 0.55 if busy else 0.0, 0.1)
 		if busy:
 			var seat: Node3D = s["seat"]
 			lep.global_position = seat.global_position + Vector3.UP * 0.03
 			lep.rotation = Vector3(pivot.rotation.x, 0.0, 0.0)
-		elif lep != null and lep.state != "act":
+		elif lep != null and lep.state != Leprechaun.AT_SPOT:
 			lep.rotation.x = 0.0
 
 
@@ -224,6 +169,28 @@ func nav_ready() -> bool:
 	return level != null and level.nav_ready
 
 
+## Who a leprechaun at `at` goes after: the nearest player in the park (else the nearest).
+func target_for(at: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	for t: Node3D in Players.targets():
+		if t is FriendTarget and int(_friend_green.get(t, 0)) > Time.get_ticks_msec():
+			continue   # (green: on a bench, waking up)
+		var d := at.distance_to(t.global_position) + (0.0 if grounds.inside(t.global_position) else 1000.0)
+		if d < best_d:
+			best_d = d
+			best = t
+	return best if best != null else player
+
+
+## How fast someone is going, flat (standing still = they can be grabbed).
+func speed_of(t: Node3D) -> float:
+	if t == null:
+		return 0.0
+	var v: Vector3 = t.get("velocity")
+	return Vector2(v.x, v.z).length()
+
+
 func _hook_player() -> void:
 	for l: Leprechaun in leps:
 		(player as PhysicsBody3D).add_collision_exception_with(l)   # you walk through them (they're shin-high)
@@ -234,13 +201,13 @@ func _hook_player() -> void:
 	if hook != null:
 		hook.attached.connect(func(_d: float) -> void: _event("b_grapple"))
 	player.own_blasted.connect(func(at: Vector3) -> void:   # (a blast of yours: an arrow, a bomb)
-		if ParkGrounds.inside(at):
+		if grounds.inside(at):
 			_event("b_blast"))
 	var gun: Gun = player.gun
 	if gun != null:
 		gun.player.arsenal.swapped.connect(func(w: int) -> void:   # (a weapon with lines of its own: a "b_<weapon id>" cue in the park's words)
 			var d := Weapons.def(w)
-			if d != null and dialogue != null and dialogue.get_cues().has("b_" + String(d.id)):
+			if d != null and dialogue.get_cues().has("b_" + String(d.id)):
 				_event("b_" + String(d.id)))
 
 
@@ -253,7 +220,7 @@ func _crossed(now_inside: bool) -> void:
 			bark(near, "b_boss" if randf() < 0.3 and not Progress.beaten.is_empty() else "b_enter", true)
 	else:
 		for l: Leprechaun in leps:
-			if l.state == "follow":
+			if l.state == Leprechaun.FOLLOW:
 				bark(l, "b_leave", true)
 				break
 
@@ -297,14 +264,15 @@ func _catch() -> void:
 	catching = true
 	caught_count += 1
 	Telemetry.log_event("caught", {"count": caught_count, "on": grabbers.size()})
+	_go_green(_while_green, _after_catch)
+
+
+## The green-out on your screen, giggling over it. You're held until it's clear.
+func _go_green(under_green: Callable, done: Callable) -> void:
 	player.held_mult = 0.0
-	if _catch_screen == null:
-		_catch_screen = ParkCatchScreen.new()
-		add_child(_catch_screen)
-	_catch_screen.play(caught_count, fade_time, _while_green, _after_catch)
-	for i in 4:   # giggling over the green
+	_catch_screen.play(caught_count, fade_time, under_green, done)
+	for i in 4:
 		get_tree().create_timer(0.2 + i * 0.35).timeout.connect(func() -> void: Sfx.play("giggle", null, 0.9, randf_range(0.85, 1.3)))
-	caught.emit(caught_count)
 
 
 ## Under the green: everyone lets go, you're on a bench, there's a new splatter.
@@ -315,17 +283,25 @@ func _while_green() -> void:
 	_drop_friend_grabs()
 	heat = 0.0
 	for l: Leprechaun in leps:
-		if l.state != "popped":
+		if l.state != Leprechaun.POPPED:
 			l.release()
-	var b: Dictionary = grounds.benches[randi() % grounds.benches.size()]
-	var f: Vector3 = b["f"]
-	var p: Vector3 = b["pos"] + f * 0.9 + Vector3.UP * 0.1
-	player.global_position = p
-	player.velocity = Vector3.ZERO
-	player.reset_physics_interpolation()
-	player.rotation.y = atan2(-f.x, -f.z)
+	var wake := _wake_spot()
+	_wake_up_at(wake["pos"], wake["yaw"])
 	add_splat()
 	_save()
+
+
+## Where you wake up: in front of one of the benches.
+func _wake_spot() -> Dictionary:
+	var b: Dictionary = grounds.benches.pick_random()
+	return {"pos": b["pos"] + b["f"] * 0.9 + Vector3.UP * 0.1, "yaw": b["yaw"]}
+
+
+func _wake_up_at(at: Vector3, yaw: float) -> void:
+	player.global_position = at
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	player.rotation.y = yaw
 
 
 func _after_catch() -> void:
@@ -366,7 +342,7 @@ func _near_splat() -> void:
 func bark(lep: Leprechaun, cue: String, force := false) -> void:
 	if NetNpcs.copies():
 		return   # (online, a friend: the host's game says their lines)
-	if lep == null or not is_instance_valid(lep) or lep.state == "popped" or dialogue == null:
+	if lep == null or not is_instance_valid(lep) or lep.state == Leprechaun.POPPED:
 		return
 	if not force and _t - _last_bark < bark_gap:
 		return
@@ -376,22 +352,39 @@ func bark(lep: Leprechaun, cue: String, force := false) -> void:
 		return
 	if cue == "b_legend" and randf() < 0.3:   # sometimes the count instead
 		cue = "b_caught_0" if caught_count == 0 else ("b_caught_few" if caught_count < 20 else "b_caught_lots")
+	var l := await _line(lep, cue)
+	if l == null and cue == "b_boss":   # only bosses with no line of their own beaten: a plain hello
+		l = await _line(lep, "b_enter")
+	if l == null or not is_instance_valid(lep) or lep.state == Leprechaun.POPPED:
+		return
+	_show(lep, l.text)
+
+
+## One's words for a cue (null: none fit).
+func _line(lep: Leprechaun, cue: String) -> DialogueLine:
 	lep.mind.caught_total = caught_count
 	lep.mind.bosses = Progress.beaten.keys()
-	var l: DialogueLine = await DialogueManager.get_next_dialogue_line(dialogue, cue, [{"lep": lep.mind}])
-	if l == null and cue == "b_boss":   # only bosses with no line of their own beaten: a plain hello
-		l = await DialogueManager.get_next_dialogue_line(dialogue, "b_enter", [{"lep": lep.mind}])
-	if l == null or not is_instance_valid(lep) or lep.state == "popped":
-		return
-	_show(lep, l.text, Speech.read_time(l.text))
+	return await DialogueManager.get_next_dialogue_line(dialogue, cue, [{"lep": lep.mind}])
 
 
-## A line said into the air where something just happened (a popped one's last words).
-func bark_text(at: Vector3, cue: String, mind: LeprechaunMind) -> void:
-	var near := _nearest(at, 6.0)
-	if near != null:
-		bark(near, cue, true)
-	var _unused := mind
+## A popped one's last words, left in the air where it was.
+func last_words(lep: Leprechaun) -> void:
+	_last_bark = _t
+	var bubble := lep.line_label().duplicate() as SpeechBubble
+	add_child(bubble)
+	bubble.global_position = lep.line_label().global_position
+	var l := await _line(lep, "b_hit_self")
+	if l != null:
+		bubble.say(l.text)
+	get_tree().create_timer(bubble.time_left, false).timeout.connect(bubble.queue_free)
+
+
+## A line over one's head (and, hosting, over its copy on friends' screens).
+func _show(lep: Leprechaun, text: String) -> void:
+	if lep.talking:
+		return   # (you're talking to it: that's what is over its head)
+	lep.show_line(text)
+	Net.npcs.to_friends("p_line", [leps.find(lep), text, SpeechBubble.read_time(text)])
 
 
 ## Two of them talking to each other as you pass.
@@ -399,22 +392,22 @@ func _chat(a: Leprechaun) -> void:
 	var b: Leprechaun = null
 	var best := 6.0
 	for l: Leprechaun in leps:
-		if l != a and l.state not in ["popped", "grab"] and l.global_position.distance_to(a.global_position) < best:
+		if l != a and l.state not in [Leprechaun.POPPED, Leprechaun.GRAB] and l.global_position.distance_to(a.global_position) < best:
 			best = l.global_position.distance_to(a.global_position)
 			b = l
 	if b == null:   # nobody to talk to: a line of its own instead
 		_last_bark = -99.0
 		bark(a, "b_legend")
 		return
-	var l: DialogueLine = await DialogueManager.get_next_dialogue_line(dialogue, "chat", [{"lep": a.mind}])
+	var l := await _line(a, "chat")
 	if l == null:
 		return
 	var halves := l.text.split("||")
-	_show(a, halves[0].strip_edges(), Speech.read_time(halves[0]))
+	_show(a, halves[0].strip_edges())
 	if halves.size() > 1 and is_instance_valid(b):
 		await get_tree().create_timer(1.9).timeout
-		if is_instance_valid(b) and b.state != "popped":
-			_show(b, halves[1].strip_edges(), Speech.read_time(halves[1]))
+		if is_instance_valid(b) and b.state != Leprechaun.POPPED:
+			_show(b, halves[1].strip_edges())
 
 
 ## Something you did that they comment on (each kind at most every 8 s).
@@ -423,7 +416,7 @@ func _event(cue: String, at: Variant = null) -> void:
 	if player == null:
 		return
 	var where: Vector3 = at if at is Vector3 else player.global_position
-	if not ParkGrounds.inside(where) or _cooling(cue, 8.0):
+	if not grounds.inside(where) or _cooling(cue, 8.0):
 		return
 	var near := _nearest(where, 14.0)
 	if near != null:
@@ -439,7 +432,7 @@ func _nearest(at: Vector3, within: float) -> Leprechaun:
 	var best: Leprechaun = null
 	var bd := within
 	for l: Leprechaun in leps:
-		if l.state in ["popped"] or l.talking:
+		if l.state == Leprechaun.POPPED or l.talking:
 			continue
 		var d := l.global_position.distance_to(at)
 		if d < bd:
@@ -451,9 +444,11 @@ func _nearest(at: Vector3, within: float) -> Leprechaun:
 ## One got popped: a neighbour comments.
 func on_popped(lep: Leprechaun) -> void:
 	Telemetry.log_event("lep_pop", {"name": lep.mind.name})
-	_save()
+	if not _save_waiting:   # (one blast can take a whole picnic: saved once, not once each)
+		_save_waiting = true
+		_save.call_deferred()
 	for l: Leprechaun in leps:
-		if l != lep and l.state != "popped" and l.global_position.distance_to(lep.global_position) < 10.0:
+		if l != lep and l.state != Leprechaun.POPPED and l.global_position.distance_to(lep.global_position) < 10.0:
 			get_tree().create_timer(0.8).timeout.connect(func() -> void: bark(l, "b_hit_other", true))
 			return
 
@@ -464,15 +459,19 @@ func talk_to(lep: Leprechaun) -> void:
 	if NetNpcs.copies():   # (online, a friend) the host has it: ask
 		Net.npcs.to_host("p_talk", [leps.find(lep)])
 		return
+	Telemetry.log_event("lep_talk", {"name": lep.mind.name, "kind": lep.mind.kind, "last": lep.mind.last})
+	_start_talk(lep, caught_count)
+
+
+func _start_talk(lep: Leprechaun, count: int) -> void:
 	_talker = lep
 	lep.talking = true
 	lep.hide_line()
 	lep.mind.begin()
-	lep.mind.caught_total = caught_count
+	lep.mind.caught_total = count
 	lep.mind.bosses = Progress.beaten.keys()
 	if not Talk.ended.is_connected(_on_talk_ended):
 		Talk.ended.connect(_on_talk_ended)
-	Telemetry.log_event("lep_talk", {"name": lep.mind.name, "kind": lep.mind.kind, "last": lep.mind.last})
 	Talk.start(dialogue, "start", [{"lep": lep.mind}], lep.line_label())   # (its lines over its head)
 
 
@@ -495,10 +494,10 @@ func _after_answer(lep: Leprechaun, a: String) -> void:
 	if a == "no":
 		lep.snub_t = snub_time
 		lep.noticed = false
-		if lep.state == "popped":   # (hit while you talked: it comes back on its own, or it would walk about unseen for good)
+		if lep.state == Leprechaun.POPPED:   # (hit while you talked: it comes back on its own, or it would walk about unseen for good)
 			_save()
 			return
-		lep.state = "go"
+		lep.state = Leprechaun.GO_HOME
 		get_tree().create_timer(2.5).timeout.connect(func() -> void:
 			if is_instance_valid(lep):
 				bark(lep, "b_no_sulk", true))
@@ -512,7 +511,7 @@ func answer_maybe(from: Leprechaun) -> void:
 	heat += 1.0
 	var shouted := 0
 	for l: Leprechaun in leps:
-		if l.state == "popped" or l.global_position.distance_to(from.global_position) > 35.0:
+		if l.state == Leprechaun.POPPED or l.global_position.distance_to(from.global_position) > 35.0:
 			continue
 		l.noticed = true
 		l.snub_t = 0.0
@@ -532,6 +531,7 @@ func _load() -> void:
 
 
 func _save() -> void:
+	_save_waiting = false
 	if NetNpcs.copies():
 		return   # (the host's game remembers the park, not yours)
 	var minds := {}
@@ -541,41 +541,11 @@ func _save() -> void:
 	grounds.show_count(caught_count)
 
 
-
-
 # ---------------------------------------------------------------- online (NetNpcs)
-# The host's game runs the park. The leprechauns go after whoever is nearest, friends too
-# (their stand-ins, FriendTarget); a friend's legs, kicks and catch are counted here and
-# shown on their screen. A friend's PC shows copies of the leprechauns, the host's count and
-# splatters, and the host's lines.
-
-## Who a leprechaun at `at` goes after: the nearest player in the park (else the nearest).
-func target_for(at: Vector3) -> Node3D:
-	var best: Node3D = null
-	var best_d := INF
-	for t: Node3D in Players.targets():
-		if t is FriendTarget and int(_friend_green.get(t, 0)) > Time.get_ticks_msec():
-			continue   # (green: on a bench, waking up)
-		var d := at.distance_to(t.global_position) + (0.0 if ParkGrounds.inside(t.global_position) else 1000.0)
-		if d < best_d:
-			best_d = d
-			best = t
-	return best if best != null else player
-
-
-## How fast someone is going, flat (standing still = they can be grabbed).
-func speed_of(t: Node3D) -> float:
-	if t == null:
-		return 0.0
-	var v: Vector3 = t.get("velocity")
-	return Vector2(v.x, v.z).length()
-
-
-## A line over one's head (and, hosting, over its copy on friends' screens).
-func _show(lep: Leprechaun, text: String, time: float) -> void:
-	lep.show_line(text, time)
-	Net.npcs.to_friends("p_line", [leps.find(lep), text, time])
-
+# Nothing below does anything when you play alone. The host's game runs the park. The
+# leprechauns go after whoever is nearest, friends too (their stand-ins, FriendTarget); a
+# friend's legs, kicks and catch are counted here and shown on their screen. A friend's PC shows
+# copies of the leprechauns, the host's count and splatters, and the host's lines.
 
 func _grab_friend(lep: Leprechaun, t: FriendTarget) -> void:
 	if int(_friend_green.get(t, 0)) > Time.get_ticks_msec():
@@ -610,7 +580,7 @@ func _drop_friend_grabs() -> void:
 func _tick_friends() -> void:
 	for t: Variant in friend_grabs.keys():
 		var list: Array = friend_grabs[t]
-		if not is_instance_valid(t) or not (t as Node3D).is_inside_tree() or not ParkGrounds.inside((t as Node3D).global_position):
+		if not is_instance_valid(t) or not (t as Node3D).is_inside_tree() or not grounds.inside((t as Node3D).global_position):
 			for g: Leprechaun in list.duplicate():
 				g.release()
 			friend_grabs.erase(t)
@@ -644,12 +614,11 @@ func _catch_friend(t: FriendTarget) -> void:
 	_friend_green[t] = Time.get_ticks_msec() + int(fade_time * 1000.0) + 500
 	heat = 0.0
 	for l: Leprechaun in leps:
-		if l.state == "follow":
+		if l.state == Leprechaun.FOLLOW:
 			l.release()
-	var b: Dictionary = grounds.benches[randi() % grounds.benches.size()]
-	var f: Vector3 = b["f"]
+	var wake := _wake_spot()
 	var peer := t.friend.peer_id if is_instance_valid(t.friend) else 0
-	Net.npcs.to_friend(peer, "p_caught", [caught_count, b["pos"] + f * 0.9 + Vector3.UP * 0.1, atan2(-f.x, -f.z)])
+	Net.npcs.to_friend(peer, "p_caught", [caught_count, wake["pos"], wake["yaw"]])
 	get_tree().create_timer(fade_time * 0.5).timeout.connect(func() -> void:
 		add_splat()
 		_save())
@@ -661,7 +630,7 @@ func net_state() -> Array:
 	for l: Leprechaun in leps:
 		var at := l.global_position
 		all.append_array([at.x, at.y, at.z, l.rotation.y, l.rotation.x, float(maxi(POSES.find(l.look.pose), 0)),
-			l.look.move_speed, l.look.head_turn, (1.0 if l.visible else 0.0) + (2.0 if l.state not in ["popped", "grab"] else 0.0)])
+			l.look.move_speed, l.look.head_turn, (1.0 if l.visible else 0.0) + (2.0 if l.state not in [Leprechaun.POPPED, Leprechaun.GRAB] else 0.0)])
 	return [Net.npcs.park_version, heat, all]
 
 
@@ -679,14 +648,8 @@ func net_place(i: int, f: Array) -> void:
 	var flags := int(round(float(f[8])))
 	if Time.get_ticks_msec() > l.net_hide_until:
 		l.visible = flags & 1 != 0
-	var solid := flags & 2 != 0
-	l._col.disabled = not solid
-	if solid != l.is_in_group("hittable"):
-		if solid:
-			l.add_to_group("hittable")
-		else:
-			l.remove_from_group("hittable")
-	l._usable(solid)
+	l.set_solid(flags & 2 != 0)
+	l.set_hittable(flags & 2 != 0)
 
 
 ## (friend) The park's count and splatters, as the host's game has them.
@@ -715,16 +678,8 @@ func net_talk(lep: Leprechaun, d: Dictionary, count: int) -> void:
 		Net.npcs.to_host("p_done", [leps.find(lep), d, ""])
 		return
 	lep.mind.from_dict(d)
-	_talker = lep
 	_net_talk = true
-	lep.talking = true
-	lep.hide_line()
-	lep.mind.begin()
-	lep.mind.caught_total = count
-	lep.mind.bosses = Progress.beaten.keys()
-	if not Talk.ended.is_connected(_on_talk_ended):
-		Talk.ended.connect(_on_talk_ended)
-	Talk.start(dialogue, "start", [{"lep": lep.mind}], lep.line_label())   # (its lines over its head)
+	_start_talk(lep, count)
 
 
 ## (host) A friend's talk with one ended: their answer counts like yours.
@@ -746,19 +701,9 @@ func net_caught(count: int, at: Vector3, yaw: float) -> void:
 	catching = true
 	caught_count = maxi(count, caught_count)
 	_held_n = 0
-	player.held_mult = 0.0
-	if _catch_screen == null:
-		_catch_screen = ParkCatchScreen.new()
-		add_child(_catch_screen)
-	_catch_screen.play(caught_count, fade_time, func() -> void:
-		player.global_position = at
-		player.velocity = Vector3.ZERO
-		player.reset_physics_interpolation()
-		player.rotation.y = yaw, func() -> void:
+	_go_green(_wake_up_at.bind(at, yaw), func() -> void:
 		catching = false
 		player.held_mult = 1.0)
-	for i in 4:
-		get_tree().create_timer(0.2 + i * 0.35).timeout.connect(func() -> void: Sfx.play("giggle", null, 0.9, randf_range(0.85, 1.3)))
 	Telemetry.log_event("caught", {"count": caught_count, "online": true})
 
 
@@ -778,20 +723,12 @@ func _copy_tick() -> bool:
 				l.visible = true
 				l.talking = false
 				l.release()
-				l._usable(true)
-				l._col.disabled = false
-				if not l.is_in_group("hittable"):
-					l.add_to_group("hittable")
-				l.state = "go"
+				l.set_solid(true)
+				l.set_hittable(true)
+				l.state = Leprechaun.GO_HOME
 			player.held_mult = 1.0
 	if not copy:
 		return false
 	if not catching:
 		player.held_mult = maxf(1.0 - hold_slow * _held_n, 0.1) if _held_n > 0 else 1.0
 	return true
-
-
-# ---------------------------------------------------------------- in the Lab (LabKnobs)
-
-var lab_section := "Leprechauns"   ## its section in the Lab (F1)
-var lab_tab := "World"   ## the Lab tab that section sits in

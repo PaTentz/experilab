@@ -37,7 +37,3 @@ func _tell_arena() -> void:
 			n.call("spots_changed")
 			return
 		n = n.get_parent()
-
-
-func _ready() -> void:
-	add_to_group("arena_spots")

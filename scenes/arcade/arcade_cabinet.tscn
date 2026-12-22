@@ -115,94 +115,98 @@ size = Vector2(0.78, 0.43875)
 size = Vector3(0.94, 2.4, 0.9)
 
 [node name="ArcadeCabinet" type="Node3D" unique_id=1060445391]
+editor_description = "A plain arcade cabinet, for a new machine: put it in the level and give it a game, a name and a neon colour in the Inspector (Placed). What a game needs to fit in one is at the top of arcade_cabinet.gd."
 script = ExtResource("1_cab")
 game_path = "res://prototypes/three_lemons/three_lemons.tscn"
 title = "three lemons"
 
-[node name="Part1" type="MeshInstance3D" parent="." unique_id=1564785990]
+[node name="Base" type="MeshInstance3D" parent="." unique_id=1564785990]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.475, -0.05)
 material_override = SubResource("StandardMaterial3D_if5xb")
 mesh = SubResource("BoxMesh_o7arx")
 
-[node name="Part2" type="MeshInstance3D" parent="." unique_id=1222260298]
+[node name="ControlDeck" type="MeshInstance3D" parent="." unique_id=1222260298]
 transform = Transform3D(1, 0, 0, 0, 0.96638995, 0.25708055, 0, -0.25708055, 0.96638995, 0, 1, 0.2)
 material_override = SubResource("StandardMaterial3D_hhpd5")
 mesh = SubResource("BoxMesh_m3602")
 
-[node name="Part3" type="MeshInstance3D" parent="." unique_id=2112739512]
+[node name="Back" type="MeshInstance3D" parent="." unique_id=2112739512]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, -0.15)
 material_override = SubResource("StandardMaterial3D_if5xb")
 mesh = SubResource("BoxMesh_q27a2")
 
-[node name="Part4" type="MeshInstance3D" parent="." unique_id=1231280240]
+[node name="ScreenFrame" type="MeshInstance3D" parent="." unique_id=1231280240]
 transform = Transform3D(1, 0, 0, 0, 0.9855848, 0.16918235, 0, -0.16918235, 0.9855848, 0, 1.5, 0.155)
 material_override = SubResource("StandardMaterial3D_hhpd5")
 mesh = SubResource("BoxMesh_d3x5j")
 
-[node name="Part5" type="MeshInstance3D" parent="." unique_id=757526586]
+[node name="Top" type="MeshInstance3D" parent="." unique_id=757526586]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.24, -0.14)
 material_override = SubResource("StandardMaterial3D_if5xb")
 mesh = SubResource("BoxMesh_bs8uv")
 
 [node name="LitPanel" type="MeshInstance3D" parent="." unique_id=1846429788]
 unique_name_in_owner = true
+editor_description = "Glows in the machine's neon colour (the game sets it)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.24, 0.175)
 material_override = SubResource("StandardMaterial3D_qtkhc")
 mesh = SubResource("BoxMesh_5i7b1")
 
-[node name="Part6" type="MeshInstance3D" parent="." unique_id=974468592]
+[node name="EdgeLeft" type="MeshInstance3D" parent="." unique_id=974468592]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.46, 1.19, 0.17)
 material_override = SubResource("StandardMaterial3D_qqrty")
 mesh = SubResource("BoxMesh_x7r5u")
 
-[node name="Part7" type="MeshInstance3D" parent="." unique_id=763437849]
+[node name="EdgeRight" type="MeshInstance3D" parent="." unique_id=763437849]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.46, 1.19, 0.17)
 material_override = SubResource("StandardMaterial3D_qqrty")
 mesh = SubResource("BoxMesh_3o036")
 
-[node name="Part8" type="MeshInstance3D" parent="." unique_id=146078424]
+[node name="DeckEdge" type="MeshInstance3D" parent="." unique_id=146078424]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 0.43)
 material_override = SubResource("StandardMaterial3D_qqrty")
 mesh = SubResource("BoxMesh_xye83")
 
-[node name="Part9" type="MeshInstance3D" parent="." unique_id=454465880]
+[node name="ButtonRed" type="MeshInstance3D" parent="." unique_id=454465880]
 transform = Transform3D(1, 0, 0, 0, 0.96638995, 0.25708055, 0, -0.25708055, 0.96638995, -0.27, 1.04, 0.22)
 material_override = SubResource("StandardMaterial3D_hbrsq")
 mesh = SubResource("CylinderMesh_hor7q")
 
-[node name="Part10" type="MeshInstance3D" parent="." unique_id=1913616010]
+[node name="ButtonYellow" type="MeshInstance3D" parent="." unique_id=1913616010]
 transform = Transform3D(1, 0, 0, 0, 0.96638995, 0.25708055, 0, -0.25708055, 0.96638995, -0.09, 1.04, 0.22)
 material_override = SubResource("StandardMaterial3D_wd0n8")
 mesh = SubResource("CylinderMesh_c68fx")
 
-[node name="Part11" type="MeshInstance3D" parent="." unique_id=472877365]
+[node name="ButtonGreen" type="MeshInstance3D" parent="." unique_id=472877365]
 transform = Transform3D(1, 0, 0, 0, 0.96638995, 0.25708055, 0, -0.25708055, 0.96638995, 0.09, 1.04, 0.22)
 material_override = SubResource("StandardMaterial3D_7j1u3")
 mesh = SubResource("CylinderMesh_gd4ed")
 
-[node name="Part12" type="MeshInstance3D" parent="." unique_id=125266754]
+[node name="ButtonWhite" type="MeshInstance3D" parent="." unique_id=125266754]
 transform = Transform3D(1, 0, 0, 0, 0.96638995, 0.25708055, 0, -0.25708055, 0.96638995, 0.27, 1.04, 0.22)
 material_override = SubResource("StandardMaterial3D_h4k8t")
 mesh = SubResource("CylinderMesh_1hug8")
 
-[node name="Part13" type="MeshInstance3D" parent="." unique_id=1226027834]
+[node name="Lever" type="MeshInstance3D" parent="." unique_id=1226027834]
 transform = Transform3D(1, 0, 0, 0, 0.9800666, -0.19866933, 0, 0.19866933, 0.9800666, 0.5, 1.28, 0.05)
 material_override = SubResource("StandardMaterial3D_qqrty")
 mesh = SubResource("BoxMesh_k802l")
 
-[node name="Part14" type="MeshInstance3D" parent="." unique_id=1056610032]
+[node name="LeverKnob" type="MeshInstance3D" parent="." unique_id=1056610032]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.5, 0.09)
 material_override = SubResource("StandardMaterial3D_lfgdi")
 mesh = SubResource("SphereMesh_qtlr4")
 
 [node name="ScreenGlass" type="MeshInstance3D" parent="." unique_id=163693189]
 unique_name_in_owner = true
+editor_description = "The screen: the game is drawn on it. The machine finds it by its name (%ScreenGlass), so keep the name."
 transform = Transform3D(1, 0, 0, 0, 0.9855848, 0.16918235, 0, -0.16918235, 0.9855848, 0, 1.5, 0.18)
 material_override = SubResource("StandardMaterial3D_uj4bw")
 mesh = SubResource("QuadMesh_slwkx")
 
 [node name="Marquee" type="Label3D" parent="." unique_id=1473030257]
 unique_name_in_owner = true
+editor_description = "The machine's name. The game writes it."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.24, 0.19)
 pixel_size = 0.0011
 modulate = Color(1, 0.97, 0.85, 1)
@@ -219,8 +223,8 @@ light_energy = 0.7
 light_specular = 0.0
 omni_range = 2.6
 
-[node name="StaticBody3D15" type="StaticBody3D" parent="." unique_id=1832210414]
+[node name="Solid" type="StaticBody3D" parent="." unique_id=1832210414]
 
-[node name="CollisionShape3D16" type="CollisionShape3D" parent="StaticBody3D15" unique_id=828914507]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Solid" unique_id=828914507]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 shape = SubResource("BoxShape3D_vsp0r")

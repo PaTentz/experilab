@@ -624,11 +624,11 @@ func _sound_lab_checks() -> void:
 	var new_knobs: bool = lab._prop_info("Using things", "reach").size() > 0 and lab._prop_info("Talking", "line_per_letter").size() > 0 \
 		and lab._prop_info("Grapple", "ledge_weight").size() > 0 and lab._prop_info("FX", "max_casings").size() > 0
 	var doors_ok: bool = not lab._sections.has("Doors") or (lab._prop_info("Doors", "exit_distance").size() > 0 and lab._prop_info("Doors", "target_mode").is_empty() and lab._prop_info("Doors", "mode_key").is_empty())
-	var t_was: float = Speech.read_time("hello there")
+	var t_was: float = SpeechBubble.read_time("hello there")
 	lab.set_value("Talking", "line_per_letter", 1.0)
-	var t_slow: float = Speech.read_time("hello there")
+	var t_slow: float = SpeechBubble.read_time("hello there")
 	lab.set_value("Talking", "line_per_letter", null)
-	var talk_ok: bool = t_slow > t_was + 5.0 and is_equal_approx(Speech.read_time("hello there"), t_was)
+	var talk_ok: bool = t_slow > t_was + 5.0 and is_equal_approx(SpeechBubble.read_time("hello there"), t_was)
 	_check("lab: using things, talking, doors (tuning only), the hook's ledge aim and effect caps are knobs; talking's reading time changes how long lines stay",
 		new_knobs and doors_ok and talk_ok, [new_knobs, doors_ok, talk_ok])
 	# A choice with its own numbers (frame rate limit): unpicked it shows the Lab's number as its
@@ -1586,6 +1586,7 @@ func _codex_checks() -> void:
 func _flicker_checks() -> void:
 	for path: String in ["res://scripts/levels/vertigo.gd"]:   # (the old bosses' code-built arenas are in legacy/)
 		var lvl: Node3D = load(path).new()
+		lvl.add_child(load("res://scenes/levels/vertigo/park.tscn").instantiate())
 		get_root().add_child(lvl)
 		await process_frame
 		var boxes: Array = []
@@ -1862,6 +1863,51 @@ func _path_checks() -> void:
 				if not (FileAccess.file_exists(path) or ResourceLoader.exists(path) or DirAccess.dir_exists_absolute(path)):
 					gone[path] = dir.trim_prefix("res://") + "/" + f
 	_check("paths: every file the project names by its path is there (%d names in %d files)" % [named, files], gone.is_empty() and files > 900 and named > 3000, gone)
+
+
+## Every group a script or a scene of the game uses is registered in the project (Project Settings > Globals > Groups,
+## with a line that says what it holds): a misspelt name finds nobody and says nothing.
+func _group_name_checks() -> void:
+	const MADE_AS_IT_RUNS := ["group", "g"]   # (a name put together by the code: nav_src_<id>; a list of names just above)
+	var known := {}
+	var no_words := []
+	for p: Dictionary in ProjectSettings.get_property_list():
+		var key: String = p["name"]
+		if key.begins_with("global_group/"):
+			known[key.trim_prefix("global_group/")] = true
+			if String(ProjectSettings.get_setting(key)).length() < 8:
+				no_words.append(key)
+	var call := RegEx.create_from_string("(?:add_to|is_in|nodes_in|node_in|remove_from|count_in|call)_group\\(\\s*(&?\"([^\"]+)\"|[A-Za-z_.]+)")
+	var named := RegEx.create_from_string("const (?:GROUP|IN_FRONT|IN_HANDS|WATCHERS) *:?= *&?\"([^\"]+)\"")
+	var placed := RegEx.create_from_string("groups=\\[([^\\]]*)\\]")
+	var strangers := {}
+	var uses := 0
+	var todo := ["res://scripts", "res://scenes"]
+	while not todo.is_empty():
+		var dir: String = todo.pop_back()
+		for d: String in DirAccess.get_directories_at(dir):
+			todo.append(dir + "/" + d)
+		for f: String in DirAccess.get_files_at(dir):
+			var names := []
+			if f.ends_with(".gd"):
+				var code := FileAccess.get_file_as_string(dir + "/" + f)
+				for m: RegExMatch in call.search_all(code):
+					if m.get_string(2) != "":
+						names.append(m.get_string(2))
+					elif not (m.get_string(1).get_slice(".", m.get_string(1).get_slice_count(".") - 1) in ["GROUP", "IN_FRONT", "IN_HANDS", "WATCHERS"] or m.get_string(1) in MADE_AS_IT_RUNS):
+						names.append(m.get_string(1) + " (a const this check doesn't know)")
+				for m: RegExMatch in named.search_all(code):
+					names.append(m.get_string(1))
+			elif f.ends_with(".tscn"):
+				for m: RegExMatch in placed.search_all(FileAccess.get_file_as_string(dir + "/" + f)):
+					for g: String in m.get_string(1).split(",", false):
+						names.append(g.strip_edges().trim_prefix("\"").trim_suffix("\""))
+			for g: String in names:
+				uses += 1
+				if not known.has(g):
+					strangers[g] = f
+	_check("groups: every group a script or a scene uses is in the project's list, with a line about it (%d uses, %d groups)" % [uses, known.size()],
+		strangers.is_empty() and no_words.is_empty() and uses > 150 and known.size() > 40, [strangers, no_words])
 
 
 func _compile_checks() -> void:

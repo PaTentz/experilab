@@ -1,18 +1,18 @@
 class_name ThreatSense
 extends Node
-## An enemy's eye for your attacks (a child of the enemy; add one with ThreatSense.attach).
-## It asks the player's ThreatReader what's pointed at its enemy, and when a threat it
+## An eye for your attacks, for someone who isn't a fighter: the Consultant flinches with it (a child
+## node; add one with ThreatSense.attach). Enemies have Reflexes for this.
+## It asks the player's ThreatReader what's pointed at its host, and when a threat it
 ## watches starts it rolls once (read_chance); if that roll passes, after read_time it
-## emits `seen` - if the threat is still there. The enemy decides whether it can do
+## emits `seen`, if the threat is still there. The host decides whether it can do
 ## something about it right now; if it did, it calls acted(), which starts read_cooldown.
-## (Signal up, call down: the sense never moves its enemy itself.)
-## The knobs live on the enemy, as exports the Lab tunes:
+## The knobs live on the host, as exports the Lab tunes:
 ##   reads_attacks (bool), read_time (s), read_chance (0..1), read_cooldown (s).
 
 signal seen(kind: int, travel: Vector3)   ## a watched threat (ThreatReader bit) is on, travelling this way (flat, from you to it)
 
 var kinds := 0          ## which ThreatReader bits it watches
-var reacts := 0         ## times its enemy acted on a read (tests, recording)
+var reacts := 0         ## times its host acted on a read (tests, recording)
 var last_kind := 0      ## the threat it last acted on
 
 var _host: Node3D
@@ -38,7 +38,7 @@ func _ready() -> void:
 	_host = get_parent() as Node3D
 
 
-## The enemy did something about the threat: start the cooldown.
+## The host did something about the threat: start the cooldown.
 func acted() -> void:
 	_cd = _knob("read_cooldown", 2.5)
 	_due.clear()
@@ -74,7 +74,7 @@ func _physics_process(delta: float) -> void:
 		if _due[b] <= 0.0 and _cd <= 0.0:
 			last_kind = b
 			seen.emit(b, _reader.travel_dir(_host))
-			if _cd > 0.0:   # its enemy acted
+			if _cd > 0.0:   # its host acted
 				break
 
 
@@ -83,7 +83,7 @@ func _knob(prop: String, fallback: Variant) -> Variant:
 	return fallback if v == null else v
 
 
-## Lab > Threat reader > show_reads: a tag over the enemy with what it sees you doing.
+## Lab > Threat reader > show_reads: a tag over the host with what it sees you doing.
 func _show(on: bool, now: int, delta: float) -> void:
 	var want := on and _reader.show_reads
 	if not want:
