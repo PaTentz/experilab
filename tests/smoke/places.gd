@@ -1445,8 +1445,11 @@ func _arcade_checks() -> void:
 	await _until(func(): return not reader.busy(), 900)
 	var first = cab.get_script().new()
 	var second = cab.get_script().new()
-	first.game_path = "res://scenes/levels/throat.tscn"
-	second.game_path = "res://scenes/enemies/rooms/pit.tscn"
+	# (two nothing has read yet: a level read before is there at once)
+	var unread: Array = ["res://scenes/levels/throat.tscn", "res://scenes/enemies/rooms/pit.tscn", "res://scenes/enemies/rooms/chapel.tscn", "res://scenes/enemies/rooms/round_room.tscn", "res://scenes/enemies/rooms/blade_fall.tscn", "res://scenes/levels/weapon_range.tscn"].filter(
+		func(f: String) -> bool: return not ResourceLoader.has_cached(f))
+	first.game_path = unread[0] if unread.size() > 1 else ""
+	second.game_path = unread[1] if unread.size() > 1 else ""
 	first._read_ahead()
 	var busy: bool = reader.busy()
 	second._read_ahead()

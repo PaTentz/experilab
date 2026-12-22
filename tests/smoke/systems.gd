@@ -1925,7 +1925,10 @@ func _perf_checks() -> void:
 	var read_ahead: bool = load("res://scripts/game/background_reader.gd").is_reading(hub_file)
 	var lvl = null
 	var build_ms := -1.0   # (the frame it was built in)
-	for i in 300:
+	var until := Time.get_ticks_msec() + 20000   # (by the clock: with no picture to draw, 300 frames went by before its files were read)
+	var i := 0
+	while Time.get_ticks_msec() < until:
+		i += 1
 		var f0 := Time.get_ticks_usec()
 		await process_frame
 		at_start[0] = not fades._reads.is_empty()
