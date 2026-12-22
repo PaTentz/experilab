@@ -1893,7 +1893,7 @@ script = ExtResource("31_crowd")
 dialogue = ExtResource("19_words")
 
 [node name="Leprechauns" type="Node3D" parent="LeprechaunPark" unique_id=1620921854]
-editor_description = "All of them. One more: put scenes/npc/leprechaun.tscn in here, name it, and pick its Kind and Spot."
+editor_description = "All of them. One more: put scenes/npc/leprechaun.tscn in here, name it, and pick its Kind and Spot. In the game each starts at its spot, wherever it stands here."
 
 [node name="Seamus" parent="LeprechaunPark/Leprechauns" unique_id=1255816938 node_paths=PackedStringArray("spot") instance=ExtResource("32_lep")]
 transform = Transform3D(-0.29552022, 0, 0.9553365, 0, 1, 0, -0.9553365, 0, -0.29552022, -3.187964, 0, 15.74881)

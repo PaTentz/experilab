@@ -9,8 +9,7 @@ extends StaticBody3D
 ##   - his fake muscles deflate a little with every title
 ##   - he calls out to you when you walk past (barks)
 ##   - fire near him, charge the rail at him, swing near him, dash at him: he squeaks and
-##     ducks behind the desk (a plain aim doesn't count: you look at him to talk)
-##     (a ThreatSense, like the enemies that read you; he only flinches)
+##     ducks behind the desk (ThreatSense; a plain aim doesn't count: you look at him to talk)
 ##   - hit him with anything and he reacts (each weapon its own way: a jolt, a spin, a hop,
 ##     a shorter tie) with a line for it; keep going and he loses it. Nothing hurts him, and
 ##     next time you talk he brings it up (then forgives you)

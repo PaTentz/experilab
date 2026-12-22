@@ -110,7 +110,8 @@ func _exit_tree() -> void:
 		AudioServer.remove_bus(bi)
 
 
-## Its game is read on a thread while the level loads, when no other machine's is (the idle machine is built once it's in).
+## Its game is read on a thread while the level loads, when no other machine's is. The idle machine is
+## built once it's in: up to a third of a second, so do it under the loading screen, not as you walk up.
 func _read_ahead() -> void:
 	if _asked or game_path == "" or _someone_reads():
 		return
