@@ -1,7 +1,7 @@
 # Conditions and reactions
 
 Burning, wet, shocked, frozen... and what happens when they meet. Built 2026-12-12 as phase 2 of
-docs/weapons_plan.md: the synergy engine the new weapons will be built around. Everything is
+docs/history/weapons_plan.md: the synergy engine the new weapons will be built around. Everything is
 files; the code never names a condition.
 
 ## The idea
@@ -152,5 +152,5 @@ conditions (running for water). Kit enemies' conditions shown on friends' copies
 `conditions.gd` (the part on a body), `condition_look.gd`, `condition_cloud.gd`,
 `condition_tuning.gd` (the Lab tab). Hooks: `Fighter` (conditions, pace, held, lift),
 `Player` (conditions, receive_hit, can_fire, movement), `Healing.give`, `Liquid`, `Hazard`,
-`KitShot`, `Combat.hit_info`, `Volley.clear_all`, `HUD`, `CodexData.conditions_text`,
+`Shot`, `Combat.hit_info`, `Volley.clear_all`, `HUD`, `CodexData.conditions_text`,
 `Net` / `RemotePlayer`. Tests: `tests/smoke/conditions.gd` (`--only=conditions`).

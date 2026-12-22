@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://wwt2sy0licc5"]
 
-[ext_resource type="PackedScene" uid="uid://dcomo0sikcxah" path="res://scenes/levels/vertigo.tscn" id="1"]
-[ext_resource type="PackedScene" uid="uid://23q7v8skh6al" path="res://scenes/levels/hazard_test.tscn" id="2"]
-[ext_resource type="PackedScene" uid="uid://c7fds8wme7uoq" path="res://scenes/levels/zone_test.tscn" id="3"]
-[ext_resource type="PackedScene" uid="uid://j1emhmm6hmib" path="res://scenes/levels/liquid_test.tscn" id="4"]
-[ext_resource type="PackedScene" uid="uid://dob14ffyrynbv" path="res://scenes/levels/piece_test.tscn" id="5"]
-[ext_resource type="PackedScene" uid="uid://coxdl3jsmnog2" path="res://scenes/levels/indoor_test.tscn" id="6"]
+[ext_resource type="PackedScene" uid="uid://dcomo0sikcxah" path="res://scenes/levels/vertigo/vertigo.tscn" id="1"]
+[ext_resource type="PackedScene" uid="uid://23q7v8skh6al" path="res://tests/levels/hazard_test.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://c7fds8wme7uoq" path="res://tests/levels/zone_test.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://j1emhmm6hmib" path="res://tests/levels/liquid_test.tscn" id="4"]
+[ext_resource type="PackedScene" uid="uid://dob14ffyrynbv" path="res://tests/levels/piece_test.tscn" id="5"]
+[ext_resource type="PackedScene" uid="uid://coxdl3jsmnog2" path="res://tests/levels/indoor_test.tscn" id="6"]
 
 [node name="EditorCheck" type="Node3D" unique_id=1763590087]
 

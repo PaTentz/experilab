@@ -12,5 +12,5 @@ title = "VERTIGO"
 lab_label = "Vertigo (tall city — roam the sky)"
 hub = true
 arena_name = "Vertigo"
-arena_scene = "res://scenes/levels/vertigo.tscn"
+arena_scene = "res://scenes/levels/vertigo/vertigo.tscn"
 sky = ExtResource("2_sky")

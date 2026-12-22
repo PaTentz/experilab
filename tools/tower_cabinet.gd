@@ -1,5 +1,5 @@
 extends SceneTree
-## Makes the shapes of the tower's arcade machine (scenes/parts/tower_cabinet.tscn), after the cover of
+## Makes the shapes of the tower's arcade machine (scenes/arcade/tower_cabinet.tscn), after the cover of
 ## A Totally Safe Tower: a crooked little brick tower with a window for the screen, dripping green, held up by a
 ## beam, and saves them in assets/models/arcade/. Run it again after changing a number:
 ##   Godot --headless --path . -s tools/tower_cabinet.gd -- --lab-defaults

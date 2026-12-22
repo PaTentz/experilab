@@ -207,7 +207,7 @@ func _script_members(path: String) -> Dictionary:
 ## on the next load, so a trip still comes back out of it). The door, hooked up like a placed one.
 func _open_test_door(door_name: String, key: String) -> Node:
 	var frame = current_scene.find_child(door_name, true, false)
-	var door = load("res://scripts/levels/portal.gd").new()
+	var door = load("res://scripts/levels/gameplay/portal.gd").new()
 	door.name = door_name
 	door.mode_key = key
 	door.transform = frame.transform
@@ -262,7 +262,7 @@ func Combat_center(n) -> Vector3:
 
 ## A kit fighter for a test, brain off: the test dummy (or `scene`), in the root (or `parent`),
 ## at `at`. `def_values` are set on its own copy of its def (the file is shared).
-func _spawn_fighter(at: Vector3, def_values := {}, scene := "res://scenes/kit/test_dummy.tscn", parent: Node = null):
+func _spawn_fighter(at: Vector3, def_values := {}, scene := "res://scenes/enemies/test_dummy.tscn", parent: Node = null):
 	var f = load(scene).instantiate()
 	if not def_values.is_empty():
 		f.def = f.def.duplicate()

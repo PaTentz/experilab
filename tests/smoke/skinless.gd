@@ -1,15 +1,15 @@
 extends "res://tests/smoke/beasts.gd"
-## The five after Rawhide (docs/enemies_and_bosses_talk.md), each with its one thing, and the Pit:
+## The five after Rawhide (docs/design/enemies_and_bosses_talk.md), each with its one thing, and the Pit:
 ## the test room they all share, where no floor is safe.
 
-const HEADSMAN := "res://scenes/kit/headsman.tscn"
-const REUNION := "res://scenes/kit/reunion.tscn"
-const UNDERTAKER := "res://scenes/kit/undertaker.tscn"
-const HIDE := "res://scenes/kit/hide.tscn"
-const CHOIR := "res://scenes/kit/choir.tscn"
-const WITNESS := "res://scenes/kit/witness.tscn"
-const DEEPMOUTH := "res://scenes/kit/deepmouth.tscn"
-const KNOCKDOOR := "res://scenes/kit/knock.tscn"
+const HEADSMAN := "res://scenes/enemies/headsman.tscn"
+const REUNION := "res://scenes/enemies/reunion.tscn"
+const UNDERTAKER := "res://scenes/enemies/undertaker.tscn"
+const HIDE := "res://scenes/enemies/hide.tscn"
+const CHOIR := "res://scenes/enemies/choir.tscn"
+const WITNESS := "res://scenes/enemies/witness.tscn"
+const DEEPMOUTH := "res://scenes/enemies/deepmouth.tscn"
+const KNOCKDOOR := "res://scenes/enemies/knock.tscn"
 
 
 ## It does this move now and you do `doing` (called every tick, with it) until it's over: what you lost.
@@ -182,7 +182,7 @@ func _choir_checks(player) -> void:
 	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
 	player.invulnerable = false
 	var up := at + Vector3(0, 7, 0)
-	var notes := func() -> Array: return get_nodes_in_group("kit_shots").filter(func(k) -> bool: return k.def.label == "note")
+	var notes := func() -> Array: return get_nodes_in_group("shots").filter(func(k) -> bool: return k.def.label == "note")
 	# Its note goes where you'll be: standing, running across, and going up as you run. (You move on by hand, so nothing but the lead decides.)
 	var f = await _beast_at(player, CHOIR, up, 18.0)
 	_put(player, at + Vector3(0, 0.1, 18))
@@ -251,7 +251,7 @@ func _choir_checks(player) -> void:
 	player.invulnerable = true
 	var most := []
 	for turns: int in [1, 0]:
-		var def = load("res://resources/kit/choir/choir.tres").duplicate()
+		var def = load("res://resources/enemies/choir/choir.tres").duplicate()
 		def.take_turns = turns
 		def.attack_cost = 0
 		var all := []
@@ -594,12 +594,12 @@ func _deepmouth_checks(player) -> void:
 	var inv: bool = player.invulnerable
 	var was_at: Vector3 = player.global_position
 	var full: float = player.max_health
-	var Brood = load("res://scripts/kit/brood.gd")
+	var Brood = load("res://scripts/projectiles/brood.gd")
 	var at := Vector3(0, 300, 1700)
 	var box := _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
 	player.invulnerable = true
 	var f = await _beast_at(player, DEEPMOUTH, at, 22.0, {"max_health": 3000.0})
-	var sacks := func() -> Array: return get_nodes_in_group("kit_shots").filter(func(s) -> bool: return s.shooter == f and not s._ended)
+	var sacks := func() -> Array: return get_nodes_in_group("shots").filter(func(s) -> bool: return s.shooter == f and not s._ended)
 	var last := {"n": 0}
 	f.shot_fired.connect(func(_v) -> void: last.n += 1)
 
@@ -635,7 +635,7 @@ func _deepmouth_checks(player) -> void:
 
 	# An effect with its flash at 0 has none at all (it used to be a white ball).
 	var Fx2 = root.get_node("Fx")
-	var flash = load("res://resources/kit/deepmouth/bite_burst.tres").duplicate(true)
+	var flash = load("res://resources/enemies/deepmouth/bite_burst.tres").duplicate(true)
 	var balls := func() -> int: return Fx2._root.get_children().filter(func(n) -> bool: return n is MeshInstance3D and n.mesh == Fx2._sphere_mesh and n.global_position.distance_to(at + Vector3.UP * 60) < 1.0).size()
 	Fx2.kill_burst(at + Vector3.UP * 60, Color.WHITE, flash)
 	var none: int = balls.call()
@@ -646,7 +646,7 @@ func _deepmouth_checks(player) -> void:
 	# You run through the small ones at full speed; through anything else, or with that switched off, you don't.
 	var far := []
 	for solid: bool in [false, true]:
-		var small = await _beast_at(player, "res://scenes/kit/hatchling.tscn", at + Vector3(30, 0, 30), 6.0)
+		var small = await _beast_at(player, "res://scenes/enemies/hatchling.tscn", at + Vector3(30, 0, 30), 6.0)
 		small.def = small.def.duplicate()
 		small.def.blocks_you = solid
 		await _frames(3)
@@ -816,11 +816,11 @@ func _pit_checks() -> void:
 	# All the fights are in the same room.
 	var rooms := {}
 	for key: String in ["hasp", "winch", "beast", "headsman", "reunion", "undertaker", "hide", "choir", "witness", "deepmouth", "knock"]:
-		var s = load("res://scenes/kit/arenas/%s_arena.tscn" % key).instantiate()
+		var s = load("res://scenes/enemies/arenas/%s_arena.tscn" % key).instantiate()
 		rooms[key] = [s.get_node("Pit").scene_file_path, s.hunts_after]
 		s.free()
 	_check("the pit: all eleven enemies fight in the one room, and know where you are from the start",
-		rooms.values().all(func(v: Array) -> bool: return v[0] == "res://scenes/kit/rooms/pit.tscn" and v[1] > 0.0), rooms)
+		rooms.values().all(func(v: Array) -> bool: return v[0] == "res://scenes/enemies/rooms/pit.tscn" and v[1] > 0.0), rooms)
 	# Every floor can be walked to; closed all round; something to hook from nearly anywhere.
 	var off := {}
 	for id: String in PIT_FLOORS:
@@ -915,7 +915,7 @@ func _pit_checks() -> void:
 	# The low side of a ramp's foot doesn't hold a walker.
 	var out := []
 	for at: Vector3 in [Vector3(-5.2, -2.97, -6.7), Vector3(-5.2, -2.97, 1.8)]:
-		var w = _spawn_fighter(o + at, {}, "res://scenes/kit/hasp.tscn")
+		var w = _spawn_fighter(o + at, {}, "res://scenes/enemies/hasp.tscn")
 		w.target = player
 		_put(player, o + PIT_FLOORS["killing floor"])
 		w.notice()
@@ -1029,7 +1029,7 @@ func _ways_checks() -> void:
 	_put(player, perch)
 	var in_mode := func(m: int) -> bool:
 		var r = get_first_node_in_group("run")
-		return r != null and r.mode == m and get_first_node_in_group("player") != null and (get_first_node_in_group("greybox") != null or r.fight != null)
+		return r != null and r.mode == m and get_first_node_in_group("player") != null and (get_first_node_in_group("level") != null or r.fight != null)
 	var up: bool = await _until(in_mode.bind(23), 400)
 	player = get_first_node_in_group("player")
 	player.invulnerable = true
@@ -1054,12 +1054,12 @@ func _ways_checks() -> void:
 	await _switch_mode(23, 20)
 	player = get_first_node_in_group("player")
 	player.invulnerable = true
-	var lv = get_first_node_in_group("greybox")
+	var lv = get_first_node_in_group("level")
 	var patch = lv.find_child("CrownSkin", true, false)
 	_put(player, patch.global_position + Vector3.UP)
 	await _frames(60)
 	var firm: bool = player.is_on_floor() and absf(player.global_position.y - patch.global_position.y) < 0.3
-	load("res://scripts/levels/hazards/level_events.gd").fire(self, "crown_won")
+	load("res://scripts/levels/level_events.gd").fire(self, "crown_won")
 	var back: bool = await _until(in_mode.bind(18), 500)
 	_check("the Crown: the skin in its road holds you until the last fight is won, then it tears and you're back in the Pit", firm and back, [firm, back])
 	progress.fight_left = -1
@@ -1072,14 +1072,14 @@ func _ways_checks() -> void:
 func _enemy_stats_checks() -> void:
 	var lab = root.get_node("Lab")
 	var here := {}
-	for f in load("res://scripts/kit/fighters.gd").all():   # (by path: naming it would need the autoloads before they exist)
+	for f in load("res://scripts/enemies/fighter/fighters.gd").all():   # (by path: naming it would need the autoloads before they exist)
 		if f.def != null:
 			here[f.def.title] = true
 	var absent: Array = ["Headsman", "Knock", "Undertaker", "Choir", "Deepmouth", "Witness"].filter(func(t: String) -> bool: return not here.has(t))
 	var listed: bool = not absent.is_empty() and absent.all(func(t: String) -> bool: return lab._sections.has(t + ": stats"))
 	var named: bool = lab.knob_doc("Headsman: stats", "max_health") != ""
 	var floor_box = _test_box(Vector3(300, -0.5, 300), Vector3(10, 1, 10))
-	var f = _spawn_fighter(Vector3(300, 0.1, 300), {}, "res://scenes/kit/undertaker.tscn")
+	var f = _spawn_fighter(Vector3(300, 0.1, 300), {}, "res://scenes/enemies/undertaker.tscn")
 	await _frames(3)
 	f.health.health = f.health.max_health * 0.5
 	lab.set_value("Undertaker: stats", "max_health", 20.0)

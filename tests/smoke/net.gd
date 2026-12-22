@@ -685,7 +685,7 @@ func _same_looks_checks() -> void:
 	var net = root.get_node("Net")
 	var fx = root.get_node("Fx")
 	var W = load("res://scripts/weapons/weapons.gd")
-	var G = load("res://scripts/abilities/grapple.gd")
+	var G = load("res://scripts/abilities/grapple/grapple.gd")
 	var player = get_first_node_in_group("player")
 	# The models.
 	var bad := []
@@ -753,7 +753,7 @@ func _same_looks_checks() -> void:
 		rope_ok and rope_off and holes == 1 and burst, [rope_ok, rope_off, holes, burst])
 	# A friend's ring of 20 shots copied here: lit only up to the cap every shot shares (a light
 	# each was costly), and the lights come back to the cap when they're gone.
-	var P = load("res://scripts/combat/projectile.gd")
+	var P = load("res://scripts/projectiles/projectile.gd")
 	var lit0: int = P._lit
 	var lit_copies: Array = []
 	for i in 20:
@@ -773,13 +773,13 @@ func _same_looks_checks() -> void:
 	# Their punch and hook: moves like any other (Ability), so they come as "ability" events and
 	# play on their copy here (the jab, the sounds); your own go out the same single way.
 	var ab0: int = net.abilities_shown
-	net._show_event(5, "ability", ["melee", "punch"])
+	net._show_event(5, "ability", ["fist", "punch"])
 	net._show_event(5, "ability", ["grapple", "hook_fire"])
 	net._show_event(5, "ability", ["grapple", "hook_hit"])
-	net._show_event(5, "ability", ["fist", "punch"])   # (no move has that id: nothing plays)
+	net._show_event(5, "ability", ["no_such_move", "punch"])   # (no move has that id: nothing plays)
 	var pl = get_first_node_in_group("player")
-	var one_way: bool = pl != null and pl.abilities.all().has(pl.melee) and pl.abilities.all().has(pl.grapple) \
-		and not pl.event_sources().has(pl.melee) and not pl.event_sources().has(pl.grapple)
+	var one_way: bool = pl != null and pl.abilities.all().has(pl.fist) and pl.abilities.all().has(pl.grapple) \
+		and not pl.event_sources().has(pl.fist) and not pl.event_sources().has(pl.grapple)
 	_check("same moves: a friend's punch and hook play here as moves; yours go out one way only (as moves, not weapons too)",
 		net.abilities_shown == ab0 + 3 and one_way, [net.abilities_shown - ab0, one_way])
 	# Their projectile (a weapon of theirs, the test launcher): the same file flies here, a copy that
@@ -787,9 +787,9 @@ func _same_looks_checks() -> void:
 	var me = get_first_node_in_group("player")
 	var my_hp: float = me.health if me != null else 0.0
 	var from_r: Vector3 = r.global_position + Vector3.UP * 1.5
-	net._show_event(5, "your_shot", ["res://resources/kit/shots/bolt.tres", from_r, Vector3(0, 0, -20), 1.0])
-	net._show_event(5, "your_shot", ["res://scripts/kit/kit_shot.gd", from_r, Vector3(0, 0, -20), 1.0])
-	var copies: Array = get_nodes_in_group("kit_shots").filter(func(n) -> bool: return n.cosmetic and n.yours)
+	net._show_event(5, "your_shot", ["res://resources/enemies/shots/bolt.tres", from_r, Vector3(0, 0, -20), 1.0])
+	net._show_event(5, "your_shot", ["res://scripts/projectiles/shot.gd", from_r, Vector3(0, 0, -20), 1.0])
+	var copies: Array = get_nodes_in_group("shots").filter(func(n) -> bool: return n.cosmetic and n.yours)
 	var c0: Vector3 = copies[0].global_position if copies.size() == 1 else Vector3.ZERO
 	await _rope_feed(net, pal, 6)
 	var copy_flew: bool = copies.size() == 1 and is_instance_valid(copies[0]) and copies[0].global_position.z < c0.z - 1.0 \
@@ -1218,9 +1218,9 @@ func _pvp_damage_checks() -> void:
 	var shotgun_ok: bool = blast * shotgun.close_mult < hp and blast * shotgun.close_mult * shotgun.head_mult >= hp and blast >= hp * 0.5
 	var rail_ok: bool = rail.damage < hp and rail.damage * rail.head_mult >= hp
 	var sword = pl.sword
-	var hook: float = pl.melee.damage * pl.grapple.hook_punch_mult
+	var hook: float = pl.fist.damage * pl.grapple.hook_punch_mult
 	var targets: bool = rifle_head_s < rifle_s and shotgun_ok and rail_ok and hook < hp
-	var readouts: bool = rifle.lab_readout().contains("hits") and sword.st.lab_readout().contains("slashes") and pl.melee.lab_readout().contains("hook punch")
+	var readouts: bool = rifle.lab_readout().contains("hits") and sword.st.lab_readout().contains("slashes") and pl.fist.lab_readout().contains("hook punch")
 	_check("pvp damage: rifle %.2f s body / %.2f s head; shotgun 2 to the body (point blank too), 1 to the head point blank; rail: a full charge kills to the head only; a hook punch doesn't one-shot; the Lab shows each one's time to kill" % [rifle_s, rifle_head_s],
 		targets and readouts, [rifle_s, rifle_head_s, shotgun_ok, rail_ok, hook, readouts])
 	# Head hits: the weapon's bonus, on a player (their helmet, wherever their pose puts it) and an enemy.
@@ -1254,7 +1254,7 @@ func _pvp_damage_checks() -> void:
 	_check("pvp damage: a friend's guard blocking, perfect guards and breaking play on your screen (sound and sparks), so you know you hit a guard",
 		guard_shown, net.blocks_seen - seen0)
 	r.queue_free()
-	var dm = load("res://scenes/parts/target.tscn").instantiate()
+	var dm = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	current_scene.add_child(dm)
 	dm.global_position = pl.global_position + Vector3(4, 0, -4)
 	await _frames(2)

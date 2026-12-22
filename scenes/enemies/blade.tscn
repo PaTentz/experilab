@@ -1,0 +1,127 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/blade.tres" id="x2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/bodies/blade_body.tscn" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/movers/walk_mover.gd" id="x4"]
+[ext_resource type="AnimationLibrary" path="res://resources/enemies/anims/blade_body.tres" id="x5"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_feel.gd" id="x6"]
+[ext_resource type="Resource" path="res://resources/fx/kills/blade.tres" id="x7"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x8"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x9"]
+[ext_resource type="Script" path="res://scripts/enemies/reactions/reflexes.gd" id="x10"]
+[ext_resource type="Script" path="res://scripts/enemies/reactions/reflex_def.gd" id="x11"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 0.48
+height = 2.9
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x9")
+wave = "saw"
+from_hz = 150
+to_hz = 38
+duration = 1.1
+volume = 0.34
+vibrato_hz = 9
+vibrato_depth = 0.08
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x9")
+wave = "saw"
+from_hz = 98
+to_hz = 30
+duration = 1.2
+volume = 0.28
+vibrato_hz = 7
+vibrato_depth = 0.06
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x9")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.5
+volume = 0.6
+smooth = 0.6
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 60
+to_hz = 24
+duration = 0.6
+volume = 0.8
+delay = 0.15
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x9")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.8
+volume = 0.3
+delay = 0.2
+smooth = 0.9
+attack = 0.05
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x8")
+layers = Array[ExtResource("x9")]([SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6")])
+volume = 1.35
+
+[sub_resource type="Resource" id="you_dash"]
+script = ExtResource("x11")
+threats = 32768
+move = &"rush"
+read_time = 0.18
+chance = 0.6
+cooldown = 2.5
+waits_turn = true
+
+[sub_resource type="Resource" id="you_aim"]
+script = ExtResource("x11")
+threats = 13
+move = &"slip"
+read_time = 0.22
+chance = 0.5
+cooldown = 3.0
+waits_turn = true
+
+[node name="Blade" type="CharacterBody3D"]
+script = ExtResource("x1")
+def = ExtResource("x2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+shape = SubResource("r1")
+
+[node name="Body" parent="." instance=ExtResource("x3")]
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("x4")
+accel = 140
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("x5")
+
+[node name="Reflexes" type="Node" parent="."]
+script = ExtResource("x10")
+reflexes = Array[ExtResource("x11")]([SubResource("you_dash"), SubResource("you_aim")])
+budget = 3
+budget_time = 5.0
+
+[node name="Feel" type="Node" parent="."]
+script = ExtResource("x6")
+kill = ExtResource("x7")
+poise = 0
+twitch = 0.0
+kill_moment = false
+death_animation = &"end_limp"
+death_color = Color(0.2, 0.18, 0.17, 1)
+death_bits = Array[Color]([Color(0.4, 0.38, 0.34, 1), Color(0.03, 0.03, 0.03, 1), Color(0.25, 0.02, 0.02, 1)])
+death_pieces = 7
+death_shake = 0.5
+death_sound = SubResource("r7")

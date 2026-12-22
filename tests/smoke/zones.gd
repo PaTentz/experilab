@@ -1,6 +1,6 @@
 extends "res://tests/smoke/hazards.gd"
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Level zones (docs/zones.md), on their test level (scenes/levels/zone_test.tscn).
+## Level zones (docs/zones.md), on their test level (tests/levels/zone_test.tscn).
 
 const ZN_AT := Vector3(0, 700, 0)   # (out of the way of the scene's own level)
 
@@ -13,7 +13,7 @@ func _zone_checks() -> void:
 	var home: Vector3 = player.global_position
 	var home_spawn: Transform3D = player._spawn
 	var own_line: float = player.kill_plane_y
-	var lvl = load("res://scenes/levels/zone_test.tscn").instantiate()
+	var lvl = load("res://tests/levels/zone_test.tscn").instantiate()
 	lvl.position = ZN_AT
 	root.add_child(lvl)
 	await _frames(3)
@@ -39,8 +39,8 @@ func _zone_checks() -> void:
 		pad.throws == 1 and absf(vy - pad.power) < 0.6 and absf(top - drawn) < 0.4, [pad.throws, vy, top - at.y, drawn - at.y])
 
 	# The iron one: something beats on its plates while you're near, they fly open as it throws you, and fall shut.
-	var iron = load("res://scenes/zones/jump_pad.tscn").instantiate()
-	iron.look_scene = load("res://scenes/looks/iron_pad.tscn")
+	var iron = load("res://scenes/level_kit/zones/jump_pad.tscn").instantiate()
+	iron.look_scene = load("res://scenes/level_kit/looks/iron_pad.tscn")
 	iron.power = 12.0
 	lvl.add_child(iron)
 	iron.global_position = at + Vector3(0, 60, 0)   # (nothing under you: the pad alone throws you)
@@ -106,7 +106,7 @@ func _zone_checks() -> void:
 		to_start, [player._spawn.origin, lvl.global_transform * lvl.spawn])
 
 	# An enemy below the fall line is gone.
-	var dummy = load("res://scenes/parts/target.tscn").instantiate()
+	var dummy = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	lvl.add_child(dummy)
 	dummy.global_position = at + Vector3(0, -20, 0)
 	for i in 8:   # (the line looks 10 times a second)
@@ -171,13 +171,13 @@ func _zone_checks() -> void:
 	_check("zones: when the level is gone, your own fall line is back", line_back, player.kill_plane_y)
 
 
-# Indoors (scenes/levels/indoor_test.tscn): an indoor zone changes only the light (the sky
+# Indoors (tests/levels/indoor_test.tscn): an indoor zone changes only the light (the sky
 # through the skylight stays the place's); walking into the side room switches to its zone.
 func _indoor_zone_checks() -> void:
 	var player = get_first_node_in_group("player")
 	var skies = root.get_node("Skies")
 	var home: Vector3 = player.global_position
-	var lvl = load("res://scenes/levels/indoor_test.tscn").instantiate()
+	var lvl = load("res://tests/levels/indoor_test.tscn").instantiate()
 	lvl.position = ZN_AT + Vector3(200, 0, 0)
 	root.add_child(lvl)
 	await _frames(3)
@@ -194,13 +194,13 @@ func _indoor_zone_checks() -> void:
 	# Hits don't go through walls: a blast in the hall right by the wall doesn't hurt a target
 	# behind it in the side room; the same blast in its room does.
 	var o: Vector3 = lvl.global_position
-	var tg = load("res://scenes/parts/target.tscn").instantiate()
+	var tg = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	lvl.add_child(tg)
 	tg.global_position = o + Vector3(12.5, 0, -3)
 	_put(player, o + Vector3(-8, 0.1, 6))
 	await _frames(3)
 	var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
-	var KS = load("res://scripts/kit/kit_shot.gd")
+	var KS = load("res://scripts/projectiles/shot.gd")
 	var blow := func(where: Vector3) -> void:   # (a bomb of yours going off right there)
 		var k = KS.fire_yours(bdef.action(&"fire").shot, player, bdef, where, Vector3.UP)
 		k.life = 0.0
@@ -227,7 +227,7 @@ func _any_jump_checks(player, lvl, at: Vector3) -> void:
 		"10 m in 0.4 s": {"jump_height": 10.0, "jump_rise_time": 0.4, "fall_gravity": 2.0, "hang_gravity": 0.5, "hang_speed": 3.0}}
 	var pad = lvl.get_node("JumpPad")
 	var fwd = lvl.get_node("JumpPadForward")
-	var air = load("res://scripts/levels/updraft.gd").new()
+	var air = load("res://scripts/levels/zones/updraft.gd").new()
 	air.height = 14.0
 	root.add_child(air)
 	air.global_position = at + Vector3(0, 100, 0)

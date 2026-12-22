@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BankSound" format=3 uid="uid://df0c0pmt12lqi"]
 
 [ext_resource type="Script" uid="uid://du6otf4i3ekw" path="res://scripts/audio/bank_sound.gd" id="1"]
-[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="2"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/audio/sound_layer.gd" id="2"]
 
 [sub_resource type="Resource" id="L1"]
 script = ExtResource("2")

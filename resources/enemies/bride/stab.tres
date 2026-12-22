@@ -1,0 +1,91 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 760
+to_hz = 1140
+duration = 0.42
+volume = 0.18
+attack = 0.05
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 1831.6000000000001
+to_hz = 2660
+duration = 0.36
+volume = 0.1
+attack = 0.07
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.4
+volume = 0.12
+attack = 0.16
+smooth = 0.05
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2"), SubResource("r3")])
+volume = 1.1
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.24
+volume = 0.6
+attack = 0.04
+smooth = 0.35
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 1500
+to_hz = 800
+duration = 0.35
+volume = 0.13
+attack = 0.03
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r5"), SubResource("r6")])
+volume = 1.1
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x3")
+shape = &"Edge"
+damage = 25
+tags = PackedStringArray("melee")
+push = 6
+
+[resource]
+script = ExtResource("x4")
+id = &"stab"
+label = "stab"
+lab_name = "Long stab"
+codex_tell = "her arm goes back, the spike pointing at you all the while"
+codex_answer = "parry it: it's quick"
+weight = 1
+max_range = 14
+max_angle = 180
+hyper_armour = true
+track_tell = 900
+keeps_coming = 1.4
+comes_to = 5
+cooldown = 0
+parry_down = 0.5
+step_stops_at = 2.9
+tell = SubResource("r4")
+swing = SubResource("r7")
+hits = Array[ExtResource("x3")]([SubResource("r8")])

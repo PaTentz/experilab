@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bp6plpj4sabm2"]
 
 [ext_resource type="Script" uid="uid://yvqo5bytht21" path="res://scripts/weapons/models/swung_model.gd" id="1_model"]
-[ext_resource type="Script" uid="uid://256nrwcmtid5" path="res://scripts/kit/hit_shape.gd" id="2_shape"]
+[ext_resource type="Script" uid="uid://256nrwcmtid5" path="res://scripts/enemies/moves/hit_shape.gd" id="2_shape"]
 
 [sub_resource type="StandardMaterial3D" id="mat_body"]
 diffuse_mode = 3

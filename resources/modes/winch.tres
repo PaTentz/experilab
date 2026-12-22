@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ModeInfo" format=3 uid="uid://tqpdhbdlwkh6"]
 
 [ext_resource type="Script" uid="uid://byypjpop8wwr5" path="res://scripts/game/mode_info.gd" id="1_mode"]
-[ext_resource type="Resource" uid="uid://bjaqcasn55y84" path="res://resources/kit/winch/winch.tres" id="2_def"]
+[ext_resource type="Resource" uid="uid://bjaqcasn55y84" path="res://resources/enemies/winch/winch.tres" id="2_def"]
 [ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="3_sky"]
 
 [resource]
@@ -12,7 +12,7 @@ aliases = null
 title = "WINCH"
 boss = "WINCH"
 lab_label = "Kit — WINCH (with one HASP then three)"
-fight_arena = "res://scenes/kit/arenas/winch_arena.tscn"
+fight_arena = "res://scenes/enemies/arenas/winch_arena.tscn"
 fighter = ExtResource("2_def")
 door_color = Color(0.66, 0.32, 1, 1)
 sky = ExtResource("3_sky")

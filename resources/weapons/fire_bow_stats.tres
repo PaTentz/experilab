@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WeaponStats" format=3 uid="uid://b261cn0b8k3mm"]
+
+[ext_resource type="Script" uid="uid://crsqlsnjnml4a" path="res://scripts/weapons/gun/weapon_stats.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+damage = 15.0
+fire_rate = 2.2
+max_range = 120.0
+spread_first = 0.004
+spread_max = 0.004
+spread_ramp_shots = 1
+spread_air = 0.02
+crosshair = 2
+recoil_climb = 0.02
+recoil_climb_shots = 99
+recoil_wiggle = 0.0
+ads_zoom = 0.8
+ads_spread_mult = 0.3
+ads_move_mult = 0.7
+shot_weight = 0.45
+kick_back = 0.159
+kick_up = 22.8
+handling_weight = 0.9
+magazine_size = 6
+reload_time = 1.6
+charge_time = 0.7
+charge_min = 0.35
+charge_spread_mult = 0.3

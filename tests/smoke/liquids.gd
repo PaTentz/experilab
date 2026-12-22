@@ -1,6 +1,6 @@
 extends "res://tests/smoke/zones.gd"
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Liquids and swimming (docs/liquids.md), on their test level (scenes/levels/liquid_test.tscn):
+## Liquids and swimming (docs/liquids.md), on their test level (tests/levels/liquid_test.tscn):
 ## a pool 2.8 m deep (surface 0.2 m under the deck), a strip of waist-high water to wade
 ## through, and a lava patch.
 
@@ -14,7 +14,7 @@ func _liquid_checks() -> void:
 	var inv: bool = player.invulnerable
 	var km = root.get_node("Fx").kill_moment
 	km._start = -100.0   # (a kill moment left from an earlier section would still be turning your view)
-	var lvl = load("res://scenes/levels/liquid_test.tscn").instantiate()
+	var lvl = load("res://tests/levels/liquid_test.tscn").instantiate()
 	lvl.position = LQ_AT
 	root.add_child(lvl)
 	await _frames(3)
@@ -161,7 +161,7 @@ func _liquid_checks() -> void:
 	body.add_child(cs)
 	body.collision_mask = 1
 	body.collision_layer = 0
-	var mover = load("res://scripts/kit/mover.gd").new()
+	var mover = load("res://scripts/enemies/movers/mover.gd").new()
 	body.add_child(mover)
 	lvl.add_child(body)
 	body.global_position = at + Vector3(2, -2.6, 2)
@@ -257,7 +257,7 @@ func _liquid_checks() -> void:
 # doesn't burn it and its paths cross lava; water doesn't float or slow it. Everyone else as
 # before (the same dummy without the list burns).
 func _unaffected_checks(lvl, at: Vector3, map: RID) -> void:
-	var GB = load("res://scripts/levels/greybox.gd")
+	var GB = load("res://scripts/levels/level.gd")
 	var LQ = load("res://scripts/levels/liquids/liquid.gd")
 	var lava_kind = load("res://resources/liquids/lava.tres")
 	var water_kind = load("res://resources/liquids/water.tres")
@@ -268,7 +268,7 @@ func _unaffected_checks(lvl, at: Vector3, map: RID) -> void:
 	await _frames(40)
 	var burned: bool = plain.health.health < hp_plain
 	var unhurt: bool = proof.health.health == hp_proof
-	# A copy of lava made in code (Greybox.lava with other numbers) is still lava.
+	# A copy of lava made in code (Level.lava with other numbers) is still lava.
 	var copy = lava_kind.duplicate()
 	copy.set_meta("from", lava_kind.resource_path)
 	_check("liquids: lava burns an enemy, but not one whose data lists lava under unaffected_by (copies of lava too)",
@@ -324,7 +324,7 @@ func _unaffected_checks(lvl, at: Vector3, map: RID) -> void:
 func _lq_dummy(lvl, where: Vector3, unaffected: Array):
 	var list: Array[LiquidKind] = []   # (a new list: duplicate() shares the old one)
 	list.assign(unaffected)
-	return _spawn_fighter(where, {"unaffected_by": list}, "res://scenes/kit/test_dummy.tscn", lvl)
+	return _spawn_fighter(where, {"unaffected_by": list}, "res://scenes/enemies/test_dummy.tscn", lvl)
 
 
 func paused_tree(on: bool) -> void:
@@ -348,7 +348,7 @@ func _liquid_extra_checks(lvl, at: Vector3) -> void:
 	await _frames(3)
 	var habits0: Dictionary = f.habits.current().duplicate()
 	f.posture.push(f.posture.max_posture * 2.0, PackedStringArray(["melee"]))   # broken: a melee hit now would be a finisher
-	var hit = load("res://scripts/kit/hit_info.gd").make(5.0, Vector3.ZERO, "lava", 0, PackedStringArray(["melee"]))
+	var hit = load("res://scripts/combat/hit_info.gd").make(5.0, Vector3.ZERO, "lava", 0, PackedStringArray(["melee"]))
 	hit.kind = &"hazard"
 	hit.at = f.global_position + Vector3.UP
 	var fins := [0]

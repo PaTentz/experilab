@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="RallyDef" format=3]
-
-[ext_resource type="Script" path="res://scripts/kit/rally_def.gd" id="x1"]
-
-[resource]
-script = ExtResource("x1")
-near_move = &"swing_back"
-far_move = &"cut"

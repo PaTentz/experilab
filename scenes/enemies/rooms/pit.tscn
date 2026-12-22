@@ -1,0 +1,1898 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/level.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/models/levels/pit_rock.res" id="2"]
+[ext_resource type="Script" path="res://scripts/levels/whole/whole.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/surfaces/pit_wall.tres" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/box.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/cylinder.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/round_room.tscn" id="7"]
+[ext_resource type="Resource" path="res://resources/surfaces/pit_pillar.tres" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/ramp.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/tunnel.tscn" id="10"]
+[ext_resource type="Resource" path="res://resources/surfaces/pit_floor.tres" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/ball.tscn" id="12"]
+[ext_resource type="Resource" path="res://resources/surfaces/pit_flesh.tres" id="13"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/buttress.tscn" id="14"]
+[ext_resource type="Resource" path="res://resources/surfaces/pit_deck.tres" id="15"]
+[ext_resource type="ArrayMesh" path="res://assets/models/props/chain.res" id="16"]
+[ext_resource type="Script" path="res://scripts/levels/props/hanging_chain.gd" id="17"]
+[ext_resource type="Resource" path="res://resources/surfaces/pit_blood.tres" id="18"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/props/meat_hook.tscn" id="19"]
+[ext_resource type="Material" path="res://assets/materials/pit_breath.tres" id="20"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/zones/updraft.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/zones/jump_pad.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/looks/iron_pad.tscn" id="iron_pad"]
+[ext_resource type="Resource" path="res://resources/skies/pit.tres" id="23"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/zones/indoor_zone.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/props/torch.tscn" id="25"]
+[ext_resource type="Material" path="res://assets/materials/flesh/beast.tres" id="26"]
+[ext_resource type="ArrayMesh" path="res://assets/models/undertaker/eaten.res" id="27"]
+[ext_resource type="Material" path="res://assets/materials/pit_chain.tres" id="28"]
+[ext_resource type="Script" path="res://scripts/enemies/arena/arena_spot.gd" id="29"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/props/torn_skin.tscn" id="30"]
+[ext_resource type="Script" path="res://scripts/levels/zones/breath.gd" id="31"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/zones/way_through.tscn" id="32"]
+
+[sub_resource type="BoxMesh" id="chain"]
+size = Vector3(0.07, 1, 0.07)
+
+[node name="Pit" type="Node3D"]
+
+[node name="Level" type="Node3D" parent="."]
+script = ExtResource("1")
+spawn = Vector3(0, 0.1, 20)
+wants_nav = true
+nav_radius = 1.25
+nav_height = 3.25
+
+[node name="Rock" type="Node3D" parent="Level"]
+script = ExtResource("3")
+rock = true
+cell = 0.5
+blend = 0.6
+wander = 0.3
+wander_size = 9
+baked = ExtResource("2")
+
+[node name="Room" type="Node3D" parent="Level/Rock"]
+
+[node name="Corner" type="Node3D" parent="Level/Rock"]
+
+[node name="Gallery" type="Node3D" parent="Level/Rock"]
+
+[node name="Under" type="Node3D" parent="Level/Rock"]
+
+[node name="Ledges" type="Node3D" parent="Level/Rock"]
+
+[node name="High" type="Node3D" parent="Level/Rock"]
+
+[node name="Pillars" type="Node3D" parent="Level/Rock"]
+
+[node name="Fallen" type="Node3D" parent="Level/Rock"]
+
+[node name="Throat" type="Node3D" parent="Level/Rock"]
+
+[node name="Iron" type="Node3D" parent="Level"]
+
+[node name="Hooks" type="Node3D" parent="Level"]
+
+[node name="Blood" type="Node3D" parent="Level"]
+
+[node name="Room" parent="Level/Rock/Room" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.2, 0)
+size = Vector3(64, 34.8, 64)
+surface = ExtResource("4")
+carves = true
+
+[node name="BayNorth" parent="Level/Rock/Room" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 5.2, -19.201)
+radius = 16.243
+top_radius = 14.743
+height = 15
+surface = ExtResource("4")
+carves = true
+joint = 1
+
+[node name="BaySouth" parent="Level/Rock/Room" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 5.2, 19.201)
+radius = 16.243
+top_radius = 14.743
+height = 12
+surface = ExtResource("4")
+carves = true
+joint = 1
+
+[node name="BayWest" parent="Level/Rock/Room" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.76, 5.2, 5)
+radius = 12.994
+top_radius = 12.994
+height = 6.6
+surface = ExtResource("4")
+carves = true
+joint = 1
+
+[node name="BayEast" parent="Level/Rock/Room" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.76, 5.2, -5.2)
+radius = 12.994
+top_radius = 12.994
+height = 6.6
+surface = ExtResource("4")
+carves = true
+joint = 1
+
+[node name="BackNorth" parent="Level/Rock/Room" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 24.5, -17.281)
+radius = 18.679
+top_radius = 16.679
+height = 13
+surface = ExtResource("4")
+carves = true
+joint = 1.2
+
+[node name="BackEast" parent="Level/Rock/Room" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.281, 24.5, 3)
+radius = 18.679
+top_radius = 16.679
+height = 12
+surface = ExtResource("4")
+carves = true
+joint = 1.2
+
+[node name="BackWest" parent="Level/Rock/Room" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.921, 23.5, 14)
+radius = 17.867
+top_radius = 16.367
+height = 11.5
+surface = ExtResource("4")
+carves = true
+joint = 1.2
+
+[node name="Broken" parent="Level/Rock/Corner" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 5.2, -34)
+radius = 9.5
+walls = 9
+dome = 8
+joint = 1.2
+surface = ExtResource("4")
+
+[node name="BrokenUp" parent="Level/Rock/Corner" instance=ExtResource("6")]
+transform = Transform3D(0.70711, 0.28761, 0.64597, 0, 0.91355, -0.40674, -0.70711, 0.28761, 0.64597, -35, 18, -35)
+radius = 5.2
+top_radius = 2.2
+height = 22
+carves = true
+joint = 1.4
+surface = ExtResource("4")
+
+[node name="GalleryFloor" parent="Level/Rock/Gallery" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+size = Vector3(96, 4, 96)
+surface = ExtResource("8")
+joint = 0.7
+
+[node name="RampNorthWest" parent="Level/Rock/Gallery" instance=ExtResource("9")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -29.4, 6, -27)
+width = 5.8
+rise = 7.5
+run = 19.2
+thickness = 8
+joint = 0.3
+surface = ExtResource("8")
+
+[node name="RampSouthEast" parent="Level/Rock/Gallery" instance=ExtResource("9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.4, 6, 27)
+width = 5.8
+rise = 7.5
+run = 19.2
+thickness = 8
+joint = 0.3
+surface = ExtResource("8")
+
+[node name="PitHole" parent="Level/Rock/Under" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.8, 0)
+size = Vector3(44, 9.8, 44)
+surface = ExtResource("4")
+carves = true
+joint = 0.25
+
+[node name="PassageNorth" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, -0.8, -27)
+width = 7.4
+walls = 4.5
+dome = 1.1
+to = Vector3(54, 0, 0)
+surface = ExtResource("4")
+
+[node name="PassageSouth" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, -0.8, 27)
+width = 7.4
+walls = 4.5
+dome = 1.1
+to = Vector3(54, 0, 0)
+surface = ExtResource("4")
+
+[node name="PassageWest" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, -0.8, -27)
+width = 7.4
+walls = 4.5
+dome = 1.1
+to = Vector3(0, 0, 54)
+surface = ExtResource("4")
+
+[node name="PassageEast" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, -0.8, -27)
+width = 7.4
+walls = 4.5
+dome = 1.1
+to = Vector3(0, 0, 54)
+surface = ExtResource("4")
+
+[node name="DoorNorth5" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -0.8, -25)
+width = 8.5
+walls = 4
+dome = 1.5
+to = Vector3(0, 0, 5)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorNorth18" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -0.8, -25)
+width = 7
+walls = 4
+dome = 1.5
+to = Vector3(0, 0, 5)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorNorth28.5" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, -0.8, -25)
+width = 7
+walls = 4
+dome = 1.5
+to = Vector3(0, 0, 5)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorNorth38.5" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, -0.8, -25)
+width = 5.5
+walls = 4
+dome = 1.5
+to = Vector3(0, 0, 5)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorSouth4.5" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, -0.8, 20)
+width = 8
+walls = 4
+dome = 1.5
+to = Vector3(0, 0, 5)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorSouth16.5" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, -0.8, 20)
+width = 7.5
+walls = 4
+dome = 1.5
+to = Vector3(0, 0, 5)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorSouth27.5" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, -0.8, 20)
+width = 8
+walls = 4
+dome = 1.5
+to = Vector3(0, 0, 5)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorSouth37.5" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, -0.8, 20)
+width = 6
+walls = 4
+dome = 1.5
+to = Vector3(0, 0, 5)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorWest4" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, -0.8, -16)
+width = 8
+walls = 4
+dome = 1.5
+to = Vector3(5, 0, 0)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorWest15" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, -0.8, -5)
+width = 7.5
+walls = 4
+dome = 1.5
+to = Vector3(5, 0, 0)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorWest24" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, -0.8, 4)
+width = 6
+walls = 4
+dome = 1.5
+to = Vector3(5, 0, 0)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorWest38.6" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, -0.8, 18.6)
+width = 5
+walls = 4
+dome = 1.5
+to = Vector3(5, 0, 0)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorEast12" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -0.8, -8)
+width = 7
+walls = 4
+dome = 1.5
+to = Vector3(5, 0, 0)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorEast22.5" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -0.8, 2.5)
+width = 8
+walls = 4
+dome = 1.5
+to = Vector3(5, 0, 0)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="DoorEast33" parent="Level/Rock/Under" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -0.8, 13)
+width = 7.5
+walls = 4
+dome = 1.5
+to = Vector3(5, 0, 0)
+surface = ExtResource("4")
+joint = 0.5
+
+[node name="NicheNorth" parent="Level/Rock/Under" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.8, -21.1)
+radius = 12.182
+top_radius = 12.182
+height = 4.6
+surface = ExtResource("4")
+carves = true
+joint = 0.6
+
+[node name="NicheSouth" parent="Level/Rock/Under" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, -0.8, 21.1)
+radius = 12.182
+top_radius = 12.182
+height = 4.6
+surface = ExtResource("4")
+carves = true
+joint = 0.6
+
+[node name="NicheEast" parent="Level/Rock/Under" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.1, -0.8, 6)
+radius = 12.182
+top_radius = 12.182
+height = 4.6
+surface = ExtResource("4")
+carves = true
+joint = 0.6
+
+[node name="NicheWest" parent="Level/Rock/Under" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.1, -0.8, -11)
+radius = 12.182
+top_radius = 12.182
+height = 4.6
+surface = ExtResource("4")
+carves = true
+joint = 0.6
+
+[node name="GalleryHole" parent="Level/Rock/Under" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, -0.5, -27)
+size = Vector3(6, 9.5, 6)
+surface = ExtResource("4")
+carves = true
+joint = 0.4
+
+[node name="PitFloor" parent="Level/Rock/Under" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -7, 0)
+size = Vector3(96, 7, 96)
+surface = ExtResource("11")
+joint = 0.7
+
+[node name="Basin" parent="Level/Rock/Under" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3, -2.5)
+size = Vector3(24, 6, 19)
+surface = ExtResource("11")
+carves = true
+joint = 0.3
+
+[node name="BasinRampWest" parent="Level/Rock/Under" instance=ExtResource("9")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -5, -3, -2.5)
+width = 8
+rise = 3
+run = 7
+thickness = 3
+joint = 0.3
+surface = ExtResource("11")
+
+[node name="BasinRampEast" parent="Level/Rock/Under" instance=ExtResource("9")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5, -3, -2.5)
+width = 8
+rise = 3
+run = 7
+thickness = 3
+joint = 0.3
+surface = ExtResource("11")
+
+[node name="RampWest" parent="Level/Rock/Ledges" instance=ExtResource("9")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7, 0, 12)
+width = 6
+rise = 6
+run = 15.3
+thickness = 7
+joint = 0.3
+surface = ExtResource("8")
+
+[node name="RampEast" parent="Level/Rock/Ledges" instance=ExtResource("9")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7, 0, -16)
+width = 6
+rise = 6
+run = 15.3
+thickness = 7
+joint = 0.3
+surface = ExtResource("8")
+
+[node name="CorbelNorth" parent="Level/Rock/Ledges" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 9.6, -31.25)
+size = Vector3(34, 2.8, 5.5)
+surface = ExtResource("4")
+joint = 2.4
+
+[node name="CorbelEast" parent="Level/Rock/Ledges" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.25, 9.6, -11.5)
+size = Vector3(5.5, 2.8, 37)
+surface = ExtResource("4")
+joint = 2.4
+
+[node name="CorbelSouth" parent="Level/Rock/Ledges" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 9.6, 31.25)
+size = Vector3(33, 2.8, 5.5)
+surface = ExtResource("4")
+joint = 2.4
+
+[node name="CorbelWest" parent="Level/Rock/Ledges" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.25, 9.6, 12)
+size = Vector3(5.5, 2.8, 36)
+surface = ExtResource("4")
+joint = 2.4
+
+[node name="MassNorth" parent="Level/Rock/Ledges" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.25, 5.5, -29.2)
+size = Vector3(14.5, 7.1, 9.6)
+surface = ExtResource("4")
+joint = 0.9
+
+[node name="MassSouth" parent="Level/Rock/Ledges" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 5.5, 29.2)
+size = Vector3(14, 7.1, 9.6)
+surface = ExtResource("4")
+joint = 0.9
+
+[node name="MassWest" parent="Level/Rock/Ledges" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.2, 5.5, 17.75)
+size = Vector3(9.6, 7.1, 8.5)
+surface = ExtResource("4")
+joint = 0.9
+
+[node name="RampUp" parent="Level/Rock/Ledges" instance=ExtResource("9")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -28, 13.5, 29.8)
+width = 4.6
+rise = 8.5
+run = 22.3
+thickness = 8.6
+joint = 0.3
+surface = ExtResource("8")
+
+[node name="NorthArm" parent="Level/Rock/Ledges" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 12.2, -29)
+size = Vector3(34, 1.3, 10)
+surface = ExtResource("8")
+joint = 0
+
+[node name="EastArm" parent="Level/Rock/Ledges" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 12.2, -12.9)
+size = Vector3(10, 1.3, 42.2)
+surface = ExtResource("8")
+joint = 0
+
+[node name="SouthArm" parent="Level/Rock/Ledges" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 12.2, 29)
+size = Vector3(34, 1.3, 10)
+surface = ExtResource("8")
+joint = 0
+
+[node name="WestArm" parent="Level/Rock/Ledges" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29, 12.2, 12.9)
+size = Vector3(10, 1.3, 42.2)
+surface = ExtResource("8")
+joint = 0
+
+[node name="ThroughNorth" parent="Level/Rock/Ledges" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 6, -29.2)
+width = 5.6
+walls = 3.5
+dome = 1.5
+to = Vector3(21, 0, 0)
+surface = ExtResource("4")
+joint = 0
+
+[node name="ThroughSouth" parent="Level/Rock/Ledges" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 6, 29.2)
+width = 5.6
+walls = 3.5
+dome = 1.5
+to = Vector3(20, 0, 0)
+surface = ExtResource("4")
+joint = 0
+
+[node name="ThroughWest" parent="Level/Rock/Ledges" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.2, 6, 10)
+width = 5.6
+walls = 3.5
+dome = 1.5
+to = Vector3(0, 0, 15)
+surface = ExtResource("4")
+joint = 0
+
+[node name="AlcoveNorth" parent="Level/Rock/Ledges" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 13.5, -23.04)
+radius = 11.37
+top_radius = 10.57
+height = 6.5
+surface = ExtResource("8")
+carves = true
+joint = 0
+
+[node name="AlcoveEast" parent="Level/Rock/Ledges" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.4, 13.5, -13.5)
+radius = 12.182
+top_radius = 11.382
+height = 6.5
+surface = ExtResource("8")
+carves = true
+joint = 0
+
+[node name="AlcoveWest" parent="Level/Rock/Ledges" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.624, 13.5, 14)
+radius = 6.822
+top_radius = 6.022
+height = 6.5
+surface = ExtResource("8")
+carves = true
+joint = 0
+
+[node name="CorbelCatSouth" parent="Level/Rock/High" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 17.6, 32)
+size = Vector3(39, 3.3, 4)
+surface = ExtResource("4")
+joint = 2
+
+[node name="CorbelCatEast" parent="Level/Rock/High" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 17.6, 7.5)
+size = Vector3(4, 3.3, 45)
+surface = ExtResource("4")
+joint = 2
+
+[node name="CorbelNest" parent="Level/Rock/High" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.25, 16.6, -8)
+size = Vector3(5.5, 4.3, 10)
+surface = ExtResource("4")
+joint = 2.4
+
+[node name="CatSouth" parent="Level/Rock/High" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.9, 20.9, 30.5)
+size = Vector3(40.2, 1.1, 7)
+surface = ExtResource("8")
+joint = 0
+
+[node name="CatEast" parent="Level/Rock/High" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.5, 20.9, 9)
+size = Vector3(7, 1.1, 50)
+surface = ExtResource("8")
+joint = 0
+
+[node name="Nest" parent="Level/Rock/High" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29, 20.9, -8)
+size = Vector3(10, 1.1, 12)
+surface = ExtResource("8")
+joint = 0
+
+[node name="Buttress1" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 5.6, 38.319)
+radius = 8.019
+top_radius = 7.819
+height = 7
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="Buttress2" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 5.6, 38.319)
+radius = 8.019
+top_radius = 7.819
+height = 7
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="Buttress3" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 5.6, -38.319)
+radius = 8.019
+top_radius = 7.719
+height = 35
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="Buttress4" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 5.6, -38.319)
+radius = 8.019
+top_radius = 7.519
+height = 35
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="Buttress5" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.319, 13.2, -24.5)
+radius = 8.019
+top_radius = 7.819
+height = 8.4
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="Buttress6" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.319, 13.2, 3.5)
+radius = 8.019
+top_radius = 7.819
+height = 8.4
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="Buttress7" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.089, 13.2, 6.5)
+radius = 5.189
+top_radius = 4.989
+height = 9.8
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="Buttress8" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.089, 13.2, 21.5)
+radius = 5.189
+top_radius = 4.989
+height = 9.8
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="Buttress9" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 21.7, 37.576)
+radius = 7.076
+top_radius = 7.076
+height = 19
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="Buttress10" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 21.7, 37.576)
+radius = 7.076
+top_radius = 7.076
+height = 19
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="Buttress11" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.204, 21.7, 19)
+radius = 6.604
+top_radius = 6.704
+height = 19
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="Buttress12" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 14, -33.487)
+radius = 1.887
+top_radius = 2.987
+height = 10
+surface = ExtResource("4")
+joint = 1.2
+
+[node name="CornerSouthWest" parent="Level/Rock/High" instance=ExtResource("5")]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -32, 24, 32)
+size = Vector3(10, 18, 10)
+surface = ExtResource("4")
+joint = 2.5
+
+[node name="CornerNorthEast" parent="Level/Rock/High" instance=ExtResource("5")]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 32, 24, -32)
+size = Vector3(10, 18, 10)
+surface = ExtResource("4")
+joint = 2.5
+
+[node name="CornerSouthEast" parent="Level/Rock/High" instance=ExtResource("5")]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 33.5, 29, 33.5)
+size = Vector3(9, 13, 9)
+surface = ExtResource("4")
+joint = 2.5
+
+[node name="Roof1" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 35.8, -22)
+radius = 3.78
+top_radius = 9
+height = 5.2
+surface = ExtResource("4")
+joint = 2.2
+
+[node name="Roof2" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 36.6, 24)
+radius = 3.36
+top_radius = 8
+height = 4.4
+surface = ExtResource("4")
+joint = 2.2
+
+[node name="Roof3" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 36.2, 14)
+radius = 3.78
+top_radius = 9
+height = 4.8
+surface = ExtResource("4")
+joint = 2.2
+
+[node name="Roof4" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 36, -6)
+radius = 3.36
+top_radius = 8
+height = 5
+surface = ExtResource("4")
+joint = 2.2
+
+[node name="Roof5" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 37.8, -4)
+radius = 4.2
+top_radius = 10
+height = 3.2
+surface = ExtResource("4")
+joint = 2.2
+
+[node name="Roof6" parent="Level/Rock/High" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 37.2, 9)
+radius = 2.94
+top_radius = 7
+height = 3.8
+surface = ExtResource("4")
+joint = 2.2
+
+[node name="Pillar1" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, -1, 2)
+radius = 2.2
+top_radius = 2
+height = 42
+surface = ExtResource("8")
+joint = 0.9
+
+[node name="Foot1" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, -1, 2)
+radius = 3
+top_radius = 2.2
+height = 2.6
+surface = ExtResource("8")
+joint = 0.8
+
+[node name="Head1" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 35.5, 2)
+radius = 1.9
+top_radius = 4.2
+height = 5
+surface = ExtResource("8")
+joint = 1.2
+
+[node name="Pillar2" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, -1, 4)
+radius = 2.2
+top_radius = 2
+height = 42
+surface = ExtResource("8")
+joint = 0.9
+
+[node name="Foot2" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, -1, 4)
+radius = 3
+top_radius = 2.2
+height = 2.6
+surface = ExtResource("8")
+joint = 0.8
+
+[node name="Head2" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 35.5, 4)
+radius = 1.9
+top_radius = 4.2
+height = 5
+surface = ExtResource("8")
+joint = 1.2
+
+[node name="Pillar3" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, -1, -15)
+radius = 2.2
+top_radius = 2
+height = 42
+surface = ExtResource("8")
+joint = 0.9
+
+[node name="Foot3" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, -1, -15)
+radius = 3
+top_radius = 2.2
+height = 2.6
+surface = ExtResource("8")
+joint = 0.8
+
+[node name="Head3" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 35.5, -15)
+radius = 1.9
+top_radius = 4.2
+height = 5
+surface = ExtResource("8")
+joint = 1.2
+
+[node name="Pillar4" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, -1, -16.5)
+radius = 2.2
+top_radius = 2
+height = 42
+surface = ExtResource("8")
+joint = 0.9
+
+[node name="Foot4" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, -1, -16.5)
+radius = 3
+top_radius = 2.2
+height = 2.6
+surface = ExtResource("8")
+joint = 0.8
+
+[node name="Head4" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 35.5, -16.5)
+radius = 1.9
+top_radius = 4.2
+height = 5
+surface = ExtResource("8")
+joint = 1.2
+
+[node name="Pillar5" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, -1, 17)
+radius = 2.2
+top_radius = 2
+height = 42
+surface = ExtResource("8")
+joint = 0.9
+
+[node name="Foot5" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, -1, 17)
+radius = 3
+top_radius = 2.2
+height = 2.6
+surface = ExtResource("8")
+joint = 0.8
+
+[node name="Head5" parent="Level/Rock/Pillars" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 35.5, 17)
+radius = 1.9
+top_radius = 4.2
+height = 5
+surface = ExtResource("8")
+joint = 1.2
+
+[node name="Fallen1" parent="Level/Rock/Fallen" instance=ExtResource("5")]
+transform = Transform3D(0.91105, 0.24466, 0.33186, -0.16849, 0.95555, -0.24192, -0.3763, 0.16449, 0.91178, -36, 5, -30)
+size = Vector3(5, 2.2, 3.2)
+joint = 0.25
+surface = ExtResource("8")
+
+[node name="Fallen2" parent="Level/Rock/Fallen" instance=ExtResource("5")]
+transform = Transform3D(0.82029, -0.11116, -0.56104, 0.26961, 0.94026, 0.20791, 0.50441, -0.32181, 0.80125, -31, 5.2, -37)
+size = Vector3(6, 2.6, 3)
+joint = 0.25
+surface = ExtResource("8")
+
+[node name="Fallen3" parent="Level/Rock/Fallen" instance=ExtResource("5")]
+transform = Transform3D(0.66875, -0.13101, 0.73185, 0.36892, 0.9131, -0.17365, -0.64551, 0.38612, 0.65897, -38, 5.5, -37)
+size = Vector3(5, 5, 4)
+joint = 0.25
+surface = ExtResource("8")
+
+[node name="Fallen4" parent="Level/Rock/Fallen" instance=ExtResource("5")]
+transform = Transform3D(0.96766, -0.05523, 0.24615, 0.13236, 0.9418, -0.30902, -0.21476, 0.3316, 0.91865, -25.4, 5.3, -29.5)
+size = Vector3(2.6, 1.6, 2)
+joint = 0.25
+surface = ExtResource("8")
+
+[node name="Heap1" parent="Level/Rock/Fallen" instance=ExtResource("12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 5.9, -33)
+radius = 6.139
+height = 0.9
+joint = 0.6
+surface = ExtResource("4")
+
+[node name="Heap2" parent="Level/Rock/Fallen" instance=ExtResource("12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 5.9, -35)
+radius = 4
+height = 0.8
+joint = 0.6
+surface = ExtResource("4")
+
+[node name="Lips" parent="Level/Rock/Throat" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 37.7, 14)
+radius = 4.1
+top_radius = 6.6
+height = 3.2
+surface = ExtResource("13")
+joint = 1.6
+
+[node name="Cord1" parent="Level/Rock/Throat" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.499, 38.9, 17.565)
+width = 1.5
+walls = 0.5
+dome = 0.5
+to = Vector3(2.366, 0.5, 16.835)
+bend = Vector3(5.942, 0, -0.835)
+carves = false
+joint = 1.3
+surface = ExtResource("13")
+
+[node name="Cord2" parent="Level/Rock/Throat" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.821, 38.9, 15.69)
+width = 1.5
+walls = 0.5
+dome = 0.5
+to = Vector3(12.361, 0.5, 6.573)
+bend = Vector3(-2.347, 0, 4.415)
+carves = false
+joint = 1.3
+surface = ExtResource("13")
+
+[node name="Cord3" parent="Level/Rock/Throat" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.821, 38.9, 12.31)
+width = 1.5
+walls = 0.5
+dome = 0.5
+to = Vector3(16.776, 0.5, -8.92)
+bend = Vector3(-3.286, 0, -6.181)
+carves = false
+joint = 1.3
+surface = ExtResource("13")
+
+[node name="Cord4" parent="Level/Rock/Throat" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.437, 38.9, 10.444)
+width = 1.5
+walls = 0.5
+dome = 0.5
+to = Vector3(1.721, 0.5, -10.865)
+bend = Vector3(-3.951, 0, -0.626)
+carves = false
+joint = 1.3
+surface = ExtResource("13")
+
+[node name="Cord5" parent="Level/Rock/Throat" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.837, 38.9, 11.784)
+width = 1.5
+walls = 0.5
+dome = 0.5
+to = Vector3(-10.244, 0.5, -8.004)
+bend = Vector3(3.078, 0, -3.94)
+carves = false
+joint = 1.3
+surface = ExtResource("13")
+
+[node name="Cord6" parent="Level/Rock/Throat" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.361, 38.9, 15.29)
+width = 1.5
+walls = 0.5
+dome = 0.5
+to = Vector3(-13.537, 0.5, 5.196)
+bend = Vector3(1.433, 0, 3.734)
+carves = false
+joint = 1.3
+surface = ExtResource("13")
+
+[node name="CordWall" parent="Level/Rock/Throat" instance=ExtResource("14")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -32.4, 24, 14.2)
+width = 1.3
+height = 17
+bottom = 0.5
+top = 1.5
+joint = 1.5
+surface = ExtResource("13")
+
+[node name="Gullet" parent="Level/Rock/Throat" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 36, 14)
+radius = 3.5
+top_radius = 3.5
+height = 44
+surface = ExtResource("13")
+carves = true
+joint = 0.7
+
+[node name="Fold1" parent="Level/Rock/Throat" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 45, 13.5)
+radius = 4.7
+top_radius = 4.1
+height = 1.9
+surface = ExtResource("13")
+carves = true
+joint = 1.3
+
+[node name="Fold2" parent="Level/Rock/Throat" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 50.5, 14)
+radius = 4.7
+top_radius = 4.1
+height = 1.9
+surface = ExtResource("13")
+carves = true
+joint = 1.3
+
+[node name="Fold3" parent="Level/Rock/Throat" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 56, 14.5)
+radius = 4.7
+top_radius = 4.1
+height = 1.9
+surface = ExtResource("13")
+carves = true
+joint = 1.3
+
+[node name="Fold4" parent="Level/Rock/Throat" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 61.5, 13.5)
+radius = 4.7
+top_radius = 4.1
+height = 1.9
+surface = ExtResource("13")
+carves = true
+joint = 1.3
+
+[node name="Fold5" parent="Level/Rock/Throat" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 67, 14)
+radius = 4.7
+top_radius = 4.1
+height = 1.9
+surface = ExtResource("13")
+carves = true
+joint = 1.3
+
+[node name="Fold6" parent="Level/Rock/Throat" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 72.5, 14.5)
+radius = 4.7
+top_radius = 4.1
+height = 1.9
+surface = ExtResource("13")
+carves = true
+joint = 1.3
+
+[node name="Bridge" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.52, -6)
+size = Vector3(45.4, 0.5, 6)
+surface = ExtResource("15")
+
+[node name="BridgeGirder1" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.97, -8.425)
+size = Vector3(44.8, 0.56, 0.35)
+surface = ExtResource("15")
+
+[node name="BridgeGirder2" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.97, -3.575)
+size = Vector3(44.8, 0.56, 0.35)
+surface = ExtResource("15")
+
+[node name="BrokenNorth" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 5.52, -15.85)
+size = Vector3(5, 0.5, 13.7)
+surface = ExtResource("15")
+
+[node name="BrokenNorthGirder1" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.925, 4.97, -15.85)
+size = Vector3(0.35, 0.56, 13.1)
+surface = ExtResource("15")
+
+[node name="BrokenNorthGirder2" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.075, 4.97, -15.85)
+size = Vector3(0.35, 0.56, 13.1)
+surface = ExtResource("15")
+
+[node name="BrokenSouth" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 5.52, 15.35)
+size = Vector3(5, 0.5, 14.7)
+surface = ExtResource("15")
+
+[node name="BrokenSouthGirder1" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.075, 4.97, 15.35)
+size = Vector3(0.35, 0.56, 14.1)
+surface = ExtResource("15")
+
+[node name="BrokenSouthGirder2" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.925, 4.97, 15.35)
+size = Vector3(0.35, 0.56, 14.1)
+surface = ExtResource("15")
+
+[node name="KillingFloor" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.72, 3)
+size = Vector3(14, 0.8, 12)
+surface = ExtResource("15")
+
+[node name="KillingFloorGirder1" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.17, -2.425)
+size = Vector3(13.4, 0.56, 0.35)
+surface = ExtResource("15")
+
+[node name="KillingFloorGirder2" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.17, 8.425)
+size = Vector3(13.4, 0.56, 0.35)
+surface = ExtResource("15")
+
+[node name="WayNorth" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 13.02, -13.85)
+size = Vector3(4, 0.5, 21.7)
+surface = ExtResource("15")
+
+[node name="WayNorthGirder1" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.575, 12.47, -13.85)
+size = Vector3(0.35, 0.56, 21.1)
+surface = ExtResource("15")
+
+[node name="WayNorthGirder2" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.425, 12.47, -13.85)
+size = Vector3(0.35, 0.56, 21.1)
+surface = ExtResource("15")
+
+[node name="WaySouth" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 13.02, 16.85)
+size = Vector3(4, 0.5, 15.7)
+surface = ExtResource("15")
+
+[node name="WaySouthGirder1" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.425, 12.47, 16.85)
+size = Vector3(0.35, 0.56, 15.1)
+surface = ExtResource("15")
+
+[node name="WaySouthGirder2" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.575, 12.47, 16.85)
+size = Vector3(0.35, 0.56, 15.1)
+surface = ExtResource("15")
+
+[node name="Across" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 21.52, -8)
+size = Vector3(52.4, 0.5, 5)
+surface = ExtResource("15")
+
+[node name="AcrossGirder1" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 20.97, -9.925)
+size = Vector3(51.8, 0.56, 0.35)
+surface = ExtResource("15")
+
+[node name="AcrossGirder2" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 20.97, -6.075)
+size = Vector3(51.8, 0.56, 0.35)
+surface = ExtResource("15")
+
+[node name="PerchSouthWest" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 29.5, 14)
+size = Vector3(6, 0.5, 6)
+surface = ExtResource("15")
+
+[node name="PerchSouthWestGirder1" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 28.95, 11.575)
+size = Vector3(5.4, 0.56, 0.35)
+surface = ExtResource("15")
+
+[node name="PerchSouthWestGirder2" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 28.95, 16.425)
+size = Vector3(5.4, 0.56, 0.35)
+surface = ExtResource("15")
+
+[node name="PerchNorthEast" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.25, 27.5, -18)
+size = Vector3(6.5, 0.5, 6)
+surface = ExtResource("15")
+
+[node name="PerchNorthEastGirder1" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.25, 26.95, -20.425)
+size = Vector3(5.9, 0.56, 0.35)
+surface = ExtResource("15")
+
+[node name="PerchNorthEastGirder2" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.25, 26.95, -15.575)
+size = Vector3(5.9, 0.56, 0.35)
+surface = ExtResource("15")
+
+[node name="Chain1" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, -6.6, 40.6, -2.6)
+script = ExtResource("17")
+length = 27.2
+links = ExtResource("16")
+
+[node name="Chain2" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 6.6, 40.6, -2.6)
+script = ExtResource("17")
+length = 27.2
+links = ExtResource("16")
+
+[node name="Chain3" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, -6.6, 40.6, 8.6)
+script = ExtResource("17")
+length = 27.2
+links = ExtResource("16")
+
+[node name="Chain4" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 6.6, 40.6, 8.6)
+script = ExtResource("17")
+length = 27.2
+links = ExtResource("16")
+
+[node name="Chain5" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, -20, 40.6, -10.2)
+script = ExtResource("17")
+length = 18.7
+links = ExtResource("16")
+
+[node name="Chain6" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, -9, 40.6, -10.2)
+script = ExtResource("17")
+length = 18.7
+links = ExtResource("16")
+
+[node name="Chain7" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 9, 40.6, -10.2)
+script = ExtResource("17")
+length = 18.7
+links = ExtResource("16")
+
+[node name="Chain8" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 20, 40.6, -10.2)
+script = ExtResource("17")
+length = 18.7
+links = ExtResource("16")
+
+[node name="Chain9" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, -20.7, 40.6, 11.3)
+script = ExtResource("17")
+length = 10.6
+links = ExtResource("16")
+
+[node name="Chain10" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, -15.3, 40.6, 16.7)
+script = ExtResource("17")
+length = 10.6
+links = ExtResource("16")
+
+[node name="Chain11" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 10.3, 40.6, -20.7)
+script = ExtResource("17")
+length = 12.6
+links = ExtResource("16")
+
+[node name="Chain12" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 16.2, 40.6, -15.3)
+script = ExtResource("17")
+length = 12.6
+links = ExtResource("16")
+
+[node name="Chain13" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, -12.2, 40.6, -9.3)
+script = ExtResource("17")
+length = 34.6
+links = ExtResource("16")
+
+[node name="Chain14" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, -7.8, 40.6, -9.3)
+script = ExtResource("17")
+length = 34.6
+links = ExtResource("16")
+
+[node name="Chain15" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 7.8, 40.6, 8.3)
+script = ExtResource("17")
+length = 34.6
+links = ExtResource("16")
+
+[node name="Chain16" type="MultiMeshInstance3D" parent="Level/Iron"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 12.2, 40.6, 8.3)
+script = ExtResource("17")
+length = 34.6
+links = ExtResource("16")
+
+[node name="RampPerchSouthWest" parent="Level/Iron" instance=ExtResource("9")]
+transform = Transform3D(0.495459, 0, 0.868632, 0, 1, 0, -0.868632, 0, 0.495459, 3, 22, 26)
+width = 4.5
+rise = 8
+run = 20
+surface = ExtResource("15")
+
+[node name="LandingPerchSouthWest" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(0.495459, 0, 0.868632, 0, 1, 0, -0.868632, 0, 0.495459, -16.544, 29.52, 14.852)
+size = Vector3(4.5, 0.5, 5)
+surface = ExtResource("15")
+
+[node name="FootPerchSouthWest" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(0.495459, 0, 0.868632, 0, 1, 0, -0.868632, 0, 0.495459, 5.172, 21.52, 27.239)
+size = Vector3(4.5, 0.5, 5)
+surface = ExtResource("15")
+
+[node name="RampPerchNorthEast" parent="Level/Iron" instance=ExtResource("9")]
+transform = Transform3D(0.384295, 0, 0.92321, 0, 1, 0, -0.92321, 0, 0.384295, 29.5, 22, -12.5)
+width = 5
+rise = 6
+run = 13
+surface = ExtResource("15")
+
+[node name="LandingPerchNorthEast" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(0.384295, 0, 0.92321, 0, 1, 0, -0.92321, 0, 0.384295, 15.652, 27.52, -18.264)
+size = Vector3(5, 0.5, 4)
+surface = ExtResource("15")
+
+[node name="TableNorth" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 0.95, -29.2)
+size = Vector3(3.4, 0.28, 1.8)
+surface = ExtResource("15")
+
+[node name="TableNorthFoot" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 0, -29.2)
+size = Vector3(2.4, 0.95, 0.8)
+surface = ExtResource("8")
+
+[node name="TableEast" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.2, 0.95, 14.5)
+size = Vector3(1.8, 0.28, 4.6)
+surface = ExtResource("15")
+
+[node name="TableEastFoot" parent="Level/Iron" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.2, 0, 14.5)
+size = Vector3(0.8, 0.95, 3.6)
+surface = ExtResource("8")
+
+[node name="Blood1" parent="Level/Blood" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3, -8)
+radius = 3.2
+top_radius = 3.2
+height = 0.017
+sides = 22
+solid = false
+surface = ExtResource("18")
+
+[node name="Blood2" parent="Level/Blood" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, -3, -6)
+radius = 2.2
+top_radius = 2.2
+height = 0.018
+sides = 22
+solid = false
+surface = ExtResource("18")
+
+[node name="Blood3" parent="Level/Blood" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -3, 3.6)
+radius = 2.6
+top_radius = 2.6
+height = 0.019
+sides = 22
+solid = false
+surface = ExtResource("18")
+
+[node name="Blood4" parent="Level/Blood" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, -3, 5)
+radius = 1.8
+top_radius = 1.8
+height = 0.021
+sides = 22
+solid = false
+surface = ExtResource("18")
+
+[node name="Blood5" parent="Level/Blood" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -20)
+radius = 2
+top_radius = 2
+height = 0.022
+sides = 22
+solid = false
+surface = ExtResource("18")
+
+[node name="Blood6" parent="Level/Blood" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 10)
+radius = 1.9
+top_radius = 1.9
+height = 0.024
+sides = 22
+solid = false
+surface = ExtResource("18")
+
+[node name="Blood7" parent="Level/Blood" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 18)
+radius = 2.2
+top_radius = 2.2
+height = 0.026
+sides = 22
+solid = false
+surface = ExtResource("18")
+
+[node name="Blood8" parent="Level/Blood" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.8, 0, -4)
+radius = 1.5
+top_radius = 1.5
+height = 0.027
+sides = 22
+solid = false
+surface = ExtResource("18")
+
+[node name="Blood9" parent="Level/Blood" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -20.6)
+radius = 1.2
+top_radius = 1.2
+height = 0.028
+sides = 22
+solid = false
+surface = ExtResource("18")
+
+[node name="Blood10" parent="Level/Blood" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, 8)
+radius = 1.8
+top_radius = 1.8
+height = 0.03
+sides = 22
+solid = false
+surface = ExtResource("18")
+
+[node name="BloodTable" parent="Level/Blood" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13.52, 3)
+radius = 3.4
+top_radius = 3.4
+height = 0.02
+sides = 26
+solid = false
+surface = ExtResource("18")
+
+[node name="Hook1" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(0.390731, 0, 0.920505, 0, 1, 0, -0.920505, 0, 0.390731, -9, 11.5, 3)
+
+[node name="Chain" parent="Level/Hooks/Hook1"]
+length = 28.9
+
+[node name="Hook2" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(-0.694658, 0, 0.71934, 0, 1, 0, -0.71934, 0, -0.694658, 11, 11.5, -1)
+
+[node name="Chain" parent="Level/Hooks/Hook2"]
+length = 28.9
+
+[node name="Hook3" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(-0.93358, 0, -0.358368, 0, 1, 0, 0.358368, 0, -0.93358, 12, 19, 14)
+
+[node name="Chain" parent="Level/Hooks/Hook3"]
+length = 21.4
+
+[node name="Hook4" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(-0.034899, 0, -0.999391, 0, 1, 0, 0.999391, 0, -0.034899, -11, 19, -3)
+
+[node name="Chain" parent="Level/Hooks/Hook4"]
+length = 21.4
+
+[node name="Hook5" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(0.906308, 0, -0.422618, 0, 1, 0, 0.422618, 0, 0.906308, 10, 19, -13)
+
+[node name="Chain" parent="Level/Hooks/Hook5"]
+length = 21.4
+
+[node name="Hook6" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(0.743145, 0, 0.669131, 0, 1, 0, -0.669131, 0, 0.743145, -14, 20, 20)
+
+[node name="Chain" parent="Level/Hooks/Hook6"]
+length = 20.4
+
+[node name="Hook7" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(-0.325568, 0, 0.945519, 0, 1, 0, -0.945519, 0, -0.325568, -9, 28, -18)
+
+[node name="Chain" parent="Level/Hooks/Hook7"]
+length = 12.4
+
+[node name="Hook8" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(-0.997564, 0, 0.069756, 0, 1, 0, -0.069756, 0, -0.997564, 9, 29, 8)
+
+[node name="Chain" parent="Level/Hooks/Hook8"]
+length = 11.4
+
+[node name="Hook9" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(-0.45399, 0, -0.891007, 0, 1, 0, 0.891007, 0, -0.45399, -10, 29, 8)
+
+[node name="Chain" parent="Level/Hooks/Hook9"]
+length = 11.4
+
+[node name="Hook10" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(0.642788, 0, -0.766044, 0, 1, 0, 0.766044, 0, 0.642788, 20, 27, -3)
+
+[node name="Chain" parent="Level/Hooks/Hook10"]
+length = 13.4
+
+[node name="Hook11" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(0.956305, 0, 0.292372, 0, 1, 0, -0.292372, 0, 0.956305, 22, 32, 20)
+
+[node name="Chain" parent="Level/Hooks/Hook11"]
+length = 8.4
+
+[node name="Hook12" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(0.104528, 0, 0.994522, 0, 1, 0, -0.994522, 0, 0.104528, -24, 32, -22)
+
+[node name="Chain" parent="Level/Hooks/Hook12"]
+length = 8.4
+
+[node name="Hook13" parent="Level/Hooks" instance=ExtResource("19")]
+transform = Transform3D(-0.87462, 0, 0.48481, 0, 1, 0, -0.48481, 0, -0.87462, -25.5, 27.5, 2)
+
+[node name="Chain" parent="Level/Hooks/Hook13"]
+length = 12.9
+
+[node name="Updraft" parent="." instance=ExtResource("21")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 17)
+height = 27
+radius = 1.7
+look = ExtResource("20")
+
+[node name="PadNorthWest" parent="." instance=ExtResource("22")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.02, -27)
+look_scene = ExtResource("iron_pad")
+power = 28
+radius = 1.4
+
+[node name="PadEast" parent="." instance=ExtResource("22")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 6.02, 13)
+look_scene = ExtResource("iron_pad")
+power = 29
+radius = 1.4
+
+[node name="PadBasin" parent="." instance=ExtResource("22")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, -2.98, -10.5)
+look_scene = ExtResource("iron_pad")
+power = 30
+radius = 1.2
+
+[node name="Indoors" parent="." instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5, 0)
+sky = ExtResource("23")
+fade = 0.1
+size = Vector3(90, 90, 90)
+
+[node name="Light" type="Node3D" parent="."]
+
+[node name="Top" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 33, -2)
+light_color = Color(0.62, 0.74, 0.95, 1)
+light_energy = 7
+omni_range = 50
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 20
+shadow_enabled = true
+
+[node name="Middle" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.4, 14)
+light_color = Color(1, 0.78, 0.60, 1)
+light_energy = 3.6
+omni_range = 27
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 20
+shadow_enabled = true
+
+[node name="Basin" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, -2.5)
+light_color = Color(1, 0.16, 0.10, 1)
+light_energy = 4.5
+omni_range = 15
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 20
+
+[node name="HighNest" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 27, -9)
+light_color = Color(1, 0.16, 0.10, 1)
+light_energy = 2
+omni_range = 16
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 20
+
+[node name="HighSouth" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 27, 27)
+light_color = Color(0.62, 0.74, 0.95, 1)
+light_energy = 2.4
+omni_range = 22
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 20
+
+[node name="HighEast" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 27, -4)
+light_color = Color(0.62, 0.74, 0.95, 1)
+light_energy = 2.4
+omni_range = 20
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 20
+
+[node name="GulletRed" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 35.5, 14)
+light_color = Color(1, 0.16, 0.10, 1)
+light_energy = 2.6
+omni_range = 14
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 20
+
+[node name="GulletIn" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 47, 14)
+light_color = Color(1, 0.16, 0.10, 1)
+light_energy = 1.8
+omni_range = 15
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 20
+
+[node name="GulletLight" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 71, 14)
+light_color = Color(0.85, 0.92, 1, 1)
+light_energy = 9
+omni_range = 24
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 20
+
+[node name="CornerDay" type="SpotLight3D" parent="Light"]
+transform = Transform3D(-0.707, 0.48, -0.519, 0, 0.734, 0.679, 0.707, 0.48, -0.519, -39.5, 35, -39.5)
+light_color = Color(0.78, 0.86, 1, 1)
+light_energy = 60
+shadow_enabled = true
+spot_range = 70
+spot_angle = 30
+
+[node name="CornerGlow" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 13, -34)
+light_color = Color(0.70, 0.80, 1, 1)
+light_energy = 4.5
+omni_range = 18
+distance_fade_enabled = true
+distance_fade_begin = 90
+distance_fade_length = 20
+
+[node name="Torch1" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(-0.992966, 0, -0.118404, 0, 1, 0, 0.118404, 0, -0.992966, -12.25, 2.3, -30.91)
+
+[node name="Torch2" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(-0.99956, 0, -0.029666, 0, 1, 0, 0.029666, 0, -0.99956, 20, 2.3, -30.93)
+
+[node name="Torch3" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(0.997441, 0, -0.071497, 0, 1, 0, 0.071497, 0, 0.997441, 1, 2.3, 30.56)
+
+[node name="Torch4" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(0.99945, 0, 0.033155, 0, 1, 0, -0.033155, 0, 0.99945, -21, 2.3, 30.78)
+
+[node name="Torch5" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(0.109734, 0, -0.993961, 0, 1, 0, 0.993961, 0, 0.109734, -30.68, 2.3, 2.22)
+
+[node name="Torch6" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(-0.040132, 0, 0.999194, 0, 1, 0, -0.999194, 0, -0.040132, 30.8, 2.3, -5)
+
+[node name="Torch7" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(-0.045363, 0, 0.998971, 0, 1, 0, -0.998971, 0, -0.045363, 30.82, 2.3, 19)
+
+[node name="Torch8" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(0.999994, 0, -0.003491, 0, 1, 0, 0.003491, 0, 0.999994, -8, 2.6, -23.36)
+
+[node name="Torch9" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(-0.889416, 0, -0.457098, 0, 1, 0, 0.457098, 0, -0.889416, -21.47, 9, -33.25)
+
+[node name="Torch10" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(0.940288, 0, 0.34038, 0, 1, 0, -0.34038, 0, 0.940288, 22.26, 9, 32.55)
+
+[node name="Torch11" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(0.99863, 0, 0.052336, 0, 1, 0, -0.052336, 0, 0.99863, 27.24, 8, 5.5)
+
+[node name="Torch12" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(-0.996493, 0, -0.083678, 0, 1, 0, 0.083678, 0, -0.996493, 16.74, 9, -24.49)
+
+[node name="Torch13" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(0.999391, 0, 0.034899, 0, 1, 0, -0.034899, 0, 0.999391, -20, 9, 24.5)
+
+[node name="Torch14" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(-0.952661, 0, -0.304033, 0, 1, 0, 0.304033, 0, -0.952661, 5.26, 16.6, -30.75)
+
+[node name="Torch15" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(0.163326, 0, 0.986572, 0, 1, 0, -0.986572, 0, 0.163326, 33.94, 16.6, -15.53)
+
+[node name="Torch16" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(-0.236838, 0, -0.971549, 0, 1, 0, 0.971549, 0, -0.236838, -31.84, 16.6, 10.37)
+
+[node name="Torch17" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(0.586372, 0, 0.810042, 0, 1, 0, -0.810042, 0, 0.586372, 33.16, 25, 13.15)
+
+[node name="Torch18" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(0.993961, 0, 0.109734, 0, 1, 0, -0.109734, 0, 0.993961, 10.41, 25, 32.1)
+
+[node name="Torch19" parent="Light" instance=ExtResource("25")]
+transform = Transform3D(-0.013962, 0, -0.999903, 0, 1, 0, 0.999903, 0, -0.013962, -31.86, 25, -5)
+
+[node name="Dressing" type="Node3D" parent="."]
+
+[node name="Hung1" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(1.4095, 0, 0.513, 0, -1.5, 0, 0.513, 0, -1.4095, -5, 21.5, -13)
+visibility_range_end = 80
+material_override = ExtResource("26")
+mesh = ExtResource("27")
+
+[node name="HungChain1" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(1, 0, 0, 0, 19, 0, 0, 0, 1, -5, 31.3, -13)
+visibility_range_end = 80
+material_override = ExtResource("28")
+mesh = SubResource("chain")
+
+[node name="Hung2" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(-1.0725, 0, 0.8999, 0, -1.4, 0, 0.8999, 0, 1.0725, 8, 24, -6)
+visibility_range_end = 80
+material_override = ExtResource("26")
+mesh = ExtResource("27")
+
+[node name="HungChain2" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(1, 0, 0, 0, 16.5, 0, 0, 0, 1, 8, 32.55, -6)
+visibility_range_end = 80
+material_override = ExtResource("28")
+mesh = SubResource("chain")
+
+[node name="Hung3" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(0.3882, 0, 1.4489, 0, -1.5, 0, 1.4489, 0, -0.3882, -13, 15.5, 8)
+visibility_range_end = 80
+material_override = ExtResource("26")
+mesh = ExtResource("27")
+
+[node name="HungChain3" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(1, 0, 0, 0, 25, 0, 0, 0, 1, -13, 28.3, 8)
+visibility_range_end = 80
+material_override = ExtResource("28")
+mesh = SubResource("chain")
+
+[node name="Hung4" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(-1.3156, 0, -0.4788, 0, -1.4, 0, -0.4788, 0, 1.3156, 13, 12, 9)
+visibility_range_end = 80
+material_override = ExtResource("26")
+mesh = ExtResource("27")
+
+[node name="HungChain4" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(1, 0, 0, 0, 28.5, 0, 0, 0, 1, 13, 26.55, 9)
+visibility_range_end = 80
+material_override = ExtResource("28")
+mesh = SubResource("chain")
+
+[node name="Hung5" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(0.8, 0, -1.3856, 0, -1.6, 0, -1.3856, 0, -0.8, -20, 24, 18)
+visibility_range_end = 80
+material_override = ExtResource("26")
+mesh = ExtResource("27")
+
+[node name="HungChain5" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(1, 0, 0, 0, 16.5, 0, 0, 0, 1, -20, 32.55, 18)
+visibility_range_end = 80
+material_override = ExtResource("28")
+mesh = SubResource("chain")
+
+[node name="Hung6" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(1.4095, 0, 0.513, 0, -1.5, 0, 0.513, 0, -1.4095, 20, 18, -14)
+visibility_range_end = 80
+material_override = ExtResource("26")
+mesh = ExtResource("27")
+
+[node name="HungChain6" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(1, 0, 0, 0, 22.5, 0, 0, 0, 1, 20, 29.55, -14)
+visibility_range_end = 80
+material_override = ExtResource("28")
+mesh = SubResource("chain")
+
+[node name="Hung7" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(-0.4617, 0, -1.2686, 0, -1.35, 0, -1.2686, 0, 0.4617, 3.5, 9.8, 11)
+visibility_range_end = 80
+material_override = ExtResource("26")
+mesh = ExtResource("27")
+
+[node name="HungChain7" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(1, 0, 0, 0, 30.7, 0, 0, 0, 1, 3.5, 25.45, 11)
+visibility_range_end = 80
+material_override = ExtResource("28")
+mesh = SubResource("chain")
+
+[node name="Hung8" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(-0.2344, 0, 1.3295, 0, -1.35, 0, 1.3295, 0, 0.2344, -9, 10.2, -13.5)
+visibility_range_end = 80
+material_override = ExtResource("26")
+mesh = ExtResource("27")
+
+[node name="HungChain8" type="MeshInstance3D" parent="Dressing"]
+transform = Transform3D(1, 0, 0, 0, 30.3, 0, 0, 0, 1, -9, 25.65, -13.5)
+visibility_range_end = 80
+material_override = ExtResource("28")
+mesh = SubResource("chain")
+
+[node name="Start" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 20)
+script = ExtResource("29")
+kind = 0
+
+[node name="Perch1" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13.5, 3)
+script = ExtResource("29")
+kind = 2
+
+[node name="Perch2" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 13.5, -28)
+script = ExtResource("29")
+kind = 2
+
+[node name="Perch3" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 13.5, 26)
+script = ExtResource("29")
+kind = 2
+
+[node name="Perch4" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 30, 14)
+script = ExtResource("29")
+kind = 2
+
+[node name="Perch5" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 28, -18)
+script = ExtResource("29")
+kind = 2
+
+[node name="Perch6" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 22, -8)
+script = ExtResource("29")
+kind = 2
+
+[node name="Perch7" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, -6)
+script = ExtResource("29")
+kind = 2
+
+[node name="Perch8" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 6, -28)
+script = ExtResource("29")
+kind = 2
+
+[node name="Ceiling" parent="." instance=ExtResource("30")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 37.95, 14)
+radius = 4
+bulge = 1
+
+[node name="Draught" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 30, 14)
+script = ExtResource("31")
+height = 45
+radius = 2.8
+look = ExtResource("20")
+starts_with = "fight_won"
+
+[node name="ThroughCeiling" parent="." instance=ExtResource("32")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 60, 14)
+size = Vector3(9, 5, 9)
+to = "throat"
+out_of = "FromThePit"
+throws = Vector3(0, -16, 0)
+skin = NodePath("../Ceiling")
+

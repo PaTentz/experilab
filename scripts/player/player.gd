@@ -106,7 +106,7 @@ var fall_kills := false   ## falling off the world is a death, not a trip back t
 @onready var head: Node3D = $Head
 @onready var camera: CameraRig = $Head/CameraRig
 @onready var gun: Gun = $Head/CameraRig/Gun
-var melee: Melee       ## the fist: one of your moves (abilities; F)
+var fist: Fist       ## the fist: one of your moves (abilities; F)
 var grapple: Grapple   ## the hook: one of your moves (abilities; hold Q)
 @onready var sword: Sword = $Head/CameraRig/Sword       ## slash, guard (a WeaponHandler in the scene)
 @onready var swinger: Swinger = $Head/CameraRig/Swinger   ## works the swung weapons (the hammer, the whip)
@@ -296,11 +296,11 @@ func _ready() -> void:
 	double_jump = abilities.get_ability(&"double_jump") as DoubleJump
 	slide = abilities.get_ability(&"slide") as Slide
 	swim = abilities.get_ability(&"swim") as Swim
-	melee = abilities.get_ability(&"melee") as Melee
+	fist = abilities.get_ability(&"fist") as Fist
 	grapple = abilities.get_ability(&"grapple") as Grapple
 	# Any weapon, and the fist: attacking in the air slows your fall (attack_float_time).
 	arsenal.used.connect(func(_d: WeaponDef, _a: StringName) -> void: _float_t = attack_float_time)
-	melee.punched.connect(func() -> void: _float_t = attack_float_time)
+	fist.punched.connect(func() -> void: _float_t = attack_float_time)
 	arsenal.charging.connect(func(_d: WeaponDef, _a: StringName) -> void: _charging = true)
 	arsenal.released.connect(func(_d: WeaponDef, _a: StringName) -> void: _charging = false)
 	arsenal.swapped.connect(func(_slot: int) -> void: _charging = false)
@@ -373,7 +373,7 @@ func _sync_hands() -> void:
 	var bare: bool = arsenal != null and loadout != null and arsenal.bare()
 	var weapon_parts: Array[Node] = [arsenal]
 	weapon_parts.append_array(handlers)   # (every weapon handler: a new family of weapons is in here by itself)
-	for part: Node in weapon_parts + [melee, grapple, interactor, items]:
+	for part: Node in weapon_parts + [fist, grapple, interactor, items]:
 		if part != null:
 			var off: bool = down or (controls_locked and not part is WeaponHandler)   # (locked: what you hold is still drawn, it only can't act: hold_still)
 			part.process_mode = Node.PROCESS_MODE_DISABLED if off or (bare and part in weapon_parts) \
@@ -825,7 +825,7 @@ func receive_hit(hit: HitInfo) -> void:
 		return
 	if abilities.evades(hit):   # (a dash: a perfect dodge, or its untouchable start)
 		return
-	if melee != null and melee.parries(hit):   # (your fist met it)
+	if fist != null and fist.parries(hit):   # (your fist met it)
 		return
 	var amount := hit.amount
 	var from_dir := hit.from_dir
@@ -847,8 +847,8 @@ func receive_hit(hit: HitInfo) -> void:
 		items.hurt()
 	last_hurt_source = source
 	last_hurt_from = -Vector3(from_dir.x, 0.0, from_dir.z).normalized() if Vector2(from_dir.x, from_dir.z).length() > 0.01 else Vector3.ZERO
-	if melee != null and amount < health:
-		melee.took(hit, amount)
+	if fist != null and amount < health:
+		fist.took(hit, amount)
 	health = maxf(health - amount, 0.0)
 	if not hit.soft:   # (a condition ticking doesn't shove you or shake the view)
 		var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback
@@ -949,7 +949,7 @@ func hold_air_turn(seconds: float) -> void:
 	_turn_wait = maxf(_turn_wait, seconds)
 
 
-## A blast of yours went off at `at` (your arrow, your bomb: KitShot). Within `radius` it throws you
+## A blast of yours went off at `at` (your arrow, your bomb: Shot). Within `radius` it throws you
 ## away at `push` m/s (the closer, the harder: a blast jump), tipped `up_bias` toward straight up;
 ## `damage` hurts you at its middle (0: blast jumps are free). A wall between stops it.
 func own_blast(at: Vector3, radius: float, push: float, up_bias: float, damage: float, what: String) -> void:
@@ -1061,7 +1061,7 @@ func break_off() -> void:
 	for h: WeaponHandler in handlers:
 		if h != null:
 			h.break_off()
-	melee.break_off()
+	fist.break_off()
 
 
 func is_dashing() -> bool:

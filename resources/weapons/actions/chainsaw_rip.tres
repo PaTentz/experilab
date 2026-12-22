@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1_6lwv1"]
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
-[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swing_def.gd" id="1_sw"]
+[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swung/swing_def.gd" id="1_sw"]
 [ext_resource type="Resource" uid="uid://cqf7331bhqb56" path="res://resources/weapons/swings/chainsaw_rip.tres" id="s1"]
 
 [resource]

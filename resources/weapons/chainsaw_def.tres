@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://cyym0iqwhwh1y"]
 
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Resource" uid="uid://ckr1eqv8jiuub" path="res://resources/weapons/chainsaw.tres" id="2_melee"]
+[ext_resource type="Resource" uid="uid://ckr1eqv8jiuub" path="res://resources/weapons/chainsaw_stats.tres" id="2_melee"]
 [ext_resource type="PackedScene" uid="uid://bp6plpj4sabm2" path="res://scenes/weapons/models/chainsaw_hands.tscn" id="3_hands"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="4_j2x4s"]
 [ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="5_fs1rb"]

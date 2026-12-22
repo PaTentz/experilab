@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ModeInfo" format=3]
 
 [ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="x1"]
-[ext_resource type="Resource" path="res://resources/kit/reunion/reunion.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/reunion/reunion.tres" id="x2"]
 [ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="x3"]
 
 [resource]
@@ -11,7 +11,7 @@ key = "reunion"
 title = "FAMILY REUNION"
 boss = "FAMILY REUNION"
 lab_label = "Kit — FAMILY REUNION (one then one)"
-fight_arena = "res://scenes/kit/arenas/reunion_arena.tscn"
+fight_arena = "res://scenes/enemies/arenas/reunion_arena.tscn"
 fighter = ExtResource("x2")
 door_color = Color(0.7, 0.1, 0.1, 1)
 sky = ExtResource("x3")

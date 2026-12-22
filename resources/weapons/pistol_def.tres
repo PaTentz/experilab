@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://byncdomn3ard1"]
 
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Resource" uid="uid://dusvmx6pr64bc" path="res://resources/weapons/pistol.tres" id="2_stats"]
+[ext_resource type="Resource" uid="uid://dusvmx6pr64bc" path="res://resources/weapons/pistol_stats.tres" id="2_stats"]
 [ext_resource type="PackedScene" uid="uid://8apbyddkx5ou" path="res://scenes/weapons/models/pistol_hands.tscn" id="3_hands"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="5_x8cxx"]
 [ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="6_yk4na"]

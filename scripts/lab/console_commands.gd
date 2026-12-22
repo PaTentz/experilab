@@ -365,10 +365,10 @@ func _door_word(d: Portal) -> String:
 
 # ---------------------------------------------------------------- fight kit
 
-const FIGHTER_DIR := "res://scenes/kit/"
+const FIGHTER_DIR := "res://scenes/enemies/"
 
 
-## The fighters you can bring in (every scene in scenes/kit/).
+## The fighters you can bring in (every scene in scenes/enemies/).
 static func fighter_names() -> Array:
 	var out := []
 	for f: String in ResourceLoader.list_directory(FIGHTER_DIR):
@@ -443,11 +443,11 @@ func cmd_fighter(what: String, value: String = "") -> void:
 				_out("%s is here" % f.def.title)
 
 
-const ARENA_DIR := "res://scenes/kit/arenas/"
+const ARENA_DIR := "res://scenes/enemies/arenas/"
 const ARENA_AT := Vector3(2000, 0, 2000)   ## where test arenas are built (far from any level)
 
 
-## The fight arenas you can build (every scene in scenes/kit/arenas/).
+## The fight arenas you can build (every scene in scenes/enemies/arenas/).
 static func arena_names() -> Array:
 	var out := []
 	for f: String in ResourceLoader.list_directory(ARENA_DIR):

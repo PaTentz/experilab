@@ -1,0 +1,38 @@
+[gd_scene format=3 uid="uid://j1emhmm6hmib"]
+
+[ext_resource type="Script" uid="uid://6sehuy457e3q" path="res://scripts/levels/level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/slab.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/box.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/liquids/water.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/liquids/lava.tscn" id="5"]
+[ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="6"]
+
+[node name="LiquidTest" type="Node3D" unique_id=873276707]
+script = ExtResource("1")
+spawn = Vector3(0, 0.1, 16)
+wants_nav = true
+
+[node name="Floor" parent="." unique_id=943054067 instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, 0)
+size = Vector3(48, 4, 48)
+holes = Array[Rect2]([Rect2(-6, -6, 12, 12), Rect2(-18, -4, 8, 8)])
+
+[node name="PoolFloor" parent="." unique_id=1095909957 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, 0)
+size = Vector3(12, 1, 12)
+surface = ExtResource("6")
+
+[node name="Pool" parent="." unique_id=1856374685 instance=ExtResource("4")]
+rects = Array[Rect2]([Rect2(-6, -6, 12, 12)])
+top = -0.2
+depth = 2.8
+
+[node name="Wade" parent="." unique_id=694953910 instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 0)
+rects = Array[Rect2]([Rect2(-4, -8, 8, 16)])
+top = 1.0
+depth = 1.0
+walkers_go_round = false
+
+[node name="Lava" parent="." unique_id=2063039549 instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 0)

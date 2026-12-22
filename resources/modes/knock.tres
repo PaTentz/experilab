@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ModeInfo" format=3]
 
 [ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="x1"]
-[ext_resource type="Resource" path="res://resources/kit/knock/knock.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/knock/knock.tres" id="x2"]
 [ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="x3"]
 
 [resource]
@@ -11,7 +11,7 @@ key = "knock"
 title = "KNOCK"
 boss = "KNOCK"
 lab_label = "Kit — KNOCK (one then two)"
-fight_arena = "res://scenes/kit/arenas/knock_arena.tscn"
+fight_arena = "res://scenes/enemies/arenas/knock_arena.tscn"
 fighter = ExtResource("x2")
 door_color = Color(0.6, 0.55, 1, 1)
 sky = ExtResource("x3")

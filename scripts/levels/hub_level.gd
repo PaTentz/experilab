@@ -1,5 +1,5 @@
 class_name HubLevel
-extends Greybox
+extends Level
 ## A level you roam, with a door to each fight (VERTIGO). Its doors are Portals placed in the
 ## scene (mode_key = the fight; sealed ones are frames kept for fights that don't exist yet: all
 ## of VERTIGO's but THE BLADE's, for now). A fight's look (colour, a gate) comes from its ModeInfo, so it

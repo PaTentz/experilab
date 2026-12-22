@@ -1,6 +1,6 @@
 class_name ArcadeGrandma
 extends Node3D
-## The Grandma who is the THREE LEMONS machine (scenes/parts/lemons_cabinet.tscn): what moves on her.
+## The Grandma who is the THREE LEMONS machine (scenes/arcade/lemons_cabinet.tscn): what moves on her.
 ## Nobody there: she stares down at the reels, and now and then she yanks her own lever arm and her jaw
 ## drops and clacks shut. You come close: her head slowly turns to you and stays on you.
 ## Further off than `awake` metres, or while you play a machine, she does nothing and costs nothing.

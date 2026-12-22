@@ -1,0 +1,90 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x2")
+damage = 22
+tags = PackedStringArray("melee")
+shape = &"Arm"
+again_after = 0.7
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 58
+to_hz = 96
+duration = 0.3
+volume = 0.12
+attack = 0.05
+vibrato_hz = 19
+vibrato_depth = 0.2
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.28
+volume = 0.22
+smooth = 0.8
+attack = 0.06
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.12
+volume = 0.2
+smooth = 0.4
+delay = 0.16
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r2"), SubResource("r3"), SubResource("r4")])
+volume = 0.9
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.5
+volume = 0.45
+smooth = 0.7
+attack = 0.22
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x4")
+wave = "sine"
+from_hz = 88
+to_hz = 150
+duration = 0.4
+volume = 0.2
+attack = 0.2
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r6"), SubResource("r7")])
+volume = 1
+
+[resource]
+script = ExtResource("x1")
+id = &"reach"
+label = "knocks and reaches for you"
+codex_tell = "three knocks, and light under a door that was not there"
+codex_answer = "steer away from its breath and jump or slide under the arm, shoot into the stars, or hit the open door: it shuts on its own arm. Or go in: it bites and spits you out of another door, as fast as you were"
+max_range = 70
+max_angle = 180
+cooldown = 1
+needs_sight = false
+weight = 1
+parry_down = 3.2
+hits = Array[ExtResource("x2")]([SubResource("r1")])
+track_tell = 0
+tell = SubResource("r5")
+swing = SubResource("r8")

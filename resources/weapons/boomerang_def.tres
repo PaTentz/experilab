@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://ccude1x4mcrl8"]
 
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Resource" uid="uid://rekqjrb14e4t" path="res://resources/weapons/boomerang.tres" id="2_stats"]
+[ext_resource type="Resource" uid="uid://rekqjrb14e4t" path="res://resources/weapons/boomerang_stats.tres" id="2_stats"]
 [ext_resource type="PackedScene" uid="uid://ch6dwplnwpxb3" path="res://scenes/weapons/models/boomerang_hands.tscn" id="3_hands"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="4_p7ds3"]
 [ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="5_0q7v4"]

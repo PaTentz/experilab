@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/witness/stare.tres" id="x3"]
+
+[resource]
+script = ExtResource("x1")
+title = "Witness"
+max_health = 14.0
+head_height = 0
+subtitle = "It saw everything"
+about = "Rings of old gold turning inside each other, crowded with living eyes. In the middle floats one black one."
+hurt = "Only the black eye in the middle. Its rings stop everything you shoot, so wait for the gaps: while its gaze burns they nearly stand still. Or get inside them."
+phase_text = "It has seen you."
+death_title = "IF LOOKS COULD KILL"
+sight_range = 90
+hear_range = 6
+sleep_beyond = 130
+give_up_range = 75
+round_speed = 0.35
+walk_speed = 10
+turn_speed = 120
+keep_distance = 19
+weight = 2.6
+circle_speed = 4
+circle_turn = Vector2(3, 7)
+keeps_up = 0.5
+gets_ahead = 2.5
+aims_ahead = 0
+moves = Array[ExtResource("x2")]([ExtResource("x3")])
+rest_min = 0.6
+rest_max = 1.6
+attack_cost = 2
+wait_distance = 3
+spread = 8

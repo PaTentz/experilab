@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/props/torn_skin.gd" id="1"]
+[ext_resource type="Material" path="res://assets/materials/torn_skin.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/sounds/torn_skin_sound.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/fx/torn_skin_blood.tres" id="4"]
+
+[node name="TornSkin" type="Node3D"]
+script = ExtResource("1")
+look = ExtResource("2")
+sound = ExtResource("3")
+burst = ExtResource("4")
+
+[node name="Light" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 2, 0)
+light_color = Color(1, 0.13, 0.08, 1)
+light_energy = 14.0
+spot_range = 48.0
+spot_attenuation = 0.7
+spot_angle = 38.0

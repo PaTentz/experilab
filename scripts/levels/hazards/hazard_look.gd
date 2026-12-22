@@ -22,7 +22,7 @@ enum Motion {
 @export var id := &""
 ## What killed you, in the death message ("saw", "falling rock").
 @export var kill_word := "hazard"
-## Its look (scenes/hazards/looks/: LookParts that fit the hazard's size and radius). Empty: none
+## Its look (scenes/level_kit/hazards/looks/: LookParts that fit the hazard's size and radius). Empty: none
 ## (a blast with no look shows only its shadow).
 @export var scene: PackedScene
 ## Where it touches you, its warning zone and its shootable body.

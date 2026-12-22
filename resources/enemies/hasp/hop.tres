@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3 uid="uid://dkflq8dmumm2e"]
+
+[ext_resource type="Script" uid="uid://05glpb4hkrdv" path="res://scripts/enemies/moves/hit_def.gd" id="1_r3y50"]
+[ext_resource type="Script" uid="uid://cl2lnjwk4prbv" path="res://scripts/enemies/moves/move_def.gd" id="2_hksbk"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/audio/sound_layer.gd" id="3_5qkrf"]
+[ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/audio/sound_def.gd" id="4_4iqdg"]
+[ext_resource type="Script" uid="uid://co86pedxfqwc3" path="res://scripts/projectiles/volley_def.gd" id="5_tucox"]
+
+[sub_resource type="Resource" id="Resource_lpljt"]
+script = ExtResource("3_5qkrf")
+wave = "square"
+from_hz = 700.0
+to_hz = 1000.0
+duration = 0.04
+volume = 0.2
+
+[sub_resource type="Resource" id="Resource_iu4n8"]
+script = ExtResource("3_5qkrf")
+wave = "noise"
+duration = 0.14
+volume = 0.2
+attack = 0.02
+smooth = 0.75
+
+[sub_resource type="Resource" id="Resource_kxonx"]
+script = ExtResource("4_4iqdg")
+layers = Array[ExtResource("3_5qkrf")]([SubResource("Resource_lpljt"), SubResource("Resource_iu4n8")])
+
+[resource]
+script = ExtResource("2_hksbk")
+id = &"hop"
+label = "hop back"
+max_angle = 180.0
+situations = PackedStringArray("fight")
+phases = PackedInt32Array()
+weight = 0.0
+track_tell = 300.0
+tell = SubResource("Resource_kxonx")

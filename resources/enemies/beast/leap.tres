@@ -1,0 +1,140 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x2")
+shape = &"Bite"
+damage = 35
+tags = PackedStringArray("melee", "heavy")
+push = 8
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 150
+to_hz = 235
+duration = 0.3
+volume = 0.3
+attack = 0.05
+vibrato_hz = 31
+vibrato_depth = 0.09
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 232
+to_hz = 120
+duration = 0.55
+volume = 0.34
+delay = 0.26
+attack = 0.02
+vibrato_hz = 27
+vibrato_depth = 0.1
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x4")
+wave = "square"
+from_hz = 78
+to_hz = 52
+duration = 0.75
+volume = 0.16
+attack = 0.08
+vibrato_hz = 19
+vibrato_depth = 0.05
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.8
+volume = 0.3
+attack = 0.2
+smooth = 0.82
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.3
+volume = 0.16
+delay = 0.45
+smooth = 0.35
+attack = 0.05
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6")])
+volume = 1.35
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.35
+volume = 0.35
+attack = 0.06
+smooth = 0.8
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 300
+to_hz = 150
+duration = 0.4
+volume = 0.16
+vibrato_hz = 34
+vibrato_depth = 0.08
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("x4")
+wave = "square"
+from_hz = 480
+to_hz = 110
+duration = 0.05
+volume = 0.5
+delay = 0.42
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.06
+volume = 0.6
+delay = 0.42
+smooth = 0.15
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11")])
+
+[resource]
+script = ExtResource("x1")
+id = &"leap"
+label = "leap"
+codex_tell = "it roars and rears up on its hind legs, nearly three metres tall"
+codex_answer = "move when it jumps, not when it rears: it goes where you are heading. Or parry it and it lands on its back"
+weight = 1
+min_range = 0
+max_range = 13
+max_angle = 180
+cooldown = 2.2
+needs_sight = true
+max_rise = 6
+hits = Array[ExtResource("x2")]([SubResource("r1")])
+track_tell = 540
+leap_far = 17
+leap_skid = 9
+leap_bounce = 12
+knock_down = 1.4
+parry_down = 2.2
+tell = SubResource("r7")
+swing = SubResource("r12")
+leap_lead_up = 0.7

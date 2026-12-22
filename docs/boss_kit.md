@@ -86,7 +86,7 @@ stays as a thin wrapper that builds one, so nothing old breaks.
 
 ## 4. The pieces (Godot layout)
 
-Everything lives in `scripts/kit/` and `scenes/kit/`; data in `resources/kit/`.
+Everything lives in `scripts/enemies/` and `scenes/enemies/`; data in `resources/enemies/`.
 
 **A fighter = a scene + a definition.**
 
@@ -197,8 +197,8 @@ inside a band (catches the next "the sword does everything").
 2. **The fighter core** on a plain test dummy: Fighter, FighterDef, MoveDef, HitDef, the
    move runner driven by animation method tracks, hit shapes, the picker, situations,
    WalkMover. A dev-only way to fight it: the console's `fighter <name>` brings any fighter
-   in scenes/kit/ in front of you, anywhere (`fighter move <move>`, `fighter ai on|off`,
-   `fighter clear`). Built: scenes/kit/test_dummy.tscn + resources/kit/test_dummy/.
+   in scenes/enemies/ in front of you, anywhere (`fighter move <move>`, `fighter ai on|off`,
+   `fighter clear`). Built: scenes/enemies/test_dummy.tscn + resources/enemies/test_dummy/.
 3. **Body:** BodyPart (tags, weak, armour, breakable), Posture, PhaseDef, Reflexes, habits.
    Built: BodyPart (+ PartBox: a body for your shots only, layer 64, so limbs sticking out
    of the body can be shot), Posture node, PhaseDef, ReflexDef + Reflexes node (read time,
@@ -217,12 +217,12 @@ inside a band (catches the next "the sword does everything").
    events, fired by PhaseDef.events or ArenaPiece.event_on_break), ArenaSpot (START, SPAWN,
    PERCH, HOOK, COVER, DROP, ORB; switchable), ArenaPiece (AnimatableBody3D: breakable,
    set_there), MoveDef.spot + spot_pick and the leap() method. Console: arena <name>, arena
-   event <name>, arena clear. scenes/kit/arenas/test_arena.tscn.
+   event <name>, arena clear. scenes/enemies/arenas/test_arena.tscn.
 7. **Healing switches, the retry screen and stats** (after the UI talk), the weapon test,
    jump-to-phase.
    Built from it: the fight UI (UI talk 2026-12-11, researched: Witchfire's warning system,
    Sekiro / Wo Long posture, Doom Eternal's stagger flash, Cuphead's death card). FightUi
-   (scripts/kit/fight_ui.gd, in main.tscn UI): boss bar bottom centre (or top: Boss Bar At Top) with phase notches and
+   (scripts/ui/fight_ui.gd, in main.tscn UI): boss bar bottom centre (or top: Boss Bar At Top) with phase notches and
    a draining chip (mini-boss: smaller), PhaseDef.title renames it; posture bar under it,
    only while it builds, orange pulse near full, gold while broken; small bars over normal
    enemies for a while after a hit; off-screen warnings during a wind-up within reach (now on the ring, 5i;
@@ -236,7 +236,7 @@ inside a band (catches the next "the sword does everything").
    goes through Healing.give): rally (lighter part on your bar, won back by hitting), parry
    heals (on by default, as before), finisher heals, hard damage (closes off the top of your
    bar, then opens). Defaults keep the game as it was.
-   Weapon test: resources/kit/weapon_ttk.tres (TtkTargets: reference enemy 1000 health, guns
+   Weapon test: tests/data/weapon_ttk.tres (TtkTargets: reference enemy 1000 health, guns
    from 10 m, the shotgun from 5, the sword from 1.6; a time range per weapon). The kit smoke
    test fires every loadout weapon for real (Gun.trigger_held; the sword slashes as soon as it
    can), standing still, body hits, game time (hit-stop not counted); outside its range, or no
@@ -247,7 +247,7 @@ inside a band (catches the next "the sword does everything").
    there, 1 = off; the boss bar says "practice: phase n"). Step 7 done.
 8. **Kit fights are real modes** (systems plan #5, 2026-12-11, before the first new boss):
    - **ModeInfo** gets `fight_arena`, a FightArena scene. The run builds it in place of the classic
-     box or a Greybox arena; its main fighter is the mode's boss. Its `fighter` (the main
+     box or a Level arena; its main fighter is the mode's boss. Its `fighter` (the main
      FighterDef) is what the codex, the death line and the door read.
    - **Kit bosses keep their info in their own files**: FighterDef `subtitle`, `about`, `hurt`,
      `phase_text`, `death_title`; MoveDef `codex_tell` and `codex_answer` next to `label`. The codex page is
@@ -273,7 +273,7 @@ inside a band (catches the next "the sword does everything").
 The kit was proven on one fighter in one arena. Before new enemies it was made ready for
 crowds out in a level:
 
-- **One list:** `Fighters` (scripts/kit/fighters.gd) holds every kit fighter, with
+- **One list:** `Fighters` (scripts/enemies/fighter/fighters.gd) holds every kit fighter, with
   joined / left / died events. Rip it out, the style meter, the fight UI, the Lab, the loadout
   and the console read it (no tree searches, no polling). A new fighter of a kind joins the
   Lab's tabs without rebuilding them.
@@ -291,11 +291,11 @@ crowds out in a level:
 - **Movers answer the ground questions:** `Mover.airborne` and `Mover.distance`; the base
   Mover is rooted (a fighter with no Mover gets it); `FlyMover` flies at `height` over where it
   heads, isn't "in the air" for flying.
-- **Enemy group part:** scenes/parts/enemy_group.tscn (EnemyGroup): which fighter, how many,
+- **Enemy group part:** scenes/level_kit/enemies/enemy_group.tscn (EnemyGroup): which fighter, how many,
   trigger (START / NEAR / CALLED), out of sight, respawn, music, its EnemySpot children as
   places. It is their encounter (music, clearing, `cleared`). See docs/level_parts.md.
 - **Data:** habit reading in FighterDef; each body's move animations in its own library
-  (resources/kit/anims/), shared by every enemy on that body. A crowd's hits freeze the game
+  (resources/enemies/anims/), shared by every enemy on that body. A crowd's hits freeze the game
   at most once per enemy_hitstop_gap; the kill moment only for mini-bosses and bosses;
   chilled ones flinch, recover and leap at their pace; path queries spread over frames.
 - **fighter.gd split:** FighterSenses (sight, awake, giving up), FighterLeaps (spots, arcs),
@@ -304,9 +304,9 @@ crowds out in a level:
 
 ## 5c. What HASP brought (2026-12-15, the first new enemy)
 
-HASP is `scenes/kit/hasp.tscn`, its files in `resources/kit/hasp/`, its arena
-`scenes/kit/arenas/hasp_arena.tscn`, mode 15 ("hasp", in the Lab's PLAY list). Its design:
-docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any fighter can use:
+HASP is `scenes/enemies/hasp.tscn`, its files in `resources/enemies/hasp/`, its arena
+`scenes/enemies/arenas/hasp_arena.tscn`, mode 15 ("hasp", in the Lab's PLAY list). Its design:
+docs/design/enemies_and_bosses_talk.md. Everything it needed is a shared piece any fighter can use:
 
 - **Circling** (FighterDef `circle_speed`, `circle_turn`): between attacks it goes round you at
   its keep_distance, turning back now and then or at a wall; loses sight of you = comes looking.
@@ -335,9 +335,9 @@ docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any figh
 - **Being shot:** limbs outside the Shape capsule need a BodyPart of their own, or your shots go
   through them. A WEAK part always shows as a critical.
 - **Waves** (FightArena `waves`, `wave_gap`): the fighters list comes in groups; won at the last one.
-- **StiltLegs** (scripts/kit/stilt_legs.gd): two long legs whose feet stay planted and step. The
+- **StiltLegs** (scripts/enemies/bodies/stilt_legs.gd): two long legs whose feet stay planted and step. The
   moves animate four numbers (fold, trail, splay, kick).
-- **StateLight** (scripts/kit/state_light.gd): one light that says calm / warning / open / dead,
+- **StateLight** (scripts/enemies/fighter/state_light.gd): one light that says calm / warning / open / dead,
   read from what the fighter does (no move has to set it).
 - **Careful, animations:** two method keys at the same time on one track: the second REPLACES the
   first. Keep them a hair apart.
@@ -347,10 +347,10 @@ docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any figh
 
 ## 5d. What the Winch brought (2026-12-15, the second new enemy)
 
-`scenes/kit/winch.tscn`, its files in `resources/kit/winch/`, its arena `scenes/kit/arenas/winch_arena.tscn`
+`scenes/enemies/winch.tscn`, its files in `resources/enemies/winch/`, its arena `scenes/enemies/arenas/winch_arena.tscn`
 (the Pit, 5e), mode 16 ("winch"). Shared pieces:
 
-- **Tether** (scripts/kit/tether.gd): a child named "Tether" ties its fighter to another one. It drags that one off
+- **Tether** (scripts/enemies/special/tether.gd): a child named "Tether" ties its fighter to another one. It drags that one off
   after a leap that missed, reels it in when it's thrown up (`thrown_up`, whatever threw it), snaps when that one is
   knocked down or parried, and flies its own fighter over the others. All its numbers are in the Lab ("NAME: cord").
 - **Being moved by others** (Fighter): `tow(v)` each tick, `drag(way, metres)`, `grabbed(time)`, `fall_open(time)`,
@@ -364,10 +364,10 @@ ring beside the health bar running down. First used by the pistol's mark (2026-1
 
 ## 5e. What the skinless ones and the Pit brought (2026-12-16)
 
-HEADSMAN, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`, bodies in `scenes/kit/bodies/`, files in
-`resources/kit/<name>/`, modes 18 and 20 to 22. Their shapes are made by `tools/bodies/*.js`. Shared pieces:
+HEADSMAN, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/enemies/<name>.tscn`, bodies in `scenes/enemies/bodies/`, files in
+`resources/enemies/<name>/`, modes 18 and 20 to 22. Their shapes are made by `tools/bodies/*.js`. Shared pieces:
 
-- **The Pit** (`scenes/kit/rooms/pit.tscn`): the one test room of all the kit enemies; each arena is that room plus its spawns.
+- **The Pit** (`scenes/enemies/rooms/pit.tscn`): the one test room of all the kit enemies; each arena is that room plus its spawns.
   Change it there and it changes for all. Walls are closed all round, five floors, two perches at 28 and 30 m.
 - **No floor is safe** (`FighterFloors`): a walker comes to your floor by the ramps; FighterDef `jumps_floors` lets it leap up that
   many metres (down: any height). It only leaps to where it can walk on from, steps over a low lip, leaps out of a corner it is
@@ -384,7 +384,7 @@ HEADSMAN, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`, bodies in 
   Shots that lead you use it too, and a lobbed one counts its own fall. They and the Gaze never aim under the floor you're about to land on
   (`Foresight.over_floor`, 2026-12-20).
 - **Patrols** (`FighterPatrol`): a Path3D under an EnemyGroup, under one EnemySpot (only who stands there), or Fighter `round_path`. FighterDef `round_speed`, `round_view`.
-- **Gaze** (`scenes/parts/gaze.tscn` under a fighter, named "Gaze"): its eyes as a light. Not fighting, it sweeps the place, and only that
+- **Gaze** (`scenes/enemies/special/gaze.tscn` under a fighter, named "Gaze"): its eyes as a light. Not fighting, it sweeps the place, and only that
   light finds you (`searches`; off = it sees like anyone). A move whose hit names the shape "Beam" burns with it: thin red rays while it winds
   up, where you'll be `ahead` seconds later, then the beam, turning after you at most at `chase_speed`. Who it catches is told to every enemy
   within `tells_within` metres. HitDef `again_after`: a hit that stays on hits again every so many seconds (0 = once).
@@ -403,7 +403,7 @@ HEADSMAN, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`, bodies in 
 - **FlyMover `berth`**: it keeps its middle this far from walls and floors (for something wide).
 - **FightArena `at_once`**: how many may attack together in this fight (tickets), as an Encounter's.
 - **FightArena `hunts_after`**: they know where you are after this many seconds. -1 = only once they see or hear you.
-- **Greybox `nav_radius`, `nav_height`**: how wide and tall the walkers of a level are. A ramp that meets a floor at a slant needs a
+- **Level `nav_radius`, `nav_height`**: how wide and tall the walkers of a level are. A ramp that meets a floor at a slant needs a
   landing in line with it, or walkers can't get over the corner.
 - **Sounds are built ahead** (`Sfx.warm`, on other threads, when the first of a kind appears). Built as they first played, they were a
   hitch of up to 25 ms.
@@ -414,7 +414,7 @@ HEADSMAN, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`, bodies in 
   since 2026-12-19, 0 = every tick, as it was; a boss always every tick). Only where it walks: `Mover.keep_going()` takes it on meanwhile (a
   mover without one thinks every tick). Turning, its reflexes and the moment of its next attack stay every tick. Saves about 1 ms a tick
   with 30 of them.
-- **The Lab's enemy tabs** (`LabKitTabs`) aren't built anew in a fight: a kind whose last one died is set aside, a new kind adds its own, and
+- **The Lab's enemy tabs** (`LabEnemyTabs`) aren't built anew in a fight: a kind whose last one died is set aside, a new kind adds its own, and
   opening the Lab builds them in order.
 - **Tests:** `headsman`, `reunion`, `undertaker`, `hide`, `choir`, `witness`, `deepmouth`, `knockdoor`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
 
@@ -439,7 +439,7 @@ into the wall), no square alcoves. Square ones stopped a wall run dead. The test
 
 ## 5g. What the first boss brought (2026-12-18)
 
-Its first body only (scenes/kit/blade.tscn, resources/kit/blade/, tests/smoke/blade.gd). Its moves, animations, sounds, cuts and floor stab are written by
+Its first body only (scenes/enemies/blade.tscn, resources/enemies/blade/, tests/smoke/blade.gd). Its moves, animations, sounds, cuts and floor stab are written by
 `node tools/bodies/blade_moves.js`: to change many at once, change them there. It stops instead of overwriting a file changed by hand. New pieces anyone can use:
 - **Long shots** (ShotDef `long`, `slant`): a cut flying at you, metres wide. It hits and is parried anywhere along it (`Projectile.nearest`), and
   meets you as tall as you are: slide under it. Its look is a ShotBody with its own `material` (shader instance uniform "colour").
@@ -453,18 +453,18 @@ Its first body only (scenes/kit/blade.tscn, resources/kit/blade/, tests/smoke/bl
 - **Weight when turning** (FighterDef `turn_ease`, on for every enemy): it speeds up into a turn and slows out of it, and comes round to where it
   leaps instead of facing it in one tick. Without it every one of them twitched when you dashed past (the user: "the body of the boss looks jittery",
   "the other enemies had that problem too"). It also slows into its place while winding up. Test: `turninground`.
-- **BladeTrail** (scripts/fx/blade_trail.gd): the sheet a swung blade leaves, another colour when you can only dodge it. Has a switch.
+- **BladeTrail** (scripts/enemies/bodies/blade_trail.gd): the sheet a swung blade leaves, another colour when you can only dodge it. Has a switch.
 - **BladeRig**: where the blade points is two numbers (yaw, pitch), keyed by the move; every move starts from where the last one ended.
 - The round room has its own stone since 2026-12-19, nearly black, so the pale boss stands out (assets/materials/blade_room_wall.tres and _floor.tres). Bake it again after
   changing its blocks or surfaces (its Rock node, Bake).
-- **The round room** (scenes/kit/rooms/round_room.tscn): plain, closed, 64 m across, walls to run on.
+- **The round room** (scenes/enemies/rooms/round_room.tscn): plain, closed, 64 m across, walls to run on.
 
 ## 5h. What the colour of an attack means (2026-12-18)
 
 Red = only dodge. Anything else can be parried, when it glints white. One file: resources/ui/attack_colors.tres (AttackColors; Lab: Enemies > Attack warnings).
 Nobody picks these colours by hand: the flags of the hit decide (UNBLOCKABLE or UNPARRYABLE = red).
 - **Bodies:** the whole body and its weapon burn red from tell() until the blow is over (FighterFeel.danger). A StateLight turns red by itself then.
-- **Shots:** one you can't send back is always red, whatever its file says (KitShot.shown_color).
+- **Shots:** one you can't send back is always red, whatever its file says (Shot.shown_color).
 - **The ring** (5i), for attackers, the boss and shots: white or red.
 - **Light blue = a boss lies open, hit it now** (2026-12-20, the user: "i want a more general indicator for when a boss is open"): its whole body is lit for exactly as long as it's
   knocked down, fainter as that runs out; a deep cut ends it, for those who have one (5k). Every boss and mini-boss gets it by itself (`Fighter.shows_open`, `FighterFeel.lies_open`), no normal enemy, and not the pause
@@ -495,7 +495,7 @@ Something special a boss needs to say, it says with its body.
 ## 5j. Answering the dodge you just used (2026-12-18)
 
 An enemy's next attack can answer the last thing you did to get out of the way: a dash, a jump or a slide. Anyone can have it:
-- **LastDodge** (scripts/kit/last_dodge.gd) sees what you did, from outside: never your keys, never what you're about to do.
+- **LastDodge** (scripts/enemies/reactions/last_dodge.gd) sees what you did, from outside: never your keys, never what you're about to do.
 - **MoveDef `answers`** = "dash" / "jump" / "slide": the move made for it (weight 0, in nobody's follow-ups). `times_to_landing`: its wind-up is drawn out or
   hurried so the blow falls as you land (Foresight.lands_in).
 - **FighterDef `answer_chance`** (0.6: you can't be sure), `answer_delay` (0.2 s: it needs a moment to see it), `answer_within`. Each dodge is answered or let be once.
@@ -538,7 +538,7 @@ Test: `bladeearned`.
 
 ## 5l. A cut that opens the floor (2026-12-19)
 
-Any enemy's flying cut can leave a burning line when it misses you: ShotDef `slit` = a SlitDef (resources/kit/slits/), CutSlit is the line in the level.
+Any enemy's flying cut can leave a burning line when it misses you: ShotDef `slit` = a SlitDef (resources/enemies/slits/), CutSlit is the line in the level.
 - It's cut as the shot flies, where its lower end goes through the floor, and up the wall it ends on, as high as it's long. Then it burns for `warn` (1 s), filling up like a floor stab,
   with red light as high as the blades will reach (`height`). Blades come up through all of it at once, one blow: a jump over it or a dash at the last moment gets you out.
 - The cut got you, was stopped, or its fighter was opened: the line goes out (`put_out`), only the scar.
@@ -561,16 +561,16 @@ A long shot (ShotDef `long`) has a `shape`: a line, a cross (two cuts), a ring (
 FighterDef `dash_habit_after` (0 = never; the first boss: 3) + MoveDef `at_your_dash` (a VolleyDef; on its two red cuts: `volleys/blade_side.tres`). LastDodge measures every dash from outside (from where, how far, how
 long); `Habits.dashed()` keeps your last 5 to a side (left or right as you face it; a dash at it or away from it doesn't count) and forgets them after `habit_memory`. Once `dash_habit_after` of them went the same way, and at least
 70% of all, `dash_side()` says how far and how long yours go. Then `Fighter._cut_your_side()` sends the second volley right behind the first, to where that dash would end, timed to be there as it ends. Not if a wall is nearer
-than 3 m on that side. So: the same side again = 50, the other side or standing out of the first one's way = nothing. A phase or the def has to switch on `answers_habits` as well. The second cut is `KitShot.aside`:
+than 3 m on that side. So: the same side again = 50, the other side or standing out of the first one's way = nothing. A phase or the def has to switch on `answers_habits` as well. The second cut is `Shot.aside`:
 it doesn't count as coming at you and leaves no burning line. Test `bladeside`.
 
 ## 5o. A phase that cuts the floor out (2026-12-19; one whole piece since 2026-12-20)
 
-PhaseDef `last_act` (a LastActDef: `resources/kit/blade/ending.tres`; Lab: F1 > Enemies > The Blade > breaks the floor) + a `LooseFloor` node in the arena, at the middle of a round floor, its top at the same height + the next place in FightArena `places`
+PhaseDef `last_act` (a LastActDef: `resources/enemies/blade/ending.tres`; Lab: F1 > Enemies > The Blade > breaks the floor) + a `LooseFloor` node in the arena, at the middle of a round floor, its top at the same height + the next place in FightArena `places`
 (the first slot = phase 2). At its health mark `LastAct` plays it: limp, to the wall, once round, to the middle, then the whole round piece (`cut_radius`, 30 m; the hall is 32) goes down with you both standing on it, it gets dark, and `FightArena.turn_into()` swaps the place.
 You both keep your places on the floor, and its scars come along. Nothing takes it under the mark in one hit (`HealthComponent.stops_at`). Switched off: you're both down there at once, at START and SPAWN. In an arena without that place the phase never comes.
 While it runs: `FightArena.last_act`, nothing hurts you or it (`Fighter.steps_out()`, `comes_back()`, which comes only once you see again), the run's clock stands still, its shots and lines are gone.
-LooseFloor: `come_loose()` hides the level's floor (everything in the Greybox made of `floor_look`) and shows the piece, the rim that stays at the wall, and the shaft; `falls()` lets it go; `moves()` takes it down a tick, up to the speed the walls have in the next place, and LastAct moves you as much (not on a rope or a wall).
+LooseFloor: `come_loose()` hides the level's floor (everything in the Level made of `floor_look`) and shows the piece, the rim that stays at the wall, and the shaft; `falls()` lets it go; `moves()` takes it down a tick, up to the speed the walls have in the next place, and LastAct moves you as much (not on a rope or a wall).
 The piece's points are in world places, so the stone's pattern stays where it was (`rides`). Test `bladeending`.
 
 ## 5p. Its hall, and its way in (2026-12-19)
@@ -592,8 +592,8 @@ the healing pick (after trying the switches), what to do with today's bosses and
 ## 5q. The fall: phase 2 of the first boss (made anew 2026-12-20)
 **The same boss, to the last move and number** (user, 2026-12-20: "ITS THE SAME BOSS USING ITS MOVES DIFFERENTLY", "EXACTLY SAME BEHAVIOR"): `phase_2.tres` holds only its health mark and how it begins (5o). It picks its moves as often as in phase 1, too (a setting for more of some moves in phase 2 was tried on 2026-12-20 and taken out the same day).
 All that phase 2 had of its own before (living on the wall, runs of cuts, leaps off the wall, pieces to stand on) is gone; it's in the history up to d14aadb5.
-The place: `scenes/kit/rooms/blade_fall.tscn`. To start there: mode 30 (`bladefall`, ModeInfo `start_phase`; practice, not saved), or console `arena phase 2`.
-- **`FallingFloor`**: one whole round floor, `shaft` (30) metres from its middle to the walls, touching them all round. It has landed (user, 2026-12-20: "keep the fall arena, but make it NOT falling. the ground piece has already fell."): nothing goes by, and its walls are like any others. The lit cuts stay where they are. No bodies hang there (user, 2026-12-21: "we have fallen down a HOLE! only blackness from above... where would the bodies hang......"). Bodies are sunk into its wall instead, part of it (user: "like they are part of it 😉 creepy"; "they should not be glowing or anything. they are just decor"): 10 (`IN_WALL`), each its own way (its back, its face, lying, reaching out, head down), about half of each out of the stone where the stone is flattest, a dark patch on the stone round it, never more than 0.3 m past where you touch the wall. Lab: Bodies In The Wall (on/off). At the shed the light runs out of them too, among the cuts' (`body_points`, `Shed.BODY_STRANDS`), and they stay as they were. `height` (30, as the hall; user, 2026-12-20: "make the phase 2 arena the same height as the first one"; was 95): the wall goes up into the dark (`dark_up` in level_stone.gdshader) to a black, solid top.
+The place: `scenes/enemies/rooms/blade_fall.tscn`. To start there: mode 30 (`bladefall`, ModeInfo `start_phase`; practice, not saved), or console `arena phase 2`.
+- **`PitRoom`**: one whole round floor, `shaft` (30) metres from its middle to the walls, touching them all round. It has landed (user, 2026-12-20: "keep the fall arena, but make it NOT falling. the ground piece has already fell."): nothing goes by, and its walls are like any others. The lit cuts stay where they are. No bodies hang there (user, 2026-12-21: "we have fallen down a HOLE! only blackness from above... where would the bodies hang......"). Bodies are sunk into its wall instead, part of it (user: "like they are part of it 😉 creepy"; "they should not be glowing or anything. they are just decor"): 10 (`IN_WALL`), each its own way (its back, its face, lying, reaching out, head down), about half of each out of the stone where the stone is flattest, a dark patch on the stone round it, never more than 0.3 m past where you touch the wall. Lab: Bodies In The Wall (on/off). At the shed the light runs out of them too, among the cuts' (`body_points`, `Shed.BODY_STRANDS`), and they stay as they were. `height` (30, as the hall; user, 2026-12-20: "make the phase 2 arena the same height as the first one"; was 95): the wall goes up into the dark (`dark_up` in level_stone.gdshader) to a black, solid top.
 - **`RisingWall`** (nothing uses it now: the arena's walls did while it fell): a wall that goes up. It stands still itself (its look slides: `slid` in level_stone.gdshader), and says how fast it takes you up at a height. A wall run on it carries you (however slow you are, without using up your wall time), a wall jump off it has its speed,
   and a hook in it goes up with it. Near its top (`gone_at`) it's like any other wall and lets go of you when your wall time is up. Bullets leave no holes in it.
 - Beaten, it goes limp and comes apart with no burst and no confetti, until the ride down is built.
@@ -602,7 +602,7 @@ The place: `scenes/kit/rooms/blade_fall.tscn`. To start there: mode 30 (`bladefa
 
 ## 5r. The rally: what phase 2 of the first boss has that phase 1 doesn't (2026-12-20)
 User: "i want phase 2 to have rally then". Only what happens after your parry differs; its attacks, their speed, damage and how often they come are phase 1's.
-- **`RallyDef`** (PhaseDef `rally`; `resources/kit/blade/rally.tres`): `on`, `parries` (3: that many in a row open it), `first_answer` (0.5 s from your parry to its blow), `faster_each_time` (0.15), `up_close` (7 m), and the two moves it answers with. Empty or off = a parry opens it, as before. Any fighter with phases can have one.
+- **`RallyDef`** (PhaseDef `rally`; `resources/enemies/blade/rally.tres`): `on`, `parries` (3: that many in a row open it), `first_answer` (0.5 s from your parry to its blow), `faster_each_time` (0.15), `up_close` (7 m), and the two moves it answers with. Empty or off = a parry opens it, as before. Any fighter with phases can have one.
 - **`Rally`** (one per Fighter, `Fighter.rally`) counts. Everything that opens a fighter by the right answer goes through `Fighter.parry_lands`: a perfect guard, a punch, a cut sent back on time.
 - Up close it swings back (`swing_back`). From further off it sends your cut back (`cut`) and its rush follows; once the rush is on its way, that is the answer. `Fighter.hurry_to` makes the blow fall when it should. An answer doesn't use up the move's cooldown.
 - Its answer hits you, is only blocked, or you get out of its way: over, the next parry is the first again (`Rally.missed`). A punch a moment late still counts.
@@ -612,7 +612,7 @@ User: "i want phase 2 to have rally then". Only what happens after your parry di
 ## 5s. Phase 3 of the first boss: in the dark (2026-12-20)
 User: "the phase 3 should be in the same room of phase 2. he sheds his skins ... absorbs the "energy" or whatever from the room (therefore no light)", "60 each", "ITS THE SAME BOSS", "it should be really dark",
 "the whole blade (only the blade) should glow just a tiny bit more". 1800 health (x10 on 2026-12-22, with all your damage): phase 2 at 1200, phase 3 at 600. Its brain, its moves, where its blade goes and where your hits land are phase 2's, rally included.
-- **`ShedDef`** (PhaseDef `sheds`; `resources/kit/blade/shed.tres`), played by **`Shed`** (like LastAct: it steps out, nothing hurts either of you, your time stands, about 4 s): it goes limp on its
+- **`ShedDef`** (PhaseDef `sheds`; `resources/enemies/blade/shed.tres`), played by **`Shed`** (like LastAct: it steps out, nothing hurts either of you, your time stands, about 4 s): it goes limp on its
   blade, its hide falls off in strips (`Shed.Strip`: they land no farther than Strips Reach and sink into the floor after Strips Stay), what was under it shows (`assets/materials/blade/under.tres`),
   the light runs out of each lit cut in the wall into the blade and the cut goes dark, the light from above, the light on it alone and the room's own dim light go out. Off = all of it at once.
   Nothing takes it under its mark before (`Fighter._stops_at`). `Shed.settle` = the end state at once (practice from phase 3, the switch off).
@@ -633,13 +633,13 @@ User: "the phase 3 should be in the same room of phase 2. he sheds his skins ...
 - **His cuts in the fall's wall** (2026-12-21, the user: "YES OF COURSE, WHY WOULD THEY NOT!?"): from phase 2 on, its flying cuts that end in the shaft wall
   mark it and light the room, as in the hall. At the shed their light runs into him with the rest (`WallCuts.drink`: dark lines, no light, the cut and
   its light in the air); his cuts in phase 3 light it again. Test `fallcuts`.
-- **The light comes back**: in phase 3 its flying cuts that end in the shaft wall leave scars of light there (a WallCuts of the fall's own, under FallingFloor, not kept from try to try), with lamps that
+- **The light comes back**: in phase 3 its flying cuts that end in the shaft wall leave scars of light there (a WallCuts of the fall's own, under PitRoom, not kept from try to try), with lamps that
   light up where they are. Settings in Enemies › The Blade › Fall: Light Left In The Dark, His Cuts Leave Light, Most Scars, Scar Brightness, Light From Scars.
 - A phase without a place of its own goes on in the last one (`FightArena.place_for`). Play list: THE BLADE, FROM PHASE 3 (mode 31).
 - Lab: Enemies › The Blade › Sheds its hide. Test `bladedark`.
 
 ## 5t. Two that are one boss: THE VOW (2026-12-22, phase 1)
-A node called **Pair** (`scripts/kit/pair.gd`) in a FightArena takes its first two fighters. Everything they do together is in one file, a **PairDef** (`resources/kit/vow/vow.tres`): where they stand, the strings they share, the line, what they learn, when the phase ends. Each of the two is an ordinary Fighter besides (its own FighterDef, moves, body, bar).
+A node called **Pair** (`scripts/enemies/bosses/pair.gd`) in a FightArena takes its first two fighters. Everything they do together is in one file, a **PairDef** (`resources/enemies/vow/vow.tres`): where they stand, the strings they share, the line, what they learn, when the phase ends. Each of the two is an ordinary Fighter besides (its own FighterDef, moves, body, bar).
 - **Between attacks** `Fighter._fight_update` asks `Pair.leads()`: the near one (the *anchor*) stays in front of you, the other goes to the far side of you. The Pair starts every move (`_strike`), the fighters never pick one.
 - **Strings:** a PairString is a list of PairBeats: who (first, second, whoever's near, both), which move, which one when you're far or high, how long after the blow before. Each move is started so that its blow *lands* when it should (`Fighter.takes()`, `falls_in()`). Never two blows closer than `never_closer`; at most `unseen_blows` a string begin behind you, and those wind up longer (`winds_more`).
 - **The line:** you get past one (you moved, not they, and no hit threw you): it steps in front of the other one and strikes at once; the other stays for `first_stays` / `second_stays` seconds, counted from when they really stand in line. A dash isn't led (`_dashed_at`), or the near one would run along with you. Your parry (`Fighter.parry_lands` asks `Pair.parried`): both within `line_width` degrees = both open (`ThroughLight` shows it); else only that one is thrown back (its move "knocked").
@@ -657,7 +657,7 @@ A node called **Pair** (`scripts/kit/pair.gd`) in a FightArena takes its first t
 MoveDef `pause_after` (only getting back from that move when nothing followed it: from its last `recover` / `chain` key to its end, `Fighter.stops_at`). What follows comes as soon as ever.
 **A swing whose cut flies off the blade** (the first boss, 2026-12-19): a MoveDef with no `hits`, a volley, and an animation that calls both `strike_on` and `shoot` (`Fighter.swings_a_cut`). The blade then
 does nothing to you; only the shot does, once, so it has to leave from its body (the node it's shot from) and sweep out. `strike_on` still gives the swing its sound and trail. The shot knows which swing it
-came off (`KitShot.swing`): it glints as you can parry it (the blade glints if you're close), and a punch at the glint works as against a blade.
+came off (`Shot.swing`): it glints as you can parry it (the blade glints if you're close), and a punch at the glint works as against a blade.
 **How fast it attacks** (every kit enemy, since 2026-12-19): FighterDef `attack_speed` (all its attacks: wind-up, blow, getting back; not its running or its rests) and MoveDef `windup`
 (that move's wind-up only: the time you have to read it). The wind-up ends where the animation steps into the blow, leaps, strikes or shoots (`Fighter.winds_until`). Anything that asks
 when a blow falls goes through `Fighter._seconds`, so aiming, the glint and the cut at your landing stay right. Over a move's settings the Lab says how many seconds that is.
@@ -665,7 +665,7 @@ when a blow falls goes through `Fighter._seconds`, so aiming, the glint and the 
 (`lab_leaves_out()`, from what its animation calls); a pattern shows some only with the aim or shape they need (`lab_needs()`). Two shots with the same label say whose they are ("flying cut from its side cut").
 Test `bladelab`.
 
-A kit fight puts itself in the Lab, built from its files and scenes (LabKitTabs, scripts/autoload/lab_kit_tabs.gd; a fighter lists its own part tabs in Fighter.lab_parts), so a
+A kit fight puts itself in the Lab, built from its files and scenes (LabEnemyTabs, scripts/lab/lab_enemy_tabs.gd; a fighter lists its own part tabs in Fighter.lab_parts), so a
 new fighter, move, phase, reflex, body part or arena piece shows up with no code. Each fighter
 gets a tab named after it (its FighterDef title):
 

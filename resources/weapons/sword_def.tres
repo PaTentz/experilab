@@ -6,7 +6,7 @@
 [ext_resource type="Resource" path="res://resources/weapons/actions/slash.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/guard.tres" id="act_2"]
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
-[ext_resource type="Resource" uid="uid://dlp6ea5dmgcd5" path="res://resources/weapons/sword_blade.tres" id="blade"]
+[ext_resource type="Resource" uid="uid://dlp6ea5dmgcd5" path="res://resources/weapons/sword_stats.tres" id="blade"]
 [ext_resource type="Resource" path="res://resources/fx/hits/sword.tres" id="own_hits"]
 
 [resource]

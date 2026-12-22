@@ -3,7 +3,7 @@ extends "res://tests/smoke/weapons.gd"
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
 ## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
 
-# What these tests expect of VERTIGO's placed pieces (scenes/levels/vertigo.tscn). Moving one of
+# What these tests expect of VERTIGO's placed pieces (scenes/levels/vertigo/vertigo.tscn). Moving one of
 # these in the editor = update it here too (the test then checks the new spot still works).
 const VG_OFFICE_H := 5.0                    # the office walls (their roof is 0.5 m on top)
 const VG_ALLEY_Z := -85.0                   # the long alley's middle line (kept clear end to end)
@@ -394,7 +394,7 @@ func _vertigo_checks() -> void:
 		await physics_frame
 	_check("vertigo: navmesh bakes, roofs have jump links; the enemy spots are kept (online respawns use them)", lvl.nav_ready and lvl.jump_links.size() >= 15 \
 		and lvl.spawn_points.size() > 60 and lvl.respawn_spots().size() > 40, [lvl.nav_ready, lvl.nav_bake_ms, lvl.jump_links.size(), lvl.spawn_points.size()])
-	# Built in the editor (scenes/levels/vertigo.tscn): its pieces became the city (none left as
+	# Built in the editor (scenes/levels/vertigo/vertigo.tscn): its pieces became the city (none left as
 	# nodes), the hook posts are counted from the purple ones, its doors are the placed parts.
 	var left_pieces: int = lvl.find_children("*", "Piece", true, false).size()
 	_check("vertigo: built from its scene: 400+ pieces taken in, none left; hook points from the purple posts; the placed doors (THE BLADE's, THE PIT's, nine sealed)",
@@ -1201,7 +1201,7 @@ func _door_window_checks(lab: Node, door: Node) -> void:
 	var plain: bool = shown._pane.material_override is StandardMaterial3D
 	lab.set_value("Lab", "door_windows", null)
 	_check("doors: Lab door_windows off gives the plain glowing pane back; on, the window again", plain and shown._pane.material_override is ShaderMaterial)
-	var W = load("res://scripts/fx/sky_window.gd")
+	var W = load("res://scripts/skies/sky_window.gd")
 	var furnace = load("res://resources/skies/furnace.tres")
 	var angry = W.material(furnace, Vector3(0, 0.2, -1), Color.RED, false)
 	var calm = W.material(furnace, Vector3(0, 0.2, -1), Color.RED, true)
@@ -1358,9 +1358,9 @@ func _arcade_checks() -> void:
 	_check("arcade: online the world goes on, you wait at the machine and nothing hurts you; a pad's back button, twice, leaves",
 		in_ok and held and b_cancels and out_ok and free_again, [in_ok, held, b_cancels, out_ok, free_again, me.health])
 	# Pulled away mid-game (a scene change): you're let go, your coins as the game left them.
-	var extra = load("res://scenes/parts/arcade_cabinet.tscn").instantiate().setup(cab.game_path, "test machine", Color.WHITE)
+	var extra = load("res://scenes/arcade/arcade_cabinet.tscn").instantiate().setup(cab.game_path, "test machine", Color.WHITE)
 	current_scene.add_child(extra)
-	var twin = load("res://scenes/parts/arcade_cabinet.tscn").instantiate().setup(cab.game_path, "its twin", Color.RED)
+	var twin = load("res://scenes/arcade/arcade_cabinet.tscn").instantiate().setup(cab.game_path, "its twin", Color.RED)
 	current_scene.add_child(twin)
 	# Its body is the scene; its own name on the marquee, its game on the glass, its neon on its own panel.
 	var body_ok: bool = extra.get_node("%Marquee").text == "TEST MACHINE" and extra._screen.material_override.albedo_texture == extra.viewport.get_texture() \
@@ -1387,7 +1387,7 @@ func _arcade_checks() -> void:
 	var first = cab.get_script().new()
 	var second = cab.get_script().new()
 	first.game_path = "res://scenes/levels/throat.tscn"
-	second.game_path = "res://scenes/kit/rooms/pit.tscn"
+	second.game_path = "res://scenes/enemies/rooms/pit.tscn"
 	first._read_ahead()
 	var busy: bool = first._someone_reads()
 	second._read_ahead()
@@ -1819,7 +1819,7 @@ func _hud_panel_checks() -> void:
 		[faded, back, mid, noted, clock_waits, always_setting, always_lab, ring_off, ring_on, kills_text, dash_only, health_only, low_keeps, radii])
 
 
-## Systems plan #6 part one: level parts placed like in the editor (scenes/parts). A small level
+## Systems plan #6 part one: level parts placed like in the editor (scenes/level_kit). A small level
 ## built from them: a fight door takes everything from its mode (an unknown key: sealed), enemy
 ## spots say what a spawner gets from them (a spot, a set piece), the cabinet's game
 ## is its own (and not a Lab knob), the Consultant stands where placed; no part keeps its
@@ -1829,29 +1829,29 @@ func _level_part_checks() -> void:
 	var lvl := Node3D.new()
 	lvl.name = "PartsTest"
 	var far := Vector3(0, 0, -400)   # (out of the way of the box)
-	var door = load("res://scenes/parts/boss_door.tscn").instantiate()
+	var door = load("res://scenes/level_kit/gameplay/boss_door.tscn").instantiate()
 	door.mode_key = "dummy"
 	door.position = far
-	var bad_door = load("res://scenes/parts/boss_door.tscn").instantiate()
+	var bad_door = load("res://scenes/level_kit/gameplay/boss_door.tscn").instantiate()
 	bad_door.name = "BadDoor"
 	bad_door.mode_key = "no_such_boss"
 	bad_door.position = far + Vector3(6, 0, 0)
 	var holder := Node3D.new()   # (a part placed deeper in the scene still counts)
 	holder.position = far
-	var spot = load("res://scenes/parts/enemy_spot.tscn").instantiate()
+	var spot = load("res://scenes/level_kit/enemies/enemy_spot.tscn").instantiate()
 	spot.slot = "roof"
 	spot.district = "alley"
 	spot.position = Vector3(10, 0, 0)
-	var piece = load("res://scenes/parts/enemy_spot.tscn").instantiate()
+	var piece = load("res://scenes/level_kit/enemies/enemy_spot.tscn").instantiate()
 	piece.name = "SetPiece"
 	piece.kind = "charger"
 	piece.notice_range = 12.0
 	piece.position = Vector3(-10, 0, 0)
 	holder.add_child(spot)
 	holder.add_child(piece)
-	var cab = load("res://scenes/parts/arcade_cabinet.tscn").instantiate()
+	var cab = load("res://scenes/arcade/arcade_cabinet.tscn").instantiate()
 	cab.position = far + Vector3(0, 0, 8)
-	var npc = load("res://scenes/parts/consultant.tscn").instantiate()
+	var npc = load("res://scenes/npc/consultant.tscn").instantiate()
 	npc.name = "PartsConsultant"
 	npc.position = far + Vector3(4, 0, 8)
 	for n: Node in [door, bad_door, holder, cab, npc]:
@@ -1897,7 +1897,7 @@ func _level_part_checks() -> void:
 	var keep_ret: String = Progress.return_to
 	Progress.return_to = String(door.name)
 	var deep_ok: bool = rn != null and rn.return_door(lvl) == door
-	var deep_door = load("res://scenes/parts/boss_door.tscn").instantiate()
+	var deep_door = load("res://scenes/level_kit/gameplay/boss_door.tscn").instantiate()
 	deep_door.name = "DeepDoor"
 	deep_door.mode_key = "dummy"
 	holder.add_child(deep_door)
@@ -1911,10 +1911,10 @@ func _level_part_checks() -> void:
 
 
 # Level pieces (docs/level_pieces.md): a level made only of pieces placed in the editor
-# (scenes/levels/piece_test.tscn). In a Greybox level they become its geometry: solid where
+# (tests/levels/piece_test.tscn). In a Level they become its geometry: solid where
 # they should be, open where their holes are, merged looks, enemy paths baked from them.
 func _piece_checks() -> void:
-	var lvl = load("res://scenes/levels/piece_test.tscn").instantiate()
+	var lvl = load("res://tests/levels/piece_test.tscn").instantiate()
 	var at := Vector3(0, 300, 0)   # (out of the way of the scene's own level)
 	lvl.position = at
 	root.add_child(lvl)
@@ -1990,12 +1990,12 @@ func _piece_checks() -> void:
 	tree._redraw()
 	var tree_drawn: bool = tree._preview.get_child_count() == 6   # trunk, the crown's solid ball (pale), four clumps
 	tree.queue_free()
-	var grass = load("res://scripts/levels/decor/scatter.gd").new()   # (a patch of grass; a hole in it leaves part bare)
+	var grass = load("res://scripts/levels/props/scatter.gd").new()   # (a patch of grass; a hole in it leaves part bare)
 	grass.radius = 4.0
 	grass.count = 400
 	root.add_child(grass)
 	var all_in: int = grass.placed
-	var hole = load("res://scripts/levels/decor/scatter_hole.gd").new()
+	var hole = load("res://scripts/levels/props/scatter_hole.gd").new()
 	hole.radius = 2.0
 	grass.add_child(hole)
 	grass._rebuild()

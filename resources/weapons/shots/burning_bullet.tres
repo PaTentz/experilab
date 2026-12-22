@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="ShotDef" format=3]
 
-[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/kit/shot_bodies/bolt.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/projectiles/shot_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/enemies/shot_bodies/bolt.tres" id="2"]
 [ext_resource type="Resource" path="res://resources/fx/hits/burning_bullet.tres" id="3"]
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="4"]
-[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="5"]
 
 [sub_resource type="Resource" id="crack"]
 script = ExtResource("4")

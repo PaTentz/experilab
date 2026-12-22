@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ModeInfo" format=3 uid="uid://dt4c3vdpw06pp"]
 
 [ext_resource type="Script" uid="uid://byypjpop8wwr5" path="res://scripts/game/mode_info.gd" id="1_mode"]
-[ext_resource type="Resource" uid="uid://joeauv87vn3t" path="res://resources/kit/test_dummy/test_dummy.tres" id="2_def"]
+[ext_resource type="Resource" uid="uid://joeauv87vn3t" path="res://resources/enemies/test_dummy/test_dummy.tres" id="2_def"]
 [ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="3_sky"]
 
 [resource]
@@ -12,7 +12,7 @@ aliases = null
 title = "TEST DUMMY"
 boss = "TEST DUMMY"
 lab_label = "Kit — test dummy (Fight Kit test fight)"
-fight_arena = "res://scenes/kit/arenas/test_arena.tscn"
+fight_arena = "res://scenes/enemies/arenas/test_arena.tscn"
 fighter = ExtResource("2_def")
 door_color = Color(0.85, 0.85, 0.9, 1)
 sky = ExtResource("3_sky")

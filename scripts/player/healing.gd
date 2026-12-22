@@ -48,7 +48,7 @@ signal healed(amount: float, why: String)
 @export_range(0.0, 2.0, 0.05, "or_greater") var heal_speed_memory := 0.35
 
 ## Parry heals: a punch parry and a perfect sword guard give health back (the amounts are
-## the Melee's parry_heal and the Sword's perfect_heal). Off: parries don't heal.
+## the punch's parry_heal and the Sword's perfect_heal). Off: parries don't heal.
 @export var parry_heals := true
 
 ## Finisher heals: your finisher on a posture-broken enemy gives health back.

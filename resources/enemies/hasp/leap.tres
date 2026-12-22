@@ -1,0 +1,138 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3 uid="uid://cq5um2uen8sqi"]
+
+[ext_resource type="Script" uid="uid://05glpb4hkrdv" path="res://scripts/enemies/moves/hit_def.gd" id="1_jpe45"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="2_17mek"]
+[ext_resource type="Script" uid="uid://cl2lnjwk4prbv" path="res://scripts/enemies/moves/move_def.gd" id="3_inm3e"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/audio/sound_layer.gd" id="4_0y7p3"]
+[ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/audio/sound_def.gd" id="5_mgpvt"]
+[ext_resource type="Script" uid="uid://co86pedxfqwc3" path="res://scripts/projectiles/volley_def.gd" id="6_or6wh"]
+
+[sub_resource type="Resource" id="Resource_uijin"]
+script = ExtResource("1_jpe45")
+shape = &"Pounce"
+damage = 25.0
+tags = PackedStringArray("melee", "heavy")
+push = 7.0
+
+[sub_resource type="Resource" id="Resource_i3uv6"]
+script = ExtResource("4_0y7p3")
+wave = "noise"
+duration = 0.45
+volume = 0.5
+attack = 0.1
+smooth = 0.8
+
+[sub_resource type="Resource" id="Resource_0vlus"]
+script = ExtResource("4_0y7p3")
+wave = "saw"
+from_hz = 260.0
+to_hz = 90.0
+duration = 0.4
+volume = 0.18
+
+[sub_resource type="Resource" id="Resource_51b6e"]
+script = ExtResource("5_mgpvt")
+layers = Array[ExtResource("4_0y7p3")]([SubResource("Resource_i3uv6"), SubResource("Resource_0vlus")])
+
+[sub_resource type="Resource" id="Resource_vfdie"]
+script = ExtResource("4_0y7p3")
+wave = "square"
+from_hz = 900.0
+to_hz = 500.0
+duration = 0.035
+volume = 0.4
+
+[sub_resource type="Resource" id="Resource_3md28"]
+script = ExtResource("4_0y7p3")
+wave = "square"
+from_hz = 1090.0
+to_hz = 620.0
+duration = 0.035
+volume = 0.4
+delay = 0.028
+
+[sub_resource type="Resource" id="Resource_kvf1o"]
+script = ExtResource("4_0y7p3")
+wave = "square"
+from_hz = 1280.0
+to_hz = 740.0
+duration = 0.035
+volume = 0.4
+delay = 0.056
+
+[sub_resource type="Resource" id="Resource_0a5ja"]
+script = ExtResource("4_0y7p3")
+wave = "square"
+from_hz = 1470.0
+to_hz = 860.0
+duration = 0.035
+volume = 0.4
+delay = 0.084
+
+[sub_resource type="Resource" id="Resource_i5nh2"]
+script = ExtResource("4_0y7p3")
+wave = "square"
+from_hz = 1660.0
+to_hz = 980.0
+duration = 0.035
+volume = 0.4
+delay = 0.112
+
+[sub_resource type="Resource" id="Resource_lgwao"]
+script = ExtResource("4_0y7p3")
+wave = "square"
+from_hz = 1850.0
+to_hz = 1100.0
+duration = 0.035
+volume = 0.4
+delay = 0.14
+
+[sub_resource type="Resource" id="Resource_f0i6m"]
+script = ExtResource("4_0y7p3")
+wave = "noise"
+duration = 0.1
+volume = 0.5
+delay = 0.17
+smooth = 0.2
+
+[sub_resource type="Resource" id="Resource_58s4u"]
+script = ExtResource("4_0y7p3")
+wave = "tri"
+from_hz = 1500.0
+to_hz = 1750.0
+duration = 0.38
+volume = 0.16
+attack = 0.05
+delay = 0.18
+
+[sub_resource type="Resource" id="Resource_8vodl"]
+script = ExtResource("5_mgpvt")
+layers = Array[ExtResource("4_0y7p3")]([SubResource("Resource_vfdie"), SubResource("Resource_3md28"), SubResource("Resource_kvf1o"), SubResource("Resource_0a5ja"), SubResource("Resource_i5nh2"), SubResource("Resource_lgwao"), SubResource("Resource_f0i6m"), SubResource("Resource_58s4u")])
+volume = 1.3
+
+[resource]
+script = ExtResource("3_inm3e")
+id = &"leap"
+label = "leap"
+codex_tell = "a loud ratchet; its knees shoot up and its light turns white"
+codex_answer = "dash aside once it's in the air, parry it, or shoot the light until it drops. After a miss it may leap again"
+min_range = 3.0
+max_range = 14.0
+max_angle = 180.0
+situations = PackedStringArray("fight")
+phases = PackedInt32Array()
+cooldown = 1.2
+needs_sight = true
+max_rise = 5.0
+patience = 1.5
+hits = Array[ExtResource("1_jpe45")]([SubResource("Resource_uijin")])
+track_tell = 420.0
+knock_down = 1.5
+parry_down = 2.0
+tell = SubResource("Resource_8vodl")
+swing = SubResource("Resource_51b6e")
+followups = Array[StringName]([&"hop"])
+followup_chance = 1.0
+after_miss = &"leap"
+after_miss_chance = 0.5
+leap_lead_up = 0.7

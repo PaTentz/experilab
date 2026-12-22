@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ModeInfo" format=3]
 
 [ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="x1"]
-[ext_resource type="Resource" path="res://resources/kit/headsman/headsman.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/headsman/headsman.tres" id="x2"]
 [ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="x3"]
 
 [resource]
@@ -11,7 +11,7 @@ key = "headsman"
 title = "HEADSMAN"
 boss = "HEADSMAN"
 lab_label = "Kit — HEADSMAN (one then one)"
-fight_arena = "res://scenes/kit/arenas/headsman_arena.tscn"
+fight_arena = "res://scenes/enemies/arenas/headsman_arena.tscn"
 fighter = ExtResource("x2")
 door_color = Color(0.75, 0.3, 0.15, 1)
 sky = ExtResource("x3")

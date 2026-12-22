@@ -5,9 +5,9 @@ no code for a new projectile or a new pattern.
 
 ## The idea (decided 2026-12-12)
 
-- **Two kinds of file.** A **shot** (`ShotDef`, `resources/kit/shots/`) says what a projectile
+- **Two kinds of file.** A **shot** (`ShotDef`, `resources/enemies/shots/`) says what a projectile
   IS: how it looks, how it flies, what its hit is, what happens when it ends. A **volley**
-  (`VolleyDef`, `resources/kit/volleys/`) says how it's FIRED: which shot, how many, in what
+  (`VolleyDef`, `resources/enemies/volleys/`) says how it's FIRED: which shot, how many, in what
   shape, aimed how, repeated how. Any shot goes in any volley.
 - **Enter the Gungeon's ideas, not its density.** This is first person: you can't see behind or
   above you, distance is harder to read. So fewer shots, bigger, slower, readable; every move
@@ -35,7 +35,7 @@ can't be parried or blocked plays the danger cue on its tell, like an unblockabl
 
 | Group | What's in it |
 |---|---|
-| Look | colour, size (its body and its hit), its body file (`body`: resources/kit/shot_bodies/ ball, bolt (points along its flight), disc; a new body = a new file with its mesh), its own light (only a few at once get one), or its own scene |
+| Look | colour, size (its body and its hit), its body file (`body`: resources/enemies/shot_bodies/ ball, bolt (points along its flight), disc; a new body = a new file with its mesh), its own light (only a few at once get one), or its own scene |
 | Flight | speed; speeding up or slowing (accel, min, max); falling (gravity: a lob); homing (how fast it turns, for how long); curving; weaving (how far, how often); stop-and-go (stops after X s, hangs Y s, then aims at you again at a new speed); bounces off walls, floors, ceilings; life |
 | Hit (the shared HitPayload, docs/hits.md) | damage (times the Lab's enemy_damage), push / lift / pull (direct hits only, not its blast), tags ("fire", "explosive"...), flags (can't dodge / can't block / can't parry), conditions it builds up (`builds`: burning, wet... docs/conditions.md; its blast gives half) |
 | When it ends | a blast (radius, damage less toward its edge; walls stop it); a split into a new volley where it ends (in the air too, if asked); something left on the floor (a fire patch) for N seconds |
@@ -65,7 +65,7 @@ rain_spots, ring_and_aimed (two at once). Element volleys: el_fire, el_water, el
 
 **The gunner dummy** (mode 13, "Kit — gunner dummy" in the Lab's PLAY list, or the console:
 `fighter gunner_dummy`, then `fighter move ring`) stands back and fires all of them, one move
-each (`resources/kit/gunner_dummy/`). Its arena has pillars and low walls to hide behind and six
+each (`resources/enemies/gunner_dummy/`). Its arena has pillars and low walls to hide behind and six
 Drop spots.
 
 ## How it meets you
@@ -102,7 +102,7 @@ Drop spots.
 
 ## Code
 
-`scripts/kit/shot_def.gd`, `volley_def.gd` (the files), `kit_shot.gd` (one projectile in
+`scripts/projectiles/shot_def.gd`, `volley_def.gd` (the files), `kit_shot.gd` (one projectile in
 flight; it is a `Projectile`, so the HUD warns of it and parry and guard treat it like the old
 shots), `volley.gd` (fires a volley: shapes are `Volley.shape_of`, also used by
 tests), `Fighter.shoot()`. Tests: `_kit_shot_checks` in tests/smoke/kit.gd.

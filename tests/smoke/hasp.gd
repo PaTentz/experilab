@@ -1,9 +1,9 @@
 extends "res://tests/smoke/crowd.gd"
-## HASP, the first new enemy (docs/enemies_and_bosses_talk.md), and the kit pieces it brought:
+## HASP, the first new enemy (docs/design/enemies_and_bosses_talk.md), and the kit pieces it brought:
 ## circling, planted feet, leaping at you, waiting for its moment, the knock-down, hiding when
 ## you're out of reach, waves in an arena, the light that says what it's doing.
 
-const HASP := "res://scenes/kit/hasp.tscn"
+const HASP := "res://scenes/enemies/hasp.tscn"
 
 
 ## One far from everything on a floor of its own, its dice fixed, you `gap` metres in front of it.
@@ -23,7 +23,7 @@ func _hasp_stage(f, stage: int, cap := 120) -> bool:
 
 
 func _hasp_checks(player) -> void:
-	var FS2 = load("res://scripts/kit/fighters.gd")
+	var FS2 = load("res://scripts/enemies/fighter/fighters.gd")
 	var TR = load("res://scripts/combat/threat_reader.gd")
 	var Combat2 = _combat()
 	var inv: bool = player.invulnerable
@@ -189,7 +189,7 @@ func _hasp_checks(player) -> void:
 		await physics_frame
 	var ran: float = player.velocity.x
 	f.start_move(f.def.moves[0])
-	var lead: Vector3 = load("res://scripts/kit/fighter_leaps.gd").lands_at(f, 0.5) - player.global_position
+	var lead: Vector3 = load("res://scripts/enemies/fighter/fighter_leaps.gd").lands_at(f, 0.5) - player.global_position
 	player.velocity = Vector3.ZERO
 	await _crowd_free([f])
 	player.invulnerable = false
@@ -425,7 +425,7 @@ func _hasp_checks(player) -> void:
 			_put(player, at + high + Vector3(0, 0.1, 1.6))
 		_aim_at(player, f.global_position + Vector3.UP * 1.4)
 		f.health.health = 0.05
-		player.melee.punch()
+		player.fist.punch()
 		await _until(func() -> bool: return f.health.is_dead, 30)
 		var stood: Vector3 = f.global_position
 		await _until(func() -> bool: return not f.get_node("Body").visible, 60)
@@ -478,7 +478,7 @@ func _hasp_checks(player) -> void:
 	# Out of its reach it doesn't leap: it goes where you can't see it. On a low roof it still reaches you.
 	var tower = _test_box(at + Vector3(0, 4, 10), Vector3(4, 8, 4))
 	var block = _test_box(at + Vector3(-6, 2.5, -2), Vector3(5, 5, 1))
-	var FG = load("res://scripts/kit/fighter_ground.gd")
+	var FG = load("res://scripts/enemies/fighter/fighter_ground.gd")
 	f = await _hasp_at(player, at, 8.0)
 	_put(player, at + Vector3(0, 8.1, 8.2))
 	f.notice()
@@ -546,7 +546,7 @@ func _hasp_checks(player) -> void:
 	await _crowd_free([f])
 	player.invulnerable = true
 
-	var h = load("res://scripts/kit/hit_def.gd").new()
+	var h = load("res://scripts/enemies/moves/hit_def.gd").new()
 	var kept := []
 	for d: float in [10.0, 15.0, 22.0]:
 		h.damage = d
@@ -557,7 +557,7 @@ func _hasp_checks(player) -> void:
 
 	# Its light: dim while it walks, white from the fold to the landing, flickering while it's open,
 	# off when it's dead; a step aside doesn't light it.
-	var SL = load("res://scripts/kit/state_light.gd")
+	var SL = load("res://scripts/enemies/fighter/state_light.gd")
 	f = await _hasp_at(player, at, 12.0)
 	var moods := [SL.mood_of(f)]
 	f.force_move(&"sidestep")
@@ -696,7 +696,7 @@ func _burnt_kill_checks(player, at: Vector3) -> void:
 		var f = await _hasp_at(player, at, 6.0)
 		fx._pieces.clear()
 		var was: Vector3 = f.global_position
-		var h = load("res://scripts/kit/hit_info.gd").make(99999.0, Vector3(0, 0, -1), "test", 0, PackedStringArray(["bullet"] if how == "bullet" else ["shot", "explosive"]))
+		var h = load("res://scripts/combat/hit_info.gd").make(99999.0, Vector3(0, 0, -1), "test", 0, PackedStringArray(["bullet"] if how == "bullet" else ["shot", "explosive"]))
 		h.at = was + Vector3(0.3, 0.8, 0.3)
 		h.by = player
 		h.soft = how == "tick"

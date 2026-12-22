@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/hide/hide.tres" id="x2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/bodies/hide_body.tscn" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_shape.gd" id="x4"]
+[ext_resource type="Script" path="res://scripts/enemies/movers/fly_mover.gd" id="x5"]
+[ext_resource type="AnimationLibrary" path="res://resources/enemies/anims/hide_body.tres" id="x6"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_feel.gd" id="x7"]
+[ext_resource type="Resource" path="res://resources/fx/kills/hide.tres" id="x8"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x9"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x10"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/state_light.gd" id="x11"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 0.5
+height = 1.4
+
+[sub_resource type="SphereShape3D" id="r2"]
+radius = 1.25
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x10")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.4
+volume = 0.7
+smooth = 0.2
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x10")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.25
+volume = 0.5
+smooth = 0.05
+delay = 0.05
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x10")
+wave = "saw"
+from_hz = 1200
+to_hz = 180
+duration = 0.6
+volume = 0.22
+vibrato_hz = 22
+vibrato_depth = 0.15
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x9")
+layers = Array[ExtResource("x10")]([SubResource("r3"), SubResource("r4"), SubResource("r5")])
+volume = 1.15
+
+[node name="Hide" type="CharacterBody3D"]
+script = ExtResource("x1")
+def = ExtResource("x2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("r1")
+
+[node name="Body" parent="." instance=ExtResource("x3")]
+
+[node name="Fold" type="Area3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+script = ExtResource("x4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Fold"]
+shape = SubResource("r2")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("x5")
+height = 1.5
+accel = 34
+bob = 0.2
+falls_after_attack = true
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("x6")
+
+[node name="Feel" type="Node" parent="."]
+script = ExtResource("x7")
+kill = ExtResource("x8")
+poise = 0
+twitch = 0.1
+death_animation = &""
+death_color = Color(0.5, 0.12, 0.08, 1)
+death_bits = Array[Color]([Color(0.4, 0.02, 0.02, 1), Color(0.45, 0.33, 0.25, 1), Color(0.2, 0.12, 0.09, 1)])
+death_pieces = 6
+death_shake = 0.2
+death_sound = SubResource("r6")
+
+[node name="Light" type="Node" parent="."]
+script = ExtResource("x11")
+glow = NodePath("../Body/Rig/Sheet/Eyes")
+lamp = NodePath("../Body/Rig/Sheet/Lamp")
+calm = Color(1, 0.25, 0.12, 1)
+calm_power = 1.6
+warn = Color(1, 0.96, 0.9, 1)
+warn_power = 6
+open = Color(1, 0.2, 0.08, 1)
+open_power = 2
+

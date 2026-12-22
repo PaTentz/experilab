@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://c0b1ym88vhcoc"]
 
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Resource" uid="uid://dji30xqmvn061" path="res://resources/weapons/sniper.tres" id="2_stats"]
+[ext_resource type="Resource" uid="uid://dji30xqmvn061" path="res://resources/weapons/sniper_stats.tres" id="2_stats"]
 [ext_resource type="PackedScene" uid="uid://ben5e3vt0k5v3" path="res://scenes/weapons/models/sniper_hands.tscn" id="3_hands"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="4_50rvh"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/shoot.tres" id="act_1"]

@@ -7,7 +7,7 @@ extends Node3D
 ## In the editor it draws the path you'll fly, so you can aim it at a ledge; it's the same however the jump is tuned. Lab > Jump pads tunes them all.
 
 const GROUP := "jump_pads"
-const LOOK := preload("res://scenes/looks/jump_pad.tscn")   ## its look (Ring, Arrow)
+const LOOK := preload("res://scenes/level_kit/looks/jump_pad.tscn")   ## its look (Ring, Arrow)
 
 @export var enabled := true                  ## jump pads throw you (off: they're just floor)
 @export_range(0.25, 3.0, 0.05) var power_scale := 1.0   ## every pad's throw times this (more = higher and further)
@@ -29,7 +29,7 @@ const LOOK := preload("res://scenes/looks/jump_pad.tscn")   ## its look (Ring, A
 	set(v):
 		radius = v
 		_preview()
-## What it looks like (scenes/looks/). Empty = the plain one with a ring.
+## What it looks like (scenes/level_kit/looks/). Empty = the plain one with a ring.
 @export var look_scene: PackedScene:
 	set(v):
 		look_scene = v
@@ -105,7 +105,7 @@ func flight(t := 3.0) -> PackedVector3Array:
 	return pts
 
 
-## Its look: scenes/looks/jump_pad.tscn (LookParts, made for a 1 m radius) fitted to its radius.
+## Its look: scenes/level_kit/looks/jump_pad.tscn (LookParts, made for a 1 m radius) fitted to its radius.
 ## Ring: glows and flashes (this pad's own material, shared with Arrow); Arrow: which way it
 ## throws (only when it throws along).
 func _build_look() -> void:

@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://dkytameaob08g"]
 
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Resource" uid="uid://bc35bjwkek41u" path="res://resources/weapons/hammer.tres" id="2_melee"]
+[ext_resource type="Resource" uid="uid://bc35bjwkek41u" path="res://resources/weapons/hammer_stats.tres" id="2_melee"]
 [ext_resource type="PackedScene" uid="uid://7qj3ap0h82il" path="res://scenes/weapons/models/hammer_hands.tscn" id="3_hands"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="4_5fgjt"]
 [ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="5_jmwff"]

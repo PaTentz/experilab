@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/side.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/tall.tres" id="x3"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/back.tres" id="x4"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/side_next.tres" id="x5"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/tall_next.tres" id="x6"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/side_big.tres" id="x7"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/tall_big.tres" id="x8"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/behind.tres" id="x9"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/rush.tres" id="x10"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/cut.tres" id="x11"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/cross.tres" id="x12"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/wheel.tres" id="x13"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/wide.tres" id="x14"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/after_dash.tres" id="x15"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/landing.tres" id="x16"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/floor.tres" id="x17"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/guard.tres" id="x18"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/swing_back.tres" id="x19"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/slip.tres" id="x20"]
+[ext_resource type="Resource" path="res://resources/enemies/volleys/blade_back.tres" id="x21"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/phase_def.gd" id="x22"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/phase_2.tres" id="x23"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/phase_3.tres" id="x24"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/way_in.tres" id="x25"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x26"]
+
+[resource]
+script = ExtResource("x26")
+title = "The Blade"
+tier = 3
+max_health = 1800.0
+head_height = 0.0
+hits_on_parts = true
+rip_supply = 0.0
+rip_most = 30.0
+subtitle = "It is wearing somebody"
+about = "A living blade. The body is only what it wears: grey hide, sewn shut with black cord. It moves a little wrong, because the arm pulls the body."
+hurt = "Cuts into its hide only scratch it. Parry it, or send a flying cut back into it: it's open, and for that moment your cuts do their full damage. Dodging only keeps you alive."
+phase_text = "At two thirds of its health it cuts the whole floor out in one piece, and you both go down on it. The fight goes on there, and one parry isn't enough any more: it catches it and comes back at you, faster each time. Keep parrying until it opens. At a third it sheds its hide and drinks the light: from then on it's dark, and what's left of the body hangs dead off the blade. Its cuts that miss you light the wall again."
+death_title = "TRIED ON"
+sight_range = 200.0
+give_up_range = 0.0
+walk_speed = 14.5
+turn_speed = 620.0
+keep_distance = 2.9
+weight = 6.0
+blocks_you = true
+cuts_off = 0.15
+keeps_up = 1.15
+gets_ahead = 2.0
+aims_ahead = 1.0
+moves = Array[ExtResource("x1")]([ExtResource("x2"), ExtResource("x3"), ExtResource("x4"), ExtResource("x5"), ExtResource("x6"), ExtResource("x7"), ExtResource("x8"), ExtResource("x9"), ExtResource("x10"), ExtResource("x11"), ExtResource("x12"), ExtResource("x13"), ExtResource("x14"), ExtResource("x15"), ExtResource("x16"), ExtResource("x17"), ExtResource("x18"), ExtResource("x19"), ExtResource("x20")])
+unearned_damage = 0.33
+opens_for = 1.4
+guards_after = 2
+guard_move = &"guard"
+guard_answer = &"swing_back"
+parries_hook = true
+guard_sends = ExtResource("x21")
+rest_min = 0.05
+rest_max = 0.2
+attack_cost = 0
+joins_pack = false
+answers_habits = true
+dash_habit_after = 3
+phases = Array[ExtResource("x22")]([ExtResource("x23"), ExtResource("x24")])
+way_in = ExtResource("x25")
+spread = 0.0

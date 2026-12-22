@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1_hfcsv"]
-[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swing_def.gd" id="3_peaqi"]
+[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swung/swing_def.gd" id="3_peaqi"]
 
 [resource]
 script = ExtResource("1_act")

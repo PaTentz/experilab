@@ -50,7 +50,7 @@ var reload_k := -1.0         ## how far through a reload they are, 0..1 (-1: not
 var using_item := &""   ## the item they're using right now (drinking a heal), &"" = none
 var drinks_seen := 0       ## (tests) how many times they were seen starting to use one
 var moves_seen := 0        ## (tests) swings of a swung weapon played on their model
-var thrown: KitShot          ## their boomerang in flight here (its copy): their hand shows empty until it's back
+var thrown: Shot          ## their boomerang in flight here (its copy): their hand shows empty until it's back
 var rope_point = null      ## where their grapple is (Vector3), or null
 
 var _speed := 0.0          # smoothed ground speed (m/s), for the walk

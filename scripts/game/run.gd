@@ -228,7 +228,7 @@ static var _kept := {}
 static func warm(path: String) -> void:
 	if path != "" and not _kept.has(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_request(path)
-		preload("res://scripts/autoload/startup_log.gd").reading(path)
+		preload("res://scripts/game/startup_log.gd").reading(path)
 		var fades := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Transition")   # (by name: Run compiles before the autoloads in tests)
 		if fades != null:
 			fades.wait_for_read(path)   # (a fade on its way swaps once it's read)
@@ -258,7 +258,7 @@ static func level_scene(path: String) -> PackedScene:
 func _build_level(level_name: String, path: String) -> void:
 	var main := get_parent()
 	_clear_classic()
-	var level := level_scene(path).instantiate() as Greybox   # (every place is one: a test checks)
+	var level := level_scene(path).instantiate() as Level   # (every place is one: a test checks)
 	level.name = level_name
 	main.add_child(level)
 	_put_sky(level)

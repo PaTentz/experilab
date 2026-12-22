@@ -1,0 +1,211 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x2")
+shape = &"Fold"
+damage = 24
+tags = PackedStringArray("melee")
+push = 6
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 1350
+to_hz = 260
+duration = 0.55
+volume = 0.24
+vibrato_hz = 24
+vibrato_depth = 0.16
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 1010
+to_hz = 190
+duration = 0.5
+volume = 0.16
+vibrato_hz = 20
+vibrato_depth = 0.14
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.3
+volume = 0.4
+smooth = 0.3
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r2"), SubResource("r3"), SubResource("r4")])
+volume = 1.25
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.09
+volume = 0.34
+delay = 0
+smooth = 0.55
+attack = 0.02
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.09
+volume = 0.34
+delay = 0.115
+smooth = 0.55
+attack = 0.02
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.09
+volume = 0.34
+delay = 0.23
+smooth = 0.55
+attack = 0.02
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.09
+volume = 0.34
+delay = 0.34500000000000003
+smooth = 0.55
+attack = 0.02
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.09
+volume = 0.34
+delay = 0.46
+smooth = 0.55
+attack = 0.02
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.09
+volume = 0.34
+delay = 0.5750000000000001
+smooth = 0.55
+attack = 0.02
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.74
+volume = 0.42
+attack = 0.5
+smooth = 0.12
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 560
+to_hz = 1180
+duration = 0.74
+volume = 0.13
+attack = 0.45
+vibrato_hz = 21
+vibrato_depth = 0.1
+
+[sub_resource type="Resource" id="r14"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 742
+to_hz = 1490
+duration = 0.7
+volume = 0.09
+attack = 0.5
+vibrato_hz = 25
+vibrato_depth = 0.12
+
+[sub_resource type="Resource" id="r15"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14")])
+volume = 1.5
+
+[sub_resource type="Resource" id="r16"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.1
+volume = 0.75
+smooth = 0.25
+
+[sub_resource type="Resource" id="r17"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.34
+volume = 0.45
+smooth = 0.6
+attack = 0.02
+
+[sub_resource type="Resource" id="r18"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 980
+to_hz = 420
+duration = 0.35
+volume = 0.14
+vibrato_hz = 19
+vibrato_depth = 0.1
+
+[sub_resource type="Resource" id="r19"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r16"), SubResource("r17"), SubResource("r18")])
+volume = 1.2
+
+[resource]
+script = ExtResource("x1")
+id = &"shroud"
+label = "folds round you from behind"
+codex_tell = "flapping and a rising hiss behind you"
+codex_answer = "turn round and look at it: it drops. Or just be gone"
+max_range = 13
+max_angle = 180
+cooldown = 1.2
+needs_sight = true
+only_unseen = true
+weight = 1
+hits = Array[ExtResource("x2")]([SubResource("r1")])
+track_tell = 400
+leap_lead = 1
+leap_far = 15
+leap_skid = 4
+leap_bounce = 9
+knock_down = 1.6
+caught = 1.8
+caught_sound = SubResource("r5")
+parry_down = 2
+tell = SubResource("r15")
+swing = SubResource("r19")
+leap_lead_up = 0.7
+keeps_coming = 1

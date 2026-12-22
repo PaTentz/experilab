@@ -198,7 +198,7 @@ func _state_checks(player) -> void:
 	Combat_.now.moves = -1
 	var hits_ok: bool = h_air.moves & PS.AIR != 0 and h_fixed.moves == PS.SLIDING
 	var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
-	var g = load("res://scripts/kit/kit_shot.gd").fire_yours(bdef.action(&"fire").shot, player, bdef, player.global_position + Vector3(0, 30, 0), Vector3.UP)
+	var g = load("res://scripts/projectiles/shot.gd").fire_yours(bdef.action(&"fire").shot, player, bdef, player.global_position + Vector3(0, 30, 0), Vector3.UP)
 	var thrown_ok: bool = g != null and g.moves & PS.AIR != 0
 	if g != null:
 		g.queue_free()

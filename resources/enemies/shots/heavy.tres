@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3 uid="uid://dqfqvdi7cmhpm"]
+
+[ext_resource type="Script" uid="uid://p3xbe0isde37" path="res://scripts/projectiles/shot_def.gd" id="1"]
+[ext_resource type="Resource" uid="uid://bm0vhbeufwtlx" path="res://resources/enemies/shot_bodies/ball.tres" id="1_sqb2t"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="2_4u8s1"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/audio/sound_layer.gd" id="3_evlyv"]
+[ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/audio/sound_def.gd" id="s"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("s")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("1")
+label = "heavy orb"
+color = Color(0.85, 0.05, 0.1, 1)
+radius = 0.6
+body = ExtResource("1_sqb2t")
+glow = true
+speed = 7.0
+life = 8.0
+fire_sound = SubResource("fire")
+damage = 22.0
+tags = PackedStringArray("shot")
+flags = 4
+push = 8.0

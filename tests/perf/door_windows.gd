@@ -13,7 +13,7 @@ func _initialize() -> void:
 	var player: Node = main.get_node("Player")
 	var lab: Node = root.get_node("Lab")
 	var frame: Node3D = main.find_child(P.arg("door", "Sealed1"), true, false)
-	var door: Node3D = load("res://scripts/levels/portal.gd").new()
+	var door: Node3D = load("res://scripts/levels/gameplay/portal.gd").new()
 	door.set("mode_key", P.arg("key", "dummy"))
 	door.transform = frame.transform
 	frame.get_parent().add_child(door)

@@ -1,0 +1,195 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/bodies/undertaker_rig.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/undertaker/dig.tres" id="x2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/undertaker/column.res" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/body_part.gd" id="x4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/undertaker/petal.res" id="x5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/undertaker/eaten.res" id="x6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/undertaker/head.res" id="x7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/undertaker/eyes.res" id="x8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/undertaker/mound.res" id="x9"]
+[ext_resource type="Material" path="res://assets/materials/broken_floor.tres" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/undertaker/fingers.res" id="x11"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 0.6
+height = 2.4
+
+[sub_resource type="BoxShape3D" id="r2"]
+size = Vector3(0.75, 1.5, 0.35)
+
+[sub_resource type="BoxShape3D" id="r3"]
+size = Vector3(0.75, 1.5, 0.35)
+
+[sub_resource type="BoxShape3D" id="r4"]
+size = Vector3(0.75, 1.5, 0.35)
+
+[sub_resource type="BoxShape3D" id="r5"]
+size = Vector3(0.75, 1.5, 0.35)
+
+[sub_resource type="BoxShape3D" id="r6"]
+size = Vector3(0.75, 1.5, 0.35)
+
+[sub_resource type="SphereShape3D" id="r7"]
+radius = 0.34
+
+[sub_resource type="ParticleProcessMaterial" id="r8"]
+emission_shape = 3
+emission_box_extents = Vector3(0.6, 0.05, 0.6)
+direction = Vector3(0, 1, 0)
+spread = 38
+initial_velocity_min = 6
+initial_velocity_max = 15
+gravity = Vector3(0, -18, 0)
+angular_velocity_min = -400
+angular_velocity_max = 400
+angle_min = 0
+angle_max = 360
+scale_min = 0.4
+scale_max = 2.2
+particle_flag_rotate_y = true
+
+[sub_resource type="BoxMesh" id="r9"]
+size = Vector3(0.16, 0.11, 0.13)
+material = ExtResource("x10")
+
+[sub_resource type="ParticleProcessMaterial" id="r10"]
+emission_shape = 3
+emission_box_extents = Vector3(0.55, 0.05, 0.55)
+direction = Vector3(0, 1, 0)
+spread = 50
+initial_velocity_min = 1.5
+initial_velocity_max = 4.5
+gravity = Vector3(0, -18, 0)
+angular_velocity_min = -400
+angular_velocity_max = 400
+angle_min = 0
+angle_max = 360
+scale_min = 0.4
+scale_max = 1
+particle_flag_rotate_y = true
+
+[node name="Body" type="Node3D"]
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+dig_sound = ExtResource("x2")
+
+[node name="Column" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x3")
+
+[node name="Part" type="Area3D" parent="Rig/Column"]
+script = ExtResource("x4")
+knock_at = 4.7
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Column/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("r1")
+
+[node name="Petal0" type="MeshInstance3D" parent="Rig/Column"]
+mesh = ExtResource("x5")
+
+[node name="Part" type="Area3D" parent="Rig/Column/Petal0"]
+script = ExtResource("x4")
+damage_mult = 0.7
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Column/Petal0/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("r2")
+
+[node name="Petal1" type="MeshInstance3D" parent="Rig/Column"]
+mesh = ExtResource("x5")
+
+[node name="Part" type="Area3D" parent="Rig/Column/Petal1"]
+script = ExtResource("x4")
+damage_mult = 0.7
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Column/Petal1/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("r3")
+
+[node name="Petal2" type="MeshInstance3D" parent="Rig/Column"]
+mesh = ExtResource("x5")
+
+[node name="Part" type="Area3D" parent="Rig/Column/Petal2"]
+script = ExtResource("x4")
+damage_mult = 0.7
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Column/Petal2/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("r4")
+
+[node name="Petal3" type="MeshInstance3D" parent="Rig/Column"]
+mesh = ExtResource("x5")
+
+[node name="Part" type="Area3D" parent="Rig/Column/Petal3"]
+script = ExtResource("x4")
+damage_mult = 0.7
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Column/Petal3/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("r5")
+
+[node name="Petal4" type="MeshInstance3D" parent="Rig/Column"]
+mesh = ExtResource("x5")
+
+[node name="Part" type="Area3D" parent="Rig/Column/Petal4"]
+script = ExtResource("x4")
+damage_mult = 0.7
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Column/Petal4/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("r6")
+
+[node name="Eaten" type="MeshInstance3D" parent="Rig/Column"]
+mesh = ExtResource("x6")
+
+[node name="Head" type="MeshInstance3D" parent="Rig/Column/Eaten"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, -0.05)
+mesh = ExtResource("x7")
+
+[node name="Part" type="Area3D" parent="Rig/Column/Eaten/Head"]
+script = ExtResource("x4")
+crit = true
+knock_at = 2.6
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Column/Eaten/Head/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("r7")
+
+[node name="Eyes" type="MeshInstance3D" parent="Rig/Column/Eaten/Head"]
+mesh = ExtResource("x8")
+
+[node name="Lamp" type="OmniLight3D" parent="Rig/Column"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, -0.3)
+light_color = Color(1, 0.4, 0.15, 1)
+light_energy = 1
+omni_range = 4.5
+
+[node name="Mound" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+material_override = ExtResource("x10")
+
+[node name="Fingers" type="MeshInstance3D" parent="Rig/Mound"]
+mesh = ExtResource("x11")
+
+[node name="Burst" type="GPUParticles3D" parent="Rig"]
+emitting = false
+amount = 46
+lifetime = 1.1
+one_shot = true
+explosiveness = 0.95
+process_material = SubResource("r8")
+draw_pass_1 = SubResource("r9")
+visibility_aabb = AABB(-8, -3, -8, 16, 14, 16)
+
+[node name="Trail" type="GPUParticles3D" parent="Rig"]
+emitting = false
+amount = 22
+lifetime = 0.55
+local_coords = false
+process_material = SubResource("r10")
+draw_pass_1 = SubResource("r9")
+visibility_aabb = AABB(-12, -3, -12, 24, 8, 24)
+

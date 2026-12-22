@@ -1068,7 +1068,7 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 					if n is Vector3:
 						Fx.bullet_hole(end, n)
 			Sfx.play_shot(d, charge, at)
-		"your_shot":   # [shot file, from, velocity, speed]: a projectile of theirs (KitShot.fire_yours): the same one flies here, hurting nobody
+		"your_shot":   # [shot file, from, velocity, speed]: a projectile of theirs (Shot.fire_yours): the same one flies here, hurting nobody
 			if args.size() < 4 or not args[0] is String or not args[1] is Vector3 or not args[2] is Vector3:
 				return
 			var path := String(args[0])
@@ -1080,7 +1080,7 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 			if sd == null or not from.is_finite() or not vel.is_finite() or vel.length() > 2000.0 or from.distance_to(r.global_position) > 30.0:
 				return
 			r.act("kick")
-			var copy := KitShot.show_theirs(sd, r.get_parent(), from, vel, clampf(float(args[3]), 0.05, 20.0))
+			var copy := Shot.show_theirs(sd, r.get_parent(), from, vel, clampf(float(args[3]), 0.05, 20.0))
 			shots_copied += 1
 			if copy != null and sd.returns_after > 0.0:   # (a boomerang: it flies back to their figure, and their recall turns it)
 				copy.shooter = r
@@ -1089,7 +1089,7 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 		"recall":   # []: their boomerang turns round now
 			var back: Variant = _thrown.get(whose)
 			if back != null and is_instance_valid(back):
-				(back as KitShot).come_back()
+				(back as Shot).come_back()
 		"held":   # [source id, what, ...]: your own weapon handler of that id plays it on their copy (show_remote)
 			var me := Players.local()
 			if me != null and args.size() >= 2 and args[0] is String and args[1] is String:

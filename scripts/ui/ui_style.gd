@@ -14,7 +14,7 @@ static var DIM_TEXT: Color = LOOK.dim_text
 ## The looks themselves are files: edit them in the Inspector.
 const THEME := preload("res://resources/ui/theme.tres")   ## menus: buttons, labels, check buttons, sliders
 const COMPACT_THEME := preload("res://resources/ui/compact_theme.tres")   ## the same look, smaller (the Lab)
-const BLUR := preload("res://resources/ui/backdrop_blur.gdshader")   ## the frosted backdrop's shader
+const BLUR := preload("res://assets/shaders/backdrop_blur.gdshader")   ## the frosted backdrop's shader
 
 
 ## The menus' look (resources/ui/theme.tres).

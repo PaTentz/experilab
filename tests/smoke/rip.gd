@@ -344,7 +344,7 @@ func _rip_more_checks(player) -> void:
 	var fell := {}
 	player.health = 50.0
 	for who: String in ["", "blade", "bride", "groom"]:   # ("": a normal enemy, so it's known the hits do tear)
-		f.def.rip_supply = load("res://resources/kit/%s/%s.tres" % [who, who]).rip_supply if who != "" else own
+		f.def.rip_supply = load("res://resources/enemies/%s/%s.tres" % [who, who]).rip_supply if who != "" else own
 		for kind: StringName in [&"slam", &"punch", &"hook"]:
 			rp.refill()
 			_combat().arm(null)

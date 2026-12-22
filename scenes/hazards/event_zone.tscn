@@ -1,6 +1,0 @@
-[gd_scene format=3 uid="uid://huuhkupya6kf"]
-
-[ext_resource type="Script" uid="uid://bui44qvnmixxs" path="res://scripts/levels/hazards/event_zone.gd" id="1"]
-
-[node name="EventZone" type="Node3D" unique_id=951233329]
-script = ExtResource("1")

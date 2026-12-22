@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://oeya8hu3wy0x"]
 
 [ext_resource type="Theme" uid="uid://dvd4mbwfuvqqd" path="res://resources/ui/theme.tres" id="1_0lmf7"]
-[ext_resource type="Shader" uid="uid://bsqdjalobq7h0" path="res://resources/ui/backdrop_blur.gdshader" id="2_f6eus"]
+[ext_resource type="Shader" uid="uid://bsqdjalobq7h0" path="res://assets/shaders/backdrop_blur.gdshader" id="2_f6eus"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_8uki6"]
 shader = ExtResource("2_f6eus")

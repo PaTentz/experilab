@@ -1,6 +1,6 @@
 extends "res://tests/smoke/kit.gd"
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
-## Level movers and hazards (docs/hazards.md), on their test level (scenes/levels/hazard_test.tscn).
+## Level movers and hazards (docs/hazards.md), on their test level (tests/levels/hazard_test.tscn).
 
 const HZ_AT := Vector3(0, 500, 0)   # (out of the way of the scene's own level)
 
@@ -9,7 +9,7 @@ func _hazard_checks() -> void:
 	var player = get_first_node_in_group("player")
 	var lab = root.get_node("Lab")
 	var home: Vector3 = player.global_position
-	var lvl = load("res://scenes/levels/hazard_test.tscn").instantiate()
+	var lvl = load("res://tests/levels/hazard_test.tscn").instantiate()
 	lvl.position = HZ_AT
 	root.add_child(lvl)
 	await _frames(3)
@@ -109,7 +109,7 @@ func _hazard_checks() -> void:
 	# Hazards hurt enemies too; Lab > Hazards can stop that, and switch them all off.
 	_put(player, at + Vector3(0, 0.1, 24))
 	saw._cd.clear()
-	var dummy = load("res://scenes/parts/target.tscn").instantiate()
+	var dummy = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	lvl.add_child(dummy)
 	dummy.global_position = saw.global_position - Vector3(0, 0.8, 0)
 	var dh0: float = dummy.health.health
@@ -299,7 +299,7 @@ func _hazard_checks() -> void:
 		"door": ["Top", "Pane", "Light", "Sign", "Pip", "Beam"], "liquid_area": ["Surface", "Embers"]}
 	var lacking := []
 	for f: String in named:
-		var made: Node3D = LookPart.make(load("res://scenes/looks/%s.tscn" % f), Vector3(20, 1, 30) if f == "liquid_area" else (Vector3(2, 1, 2) if f == "jump_pad" else Vector3(4, 6, 1)), 2.0)   # (as each thing fits it: a pad as (radius, 1, radius))
+		var made: Node3D = LookPart.make(load("res://scenes/level_kit/looks/%s.tscn" % f), Vector3(20, 1, 30) if f == "liquid_area" else (Vector3(2, 1, 2) if f == "jump_pad" else Vector3(4, 6, 1)), 2.0)   # (as each thing fits it: a pad as (radius, 1, radius))
 		for want: String in named[f]:
 			if made.get_node_or_null(want) == null and not (want == "Arrow" and f == "checkpoint"):   # (the checkpoint's arrow is for the editor only)
 				lacking.append(f + "/" + want)

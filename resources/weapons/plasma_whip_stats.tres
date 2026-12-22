@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MeleeStats" format=3 uid="uid://cu7n6vfp22pw1"]
+
+[ext_resource type="Script" uid="uid://d1ek3k07yy5ux" path="res://scripts/weapons/swung/melee_stats.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+combo_window = 0.3
+swing_move_mult = 0.85
+pull_you_speed = 20.0
+pull_you_up = 0.3
+handling_weight = 0.8

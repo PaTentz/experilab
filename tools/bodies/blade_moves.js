@@ -1,7 +1,7 @@
 // The first boss (the Blade): its moves, their animations and sounds, its cuts, its floor stab, what it is, and its body's scene.
 // Its meshes are made by blade.js, next to this. Change numbers here to change many of them at once, then, from the project's folder:
 //   node tools/bodies/blade_moves.js
-// It writes resources/kit/blade/, resources/kit/anims/blade_body.tres, its shots, volleys and stabs, and scenes/kit/bodies/blade_body.tscn.
+// It writes resources/enemies/blade/, resources/enemies/anims/blade_body.tres, its shots, volleys and stabs, and scenes/enemies/bodies/blade_body.tscn.
 // A file that was changed by hand since (in Godot, say) isn't overwritten: it stops and names it. Put the change in here too, or run it
 // with --force to lose it. (What was written last is remembered in blade_moves.made.json.)
 const disk = require('fs'), path = require('path'), crypto = require('crypto');
@@ -327,7 +327,7 @@ A.in_leap = anim(0.5, [], { armed: [[0, 1]],
 let o = '[gd_resource type="AnimationLibrary" format=3]\n\n';
 for (const k in A) o += `[sub_resource type="Animation" id="a_${k}"]\n${A[k]}\n`;
 o += `[resource]\n_data = {\n${Object.keys(A).map(k => `&"${k}": SubResource("a_${k}")`).join(',\n')}\n}\n`;
-fs.writeFileSync('resources/kit/anims/blade_body.tres', o);
+fs.writeFileSync('resources/enemies/anims/blade_body.tres', o);
 
 // ---------- sounds and moves
 class Res {
@@ -335,8 +335,8 @@ class Res {
 	e(kind, path) { let x = this.ext.find(z => z.path === path); if (!x) { x = { kind, path, id: 'x' + (this.ext.length + 1) }; this.ext.push(x); } return `ExtResource("${x.id}")`; }
 	s(script, props) { const id = 'r' + (++this.n); this.sub.push(`[sub_resource type="Resource" id="${id}"]\nscript = ${this.e('Script', script)}\n${props.join('\n')}\n`); return `SubResource("${id}")`; }
 	sound(layers, volume) {
-		const ids = layers.map(l => this.s('res://scripts/kit/sound_layer.gd', [`wave = "${l.w}"`, `from_hz = ${l.a ?? 100}`, `to_hz = ${l.b ?? l.a ?? 100}`, `duration = ${l.d}`, `volume = ${l.v}`, ...['delay', 'attack', 'smooth', 'vibrato_hz', 'vibrato_depth'].filter(k => l[k] !== undefined).map(k => `${k} = ${l[k]}`)]));
-		return this.s('res://scripts/kit/sound_def.gd', [`layers = Array[${this.e('Script', 'res://scripts/kit/sound_layer.gd')}]([${ids.join(', ')}])`, `volume = ${volume}`]);
+		const ids = layers.map(l => this.s('res://scripts/audio/sound_layer.gd', [`wave = "${l.w}"`, `from_hz = ${l.a ?? 100}`, `to_hz = ${l.b ?? l.a ?? 100}`, `duration = ${l.d}`, `volume = ${l.v}`, ...['delay', 'attack', 'smooth', 'vibrato_hz', 'vibrato_depth'].filter(k => l[k] !== undefined).map(k => `${k} = ${l[k]}`)]));
+		return this.s('res://scripts/audio/sound_def.gd', [`layers = Array[${this.e('Script', 'res://scripts/audio/sound_layer.gd')}]([${ids.join(', ')}])`, `volume = ${volume}`]);
 	}
 	write(file, script, props) {
 		const main = `script = ${this.e('Script', script)}`;
@@ -348,7 +348,7 @@ class Res {
 const RING = h => [{ w: 'sine', a: h, b: h * 1.5, d: 0.42, v: 0.20, attack: 0.05 }, { w: 'sine', a: h * 2.41, b: h * 3.5, d: 0.36, v: 0.11, attack: 0.07 }, { w: 'noise', d: 0.4, v: 0.14, attack: 0.16, smooth: 0.05 }];
 const GROAN = h => [{ w: 'saw', a: h, b: h * 1.45, d: 1.0, v: 0.30, attack: 0.16, vibrato_hz: 11, vibrato_depth: 0.05 }, { w: 'saw', a: h * 1.51, b: h * 2.1, d: 1.0, v: 0.18, attack: 0.26, vibrato_hz: 9, vibrato_depth: 0.06 }, { w: 'sine', a: h * 0.5, b: h * 0.72, d: 1.0, v: 0.6, attack: 0.1 }, { w: 'noise', d: 0.95, v: 0.22, attack: 0.5, smooth: 0.7 }];
 const WHOOSH = (big) => [{ w: 'noise', d: big ? 0.40 : 0.24, v: big ? 0.9 : 0.6, attack: big ? 0.07 : 0.04, smooth: big ? 0.6 : 0.35 }, { w: 'sine', a: big ? 620 : 1350, b: big ? 210 : 720, d: big ? 0.5 : 0.35, v: 0.13, attack: 0.03 }, ...(big ? [{ w: 'sine', a: 105, b: 38, d: 0.45, v: 0.7, attack: 0.02 }] : [])];
-const HIT = 'res://scripts/kit/hit_def.gd', MOVE = 'res://scripts/kit/move_def.gd';
+const HIT = 'res://scripts/enemies/moves/hit_def.gd', MOVE = 'res://scripts/enemies/moves/move_def.gd';
 // What each is called in the Lab (some share a label).
 const LAB = {
 	side: 'Side cut',
@@ -379,13 +379,13 @@ function move(id, m) {
 	p.push(`tell = ${r.sound(m.sound[0], m.sound[1])}`);
 	if (m.swing) p.push(`swing = ${r.sound(m.swing[0], m.swing[1])}`);
 	if (m.hit) p.push(`hits = Array[${r.e('Script', HIT)}]([${r.s(HIT, ['shape = &"Edge"', `damage = ${m.hit.damage}`, `tags = PackedStringArray("melee"${m.hit.heavy ? ', "heavy"' : ''})`, ...(m.hit.flags ? [`flags = ${m.hit.flags}`] : []), `push = ${m.hit.push}`])}])`);
-	if (m.volley) p.push(`volleys = Array[${r.e('Script', 'res://scripts/kit/volley_def.gd')}]([${r.e('Resource', m.volley)}])`);
+	if (m.volley) p.push(`volleys = Array[${r.e('Script', 'res://scripts/projectiles/volley_def.gd')}]([${r.e('Resource', m.volley)}])`);
 	if (m.side) p.push(`at_your_dash = ${r.e('Resource', m.side)}`);
-	if (m.stab) p.push(`stabs = Array[${r.e('Script', 'res://scripts/kit/stab_def.gd')}]([${r.e('Resource', m.stab)}])`);
-	r.write(`resources/kit/blade/${id}.tres`, MOVE, p);
+	if (m.stab) p.push(`stabs = Array[${r.e('Script', 'res://scripts/projectiles/stab_def.gd')}]([${r.e('Resource', m.stab)}])`);
+	r.write(`resources/enemies/blade/${id}.tres`, MOVE, p);
 }
 const near = { step_stops_at: 2.5, max_range: 14, max_angle: 120, hyper_armour: true, track_tell: 700, keeps_coming: 1, comes_to: 7 };
-const V = n => `res://resources/kit/volleys/${n}.tres`;
+const V = n => `res://resources/enemies/volleys/${n}.tres`;
 const parry = { parry_down: 0.5 }, big = { habit: '"parries"' };
 const none = 6;   // (can't block, can't parry: only dodge)
 const miss = { after_miss: '&"rush"', after_miss_chance: 0.35, after_miss_times: 3 };
@@ -411,13 +411,13 @@ move('wide', { label: 'cut as wide as the hall', tell: 'from far off it goes dow
 const answer = { weight: 0, max_angle: 180, hyper_armour: true, cooldown: 0, track_tell: 1000 };
 move('after_dash', { label: 'cut at your dash', tell: 'you dash: it drops low and is there as your dash ends', answer: 'parry it, or dash again another way', set: { ...answer, answers: '"dash"', ...parry, min_range: 3.5, max_range: 30, needs_sight: true, leap_lead: 1, leap_lead_up: 1, leap_far: 24, leap_skid: 4, leap_bounce: 2, followup_chance: 0.8, after_miss: '&"behind"', after_miss_chance: 0.5, after_miss_times: 2 }, follow: ['back', 'tall_next', 'side_big'], sound: [RING(640), 1.1], swing: [WHOOSH(false), 1.3], hit });
 move('landing', { label: 'cut at your landing', tell: 'you jump: it runs under you with the blade up, and waits for you to come down', answer: 'parry it as you land, or dash in the air', set: { ...answer, answers: '"jump"', times_to_landing: true, ...parry, max_range: 26, keeps_coming: 2.4, step_stops_at: 2.2, followup_chance: 0.8, after_miss_chance: 0 }, follow: ['side_next', 'back', 'tall_big'], sound: [RING(1180), 1.1], swing: light, hit: { damage: 30, push: 5 } });
-move('floor', { label: 'blade out of the floor', tell: 'you slide: it drives the blade into the floor, and the floor ahead of you burns red', answer: 'you can only dodge it: jump out of your slide', set: { ...answer, answers: '"slide"', max_range: 45, track_tell: 300, followup_chance: 0.8 }, follow: ['side_next', 'tall_next', 'side_big'], sound: [GROAN(96), 1.1], stab: 'res://resources/kit/stabs/blade_floor.tres' });
+move('floor', { label: 'blade out of the floor', tell: 'you slide: it drives the blade into the floor, and the floor ahead of you burns red', answer: 'you can only dodge it: jump out of your slide', set: { ...answer, answers: '"slide"', max_range: 45, track_tell: 300, followup_chance: 0.8 }, follow: ['side_next', 'tall_next', 'side_big'], sound: [GROAN(96), 1.1], stab: 'res://resources/enemies/stabs/blade_floor.tres' });
 {
-	fs.mkdirSync('resources/kit/stabs', { recursive: true });
+	fs.mkdirSync('resources/enemies/stabs', { recursive: true });
 	const r = new Res('StabDef');
 	const warn = r.sound([{ w: 'saw', a: 70, b: 190, d: 0.5, v: 0.3, attack: 0.1, vibrato_hz: 14, vibrato_depth: 0.05 }, { w: 'noise', d: 0.5, v: 0.5, attack: 0.35, smooth: 0.6 }], 1.1);
 	const up = r.sound([{ w: 'noise', d: 0.2, v: 0.8, smooth: 0.3 }, { w: 'sine', a: 1400, b: 900, d: 0.3, v: 0.16 }, { w: 'sine', a: 95, b: 45, d: 0.2, v: 0.6 }], 0.8);
-	r.write('resources/kit/stabs/blade_floor.tres', 'res://scripts/kit/stab_def.gd', ['damage = 50.0', 'tags = PackedStringArray("melee", "heavy")', 'flags = 6', 'lift = 5.0', 'count = 5', 'spacing = 2.0', 'radius = 0.9', 'height = 1.3', 'warn = 0.5', 'every = 0.05', `mesh = ${r.e('ArrayMesh', 'res://assets/models/blade/steel.res')}`, `warn_sound = ${warn}`, `up_sound = ${up}`]);
+	r.write('resources/enemies/stabs/blade_floor.tres', 'res://scripts/projectiles/stab_def.gd', ['damage = 50.0', 'tags = PackedStringArray("melee", "heavy")', 'flags = 6', 'lift = 5.0', 'count = 5', 'spacing = 2.0', 'radius = 0.9', 'height = 1.3', 'warn = 0.5', 'every = 0.05', `mesh = ${r.e('ArrayMesh', 'res://assets/models/blade/steel.res')}`, `warn_sound = ${warn}`, `up_sound = ${up}`]);
 }
 const STEEL = h => [{ w: 'sine', a: h, b: h * 1.03, d: 0.7, v: 0.16, attack: 0.01 }, { w: 'sine', a: h * 2.76, b: h * 2.8, d: 0.5, v: 0.09, attack: 0.01 }, { w: 'noise', d: 0.22, v: 0.5, attack: 0.03, smooth: 0.1 }];
 move('guard', { label: 'guard', tell: 'you keep cutting it: its blade comes up before it, in both hands, and waits', answer: 'don\'t cut into it. Or do, and parry what comes back', set: { ...answer, max_range: 60, keeps_coming: 0.5, comes_to: 3, followup_chance: 1 }, follow: ['tall_next', 'side_next', 'side_big'], sound: [STEEL(1250), 1.3] });
@@ -431,29 +431,29 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	// (its colour says what you can do about it: pale steel = send it back, burning red = only dodge)
 	// (the burning line the red tall one cuts into the floor and the wall when it misses you: blades come up through it)
 	{
-		fs.mkdirSync('resources/kit/slits', { recursive: true });
+		fs.mkdirSync('resources/enemies/slits', { recursive: true });
 		const r = new Res('SlitDef');
 		const warn = r.sound([{ w: 'saw', a: 60, b: 230, d: 1.0, v: 0.3, attack: 0.3, vibrato_hz: 14, vibrato_depth: 0.05 }, { w: 'noise', d: 1.0, v: 0.5, attack: 0.7, smooth: 0.6 }], 1.1);
 		const up = r.sound([{ w: 'noise', d: 0.3, v: 0.9, smooth: 0.3 }, { w: 'sine', a: 1400, b: 900, d: 0.4, v: 0.16 }, { w: 'sine', a: 2100, b: 1500, d: 0.35, v: 0.1 }, { w: 'sine', a: 85, b: 38, d: 0.35, v: 0.7 }], 1.1);
-		r.write('resources/kit/slits/blade_line.tres', 'res://scripts/kit/slit_def.gd', ['damage = 50.0', 'tags = PackedStringArray("melee", "heavy")', 'flags = 6', 'lift = 5.0', `mesh = ${r.e('ArrayMesh', 'res://assets/models/blade/steel.res')}`, `warn_sound = ${warn}`, `up_sound = ${up}`]);
+		r.write('resources/enemies/slits/blade_line.tres', 'res://scripts/projectiles/slit_def.gd', ['damage = 50.0', 'tags = PackedStringArray("melee", "heavy")', 'flags = 6', 'lift = 5.0', `mesh = ${r.e('ArrayMesh', 'res://assets/models/blade/steel.res')}`, `warn_sound = ${warn}`, `up_sound = ${up}`]);
 	}
 	const shot = (id, label, damage, long, slant, bad, speed, up, slit, more = {}) => {
 		const r = new Res('ShotDef'), snd = [r.sound(FIRE, bad ? 1.5 : 1.2), r.sound(END, 1.0)];
-		r.write(`resources/kit/shots/${id}.tres`, 'res://scripts/kit/shot_def.gd', [`label = "${label}"`, `damage = ${f(damage)}`, 'tags = PackedStringArray("shot")', ...(bad ? ['flags = 6'] : []), 'push = 8.0', `color = ${bad ? 'Color(1, 0.05, 0.03, 1)' : 'Color(0.72, 0.8, 0.95, 1)'}`, `radius = ${more.radius ?? (bad ? 0.3 : 0.22)}`, `long = ${f(long)}`, `slant = ${f(slant)}`, `body = ${r.e('Resource', 'res://resources/kit/shot_bodies/cut.tres')}`, `speed = ${f(speed)}`, `life = ${more.draws ? '4.0' : '2.5'}`, ...(more.draws ? [`shape = ${more.shape}`, `draws = ${f(more.draws)}`] : []), 'back_straight = true', 'glow = true', ...(slit ? [`slit = ${r.e('Resource', slit)}`] : []), `fire_sound = ${snd[0]}`, `end_sound = ${snd[1]}`]);
+		r.write(`resources/enemies/shots/${id}.tres`, 'res://scripts/projectiles/shot_def.gd', [`label = "${label}"`, `damage = ${f(damage)}`, 'tags = PackedStringArray("shot")', ...(bad ? ['flags = 6'] : []), 'push = 8.0', `color = ${bad ? 'Color(1, 0.05, 0.03, 1)' : 'Color(0.72, 0.8, 0.95, 1)'}`, `radius = ${more.radius ?? (bad ? 0.3 : 0.22)}`, `long = ${f(long)}`, `slant = ${f(slant)}`, `body = ${r.e('Resource', 'res://resources/enemies/shot_bodies/cut.tres')}`, `speed = ${f(speed)}`, `life = ${more.draws ? '4.0' : '2.5'}`, ...(more.draws ? [`shape = ${more.shape}`, `draws = ${f(more.draws)}`] : []), 'back_straight = true', 'glow = true', ...(slit ? [`slit = ${r.e('Resource', slit)}`] : []), `fire_sound = ${snd[0]}`, `end_sound = ${snd[1]}`]);
 		const v = new Res('VolleyDef');
-		v.write(`resources/kit/volleys/${id}.tres`, 'res://scripts/kit/volley_def.gd', [`shot = ${v.e('Resource', `res://resources/kit/shots/${id}.tres`)}`, 'aim = 1', 'lead_up = 12.0', `aim_up = ${f(up)}`, ...(more.side ? [] : more.draws ? (more.level ? ['level = true'] : []) : ['past_you = true', 'most_coming = 1'])]);
+		v.write(`resources/enemies/volleys/${id}.tres`, 'res://scripts/projectiles/volley_def.gd', [`shot = ${v.e('Resource', `res://resources/enemies/shots/${id}.tres`)}`, 'aim = 1', 'lead_up = 12.0', `aim_up = ${f(up)}`, ...(more.side ? [] : more.draws ? (more.level ? ['level = true'] : []) : ['past_you = true', 'most_coming = 1'])]);
 	};
 	{   // (your shots, sent back by its guard)
 		const r = new Res('ShotDef'), snd = r.sound(END, 0.7);
-		r.write('resources/kit/shots/blade_back.tres', 'res://scripts/kit/shot_def.gd', ['label = "your own shot"', 'damage = 8.0', 'tags = PackedStringArray("shot")', 'color = Color(0.72, 0.8, 0.95, 1)', 'radius = 0.14', 'speed = 45.0', 'life = 2.5', 'back_straight = true', 'glow = true', `end_sound = ${snd}`]);
+		r.write('resources/enemies/shots/blade_back.tres', 'res://scripts/projectiles/shot_def.gd', ['label = "your own shot"', 'damage = 8.0', 'tags = PackedStringArray("shot")', 'color = Color(0.72, 0.8, 0.95, 1)', 'radius = 0.14', 'speed = 45.0', 'life = 2.5', 'back_straight = true', 'glow = true', `end_sound = ${snd}`]);
 		const v = new Res('VolleyDef');
-		v.write('resources/kit/volleys/blade_back.tres', 'res://scripts/kit/volley_def.gd', [`shot = ${v.e('Resource', 'res://resources/kit/shots/blade_back.tres')}`, 'aim = 1', 'aim_up = 1.2']);
+		v.write('resources/enemies/volleys/blade_back.tres', 'res://scripts/projectiles/volley_def.gd', [`shot = ${v.e('Resource', 'res://resources/enemies/shots/blade_back.tres')}`, 'aim = 1', 'aim_up = 1.2']);
 	}
 	shot('blade_cut', 'flying cut', 25, 6, 0, false, 46, 1.2);
 	shot('blade_flat', 'flying cut', 25, 5, 0, false, 38, 1.2);
 	shot('blade_tall', 'flying cut', 25, 5, 90, false, 38, 1.6);
 	shot('blade_flat_big', 'burning cut', 50, 9, 0, true, 38, 1.2);
-	shot('blade_tall_big', 'burning cut', 50, 9, 90, true, 38, 1.9, 'res://resources/kit/slits/blade_line.tres');
+	shot('blade_tall_big', 'burning cut', 50, 9, 90, true, 38, 1.9, 'res://resources/enemies/slits/blade_line.tres');
 	// (the second one, to where you always dash)
 	shot('blade_side', 'burning cut where you always dash', 50, 9, 90, true, 38, 1.9, null, { side: true });
 	// (drawn in the air from far off)
@@ -465,15 +465,15 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 // under the hide hangs dead off the blade (user, 2026-12-20: "60 each", "he should still shed the skins", "ITS THE SAME BOSS", "it should be really dark").
 // Same rally as phase 2.
 {
-	new Res('ShedDef').write('resources/kit/blade/shed.tres', 'res://scripts/kit/shed_def.gd', []);
+	new Res('ShedDef').write('resources/enemies/blade/shed.tres', 'res://scripts/enemies/bosses/shed_def.gd', []);
 	const r = new Res('PhaseDef');
-	r.write('resources/kit/blade/phase_3.tres', 'res://scripts/kit/phase_def.gd', ['at_health = 0.3333333', `sheds = ${r.e('Resource', 'res://resources/kit/blade/shed.tres')}`, `rally = ${r.e('Resource', 'res://resources/kit/blade/rally.tres')}`]);
+	r.write('resources/enemies/blade/phase_3.tres', 'res://scripts/enemies/moves/phase_def.gd', ['at_health = 0.3333333', `sheds = ${r.e('Resource', 'res://resources/enemies/blade/shed.tres')}`, `rally = ${r.e('Resource', 'res://resources/enemies/blade/rally.tres')}`]);
 }
 // ---------- phase 2: the same boss, to the last number (user, 2026-12-20: "EXACTLY SAME BEHAVIOR"). It begins with it cutting the floor out, and has the rally (user, 2026-12-20: "i want phase 2 to have rally then")
 {
-	new Res('RallyDef').write('resources/kit/blade/rally.tres', 'res://scripts/kit/rally_def.gd', ['near_move = &"swing_back"', 'far_move = &"cut"']);
+	new Res('RallyDef').write('resources/enemies/blade/rally.tres', 'res://scripts/enemies/bosses/rally_def.gd', ['near_move = &"swing_back"', 'far_move = &"cut"']);
 	const r = new Res('PhaseDef');
-	r.write('resources/kit/blade/phase_2.tres', 'res://scripts/kit/phase_def.gd', ['at_health = 0.6666667', `last_act = ${r.e('Resource', 'res://resources/kit/blade/ending.tres')}`, `rally = ${r.e('Resource', 'res://resources/kit/blade/rally.tres')}`]);
+	r.write('resources/enemies/blade/phase_2.tres', 'res://scripts/enemies/moves/phase_def.gd', ['at_health = 0.6666667', `last_act = ${r.e('Resource', 'res://resources/enemies/blade/ending.tres')}`, `rally = ${r.e('Resource', 'res://resources/enemies/blade/rally.tres')}`]);
 }
 {
 	const bits = (file, p) => new Res('SparkLook').write(file, 'res://scripts/fx/spark_look.gd', p);
@@ -485,7 +485,7 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	const cut = r.sound([{ w: 'noise', d: 2.5, v: 0.8, attack: 0.5, smooth: 0.35 }, { w: 'saw', a: 70, b: 260, d: 2.5, v: 0.22, attack: 0.6, vibrato_hz: 17, vibrato_depth: 0.05 }, { w: 'sine', a: 900, b: 2300, d: 2.5, v: 0.08, attack: 1.0 }], 1.3);
 	const drop = r.sound([{ w: 'sine', a: 70, b: 32, d: 0.7, v: 0.95 }, { w: 'noise', d: 0.6, v: 0.8, smooth: 0.75 }], 1.5);
 	const breaks = r.sound([{ w: 'sine', a: 85, b: 24, d: 1.3, v: 1.0 }, { w: 'noise', d: 1.6, v: 0.95, attack: 0.01, smooth: 0.7 }, { w: 'noise', d: 0.3, v: 0.7, smooth: 0.15 }], 1.7);
-	r.write('resources/kit/blade/ending.tres', 'res://scripts/kit/last_act_def.gd', [`rubble = ${g('res://resources/fx/blade_floor_rubble.tres')}`, `sparks = ${g('res://resources/fx/blade_floor_sparks.tres')}`, `stones = ${g('res://resources/fx/blade_floor_stones.tres')}`,
+	r.write('resources/enemies/blade/ending.tres', 'res://scripts/enemies/bosses/last_act_def.gd', [`rubble = ${g('res://resources/fx/blade_floor_rubble.tres')}`, `sparks = ${g('res://resources/fx/blade_floor_sparks.tres')}`, `stones = ${g('res://resources/fx/blade_floor_stones.tres')}`,
 		`limp_sound = ${limp}`, `cut_sound = ${cut}`, `drop_sound = ${drop}`, `break_sound = ${breaks}`]);
 }
 // ---------- its way in: it cuts a hole in the wall
@@ -495,18 +495,18 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	const cut = r.sound([{ w: 'noise', d: 0.42, v: 0.8, attack: 0.03, smooth: 0.25 }, { w: 'saw', a: 210, b: 90, d: 0.4, v: 0.22, attack: 0.02, vibrato_hz: 21, vibrato_depth: 0.06 }, { w: 'sine', a: 2300, b: 1500, d: 0.6, v: 0.1, attack: 0.02 }], 1.3);
 	const burst = r.sound([{ w: 'sine', a: 95, b: 26, d: 1.0, v: 1.0 }, { w: 'noise', d: 1.2, v: 0.9, attack: 0.005, smooth: 0.65 }, { w: 'noise', d: 0.22, v: 0.8, smooth: 0.15 }], 1.6);
 	const land = r.sound([{ w: 'sine', a: 80, b: 34, d: 0.5, v: 0.9 }, { w: 'noise', d: 0.35, v: 0.6, smooth: 0.6 }, { w: 'sine', a: 1180, b: 1170, d: 0.9, v: 0.14, attack: 0.01 }], 1.3);
-	r.write('resources/kit/blade/way_in.tres', 'res://scripts/kit/way_in_def.gd', [`sparks = ${g('res://resources/fx/blade_floor_sparks.tres')}`, `stones = ${g('res://resources/fx/blade_wall_burst.tres')}`, `cut_sound = ${cut}`, `burst_sound = ${burst}`, `land_sound = ${land}`]);
+	r.write('resources/enemies/blade/way_in.tres', 'res://scripts/enemies/bosses/way_in_def.gd', [`sparks = ${g('res://resources/fx/blade_floor_sparks.tres')}`, `stones = ${g('res://resources/fx/blade_wall_burst.tres')}`, `cut_sound = ${cut}`, `burst_sound = ${burst}`, `land_sound = ${land}`]);
 }
 // ---------- what it is
 {
 	const r = new Res('FighterDef'), ids = ['side', 'tall', 'back', 'side_next', 'tall_next', 'side_big', 'tall_big', 'behind', 'rush', 'cut', 'cross', 'wheel', 'wide', 'after_dash', 'landing', 'floor', 'guard', 'swing_back', 'slip'];
-	r.write('resources/kit/blade/blade.tres', 'res://scripts/kit/fighter_def.gd', ['title = "The Blade"', 'tier = 3', 'max_health = 180.0', 'head_height = 0.0', 'hits_on_parts = true', 'rip_most = 3.0',
+	r.write('resources/enemies/blade/blade.tres', 'res://scripts/enemies/fighter/fighter_def.gd', ['title = "The Blade"', 'tier = 3', 'max_health = 180.0', 'head_height = 0.0', 'hits_on_parts = true', 'rip_most = 3.0',
 		'subtitle = "It is wearing somebody"', 'about = "A living blade. The body is only what it wears: grey hide, sewn shut with black cord. It moves a little wrong, because the arm pulls the body."',
 		'hurt = "Cuts into its hide only scratch it. Parry it, or send a flying cut back into it: it\'s open, and for that moment your cuts do their full damage. Dodging only keeps you alive."', 'phase_text = "At two thirds of its health it cuts the whole floor out in one piece, and you both go down on it. The fight goes on there, and one parry isn\'t enough any more: it catches it and comes back at you, faster each time. Keep parrying until it opens. At a third it sheds its hide and drinks the light: from then on it\'s dark, and what\'s left of the body hangs dead off the blade. Its cuts that miss you light the wall again."', 'death_title = "TRIED ON"',
 		'sight_range = 200.0', 'give_up_range = 0.0', 'walk_speed = 14.5', 'turn_speed = 620.0', 'keep_distance = 2.9', 'weight = 6.0', 'blocks_you = true', 'cuts_off = 0.15', 'keeps_up = 1.15', 'gets_ahead = 2.0', 'aims_ahead = 1.0',
-		`moves = Array[${r.e('Script', MOVE)}]([${ids.map(i => r.e('Resource', `res://resources/kit/blade/${i}.tres`)).join(', ')}])`,
+		`moves = Array[${r.e('Script', MOVE)}]([${ids.map(i => r.e('Resource', `res://resources/enemies/blade/${i}.tres`)).join(', ')}])`,
 		'unearned_damage = 0.33', 'opens_for = 1.4', 'guards_after = 2', 'guard_move = &"guard"', 'guard_answer = &"swing_back"', 'parries_hook = true', `guard_sends = ${r.e('Resource', V('blade_back'))}`,
-		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'dash_habit_after = 3', `phases = Array[${r.e('Script', 'res://scripts/kit/phase_def.gd')}]([${r.e('Resource', 'res://resources/kit/blade/phase_2.tres')}, ${r.e('Resource', 'res://resources/kit/blade/phase_3.tres')}])`, `way_in = ${r.e('Resource', 'res://resources/kit/blade/way_in.tres')}`, 'spread = 0.0']);
+		'rest_min = 0.05', 'rest_max = 0.2', 'attack_cost = 0', 'joins_pack = false', 'answers_habits = true', 'dash_habit_after = 3', `phases = Array[${r.e('Script', 'res://scripts/enemies/moves/phase_def.gd')}]([${r.e('Resource', 'res://resources/enemies/blade/phase_2.tres')}, ${r.e('Resource', 'res://resources/enemies/blade/phase_3.tres')}])`, `way_in = ${r.e('Resource', 'res://resources/enemies/blade/way_in.tres')}`, 'spread = 0.0']);
 }
 // ---------- its body's scene
 {
@@ -515,10 +515,10 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	const M = n => E('ArrayMesh', `res://assets/models/blade/${n}.res`);
 	const shape = (type, props) => { sub.push(`[sub_resource type="${type}" id="r${sub.length + 1}"]\n${props}\n`); return `SubResource("r${sub.length}")`; };
 	const at = (x, y, z) => `transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, ${x}, ${y}, ${z})`;
-	const part = (path, sh, pos, extra = '') => { nodes.push(`[node name="Part" type="Area3D" parent="${path}"]\nscript = ${E('Script', 'res://scripts/kit/body_part.gd')}\n${extra}`); nodes.push(`[node name="CollisionShape3D" type="CollisionShape3D" parent="${path}/Part"]\n${at(...pos)}\nshape = ${sh}\n`); };
+	const part = (path, sh, pos, extra = '') => { nodes.push(`[node name="Part" type="Area3D" parent="${path}"]\nscript = ${E('Script', 'res://scripts/enemies/fighter/body_part.gd')}\n${extra}`); nodes.push(`[node name="CollisionShape3D" type="CollisionShape3D" parent="${path}/Part"]\n${at(...pos)}\nshape = ${sh}\n`); };
 	const box = (x, y, z) => shape('BoxShape3D', `size = Vector3(${x}, ${y}, ${z})`);
 	nodes.push('[node name="Body" type="Node3D"]\n');
-	nodes.push(`[node name="Rig" type="Node3D" parent="."]\nscript = ${E('Script', 'res://scripts/kit/blade_rig.gd')}\nstride = 1.5\nstride_per_speed = 0.2\nstep_height = 0.3\nrun_at = 13\nstep_sound = ${E('Resource', 'res://resources/kit/blade/step.tres')}\nlook_turn = 80\nturns_to_run = false\nunder = ${E('Material', 'res://assets/materials/blade/under.tres')}\n`);
+	nodes.push(`[node name="Rig" type="Node3D" parent="."]\nscript = ${E('Script', 'res://scripts/enemies/bodies/blade_rig.gd')}\nstride = 1.5\nstride_per_speed = 0.2\nstep_height = 0.3\nrun_at = 13\nstep_sound = ${E('Resource', 'res://resources/enemies/blade/step.tres')}\nlook_turn = 80\nturns_to_run = false\nunder = ${E('Material', 'res://assets/materials/blade/under.tres')}\n`);
 	const mesh = (name, m, parent, t = '') => nodes.push(`[node name="${name}" type="MeshInstance3D" parent="${parent}"]\n${t}mesh = ${M(m)}\n`);
 	mesh('Hips', 'hips', 'Rig'); part('Rig/Hips', box(0.42, 0.36, 0.34), [0, 0, 0]);
 	mesh('Belly', 'belly', 'Rig/Hips'); part('Rig/Hips/Belly', box(0.36, 0.46, 0.34), [0, 0.2, 0]);
@@ -536,12 +536,12 @@ move('slip', { label: 'slip aside', tell: '', answer: '', set: { weight: 0.2, mi
 	mesh('Sleeve', 'sleeve', 'Rig/Blade'); mesh('Steel', 'steel', 'Rig/Blade');
 	nodes.push(`[node name="Lamp" type="OmniLight3D" parent="Rig/Blade"]\n${at(0, 0.1, -1.7)}\nvisible = false\nlight_color = Color(1, 0.12, 0.06, 1)\nomni_range = 7.0\n`);
 	for (const [n, z] of [['Root', -0.9], ['Tip', -2.95]]) nodes.push(`[node name="${n}" type="Marker3D" parent="Rig/Blade"]\n${at(0, n === 'Tip' ? 0.14 : 0, z)}\n`);
-	nodes.push(`[node name="Trail" type="MeshInstance3D" parent="Rig/Blade"]\nscript = ${E('Script', 'res://scripts/fx/blade_trail.gd')}\nroot_end = NodePath("../Root")\ntip_end = NodePath("../Tip")\n`);
-	nodes.push(`[node name="Edge" type="Area3D" parent="Rig/Blade"]\n${at(0, 0, -1.55)}\nscript = ${E('Script', 'res://scripts/kit/hit_shape.gd')}\n`);
+	nodes.push(`[node name="Trail" type="MeshInstance3D" parent="Rig/Blade"]\nscript = ${E('Script', 'res://scripts/enemies/bodies/blade_trail.gd')}\nroot_end = NodePath("../Root")\ntip_end = NodePath("../Tip")\n`);
+	nodes.push(`[node name="Edge" type="Area3D" parent="Rig/Blade"]\n${at(0, 0, -1.55)}\nscript = ${E('Script', 'res://scripts/enemies/moves/hit_shape.gd')}\n`);
 	nodes.push(`[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Blade/Edge"]\nshape = ${box(0.34, 1.1, 2.9)}\n`);
 	nodes.push(`[node name="Muzzle" type="Marker3D" parent="Rig"]\n${at(0, 1.25, -1.4)}\n`);
 	nodes.push(`[node name="Ahead" type="Marker3D" parent="Rig"]\n${at(0, 1.25, -0.9)}\n`, `[node name="AheadTall" type="Marker3D" parent="Rig"]\n${at(0, 1.7, -0.9)}\n`,
 		`[node name="AheadCross" type="Marker3D" parent="Rig"]\n${at(0, 1.9, -2.6)}\n`, `[node name="AheadWheel" type="Marker3D" parent="Rig"]\n${at(0, 6.4, -2.6)}\n`, `[node name="AheadWide" type="Marker3D" parent="Rig"]\n${at(0, 0.95, -2.6)}\n`);   // (just ahead of its body: what its swings cut leaves from there and sweeps out, so it gets you right up against it too)
 	o += ext.map((x, i) => `[ext_resource type="${x[0]}" path="${x[1]}" id="x${i + 1}"]`).join('\n') + '\n\n' + sub.join('\n') + '\n' + nodes.join('\n');
-	fs.writeFileSync('scenes/kit/bodies/blade_body.tscn', o);
+	fs.writeFileSync('scenes/enemies/bodies/blade_body.tscn', o);
 }

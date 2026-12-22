@@ -634,7 +634,7 @@ func _mt_row(p) -> Array:
 ## the hook's cooldown) and the fist (punching now, its cooldown).
 func _mt_hands(p) -> Array:
 	var g = p.grapple
-	var m = p.melee
+	var m = p.fist
 	return [int(g.state), snappedf(float(g.get("_rope_len")), 0.0001), snappedf(float(g.cooldown_left()), 0.0001),
 		1 if float(m.get("_active")) > 0.0 else 0, snappedf(maxf(float(m.get("_cd")), 0.0), 0.0001)]
 
@@ -1110,11 +1110,11 @@ func _move_trace_checks(player) -> void:
 			p.head.rotation.x = deg_to_rad(80.0))
 	traces["punch_ground"] = await _mt_run(p, spot, 50, [], func(f: int) -> void:
 		if f == 5 or f == 12 or f == 40:   # (the second is too soon: cooldown)
-			p.melee.punch() if p.melee.get("_cd") <= 0.0 else null)
+			p.fist.punch() if p.fist.get("_cd") <= 0.0 else null)
 	traces["punch_rope"] = await _mt_run(p, spot, 60, hook, func(f: int) -> void:
 		aim_tower.call(f)
 		if f == 25:
-			p.melee.punch())
+			p.fist.punch())
 	tower.queue_free()
 	await physics_frame
 	# Hits: one in the first moments of a dash (a perfect dodge: no damage, the dash back), one
@@ -2113,7 +2113,7 @@ func _mantle_settings_checks(p) -> void:
 	_check("mantle: a ledge your jump clears by itself is never grabbed", starts.call(clears) == -1 and clears[25][1] > 2.2 and clears[25][2] < spot.z - 2.0, [starts.call(clears), clears[25].slice(0, 3)])
 	# An enemy is no ledge: jumping or dashing at one never climbs it.
 	ledge.position.x += 50.0
-	var foe = _spawn_fighter(spot + Vector3(0, 0, -4), {"max_health": 5000.0}, "res://scenes/kit/hasp.tscn")
+	var foe = _spawn_fighter(spot + Vector3(0, 0, -4), {"max_health": 5000.0}, "res://scenes/enemies/hasp.tscn")
 	await _frames(20)
 	var at_foe := []
 	for start_y: float in [0.3, 0.6, 1.0]:
@@ -2157,8 +2157,8 @@ func _hook_enemy_checks(player) -> void:
 	var at := Vector3(0, 300, 1500)
 	var boxes := [_test_box(at + Vector3(0, -0.5, 0), Vector3(80, 1, 80)), _test_box(at + Vector3(0, 10, -18), Vector3(60, 20, 2)),
 		_test_box(at + Vector3(-1.4, 1.0, -8), Vector3(2, 2, 2))]   # floor, a wall behind it all, a block with a ledge beside it
-	var f = _spawn_fighter(at + Vector3(0, 0, -10), {"max_health": 5000.0}, "res://scenes/kit/hasp.tscn")
-	var f2 = _spawn_fighter(at + Vector3(6, 0, -10), {"max_health": 5000.0}, "res://scenes/kit/hasp.tscn")
+	var f = _spawn_fighter(at + Vector3(0, 0, -10), {"max_health": 5000.0}, "res://scenes/enemies/hasp.tscn")
+	var f2 = _spawn_fighter(at + Vector3(6, 0, -10), {"max_health": 5000.0}, "res://scenes/enemies/hasp.tscn")
 	_put(player, at + Vector3(0, 0.1, 0))
 	player.rotation = Vector3.ZERO
 	await _frames(30)
@@ -2403,7 +2403,7 @@ func _hook_aim_checks(player) -> void:
 ## baked). Returns it once the navmesh is ready.
 func _leap_level(at: Vector3):
 	var s := GDScript.new()
-	s.source_code = "extends Greybox\nfunc _build() -> void:\n\twants_nav = true\n\tblock(-15, -1, -15, 15, 0, 15, FLOOR)\n\tblock(0, 0, -6, 12, 6, 6)\n\tjump_link(Vector3(-2, 0, 0), Vector3(3, 6, 0))\n"
+	s.source_code = "extends Level\nfunc _build() -> void:\n\twants_nav = true\n\tblock(-15, -1, -15, 15, 0, 15, FLOOR)\n\tblock(0, 0, -6, 12, 6, 6)\n\tjump_link(Vector3(-2, 0, 0), Vector3(3, 6, 0))\n"
 	s.reload()
 	var lvl = s.new()
 	lvl.position = at
@@ -2578,7 +2578,7 @@ func _pad_checks(player) -> void:
 	player.rotation.y = 0.0
 	await _frames(2)
 	var cam_xf: Transform3D = player.camera.global_transform
-	var dummy = load("res://scenes/parts/target.tscn").instantiate()
+	var dummy = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(dummy)
 	dummy.add_to_group("enemies")
 	var aim_at: Vector3 = cam_xf.origin + (-cam_xf.basis.z).rotated(Vector3.UP, deg_to_rad(-3.0)) * 20.0

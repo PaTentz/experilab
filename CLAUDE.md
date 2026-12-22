@@ -19,7 +19,7 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - Recordings (`lab/runs/*.jsonl`, newest 40) tell what happened in a fight, not what they like. Read the newest when they say they played.
 
 ## The game
-- **Vibe: dark and gory, like Bloodborne, Souls games, ULTRAKILL, DOOM.** Start from the creature or the place, then how it fights. The bar is to surpass ULTRAKILL, not copy it (`docs/ultrakill/`). What they have in mind (2026-12-17): "a combination of sekiro/bloodborne/devilmaycry/ultrakill, ultra fast paced".
+- **Vibe: dark and gory, like Bloodborne, Souls games, ULTRAKILL, DOOM.** Start from the creature or the place, then how it fights. The bar is to surpass ULTRAKILL, not copy it (`docs/design/ultrakill/`). What they have in mind (2026-12-17): "a combination of sekiro/bloodborne/devilmaycry/ultrakill, ultra fast paced".
 - Solo game. Nothing online until they say so: don't build, test or mention it. Keep the code.
 - Movement never loses speed. Check at their own values in `lab/active.json` (run 15, jump 12), not only the defaults.
 - The player won't have every weapon at the start. Dash, slide, wall run, slam from the start; the hook is earned. For now the sword is the main weapon (2026-12-18): build and tune fights for it. It may need reworking too (its damage, how it works): talk first.
@@ -58,7 +58,7 @@ Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bom
 - Commit when a change is tested. **Push and export builds only when they ask.** The two go together: every push also gets a new exe and zip in `F:\GODOT\FULL GAMES`, built from what was pushed (2026-12-20). Stop only programs I started.
 
 ## Where things are written
-- Enemies and bosses: `docs/enemies_and_bosses_talk.md`. Add their words and decisions during every talk; read the end before one.
-- The player's body (kept 2026-12-19 "for the time being"; in the game: his arms as you see them yourself; no legs, as in ULTRAKILL and DOOM, 2026-12-19): `docs/player_body.md`.
-- Weapons: `docs/weapons_redesign.md`, `docs/weapons.md`. Enemy kit: `docs/boss_kit.md`. Level pieces: `docs/level_parts.md`.
+- Enemies and bosses: `docs/design/enemies_and_bosses_talk.md`. Add their words and decisions during every talk; read the end before one.
+- The player's body (kept 2026-12-19 "for the time being"; in the game: his arms as you see them yourself; no legs, as in ULTRAKILL and DOOM, 2026-12-19): `docs/design/player_body.md`.
+- Weapons: `docs/design/weapons_redesign.md`, `docs/weapons.md`. Enemy kit: `docs/boss_kit.md`. Level pieces: `docs/level_parts.md`.
 - Ideas for later and rarely needed how-tos: the memory folder.

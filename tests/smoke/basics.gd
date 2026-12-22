@@ -83,7 +83,7 @@ func _basics_moves(player, _hud) -> void:
 	var pad := _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 20))
 	await physics_frame
 	# Slam: dive from 6 m next to a target, hold slide: it lands hard and hurts the target
-	var dummy = load("res://scenes/parts/target.tscn").instantiate()
+	var dummy = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(dummy)
 	dummy.global_position = Vector3(202, 0, 6)
 	player.global_position = Vector3(200, 6, 6)
@@ -108,7 +108,7 @@ func _basics_moves(player, _hud) -> void:
 	await _frames(10)
 
 	# Melee: punch a target in reach; a punch parries a projectile
-	var near = load("res://scenes/parts/target.tscn").instantiate()
+	var near = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	pad = _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 40))
 	root.add_child(near)
 	near.global_position = Vector3(200, 0, -1.6)
@@ -118,45 +118,45 @@ func _basics_moves(player, _hud) -> void:
 	player.velocity = Vector3.ZERO
 	player.reset_physics_interpolation()
 	await _frames(5)
-	player.melee.punch()
+	player.fist.punch()
 	await _frames(2)
 	await _hitstop_over()
 	_check("punch hits", near.health.health < near.health.max_health, near.health.health)
 	near.global_position = Vector3(230, 0, 0)   # out of the way
 	await _frames(30)
-	var proj = load("res://scripts/combat/projectile.gd").new()   # loaded, not named (see top)
+	var proj = load("res://scripts/projectiles/projectile.gd").new()   # loaded, not named (see top)
 	proj.velocity = Vector3(0, 0, 14)
 	proj.damage = 12.0
 	root.add_child(proj)
 	proj.global_position = Vector3(200, 1.6, -7)
 	var parries := [0]
-	player.melee.parried.connect(func(c): parries[0] += c, CONNECT_ONE_SHOT)
+	player.fist.parried.connect(func(c): parries[0] += c, CONNECT_ONE_SHOT)
 	for i in 60:
 		await physics_frame
 		if proj.global_position.distance_to(player.camera.global_position) < 2.5:
-			player.melee.punch()
+			player.fist.punch()
 			break
 	_check("parry", parries[0] == 1 and proj.is_parried and proj.parried_by == player, [parries[0], proj.parried_by])
-	# Punch Can Parry off: the same punch goes through the shot: not sent back, it flies on at you. (A real enemy shot, KitShot, then hurts as always.)
+	# Punch Can Parry off: the same punch goes through the shot: not sent back, it flies on at you. (A real enemy shot, Shot, then hurts as always.)
 	await _hitstop_over()
-	player.melee.can_parry = false
-	player.melee._cd = 0.0
-	var through = load("res://scripts/combat/projectile.gd").new()
+	player.fist.can_parry = false
+	player.fist._cd = 0.0
+	var through = load("res://scripts/projectiles/projectile.gd").new()
 	through.velocity = Vector3(0, 0, 14)
 	through.damage = 12.0
 	root.add_child(through)
 	through.global_position = Vector3(200, 1.6, -7)
 	var no_parries := [0]
 	var count_none := func(c: int) -> void: no_parries[0] += c
-	player.melee.parried.connect(count_none)
+	player.fist.parried.connect(count_none)
 	var punched_it := false
 	for i in 90:
 		await physics_frame
 		if not punched_it and is_instance_valid(through) and through.global_position.distance_to(player.camera.global_position) < 2.5:
-			player.melee.punch()
+			player.fist.punch()
 			punched_it = true
-	player.melee.parried.disconnect(count_none)
-	player.melee.can_parry = true
+	player.fist.parried.disconnect(count_none)
+	player.fist.can_parry = true
 	var flies_on: bool = is_instance_valid(through) and not through.is_parried and through.velocity.z > 13.0 and through.global_position.z > player.global_position.z + 3.0
 	_check("Punch Can Parry off: a punch at a shot doesn't send it back, it flies on past you", punched_it and no_parries[0] == 0 and flies_on,
 		[punched_it, no_parries[0], through.velocity if is_instance_valid(through) else "gone"])
@@ -474,7 +474,7 @@ func _basics_guns(player, _hud) -> void:
 	# Point blank: pellets landing close hit much harder than the same blast a step back.
 	var per_pellet := []
 	for dist in [3.0, 10.0]:
-		var dm = load("res://scenes/parts/target.tscn").instantiate()
+		var dm = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 		root.add_child(dm)
 		var fwd: Vector3 = -player.global_basis.z
 		dm.global_position = player.camera.global_position + fwd * dist + Vector3.DOWN * 1.0   # its body centred on the crosshair
@@ -534,8 +534,8 @@ func _basics_guns(player, _hud) -> void:
 	lab.set_value("Rail", "in_loadout", true)
 	player.respawn()
 	var rp := _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 40))
-	var r1 = load("res://scenes/parts/target.tscn").instantiate()
-	var r2 = load("res://scenes/parts/target.tscn").instantiate()
+	var r1 = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
+	var r2 = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(r1)
 	root.add_child(r2)
 	for t in [r1, r2]:
@@ -691,7 +691,7 @@ func _one_shot_checks(p) -> void:
 	var back: bool = p.respawn_on_death
 	p.invulnerable = false
 	p.respawn_on_death = false
-	var Hit = load("res://scripts/kit/hit_info.gd")
+	var Hit = load("res://scripts/combat/hit_info.gd")
 	var deaths := [0]
 	var count := func() -> void: deaths[0] += 1
 	p.died.connect(count)

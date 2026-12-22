@@ -97,19 +97,19 @@ A hazard set off by Shot, and every barrel and mine, gets a body your hits find 
 Barrels and mines are solid (you can stand on them); a shootable saw only stops shots. Punches,
 slams and thrown blasts set them off too.
 
-## Event zones (EventZone, scripts/levels/hazards/event_zone.gd)
+## Event zones (EventZone, scripts/levels/zones/event_zone.gd)
 
 A box zone (docs/zones.md: `size`, origin at the middle of its bottom) that fires its `event`
 word when you walk in: `once`, or every time you come back. Inside a fight arena it fires the arena's event (its
 Events animation plays, and movers and hazards hear it). Anywhere else it goes to LevelEvents.
 
-## Level events (LevelEvents, scripts/levels/hazards/level_events.gd)
+## Level events (LevelEvents, scripts/levels/level_events.gd)
 
 `LevelEvents.fire(tree, "word")`: everything in the group "level_events" with
 on_level_event(word) hears it. A fight arena's events (a fighter's phase, a piece breaking)
 are passed on here too, so a boss phase can start the saws.
 
-## Ready-made (scenes/hazards/)
+## Ready-made (scenes/level_kit/hazards/)
 
 | Scene | What it is |
 |-------|------------|
@@ -128,12 +128,12 @@ are passed on here too, so a boss phase can start the saws.
 | sweeping_laser.tscn | a laser that turns round (6 s a turn) |
 | event_zone.tscn | an event zone |
 
-## Looks (resources/hazards/looks/ + scenes/hazards/looks/)
+## Looks (resources/hazards/looks/ + scenes/level_kit/hazards/looks/)
 
 Each look is a HazardLook file (resources/hazards/looks/): its scene, its kill word, its shape
 (box, on the floor, disc, a fixed cylinder: where it touches you, its zone, its body), solid or
 not, always shootable or not, and how it moves (spin, rise, burn, blink). saw, blade, spikes,
-block, fire, laser, rock, barrel, mine, none. The scenes are in scenes/hazards/looks/, plus beam (any Beam hazard) and drop_shadow (a Drop, or a Blast with no look). Materials in
+block, fire, laser, rock, barrel, mine, none. The scenes are in scenes/level_kit/hazards/looks/, plus beam (any Beam hazard) and drop_shadow (a Drop, or a Blast with no look). Materials in
 assets/materials/hazards/ (every material lives under assets/materials/). Every piece carries LookPart (scripts/levels/look_part.gd, shared with pads, checkpoints, doors and liquids: docs/zones.md): make it for a 1 x 1 x 1 m hazard with a
 1 m radius and tick how it fits (stretch with size or radius, place with size, shown in the
 game or only in the editor, copies in a ring like saw teeth or a grid like spikes, a light
@@ -141,7 +141,7 @@ reaching further on a bigger hazard, emitters spreading over its floor). Named p
 hazard moves: Spin, Rock, Light, Flames, Sparks, Beam, End, Shadow. A new look = a new HazardLook file
 and its scene, no code.
 
-Test level: scenes/levels/hazard_test.tscn (tested: tests/smoke/hazards.gd, section "hazards").
+Test level: tests/levels/hazard_test.tscn (tested: tests/smoke/hazards.gd, section "hazards").
 
 ## In the Lab
 

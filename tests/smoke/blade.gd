@@ -1,8 +1,8 @@
 extends "res://tests/smoke/whole.gd"
-## The first boss, its first body (docs/enemies_and_bosses_talk.md): every swing says from its first moment whether you
+## The first boss, its first body (docs/design/enemies_and_bosses_talk.md): every swing says from its first moment whether you
 ## can parry it, a wide flying cut you can send back, and it keeps up with you.
 
-const BLADE_BOSS := "res://scenes/kit/blade.tscn"
+const BLADE_BOSS := "res://scenes/enemies/blade.tscn"
 const CAN_PARRY: Array[StringName] = [&"side", &"tall", &"back", &"side_next", &"tall_next", &"behind", &"rush"]
 const SENDS_A_CUT: Array[StringName] = [&"side", &"tall", &"back", &"side_next", &"tall_next", &"behind", &"side_big", &"tall_big"]   # (only the cut that flies off the blade hurts)
 const ONLY_DODGE: Array[StringName] = [&"side_big", &"tall_big"]
@@ -10,7 +10,7 @@ const ONLY_DODGE: Array[StringName] = [&"side_big", &"tall_big"]
 
 # It can only do this one: nothing follows it, and no cut from the one before is still in the air.
 func _just_this(f, id: StringName) -> void:
-	for s in get_nodes_in_group("kit_shots"):
+	for s in get_nodes_in_group("shots"):
 		s.free()
 	f.reflexes.reflexes.clear()
 	for m in f.def.moves:
@@ -85,12 +85,12 @@ func _blade_checks(player) -> void:
 			seen[0] += 1 if who._glinted else 0
 			if not pressed[0] and ((seen[0] > (5 if id == &"rush" else 0) and who.parry_now() > 0.0) or (ONLY_DODGE.has(id) and who.stage == 2)):
 				pressed[0] = true
-				player.melee.punch())
+				player.fist.punch())
 		await _frames(3)
 		var row := {"lost": lost, "pressed": pressed[0], "down": f.is_down(), "for": snappedf(f._flinch_left, 0.1), "counted": float(f.habits._t.get("parries", 0.0)) > 0.5}
 		if id == &"side":
 			var hp: float = f.health.health
-			player.melee._rip(f)
+			player.fist._rip(f)
 			row["rip"] = snappedf(hp - f.health.health, 0.01)
 			row["lives"] = not f.health.is_dead
 		parried[id] = row
@@ -110,7 +110,7 @@ func _blade_checks(player) -> void:
 			f.habits.answered(how)
 		var n := 0
 		for i in 600:
-			var m = load("res://scripts/kit/move_picker.gd").pick_followup(f._by_id[&"side"], f._by_id, f.rng, {}, f.habits.current())
+			var m = load("res://scripts/enemies/moves/move_picker.gd").pick_followup(f._by_id[&"side"], f._by_id, f.rng, {}, f.habits.current())
 			n += 1 if ONLY_DODGE.has(m.id) else 0
 		share[how] = n / 600.0
 	_check("the blade: always parry and the swings you can only dodge come more; always dodge and they come no less", share["parries"] > share[""] + 0.12 and share["dodges"] > share[""] - 0.06 and share[""] > 0.35, share)
@@ -134,8 +134,8 @@ func _flying_cut_checks(player, at: Vector3) -> void:
 		var hp: float = f.health.health
 		f.force_move(&"cut")
 		var shot = null
-		await _until(func() -> bool: return get_nodes_in_group("kit_shots").any(func(s) -> bool: return s.shooter == f), 90)
-		for s in get_nodes_in_group("kit_shots"):
+		await _until(func() -> bool: return get_nodes_in_group("shots").any(func(s) -> bool: return s.shooter == f), 90)
+		for s in get_nodes_in_group("shots"):
 			shot = s if s.shooter == f else shot
 		var aside := {"near its end": 2.2, "past its end": 4.0, "parry its end": 2.0}.get(how, 0.0) as float
 		_put(player, at + Vector3(aside, 0.1, 14.0))
@@ -155,8 +155,8 @@ func _flying_cut_checks(player, at: Vector3) -> void:
 				tall = player.collider.shape.height
 			if how.begins_with("parry") and not sent:
 				_aim_at(player, f.global_position + Vector3.UP * 1.5)
-				if player.melee._active <= 0.0 and shot.nearest(player.camera.global_position).distance_to(player.camera.global_position) < 3.0:
-					player.melee.punch()
+				if player.fist._active <= 0.0 and shot.nearest(player.camera.global_position).distance_to(player.camera.global_position) < 3.0:
+					player.fist.punch()
 				sent = shot.is_parried
 			await physics_frame
 		Input.action_release("slide")
@@ -164,7 +164,7 @@ func _flying_cut_checks(player, at: Vector3) -> void:
 		out[how] = [snappedf(player.max_health - player.health, 0.1), sent, snappedf(hp - f.health.health, 0.01)]
 		await _hitstop_over()
 		player.velocity = Vector3.ZERO
-		for s in get_nodes_in_group("kit_shots"):
+		for s in get_nodes_in_group("shots"):
 			s.queue_free()
 		await _crowd_free([f])
 		await _frames(30)
@@ -185,7 +185,7 @@ func _cuts_from_swings_checks(player, at: Vector3) -> void:
 		for i in 100:
 			f.global_position = at   # (it would come at you: here only its cut does)
 			f.velocity = Vector3.ZERO
-			for s in get_nodes_in_group("kit_shots"):
+			for s in get_nodes_in_group("shots"):
 				if s.shooter == f and made == null:
 					made = s
 					out[id] = {"slant": s.def.slant, "send_back": s.parryable(), "block": s.blockable(), "red": s.def.color.r > s.def.color.b + 0.5}
@@ -221,7 +221,7 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 					break
 				f.global_position = at
 				f.velocity = Vector3.ZERO
-				for s in get_nodes_in_group("kit_shots"):
+				for s in get_nodes_in_group("shots"):
 					if d == 0.0 and s.shooter == f:
 						s.free()
 				inside = inside or (f.stage == 2 and not edge.players_inside().is_empty())
@@ -243,8 +243,8 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 	var slips := [0]
 	var slip := func() -> void: slips[0] += 1
 	player.perfect_dodged.connect(slip)
-	var note := func(who, node, left: float) -> void: seen.append([who, node.is_in_group("kit_shots"), left])
-	var events = load("res://scripts/kit/fighters.gd").events   # (not by its name: this file is read before the game's own parts are there)
+	var note := func(who, node, left: float) -> void: seen.append([who, node.is_in_group("shots"), left])
+	var events = load("res://scripts/enemies/fighter/fighters.gd").events   # (not by its name: this file is read before the game's own parts are there)
 	events.glint.connect(note)
 	for id: StringName in [&"side", &"tall_next", &"side_big"]:
 		for d: float in [1.3, 3.0, 13.0]:
@@ -266,7 +266,7 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 						f.velocity = Vector3.ZERO
 					_aim_at(player, f.global_position + Vector3.UP * 1.5)
 					if how == "late dash":
-						for s in get_nodes_in_group("kit_shots"):
+						for s in get_nodes_in_group("shots"):
 							if not did and s.shooter == f and s.global_position.distance_to(player.global_position + Vector3.UP) < 2.6:
 								did = true
 								player.dash.charges = 3.0
@@ -276,7 +276,7 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 						if how == "guard":
 							player.sword.force_guard = true
 						else:
-							player.melee.punch()
+							player.fist.punch()
 					await physics_frame
 					open = open or f.is_down()
 					if open:
@@ -286,7 +286,7 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 				got["%s %.1f m, %s" % [id, d, how]] = {"did": did, "open": open, "lost": player.max_health - player.health, "last moment": slips[0], "glints": seen.size(), "on the cut": not seen.is_empty() and seen[0][1]}
 				await _hitstop_over()
 				await _crowd_free([f])
-				_clear("kit_shots")
+				_clear("shots")
 				await _frames(20)
 	events.glint.disconnect(note)
 	player.perfect_dodged.disconnect(slip)
@@ -394,8 +394,8 @@ func _answer_checks(player) -> void:
 	var at := Vector3(0, 300, 1300)
 	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(300, 1, 300))
 	player.invulnerable = false
-	var Last = load("res://scripts/kit/last_dodge.gd")
-	var Sight = load("res://scripts/kit/foresight.gd")
+	var Last = load("res://scripts/enemies/reactions/last_dodge.gd")
+	var Sight = load("res://scripts/enemies/reactions/foresight.gd")
 
 	# What it sees you do.
 	_put(player, at + Vector3(0, 0.1, 40))
@@ -488,7 +488,7 @@ func _do_dodge(player, how: String) -> void:
 			player.velocity = Vector3(24, 0, 0)
 			Input.action_press("slide")
 	for i in 3:
-		load("res://scripts/kit/last_dodge.gd").of(player)
+		load("res://scripts/enemies/reactions/last_dodge.gd").of(player)
 		await physics_frame
 
 
@@ -535,7 +535,7 @@ func _answered(player, at: Vector3, how: String, then: String) -> Dictionary:
 				"parry":
 					if f.move != null and f._glinted:
 						did = true
-						player.melee.punch()
+						player.fist.punch()
 				"dash another way":
 					if t > 0.31 and not player.dash.waiting():   # (as soon as its cooldown lets you)
 						did = true
@@ -607,7 +607,7 @@ func _earned_checks(player) -> void:
 	var opened := await _guarded(player, f, &"side")
 	var for_s: float = f._flinch_left
 	await _hitstop_over()
-	var clean: bool = get_nodes_in_group("kit_shots").filter(func(s) -> bool: return s.shooter == f and not s.is_queued_for_deletion()).is_empty()
+	var clean: bool = get_nodes_in_group("shots").filter(func(s) -> bool: return s.shooter == f and not s.is_queued_for_deletion()).is_empty()
 	f._flinch_left = 2.2   # (the check waits half a second before each cut, to forget your speed)
 	var cuts := []   # ([still open as it's cut, what it took, what it should: speed, move and riposte, health back])
 	for k in 3:
@@ -649,7 +649,7 @@ func _earned_checks(player) -> void:
 		var open := false
 		for i in 150:
 			var left: float = f.acts_at(row[0]) - (f._anim.current_animation_position if f.move != null else 0.0)
-			if not went and f.move != null and (get_nodes_in_group("kit_shots").any(func(s) -> bool: return s.shooter == f) if row[1] == "late" else left < 0.5):
+			if not went and f.move != null and (get_nodes_in_group("shots").any(func(s) -> bool: return s.shooter == f) if row[1] == "late" else left < 0.5):
 				went = true
 				player.dash.charges = 3.0
 				player.dash.start(player.velocity, Vector3.RIGHT if row[1] == "early" else (f.global_position - player.global_position).normalized())
@@ -710,7 +710,7 @@ func _earned_checks(player) -> void:
 	hp = f.health.health
 	var res = C.strike(f, &"hit", 1.0, f.global_position + Vector3(0, 1.5, 0.3), 1, shot)
 	await _frames(2)
-	var coming: Array = get_nodes_in_group("kit_shots").filter(func(s) -> bool: return s.shooter == f)
+	var coming: Array = get_nodes_in_group("shots").filter(func(s) -> bool: return s.shooter == f)
 	var sent: bool = res.warded and f.health.health == hp and coming.size() == 1 and coming[0].parryable() and coming[0].velocity.dot(player.global_position - coming[0].global_position) > 0.0
 	for s in coming:
 		s.queue_free()
@@ -722,7 +722,7 @@ func _earned_checks(player) -> void:
 	await _crowd_free([f])
 
 	# Everybody else is as before: all of a hit counts, no deep cuts, no guard.
-	var other = load("res://scenes/kit/headsman.tscn").instantiate()
+	var other = load("res://scenes/enemies/headsman.tscn").instantiate()
 	var d = other.def
 	_check("only this boss has it: for everybody else every hit counts in full", d.unearned_damage == 1.0 and d.opens_for == 0.0 and d.deep_cut == 0.0 and d.guards_after == 0 and absf(R - 600.0) < 0.01, R)
 	other.free()
@@ -772,7 +772,7 @@ func _guard_once_checks(player, at: Vector3) -> void:
 			await physics_frame
 		got[how] = {"guards": began.count(&"guard"), "up for": snappedf(up / 60.0, 0.01), "attacks": began.filter(func(id) -> bool: return id != &"guard" and id != &"slip").size()}
 		await _crowd_free([f])
-		_clear("kit_shots")
+		_clear("shots")
 	player.velocity = Vector3.ZERO
 	player.invulnerable = false
 	_check("the blade: it guards when it sees you coming, once for two cuts; stand there or stay far and it doesn't guard at all, it attacks",
@@ -800,7 +800,7 @@ func _sent_back_checks(player, at: Vector3) -> void:
 		var did := false
 		for i in 60 * 4:
 			_aim_at(player, f.global_position + Vector3.UP * 1.5)
-			for s in get_nodes_in_group("kit_shots"):
+			for s in get_nodes_in_group("shots"):
 				if s.shooter != f:
 					continue
 				if s.is_parried:
@@ -812,7 +812,7 @@ func _sent_back_checks(player, at: Vector3) -> void:
 						"perfect guard":
 							player.sword.force_guard = true
 						"punch":
-							player.melee.punch()
+							player.fist.punch()
 						"slash":
 							player.sword.slash()
 			await physics_frame
@@ -823,7 +823,7 @@ func _sent_back_checks(player, at: Vector3) -> void:
 		got[how] = {"sent back": sent, "on time": well, "open for": snappedf(opened, 0.01)}
 		await _hitstop_over()
 		await _crowd_free([f])
-		_clear("kit_shots")
+		_clear("shots")
 	_check("the blade: a flying cut you send back on time (a perfect guard, a punch) opens it when it hits; one your raised guard or a slash bounces back doesn't",
 		got.values().all(func(g: Dictionary) -> bool: return g["sent back"]) and got["perfect guard"]["open for"] > 1.2 and got["punch"]["open for"] > 1.2 and got["guard held up"]["open for"] < 0.0 and got["slash"]["open for"] < 0.0, got)
 
@@ -903,7 +903,7 @@ func _body_drag_checks(player) -> void:
 			if d > 0.0 and String(id).begins_with("side"):
 				late[id] = (fastest[3] - fastest[1]) / 60.0
 		await _crowd_free([f])
-		_clear("kit_shots")
+		_clear("shots")
 	var off := {}
 	for id: StringName in [&"side", &"tall", &"side_big", &"tall_big", &"back"]:
 		var a: Array = paths[[id, 0.0]]
@@ -979,7 +979,7 @@ func _body_drag_checks(player) -> void:
 		slips.append([snappedf(most, 0.001), f.global_position.distance_to(from) > 3.0])
 		await _crowd_free([f])
 	_check("the blade: from standing straight into its sidestep, its body doesn't jerk (the sway of its run comes on softly)", slips.all(func(s: Array) -> bool: return s[1] and s[0] < 0.08), slips)
-	_clear("kit_shots")
+	_clear("shots")
 	floor_box.queue_free()
 	player.velocity = Vector3.ZERO
 	_put(player, was_at)
@@ -1103,18 +1103,18 @@ func _hook_parry_checks(player) -> void:
 
 ## The colour of an attack says what you can do about it, the same for everybody (AttackColors): red = only dodge, nothing else is red.
 func _attack_color_checks(player) -> void:
-	var Colors = load("res://scripts/kit/attack_colors.gd")
+	var Colors = load("res://scripts/combat/attack_colors.gd")
 	var red: Color = Colors.LOOK.only_dodge
 	_check("attack colors: red is red, white is white", _reads_red(red) and Colors.LOOK.parry.s < 0.1 and Colors.of(6) == red and Colors.of(2) == red and Colors.of(0) == Colors.LOOK.parry)
-	var star = load("res://scripts/abilities/parry_glint.gd").new()
+	var star = load("res://scripts/fx/parry_glint.gd").new()
 	_check("attack colors: the white glint is all there right as you can parry (0.2 s before the blow), not as it lands", star.color == Color.WHITE and star.size_at(0.05) > 0.9 and star.size_at(0.15) > 0.6 and star.size_at(0.33) < 0.05, [star.size_at(0.05), star.size_at(0.15), star.size_at(0.33)])
 	star.free()
 	var wrong := []
 	var too_long := []
 	var n := {"shots": 0, "red shots": 0, "lights": 0, "moves only dodged": 0}
-	for file: String in DirAccess.get_files_at("res://resources/kit/shots"):
-		var def = load("res://resources/kit/shots/" + file)
-		var k = load("res://scripts/kit/kit_shot.gd").new()
+	for file: String in DirAccess.get_files_at("res://resources/enemies/shots"):
+		var def = load("res://resources/enemies/shots/" + file)
+		var k = load("res://scripts/projectiles/shot.gd").new()
 		k.def = def
 		n["shots"] += 1
 		n["red shots"] += 0 if k.parryable() else 1
@@ -1125,14 +1125,14 @@ func _attack_color_checks(player) -> void:
 	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
-	for file: String in DirAccess.get_files_at("res://scenes/kit"):
-		var probe = load("res://scenes/kit/" + file).instantiate() if file.ends_with(".tscn") else null
+	for file: String in DirAccess.get_files_at("res://scenes/enemies"):
+		var probe = load("res://scenes/enemies/" + file).instantiate() if file.ends_with(".tscn") else null
 		if probe == null or not probe.has_method("force_move") or probe.def == null:
 			if probe != null:
 				probe.free()
 			continue
 		probe.free()
-		var f = await _beast_at(player, "res://scenes/kit/" + file, at, 6.0)
+		var f = await _beast_at(player, "res://scenes/enemies/" + file, at, 6.0)
 		for m in f.find_children("*", "MeshInstance3D", true, false):   # (a stitch on the first boss's head missed it and went on for millions of kilometres: a line across the screen)
 			if m.mesh is ArrayMesh:
 				n["meshes"] = n.get("meshes", 0) + 1
@@ -1154,7 +1154,7 @@ func _attack_color_checks(player) -> void:
 			if f.stage == 1 and f.feel != null and f.feel.burning() != only:
 				wrong.append([file, m.id, "burns" if f.feel.burning() else "doesn't burn"])
 			f.cancel_move()
-		_clear("kit_shots")
+		_clear("shots")
 		await _crowd_free([f])
 	_check("attack colors: every shot you can't send back is red and no other is; every body burns red for what you can only dodge and for nothing else; no light warns red for what you can parry",
 		wrong.is_empty() and n["shots"] > 15 and n["red shots"] >= 5 and n["lights"] >= 6 and n["moves only dodged"] >= 4, [wrong, n])
@@ -1368,7 +1368,7 @@ func _blade_lab_checks(player) -> void:
 				await physics_frame
 			f.blocked[id] = true
 			waits[[id, k]] = [t[0] / 60.0, t[1] / 60.0, f.ends_at(id) - f.stops_at(id)]
-			_clear("kit_shots")
+			_clear("shots")
 		lab.set_value("%s: move %s" % [T, id], "pause_after", null)
 		by_id[id].followup_chance = chance
 		by_id[id].after_miss_chance = again
@@ -1444,7 +1444,7 @@ func _line_checks(player) -> void:
 	for how: String in ["on it", "beside it", "jump", "late dash", "up the wall", "beside it on the wall", "it got you", "you opened it", "switched off"]:
 		_clear("cut_scars")
 		_clear("cut_slits")
-		_clear("kit_shots")
+		_clear("shots")
 		var f = await _beast_at(player, BLADE_BOSS, at, 8.0)
 		_just_this(f, &"tall_big")
 		var red = f._by_id[&"tall_big"]
@@ -1466,7 +1466,7 @@ func _line_checks(player) -> void:
 		for i in 260:
 			f.global_position = at
 			f.velocity = Vector3.ZERO
-			var shot_out: bool = get_nodes_in_group("kit_shots").any(func(s) -> bool: return s.shooter == f)
+			var shot_out: bool = get_nodes_in_group("shots").any(func(s) -> bool: return s.shooter == f)
 			if shot_out and not away and how != "it got you":   # (you step aside of the cut itself)
 				away = true
 			var lines: Array = get_nodes_in_group("cut_slits")
@@ -1563,7 +1563,7 @@ func _line_checks(player) -> void:
 
 
 func _volley() -> Script:
-	return load("res://scripts/kit/volley.gd")
+	return load("res://scripts/projectiles/volley.gd")
 
 
 ## The shapes it draws in the air from far off: a cross, a wheel, a cut as wide as the hall. Each has its own way out, and a hole in it is a hole.
@@ -1576,7 +1576,7 @@ func _shape_checks(player) -> void:
 	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
 	var glints := [0]
 	var count := func(_f, _at, _left) -> void: glints[0] += 1
-	var events = load("res://scripts/kit/fighters.gd").events
+	var events = load("res://scripts/enemies/fighter/fighters.gd").events
 	events.glint.connect(count)
 	var out := {}
 	# [move, where you are once it's off (from where you stood), what else you do]
@@ -1588,7 +1588,7 @@ func _shape_checks(player) -> void:
 		"cut: stand": [&"cut", Vector3.ZERO]}
 	for how: String in ways:
 		var id: StringName = ways[how][0]
-		_clear("kit_shots")
+		_clear("shots")
 		var f = await _beast_at(player, BLADE_BOSS, at, 18.0)
 		_just_this(f, id)
 		var chance: float = f._by_id[id].followup_chance
@@ -1608,7 +1608,7 @@ func _shape_checks(player) -> void:
 			f.global_position = at
 			f.velocity = Vector3.ZERO
 			var shot = null
-			for s in get_nodes_in_group("kit_shots"):
+			for s in get_nodes_in_group("shots"):
 				shot = s if s.shooter == f and not s._ended else shot
 			seen = seen or shot != null
 			var drawing: bool = shot != null and shot.drawing()
@@ -1627,7 +1627,7 @@ func _shape_checks(player) -> void:
 						_aim_at(player, f.global_position + Vector3.UP * 1.5)
 						if glints[0] > 0:
 							did = true
-							player.melee.punch()
+							player.fist.punch()
 					"wide: dash":
 						if near < 2.0:
 							did = true
@@ -1681,12 +1681,12 @@ func _shape_checks(player) -> void:
 	for dist: float in [8.0, 20.0]:
 		var n := 0
 		for i in 600:
-			var m = load("res://scripts/kit/move_picker.gd").pick(g.moves, &"fight", g.phase, dist, 0.0, {}, g.rng)
+			var m = load("res://scripts/enemies/moves/move_picker.gd").pick(g.moves, &"fight", g.phase, dist, 0.0, {}, g.rng)
 			n += 1 if m != null and m.id in [&"cross", &"wheel", &"wide"] else 0
 		picks[dist] = n / 600.0
 	_check("the blade: it draws its shapes only from far off, and then about one time in three", picks[8.0] == 0.0 and picks[20.0] > 0.25 and picks[20.0] < 0.6, picks)
 	await _crowd_free([g])
-	_clear("kit_shots")
+	_clear("shots")
 	floor_box.queue_free()
 	_put(player, was_at)
 	player.invulnerable = inv
@@ -1711,7 +1711,7 @@ func _side_checks(player) -> void:
 		"mixed": [[l, l, l, r, r], &"tall_big", l], "at it": [[fw, fw, fw], &"tall_big", l], "long ago": [[l, l, l], &"tall_big", l],
 		"wall there": [[l, l, l], &"tall_big", r], "switched off": [[l, l, l], &"tall_big", l]}
 	for how: String in ways:
-		_clear("kit_shots")
+		_clear("shots")
 		_clear("cut_slits")
 		_clear("cut_scars")
 		var f = await _beast_at(player, BLADE_BOSS, at, 10.0)
@@ -1752,7 +1752,7 @@ func _side_checks(player) -> void:
 			f.global_position = at
 			f.velocity = Vector3.ZERO
 			var first = null
-			for s in get_nodes_in_group("kit_shots"):
+			for s in get_nodes_in_group("shots"):
 				if s.shooter == f:
 					if not shots.has(s.get_instance_id()):
 						shots[s.get_instance_id()] = i
@@ -1769,7 +1769,7 @@ func _side_checks(player) -> void:
 			_clear("cut_slits")   # (the line it leaves is another check's)
 			await physics_frame
 			row["lost"] += maxf(before - player.health, 0.0)
-			if did and get_nodes_in_group("kit_shots").is_empty() and f.move == null:
+			if did and get_nodes_in_group("shots").is_empty() and f.move == null:
 				break
 		row["cuts"] = shots.size()
 		row["apart"] = snappedf((shots.values().max() - shots.values().min()) / 60.0, 0.01) if not shots.is_empty() else -1.0
@@ -1803,7 +1803,7 @@ func _side_checks(player) -> void:
 func _ending_checks() -> void:
 	var player = await _switch_mode(29, 20)
 	var run = get_first_node_in_group("run")
-	var slit = load("res://resources/kit/slits/blade_line.tres")
+	var slit = load("res://resources/enemies/slits/blade_line.tres")
 	var out := {}
 	var after := []
 	for how: String in ["on the floor", "hanging on a wall", "switched off"]:
@@ -1822,7 +1822,7 @@ func _ending_checks() -> void:
 		await _frames(10)
 		var scars := [[Vector2(-20, -9), Vector2(24, 3)], [Vector2(5, -25), Vector2(-9, 26)]]
 		for s: Array in scars:   # (as its red cuts leave them)
-			var c = load("res://scripts/kit/cut_slit.gd").new()
+			var c = load("res://scripts/projectiles/cut_slit.gd").new()
 			c.def = slit
 			c.shooter = f
 			ar.add_child(c)
@@ -1917,7 +1917,7 @@ func _ending_checks() -> void:
 
 # The shaft it's in now, or null.
 func _fall_of(ar):
-	var found: Array = ar.find_children("*", "FallingFloor", true, false)
+	var found: Array = ar.find_children("*", "PitRoom", true, false)
 	return found[0] if not found.is_empty() else null
 
 
@@ -1956,7 +1956,7 @@ func _hall_checks() -> void:
 	await _frames(150)   # (an earlier section's light in it goes first)
 	f.brain_on = false
 	f.cancel_move()
-	_clear("kit_shots")   # (only the one it sends now)
+	_clear("shots")   # (only the one it sends now)
 	w.list().clear()
 	w._again()
 	await _frames(60)
@@ -1966,7 +1966,7 @@ func _hall_checks() -> void:
 	_put(f, ar.global_position + Vector3(0, 0.1, -8))
 	await _frames(5)
 	f.force_move(&"cut")
-	await _until(func() -> bool: return not get_nodes_in_group("kit_shots").is_empty(), 200)
+	await _until(func() -> bool: return not get_nodes_in_group("shots").is_empty(), 200)
 	_put(player, ar.global_position + Vector3(20, 0.1, 6))   # (you're out of its way)
 	await _until(func() -> bool: return not w.list().is_empty(), 300)
 	var own: Array = w.list().duplicate(true)
@@ -2039,7 +2039,7 @@ func _hall_checks() -> void:
 	w = run.fight.get_node("WallCuts")
 	w.list().clear()
 	# the game closed and opened again: they're in the file of your tries
-	var FA = load("res://scripts/kit/fight_arena.gd")
+	var FA = load("res://scripts/enemies/arena/fight_arena.gd")
 	var records_was: Dictionary = FA.records
 	var loaded_was: bool = FA._records_loaded
 	FA.records_path = "user://test_wall_cuts.json"
@@ -2125,12 +2125,12 @@ func _fall_checks() -> void:
 	var player = get_first_node_in_group("player")
 	f.brain_on = false
 	f.break_off()
-	_clear("kit_shots")
+	_clear("shots")
 	_clear("volleys")
 	var p = f.def.phases[0]
 	var same: Array = [f.phase == 2, f.moves == f.def.moves, p.add_moves.is_empty(), p.remove_moves.is_empty(), p.speed == 1.0, f.attack_pace() == hall["pace"], f._mover.get_script() == hall["mover"], f._mover.accel == hall["accel"], p.opening_move == &""]
 	# It picks its moves as often as in the hall too, from near and from far off, and they cool as long.
-	var MP = load("res://scripts/kit/move_picker.gd")
+	var MP = load("res://scripts/enemies/moves/move_picker.gd")
 	var picks := func(phase: int, dist: float) -> Dictionary:
 		var r := RandomNumberGenerator.new()
 		r.seed = 5
@@ -2146,7 +2146,7 @@ func _fall_checks() -> void:
 	f.start_move(f._by_id[&"cross"])
 	var cools_here: float = f.cooling[&"cross"]
 	f.break_off()
-	_clear("kit_shots")
+	_clear("shots")
 	_clear("volleys")
 	_check("the fall: it picks its moves as often as in the hall, near and from far off, and they cool as long",
 		far_hall.size() > 3 and near_hall.size() > 3 and far_hall == far_fall and near_hall == near_fall and is_equal_approx(cools_here, f._by_id[&"cross"].cooldown),
@@ -2287,8 +2287,8 @@ func _rally_checks(player) -> void:
 ## A boss that lies open shows it, every one the same (AttackColors): lit light blue all over for exactly as long as it's open, fainter as that
 ## runs out, its mark on the ring too. Nobody smaller, nothing with the switch off, and not a body it left behind.
 func _open_light_checks(player) -> void:
-	var look = load("res://scripts/kit/attack_colors.gd").LOOK
-	var Tier = load("res://scripts/kit/fighter_def.gd").Tier
+	var look = load("res://scripts/combat/attack_colors.gd").LOOK
+	var Tier = load("res://scripts/enemies/fighter/fighter_def.gd").Tier
 	var ring = get_first_node_in_group("hud").ring
 	var was_at: Vector3 = player.global_position
 	var inv: bool = player.invulnerable
@@ -2324,7 +2324,7 @@ func _open_light_checks(player) -> void:
 			await physics_frame
 			await process_frame
 			if i == 12 and how in ["cut", "deep cut"]:
-				f.receive_hit(load("res://scripts/kit/hit_info.gd").make(20.0, Vector3.FORWARD, "test", 0, PackedStringArray(["melee"])))
+				f.receive_hit(load("res://scripts/combat/hit_info.gd").make(20.0, Vector3.FORWARD, "test", 0, PackedStringArray(["melee"])))
 			if i == 12 and how == "killed":
 				f.health.health = 5.0
 				_combat().strike(f, &"melee", 200.0, f.global_position + Vector3.UP * 1.2)
@@ -2372,7 +2372,7 @@ func _rallied(player, at: Vector3, how: String) -> Dictionary:
 	f.reflexes.reflexes.clear()
 	f.brain_on = false
 	f.break_off()
-	_clear("kit_shots")
+	_clear("shots")
 	var r = f.def.phases[0].rally
 	var was := [r.on, r.parries]
 	r.on = true
@@ -2394,14 +2394,14 @@ func _rallied(player, at: Vector3, how: String) -> Dictionary:
 	var on_block := func(perfect: bool) -> void: did[0] += int(perfect)
 	player.sword.deflected.connect(on_parry)
 	player.sword.blocked.connect(on_block)
-	player.melee.parried.connect(on_punch)
+	player.fist.parried.connect(on_punch)
 	var glint := [-10.0, 0.0]   # (its last glint: when, and how long before the blow)
 	var tick := [0]
 	var on_glint := func(who, _where, left: float) -> void:
 		if who == f:
 			glint[0] = tick[0] / 60.0
 			glint[1] = left
-	var events = load("res://scripts/kit/fighters.gd").events
+	var events = load("res://scripts/enemies/fighter/fighters.gd").events
 	events.glint.connect(on_glint)
 	f.move_started.connect(func(id: StringName) -> void: out["answers"].append(id))
 	f.force_move(&"cut" if far else &"side")
@@ -2417,7 +2417,7 @@ func _rallied(player, at: Vector3, how: String) -> Dictionary:
 			_put(player, at + Vector3(0, 0.1, 30))
 		if how == "fist":
 			if soon:
-				player.melee.punch()
+				player.fist.punch()
 		else:
 			player.sword.force_guard = soon and not skip
 		await physics_frame
@@ -2441,12 +2441,12 @@ func _rallied(player, at: Vector3, how: String) -> Dictionary:
 	events.glint.disconnect(on_glint)
 	player.sword.deflected.disconnect(on_parry)
 	player.sword.blocked.disconnect(on_block)
-	player.melee.parried.disconnect(on_punch)
+	player.fist.parried.disconnect(on_punch)
 	r.on = was[0]
 	r.parries = was[1]
 	await _hitstop_over()
 	await _crowd_free([f])
-	_clear("kit_shots")
+	_clear("shots")
 	return out
 
 
@@ -2588,8 +2588,8 @@ func _dark_checks() -> void:
 		# its missed cuts light the wall again
 		f.brain_on = false
 		f.break_off()
-		_clear("kit_shots")
-		var w = load("res://scripts/kit/wall_cuts.gd").of(ar)
+		_clear("shots")
+		var w = load("res://scripts/enemies/arena/wall_cuts.gd").of(ar)
 		row["scars"] = [w != null and w.get_parent() == fl, w.list().size() if w != null else -1]
 		if w != null:
 			var lit_before: float = w.lamps().map(func(l) -> float: return l.light_energy).max()
@@ -2626,15 +2626,15 @@ func _dark_checks() -> void:
 	# The bodies hung in the hall are dead: his skin, but no light round their edges (it shows in the dark); his own body keeps it. In the fall
 	# none hang: it's a hole, only blackness above.
 	var hung := []
-	var room: Node = load("res://scenes/kit/arenas/blade_arena.tscn").instantiate()
+	var room: Node = load("res://scenes/enemies/arenas/blade_arena.tscn").instantiate()
 	var heights: Array = room.find_children("*", "Marker3D", true, false).filter(func(m) -> bool: return m.get_parent() is HangingBodies).map(func(m) -> float: return m.position.y)
 	_check("the hall: bodies hang at many heights (low ones too)", heights.size() >= 12 and heights.max() - heights.min() > 12.0, [heights.size(), heights.min(), heights.max()])
 	for h in room.find_children("*", "HangingBodies", true, false):
 		var look = h.body.surface_get_material(0)
 		hung.append([look.get_shader_parameter("rim"), look.get_shader_parameter("meat") == load("res://assets/materials/blade/blade.tres").get_shader_parameter("meat")])
 	room.free()
-	var fall: Node = load("res://scenes/kit/rooms/blade_fall.tscn").instantiate()
-	var floors := fall.find_children("*", "FallingFloor", true, false)
+	var fall: Node = load("res://scenes/enemies/rooms/blade_fall.tscn").instantiate()
+	var floors := fall.find_children("*", "PitRoom", true, false)
 	var in_fall := fall.find_children("*", "HangingBodies", true, false).size()
 	fall.free()
 	_check("no bodies hang in the fall (phases 2 and 3): it's a hole, only blackness above", in_fall == 0 and floors.size() == 1, [in_fall, floors.size()])
@@ -2673,7 +2673,7 @@ func _fights_like_start(mode: int) -> void:
 	player.invulnerable = true
 	f.brain_on = false
 	f.break_off()
-	_clear("kit_shots")
+	_clear("shots")
 	_clear("volleys")
 	_put(player, run.fight.global_position + Vector3(0, 0.1, 18))
 	_put(f, run.fight.global_position + Vector3(0, 0.1, -16))
@@ -2683,7 +2683,7 @@ func _fights_like_start(mode: int) -> void:
 ## Before a blow you can parry, the edge of what will hit you fills with light (EdgeLight, AttackColors.edge_light): it starts with the wind-up,
 ## only grows, runs along the blade from its root, is full as it glints and then goes. Never on one you can only dodge, never with it off.
 func _edge_light_checks(player) -> void:
-	var look = load("res://scripts/kit/attack_colors.gd").LOOK
+	var look = load("res://scripts/combat/attack_colors.gd").LOOK
 	var was_at: Vector3 = player.global_position
 	var inv: bool = player.invulnerable
 	var on_was: bool = look.edge_light
@@ -2698,7 +2698,7 @@ func _edge_light_checks(player) -> void:
 		f.reflexes.reflexes.clear()
 		f.brain_on = false
 		f.break_off()
-		_clear("kit_shots")
+		_clear("shots")
 		f.notice()
 		f.brain_on = false
 		var glint := [-1.0]
@@ -2706,7 +2706,7 @@ func _edge_light_checks(player) -> void:
 		var on_glint := func(who, _w, _left: float) -> void:
 			if who == f and glint[0] < 0.0:
 				glint[0] = tick[0]
-		var events = load("res://scripts/kit/fighters.gd").events
+		var events = load("res://scripts/enemies/fighter/fighters.gd").events
 		events.glint.connect(on_glint)
 		f.force_move(id)
 		var row := {"first": -1, "full": -1, "gone": -1, "shrank": false, "on the blade": true, "glint": -1}
@@ -2734,7 +2734,7 @@ func _edge_light_checks(player) -> void:
 		events.glint.disconnect(on_glint)
 		got[how] = row
 		await _crowd_free([f])
-		_clear("kit_shots")
+		_clear("shots")
 	look.edge_light = on_was
 	var white := func(how: String) -> bool:
 		var r: Dictionary = got[how]
@@ -2760,11 +2760,11 @@ func _fall_cut_checks() -> void:
 	player.invulnerable = true
 	f.brain_on = false
 	f.break_off()
-	var fl = ar.find_children("*", "FallingFloor", true, false)[0]
-	var w = load("res://scripts/kit/wall_cuts.gd").of(ar)
+	var fl = ar.find_children("*", "PitRoom", true, false)[0]
+	var w = load("res://scripts/enemies/arena/wall_cuts.gd").of(ar)
 	var lit := func() -> float: return w.lamps().map(func(l) -> float: return l.light_energy).max()
 	var row := {"there": w != null and w.get_parent() == fl and f.phase == 2}
-	var L = load("res://scripts/kit/wall_cuts.gd").LIGHT
+	var L = load("res://scripts/enemies/arena/wall_cuts.gd").LIGHT
 	row["violet"] = w != null and (w.lamps() + fl._lamps).all(func(l) -> bool: return l.light_color.is_equal_approx(L)) and fl._lamps.size() == 3
 	if w != null:
 		row["lit before"] = snappedf(lit.call(), 0.01)
@@ -2798,7 +2798,7 @@ func _fall_cut_checks() -> void:
 ## His colour is purple (the boss's on the ring), in every phase: the nerves of his blade at rest and the light round his body's edge; red only
 ## while he winds up one you can only dodge. The hide he sheds has no light round its edge. The light in his cuts is the same everywhere (WallCuts.LIGHT).
 func _purple_checks() -> void:
-	var look = load("res://scripts/kit/attack_colors.gd").LOOK
+	var look = load("res://scripts/combat/attack_colors.gd").LOOK
 	await _switch_mode(29, 1)
 	await _until(func() -> bool: return get_first_node_in_group("run") != null and get_first_node_in_group("run").fight != null and not get_first_node_in_group("run").fight.all_fighters().is_empty(), 400)
 	await _frames(30)
@@ -2829,12 +2829,12 @@ func _purple_checks() -> void:
 		return c.is_equal_approx(Color(rig.nerves_colour.r * 0.65, rig.nerves_colour.g * 0.65, rig.nerves_colour.b * 0.65)) and m.get_shader_parameter(&"rim") > 0.0
 	_check("his colour: the nerves of his blade glow at rest in his own colour, red only while he winds up one you can only dodge; his body's edge glows in it too",
 		close.call(rest, rig.nerves_colour) and rig.nerves_colour.r > 0.5 and rig.nerves_colour.g > 0.5 and close.call(hot, look.only_dodge) and purple.call(skin) and purple.call(under), [rest, hot, skin.get_shader_parameter(&"rim_colour"), under.get_shader_parameter(&"rim_colour")])
-	var dead = load("res://scripts/kit/shed.gd").dead_hide(skin)
+	var dead = load("res://scripts/enemies/bosses/shed.gd").dead_hide(skin)
 	_check("...the hide he sheds keeps his skin but has no light round its edge", dead != skin and dead.get_shader_parameter(&"rim") == 0.0 and dead.get_shader_parameter(&"meat") == skin.get_shader_parameter(&"meat"), dead.get_shader_parameter(&"rim"))
-	var W = load("res://scripts/kit/wall_cuts.gd")
+	var W = load("res://scripts/enemies/arena/wall_cuts.gd")
 	var w = W.of(ar)
 	var hall: Array = w.lamps().map(func(l) -> bool: return l.light_color.is_equal_approx(W.LIGHT)) if w != null else []
-	var WI = load("res://scripts/kit/way_in.gd")
+	var WI = load("res://scripts/enemies/bosses/way_in.gd")
 	hall.append(WI._hole_look != null and WI._hole_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT) and WI._shaft_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT))
 	_check("...the light in his cuts in the hall is his (the cuts, the light in the air, the hall's lamps, the hole he cuts to come in)", hall.size() >= 5 and hall.all(func(x: bool) -> bool: return x) \
 		and W._line_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT) and W._air_look.get_shader_parameter(&"colour").is_equal_approx(W.LIGHT), hall)
@@ -2957,7 +2957,7 @@ func _guard_hits_checks(player) -> void:
 	var keep := {}
 	for k: String in ["perfect_shot_slash", "perfect_blow_slash", "perfect_damage_mult", "perfect_heal"]:
 		keep[k] = sw.st.get(k)
-	var as_made = load("res://scripts/weapons/blade_stats.gd").new()
+	var as_made = load("res://scripts/weapons/sword/blade_stats.gd").new()
 	sw.st.perfect_heal = 0.0
 	sw.st.perfect_damage_mult = 2.0
 	var got := {}
@@ -2987,7 +2987,7 @@ func _guard_hits_checks(player) -> void:
 			_aim_at(player, f.global_position + Vector3.UP * 1.5)
 			sw._peak = row[3]
 			if row[1] == &"cut":
-				for s in get_nodes_in_group("kit_shots"):
+				for s in get_nodes_in_group("shots"):
 					if s.shooter == f and not s.is_parried and s.nearest(eye.global_position).distance_to(eye.global_position) < 3.4:
 						sw.force_guard = true
 			else:
@@ -3002,7 +3002,7 @@ func _guard_hits_checks(player) -> void:
 		got[row[0]] = [perfect[0], snappedf(hp - f.health.health, 0.01), snappedf(sw.cut_damage(sw.power_at(row[3]), 1.0), 0.01), snappedf(player.health - 40.0, 0.1), f.is_down()]
 		await _hitstop_over()
 		await _crowd_free([f])
-		_clear("kit_shots")
+		_clear("shots")
 	for k: String in keep:
 		sw.st.set(k, keep[k])
 	_check("perfect guard: a cut you send back, one that got right up to you and a rush you meet each do one normal slash's damage, more the faster you are, and win back health like a hit",

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bqf1kqc0s0qe1"]
+
+[ext_resource type="Script" uid="uid://de2jn3jr4dmj4" path="res://scripts/levels/zones/updraft.gd" id="1"]
+
+[node name="Updraft" type="Area3D" unique_id=894177551]
+script = ExtResource("1")

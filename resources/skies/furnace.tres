@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="SkyLook" format=3 uid="uid://d2dvvfdg3tqnf"]
 
-[ext_resource type="Script" uid="uid://k8gfynbuok45" path="res://scripts/fx/sky_look.gd" id="1_look"]
+[ext_resource type="Script" uid="uid://k8gfynbuok45" path="res://scripts/skies/sky_look.gd" id="1_look"]
 
 [resource]
 script = ExtResource("1_look")

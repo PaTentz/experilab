@@ -1,7 +1,7 @@
 # Your state
 
 What you're doing right now, in one place, for weapons and effects to read. Built 2026-12-12 as
-phase 3 of docs/weapons_plan.md (section 5). Phase 4's weapon effects ("while sliding: spread
+phase 3 of docs/history/weapons_plan.md (section 5). Phase 4's weapon effects ("while sliding: spread
 x0.6", "the first hit after switching: +20%") are built on it.
 
 ## The part: `PlayerState` (`player.state`)

@@ -1,4 +1,4 @@
-// What the nine tallest buildings in town share (docs/vertigo_look.md): the bright edge, paints, wood, depth behind a pane, digits.
+// What the nine tallest buildings in town share (docs/design/vertigo_look.md): the bright edge, paints, wood, depth behind a pane, digits.
 #include "res://assets/shaders/city/city.gdshaderinc"
 
 const vec3 EDGE = vec3(0.04, 0.90, 0.50);

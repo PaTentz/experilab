@@ -4,7 +4,7 @@ extends Node3D
 ## A body of liquid in a level (docs/liquids.md): water you swim in, lava that burns you...
 ## What it IS comes from its kind (LiquidKind, res://resources/liquids/): swim or stand on it,
 ## how it hurts, how it looks. Where it is comes from here: x/z rectangles (from its position),
-## its surface `top`, and how deep it goes. Drop scenes/liquids/water.tscn or lava.tscn into a
+## its surface `top`, and how deep it goes. Drop scenes/level_kit/liquids/water.tscn or lava.tscn into a
 ## level and size it in the Inspector; you see it in the editor.
 ## Water doesn't bring a basin: build the pool round it with pieces (its floor and walls).
 ## Lava brings its own floor at its surface, outside the level's geometry, so the hook still
@@ -16,7 +16,7 @@ extends Node3D
 const GROUP := "liquids"
 const WATER := preload("res://resources/liquids/water.tres")
 const LAVA := preload("res://resources/liquids/lava.tres")
-const AREA_LOOK := preload("res://scenes/looks/liquid_area.tscn")   ## one rectangle's look: Surface (in the kind's material), Embers (a kind that sparks)
+const AREA_LOOK := preload("res://scenes/level_kit/looks/liquid_area.tscn")   ## one rectangle's look: Surface (in the kind's material), Embers (a kind that sparks)
 
 signal player_burned   ## a hurting liquid just hurt you
 
@@ -213,7 +213,7 @@ func warning_text() -> String:
 	return kind.warning
 
 
-## The navmesh leaves it out (Greybox carves these): a deep swimming kind.
+## The navmesh leaves it out (Level carves these): a deep swimming kind.
 func keeps_walkers_out() -> bool:
 	return walkers_go_round and kind.swim and depth > 0.9
 

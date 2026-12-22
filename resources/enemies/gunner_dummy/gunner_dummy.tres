@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3 uid="uid://cfw8onf62aje6"]
+
+[ext_resource type="Script" uid="uid://o4l5i3k6ry8h" path="res://scripts/enemies/fighter/fighter_def.gd" id="1"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1_buvxe"]
+[ext_resource type="Script" uid="uid://cl2lnjwk4prbv" path="res://scripts/enemies/moves/move_def.gd" id="2"]
+[ext_resource type="Script" uid="uid://bb50glfqhp8qw" path="res://scripts/enemies/moves/phase_def.gd" id="33_780sy"]
+[ext_resource type="Script" uid="uid://b68hlxkhrud8n" path="res://scripts/levels/liquids/liquid_kind.gd" id="35_kxjal"]
+[ext_resource type="Resource" uid="uid://di4hfsrg87nqa" path="res://resources/enemies/gunner_dummy/aimed.tres" id="m1"]
+[ext_resource type="Resource" uid="uid://cwwexvhcei78b" path="res://resources/enemies/gunner_dummy/fan3.tres" id="m2"]
+[ext_resource type="Resource" uid="uid://c5ap5i84op3v1" path="res://resources/enemies/gunner_dummy/fan_gap.tres" id="m3"]
+[ext_resource type="Resource" uid="uid://b6twgi8j5pe5a" path="res://resources/enemies/gunner_dummy/ring.tres" id="m4"]
+[ext_resource type="Resource" uid="uid://dvl7fwb4na1uj" path="res://resources/enemies/gunner_dummy/spiral.tres" id="m5"]
+[ext_resource type="Resource" uid="uid://n2btxbwrvnyl" path="res://resources/enemies/gunner_dummy/flower.tres" id="m6"]
+[ext_resource type="Resource" uid="uid://bdujxa2tu65xm" path="res://resources/enemies/gunner_dummy/shotgun.tres" id="m7"]
+[ext_resource type="Resource" uid="uid://mvpsanss2isd" path="res://resources/enemies/gunner_dummy/lead_bolts.tres" id="m8"]
+[ext_resource type="Resource" uid="uid://dq7fb6buwo0th" path="res://resources/enemies/gunner_dummy/sphere.tres" id="m9"]
+[ext_resource type="Resource" uid="uid://bhs38kof31fao" path="res://resources/enemies/gunner_dummy/wall.tres" id="m10"]
+[ext_resource type="Resource" uid="uid://drqux8i4twh0n" path="res://resources/enemies/gunner_dummy/hoop.tres" id="m11"]
+[ext_resource type="Resource" uid="uid://latlm32tx8xi" path="res://resources/enemies/gunner_dummy/line.tres" id="m12"]
+[ext_resource type="Resource" uid="uid://dta1i5juagyfp" path="res://resources/enemies/gunner_dummy/wisps.tres" id="m13"]
+[ext_resource type="Resource" uid="uid://d3kbvplb7n0u0" path="res://resources/enemies/gunner_dummy/rocks.tres" id="m14"]
+[ext_resource type="Resource" uid="uid://bweu5l7c22je2" path="res://resources/enemies/gunner_dummy/fire_flask.tres" id="m15"]
+[ext_resource type="Resource" uid="uid://dmq7cbu5rxg3l" path="res://resources/enemies/gunner_dummy/burst.tres" id="m16"]
+[ext_resource type="Resource" uid="uid://bvwatuuem30ey" path="res://resources/enemies/gunner_dummy/stop_go_ring.tres" id="m17"]
+[ext_resource type="Resource" uid="uid://dmplpundiqnx" path="res://resources/enemies/gunner_dummy/whirl.tres" id="m18"]
+[ext_resource type="Resource" uid="uid://j4ch3e33i4iv" path="res://resources/enemies/gunner_dummy/weave_fan.tres" id="m19"]
+[ext_resource type="Resource" uid="uid://da7upnj7lmeey" path="res://resources/enemies/gunner_dummy/bounce_fan.tres" id="m20"]
+[ext_resource type="Resource" uid="uid://cupp38c2iyyy5" path="res://resources/enemies/gunner_dummy/speeding_ring.tres" id="m21"]
+[ext_resource type="Resource" uid="uid://byv7mcucl7shr" path="res://resources/enemies/gunner_dummy/heavy.tres" id="m22"]
+[ext_resource type="Resource" uid="uid://bcf7owlnqvpt0" path="res://resources/enemies/gunner_dummy/rain_on_you.tres" id="m23"]
+[ext_resource type="Resource" uid="uid://w05c044lke4b" path="res://resources/enemies/gunner_dummy/rain_spots.tres" id="m24"]
+[ext_resource type="Resource" uid="uid://pnm6c51lofsc" path="res://resources/enemies/gunner_dummy/ring_and_aimed.tres" id="m25"]
+[ext_resource type="Resource" uid="uid://btnwjb3vv0bdd" path="res://resources/enemies/gunner_dummy/el_fire.tres" id="m26"]
+[ext_resource type="Resource" uid="uid://gqo02af3sutd" path="res://resources/enemies/gunner_dummy/el_water.tres" id="m27"]
+[ext_resource type="Resource" uid="uid://dmmi3tqov4wde" path="res://resources/enemies/gunner_dummy/el_shock.tres" id="m28"]
+[ext_resource type="Resource" uid="uid://b88rr8jghoti7" path="res://resources/enemies/gunner_dummy/el_frost.tres" id="m29"]
+[ext_resource type="Resource" uid="uid://dxnl65jkmcrax" path="res://resources/enemies/gunner_dummy/el_oil.tres" id="m30"]
+
+[resource]
+script = ExtResource("1")
+title = "Gunner Dummy"
+tier = 3
+max_health = 300.0
+dies_to = null
+subtitle = "The Fight Kit's projectile tester"
+about = "Stands back and fires every kind of shot and pattern the kit has, one after another."
+hurt = "Anywhere. Hits above its shoulders are head hits. Hit it out of a wind-up and the shots it was about to fire never come."
+death_title = "YOU GOT GUNNED"
+walk_speed = 3.0
+keep_distance = 10.0
+moves = Array[ExtResource("2")]([ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4"), ExtResource("m5"), ExtResource("m6"), ExtResource("m7"), ExtResource("m8"), ExtResource("m9"), ExtResource("m10"), ExtResource("m11"), ExtResource("m12"), ExtResource("m13"), ExtResource("m14"), ExtResource("m15"), ExtResource("m16"), ExtResource("m17"), ExtResource("m18"), ExtResource("m19"), ExtResource("m20"), ExtResource("m21"), ExtResource("m22"), ExtResource("m23"), ExtResource("m24"), ExtResource("m25"), ExtResource("m26"), ExtResource("m27"), ExtResource("m28"), ExtResource("m29"), ExtResource("m30")])
+rest_min = 1.0
+rest_max = 1.8

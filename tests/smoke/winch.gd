@@ -1,9 +1,9 @@
 extends "res://tests/smoke/second_shot.gd"
-## The Winch, the second new enemy (docs/enemies_and_bosses_talk.md), and the shared cord it
+## The Winch, the second new enemy (docs/design/enemies_and_bosses_talk.md), and the shared cord it
 ## brought (Tether): the drag after a missed leap, the crash when you throw the corded one up, the
 ## snap, the fall when nobody is left, and the close-up hit that ends it.
 
-const WINCH := "res://scenes/kit/winch.tscn"
+const WINCH := "res://scenes/enemies/winch.tscn"
 
 
 ## A HASP `gap` metres in front of you and a Winch up behind it, awake, the cord on (unless `tie` is off).

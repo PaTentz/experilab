@@ -1,0 +1,161 @@
+[gd_scene format=3 uid="uid://dk2cnj56hkdd8"]
+
+[ext_resource type="Script" uid="uid://dp4qsosrd2otw" path="res://scripts/enemies/fighter/fighter.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/enemies/test_dummy/test_dummy.tres" id="2"]
+[ext_resource type="Script" uid="uid://d4jwsjr72sv4m" path="res://scripts/enemies/movers/walk_mover.gd" id="3"]
+[ext_resource type="Script" uid="uid://256nrwcmtid5" path="res://scripts/enemies/moves/hit_shape.gd" id="4"]
+[ext_resource type="Script" uid="uid://behwtavrhfs06" path="res://scripts/enemies/fighter/body_part.gd" id="5"]
+[ext_resource type="Script" uid="uid://dtkw5ilh54cd7" path="res://scripts/enemies/fighter/posture.gd" id="6"]
+[ext_resource type="Script" uid="uid://0u8ifsgnuk78" path="res://scripts/enemies/reactions/reflexes.gd" id="7"]
+[ext_resource type="Script" uid="uid://dhpkw6m6cjxwo" path="res://scripts/enemies/reactions/reflex_def.gd" id="8"]
+[ext_resource type="Script" uid="uid://b2meufvkdlvc2" path="res://scripts/enemies/fighter/fighter_feel.gd" id="9"]
+[ext_resource type="AnimationLibrary" path="res://resources/enemies/anims/dummy_body.tres" id="body_anims"]
+[ext_resource type="Resource" path="res://resources/fx/kills/test_dummy.tres" id="own_kill"]
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+
+[sub_resource type="StandardMaterial3D" id="skin"]
+albedo_color = Color(0.55, 0.5, 0.48, 1)
+
+[sub_resource type="CapsuleMesh" id="torso"]
+material = SubResource("skin")
+
+[sub_resource type="StandardMaterial3D" id="mark"]
+albedo_color = Color(0.9, 0.35, 0.2, 1)
+emission_enabled = true
+emission = Color(0.9, 0.35, 0.2, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="BoxMesh" id="eye"]
+material = SubResource("mark")
+size = Vector3(0.5, 0.12, 0.1)
+
+[sub_resource type="BoxMesh" id="arm"]
+material = SubResource("skin")
+size = Vector3(0.22, 0.22, 1.6)
+
+[sub_resource type="SphereShape3D" id="arm_hit"]
+radius = 0.55
+
+[sub_resource type="BoxShape3D" id="arm_shape"]
+size = Vector3(0.4, 0.4, 1.7)
+
+[sub_resource type="SphereShape3D" id="head_shape"]
+radius = 0.38
+
+[sub_resource type="BoxShape3D" id="back_shape"]
+size = Vector3(0.8, 0.8, 0.3)
+
+[sub_resource type="BoxShape3D" id="ground_hit"]
+size = Vector3(2.6, 1.2, 2.6)
+
+[sub_resource type="Resource" id="reflex_back"]
+script = ExtResource("8")
+threats = 80
+move = &"backstep"
+read_time = 0.15
+cooldown = 4.0
+max_range = 4.0
+
+[sub_resource type="Resource" id="reflex_side"]
+script = ExtResource("8")
+threats = 1
+move = &"sidestep"
+read_time = 0.8
+chance = 0.35
+cooldown = 5.0
+
+[node name="TestDummy" type="CharacterBody3D" unique_id=31969494]
+script = ExtResource("1")
+def = ExtResource("2")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1103534742]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("body_shape")
+
+[node name="Body" type="Node3D" parent="." unique_id=301658754]
+
+[node name="Torso" type="MeshInstance3D" parent="Body" unique_id=2016319155]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("torso")
+
+[node name="Eye" type="MeshInstance3D" parent="Body" unique_id=1170517374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -0.46)
+mesh = SubResource("eye")
+
+[node name="ArmPivot" type="Node3D" parent="Body" unique_id=2099119785]
+transform = Transform3D(1, 0, 0, 0, 0.8775831, 0.47942585, 0, -0.47942585, 0.8775831, 0.6, 1.45, 0)
+
+[node name="Arm" type="MeshInstance3D" parent="Body/ArmPivot" unique_id=1505099597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.8)
+mesh = SubResource("arm")
+
+[node name="ArmR" type="Area3D" parent="Body/ArmPivot" unique_id=2044915671]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.45)
+script = ExtResource("4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/ArmPivot/ArmR" unique_id=1097113913]
+shape = SubResource("arm_hit")
+
+[node name="ArmGuard" type="Area3D" parent="Body/ArmPivot" unique_id=1678232265]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.8)
+script = ExtResource("5")
+kind = 2
+damage_mult = 0.4
+tag_mults = Dictionary[String, float]({
+"explosive": 3.0
+})
+breakable = true
+break_health = 30.0
+removes_moves = Array[StringName]([&"swipe", &"swipe_back", &"lunge"])
+hides = Array[NodePath]([NodePath("../Arm")])
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/ArmPivot/ArmGuard" unique_id=1730838661]
+shape = SubResource("arm_shape")
+
+[node name="Head" type="Area3D" parent="Body" unique_id=44534760]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+script = ExtResource("5")
+crit = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Head" unique_id=1925563451]
+shape = SubResource("head_shape")
+
+[node name="Back" type="Area3D" parent="Body" unique_id=24037686]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.42)
+script = ExtResource("5")
+kind = 1
+damage_mult = 2.0
+posture_mult = 2.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Back" unique_id=737991160]
+shape = SubResource("back_shape")
+
+[node name="Ground" type="Area3D" parent="." unique_id=734854563]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -1.8)
+script = ExtResource("4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=169425778]
+shape = SubResource("ground_hit")
+
+[node name="Mover" type="Node" parent="." unique_id=784093152]
+script = ExtResource("3")
+
+[node name="Moves" type="AnimationPlayer" parent="." unique_id=2069757641]
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("body_anims")
+
+[node name="Posture" type="Node" parent="." unique_id=1474141264]
+script = ExtResource("6")
+max_posture = 120.0
+drain_delay = 2.0
+drain_rate = 25.0
+
+[node name="Reflexes" type="Node" parent="." unique_id=155697986]
+script = ExtResource("7")
+reflexes = Array[ExtResource("8")]([SubResource("reflex_back"), SubResource("reflex_side")])
+
+[node name="Feel" type="Node" parent="." unique_id=1114861741]
+script = ExtResource("9")
+kill = ExtResource("own_kill")

@@ -52,7 +52,7 @@ static func tone_at(body: Object, at: Vector3) -> Color:
 	var node := body as Node
 	if node == null:
 		return STONE
-	var level := node.get_parent() as Greybox
+	var level := node.get_parent() as Level
 	if level != null:
 		for p: Dictionary in level.parts:
 			var local: Vector3 = (level.global_transform * (p["xf"] as Transform3D)).affine_inverse() * at

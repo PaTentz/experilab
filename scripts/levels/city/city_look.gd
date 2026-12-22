@@ -1,6 +1,6 @@
 class_name CityLook
 extends Node3D
-## A piece of VERTIGO that looks like the city (docs/vertigo_look.md): the CityCovers under it give the
+## A piece of VERTIGO that looks like the city (docs/design/vertigo_look.md): the CityCovers under it give the
 ## level's plain blocks a new skin, and everything else under it (signs, steam, what floats outside) is
 ## only there to look at. Lab > World > City look: off = the colored squares again, and none of this.
 ## The level calls cover() while it builds, before its blocks are drawn.
@@ -14,7 +14,7 @@ func _ready() -> void:
 
 
 ## Takes the blocks its covers want out of what the level draws, and draws them both ways.
-func cover(level: Greybox) -> void:
+func cover(level: Level) -> void:
 	_squares = Node3D.new()
 	_squares.name = "Squares"
 	level.add_child(_squares)

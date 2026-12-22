@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="VolleyDef" format=3 uid="uid://w2h2wrshap1w"]
-
-[ext_resource type="Script" uid="uid://co86pedxfqwc3" path="res://scripts/kit/volley_def.gd" id="1"]
-[ext_resource type="Resource" uid="uid://cekltllqi5ys8" path="res://resources/kit/shots/oil_glob.tres" id="shot"]
-
-[resource]
-script = ExtResource("1")
-shot = ExtResource("shot")
-aim = 1

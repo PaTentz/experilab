@@ -7,7 +7,7 @@ static var guns_reload := true   ## (Ammo says: not while ammo is endless)
 
 
 ## The enemy it measures against: the Undertaker, as tuned in its file.
-const WHOM := "res://resources/kit/undertaker/undertaker.tres"
+const WHOM := "res://resources/enemies/undertaker/undertaker.tres"
 
 
 ## Its full health. (No class names in here: the weapons' files read this, and a name would

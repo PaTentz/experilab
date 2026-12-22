@@ -139,7 +139,7 @@ func tear(f: Fighter, row: RipDef) -> float:
 	return take
 
 
-## Everything `f` still holds flies straight to you (the parry's rip, Melee). Returns how much.
+## Everything `f` still holds flies straight to you (the parry's rip, Fist). Returns how much.
 func tear_all(f: Fighter, id: StringName) -> float:
 	if not _counts() or f == null:
 		return 0.0

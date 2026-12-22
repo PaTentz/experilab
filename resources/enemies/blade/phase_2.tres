@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PhaseDef" format=3]
+
+[ext_resource type="Resource" path="res://resources/enemies/blade/ending.tres" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/rally.tres" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/phase_def.gd" id="x3"]
+
+[resource]
+script = ExtResource("x3")
+at_health = 0.6666667
+last_act = ExtResource("x1")
+rally = ExtResource("x2")

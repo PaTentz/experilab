@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="VolleyDef" format=3 uid="uid://dqc0nekr8gesb"]
+
+[ext_resource type="Script" uid="uid://co86pedxfqwc3" path="res://scripts/projectiles/volley_def.gd" id="1"]
+[ext_resource type="Resource" uid="uid://dwehm2c0pmt0s" path="res://resources/enemies/shots/burst.tres" id="shot"]
+
+[resource]
+script = ExtResource("1")
+shot = ExtResource("shot")

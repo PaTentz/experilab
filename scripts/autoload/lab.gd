@@ -25,7 +25,7 @@ const MAIN_PACKED := "res://main_tuning.json"   ## the MAIN preset in an exporte
 const EngineSettings := preload("res://scripts/lab/engine_settings.gd")
 const DebugViz := preload("res://scripts/lab/debug_viz.gd")
 const ConsoleCommands := preload("res://scripts/lab/console_commands.gd")
-const NavPathScript := preload("res://scripts/game/nav_path.gd")
+const NavPathScript := preload("res://scripts/enemies/movers/nav_path.gd")
 const ModesScript := preload("res://scripts/game/modes.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 ## An export group with this name holds one placed piece's own settings (a cabinet's game and
@@ -125,12 +125,12 @@ const POSE_GROUP := "Pose"
 @export_range(0.25, 3.0, 0.05) var enemy_shot_speed := 1.0:   ## how fast the new enemies' and bosses' projectiles fly, all at once: 2 = twice as fast (harder to react to), 0.5 = half (easy to read and slip past); each shot's own speed stays in its file
 	set(v):
 		enemy_shot_speed = v
-		KitShot.speed_scale = v
+		Shot.speed_scale = v
 
 @export_range(20, 1000, 10) var enemy_shot_cap := 500:   ## the most enemy projectiles in the air at once (more are simply not fired): lower = lighter on slow PCs, but big patterns come out thinner
 	set(v):
 		enemy_shot_cap = v
-		KitShot.max_alive = v
+		Shot.max_alive = v
 
 @export_group("Surfaces")
 @export var surface_rules := true:   ## surfaces keep their rules (no hook, no wall-run: docs/level_pieces.md); off = you can hook and wall-run on every surface, to compare (their marks stay)
@@ -232,7 +232,7 @@ func _ready() -> void:
 		print("Lab: starts from MAIN, %d settings" % _base.values().reduce(func(n: int, s: Dictionary) -> int: return n + s.size(), 0))
 		_drop_dev_helpers.call_deferred()
 	_build_ui()
-	kit = LabKitTabs.new(self)
+	kit = LabEnemyTabs.new(self)
 	viz = DebugViz.new()
 	viz.name = "DebugViz"
 	add_child(viz)
@@ -436,7 +436,7 @@ func lab_sections() -> Array:
 
 
 var condition_tuning: ConditionTuning   ## the Status effects tab's shared numbers (Conditions' statics)
-var kit: LabKitTabs   ## the kit fight's tabs (scripts/autoload/lab_kit_tabs.gd)
+var kit: LabEnemyTabs   ## the kit fight's tabs (scripts/lab/lab_enemy_tabs.gd)
 
 
 ## A kit fight was built (or built again by a retry) after the scene was bound: its parts get

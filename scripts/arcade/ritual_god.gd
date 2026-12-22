@@ -1,6 +1,6 @@
 class_name ArcadeRitualGod
 extends Node3D
-## The god who is the RITUAL LOOP machine (scenes/parts/ritual_cabinet.tscn): what moves on it.
+## The god who is the RITUAL LOOP machine (scenes/arcade/ritual_cabinet.tscn): what moves on it.
 ## Nobody near: its eye is shut, the teeth locked together. You come close: it snaps open and stares at you, and now
 ## and then it blinks and the teeth clack. All the while the flame goes round its ring of rune stones, like in the
 ## game, and lights them one by one; when the whole ring has burned, every stone flares.

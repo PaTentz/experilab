@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/headsman/low.tres" id="x3"]
+[ext_resource type="Resource" path="res://resources/enemies/headsman/high.tres" id="x4"]
+[ext_resource type="Resource" path="res://resources/enemies/headsman/low_next.tres" id="x5"]
+[ext_resource type="Resource" path="res://resources/enemies/headsman/high_next.tres" id="x6"]
+
+[resource]
+script = ExtResource("x1")
+title = "Headsman"
+max_health = 19.0
+head_height = 0
+open_damage = 1.8
+subtitle = "It kept the last one for itself"
+about = "Four metres of butcher without a head. It carries its own in its left hand, and that is what watches you."
+hurt = "Shoot the head in its hand. It can only swing one way at a time: low, jump. High, slide. After the second swing it needs to get its breath back."
+phase_text = "It does not stop walking."
+death_title = "SHORTENED"
+sight_range = 60
+walk_speed = 10.5
+turn_speed = 200
+keep_distance = 4.5
+weight = 4
+cuts_off = 0.4
+jumps_floors = 0.5
+hide_out_of_reach = false
+moves = Array[ExtResource("x2")]([ExtResource("x3"), ExtResource("x4"), ExtResource("x5"), ExtResource("x6")])
+rest_min = 0.5
+rest_max = 1
+attack_cost = 2
+wait_distance = 3
+spread = 6
+keeps_up = 0.4
+gets_ahead = 5
+aims_ahead = 1

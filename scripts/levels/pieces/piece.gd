@@ -7,7 +7,7 @@ extends Node3D
 ## you change its numbers. Its origin is the middle of its bottom, so it sits on whatever you
 ## snap it to; turn it with the node's rotation.
 ##
-## In the game, a piece inside a Greybox level hands its parts to the level, which makes them
+## In the game, a piece inside a Level hands its parts to the level, which makes them
 ## solid and merges their looks with everything else (one body, a few meshes: as fast as the
 ## code-built levels, and the enemy paths bake from it). A piece anywhere else (an arena)
 ## builds its own solid body.
@@ -100,30 +100,30 @@ func _ready() -> void:
 		_redraw()
 		return
 	var h := holder()
-	# (in a Greybox level or a Mover, that takes the parts as they start: Greybox._take_pieces,
+	# (in a Level or a Mover, that takes the parts as they start: Level._take_pieces,
 	# LevelMover.take_pieces; added after they started, nothing takes it: it builds its own)
 	if h == null or h.is_node_ready():
 		_build_own()
 
 
-## The Greybox level it's in (it merges this piece), or null.
-func level() -> Greybox:
+## The Level it's in (it merges this piece), or null.
+func level() -> Level:
 	var n := get_parent()
 	while n != null:
-		if n is Greybox:
+		if n is Level:
 			return n
 		n = n.get_parent()
 	return null
 
 
 ## What takes its parts in the game: the nearest Mover above it (it moves with that), else
-## its Greybox level (merged into the level), else null (it builds its own body).
+## its Level (merged into the level), else null (it builds its own body).
 func holder() -> Node:
 	var n := get_parent()
 	while n != null:
 		if n.has_method("main_fighter"):   # (in a fight arena: it builds its own, so a retry's fresh arena doesn't double it)
 			return null
-		if n is Greybox or (n is AnimatableBody3D and n.has_method("take_pieces")):   # (a Mover)
+		if n is Level or (n is AnimatableBody3D and n.has_method("take_pieces")):   # (a Mover)
 			return n
 		n = n.get_parent()
 	return null

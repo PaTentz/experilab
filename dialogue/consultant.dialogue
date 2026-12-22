@@ -1,5 +1,5 @@
 # THE REAL ESTATE CONSULTANT
-# Everything he says. `him` is his ConsultantMind (scripts/npc/consultant_mind.gd):
+# Everything he says. `him` is his ConsultantMind (scripts/npc/consultant/consultant_mind.gd):
 # him.title() / him.home() / him.phase() (1 strangers, 2 getting to know him, 3 known),
 # him.flip() gives him the next title, him.push() is a good push while you're strangers,
 # him.talk_about("topic") counts a topic (rapport), him.done() = the talk ended properly.

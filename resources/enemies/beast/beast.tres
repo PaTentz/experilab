@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x4"]
+[ext_resource type="Resource" path="res://resources/enemies/beast/leap.tres" id="x5"]
+[ext_resource type="Resource" path="res://resources/enemies/beast/late_leap.tres" id="x6"]
+[ext_resource type="Resource" path="res://resources/enemies/beast/dodge.tres" id="x7"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x3")
+wave = "saw"
+from_hz = 170
+to_hz = 90
+duration = 0.16
+volume = 0.22
+vibrato_hz = 30
+vibrato_depth = 0.08
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x3")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.14
+volume = 0.28
+attack = 0.02
+smooth = 0.8
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x3")]([SubResource("r1"), SubResource("r2")])
+
+[resource]
+script = ExtResource("x1")
+title = "Rawhide"
+max_health = 8.0
+head_height = 0
+open_damage = 2.5
+subtitle = "It left its skin somewhere"
+about = "A beast the size of a horse with no skin on. They hunt together: one jumps at you while the others run ahead to where you are going."
+hurt = "Aim at it up close and it jumps aside, but not twice in a row: shoot where it lands. When its bite misses, it needs a moment to stop. That is when it dies."
+phase_text = "Alone it is prey. In a pack, so are you."
+death_title = "EATEN"
+sight_range = 60
+walk_speed = 17.5
+turn_speed = 420
+keep_distance = 8
+weight = 1.4
+circle_speed = 11
+circle_turn = Vector2(0.8, 2.2)
+jumps_floors = 10
+floor_jump_sound = SubResource("r3")
+hide_out_of_reach = true
+cuts_off = 0.7
+moves = Array[ExtResource("x4")]([ExtResource("x5"), ExtResource("x6"), ExtResource("x7")])
+rest_min = 0.25
+rest_max = 0.7
+attack_cost = 3
+wait_distance = 4
+spread = 5
+keeps_up = 0.6
+gets_ahead = 4
+aims_ahead = 1

@@ -23,7 +23,7 @@ func _surface_checks() -> void:
 	var at := SF_AT
 	# A level: a floor, a no-hook wall and a plain one side by side ahead of you (faces at z -10),
 	# and two long walls to run along (a no-wall-run one on your left, a plain one on your right).
-	var lvl = load("res://scripts/levels/greybox.gd").new()
+	var lvl = load("res://scripts/levels/level.gd").new()
 	lvl.position = at
 	var BP = load("res://scripts/levels/pieces/box_piece.gd")
 	var pieces := [
@@ -177,9 +177,9 @@ func both_marks_check(no_hook, no_run, steel) -> void:
 func _parts_checks(no_hook, steel) -> void:
 	var BP = load("res://scripts/levels/pieces/box_piece.gd")
 	var at := SF_AT + Vector3(0, 40, 60)
-	var lvl = load("res://scripts/levels/greybox.gd").new()
+	var lvl = load("res://scripts/levels/level.gd").new()
 	lvl.position = at
-	var start = load("res://scenes/parts/player_start.tscn").instantiate()
+	var start = load("res://scenes/level_kit/gameplay/player_start.tscn").instantiate()
 	start.position = Vector3(3, 0, 5)
 	start.rotation.y = PI / 2.0
 	lvl.add_child(start)
@@ -187,7 +187,7 @@ func _parts_checks(no_hook, steel) -> void:
 	host.size = Vector3(2, 1, 2)
 	host.surface = steel
 	lvl.add_child(host)
-	var lamp = load("res://scenes/parts/lamp.tscn").instantiate()
+	var lamp = load("res://scenes/level_kit/props/lamp.tscn").instantiate()
 	host.add_child(lamp)
 	lamp.position = Vector3(0, 3, 0)
 	lamp.owner = lvl   # (placed in the scene, like the editor does)

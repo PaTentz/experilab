@@ -135,7 +135,7 @@ func _condition_checks(player) -> void:
 		clouds[0].global_position = base + Vector3(20, 0, 6)
 	await _frames(2)
 	var blind: bool = not steam_d.sees(player)
-	load("res://scripts/kit/volley.gd").clear_all(self)
+	load("res://scripts/projectiles/volley.gd").clear_all(self)
 	await _frames(2)
 	var sees_again: bool = steam_d.sees(player)
 	_check("reactions: wet on burning puts it out in steam; enemies can't see through the steam; the end of a fight clears it",
@@ -157,7 +157,7 @@ func _condition_checks(player) -> void:
 	await _frames(40)   # (the burning ground builds burning on it)
 	_check("reactions: a flare (fire on oil) hurts (45 of your health: 2.25 on an enemy), ends the oil, sets those close burning, and the burning ground it leaves keeps setting them alight",
 		flare_hurt >= 2.2 and not fl.conditions.has(oiled) and ground.size() == 1 and near_d.conditions.has(burning), [flare_hurt, fl.conditions.has(oiled), ground.size(), near_d.conditions.has(burning)])
-	load("res://scripts/kit/volley.gd").clear_all(self)
+	load("res://scripts/projectiles/volley.gd").clear_all(self)
 
 	# 8. Flash freeze and thaw.
 	var ff = dummy.call(Vector3(-10, 0, 10), 0)
@@ -168,7 +168,7 @@ func _condition_checks(player) -> void:
 	ff.conditions.apply(burning)
 	var thaw: bool = not ff.conditions.has(frozen) and not ff.conditions.has(burning) and ff.conditions.has(wet)
 	_check("reactions: cold on wet freezes at once; fire on ice thaws it (wet, not burning)", flash and thaw, [flash, thaw])
-	load("res://scripts/kit/volley.gd").clear_all(self)
+	load("res://scripts/projectiles/volley.gd").clear_all(self)
 
 	# 9. Control wears off: each freeze makes the next meter bigger; after 3 in a row, a rest.
 	var ctl = dummy.call(Vector3(-20, 0, 10), 0)
@@ -250,12 +250,12 @@ func _condition_checks(player) -> void:
 
 	# 12. What builds them: an enemy's shot (fire bolt: 70, two start it), a fire hazard, the
 	# water and lava files, the Lab's test on your hits.
-	var KS = load("res://scripts/kit/kit_shot.gd")
+	var KS = load("res://scripts/projectiles/shot.gd")
 	var fd = dummy.call(Vector3(0, 0, 20), 3)
 	_put(player, base + Vector3(0, 0.1, 30))
 	player.health = player.max_health
 	await _frames(3)
-	var bolt = load("res://resources/kit/shots/fire_bolt.tres")
+	var bolt = load("res://resources/enemies/shots/fire_bolt.tres")
 	for i in 2:
 		var k = KS.new()
 		k.def = bolt
@@ -266,7 +266,7 @@ func _condition_checks(player) -> void:
 		await _frames(25)
 	var shot_burn: bool = player.conditions.has(burning)
 	player.conditions.clear()
-	var fire = load("res://scenes/hazards/fire.tscn").instantiate()
+	var fire = load("res://scenes/level_kit/hazards/fire.tscn").instantiate()
 	var gives_ok: bool = fire.gives == burning   # (its file gives burning)
 	fire.gives_amount = 150.0   # (one touch is enough here: a hurt shoves you off its middle)
 	root.add_child(fire)
@@ -284,7 +284,7 @@ func _condition_checks(player) -> void:
 	lab.set_value("Conditions", "test_condition", null)
 	var off_ok: bool = CB.hit_info(&"hit", 5.0, Vector3.ZERO).build.is_empty()
 	# (an old enemy hit with a build-up: nothing happens, no error)
-	var old = load("res://scenes/parts/target.tscn").instantiate()
+	var old = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(old)
 	old.global_position = base + Vector3(10, 0, 30)
 	await _frames(2)
@@ -364,7 +364,7 @@ func _condition_checks(player) -> void:
 	_check("conditions: what drifts off a body is its drift scene (any scene, tinted, sized to the body); a cloud's look is its scene's Look child",
 		drift_ok and cloud_look, [drifted.name if drifted != null else null, drift_ok, cloud_look])
 	player.conditions.clear()
-	load("res://scripts/kit/volley.gd").clear_all(self)
+	load("res://scripts/projectiles/volley.gd").clear_all(self)
 	_check("conditions: death clears them; the book's ids, slots, sounds and scenes hold together; codex page, Lab tabs and knobs; friends see yours online (bits -> the same look)",
 		dead_clear and data_ok and codex_ok and lab_ok and knob_ok and bits != 0 and look_ok, [dead_clear, bad, codex_ok, lab_ok, knob_ok, bits, look_ok])
 

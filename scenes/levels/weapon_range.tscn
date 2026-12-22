@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://dlxk3f4k1ocyw"]
 
-[ext_resource type="Script" uid="uid://6sehuy457e3q" path="res://scripts/levels/greybox.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/pieces/slab.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/pieces/box.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/liquids/water.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://scenes/parts/range_target.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/parts/sign.tscn" id="6"]
+[ext_resource type="Script" uid="uid://6sehuy457e3q" path="res://scripts/levels/level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/slab.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/box.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/liquids/water.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/gameplay/range_target.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/props/sign.tscn" id="6"]
 [ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="7"]
 
 [node name="WeaponRange" type="Node3D" unique_id=1688454676]

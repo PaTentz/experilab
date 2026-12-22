@@ -23,7 +23,7 @@ func _move_feel_checks(player) -> void:
 	var cam = player.camera
 	# Every move that plays its feel has a knob for it, and they're the numbers they always were.
 	var moves := {}
-	for path: String in ["abilities/dash", "abilities/grapple", "abilities/slam", "abilities/slide", "abilities/wallrun", "player/player"]:
+	for path: String in ["abilities/dash", "abilities/grapple/grapple", "abilities/slam", "abilities/slide", "abilities/wallrun", "player/player"]:
 		var rx := RegEx.create_from_string("move_feel\\.play\\(&\"(\\w+)\"")
 		for m in rx.search_all(FileAccess.get_file_as_string("res://scripts/%s.gd" % path)):
 			_feel_calm(player)
@@ -167,12 +167,12 @@ func _fight_feel_checks(player) -> void:
 	player.head.rotation.x = 0.0
 	await _frames(4)
 	_feel_calm(player)
-	player.melee.punch()
+	player.fist.punch()
 	var punch: Array = _feel_now(player)
 	await _hitstop_over()
 	await _crowd_free([d])
 	_feel_calm(player)
-	player.melee.punch()
+	player.fist.punch()
 	var air: Array = _feel_now(player)
 	_check("fight feel: a punch that lands freezes the game 0.07 s, one in the air doesn't", absf(punch[0] - 0.07) < 0.002 and air[0] == 0.0, [punch, air])
 
@@ -224,7 +224,7 @@ func _clear_freeze_checks(player) -> void:
 	var fx = root.get_node("Fx")
 	var sw = player.sword
 	var ff = player.fight_feel
-	var Feel = load("res://scripts/kit/feel.gd")
+	var Feel = load("res://scripts/enemies/fighter/fighter_feel.gd")
 	var was_at: Vector3 = player.global_position
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
@@ -262,7 +262,7 @@ func _clear_freeze_checks(player) -> void:
 		player.health = player.max_health
 		_feel_calm(player)
 		Feel._you_stopped_at = -100.0
-		var h = load("res://scripts/kit/hit_info.gd").make(c[1], Vector3(0, 0, 1), "test")
+		var h = load("res://scripts/combat/hit_info.gd").make(c[1], Vector3(0, 0, 1), "test")
 		h.by = by
 		player.receive_hit(h)
 		if not c[2]:   # (off: the enemy's own blow asks for it)
@@ -360,7 +360,7 @@ func _glass() -> Array:
 ## looking away, with the switch off. And how a punch and a parry show.
 func _fist_parry_checks(player) -> void:
 	var fx = root.get_node("Fx")
-	var me = player.melee
+	var me = player.fist
 	var ff = player.fight_feel
 	var was_at: Vector3 = player.global_position
 	var inv: bool = player.invulnerable
@@ -423,7 +423,7 @@ func _fist_parry_checks(player) -> void:
 			await physics_frame
 		await _hitstop_over()
 		got[c[0]] = [parries[0], snappedf(player.max_health - player.health, 1.0), downs.duplicate(), snappedf(froze, 0.01), flashed > 0.1,
-			f.global_position.z < player.global_position.z - 2.5, panes, load("res://scripts/kit/fighter.gd").parry_lead]
+			f.global_position.z < player.global_position.z - 2.5, panes, load("res://scripts/enemies/fighter/fighter.gd").parry_lead]
 		for g in _glass():
 			g.free()
 		player.hurt.disconnect(on_hurt)
@@ -656,7 +656,7 @@ func _shot_look_checks(player) -> void:
 	var shot_def = load("res://resources/weapons/shots/boomerang.tres").duplicate()
 	var trails := func() -> Array:
 		return fx.world().get_children().filter(func(n) -> bool: return n.get_script() == ST)
-	var KS = load("res://scripts/kit/kit_shot.gd")
+	var KS = load("res://scripts/projectiles/shot.gd")
 	fx.clear()
 	await _frames(2)
 	var seen := []
@@ -792,7 +792,7 @@ func _pop_up_checks(player) -> void:
 			if lab.knob_doc(sec, p) == "":
 				silent.append(p)
 			var code := ""
-			for path: String in [script.resource_path, "res://scripts/conditions/condition_look.gd", "res://scripts/weapons/gun.gd"]:
+			for path: String in [script.resource_path, "res://scripts/conditions/condition_look.gd", "res://scripts/weapons/gun/gun.gd"]:
 				code += FileAccess.get_file_as_string(path)
 			if RegEx.create_from_string("\\b" + p + "\\b").search_all(code).size() < 2:
 				unread.append(p)
@@ -840,7 +840,7 @@ func _soft_checks(player) -> void:
 	var fx = root.get_node("Fx")
 	var mats := func() -> Array:   # (what a bullet and its trail are drawn with)
 		var before: Array = fx._root.get_children()
-		var look = load("res://scripts/weapons/streak_def.gd").new()
+		var look = load("res://scripts/weapons/gun/streak_def.gd").new()
 		look.bullet_softness = 0.45   # (each gun's own, with its shots)
 		fx.streak(PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 50, -30)]), look, look.color, 1.0)
 		var out := []
@@ -954,7 +954,7 @@ func _transparency_checks(player) -> void:
 	for k: String in ["explosion_opacity", "explosion_time", "explosion_ring_time"]:
 		lab.set_value("Barrel explosion", k, null)
 	# Practice targets burst the way your hit went, as enemies do.
-	var dummy = load("res://scripts/combat/target.gd").new()
+	var dummy = load("res://scripts/levels/gameplay/target.gd").new()
 	var way_known: bool = "_hit_way" in dummy
 	dummy.free()
 	_check("transparency: the fire's opacity and duration leave the ring alone; practice targets know which way they were hit", ring_solid and ring_gone and way_known, [ring.size(), ring_solid, ring_gone, way_known])
@@ -1103,7 +1103,7 @@ func _contact_checks() -> void:
 ## Each gun's bullet: its middle colour, its taper, how its back fades, its glow; a trail of its own colour that hangs
 ## where the shot went (one piece per bend) and is gone after it faded.
 func _bullet_shape_checks(fx) -> void:
-	var look = load("res://scripts/weapons/streak_def.gd").new()
+	var look = load("res://scripts/weapons/gun/streak_def.gd").new()
 	look.middle_color = Color(1, 0, 0)
 	look.front_width = 1.0
 	look.back_width = 0.2
@@ -1143,9 +1143,9 @@ func _bullet_shape_checks(fx) -> void:
 ## Glint off: no glint. Rip off: the punch is a punch. Opens off: the parry kills it, as before.
 func _parry_rip_checks(player) -> void:
 	var fx = root.get_node("Fx")
-	var FS2 = load("res://scripts/kit/fighters.gd")
-	var GLINT = load("res://scripts/abilities/parry_glint.gd")
-	var me = player.melee
+	var FS2 = load("res://scripts/enemies/fighter/fighters.gd")
+	var GLINT = load("res://scripts/fx/parry_glint.gd")
+	var me = player.fist
 	var inv: bool = player.invulnerable
 	var was_at: Vector3 = player.global_position
 	player.invulnerable = false
@@ -1381,7 +1381,7 @@ func _your_body_checks(player) -> void:
 	# The left arm: only for a punch and the hook.
 	body._process(0.016)
 	var before := [body.punch_arm.visible, body.hook_arm.visible, body.lower.visible]
-	var melee = player.melee
+	var melee = player.fist
 	melee.punch()
 	await _frames(4)
 	body._process(0.016)

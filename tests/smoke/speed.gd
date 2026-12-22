@@ -19,7 +19,7 @@ func _pit_with(mode: int, key: String, count: int) -> Array:
 	var out := []
 	var spots: Array = ar.spots(1)
 	for i in count:
-		var f = load("res://scenes/kit/%s.tscn" % key).instantiate()
+		var f = load("res://scenes/enemies/%s.tscn" % key).instantiate()
 		ar.add_child(f)
 		f.global_position = spots[i % spots.size()].global_position
 		f.health.max_health = 100000.0
@@ -53,7 +53,7 @@ func _run_on(player, way: PackedVector3Array, i: int, pace: float) -> int:
 
 func _foresight_checks() -> void:
 	await _pit_with(17, "beast", 0)
-	var Sight = load("res://scripts/kit/foresight.gd")
+	var Sight = load("res://scripts/enemies/reactions/foresight.gd")
 	var ar = get_first_node_in_group("fight_arenas")
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
@@ -136,15 +136,15 @@ func _turning_round_checks(player) -> void:
 	player.invulnerable = true
 	var bad := {}
 	var turned := {}
-	for n: String in DirAccess.get_files_at("res://scenes/kit"):
-		var f = load("res://scenes/kit/" + n).instantiate() if n.ends_with(".tscn") else null
+	for n: String in DirAccess.get_files_at("res://scenes/enemies"):
+		var f = load("res://scenes/enemies/" + n).instantiate() if n.ends_with(".tscn") else null
 		if f == null or not f.has_method("force_move") or f.def == null or f.def.turn_speed <= 0.0:
 			if f != null:
 				f.free()
 			continue
 		f.free()
 		for go in 2:   # (a shiver or three can be bad luck, once; a twitch never is)
-			f = await _beast_at(player, "res://scenes/kit/" + n, at, 6.0)
+			f = await _beast_at(player, "res://scenes/enemies/" + n, at, 6.0)
 			f.brain_on = true
 			f.notice_if_idle()
 			var was: float = f.rotation.y
@@ -170,7 +170,7 @@ func _turning_round_checks(player) -> void:
 			if _shivers(turns) > 2:
 				bad[n.get_basename() + " shivers"] = _shivers(turns)
 			player.velocity = Vector3.ZERO
-			_clear("kit_shots")
+			_clear("shots")
 			if is_instance_valid(f):
 				await _crowd_free([f])
 			if not bad.has(n.get_basename() + " shivers"):
@@ -268,7 +268,7 @@ func _lob_checks() -> void:
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
 	var off := {}
-	var v = load("res://resources/kit/volleys/rocks.tres").duplicate()
+	var v = load("res://resources/enemies/volleys/rocks.tres").duplicate()
 	v.shape = 0
 	v.count = 1
 	for far: float in [7.0, 10.0]:
@@ -283,8 +283,8 @@ func _lob_checks() -> void:
 				player.velocity.x = 0.0
 				player.velocity.z = -pace
 				if t == 40:
-					vo = load("res://scripts/kit/volley.gd").start(v, null, null, player, ar, o + Vector3(far * 0.5, 1.8, 20), Vector3.LEFT, ar)
-					shot = get_nodes_in_group("kit_shots").back() if vo != null else null
+					vo = load("res://scripts/projectiles/volley.gd").start(v, null, null, player, ar, o + Vector3(far * 0.5, 1.8, 20), Vector3.LEFT, ar)
+					shot = get_nodes_in_group("shots").back() if vo != null else null
 				await physics_frame
 				if shot != null and is_instance_valid(shot):
 					near = minf(near, shot.global_position.distance_to(player.global_position + Vector3.UP * 0.9))
@@ -299,8 +299,8 @@ func _landing_aim_checks() -> void:
 	var o: Vector3 = ar.global_position
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
-	var Vol = load("res://scripts/kit/volley.gd")
-	var v = load("res://resources/kit/volleys/blade_flat.tres")
+	var Vol = load("res://scripts/projectiles/volley.gd")
+	var v = load("res://resources/enemies/volleys/blade_flat.tres")
 	var from := o + Vector3(6, 1.25, 20)
 	_put(player, o + Vector3(-6, 9, 20))
 	player.velocity = Vector3.DOWN * 8.0
@@ -322,7 +322,7 @@ func _landing_aim_checks() -> void:
 			ahead = maxf(ahead, high + v.aim_up - at)
 			if shot == null and high < 1.5:
 				Vol.start(v, null, null, player, ar, from, Vector3.LEFT, ar)
-				shot = get_nodes_in_group("kit_shots").back()
+				shot = get_nodes_in_group("shots").back()
 		if shot != null and is_instance_valid(shot):
 			var to: Vector3 = player.global_position + Vector3.UP * v.aim_up - shot.global_position
 			if to.length() < near:
@@ -340,9 +340,9 @@ func _round_checks() -> void:
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
 	_put(player, o + Vector3(24, 0.2, 18))
-	var g = load("res://scenes/parts/enemy_group.tscn").instantiate()
-	var e = load("res://scripts/kit/pack_entry.gd").new()
-	e.fighter = load("res://scenes/kit/beast.tscn")
+	var g = load("res://scenes/level_kit/enemies/enemy_group.tscn").instantiate()
+	var e = load("res://scripts/levels/enemies/pack_entry.gd").new()
+	e.fighter = load("res://scenes/enemies/beast.tscn")
 	e.count = 2
 	var pack: Array = g.pack.duplicate()
 	pack.append(e)

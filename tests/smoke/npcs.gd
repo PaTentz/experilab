@@ -62,16 +62,16 @@ func _park_checks() -> void:
 	if park == null:
 		return
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
-	# The place is a scene (scenes/levels/park.tscn, placed in VERTIGO): its pieces became the
+	# The place is a scene (scenes/levels/vertigo/park.tscn, placed in VERTIGO): its pieces became the
 	# level's; the lawn, pond and hill the leprechauns know come from them; spots, benches,
 	# swings and the sign from its nodes; the bandstand's railings run between its posts (the
 	# old code stuck them out sideways: a ray past its edge hit them).
 	var g = park.grounds
-	var G = load("res://scripts/levels/park/park_grounds.gd")
-	var placed: bool = g.scene_file_path == "res://scenes/levels/park.tscn" and g.get_parent() == park.level and g.find_children("*", "Piece", true, false).is_empty()
+	var G = load("res://scripts/npc/leprechaun_park/park_grounds.gd")
+	var placed: bool = g.scene_file_path == "res://scenes/levels/vertigo/park.tscn" and g.get_parent() == park.level and g.find_children("*", "Piece", true, false).is_empty()
 	var shape: bool = G.AREA == Rect2(-36, 89, 72, 72) and G.POND == Rect2(10, 132, 18, 16) and G.HILL.is_equal_approx(Vector3(-19, 0, 146)) \
 		and is_equal_approx(G.HILL_R, 11.0) and is_equal_approx(G.HILL_H, 4.0) and is_equal_approx(G.ground_y(-19, 146), 4.0)
-	var copy = (load("res://scenes/levels/park.tscn") as PackedScene).instantiate()   # (a copy somewhere else, its hill made taller: they follow)
+	var copy = (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate()   # (a copy somewhere else, its hill made taller: they follow)
 	copy.position = Vector3(100, 500, 0)
 	copy.get_node("Hill").height = 6.0
 	var keep := [G.AREA, G.POND, G.HILL, G.HILL_R, G.HILL_H]
@@ -121,7 +121,7 @@ func _park_checks() -> void:
 		player.velocity.z = 8.0   # (drifting south as you fall, as you'd steer)
 		await physics_frame
 		if player.is_on_floor():
-			dropped_in = load("res://scripts/levels/park/park_grounds.gd").inside(player.global_position)
+			dropped_in = load("res://scripts/npc/leprechaun_park/park_grounds.gd").inside(player.global_position)
 			break
 	player.velocity = Vector3.ZERO
 	_check("park: falling from high in the city over the south wall lands you in the park", dropped_in, player.global_position)
@@ -314,7 +314,7 @@ func _park_checks() -> void:
 				_aim_at(player, t.global_position + Vector3.UP * 0.3)
 				player.gun.shoot()
 			"punch":
-				player.melee.punch()
+				player.fist.punch()
 			"sword":
 				player.arsenal.switch_to(3)
 				await _frames(30)
@@ -324,7 +324,7 @@ func _park_checks() -> void:
 				player.sword.slash()
 			"blast":   # (a bomb of yours dropped on it)
 				var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
-				load("res://scripts/kit/kit_shot.gd").fire_yours(bdef.actions[0].shot, player, bdef, t.global_position + Vector3(0, 1.5, 0), Vector3.DOWN)
+				load("res://scripts/projectiles/shot.gd").fire_yours(bdef.actions[0].shot, player, bdef, t.global_position + Vector3(0, 1.5, 0), Vector3.DOWN)
 		for i in 40:
 			await physics_frame
 			if t.state == "popped":
@@ -913,7 +913,7 @@ func _consultant_checks() -> void:
 	await _frames(4)
 	_aim_at(player, c.global_position + Vector3.UP * 1.3)
 	await _frames(2)
-	player.melee.punch()
+	player.fist.punch()
 	for i in 30:
 		await physics_frame
 		if c.mind.hits > 1:

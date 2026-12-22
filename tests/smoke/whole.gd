@@ -6,7 +6,7 @@ extends "res://tests/smoke/speed.gd"
 
 # The same little course, as plain pieces or melted into one: a floor, a long wall, a block to climb.
 func _whole_course(at: Vector3, melted: bool, wander := 0.0) -> Node3D:
-	var lvl = load("res://scripts/levels/greybox.gd").new()
+	var lvl = load("res://scripts/levels/level.gd").new()
 	var into: Node3D = lvl
 	if melted:
 		into = load("res://scripts/levels/whole/whole.gd").new()
@@ -15,7 +15,7 @@ func _whole_course(at: Vector3, melted: bool, wander := 0.0) -> Node3D:
 		into.blend = 0.3
 		lvl.add_child(into)
 	for b: Array in [[Vector3(0, -1, 0), Vector3(50, 1, 90)], [Vector3(6.8, 0, -10), Vector3(2, 14, 60)], [Vector3(-12, 0, -6), Vector3(8, 2.2, 4)]]:
-		var p = load("res://scenes/pieces/box.tscn").instantiate()
+		var p = load("res://scenes/level_kit/pieces/box.tscn").instantiate()
 		p.size = b[1]
 		p.position = b[0]
 		into.add_child(p)
@@ -32,7 +32,7 @@ func _whole_checks(p) -> void:
 	var w = load("res://scripts/levels/whole/whole.gd").new()
 	w.rock = true
 	for f: String in ["round_room", "tunnel", "arch", "buttress", "box", "ball"]:
-		var q = load("res://scenes/pieces/%s.tscn" % f).instantiate()
+		var q = load("res://scenes/level_kit/pieces/%s.tscn" % f).instantiate()
 		q.carves = f in ["round_room", "tunnel"]
 		w.add_child(q)
 	w.baked = w.bake()
@@ -118,7 +118,7 @@ func _throat_checks() -> void:
 	await _switch_mode(23, 20)
 	var p = get_first_node_in_group("player")
 	p.invulnerable = true
-	var lv = get_first_node_in_group("greybox")
+	var lv = get_first_node_in_group("level")
 	var o: Vector3 = lv.global_position
 	for q in lv.find_children("*", "EnemyGroup", true, false):   # (its enemies: not during the checks of the place)
 		q.process_mode = Node.PROCESS_MODE_DISABLED
@@ -204,7 +204,7 @@ func _throat_checks() -> void:
 		q.process_mode = Node.PROCESS_MODE_INHERIT
 	var gate = lv.get_node("Gate")
 	var foot: float = gate.position.y
-	var FS = load("res://scripts/kit/fighters.gd")
+	var FS = load("res://scripts/enemies/fighter/fighters.gd")
 	_put(p, o + Vector3(0, 0.1, 27))
 	await _until(func() -> bool: return e.came == 1 and e.groups()[0].fighters.size() == e.groups()[0].size(), 200)
 	await _frames(60)

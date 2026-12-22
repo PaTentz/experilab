@@ -1,7 +1,7 @@
 extends "res://tests/smoke/crowd_cost.gd"
-## The skinless ones (docs/enemies_and_bosses_talk.md): Rawhide and the five after it.
+## The skinless ones (docs/design/enemies_and_bosses_talk.md): Rawhide and the five after it.
 
-const RAWHIDE := "res://scenes/kit/beast.tscn"
+const RAWHIDE := "res://scenes/enemies/beast.tscn"
 
 
 ## One on its own (its dice fixed) on the floor at `at`, you `gap` metres in front of it, looking at it.

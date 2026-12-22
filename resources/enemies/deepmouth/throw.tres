@@ -1,0 +1,150 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/projectiles/volley_def.gd" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/deepmouth/sacks.tres" id="x3"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x4"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x5"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 44
+to_hz = 78
+duration = 0.95
+volume = 0.55
+attack = 0.5
+vibrato_hz = 9
+vibrato_depth = 0.22
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x5")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.95
+volume = 0.2
+attack = 0.6
+smooth = 0.9
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x5")
+wave = "tri"
+from_hz = 62
+to_hz = 96
+duration = 0.9
+volume = 0.16
+attack = 0.6
+vibrato_hz = 3
+vibrato_depth = 0.1
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 150
+to_hz = 345
+duration = 0.07
+volume = 0.1
+delay = 0.08
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 247
+to_hz = 568.0999999999999
+duration = 0.07
+volume = 0.11800000000000001
+delay = 0.21
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 154
+to_hz = 354.2
+duration = 0.07
+volume = 0.136
+delay = 0.3
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 251
+to_hz = 577.3
+duration = 0.07
+volume = 0.154
+delay = 0.44
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 158
+to_hz = 363.4
+duration = 0.07
+volume = 0.172
+delay = 0.52
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 255
+to_hz = 586.5
+duration = 0.07
+volume = 0.19
+delay = 0.6
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 162
+to_hz = 372.59999999999997
+duration = 0.07
+volume = 0.208
+delay = 0.69
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 259
+to_hz = 595.6999999999999
+duration = 0.07
+volume = 0.226
+delay = 0.75
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 166
+to_hz = 381.79999999999995
+duration = 0.07
+volume = 0.244
+delay = 0.82
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 263
+to_hz = 604.9
+duration = 0.07
+volume = 0.262
+delay = 0.88
+
+[sub_resource type="Resource" id="r14"]
+script = ExtResource("x4")
+layers = Array[ExtResource("x5")]([SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13")])
+volume = 1.3
+
+[resource]
+script = ExtResource("x1")
+id = &"throw"
+label = "throws egg sacks"
+codex_tell = "it tips its mouth toward you, the water bulges and the eye comes up"
+codex_answer = "shoot the sack in the air, or punch or cut it back into the well: it hatches in there and they eat it from inside. Or shoot down its throat while it's turned to you"
+max_range = 60
+max_angle = 180
+cooldown = 1.4
+needs_sight = true
+weight = 1
+volleys = Array[ExtResource("x2")]([ExtResource("x3")])
+track_tell = 260
+track_strike = 200
+tell = SubResource("r14")

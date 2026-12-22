@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="SwingDef" format=3 uid="uid://dbqgowoqfplno"]
 
-[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swing_def.gd" id="1_swing"]
-[ext_resource type="Script" uid="uid://05glpb4hkrdv" path="res://scripts/kit/hit_def.gd" id="2_hit"]
+[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swung/swing_def.gd" id="1_swing"]
+[ext_resource type="Script" uid="uid://05glpb4hkrdv" path="res://scripts/enemies/moves/hit_def.gd" id="2_hit"]
 [ext_resource type="Resource" uid="uid://b6pvv6cckl0u4" path="res://resources/conditions/launched.tres" id="3_cond"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="4_cd"]
 [ext_resource type="Resource" uid="uid://c7jitdg6tnsms" path="res://resources/weapons/swings/hammer_overhead.tres" id="5_then"]

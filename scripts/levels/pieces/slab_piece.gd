@@ -18,6 +18,6 @@ extends Piece
 func boxes() -> Array:
 	var area := Rect2(-size.x * 0.5, -size.z * 0.5, size.x, size.z)
 	var out: Array = []
-	for r: Rect2 in Greybox.rects_minus(area, holes):
+	for r: Rect2 in Level.rects_minus(area, holes):
 		out.append(Piece.box_between(Vector3(r.position.x, 0, r.position.y), Vector3(r.end.x, size.y, r.end.y)))
 	return out

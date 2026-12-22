@@ -1,17 +1,17 @@
 extends "res://tests/smoke/feel.gd"
-## What many fighters cost (docs/fix_first_2_2026-12-14.md, part 2): the savings each keep the
+## What many fighters cost (docs/history/fix_first_2_2026-12-14.md, part 2): the savings each keep the
 ## same behaviour. (The timings themselves: tests/perf/crowd.gd, bash tests/run_perf.sh.)
 
 
 func _crowd_cost_checks(player) -> void:
-	FS = load("res://scripts/kit/fighters.gd")
+	FS = load("res://scripts/enemies/fighter/fighters.gd")
 	var keep_inv: bool = player.invulnerable
 	player.invulnerable = true
 	var home: Vector3 = player.global_position
 
 	# A fighter with nothing it can do from where it is (only a 2.6 m slam, you 20 m off) looks
 	# again in a moment, not every tick: its rest is set after an empty pick.
-	var def = load("res://resources/kit/test_dummy/test_dummy.tres").duplicate()
+	var def = load("res://resources/enemies/test_dummy/test_dummy.tres").duplicate()
 	def.tier = 0
 	def.set("phases", def.phases.filter(func(_p) -> bool: return false))
 	def.set("moves", def.moves.filter(func(m) -> bool: return m.id == &"slam"))
@@ -51,7 +51,7 @@ func _crowd_cost_checks(player) -> void:
 	# The Lab's kit tabs listen to the fighter list, which outlives the Lab as the game closes:
 	# with its Lab gone, a fighter coming and going is ignored (it was a script error at quit).
 	var gone_lab := Node.new()
-	var tabs = load("res://scripts/autoload/lab_kit_tabs.gd").new(gone_lab)
+	var tabs = load("res://scripts/lab/lab_enemy_tabs.gd").new(gone_lab)
 	gone_lab.free()
 	var passer: Array = await _crowd(1, home + Vector3(0, 0, -30), 0.0, def)
 	await _crowd_free(passer)
@@ -72,7 +72,7 @@ func _crowd_cost_checks(player) -> void:
 	body.global_position = o + Vector3(0, 3.0, 0)
 	for i in 4:
 		await physics_frame
-	var NP = load("res://scripts/game/nav_path.gd")
+	var NP = load("res://scripts/enemies/movers/nav_path.gd")
 	var nav = NP.new()
 	var q0: int = NP.queries
 	for i in 60:   # (one second)
@@ -91,17 +91,17 @@ func _crowd_cost_checks(player) -> void:
 	# volley, the shot and what it splits into: the first one landing mid-fight read fire.tscn
 	# then (~56 ms, a hitch). Proven on a scene nothing else has loaded yet.
 	var fresh := ""
-	for f: String in ["res://scenes/hazards/sweeping_laser.tscn", "res://scenes/hazards/moving_saw.tscn", "res://scenes/hazards/event_zone.tscn", "res://scenes/hazards/falling_platform.tscn"]:
+	for f: String in ["res://scenes/level_kit/hazards/sweeping_laser.tscn", "res://scenes/level_kit/hazards/moving_saw.tscn", "res://scenes/level_kit/zones/event_zone.tscn", "res://scenes/level_kit/hazards/falling_platform.tscn"]:
 		if not ResourceLoader.has_cached(f) and ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			fresh = f
 			break
-	var inner = load("res://scripts/kit/shot_def.gd").new()
+	var inner = load("res://scripts/projectiles/shot_def.gd").new()
 	inner.leave = fresh
-	var split = load("res://scripts/kit/volley_def.gd").new()
+	var split = load("res://scripts/projectiles/volley_def.gd").new()
 	split.shot = inner
-	var outer = load("res://scripts/kit/shot_def.gd").new()
+	var outer = load("res://scripts/projectiles/shot_def.gd").new()
 	outer.split = split
-	var vol = load("res://scripts/kit/volley_def.gd").new()
+	var vol = load("res://scripts/projectiles/volley_def.gd").new()
 	vol.shot = outer
 	var mv = def.moves[0].duplicate()
 	mv.volleys.append(vol)
@@ -163,10 +163,10 @@ func _crowd_cost_checks(player) -> void:
 # In a fight it works out where to go a few times a second (Lab > Enemies > All enemies > enemy_think_gap), not every tick:
 # it still gets to the same place, turns to you every tick, and attacks on the very tick it would have.
 func _think_checks(player, home: Vector3) -> void:
-	var F = load("res://scripts/kit/fighter.gd")
+	var F = load("res://scripts/enemies/fighter/fighter.gd")
 	var keep: float = F.think_gap
 	var pad := _test_box(Vector3(3000.0, -0.5, 3000.0), Vector3(80, 1, 80))
-	var def = load("res://resources/kit/test_dummy/test_dummy.tres").duplicate()
+	var def = load("res://resources/enemies/test_dummy/test_dummy.tres").duplicate()
 	def.set("phases", def.phases.filter(func(_p) -> bool: return false))
 	def.set("moves", def.moves.filter(func(m) -> bool: return m.id == &"slam"))
 	def.walk_speed = 6.0

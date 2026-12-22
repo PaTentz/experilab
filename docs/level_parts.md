@@ -2,17 +2,17 @@
 
 Systems plan #6, part one (2026-12-11). A level is built from parts you drag into its scene in
 the Godot editor, move and turn there, and set in the Inspector. Nothing about a part is
-written into the level's code. scenes/parts/ holds them.
+written into the level's code. scenes/level_kit/ holds them.
 
 | Part | Scene | What you set |
 |---|---|---|
 | Boss door | boss_door.tscn (Portal) | `mode_key` ("dummy", "gunner"...): the door takes its target, colour, sign, gate, sky window and beam from that mode's ModeInfo. Its own size: `width`, `height` (Lab > Doors > size grows every door, for testing). `exit_distance`. Empty `mode_key` = a plain door with its own exports. |
 | Enemy spot | enemy_spot.tscn (EnemySpot) | `slot` (ground / roof / air: what fits there), `district` ("plaza", "alley"... empty = plaza's), `kind` (empty = a spot enemies could be sent to; set = a set piece that waits here), `notice_range`. Put under an enemy group, its fighters stand on them (in order). Also respawn spots online. |
 | Enemy group | enemy_group.tscn (EnemyGroup) | `pack` (who comes: PackEntry each, a kind and how many: `fighter` the enemy scene, `def` its data if not the scene's, `count`; a few entries = a mixed pack), `trigger` (START: as the level starts; NEAR: a player within `trigger_range`; CALLED: only when something calls `bring_in()`), `unseen_range` (never brought in nearer to a player than this, except a NEAR ambush the first time), `ring` (with no enemy spots under it, they stand in a ring this wide), `keep_off` (a spot nearer to a player than this isn't used if there's another for the same kind: nothing comes in on top of you), `respawn_after` (seconds after the last dies until it may come back; 0 = never), `music` (its fight music over theirs). **Patrol:** put a Path3D under it and draw the way: they walk (or fly) it until they notice you, seeing only in front of them (closed = round and round, open = up and back; `round_gap` = metres between two of them, 0 = spread along all of it). Under one enemy spot instead, only the one who stands there walks it. The Throat's "HallPack" and "HallSkins" are examples. It is their encounter: its music, their shots cleared when the last dies, `spawned` / `cleared` signals. Each fighter's home is its spot (it walks back there when it gives up). The Throat is full of them (VERTIGO has no enemies for now). |
-| Encounter | a LevelZone with scripts/levels/encounter.gd (Encounter), EnemyGroups with trigger CALLED under it | One big fight from several groups, in the order they stand in the scene. `lives_from` (they only live here after this level event: the fight before is won), `waits` (the first group lives here: there before you come, each after you once it sees or hears you), `next_at` (the next group comes when this many are left), `breath` (seconds before it does), `at_once` (how many may attack at the same time here; 0 = the game's own limit), `hunts_after`, `wins_with` (the LevelEvent it sends when won: a gate opens on it). Die and it starts again from its first group. scenes/levels/throat.tscn "Cathedral fight" is the example. |
-| Candles | scenes/props/candles.tscn (Candles) | A patch of candles of all heights, cheap by the hundred. |
-| Candle wheel | scenes/props/candle_wheel.tscn | An iron wheel of candles on a chain: hook it, stand on it. |
-| Iron gate | scenes/props/iron_gate.tscn | Bars across a way; goes up on the LevelEvent you name. |
+| Encounter | a LevelZone with scripts/levels/enemies/encounter.gd (Encounter), EnemyGroups with trigger CALLED under it | One big fight from several groups, in the order they stand in the scene. `lives_from` (they only live here after this level event: the fight before is won), `waits` (the first group lives here: there before you come, each after you once it sees or hears you), `next_at` (the next group comes when this many are left), `breath` (seconds before it does), `at_once` (how many may attack at the same time here; 0 = the game's own limit), `hunts_after`, `wins_with` (the LevelEvent it sends when won: a gate opens on it). Die and it starts again from its first group. scenes/levels/throat.tscn "Cathedral fight" is the example. |
+| Candles | scenes/level_kit/props/candles.tscn (Candles) | A patch of candles of all heights, cheap by the hundred. |
+| Candle wheel | scenes/level_kit/props/candle_wheel.tscn | An iron wheel of candles on a chain: hook it, stand on it. |
+| Iron gate | scenes/level_kit/props/iron_gate.tscn | Bars across a way; goes up on the LevelEvent you name. |
 | Arcade cabinet | arcade_cabinet.tscn (ArcadeCabinet) | `game_path` (the game's scene), `title` (its marquee), `neon` (the marquee's colour). |
 | Tower cabinet | tower_cabinet.tscn (ArcadeCabinet) | The same machine in a body of its own: A Totally Safe Tower. Its body is made by `tools/tower_cabinet.gd`, its colors are in `assets/materials/arcade/`. Another machine with its own shape: a scene with the ArcadeCabinet script and a `%ScreenGlass`; `%Marquee` and `%LitPanel` only if it wants its name and color put on. |
 | Grandma's cabinet | lemons_cabinet.tscn (ArcadeCabinet) | THREE LEMONS, held by the game's own Grandma, carved from wood: her arm is the lever, her handbag the coin tray. Made by `tools/grandma_cabinet.gd` (shapes, colors), looks in `assets/materials/arcade/grandma_*`; what moves on her: `scripts/arcade/grandma.gd`, Lab: World > Arcade Grandma. |
@@ -21,8 +21,8 @@ written into the level's code. scenes/parts/ holds them.
 | Player start | player_start.tscn (PlayerStart) | Where you appear in the level (and come back when no checkpoint is yours), facing the arrow. Wins over the level's own spawn numbers; one per level. |
 | Sign | sign.tscn (a Label3D) | `text`, `font_size`, `modulate` (its colour), `billboard` (turns to face you). Text floating where you put it. |
 | Lamp | lamp.tscn (an OmniLight3D) | `light_color`, `light_energy`, `omni_range`. A glowing bulb with its light; shadows off (cheap), fades out far away. |
-| Torch | scenes/props/torch.tscn | Fire in an iron basket on a wall, its light flickers (scripts/levels/decor/flame_light.gd: how much, how fast). |
-| Meat hook | scenes/props/meat_hook.tscn | An iron hook on a chain (its length is a setting); you can hook it, the glowing ring says so. |
+| Torch | scenes/level_kit/props/torch.tscn | Fire in an iron basket on a wall, its light flickers (scripts/levels/props/flame_light.gd: how much, how fast). |
+| Meat hook | scenes/level_kit/props/meat_hook.tscn | An iron hook on a chain (its length is a setting); you can hook it, the glowing ring says so. |
 | Room lamp | room_lamp.tscn (an OmniLight3D) | Like the lamp, with shadows on: its light stops at walls, so a lamp in one room doesn't light the next. Use it indoors (a few per room; each costs more than a plain lamp). |
 | Range target | range_target.tscn (RangeTarget) | A target for trying weapons: a still test dummy that never goes down and shows what your hits did (docs/weapons.md "The test range"). `title`, `weight`, `kill_health`, `rest_after`, `dps_window`, `readout`. |
 
@@ -58,4 +58,4 @@ machine the others stand still and silent.
 
 **VERTIGO** (2026-12-11) is built from these parts: its doors, enemy spots, set pieces
 (SetPieces; Odd = the ten in strange places), cabinet and Consultant are placed in
-scenes/levels/vertigo.tscn.
+scenes/levels/vertigo/vertigo.tscn.

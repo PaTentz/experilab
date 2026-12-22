@@ -4,7 +4,7 @@ extends "res://tests/smoke/weapon_framework.gd"
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
 ## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
 
-const HIT_INFO := "res://scripts/kit/hit_info.gd"
+const HIT_INFO := "res://scripts/combat/hit_info.gd"
 
 
 func _kit_checks(player) -> void:
@@ -187,11 +187,11 @@ func _kit_strike_checks(_player) -> void:
 # a weapon or ability announces where it happens (a BLAST) - no names anywhere.
 func _kit_threat_checks(player) -> void:
 	var reader = load("res://scripts/combat/threat_reader.gd").find(self)
-	var tg = load("res://scenes/parts/target.tscn").instantiate()
+	var tg = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(tg)
 	tg.add_to_group(reader.WATCHERS)   # (a stand-in for an enemy that reads you: only those are worked out)
 	tg.global_position = Vector3(30, 0, -30)
-	var quiet = load("res://scenes/parts/target.tscn").instantiate()   # (an enemy that doesn't read you, beside it)
+	var quiet = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()   # (an enemy that doesn't read you, beside it)
 	root.add_child(quiet)
 	quiet.global_position = Vector3(30.5, 0, -30)
 	_put(player, Vector3(30, 9, -30))
@@ -233,11 +233,11 @@ func _kit_fighter_data_checks() -> void:
 	var names: Array = load("res://scripts/lab/console_commands.gd").fighter_names()
 	var sfx = root.get_node("Sfx")
 	for n: String in names:
-		var f = (load("res://scenes/kit/%s.tscn" % n) as PackedScene).instantiate()
+		var f = (load("res://scenes/enemies/%s.tscn" % n) as PackedScene).instantiate()
 		var anim: AnimationPlayer = f.get_node_or_null("Moves")
 		var shapes := {}
 		for s in f.find_children("*", "Area3D", true, false):
-			if s.get_script() == load("res://scripts/kit/hit_shape.gd"):
+			if s.get_script() == load("res://scripts/enemies/moves/hit_shape.gd"):
 				shapes[StringName(s.name)] = true
 		if f.def == null or anim == null:
 			bad.append([n, "needs a def and a Moves player"])
@@ -288,8 +288,8 @@ func _kit_fighter_data_checks() -> void:
 # The picker: only moves allowed now (range, angle, situation, cooldown; weight 0 = only as a
 # follow-up), by weight, and a range curve that's 0 somewhere keeps it out there.
 func _kit_picker_checks() -> void:
-	var MP = load("res://scripts/kit/move_picker.gd")
-	var MD = load("res://scripts/kit/move_def.gd")
+	var MP = load("res://scripts/enemies/moves/move_picker.gd")
+	var MD = load("res://scripts/enemies/moves/move_def.gd")
 	var a = MD.new()
 	a.id = &"a"
 	a.max_range = 4.0
@@ -449,8 +449,8 @@ func _kit_fighter_checks(player) -> void:
 # rolls), within its budget. Habits: what you keep doing becomes your habit; a move made
 # for it weighs more when the fighter answers habits.
 func _kit_reflex_habit_checks() -> void:
-	var RX = load("res://scripts/kit/reflexes.gd")
-	var RD = load("res://scripts/kit/reflex_def.gd")
+	var RX = load("res://scripts/enemies/reactions/reflexes.gd")
+	var RD = load("res://scripts/enemies/reactions/reflex_def.gd")
 	var rx = RX.new()
 	var r = RD.new()
 	r.threats = 16   # closing in
@@ -486,7 +486,7 @@ func _kit_reflex_habit_checks() -> void:
 	_check("kit reflexes: none before its read time, once per sighting, again next time, never past its budget; chance 0 never",
 		first >= 17 and first <= 19 and fired_once and again.count(true) == 1 and third.count(true) == 0 and never.count(true) == 0,
 		[first, got.count(true), again.count(true), third.count(true), never.count(true)])
-	var HB = load("res://scripts/kit/habits.gd")
+	var HB = load("res://scripts/enemies/reactions/habits.gd")
 	var h = HB.new()
 	for i in 600:
 		h.watch(2.0, 6.0, 1.0 / 60.0)   # close and moving, 10 s
@@ -496,8 +496,8 @@ func _kit_reflex_habit_checks() -> void:
 	for i in 3600:
 		h.watch(12.0, 0.0, 1.0 / 60.0)   # then far and still for a minute
 	var later: Dictionary = h.current()
-	var MP = load("res://scripts/kit/move_picker.gd")
-	var slam = load("res://resources/kit/test_dummy/slam.tres")
+	var MP = load("res://scripts/enemies/moves/move_picker.gd")
+	var slam = load("res://resources/enemies/test_dummy/slam.tres")
 	var plain: float = MP.weight_at(slam, 1.0)
 	var answered: float = MP.weight_at(slam, 1.0, {"close": true})
 	_check("kit habits: close, moving and melee become your habits, then fade into far and still; a move made for your habit weighs more",
@@ -545,7 +545,7 @@ func _kit_body_checks(player) -> void:
 	# A shot finds the arm where it sticks out of the body.
 	var tip: Vector3 = f.get_node("Body/ArmPivot/ArmGuard").to_global(Vector3(0, 0, -0.7))
 	var q := PhysicsRayQueryParameters3D.create(tip + Vector3(3, 0, 0), tip - Vector3(3, 0, 0))
-	q.collision_mask = 1 | load("res://scripts/kit/part_box.gd").LAYER
+	q.collision_mask = 1 | load("res://scripts/enemies/fighter/part_box.gd").LAYER
 	var ray: Dictionary = f.get_world_3d().direct_space_state.intersect_ray(q)
 	var shot_finds: bool = not ray.is_empty() and ray["collider"].get("fighter") == f
 	_check("kit body: a head hit crits (only on the head), the weak back takes double and shows as a critical, the armoured arm a third (armour marker), and shots find the arm outside the body",
@@ -671,10 +671,10 @@ func _kit_feel_checks(player) -> void:
 	var music = root.get_node("Music")
 	var fx = root.get_node("Fx")
 	# Sounds.
-	var slam = load("res://resources/kit/test_dummy/slam.tres")
+	var slam = load("res://resources/enemies/test_dummy/slam.tres")
 	sfx.play_def(slam.swing, Vector3.ZERO)
 	var built: bool = sfx._def_streams.has(slam.swing.get_instance_id()) and sfx._def_streams[slam.swing.get_instance_id()].get_length() > 0.4
-	var SD = load("res://scripts/kit/sound_def.gd")
+	var SD = load("res://scripts/audio/sound_def.gd")
 	var file_def = SD.new()
 	file_def.file = sfx._def_streams[slam.swing.get_instance_id()]
 	sfx.play_def(file_def)
@@ -779,15 +779,15 @@ func _kit_until_idle(f, limit := 600) -> void:
 func _kit_arena_checks(player) -> void:
 	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
 	var CB = _combat()
-	var MP = load("res://scripts/kit/move_picker.gd")
-	var AS = load("res://scripts/kit/arena_spot.gd")
+	var MP = load("res://scripts/enemies/moves/move_picker.gd")
+	var AS = load("res://scripts/enemies/arena/arena_spot.gd")
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
 	var pos0: Vector3 = player.global_position
 	# Every arena: a start, and a spawn spot for each of its fighters.
 	var bad := []
 	for n: String in cmds.arena_names():
-		var a0 = (load("res://scenes/kit/arenas/%s.tscn" % n) as PackedScene).instantiate()
+		var a0 = (load("res://scenes/enemies/arenas/%s.tscn" % n) as PackedScene).instantiate()
 		var kinds := {}
 		for s in a0.find_children("*", "Marker3D", true, false):
 			if s.get_script() == AS:
@@ -872,7 +872,7 @@ func _kit_arena_checks(player) -> void:
 # One Mark Per Side: the same mark, only its colour changes; the most urgent colour; a second one only for another side.
 func _one_mark_checks(player) -> void:
 	var Ring = load("res://scripts/ui/threat_ring.gd")
-	var C = load("res://scripts/kit/attack_colors.gd").LOOK
+	var C = load("res://scripts/combat/attack_colors.gd").LOOK
 	var r = Ring.new()
 	r.player = player
 	var back := Vector3.BACK
@@ -926,7 +926,7 @@ func _boss_mark_checks(player) -> void:
 	var back: Vector3 = player.global_basis.z
 	var right: Vector3 = player.global_basis.x
 	var was_look: float = player.head.rotation.x
-	var f = _spawn_fighter(player.global_position + back * 8.0 + Vector3.UP * 0.2, {"tier": load("res://scripts/kit/fighter_def.gd").Tier.MINI_BOSS, "max_health": 5000.0})
+	var f = _spawn_fighter(player.global_position + back * 8.0 + Vector3.UP * 0.2, {"tier": load("res://scripts/enemies/fighter/fighter_def.gd").Tier.MINI_BOSS, "max_health": 5000.0})
 	f.target = player
 	f.notice()
 	f.brain_on = false
@@ -940,7 +940,7 @@ func _boss_mark_checks(player) -> void:
 			await physics_frame
 			await process_frame
 		var m: Dictionary = ring.marks.get("boss", {})
-		got[row[0]] = [] if m.is_empty() else [roundi(absf(rad_to_deg(ring.angle_of(m["dir"])))) * (1 if ring.angle_of(m["dir"]) >= 0.0 or absf(ring.angle_of(m["dir"])) > 3.0 else -1), roundi(m["wide"]), m["col"] == load("res://scripts/kit/attack_colors.gd").LOOK.boss, m["shown"] > 0.99]
+		got[row[0]] = [] if m.is_empty() else [roundi(absf(rad_to_deg(ring.angle_of(m["dir"])))) * (1 if ring.angle_of(m["dir"]) >= 0.0 or absf(ring.angle_of(m["dir"])) > 3.0 else -1), roundi(m["wide"]), m["col"] == load("res://scripts/combat/attack_colors.gd").LOOK.boss, m["shown"] > 0.99]
 	player.head.rotation.x = was_look
 	f.queue_free()
 	await _frames(20)
@@ -960,7 +960,7 @@ func _kit_ui_checks(player) -> void:
 	var CB = _combat()
 	var ui = null
 	for n in get_nodes_in_group("fight_ui"):
-		if n.get_script() == load("res://scripts/kit/fight_ui.gd"):
+		if n.get_script() == load("res://scripts/ui/fight_ui.gd"):
 			ui = n
 	var settings = root.get_node("Settings")
 	var inv: bool = player.invulnerable
@@ -1345,7 +1345,7 @@ func _kit_heal_checks(player) -> void:
 # phase 1 turns it off.
 func _kit_phase_checks(player) -> void:
 	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
-	var FA = load("res://scripts/kit/fight_arena.gd")
+	var FA = load("res://scripts/enemies/arena/fight_arena.gd")
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
 	var pos0: Vector3 = player.global_position
@@ -1399,9 +1399,9 @@ func _kit_phase_checks(player) -> void:
 # The weapon test (section "ttk"): every weapon fires for real (holding the trigger: its fire rate, reloads,
 # charge, bolt; the sword: attack spammed) at a reference enemy, body hits, you standing
 # still; how long it takes to kill must sit inside the weapon's range in
-# resources/kit/weapon_ttk.tres. A weapon without a range fails too (give it one).
+# tests/data/weapon_ttk.tres. A weapon without a range fails too (give it one).
 func _kit_weapon_ttk(player, part := 0, parts := 1) -> void:
-	var targets = load("res://resources/kit/weapon_ttk.tres")
+	var targets = load("res://tests/data/weapon_ttk.tres")
 	var fx = root.get_node("Fx")
 	var hs0: bool = fx.hitstop_enabled
 	fx.hitstop_enabled = false   # (its own section: hit-stop freezes don't count toward the time anyway, so none are spent)
@@ -1429,8 +1429,8 @@ func _kit_weapon_ttk(player, part := 0, parts := 1) -> void:
 			gun.perfect_buff = 0.0
 		_put(player, pos0)
 		await _frames(30)   # (settled: standing still is steadiest)
-		var f = load("res://scripts/kit/fighter.gd").new()
-		var fd = load("res://scripts/kit/fighter_def.gd").new()
+		var f = load("res://scripts/enemies/fighter/fighter.gd").new()
+		var fd = load("res://scripts/enemies/fighter/fighter_def.gd").new()
 		fd.max_health = targets.enemy_health
 		fd.head_height = 99.0   # (no head hits: body damage)
 		f.def = fd
@@ -1484,7 +1484,7 @@ func _kit_weapon_ttk(player, part := 0, parts := 1) -> void:
 	_put(player, pos0)
 	player.invulnerable = inv
 	fx.hitstop_enabled = hs0
-	_check("kit weapons (part %d of %d): every weapon kills the reference enemy (%d health) within its range (resources/kit/weapon_ttk.tres)" % [part + 1, parts, int(targets.enemy_health)],
+	_check("kit weapons (part %d of %d): every weapon kills the reference enemy (%d health) within its range (tests/data/weapon_ttk.tres)" % [part + 1, parts, int(targets.enemy_health)],
 		bad.is_empty() and not times.is_empty(), [times, bad])
 
 
@@ -1612,7 +1612,7 @@ func _kit_mode_checks() -> void:
 	player.take_hit(100000.0, player.global_position + Vector3.FORWARD)
 	await _frames(3)
 	var lost: bool = a.lost and run.state == run.State.LOST and player.process_mode == Node.PROCESS_MODE_DISABLED
-	var ui = get_first_node_in_group("run_ui") if get_first_node_in_group("run_ui") != null else main.find_child("RunUI", true, false)
+	var ui = main.find_child("Countdown", true, false)
 	var old_mouse_kept: bool = ui == null or not ("_freed_mouse" in ui)   # (the run's own overlay is only the 3-2-1 now: no end screen to free the mouse)
 	_check("kit mode: once the 3-2-1 is over it fights; dying is the arena's death screen (the run notes the loss, its own end screen stays out)",
 		fighting and lost and old_mouse_kept, [fighting, a.lost, run.state, old_mouse_kept])
@@ -1671,15 +1671,15 @@ func _kit_mode_checks() -> void:
 	var leave_ok: bool = asked[0] and player.global_position.distance_to(pos) < 0.5
 	run.trip = trip_was
 	# Its codex page and death line come from its own files.
-	var RunUI = load("res://scripts/ui/run_ui.gd")
+	var Countdown = load("res://scripts/ui/countdown.gd")
 	var page: Dictionary = load("res://scripts/ui/codex_data.gd").kit_boss("TEST DUMMY", Modes.get_mode(12).fighter)
-	var info_ok: bool = RunUI.death_title("TEST DUMMY") == "YOU GOT DUMMIED" and page["body"].contains("lunge") \
+	var info_ok: bool = Countdown.death_title("TEST DUMMY") == "YOU GOT DUMMIED" and page["body"].contains("lunge") \
 		and page["body"].contains("dash aside") and page["body"].contains("At half health")
 	_check("kit mode: \"leave\" asks the run (not a respawn at the level's start); its codex page and death line come from its FighterDef and moves",
 		leave_ok and info_ok, [asked[0], info_ok])
 	Progress.beaten.erase("TEST DUMMY")
 	# Records last between sessions: saved, then read back fresh (a throwaway file, not yours).
-	var FA = load("res://scripts/kit/fight_arena.gd")
+	var FA = load("res://scripts/enemies/arena/fight_arena.gd")
 	var keep_recs: Dictionary = FA.records.duplicate(true)
 	FA.records_path = "user://test_fight_records.json"
 	FA.records = {"res://x.tscn": {"tries": 7, "best": 0.5, "best_phase": 2, "won": true, "best_time": 61.5, "wins": 2, "cleared": {"1": 5}, "best_split": {"1": 31.5}}}
@@ -1755,7 +1755,7 @@ func _kit_mode_checks() -> void:
 func _kit_fixes_1212(player) -> void:
 	var reader = load("res://scripts/combat/threat_reader.gd").find(self)
 	var lab = root.get_node("Lab")
-	var tg = load("res://scenes/parts/target.tscn").instantiate()
+	var tg = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(tg)
 	tg.add_to_group(reader.WATCHERS)   # (a stand-in for an enemy that reads you)
 	tg.global_position = Vector3(30, 0, -30)
@@ -1765,7 +1765,7 @@ func _kit_fixes_1212(player) -> void:
 	hang.gravity = 0.01
 	hang.speed = 0.5
 	hang.life = 1.0
-	var gr = load("res://scripts/kit/kit_shot.gd").fire_yours(hang, player, bdef, tg.global_position + Vector3(0, 2.5, 0), Vector3.UP)
+	var gr = load("res://scripts/projectiles/shot.gd").fire_yours(hang, player, bdef, tg.global_position + Vector3(0, 2.5, 0), Vector3.UP)
 	await _frames(3)
 	var lob: int = reader.read(tg)
 	await _frames(30)
@@ -1790,9 +1790,9 @@ func _kit_fixes_1212(player) -> void:
 	tabs_ok = tabs_ok and not lab._sections.has(ftitle)   # (gone with it)
 	# Every kit enemy's damage, at once.
 	lab.set_value("Lab", "enemy_damage", 2.0)
-	var dmg_on: bool = is_equal_approx(load("res://scripts/kit/fighter.gd").damage_scale, 2.0) and lab.tweaked().has("Lab")
+	var dmg_on: bool = is_equal_approx(load("res://scripts/enemies/fighter/fighter.gd").damage_scale, 2.0) and lab.tweaked().has("Lab")
 	lab.set_value("Lab", "enemy_damage", null)
-	var dmg_off: bool = is_equal_approx(load("res://scripts/kit/fighter.gd").damage_scale, 1.0) and not lab.tweaked().has("Lab")
+	var dmg_off: bool = is_equal_approx(load("res://scripts/enemies/fighter/fighter.gd").damage_scale, 1.0) and not lab.tweaked().has("Lab")
 	_check("kit: a bomb of yours warns enemies (LOB flying over, BLAST about to go off); size grows the hit capsule; a loose kit enemy gets Lab tabs; Lab enemy_damage scales every kit hit (a fight change)",
 		warn_ok and size_ok and tabs_ok and dmg_on and dmg_off, [lob, blast, cap1[2], cap2[2], tabs_ok, dmg_on, dmg_off])
 	# The codex reads the weapon files: the Guns page has each carried gun's line with its key,
@@ -1827,16 +1827,16 @@ func _kit_fixes_1212(player) -> void:
 # scene; a charge is dropped when the hands lock.
 func _kit_fixes_1212b(player) -> void:
 	var lab = root.get_node("Lab")
-	var scene = load("res://scenes/kit/test_dummy.tscn")
+	var scene = load("res://scenes/enemies/test_dummy.tscn")
 	var f1 = scene.instantiate()
 	f1.brain_on = false
 	var f2 = scene.instantiate()
 	f2.brain_on = false
 	var d2 = f1.def.duplicate()   # (another kind, same title)
-	var p_rm = load("res://scripts/kit/phase_def.gd").new()
+	var p_rm = load("res://scripts/enemies/moves/phase_def.gd").new()
 	p_rm.at_health = 0.9
 	p_rm.remove_moves.append(f1.def.moves[0].id)
-	d2.phases = Array([null, p_rm], TYPE_OBJECT, &"Resource", load("res://scripts/kit/phase_def.gd"))   # (its own list: the shared file's stays as it is)
+	d2.phases = Array([null, p_rm], TYPE_OBJECT, &"Resource", load("res://scripts/enemies/moves/phase_def.gd"))   # (its own list: the shared file's stays as it is)
 	f2.def = d2
 	root.add_child(f1)
 	root.add_child(f2)
@@ -1888,12 +1888,12 @@ func _kit_fixes_1212b(player) -> void:
 		[own, phase_ok, f2.phase if is_instance_valid(f2) else -1, leaned, twitch_ok, skip_ok, group_ok, reset_ok, charge_ok])
 
 
-# Indoors (scenes/levels/indoor_test.tscn): a leap lowers its arc under a ceiling, a spot
+# Indoors (tests/levels/indoor_test.tscn): a leap lowers its arc under a ceiling, a spot
 # behind a wall can't be leapt to, out in the open the arc stays as asked; a fighter doesn't
 # notice you through a wall (only when it sees you, or hears you close by).
 func _kit_indoor_checks(player) -> void:
 	var at := Vector3(0, 1100, 0)
-	var lvl = load("res://scenes/levels/indoor_test.tscn").instantiate()
+	var lvl = load("res://tests/levels/indoor_test.tscn").instantiate()
 	lvl.position = at
 	root.add_child(lvl)
 	var f = _spawn_fighter(at + Vector3(15, 0, 0))   # (in the side room)
@@ -1924,11 +1924,11 @@ func _kit_indoor_checks(player) -> void:
 # it does when it lands (on you, through a wall, parried back, a blast, a split, fire left
 # behind), rain with its marks, a volley cut short, and the gunner dummy firing from its move.
 func _kit_shot_checks(player) -> void:
-	var KS = load("res://scripts/kit/kit_shot.gd")
-	var VO = load("res://scripts/kit/volley.gd")
+	var KS = load("res://scripts/projectiles/shot.gd")
+	var VO = load("res://scripts/projectiles/volley.gd")
 	var HI = load(HIT_INFO)
-	var shot := func(n: String) -> Resource: return load("res://resources/kit/shots/%s.tres" % n)
-	var vol := func(n: String) -> Resource: return load("res://resources/kit/volleys/%s.tres" % n)
+	var shot := func(n: String) -> Resource: return load("res://resources/enemies/shots/%s.tres" % n)
+	var vol := func(n: String) -> Resource: return load("res://resources/enemies/volleys/%s.tres" % n)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	# 1. Shapes (aim forward = -Z).
@@ -2031,7 +2031,7 @@ func _kit_shot_checks(player) -> void:
 	var orb = make.call(shot.call("orb"), at + Vector3(0, 0.4, 10), Vector3(0, 0, -12))
 	await _frames(40)
 	var lost: float = player.max_health - player.health
-	var hit_ok: bool = is_equal_approx(lost, 10.0 * load("res://scripts/kit/fighter.gd").damage_scale) and not is_instance_valid(orb) \
+	var hit_ok: bool = is_equal_approx(lost, 10.0 * load("res://scripts/enemies/fighter/fighter.gd").damage_scale) and not is_instance_valid(orb) \
 		and player.last_hurt_source != ""   # (it says what it was: recordings, "what got you")
 	player.health = player.max_health
 	_put(player, at + Vector3(0, -0.5, -5.5))   # (behind the wall)
@@ -2049,7 +2049,7 @@ func _kit_shot_checks(player) -> void:
 		hit_ok and safe and flags_ok, [lost, safe, flags_ok])
 
 	# 5. Parried back: it hurts the enemy that fired it.
-	var fd = _spawn_fighter(at + Vector3(12, -0.5, -12), {}, "res://scenes/kit/gunner_dummy.tscn")   # (clear of the wall)
+	var fd = _spawn_fighter(at + Vector3(12, -0.5, -12), {}, "res://scenes/enemies/gunner_dummy.tscn")   # (clear of the wall)
 	_put(player, at + Vector3(0, -0.5, 4))
 	await _frames(3)
 	var hp_f: float = fd.health.health
@@ -2081,10 +2081,10 @@ func _kit_shot_checks(player) -> void:
 	var walled: bool = player.health == player.max_health
 	_put(player, at + Vector3(0, -0.5, 14))
 	await _frames(2)
-	var before: int = get_nodes_in_group("kit_shots").size()
+	var before: int = get_nodes_in_group("shots").size()
 	var burst = make.call(shot.call("burst"), at + Vector3(10, 1, 6), Vector3(0, 0, 1))
 	await _frames(90)   # 1.3 s of life, then it bursts in the air
-	var pellets: int = get_nodes_in_group("kit_shots").filter(func(k) -> bool: return k.def.label == "pellet").size()
+	var pellets: int = get_nodes_in_group("shots").filter(func(k) -> bool: return k.def.label == "pellet").size()
 	var flask = make.call(shot.call("fire_flask"), at + Vector3(-10, 1, 6), Vector3(0, -6, 0))
 	await _frames(20)
 	var left: Array = get_nodes_in_group("projectiles_left")
@@ -2100,20 +2100,20 @@ func _kit_shot_checks(player) -> void:
 	fd.target = player
 	var sp = VO.start(vol.call("spiral"), fd, null, player, null, at + Vector3(0, 1, -10), Vector3.BACK, holder)
 	await _frames(14)   # 0.23 s: three bursts of five
-	var spiral_n: int = get_nodes_in_group("kit_shots").size()
-	var dirs: Array = get_nodes_in_group("kit_shots").map(func(k) -> Vector3: return k.velocity.normalized())
+	var spiral_n: int = get_nodes_in_group("shots").size()
+	var dirs: Array = get_nodes_in_group("shots").map(func(k) -> Vector3: return k.velocity.normalized())
 	fd.flinched.emit()
 	await _frames(20)
-	var after_cut: int = get_nodes_in_group("kit_shots").size()
+	var after_cut: int = get_nodes_in_group("shots").size()
 	var cut_ok: bool = not is_instance_valid(sp) and after_cut == spiral_n
 	VO.clear_all(self)
 	await _frames(2)
 	var rain = VO.start(vol.call("rain_on_you"), fd, null, player, null, at, Vector3.FORWARD, holder)
 	await _frames(3)
 	var marks: int = get_nodes_in_group("volley_marks").size()
-	var drops_early: int = get_nodes_in_group("kit_shots").size()
+	var drops_early: int = get_nodes_in_group("shots").size()
 	await create_timer(1.0, true, false, true).timeout
-	var drops: Array = get_nodes_in_group("kit_shots")
+	var drops: Array = get_nodes_in_group("shots")
 	var from_above: bool = drops.size() >= 5 and drops.all(func(k) -> bool: return k.velocity.y < -10.0 and k.global_position.y > at.y + 2.0)
 	_check("projectiles: a spiral fires turning bursts and stops when its enemy flinches; rain shows its marks first, then drops fall from above",
 		spiral_n == 15 and cut_ok and marks == 5 and drops_early == 0 and from_above, [spiral_n, cut_ok, marks, drops_early, drops.size()])
@@ -2125,7 +2125,7 @@ func _kit_shot_checks(player) -> void:
 	await _frames(2)
 	fd.force_move(&"ring")
 	await create_timer(0.8, true, false, true).timeout
-	var ring_shots: Array = get_nodes_in_group("kit_shots")
+	var ring_shots: Array = get_nodes_in_group("shots")
 	var muzzle: Vector3 = fd.get_node("Body/Muzzle").global_position
 	var from_muzzle: bool = ring_shots.size() == 16 and ring_shots.all(func(k) -> bool: return k.shooter == fd)
 	fd.cancel_move()
@@ -2136,8 +2136,8 @@ func _kit_shot_checks(player) -> void:
 	await _frames(2)
 	# Every pattern file has a shot; every gunner move has its animation with a shoot() in it.
 	var data_ok := true
-	for fname in DirAccess.get_files_at("res://resources/kit/volleys"):
-		if fname.ends_with(".tres") and load("res://resources/kit/volleys/" + fname).shot == null:
+	for fname in DirAccess.get_files_at("res://resources/enemies/volleys"):
+		if fname.ends_with(".tres") and load("res://resources/enemies/volleys/" + fname).shot == null:
 			data_ok = false
 	var anims = fd.get_node("Moves")
 	for m in fd.def.moves:
@@ -2150,7 +2150,7 @@ func _kit_shot_checks(player) -> void:
 	# A pattern that fires another with it: a ring of 18 and a leading bolt at once.
 	VO.start(vol.call("ring_and_aimed"), null, null, player, null, at, Vector3.FORWARD, holder)
 	await _frames(1)
-	var both: int = get_nodes_in_group("kit_shots").size()
+	var both: int = get_nodes_in_group("shots").size()
 	VO.clear_all(self)
 	await _frames(2)
 	_check("projectiles: a pattern fires the patterns it lists with it", both == 19, both)
@@ -2195,7 +2195,7 @@ func _kit_shot_checks(player) -> void:
 	var hang_ok: bool = hung_still and hang.velocity.length() > 8.0 and hang.velocity.z < 0.0
 	hang.queue_free()
 	await _hitstop_over()
-	var piece = load("res://scripts/kit/arena_piece.gd").new()
+	var piece = load("res://scripts/enemies/arena/arena_piece.gd").new()
 	var pcol := CollisionShape3D.new()
 	var pbox := BoxShape3D.new()
 	pbox.size = Vector3(3, 2, 0.5)
@@ -2214,7 +2214,7 @@ func _kit_shot_checks(player) -> void:
 	# (its muzzle sticks out 0.95 m in front; the shot count right as it fires, open, then walled)
 	fd.rotation = Vector3.ZERO
 	var fired_n := [-1]
-	var count_now := func(_v) -> void: fired_n[0] = get_nodes_in_group("kit_shots").filter(func(k) -> bool: return not k.is_queued_for_deletion()).size()
+	var count_now := func(_v) -> void: fired_n[0] = get_nodes_in_group("shots").filter(func(k) -> bool: return not k.is_queued_for_deletion()).size()
 	fd.shot_fired.connect(count_now)
 	_put(player, at + Vector3(12, -0.5, -22))   # (in front of it: it faces you, its muzzle toward the wall)
 	fd.target = player
@@ -2253,7 +2253,7 @@ func _kit_shot_checks(player) -> void:
 	KS.max_alive = 20
 	VO.start(vol.call("sphere"), null, null, null, null, at, Vector3.FORWARD, holder)
 	await _frames(2)
-	var capped: int = get_nodes_in_group("kit_shots").size()
+	var capped: int = get_nodes_in_group("shots").size()
 	# (full of theirs: yours still fly, and don't count)
 	var mine = KS.fire_yours(load("res://resources/weapons/shots/grenade.tres"), player, null, at + Vector3.UP * 3.0, Vector3.UP)
 	var mine_flies: bool = mine != null and KS.alive == 20
@@ -2284,7 +2284,7 @@ func _kit_shot_checks(player) -> void:
 	# Its look is its body file (ShotDef.body): the mesh shared from the file, sized by the file's
 	# size x its width, pointing along its flight if the file says so; a new body file needs no code.
 	var bd = load("res://resources/weapons/bomb_launcher_def.tres")
-	var odd = load("res://scripts/kit/shot_body.gd").new()
+	var odd = load("res://scripts/projectiles/shot_body.gd").new()
 	odd.mesh = PrismMesh.new()
 	odd.size = Vector3(1, 2, 3)
 	odd.along_flight = true
@@ -2309,11 +2309,11 @@ func _kit_shot_checks(player) -> void:
 # pushes along its flight.
 func _hit_move_checks(player) -> void:
 	var HP = load("res://scripts/combat/hit_payload.gd")
-	var FI = load("res://scripts/kit/fighter.gd")
-	var lunge = load("res://resources/kit/test_dummy/lunge.tres").hits[0]   # (the move's hit)
-	var heavy = load("res://resources/kit/shots/heavy.tres")
-	var hd = load("res://scripts/kit/hit_def.gd").new()
-	var sd = load("res://scripts/kit/shot_def.gd").new()
+	var FI = load("res://scripts/enemies/fighter/fighter.gd")
+	var lunge = load("res://resources/enemies/test_dummy/lunge.tres").hits[0]   # (the move's hit)
+	var heavy = load("res://resources/enemies/shots/heavy.tres")
+	var hd = load("res://scripts/enemies/moves/hit_def.gd").new()
+	var sd = load("res://scripts/projectiles/shot_def.gd").new()
 	var shape_ok: bool = lunge.get_script().get_base_script() == HP and heavy.get_script().get_base_script() == HP and is_equal_approx(lunge.push, 4.0) and is_equal_approx(heavy.push, 8.0) \
 		and is_equal_approx(hd.damage, 10.0) and hd.tags == PackedStringArray(["melee"]) and is_equal_approx(sd.damage, 10.0) and sd.tags == PackedStringArray(["shot"])
 	_check("one hit shape: enemy swings (HitDef) and projectiles (ShotDef) are both HitPayloads; old files kept their numbers (knockback is now push)",
@@ -2398,12 +2398,12 @@ func _hit_move_checks(player) -> void:
 	f.global_position = at
 	f.health.health = f.health.max_health
 	await _frames(4)
-	var shot_def = load("res://resources/kit/shots/bolt.tres").duplicate()
+	var shot_def = load("res://resources/enemies/shots/bolt.tres").duplicate()
 	shot_def.push = 10.0
 	shot_def.damage = 1.0
 	var from_pt: Vector3 = at + Vector3(0, 1.0, -6)
 	_put(player, at + Vector3(0, 0.1, -8))
-	load("res://scripts/kit/kit_shot.gd").fire_yours(shot_def, player, load("res://resources/weapons/test_launcher_def.tres"), from_pt, (f.global_position + Vector3(0, 1.0, 0) - from_pt).normalized())
+	load("res://scripts/projectiles/shot.gd").fire_yours(shot_def, player, load("res://resources/weapons/test_launcher_def.tres"), from_pt, (f.global_position + Vector3(0, 1.0, 0) - from_pt).normalized())
 	await create_timer(1.2).timeout
 	var shot_push: float = f.global_position.z - at.z
 	f.queue_free()

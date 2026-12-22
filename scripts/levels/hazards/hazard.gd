@@ -143,7 +143,7 @@ var _rise := 0.0           ## spikes: 0 down .. 1 up
 var _spin_speed := 0.0
 var _helpers: MeshInstance3D
 var _shadow_r := 1.0       ## the drop shadow's radius at full size
-const LOOKS := "res://scenes/hazards/looks/"   ## the beam and the drop shadow (each look's own scene is in its HazardLook file)
+const LOOKS := "res://scenes/level_kit/hazards/looks/"   ## the beam and the drop shadow (each look's own scene is in its HazardLook file)
 
 
 func _validate_property(p: Dictionary) -> void:
@@ -704,7 +704,7 @@ func _process(delta: float) -> void:
 
 
 ## Its look (in the editor too, so you see what you place), and the shootable body. Each look
-## (HazardLook) has a scene (scenes/hazards/looks/) made of LookParts that fit this hazard's size
+## (HazardLook) has a scene (scenes/level_kit/hazards/looks/) made of LookParts that fit this hazard's size
 ## and radius; a Beam adds beam.tscn, a Drop (or a Blast with no look) a shadow.
 func _build_look() -> void:
 	if _look != null:

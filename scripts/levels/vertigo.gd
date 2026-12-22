@@ -26,9 +26,9 @@ extends HubLevel
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up
 ## every climb. Heights follow the player: jump + grab 3.2 m, double jump + grab 4.5 m.
 
-## Built in the editor: scenes/levels/vertigo.tscn (City: the pieces by district; Updrafts,
+## Built in the editor: scenes/levels/vertigo/vertigo.tscn (City: the pieces by district; Updrafts,
 ## FoundryLava, Lights, Arcade, Doors, EnemySpots, SetPieces (Odd: the ten in strange places),
-## EnemyJumps, the Consultant, the Park: scenes/levels/park.tscn). This script adds what isn't
+## EnemyJumps, the Consultant, the Park: scenes/levels/vertigo/park.tscn). This script adds what isn't
 ## placed: the leprechauns (LeprechaunPark), the model city (built from the placed pieces, so it
 ## always matches), the haze (the Lab's fog). Districts: each enemy spot says its own
 ## (EnemySpot.district, in the Inspector). No enemies are sent in right now: the old ones are in
@@ -57,7 +57,7 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- what isn't placed
 
-## (The placed pieces are in by now: Greybox takes them first.)
+## (The placed pieces are in by now: Level takes them first.)
 func _build() -> void:
 	wants_nav = true   # enemies walk round buildings and jump links up to the roofs
 	_park()

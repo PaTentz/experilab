@@ -7,7 +7,7 @@ extends "res://tests/smoke/your_state.gd"
 
 const WDEF := "res://scripts/weapons/weapon_def.gd"
 const WEFFECT := "res://scripts/weapons/weapon_effect.gd"
-const KSHOT := "res://scripts/kit/kit_shot.gd"
+const KSHOT := "res://scripts/projectiles/shot.gd"
 const TEST_DEF := "res://resources/weapons/test_launcher_def.tres"
 
 
@@ -358,11 +358,11 @@ func _framework_checks(player) -> void:
 	var split_ok := false
 	for i in 120:
 		await physics_frame
-		var kids: Array = get_nodes_in_group("kit_shots").filter(func(n) -> bool: return n.depth >= 1)
+		var kids: Array = get_nodes_in_group("shots").filter(func(n) -> bool: return n.depth >= 1)
 		if not kids.is_empty():
 			split_ok = kids.all(func(n) -> bool: return n.yours and n.by_player == player and n.weapon == tdef)
 			break
-	for n in get_nodes_in_group("kit_shots"):
+	for n in get_nodes_in_group("shots"):
 		n.queue_free()
 	lau.shot = 6   # the fire flask: leaves fire
 	_aim_at(player, player.global_position + Vector3(0, -1.2, 2.5))
@@ -475,7 +475,7 @@ func _framework_checks(player) -> void:
 	player.arsenal.landed.disconnect(on_landed)
 	lau.on = false
 	lau.shot = 0
-	for n in get_nodes_in_group("kit_shots") + get_nodes_in_group("projectiles_left"):
+	for n in get_nodes_in_group("shots") + get_nodes_in_group("projectiles_left"):
 		n.queue_free()
 	for n in made:
 		if is_instance_valid(n):
@@ -595,7 +595,7 @@ func _jobs_checks(player) -> void:
 	await _frames(3)
 	var eye: Vector3 = player.camera.global_position
 	var fwd: Vector3 = -player.camera.global_basis.z
-	var bolt = load("res://resources/kit/shots/bolt.tres").duplicate()
+	var bolt = load("res://resources/enemies/shots/bolt.tres").duplicate()
 	bolt.speed = 0.5
 	bolt.life = 20.0
 	var heavy = bolt.duplicate()
@@ -691,7 +691,7 @@ func _jobs_checks(player) -> void:
 	var shown: bool = not f7.conditions.look._rings.is_empty()
 	_check("build-up ring: the Lab switch hides it", hidden and shown, [hidden, shown])
 
-	for k in get_nodes_in_group("kit_shots"):
+	for k in get_nodes_in_group("shots"):
 		k.queue_free()
 	for m in made:
 		if is_instance_valid(m):
@@ -835,7 +835,7 @@ func _carrying_checks(player) -> void:
 		lo.set_slot(i, &"")
 	await _frames(3)
 	var bare_ok: bool = gun.player.arsenal.bare() and player.held_handler() == null and gun.process_mode == Node.PROCESS_MODE_DISABLED \
-		and not gun.view.visible and player.melee.process_mode != Node.PROCESS_MODE_DISABLED
+		and not gun.view.visible and player.fist.process_mode != Node.PROCESS_MODE_DISABLED
 	# Friends see your hands empty (the update sends "nothing"; their copy of you shows no weapon);
 	# a punch borrows no weapon's effects (there's none in your hands).
 	var NetS = root.get_node("Net")
@@ -884,7 +884,7 @@ func _carrying_checks(player) -> void:
 	dm.situation = &"idle"
 	lo.change_where = 2
 	var rack_no: bool = not lo.can_change()
-	var rack = load("res://scenes/parts/loadout_rack.tscn").instantiate()
+	var rack = load("res://scenes/level_kit/gameplay/loadout_rack.tscn").instantiate()
 	root.add_child(rack)
 	rack.interact(player)
 	await process_frame
@@ -899,7 +899,7 @@ func _carrying_checks(player) -> void:
 	rack_yes = rack_yes and all_page
 	pause.set_open(false)
 	var rack_ends: bool = not lo.at_rack and not lo.can_change()
-	var fa = load("res://scripts/kit/fight_arena.gd").new()
+	var fa = load("res://scripts/enemies/arena/fight_arena.gd").new()
 	root.add_child(fa)
 	fa.lost = true
 	var l_key := InputEventKey.new()
@@ -983,7 +983,7 @@ func _ammo_checks(player) -> void:
 		await physics_frame
 	var collected: bool = dropped and get_nodes_in_group("ammo_pickups").is_empty() and am._reserve[rifle] > 0.5
 	am.refill_all()
-	var placed = load("res://scenes/items/ammo_pickup.tscn").instantiate()
+	var placed = load("res://scenes/level_kit/gameplay/ammo_pickup.tscn").instantiate()
 	root.add_child(placed)
 	placed.global_position = player.global_position + Vector3(0.3, 0.3, 0)
 	await _frames(10)
@@ -1358,7 +1358,7 @@ func _launcher_checks(player) -> void:
 	var bomb: int = W.slot_of(&"bomb_launcher")
 	var at := Vector3(600, 0, 600)
 	var floor_box := _test_box(at + Vector3(0, -0.5, -20), Vector3(60, 1, 80))
-	var shots := func() -> Array: return get_nodes_in_group("kit_shots").filter(func(k) -> bool: return k.yours and not k.cosmetic)
+	var shots := func() -> Array: return get_nodes_in_group("shots").filter(func(k) -> bool: return k.yours and not k.cosmetic)
 	_put(player, at)
 	player.rotation.y = 0.0
 	player.head.rotation.x = 0.0
@@ -1479,7 +1479,7 @@ func _launcher_checks(player) -> void:
 	var blasts := []
 	var on_blast := func(p: Vector3) -> void: blasts.append(p)
 	player.own_blasted.connect(on_blast)
-	load("res://scripts/kit/kit_shot.gd").fire_yours(adef.action(&"fire").shot, player, adef, player.global_position + Vector3(0, 0.6, 0), Vector3.DOWN)
+	load("res://scripts/projectiles/shot.gd").fire_yours(adef.action(&"fire").shot, player, adef, player.global_position + Vector3(0, 0.6, 0), Vector3.DOWN)
 	var top := y0
 	for i in 60:
 		await physics_frame
@@ -1903,7 +1903,7 @@ func _step8_checks(player) -> void:
 			gun.trigger_held = true
 		if i == 21:
 			gun.trigger_held = false
-			second_blocked = gun.thrown() == ks and root.get_tree().get_nodes_in_group("kit_shots").filter(func(k) -> bool: return k.yours).size() == 1
+			second_blocked = gun.thrown() == ks and root.get_tree().get_nodes_in_group("shots").filter(func(k) -> bool: return k.yours).size() == 1
 		await physics_frame
 	var caught_ok: bool = ends.size() == 1 and ends[0][0] and ends[0][1] < 2.5
 	await _frames(3)

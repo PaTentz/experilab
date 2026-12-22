@@ -5,7 +5,7 @@ extends Control
 ## Its layout is the scene (scenes/ui/main_menu.tscn); launch options live in launch_options.gd.
 
 const GAME := "res://scenes/main.tscn"
-const StartupLog := preload("res://scripts/autoload/startup_log.gd")
+const StartupLog := preload("res://scripts/game/startup_log.gd")
 
 var dry_run := false          ## tests: play() picks the mode but doesn't load the game
 var play_button: Button

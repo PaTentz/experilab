@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/undertaker/swallow.tres" id="x3"]
+
+[resource]
+script = ExtResource("x1")
+title = "Undertaker"
+max_health = 10.0
+head_height = 0
+open_damage = 1.8
+subtitle = "It has your size"
+about = "A throat that lives under the floor. The people it swallowed are still in it, and the last one sits in its mouth."
+hurt = "Bullets do not go through the floor. Slam on the lump, or blow it up, and it is pulled out and lies there. Or let it come up next to you and shoot the one in its mouth."
+phase_text = "Do not stand still."
+death_title = "BURIED"
+sight_range = 60
+walk_speed = 16.5
+turn_speed = 400
+keep_distance = 1
+weight = 4
+cuts_off = 0.35
+moves = Array[ExtResource("x2")]([ExtResource("x3")])
+rest_min = 0.35
+rest_max = 1
+attack_cost = 2
+wait_distance = 5
+spread = 5
+keeps_up = 0.5
+gets_ahead = 4
+aims_ahead = 1

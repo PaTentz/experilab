@@ -16,8 +16,8 @@ const KINDS: Array[Script] = [
 	preload("res://scripts/abilities/air_jump.gd"),
 	preload("res://scripts/abilities/double_jump.gd"),
 	preload("res://scripts/abilities/swim.gd"),
-	preload("res://scripts/abilities/melee.gd"),     # the fist
-	preload("res://scripts/abilities/grapple.gd"),   # the hook: LAST (after a dash has had its say on the rope; it drives after the dash)
+	preload("res://scripts/abilities/fist.gd"),     # the fist
+	preload("res://scripts/abilities/grapple/grapple.gd"),   # the hook: LAST (after a dash has had its say on the rope; it drives after the dash)
 ]
 
 var player: Player

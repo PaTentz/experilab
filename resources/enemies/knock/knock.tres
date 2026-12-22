@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/knock/reach.tres" id="x3"]
+
+[resource]
+script = ExtResource("x1")
+title = "Knock"
+max_health = 12.0
+head_height = 0
+open_damage = 4
+subtitle = "Nobody lives there"
+about = "A rotten door in a wall that has no other side. Behind it there is no room, only a black sky, and an arm with five elbows that has been in there a long time."
+hurt = "Only while it is open. Its stars take all of it, its arm half. Hit the open door with your fist or your blade, or parry the arm, and it shuts on its own arm: stuck there, the arm takes double."
+phase_text = ""
+death_title = "WHO'S THERE?"
+sight_range = 30
+sleep_beyond = 110
+walk_speed = 0
+turn_speed = 0
+keep_distance = 8
+weight = 100
+blocks_you = false
+aims_ahead = 1
+moves = Array[ExtResource("x2")]([ExtResource("x3")])
+rest_min = 0.7
+rest_max = 1.8
+attack_cost = 1
+wait_distance = 0
+spread = 0

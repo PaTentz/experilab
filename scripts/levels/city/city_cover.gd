@@ -1,6 +1,6 @@
 class_name CityCover
 extends Node3D
-## A new skin for the level's plain blocks (docs/vertigo_look.md): every box of the level inside this
+## A new skin for the level's plain blocks (docs/design/vertigo_look.md): every box of the level inside this
 ## node's area that's made of `instead_of` is drawn with `material`. Only the look: the blocks stay as
 ## solid, as big and where they were. Put it under a CityLook, whose switch brings the squares back.
 ## Origin: the middle of the area's bottom.

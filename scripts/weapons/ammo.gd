@@ -15,7 +15,7 @@ signal ran_dry(slot: int)   ## you tried to reload (or fire an empty gun) with n
 signal picked_up(share: float)   ## an ammo pickup gave this share of a full reserve
 
 enum Mode { MAGAZINES, OWN_RESERVE, SHARED_POOL }
-const PICKUP := preload("res://scenes/items/ammo_pickup.tscn")
+const PICKUP := preload("res://scenes/level_kit/gameplay/ammo_pickup.tscn")
 
 @export_group("How it works")
 ## on: no gun ever runs out or reloads, and nothing on screen counts bullets (the perfect reload and its damage

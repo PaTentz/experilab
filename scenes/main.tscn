@@ -1,14 +1,14 @@
 [gd_scene format=3 uid="uid://c6k3kxaaeg4dw"]
 
 [ext_resource type="Environment" path="res://assets/environment/arena_env.tres" id="1_tbgi4"]
-[ext_resource type="PackedScene" path="res://scenes/levels/arena.tscn" id="2_tefeu"]
-[ext_resource type="PackedScene" path="res://scenes/parts/target.tscn" id="3_o6xl0"]
+[ext_resource type="PackedScene" path="res://scenes/levels/practice_box.tscn" id="2_tefeu"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/gameplay/target.tscn" id="3_o6xl0"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="4_tipki"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_85g3d"]
 [ext_resource type="Script" uid="uid://d3f3l7foct7a4" path="res://scripts/game/run.gd" id="8_run"]
-[ext_resource type="Script" uid="uid://d0f2hhxg2y7bs" path="res://scripts/ui/run_ui.gd" id="9_runui"]
-[ext_resource type="Script" uid="uid://b5pr77kdxvp1w" path="res://scripts/kit/fight_ui.gd" id="kit_fightui"]
-[ext_resource type="Script" uid="uid://dfeb48p5uctwl" path="res://scripts/style/style_ui.gd" id="style_ui"]
+[ext_resource type="Script" uid="uid://d0f2hhxg2y7bs" path="res://scripts/ui/countdown.gd" id="9_runui"]
+[ext_resource type="Script" uid="uid://b5pr77kdxvp1w" path="res://scripts/ui/fight_ui.gd" id="kit_fightui"]
+[ext_resource type="Script" uid="uid://dfeb48p5uctwl" path="res://scripts/ui/style_meter_hud.gd" id="style_ui"]
 
 [node name="Main" type="Node3D" unique_id=972078609]
 
@@ -83,7 +83,7 @@ grow_horizontal = 2
 grow_vertical = 2
 player = NodePath("../../Player")
 
-[node name="RunUI" type="Control" parent="UI" unique_id=2002037502]
+[node name="Countdown" type="Control" parent="UI" unique_id=2002037502]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -103,7 +103,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("kit_fightui")
 
-[node name="StyleUI" type="Control" parent="UI" unique_id=1232440082]
+[node name="StyleMeter" type="Control" parent="UI" unique_id=1232440082]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

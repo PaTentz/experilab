@@ -1,0 +1,88 @@
+[gd_scene format=3 uid="uid://cs82qxbopl05e"]
+
+[ext_resource type="Script" uid="uid://dp4qsosrd2otw" path="res://scripts/enemies/fighter/fighter.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/gunner_dummy.tres" id="2"]
+[ext_resource type="Script" uid="uid://d4jwsjr72sv4m" path="res://scripts/enemies/movers/walk_mover.gd" id="3"]
+[ext_resource type="Script" uid="uid://behwtavrhfs06" path="res://scripts/enemies/fighter/body_part.gd" id="5"]
+[ext_resource type="Script" uid="uid://dtkw5ilh54cd7" path="res://scripts/enemies/fighter/posture.gd" id="6"]
+[ext_resource type="Script" uid="uid://b2meufvkdlvc2" path="res://scripts/enemies/fighter/fighter_feel.gd" id="9"]
+[ext_resource type="AnimationLibrary" path="res://resources/enemies/anims/gunner_body.tres" id="body_anims"]
+[ext_resource type="Resource" path="res://resources/fx/kills/gunner_dummy.tres" id="own_kill"]
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+
+[sub_resource type="StandardMaterial3D" id="skin"]
+albedo_color = Color(0.42, 0.45, 0.52, 1)
+
+[sub_resource type="CapsuleMesh" id="torso"]
+material = SubResource("skin")
+
+[sub_resource type="StandardMaterial3D" id="mark"]
+albedo_color = Color(1, 0.25, 0.55, 1)
+emission_enabled = true
+emission = Color(1, 0.25, 0.55, 1)
+emission_energy_multiplier = 1.2
+
+[sub_resource type="BoxMesh" id="eye"]
+material = SubResource("mark")
+size = Vector3(0.5, 0.12, 0.1)
+
+[sub_resource type="CylinderMesh" id="barrel"]
+material = SubResource("mark")
+top_radius = 0.16
+bottom_radius = 0.2
+height = 0.5
+
+[sub_resource type="SphereShape3D" id="head_shape"]
+radius = 0.32
+
+[node name="GunnerDummy" type="CharacterBody3D" unique_id=532255852]
+script = ExtResource("1")
+def = ExtResource("2")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=31670757]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("body_shape")
+
+[node name="Body" type="Node3D" parent="." unique_id=1195263824]
+
+[node name="Torso" type="MeshInstance3D" parent="Body" unique_id=1312631801]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("torso")
+
+[node name="Eye" type="MeshInstance3D" parent="Body" unique_id=406183471]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -0.46)
+mesh = SubResource("eye")
+
+[node name="Barrel" type="MeshInstance3D" parent="Body" unique_id=977365352]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 1.25, -0.6)
+mesh = SubResource("barrel")
+
+[node name="Muzzle" type="Marker3D" parent="Body" unique_id=507135452]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -0.95)
+
+[node name="Head" type="Area3D" parent="Body" unique_id=1657147433]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+script = ExtResource("5")
+crit = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Head" unique_id=1037126807]
+shape = SubResource("head_shape")
+
+[node name="Mover" type="Node" parent="." unique_id=521580736]
+script = ExtResource("3")
+
+[node name="Moves" type="AnimationPlayer" parent="." unique_id=834268231]
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("body_anims")
+
+[node name="Posture" type="Node" parent="." unique_id=1985110425]
+script = ExtResource("6")
+max_posture = 160.0
+drain_delay = 2.0
+drain_rate = 25.0
+
+[node name="Feel" type="Node" parent="." unique_id=2023167637]
+script = ExtResource("9")
+kill = ExtResource("own_kill")

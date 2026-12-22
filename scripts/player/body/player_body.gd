@@ -2,7 +2,7 @@ class_name PlayerBody
 extends Node3D
 ## What you see of yourself (scenes/player/body/player_body.tscn, on the Player): the arm that holds your weapon, the
 ## left one that punches and holds the hook, your legs. Looks only: it goes where the weapons, the fist and the hook
-## already are, after they moved (docs/player_body.md). A weapon is held where its scene has a HandHold named "Hand";
+## already are, after they moved (docs/design/player_body.md). A weapon is held where its scene has a HandHold named "Hand";
 ## one without it has no arm.
 
 @export var arms := true   ## you see your own arms: one holds your weapon, the left one punches and holds the hook's launcher. Off: no arm on the sword or the pistol, and the punch is the plain block arm again
@@ -30,7 +30,7 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	if player == null or player.camera == null or player.melee == null:
+	if player == null or player.camera == null or player.fist == null:
 		return
 	if get_tree().paused:
 		delta = 0.0
@@ -72,9 +72,9 @@ func _reach(arm: BodyArm, hold: HandHold, squeeze: float, delta: float) -> void:
 	arm.reach(at, hold.pose, hold.size * at.basis.x.length(), hold.turns, squeeze, delta)
 
 
-## The fist where the punch is (Melee moves it): it turns over as it goes out. A rip: the hand opens, then holds it.
+## The fist where the punch is (Fist moves it): it turns over as it goes out. A rip: the hand opens, then holds it.
 func _punch(delta: float) -> void:
-	var m := player.melee
+	var m := player.fist
 	m.plain_arm = not arms
 	if not arms or not m.arm_out():
 		punch_arm.rest()

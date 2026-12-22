@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://4qdp6psoqfcw"]
 
-[ext_resource type="Theme" path="res://assets/ui/hud_theme.tres" id="1_hqnrr"]
+[ext_resource type="Theme" path="res://resources/ui/hud_theme.tres" id="1_hqnrr"]
 [ext_resource type="Script" uid="uid://bjhjguf0r21ay" path="res://scripts/ui/hud.gd" id="2_bo48s"]
 
 [node name="Hud" type="Control" unique_id=69560646]

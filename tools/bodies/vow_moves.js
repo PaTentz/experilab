@@ -1,7 +1,7 @@
 // THE VOW: the moves of the two of them, their animations and sounds, what each is, and the scenes of their bodies.
 // Their meshes are made by groom.js and bride.js, next to this. Change numbers here to change many of them at once, then, from the project's folder:
 //   node tools/bodies/vow_moves.js
-// It writes resources/kit/groom/ and resources/kit/bride/ (what the two of them do together, resources/kit/vow/vow.tres, is written by hand), resources/kit/anims/groom_body.tres and bride_body.tres, and scenes/kit/bodies/groom_body.tscn and bride_body.tscn.
+// It writes resources/enemies/groom/ and resources/enemies/bride/ (what the two of them do together, resources/enemies/vow/vow.tres, is written by hand), resources/enemies/anims/groom_body.tres and bride_body.tres, and scenes/enemies/bodies/groom_body.tscn and bride_body.tscn.
 // A file that was changed by hand since (in Godot, say) isn't overwritten: it stops and names it. Put the change in here too, or run it
 // with --force to lose it. (What was written last is remembered in vow_moves.made.json.)
 const disk = require('fs'), path = require('path'), crypto = require('crypto');
@@ -227,7 +227,7 @@ B.down = anim(0.5, [], { stagger: [[0, 0.4], [0.07, 1], [0.14, 0.85], [0.34, 0.0
 const library = (who, A) => {
 	let o = '[gd_resource type="AnimationLibrary" format=3]\n\n';
 	for (const k in A) o += `[sub_resource type="Animation" id="a_${k}"]\n${A[k]}\n`;
-	made[`resources/kit/anims/${who}_body.tres`] = o + `[resource]\n_data = {\n${Object.keys(A).map(k => `&"${k}": SubResource("a_${k}")`).join(',\n')}\n}\n`;
+	made[`resources/enemies/anims/${who}_body.tres`] = o + `[resource]\n_data = {\n${Object.keys(A).map(k => `&"${k}": SubResource("a_${k}")`).join(',\n')}\n}\n`;
 };
 library('groom', G);
 library('bride', B);
@@ -238,8 +238,8 @@ class Res {
 	e(kind, path) { let x = this.ext.find(z => z.path === path); if (!x) { x = { kind, path, id: 'x' + (this.ext.length + 1) }; this.ext.push(x); } return `ExtResource("${x.id}")`; }
 	s(script, props) { const id = 'r' + (++this.n); this.sub.push(`[sub_resource type="Resource" id="${id}"]\nscript = ${this.e('Script', script)}\n${props.join('\n')}\n`); return `SubResource("${id}")`; }
 	sound(layers, volume) {
-		const ids = layers.map(l => this.s('res://scripts/kit/sound_layer.gd', [`wave = "${l.w}"`, `from_hz = ${l.a ?? 100}`, `to_hz = ${l.b ?? l.a ?? 100}`, `duration = ${l.d}`, `volume = ${l.v}`, ...['delay', 'attack', 'smooth', 'vibrato_hz', 'vibrato_depth'].filter(k => l[k] !== undefined).map(k => `${k} = ${l[k]}`)]));
-		return this.s('res://scripts/kit/sound_def.gd', [`layers = Array[${this.e('Script', 'res://scripts/kit/sound_layer.gd')}]([${ids.join(', ')}])`, `volume = ${volume}`]);
+		const ids = layers.map(l => this.s('res://scripts/audio/sound_layer.gd', [`wave = "${l.w}"`, `from_hz = ${l.a ?? 100}`, `to_hz = ${l.b ?? l.a ?? 100}`, `duration = ${l.d}`, `volume = ${l.v}`, ...['delay', 'attack', 'smooth', 'vibrato_hz', 'vibrato_depth'].filter(k => l[k] !== undefined).map(k => `${k} = ${l[k]}`)]));
+		return this.s('res://scripts/audio/sound_def.gd', [`layers = Array[${this.e('Script', 'res://scripts/audio/sound_layer.gd')}]([${ids.join(', ')}])`, `volume = ${volume}`]);
 	}
 	write(file, script, props) {
 		const main = `script = ${this.e('Script', script)}`;
@@ -253,7 +253,7 @@ const GROAN = h => [{ w: 'saw', a: h, b: h * 1.45, d: 1.0, v: 0.30, attack: 0.16
 const HEAVY = [{ w: 'noise', d: 0.42, v: 0.9, attack: 0.07, smooth: 0.6 }, { w: 'sine', a: 480, b: 170, d: 0.5, v: 0.13, attack: 0.03 }, { w: 'sine', a: 105, b: 38, d: 0.45, v: 0.7, attack: 0.02 }];
 const CHAIN = [{ w: 'noise', d: 0.5, v: 0.5, attack: 0.02, smooth: 0.1 }, { w: 'sine', a: 1900, b: 1500, d: 0.4, v: 0.08, attack: 0.01, vibrato_hz: 34, vibrato_depth: 0.2 }, ...HEAVY.slice(1)];
 const THIN = [{ w: 'noise', d: 0.24, v: 0.6, attack: 0.04, smooth: 0.35 }, { w: 'sine', a: 1500, b: 800, d: 0.35, v: 0.13, attack: 0.03 }];
-const HIT = 'res://scripts/kit/hit_def.gd', MOVE = 'res://scripts/kit/move_def.gd';
+const HIT = 'res://scripts/enemies/moves/hit_def.gd', MOVE = 'res://scripts/enemies/moves/move_def.gd';
 function move(who, id, m) {
 	const r = new Res('MoveDef'), p = [];
 	p.push(`id = &"${id}"`, `label = "${m.label}"`, `lab_name = "${m.lab}"`, `codex_tell = "${m.tell ?? ''}"`, `codex_answer = "${m.answer ?? ''}"`);
@@ -262,7 +262,7 @@ function move(who, id, m) {
 	if (m.sound) p.push(`tell = ${r.sound(m.sound[0], m.sound[1])}`);
 	if (m.swing) p.push(`swing = ${r.sound(m.swing[0], m.swing[1])}`);
 	if (m.hit) p.push(`hits = Array[${r.e('Script', HIT)}]([${r.s(HIT, [`shape = &"${m.hit.shape ?? 'Edge'}"`, `damage = ${m.hit.damage}`, `tags = PackedStringArray("melee"${m.hit.red ? ', "heavy"' : ''})`, ...(m.hit.red ? ['flags = 6'] : []), `push = ${m.hit.push}`])}])`);
-	r.write(`resources/kit/${who}/${id}.tres`, MOVE, p);
+	r.write(`resources/enemies/${who}/${id}.tres`, MOVE, p);
 }
 const near = { max_range: 14, max_angle: 180, hyper_armour: true, track_tell: 900, keeps_coming: 1.4, comes_to: 5.0, cooldown: 0 };
 const parry = { parry_down: 0.5 };
@@ -281,16 +281,16 @@ move('bride', 'stab_big', { lab: 'Red stab, her whole body', label: 'whole-body 
 move('bride', 'rush', { lab: 'Red rush from both sides', label: 'rush', tell: 'both of them go down low, burning red, one on each side of you', answer: 'you can only dodge it: to the side, late', set: { weight: 0, max_range: 30, max_angle: 180, hyper_armour: true, track_tell: 700, cooldown: 0 }, sound: [GROAN(88), 1.1], swing: [THIN, 1.3], hit: { shape: 'Front', damage: 50, push: 9, red: true } });
 move('bride', 'knocked', { lab: 'Thrown back by your parry', label: '', set: { weight: 0, max_range: 0, track_tell: 300 }, sound: [GLASS(620), 0.8] });
 {
-	const step = (who, layers, v) => { const r = new Res('SoundDef'); const ids = layers.map(l => r.s('res://scripts/kit/sound_layer.gd', [`wave = "${l.w}"`, `from_hz = ${l.a ?? 100}`, `to_hz = ${l.b ?? 100}`, `duration = ${l.d}`, `volume = ${l.v}`, ...(l.smooth ? [`smooth = ${l.smooth}`] : [])])); r.write(`resources/kit/${who}/step.tres`, 'res://scripts/kit/sound_def.gd', [`layers = Array[${r.e('Script', 'res://scripts/kit/sound_layer.gd')}]([${ids.join(', ')}])`, `volume = ${v}`]); };
+	const step = (who, layers, v) => { const r = new Res('SoundDef'); const ids = layers.map(l => r.s('res://scripts/audio/sound_layer.gd', [`wave = "${l.w}"`, `from_hz = ${l.a ?? 100}`, `to_hz = ${l.b ?? 100}`, `duration = ${l.d}`, `volume = ${l.v}`, ...(l.smooth ? [`smooth = ${l.smooth}`] : [])])); r.write(`resources/enemies/${who}/step.tres`, 'res://scripts/audio/sound_def.gd', [`layers = Array[${r.e('Script', 'res://scripts/audio/sound_layer.gd')}]([${ids.join(', ')}])`, `volume = ${v}`]); };
 	step('groom', [{ w: 'sine', a: 88, b: 40, d: 0.14, v: 0.5 }, { w: 'noise', d: 0.10, v: 0.25, smooth: 0.6 }], 0.8);
 	step('bride', [{ w: 'noise', d: 0.05, v: 0.2, smooth: 0.2 }, { w: 'sine', a: 900, b: 700, d: 0.04, v: 0.06 }], 0.5);
 }
 // ---------- what each is
 const def = (who, d) => {
 	const r = new Res('FighterDef');
-	r.write(`resources/kit/${who}/${who}.tres`, 'res://scripts/kit/fighter_def.gd', [`title = "${d.title}"`, 'tier = 3', 'max_health = 90.0', 'head_height = 0.0', 'hits_on_parts = true', 'rip_most = 3.0', `subtitle = "${d.subtitle}"`, `about = "${d.about}"`, `hurt = "${d.hurt}"`, ...(d.dies ? [`death_title = "${d.dies}"`] : []),
+	r.write(`resources/enemies/${who}/${who}.tres`, 'res://scripts/enemies/fighter/fighter_def.gd', [`title = "${d.title}"`, 'tier = 3', 'max_health = 90.0', 'head_height = 0.0', 'hits_on_parts = true', 'rip_most = 3.0', `subtitle = "${d.subtitle}"`, `about = "${d.about}"`, `hurt = "${d.hurt}"`, ...(d.dies ? [`death_title = "${d.dies}"`] : []),
 		'sight_range = 200.0', 'give_up_range = 0.0', `walk_speed = ${d.walks}`, 'turn_speed = 620.0', 'keep_distance = 4.8', `weight = ${d.weight}`, 'blocks_you = true', 'dash_through = true', 'keeps_up = 1.1', 'aims_ahead = 1.0',
-		`moves = Array[${r.e('Script', MOVE)}]([${d.moves.map(i => r.e('Resource', `res://resources/kit/${who}/${i}.tres`)).join(', ')}])`,
+		`moves = Array[${r.e('Script', MOVE)}]([${d.moves.map(i => r.e('Resource', `res://resources/enemies/${who}/${i}.tres`)).join(', ')}])`,
 		'unearned_damage = 0.33', 'opens_for = 1.4', 'deep_cut = 9.0', 'deep_cut_heals = 25.0', 'rest_min = 0.3', 'rest_max = 0.6', 'attack_cost = 0', 'joins_pack = false', 'spread = 0.0']);
 };
 const HURT = 'Alone a cut only scratches them. Get past one so they stand in line, and parry the near one: your parry goes through into the other, and both are open for one deep cut each. Out of line, a parry only throws that one back.';
@@ -306,10 +306,10 @@ function body(who, b) {
 	const shape = (type, props) => { sub.push(`[sub_resource type="${type}" id="r${sub.length + 1}"]\n${props}\n`); return `SubResource("r${sub.length}")`; };
 	const at = (x, y, z) => `transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, ${x}, ${y}, ${z})`;
 	const box = (x, y, z) => shape('BoxShape3D', `size = Vector3(${x}, ${y}, ${z})`);
-	const part = (path, sh, pos, extra = '') => { nodes.push(`[node name="Part" type="Area3D" parent="${path}"]\nscript = ${E('Script', 'res://scripts/kit/body_part.gd')}\n${extra}`); nodes.push(`[node name="CollisionShape3D" type="CollisionShape3D" parent="${path}/Part"]\n${at(...pos)}\nshape = ${sh}\n`); };
+	const part = (path, sh, pos, extra = '') => { nodes.push(`[node name="Part" type="Area3D" parent="${path}"]\nscript = ${E('Script', 'res://scripts/enemies/fighter/body_part.gd')}\n${extra}`); nodes.push(`[node name="CollisionShape3D" type="CollisionShape3D" parent="${path}/Part"]\n${at(...pos)}\nshape = ${sh}\n`); };
 	const mesh = (name, m, parent, group = '') => nodes.push(`[node name="${name}" type="MeshInstance3D" parent="${parent}"${group ? ` groups=["${group}"]` : ''}]\nmesh = ${M(m)}\n`);
 	nodes.push('[node name="Body" type="Node3D"]\n');
-	nodes.push(`[node name="Rig" type="Node3D" parent="."]\nscript = ${E('Script', 'res://scripts/kit/vow_rig.gd')}\n${Object.entries(b.rig).map(([k, v]) => `${k} = ${Array.isArray(v) ? v3(v) : v}`).join('\n')}\nstep_sound = ${E('Resource', `res://resources/kit/${who}/step.tres`)}\nlook_turn = 110\nturns_to_run = false\n`);
+	nodes.push(`[node name="Rig" type="Node3D" parent="."]\nscript = ${E('Script', 'res://scripts/enemies/bodies/vow_rig.gd')}\n${Object.entries(b.rig).map(([k, v]) => `${k} = ${Array.isArray(v) ? v3(v) : v}`).join('\n')}\nstep_sound = ${E('Resource', `res://resources/enemies/${who}/step.tres`)}\nlook_turn = 110\nturns_to_run = false\n`);
 	const s = b.size;
 	mesh('Hips', 'hips', 'Rig'); part('Rig/Hips', box(...s.hips), [0, 0, 0]);
 	mesh('Belly', 'belly', 'Rig/Hips'); part('Rig/Hips/Belly', box(...s.belly), [0, 0.2, 0]);
@@ -331,8 +331,8 @@ function body(who, b) {
 	for (const [n, m, z] of b.weapon) nodes.push(`[node name="${n}" type="MeshInstance3D" parent="Rig/Weapon" groups=["vow_hot"]]\n${at(0, 0, z)}\nmesh = ${M(m)}\n`);
 	nodes.push(`[node name="Lamp" type="OmniLight3D" parent="Rig/Weapon"]\n${at(0, 0.1, -b.long * 0.75)}\nvisible = false\nlight_color = Color(1, 0.12, 0.06, 1)\nomni_range = 7.0\n`);
 	nodes.push(`[node name="Root" type="Marker3D" parent="Rig/Weapon"]\n${at(0, 0, -b.long * 0.3)}\n`, `[node name="Tip" type="Marker3D" parent="Rig/Weapon"]\n${at(0, 0, -b.long)}\n`);
-	nodes.push(`[node name="Trail" type="MeshInstance3D" parent="Rig/Weapon"]\nscript = ${E('Script', 'res://scripts/fx/blade_trail.gd')}\nroot_end = NodePath("../Root")\ntip_end = NodePath("../Tip")\n`);
-	const hits = E('Script', 'res://scripts/kit/hit_shape.gd');
+	nodes.push(`[node name="Trail" type="MeshInstance3D" parent="Rig/Weapon"]\nscript = ${E('Script', 'res://scripts/enemies/bodies/blade_trail.gd')}\nroot_end = NodePath("../Root")\ntip_end = NodePath("../Tip")\n`);
+	const hits = E('Script', 'res://scripts/enemies/moves/hit_shape.gd');
 	nodes.push(`[node name="Edge" type="Area3D" parent="Rig/Weapon"]\n${at(0, 0, b.edge[1])}\nscript = ${hits}\n`, `[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Weapon/Edge"]\nshape = ${box(...b.edge[0])}\n`);
 	nodes.push(`[node name="Front" type="Area3D" parent="Rig"]\n${at(0, 1.35, -0.7)}\nscript = ${hits}\n`, `[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Front"]\nshape = ${box(1.7, 2.6, 2.2)}\n`);
 	nodes.push(`[node name="Low" type="Node3D" parent="Rig"]\n`);
@@ -342,7 +342,7 @@ function body(who, b) {
 		nodes.push('[node name="Chain" type="MultiMeshInstance3D" parent="Rig"]\nmultimesh = SubResource("links")\n');
 	}
 	o += ext.map((x, i) => `[ext_resource type="${x[0]}" path="${x[1]}" id="x${i + 1}"]`).join('\n') + '\n\n' + sub.join('\n') + '\n' + nodes.join('\n');
-	made[`scenes/kit/bodies/${who}_body.tscn`] = o;
+	made[`scenes/enemies/bodies/${who}_body.tscn`] = o;
 }
 body('groom', {
 	rig: { weapon_side: 1, chained: true, hips_at: [0, 1.5, 0], belly_at: [0, 1.62, 0.01], chest_at: [0, 2.02, 0.02], head_at: [0, 2.62, -0.06], shoulder_at: [0.56, 2.48, 0.02], hip_at: [0.2, 1.46, 0], arm: 0.76, forearm: 0.74, other_forearm: 0.42, thigh: 0.72, shin: 0.68,
@@ -362,13 +362,13 @@ body('bride', {
 });
 function fighter(who, name, d) {
 	const E = [], S = [], e = (k, p) => { let i = E.findIndex(x => x[1] === p); if (i < 0) { E.push([k, p]); i = E.length - 1; } return `ExtResource("x${i + 1}")`; };
-	const layer = l => { S.push(`[sub_resource type="Resource" id="r${S.length + 1}"]\nscript = ${e('Script', 'res://scripts/kit/sound_layer.gd')}\nwave = "${l.w}"\nfrom_hz = ${l.a ?? 100}\nto_hz = ${l.b ?? 100}\nduration = ${l.d}\nvolume = ${l.v}\n${l.attack ? `attack = ${l.attack}\n` : ''}${l.smooth ? `smooth = ${l.smooth}\n` : ''}`); return `SubResource("r${S.length}")`; };
+	const layer = l => { S.push(`[sub_resource type="Resource" id="r${S.length + 1}"]\nscript = ${e('Script', 'res://scripts/audio/sound_layer.gd')}\nwave = "${l.w}"\nfrom_hz = ${l.a ?? 100}\nto_hz = ${l.b ?? 100}\nduration = ${l.d}\nvolume = ${l.v}\n${l.attack ? `attack = ${l.attack}\n` : ''}${l.smooth ? `smooth = ${l.smooth}\n` : ''}`); return `SubResource("r${S.length}")`; };
 	S.push(`[sub_resource type="CapsuleShape3D" id="r1"]\nradius = ${d.wide}\nheight = ${d.tall}\n`);
 	const ls = d.dies.map(layer);
-	S.push(`[sub_resource type="Resource" id="r${S.length + 1}"]\nscript = ${e('Script', 'res://scripts/kit/sound_def.gd')}\nlayers = Array[${e('Script', 'res://scripts/kit/sound_layer.gd')}]([${ls.join(', ')}])\nvolume = 1.3\n`);
+	S.push(`[sub_resource type="Resource" id="r${S.length + 1}"]\nscript = ${e('Script', 'res://scripts/audio/sound_def.gd')}\nlayers = Array[${e('Script', 'res://scripts/audio/sound_layer.gd')}]([${ls.join(', ')}])\nvolume = 1.3\n`);
 	const dies = `SubResource("r${S.length}")`;
-	const n = `[node name="${name}" type="CharacterBody3D"]\nscript = ${e('Script', 'res://scripts/kit/fighter.gd')}\ndef = ${e('Resource', `res://resources/kit/${who}/${who}.tres`)}\n\n[node name="Shape" type="CollisionShape3D" parent="."]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, ${d.tall / 2}, 0)\nshape = SubResource("r1")\n\n[node name="Body" parent="." instance=${e('PackedScene', `res://scenes/kit/bodies/${who}_body.tscn`)}]\n\n[node name="Mover" type="Node" parent="."]\nscript = ${e('Script', 'res://scripts/kit/walk_mover.gd')}\naccel = ${d.accel}\n\n[node name="Moves" type="AnimationPlayer" parent="."]\ncallback_mode_process = 0\ncallback_mode_method = 1\nlibraries/ = ${e('AnimationLibrary', `res://resources/kit/anims/${who}_body.tres`)}\n\n[node name="Feel" type="Node" parent="."]\nscript = ${e('Script', 'res://scripts/kit/feel.gd')}\nkill = ${e('Resource', `res://resources/fx/kills/${who}.tres`)}\npoise = 0\ntwitch = 0.0\nkill_moment = false\ndeath_animation = &"down"\ndeath_color = Color(0.42, 0.36, 0.28, 1)\ndeath_bits = Array[Color]([Color(0.55, 0.48, 0.36, 1), Color(0.12, 0.09, 0.07, 1), Color(0.25, 0.02, 0.02, 1)])\ndeath_pieces = 5\ndeath_shake = 0.4\ndeath_sound = ${dies}\n`;
-	made[`scenes/kit/${who}.tscn`] = '[gd_scene format=3]\n\n' + E.map((x, i) => `[ext_resource type="${x[0]}" path="${x[1]}" id="x${i + 1}"]`).join('\n') + '\n\n' + S.join('\n') + '\n' + n;
+	const n = `[node name="${name}" type="CharacterBody3D"]\nscript = ${e('Script', 'res://scripts/enemies/fighter/fighter.gd')}\ndef = ${e('Resource', `res://resources/enemies/${who}/${who}.tres`)}\n\n[node name="Shape" type="CollisionShape3D" parent="."]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, ${d.tall / 2}, 0)\nshape = SubResource("r1")\n\n[node name="Body" parent="." instance=${e('PackedScene', `res://scenes/enemies/bodies/${who}_body.tscn`)}]\n\n[node name="Mover" type="Node" parent="."]\nscript = ${e('Script', 'res://scripts/enemies/movers/walk_mover.gd')}\naccel = ${d.accel}\n\n[node name="Moves" type="AnimationPlayer" parent="."]\ncallback_mode_process = 0\ncallback_mode_method = 1\nlibraries/ = ${e('AnimationLibrary', `res://resources/enemies/anims/${who}_body.tres`)}\n\n[node name="Feel" type="Node" parent="."]\nscript = ${e('Script', 'res://scripts/enemies/fighter/fighter_feel.gd')}\nkill = ${e('Resource', `res://resources/fx/kills/${who}.tres`)}\npoise = 0\ntwitch = 0.0\nkill_moment = false\ndeath_animation = &"down"\ndeath_color = Color(0.42, 0.36, 0.28, 1)\ndeath_bits = Array[Color]([Color(0.55, 0.48, 0.36, 1), Color(0.12, 0.09, 0.07, 1), Color(0.25, 0.02, 0.02, 1)])\ndeath_pieces = 5\ndeath_shake = 0.4\ndeath_sound = ${dies}\n`;
+	made[`scenes/enemies/${who}.tscn`] = '[gd_scene format=3]\n\n' + E.map((x, i) => `[ext_resource type="${x[0]}" path="${x[1]}" id="x${i + 1}"]`).join('\n') + '\n\n' + S.join('\n') + '\n' + n;
 }
 fighter('groom', 'Groom', { wide: 0.58, tall: 3.1, accel: 90, dies: [{ w: 'sine', a: 210, b: 150, d: 1.6, v: 0.4, attack: 0.02 }, { w: 'noise', d: 0.7, v: 0.6, smooth: 0.7 }, { w: 'sine', a: 60, b: 24, d: 0.8, v: 0.8 }] });
 fighter('bride', 'Bride', { wide: 0.44, tall: 3.4, accel: 130, dies: [{ w: 'sine', a: 1300, b: 420, d: 1.6, v: 0.2, attack: 0.05 }, { w: 'noise', d: 0.6, v: 0.5, smooth: 0.5 }, { w: 'sine', a: 70, b: 28, d: 0.6, v: 0.6 }] });

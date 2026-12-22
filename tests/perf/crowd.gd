@@ -1,13 +1,13 @@
 extends SceneTree
 ## Many kit fighters at once: N of them, brains on, round an invulnerable player, frames timed by
-## the wall clock (each physics tick: where they think, move and shoot). What the "many enemies" work (docs/fix_first_2_2026-12-14.md part 2) is
+## the wall clock (each physics tick: where they think, move and shoot). What the "many enemies" work (docs/history/fix_first_2_2026-12-14.md part 2) is
 ## measured against.
 ##   godot --path . --resolution 1920x1080 -s res://tests/perf/crowd.gd -- --lab-defaults n=30 kind=gunner
 ## n: how many; kind: gunner (shoots), dummy (walks and hits), mix (half each); mode: the place
 ## (a Modes id, 1 = the practice arena); frames: how many to time; r: ring radius in metres.
 ## Prints how long making and adding them all took (one frame), and their first tick. spikes=1: each tick over 12 ms, with the shots and nodes before and after it. scripts=1: then each script's update cost, added up per script file. Also prints how many shots were alive on average, so a run with nobody shooting is spotted.
 const P := preload("res://tests/perf/perf.gd")
-const SCENES := {"gunner": "res://scenes/kit/gunner_dummy.tscn", "dummy": "res://scenes/kit/test_dummy.tscn"}
+const SCENES := {"gunner": "res://scenes/enemies/gunner_dummy.tscn", "dummy": "res://scenes/enemies/test_dummy.tscn"}
 
 
 func _initialize() -> void:

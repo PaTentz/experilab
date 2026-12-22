@@ -10,7 +10,7 @@ extends Node
 ## the pause menu's music slider and sound box scale / silence it (Settings).
 ## Later: a track per place (`track`), set by whoever builds that place.
 
-const WORLD_THEME := preload("res://assets/Experilab-World-theme.wav")
+const WORLD_THEME := preload("res://assets/music/world_theme.wav")
 
 @export var enabled := true                               ## music on (off: silent, everything else the same)
 @export_range(0.0, 1.5, 0.01) var volume := 0.15          ## how loud the music is next to the game's sounds. more: it carries the mood; less: it stays in the background

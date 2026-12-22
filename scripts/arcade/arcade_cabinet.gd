@@ -15,7 +15,7 @@ extends Node3D
 ## A game fits a cabinet when it: takes `wallet` (set before it's added), says `closed` when
 ## you leave, keeps running while the world is paused, and is drawn for a 1280 x 720 screen.
 ## A new game is a new cabinet: setup(scene path, title, colour). A cabinet of its own shape is its own
-## scene with this script (scenes/parts/tower_cabinet.tscn): all it needs is a %ScreenGlass.
+## scene with this script (scenes/arcade/tower_cabinet.tscn): all it needs is a %ScreenGlass.
 
 const CANVAS := Vector2i(1280, 720)   ## the size every cabinet game is drawn for (letterboxed to fit yours)
 
@@ -391,7 +391,7 @@ func _build_overlay() -> void:
 
 ## A lacquered cabinet facing +Z (turn the node to face the room): base, control deck with
 ## buttons, the screen tipped back a little, a lit marquee with the title, a lever on the right.
-## Its body is the scene (scenes/parts/arcade_cabinet.tscn: edit it there). Here: its screen shows
+## Its body is the scene (scenes/arcade/arcade_cabinet.tscn: edit it there). Here: its screen shows
 ## its game, its name on the marquee, its lit panel in its neon colour (a scene without those two wears its own name).
 func _body_parts() -> void:
 	_screen = %ScreenGlass

@@ -103,7 +103,7 @@ How A works, after the reviews (section 11):
   (its FightArena, from the 3-2-1 to won/lost), or later, an enemy that knows you're there is
   close.
 - **Rally switches on** with it. Today the only heals left without regen would be parries (10
-  for a punch parry, 8 for a perfect guard: melee.gd, sword.gd) and rally is off by default; with
+  for a punch parry, 8 for a perfect guard: fist.gd, sword.gd) and rally is off by default; with
   rally on, hitting back right after you're hurt wins health back.
 - **The rank only adds, never takes away.** The lowest rank heals exactly what those switches
   give today (x1); higher ranks multiply it (e.g. up to x2.5 at the top). So a bad moment doesn't
@@ -157,7 +157,7 @@ the other two were dropped):
 ## 9. How it's built
 
 **Step 1 BUILT 2026-12-14** (core, feed, ranks): `StyleMeter` (scripts/style/style_meter.gd, player.style),
-the book (resources/style/style_book.tres: 8 ranks, 24 moves, 9 modifiers), `StyleUi`, Lab sections
+the book (resources/style/style_book.tres: 8 ranks, 24 moves, 9 modifiers), `StyleMeterHud`, Lab sections
 "Style meter" and "Style meter UI" (both Health & style tab), Settings "style meter" + "style meter
 size" (HUD), tests/smoke/style.gd (section "style", 8 checks, each shown to fail). Screenshot:
 `tests/perf/shot.gd ... hud=1 style=<points>`. All five steps built. Not wired yet: hazard kills
@@ -197,7 +197,7 @@ log "style_new". Also fixed: the Codex's Heals page still said health comes back
   rank (freshness: step 3); one way in, `event(name, details)`, so a new move is an entry in the
   book, not code (the events it hears are listed in style_move_def.gd).
 - `StyleMoveDef`, `StyleRankDef`, `StyleBook` resources; words and points edited in the Inspector.
-- `StyleUi` (scripts/style/style_ui.gd, node UI/StyleUI in main.tscn): letter + word + bar + feed.
+- `StyleMeterHud` (scripts/ui/style_meter_hud.gd, node UI/StyleMeter in main.tscn): letter + word + bar + feed.
 - Lab section "Style meter" (every knob with a plain comment), Settings rows.
 - Tests (tests/smoke/style.gd): each source gives its move; modifiers stack; freshness ages and
   heals; getting hit drops; drain; heal multiplier; no points outside a fight; each shown to FAIL

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="VolleyDef" format=3 uid="uid://d13f7i82hhdjt"]
+
+[ext_resource type="Script" uid="uid://co86pedxfqwc3" path="res://scripts/projectiles/volley_def.gd" id="1"]
+[ext_resource type="Resource" uid="uid://cpecull4sq20f" path="res://resources/enemies/shots/weaver.tres" id="shot"]
+
+[resource]
+script = ExtResource("1")
+shot = ExtResource("shot")
+shape = 1
+count = 5
+spread = 50.0

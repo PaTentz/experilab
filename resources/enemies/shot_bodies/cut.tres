@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ShotBody" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/shot_body.gd" id="1"]
+[ext_resource type="Material" path="res://assets/materials/flying_cut.tres" id="2"]
+
+[sub_resource type="BoxMesh" id="box"]
+size = Vector3(1, 1, 1)
+subdivide_width = 96
+subdivide_depth = 6
+
+[resource]
+script = ExtResource("1")
+mesh = SubResource("box")
+size = Vector3(1, 0.8, 2.6)
+along_flight = true
+material = ExtResource("2")

@@ -7,7 +7,7 @@ extends LevelZone
 ## Lab > Checkpoints switches them all off.
 
 const GROUP := "checkpoints"
-const LOOK := preload("res://scenes/looks/checkpoint.tscn")   ## its look (Ring, Post, Lamp, Arrow)
+const LOOK := preload("res://scenes/level_kit/looks/checkpoint.tscn")   ## its look (Ring, Post, Lamp, Arrow)
 
 @export var enabled := true:   ## checkpoints work (off: you always come back at the level's start)
 	set(v):
@@ -54,11 +54,11 @@ func _lose(p: Player) -> void:
 # Switched off: whoever had it comes back at the level's start again.
 func _back_to_start() -> void:
 	var g: Node = get_parent()
-	while g != null and not (g is Greybox):
+	while g != null and not (g is Level):
 		g = g.get_parent()
 	for p: Player in taken_by.duplicate():
 		if g != null and is_instance_valid(p):
-			var lvl := g as Greybox
+			var lvl := g as Level
 			p.set_respawn(Transform3D(Basis(Vector3.UP, lvl.spawn_yaw), lvl.global_transform * lvl.spawn))
 		_lose(p)
 
@@ -79,7 +79,7 @@ func _show() -> void:
 	_ring_mat.emission_energy_multiplier = 1.6 if mine else 0.0
 
 
-## Its look: scenes/looks/checkpoint.tscn. Ring and Lamp share one material, this
+## Its look: scenes/level_kit/looks/checkpoint.tscn. Ring and Lamp share one material, this
 ## checkpoint's own (dim, bright while it's yours); Arrow (editor only): which way you'll face.
 func _build_look() -> void:
 	var look := LookPart.make(LOOK)

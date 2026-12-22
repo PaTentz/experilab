@@ -1,5 +1,5 @@
 extends "res://tests/smoke/rip.gd"
-## Many fighters (docs/fix_first_2026-12-14.md, part 1): the one list (Fighters), the Lab taking
+## Many fighters (docs/history/fix_first_2026-12-14.md, part 1): the one list (Fighters), the Lab taking
 ## a new one of a kind into its tabs without rebuilding them, attack tickets, the pack, the
 ## spread, the fight's music and clearing, awake levels, giving up, the movers.
 
@@ -12,7 +12,7 @@ var FS   # (Fighters, loaded by path when the section runs: the kit names autolo
 func _crowd(n: int, at: Vector3, r: float, def, mover: Variant = null) -> Array:
 	var out := []
 	for i in n:
-		var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+		var f = load("res://scenes/enemies/test_dummy.tscn").instantiate()
 		f.def = def
 		f.brain_on = false
 		if mover != null:
@@ -38,13 +38,13 @@ func _crowd_free(fs: Array) -> void:
 
 
 func _crowd_checks(player) -> void:
-	FS = load("res://scripts/kit/fighters.gd")
+	FS = load("res://scripts/enemies/fighter/fighters.gd")
 	var lab = root.get_node("Lab")
 	var keep := [player.invulnerable, FS.attack_tickets, FS.pack_range]
 	player.invulnerable = true
 	FS.attack_tickets = 3
 	FS.pack_range = 12.0
-	var def = load("res://resources/kit/test_dummy/test_dummy.tres").duplicate()
+	var def = load("res://resources/enemies/test_dummy/test_dummy.tres").duplicate()
 	def.tier = 0
 	def.title = "Crowd Dummy"
 	def.set("phases", def.phases.filter(func(_p) -> bool: return false))   # (no phases: a fresh empty list of the same type; the shared file keeps its own)
@@ -238,7 +238,7 @@ func _crowd_checks(player) -> void:
 
 	# A fight's end clears what its own fighters made and an enemy's whose maker is gone, not
 	# another fight's.
-	var VO = load("res://scripts/kit/volley.gd")
+	var VO = load("res://scripts/projectiles/volley.gd")
 	var two: Array = await _crowd(2, home + Vector3(0, 0, -50), 3.0, def)
 	var gone_one: Array = await _crowd(1, home + Vector3(0, 0, -56), 0.0, def)
 	var mine := Node3D.new()
@@ -337,7 +337,7 @@ func _crowd_checks(player) -> void:
 	var fights_again: bool = r.fighting()
 	var arena_kept := false
 	if true:   # in an arena it never gives up
-		r.arena = load("res://scripts/kit/fight_arena.gd").new()
+		r.arena = load("res://scripts/enemies/arena/fight_arena.gd").new()
 		_put(player, home + Vector3(0, 0, 12))
 		await _frames(5)
 		arena_kept = r.fighting()
@@ -356,7 +356,7 @@ func _crowd_checks(player) -> void:
 	var walker2 = def.duplicate()
 	walker2.set("moves", def.moves.filter(func(_m) -> bool: return false))
 	var rooted: Array = await _crowd(1, home + Vector3(0, 2.0, -8), 0.0, walker2, "none")
-	var fly = load("res://scripts/kit/fly_mover.gd").new()
+	var fly = load("res://scripts/enemies/movers/fly_mover.gd").new()
 	fly.height = 3.0
 	fly.bob = 0.0
 	var flyer: Array = await _crowd(1, home + Vector3(6, 0.1, -14), 0.0, walker2, fly)
@@ -367,7 +367,7 @@ func _crowd_checks(player) -> void:
 	await _frames(240)
 	var rf = rooted[0]
 	var ff = flyer[0]
-	var rooted_ok: bool = rf.get_node("Mover").get_script() == load("res://scripts/kit/mover.gd") \
+	var rooted_ok: bool = rf.get_node("Mover").get_script() == load("res://scripts/enemies/movers/mover.gd") \
 		and Vector2(rf.global_position.x - r0.x, rf.global_position.z - r0.z).length() < 0.1 \
 		and rf.is_on_floor() and rf.global_position.y < r0.y - 1.0
 	var fly_h: float = ff.global_position.y - player.global_position.y
@@ -398,11 +398,11 @@ func _crowd_checks(player) -> void:
 	_put(player, home)
 
 
-## An enemy group part (scenes/parts/enemy_group.tscn) at `at`, not yet in the tree's physics.
+## An enemy group part (scenes/level_kit/enemies/enemy_group.tscn) at `at`, not yet in the tree's physics.
 func _group(at: Vector3, def, setup: Callable):
-	var g = load("res://scenes/parts/enemy_group.tscn").instantiate()
-	var e = load("res://scripts/kit/pack_entry.gd").new()
-	e.fighter = load("res://scenes/kit/test_dummy.tscn")
+	var g = load("res://scenes/level_kit/enemies/enemy_group.tscn").instantiate()
+	var e = load("res://scripts/levels/enemies/pack_entry.gd").new()
+	e.fighter = load("res://scenes/enemies/test_dummy.tscn")
 	e.def = def
 	e.count = 3
 	g.pack.append(e)
@@ -467,7 +467,7 @@ func _group_checks(player, def, home: Vector3) -> void:
 		g.trigger_range = 20.0
 		g.respawn_after = 0.5
 		for p in [Vector3(-2, 0, 0), Vector3(2, 0, 0)]:
-			var s = load("res://scenes/parts/enemy_spot.tscn").instantiate()
+			var s = load("res://scenes/level_kit/enemies/enemy_spot.tscn").instantiate()
 			s.position = p
 			g.add_child(s))
 	await _frames(40)
@@ -509,7 +509,7 @@ func _group_checks(player, def, home: Vector3) -> void:
 	var g4 = _group(home + Vector3(12, 0, -50), walker, func(g) -> void:
 		g.trigger = 2   # CALLED
 		g.pack[0].count = 2
-		var e2 = load("res://scripts/kit/pack_entry.gd").new()
+		var e2 = load("res://scripts/levels/enemies/pack_entry.gd").new()
 		e2.fighter = g.pack[0].fighter
 		e2.def = other
 		g.pack.append(e2))
@@ -528,7 +528,7 @@ func _group_checks(player, def, home: Vector3) -> void:
 
 func _fix_checks(player, def, home: Vector3) -> void:
 	var fx = root.get_node("Fx")
-	var Feel = load("res://scripts/kit/feel.gd")
+	var Feel = load("res://scripts/enemies/fighter/fighter_feel.gd")
 	# Chilled (slower) it also flinches, recovers and leaps slower: they go by its pace, not its
 	# phase speed alone.
 	var two: Array = await _crowd(2, home + Vector3(0, 0.1, -30), 3.0, def)
@@ -539,7 +539,7 @@ func _fix_checks(player, def, home: Vector3) -> void:
 	two[0].flinch()
 	cold.flinch()
 	var flinch_ratio: float = cold._flinch_left / two[0]._flinch_left
-	var AS = load("res://scripts/kit/arena_spot.gd")
+	var AS = load("res://scripts/enemies/arena/arena_spot.gd")
 	var spots := []
 	for f in two:
 		var s = AS.new()
@@ -591,11 +591,11 @@ func _fix_checks(player, def, home: Vector3) -> void:
 		feel_kill and no_moment, [feel_kill, no_moment])
 	await _crowd_free(two)
 	await _hitstop_over()
-	# Move animations live in a body's own library file (resources/kit/anims), so another enemy
+	# Move animations live in a body's own library file (resources/enemies/anims), so another enemy
 	# on the same body shares its swipe instead of copying it.
 	var libs := []
-	for pair in [["res://scenes/kit/test_dummy.tscn", "res://resources/kit/anims/dummy_body.tres", &"swipe"],
-			["res://scenes/kit/gunner_dummy.tscn", "res://resources/kit/anims/gunner_body.tres", &"RESET"]]:
+	for pair in [["res://scenes/enemies/test_dummy.tscn", "res://resources/enemies/anims/dummy_body.tres", &"swipe"],
+			["res://scenes/enemies/gunner_dummy.tscn", "res://resources/enemies/anims/gunner_body.tres", &"RESET"]]:
 		var n = load(pair[0]).instantiate()
 		var lib = n.get_node("Moves").get_animation_library(&"")
 		libs.append(lib != null and lib.resource_path == pair[1] and lib.has_animation(pair[2]))

@@ -49,7 +49,7 @@ func _run_checks(_main, _player) -> void:
 	player.sword.swung.disconnect(on_swing)
 	var no_act: bool = player.gun.ammo == rounds and swings[0] == 0 and player.gun.aim_amount == 0.0 and not player.sword.guarding
 	var moved_h := Vector2(player.global_position.x - hold_p.x, player.global_position.z - hold_p.z).length()
-	var parts_off: bool = [player.arsenal, player.melee, player.grapple, player.interactor, player.items, player.items.get_item(&"heal")].all(
+	var parts_off: bool = [player.arsenal, player.fist, player.grapple, player.interactor, player.items, player.items.get_item(&"heal")].all(
 		func(n: Node) -> bool: return not n.can_process())
 	var held_still: bool = run.state == 1 and moved_h < 0.05 and player.global_position.y <= hold_p.y + 0.05 and parts_off and no_act \
 		and not boss.brain_on and not is_equal_approx(player.rotation.y, hold_yaw)
@@ -61,7 +61,7 @@ func _run_checks(_main, _player) -> void:
 	_aim_at(player, boss.global_position + Vector3.UP * 1.0)
 	await _frames(1)
 	player.gun.shoot()
-	player.melee.punch()
+	player.fist.punch()
 	await _frames(3)
 	var cd_safe: bool = run.state == 1 and is_equal_approx(boss.health.health, b_hp0) and not _combat().can_hurt(boss)
 	for i in 60:
@@ -902,7 +902,7 @@ func _menu_scene_checks() -> void:
 		and lab_ui != null and lab_ui.scene_file_path == "res://scenes/ui/lab_panel.tscn" \
 		and US.theme().resource_path == "res://resources/ui/theme.tres" and pm._root.theme == US.theme() \
 		and US.compact_theme().resource_path == "res://resources/ui/compact_theme.tres" and lab._panel_root.theme == US.compact_theme() \
-		and (pm._dim.material as ShaderMaterial).shader.resource_path == "res://resources/ui/backdrop_blur.gdshader"
+		and (pm._dim.material as ShaderMaterial).shader.resource_path == "res://assets/shaders/backdrop_blur.gdshader"
 	var slots_ok: bool = pm._carry_buttons.size() == load("res://scripts/weapons/loadout.gd").MAX_SLOTS and pm._slot_buttons.size() == root.get_node("Pad").SLOTS \
 		and pm._tab_buttons.size() == pm.PAGES.size() and lab._mode_list.item_count == lab._enum_pairs(lab._own_prop("play_mode")).size()
 	_check("menus are scenes: the pause menu and the Lab panel come from their scenes and theme files, every button does something, the slots match the game's",
@@ -950,7 +950,7 @@ func _look_checks() -> void:
 	await _lab_fits_checks()
 	await _play_list_checks()
 	await _lab_needs_checks()
-	var SL = load("res://scripts/autoload/startup_log.gd")
+	var SL = load("res://scripts/game/startup_log.gd")
 	SL.step("test")
 	_check("startup log: off in scripted runs (--lab-defaults): nothing written into lab/startup", not SL._on and SL._path == "", [SL._on, SL._path])   # (the folder itself is there once you have played)
 	_menu_scene_checks()
@@ -1196,7 +1196,7 @@ func _speed_lines_way_checks(hud: Control, lab: Node, player: Node) -> void:
 # a new kind of thing is looked up by name.
 const TYPED_RECEIVERS := {
 	"player": "res://scripts/player/player.gd", "_player": "res://scripts/player/player.gd",
-	"gun": "res://scripts/weapons/gun.gd",
+	"gun": "res://scripts/weapons/gun/gun.gd",
 }
 
 
@@ -1436,7 +1436,7 @@ func _number_checks() -> void:
 	# The whole damage in one number: a blast's pellets landing together on a target (some to the
 	# body, some to the head) show ONE number, the health it really lost, critical (head hits in).
 	fx.clear()
-	var tg = load("res://scenes/parts/target.tscn").instantiate()
+	var tg = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(tg)
 	tg.global_position = cam.global_position + fwd * 6.0 + Vector3.DOWN * 1.0
 	await process_frame
@@ -1491,17 +1491,17 @@ func _modes_checks(main) -> void:
 		var lv_path: String = m.arena()[1] if m.arena_name != "" else ""
 		if m.arena_name != "" and not ResourceLoader.exists(lv_path):
 			bad.append("%s arena missing" % m.key)
-		elif m.arena_name != "":   # the run reads it as a Greybox (spawn, shadows): it must be one
+		elif m.arena_name != "":   # the run reads it as a Level (spawn, shadows): it must be one
 			var lv_res: Resource = load(lv_path)
 			var s: Script = lv_res as Script
 			if lv_res is PackedScene:   # (a scene: its root's script)
 				var inst: Node = lv_res.instantiate()
 				s = inst.get_script()
 				inst.free()
-			while s != null and s.resource_path != "res://scripts/levels/greybox.gd":
+			while s != null and s.resource_path != "res://scripts/levels/level.gd":
 				s = s.get_base_script()
 			if s == null:
-				bad.append("%s arena isn't a Greybox" % m.key)
+				bad.append("%s arena isn't a Level" % m.key)
 	var listed := Modes.LIST.map(func(m: ModeInfo) -> String: return m.resource_path.get_file())
 	for f in DirAccess.get_files_at("res://resources/modes"):
 		f = f.trim_suffix(".remap")   # exported builds list remapped resources
@@ -1556,11 +1556,11 @@ func _codex_checks() -> void:
 	_check("codex: its layout is its scene, the pages filled in from CodexData", cx_ok, [cx_root.scene_file_path, codex._tree.get_root().get_child_count()])
 	_check("codex: guns, controller, hubs and reading pages", titles.has("Guns") and titles.has("Controller") and titles.has("Hubs & doors") and titles.has("Enemies that read you"))
 	var no_title := []
-	var RunUI = load("res://scripts/ui/run_ui.gd")
+	var Countdown = load("res://scripts/ui/countdown.gd")
 	for b in boss_names:
-		if RunUI.death_title(b) == "YOU DIED":
+		if Countdown.death_title(b) == "YOU DIED":
 			no_title.append(b)
-	_check("death screen: every boss has its own line", no_title.is_empty() and RunUI.death_title("") == "YOU DIED", no_title)
+	_check("death screen: every boss has its own line", no_title.is_empty() and Countdown.death_title("") == "YOU DIED", no_title)
 	var lab = root.get_node("Lab")
 	_check("stats overlay hides under the codex", not lab.stats_wanted())
 	_check("lab: knobs explain themselves (from the code's ## comment)",
@@ -1685,7 +1685,7 @@ func _perf_checks() -> void:
 	lab._set_open(false)
 	await _mode_back(5)
 	var words_with := true   # (a file read by path in _ready is read inside the load frame: 34 ms for his)
-	for pair: Array in [["res://scenes/parts/consultant.tscn", "consultant.dialogue"], ["res://scenes/levels/park.tscn", "leprechauns.dialogue"]]:
+	for pair: Array in [["res://scenes/npc/consultant.tscn", "consultant.dialogue"], ["res://scenes/levels/vertigo/park.tscn", "leprechauns.dialogue"]]:
 		if not "\n".join(ResourceLoader.get_dependencies(pair[0])).contains(pair[1]):
 			words_with = false
 	_check("perf budgets: the Consultant's and the leprechauns' words come with their scenes (read ahead with the level)", words_with)

@@ -72,8 +72,8 @@ func _ready() -> void:
 	if player.arsenal != null:   # (any weapon: a close one's swing within its reach, a ranged one's shot down your aim)
 		player.arsenal.used.connect(_on_used)
 	player.did.connect(func(what: StringName) -> void:   # (a punch: the fist's reach)
-		if what == &"punched" and player.melee != null:
-			_on_strike(player.melee.reach + 1.0)
+		if what == &"punched" and player.fist != null:
+			_on_strike(player.fist.reach + 1.0)
 		elif what == &"hooked":
 			announce(HOOKED, player.global_position, heal_range))
 	player.landed.connect(func(fall: float) -> void:

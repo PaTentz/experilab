@@ -17,7 +17,7 @@ consultant all read these files.
 
 ## A new gun
 
-1. Copy a gun's two files (e.g. `rifle_def.tres` and `rifle.tres`), rename them, and point the
+1. Copy a gun's two files (e.g. `rifle_def.tres` and `rifle_stats.tres`), rename them, and point the
    new WeaponDef's `stats` at the new WeaponStats.
 2. Give it a new `id` (never reuse one) and a `title`; set `lab_section` (its Lab section's
    name) and `lab_tab`.
@@ -31,7 +31,7 @@ consultant all read these files.
 Its actions come with the copy (`actions`: shoot on left mouse, aim on right). A semi-auto gun
 (one shot per click, the pistol): give it the tap_shoot action (Press trigger) and the "tap" tag
 (the weapon check holds a ranged weapon's tags to how its left mouse fires: "tap" = Press,
-"charge" = Charge). Add its id and a time-to-kill range to resources/kit/weapon_ttk.tres. A charging gun:
+"charge" = Charge). Add its id and a time-to-kill range to tests/data/weapon_ttk.tres. A charging gun:
 the charged_shot action (Charge trigger) and a `charge_time`.
 
 Its crosshair follows its live spread in the style its WeaponStats picks (cross, circle, dot, small cross).
@@ -134,7 +134,7 @@ A place to try every weapon: Lab > PLAY > "Weapon range", or the console word `r
 four close together (spread, piercing, blasts); a heavy one hits can't move and a light one they
 throw far; two standing in water (wet, shocks that spread).
 
-Each target is a level part, **Range target** (scenes/parts/range_target.tscn): a test dummy that
+Each target is a level part, **Range target** (scenes/level_kit/gameplay/range_target.tscn): a test dummy that
 never fights back and never goes down. Over its head: the last hit (damage, CRIT, its hit tags,
 how far it was moved or "too heavy to move"), its damage per second, how long your hits took to
 deal 100 (a player's health) and the conditions on it (or how full their meters are). Quiet for
@@ -150,7 +150,7 @@ action on left mouse (one per button), a category, weapon tags and hit tags from
 list, a reach, codex text (the codex adds a grey line of its parts: category, tags, what each
 button does), a Lab section, a readout the HUD can show (a magazine cost needs a magazine), a
 model in your hands (guns) and one friends see, and time-to-kill targets
-(resources/kit/weapon_ttk.tres) if you carry it at the start.
+(tests/data/weapon_ttk.tres) if you carry it at the start.
 
 ## Actions
 
@@ -177,7 +177,7 @@ weapon (its gun numbers, `hit_tags`) until a weapon has two different hits (the 
 
 ## Second shots (right mouse)
 
-How the guns are used since 2026-12-15 (docs/weapons_redesign.md). Three switches in Lab >
+How the guns are used since 2026-12-15 (docs/design/weapons_redesign.md). Three switches in Lab >
 Loadout, "On the move":
 - `steady_on_the_move` (on): running, jumping and swinging add no spread.
 - `aim_needs_scope` (on): only guns with a scope (`ads_scope`) aim. `WeaponStats.can_aim()` is the one
@@ -214,8 +214,8 @@ its own rest (`second_rest`), kept per weapon. For `kick_hold` seconds your keys
 brake it (`Player.keep_thrown`), or holding forward would cancel it. It never waits for the last normal shot and cuts a reload
 short. The shotgun's **Kickback** (actions/kickback.tres) is the first; the rifle's **grenade** (actions/grenade.tres) throws a shot file instead (Projectile delivery), and `shoot_size` on that file lets you shoot it in the air. The
 pistol's **toss** (actions/toss.tres) throws one unfired bullet up (a TossDef: shots/tossed_bullet.tres). It harms nobody;
-hit it in the air with anything (a bullet, an arrow, a blast, the sword, a swung weapon, your fist: KitShot.shootable_on
-and KitShot.ignite_where) and its `ignites` file flies from there: first through every other
+hit it in the air with anything (a bullet, an arrow, a blast, the sword, a swung weapon, your fist: Shot.shootable_on
+and Shot.ignite_where) and its `ignites` file flies from there: first through every other
 tossed bullet in the air, the nearest each time (`chain_range`; `chain_damage` more for each), then at the enemy nearest your
 crosshair, on its weak spot (`Combat.weak_spot`: the body part that takes the most from it, so a new weak part is found by itself). A second shot's
 action can still `builds` conditions on what it hits. While a second shot rests
@@ -284,8 +284,8 @@ While the Lab's test launcher is on, it takes right mouse.
 
 ## Your projectiles
 
-A shot file (resources/kit/shots/, the same files enemies fire) fired by you
-(`KitShot.fire_yours`) is **yours**:
+A shot file (resources/enemies/shots/, the same files enemies fire) fired by you
+(`Shot.fire_yours`) is **yours**:
 - it hits like a gun's ray: heads and weak spots count (`head_mult`), it flies through you and
   friends, walls stop it;
 - it carries its weapon's tags, build-up and effects plus the shot's own (a fire flask
@@ -326,7 +326,7 @@ the weapon check's ranges). Sounds reuse "throw", "shot" and "blast".
 
 ## Swung weapons: the hammer and the plasma whip
 
-A weapon of kind **Swung** is worked by the **Swinger** (scripts/weapons/swinger.gd), the shared
+A weapon of kind **Swung** is worked by the **Swinger** (scripts/weapons/swung/swinger.gd), the shared
 swing handler (14b 7): a new swung weapon is only files and a scene, no code. Its swings are
 built the way an enemy's moves are (MoveDef + its animation):
 
@@ -470,7 +470,7 @@ recordings show what works. Keyboard and mouse only for now (the controller is u
 
 You set the slots and items on the pause menu's **LOADOUT** page (carrying everything, it
 shows the controller wheel's arrangement as before). They're kept between sessions
-(`Settings.keep`). A **loadout rack** (`scenes/parts/loadout_rack.tscn`, one in VERTIGO by the
+(`Settings.keep`). A **loadout rack** (`scenes/level_kit/gameplay/loadout_rack.tscn`, one in VERTIGO by the
 spawn) opens the page with E. No "last weapon" button (the user's call).
 
 **Lab "Ammo"** (`scripts/weapons/ammo.gd`, `player.ammo`), counted in magazines, so any
@@ -479,7 +479,7 @@ weapon with a magazine can use it:
 | Knob | Options |
 |---|---|
 | `mode` | **magazines only** (as before) / **own reserve per weapon** (`reserve_mags`) / **one shared pool** (`pool_mags`; a sniper magazine costs the same share as a rifle one) |
-| `kills_drop`, `drop_share`, `drop_life` | kit enemies you kill drop an **ammo pickup** (`scenes/items/ammo_pickup.tscn`, also placeable, comes back after `respawn`); it tops up the emptiest gun first |
+| `kills_drop`, `drop_share`, `drop_life` | kit enemies you kill drop an **ammo pickup** (`scenes/level_kit/gameplay/ammo_pickup.tscn`, also placeable, comes back after `respawn`); it tops up the emptiest gun first |
 | `trickle` | a slow refill per second |
 
 Out of ammo: a reload doesn't start, a dry click, the HUD says "no ammo"; the HUD's small
@@ -521,7 +521,7 @@ metal, same pale plates (machined, not bone), same fire. The AR nearly goes out 
 The user: "can we also remake the sword?", "first of all the looks", then yes to Claude's idea ("lets try that and we ll see"). **Only its looks: damage, cuts and moves are as they were.**
 - **In the game:** scenes/weapons/models/sword.tscn (meshes: tools/bodies/sword.js, assets/models/sword/). From the guns' forge: a long straight blade of their blue-black metal, one edge, split down its length round the same fire; pale plates with little blades down its spine; a heavy guard with five glass cells on each face; a wrapped grip and a pommel with a pale cap.
 - **The fire shows how hard you'll hit:** it smoulders while you're slow (Sword > Look: Fire At Rest) and burns up to full at dash speed, flaring at top speed and on a hit; it lights the metal round it (Fire Light On Metal). The guard's cells go dark as the guard meter empties. The edge and the trail glow in embers now (Slow Edge Color: was cyan).
-- **Kept, the plain one:** scenes/weapons/models/kept/sword_plain.tscn. To use it: Sword > Look in Godot (resources/weapons/sword_blade.tres), Model, and set Slow Edge Color back to cyan (0.3, 0.95, 1).
+- **Kept, the plain one:** scenes/weapons/models/kept/sword_plain.tscn. To use it: Sword > Look in Godot (resources/weapons/sword_stats.tres), Model, and set Slow Edge Color back to cyan (0.3, 0.95, 1).
 - **Tuning its hold and poses (2026-12-18, the user: "i wanna be able to tweak everything important about the sword, like the slices animations, the way you wield the swod if its backwards"):** Sword > In your hands: Hand Grip (how your hand holds it: reverse or normal; 2026-12-19), Flip The Sword (was called Reverse Grip: it turns the sword, not the hand), Grip Tilt, View Right / Down / Forward / Roll / Size, on top of every pose. The poses themselves stay in resources/weapons/sword_poses.tres (x/y/z rows in the Lab were tried and taken out: the user, "its too much"). The sword keeps drawing while the Lab pauses the game, so changes show at once. Not in the Lab yet: the per-cut lists (cut sides, starts, view kicks, guard poses).
 - **Cut lines (2026-12-18, the user: the slices "go zig-zag", "i need ways to tweak how to slices work and look"):** Swing Style lines, now the default: each cut one clean arc round the fist, in one plane, edge first all the way, passing over the crosshair along its angle. Knobs in Weapons > Sword > Cuts: Cut 1 / Cut 2 / Finisher Angle (now -180 to 180: past 90 the cut runs the other way), Cut Arc, Finisher Arc, Cut Height, and new Cut Time, Speed Curve, Cut Distance, Hand Move, Follow Through. Snap and classic stay to pick (with Hand Path, Hand Sweep, Tip Lead, Whip, Cross Lead, Hand Travel, Coil). The zig-zag was the through path's handle and tip going different ways, the whip lag, and the trip to the start drawing a trail the wrong way (lines: none).
 - **Clock lines (2026-12-18, the user: "if i change some settings the slices of the sword go WHEREVER... imagine the screen is crossed by 12 lines all of them meeting at the center of the screen. our normal slices should always follow these lines"):** with Swing Style lines, the two combo slashes, the finisher and a flick-steered slash follow a line on the screen through the crosshair, picked as a clock face: First / Second Slash Line, Finisher Line (from 2½ to 8½, from 8 to 2, from 12 to 6 by default; 24 starts, half hours written ½). The tip runs exactly on that line, edge first; In your hands moves only the handle during those slashes (Grip Tilt / Lean, View Roll and the sway fade out while it cuts; Blade Turn stays). A flick snaps to the nearest half hour. The moves (slide sweep, dash cut, hook strike) keep their own arcs, with Cut Distance and Slash Height. The angle sliders stay for snap and classic.

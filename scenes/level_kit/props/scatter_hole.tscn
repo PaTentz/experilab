@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://h4jq2a4fwyi1"]
+
+[ext_resource type="Script" uid="uid://b02yl4nudw28j" path="res://scripts/levels/props/scatter_hole.gd" id="1"]
+
+[node name="ScatterHole" type="Node3D" unique_id=799679248]
+script = ExtResource("1")

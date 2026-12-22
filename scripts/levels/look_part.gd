@@ -2,8 +2,8 @@
 class_name LookPart
 extends Node3D
 ## A piece of a look scene (a mesh, a light, an emitter, a label or a holder) that fits the
-## thing it ends up on: a hazard (scenes/hazards/looks/), a jump pad, a checkpoint, a door, a
-## liquid (scenes/looks/). Make the scene for a thing 1 x 1 x 1 m with a 1 m radius; these
+## thing it ends up on: a hazard (scenes/level_kit/hazards/looks/), a jump pad, a checkpoint, a door, a
+## liquid (scenes/level_kit/looks/). Make the scene for a thing 1 x 1 x 1 m with a 1 m radius; these
 ## say how each piece fits the real one's size and radius (LookPart.make does the fitting).
 ## The thing finds the pieces it moves or colours by name (each look's docs say which).
 

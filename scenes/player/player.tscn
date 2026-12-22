@@ -5,8 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/weapons/gun.tscn" id="3_p47bc"]
 [ext_resource type="PackedScene" uid="uid://dqroy26is0b8b" path="res://scenes/fx/slide_sparks.tscn" id="5_sparks"]
 [ext_resource type="PackedScene" uid="uid://i0dnxr8u4b1v" path="res://scenes/fx/land_dust.tscn" id="6_dust"]
-[ext_resource type="Script" uid="uid://c551itit1yufq" path="res://scripts/weapons/sword.gd" id="7_sword"]
-[ext_resource type="Script" uid="uid://brj7bvoeegt2v" path="res://scripts/weapons/swinger.gd" id="8_swinger"]
+[ext_resource type="Script" uid="uid://c551itit1yufq" path="res://scripts/weapons/sword/sword.gd" id="7_sword"]
+[ext_resource type="Script" uid="uid://brj7bvoeegt2v" path="res://scripts/weapons/swung/swinger.gd" id="8_swinger"]
 [ext_resource type="PackedScene" path="res://scenes/player/body/player_body.tscn" id="9_body"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_75vfm"]

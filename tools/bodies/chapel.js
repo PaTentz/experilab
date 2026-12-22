@@ -1,5 +1,5 @@
 // The chapel of the VOW: a hall 36 by 90 m whose vault is held up by ribs (real ones, of something enormous), its walls smooth to run on,
-// and up on both sides steep rows of pews for the dead guests (guests.js). Only what you see: what's solid is in scenes/kit/rooms/chapel.tscn.
+// and up on both sides steep rows of pews for the dead guests (guests.js). Only what you see: what's solid is in scenes/enemies/rooms/chapel.tscn.
 //   node tools/bodies/sculpt.js chapel <folder>, then save_meshes.gd. Metres; the altar is toward -Z, everything where it stands.
 const { V, tube, spike, bez, join, rnd } = require('./sculpt.js');
 const HALF = 18, END = 45, RAIL = 9, SPRING = 17, BAY = 10.5, C = 6, R = HALF + C, SQUASH = 0.5;

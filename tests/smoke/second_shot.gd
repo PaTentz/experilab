@@ -1,5 +1,5 @@
 extends "res://tests/smoke/hasp.gd"
-## Guns for a fast game (docs/weapons_redesign.md, step 1): accurate on the move, aiming only with
+## Guns for a fast game (docs/design/weapons_redesign.md, step 1): accurate on the move, aiming only with
 ## a scope, and the shotgun's Kickback on right mouse. (The old ways, behind their switches:
 ## basics.gd, weapons.gd.)
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
@@ -141,7 +141,7 @@ func _second_shot_checks(player, tele) -> void:
 	ars.landed.connect(on_hit)
 	for second in [false, true]:
 		await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 0.0)
-		var dm = load("res://scenes/parts/target.tscn").instantiate()
+		var dm = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 		root.add_child(dm)
 		dm.health.max_health = 100000.0
 		dm.health.health = 100000.0
@@ -221,7 +221,7 @@ func _second_shot_checks(player, tele) -> void:
 
 ## The grenade in the air (yours), or null.
 func _grenade() -> Node:
-	for n in get_nodes_in_group("kit_shots"):
+	for n in get_nodes_in_group("shots"):
 		if n.yours and n.action == &"grenade" and not n.is_queued_for_deletion():
 			return n
 	return null
@@ -267,7 +267,7 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 	# Everything that explodes has a look and sparks nothing else uses, each in the Lab, and its old tuning came along.
 	var booms := []
 	var without := []
-	var dirs: Array = ["res://resources/weapons/shots", "res://resources/kit/shots", "res://scenes/hazards"]
+	var dirs: Array = ["res://resources/weapons/shots", "res://resources/enemies/shots", "res://scenes/level_kit/hazards"]
 	for dir: String in dirs:
 		for file: String in DirAccess.get_files_at(dir):
 			var thing: Object = load(dir.path_join(file))
@@ -316,9 +316,9 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	var new_sparks := func(before: Array) -> Array:
 		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
 	# Kills: each enemy's sparks set to another number, then each is killed by a plain hit.
-	var foes := {"Hasp": "res://scenes/kit/hasp.tscn", "Winch": "res://scenes/kit/winch.tscn", "Rawhide": "res://scenes/kit/beast.tscn", "Headsman": "res://scenes/kit/headsman.tscn", "The Blade": "res://scenes/kit/blade.tscn", "The Groom": "res://scenes/kit/groom.tscn", "The Bride": "res://scenes/kit/bride.tscn",
-		"Family Reunion": "res://scenes/kit/reunion.tscn", "Undertaker": "res://scenes/kit/undertaker.tscn", "Hide": "res://scenes/kit/hide.tscn", "Choir": "res://scenes/kit/choir.tscn", "Witness": "res://scenes/kit/witness.tscn", "Deepmouth": "res://scenes/kit/deepmouth.tscn", "Knock": "res://scenes/kit/knock.tscn", "Hatchling": "res://scenes/kit/hatchling.tscn", "Gunner Dummy": "res://scenes/kit/gunner_dummy.tscn",
-		"Test Dummy": "res://scenes/kit/test_dummy.tscn", "Practice targets": "res://scenes/parts/target.tscn"}
+	var foes := {"Hasp": "res://scenes/enemies/hasp.tscn", "Winch": "res://scenes/enemies/winch.tscn", "Rawhide": "res://scenes/enemies/beast.tscn", "Headsman": "res://scenes/enemies/headsman.tscn", "The Blade": "res://scenes/enemies/blade.tscn", "The Groom": "res://scenes/enemies/groom.tscn", "The Bride": "res://scenes/enemies/bride.tscn",
+		"Family Reunion": "res://scenes/enemies/reunion.tscn", "Undertaker": "res://scenes/enemies/undertaker.tscn", "Hide": "res://scenes/enemies/hide.tscn", "Choir": "res://scenes/enemies/choir.tscn", "Witness": "res://scenes/enemies/witness.tscn", "Deepmouth": "res://scenes/enemies/deepmouth.tscn", "Knock": "res://scenes/enemies/knock.tscn", "Hatchling": "res://scenes/enemies/hatchling.tscn", "Gunner Dummy": "res://scenes/enemies/gunner_dummy.tscn",
+		"Test Dummy": "res://scenes/enemies/test_dummy.tscn", "Practice targets": "res://scenes/level_kit/gameplay/target.tscn"}
 	var n := 100
 	for foe: String in foes:
 		n += 11
@@ -359,7 +359,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	for e: Array in fx.HITS:
 		looks[e[0]] = e[1]
 	var wrong := []
-	var dummy = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	var dummy = load("res://scenes/enemies/test_dummy.tscn").instantiate()
 	root.add_child(dummy)
 	dummy.global_position = at + Vector3(0, 0.1, -6)
 	await _frames(4)
@@ -399,7 +399,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	for r in load("res://scripts/conditions/condition_book.gd").main().reactions:
 		if r != null and r.burst:
 			rings.append(r.ring)
-	var winch = load("res://scenes/kit/winch.tscn").instantiate()
+	var winch = load("res://scenes/enemies/winch.tscn").instantiate()
 	var crash_own: bool = winch.get_node("Tether").crash_ring == fx.winch_crash_ring
 	winch.free()
 	all.append_array(rings)
@@ -412,8 +412,8 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	var missing: Array = all.filter(func(l) -> bool: return l == null or in_lab.count(l) != 1 or all.count(l) != 1)
 	var spare: Array = [fx.kill_look, fx.hit_sparks, fx.ground_ring, fx.small_burst].filter(func(l) -> bool: return in_lab.has(l))
 	var homeless: Array = []   # (every enemy there is, with a body that dies)
-	for file: String in DirAccess.get_files_at("res://scenes/kit"):
-		if file.ends_with(".tscn") and FileAccess.get_file_as_string("res://scenes/kit/" + file).contains("[node name=\"Feel\"") and not foes.values().has("res://scenes/kit/" + file):
+	for file: String in DirAccess.get_files_at("res://scenes/enemies"):
+		if file.ends_with(".tscn") and FileAccess.get_file_as_string("res://scenes/enemies/" + file).contains("[node name=\"Feel\"") and not foes.values().has("res://scenes/enemies/" + file):
 			homeless.append(file)
 	_check("effects: every enemy's death, weapon's hit sparks, ring and small burst has its own settings in the Lab, shared with nothing",
 		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 8 * foes.size() + 19 + 15 + 8,
@@ -444,7 +444,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 	var rifle: int = W.slot_of(&"rifle")
 	var sd = load("res://resources/weapons/shots/grenade.tres")
 	var dummy := func(pos: Vector3) -> Node3D:
-		var d = load("res://scenes/parts/target.tscn").instantiate()
+		var d = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 		root.add_child(d)
 		d.health.max_health = 100000.0
 		d.health.health = 100000.0
@@ -729,7 +729,7 @@ func _toss_checks(player, at: Vector3) -> void:
 
 func _toss_checks_on(player, at: Vector3) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
-	var KS = load("res://scripts/kit/kit_shot.gd")
+	var KS = load("res://scripts/projectiles/shot.gd")
 	var sd = load("res://resources/weapons/shots/tossed_bullet.tres")
 	var burning = sd.ignites
 	var weak: float = burning.damage * 1.5   # (a HASP's core is its weak spot: 1.5 times)
@@ -738,7 +738,7 @@ func _toss_checks_on(player, at: Vector3) -> void:
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
 	var pistol: int = W.slot_of(&"pistol")
-	var in_air := func(what) -> Array: return get_nodes_in_group("kit_shots").filter(func(k) -> bool: return k.def == what and not k._ended and not k.is_queued_for_deletion())
+	var in_air := func(what) -> Array: return get_nodes_in_group("shots").filter(func(k) -> bool: return k.def == what and not k._ended and not k.is_queued_for_deletion())
 	var did := []
 	var on_did := func(what) -> void: did.append(what)
 	player.did.connect(on_did)
@@ -809,14 +809,14 @@ func _toss_checks_on(player, at: Vector3) -> void:
 		k.velocity = Vector3.ZERO
 		await _frames(10)
 		if slot < 0:
-			player.melee.punch()
+			player.fist.punch()
 		else:
 			Input.action_press("fire")
 			await _frames(45 if gun.charges() else 12)
 			Input.action_release("fire")
 		await _until(func() -> bool: return f.health.health < 5000.0, 90)
 		lit[name] = [not is_instance_valid(k) or k._ended, snappedf(5000.0 - f.health.health, 0.1)]
-		for left_over in get_nodes_in_group("kit_shots"):
+		for left_over in get_nodes_in_group("shots"):
 			left_over.queue_free()
 		await _crowd_free([f])
 		await _hitstop_over()
@@ -869,7 +869,7 @@ func _toss_checks_on(player, at: Vector3) -> void:
 	var open: bool = KS.ignite_where(self, player.camera.global_position, func(_p, _s) -> bool: return true)
 	_check("toss: it flies at the enemy nearest your crosshair, not at one behind a wall, and where you look when there's nobody; a swing doesn't reach it through a wall",
 		took == ["far", "near", true] and not through and open, [took, through, open])
-	for left_over in get_nodes_in_group("kit_shots"):
+	for left_over in get_nodes_in_group("shots"):
 		left_over.queue_free()
 
 	# 5. Chained: three in the air, one hit: it goes through all of them (a wall keeps one out), does three times the
@@ -898,7 +898,7 @@ func _toss_checks_on(player, at: Vector3) -> void:
 		chained[how] = [snappedf(n0 - f.health.health, 0.1), did.count(&"bullet_chain"), line.reduce(func(sum, e) -> int: return sum + int(e["count"]), 0), (in_air.call(hang) as Array).size()]
 		if box != null:
 			box.queue_free()
-		for left_over in get_nodes_in_group("kit_shots"):
+		for left_over in get_nodes_in_group("shots"):
 			left_over.queue_free()
 		await _hitstop_over()
 		await _frames(3)
@@ -908,7 +908,7 @@ func _toss_checks_on(player, at: Vector3) -> void:
 	await _crowd_free([f])
 
 	# 6. An enemy with a head gets it in the head (times the pistol's head bonus); switched off, in the body.
-	var g = _spawn_fighter(at, {"max_health": 5000.0}, "res://scenes/kit/gunner_dummy.tscn")
+	var g = _spawn_fighter(at, {"max_health": 5000.0}, "res://scenes/enemies/gunner_dummy.tscn")
 	g.target = player
 	await _frames(3)
 	g.set_physics_process(false)
@@ -1132,7 +1132,7 @@ func _air_attack_checks(player) -> void:
 	var trigger := func(key: String, down: bool) -> void:
 		if key == "melee":
 			if down:
-				player.melee.punch()
+				player.fist.punch()
 		elif player.held_handler() == player.sword:
 			if down:
 				player.sword.slash()

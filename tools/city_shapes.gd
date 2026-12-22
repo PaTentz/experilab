@@ -1,5 +1,5 @@
 extends SceneTree
-## Makes the shapes of VERTIGO's city look (docs/vertigo_look.md) and saves them in assets/models/city/: the
+## Makes the shapes of VERTIGO's city look (docs/design/vertigo_look.md) and saves them in assets/models/city/: the
 ## tiny houses on the tiny people's building, what floats outside the glass walls, who sits in the
 ## lava baths, and the mouths the street breathes with. Only looks: nothing here is solid. Run it again after changing a number:
 ##   Godot --headless --path . -s tools/city_shapes.gd -- --lab-defaults

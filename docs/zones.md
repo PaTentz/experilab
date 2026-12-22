@@ -11,9 +11,9 @@ each is a see-through box in its own colour (checkpoint green, music purple, sky
 blue); in the game they're invisible. A new kind of zone extends LevelZone and fills in
 _on_enter / _on_leave.
 
-## Jump pad (JumpPad, scenes/zones/jump_pad.tscn, jump_pad_forward.tscn)
+## Jump pad (JumpPad, scenes/level_kit/zones/jump_pad.tscn, jump_pad_forward.tscn)
 
-Its look is a scene: `look_scene` (empty = the plain ring; scenes/looks/iron_pad.tscn = iron plates with something under them,
+Its look is a scene: `look_scene` (empty = the plain ring; scenes/level_kit/looks/iron_pad.tscn = iron plates with something under them,
 IronLid: how far they open, how hard it beats on them). The meshes: tools/bodies/iron_pad.js.
 
 Land on it or walk over it and it throws you:
@@ -28,13 +28,13 @@ In the editor it draws the path you'll fly, from the movement numbers in use (wi
 saved changes), so you can aim it at a ledge. The test checks the real flight matches the
 drawing.
 
-## Checkpoint (Checkpoint, scenes/zones/checkpoint.tscn)
+## Checkpoint (Checkpoint, scenes/level_kit/zones/checkpoint.tscn)
 
 Walk in and this is where you come back from now on: after falling off the level, or dying.
 You face the way it faces (its -Z, the blue arrow in the editor). A ring on the floor shows it:
 dim until you take it, bright while it's yours. Taking another one moves your comeback there.
 
-## Fall line (FallLine, scenes/zones/fall_line.tscn)
+## Fall line (FallLine, scenes/level_kit/zones/fall_line.tscn)
 
 How far down you can fall in this level. Below its height you're out:
 
@@ -46,7 +46,7 @@ under the lowest place you can land. Enemies that fall below it die. In the edit
 red sheet (`size` is only how big it's drawn: the line goes on forever). When the level is gone,
 your own line is back.
 
-## Music zone (MusicZone, scenes/zones/music_zone.tscn, quiet_zone.tscn)
+## Music zone (MusicZone, scenes/level_kit/zones/music_zone.tscn, quiet_zone.tscn)
 
 Its own music while you're in it:
 
@@ -57,33 +57,33 @@ Walk out and the place's music comes back. In zones inside zones, the one you wa
 plays. A fight's own music still plays over it (the zone's comes back after the fight). Only
 your own game's music changes.
 
-## Sky zone (SkyZone, scenes/zones/sky_zone.tscn)
+## Sky zone (SkyZone, scenes/level_kit/zones/sky_zone.tscn)
 
 Its own sky while you're in it: `sky` is a sky look file (resources/skies/). It fades in over
 `fade` seconds as you walk in and back out when you leave. A cave can be pitch dark, a shrine
 can glow. In zones inside zones, the one you walked into last shows, and going from one to the
 next blends. Only your own sky changes.
 
-**Indoors** (scenes/zones/indoor_zone.tscn): a sky zone with `light_only` on and the ready
+**Indoors** (scenes/level_kit/zones/indoor_zone.tscn): a sky zone with `light_only` on and the ready
 indoor light (resources/skies/indoor.tres). Only the light changes as you walk in: the light
 everything gets, the moonlight, the haze and the glow. The sky you see through windows and doors
-stays the place's. Make the box the room's size; put lamps (scenes/parts/lamp.tscn) inside.
+stays the place's. Make the box the room's size; put lamps (scenes/level_kit/props/lamp.tscn) inside.
 For a room with its own mood, copy indoor.tres and change its Light group.
 Walls hold indoors: blasts, slams, sword cuts, punches and a kit boss's hits don't go through
 the level (Combat.reaches); kit enemies only notice you when they see you (or hear you close);
 they don't read your dash, sword rush or heal through a wall; the hook lets go when a corner comes
-between you and it. Test level: scenes/levels/indoor_test.tscn.
+between you and it. Test level: tests/levels/indoor_test.tscn.
 
-Test level: scenes/levels/zone_test.tscn (tested: tests/smoke/zones.gd, section "zones").
+Test level: tests/levels/zone_test.tscn (tested: tests/smoke/zones.gd, section "zones").
 
-## Updraft (Updraft, scenes/zones/updraft.tscn)
+## Updraft (Updraft, scenes/level_kit/zones/updraft.tscn)
 
 A column of air that carries you up (height, radius in the Inspector; the column shows in the
 editor). Its air gives your air jump and double jump back. Search the Lab for "updraft": lift speed, how
 sharp, the ease at the top.
 
 It can start or stop on a level event (`starts_with`, `stops_with`), breathe (`out_for`, `in_for` seconds) and
-wear another look (`look`). **Breath** (scripts/levels/breath.gd) is a much harder one with numbers of its own
+wear another look (`look`). **Breath** (scripts/levels/zones/breath.gd) is a much harder one with numbers of its own
 (Lab > World > The Throat's breath): what comes up out of the Well.
 
 ## Brink (Brink, scripts/levels/zones/brink.gd)
@@ -100,13 +100,13 @@ Going through one keeps the trip from a hub's door: VERTIGO's `PitDoor` (RAWHIDE
 take me to the pit (all of the connection the pit up to the crown)") > the Pit > THE THROAT up to the Crown > its hole, back into the Pit; "leave" there
 takes you out of that door.
 
-## Torn skin (TornSkin, scripts/levels/decor/torn_skin.gd)
+## Torn skin (TornSkin, scripts/levels/props/torn_skin.gd)
 
 A skin grown over a hole. Solid until it tears (`tears_with`: a level event, "fight_won" in the Pit, "crown_won" in the
 Crown), then it hangs in strips and its light comes through. Come back through it and it grows shut behind you.
 Lab > World > Torn skin: the blood, how long it takes.
 
-## Falling ash (AshFall, scripts/levels/decor/ash_fall.gd)
+## Falling ash (AshFall, scripts/levels/props/ash_fall.gd)
 
 Ash coming down round you while you're in its box. Lab > World > Falling ash: on or off, how much.
 
@@ -119,7 +119,7 @@ Ash coming down round you while you're in its box. Lab > World > Falling ash: on
 
 Each zone's own numbers are in "Placed" (the Inspector), not the Lab.
 
-## Looks (scenes/looks/)
+## Looks (scenes/level_kit/looks/)
 
 Pads, checkpoints, doors and liquids wear scenes, like hazards (docs/hazards.md): each piece
 carries LookPart (scripts/levels/look_part.gd), made for a thing 1 m big with a 1 m radius,

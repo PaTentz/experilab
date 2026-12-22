@@ -1,5 +1,5 @@
 extends SceneTree
-## Makes the parts of the chain hook (scenes/abilities/hook_launcher.tscn, scenes/fx/hook_claw.tscn) and saves them
+## Makes the parts of the chain hook (scenes/abilities/hook_launcher.tscn, scenes/abilities/hook_claw.tscn) and saves them
 ## in assets/models/hook/. Only looks. Run it again after changing a number:
 ##   Godot --headless --path . -s tools/hook_parts.gd -- --lab-defaults
 ## Vertex colour as worn_metal.gdshader reads it: red = how worn (the cut-off edges), green = light that reaches it.

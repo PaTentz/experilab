@@ -3,7 +3,7 @@ extends "res://tests/smoke/surfaces.gd"
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
 ## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
 
-const STYLE_HIT := "res://scripts/kit/hit_info.gd"
+const STYLE_HIT := "res://scripts/combat/hit_info.gd"
 const STYLE_RESULT := "res://scripts/combat/hit_result.gd"
 const STYLE_METER := "res://scripts/style/style_meter.gd"
 const STYLE_FOUND_TMP := "user://_test_style_book.json"
@@ -214,7 +214,7 @@ func _style_tick(m, dt: float) -> void:
 # On screen: the letter, its word and the feed show, and only while the meter has something; the
 # setting's knob hides it.
 func _style_ui_checks(player, m, main) -> void:
-	var ui = main.get_node("UI/StyleUI")
+	var ui = main.get_node("UI/StyleMeter")
 	m.reset()
 	await create_timer(0.5).timeout   # (a rank that just went fades out for 0.4 s)
 	var empty_hidden: bool = not ui.showing()["visible"]
@@ -402,7 +402,7 @@ func _style_record_checks(player, m) -> void:
 	player.died.emit()
 	var kept: bool = m.fight_stats()["best_letter"] == "B" and m.points == 0.0
 	# The record and the screen's line.
-	var arena = load("res://scripts/kit/fight_arena.gd").new()
+	var arena = load("res://scripts/enemies/arena/fight_arena.gd").new()
 	var rec := {}
 	arena._style_record(rec)
 	var recorded: bool = int(rec.get("best_style", -1)) == 2 and rec.get("best_style_letter", "") == "B" and float(rec.get("best_style_score", 0.0)) > 0.0

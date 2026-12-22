@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/arena/fight_arena.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/rooms/round_room.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/arena/arena_spot.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/blade.tscn" id="4"]
+[ext_resource type="Script" path="res://scripts/enemies/arena/loose_floor.gd" id="5"]
+[ext_resource type="Resource" path="res://resources/surfaces/blade_room_floor.tres" id="6"]
+[ext_resource type="Resource" path="res://resources/surfaces/blade_room_wall.tres" id="7"]
+[ext_resource type="Script" path="res://scripts/enemies/arena/wall_cuts.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/enemies/arena/hanging_bodies.gd" id="9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/blade/worn.res" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/rooms/blade_fall.tscn" id="11"]
+
+[node name="BladeArena" type="Node3D"]
+script = ExtResource("1")
+fighters = Array[PackedScene]([ExtResource("4")])
+hunts_after = 0.0
+places = Array[PackedScene]([ExtResource("11")])
+
+[node name="Room" parent="." instance=ExtResource("2")]
+
+[node name="Indoors" parent="Room" index="1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -400, 0)
+size = Vector3(80, 455, 80)
+
+[node name="LooseFloor" type="Node3D" parent="."]
+script = ExtResource("5")
+floor_look = ExtResource("6")
+wall_look = ExtResource("7")
+
+[node name="WallCuts" type="Node3D" parent="."]
+script = ExtResource("8")
+
+[node name="Lamp1" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.50, 7.5, 23.38)
+light_color = Color(0.86, 0.84, 0.96, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Lamp2" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.00, 7.5, 0.00)
+light_color = Color(0.86, 0.84, 0.96, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Lamp3" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.50, 7.5, -23.38)
+light_color = Color(0.86, 0.84, 0.96, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Lamp4" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.50, 7.5, -23.38)
+light_color = Color(0.86, 0.84, 0.96, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Lamp5" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.00, 7.5, -0.00)
+light_color = Color(0.86, 0.84, 0.96, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Lamp6" type="OmniLight3D" parent="WallCuts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.50, 7.5, 23.38)
+light_color = Color(0.86, 0.84, 0.96, 1)
+light_specular = 0.3
+omni_range = 26.0
+
+[node name="Bodies" type="Node3D" parent="."]
+script = ExtResource("9")
+body = ExtResource("10")
+
+[node name="Body1" type="Marker3D" parent="Bodies"]
+transform = Transform3D(0.8810, 0, 0.7392, 0, 1.15, 0, -0.7392, 0, 0.8810, -5.49, 18.6, -11.78)
+
+[node name="Body2" type="Marker3D" parent="Bodies"]
+transform = Transform3D(-0.9093, 0, 0.5250, 0, 1.05, 0, -0.525, 0, -0.9093, 10.50, 16.8, -18.19)
+
+[node name="Body3" type="Marker3D" parent="Bodies"]
+transform = Transform3D(0.4104, 0, -1.1276, 0, 1.2, 0, 1.1276, 0, 0.4104, 8.83, 20.5, -4.69)
+
+[node name="Body4" type="Marker3D" parent="Bodies"]
+transform = Transform3D(-0.9397, 0, -0.3420, 0, 1, 0, 0.342, 0, -0.9397, -19.81, 17.6, -2.78)
+
+[node name="Body5" type="Marker3D" parent="Bodies"]
+transform = Transform3D(-0.1046, 0, 1.1954, 0, 1.2, 0, -1.1954, 0, -0.1046, -10.40, 19.4, 9.37)
+
+[node name="Body6" type="Marker3D" parent="Bodies"]
+transform = Transform3D(1.0337, 0, -0.3762, 0, 1.1, 0, 0.3762, 0, 1.0337, 9.39, 17.2, 17.66)
+
+[node name="Body7" type="Marker3D" parent="Bodies"]
+transform = Transform3D(-0.6428, 0, 0.7660, 0, 1, 0, -0.766, 0, -0.6428, 23.18, 18.8, 6.21)
+
+[node name="Body8" type="Marker3D" parent="Bodies"]
+transform = Transform3D(0.9079, 0, -0.6211, 0, 1.1, 0, 0.6211, 0, 0.9079, -14.20, 9.5, -16.80)
+
+[node name="Body9" type="Marker3D" parent="Bodies"]
+transform = Transform3D(-0.7374, 0, -0.6755, 0, 1, 0, 0.6755, 0, -0.7374, 16.90, 11.2, -9.60)
+
+[node name="Body10" type="Marker3D" parent="Bodies"]
+transform = Transform3D(-0.6610, 0, 0.9410, 0, 1.15, 0, -0.9410, 0, -0.6610, 2.10, 12.8, 15.30)
+
+[node name="Body11" type="Marker3D" parent="Bodies"]
+transform = Transform3D(0.3805, 0, -0.9786, 0, 1.05, 0, 0.9786, 0, 0.3805, -21.50, 14, 8.40)
+
+[node name="Body12" type="Marker3D" parent="Bodies"]
+transform = Transform3D(0.6652, 0, 0.9987, 0, 1.2, 0, -0.9987, 0, 0.6652, -1.80, 23.2, -21.00)
+
+[node name="Body13" type="Marker3D" parent="Bodies"]
+transform = Transform3D(-1.0635, 0, 0.2811, 0, 1.1, 0, -0.2811, 0, -1.0635, 18.20, 24.6, 12.90)
+
+[node name="Body14" type="Marker3D" parent="Bodies"]
+transform = Transform3D(0.9801, 0, -0.1987, 0, 1, 0, 0.1987, 0, 0.9801, -6.50, 10.4, 21.40)
+
+[node name="Start" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 18)
+gizmo_extents = 0.6
+script = ExtResource("3")
+kind = 0
+
+[node name="Spawn" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.1, -16)
+gizmo_extents = 0.6
+script = ExtResource("3")
+kind = 1
+
+[editable path="Room"]

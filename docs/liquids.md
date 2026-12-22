@@ -4,7 +4,7 @@ Water you swim in, lava that burns you, and any liquid you make up: one system.
 
 ## Putting one in a level
 
-Drop `scenes/liquids/water.tscn` or `scenes/liquids/lava.tscn` into a level and set, in the
+Drop `scenes/level_kit/liquids/water.tscn` or `scenes/level_kit/liquids/lava.tscn` into a level and set, in the
 Inspector:
 - **rects**: its area, as x/z rectangles from its position (an L-shaped pool = two).
 - **top**: its surface height (from its position).
@@ -20,7 +20,7 @@ the deck, a box for the floor). **Lava brings its own floor** at its surface (ou
 level's geometry, so the hook still catches it and enemies' paths leave it out): leave its
 area out of your floor.
 
-Test level: `scenes/levels/liquid_test.tscn` (a pool 2.8 m deep, waist-high water to wade
+Test level: `tests/levels/liquid_test.tscn` (a pool 2.8 m deep, waist-high water to wade
 through, a lava patch).
 
 ## Kinds (res://resources/liquids/)
@@ -29,7 +29,7 @@ What a liquid IS lives in its kind file (LiquidKind). Change the file and every 
 kind changes. A new liquid (acid, slime, tar) = a new file, no code.
 - **Look**: its surface material (empty = the Lab's lava look); the colour of the view while
   your eyes are under it (alpha = how thick); the splash colour; sparks rising off it.
-  (Each rectangle wears scenes/looks/liquid_area.tscn: its surface and embers; docs/zones.md.)
+  (Each rectangle wears scenes/level_kit/looks/liquid_area.tscn: its surface and embers; docs/zones.md.)
 - **Body**: **swim** (on: you sink in and swim, like water; off: you stand on it, like lava);
   wade_speed (walking in it up to your chest: your speed times this); swim_speed (swimming
   speed times this: thicker = slower).
@@ -70,7 +70,7 @@ paths go straight across lava (it gets its own navmesh with lava's floor walkabl
 own navigation layer, made only when such an enemy shows up in a level with lava), so it can
 chase you over lava or wait in the middle. Water on the list: it doesn't float or slow down,
 it walks along the bottom (its paths still go round deep water: it couldn't climb out). A
-copy of lava made in code (Greybox.lava with other numbers) still counts as lava. Empty list:
+copy of lava made in code (Level.lava with other numbers) still counts as lava. Empty list:
 everything affects it like everyone else.
 
 ## Lab > World: liquids

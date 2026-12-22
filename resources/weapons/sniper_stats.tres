@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="WeaponStats" format=3 uid="uid://dji30xqmvn061"]
+
+[ext_resource type="Script" uid="uid://crsqlsnjnml4a" path="res://scripts/weapons/gun/weapon_stats.gd" id="1_c0rnk"]
+
+[resource]
+script = ExtResource("1_c0rnk")
+damage = 25.0
+head_mult = 3.0
+fire_rate = 1.0
+max_range = 320.0
+spread_first = 0.1
+spread_max = 0.1
+spread_ramp_shots = 1
+spread_air = 0.06
+spread_move = 0.03
+spread_crouch_mult = 0.8
+spread_recover = 7.0
+spread_still_mult = 0.3
+spread_still_crouch_mult = 0.15
+crosshair = 2
+recoil_climb = 0.1
+recoil_climb_shots = 99
+recoil_wiggle = 0.0
+ads_time = 0.25
+ads_zoom = 0.3
+ads_spread_mult = 0.0
+ads_move_mult = 0.45
+shot_weight = 1.0
+kick_back = 0.28
+kick_up = 40.1
+handling_weight = 1.6
+carry_offset = Vector3(-0.02, -0.15, 0.04)
+carry_turn = Vector3(-0.6, 0.25, 0.3)
+magazine_size = 5
+reload_time = 2.6
+ads_scope = true
+drop_start = 150.0
+drop_at_200 = 0.6
+bolt_action = true

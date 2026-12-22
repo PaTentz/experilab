@@ -71,7 +71,7 @@ func _weapon_list_checks(player) -> void:
 	# readout (its cost the HUD can show) and, if you carry it at the start, time-to-kill targets.
 	var WA = load("res://scripts/weapons/weapon_action.gd")
 	var TB = load("res://scripts/combat/tag_book.gd")
-	var ttk = load("res://resources/kit/weapon_ttk.tres")
+	var ttk = load("res://tests/data/weapon_ttk.tres")
 	var ids := {}
 	var bad := []
 	for i in W.count():
@@ -274,7 +274,7 @@ func _weapon_list_checks(player) -> void:
 	# Shot feel: one table for every gun, by how heavy its shot is. Heavier kicks and shakes more;
 	# only medium and heavy shots punch the view in; a head hit freezes only with heavy guns (a
 	# fast rifle never stutters). The guns sit in order: rifle light, shotgun heavy, sniper heaviest.
-	var G = load("res://scripts/weapons/gun.gd")
+	var G = load("res://scripts/weapons/gun/gun.gd")
 	var ws := {}
 	for id in [&"rifle", &"shotgun", &"sniper"]:
 		ws[id] = W.def(W.slot_of(id)).stats.shot_weight
@@ -437,9 +437,9 @@ func _in_front_checks(player, lab) -> void:
 	var again: Array = look.call(true)
 	_check("in front: every part of every weapon, your arms and the hook's launcher are drawn in front of the world; the switch turns it off and on",
 		on[0] > 80 and on[1].is_empty() and off[1].is_empty() and again[1].is_empty(), [on[0], on[1], off[1], again[1]])
-	var fist: MeshInstance3D = player.melee._fist
+	var fist: MeshInstance3D = player.fist._fist
 	lab.set_value(player.get_node("Body").lab_section, "arms", false)
-	player.melee.punch()
+	player.fist.punch()
 	await _frames(4)
 	var block: Array = look.call(true)
 	_check("in front: with Arms off, the block fist too", fist.mesh != null and block[0] > on[0] - 40 and block[1].is_empty(), [fist.mesh, block])
@@ -497,7 +497,7 @@ func _exists_checks(player, lab) -> void:
 	for id: StringName in sw:
 		lab.set_value(sw[id][0], sw[id][1], false)
 	await _frames(3)
-	var empty := [ar.bare(), ar.def() == null, ar.held() == null, not player.sword.can_process(), not player.gun.can_process(), player.melee.can_process(), page.call("Sword") == "", not root.get_node("Codex")._items.is_empty()]
+	var empty := [ar.bare(), ar.def() == null, ar.held() == null, not player.sword.can_process(), not player.gun.can_process(), player.fist.can_process(), page.call("Sword") == "", not root.get_node("Codex")._items.is_empty()]
 	lab.set_value("Pistol", "in_loadout", true)
 	await _frames(3)
 	var one := [ar.def() != null and ar.def().id == &"pistol", player.gun.can_process(), lo.weapon_on_key(1) == W.slot_of(&"pistol"), lo.weapon_on_key(2) == -1]
@@ -594,7 +594,7 @@ func _items_checks(player) -> void:
 func _dash_no_hit_checks(player) -> void:
 	var sw = player.sword
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
-	var tgt = load("res://scenes/parts/target.tscn").instantiate()
+	var tgt = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(tgt)
 	tgt.health.max_health = 100000.0
 	tgt.health.health = 100000.0
@@ -619,9 +619,9 @@ func _dash_no_hit_checks(player) -> void:
 		sw.slash()
 		no_hit["slash %s" % can] = sw.swinging()
 		no_hit["fire %s" % can] = player.can_fire()
-		player.melee.since_punch = 9.0
-		player.melee.punch()
-		no_hit["punch %s" % can] = player.melee.since_punch < 0.1
+		player.fist.since_punch = 9.0
+		player.fist.punch()
+		no_hit["punch %s" % can] = player.fist.since_punch < 0.1
 		await _frames(2)
 		no_hit["still dashing %s" % can] = player.is_dashing()
 		await _frames(int(sw._swing_len * 60.0) + 10)
@@ -782,7 +782,7 @@ func _sword_checks(player) -> void:
 	_check("sword model: the blade points out of the fist toward its tip, the handle the other way (a model turned round looked like cutting with the wrong end)", blade_mid.y > 0.3 and tip_y > 0.9 and grip_mid.y < 0.0, [blade_mid, grip_mid, tip_y])
 	player.respawn()
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
-	var tgt = load("res://scenes/parts/target.tscn").instantiate()
+	var tgt = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(tgt)
 	tgt.health.max_health = 100000.0
 	tgt.health.health = 100000.0
@@ -948,7 +948,7 @@ func _sword_checks(player) -> void:
 	place.call(0.0)
 	tgt.global_position = Vector3(330, 0, 0)   # out of the way
 	await _frames(int(sw.st.guard_rearm * 60.0) + 4)
-	var proj = load("res://scripts/combat/projectile.gd").new()   # loaded, not named (see top)
+	var proj = load("res://scripts/projectiles/projectile.gd").new()   # loaded, not named (see top)
 	proj.velocity = Vector3(0, 0, 14)
 	proj.damage = 12.0
 	root.add_child(proj)
@@ -1038,7 +1038,7 @@ func _sword_checks(player) -> void:
 	var fwd: Vector3 = -player.camera.global_basis.z
 	var volley: Array = []
 	for k in 3:
-		var sp = load("res://scripts/combat/projectile.gd").new()
+		var sp = load("res://scripts/projectiles/projectile.gd").new()
 		sp.damage = 20.0
 		root.add_child(sp)
 		sp.global_position = eye + fwd * 1.5 + Vector3.RIGHT * (0.1 * k)
@@ -1067,10 +1067,10 @@ func _sword_checks(player) -> void:
 	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)
 	eye = player.camera.global_position
 	fwd = -player.camera.global_basis.z
-	var KS = load("res://scripts/kit/kit_shot.gd")
+	var KS = load("res://scripts/projectiles/shot.gd")
 	var mk := func(n: String, side: float):
 		var k = KS.new()
-		k.def = load("res://resources/kit/shots/%s.tres" % n)
+		k.def = load("res://resources/enemies/shots/%s.tres" % n)
 		k.spawn_at = eye + fwd * 1.5 + Vector3.RIGHT * side
 		root.add_child(k)
 		return k
@@ -1747,7 +1747,7 @@ func _threat_checks() -> void:
 	var gun = player.gun
 	gun.player.arsenal.switch_to(0)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
-	var r = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	var r = load("res://scenes/enemies/test_dummy.tscn").instantiate()
 	r.brain_on = false   # a still target
 	r.position = Vector3(-8, 0.05, -4)
 	lvl.add_child(r)
@@ -1803,8 +1803,8 @@ func _sniper_checks(gun, hud_x) -> void:
 	var SNIPER: int = W.slot_of(&"sniper")
 	root.get_node("Lab").set_value("Loadout", "steady_on_the_move", false)   # (the old spread on the move, behind its switch: the scope takes it all away)
 	var pad := _test_box(Vector3(260, -0.5, 0), Vector3(20, 1, 80))
-	var near = load("res://scenes/parts/target.tscn").instantiate()
-	var behind = load("res://scenes/parts/target.tscn").instantiate()
+	var near = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
+	var behind = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(near)
 	root.add_child(behind)
 	near.health.max_health = 5.0
@@ -1976,7 +1976,7 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 		await _until_bolt_home(gun)
 	var walls_ok: bool = absf(lows[0]) < 0.05 and absf(lows[1] - s.drop_at(230.0 - 0.25)) < 0.08
 	# A target 200 m off: level aim goes under its head; the 200 m tick on its head hits it.
-	var far = load("res://scenes/parts/target.tscn").instantiate()
+	var far = load("res://scenes/level_kit/gameplay/target.tscn").instantiate()
 	root.add_child(far)
 	far.health.max_health = 100000.0
 	far.health.health = 100000.0
@@ -2089,9 +2089,9 @@ func _held_motion_checks(player) -> void:
 	var breathes: bool = floor_ok and hi - lo > 0.001 and hi - lo < 0.012
 	player.velocity = vel_was
 	player.rotation.y = yaw_was
-	var rifle = load("res://resources/weapons/rifle.tres")
-	var shotgun = load("res://resources/weapons/shotgun.tres")
-	var sniper = load("res://resources/weapons/sniper.tres")
+	var rifle = load("res://resources/weapons/rifle_stats.tres")
+	var shotgun = load("res://resources/weapons/shotgun_stats.tres")
+	var sniper = load("res://resources/weapons/sniper_stats.tres")
 	var weights: bool = sniper.handling_weight > shotgun.handling_weight and shotgun.handling_weight > rifle.handling_weight
 	var carries: bool = rifle.carry_turn != shotgun.carry_turn and shotgun.carry_turn != sniper.carry_turn and rifle.carry_turn != sniper.carry_turn
 	_check("held motion: a heavier weapon trails a turn wider and settles later; a big fall dips it more than a hop; a hit from the left knocks it right; still, it breathes; each gun its own weight and sprint carry",
