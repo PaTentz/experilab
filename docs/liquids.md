@@ -76,7 +76,3 @@ everything affects it like everyone else.
 ## Lab > World: liquids
 
 Hurting on/off, damage scale, whether enemies get hurt, splashes on/off.
-
-## Friends (online)
-
-Your splash shows on their screens.

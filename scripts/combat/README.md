@@ -5,7 +5,7 @@ One language for every hit, yours and theirs. The guide: [docs/hits.md](../../do
 | File | Its job |
 |---|---|
 | `combat.gd` | **start here**: `Combat.strike` (a weapon's hit) and `Combat.strike_bare` (a punch, a slam, a shot sent back) land every hit of yours |
-| `strike.gd` | one hit of yours being dealt: with what, its tags, its shove, whether it freezes the game |
+| `strike.gd` | one hit of yours being dealt: with what, its tags, its shove, what you were doing |
 | `hit_info.gd` | one hit as it arrives, both ways: at an enemy (`Fighter.receive_hit`) and at you (`Player.receive_hit`) |
 | `hit_result.gd` | what came of it: the damage, a head, a kill, blocked |
 | `hit_payload.gd` | the part all hit files share: damage, tags, conditions, push, lift |

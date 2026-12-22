@@ -114,6 +114,5 @@ a bomb) keep the flags from when you fired them.
 - Game time: slow-mo stretches it.
 - A respawn forgets everything.
 - One pass a frame, no rays.
-- Local only: friends already see your moves, so nothing new goes online.
 
 Tests: `tests/smoke/your_state.gd` (`--only=state`).

@@ -88,7 +88,7 @@ Inside `scenes/`, `resources/` and `scripts/`:
 | give yourself a new move | [player, "Adding something"](docs/player.md#adding-something) |
 | **build a level** | [build a level](docs/build_a_level.md), step by step from `scenes/levels/_template/` |
 | change a level | `scenes/levels/`; drag parts in from `scenes/level_kit/`: [pieces](docs/level_pieces.md), [parts](docs/level_parts.md) |
-| put enemies in a level | drag the enemy's scene in, or use the group part: [level parts](docs/level_parts.md) |
+| put enemies in a level | drag the enemy's scene in, or use a group: [level parts](docs/level_parts.md#in-enemies) |
 | **add a place or a fight to the list** | a file in `resources/modes/`, added to `resources/modes/mode_list.tres`: [build a level](docs/build_a_level.md), step 5 |
 | **add a setting to the Lab** | an `@export` with a `##` line: [the Lab, "How to"](docs/lab.md#how-to). To the pause menu: [settings](docs/settings.md) |
 | **add a sound** | a `BankSound` file in `resources/sounds/`, added to `resources/sounds/bank.tres`; then `Sfx.play("its_id")`. One enemy's own: a `SoundDef` on that enemy or attack |
