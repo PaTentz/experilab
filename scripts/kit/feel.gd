@@ -378,5 +378,7 @@ func _overlay(mat: Material) -> void:
 	if mat == null and mark_glow_now() > 0.0:
 		mat = _mark_mat
 	for m in _meshes:
-		if is_instance_valid(m):
+		if is_instance_valid(m) and m.is_in_group(&"own_glow"):   # (cloth that moves in its shader: it glows there, its rig hands it on)
+			m.set_meta(&"glow", mat)
+		elif is_instance_valid(m):
 			m.material_overlay = mat if mat != null else (m.get_meta("kit_overlay") if m.has_meta("kit_overlay") else null)

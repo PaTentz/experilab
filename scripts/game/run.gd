@@ -89,7 +89,7 @@ func _setup() -> void:
 		_fighters_on(false)   # still through the 3-2-1
 		way_in = WayIn.begins(fight, false)
 		start_warmup()
-		if not fight.has_boss() and not Net.fights.waiting():
+		if (not fight.has_boss() or fight.pair != null) and not Net.fights.waiting():   # (two that wait for you with their backs to you: no 3-2-1)
 			start_fight()
 	else:
 		_set_state(State.SANDBOX)
@@ -118,7 +118,7 @@ func start_fight() -> void:
 	if came != null:
 		if is_instance_valid(came):
 			came.finish()
-	elif fight != null and fight.has_boss():   # (no "GO" without a 3-2-1)
+	elif fight != null and fight.has_boss() and fight.pair == null:   # (no "GO" without a 3-2-1)
 		countdown_tick.emit(0)
 
 
@@ -347,9 +347,11 @@ func _on_kit_won() -> void:
 		Net.down.get_up(player, 1.0)
 	if Net.fights.in_fight():
 		Net.fights_won += 1
-	if not (fight != null and is_instance_valid(fight) and fight.practicing()):   # (a practice win doesn't count)
+	var part := fight != null and is_instance_valid(fight) and fight.only_phase   # (one phase of a boss that isn't all there yet)
+	if not part and not (fight != null and is_instance_valid(fight) and fight.practicing()):   # (a practice win doesn't count)
 		Progress.mark_beaten(boss_label())
-	Progress.note_fight(boss_label(), true)
+	if not part:
+		Progress.note_fight(boss_label(), true)
 	_end(State.WON)
 
 

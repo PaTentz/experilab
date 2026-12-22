@@ -1,0 +1,95 @@
+[gd_resource type="Resource" script_class="KillLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/kill_look.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/fx/spark_look.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/fx/clean_cut_look.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/fx/punch_kill_look.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/fx/burnt_kill_look.gd" id="5"]
+
+[sub_resource type="Resource" id="bits"]
+script = ExtResource("2")
+count = 40
+size = 2
+size_variation = 0.7
+pattern = 1
+speed = 4
+time = 2.2
+time_variation = 0.0
+gravity = 2.5
+slow_down = 2.5
+
+[sub_resource type="Resource" id="sparks"]
+script = ExtResource("2")
+count = 450
+size = 0.8
+streak = 0.035
+brightness = 2.0
+pattern = 2
+spread = 95.0
+speed = 34.0
+speed_variation = 0.85
+upward = 4.0
+start_distance = 0.5
+time = 1.0
+time_variation = 0.7
+shrink_from = 0.2
+gravity = 18.0
+slow_down = 2.0
+bounce = 0.4
+
+[sub_resource type="Resource" id="chunks"]
+script = ExtResource("2")
+count = 50
+size = 1.4
+size_variation = 0.7
+spin = 18.0
+pattern = 2
+spread = 65.0
+speed = 11
+speed_variation = 0.7
+upward = 5.0
+start_distance = 0.4
+time = 1.8
+time_variation = 0.4
+shrink_from = 0.7
+gravity = 24.0
+bounce = 0.5
+
+[sub_resource type="Resource" id="embers"]
+script = ExtResource("2")
+count = 90
+size = 0.9
+size_variation = 0.7
+brightness = 4.0
+speed = 8.0
+speed_variation = 0.9
+start_distance = 1.0
+time = 2.5
+time_variation = 0.6
+gravity = -0.5
+slow_down = 2.5
+shrink_from = 0.3
+
+[sub_resource type="Resource" id="cut"]
+script = ExtResource("3")
+glow = 2.2
+own_color = true
+color = Color(0.55, 0.03, 0.015, 1)
+inside_color = Color(0.22, 0.008, 0.01, 1)
+
+[sub_resource type="Resource" id="punch"]
+script = ExtResource("4")
+
+[sub_resource type="Resource" id="burn"]
+script = ExtResource("5")
+
+[resource]
+script = ExtResource("1")
+kill_bursts_enabled = false
+bits = SubResource("bits")
+sparks = SubResource("sparks")
+chunks = SubResource("chunks")
+embers = SubResource("embers")
+cut = SubResource("cut")
+punch = SubResource("punch")
+burn = SubResource("burn")

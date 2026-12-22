@@ -90,6 +90,7 @@ var posture: Posture          ## (null: it never breaks)
 var reflexes: Reflexes        ## (null: no reflexes)
 var feel: FighterFeel         ## (null: no hit-stop, flash, flinches, entrance or death moment)
 var tether: Tether            ## (null: no cord to another one)
+var pair: Pair                ## (null: it fights alone; else the two of them are one boss, and the Pair says what each does)
 var gaze: Gaze                ## (null: it sees like anyone; else it only finds you with its light)
 var habits := Habits.new()    ## how you fight it
 var parts: Array[BodyPart] = []
@@ -228,14 +229,25 @@ var _let: Array[Player] = []   # (who runs through it: FighterDef.blocks_you off
 
 
 func _let_through() -> void:
-	if def.blocks_you:
+	if def.blocks_you and not def.dash_through:
 		if not _let.is_empty():
 			_be_solid()
 		return
 	for p in Players.all():
-		if not _let.has(p):
+		var through := not def.blocks_you or p.is_dashing() or (_let.has(p) and _inside_it(p))   # (solid again once you're out of it)
+		if through and not _let.has(p):
 			p.add_collision_exception_with(self)
 			_let.append(p)
+		elif not through and _let.has(p):
+			p.remove_collision_exception_with(self)
+			_let.erase(p)
+
+
+# Is that player still standing in its body (a dash went through it)?
+func _inside_it(p: Player) -> bool:
+	var c := _shape.shape as CapsuleShape3D if _shape != null else null
+	var off := p.global_position - global_position
+	return c != null and absf(off.y) < c.height * size and Vector2(off.x, off.z).length() < (c.radius + 0.55) * size
 
 
 func _be_solid() -> void:
@@ -576,6 +588,8 @@ func _fight_update(delta: float) -> void:
 	if _leap.has("floor"):   # (in the air between two floors)
 		return
 	_turn_to_target(def.turn_speed, delta)
+	if pair != null and pair.leads(self, delta):
+		return
 	if _between_thoughts(delta):
 		return
 	_think_in = think_gap * (0.8 + 0.1 * (get_instance_id() % 5))   # (a little apart: not all on one tick)
@@ -744,6 +758,8 @@ func start_move(m: MoveDef) -> bool:
 	if situation != &"move":
 		_go(&"move")
 	_planted = false
+	winds_more = 1.0
+	holds_back = false
 	_tempo = _landing_tempo(m) if m.times_to_landing and target != null and is_instance_valid(target) else 1.0
 	if _tempo <= 0.0:
 		_tempo = 1.0
@@ -846,6 +862,8 @@ func opens_after(m: MoveDef) -> float:
 ## You gave it the right answer (a parry, its cut sent back): it's open for `time` seconds, or, in a phase with a rally, it answers. Did it open?
 func parry_lands(time: float) -> bool:
 	if time > 0.0 and rally.takes(self):
+		return false
+	if time > 0.0 and pair != null and pair.parried(self, time):
 		return false
 	knock_down(time)
 	return true
@@ -1444,6 +1462,8 @@ func _weigh(hit: HitInfo, r: HitResult) -> void:
 	if _clock - _unearned_at > def.guards_within:
 		_unearned = 0
 	if _clock - _unearned_at > 0.15:   # (a burst of shots, a shotgun's pellets: one)
+		if pair != null:
+			pair.scratched(self)
 		_unearned += 1
 		_unearned_at = _clock
 		_unearned_blade = hit.has("melee")
@@ -1665,6 +1685,8 @@ func _has_place_for(n: int) -> bool:
 
 # Nothing takes it under the mark of a phase that breaks the floor or sheds its hide before it has.
 func _stops_at() -> float:
+	if pair != null:
+		return pair.stops_at(self)
 	var p := def.phases[phase - 1] if phase - 1 < def.phases.size() else null
 	return p.at_health * health.max_health if p != null and (p.last_act != null and _has_place_for(phase + 1) or p.sheds != null) else -INF
 
@@ -2294,19 +2316,40 @@ func attack_pace() -> float:
 # How fast the move it's doing plays right now: its wind-up and getting back from it at their own lengths, the blow as it is.
 func _move_rate() -> float:
 	var k := attack_pace() * _tempo
-	if move == null or (move.windup == 1.0 and move.pause_after == 1.0) or not _anim.is_playing():
+	if move == null or (move.windup == 1.0 and move.pause_after == 1.0 and winds_more == 1.0 and not holds_back) or not _anim.is_playing():
 		return k
 	var at := _anim.current_animation_position
 	if at < winds_until(move.id):
-		return k / maxf(move.windup, 0.05)
+		return 0.0 if holds_back else k / maxf(move.windup * winds_more, 0.05)
 	return k / maxf(move.pause_after, 0.05) if move.is_attack() and at >= stops_at(move.id) else k
+
+
+var winds_more := 1.0    ## the attack it's doing winds up this many times as long (the one of a Pair behind you). Its next move: 1 again
+var holds_back := false  ## it stands there wound up and waits (Pair: you keep going past the same one). Its next move: no more
 
 
 # Seconds from `from` to `to` in `m`'s animation, as it plays now (minus: already past it).
 func _seconds(m: MoveDef, from: float, to: float) -> float:
-	var slow := (minf(to, winds_until(m.id)) - from) if m.windup != 1.0 else 0.0
+	var long := m.windup * (winds_more if m == move else 1.0)
+	var slow := (minf(to, winds_until(m.id)) - from) if long != 1.0 else 0.0
 	slow = maxf(slow, 0.0)
-	return (to - from + slow * (m.windup - 1.0)) / maxf(attack_pace(), 0.05)
+	return (to - from + slow * (long - 1.0)) / maxf(attack_pace(), 0.05)
+
+
+## Seconds from starting this move until its blow falls, its wind-up `more` times as long.
+func takes(id: StringName, more := 1.0) -> float:
+	var m := _by_id.get(id) as MoveDef
+	if m == null:
+		return 0.0
+	var wind := winds_until(id)
+	return (acts_at(id) + wind * (m.windup * more - 1.0)) / maxf(attack_pace(), 0.05)
+
+
+## Seconds until the blow it's winding up falls (below 0: it isn't winding one up).
+func falls_in() -> float:
+	if move == null or not move.is_attack() or _struck or stage == Stage.RECOVER:
+		return -1.0
+	return _acts_in()
 
 
 static var _wind_times := {}   # Animation -> when its wind-up ends

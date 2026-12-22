@@ -64,6 +64,9 @@ var splits := {}
 var time := 0.0          ## seconds of fighting this try
 var lost := false        ## you died this try
 var won := false         ## it's beaten
+var only_phase := false  ## (won) only this phase of it is: the rest of the fight isn't built yet. It doesn't count as beaten
+var again := false       ## you died in here a moment ago: this is the next try
+var pair: Pair           ## its fighters are two that are one boss (a node called "Pair"); null: they aren't
 var last_act := false    ## it's cutting the floor out (LastAct): nothing hurts either of you, your time stands
 var _end_t := 0.0        ## seconds since it was lost or won (game time: a pause doesn't count)
 var killed_by := ""      ## the move that last hit you ("lunge")
@@ -88,6 +91,9 @@ func _ready() -> void:
 	_bring_wave()
 	for f in find_children("*", "Fighter", true, false):
 		_hook(f)
+	pair = get_node_or_null("Pair") as Pair
+	if pair != null and all_fighters().size() >= 2:
+		pair.begin(self, all_fighters())
 	Lab.bind_fight()   # (its parts in the Lab, with the Lab's numbers)
 	if starts_at() > 1:
 		_practiced = true
@@ -400,7 +406,7 @@ var ended_boss := false
 
 func _note_end() -> void:
 	var m := main_fighter()
-	ended_name = m.title if m != null else ""
+	ended_name = pair.def.title if pair != null else m.title if m != null else ""
 	ended_boss = has_boss()
 
 
@@ -482,6 +488,8 @@ func _on_player_died() -> void:
 	var m := main_fighter()
 	if m != null:
 		progress = 1.0 - clampf(m.health.health / maxf(m.health.max_health, 1.0), 0.0, 1.0)
+		if pair != null:
+			progress = pair.progress()
 		if not waves.is_empty():   # (how many of all of them you took down, and how much of this one)
 			progress = (float(_dead) + (progress if not m.health.is_dead else 0.0)) / maxf(fighters.size(), 1.0)
 		phase_reached = m.phase
@@ -540,6 +548,19 @@ func _on_fighter_died() -> void:
 	Volley.clear_all(get_tree(), all_fighters())   # (what its own fighters fired and left: not yours, not another fight's)
 	won_fight.emit()
 	fire("fight_won")   # (the room can answer: the Pit's ceiling tears open)
+
+
+## (Pair) This phase is won and there's no next one yet: it ends here, and doesn't count as beaten.
+func phase_over() -> void:
+	if lost or won:
+		return
+	won = true
+	only_phase = true
+	last_act = false
+	_note_end()
+	_end_t = 0.0
+	progress = 1.0
+	won_fight.emit()
 
 
 static func _load_records() -> void:
@@ -625,6 +646,7 @@ func retry() -> FightArena:
 	fresh.transform = at
 	fresh.run_owned = run_owned
 	fresh.start_phase = start_phase
+	fresh.again = true
 	_unfreeze()
 	parent.remove_child(self)   # (not free(): this may be its own input callback)
 	queue_free()

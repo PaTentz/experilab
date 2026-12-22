@@ -92,12 +92,15 @@ func _main_numbers(on: bool) -> int:
 
 
 # MAIN without which weapons are switched off in it: a check that asks for the rifle must hold the rifle, not
-# whatever is left (the user switches weapons on and off as they tune).
+# whatever is left (the user switches weapons on and off as they tune). The same for the glint: a check that guards as it
+# glints must have one.
 func _all_carried(main: Dictionary) -> Dictionary:
 	var out := main.duplicate(true)
 	for s: String in out:
 		if out[s] is Dictionary:
 			(out[s] as Dictionary).erase("in_loadout")
+	for prop: String in ["glint", "parry_attacks"]:
+		(out.get("Melee", {}) as Dictionary).erase(prop)
 	return out
 
 

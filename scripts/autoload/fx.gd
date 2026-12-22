@@ -1123,6 +1123,8 @@ const KILLS := [
 	["Family Reunion", preload("res://resources/fx/kills/reunion.tres")],
 	["Headsman", preload("res://resources/fx/kills/headsman.tres")],
 	["The Blade", preload("res://resources/fx/kills/blade.tres")],
+	["The Groom", preload("res://resources/fx/kills/groom.tres")],
+	["The Bride", preload("res://resources/fx/kills/bride.tres")],
 	["Gunner Dummy", preload("res://resources/fx/kills/gunner_dummy.tres")],
 	["Test Dummy", preload("res://resources/fx/kills/test_dummy.tres")],
 	["Practice targets", preload("res://resources/fx/kills/target.tres")]]

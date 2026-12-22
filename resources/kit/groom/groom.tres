@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/kit/groom/swing.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/kit/groom/tall.tres" id="x3"]
+[ext_resource type="Resource" path="res://resources/kit/groom/round.tres" id="x4"]
+[ext_resource type="Resource" path="res://resources/kit/groom/throw.tres" id="x5"]
+[ext_resource type="Resource" path="res://resources/kit/groom/rush.tres" id="x6"]
+[ext_resource type="Resource" path="res://resources/kit/groom/knocked.tres" id="x7"]
+[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x8"]
+
+[resource]
+script = ExtResource("x8")
+title = "The Groom"
+tier = 3
+max_health = 90.0
+head_height = 0.0
+hits_on_parts = true
+rip_most = 3.0
+subtitle = "He still has her hand"
+about = "Dead for centuries, his coat grown into his skin like wax. They were cut apart at the altar holding hands: his arm ends there. What he swings is the clapper of their wedding bell."
+hurt = "Alone a cut only scratches them. Get past one so they stand in line, and parry the near one: your parry goes through into the other, and both are open for one deep cut each. Out of line, a parry only throws that one back."
+death_title = "KISSED THE BRIDE"
+sight_range = 200.0
+give_up_range = 0.0
+walk_speed = 13
+turn_speed = 620.0
+keep_distance = 4.8
+weight = 8
+blocks_you = true
+dash_through = true
+keeps_up = 1.1
+aims_ahead = 1.0
+moves = Array[ExtResource("x1")]([ExtResource("x2"), ExtResource("x3"), ExtResource("x4"), ExtResource("x5"), ExtResource("x6"), ExtResource("x7")])
+unearned_damage = 0.33
+opens_for = 1.4
+deep_cut = 9.0
+deep_cut_heals = 25.0
+rest_min = 0.3
+rest_max = 0.6
+attack_cost = 0
+joins_pack = false
+spread = 0.0

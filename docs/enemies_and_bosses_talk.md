@@ -1672,3 +1672,11 @@ Eight moves in four shared strings (above). White / red as everywhere. 90 health
 **Out:** one shared bar, wounds showing on both, dying only together, the body on the floor counting in phase 3, the one left with only its own moves, the dance, the pillars stopping the blow.
 **Open:** how they look (bodies to be shown first), every number, where you start again after dying (as for THE BLADE).
 **First test, when the user says build it:** two plain bodies in a plain room, his swing, her stab, the parry through both, two bars.
+
+### THE VOW, phase 1, built (2026-12-22)
+**User:** "i dont want the small test. i want the full phase 1".
+**Built:** the chapel with the wedding guests still in their seats; the two of them with their own bodies; eight moves in four strings; two health bars; the parry through both; they learn who you dash past; the phase ends at 60 damage to the two together, they walk down behind the altar arm in arm. PLAY list: "Kit — THE VOW (phase 1)".
+**Claude's choices while building (not asked):** the one you get past turns and strikes at once, so every pass is a chance to parry both; it steps into the line by itself, wherever you stop; your dash goes through them; when you die, they've already turned round the next time; the death line "KISSED THE BRIDE".
+**Not seen by the user yet:** the bodies (three pictures sent, no answer), the hall, every number.
+**User, while it was being finished:** "the boss's healthbards should be one above the other, not side by side." Done: his on top, hers under it.
+**To watch when they play:** if turning round all the time gets tiring.

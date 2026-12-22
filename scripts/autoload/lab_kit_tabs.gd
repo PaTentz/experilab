@@ -172,6 +172,8 @@ func build() -> void:
 		if not by_def.has(def) and not used.has(def.title):
 			used[def.title] = true
 			_add(def.title + ": stats", [def], def.title)
+	for p in all_pairs():
+		_add_pair(p)
 	_add("Arena", arenas, "Arena")
 	for pname in pieces:
 		_add("Arena: %s" % pname, pieces[pname], "Arena")
@@ -264,6 +266,30 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 		_add("%s: part %s" % [t, pname], parts[pname], t)
 
 
+# Two that are one boss (PairDef): what the two of them do together, here or not. Each of them has its own page besides.
+func _add_pair(p: PairDef) -> void:
+	var t := p.title.capitalize()
+	_add(t, [p], t)
+	for i in p.strings.size():
+		var s := p.strings[i]
+		if s == null:
+			continue
+		var section := "%s: string %d" % [t, i + 1]
+		LabLayout.shown_as[section] = "String: " + s.label
+		_add(section, [s], t)
+		for k in s.beats.size():
+			if s.beats[k] != null and k > 0:   # (the first one comes when the string begins)
+				var blow := "%s blow %d" % [section, k + 1]
+				LabLayout.shown_as[blow] = "String: %s: its blow number %d" % [s.label, k + 1]
+				_add(blow, [s.beats[k]], t)
+
+
+## Every two that are one boss: their file, resources/kit/NAME/NAME.tres.
+static func all_pairs() -> Array[PairDef]:
+	all_defs()
+	return _all_pairs
+
+
 ## Every kind of enemy there is: its file, resources/kit/NAME/NAME.tres (loaded once: the Lab tunes
 ## these, and every fighter of that kind loads the same one). Read once, then kept (the Lab binds on every load).
 static func all_defs() -> Array[FighterDef]:
@@ -275,13 +301,16 @@ static func all_defs() -> Array[FighterDef]:
 			continue
 		var path := KIT_DIR + dir + dir.trim_suffix("/") + ".tres"
 		if ResourceLoader.exists(path):
-			var d := load(path) as FighterDef
-			if d != null:
-				out.append(d)
+			var r := load(path)
+			if r is FighterDef:
+				out.append(r)
+			elif r is PairDef:
+				_all_pairs.append(r)
 	return out
 
 const KIT_DIR := "res://resources/kit/"
 static var _all_defs: Array[FighterDef] = []
+static var _all_pairs: Array[PairDef] = []
 
 
 func _add(section: String, objects: Array, _of: String) -> void:

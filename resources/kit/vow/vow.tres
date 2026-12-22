@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="PairDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/pair_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/pair_string.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/kit/pair_beat.gd" id="3"]
+
+[sub_resource type="Resource" id="b1a"]
+script = ExtResource("3")
+who = 0
+moves = Array[StringName]([&"swing"])
+far_move = &"throw"
+
+[sub_resource type="Resource" id="b1b"]
+script = ExtResource("3")
+who = 1
+moves = Array[StringName]([&"cut"])
+far_move = &"leap"
+after = 0.95
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2")
+label = "his swing, her two cuts"
+beats = Array[ExtResource("3")]([SubResource("b1a"), SubResource("b1b")])
+
+[sub_resource type="Resource" id="b2a"]
+script = ExtResource("3")
+who = 1
+moves = Array[StringName]([&"stab", &"stab", &"stab_big"])
+far_move = &"leap"
+
+[sub_resource type="Resource" id="b2b"]
+script = ExtResource("3")
+who = 0
+moves = Array[StringName]([&"tall"])
+far_move = &"throw"
+after = 1.15
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2")
+label = "her stab, his late blow from above"
+beats = Array[ExtResource("3")]([SubResource("b2a"), SubResource("b2b")])
+
+[sub_resource type="Resource" id="b3a"]
+script = ExtResource("3")
+who = 0
+moves = Array[StringName]([&"round"])
+far_move = &"throw"
+
+[sub_resource type="Resource" id="b3b"]
+script = ExtResource("3")
+who = 1
+moves = Array[StringName]([&"stab"])
+far_move = &"leap"
+after = 0.7
+at_your_landing = true
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("2")
+label = "the clapper all the way round, her stab as you land"
+weight = 0.8
+cooldown = 5.0
+beats = Array[ExtResource("3")]([SubResource("b3a"), SubResource("b3b")])
+
+[sub_resource type="Resource" id="b4"]
+script = ExtResource("3")
+who = 3
+moves = Array[StringName]([&"rush"])
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2")
+label = "the rush from both sides"
+weight = 0.8
+cooldown = 9.0
+beats = Array[ExtResource("3")]([SubResource("b4")])
+
+[resource]
+script = ExtResource("1")
+title = "THE VOW"
+strings = Array[ExtResource("2")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+first_answers = &"swing"
+second_answers = &"stab"
+turn_when_near = 36.0

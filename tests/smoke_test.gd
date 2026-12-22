@@ -68,7 +68,7 @@ var _mode0 := 0
 ## something no longer works at the new numbers. The others check what one setting does, from its script's own number.
 ## `--main` runs any section on MAIN.
 const ON_MAIN := ["movefix", "ramp_walk", "crawl", "grapple", "hookenemy", "crowd", "haspmode", "winch", "winchmode", "rawhide", "rawhidemode", "reunion",
-	"undertaker", "hide", "witness", "deepmouth", "knockdoor", "blade", "bladeanswers", "bladeline", "bladeshapes", "bladeside", "blademode", "bladeending", "bladehall", "bladefall", "bladerally", "bladedark", "openlight", "edgelight", "fallcuts", "bladepurple", "hitparts", "turninground", "round", "skinlessmode", "ways", "pitwalls",
+	"undertaker", "hide", "witness", "deepmouth", "knockdoor", "blade", "bladeanswers", "bladeline", "bladeshapes", "bladeside", "blademode", "bladeending", "bladehall", "bladefall", "bladerally", "vow", "vowline", "vowend", "bladedark", "openlight", "edgelight", "fallcuts", "bladepurple", "hitparts", "turninground", "round", "skinlessmode", "ways", "pitwalls",
 	"throat", "run", "telemetry", "sky", "consultant", "park", "leap", "threat", "parts", "hazards", "kitmode"]
 
 
@@ -138,6 +138,9 @@ func _sections() -> Array:
 		["bladefall", func() -> void: await _fall_checks()],
 		["bladerally", func() -> void: await _rally_checks(_p())],
 		["bladedark", func() -> void: await _dark_checks()],
+		["vow", func() -> void: await _vow_checks()],
+		["vowline", func() -> void: await _vow_line_checks()],
+		["vowend", func() -> void: await _vow_end_checks()],
 		["fov", func() -> void: await _fov_time_checks(_p())],
 		["foresight", func() -> void: await _foresight_checks()],
 		["yourspeed", func() -> void: await _your_speed_checks()],

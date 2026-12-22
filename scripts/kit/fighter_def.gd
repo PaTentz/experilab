@@ -131,6 +131,8 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export_range(0.1, 20.0, 0.1, "or_greater") var weight := 1.0
 ## You run into it like a wall. Off = you run right through it and lose no speed (small ones); it can still hit you and be hit.
 @export var blocks_you := true
+## With Blocks You: your dash goes through it all the same (THE VOW: getting past one of them is the whole fight).
+@export var dash_through := false
 ## It circles you: how fast it walks round you at its distance (metres per second). 0 = it
 ## stands there between attacks. More = harder to aim at, more restless.
 @export var circle_speed := 0.0

@@ -1,0 +1,805 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/greybox.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/surfaces/chapel.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/box.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/ramp.tscn" id="4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/walls.res" id="5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/ribs.res" id="6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/runs.res" id="7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/pews.res" id="8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/floor.res" id="9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/crypt.res" id="10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/mouldings.res" id="11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/rose.res" id="12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/altar.res" id="13"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/lace.res" id="14"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/carpet.res" id="15"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/doors.res" id="16"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/iron.res" id="17"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/bell.res" id="18"]
+[ext_resource type="ArrayMesh" path="res://assets/models/props/chain.res" id="19"]
+[ext_resource type="Script" path="res://scripts/levels/decor/crowd.gd" id="20"]
+[ext_resource type="ArrayMesh" path="res://assets/models/guests/a.res" id="21"]
+[ext_resource type="ArrayMesh" path="res://assets/models/guests/b.res" id="22"]
+[ext_resource type="ArrayMesh" path="res://assets/models/guests/c.res" id="23"]
+[ext_resource type="PackedScene" path="res://scenes/props/candles.tscn" id="24"]
+[ext_resource type="Script" path="res://scripts/levels/decor/flame_light.gd" id="25"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/shaft.res" id="26"]
+[ext_resource type="Script" path="res://scripts/levels/hazards/level_mover.gd" id="27"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chapel/gate.res" id="28"]
+[ext_resource type="Script" path="res://scripts/levels/pieces/box_piece.gd" id="29"]
+[ext_resource type="Resource" path="res://resources/surfaces/steel.tres" id="30"]
+[ext_resource type="Resource" path="res://resources/skies/chapel.tres" id="31"]
+[ext_resource type="PackedScene" path="res://scenes/zones/indoor_zone.tscn" id="32"]
+
+[node name="Chapel" type="Node3D"]
+
+[node name="Level" type="Node3D" parent="."]
+script = ExtResource("1")
+spawn = Vector3(0, 0.1, 39)
+wants_nav = true
+nav_radius = 0.75
+nav_height = 3
+
+[node name="Floor" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
+size = Vector3(44, 2, 94)
+surface = ExtResource("2")
+drawn = false
+
+[node name="Dais" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -38.6)
+size = Vector3(36, 0.6, 15.2)
+surface = ExtResource("2")
+drawn = false
+
+[node name="Steps" parent="Level" instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -29)
+width = 36
+rise = 0.6
+run = 2
+surface = ExtResource("2")
+drawn = false
+
+[node name="WallRight" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 0, 0)
+size = Vector3(5, 9.16, 94)
+surface = ExtResource("2")
+drawn = false
+
+[node name="RowsRight" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(0.54902, -0.83581, 0, 0.83581, 0.54902, 0, 0, 0, 1, 21.25641, 12.37211, 0)
+size = Vector3(9, 1, 94)
+surface = ExtResource("2")
+drawn = false
+
+[node name="OverRight" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 16.6, 0)
+size = Vector3(6, 8, 94)
+surface = ExtResource("2")
+drawn = false
+
+[node name="VaultLowRight" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(0.76305, 0.64634, 0, -0.64634, 0.76305, 0, 0, 0, 1, 13.75, 21.6, 0)
+size = Vector3(11.739569111954015, 1, 94)
+surface = ExtResource("2")
+drawn = false
+
+[node name="VaultTopRight" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(0.93182, 0.36292, 0, -0.36292, 0.93182, 0, 0, 0, 1, 4.75, 27.05, 0)
+size = Vector3(10.795096860746346, 1, 94)
+surface = ExtResource("2")
+drawn = false
+
+[node name="EndRight" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.3, 0, -46)
+size = Vector3(18, 9, 2)
+surface = ExtResource("2")
+drawn = false
+
+[node name="StairWallRight" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, -9, -53.5)
+size = Vector3(1, 15, 17)
+surface = ExtResource("2")
+drawn = false
+
+[node name="WallLeft" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 0, 0)
+size = Vector3(5, 9.16, 94)
+surface = ExtResource("2")
+drawn = false
+
+[node name="RowsLeft" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(0.54902, 0.83581, 0, -0.83581, 0.54902, 0, 0, 0, 1, -21.25641, 12.37211, 0)
+size = Vector3(9, 1, 94)
+surface = ExtResource("2")
+drawn = false
+
+[node name="OverLeft" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 16.6, 0)
+size = Vector3(6, 8, 94)
+surface = ExtResource("2")
+drawn = false
+
+[node name="VaultLowLeft" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(0.76305, -0.64634, 0, 0.64634, 0.76305, 0, 0, 0, 1, -13.75, 21.6, 0)
+size = Vector3(11.739569111954015, 1, 94)
+surface = ExtResource("2")
+drawn = false
+
+[node name="VaultTopLeft" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(0.93182, -0.36292, 0, 0.36292, 0.93182, 0, 0, 0, 1, -4.75, 27.05, 0)
+size = Vector3(10.795096860746346, 1, 94)
+surface = ExtResource("2")
+drawn = false
+
+[node name="EndLeft" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.3, 0, -46)
+size = Vector3(18, 9, 2)
+surface = ExtResource("2")
+drawn = false
+
+[node name="StairWallLeft" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, -9, -53.5)
+size = Vector3(1, 15, 17)
+surface = ExtResource("2")
+drawn = false
+
+[node name="EndOver" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.9, -46)
+size = Vector3(4.6, 3.1, 2)
+surface = ExtResource("2")
+drawn = false
+
+[node name="EndTop" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9, -46)
+size = Vector3(44, 22, 2)
+surface = ExtResource("2")
+drawn = false
+
+[node name="Front" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 46)
+size = Vector3(44, 31, 2)
+surface = ExtResource("2")
+drawn = false
+
+[node name="Down" parent="Level" instance=ExtResource("4")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -6.1, -57.8)
+width = 4.6
+rise = 6.72
+run = 12.8
+thickness = 1
+surface = ExtResource("2")
+drawn = false
+
+[node name="StairEnd" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9, -58.8)
+size = Vector3(6, 15, 2)
+surface = ExtResource("2")
+drawn = false
+
+[node name="Altar" parent="Level" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -36.2)
+size = Vector3(4.5, 1.3, 1.9)
+surface = ExtResource("2")
+drawn = false
+
+[node name="Look" type="Node3D" parent="."]
+
+[node name="Walls" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("5")
+
+[node name="Ribs" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("6")
+cast_shadow = 0
+
+[node name="Runs" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("7")
+cast_shadow = 0
+
+[node name="Pews" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("8")
+cast_shadow = 0
+
+[node name="Floor" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("9")
+
+[node name="Crypt" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("10")
+
+[node name="Mouldings" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("11")
+
+[node name="Rose" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("12")
+cast_shadow = 0
+
+[node name="Altar" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("13")
+
+[node name="Lace" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("14")
+cast_shadow = 0
+
+[node name="Carpet" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("15")
+cast_shadow = 0
+
+[node name="Doors" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("16")
+cast_shadow = 0
+
+[node name="Iron" type="MeshInstance3D" parent="Look"]
+mesh = ExtResource("17")
+cast_shadow = 0
+
+[node name="Bell" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(0.99255, -0.12141, -0.01062, 0.12187, 0.98877, 0.08651, 0, -0.08716, 0.99619, 0.2, 12.2, -37.4)
+mesh = ExtResource("18")
+
+[node name="Chain1" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.24, 15.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Chain2" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.228, 17.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Chain3" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.216, 19.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Chain4" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.204, 21.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Chain5" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.192, 23.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Chain6" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.18, 25.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Chain7" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.168, 27.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Chain8" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.156, 29.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Chain9" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.144, 31.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Chain10" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.132, 33.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Chain11" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.12, 35.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Chain12" type="MeshInstance3D" parent="Look"]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -0.108, 37.75, -37.05)
+mesh = ExtResource("19")
+
+[node name="Guests" type="Node3D" parent="."]
+
+[node name="GuestsRight1" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 19.55, 9.15, -36.75)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 1
+
+[node name="GuestsLeft1" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -19.55, 9.15, -36.75)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 2
+
+[node name="GuestsRight2" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 19.55, 9.15, -26.25)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 3
+
+[node name="GuestsLeft2" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -19.55, 9.15, -26.25)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 4
+
+[node name="GuestsRight3" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 19.55, 9.15, -15.75)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 5
+
+[node name="GuestsLeft3" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -19.55, 9.15, -15.75)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 6
+
+[node name="GuestsRight4" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 19.55, 9.15, -5.25)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 7
+
+[node name="GuestsLeft4" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -19.55, 9.15, -5.25)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 8
+
+[node name="GuestsRight5" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 19.55, 9.15, 5.25)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 9
+
+[node name="GuestsLeft5" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -19.55, 9.15, 5.25)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 10
+
+[node name="GuestsRight6" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 19.55, 9.15, 15.75)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 11
+
+[node name="GuestsLeft6" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -19.55, 9.15, 15.75)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 12
+
+[node name="GuestsRight7" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 19.55, 9.15, 26.25)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 13
+
+[node name="GuestsLeft7" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -19.55, 9.15, 26.25)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 14
+
+[node name="GuestsRight8" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 19.55, 9.15, 36.75)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 15
+
+[node name="GuestsLeft8" type="Node3D" parent="Guests"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -19.55, 9.15, 36.75)
+script = ExtResource("20")
+kinds = Array[Mesh]([ExtResource("21"), ExtResource("22"), ExtResource("23")])
+pick = 16
+
+[node name="Candles" type="Node3D" parent="."]
+
+[node name="Candles1" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, -39.15)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 1
+crowded = 0.7
+
+[node name="Candles2" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, -34.25)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 2
+crowded = 0.7
+
+[node name="Candles3" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, -39.15)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 3
+crowded = 0.7
+
+[node name="Candles4" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, -34.25)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 4
+crowded = 0.7
+
+[node name="Candles5" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, -28.65)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 5
+crowded = 0.7
+
+[node name="Candles6" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, -23.75)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 6
+crowded = 0.7
+
+[node name="Candles7" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, -28.65)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 7
+crowded = 0.7
+
+[node name="Candles8" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, -23.75)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 8
+crowded = 0.7
+
+[node name="Candles9" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, -18.15)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 9
+crowded = 0.7
+
+[node name="Candles10" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, -13.25)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 10
+crowded = 0.7
+
+[node name="Candles11" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, -18.15)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 11
+crowded = 0.7
+
+[node name="Candles12" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, -13.25)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 12
+crowded = 0.7
+
+[node name="Candles13" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, -7.65)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 13
+crowded = 0.7
+
+[node name="Candles14" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, -2.75)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 14
+crowded = 0.7
+
+[node name="Candles15" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, -7.65)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 15
+crowded = 0.7
+
+[node name="Candles16" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, -2.75)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 16
+crowded = 0.7
+
+[node name="Candles17" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, 2.85)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 17
+crowded = 0.7
+
+[node name="Candles18" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, 7.75)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 18
+crowded = 0.7
+
+[node name="Candles19" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, 2.85)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 19
+crowded = 0.7
+
+[node name="Candles20" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, 7.75)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 20
+crowded = 0.7
+
+[node name="Candles21" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, 13.35)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 21
+crowded = 0.7
+
+[node name="Candles22" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, 18.25)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 22
+crowded = 0.7
+
+[node name="Candles23" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, 13.35)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 23
+crowded = 0.7
+
+[node name="Candles24" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, 18.25)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 24
+crowded = 0.7
+
+[node name="Candles25" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, 23.85)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 25
+crowded = 0.7
+
+[node name="Candles26" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, 28.75)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 26
+crowded = 0.7
+
+[node name="Candles27" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, 23.85)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 27
+crowded = 0.7
+
+[node name="Candles28" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, 28.75)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 28
+crowded = 0.7
+
+[node name="Candles29" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, 34.35)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 29
+crowded = 0.7
+
+[node name="Candles30" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.86, 9.18, 39.25)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 30
+crowded = 0.7
+
+[node name="Candles31" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, 34.35)
+count = 11
+patch = Vector2(0.34, 3.4)
+pick = 31
+crowded = 0.7
+
+[node name="Candles32" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.86, 9.18, 39.25)
+count = 8
+patch = Vector2(0.34, 3)
+pick = 32
+crowded = 0.7
+
+[node name="Candles33" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, 0.6, -37)
+count = 60
+patch = Vector2(5, 3.2)
+pick = 33
+crowded = 0.8
+
+[node name="Candles34" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 0.6, -42.2)
+count = 70
+patch = Vector2(6.5, 3.6)
+pick = 34
+crowded = 0.6
+
+[node name="Candles35" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.75, 1.89, -36.2)
+count = 9
+patch = Vector2(0.8, 1.4)
+pick = 35
+burnt = 0.5
+
+[node name="Candles36" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0.6, -37)
+count = 60
+patch = Vector2(5, 3.2)
+pick = 36
+crowded = 0.8
+
+[node name="Candles37" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0.6, -42.2)
+count = 70
+patch = Vector2(6.5, 3.6)
+pick = 37
+crowded = 0.6
+
+[node name="Candles38" parent="Candles" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 1.89, -36.2)
+count = 9
+patch = Vector2(0.8, 1.4)
+pick = 38
+burnt = 0.5
+
+[node name="Light" type="Node3D" parent="."]
+
+[node name="RowsRight1" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.6, 10.6, -31.5)
+light_color = Color(1, 0.60, 0.30, 1)
+light_energy = 5.5
+light_specular = 0.4
+omni_range = 21
+omni_attenuation = 1.1
+script = ExtResource("25")
+flicker = 0.12
+
+[node name="RowsLeft1" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.6, 10.6, -31.5)
+light_color = Color(1, 0.60, 0.30, 1)
+light_energy = 5.5
+light_specular = 0.4
+omni_range = 21
+omni_attenuation = 1.1
+script = ExtResource("25")
+flicker = 0.12
+
+[node name="RowsRight2" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.6, 10.6, -10.5)
+light_color = Color(1, 0.60, 0.30, 1)
+light_energy = 5.5
+light_specular = 0.4
+omni_range = 21
+omni_attenuation = 1.1
+script = ExtResource("25")
+flicker = 0.12
+
+[node name="RowsLeft2" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.6, 10.6, -10.5)
+light_color = Color(1, 0.60, 0.30, 1)
+light_energy = 5.5
+light_specular = 0.4
+omni_range = 21
+omni_attenuation = 1.1
+script = ExtResource("25")
+flicker = 0.12
+
+[node name="RowsRight3" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.6, 10.6, 10.5)
+light_color = Color(1, 0.60, 0.30, 1)
+light_energy = 5.5
+light_specular = 0.4
+omni_range = 21
+omni_attenuation = 1.1
+script = ExtResource("25")
+flicker = 0.12
+
+[node name="RowsLeft3" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.6, 10.6, 10.5)
+light_color = Color(1, 0.60, 0.30, 1)
+light_energy = 5.5
+light_specular = 0.4
+omni_range = 21
+omni_attenuation = 1.1
+script = ExtResource("25")
+flicker = 0.12
+
+[node name="RowsRight4" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.6, 10.6, 31.5)
+light_color = Color(1, 0.60, 0.30, 1)
+light_energy = 5.5
+light_specular = 0.4
+omni_range = 21
+omni_attenuation = 1.1
+script = ExtResource("25")
+flicker = 0.12
+
+[node name="RowsLeft4" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.6, 10.6, 31.5)
+light_color = Color(1, 0.60, 0.30, 1)
+light_energy = 5.5
+light_specular = 0.4
+omni_range = 21
+omni_attenuation = 1.1
+script = ExtResource("25")
+flicker = 0.12
+
+[node name="AltarRight" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, 2.2, -37)
+light_color = Color(1, 0.60, 0.30, 1)
+light_energy = 4.5
+light_specular = 0.4
+omni_range = 14
+omni_attenuation = 1.1
+script = ExtResource("25")
+flicker = 0.12
+
+[node name="AltarLeft" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 2.2, -37)
+light_color = Color(1, 0.60, 0.30, 1)
+light_energy = 4.5
+light_specular = 0.4
+omni_range = 14
+omni_attenuation = 1.1
+script = ExtResource("25")
+flicker = 0.12
+
+[node name="Doors" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 40)
+light_color = Color(1, 0.60, 0.30, 1)
+light_energy = 2.2
+light_specular = 0.4
+omni_range = 16
+omni_attenuation = 1.1
+script = ExtResource("25")
+flicker = 0.12
+
+[node name="Moon" type="SpotLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, -0.93402, 0.35723, 0, -0.35723, -0.93402, 0, 20.5, -43.6)
+light_color = Color(0.62, 0.74, 1, 1)
+light_energy = 20
+light_specular = 0.6
+shadow_enabled = true
+shadow_blur = 1.4
+spot_range = 95
+spot_attenuation = 0.6
+spot_angle = 34
+spot_angle_attenuation = 0.8
+
+[node name="Shaft" type="MeshInstance3D" parent="Light"]
+cast_shadow = 0
+mesh = ExtResource("26")
+
+[node name="Gate" type="AnimatableBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -45.25)
+script = ExtResource("27")
+offset = Vector3(0, 5.6, 0)
+time = 1.6
+loop = 2
+start = 2
+event = "vow_leaves"
+
+[node name="Iron" type="MeshInstance3D" parent="Gate"]
+mesh = ExtResource("28")
+
+[node name="Solid" type="Node3D" parent="Gate"]
+script = ExtResource("29")
+size = Vector3(4.6, 5.4, 0.3)
+surface = ExtResource("30")
+drawn = false
+
+[node name="Indoors" parent="." instance=ExtResource("32")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -12, 0)
+sky = ExtResource("31")
+fade = 0.1
+size = Vector3(70, 60, 130)

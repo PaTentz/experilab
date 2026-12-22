@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/wax.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/wax = Color(0.70, 0.66, 0.58, 1)
+shader_parameter/wax_deep = Color(0.33, 0.24, 0.19, 1)
+shader_parameter/linen = Color(0.55, 0.5, 0.41, 1)
+shader_parameter/stain = Color(0.16, 0.075, 0.045, 1)
+shader_parameter/gloss = 0.7
+shader_parameter/cloth = Color(0.055, 0.04, 0.036, 1)
+shader_parameter/cloth_b = Color(0.10, 0.075, 0.06, 1)

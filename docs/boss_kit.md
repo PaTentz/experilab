@@ -633,6 +633,19 @@ User: "the phase 3 should be in the same room of phase 2. he sheds his skins ...
 - A phase without a place of its own goes on in the last one (`FightArena.place_for`). Play list: THE BLADE, FROM PHASE 3 (mode 31).
 - Lab: Enemies › The Blade › Sheds its hide. Test `bladedark`.
 
+## 5t. Two that are one boss: THE VOW (2026-12-22, phase 1)
+A node called **Pair** (`scripts/kit/pair.gd`) in a FightArena takes its first two fighters. Everything they do together is in one file, a **PairDef** (`resources/kit/vow/vow.tres`): where they stand, the strings they share, the line, what they learn, when the phase ends. Each of the two is an ordinary Fighter besides (its own FighterDef, moves, body, bar).
+- **Between attacks** `Fighter._fight_update` asks `Pair.leads()`: the near one (the *anchor*) stays in front of you, the other goes to the far side of you. The Pair starts every move (`_strike`), the fighters never pick one.
+- **Strings:** a PairString is a list of PairBeats: who (first, second, whoever's near, both), which move, which one when you're far or high, how long after the blow before. Each move is started so that its blow *lands* when it should (`Fighter.takes()`, `falls_in()`). Never two blows closer than `never_closer`; at most `unseen_blows` a string begin behind you, and those wind up longer (`winds_more`).
+- **The line:** you get past one (you moved, not they, and no hit threw you): it steps in front of the other one and strikes at once; the other stays for `first_stays` / `second_stays` seconds, counted from when they really stand in line. A dash isn't led (`_dashed_at`), or the near one would run along with you. Your parry (`Fighter.parry_lands` asks `Pair.parried`): both within `line_width` degrees = both open (`ThroughLight` shows it); else only that one is thrown back (its move "knocked").
+- **Learning:** `learns_after` passes of the same one: it holds its blow wound up (`holds_back`) until the other is behind you.
+- **Dash:** `FighterDef.dash_through`: your dash goes through it though you run into it like a wall.
+- **The end of the phase:** at `ends_after` damage together (no hit takes more: `Pair.stops_at`) they stop, meet beside the altar, her hand back at his arm, and walk the Marker3Ds under `way_out`. `FightArena.phase_over()`: won, but `only_phase`: it doesn't count as beaten.
+- **Two bars:** `FightUi.bar_2`, under the first (the user, 2026-12-22: "one above the other, not side by side"). **The bodies:** `VowRig`, one rig for both; sculpted by `tools/bodies/groom.js`, `bride.js`, `chapel.js`, `guests.js`; moves, animations, defs and body scenes are written by `tools/bodies/vow_moves.js` (it stops if one was changed by hand).
+- **Cloth that moves in its shader** glows in its shader too (group `own_glow`, instance uniform `glow`): an overlay doesn't move with it.
+- **The guests** (`Crowd`): rows of three seated bodies as one MultiMesh; their heads turn to you in `wax.gdshader` (`watches`).
+- **In the Lab:** Enemies > The Vow (the two together, each string and its blows), The Groom, The Bride. **Codex:** `ModeInfo.fighter_2`, one page for both. **Tests:** `vow`, `vowline`, `vowend`.
+
 ## In the Lab
 
 **When it stops** (every kit enemy, 2026-12-19): FighterDef `longest_string` (at most this many attacks straight out of each other, then nothing follows, no answer to your dash either; 0 = no limit) and

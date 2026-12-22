@@ -72,6 +72,7 @@ extends Control
 
 var _bars := {}       ## fighter id -> {chip, frac, hold, seen}
 var bar: BossBar          ## the boss bar (boss_bar_scene)
+var bar_2: BossBar        ## the second one's, when two are one boss (Pair): under the first
 var end_screen: FightEnd   ## the end screen (end_scene)
 
 
@@ -87,6 +88,9 @@ func _ready() -> void:
 	bar = boss_bar_scene.instantiate() as BossBar
 	bar.visible = false
 	add_child(bar)
+	bar_2 = boss_bar_scene.instantiate() as BossBar
+	bar_2.visible = false
+	add_child(bar_2)
 
 
 static var bar_half := 32.0   ## half a wide small bar, in pixels (a condition's ring sits beside it: ConditionLook)
@@ -187,7 +191,12 @@ func _update_scenes() -> void:
 	var ended := a != null and (a.lost or a.won)
 	var f := focus() if boss_bar and not ended else null
 	bar.visible = f != null and _bars.has(f.get_instance_id())
-	if bar.visible:
+	var two := bar.visible and f.pair != null and _bars.has(f.pair.both[1].get_instance_id())
+	bar_2.visible = two
+	if two:
+		_fill_boss_bar(f.pair.both[0], bar, 0, 2)
+		_fill_boss_bar(f.pair.both[1], bar_2, 1, 2)
+	elif bar.visible:
 		_fill_boss_bar(f)
 	end_screen.visible = ended and death_screen and not (a.won and Fx.kill_moment.active())
 	if end_screen.visible:
@@ -196,12 +205,15 @@ func _update_scenes() -> void:
 
 # ---------------------------------------------------------------- the boss bar
 
-func _fill_boss_bar(f: Fighter) -> void:
+const BAR_STEP := 38.0   ## (two bars, one above the other: the second this many pixels lower, room for its name)
+
+# `nth` of `of` bars, one above the other (the user, 2026-12-22), the first on top.
+func _fill_boss_bar(f: Fighter, bar: BossBar = self.bar, nth := 0, of := 1) -> void:
 	var b: Dictionary = _bars[f.get_instance_id()]
 	var mini := f.def.tier == FighterDef.Tier.MINI_BOSS
 	var w := minf(bar_width * (0.6 if mini else 1.0), minf(size.x * 0.7, size.x - 2.0 * (UiStyle.HUD_PANEL_RIGHT + 16.0)))   # (clear of the HUD panel and its weapon list)
 	var h := 7.0 if mini else 9.0
-	bar.position = Vector2((size.x - w) * 0.5, bar_top if bar_at_top else size.y - bar_bottom)
+	bar.position = Vector2((size.x - w) * 0.5, bar_top + BAR_STEP * nth if bar_at_top else size.y - bar_bottom - BAR_STEP * (of - 1 - nth))
 	bar.size = Vector2(w, h)
 	bar.modulate.a = (clampf((_now() - float(b["seen"])) / maxf(bar_fade_in, 0.001), 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0) * bar_opacity
 	var since_phase := _now() - f.phase_at   # (the notch it just passed glows for a moment)
@@ -269,8 +281,8 @@ func _fill_end(a: FightArena) -> void:
 	if a.won:
 		var tries := int(r["tries"])
 		var best_t := float(r["best_time"])
-		end_screen.show_won("%s BEATEN" % name if name != "" else "BEATEN",
-			"%d %s" % [tries, "try" if tries == 1 else "tries"] + ("  ·  %s" % Run.format_time(a.time) if a.ended_boss else ""),
+		end_screen.show_won("%s: PHASE 1 BEATEN" % name if a.only_phase else "%s BEATEN" % name if name != "" else "BEATEN",
+			"the rest of the fight isn't built yet" if a.only_phase else "%d %s" % [tries, "try" if tries == 1 else "tries"] + ("  ·  %s" % Run.format_time(a.time) if a.ended_boss else ""),
 			("best time %s" % Run.format_time(best_t)) if a.ended_boss and best_t >= 0.0 and best_t < a.time else "",
 			st_main, st_best, st_col, (("the ceiling is open   ·   " if on else "") + "%s  leave" % leave) if t >= a.retry_delay else "")
 		end_screen.only_hint(smoothstep(won_stays, won_stays + 0.8, t) if on else 0.0)

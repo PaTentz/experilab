@@ -73,7 +73,7 @@ Get there and you keep your speed, with a little hop over the edge. Hook an enem
 		"An experiment (search the Lab for \"souls\"): no health regen, a few heals (X), one slower dash with i-frames."))
 	for m in Modes.LIST:   # Fight Kit bosses: their page comes from their own files (FighterDef + MoveDefs)
 		if m.is_kit() and m.fighter != null:
-			e.append(kit_boss(m.boss, m.fighter))
+			e.append(kit_boss(m.boss, m.fighter, m.fighter_2))
 	e.append(_page("Rules", "Conditions", conditions_text()))
 	e.append(_page("Rules", "Enemies that read you",
 		"Some enemies see an attack coming and answer it: a long aim, a scope held on them, a dash or a slam at them. They don't always react, they need a moment to, and after one answer they can't do it again for a while: " + DO + "bait the answer, then hit them" + END + ". Mid-attack they're committed. Each enemy has its own reaction time, chance and cooldown (its reflexes, in its own Lab tab)."))
@@ -89,18 +89,24 @@ static func _boss(id: String, sub: String, about: String, hurt: String, attacks:
 	t += "[cell][color=#9999aa]attack[/color]  [/cell][cell][color=#9999aa]tell[/color]  [/cell][cell][color=#9999aa]answer[/color][/cell]"
 	for a: Array in attacks:
 		t += "[cell][b]%s[/b]  [/cell][cell]%s%s%s  [/cell][cell]%s%s%s[/cell]" % [a[0], TELL, a[1], END, DO, a[2], END]
-	t += "[/table]\n\n[b]Phase 2[/b]\n%s" % phase2
+	t += "[/table]" + ("\n\n[b]Phase 2[/b]\n%s" % phase2 if phase2 != "" else "")
 	return {"cat": "Bosses", "title": id, "body": t, "boss": id}
 
 
 ## A Fight Kit boss's page, from its FighterDef (subtitle, about, hurt, phase_text) and its
-## moves that have a codex_tell (label, tell, answer).
-static func kit_boss(id: String, d: FighterDef) -> Dictionary:
+## moves that have a codex_tell (label, tell, answer). Two that are one boss: `also` is the other one.
+static func kit_boss(id: String, d: FighterDef, also: FighterDef = null) -> Dictionary:
 	var attacks: Array = []
-	for mv in d.moves:
-		if mv != null and mv.codex_tell != "":
-			attacks.append([mv.label if mv.label != "" else String(mv.id), mv.codex_tell, mv.codex_answer])
-	return _boss(id, d.subtitle, d.about, d.hurt, attacks, d.phase_text)
+	var tells := {}   # (one they do together is there once)
+	for one: FighterDef in [d, also]:
+		for mv in one.moves if one != null else []:
+			if mv != null and mv.codex_tell != "" and not tells.has(mv.codex_tell):
+				tells[mv.codex_tell] = true
+				attacks.append([mv.label if mv.label != "" else String(mv.id), mv.codex_tell, mv.codex_answer])
+	if also == null:
+		return _boss(id, d.subtitle, d.about, d.hurt, attacks, d.phase_text)
+	var both := "[b]%s[/b]: %s\n[b]%s[/b]: %s" % [d.title, d.about, also.title, also.about]
+	return _boss(id, "%s. %s" % [d.subtitle, also.subtitle], both, d.hurt, attacks, d.phase_text)
 
 
 ## A weapon's codex text (its WeaponDef), its number key and the codex colours filled in; then

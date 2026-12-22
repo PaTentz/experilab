@@ -707,7 +707,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: the fights, the hub and the test places, saved ids kept", items == ["Vertigo (tall city — roam the sky)=7", "Kit — test dummy (Fight Kit test fight)=12", "Kit — HASP (one then three)=15", "Kit — WINCH (with one HASP then three)=16", "Kit — RAWHIDE (one then two)=17", "Kit — HEADSMAN (one then one)=18", "Kit — FAMILY REUNION (one then one)=20", "Kit — UNDERTAKER (one then two)=21", "Kit — HIDE (one then three)=22", "Kit — CHOIR (one then five)=24", "Kit — WITNESS (one then two)=25", "Kit — DEEPMOUTH (one then two)=27", "Kit — KNOCK (one then two)=28", "Kit — THE BLADE (first boss)=29", "Kit — THE BLADE phase 2 (start in the fall)=30", "Kit — THE BLADE phase 3 (start in the dark)=31", "The Throat (first look)=23", "Kit — gunner dummy (every projectile and pattern)=13", "Weapon range (try every weapon on targets)=14", "Arena (practice — no boss)=1"], items)
+	_check("play menu: the fights, the hub and the test places, saved ids kept", items == ["Vertigo (tall city — roam the sky)=7", "Kit — test dummy (Fight Kit test fight)=12", "Kit — HASP (one then three)=15", "Kit — WINCH (with one HASP then three)=16", "Kit — RAWHIDE (one then two)=17", "Kit — HEADSMAN (one then one)=18", "Kit — FAMILY REUNION (one then one)=20", "Kit — UNDERTAKER (one then two)=21", "Kit — HIDE (one then three)=22", "Kit — CHOIR (one then five)=24", "Kit — WITNESS (one then two)=25", "Kit — DEEPMOUTH (one then two)=27", "Kit — KNOCK (one then two)=28", "Kit — THE BLADE (first boss)=29", "Kit — THE BLADE phase 2 (start in the fall)=30", "Kit — THE BLADE phase 3 (start in the dark)=31", "Kit — THE VOW (phase 1)=32", "The Throat (first look)=23", "Kit — gunner dummy (every projectile and pattern)=13", "Weapon range (try every weapon on targets)=14", "Arena (practice — no boss)=1"], items)
 
 
 ## Lab tabs by what you change (user 2026-12-13, "not categorized correctly"): the tabs in their
@@ -1460,7 +1460,14 @@ func _modes_checks(main) -> void:
 				var f0 = fa.fighters[0].instantiate()
 				scene_def = f0.def
 				f0.free()
-			if fa == null or m.fighter == null or scene_def != m.fighter or m.boss != m.fighter.title.to_upper():
+			var two: Node = fa.get_node_or_null("Pair") if fa != null else null   # (two that are one boss: it goes by the name of both)
+			var named: String = two.def.title if two != null else m.fighter.title if m.fighter != null else ""
+			var second = null
+			if two != null and fa.fighters.size() > 1:
+				var f1 = fa.fighters[1].instantiate()
+				second = f1.def
+				f1.free()
+			if fa == null or m.fighter == null or scene_def != m.fighter or m.boss != named.to_upper() or m.fighter_2 != second:
 				bad.append("%s kit arena / fighter don't match" % m.key)
 			if fa != null:
 				fa.free()
@@ -1487,7 +1494,7 @@ func _modes_checks(main) -> void:
 			bad.append(f + " not in Modes.LIST")
 	_check("modes: ids unique, keys find them, fights and arenas real, every mode file listed", bad.is_empty(), bad)
 	var consts: Dictionary = (Modes as Script).get_script_constant_map()
-	var frozen := {"ARENA": 1, "VERTIGO": 7, "DUMMY": 12, "GUNNER": 13, "RANGE": 14, "HASP": 15, "WINCH": 16, "BEAST": 17, "HEADSMAN": 18, "REUNION": 20, "UNDERTAKER": 21, "HIDE": 22, "THROAT": 23, "CHOIR": 24, "WITNESS": 25, "DEEPMOUTH": 27, "KNOCK": 28, "BLADE": 29, "BLADEFALL": 30, "BLADEDARK": 31}
+	var frozen := {"ARENA": 1, "VERTIGO": 7, "DUMMY": 12, "GUNNER": 13, "RANGE": 14, "HASP": 15, "WINCH": 16, "BEAST": 17, "HEADSMAN": 18, "REUNION": 20, "UNDERTAKER": 21, "HIDE": 22, "THROAT": 23, "CHOIR": 24, "WITNESS": 25, "DEEPMOUTH": 27, "KNOCK": 28, "BLADE": 29, "BLADEFALL": 30, "BLADEDARK": 31, "VOW": 32}
 	var moved := frozen.keys().filter(func(k: String) -> bool:
 		return consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
 	var reused: Array = Modes.RETIRED.filter(func(i: int) -> bool: return Modes.has(i) or consts.values().has(i))

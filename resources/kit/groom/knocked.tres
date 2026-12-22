@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 220
+to_hz = 290.40000000000003
+duration = 0.6
+volume = 0.24
+attack = 0.05
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 598.4000000000001
+to_hz = 770
+duration = 0.5
+volume = 0.12
+attack = 0.08
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.5
+volume = 0.14
+attack = 0.2
+smooth = 0.3
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2"), SubResource("r3")])
+volume = 0.8
+
+[resource]
+script = ExtResource("x3")
+id = &"knocked"
+label = ""
+lab_name = "Thrown back by your parry"
+codex_tell = ""
+codex_answer = ""
+weight = 0
+max_range = 0
+track_tell = 300
+tell = SubResource("r4")

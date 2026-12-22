@@ -150,11 +150,19 @@ func _look_round() -> void:
 	var me := player.global_position + Vector3.UP * 0.9
 	var ui := get_tree().get_first_node_in_group("fight_ui") as FightUi
 	var boss: Fighter = ui.focus() if ui != null and boss_mark else null   # (the one with the big health bar)
-	if boss != null and boss.visible and not boss.health.is_dead and _unseen(cam, spot(boss)):
+	var bosses: Array[Fighter] = []
+	if boss != null:
+		bosses.append(boss)
+		if boss.pair != null:   # (two that are one boss: a mark for each)
+			bosses = boss.pair.both
+	for i in bosses.size():
+		boss = bosses[i]
+		if not boss.visible or boss.health.is_dead or not _unseen(cam, spot(boss)):
+			continue
 		var to := spot(boss) - me
 		var far := clampf(inverse_lerp(boss_near, maxf(boss_far, boss_near + 0.1), to.length()), 0.0, 1.0)
 		var danger := warnings and _attacking(boss, me)
-		var m := _mark("boss", "boss", to, lerpf(boss_widest, boss_narrowest, sqrt(far)), lerpf(thickness, thickness * 0.45, far) + (2.0 if danger else 0.0), 0.0)
+		var m := _mark("boss" if i == 0 else "boss 2", "boss", to, lerpf(boss_widest, boss_narrowest, sqrt(far)), lerpf(thickness, thickness * 0.45, far) + (2.0 if danger else 0.0), 0.0)
 		m["col"] = AttackColors.of(boss.move_flags()) if danger else AttackColors.LOOK.open if boss.shows_open() else AttackColors.LOOK.boss
 		m["danger"] = danger and AttackColors.is_only_dodge(boss.move_flags())
 		m["attack"] = danger
@@ -162,7 +170,7 @@ func _look_round() -> void:
 		return
 	var near: Array[Fighter] = []
 	for f: Fighter in Fighters.all():
-		if f != boss and _attacking(f, me) and _unseen(cam, spot(f)):
+		if not bosses.has(f) and _attacking(f, me) and _unseen(cam, spot(f)):
 			near.append(f)
 	near.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.global_position.distance_squared_to(me) < y.global_position.distance_squared_to(me))
 	for f in near.slice(0, most_warnings):
