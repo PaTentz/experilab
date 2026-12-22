@@ -6,7 +6,8 @@ class_name LabKnobs
 ##   var lab_section := "Hazards"     its section. All with the same one share it: one number for all the hazards of a level. They
 ##                                    may have different scripts (a system in several scripts keeps one section): each setting goes
 ##                                    to those that have it, and no two scripts may make one with the same name (LabSection)
-##   var lab_tab := "World"           the tab it's in if LabLayout doesn't list it ("" = a tab of its own)
+##   var lab_tab := "World"           the tab it's in if LabLayout doesn't list it ("" = a tab of its own). One that is listed goes
+##                                    where LabLayout says; a test fails when the two say something else
 ##   var lab_fight := true            changing it changes the fight: a run with it off MAIN sets no best time (moves, items, weapons)
 ##   func lab_sections() -> Array     more sections it brings, of things that aren't nodes (a gun's stats files, the kill moment):
 ##                                    each [section, things, tab, fight], and a fifth if some settings mean nothing: their names

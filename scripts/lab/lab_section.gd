@@ -18,14 +18,15 @@ const POSE_GROUP := "Pose"
 
 var title: String
 var objects: Array = []   ## the things in it; one may be gone already (check it)
-var props: Array = []   ## its settings in the order they show: property infos ("declared_in": the script that makes it), under their group headings
+var settings: Array = []   ## its settings in the order they show: property infos ("declared_in": the script that makes it)
+var props: Array = []   ## the same, with their group headings between them (is_heading)
 var tab := ""   ## the Lab tab it asks for ("" = one of its own); LabLayout decides
 var fight := false   ## changing it changes the fight: no best time with it off MAIN
 var of_fight := false   ## an enemy's or its arena's (LabEnemyTabs): it comes and goes with them
 var shown_as := ""   ## the name it goes by inside its category ("" = made from its title: LabLayout.short_name)
 var clashes := PackedStringArray()   ## settings two of its scripts both make, in words
 
-static var _read_before := {}   # what a kind of resource has, read once: [script, what's left out, ...] -> [props, {setting: info}]
+static var _read_before := {}   # what a kind of resource has, read once: [script, what's left out, ...] -> what _read_one says
 
 var _leave_out: Array   # settings that mean nothing here
 var _of_script := {}   # script -> {setting: info} of the things in here that have it
@@ -140,6 +141,7 @@ func _read_settings() -> void:
 	if firsts.size() == 1:
 		var read := _read_one(firsts[0])
 		props = read[0]
+		settings = (read[1] as Dictionary).values()
 		_of_script[firsts[0].get_script()] = read[1]
 		return
 	var all: Array = []
@@ -160,23 +162,29 @@ func _read_settings() -> void:
 				continue
 			(_of_script[o.get_script()] as Dictionary)[setting] = i
 	props = LabLayout.regroup(title, all)
+	settings = _by_name(props).values()
 
 
-# [its settings sorted into groups, {setting: info}]. The same for every resource with the same script (20 enemies bring several
-# sections each, all of the same few kinds): read once.
+# [props, {setting: info}] of a section with only this script in it. The same for every resource with the same script (20
+# enemies bring several sections each, all of the same few kinds): read once.
 func _read_one(o: Object) -> Array:
 	var key := [o.get_script(), _leave_out, title if LabLayout.has_own_order(title) else ""]
 	if o is Resource and _read_before.has(key):
 		return _read_before[key]
-	var listed := _settings_on(o)
-	var by_name := {}
-	for i in listed:
-		if not is_heading(i):
-			by_name[String(i["name"])] = i
-	var read := [LabLayout.regroup(title, listed), by_name]
+	var grouped := LabLayout.regroup(title, _settings_on(o))
+	var read := [grouped, _by_name(grouped)]
 	if o is Resource:
 		_read_before[key] = read
 	return read
+
+
+# {setting: info}, in their order, without the headings.
+static func _by_name(infos: Array) -> Dictionary:
+	var out := {}
+	for i: Dictionary in infos:
+		if not i["usage"] & PROPERTY_USAGE_GROUP:
+			out[i["name"]] = i
+	return out
 
 
 # What of this thing can be a setting, under its group headings. Godot lists a script's own before what the script it builds on
@@ -211,8 +219,10 @@ func _settings_on(o: Object) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for n in all.size():
 		var i: Dictionary = all[n]
-		var empty: bool = n + 1 == all.size() or all[n + 1]["usage"] & (PROPERTY_USAGE_GROUP | PROPERTY_USAGE_CATEGORY)
-		if not i["usage"] & PROPERTY_USAGE_CATEGORY and not (is_heading(i) and empty):   # (no heading over nothing: the engine's own groups)
+		var usage: int = i["usage"]
+		if usage & PROPERTY_USAGE_GROUP and (n + 1 == all.size() or all[n + 1]["usage"] & (PROPERTY_USAGE_GROUP | PROPERTY_USAGE_CATEGORY)):
+			continue   # (no heading over nothing: the engine's own groups)
+		if not usage & PROPERTY_USAGE_CATEGORY:
 			out.append(i)
 	return out
 

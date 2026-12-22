@@ -211,8 +211,7 @@ func _gather(globals: bool) -> void:
 		(it[0] as Array).append_array(objects)
 		it[1] = it[1] if it[1] != "" else tab
 		it[2] = it[2] or fight
-		if not leave_out.is_empty():
-			it[3] = leave_out
+		it[3] = it[3] + leave_out
 	for n: Node in get_tree().get_nodes_in_group(LabKnobs.GROUP):
 		if globals and n.get_parent() != get_tree().root:
 			continue
@@ -289,7 +288,10 @@ func setting_info(section: String, setting: String) -> Dictionary:
 # Keeps the values this thing came with, the first time it's seen: what Reset puts back.
 func _remember(o: Object, its: LabSection) -> void:
 	var own: Dictionary = _own.get_or_add(o.get_instance_id(), {})
-	for setting: String in its.settings_of(o):
+	var settings := its.settings_of(o)
+	if own.has_all(settings):
+		return
+	for setting: String in settings:
 		if not own.has(setting):
 			own[setting] = o.get(setting)
 
@@ -337,7 +339,7 @@ func lab_sections() -> Array:
 
 ## Set one setting on everything in a section that has it (null = what each of them starts with).
 func _apply(section: String, setting: String, value: Variant) -> void:
-	if held(section, setting):
+	if not _held.is_empty() and held(section, setting):
 		value = _held[section][setting]
 	for o: Variant in (_sections[section] as LabSection).owners(setting):   # untyped: an enemy in it may be gone
 		if is_instance_valid(o):
@@ -351,9 +353,10 @@ func _apply_all() -> void:
 
 ## Every setting of one section on the game: your number, or what it starts with.
 func apply_section(section: String) -> void:
-	for info: Dictionary in (_sections[section] as LabSection).props:
-		if not LabSection.is_heading(info):
-			_apply(section, info["name"], _your_value(section, info["name"]))
+	var yours: Dictionary = _overrides.get(section, {})   # (thousands of settings at every load: looked up once)
+	for info: Dictionary in (_sections[section] as LabSection).settings:
+		var saved: Variant = yours.get(info["name"])
+		_apply(section, info["name"], null if saved == null else TuningFiles.from_json(saved, info["type"]))
 
 
 ## Set a setting again as the Lab has it (a player setting on it changed: Settings).
@@ -530,8 +533,8 @@ func player_values(knobs: Array) -> Dictionary:
 	var out := {}
 	for title: String in _sections:
 		if _is_players(title):
-			for info: Dictionary in (_sections[title] as LabSection).props:
-				if not LabSection.is_heading(info) and knobs.has(String(info["name"])):
+			for info: Dictionary in (_sections[title] as LabSection).settings:
+				if knobs.has(String(info["name"])):
 					out["%s/%s" % [title, info["name"]]] = current_value(title, info["name"])
 	return out
 

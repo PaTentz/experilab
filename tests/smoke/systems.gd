@@ -1251,7 +1251,7 @@ func _name_lookup_checks() -> void:
 
 ## Receivers that aren't objects: lambdas (x.call("arg") passes "arg") and Dictionaries read
 ## without a default (d.get("key")). A new one of those goes here.
-const NOT_LOOKUPS := ["add", "both", "bf", "spec", "data", "target", "info", "l", "f", "m", "e2", "_engine_settings", "_overrides", "Engine"]
+const NOT_LOOKUPS := ["add", "both", "bf", "spec", "data", "target", "info", "l", "f", "m", "e2", "Engine"]
 
 
 ## Every name the game's scripts declare (func, var, signal, const, enum values aside) plus
@@ -1570,9 +1570,8 @@ func _codex_checks() -> void:
 	var live := {}
 	var each := func(go: Callable) -> void:
 		for section: String in lab.section_titles():
-			for info: Dictionary in lab.find_section(section).props:
-				if not LabSection.is_heading(info):
-					go.call("%s/%s" % [section, info["name"]], lab.knob_doc(section, info["name"]))
+			for info: Dictionary in lab.find_section(section).settings:
+				go.call("%s/%s" % [section, info["name"]], lab.knob_doc(section, info["name"]))
 	each.call(func(key: String, says: String) -> void: live[key] = says)
 	LabDocs._by_script = JSON.parse_string(JSON.stringify(LabDocs.everything()))
 	var scripts_in_it := LabDocs._by_script.size()
@@ -1839,7 +1838,7 @@ func _lab_parts_checks() -> void:
 	# Shown: every setting of both, the one from the script they build on once, groups with one name as one, under its own rows.
 	var its: LabSection = lab.find_section("Two parts")
 	var headings: Array = its.props.filter(LabSection.is_heading).map(func(i: Dictionary) -> String: return i["name"])
-	var settings: Array = its.props.filter(func(i: Dictionary) -> bool: return not LabSection.is_heading(i)).map(func(i: Dictionary) -> String: return i["name"])
+	var settings: Array = its.settings.map(func(i: Dictionary) -> String: return i["name"])
 	_lab_tabs_of(lab, ["Two parts"])
 	var rows: Dictionary = lab.panel.rows
 	var in_rows: bool = settings.all(func(s: String) -> bool: return rows.has("Two parts/" + s))

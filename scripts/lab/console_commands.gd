@@ -106,9 +106,8 @@ func _section_tokens() -> Array:
 func _prop_tokens() -> Array:
 	var names := {}
 	for section: String in Lab.section_titles():
-		for info: Dictionary in Lab.find_section(section).props:
-			if not LabSection.is_heading(info):
-				names[info["name"]] = true
+		for info: Dictionary in Lab.find_section(section).settings:
+			names[info["name"]] = true
 	return names.keys()
 
 
@@ -194,8 +193,8 @@ func settings_called(asked: String, sections: Array) -> Array:
 	var found := []
 	asked = _token(asked)
 	for section: String in sections:
-		for info: Dictionary in Lab.find_section(section).props:
-			if not LabSection.is_heading(info) and asked in [String(info["name"]), _token(LabNames.of(section, info["name"]))]:
+		for info: Dictionary in Lab.find_section(section).settings:
+			if asked in [String(info["name"]), _token(LabNames.of(section, info["name"]))]:
 				found.append([section, String(info["name"])])
 	return found
 
