@@ -70,7 +70,7 @@ func follow(p: Player, delta: float) -> void:
 	var speed := flat.length()
 	var ground := p.is_on_floor()
 	var slam: bool = p.slam != null and p.slam.active()
-	var eye: float = p.head.position.y - p.camera.land_dip - p.camera.melee_dip
+	var eye: float = p.head.position.y - p.camera.land_dip - p.camera.swing_dip
 	# Which way his hips face: the way he goes, as far as hips turn; going backward he runs backward.
 	var turn := 0.0
 	if speed > 1.0:

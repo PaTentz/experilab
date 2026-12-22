@@ -98,19 +98,19 @@ func _kit_dodge_guard_checks(player) -> void:
 	var fwd: Vector3 = -player.camera.global_basis.z
 	var toward_you := Vector3(-fwd.x, 0.0, -fwd.z).normalized()
 	var guard := func(perfect: bool) -> void:
-		sword.guarding = true
-		sword._perfect_ok = perfect
-		sword._guard_t = 0.0 if perfect else 99.0
-		sword.meter = sword.st.guard_meter
+		sword.guard.up = true
+		sword.guard._fresh = perfect
+		sword.guard.time = 0.0 if perfect else 99.0
+		sword.guard.meter = sword.st.guard_meter
 	guard.call(true)
 	var perfect_plain: float = took.call(HI.make(20.0, toward_you, "test"))
 	guard.call(true)
 	var perfect_unparry: float = took.call(HI.make(20.0, toward_you, "test", HI.UNPARRYABLE))
 	guard.call(false)
 	var unblockable: float = took.call(HI.make(20.0, toward_you, "test", HI.UNBLOCKABLE))
-	sword.guarding = false
-	sword.riposte_ready = false
-	sword.meter = sword.st.guard_meter
+	sword.guard.up = false
+	sword.guard.riposte_ready = false
+	sword.guard.meter = sword.st.guard_meter
 	player.health = hp0
 	fx.clear()
 	var blocked_left: float = 20.0 * (1.0 - clampf(sword.st.guard_block, 0.0, 1.0))

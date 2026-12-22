@@ -220,6 +220,11 @@ func hold_still(on: bool) -> void:
 	set_physics_process(not on)
 
 
+## Paused, it still draws what it holds, so a pose or look changed in the Lab shows at once (the sword).
+func draws_when_paused() -> bool:
+	return false
+
+
 ## Your hands are on the ground or empty (crawling, nothing carried): hide what it shows in
 ## your view; each shows itself again when it's in your hands.
 func hide_in_hands() -> void:
@@ -236,6 +241,8 @@ func count() -> int:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_ENTER_TREE:   # (every class in the chain gets this, whatever _init each handler has)
 		add_to_group(LabKnobs.GROUP)
+	elif what == NOTIFICATION_READY and draws_when_paused():
+		process_mode = Node.PROCESS_MODE_ALWAYS   # (from then on Player._sync_hands sets it)
 
 
 ## Its weapons' sections: each weapon it works, where its WeaponDef says (lab_section, lab_tab),

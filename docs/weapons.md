@@ -249,7 +249,7 @@ credit, enemies reading you, the codex and the Consultant ask the weapon:
 |---------|--------------|
 | `category` | Ranged or Melee: its one main category (enemies read a melee weapon as "sword out", credit says melee; the codex shows it) |
 | `tags` | what the WEAPON is, from the known list (resources/tags.tres): "automatic", "spread", "precise", "scoped", "charge", "power", "blade", "launcher" |
-| `reach` | how far it reaches in metres (0: its handler says: a gun its max range; a blade's BladeStats reach starts from it) |
+| `reach` | how far it reaches in metres (0: its handler says: a gun its max range, a blade its BladeStats reach) |
 | `actions` | what it does, one action per button (see "Actions"): its words on the key list, its trigger, delivery and cost |
 | `crosshair` | its crosshair style; -1 = from its gun stats (guns), 3 = its own (the sword: its small cross or dot, and its curves if switched on), 4 = the small cross |
 | `aim_assist` | aim help with a controller; -1 = from its gun stats |

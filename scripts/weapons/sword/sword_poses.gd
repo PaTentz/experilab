@@ -42,6 +42,8 @@ extends Resource
 @export var carry_dir := Vector3(0.8, 0.12, 0.05)   ## (the way it trails)
 ## After a cut, the way back to rest bows up and in by this much.
 @export var recover_lift := Vector3(0.04, 0.16, 0.06)
+## ...the blade pointing this way at the top of the bow.
+@export var recover_dir := Vector3(0.1, 1.0, -0.3)
 
 @export_group("Trailing hold")
 ## Trailing: the fist forward at the bottom right, the blade streaming back off the corner of
@@ -79,6 +81,14 @@ extends Resource
 ## Where the hands pass in a cut (close, low).
 @export var near_mid := Vector3(0.05, -0.3, -0.34)
 
+@export_group("Back to rest under the view")
+## With Recover Under on: after a cut the hand goes down out of view, this low (metres, negative = below your eyes)...
+@export var under_height := -0.95
+## ...this far ahead (negative = ahead)...
+@export var under_depth := -0.12
+## ...the blade hanging this way, then back up into rest.
+@export var under_dir := Vector3(0.2, -0.9, 0.3)
+
 @export_group("Moves")
 ## Diving: the blade points down ahead of you...
 @export var plunge_pos := Vector3(0.14, -0.02, -0.5)
@@ -87,6 +97,17 @@ extends Resource
 @export var plunge_raise_pos := Vector3(0.12, 0.12, -0.4)
 @export var plunge_raise_dir := Vector3(0.05, 0.95, 0.3)   ## (the way it's raised, thumb by the blade)
 @export var plunge_raise_back := Vector3(0.3, -0.85, 0.05)   ## (...held in reverse: the fist goes up, the blade hangs from it, ready to stab down)
+## Seconds into a dive: raised by the first, pointing down by the second.
+@export var plunge_times := Vector2(0.08, 0.17)
+## How the view jolts as it starts, [pitch, yaw, roll] in degrees.
+@export var plunge_kick := Vector3(1.6, 0.0, 0.0)
+## The landing: the blade drives this much further into the ground...
+@export var land_drive := Vector3(0.0, -0.11, -0.12)
+## ...and gives back this much while it holds there.
+@export var land_settle := Vector3(0.0, 0.02, 0.01)
+## Seconds after landing: driven in by the first, coming back up from the second.
+@export var land_times := Vector2(0.05, 0.26)
+@export var land_kick := Vector3(-5.0, 0.0, 0.0)   ## (how the view jolts as it lands)
 ## Dash cut (held up): drawn back low at your left hip while you dash, released left to right.
 @export var draw_pos := Vector3(-0.1, -0.4, -0.32)
 @export var draw_dir := Vector3(-0.6, -0.2, 0.77)   ## (the way it's drawn back)
@@ -105,8 +126,31 @@ extends Resource
 ## Perfect guard flick: the fist drives forward into the hit, the tip kicks up a little further round clockwise.
 @export var flick_pos := Vector3(0.21, -0.14, -0.53)
 @export var flick_dir := Vector3(-0.85, 0.55, -0.2)   ## (the way the blade points then)
+## Seconds into it: the fist is there by the first, stays till the second, is back in the guard by the third.
+@export var flick_times := Vector3(0.05, 0.13, 0.27)
+@export var flick_kick := Vector3(0.6, -1.3, -3.2)   ## (how the view jolts with it)
 ## Guarding (held up): where the hand holds the blade up across your view.
 @export var guard_pos := Vector3(0.3, -0.17, -0.5)
+
+@export_group("Knocked away")
+## An enemy caught your blade: it is thrown back from where the dash cut is drawn, by this much...
+@export var caught_back := Vector3(0.10, 0.10, 0.16)
+@export var caught_turn := Vector3(0.5, 0.7, 0.5)   ## (the blade turned toward this)
+## ...in this many seconds...
+@export var caught_time := 0.05
+## ...then drifts to this while you can't slash.
+@export var caught_back_after := Vector3(0.06, 0.04, 0.10)
+@export var caught_turn_after := Vector3(0.3, 0.5, 0.3)   ## (the blade turned toward this)
+@export var caught_kick := Vector3(2.4, 1.6, 3.0)   ## (how the view jolts)
+## The guard broke: the blade is knocked out wide and low, to here...
+@export var broken_pos := Vector3(0.62, -0.5, -0.3)
+@export var broken_dir := Vector3(0.45, -0.85, 0.25)   ## (the way it points there)
+## ...in this many seconds...
+@export var broken_time := 0.07
+## ...and sags this much further before he brings it back up.
+@export var broken_sag := Vector3(0.0, -0.06, 0.04)
+@export var broken_sag_dir := Vector3(0.5, -0.8, 0.3)   ## (the way it points then)
+@export var broken_kick := Vector3(3.0, -1.6, -2.4)   ## (how the view jolts)
 
 @export_group("Guard poses")
 ## Every block moves the blade to another guard pose (a hit from above raises it, from low

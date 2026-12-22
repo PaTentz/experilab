@@ -8,6 +8,15 @@ extends Resource
 ## The numbers here are only where it starts: the game plays with what is saved in the Lab (lab/presets/MAIN.json),
 ## which changes many of them.
 
+# What the choices below are called in code (the numbers are the ones saved in the Lab: never change them).
+enum SwingStyle { CLASSIC, SNAP, LINES }
+enum CutPath { PIVOT, THROUGH }
+enum Hold { RAISED, TRAILING }
+enum Grip { FAR, NEAR }
+enum HandGrip { NORMAL, REVERSE }
+enum GuardLook { TURN, SPIN }
+enum DashStyle { HELD_BACK, THROUGH }
+
 const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cutting
 
 @export_group("Sword")
@@ -34,7 +43,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export var finisher_mult := 1.6        ## the finisher's damage compared with a normal slash (1.6 = 60% more)
 @export var max_total := 4.0            ## no single cut does more than this many times the slash damage, however speed, moves and ripostes stack (0 = no limit)
 @export var finisher_time_mult := 1.35  ## how much slower the finisher swings than a normal slash (1.35 = 35% slower)
-@export var reach := 3.0                ## how far a slash reaches, in metres from your eyes (starts from the sword's file, sword_def.tres reach)
+@export var reach := 3.0                ## how far a slash reaches, in metres from your eyes
 @export_range(-1.0, 1.0) var arc := 0.3 ## how wide a slash cuts: lower = wider (0.3 is about 145 degrees across)
 @export var input_buffer := 0.2         ## a click this many seconds before the current slash ends still counts as the next slash
 @export var clear_freezes := true      ## a cut always freezes the game for one same moment and a kill for a longer one, and the enemy shakes in it, so you know what happened (off: longer the faster you go, and the enemy stands still). The dash slash has its own
@@ -257,10 +266,11 @@ func first_hit() -> float:
 
 
 ## The settings that only do something with a switch set: the Lab shows each only then.
-## {setting: {switch: [values it works with]}} (Swing Style: 0 classic, 1 snap, 2 lines; Hold: 1 trailing; Hand Path: 0 pivot, 1 through).
+## {setting: {switch: [values it works with]}}.
 func lab_needs() -> Dictionary:
-	var old_styles := {swing_style = [0, 1]}
-	var lines := {swing_style = [2]}
+	var old := [SwingStyle.CLASSIC, SwingStyle.SNAP]
+	var old_styles := {swing_style = old}
+	var lines := {swing_style = [SwingStyle.LINES]}
 	var out := {
 		cut_freeze = {clear_freezes = [true]}, kill_freeze = {clear_freezes = [true]}, cut_shake = {clear_freezes = [true]}, kill_shake = {clear_freezes = [true]},
 		hitstop = {clear_freezes = [false]}, finisher_hitstop = {clear_freezes = [false]},
@@ -270,12 +280,12 @@ func lab_needs() -> Dictionary:
 		cut1_line = lines, cut2_line = lines, finisher_line = lines,
 		cut_time = lines, speed_curve = lines, cut_distance = lines, hand_move = lines, follow_through = lines,
 		cut_path = old_styles,
-		whip = {swing_style = [0, 1], hold = [1]},
-		hand_sweep = {swing_style = [0, 1], cut_path = [1]},
-		tip_lead = {swing_style = [0, 1], cut_path = [1]},
-		cross_lead = {swing_style = [1], cut_path = [0]},
-		hand_travel = {swing_style = [1], cut_path = [0]},
-		coil = {swing_style = [1], quick_cut = [false]},
+		whip = {swing_style = old, hold = [Hold.TRAILING]},
+		hand_sweep = {swing_style = old, cut_path = [CutPath.THROUGH]},
+		tip_lead = {swing_style = old, cut_path = [CutPath.THROUGH]},
+		cross_lead = {swing_style = [SwingStyle.SNAP], cut_path = [CutPath.PIVOT]},
+		hand_travel = {swing_style = [SwingStyle.SNAP], cut_path = [CutPath.PIVOT]},
+		coil = {swing_style = [SwingStyle.SNAP], quick_cut = [false]},
 		far_windup = {quick_cut = [true]},
 		dash_slash_mult = {dash_slash = [true], count_speed_once = [false]},
 		sweep_mult = {slide_sweep = [true], count_speed_once = [false]},
@@ -283,7 +293,7 @@ func lab_needs() -> Dictionary:
 		steer_flick = {steer_cuts = [true]},
 		one_cut_health = {one_cut_kills = [true]},
 		one_cut_power = {one_cut_kills = [true]},
-		dash_cuts_each = {dash_slash = [true], dash_style = [0]},
+		dash_cuts_each = {dash_slash = [true], dash_style = [DashStyle.HELD_BACK]},
 		dash_style = {dash_slash = [true]},
 		dash_kill_refund = {dash_slash = [true]},
 	}
@@ -293,9 +303,9 @@ func lab_needs() -> Dictionary:
 		out[p] = {curves = [true], curves_always = [false]}
 	out["curves_empty_color"] = {curves = [true], curves_fill = [true]}
 	for p: String in ["dash_end_freeze", "dash_blood", "dash_slow"]:
-		out[p] = {dash_slash = [true], dash_style = [1]}
+		out[p] = {dash_slash = [true], dash_style = [DashStyle.THROUGH]}
 	for p: String in ["dash_slow_from", "dash_slow_speed", "dash_slow_time", "dash_together"]:
-		out[p] = {dash_slash = [true], dash_style = [1], dash_slow = [true]}
+		out[p] = {dash_slash = [true], dash_style = [DashStyle.THROUGH], dash_slow = [true]}
 	for p: String in ["lunge_range", "lunge_cone", "lunge_speed", "lunge_time"]:
 		out[p] = {lunge = [true]}
 	for p: String in ["guard_perfect_window", "guard_rearm", "guard_cone", "guard_block", "guard_reach",   # (not the deflect ones: a slash that cuts shots uses them too)
@@ -303,7 +313,7 @@ func lab_needs() -> Dictionary:
 			"guard_meter", "guard_refill", "guard_refill_delay", "guard_break_time", "perfect_refill", "guard_heavy"]:
 		out[p] = {guard_enabled = [true]}
 	out["guard_look"] = {guard_enabled = [true]}
-	out["guard_spin_time"] = {guard_enabled = [true], guard_look = [1]}
+	out["guard_spin_time"] = {guard_enabled = [true], guard_look = [GuardLook.SPIN]}
 	out["perfect_damage_mult"] = {guard_enabled = [true], perfect_shot_slash = [false]}
 	for p: String in ["dash_slash_grace", "dash_slash_width"]:
 		out[p] = {dash_slash = [true]}

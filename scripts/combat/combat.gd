@@ -143,6 +143,21 @@ static func reaches(from: Vector3, t: Node) -> bool:
 	return false
 
 
+## The way to send something from `from` (a shot you hit back): toward the enemy nearest the middle of your view (`eye`,
+## `forward`), if it is near enough to it (`near`: the smallest dot that still counts, 1 = dead on), else straight ahead.
+static func aimed_way(tree: SceneTree, from: Vector3, eye: Vector3, forward: Vector3, near: float) -> Vector3:
+	var best := Vector3.ZERO
+	for t in enemies(tree):
+		if not is_alive(t):
+			continue
+		var at := center(t)
+		var dot := (at - eye).normalized().dot(forward)
+		if dot > near:
+			near = dot
+			best = at
+	return (best - from).normalized() if best != Vector3.ZERO else forward
+
+
 ## Is there level geometry (layer 1, not a body) between a and b?
 static func level_between(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, target: Node = null) -> bool:
 	if a.distance_squared_to(b) < 0.0001:

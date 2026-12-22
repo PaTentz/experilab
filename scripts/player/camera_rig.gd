@@ -55,8 +55,8 @@ var _carve := 0.0
 var _roll := 0.0
 var _jolt := Vector3.ZERO          ## pitch, yaw, roll (degrees) a hit on you knocked the view (jolt)
 var _jolt_to := Vector3.ZERO
-var melee_view := Vector3.ZERO   ## pitch, yaw, roll (radians) a sword swing adds to the view
-var melee_dip := 0.0   ## metres a sword cut drops the view (the body sinking into it)
+var swing_view := Vector3.ZERO   ## pitch, yaw, roll (radians) a sword swing adds to the view
+var swing_dip := 0.0   ## metres a sword cut drops the view (the body sinking into it)
 var mantle_pitch := 0.0   ## view nod while climbing a ledge (the test reads it)
 var _mantle_roll := 0.0
 var _recoil_pitch := 0.0
@@ -172,10 +172,10 @@ func _process(delta: float) -> void:
 	v_offset = sy * shake_offset
 
 	var euler := Vector3(
-		head.rotation.x + _recoil_pitch + mantle_pitch + melee_view.x + knocked.x + sy * shake_angle,
-		player.rotation.y + _recoil_yaw + melee_view.y + knocked.y + sx * shake_angle,
-		_roll + _mantle_roll + melee_view.z + knocked.z + sr * shake_roll)
-	var origin := player.get_global_transform_interpolated().origin + Vector3(0.0, head.position.y - land_dip - melee_dip, 0.0)
+		head.rotation.x + _recoil_pitch + mantle_pitch + swing_view.x + knocked.x + sy * shake_angle,
+		player.rotation.y + _recoil_yaw + swing_view.y + knocked.y + sx * shake_angle,
+		_roll + _mantle_roll + swing_view.z + knocked.z + sr * shake_roll)
+	var origin := player.get_global_transform_interpolated().origin + Vector3(0.0, head.position.y - land_dip - swing_dip, 0.0)
 	global_transform = Transform3D(Basis.from_euler(euler), origin)
 
 

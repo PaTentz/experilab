@@ -15,8 +15,7 @@ const LENGTH := 0.9   ## (hand to tip if the model has no Muzzle marker)
 
 var _edge: StandardMaterial3D
 var _length := LENGTH
-var _trail: ImmediateMesh   ## (a friend's) the glowing arc while they swing: the same one yours leaves
-var _trail_pts: Array = []  ## [inner, tip, age], world space
+var _trail: SlashTrail   ## (a friend's) the glowing arc while they swing, in world space: the same one yours leaves
 
 const TRAIL_TIME := 0.13   ## seconds the arc stays (as Sword.trail_time)
 
@@ -26,14 +25,8 @@ func _ready() -> void:
 		var m := build(self, BLADE_COLOR, EDGE_COLOR, true, true)
 		_edge = m["edge"]
 		_length = m["length"]
-		_trail = ImmediateMesh.new()
-		var tn := MeshInstance3D.new()
-		tn.name = "Trail"
-		tn.mesh = _trail
-		tn.top_level = true
-		tn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		tn.material_override = trail_material()
-		add_child(tn)
+		_trail = SlashTrail.new(self)
+		_trail.node.top_level = true
 
 
 ## Put the sword's parts into `into` (from `scene`, else scenes/weapons/models/sword.tscn: edit the model
@@ -87,37 +80,7 @@ func show_state(delta: float, _charge: float, busy: bool) -> void:
 		_edge.emission_energy_multiplier = 3.0 if busy else 1.6
 	if _trail == null:
 		return
-	for p: Array in _trail_pts:
-		p[2] = float(p[2]) + delta
-	_trail_pts = _trail_pts.filter(func(p: Array) -> bool: return float(p[2]) < TRAIL_TIME)
+	_trail.grow_old(delta, TRAIL_TIME)
 	if busy and is_visible_in_tree():
-		var xf := global_transform.orthonormalized()
-		_trail_pts.append([xf * Vector3(0.0, _length * 0.3, 0.0), xf * Vector3(0.0, _length * 1.02, 0.0), 0.0])
-	draw_trail(_trail, _trail_pts, TRAIL_TIME, EDGE_COLOR, 0.75)
-
-
-## The slash arc's material (yours and friends').
-static func trail_material() -> StandardMaterial3D:
-	var tm := StandardMaterial3D.new()
-	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	tm.blend_mode = BaseMaterial3D.BLEND_MODE_MIX   # additive vanished on the bright floors
-	tm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	tm.vertex_color_use_as_albedo = true
-	tm.no_depth_test = false
-	return tm
-
-
-## Draw the slash arc from its points ([inner, tip, age]): clear at the inside, bright at the tip, fading with age.
-static func draw_trail(mesh: ImmediateMesh, pts: Array, life_t: float, col: Color, peak: float, white := 0.55) -> void:
-	mesh.clear_surfaces()
-	if pts.size() < 2:
-		return
-	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for p: Array in pts:
-		var life := 1.0 - float(p[2]) / maxf(life_t, 0.01)
-		mesh.surface_set_color(Color(col, 0.0))
-		mesh.surface_add_vertex(p[0])
-		mesh.surface_set_color(Color(col.lerp(Color.WHITE, white), life * life * peak))
-		mesh.surface_add_vertex(p[1])
-	mesh.surface_end()
+		_trail.add(global_transform.orthonormalized(), _length, 0.3)
+	_trail.draw(TRAIL_TIME, EDGE_COLOR, 0.75)

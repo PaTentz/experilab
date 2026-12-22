@@ -130,13 +130,13 @@ func _blade_door_checks() -> void:
 		me.controls_locked = true
 		await _frames(2)
 		seen.append_array([me.arsenal.weapon == bring,
-			me.gun.view.is_visible_in_tree() == me.gun.in_hand(), me.sword._pivot.is_visible_in_tree() == me.sword.in_hand(),
+			me.gun.view.is_visible_in_tree() == me.gun.in_hand(), me.sword.view.pivot.is_visible_in_tree() == me.sword.in_hand(),
 			me.gun.view.shown() == null or me.gun.view.shown() == me.gun.view._models[me.arsenal.weapon]])
-		var shown_at: Transform3D = me.sword._pivot.transform if win else me.gun.view.transform
+		var shown_at: Transform3D = me.sword.view.pivot.transform if win else me.gun.view.transform
 		for i in 6:
 			me.turn(0.15, 0.0)
 			await process_frame
-		seen.append(not (me.sword._pivot.transform if win else me.gun.view.transform).is_equal_approx(shown_at))
+		seen.append(not (me.sword.view.pivot.transform if win else me.gun.view.transform).is_equal_approx(shown_at))
 		me.controls_locked = false
 		_check("vertigo: before THE BLADE's fight starts you see %s in your hands, and it moves with your view" % W.title_of(bring), not seen.has(false), seen)
 		await _countdown_over()

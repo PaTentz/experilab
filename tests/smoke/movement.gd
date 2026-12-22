@@ -1156,20 +1156,24 @@ func _move_trace_checks(player) -> void:
 	traces["outcomes"] = [outcome]
 	var sane := _mt_sanity(JSON.parse_string(JSON.stringify(traces)))
 	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges, mantles climb and are untouchable, wall-runs and kicks, air jumps, slides and crouches, the rope catches, swings, reels, lets go on a jump or a slam and holds through a dash or a launch, punches)", sane.is_empty(), sane)
-	# Compare with the saved run (or, asked with --record-traces, save this one).
+	_compare_traces(MT_FILE, traces, "movetrace", "move traces: every move (dash, slam, mantle, wall-run, air jumps, slide, crouch, the rope, the punch) moves exactly as recorded and dodges the same")
+
+
+## Recorded runs ({name: [a row a frame]}) against the saved ones in `file`; asked with --record-traces, they are saved instead.
+func _compare_traces(file: String, traces: Dictionary, section: String, says: String) -> void:
 	var now_json := JSON.stringify(traces)
 	_read_args()
 	if _record_traces:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/golden"))
-		var f := FileAccess.open(MT_FILE, FileAccess.WRITE)
+		var f := FileAccess.open(file, FileAccess.WRITE)
 		f.store_string(now_json)
 		f.close()
-		_check("move traces: recorded anew (--record-traces; later runs compare against these)", true, traces.keys())
+		_check("%s: recorded anew (--record-traces; later runs compare against these)" % section, true, traces.keys())
 		return
-	if not FileAccess.file_exists(MT_FILE):
-		_check("move traces: the recorded traces are there (%s; after a deliberate change to a move: bash tests/run_smoke.sh --only=movetrace --record-traces)" % MT_FILE, false, "missing")
+	if not FileAccess.file_exists(file):
+		_check("%s: the recorded traces are there (%s; after a deliberate change to a move: bash tests/run_smoke.sh --only=%s --record-traces)" % [section, file, section], false, "missing")
 		return
-	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MT_FILE))
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
 	var now: Dictionary = JSON.parse_string(now_json)   # (through JSON too, so numbers compare alike)
 	var diffs := []
 	for k: String in now:   # (a scenario with nothing recorded compares against nothing: it fails until it's recorded)
@@ -1195,7 +1199,7 @@ func _move_trace_checks(player) -> void:
 				if worst > 0.002:
 					diffs.append([k, i, a[i], b[i]])
 					break
-	_check("move traces: every move (dash, slam, mantle, wall-run, air jumps, slide, crouch, the rope, the punch) moves exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.map(func(d: Array) -> Variant: return d[0]) if diffs.size() > 4 else diffs)
+	_check("%s (every frame of %d runs)" % [says, saved.size()], diffs.is_empty(), diffs.map(func(d: Array) -> Variant: return d[0]) if diffs.size() > 4 else diffs)
 
 
 # Grappling hook: hook a block up high, get reeled in, keep speed on release; a miss comes back.

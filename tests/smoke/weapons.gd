@@ -415,7 +415,7 @@ func _in_front_checks(player, lab) -> void:
 	var look := func(on: bool) -> Array:
 		var bad := []
 		var n := 0
-		for g in get_nodes_in_group(WM.IN_HANDS) + [player.gun.view.flash, player.sword._trail_node]:
+		for g in get_nodes_in_group(WM.IN_HANDS) + [player.gun.view.flash, player.sword.view.trail.node]:
 			if not player.is_ancestor_of(g) or g is MeshInstance3D and g.mesh == null:   # (nothing there: the block fist while you have arms)
 				continue
 			n += 1
@@ -624,7 +624,7 @@ func _dash_no_hit_checks(player) -> void:
 		no_hit["punch %s" % can] = player.fist.since_punch < 0.1
 		await _frames(2)
 		no_hit["still dashing %s" % can] = player.is_dashing()
-		await _frames(int(sw._swing_len * 60.0) + 10)
+		await _frames(int(sw.swing.length * 60.0) + 10)
 		await _hitstop_over()
 		no_hit["hurt %s" % can] = before - tgt.health.health > 0.0
 		await _frames(int(sw.st.combo_window * 60.0) + 6)
@@ -633,21 +633,21 @@ func _dash_no_hit_checks(player) -> void:
 	no_hit["in a slash"] = sw.swinging()
 	player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
 	no_hit["stopped"] = not sw.swinging()
-	sw._buffer_t = 0.4   # (a click in the dash)
+	sw._click_left = 0.4   # (a click in the dash)
 	await _frames(2)
 	no_hit["waits"] = not sw.swinging() and player.is_dashing()
 	for i in 30:
 		await physics_frame
 		if sw.swinging():
 			break
-	no_hit["after"] = sw.swinging() and not player.is_dashing() and sw.move == ""
+	no_hit["after"] = sw.swinging() and not player.is_dashing() and sw.swing.move == ""
 	player.dash.hit_while_dashing = true
 	player.buttons.always_read = false
 	_check("Hit While Dashing off: no slash, punch or shot in a dash, it stops a slash you're in, and a click in it comes out after it, a normal slash; on: all as ever",
 		no_hit["slash true"] and no_hit["fire true"] and no_hit["hurt true"] and no_hit["punch true"] and no_hit["still dashing true"]
 		and not no_hit["slash false"] and not no_hit["fire false"] and not no_hit["hurt false"] and not no_hit["punch false"] and no_hit["still dashing false"]
 		and no_hit["in a slash"] and no_hit["stopped"] and no_hit["waits"] and no_hit["after"], no_hit)
-	await _frames(int(sw._swing_len * 60.0) + 8)
+	await _frames(int(sw.swing.length * 60.0) + 8)
 	# Nothing Else While Dashing (the user, 2026-12-22: "while dash, you are not allowed to do something else until its done"): with the real keys,
 	# all pressed as the dash starts. Held, the guard and the hook come as it ends; a switch of weapon pressed in it doesn't happen.
 	var wall = _test_box(Vector3(300, 4, -26), Vector3(30, 10, 1))
@@ -678,7 +678,7 @@ func _dash_no_hit_checks(player) -> void:
 			var after := 0
 			for i in 40:
 				await physics_frame
-				var did: bool = {"guard": sw.guarding, "hook": player.grapple.state != player.grapple.IDLE, "slash": sw.swinging(), "jump": player.velocity.y > 1.0, "switch": player.arsenal.swapping or player.arsenal.weapon != 3}[what]
+				var did: bool = {"guard": sw.guard.up, "hook": player.grapple.state != player.grapple.IDLE, "slash": sw.swinging(), "jump": player.velocity.y > 1.0, "switch": player.arsenal.swapping or player.arsenal.weapon != 3}[what]
 				if player.is_dashing():
 					seen["dash"] += 1
 					seen[what] += int(did)
@@ -709,16 +709,16 @@ func _sword_checks(player) -> void:
 	const SWORD := 3
 	const RIFLE := 0
 	_check("sword exists, in the loadout (a blade in the weapon list)", sw != null and g.player.arsenal.loadout().has(SWORD) and load("res://scripts/weapons/weapons.gd").def(SWORD).id == &"sword" and player.handler_of(load("res://scripts/weapons/weapons.gd").def(SWORD)) == sw)
-	# Its numbers are data: your copy of its WeaponDef's BladeStats (reach from the WeaponDef); the
-	# Lab's "Sword" section edits your copy, never the file.
+	# Its numbers are data: your copy of its WeaponDef's BladeStats; the Lab's "Sword" section
+	# edits your copy, never the file.
 	var sdef = load("res://scripts/weapons/weapons.gd").def(SWORD)
 	var lab = root.get_node("Lab")
 	var from_file: bool = sdef.blade != null and sw.st == sw.stats_of(SWORD) and sw.st != sdef.blade and is_equal_approx(sw.st.damage, sdef.blade.damage) \
-		and is_equal_approx(sw.st.reach, sdef.reach) and sw.lab_target(sdef) == sw.st
+		and is_equal_approx(sw.st.reach, sdef.blade.reach) and is_equal_approx(sw.reach_of(sdef), sw.st.reach) and sw.lab_target(sdef) == sw.st
 	lab.set_value("Sword", "damage", 77.0)
 	var lab_copy: bool = is_equal_approx(sw.st.damage, 77.0) and not is_equal_approx(sdef.blade.damage, 77.0) and is_equal_approx(sw.cut_damage(1.0, 1.0), 77.0)
 	lab.set_value("Sword", "damage", null)
-	_check("sword: its numbers are its WeaponDef's BladeStats (your copy, reach from the WeaponDef); the Lab edits your copy, not the file", from_file and lab_copy and is_equal_approx(sw.st.damage, sdef.blade.damage), [from_file, lab_copy, sw.st.damage])
+	_check("sword: its numbers are its WeaponDef's BladeStats (your copy, how far it reaches too); the Lab edits your copy, not the file", from_file and lab_copy and is_equal_approx(sw.st.damage, sdef.blade.damage), [from_file, lab_copy, sw.st.damage])
 	# A combo of one has no finisher, the third slash of four isn't one: the Lab's line over the settings (how many slashes
 	# take out the usual enemy, how long that is) and what the recording calls each slash say so.
 	var ttk = load("res://scripts/combat/time_to_kill.gd")
@@ -728,14 +728,14 @@ func _sword_checks(player) -> void:
 	var says: String = single.lab_readout()
 	var four: String = "running %s: 4 slashes, %.2f s" % [ttk.text(single.damage), 3.0 * single.swing_time + single.first_hit()]
 	var combo0: int = sw.st.combo_hits
-	var step0_was: int = sw.step
+	var step0_was: int = sw.swing.step
 	sw.st.combo_hits = 4
 	var names := []
 	for i in 4:
-		sw.step = i
-		names.append(sw.cut_name())
+		sw.swing.step = i
+		names.append(sw.swing.label())
 	sw.st.combo_hits = combo0
-	sw.step = step0_was
+	sw.swing.step = step0_was
 	_check("sword: with a combo of one no slash counts as the finisher in the Lab's line, and the recording names only the last of four \"overhead\"",
 		says.contains(four) and single.first_hit() < single.hit_start and names == ["right", "left", "right", "overhead"], [says, four, names])
 	# Its look and its poses are data: the model is scenes/weapons/models/sword.tscn (yours and a
@@ -752,40 +752,40 @@ func _sword_checks(player) -> void:
 	sw.st.grip = 0
 	sw.st.hold = 0
 	pose_data.rest_pos = Vector3(0.5, -0.1, -0.7)
-	var from_data: bool = (sw.rest_pose(0.0)[0] as Vector3).is_equal_approx(Vector3(0.5, -0.1, -0.7))
+	var from_data: bool = sw.path.rest(0.0).hand.is_equal_approx(Vector3(0.5, -0.1, -0.7))
 	pose_data.rest_pos = was_rest
 	sw.st.grip = was_grip
 	sw.st.hold = was_hold
 	var edge_node := piv.find_child("Edge", true, false) as MeshInstance3D
 	_check("sword: its model is the scene (the burning blade: its fire, the metal it lights, the guard's cells; a friend's has the Muzzle at the tip), its own edge colour; its poses come from sword_poses.tres",
-		piv.find_child("Grip", true, false) != null and sw._fires.size() == 1 and sw._iron.size() == 2 and sw._cells != null and piv.get_node_or_null("Muzzle") == null \
-		and fm != null and is_equal_approx(fm.position.y, sw._blade_len) and edge_node != null and sw._edge_mat == edge_node.material_override \
-		and sw._blade_mat == null and from_data, [piv.get_child_count(), fm != null, sw._blade_len, from_data, sw._fires.size(), sw._iron.size()])
-	var keep_meter: float = sw.meter
-	sw.meter = sw.st.guard_meter * 0.5
-	sw._show_fire(0.0)
-	var fire_slow := [sw._fires[0].get_instance_shader_parameter(&"life"), sw._cells.get_instance_shader_parameter(&"dark_count")]
-	sw.meter = sw.st.guard_meter
-	sw._show_fire(1.0)
-	var fire_fast := [sw._fires[0].get_instance_shader_parameter(&"life"), sw._cells.get_instance_shader_parameter(&"dark_count")]
-	sw.meter = keep_meter
+		piv.find_child("Grip", true, false) != null and sw.view.fires.size() == 1 and sw.view.iron.size() == 2 and sw.view.cells != null and piv.get_node_or_null("Muzzle") == null \
+		and fm != null and is_equal_approx(fm.position.y, sw.path.blade_len) and edge_node != null and sw.view.edge_mat == edge_node.material_override \
+		and sw.view.blade_mat == null and from_data, [piv.get_child_count(), fm != null, sw.path.blade_len, from_data, sw.view.fires.size(), sw.view.iron.size()])
+	var keep_meter: float = sw.guard.meter
+	sw.guard.meter = sw.st.guard_meter * 0.5
+	sw.view._burn(0.0)
+	var fire_slow := [sw.view.fires[0].get_instance_shader_parameter(&"life"), sw.view.cells.get_instance_shader_parameter(&"dark_count")]
+	sw.guard.meter = sw.st.guard_meter
+	sw.view._burn(1.0)
+	var fire_fast := [sw.view.fires[0].get_instance_shader_parameter(&"life"), sw.view.cells.get_instance_shader_parameter(&"dark_count")]
+	sw.guard.meter = keep_meter
 	_check("sword: the fire in its blade smoulders while you are slow (Fire At Rest) and burns full at dash speed; the guard's five cells go dark as the guard meter empties (half: 2 dark, full: none)",
 		is_equal_approx(fire_slow[0], sw.st.fire_rest) and is_equal_approx(fire_slow[1], 2.0) and is_equal_approx(fire_fast[0], 1.0) and is_equal_approx(fire_fast[1], 0.0), [fire_slow, fire_fast])
 	friend_sword.queue_free()
 	# In your hands: the grip / view knobs act on what's drawn, on top of every pose.
 	var pose_xf := Transform3D(Basis(), Vector3(0.3, -0.3, -0.4))
-	var as_posed: Transform3D = sw.shown(pose_xf)
+	var as_posed: Transform3D = sw.view.shown(pose_xf)
 	sw.st.reverse_grip = true
-	var rev: Transform3D = sw.shown(pose_xf)
+	var rev: Transform3D = sw.view.shown(pose_xf)
 	sw.st.reverse_grip = false
 	sw.st.blade_turn = 180.0
-	var turned: Transform3D = sw.shown(pose_xf)
+	var turned: Transform3D = sw.view.shown(pose_xf)
 	sw.st.blade_turn = 0.0
 	sw.st.grip_lean = 90.0
-	var leaned: Transform3D = sw.shown(pose_xf)
+	var leaned: Transform3D = sw.view.shown(pose_xf)
 	sw.st.grip_lean = 0.0
 	sw.st.view_right = 0.1; sw.st.view_size = 1.5
-	var placed: Transform3D = sw.shown(pose_xf)
+	var placed: Transform3D = sw.view.shown(pose_xf)
 	sw.st.view_right = 0.0; sw.st.view_size = 1.0
 	_check("sword: Flip The Sword turns the blade end for end, edge still leading; View Right / Size move and grow it",
 		as_posed == pose_xf and rev.basis.y.is_equal_approx(Vector3.DOWN) and rev.basis.x.is_equal_approx(Vector3.RIGHT) \
@@ -816,14 +816,14 @@ func _sword_checks(player) -> void:
 	g.player.arsenal.switch_to(SWORD)
 	await _frames(int(g.player.arsenal.swap_time * 60.0) + 6)
 	await process_frame
-	_check("swap to sword: gun hides, blade shows", g.player.arsenal.weapon == SWORD and not g.view.visible and sw._pivot.visible and g.player.arsenal.held_stats() == null)
+	_check("swap to sword: gun hides, blade shows", g.player.arsenal.weapon == SWORD and not g.view.visible and sw.view.pivot.visible and g.player.arsenal.held_stats() == null)
 	# The Lab pauses the game while open: the blade still shows a change at once (nothing else moves on).
 	paused = true
 	sw.st.reverse_grip = true
 	for i in 3:
 		await process_frame
-	var paused_flip: bool = sw._pivot.transform.basis.y.dot(sw._pose_xf.basis.y) < -0.9
-	var held_still: float = sw._swing_t
+	var paused_flip: bool = sw.view.pivot.transform.basis.y.dot(sw.view.pose.basis.y) < -0.9
+	var held_still: float = sw.swing.time
 	sw.st.reverse_grip = false
 	paused = false
 	await process_frame
@@ -857,7 +857,7 @@ func _sword_checks(player) -> void:
 	var slash_dmg := func() -> float:
 		var h0: float = tgt.health.health
 		sw.slash()
-		await _frames(int(sw._swing_len * 60.0) + 4)
+		await _frames(int(sw.swing.length * 60.0) + 4)
 		await _hitstop_over()
 		await _frames(int(sw.st.combo_window * 60.0) + 4)   # let the combo lapse
 		return h0 - tgt.health.health
@@ -878,20 +878,20 @@ func _sword_checks(player) -> void:
 	var steps: Array = []
 	for i in 3:
 		sw.slash()
-		steps.append(sw.step)
-		await _frames(int(sw._swing_len * 60.0) + 2)
+		steps.append(sw.swing.step)
+		await _frames(int(sw.swing.length * 60.0) + 2)
 		await _hitstop_over()
 	_check("combo: 0, 1, finisher", steps == [0, 1, 2] and sw.is_finisher(), steps)
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	sw.slash()
-	_check("combo starts over after a pause", sw.step == 0, sw.step)
+	_check("combo starts over after a pause", sw.swing.step == 0, sw.swing.step)
 	await _frames(int(sw.st.hit_end * 60.0))
 	await _hitstop_over()
-	var view: Vector3 = player.camera.melee_view
+	var view: Vector3 = player.camera.swing_view
 	_check("the view rolls with the cut", absf(view.z) > 0.01, view)
-	await _frames(int(sw._swing_len * 60.0) + int(sw.st.combo_window * 60.0) + 6)
+	await _frames(int(sw.swing.length * 60.0) + int(sw.st.combo_window * 60.0) + 6)
 	await _hitstop_over()
-	view = player.camera.melee_view
+	view = player.camera.swing_view
 	_check("...and settles back after it", view.length() < 0.002, view)
 	# A slash that meets only a wall bounces off it: the cut ends early, the blade rebounds.
 	place.call(0.0)
@@ -901,11 +901,11 @@ func _sword_checks(player) -> void:
 	var clang := [false]
 	sw.clanged.connect(func() -> void: clang[0] = true, CONNECT_ONE_SHOT)
 	sw.slash()
-	for i in int(sw._swing_len * 60.0):
+	for i in int(sw.swing.length * 60.0):
 		await physics_frame
 		if clang[0]:
 			break
-	_check("a wall bounces the blade back (cut ends early)", clang[0] and not sw.swinging() and sw.since_swing < sw._swing_len and sw._act_t >= 0.0, [clang[0], sw.since_swing])
+	_check("a wall bounces the blade back (cut ends early)", clang[0] and not sw.swinging() and sw.since_swing < sw.swing.length and sw.view.action != null, [clang[0], sw.since_swing])
 	wall.queue_free()
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	tgt.global_position = Vector3(300, 0, -2.0)
@@ -927,7 +927,7 @@ func _sword_checks(player) -> void:
 		var at: Vector3 = player.global_position
 		sw.slash()
 		var v_max := 0.0
-		for i in int(sw._swing_len * 60.0) + 2:
+		for i in int(sw.swing.length * 60.0) + 2:
 			await physics_frame
 			v_max = maxf(v_max, Vector2(player.velocity.x, player.velocity.z).length())
 		await _hitstop_over()
@@ -950,12 +950,12 @@ func _sword_checks(player) -> void:
 		await _frames(3)
 		sw.slash()
 		await physics_frame
-		var seen: Array = [sw._lunge_t > 0.0, sw._step_left > 0.0]
+		var seen: Array = [sw.swing.lunge_left > 0.0, sw.swing.step_left > 0.0]
 		player.process_mode = Node.PROCESS_MODE_DISABLED
 		var at: Vector3 = player.global_position
 		await _frames(3)
-		seen.append_array([sw._lunge_t <= 0.0 and sw._step_left <= 0.0, player.global_position.is_equal_approx(at)])
-		await _frames(int(sw._swing_len * 60.0) + 2)
+		seen.append_array([sw.swing.lunge_left <= 0.0 and sw.swing.step_left <= 0.0, player.global_position.is_equal_approx(at)])
+		await _frames(int(sw.swing.length * 60.0) + 2)
 		player.process_mode = Node.PROCESS_MODE_INHERIT
 		await _hitstop_over()
 		return seen
@@ -968,7 +968,7 @@ func _sword_checks(player) -> void:
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	sw.slash()
 	await _frames(2)
-	var lunging: bool = sw._lunge_t > 0.0 and player.global_position.z < -0.2
+	var lunging: bool = sw.swing.lunge_left > 0.0 and player.global_position.z < -0.2
 	player.respawn(Transform3D(Basis(), Vector3(300, 0.05, 0)))
 	await _frames(20)
 	_check("sword: coming back in the middle of a lunge leaves you on the spawn point, the slash over", lunging and not sw.swinging() and player.global_position.distance_to(Vector3(300, 0.05, 0)) < 0.1, [lunging, player.global_position])
@@ -979,17 +979,17 @@ func _sword_checks(player) -> void:
 	sw.slash()
 	for i in 20:
 		await process_frame
-		if sw._trail_pts.size() >= 2:
+		if sw.view.trail.points.size() >= 2:
 			break
 	paused = true
 	await process_frame
-	var arc: int = sw._trail_pts.size()
+	var arc: int = sw.view.trail.points.size()
 	for i in 30:
 		await process_frame
-	var arc_after: int = sw._trail_pts.size()
+	var arc_after: int = sw.view.trail.points.size()
 	paused = false
 	_check("sword: paused in the middle of a cut, its arc stays as long as it was", arc >= 2 and arc_after == arc, [arc, arc_after])
-	await _frames(int(sw._swing_len * 60.0) + 4)
+	await _frames(int(sw.swing.length * 60.0) + 4)
 	tgt.global_position = Vector3(300, 0, -2.0)
 	# Guard vs a shot from the front, raised just in time: a PERFECT deflect.
 	place.call(0.0)
@@ -1006,12 +1006,12 @@ func _sword_checks(player) -> void:
 		got[1] = perfect, CONNECT_ONE_SHOT)
 	for i in 80:
 		await physics_frame
-		if not sw.guarding and proj.global_position.distance_to(player.camera.global_position) < 5.0:
+		if not sw.guard.up and proj.global_position.distance_to(player.camera.global_position) < 5.0:
 			sw.force_guard = true
 		if got[0] > 0:
 			break
-	_check("guard deflects a shot in front, perfect when just raised", got[0] == 1 and got[1] and proj.is_parried and sw.riposte_ready, got)
-	_check("...and the blade flicks (a parry motion: its flick pose)", sw._act_t >= 0.0 and sw._act_keys.size() > 1 and sw._act_keys[1][1] == sw.POSES.flick_pos, sw._act_t)
+	_check("guard deflects a shot in front, perfect when just raised", got[0] == 1 and got[1] and proj.is_parried and sw.guard.riposte_ready, got)
+	_check("...and the blade flicks (a parry motion: its flick pose)", sw.view.action != null and sw.view.action.keys.size() > 1 and sw.view.action.keys[1].hand == sw.path.POSES.flick_pos, sw.view.action != null)
 	await _hitstop_over()
 	# Held guard (past the perfect window): body hits from the front are mostly blocked.
 	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)
@@ -1032,7 +1032,7 @@ func _sword_checks(player) -> void:
 	await _frames(2)
 	player.health = player.max_health
 	player.take_hit(30.0, Vector3(0, 0, 1), "test")
-	_check("perfect guard takes nothing and readies a riposte", player.health == player.max_health and sw.riposte_ready, player.health)
+	_check("perfect guard takes nothing and readies a riposte", player.health == player.max_health and sw.guard.riposte_ready, player.health)
 	await _hitstop_over()
 	# Guard meter: each block uses up what it stopped, sounds like what it stopped (a shot, a
 	# heavy hit, a blade) and moves the blade to another pose; a hit bigger than what's left
@@ -1041,21 +1041,21 @@ func _sword_checks(player) -> void:
 	var on_block := func(kind: String, _left: float) -> void: kinds.append(kind)
 	sw.block_landed.connect(on_block)
 	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)
-	sw.meter = sw.st.guard_meter
-	var poses: Array = [sw._pose_i]
+	sw.guard.meter = sw.st.guard_meter
+	var poses: Array = [sw.guard._pose]
 	for hit: Array in [[20.0, "test"], [30.0, "test"], [20.0, "Pal (sword)"]]:
 		player.health = player.max_health
 		player.take_hit(hit[0], Vector3(0, 0, 1), hit[1])
-		poses.append(sw._pose_i)
+		poses.append(sw.guard._pose)
 	sw.block_landed.disconnect(on_block)
-	var used: float = sw.st.guard_meter - sw.meter
+	var used: float = sw.st.guard_meter - sw.guard.meter
 	var moved := true
 	for i in range(1, poses.size()):
 		moved = moved and poses[i] != poses[i - 1]
 	_check("guard meter: a block uses up what it stopped, each kind sounds its own (shot, heavy, blade), every block moves the blade to a new pose",
 		is_equal_approx(used, 70.0 * sw.st.guard_block) and kinds == ["shot", "heavy", "cut"] and moved, [used, kinds, poses])
 	await _hitstop_over()
-	sw.meter = 10.0
+	sw.guard.meter = 10.0
 	player.health = player.max_health
 	var broke := [false]
 	sw.guard_broken.connect(func() -> void: broke[0] = true, CONNECT_ONE_SHOT)
@@ -1063,22 +1063,22 @@ func _sword_checks(player) -> void:
 	var through: float = player.max_health - player.health
 	await _hitstop_over()
 	await _frames(2)
-	var stays_down: bool = broke[0] and not sw.guarding and sw.guard_broken_now()
+	var stays_down: bool = broke[0] and not sw.guard.up and sw.guard.broken()
 	sw.slash()
 	var no_slash: bool = not sw.swinging()
 	await create_timer(sw.st.guard_break_time + 0.1).timeout
 	await _frames(2)
-	var back_up: bool = sw.guarding and not sw.guard_broken_now()
+	var back_up: bool = sw.guard.up and not sw.guard.broken()
 	sw.force_guard = false
 	await _frames(2)
-	var m0: float = sw.meter
+	var m0: float = sw.guard.meter
 	await create_timer(sw.st.guard_refill_delay + 0.3).timeout
-	var refilled: bool = sw.meter > m0 + sw.st.guard_refill * 0.15
+	var refilled: bool = sw.guard.meter > m0 + sw.st.guard_refill * 0.15
 	_check("guard meter: a hit bigger than what's left breaks it (the rest gets through), no guard or slash for a moment, then it comes back; lowered, it fills back up",
-		is_equal_approx(through, 30.0) and stays_down and no_slash and back_up and refilled, [through, stays_down, no_slash, back_up, m0, sw.meter])
+		is_equal_approx(through, 30.0) and stays_down and no_slash and back_up and refilled, [through, stays_down, no_slash, back_up, m0, sw.guard.meter])
 	# Shots bouncing off it use it up too; the one that breaks it plays the break (no block
 	# knock or block sound after it), and it and the rest get through.
-	sw.meter = sw.st.guard_meter
+	sw.guard.meter = sw.st.guard_meter
 	sw.force_guard = true
 	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)
 	var eye: Vector3 = player.camera.global_position
@@ -1090,7 +1090,7 @@ func _sword_checks(player) -> void:
 		root.add_child(sp)
 		sp.global_position = eye + fwd * 1.5 + Vector3.RIGHT * (0.1 * k)
 		volley.append(sp)
-	sw.meter = 20.0
+	sw.guard.meter = 20.0
 	var after_break := [0]
 	var broke2 := [false]
 	var on_block2 := func(_kind: String, _left: float) -> void:
@@ -1098,18 +1098,18 @@ func _sword_checks(player) -> void:
 			after_break[0] += 1
 	sw.block_landed.connect(on_block2)
 	sw.guard_broken.connect(func() -> void: broke2[0] = true, CONNECT_ONE_SHOT)
-	sw._guard_shots()
+	sw.guard._meet_shots()
 	sw.block_landed.disconnect(on_block2)
 	var bounced: int = volley.filter(func(p) -> bool: return p.is_parried).size()
 	_check("guard meter: bounced shots use it up; the one that breaks it plays the break (no block after it) and it and the rest get through",
-		broke2[0] and after_break[0] == 0 and sw._act_keys.size() == 4 and bounced == 1 and sw.guard_broken_now(), [broke2[0], after_break[0], sw._act_keys.size(), bounced])
+		broke2[0] and after_break[0] == 0 and sw.view.action.keys.size() == 4 and bounced == 1 and sw.guard.broken(), [broke2[0], after_break[0], sw.view.action.keys.size(), bounced])
 	for sp in volley:
 		sp.queue_free()
 	await _hitstop_over()
 	# A kit shot that can't be parried (the heavy orb) stops on a held guard instead of bouncing
 	# back; a plain one still bounces; a perfect guard doesn't send the heavy one back either.
 	await create_timer(sw.st.guard_break_time + 0.5).timeout
-	sw.meter = sw.st.guard_meter
+	sw.guard.meter = sw.st.guard_meter
 	sw.force_guard = true
 	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)
 	eye = player.camera.global_position
@@ -1123,7 +1123,7 @@ func _sword_checks(player) -> void:
 		return k
 	var heavy_k = mk.call("heavy", -0.2)
 	var orb_k = mk.call("orb", 0.2)
-	sw._guard_shots()
+	sw.guard._meet_shots()
 	await _frames(1)
 	var held_ok: bool = not is_instance_valid(heavy_k) and is_instance_valid(orb_k) and orb_k.is_parried
 	if is_instance_valid(orb_k):
@@ -1133,10 +1133,10 @@ func _sword_checks(player) -> void:
 	sw.force_guard = true
 	await _frames(1)
 	var heavy2 = mk.call("heavy", 0.0)
-	var perfect_now: bool = sw.guard_perfect()
+	var perfect_now: bool = sw.guard.perfect()
 	var got_p := [false]
 	sw.deflected.connect(func(_n: int, p: bool) -> void: got_p[0] = p, CONNECT_ONE_SHOT)
-	sw._guard_shots()
+	sw.guard._meet_shots()
 	await _frames(1)
 	var perfect_ok: bool = perfect_now and not is_instance_valid(heavy2) and not got_p[0]
 	_check("guard vs kit shots: one that can't be parried stops on the guard (held or perfect: never sent back, no perfect guard for it); a plain one bounces",
@@ -1146,15 +1146,15 @@ func _sword_checks(player) -> void:
 	sw.force_guard = false
 	player.respawn()
 	await _frames(2)
-	_check("guard meter: coming back gives you a full, unbroken guard", is_equal_approx(sw.meter, sw.st.guard_meter) and not sw.guard_broken_now(), [sw.meter, sw._broken_t])
-	sw.meter = sw.st.guard_meter
+	_check("guard meter: coming back gives you a full, unbroken guard", is_equal_approx(sw.guard.meter, sw.st.guard_meter) and not sw.guard.broken(), [sw.guard.meter, sw.guard._broken_left])
+	sw.guard.meter = sw.st.guard_meter
 	sw.force_guard = false
 	await _frames(2)
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -2.0)
 	sw._peak = 0.0
-	sw.riposte_ready = true
-	sw._riposte_t = 1.0
+	sw.guard.riposte_ready = true
+	sw.guard._riposte_left = 1.0
 	var rip_mult: float = sw.st.riposte_mult
 	var told := [0]   # (the style meter's RIPOSTE line hears this)
 	var tell := func(w: StringName) -> void:
@@ -1171,15 +1171,15 @@ func _sword_checks(player) -> void:
 	tgt.global_position = Vector3(300, 0, -2.0)
 	sw._peak = 0.0
 	sw.st.riposte_mult = 2.0
-	sw.riposte_ready = true
-	sw._riposte_t = 1.0
+	sw.guard.riposte_ready = true
+	sw.guard._riposte_left = 1.0
 	var rip_double: float = await slash_dmg.call()
 	sw.st.riposte_mult = rip_mult
 	var rip_fast: float = sw.cut_damage(3.0, 1.0, true)
 	_check("riposte: a cut like any other (your speed counts, nothing on top), and tells the style meter once (a plain slash after it doesn't); Riposte Damage 2 doubles it",
-		rip_mult == 1.0 and absf(rip - still) < still * 0.1 and is_equal_approx(rip_fast, sw.cut_damage(3.0, 1.0)) and rip_double > still * 1.8 and not sw.riposte_ready and told_rip == 1 and told[0] == 1,
+		rip_mult == 1.0 and absf(rip - still) < still * 0.1 and is_equal_approx(rip_fast, sw.cut_damage(3.0, 1.0)) and rip_double > still * 1.8 and not sw.guard.riposte_ready and told_rip == 1 and told[0] == 1,
 		["%.2f vs %.2f, at 2: %.2f" % [rip, still, rip_double], rip_fast, told_rip, told[0]])
-	_check("hits leave cut marks", sw.marks_made > 0, sw.marks_made)
+	_check("hits leave cut marks", sw.hits.marks_made > 0, sw.hits.marks_made)
 	# The overhead finisher cuts a strip down the middle: a target off to the side is skipped.
 	place.call(0.0)
 	tgt.global_position = Vector3(302.3, 0, -1.8)
@@ -1188,7 +1188,7 @@ func _sword_checks(player) -> void:
 	for i in 3:
 		var h0: float = tgt.health.health
 		sw.slash()
-		await _frames(int(sw._swing_len * 60.0) + 2)
+		await _frames(int(sw.swing.length * 60.0) + 2)
 		await _hitstop_over()
 		side_dmg.append(h0 - tgt.health.health)
 	_check("combo cuts reach the side, the finisher's strip doesn't", side_dmg[0] > 0.0 and side_dmg[2] == 0.0, side_dmg)
@@ -1202,12 +1202,12 @@ func _sword_checks(player) -> void:
 	var h_dash: float = tgt.health.health
 	player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
 	sw.slash()
-	var dash_move: String = sw.move
-	var held: bool = sw._hold_draw
+	var dash_move: String = sw.swing.move
+	var held: bool = sw.swing.held_back()
 	await _frames(3)
 	var held_dmg: float = h_dash - tgt.health.health
-	_check("dash cut: blade held back while dashing, nothing cut yet", held and sw._hold_draw and held_dmg == 0.0, [held, held_dmg])
-	await _frames(int(sw._swing_len * 60.0) + 4)
+	_check("dash cut: blade held back while dashing, nothing cut yet", held and sw.swing.held_back() and held_dmg == 0.0, [held, held_dmg])
+	await _frames(int(sw.swing.length * 60.0) + 4)
 	await _hitstop_over()
 	_check("dash-slash: cuts along the dash path, at dash speed", dash_move == "dash" and h_dash - tgt.health.health > sw.st.damage * sw.st.dash_slash_mult * 1.5, "%s %.1f" % [dash_move, h_dash - tgt.health.health])
 	sw.st.dash_style = dash_style
@@ -1222,7 +1222,7 @@ func _sword_checks(player) -> void:
 	sw._peak = 0.0
 	player.sliding = true
 	var sweep: float = await slash_dmg.call()
-	var sweep_move: String = sw.move
+	var sweep_move: String = sw.swing.move
 	player.sliding = false
 	_check("slide sweep reaches beside you (a plain cut doesn't)", plain == 0.0 and sweep > 0.0 and sweep_move == "sweep", "%.1f / %.1f %s" % [plain, sweep, sweep_move])
 	# Grapple strike: on the rope to it, it's a huge hit; flying in from afar, it waits till you're there.
@@ -1232,7 +1232,7 @@ func _sword_checks(player) -> void:
 	player.grapple._punch_target = tgt
 	player.grapple._punch_t = 0.5
 	var strike: float = await slash_dmg.call()
-	_check("grapple strike hits harder (its bonus on top of the rope speed)", sw.move == "grapple" and strike > still * (sw.st.grapple_strike_mult - 0.1) and player.grapple.hooked_enemy() == null, "%.1f vs %.1f" % [strike, still])
+	_check("grapple strike hits harder (its bonus on top of the rope speed)", sw.swing.move == "grapple" and strike > still * (sw.st.grapple_strike_mult - 0.1) and player.grapple.hooked_enemy() == null, "%.1f vs %.1f" % [strike, still])
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -8.0)
 	player.grapple._punch_target = tgt
@@ -1242,8 +1242,8 @@ func _sword_checks(player) -> void:
 	var waiting: bool = sw._strike_wait > 0.0 and not sw.swinging()
 	tgt.global_position = Vector3(300, 0, -2.0)
 	await _frames(3)
-	_check("...flying in, it waits and strikes on arrival", waiting and sw.swinging() and sw.move == "grapple", waiting)
-	await _frames(int(sw._swing_len * 60.0) + 4)
+	_check("...flying in, it waits and strikes on arrival", waiting and sw.swinging() and sw.swing.move == "grapple", waiting)
+	await _frames(int(sw.swing.length * 60.0) + 4)
 	await _hitstop_over()
 	player.grapple.consume_hook_punch()
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
@@ -1256,13 +1256,13 @@ func _sword_checks(player) -> void:
 	await _frames(2)
 	var h_pl: float = tgt.health.health
 	sw.slash()
-	var dove: bool = sw._plunging and player.slam.active()
+	var dove: bool = sw.swing.diving and player.slam.active()
 	for i in 90:
 		await physics_frame
-		if not sw._plunging:
+		if not sw.swing.diving:
 			break
 	await _hitstop_over()
-	_check("plunge: dives and hits hard on landing", dove and not sw._plunging and h_pl - tgt.health.health > sw.st.damage * sw.st.plunge_mult * 0.5, "%s %.1f" % [dove, h_pl - tgt.health.health])
+	_check("plunge: dives and hits hard on landing", dove and not sw.swing.diving and h_pl - tgt.health.health > sw.st.damage * sw.st.plunge_mult * 0.5, "%s %.1f" % [dove, h_pl - tgt.health.health])
 	player.head.rotation.x = 0.0
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	await _sword_feel_checks(player, sw, tgt, place, slash_dmg)
@@ -1277,7 +1277,7 @@ func _sword_checks(player) -> void:
 	sw.st.enabled = true
 	await process_frame
 	await process_frame   # process_frame fires before the nodes' _process: wait one more
-	_check("rifle back: gun model shows, blade hides", g.view.visible and not sw._pivot.visible)
+	_check("rifle back: gun model shows, blade hides", g.view.visible and not sw.view.pivot.visible)
 	g.player.arsenal.set_weapon(RIFLE)
 	tgt.queue_free()
 	pad.queue_free()
@@ -1306,7 +1306,8 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	var at := func(s: float) -> Dictionary:
 		sw._peak = 0.0
 		player.velocity = Vector3(s, 0, 0)
-		return sw.curves_now()
+		var k = sw.hud.curves()
+		return {radius = k.radius, width = k.width, span = k.span, turn = k.turn, full = k.full}
 	var slow: Dictionary = at.call(0.0)
 	var dash: Dictionary = at.call(player.momentum.x2_speed)
 	var top: Dictionary = at.call(player.momentum.x3_speed)
@@ -1327,7 +1328,7 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 		lab.set_value("Sword", "combo_dots", on)
 		for since: float in [0.1, 9.0]:
 			sw.since_swing = since
-			dots.append(sw.combo_dots_show())
+			dots.append(sw.hud.dots_show())
 	sw.since_swing = since_was
 	lab.set_value("Sword", "combo_dots", null)
 	_check("sword crosshair: Combo Dots off as it comes; on = they show while you slash and a moment after", dots == [false, false, true, false]
@@ -1339,46 +1340,46 @@ func _sword_crosshair_checks(player, sw, hud) -> void:
 	for s: float in [0.0, player.run_speed, player.momentum.x2_speed, player.momentum.x3_speed]:
 		fills.append(snappedf(at.call(s).full, 0.01))
 	var fill_ok: bool = whole == 1.0 and fills == [0.0, 0.0, 0.5, 1.0]
-	var seen := [sw.curves_seen(hud)]   # (always, as it comes)
+	var seen := [sw.hud.curves_seen(hud)]   # (always, as it comes)
 	lab.set_value("Sword", "curves_always", false)
 	at.call(0.0)
-	sw.curves_seen(hud)
+	sw.hud.curves_seen(hud)
 	hud._clock += 20.0
-	seen.append(sw.curves_seen(hud))   # nothing changed for long: gone
+	seen.append(sw.hud.curves_seen(hud))   # nothing changed for long: gone
 	at.call(player.run_speed)
-	seen.append(sw.curves_seen(hud))   # (up to running the damage bonus hasn't begun: still gone)
+	seen.append(sw.hud.curves_seen(hud))   # (up to running the damage bonus hasn't begun: still gone)
 	at.call(player.momentum.x2_speed)
-	seen.append(sw.curves_seen(hud))   # the damage went up: there
+	seen.append(sw.hud.curves_seen(hud))   # the damage went up: there
 	hud._clock += sword.curves_fade_after - 0.1
-	seen.append(sw.curves_seen(hud))   # still there
+	seen.append(sw.hud.curves_seen(hud))   # still there
 	hud._clock += 0.1 + sword.curves_fade_out + 0.1
-	seen.append(sw.curves_seen(hud))   # the same speed for longer than that: gone
+	seen.append(sw.hud.curves_seen(hud))   # the same speed for longer than that: gone
 	# After a dash: speed lost on the way down doesn't start the time again (they stayed, empty, long after the ring was gone).
 	at.call(0.0)
-	sw.curves_seen(hud)
+	sw.hud.curves_seen(hud)
 	at.call(player.momentum.x3_speed)
-	var drop := [sw.curves_seen(hud)]
+	var drop := [sw.hud.curves_seen(hud)]
 	var step: float = (sword.curves_fade_after + sword.curves_fade_out + 0.1) / 10.0
 	for i in 10:
 		hud._clock += step
 		at.call(player.momentum.x3_speed * (1.0 - (i + 1) / 10.0))
-		drop.append(snappedf(sw.curves_seen(hud), 0.1))
+		drop.append(snappedf(sw.hud.curves_seen(hud), 0.1))
 	var drop_ok: bool = drop[3] == 1.0 and drop[-1] == 0.0
 	var fade_ok: bool = seen == [1.0, 0.0, 0.0, 1.0, 1.0, 0.0]
 	# Their own fade in and out; the ring keeps the HUD's.
 	lab.set_value("Sword", "curves_fade_in", 0.4)
 	lab.set_value("Sword", "curves_fade_out", 2.0)
 	at.call(0.0)
-	sw.curves_seen(hud)
+	sw.hud.curves_seen(hud)
 	hud._clock += 20.0
-	sw.curves_seen(hud)
+	sw.hud.curves_seen(hud)
 	at.call(player.momentum.x3_speed)
 	var ring_was: Variant = hud._changed.get("ring_dash")
 	hud._changed["ring_dash"] = hud._now()
 	var own := []   # [the curves, the ring's dashes]
 	for wait: float in [0.0, 0.2, 0.2, sword.curves_fade_after - 0.4, 1.0, 1.1]:   # (0, 0.2 and 0.4 s in; the time up; 1 s later; gone)
 		hud._clock += wait
-		own.append([snappedf(sw.curves_seen(hud), 0.01), snappedf(hud.shown("ring_dash", sword.curves_fade_after), 0.01)])
+		own.append([snappedf(sw.hud.curves_seen(hud), 0.01), snappedf(hud.shown("ring_dash", sword.curves_fade_after), 0.01)])
 	if ring_was != null:
 		hud._changed["ring_dash"] = ring_was
 	else:
@@ -1412,13 +1413,11 @@ func _lines_checks(player, sw) -> void:
 			was[key] = sw.st.get(key)
 			sw.st.set(key, hold[key])
 		for i in [0, 1, 2]:
-			var n: Vector3 = sw._line_dir(i).cross(Vector3.FORWARD)
+			var n: Vector3 = sw.path.screen_line(i).cross(Vector3.FORWARD)
 			for j in 11:
-				var p: Array = sw._arc_pose(i, j / 10.0)
-				var tip: Vector3 = sw.shown(Transform3D(sw._blade_basis(p[1], p[2]), p[0]), 0.0, 1.0) * Vector3(0, sw._blade_len, 0)
+				var tip: Vector3 = sw.view.shown(sw.path.pose(i, j / 10.0).transform(), 0.0, 1.0) * Vector3(0, sw.path.blade_len, 0)
 				off = maxf(off, absf(tip.dot(n)))
-			var p2: Array = sw._arc_pose(i, sw._arc_start(i))
-			var at: Vector3 = sw.shown(Transform3D(sw._blade_basis(p2[1], p2[2]), p2[0]), 0.0, 1.0) * Vector3(0, sw._blade_len, 0)
+			var at: Vector3 = sw.view.shown(sw.path.pose(i, sw.path.before_crosshair(i)).transform(), 0.0, 1.0) * Vector3(0, sw.path.blade_len, 0)
 			miss = maxf(miss, Vector2(at.x, at.y).length() / -at.z)
 		for key: String in was:
 			sw.st.set(key, was[key])
@@ -1427,18 +1426,18 @@ func _lines_checks(player, sw) -> void:
 	# The lines are clock hours: First Slash Line from 3 to 9 starts at the right; a flick 20 degrees off
 	# straight up snaps to the nearest half hour (15 degrees).
 	sw.st.cut1_line = 6
-	var right: Vector3 = sw._line_dir(0)
+	var right: Vector3 = sw.path.screen_line(0)
 	sw.st.cut1_line = 5
-	var steer_was: Vector3 = sw._steer_u
-	sw._steer_u = Vector3(sin(deg_to_rad(20.0)), cos(deg_to_rad(20.0)), 0.0)
-	var snapped: Vector3 = sw._line_dir(6)
-	sw._steer_u = steer_was
+	var steer_was: Vector3 = sw.path.steer
+	sw.path.steer = Vector3(sin(deg_to_rad(20.0)), cos(deg_to_rad(20.0)), 0.0)
+	var snapped: Vector3 = sw.path.screen_line(6)
+	sw.path.steer = steer_was
 	_check("lines: a slash's tip stays on its clock line through the crosshair however the sword is held (tilt, lean, turn, moved, rolled, bigger); a flick snaps to a half hour", flat and aim and right.is_equal_approx(Vector3.RIGHT) and snapped.is_equal_approx(Vector3(sin(PI / 12.0), cos(PI / 12.0), 0.0)), [off, miss, right, snapped])
-	sw.step = 0
+	sw.swing.step = 0
 	sw.slash()
-	var window: float = sw._hit_e() - sw._hit_s()
-	var want: float = sw.st.cut_time * sw._swing_len / sw.st.swing_time
-	sw._swing_t = -1.0
+	var window: float = sw.swing.cuts_till() - sw.swing.cuts_from()
+	var want: float = sw.st.cut_time * sw.swing.length / sw.st.swing_time
+	sw.swing.time = -1.0
 	_check("lines: it cuts for Cut Time", is_equal_approx(window, want), [window, want])
 	# In the game, at a steep Grip Tilt: the edge leads in every frame of the cut.
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
@@ -1451,14 +1450,14 @@ func _lines_checks(player, sw) -> void:
 	for c in 3:
 		sw.slash()
 		var last := Vector3.INF
-		while sw.swinging() and sw._swing_t <= sw._hit_e():
-			var cutting: bool = sw._swing_t >= sw._hit_s()   # (this frame draws the cut, not the trip to its start)
+		while sw.swinging() and sw.swing.time <= sw.swing.cuts_till():
+			var cutting: bool = sw.swing.time >= sw.swing.cuts_from()   # (this frame draws the cut, not the trip to its start)
 			await process_frame
 			if cutting:
-				var local: Vector3 = sw._pivot.transform * Vector3(0, sw._blade_len, 0)
-				astray = maxf(astray, absf(local.dot(sw._line_dir(sw._cut()).cross(Vector3.FORWARD))))
-			var g: Transform3D = sw._pivot.global_transform
-			var tip: Vector3 = g * Vector3(0, sw._blade_len * 0.7, 0)
+				var local: Vector3 = sw.view.pivot.transform * Vector3(0, sw.path.blade_len, 0)
+				astray = maxf(astray, absf(local.dot(sw.path.screen_line(sw.swing.cut()).cross(Vector3.FORWARD))))
+			var g: Transform3D = sw.view.pivot.global_transform
+			var tip: Vector3 = g * Vector3(0, sw.path.blade_len * 0.7, 0)
 			if last != Vector3.INF and (tip - last).length() > 0.01:
 				if (tip - last).normalized().dot(g.basis.x.normalized()) > 0.3:
 					lead += 1
@@ -1473,32 +1472,32 @@ func _lines_checks(player, sw) -> void:
 	var k_even: float = 0.0
 	var k_curve: float = 0.0
 	sw.slash()
-	sw._swing_t = lerpf(sw._hit_s(), sw._hit_e(), 0.2)
+	sw.swing.time = lerpf(sw.swing.cuts_from(), sw.swing.cuts_till(), 0.2)
 	sw.st.speed_curve = 0.0
-	k_even = sw._cut_k()
+	k_even = sw.swing.along()
 	sw.st.speed_curve = 1.0
-	k_curve = sw._cut_k()
+	k_curve = sw.swing.along()
 	sw.st.speed_curve = 0.6
-	sw._swing_t = -1.0
-	var hand0: Vector3 = sw._arc_pose(0, 0.0)[0]
+	sw.swing.time = -1.0
+	var hand0: Vector3 = sw.path.pose(0, 0.0).hand
 	sw.st.hand_move = 0.4
-	var hand_far: Vector3 = sw._arc_pose(0, 0.0)[0]
+	var hand_far: Vector3 = sw.path.pose(0, 0.0).hand
 	sw.st.hand_move = 0.15
-	var f0: Vector3 = sw._cut_frame(3)[0]
+	var f0: Vector3 = sw.path.plane(3).ahead
 	sw.st.cut_distance = 2.4
-	var f_far: Vector3 = sw._cut_frame(3)[0]
+	var f_far: Vector3 = sw.path.plane(3).ahead
 	sw.st.cut_distance = 1.4
-	sw.step = 0
+	sw.swing.step = 0
 	sw.slash()
-	sw._swing_t = sw._swing_len * 0.99
+	sw.swing.time = sw.swing.length * 0.99
 	var ends := []
 	for ft in [0.0, 0.3]:
 		sw.st.follow_through = ft
-		var e: float = sw._hit_e()
-		var k: float = 1.0 + ft * sin(clampf((sw._swing_t - e) / maxf(sw._swing_len - e, 0.001), 0.0, 1.0) * PI * 0.5)
-		ends.append(sw._arc_pose(0, k)[1])
+		var e: float = sw.swing.cuts_till()
+		var k: float = 1.0 + ft * sin(clampf((sw.swing.time - e) / maxf(sw.swing.length - e, 0.001), 0.0, 1.0) * PI * 0.5)
+		ends.append(sw.path.pose(0, k).dir)
 	sw.st.follow_through = 0.12
-	sw._swing_t = -1.0
+	sw.swing.time = -1.0
 	_check("lines: Speed Curve (slow start), Hand Move (the fist starts further out), Cut Distance (the slide sweep crosses further out) and Follow Through (carries on) each change the cut",
 		k_curve < k_even - 0.05 and hand_far.distance_to(hand0) > 0.1 and f_far.dot(f0) < 0.9999 and (ends[0] as Vector3).angle_to(ends[1]) > 0.3, [k_even, k_curve, hand_far - hand0, f_far, ends])
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
@@ -1512,97 +1511,95 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	# Snap: the blade is fastest in the middle of the cut (where it crosses the crosshair), not at the start.
 	sw.st.quick_cut = false
 	sw.slash()
-	var s: float = sw.st.hit_start * sw._swing_len / sw.st.swing_time
-	var e: float = sw.st.hit_end * sw._swing_len / sw.st.swing_time
+	var s: float = sw.st.hit_start * sw.swing.length / sw.st.swing_time
+	var e: float = sw.st.hit_end * sw.swing.length / sw.st.swing_time
 	var speeds: Array = []
 	var prev := 0.0
 	for i in 11:
-		sw._swing_t = lerpf(s, e, i / 10.0)
-		var k: float = sw._cut_k()
+		sw.swing.time = lerpf(s, e, i / 10.0)
+		var k: float = sw.swing.along()
 		if i > 0:
 			speeds.append(k - prev)
 		prev = k
 	var fastest: int = speeds.find(speeds.max())
-	_check("snap cut: coils back first, fastest mid-cut", sw.st.swing_style == 1 and sw._coil_k() < 0.0 and fastest >= 3 and fastest <= 6, [fastest, speeds.size()])
+	_check("snap cut: coils back first, fastest mid-cut", sw.st.swing_style == 1 and sw.path.wound_up() < 0.0 and fastest >= 3 and fastest <= 6, [fastest, speeds.size()])
 	# Quick cut: no coil, the blade crosses the crosshair within ~3 frames of the click.
 	sw.st.quick_cut = true
 	var cross_t := -1.0
 	for i in 30:
-		sw._swing_t = i * 0.004
-		if sw._cut_k() >= sw._arc_start(0):
-			cross_t = sw._swing_t
+		sw.swing.time = i * 0.004
+		if sw.swing.along() >= sw.path.before_crosshair(0):
+			cross_t = sw.swing.time
 			break
-	_check("quick cut: no coil, crosses the crosshair within 0.05 s", sw._coil_k() == 0.0 and cross_t > 0.0 and cross_t <= 0.05, cross_t)
+	_check("quick cut: no coil, crosses the crosshair within 0.05 s", sw.path.wound_up() == 0.0 and cross_t > 0.0 and cross_t <= 0.05, cross_t)
 	# Sway: the blade trails a turn (turning left, it drifts right, tip yawed right), drops behind a
 	# jump, is pulled back by running; standing still with a still view it sits at rest.
-	var turn: Array = sw.sway_target(Vector2(3.0, 0.0), Vector3.ZERO)
-	var jump: Array = sw.sway_target(Vector2.ZERO, Vector3(0, 8.0, 0))
-	var run: Array = sw.sway_target(Vector2.ZERO, Vector3(0, 0, -20.0))
-	var still: Array = sw.sway_target(Vector2.ZERO, Vector3.ZERO)
+	var sway = load("res://scripts/weapons/held_motion.gd")
+	var turn: Array = sway.sway_target(Vector2(3.0, 0.0), Vector3.ZERO, sw.st.look_lag, sw.st.move_lean)
+	var jump: Array = sway.sway_target(Vector2.ZERO, Vector3(0, 8.0, 0), sw.st.look_lag, sw.st.move_lean)
+	var run: Array = sway.sway_target(Vector2.ZERO, Vector3(0, 0, -20.0), sw.st.look_lag, sw.st.move_lean)
+	var still: Array = sway.sway_target(Vector2.ZERO, Vector3.ZERO, sw.st.look_lag, sw.st.move_lean)
 	_check("sway: trails the look, drops on a jump, pulled back by speed, still at rest", turn[0].x > 0.01 and turn[1].y < -0.05 and jump[0].y < -0.02 and run[0].z > 0.03 and still[0] == Vector3.ZERO and still[1] == Vector3.ZERO, [turn, jump, run])
 	_held_motion_checks(player)
 	# Trailing hold: the fist leads; the blade starts streaming back behind you and has whipped
 	# round to point ahead by the time it crosses the crosshair. Raised: no lag.
-	var t_start: Vector3 = sw._arc_pose(0, sw._coil_k())[1]
-	var t_hit: Vector3 = sw._arc_pose(0, sw._arc_start(0))[1]
+	var t_start: Vector3 = sw.path.pose(0, sw.path.wound_up()).dir
+	var t_hit: Vector3 = sw.path.pose(0, sw.path.before_crosshair(0)).dir
 	sw.st.hold = 0
-	var r_start: Vector3 = sw._arc_pose(0, sw._coil_k())[1]
+	var r_start: Vector3 = sw.path.pose(0, sw.path.wound_up()).dir
 	sw.st.hold = 1
 	_check("trailing hold: blade trails back, whips ahead by the hit (raised: no lag)", t_start.z > 0.2 and t_hit.z < -0.5 and r_start.z < 0.0, [t_start, t_hit, r_start])
 	# Through: the hands carry the handle across, right to left, passing the middle (out in front)
 	# as the blade crosses the crosshair.
-	var h0: Vector3 = sw._arc_pose(0, 0.0)[0]
-	var hm: Vector3 = sw._arc_pose(0, sw._arc_start(0))[0]
-	var h1: Vector3 = sw._arc_pose(0, 1.0)[0]
+	var h0: Vector3 = sw.path.pose(0, 0.0).hand
+	var hm: Vector3 = sw.path.pose(0, sw.path.before_crosshair(0)).hand
+	var h1: Vector3 = sw.path.pose(0, 1.0).hand
 	_check("through cut: the handle crosses the screen at arm's length", h0.x > 0.25 and absf(hm.x) < 0.12 and hm.z < -0.4 and h1.x < -0.2, [h0, hm, h1])
 	# Near grip: at rest the hilt sits low and close, in the corner, like a gun's grip (far: out in front).
 	sw.st.grip = 0
-	var far_at: Vector3 = sw.rest_pose(0.0)[0]
+	var far_at: Vector3 = sw.path.rest(0.0).hand
 	sw.st.grip = 1
-	var near_at: Vector3 = sw.rest_pose(0.0)[0]
+	var near_at: Vector3 = sw.path.rest(0.0).hand
 	_check("near grip: the hilt rests low and close in the corner (far: out in front)", near_at.y < far_at.y - 0.06 and near_at.z > far_at.z + 0.08, [near_at, far_at])
 	# ...the same up and down: the overhead brings the handle down, the second cut and an upward
 	# flick carry it up; the slide sweep and grapple strike travel too.
-	sw._steer_u = Vector3(0, -1, 0)
+	sw.path.steer = Vector3(0, -1, 0)
 	var ys := []
 	for c in [2, 1, 6, 3, 5]:
-		ys.append([sw._arc_pose(c, 0.0)[0], sw._arc_pose(c, 1.0)[0]])
+		ys.append([sw.path.pose(c, 0.0).hand, sw.path.pose(c, 1.0).hand])
 	_check("through cut: down (overhead), up (second cut, flick up), the sweep and grapple strike travel", ys[0][0].y - ys[0][1].y > 0.4 and ys[1][1].y - ys[1][0].y > 0.25 and ys[2][1].y - ys[2][0].y > 0.4 and ys[3][0].x - ys[3][1].x > 0.4 and ys[4][0].distance_to(ys[4][1]) > 0.5, ys)
 	# Far wind-up: a cut starting by the cocked rest is instant; one starting on the far side gets time.
-	sw._swing_t = -1.0
+	sw.swing.time = -1.0
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
-	var rp: Array = sw.rest_pose(0.0)
-	sw._pose_xf = Transform3D(sw._blade_basis(rp[1], rp[2]), rp[0])
-	sw.step = 2   # -> cut 0 (starts on the right, by the rest)
-	sw._since_end = 0.0
+	var at_rest: Transform3D = sw.path.rest(0.0).transform()
+	sw.view.pose = at_rest
+	sw.swing.step = 2   # -> cut 0 (starts on the right, by the rest)
+	sw.since_end = 0.0
 	sw.slash()
-	var near_wind: float = sw._windup
-	sw._pose_xf = Transform3D(sw._blade_basis(rp[1], rp[2]), rp[0])
+	var near_wind: float = sw.swing.windup
+	sw.view.pose = at_rest
 	sw.slash()   # -> cut 1 (rises from low on the left)
-	var far_wind: float = sw._windup
+	var far_wind: float = sw.swing.windup
 	# Body dip: the view sinks into the cut, then comes back up.
 	var dip_max := 0.0
 	for i in 12:
 		await process_frame
-		dip_max = maxf(dip_max, player.camera.melee_dip)
+		dip_max = maxf(dip_max, player.camera.swing_dip)
 	_check("far wind-up: instant from the cocked rest, a moment from the far side", near_wind < 0.01 and far_wind > 0.015 and far_wind <= sw.st.far_windup, [near_wind, far_wind])
-	sw._swing_t = -1.0
+	sw.swing.time = -1.0
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	sw.st.swing_style = 2
 	await _lines_checks(player, sw)
 	await _hitstop_over()
 	await _frames(30)
-	_check("body dip: the view sinks into a cut and comes back up", dip_max > 0.02 and player.camera.melee_dip < 0.005, [dip_max, player.camera.melee_dip])
+	_check("body dip: the view sinks into a cut and comes back up", dip_max > 0.02 and player.camera.swing_dip < 0.005, [dip_max, player.camera.swing_dip])
 	# Recovery under: on the way back to rest the blade passes below the view (no sweep across it).
-	var ep: Array = sw._arc_pose(0, 1.1)
-	sw._end_hand = ep[0]
-	sw._end_dir = ep[1]
-	sw._recover_ok = true
-	sw._since_end = sw.st.recover_time * 0.5
-	sw._pose_xf = Transform3D()
+	sw.view._end = sw.path.pose(0, 1.1)
+	sw.since_end = sw.st.recover_time * 0.5
+	sw.view.pose = Transform3D()
 	await _frames(2)
-	var mid_y: float = player.camera.unproject_position(sw._pivot.global_position).y - root.get_visible_rect().size.y   # (+: below the bottom of the screen)
-	sw._since_end = 99.0
+	var mid_y: float = player.camera.unproject_position(sw.view.pivot.global_position).y - root.get_visible_rect().size.y   # (+: below the bottom of the screen)
+	sw.since_end = 99.0
 	_check("recovery: the blade drops out of view on the way back to rest (the hand below the bottom of the screen)", mid_y > 0.0, mid_y)
 	# One cut, one kill: a running slash drops a regular enemy; standing still it doesn't.
 	place.call(0.0)
@@ -1627,26 +1624,26 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	# Steering: a flick to the right as you click: the cut starts on the left and runs right.
 	place.call(0.0)
 	await _frames(3)
-	sw._flick = Vector2(20.0, 0.0)
+	sw._turned = Vector2(20.0, 0.0)
 	sw.slash()
-	var steered: bool = sw._cut() == 6 and sw._cut_axis(6).x < -0.9
-	sw._swing_t = -1.0
+	var steered: bool = sw.swing.cut() == 6 and sw.path.plane(6).side.x < -0.9
+	sw.swing.time = -1.0
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
-	sw._flick = Vector2.ZERO
+	sw._turned = Vector2.ZERO
 	sw.slash()
-	var plain_cut: int = sw._cut()
+	var plain_cut: int = sw.swing.cut()
 	_check("a mouse flick steers the cut its way; no flick, the combo cut", steered and plain_cut != 6, [steered, plain_cut])
-	await _frames(int(sw._swing_len * 60.0) + 4)
+	await _frames(int(sw.swing.length * 60.0) + 4)
 	await _hitstop_over()
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	# Reach glint: something in cutting reach in front lights the edge; nothing there, it doesn't.
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -2.0)
 	await _frames(10)
-	var lit: bool = sw._in_reach
+	var lit: bool = sw.in_reach
 	tgt.global_position = Vector3(330, 0, 0)
 	await _frames(10)
-	_check("the edge glints when something is in reach", lit and not sw._in_reach, [lit, sw._in_reach])
+	_check("the edge glints when something is in reach", lit and not sw.in_reach, [lit, sw.in_reach])
 	# Dash, held back: each body is cut as you pass it (blade still drawn), before the release.
 	var dash_style: int = sw.st.dash_style
 	sw.st.dash_style = 0
@@ -1654,7 +1651,7 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	tgt.global_position = Vector3(301.2, 0, -3.0)
 	await _frames(2)
 	var during := [false]
-	sw.slashed.connect(func(_r) -> void: during[0] = sw._hold_draw, CONNECT_ONE_SHOT)
+	sw.slashed.connect(func(_r) -> void: during[0] = sw.swing.held_back(), CONNECT_ONE_SHOT)
 	player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
 	sw.slash()
 	for i in 40:
@@ -1716,6 +1713,24 @@ func _dash_through_checks(player, sw, place: Callable) -> void:
 	_check("dash slash: the sword put away in the middle of the slow motion, time is back and nobody stands cut",
 		away.slow_frames >= 5 and away.slow_frames < many.slow_frames / 2 and away.most_standing > 0 and away.after == 1.0 and away.standing_after == 0, away)
 	player.arsenal.swap_time = swap
+	# A dash cut's arc is a thin line; what the blade does next leaves its own full one again.
+	var thin := []
+	for after: String in ["perfect guard", "dive"]:
+		await _dash_through(player, sw, place, 0)
+		thin.append(sw.view.trail.thin)
+		if after == "dive":
+			player.global_position.y = 6.0
+			player.head.rotation.x = -1.0
+			await _frames(2)
+			sw.slash()
+			thin.append(sw.swing.diving)
+		else:
+			sw.guard._perfect()
+		thin.append(sw.view.trail.thin)
+		await _until(func() -> bool: return not sw.swing.diving and sw.view.action == null)
+	player.head.rotation.x = 0.0
+	sw.guard.reset()
+	_check("dash slash: the perfect guard's flick and a dive after it leave a full arc, not its thin line", thin == [true, false, true, true, false], thin)
 	player.dash.dash_speed = dash_were[0]
 	player.dash.dash_time = dash_were[1]
 
@@ -1743,16 +1758,16 @@ func _dash_through(player, sw, place: Callable, n: int, put_away := false, tough
 		had = player.dash.charges
 		if s < 0.1:
 			out.frozen += 1
-			out.frozen_dashing += 1 if sw._hold_draw else 0   # (still on its way through)
+			out.frozen_dashing += 1 if sw.swing.held_back() else 0   # (still on its way through)
 		elif s < 0.9:
 			out.slow_frames += 1
-		if sw.swinging() and sw._through:
-			var side: float = sw._dash_pose(clampf(sw._dash_now(), 0.0, 1.0))[1].x
+		if sw.swinging() and sw.swing.goes_through():
+			var side: float = sw.path.dash(clampf(sw.swing.dash.place(), 0.0, 1.0)).dir.x
 			if out.first_side == 0.0:
 				out.first_side = side
 			out.last_side = side
-			out.flicked = out.flicked or sw._dash_now() > 1.9
-		out.cut = maxi(out.cut, sw._hits_this)
+			out.flicked = out.flicked or sw.swing.dash.place() > 1.9
+		out.cut = maxi(out.cut, sw.swing.hits)
 		if out.cut > 0:
 			out.cut_at = mini(out.cut_at, i)
 		var standing := 0
@@ -1779,6 +1794,118 @@ func _dash_through(player, sw, place: Callable, n: int, put_away := false, tough
 			f.queue_free()
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	return out
+
+
+# ---------------------------------------------------------------- the sword's moves, recorded
+# Every kind of cut, the dive, the guard, frame by frame: where the hand and the tip are, which slash of the combo it is, how
+# many it cut and how hard, how the view and the body go along. Kept in tests/golden/sword_traces.json: every run must match
+# it, so tidying the sword can't change how it feels. After a change to it you meant, save them anew:
+# bash tests/run_smoke.sh --only=swordtrace --record-traces.
+const SWORD_TRACES := "res://tests/golden/sword_traces.json"
+
+
+func _sword_trace_checks(player) -> void:
+	var sw = player.sword
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	_test_box(Vector3(300, -0.5, 0), Vector3(60, 1, 80))
+	player.buttons.always_read = true   # (the clicks below count without a mouse)
+	# (No sway: its breathing goes on from whatever ran before.)
+	var kept := {}
+	var give := func(values: Dictionary) -> void:
+		for k: String in values:
+			if not kept.has(k):
+				kept[k] = sw.st.get(k)
+			sw.st.set(k, values[k])
+	give.call({sway = false, cut_freeze = 0.055, dash_end_freeze = 0.055})   # (freezes that don't end right on a frame: which side of it they'd fall is chance)
+	var traces := {}
+	var click := func() -> void: sw._click_left = 0.05
+	var dash := func() -> void: player.dash.start(Vector3.ZERO, Vector3.FORWARD)
+	var hit := func(amount: float, from: Vector3) -> Callable: return func() -> void:
+		seed(1)   # (a block's next pose is picked by chance)
+		player.take_hit(amount, from, "test")
+	var guard := func(on: bool) -> Callable: return func() -> void: sw.force_guard = on
+	var combo := {2: click, 30: click, 58: click}
+	traces["combo"] = await _sword_trace(player, combo, 100, [Vector3(0, 0, -2.0)])
+	traces["steered by a flick"] = await _sword_trace(player, {2: func() -> void:
+		sw._turned = Vector2(20.0, 8.0)
+		click.call()}, 35)
+	traces["lunge"] = await _sword_trace(player, {2: click}, 35, [Vector3(0, 0, -5.4)])
+	var wall := _test_box(Vector3(300, 1.5, -1.6), Vector3(4, 3, 0.3))
+	traces["off a wall"] = await _sword_trace(player, {2: click, 24: click}, 50)
+	wall.free()
+	traces["slide"] = await _sword_trace(player, {2: func() -> void:
+		player.sliding = true
+		click.call()}, 30, [Vector3(1.6, 0, -1.6)])
+	traces["dash, through them"] = await _sword_trace(player, {2: dash, 3: click}, 55, [Vector3(0.7, 0, -2.0), Vector3(-0.7, 0, -3.0)])
+	give.call({dash_style = 0})
+	traces["dash, held back"] = await _sword_trace(player, {2: dash, 3: click}, 55, [Vector3(0.7, 0, -2.0)])
+	give.call({dash_style = 1})
+	traces["on the hook"] = await _sword_trace(player, {2: func() -> void:
+		player.grapple._punch_target = get_nodes_in_group("fighters").back()
+		player.grapple._punch_t = 0.5
+		click.call()}, 40, [Vector3(0, 0, -2.0)])
+	traces["dive"] = await _sword_trace(player, {2: click}, 95, [Vector3(0, 0, -1.6)], 6.0)
+	traces["guard"] = await _sword_trace(player, {2: guard.call(true), 4: hit.call(30.0, Vector3.BACK), 40: hit.call(20.0, Vector3.BACK), 60: hit.call(12.0, Vector3(1, 0, 0.5)), 80: hit.call(90.0, Vector3.BACK), 82: guard.call(false)}, 135)
+	give.call({guard_look = 1})
+	traces["guard, spun up"] = await _sword_trace(player, {2: guard.call(true), 30: guard.call(false)}, 60)
+	give.call({guard_look = 0, swing_style = 1})
+	traces["snap"] = await _sword_trace(player, combo, 100)
+	give.call({swing_style = 0, quick_cut = false})
+	traces["classic"] = await _sword_trace(player, combo, 100)
+	for k: String in kept:
+		sw.st.set(k, kept[k])
+	player.buttons.always_read = false
+	# Each has to be what it's called: the blade moved, how many it cut, which slashes of the combo there were.
+	var cuts := {}
+	var steps := {}
+	var idle := []
+	for k: String in traces:
+		cuts[k] = traces[k].reduce(func(most: int, r: Array) -> int: return maxi(most, r[1]), 0)
+		steps[k] = traces[k].reduce(func(most: int, r: Array) -> int: return maxi(most, r[0]), 0)
+		if traces[k].all(func(r: Array) -> bool: return Vector3(r[6], r[7], r[8]).distance_to(Vector3(traces[k][0][6], traces[k][0][7], traces[k][0][8])) < 0.5):
+			idle.append(k)
+	_check("sword traces: every cut, the dive and the guard happened (the blade moved, the combo went to its third slash, whoever stood there was cut)",
+		idle.is_empty() and [steps["combo"], steps["snap"], steps["classic"]] == [2, 2, 2] and cuts["combo"] == 1 and cuts["lunge"] == 1 and cuts["slide"] == 1 and cuts["dash, through them"] == 2
+		and cuts["dash, held back"] == 1 and cuts["on the hook"] == 1 and cuts["dive"] == 1 and cuts["off a wall"] == 0, [idle, steps, cuts])
+	_compare_traces(SWORD_TRACES, traces, "swordtrace", "sword traces: every cut, the dive and the guard are exactly as recorded")
+
+
+## One of them: `plan` = {frame: what happens then}, enemies standing at `foes` (from your feet), `up` metres above the floor (looking
+## down). A row a frame: the slash of the combo, how many it has cut, the damage done, hand, tip, how the view turns, how far it sinks.
+func _sword_trace(player, plan: Dictionary, frames: int, foes: Array = [], up := 0.0) -> Array:
+	var sw = player.sword
+	player.respawn()
+	player.global_position = Vector3(300, 0.05, 0)
+	player.rotation = Vector3.ZERO
+	player.head.rotation.x = 0.0
+	await _hitstop_over()
+	var fs: Array = foes.map(func(at: Vector3): return _spawn_fighter(Vector3(300, 0, 0) + at, {"max_health": 1000.0, "tier": 0}))
+	await _frames(90)   # (at rest, the combo forgotten)
+	player.global_position = Vector3(300, 0.05 + up, 0)
+	player.head.rotation.x = -1.0 if up > 0.0 else 0.0
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	player.dash.charges = player.dash.max_charges()
+	sw._peak = 0.0
+	sw.guard._strain_clock = 0.0   # (the tremble of a guard that is nearly through)
+	var health := func() -> float: return fs.reduce(func(sum: float, f) -> float: return sum + f.health.health, 0.0)
+	var full: float = health.call()
+	var rows := []
+	for i in frames:
+		if plan.has(i):
+			plan[i].call()
+		await physics_frame
+		var hand: Transform3D = sw.view.pivot.transform
+		var lately: bool = sw.since_swing < 1.0   # (else that's still the one before this run)
+		var row := [sw.swing.step if lately else 0, sw.cut_count() if lately else 0, snappedf(full - health.call(), 0.01)]
+		for v: Vector3 in [hand.origin, hand * Vector3(0.0, sw.path.blade_len, 0.0), player.camera.swing_view]:
+			row.append_array([snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)])
+		row.append(snappedf(player.camera.swing_dip, 0.001))
+		rows.append(row)
+	player.sliding = false
+	for f in fs:
+		f.queue_free()
+	return rows
 
 
 ## Reading your attacks (ThreatReader): a held aim counts, a quick one doesn't; a rail charge

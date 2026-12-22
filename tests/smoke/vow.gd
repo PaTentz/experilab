@@ -269,7 +269,7 @@ func _parry_him(player, pair, f, lined: bool) -> Dictionary:
 	pair._anchor = f
 	pair._late[o] = 5.0 if lined else 0.0
 	player.health = player.max_health
-	player.sword._lowered_t = 9.0
+	player.sword.guard._lowered = 9.0
 	var out := {"through": 0, "thrown": 0}
 	var a := func(_n, _f) -> void: out["through"] += 1
 	var b := func(_w) -> void: out["thrown"] += 1

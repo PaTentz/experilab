@@ -20,7 +20,6 @@ lab_section = "Sword"
 lab_tab = "Weapons"
 category = 1
 tags = PackedStringArray("blade")
-reach = 3.0
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 crosshair = 3
 aim_assist = 0.0
