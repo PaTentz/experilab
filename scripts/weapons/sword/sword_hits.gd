@@ -172,12 +172,9 @@ func _damage_to(t: Node, is_strike: bool) -> float:
 
 ## The blow lands. Clear Freezes: a cut brings its own freeze (_freeze_on), and a dash cut going through has only the one at its end.
 func _land(t: Node, kind: StringName, dmg: float, at: Vector3, blow: Strike) -> HitResult:
-	Fx.no_freeze = _sword.swing.goes_through()
-	Fx.own_freeze = _sword.st.clear_freezes and _sword.swing.dash == null
-	var result := Combat.strike(t, kind, dmg, at, blow)
-	Fx.no_freeze = false
-	Fx.own_freeze = false
-	return result
+	blow.no_freeze = _sword.swing.goes_through()
+	blow.own_freeze = _sword.st.clear_freezes and _sword.swing.dash == null
+	return Combat.strike(t, kind, dmg, at, blow)
 
 
 ## Everyone who listens hears of a hit, always in this order: the crosshair, the style meter, the sword's own (its

@@ -70,7 +70,7 @@ func freeze_for(damage: float) -> float:
 func landed(f: Fighter, hit: HitInfo, r: HitResult) -> void:
 	if fight_feel <= 0.0 or r.damage <= 0.0:
 		return
-	if not player.is_dashing() and not Fx.own_freeze:   # (through them, not into them)
+	if not player.is_dashing() and not Combat.now.own_freeze:   # (through them, not into them)
 		Fx.hitstop(freeze_for(f.feel.blast if f.feel != null else r.damage))
 	var sparks := hit.hit_sparks if hit.hit_sparks != null else Fx.hit_sparks   # (each weapon its own)
 	if sparks.hit_bits > 0.0:
@@ -83,7 +83,7 @@ func landed(f: Fighter, hit: HitInfo, r: HitResult) -> void:
 func _killed(f: Fighter) -> void:
 	if f.feel != null and f.feel.kill_moment and f.def.tier >= FighterDef.Tier.MINI_BOSS:   # (a boss: its own moment)
 		return
-	if not Fx.own_freeze:
+	if not Combat.now.own_freeze:
 		Fx.hitstop((dash_kill_freeze if player.is_dashing() else kill_freeze) * fight_feel)
 	player.camera.punch_fov(-kill_kick * fight_feel)
 	player.camera.add_trauma(kill_shake * fight_feel)

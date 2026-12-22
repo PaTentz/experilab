@@ -92,7 +92,8 @@ func catches(hit: HitInfo) -> HitResult:
 	r.armored = true
 	r.warded = true
 	_unearned = 0
-	var way := _clash(hit.at, f.target is Node3D, 1.8, 22)
+	var way := _toward_you(hit.at)
+	Fx.clash(hit.at, way)
 	if hit.has("melee"):
 		_raised = false
 		var m := f.move_by_id(f.def.guard_answer)
@@ -105,13 +106,9 @@ func catches(hit: HitInfo) -> HitResult:
 	return r
 
 
-# Steel on steel at `at`, sparks toward you. Which way that is.
-func _clash(at: Vector3, you_are_there: bool, size: float, sparks: int) -> Vector3:
-	var way := (f.target.global_position + Vector3.UP * 1.2 - at).normalized() if you_are_there else -f.global_basis.z
-	Fx.impact(at, Color(1.0, 0.95, 0.85), size)
-	Fx.spray(Fx.parry_sparks, at, way, [Color.WHITE, Color(1.0, 0.8, 0.45)], 1.0, sparks)
-	Sfx.play("sword_clang", at)
-	return way
+# The way from `at` to your middle (nobody there: straight ahead of it).
+func _toward_you(at: Vector3) -> Vector3:
+	return (f.target.global_position + Vector3.UP * 1.2 - at).normalized() if is_instance_valid(f.target) else -f.global_basis.z
 
 
 # ---------------------------------------------------------------- your hook
@@ -127,7 +124,7 @@ func parry_hook(at: Vector3) -> bool:
 		return false
 	if f.situation == &"idle" or f.situation == &"home":
 		f.notice()
-	_clash(at, f.target != null and is_instance_valid(f.target), 1.6, 18)
+	Fx.clash(at, _toward_you(at), 1.6, 18)
 	f.hook_parried.emit(at)
 	return true
 

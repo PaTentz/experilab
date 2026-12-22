@@ -120,7 +120,7 @@ func hit_it(damage: float, from: Vector3) -> void:
 	var frame := Engine.get_physics_frames()
 	blast = damage + (blast if frame == _blast_frame else 0.0)
 	_blast_frame = frame
-	if hitstop_on_it > 0.0 and damage >= big_hit and not Fx.own_freeze:
+	if hitstop_on_it > 0.0 and damage >= big_hit and not Combat.now.own_freeze:
 		Fx.hitstop(hitstop_on_it)
 	if flash_time > 0.0 and not _meshes.is_empty():
 		_overlay(_flash_mat)
