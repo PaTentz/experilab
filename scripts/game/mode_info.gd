@@ -17,6 +17,9 @@ extends Resource
 @export_file("*.tscn") var scene := ""
 ## A level you roam with doors to the fights (VERTIGO): "leave" in a fight brings you back out of the door you took.
 @export var hub := false
+## Big scenes it brings in by their path (VERTIGO: the games on its arcade machines). They are read with it, while you are still in the
+## menu or at the door; one that's missing here is read as you arrive, and the black lasts longer.
+@export_file("*.tscn") var read_ahead: PackedStringArray = PackedStringArray()
 @export var sky: SkyLook                    ## its world's sky and light (resources/skies/); none: the plain sky
 
 @export_group("Fight")

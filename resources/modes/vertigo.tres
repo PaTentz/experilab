@@ -11,4 +11,5 @@ title = "VERTIGO"
 lab_label = "Vertigo (tall city — roam the sky)"
 hub = true
 scene = "res://scenes/levels/vertigo/vertigo.tscn"
+read_ahead = PackedStringArray("res://prototypes/three_lemons/three_lemons.tscn", "res://prototypes/tower/scenes/rage_arcade.tscn", "res://prototypes/ritual_loop/ritual_loop.tscn")
 sky = ExtResource("2_sky")

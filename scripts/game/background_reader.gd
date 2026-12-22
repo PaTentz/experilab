@@ -10,7 +10,7 @@ extends RefCounted
 ## - here() lets the read that is on finish first;
 ## - a read asked for starts once nothing was read here for a few frames.
 
-const CALM_FRAMES := 10   ## a level that just came in still reads things of its own for a few frames
+const CALM_FRAMES := 4   ## a level that just came in still reads things of its own for a few frames
 
 static var _kept := {}                    ## path -> what was read: it stays until somebody forget()s it
 static var _waiting: Array[String] = []   ## asked for, in turn

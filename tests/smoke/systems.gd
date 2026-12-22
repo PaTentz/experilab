@@ -1842,6 +1842,8 @@ func _perf_checks() -> void:
 	# in the Lab starts reading its files on a thread meanwhile, so the load frame mostly builds it.
 	var hub_file: String = Modes.get_mode(7).scene
 	var fades = root.get_node("Transition")
+	var waits: float = fades.max_wait
+	fades.max_wait = 20.0   # (what comes first is checked here, not when it gives up: a busy PC reads for longer than 2 s)
 	fades.force_fades = true
 	var at_start := [false, false, false]   # (its files still being read as this frame began; black and waiting for them once; the swap came with them still being read)
 	var on_swap := func() -> void: at_start[2] = at_start[0]
@@ -1856,7 +1858,7 @@ func _perf_checks() -> void:
 		i += 1
 		var f0 := Time.get_ticks_usec()
 		await process_frame
-		at_start[0] = not fades._reads.is_empty()
+		at_start[0] = BackgroundReader.busy()
 		at_start[1] = at_start[1] or (at_start[0] and fades._alpha >= 1.0)
 		var ms := (Time.get_ticks_usec() - f0) / 1000.0
 		lvl = current_scene.get_node_or_null("Vertigo") if current_scene != null else null
@@ -1867,6 +1869,7 @@ func _perf_checks() -> void:
 		if lvl != null and lvl.nav_ready and get_first_node_in_group("player") != null and i > 10:
 			break
 	fades.force_fades = false
+	fades.max_wait = waits
 	fades.swapped.disconnect(on_swap)
 	var bake: float = lvl.nav.bake_ms if lvl != null and lvl.nav_ready else 99999.0
 	var hub_path: String = Modes.get_mode(7).scene
@@ -1891,6 +1894,7 @@ func _perf_checks() -> void:
 		lab.panel.tabs.current_tab = tab
 		open_ms = maxf(open_ms, (Time.get_ticks_usec() - t0) / 1000.0)
 	lab.close()
+	await _until(func(): return not fades.busy(), 900)   # (left while it is still black, the next place comes in later than the checks below)
 	await _mode_back(5)
 	var words_with := true   # (a file read by path in _ready is read inside the load frame: 34 ms for his)
 	for pair: Array in [["res://scenes/npc/consultant.tscn", "consultant.dialogue"], ["res://scenes/levels/vertigo/park.tscn", "leprechauns.dialogue"]]:

@@ -4,7 +4,7 @@ extends CanvasLayer
 ## A small "loading…" sits in the corner while black (the freezes happen then: the screen
 ## can't redraw mid-freeze, so it has to be up before). Tuned from the Lab's "Transition" section.
 ## The black and the label are a scene (scenes/ui/transition.tscn).
-## Files read in the background (SceneLoader.warm: the next place) are waited for while black, not inside
+## Files read in the background (BackgroundReader: the next place, what it brings in) are waited for while black, not inside
 ## the swap's frame (a frozen frame instead of a "loading…" screen).
 
 @export var enabled := true                                ## fade to black when switching scenes (off: they swap instantly)
@@ -27,8 +27,7 @@ var phase := Phase.IDLE
 var force_fades := false   ## tests: fade even when headless (headless swaps instantly to keep tests fast)
 
 var _target := ""          ## scene to load; "" = reload the current one
-var _reads: Array[String] = []   ## files being read on a thread for the next scene (wait_for_read)
-var _just_read := false   ## they were still being read last frame: the end of a read lands on the main thread, so the swap takes the frame after
+var _just_read := false   ## files were still being read last frame: the end of a read lands on the main thread, so the swap takes the frame after
 var _alpha := 0.0
 var _wait_t := 0.0
 var _smooth := 0
@@ -80,20 +79,6 @@ func reload() -> void:
 	go("")
 
 
-## A file the next scene needs is being read in the background (BackgroundReader):
-## once black, the swap waits for it (up to max_wait), so the read isn't inside the swap's frame.
-func wait_for_read(path: String) -> void:
-	if path != "" and not _reads.has(path):
-		_reads.append(path)
-
-
-func _still_reading() -> bool:
-	for p: String in _reads.duplicate():
-		if not BackgroundReader.is_reading(p):
-			_reads.erase(p)
-	return not _reads.is_empty()
-
-
 func _process(_delta: float) -> void:
 	if phase == Phase.IDLE:
 		return
@@ -104,7 +89,7 @@ func _process(_delta: float) -> void:
 	match phase:
 		Phase.OUT:
 			_show(_alpha + dt / maxf(fade_out, 0.001))
-			var reading := _still_reading()
+			var reading := BackgroundReader.busy()
 			var hold := (reading or _just_read) and _wait_t < max_wait
 			_just_read = reading
 			if _alpha >= 1.0 and hold:   # (black: "loading…" while the files finish, and one frame more)
@@ -119,7 +104,7 @@ func _process(_delta: float) -> void:
 				swapped.emit()
 		Phase.WAIT:
 			_wait_t += dt
-			_smooth = _smooth + 1 if dt < 1.0 / 40.0 else 0
+			_smooth = _smooth + 1 if dt < 1.0 / 40.0 and not BackgroundReader.busy() else 0   # (what the place reads for later stutters as it comes in: an arcade game, 0.4 s)
 			if _smooth >= smooth_frames or _wait_t >= max_wait:
 				phase = Phase.IN
 				_label.visible = false

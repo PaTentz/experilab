@@ -12,14 +12,15 @@ static func warm(path: String) -> void:
 	if path != "" and not kept.has(path) and not BackgroundReader.is_reading(path):
 		BackgroundReader.ask(path)
 		StartupLog.reading(path)
-		Transition.wait_for_read(path)
 
 
-## The place this mode plays in, read ahead.
+## The place this mode plays in, read ahead, and after it what it brings in by path.
 static func warm_mode(id: int) -> void:
 	var info := Modes.get_mode(id)
 	if info != null:
 		warm(info.scene)
+		for path in info.read_ahead:
+			BackgroundReader.ask(path)
 
 
 ## A place's scene: kept, read ahead (waits for the end of it if need be) or read now. Null when there is no such file.

@@ -1409,6 +1409,10 @@ func _arcade_checks() -> void:
 		DirAccess.remove_absolute(c.game_path)
 		c.free()
 	_check("arcade: the machines' games are read one at a time, the next when the one before is in", busy and waited and first_done and second_done, [busy, waited, first_done, second_done])
+	var ahead := Array(Modes.get_mode(Modes.VERTIGO).read_ahead)
+	var games: Array = root.find_children("*", "ArcadeCabinet", true, false).map(func(c: Node) -> String: return c.game_path)
+	_check("arcade: the games on VERTIGO's machines are read ahead with it (its read_ahead list): read as you arrive they stutter, 0.4 s",
+		games.size() == 3 and games.all(func(g: String) -> bool: return g in ahead) and ahead.all(func(g: String) -> bool: return g in games), [games, ahead])
 	await _read_apart_checks()
 	await _grandma_checks(cab, me)
 	await _ritual_god_checks(ritual, me)
