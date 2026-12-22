@@ -332,6 +332,7 @@ func _clear_group(group: String) -> void:
 static func format_time(t: float) -> String:
 	if t < 0.0:
 		return "--:--.--"
+	@warning_ignore("integer_division")
 	return "%d:%05.2f" % [int(t) / 60, fmod(t, 60.0)]
 
 

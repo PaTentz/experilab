@@ -41,6 +41,7 @@ static func title(text: String, size := 50) -> Label:
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", GOLD)
 	l.add_theme_color_override("font_outline_color", INK)
+	@warning_ignore("integer_division")
 	l.add_theme_constant_override("outline_size", maxi(size / 4, 8))
 	return l
 

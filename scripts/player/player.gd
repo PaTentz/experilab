@@ -898,7 +898,7 @@ func cant_be_hurt() -> bool:
 
 ## How low you can fall before you're off the world: a level's line, or your own.
 func fall_height() -> float:
-	return fall_line.value(kill_plane_y)
+	return fall_line.or_else(kill_plane_y)
 
 
 ## Fell off the world: back to the start, or (falls_kill: a fight) a death like any other, so the fight sees it.

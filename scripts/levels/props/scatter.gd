@@ -67,7 +67,10 @@ func _ready() -> void:
 
 func _changed() -> void:
 	if is_inside_tree():
-		_rebuild.call_deferred() if Engine.is_editor_hint() else _rebuild()
+		if Engine.is_editor_hint():
+			_rebuild.call_deferred()
+		else:
+			_rebuild()
 
 
 ## The points it covers (world), in the order they're drawn, and each one's random numbers.
@@ -78,7 +81,7 @@ func _points() -> Array:
 	for c in get_children():
 		if c is ScatterHole:
 			holes.append(c)
-	var hills: Array = []
+	var hills: Array[BallPiece] = []
 	var root := owner if owner != null else self
 	for b in root.find_children("*", "BallPiece", true, false):
 		if not (b as BallPiece).whole():
@@ -96,8 +99,8 @@ func _points() -> Array:
 		var p := global_transform * local
 		if holes.any(func(h: ScatterHole) -> bool: return h.covers(p)):
 			continue
-		for h in hills:
-			p.y = maxf(p.y, (h as BallPiece).top_at(p.x, p.z))
+		for h: BallPiece in hills:
+			p.y = maxf(p.y, h.top_at(p.x, p.z))
 		out.append([p, r])
 	return out
 

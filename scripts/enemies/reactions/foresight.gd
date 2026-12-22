@@ -61,11 +61,11 @@ static func of(who: Node3D) -> Track:
 static func _watch(t: Track, who: Node3D, now: int) -> void:
 	var dt := 1.0 / Engine.physics_ticks_per_second
 	var missed := now - t.tick
-	var at := who.global_position
+	var stands := who.global_position
 	var v := (who as CharacterBody3D).velocity if who is CharacterBody3D else Vector3.ZERO
 	var a := Vector2(t.v.x, t.v.z)
 	var b := Vector2(v.x, v.z)
-	if t.tick < 0 or missed > 30 or at.distance_to(t.at) > v.length() * dt * missed + JUMPED:
+	if t.tick < 0 or missed > 30 or stands.distance_to(t.at) > v.length() * dt * missed + JUMPED:
 		t.trail.clear()
 		t.lap = 0.0
 		t.turn = 0.0
@@ -80,12 +80,12 @@ static func _watch(t: Track, who: Node3D, now: int) -> void:
 		t.turn = lerpf(t.turn, clampf(a.angle_to(b) / dt, -8.0, 8.0) if a.length() > 3.0 and b.length() > 3.0 else 0.0, 1.0 - exp(-dt / 0.3))
 		t.fall = lerpf(t.fall, clampf((v.y - t.v.y) / dt, -80.0, 0.0), 1.0 - exp(-dt / 0.05))
 	t.tick = now
-	t.at = at
+	t.at = stands
 	t.v = v
 	t.step_in -= dt
 	if t.step_in <= 0.0:
 		t.step_in = maxf(t.step_in + STEP, 0.0)
-		t.trail.append(at)
+		t.trail.append(stands)
 		if t.trail.size() > KEEP:
 			t.trail.pop_front()
 	t.look_in -= dt

@@ -204,7 +204,6 @@ func _carry() -> float:
 
 
 func _want_slash(want: Want) -> void:
-	var st := _sword.st
 	var swing := _sword.swing
 	var kick := _path.view_kick(swing)
 	var from := swing.cuts_from()

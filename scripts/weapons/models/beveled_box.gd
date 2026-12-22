@@ -50,9 +50,9 @@ func _create_mesh_array() -> Array:
 				x[u] = i[u] * q.x
 				x[v] = i[v] * q.y
 				pts.append(x)
-			var way := Vector3.ZERO
-			way[a] = s
-			face.call(pts, way, 0.0)
+			var straight := Vector3.ZERO
+			straight[a] = s
+			face.call(pts, straight, 0.0)
 			for s2: float in [-1.0, 1.0]:   # (the edge between this side and the next one round)
 				var e: Array[Vector3] = []
 				for q: Vector2 in [Vector2(0, -1), Vector2(0, 1), Vector2(1, 1), Vector2(1, -1)]:
@@ -61,10 +61,10 @@ func _create_mesh_array() -> Array:
 					x[u] = (i[u] if q.x == 0.0 else h[u]) * s2
 					x[v] = i[v] * q.y
 					e.append(x)
-				var out := Vector3.ZERO
-				out[a] = s
-				out[u] = s2
-				face.call(e, out.normalized(), 1.0)
+				var way := Vector3.ZERO
+				way[a] = s
+				way[u] = s2
+				face.call(e, way.normalized(), 1.0)
 	for k in 8:
 		var s := Vector3(1 if k & 1 else -1, 1 if k & 2 else -1, 1 if k & 4 else -1)
 		var tri: Array[Vector3] = [Vector3(h.x, i.y, i.z) * s, Vector3(i.x, h.y, i.z) * s, Vector3(i.x, i.y, h.z) * s]

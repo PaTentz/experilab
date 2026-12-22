@@ -33,7 +33,7 @@ func _init() -> void:
 			var fore := arm * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-7)), Vector3(0, -0.70, 0))
 			put["forearm_l"] = fore
 			put["hand_l"] = fore * Transform3D(Basis(), Vector3(0, -0.70, 0))
-	var look: Material
+	var look: Material = null
 	var format := 0
 	for n: String in put:
 		var m := load(FROM % n) as ArrayMesh

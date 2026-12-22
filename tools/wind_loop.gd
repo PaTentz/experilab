@@ -15,6 +15,7 @@ func _initialize() -> void:
 
 func _wind() -> AudioStreamWAV:
 	var n := int(RATE * SECONDS)
+	@warning_ignore("integer_division")
 	var fade := RATE / 4
 	var raw := PackedFloat32Array()
 	raw.resize(n + fade)

@@ -40,6 +40,7 @@ func _init() -> void:
 		var to := "res://assets/models/%s/%s.res" % [who, piece]
 		m.take_over_path(to)
 		var e := ResourceSaver.save(m, to, ResourceSaver.FLAG_COMPRESS)
+		@warning_ignore("integer_division")
 		print(piece, " ", m.surface_get_array_index_len(0) / 3, " lods ", im.get_surface_lod_count(0), " ", error_string(e))
 	quit()
 

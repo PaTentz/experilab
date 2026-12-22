@@ -60,7 +60,7 @@ static func weapon_ids() -> PackedStringArray:
 	const FOLDER := "res://resources/weapons/"
 	var out := PackedStringArray()
 	for entry: String in ResourceLoader.list_directory(FOLDER):
-		var id := entry.trim_suffix("/")
-		if ResourceLoader.exists(FOLDER + id + "/" + id + "_weapon.tres"):
-			out.append(id)
+		var folder := entry.trim_suffix("/")
+		if ResourceLoader.exists(FOLDER + folder + "/" + folder + "_weapon.tres"):
+			out.append(folder)
 	return out

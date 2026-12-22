@@ -46,8 +46,8 @@ static func forget() -> void:
 	_read_before.clear()
 
 
-static func is_heading(info: Dictionary) -> bool:
-	return info["usage"] & PROPERTY_USAGE_GROUP
+static func is_heading(property: Dictionary) -> bool:
+	return property["usage"] & PROPERTY_USAGE_GROUP
 
 
 # ---------------------------------------------------------------- the things in it
@@ -131,10 +131,10 @@ func has(setting: String) -> bool:
 
 
 ## [name, number] of each item of a choice (@export_enum): "Name:5" says its number, else they count up.
-static func choices(info: Dictionary) -> Array:
+static func choices(property: Dictionary) -> Array:
 	var out := []
 	var next := 0
-	for item in String(info.get("hint_string", "")).split(",", false):
+	for item in String(property.get("hint_string", "")).split(",", false):
 		var number := int(item.get_slice(":", 1)) if item.contains(":") else next
 		out.append([item.get_slice(":", 0), number])
 		next = number + 1

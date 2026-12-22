@@ -24,7 +24,7 @@ func on() -> bool:
 
 
 ## The value of the one who took hold last; nobody holds it: `otherwise`.
-func value(otherwise: Variant) -> Variant:
+func or_else(otherwise: Variant) -> Variant:
 	return _by.values().back() if on() else otherwise
 
 

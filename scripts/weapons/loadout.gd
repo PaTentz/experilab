@@ -70,7 +70,7 @@ func _ready() -> void:
 	var kept: Array = Settings.get_kept("loadout_slots", [])
 	_slots.clear()
 	var first: Array = Weapons.ROSTER.default_loadout.map(func(d: WeaponDef) -> StringName: return d.id)   # (the roster says what a new player carries)
-	for id in (kept if not kept.is_empty() else first):
+	for id: Variant in (kept if not kept.is_empty() else first):
 		_slots.append(StringName(id))
 	throwable = StringName(Settings.get_kept("loadout_throwable", ""))   # (none yet: the fire bow replaced the explosive)
 	consumable = StringName(Settings.get_kept("loadout_consumable", "heal"))

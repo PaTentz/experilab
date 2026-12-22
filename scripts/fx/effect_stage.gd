@@ -18,6 +18,7 @@ var _unshaded := {}      ## these four: a colour (and a look's numbers) -> its m
 var _see_through := {}
 var _soft_still := {}
 var _soft_lines := {}
+@warning_ignore("unused_private_class_variable")
 var _kept: Array[Material] = [unshaded(Color.WHITE), fading(Color.WHITE)]   ## for good, whatever clear() empties: a material's shader goes with the last one that uses it
 
 
@@ -53,12 +54,12 @@ func add_mesh(mesh: Mesh, material: Material, opacity := 1.0) -> MeshInstance3D:
 ## Into the world, as solid as it's set and as all effects are.
 func put_up(m: GeometryInstance3D, opacity: float) -> void:
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var see_through := 1.0 - clampf(opacity * Fx.effects_opacity, 0.0, 1.0)
-	m.transparency = see_through
+	var faint := 1.0 - clampf(opacity * Fx.effects_opacity, 0.0, 1.0)
+	m.transparency = faint
 	add_child(m)
 	if Fx.effects_fade_in > 0.0:
 		m.transparency = 1.0
-		m.create_tween().tween_property(m, "transparency", see_through, Fx.effects_fade_in)
+		m.create_tween().tween_property(m, "transparency", faint, Fx.effects_fade_in)
 
 
 ## A flash of light at `at` that dies out over `secs`.

@@ -56,11 +56,13 @@ func shapes() -> Array:
 		sm.radius = radius
 		sm.height = radius * 2.0
 		sm.radial_segments = sides
+		@warning_ignore("integer_division")
 		sm.rings = maxi(sides / 2, 4)
 		var ss := SphereShape3D.new()
 		ss.radius = radius
 		return [{"xf": Transform3D(Basis(), mid), "mesh": sm, "shape": ss}]
 	# The top of a ball: rings from the top down to where it's cut, and a flat bottom.
+	@warning_ignore("integer_division")
 	var rings := maxi(sides / 3, 6)
 	var cut := acos(clampf((radius - h) / radius, -1.0, 1.0))   # angle from the top to the cut
 	var st := SurfaceTool.new()

@@ -48,7 +48,7 @@ var using_item := &""   ## the item they're using right now (drinking a heal), &
 var drinks_seen := 0       ## (tests) how many times they were seen starting to use one
 var moves_seen := 0        ## (tests) swings of a swung weapon played on their model
 var thrown: Shot          ## their boomerang in flight here (its copy): their hand shows empty until it's back
-var rope_point = null      ## where their grapple is (Vector3), or null
+var rope_point: Variant = null      ## where their grapple is (Vector3), or null
 
 var _speed := 0.0          # smoothed ground speed (m/s), for the walk
 var _vel := Vector3.ZERO

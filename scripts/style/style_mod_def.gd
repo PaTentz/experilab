@@ -27,7 +27,7 @@ extends Resource
 ## Does it apply? `state`: your PlayerState; `flags`: what you were doing back then (-1: now);
 ## `dist`: how far what you hit is (-1: no target); `move_ids`: the moves it would stack on.
 func applies(state: Variant, flags := -1, dist := -1.0, move_ids: Array = []) -> bool:
-	for move in move_ids:
+	for move: Variant in move_ids:
 		if skip_moves.has(move):
 			return false
 	if min_distance > 0.0 or max_distance > 0.0:

@@ -35,7 +35,7 @@ static func _warm_shots(def: FighterDef) -> void:
 			all.append_array(ph.add_moves)
 	for m in all:
 		if m != null:
-			for v in m.volleys + [m.at_your_dash]:
+			for v: VolleyDef in m.volleys + [m.at_your_dash]:
 				if v != null:
 					v.warm()
 

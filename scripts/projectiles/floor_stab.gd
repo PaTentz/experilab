@@ -49,6 +49,7 @@ static func line(d: StabDef, f: Fighter, target: Node3D, what: String) -> Array[
 		s.reset_physics_interpolation()
 		out.append(s)
 	if not out.is_empty():
+		@warning_ignore("integer_division")
 		Sfx.play_def(d.warn_sound, out[out.size() / 2].global_position)
 	return out
 

@@ -29,7 +29,7 @@ static func _places(v: Volley, rng: RandomNumberGenerator) -> Array[Vector3]:
 	if v.def.aim == VolleyDef.Aim.RAIN_ON_SPOTS and v.arena != null and is_instance_valid(v.arena):
 		var spots := v.arena.spots(ArenaSpot.Kind.DROP)
 		spots.shuffle()
-		for s in spots.slice(0, mini(v.def.count, spots.size())):
+		for s: Node3D in spots.slice(0, mini(v.def.count, spots.size())):
 			out.append(s.global_position)
 	if out.is_empty():
 		var c := v.target.global_position if v.target_ok() else v.origin

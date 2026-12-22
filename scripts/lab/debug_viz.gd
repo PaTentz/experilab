@@ -43,7 +43,7 @@ func _process(_delta: float) -> void:
 	if not (show_velocity or show_wall_probes or show_ground_normal or show_hitboxes or show_attack_zones or show_nav):   # (show_shots draws as the gun says: _on_shot)
 		return
 
-	var _cfg = DebugDraw3D.new_scoped_config().set_thickness(0.0)   # thin 1 px lines (default is volumetric)
+	var _cfg := DebugDraw3D.new_scoped_config().set_thickness(0.0)   # thin 1 px lines (default is volumetric)
 	var p := _player
 	# Low and slightly ahead, so first-person view sees them on the floor instead of through them.
 	var center := p.global_position + Vector3.UP * 0.15
@@ -96,7 +96,7 @@ func _process(_delta: float) -> void:
 func _on_shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool) -> void:
 	if not show_shots:
 		return
-	var _cfg = DebugDraw3D.new_scoped_config().set_thickness(0.0)
+	var _cfg := DebugDraw3D.new_scoped_config().set_thickness(0.0)
 	var color := Color(1.0, 0.2, 0.2) if hit_target else (Color(1.0, 0.9, 0.3) if hit_world else Color(0.6, 0.6, 0.6))
 	# The ray really starts at the eye; begin drawing 1.5 m out so it reads as a line, not a wall.
 	var start := from + (to - from).limit_length(1.5)

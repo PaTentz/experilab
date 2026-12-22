@@ -106,6 +106,7 @@ func take_state(from: int, m: Array) -> void:
 		to_host("p_sync")
 	p.heat = float(ps[1])
 	var all: PackedFloat32Array = ps[2] if ps[2] is PackedFloat32Array else PackedFloat32Array()
+	@warning_ignore("integer_division")
 	var n := mini(all.size() / LeprechaunPark.NET_FLOATS, p.leps.size())
 	for i in n:
 		var o := i * LeprechaunPark.NET_FLOATS

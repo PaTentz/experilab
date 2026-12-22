@@ -392,12 +392,12 @@ func cmd_goto(boss: String) -> bool:
 
 ## The boss doors in this hub, by name.
 func goto_tokens() -> Array:
-	var out: Array = []
+	var words: Array = []
 	for d: Node in get_tree().get_nodes_in_group("portals"):
 		var t := (d as Portal).title
 		if t != "" and not t.begins_with("back"):
-			out.append(_door_word(d as Portal))
-	return out
+			words.append(_door_word(d as Portal))
+	return words
 
 
 # One word for a door: its sign, small, without "the" ("THE PIT": pit).

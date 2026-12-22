@@ -7,7 +7,6 @@ extends Area3D
 ## every tick it's on, whether you're inside.
 
 static var _q: PhysicsShapeQueryParameters3D   # (one, used again and again: this runs every tick of a strike)
-static var _combat_script: Script
 
 
 func _ready() -> void:

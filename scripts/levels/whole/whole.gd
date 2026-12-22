@@ -146,6 +146,7 @@ func bake_and_save() -> void:
 	baked = made
 	var tris := 0
 	for s in made.shapes:
+		@warning_ignore("integer_division")
 		tris += s.get_faces().size() / 3
 	print("Whole: %s baked in %.1f s, %d triangles" % [path, (Time.get_ticks_msec() - t0) / 1000.0, tris])
 
@@ -428,6 +429,7 @@ static func _no_teeth(tris: Dictionary) -> Dictionary:
 	var looks := PackedInt32Array()
 	for l: int in tris:
 		all.append_array(tris[l])
+		@warning_ignore("integer_division")
 		for t in (tris[l] as PackedInt32Array).size() / 3:
 			looks.append(l)
 	var of_edge := {}   # an edge -> the triangles on it
@@ -437,6 +439,7 @@ static func _no_teeth(tris: Dictionary) -> Dictionary:
 		var edge := Vector2i(mini(a, b), maxi(a, b))
 		if not of_edge.has(edge):
 			of_edge[edge] = PackedInt32Array()
+		@warning_ignore("integer_division")
 		of_edge[edge].append(i / 3)
 	var beside: Array[PackedInt32Array] = []
 	beside.resize(looks.size())

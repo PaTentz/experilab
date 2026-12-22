@@ -217,7 +217,7 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 					moves.append(m)
 	_titled.clear()
 	for m in moves:
-		for v in m.volleys + [m.at_your_dash]:
+		for v: VolleyDef in m.volleys + [m.at_your_dash]:
 			_count_shots(v)
 	for m in moves:
 		m.timeline = (fs[0] as Fighter).timeline(m.id)
@@ -252,7 +252,7 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 			if not parts.has(pname):
 				parts[pname] = []
 			parts[pname].append(p)
-	for pname in parts:
+	for pname: String in parts:
 		_add("%s: part %s" % [t, pname], parts[pname])
 
 

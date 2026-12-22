@@ -41,10 +41,10 @@ static func _autoplay(menu: Node, word: String) -> void:
 			tree.create_timer(1.0).timeout.connect(func() -> void:
 				Lab.console.cmd_goto(a.get_slice("=", 1)))
 	tree.create_timer(4.0).timeout.connect(func() -> void:
-		var run := Run.current
-		print("autoplay: mode %s arena %s enemies %d doors %d boss %s" % [run.mode if run else "?", run.info.key if run else "?",
+		var game := Run.current
+		print("autoplay: mode %s arena %s enemies %d doors %d boss %s" % [game.mode if game else "?", game.info.key if game else "?",
 			tree.get_nodes_in_group("enemies").size(), tree.get_nodes_in_group("portals").size(),
-			run.boss_label() if run else "?"])
+			game.boss_label() if game else "?"])
 		var p := Players.local()   # (an exe starts from the MAIN preset: these two say whether it did)
 		if p != null:
 			print("autoplay: run speed %.1f, jump height %.1f" % [p.run_speed, p.jump_height]))

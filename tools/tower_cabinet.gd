@@ -214,8 +214,7 @@ func _block(at: Transform3D, size: Vector3, cut: float) -> void:
 ## (out: which way is outside, where the order of the corners doesn't say)
 func _quad_at(at: Transform3D, a: Vector3, b: Vector3, c: Vector3, d: Vector3, chance: float, out := Vector3.ZERO) -> void:
 	if out != Vector3.ZERO and (b - a).cross(c - a).dot(out) < 0.0:
-		_quad(_crooked(at * b), _crooked(at * a), _crooked(at * d), _crooked(at * c), chance) if c != d \
-			else _quad(_crooked(at * b), _crooked(at * a), _crooked(at * c), _crooked(at * c), chance)
+		_quad(_crooked(at * b), _crooked(at * a), _crooked(at * d), _crooked(at * c), chance)   # (a triangle: c and d are the same)
 		return
 	_quad(_crooked(at * a), _crooked(at * b), _crooked(at * c), _crooked(at * d), chance)
 

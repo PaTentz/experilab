@@ -17,7 +17,7 @@ signal slammed(fall_speed: float)
 var friend: RemotePlayer
 var health := 100.0          ## (unknown here: their game keeps it)
 var max_health := 100.0
-var grapple = null           ## (their rope isn't here: enemies that grab ropes leave them be)
+var grapple: Object = null           ## (their rope isn't here: enemies that grab ropes leave them be)
 var souls_rules := false     ## (their game keeps its own fight rules)
 var gravity := 24.0          ## (the player's default: what a boss's throw arcs use)
 var camera: Node3D           ## where they look from, turned the way they look

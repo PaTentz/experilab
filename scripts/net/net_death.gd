@@ -229,6 +229,7 @@ static func choose(spots: Array[Vector3], threats: Array[Vector3], killer_at: Ve
 			near = minf(near, s.distance_to(t))
 		scored.append([near, s])
 	scored.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	@warning_ignore("integer_division")
 	var best := maxi(1, scored.size() / 4)
 	return scored[randi() % best][1]
 

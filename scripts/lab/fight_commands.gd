@@ -61,7 +61,7 @@ func cmd_fighter(what: String, value: String = "") -> void:
 	match what:
 		"clear":
 			var n := 0
-			for f in Fighters.all().duplicate():   # (a copy: freeing changes the list)
+			for f: Fighter in Fighters.all().duplicate():   # (a copy: freeing changes the list)
 				f.queue_free()
 				n += 1
 			said.emit("Removed %d fighters" % n)
