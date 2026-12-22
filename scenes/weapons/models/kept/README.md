@@ -12,6 +12,7 @@ The models in use are one folder up.
 
 ## Putting one back
 
-- **A gun:** open the gun's file (the WeaponDef in resources/weapons) and drag the scene into **Hands Model**.
-- **The sword:** drag the scene into **Model** (group Look) of the sword's numbers (its BladeStats in resources/weapons), and set
-  **Slow Edge Color** back to cyan (0.3, 0.95, 1).
+- **A gun:** open its file (resources/weapons/pistol/pistol_weapon.tres, resources/weapons/rifle/rifle_weapon.tres) and drag
+  the scene into **Hands Model**.
+- **The sword:** drag the scene into **Model** (group Look) of resources/weapons/sword/sword_stats.tres, and set **Slow Edge
+  Color** back to cyan (0.3, 0.95, 1).

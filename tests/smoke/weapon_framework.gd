@@ -2105,6 +2105,22 @@ func _rifle_look(player) -> void:
 	lab.set_value("Assault rifle", "right_mouse", null)
 	_check("the AR's look: its heat is the gun's: the pipes go red hot, the screen counts the bullets left before it overheats (50 cold), it cools once you stop; its tube's lights say when the next grenade is ready",
 		cold == [0.0, 50.0] and hot[0] > 0.3 and is_equal_approx(hot[0], hot[1]) and hot[2] > 0.4 and hot[3] == float(50 - hot[4]) and after == [0.0, 50.0] and out == 0.0 and back == 1.0, [cold, hot, after, out, back])
+	# An Eject marker in a gun's scene: its shells fly from there; none, from the one place every gun shares.
+	var port := Marker3D.new()
+	port.name = "Eject"
+	port.position = Vector3(0.0, 0.5, 0.0)
+	var from_at := []
+	for marked: bool in [false, true]:
+		if marked:
+			m.add_child(port)
+		await _until(func() -> bool: return gun._cooldown <= 0.0, 60)
+		var went: bool = gun.try_fire()
+		var place: Node3D = port if marked else gun.view.eject
+		from_at.append([went, root.get_node("Fx")._casings.back().global_position.distance_to(place.global_position)])
+	var apart: float = port.global_position.distance_to(gun.view.eject.global_position)
+	port.free()
+	_check("a gun's shells fly from its scene's Eject marker, or from the place every gun shares when it has none",
+		apart > 0.2 and from_at.all(func(e: Array) -> bool: return e[0] and e[1] < 0.01), [apart, from_at])
 	lab.set_value("Ammo", "endless", null)
 
 

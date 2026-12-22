@@ -39,8 +39,8 @@ static func toss(gun: Gun, a: WeaponAction) -> void:
 	gun.view.shot(0.0, gun.shot_kick * TOSS_KICK / maxf(gun.stats.kick_back, 0.001))
 
 
-## Where a throw along `dir` starts: just in front of your eyes (`down` metres lower), or, right up against
-## a wall, at the wall.
+## Where a throw along `dir` starts: `ahead` metres in front of your eyes (`down` metres lower), or, right
+## up against a wall, at the wall.
 static func start(player: Player, dir: Vector3, down := 0.0, ahead := AHEAD) -> Vector3:
 	var eye := player.camera.global_position
 	var from := eye + dir * ahead + Vector3.DOWN * down

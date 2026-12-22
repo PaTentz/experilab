@@ -72,7 +72,7 @@ func _flight() -> Dictionary:
 		return {}
 	var g: Gun = player.gun
 	var a := g.shot_action()
-	if a == null or a.delivery != WeaponAction.Delivery.PROJECTILE or a.shot == null or a.shot.gravity <= 0.0:
+	if a == null or not a.throws() or a.shot.gravity <= 0.0:
 		return {}
 	var dir := -player.camera.global_basis.z
 	var speed := a.shot.speed * GunThrows.speed(g, a, g.charge if g.charging else 1.0)

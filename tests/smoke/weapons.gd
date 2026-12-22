@@ -2034,6 +2034,8 @@ func _drop_streak_check(gun) -> void:
 	var lab = root.get_node("Lab")
 	var file: WeaponStats = gun.def().stats
 	lab.set_value("Sniper", "drop_at_200", file.drop_at_200 * 10.0)
+	for spread: String in ["spread_first", "spread_max"]:   # (dead straight from the hip: at this range the spread could meet the floor before the wall)
+		lab.set_value("Sniper", spread, 0.0)
 	var wall := _test_box(Vector3(600, 5, -230), Vector3(10, 40, 0.5))
 	gun.player.head.rotation.x = atan(file.drop_at(230.0) * 10.0 / 230.0)
 	gun.ammo = gun.stats.magazine_size
@@ -2064,7 +2066,8 @@ func _drop_streak_check(gun) -> void:
 	_check("sniper drop: its streak bends by the drop set in the Lab (ten times the file's), as the shot does",
 		ends.size() == 1 and (ends[0] as Vector3).z < -229.0 and pieces >= 3 and by_file > 0.1 and asked > by_file * 5.0 and absf(bend - asked) < asked * 0.1,
 		[ends, pieces, bend, asked, by_file])
-	lab.set_value("Sniper", "drop_at_200", null)
+	for p: String in ["drop_at_200", "spread_first", "spread_max"]:
+		lab.set_value("Sniper", p, null)
 	wall.queue_free()
 	await _until_bolt_home(gun)
 

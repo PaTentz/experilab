@@ -67,10 +67,7 @@ func fire() -> Shot:
 	q.exclude = [player.get_rid()]
 	var hit := space.intersect_ray(q)
 	var aim: Vector3 = hit["position"] if not hit.is_empty() else eye + look * 300.0
-	var from := eye + look * 0.5
-	var near := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, from, Layers.SOLID, [player.get_rid()]))
-	if not near.is_empty():   # (right up against a wall: it starts at the wall)
-		from = (near["position"] as Vector3) - look * 0.05
+	var from := GunThrows.start(player, look, 0.0, 0.5)
 	var dir := (aim - from).normalized() if aim.distance_to(from) > 0.3 else look
 	var k := Shot.fire_yours(sd, player, DEF, from, dir, self, _target_near(eye, look) if home_on_aim else null, speed_mult, Combat.on_enemy(damage_mult), head_mult)   # (the enemies' files count in your health: on an enemy, like any shared hit)
 	if k != null:
