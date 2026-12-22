@@ -7,6 +7,7 @@ extends Node
 ## Kept apart from the Lab's tuning: a setting goes ON TOP of a Lab knob (scales it, flips
 ## it...) whenever the Lab sets that knob (on_top), so tuning and personal comfort never
 ## fight, the Lab keeps its own number, and every setting has its Lab twin: the knob itself.
+## As the game starts too: the Lab asks for each as it puts its sections' numbers on, right after every autoload is there.
 ## The same file also keeps your weapon wheel and loadout (the pause menu's Loadout page); Defaults leaves those alone.
 
 const PATH := "user://settings.cfg"
@@ -34,8 +35,6 @@ func _ready() -> void:
 			_knobs[t] = true
 	if _save_file:
 		_read()
-	for d in SettingDefs.LIST:   # (the Lab started before us: put every setting on its knobs now)
-		_push(d)
 
 
 ## What the player picked, from the file (the rest keeps the defaults).
