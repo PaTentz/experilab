@@ -1388,6 +1388,62 @@ func _hook_hands_off_checks(player) -> void:
 	g.hold_to_hang = keep[1]
 
 
+## What you hooked goes away (an enemy whose body is cleared, a wall that is taken out, cover that breaks): the rope lets go, and a hook still
+## flying at it catches nothing. S is held: a swing ends by nothing else.
+func _hook_gone_checks(player) -> void:
+	var g = player.grapple
+	var at := Vector3(0, 300, 1700)
+	var ground := _test_box(at + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	var rows := []
+	for what: String in ["enemy", "wall", "cover"]:
+		for when: String in ["held", "flying"]:
+			var spot := at + Vector3(0, 0, -16)
+			var thing: Node3D
+			if what == "enemy":
+				thing = _spawn_fighter(spot, {"max_health": 5000.0}, "res://scenes/enemies/hasp.tscn")
+			elif what == "wall":
+				thing = _test_box(spot + Vector3.UP * 2.0, Vector3(3, 4, 1))
+			else:
+				thing = load("res://scripts/enemies/arena/arena_piece.gd").new()
+				var shape := CollisionShape3D.new()
+				shape.shape = BoxShape3D.new()
+				shape.shape.size = Vector3(3, 4, 1)
+				thing.add_child(shape)
+				root.add_child(thing)
+				thing.global_position = spot + Vector3.UP * 2.0
+			g.release()
+			_put(player, at + Vector3(0, 0.1, 0))
+			await _until(func() -> bool: return g.state == g.IDLE and g.cooldown_left() <= 0.0, 120)
+			await _frames(5)
+			_aim_at(player, _combat().center(thing) if what == "enemy" else thing.global_position)
+			await _frames(2)
+			Input.action_press("move_back")
+			g.fire()
+			var on_it: bool = g.state == g.FLYING and g.caught == thing
+			g.last_end = &""
+			if when == "held":
+				await _until(func() -> bool: return g.state == g.HOOKED, 60)
+				await _frames(5)
+				on_it = on_it and g.state == g.HOOKED
+			if what == "cover":
+				thing.break_now()
+			else:
+				thing.free()
+			var held := 0
+			for i in 20:
+				await physics_frame
+				held += 1 if g.state == g.HOOKED else 0
+			Input.action_release("move_back")
+			rows.append([what, when, on_it, held, g.last_end])
+			if is_instance_valid(thing):
+				thing.free()
+	ground.queue_free()
+	g.release()
+	await _until(func() -> bool: return g.state == g.IDLE and g.cooldown_left() <= 0.0, 120)
+	_check("grapple: what you hooked is gone (an enemy, a wall, broken cover): the rope lets go of it at once, and a hook still flying at it never catches",
+		rows.all(func(r: Array) -> bool: return r[2] and r[3] <= 1 and r[4] == (&"gone" if r[1] == "held" else &"")), rows)
+
+
 ## The ride: it takes you there, whatever is hooked, and only you end it (or being truly stuck).
 func _hook_ride_checks(player) -> void:
 	var g = player.grapple
@@ -1584,6 +1640,7 @@ func _grapple_checks(player) -> void:
 	var fresh := [g.state == g.IDLE, g.cooldown_left()]
 	_check("grapple: you respawn while the rope holds: it's gone at once and the hook is ready", held_on and fresh == [true, 0.0], [held_on, fresh])
 	await _hook_hands_off_checks(player)
+	await _hook_gone_checks(player)
 	# Let Go On Touch: hooked above you with a short Release Distance, your head hits it first;
 	# on, the rope lets go there; off (and Let Go When Stuck at 0), you hang while you hold the key.
 	var keep_rd: float = g.release_distance
