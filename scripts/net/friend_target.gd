@@ -33,10 +33,8 @@ var _fall := 0.0
 var _shoved_at := -1000
 
 
-## ... their slam: when it last landed (bosses tell a slam hit from a shot by the frame).
-## Mid-dive is on their game, so here it never reads as diving.
+## ... their slam: it dives on their game, so here it never reads as diving.
 class FriendSlam:
-	var last_slam_frame := -1
 	func active() -> bool:
 		return false
 
@@ -167,7 +165,6 @@ func act(kind: String, power := 1.0, step := 0) -> void:
 		"kick":   # (a shot)
 			gun.fired.emit()
 		"slam":
-			slam.last_slam_frame = Engine.get_physics_frames()
 			slammed.emit(20.0)
 
 

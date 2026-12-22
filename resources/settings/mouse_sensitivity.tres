@@ -10,6 +10,4 @@ section = "MOUSE"
 hint = "how fast the mouse turns the view."
 min_value = 0.2
 max_value = 3.0
-choices = null
-choice_values = null
 targets = PackedStringArray("Player/mouse_sensitivity")

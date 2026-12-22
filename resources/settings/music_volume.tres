@@ -9,6 +9,4 @@ label = "music"
 section = "SOUND"
 hint = "how loud the music is, on top of the overall volume. 0% = no music."
 shown = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("Music/volume")

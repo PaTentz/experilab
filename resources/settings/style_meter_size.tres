@@ -10,6 +10,4 @@ section = "HUD"
 hint = "how big the style meter's letter, word and lines are."
 min_value = 0.6
 max_value = 1.5
-choices = null
-choice_values = null
 targets = PackedStringArray("Style meter UI/size_mult")

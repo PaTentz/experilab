@@ -74,11 +74,6 @@ func _ready() -> void:
 		_slots.append(StringName(id))
 	throwable = StringName(Settings.get_kept("loadout_throwable", ""))   # (none yet: the fire bow replaced the explosive)
 	consumable = StringName(Settings.get_kept("loadout_consumable", "heal"))
-	if not InputMap.has_action("weapon_radial"):   # (project.godot has it; a stripped test project may not)
-		InputMap.add_action("weapon_radial")
-		var k := InputEventKey.new()
-		k.physical_keycode = KEY_B
-		InputMap.action_add_event("weapon_radial", k)
 
 
 func _changed() -> void:

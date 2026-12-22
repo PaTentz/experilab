@@ -9,6 +9,4 @@ label = "view tilt"
 section = "SCREEN"
 hint = "how much the view leans when you strafe, slide, wall-run or turn fast. 0% = always level."
 shown = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("Camera/strafe_tilt_deg", "Camera/slide_tilt_deg", "Camera/wallrun_tilt_deg", "Camera/carve_strength")

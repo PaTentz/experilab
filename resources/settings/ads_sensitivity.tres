@@ -10,6 +10,4 @@ section = "MOUSE"
 hint = "turn speed while aiming down sights, on top of mouse sensitivity. lower = steadier."
 min_value = 0.3
 max_value = 2.0
-choices = null
-choice_values = null
 targets = PackedStringArray("Player/ads_sensitivity")

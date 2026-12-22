@@ -9,6 +9,4 @@ label = "screen shake"
 section = "SCREEN"
 hint = "how much the view shakes on hits, landings and explosions. 0% = none."
 shown = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("Camera/shake_multiplier")

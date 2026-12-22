@@ -1299,6 +1299,16 @@ func _name_lookup_checks() -> void:
 	var caught2 := _unknown_lookups(["res://planted.gd"], planted2, known)
 	_check("names: every other by-name lookup in the game names something real (checker catches a renamed hit/hook)",
 		loose.is_empty() and caught2.size() == 2, [loose, caught2])
+	# A button asked for by a name that isn't in the Input Map (Project Settings, or a pad's own from Pad) does nothing, without an error.
+	var asked := RegEx.create_from_string(r'\.(?:is_action\w*|action_press|action_release|get_action_strength)\("(\w+)"')
+	var asks := 0
+	var no_button: Array = []
+	for f: String in game:
+		for m in asked.search_all(texts[f]):
+			asks += 1
+			if not InputMap.has_action(m.get_string(1)):
+				no_button.append("%s: %s" % [f.get_file(), m.get_string(1)])
+	_check("names: every button the scripts ask for is in the Input Map (%d times)" % asks, no_button.is_empty() and asks > 60, no_button)
 
 
 ## Receivers that aren't objects: lambdas (x.call("arg") passes "arg") and Dictionaries read

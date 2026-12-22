@@ -9,6 +9,4 @@ label = "effects"
 section = "SOUND"
 hint = "how loud the game's sounds are (guns, hits, moves), on top of the overall volume. 0% = only music."
 shown = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("Sound/volume")

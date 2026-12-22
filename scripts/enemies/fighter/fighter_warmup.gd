@@ -15,9 +15,6 @@ static func get_ready(scene: PackedScene, with_def: FighterDef = null) -> void:
 		f.def = with_def
 	f.find_parts()
 	warm(f)
-	for m: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
-		if m.mesh != null:   # (what burns away needs its triangles: read from the graphics card once, then kept)
-			m.mesh.generate_triangle_mesh()
 	f.free()
 
 
@@ -27,7 +24,7 @@ static func warm(f: Fighter) -> void:
 		return
 	_warm_shots(f.def)
 	_warm_sounds(f)
-	BodyCutter.warm(f)   # (so a blade can cut it in two without a stutter)
+	BodyCutter.warm(f)   # (so it can be cut in two or burn away without a stutter)
 
 
 # What its shots leave on the floor starts reading (VolleyDef.warm), not as the first lands.

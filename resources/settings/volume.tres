@@ -10,6 +10,4 @@ section = "SOUND"
 hint = "overall volume."
 default_value = 0.5
 shown = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("Sound/master_volume")

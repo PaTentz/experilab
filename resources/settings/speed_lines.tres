@@ -9,6 +9,4 @@ label = "speed lines"
 section = "SCREEN"
 hint = "white streaks at the screen edges when you go fast. 0% = none."
 shown = 1
-choices = null
-choice_values = null
 targets = PackedStringArray("HUD/speed_lines_strength")
