@@ -23,11 +23,11 @@ editor and search the class (`Fighter`, `FighterDef`, `MoveDef`). This page does
 
 ## Make a new enemy
 
-1. From the project's folder (Godot is the program's path, see [README.md](../README.md)):
+1. In Git Bash, in the project's folder:
 
-       godot --headless --path . -s res://scenes/enemies/_template/make_enemy.gd -- --lab-defaults gravedigger "The Gravedigger"
+       bash tools/new_enemy.sh gravedigger "The Gravedigger"
 
-   This copies the small working enemy in `scenes/enemies/_template/` (it walks to you, swipes, lunges, dies) under the new name. It never
+   (It says so if it can't find Godot: [README.md, "Which Godot"](../README.md#testing).) This copies the small working enemy in `scenes/enemies/_template/` (it walks to you, swipes, lunges, dies) under the new name. It never
    writes over a file. You get:
 
    | File | What it is |
@@ -58,7 +58,8 @@ To put enemies in a level: the EnemyGroup and Encounter parts, [level_parts.md](
 ## The enemies there are
 
 `fighter NAME` in the console (the `` ` `` key) brings one in front of you. The first word is also the name of its scene in
-`scenes/enemies/`, its folder in `resources/enemies/` and its arena in `scenes/enemies/arenas/` (NAME_arena).
+`scenes/enemies/` and of its folder in `resources/enemies/`. Its arena in `scenes/enemies/arenas/` is NAME_arena, but for these: the Vow's two share `vow_arena`,
+the dummies have `test_arena` and `gunner_arena`, and a hatchling has none.
 
 | Name | In the game | Copy from it when you want |
 |---|---|---|
@@ -216,7 +217,7 @@ The colours are in one file: `resources/ui/attack_colors.tres` (`AttackColors`).
 
 ## The ring: what you can't see
 
-One ring round the crosshair (`ThreatRing`, scripts/ui/threat_ring.gd). Read it as if you saw yourself from above: up = in front of you, down = behind you,
+One ring round the crosshair (`ThreatRing`). Read it as if you saw yourself from above: up = in front of you, down = behind you,
 however far up or down you look.
 
 - **Purple = the boss is there.** Wider and thicker the closer it is, the whole circle when it's right over or under you, gone while you see it.
@@ -235,12 +236,13 @@ Every enemy and boss gets this by itself. If a boss has something special to say
 **Body parts** (`BodyPart`, a node on the body): `kind` says plain, weak or armour. `damage_mult` and `tag_mults` change what a hit does there. A part can
 break (`breakable`), take moves away with it (`removes_moves`), drop the enemy (`drops_it`) and grow back (`grows_back`).
 
-**Only the right answer hurts it** (settings of its `FighterDef`; off unless set, on for the bosses):
+**Only the right answer hurts it** (settings of its `FighterDef`, off unless set). The bosses have the first two:
 
 - `unearned_damage`: what your hits do while it isn't open. 1 = all of it, 0.33 = a scratch. `scratches_dont_heal`: they give you no health back.
 - `opens_for`: your parry opens it for that long: a perfect guard, a punch, or its own shot sent back in time. A dodge never opens it. While it's open
   your hits do their normal damage.
 - `deep_cut`, `deep_cut_heals`: the first cut into the opening does at least that much, gives that much health back, and ends the opening. 0 = off.
+  Only the Vow's two have it.
 - A perfect guard always hits back like one of your slashes, on every enemy. That's the sword's own setting (`perfect_blow_slash` and
   `perfect_shot_slash` in `BladeStats`), not the enemy's.
 
@@ -284,9 +286,9 @@ What it wants is in its `FighterDef`, in the groups Moving and Your speed: `keep
 `Fighters` (scripts/enemies/fighter/fighters.gd) is the one list of every enemy alive, with signals as they come, go and die. Everything that watches
 enemies asks it. Nobody searches the scene tree.
 
-- **Attack tickets**: only so many attack you at once. There's a number of tickets round you, and each attack takes some (`attack_cost`: 1 to 3 for
-  normal enemies, 0 for a boss). One alone may always attack. How many tickets there are: Lab > Enemies > All enemies, or `at_once` on an
-  `Encounter` or a `FightArena`. The ones that wait stand further back.
+- **Attack tickets**: only so many attack you at once. There's a number of tickets round you, and each attack takes some: its `attack_cost`, most
+  2, a few 1 or 3. With 0 it never waits (the bosses and Winch). One alone may always attack. How many tickets there are: Lab > Enemies > All enemies, or
+  `at_once` on an `Encounter` or a `FightArena` if that is more. The ones that wait stand further back.
 - **Turns**: `take_turns` lets only that many of one kind wind up at once.
 - **Packs**: one that sees you calls the others near it (`joins_pack`).
 - Between their attacks normal enemies think ten times a second, not every tick. Turning, reflexes and attacks don't wait for it. Bosses think

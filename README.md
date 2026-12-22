@@ -19,7 +19,7 @@ yourself through big places and cut up what lives there. It is still a lab: thin
 | V or Shift | dash |
 | Ctrl or C | slide on the ground, slam in the air |
 | Left / right mouse | use the weapon / guard, aim or its second use |
-| 1 to 9, mouse wheel, B | pick a weapon (B: the weapon wheel) |
+| 1 to 9, mouse wheel, B | pick a weapon (B: the weapon wheel). For now only the sword (1) and the pistol (2) are switched on: [weapons](docs/weapons.md#the-weapons-there-are) |
 | Q / F | hook / punch and parry |
 | E, R, X | use (doors, people, machines), reload, heal |
 | G, T, Z | throw, the next thing to throw, the next item |
@@ -101,8 +101,8 @@ Inside `scenes/`, `resources/` and `scripts/`:
 
 ## What happens when the game starts
 
-1. The **autoloads** come first, in this order (Project > Project Settings > Globals). They stay all the time, and any
-   script can use them by name.
+1. The **autoloads** come first (Project > Project Settings > Globals). They stay all the time, and any script can use them by name. In which
+   order, and why it counts: [scripts/autoload](scripts/autoload/README.md).
 
    | Name | What it does |
    |---|---|
@@ -136,7 +136,17 @@ node tools/check_docs.js                     do the guides still say what is the
 ```
 
 (On Windows, `bash` is Git Bash.) The tests play the real game without a window: they swing, dash and fight, and check what came of it. They
-never touch your saved tuning. Which Godot they use: the `GODOT` variable if you set one (`tools/godot_path.sh`).
+never touch your saved tuning.
+
+**Which Godot.** The scripts in `tests/` and `tools/` need to know where your Godot 4.8 is. Say it once in Git Bash, with your own path (on Windows
+take the one that ends in `_console.exe`: it shows what the game prints):
+
+```
+export GODOT="/c/path/to/Godot_v4.8-stable_win64_console.exe"
+```
+
+That holds until you close the window. Put `godot` in your `PATH` and you never have to. Where a guide writes a command that starts with `"$GODOT"`, type it in
+that same window.
 
 ## Rules that keep it working
 

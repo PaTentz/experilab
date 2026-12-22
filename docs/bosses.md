@@ -50,7 +50,8 @@ mark before its scene has played. It fights the same in all three. A phase only 
 
 From phase 2 on, one parry doesn't open it. It catches your parry and strikes back at once, faster each time. After `parries` of them in a row it lies open. Miss one, block it
 or get out of its way, and it counts from the start. Up close it answers with `near_move`, from further off with `far_move`. File: `rally.tres`.
-In code, everything that opens a fighter goes through `Fighter.parry_lands`, and the rally counts there.
+In code, every parry that would open it (a perfect guard, a punch, its own cut sent back) goes through `Fighter.parry_lands`, and the rally counts there. What opens it in
+another way (it runs into a wall, a body part gives in) calls `knock_down` or `fall_open` and doesn't count.
 
 ### Breaking the floor
 

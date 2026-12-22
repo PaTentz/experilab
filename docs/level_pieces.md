@@ -91,9 +91,9 @@ as a thin pole), picnic (blanket and basket, looks only). Drop one in and turn i
 ## The movement ruler (MovementRuler)
 
 Drop one into a level (scenes/level_kit/gameplay/movement_ruler.tscn) and move it to a gap or a ledge. It draws,
-from where it stands, how far you get with the movement numbers in use: the scripts' defaults
-with the Lab's saved changes on top (res://lab/active.json; it re-reads it every second, so a
-Lab change shows at once):
+from where it stands, how far you get with the movement numbers the game starts with: the scripts' defaults with your
+saved Lab changes on top (`lab/active.json`), or with MAIN (`lab/presets/MAIN.json`) if you have
+none yet. It looks at both files every second, so a Lab change shows at once:
 - rings on the floor: a running jump, a double jump, a double jump with your dashes (flat to
   flat, about), a wall-run's length, the hook's range;
 - marks going up: a jump, a double jump, the highest ledge you can still climb onto.

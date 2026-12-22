@@ -42,13 +42,21 @@ An enemy's hit goes the other way in the same words: a move's `HitDef` or a `Sho
 
 ## Rules
 
+The word in brackets is the test section that finds a slip: `bash tests/run_smoke.sh --only=stale`. A rule without one is only kept by you.
+
 - **What is a choice or a number goes in a file or an `@export`, not in the code.** Every `@export` shows up in the Lab, with its `##` line as the explanation.
-  So write one, in plain words: what it does, and what more or less of it feels like.
-- **Setting names are saved.** Renaming an `@export`, or a script's `lab_section`, needs a line in `scripts/lab/tuning_migrations.gd`. The test section `stale` finds a saved number that reaches nothing.
+  So write one, in plain words: what it does, and what more or less of it feels like. (`codex` finds one without it, `secondshot` a name that is too long or unclear.)
+- **A setting has one place in the Lab** (`scripts/lab/lab_layout.gd`), where a player would look for it. (`sound_lab`)
+- **Setting names are saved.** Renaming an `@export`, or a script's `lab_section`, needs a line in `scripts/lab/tuning_migrations.gd`. (`stale` finds a saved number that reaches nothing.)
+- **The ids of places are saved**: never change one or use an old one again. (`modes`)
+- **An empty exported list is `PackedStringArray()`**, never `[]`: with `[]` the Godot editor wipes what is saved in it. (`compile`)
+- **No function or constant that nothing uses.** (`compile`)
+- **Material files live under `assets/materials/`.** (`compile`)
+- **A path in the code or in a comment has to exist, and a group has to be listed** in Project Settings > Globals > Groups. (`paths`)
+- **The colours of attacks are in one file**, `resources/ui/attack_colors.tres`, for every enemy. (`attackcolors`)
 - **A name that starts with `_` is only for its own script.**
 - **Ask by class, not by weapon or enemy.** "Does it have this?", never "is it the sword?".
 - **`Players.local()` or `Players.nearest()`** for the player. Not the group.
-- **An empty exported list is `PackedStringArray()`**, never `[]`.
-- **The colours of attacks are in one file**, `resources/ui/attack_colors.tres`, for every enemy.
-- **Saving a file goes through `SafeFile`.**
-- The game's speed is set by `Fx` only (`Fx.hitstop`, `Fx.slowmo`), and the mouse and pausing by `Screens.settle()`.
+- **Saving a file goes through `SafeFile`**, so a crash in the middle loses nothing.
+- **The game's speed is set by `Fx` only** (`Fx.hitstop`, `Fx.slowmo`), and the mouse and pausing by `Screens.settle()`.
+- **A script that starts the game passes `-- --lab-defaults`**, or it saves over the tuning in `lab/active.json`.

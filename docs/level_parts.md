@@ -47,7 +47,7 @@ scene. Die, and it starts again from its first group.
 |---|---|
 | `waits` | on: the first group is there before you come, each after you once it notices you |
 | `next_at`, `breath` | the next group comes when this many are left, after this many seconds |
-| `at_once` | how much may attack you at the same time here (most enemies count 2 or 3; 0 = the game's own limit) |
+| `at_once` | how much may attack you at the same time here (most enemies count 2, a few 1 or 3; 0 = the game's own limit, and it never goes under that) |
 | `hunts_after` | seconds after they come in until they know where you are |
 | `wins_with` | the event word it sends when it's won: a gate opens on it |
 | `lives_from` | its enemies are only there after this event word: the fight before is won |

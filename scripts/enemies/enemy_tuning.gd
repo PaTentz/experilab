@@ -40,7 +40,7 @@ const FIGHT := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "e
 		enemy_too_heavy = v
 		Fighter.too_heavy = v
 
-@export_range(0, 20) var enemy_attackers := 3:   ## how much may attack you at once: each enemy counts as its own Attack Cost (most 2, some 1 or 3, a boss 0), so 3 = one or two of them together. The rest keep back and wait their turn. More = a crowd that swarms you; less = one at a time, easy to read
+@export_range(0, 20) var enemy_attackers := 3:   ## how much may attack you at once: each enemy counts as its own Attack Cost (most 2, a few 1 or 3; the bosses and Winch 0: they never wait), so 3 = one that counts 2 and one that counts 1, or three that count 1. The rest keep back and wait their turn. More = a crowd that swarms you; less = one at a time, easy to read
 	set(v):
 		enemy_attackers = v
 		Fighters.attack_tickets = v

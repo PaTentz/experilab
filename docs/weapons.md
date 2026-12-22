@@ -17,7 +17,8 @@ grew: [history/weapons_history.md](history/weapons_history.md).
 
 ## The weapons there are
 
-For now the sword is the main weapon, and fights are tuned for it.
+For now the sword is the main weapon, and fights are tuned for it. **Only the sword and the pistol are switched on** in MAIN, the tuning a fresh copy of the project starts
+with. The others work but are off: no key brings them up. Turn one on: Lab > Weapons > Which weapons exist.
 
 | Weapon | Folder | Left mouse | Right mouse | What it's for |
 |---|---|---|---|---|
@@ -26,14 +27,15 @@ For now the sword is the main weapon, and fights are tuned for it.
 | Assault rifle | `rifle` | automatic; it heats up | Burn Out: pours its heat out in one burst. Or a grenade | interrupts (builds Rattled) |
 | Shotgun | `shotgun` | a blast that also pops enemy shots in front of you | Kickback: a blast that throws you | clearing shots, moving |
 | Sniper | `sniper` | one precise shot, then the bolt | aim down the scope, the only gun that does | weak spots, enemies that are open |
-| Rail | `rail` | hold, let go | | not in the game now (its switch is off) |
+| Rail | `rail` | hold, let go | | one shot; charged all the way it goes through enemies |
 | Fire bow | `fire_bow` | hold to draw, let go | | fire on what it hits and on the floor |
 | Boomerang | `boomerang` | throw; it comes back | calls it back | hitting a line twice |
 | Hammer, plasma whip, bomb launcher, chainsaw | `hammer` ... | they work | | nobody is working on them for now |
 
-Which of them exist in the game: Lab > Weapons > Which weapons exist. Off = no key, no place on the wheel, no page in the codex.
+Off = no key, no place on the wheel, no page in the codex. A gun's and a swung weapon's switch is `in_loadout` in its stats file.
 
-The number keys follow `key_order` in `resources/weapons/roster.tres`. A weapon past the ninth has no key and comes up from the wheel.
+The number keys go to the weapons that are on, 1 to 9 without a gap, in the order of `key_order` in `resources/weapons/roster.tres`. One past the ninth has no key: it
+comes up from the wheel.
 
 ## The files
 

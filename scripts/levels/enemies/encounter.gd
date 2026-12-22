@@ -24,7 +24,7 @@ signal won
 @export_range(0, 20) var next_at := 2
 ## Seconds between that moment and the next group. More = a longer breath.
 @export_range(0.0, 20.0, 0.1, "suffix:s") var breath := 1.5
-## How many may attack you at the same time in this fight, in tickets (most enemies take 2 or 3 each).
+## How many may attack you at the same time in this fight, in tickets (most enemies take 2 each, a few 1 or 3).
 ## 0 = as Lab > Enemies > All enemies > enemy_attackers says; it never goes under that.
 @export_range(0, 40) var at_once := 0
 ## They know where you are this many seconds after they come in.

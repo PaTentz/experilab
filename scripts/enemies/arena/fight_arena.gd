@@ -28,7 +28,7 @@ signal left            ## "leave" on its screen (in a run: the run decides where
 ## Its fighters know where you are this many seconds after they come in, wherever you are. Below 0 =
 ## only once they see or hear you. More = a longer calm before they come.
 @export_range(-1.0, 20.0, 0.1) var hunts_after := -1.0
-## How many may attack you at the same time in this fight, in tickets (most enemies take 2 or 3 each).
+## How many may attack you at the same time in this fight, in tickets (most enemies take 2 each, a few 1 or 3).
 ## 0 = as Lab > Enemies > All enemies > enemy_attackers says; it never goes under that.
 @export_range(0, 40) var at_once := 0
 
