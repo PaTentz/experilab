@@ -3,7 +3,7 @@ extends Resource
 ## One weapon you can carry (one .tres in res://resources/weapons/, Inspector-editable). Says
 ## what it is and who works it; everything else (the HUD, the D-pad wheel, the pause menu,
 ## online, bosses, sounds, the consultant) asks this instead of naming weapons.
-## A new weapon = a WeaponDef (+ its WeaponStats if it's a gun) and a line in Weapons.LIST: its
+## A new weapon = a WeaponDef (+ its WeaponStats if it's a gun) and a line in the roster (roster.tres): its
 ## Lab section and tab, its aim assist and the rest come from those files, nothing else names it.
 
 ## Who works it (its WeaponHandler, docs/weapons.md). New families of weapons add a kind here
@@ -230,8 +230,6 @@ func make_friend_model(fallback: PackedScene = null) -> WeaponModel:
 	m.position = FRIEND_HOLD - (grip.position * friend_scale if grip != null else Vector3.ZERO)
 	for g: Node in m.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	if "friend" in m:   # (the rail: its coils burn while they charge, not by your charge)
-		m.set("friend", true)
-	m.held_in_hand()   # (its "Hold" turns it in their hand, round the grip, as it turns in yours)
+	m.held_in_hand()
 	m.stats = stats
 	return m

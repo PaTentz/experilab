@@ -7,6 +7,7 @@ extends Node3D
 ##
 ## What a weapon scene can hold (all optional, found by name):
 ##   - "Muzzle" (a Marker3D): where shots leave.
+##   - "Eject" (a Marker3D): where its spent shells fly out. None: one place for every gun (gun.tscn, Model/Eject).
 ##   - "Grip": the part your hand holds (a friend's figure holds the gun there).
 ##   - "Shot" (an AnimationPlayer with one animation): plays after each shot (a pump racked,
 ##     a bolt worked, a recoiling bolt). Starts and ends at rest.
@@ -41,7 +42,7 @@ var _shot_t := -1.0      ## seconds since the last shot, while "Shot" plays (-1:
 var _reload_k := -1.0    ## how far through a reload, 0..1 (-1: not reloading)
 var _idle_t := 0.0
 var _resting := {}       ## channel name -> true once it was put back at rest
-var _in_hand := false     ## a friend's copy: "Hold" turns it round the grip in their hand
+var _in_hand := false    ## a friend's copy, in their hand: it moves by what they do (`busy`), "Hold" turns it round their grip
 var _hand_rest := Transform3D.IDENTITY
 
 
@@ -130,6 +131,12 @@ static func set_in_front(on: bool, tree: SceneTree) -> void:
 func muzzle() -> Node3D:
 	var m := get_node_or_null("Muzzle") as Node3D
 	return m if m != null else self
+
+
+## Where its spent shells fly out: its Eject marker, or `shared` if it has none.
+func eject_port(shared: Node3D) -> Node3D:
+	var m := get_node_or_null("Eject") as Node3D
+	return m if m != null else shared
 
 
 ## A shot just left: "Shot" plays from the start.
