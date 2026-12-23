@@ -47,8 +47,8 @@ func show_drawn() -> void:
 	var done := _shot.age / maxf(def.draws * DRAWN_BY, 0.01) * strokes.size() if _shot.drawing() else INF
 	for i in strokes.size():
 		strokes[i].set_instance_shader_parameter(&"drawn", clampf(done - i, 0.0, 1.0))
-		strokes[i].set_instance_shader_parameter(&"ring", body.size.y * _shot.radius * 2.0 / def.long if ring else 0.0)
-		strokes[i].set_instance_shader_parameter(&"grain", maxf(def.long * (3.0 if ring else 1.0) / 9.0, 1.0))
+		strokes[i].set_instance_shader_parameter(&"ring", body.size.y * _shot.radius * 2.0 / _shot.long if ring else 0.0)
+		strokes[i].set_instance_shader_parameter(&"grain", maxf(_shot.long * (3.0 if ring else 1.0) / 9.0, 1.0))
 
 
 ## It follows its flight: it spins or tumbles, a bolt points along it, a long one lies across it.
@@ -58,7 +58,7 @@ func fit() -> void:
 		_shot.rotation.y = deg_to_rad(def.spin) * _shot.age
 	if def is TossDef:
 		_shot.rotation.x = -deg_to_rad((def as TossDef).tumble) * _shot.age
-	var size := body.size * (_shot.radius * 2.0)
+	var size := body.size * (_shot.radius * 2.0 * ShotStay.swell(_shot.waking))
 	strokes[0].scale = size
 	if not body.along_flight or not (_shot.velocity.length() > 0.1 or _shot.way_kept != Vector3.ZERO):
 		return
@@ -75,9 +75,9 @@ func _turn(way: Vector3, size: Vector3) -> void:
 	var def := _shot.def
 	var up := Vector3.UP if absf(way.dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
 	if def.long > 0.0:
-		size.x = def.long
+		size.x = _shot.long
 		if def.shape == ShotDef.Shape.RING:   # (its shader bends it round)
-			size.y = def.long
+			size.y = _shot.long
 	var lies := Basis.looking_at(way, up) * Basis.from_scale(size)
 	for i in strokes.size():
 		strokes[i].global_basis = Basis(way, deg_to_rad(def.slant + (ShotShape.CROSS[i] if strokes.size() > 1 else 0.0))) * lies

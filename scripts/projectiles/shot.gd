@@ -10,6 +10,7 @@ extends Projectile
 ## enemy's getting to you), ShotOfYours (landing on an enemy), BulletChain (tossed bullets that ignite each other), ShotEnding (its blast,
 ## its split, what it leaves).
 
+const HOME_UP := 1.2       ## one that comes back flies to this high over the feet of who threw it, metres
 const CATCH_REACH := 1.3   ## one that comes back is caught this close (metres) to who threw it
 const SLOWEST := 0.01      ## a file's speed counts as at least this: how fast one of yours flies is said as so many times it (fire_yours)
 const DRAW_TURN := 140.0   ## one that's still being drawn turns to you no faster than this, degrees a second
@@ -70,6 +71,16 @@ var _paused := false          # (ShotDef.pause_after) it stopped...
 var _resumed := false         # ...and went on
 var _dir_kept := Vector3.FORWARD   # (...the way it was going)
 var _back_at := 0.0           # (coming back) its age when it turned
+var long := 0.0               ## (a long one) how long it is now
+var stayed := false           ## (ShotDef.stays) it stuck, or hangs: it only waits now
+var stays_on := Vector3.ZERO  ## ...the way what it stuck to faces (zero: it hangs)
+var flies_from := 0.0         ## how old it was as it was let go (ShotDef.draws)
+var waking := ShotStay.ASLEEP ## ...seconds until it goes off, once somebody came near
+var held_by: Variant = null   ## ...what it's stuck to...
+var held_at := Vector3.ZERO   ## ...and where on it
+var surface := Vector3.ZERO   ## (ShotDef.crawls) the way the floor or wall under it faces (zero: it's in the air)
+var circling := -1.0          ## (ShotDef.circles) seconds it has been going round who fired it; below 0: it doesn't
+var circle_out := Vector3.ZERO   ## ...the way it was fired (ShotFlight.circle)
 var _look: ShotLook
 var _trail: ShotTrail
 var _slit: CutSlit            # (a cut that opens the floor: ShotDef.slit) the line it leaves
@@ -95,13 +106,22 @@ func _ready() -> void:
 	glow_light = false
 	global_position = spawn_at
 	_path = spawn_at
+	long = def.long
+	if ShotFlight.starts_round(def, shooter, spawn_at, depth):
+		circling = 0.0
+		circle_out = ShotFlight.circle_from(velocity, spawn_at, shooter.global_position)
+	elif def.crawls:
+		velocity = ShotCrawl.launch(velocity)
+	if long > 0.0 and way_kept == Vector3.ZERO and velocity.length() > 0.0:   # (one that opens where it is still lies some way)
+		way_kept = velocity.normalized()
 	if def.look != null:
 		var own_look := def.look.instantiate()
 		if def is TossDef:
 			(own_look as Node3D).scale = Vector3.ONE * (def as TossDef).look_size
 		add_child(own_look)
 	if def.draws > 0.0:
-		way_kept = velocity.normalized() if velocity.length() > 0.01 else -global_basis.z
+		if velocity.length() > 0.01 or way_kept == Vector3.ZERO:
+			way_kept = velocity.normalized() if velocity.length() > 0.01 else -global_basis.z
 		velocity = Vector3.ZERO
 	_look = ShotLook.new(self)
 	_ball = _look.strokes[0]
@@ -261,6 +281,9 @@ func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player
 		velocity = direction.normalized() * maxf(def.speed, 8.0)
 	_resumed = true
 	_drawn = true
+	stayed = false
+	circling = -1.0
+	waking = ShotStay.ASLEEP
 	_look.show_drawn()
 	if is_instance_valid(_slit):
 		_slit.put_out()
@@ -329,11 +352,24 @@ func _physics_process(delta: float) -> void:
 	if drawing():
 		_draw(delta)
 		return
+	if not is_parried:
+		if stayed:
+			_wait(delta)
+			return
+		_grow(delta)
+		if circling >= 0.0 and _go_round(delta):
+			return
 	life -= delta
 	if life <= 0.0:
-		if is_instance_valid(_slit):
-			_slit.land(self, {})
-		end(global_position, Vector3.ZERO, false)
+		time_up()
+		return
+	if def.stays == ShotStay.Kind.HANGS and not is_parried and age - flies_from >= def.hangs_after:
+		way_kept = way()
+		_stay(global_position, surface, lies_on())
+		_look.fit()
+		return
+	if def.crawls and not is_parried and not coming_back:
+		_crawl(delta)
 		return
 	if not is_parried:
 		_steer(delta)
@@ -353,6 +389,100 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position = to
 	_look.fit()
+
+
+## Its time is up: it ends where it is.
+func time_up() -> void:
+	if is_instance_valid(_slit):
+		_slit.land(self, {})
+	end(global_position, stays_on, stays_on != Vector3.ZERO)
+
+
+# It grows as its file says, in width and in length.
+func _grow(delta: float) -> void:
+	if def.grows != 0.0:
+		radius = ShotFlight.grown(def, radius, delta)
+	if def.long_grows > 0.0 and long > 0.0 and long < def.long_to:
+		long = minf(long + def.long_grows * delta, def.long_to)
+		_look.show_drawn()
+
+
+# Round who fired it (ShotDef.circles). False when that's over: it flies off this very tick.
+func _go_round(delta: float) -> bool:
+	circling += delta
+	var there := ShotFlight.goes_round(shooter)
+	if circling >= def.circle_time or not there:
+		circling = -1.0
+		age = delta
+		flies_from = 0.0
+		_path = global_position
+		velocity = ShotFlight.off_the_circle(def, global_position, shooter.global_position if is_instance_valid(shooter) else spawn_at,
+			_aim_point() if there and target_ok() else Vector3.INF, speed_k)
+		if def.crawls:
+			velocity = ShotCrawl.launch(velocity)
+		return false
+	var from := global_position
+	var to := ShotFlight.circle(def, get_world_3d().direct_space_state, shooter.global_position, circle_out, circling, radius)
+	velocity = (to - from) / delta
+	_path = to
+	if not _meets_someone(from, to, true, delta):
+		global_position = to
+		_look.fit()
+	return true
+
+
+# Along the floor and up the walls (ShotDef.crawls).
+func _crawl(delta: float) -> void:
+	if def.returns_after > 0.0 and age >= def.returns_after:
+		come_back()
+	var from := global_position
+	var next := ShotCrawl.step(def, get_world_3d().direct_space_state, from, velocity, surface, radius, age, speed_k, _aim_point() if target_ok() else Vector3.INF, delta)
+	velocity = next[1]
+	surface = next[2]
+	_path = next[0]
+	var wall: Dictionary = next[3]
+	if _meets_someone(from, _path if wall.is_empty() else wall["position"], wall.is_empty(), delta):
+		return
+	if not wall.is_empty():
+		_meets_level(wall)
+		return
+	global_position = _path
+	_look.fit()
+
+
+## (One that runs along the floor) what's under it.
+func lies_on() -> Node3D:
+	if surface == Vector3.ZERO:
+		return null
+	return level_hit(global_position, global_position - surface * (radius + ShotCrawl.STEP)).get("collider") as Node3D
+
+
+# It stays where it is from now on (ShotDef.stays), `on` something that faces `normal`, or in the air.
+func _stay(at: Vector3, normal: Vector3, on: Node3D) -> void:
+	stayed = true
+	stays_on = normal
+	life = def.stays_for
+	velocity = Vector3.ZERO
+	global_position = at
+	_path = at
+	held_by = on
+	if on != null:
+		held_at = on.global_transform.affine_inverse() * at
+
+
+# It stays, until its time is up, somebody came near, or what it's stuck to is gone.
+func _wait(delta: float) -> void:
+	life -= delta
+	waking = ShotStay.waking(def, global_position, waking, ShotStay.who_counts(get_tree(), yours) if def.wakes_near > 0.0 and not cosmetic else PackedVector3Array(), life, delta)
+	if life <= 0.0 or waking == 0.0 or not ShotStay.holds(held_by):
+		time_up()
+		return
+	var from := global_position
+	var to := (held_by as Node3D).global_transform * held_at if held_by != null else from
+	if not _meets_someone(from, to, true, delta):
+		global_position = to
+		_path = to
+		_look.fit()
 
 
 # Who's on its way from `from` to `to` (`open`: no wall ends it there). True when that ended it, or sent it back.
@@ -401,6 +531,12 @@ func _meets_level(wall: Dictionary) -> void:
 	if _bounced < def.bounces:
 		_bounced += 1
 		_bounce_off(wall, def.bounce_keep)
+		return
+	if def.stays != ShotStay.Kind.NO and not is_parried and not coming_back:
+		way_kept = way()   # (it keeps pointing the way it went in)
+		_stay((wall["position"] as Vector3) + (wall["normal"] as Vector3) * minf(radius, 0.15), wall["normal"], wall["collider"] as Node3D)
+		if _look != null:   # (one that flies with hundreds has none: ShotField)
+			_look.fit()
 		return
 	if def.returns_after > 0.0 and not coming_back and not is_parried:   # (a boomerang)
 		_bounce_off(wall, 1.0)
@@ -462,6 +598,7 @@ func _draw(delta: float) -> void:
 			way_kept = way_kept.slerp(want.normalized(), minf(deg_to_rad(DRAW_TURN) * delta / ang, 1.0)).normalized()
 	if age >= def.draws:
 		_drawn = true
+		flies_from = age
 		_path = global_position
 		velocity = way_kept * def.speed * speed_k
 		if def.fire_sound != null:
@@ -507,8 +644,7 @@ func _fly_back() -> void:
 	var home := _return_point()
 	if home == Vector3.INF:
 		return
-	var k := clampf((age - _back_at) / maxf(def.return_ramp, 0.01), 0.15, 1.0)
-	velocity = (home - global_position).normalized() * def.speed * speed_k * def.return_speed * k
+	velocity = ShotFlight.back_home(def, global_position, home, age, _back_at, speed_k)
 
 
 # Where it flies back to: the eyes of who threw it (a friend's copy: their figure), or INF when
@@ -517,7 +653,7 @@ func _return_point() -> Vector3:
 	if by_player != null and is_instance_valid(by_player) and by_player.is_inside_tree():
 		return by_player.camera.global_position + Vector3.DOWN * 0.3
 	if shooter != null and is_instance_valid(shooter) and shooter.is_inside_tree():
-		return shooter.global_position + Vector3.UP * 1.2
+		return shooter.global_position + Vector3.UP * HOME_UP
 	return Vector3.INF
 
 

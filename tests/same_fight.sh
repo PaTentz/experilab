@@ -14,10 +14,11 @@ mkdir "$tmp/before"
 for p in $(git diff HEAD --name-only --diff-filter=M -- 'scripts/*.gd'); do git show "HEAD:$p" > "$tmp/before/${p//\//__}"; done
 was=$(cygpath -m "$tmp/before" 2>/dev/null || echo "$tmp/before")
 out=$(cygpath -m "$tmp" 2>/dev/null || echo "$tmp")
+{ git ls-files --others --exclude-standard -- '*.tres'; git diff HEAD --name-only --diff-filter=A -- '*.tres'; } | sed 's|^|res://|' > "$tmp/new.txt"   # (moves that weren't there: the fight without them)
 
 fight() {   # fight <name> <options...>
 	local name=$1; shift
-	timeout 90 "$GODOT" --headless --path . --fixed-fps 60 -s res://tests/perf/same_fight.gd -- --lab-defaults "out=$out/$name.txt" "$@" > "$tmp/$name.log" 2>&1
+	timeout 90 "$GODOT" --headless --path . --fixed-fps 60 -s res://tests/perf/same_fight.gd -- --lab-defaults "out=$out/$name.txt" "new=$out/new.txt" "$@" > "$tmp/$name.log" 2>&1
 	grep -aE "^FIGHT|SCRIPT ERROR" -A1 "$tmp/$name.log" | grep -vE "^--|written down|^WARNING" | head -40
 }
 

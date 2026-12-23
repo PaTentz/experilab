@@ -1098,6 +1098,7 @@ const NAMES := {
 		"open_for": "Lies Open Time",
 	},
 	"shot": {
+		"burn_time": "Burn Time",
 		"hatch_count": "Hatchlings Per Sack",
 		"hatch_most": "Max Hatchlings Alive Each",
 		"hatch_dies_with_it": "Hatchlings Die With The Thrower",
@@ -1310,7 +1311,7 @@ static func _homes(section: String) -> Array[String]:
 	var out: Array[String] = [section]
 	if section.contains(": ") and (section.ends_with(" sparks") or section.ends_with(" chunks") or section.ends_with(" embers") or section.ends_with(" bits")):
 		out.append("sparks")
-	elif section.contains(": ") and section.ends_with(" ring"):
+	elif section.contains(": ") and section.ends_with(" ring") and not section.get_slice(": ", 1).begins_with("shot "):
 		out.append("ring")
 	elif section.contains(": "):
 		var before := section.get_slice(": ", 0)

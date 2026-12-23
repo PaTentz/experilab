@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SpreadDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/spread_def.gd" id="sp"]
+
+[resource]
+script = ExtResource("sp")
+label = "rot"
+damage = 5.0
+reach = 5.0
+spreads_at = 4.0
+stays = 5.0

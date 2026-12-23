@@ -5,8 +5,8 @@ extends "res://tests/helpers/suite.gd"
 const FILES := "res://resources/enemies/shots/"
 const VOLLEYS := "res://resources/enemies/volleys/"
 const HERE := Vector3(0, 1500, 0)
-const FLYING: PackedStringArray = ["blade_back", "bolt", "bouncer", "burst", "curver", "drop", "fire_bolt", "fire_flask", "frost_orb", "heavy", "oil_glob", "orb", "pellet", "rock", "rocket_orb",
-	"shock_orb", "stop_go", "water_orb", "weaver", "wisp"]   ## these fly together, the others are nodes always
+const FLYING: PackedStringArray = ["blade_back", "bolt", "bouncer", "burst", "circler", "crawler", "curver", "drop", "fire_bolt", "fire_flask", "frost_orb", "growing_orb", "heavy", "ledge_seed", "mine",
+	"oil_glob", "orb", "pellet", "pillar_seed", "pod", "rock", "rocket_orb", "rot_flask", "shock_orb", "sticking_orb", "stop_go", "wall_seed", "water_orb", "weaver", "wisp"]   ## these fly together, the others are nodes always
 
 var _place: Node3D          # what they fly in, this time
 var _enemy: Node3D
@@ -21,6 +21,7 @@ func sections() -> Array:
 		section("shotrows", "Hundreds of enemy shots at once: every kind flies, hits, bounces, blasts and splits exactly as before", func() -> void: await _flight_checks(_p())),
 		section("shotpatterns", "Hundreds of enemy shots at once: whole patterns fly exactly as before", func() -> void: await _pattern_checks(_p())),
 		section("shotmeets", "Hundreds of enemy shots at once: your fist, guard, sword, dash and shotgun do to them exactly what they did", func() -> void: await _meets_checks(_p())),
+		section("shotways", "Hundreds of enemy shots at once: those that circle, crawl, stick, hang, spin, grow or come back do it exactly as a shot of its own, and so does what you do to them", func() -> void: await _ways_checks(_p())),
 		section("shotothers", "Hundreds of enemy shots at once: the cap, their lights, whose they are, the ring's marks, the Lab, the end of a place", func() -> void: await _others_checks(_p())),
 	]
 
@@ -192,7 +193,7 @@ func _flight_checks(player) -> void:
 			fine += 1
 		else:
 			wrong[n + " (flew)"] = [two[0]["rows"], two[0]["real"], two[1]["rows"], two[1]["real"]]
-	_check("shots together: each of the 20 kinds flies, homes, waits, weaves, falls, bounces, hits you, blasts, splits and leaves fire exactly as a shot of its own",
+	_check("shots together: each of the 30 kinds flies, homes, waits, weaves, falls, bounces, grows, crawls, sticks, circles, hits you, blasts, splits and leaves what it leaves exactly as a shot of its own",
 		wrong.is_empty() and fine == FLYING.size(), wrong)
 	_enemy_at = Vector3.INF
 
@@ -379,6 +380,157 @@ func _meets_checks(player) -> void:
 		if t == 5:
 			popped.append(_gun_bullets().clear_shots(player.gun, eye, Vector3.FORWARD)))
 	_check("shots together: the shotgun pops the same ones", _differs(two) == "" and popped.size() == 2 and popped[0] == popped[1] and popped[0] > 1 and popped[0] < 12, [popped, _differs(two)])
+	_enemy_at = Vector3.INF
+
+
+# ---------------------------------------------------------------- the ways of their own (ShotDef: circles, crawls, stays, grows, spin, returns_after)
+
+func _changed(n: String, with: Dictionary) -> ShotDef:
+	var d: ShotDef = _shot(n).duplicate()
+	for setting: String in with:
+		d.set(setting, with[setting])
+	return d
+
+
+func _ways_checks(player) -> void:
+	const SWORD := 3
+	await _hold_weapon(player, SWORD)
+	_yard()
+	_test_box(HERE + Vector3(3, -0.2, 2), Vector3(3, 0.6, 1.5))   # (a low step in their way)
+	_enemy_at = HERE + Vector3(-1, -0.5, -4)
+	var feet := HERE + Vector3(0, -0.5, 6)
+	var eye := feet + Vector3.UP * 1.6
+	var chest := func() -> Vector3: return _enemy.global_position + Vector3.UP
+	var ring := func(d: ShotDef, n: int) -> void:
+		for i in n:
+			_fire(d, chest.call(), Vector3.FORWARD.rotated(Vector3.UP, TAU * i / n) * d.speed, player, _enemy)
+	var circler := _changed("circler", {"circle_time": 1.0})
+	var wide := _changed("circler", {"circle_time": 3.0, "circles": 6.5})   # (the wall and the block are in its way)
+	var bang := _changed("orb", {"returns_after": 0.5, "out_slow": 0.6, "spin": 720.0, "body": load("res://resources/enemies/shot_bodies/disc.tres")})
+	var mine := _changed("mine", {"hangs_after": 0.3, "wakes_near": 5.0})
+	var creeper := _changed("crawler", {"stays": 2, "hangs_after": 0.6, "stays_for": 0.7, "blast_radius": 2.0})
+	var climber := _changed("crawler", {"homing": 0.0})
+	var stuck := _changed("sticking_orb", {"stays_for": 1.6, "wakes_near": 0.0})
+	var beside := _changed("sticking_orb", {"stays_for": 9.0, "wakes_near": 0.0, "blast_radius": 0.0})
+	var round_and_down := _changed("circler", {"circle_time": 0.5, "crawls": true})
+	var home_first := _changed("stop_go", {"pause_after": 0.45, "pause_for": 0.6, "returns_after": 0.3})
+	var home_from_it := _changed("stop_go", {"pause_after": 0.3, "pause_for": 1.0, "returns_after": 0.7})
+	var home_slow := _changed("stop_go", {"pause_after": 0.3, "pause_for": 0.5, "returns_after": 0.7, "out_slow": 0.5})
+	var walker := GDScript.new()
+	walker.source_code = "extends Node3D\nfunc _physics_process(delta: float) -> void:\n\tposition.x += 5.0 * delta\n"
+	walker.reload()
+	var late := {}   # (somebody who came after the place's first shot, and walks)
+	var comes_late := func() -> void:
+		_fire(_shot("orb"), HERE + Vector3(0, 40, 0), Vector3.UP)
+		var who := Node3D.new()
+		who.set_script(walker)
+		_place.add_child(who)
+		who.global_position = HERE + Vector3(-6, 0, -4)
+		late["who"] = who
+	var fists := func(t: int) -> void:
+		if t % 25 == 14:
+			player.fist._cd = 0.0
+			player.fist.punch()
+	var scenes := {
+		"a ring round an enemy, then at you": func(t: int) -> void:
+			if t == 0:
+				ring.call(circler, 8)
+			if t < 40:
+				_enemy.global_position.x += 0.03,
+		"a ring round an enemy that dies": func(t: int) -> void:
+			if t == 0:
+				ring.call(circler, 5)
+			if t == 30:
+				_enemy.health.is_dead = true
+			if t == 90:
+				_enemy.health.is_dead = false,
+		"a ring round somebody that's taken out": func(t: int) -> void:
+			if t == 0:
+				late["who"] = Node3D.new()
+				_place.add_child(late["who"])
+				late["who"].global_position = HERE + Vector3(0, 0, -3)
+				for i in 5:
+					_fire(wide, late["who"].global_position + Vector3.UP, Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 5) * 18.0, player, late["who"])
+			if t == 50:
+				late["who"].free(),
+		"a ring whose file is changed on the way": func(t: int) -> void:
+			if t == 0:
+				ring.call(circler, 5)
+			circler.circles = 3.0 if t < 30 or t == 119 else 0.0,
+		"it stops, and it comes back": func(t: int) -> void:
+			if t == 0:
+				ring.call(home_first, 3)
+				ring.call(home_from_it, 4)
+				ring.call(home_slow, 5),
+		"round somebody who came later and walks, and back to them": func(t: int) -> void:
+			if t == 0:
+				comes_late.call()
+			if t == 5:
+				for i in 6:
+					_fire(circler if i % 2 == 0 else bang, late["who"].global_position + Vector3.UP, Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 6) * 14.0, player, late["who"]),
+		"a wide ring, a wall and a block in its way": func(t: int) -> void:
+			if t == 0:
+				ring.call(wide, 6),
+		"round it, down to the floor and at you": func(t: int) -> void:
+			if t == 0:
+				ring.call(round_and_down, 4),
+		"out and back to who threw it": func(t: int) -> void:
+			if t == 0:
+				ring.call(bang, 5),
+		"mines, and you walk into them": func(t: int) -> void:
+			if t == 0:
+				for i in 6:
+					_fire(mine, HERE + Vector3(-3 + i, 0.8, -4), Vector3(0, 0, 9), player, _enemy)
+			if t == 40:
+				player.global_position.z -= 2.0,
+		"along the floor, then it stays and goes off": func(t: int) -> void:
+			if t == 0:
+				for i in 5:
+					_fire(creeper, HERE + Vector3(-4 + 2 * i, 1.0, -3), Vector3(0, 0, 9), player, _enemy),
+		"over a step, a block, up a wall": func(t: int) -> void:
+			if t == 0:
+				for way: Vector3 in [Vector3(1, 0, 0), Vector3(1, 0, 0.6), Vector3(-1, 0, 0), Vector3(-1, 0, 0.15), Vector3(0, 0, -1), Vector3(0.4, 0, -1)]:
+					_fire(climber, HERE + Vector3(0, 0.6, 1.6), way.normalized() * 13.0, player, _enemy),
+		"stuck in a wall, a floor and something that goes": func(t: int) -> void:
+			if t == 0:
+				_place.set_meta(&"moves", _test_box(HERE + Vector3(0, 1, 0), Vector3(2, 2, 0.4)))
+				for at: Vector3 in [Vector3(-4, 1, -12), Vector3(0.3, 1.2, 0), Vector3(-0.4, 0.6, 0), Vector3(5, -0.6, 1)]:
+					_fire(stuck, HERE + Vector3(at.x, 1.4, 3.5), (HERE + at - HERE - Vector3(at.x, 1.4, 3.5)).normalized() * 22.0, player, _enemy)
+			var it: Node3D = _place.get_meta(&"moves") if is_instance_valid(_place.get_meta(&"moves")) else null
+			if t > 20 and t < 60 and it != null:
+				it.global_position.y += 0.02
+			if t == 70 and it != null:
+				it.free(),
+		"stuck right by you, and you punch": func(t: int) -> void:
+			if t == 0:
+				_place.set_meta(&"wall", _test_box(eye + Vector3(1.1, 0, -2), Vector3(0.2, 4, 5)))   # (beside you: sent back they fly along it)
+				for i in 3:
+					_fire(beside, eye + Vector3(0.2, -0.1, -1.4 - 0.5 * i), Vector3(22, 0, 0), player, _enemy)
+			fists.call(t)
+			if t == 119:
+				(_place.get_meta(&"wall") as Node).free(),
+		"growing ones, and you punch": func(t: int) -> void:
+			if t % 30 == 0:
+				for i in 3:
+					_fire(_shot("growing_orb"), eye + Vector3(-1 + i, -0.2, -5), Vector3(0, 0, 9), player, _enemy)
+			fists.call(t),
+		"crawlers, and you punch": func(t: int) -> void:
+			if t % 40 == 0:
+				for i in 3:
+					_fire(_shot("crawler"), feet + Vector3(-1 + i, 0.4, -5), Vector3(0, 0, 9), player, _enemy)
+			fists.call(t),
+	}
+	var wrong := {}
+	var did := {}
+	for what: String in scenes:
+		var two := await _both(player, feet, 120, scenes[what])
+		var how := _differs(two)
+		if how != "":
+			wrong[what] = how
+		did[what] = [two[1]["rows"], two[1]["log"].any(func(e: Array) -> bool: return e[0].any(func(s: Array) -> bool: return s[5]))]
+	_check("shots together: circling, crawling, sticking, hanging, growing and coming back, with walls in the way, an enemy that dies and your fist among them, is exactly the same", wrong.is_empty(), wrong)
+	_check("shots together: (it was them: they flew together, and your fist sent some back)", did.values().all(func(d: Array) -> bool: return d[0] >= 3)
+		and ["stuck right by you, and you punch", "growing ones, and you punch", "crawlers, and you punch"].all(func(s: String) -> bool: return did[s][1]), did)
 	_enemy_at = Vector3.INF
 
 

@@ -44,7 +44,7 @@ static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node
 	parent.add_child(vo)
 	vo.add_to_group("volleys")
 	if shooter_ is Fighter:
-		vo._stop_with(shooter_ as Fighter)
+		stop_with(vo.queue_free, shooter_ as Fighter, v.stops_with_move)
 	if wait > 0.0:
 		vo._wait = wait
 	else:
@@ -55,13 +55,13 @@ static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node
 	return vo
 
 
-# No more bursts once its fighter dies, or (stops_with_move) its move is cut short: a flinch, a break, a phase change.
-func _stop_with(f: Fighter) -> void:
-	if def.stops_with_move:
+## `stops` is called once `f` dies, or (`with_move`) its move is cut short: a flinch, a break, a phase change.
+static func stop_with(stops: Callable, f: Fighter, with_move: bool) -> void:
+	if with_move:
 		for s: Signal in [f.flinched, f.posture_broke, f.held]:
-			s.connect(queue_free, CONNECT_ONE_SHOT)
-		f.phase_changed.connect(queue_free.unbind(1), CONNECT_ONE_SHOT)
-	f.died.connect(queue_free, CONNECT_ONE_SHOT)
+			s.connect(stops, CONNECT_ONE_SHOT)
+		f.phase_changed.connect(stops.unbind(1), CONNECT_ONE_SHOT)
+	f.died.connect(stops, CONNECT_ONE_SHOT)
 
 
 func _physics_process(delta: float) -> void:
@@ -77,16 +77,25 @@ func _fire() -> void:
 	_walled_at.clear()   # (the shooter moved since the last burst)
 	if muzzle != null and is_instance_valid(muzzle) and muzzle.is_inside_tree():
 		origin = muzzle.global_position
+	if def.from_floor:
+		origin = _on_the_floor()
 	if def.rains():
 		VolleyRain.fall(self, _rng)
 	else:
 		_burst_out()
-	if def.shot.fire_sound != null and def.shot.draws <= 0.0:   # (a drawn one sounds as it flies off: Shot)
+	if def.shot.fire_sound != null and def.shot.draws <= 0.0 and not def.shot is BeamDef:   # (a drawn one sounds as it flies off: Shot; a beam as it burns)
 		Sfx.play_def(def.shot.fire_sound, origin, 1.0, (shooter as Fighter).voice if is_instance_valid(shooter) and shooter is Fighter else 1.0)
 	_burst += 1
 	_wait = maxf(_wait, -get_physics_process_delta_time()) + def.every   # (what this one came late counts toward the next, or every gap would round up to a whole tick)
 	if _burst >= def.repeats:
 		queue_free()
+
+
+# On the floor under where it's fired from (in the air, with none under it: right there).
+func _on_the_floor() -> Vector3:
+	var at := muzzle.global_position if muzzle != null and is_instance_valid(muzzle) and muzzle.is_inside_tree() else origin
+	var hit := Shot.level_on((get_parent() as Node3D).get_world_3d().direct_space_state, at, at + Vector3.DOWN * 12.0)
+	return at if hit.is_empty() else (hit["position"] as Vector3) + (hit["normal"] as Vector3) * (def.shot.radius + 0.05)
 
 
 func target_ok() -> bool:
@@ -159,7 +168,7 @@ func _burst_out() -> void:
 		var slow := 1.0 - def.layer_slow * layer
 		for s: Array in spots:
 			var spd := def.shot.speed * speed_of(side) * slow * (1.0 - _rng.randf() * def.speed_jitter)
-			_spawn(origin + (s[0] as Vector3), (s[1] as Vector3) * spd)
+			_spawn(origin + (s[0] as Vector3), (s[1] as Vector3) * spd, s[1])
 
 
 ## The shape of one burst, as [offset from the origin, direction] pairs (gaps taken out).
@@ -242,8 +251,8 @@ static func speed_of(whose: Dictionary) -> float:
 
 
 # One projectile, at `at`, going `vel`. None when enemies have too many in the air already (yours always go), or when a wall is between its
-# shooter and where it would start (its muzzle is through it).
-func _spawn(at: Vector3, vel: Vector3) -> void:
+# shooter and where it would start (its muzzle is through it). `way`: where it points, also when it doesn't move.
+func _spawn(at: Vector3, vel: Vector3, way: Vector3) -> void:
 	if side.is_empty() and Shot.alive >= Shot.max_alive:
 		return
 	var f := shooter as Fighter if depth == 0 and is_instance_valid(shooter) else null
@@ -251,6 +260,10 @@ func _spawn(at: Vector3, vel: Vector3) -> void:
 		return
 	var by := shooter if shooter != null and is_instance_valid(shooter) else null
 	var who := target if target_ok() else null
+	if def.shot is BeamDef:
+		if side.is_empty():
+			Beam.fire(def, get_parent(), by, muzzle if is_instance_valid(muzzle) else null, who, at, vel if vel.length() > 0.001 else way, depth == 0)
+		return
 	var swing := f.swing_of(def.shot) if f != null else 0
 	if side.is_empty() and swing == 0 and ShotField.fire(get_parent(), def.shot, by, who, at, vel, depth, at_point != Vector3.INF):
 		return
@@ -262,6 +275,8 @@ func _spawn(at: Vector3, vel: Vector3) -> void:
 	k.depth = depth
 	k.spawn_at = at
 	k.velocity = vel
+	if def.shot.long > 0.0 and vel.length() < 0.001:
+		k.way_kept = way
 	k.aims = def
 	k.aside = at_point != Vector3.INF
 	k.take_side(side)
@@ -283,7 +298,7 @@ func _walled(f: Fighter, at: Vector3) -> bool:
 ## gone goes too; yours and other fights' stay. No owners = everything (a new place, tests).
 static func clear_all(tree: SceneTree, owners: Array = []) -> void:
 	ShotField.clear(owners)
-	for g: String in ["shots", "volleys", "volley_marks", "projectiles_left", ConditionCloud.GROUP]:
+	for g: String in ["shots", "volleys", "volley_marks", "projectiles_left", EnemyThing.GROUP, ConditionCloud.GROUP]:
 		for n: Node in tree.get_nodes_in_group(g):
 			if owners.is_empty() or _made_by(n, owners):
 				if n is CutSlit and not owners.is_empty():   # (the fight is over: nothing comes out of it any more, what was cut stays cut)

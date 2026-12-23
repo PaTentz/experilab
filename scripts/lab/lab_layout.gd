@@ -66,7 +66,8 @@ const TABS := [
 		["Reading your attacks", ["Reading you"]],
 		["Practice targets", ["Targets"]],
 		["Gunner Dummy", ["Gunner rock explosion", "Gunner rock explosion sparks", "Gunner falling star explosion", "Gunner falling star explosion sparks",
-			"Gunner oil glob explosion", "Gunner oil glob explosion sparks"]],
+			"Gunner oil glob explosion", "Gunner oil glob explosion sparks", "Gunner mine explosion", "Gunner mine explosion sparks",
+			"Gunner sticking orb explosion", "Gunner sticking orb explosion sparks"]],
 	]],
 	["Status effects", [
 		["All status effects", ["Conditions"]],
@@ -374,6 +375,8 @@ const EXPLOSIONS := {
 	"Gunner rock explosion": "Rock explosion",
 	"Gunner falling star explosion": "Falling star explosion",
 	"Gunner oil glob explosion": "Oil glob explosion",
+	"Gunner mine explosion": "Mine explosion",
+	"Gunner sticking orb explosion": "Sticking orb explosion",
 }
 
 ## Sparks that sit with what makes them: their section -> the title they fold under (after ">": the small heading).

@@ -1789,3 +1789,21 @@ it only touches the Choir (still one of them at a time) and the Deepmouth: they 
 **User:** "Yes, start" (to: start on the explosions and effects?). **Built (2026-12-23), and on, because it looks exactly the same:** fire, smoke and flashes move by themselves on the
 graphics card. In VERTIGO 30 big explosions a second cost about 1 ms a frame less, 60 a second about 2 ms (79 -> 94 fps). What's left of their cost is mostly the smoke filling the screen;
 less smoke would look different, so that's the user's call. **Next, only on their go:** the new things (beams, things that grow over the floor, hang, stick, or that you can stand on).
+**User:** "Yes, let's talk" (to: talk about the new things next: beams, stuff that spreads over the floor?).
+**Claude's proposal (nothing agreed), the first of the new things, stick in walls + run along them:** a stronger enemy, about 5 m tall, a walking ribcage with almost nothing else on it. It tears
+out its own ribs and throws them; each is as long as a car, stays stuck where it lands, and you can run along it (in the open they stand slanted in the floor, like ramps). With each one
+thrown its chest is more open. When it has none left it calls them all back at once: they rip out and fly home, and the one you stand on takes you with it, into the open chest, sword first.
+Thrown = white (parry: it goes back into it). Coming back = red (only dodge, or be on top of one). Worst thing: they come back from behind you; the ring shows it, but the call has to be
+long and loud enough. Other games: weapons that stick and that you climb, weapons that fly back; riding one home into him: none known to Claude, not looked up.
+**Asked:** should what enemies leave behind also be of use to you, or only hurt?
+**User:** "oh wait. i dont want to talk about specific enemies yet?" **So the ribcage and the question are put aside**; not to be brought up until they do.
+**User:** "do we have many different kinds of projectiles?, different shapes, trajectories, lasers, sizes, all that whatever else needed." **Checked:** how they fly, patterns and sizes: yes
+(straight, aimed ahead of you, homing, curving, weaving, lobbed, bouncing, stop and go, speeding up, coming back, splitting; 41 patterns; from 0.14 m to cuts 66 m wide). Shapes: no: of the 19
+kinds only the test gunner uses, 14 are a glowing ball, 4 a bolt, 1 a disc; only the Blade's cuts have a look of their own. Lasers: in places (standing, blinking, sweeping) and the Witness's
+beam; none that any enemy can fire. Missing: shots that grow as they fly, stay stuck in a wall or circle an enemy. New Enemy Shots leaves out those that spin, have a tail or a scene of their own.
+**Claude's proposal (nothing agreed):** the looks first: three gory shots as examples, then the rest; then a laser as a file any enemy can fire; and the new shots learn tails and spinning.
+**User:** "WAIT I DONT WANT TO MAKE SPECIFICALLY LOOKING SHOTS LIKE YOU SAID. i am simply talking about what would sit UNDER the graphics." **So no looks now: only what shots can do, with plain stand-ins.**
+**Claude's list of what's missing under the graphics (nothing agreed):** a laser any enemy can fire (sweep, blink, follow, between two of them); shots that grow as they fly; that run along the floor and up walls;
+that stay stuck or hang in the air and then do something; that circle an enemy and then leave; things that spread over the floor; things you can stand on or run along. And the fast way for all of them.
+**User:** "Yes, build them" (to that list). **Built (2026-12-23), with stand-in looks, and no enemy but the test gunner fires them:** all seven, each a setting or a file, so they mix. The gunner dummy has 15 new moves, one or more for each
+(console: `fighter gunner_dummy`, then `fighter move` and a name). Lasers are red and can only be dodged. How each works: `docs/projectiles.md`. Which enemy gets which, and what they look like: open, the user's.

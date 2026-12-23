@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SolidDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/solid_def.gd" id="so"]
+
+[resource]
+script = ExtResource("so")
+wide = 0.6
+high = 5.0
+long = 14.0
+stays = 8.0

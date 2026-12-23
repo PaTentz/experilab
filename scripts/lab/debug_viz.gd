@@ -119,6 +119,8 @@ func _draw_zones(p: Player) -> void:
 		match z["k"]:
 			"cyl":
 				DebugDraw3D.draw_cylinder_ab(c, c + Vector3.UP * float(z["h"]), z["r"], col)
+			"line":
+				DebugDraw3D.draw_cylinder_ab(c, z["to"], z["r"], col)
 			"sphere":
 				DebugDraw3D.draw_sphere(c, z["r"], col)
 			"box":

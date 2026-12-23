@@ -20,6 +20,10 @@ static func play(shot: Shot, at: Vector3, normal: Vector3, struck: bool) -> void
 			_split(shot, at, normal)
 		if def.leave != "":
 			_leave(shot, at)
+		if def.spreads != null and not shot.yours:
+			Spread.start(def.spreads, shot, at)
+		if def.raises != null and not shot.cosmetic:
+			Solid.start(def.raises, shot, at, normal)
 		if def.hatches != "" and struck and not shot.shot_down and not shot.yours and not shot.cosmetic and is_instance_valid(shot.shooter):
 			Brood.hatch(def, shot.shooter as Fighter, at, normal, shot.shooter.get_parent())
 	if def.end_sound != null:

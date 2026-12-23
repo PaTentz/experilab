@@ -5,6 +5,8 @@ extends RefCounted
 
 enum Waits { NOT_YET, HANGS, WENT_ON }   ## (ShotDef.pause_after) how far it is with that
 
+enum Does { FLIES, CIRCLES, STAYS, COMES_BACK }   ## what it's doing (ShotDef: circles, stays, returns_after)
+
 const FIRST_SLOTS := 32
 const GONE := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)   # (a free slot is drawn with no size)
 const NEAR_YOU := 1.1   # (metres round the middle of you, besides its own size and its way this tick: only then it's looked at closely)
@@ -35,6 +37,11 @@ var aside := PackedByteArray()
 var waits := PackedByteArray()
 var going := PackedByteArray()       ## (1) the fight is over, and it's gone when this tick is
 var way_kept := PackedVector3Array() ## (one that hangs, or a bolt) the way it was going, or lies
+var does := PackedByteArray()
+var clock := PackedFloat64Array()    ## (one that circles) for how long; (one that stays) until it goes off, or ShotStay.ASLEEP; (one that comes back) its age when it turned
+var side := PackedVector3Array()     ## (one that circles) the way it was fired; (one that crawls, or stuck) the way what's under it faces
+var held_by: Array = []              ## (one that stuck) to what, or null...
+var held_at := PackedVector3Array()  ## ...and where on it
 var shooter: Array = []              ## (may be freed by now)
 var target: Array = []
 var passed: Array = []               ## who dashed through it, or null
@@ -55,7 +62,13 @@ func _init(field: ShotField, d: ShotDef, c: Color) -> void:
 	_batch.mesh = _mesh_of(body)
 	_shown = MultiMeshInstance3D.new()
 	_shown.multimesh = _batch
-	_shown.material_override = ShotLook.plain(c)
+	if body.material != null:
+		_shown.material_override = body.material
+		_shown.set_instance_shader_parameter(&"colour", c)
+	else:
+		_shown.material_override = ShotLook.plain(c)
+	if d.spin != 0.0:
+		_batch.physics_interpolation_quality = MultiMesh.INTERP_QUALITY_HIGH   # (it turns: half way between two ticks it's still as big)
 	_shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shown.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)   # (they're everywhere)
 	_shown.ignore_occlusion_culling = true
@@ -111,6 +124,17 @@ func add(k: int, from: Vector3, way: Vector3, by: Node3D, who: Node3D, deep: int
 	target[i] = who
 	passed[i] = null
 	light[i] = _own_light(from) if def.glow else null
+	does[i] = Does.FLIES
+	clock[i] = ShotStay.ASLEEP
+	side[i] = Vector3.ZERO
+	held_by[i] = null
+	held_at[i] = from   # (one that circles: where it was fired from)
+	if ShotFlight.starts_round(def, by, from, deep):
+		does[i] = Does.CIRCLES
+		clock[i] = 0.0
+		side[i] = ShotFlight.circle_from(way, from, by.global_position)
+	elif def.crawls:
+		velocity[i] = ShotCrawl.launch(way)
 	_shown.visible = true
 	_batch.visible_instance_count = top
 	_batch.set_instance_transform(i, _lies(i))
@@ -129,6 +153,7 @@ func end(i: int, at_once := false) -> void:
 	shooter[i] = null
 	target[i] = null
 	passed[i] = null
+	held_by[i] = null
 	unlight(i, at_once)
 	_free.append(i)
 	_batch.set_instance_transform(i, GONE)
@@ -169,7 +194,7 @@ func _own_light(from: Vector3) -> OmniLight3D:
 
 
 func _grow(to: int) -> void:
-	for list: Variant in [key, born, at, was, path, velocity, age, life, radius, damage, speed_k, depth, bounced, aside, waits, going, way_kept, shooter, target, passed, light]:
+	for list: Variant in [key, born, at, was, path, velocity, age, life, radius, damage, speed_k, depth, bounced, aside, waits, going, way_kept, does, clock, side, held_by, held_at, shooter, target, passed, light]:
 		list.resize(to)
 	_batch.instance_count = to   # (this empties it)
 	var flew := _field.flew()
@@ -193,7 +218,8 @@ func fly(delta: float, tick: int, space: PhysicsDirectSpaceState3D, ray: Physics
 	var turns := d.homing > 0.0 or d.curve != 0.0 or d.accel != 0.0 or d.gravity != 0.0
 	var homes := d.homing > 0.0
 	var weaves := d.wave > 0.0
-	var points := body.along_flight
+	var points := body.along_flight or d.spin != 0.0
+	var clever := d.crawls or d.circles > 0.0 or d.stays > 0 or d.returns_after > 0.0 or d.grows != 0.0
 	var slowest := d.min_speed
 	var fastest := d.max_speed
 	for i in top:
@@ -201,12 +227,22 @@ func fly(delta: float, tick: int, space: PhysicsDirectSpaceState3D, ray: Physics
 			continue
 		var a := age[i] + delta
 		age[i] = a
+		var own := clever or does[i] != Does.FLIES   # (what it began it goes on with, whatever the Lab makes of its file)
+		if own:
+			if _goes_its_own_way(i, delta, space, you, all_close, meets):
+				continue
+			a = age[i]
 		var left := life[i] - delta
 		life[i] = left
 		if left <= 0.0:
 			meets.append([key[i], self, i])
 			continue
-		if not (hangs and waits[i] != Waits.WENT_ON and _hangs(i)):
+		if own and _stops_or_crawls(i, delta, space, you, all_close, meets):
+			continue
+		if own and (d.returns_after > 0.0 or does[i] == Does.COMES_BACK) and _comes_back(i):
+			if key[i] == 0:   # (caught)
+				continue
+		elif not (hangs and waits[i] != Waits.WENT_ON and _hangs(i)):
 			var v := velocity[i]
 			if turns:
 				velocity[i] = ShotFlight.steer(d, v, at[i], a, speed_k[i], _goal(i) if homes else Vector3.INF, delta)
@@ -246,6 +282,108 @@ func fly(delta: float, tick: int, space: PhysicsDirectSpaceState3D, ray: Physics
 			(light[i] as Node3D).global_position = to
 
 
+# What it does before its time counts (Shot._physics_process does the same, in the same order): it stays, or it circles. True: that was its tick.
+func _goes_its_own_way(i: int, delta: float, space: PhysicsDirectSpaceState3D, you: PackedVector3Array, all_close: bool, meets: Array) -> bool:
+	var from := at[i]
+	if does[i] == Does.STAYS:
+		life[i] -= delta
+		var goes_off := ShotStay.waking(def, from, clock[i], you, life[i], delta)
+		var stirs := goes_off >= 0.0
+		clock[i] = goes_off
+		if life[i] <= 0.0 or goes_off == 0.0 or not ShotStay.holds(held_by[i]):
+			was[i] = from
+			meets.append([key[i], self, i])
+			return true
+		var to := from
+		if held_by[i] != null:
+			to = (held_by[i] as Node3D).global_transform * held_at[i]
+		_gets_to(i, from, to, you, all_close, meets, stirs or to != from or was[i] != from or def.spin != 0.0)
+		return true
+	if def.grows != 0.0:
+		radius[i] = ShotFlight.grown(def, radius[i], delta)
+	if does[i] != Does.CIRCLES:
+		return false
+	clock[i] += delta
+	var who: Variant = shooter[i]
+	var there := ShotFlight.goes_round(who)
+	if clock[i] >= def.circle_time or not there:
+		does[i] = Does.FLIES
+		clock[i] = ShotStay.ASLEEP
+		age[i] = delta
+		path[i] = from
+		velocity[i] = ShotFlight.off_the_circle(def, from, (who as Node3D).global_position if is_instance_valid(who) else held_at[i], _goal(i) if there else Vector3.INF, speed_k[i])
+		side[i] = Vector3.ZERO
+		if def.crawls:
+			velocity[i] = ShotCrawl.launch(velocity[i])
+		return false
+	var spot := ShotFlight.circle(def, space, (who as Node3D).global_position, side[i], clock[i], radius[i])
+	velocity[i] = (spot - from) / delta
+	_gets_to(i, from, spot, you, all_close, meets, true)
+	return true
+
+
+# What it does once its time counted: it stops in the air, or it runs along the floor. True: that was its tick.
+func _stops_or_crawls(i: int, delta: float, space: PhysicsDirectSpaceState3D, you: PackedVector3Array, all_close: bool, meets: Array) -> bool:
+	if def.stays == ShotStay.Kind.HANGS and age[i] >= def.hangs_after:
+		_field.stops(self, i)
+		return true
+	if not def.crawls or does[i] == Does.COMES_BACK:
+		return false
+	if def.returns_after > 0.0 and age[i] >= def.returns_after:
+		does[i] = Does.COMES_BACK
+		clock[i] = age[i]
+	var from := at[i]
+	var next := ShotCrawl.step(def, space, from, velocity[i], side[i], radius[i], age[i], speed_k[i], _goal(i), delta)
+	velocity[i] = next[1]
+	side[i] = next[2]
+	if (next[3] as Dictionary).is_empty():
+		_gets_to(i, from, next[0], you, all_close, meets, true)
+	else:
+		was[i] = from
+		path[i] = next[0]
+		meets.append([key[i], self, i, from, next[0], next[3]])
+	return true
+
+
+# (ShotDef.returns_after) its way out and back, as Shot has it: true when that's what steered it this tick. One that got home is gone.
+func _comes_back(i: int) -> bool:
+	if does[i] != Does.COMES_BACK:
+		if age[i] < def.returns_after:
+			if def.out_slow > 0.0 and velocity[i].length() > 0.01:
+				velocity[i] = velocity[i].normalized() * def.speed * speed_k[i] * (1.0 - def.out_slow * age[i] / def.returns_after)
+				return true
+			return false
+		does[i] = Does.COMES_BACK
+		clock[i] = age[i]
+	var who: Variant = shooter[i]
+	if not is_instance_valid(who) or not (who as Node3D).is_inside_tree():
+		return true
+	var home := (who as Node3D).global_position + Vector3.UP * Shot.HOME_UP
+	velocity[i] = ShotFlight.back_home(def, at[i], home, age[i], clock[i], speed_k[i])
+	if at[i].distance_to(home) <= Shot.CATCH_REACH + velocity[i].length() / Engine.physics_ticks_per_second:
+		end(i)
+	return true
+
+
+# It gets from `from` to `to` with no wall in its way: settled later if one of you is near, else it's there. `moved`: it has to be drawn anew.
+func _gets_to(i: int, from: Vector3, to: Vector3, you: PackedVector3Array, all_close: bool, meets: Array, moved: bool) -> void:
+	was[i] = from
+	path[i] = to
+	var close := all_close
+	if not close:
+		var reach := radius[i] + NEAR_YOU + from.distance_to(to)
+		for mid in you:
+			if mid.distance_squared_to(from) < reach * reach:
+				close = true
+				break
+	if close:
+		meets.append([key[i], self, i, from, to, {}])
+		return
+	at[i] = to
+	if moved:
+		show(i, true)
+
+
 ## It's drawn where it is now (`turns`: along its flight; else as it lay).
 func show(i: int, turns: bool) -> void:
 	_batch.set_instance_transform(i, _lies(i, turns))
@@ -271,9 +409,9 @@ func _hangs(i: int) -> bool:
 
 # How it lies: a ball anyhow, a bolt along its flight.
 func _lies(i: int, turns := true) -> Transform3D:
-	var size := Basis.from_scale(Vector3.ONE * (radius[i] * 2.0))
+	var size := Basis.from_scale(Vector3.ONE * (radius[i] * 2.0 * (ShotStay.swell(clock[i]) if does[i] == Does.STAYS else 1.0)))
 	if not body.along_flight:
-		return Transform3D(size, at[i])
+		return Transform3D(Basis(Vector3.UP, deg_to_rad(def.spin) * age[i]) * size if def.spin != 0.0 else size, at[i])
 	if turns and velocity[i].length() > 0.1:
 		way_kept[i] = velocity[i].normalized()
 	var way := way_kept[i]   # (one that hardly moves lies as it did)

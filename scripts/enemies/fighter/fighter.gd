@@ -690,9 +690,17 @@ func blocked_now(patient := true) -> Dictionary:
 	var seen := moves.any(func(m: MoveDef) -> bool: return m.only_unseen) and FighterSenses.watched(self)
 	for m in moves:
 		if (hidden and m.needs_sight) or (m.needs_way and not _way_is_clear(m)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
-				or (patient and m.patience > 0.0 and _since_attack < m.patience * _patience_k):
+				or (patient and m.patience > 0.0 and _since_attack < m.patience * _patience_k) or _needs_another(m):
 			out[m.id] = true
 	return _without_lines(out)
+
+
+# It strings a beam to another one (BeamDef.between_two), and nobody is near enough.
+func _needs_another(m: MoveDef) -> bool:
+	for v in m.volleys:
+		if v != null and v.shot is BeamDef and (v.shot as BeamDef).between_two and Beam.nearest_other(self, (v.shot as BeamDef).between_reach) == null:
+			return true
+	return false
 
 
 # Floor all the way to where a charge would go.

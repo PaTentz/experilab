@@ -7,7 +7,8 @@ extends RefCounted
 ## A shot file's settings that only an enemy's shot uses: yours is never sent back at you and hatches nothing, it has no
 ## target to turn after, and only its size hits (not how long it is).
 const NOT_FOR_YOURS: Array[String] = ["long", "slant", "shape", "draws", "back_straight", "hatch_count", "hatch_most", "hatch_dies_with_it",
-	"homing", "homing_for", "then_aim"]
+	"homing", "homing_for", "then_aim", "grows", "grows_to", "long_grows", "long_to", "crawls", "climbs", "circles", "circle_time", "circle_turn", "circle_aims",
+	"stays", "hangs_after", "stays_for", "wakes_near", "wakes_in"]
 ## ...and that aren't shown for something right mouse fires.
 const NOT_FOR_SECOND: Array[String] = ["label", "flags", "push", "lift", "pull", "spin", "accel", "min_speed", "max_speed", "homing", "homing_for", "curve",
 	"wave", "wave_rate", "pause_after", "pause_for", "then_aim", "then_speed", "pierce", "returns_after", "out_slow", "return_speed",

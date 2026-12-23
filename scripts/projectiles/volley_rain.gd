@@ -48,7 +48,8 @@ static func _floor_under(space: PhysicsDirectSpaceState3D, p: Vector3) -> Vector
 # The mark on the floor now, the drop once it has shown for warn_time. The drop waits on the mark: clear the mark (a fight's end) and the
 # drop never comes. The volley is often gone by then, so all the drop needs is kept here.
 static func _drop(v: Volley, ground: Vector3, top: Vector3) -> void:
-	var shot := v.def.shot
+	var from := v.def
+	var shot := from.shot
 	var side := v.side
 	var depth := v.depth
 	var shooter: WeakRef = weakref(v.shooter) if v.shooter != null and is_instance_valid(v.shooter) else null
@@ -65,6 +66,10 @@ static func _drop(v: Volley, ground: Vector3, top: Vector3) -> void:
 		var by := shooter.get_ref() as Node3D if shooter != null else null
 		var who := target.get_ref() as Node3D if target != null else null
 		var falls := Vector3.DOWN * maxf(shot.speed * Volley.speed_of(side), 1.0)
+		if shot is BeamDef:
+			if side.is_empty() and (shooter == null or (by != null and not (by is Fighter and (by as Fighter).health.is_dead))):   # (its enemy died meanwhile: none comes)
+				Beam.fire(from, holder, by, null, who, top, falls, false)
+			return
 		if side.is_empty() and ShotField.fire(holder, shot, by, who, top, falls, depth):
 			return
 		var k := Shot.new()

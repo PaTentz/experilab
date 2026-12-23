@@ -424,7 +424,7 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 	var alike: bool = others.all(func(look: ExplosionLook) -> bool:
 		return look.explosion_ring == fresh.explosion_ring and look.explosion_ring_width == fresh.explosion_ring_width and look.explosion_smoke_time == fresh.explosion_smoke_time \
 			and look.sparks.count == 300 and look.sparks.size == 4.0 and look.sparks.time == 0.8 and look.sparks.max_distance > 0.0)
-	_check("explosion: a new one starts with the look all the others have", others.size() == 10 and alike and fresh.explosion_ring == 0.15 and fresh.explosion_ring_width == 0.02,
+	_check("explosion: a new one starts with the look all the others have", others.size() == 12 and alike and fresh.explosion_ring == 0.15 and fresh.explosion_ring_width == 0.02,
 		[others.size(), fresh.explosion_ring, fresh.explosion_ring_width, fresh.explosion_smoke_time])
 	# Everything that explodes has a look and sparks nothing else uses, each in the Lab, and its old tuning came along.
 	var booms := []
@@ -456,8 +456,8 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 		for e: String in [s, s + " sparks"]:
 			if lab.has_section(e) and LabLayout.places().has(e):
 				in_lab.append_array(lab.find_section(e).objects)
-	_check("explosions: everything that explodes has its own look and sparks, shared with nothing, and all of them are in the Lab", without.is_empty() and booms.size() == 18 and not twice
-		and booms.all(func(l) -> bool: return in_lab.has(l)) and in_lab.size() == 18 and TuningMigrations.EXPLOSION_SIZES.keys().all(func(k: String) -> bool: return LabLayout.EXPLOSIONS.has(k)) and TuningMigrations.EXPLOSION_SIZES.size() == 9, [without, booms.size(), in_lab.size()])
+	_check("explosions: everything that explodes has its own look and sparks, shared with nothing, and all of them are in the Lab", without.is_empty() and booms.size() == 22 and not twice
+		and booms.all(func(l) -> bool: return in_lab.has(l)) and in_lab.size() == 22 and TuningMigrations.EXPLOSION_SIZES.keys().all(func(k: String) -> bool: return LabLayout.EXPLOSIONS.has(k)) and TuningMigrations.EXPLOSION_SIZES.size() == 9, [without, booms.size(), in_lab.size()])
 	var old: Dictionary = TuningMigrations.carry_over({"FX": {"explosion_ring": 0.2, "tracers_enabled": false}, "Explosion sparks": {"count": 300, "max_distance": 7.0}})
 	var again: Dictionary = TuningMigrations.carry_over(old.duplicate(true))
 	var mine: Dictionary = TuningMigrations.carry_over({"Assault rifle grenade": {"air_blast_radius": 12.0, "self_push": 9.0}, "Explosion sparks": {"max_distance": 6.0}})
@@ -634,7 +634,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 		lists == {"rifle": ["second_damage", "second_rest", "kick_push"], "shotgun": ["second_rounds", "second_damage", "second_rest", "kick_push"],
 			"pistol": ["second_rest"], "sniper": []} \
 		and LabNames.of("Assault rifle", "second_rest") == "Cooldown" and lab.knob_doc("Assault rifle", "second_rest").contains("grenade") \
-		and lab.panel.search.matches("explosion ring width").size() == 9, lists)
+		and lab.panel.search.matches("explosion ring width").size() == LabLayout.EXPLOSIONS.size(), lists)
 
 	# Every setting's name fits its row without the code's shorthand, and no two in one group share one; a description
 	# never shows a variable's name. (Online ones keep theirs.)
@@ -730,7 +730,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 5.0], limits)
 	lab.set_value("Barrel explosion sparks", "max_distance", null)
 	var found: Array = lab.panel.search.matches("spark").filter(func(m) -> bool: return m.info.name == "max_distance").map(func(m) -> String: return m.section)
-	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + load("res://scripts/fx/effect_book.gd").kills_shown().size() * 4 + LabLayout.SPARKS_OF.size() + 1 - 2,   # (the slam's and the hook's pieces aren't sparks)
+	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == LabLayout.EXPLOSIONS.size() + 1 + load("res://scripts/fx/effect_book.gd").kills_shown().size() * 4 + LabLayout.SPARKS_OF.size() + 1 - 2,   # (the slam's and the hook's pieces aren't sparks)
 		 [found.size(), found])
 	lab.set_value("Hasp: kill", "kill_bursts_enabled", null)
 	var simple: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))

@@ -81,6 +81,7 @@ const GLOW_STEPS := 5
 const SHOT_WIDE := 44.0     ## a shot's, degrees
 const SHOT_THICK := 6.0
 const MOST_SHOTS := 6
+const GOES_OFF_NEAR := 6.0  ## a shot that stayed somewhere and is about to go off gets a mark this close to you (metres)
 const SHOT_MISSES := 2.0    ## one that goes past you by more than this (metres) gets no mark
 const MOST_CRACKS := 6
 const SAME_HIT := deg_to_rad(20.0)   ## hit again from within this of a crack: that crack, not a second one
@@ -196,6 +197,7 @@ func _look_round() -> void:
 		return
 	_mark_attackers(bosses, me)
 	_mark_burning_lines()
+	_mark_things(me)
 	if shot_marks:
 		_mark_shots(me)
 
@@ -245,6 +247,22 @@ func _mark_burning_lines() -> void:
 			_mark_attack(s.get_instance_id(), at - player.global_position, s.def.flags)
 
 
+# A laser right by you, a floor that hurts next to your feet, and a shot that stayed and is about to go off.
+func _mark_things(me: Vector3) -> void:
+	for n: Node in get_tree().get_nodes_in_group(EnemyThing.GROUP):
+		var thing := n as EnemyThing
+		var at := thing.threatens(player.global_position) if thing != null else Vector3.INF
+		if at != Vector3.INF and _unseen(at):
+			_mark_attack(thing.get_instance_id(), at - me, thing.flags_now())
+	for n: Node in get_tree().get_nodes_in_group("shots"):
+		var s := n as Shot
+		if s != null and s.waking >= 0.0 and not s.on_your_side() and s.global_position.distance_to(me) <= GOES_OFF_NEAR and _unseen(s.global_position):
+			_mark_attack(-s.number, s.global_position - me, s.def.flags)
+	for one: Array in ShotField.about_to_go_off(me, GOES_OFF_NEAR):
+		if _unseen(one[1]):
+			_mark_attack(-int(one[0]), (one[1] as Vector3) - me, one[2])
+
+
 func _mark_attack(key: int, to: Vector3, flags: int) -> void:
 	var m := _mark(key, Kind.ATTACK, to, warn_wide, thickness * 0.8)
 	m.col = AttackColors.of(flags)
@@ -270,6 +288,10 @@ func _mark_shots(me: Vector3) -> void:
 		else:   # (a long one, a flying cut: the part that's nearest to you)
 			var p: Projectile = one
 			marked = _mark_shot(-(p as Shot).number if p is Shot else p.get_instance_id(), p.nearest(me), p.velocity, p.parryable(), me)
+			var s := p as Shot
+			if not marked and s != null and s.def.long_grows > 0.0 and s.long < s.def.long_to:   # (it opens: its edge comes at you)
+				var edge := s.nearest(me)
+				marked = _mark_shot(-s.number, edge, (edge - s.global_position).normalized() * s.def.long_grows * 0.5, s.parryable(), me)
 		if marked:
 			n += 1
 

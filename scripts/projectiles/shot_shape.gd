@@ -13,7 +13,7 @@ static func half(shot: Shot) -> Vector3:
 	if shot.def.long <= 0.0:
 		return Vector3.ZERO
 	var way := shot.way()
-	return across(way).rotated(way, deg_to_rad(shot.def.slant)) * shot.def.long * 0.5
+	return across(way).rotated(way, deg_to_rad(shot.def.slant)) * shot.long * 0.5
 
 
 ## The straight pieces it's made of, from its middle: a start and an end each. None for one that's a point.

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/shot_def.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="snd"]
+[ext_resource type="Resource" path="res://resources/enemies/shot_bodies/ball.tres" id="ball"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("snd")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("sd")
+label = "growing orb"
+color = Color(1, 0.55, 0.75, 1)
+radius = 0.2
+body = ExtResource("ball")
+speed = 9.0
+life = 6.0
+grows = 0.55
+grows_to = 1.6
+damage = 14.0
+fire_sound = SubResource("fire")
+tags = PackedStringArray("shot")

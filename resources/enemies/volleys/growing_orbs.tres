@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="VolleyDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/volley_def.gd" id="vd"]
+[ext_resource type="Resource" path="res://resources/enemies/shots/growing_orb.tres" id="shot"]
+
+[resource]
+script = ExtResource("vd")
+shot = ExtResource("shot")
+shape = 1
+count = 3
+spread = 50.0

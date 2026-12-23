@@ -142,7 +142,7 @@ func _wall(shot: Shot, at: Vector3) -> void:
 	if low.y < -0.2:
 		_floor(shot, at - way * 0.15)
 	var foot: float = points[-1].y if not points.is_empty() and points[-1].distance_to(Vector3(at.x, points[-1].y, at.z)) < STEP * 2.5 else -INF   # (where the floor meets it; often a round corner, too steep for a floor)
-	var n := maxi(2, ceili(shot.def.long / (STEP * 0.8)))
+	var n := maxi(2, ceili(shot.long / (STEP * 0.8)))
 	var back := at - way * 0.6
 	_gap = foot == -INF
 	for i in n + 1:

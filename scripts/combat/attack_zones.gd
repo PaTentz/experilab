@@ -5,7 +5,7 @@ extends RefCounted
 ## shape here on the tick it checks. Off, the normal state, it costs nothing.
 
 static var on := false
-static var _zones: Array[Dictionary] = []   ## {"k": "cyl" / "sphere" / "box", "c": its middle (a cylinder's foot), "r" / "h" / "s": its size}
+static var _zones: Array[Dictionary] = []   ## {"k": "cyl" / "sphere" / "box" / "line", "c": its middle (a cylinder's foot, where a line begins), "r" / "h" / "s" / "to": its size}
 static var _tick := -1                      ## the physics tick those were checked on
 
 
@@ -23,6 +23,12 @@ static func box(at: Vector3, size: Vector3) -> void:
 static func cylinder(at: Vector3, r: float, y_low: float, y_high: float) -> void:
 	if on:
 		_add({"k": "cyl", "c": Vector3(at.x, y_low, at.z), "r": r, "h": y_high - y_low})
+
+
+## From one place to another, any way it lies (a beam).
+static func line(from: Vector3, to: Vector3, r: float) -> void:
+	if on:
+		_add({"k": "line", "c": from, "to": to, "r": r})
 
 
 ## The ones checked on this tick.

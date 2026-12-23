@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BeamDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/beam_def.gd" id="bd"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="snd"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("snd")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("bd")
+label = "beam between two"
+damage = 14.0
+between_two = true
+burn_time = 5.0
+fire_sound = SubResource("fire")

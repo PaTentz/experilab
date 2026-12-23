@@ -91,6 +91,45 @@ const BALL: ShotBody = preload("res://resources/enemies/shot_bodies/ball.tres")
 ## the way out (and once more on the way back, if it comes back). Walls still stop it.
 @export var pierce := false
 
+@export_group("Growing")
+## It grows as it flies: its radius by this many metres a second, the hit too. Below 0 = it shrinks, when Grows To is less than its Radius. 0 = it stays as it is.
+@export_range(-10.0, 20.0, 0.05) var grows := 0.0
+## ...until its radius is this, in metres. (Only when Grows isn't 0.)
+@export_range(0.05, 30.0, 0.05, "or_greater") var grows_to := 2.0
+## (A long one: Long is set) it gets this much longer a second, in metres: a cut that widens, a ring that opens. 0 = it stays as it is.
+@export_range(0.0, 100.0, 0.5) var long_grows := 0.0
+## ...until it's this long, in metres.
+@export_range(0.5, 200.0, 0.5, "or_greater") var long_to := 40.0
+
+@export_group("Along the floor")
+## It runs along the floor, over bumps and slopes. Fired in the air, it falls to the floor first.
+@export var crawls := false
+## It also goes up walls, over their tops and down again, and along ceilings. Off = a wall ends it, and at an edge it falls.
+@export var climbs := true
+
+@export_group("Circling")
+## It circles round who fired it, this far out, in metres, and then flies off. 0 = it flies off at once. (Fired as a ring, they spread out evenly.)
+@export_range(0.0, 30.0, 0.1) var circles := 0.0
+## Seconds it circles.
+@export_range(0.1, 60.0, 0.1) var circle_time := 2.5
+## How fast it goes round, in degrees a second. Below 0 = the other way round.
+@export_range(-1080.0, 1080.0, 5.0) var circle_turn := 180.0
+## Then it flies at you. Off = straight out, away from who fired it.
+@export var circle_aims := true
+
+@export_group("Staying")
+## It stays: No. Sticks: where it hits a wall or a floor. Hangs: it stops in the air, or where it hits something before that. Either way it waits, and then it ends as its file says
+## (Blast Radius, Split, what it leaves). Touching it before that hurts like any shot.
+@export_enum("No", "Sticks", "Hangs") var stays := 0
+## Hangs: seconds it flies before it stops.
+@export_range(0.05, 20.0, 0.05) var hangs_after := 0.8
+## Seconds it stays before it ends by itself.
+@export_range(0.05, 120.0, 0.05) var stays_for := 4.0
+## Somebody this near sets it off before that, in metres. 0 = it only waits its time.
+@export_range(0.0, 30.0, 0.1) var wakes_near := 0.0
+## ...this many seconds after they came near: it swells meanwhile. It also swells this long before its time is up. More = more time to get away.
+@export_range(0.0, 5.0, 0.05) var wakes_in := 0.4
+
 @export_group("Coming back")
 ## Seconds out before it stops and flies straight back to whoever threw it, along the way it
 ## came (a boomerang: what it went through going out, it goes through again); 0 = it never comes
@@ -132,6 +171,11 @@ const BALL: ShotBody = preload("res://resources/enemies/shot_bodies/ball.tres")
 ## (An enemy's) the burning line it cuts into the floor it flies over and the wall it ends on, when it misses you. A moment later blades
 ## come up through it (SlitDef). Only for a long one that reaches the floor or a wall. Empty = it cuts nothing.
 @export var slit: SlitDef
+
+## (An enemy's) something that spreads over the floor from where it ends. Empty = nothing.
+@export var spreads: SpreadDef
+## Something solid that comes out of the floor or wall it hits; when it hits you, or its time is up in the air, out of the floor under it. Empty = nothing.
+@export var raises: SolidDef
 
 @export_group("Hatching")
 ## (An enemy's) what comes out of it where it lands: an enemy's scene (a file path: loaded when it's first needed).
@@ -188,7 +232,7 @@ func _init() -> void:
 func lab_leaves_out() -> Array:
 	var out := ["pierce", "self_push", "self_push_up", "self_damage", "air_blast_radius", "air_hit_damage", "air_self_push", "air_self_push_up", "air_self_damage"]   # (only yours use these)
 	if long <= 0.0:
-		out.append_array(["shape", "draws"])
+		out.append_array(["shape", "draws", "long_grows", "long_to"])
 	if split == null:
 		out.append("split_in_air")
 	if leave == "":
@@ -196,6 +240,15 @@ func lab_leaves_out() -> Array:
 	if hatches == "":
 		out.append_array(["hatch_count", "hatch_most", "hatch_dies_with_it"])
 	return out
+
+
+## Its settings that do nothing till another one is set: the Lab shows them only then.
+func lab_needs() -> Dictionary:
+	var stay := [ShotStay.Kind.STICKS, ShotStay.Kind.HANGS]
+	var round_you := {"circles": [LabKnobs.SOME]}
+	var flies := {"crawls": [false]}
+	return {"wave": flies, "wave_rate": flies, "pause_after": flies, "pause_for": flies, "then_aim": flies, "then_speed": flies, "out_slow": flies, "climbs": {"crawls": [true]}, "circle_time": round_you, "circle_turn": round_you, "circle_aims": round_you, "hangs_after": {"stays": [ShotStay.Kind.HANGS]},
+		"stays_for": {"stays": stay}, "wakes_near": {"stays": stay}, "wakes_in": {"stays": stay}, "long_to": {"long_grows": [LabKnobs.SOME]}}
 
 
 ## The body it has, its own or the ball.

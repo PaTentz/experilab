@@ -4,6 +4,7 @@ extends SceneTree
 ##   out=<file>  where it's written   kinds=a,b each=2 far=0  who, how many of each, how many metres further off   tickets=0  how many attack at once (0 = as MAIN has it)
 ##   ticks=1200 seed=7   time=1  only timed, nothing written   costs=1  what each script takes, slowest first
 ##   new_shots=1  with the Lab's New Enemy Shots
+##   new=<file>  a list of files that weren't there before (res:// paths, one a line): moves among them are left out, both ways
 ##   old=<folder>  the scripts in it (their whole path, with __ for each /) instead of the project's
 ## What differs from run to run whatever the code does is made steady first, in memory: clocks, object ids and random numbers. Bodies that
 ## bump into each other still settle a millionth of a metre apart now and then, and from there a fight goes its own way: run it again.
@@ -88,10 +89,7 @@ func _initialize() -> void:
 
 # The scripts as they were (old=): their old text in memory, no file is touched.
 func _as_before() -> bool:
-	var folder := ""
-	for a: String in OS.get_cmdline_user_args():
-		if a.begins_with("old="):
-			folder = a.substr(4)
+	var folder := _text_arg("old")
 	if folder == "":
 		return true
 	for file: String in DirAccess.get_files_at(folder):
@@ -101,6 +99,13 @@ func _as_before() -> bool:
 			printerr("FIGHT %s doesn't work with the rest as it is now: commit in smaller steps" % file)
 			return false
 	return true
+
+
+func _text_arg(called: String) -> String:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with(called + "="):
+			return a.substr(called.length() + 1)
+	return ""
 
 
 func _make_steady() -> bool:
@@ -121,8 +126,13 @@ func _make_steady() -> bool:
 func _bring_in(main: Node, at: Vector3, kinds: PackedStringArray, each: int, far: float) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	var n := kinds.size() * each
+	var fresh := FileAccess.get_file_as_string(_text_arg("new")).split("\n") if _text_arg("new") != "" else PackedStringArray()
 	for i in n:
 		var f := (load("res://scenes/enemies/%s.tscn" % kinds[i % kinds.size()]) as PackedScene).instantiate() as Node3D
+		var moves: Array = f.get("def").get("moves")   # (its file's own list, in memory)
+		for m: Resource in moves.duplicate():
+			if fresh.has(m.resource_path):
+				moves.erase(m)
 		main.add_child(f)
 		var a := TAU * i / n
 		f.global_position = at + Vector3(cos(a), 0.0, sin(a)) * (14.0 + 4.0 * (i % 3) + far) + Vector3.UP * 0.5

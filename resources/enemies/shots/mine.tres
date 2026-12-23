@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/shot_def.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="snd"]
+[ext_resource type="Resource" path="res://resources/enemies/shot_bodies/ball.tres" id="ball"]
+[ext_resource type="Resource" path="res://resources/fx/explosions/gunner_mine_explosion.tres" id="boom"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("snd")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("sd")
+label = "mine"
+color = Color(0.2, 1, 0.85, 1)
+radius = 0.35
+body = ExtResource("ball")
+speed = 12.0
+stays = 2
+hangs_after = 0.8
+stays_for = 9.0
+wakes_near = 4.0
+wakes_in = 0.5
+blast_radius = 3.5
+blast_damage = 18.0
+explosion = ExtResource("boom")
+fire_sound = SubResource("fire")
+tags = PackedStringArray("shot")

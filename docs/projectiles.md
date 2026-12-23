@@ -39,9 +39,13 @@ The shots then fly on their own. What can't be parried or blocked is red by itse
 | Look | colour, size (its body and its hit), `body`: a file in `resources/enemies/shot_bodies/` (ball, bolt, disc, cut, note; a new one = a new file with its mesh), or a scene of its own (`look`). A cut metres long: `long`, `slant`, `shape` (line, cross, ring), `draws` (it hangs there being drawn first) |
 | Trail | a trail behind it |
 | Flight | speed, speeding up or slowing, falling (a lob), homing, curving, weaving, stopping to aim again (`pause_after`, `pause_for`), bouncing, how long it lives, flying on through what it hits (`pierce`) |
+| Growing | it gets bigger as it flies (`grows`), or a cut or ring gets wider (`long_grows`) |
+| Along the floor | it drops to the floor and runs along it (`crawls`), over steps and, with `climbs`, up walls and along ceilings |
+| Circling | first it goes round who fired it (`circles`: how far out), then it flies off, at you or straight out |
+| Staying | it sticks where it hits, or stops and hangs in the air, or where it hits something before that (`stays`). Then it waits: for its time (`stays_for`), or until you're near (`wakes_near`, then `wakes_in` seconds of swelling). Then "When it ends" happens |
 | Coming back | the boomerang: `returns_after` |
 | The hit | damage, tags, flags, conditions, push, lift, pull: the block every hit has ([hits.md](hits.md)) |
-| When it ends | a blast, a volley it splits into (`split`), something it leaves on the floor (`leave`: a fire patch), a burning line (`slit`) |
+| When it ends | a blast, a volley it splits into (`split`), something it leaves on the floor (`leave`: a fire patch), a burning line (`slit`), something that spreads (`spreads`), something solid (`raises`) |
 | Hatching | an enemy that comes out where it lands |
 | Shot in the air | how big it is for your bullets (0 = you can't shoot it down), and its blast then |
 | Its explosion's look, Sound | |
@@ -55,11 +59,31 @@ The shots then fly on their own. What can't be parried or blocked is red by itse
 | Repeat | bursts in a row, a turn each burst (spirals), aim again each burst or not |
 | With it | other volleys at the same moment (`also`) |
 
+## Beams
+
+A laser is a kind of shot (`BeamDef`, files in `resources/enemies/beams/`), so every volley fires it: one, a fan, a ring, a wall of them. A thin line shows first (`warn_time`), then it burns
+whoever is in it, every `hit_every` seconds. It is always red: you can only dodge it, or put a wall between.
+
+- `moves`: it stands, turns (`turns_from` = it starts beside you), or follows you, never faster than `follow_speed` where you are.
+- `blink_on`, `blink_off`: on and off. `between_two`: strung between its enemy and the nearest other one.
+- It goes with its enemy, and is gone when that dies or is hit out of its move (the volley's `stops_with_move`). Each one counts in Max Enemy Shots.
+
+## What a shot leaves
+
+Two files a shot can name under "When it ends":
+
+- **`spreads`** (`SpreadDef`, `resources/enemies/spreads/`): creeps out over the floor from where the shot lands, over steps, round walls, not through them. It hurts who stands in it, not who is over
+  it, and dries from the middle out. Two of a kind over each other hurt once. Only an enemy's shot does it.
+- **`raises`** (`SolidDef`, `resources/enemies/solids/`): something solid comes out of the floor or the wall where it lands: a mark first, then it rises, stays, sinks back. You stand on it, run
+  along it, hide behind it. It never hurts. Coming up under you it lifts you.
+
+Beams, spreads and solids are `EnemyThing.GROUP`: `Volley.clear_all` takes them with the fight, and the ring marks the ones that are about to hurt you where you don't see.
+
 ## Ready-made
 
 The files' names say what they are: look in `resources/enemies/shots/` and `resources/enemies/volleys/`. The ones that start with `blade_` are the first boss's, the volleys that start with `el_` build conditions.
 
-**See them all:** `fighter gunner_dummy` in the console, then `fighter move ring` (tab lists the moves). Or Lab > Testing > Where you start, "gunner dummy". It stands back and fires everything there is, one move each. Its arena has
+**See them all:** `fighter gunner_dummy` in the console, then `fighter move ring` (tab lists the moves). Or Lab > Testing > Where you start, "gunner dummy". It stands back and fires everything there is, one move each (`beam_between_two` only with a second enemy near). Its arena has
 cover and DROP spots.
 
 ## How it meets you
@@ -91,8 +115,8 @@ cover and DROP spots.
 **New Enemy Shots** (Lab > Enemies > All enemies, off until the user has played both ways): an enemy's plain shots are then lines in lists instead of a
 node each, moved and drawn all together. They must do and look exactly the same; `tests/smoke/shots.gd` plays the same scenes both ways and compares every tick.
 
-- **Which:** balls, bolts, discs, rocks: any file without a length, a look scene or material of its own, a spin, a trail, a slit, a hatchling, a way back, or a size
-  to be shot at (`ShotField.plain`). A swing's cut, all of yours and everything online stay nodes. A file that gets one of those while it flies turns into nodes on the spot.
+- **Which:** balls, bolts, discs, rocks: any file without a length, a look scene of its own, a trail, a slit, a hatchling, or a size to be shot at (`ShotField.plain`).
+  Those that spin, grow, crawl, circle, stick, hang or come back are in it too. Beams are nodes. A swing's cut, all of yours and everything online stay nodes. A file that gets one of those while it flies turns into nodes on the spot.
 - **What happens to one** (it hits you, bounces, blasts, splits, leaves fire) is said by `Shot` and its parts, as before: the field puts the line's numbers into a stand-in and lets
   their code run on it. So a new effect at the end of a shot works for both.
 - **What you do to one:** when your fist, guard or blade can reach it, it becomes a real `Shot` with everything it had (`Projectile.hostile` with a reach), and from there
@@ -115,7 +139,10 @@ scripts/projectiles/. `Projectile` is what all have in common, `Shot` is one fly
 |---|---|
 | `Volley`, `VolleyRain` | fire a pattern; rain from above. `Fighter.shoot` starts one |
 | `ShotField`, `ShotRows` | the plain ones flying by the hundreds: one field for each place, rows for each kind |
-| `ShotFlight` | how a shot turns, speeds up, falls and weaves, for both |
+| `ShotFlight` | how a shot turns, speeds up, falls, weaves, grows, circles and comes back, for both |
+| `ShotCrawl`, `ShotStay` | running along the floor and walls; sticking or hanging and going off, for both |
+| `Beam` | a laser |
+| `Spread`, `Solid` | what spreads over the floor; what comes out of it to stand on |
 | `ShotShape`, `ShotLook` | which part of it can hit; what it looks like |
 | `ShotOnYou`, `ShotOfYours` | an enemy's shot getting to you; yours getting to an enemy |
 | `ShotEnding` | how it ends: blast, split, what it leaves, what hatches (`Brood`) |

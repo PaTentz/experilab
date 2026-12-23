@@ -14,6 +14,7 @@ func sections() -> Array:
 		section("grapple", "The hook: catching, reeling in, the speed you keep, the ride, its looks", func() -> void: await _grapple_checks(_p())).on_main(),
 		section("hookaim", "The hook's aim help: what it picks near the crosshair", func() -> void: await _hook_aim_checks(_p())),
 		section("hookenemy", "The hook takes an enemy near the crosshair first", func() -> void: await _hook_enemy_checks(_p())).on_main(),
+		section("solidrun", "What enemies bring out of the floor: you run along it and over it as on any wall and floor, and lose no speed as it lifts you", func() -> void: await _solid_run_checks(_p())).on_main(),
 		section("wallrunset", "The wall-run's settings each change what they say", func() -> void: await _wallrun_settings_checks(_p())),
 		section("instant", "Instant ground and air control, and the slide after a slam", func() -> void: await _instant_checks(_p())),
 		section("airturn", "Air turning: your flight bends to where you look", func() -> void: await _air_turn_checks(_p())),
@@ -1883,6 +1884,63 @@ func _instant_checks(p) -> void:
 	await _mt_reset(p, spot)
 	if root.has_node("MoveTraceFloor"):
 		root.get_node("MoveTraceFloor").queue_free()
+
+
+# SolidDef, at the owner's own speeds: next to an ordinary wall of the same size, and coming up under you as you run.
+func _solid_run_checks(p) -> void:
+	var spot := Vector3(700, 0.05, 900)
+	var place := Node3D.new()
+	root.add_child(place)
+	_test_box(spot + Vector3(0, -0.55, -30), Vector3(60, 1, 160))
+	await physics_frame
+	var raise := func(at: Vector3, with: Dictionary) -> Solid:
+		var d := SolidDef.new()
+		for k: String in with:
+			d.set(k, with[k])
+		var shot := Shot.new()
+		shot.def = load("res://resources/enemies/shots/pillar_seed.tres")
+		shot.spawn_at = at + Vector3.UP
+		shot.velocity = Vector3(0, 0, -1)
+		place.add_child(shot)
+		var s := Solid.start(d, shot, at, Vector3.UP)
+		shot.free()
+		return s
+	var along := {}
+	for kind: String in ["a wall", "a solid"]:
+		var it: Node3D
+		if kind == "a wall":
+			it = _test_box(spot + Vector3(0.8, 3.95, -24), Vector3(0.4, 8, 60))
+		else:
+			it = raise.call(spot + Vector3(0.8, 0, -24), {"wide": 0.4, "high": 8.0, "long": 60.0, "warn_time": 0.0, "stays": 60.0})
+		await _frames(40)
+		along[kind] = await _mt_run(p, spot + Vector3(0, 2, 0), 60, [[0, "press", "move_forward"]], func(f: int) -> void:
+			if f == 0:
+				p.velocity = Vector3(0, 0, -p.run_speed))
+		it.free()
+		await _frames(2)
+	var ran := func(rows: Array) -> int: return rows.filter(func(r: Array) -> bool: return r[Col.WALLRUNNING] == 1).size()
+	var apart := 0.0
+	for i in along["a wall"].size():
+		apart = maxf(apart, maxf(absf(along["a wall"][i][Col.Z] - along["a solid"][i][Col.Z]), absf(along["a wall"][i][Col.Y] - along["a solid"][i][Col.Y])))
+	_check("a solid: you run along it exactly as along a wall, as fast as you came", ran.call(along["a wall"]) > 30 and ran.call(along["a solid"]) == ran.call(along["a wall"]) and apart < 0.02
+		and along["a solid"].all(func(r: Array) -> bool: return absf(r[Col.VZ]) > p.run_speed - 0.2), [ran.call(along["a wall"]), ran.call(along["a solid"]), apart, along["a solid"][-1][Col.VZ]])
+
+	# It comes up under you while you run over it: up you go, on you run.
+	var under := {}
+	for high: float in [0.0, 3.0]:
+		under[high] = await _mt_run(p, spot, 70, [[0, "press", "move_forward"]], func(f: int) -> void:
+			if f == 0:
+				p.velocity = Vector3(0, 0, -p.run_speed)
+				if high > 0.0:   # (only now: getting ready takes a while, and it would be up already)
+					raise.call(spot + Vector3(0, 0, -11), {"wide": 8.0, "high": high, "long": 30.0, "warn_time": 0.2, "stays": 60.0}))
+		Volley.clear_all(tree)
+		await _frames(2)
+	var slowest := func(rows: Array) -> float: return rows.slice(3).map(func(r: Array) -> float: return absf(r[Col.VZ])).min()
+	var top: float = under[3.0].map(func(r: Array) -> float: return r[Col.Y]).max() - spot.y
+	_check("a solid: coming up under you as you run it lifts you and takes no speed from you", top > 2.8 and slowest.call(under[3.0]) > slowest.call(under[0.0]) - 0.1 and slowest.call(under[0.0]) > p.run_speed - 0.2,
+		[top, slowest.call(under[3.0]), slowest.call(under[0.0]), p.run_speed])
+	place.queue_free()
+	await _frames(2)
 
 
 func _wallrun_settings_checks(p) -> void:

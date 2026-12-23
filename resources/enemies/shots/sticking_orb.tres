@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/shot_def.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="snd"]
+[ext_resource type="Resource" path="res://resources/enemies/shot_bodies/ball.tres" id="ball"]
+[ext_resource type="Resource" path="res://resources/fx/explosions/gunner_sticking_orb_explosion.tres" id="boom"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("snd")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("sd")
+label = "sticking orb"
+color = Color(1, 0.75, 0.2, 1)
+radius = 0.3
+body = ExtResource("ball")
+speed = 22.0
+stays = 1
+stays_for = 1.8
+wakes_near = 3.0
+blast_radius = 3.0
+blast_damage = 16.0
+explosion = ExtResource("boom")
+fire_sound = SubResource("fire")
+tags = PackedStringArray("shot")

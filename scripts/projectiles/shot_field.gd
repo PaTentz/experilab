@@ -83,8 +83,8 @@ static func next_number() -> int:
 
 ## Can a shot of this file be a line in a list? (Asked again every tick: the Lab changes files while they fly.)
 static func plain(def: ShotDef) -> bool:
-	return def.long <= 0.0 and def.draws <= 0.0 and def.slit == null and def.look == null and def.spin == 0.0 and def.trail_time <= 0.0 \
-		and def.returns_after <= 0.0 and def.hatches == "" and def.shoot_size <= 0.0 and not def is TossDef and def.body_now().material == null
+	return def.long <= 0.0 and def.draws <= 0.0 and def.slit == null and def.look == null and def.trail_time <= 0.0 \
+		and def.hatches == "" and def.shoot_size <= 0.0 and not def is TossDef and not def is BeamDef
 
 
 ## An enemy's shot fired at `place`, if it's a plain one and they fly together (else false: make a Shot). `aside`, `depth`: as Shot has them.
@@ -121,6 +121,10 @@ func _exit_tree() -> void:
 
 
 func _add(def: ShotDef, shooter: Node3D, target: Node3D, from: Vector3, velocity: Vector3, depth: int, aside: bool) -> void:
+	if (def.circles > 0.0 or def.returns_after > 0.0) and is_instance_valid(shooter) and shooter.get_parent() == get_parent() and shooter.get_index() > get_index():
+		get_parent().move_child(self, -1)   # (they go by where it is: after it moved, as a Shot of its would)
+		set_physics_process(false)   # (Godot only looks at the order again when somebody comes or goes)
+		set_physics_process(true)
 	var waits := Engine.is_in_physics_frame() and _begun == Engine.get_physics_frames()   # (fired in the middle of a tick: it flies from the next on)
 	_rows_of(def).add(next_number(), from, velocity, shooter, target, depth, aside, _begun if waits else -1)
 
@@ -175,7 +179,7 @@ func _settle(k: ShotRows, m: Array) -> void:
 	var i: int = m[2]
 	var s := _as(k, i)
 	if m.size() == 3:
-		s.end(s.global_position, Vector3.ZERO, false)
+		s.time_up()
 		if k.key[i] == m[0]:
 			k.end(i)
 		return
@@ -192,13 +196,40 @@ func _settle(k: ShotRows, m: Array) -> void:
 	if s.ended:
 		k.end(i)
 		return
-	k.at[i] = s.global_position
-	k.path[i] = s._path
-	k.velocity[i] = s.velocity
+	_take_back(k, i, s)
 	var bounces := s._bounced > k.bounced[i]
 	k.bounced[i] = s._bounced
 	k.passed[i] = s.passed if not s.passed.is_empty() else null
 	k.show(i, not bounces)   # (it turns as it flies on)
+
+
+# How it's going, back from the stand-in.
+func _take_back(k: ShotRows, i: int, s: Shot) -> void:
+	k.at[i] = s.global_position
+	k.path[i] = s._path
+	k.velocity[i] = s.velocity
+	if s.stayed:
+		if k.does[i] != ShotRows.Does.STAYS:
+			k.does[i] = ShotRows.Does.STAYS
+			k.clock[i] = s.waking
+			k.side[i] = s.stays_on
+			k.held_by[i] = s.held_by
+			k.held_at[i] = s.held_at
+			k.life[i] = s.life
+			k.way_kept[i] = s.way_kept if s.way_kept != Vector3.ZERO else k.way_kept[i]
+	elif s.coming_back and k.does[i] != ShotRows.Does.COMES_BACK:
+		k.does[i] = ShotRows.Does.COMES_BACK
+		k.clock[i] = s._back_at
+
+
+## (ShotRows) one that stops in the air, or on the floor it ran along, and stays there (ShotDef.stays).
+func stops(k: ShotRows, i: int) -> void:
+	var s := _as(k, i)
+	k.was[i] = k.at[i]
+	s.way_kept = s.way()
+	s._stay(s.global_position, s.surface, s.lies_on())
+	_take_back(k, i, s)
+	k.show(i, true)
 
 
 ## (ShotRows) one that stops, or goes on: true while it hangs.
@@ -240,6 +271,20 @@ func _put_into(s: Shot, k: ShotRows, i: int) -> void:
 	s._paused = k.waits[i] != ShotRows.Waits.NOT_YET
 	s._resumed = k.waits[i] == ShotRows.Waits.WENT_ON
 	s._dir_kept = k.way_kept[i]
+	var does := k.does[i]
+	s.circling = k.clock[i] if does == ShotRows.Does.CIRCLES else -1.0
+	s.circle_out = k.side[i]
+	if s.circling >= 0.0:
+		s.spawn_at = k.held_at[i]
+	s.coming_back = does == ShotRows.Does.COMES_BACK
+	s._back_at = k.clock[i]
+	s.stayed = does == ShotRows.Does.STAYS
+	s.waking = k.clock[i] if s.stayed else ShotStay.ASLEEP
+	s.stays_on = k.side[i] if s.stayed else Vector3.ZERO
+	s.surface = k.side[i] if k.def.crawls and does == ShotRows.Does.FLIES else Vector3.ZERO
+	s.held_by = k.held_by[i]
+	s.held_at = k.held_at[i]
+	s.way_kept = k.way_kept[i] if s.stayed else Vector3.ZERO
 
 
 ## What this tick owes (ShotRows.end, leave).
@@ -343,6 +388,13 @@ static func closing(me: Vector3, seconds: float) -> Array:
 				if key[i] != 0 and k.going[i] == 0 and to.length_squared() <= velocity[i].dot(to) * seconds:
 					out.append([key[i], at[i], velocity[i], Shot.sendable(k.def), f.get_parent()])
 	return out
+
+
+## Those near `me` that are about to go off by themselves (ShotStay.waking): [its number, where, its flags].
+static func about_to_go_off(me: Vector3, reach: float) -> Array:
+	return _where(func(k: ShotRows, i: int) -> bool:
+		return k.does[i] == ShotRows.Does.STAYS and k.clock[i] >= 0.0 and k.at[i].distance_to(me) <= reach).map(func(found: Array) -> Array:
+			return [found[0], (found[2] as ShotRows).at[found[3]], (found[2] as ShotRows).def.flags])
 
 
 ## How many of `shooter`'s are on their way to `target`.

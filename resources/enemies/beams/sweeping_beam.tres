@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BeamDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/beam_def.gd" id="bd"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="snd"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("snd")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("bd")
+label = "sweeping beam"
+damage = 14.0
+moves = 1
+turns_from = -70.0
+turn_speed = 75.0
+burn_time = 1.9
+fire_sound = SubResource("fire")

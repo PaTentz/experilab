@@ -35,6 +35,21 @@
 [ext_resource type="Resource" uid="uid://dmmi3tqov4wde" path="res://resources/enemies/gunner_dummy/el_shock.tres" id="m28"]
 [ext_resource type="Resource" uid="uid://b88rr8jghoti7" path="res://resources/enemies/gunner_dummy/el_frost.tres" id="m29"]
 [ext_resource type="Resource" uid="uid://dxnl65jkmcrax" path="res://resources/enemies/gunner_dummy/el_oil.tres" id="m30"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/growing_orbs.tres" id="m31"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/opening_rings.tres" id="m32"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/crawlers.tres" id="m33"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/sticking_orbs.tres" id="m34"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/mines.tres" id="m35"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/circlers.tres" id="m36"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/pods.tres" id="m37"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/rot_flasks.tres" id="m38"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/pillars.tres" id="m39"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/run_wall.tres" id="m40"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/ledges.tres" id="m41"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/sweeping_beam.tres" id="m42"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/blinking_beams.tres" id="m43"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/following_beam.tres" id="m44"]
+[ext_resource type="Resource" path="res://resources/enemies/gunner_dummy/beam_between_two.tres" id="m45"]
 
 [resource]
 script = ExtResource("1")
@@ -47,6 +62,6 @@ hurt = "Anywhere. Hits above its shoulders are head hits. Hit it out of a wind-u
 death_title = "YOU GOT GUNNED"
 walk_speed = 3.0
 keep_distance = 10.0
-moves = Array[ExtResource("2")]([ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4"), ExtResource("m5"), ExtResource("m6"), ExtResource("m7"), ExtResource("m8"), ExtResource("m9"), ExtResource("m10"), ExtResource("m11"), ExtResource("m12"), ExtResource("m13"), ExtResource("m14"), ExtResource("m15"), ExtResource("m16"), ExtResource("m17"), ExtResource("m18"), ExtResource("m19"), ExtResource("m20"), ExtResource("m21"), ExtResource("m22"), ExtResource("m23"), ExtResource("m24"), ExtResource("m25"), ExtResource("m26"), ExtResource("m27"), ExtResource("m28"), ExtResource("m29"), ExtResource("m30")])
+moves = Array[ExtResource("2")]([ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4"), ExtResource("m5"), ExtResource("m6"), ExtResource("m7"), ExtResource("m8"), ExtResource("m9"), ExtResource("m10"), ExtResource("m11"), ExtResource("m12"), ExtResource("m13"), ExtResource("m14"), ExtResource("m15"), ExtResource("m16"), ExtResource("m17"), ExtResource("m18"), ExtResource("m19"), ExtResource("m20"), ExtResource("m21"), ExtResource("m22"), ExtResource("m23"), ExtResource("m24"), ExtResource("m25"), ExtResource("m26"), ExtResource("m27"), ExtResource("m28"), ExtResource("m29"), ExtResource("m30"), ExtResource("m31"), ExtResource("m32"), ExtResource("m33"), ExtResource("m34"), ExtResource("m35"), ExtResource("m36"), ExtResource("m37"), ExtResource("m38"), ExtResource("m39"), ExtResource("m40"), ExtResource("m41"), ExtResource("m42"), ExtResource("m43"), ExtResource("m44"), ExtResource("m45")])
 rest_min = 1.0
 rest_max = 1.8

@@ -52,7 +52,9 @@ const EXPLODERS := [
 	["Mine explosion", preload("res://resources/fx/explosions/mine_explosion.tres"), "World"],
 	["Gunner rock explosion", preload("res://resources/fx/explosions/gunner_rock_explosion.tres"), "Enemies"],
 	["Gunner falling star explosion", preload("res://resources/fx/explosions/gunner_star_explosion.tres"), "Enemies"],
-	["Gunner oil glob explosion", preload("res://resources/fx/explosions/gunner_oil_explosion.tres"), "Enemies"]]
+	["Gunner oil glob explosion", preload("res://resources/fx/explosions/gunner_oil_explosion.tres"), "Enemies"],
+	["Gunner mine explosion", preload("res://resources/fx/explosions/gunner_mine_explosion.tres"), "Enemies"],
+	["Gunner sticking orb explosion", preload("res://resources/fx/explosions/gunner_sticking_orb_explosion.tres"), "Enemies"]]
 
 const NOT_FOR_LUMPS := ["streak", "splinters", "cools"]   ## what only sparks do, not lumps of stone
 

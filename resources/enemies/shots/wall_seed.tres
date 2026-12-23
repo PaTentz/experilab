@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/shot_def.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="snd"]
+[ext_resource type="Resource" path="res://resources/enemies/shot_bodies/ball.tres" id="ball"]
+[ext_resource type="Resource" path="res://resources/enemies/solids/run_wall.tres" id="solid"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("snd")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("sd")
+label = "wall seed"
+color = Color(0.55, 0.5, 0.48, 1)
+radius = 0.35
+body = ExtResource("ball")
+speed = 16.0
+gravity = 18.0
+raises = ExtResource("solid")
+fire_sound = SubResource("fire")
+tags = PackedStringArray("shot")

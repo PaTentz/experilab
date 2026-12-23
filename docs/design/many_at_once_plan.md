@@ -1,6 +1,6 @@
 # The plan: a screen full of enemies, shots and effects
 
-Written 2026-12-23. The user said "Yes, start" (enemies first), then "Yes, the shots". **A is done. B is built and off: the user plays it both ways first. C is built and on, it looks the same. D is not started.** What the user wants is in
+Written 2026-12-23. The user said "Yes, start" (enemies first), then "Yes, the shots". **A is done. B is built and off: the user plays it both ways first. C is built and on, it looks the same. D is built (2026-12-23), with stand-in looks.** What the user wants is in
 [enemies_and_bosses_talk.md](enemies_and_bosses_talk.md), "Talk 2026-12-23". This page is for whoever builds it.
 
 **Goal:** 50 enemies, 500 to 1000 shots, up to 30 big explosions a second and 50 hazards, all at once, at 60 fps or more in a place as heavy as VERTIGO.
@@ -104,6 +104,10 @@ What it cost first: 30 big explosions a second took about 3 ms a frame, the smok
 One contract for whatever an enemy leaves behind (whose it is, when it goes, how it warns, how it hits). Then one at a time, each a file with its own fx:
 beams that sweep; things that grow over the floor; things that hang or stick; things you can stand on or run along.
 A place in a shot's file for its own fx: as it's fired, flying, on a wall, on you, sent back.
+
+**Built 2026-12-23** (the user: "Yes, build them"), with stand-in looks: beams, shots that grow, crawl, circle, stick or hang, floors that spread, solids to stand on (`docs/projectiles.md`).
+The contract is `EnemyThing`. The shots fly the fast way too, and so do those that spin or come back; beams, floors and solids are a node each. **Not built:** the place for a shot's own fx (it belongs
+to the looks), and the fast way for trails, look scenes and long cuts.
 
 ## Traps found while trying to break the plan
 

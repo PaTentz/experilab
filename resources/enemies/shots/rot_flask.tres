@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/shot_def.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="snd"]
+[ext_resource type="Resource" path="res://resources/enemies/shot_bodies/ball.tres" id="ball"]
+[ext_resource type="Resource" path="res://resources/enemies/spreads/rot.tres" id="rot"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("snd")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("sd")
+label = "rot flask"
+color = Color(0.6, 0.02, 0.05, 1)
+radius = 0.35
+body = ExtResource("ball")
+speed = 15.0
+gravity = 18.0
+spreads = ExtResource("rot")
+damage = 8.0
+flags = 4
+fire_sound = SubResource("fire")
+tags = PackedStringArray("shot")

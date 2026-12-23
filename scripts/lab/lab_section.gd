@@ -288,6 +288,15 @@ func needs() -> Dictionary:
 		for setting: String in all.keys():
 			if _leave_out.has(setting):   # (not here)
 				all.erase(setting)
+				continue
+			var need: Dictionary = (all[setting] as Dictionary).duplicate()
+			for switch: String in need.keys():
+				if _leave_out.has(switch):   # (nor is this switch: it can't be in the way)
+					need.erase(switch)
+			if need.is_empty():
+				all.erase(setting)
+			else:
+				all[setting] = need
 		if not _more_needs.is_empty():
 			for its: Dictionary in settings:
 				var setting := String(its["name"])

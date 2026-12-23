@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/shot_def.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="snd"]
+[ext_resource type="Resource" path="res://resources/enemies/shot_bodies/cut.tres" id="cut"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("snd")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("sd")
+label = "opening ring"
+color = Color(1, 0.05, 0.03, 1)
+radius = 0.25
+long = 1.0
+shape = 2
+body = ExtResource("cut")
+speed = 0.1
+life = 2.4
+long_grows = 18.0
+long_to = 44.0
+damage = 18.0
+flags = 6
+fire_sound = SubResource("fire")
+tags = PackedStringArray("shot")

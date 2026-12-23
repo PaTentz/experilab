@@ -39,6 +39,9 @@ const WITH_GAPS: Array[int] = [Shape.FAN, Shape.RING, Shape.LINE, Shape.GRID, Sh
 ## fairer, easier to step out of.
 @export_range(0.0, 5.0, 0.05) var warn_time := 0.8
 
+## They start on the floor under it, not from its weapon or its chest: for what runs along the floor or opens on it.
+@export var from_floor := false
+
 @export_group("Shape")
 ## The shape one burst makes:
 ## Single: one. Fan: spread side to side. Ring: all round, a full circle. Cone: scattered at
@@ -100,7 +103,7 @@ func lab_needs() -> Dictionary:
 	return {"lead_up": {"aim": [Aim.LEAD_YOU]}, "aim_up": {"aim": [Aim.AT_YOU, Aim.LEAD_YOU]}, "rain_height": {"aim": rain}, "warn_time": {"aim": rain},
 		"spread": {"shape": [Shape.FAN, Shape.CONE]}, "rows": {"shape": [Shape.GRID]}, "tilt": {"shape": [Shape.RING]}, "gaps": {"shape": WITH_GAPS}, "gap_width": {"shape": WITH_GAPS},
 		"width": {LabKnobs.ANY: [{"shape": [Shape.LINE, Shape.GRID, Shape.HOOP]}, {"aim": rain}]}, "layer_slow": {"layers": [LabKnobs.MORE_THAN_ONE]},
-		"every": again, "turn": again, "re_aim": again}
+		"from_floor": {"aim": [Aim.AT_YOU, Aim.LEAD_YOU, Aim.FACING, Aim.ANY_WAY, Aim.UP]}, "every": again, "turn": again, "re_aim": again}
 
 
 ## Its shots' leftovers read ahead (ShotDef.warm), and those of the volleys fired with it.

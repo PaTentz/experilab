@@ -131,6 +131,10 @@ func _shot(s: ShotDef, t: String, seen: Dictionary, depth: int, by: String) -> v
 	if s.slit != null:
 		var line := "%s: shot %s line" % [t, called]
 		_add(line, [s.slit], "Line left by the " + called)
+	if s.spreads != null:
+		_add("%s: shot %s on the floor" % [t, called], [s.spreads], "Spreads from the " + called)
+	if s.raises != null:
+		_add("%s: shot %s solid" % [t, called], [s.raises], "Comes up where the %s lands" % called)
 	if s.split != null:
 		_add("%s: shot %s split" % [t, called], [s.split])
 		_shots(s.split, t, seen, depth + 1, by)
