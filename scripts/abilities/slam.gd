@@ -7,7 +7,7 @@ extends Ability
 @export_group("Slam")
 @export var slam_enabled := true          ## press the slide key in mid-air to slam down
 @export var slam_min_height := 1.2       ## you must be at least this high (metres) to slam
-@export var slam_speed := 38.0   ## how fast you drop during a slam, in m/s
+@export var slam_speed := 38.0   ## how fast you drop during a slam, in m/s, always this fast: after a long fall, when you already fall faster, a slam slows you down to it (kept so, 2026-12-23)
 @export_range(0.0, 1.0, 0.05) var slam_keep_horizontal := 1.0 ## how much of your sideways speed you keep when a slam starts. 1 = all of it (you come down at an angle), 0 = straight down. Off the grapple rope you always keep at least half
 @export var slam_radius := 5.0   ## the slam hits everything within this many metres of where you land
 @export var slam_color := Color(1.0, 0.55, 0.18)   ## the colour the cracks glow in where you land a slam (and of the ring, with Slam ring > Ring Opacity above 0)
