@@ -129,11 +129,13 @@ clip_text = true
 [node name="ResetTab" type="Button" parent="PanelRoot/Panel/Body/ActionRow" unique_id=712348503]
 unique_name_in_owner = true
 layout_mode = 2
+tooltip_text = "all you see in this tab back to MAIN"
 text = "Reset tab"
 
 [node name="ResetAll" type="Button" parent="PanelRoot/Panel/Body/ActionRow" unique_id=1387689677]
 unique_name_in_owner = true
 layout_mode = 2
+tooltip_text = "everything back to MAIN. A copy of what you have is kept, and Undo takes it back"
 text = "Reset ALL"
 
 [node name="PresetsHead" type="Button" parent="PanelRoot/Panel/Body" unique_id=288348850]
@@ -208,11 +210,22 @@ visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
 
-[node name="Search" type="LineEdit" parent="PanelRoot/Panel/Body" unique_id=1570973322]
+[node name="SearchRow" type="HBoxContainer" parent="PanelRoot/Panel/Body" unique_id=1570973321]
+layout_mode = 2
+
+[node name="Search" type="LineEdit" parent="PanelRoot/Panel/Body/SearchRow" unique_id=1570973322]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 placeholder_text = "search all settings   (e.g. jump, hook, gravity)"
 clear_button_enabled = true
+
+[node name="Changed" type="Button" parent="PanelRoot/Panel/Body/SearchRow" unique_id=1570973323]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "every setting that isn't as MAIN has it: your number, MAIN's, and R to go back"
+toggle_mode = true
+text = "Changed"
 
 [node name="TabButtons" type="HFlowContainer" parent="PanelRoot/Panel/Body" unique_id=1006698776]
 unique_name_in_owner = true

@@ -3,7 +3,7 @@ extends Control
 ## The Lab's window (F1), and the three things it writes over the game: the fps and speed corner, "on B" while you compare, the
 ## F3 slow-mo. The script of scenes/ui/lab_panel.tscn: its parts, their places, texts and colors are edited there, text sizes and
 ## row colors in its theme (resources/ui/compact_theme.tres). This fills in what comes from data: what there is to PLAY, the
-## presets, the tabs with a row for every setting (where each sits: LabLayout) and the search.
+## presets, the tabs with a row for every setting (where each sits: LabLayout), the search and what you changed.
 ##
 ## The Lab (autoload) makes it and holds all the numbers; this only shows them and passes on what you do. Rows are made as you unfold
 ## what they are in: a tab's titles the first time you open it, a title's rows the first time you unfold it. There are thousands: all of
@@ -27,6 +27,7 @@ var _readouts := {}   # section -> the line over its settings (LabKnobs lab_read
 var _values_changed := false   # with the Lab closed: the rows show it when it opens
 var _tab_group := ButtonGroup.new()
 var _stats_in := 0.0
+var _counting := false   # the number on the Changed button is made again at the end of this frame
 var _fade: Tween
 
 @onready var search: LabSearch = %SearchView
@@ -34,6 +35,7 @@ var _fade: Tween
 @onready var _window: Control = %PanelRoot   # as big as the screen: clicks never reach the game while the Lab is open
 @onready var _tab_buttons: HFlowContainer = %TabButtons   # every tab as a button, wrapping, so none hide in an overflow
 @onready var _search_box: LineEdit = %Search
+@onready var _changed_button: Button = %Changed   # shows what isn't as MAIN has it, in the search's place
 @onready var _modes: OptionButton = %Modes
 @onready var _undo: Button = %Undo
 @onready var _reset_tab: Button = %ResetTab
@@ -67,6 +69,7 @@ class Category:
 class Block:
 	var section: LabSection   # (of its first line; another one's settings may share the title)
 	var fold_group: String   # what its fold is remembered by, with the section
+	var over: String   # the title it folds under together with others ("" = none)
 	var lines: Array[Line] = []
 
 
@@ -107,6 +110,9 @@ func _ready() -> void:
 	_ab_button.pressed.connect(Lab.ab_swap)
 	_ab_stop.pressed.connect(Lab.ab_stop)
 	_search_box.text_changed.connect(_show_search)
+	_changed_button.pressed.connect(func() -> void:
+		_search_box.text = ""
+		_show_search(""))
 	search.pointed_at.connect(_explain)
 	tabs.tab_changed.connect(_press_tab_button)
 	tabs.tab_changed.connect(_on_tab_changed)
@@ -136,6 +142,8 @@ func show_open(open: bool) -> void:
 	refresh("Lab", "play_mode")   # (a door or the menu may have changed the place since)
 	if _values_changed:
 		refresh_all()
+	else:
+		list_changed()
 
 
 ## A line in the panel that fades after a moment.
@@ -162,6 +170,8 @@ func sections_changed() -> void:
 func refresh(section: String, setting: String) -> void:
 	if section == "Lab" and setting == "play_mode":   # (on the main menu too, where the Lab's own section isn't here)
 		_modes.select(_modes.get_item_index(Lab.effective_play_mode() if PlayAlone.place == null else GameFlow.mode))   # (a scene tried from the editor: where you are, not the saved pick)
+	_count_changed()
+	search.refresh_away(section, setting)
 	var its := Lab.find_section(section)
 	if its == null:   # (an enemy's tab whose last one is gone: the row goes when the tabs are made again)
 		return
@@ -185,6 +195,7 @@ func refresh_all() -> void:
 	if _values_changed:
 		return
 	refresh("Lab", "play_mode")
+	list_changed()
 	var seen := {}
 	for row: LabRow in rows.values() + search.rows.values():
 		if Lab.find_section(row.section) != null:
@@ -196,6 +207,26 @@ func refresh_all() -> void:
 	for title: String in seen:
 		if Lab.has_section(title):
 			_show_what_applies(Lab.find_section(title))
+
+
+## What isn't as MAIN has it: how many there are, on its button, and the list if you're looking at it. (Not when one row changes: that
+## one stays in the list, to change again or put back.)
+func list_changed() -> void:
+	if not Lab.is_open:   # (nobody sees it: it's made as the Lab opens)
+		return
+	_count_changed()
+	if _changed_button.button_pressed:
+		_show_search("")
+
+
+# (Once a frame: a drag of a slider changes a setting many times.)
+func _count_changed() -> void:
+	if _counting or not Lab.is_open:
+		return
+	_counting = true
+	(func() -> void:
+		_counting = false
+		_changed_button.text = "Changed (%d)" % Lab.changed().values().reduce(func(n: int, its: Array) -> int: return n + its.size(), 0)).call_deferred()
 
 
 func show_fold(section: String, group: String) -> void:
@@ -318,8 +349,9 @@ func _make_empty_tabs() -> void:
 		tabs.current_tab = order.find(was_on)
 	_press_tab_button(tabs.current_tab)
 	_fill_tab(tabs.current_tab)
-	if _search_box.text.strip_edges() != "":
+	if search.visible:
 		_show_search(_search_box.text)   # (the results too, on what's here now)
+	_count_changed()
 
 
 # Sorts everything that's here into its tab and category (LabLayout). Returns the tabs in order: the listed ones, then any a
@@ -400,20 +432,45 @@ func _fill_category(box: VBoxContainer, category: Category) -> void:
 		if things > 1:
 			_add_label(box, &"", "(applies to all %d)" % things)
 		_sort_into_blocks(blocks, its, shown, category)
-	for title: String in blocks:
-		var block: Block = blocks[title]
-		if blocks.size() > 1:
-			_add_heading(block.section.title, _add_fold(box, block.section.title, block.fold_group, title, &"LabGroup", _fill_block.bind(block)), block.lines)
-		else:
-			_fill_block(box, block)
+	var under := {}   # a title over several -> {title: Block}
 	var all: Array[Line] = []
 	for title: String in blocks:
-		all.append_array((blocks[title] as Block).lines)
+		var block: Block = blocks[title]
+		all.append_array(block.lines)
+		if block.over != "":
+			(under.get_or_add(block.over, {}) as Dictionary)[title] = block
+		elif blocks.size() > 1:
+			_add_block(box, title, block)
+		else:
+			_fill_block(box, block)
+	for over: String in under:   # (last: an enemy's numbers and moves, then how it dies)
+		_add_title_over(box, category.title, over, under[over])
 	var why := _add_label(box, &"LabReadout", "")
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_add_heading("", why, all).when_none = true
 	for entry: String in category.entries:
 		_show_what_applies(Lab.find_section(LabLayout.section_of(entry)))
+
+
+# A title and what folds under it.
+func _add_block(box: VBoxContainer, title: String, block: Block) -> void:
+	_add_heading(block.section.title, _add_fold(box, block.section.title, block.fold_group, title, &"LabGroup", _fill_block.bind(block)), block.lines)
+
+
+# A title over several (its: title -> Block), each folding under it.
+func _add_title_over(box: VBoxContainer, category: String, over: String, its: Dictionary) -> void:
+	var lines: Array[Line] = []
+	var sections := {}
+	for block: Block in its.values():
+		lines.append_array(block.lines)
+		for line in block.lines:
+			sections[line.section] = true
+	var fill := func(inside: VBoxContainer) -> void:
+		for title: String in its:
+			_add_block(inside, title, its[title])
+		for section: String in sections:
+			_show_what_applies(Lab.find_section(section))
+	_add_heading("", _add_fold(box, category, over, over, &"LabGroup", fill), lines)
 
 
 # Under which title, and which small one in it, each of these settings of a section goes.
@@ -430,7 +487,10 @@ func _sort_into_blocks(blocks: Dictionary, its: LabSection, shown: Array[String]
 		var full := LabLayout.group_name(its.title, group)
 		var title := full.get_slice(" > ", 0)
 		var small := full.get_slice(" > ", 1) if full.contains(" > ") else ""
-		if nested:
+		if LabLayout.stands_apart(its.title, group):
+			small = ""
+			title = full
+		elif nested:
 			small = full
 			title = Lab.short_name(its.title) if its.title != category.title else "General"
 		elif title == "":
@@ -438,7 +498,8 @@ func _sort_into_blocks(blocks: Dictionary, its: LabSection, shown: Array[String]
 		if not blocks.has(title):
 			var block := Block.new()
 			block.section = its
-			block.fold_group = group if group != "" and not nested else "General"
+			block.over = LabLayout.title_over(its.title, group)
+			block.fold_group = group if group != "" and (not nested or LabLayout.stands_apart(its.title, group)) else "General"
 			blocks[title] = block
 		var line := Line.new()
 		line.section = its.title
@@ -555,10 +616,16 @@ func search_for(query: String) -> void:
 	_show_search(query)
 
 
+# What you typed finds this; nothing typed: what you changed, with its button on, else the tabs.
 func _show_search(query: String) -> void:
 	Lab.sweep_sections()
-	search.show_results(query)
-	search.visible = query.strip_edges() != ""
+	if query.strip_edges() != "":
+		_changed_button.set_pressed_no_signal(false)
+	if _changed_button.button_pressed:
+		search.show_changed()
+	else:
+		search.show_results(query)
+	search.visible = query.strip_edges() != "" or _changed_button.button_pressed
 	tabs.visible = not search.visible
 	_reset_tab.disabled = search.visible   # (you don't see the tab it would reset)
 	_tab_buttons.visible = not search.visible

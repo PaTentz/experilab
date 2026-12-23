@@ -1846,7 +1846,7 @@ func _kit_mode_checks() -> void:
 	# A best counts on your own tuning when it's MAIN's; a number off MAIN, or a setting back at the script's own where MAIN has
 	# one, doesn't (a MAIN in a throwaway folder, not yours).
 	var lab_m = root.get_node("Lab")
-	var keep := [lab_m.preset_folder, lab_m._use_files, lab_m._base, lab_m._overrides]
+	var keep := [lab_m.preset_folder, lab_m._use_files, lab_m._base, lab_m._overrides, lab_m._meant]
 	DirAccess.make_dir_recursive_absolute("user://test_presets")
 	var own_run: float = lab_m.own_value("Player", "run_speed")
 	var own_dash: float = lab_m.own_value("Dash", "dash_speed")   # (MAIN may hold the script's own number: then it's MAIN's with and without a saved one)
@@ -1854,6 +1854,7 @@ func _kit_mode_checks() -> void:
 	lab_m.preset_folder = "user://test_presets"
 	lab_m._use_files = true
 	lab_m._base = {}
+	lab_m._read_main()
 	var on_main := {}
 	for row: Array in [["as MAIN", {"Player": {"run_speed": 15.0}}], ["faster", {"Player": {"run_speed": 18.0}}], ["script's own", {}]]:
 		lab_m._overrides = row[1]
@@ -1867,7 +1868,8 @@ func _kit_mode_checks() -> void:
 	on_main["dash put back"] = lab_m.tweaked()
 	lab_m._overrides = {}
 	lab_m.set_value("Lab", "enemy_attackers", null)
-	lab_m._base = {"Player": {"run_speed": 15.0}}   # (an exported game: MAIN is the defaults, any change counts)
+	lab_m._overrides = {}
+	lab_m.start_from({"Player": {"run_speed": 15.0}})   # (an exported game: it starts from MAIN, any change counts)
 	on_main["exe, as it starts"] = lab_m.tweaked()
 	lab_m._overrides = {"Player": {"run_speed": 18.0}}
 	on_main["exe, changed"] = lab_m.tweaked()
@@ -1877,6 +1879,7 @@ func _kit_mode_checks() -> void:
 	lab_m._use_files = keep[1]
 	lab_m._base = keep[2]
 	lab_m._overrides = keep[3]
+	lab_m._meant = keep[4]
 	DirAccess.remove_absolute("user://test_presets/MAIN.json")
 	_check("kit mode: a best counts when your fight settings are MAIN's (from Godot or in an exe); off MAIN it doesn't",
 		on_main == {"as MAIN": [], "faster": ["Player"], "script's own": ["Player"], "dash changed": ["Dash"], "dash put back": [],

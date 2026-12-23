@@ -12,8 +12,8 @@ The Lab has a saved number for it, and that one wins. The strongest last:
 | | Where the number is | |
 |---|---|---|
 | 1 | the script, the scene or the `.tres` | what the Inspector shows |
-| 2 | MAIN, `lab/presets/MAIN.json` | only in an exported game: how the game is meant to be |
-| 3 | your changes, `lab/active.json` | saved as you tune. No such file yet (a fresh download): MAIN is used |
+| 2 | MAIN, inside an exported game | what that starts from |
+| 3 | your numbers, `lab/active.json` | saved as you tune. No such file yet (a fresh download): it starts as MAIN |
 | 4 | the host's numbers | only online, in someone else's game |
 | 5 | the player's pause-menu setting | on top of the Lab's number ([settings.md](settings.md)) |
 
@@ -22,16 +22,32 @@ To find out about one setting:
 - **F1, then hold the mouse on its name:** the script and line that make it, the scene or `.tres` that sets it, and what lies
   over it.
 - **The console** (the `` ` `` key): `where run_speed` says the same, by the code's name or the one the Lab shows. `tweaks` lists
-  everything you changed.
+  everything you changed since MAIN.
 - As the game starts, the Output says how many saved settings there are.
 
-Then press **R** on its row (or `reset <section>`) to play with the file's number again. To run the game once without any saved
-number: `-- --lab-defaults` on the command line. Every test does.
+To run the game once without any saved number: `-- --lab-defaults` on the command line. Every test does.
+
+## MAIN, and what you changed since
+
+MAIN (`lab/presets/MAIN.json`) is how the game is meant to be. Everything is measured from it:
+
+- **Changed**, the button beside the search, counts the settings that aren't as MAIN has them. Press it for the list: your number,
+  MAIN's, and **R** to go back. A setting of something that isn't in this place (another enemy's) is there too.
+- A yellow name is a setting that isn't as MAIN has it.
+- **R**, **Reset tab** and **Reset ALL** go back to MAIN. A setting MAIN has no number for goes back to the one in its file.
+- To make what you have now the new MAIN: Presets, save over MAIN.
+- A fight's best time only counts while no fight setting is changed (`Lab.tweaked()`).
+
+`active.json` holds every number that isn't the files' own, and those of MAIN. So a new MAIN.json (someone else's, from git) never
+changes what you play with: what differs shows up under Changed.
+
+A number you change in a script or `.tres` for a setting MAIN has: the game doesn't show it, and Reset doesn't bring it. Set it in the
+Lab too, and save it over MAIN.
 
 ## The files
 
 In the project they are in `lab/`; an exported game keeps its own in `user://lab`. They read `{"Section": {"setting": value}}`
-and hold only what isn't at its default.
+and hold what isn't the files' own number, and every number MAIN has (in an exported game: only what isn't MAIN's).
 
 | File | What it is |
 |---|---|

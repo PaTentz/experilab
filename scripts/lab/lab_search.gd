@@ -3,7 +3,9 @@ extends ScrollContainer
 ## What the Lab's search box finds: every setting whose name, group or section has the words you typed, under where it sits, the
 ## best match first. A word may also be its tab's ("enemy health"), but not all of them: "world" isn't everything in World.
 ## Nothing goes by that name: the ones whose explanation has the words.
-## Its place in the panel is in scenes/ui/lab_panel.tscn; LabPanel shows it instead of the tabs while there's something typed.
+## The same list shows what you changed (show_changed): all that isn't as MAIN has it.
+## Its place in the panel is in scenes/ui/lab_panel.tscn; LabPanel shows it instead of the tabs while there's something typed, or
+## Changed is on.
 
 signal pointed_at(row: LabRow)
 
@@ -23,6 +25,7 @@ const DEATH_WORDS := ["die", "dies", "dying", "dead", "death", "deaths", "kill",
 
 var rows := {}   ## "Section/setting" -> its LabRow, of those shown
 
+var _away := {}   # "Section/setting" -> its AwayRow
 var _words := {}   # "Section/Group/setting" -> [what it is found by, its tab's words, its explanation] (made once: every key you type asks all)
 var _by_explanation := false   # nothing goes by that name: these say it in their explanation
 
@@ -47,11 +50,44 @@ class Hit:
 
 	## How an enemy dies ("Hasp: kill sparks", "Hasp: sword kill")...
 	func is_death() -> bool:
-		return section.contains(": ") and section.contains(" kill")
+		return LabLayout.title_over(section, group) == LabLayout.DEATH
 
 	## ...or a boss ("Boss kill confetti").
 	func is_boss_death() -> bool:
 		return section.begins_with("Boss kill")
+
+
+## A changed setting of something that isn't in this place (another enemy's): its numbers, and "R" to put it back.
+class AwayRow extends HBoxContainer:
+	var _section: String
+	var _setting: String
+	var _said := Label.new()
+
+	func _init(section: String, setting: String) -> void:
+		_section = section
+		_setting = setting
+		var called := Label.new()
+		called.theme_type_variation = &"LabNameIdle"
+		called.custom_minimum_size.x = LabRow.NAME_WIDTH
+		called.clip_text = true
+		called.text = LabNames.of(section, setting)
+		called.tooltip_text = "%s/%s" % [section, setting]
+		called.mouse_filter = Control.MOUSE_FILTER_PASS
+		add_child(called)
+		_said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		add_child(_said)
+		var reset := Button.new()
+		reset.text = "R"
+		reset.flat = true
+		reset.tooltip_text = "back to %s" % Lab.meant_is()
+		reset.pressed.connect(func() -> void: Lab.reset_setting(_section, _setting))
+		add_child(reset)
+		refresh()
+
+	func refresh() -> void:
+		var numbers := Lab.saved_values(_section, _setting).map(func(value: Variant) -> String:
+			return Lab.in_words(_section, _setting, value) if value != null else "not set")
+		_said.text = "%s     %s %s" % [numbers[0], Lab.meant_is(), numbers[1]]
 
 
 ## Every setting that has all these words, the best match first and what sits together kept together.
@@ -119,6 +155,7 @@ func _words_of(title: String, group: String, info: Dictionary) -> Array[String]:
 	var entry := "%s/%s" % [title, group]   # (a group shown apart from its section: found by where it is)
 	var place := Lab.place_of(entry if LabLayout.is_group(entry) else title)
 	var out := " ".join([title, place[1], group, LabLayout.group_name(title, group), setting.replace("_", " "), LabNames.of(title, setting)]).to_lower()
+	out += " " + LabLayout.title_over(title, group).to_lower()
 	if title.contains(": kill") or title.begins_with("Boss kill"):   # (what an enemy does when it dies, in any words)
 		out += " enemy enemies die dies dying death deaths dead"
 	if int(info["type"]) == TYPE_COLOR:   # ("color" finds every colour there is, whatever it's called)
@@ -173,12 +210,60 @@ static func _how_far(shown: String, asked: Array[PackedStringArray]) -> int:
 	return missing * 100 + besides
 
 
-## Shows what these words find (none: empties the list).
-func show_results(query: String) -> void:
+func _empty() -> void:
 	for old in _list.get_children():
 		_list.remove_child(old)
 		old.queue_free()
 	rows.clear()
+	_away.clear()
+
+
+## Shows every setting that isn't as MAIN has it, each with MAIN's number, under where it sits; then those of what isn't in this place.
+func show_changed() -> void:
+	_empty()
+	var found: Array[Hit] = []
+	var away := []
+	var all := Lab.changed()
+	for section: String in all:
+		var its := Lab.find_section(section)
+		for setting: String in all[section]:
+			if its != null and its.has(setting):
+				found.append(Hit.new(section, its.group_of(setting), its.info(setting)))
+			else:
+				away.append([section, setting])
+	_add_heading(_list, &"LabCount", "everything is as %s has it" % Lab.meant_is() if all.is_empty() else
+		"what isn't as %s has it. R puts one back, Reset ALL all of them" % Lab.meant_is())
+	var tabs := LabLayout.tab_names()   # (in the order of the tabs, what sits together kept together)
+	var turn := func(hit: Hit) -> Array: return [tabs.find(hit.path().get_slice("  ›  ", 0)), hit.path(), LabNames.of(hit.section, hit.info["name"])]
+	found.sort_custom(func(a: Hit, b: Hit) -> bool: return turn.call(a) < turn.call(b))
+	_add_rows(found, true)
+	if not away.is_empty():
+		_add_heading(_list, &"LabCount", "not in this place: here you can only put them back")
+	var last := ""
+	var places := {}   # [section, setting] -> where it sits
+	for it: Array in away:
+		places[it] = Lab.path_of(it[0], LabLayout.group_when_away(it[0], it[1]))
+	away.sort_custom(func(a: Array, b: Array) -> bool: return places[a] < places[b])
+	for it: Array in away:
+		var where: String = places[it]
+		if where != last:
+			last = where
+			_add_heading(_list, &"LabPlace", where.to_upper())
+		var row := AwayRow.new(it[0], it[1])
+		_list.add_child(row)
+		_away["%s/%s" % it] = row
+
+
+## A setting of something that isn't in this place has another number saved.
+func refresh_away(section: String, setting: String) -> void:
+	var row: AwayRow = _away.get("%s/%s" % [section, setting])
+	if row != null:
+		row.refresh()
+
+
+## Shows what these words find (none: empties the list).
+func show_results(query: String) -> void:
+	_empty()
 	if query.strip_edges() == "":
 		return
 	var found := matches(query)
@@ -188,16 +273,23 @@ func show_results(query: String) -> void:
 	if found.size() > MOST_ROWS:
 		_list_places(found)
 		return
+	_add_rows(found)
+
+
+# A row for each, under where it sits.
+func _add_rows(found: Array[Hit], with_mains := false) -> void:
 	var last := ""
 	for hit in found:
 		var where := hit.path()
 		if where != last:
 			last = where
 			_add_heading(_list, &"LabPlace", where.to_upper())
-		_add_row(_list, hit)
+		var row := _add_row(_list, hit)
+		if with_mains:
+			row.show_meant()
 
 
-# Too many to list at once: every place that has some, one line each ("ENEMIES > HASP > KILL SPARKS  (24)"), in the order they
+# Too many to list at once: every place that has some, one line each ("ENEMIES > HASP > HOW IT DIES  (24)"), in the order they
 # were found (matches: the best first); click one and its settings open under it.
 func _list_places(found: Array[Hit]) -> void:
 	var places := {}   # place -> the Hits there, in order
@@ -233,10 +325,11 @@ func _add_heading(into: Control, look: StringName, text: String) -> void:
 	into.add_child(line)
 
 
-func _add_row(into: Control, hit: Hit) -> void:
+func _add_row(into: Control, hit: Hit) -> LabRow:
 	var row := LabRow.new(hit.section, hit.info)
 	row.greys_out = true
 	row.pointed_at.connect(pointed_at.emit)
 	into.add_child(row)
 	row.refresh()
 	rows["%s/%s" % [row.section, row.setting]] = row
+	return row

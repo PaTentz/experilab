@@ -5,14 +5,17 @@ extends CanvasLayer
 ## Who wins, the weakest first:
 ##   1. the number in the script, the scene or the .tres
 ##   2. MAIN, in an exported game (start_from)
-##   3. your changes: lab/active.json. A fresh download has none yet: then it's MAIN (TuningFiles)
+##   3. your numbers: lab/active.json. A fresh download has none yet: then it's MAIN (TuningFiles)
 ##   4. online in someone's game: the host's numbers (hold)
 ##   5. a pause-menu setting that works on the same number (Settings.on_top)
 ## So a number changed in the Inspector does nothing while the Lab has one for it. The console's `where <setting>` says where a
 ## setting is made and what lies over it; run with -- --lab-defaults to play on the files' own numbers (every test does).
 ##
-## Only what you changed is saved, 0.3 seconds after you did: {"Section": {"setting": value}}. The file is read again twice a
-## second: change it by hand or from a tool and the game follows.
+## MAIN is how the game is meant to be: "changed" means it isn't as MAIN has it, and Reset goes back to MAIN's number (_meant). In
+## the project active.json holds every number that isn't the files' own, MAIN's too: MAIN.json changing never changes what you play with.
+##
+## What you change is saved 0.3 seconds after: {"Section": {"setting": value}}. The file is read again twice a second: change it by
+## hand or from a tool and the game follows.
 ##
 ## How to add, rename or move a setting, and what each file is: docs/lab.md. The rest of the Lab is in scripts/lab. The window:
 ## LabPanel, with LabRow, LabFold and LabSearch. A section and its settings: LabSection; an enemy's and its arena's: LabEnemyTabs.
@@ -39,6 +42,8 @@ extends CanvasLayer
 ## folding, the doors) stays out.
 const LAB_TUNING := EnemyTuning.SETTINGS + ["surface_rules"]
 
+const MAIN_BROKEN := "MAIN.json won't read (a typo in it?): nothing goes back to it till that's put right"
+
 var lab_section := "Lab"   ## its own settings: what you play, this panel (LabKnobs)
 var lab_tab := "Testing"
 
@@ -54,7 +59,7 @@ var engine_settings: EngineSettings
 var viz: DebugViz
 var console: ConsoleCommands
 
-var active_path := TuningFiles.active_path()   ## where your changes are saved
+var active_path := TuningFiles.active_path()   ## where your numbers are saved
 var preset_folder := TuningFiles.preset_folder()
 var backup_folder := TuningFiles.backup_folder()
 var _use_files := true   # nothing of yours is read or written in a test or a tool's run
@@ -70,8 +75,9 @@ var _fight_sections := {}   # every section that said it changes the fight, also
 
 # The numbers, each {section: {setting: value}} but _own.
 var _own := {}   # an object's id -> {setting: the value it came with}. Per object: two targets in a level may differ
-var _base := {}   # the defaults that aren't the scripts' own (start_from): MAIN in an exported game, else none
-var _overrides := {}   # your changes
+var _base := {}   # what a setting starts at where that isn't the files' own number (start_from): MAIN in an exported game, else none
+var _overrides := {}   # yours, over those
+var _meant := {}   # MAIN's: what Reset goes back to, and what "changed" is measured from. None (a test): the files' own
 var _held := {}   # the host's, while you're in their game online: they win, are never saved, and go when you leave
 
 var _folded := {}   # "Section/Group" -> folded? Only what you changed, the rest follows fold_by_default
@@ -108,6 +114,7 @@ func _ready() -> void:
 	if OS.has_feature("template"):
 		start_from(TuningFiles.read(TuningFiles.MAIN_PACKED))
 	if _use_files:
+		_read_main()
 		_read_your_tuning()
 		_read_your_folds()
 		_read_your_ab()
@@ -180,6 +187,8 @@ func toggle() -> void:
 
 func _set_open(on: bool) -> void:
 	is_open = on
+	if on:
+		_read_main()   # (it may have changed since: you can edit it by hand, or get a new one)
 	panel.show_open(on)
 	if on:
 		_warn_stale()
@@ -445,7 +454,7 @@ func _your_value(section: String, setting: String) -> Variant:
 	return null if saved == null else TuningFiles.from_json(saved, setting_info(section, setting)["type"])
 
 
-# What a setting starts at on this object: MAIN's number in an exported game, else what its script or scene has.
+# What a setting is on this object with no number of yours for it: MAIN's in an exported game, else what its script or scene has.
 func _start_value(section: String, setting: String, o: Object) -> Variant:
 	var own: Variant = (_own.get(o.get_instance_id(), {}) as Dictionary).get(setting)
 	var main: Variant = (_base.get(section, {}) as Dictionary).get(setting)
@@ -472,13 +481,26 @@ func lab_value(section: String, setting: String) -> Variant:
 	if setting_info(section, setting).is_empty():
 		return tuning_of(section).get(setting)
 	var yours: Variant = _your_value(section, setting)
-	return yours if yours != null else default_value(section, setting)
+	return yours if yours != null else _without_yours(section, setting)
 
 
-## What a setting starts with, and Reset puts back (null when its section isn't here).
-func default_value(section: String, setting: String) -> Variant:
+# What it is with no number of yours for it (null when its section isn't here).
+func _without_yours(section: String, setting: String) -> Variant:
 	var o := _owner_of(section, setting)
 	return _start_value(section, setting, o) if o != null else null
+
+
+## What Reset puts back: MAIN's number, or the files' own where MAIN has none (null when its section isn't here).
+func default_value(section: String, setting: String) -> Variant:
+	var mains: Variant = _mains_value(section, setting)
+	return mains if mains != null else own_value(section, setting)
+
+
+# MAIN's number for a setting (null: it has none, or the setting isn't here).
+func _mains_value(section: String, setting: String) -> Variant:
+	var mains: Variant = (_meant.get(section, {}) as Dictionary).get(setting)
+	var info := setting_info(section, setting) if mains != null else {}
+	return null if info.is_empty() else TuningFiles.from_json(mains, info["type"])
 
 
 ## The number the scene, script or .tres has, whatever the Lab puts over it.
@@ -487,28 +509,31 @@ func own_value(section: String, setting: String) -> Variant:
 	return (_own.get(o.get_instance_id(), {}) as Dictionary).get(setting) if o != null else null
 
 
-## Change a setting: on the game now, saved in a moment. Null = back to what it starts with. (The rows, the console, tests, tools.)
+## Change a setting: on the game now, saved in a moment. Null = back to default_value. (The rows, the console, tests, tools.)
 func set_value(section: String, setting: String, value: Variant) -> void:
 	if setting_info(section, setting).is_empty() or _owner_of(section, setting) == null:
 		push_warning("Lab: unknown setting %s/%s" % [section, setting])
 		return
+	if value == null:   # (a reset is a step of its own, not the end of the drag before it)
+		new_step()
+		value = _mains_value(section, setting)
 	_apply(section, setting, value)
 	get_tree().call_group(&"pop_ups", "queue_redraw")   # (what's on screen shows the change at once, paused too)
 	if (_sections[section] as LabSection).is_not_saved(setting):   # (a switch that's only for now: the next start has it as it was)
 		panel.refresh(section, setting)
 		return
-	if value == null:   # (a reset is a step of its own, not the end of the drag before it)
-		new_step()
-	_save(section, setting, null if value == null or TuningFiles.same(value, default_value(section, setting)) else TuningFiles.to_json(value))
+	# (MAIN's number is saved also where the files have the same: yours holds all of MAIN's. In an exported game MAIN is underneath.)
+	var keep := value != null and (not TuningFiles.same(value, _without_yours(section, setting)) or (_base.is_empty() and TuningFiles.same(value, _mains_value(section, setting))))
+	_save(section, setting, TuningFiles.to_json(value) if keep else null)
 	panel.refresh(section, setting)
 	_save_in = 0.3
 
 
-# What is saved for a setting from now on, as a file has it (null: nothing, it's at its default). Undo can put back what was.
+# What is saved for a setting from now on, as a file has it (null: nothing, it has that number without). Undo can put back what was.
 func _save(section: String, setting: String, value: Variant) -> void:
 	var yours: Dictionary = _overrides.get(section, {})
 	var was: Variant = yours.get(setting)
-	if typeof(was) == typeof(value) and was == value:
+	if (typeof(was) == typeof(value) or ((was is float or was is int) and (value is float or value is int))) and was == value:   # (a file has every number as a float)
 		return
 	if not _is_place(section, setting):
 		_undo().note(section, setting, was, "%s, %s" % [short_name(section), LabNames.of(section, setting)])
@@ -523,14 +548,55 @@ func _save(section: String, setting: String, value: Variant) -> void:
 		_overrides[section] = yours
 
 
-## Your changes: {section: {setting: value}}, what isn't at its default (don't write in it: set_value).
+## Your saved numbers: {section: {setting: value}} (don't write in it: set_value). In the project that's all that isn't the
+## files' own, and what MAIN has; what of it isn't as MAIN has it: changed().
 func tuning() -> Dictionary:
 	return _overrides
 
 
-## You changed it: it isn't what it starts with.
+## It isn't as MAIN has it (as the files have it, where MAIN has no number). Not known what the files have, because it isn't in this
+## place: then only the same number saved on both sides counts as MAIN's.
 func is_changed(section: String, setting: String) -> bool:
-	return (_overrides.get(section, {}) as Dictionary).has(setting)
+	var yours: Variant = (_overrides.get(section, {}) as Dictionary).get(setting)
+	if yours == null:
+		yours = (_base.get(section, {}) as Dictionary).get(setting)
+	var mains: Variant = (_meant.get(section, {}) as Dictionary).get(setting)
+	if (yours == null and mains == null) or _is_place(section, setting):   # (where you are is a pick, not a number)
+		return false
+	var info := setting_info(section, setting)
+	if info.is_empty():   # (one only MAIN has, of a setting that's gone from the game: nothing to put back)
+		return not TuningFiles.same(yours, mains) and (yours != null or LabDocs.is_made(setting))
+	var files: Variant = own_value(section, setting) if yours == null or mains == null else null
+	return not TuningFiles.same(files if yours == null else TuningFiles.from_json(yours, info["type"]), files if mains == null else TuningFiles.from_json(mains, info["type"]))
+
+
+## [your number, MAIN's] as the files have them, for what isn't in this place (null: none saved, it plays with its own).
+func saved_values(section: String, setting: String) -> Array:
+	var mains: Variant = (_meant.get(section, {}) as Dictionary).get(setting)
+	return [tuning_of(section).get(setting), mains]
+
+
+## The settings of a section that aren't as MAIN has them, in this place or not.
+func changed_in(section: String) -> Array:
+	var saved := (_overrides.get(section, {}) as Dictionary).merged(_meant.get(section, {}))
+	return saved.keys().filter(func(setting: String) -> bool: return is_changed(section, setting))
+
+
+## All that isn't as MAIN has it: {section: [settings]}.
+func changed() -> Dictionary:
+	var out := {}
+	for section: String in _overrides.merged(_meant):
+		if not (_overrides.get(section, {}) is Dictionary and _meant.get(section, {}) is Dictionary):   # (a file edited by hand may hold anything)
+			continue
+		var its := changed_in(section)
+		if not its.is_empty():
+			out[section] = its
+	return out
+
+
+## What it's measured from, in a word: "MAIN" ("default" in a run on the files' own numbers).
+func meant_is() -> String:
+	return "MAIN" if not _meant.is_empty() else "default"
 
 
 ## A section's saved numbers, for what reads them before the section is here (the main menu).
@@ -538,17 +604,24 @@ func tuning_of(section: String) -> Dictionary:
 	return (_base.get(section, {}) as Dictionary).merged(_overrides.get(section, {}), true)
 
 
-## These saved values (a preset) are the defaults from now on.
+## The game is meant to be as these saved values (MAIN) have it, and starts so: only what you change on top is saved from now on.
 func start_from(values: Dictionary) -> void:
 	_base = TuningFiles.without_place(TuningMigrations.carry_over(values.duplicate(true)))
+	_meant = _base
 
 
-func reset_section(section: String) -> void:
+## False: it did nothing (MAIN_BROKEN).
+func reset_section(section: String) -> bool:
+	if _main_wont_read():
+		return false
 	_all_at_once("Reset " + short_name(section), func() -> void: _reset(section, _to_reset(section)))
+	return true
 
 
 ## Puts back just what these places of the layout show (a section whose group sits in another tab keeps that group's changes).
 func reset_entries(entries: Array, said: String) -> void:
+	if _main_wont_read():
+		return
 	_all_at_once(said, func() -> void:
 		for entry: String in entries:
 			var its := find_section(LabLayout.section_of(entry))
@@ -557,20 +630,43 @@ func reset_entries(entries: Array, said: String) -> void:
 				_reset(its.title, _to_reset(its.title).filter(func(setting: String) -> bool: return shown.has(setting))))
 
 
-## Everything back to its original.
-func reset_all() -> void:
+## Everything back to MAIN. False: it did nothing (MAIN_BROKEN).
+func reset_all() -> bool:
+	if _main_wont_read():
+		return false
 	_all_at_once("Reset ALL", func() -> void:
-		for title: String in _overrides.keys():
-			_reset(title, _to_reset(title)))
+		for title: String in _overrides.merged(_meant):
+			if _overrides.get(title, {}) is Dictionary and _meant.get(title, {}) is Dictionary:
+				_reset(title, _to_reset(title)))
+	return true
+
+
+# What a reset puts back in a section. In an exported game also a number of yours that is MAIN's by chance: the next version's MAIN may
+# have another, and what was reset follows it.
+func _to_reset(section: String) -> Array:
+	var its := changed_in(section)
+	if not _base.is_empty():
+		for setting: String in _overrides.get(section, {}):
+			if not (its.has(setting) or _is_place(section, setting)):
+				its.append(setting)
+	return its
+
+
+## One setting back to MAIN, in this place or not.
+func reset_setting(section: String, setting: String) -> void:
+	new_step()
+	_reset(section, [setting])
 
 
 func _reset(section: String, settings: Array) -> void:
 	for setting: String in settings:
 		if _owner_of(section, setting) != null and not setting_info(section, setting).is_empty():
 			set_value(section, setting, null)
-		else:   # (not in this scene: nothing to set, only its change to forget)
-			_save(section, setting, null)
+		else:   # (not in this place: nothing to set, only what is saved for it)
+			var mains: Variant = (_meant.get(section, {}) as Dictionary).get(setting)
+			_save(section, setting, null if mains == (_base.get(section, {}) as Dictionary).get(setting) else mains)
 			_save_in = 0.3
+			panel.refresh(section, setting)
 
 
 # Something that may change a lot of settings: one step for Undo, and a copy of your tuning as it was before. Did it change any?
@@ -584,6 +680,7 @@ func _all_at_once(said: String, change: Callable) -> bool:
 	if TuningFiles.without_place(_overrides.duplicate(true)) == before:
 		return false
 	_back_up(before, "before " + said)
+	panel.list_changed()
 	panel.say("%s: %d %s changed. Undo takes it back" % [said, n, "setting" if n == 1 else "settings"])
 	return true
 
@@ -593,11 +690,6 @@ func _back_up(tuning_was: Dictionary, why: String) -> void:
 	if _use_files or backup_folder != TuningFiles.backup_folder():
 		TuningFiles.back_up(backup_folder, tuning_was, why)
 		panel.list_presets()
-
-
-# What a reset puts back in a section: every change in it, but never the place you are in (that's a pick, not tuning).
-func _to_reset(section: String) -> Array:
-	return (_overrides.get(section, {}) as Dictionary).keys().filter(func(setting: String) -> bool: return not _is_place(section, setting))
 
 
 func _is_place(section: String, setting: String) -> bool:
@@ -631,6 +723,7 @@ func undo() -> String:
 		if now is Dictionary:
 			_back_up(now, "%s before Undo" % step.file.get_file().get_basename())
 		SafeFile.write_text(step.file, step.text)
+		_read_main()
 		panel.list_presets()
 	for section: String in step.was:
 		var yours: Dictionary = _overrides.get(section, {})
@@ -713,7 +806,11 @@ func _is_players(title: String) -> bool:
 ## Where an entry of the layout is shown (LabLayout): [tab, category].
 func place_of(entry: String) -> Array:
 	var it := find_section(entry)
-	return LabLayout.place_of(entry, it.tab if it != null else "", it != null and it.of_fight)
+	if it != null:
+		return LabLayout.place_of(entry, it.tab, it.of_fight)
+	# (Not in this place: an enemy or an arena. What else the layout doesn't list belongs to a level: World.)
+	var of_fight := _fight_sections.has(entry) or entry == "Arena" or LabEnemyTabs.all_defs().any(func(def: FighterDef) -> bool: return def.title == entry)
+	return LabLayout.place_of(entry, "" if of_fight or entry.contains(": ") else "World", of_fight)
 
 
 ## The tab a section is shown in.
@@ -725,7 +822,10 @@ func tab_of(section: String) -> String:
 func path_of(section: String, group: String) -> String:
 	var entry := "%s/%s" % [section, group]
 	var out := place_of(entry if LabLayout.is_group(entry) else section).duplicate()
-	if is_nested(section):
+	var over := LabLayout.title_over(section, group)
+	if over != "":
+		out.append(over)
+	if is_nested(section) and not LabLayout.stands_apart(section, group):
 		out.append(short_name(section))
 	var shown := LabLayout.group_name(section, group)
 	if shown != "":
@@ -778,8 +878,10 @@ func where(section: String, setting: String) -> String:
 		said += "\nset to %s in %s" % [its_own, file.trim_prefix("res://") if file != "" else "code: %s, or what makes or uses it" % its_script.resource_path.trim_prefix("res://")]
 	if held(section, setting):
 		said += "\nover it: %s, the host's" % _held[section][setting]
-	elif is_changed(section, setting):
+	elif _your_value(section, setting) != null:
 		said += "\nover it: %s in the Lab, from %s" % [_your_value(section, setting), _your_file()]
+	if is_changed(section, setting) and not _meant.is_empty():
+		said += "\nMAIN has %s: Reset goes back to that" % default_value(section, setting)
 	if Settings.works_on(section, setting):
 		said += "\na pause-menu setting works on it too: %s in the game now" % o.get(setting)
 	return said
@@ -824,6 +926,20 @@ static func switch_place(section: String, switch: String) -> Array:
 	return [switch.get_slice("/", 0), switch.get_slice("/", 1)] if switch.contains("/") else [section, switch]
 
 
+## A setting's value as you'd say it: "on", "0.35", a choice by its name.
+func in_words(section: String, setting: String, value: Variant) -> String:
+	if value is bool:
+		return "on" if value else "off"
+	if not (value is int or value is float):
+		return str(value)
+	var info := setting_info(section, setting)
+	if int(info.get("hint", 0)) == PROPERTY_HINT_ENUM:
+		for choice: Array in LabSection.choices(info):
+			if choice[1] == int(value):
+				return choice[0]
+	return String.num(value, 4).trim_suffix(".0")
+
+
 ## What it needs, in the Lab's words: "Swing Style snap or classic, Quick Cut off".
 func needs_text(section: String, setting: String) -> String:
 	return _say_need(section, _needs_of(section, setting), {})
@@ -839,14 +955,7 @@ func _say_need(section: String, need: Dictionary, said: Dictionary) -> String:
 		var at := switch_place(section, switch)
 		var names := PackedStringArray()
 		for value: Variant in need[switch]:
-			if value is bool:
-				names.append("on" if value else "off")
-			elif value is String:   # (LabKnobs.SOME, MORE_THAN_ONE)
-				names.append(value)
-			else:
-				var info := setting_info(at[0], at[1])
-				var choice_named := LabSection.choices(info).filter(func(choice: Array) -> bool: return choice[1] == value) if int(info.get("hint", 0)) == PROPERTY_HINT_ENUM else []
-				names.append(str(choice_named[0][0]) if not choice_named.is_empty() else String.num(value).trim_suffix(".0"))
+			names.append(in_words(at[0], at[1], value))   # (LabKnobs.SOME, MORE_THAN_ONE: Strings, as they are)
 		var home := "" if at[0] == section or said.has(at) or not has_section(at[0]) else " (in %s)" % path_of(at[0], find_section(at[0]).group_of(at[1])).replace("  ›  ", " > ")
 		said[at] = true
 		parts.append("%s %s%s" % [LabNames.of(at[0], at[1]), " or ".join(names), home])
@@ -878,13 +987,41 @@ func _needs_of(section: String, setting: String) -> Dictionary:
 
 # ---------------------------------------------------------------- your files (TuningFiles)
 
+# MAIN as it is now, in the project (an exported game has it inside: start_from).
+func _read_main() -> void:
+	if not _use_files or OS.has_feature("template"):
+		return
+	if TuningFiles.is_broken(preset_folder + "/MAIN.json"):   # (what it said before still counts)
+		_say_later(MAIN_BROKEN)
+		return
+	_say_on_open = _say_on_open.replace(MAIN_BROKEN, "").strip_edges()
+	var was := _meant
+	_meant = TuningFiles.main_preset(preset_folder)
+	if panel != null and _meant != was:
+		panel.refresh_all()
+
+
+# It wouldn't read since the game started: a reset of many settings would go to the files' own numbers, not to MAIN's.
+func _main_wont_read() -> bool:
+	if not _meant.is_empty() or not _use_files or OS.has_feature("template") or not TuningFiles.is_broken(preset_folder + "/MAIN.json"):
+		return false
+	panel.say(MAIN_BROKEN)
+	return true
+
+
+# Said the next time the Lab opens.
+func _say_later(text: String) -> void:
+	if not _say_on_open.contains(text):
+		_say_on_open = text if _say_on_open == "" else _say_on_open + "\n" + text
+
+
 ## Your saved tuning, as the game starts (it becomes a file of its own with the first change).
 func _read_your_tuning() -> void:
 	_overrides = TuningFiles.starting_tuning(active_path, preset_folder)
 	_last_file_text = TuningFiles.text_of(active_path)
 	if TuningFiles.is_broken(active_path):
 		SafeFile.read_json(active_path)   # (keeps a copy: the next change writes over the broken one)
-		_say_on_open = "%s wouldn't read (a typo in it?). A copy is kept beside it; you're on the MAIN preset now" % active_path.get_file()
+		_say_later("%s wouldn't read (a typo in it?). A copy is kept beside it; you're on the MAIN preset now" % active_path.get_file())
 
 
 # Said in the Output as the game starts: a number changed in the Inspector, a scene or a script does nothing while a saved
@@ -919,9 +1056,8 @@ func _poll_active_file() -> void:
 		panel.say("active.json has a JSON error - ignored, a copy is kept beside it")
 		return
 	_overrides = TuningMigrations.carry_over(data)
-	if is_instance_valid(_player):
-		_apply_all()
-		panel.refresh_all()
+	_apply_all()
+	panel.refresh_all()
 	panel.say("Reloaded tuning from active.json")
 
 
@@ -943,6 +1079,7 @@ func save_preset(preset_name: String) -> bool:
 		var before: Variant = TuningFiles.parse(was)
 		if before != null:
 			_back_up(before, "%s before you saved over it" % file)
+	_read_main()
 	panel.list_presets()
 	panel.say("Saved preset '%s'%s" % [file, " over the old one. Undo takes it back" if was not in ["", text] else ""])
 	return true
@@ -965,9 +1102,9 @@ func _load(path: String, said: String) -> bool:
 		panel.say("The %s has a JSON error - nothing changed" % said)
 		return false
 	var loaded := TuningFiles.without_place(TuningFiles.read_tuning(path))   # (you stay where you are, whatever an older one says)
-	var changed := _all_at_once("Load " + said, func() -> void:
+	var is_new := _all_at_once("Load " + said, func() -> void:
 		for title: String in _overrides.keys():
-			for setting: String in _to_reset(title):
+			for setting: String in (_overrides[title] if _overrides[title] is Dictionary else {}).keys().filter(func(its: String) -> bool: return not _is_place(title, its)):
 				if not loaded.get(title) is Dictionary or not (loaded[title] as Dictionary).has(setting):
 					_save(title, setting, null)
 		for title: String in loaded:
@@ -976,7 +1113,7 @@ func _load(path: String, said: String) -> bool:
 	_apply_all()
 	panel.refresh_all()
 	_write_active()
-	panel.say("Loaded %s%s" % [said, ". Undo takes it back" if changed else ": it's what you have"])
+	panel.say("Loaded %s%s" % [said, ". Undo takes it back" if is_new else ": it's what you have"])
 	return true
 
 
@@ -997,7 +1134,6 @@ func backup_names() -> PackedStringArray:
 ## is lost) until drop_stale(). `saved`: a preset's (default: yours).
 func stale_keys(saved: Variant = null) -> Array:
 	var data: Dictionary = saved if saved is Dictionary else _overrides
-	var made := {}   # every setting the project's scripts make, read only when something isn't here
 	var out := []
 	for title: String in data:
 		if not data[title] is Dictionary:
@@ -1005,10 +1141,7 @@ func stale_keys(saved: Variant = null) -> Array:
 		for setting: String in data[title]:
 			if not setting_info(title, setting).is_empty():
 				continue
-			if made.is_empty():
-				for settings: Dictionary in LabDocs.everything().values():
-					made.merge(settings)
-			if not made.has(setting):
+			if not LabDocs.is_made(setting):
 				out.append("%s/%s" % [title, setting])
 	return out
 
@@ -1173,22 +1306,7 @@ func _tuning_only(all: Dictionary) -> Dictionary:
 ## so itself (LabKnobs lab_fight: you, the fist, the hook, every move, item and weapon), plus what goes for every enemy
 ## (EnemyTuning.FIGHT).
 func tweaked() -> Array:
-	# {} where the defaults are MAIN already (an exported game, a test that starts from it: start_from) or are the scripts' own
-	# (scripted runs, --lab-defaults); then any change counts.
-	var main := TuningFiles.main_preset(preset_folder) if _base.is_empty() and _use_files else {}
-	var out := _fight_sections.keys().filter(func(title: String) -> bool: return _is_off_main(title, main, []))
-	if _is_off_main("Lab", main, EnemyTuning.FIGHT):
+	var out := _fight_sections.keys().filter(func(title: String) -> bool: return not changed_in(title).is_empty())
+	if changed_in("Lab").any(func(setting: String) -> bool: return EnemyTuning.FIGHT.has(setting)):
 		out.append("Lab")
 	return out
-
-
-# One of a section's settings (only these, if any are given) isn't MAIN's. A side that has no number saved for it plays with what
-# it starts with. (Not known while the section isn't here: then only the same number saved on both sides counts as MAIN's.)
-func _is_off_main(title: String, main: Dictionary, only: Array) -> bool:
-	var yours: Dictionary = _overrides.get(title, {})
-	var its: Dictionary = main.get(title, {})
-	return (yours.keys() + its.keys()).any(func(setting: String) -> bool:
-		if not only.is_empty() and not only.has(setting):
-			return false
-		var start: Variant = TuningFiles.to_json(default_value(title, setting))
-		return not TuningFiles.same(yours.get(setting, start), its.get(setting, start)))

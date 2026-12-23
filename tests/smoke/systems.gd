@@ -535,10 +535,10 @@ func _sound_lab_checks() -> void:
 	var listed: int = spots.reduce(func(sum: int, fold: LabFold) -> int: return sum + count.call(fold), 0)
 	var first: String = spots[0]._title.text
 	spots[0]._title.pressed.emit()
-	var opened: bool = finds.rows.keys().size() > 10 and finds.rows.keys().all(func(k: String) -> bool: return k.contains(": kill bits/"))
+	var opened: bool = finds.rows.keys().size() > 10 and finds.rows.keys().all(func(k: String) -> bool: return k.begins_with("Hasp: ") and k.contains("kill"))
 	var by_word: Array = lab.panel.search.matches("enemies die spark")
 	_check("lab search: 'spark' lists every place it's in, none cut off, how enemies die first, and 'enemies die spark' finds only those",
-		all.size() > lab.panel.search.MOST_ROWS and listed == all.size() and first.contains("ENEMIES") and first.contains("KILL SPARKS") and opened
+		all.size() > lab.panel.search.MOST_ROWS and listed == all.size() and first.contains("ENEMIES") and first.contains("HOW IT DIES") and opened
 		and by_word.size() > 20 and by_word.all(func(f) -> bool: return f.section.containsn("kill")), [all.size(), listed, first, opened, by_word.size()])
 	var cut := []   # (the same for any word that finds a lot, not only sparks)
 	for w: String in ["explosion", "speed", "color", "damage", "time", "hasp", "gun", "sound"]:

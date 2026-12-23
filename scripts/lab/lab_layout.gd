@@ -187,10 +187,16 @@ const SPLITS := {
 	},
 }
 
+## All about an enemy's death folds under this one title of it: these sections of it (KillLook), and this group of its feel (FighterFeel).
+const DEATH := "How it dies"
+const DEATH_SECTIONS := ["kill", "kill bits", "kill sparks", "kill chunks", "kill embers", "sword kill", "punch kill", "explosion kill"]
+const DEATH_GROUP := ["feel", "Entrance and death"]
+
 ## A group's shown name where its own says too little: "Section/Group"; "gun/Group" for every gun;
 ## "/Group" for every section. "Section/" names the settings that are in no group. "A > B" puts it
 ## inside A with the others named so, under a small title B.
 const GROUP_NAMES := {
+	"/Entrance and death": "Color, pieces and shake",
 	"gun/Loadout": "On or off",
 	"gun/Damage": "Damage and range > Damage",
 	"gun/Pellets": "Damage and range > Pellets and range",
@@ -448,7 +454,7 @@ static func place_of(entry: String, tab: String, of_fight: bool) -> Array:
 	for k: Array in KINDS:
 		if entry.begins_with(k[0]):
 			return [k[1], k[2] if k[2] != "" else entry.trim_prefix(k[0])]
-	if of_fight or (tab == "Enemies" and entry.contains(": ")):
+	if of_fight or (tab in ["", "Enemies"] and entry.contains(": ")):   # ("" = it isn't in this place)
 		return ["Enemies", entry.get_slice(": ", 0)]
 	return [tab if tab != "" else entry, entry]
 
@@ -467,6 +473,32 @@ static func short_name(section: String) -> String:
 	elif s in ["kill sparks", "kill chunks", "kill embers"]:
 		s = "big death explosion: " + s.trim_prefix("kill ")
 	return s.left(1).to_upper() + s.substr(1)
+
+
+## The title of its enemy that a section, or a group of it, folds under with others ("" = none: it has its own title there).
+static func title_over(section: String, group: String) -> String:
+	if not section.contains(": "):
+		return ""
+	var part := section.get_slice(": ", 1)
+	return DEATH if part in DEATH_SECTIONS or [part, group] == DEATH_GROUP else ""
+
+
+## The group a setting of a section that isn't in this place is under ("" = in none, or not known).
+static func group_when_away(section: String, setting: String) -> String:
+	var split: Dictionary = SPLITS.get(section, {})
+	for group: String in split:
+		if (split[group] as Array).has(setting):
+			return group
+	var groups := LabDocs.groups_of(setting)   # (of every script with one called that: the one that belongs here, else the only one)
+	for group: String in groups:
+		if is_group("%s/%s" % [section, group]) or title_over(section, group) != "":
+			return group
+	return groups[0] if groups.size() == 1 else ""
+
+
+## A group that isn't with the rest of its section, but has a title of its own under that one.
+static func stands_apart(section: String, group: String) -> bool:
+	return title_over(section, group) != "" and not section.get_slice(": ", 1) in DEATH_SECTIONS
 
 
 ## An explosion's group as it's shown: "Grenade explosion when it touches something > Sparks: flight".

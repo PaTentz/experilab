@@ -1,7 +1,8 @@
 @tool
 class_name TuningFiles
 ## The files saved tuning lives in: where they are, reading and writing them, and which one the game starts with. A tuning is
-## {"Section": {"setting": value}}, only what isn't at its default. Used by the Lab, and by the level builder's movement ruler.
+## {"Section": {"setting": value}}, only what isn't the files' own number, and what MAIN has (in an exported game: only what isn't
+## MAIN's). Used by the Lab, and by the level builder's movement ruler.
 ##
 ## In the project they are in res://lab, readable and made to be edited by hand too: active.json (yours, not in git), presets/
 ## (MAIN.json is how the game is meant to be), folds.json and ab.json (this PC's), backups/ (copies the Lab makes by itself). An exported
@@ -17,7 +18,7 @@ static func folder() -> String:
 	return "user://lab" if OS.has_feature("template") else "res://lab"
 
 
-## Your changes. (In an exported game under another name: an older version of it kept changes to other defaults.)
+## Your numbers. (In an exported game under another name: an older version of it kept changes to other defaults.)
 static func active_path() -> String:
 	return folder() + ("/changes.json" if OS.has_feature("template") else "/active.json")
 

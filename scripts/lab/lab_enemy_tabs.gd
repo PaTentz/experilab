@@ -436,7 +436,9 @@ func fighters_changed() -> void:
 		_pending = true
 		(func() -> void:
 			_pending = false
-			bind_fight()).call_deferred()
+			bind_fight()
+			if Lab.is_open and Lab.panel.search.visible:   # (a list of settings is up: a row of what left would do nothing)
+				Lab.panel.make_tabs()).call_deferred()
 
 
 ## Makes all of them again (a new fight, a new kind of enemy), with your numbers on what they hold.

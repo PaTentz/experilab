@@ -7,6 +7,7 @@ extends HBoxContainer
 signal pointed_at(row: LabRow)
 
 const NAME_WIDTH := 150.0   ## a longer name is cut
+const MEANT_WIDTH := 75.0   ## and MAIN's number beside it (show_meant)
 
 var section: String
 var setting: String
@@ -14,6 +15,7 @@ var label := Label.new()   ## its name
 var greys_out := false   ## grey while a switch makes it do nothing (in the search: a tab hides it then)
 
 var _show: Callable   # puts a value on the control
+var _reset: Button
 
 
 func _init(its_section: String, info: Dictionary) -> void:
@@ -35,8 +37,8 @@ func _init(its_section: String, info: Dictionary) -> void:
 		_:
 			_add_number(info)
 	_add_play_button()
-	var reset := _add_button("R", "Reset to default", func() -> void: Lab.set_value(section, setting, null))
-	reset.focus_mode = Control.FOCUS_ALL
+	_reset = _add_button("R", "back to %s" % Lab.meant_is(), func() -> void: Lab.set_value(section, setting, null))
+	_reset.focus_mode = Control.FOCUS_ALL
 	for part: Control in [self] + get_children():   # pointing at any part of the row explains it
 		part.mouse_entered.connect(pointed_at.emit.bind(self))
 		part.focus_entered.connect(pointed_at.emit.bind(self))
@@ -56,6 +58,27 @@ func refresh() -> void:
 		label.theme_type_variation = &"LabNameChanged"
 	else:
 		label.theme_type_variation = &"LabName"
+
+
+## MAIN's number beside yours (the list of what you changed).
+func show_meant() -> void:
+	var meant: Variant = Lab.default_value(section, setting)
+	var said := Label.new()
+	said.theme_type_variation = &"LabPart"
+	said.text = Lab.meant_is() if meant is Color else "%s %s" % [Lab.meant_is(), Lab.in_words(section, setting, meant)]
+	said.tooltip_text = said.text
+	said.mouse_filter = Control.MOUSE_FILTER_PASS
+	said.custom_minimum_size.x = MEANT_WIDTH
+	said.clip_text = true
+	add_child(said)
+	move_child(said, _reset.get_index())
+	if meant is Color:
+		var patch := ColorRect.new()
+		patch.color = meant
+		patch.custom_minimum_size = Vector2(20, 8)
+		patch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		add_child(patch)
+		move_child(patch, _reset.get_index())
 
 
 func _add_switch() -> void:
@@ -95,7 +118,7 @@ func _add_color() -> void:
 
 func _add_number(info: Dictionary) -> void:
 	var whole := int(info["type"]) == TYPE_INT
-	var reach := range_for(Lab.default_value(section, setting), info)
+	var reach := range_for(Lab.own_value(section, setting), info)
 	var slider := HSlider.new()
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -8,6 +8,8 @@ const BAKED := "res://lab_docs.json"   ## {script: {setting: what it does}}, in 
 
 static var _by_script := {}   # script -> {setting: what it does}, read once
 static var _setting: RegEx
+static var _groups := {}   # setting -> the @export groups it's under, in every script read so far that makes one called that
+static var _read_all := false   # that's all of them
 
 
 ## What this setting of a thing with this script does ("" when nothing is written by it).
@@ -29,12 +31,33 @@ static func everything() -> Dictionary:
 	return out
 
 
+## Some script of the project makes a setting with this name.
+static func is_made(setting: String) -> bool:
+	_read_groups()
+	return _groups.has(setting)
+
+
+## The @export groups a setting with this name is under, in any script ("" = in none). An exported game doesn't know them.
+static func groups_of(setting: String) -> Array:
+	_read_groups()
+	return _groups.get(setting, [])
+
+
+static func _read_groups() -> void:
+	if not _read_all:
+		_read_all = true
+		for settings: Dictionary in everything().values():   # (of an exported game's table: only their names)
+			for setting: String in settings:
+				_groups.get_or_add(setting, [])
+
+
 ## The settings made in this script text, each with what is written by it.
 static func settings_in(source: String) -> Dictionary:
 	if _setting == null:
 		_setting = RegEx.create_from_string(r"^\s*(?:@export\w*(?:\((?:[^()]|\([^()]*\))*\))?\s+)+var\s+(\w+)[^#]*(?:##\s*(.*))?$")
 	var out := {}
 	var above := PackedStringArray()   # the ## lines just above
+	var group := ""
 	var unclosed := ""   # an @export whose brackets are still open (its list goes on over more lines)
 	for raw in source.split("\n"):
 		var line := unclosed + " " + raw.strip_edges() if unclosed != "" else raw
@@ -46,8 +69,13 @@ static func settings_in(source: String) -> Dictionary:
 		if text.begins_with("##"):
 			above.append(text.trim_prefix("##").strip_edges())
 			continue
+		if text.begins_with("@export_group"):
+			group = text.get_slice("\"", 1)
 		var found := _setting.search(line)
 		if found != null:
+			var its: Array = _groups.get_or_add(found.get_string(1), [])
+			if not its.has(group):
+				its.append(group)
 			var beside := found.get_string(2).strip_edges()
 			out[found.get_string(1)] = beside if beside != "" else " ".join(above)
 		if not text.begins_with("@export_group") and not text.begins_with("@export_subgroup"):

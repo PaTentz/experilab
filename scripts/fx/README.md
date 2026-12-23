@@ -18,5 +18,10 @@ Call them through the autoload `Fx`: `Fx.explosion(at, 4.0, color)`, `Fx.shake(0
 
 **A look is a file** in `resources/fx/`: change it in the Inspector or in the Lab. To see them all without playing, open `scenes/fx/fx_preview.tscn` and press F6.
 
-**A new enemy's death or a new explosion**: copy a look file, point the thing at it (`FighterFeel.kill`, `ShotDef.explosion`), and add its line in `effect_book.gd`. The test
-section `secondshot` finds one you forgot.
+**A new enemy's death**: copy a file from `resources/fx/kills/`, point `FighterFeel.kill` at it, and add its line in `effect_book.gd`.
+
+**A new explosion**: copy `other_explosions.tres` and `explosion_sparks.tres` in `resources/fx/explosions/` (they have the look all explosions have), put the second in the
+first's `Sparks`, and point `ShotDef.explosion` or `Hazard.explosion` at it. Sparks fly as far as `Max Distance` says: about 1.7 times how far the blast reaches. A
+barrel's or an enemy's also gets its line in `effect_book.gd`; a gun's shows with its shots by itself.
+
+The test section `secondshot` finds one you forgot.

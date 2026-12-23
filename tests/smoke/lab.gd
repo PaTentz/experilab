@@ -10,6 +10,7 @@ func sections() -> Array:
 		section("labundo", "The Lab: nothing you tuned is lost by one click or the mouse wheel", func() -> void: await _lab_undo_checks()),
 		section("labwidths", "The Width settings in degrees, and the sword's settings in a sensible order", func() -> void: await _width_checks()),
 		section("labhidden", "The HUD's, the end screens' and the doors' settings show only when they do something", func() -> void: _hidden_checks()),
+		section("labdies", "How each enemy dies, under one title of it in the Lab", func() -> void: await _how_it_dies_checks()),
 		section("labgone", "The Lab opened after an enemy kind left", func() -> void: await _lab_gone_enemy_checks()),
 	]
 
@@ -73,6 +74,12 @@ func _main_default_checks() -> void:
 	var back: bool = p.run_speed == own + 5.0 and lab._overrides.is_empty()
 	_check("an exe's defaults: they're the numbers it starts from (not where you were), Reset goes back to them, only a change on top is saved",
 		starts and place and changed and back, [starts, place, changed, back])
+	# A number of yours that the next version's MAIN has too isn't "changed", but a reset forgets it: the MAIN after that may have another.
+	lab.set_value("Player", "run_speed", own)
+	lab.start_from({"Player": {"run_speed": own}})
+	var by_chance: bool = lab.changed().is_empty() and lab._overrides.has("Player")
+	lab.reset_all()
+	_check("an exe's defaults: Reset ALL also forgets a number of yours that is MAIN's by chance", by_chance and lab._overrides.is_empty(), [by_chance, lab._overrides])
 	# The user's MAIN itself: every number of it is on the game.
 	var n := _main_numbers(true)
 	var off := []
@@ -86,6 +93,7 @@ func _main_default_checks() -> void:
 	lab._overrides = saved
 	lab._apply_all()
 	_check("an exe's defaults: the tests' other sections have the scripts' numbers again", p.run_speed == own and lab._base.is_empty(), [p.run_speed, own])
+	await _meant_checks(lab, p, own)
 	# The project fresh from GitHub: no tuning of its own there (user: "will the game open with MY MAIN settings?"), so it starts with MAIN.
 	var main: Dictionary = TuningFiles.read_tuning(lab.preset_folder + "/MAIN.json")
 	(main.get("Lab", {}) as Dictionary).erase("play_mode")
@@ -103,6 +111,178 @@ func _main_default_checks() -> void:
 	DirAccess.remove_absolute(mine)
 	_check("your own tuning, once there is one, is all it starts with (MAIN isn't mixed in, reset stays reset)",
 		read == [{}, {"Player": {"run_speed": 11.0}}], read)
+
+
+## All about an enemy's death is under one title of it, whether it's in this place or not, and the search says it's there. (In a fight with
+## a Hasp: its own feel has the color and the pieces.)
+func _how_it_dies_checks() -> void:
+	var lab = root.get_node("Lab")
+	var panel = lab.panel
+	await _switch_mode(15, 20)
+	lab.open()
+	await _frames(2)
+	var tab: int = range(panel.tabs.get_tab_count()).filter(func(i: int) -> bool: return panel.tabs.get_tab_title(i) == "Enemies")[0]
+	panel.fill_whole_tab(tab)
+	var under := {}   # an enemy -> [the titles straight under it, those under "How it dies"]
+	for enemy: String in ["Hasp", "Winch"]:
+		var titles := func(box: Node) -> Array: return box.get_children().filter(func(n: Node) -> bool: return n is LabFold).map(func(fold: LabFold) -> String: return fold._text)
+		var dies: LabFold = panel.folds.get(enemy + "/How it dies")
+		under[enemy] = [titles.call(panel.folds["tab:Enemies/" + enemy].box), titles.call(dies.box) if dies != null else []]
+	var kills := ["Kill", "Kill sparks", "Big death explosion: sparks", "Big death explosion: chunks", "Big death explosion: embers", "Sword kill", "Punch kill", "Explosion kill"]
+	var row: LabRow = panel.rows.get("Hasp: feel/death_pieces")
+	var in_it: bool = row != null and (panel.folds["Hasp/How it dies"] as LabFold).is_ancestor_of(row)
+	_check("lab: how an enemy dies is under one title of it, last, with its death's color, pieces and shake when it's here",
+		under["Winch"][0][-1] == "How it dies" and under["Winch"][1] == kills and under["Hasp"][0][-1] == "How it dies" and under["Hasp"][0].has("Feel") and under["Hasp"][1] == ["Color, pieces and shake"] + kills
+			and in_it and not (under["Hasp"][0] + under["Winch"][0]).any(func(title: String) -> bool: return kills.has(title)), [under, in_it])
+	_check("lab: the search says where that is, and finds it by those words", lab.path_of("Winch: sword kill", "") == "Enemies  ›  Winch  ›  How it dies  ›  Sword kill"
+		and lab.path_of("Hasp: feel", "Entrance and death") == "Enemies  ›  Hasp  ›  How it dies  ›  Color, pieces and shake" and lab.path_of("Hasp: feel", "Flash") == "Enemies  ›  Hasp  ›  Feel  ›  Flash"
+		and panel.search.matches("how it dies").size() > 100 and panel.search.matches("how it dies").all(func(hit) -> bool: return hit.is_death()),
+		[lab.path_of("Winch: sword kill", ""), lab.path_of("Hasp: feel", "Entrance and death"), lab.path_of("Hasp: feel", "Flash"), panel.search.matches("how it dies").size()])
+	# The list is up, and the last of a kind leaves with the game going: its row is one of what isn't here now, and R still works.
+	lab._meant = {"Hasp: feel": {"death_pieces": 7.0}}
+	lab.set_value("Hasp: feel", "death_pieces", 3.0)
+	var button: Button = panel.get_node("%Changed")
+	button.button_pressed = true
+	button.pressed.emit()
+	var was_here: bool = panel.search.rows.has("Hasp: feel/death_pieces")
+	paused = false
+	for f: Node in get_nodes_in_group("fighters"):
+		f.queue_free()
+	await _frames(6)
+	var away: Node = panel.search._away.get("Hasp: feel/death_pieces")
+	var is_away: bool = away != null and not lab.has_section("Hasp: feel")
+	if away != null:
+		(away.get_child(-1) as Button).pressed.emit()
+	_check("lab changed: an enemy that leaves while you look at the list: its row stays one that works", was_here and is_away and lab._overrides["Hasp: feel"]["death_pieces"] == 7.0, [was_here, is_away, lab._overrides.get("Hasp: feel")])
+	lab._meant = {}
+	lab._overrides.erase("Hasp: feel")
+	button.button_pressed = false
+	button.pressed.emit()
+	lab.close()
+	await _mode_back()
+
+
+## In the project your file holds every number, MAIN's too; what isn't as MAIN has it is "changed": it's in the Changed list with
+## MAIN's number, and R, Reset tab and Reset ALL go back to MAIN, not to the scripts' numbers.
+func _meant_checks(lab: Node, p: Node, own: float) -> void:
+	var saved: Dictionary = lab._overrides.duplicate(true)
+	var own_boost: float = lab.own_value("Slide", "slide_boost")
+	var own_dash: float = lab.own_value("Dash", "dash_speed")
+	lab._meant = {"Player": {"run_speed": own + 5.0}, "Slide": {"slide_boost": own_boost + 3.0}, "Not here: stats": {"health": 50.0, "size": 2.0}}
+	lab._overrides = {"_note": "a file edited by hand may hold anything", "Player": {"run_speed": own + 5.0}, "Dash": {"dash_speed": own_dash + 4.0}, "Not here: stats": {"health": 70.0, "size": 2.0}, "Lab": {"play_mode": lab.effective_play_mode()}}
+	lab._apply_all()
+	# As MAIN: not changed. MAIN's number missing in yours (you play with the script's), one MAIN hasn't, one of an enemy that isn't here: changed.
+	_check("lab changed: what isn't as MAIN has it, whichever side has the number, also of what isn't here; never the place you're in",
+		lab.changed() == {"Dash": ["dash_speed"], "Not here: stats": ["health"], "Slide": ["slide_boost"]} and p.run_speed == own + 5.0, lab.changed())
+	lab.open()
+	await _frames(2)
+	var panel = lab.panel
+	var button: Button = panel.get_node("%Changed")
+	var count: String = button.text
+	button.button_pressed = true
+	button.pressed.emit()
+	var rows: Array = panel.search.rows.keys()
+	var words := func() -> String: return " ".join(panel.search.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+	var said: String = words.call()
+	_check("lab changed: the button counts them, and its list shows each with MAIN's number, that of what isn't here too, instead of the tabs",
+		count == "Changed (3)" and panel.search.visible and not panel.tabs.visible and rows.size() == 2 and rows.has("Dash/dash_speed") and rows.has("Slide/slide_boost")
+			and said.contains("MAIN %s" % lab.in_words("Slide", "slide_boost", own_boost + 3.0))
+			and said.contains("70     MAIN 50"), [count, rows, said])
+	# R on a row: MAIN's number, and it's saved (yours holds all of them). The row stays till you look again.
+	var row: LabRow = panel.search.rows["Slide/slide_boost"]
+	var yellow: bool = row.label.theme_type_variation == &"LabNameChanged"
+	row._reset.pressed.emit()
+	await _frames(2)
+	var back: bool = lab.current_value("Slide", "slide_boost") == own_boost + 3.0 and lab._overrides["Slide"]["slide_boost"] == own_boost + 3.0
+	_check("lab changed: R puts back MAIN's number and saves it; its row isn't yellow any more, and one less is counted",
+		yellow and back and row.label.theme_type_variation == &"LabName" and button.text == "Changed (2)", [yellow, back, row.label.theme_type_variation, button.text])
+	lab.set_value("Player", "run_speed", own)   # (the script's own number isn't MAIN's: a change, and nothing saved for it)
+	var off_main: bool = lab.is_changed("Player", "run_speed") and not lab._overrides.has("Player")
+	lab.reset_all()
+	await _frames(2)
+	_check("lab changed: Reset ALL is MAIN everywhere, also for what isn't here; nothing is left in the list",
+		off_main and lab.changed().is_empty() and p.run_speed == own + 5.0 and lab.current_value("Dash", "dash_speed") == own_dash and lab._overrides["Not here: stats"]["health"] == 50.0
+			and button.text == "Changed (0)" and panel.search.rows.is_empty() and String(words.call()).contains("everything is as MAIN has it"), [off_main, lab.changed(), lab._overrides, words.call()])
+	lab.undo()
+	await _frames(2)
+	_check("lab changed: Undo brings them back, in the list too", p.run_speed == own and lab._overrides["Not here: stats"]["health"] == 70.0 and panel.search.rows.size() == 2 and button.text == "Changed (3)",
+		[p.run_speed, panel.search.rows.keys(), button.text])
+	# MAIN's number is saved also where the file has the same one (else it would count as changed where that thing isn't); R where nothing
+	# changed is no step for Undo.
+	lab._meant["Slide"]["slide_boost"] = own_boost
+	lab._meant["Dash"] = {"dash_charges_max": 1.0}   # (a file has every number as a float)
+	lab._overrides["Dash"]["dash_charges_max"] = 1.0
+	lab.set_value("Slide", "slide_boost", own_boost + 1.0)
+	lab.set_value("Slide", "slide_boost", null)
+	var says: String = lab.undo_says()
+	lab.set_value("Dash", "dash_charges_max", null)
+	var slide: LabSection = lab.find_section("Slide")
+	lab.drop_section("Slide")   # (as in the main menu)
+	var away_same: bool = not lab.is_changed("Slide", "slide_boost")
+	lab.put_section(slide)
+	_check("lab changed: R saves MAIN's number even where the file has the same, so it isn't changed where that thing isn't either; R on what is as MAIN is no step for Undo",
+		lab._overrides["Slide"]["slide_boost"] == own_boost and away_same and says.contains("Slide Boost") and lab.undo_says() == says, [lab._overrides["Slide"], away_same, says, lab.undo_says()])
+	# What isn't here sits under its real place; what no script makes any more (only MAIN has it) isn't listed.
+	lab._meant["Nobody: feel"] = {"death_pieces": 4.0, "zz_gone_knob": 3.0}
+	lab._meant["Nobody: move leap"] = {"damage": 4.0}
+	lab._meant["Winch"] = {"size": 4.0}
+	lab._meant["Movers"] = {"speed": 4.0}
+	lab._meant["Arena"] = {"wave_gap": 4.0}
+	var player: LabSection = lab.find_section("Player")
+	lab.drop_section("Player")
+	lab._overrides["Player"] = {"jump_height": 9.0}
+	panel.search.show_changed()
+	said = words.call()
+	lab.put_section(player)
+	lab._overrides.erase("Player")
+	_check("lab changed: what isn't in this place is listed under where it sits, and a setting that's gone from the game isn't",
+		said.contains("NOBODY  ›  HOW IT DIES  ›  COLOR, PIECES AND SHAKE") and said.contains("ENEMIES  ›  NOBODY  ›  LEAP") and said.contains("MOVEMENT  ›  JUMPING")
+			and said.contains("ENEMIES  ›  WINCH") and said.contains("WORLD  ›  MOVERS") and said.contains("ENEMIES  ›  ARENA") and not said.contains("Gone Knob") and not said.contains("zz_gone"), said)
+	# Typing looks for that instead; the box emptied, the tabs are back.
+	panel._search_box.text = "slam"
+	panel._search_box.text_changed.emit("slam")
+	var typed: bool = not button.button_pressed and not panel.search.rows.is_empty() and not panel.search.rows.has("Dash/dash_speed")
+	panel.search_for("")
+	_check("lab changed: typing in the search leaves the list, and an empty box shows the tabs again", typed and panel.tabs.visible and not panel.search.visible, [typed, panel.tabs.visible])
+	# Saved over MAIN: that's how it's meant to be now.
+	var keep := [lab.preset_folder, lab._use_files, lab.active_path, lab.backup_folder]
+	lab.preset_folder = "user://_test_main"
+	lab.backup_folder = "user://_test_main"
+	lab.active_path = "user://_test_main/active.json"
+	lab._use_files = true
+	var n_before: int = lab.changed().size()
+	lab.save_preset("MAIN")
+	var saved_over: bool = n_before > 0 and lab.changed().is_empty()
+	# One with a typo in it: what it said before still counts, and the Lab says so. From the start: no big reset, it would go to the scripts' numbers.
+	var good: Dictionary = lab._meant.duplicate(true)
+	SafeFile.write_text("user://_test_main/MAIN.json", '{"Player": {"run_speed": 11.0,, }}')
+	lab._read_main()
+	var kept_good: bool = lab._meant == good and lab._say_on_open.contains("MAIN.json")
+	SafeFile.write_text("user://_test_main/MAIN.json", JSON.stringify(good))
+	lab._read_main()
+	kept_good = kept_good and lab._say_on_open == ""   # (put right: nothing to say any more)
+	SafeFile.write_text("user://_test_main/MAIN.json", '{"Player": {"run_speed": 11.0,, }}')
+	lab._meant = {}
+	var mine: Dictionary = lab._overrides.duplicate(true)
+	lab.reset_all()
+	var refused: bool = lab._overrides == mine and not mine.is_empty() and panel._status.text.contains("MAIN.json")
+	lab._say_on_open = ""
+	lab._use_files = keep[1]
+	lab.preset_folder = keep[0]
+	lab.active_path = keep[2]
+	lab.backup_folder = keep[3]
+	for f in DirAccess.get_files_at("user://_test_main"):
+		DirAccess.remove_absolute("user://_test_main/" + f)
+	DirAccess.remove_absolute("user://_test_main")
+	_check("lab changed: saving over MAIN empties the list: that is how it's meant to be now", saved_over, [n_before, lab.changed()])
+	_check("lab changed: a MAIN with a typo in it: Reset goes on with what it said before; broken from the start, a big reset does nothing and says why", kept_good and refused, [kept_good, refused, panel._status.text])
+	lab.close()
+	lab._meant = {}
+	lab._overrides = saved
+	lab._undos = {"": LabUndo.new()}
+	lab._save_in = -1.0
+	lab._apply_all()
+	lab.panel.show_undo()
 
 
 # A tuning file with a typo in it (it's meant to be edited by hand too) must never cost what was saved in it.

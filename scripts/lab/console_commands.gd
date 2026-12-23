@@ -36,10 +36,10 @@ func _register() -> void:
 		[cmd_set, "set", "Change a setting: set <section> <property> <value>  (e.g. set assault_rifle damage 40)"],
 		[cmd_get, "get", "Show a setting: get <section> <property>"],
 		[cmd_where, "where", "Where a setting is made (script and line), the number it has there, and what lies over it: where <setting> [section]  (e.g. where run_speed)"],
-		[cmd_reset, "reset", "Reset one section (or everything if none given) to defaults"],
+		[cmd_reset, "reset", "Put one section (or everything if none given) back to MAIN"],
 		[cmd_undo, "undo", "Take back the last thing changed in the Lab or here: a setting, a reset, a preset"],
-		[cmd_tweaks, "tweaks", "List every setting that differs from the defaults"],
-		[cmd_preset_save, "preset_save", "Save the current tweaks as a named preset"],
+		[cmd_tweaks, "tweaks", "List every setting that isn't as MAIN has it"],
+		[cmd_preset_save, "preset_save", "Save all your numbers as a named preset"],
 		[cmd_preset_load, "preset_load", "Load a named preset"],
 		[cmd_timescale, "timescale", "Slow-mo / fast-forward the whole game (1 = normal)"],
 		[cmd_respawn, "respawn", "Teleport the player back to spawn"],
@@ -174,7 +174,7 @@ func cmd_get(section: String, prop: String) -> void:
 	if Lab.setting_info(s, prop).is_empty():
 		err("'%s' has no setting '%s'" % [s, prop])
 		return
-	out("%s/%s = %s   (default %s)" % [s, prop, str(Lab.current_value(s, prop)), str(Lab.default_value(s, prop))])
+	out("%s/%s = %s   (%s: %s)" % [s, prop, str(Lab.current_value(s, prop)), Lab.meant_is(), str(Lab.default_value(s, prop))])
 
 
 func cmd_where(prop: String, section: String = "") -> void:
@@ -205,13 +205,17 @@ func settings_called(asked: String, sections: Array) -> Array:
 
 func cmd_reset(section: String = "") -> void:
 	if section.is_empty():
-		Lab.reset_all()
-		out("All settings back to defaults")
+		if not Lab.reset_all():
+			err(Lab.MAIN_BROKEN)
+			return
+		out("All settings back to %s" % Lab.meant_is())
 		return
 	var s := _find_section(section)
 	if not s.is_empty():
-		Lab.reset_section(s)
-		out("%s back to defaults" % s)
+		if not Lab.reset_section(s):
+			err(Lab.MAIN_BROKEN)
+			return
+		out("%s back to %s" % [s, Lab.meant_is()])
 
 
 func cmd_undo() -> void:
@@ -220,13 +224,16 @@ func cmd_undo() -> void:
 
 
 func cmd_tweaks() -> void:
-	var yours := Lab.tuning()
-	if yours.is_empty():
-		out("No tweaks - everything is at defaults")
+	var all := Lab.changed()
+	if all.is_empty():
+		out("No tweaks - everything is as %s has it" % Lab.meant_is())
 		return
-	for section: String in yours:
-		for prop: String in yours[section]:
-			out("%s/%s = %s" % [section, prop, str(yours[section][prop])])
+	for section: String in all:
+		for prop: String in all[section]:
+			var here := not Lab.setting_info(section, prop).is_empty()
+			var numbers := [Lab.lab_value(section, prop), Lab.default_value(section, prop)] if here else Lab.saved_values(section, prop)
+			numbers = numbers.map(func(value: Variant) -> String: return str(value) if value != null else "not set")
+			out("%s/%s = %s   (%s: %s)" % [section, prop, numbers[0], Lab.meant_is(), numbers[1]])
 
 
 func cmd_preset_save(preset_name: String) -> void:

@@ -1077,6 +1077,7 @@ func _transparency_checks(player) -> void:
 				off += 0 if absf(c.transparency - (1.0 - opacity)) < 0.01 else 1
 				c.queue_free()
 		return [n, off, player.gun.view.flash.transparency]
+	lab.set_value("Barrel explosion", "explosion_ring", 1.0)   # (it comes faint: what's asked here is what the sliders do to it)
 	var solid: Array = seen.call(1.0)
 	lab.set_value("FX", "effects_opacity", 0.4)
 	var faint: Array = seen.call(0.4)
@@ -1094,7 +1095,7 @@ func _transparency_checks(player) -> void:
 	var rid: int = ring[0].get_instance_id() if not ring.is_empty() else 0
 	await _frames(48)
 	var ring_gone: bool = rid != 0 and not is_instance_id_valid(rid)
-	for k: String in ["explosion_opacity", "explosion_time", "explosion_ring_time"]:
+	for k: String in ["explosion_opacity", "explosion_time", "explosion_ring_time", "explosion_ring"]:
 		lab.set_value("Barrel explosion", k, null)
 	# Practice targets burst the way your hit went, as enemies do.
 	var dummy = load("res://scripts/levels/gameplay/target.gd").new()

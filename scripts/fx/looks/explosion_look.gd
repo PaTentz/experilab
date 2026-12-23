@@ -3,6 +3,7 @@ extends Resource
 ## How one kind of explosion looks (Fx.explosion): its fire, ring, smoke, sparks, and how it throws what
 ## lies around. Everything that explodes has one of its own, with its own section in the Lab (ShotDef.explosion,
 ## air_explosion; Hazard.explosion); Fx.explosions is only for something that was given none.
+## A new one starts with the look the others have (a faint thin ring, 300 big sparks): copy other_explosions.tres and explosion_sparks.tres.
 
 ## Its sparks (a section of their own in the Lab).
 @export var sparks: SparkLook
@@ -22,18 +23,18 @@ extends Resource
 @export var explosion_color := Color(1.0, 0.6, 0.15)  ## the fire's, the light's and the ring's colour, with Explosion Own Color on
 
 @export_group("Ring")
-@export_range(0.0, 1.0, 0.05) var explosion_ring := 1.0       ## how solid the ring is that bursts out to the edge of what the explosion hurts. 0 = no ring
+@export_range(0.0, 1.0, 0.05) var explosion_ring := 0.15       ## how solid the ring is that bursts out to the edge of what the explosion hurts. 0 = no ring
 @export_range(0.1, 10.0, 0.05) var explosion_ring_size := 1.0  ## how far the ring goes: 1 = to the edge of what the explosion hurts, 2 = twice as far
 @export_range(0.02, 5.0, 0.01) var explosion_ring_time := 0.22  ## how long the ring takes to get there, in seconds
 @export_range(0.0, 5.0, 0.01) var explosion_ring_hold := 0.12  ## how long the ring stays at full strength before it starts to fade, in seconds
 @export_range(0.02, 10.0, 0.01) var explosion_ring_fade := 0.25  ## how long the ring takes to fade out, in seconds
-@export_range(0.01, 1.0, 0.01) var explosion_ring_width := 0.15  ## how wide that ring is, as a share of the explosion's size: 0.02 = a thin line, 0.15 = normal, 1 = filled to the middle
+@export_range(0.01, 1.0, 0.01) var explosion_ring_width := 0.02  ## how wide that ring is, as a share of the explosion's size: 0.02 = a thin line, 0.15 = a broad band, 1 = filled to the middle
 
 @export_group("Smoke")
 @export_range(0.0, 1.0, 0.05) var explosion_smoke := 1.0  ## how solid the smoke is. 0 = none
 @export_range(1, 50, 1) var explosion_smoke_puffs := 8  ## how many balls of smoke there are. 1 = one in the middle, more = a ragged cloud
 @export_range(0.1, 10.0, 0.05) var explosion_smoke_size := 0.75  ## how big the smoke gets, as a share of the fire
-@export_range(0.1, 20.0, 0.1) var explosion_smoke_time := 1.4  ## how long the smoke takes to grow, rise and fade away, in seconds
+@export_range(0.1, 20.0, 0.1) var explosion_smoke_time := 1.0  ## how long the smoke takes to grow, rise and fade away, in seconds
 @export_range(0.0, 10.0, 0.1) var explosion_smoke_rise := 0.6  ## how far the smoke rises, as a share of the explosion's size
 @export var explosion_smoke_color := Color(0.12, 0.1, 0.09)  ## the smoke's colour
 

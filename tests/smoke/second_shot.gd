@@ -416,7 +416,16 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 			[touch_s, "explosion_ring_width"], [air_s, "explosion_ring_width"], [air_s + " sparks", "max_distance"]]:
 		lab.set_value(k[0], k[1], null)
 	_check("grenade: its explosion, the one when it's shot in the air and a barrel's each have their own sparks and ring (4 m is 4 m, however big it is)",
-		got == {"touch": [[111], [0.3], 0.0], "air": [[222], [0.6], 4.0], "barrel": [[333], [0.15], 0.0]}, got)
+		got == {"touch": [[111], [0.3], 8.0], "air": [[222], [0.6], 4.0], "barrel": [[333], [0.02], 7.7]}, got)
+	# A new explosion looks like the others from the start: a thin faint ring, 300 big sparks that end (what its files are copied from).
+	var fresh := ExplosionLook.new()
+	var folder := "res://resources/fx/explosions/"
+	var others: Array = Array(DirAccess.get_files_at(folder)).filter(func(f: String) -> bool: return f.ends_with(".tres") and not f.ends_with("_sparks.tres")).map(func(f: String) -> ExplosionLook: return load(folder + f))
+	var alike: bool = others.all(func(look: ExplosionLook) -> bool:
+		return look.explosion_ring == fresh.explosion_ring and look.explosion_ring_width == fresh.explosion_ring_width and look.explosion_smoke_time == fresh.explosion_smoke_time \
+			and look.sparks.count == 300 and look.sparks.size == 4.0 and look.sparks.time == 0.8 and look.sparks.max_distance > 0.0)
+	_check("explosion: a new one starts with the look all the others have", others.size() == 10 and alike and fresh.explosion_ring == 0.15 and fresh.explosion_ring_width == 0.02,
+		[others.size(), fresh.explosion_ring, fresh.explosion_ring_width, fresh.explosion_smoke_time])
 	# Everything that explodes has a look and sparks nothing else uses, each in the Lab, and its old tuning came along.
 	var booms := []
 	var without := []
@@ -680,7 +689,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 				return c.mesh.outer_radius - c.mesh.inner_radius
 		return -1.0
 	var bands := [band.call(0.15), band.call(0.5)]
-	BARREL.explosion_ring_width = 0.15
+	BARREL.explosion_ring_width = 0.02
 	_check("explosion: the ring's width slider sets how wide it is", is_equal_approx(bands[0], 0.15) and is_equal_approx(bands[1], 0.5), bands)
 	# The rings along the ground: wider, but as flat and as far out as before.
 	var flat := func(w: float) -> Array:
@@ -707,16 +716,17 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 	lab.set_value("Pistol hit sparks", "opacity", 0.2)
 	lab.set_value("FX", "impacts_enabled", false)
 	lab.set_value("Hasp: kill", "kill_bursts_enabled", false)
+	lab.set_value("Barrel explosion sparks", "max_distance", 0.0)
 	var plain: Array = sparks.call(boom)
 	lab.set_value("Barrel explosion sparks", "count", 3000)
 	lab.set_value("Barrel explosion sparks", "opacity", 0.5)
 	lab.set_value("Barrel explosion sparks", "pattern", 3)
 	var many: Array = sparks.call(boom)
 	lab.set_value("Barrel explosion sparks", "max_distance", 5.0)
-	var limits := []   # (no limit as it comes; 5 m is 5 m, however big the explosion is)
+	var limits := []   # (0 = no limit; 5 m is 5 m, however big the explosion is)
 	for go: Callable in [func() -> void: fx.explosion(far, 3.5, Color.ORANGE, BARREL), func() -> void: fx.explosion(far, 7.0, Color.ORANGE, BARREL)]:
 		limits.append(snappedf(sparks.call(go)[0].process_material.get_shader_parameter("farthest"), 0.01))
-	_check("sparks: Max Distance is how far they get however big the explosion is; as it comes there's no limit",
+	_check("sparks: Max Distance is how far they get however big the explosion is; 0 = no limit",
 		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 5.0], limits)
 	lab.set_value("Barrel explosion sparks", "max_distance", null)
 	var found: Array = lab.panel.search.matches("spark").filter(func(m) -> bool: return m.info.name == "max_distance").map(func(m) -> String: return m.section)
@@ -734,7 +744,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 	for k: Array in [["Parry sparks", "size"], ["Hasp: kill sparks", "count"], ["Pistol hit sparks", "opacity"], ["FX", "impacts_enabled"], ["Barrel explosion sparks", "count"], ["Barrel explosion sparks", "opacity"], ["Barrel explosion sparks", "pattern"]]:
 		lab.set_value(k[0], k[1], null)
 	_check("explosion: 3000 sparks when 3000 are asked for, flying the way they're set; nothing set for kills, hits or parries touches them",
-		plain.size() == 1 and plain[0].amount == 400 and plain[0].transparency == 0.0 and many[0].amount == 3000 and is_equal_approx(many[0].transparency, 0.5)
+		plain.size() == 1 and plain[0].amount == 300 and plain[0].transparency == 0.0 and many[0].amount == 3000 and is_equal_approx(many[0].transparency, 0.5)
 		and many[0].process_material.get_shader_parameter("pattern") == 3, [plain.size(), many.size()])
 	_check("kill, with the big explosion on: three layers of sparks, the streaks fly the way the hit went; the flask's burst stays small", kill.size() == 3
 		and (kill[0].process_material.get_shader_parameter("way") as Vector3).x > 0.9 and sparks.call(func() -> void: fx.kill_burst(far, Color.RED))[0].amount == 14, kill.size())

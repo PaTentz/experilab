@@ -153,6 +153,7 @@ func _their_values(path := "") -> int:
 	if not lab._overrides.has("Lab"):
 		lab._overrides["Lab"] = {}
 	lab._overrides["Lab"]["play_mode"] = here   # (you stay in the place the picture is of: no switch)
+	lab._meant = TuningFiles.main_preset(lab.preset_folder)   # (what they changed since shows as changed)
 	lab._apply_all()
 	var n := 0
 	for s: String in lab._overrides:
