@@ -1868,3 +1868,17 @@ twice, its cut going round them twice, its shots 10 times. They guarded two shot
 **Other games (a quick look; "not found" isn't "doesn't exist"):** a copy of you on your own path: Celeste, Mario Galaxy 2. Long-legged stompers: Pikmin. Hand monsters: Elden Ring, Zelda. One that protects others: ULTRAKILL's Idol. Snipers and small crowds: everywhere. Nothing close found for COLD CUTS,
 WINDBAG, CRYBABY, BACKBREAKER's body. **Claude's pick:** SIDEKICK first (your speed doesn't shake him, it's a sword fight, and it uses what the moving dummy just learned); COLD CUTS is the strangest. Worst thing about SIDEKICK: he's beside you, so you have to look away from where you run.
 **Left out by Claude:** walking shears, a flat painted saint, a dining table with its guests, a porcelain dancer, a fisherman, one that throws the others.
+
+## Dead bodies you can go on hitting (talk, 2026-12-23)
+**User:** "ok keep these in your mind." (the ten above: kept for later, none picked) "BUT first of all. i think we now have enemies exploding when they die. i would like the corpses to not disappear, but stay a bit, so that i can punch them more or shoot them more , so that they throw EVEN MORE BLOOD (or whatever they are made of). how i have it my mind, without being able to describe it corredclty probably, but some enemies that would fit into that concept could have  SOME "stages" of "decomposition". so that when an enemy is dead IT WOULD BE FUN to FUCK AROUND WITH THE COPRSE PUNCH IT SHOOT IT UNTIL IT DISSAPEARS. REALLY SPLATTERY hehe. we need to discuss anything?"
+**Checked:** they're right. Killed with a gun, an enemy bursts into its pieces at once (none of today's has a fall of its own), gone after about 1.5 s. The sword cuts it in two (the halves lie 3.5 s), a punch sends it flying till it breaks, an explosion burns it away. Once it's dead nothing of yours hits it; explosions only push the loose pieces.
+In their newest fight (endless mode, 2 min 40 s) 50 died: if bodies stayed 15 s, 8 would lie there at once at most.
+**Claude's proposal (nothing agreed): the burst moves to the end, and you have to earn it.**
+- 1 it goes limp and falls. 2 every hit throws blood and jerks it, and what you hit comes off (arm, leg, head). 3 it's opened up: skin gone, ribs and guts out. 4 the last hit is the big burst; a stain is left.
+- Every weapon does its own: the sword slices it where you cut, the pistol blows off what you hit, a punch sends it flying and it splats on the wall, an explosion tears it.
+- Each bleeds what it's made of. First those of flesh: Rawhide, Headsman, Undertaker, Family Reunion, Hide. Those with an end of their own keep it (Choir, Witness, Deepmouth, Knock), and the bosses.
+- Left alone it sinks into its own blood after about 15 s. How long, how many hits and how much blood: settings, for each enemy, and a switch.
+- Worst things: in a crowd you could hit a dead one instead of a living one, so the living come first, for every weapon, and you run through the dead. And red means "only dodge", so the blood is dark and never glows. What it costs in speed: not measured.
+- Rawhide first, to try; then the rest.
+- Other games: Dead Space (stamping on bodies, limbs off), Brutal Doom (shooting the dead to bits), ULTRAKILL (the blood).
+**Asked:** does hitting a dead one give you anything (health), or is it only for fun? Claude's pick: only for fun, or the best way to heal is to stop and stand over a body.
