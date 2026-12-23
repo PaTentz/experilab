@@ -1,0 +1,66 @@
+# An endless mode, like ULTRAKILL's Cyber Grind: the talk
+
+Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is built. The user's words are exact; what is Claude's is marked as Claude's. Newest at the end.
+
+## 2026-12-23: opening
+
+**User:** "can you make a new session and talk about how we could have a kind of "cybergrind" option like in ultrakill?"
+**User (while Claude was reading):** "i also have ultrakill in my downloads folder, if thathelps you any"
+
+### What Cyber Grind is (looked up)
+Sources: `ultrakill/levels.md` part 3, `ultrakill/enemies.md` part 8, the ULTRAKILL wiki's page (wiki.gg), and four sample layouts lying in the user's copy as text (only read; the
+game's own 38 are packed in its data and weren't opened).
+- One floor of 16 x 16 blocks over a void. Kill the wave, the blocks move to another layout, the next wave comes. It ends when you die. The score is the wave you reached.
+- Each new wave gives you all your health and stamina back and makes every weapon ready.
+- Each enemy has a price. A wave has points to spend (10 at first, 55 at wave 10, 245 at wave 30), and dearer kinds only come from a certain wave on.
+- You can start later: at wave 5, 10, 15... once you've reached twice that.
+- A layout is two tables of 16 x 16: how high each block is, and who may appear on it. In the sample "LowCover" the shooters' spots go all round the edge and the close fighters' are in the middle.
+  In "Cliffs" and "Pit" the bottom of every hole is jump pads: falling costs you time, it doesn't kill you.
+- How long the blocks take to move: not found.
+
+**Why it works (Claude's view):** one rule everybody gets at once, everything you can do is needed at the same time, the place never lets you get used to it, and there's one number to beat.
+
+### What we have, what's missing (checked in the code)
+**Have:**
+- Waves in a fight, and a breath between them (`FightArena`: `waves`, `wave_gap`), but as a fixed list that ends. In a level: groups that come before the last one is dead (`Encounter`).
+- 11 normal enemies that all fight in the same room, the Pit (64 x 64 m, 35 m high). Nearly all die in one or two sword hits.
+- About 30 of them at once at 60 fps, with hundreds of shots (`many_at_once_plan.md`).
+- Healing by fighting, the style meter, tries and best times for each fight. A new thing to play is one file (`ModeInfo`).
+- Since today: solid things that come out of the floor and lift you if you stand there: a pillar, a wall 14 m long, a ledge (`Solid`; plain grey blocks).
+
+**Missing:** waves without an end, prices for enemies, a place that changes between waves, a saved best wave, a place bigger than the Pit.
+
+### Claude's idea (nothing agreed): an empty graveyard, and you fill it
+**The place:** a huge round field of black wet earth under a black sky, with high walls round it that you can always use. It's a graveyard without one grave. The ground is starving.
+**Between waves:** when the last one is dead, the ground pulls all the bodies under and pushes each one up again as its own grave, as big as a house, right where you killed it. Stand there and it throws
+you up. The graves of the wave before sink. Then the next wave climbs out.
+- Each kind leaves its own grave. Three examples: Rawhide = its ribcage, you run through it. Headsman = a tower with his axe sticking out, you land on it. Choir = its bell on a pole, you hook it.
+- So who you kill, and where, is the place you fight in next. First wave: open field. Later: a forest of bones, because more died.
+- When you die you get a grave too. It stands there when you start again, with your best wave on it. That's the score.
+
+**Why:** in Cyber Grind the game builds the place; here you do. Nobody has to make 38 layouts by hand and no two tries are the same. It gives you things to run, land and hook on, so you can stay in the air.
+**Worst thing:** the place can come out bad. Kill them all in one corner and there's a heap there and nothing anywhere else. So the walls and the big shape of the place are made by hand and good without any
+grave, and graves keep some room between them. Also: in a fast fight most people won't think about where they kill, so it has to be fun without thinking about it.
+**What other games already do:** waves with prices and a floor that changes (ULTRAKILL), endless fights (many). Bodies that pile up and that you climb: Maze Slaughter, Battle Bruise, Starship Troopers:
+Extermination. Not found in two quick searches: each kill becoming a piece of the next wave's place, with its own shape for each kind. "Not found" isn't "doesn't exist".
+
+### The smallest version (Claude's proposal, nothing agreed)
+- In the Pit as it is, with the 11 enemies of today. Waves without an end, bought with prices, at most about 30 at once.
+- After each wave the grey pillar, wall and ledge come up where enemies died. No graveyard, no real graves yet.
+- The wave you're in on the screen, your best one saved.
+- It answers one question: is it fun to fight in a place your own kills made? If not, the waves are still good without it.
+- To solve: enemies walk by a map made once as the place starts, so they'd walk into new blocks. It has to be made again between waves (in the recordings it took under a second in VERTIGO).
+
+**As the place to try out new enemies and mixes (Claude's honest view):** a good reason to have it early, for mixes. How different enemies fight together is what the enemies talk says is still missing, and
+here you'd see a new mix every minute. Not for the first try of a new enemy: alone in its own arena you see it better. Two warnings: today only the Choir and the Deepmouth throw things and the Witness has a
+beam, so mixes are mostly close fighters; and enemies shouldn't be made to suit only this one place.
+
+### What it would need from the other talks (theirs to decide)
+- **Enemies:** a price for each; much later, the grave each one leaves.
+- **Places:** one big place, wider than the Pit. Not before the hall they're about to start.
+- **Online:** together with friends it needs enemies that are the same ones for everybody; today each player has their own. If it should ever be played together: the user's to decide.
+- **Graphics:** nothing now.
+
+**Open, for later:** all your health back at each wave as in ULTRAKILL, or only what you win by fighting; starting at a later wave; what it's called; where its door is.
+
+**Asked by Claude:** should your kills build the place, or should it change by itself, as in ULTRAKILL? Claude's pick: your kills.
