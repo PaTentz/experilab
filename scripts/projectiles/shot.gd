@@ -246,6 +246,14 @@ func show_parried(new_velocity: Vector3) -> void:
 	_look.tint(_mat_parried.albedo_color)
 
 
+## Stopped dead by a guard that can't send it back, or its fighter was opened: it's over at once, no blast, nothing comes of it.
+func absorb() -> void:
+	if ended:
+		return
+	ended = true
+	super()
+
+
 func _explode(at: Vector3, size: float) -> void:
 	Fx.impact(at, _look.color.lightened(0.3), size * 2.0)
 	queue_free()

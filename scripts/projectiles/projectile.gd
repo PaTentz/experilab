@@ -97,7 +97,7 @@ static func hostile(tree: SceneTree, at := Vector3.ZERO, reach := -1.0) -> Array
 	var out: Array[Projectile] = []
 	for n: Node in tree.get_nodes_in_group("projectiles"):
 		var p := n as Projectile
-		if p != null and not p.on_your_side() and (reach < 0.0 or p.nearest(at).distance_to(at) <= reach):
+		if p != null and not p.is_queued_for_deletion() and not p.on_your_side() and (reach < 0.0 or p.nearest(at).distance_to(at) <= reach):
 			out.append(p)
 	return out
 

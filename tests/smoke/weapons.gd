@@ -1192,6 +1192,34 @@ func _sword_checks(player) -> void:
 	_check("guard vs kit shots: one that can't be parried stops on the guard (held or perfect: never sent back, no perfect guard for it); a plain one bounces",
 		held_ok and perfect_ok, [held_ok, perfect_now, got_p[0]])
 	await _hitstop_over()
+	# One that is already on you when the guard stops it is stopped for good: it doesn't fly on that tick (the guard paid twice, its blast went off).
+	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)
+	var stops := []
+	for near_you: float in [0.7, 1.6]:
+		sw.guard.meter = sw.st.guard_meter
+		player.health = player.max_health
+		eye = player.camera.global_position
+		fwd = -player.camera.global_basis.z
+		var rock = KS.new()
+		rock.def = load("res://resources/enemies/shots/rock.tres")
+		rock.spawn_at = eye + fwd * near_you
+		rock.velocity = -fwd * 17.0
+		root.add_child(rock)
+		var should: float = rock.damage_to_you() * clampf(sw.st.guard_block, 0.0, 1.0)
+		var met_n := [0]
+		var on_met := func(n: int, _p: bool) -> void: met_n[0] += n
+		sw.deflected.connect(on_met)
+		for i in 4:
+			await physics_frame
+			if met_n[0] > 0:
+				break
+		var paid: float = sw.st.guard_meter - sw.guard.meter
+		await _frames(2)
+		sw.deflected.disconnect(on_met)
+		stops.append([met_n[0], snappedf(paid, 0.01), snappedf(should, 0.01), player.health == player.max_health, is_instance_valid(rock)])
+	_check("guard vs kit shots: one that can't be parried is gone the moment the guard stops it, right up against you too: the guard pays once, its blast doesn't go off",
+		stops.all(func(s: Array) -> bool: return s[0] == 1 and is_equal_approx(s[1], s[2]) and s[3] and not s[4]), stops)
+	await _hitstop_over()
 	# Enemy Damage counts for a shot stopped on the guard as it does for one that gets you.
 	var FI = load("res://scripts/enemies/fighter/fighter.gd")
 	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)   # (held: no perfect guard any more)
