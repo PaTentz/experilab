@@ -86,6 +86,11 @@ func ends() -> Array[Vector3]:
 
 
 func _process(_delta: float) -> void:
+	if grow <= 0.0 or bright <= 0.0:   # (dark: most of the time)
+		if visible:
+			visible = false
+			_im.clear_surfaces()
+		return
 	_im.clear_surfaces()
 	var cam := get_viewport().get_camera_3d()
 	var e := ends()

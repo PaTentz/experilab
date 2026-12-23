@@ -145,10 +145,11 @@ static func all() -> Array[Liquid]:
 ## it), or null. (Feet in the water: this pool.)
 static func under(p: Vector3, above := 0.0) -> Liquid:
 	for l in _all:
-		if l.is_inside_tree() and l.contains(p):
-			var y := l.surface_y()
-			if p.y <= y + above and p.y >= y - l.depth - 0.5:
-				return l
+		if not l.is_inside_tree():
+			continue
+		var y := l.surface_y()   # (its height first: that's the quick one)
+		if p.y <= y + above and p.y >= y - l.depth - 0.5 and l.contains(p):
+			return l
 	return null
 
 

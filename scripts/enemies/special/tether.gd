@@ -125,6 +125,11 @@ func others() -> Array[Fighter]:
 	return out
 
 
+# None of those (the same question every tick: it stops at the first one it finds).
+func _alone() -> bool:
+	return not Fighters.any_near(_f.global_position, reach, func(o: Fighter) -> bool: return o != _f and o.tether == null)
+
+
 ## Is another one already tied to `who`?
 static func tied(who: Fighter) -> bool:
 	for f in Fighters.all():
@@ -306,7 +311,7 @@ func _on_knocked(_time: float) -> void:
 
 ## Nobody left to tie to: down it goes. Somebody came: up again.
 func _check_lonely() -> void:
-	var alone := others().is_empty()
+	var alone := _alone()
 	if alone and (_f.situation == &"fight" or (_f.is_down() and not lonely)):
 		lonely = true
 		_f.fall_open(LONELY_DOWN)

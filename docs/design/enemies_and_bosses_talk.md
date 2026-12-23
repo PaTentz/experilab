@@ -1685,3 +1685,95 @@ Eight moves in four shared strings (above). White / red as everywhere. 90 health
 **2026-12-22, shards:** the user: "slams near him should not produce any shards. also punches should not produce any shards." **Built:** nothing tears health out of the first boss, the Bride or the Groom (`rip_supply` 0). You heal on them by winning back what you just lost.
 **2026-12-22, healing:** the user: "NOW ITS REALLY REALLY HARD", "I MTRYING TO THINK of way to be able to heal (apart from my rally). but like a more general rule that could be used throughout the game and with whatever kind of weapon." Their last 18 fights with the first boss: about 56 health back a fight (44 fights earlier that night: about 120), 6 in 10 hits land after the rally is gone. **Built, to try ("Build it to try"):** every hit that really hurts gives health back at any time, 5 per damage (a running cut 5, more the faster you are, times your style rank); the rally stays at 10. Scratches give nothing. Lab: Health & style > Healing by fighting > Every Hit Heals. Open: healing from far away with a gun. They tried it ("it worksquiite good, but it needs more settings. for example i want to set that for example at speed 10 there is no heal, only from 11 and above"): Hit Heal From Speed, Hit Heal Full Speed, Rally From Speed (all 0 = as before). First by speed along the ground, then ("no man it doesnt make sense", "in the top right corner why do we only count horizontal speed? is that the proper way?", "yes"): one real speed everywhere, up and down too: the corner number, the healing, the damage.
 **2026-12-22, damage x10:** the user: "lets change the damage of all weapons (remeember we made the damage single digit) so lets multiply all these by 10. an also multiply the boss' life by 10". **Built:** all your damage x10 (the pistol 10, a running cut 10); the first boss 1800 (600 a phase), the Bride and the Groom 900 each (phase 1 ends after 600 together). Claude's part, told: every other enemy's health x10 too, or nearly every hit would kill them. Fights take as many hits as before; your own health, what heals you and the style points are the same.
+
+## Talk 2026-12-23: lots of enemies, and enemies that all shoot
+**User:** first "if i wanted levels that had LOTS of enemies, like risk of rain 2, would that be possible? or our game is too heavy?", then
+"what if all kinds of enemies had projectiles? and tons of projectiles and effects where active?" Nothing is decided, nothing is built.
+**Today:** of the normal enemies the Choir and the Deepmouth throw things, the Witness has a beam; the rest only fight up close.
+**Measured (their PC, 1080p, the practice arena, player standing still, script numbers; frames per second):**
+
+| Shots in the air | no enemies | 30 real enemies awake |
+|---|---|---|
+| 0 | 610 to 680 | about 145 |
+| 100 | about 430 | 127 |
+| 300 | 205 to 260 | 86 to 93 |
+| 500 | about 170 | 61 to 78 |
+| 1000 | about 75 | about 20 |
+
+Fire, frost and shock shots cost about the same as plain ones (none of the tested ones explodes: explosions are below). Not measured: VERTIGO (heavier), the player fighting at the same time.
+The limit is the processor moving each shot, not the graphics. The game stops at 500 enemy shots in the air today.
+Enemies alone (measured the same day): about 40 to 65 of today's at once at 60 fps.
+**Claude's proposal (nothing agreed):** yes to all of them shooting, but nobody becomes a gunner: what flies is their own blow carried on (the
+Headsman's swing goes on as a cut across the floor, the Rawhide spits as it leaps). They still come at you, so the sword keeps its work, and
+your slash, perfect guard and fist already send shots back where you aim. More enemies then fill the air, each with a few big readable shots.
+Worst thing: first person, so shots from behind are unfair fast; at most a few may be aimed at you at once, the rest fill the space you run through.
+Other games: in DOOM and ULTRAKILL nearly everything shoots, and ULTRAKILL lets you punch shots back. The Blade here already throws its cuts.
+**Asked:** a storm you weave through at full speed, or fewer shots, each worth sending back?
+**User:** "that's why i am asking all these. because if we need to rebuild ANYTHING to optimize our game, we should do it now? or later?"
+**Measured for it:** VERTIGO, 30 enemies: 82 fps, with 300 shots 39. Where the time goes (practice arena, 30 enemies and 300 shots, each physics
+tick): the enemies' thinking and moving (`fighter.gd`) 2.4 ms, the shots (`shot.gd`, each one a node of its own) 2.4 ms, the ring round the
+crosshair 0.5 ms a frame, everything else much less.
+**Claude's proposal (nothing agreed):** now, but only those two, before new enemies are made: the shots first, then the enemies' thinking. Nothing
+may look or play differently. The goal: 50 enemies and 500 shots at 60 fps or more in a place as heavy as VERTIGO. Anything else: when it's measured to be slow.
+**User:** "wait i want to discuss further so that we have everything down. for example, i want to have MANY different kinds of projectiles,
+explosions, hazards, etc.. does it matter to our conversation?", "and everything would have its fx too". **So: no rebuild yet, first everything is written down.**
+**Measured (practice arena, no enemies, nothing in it: 526 fps):** big explosions in view, 10 a second 258 fps, 30 a second 159, 60 a second 81
+(here the graphics card works hard too: 9.5 ms a frame). Hazards standing there (fire, laser, saw mixed): 20 441 fps, 50 334, 100 243.
+**What it means:** how MANY KINDS there are costs next to no speed (each is a file); how many are there AT ONCE does. Today: 29 kinds of shot, 40 patterns,
+about 10 kinds of explosion. Sparks already fly on the graphics card; an explosion's fire, smoke, ring and light are made anew each time.
+**Claude's proposal (nothing agreed):** explosions and their fx are the third thing to rebuild, with the shots and the enemies' thinking. Before that,
+one list of every kind the user wants, so the new system can do all of them: some need more than flying (beams, things that grow, spread, stay, or that you can stand on).
+**User:** "yes these too" (to: beams that sweep across the room, things that grow or spread over the floor, things that stay in the air or stick to
+walls, things you can stand on or run along), and about what the game has to handle at once: "ALL OF WHAT WE SAID".
+
+**What the game has to handle, all at the same time (the user's list, 2026-12-23):**
+- lots of enemies, all kinds of them with projectiles
+- tons of projectiles and effects active; many different kinds of projectiles, explosions and hazards, each with its own fx
+- beams that sweep; things that grow or spread over the floor; things that stay in the air or stick to walls; things you can stand on or run along
+
+**User:** "you measured all that, but all these projectiles will be fired by enemies. does all that matter?" **Yes. Measured:**
+- 30 Gunners (the test enemy with every shot and pattern) really firing, about 220 shots in the air: 89 fps. The same enemies with their shots
+  switched off and as many plain ones put in the air by the test: 196. Why, not split up: patterns throw many shots in one moment, and theirs also explode and leave fire.
+- With "3 may attack at once" as today, 30 Gunners keep only about 16 shots in the air (15 of them: 36). So today's rule makes a storm impossible.
+- Everything together, 30 real enemies (fps):
+
+| | practice arena | VERTIGO |
+|---|---|---|
+| the enemies alone | 144 | 86 |
+| + 150 shots, 5 big explosions a second, 25 hazards | 87 | 50 |
+| + 300 shots, 15 big explosions a second, 50 hazards | 48 | 25 |
+
+  (Shots from nowhere here, you standing still: really fired it's lower. Beams and spreading things aren't in it, they don't exist yet as shots.)
+
+**Claude's proposal (nothing agreed):** the rebuild is worth it, and now: shots together with how they're fired, explosions and their fx, the enemies' thinking.
+Goal: the whole mix at 60 fps or more in a place as heavy as VERTIGO. And two separate rules for whose turn it is: blows up close keep taking turns, so
+you can still read and parry them; shots get their own number.
+**User:** "with what you have in mind would it be possible to have the screen filled with effects projectiles enemies movements and all that stuff?"
+**Claude:** yes, I think so, not proven. Shots and small effects: the easy part (drawn all together, as the sparks already are). Enemies: the hard part,
+each one thinks and moves by itself; many more only if some are simple ones. Big see-through explosions over each other: the graphics card's limit.
+**Proposal (nothing agreed):** first a small speed test of the new way, outside the game: 1000 shots and 30 explosions a second, before anything is rebuilt.
+**User:** "Yes, test it". **The speed test (2026-12-23, apart from the game, nothing in the game changed).** 13 made-up kinds of shot (flying eyes, teeth, bile,
+nails, cleavers...) fired in patterns from where real enemies stand, each with a tail and its own puff; dirty fire and smoke; shots always drawn
+over the smoke. VERTIGO, 1080p, 30 real enemies awake, you standing still:
+
+| | today's way | the new way |
+|---|---|---|
+| the enemies alone | 80 to 89 fps | the same |
+| + 300 shots, 15 big explosions a second | 40 | 76 |
+| + 1000 shots, 30 big explosions a second | 6 | 68 |
+
+How: all shots of one kind are moved and drawn in one go, walls looked for ahead instead of every tick, explosions made once and flown by the graphics card.
+Not in the test, and each costs something: parrying and cutting shots, splitting, sounds, hazards, the ring round the crosshair, view shake; 4 puffs of smoke instead of 8.
+**50 enemies there (their MAIN numbers):** alone 53 fps, + 500 shots and 20 explosions a second 44, + 1000 and 30: 40. So with the new shots, the enemies' own
+thinking and moving is what's left in the way of 60. **Claude's proposal (nothing agreed):** shots and explosions first, then the enemies.
+**User:** "also i suppose there will also be environmental details in the levels like trees grass and alla that kinds of stuff". On the list of what
+the game has to handle at once.
+**Checked:** grass and flowers exist (`Scatter`, drawn in one go; looks only, all of a patch is drawn also far away), trees too (`TreePiece`, one at a time). In
+the speed test in VERTIGO the graphics card needed about 9 of the 16.7 ms a frame has at 60 fps, so there's room for them on the user's PC. Lots of grass isn't measured.
+**Asked (nothing agreed):** only for looks, or does it react to the fight? Claude's pick: react (cut by the sword, burned by fire, bloody).
+**User:** "Yes, prepare it". **The plan: [many_at_once_plan.md](many_at_once_plan.md).** Nothing is built. Measured for it: 50 enemies alone take VERTIGO just over
+the limit, and most of that is their thinking and moving. So **Claude's order is now: enemies first**, then shots, explosions, the new things (it was shots first).
+Of today's enemies only the Choir, the Deepmouth and the Blade fire anything, so faster shots change no fight of today.
+**User:** "Yes, start" (to: start building, with the enemies first?). **Done: the same enemies, cheaper** (recorded fights play out the same as before). In VERTIGO, with the
+speed test's 500 shots and 20 big explosions a second: 50 enemies 30 fps before, 43 now; 40: 54; 30: 61, and still 60 with 1000 shots and 30 explosions.
+**Claude's proposal (nothing agreed):** go on with the shots, and count on about 30 of today's enemies at once in a full storm; more only when some are simple ones.

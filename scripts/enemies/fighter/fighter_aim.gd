@@ -40,14 +40,17 @@ func turn_to(deg_per_s: float, delta: float, there := Vector3.INF) -> void:
 ## Its body round to `want` (radians), at most this fast, with its weight (FighterDef.turn_ease).
 func turn_round(want: float, deg_per_s: float, delta: float) -> void:
 	var most := deg_to_rad(deg_per_s * f.pace())
-	if f.def.turn_ease <= 0.0 or delta <= 0.0:
-		f.rotation.y = rotate_toward(f.rotation.y, want, most * delta)
+	var weight := f.def.turn_ease
+	var faces := f.rotation.y
+	if weight <= 0.0 or delta <= 0.0:
+		f.rotation.y = rotate_toward(faces, want, most * delta)
 		return
 	# With weight: it goes along with you (how fast you go round it, evened out), and closes what's left as fast as it can
 	# still stop from. It doesn't answer every little change of where you're heading: that's a shiver.
-	var off := angle_difference(f.rotation.y, want)
-	var gain := most / f.def.turn_ease
-	if Engine.get_physics_frames() - _turned_at > 1:
+	var off := angle_difference(faces, want)
+	var gain := most / weight
+	var tick := Engine.get_physics_frames()
+	if tick - _turned_at > 1:
 		_turning = 0.0
 		_goes_round = 0.0
 	else:
@@ -55,8 +58,8 @@ func turn_round(want: float, deg_per_s: float, delta: float) -> void:
 	_wanted = want
 	var go := clampf(_goes_round + signf(off) * minf(sqrt(gain * absf(off)), absf(off) * CLOSES), -most, most)
 	_turning = move_toward(_turning, go, gain * delta)
-	_turned_at = Engine.get_physics_frames()
-	f.rotation.y = wrapf(f.rotation.y + _turning * delta, -PI, PI)
+	_turned_at = tick
+	f.rotation.y = wrapf(faces + _turning * delta, -PI, PI)
 
 
 ## Did it turn with its weight this tick already?

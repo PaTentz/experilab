@@ -350,8 +350,9 @@ func _physics_process(delta: float) -> void:
 		reflexes.advance(delta)
 	if posture != null and not conditions.holds_posture():
 		posture.tick(delta)
-	if target != null and situation != &"idle":
-		habits.watch(distance(), Vector2(target.get("velocity").x, target.get("velocity").z).length() if target is CharacterBody3D else 0.0, delta)
+	if target != null and situation != &"idle" and _minds_habits():
+		var you := target as CharacterBody3D
+		habits.watch(distance(), Vector2(you.velocity.x, you.velocity.z).length() if you != null else 0.0, delta)
 	_since_attack = 0.0 if situation == &"move" and move != null and move.is_attack() else _since_attack + delta
 	if (has_answers or def.dash_habit_after > 0) and target != null:
 		answers.watch_your_dashes()
@@ -365,6 +366,16 @@ func _physics_process(delta: float) -> void:
 	clock += delta
 	for s: StringName in _live:
 		_check_hit(s)
+
+
+# Does it, or a phase of it, answer how you fight? Then it counts that, from the start. (Asked every tick: the Lab changes these live.)
+func _minds_habits() -> bool:
+	if answering or def.answers_habits or def.dash_habit_after > 0:
+		return true
+	for p in def.phases:
+		if p != null and p.answers_habits:
+			return true
+	return false
 
 
 # Not fighting and far from everyone it does less (FighterDef.sleep_beyond, dozing_beyond): the seconds to do now, 0 = nothing this tick.
@@ -558,13 +569,12 @@ func _between_thoughts(delta: float) -> bool:
 	_think_in -= delta
 	if think_gap <= 0.0 or _think_in <= 0.0 or def.tier == FighterDef.Tier.BOSS:
 		return false
-	var alive := target_alive()
-	if _mind != Mind.WALKS and alive and _rest - delta <= 0.0:   # (its next move is due)
+	if _mind != Mind.WALKS and _rest - delta <= 0.0 and target_alive():   # (its next move is due)
 		return false
 	if not mover.keep_going(self, delta):
 		return false
 	_unthought += delta
-	if _mind != Mind.WALKS and alive:
+	if _mind != Mind.WALKS and target_alive():
 		if _mind == Mind.ANSWERS and answers.reflex(distance(), delta):
 			return true
 		_rest -= delta
@@ -1915,6 +1925,9 @@ func angle_to_target() -> float:
 func target_alive() -> bool:
 	if target == null:
 		return false
+	var you := target as Player
+	if you != null:
+		return you.health > 0.0
 	var hp: Variant = target.get("health")
 	return not (hp is float and float(hp) <= 0.0)
 

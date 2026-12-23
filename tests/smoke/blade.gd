@@ -2862,6 +2862,29 @@ func _edge_light_checks(player) -> void:
 		got[how] = row
 		await _crowd_free([f])
 		_clear("shots")
+	look.edge_light = true
+	var stopped = await _beast_at(player, BLADE_BOSS, at, 3.2)   # (its blow is called off halfway up)
+	stopped.reflexes.reflexes.clear()
+	stopped.break_off()
+	stopped.notice()
+	stopped.brain_on = false
+	stopped.force_move(&"side")
+	var lit := 0.0
+	for i in 60:
+		_aim_at(player, stopped.global_position + Vector3.UP * 1.5)
+		await process_frame
+		await physics_frame
+		lit = stopped.parry_window.edge_light().y
+		if lit > 0.3:
+			break
+	stopped.cancel_move()
+	stopped._go(&"fight")
+	for i in 3:
+		await process_frame
+		await physics_frame
+	var after = stopped.parry_window.light
+	_check("...and it's out at once when that blow is called off halfway", lit > 0.3 and lit < 1.0 and not after.visible and after.bright == 0.0 and after.at == null, [lit, after.visible, after.bright])
+	await _crowd_free([stopped])
 	look.edge_light = on_was
 	var white := func(how: String) -> bool:
 		var r: Dictionary = got[how]

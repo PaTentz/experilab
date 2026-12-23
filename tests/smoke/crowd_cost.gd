@@ -56,6 +56,9 @@ func _crowd_cost_checks(player) -> void:
 	_check("crowd cost: near() and keeping apart (a grid of 4 m cells): one across a cell's edge is found, one too far isn't, and the push points away from it",
 		grid_ok, [found.size(), too_far.size(), push])
 
+	await _near_checks(def)
+	await _habit_checks(player, home)
+
 	# The Lab's enemy sections listen to the fighter list: with no level in the Lab (the main menu, the game closing) a fighter
 	# coming and going is ignored (it was a script error at quit).
 	var lab = root.get_node("Lab")
@@ -224,3 +227,66 @@ func _think_checks(player, home: Vector3) -> void:
 	var n: Array = res["new"]
 	_check("crowd cost: an enemy works out where to go a few times a second, a boss every tick; it turns every tick and attacks at the same moment, from the same place",
 		o[3] > 30 and absi(o[3] - n[3]) <= 2 and absf(o[4] - n[4]) < 0.4 and n[0] < o[0] * 0.35 and n[0] > 3 and n[2] == o[2] and n[2] > 5 and res["boss"][0] == o[0], res)
+
+
+# Looking far round (more cells than anybody stands in) goes over the taken cells only: the same ones, in the same order, as cell by cell. A
+# question that one answer settles (any_near) says the same as the whole list.
+func _near_checks(def) -> void:
+	var at := Vector3(1200.0, 0.0, 1200.0)
+	var floor_box := _test_box(at + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	var them: Array = await _crowd(9, at, 13.0, def)
+	await physics_frame
+	var differs := []
+	var ways := {"cell by cell": 0, "taken cells": 0}
+	for r: float in [3.0, 9.0, 14.0, 27.0, 45.0]:
+		for off: Vector3 in [Vector3.ZERO, Vector3(11.0, 0.0, -7.0)]:
+			var grid: Dictionary = FS._grid_now()
+			var from: Vector3 = at + off
+			var plain := []
+			var cells := 0
+			for cx in range(floori((from.x - r) / FS.CELL), floori((from.x + r) / FS.CELL) + 1):
+				for cz in range(floori((from.z - r) / FS.CELL), floori((from.z + r) / FS.CELL) + 1):
+					cells += 1
+					for e: Array in grid.get(Vector2i(cx, cz), []):
+						if (e[1] as Vector3).distance_to(from) <= r:
+							plain.append(e[0])
+			ways["taken cells" if cells > grid.size() else "cell by cell"] += 1
+			var found: Array = FS.near(from, r)
+			var last = them[8]
+			var one: bool = FS.any_near(from, r, func(f) -> bool: return f == last)
+			if found != plain or one != plain.has(last) or FS.any_near(from, r, func(_f) -> bool: return false):
+				differs.append([r, off, plain.size(), found.size(), one])
+	var all_round: int = FS.near(at, 45.0).size()
+	await _crowd_free(them)
+	floor_box.queue_free()
+	_check("crowd cost: who's near is the same list in the same order, looking cell by cell or (far round) only where somebody stands; asking for just one says the same",
+		differs.is_empty() and all_round == 9 and ways["cell by cell"] > 0 and ways["taken cells"] > 0, [differs, all_round, ways])
+
+
+# Only one that answers how you fight (or whose later phase does) keeps count of it.
+func _habit_checks(player, home: Vector3) -> void:
+	var def = load("res://resources/enemies/test_dummy/test_dummy.tres").duplicate()
+	var later: Array = def.phases.filter(func(p) -> bool: return p != null and p.answers_habits)
+	var plain = def.duplicate()
+	plain.set("phases", def.phases.filter(func(_p) -> bool: return false))
+	var pad := _test_box(Vector3(3100.0, -0.5, 3100.0), Vector3(40, 1, 40))
+	player.global_position = Vector3(3100.0, 1.0, 3100.0)
+	player.velocity = Vector3.ZERO
+	var one: Array = await _crowd(1, Vector3(3100.0, 0.0, 3097.5), 0.0, plain)
+	var two: Array = await _crowd(1, Vector3(3106.0, 0.0, 3097.5), 0.0, def)
+	for g in [one[0], two[0]]:
+		g.target = player
+		g.notice()
+		g._go(&"fight")   # (its brain stays off: it only stands and watches)
+	await _frames(20)
+	var counts := [one[0].habits._t.size(), two[0].habits._t.size()]
+	plain.answers_habits = true   # (switched on in the Lab while it's alive)
+	await _frames(20)
+	counts.append(one[0].habits._t.size())
+	await _crowd_free(one)
+	await _crowd_free(two)
+	pad.queue_free()
+	player.global_position = home
+	player.velocity = Vector3.ZERO
+	_check("crowd cost: how you fight is counted by one whose later phase answers it, not by one that never does, and from the moment that's switched on",
+		later.size() > 0 and counts[0] == 0 and counts[1] > 0 and counts[2] > 0, [later.size(), counts])

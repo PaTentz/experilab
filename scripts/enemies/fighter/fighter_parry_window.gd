@@ -52,6 +52,13 @@ static func can_meet(h: HitDef) -> bool:
 
 
 func tick(delta: float) -> void:
+	if f.situation != &"move":   # (no blow of its own is on its way, so no light either)
+		_left = INF
+		if light != null:
+			light.at = null
+			light.grow = 0.0
+			light.bright = 0.0
+		return
 	if Fighter.parry_lead > 0.0 and not (open and for_punch):
 		if blow != null:
 			_look_at_blow(delta)

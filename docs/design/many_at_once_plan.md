@@ -1,0 +1,107 @@
+# The plan: a screen full of enemies, shots and effects
+
+Written 2026-12-23. The user said "Yes, start" (enemies first). **Part A is done; B, C and D are not started.** What the user wants is in
+[enemies_and_bosses_talk.md](enemies_and_bosses_talk.md), "Talk 2026-12-23". This page is for whoever builds it.
+
+**Goal:** 50 enemies, 500 to 1000 shots, up to 30 big explosions a second and 50 hazards, all at once, at 60 fps or more in a place as heavy as VERTIGO.
+**Rule:** nothing looks or plays differently unless the user has seen it first. Lab setting names and saved values stay as they are.
+
+## What was measured (their PC, 1080p, their MAIN numbers, the player standing still)
+
+VERTIGO, milliseconds. 60 fps leaves 16.7 for one physics step and one drawn frame together.
+
+| | a physics step | the rest of a drawn frame |
+|---|---|---|
+| no enemies | 1.3 | 4.6 |
+| 50 real enemies (and what the Deepmouths hatch) | 9 to 11 | 7.5 to 8.5 |
+| the same, all the enemies' scripts stopped | 2.8 | 5.3 |
+
+- So 50 enemies alone are just over the limit (36 to 61 fps, it swings with what they do). **The enemies are the biggest cost, not the shots.**
+- `fighter.gd` is the largest part: about 7 ms a step for 70 of them. Their bodies' scripts about 1.5. Drawing them about 3 ms a frame.
+- Next to nothing: their animations, their shadows, their lamps, their part shapes in the physics.
+- The storm test's new shots: 1000 cost 1.5 ms a step, 1.9 with a wall check every step as now. So looking ahead for walls isn't needed.
+- Not known yet: which part of `fighter.gd` costs the most; anything with the player moving and fighting.
+
+**In real fights today only the Choir, the Deepmouth and the Blade fire anything.** New shots make no fight of today faster: they are for what comes.
+
+## The order
+
+First plan was: shots, explosions, enemies. **Now: enemies first**, because without them the goal can't be reached whatever the shots cost.
+
+### 0. Measure and record
+1. One speed test with about five fixed scenes (extend `tests/perf/crowd.gd`): the step and the drawn frame apart, hazards too, old and new by turns.
+2. Time inside `fighter.gd`: picking a move, walking, `move_and_slide`, rays, the rest.
+3. Record what every enemy decides against a recorded player (fixed seed): which move, when, where it lands, damage.
+4. Record what every shot does: its place each step, how it ends. What an explosion looks like at five moments.
+
+### A. Enemies: the same behaviour, cheaper
+Only what 0 shows to be worth 0.5 ms or more. Candidates:
+- a waiting enemy works out a whole move about four times a second and only then asks if it's its turn (`fighter.gd`, the pick before the ticket).
+  Changes the order of chance, so it can't be proven equal: count attacks a minute before and after, and tell the user
+- `move_and_slide` for one that stands still on ground that can't move
+- the hovering ones (Choir, Hide...) that think every step instead of ten times a second
+- what the bodies' scripts build anew each step (`flesh_rig.gd`), and those that run with nothing to show or far away
+- fewer pieces to draw, only where they never move apart
+
+Not touched: pathfinding.
+**Then stop and look:** do 50 fit, with room left for the storm? If not, the user chooses: fewer at once, simpler ones among them, or a simpler look far away.
+
+**Done 2026-12-23.** VERTIGO, 1080p, MAIN, the player standing still; frames a second. The storm is the speed test's new shots and explosions, not
+the game's. Before and now by turns, twice each (the PC was slower that hour than for the tables above: only compare within this one):
+
+| | 50 before | 50 now | 40 now | 30 now |
+|---|---|---|---|---|
+| the enemies alone | 40 to 43 | 48 to 49 | 63 | 77 |
+| + 500 shots, 20 big explosions a second | 29 to 30 | 42 to 44 | 54 | 61 |
+| + 1000 shots, 30 big explosions a second | 22 | 29 to 35 | 44 | 60 |
+
+- **So 50 don't fit, 30 do.** What's left in `fighter.gd` is spread over many small things (thinking a third, `move_and_slide` a quarter): no big one to take out
+  without changing how they behave.
+- Cheaper: looking round for others over a large distance, the light on a blade's edge and the parry window outside a blow, counting how you fight for those
+  that never answer it, the state light while calm, asking whether you're in a liquid, the Winch's check whether it's alone, small things in the bodies.
+- Tried and left out: joining each piece's place and turn in the Skinless's and the Headsman's bodies (no gain).
+- Left alone: picking a move before asking whose turn it is (changes the order of chance), `move_and_slide` at rest (saves little in a crowd).
+- **`bash tests/same_fight.sh`** plays four fights with the scripts as they are and as they were at the last commit, and says if any enemy did anything
+  different; `time` and `costs` measure. For every later change that must not change a fight.
+
+### B. Shots
+1. One door for everything outside (`EnemyShots`, and a handle for one shot): fist, guard, sword, shotgun, ring, enemies, tests. Still the old shots behind it.
+2. The simplest two kinds (orb, pellet) in one shared system, behind a switch. Speed check.
+3. Sending back, guard, fist, ring. A shot sent back becomes a real `Shot` again, with everything it had.
+4. The other plain kinds, then whole patterns fired in one go.
+5. The user plays it with the switch both ways. Then it's on.
+
+Stay as they are: the Blade's cuts, the egg sacks, everything the player fires, anything with a look scene of its own.
+
+### C. Explosions and effects
+1. Tests ask what is shown instead of counting nodes.
+2. The puff every shot ends with (with many shots it matters most), then fire, core and smoke, then sparks. The same formulas, all 8 puffs, every setting kept.
+3. Ring and lights only if they measure 0.5 ms or more.
+4. Hazards: the same rule.
+
+### D. The new things
+One contract for whatever an enemy leaves behind (whose it is, when it goes, how it warns, how it hits). Then one at a time, each a file with its own fx:
+beams that sweep; things that grow over the floor; things that hang or stick; things you can stand on or run along.
+A place in a shot's file for its own fx: as it's fired, flying, on a wall, on you, sent back.
+
+## Traps found while trying to break the plan
+
+- A new shot moves only from the next step on, wherever its system sits in the tree.
+- Several shots reach you in one step and the first kills you: the rest must be tested against where you are then, not where you were.
+- A shot outlives its shooter (gone 1 s after dying). Sending it back, or the fire it leaves, must cope with that, and be cleared when the fight ends.
+- A slash holds a list of shots while it sends them back: a shot that goes must not make the others change places. Each has a number that is never used again.
+- Sent back, a bouncer keeps the bounces it has left and a weaver its line.
+- A boss that changes the place frees everything in it, the shot system too.
+- Reused effects must not slide in from where they were last (no smoothing between steps for them); a pool that grows must keep what it shows.
+- A burst's bouncing sparks have an invisible floor of their own that goes with them: when bursts are reused, it must be moved or put away.
+- Many tests build a bare `Shot`: they'd pass without testing the new system. A shared helper fires through the real door and first proves which kind it got.
+- The first shot of a kind can stutter: made ready with the enemy that fires it.
+- **A bug that is there today** (read, not played): a red shot your guard stopped still flies on for that one step, so it can still touch you or explode.
+  Fixed first, by itself.
+
+## Open, for the user
+
+- **Whose turn it is.** About three attack at once, and a shot counts as an attack: 30 Gunners keep about 16 shots in the air. Without its own rule for shots, no storm.
+- The most enemy shots at once is 500 (Lab > Enemies > All enemies). Higher when it's fast enough?
+
+The long version (every file and line, what the readers and the critics found) is in this group of sessions' shared notes, `plan-many-at-once/`; the speed tests in `storm-test/`.

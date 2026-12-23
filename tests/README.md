@@ -25,6 +25,8 @@ FAIL  held jump is full height  1.2                          <- what must be tru
 - `SLOW` isn't a failure: the PC was busy, or a section grew (`--times`).
 
 `bash tests/run_perf.sh` measures how fast the game runs, in a window. `bash tests/run_net.sh` plays online with itself.
+`bash tests/same_fight.sh` fights a crowd with the scripts as they are now and as they were at the last commit, and says whether the enemies did
+exactly the same (after making their code cheaper: they must); with `time` or `costs`, what they cost.
 
 ## What is where
 
@@ -37,7 +39,7 @@ FAIL  held jump is full height  1.2                          <- what must be tru
 | `golden/` | recordings of every move and cut, step by step |
 | `levels/`, `data/` | small levels and files only the tests use |
 | `editor_check.tscn` | the levels side by side: a full run opens it in the editor and looks for errors |
-| `perf/`, `net/` | what `run_perf.sh` and `run_net.sh` run |
+| `perf/`, `net/` | what `run_perf.sh`, `same_fight.sh` and `run_net.sh` run |
 
 ## Adding a check
 

@@ -29,6 +29,7 @@ static var events := Events.new()
 static var _all: Array[Fighter] = []
 static var _grid := {}   # Vector2i cell -> [fighter, where it stood this tick] for each living one in it
 static var _grid_tick := -1
+static var _cells: Array = []   # the grid's cells in order (row by row), for a look that covers more cells than are taken
 static var _music_on := false   # (a fighter's music is playing: Music.fight)
 
 ## Lab > Enemies > All enemies > enemy_attackers: how many tickets the enemies around one player share: an attack takes its
@@ -86,15 +87,39 @@ static func near(at: Vector3, r: float) -> Array[Fighter]:
 	var out: Array[Fighter] = []
 	var r2 := r * r
 	var grid := _grid_now()
-	for cx in range(floori((at.x - r) / CELL), floori((at.x + r) / CELL) + 1):
-		for cz in range(floori((at.z - r) / CELL), floori((at.z + r) / CELL) + 1):
+	var from := Vector2i(floori((at.x - r) / CELL), floori((at.z - r) / CELL))
+	var to := Vector2i(floori((at.x + r) / CELL), floori((at.z + r) / CELL))
+	if (to.x - from.x + 1) * (to.y - from.y + 1) > grid.size():   # (far round: only the cells somebody stands in, in the same order)
+		if _cells.is_empty():
+			_cells = grid.keys()
+			_cells.sort()
+		for c: Vector2i in _cells:
+			if c.x >= from.x and c.x <= to.x and c.y >= from.y and c.y <= to.y:
+				_those_in(grid[c], at, r2, out)
+		return out
+	for cx in range(from.x, to.x + 1):
+		for cz in range(from.y, to.y + 1):
 			var cell: Variant = grid.get(Vector2i(cx, cz))
-			if cell == null:
-				continue
-			for e: Array in cell:
-				if (e[1] as Vector3).distance_squared_to(at) <= r2 and is_instance_valid(e[0]) and not (e[0] as Fighter).health.is_dead:
-					out.append(e[0])
+			if cell != null:
+				_those_in(cell, at, r2, out)
 	return out
+
+
+## Is one of the living ones within `r` metres of `at` like that (`ok`: a fighter -> true)? It stops at the first: cheaper than near() when that's all you ask.
+static func any_near(at: Vector3, r: float, ok: Callable) -> bool:
+	var r2 := r * r
+	for cell: Array in _grid_now().values():
+		for e: Array in cell:
+			if (e[1] as Vector3).distance_squared_to(at) <= r2 and is_instance_valid(e[0]) and not (e[0] as Fighter).health.is_dead and ok.call(e[0]):
+				return true
+	return false
+
+
+# The living ones of a cell at most that far (squared) from `at`, into `out`.
+static func _those_in(cell: Array, at: Vector3, r2: float, out: Array[Fighter]) -> void:
+	for e: Array in cell:
+		if (e[1] as Vector3).distance_squared_to(at) <= r2 and is_instance_valid(e[0]) and not (e[0] as Fighter).health.is_dead:
+			out.append(e[0])
 
 
 ## How far and which way `f` should step to keep `spread` metres from the others (flat; each
@@ -125,6 +150,7 @@ static func _grid_now() -> Dictionary:
 	if tick != _grid_tick:
 		_grid_tick = tick
 		_grid.clear()
+		_cells.clear()
 		for f in _all:
 			if is_instance_valid(f) and not f.health.is_dead:
 				var c := Vector2i(floori(f.global_position.x / CELL), floori(f.global_position.z / CELL))

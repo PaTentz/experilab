@@ -63,6 +63,11 @@ static func mood_of(f: Fighter) -> Mood:
 func _process(delta: float) -> void:
 	if _f == null:
 		return
+	if _f.situation == &"fight" and mood == Mood.CALM and _power == calm_power and not _f.is_down() and not _f.health.is_dead:   # (as it was: most of the time)
+		_t += delta
+		if _shown != calm or _shown_power != _power:   # (the Lab changed it)
+			_show(calm, _power)
+		return
 	mood = mood_of(_f)
 	_t += delta
 	var c := calm

@@ -17,7 +17,11 @@ class Limb:
 	var lower_length := 0.6
 	var rest := Vector3.ZERO  ## where its ankle is, standing
 	var pole := Vector3.FORWARD   ## which way its knee points (in the trunk piece's space)
-	var pose := &"front"      ## which place in a pose is its foot's: pose[&"front"] (for the right side, mirrored for the left)
+	var pose := &"front":     ## which place in a pose is its foot's: pose[&"front"] (for the right side, mirrored for the left)
+		set(v):
+			pose = v
+			tip_key = StringName(String(v) + "_tip")
+	var tip_key := &"front_tip"   ## ...and how far that foot tips
 	var side := 1.0           ## 1 right, -1 left
 	var run := 0.0            ## when in the gait it steps, running (0..1)
 	var walk := 0.0           ## ...and walking
@@ -102,7 +106,7 @@ func _place_trunk(_gait: float, _delta: float) -> void:
 func _pose_body(delta: float) -> void:
 	_t += delta
 	_measure(delta)
-	now = _stand().duplicate()
+	now = _stand()
 	var posed := 0.0
 	for p: Array in _poses():
 		var w := clampf(p[0], 0.0, 1.0)
@@ -220,8 +224,7 @@ func _move_limb(l: Limb, posed: float, delta: float) -> void:
 		var t := _in_rig(_hips()) * (want - _hips_rest())
 		foot = foot.lerp(t, float(now["feet_in_trunk"]))
 	foot = _ease_foot(l, foot, posed, delta)
-	var tip_key := StringName(String(l.pose) + "_tip")
-	tip = lerpf(tip, now.get(tip_key, 0.0), posed)
+	tip = lerpf(tip, now.get(l.tip_key, 0.0), posed)
 	l.at = foot
 	_reach(l, foot, tip, float(now.get("feet_in_trunk", 0.0)))
 
