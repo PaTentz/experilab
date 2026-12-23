@@ -45,12 +45,6 @@ func _ready() -> void:
 		_plan(scene.resource_path, blocks)
 
 
-func _exit_tree() -> void:
-	var p := Players.local()
-	if p != null:
-		p.platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_ADD_VELOCITY   # (as anywhere else)
-
-
 # Where enemies can walk in this layout: baked once, on a thread.
 func _plan(file: String, blocks: Array[LayoutBlock]) -> void:
 	if _plans.has(file) or _level.nav == null:
@@ -104,9 +98,6 @@ func _standing() -> Array:
 
 
 func _physics_process(_delta: float) -> void:
-	var p := Players.local()
-	if p != null:   # (a jump off a block that sinks is a whole jump: the block's way down isn't added to it)
-		p.platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_ADD_UPWARD_VELOCITY
 	var was := moving()
 	if _next >= 0 and not _standing().any(func(b: LayoutBlock) -> bool: return b.moving()):
 		_let_go()

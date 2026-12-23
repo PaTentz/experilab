@@ -77,6 +77,34 @@ func _hazard_checks() -> void:
 	_check("movers: a moving platform carries you, and it's what the hook catches", moved > 1.0 and absf(carried - moved) < 0.35 \
 		and not hook_hit.is_empty() and hook_hit["collider"] == mp, [moved, carried])
 
+	# Jumping off a lift: a whole jump when it goes down, thrown up higher when it goes up.
+	var was := [mp.offset, mp.time]
+	mp.offset = Vector3(0, 12, 0)
+	mp.time = 1.0
+	var jumps: Array = []   # [how fast the lift goes as you jump, how fast you go up after it]
+	for when: float in [mp.time + mp.pause + 0.2, 0.2]:   # (on its way down, on its way up)
+		mp.t = when
+		await _frames(2)
+		_put(player, mp.global_position + Vector3.UP * 0.05)
+		await _until(func() -> bool: return player.is_on_floor(), 10)
+		await _frames(10)
+		var from: float = mp.global_position.y
+		await physics_frame
+		var goes: float = (mp.global_position.y - from) * Engine.physics_ticks_per_second if player.is_on_floor() else 0.0
+		Input.action_press("jump")
+		var up := -99.0
+		for i in 4:
+			await physics_frame
+			up = maxf(up, player.velocity.y)
+		Input.action_release("jump")
+		jumps.append([goes, up])
+		await _frames(5)
+	mp.offset = was[0]
+	mp.time = was[1]
+	mp.t = 0.0
+	_check("movers: a jump off a lift that goes down is a whole jump; one that goes up throws you higher", jumps[0][0] < -5.0 and jumps[0][1] > player.jump_velocity * 0.9
+		and jumps[1][0] > 5.0 and jumps[1][1] > player.jump_velocity + 3.0, [jumps, player.jump_velocity])
+
 	# A falling platform: stand on it and (after its wobble) it drops; empty again, it comes back.
 	fp.time = 0.5
 	fp.return_after = 0.5
@@ -155,6 +183,8 @@ func _hazard_checks() -> void:
 		if spikes.state == 0 and spikes._harmful():
 			down_harmless = false
 	var order_ok: bool = str(seen).contains("2, 0, 1, 2")   # on, off, warning, on
+	while spikes.state == 2:   # (from the start of a rise, whenever this begins)
+		await physics_frame
 	while spikes.state != 2:
 		await physics_frame
 	await _frames(20)   # (all the way up)

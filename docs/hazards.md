@@ -10,6 +10,7 @@ Something that moves: a platform, a door, a swinging arm, a spinning beam. Put l
 solid shapes (not merged into the level), so:
 
 - standing on it carries you (an AnimatableBody3D that moves in physics);
+- jumping off it throws you higher when it goes up; when it goes down it takes nothing from your jump (`platform_on_leave` on the Player);
 - the hook catches it and rides along.
 
 How it moves (`kind`), all in its own directions (turn the mover to turn the route):
