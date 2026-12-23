@@ -56,13 +56,8 @@ func _flash_and_ring(at: Vector3, color: Color, facing: Vector3, flash_size: flo
 
 
 func _add_flash(at: Vector3, flash_size: float, opacity: float, fade: float) -> void:
-	var material := _stage.soft(Color(1, 1, 1, 0.9))
-	var ball := _stage.add_mesh(_stage.ball, material, opacity)
-	ball.global_position = at
-	var tw := ball.create_tween().set_parallel(true)
-	tw.tween_property(ball, "scale", Vector3.ONE * maxf(3.0 * flash_size, 0.001), 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	EffectStage.fade_soft(tw, material, 0.15 * fade)
-	tw.chain().tween_callback(ball.queue_free)
+	var across := maxf(3.0 * flash_size, 0.001)
+	_stage.add_ball(_stage.glow_of(1.0), Color(1, 1, 1, 0.9), opacity, at, across, 1.0 / across, 0.15, EffectStage.Grow.FAST_THEN_SLOW_MILD, 0.0, 0.15 * fade)
 
 
 func _add_ring(at: Vector3, color: Color, facing: Vector3, ring_size: float, ring_width: float, opacity: float, fade: float) -> void:

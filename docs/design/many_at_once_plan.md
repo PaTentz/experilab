@@ -1,6 +1,6 @@
 # The plan: a screen full of enemies, shots and effects
 
-Written 2026-12-23. The user said "Yes, start" (enemies first), then "Yes, the shots". **A is done. B is built and off: the user plays it both ways first. C and D are not started.** What the user wants is in
+Written 2026-12-23. The user said "Yes, start" (enemies first), then "Yes, the shots". **A is done. B is built and off: the user plays it both ways first. C is built and on, it looks the same. D is not started.** What the user wants is in
 [enemies_and_bosses_talk.md](enemies_and_bosses_talk.md), "Talk 2026-12-23". This page is for whoever builds it.
 
 **Goal:** 50 enemies, 500 to 1000 shots, up to 30 big explosions a second and 50 hazards, all at once, at 60 fps or more in a place as heavy as VERTIGO.
@@ -89,11 +89,16 @@ happens to each. VERTIGO, 1080p, MAIN, no enemies, all kinds mixed; with the gua
 - While they fly, a trail or a look given to their file in the Lab goes for those in the air too (a node: only for the next ones).
 - What's left of the cost is mostly the puff each one ends with: that's C.
 
-### C. Explosions and effects
-1. Tests ask what is shown instead of counting nodes.
-2. The puff every shot ends with (with many shots it matters most), then fire, core and smoke, then sparks. The same formulas, all 8 puffs, every setting kept.
-3. Ring and lights only if they measure 0.5 ms or more.
-4. Hazards: the same rule.
+### C. Explosions and effects (built 2026-12-23, on; the user: "Yes, start")
+What it cost first: 30 big explosions a second took about 3 ms a frame, the smoke most, then the sparks; the round flash a shot ends with next to nothing.
+- **Fire, core, smoke and the round flashes move by themselves** (`EffectStage.add_ball`): told once how they grow, drift and fade, the graphics card does it. Before, every ball had
+  its own material and three small programs touching it every frame. All 8 puffs, every setting, the same picture: filmed frame by frame, old and new, in 12 cases, no dot differs.
+  Smoke that drifts still moves its own node: what's in front of what goes by that.
+- **Only the side of a ball you see is drawn**, and what's behind a wall isn't worked out.
+- In VERTIGO, by turns with the old way: 30 big explosions a second 8.5 -> 7.6 ms a frame, 60 a second 12.7 -> 10.6 ms (79 -> 94 fps).
+- Left alone: the sparks (about 1 ms at 30 a second, most of it the drawing itself), ring, light, shake and what they throw (each too little to matter).
+- What's left is the graphics card filling the screen with smoke, most when it's right round your head. Less of it would look different: only with the user.
+- Hazards: the same rule, when there are many.
 
 ### D. The new things
 One contract for whatever an enemy leaves behind (whose it is, when it goes, how it warns, how it hits). Then one at a time, each a file with its own fx:
@@ -118,7 +123,6 @@ A place in a shot's file for its own fx: as it's fired, flying, on a wall, on yo
 
 ## Open, for the user
 
-- **Whose turn it is.** About three attack at once, and a shot counts as an attack: 30 Gunners keep about 16 shots in the air. Without its own rule for shots, no storm.
 - The most enemy shots at once is 500 (Lab > Enemies > All enemies). Higher when it's fast enough?
 
 The long version (every file and line, what the readers and the critics found) is in this group of sessions' shared notes, `plan-many-at-once/`; the speed tests in `storm-test/`.

@@ -77,27 +77,17 @@ func _throw_loose(at: Vector3, radius: float, look: ExplosionLook) -> void:
 
 
 func _add_fire(at: Vector3, radius: float, color: Color, look: ExplosionLook) -> void:
-	var material := _stage.sooty(Color(color, 1.0), 1.0, _soot(look)) if look.explosion_sooty else _stage.soft(Color(color, 1.0), 0.5)
-	material.render_priority = 1   # (over its smoke, under its core)
-	var ball := _stage.add_mesh(_stage.ball, material, look.explosion_opacity)
-	ball.global_position = at
-	ball.scale = Vector3.ONE * _across(radius) * 0.3
-	var tw := ball.create_tween().set_parallel(true)
-	tw.tween_property(ball, "scale", Vector3.ONE * _across(radius), look.explosion_grow_time).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	EffectStage.fade_soft(tw, material, 0.25 * look.explosion_fade_out).set_delay(look.explosion_time).set_ease(Tween.EASE_IN)
-	tw.chain().tween_callback(ball.queue_free)
+	var material := _stage.fire_of(_soot(look), 1) if look.explosion_sooty else _stage.glow_of(0.5, 1)   # (over its smoke, under its core)
+	var ball := _stage.add_ball(material, Color(color, 1.0), look.explosion_opacity, at, _across(radius), 0.3, look.explosion_grow_time, EffectStage.Grow.FAST_THEN_SLOW,
+		look.explosion_time, 0.25 * look.explosion_fade_out)
+	if look.explosion_sooty:
+		EffectStage.heat_ball(ball, 1.0)
 
 
 func _add_core(at: Vector3, radius: float, look: ExplosionLook) -> void:
-	var material := _stage.soft(Color(1.0, 0.55, 0.18, 0.45), 0.6) if look.explosion_sooty else _stage.soft(Color(1.0, 1.0, 0.9, 1.0), 1.0)
-	material.render_priority = 2
-	var ball := _stage.add_mesh(_stage.ball, material, look.explosion_opacity)
-	ball.global_position = at
-	ball.scale = Vector3.ONE * maxf(_across(radius) * 0.5 * look.explosion_core_size, 0.001)
-	var tw := ball.create_tween().set_parallel(true)
-	tw.tween_property(ball, "scale", Vector3.ONE * maxf(_across(radius) * look.explosion_core_size, 0.001), 0.1).set_ease(Tween.EASE_OUT)
-	EffectStage.fade_soft(tw, material, 0.15 * look.explosion_fade_out).set_delay(look.explosion_time * 0.5)
-	tw.chain().tween_callback(ball.queue_free)
+	var color := Color(1.0, 0.55, 0.18, 0.45) if look.explosion_sooty else Color(1.0, 1.0, 0.9, 1.0)
+	_stage.add_ball(_stage.glow_of(0.6 if look.explosion_sooty else 1.0, 2), color, look.explosion_opacity, at, _across(radius) * look.explosion_core_size, 0.5, 0.1, EffectStage.Grow.EVENLY,
+		look.explosion_time * 0.5, 0.15 * look.explosion_fade_out)
 
 
 # One puff of its smoke: the big one in the `middle`, or a smaller one beside it.
@@ -105,15 +95,11 @@ func _add_smoke(at: Vector3, radius: float, color: Color, look: ExplosionLook, m
 	var off := Vector3.ZERO if middle else _any_way() * radius * randf_range(0.25, 0.7)
 	var wide := _across(radius) * look.explosion_smoke_size * (1.0 if middle else randf_range(0.4, 0.75))
 	var secs := look.explosion_smoke_time * (1.0 if middle else randf_range(0.7, 1.2))
-	var material := _stage.sooty(Color(color, 1.0), randf_range(0.35, 0.7), _soot(look)) if look.explosion_sooty else _stage.soft(Color(look.explosion_smoke_color, 0.8), 0.0)
-	var ball := _stage.add_mesh(_stage.ball, material, look.explosion_smoke * look.explosion_opacity)
-	ball.global_position = at + off * 0.4
-	ball.scale = Vector3.ONE * wide * 0.47
-	var tw := ball.create_tween().set_parallel(true)
-	tw.tween_property(ball, "scale", Vector3.ONE * wide, secs).set_ease(Tween.EASE_OUT)
-	tw.tween_property(ball, "global_position", at + off + Vector3.UP * radius * look.explosion_smoke_rise, secs)
-	EffectStage.fade_soft(tw, material, secs).set_delay(0.15)
-	tw.chain().tween_callback(ball.queue_free)
+	var heat := randf_range(0.35, 0.7) if look.explosion_sooty else 0.0
+	var ball := _stage.add_ball(_stage.fire_of(_soot(look)) if look.explosion_sooty else _stage.glow_of(0.0), Color(color, 1.0) if look.explosion_sooty else Color(look.explosion_smoke_color, 0.8),
+		look.explosion_smoke * look.explosion_opacity, at + off * 0.4, wide, 0.47, secs, EffectStage.Grow.EVENLY, 0.15, secs, off * 0.6 + Vector3.UP * radius * look.explosion_smoke_rise)
+	if look.explosion_sooty:
+		EffectStage.heat_ball(ball, heat)
 
 
 # It faces you, so you see how far the blast reached.
@@ -145,13 +131,7 @@ static func _any_way() -> Vector3:
 
 ## The white flash of a parry (Fx.parry_flash): it grows for a moment and shrinks away.
 func parry_flash(at: Vector3, color: Color, size: float) -> void:
-	var m := _stage.add_mesh(_stage.ball, _stage.soft_still(Color(color, 1.0)), color.a)
-	m.global_position = at
-	m.scale = Vector3.ONE * ShotEffects.FLASH * size
-	var tw := m.create_tween()
-	tw.tween_property(m, "scale", Vector3.ONE * ShotEffects.FLASH * size * 2.0, 0.05)
-	tw.tween_property(m, "scale", Vector3.ONE * 0.002, 0.08)
-	tw.tween_callback(m.queue_free)
+	_stage.add_ball(_stage.glow_of(1.0), Color(color, 1.0), color.a, at, ShotEffects.FLASH * size * 2.0, 0.5, 0.05, EffectStage.Grow.EVENLY, 0.05, 0.08, Vector3.ZERO, true)
 
 
 # ---------------------------------------------------------------- on the ground

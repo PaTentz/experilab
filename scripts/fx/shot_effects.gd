@@ -219,17 +219,9 @@ class Bullet:
 
 ## The round flash where something gets hit.
 func impact(at: Vector3, color: Color, size: float) -> void:
-	var m := _stage.add_mesh(_stage.ball, _stage.soft_still(Color(color, 1.0)), color.a * Fx.hit_flash_opacity)
-	m.global_position = at
-	m.scale = Vector3.ONE * FLASH * size
-	var tw := m.create_tween()
-	tw.tween_property(m, "scale", Vector3.ONE * FLASH * size * 2.0, 0.05)
-	if Fx.hit_flash_fade_out > 0.0:
-		tw.tween_interval(maxf(Fx.effects_fade_in - 0.05, 0.0))
-		tw.tween_property(m, "transparency", 1.0, Fx.hit_flash_fade_out)
-	else:
-		tw.tween_property(m, "scale", Vector3.ONE * 0.002, 0.08)
-	tw.tween_callback(m.queue_free)
+	var fades := Fx.hit_flash_fade_out > 0.0
+	_stage.add_ball(_stage.glow_of(1.0), Color(color, 1.0), color.a * Fx.hit_flash_opacity, at, FLASH * size * 2.0, 0.5, 0.05, EffectStage.Grow.EVENLY,
+		maxf(Fx.effects_fade_in, 0.05) if fades else 0.05, Fx.hit_flash_fade_out if fades else 0.08, Vector3.ZERO, not fades)
 
 
 func bullet_hole(at: Vector3, normal: Vector3) -> void:

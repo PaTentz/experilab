@@ -17,6 +17,7 @@ func sections() -> Array:
 		section("fxpreview", "Every effect file is in the preview scene and plays", func() -> void: await _fx_preview_checks(_p())),
 		section("transparency", "The Lab's transparency sliders each reach what they are about", func() -> void: await _transparency_checks(_p())),
 		section("fades", "The fade in and fade out times", func() -> void: await _fade_checks(_p())),
+		section("balls", "Fire, smoke and flashes that move by themselves: their clock, and that they go", func() -> void: await _ball_checks()),
 		section("contact", "The switch for contact shadows", func() -> void: await _contact_checks()),
 		section("yourbody", "Your own arms: the hand is on what it holds", func() -> void: await _your_body_checks(_p())),
 	]
@@ -1130,6 +1131,88 @@ func _transparency_checks(player) -> void:
 
 
 ## Fade in and fade out settings: pop-ups, flashes, bars and effects come up and go over the time you set.
+# (kept apart from _fade_checks: these are drawn by the graphics card, so what's asked is what it's told)
+func _ball_checks() -> void:
+	var fx = root.get_node("Fx")
+	fx.clear()
+	await _frames(2)
+	var stage = fx.stage
+	var at := Vector3(0, 60, 0)
+	# The clock goes on by one frame every frame, over several seconds (a tween that starts over calls twice in that frame).
+	var long_one = stage.add_ball(stage.glow_of(1.0), Color.RED, 1.0, at, 2.0, 0.5, 0.1, stage.Grow.EVENLY, 2.5, 0.5)
+	var born: float = long_one.get_instance_shader_parameter("grows").x
+	var jumps := []
+	var steps := 0
+	await process_frame   # (count from the start of a frame)
+	var was: float = stage._now
+	for i in 150:
+		await process_frame
+		var step: float = stage._now - was
+		was = stage._now
+		steps += 1
+		if absf(step - 1.0 / 60.0) > 0.0005:
+			jumps.append([i, step])
+	var told: bool = is_equal_approx(long_one.material_override.get_shader_parameter("now"), stage._now)
+	var up_then: bool = is_instance_valid(long_one) and stage._now - born < 3.0
+	await _frames(40)
+	var gone: bool = not is_instance_valid(long_one)
+	_check("balls: their clock goes on by exactly a frame each frame, what draws them is told, and one is up until its time is over and then gone",
+		steps == 150 and jumps.is_empty() and told and up_then and gone, [steps, jumps, told, up_then, gone])
+	# One that drifts goes itself, not only its picture: what is drawn in front of what goes by where it is.
+	var drifter = stage.add_ball(stage.glow_of(0.0), Color.GRAY, 1.0, at, 1.0, 0.5, 0.5, stage.Grow.EVENLY, 0.5, 0.5, Vector3(0, 3, 0))
+	await _frames(15)
+	var half_way: float = drifter.position.y - at.y
+	await _frames(25)
+	_check("balls: one that drifts is half way after half its time and stays at its end", absf(half_way - 1.5) < 0.11 and is_equal_approx(drifter.position.y - at.y, 3.0), [half_way, drifter.position.y - at.y])
+	# As slow as the game, and on while it's paused.
+	var ages := []
+	for how: String in ["plain", "slow", "paused"]:
+		fx.clear()
+		await _frames(2)
+		stage.add_ball(stage.glow_of(1.0), Color.RED, 1.0, at, 2.0, 0.5, 0.1, stage.Grow.EVENLY, 2.0, 0.5)
+		Engine.time_scale = 0.25 if how == "slow" else 1.0
+		paused = how == "paused"
+		var from: float = stage._now
+		await _frames(20)
+		ages.append(snappedf((stage._now - from) * 60.0, 0.1))
+		paused = false
+		Engine.time_scale = 1.0
+	_check("balls: slow motion slows them, a pause doesn't stop them", absf(ages[0] - 20.0) < 1.1 and absf(ages[1] - 5.75) < 0.3 and absf(ages[2] - 20.0) < 1.1, ages)
+	# An explosion's balls have their look's numbers, share what they're drawn with, and are all gone when it's over; a restart takes them at once.
+	fx.clear()
+	await _frames(2)
+	var look: Resource = BARREL.duplicate()
+	look.sparks = null
+	look.explosion_sooty = false
+	look.explosion_smoke_puffs = 5
+	look.explosion_smoke_time = 0.6
+	look.explosion_time = 0.3
+	look.explosion_fade_out = 1.0
+	look.explosion_grow_time = 0.2
+	var balls := func() -> Array: return fx.world().get_children().filter(func(c) -> bool: return c is MeshInstance3D and c.mesh == stage.ball and not c.is_queued_for_deletion())
+	fx.explosion(at, 3.0, Color.ORANGE, look)
+	fx.explosion(at + Vector3(9, 0, 0), 3.0, Color.RED, look)
+	var up: Array = balls.call()
+	var drawn_with := {}
+	for b in up:
+		drawn_with[b.material_override] = true
+	var fires: Array = up.filter(func(b) -> bool: return b.material_override.render_priority == 1)
+	var fire_right: bool = fires.size() == 2 and fires.all(func(b) -> bool:
+		var g: Vector4 = b.get_instance_shader_parameter("grows")
+		var f: Vector4 = b.get_instance_shader_parameter("fades")
+		return is_equal_approx(g.y, 0.3) and is_equal_approx(g.z, 0.2) and is_equal_approx(f.x, 0.3) and is_equal_approx(f.y, 0.25))
+	var colours: Array = fires.map(func(b) -> Color: return b.get_instance_shader_parameter("tint"))
+	await _frames(75)   # (a puff lasts up to 1.2 x its time and 0.15 s more)
+	var left: int = balls.call().size()
+	fx.explosion(at, 3.0, Color.ORANGE, look)
+	var before: int = balls.call().size()
+	fx.clear()
+	_check("balls: two explosions of 7 balls each keep their own colour and share three materials; all go when they're over, and at once when everything is cleared",
+		up.size() == 14 and drawn_with.size() == 3 and fire_right and colours == [Color.ORANGE, Color.RED] and left == 0 and before == 7 and balls.call().is_empty(),
+		[up.size(), drawn_with.size(), fire_right, colours, left, before, balls.call().size()])
+	await _frames(2)
+
+
 func _fade_checks(player) -> void:
 	var lab = root.get_node("Lab")
 	var fx = root.get_node("Fx")

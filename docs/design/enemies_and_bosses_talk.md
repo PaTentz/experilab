@@ -1786,3 +1786,6 @@ air 69 fps the old way, 100 the new; with 1000: 26 and 69. Same flight, hits and
 shooting has its own limit, apart from the ones up close: Lab > Enemies > All enemies > Max Shooters At Once, 10. Bosses never wait, as before. Tried with 30 that shoot and 8 up
 close in VERTIGO: 3 at most = 33 shots in the air, 10 = 97, 15 = 157, all over 110 fps; up close it stayed the same. The 10 is Claude's number, for them to tune. Of today's enemies
 it only touches the Choir (still one of them at a time) and the Deepmouth: they no longer wait for the ones up close. **Still open:** 500 shots at most: higher?
+**User:** "Yes, start" (to: start on the explosions and effects?). **Built (2026-12-23), and on, because it looks exactly the same:** fire, smoke and flashes move by themselves on the
+graphics card. In VERTIGO 30 big explosions a second cost about 1 ms a frame less, 60 a second about 2 ms (79 -> 94 fps). What's left of their cost is mostly the smoke filling the screen;
+less smoke would look different, so that's the user's call. **Next, only on their go:** the new things (beams, things that grow over the floor, hang, stick, or that you can stand on).

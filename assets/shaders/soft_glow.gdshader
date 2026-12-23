@@ -3,7 +3,9 @@ shader_type spatial;
 // fading to nothing at its edge, however the sphere is stretched, instead of a ball with a hard rim.
 // How far each pixel's line of sight passes from the middle decides how bright it is. Fx.soft makes
 // its materials; the Lab's Soft or sharp flashes sets softness, core and glow.
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+render_mode unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
+
+#include "res://assets/shaders/ball_moves.gdshaderinc"
 
 uniform vec4 color : source_color = vec4(1.0);
 uniform float radius = 0.5;                       // the mesh's own
@@ -19,27 +21,37 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 varying vec3 at;      // this spot and the eye, in the ball's own space
 varying vec3 eye;
 varying float world_r;
+varying flat vec4 shown;   // its colour now, and how much of it is left
+varying flat float size;   // how big it is now, as a share of its full size (EffectStage.add_ball)
 
 instance uniform float in_front : instance_index(4) = 1.0;   // below 1: what's in your hands, drawn in front of the world (WeaponModel.draw_in_front)
 
 void vertex() {
 	Z_CLIP_SCALE = in_front;
 	VERTEX *= 1.0 + 0.6 * softness;   // (softer looks smaller: it starts bigger)
-	at = VERTEX;
+	size = max(ball_size(), 0.0001);
+	shown = vec4(color.rgb * tint.rgb, color.a * tint.a * ball_left());
+	at = VERTEX * size;
 	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
-	world_r = radius * length(MODEL_MATRIX[0].xyz);
+	world_r = radius * length(MODEL_MATRIX[0].xyz) * size;
+	bool inside = length(eye) < radius * (1.0 + 0.6 * softness) * size;
+	if (inside) {                         // from outside you see its near side; from inside its far side: turned inside out
+		at.x = -at.x;
+	}
+	VERTEX = at;
+	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * (MODEL_MATRIX * vec4(VERTEX, 1.0)));
+	if (inside) {                         // (and walls nearer than its far side don't cut it off)
+		POSITION.z = POSITION.w;
+		Z_CLIP_SCALE = 1.0;
+	}
 }
 
 void fragment() {
-	float r = radius * (1.0 + 0.6 * softness);
+	float r = radius * (1.0 + 0.6 * softness) * size;
 	float deep = length(eye) / r;         // where the eye is: 0 = in the middle, 1 = at the edge
 	bool inside = deep < 1.0;
-	if (FRONT_FACING == inside) {         // from outside its near side is drawn; from inside, its far side
-		discard;
-	}
 	vec3 way = normalize(at - eye);
 	vec3 q = eye + way * max(-dot(eye, way), 0.0);   // the nearest spot to the middle you see along this line
-	DEPTH = inside ? 1.0 : FRAGCOORD.z;   // (from inside, walls nearer than its far side don't cut it off)
 	if (spikes > 0.0) {
 		float a = atan(q.y, q.x);
 		float star = 0.6 * pow(abs(cos(a * 0.5 * spike_count)), 6.0) + 0.4 * pow(abs(cos(a * 0.5 * (spike_count + 2.0) + 1.3)), 8.0);
@@ -56,6 +68,6 @@ void fragment() {
 		a *= mix(0.2, 1.0, smoothstep(0.3, 1.0, deep));
 	}
 	float hot = core * smoothstep(0.35, 0.9, x);
-	ALBEDO = mix(color.rgb, middle, hot) * (1.0 + glow * smoothstep(0.1, 1.0, x));
-	ALPHA *= a * color.a;
+	ALBEDO = mix(shown.rgb, middle, hot) * (1.0 + glow * smoothstep(0.1, 1.0, x));
+	ALPHA *= a * shown.a;
 }

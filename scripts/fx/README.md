@@ -12,7 +12,7 @@ Call them through the autoload `Fx`: `Fx.explosion(at, 4.0, color)`, `Fx.shake(0
 | `kill_moment.gd` | the moment a boss dies: your view turns, the end screen waits |
 | `parry_glint.gd`, `edge_light.gd`, `air_glass.gd`, `through_light.gd` | what a parry looks like: the glint before it, the light on the blade, the cracked air |
 | `hit_numbers.gd`, `dizzy_stars.gd` | damage numbers and words; stars round a stunned head |
-| `effect_stage.gd` | where effects hang, and the meshes and materials they share |
+| `effect_stage.gd` | where effects hang, and the meshes and materials they share. **Fire, smoke or a flash: `add_ball`**: say once how it grows, drifts and fades, the graphics card does the rest (`assets/shaders/ball_moves.gdshaderinc`) |
 | `effect_book.gd` | the list of effects with a section of their own in the Lab |
 | `looks/` | the kinds of look files: a kill, an explosion, a ring, sparks... |
 
