@@ -5,7 +5,7 @@ extends SparkLook
 ## the Lab. How many and how fast are the two below (a SparkLook's own Count and Speed aren't used).
 
 @export_group("Sparks")
-## How many sparks fly off an enemy when this hits it; more for bigger hits. 1 = normal, 0 = none.
+## How many sparks fly off an enemy when this hits it: twice this number (1 = 2 sparks, 5 = 10), more only from hits of about 200 damage on. 0 = none.
 @export_range(0.0, 100.0, 0.05) var hit_bits := 1.0
 ## How fast they fly (m/s). More = a violent burst, less = they drop off.
 @export_range(0.0, 200.0, 0.5) var hit_bits_speed := 9.0

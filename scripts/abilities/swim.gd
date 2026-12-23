@@ -16,7 +16,7 @@ extends Ability
 @export var rise_speed := 4.0      ## holding jump rises / holding crouch sinks this fast, in m/s
 @export var float_up := 1.6        ## with no keys held you drift up to the surface this fast, in m/s (0 = you hang where you are)
 @export var look_steers := true    ## you swim where you look (look down and push forward to dive). Off: forward stays level, only jump and crouch go up and down
-@export var leap_out := 9.5        ## jump at the surface: how hard you push up out of the water, in m/s (9.5 = your feet clear the surface by about half a metre; more = you clear higher edges)
+@export var leap_out := 9.5        ## jump at the surface: how hard you push up out of the water, in m/s (9.5 = your feet clear the surface by about half a metre, whatever your jump is set to; more = you clear higher edges)
 @export var swim_depth := 1.3      ## how deep the water must be at you (metres over your feet) before you swim; shallower you wade
 @export_range(0.0, 1.0, 0.05) var entry_soften := 0.35   ## falling in: how much of your fall speed is left when you hit the water (lower = softer stop)
 @export var under_view := true     ## under the surface the view takes the liquid's colour and sounds go muffled
@@ -127,7 +127,7 @@ func drive(delta: float, _hvel: Vector3, wish: Vector3) -> Vector3:
 	player.velocity.y = v.y
 	# At the surface, a jump press pushes you up out of the water.
 	if Input.is_action_just_pressed("jump") and feet > rest - 0.4:
-		player.velocity.y = leap_out
+		player.velocity.y = player.fit_throw(Vector3.UP * leap_out).y   # (as high whatever your jump's gravity is)
 		_leap_t = 0.35
 		player.jump_done()
 	return Vector3(v.x, 0.0, v.z)

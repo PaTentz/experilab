@@ -76,10 +76,10 @@ signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from yo
 @export_group("Kick in your hands")
 ## How the gun moves in your hands on each shot (looks only). A charged shot kicks by its charge and a
 ## second shot (right mouse) as hard as the heaviest, both from these. Every gun's: Gun Kick (All guns).
-@export_range(0.0, 0.6, 0.005) var kick_back := 0.093   ## how far it jumps back toward you, in metres. More = a heavier, more violent shot
+@export_range(0.0, 0.6, 0.005) var kick_back := 0.093   ## how far it's thrown back toward you, in metres. You see about a third to a half of it: the faster it comes back (Kick Return), the less. More = a heavier, more violent shot
 @export_range(0.0, 90.0, 0.5) var kick_up := 13.3   ## how far the barrel tips up, in degrees. More = it rears up, less = it slides straight back
 @export_range(0.0, 30.0, 0.5) var kick_side := 0.0   ## a random twist left or right (and a roll) on each shot, in degrees. 0 = every shot the same, more = wilder, shakier hands
-@export_range(4.0, 40.0, 0.5) var kick_return := 18.0   ## how fast it comes back into place. Less = slow and floaty, more = a sharp snap back
+@export_range(4.0, 40.0, 0.5) var kick_return := 18.0   ## how fast it comes back into place. Less = slow and floaty, and it's thrown further back; more = a sharp snap back
 @export_range(0.0, 1.0, 0.05) var kick_bounce := 0.0   ## how far it overshoots forward as it settles. 0 = it eases straight back, more = it springs past and wobbles
 @export_range(0.0, 1.0, 0.05) var kick_aiming := 0.5   ## the share of the kick left while you aim down its sights (0.5 = half). Less = steadier when aimed
 

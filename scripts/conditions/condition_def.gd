@@ -53,7 +53,7 @@ enum Stack {
 @export_range(0.0, 4.0, 0.05) var damage_taken_mult := 1.0
 ## Posture damage it takes, times this.
 @export_range(0.0, 4.0, 0.05) var posture_taken_mult := 1.0
-## It can't act at all: no moves, no walking (frozen). On you: you can't move on the ground or shoot.
+## It can't act at all: no moves, no walking (frozen). On you: you can't move on the ground or shoot, but your sword still cuts and guards.
 @export var stops_acting := false
 ## Its posture bar doesn't drain back while this is on (frozen: the damage you did stays).
 @export var holds_posture := false

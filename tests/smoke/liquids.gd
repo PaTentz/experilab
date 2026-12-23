@@ -121,16 +121,26 @@ func _liquid_checks() -> void:
 	_check("liquids: no slam in water (the same height in the air can)", not slam_wet and slam_dry, [slam_wet, slam_dry])
 
 	# Jump at the surface pushes you up out of the water.
-	_put(player, Vector3(at.x, rest, at.z))
-	await _frames(5)
-	Input.action_press("jump")
-	await _frames(2)
-	Input.action_release("jump")
-	var top_feet := -INF
-	for i in 40:
-		await physics_frame
-		top_feet = maxf(top_feet, player.global_position.y)
-	_check("liquids: jump at the surface leaps you up out of the water", top_feet > surf + 0.4, top_feet - surf)
+	var tops := []
+	var jump_was := [player.jump_height, player.jump_rise_time, player.fall_gravity]
+	for jump: Array in [jump_was, [6.0, 0.5, 0.7]]:   # (the second: a much heavier fall, as high out of the water all the same)
+		player.jump_height = jump[0]
+		player.jump_rise_time = jump[1]
+		player.fall_gravity = jump[2]
+		_put(player, Vector3(at.x, rest, at.z))
+		await _frames(5)
+		Input.action_press("jump")
+		await _frames(2)
+		Input.action_release("jump")
+		var top_feet := -INF
+		for i in 40:
+			await physics_frame
+			top_feet = maxf(top_feet, player.global_position.y)
+		tops.append(snappedf(top_feet - surf, 0.01))
+	player.jump_height = jump_was[0]
+	player.jump_rise_time = jump_was[1]
+	player.fall_gravity = jump_was[2]
+	_check("liquids: jump at the surface leaps you up out of the water, as high however your own jump is set", tops[0] > 0.4 and absf(tops[1] - tops[0]) < 0.12, tops)
 
 	# Climb out: swim into the edge (0.2 m over the water) and you pull yourself onto the deck.
 	_put(player, at + Vector3(4.6, rest - at.y, 0))

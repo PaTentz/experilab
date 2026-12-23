@@ -835,7 +835,7 @@ const NAMES := {
 	},
 	"HUD colors": {
 		"move": "Movement Color",
-		"use": "Item Color",
+		"use": "Low Ammo Color",
 		"danger": "Danger Color",
 		"reward": "Reward Color",
 		"info": "Info Color",

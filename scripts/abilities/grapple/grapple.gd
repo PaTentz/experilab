@@ -69,8 +69,8 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export var max_swing_time := 6.0        ## with the timeout on: seconds of swinging before it lets go
 
 @export_group("Arrival")
-@export_range(0.0, 1.0, 0.01, "or_greater") var arrive_keep := 1.0   ## reaching the hook point (a wall, a ledge, a ceiling), you keep this much of your speed: 1 = all of it, 0.5 = half, 0 = you stop there. The little hop at the top is Ledge Hop Speed. Enemies have their own: Speed Kept At Enemy
-@export var ledge_pop := 7.0             ## reaching a hook point at the top of a wall kicks you up this fast (m/s) so you clear the ledge
+@export_range(0.0, 1.0, 0.01, "or_greater") var arrive_keep := 1.0   ## reaching the hook point (a wall, a ledge, a ceiling), you keep this much of your speed: 1 = all of it, 0.5 = half, 0 = you stop there. At a wall or a ledge you still get the little hop up of Ledge Hop Speed, at 0 too. Enemies have their own: Speed Kept At Enemy
+@export var ledge_pop := 7.0             ## reaching the hook point on any wall (halfway up a tall one too) or at a ledge kicks you up at least this fast (m/s), so you clear an edge and don't stop dead (kept so, 2026-12-23). Not at a ceiling, an enemy or a point well below you. 0 = no hop
 @export_range(0.0, 1.0) var enemy_arrive_keep := 0.25   ## reaching a hooked enemy, you keep this much of your speed (0.25 = 25%) so you stop in punch range instead of flying past
 @export var enemy_release_distance := 1.3   ## when you hook an enemy, the rope brings you this close (metres): punch range. It lets go about 1.2 m from its body in any case, so lower than that changes almost nothing
 

@@ -124,8 +124,8 @@ func _stuck(delta: float) -> bool:
 
 
 ## Your speed as you get there. Beside an enemy or a friend: braked, so you stop in punch range. Anywhere else you keep
-## arrive_keep of it: over a ledge's rim it goes on across the top, and at a wall you pop up so you clear the edge instead of
-## sticking.
+## arrive_keep of it: over a ledge's rim it goes on across the top, and at a wall, wherever on it you hooked, you pop up so you clear
+## an edge instead of sticking (the user keeps it so, 2026-12-23).
 func _arrive() -> void:
 	var v := _player.velocity
 	if _hook.stops_beside():

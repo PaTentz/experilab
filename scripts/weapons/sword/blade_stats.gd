@@ -63,7 +63,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export var lunge_range := 6.0          ## how far away (metres) an enemy can be for the slash to pull you to it
 @export_range(0.0, 1.0) var lunge_cone := 0.85   ## how directly you must aim at an enemy for the pull (1 = dead centre only, lower = more forgiving)
 @export var lunge_speed := 20.0         ## how fast the pull moves you, in m/s (it doesn't count as speed for more damage)
-@export var lunge_time := 0.14          ## the longest a pull lasts, in seconds
+@export var lunge_time := 0.14          ## the longest a pull lasts, in seconds. With Quick Cut on, the blade waits for you to arrive, this long at most
 
 @export_group("Slash step")
 @export_range(0.0, 4.0, 0.05) var slash_step := 0.8   ## every slash with no enemy to pull you to steps you this many metres forward, the way you look (flat). On the ground it stops at a ledge. Never changes your speed. 0 = no step
@@ -220,7 +220,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export var reach_glint := true      ## the blade's edge flares when an enemy is within reach
 ## quick: the cut lands the instant you click: no coil, the blade leaves at full speed and crosses
 ## the crosshair ~2 frames in (snap/classic timing: ~6 frames). Overrides hit_start/hit_end/coil.
-@export var quick_cut := true   ## the slash hits the instant you click, with no pull-back (about 2 frames instead of about 6)
+@export var quick_cut := true   ## the slash hits the instant you click, with no pull-back (about 2 frames instead of about 6). When the slash pulls you to an enemy it cuts as you get there: Lunge Time at the latest
 
 @export_group("In your hands")
 ## How the blade sits in your fist and where the whole sword is in your view, on top of every pose

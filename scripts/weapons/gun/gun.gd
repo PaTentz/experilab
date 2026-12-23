@@ -37,7 +37,7 @@ const CLICK := 0.001         ## a click always counts on the tick it's made, how
 ## The same rules for every gun: each gun's shot_weight (its Feel knob) picks how much of these it gets.
 @export_range(0.0, 6.0) var shot_kick := 1.0     ## how hard every gun kicks in your hands on a shot, times each gun's own (its Kick in your hands). 0 = no gun moves
 @export_range(0.0, 3.0) var shot_shake := 1.0    ## how much every shot shakes the screen
-@export_range(0.0, 6.0) var shot_zoom := 2.0     ## degrees the heaviest shots punch the view in (medium ones a little, light ones none)
+@export_range(0.0, 6.0) var shot_zoom := 2.0     ## how much the heaviest shots kick your view wider for a moment, in degrees (you see about two thirds of it; medium shots a little, light ones none). 0 = none
 @export_range(0.0, 0.15) var head_freeze := 0.05 ## seconds a head hit freezes the game with the heaviest guns (medium ones shorter, light ones none, so a fast gun never stutters)
 
 @export_group("On the move")
