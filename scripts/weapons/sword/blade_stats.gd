@@ -216,9 +216,6 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export var hit_kick := 1.0          ## the view jolts along the slash's direction when you hit (0 = a random shake instead)
 @export var steer_cuts := true       ## flick the mouse as you click and the slash follows the flick's direction (not the finisher)
 @export var steer_flick := 8.0       ## how big a mouse flick (in degrees) is needed to steer a slash; smaller = easier to steer by accident
-@export var one_cut_kills := true    ## a slash while moving kills regular enemies in one hit (never bosses)
-@export var one_cut_health := 5.0    ## ...only enemies with this much max health or less
-@export var one_cut_power := 0.9     ## ...only if you're moving at least this fast (1 = running speed)
 @export var dash_cuts_each := true   ## a dash cut hits each enemy as you pass it, then one big hit at the end (off: all hits land at the end)
 @export var reach_glint := true      ## the blade's edge flares when an enemy is within reach
 ## quick: the cut lands the instant you click: no coil, the blade leaves at full speed and crosses
@@ -299,8 +296,6 @@ func lab_needs() -> Dictionary:
 		sweep_mult = {slide_sweep = [true], count_speed_once = [false]},
 		plunge_mult = {plunge = [true], count_speed_once = [false]},
 		steer_flick = {steer_cuts = [true]},
-		one_cut_health = {one_cut_kills = [true]},
-		one_cut_power = {one_cut_kills = [true]},
 		dash_cuts_each = {dash_slash = [true], dash_style = [DashStyle.HELD_BACK]},
 		dash_style = {dash_slash = [true]},
 		dash_kill_refund = {dash_slash = [true]},

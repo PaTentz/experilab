@@ -471,8 +471,6 @@ const NAMES := {
 		"body_dip": "View Dip",
 		"coil": "Pull-Back",
 		"speed_swing": "Speed Changes Swing",
-		"one_cut_health": "One Cut Max Health",
-		"one_cut_power": "One Cut Min Speed",
 		"sway": "Sword Sway",
 		"look_lag": "Turn Sway",
 		"move_lean": "Movement Sway",

@@ -179,7 +179,6 @@ const SPLITS := {
 		"Exists": ["enabled"],
 		"Slowing down in bodies": ["blade_drag", "drag_speed", "hit_kick"],
 		"Freezes": ["clear_freezes", "cut_freeze", "kill_freeze", "cut_shake", "kill_shake", "hitstop", "finisher_hitstop"],
-		"Killing in one cut": ["one_cut_kills", "one_cut_health", "one_cut_power"],
 		"Swing": ["steer_cuts", "steer_flick", "quick_cut"],
 		"Moves": ["dash_cuts_each"],
 		"Look": ["reach_glint", "speed_trail"],

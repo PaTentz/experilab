@@ -89,6 +89,7 @@ const MOVED := {
 
 ## Settings that are gone with nothing in their place: a saved value for one is left out.
 const GONE: PackedStringArray = [
+	"Sword/one_cut_kills", "Sword/one_cut_health", "Sword/one_cut_power",   # 2026-12-23: what it killed dies of a running cut anyway
 	"Your state/low_health_at",   # 2026-12-23: the HUD's Low Health Threshold is the one for everything
 	"Sword/max_mult", "Sword/top_mult",   # 2026-12-22: the steps are x2, x3, x4, the same for every weapon
 	"Grapple/zip_time", "Grapple/max_hook_time", "Grapple/reel_with_forward",   # 2026-12-18: the hook pulls you all the way

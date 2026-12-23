@@ -106,7 +106,7 @@ func _cut(t: Node, at: Vector3, is_strike: bool) -> bool:
 	var blow := Strike.of(_sword.def(), swing.action())   # (a slash lands as a punch: things that answer punches tell it from a bullet)
 	blow.cut = blade_cut(at)
 	blow.cut.together = dash.together if dash != null else _stands_till_thaw()
-	var result := _land(t, &"hook" if is_strike else &"punch", _damage_to(t, is_strike), at, blow)
+	var result := _land(t, &"hook" if is_strike else &"punch", _damage_of(is_strike), at, blow)
 	if is_strike:
 		player.grapple.consume_hook_punch()
 	if result == null:
@@ -146,7 +146,7 @@ func land_dive(at: Vector3) -> void:
 		var blow := Strike.of(_sword.def(), &"plunge")
 		blow.cut = BladeCut.make(hit_at, right, Vector3.DOWN, _color())   # (point first, straight down)
 		blow.cut.together = _stands_till_thaw()
-		var result := _land(t, &"punch", _damage_to(t, false), hit_at, blow)
+		var result := _land(t, &"punch", _damage_of(false), hit_at, blow)
 		if result == null:
 			continue
 		_tell(result)
@@ -157,16 +157,10 @@ func land_dive(at: Vector3) -> void:
 	Fx.shockwave(at + Vector3.UP * 0.05, st.plunge_radius, _color(), Fx.sword_plunge_ring)
 
 
-func _damage_to(t: Node, is_strike: bool) -> float:
+func _damage_of(is_strike: bool) -> float:
 	var st := _sword.st
 	var swing := _sword.swing
-	var dmg := st.cut_damage(swing.power, _sword.move_bonus(swing.move, swing.is_finisher(), is_strike), swing.riposte)
-	# On the move, a slash goes straight through a regular enemy: one cut, one kill (One Cut Kills).
-	if st.one_cut_kills and swing.move != "plunge" and swing.power >= st.one_cut_power and not _is_boss(t):
-		var health: Variant = t.get("health")
-		if health is HealthComponent and (health as HealthComponent).max_health <= st.one_cut_health:
-			dmg = maxf(dmg, (health as HealthComponent).health)
-	return dmg
+	return st.cut_damage(swing.power, _sword.move_bonus(swing.move, swing.is_finisher(), is_strike), swing.riposte)
 
 
 ## The blow lands. Clear Freezes: a cut brings its own freeze (_freeze_on), and a dash cut going through has only the one at its end.

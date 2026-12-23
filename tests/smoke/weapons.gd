@@ -1736,22 +1736,18 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	var mid_y: float = player.camera.unproject_position(sw.view.pivot.global_position).y - root.get_visible_rect().size.y   # (+: below the bottom of the screen)
 	sw.since_end = 99.0
 	_check("recovery: the blade drops out of view on the way back to rest (the hand below the bottom of the screen)", mid_y > 0.0, mid_y)
-	# One cut, one kill: a running slash drops a regular enemy; standing still it doesn't.
+	# What dies in one cut is only the cut's damage, so your speed: standing still 9 health is left standing, running it isn't, 20 health is left standing by both.
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -2.0)
-	var cut0: float = sw.st.one_cut_health
-	sw.st.one_cut_health = 30.0   # (more than a slash: so only the one cut can kill it)
-	tgt.health.max_health = 20.0
-	tgt.health.health = 20.0
-	sw._peak = 0.0
-	var weak: float = await slash_dmg.call()
-	var alive_after_still: bool = tgt.health.health > 0.0
-	tgt.health.health = 20.0
-	place.call(0.0)
-	sw._peak = player.run_speed
-	await slash_dmg.call()
-	sw.st.one_cut_health = cut0
-	_check("one cut kills a regular enemy on the move (not standing)", alive_after_still and weak < 20.0 and tgt.health.is_dead, [weak, tgt.health.health])
+	var cuts := []
+	for c: Array in [[20.0, player.run_speed], [9.0, 0.0], [9.0, player.run_speed]]:   # (the one that dies last)
+		tgt.health.max_health = c[0]
+		tgt.health.health = c[0]
+		place.call(0.0)
+		sw._peak = c[1]
+		cuts.append([snappedf(await slash_dmg.call(), 0.1), tgt.health.is_dead])
+	_check("what dies in one cut goes by the cut's damage alone: 9 health of a running one, not of one standing still; 20 health of neither",
+		cuts[0][0] > 9.0 and cuts[1][0] > 0.0 and cuts.map(func(c: Array) -> bool: return c[1]) == [false, false, true], cuts)
 	tgt.health.revive()
 	tgt.health.max_health = 100000.0
 	tgt.health.health = 100000.0
