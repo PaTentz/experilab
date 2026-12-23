@@ -64,3 +64,13 @@ beam, so mixes are mostly close fighters; and enemies shouldn't be made to suit 
 **Open, for later:** all your health back at each wave as in ULTRAKILL, or only what you win by fighting; starting at a later wave; what it's called; where its door is.
 
 **Asked by Claude:** should your kills build the place, or should it change by itself, as in ULTRAKILL? Claude's pick: your kills.
+
+**User:** "i dont want to talk about how it will look. so its like a roguelike mode?"
+**So: no looks in this talk.** The graveyard and what each grave looks like are put aside, not to be brought up until they do. What's left of the idea without them: what you kill becomes something to stand on,
+run along or hook in the next wave. The question about it isn't answered.
+**Claude's answer:** no. Cyber Grind isn't one, and neither is what Claude proposed: you start every try with the same things and never get stronger, only better. In a roguelike each try gives you different upgrades,
+they add up, and you lose them when you die (Hades; Risk of Rain 2, which the user named for its lots of enemies). The one thing they share: no two tries are the same.
+**It could become one:** after each wave you pick one of a few upgrades. **Checked:** there are no upgrades in the game yet, only ideas; the user wants to think them through first ("I gotta think them through and carefully", 2026-12-10).
+**Claude's pick (nothing agreed):** first without upgrades: it can be tried with what's there, and picking one between waves can be added later without redoing it. Worst thing: without them, it only lasts as long as beating
+your own best is fun. Worst thing with them: it takes a lot of upgrades to stay interesting, and a lucky try can win by itself.
+**Asked by Claude:** in one try, do you want to get stronger as you go, or stay the same and only play better?
