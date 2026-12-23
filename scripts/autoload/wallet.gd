@@ -9,11 +9,10 @@ signal changed(coins: int, delta: int)   ## after every earn / spend (delta: + e
 
 var coins := 0
 var path := PATH   ## where they're saved (tests point it at a throwaway file)
-var _save_file := true
+var _save_file := not SafeFile.scripted_run()   # nothing of yours is read or written in a test or a tool's run
 
 
 func _ready() -> void:
-	_save_file = not SafeFile.scripted_run()
 	if _save_file:
 		_read()
 

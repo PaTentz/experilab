@@ -46,11 +46,11 @@ var errors: ErrorLog           ## catches errors/warnings while recording (see e
 
 
 func _ready() -> void:
+	if SafeFile.scripted_run():
+		enabled = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().node_added.connect(_watch.came_in)
 	Fighters.events.joined.connect(_on_fighter_joined)
-	if SafeFile.scripted_run():
-		enabled = false
 	# An exported game can't write into its own folder: record into the player's user folder.
 	if OS.has_feature("template"):
 		dir = "user://runs"

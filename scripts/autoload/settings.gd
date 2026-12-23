@@ -14,7 +14,7 @@ const PATH := "user://settings.cfg"
 
 var path := PATH        ## where they're saved (tests point it at a throwaway file)
 var values := {}        ## setting id -> its value now
-var _save_file := true
+var _save_file := not SafeFile.scripted_run()   # nothing of yours is read or written in a test or a tool's run
 var _saved_keys := {}   ## ids the player has set (from the file, or this session)
 var _knobs := {}        ## "Section/knob" -> true: some setting works on it (the Lab asks on_top only for these)
 var _pending := {}      ## setting id -> keep it (false: back to the default), not written yet
@@ -26,7 +26,6 @@ var _kept := {}         ## what's under [kept] (get_kept, keep), as far as it wa
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_save_file = not SafeFile.scripted_run()
 	if _save_file:
 		_carry_over_old_name()
 	for d in SettingDefs.LIST:

@@ -132,7 +132,8 @@ func _jump_feel_checks(player) -> void:
 	var old: Dictionary = TuningMigrations.carry_over({"Player": {"jump_velocity": 16.0, "gravity": 24.0, "run_speed": 15.0}})
 	var only_speed: Dictionary = TuningMigrations.carry_over({"Player": {"jump_velocity": 12.0}})
 	var ruled: Dictionary = R.numbers(TuningMigrations.carry_over({"Player": {"jump_velocity": 16.0, "gravity": 24.0}}))
-	var starts: Dictionary = TuningFiles.starting_tuning()   # (what the game starts with: the saved tuning, else MAIN)
+	var starts: Dictionary = TuningFiles.starting_tuning().get("Player", {})   # (what the game starts with: the saved tuning, else MAIN; what neither has is the script's)
+	var starts_with := func(knob: String) -> float: return starts.get(knob, player.get_script().get_property_default_value(knob))
 	var ruler_now: Dictionary = R.saved_numbers()
 	_check("Jump Height 3 m, Time To Top 0.5 s: the jump peaks 3 m up about 0.5 s after you press; the default is the old 8.8 m/s jump at gravity 24",
 		absf(top[0] - y_start - 3.0) < 0.03 and absf(top[1] / 60.0 - 0.5) < 0.05 and absf(player.jump_velocity - 8.8) < 0.01 and absf(player.gravity - 24.0) < 0.01,
@@ -142,7 +143,7 @@ func _jump_feel_checks(player) -> void:
 		and not old["Player"].has("jump_velocity") and not old["Player"].has("gravity") and old["Player"]["run_speed"] == 15.0
 		and absf(only_speed["Player"]["jump_height"] - 3.1) < 0.001 and absf(only_speed["Player"]["jump_rise_time"] - 0.5) < 0.001
 		and absf(ruled["jump_velocity"] - 16.0) < 0.001 and absf(ruled["gravity"] - 24.0) < 0.001
-		and starts["Player"].has("jump_height") and ruler_now["jump_height"] == starts["Player"]["jump_height"] and ruler_now["run_speed"] == starts["Player"]["run_speed"], [old, only_speed, ruled, ruler_now])
+		and ruler_now["jump_height"] == starts_with.call("jump_height") and ruler_now["run_speed"] == starts_with.call("run_speed"), [old, only_speed, ruled, ruler_now])
 	player.max_fall_speed = 0.0
 	# Air control: faster than Air Move Speed your keys turn your flight (any key) and keep its
 	# speed, even while you turn the mouse; keys behind you brake at Air Braking only; slower, they

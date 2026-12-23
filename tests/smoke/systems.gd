@@ -137,7 +137,7 @@ func _run_checks(_main, _player) -> void:
 		and st.get("gun_hits") == 1.0 and st.get("gun_crits") == 1.0 and st.get("gun_dmg") == 12.0 and st.get("dmg_" + gun_id) == 12.0
 		and float(st.get("hurt_test poke", 0.0)) > 10.0 and tel._burst.is_empty(), st)
 	_check("death loses the run (the fight's death screen)", run.state == 4 and run.fight.lost, run.state)
-	_check("no stray shots after end", get_nodes_in_group("projectiles").is_empty() and get_nodes_in_group("hazards").is_empty())
+	_check("no stray shots after end", get_nodes_in_group("projectiles").is_empty() and ShotField.list().is_empty() and get_nodes_in_group("hazards").is_empty())
 	# A fresh try, then the kill wins it.
 	run.fight.retry()
 	_check("recorder: a retry from the death screen is a new run, its numbers start at nothing", starts[0] == 1, [starts[0], tel._run_stats])
@@ -2105,6 +2105,13 @@ func _save_file_checks() -> void:
 		return n.begins_with("_smoke_safe.json.broken-") and FileAccess.get_file_as_string("user://" + n) == "{\"coins\": 42")
 	w.path = was[0]
 	w._save_file = was[1]
+	# A test that goes wrong as the game starts (a script that doesn't compile stops _ready halfway) must not write over yours: off from the first moment.
+	var early := []
+	for one: Array in [["lab", "_use_files"], ["settings", "_save_file"], ["wallet", "_save_file"]]:
+		var fresh: Node = load("res://scripts/autoload/%s.gd" % one[0]).new()
+		early.append(fresh.get(one[1]))
+		fresh.free()
+	_check("saves: a test never writes your tuning, settings or coins, also when the game breaks as it starts", early == [false, false, false], early)
 	w.coins = was[2]
 	_smoke_saves_gone()
 	_check("saves: your coins read back as saved; a wallet file that won't read is kept aside before the next coin is written", coins_back == 42 and old_kept.size() == 1, [coins_back, old_kept])

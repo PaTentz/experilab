@@ -62,7 +62,7 @@ var console: ConsoleCommands
 var active_path := TuningFiles.active_path()   ## where your numbers are saved
 var preset_folder := TuningFiles.preset_folder()
 var backup_folder := TuningFiles.backup_folder()
-var _use_files := true   # nothing of yours is read or written in a test or a tool's run
+var _use_files := not SafeFile.scripted_run()   # nothing of yours is read or written in a test or a tool's run
 var _last_file_text := ""   # active.json as we last read or wrote it
 var _save_in := -1.0
 var _poll_in := 0.5
@@ -110,7 +110,6 @@ func _ready() -> void:
 	condition_tuning = ConditionTuning.new()
 	for part: Node in [level_tuning, enemy_tuning, condition_tuning]:
 		add_child(part)
-	_use_files = not SafeFile.scripted_run()
 	if OS.has_feature("template"):
 		start_from(TuningFiles.read(TuningFiles.MAIN_PACKED))
 	if _use_files:
