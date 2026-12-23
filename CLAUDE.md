@@ -28,6 +28,7 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - **Places** could be the same: weird, nightmarish, otherworldly, lovecraftian, hellish, sci-fi, surreal, unsettling, gory, and if it fits SOMETIMES: extreme/absurd humor.
 - **Levels:** big places are the main fighting places (open or closed, full of things to run on, not empty): room to use the speed all around, lots of enemies spread everywhere. Narrow ones are links between them, with enemies too.
 - **Bosses:** hard and smart: beating one can take days or weeks, as long as every death teaches you something (2026-12-18, was about 10 tries); several phases. A later phase is the same boss, with exactly the same behavior; only how often he uses his moves changes (2026-12-20): never a new way of fighting, no extras of mine. Every boss door is open.
+- What state an enemy is in is clear from its animations (2026-12-23).
 - What tells you about attacks is the same for every enemy and every boss, always (2026-12-18): red = only dodge, a white glint = parry now; what you can't see is on the one ring round the crosshair (up = in front, down = behind): always the same mark, only its color changes: purple = the boss, white / red = an attack. No enemy or boss makes its own (`docs/boss_kit.md`, "What the colour of an attack means" and "The ring: what you can't see").
 - Effects: each has its own character, not everything bursts. All have an on/off switch.
 - Anything that flies off needs an end in the open (distance and time, both settings).
