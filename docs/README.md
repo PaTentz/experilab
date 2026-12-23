@@ -18,6 +18,7 @@ words, with every setting explained. Each folder of code has a one-page README t
 |---|---|
 | [boss_kit.md](boss_kit.md) | **Start here.** A new enemy step by step; what one is made of; moves, hits, warnings, phases, arenas |
 | [projectiles.md](projectiles.md) | What they fire: shots, and patterns of shots |
+| [endless_mode.md](endless_mode.md) | The endless waves: its numbers, who comes, making a layout |
 | [bosses.md](bosses.md) | What only the two bosses have: the Blade's hall and phases, two that are one boss, practising a phase |
 
 ## Make a weapon, change what your hits do
@@ -69,6 +70,7 @@ In [design/](design/). What was said, decided and left open. The pages above say
 | [vertigo_look.md](design/vertigo_look.md) | How VERTIGO looks |
 | [leprechaun_park.md](design/leprechaun_park.md) | The park and its people |
 | [player_body.md](design/player_body.md) | The player's body |
+| [endless_mode_talk.md](design/endless_mode_talk.md) | The talk about the endless mode |
 | [ultrakill/](design/ultrakill/README.md) | How ULTRAKILL does things: the bar to beat |
 
 ## How it got here

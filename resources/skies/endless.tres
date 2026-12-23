@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkyLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/skies/sky_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "The Endless Hall"
+ambient_color = Color(0.5, 0.5, 0.54, 1)
+ambient_energy = 0.6
+moon_light_color = Color(0.7, 0.78, 1, 1)
+moon_light_energy = 0.0
+haze_color = Color(0.02, 0.02, 0.025, 1)
+glow_intensity = 0.8

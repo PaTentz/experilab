@@ -491,7 +491,8 @@ func _counts() -> bool:
 
 
 func _fighting() -> bool:
-	return Fighters.any_fighting()
+	var endless := player.fight as EndlessArena   # (between two waves the fight goes on)
+	return Fighters.any_fighting() or (endless != null and endless.going_on())
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)

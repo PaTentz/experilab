@@ -224,8 +224,11 @@ func impact(at: Vector3, color: Color, size: float) -> void:
 		maxf(Fx.effects_fade_in, 0.05) if fades else 0.05, Fx.hit_flash_fade_out if fades else 0.08, Vector3.ZERO, not fades)
 
 
-func bullet_hole(at: Vector3, normal: Vector3) -> void:
+## See Fx.bullet_hole.
+func bullet_hole(at: Vector3, normal: Vector3, on: Object = null) -> void:
 	var m := _stage.add_mesh(_hole_mesh, _hole_material)
+	if on is AnimatableBody3D:
+		m.reparent(on as Node, false)
 	m.global_position = at + normal * 0.01
 	m.look_at(at - normal, Vector3.UP if absf(normal.y) < 0.99 else Vector3.FORWARD)   # (a QuadMesh faces +Z: that way out of the wall)
 	m.rotate_object_local(Vector3.BACK, randf() * TAU)

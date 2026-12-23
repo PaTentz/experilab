@@ -218,7 +218,8 @@ static func _taken(f: Fighter, at: Vector3) -> bool:
 ## A door of size `k` in the surface `hit` found: {frame}. On a wall it stands on the floor if that's near,
 ## in a floor or a ceiling it lies along `go`. Empty: the surface is too small, too crooked, or moves.
 static func frame_on(f: Fighter, space: PhysicsDirectSpaceState3D, hit: Dictionary, go: Vector3, k: float) -> Dictionary:
-	if not hit["collider"] is StaticBody3D or hit["collider"] is AnimatableBody3D:
+	var stands: bool = hit["collider"] is LayoutBlock and (hit["collider"] as LayoutBlock).stands()   # (a block of the endless hall, while it stands still)
+	if not hit["collider"] is StaticBody3D or (hit["collider"] is AnimatableBody3D and not stands):
 		return {}
 	var n: Vector3 = hit["normal"]
 	var at: Vector3 = hit["position"]

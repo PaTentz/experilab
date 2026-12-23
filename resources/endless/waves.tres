@@ -1,0 +1,95 @@
+[gd_resource type="Resource" script_class="WavePlan" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/endless/wave_plan.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/enemies/endless/wave_enemy.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/hasp.tscn" id="hasp"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/beast.tscn" id="beast"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/choir.tscn" id="choir"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/undertaker.tscn" id="undertaker"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/hide.tscn" id="hide"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/headsman.tscn" id="headsman"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/reunion.tscn" id="reunion"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/winch.tscn" id="winch"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/witness.tscn" id="witness"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/knock.tscn" id="knock"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/deepmouth.tscn" id="deepmouth"]
+
+[sub_resource type="Resource" id="wave_hasp"]
+script = ExtResource("2")
+scene = ExtResource("hasp")
+price = 4.0
+from_wave = 1
+
+[sub_resource type="Resource" id="wave_beast"]
+script = ExtResource("2")
+scene = ExtResource("beast")
+price = 3.0
+from_wave = 1
+
+[sub_resource type="Resource" id="wave_choir"]
+script = ExtResource("2")
+scene = ExtResource("choir")
+price = 3.0
+from_wave = 2
+most = 4
+slot = "air"
+
+[sub_resource type="Resource" id="wave_undertaker"]
+script = ExtResource("2")
+scene = ExtResource("undertaker")
+price = 4.0
+from_wave = 3
+
+[sub_resource type="Resource" id="wave_hide"]
+script = ExtResource("2")
+scene = ExtResource("hide")
+price = 2.0
+from_wave = 4
+most = 3
+
+[sub_resource type="Resource" id="wave_headsman"]
+script = ExtResource("2")
+scene = ExtResource("headsman")
+price = 8.0
+from_wave = 5
+
+[sub_resource type="Resource" id="wave_reunion"]
+script = ExtResource("2")
+scene = ExtResource("reunion")
+price = 6.0
+from_wave = 6
+
+[sub_resource type="Resource" id="wave_winch"]
+script = ExtResource("2")
+scene = ExtResource("winch")
+price = 5.0
+from_wave = 7
+most = 2
+slot = "air"
+needs_others = true
+
+[sub_resource type="Resource" id="wave_witness"]
+script = ExtResource("2")
+scene = ExtResource("witness")
+price = 6.0
+from_wave = 8
+most = 2
+slot = "air"
+
+[sub_resource type="Resource" id="wave_knock"]
+script = ExtResource("2")
+scene = ExtResource("knock")
+price = 5.0
+from_wave = 9
+most = 3
+
+[sub_resource type="Resource" id="wave_deepmouth"]
+script = ExtResource("2")
+scene = ExtResource("deepmouth")
+price = 8.0
+from_wave = 10
+most = 2
+
+[resource]
+script = ExtResource("1")
+enemies = Array[ExtResource("2")]([SubResource("wave_hasp"), SubResource("wave_beast"), SubResource("wave_choir"), SubResource("wave_undertaker"), SubResource("wave_hide"), SubResource("wave_headsman"), SubResource("wave_reunion"), SubResource("wave_winch"), SubResource("wave_witness"), SubResource("wave_knock"), SubResource("wave_deepmouth")])

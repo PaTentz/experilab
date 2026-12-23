@@ -1038,7 +1038,7 @@ func _sky_checks() -> void:
 	for m in M.LIST:
 		world[m.key] = m.sky.resource_path.get_file().get_basename() if m.sky != null else ""
 	_check("sky: every place has its world (VERTIGO the Hollow City; practice, the kit test fights and the weapon range the Proving Sky; the Throat its own)",
-		world == {"dummy": "proving_sky", "gunner": "proving_sky", "hasp": "proving_sky", "winch": "proving_sky", "beast": "proving_sky", "headsman": "proving_sky", "reunion": "proving_sky", "undertaker": "proving_sky", "hide": "proving_sky", "choir": "proving_sky", "witness": "proving_sky", "deepmouth": "proving_sky", "knock": "proving_sky", "blade": "proving_sky", "bladefall": "proving_sky", "bladedark": "proving_sky", "vow": "proving_sky", "throat": "throat", "range": "proving_sky", "vertigo": "hollow_city", "arena": "proving_sky"}, world)
+		world == {"dummy": "proving_sky", "gunner": "proving_sky", "hasp": "proving_sky", "winch": "proving_sky", "beast": "proving_sky", "headsman": "proving_sky", "reunion": "proving_sky", "undertaker": "proving_sky", "hide": "proving_sky", "choir": "proving_sky", "witness": "proving_sky", "deepmouth": "proving_sky", "knock": "proving_sky", "blade": "proving_sky", "bladefall": "proving_sky", "bladedark": "proving_sky", "vow": "proving_sky", "throat": "throat", "range": "proving_sky", "vertigo": "hollow_city", "arena": "proving_sky", "endless": "proving_sky"}, world)
 	# The classic box (practice) gets its world too; taking the place away puts the plain sky and sun back.
 	await _switch_mode(1, 8)
 	var we: WorldEnvironment = root.find_children("*", "WorldEnvironment", true, false)[0]

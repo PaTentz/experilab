@@ -331,6 +331,8 @@ changing its blocks, press Bake on the `Whole` ([level_pieces.md](level_pieces.m
 - **Places** (`places`): rooms the fight moves on to in later phases. Slot 1 is phase 2's.
 - `hunts_after`: after that many seconds they know where you are. -1 = only once they see or hear you.
 - No boss in it (`FightArena.has_boss`) means no countdown and no clock.
+- Waves without an end, in a hall that changes: [endless_mode.md](endless_mode.md).
+- A sign before an enemy is there (`EnemyArrival`): only the endless mode uses it so far, any fight can.
 
 What starts it: a `ModeInfo` file in `resources/modes/`, listed in `mode_list.tres`. `Run` (scripts/game/run.gd) builds its scene. Dying, trying again and the records
 are the arena's: `FightArena.retry`, `FightRecords`.

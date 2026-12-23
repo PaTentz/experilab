@@ -20,6 +20,7 @@ var across_baked := {}    ## navigation layer -> that map is ready
 var _across_wait := {}    # navigation layer -> its liquids' floors, waiting for the normal map
 var _level: Level
 var _t0 := 0
+var _instead: NavigationMesh   # use() asked for this one before the level's own was baked
 
 static var _layer_of := {}   # the liquids it crosses ("lava.tres,...") -> its navigation layer
 
@@ -40,6 +41,25 @@ func bake(level: Level) -> void:
 		navigation_mesh = nm
 		NavigationServer3D.region_set_navigation_mesh(get_rid(), nm)
 		_on_baked())
+
+
+## The same floor with `more` standing on it, baked on a thread; then `done` gets it, for use(). It only looks at `more` now: take it
+## away right after. For a place whose parts change (ArenaLayouts): one for each way it can stand. (Liquids aren't cut out of it.)
+func plan_with(more: StaticBody3D, done: Callable) -> void:
+	var nm := _new_mesh(1, [more])
+	var src := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm, src, _level)
+	NavigationServer3D.bake_from_source_geometry_data_async(nm, src, done.bind(nm))
+
+
+## Enemies walk by this one from now on (plan_with).
+func use(nm: NavigationMesh) -> void:
+	if not baked:   # (the level's own, still baking, would take its place as it's done)
+		_instead = nm
+		return
+	navigation_mesh = nm
+	NavigationServer3D.region_set_navigation_mesh(get_rid(), nm)
+	_make_sure_in_map()
 
 
 ## An empty mesh with the level's settings, to be baked from its solid shapes and `floors`
@@ -86,7 +106,10 @@ func _on_baked() -> void:
 	if not is_inside_tree():   # (its place went while it baked: FightArena.turn_into)
 		return
 	baked = true
-	_make_sure_in_map()
+	if _instead != null:
+		use(_instead)
+	else:
+		_make_sure_in_map()
 	for layer: int in _across_wait:
 		_bake_across(layer, _across_wait[layer])
 	_across_wait.clear()

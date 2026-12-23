@@ -185,6 +185,7 @@ var fight: Node   ## the fight you're in (its FightArena): dying in it, a fall t
 var _spared_by := {}   ## who keeps you safe for now, beside your Invulnerable setting: spare()
 var _fall_lines := {}   ## who drew a line of its own under you, instead of your Death Height -> [its height, falling below it is a death]
 var last_hurt_source := ""   ## what hit you last (for the run recorder)
+var last_hurt_by: Node   ## who that was; null = nobody (lava, a fall). They may be gone since: is_instance_valid first
 var last_hurt_from := Vector3.ZERO   ## flat direction toward what hit you last (zero = from nowhere, e.g. lava)
 var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
 
@@ -838,6 +839,7 @@ func receive_hit(hit: HitInfo) -> void:
 	if not hit.soft:   # a hit can waste what you're drinking (not a burn ticking)
 		items.hurt()
 	last_hurt_source = source
+	last_hurt_by = hit.by if is_instance_valid(hit.by) else null
 	last_hurt_from = -Vector3(from_dir.x, 0.0, from_dir.z).normalized() if Vector2(from_dir.x, from_dir.z).length() > 0.01 else Vector3.ZERO
 	if amount < health:
 		fist.took(hit, amount)
@@ -944,6 +946,7 @@ func _fell_out() -> void:
 		respawn()
 		return
 	last_hurt_source = "a fall"   # (what got you: the fight's "killed by")
+	last_hurt_by = null
 	health = 0.0
 	velocity = Vector3.ZERO
 	hurt.emit(0.0)

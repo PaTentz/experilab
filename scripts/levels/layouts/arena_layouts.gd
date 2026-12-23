@@ -1,0 +1,181 @@
+class_name ArenaLayouts
+extends Node3D
+## The layouts a hall can stand in, and the change from one to the next (docs/endless_mode.md): the old one's blocks slide back in, then the
+## new one's slide out. Put it in the arena, at the middle of its hall's floor. While nothing changes everything stands still.
+##
+## What enemies know of the place changes with it: where they can walk is baked for each layout as the hall starts (LevelNav.plan_with), and
+## where they can fly is looked at again (AirPath).
+
+const AHEAD := 3       ## a block that would press you against something this many ticks from now is air to you till you're out of it...
+const NEAR := 0.4      ## ...or that has you this near to it, metres
+const DEEP := 0.3      ## so is one you're this deep in, metres...
+const FOR_TICKS := 3   ## ...for this many ticks
+
+## The layouts: scenes with an ArenaLayout on top.
+@export var layouts: Array[PackedScene] = []
+
+static var _plans := {}   # (a layout's file -> where enemies can walk in it: the same every time)
+
+var now := -1             ## which one stands (-1: none yet, the hall is empty)
+var _next := -1           # the one that comes once the old one is gone
+var _comes_in := 1.0
+var _blocks: Array[Array] = []           # each layout's LayoutBlocks
+var _spots: Array[Dictionary] = []       # each layout's {"ground", "air"}: places in the world
+var _level: Level
+var _air_known := true
+var _in_you := {}         # LayoutBlock -> for how many ticks you've been deep in it
+var _air_to_you := {}     # LayoutBlock -> true: it lets you through
+
+
+func _ready() -> void:
+	_level = get_parent().find_children("*", "Level", true, false)[0] as Level
+	for scene in layouts:
+		var l := scene.instantiate() as ArenaLayout
+		var blocks: Array[LayoutBlock] = []
+		for parts: Array in l.blocks():
+			var b := LayoutBlock.of(parts, l.hall)
+			add_child(b)
+			blocks.append(b)
+		_blocks.append(blocks)
+		var places := {}
+		for slot: String in ["ground", "air"]:
+			places[slot] = global_transform * l.spots(slot)
+		_spots.append(places)
+		l.free()
+		_plan(scene.resource_path, blocks)
+
+
+func _exit_tree() -> void:
+	var p := Players.local()
+	if p != null:
+		p.platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_ADD_VELOCITY   # (as anywhere else)
+
+
+# Where enemies can walk in this layout: baked once, on a thread.
+func _plan(file: String, blocks: Array[LayoutBlock]) -> void:
+	if _plans.has(file) or _level.nav == null:
+		return
+	var all := StaticBody3D.new()   # (all of it as it will stand, only for a moment)
+	for b in blocks:
+		for s: Array in b.solid:
+			all.add_child(Piece.shape_node(s[0], s[1], null))
+	add_child(all)
+	_level.nav.plan_with(all, func(plan: NavigationMesh) -> void: _plans[file] = plan)
+	all.free()
+
+
+## Into this layout: what stands goes in `goes_in` seconds, then it comes in `comes_in`.
+func change_to(which: int, goes_in: float, comes_in: float) -> void:
+	_next = which
+	_comes_in = comes_in
+	for b: LayoutBlock in _standing():
+		b.go(false, goes_in)
+
+
+## It stands, and the enemies know their way in it.
+func is_ready() -> bool:
+	return now >= 0 and _next < 0 and not moving() and _plans.has(layouts[now].resource_path)
+
+
+func moving() -> bool:
+	return _next >= 0 or _standing().any(func(b: LayoutBlock) -> bool: return b.moving())
+
+
+## Any but the one that stands.
+func another(rng: RandomNumberGenerator) -> int:
+	if layouts.size() < 2:
+		return 0
+	var i := rng.randi() % (layouts.size() - (1 if now >= 0 else 0))
+	return i + 1 if now >= 0 and i >= now else i
+
+
+## Where enemies may come in now ("ground", "air"), in the world.
+func spots(slot: String) -> PackedVector3Array:
+	return _spots[now][slot] if now >= 0 else PackedVector3Array()
+
+
+## What a layout is called: its file.
+func title(which: int) -> String:
+	return layouts[which].resource_path.get_file().get_basename()
+
+
+func _standing() -> Array:
+	return _blocks[now] if now >= 0 else []
+
+
+func _physics_process(_delta: float) -> void:
+	var p := Players.local()
+	if p != null:   # (a jump off a block that sinks is a whole jump: the block's way down isn't added to it)
+		p.platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_ADD_UPWARD_VELOCITY
+	var was := moving()
+	if _next >= 0 and not _standing().any(func(b: LayoutBlock) -> bool: return b.moving()):
+		_let_go()
+		now = _next
+		_next = -1
+		for b: LayoutBlock in _standing():
+			b.go(true, _comes_in)
+	elif was or not _air_to_you.is_empty():
+		_keep_you_whole()
+	if not _air_known and not moving():
+		_air_known = AirPath.settled(self)   # (a little every tick)
+	elif moving():
+		_air_known = false
+		AirPath.forget(_level)
+	_tell_walkers()
+
+
+# The walkers' paths go by the layout that stands (once it's baked).
+func _tell_walkers() -> void:
+	if _level.nav == null or now < 0 or moving():
+		return
+	var plan := _plans.get(layouts[now].resource_path) as NavigationMesh
+	if plan != null and _level.nav.navigation_mesh != plan:
+		_level.nav.use(plan)
+
+
+# The block your hook is in is gone: the hook lets go.
+func _let_go() -> void:
+	var p := Players.local()
+	if p != null and is_instance_valid(p.grapple.caught) and p.grapple.caught is LayoutBlock and not (p.grapple.caught as LayoutBlock).visible:
+		p.grapple.release(false, &"gone")
+
+
+# Between a block and the ceiling (or another block) there's no room for you: that block lets you through till you're out of it.
+func _keep_you_whole() -> void:
+	var p := Players.local()
+	if p == null or not p.collider.shape is CapsuleShape3D:
+		return
+	var touching := _solid_in(p, 0.15).filter(func(c: Object) -> bool: return c is LayoutBlock)
+	var deep := _solid_in(p, -DEEP)
+	for b: LayoutBlock in touching:
+		_in_you[b] = int(_in_you.get(b, 0)) + 1 if deep.has(b) else 0
+		if _air_to_you.has(b) or not (_presses(p, b) or int(_in_you[b]) >= FOR_TICKS):
+			continue
+		_air_to_you[b] = true
+		p.add_collision_exception_with(b)
+	for b: LayoutBlock in _in_you.keys():
+		if not touching.has(b):
+			_in_you.erase(b)
+	for b: LayoutBlock in _air_to_you.keys():
+		if not touching.has(b):
+			_air_to_you.erase(b)
+			p.remove_collision_exception_with(b)
+
+
+# Where this block takes you there's something else soon.
+func _presses(p: Player, b: LayoutBlock) -> bool:
+	return b.step != Vector3.ZERO and _solid_in(p, -0.1, b.step * AHEAD + b.step.normalized() * NEAR).any(func(c: Object) -> bool:
+		return c != b and not c is CharacterBody3D and not _air_to_you.has(c) and not (c is LayoutBlock and (c as LayoutBlock).step.is_equal_approx(b.step)))
+
+
+# Everything solid that touches your body, that much wider all round, and that far from where you are.
+func _solid_in(p: Player, wider: float, by := Vector3.ZERO) -> Array:
+	var body := p.collider.shape as CapsuleShape3D
+	var shape := CapsuleShape3D.new()
+	shape.radius = maxf(body.radius + wider, 0.05)
+	shape.height = maxf(body.height + wider * 2.0, shape.radius * 2.0)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = p.collider.global_transform.translated(by)
+	q.collision_mask = Layers.SOLID
+	return p.get_world_3d().direct_space_state.intersect_shape(q, 16).map(func(h: Dictionary) -> Object: return h["collider"])

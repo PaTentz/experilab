@@ -162,7 +162,8 @@ func _lk_real_level_checks() -> void:
 	var looked := 0
 	var ends: Array = []
 	for scene: String in ["res://scenes/levels/throat.tscn", "res://scenes/levels/vertigo/vertigo.tscn", "res://scenes/levels/weapon_range.tscn",
-			"res://scenes/enemies/rooms/pit.tscn", "res://scenes/enemies/rooms/chapel.tscn", "res://scenes/enemies/rooms/round_room.tscn", "res://scenes/levels/_template/template.tscn"]:
+			"res://scenes/enemies/rooms/pit.tscn", "res://scenes/enemies/rooms/chapel.tscn", "res://scenes/enemies/rooms/round_room.tscn", "res://scenes/levels/_template/template.tscn",
+			"res://scenes/enemies/rooms/endless_hall.tscn", "res://scenes/enemies/rooms/endless/crossing.tscn", "res://scenes/enemies/rooms/endless/staircase.tscn", "res://scenes/enemies/rooms/endless/two_walls.tscn"]:
 		var lvl = load(scene).instantiate()
 		for n: Node in lvl.find_children("*", "Node3D", true, false):
 			if n.get_script() == null or not n.has_method("_get_configuration_warnings"):

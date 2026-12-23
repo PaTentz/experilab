@@ -1,0 +1,215 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/layouts/arena_layout.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/surfaces/endless_block.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/box.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/ramp.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/wall.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/enemies/enemy_spot.tscn" id="6"]
+
+[node name="TwoWalls" type="Node3D"]
+editor_description = "A layout of the endless mode: two thick walls you run through and along, a bridge between them, plates hanging from the ceiling. Each thing right under the top node is one block that slides in by itself (a Node3D: all under it as one). EnemySpots: where enemies come in. docs/endless_mode.md."
+script = ExtResource("1")
+
+[node name="West" type="Node3D" parent="."]
+
+[node name="Wall" parent="West" instance=ExtResource("5")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -13, 0, 0)
+length = 26.0
+height = 8.0
+thickness = 5.0
+openings = Array[Rect2]([Rect2(-10, 0, 6, 5), Rect2(4, 0, 6, 5)])
+surface = ExtResource("2")
+
+[node name="Ramp" parent="West" instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 29)
+width = 5.0
+rise = 8.0
+run = 16.0
+surface = ExtResource("2")
+
+[node name="Bridge" parent="West" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+size = Vector3(21, 1, 8)
+surface = ExtResource("2")
+
+[node name="East" type="Node3D" parent="."]
+
+[node name="Wall" parent="East" instance=ExtResource("5")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 13, 0, 0)
+length = 26.0
+height = 8.0
+thickness = 5.0
+openings = Array[Rect2]([Rect2(-10, 0, 6, 5), Rect2(4, 0, 6, 5)])
+surface = ExtResource("2")
+
+[node name="Ramp" parent="East" instance=ExtResource("4")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 13, 0, -29)
+width = 5.0
+rise = 8.0
+run = 16.0
+surface = ExtResource("2")
+
+[node name="PlateNorth" type="Node3D" parent="."]
+
+[node name="Plate" parent="PlateNorth" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.5, -22)
+size = Vector3(12, 1, 12)
+surface = ExtResource("2")
+
+[node name="Hangs" parent="PlateNorth" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.5, -22)
+size = Vector3(3, 22, 3)
+surface = ExtResource("2")
+
+[node name="PlateSouth" type="Node3D" parent="."]
+
+[node name="Plate" parent="PlateSouth" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.5, 22)
+size = Vector3(12, 1, 12)
+surface = ExtResource("2")
+
+[node name="Hangs" parent="PlateSouth" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.5, 22)
+size = Vector3(3, 22, 3)
+surface = ExtResource("2")
+
+[node name="PlateHigh1" type="Node3D" parent="."]
+
+[node name="Plate" parent="PlateHigh1" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 19, 22)
+size = Vector3(10, 1, 10)
+surface = ExtResource("2")
+
+[node name="Hangs" parent="PlateHigh1" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 20, 22)
+size = Vector3(2.5, 14.5, 2.5)
+surface = ExtResource("2")
+
+[node name="PlateHigh2" type="Node3D" parent="."]
+
+[node name="Plate" parent="PlateHigh2" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 19, -22)
+size = Vector3(10, 1, 10)
+surface = ExtResource("2")
+
+[node name="Hangs" parent="PlateHigh2" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 20, -22)
+size = Vector3(2.5, 14.5, 2.5)
+surface = ExtResource("2")
+
+[node name="LedgeEast" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 11, 0)
+size = Vector3(8, 1, 24)
+surface = ExtResource("2")
+
+[node name="LedgeWest" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 11, 0)
+size = Vector3(8, 1, 24)
+surface = ExtResource("2")
+
+[node name="Cover1" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, -11)
+size = Vector3(6, 2.5, 2)
+surface = ExtResource("2")
+
+[node name="Cover2" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 12)
+size = Vector3(6, 2.5, 2)
+surface = ExtResource("2")
+
+[node name="Cover3" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, 11)
+size = Vector3(6, 2.5, 2)
+surface = ExtResource("2")
+
+[node name="Cover4" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, -12)
+size = Vector3(6, 2.5, 2)
+surface = ExtResource("2")
+
+[node name="Cover5" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -13)
+size = Vector3(5, 2.5, 2)
+surface = ExtResource("2")
+
+[node name="Cover6" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 13)
+size = Vector3(5, 2.5, 2)
+surface = ExtResource("2")
+
+[node name="Spots" type="Node3D" parent="."]
+
+[node name="Ground1" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 4)
+
+[node name="Ground2" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.1, -30)
+
+[node name="Ground3" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0.1, -30)
+
+[node name="Ground4" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.1, 30)
+
+[node name="Ground5" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0.1, 30)
+
+[node name="Ground6" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0.1, 0)
+
+[node name="Ground7" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0.1, 0)
+
+[node name="Ground8" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -29)
+
+[node name="Ground9" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0.1, -22)
+
+[node name="Ground10" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0.1, 22)
+
+[node name="Ground11" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 8.1, 8)
+
+[node name="Ground12" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 8.1, -8)
+
+[node name="Ground13" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.1, 0)
+
+[node name="Ground14" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0.1, 22)
+
+[node name="Air1" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18, 0)
+slot = "air"
+
+[node name="Air2" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 15, -12)
+slot = "air"
+
+[node name="Air3" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 15, 12)
+slot = "air"
+
+[node name="Air4" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 22, -10)
+slot = "air"
+
+[node name="Air5" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 14, 8)
+slot = "air"
+
+[node name="Air6" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 14, -8)
+slot = "air"
+
+[node name="Air7" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18, -33)
+slot = "air"
+
+[node name="Air8" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 24, 14)
+slot = "air"

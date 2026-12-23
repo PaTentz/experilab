@@ -3,7 +3,7 @@ extends RefCounted
 ## The free air of a level, so what flies finds its way round floors, walls and pillars
 ## (docs/boss_kit.md, "Getting around"): the level cut into cells, the empty ones joined. Made once per level, a
 ## little every tick, the first time something flying has no straight line to where it's going. A
-## level too big for it (VERTIGO): they fly straight, as ever.
+## level too big for it (VERTIGO): they fly straight, as ever. A place whose parts move (ArenaLayouts) has it made again: forget().
 
 const CELL := 3.0          ## metres a cell is wide
 const WIDEST := 4.0        ## ...in a big level, at most: as wide as it takes to stay under MOST
@@ -41,6 +41,11 @@ static func of(f: Node3D) -> AirPath:
 		a._make(f.get_world_3d().direct_space_state)
 		return a if a.ready else null
 	return null
+
+
+## The place changed: its air is looked at again the next time someone asks.
+static func forget(level: Level) -> void:
+	_made.erase(level)
 
 
 ## It's made, or there won't be one: no need to ask again.

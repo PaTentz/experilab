@@ -1,0 +1,405 @@
+extends "res://tests/helpers/fight_suite.gd"
+## The endless mode (docs/endless_mode.md): its waves and who comes in them, the sign before each enemy, the place that changes after each
+## wave (its blocks, where enemies can walk and fly in it), your best wave, trying again.
+
+const ENDLESS := 33
+const WP := preload("res://scripts/enemies/endless/wave_plan.gd")
+const LB := preload("res://scripts/levels/layouts/layout_block.gd")
+const PLAN := "res://resources/endless/waves.tres"
+
+
+func sections() -> Array:
+	return [
+		section("endlessmode", "The endless mode: waves, the sign first, the place changes, your best wave, trying again", func() -> void: await _endless_checks()).on_main(),
+		section("endlessplace", "The endless mode's place: its blocks, each layout's walkable floor and places, doors in it", func() -> void: await _endless_place_checks()).on_main(),
+		section("endlesswaves", "The endless mode's waves on paper: points, prices, who comes when; its settings in the Lab", func() -> void: await _endless_waves_checks()),
+	]
+
+
+func _up_in(a) -> Array:
+	return a.all_fighters().filter(func(f) -> bool: return not f.health.is_dead)
+
+
+func _kill_all(a) -> void:
+	for f in _up_in(a):
+		f.health.take_damage(99999.0, f.global_position, false)
+
+
+## Quick: the times between things as short as they go (what a test isn't about).
+func _hurry(a) -> void:
+	for k: String in ["breath", "goes_in", "comes_in", "come_every", "sign_time"]:
+		a.rules.set(k, 0.1)
+
+
+## Kills whoever comes till wave `n` is on and somebody of it is there.
+func _to_wave(a, n: int) -> bool:
+	return await _until(func() -> bool:
+		if a.number < n:
+			_kill_all(a)
+		return a.number >= n and not _up_in(a).is_empty(), 3000)
+
+
+# ---------------------------------------------------------------- a try
+
+func _endless_checks() -> void:
+	var FR = load("res://scripts/enemies/arena/fight_records.gd")
+	var kept: Dictionary = FR.all.duplicate(true)
+	FR.path = "user://test_endless.json"
+	FR.all = {}
+	FR.loaded = true
+	await _switch_mode(ENDLESS, 20)
+	var run = get_first_node_in_group("run")
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var a = run.fight
+	var empty: bool = a.number == 0 and _up_in(a).is_empty() and a.layouts.now < 0
+	_check("endless: it starts at once, without a 3-2-1, in an empty hall", empty and run.state == run.State.FIGHT and not a.has_boss() and not player.controls_locked, [a.number, a.layouts.now, run.state])
+	# First the place, then a sign, then the enemy: watched every tick of the first wave.
+	var order: Array = []
+	var near := INF
+	var sign_ticks := 0
+	var acted := INF   # (seconds from an enemy's coming in till its first move)
+	var since := {}
+	for i in 1500:
+		await physics_frame
+		var now := "sign" if not a._arrivals.is_empty() else "moving" if a.layouts.moving() else ""
+		for arr in a._arrivals:
+			near = minf(near, arr.global_position.distance_to(player.global_position))
+		sign_ticks += 1 if not a._arrivals.is_empty() and _up_in(a).is_empty() else 0
+		for f in _up_in(a):
+			since[f] = float(since.get(f, 0.0)) + 1.0 / 60.0
+			if f.move != null:
+				acted = minf(acted, float(since[f]))
+			now = "enemy" if not order.has("enemy") else now
+		if now != "" and not order.has(now):
+			order.append(now)
+		if order.has("enemy") and since.values().any(func(t: float) -> bool: return t > 3.0):
+			break
+	var first := _up_in(a)
+	_check("endless: first the place changes, then a sign, about a second later the enemy; none nearer than Distance From You",
+		order == ["moving", "sign", "enemy"] and absf(sign_ticks / 60.0 - a.rules.sign_time) < 0.1 and near >= a.rules.away_from_you - 0.5, [order, sign_ticks, near])
+	_check("endless: they know where you are, and wait a moment before they attack",
+		not first.is_empty() and first.all(func(f) -> bool: return f.fighting()) and acted >= a.rules.first_rest - 0.05, [first.map(func(f) -> String: return "%s %s" % [f.def.title, f.situation]), acted])
+	var hud_wave = get_first_node_in_group("hud").get_node("WaveNumber")
+	_check("endless: the wave you're on is on the screen", hud_wave.number.is_visible_in_tree() and hud_wave.number.text == "WAVE 1", [hud_wave.number.visible, hud_wave.number.text])
+	# The next wave: another place, all your health back, never the same place twice in a row.
+	_hurry(a)
+	player.health = 20.0
+	player.dash.charges = 0.0
+	var places: Array = [a.layouts.now]
+	var whole: Array = []
+	for n in range(2, 9):
+		await _until(func() -> bool:
+			if a.number < n:
+				_kill_all(a)
+			return a.number >= n, 1500)
+		whole.append([player.health, player.dash.charges])
+		var came: bool = await _until(func() -> bool: return not _up_in(a).is_empty(), 1500)
+		places.append(a.layouts.now if came else -9)
+	var twice := range(1, places.size()).any(func(i: int) -> bool: return places[i] == places[i - 1])
+	var each := {}
+	for p: int in places:
+		each[p] = true
+	_check("endless: after each wave the place is another one, never the same twice in a row; all of them come",
+		a.number == 8 and not twice and each.size() == a.layouts.layouts.size() and not each.has(-9), places)
+	_check("endless: all your health and dashes are back as a wave starts", whole[0] == [player.max_health, float(player.dash.max_charges())], whole[0])
+	_check("endless: its style goes on between two waves", player.style.in_fight(), [])
+	# Dying: the wave you got to is kept; the screen says it; trying again starts at the first.
+	var key: String = FR.key_of(a.scene_file_path)
+	_check("endless: the furthest wave is kept as you get there", int(FR.of(key).get("best_wave", 0)) == 8, FR.of(key))
+	player.invulnerable = false
+	player.take_hit(100000.0, player.global_position + Vector3.FORWARD)
+	await _frames(5)
+	var end = get_first_node_in_group("fight_ui").end_screen
+	var said: Array = ["Title", "Sub", "BestTime"].map(func(n: String) -> String: return end.get_node("%" + n).text)
+	_check("endless: dying shows the wave you got to, and that it's your best", a.lost and run.state == run.State.LOST and said == ["WAVE 8", "try 1", "new best"], [a.lost, run.state, said])
+	await _frames(60)
+	_check("endless: once you're dead nobody else comes", a._arrivals.is_empty() and a.number == 8, [a._arrivals.size(), a.number])
+	var b = a.retry()
+	await _frames(5)
+	player.invulnerable = true
+	_check("endless: trying again starts at the first wave, in an empty hall, with your best one known", b.number == 0 and b.layouts.now < 0 and b.best_before == 8 and _up_in(b).is_empty(), [b.number, b.best_before])
+	# Worse than before: it says your best one, and keeps it.
+	_hurry(b)
+	await _to_wave(b, 2)
+	_check("endless: your best one is under the wave", hud_wave.best.visible and hud_wave.best.text == "best 8", hud_wave.best.text)
+	# Killed by what somebody fired (it never "struck" you), with one about to come in that very tick.
+	await _until(func() -> bool: return b._arrivals.is_empty() and b._to_come.is_empty(), 1500)
+	b.set_physics_process(false)
+	var choir: PackedScene = load("res://scenes/enemies/choir.tscn")
+	var late = EnemyArrival.start(b.SIGN, b, choir, Vector3(0, 12, 0), 5.0)
+	late.came.connect(b._on_came.bind(late))
+	b._arrivals.append(late)
+	await _frames(3)
+	var up_then: int = _up_in(b).size()
+	var by = _up_in(b)[0]
+	var shot: HitInfo = HitInfo.make(100000.0, Vector3.FORWARD, "somebody's shot", HitInfo.UNDODGEABLE | HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE)
+	shot.by = by
+	player.invulnerable = false
+	late._left = 0.0
+	player.receive_hit(shot)
+	await _frames(5)
+	_check("endless: killed by a shot: its death title and its name are there", b.lost and by.def.death_title != "" and end.get_node("%DeathLine").text == by.def.death_title
+		and end.get_node("%KilledBy").text == "Killed by: somebody's shot", [b.lost, by.def.death_title, end.get_node("%DeathLine").text, end.get_node("%KilledBy").text])
+	_check("endless: nobody comes in the tick you die", _up_in(b).size() == up_then and b._arrivals.is_empty(), [up_then, _up_in(b).size()])
+	said = ["Title", "Sub"].map(func(n: String) -> String: return end.get_node("%" + n).text)
+	_check("endless: a shorter try keeps your best one", said == ["WAVE 2", "try 2  ·  best wave 8"] and int(FR.of(key)["best_wave"]) == 8 and not end.get_node("%BestTime").visible, said)
+	# A late wave: never more than Most Enemies Alive, nor more of one kind than its file says; it's all there in the end.
+	var c = b.retry()
+	c.rules.start_at = 20
+	c.rules.most_alive = 12
+	_hurry(c)
+	player.invulnerable = true
+	var most := 0
+	var of_kind := {}
+	var seen := {}
+	var fell := 0
+	var killed := 0
+	for i in 5000:
+		await physics_frame
+		var up := _up_in(c)
+		most = maxi(most, up.size() + c._arrivals.size())
+		var kinds := {}
+		for f in up:
+			seen[f.get_instance_id()] = f.scene_file_path
+			kinds[f.scene_file_path] = int(kinds.get(f.scene_file_path, 0)) + 1
+			fell += 1 if f.global_position.y < -2.0 and not f.mover is BurrowMover and not f.mover is DoorMover else 0
+		for k: String in kinds:
+			of_kind[k] = maxi(int(of_kind.get(k, 0)), kinds[k])
+		if i % 12 == 0 and not up.is_empty() and up.size() >= mini(10, c._to_come.size() + up.size()):
+			up[0].health.take_damage(99999.0, up[0].global_position, false)
+			killed += 1
+		if c.number == 20:
+			c.rules.start_at = 1   # (for the next try: this one stays practice)
+		if c.number > 20:
+			break
+	var plan = c.rules.plan
+	var over: Array = plan.enemies.filter(func(e) -> bool: return e.most > 0 and int(of_kind.get(e.scene.resource_path, 0)) > e.most)
+	_check("endless: a late wave: at most so many at once, of a kind too; all of them come, and it ends",
+		c.number == 21 and most <= 12 and most >= 10 and over.is_empty() and seen.size() >= 18 and fell == 0, [c.number, most, over.size(), seen.size(), killed, fell])
+	_check("endless: started at a later wave it's practice: nothing is kept", int(FR.of(key)["best_wave"]) == 8 and c.practicing(), FR.of(key))
+	FR.path = FR.PATH
+	FR.all = kept
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_endless.json"))
+	await _mode_back(10)
+	_check("endless: elsewhere there's no wave number", not get_first_node_in_group("hud").get_node("WaveNumber").number.visible, [])
+
+
+# ---------------------------------------------------------------- the place
+
+func _endless_place_checks() -> void:
+	var hall := AABB(Vector3(-36, 0, -36), Vector3(72, 32, 72))
+	var ways := {
+		"on the floor, near a wall": LB.way_out(AABB(Vector3(30, 0, 0), Vector3(6, 5, 6)), hall).normalized(),
+		"from floor to ceiling": LB.way_out(AABB(Vector3(0, 0, 0), Vector3(3, 32, 3)), hall).normalized(),
+		"hanging": LB.way_out(AABB(Vector3(0, 18, 0), Vector3(4, 16, 4)), hall).normalized(),
+		"in the east wall": LB.way_out(AABB(Vector3(29, 11, 0), Vector3(8, 1, 24)), hall).normalized(),
+		"in the north wall": LB.way_out(AABB(Vector3(0, 9, -37), Vector3(20, 1, 7)), hall).normalized()}
+	_check("endless place: a block comes out of what it stands on or touches; out of the floor whenever it stands there",
+		ways.values() == [Vector3.DOWN, Vector3.DOWN, Vector3.UP, Vector3.RIGHT, Vector3.FORWARD], ways)
+	await _switch_mode(ENDLESS, 20)
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var a = get_first_node_in_group("run").fight
+	a.set_physics_process(false)   # (no waves: only the place)
+	var l = a.layouts
+	var level = get_first_node_in_group("level")
+	var map: RID = level.nav.get_navigation_map()
+	var start: Vector3 = a.spots(0)[0].global_position
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	for which in l.layouts.size():
+		var name_: String = l.title(which)
+		l.change_to(which, 0.1, 0.2)
+		var stands: bool = await _until(func() -> bool: return l.is_ready(), 3000)
+		var plan = level.nav.navigation_mesh
+		await _until(func() -> bool: return NavigationServer3D.map_get_closest_point(map, start).distance_to(start) < 1.0, 3000)
+		await _frames(40)
+		var lost: Array = []
+		for at: Vector3 in l.spots("ground"):
+			var near: Vector3 = NavigationServer3D.map_get_closest_point(map, at)
+			var way: PackedVector3Array = NavigationServer3D.map_get_path(map, at, start, true)
+			if near.distance_to(at) > 1.0 or way.is_empty() or way[-1].distance_to(start) > 1.5:
+				lost.append([at, near, way[-1] if not way.is_empty() else null])
+		var tight: Array = []
+		for slot: String in ["ground", "air"]:   # (room for the widest of them)
+			for at: Vector3 in l.spots(slot):
+				var q := PhysicsShapeQueryParameters3D.new()
+				var s := CapsuleShape3D.new() if slot == "ground" else SphereShape3D.new()
+				s.radius = 1.3 if slot == "ground" else 2.5
+				if slot == "ground":
+					s.height = 3.2
+				q.shape = s
+				q.transform.origin = at + Vector3.UP * (1.75 if slot == "ground" else 0.0)
+				q.collision_mask = 1
+				if not space.intersect_shape(q, 1).is_empty():
+					tight.append([slot, at])
+		_check("endless place: %s stands; every place on its floor leads to where you start, and there's room at each" % name_,
+			stands and plan != null and lost.is_empty() and tight.is_empty() and l.spots("ground").size() >= 10 and l.spots("air").size() >= 4, [stands, lost, tight])
+		var air: bool = await _until(func() -> bool: return AirPath.of(l) != null, 200)
+		_check("endless place: %s: those that fly know its air" % name_, air and l._air_known, [air])
+	# Doors (Knock) in a block that stands still, none while it moves.
+	var west = l._blocks[l.now][0]
+	var from := Vector3(-22.0, 2.0, 0.0)
+	var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3.RIGHT * 10.0, 1)
+	var hit: Dictionary = space.intersect_ray(ray)
+	var knock = load("res://scenes/enemies/knock.tscn").instantiate()
+	knock.brain_on = false
+	root.add_child(knock)
+	knock.global_position = Vector3(0, 0, 500)
+	var DM = load("res://scripts/enemies/movers/door_mover.gd")
+	var on_it: bool = not hit.is_empty() and hit["collider"] == west
+	var door: Dictionary = DM.frame_on(knock, space, hit, Vector3.FORWARD, 1.0) if on_it else {}
+	west.out = 0.99
+	var moving_door: Dictionary = DM.frame_on(knock, space, hit, Vector3.FORWARD, 1.0) if on_it else {}
+	west.out = 1.0
+	knock.queue_free()
+	_check("endless place: a door opens in a block that stands still, not in one on its way", on_it and not door.is_empty() and moving_door.is_empty(), [on_it, door.is_empty(), moving_door.is_empty()])
+	await _endless_ride_checks(player, l)
+	await _mode_back(10)
+
+
+# You on the blocks as they come and go: up with them, never stuck in one or under the floor, the hook lets go of one that's gone.
+func _endless_ride_checks(player, l) -> void:
+	var two: int = range(l.layouts.size()).filter(func(i: int) -> bool: return l.title(i) == "two_walls")[0]
+	var stairs: int = range(l.layouts.size()).filter(func(i: int) -> bool: return l.title(i) == "staircase")[0]
+	var ends: Array = []
+	for at: Vector3 in [Vector3(14, 0.1, 14), Vector3(14, 0.1, 10), Vector3(-14, 0.1, -14), Vector3(0, 0.1, -14), Vector3(14, 0.1, -14)]:
+		if l.now != two:
+			l.change_to(two, 0.1, 0.1)
+			await _until(func() -> bool: return l.is_ready(), 600)
+		l.change_to(stairs, 0.05, 1.5)
+		_put(player, at)
+		await _until(func() -> bool: return l.now == stairs and not l.moving(), 600)
+		await _until(func() -> bool: return player.is_on_floor(), 300)
+		await _frames(10)
+		ends.append(player.global_position.y)
+	_check("endless place: a block that comes up under you takes you up with it", ends[0] > 15.9 and ends[2] > 7.9 and ends[4] > 3.9 and ends.all(func(y: float) -> bool: return y > -0.1), ends)
+	# On what goes into the ceiling or a wall with you on it, or in the way of what comes: slow or fast, you stay in the hall, and end up standing.
+	var bad: Array = []
+	var rode := 0.0
+	for speed: float in [1.0, 0.3]:
+		for at: Vector3 in [Vector3(3.5, 12.6, -22), Vector3(22, 20.1, 19), Vector3(31, 12.1, 5), Vector3(-34, 12.1, -8), Vector3(35.3, 0.1, 18), Vector3(35.3, 0.1, 5), Vector3(0, 0.1, -35.4), Vector3(0, 0.1, 0)]:
+			l.change_to(two, 0.1, 0.1)
+			await _until(func() -> bool: return l.is_ready(), 600)
+			_put(player, at)
+			await _until(func() -> bool: return player.is_on_floor(), 60)
+			var stood: bool = absf(player.global_position.y - at.y) < 0.3
+			l.change_to(stairs, speed, speed)
+			var out := false
+			for i in 60 + int(speed * 130.0):
+				await physics_frame
+				var pos: Vector3 = player.global_position
+				rode = maxf(rode, pos.y)
+				out = out or pos.y > 30.6 or pos.y < -0.4 or absf(pos.x) > 36.0 or absf(pos.z) > 36.0
+			var down: bool = await _until(func() -> bool: return player.is_on_floor(), 300)
+			if not stood or out or not down or not l._air_to_you.is_empty() or l.moving():
+				bad.append([speed, at, stood, out, down, player.global_position, l._air_to_you.size()])
+	_check("endless place: no block can push you out of the hall, through its floor, or hold you", bad.is_empty() and rode > 20.0, [bad, rode])
+	# On one that sinks: a jump off it is a whole jump. What was left on it goes with it; a hook that last held somebody who's gone is no trouble.
+	l.change_to(stairs, 0.1, 0.1)
+	await _until(func() -> bool: return l.is_ready(), 600)
+	var tower: Vector3 = Vector3(14, 16.1, 14)
+	_put(player, tower)
+	await _until(func() -> bool: return player.is_on_floor(), 60)
+	var under: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(tower + Vector3.UP, tower + Vector3.DOWN * 2.0, 1))
+	var mouth = load("res://scenes/enemies/deepmouth.tscn").instantiate()
+	mouth.brain_on = false
+	root.add_child(mouth)
+	mouth.place_at(tower + Vector3(1.5, 0, 0))
+	await _frames(3)
+	mouth.health.take_damage(99999.0, tower, false)
+	root.get_node("Fx").bullet_hole(under["position"], under["normal"], under["collider"])
+	await _until(func() -> bool: return not root.find_children("*", "DeepmouthRemains", true, false).is_empty(), 200)
+	var remains: Array = root.find_children("*", "DeepmouthRemains", true, false)
+	var hole = root.get_node("Fx").shots.holes.back()
+	var on_block: bool = not remains.is_empty() and remains[0].get_parent() == under["collider"] and hole.get_parent() == under["collider"]
+	var somebody := Node3D.new()
+	root.add_child(somebody)
+	player.grapple.caught = somebody
+	somebody.free()
+	l.change_to(two, 1.0, 0.1)
+	await _until(func() -> bool: return under["collider"].out < 0.55, 120)
+	var sinks: float = under["collider"].step.y * 60.0
+	var rode_it: bool = player.is_on_floor()
+	Input.action_press("jump")
+	var up := -99.0
+	for i in 4:
+		await physics_frame
+		up = maxf(up, player.velocity.y)
+	Input.action_release("jump")
+	_check("endless place: a jump off a block that sinks is a whole jump", rode_it and sinks < -10.0 and up > player.jump_velocity * 0.9, [rode_it, sinks, up, player.jump_velocity])
+	await _until(func() -> bool: return l.now == two and not l.moving(), 200)
+	await _frames(3)
+	_check("endless place: holes and what's left of the dead go with the block they're on", on_block and not is_instance_valid(hole) and not is_instance_valid(remains[0]), [on_block, remains.size()])
+	l.change_to(stairs, 0.1, 0.1)
+	await _until(func() -> bool: return l.is_ready(), 600)
+	# The hook in a block that goes: it lets go once the block is gone.
+	_put(player, Vector3(12, 0.1, 0))
+	await _frames(20)
+	_aim_at(player, Vector3(2.0, 14, 0))
+	await _frames(2)
+	player.grapple.press()
+	var held: bool = await _until(func() -> bool: return player.grapple.state == player.grapple.HOOKED and player.grapple.caught != null, 60)
+	var on = player.grapple.caught
+	l.change_to(two, 0.1, 0.1)
+	await _until(func() -> bool: return l.now == two and not l.moving(), 200)
+	await _frames(2)
+	_check("endless place: your hook lets go of a block that's gone", held and on in l._blocks[stairs] and player.grapple.state != player.grapple.HOOKED, [held, on, player.grapple.state])
+
+
+# ---------------------------------------------------------------- on paper, and in the Lab
+
+func _endless_waves_checks() -> void:
+	var plan = load(PLAN)
+	var rules = load("res://scripts/enemies/endless/endless_rules.gd").new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var wrong: Array = []
+	var points: Array = []
+	var sizes: Array = []
+	for n in range(1, 31):
+		var p: float = rules.points(n)
+		points.append(p)
+		var size := 0
+		var cheapest: float = plan.enemies.filter(func(e) -> bool: return e.from_wave <= n).map(func(e) -> float: return e.price).min()
+		for k in 20:
+			var who: Array = plan.pick(n, p, rng)
+			size += who.size()
+			var cost: float = who.reduce(func(s: float, e) -> float: return s + e.price, 0.0)
+			if cost > p + 0.01 and n > 1 and cost - p > 8.0:
+				wrong.append([n, "costs too much", cost, p])
+			if p - cost >= cheapest and who.size() > 0:
+				wrong.append([n, "points left", cost, p])
+			if who.any(func(e) -> bool: return e.from_wave > n):
+				wrong.append([n, "too early"])
+			if who.all(func(e) -> bool: return e.needs_others):
+				wrong.append([n, "only ones that need others"])
+			for e in plan.enemies:
+				if e.from_wave == n and n > 1 and not who.has(e):
+					wrong.append([n, "a new one isn't there", e.scene.resource_path])
+		sizes.append(size / 20.0)
+	var grows := range(1, points.size()).all(func(i: int) -> bool: return points[i] > points[i - 1])
+	_check("endless waves: each has more points than the last, spent to the end every time; a new enemy is there in its first wave; the Winch never alone",
+		wrong.is_empty() and grows and sizes[0] < 3.0 and sizes[19] > 20.0, [wrong.slice(0, 5), sizes])
+	var none: Array = WP.new().pick(3, 10.0, rng)
+	_check("endless waves: a plan with nobody in it brings nobody", none.is_empty(), none.size())
+	var kinds: Array = DirAccess.get_files_at("res://resources/modes")
+	_check("endless waves: all eleven enemies are in it", plan.enemies.size() == 11 and plan.enemies.all(func(e) -> bool: return kinds.has(e.scene.resource_path.get_file().get_basename() + ".tres")), plan.enemies.size())
+	rules.free()
+	# Its settings: in the Lab, each with its words, where the layout says.
+	await _switch_mode(ENDLESS, 20)
+	var lab = root.get_node("Lab")
+	var s = lab.find_section("Endless mode")
+	var bad: Array = []
+	var props: Array = s.props.filter(func(p: Dictionary) -> bool: return not LabSection.is_heading(p)) if s != null else []
+	if s != null:
+		var font: Font = ThemeDB.fallback_font
+		for p in props:
+			var said: String = LabNames.of("Endless mode", p["name"])
+			if lab.knob_doc("Endless mode", p["name"]).length() < 12 or font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 180.0:
+				bad.append([p["name"], said])
+	_check("endless: its settings are in the Lab (Enemies > Endless mode), each with a name that fits and a line that says what it does", props.size() == 15 and bad.is_empty(), [props.size(), bad])
+	_check("endless: its settings off MAIN don't keep a boss's best time from being saved", s != null and not s.fight, [])
+	var arena = lab.find_section("Arena")
+	_check("endless: the arena shows no setting that does nothing here", arena != null and not arena.props.any(func(p) -> bool: return p["name"] in ["wave_gap", "hunts_after"]), [])
+	await _mode_back(10)

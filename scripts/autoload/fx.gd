@@ -404,9 +404,10 @@ func throw_bits(at: Vector3, way: Vector3, count: int, how_fast: float, colors: 
 	spray(look, at, way, colors if not colors.is_empty() else HIT_YELLOW, 1.0, count, how_fast / maxf(look.speed, 0.01), 1.0, 1.0)
 
 
-func bullet_hole(at: Vector3, normal: Vector3) -> void:
+## `on`: what was hit; a moving floor or wall takes the hole along.
+func bullet_hole(at: Vector3, normal: Vector3, on: Object = null) -> void:
 	if bullet_holes_enabled:
-		shots.bullet_hole(at, normal)
+		shots.bullet_hole(at, normal, on)
 
 
 ## A spent shell out of a gun at `from`; `b`: how the gun is held; `gun`: whose, for its own shell (WeaponModel.casing).

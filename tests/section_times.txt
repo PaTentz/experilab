@@ -171,3 +171,6 @@ labgone 3.0
 runner 1.4
 perf 3.9
 kitmode 3.5
+endlessmode 14
+endlessplace 14
+endlesswaves 4

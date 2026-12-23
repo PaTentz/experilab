@@ -112,3 +112,10 @@ Here pieces come out of the floor, the walls and the ceiling: things to go under
 **The small version now (Claude's proposal, instead of the one above):** one plain big hall, three layouts of plain grey blocks, waves without an end bought with prices from today's 11 enemies, at most about 30 at once,
 each coming in with a sign first, the wave on the screen, your best one saved. Nearly only new files; today's fights stay as they are.
 **Asked by Claude:** build this small version now?
+
+**User (build this small version now?):** "Build it"
+**Built (2026-12-23), as said above:** the hall, three layouts of plain grey blocks, waves bought with prices from today's 11 enemies, at most 30 at once, a sign a second before each comes in, the wave on the screen, your
+best one saved. How it works and how to make a layout: [endless_mode.md](../endless_mode.md).
+**Claude's own first guesses, all settings or files, nothing agreed:** all your health and dashes back at each wave, as in ULTRAKILL (Lab > Enemies > Endless mode > Full Health Each Wave); the prices and from which wave each enemy
+comes; how fast it gets harder; the size of the hall (72 by 72 by 32 metres); you can start at a later wave to try it, as practice that isn't saved.
+**Still open:** full health each wave or not; can you hit an enemy while it's still coming (today: no, it isn't there yet); what it's called; where its door is.

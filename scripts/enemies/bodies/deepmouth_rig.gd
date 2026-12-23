@@ -121,7 +121,8 @@ func fall() -> void:
 		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, global_position + Vector3.DOWN * 3.0, Layers.SOLID))
 		if not hit.is_empty() and (hit["normal"] as Vector3).y > 0.7:   # (over nothing there's no floor to lie on)
 			var left := DeepmouthRemains.new()
-			Fx.world().add_child(left)
+			var on: Node = hit["collider"] if hit["collider"] is AnimatableBody3D else Fx.world()   # (a moving floor takes it along)
+			on.add_child(left)
 			left.take(eels, water, hit["position"], spills, eels_leave)
 
 

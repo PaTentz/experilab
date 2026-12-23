@@ -32,7 +32,9 @@ func fill(ui: FightUi) -> void:
 	var t := a.since_end()
 	(%Dim as CanvasItem).modulate.a = clampf(t / 0.4, 0.0, 1.0) * ui.end_dark
 	(%Box as CanvasItem).modulate.a = clampf((t - 0.25) / 0.3, 0.0, 1.0)
-	if a.won:
+	if a is EndlessArena:
+		_reached(a as EndlessArena, ui.player)
+	elif a.won:
 		_won(a)
 	else:
 		_lost(a, ui.player)
@@ -82,6 +84,20 @@ func _lost(a: FightArena, player: Player) -> void:
 	_line("Times", times_line(a, r))
 	var killed := int((r.get("killed_by", {}) as Dictionary).get(a.killed_by, 0))
 	_line("KilledBy", "Killed by: %s" % a.killed_by + (" (%s time)" % ordinal(killed) if killed >= 2 else "") if a.killed_by != "" else "")
+	_line("Hint", _again_keys(player) if a.can_retry() else "")
+
+
+## The endless mode: the wave you got to, your best one, who killed you with what, the keys.
+func _reached(a: EndlessArena, player: Player) -> void:
+	_only(["DeathLine", "Title", "Sub", "BestTime", "KilledBy", "StyleRow", "Hint"])
+	var r := a.record()
+	var best := int(r.get("best_wave", 0))
+	_line("DeathLine", a.killer.death_title if a.killer != null else "")
+	(%Title as Label).text = "WAVE %d" % a.number
+	(%Title as Label).modulate = Color.WHITE
+	(%Sub as Label).text = "practice" if a.practicing() else "try %d" % int(r["tries"]) + ("  ·  best wave %d" % best if best > a.number else "")
+	_line("BestTime", "new best" if not a.practicing() and a.number > a.best_before else "")
+	_line("KilledBy", "Killed by: %s" % a.killed_by if a.killed_by != "" else "")
 	_line("Hint", _again_keys(player) if a.can_retry() else "")
 
 
