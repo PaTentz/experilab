@@ -74,3 +74,11 @@ they add up, and you lose them when you die (Hades; Risk of Rain 2, which the us
 **Claude's pick (nothing agreed):** first without upgrades: it can be tried with what's there, and picking one between waves can be added later without redoing it. Worst thing: without them, it only lasts as long as beating
 your own best is fun. Worst thing with them: it takes a lot of upgrades to stay interesting, and a lucky try can win by itself.
 **Asked by Claude:** in one try, do you want to get stronger as you go, or stay the same and only play better?
+
+**User (get stronger as you go in one try?):** "No, just play better"
+**Decided: no upgrades during a try. You start every try the same and only get further by playing better.**
+**What Claude takes from it (nothing agreed):**
+- The number to beat is the wave you reached, so a try has to be fair: when you die it was you, not bad luck. So which enemies come in a wave can vary, but how hard wave 10 is can't.
+- It fits "your kills build the place": killing them in good spots is one more way to play better, and a bad place is your own doing.
+- Worst thing: somebody who is losing gets a bad place on top of it. So what comes up may only ever help you move, never shut you in.
+**Asked by Claude (again, now without any looks):** what changes the place between waves: where you killed them, or the game by itself? Claude's pick: where you killed them.
