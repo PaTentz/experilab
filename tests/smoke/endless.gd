@@ -155,6 +155,7 @@ func _endless_checks() -> void:
 	var seen := {}
 	var fell := 0
 	var killed := 0
+	var quiet := 0   # (ticks nobody has been on the way: those left have to wait till one of their kind is dead)
 	for i in 5000:
 		await physics_frame
 		var up := _up_in(c)
@@ -166,7 +167,8 @@ func _endless_checks() -> void:
 			fell += 1 if f.global_position.y < -2.0 and not f.mover is BurrowMover and not f.mover is DoorMover else 0
 		for k: String in kinds:
 			of_kind[k] = maxi(int(of_kind.get(k, 0)), kinds[k])
-		if i % 12 == 0 and not up.is_empty() and up.size() >= mini(10, c._to_come.size() + up.size()):
+		quiet = quiet + 1 if c._arrivals.is_empty() else 0
+		if i % 12 == 0 and not up.is_empty() and (up.size() >= mini(10, c._to_come.size() + up.size()) or quiet > 30):
 			up[0].health.take_damage(99999.0, up[0].global_position, false)
 			killed += 1
 		if c.number == 20:

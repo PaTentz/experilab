@@ -12,6 +12,7 @@ in `scenes/level_kit/`.
 | `hub_level.gd`, `vertigo.gd` | a level with doors to the fights; VERTIGO, the main one | |
 | `pieces/` | floors, walls, ramps, stairs, balls, trees; `surface.gd` is what a piece is made of | [level_pieces.md](../../docs/level_pieces.md) |
 | `whole/` | pieces melted into one smooth surface, with a Bake button | [level_pieces.md](../../docs/level_pieces.md) |
+| `layouts/` | a hall whose blocks come and go: the endless mode's | [endless_mode.md](../../docs/endless_mode.md) |
 | `gameplay/`, `enemies/`, `props/` | doors, pickups, targets; groups of enemies; candles, grass, chains | [level_parts.md](../../docs/level_parts.md) |
 | `zones/` | a box that notices you: checkpoints, jump pads, music, sky, ways through | [zones.md](../../docs/zones.md) |
 | `hazards/` | what hurts, and what moves | [hazards.md](../../docs/hazards.md) |

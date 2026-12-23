@@ -13,6 +13,7 @@ have: [docs/bosses.md](../../docs/bosses.md).
 | `special/` | parts a few enemies have: eyes that are a light, a cord, a doorway, something that bursts inside |
 | `bosses/` | a boss's own: its way in, its rally, two that are one boss, how a phase begins |
 | `arena/` | a fight's place: who comes in and when, tries, records, cover that breaks |
+| `endless/` | the endless mode: its waves, who comes, the sign before an enemy is there ([endless_mode.md](../../docs/endless_mode.md)) |
 | `enemy_tuning.gd` | what goes for all of them at once (Lab > Enemies > All enemies) |
 
 ## How a Fighter works
