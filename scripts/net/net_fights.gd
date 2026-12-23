@@ -7,7 +7,8 @@ extends Node
 ## everyone has answered or the time is up; nobody joins after that.
 ## The host keeps the list of fights (who leads, who's in) and passes the messages on.
 ## Each fight is a place of its own (Net.place): two fights of the same boss don't mix.
-## (Its bosses are not on your friends' screens yet: README.md, what is missing.)
+## In some of them only the leader fights and the others watch (ModeInfo.friends_watch: NetWatch shows them the fight); in the rest everyone has
+## the boss for themselves (README.md, what is missing).
 
 const PLACE_BASE := 1000           ## a fight's place number is this + its own number
 const INVITE_TIME := 10.0          ## seconds to answer a door invite
@@ -40,6 +41,27 @@ func leader() -> int:
 	return int(fight.get("leader", NetLink.HOST))
 
 
+## A fight like this one: only whoever opens the door fights, the others watch?
+static func is_to_watch(mode: int) -> bool:
+	var m := Modes.get_mode(mode)
+	return m != null and m.friends_watch
+
+
+## You're in such a fight, as the one who fights or as one who watches.
+func watched_place() -> bool:
+	return in_fight() and is_to_watch(int(fight.mode))
+
+
+## You're in it only to watch.
+func watching() -> bool:
+	return watched_place() and leader() != Net.my_id()
+
+
+## The how-manieth to come in after the leader you are (they are 0).
+func my_place_in_it() -> int:
+	return maxi((fight.get("roster", []) as Array).find(Net.my_id()), 0)
+
+
 ## The leader's countdown waits while the invite is open.
 func waiting() -> bool:
 	return Net.online() and not fight.is_empty() and leader() == Net.my_id() and not bool(fight.get("closed", true))
@@ -52,8 +74,14 @@ static func shared(mode: int) -> bool:
 
 # ---------------------------------------------------------------- opening a door (Run._on_door)
 
-## You walked through a hub's boss door: your game runs that fight. Your party in this hub gets asked.
+## You walked through a hub's boss door: your game runs that fight. Your party in this hub gets asked. (Did one of them just go in there
+## and you're being asked? Then going through that door is your yes: the host sees to it, whoever of you two was first.)
 func open(mode: int, door: String, hub: int) -> void:
+	if not invite.is_empty():
+		if int(invite.mode) == mode and int(invite.hub) == hub:
+			_hide_invite()
+		else:
+			answer(false)
 	fight = {id = 0, mode = mode, leader = Net.my_id(), roster = [Net.my_id()], closed = not shared(mode), hub = hub, door = door, entered = false}
 	_to_host(["open", mode, door, hub, shared(mode)])
 
@@ -91,6 +119,10 @@ func _host_take(from: int, kind: String, a: Array) -> void:
 			if not NetLink.fits(a, [TYPE_INT, TYPE_STRING, TYPE_INT, TYPE_BOOL]):
 				return
 			_close_fights_of(from)
+			var theirs := _asked_into(from, int(a[0]), int(a[2]))
+			if theirs > 0:
+				_host_take(from, "answer", [theirs, true])
+				return
 			var id := _next_id
 			_next_id = _next_id % 60000 + 1
 			var invited: Array = []
@@ -119,6 +151,15 @@ func _host_take(from: int, kind: String, a: Array) -> void:
 		"leave":
 			if a.size() >= 1 and a[0] is int:
 				_left(int(a[0]), from)
+
+
+## Host: the fight behind that same door this player is being asked into right now (0: none).
+func _asked_into(peer: int, mode: int, hub: int) -> int:
+	for id: int in _reg:
+		var f: Dictionary = _reg[id]
+		if not f.closed and int(f.mode) == mode and int(f.hub) == hub and (f.invited as Array).has(peer) and not (f.answered as Dictionary).has(peer):
+			return id
+	return 0
 
 
 ## Host: someone is out of a fight (went back, or left the game). The leader gone = it's over.
@@ -195,11 +236,16 @@ func answer(yes: bool) -> void:
 
 func _pulled(id: int, mode: int, door: String, hub: int, lead: int, roster: Array) -> void:
 	_hide_invite()
-	if GameFlow.mode != hub:
+	var by_yourself := not fight.is_empty() and int(fight.id) == 0 and int(fight.mode) == mode   # (you went through that door too: open())
+	if GameFlow.mode != hub and not (by_yourself and GameFlow.mode == mode):
 		_to_host(["leave", id])   # (moved on meanwhile)
 		return
 	fight = {id = id, mode = mode, leader = lead, roster = roster, closed = false, hub = hub, door = door, entered = false}
 	pulled += 1
+	if by_yourself:
+		if GameFlow.mode == mode:   # (in there already, in an arena made for a fight of your own: once more, for theirs)
+			GameFlow.play(mode)
+		return
 	Trip.begin(hub, door, mode)   # (in through the same door: out of it again afterwards)
 	GameFlow.play(mode)
 
@@ -208,14 +254,23 @@ func _pulled(id: int, mode: int, door: String, hub: int, lead: int, roster: Arra
 func _fight_over() -> void:
 	var was := fight
 	fight = {}
-	if was.is_empty() or GameFlow.mode != int(was.mode):
+	if was.is_empty():
+		return
+	var on_the_way := not bool(was.entered) and GameFlow.mode == int(was.hub)
+	if GameFlow.mode != int(was.mode) and not on_the_way:
 		return
 	Net.last_message = "The fight ended: %s left it." % String(Net.names.get(int(was.leader), "the leader"))
-	var run := get_tree().get_first_node_in_group("run") as Run
-	if run != null:
-		get_tree().create_timer(1.5).timeout.connect(func() -> void:
-			if is_instance_valid(run) and run.is_inside_tree():
-				run.back_to_hub())
+	if on_the_way:   # (still on your way in: turn round, or you'd stand in there alone with him)
+		_back_to_hub()
+		return
+	get_tree().create_timer(1.5).timeout.connect(func() -> void:
+		if fight.is_empty() and GameFlow.mode == int(was.mode):   # (also if you restarted meanwhile)
+			_back_to_hub())
+
+
+func _back_to_hub() -> void:
+	Trip.to = -1
+	GameFlow.play(Trip.home())
 
 
 # ---------------------------------------------------------------- each frame
@@ -255,7 +310,8 @@ func reset() -> void:
 func _show_invite() -> void:
 	var boss := Modes.boss_of(int(invite.mode))
 	var left := maxf((int(invite.until) - Time.get_ticks_msec()) / 1000.0, 0.1)
-	Net.ask.ask("fight", "%s is going in to fight %s.  Join?" % [invite.name, boss if boss != "" else Modes.key_of(int(invite.mode)).to_upper()],
+	Net.ask.ask("fight", ("%s is going in to fight %s.  Go in and watch?" if is_to_watch(int(invite.mode)) else "%s is going in to fight %s.  Join?")
+		% [invite.name, boss if boss != "" else Modes.key_of(int(invite.mode)).to_upper()],
 		left, answer)
 
 

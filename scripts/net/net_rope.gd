@@ -91,7 +91,7 @@ func pull(p: Player, delta: float, _wish: Vector3) -> Vector3:
 
 ## A rope event from friend `whose`: [what, who, ...]. Only the one it's about does anything.
 func on_event(whose: int, args: Array) -> void:
-	if args.size() < 2 or not args[0] is String or not args[1] is int:
+	if args.size() < 2 or not args[0] is String or not args[1] is int or Net.fights.watched_place():
 		return
 	for i in range(2, args.size()):   # (only plain values come in a rope event)
 		if not (args[i] is String or args[i] is float or args[i] is int or args[i] is Vector3):

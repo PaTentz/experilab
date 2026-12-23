@@ -144,7 +144,7 @@ func lamps() -> Array[OmniLight3D]:
 func list() -> Array:
 	if _arena == null:
 		return []
-	if not keeps:
+	if not keeps or _arena.watched:   # (a friend's fight: their cuts, not yours)
 		return _own
 	if FightRecords.hands_off():
 		return _scripted.get_or_add(_arena.scene_file_path, [])
@@ -179,6 +179,12 @@ func add(at: Vector3, half: Vector3, shape := ShotDef.Shape.LINE, after_burning 
 		_shown.pop_front().queue_free()
 
 
+## (Online) You watch a friend's fight: these are in their wall.
+func show_these(cuts: Array) -> void:
+	_own = cuts.filter(func(c: Variant) -> bool: return _is_cut(c) and Vector2(c[2], c[3]).length() <= LONGEST + 0.1)
+	_again()
+
+
 # Every one in the list anew.
 func _again() -> void:
 	if not _ready_now:
@@ -204,9 +210,9 @@ func _again() -> void:
 		_show(mesh, true, 0.0)
 
 
-# (a saved one: the file can hold anything)
+# (a saved one, or a friend's: it can be anything)
 static func _is_cut(c: Variant) -> bool:
-	return c is Array and (c as Array).size() == 5 and (c as Array).all(func(x: Variant) -> bool: return x is float or x is int)
+	return c is Array and (c as Array).size() == 5 and (c as Array).all(func(x: Variant) -> bool: return (x is float or x is int) and absf(x) <= 200.0)
 
 
 func _show(mesh: ArrayMesh, at_once: bool, wait: float) -> void:

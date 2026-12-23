@@ -40,6 +40,8 @@ signal left            ## "leave" on its screen (in a run: the run decides where
 ## After you die, how long (seconds) before a key takes you back in: a breath, not a wait.
 @export var retry_delay := 1.5
 
+const BESIDE := 3.0   ## (online) those who watch start this far beside the one who fights, and from each other (metres)
+
 ## Practice: every try starts its main fighter at this phase (1 = from the start). Set with
 ## the console: arena phase <n>.
 static var practice_phase := 1
@@ -48,6 +50,8 @@ static var practice_phase := 1
 var start_phase := 1     ## this fight starts at this phase anyway (a mode that tests one: ModeInfo.start_phase). Practice too
 var run_owned := false   ## a run owns this fight: "leave" asks the run (left) instead of respawning you at the level's start
 var again := false       ## you died in here a moment ago: this is the next try
+var watched := false     ## (online) a friend of yours fights here and you watch: its boss is a copy of theirs (WatchedFighter), nothing hurts you, and you can't lose or win it
+var watcher := 1         ## ...which one of those who watch you are: each stands somewhere else at the start
 var pair: Pair           ## its fighters are two that are one boss (a node called "Pair"); null: they aren't
 
 # How this try goes.
@@ -111,7 +115,9 @@ func _ready() -> void:
 			turn_into(starts_at())
 			m.skip_to_phase.call_deferred(starts_at())
 	_player = Players.local()
-	if _player != null:
+	if _player != null and watched:
+		_player.spare(self)
+	elif _player != null:
 		_player.fight = self   # (dying here, falling off too, is the death screen, then a retry)
 		_player.died.connect(_on_player_died)
 
@@ -119,6 +125,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Fighters.fight_over(self)
 	if _player != null and is_instance_valid(_player):
+		if watched:
+			_player.unspare(self)
 		if _player.fight == self:
 			_player.fight = null
 		if _player.died.is_connected(_on_player_died):
@@ -163,12 +171,12 @@ static func of(n: Node) -> FightArena:
 
 ## The phase this fight starts at.
 func starts_at() -> int:
-	return maxi(start_phase, practice_phase)
+	return start_phase if watched else maxi(start_phase, practice_phase)   # (a friend's fight: your practice isn't theirs)
 
 
-## A practice run (it skipped ahead): its tries and times don't go in the records.
+## A practice run (it skipped ahead), or not your fight: its tries and times don't go in the records.
 func practicing() -> bool:
-	return _practiced or starts_at() > 1
+	return _practiced or starts_at() > 1 or watched
 
 
 ## Seconds in the phase you're in now, this try.
@@ -198,11 +206,13 @@ func _bring_wave() -> Array[Fighter]:
 			push_warning("%s: wave %d has %d fighters but only %d SPAWN spots are there: %s doesn't come" % [scene_file_path, _wave, n, spawn.size(), fighters[at].resource_path.get_file()])
 			continue
 		var f := fighters[at].instantiate() as Node3D
+		if watched and f is Fighter:
+			WatchedFighter.put_on(f as Fighter)
 		add_child(f)
 		f.global_transform = spawn[i].global_transform
 		if f is Fighter:
 			out.append(f)
-			if hunts_after >= 0.0:
+			if hunts_after >= 0.0 and not watched:
 				var hunter := f as Fighter
 				get_tree().create_timer(maxf(hunts_after, 0.05), false, true).timeout.connect(hunter.notice_if_idle)
 	_came += n
@@ -513,6 +523,13 @@ func _on_fighter_died() -> void:
 	fire("fight_won")   # (the room can answer: the Pit's ceiling tears open)
 
 
+## (Online, you watch) The one who fights here won: the place and the sky answer that, and you stay till they leave.
+func friend_won() -> void:
+	Volley.clear_all(get_tree(), all_fighters())
+	won_fight.emit()
+	fire("fight_won")
+
+
 ## (Pair) This phase is won and there's no next one yet: it ends here, and doesn't count as beaten.
 func phase_over() -> void:
 	if lost or won:
@@ -594,12 +611,18 @@ func retry() -> FightArena:
 	fresh.transform = at
 	fresh.run_owned = run_owned
 	fresh.start_phase = start_phase
+	fresh.watched = watched
+	fresh.watcher = watcher
 	fresh.again = true
 	_unfreeze()
 	parent.remove_child(self)   # (not free(): this may be its own input callback)
 	queue_free()
 	parent.add_child(fresh)
-	fresh.put_player_at_start()
+	if watched and _player != null:   # (you stay where you are)
+		_player.grapple.release()
+		fresh.keep_you_in()
+	else:
+		fresh.put_player_at_start()
 	retried.emit(fresh)
 	return fresh
 
@@ -630,4 +653,21 @@ func put_player_at_start() -> void:
 	var start := spots(ArenaSpot.Kind.START)
 	var at: Transform3D = start[0].global_transform if not start.is_empty() else global_transform
 	at.origin += Vector3.UP * 0.1
+	if watched:   # (beside whoever fights: on their right, on their left, further right...)
+		@warning_ignore("integer_division")
+		at.origin += at.basis.x.normalized() * BESIDE * ((watcher + 1) / 2) * (1 if watcher % 2 == 1 else -1)
 	_player.respawn(Transform3D(Basis(Vector3.UP, at.basis.get_euler().y), at.origin))
+
+
+## (Online, you watch) The place changed around you: if you're in or behind its walls now, you're put at its start.
+func keep_you_in() -> void:
+	for i in 2:   # (its walls are there for a ray only then)
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+	var start := spots(ArenaSpot.Kind.START)
+	if _player == null or start.is_empty():
+		return
+	var from := start[0].global_position + Vector3.UP * 1.5
+	if Combat.level_between(get_world_3d().direct_space_state, from, _player.global_position + Vector3.UP * 0.9, _player):
+		put_player_at_start()

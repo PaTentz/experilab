@@ -7,6 +7,7 @@ func sections() -> Array:
 		section("down", "Online: down, and a friend gets you up", func() -> void: await _net_down_checks()),
 		section("gaps", "Online: what enemies can read off a friend", func() -> void: await _friend_gap_checks()),
 		section("fightnet", "Online: going into a fight together, one health bar for both", func() -> void: await _net_fight_checks()),
+		section("watchboss", "Online: a friend opened the Blade's door: you watch their fight, and he doesn't know you're there", func() -> void: await _watch_boss_checks()).on_main(),
 		section("net", "Online: addresses, names, a friend's smooth movement", func() -> void: await _net_checks()),
 		section("party", "Online: parties, invites, who may hurt whom", func() -> void: await _net_party_checks()),
 		section("ask", "Online: the yes / no box", func() -> void: await _net_ask_checks()),
@@ -291,6 +292,13 @@ func _net_fight_checks() -> void:
 	fights.open(13, "DoorGunner", 7)
 	var id3: int = int(fights.fight.get("id", 0))
 	var alone: bool = (fights._reg[id3].invited as Array) == [5, 6] and fights.waiting()
+	# Both of you go through that same door: it's one fight, the first one's. Another door: a fight of their own.
+	fights.take(5, ["open", 13, "DoorGunner", 7, true])
+	var same_door: bool = fights._reg.size() == 1 and (fights._reg[id3].roster as Array) == [me, 5]
+	fights.take(6, ["open", 12, "DoorDummy", 7, true])
+	var other_door: bool = fights._reg.size() == 2 and (fights._reg[id3].roster as Array) == [me, 5]
+	_check("door (host): a friend who goes through your door too while they're being asked is in your fight, not in one of their own; another door is another fight", same_door and other_door, [same_door, other_door, fights._reg])
+	fights.peer_left(6)
 	# The leader's game closes: the fight is gone.
 	fights.peer_left(me)
 	var cleared: bool = fights._reg.is_empty()
@@ -836,6 +844,17 @@ func _same_looks_checks() -> void:
 			n.queue_free()
 	_check("same looks: a friend's projectile flies here as a copy of the same file that hurts nobody (their game does the hitting); a file from outside resources/ is ignored",
 		copy_flew and (me == null or me.health == my_hp), [copies.size(), copy_flew])
+	# One of yours is told to them as your move, and not a second time as an enemy's (they saw a pink ball beside it).
+	var fired := []
+	for mine: bool in [true, false]:
+		var s = load("res://scripts/projectiles/shot.gd").new()
+		s.def = load("res://resources/enemies/shots/bolt.tres")
+		s.yours = mine
+		net.foes._on_node_added(s)
+		fired.append(net.foes._new.has(s))
+		net.foes._new.erase(s)
+		s.free()
+	_check("same looks: a projectile of yours goes to your friends once, as yours; an enemy's goes as an enemy's", fired == [false, true], fired)
 	# Sliding fast: sparks. Their sword swinging: the arc.
 	pal.flags = 4 | 2
 	pal.vel = Vector3(9, 0, 0)
@@ -1650,3 +1669,223 @@ func _friend_body_checks() -> void:
 	_check("friend's body: eight players get eight different colours, the same on every screen, none of them red",
 		colours.size() == 8 and same and red.is_empty(), [colours.size(), same, red])
 	await _frames(2)
+
+
+## A friend fights the Blade and you watch (NetWatch, WatchedFighter): what their game tells of him is made up here. Then the other side:
+## you fight him and a friend watches. (Two real games do the same in tests/run_net.sh.)
+func _watch_boss_checks() -> void:
+	var net = root.get_node("Net")
+	var W = load("res://scripts/net/net_watch.gd")
+	var was := [net.state, net.names.duplicate(), net.fights.fight]
+	net.state = net.State.HOSTING
+	var me: int = net._my_id()
+	net.names = {me: "Me", 5: "Pal"}
+	net.fights.fight = {id = 1, mode = 29, leader = 5, roster = [5, me], closed = true, hub = _flow().mode, door = "", entered = false}
+	var player = await _switch_mode(29, 20)
+	var run = get_first_node_in_group("run")
+	var he = run.fight.main_fighter() if run != null and run.fight != null else null
+	if he == null or not run.fight.watched:
+		_check("watching a friend's Blade: you're in the arena, as one who watches", false, [run, he])
+		net.fights.fight = was[2]
+		net.state = was[0]
+		net.names = was[1]
+		return
+	var tries: int = int(run.fight.record()["tries"])
+	var first_arena = run.fight
+	var start: Vector3 = run.fight.spots(ArenaSpot.Kind.START)[0].global_position
+	var beside: float = Vector2(player.global_position.x - start.x, player.global_position.z - start.z).length()
+	var names: PackedStringArray = W.names_of(he)
+	_check("watching: you come in beside your friend, not inside them", absf(beside - run.fight.BESIDE) < 0.2, beside)
+	_check("watching: he's a copy that isn't among your enemies, no fight of yours starts, and nothing here hurts you",
+		he.get_script() == load("res://scripts/net/watched_fighter.gd") and not he.is_in_group("enemies") and he.collision_layer == 0
+		and run.state == run.State.SANDBOX and player.fight == null and player.is_spared(), [he.is_in_group("enemies"), run.state, player.fight])
+	# Where he is, what he does, what he has left: as in their game.
+	var f := {at = Vector3(6, 0, 4), yaw = 1.0, health = 0.9, try = 1, phase = 1, shows = -1, swing = 0, does = &"fight", bits = 0, open = 0.0, time = -1.0}
+	await _boss_feed(net, he, f, 25)
+	var there: bool = he.global_position.distance_to(f.at) < 0.05 and absf(he.rotation.y - 1.0) < 0.02 and absf(he.health.health - he.health.max_health * 0.9) < 1.0 and he.situation == &"fight"
+	var after: Node = he.target
+	_check("watching: he stands where he stands there, with what he has left, and he's after your friend, not you",
+		there and after != null and after == net.remotes.get(5), [he.global_position, he.rotation.y, he.health.health, he.situation, after])
+	# A swing of his: the same animation, as far as it is there.
+	f.shows = names.find("tall")
+	f.swing = 1
+	f.bits = W.MOVING | (1 << W.STAGE_BIT)
+	f.does = &"move"
+	f.time = 0.0
+	await _boss_feed(net, he, f, 30, 1.0 / Engine.physics_ticks_per_second)
+	var swings: bool = he.move != null and he.move.id == &"tall" and he._anim.assigned_animation == "tall" and he.stage != he.Stage.NONE
+	var into: float = he._anim.current_animation_position if he._anim.is_playing() else -1.0
+	_check("watching: he makes the same swing at the same moment", swings and into > 0.15 and into <= float(f.time) + 0.01, [he.move, he._anim.assigned_animation, into, f.time])
+	# A cut he sends right through you: it flies here too, and does nothing to you.
+	player.global_position = Vector3(0, 0.1, 6)
+	player.velocity = Vector3.ZERO
+	player.invulnerable = false
+	player.health = player.max_health
+	var cut_file := ""
+	for path: String in he._things:
+		var v = he._things[path]
+		if v is VolleyDef and v.shot != null and v.shot.draws <= 0.0 and v.shot.speed > 5.0:
+			cut_file = path
+			break
+	var clock: float = net.tracks.now()
+	var shown: int = net.watch.cuts_shown
+	net.watch.take(5, [net.Msg.BOSS_DID, net.place(), [clock, 1, "cut", 1, cut_file, Vector3(0, 1.1, -4), Vector3(0, 0, 40), Vector3(0, 0, 1), 1.0, 0.0]])
+	var flew := 0.0
+	var hostile := false
+	var P = load("res://scripts/projectiles/projectile.gd")
+	for i in 40:
+		await _boss_feed(net, he, f, 1)
+		for s in get_nodes_in_group("shots"):
+			if s.only_shown:
+				flew = maxf(flew, s.global_position.z + 4.0)
+				hostile = hostile or P.hostile(root.get_tree(), player.global_position, 100.0).has(s)
+	_check("watching: his cut flies here too, through you: no harm, nothing to parry", cut_file != "" and net.watch.cuts_shown == shown + 1 and flew > 11.0 and not hostile and player.health == player.max_health,
+		[cut_file, net.watch.cuts_shown - shown, flew, hostile, player.health])
+	# What you do to him: nothing.
+	var had: float = he.health.health
+	var hits := [0]
+	var count := func(_r) -> void: hits[0] += 1
+	player.hit_confirmed.connect(count)
+	player.global_position = he.global_position + Vector3(0, 0.1, 2.0)
+	_aim_at(player, he.global_position + Vector3.UP * 1.2)
+	await _boss_feed(net, he, f, 3)
+	for i in 6:
+		_aim_at(player, he.global_position + Vector3.UP * 1.2)
+		player.gun.try_fire()
+		await _boss_feed(net, he, f, 8)
+	he.receive_hit(load("res://scripts/combat/hit_info.gd").make(500.0, Vector3.FORWARD, "test"))
+	player.hit_confirmed.disconnect(count)
+	await _boss_feed(net, he, f, 5)
+	_check("watching: your shots and hits do nothing to him", hits[0] == 0 and absf(he.health.health - had) < 0.5, [hits, he.health.health, had])
+	# Broken news of him never breaks your game.
+	var junk: Array = [null, -1, 99999, 1.5, NAN, INF, "x", true, Vector3.ZERO, Vector3(INF, 0, 0), Vector3.ONE * 1e20, [], [1, "a"], {}, cut_file]
+	var fed := 0
+	var good := [1, cut_file, Vector3.ZERO, Vector3(0, 0, 9), Vector3(0, 0, 1), 1.0, 0.0]
+	for x: Variant in junk:
+		net.watch.take(5, [net.Msg.BOSS, net.place(), x])
+		net.watch.take(5, [net.Msg.BOSS_DID, net.place(), x])
+		for i in W.SIZE:
+			if i in [W.CLOCK, W.TRY, W.PHASE]:   # (those say what he is to be: checked further down)
+				continue
+			var a := _boss_frame(net, f)
+			a[i] = x
+			net.watch.take(5, [net.Msg.BOSS, net.place(), a])
+			await process_frame
+			fed += 1
+		for what: String in ["clash", "hook", "cut", "flies", "back", "gone", "blades", "wall", "look", "x"]:
+			for i in 8:
+				var a: Array = good.duplicate()
+				a[i % 7] = x
+				net.watch.take(5, [net.Msg.BOSS_DID, net.place(), [net.tracks.now(), 1, what] + (a if i < 7 else [x, x, x, x, x])])
+				fed += 1
+		for a: Array in [[1, x], [1, [x]], [1, [[x, x, x, x, x]]], [1, [[1.0, 1.0, x, 1.0, 1.0]]]]:
+			net.watch.take(5, [net.Msg.BOSS_DID, net.place(), [net.tracks.now(), 1, "wall"] + a])
+		net.watch.take(5, [net.Msg.BOSS_DID, net.place(), [net.tracks.now(), 1, "blades", String(he.def.moves[0].resource_path), "x", [[x, x, x]]]])
+		await _boss_feed(net, he, f, 2)
+	await _boss_feed(net, he, f, 30)
+	_check("watching: broken news of him (%d kinds) never breaks your game: he's back where he should be" % fed, he.global_position.distance_to(f.at) < 0.05 and not he.health.is_dead, he.global_position)
+	# Phase 2: the hall around you becomes the fall.
+	f.phase = 2
+	f.health = 0.6
+	f.shows = -1
+	f.time = -1.0
+	f.bits = 0
+	f.does = &"fight"
+	await _boss_feed(net, he, f, 25)
+	_check("watching: his second phase takes you along into the fall", he.phase == 2 and run.fight.place == 2 and run.fight == first_arena, [he.phase, run.fight.place])
+	# They died and try again: the arena starts over, you stay.
+	var stood := Vector3(-5, 0.1, 5)
+	player.global_position = stood
+	f.merge({try = 2, phase = 1, health = 1.0, at = Vector3(0, 0, -16)}, true)
+	await _boss_feed(net, he, f, 30)
+	he = run.fight.main_fighter()
+	_check("watching: they try again: he's whole again in the hall, and you're where you were", run.fight != first_arena and run.fight.watched and run.fight.place == 1 and he.phase == 1 and is_equal_approx(he.health.health, he.health.max_health)
+		and player.global_position.distance_to(stood) < 1.0 and player.is_spared() and run.state == run.State.SANDBOX, [run.fight.place, he.phase, he.health.health, player.global_position])
+	# They beat him.
+	net.watch.take(5, [net.Msg.BOSS_DID, net.place(), [net.tracks.now(), 2, "died", Vector3(0, 0, -1), he.global_position + Vector3.UP, Vector3.ZERO, false, []]])
+	f.health = 0.0
+	f.does = &"dead"
+	await _boss_feed(net, he, f, 20)
+	_check("watching: he dies here too; that's no win of yours and no try in your records", he.health.is_dead and not run.fight.won and run.state == run.State.SANDBOX and int(run.fight.record()["tries"]) == tries,
+		[he.health.is_dead, run.fight.won, run.state, run.fight.record()["tries"], tries])
+	# You start again after that: he's gone there, so he's gone here.
+	_flow().restart()
+	await _boss_feed(net, he, f, 30)
+	run = get_first_node_in_group("run")
+	_check("watching: you restart after he's dead: he doesn't stand there again", run.fight.watched and run.fight.main_fighter() == null, run.fight.main_fighter())
+	# News that a hiccup on the line held up: what flies is as far by now as it is there. And a practice of yours isn't theirs.
+	var A = load("res://scripts/enemies/arena/fight_arena.gd")
+	A.practice_phase = 3
+	net.fights.fight.id = 9   # (the next fight of theirs)
+	net.watch.reset()
+	_flow().restart()
+	f.merge({try = 1, phase = 1, health = 1.0, does = &"fight", at = Vector3(0, 0, -16)}, true)
+	await _boss_feed(net, he, f, 25)
+	A.practice_phase = 1
+	run = get_first_node_in_group("run")
+	he = run.fight.main_fighter()
+	_check("watching: a phase you practise isn't your friend's fight", he != null and he.phase == 1 and run.fight.place == 1, [he, run.fight.place])
+	net.watch.take(5, [net.Msg.BOSS_DID, net.place(), [net.watch.he_now()[W.CLOCK] - 0.3, 1, "cut", 77, cut_file, Vector3(0, 1.1, -14), Vector3(0, 0, 20), Vector3(0, 0, 1), 1.0, 0.0]])
+	net.watch.tick()
+	var late_cut = net.watch._copies.get(77)
+	_check("watching: a cut that comes late is as far as it is there", late_cut != null and late_cut.global_position.z > -8.6 and late_cut.global_position.z < -6.0, late_cut.global_position if late_cut != null else null)
+	# The other way round: you opened the door.
+	net.fights.fight = {id = 2, mode = 1, leader = me, roster = [me, 5], closed = true, hub = _flow().mode, door = "", entered = false}
+	await _switch_mode(1, 10)
+	net.fights.fight = {id = 3, mode = 29, leader = me, roster = [me, 5], closed = true, hub = 1, door = "", entered = false}
+	player = await _switch_mode(29, 20)
+	run = get_first_node_in_group("run")
+	run.start_fight()
+	he = run.fight.main_fighter()
+	he.notice()
+	var sent: int = net.watch.frames_sent
+	var pal := [Vector3(3, 0, 18), 0]
+	for i in 40:
+		net.watch._next_send = 0   # (it sends by the real clock, and a test runs faster than that)
+		await _down_feed(net, pal, 1)
+	var P2 = load("res://scripts/player/players.gd")
+	var told: Array = net.watch.frame_of(he)
+	_check("you fight, a friend watches: he's the real one and yours alone (your friend is no target of his), and their game hears how he is",
+		not run.fight.watched and he.get_script() == load("res://scripts/enemies/fighter/fighter.gd") and he.target == player and P2.targets().size() == 1 and not player.is_spared()
+		and net.watch.frames_sent > sent + 3 and W._reads(told) and (told[W.AT] as Vector3).distance_to(he.global_position) < 1.0, [run.fight.watched, he.target, P2.targets().size(), net.watch.frames_sent - sent, told])
+	player.invulnerable = false
+	player.take_hit(99999.0, Vector3.FORWARD, "test")
+	await _down_feed(net, pal, 5)
+	_check("you fight, a friend watches: you die, and you're dead (nobody goes down), so you can try again", not net.down.down and run.state == run.State.LOST, [net.down.down, run.state])
+	var bosses_too: bool = net.friendly_fire_bosses
+	net.friendly_fire_bosses = true
+	_check("one fights, the rest watch: nobody hurts each other in there, whatever the host's switches say", not net.friendly_fire_here())
+	net.friendly_fire_bosses = bosses_too
+	# You went through that door a moment after your friend: you're in there for a fight of your own, and then the host says it's theirs.
+	net.fights.fight = {id = 0, mode = 29, leader = me, roster = [me], closed = false, hub = 7, door = "", entered = true}
+	net.fights._pulled(4, 29, "", 7, 5, [5, me])
+	await _frames(20)
+	run = get_first_node_in_group("run")
+	_check("you both went through the door: the first one fights, you watch", int(net.fights.fight.id) == 4 and run.fight != null and run.fight.watched, [net.fights.fight, run.fight])
+	# They leave while you're still on your way in: back to the city, not into a fight alone.
+	net.fights.fight = {id = 5, mode = 30, leader = 5, roster = [5, me], closed = true, hub = 29, door = "", entered = false}
+	_flow().play(30)
+	net.fights._fight_over()
+	await _frames(30)
+	_check("your friend leaves while you're still on your way in to watch: you're back in the city", _flow().mode == 7 and net.fights.fight.is_empty(), [_flow().mode, net.fights.fight])
+	net.fights.fight = {}
+	net._drop_remote(5)
+	net.tracks.forget(5)
+	net.state = was[0]
+	net.names = was[1]
+	net.fights.fight = was[2]
+	await _mode_back()
+
+
+func _boss_frame(net, f: Dictionary) -> Array:
+	return [net.tracks.now(), f.at, f.yaw, f.health, f.try, f.phase, f.shows, f.swing, load("res://scripts/enemies/fighter/fighter.gd").SITUATIONS.find(f.does), f.bits, f.open, f.time]
+
+
+## `n` steps of a friend (peer 5) who fights him over there, and him as `f` says. `plays`: how much further his animation is each step.
+func _boss_feed(net, _he, f: Dictionary, n: int, plays := 0.0) -> void:
+	for i in n:
+		net.tracks.file(5, 5, [net.tracks.now(), Vector3(0, 0, 8), 0.0, 0.0, net.place(), 4, 0, 0, null])
+		net.watch.take(5, [net.Msg.BOSS, net.place(), _boss_frame(net, f)])
+		if plays > 0.0:
+			f.time += plays
+		await physics_frame

@@ -367,7 +367,7 @@ func _hear_run() -> void:
 ## fight is hooked up the first time it's seen (a wave's as they come, a retry's fresh ones): its
 ## moves, knock-downs, phases and the damage it takes, with its number in the fight ("n").
 func _kit_boss() -> Fighter:
-	if _run == null or not is_instance_valid(_run) or _run.fight == null or not is_instance_valid(_run.fight):
+	if _run == null or not is_instance_valid(_run) or _run.fight == null or not is_instance_valid(_run.fight) or _run.fight.watched:   # (a friend's fight isn't yours)
 		return null
 	var f := _run.fight.main_fighter()
 	if f != null:

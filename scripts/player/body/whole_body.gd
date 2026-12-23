@@ -80,7 +80,6 @@ var _blow := Vector3.ZERO     ## the wind on his coat
 var _aim := 0.0
 var _fast := 0.0
 var _guard := 0.0
-var _left_off := 0.0          ## 0..1: his left hand is off what he holds
 var _hand_at := [Transform3D.IDENTITY, Transform3D.IDENTITY]   ## where each hand holds, last frame (it goes to a new thing, never jumps)
 var _hand_from := [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _hand_k := [1.0, 1.0]
@@ -493,8 +492,8 @@ func _left(delta: float) -> void:
 		var fwd := look * Vector3(0.10, 0.0, -1.0).normalized()
 		var thumb := Vector3.UP.rotated(fwd, -lerpf(0.1, 1.2, k))
 		thumb = (thumb - fwd * thumb.dot(fwd)).normalized()
-		var at := half + look * Vector3(-0.13, -0.16, -0.24).lerp(Vector3(-0.06, 0.0, -0.70), k)
-		_arm(1, Transform3D(Basis(thumb, -fwd, thumb.cross(-fwd)), at), &"fist", false, Vector3(-0.8, -0.6, 0.3), &"punch", delta)
+		var fist := half + look * Vector3(-0.13, -0.16, -0.24).lerp(Vector3(-0.06, 0.0, -0.70), k)
+		_arm(1, Transform3D(Basis(thumb, -fwd, thumb.cross(-fwd)), fist), &"fist", false, Vector3(-0.8, -0.6, 0.3), &"punch", delta)
 		return
 	if s.rope is Vector3:   # the launcher held out at the hook
 		var to := (figure.global_transform.affine_inverse() * (s.rope as Vector3)) - (half + Vector3(-0.142, 0.0, 0.0))

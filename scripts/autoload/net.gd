@@ -1,7 +1,6 @@
 extends Node
 ## Online play with friends, the session itself: who hosts, who is in, every message in and out, whose game runs what.
-## Parked: it works, and nothing new is built on it. scripts/net/README.md says how it is put together, what is missing and
-## how to test it.
+## scripts/net/README.md says how it is put together, what is missing and how to test it.
 ## One person hosts (always the same one); friends press Join and type nothing. Each game moves its own player and tells the
 ## host about 30 times a second where it is (NetFrame); the host passes that on, and everyone is drawn as a RemotePlayer a
 ## little behind real time (NetTracks). You only see who is in the same place as you.
@@ -58,9 +57,11 @@ enum Msg {
 	PARTY,     # [what, ...]: party invites, answers, leaving; host -> everyone: who is in which party, pings (NetParty)
 	SCORE,     # [what, ...]: "died" (a player -> host); host -> everyone: "kill" (the feed), "table" (K / D / A) (NetScore)
 	TUNING,    # host -> everyone: { "Section/knob": value }: the host's fight numbers count for everyone (NetTuning)
+	BOSS,      # whoever fights him -> those who watch (unreliable): [place, frame]: a boss as he is now (NetWatch)
+	BOSS_DID,  # ...: [place, [clock, try, what, ...]]: what he did or what happened to him; a watcher -> them: "look" (what's in the wall?)
 }
 
-const _STREAMS := [Msg.STATE, Msg.NPCS]   ## sent again all the time: one may get lost
+const _STREAMS := [Msg.STATE, Msg.NPCS, Msg.BOSS]   ## sent again all the time: one may get lost
 
 enum State { OFFLINE, HOSTING, JOINING, JOINED }
 var state := State.OFFLINE
@@ -82,6 +83,7 @@ var down := NetDown.new()   ## going down and being brought back in a fight toge
 var rope := NetRope.new()   ## your rope on friends, and theirs on you
 var foes := NetFoes.new()   ## what a place's enemies do to friends: their shots, effects and hits
 var moves := NetMoves.new() ## what players do: yours told to the others, theirs played here
+var watch := NetWatch.new() ## a boss one of you fights while the others watch
 var peer_place := {}             ## host: where each player is now (their place)
 var _next_send := 0
 var _refused := false
@@ -109,6 +111,7 @@ func _ready() -> void:
 	add_child(rope)
 	add_child(foes)
 	add_child(moves)
+	add_child(watch)
 	link = NetLink.new()
 	link.name = "Link"
 	add_child(link)
@@ -221,6 +224,7 @@ func leave(why := "") -> void:
 	names.clear()
 	for id: int in remotes.keys():
 		_drop_remote(id)
+	watch.reset()
 	tracks = NetTracks.new()
 	_rules = [true, false, false, 3.5, 2.5]
 	party.reset()
@@ -317,6 +321,7 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.PARTY: party.take(from, _list_in(m))
 		Msg.SCORE: score.take(from, _list_in(m))
 		Msg.TUNING: tuning.take(from, m)
+		Msg.BOSS, Msg.BOSS_DID: watch.take(from, m)
 
 
 ## You joined and this is the host talking.
@@ -518,6 +523,7 @@ func _process(delta: float) -> void:
 	down.tick()
 	rope.tick()
 	foes.tick()
+	watch.tick()
 	npcs.tick()
 	if names.size() < 2:
 		return
@@ -554,7 +560,7 @@ func _draw_remotes() -> void:
 			me.get_parent().add_child(r)
 			remotes[id] = r
 		r.place(f)
-		foes.stand_in(r, runs_here())
+		foes.stand_in(r, runs_here() and not fights.watched_place())   # (one who only watches: its boss doesn't know they're there)
 		r.set_hittable(ff and party.can_hit(id) and not r.out_of_it())
 		r.set_partner(party.partner(id))
 
@@ -565,7 +571,7 @@ func _draw_remotes() -> void:
 ## partners: NetParty.can_hit, the party switch).
 func friendly_fire_here() -> bool:
 	var rules: Array = [friendly_fire, friendly_fire_bosses] if state == State.HOSTING else _rules
-	if not bool(rules[0]):
+	if not bool(rules[0]) or fights.watched_place():   # (nobody can hurt the ones who only watch, so they hurt nobody either)
 		return false
 	return bool(rules[1]) or not fights.in_fight()
 

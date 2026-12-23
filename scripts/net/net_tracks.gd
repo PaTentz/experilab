@@ -48,7 +48,7 @@ func sample(key: Variant, sender: Variant) -> Array:
 	var frames: Array = _tracks.get(key, [])
 	if frames.is_empty():
 		return []
-	var at := now() + float(_offsets.get(sender, 0.0)) - delay
+	var at := drawn_at(sender)
 	var last: Array = frames[-1]
 	if at >= float(last[0]):
 		if frames.size() < 2:
@@ -69,6 +69,11 @@ func sample(key: Variant, sender: Variant) -> Array:
 				return b
 			return _blend(a, b, (at - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.0001))
 	return frames[0]
+
+
+## The moment on their clock that is drawn here now.
+func drawn_at(sender: Variant) -> float:
+	return now() + float(_offsets.get(sender, 0.0)) - delay
 
 
 func _heard_from(sender: Variant, sent: float) -> void:

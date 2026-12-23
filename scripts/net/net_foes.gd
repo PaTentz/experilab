@@ -3,7 +3,7 @@ extends Node
 ## Online, what the enemies of a place do to the friends in it (Net.foes). One game runs a place and its enemies (Net.runs_here:
 ## the host, or whoever opened the fight's door). The others fly copies of its enemies' shots, which hurt nobody, and make the
 ## same effects and sounds. A friend stands there as a FriendTarget: what hits that is sent to their game, which takes it
-## like any hit. The enemies' bodies are not sent (README.md: what is missing).
+## like any hit. The enemies' bodies are not sent (README.md: what is missing), but for a boss the others watch: he and all he does is NetWatch's.
 
 var shots := {}          ## shot id -> the real one here, or our copy of it
 var copied := 0          ## (tests) shots flown here as copies
@@ -87,8 +87,8 @@ func take(from: int, m: Array) -> void:
 # ---------------------------------------------------------------- the game that runs the place
 
 func _on_node_added(n: Node) -> void:
-	if Net.runs_here() and n is Projectile and not (n as Projectile).cosmetic:
-		_new.append(n as Projectile)
+	if Net.runs_here() and n is Projectile and not (n as Projectile).cosmetic and not (n is Shot and (n as Shot).yours) and not Net.fights.watched_place():
+		_new.append(n as Projectile)   # (your own are told as your move: Shot.fire_yours)
 
 
 func _send_new() -> void:

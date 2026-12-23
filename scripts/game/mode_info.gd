@@ -31,6 +31,10 @@ extends Resource
 ## Every try starts at this phase, to test one: practice, it isn't saved. 1 = from the beginning.
 @export var start_phase := 1
 
+## Online, a party goes in together, but only the one who opened the door fights this boss: the others see that same fight and he leaves them alone.
+## Off: everyone who went in has one of their own.
+@export var friends_watch := false
+
 @export_group("Door")
 @export var door_color := Color.WHITE       ## its door's color, in any hub
 @export var door_gate := false              ## its door stays locked until every tutorial boss is beaten (no mode uses it: all doors are open)

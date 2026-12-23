@@ -18,7 +18,7 @@ don't cover fighting a boss together.
 - Another version of the game is refused, and it says why.
 - From outside: joining through the playit address in the build works. There and back took about 190 ms from this PC. A friend's own number: not measured.
 
-**Broken:**
+**Broken** (the pink ball is fixed since, and for the Blade all of the rest but the leaving: "The Blade together" below):
 - **A boss through a door:** the party is asked and gets in, but each player has a boss of their own. The host had cut theirs to 1778 of 1800; the friend's still had 1800 and stood somewhere else.
   Neither can hurt or be hurt by the other's. (scripts/net/README.md says the friend sees nothing of the fight: not so any more.)
 - Dying in there is as when alone: each gets their own death screen and tries again alone. The other one is told "stand next to them to bring them back", which can't work.
@@ -81,3 +81,29 @@ hard to see from there.
 - The bones are off the sword and the hand cannon.
 
 **Next, nothing agreed:** what's left from the list above: the pink ball, then bosses together.
+
+## The Blade together (2026-12-23)
+
+**User:** "could i entere the blade portal with my friend?"
+**Claude:** you both get in, but each has a Blade of their own. **Asked:** make him one shared boss for you both next?
+**User:** "yes BUT if we go in as party, only the one who initiated it will be the boss's enemy. the other one could be there to watch"
+
+**Built:** one Blade, the one of whoever opened the door.
+- Your friend stands in the arena with you and sees that same fight: where he is, every swing, his cuts, the marks they leave on the floor and the wall, his health, his phases, his death. About a sixth
+  of a second behind you (tried on one PC with a bit of delay put in).
+- He never goes for your friend and nothing of his hurts them. Their shots, cuts and hook do nothing to him.
+- You die: you try again, and they stay where they are and keep watching. You win or leave: back to VERTIGO, both of you. They can leave by themselves, and you fight on.
+- It works the same when your friend opens the door and you watch. If you both go through the door, the first one fights.
+- The question at the door says it: "NAME is going in to fight THE BLADE.  Go in and watch?"
+- Alone, nothing of it is there.
+
+**How Claude read "watch"** (say if it should be otherwise): in that arena there is no rope between you, you can't hurt each other, and nobody goes down to be brought back. Your friend sees where he is on the ring round the
+crosshair, but no attack marks and no white glint: nothing he does is an attack on them.
+
+**Not there yet, for both of you:** what was off online before still is: his way in through the wall, the floor breaking under you and the shedding. The places change at once instead.
+
+**The other bosses:** still one for each player. `friends_watch` in a boss's file in `resources/modes/` makes it like the Blade's; only tried with the Blade.
+
+**Fixed with it:** your own rockets, bombs and boomerang no longer show twice on a friend's screen (the pink ball).
+
+**Not tried:** a real friend on another PC, more than one watching.

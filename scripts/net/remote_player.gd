@@ -430,7 +430,7 @@ func _process(delta: float) -> void:
 	body.visible = fmod(_blink, 0.24) < 0.16   # protected: blinking
 	body.rotation.x = -_down * 1.45
 	body.position = Basis(Vector3.UP, body.rotation.y) * Vector3(0.0, 0.0, 0.95) * _down
-	_tag.visible = flags2 & G_DOWN != 0   # (no names over heads; only a friend who is down says so, to be found and revived)
+	_tag.visible = flags2 & G_DOWN != 0 and not Net.fights.watched_place()   # (no names over heads; only a friend who is down says so, to be found and revived)
 	_show_stagger(delta)
 	body.stand(_state, delta)
 	var held := _held()

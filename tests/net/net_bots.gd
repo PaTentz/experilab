@@ -9,6 +9,8 @@ extends RefCounted
 ##   --net-items           a bomb with a dash and a slam, then a heal, by turns
 ##   --net-rope            the host hooks the friend again and again, who breaks free once; each reports when its side is done
 ##   --net-npcs            the joiner talks to the consultant, hits him and pops a leprechaun
+##   --net-boss=29         (with --net-party-up) the host goes in to that boss, dies once, tries again and beats him; the joiner goes in with them,
+##                         only watches, and shoots at him all the time
 ## (--net-lag, --net-jitter, --net-loss, --net-seed, --net-port and --net-version are Net's: a bad connection, the same every run.)
 
 
@@ -24,6 +26,10 @@ static func run(tree: SceneTree) -> void:
 			"--net-items": _items(tree)
 			"--net-rope": _rope(tree)
 			"--net-npcs": _npcs(tree)
+			"--net-boss": _boss(tree, int(value))
+
+
+static var boss_seen := {"hits": 0, "hurt": 0.0, "phase": 0, "copy": false}   ## what the boss test's one who watches saw
 
 
 static func _hosts() -> bool:
@@ -54,6 +60,8 @@ static func report() -> String:
 		"downs": Net.down.downs, "revives": Net.down.revives, "lost_all": Net.down.lost_together,
 		"items_shown": Net.moves.items_shown, "drinks_seen": drinks, "abilities_shown": Net.moves.abilities_shown,
 		"rope_hauls": Net.rope.hauls, "rope_cuts": Net.rope.cuts_seen, "rope_pulled": Net.rope.pulled, "rope_free": Net.rope.broke_free, "rope_flung": Net.rope.flung,
+		"boss_told": Net.watch.frames_sent, "boss_tries": Net.watch._try, "boss_copy": boss_seen.copy, "boss_phase": boss_seen.phase, "boss_cuts": Net.watch.cuts_shown,
+		"boss_deaths": Net.watch.deaths_shown, "boss_hits": boss_seen.hits, "boss_hurt": boss_seen.hurt,
 		"message": _message(scene),   # (the last one: it has spaces in it)
 	}
 	return " ".join(says.keys().map(func(k: String) -> String: return "%s=%s" % [k, says[k]]))
@@ -245,3 +253,77 @@ static func _npcs(tree: SceneTree) -> void:
 					if l.visible:
 						l.take_hit(1.0, l.global_position)
 						break)
+
+
+# Host: through a door of the city to that boss with the party, 6 s of a fight, half his health gone (his next phase), dead, once more, and he's
+# beaten. Joiner: says yes, aims at him and shoots, and keeps what it saw (boss_seen). Each reports and quits when its side is done
+# (--net-report is only the cap: how fast two games load depends on what else the PC does).
+static func _boss(tree: SceneTree, mode: int) -> void:
+	var step := [0, 0.0]   # (the step, and for how long)
+	var done := [false]
+	_every(tree, 0.1, func() -> void:
+		if not done[0] and (Net.watch.deaths_shown > 0 if not _hosts() else step[0] >= 6 and Net.names.size() < 2):   # (the host: once the joiner is done and gone)
+			done[0] = true
+			print("NET " + report())
+			tree.create_timer(1.0).timeout.connect(tree.quit)
+		var me := Players.local()
+		if me == null or not Net.party.in_party():
+			return
+		if not _hosts():
+			_watch_boss(me)
+			return
+		var a := Run.current.fight if Run.current != null and is_instance_valid(Run.current.fight) else null
+		var he := a.main_fighter() if a != null else null
+		step[1] += 0.1
+		var next := false
+		match step[0]:
+			0:   # (the door)
+				next = step[1] > 2.0
+				if next:
+					(tree.get_first_node_in_group("portals") as Node).emit_signal(&"entered_door", mode)
+			1:   # (in there, the fight is on)
+				me.invulnerable = true
+				next = he != null and Run.current.state == Run.State.FIGHT and Net.remotes.size() > 0
+			2:
+				next = step[1] > 6.0
+				if next:
+					he.health.take_damage(he.health.max_health * 0.4, he.global_position)
+			3:
+				next = step[1] > 3.0
+				if next:
+					me.invulnerable = false
+					me.take_hit(99999.0, Vector3.FORWARD, "test")
+			4:
+				next = step[1] > 2.0
+				if next:
+					a.retry()
+			5:
+				me.invulnerable = true
+				next = step[1] > 5.0
+				if next:
+					for i in 4:   # (each of his phases stops it once)
+						if not he.health.is_dead:
+							he.health.stops_at = Callable()
+							he.health.take_damage(99999.0, he.global_position)
+		if next:
+			step[0] += 1
+			step[1] = 0.0)
+
+
+static func _watch_boss(me: Player) -> void:
+	if Net.ask.shown_key() == "fight":
+		Net.ask.answer(true)
+	if Run.current == null or not is_instance_valid(Run.current.fight) or Run.current.fight.main_fighter() == null:
+		return
+	var he := Run.current.fight.main_fighter()
+	boss_seen.copy = he is WatchedFighter
+	boss_seen.phase = maxi(boss_seen.phase, he.phase)
+	boss_seen.hurt = maxf(boss_seen.hurt, me.max_health - me.health)
+	if not me.has_meta(&"boss_bot"):
+		me.set_meta(&"boss_bot", true)
+		me.arsenal.set_weapon(Weapons.slot_of(&"rifle"))
+		me.hit_confirmed.connect(func(_r: HitResult) -> void: boss_seen.hits += 1)
+	var d := he.global_position + Vector3.UP * 1.2 - me.head.global_position
+	me.rotation.y = atan2(-d.x, -d.z)
+	me.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+	me.gun.try_fire()

@@ -193,13 +193,19 @@ func _look_round() -> void:
 	var bosses := _bosses()
 	for i in bosses.size():
 		_mark_boss(bosses[i], "boss" if i == 0 else "boss 2", me)
-	if not warnings:
+	if not warnings or _only_watching():
 		return
 	_mark_attackers(bosses, me)
 	_mark_burning_lines()
 	_mark_things(me)
 	if shot_marks:
 		_mark_shots(me)
+
+
+# (Online) A friend's fight: you see where the boss is, and nothing he does is an attack on you.
+func _only_watching() -> bool:
+	var a := get_tree().get_first_node_in_group("fight_arenas") as FightArena
+	return a != null and a.watched
 
 
 # The boss your fight is about; two that are one boss: both, a mark for each.
@@ -219,7 +225,7 @@ func _mark_boss(boss: Fighter, key: String, me: Vector3) -> void:
 		return
 	var to := spot(boss) - me
 	var far := clampf(inverse_lerp(boss_near, maxf(boss_far, boss_near + 0.1), to.length()), 0.0, 1.0)
-	var attacks := warnings and _attacking(boss, me)
+	var attacks := warnings and _attacking(boss, me) and not _only_watching()
 	var m := _mark(key, Kind.BOSS, to, lerpf(boss_widest, boss_narrowest, sqrt(far)), lerpf(thickness, thickness * 0.45, far) + (2.0 if attacks else 0.0))
 	m.col = AttackColors.of(boss.move_flags()) if attacks else AttackColors.LOOK.open if boss.shows_open() else AttackColors.LOOK.boss
 	m.attack = attacks

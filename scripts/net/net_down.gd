@@ -60,7 +60,7 @@ static func friends_up() -> Array[RemotePlayer]:
 
 ## You just died: go down instead of losing? (a fight together, someone else still up)
 func can_go_down() -> bool:
-	return Net.online() and Net.fights.in_fight() and not friends_up().is_empty()
+	return Net.online() and Net.fights.in_fight() and not Net.fights.watched_place() and not friends_up().is_empty()
 
 
 func go_down(p: Player) -> void:
@@ -98,7 +98,7 @@ func get_up(p: Player, share := BACK_HEALTH) -> void:
 func tick() -> void:
 	var delta := get_process_delta_time()
 	var p := Players.local()
-	if not Net.fights.in_fight() or p == null:
+	if not Net.fights.in_fight() or Net.fights.watched_place() or p == null:   # (one fights and the rest watch: nobody goes down, they try again)
 		if down and p != null and is_instance_valid(p) and (p.crawling or p.process_mode == Node.PROCESS_MODE_DISABLED):
 			get_up(p, 1.0)   # out of the fight (it ended, you left): you're whole again
 		down = false

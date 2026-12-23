@@ -264,9 +264,9 @@ func _is_good(n: Object) -> bool:
 	return n is FriendRopeBody or is_enemy(n)
 
 
-## What the hook catches on: the level and enemies, and friends online (their rope bodies).
+## What the hook catches on: the level and enemies, and friends online (their rope bodies), but not where one of you fights a boss and the rest only watch.
 func _mask() -> int:
-	return Layers.SOLID | (Layers.FRIEND_ROPE if _hook.friend_hook else 0)
+	return Layers.SOLID | (Layers.FRIEND_ROPE if _hook.friend_hook and not Net.fights.watched_place() else 0)
 
 
 func _space() -> PhysicsDirectSpaceState3D:

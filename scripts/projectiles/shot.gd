@@ -49,6 +49,7 @@ var damage_k := 1.0           ## its file's damage times this
 var toss: TossDef             ## the tossed bullet you hit that became this one (null: it's no such bullet)
 var links := 0                ## (that one) how many other bullets in the air it bounced off
 var chasing := false          ## (that one) it had something to fly at
+var only_shown := false       ## (cosmetic) a copy of an enemy's in a friend's fight that you watch (NetWatch): it does all it does but hit, and it isn't coming at you
 
 # How it's going.
 var age := 0.0                ## seconds since it was fired
@@ -101,7 +102,7 @@ func _ready() -> void:
 	radius = def.radius
 	life = def.life
 	damage = def.damage * damage_k
-	if not yours:
+	if not yours and not only_shown:   # (as fast as the real one: it came with it)
 		speed_k = speed_scale
 	glow_light = false
 	global_position = spawn_at
@@ -144,7 +145,7 @@ func _exit_tree() -> void:
 # ---------------------------------------------------------------- what others ask it
 
 func on_your_side() -> bool:
-	return is_parried or yours
+	return is_parried or yours or only_shown
 
 
 func parryable() -> bool:
@@ -297,6 +298,28 @@ func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player
 func show_parried(new_velocity: Vector3) -> void:
 	super(new_velocity)
 	_look.tint(_mat_parried.albedo_color)
+
+
+## (only_shown) The real one was there and flew that way: this one goes on from there. `back`: they sent it back.
+func goes_on_from(at: Vector3, new_velocity: Vector3, back := false) -> void:
+	if ended:
+		return
+	if back:
+		_resumed = true
+		_drawn = true
+		_look.show_drawn()
+		if is_instance_valid(_slit):
+			_slit.put_out()
+		show_parried(new_velocity)
+	else:
+		if new_velocity.length() > 0.01:
+			way_kept = new_velocity.normalized()
+		if drawing():
+			_lets_go()
+		velocity = new_velocity
+	global_position = at
+	_path = at
+	_look.fit()
 
 
 ## Stopped dead by a guard that can't send it back, or its fighter was opened: it's over at once, no blast, nothing comes of it.
@@ -488,6 +511,8 @@ func _wait(delta: float) -> void:
 # Who's on its way from `from` to `to` (`open`: no wall ends it there). True when that ended it, or sent it back.
 func _meets_someone(from: Vector3, to: Vector3, open: bool, delta: float) -> bool:
 	if cosmetic:   # (a friend's copy: their game does the hitting)
+		if only_shown and not is_parried:
+			_cuts_the_floor(to)
 		return false
 	if is_parried:
 		return ShotOfYours.hit_sent_back(self, from, to)
@@ -519,11 +544,16 @@ func _meets_you(from: Vector3, to: Vector3) -> bool:
 		ShotOnYou.watch(self)
 	if ShotOnYou.hit(self, from, to):
 		return true
+	_cuts_the_floor(to)
+	return false
+
+
+# The line it opens in the floor under it (ShotDef.slit), as far as `to`.
+func _cuts_the_floor(to: Vector3) -> void:
 	if def.slit != null and def.slit.on:
 		if _slit == null:
 			_slit = CutSlit.of(self)
 		_slit.fly(self, to)
-	return false
 
 
 # It bounces off it, turns back, or ends on it.
@@ -597,14 +627,20 @@ func _draw(delta: float) -> void:
 		if want.length() > 0.5 and ang > 0.001 and ang < 3.1:
 			way_kept = way_kept.slerp(want.normalized(), minf(deg_to_rad(DRAW_TURN) * delta / ang, 1.0)).normalized()
 	if age >= def.draws:
-		_drawn = true
-		flies_from = age
-		_path = global_position
-		velocity = way_kept * def.speed * speed_k
-		if def.fire_sound != null:
-			Sfx.play_def(def.fire_sound, global_position, 1.0, f.voice if f != null else 1.0)
+		_lets_go()
 	_look.show_drawn()
 	_look.fit()
+
+
+# It's drawn: off it flies.
+func _lets_go() -> void:
+	_drawn = true
+	flies_from = age
+	_path = global_position
+	velocity = way_kept * def.speed * speed_k
+	if def.fire_sound != null:
+		var f := shooter as Fighter if is_instance_valid(shooter) else null
+		Sfx.play_def(def.fire_sound, global_position, 1.0, f.voice if f != null else 1.0)
 
 
 # Its velocity this tick.

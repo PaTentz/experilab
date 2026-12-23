@@ -1,7 +1,7 @@
-# Online play (parked)
+# Online play
 
-Playing with friends over the internet. It works, and it stays as it is: nothing new is built on it until we say so. What you
-make for the game doesn't need to know about it, apart from the few places under "Where the game touches it".
+Playing with friends over the internet. What was decided about it: docs/design/online_talk.md. What you make for the game doesn't
+need to know about it, apart from the few places under "Where the game touches it".
 
 One person hosts, the others press Join. The host's game runs the world (its enemies, its NPCs, its sky); every game moves its
 own player and works out the hits it takes itself. Only two games of the very same build play together (`Net.version()`).
@@ -32,6 +32,8 @@ broken messages.
 | net_foes.gd | what a place's enemies do to friends: copies of their shots, their effects, their hits |
 | net_npcs.gd | the consultant and the leprechaun park: the host's, copied to the others |
 | net_fights.gd | boss doors: who gets asked, who goes in, who leads |
+| net_watch.gd | a boss only the one who opened his door fights, while the friends who came in with them watch |
+| watched_fighter.gd | that boss as the ones who watch have him: a copy that does what he does there, and nothing by itself |
 | net_party.gd | parties: invites, partners on screen, no friendly fire inside one |
 | net_ask.gd | the yes / no question on screen those two ask with |
 | net_death.gd | dying where players fight each other: a few seconds down, then back somewhere safe |
@@ -45,6 +47,19 @@ broken messages.
 
 The screens are scenes in scenes/ui/net. A friend's body is the hunter, `scenes/player/body/whole_body.tscn`; how he stands, moves and
 holds things is `scripts/player/body/whole_body.gd`. Each friend has their own colour (`RemotePlayer.COLOURS`).
+
+## A boss one fights and the rest watch
+
+`ModeInfo.friends_watch` (a boss's file in resources/modes/) says so; the Blade's three have it. The arena of a friend who watches has
+`FightArena.watched`: `WatchedFighter` is put on its boss in place of `Fighter`, nothing hurts the player, and it can't be lost or won.
+The game that runs the boss sends two things (`NetWatch`):
+
+- how he is, 30 times a second (`Msg.BOSS`): his place, health, phase, animation and how far into it. Drawn a moment behind, like a friend.
+- what happens, once (`Msg.BOSS_DID`): a cut leaves his blade, blades come out of the floor, steel on steel, his death. Each has the time
+  it happened and waits until he's drawn at that moment.
+
+A new move needs nothing, as long as what it throws and raises is in the move's own lists (volleys, stabs). A boss whose body does
+something no animation shows needs that sent.
 
 ## Where the game touches it
 
@@ -60,11 +75,11 @@ holds things is `scripts/player/body/whole_body.gd`. Each friend has their own c
 
 ## What is missing
 
-- Bosses and enemies of the Fight Kit are not sent. Friends can still be invited through a boss door: they stand in the same
-  arena, but each has their own boss, and doesn't see the other's. In it, dying is as when alone, so going down and being brought back can't happen yet.
+- Every other boss, and enemies out in a level, are not sent. Friends can still be invited through such a boss's door: they stand in
+  the same arena, but each has their own boss, and doesn't see the other's. In it, dying is as when alone, so going down and being
+  brought back can't happen yet.
+- A boss's way in and the scenes between his phases (`WayIn`, `LastAct`, `Shed`) are off online, in every boss fight.
 - Their hits can't touch a friend: `FriendTarget` has no `receive_hit()`, so a Fighter leaves it out.
-- Your own rockets and bombs are sent twice when your game runs the place: as `your_shot`, and by `NetFoes`, which takes every
-  Projectile that comes in for an enemy's.
 
 ## The way in from outside
 
@@ -74,7 +89,7 @@ means a new address there and a new build for everyone.
 
 ## Testing
 
-- `bash tests/run_smoke.sh --only=net,party,ask,players,junk,score,death,down,fightnet,npcnet,friendrope,pvpdamage`: every part by itself.
+- `bash tests/run_smoke.sh --only=net,party,ask,players,junk,score,death,down,fightnet,npcnet,friendrope,pvpdamage,watchboss`: every part by itself.
 - `bash tests/run_net.sh`: two real games on this PC over a bad connection (300 ms there and back, 15% of the frames lost). Who plays
   them: tests/net/net_bots.gd. `bash tests/run_net.sh rope` runs one of them.
 - By hand: two games with `-- --host` and `-- --join=127.0.0.1` (all the options: scripts/game/launch_options.gd).

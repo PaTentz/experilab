@@ -78,7 +78,9 @@ func _setup() -> void:
 		_add_return_door()
 	for d: Node in get_tree().get_nodes_in_group("portals"):
 		d.connect("entered_door", _on_door.bind(d))
-	if enabled and fight != null:
+	if fight != null and fight.watched:   # (online: a friend's fight, theirs to start, lose and win)
+		_set_state(State.SANDBOX)
+	elif enabled and fight != null:
 		_fighters_on(false)   # still through the 3-2-1
 		way_in = WayIn.begins(fight, false)
 		start_warmup()
@@ -271,6 +273,8 @@ func return_door(level: Node) -> Portal:
 func _start_in_fight(a: FightArena) -> void:
 	a.run_owned = true
 	a.start_phase = info.start_phase
+	a.watched = Net.fights.watching()
+	a.watcher = Net.fights.my_place_in_it()
 	get_parent().add_child(a)
 	_bind_fight(a)
 	a.put_player_at_start()
@@ -322,6 +326,8 @@ func _on_fight_lost() -> void:
 func _on_fight_retried(fresh: FightArena) -> void:
 	_bind_fight(fresh)
 	_put_sky(fresh)   # (its light went with the old one)
+	if fresh.watched:
+		return
 	time = 0.0
 	way_in = WayIn.begins(fresh, true) if enabled else null
 	if way_in != null:

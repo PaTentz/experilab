@@ -31,7 +31,7 @@ func _init() -> void:
 			if part == "whole_body":
 				var bones := PackedInt32Array()
 				var weights := PackedFloat32Array()
-				for i in d["w"].size():
+				for i: int in d["w"].size():
 					var w := float(d["w"][i])
 					bones.append_array([int(d["b"][i * 2]), int(d["b"][i * 2 + 1]), 0, 0])
 					weights.append_array([1.0 - w, w, 0.0, 0.0])
@@ -60,6 +60,7 @@ func _init() -> void:
 		for s in im.get_surface_count():
 			var n := []
 			for l in im.get_surface_lod_count(s):
+				@warning_ignore("integer_division")
 				n.append(im.get_surface_lod_indices(s, l).size() / 3)
 			line += " %s %s" % [im.get_surface_name(s), n]
 		var m := im.get_mesh()

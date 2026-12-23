@@ -8,6 +8,7 @@
 #   rope       the host's hook catches the joiner: pulls them in, a hook punch staggers them, they break free once, then get flung
 #   npcs       the joiner talks to and hits the host's consultant, pops a leprechaun; it all lands on the host
 #   party      the host invites the joiner, they say yes: partners shoot each other and nothing lands; the joiner leaves the party: now it does
+#   boss       the host goes in to the Blade with its party, dies once, tries again, beats him; the joiner watches that same fight
 #   version    a joiner of another version is refused, with the reason, back on the menu
 #   host_quit  the host closes its game: the joiner is back on the menu, told why
 #   no_host    Join with nobody hosting gives up by itself and says so
@@ -54,6 +55,7 @@ run_party()     { pair party     24603 40 "--net-party-up --net-duel --net-repor
 run_items()     { pair items     24604 40 "--net-report=26" "--net-items --net-report=22"; }
 run_rope()      { pair rope      24605 45 "--net-rope --net-report=32" "--net-rope --net-report=28"; }
 run_npcs()      { pair npcs      24606 45 "--net-report=20" "--net-npcs --net-report=16"; }
+run_boss()      { pair boss      24610 100 "--net-party-up --net-boss=29 --net-report=90" "--net-party-up --net-boss=29 --net-report=80"; }   # (each is done after about 35 s)
 run_version()   { pair version   24607 30 "--net-report=12" "--net-version=old --net-report=6"; }
 run_host_quit() { pair host_quit 24608 30 "--net-report=6" "--net-report=12"; }
 run_no_host()   { game no_host_joiner 24609 30 --join=127.0.0.1 --net-report=11; }
@@ -100,6 +102,12 @@ is_npcs() {
 	echo "$h" | grep -qE "npc_talks=[1-9]" && echo "$h" | grep -qE "npc_hits=([7-9]|[1-9][0-9])" && echo "$j" | grep -qE "npc_said=[1-9]"
 	check "the joiner talks to the host's consultant (the talk goes back to the host), hits him and pops a leprechaun there, and sees his lines" $? "host: $h | joiner: $j"
 }
+is_boss() {
+	h=$(net boss_host); j=$(net boss_joiner)
+	echo "$h" | grep -qE "boss_told=[1-9][0-9][0-9]" && echo "$h" | grep -qE " downs=0 " \
+		&& echo "$j" | grep -qE "boss_tries=2 boss_copy=true boss_phase=[23] boss_cuts=([3-9]|[1-9][0-9]+) boss_deaths=1 boss_hits=0 boss_hurt=0.0 "
+	check "the host goes in to the Blade and the joiner with them, only to watch: the joiner sees him, his cuts, his next phase, the second try and his death; its own shots do nothing to him, and he nothing to it" $? "host: $h | joiner: $j"
+}
 is_version() {
 	j=$(net version_joiner)
 	echo "$j" | grep -q "state=OFFLINE" && echo "$j" | grep -q "message=The host has version" && echo "$j" | grep -q "scene=MainMenu"
@@ -116,10 +124,9 @@ is_no_host() {
 	check "Join with nobody hosting gives up and says so" $? "joiner: $j"
 }
 
-# (Fights together: the boss, a friend leading, down + revive, all down: these ran on the old
-# bosses, now in legacy/ (2026-12-13; see legacy/README.md). NetFights and NetDown are still
-# here; their online checks come back with the first Fight Kit fight behind a VERTIGO door.)
-ALL="together duel party items rope npcs version host_quit no_host"   # (in this order, three at a time:
+# (Down + revive, all down: these ran on the old bosses, now in legacy/ (2026-12-13; see legacy/README.md). NetDown is still here, for the
+# bosses each of you has for yourself; only tests/smoke/net.gd checks it now.)
+ALL="together duel party items rope npcs boss version host_quit no_host"   # (in this order, three at a time:
 BATCH=3                                                                  #  more at once slow each other into timeouts)
 want="${1:-$ALL}"
 n=0
