@@ -97,3 +97,18 @@ for this talk.
 - Worst thing: a second of waiting for each enemy can slow the fight down; so the next ones start coming while you still fight the last few.
 **Open:** can you already hit it while it's coming? **For the enemies talk:** this touches every enemy, so it should be known there.
 **Still waiting for an answer:** what changes the place between waves.
+
+**User (what changes the place between waves?):** "The game by itself"
+**Decided: the game changes the place by itself between waves.**
+**Out with it (Claude's from above):** your kills building the place, the graveyard, the graves, your own grave as the score. The score is the wave you reached.
+**Claude's proposal (nothing agreed): layouts in full height.** In Cyber Grind a layout is one height for each block of the floor, so nothing ever hangs over you and there's nothing to go under or through.
+Here pieces come out of the floor, the walls and the ceiling: things to go under, land on up high, hook, and run through.
+- Why: you want to be in the air and moving as much as possible, and it's the one thing about its floor that ULTRAKILL can't do.
+- Each layout is a scene made by hand in Godot, so the user can change them or make new ones. The game picks one, never the same twice in a row. They only change between waves, before the next enemies come.
+- Later layouts can have lasers and saws in them (built already, they hurt enemies too).
+- Worst thing: good layouts are hard to make and a few get old quickly (ULTRAKILL has 38). So first three, and more only if it's fun.
+- **Checked:** pieces that move up and down carry you, the hook holds on to them. Running along a wall while it moves sideways doesn't work, so pieces come in straight and stand still during a wave.
+  The map enemies walk by has to be made again after each change (not built; under a second in the recordings).
+**The small version now (Claude's proposal, instead of the one above):** one plain big hall, three layouts of plain grey blocks, waves without an end bought with prices from today's 11 enemies, at most about 30 at once,
+each coming in with a sign first, the wave on the screen, your best one saved. Nearly only new files; today's fights stay as they are.
+**Asked by Claude:** build this small version now?
