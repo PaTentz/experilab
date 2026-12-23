@@ -153,16 +153,16 @@ static func clear_shots(gun: Gun, from: Vector3, dir: Vector3) -> int:
 	var reach := gun.stats.clear_shots_range
 	var cos_cone := cos(deg_to_rad(gun.stats.clear_shots_cone))
 	var space := gun.get_world_3d().direct_space_state
-	var n := 0
+	var gets := func(at: Vector3, size: float, shot: ShotDef) -> bool:
+		var to := at - from
+		var d := to.length()
+		if d > reach + size or (d > 0.01 and dir.dot(to / d) < cos_cone) or shot.flags & HitInfo.UNBLOCKABLE != 0:
+			return false
+		return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, at, Layers.SOLID)).is_empty()
+	var n := ShotField.pop(gets)
 	for node: Node in gun.get_tree().get_nodes_in_group("shots"):
 		var k := node as Shot
-		if k == null or k.on_your_side() or k.cosmetic or not k.blockable() or k.is_queued_for_deletion():
-			continue
-		var to := k.global_position - from
-		var d := to.length()
-		if d > reach + k.radius or (d > 0.01 and dir.dot(to / d) < cos_cone):
-			continue
-		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, k.global_position, Layers.SOLID)).is_empty():
+		if k == null or k.on_your_side() or k.cosmetic or k.is_queued_for_deletion() or not gets.call(k.global_position, k.radius, k.def):
 			continue
 		k.pop()
 		n += 1

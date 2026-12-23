@@ -62,14 +62,19 @@ static func _drop(v: Volley, ground: Vector3, top: Vector3) -> void:
 		mark.queue_free()
 		if holder == null or not holder.is_inside_tree() or (side.is_empty() and Shot.alive >= Shot.max_alive):
 			return
+		var by := shooter.get_ref() as Node3D if shooter != null else null
+		var who := target.get_ref() as Node3D if target != null else null
+		var falls := Vector3.DOWN * maxf(shot.speed * Volley.speed_of(side), 1.0)
+		if side.is_empty() and ShotField.fire(holder, shot, by, who, top, falls, depth):
+			return
 		var k := Shot.new()
 		k.def = shot
-		k.shooter = shooter.get_ref() as Node3D if shooter != null else null
-		k.target = target.get_ref() as Node3D if target != null else null
+		k.shooter = by
+		k.target = who
 		k.depth = depth
 		k.spawn_at = top
 		k.take_side(side)
-		k.velocity = Vector3.DOWN * maxf(shot.speed * Volley.speed_of(side), 1.0)
+		k.velocity = falls
 		holder.add_child(k)
 	if v.def.warn_time <= 0.0:
 		let_go.call()

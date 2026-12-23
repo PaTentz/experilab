@@ -2,10 +2,11 @@ class_name Shot
 extends Projectile
 ## One projectile of an enemy's (docs/projectiles.md), flying by its ShotDef: speeding up or slowing, falling, homing, curving, weaving,
 ## stopping to aim again, bouncing. A punch or a perfect guard sends it back (unless its def says it can't be), the HUD warns of it, and a
-## fight's end clears it. Walls stop it (what's behind them is safe); bodies don't. Volley makes them.
+## fight's end clears it. Walls stop it (what's behind them is safe); bodies don't. Volley makes them. (Plain ones can fly by the hundreds
+## without a node each: ShotField. What happens to one of those is still said here.)
 ## It can also be YOURS (fire_yours: a weapon of yours, the Lab's test launcher). Friends online see a copy of those fly (`cosmetic`).
 ##
-## Here is its flight. The rest of it, each in its own file: ShotShape (which part of it can hit), ShotLook (what you see), ShotOnYou (an
+## Here is its flight (its speed and turns: ShotFlight). The rest of it, each in its own file: ShotShape (which part of it can hit), ShotLook (what you see), ShotOnYou (an
 ## enemy's getting to you), ShotOfYours (landing on an enemy), BulletChain (tossed bullets that ignite each other), ShotEnding (its blast,
 ## its split, what it leaves).
 
@@ -56,6 +57,9 @@ var caught := false           ## it came back and was caught (ended quietly)
 var shot_down := false        ## you shot it in the air: the bigger blast (ShotDef.air_blast_radius)
 var passed := {}              ## players who dashed through it (it doesn't hit them again)
 var hit_this_leg: Array = []  ## (one that pierces) what it hit on this leg (out or back): each only once
+var number := 0               ## (an enemy's) which one was fired first (ShotField.next_number)
+var shooter_lost := false     ## (it flew with hundreds of others until now: ShotField) who fired it is no longer there
+var unlit := false            ## (such a one) it had no light of its own, and gets none
 var warn_in := 0.0            ## (yours) seconds until enemies are warned of it again
 var way_kept := Vector3.ZERO  ## (one that's drawn first) the way it will fly
 var _counts := false          # (it's one of the enemies' in the air: counted once, also if you send it back)
@@ -75,6 +79,8 @@ func _enter_tree() -> void:
 	_counts = not yours
 	if _counts:
 		alive += 1
+		if number == 0:
+			number = ShotField.next_number()
 
 
 func _ready() -> void:
@@ -103,7 +109,7 @@ func _ready() -> void:
 	_look.fit()
 	if def.trail_time > 0.0:
 		_trail = ShotTrail.behind(self, def.trail_time, def.radius * 2.0 * def.trail_width, shown_color())
-	if def.glow:   # (the cap is shared with every other shot: Projectile.MAX_LIGHTS)
+	if def.glow and not unlit:   # (the cap is shared with every other shot: Projectile.MAX_LIGHTS)
 		_add_light(shown_color(), maxf(2.5, def.radius * 6.0))
 
 
@@ -122,7 +128,12 @@ func on_your_side() -> bool:
 
 
 func parryable() -> bool:
-	return def.flags & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) == 0
+	return sendable(def)
+
+
+## Can you send back an enemy's shot of this file?
+static func sendable(d: ShotDef) -> bool:
+	return d.flags & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) == 0
 
 
 func blockable() -> bool:
@@ -159,6 +170,21 @@ func shown_color() -> Color:
 func killer() -> String:
 	var who: String = shooter.get("title") if shooter != null and is_instance_valid(shooter) and shooter.get("title") != null else ""
 	return ("%s %s" % [who.to_lower(), def.title()]).strip_edges()
+
+
+## What it flies in: what comes of it goes there too.
+func place() -> Node:
+	return get_parent()
+
+
+## In this colour, as big as it is now, lying that way if it doesn't move; its light, if it has one, in this colour too and reaching so far.
+func looks_like(c: Color, light_reach: float, lies: Vector3) -> void:
+	_look.tint(c)
+	_look.lie(lies)
+	_look.fit()
+	if _light != null:
+		_light.light_color = c
+		_light.omni_range = light_reach
 
 
 func target_ok() -> bool:
@@ -221,8 +247,12 @@ func pop() -> void:
 	if ended:
 		return
 	ended = true
-	Fx.impact(global_position, shown_color().lightened(0.4), maxf(radius * 3.0, 0.6))
+	puff_popped(global_position, shown_color(), radius)
 	queue_free()
+
+
+static func puff_popped(at: Vector3, color: Color, size: float) -> void:
+	Fx.impact(at, color.lightened(0.4), maxf(size * 3.0, 0.6))
 
 
 ## Sent back. One that was hanging still (a waiting shot) goes at its own speed.
@@ -255,8 +285,12 @@ func absorb() -> void:
 
 
 func _explode(at: Vector3, size: float) -> void:
-	Fx.impact(at, _look.color.lightened(0.3), size * 2.0)
+	puff_absorbed(at, _look.color, size)
 	queue_free()
+
+
+static func puff_absorbed(at: Vector3, color: Color, size: float) -> void:
+	Fx.impact(at, color.lightened(0.3), size * 2.0)
 
 
 ## Turn round and fly back to who threw it (its time is up, it hit a wall, or their weapon called it
@@ -309,7 +343,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var from := global_position
 	_path += velocity * delta
-	var to := _path + _weave()
+	var to := _path + ShotFlight.weave(def, velocity, age)
 	# The level first (walls, floors, ceilings): nothing behind it this tick can be hit.
 	var wall := level_hit(from, to)
 	if _meets_someone(from, to if wall.is_empty() else wall["position"], wall.is_empty(), delta):
@@ -391,13 +425,16 @@ func _bounce_off(wall: Dictionary, keeps: float) -> void:
 
 ## The level between a and b (not bodies, not its shooter): the ray's hit, or {}.
 func level_hit(a: Vector3, b: Vector3) -> Dictionary:
+	return level_on(get_world_3d().direct_space_state, a, b)
+
+
+static func level_on(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> Dictionary:
 	if _ray == null:
 		_ray = PhysicsRayQueryParameters3D.new()
 		_ray.collision_mask = Layers.SOLID
 	_ray.from = a
 	_ray.to = b
 	_ray.exclude = _no_skip
-	var space := get_world_3d().direct_space_state
 	var skip: Array[RID] = []
 	for i in 6:
 		var hit := space.intersect_ray(_ray)
@@ -447,21 +484,9 @@ func _steer(delta: float) -> void:
 	if def.pause_after > 0.0 and not _resumed and _pauses():
 		return
 	var speed := velocity.length()
-	if speed < 0.001:
-		return
-	var dir := velocity / speed
-	if toss != null:
-		dir = BulletChain.steer(self, dir)
-	if def.homing > 0.0 and age <= def.homing_for and target_ok():
-		var want := (_aim_point() - global_position).normalized()
-		var ang := dir.angle_to(want)
-		if ang > 0.0001:
-			dir = dir.slerp(want, minf(deg_to_rad(def.homing) * delta / ang, 1.0)).normalized()
-	if def.curve != 0.0:
-		dir = dir.rotated(Vector3.UP, deg_to_rad(def.curve) * delta)
-	speed = clampf(speed + def.accel * speed_k * delta, def.min_speed * speed_k, def.max_speed * speed_k)
-	velocity = dir * speed
-	velocity.y -= def.gravity * delta
+	if toss != null and speed >= 0.001:
+		velocity = BulletChain.steer(self, velocity / speed) * speed
+	velocity = ShotFlight.steer(def, velocity, global_position, age, speed_k, _aim_point() if def.homing > 0.0 and target_ok() else Vector3.INF, delta)
 
 
 # It stops, hangs there a moment and goes on (ShotDef.pause_after). True while it hangs.
@@ -507,17 +532,10 @@ func _catch() -> bool:
 	return true
 
 
-# Its weave, sideways to its flight (0 without one).
-func _weave() -> Vector3:
-	if def.wave <= 0.0 or velocity.length() < 0.01:
-		return Vector3.ZERO
-	return ShotShape.across(velocity) * sin(age * TAU * def.wave_rate) * def.wave
-
-
 func _aim_point() -> Vector3:
 	if toss != null:
 		return BulletChain.spot_on(self, target, toss)
-	return target.global_position + Vector3.UP * 0.9
+	return ShotFlight.goal_on(target)
 
 
 # ---------------------------------------------------------------- yours

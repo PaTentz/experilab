@@ -249,20 +249,24 @@ func _spawn(at: Vector3, vel: Vector3) -> void:
 	var f := shooter as Fighter if depth == 0 and is_instance_valid(shooter) else null
 	if f != null and _walled(f, at):
 		return
+	var by := shooter if shooter != null and is_instance_valid(shooter) else null
+	var who := target if target_ok() else null
+	var swing := f.swing_of(def.shot) if f != null else 0
+	if side.is_empty() and swing == 0 and ShotField.fire(get_parent(), def.shot, by, who, at, vel, depth, at_point != Vector3.INF):
+		return
 	var k := Shot.new()
 	k.def = def.shot
-	k.shooter = shooter if shooter != null and is_instance_valid(shooter) else null
-	k.source = k.shooter
-	k.target = target if target_ok() else null
+	k.shooter = by
+	k.source = by
+	k.target = who
 	k.depth = depth
 	k.spawn_at = at
 	k.velocity = vel
 	k.aims = def
 	k.aside = at_point != Vector3.INF
 	k.take_side(side)
-	if f != null:
-		k.swing = f.swing_of(def.shot)
-		k.glinted = k.swing > 0 and f.parry_window.open
+	k.swing = swing
+	k.glinted = swing > 0 and f.parry_window.open
 	get_parent().add_child(k)
 
 
@@ -278,6 +282,7 @@ func _walled(f: Fighter, at: Vector3) -> bool:
 ## floor and clouds that `owners` made (an arena's own fighters) go; an enemy's whose shooter is
 ## gone goes too; yours and other fights' stay. No owners = everything (a new place, tests).
 static func clear_all(tree: SceneTree, owners: Array = []) -> void:
+	ShotField.clear(owners)
 	for g: String in ["shots", "volleys", "volley_marks", "projectiles_left", ConditionCloud.GROUP]:
 		for n: Node in tree.get_nodes_in_group(g):
 			if owners.is_empty() or _made_by(n, owners):

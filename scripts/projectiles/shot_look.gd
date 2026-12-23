@@ -35,7 +35,7 @@ func tint(c: Color) -> void:
 			m.material_override = body.material
 			m.set_instance_shader_parameter(&"colour", c)
 		else:
-			m.material_override = _mat_for(c)
+			m.material_override = plain(c)
 
 
 ## (A long one) what its shader needs: how much of each cut is drawn, and whether it goes round.
@@ -62,7 +62,17 @@ func fit() -> void:
 	strokes[0].scale = size
 	if not body.along_flight or not (_shot.velocity.length() > 0.1 or _shot.way_kept != Vector3.ZERO):
 		return
-	var way := _shot.way()
+	_turn(_shot.way(), size)
+
+
+## Its body lies that way, till it flies.
+func lie(way: Vector3) -> void:
+	if body.along_flight:
+		_turn(way, body.size * (_shot.radius * 2.0))
+
+
+func _turn(way: Vector3, size: Vector3) -> void:
+	var def := _shot.def
 	var up := Vector3.UP if absf(way.dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
 	if def.long > 0.0:
 		size.x = def.long
@@ -73,7 +83,8 @@ func fit() -> void:
 		strokes[i].global_basis = Basis(way, deg_to_rad(def.slant + (ShotShape.CROSS[i] if strokes.size() > 1 else 0.0))) * lies
 
 
-static func _mat_for(c: Color) -> StandardMaterial3D:
+## The plain glowing material in this colour, shared by all that have it.
+static func plain(c: Color) -> StandardMaterial3D:
 	var key := c.to_html()
 	if not _mats.has(key):
 		_mats[key] = Projectile.glowing(c)

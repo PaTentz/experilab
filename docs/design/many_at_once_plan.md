@@ -1,6 +1,6 @@
 # The plan: a screen full of enemies, shots and effects
 
-Written 2026-12-23. The user said "Yes, start" (enemies first). **Part A is done; B, C and D are not started.** What the user wants is in
+Written 2026-12-23. The user said "Yes, start" (enemies first), then "Yes, the shots". **A is done. B is built and off: the user plays it both ways first. C and D are not started.** What the user wants is in
 [enemies_and_bosses_talk.md](enemies_and_bosses_talk.md), "Talk 2026-12-23". This page is for whoever builds it.
 
 **Goal:** 50 enemies, 500 to 1000 shots, up to 30 big explosions a second and 50 hazards, all at once, at 60 fps or more in a place as heavy as VERTIGO.
@@ -73,6 +73,22 @@ the game's. Before and now by turns, twice each (the PC was slower that hour tha
 
 Stay as they are: the Blade's cuts, the egg sacks, everything the player fires, anything with a look scene of its own.
 
+**Built 2026-12-23, off** (Lab > Enemies > All enemies > New Enemy Shots); how it works: [projectiles.md](../projectiles.md), "Hundreds at once". Not quite as planned: no door of its own
+(point 1), the places that ask for shots ask the old way and `Projectile.hostile` hands out real ones; and all 20 plain kinds at once, because Shot's own code still decides what
+happens to each. VERTIGO, 1080p, MAIN, no enemies, all kinds mixed; with the guard up it's the same within 2%:
+
+| shots in the air | a node each | together | a physics step |
+|---|---|---|---|
+| 100 | 144 fps | 150 fps | 2.7 -> 2.0 ms |
+| 300 | 95 | 122 | 5.0 -> 2.5 |
+| 500 (the most there may be today) | 69 | 100 | 6.7 -> 3.0 |
+| 1000 | 26 | 69 | 11.0 -> 4.1 |
+
+- **The same?** `tests/smoke/shots.gd` compares every tick of the same scenes both ways, `tests/perf/shot_glide.gd` every drawn frame. No stutter at the first one of a kind.
+- **The one difference known:** a volley's own shot hits you in the very tick that volley fires again: which of the two comes first can be the other way round.
+- While they fly, a trail or a look given to their file in the Lab goes for those in the air too (a node: only for the next ones).
+- What's left of the cost is mostly the puff each one ends with: that's C.
+
 ### C. Explosions and effects
 1. Tests ask what is shown instead of counting nodes.
 2. The puff every shot ends with (with many shots it matters most), then fire, core and smoke, then sparks. The same formulas, all 8 puffs, every setting kept.
@@ -96,8 +112,9 @@ A place in a shot's file for its own fx: as it's fired, flying, on a wall, on yo
 - A burst's bouncing sparks have an invisible floor of their own that goes with them: when bursts are reused, it must be moved or put away.
 - Many tests build a bare `Shot`: they'd pass without testing the new system. A shared helper fires through the real door and first proves which kind it got.
 - The first shot of a kind can stutter: made ready with the enemy that fires it.
-- **A bug that is there today** (read, not played): a red shot your guard stopped still flies on for that one step, so it can still touch you or explode.
-  Fixed first, by itself.
+- A red shot your guard stopped flew on for that one step, so the guard paid twice and a rock's blast still hurt you. Fixed 2026-12-23, by itself.
+- **A new script with a class_name isn't known to a run without the editor** until `--import`: the game then starts half. Such a start once saved over `lab/active.json` although it
+  was a test; now nothing is saved in a test from the first moment on, whatever breaks.
 
 ## Open, for the user
 

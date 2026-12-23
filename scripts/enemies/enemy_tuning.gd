@@ -5,7 +5,7 @@ extends Node
 ## goes straight to the script that works with it.
 
 const SETTINGS := ["pathfinding", "enemy_damage", "shared_hits_on_enemies", "enemy_moved_by_hits", "enemy_shove_fade", "enemy_too_heavy", "enemy_attackers",
-	"enemy_hitstop_gap", "enemy_pack_range", "enemy_think_gap", "enemy_shot_speed", "enemy_shot_cap"]
+	"enemy_hitstop_gap", "enemy_pack_range", "enemy_think_gap", "enemy_shot_speed", "enemy_shot_cap", "enemy_new_shots"]
 ## The ones that make a fight easier or harder: no best time with one of them off MAIN (Lab.tweaked).
 const FIGHT := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "enemy_attackers", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade", "enemy_too_heavy", "enemy_think_gap"]
 
@@ -69,3 +69,8 @@ const FIGHT := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "e
 	set(v):
 		enemy_shot_cap = v
 		Shot.max_alive = v
+
+@export var enemy_new_shots := false:   ## the new way for the enemies' plain projectiles (balls, bolts, rocks): they fly and are drawn all together, so hundreds of them cost little. On and off must look and play the same. Off = the old way. It goes for those fired from now on
+	set(v):
+		enemy_new_shots = v
+		ShotField.on = v

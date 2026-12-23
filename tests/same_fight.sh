@@ -3,6 +3,7 @@
 # they are now and as they were, and compared tick by tick (about a minute, no window).
 # Usage: bash tests/same_fight.sh           SAME, or from which tick it's another fight, and who is the first to differ
 #        bash tests/same_fight.sh time      50 enemies, now and before: how long a tick takes (nothing else busy)
+#        bash tests/same_fight.sh new-shots the same with the Lab's New Enemy Shots on now, and how many flew together
 #        bash tests/same_fight.sh costs     what each script takes of that, slowest first
 # Bodies bumping into each other settle a millionth of a metre apart now and then, and from there it's another fight (the little ones the
 # Deepmouth throws do it most): one that parts is run twice more each way. A change of yours parts it at the same tick every time.
@@ -28,13 +29,15 @@ elif [ "$1" = "costs" ]; then
 	exit
 fi
 
+now=""
+[ "$1" = "new-shots" ] && now="new_shots=1"
 declare -A what=(
 	[all_but_the_thrower]="kinds=beast,headsman,hasp,witness,reunion,winch,undertaker,hide,choir seed=7"
 	[many_attack_at_once]="kinds=beast,headsman,hasp,undertaker,winch,knock,hide tickets=20 seed=11"
 	[bosses_and_the_test_ones]="kinds=blade,bride,groom,gunner_dummy,test_dummy,knock each=1 tickets=20 seed=5"
 	[from_far_off]="kinds=witness,reunion,deepmouth,choir,hasp each=3 far=25 tickets=20 seed=3"
 )
-for k in "${!what[@]}"; do fight "$k.now" ${what[$k]} & done; wait
+for k in "${!what[@]}"; do fight "$k.now" ${what[$k]} $now & done; wait
 for k in "${!what[@]}"; do fight "$k.before" ${what[$k]} "old=$was" & done; wait
 
 parts() {   # parts <a> <b>: the tick from which the two differ, and who (nothing: they're the same)
@@ -46,9 +49,9 @@ fail=0
 for k in "${!what[@]}"; do
 	if [ ! -s "$tmp/$k.now.txt" ] || [ ! -s "$tmp/$k.before.txt" ] || [ "$(wc -l < "$tmp/$k.now.txt")" != "$(wc -l < "$tmp/$k.before.txt")" ]; then echo "$k: IT DIDN'T RUN TO THE END"; tail -n 5 "$tmp/$k.now.log"; tail -n 5 "$tmp/$k.before.log"; fail=1; continue; fi
 	at=$(parts "$tmp/$k.before.txt" "$tmp/$k.now.txt")
-	if [ -z "$at" ]; then echo "$k: SAME, $(wc -l < "$tmp/$k.now.txt") ticks"; continue; fi
+	if [ -z "$at" ]; then echo "$k: SAME, $(wc -l < "$tmp/$k.now.txt") ticks${now:+,$(grep -aoE " [0-9]+ shots flew together" "$tmp/$k.now.log")}"; continue; fi
 	# (Twice more each way, and the longest that any two went along with each other.)
-	for i in 1 2; do fight "$k.now$i" ${what[$k]} & fight "$k.before$i" ${what[$k]} "old=$was" & done; wait
+	for i in 1 2; do fight "$k.now$i" ${what[$k]} $now & fight "$k.before$i" ${what[$k]} "old=$was" & done; wait
 	for x in "" 1 2; do for y in "" 1 2; do
 		more=$(parts "$tmp/$k.before$x.txt" "$tmp/$k.now$y.txt")
 		if [ -z "$more" ]; then at=""; break 2; fi

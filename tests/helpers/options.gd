@@ -9,6 +9,7 @@ const WORDS := {   ## every option, and what it does (tests/README.md)
 	"--shard=2/4": "the second of four parts of about the same length (tests/section_times.txt)",
 	"--alone": "only the sections that measure time and need the PC to themselves",
 	"--main": "every section on the owner's MAIN preset",
+	"--new-shots": "every section with the enemies' shots flying by the hundreds (the Lab's New Enemy Shots)",
 	"--times": "how long each section took, slowest first",
 	"--record-traces": "save the recordings of the moves anew instead of comparing with them",
 	"--quiet-setup": "leave out the PASS lines of the start (another process prints them)",
@@ -22,6 +23,7 @@ var shard := 0                ## which part of them, from 1 (0: not split)
 var shards := 1
 var alone := false
 var on_main := false
+var new_shots := false
 var times := false
 var record_traces := false
 var quiet_setup := false
@@ -45,6 +47,7 @@ func _init(words: PackedStringArray) -> void:
 					mistakes.append("%s: it is --shard=<which part>/<how many parts>" % word)
 			"--alone": alone = true
 			"--main": on_main = true
+			"--new-shots": new_shots = true
 			"--times": times = true
 			"--record-traces": record_traces = true
 			"--quiet-setup": quiet_setup = true

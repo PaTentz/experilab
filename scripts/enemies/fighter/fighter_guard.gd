@@ -171,6 +171,7 @@ func opened() -> void:
 	for s: Shot in f.get_tree().get_nodes_in_group("shots"):
 		if s.shooter == f and not s.is_parried:
 			s.absorb()
+	ShotField.absorb_from(f)
 	for s: FloorStab in f.get_tree().get_nodes_in_group("floor_stabs"):
 		if s.shooter == f:
 			s.queue_free()

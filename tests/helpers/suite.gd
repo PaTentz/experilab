@@ -221,6 +221,12 @@ func _put(player, pos: Vector3) -> void:
 	player.reset_physics_interpolation()
 
 
+## The shots in the air, each as a Shot of its own: those that fly by the hundreds (ShotField) become that first.
+func _shots() -> Array[Node]:
+	ShotField.make_real(Vector3.ZERO, INF)
+	return get_nodes_in_group("shots")
+
+
 func _clear(group: String) -> void:
 	for n in get_nodes_in_group(group):
 		n.queue_free()

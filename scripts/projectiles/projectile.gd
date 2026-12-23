@@ -51,20 +51,31 @@ func _ready() -> void:
 
 ## Its own light, if the shared cap allows (MAX_LIGHTS).
 func _add_light(color: Color, reach: float) -> void:
+	_light = take_light(color, reach)
+	_has_light = _light != null
+	if _has_light:
+		add_child(_light)
+
+
+## A light for a shot, if fewer than MAX_LIGHTS have one (else null). Whoever takes one gives it back (give_back_light).
+static func take_light(color: Color, reach: float) -> OmniLight3D:
 	if _lit >= MAX_LIGHTS:
-		return
+		return null
 	_lit += 1
-	_has_light = true
-	_light = OmniLight3D.new()
-	_light.light_color = color
-	_light.omni_range = reach
-	_light.light_energy = 1.5
-	add_child(_light)
+	var l := OmniLight3D.new()
+	l.light_color = color
+	l.omni_range = reach
+	l.light_energy = 1.5
+	return l
+
+
+static func give_back_light() -> void:
+	_lit -= 1
 
 
 func _exit_tree() -> void:
 	if _has_light:   # (its light goes back to the shared cap)
-		_lit -= 1
+		give_back_light()
 		_has_light = false
 
 
@@ -92,9 +103,11 @@ static func glowing(c: Color) -> StandardMaterial3D:
 
 ## The shots coming for you (not yours, not sent back), within `reach` of `at` (reach < 0: any
 ## distance): what a punch, a cut or the guard can meet, and what the HUD warns about. The one
-## place that looks them up.
+## place that looks them up. (Without a reach, those that fly by the hundreds aren't in it: ShotField.closing.)
 static func hostile(tree: SceneTree, at := Vector3.ZERO, reach := -1.0) -> Array[Projectile]:
 	var out: Array[Projectile] = []
+	if reach >= 0.0:
+		ShotField.make_real(at, reach)
 	for n: Node in tree.get_nodes_in_group("projectiles"):
 		var p := n as Projectile
 		if p != null and not p.is_queued_for_deletion() and not p.on_your_side() and (reach < 0.0 or p.nearest(at).distance_to(at) <= reach):

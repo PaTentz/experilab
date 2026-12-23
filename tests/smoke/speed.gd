@@ -263,7 +263,7 @@ func _lob_checks() -> void:
 				player.velocity.z = -pace
 				if t == 40:
 					vo = load("res://scripts/projectiles/volley.gd").start(v, null, null, player, ar, o + Vector3(far * 0.5, 1.8, 20), Vector3.LEFT, ar)
-					shot = get_nodes_in_group("shots").back() if vo != null else null
+					shot = _shots().back() if vo != null else null
 				await physics_frame
 				if shot != null and is_instance_valid(shot):
 					near = minf(near, shot.global_position.distance_to(player.global_position + Vector3.UP * 0.9))
@@ -301,7 +301,7 @@ func _landing_aim_checks() -> void:
 			ahead = maxf(ahead, high + v.aim_up - at)
 			if shot == null and high < 1.5:
 				Vol.start(v, null, null, player, ar, from, Vector3.LEFT, ar)
-				shot = get_nodes_in_group("shots").back()
+				shot = _shots().back()
 		if shot != null and is_instance_valid(shot):
 			var to: Vector3 = player.global_position + Vector3.UP * v.aim_up - shot.global_position
 			if to.length() < near:

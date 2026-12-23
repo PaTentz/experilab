@@ -2265,10 +2265,10 @@ func _kit_shot_checks(player) -> void:
 	var walled: bool = player.health == player.max_health
 	_put(player, at + Vector3(0, -0.5, 14))
 	await _frames(2)
-	var before: int = get_nodes_in_group("shots").size()
+	var before: int = _shots().size()
 	var burst = make.call(shot.call("burst"), at + Vector3(10, 1, 6), Vector3(0, 0, 1))
 	await _frames(90)   # 1.3 s of life, then it bursts in the air
-	var pellets: int = get_nodes_in_group("shots").filter(func(k) -> bool: return k.def.label == "pellet").size()
+	var pellets: int = _shots().filter(func(k) -> bool: return k.def.label == "pellet").size()
 	var flask = make.call(shot.call("fire_flask"), at + Vector3(-10, 1, 6), Vector3(0, -6, 0))
 	await _frames(20)
 	var left: Array = get_nodes_in_group("projectiles_left")
@@ -2282,7 +2282,7 @@ func _kit_shot_checks(player) -> void:
 	# What one of yours splits into starts at your shot's speed (here x2); an enemy's at Enemy Shot Speed (here x0.5).
 	KS.speed_scale = 0.5
 	var start_speeds := func(yours: bool) -> Array:   # (each piece just made, times its file's speed)
-		return get_nodes_in_group("shots").filter(func(k) -> bool: return k.yours == yours and k.depth == 1 and not k.ended).map(
+		return _shots().filter(func(k) -> bool: return k.yours == yours and k.depth == 1 and not k.ended).map(
 			func(k) -> float: return snappedf(k.velocity.length() / k.def.speed, 0.01))
 	var theirs = make.call(shot.call("burst"), at + Vector3(10, 1, 6), Vector3(0, 0, 1))
 	theirs.end(theirs.global_position, Vector3.ZERO, false)
@@ -2301,7 +2301,7 @@ func _kit_shot_checks(player) -> void:
 		their_pieces.size() == 10 and their_pieces.all(func(k: float) -> bool: return k == 0.5) and my_pieces.size() == 10 and my_pieces.all(func(k: float) -> bool: return k == 2.0)
 		and my_drops.size() == 5 and my_drops.all(func(k: float) -> bool: return k == 2.0), [their_pieces, my_pieces, my_drops])
 	VO.clear_all(tree)
-	for k in get_nodes_in_group("shots"):
+	for k in _shots():
 		k.queue_free()
 	await _frames(2)
 
@@ -2309,20 +2309,20 @@ func _kit_shot_checks(player) -> void:
 	fd.target = player
 	var sp = VO.start(vol.call("spiral"), fd, null, player, null, at + Vector3(0, 1, -10), Vector3.BACK, holder)
 	await _frames(14)   # 0.23 s: three bursts of five
-	var spiral_n: int = get_nodes_in_group("shots").size()
-	var dirs: Array = get_nodes_in_group("shots").map(func(k) -> Vector3: return k.velocity.normalized())
+	var spiral_n: int = _shots().size()
+	var dirs: Array = _shots().map(func(k) -> Vector3: return k.velocity.normalized())
 	fd.flinched.emit()
 	await _frames(20)
-	var after_cut: int = get_nodes_in_group("shots").size()
+	var after_cut: int = _shots().size()
 	var cut_ok: bool = not is_instance_valid(sp) and after_cut == spiral_n
 	VO.clear_all(tree)
 	await _frames(2)
 	var rain = VO.start(vol.call("rain_on_you"), fd, null, player, null, at, Vector3.FORWARD, holder)
 	await _frames(3)
 	var marks: int = get_nodes_in_group("volley_marks").size()
-	var drops_early: int = get_nodes_in_group("shots").size()
+	var drops_early: int = _shots().size()
 	await create_timer(1.0, true, false, true).timeout
-	var drops: Array = get_nodes_in_group("shots")
+	var drops: Array = _shots()
 	var from_above: bool = drops.size() >= 5 and drops.all(func(k) -> bool: return k.velocity.y < -10.0 and k.global_position.y > at.y + 2.0)
 	_check("projectiles: a spiral fires turning bursts and stops when its enemy flinches; rain shows its marks first, then drops fall from above",
 		spiral_n == 15 and cut_ok and marks == 5 and drops_early == 0 and from_above, [spiral_n, cut_ok, marks, drops_early, drops.size()])
@@ -2334,7 +2334,7 @@ func _kit_shot_checks(player) -> void:
 	await _frames(2)
 	fd.force_move(&"ring")
 	await create_timer(0.8, true, false, true).timeout
-	var ring_shots: Array = get_nodes_in_group("shots")
+	var ring_shots: Array = _shots()
 	var muzzle: Vector3 = fd.get_node("Body/Muzzle").global_position
 	var from_muzzle: bool = ring_shots.size() == 16 and ring_shots.all(func(k) -> bool: return k.shooter == fd)
 	fd.cancel_move()
@@ -2359,7 +2359,7 @@ func _kit_shot_checks(player) -> void:
 	# A pattern that fires another with it: a ring of 18 and a leading bolt at once.
 	VO.start(vol.call("ring_and_aimed"), null, null, player, null, at, Vector3.FORWARD, holder)
 	await _frames(1)
-	var both: int = get_nodes_in_group("shots").size()
+	var both: int = _shots().size()
 	VO.clear_all(tree)
 	await _frames(2)
 	_check("projectiles: a pattern fires the patterns it lists with it", both == 19, both)
@@ -2423,7 +2423,7 @@ func _kit_shot_checks(player) -> void:
 	# (its muzzle sticks out 0.95 m in front; the shot count right as it fires, open, then walled)
 	fd.rotation = Vector3.ZERO
 	var fired_n := [-1]
-	var count_now := func(_v) -> void: fired_n[0] = get_nodes_in_group("shots").filter(func(k) -> bool: return not k.is_queued_for_deletion()).size()
+	var count_now := func(_v) -> void: fired_n[0] = _shots().filter(func(k) -> bool: return not k.is_queued_for_deletion()).size()
 	fd.shot_fired.connect(count_now)
 	_put(player, at + Vector3(12, -0.5, -22))   # (in front of it: it faces you, its muzzle toward the wall)
 	fd.target = player
@@ -2462,7 +2462,7 @@ func _kit_shot_checks(player) -> void:
 	KS.max_alive = 20
 	VO.start(vol.call("sphere"), null, null, null, null, at, Vector3.FORWARD, holder)
 	await _frames(2)
-	var capped: int = get_nodes_in_group("shots").size()
+	var capped: int = _shots().size()
 	# (full of theirs: yours still fly, and don't count)
 	var mine = KS.fire_yours(load("res://resources/weapons/rifle/grenade_shot.tres"), player, null, at + Vector3.UP * 3.0, Vector3.UP)
 	var mine_flies: bool = mine != null and KS.alive == 20

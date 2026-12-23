@@ -118,6 +118,8 @@ func _run(name: String) -> void:
 		if _between._main_numbers(on_main) < 100 and on_main:
 			check("the user's MAIN preset is there (lab/presets/MAIN.json: what every exe starts from)", false)
 	await _between.reset()
+	if options.new_shots:
+		load("res://scripts/projectiles/shot_field.gd").on = true
 	_check_errors("%s: no errors while the game was put back before it (left over from an earlier section)" % name)
 	await s.checks.call()
 	_end()

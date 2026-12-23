@@ -3,6 +3,7 @@ extends SceneTree
 ## enemies' code and see that they fight as they did (written down and compared), and what it saves (timed). Run by tests/same_fight.sh.
 ##   out=<file>  where it's written   kinds=a,b each=2 far=0  who, how many of each, how many metres further off   tickets=0  how many attack at once (0 = as MAIN has it)
 ##   ticks=1200 seed=7   time=1  only timed, nothing written   costs=1  what each script takes, slowest first
+##   new_shots=1  with the Lab's New Enemy Shots
 ##   old=<folder>  the scripts in it (their whole path, with __ for each /) instead of the project's
 ## What differs from run to run whatever the code does is made steady first, in memory: clocks, object ids and random numbers. Bodies that
 ## bump into each other still settle a millionth of a metre apart now and then, and from there a fight goes its own way: run it again.
@@ -35,6 +36,9 @@ func _initialize() -> void:
 	var lab := root.get_node("Lab")
 	lab.call("start_from", (load("res://scripts/lab/tuning_files.gd") as GDScript).call("read", String(lab.get("preset_folder")) + "/MAIN.json"))
 	lab.call("_apply_all")
+	var field := load("res://scripts/projectiles/shot_field.gd") as GDScript
+	field.set("on", bool(perf.arg("new_shots", false)))
+	var together := 0
 	var you := main.get_node("Player") as CharacterBody3D
 	you.set("invulnerable", true)
 	you.set_physics_process(false)   # (it's walked along by _walk_you)
@@ -70,9 +74,10 @@ func _initialize() -> void:
 			_look_at_costs()
 		if out != null:
 			out.store_line(_line(t, fighters))
+			together = maxi(together, (field.call("list") as Array).size())
 	if out != null:
 		out.close()
-		print("FIGHT written down, %d fighters at the end" % (fighters.call("all") as Array).size())
+		print("FIGHT written down, %d fighters at the end, %d shots flew together at most" % [(fighters.call("all") as Array).size(), together])
 	if timed:
 		var took := Time.get_ticks_usec() - since
 		print("FIGHT a tick %.2f ms, a frame %.1f ms (%.0f a second)" % [_in_ticks / 1000.0 / (ticks - SETTLED), took / 1000.0 / _frames, _frames * 1000000.0 / took])
@@ -162,7 +167,7 @@ func _line(t: int, fighters: GDScript) -> String:
 	for f: Node3D in fighters.call("all"):
 		var m := f.get("move") as Resource
 		line.append("%s|%s|%.5f|%s|%s|%d|%.3f" % [f.get("def").get("title"), f.global_position, f.rotation.y, f.get("situation"), m.get("id") if m != null else &"", f.get("stage"), f.get("health").get("health")])
-	line.append("%d shots" % get_nodes_in_group("shots").size())
+	line.append("%d shots" % int((load("res://scripts/projectiles/shot.gd") as GDScript).get("alive")))
 	return " ; ".join(line)
 
 

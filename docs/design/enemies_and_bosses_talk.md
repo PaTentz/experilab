@@ -1777,3 +1777,8 @@ Of today's enemies only the Choir, the Deepmouth and the Blade fire anything, so
 **User:** "Yes, start" (to: start building, with the enemies first?). **Done: the same enemies, cheaper** (recorded fights play out the same as before). In VERTIGO, with the
 speed test's 500 shots and 20 big explosions a second: 50 enemies 30 fps before, 43 now; 40: 54; 30: 61, and still 60 with 1000 shots and 30 explosions.
 **Claude's proposal (nothing agreed):** go on with the shots, and count on about 30 of today's enemies at once in a full storm; more only when some are simple ones.
+**User:** "Yes, the shots" (to: go on with the shots now?). They were told: first a small bug (a red shot your guard stopped could still hit you), then the new shots behind
+a switch, and they play both ways before the new ones stay on.
+**Done, and off** (Lab > Enemies > All enemies > New Enemy Shots): the guard bug is gone, and the plain shots can fly all together. VERTIGO, no enemies: with 500 in the
+air 69 fps the old way, 100 the new; with 1000: 26 and 69. Same flight, hits and looks. **Waiting for:** the user playing it both ways.
+**Still open, for the user:** about three enemies attack at once and a shot counts as an attack, so few shots fly in a real fight: an own rule for shots? And 500 at most: higher?

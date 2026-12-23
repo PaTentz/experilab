@@ -253,21 +253,49 @@ func _mark_attack(key: int, to: Vector3, flags: int) -> void:
 
 # Shots and flying cuts on their way to you.
 func _mark_shots(me: Vector3) -> void:
+	var them := []
+	them.append_array(Projectile.hostile(get_tree()))
+	var rows := ShotField.closing(me, shot_time)
+	if not rows.is_empty():
+		them.append_array(rows)
+		if them.size() > MOST_SHOTS:
+			them.sort_custom(_fired_first)
 	var n := 0
-	for p in Projectile.hostile(get_tree()):
+	for one: Variant in them:
 		if n >= MOST_SHOTS:
-			break
-		var at := p.nearest(me)   # (a long one, a flying cut: the part that's nearest to you)
-		var to_me := me - at
-		var closing := p.velocity.dot(to_me.normalized())
-		if closing <= 0.5 or to_me.length() / closing > shot_time or not _unseen(at):
-			continue
-		if (to_me - p.velocity.normalized() * to_me.dot(p.velocity.normalized())).length() > SHOT_MISSES:
-			continue
-		var m := _mark(p.get_instance_id(), Kind.SHOT, -to_me, SHOT_WIDE, SHOT_THICK, thickness * 0.5 + 9.0)
-		m.danger = not p.parryable()
-		m.col = AttackColors.LOOK.only_dodge if m.danger else AttackColors.LOOK.parry
-		n += 1
+			return
+		var marked := false
+		if one is Array:   # (one of hundreds: ShotField.closing)
+			marked = _mark_shot(-int(one[0]), one[1], one[2], one[3], me)
+		else:   # (a long one, a flying cut: the part that's nearest to you)
+			var p: Projectile = one
+			marked = _mark_shot(-(p as Shot).number if p is Shot else p.get_instance_id(), p.nearest(me), p.velocity, p.parryable(), me)
+		if marked:
+			n += 1
+
+
+# The order nodes stand in: place by place, in each the one fired first first.
+func _fired_first(a: Variant, b: Variant) -> bool:
+	var there: Array[Node] = []
+	var number: Array[int] = []
+	for one: Variant in [a, b]:
+		there.append((one as Node).get_parent() if one is Node else one[4])
+		number.append((one as Shot).number if one is Shot else 0 if one is Node else int(one[0]))
+	return number[0] < number[1] if there[0] == there[1] else there[1].is_greater_than(there[0])
+
+
+# The mark of a shot that's `at` there now, if it's coming at you and you don't see it.
+func _mark_shot(key: int, at: Vector3, velocity: Vector3, parryable: bool, me: Vector3) -> bool:
+	var to_me := me - at
+	var closing := velocity.dot(to_me.normalized())
+	if closing <= 0.5 or to_me.length() / closing > shot_time or not _unseen(at):
+		return false
+	if (to_me - velocity.normalized() * to_me.dot(velocity.normalized())).length() > SHOT_MISSES:
+		return false
+	var m := _mark(key, Kind.SHOT, -to_me, SHOT_WIDE, SHOT_THICK, thickness * 0.5 + 9.0)
+	m.danger = not parryable
+	m.col = AttackColors.LOOK.only_dodge if m.danger else AttackColors.LOOK.parry
+	return true
 
 
 # It's doing something to you that can reach you.

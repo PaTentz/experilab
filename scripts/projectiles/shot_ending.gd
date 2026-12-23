@@ -40,7 +40,7 @@ static func _split(shot: Shot, at: Vector3, normal: Vector3) -> void:
 	if normal != Vector3.ZERO and fwd.dot(normal) < 0.0:
 		fwd = fwd.bounce(normal)
 	Volley.start(shot.def.split, shot.shooter if is_instance_valid(shot.shooter) else null, null, shot.target if shot.target_ok() else null, null,
-		at + normal * (shot.radius + 0.05), fwd, shot.get_parent(), shot.depth + 1, shot.side())
+		at + normal * (shot.radius + 0.05), fwd, shot.place(), shot.depth + 1, shot.side())
 
 
 # ---------------------------------------------------------------- the blast
@@ -157,11 +157,14 @@ static func _leave(shot: Shot, at: Vector3) -> void:
 	var n := scene.instantiate() as Node3D if scene != null else null
 	if n == null:
 		return
-	shot.get_parent().add_child(n)
+	shot.place().add_child(n)
 	n.global_position = floor_at["position"]
 	n.add_to_group("projectiles_left")
 	if not shot.yours:
-		n.set_meta(&"from", shot.shooter)   # (whose: a fight's end clears only its own fighters')
+		if shot.shooter_lost:
+			n.set_meta(&"from", &"gone")
+		else:
+			n.set_meta(&"from", shot.shooter)   # (whose: a fight's end clears only its own fighters', and those of one that's gone)
 	else:   # (it never hurts you; a friend's copy hurts nobody, their game does that)
 		if "spare" in n:
 			n.set("spare", shot.by_player)

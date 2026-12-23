@@ -86,9 +86,25 @@ cover and DROP spots.
 - Only so many are in the air at once (the setting below); more are simply not fired. Only a few at once have a light of their own.
 - When a fight ends (won, lost, tried again, left), its shots, its rain marks and what they left on the floor go (`Volley.clear_all`).
 
+## Hundreds at once
+
+**New Enemy Shots** (Lab > Enemies > All enemies, off until the user has played both ways): an enemy's plain shots are then lines in lists instead of a
+node each, moved and drawn all together. They must do and look exactly the same; `tests/smoke/shots.gd` plays the same scenes both ways and compares every tick.
+
+- **Which:** balls, bolts, discs, rocks: any file without a length, a look scene or material of its own, a spin, a trail, a slit, a hatchling, a way back, or a size
+  to be shot at (`ShotField.plain`). A swing's cut, all of yours and everything online stay nodes. A file that gets one of those while it flies turns into nodes on the spot.
+- **What happens to one** (it hits you, bounces, blasts, splits, leaves fire) is said by `Shot` and its parts, as before: the field puts the line's numbers into a stand-in and lets
+  their code run on it. So a new effect at the end of a shot works for both.
+- **What you do to one:** when your fist, guard or blade can reach it, it becomes a real `Shot` with everything it had (`Projectile.hostile` with a reach), and from there
+  nothing is new. New code that looks for the enemies' shots must go through `Projectile.hostile` (with a reach) or ask `ShotField` (`closing`, `coming_from`, `pop`, `clear`):
+  **they are not in the groups "shots" and "projectiles".**
+- **The order counts:** every enemy shot has a number, the one fired first the lowest (`ShotField.next_number`). A line that becomes a `Shot` stands among the others by it, so a
+  guard that breaks breaks on the same one. What ends gives its place and its light back only when the tick is over, as a node does.
+- **A new way to fly** goes into `ShotFlight`: both use it.
+
 ## In the Lab
 
-- All enemies at once: Lab > Enemies > All enemies (how fast their shots fly, how many at most).
+- All enemies at once: Lab > Enemies > All enemies (how fast their shots fly, how many at most, New Enemy Shots).
 - One enemy: Enemies > its name, the shots and patterns of its moves. A shot used by several moves is there once.
 
 ## Code
@@ -98,6 +114,8 @@ scripts/projectiles/. `Projectile` is what all have in common, `Shot` is one fly
 | Script | Its job |
 |---|---|
 | `Volley`, `VolleyRain` | fire a pattern; rain from above. `Fighter.shoot` starts one |
+| `ShotField`, `ShotRows` | the plain ones flying by the hundreds: one field for each place, rows for each kind |
+| `ShotFlight` | how a shot turns, speeds up, falls and weaves, for both |
 | `ShotShape`, `ShotLook` | which part of it can hit; what it looks like |
 | `ShotOnYou`, `ShotOfYours` | an enemy's shot getting to you; yours getting to an enemy |
 | `ShotEnding` | how it ends: blast, split, what it leaves, what hatches (`Brood`) |

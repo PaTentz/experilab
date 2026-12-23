@@ -98,6 +98,7 @@ const NAMES := {
 		"enemy_pack_range": "Pack Wake Range",
 		"enemy_think_gap": "Time Between Thoughts",
 		"enemy_shot_cap": "Max Enemy Shots",
+		"enemy_new_shots": "New Enemy Shots",
 		"pause_when_open": "Pause While Open",
 		"show_stats": "Show FPS And Speed",
 	},

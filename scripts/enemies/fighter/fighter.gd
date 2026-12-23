@@ -1278,6 +1278,7 @@ func shots_coming() -> int:
 			var k := s as Shot
 			if k != null and k.shooter == self and not k.is_parried and not k.aside and (k.drawing() or k.velocity.dot(target.global_position - k.global_position) > 0.0):
 				n += 1
+		n += ShotField.coming_from(self, target)
 	return n
 
 

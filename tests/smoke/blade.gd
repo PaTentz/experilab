@@ -37,7 +37,7 @@ func sections() -> Array:
 
 # It can only do this one: nothing follows it, and no cut from the one before is still in the air.
 func _just_this(f, id: StringName) -> void:
-	for s in get_nodes_in_group("shots"):
+	for s in _shots():
 		s.free()
 	f.reflexes.reflexes.clear()
 	for m in f.def.moves:
@@ -161,8 +161,8 @@ func _flying_cut_checks(player, at: Vector3) -> void:
 		var hp: float = f.health.health
 		f.force_move(&"cut")
 		var shot = null
-		await _until(func() -> bool: return get_nodes_in_group("shots").any(func(s) -> bool: return s.shooter == f), 90)
-		for s in get_nodes_in_group("shots"):
+		await _until(func() -> bool: return _shots().any(func(s) -> bool: return s.shooter == f), 90)
+		for s in _shots():
 			shot = s if s.shooter == f else shot
 		var aside := {"near its end": 2.2, "past its end": 4.0, "parry its end": 2.0}.get(how, 0.0) as float
 		_put(player, at + Vector3(aside, 0.1, 14.0))
@@ -191,7 +191,7 @@ func _flying_cut_checks(player, at: Vector3) -> void:
 		out[how] = [snappedf(player.max_health - player.health, 0.1), sent, snappedf(hp - f.health.health, 0.01)]
 		await _hitstop_over()
 		player.velocity = Vector3.ZERO
-		for s in get_nodes_in_group("shots"):
+		for s in _shots():
 			s.queue_free()
 		await _crowd_free([f])
 		await _frames(30)
@@ -212,7 +212,7 @@ func _cuts_from_swings_checks(player, at: Vector3) -> void:
 		for i in 100:
 			f.global_position = at   # (it would come at you: here only its cut does)
 			f.velocity = Vector3.ZERO
-			for s in get_nodes_in_group("shots"):
+			for s in _shots():
 				if s.shooter == f and made == null:
 					made = s
 					out[id] = {"slant": s.def.slant, "send_back": s.parryable(), "block": s.blockable(), "red": s.def.color.r > s.def.color.b + 0.5}
@@ -248,7 +248,7 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 					break
 				f.global_position = at
 				f.velocity = Vector3.ZERO
-				for s in get_nodes_in_group("shots"):
+				for s in _shots():
 					if d == 0.0 and s.shooter == f:
 						s.free()
 				inside = inside or (f.stage == 2 and not edge.players_inside().is_empty())
@@ -293,7 +293,7 @@ func _only_the_cut_checks(player, at: Vector3) -> void:
 						f.velocity = Vector3.ZERO
 					_aim_at(player, f.global_position + Vector3.UP * 1.5)
 					if how == "late dash":
-						for s in get_nodes_in_group("shots"):
+						for s in _shots():
 							if not did and s.shooter == f and s.global_position.distance_to(player.global_position + Vector3.UP) < 2.6:
 								did = true
 								player.dash.charges = 3.0
@@ -634,7 +634,7 @@ func _earned_checks(player) -> void:
 	var opened := await _guarded(player, f, &"side")
 	var for_s: float = f._flinch_left
 	await _hitstop_over()
-	var clean: bool = get_nodes_in_group("shots").filter(func(s) -> bool: return s.shooter == f and not s.is_queued_for_deletion()).is_empty()
+	var clean: bool = _shots().filter(func(s) -> bool: return s.shooter == f and not s.is_queued_for_deletion()).is_empty()
 	f._flinch_left = 2.2   # (the check waits half a second before each cut, to forget your speed)
 	var cuts := []   # ([still open as it's cut, what it took, what it should: speed, move and riposte, health back])
 	for k in 3:
@@ -676,7 +676,7 @@ func _earned_checks(player) -> void:
 		var open := false
 		for i in 150:
 			var left: float = f.timeline(row[0]).acts_at - (f._anim.current_animation_position if f.move != null else 0.0)
-			if not went and f.move != null and (get_nodes_in_group("shots").any(func(s) -> bool: return s.shooter == f) if row[1] == "late" else left < 0.5):
+			if not went and f.move != null and (_shots().any(func(s) -> bool: return s.shooter == f) if row[1] == "late" else left < 0.5):
 				went = true
 				player.dash.charges = 3.0
 				player.dash.start(player.velocity, Vector3.RIGHT if row[1] == "early" else (f.global_position - player.global_position).normalized())
@@ -737,7 +737,7 @@ func _earned_checks(player) -> void:
 	hp = f.health.health
 	var res = C.strike(f, &"hit", 1.0, f.global_position + Vector3(0, 1.5, 0.3), shot)
 	await _frames(2)
-	var coming: Array = get_nodes_in_group("shots").filter(func(s) -> bool: return s.shooter == f)
+	var coming: Array = _shots().filter(func(s) -> bool: return s.shooter == f)
 	var sent: bool = res.warded and f.health.health == hp and coming.size() == 1 and coming[0].parryable() and coming[0].velocity.dot(player.global_position - coming[0].global_position) > 0.0
 	for s in coming:
 		s.queue_free()
@@ -827,7 +827,7 @@ func _sent_back_checks(player, at: Vector3) -> void:
 		var did := false
 		for i in 60 * 4:
 			_aim_at(player, f.global_position + Vector3.UP * 1.5)
-			for s in get_nodes_in_group("shots"):
+			for s in _shots():
 				if s.shooter != f:
 					continue
 				if s.is_parried:
@@ -1504,7 +1504,7 @@ func _line_checks(player) -> void:
 		for i in 260:
 			f.global_position = at
 			f.velocity = Vector3.ZERO
-			var shot_out: bool = get_nodes_in_group("shots").any(func(s) -> bool: return s.shooter == f)
+			var shot_out: bool = _shots().any(func(s) -> bool: return s.shooter == f)
 			if shot_out and not away and how != "it got you":   # (you step aside of the cut itself)
 				away = true
 			var lines: Array = get_nodes_in_group("cut_slits")
@@ -1646,7 +1646,7 @@ func _shape_checks(player) -> void:
 			f.global_position = at
 			f.velocity = Vector3.ZERO
 			var shot = null
-			for s in get_nodes_in_group("shots"):
+			for s in _shots():
 				shot = s if s.shooter == f and not s.ended else shot
 			seen = seen or shot != null
 			var drawing: bool = shot != null and shot.drawing()
@@ -1790,7 +1790,7 @@ func _side_checks(player) -> void:
 			f.global_position = at
 			f.velocity = Vector3.ZERO
 			var first = null
-			for s in get_nodes_in_group("shots"):
+			for s in _shots():
 				if s.shooter == f:
 					if not shots.has(s.get_instance_id()):
 						shots[s.get_instance_id()] = i
@@ -1807,7 +1807,7 @@ func _side_checks(player) -> void:
 			_clear("cut_slits")   # (the line it leaves is another check's)
 			await physics_frame
 			row["lost"] += maxf(before - player.health, 0.0)
-			if did and get_nodes_in_group("shots").is_empty() and f.move == null:
+			if did and _shots().is_empty() and f.move == null:
 				break
 		row["cuts"] = shots.size()
 		row["apart"] = snappedf((shots.values().max() - shots.values().min()) / 60.0, 0.01) if not shots.is_empty() else -1.0
@@ -2034,7 +2034,7 @@ func _hall_checks() -> void:
 	_put(f, ar.global_position + Vector3(0, 0.1, -8))
 	await _frames(5)
 	f.force_move(&"cut")
-	await _until(func() -> bool: return not get_nodes_in_group("shots").is_empty(), 200)
+	await _until(func() -> bool: return not _shots().is_empty(), 200)
 	_put(player, ar.global_position + Vector3(20, 0.1, 6))   # (you're out of its way)
 	await _until(func() -> bool: return not w.list().is_empty(), 300)
 	var own: Array = w.list().duplicate(true)
@@ -3152,7 +3152,7 @@ func _guard_hits_checks(player) -> void:
 			_aim_at(player, f.global_position + Vector3.UP * 1.5)
 			sw._peak = row[3]
 			if row[1] == &"cut":
-				for s in get_nodes_in_group("shots"):
+				for s in _shots():
 					if s.shooter == f and not s.is_parried and s.nearest(eye.global_position).distance_to(eye.global_position) < 3.4:
 						sw.force_guard = true
 			else:
