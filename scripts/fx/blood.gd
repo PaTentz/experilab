@@ -26,6 +26,7 @@ class Drop:
 	var seen_to := 0.0       ## its way is clear up to here (seconds of its flight)
 	var lands := -1.0        ## it lands then (-1: not known yet)
 	var hit := {}
+	var saw: Transform3D     ## where what it lands on was when that was found, if it's one that moves
 
 	func at(t: float) -> Vector3:
 		return from + speed * t + Vector3.DOWN * (0.5 * GRAVITY * t * t)
@@ -164,6 +165,8 @@ func _look_ahead(d: Drop, space: PhysicsDirectSpaceState3D, ray: PhysicsRayQuery
 	if not hit.is_empty() and not (hit["collider"] is CharacterBody3D or hit["collider"] is RigidBody3D):   # (somebody alive: past them)
 		d.lands = d.seen_to + STEP * ray.from.distance_to(hit["position"]) / maxf(ray.from.distance_to(ray.to), 0.0001)
 		d.hit = hit
+		if hit["collider"] is AnimatableBody3D:
+			d.saw = _solid_at(hit["collider"] as AnimatableBody3D)
 	d.seen_to += STEP
 
 
@@ -171,30 +174,54 @@ func _land(d: Drop) -> void:
 	if not Fx.blood_marks or Fx.max_blood_marks <= 0 or not is_instance_valid(d.hit["collider"]):   # (what was there is gone)
 		return
 	var on: Object = d.hit["collider"]
+	var at: Vector3 = d.hit["position"]
 	var n: Vector3 = d.hit["normal"]
+	if on is AnimatableBody3D:   # (it moved on since)
+		var moved := _solid_at(on as AnimatableBody3D) * d.saw.affine_inverse()
+		at = moved * at
+		n = (moved.basis * n).normalized()
 	var v := d.speed + Vector3.DOWN * GRAVITY * d.lands
 	var along := v - n * v.dot(n)
 	var slant := along.length() / maxf(absf(v.dot(n)), 2.0)
 	var r := 0.045 * d.big
 	if along.length() < 0.05:
 		along = n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.UP)
-	mark(d.hit["position"], n, along, r, clampf(slant * r * 2.6, 0.0, r * 7.0), d.color, on)
+	mark(at, n, along, r, clampf(slant * r * 2.6, 0.0, r * 7.0), d.color, on)
 	if absf(n.y) < 0.5 and d.big > 1.0:   # (a wall: it runs down)
 		for i in 1 + roundi(d.big * 0.5):
-			_runs_down((d.hit["position"] as Vector3) + n.cross(Vector3.UP) * randf_range(-0.6, 0.6) * r, n, r * randf_range(0.35, 0.6), randf_range(3.0, 10.0) * r, d.color, on)
+			_runs_down(at + n.cross(Vector3.UP) * randf_range(-0.6, 0.6) * r, n, r * randf_range(0.35, 0.6), randf_range(3.0, 10.0) * r, d.color, on)
 
 
 ## One mark: `r` metres round, its tail `tail` metres along `along` (the way it was going). `on`: what it's on.
 func mark(at: Vector3, n: Vector3, along: Vector3, r: float, tail: float, color: Color, on: Object = null) -> void:
 	along = (along - n * along.dot(n)).normalized()
 	var wide := r * 3.6
+	tail = _goes_on(at, n, along, tail)
 	_put(Transform3D(along.cross(n) * wide, along * (wide + tail), Vector3.ZERO, at + n * 0.012 + along * tail * 0.5), Color(r, tail, 0.0), color, on)
 
 
 func _runs_down(at: Vector3, n: Vector3, r: float, far: float, color: Color, on: Object = null) -> void:
 	var up := (Vector3.UP - n * n.y).normalized()
+	far = _goes_on(at, n, -up, far)
+	if far < r:   # (it's at the edge already)
+		return
 	var high := far + r
 	_put(Transform3D(up.cross(n) * r * 3.0, up * high, Vector3.ZERO, at + n * 0.014 - up * high * 0.5), Color(r, far, 1.0), color, on)
+
+
+# How far along `way` what it's on goes on, up to `far` metres: blood doesn't hang in the air past an edge.
+func _goes_on(at: Vector3, n: Vector3, way: Vector3, far: float) -> float:
+	if far < 0.04:   # (too little to see)
+		return far
+	var ray := PhysicsRayQueryParameters3D.new()
+	ray.collision_mask = Layers.SOLID
+	for part: float in [1.0, 0.75, 0.5, 0.25]:
+		var there := at + way * far * part
+		ray.from = there + n * 0.1
+		ray.to = there - n * 0.1
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			return far * part
+	return 0.0
 
 
 func _put(xf: Transform3D, how: Color, color: Color, on: Object = null) -> void:
@@ -236,7 +263,12 @@ func _ride_on(what: AnimatableBody3D, which: int, xf: Transform3D) -> Transform3
 	var ride: Ride = _rides[id]
 	ride.marks.append(which)
 	_rider[which] = id
-	return _moved(xf, ride.was * what.global_transform.affine_inverse())
+	return _moved(xf, ride.was * _solid_at(what).affine_inverse())
+
+
+# Where its solid is, as rays find it: a step ahead of the node, that hears of it at the next one.
+static func _solid_at(what: AnimatableBody3D) -> Transform3D:
+	return PhysicsServer3D.body_get_state(what.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM)
 
 
 # The marks on something that moved go where it is now; it's gone, or hidden (a block away in the floor): so are they.

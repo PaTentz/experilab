@@ -15,6 +15,7 @@ var skins: Array[MeshInstance3D] = []    ## what you see of it: its mesh and wha
 var extras: Array[Node3D] = []   ## torn ends and holes on it
 var cuts: Array = []         ## the cuts that made it what it is: [the plane, which side of it is left] (the space of its first skin)
 var was := Vector3.ZERO      ## how fast it went a step ago
+var last := Vector3.INF      ## where its middle was a step ago (INF: not known)
 var cutting := false         ## it's being cut right now
 var trunk := false           ## what the arms and legs hang on: a shot never takes it off
 var go := Vector3.ZERO       ## how fast it goes, and turns, once it's let go (DeadBody.push)
@@ -27,6 +28,7 @@ func _init() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	collision_layer = Layers.DEAD
 	collision_mask = Layers.SOLID
+	continuous_cd = true   # (fast: never through a wall)
 	linear_damp = 0.15
 	angular_damp = 2.5
 

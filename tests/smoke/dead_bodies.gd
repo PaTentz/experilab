@@ -256,7 +256,10 @@ func _weapon_checks(player) -> void:
 	_stand_over(player, b)
 	await _frames(5)
 	_aim_at(player, b.first.middle())
-	var in_way = _spawn_fighter(b.first.middle() * Vector3(1, 0, 1) + Vector3(0, HERE.y, -4.5), {"max_health": 5000.0})
+	var way: Vector3 = ((b.first.middle() - player.global_position) * Vector3(1, 0, 1)).normalized()
+	var in_way := []   # (side by side, across the way it flies: it can't tumble past them)
+	for side: float in [-1.3, 0.0, 1.3]:
+		in_way.append(_spawn_fighter(b.first.middle() * Vector3(1, 0, 1) + Vector3(0, HERE.y, 0) + way * 3.5 + way.cross(Vector3.UP) * side, {"max_health": 5000.0}))
 	await _frames(3)
 	fx.blood.clear()
 	var both_near: bool = [first_one, b].all(func(d) -> bool: return d.nearest_piece(player.camera.global_position).nearest(player.camera.global_position).distance_to(player.camera.global_position) < player.fist.reach)
@@ -271,7 +274,7 @@ func _weapon_checks(player) -> void:
 				stuck[0] += 1
 	_check("dead body, the fist: of two in reach it's the one you look at", both_near and which == [0.0, 1.0], [both_near, which])
 	_check("dead body thrown at someone alive: it splats open on them, and no stain hangs in the air", (not is_instance_valid(b) or b.is_open) and stuck[0] == 0, stuck)
-	await _crowd_free([in_way])
+	await _crowd_free(in_way)
 	await _no_bodies()
 
 	# A blast of pellets on one loose arm, all in one step: it goes to lumps, and that's the end of it (it once hung the game).
@@ -294,8 +297,14 @@ func _weapon_checks(player) -> void:
 	var been: Array = [gone_one]
 	gone_one.free()
 	var m: Vector3 = b.first.middle()
-	var past: float = b.pieces.map(func(p) -> float: return (p.global_transform.translated(-m) * p.box).end.y).max()
-	var fly := PackedVector3Array([m + Vector3(0, past + 0.2, 3), m + Vector3(0, past + 0.2, -3)])
+	var top := Vector3.DOWN * INF   # (the highest corner of it)
+	for p in b.pieces:
+		for i in 8:
+			var corner: Vector3 = p.global_transform * p.box.get_endpoint(i)
+			if corner.y > top.y:
+				top = corner
+	var past := top.y - m.y
+	var fly := PackedVector3Array([top + Vector3(0, 0.2, 3), top + Vector3(0, 0.2, -3)])
 	DeadBodiesOf().shot(player.get_world_3d(), fly, fly[1], func(_d: float) -> float: return 10.0, player, 77, been, 0.0)
 	var thin: float = b.hits
 	DeadBodiesOf().shot(player.get_world_3d(), fly, fly[1], func(_d: float) -> float: return 10.0, player, 77, been, 0.35)
@@ -552,7 +561,41 @@ func _settings_checks(player) -> void:
 	await _frames(3)
 	_check("blood on a block of the endless hall sinks with it, and is gone when it is", on_block > 10 and absf(high_up - 2.0) < 0.1 and part_way and absf(on_its_way - 2.0) < 0.25 and fx.blood._rides.is_empty(),
 		[on_block, snappedf(high_up, 0.01), part_way, snappedf(on_its_way, 0.01), fx.blood._rides.size()])
+	# Bled on while it comes up fast: a drop sees where it lands a moment before it does, and lands on it where it is by then.
+	fx.blood.clear()
+	block.go(true, 0.5)
+	await _frames(6)
+	var off := 0.0
+	var on_it := 0
+	for i in 5:
+		fx.bleed(block.global_position + Vector3.UP * 3.2, Vector3.DOWN, 20, 6.0, Color.DARK_RED, 0.1)
+		await _frames(4)
+	var still_moves: bool = block.moving()
+	await _until(func() -> bool: return block.stands() and not block.moving(), 60)
+	await _frames(40)
+	for w: Transform3D in fx.blood._where:
+		var local: Vector3 = w.origin - hall.global_position
+		if local.y > 0.5:   # (not the floor beside it)
+			on_it += 1
+			off = maxf(off, absf(local.y - 2.012))
+	_check("blood on a block that comes up fast lies on it, not beside it", still_moves and on_it > 30 and off < 0.03, [still_moves, on_it, snappedf(off, 0.01)])
 	hall.queue_free()
+
+	# A wall that ends 2 m over the floor: what runs down it stops at its edge.
+	fx.blood.clear()
+	var short_wall := _test_box(HERE + Vector3(50, 4, 0), Vector3(0.4, 4, 8))
+	await _frames(3)
+	for i in 6:
+		fx.bleed(HERE + Vector3(48.5, 2.5, i - 3.0), Vector3(1, 0.15, 0), 40, 9.0, Color.DARK_RED, 0.15)
+	await _frames(40)
+	var lowest := INF
+	var on_wall := 0
+	for w: Transform3D in fx.blood._where:
+		if absf(w.origin.x - HERE.x - 49.8) < 0.05 and w.origin.y > HERE.y + 0.1:   # (not the floor under it)
+			on_wall += 1
+			lowest = minf(lowest, w.origin.y - absf(w.basis.y.y) * 0.5 - HERE.y)
+	_check("blood that runs down a wall stops where the wall does", on_wall > 60 and lowest < 2.1 and lowest > 1.74, [on_wall, snappedf(lowest, 0.01)])
+	short_wall.queue_free()
 
 	# Max Blood Drops: never more in the air.
 	var drops: int = fx.max_blood_drops
@@ -573,6 +616,38 @@ func _settings_checks(player) -> void:
 	await _frames(2)
 	var on_it_goes: float = _bodies()[0].first.linear_velocity.x if not _bodies().is_empty() else 0.0
 	_check("dead body: killed in the middle of a leap it flies on that way", on_it_goes > 3.0, on_it_goes)
+
+	# As hard as from 60 m up, turning over, onto a floor of 20 cm: it splats on it, none of it goes through.
+	await _no_bodies()
+	var thin := _test_box(HERE + Vector3(-40, 9.9, 0), Vector3(20, 0.2, 20))
+	var deepest := INF
+	var lands := 0
+	for i in 4:
+		var falls = await _dead_one(player)
+		for p in falls.pieces:
+			p.global_position += Vector3(-40, 14, 0)
+			p.last = Vector3.INF
+			p.linear_velocity = Vector3.DOWN * 48.0 + Vector3(i, 0, 1).cross(p.middle() - falls.first.middle()) * 3.0
+		await _frames(50)
+		lands += int(falls.is_open)
+		for p in falls.pieces:
+			deepest = minf(deepest, p.middle().y - HERE.y - 10.0)
+		await _no_bodies()
+	_check("dead body: a hard fall onto a thin floor splats it open, and none of it goes through", lands == 4 and deepest > 0.0, [lands, snappedf(deepest, 0.01)])
+	thin.queue_free()
+	# Pressed into the floor (a block of the endless hall sliding down beside it did that): it comes back out on top.
+	var pressed = await _dead_one(player)
+	var low := func() -> float: return pressed.pieces.map(func(p) -> float: return p.middle().y - HERE.y).min()
+	var lay: float = low.call()
+	for p in pressed.pieces:
+		p.sleeping = false
+	await _frames(2)
+	for p in pressed.pieces:
+		p.global_position.y -= 0.9
+	var sunk: float = low.call()
+	await _frames(30)
+	_check("dead body: pressed into the floor it comes back out", lay > 0.0 and sunk < -0.5 and low.call() > 0.0, [snappedf(lay, 0.01), snappedf(sunk, 0.01), snappedf(low.call(), 0.01)])
+	await _no_bodies()
 
 	# Thrown off where there's nothing: it has an end, by distance and by time.
 	var ends := {}

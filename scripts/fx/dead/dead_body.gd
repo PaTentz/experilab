@@ -263,7 +263,6 @@ func _throw(p: DeadPiece, v: Vector3, turns: float) -> void:
 	var side := v.cross(Vector3.UP)
 	var w := -(side.normalized() if side.length() > 0.01 else Vector3.RIGHT) * turns
 	for q in thrown:
-		q.continuous_cd = true   # (fast: never through a wall)
 		if not _held:
 			q.linear_velocity = Vector3.ZERO
 			q.was = Vector3.ZERO
@@ -605,6 +604,7 @@ func _physics_process(delta: float) -> void:
 	_watch_the_crash()
 	if _over:
 		return
+	_keep_out()   # (after: how fast it went in tells the crash)
 	_watch_the_fall(delta)
 	if _since >= look.stay_time and not _over:
 		sink()
@@ -623,6 +623,27 @@ func _put_in_place() -> void:
 			if is_instance_valid(o[1]) and not (o[1] as Node).is_queued_for_deletion() and not (o[2] as Array).is_empty():
 				(o[1] as DeadPiece).cutting = false
 				_opens_as(o[1], o[2][0])
+
+
+# A piece that got pushed into a floor or a wall (a hard fall, the joints, a block that slides away under it) is put back on the side it came from.
+func _keep_out() -> void:
+	var ray := PhysicsRayQueryParameters3D.new()
+	ray.collision_mask = Layers.SOLID
+	for p in pieces:
+		if p.sleeping:
+			continue
+		var now := p.middle()
+		if p.last != Vector3.INF and not p.last.is_equal_approx(now):
+			ray.from = p.last
+			ray.to = now
+			var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+			if not hit.is_empty():
+				var n: Vector3 = hit["normal"]
+				p.global_position += (hit["position"] as Vector3) + n * p.thick * 0.5 - now
+				if p.linear_velocity.dot(n) < 0.0:
+					p.linear_velocity = p.linear_velocity.slide(n)
+				now = p.middle()
+		p.last = now
 
 
 # Hard against a wall or the floor: the trunk splats there (that opens it, or bursts it once it's open); a loose piece leaves a mark.
