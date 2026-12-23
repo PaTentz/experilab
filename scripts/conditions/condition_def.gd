@@ -25,8 +25,8 @@ enum Stack {
 ## it starts. A target's resistance and tier make the meter bigger or smaller. 0 = the first
 ## touch starts it.
 @export_range(0.0, 1000.0, 1.0, "or_greater") var meter := 100.0
-## How fast its meter empties again (per second) while nothing builds it. Higher = you have to
-## pile it on quickly; lower = it can be built slowly over a fight.
+## How fast its meter empties (per second), all the time: what builds it has to be faster than this.
+## Higher = you have to pile it on quickly; lower = it can be built slowly over a fight.
 @export_range(0.0, 500.0, 1.0) var drain := 30.0
 
 @export_group("Lasting")
@@ -94,3 +94,8 @@ enum Stack {
 
 func label() -> String:
 	return title if title != "" else String(id)
+
+
+## (The Lab) What only shows with a switch set.
+func lab_needs() -> Dictionary:
+	return {"max_stacks": {"stacking": [Stack.ADD]}, "waits_for_windup": {"cuts_windup": [true]}}

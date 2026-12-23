@@ -31,3 +31,8 @@ extends Resource
 @export_range(1.0, 500.0, 1.0) var farthest := 40.0
 ## The same by time: it breaks in the air after this many seconds (a body thrown straight up, or falling off the map).
 @export_range(0.2, 30.0, 0.1) var longest_flight := 3.0
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, {enabled = [true]})

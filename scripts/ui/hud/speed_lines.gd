@@ -9,6 +9,7 @@ extends HudWidget
 @export var speed_lines_follow := true   ## the streaks come from where you are really heading and stream past you: they burst out of that point going forward, run flat across going sideways, up past you falling, into the middle going back (off: they always creep in to the middle of the screen, whichever way you go)
 @export var speed_lines_from := 13.0   ## the speed (m/s) where the first faint streaks show (running is 9.5, a dash about 26)
 @export var speed_lines_full := 40.0   ## the speed (m/s) where the streaks are at their thickest (lower = full streaks sooner)
+@export_range(20.0, 150.0, 1.0, "or_greater") var speed_lines_most := 60.0   ## faster than Speed Lines Full Speed the streaks grow on, more and brighter (Extra Speed Lines says how much): this is the speed (m/s) where they have all of it. Set it higher than Speed Lines Full Speed; at or below it, all the extra streaks come at once
 @export_range(0.2, 5.0, 0.1) var speed_lines_fade := 1.0   ## how slowly each streak fades in and out again: 1 = quick flickers (about 0.15 seconds), 3 = long soft ones
 @export_range(0.0, 2.0) var speed_lines_strength := 1.0   ## how bright the streaks are (0 = none, 2 = twice as bright)
 @export_range(0, 150) var speed_lines_count := 36   ## how many streaks there are at full speed (the first faint ones are a sixth of that). More = a denser rush, less = a few clean streaks
@@ -87,7 +88,7 @@ func _update_streaks(delta: float) -> void:
 		if _streaks[i]["life"] <= 0.0:
 			_streaks.remove_at(i)
 	_way = _way.lerp(player.velocity, 1.0 - exp(-TURN * delta))
-	_more = 1.0 + player.move_feel.fast_lines * player.move_feel.past(player.velocity.length(), speed_lines_full)
+	_more = 1.0 + player.move_feel.fast_lines * clampf((player.velocity.length() - speed_lines_full) / maxf(speed_lines_most - speed_lines_full, 0.1), 0.0, 1.0)
 	var wanted := int(speed_lines_count * (1.0 + 5.0 * _intensity) / 6.0 * _more) if _intensity > 0.02 else 0
 	if _streaks.size() >= wanted:
 		return

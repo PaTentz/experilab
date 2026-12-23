@@ -503,6 +503,8 @@ func _old_guns() -> void:
 	lab.set_value("Loadout", "steady_on_the_move", false)
 	lab.set_value("Loadout", "aim_needs_scope", false)
 	lab.set_value("Loadout", "shots_push_you", true)
+	for gun: Array in [["Pistol", 2], ["Assault rifle", 2], ["Shotgun", 1]]:   # (aiming comes after a gun's own abilities)
+		lab.set_value(gun[0], "right_mouse", gun[1])
 
 
 ## A throwaway style book with every move found except `but`.

@@ -450,14 +450,14 @@ func _vertigo_checks() -> void:
 	Progress.beaten[gate[-1]] = true
 	var open_all: bool = not test_door.locked()
 	Progress.beaten.clear()
-	lab.set_value("Lab", "doors_unlocked", true)
+	lab.level_tuning.doors_unlocked = true
 	var lab_open: bool = not test_door.locked()
-	lab.set_value("Lab", "doors_unlocked", null)
+	lab.level_tuning.doors_unlocked = false
 	var shut_again: bool = test_door.locked()
 	test_door.gated = false
 	Progress.beaten = beaten_was
 	Progress.GATE_NEEDS = gate_was
-	_check("vertigo doors: touch does nothing; a gated door opens once every fight it needs is beaten (not one short), or by the Lab knob",
+	_check("vertigo doors: touch does nothing; a gated door opens once every fight it needs is beaten (not one short), or by the switch that opens them all",
 		touch_stays and shut_short and open_all and lab_open and shut_again and not test_door.locked(), [touch_stays, shut_short, open_all, lab_open, shut_again, gate])
 	# Dying on a trip: the fight's death screen; its "leave" takes you back, out of that door.
 	await _door_enter("Sealed1")
@@ -540,6 +540,15 @@ func _vertigo_fog_checks() -> void:
 	_check("vertigo fog: the haze has the sky's colour, its own with the sky switched off, and the sky's again when it's back on",
 		skies.active() and with_sky[0].is_equal_approx(with_sky[1]) and no_sky.is_equal_approx(look.fog_color) and not no_sky.is_equal_approx(with_sky[0]) \
 		and env.fog_light_color.is_equal_approx(with_sky[0]), [with_sky, no_sky, env.fog_light_color])
+	lab.set_value("Look", "fog_own_color", true)
+	lab.set_value("Look", "fog_color", Color(0.9, 0.1, 0.1))
+	await _frames(3)   # (the sky lights the place anew every frame)
+	var own: Color = env.fog_light_color
+	lab.set_value("Look", "fog_own_color", null)
+	lab.set_value("Look", "fog_color", null)
+	await _frames(3)
+	_check("vertigo fog: with Fog Own Color on it has the colour you set and keeps it, off it has the sky's again",
+		skies.active() and own.is_equal_approx(Color(0.9, 0.1, 0.1)) and env.fog_light_color.is_equal_approx(skies.haze_color()), [own, env.fog_light_color])
 
 
 ## VERTIGO's districts: the foundry's lava (burns, islands safe, never more

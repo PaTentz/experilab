@@ -9,6 +9,7 @@ id = &"frozen"
 title = "Frozen"
 about = "Can't act; its posture stays where you left it. A heavy hit (a slam, an explosive) shatters it for big damage; fire thaws it."
 duration = 3.0
+stacking = 2
 control = true
 priority = 9
 stops_acting = true

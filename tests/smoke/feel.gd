@@ -49,7 +49,7 @@ func _move_feel_checks(player) -> void:
 			mf.play(StringName(m.get_string(1)))
 			moves[m.get_string(1)] = _feel_now(player).slice(1)
 	var always := {"dash": [8.0, 0.25], "rope_dash": [8.0, 0.2], "slingshot": [9.0, 0.12], "hook": [6.0, 0.15], "slam": [-4.0, 0.1],
-		"slam_land": [0.0, 0.35], "slide": [3.0, 0.0], "wall_kick": [4.0, 0.15], "land": [0.0, 1.0]}
+		"slam_land": [0.0, 0.75], "slide": [3.0, 0.0], "wall_kick": [4.0, 0.15], "land": [0.0, 1.0]}
 	_check("move feel: each move has its own shake and view kick, at the numbers it always had",
 		moves.size() == always.size() and always.keys().all(func(m: String) -> bool: return str(moves.get(m)) == str(always[m])), moves)
 	var by := []
@@ -61,7 +61,41 @@ func _move_feel_checks(player) -> void:
 	mf.move_feel = 1.0
 	_check("move feel: one strength over all of it (none, half, double)", by == [[0.0, 0.0], [3.0, 0.075], [12.0, 0.3]], by)
 
-	# Very fast: the view and the lines keep growing to fast_full; the wind rises and dies down.
+	# A slam's landing: only its own shake (0.75, what it and a hard landing's came to together), a plain landing only the other.
+	var landing := func(slams: bool, own: float, other: float) -> float:
+		_feel_calm(player)
+		mf.slam_land_shake = own
+		mf.land_shake = other
+		player.slam._slamming = slams
+		player._air_vy = -player.slam.slam_speed
+		player._on_land()
+		return snappedf(cam._trauma, 0.001)
+	var frame_was: int = player.slam.last_slam_frame
+	var plain: float = landing.call(false, 0.75, 1.0)
+	var plain_off: float = landing.call(false, 0.75, 0.0)
+	var slammed: float = landing.call(true, 0.75, 1.0)
+	var did_slam: bool = player.slam.last_slam_frame != frame_was
+	var slam_off: float = landing.call(true, 0.0, 1.0)
+	mf.slam_land_shake = 0.75
+	mf.land_shake = 1.0
+	_check("move feel: a slam's landing shakes only as Slam Land Shake says (0 = not at all), a plain one as Landing Shake says",
+		did_slam and slammed == 0.75 and slam_off == 0.0 and plain == 0.4 and plain_off == 0.0, [did_slam, slammed, slam_off, plain, plain_off])
+	# The dip of a landing: up to Max Landing Dip, other dips keep their own most.
+	var dipped := func(most: float, fall_speed: float) -> float:
+		cam.max_landing_dip = most
+		cam._dip_vel = 0.0
+		cam.land_impulse(fall_speed)
+		return cam._dip_vel
+	var dips := [dipped.call(6.0, 20.0), dipped.call(6.0, 60.0), dipped.call(12.0, 40.0), dipped.call(2.0, 40.0)]
+	cam._dip_vel = 0.0
+	cam.dip(9.0)
+	dips.append(cam._dip_vel)
+	cam.max_landing_dip = 6.0
+	cam._dip_vel = 0.0
+	cam.land_dip = 0.0
+	_check("camera: a landing dips the view by how fast you fell, never past Max Landing Dip; a climb's dip isn't touched by it", dips == [5.0, 6.0, 10.0, 2.0, 6.0], dips)
+
+	# Very fast: the view keeps growing to fast_full, the lines to their own speed_lines_most; the wind rises and dies down.
 	var hud = get_first_node_in_group("hud")
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
@@ -151,6 +185,58 @@ func _fight_feel_checks(player) -> void:
 	_check("fight feel: a kill freezes, kicks and shakes the view; a dash through one only a blink; off = none",
 		got["kill"] == [0.1, -4.0, 0.2] and got["kill dashing"] == [0.02, -4.0, 0.2] and got["kill off"] == [0.0, 0.0, 0.0], got)
 	_check("fight feel: it never changes the damage", lost["big"] == lost["big off"] and lost["mid"] == lost["mid dashing"] and lost["big"] > 0.0, lost)
+
+	# Overall Strength leaves the sparks and what a parry shows alone; the freeze of a hit on you goes with it. Hit Sparks off: a parry's flash and the blood of a rip stay.
+	var Feel2 = load("res://scripts/enemies/fighter/fighter_feel.gd")
+	var glass_was: bool = fx.parry_glass.enabled
+	fx.parry_glass.enabled = true
+	var there := func(what: Callable) -> int: return fx.world().get_children().filter(func(c) -> bool: return not c.is_queued_for_deletion() and what.call(c)).size()
+	var flashes := func(c) -> bool: return c is MeshInstance3D and c.mesh == fx.stage.ball and is_equal_approx(c.scale.x, c.scale.y) and c.scale.x > 0.24 * 2.9 and c.transparency < 0.01   # (round, 3 times a hit's; the ring's dust is flat)
+	var at_strength := {}
+	for c: Array in [[1.0, true, 1.0], [0.0, true, 1.0], [2.0, true, 1.0], [1.0, false, 0.0]]:
+		var e = await _hasp_at(player, at, 8.0)
+		e.health.max_health = 1000.0
+		e.health.health = 1000.0
+		ff.fight_feel = c[0]
+		fx.impacts_enabled = c[1]
+		fx.hit_flash_opacity = c[2]
+		_feel_calm(player)
+		await _frames(1)
+		var h2 = Combat2.hit_info(&"hit", 100.0, e.global_position + Vector3.UP * 0.1)
+		h2.from_dir = Vector3(0, 0, -1)
+		e.receive_hit(h2)
+		var row := [there.call(func(c2) -> bool: return c2 is GPUParticles3D)]
+		var thrown: Array = fx.world().get_children().filter(func(c2) -> bool: return c2 is GPUParticles3D and not c2.is_queued_for_deletion())
+		row.append(thrown[0].amount if not thrown.is_empty() else 0)
+		_feel_calm(player)
+		await _frames(1)
+		ff.parried(player.camera.global_position + Vector3(0, 0, -2), Vector3(0, 0, -1))
+		row.append_array([_glass().size(), there.call(func(c2) -> bool: return c2 is GPUParticles3D), there.call(func(c2) -> bool: return c2 is MeshInstance3D and c2.mesh is TorusMesh), there.call(flashes), _feel_now(player)[0]])
+		_feel_calm(player)
+		await _frames(1)
+		fx.throw_bits(at, Vector3.UP, 28, 7.0, [Color.RED])
+		row.append(there.call(func(c2) -> bool: return c2 is GPUParticles3D))
+		_feel_calm(player)
+		Feel2._you_stopped_at = -100.0
+		e.feel.hit_you(50.0)
+		row.append(_feel_now(player)[0])
+		at_strength["%s %s" % [c[0], c[1]]] = row
+		_feel_calm(player)
+		await _crowd_free([e])
+	ff.fight_feel = 1.0
+	fx.impacts_enabled = true
+	fx.hit_flash_opacity = 1.0
+	fx.parry_glass.enabled = glass_was
+	var full: Array = at_strength["1.0 true"]
+	var none_of_it: Array = at_strength["0.0 true"]
+	var double: Array = at_strength["2.0 true"]
+	_check("fight feel: Overall Strength changes the freezes (a hit on you too), not how many sparks fly nor a parry's glass, sparks, ring and flash",
+		full[0] == 1 and full[1] > 0 and full.slice(2, 6) == [1, 1, 1, 1] and full[6] > 0.0 and full[8] > 0.0
+		and none_of_it.slice(0, 6) == full.slice(0, 6) and double.slice(0, 6) == full.slice(0, 6)
+		and none_of_it[6] == 0.0 and none_of_it[8] == 0.0 and is_equal_approx(double[6], full[6] * 2.0) and is_equal_approx(double[8], full[8] * 2.0), at_strength)
+	var no_sparks: Array = at_strength["1.0 false"]
+	_check("fight feel: Hit Sparks off and Hit Flash Opacity 0 take a hit's sparks, not the white flash of a parry nor the blood of a rip",
+		no_sparks[0] == 0 and no_sparks[5] == 1 and no_sparks[7] == 1, no_sparks)
 
 	# A shotgun: its pellets land together, so they count as one hit.
 	var g = await _hasp_at(player, at, 8.0)
@@ -302,8 +388,6 @@ func _clear_freeze_checks(player) -> void:
 		var h = load("res://scripts/combat/hit_info.gd").make(c[1], Vector3(0, 0, 1), "test")
 		h.by = by
 		player.receive_hit(h)
-		if not c[2]:   # (off: the enemy's own blow asks for it)
-			by.feel.hit_you(c[1])
 		var froze: float = _feel_now(player)[0]
 		var still: Vector3 = by.get_node("Body").position
 		var turned := 0.0
@@ -319,7 +403,7 @@ func _clear_freeze_checks(player) -> void:
 	_check("hit on you: 10 damage or more freezes 0.05 s however hard it is, less doesn't", hurt["small"][0] == 0.0 and hurt["heavy"][0] == 0.05 and hurt["heavier"][0] == 0.05
 		and hurt["small"][3] > 0.0, hurt)
 	_check("hit on you: your view shakes while it's frozen, the enemy stands still", hurt["heavy"][1] > 0.5 and hurt["heavy"][2] and hurt["heavier"][2], hurt)
-	_check("hit on you, Same Freeze Every Time off: small ones freeze too, hard ones twice as long", is_equal_approx(hurt["old small"][0], 0.025) and is_equal_approx(hurt["old heavier"][0], 0.1), hurt)
+	_check("hit on you, Same Freeze Every Time off: small ones freeze too, hard ones twice as long, also one that comes from afar (a shot: only this told of it)", is_equal_approx(hurt["old small"][0], 0.025) and is_equal_approx(hurt["old heavier"][0], 0.1), hurt)
 	await _crowd_free([by])
 	# The view's shake goes on through a freeze (it used to be over in its first frame).
 	_feel_calm(player)
@@ -476,7 +560,8 @@ func _fist_parry_checks(player) -> void:
 	_check("fist parry: far too late, looking away or switched off, the leap hits you for 25, it isn't down, no cracked air",
 		["too late", "away", "off"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][1] == 25.0 and got[k][2] == [] and got[k][6] == 0), got)
 	# (Met in mid-leap, the punch still lands as a plain hit: a hit on its body knocks a leaping hasp down, as any of your hits does. Not a parry.)
-	# (The white glint is for every parry, the sword's guard too: with the punch's own parry or the whole punch off, enemies still glint in time.)
+	# (The white glint is for every parry, the sword's guard too: with the punch's own parry or the whole punch off, enemies still glint in time.
+	# How long before: _glint_time_checks. Here both times are the same.)
 	me.enabled = false
 	await _frames(3)
 	var no_punch: float = load("res://scripts/enemies/fighter/fighter.gd").parry_lead
@@ -488,7 +573,7 @@ func _fist_parry_checks(player) -> void:
 	var torn: Color = me._heart.get_active_material(0).albedo_color
 	lab.set_value("Melee", "rip_heart_color", null)
 	_check("fist: Torn Out Color colours what your fist tears out", torn.is_equal_approx(Color(0.1, 0.6, 0.2)), torn)
-	_check("Punch Can Parry off: met, early or late, the punch parries nothing (no parry, no freeze, no cracked air); early or late the leap hits you for 25; the glint's timing stays (Parry Time)",
+	_check("Punch Can Parry off: met, early or late, the punch parries nothing (no parry, no freeze, no cracked air); early or late the leap hits you for 25; enemies still glint",
 		["can't parry: met", "can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][3] < 0.08 and got[k][6] == 0 and got[k][7] == got["met"][7] and got[k][7] > 0.0)
 		and ["can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][1] == 25.0 and got[k][2] == []), got)
 
@@ -778,6 +863,22 @@ func _pop_up_checks(player) -> void:
 	_check("pop-ups: number_join 0.3 = one running total, then a new one; 0 = a number a hit",
 		totals[0.3] == [1, "100", "7"] and totals[0.0][0] > 3 and totals[0.0][1] == "10", totals)
 
+	# How much bigger they start: a word its own, 1 = no pop at all (a critical one too).
+	var starts := []
+	for c: Array in [[1.3, 1.3], [1.0, 1.3], [1.3, 1.0]]:
+		fx.clear()
+		fx.number_pop = c[0]
+		fx.word_pop = c[1]
+		fx.damage_number(at, 10.0, false)
+		fx.damage_number(at + Vector3.UP * 6.0, 10.0, true)
+		fx.word(at, "CRASH", Color.WHITE)
+		fx.numbers.step(0.0)
+		starts.append(range(3).map(func(i: int) -> float: return snappedf(num.call(i).scale.x, 0.01)))
+	fx.number_pop = 1.3
+	fx.word_pop = 1.3
+	_check("pop-ups: numbers and words start bigger each by their own setting, at 1 none does, a critical one neither",
+		starts == [[1.3, 1.43, 1.3], [1.0, 1.0, 1.3], [1.3, 1.43, 1.0]], starts)
+
 	# Words and numbers are switched apart.
 	fx.clear()
 	fx.damage_numbers = false
@@ -829,7 +930,7 @@ func _pop_up_checks(player) -> void:
 	var silent := []
 	var unread := []
 	var n := 0
-	var pops: Array = ["Countdown", "Style meter UI", "Fight UI/Small bars", "Fight UI/Boss bar", "Threat ring"]
+	var pops: Array = ["Countdown", "Style meter UI", "Fight UI/Small bars", "Fight UI/Boss bar", "Fight UI/Both bars", "Threat ring"]
 	for e: String in LabLayout.places().keys().filter(LabLayout.is_group):
 		if (e.begins_with("HUD/") and e != "HUD/Speed lines") or e in ["FX/Damage numbers", "FX/Hit numbers and words together", "FX/Words over enemies", "FX/Conditions on enemies"]:
 			pops.append(e)
@@ -1275,10 +1376,59 @@ func _parry_rip_checks(player) -> void:
 	_check("rip off: the parry opens it but your punch is a punch (no rip, no RIPPED); opens off: the parry kills it as before",
 		got["rip off"]["alive after parry"] and not got["rip off"]["RIPPED"] and not got["rip off"]["rips"].any(func(x) -> bool: return x[0] == &"parry_rip")
 		and not got["opens off"]["alive after parry"] and not got["opens off"]["RIPPED"], got)
+	await _glint_time_checks(player, at)
 	floor_box.queue_free()
 	player.invulnerable = inv
 	_put(player, was_at)
 	await _frames(2)
+
+
+## The glint comes as soon as a parry of yours works: the longest of the times that are on (the punch's Parry Time, the sword's Perfect
+## Guard Time), changed in the Lab while you play. The punch itself still only parries within its own Parry Time.
+func _glint_time_checks(player, at: Vector3) -> void:
+	var lab = root.get_node("Lab")
+	var FI = load("res://scripts/enemies/fighter/fighter.gd")
+	var FS2 = load("res://scripts/enemies/fighter/fighters.gd")
+	var were := {}
+	var leads := {}
+	for c: Array in [["both", {}, 0.3], ["punch longer", {"Melee/parry_window": 0.35}, 0.35], ["punch off", {"Melee/can_parry": false, "Melee/parry_window": 0.4}, 0.3],
+			["guard off", {"Sword/guard_enabled": false}, 0.1], ["no sword", {"Sword/enabled": false}, 0.1], ["neither", {"Sword/guard_enabled": false, "Melee/can_parry": false}, 0.15]]:
+		var set_to := {"Melee/parry_window": 0.1, "Sword/guard_perfect_window": 0.3}
+		set_to.merge(c[1], true)
+		for k: String in set_to:
+			were[k] = lab._overrides.get(k.get_slice("/", 0), {}).get(k.get_slice("/", 1))
+			lab.set_value(k.get_slice("/", 0), k.get_slice("/", 1), set_to[k])
+		await _frames(10)
+		leads[c[0]] = [snappedf(FI.parry_lead, 0.001), c[2]]
+		for k: String in set_to:
+			lab.set_value(k.get_slice("/", 0), k.get_slice("/", 1), were[k])
+	_check("glint time: the longest parry time that is on, the punch's or the sword's (not one that's off, not a sword you don't carry); neither: a fixed 0.15 s, not a setting that's hidden then",
+		leads.values().all(func(l: Array) -> bool: return is_equal_approx(l[0], l[1])), leads)
+	# A swipe at you with the sword's time the longer one: it glints that long before, the punch parries it only later.
+	lab.set_value("Melee", "parry_window", 0.1)
+	lab.set_value("Sword", "guard_perfect_window", 0.3)
+	await _frames(10)
+	var glints := []
+	var on_glint := func(_f, _where, left: float) -> void: glints.append(left)
+	FS2.events.glint.connect(on_glint)
+	player.invulnerable = true
+	var f = await _hasp_at(player, at, 2.0)
+	f.force_move(&"swipe")
+	var ticks := 0
+	var early := 0   # (ticks between the glint and the punch's own time)
+	while ticks < 180 and is_instance_valid(f) and f.parry_now() <= 0.0:
+		ticks += 1
+		early += int(f.parry_window.open)
+		await physics_frame
+	var met: bool = is_instance_valid(f) and f.parry_now() > 0.0
+	FS2.events.glint.disconnect(on_glint)
+	await _crowd_free([f])
+	player.invulnerable = false
+	lab.set_value("Melee", "parry_window", null)
+	lab.set_value("Sword", "guard_perfect_window", null)
+	await _frames(10)
+	_check("glint time: with Perfect Guard Time 0.3 and Parry Time 0.1 a swipe glints once, 0.3 s before it falls, and your punch meets it only in the last 0.1 s",
+		glints.size() == 1 and glints[0] > 0.24 and glints[0] <= 0.3 and met and early >= 8 and early <= 16, [glints, met, early, ticks])
 
 
 ## Your own arms and legs (PlayerBody): the hand is on what it holds, each shows only when it should, and off is the old look.

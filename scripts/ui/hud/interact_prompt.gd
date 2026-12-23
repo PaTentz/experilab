@@ -42,3 +42,12 @@ func draw_widget() -> void:
 	draw_set_transform(middle() + Vector2(0.0, BELOW), 0.0, Vector2.ONE * prompt_size)
 	UiStyle.centred_text(self, Vector2.ZERO, _text, TEXT_SIZE, Color(1, 1, 1, 0.95 * a), 5, Color(edge, edge.a * a))
 	draw_set_transform(Vector2.ZERO)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+## (The word "dodge" goes by this one's opacity and size.)
+func lab_needs() -> Dictionary:
+	var words := {LabKnobs.ANY: [{"interact_prompt": [true]}, {"dodge_word": [true]}]}
+	return {"prompt_fade_in": {"interact_prompt": [true]}, "prompt_fade_out": {"interact_prompt": [true]}, "prompt_opacity": words, "prompt_size": words}

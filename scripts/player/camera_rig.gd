@@ -39,7 +39,8 @@ extends Camera3D
 @export_group("Landing")
 @export var dip_stiffness := 180.0   ## how quickly the view springs back up after a landing dip
 @export var dip_damping := 24.0   ## how much the landing dip bounces (higher = less bounce)
-@export var dip_per_fall_speed := 0.25   ## how far the view dips when you land, per m/s of fall speed
+@export var dip_per_fall_speed := 0.25   ## how far the view dips when you land, per m/s of fall speed (never further than Max Landing Dip)
+@export_range(0.0, 20.0, 0.1, "or_greater") var max_landing_dip := 6.0   ## the most one landing can push the view down, however fast you fell. More = a long fall dips deeper than a short one, less = every hard landing dips the same. 0 = no dip
 
 ## How far the view is currently dipped from a landing (the gun reads this too).
 var land_dip := 0.0
@@ -244,12 +245,12 @@ func punch_fov(amount: float) -> void:
 
 
 func land_impulse(fall_speed: float) -> void:
-	dip(fall_speed * dip_per_fall_speed)
+	dip(fall_speed * dip_per_fall_speed, max_landing_dip)
 
 
-## The view dips and springs back (`push`: how hard it's pushed down, 6 at most).
-func dip(push: float) -> void:
-	_dip_vel += clampf(push, 0.0, 6.0)
+## The view dips and springs back (`push`: how hard it's pushed down, `most` at most).
+func dip(push: float, most := 6.0) -> void:
+	_dip_vel += clampf(push, 0.0, most)
 
 
 func add_look_delta(mouse_x: float) -> void:

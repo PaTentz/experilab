@@ -25,7 +25,7 @@ const FIGHT := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "e
 		shared_hits_on_enemies = v
 		Combat.your_health_per_damage = v
 
-@export_range(0.0, 3.0, 0.05) var enemy_moved_by_hits := 1.0:   ## how far hits that push, lift or pull (each hit's own push/lift/pull) move the new enemies and bosses, all at once: 2 = twice as far, 0 = they never move from hits
+@export_range(0.0, 3.0, 0.05) var enemy_moved_by_hits := 1.0:   ## how far hits that push, lift or pull (each hit's own push/lift/pull) move the new enemies and bosses, all at once: 2 = about four times as far, 0.5 = about a quarter, 0 = they never move from hits
 	set(v):
 		enemy_moved_by_hits = v
 		Fighter.moved_scale = v
@@ -40,7 +40,7 @@ const FIGHT := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "e
 		enemy_too_heavy = v
 		Fighter.too_heavy = v
 
-@export_range(0, 20) var enemy_attackers := 3:   ## how much may attack you at once: each enemy counts as its own Attack Cost (most 2, a few 1 or 3; the bosses and Winch 0: they never wait), so 3 = one that counts 2 and one that counts 1, or three that count 1. The rest keep back and wait their turn. More = a crowd that swarms you; less = one at a time, easy to read
+@export_range(0, 20) var enemy_attackers := 3:   ## how much may attack you at once: each enemy counts as its own Attack Cost (most 2, a few 1 or 3; the bosses and Winch 0: they never wait), so 3 = one that counts 2 and one that counts 1, or three that count 1. The rest keep back and wait their turn. More = a crowd that swarms you; less = one at a time, easy to read. Some fights have their own number, and there the higher of the two counts: a lower one here changes nothing in them
 	set(v):
 		enemy_attackers = v
 		Fighters.attack_tickets = v

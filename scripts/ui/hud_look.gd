@@ -15,17 +15,19 @@ extends Resource
 @export var dim_text := Color(1, 1, 1, 0.55)
 
 @export_group("What colours mean")
-## Movement: dash, grapple, perfect dodge.
+## Your dashes (the ring round the crosshair, the box at the bottom left) and the frame round the screen on a perfect dodge.
 @export var move := Color(0.3, 0.95, 1.0)
-## Things you use up: the heal flask, explosives.
+## The small ammo number by the crosshair when the magazine runs low. (The heal flask has its own colour.)
 @export var use := Color(1.0, 0.68, 0.22)
-## Danger and damage: low health, low ammo, hits on you.
+## Danger: your health when it's nearly gone, the ammo number when it's nearly empty, "no ammo", a jammed reload, the end of the
+## health bar you can't heal back.
 @export var danger := Color(1.0, 0.27, 0.3)
-## Rewards: coins, the finisher, your best.
+## A perfect reload: the ammo number after it, the word "perfect", and the gold part of the reload bar at the bottom left. (The ring round
+## the crosshair has its own: Sweet Spot Color. Coins and your best on the death screen don't use it.)
 @export var reward := Color(1.0, 0.84, 0.32)
-## Plain information.
+## Plain information at the bottom left: the ammo number, the weapon in your hands in the list, the mark on the reload bar.
 @export var info := Color(1, 1, 1, 0.92)
-## Secondary information (dimmer).
+## The dimmer words at the bottom left: the weapon's name, the magazine's size, the heal key, the other weapons in the list.
 @export var dim := Color(1, 1, 1, 0.5)
 ## Your health while it's fine (it turns the danger colour when low).
 @export var health := Color(0.42, 1.0, 0.6)
@@ -41,7 +43,12 @@ extends Resource
 @export_range(8, 60) var mid := 16
 ## The number you check most (ammo), titles.
 @export_range(8, 96) var big := 28
-## The outline round text over the game: its colour and thickness (pixels). Thicker = reads
-## better on busy ground, looks heavier.
+## The colour of the outline round text over the game. More solid = reads better on busy ground, looks heavier.
 @export var outline := Color(0, 0, 0, 0.85)
+## How thick that outline is, in pixels (read once, as the game starts).
 @export_range(0, 12) var outline_px := 4
+
+
+## In the Lab (LabKnobs): the ammo numbers and the reload's colours need ammo that runs out; the low ammo number, all that takes `use`, can be off.
+func lab_needs() -> Dictionary:
+	return {"use": {"Ammo/endless": [false], "HUD/low_ammo_at": [LabKnobs.SOME]}, "reward": {"Ammo/endless": [false]}}

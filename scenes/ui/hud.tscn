@@ -163,7 +163,7 @@ script = ExtResource("w11")
 
 [node name="ScreenEdges" type="Control" parent="."]
 editor_description = "The colour at the edges of the screen: dark on low health, a condition's own while you have it.
-In the Lab (F1): HUD & screen > Low health and lava warnings; Status effects > Colour at the screen's edges"
+In the Lab (F1): HUD & screen > Low health and lava warnings; Health & style > Your health; Status effects > Colour at the screen's edges"
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -260,7 +260,7 @@ horizontal_alignment = 2
 
 [node name="Gauges" type="Control" parent="."]
 editor_description = "What fills and empties round the crosshair: the reload ring, a charge, heat, low ammo, the sword's guard, the hook's ring.
-In the Lab (F1): HUD & screen > Rings round the crosshair; HUD & screen > HUD"
+In the Lab (F1): HUD & screen > Rings round the crosshair"
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

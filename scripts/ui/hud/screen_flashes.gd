@@ -58,3 +58,12 @@ func _draw_dodge() -> void:
 		draw_set_transform(middle() + Vector2(0.0, 60.0 - _dodge.left * 10.0), 0.0, Vector2.ONE * hud.prompt.prompt_size)
 		UiStyle.centred_text(self, Vector2.ZERO, "dodge", WORD_SIZE, Color(WORD_COLOR, a), 6, Color(edge, edge.a * a))
 		draw_set_transform(Vector2.ZERO)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var red := {"hurt_flash": [LabKnobs.SOME]}
+	var dodge := {LabKnobs.ANY: [{"dodge_word": [true]}, {"dodge_frame": [LabKnobs.SOME]}]}
+	return {"hurt_flash_color": red, "hurt_flash_fade_in": red, "hurt_flash_time": red, "dodge_fade_in": dodge, "dodge_time": dodge}

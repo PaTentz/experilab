@@ -19,3 +19,8 @@ extends Resource
 @export var own_color := false
 ## Its colour, with Own Color on.
 @export var color := Color(1.0, 0.8, 0.4)
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return {color = {own_color = [true]}}

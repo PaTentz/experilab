@@ -53,7 +53,7 @@ func step(delta: float, wish: Vector3) -> StringName:
 	if _hook.swing_mode and not towed:   # (S is the swing's key here, not a push backwards)
 		var back := Vector3(_player.global_basis.z.x, 0.0, _player.global_basis.z.z).normalized()
 		wish -= back * maxf(wish.dot(back), 0.0)
-	v += wish * _hook.steer_accel * delta
+	v += wish * (_hook.pull_steer if reeling else _hook.swing_steer) * delta
 	# The rope only shortens: no moving away from the anchor past its length (= swing).
 	if dist >= length:
 		var away := -v.dot(dir)

@@ -51,10 +51,13 @@ func _second_shot_checks(player, tele) -> void:
 		on[3] and off[3] and absf(on[1] - on[0]) < 0.0001 and absf(on[2] - on[0]) < 0.0001 and off[1] > off[0] * 3.0 and off[2] > off[0] * 2.0, spreads)
 
 	# 2. Right mouse: the rifle doesn't aim or slow you, the sniper scopes, the shotgun kicks
-	# back; the key list says the same. With the switch off everything aims, the Kickback is gone.
+	# back; the key list says the same. With the switch off everything can aim: the rifle and the shotgun once
+	# their Right Mouse is set to it (the number after their abilities), so the numbers never shift.
 	var got := {}
 	for needs in [true, false]:
 		lab.set_value("Loadout", "aim_needs_scope", needs)
+		lab.set_value("Assault rifle", "right_mouse", null if needs else 2)
+		lab.set_value("Shotgun", "right_mouse", null if needs else 1)
 		for slot in [rifle, shotgun, sniper]:
 			await _hold_weapon(player, slot)
 			_put(player, at + Vector3(0, 0.1, 20))
@@ -67,8 +70,23 @@ func _second_shot_checks(player, tele) -> void:
 			Input.action_release("aim")
 			Input.action_release("move_forward")
 			await _frames(20)
+	var numbers := {}   # (what each number of Right Mouse is, with the switch on, then off)
+	for needs in [true, false]:
+		lab.set_value("Loadout", "aim_needs_scope", needs)
+		for d in [W.def(rifle), W.def(shotgun), W.def(sniper), W.def(W.slot_of(&"pistol"))]:
+			var its = d.stats.duplicate()
+			numbers[[needs, d.id]] = range(3).map(func(i: int) -> StringName:
+				its.right_mouse = i
+				return d.second_now(its).id)
+	for section: String in ["Assault rifle", "Shotgun"]:
+		lab.set_value(section, "right_mouse", null)
 	lab.set_value("Loadout", "aim_needs_scope", null)
-	_check("right mouse: only guns with a scope aim (the rifle: its Burn Out, at full speed; the shotgun: its Kickback); the switch gives every gun its aim back",
+	_check("right mouse: an ability keeps its number whether the gun can aim or not; aiming is the one after them, once it can",
+		numbers[[true, &"rifle"]] == [&"burn_out", &"grenade", &"grenade"] and numbers[[false, &"rifle"]] == [&"burn_out", &"grenade", &"aim"]
+		and numbers[[true, &"pistol"]].slice(0, 2) == numbers[[false, &"pistol"]].slice(0, 2) and numbers[[false, &"pistol"]][2] == &"aim"
+		and numbers[[true, &"shotgun"]] == [&"kickback", &"kickback", &"kickback"] and numbers[[false, &"shotgun"]] == [&"kickback", &"aim", &"aim"]
+		and numbers[[true, &"sniper"]] == [&"aim", &"aim", &"aim"], numbers)
+	_check("right mouse: only guns with a scope aim (the rifle: its Burn Out, at full speed; the shotgun: its Kickback); with the switch off every gun aims, set to it",
 		got[[true, rifle]] == [false, true, "burn out", &"burn_out", true] and got[[true, shotgun]] == [false, true, "kickback", &"kickback", true] \
 		and got[[true, sniper]] == [true, false, "aim", &"", false] and got[[false, rifle]] == [true, false, "aim", &"", false] \
 		and got[[false, shotgun]] == [true, false, "aim", &"", false] and got[[false, sniper]] == [true, false, "aim", &"", false], got)
@@ -236,38 +254,90 @@ func _second_shot_checks(player, tele) -> void:
 ## with their switch. Turning Aim Needs Scope off shows them at once, with the Lab open.
 func _gun_settings_checks() -> void:
 	var lab = root.get_node("Lab")
+	lab.set_value("Loadout", "steady_on_the_move", false)   # (Aim Moving Spread and Aim Air Spread: only then)
 	lab.open()
 	lab.panel.make_tabs(true)
 	var aiming := ["ads_time", "ads_zoom", "ads_spread_mult", "ads_move_mult", "ads_sens_mult", "ads_keeps_run", "ads_keeps_air", "kick_aiming"]
 	var sweet_spot := ["perfect_start", "perfect_width", "jam_slowdown", "perfect_damage_mult", "perfect_buff_time"]
 	var asked: Array = ["ads_recoil_mult", "ads_scope", "bolt_unscopes", "magazine_size", "reload_time", "auto_reload", "active_reload_enabled", "recoil_climb"] + aiming + sweet_spot
-	# [what it is, the gun, the switch turned over (its section, its name), what must hide]
+	# [what it is, the gun, the switches (section, name, value, the next one...), what must hide]
 	var cases := [
 		["a gun without a scope", "Assault rifle", [], ["bolt_unscopes"] + aiming],
-		["... Aim Needs Scope off", "Assault rifle", ["Loadout", "aim_needs_scope"], ["bolt_unscopes"]],
-		["... no magazine", "Assault rifle", ["Assault rifle", "magazine_enabled"], ["bolt_unscopes", "magazine_size", "reload_time", "auto_reload", "active_reload_enabled"] + aiming + sweet_spot],
-		["... no perfect reload", "Assault rifle", ["Assault rifle", "active_reload_enabled"], ["bolt_unscopes"] + aiming + sweet_spot],
+		["... Aim Needs Scope off", "Assault rifle", ["Loadout", "aim_needs_scope", false, "Assault rifle", "right_mouse", 2], ["bolt_unscopes"]],
+		["... which picks Burn Out", "Assault rifle", ["Loadout", "aim_needs_scope", false], ["bolt_unscopes", "ads_recoil_mult"] + aiming],
+		["... no magazine", "Assault rifle", ["Assault rifle", "magazine_enabled", false], ["bolt_unscopes", "magazine_size", "reload_time", "auto_reload", "active_reload_enabled"] + aiming + sweet_spot],
+		["... no perfect reload", "Assault rifle", ["Assault rifle", "active_reload_enabled", false], ["bolt_unscopes"] + aiming + sweet_spot],
+		["... Endless Ammo", "Assault rifle", ["Ammo", "endless", true], ["bolt_unscopes", "magazine_size", "reload_time", "auto_reload", "active_reload_enabled"] + aiming + sweet_spot],
 		["the sniper", "Sniper", [], []],
-		["... no aiming", "Sniper", ["Sniper", "ads_enabled"], ["ads_recoil_mult", "ads_scope", "bolt_unscopes"] + aiming],
-		["... no scope", "Sniper", ["Sniper", "ads_scope"], ["bolt_unscopes"] + aiming],
-		["... no bolt", "Sniper", ["Sniper", "bolt_action"], ["bolt_unscopes"]],
+		["... no aiming", "Sniper", ["Sniper", "ads_enabled", false], ["ads_recoil_mult", "ads_scope", "bolt_unscopes"] + aiming],
+		["... no scope", "Sniper", ["Sniper", "ads_scope", false], ["bolt_unscopes"] + aiming],
+		["... no bolt", "Sniper", ["Sniper", "bolt_action", false], ["bolt_unscopes"]],
 	]
 	var wrong := []
 	for c: Array in cases:
 		var turned: Array = c[2]
-		var was: Variant = lab.current_value(turned[0], turned[1]) if not turned.is_empty() else null
-		if not turned.is_empty():
-			lab.set_value(turned[0], turned[1], not was)
+		var was := []
+		for i in range(0, turned.size(), 3):
+			was.append(lab.current_value(turned[i], turned[i + 1]))
+			lab.set_value(turned[i], turned[i + 1], turned[i + 2])
 		await _frames(1)
 		for p: String in asked:
 			var shown: bool = (lab.panel.rows["%s/%s" % [c[1], p]] as Control).visible
 			if shown == (c[3] as Array).has(p):
 				wrong.append([c[0], p, "shown" if shown else "hidden"])
-		if not turned.is_empty():
-			lab.set_value(turned[0], turned[1], was)
+		for i in was.size():
+			lab.set_value(turned[i * 3], turned[i * 3 + 1], was[i])
+	lab.set_value("Loadout", "steady_on_the_move", null)
 	lab.close()
-	_check("Lab: a gun shows its aiming settings only while it can aim (a scope, or Aim Needs Scope off, at once), its magazine, sweet spot and bolt settings only with their switch on",
+	_check("Lab: a gun shows its aiming settings only while right mouse aims it (a scope, or Aim Needs Scope off and picked, at once), its magazine, sweet spot and bolt settings only with their switch on",
 		wrong.is_empty(), wrong)
+	_gun_needs_checks(lab)
+
+
+## The rest of what a gun hides, setting by setting: [the switches that show it, the ones that hide it, "Section/setting"...].
+func _gun_needs_checks(lab) -> void:
+	var wrong := []
+	for row: Array in [
+			[{"Assault rifle/right_mouse": 0}, {"Assault rifle/right_mouse": 1}, "Assault rifle/burn_time", "Assault rifle/burn_damage"],
+			[{"Assault rifle/right_mouse": 1}, {"Assault rifle/right_mouse": 0}, "Assault rifle/second_damage", "Assault rifle/second_rest", "Assault rifle/kick_push",
+				"Assault rifle grenade/speed", "Assault rifle grenade/shoot_after"],
+			[{"Assault rifle/right_mouse": 2}, {"Assault rifle/right_mouse": 2, "Loadout/aim_needs_scope": false}, "Assault rifle/second_damage", "Assault rifle grenade/speed"],
+			[{"Assault rifle/right_mouse": 1}, {"Assault rifle/right_mouse": 1, "Assault rifle grenade/shoot_size": 0.0}, "Assault rifle grenade/air_blast_radius", "Assault rifle grenade/shoot_after"],
+			[{"Pistol/right_mouse": 1}, {"Pistol/right_mouse": 0}, "Pistol/second_rest", "Pistol tossed bullet/toss_up", "Pistol burning bullet/speed"],
+			[{"Pistol/right_mouse": 0}, {"Pistol/right_mouse": 1}, "Pistol/charged_damage"],
+			[{"Loadout/aim_needs_scope": false}, {}, "Shotgun/right_mouse"],
+			[{}, {"Loadout/aim_needs_scope": false, "Shotgun/right_mouse": 1}, "Shotgun/kick_push", "Shotgun/second_damage"],
+			[{"Loadout/steady_on_the_move": false}, {}, "Shotgun/spread_air", "Shotgun/spread_move", "Sniper/ads_keeps_run"],
+			[{"Loadout/shots_push_you": true}, {}, "Shotgun/blast_jump", "Shotgun/air_kick", "Shotgun/blast_jump_push"],
+			[{"Pistol shots/length": 2.0}, {"Pistol shots/length": 0.0}, "Pistol shots/speed", "Pistol shots/trail_time"],
+			[{"Pistol shots/length": 2.0, "Pistol shots/trail_own_color": true}, {"Pistol shots/length": 2.0, "Pistol shots/trail_own_color": false}, "Pistol shots/trail_color"],
+			[{"Pistol shots/length": 0.0}, {"Pistol shots/length": 2.0}, "Pistol shots/beam_time"],
+			[{}, {"Ammo/endless": true}, "Pistol shots/boosted_color", "Loadout/hot_swap", "HUD/low_ammo_distance", "HUD/reload_style", "HUD/reload_ring_radius"],
+			[{"Pistol/heat_shots": 10}, {"Pistol/heat_shots": 0}, "Pistol/overheat_stop"], [{"Pistol/close_range": 5.0}, {"Pistol/close_range": 0.0}, "Pistol/close_mult"],
+			[{"Ammo/mode": 1}, {"Ammo/mode": 0}, "Ammo/reserve_mags", "Ammo/kills_drop"],
+			[{"Ammo/mode": 2}, {"Ammo/mode": 1}, "Ammo/pool_mags"],
+			[{"Carrying/carry": 1}, {"Carrying/carry": 0}, "Carrying/slot_count", "Carrying/change_where", "Carrying/change_on_retry"],
+			[{"Gun motion/motion_on": true}, {"Gun motion/motion_on": false}, "Gun motion/look_lag", "Gun motion/sway_limit", "Gun motion/jolts"],
+			[{"Landing marker/on": true}, {"Landing marker/on": false}, "Landing marker/size"]]:
+		var shows := []
+		for switches: Dictionary in [row[0], row[1]]:
+			for s: String in switches:
+				lab.set_value(s.get_slice("/", 0), s.get_slice("/", 1), switches[s])
+			shows.append(row.slice(2).filter(func(p: String) -> bool: return lab.needs_met(p.get_slice("/", 0), p.get_slice("/", 1))))
+			for s: String in switches:
+				lab.set_value(s.get_slice("/", 0), s.get_slice("/", 1), false if s == "Ammo/endless" else null)   # (the tests' own: magazines)
+		if shows != [row.slice(2), []]:
+			wrong.append([row, shows])
+		for p: String in row.slice(2):
+			if lab.setting_info(p.get_slice("/", 0), p.get_slice("/", 1)).is_empty():
+				wrong.append([p, "isn't there"])
+	_check("Lab: a gun shows only what its right mouse does now (the grenade's, the tossed and the burning bullet's sections too), a beam's or a bullet's settings, and what the ammo, the spread on the move, the pushes, the loadout and the sway switches leave working",
+		wrong.is_empty() and lab.needs_text("Assault rifle grenade", "speed").begins_with("Right Mouse 1 "), [wrong, lab.needs_text("Assault rifle grenade", "speed")])
+	var there := []
+	for p: String in ["Assault rifle/charge_time", "Assault rifle/pierce", "Sniper/right_mouse", "Assault rifle grenade/long", "Assault rifle grenade/homing", "Pistol tossed bullet/hatch_count", "Carrying/items"]:
+		if not lab.setting_info(p.get_slice("/", 0), p.get_slice("/", 1)).is_empty():
+			there.append(p)
+	_check("Lab: what never does anything on a gun isn't there at all", there.is_empty() and not lab.setting_info("Pistol burning bullet", "homing").is_empty(), there)
 
 
 ## Put away in the middle of a shot, a gun's model plays it out (the sniper works its bolt), then stands still: nobody
@@ -401,11 +471,12 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	var new_sparks := func(before: Array) -> Array:
 		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
 	# Kills: each enemy's sparks set to another number, then each is killed by a plain hit.
+	var Tabs = load("res://scripts/lab/lab_enemy_tabs.gd")
 	var foes := {}   # its name -> its scene: every enemy there is that dies its own way (its scene has a Feel), and the practice targets
 	for file: String in DirAccess.get_files_at("res://scenes/enemies"):
 		if file.ends_with(".tscn"):
 			var one = load("res://scenes/enemies/" + file).instantiate()
-			if one.get_node_or_null("Feel") != null:
+			if one.get_node_or_null("Feel") != null and Tabs.pair_of(one.def.title) == null:   # (not two that are one boss: they can't die yet)
 				foes[one.def.title] = one.scene_file_path
 			one.free()
 	foes["Practice targets"] = "res://scenes/level_kit/gameplay/target.tscn"
@@ -509,7 +580,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	var old: Dictionary = TuningMigrations.carry_over({"Kill sparks": {"count": 449}, "FX": {"kill_size": 2.0, "tracers_enabled": false}, "Clean cut": {"enabled": false},
 		"Fight feel": {"hit_bits": 3.0}, "Hit sparks": {"size": 2.0}, "Other ground rings": {"width": 0.4}, "Small bursts": {"count": 30}, "Winch: kill sparks": {"count": 50}})
 	var gone: Array = ["Kill sparks", "Clean cut", "Fight feel", "Hit sparks", "Other ground rings", "Small bursts"].filter(func(k: String) -> bool: return old.has(k))
-	var nowhere: Array = old.keys().filter(func(k: String) -> bool: return not lab.has_section(k))
+	var nowhere: Array = old.keys().filter(func(k: String) -> bool: return not lab.has_section(k) and Tabs.pair_of(k.get_slice(":", 0)) == null)
 	_check("lab: what was tuned for all enemies, weapons, rings and bursts goes to each, once", gone.is_empty() and nowhere.is_empty() and TuningMigrations.carry_over(old.duplicate(true)) == old
 		and Array(TuningMigrations.ENEMIES_THEN).all(func(k: String) -> bool: return old[k + ": kill sparks"]["count"] == (50 if k == "Winch" else 449) and old[k + ": kill"] == {"kill_size": 2.0} and old[k + ": sword kill"] == {"enabled": false})
 		and looks.keys().all(func(k: String) -> bool: return old[k] == {"hit_bits": 3.0, "size": 2.0}) and old["FX"] == {"tracers_enabled": false}
@@ -649,7 +720,7 @@ func _grenade_checks_on(player, at: Vector3) -> void:
 		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 5.0], limits)
 	lab.set_value("Barrel explosion sparks", "max_distance", null)
 	var found: Array = lab.panel.search.matches("spark").filter(func(m) -> bool: return m.info.name == "max_distance").map(func(m) -> String: return m.section)
-	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + load("res://scripts/fx/effect_book.gd").KILLS.size() * 4 + LabLayout.SPARKS_OF.size() + 1 - 2,   # (the slam's and the hook's pieces aren't sparks)
+	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + load("res://scripts/fx/effect_book.gd").kills_shown().size() * 4 + LabLayout.SPARKS_OF.size() + 1 - 2,   # (the slam's and the hook's pieces aren't sparks)
 		 [found.size(), found])
 	lab.set_value("Hasp: kill", "kill_bursts_enabled", null)
 	var simple: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))
@@ -852,6 +923,19 @@ func _toss_checks_on(player, at: Vector3) -> void:
 		tossed and b.size() == 1 and left == 1 and not again and top > 1.5 and top < 2.2 and air > 50 and air < 110 and f.health.health == 5000.0
 		and absf(player.head.rotation.x - pitch) < 0.001 and (in_air.call(burning) as Array).is_empty(), [tossed, b.size(), left, again, top, air, f.health.health])
 	await _crowd_free([f])
+
+	# ...with no Forward Speed it still goes up, as high, and takes your own speed along.
+	var forward: float = sd.speed
+	sd.speed = 0.0
+	await _second_ready(player, gun, at + Vector3(0, 0.1, 2.5), 0.0)
+	player.velocity = Vector3(6.0, 0, 0)
+	var straight: bool = gun.try_second()
+	b = in_air.call(sd)
+	var went: Vector3 = b[0].velocity if not b.is_empty() else Vector3.ZERO
+	sd.speed = forward
+	_check("toss: at Forward Speed 0 it still flies up, with your own speed", straight and absf(went.y - sd.toss_up) < 0.5 and absf(went.x - 6.0 * sd.toss_carry) < 0.5 and absf(went.z) < 0.1, [straight, went])
+	player.velocity = Vector3.ZERO
+	await _until(func() -> bool: return (in_air.call(sd) as Array).is_empty(), 300)
 
 	# 2. A real toss, shot in the air by the same pistol, the real way: aimed at it, clicked.
 	f = await _hasp_at(player, at, 12.0, {"max_health": 5000.0})

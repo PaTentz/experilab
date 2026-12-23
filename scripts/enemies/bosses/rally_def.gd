@@ -17,3 +17,11 @@ extends Resource
 ## What it answers with up close, and from further off (moves of its own; empty = no rally from there, it opens).
 @export var near_move := &""
 @export var far_move := &""
+
+
+## (The Lab) What does nothing with it switched off.
+func lab_needs() -> Dictionary:
+	var out := {}
+	for k: String in ["parries", "first_answer", "faster_each_time", "up_close"]:
+		out[k] = {"on": [true]}
+	return out

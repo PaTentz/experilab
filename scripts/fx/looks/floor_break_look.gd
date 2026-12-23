@@ -36,3 +36,8 @@ extends Resource
 ## How big a break after a fall of `height` metres is: low_fall for the shortest, 1 from full_fall on.
 func share(height: float) -> float:
 	return lerpf(low_fall, 1.0, sqrt(clampf(height / maxf(full_fall, 0.1), 0.0, 1.0)))
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, {enabled = [true]})

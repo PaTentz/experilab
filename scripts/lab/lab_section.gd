@@ -28,13 +28,16 @@ var clashes := PackedStringArray()   ## settings two of its scripts both make, i
 
 static var _read_before := {}   # what a kind of resource has, read once: [script, what's left out, ...] -> what _read_one says
 
+var _needs := {}   # what lab_needs() of its things says, once asked
 var _leave_out: Array   # settings that mean nothing here
+var _more_needs: Dictionary   # what its settings need besides, from who brings it (LabKnobs, lab_sections); "" = all of them
 var _of_script := {}   # script -> {setting: info} of the things in here that have it
 
 
-func _init(its_title: String, things: Array, leave_out: Array = []) -> void:
+func _init(its_title: String, things: Array, leave_out: Array = [], more_needs := {}) -> void:
 	title = its_title
 	_leave_out = leave_out
+	_more_needs = more_needs
 	for o: Variant in things:
 		if is_instance_valid(o):
 			objects.append(o)
@@ -141,6 +144,17 @@ static func choices(property: Dictionary) -> Array:
 	return out
 
 
+## The group heading it's under ("" = none).
+func group_of(setting: String) -> String:
+	var group := ""
+	for i: Dictionary in props:
+		if is_heading(i):
+			group = i["name"]
+		elif i["name"] == setting:
+			return group
+	return ""
+
+
 ## The names of the settings this one of its things has.
 func settings_of(o: Object) -> Array:
 	return (_of_script[o.get_script()] as Dictionary).keys()
@@ -163,6 +177,7 @@ func settings_at(entry: String) -> Array[String]:
 
 # Every setting of the things in it: one script's, then the next one's, sorted into groups (LabLayout).
 func _read_settings() -> void:
+	_needs.clear()
 	_of_script.clear()
 	clashes.clear()
 	var firsts: Array[Object] = []   # one of each script
@@ -222,6 +237,7 @@ static func _by_name(infos: Array) -> Dictionary:
 # What of this thing can be a setting, under its group headings. Godot lists a script's own before what the script it builds on
 # has: turned round, so what every enemy or every weapon has comes first.
 func _settings_on(o: Object) -> Array[Dictionary]:
+	var its_own_out: Array = o.call("lab_leaves_out") if o is Node and o.has_method("lab_leaves_out") else []   # (a resource's: who brings its section asks it)
 	var part: Array = []
 	var parts: Array = [part]
 	var script_parts: Array = []
@@ -242,7 +258,7 @@ func _settings_on(o: Object) -> Array[Dictionary]:
 			if not hidden:
 				part.append(i)
 		elif not hidden and usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_EDITOR and i["type"] in KINDS_OF_SETTING \
-				and not String(i["name"]) in _leave_out:
+				and not String(i["name"]) in _leave_out and not String(i["name"]) in its_own_out:
 			i["declared_in"] = declared_in
 			part.append(i)
 	var all: Array = []
@@ -262,16 +278,29 @@ func _settings_on(o: Object) -> Array[Dictionary]:
 # ---------------------------------------------------------------- what its things say about them (LabKnobs lists the methods)
 
 ## {setting: {switch: [the values of it that setting works with]}}: the ones that do nothing without a switch set.
+## (Asked once: what a thing answers there never changes.)
 func needs() -> Dictionary:
-	var out := {}
-	for o in _that_have(&"lab_needs"):
-		out.merge(o.call("lab_needs"))
-	return out
+	if _needs.is_empty():
+		_needs[&"asked"] = true
+		var all := {}
+		for o in _that_have(&"lab_needs"):
+			all.merge(o.call("lab_needs"))
+		for setting: String in all.keys():
+			if _leave_out.has(setting):   # (not here)
+				all.erase(setting)
+		if not _more_needs.is_empty():
+			for its: Dictionary in settings:
+				var setting := String(its["name"])
+				var need := LabKnobs.both(LabKnobs.both(all.get(setting, {}), _more_needs.get("", {})), _more_needs.get(setting, {}))
+				if not need.is_empty():
+					all[setting] = need
+		_needs[&"all"] = all
+	return _needs[&"all"]
 
 
 ## Other settings only do something with this one set right.
 func is_switch(setting: String) -> bool:
-	return needs().values().any(func(need: Dictionary) -> bool: return need.has(setting))
+	return needs().values().any(func(need: Dictionary) -> bool: return LabKnobs.switches_of(need).has(setting))
 
 
 ## The line over its settings, worked out from them ("" = none).

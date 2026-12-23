@@ -79,6 +79,7 @@ var _ab := {"on": "", "a": {}, "b": {}}   # A/B compare: the side you're on ("" 
 
 var _undos := {"": LabUndo.new()}   # what you did, to take back: each A/B side its own ("" = not comparing)
 
+var _behind := {}   # "Section/switch" -> the other sections with settings behind it (sections_behind)
 var _stale_warned := false   # it was said this session that some saved values reach nothing
 
 static var _code_names := RegEx.create_from_string("`?\\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\\b`?")   # a setting's name in a text, as in the code
@@ -90,6 +91,7 @@ class Found:
 	var tab := ""
 	var fight := false
 	var leave_out: Array = []
+	var needs := {}   # (LabKnobs, lab_sections: the sixth)
 
 
 func _ready() -> void:
@@ -266,14 +268,14 @@ func _ask(n: Node, found: Dictionary, own := true) -> void:
 		_add_found(found, its[0], [n], its[1], its[2])
 	if n.has_method("lab_sections"):
 		for more: Array in n.call("lab_sections"):
-			_add_found(found, more[0], more[1], more[2], more[3], more[4] if more.size() > 4 else [])
+			_add_found(found, more[0], more[1], more[2], more[3], more[4] if more.size() > 4 else [], more[5] if more.size() > 5 else {})
 
 
 func _add_section_of(section: String, all: Found) -> LabSection:
-	return add_section(section, all.things, all.tab, all.fight, all.leave_out)
+	return add_section(section, all.things, all.tab, all.fight, all.leave_out, all.needs)
 
 
-func _add_found(found: Dictionary, section: String, things: Array, tab: String, fight: bool, leave_out: Array = []) -> void:
+func _add_found(found: Dictionary, section: String, things: Array, tab: String, fight: bool, leave_out: Array = [], needs := {}) -> void:
 	if section == "":
 		return
 	var all: Found = found.get_or_add(section, Found.new())
@@ -282,11 +284,13 @@ func _add_found(found: Dictionary, section: String, things: Array, tab: String, 
 		all.tab = tab
 	all.fight = all.fight or fight
 	all.leave_out.append_array(leave_out)
+	for setting: String in needs:
+		all.needs[setting] = LabKnobs.both(all.needs.get(setting, {}), needs[setting])
 
 
 ## A new section with these things in it (LabSection), each remembered as it came. Null when none of them is there.
-func add_section(section: String, objects: Array, tab := "", fight := false, leave_out: Array = []) -> LabSection:
-	var made := LabSection.new(section, objects, leave_out)
+func add_section(section: String, objects: Array, tab := "", fight := false, leave_out: Array = [], more_needs := {}) -> LabSection:
+	var made := LabSection.new(section, objects, leave_out, more_needs)
 	if made.objects.is_empty():
 		return null
 	for clash in made.clashes:
@@ -394,7 +398,7 @@ func lab_sections() -> Array:
 			out.append(["Condition: " + d.label(), [d], "Status effects", false])
 	for r in ConditionBook.main().reactions:
 		if r != null:
-			out.append(["Reaction: " + r.label(), [r], "Status effects", false])
+			out.append(["Reaction: " + r.label(), [r], "Status effects", false, r.lab_leaves_out()])
 			if r.burst and r.ring != null:
 				out.append(["Reaction: %s ring" % r.label(), [r.ring], "Status effects", false])
 	return out
@@ -795,30 +799,77 @@ func _in_shown_names(section: String, text: String) -> String:
 	return text
 
 
-## The switches of its section are set so this setting does something (LabKnobs lab_needs; one that needs none: always).
+## The switches are set so this setting does something (LabKnobs lab_needs; one that needs none: always).
 func needs_met(section: String, setting: String) -> bool:
-	var need := _needs_of(section, setting)
+	return _is_met(section, _needs_of(section, setting))
+
+
+func _is_met(section: String, need: Dictionary) -> bool:
 	for switch: String in need:
-		if not (need[switch] as Array).has(current_value(section, switch)):
+		if switch == LabKnobs.ANY:
+			if not (need[switch] as Array).any(func(one: Dictionary) -> bool: return _is_met(section, one)):
+				return false
+			continue
+		var at := switch_place(section, switch)
+		if at[0] != section and not has_section(at[0]):   # (a switch of something that isn't here can't be in its way)
+			continue
+		var value: Variant = current_value(at[0], at[1])
+		if value != null and not (need[switch] as Array).any(func(right: Variant) -> bool: return float(value) > (1.0 if right == LabKnobs.MORE_THAN_ONE else 0.0) if right is String else right == value):   # (the Strings: LabKnobs.SOME, MORE_THAN_ONE)
 			return false
 	return true
 
 
+## Where a switch named in lab_needs() is: [section, setting] ("Ammo/endless" from any section, "endless" from its own).
+static func switch_place(section: String, switch: String) -> Array:
+	return [switch.get_slice("/", 0), switch.get_slice("/", 1)] if switch.contains("/") else [section, switch]
+
+
 ## What it needs, in the Lab's words: "Swing Style snap or classic, Quick Cut off".
 func needs_text(section: String, setting: String) -> String:
+	return _say_need(section, _needs_of(section, setting), {})
+
+
+# `said`: the switches whose place was told already.
+func _say_need(section: String, need: Dictionary, said: Dictionary) -> String:
 	var parts := PackedStringArray()
-	var need := _needs_of(section, setting)
 	for switch: String in need:
+		if switch == LabKnobs.ANY:
+			parts.append(" or ".join((need[switch] as Array).map(func(one: Dictionary) -> String: return _say_need(section, one, said))))
+			continue
+		var at := switch_place(section, switch)
 		var names := PackedStringArray()
 		for value: Variant in need[switch]:
 			if value is bool:
 				names.append("on" if value else "off")
+			elif value is String:   # (LabKnobs.SOME, MORE_THAN_ONE)
+				names.append(value)
 			else:
-				for choice: Array in LabSection.choices(setting_info(section, switch)):
-					if choice[1] == value:
-						names.append(choice[0])
-		parts.append("%s %s" % [LabNames.of(section, switch), " or ".join(names)])
+				var info := setting_info(at[0], at[1])
+				var choice_named := LabSection.choices(info).filter(func(choice: Array) -> bool: return choice[1] == value) if int(info.get("hint", 0)) == PROPERTY_HINT_ENUM else []
+				names.append(str(choice_named[0][0]) if not choice_named.is_empty() else String.num(value).trim_suffix(".0"))
+		var home := "" if at[0] == section or said.has(at) or not has_section(at[0]) else " (in %s)" % path_of(at[0], find_section(at[0]).group_of(at[1])).replace("  ›  ", " > ")
+		said[at] = true
+		parts.append("%s %s%s" % [LabNames.of(at[0], at[1]), " or ".join(names), home])
 	return ", ".join(parts)
+
+
+## The sections that show other settings when this one of another section changes.
+func sections_behind(section: String, setting: String) -> Array[String]:
+	if _behind.is_empty():
+		_behind[""] = [] as Array[String]   # (looked)
+		for title: String in _sections:
+			for need: Dictionary in (_sections[title] as LabSection).needs().values():
+				for switch in LabKnobs.switches_of(need):
+					if switch.contains("/"):
+						var its: Array[String] = _behind.get_or_add(switch, [] as Array[String])
+						if not its.has(title):
+							its.append(title)
+	return _behind.get("%s/%s" % [section, setting], [] as Array[String])
+
+
+## Other sections are here now: sections_behind() looks anew.
+func forget_behind() -> void:
+	_behind.clear()
 
 
 func _needs_of(section: String, setting: String) -> Dictionary:

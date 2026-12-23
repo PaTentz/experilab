@@ -1,7 +1,7 @@
 class_name SpeedCurves
 extends RefCounted
 ## The two curves round the crosshair that open out, thicken and fill as your speed adds damage. Their settings are the
-## sword's (BladeStats, Lab > Weapons > Sword, Curves), for every weapon: the sword's crosshair (SwordHud) and the
+## sword's (BladeStats; Lab > HUD & screen > Rings round the crosshair), for every weapon: the sword's crosshair (SwordHud) and the
 ## guns' (Gun.draw_with_crosshair) both draw them from here.
 
 var radius := 0.0   ## how far out (pixels)

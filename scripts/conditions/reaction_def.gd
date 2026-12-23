@@ -23,8 +23,8 @@ extends Resource
 @export var hit_tags := PackedStringArray()
 
 @export_group("What happens")
-@export var removes_has := true     ## `has` ends
-@export var removes_meets := false  ## `meets` ends (or never really starts)
+@export var removes_has := true     ## the condition that has to be on it ends when this goes off. Off = it stays on
+@export var removes_meets := false  ## the second condition (Meets) ends too, or never really starts. Off = it stays on
 ## This starts on the body (frozen, wet...). Empty: nothing.
 @export var adds: ConditionDef
 ## Damage to the body (times its strength). 0 = none.
@@ -57,6 +57,17 @@ extends Resource
 
 func label() -> String:
 	return title if title != "" else String(id)
+
+
+## (The Lab) Its settings that do nothing on this one: only a hit can be made stronger, only a second condition can end.
+func lab_leaves_out() -> Array:
+	return ["hit_mult"] if meets != null else ["removes_meets"]
+
+
+## (The Lab) What a setting does, with the names of its own two conditions.
+func lab_knob_doc(setting: String) -> String:
+	var ends: ConditionDef = {"removes_has": has, "removes_meets": meets}.get(setting)
+	return "%s ends when this goes off. Off = it stays on" % ends.label() if ends != null else ""
 
 
 func _validate_property(property: Dictionary) -> void:

@@ -631,8 +631,11 @@ func _knockdoor_checks(player) -> void:
 	var on_through := func(_w, out: Transform3D) -> void: came.append(out)
 	d.swallowed.connect(on_through)
 	var dives := []
-	for on: bool in [true, false]:
-		d.swallows = on
+	var FT = load("res://scripts/enemies/fighter/fighter.gd")
+	var scale_was: float = FT.damage_scale
+	for row: Array in [[true, 1.0], [false, 1.0], [true, 0.5]]:
+		d.swallows = row[0]
+		FT.damage_scale = row[1]
 		await ready.call()
 		came.clear()
 		player.health = player.max_health
@@ -648,11 +651,12 @@ func _knockdoor_checks(player) -> void:
 			await physics_frame
 		dives.append([came.size(), absf(player.velocity.length() - v) < 1.5, snappedf(player.max_health - player.health, 0.1),
 			came[0].origin.distance_to(door) > 9.0 if came else false, (-player.global_basis.z).dot(-came[0].basis.z) > 0.9 if came else false, snappedf(v, 0.1), snappedf(player.velocity.length(), 0.1)])
+	FT.damage_scale = scale_was
 	d.swallows = true
 	d.swallowed.disconnect(on_through)
 	player.invulnerable = true
-	_check("knock: run into the open door and you come out of another one, as fast and looking out of it, for a bite of 10; switched off, you don't",
-		dives[0][0] == 1 and dives[0][1] and dives[0][2] == 10.0 and dives[0][3] and dives[0][4] and dives[1][0] == 0 and off, [dives, off])
+	_check("knock: run into the open door and you come out of another one, as fast and looking out of it, for a bite of 10 (half of that with Enemy Damage at half); switched off, you don't",
+		dives[0][0] == 1 and dives[0][1] and dives[0][2] == 10.0 and dives[0][3] and dives[0][4] and dives[1][0] == 0 and dives[2][0] == 1 and dives[2][2] == 5.0 and off, [dives, off])
 
 	# Dead: it slams, its arm is cut off, the door falls out of the wall. Each a switch.
 	await ready.call()

@@ -93,11 +93,14 @@ func rains() -> bool:
 	return aim >= Aim.RAIN_ON_YOU
 
 
-## Its settings that only work with one aim or shape: the Lab shows them only then.
+## Its settings that only work with one aim or shape, or with more than one layer or burst: the Lab shows them only then.
 func lab_needs() -> Dictionary:
 	var rain := [Aim.RAIN_ON_YOU, Aim.RAIN_ON_SPOTS]
+	var again := {"repeats": [LabKnobs.MORE_THAN_ONE]}
 	return {"lead_up": {"aim": [Aim.LEAD_YOU]}, "aim_up": {"aim": [Aim.AT_YOU, Aim.LEAD_YOU]}, "rain_height": {"aim": rain}, "warn_time": {"aim": rain},
-		"spread": {"shape": [Shape.FAN, Shape.CONE]}, "rows": {"shape": [Shape.GRID]}, "tilt": {"shape": [Shape.RING]}, "gaps": {"shape": WITH_GAPS}, "gap_width": {"shape": WITH_GAPS}}
+		"spread": {"shape": [Shape.FAN, Shape.CONE]}, "rows": {"shape": [Shape.GRID]}, "tilt": {"shape": [Shape.RING]}, "gaps": {"shape": WITH_GAPS}, "gap_width": {"shape": WITH_GAPS},
+		"width": {LabKnobs.ANY: [{"shape": [Shape.LINE, Shape.GRID, Shape.HOOP]}, {"aim": rain}]}, "layer_slow": {"layers": [LabKnobs.MORE_THAN_ONE]},
+		"every": again, "turn": again, "re_aim": again}
 
 
 ## Its shots' leftovers read ahead (ShotDef.warm), and those of the volleys fired with it.

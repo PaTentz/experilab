@@ -205,3 +205,9 @@ func lift_at(y: float) -> float:
 
 var lab_section := "Updrafts"   ## its section in the Lab (F1)
 var lab_tab := "World"   ## the Lab tab that section sits in
+
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var lifts := {"enabled": [true]}
+	return {"lift_speed": lifts, "lift_accel": lifts, "ease_top": lifts, "refresh_air": lifts}

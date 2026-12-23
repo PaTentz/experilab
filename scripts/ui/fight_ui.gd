@@ -16,10 +16,10 @@ extends Control
 @export var bar_bottom := 112.0
 ## With Boss Bar At Top: how far the bar sits from the top of the screen, in pixels (its name is just above it). More = lower.
 @export_range(30.0, 400.0, 1.0) var bar_top := 44.0
-## After a hit, how long (seconds) the part you took stays light before it drains away.
-## More = easier to see how much one hit did.
+## After a hit, how long (seconds) the part you took stays light before it drains away, on a boss's bar and on the small ones over
+## normal enemies. More = easier to see how much one hit did.
 @export var chip_delay := 0.5
-## How fast that light part drains, in bar-widths per second.
+## How fast that light part drains, in bar-widths per second, on both kinds of bars. More = gone sooner.
 @export var chip_speed := 0.8
 ## How solid the boss bar is: 1 = solid, 0 = gone.
 @export_range(0.0, 1.0, 0.05) var bar_opacity := 1.0
@@ -28,10 +28,12 @@ extends Control
 ## Shows its posture under the bar while it builds.
 @export var posture_bar := true
 
-@export_group("Death screen")
+@export_group("Death and win screen")
 ## After you die in a fight arena: how far you got, the try, what killed you, your best.
 @export var death_screen := true
-## How dark the screen gets behind its words: 1 = as normal, 0 = not at all.
+## After you win a fight: who you beat, your tries, your time and which key leaves. Off = nothing on screen, the key still works.
+@export var win_screen := true
+## How dark the screen gets behind the words, on the death screen and the win screen: 1 = as normal, 0 = not at all.
 @export_range(0.0, 1.0, 0.05) var end_dark := 1.0
 ## Where a won fight opens a way on (the Pit's ceiling), its words and the dark behind them go after this many seconds, so you see it.
 @export_range(1.0, 20.0, 0.5) var won_stays := 3.5
@@ -85,7 +87,7 @@ func _process(delta: float) -> void:
 	arena = get_tree().get_first_node_in_group("fight_arenas") as FightArena
 	_count(delta)
 	_show_boss()
-	end_screen.visible = ended() and death_screen and not (arena.won and Fx.kill_moment.active())
+	end_screen.visible = ended() and (win_screen if arena.won else death_screen) and not (arena.won and Fx.kill_moment.active())
 	if end_screen.visible:
 		end_screen.fill(self)
 
@@ -149,4 +151,8 @@ func _fill(b: BossBar, f: Fighter, nth: int, of: int) -> void:
 
 ## The settings that only do something with a switch set: the Lab shows each only then.
 func lab_needs() -> Dictionary:
-	return {"bar_bottom": {bar_at_top = [false]}, "bar_top": {bar_at_top = [true]}}
+	var boss := {"boss_bar": [true]}
+	var any_bar := {LabKnobs.ANY: [{"small_bars": [true]}, boss]}
+	return {"bar_width": boss, "bar_at_top": boss, "bar_opacity": boss, "bar_fade_in": boss, "posture_bar": boss,
+		"bar_bottom": {"boss_bar": [true], "bar_at_top": [false]}, "bar_top": {"boss_bar": [true], "bar_at_top": [true]}, "chip_delay": any_bar, "chip_speed": any_bar,
+		"end_dark": {LabKnobs.ANY: [{"death_screen": [true]}, {"win_screen": [true]}]}, "won_stays": {win_screen = [true]}}

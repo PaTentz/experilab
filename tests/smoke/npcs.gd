@@ -754,6 +754,17 @@ func _consultant_checks() -> void:
 		and c.global_position.distance_to(Vector3(0, 0, 82)) < c.quiet_radius and c.dialogue != null)
 	if c == null:
 		return
+	var lab_c = root.get_node("Lab")
+	var needs_ok := []   # [his settings show with their switch on, and are gone with it off]
+	for row: Array in [["barks", "bark_every"], ["reads_attacks", "flinch_time"], ["hit_reactions", "meltdown_at"], ["idle_acts", "do_nap"]]:
+		lab_c.set_value("NPCs", row[0], true)
+		var with_it: bool = lab_c.needs_met("NPCs", row[1])
+		lab_c.set_value("NPCs", row[0], false)
+		needs_ok.append(with_it and not lab_c.needs_met("NPCs", row[1]))
+		lab_c.set_value("NPCs", row[0], null)
+	var still_there := ["NPCs", "Arcade", "Doors"].filter(func(s: String) -> bool: return not lab_c.has_section(s) or not lab_c.setting_info(s, "quiet_radius").is_empty())
+	_check("consultant: his settings show in the Lab only with their switch on; Quiet Radius, which nothing uses, isn't there for him, the arcade or the doors; the three arcade sections are one category",
+		not needs_ok.has(false) and still_there.is_empty() and lab_c.place_of("Arcade Grandma")[1] == "Arcade" and lab_c.place_of("Arcade Ritual God")[1] == "Arcade", [needs_ok, still_there, lab_c.place_of("Arcade Grandma")])
 	player.invulnerable = true
 	c.barks = false
 	c.reads_attacks = false

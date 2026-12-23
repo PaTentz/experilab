@@ -68,5 +68,10 @@ func _init() -> void:
 	fxaa = vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA
 
 
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return {contact_shadow_length = {contact_shadows = [true]}, contact_shadow_thickness = {contact_shadows = [true]}}
+
+
 func _viewport() -> Viewport:
 	return (Engine.get_main_loop() as SceneTree).root

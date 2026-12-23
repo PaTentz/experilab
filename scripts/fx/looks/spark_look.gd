@@ -64,3 +64,18 @@ enum Pattern { ALL_AROUND, DOME, JET, FLAT_RING }
 @export_range(0.0, 20.0, 0.1) var slow_down := 0.0
 ## How much they bounce off the ground under them. 0 = they fall through it, 0.5 = they hop, 1 = they keep all their speed.
 @export_range(0.0, 1.0, 0.05) var bounce := 0.0
+
+## What of another section it needs to do anything at all (LabKnobs lab_needs); set by who puts it in the Lab.
+var only_with := {}
+var lumps := false   ## it throws lumps of stone, never streaks (EffectBook)
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var out := LabKnobs.all_behind(self, only_with) if not only_with.is_empty() else {}
+	var own := {color_1 = {own_colors = [true]}, color_2 = {own_colors = [true]}, spread = {pattern = [Pattern.JET, Pattern.FLAT_RING]}}
+	if not lumps:
+		own["spin"] = {streak = [0.0]}
+	for setting: String in own:
+		out[setting] = (own[setting] as Dictionary).merged(only_with)
+	return out

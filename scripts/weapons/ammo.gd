@@ -171,3 +171,10 @@ func _mag(slot: int) -> int:
 func _init() -> void:
 	lab_section = "Ammo"
 	lab_tab = "Weapons"
+
+
+## Nothing to set while ammo is endless; with magazines only, nothing about what's beyond them.
+func lab_needs() -> Dictionary:
+	var limits := {"endless": [false], "mode": [Mode.OWN_RESERVE, Mode.SHARED_POOL]}
+	return {"mode": {"endless": [false]}, "reserve_mags": {"endless": [false], "mode": [Mode.OWN_RESERVE]}, "pool_mags": {"endless": [false], "mode": [Mode.SHARED_POOL]},
+		"kills_drop": limits, "drop_share": limits, "trickle": limits, "drop_life": limits.merged({"kills_drop": [true]})}

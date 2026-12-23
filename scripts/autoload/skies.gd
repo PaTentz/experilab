@@ -58,7 +58,7 @@ const EVENTS := {
 @export_range(0.0, 2.0) var kill_flare := 1.0     ## how bright the pulse is when the sky lets go after the kill (0: none)
 @export_range(0.0, 1.0) var cleared_calm := 0.6   ## how calm the sky gets once the boss is beaten (it stays like that until you leave)
 @export var flares := true                       ## a boss can flush the sky as a warning before a big attack (Skies.flare), only ever on top of its own warnings. No boss does it yet
-@export_range(0.0, 1.0) var low_health_at := 0.35 ## below this much health the sky's colour starts draining (0: never)
+@export_range(0.0, 1.0) var low_health_at := 0.35 ## under this share of your health the sky's colour starts draining (0.35 = 35%, 0: never). Only the sky: the dark edge and the ring go by Low Health Threshold
 @export_range(0.0, 1.0) var low_health_drain := 0.6   ## how much colour it loses at the very end
 @export_group("")
 
@@ -104,6 +104,24 @@ var _window_knobs := []         ## the knobs the door windows were last drawn wi
 
 func _init() -> void:
 	LabKnobs.join(self)
+
+
+## The settings that only do something with a switch on: the Lab shows each only then. (The strengths, the drift, the detail and the calm
+## after a win always do: the skies seen through the doors have them too.)
+func lab_needs() -> Dictionary:
+	var out := {}
+	for setting: String in ["tide", "events", "world_light", "moon_light", "skyline_scale", "fade_time", "hand_light", "fight_sky"]:
+		out[setting] = {enabled = [true]}
+	out["event_minutes"] = {enabled = [true], events = [true]}
+	for setting: String in ["phase_dark", "phase_speed", "kill_freeze", "kill_flare", "low_health_at"]:
+		out[setting] = {enabled = [true], fight_sky = [true]}
+	out["low_health_drain"] = {enabled = [true], fight_sky = [true], low_health_at = [LabKnobs.SOME]}
+	return out
+
+
+## Not in the Lab: no boss warns with the sky yet.
+func lab_leaves_out() -> Array:
+	return ["flares"]
 
 
 func _ready() -> void:
@@ -497,7 +515,7 @@ func _light_world() -> void:
 	_env.ambient_light_color = _cur["ambient_color"]
 	_env.ambient_light_energy = float(_cur["ambient_energy"]) * world_light
 	_env.glow_intensity = _cur["glow_intensity"]
-	if _env.fog_enabled:
+	if _env.fog_enabled and not Look.fog_is_own_color():
 		_env.fog_light_color = _cur["haze_color"]
 	if _sun != null and is_instance_valid(_sun):
 		_sun.light_color = _cur["moon_light_color"]

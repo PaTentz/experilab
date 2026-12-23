@@ -81,6 +81,7 @@ class Line:
 class Heading:
 	var shown: Control
 	var lines: Array[Line] = []
+	var when_none := false   # the other way round: it shows then, and says why (a whole page behind one switch)
 
 
 func _ready() -> void:
@@ -153,6 +154,7 @@ func say(text: String) -> void:
 ## Other things are here now (a new level, a fight): the tabs are made again, now if the Lab is open.
 func sections_changed() -> void:
 	out_of_date = true
+	Lab.forget_behind()
 	make_tabs()
 
 
@@ -172,11 +174,9 @@ func refresh(section: String, setting: String) -> void:
 			row.refresh()
 	if its.is_switch(setting):
 		_show_what_applies(its)
-	for thing: Variant in its.objects:   # (untyped: one of them may be gone)
-		if is_instance_valid(thing) and thing.has_method("lab_switches"):   # (one that decides what other sections show)
-			for other: String in thing.call("lab_switches", setting):
-				if Lab.has_section(other):
-					_show_what_applies(Lab.find_section(other))
+	for other: String in Lab.sections_behind(section, setting):
+		if Lab.has_section(other):
+			_show_what_applies(Lab.find_section(other))
 
 
 ## Any of them may have another value (a preset, the other A/B side, the host's numbers).
@@ -406,6 +406,12 @@ func _fill_category(box: VBoxContainer, category: Category) -> void:
 			_add_heading(block.section.title, _add_fold(box, block.section.title, block.fold_group, title, &"LabGroup", _fill_block.bind(block)), block.lines)
 		else:
 			_fill_block(box, block)
+	var all: Array[Line] = []
+	for title: String in blocks:
+		all.append_array((blocks[title] as Block).lines)
+	var why := _add_label(box, &"LabReadout", "")
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_add_heading("", why, all).when_none = true
 	for entry: String in category.entries:
 		_show_what_applies(Lab.find_section(LabLayout.section_of(entry)))
 
@@ -464,11 +470,17 @@ func _fill_block(box: VBoxContainer, block: Block) -> void:
 		_show_what_applies(Lab.find_section(section))
 
 
-func _add_heading(section: String, shown: Control, lines: Array[Line]) -> void:
+# A title over these lines (more of its section's may come): it hides when none of them does anything.
+func _add_heading(section: String, shown: Control, lines: Array[Line]) -> Heading:
 	var heading := Heading.new()
 	heading.shown = shown
 	heading.lines = lines
-	(_headings.get_or_add(section, []) as Array).append(heading)
+	var sections := {} if section == "" else {section: true}
+	for line in lines:
+		sections[line.section] = true
+	for its: String in sections:
+		(_headings.get_or_add(its, []) as Array).append(heading)
+	return heading
 
 
 # `fill` puts what's in it into its box, the first time it's unfolded.
@@ -514,8 +526,13 @@ func _show_what_applies(its: LabSection) -> void:
 		var key := "%s/%s" % [its.title, setting]
 		if rows.has(key):
 			(rows[key] as LabRow).visible = Lab.needs_met(its.title, setting)
+		if search.rows.has(key):   # (there it stays, grey)
+			(search.rows[key] as LabRow).refresh()
 	for heading: Heading in _headings.get(its.title, []):
-		heading.shown.visible = heading.lines.any(func(line: Line) -> bool: return Lab.needs_met(line.section, line.info["name"]))
+		var works := heading.lines.any(func(line: Line) -> bool: return Lab.needs_met(line.section, line.info["name"]))
+		heading.shown.visible = works != heading.when_none
+		if heading.when_none and not works:
+			(heading.shown as Label).text = "nothing here does anything now: it needs %s" % Lab.needs_text(heading.lines[0].section, heading.lines[0].info["name"])
 
 
 func _press_tab_button(i: int) -> void:

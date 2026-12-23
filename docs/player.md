@@ -36,7 +36,7 @@ tune in the Lab, while you play.
 | Rip | tearing health out of enemies | `rip/rip.gd` | Health & style > Rip it out (health from enemies) |
 | Conditions | what is on you: burning, wet, poisoned (enemies have the same) | `conditions/conditions.gd` | Status effects |
 | **Abilities** | your moves, below | `abilities/abilities.gd` | |
-| State | what you're doing right now, for whoever asks ([your_state.md](your_state.md)) | `player/player_state.gd` | Testing > Limits for fast, falling and low health |
+| State | what you're doing right now, for whoever asks ([your_state.md](your_state.md)) | `player/player_state.gd` | Testing > Limits for standing still, fast and falling |
 
 (Scripts are in `scripts/`.) The nodes with a job but no body of their own are `PlayerPart`s: the Player calls `setup()` on each, from the top one down, once all of them
 are there. In `_ready` the others can't be asked yet.

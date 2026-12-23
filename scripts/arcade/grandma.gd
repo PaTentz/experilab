@@ -29,6 +29,11 @@ var _head_at := DOWN
 @onready var _arm: Node3D = %LeverArm
 
 
+## (Lab) The rest shows only while it moves.
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, {"grandma_moves": [true]})
+
+
 func _ready() -> void:
 	LabKnobs.join(self)
 	_pose(0.0)

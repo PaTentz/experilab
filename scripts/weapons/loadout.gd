@@ -167,6 +167,16 @@ func cycle_item(kind: StringName) -> void:
 
 # ---------------------------------------------------------------- changing it
 
+## There is something to change on the LOADOUT page: your slots, or the items you set (carrying everything: nothing).
+func changes_anything() -> bool:
+	return carry == Carry.LOADOUT or items == ItemsMode.SET
+
+
+## A fight's death screen offers it (L).
+func offered_on_retry() -> bool:
+	return change_on_retry and changes_anything()
+
+
 ## Can you change your loadout right now? (The LOADOUT page asks; why_not() says why not.)
 func can_change() -> bool:
 	return why_not() == ""
@@ -316,3 +326,14 @@ func _process(_delta: float) -> void:
 func _init() -> void:
 	lab_section = "Carrying"
 	lab_tab = "Weapons"
+
+
+func lab_needs() -> Dictionary:
+	var picked := {"carry": [Carry.LOADOUT]}
+	var wheel := {"radial": [true]}
+	return {"slot_count": picked, "change_where": picked, "change_on_retry": picked, "radial_pick_px": wheel, "radial_time_scale": wheel}
+
+
+## Cycling or setting your items: there's only one, the heal flask. Back in with a second one.
+func lab_leaves_out() -> Array:
+	return ["items"]

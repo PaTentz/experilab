@@ -88,7 +88,7 @@ func _lost(a: FightArena, player: Player) -> void:
 func _again_keys(player: Player) -> String:
 	if Pad.using_pad:
 		return "%s  try again   ·   %s  leave" % [Pad.button_for("jump"), _leave_key()]
-	var changes := player != null and player.loadout != null and player.loadout.change_on_retry
+	var changes := player != null and player.loadout != null and player.loadout.offered_on_retry()
 	return "%s / click  try again   ·   %s  leave" % [Keys.name_of("jump", false, false).to_lower(), _leave_key()] \
 		+ ("   ·   %s  change loadout" % Keys.name_of("loadout_change", false, false).to_lower() if changes else "")
 

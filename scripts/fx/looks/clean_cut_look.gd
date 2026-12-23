@@ -45,3 +45,10 @@ extends Resource
 @export_range(0.0, 20.0, 0.05) var fade_out := 0.8
 ## How solid the halves are. 0 = gone.
 @export_range(0.0, 1.0, 0.05) var opacity := 1.0
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var out := LabKnobs.all_behind(self, {enabled = [true]})
+	out["color"] = {enabled = [true], own_color = [true]}
+	return out

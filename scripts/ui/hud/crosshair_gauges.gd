@@ -4,13 +4,13 @@ extends HudWidget
 ## guard (SwordHud), the hook's ring (Grapple). Here are their settings; whoever has a draw_meter draws its own.
 
 @export_group("Rings round the crosshair")
-@export_range(0.0, 1.0, 0.05) var gauge_opacity := 1.0:   ## how solid the reload ring, the charge, the sword's guard, the hook's ring and the low ammo count are: 1 = solid, 0 = gone
+@export_range(0.0, 1.0, 0.05) var gauge_opacity := 1.0:   ## how solid the reload ring, the charge, the sword's guard, the hook's ring, the heat arc and the low ammo count are: 1 = solid, 0 = gone. (The ring with your health and dashes has its own: Ring Opacity)
 	set(v):
 		gauge_opacity = v
 		modulate.a = v
 @export var reload_sweet_color := Color(1.0, 0.62, 0.2)   ## the colour of the sweet spot on the reload ring, and of the burst when you hit it
 @export var charge_color := Color(0.3, 0.95, 1.0)         ## the colour of the ring that fills while you charge a shot
-@export_range(0.3, 3.0, 0.05) var gauge_size := 1.0:      ## how big those are (1 = normal)
+@export_range(0.3, 3.0, 0.05) var gauge_size := 1.0:      ## how big the reload ring, the charge, the sword's guard, the hook's ring, the heat arc and the low ammo count are (1 = normal). At another size the heat arc no longer sits right on the health ring, which stays as big as it is
 	set(v):
 		gauge_size = v
 		scale = Vector2.ONE * v
@@ -19,6 +19,8 @@ extends HudWidget
 ## A small ammo count shows by the crosshair once the magazine is down to this share (0.25 =
 ## a quarter). 0 = never.
 @export_range(0.0, 1.0) var low_ammo_at := 0.25
+## How far that count sits from the middle of the screen, in pixels (down and to the right). More = further out of the way of your aim.
+@export_range(0.0, 200.0, 1.0) var low_ammo_distance := 55.0
 
 @export_group("Heat arc")
 ## A gun that heats (the AR): an arc under the crosshair, on the ring, fills as it heats (left to right), flickers when
@@ -60,3 +62,15 @@ func draw_widget() -> void:
 		held.draw_over_crosshair(hud, self, c, edge, hud.crosshair.style(), hud.crosshair.spread_radius())
 	for who: Object in drawers():   # (a WeaponHandler or an Ability)
 		who.call("draw_meter", hud, self, c, edge)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var ring := {"Ammo/endless": [false], "reload_style": [1, 2]}
+	var arc := {"crosshair": [true], "heat_arc": [true]}
+	return {"reload_style": {"Ammo/endless": [false]}, "heat_arc": {"crosshair": [true]}, "charge_color": {"crosshair": [true]},
+		"reload_sweet_color": ring, "reload_ring_radius": ring,
+		"low_ammo_at": {"Ammo/endless": [false]}, "low_ammo_distance": {"Ammo/endless": [false], "low_ammo_at": [LabKnobs.SOME]},
+		"heat_arc_span": arc, "heat_arc_gap": arc, "heat_color": arc, "heat_full_color": arc, "overheat_color": arc}

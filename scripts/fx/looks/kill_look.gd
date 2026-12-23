@@ -37,8 +37,18 @@ extends Resource
 
 ## Its sections of the Lab, all under `title` (LabLayout: they sit with that enemy).
 func lab_sections(title: String) -> Array:
+	bits.only_with = {"%s: kill/kill_bursts_enabled" % title: [true], "%s: kill/big_explosion" % title: [false]}
+	for big: SparkLook in [sparks, chunks, embers]:
+		big.only_with = {"%s: kill/kill_bursts_enabled" % title: [true], "%s: kill/big_explosion" % title: [true]}
+	var bursts := {"%s: kill/kill_bursts_enabled" % title: [true]}
+	var with_bursts := {"burst_too": bursts, "pieces_speed": bursts, "burst": bursts}   # (all three only call or feed the kill's burst)
 	var out := []
 	for e: Array in [["kill", self], ["kill bits", bits], ["kill sparks", sparks], ["kill chunks", chunks], ["kill embers", embers],
 			["sword kill", cut], ["punch kill", punch], ["explosion kill", burn]]:
-		out.append(["%s: %s" % [title, e[0]], [e[1]], "Enemies", false])
+		out.append(["%s: %s" % [title, e[0]], [e[1]], "Enemies", false, [], with_bursts])
 	return out
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, {kill_bursts_enabled = [true]}, ["bits", "sparks", "chunks", "embers", "cut", "punch", "burn"])

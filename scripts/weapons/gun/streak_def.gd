@@ -6,6 +6,8 @@ extends Resource
 ## Weapons tab, with its gun. Fx.streak draws it.
 
 @export_group("Bullet")
+## 0 = a beam: a line over the whole way at once. More = a bullet you see fly, this many metres long (short = a pellet, long = a laser). A beam and a bullet each show their own settings.
+@export_range(0.0, 60.0, 0.5) var length := 5.0
 ## The bullet's colour.
 @export var color := Color(1.0, 0.92, 0.45)
 ## Its colour after a perfect reload, while your shots hit harder.
@@ -18,11 +20,9 @@ extends Resource
 @export_range(0.0, 3.0, 0.05) var fade_out := 0.0
 ## How thick it is: 1 = 3.5 cm. More = fat, easy to see; less = a hair.
 @export_range(0.1, 20.0, 0.1) var width := 1.0
-## How long it is, in metres. Short = a pellet, long = a laser. 0 = no bullet: a line over the whole way at once, like a beam.
-@export_range(0.0, 60.0, 0.5) var length := 5.0
-## How fast you see it fly, metres per second. Less = you can follow it with your eyes, more = a flash. The hit is instant whatever you set. (Not for a beam.)
+## How fast you see it fly, metres per second. Less = you can follow it with your eyes, more = a flash. The hit is instant whatever you set.
 @export_range(20.0, 1500.0, 5.0) var speed := 260.0
-## A beam (length 0) only: how many seconds the line hangs in the air as it thins out.
+## How many seconds the beam hangs in the air as it thins out.
 @export_range(0.01, 2.0, 0.01) var beam_time := 0.07
 ## Thicker the more you charge it (the rail).
 @export var by_charge := false
@@ -72,7 +72,7 @@ extends Resource
 @export_range(0.5, 30.0, 0.5) var flash_light_reach := 5.0
 
 @export_group("Trail")
-## How many seconds of its way the faint trail behind it covers. More = long lines in the air, 0 = no trail. (Not for a beam.)
+## How many seconds of its way the faint trail behind it covers. More = long lines in the air, 0 = no trail.
 @export_range(0.0, 1.0, 0.01) var trail_time := 0.06
 ## How thick the trail is, compared with the bullet (1 = the same).
 @export_range(0.05, 3.0, 0.05) var trail_width := 0.5
@@ -80,7 +80,7 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var trail_strength := 0.35
 ## On = the trail has its own colour (Trail Color). Off = the bullet's colour.
 @export var trail_own_color := false
-## The trail's colour, with Trail Own Color on.
+## The trail's colour.
 @export var trail_color := Color(1.0, 1.0, 1.0)
 ## How many seconds the trail hangs in the air where the shot went, before it fades. With this or Trail Fade Time above 0 the trail is the whole way the shot went and stays there (Trail Length is not used). 0 and 0 = it follows the bullet, as before.
 @export_range(0.0, 5.0, 0.05) var trail_stays := 0.0
@@ -96,6 +96,15 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var hit_opacity := 1.0
 ## How big the flash is on a wall or the floor. 0 = none.
 @export_range(0.0, 8.0, 0.1) var wall_size := 1.0
+
+
+## A beam and a bullet (Length) each show only what they use.
+func lab_needs() -> Dictionary:
+	var out := {"beam_time": {"length": [0.0]}}
+	for p: String in ["speed", "back_fade", "trail_time", "trail_width", "trail_strength", "trail_own_color", "trail_color", "trail_stays", "trail_fade_time"]:
+		out[p] = {"length": [LabKnobs.SOME]}
+	out["trail_color"] = {"length": [LabKnobs.SOME], "trail_own_color": [true]}
+	return out
 
 
 ## The colour of a hit's flash, as solid as it's set.

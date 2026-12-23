@@ -349,7 +349,7 @@ func _swallow(p: Player) -> void:
 	_rig.rattle = 1.0
 	var to := _way_out(p)
 	if bite > 0.0:
-		var h := HitInfo.make(bite, _mover.frame.basis.z, "%s swallows you" % _f.title.to_lower(), HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE)
+		var h := HitInfo.make(bite * Fighter.damage_scale, _mover.frame.basis.z, "%s swallows you" % _f.title.to_lower(), HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE)
 		h.at = p.global_position + Vector3.UP
 		h.by = _f
 		p.receive_hit(h)

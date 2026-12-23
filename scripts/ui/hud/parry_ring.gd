@@ -31,3 +31,10 @@ func draw_widget() -> void:
 		return
 	var col := player.fight_feel.parry_color
 	draw_arc(middle(), FROM + (1.0 - burst.left) * GROWS, 0.0, TAU, 48, Color(col, burst.left * parry_ring * col.a * burst.risen(parry_ring_fade_in)), 3.0 + 3.0 * burst.left)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, {"parry_ring": [LabKnobs.SOME]})

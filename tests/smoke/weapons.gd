@@ -811,7 +811,7 @@ func _sword_checks(player) -> void:
 	sw.view._burn(1.0)
 	var fire_fast := [sw.view.model.fires[0].get_instance_shader_parameter(&"life"), sw.view.model.cells.get_instance_shader_parameter(&"dark_count")]
 	sw.guard.meter = keep_meter
-	_check("sword: the fire in its blade smoulders while you are slow (Fire At Rest) and burns full at dash speed; the guard's five cells go dark as the guard meter empties (half: 2 dark, full: none)",
+	_check("sword: the fire in its blade smoulders while you are slow (Fire At Rest) and burns full at x2 damage; the guard's five cells go dark as the guard meter empties (half: 2 dark, full: none)",
 		is_equal_approx(fire_slow[0], sw.st.fire_rest) and is_equal_approx(fire_slow[1], 2.0) and is_equal_approx(fire_fast[0], 1.0) and is_equal_approx(fire_fast[1], 0.0), [fire_slow, fire_fast])
 	friend_sword.queue_free()
 	# The old plain sword, picked as its Model: taken in hand, it's the one you hold, its blade in Blade Color, cutting at its own length.
@@ -1213,6 +1213,7 @@ func _sword_checks(player) -> void:
 	player.respawn()
 	await _frames(2)
 	_check("guard meter: coming back gives you a full, unbroken guard", is_equal_approx(sw.guard.meter, sw.st.guard_meter) and not sw.guard.broken(), [sw.guard.meter, sw.guard._broken_left])
+	await _sent_back_checks(player, sw, tgt, place)
 	sw.guard.meter = sw.st.guard_meter
 	sw.force_guard = false
 	await _frames(2)
@@ -1374,6 +1375,45 @@ func _own_crosshair_check(player, sw, gun, hud) -> void:
 	_check("sword crosshair: its file says its own, and the HUD has it draw that on the crosshair and its guard meter on the rings; a gun has none of its own; the hook is asked for its ring",
 		hud.crosshair.style() == 3 and drawn == {"crosshair": hud.crosshair, "meter": hud.gauges} and own == {"sword": true, "gun": false}
 		and hud.gauges.drawers() == [sw, player.grapple], [hud.crosshair.style(), drawn, own, hud.gauges.drawers()])
+
+
+## Enemy shots the sword sends back: they aim themselves by the sword's own Sent Back Aim Assist (the punch's changes nothing), and a
+## slashed one does Slashed Shot Damage, or Deflected Shot Damage if that is higher.
+func _sent_back_checks(player, sw, tgt, place: Callable) -> void:
+	var lab = root.get_node("Lab")
+	var got := {}
+	for c: Array in [["slash", "slash", {}], ["slash, strict", "slash", {"send_back_aim": 0.999}], ["guard", "guard", {}], ["guard, strict", "guard", {"send_back_aim": 0.999}],
+			["slash x5", "slash", {"cut_shot_damage": 5.0}], ["slash x1, block x3", "slash", {"cut_shot_damage": 1.0, "deflect_damage_mult": 3.0}]]:
+		for k: String in c[2]:
+			lab.set_value("Sword", k, c[2][k])
+		lab.set_value("Melee", "parry_aim_assist", 0.0 if String(c[0]).ends_with("strict") else 1.0)   # (never the sword's)
+		await _frames(40)   # (the last slash is over, the guard can be perfect again)
+		place.call(0.0)
+		tgt.global_position = Vector3(300, 0, 0) + Vector3(0, 0, -12).rotated(Vector3.UP, deg_to_rad(-10.0))
+		var shot = load("res://scripts/projectiles/projectile.gd").new()
+		shot.velocity = Vector3(0, 0, 4)
+		shot.damage = 10.0
+		root.add_child(shot)
+		shot.global_position = Vector3(300, 1.6, -2.2)
+		if c[1] == "slash":
+			sw.slash()
+		else:
+			sw.force_guard = true
+		await _until(func() -> bool: return not is_instance_valid(shot) or shot.is_parried, 30)
+		sw.force_guard = false
+		if is_instance_valid(shot) and shot.is_parried:
+			var way: Vector3 = shot.velocity.normalized()
+			got[c[0]] = ["at it" if way.dot((load("res://scripts/combat/combat.gd").center(tgt) - shot.global_position).normalized()) > 0.995 else "ahead" if way.dot(-player.camera.global_basis.z) > 0.995 else "?", snappedf(shot.damage, 0.1)]
+			shot.queue_free()
+		for k: String in c[2]:
+			lab.set_value("Sword", k, null)
+		lab.set_value("Melee", "parry_aim_assist", null)
+	await _hitstop_over()
+	await _frames(60)   # (the last slash's combo is over)
+	_check("sword: shots it sends back (a slash, a perfect guard) aim themselves by its own Sent Back Aim Assist, not by the punch's",
+		got.size() == 6 and got["slash"][0] == "at it" and got["guard"][0] == "at it" and got["slash, strict"][0] == "ahead" and got["guard, strict"][0] == "ahead", got)
+	_check("sword: a slashed shot does Slashed Shot Damage (x2 as it comes), or Deflected Shot Damage if that is higher",
+		got.size() == 6 and got["slash"][1] == 20.0 and got["slash x5"][1] == 50.0 and got["slash x1, block x3"][1] == 30.0, got)
 
 
 ## Its crosshair: the small cross, no curves; the curves come with their switch, each setting

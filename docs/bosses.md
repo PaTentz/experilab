@@ -76,7 +76,7 @@ One pale violet for the nerves in its blade and the edge of its skin. Red on it 
 
 ## Two that are one boss
 
-The Vow is two ordinary fighters, the Groom and the Bride, with a node called `Pair` in their arena. The Pair decides, the two only carry it out. Only phase 1 is built: when it's
+The Vow is two ordinary fighters, the Groom and the Bride, with a node called `Pair` in their arena. The Pair decides, the two only carry it out (`PairDef.both` names them: the Lab leaves out of their own pages what the pair decides, and how they die while they can't). Only phase 1 is built: when it's
 won, the fight ends there and doesn't count as beaten.
 
 - **Between blows** one stands in front of you, the other behind you (`PairStands`).

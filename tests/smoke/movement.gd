@@ -514,6 +514,34 @@ func _slide_build_up_checks(player) -> void:
 		and cut.size() >= 6 and cut.size() <= 8 and float(cut.max()) < 6.0 and float(cut[-1]) <= float(cut.max()), [fresh, out])
 
 
+## Moves' settings that wait for one of two switches, or for one in another section.
+func _move_needs_checks() -> void:
+	var lab = root.get_node("Lab")
+	var met := func(places: Array) -> Array: return places.map(func(at: String) -> bool: return lab.needs_met(at.get_slice("/", 0), at.get_slice("/", 1)))
+	var dash := ["Dash/dash_iframes", "Dash/souls_dash_charges", "Dash/souls_dash_recharge", "Dash/dash_charges_max", "Dash/dash_recharge"]
+	var none: Array = met.call(dash)
+	lab.set_value("Dash", "untouchable_start", true)
+	var start: Array = met.call(dash)
+	lab.set_value("Dash", "untouchable_start", null)
+	lab.set_value("Player", "souls_rules", true)
+	var souls: Array = met.call(dash)
+	lab.set_value("Player", "souls_rules", null)
+	var ring := []
+	for on: Array in [[false, false], [true, false], [false, true]]:
+		lab.set_value("Grapple", "show_ring", on[0])
+		lab.set_value("Grapple", "catch_cue", on[1])
+		ring.append(lab.needs_met("Grapple", "hook_ring_color"))
+	lab.set_value("Grapple", "show_ring", null)
+	lab.set_value("Grapple", "catch_cue", null)
+	var climb: Array = met.call(["Mantle/mantle_nod_deg", "Mantle/mantle_roll_deg"])
+	lab.set_value("Mantle", "mantle_feel", false)
+	var climb_off: Array = met.call(["Mantle/mantle_nod_deg", "Mantle/mantle_roll_deg", "Mantle/mantle_bump"])
+	lab.set_value("Mantle", "mantle_feel", null)
+	_check("Lab: Untouchable Time shows with Untouchable Start or Souls rules, the Souls dash only with Souls rules (then the usual one's hides), Hook Ring Color with the ring or the dot, the climb's nod and roll with Climb Animation",
+		none == [false, false, false, true, true] and start == [true, false, false, true, true] and souls == [true, true, true, false, false]
+		and ring == [false, true, true] and climb == [true, true] and climb_off == [false, false, true], [none, start, souls, ring, climb, climb_off])
+
+
 ## Mashing the key: with three dashes ready, the next one only comes Dash Cooldown after the last ended. 0 = right away.
 func _dash_cooldown_checks(player) -> void:
 	var lab = root.get_node("Lab")
@@ -1698,6 +1726,26 @@ func _grapple_checks(player) -> void:
 	var rd: Vector3 = player.velocity
 	var radial: float = absf(rd.dot((g.anchor - g.body_point()).normalized()))
 	_check("grapple flow: a rope dash bursts across the rope and stays hooked", rd.length() >= g.rope_dash_speed - 0.1 and radial < 0.1 and g.is_pulling(), [rd, radial])
+	# Your keys on the rope: Pull Steering while it pulls you in, Swing Steering while you swing (S), each only its own.
+	var steers := [g.pull_steer, g.swing_steer]
+	var aside := func(pull_by: float, swing_by: float, swings: bool) -> float:
+		g.pull_steer = pull_by
+		g.swing_steer = swing_by
+		if swings:
+			Input.action_press("move_back")
+		player.velocity = Vector3.ZERO
+		var side: Vector3 = player.global_basis.x
+		var why: StringName = g.pull.step(1.0 / 60.0, side)
+		var right_one: bool = g.swinging() == swings and why == &""
+		Input.action_release("move_back")
+		return snappedf(player.velocity.dot(side), 0.01) if right_one else -1.0
+	var steered := [aside.call(60.0, 0.0, false), aside.call(60.0, 0.0, true), aside.call(0.0, 60.0, false), aside.call(0.0, 60.0, true)]
+	g.pull_steer = steers[0]
+	g.swing_steer = steers[1]
+	var split: Dictionary = TuningMigrations.carry_over({"Grapple": {"steer_accel": 3.0}})
+	_check("grapple: Pull Steering steers only the pull, Swing Steering only the swing; what was tuned for both goes to each",
+		steered[0] > 0.8 and steered[1] == 0.0 and steered[2] == 0.0 and steered[3] > 0.8
+		and split == {"Grapple": {"pull_steer": 3.0, "swing_steer": 3.0}} and TuningMigrations.carry_over(split.duplicate(true)) == split, [steered, split])
 	# Slam off the rope: keeps at least half the swing (slam_keep_horizontal, never under 0.5), dives harder.
 	player.velocity = Vector3(20, 0, 0)
 	player.slam.start(0.2)
@@ -1761,6 +1809,21 @@ func _instant_checks(p) -> void:
 		if f == 3:
 			p.launch(Vector3(12, 14, 0)))
 	_check("instant control: a jump pad's throw still carries you", absf(flat.call(pad[30]).x - 12.0) < 0.1 and pad[30][Col.Y] > 0.5, [pad[30]])
+	# Holding back against it: Air Braking (hidden with Instant Air Control on) takes nothing off its first moment; then the key turns you.
+	var brake_was: float = p.air_brake
+	p.air_brake = 500.0
+	var against: Array = await _mt_run(p, spot, 40, [[2, "press", "move_back"], [38, "release", "move_back"]], func(f: int) -> void:
+		if f == 3:
+			p.launch(Vector3(0, 14, -20)))
+	var steer_was: float = p.air_steer   # (a slow one, with a strong Air Steering: that isn't pushed back either)
+	p.air_steer = 500.0
+	var slow: Array = await _mt_run(p, spot, 40, [[2, "press", "move_back"], [38, "release", "move_back"]], func(f: int) -> void:
+		if f == 3:
+			p.launch(Vector3(0, 14, -6)))
+	p.air_steer = steer_was
+	p.air_brake = brake_was
+	_check("instant control: a throw's first moment goes where it goes, the hidden Air Braking and Air Turning don't touch it; after it your key turns you",
+		absf(flat.call(against[9]).y + 20.0) < 0.1 and absf(flat.call(against[25]).y - 20.0) < 0.1 and absf(flat.call(slow[9]).y + 6.0) < 0.1 and flat.call(slow[25]).y > 5.9, [flat.call(slow[9]), flat.call(slow[25]), flat.call(against[5]), flat.call(against[9]), flat.call(against[25])])
 	# A wall jump with the key held along the wall: it still takes you off it.
 	var wall := _test_box(spot + Vector3(0.8, 14.95, -24), Vector3(0.4, 30, 60))
 	await physics_frame
@@ -2686,6 +2749,25 @@ func _crouch_checks(player) -> void:
 	_check("crouch: launched mid-slide, you end up standing (not stuck short)", not player.is_low() \
 		and is_equal_approx(player._shape.height, player.stand_height), [player.sliding, player.crouching, player._shape.height])
 	player.velocity = Vector3.ZERO
+	# Standing Height counts at once while you stand, feet on the floor; with no room above you, you crouch till there is.
+	_put(player, Vector3(30, 0.05, 30))
+	await _frames(10)
+	var feet: float = player.global_position.y
+	var tall: float = player.stand_height
+	player.stand_height = 1.4
+	var short := [player._shape.height, player.collider.position.y]
+	await _frames(5)
+	var on_feet: bool = player.is_on_floor() and absf(player.global_position.y - feet) < 0.02
+	var lid := _test_box(Vector3(30, 1.65 + 0.25, 30), Vector3(3, 0.5, 3))
+	await _frames(2)
+	player.stand_height = tall
+	await _frames(5)
+	var under := [player.crouching, player._shape.height, absf(player.global_position.y - feet) < 0.02]
+	lid.queue_free()
+	await _frames(5)
+	_check("body: Standing Height changes you as you stand, feet on the floor; under something too low for it you crouch, and stand up when it's gone",
+		is_equal_approx(short[0], 1.4) and is_equal_approx(short[1], 0.7) and on_feet and under[0] and is_equal_approx(under[1], player.slide_height) and under[2]
+		and not player.is_low() and is_equal_approx(player._shape.height, tall), [short, on_feet, under, player.is_low(), player._shape.height])
 
 
 ## Controller: bindings for both layouts, stick look (dead zone, curve, turn boost), aim assist,
@@ -2945,6 +3027,7 @@ func _pad_checks(player) -> void:
 ## The dash's settings: it never slows you down (dash_add_speed), what you keep (dash_keep), your
 ## rise comes back (dash_keep_rise), and flying where you look (dash_where_you_look).
 func _dash_settings_checks(p) -> void:
+	_move_needs_checks()
 	var spot := Vector3(700, 0.05, 700)
 	var knobs := ["dash_speed", "dash_exit_speed", "dash_add_speed", "dash_keep", "dash_keep_rise", "dash_where_you_look"]
 	var keep := {}

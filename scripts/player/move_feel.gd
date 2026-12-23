@@ -15,8 +15,8 @@ extends PlayerPart
 @export_range(0.0, 1.0, 0.01) var slingshot_shake := 0.12   ## how much a perfect slingshot shakes the view (a poor one a third of it)
 @export_range(0.0, 1.0, 0.01) var wall_kick_shake := 0.15   ## how much jumping off a wall shakes the view
 @export_range(0.0, 1.0, 0.01) var slam_shake := 0.1   ## how much the view shakes as a slam starts
-@export_range(0.0, 1.0, 0.01) var slam_land_shake := 0.35   ## how much the view shakes when a slam hits the floor
-@export_range(0.0, 3.0, 0.05) var land_shake := 1.0   ## how much hard landings shake the view (1 = normal, 0 = not at all). The dip of the view is in Camera, Landing
+@export_range(0.0, 1.0, 0.01) var slam_land_shake := 0.75   ## how much the view shakes when a slam hits the floor (Landing Shake isn't added to it). More = a heavier hit, 0 = no shake
+@export_range(0.0, 3.0, 0.05) var land_shake := 1.0   ## how much hard landings shake the view (1 = normal, 0 = not at all). A slam has its own: Slam Land Shake. The dip of the view is in Camera, Landing
 
 @export_group("Each move: view kick")
 @export_range(-20.0, 20.0, 0.5) var dash_kick := 8.0   ## how many degrees the view snaps wider on a dash. More = a bigger rush, 0 = none, below 0 = it zooms in instead
@@ -28,9 +28,9 @@ extends PlayerPart
 @export_range(-20.0, 20.0, 0.5) var slam_kick := -4.0   ## the same, as a slam starts (below 0: the view pulls in)
 
 @export_group("Very fast")
-@export_range(20.0, 150.0, 1.0) var fast_full := 80.0   ## the speed (m/s) where the view and the speed lines reach their very most. Less = full rush sooner, more = there's always more to feel
+@export_range(20.0, 150.0, 1.0) var fast_full := 80.0   ## the speed (m/s) where the view is at its very widest (Extra FOV At Top Speed). Less = you get there sooner, more = it keeps widening for longer. The speed lines have their own: Extra Lines Full Speed
 @export_range(0.0, 20.0, 0.5) var fast_view := 6.0   ## how many more degrees the view widens between its usual most (Camera) and fast_full. 0 = it stops widening there
-@export_range(0.0, 3.0, 0.05) var fast_lines := 1.0   ## how much stronger the speed lines get between their usual full speed (HUD) and fast_full: 1 = twice as many and as bright, 0 = they stop growing
+@export_range(0.0, 3.0, 0.05) var fast_lines := 1.0   ## how much stronger the speed lines get between Speed Lines Full Speed and Extra Lines Full Speed: 1 = twice as many and as bright, 0 = they stop growing
 
 @export_group("Wind")
 @export_range(0.0, 2.0, 0.05) var wind_volume := 0.6   ## how loud the rush of air is at full speed. 0 = no wind

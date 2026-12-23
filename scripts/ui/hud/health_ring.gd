@@ -140,3 +140,22 @@ func _draw_piece(r: float, from: float, to: float, col: Color, a: float, edge: b
 		var dark := hud.crosshair.crosshair_edge_color
 		draw_arc(middle(), r, from, to, points, Color(dark, dark.a * a), ring_thickness + 2.0 * ring_edge)
 	draw_arc(middle(), r, from, to, points, Color(col, col.a * a), ring_thickness)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+## (The heat arc goes by this ring's radius and look: those stay while either is on.)
+func lab_needs() -> Dictionary:
+	var ring := {"crosshair_ring": [true]}
+	var arc := {"crosshair": [true], "heat_arc": [true]}
+	return {
+		"ring_opacity": ring, "ring_arc": ring, "dashes_as_dots": ring,
+		"ring_always": {"crosshair_ring": [true], "always_show": [false]},
+		"ring_fade_after": {"crosshair_ring": [true], "always_show": [false], "ring_always": [false]},
+		"ring_radius": {LabKnobs.ANY: [ring, arc]},
+		"ring_space_from_spread": {"crosshair": [true], "weapon_crosshairs": [true], LabKnobs.ANY: [ring, arc]},
+		"ring_thickness": {LabKnobs.ANY: [ring, arc]}, "ring_edge": {LabKnobs.ANY: [ring, arc]}, "ring_empty_color": {LabKnobs.ANY: [ring, arc]},
+		"dash_gap": {"crosshair_ring": [true], "dashes_as_dots": [false]},
+		"dash_dot_gap": {"crosshair_ring": [true], "dashes_as_dots": [true]},
+	}

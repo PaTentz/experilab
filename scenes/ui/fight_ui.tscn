@@ -7,7 +7,7 @@
 
 [node name="FightUI" type="Control"]
 editor_description = "What a fight shows you: the boss's bar, small bars over enemies you hit, and the screen it ends with. The words here are an example: the game fills them in and hides what isn't needed.
-In the Lab (F1): Enemies > Health bars; HUD & screen > Death screen"
+In the Lab (F1): Enemies > Health bars; HUD & screen > Death and win screen"
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -32,7 +32,7 @@ script = ExtResource("2_small")
 [node name="FightEnd" parent="." instance=ExtResource("3_end")]
 visible = false
 editor_description = "The screen after a fight: you died, or you won. Click its eye to see it here; to change it, open its scene (fight_end.tscn).
-In the Lab (F1): HUD & screen > Death screen"
+In the Lab (F1): HUD & screen > Death and win screen"
 layout_mode = 1
 
 [node name="BossBar" parent="." instance=ExtResource("4_bar")]

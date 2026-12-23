@@ -66,5 +66,12 @@ func _process(_delta: float) -> void:
 	p.turn(-yaw * k, -pitch * k, false)
 
 
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var out := LabKnobs.all_behind(self, {enabled = [true]})
+	out["turn_speed"] = {enabled = [true], turn_view = [true]}
+	return out
+
+
 func _now() -> float:
 	return Fx.now()   # (real seconds in the game, frame time in tests)

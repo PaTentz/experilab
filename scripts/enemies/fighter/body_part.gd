@@ -241,3 +241,11 @@ func _set_crack_overlay(mat: Material) -> void:
 func _validate_property(property: Dictionary) -> void:
 	if Engine.is_editor_hint() and property["name"] in ["tag_mults", "break_tags"]:
 		TagBook.suggest_hit_tags(property)
+
+
+## (The Lab) What does nothing on one that can't break.
+func lab_needs() -> Dictionary:
+	var out := {}
+	for k: String in ["break_health", "cracks_at", "drops_it", "grows_back"]:
+		out[k] = {"breakable": [true]}
+	return out

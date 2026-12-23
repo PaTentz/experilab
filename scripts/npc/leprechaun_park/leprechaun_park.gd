@@ -18,6 +18,7 @@ extends Node3D
 
 const ID := "leprechauns"
 const POSES := ["stand", "walk", "sit", "lie", "dance", "swing", "fish", "grab"]   ## (online) LeprechaunLook.pose, by number
+const MOST_ON_LEGS := 6   ## never more than this many hold your legs (Pile Size goes up to it)
 const NET_FLOATS := 9   ## (online) numbers per leprechaun: where (3), facing, swing tilt, pose, speed, head turn, shown
 
 ## Every word the leprechauns say. Set in the scene, so it's read along with the level (in the
@@ -36,8 +37,8 @@ const NET_FLOATS := 9   ## (online) numbers per leprechaun: where (3), facing, s
 @export var still_speed := 3.0        ## moving slower than this (m/s) counts as standing still: they can grab your legs
 @export var grab_range := 0.9         ## how close one has to be to grab, in metres
 @export var grab_delay := 0.5         ## seconds close to you (and you slow) before it grabs on
-@export var pile_size := 4            ## this many on your legs at once and you're caught
-@export var hold_slow := 0.2          ## each one on your legs takes this much of your speed (0.2 = 20%)
+@export_range(1, 6) var pile_size := 4   ## this many on your legs at once and you're caught (never more than 6 hold on). Less = they catch you sooner
+@export var hold_slow := 0.2          ## each one on your legs takes this much of your speed (0.2 = 20%). Together never more than 90%: you can always crawl on
 @export var kick_time := 2.5          ## seconds a kicked-off one waits before it can grab again (jump or dash to kick one off)
 @export var fade_time := 2.4          ## how long the green-out lasts when you're caught, in seconds
 
@@ -231,7 +232,7 @@ func try_grab(lep: Leprechaun, on: Node3D = null) -> void:
 	if on is FriendTarget:   # (online, host) a friend's legs
 		_grab_friend(lep, on as FriendTarget)
 		return
-	if catching or grabbers.has(lep) or grabbers.size() >= 6:
+	if catching or grabbers.has(lep) or grabbers.size() >= MOST_ON_LEGS:
 		return
 	grabbers.append(lep)
 	lep.held_on = player
@@ -551,7 +552,7 @@ func _grab_friend(lep: Leprechaun, t: FriendTarget) -> void:
 	if int(_friend_green.get(t, 0)) > Time.get_ticks_msec():
 		return
 	var list: Array = friend_grabs.get(t, [])
-	if list.has(lep) or list.size() >= 6:
+	if list.has(lep) or list.size() >= MOST_ON_LEGS:
 		return
 	list.append(lep)
 	friend_grabs[t] = list
@@ -691,7 +692,7 @@ func net_talk_ended(lep: Leprechaun, d: Dictionary, answer: String) -> void:
 
 ## (friend) How many are on your legs (they slow you down).
 func net_held(n: int) -> void:
-	_held_n = clampi(n, 0, 6)
+	_held_n = clampi(n, 0, MOST_ON_LEGS)
 
 
 ## (friend) You're caught: the green-out, and you wake on the bench the host picked.

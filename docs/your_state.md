@@ -31,7 +31,7 @@ Enemies and anything else running later in the frame do too.
 | `USING_ITEM` | drinking, throwing... |
 | `STAGGERED` | knocked reeling |
 | `DOWN` | out of health / crawling |
-| `LOW_HEALTH` | at or under `low_health_at` (30%, the red edge) |
+| `LOW_HEALTH` | at or under the HUD's Low Health Threshold (`ScreenEdges.low_health_at`, 30%: the dark edge and the ring go by it too) |
 | `UNTOUCHABLE` | a dash's untouchable start |
 
 `is_on(bits)` (all), `any(bits)`, `names(bits)` (plain words). The bits are stable: new ones go at
@@ -99,14 +99,13 @@ a bomb) keep the flags from when you fired them.
 
 ## Lab
 
-**Testing > Limits for fast, falling and low health.**
+**Testing > Limits for standing still, fast and falling.** (Low on health: Health & style > Your health > Low Health Threshold.)
 
 | Knob | Does |
 |---|---|
 | `still_speed` | when you count as standing still |
 | `fast_margin` | when you count as faster than you run |
 | `fast_fall` | when you count as falling fast |
-| `low_health_at` | when you count as low on health |
 | `show_state` | a box on screen that lists the flags and the moments of the last 2 seconds (for designing effects) |
 
 ## Rules

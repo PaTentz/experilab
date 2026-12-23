@@ -50,10 +50,10 @@ func refresh() -> void:
 	_show.call(value)
 	if Lab.held(section, setting):
 		label.theme_type_variation = &"LabNameHeld"   # (the host's number, online)
+	elif greys_out and not Lab.needs_met(section, setting):   # (one you changed too: it does nothing now)
+		label.theme_type_variation = &"LabNameIdle"
 	elif Lab.is_changed(section, setting):
 		label.theme_type_variation = &"LabNameChanged"
-	elif greys_out and not Lab.needs_met(section, setting):
-		label.theme_type_variation = &"LabNameIdle"
 	else:
 		label.theme_type_variation = &"LabName"
 

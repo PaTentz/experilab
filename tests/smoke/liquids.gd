@@ -250,6 +250,7 @@ func _liquid_checks() -> void:
 	catcher.free()
 
 	await _unaffected_checks(lvl, at, map)
+	await _liquid_switch_checks(lvl, lava, at)
 	await _liquid_extra_checks(lvl, at)
 
 	# Online: a friend's splash shows on your screen.
@@ -269,6 +270,40 @@ func _liquid_checks() -> void:
 	lab._bind_scene()
 	_check("liquids: when the level is gone, you're dry again", not swim.swimming() and player.wade_mult == 1.0 and not swim._view_visible(),
 		[swim.swimming(), player.wade_mult])
+
+
+# Damage Scale and On go for the fire lava sets you on too (and for its LAVA! warning); water wets you whatever they say.
+func _liquid_switch_checks(lvl, lava, at: Vector3) -> void:
+	var lab = root.get_node("Lab")
+	var player = get_first_node_in_group("player")
+	var wet = load("res://resources/liquids/water.tres").gives
+	var burning = load("res://resources/liquids/lava.tres").gives
+	var got := {}
+	for row: Array in [["as it is", null, null], ["scale 0", null, 0.0], ["off", false, null]]:
+		lab.set_value("Liquids", "on", row[1])
+		lab.set_value("Liquids", "damage_scale", row[2])
+		var hot = _lq_dummy(lvl, at + Vector3(-15, 0.1, 2), [])
+		var soaked = _lq_dummy(lvl, at + Vector3(-2, -0.5, 2), [])
+		var hp: float = hot.health.health
+		_put(player, at + Vector3(-14, 0.05, 0))
+		var warned := false
+		var fire := false
+		var water := false
+		for i in 30:
+			await physics_frame
+			warned = warned or lava.danger_under_player() == 2
+			fire = fire or hot.conditions.meters.has(burning) or hot.conditions.active.has(burning)
+			water = water or soaked.conditions.meters.has(wet) or soaked.conditions.active.has(wet)
+		got[row[0]] = [hot.health.health < hp, fire, warned, water]   # hurt, set on fire, LAVA!, wet
+		hot.queue_free()
+		soaked.queue_free()
+		_put(player, at + Vector3(-14, 0.1, 9))
+		player.conditions.clear()
+		await _frames(2)
+	lab.set_value("Liquids", "on", null)
+	lab.set_value("Liquids", "damage_scale", null)
+	_check("liquids: with Damage Scale 0 or On off lava doesn't hurt, set on fire or say LAVA!; water still makes wet",
+		got["as it is"] == [true, true, true, true] and got["scale 0"] == [false, false, false, true] and got["off"] == [false, false, false, true], got)
 
 
 # An enemy's data can list liquids that do nothing to it (FighterDef.unaffected_by): lava

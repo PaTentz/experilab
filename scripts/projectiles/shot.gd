@@ -10,6 +10,7 @@ extends Projectile
 ## its split, what it leaves).
 
 const CATCH_REACH := 1.3   ## one that comes back is caught this close (metres) to who threw it
+const SLOWEST := 0.01      ## a file's speed counts as at least this: how fast one of yours flies is said as so many times it (fire_yours)
 const DRAW_TURN := 140.0   ## one that's still being drawn turns to you no faster than this, degrees a second
 
 static var alive := 0            ## how many of theirs fly now
@@ -535,7 +536,7 @@ static func fire_yours(shot: ShotDef, p: Player, weapon_: WeaponDef, from: Vecto
 	k.damage_k = damage_
 	k.head_mult = head
 	k.spawn_at = from
-	k.velocity = dir.normalized() * maxf(shot.speed * speed, 0.5)
+	k.velocity = dir.normalized() * maxf(maxf(shot.speed, SLOWEST) * speed, 0.5)   # (a tossed bullet with no Forward Speed still goes up)
 	p.get_parent().add_child(k)
 	if shot.fire_sound != null:
 		Sfx.play_def(shot.fire_sound, from)

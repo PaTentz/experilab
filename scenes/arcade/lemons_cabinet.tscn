@@ -57,7 +57,7 @@ game_path = "res://prototypes/three_lemons/three_lemons.tscn"
 title = "three lemons"
 
 [node name="Grandma" type="Node3D" parent="."]
-editor_description = "Her head, jaw and lever arm move. Her settings are in the Inspector here, and in the Lab (F1) > World > Arcade Grandma."
+editor_description = "Her head, jaw and lever arm move. Her settings are in the Inspector here, and in the Lab (F1) > World > Arcade > Grandma."
 script = ExtResource("2")
 
 [node name="Body" type="MeshInstance3D" parent="Grandma"]

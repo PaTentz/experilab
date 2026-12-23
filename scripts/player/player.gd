@@ -56,7 +56,7 @@ const THROUGH := 0.15   ## this far (metres) under a floor you came through it
 @export_range(0.0, 180.0, 5.0) var air_turn_angle := 120.0   ## keys pointing further than this many degrees from where you fly (S while you fly forward) brake you instead of turning you. More = you can swing almost all the way round, less = only smaller turns
 @export_range(0.0, 500.0, 1.0, "or_greater", "suffix:m/s²") var air_brake := 63.0   ## how hard those keys slow you, in m/s lost per second, down to a stop (then they push you their way, Air Steering). 63 = 15 m/s gone in about 0.25 s. 0 = your keys never slow you in the air
 @export var air_wish_cap := 9.0         ## in the air, slower than this (m/s), your keys also push you their way, up to this speed and no further (Air Steering), and turn you faster. Keep it at about your Run Speed so a jump from a run steers like the rest
-@export_range(0.0, 500.0, 1.0, "or_greater", "suffix:m/s²") var air_steer := 63.0   ## slower than Air Move Speed: how quickly your keys push you up to it, in m/s per second (from a standstill in the air, or after braking). More = snappy, less = floaty
+@export_range(0.0, 500.0, 1.0, "or_greater", "suffix:m/s²") var air_steer := 63.0   ## slower than Air Move Speed: how quickly your keys push you up to it, in m/s per second (from a standstill in the air, or after braking). More = snappy, less = floaty. With Instant Air Control on it only counts in the first moment after something throws you
 @export_range(0.1, 30.0, 0.01, "or_greater", "suffix:m") var jump_height := 1.6866667:   ## how high a jump off the ground takes you, in metres (Hang Time adds a little on top)
 	set(v):
 		jump_height = maxf(v, 0.01)
@@ -72,7 +72,7 @@ const THROUGH := 0.15   ## this far (metres) under a floor you came through it
 @export_range(0.1, 5.0, 0.05) var fall_gravity := 1.0   ## how much heavier you are on the way down than on the way up: 1 = the same (one even arc), 2 = you drop twice as hard (a quick, snappy jump), less = you float down
 @export_range(0.0, 200.0, 0.5, "or_greater") var max_fall_speed := 0.0   ## the fastest you can fall, in m/s. 0 = no limit. Less = long drops feel slower and easier to aim in. The slam isn't limited
 @export_range(0.05, 1.0, 0.05) var hang_gravity := 1.0   ## at the top of a jump (see Hang Speed) gravity is this much of normal: 1 = no hang, 0.3 = you hang there a moment
-@export_range(0.0, 10.0, 0.1) var hang_speed := 2.0   ## the hang works while you rise or fall slower than this (m/s): around the top of the jump. More = a longer hang
+@export_range(0.0, 10.0, 0.1) var hang_speed := 2.0   ## the hang works while you rise or fall slower than this (m/s): around the top of the jump. More = a longer hang. Under about 1 you won't notice any
 @export_range(0.0, 20.0, 0.1, "or_greater") var jump_boost := 0.0   ## speed added the way you're moving (m/s) each time you jump off the ground. 0 = none. With Bunny Hop Time, jumping again and again keeps adding it
 @export_range(0.0, 1.0, 0.01) var landing_speed_loss := 0.0   ## the share of your speed you lose when you land: 0 = none (you never lose speed), 0.2 = a fifth of it
 
@@ -92,7 +92,12 @@ const THROUGH := 0.15   ## this far (metres) under a floor you came through it
 @export var souls_rules := false        ## an experiment: no health regen, a few heals you drink (the heal flask: its own Lab section), and one slower dash that makes you briefly untouchable
 
 @export_group("Body")
-@export var stand_height := 1.8   ## how tall you are standing, in metres
+@export var stand_height := 1.8:   ## how tall you are standing, in metres
+	set(v):
+		var was := stand_height
+		stand_height = v
+		if is_node_ready() and not is_low():   # (low: you stand up as tall as this)
+			_stand_taller(v - was)
 @export var slide_height := 0.9   ## how tall you are crouched or sliding, in metres
 @export var eye_stand := 1.6   ## how high your eyes are when standing, in metres
 @export var eye_slide := 0.75   ## how high your eyes are when crouched or sliding, in metres
@@ -251,6 +256,7 @@ func _ready() -> void:
 	add_to_group("player")
 	buttons = WeaponButtons.new(self)
 	_shape = collider.shape as CapsuleShape3D
+	set_height(stand_height)
 	_spawn = global_transform
 	health = max_health
 	handlers = _find_handlers()
@@ -568,7 +574,7 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 func _air_steered(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 	var speed := hvel.length()
 	var way := wish.normalized()
-	if speed > 0.01 and _thrown_t <= 0.0 and _turn_wait <= 0.0:
+	if speed > 0.01 and not instant_air and _thrown_t <= 0.0 and _turn_wait <= 0.0:   # (instant_air is only here in a throw's first moment: it goes where it goes)
 		var off := hvel.signed_angle_to(way, Vector3.UP)
 		if absf(off) > deg_to_rad(air_turn_angle):
 			var slower := maxf(speed - air_brake * delta, 0.0)
@@ -578,7 +584,8 @@ func _air_steered(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 			var step := deg_to_rad(air_turn) * maxf(1.0, air_wish_cap / speed) * delta
 			hvel = hvel.rotated(Vector3.UP, clampf(off, -step, step))
 	var top := air_wish_cap * minf(wish.length(), 1.0)   # (a stick pushed halfway: half of it)
-	if speed < top:
+	var against := instant_air and _launch_t > 0.0 and hvel.dot(way) < 0.0   # (that moment again: no pushing back against the throw either)
+	if speed < top and not against:
 		hvel = (hvel + way * minf(air_steer * delta, top - speed)).limit_length(top)
 	return hvel
 
@@ -669,10 +676,9 @@ func _on_land() -> void:
 		velocity.z *= 1.0 - landing_speed_loss
 	abilities.landed(fall)   # (a slam's shockwave)
 	camera.land_impulse(fall)
-	if fall > 9.0:
-		if slam.last_slam_frame != Engine.get_physics_frames():   # (a slam breaks the floor instead)
-			land_dust.restart()
-			land_dust.emitting = true
+	if fall > 9.0 and slam.last_slam_frame != Engine.get_physics_frames():   # (a slam breaks the floor instead, and has its own shake)
+		land_dust.restart()
+		land_dust.emitting = true
 		move_feel.play(&"land", clampf((fall - 9.0) * 0.03, 0.05, 0.4))
 	landed.emit(fall)
 
@@ -780,6 +786,15 @@ func is_low() -> bool:
 func set_height(h: float) -> void:
 	_shape.height = h
 	collider.position.y = h * 0.5
+
+
+## Your standing height changed by this much while you stand: no room for that above you, and you crouch till there is.
+func _stand_taller(by: float) -> void:
+	if by > 0.0 and test_move(global_transform, Vector3.UP * by):
+		slide.crouching = true
+		set_height(slide_height)
+	else:
+		set_height(stand_height)
 
 
 func is_dashing() -> bool:
@@ -1122,7 +1137,7 @@ func lab_needs() -> Dictionary:
 	}
 	for p: String in ["ground_accel", "ground_decel"]:
 		out[p] = {instant_ground = [false]}
-	for p: String in ["air_turn", "air_turn_angle", "air_brake", "air_steer"]:
+	for p: String in ["air_turn", "air_turn_angle", "air_brake"]:   # (not air_steer: a throw's first moment still uses it)
 		out[p] = {instant_air = [false]}
 	for p: String in ["walk_speed", "sprint_toggle", "sprint_blocks_shooting"]:
 		out[p] = {sprint_mode = [true]}

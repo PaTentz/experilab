@@ -12,9 +12,9 @@ static var _you_stopped_at := -100.0
 ## Seconds the game freezes when one of its hits lands on you. 0 = none. More = its hits feel heavier.
 ## (With Same Freeze Every Time off, in When you get hit: for a 20-damage hit, bigger ones up to double.)
 @export var hitstop_on_you := 0.05
-## Seconds the game freezes when you hit it for at least big_hit. 0 = none.
+## Seconds the game freezes when you hit it for at least big_hit. 0 = none. Not for sword cuts while Clear Freezes is on: those have their own (Weapons > Sword > Freezes when you cut and kill).
 @export var hitstop_on_it := 0.045
-## A hit of yours this big (damage) or more freezes the game a moment.
+## A hit of yours this big (damage) or more freezes the game a moment. Not for sword cuts while Clear Freezes is on: those have their own (Weapons > Sword > Freezes when you cut and kill).
 @export var big_hit := 40.0
 
 @export_group("Flash")
@@ -110,7 +110,7 @@ func hit_you(damage: float) -> void:
 		if now - _you_stopped_at < you_stop_gap:
 			return
 		_you_stopped_at = now
-		Fx.hitstop(hitstop_on_you * (1.0 if same else clampf(damage / 20.0, 0.5, 2.0)))
+		Fx.hitstop(hitstop_on_you * (1.0 if same else clampf(damage / 20.0, 0.5, 2.0)) * (ff.fight_feel if ff != null else 1.0))
 		if same:
 			ff.rattle()
 

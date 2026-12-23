@@ -1370,7 +1370,15 @@ func _blade_lab_checks(player) -> void:
 	var left_out: bool = not has.call("side", "leap_far") and has.call("rush", "leap_far") and has.call("side", "step_stops_at") and not has.call("rush", "step_stops_at") \
 		and has.call("side", "weight") and not has.call("after_dash", "weight") and not has.call("guard", "windup") and has.call("landing", "times_to_landing") and not has.call("side", "times_to_landing")
 	var vol := T + ": move side volley 1"
-	var rows_of_one: bool = not lab.needs_met(vol, "rain_height") and not lab.needs_met(vol, "rows") and lab.needs_met(vol, "lead_up")
+	var rows_of_one: bool = not lab.needs_met(vol, "rain_height") and not lab.needs_met(vol, "rows") and lab.needs_met(vol, "lead_up") and not lab.needs_met(vol, "width")
+	var of_many := []   # (what's between bursts and layers: only with more than one)
+	for many: int in [1, 2]:
+		lab.set_value(vol, "repeats", many)
+		lab.set_value(vol, "layers", many)
+		of_many.append(["every", "turn", "re_aim", "layer_slow"].map(func(s: String) -> bool: return lab.needs_met(vol, s)))
+	lab.set_value(vol, "repeats", null)
+	lab.set_value(vol, "layers", null)
+	rows_of_one = rows_of_one and of_many == [[false, false, false, false], [true, true, true, true]]
 	var says: String = by_id[&"side"].lab_readout()
 	lab.set_value(T + ": move side", "windup", 2.0)
 	var says_2: String = by_id[&"side"].lab_readout()
@@ -2042,6 +2050,12 @@ func _hall_checks() -> void:
 	var low: bool = kept.all(func(c) -> bool: return c[1] - absf(c[3]) > -8.0)
 	_check("the blade: only so many stay (the oldest closes), and they light the hall, up to a limit", kept.size() == w.cuts_kept and w._shown.size() == kept.size() and not kept.has(own[0] if not own.is_empty() else null) and low
 		and light_open > light_closed + 1.0 and light_open <= w.light_when_closed + w.light_from_cuts + 0.01, [kept.size(), w._shown.size(), light_closed, light_open])
+	var bright_was: float = w.cut_brightness
+	w.cut_brightness = 0.0
+	await _frames(150)
+	var light_dark_cuts: float = w.lamps().map(func(l) -> float: return l.light_energy).max()
+	w.cut_brightness = bright_was
+	_check("the blade: how bright the cuts themselves are changes nothing in how much they light the hall", absf(light_dark_cuts - light_open) < 0.05, [light_open, light_dark_cuts])
 	# a death, and again
 	var skies = root.get_node("Skies")
 	var sky_was := [skies.active(), skies._cur.get("ambient_color"), skies._cur.get("ambient_energy")]

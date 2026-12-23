@@ -5,7 +5,7 @@ extends HudWidget
 
 @export_group("Lava warning")
 @export_range(0.0, 1.0, 0.05) var lava_opacity := 1.0    ## how strong the lava warning at the bottom is: 1 = as normal, 0 = gone
-@export var lava_warning := true          ## an orange band at the bottom of the screen when the floor under you is about to turn to lava, or you are in lava
+@export var lava_warning := true          ## a red band at the bottom of the screen and a word (LAVA!) when the floor under you is about to turn to lava, or you are in lava
 
 const COLOR := Color(1.0, 0.2, 0.05)
 const HIGH := 90.0          ## how far up it reaches, in pixels
@@ -44,3 +44,10 @@ func draw_widget() -> void:
 		draw_rect(Rect2(0.0, size.y - HIGH * (i + 1) / STEPS, size.x, HIGH / STEPS), Color(COLOR, a))
 	if _word != "":
 		UiStyle.centred_text(self, Vector2(size.x * 0.5, size.y - TEXT_UP), _word, TEXT_SIZE, Color(COLOR.lightened(0.3), lava_opacity), 6, Color(0, 0, 0, 0.8 * lava_opacity))
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return {"lava_opacity": {"lava_warning": [true]}}

@@ -12,7 +12,7 @@ extends Ability
 @export var dash_exit_speed := 15.0   ## the speed you keep when a dash ends, in m/s
 @export var dash_charges_max := 2   ## how many dashes you can do in a row before waiting
 @export var dash_recharge := 1.2   ## seconds for one dash to come back
-@export_range(0.0, 3.0, 0.05, "or_greater", "suffix:s") var dash_cooldown := 0.4   ## after a dash ends, seconds until you can dash again, however many dashes you have left. More = no dashing again and again, each one has to count; 0 = all of them right after each other
+@export_range(0.0, 3.0, 0.05, "or_greater", "suffix:s") var dash_cooldown := 0.4   ## after a dash ends, seconds until you can dash again, however many dashes you have left. More = no dashing again and again, each one has to count; 0 = all of them right after each other. With only one dash (Max Dashes 1) you wait for Dash Recharge anyway: then this only counts if it's longer than that
 @export_range(0.0, 40.0, 0.5) var dash_add_speed := 8.0   ## a dash is always at least this much faster than you were already going (m/s), so it never slows you down. More = a bigger burst when you're fast, 0 = it only keeps up with you
 @export_range(0.0, 1.0, 0.05) var dash_keep := 0.3   ## how much of the dash you keep when it ends: 0 = back to the speed you came with (or dash_exit_speed), 1 = you fly on at full dash_speed. It never takes you past dash_speed, and the ground slows you down again as always
 @export_range(0.0, 1.0, 0.05) var dash_keep_rise := 1.0   ## dashing on the way up: how much of that rise you get back when the dash ends. 1 = the jump goes on as if you never stopped, 0 = the dash ends your jump
@@ -278,7 +278,13 @@ func reset() -> void:
 ## The settings that only do something with a switch set: the Lab shows each only then.
 func lab_needs() -> Dictionary:
 	var slow := {perfect_dodge = [true], dodge_like_parry = [false]}
-	return {"hit_while_dashing": {dash_only = [false]}, "dodge_like_parry": {perfect_dodge = [true]}, "perfect_dodge_slowmo": slow, "perfect_dodge_time": slow, "perfect_dodge_kick": slow}
+	var dodge := {perfect_dodge = [true]}
+	var souls := {"Player/souls_rules": [true]}
+	var usual := {"Player/souls_rules": [false]}   # (Souls rules have their own numbers for these)
+	return {"hit_while_dashing": {dash_only = [false]}, "dodge_like_parry": dodge, "perfect_dodge_window": dodge, "perfect_dodge_refund": dodge,
+		"perfect_dodge_slowmo": slow, "perfect_dodge_time": slow, "perfect_dodge_kick": slow,
+		"dash_charges_max": usual, "dash_recharge": usual, "souls_dash_charges": souls, "souls_dash_recharge": souls,
+		"dash_iframes": {LabKnobs.ANY: [{"untouchable_start": [true]}, souls]}}
 
 
 func show_remote(kind: String, _args: Array, _r: Node3D, at: Vector3) -> void:

@@ -4,8 +4,8 @@ extends Area3D
 ## A door: walk up, press E (interact) and the screen fades to another place. In a hub level
 ## (VERTIGO) each boss has one, with a beam of light above it; in any other level a door takes
 ## you back to the hub you came from (a fight you leave is dropped: the boss is fresh next time).
-## A gated door (a hard fight) stays locked until the fights in Progress.GATE_NEEDS are beaten once (none, for now), or
-## Lab > World > Doors > All Doors Unlocked. A sealed door is a dark frame kept for a boss that doesn't
+## A gated door (a hard fight) stays locked until the fights in Progress.GATE_NEEDS are beaten once (none, for now;
+## LevelTuning.doors_unlocked opens them all). A sealed door is a dark frame kept for a boss that doesn't
 ## exist yet: nothing happens.
 ## Its front is local +Z: you walk in from that side, and come back out facing that way.
 
@@ -320,3 +320,8 @@ func interact(_by: Node = null) -> void:
 
 var lab_section := "Doors"   ## its section in the Lab (F1)
 var lab_tab := "World"   ## the Lab tab that section sits in
+
+
+## Not in the Lab: nothing uses it yet.
+func lab_leaves_out() -> Array:
+	return ["quiet_radius"]

@@ -48,8 +48,8 @@ signal player_burned   ## a hurting liquid just hurt you
 @export var walkers_go_round := true
 @export_group("")
 # The same for every one of them: the Lab (F1) sets these.
-@export var on := true   ## liquids that hurt (lava) hurt (off: they still hold you up and look the same)
-@export_range(0.0, 4.0, 0.05) var damage_scale := 1.0   ## every liquid's damage times this (0.5 = half)
+@export var on := true   ## liquids that hurt (lava) hurt. Off: they don't, they don't set you on fire and there's no LAVA! on screen, but they still hold you up and look the same. Water still makes you wet
+@export_range(0.0, 4.0, 0.05) var damage_scale := 1.0   ## every liquid's damage times this, and how fast lava sets you and enemies on fire (0.5 = half, 0 = it does nothing)
 @export var hurts_enemies := true   ## hurting liquids hurt enemies too (lure them in)
 @export var splashes := true        ## falling in throws up a splash and makes a sound
 
@@ -210,7 +210,7 @@ func surface_y() -> float:
 ## above it (nothing in between): 2, else 0. Swimming kinds that hurt: 2 while you're in.
 func danger_under_player() -> int:
 	var p := Players.local()   # the HUD warning: yours
-	if p == null or not kind.hurts() or not contains(p.global_position):
+	if p == null or not _hurting() or not contains(p.global_position):
 		return 0
 	if kind.swim:
 		return 2 if p.global_position.y < surface_y() else 0
@@ -249,10 +249,11 @@ func _physics_process(delta: float) -> void:
 		for p: Player in Players.all():   # everyone in it
 			if p.health > 0.0 and _in_it(p, p.is_on_floor()):
 				_hurt(p)
-	if kind.gives != null and on:   # (water makes you wet, lava sets you burning: docs/conditions.md)
+	var gives := _gives_per_s()
+	if gives > 0.0:   # (water makes you wet, lava sets you burning: docs/conditions.md)
 		for p: Player in Players.all():
 			if p.health > 0.0 and p.conditions != null and _in_it(p, p.is_on_floor()):
-				p.conditions.build(kind.gives, kind.gives_per_s * delta)
+				p.conditions.build(kind.gives, gives * delta)
 	# Enemies: a quick "near enough?" first (inside the box round all its parts, 1 m spare), so a
 	# big level full of enemies costs little.
 	var box := Rect2()
@@ -278,14 +279,28 @@ func _physics_process(delta: float) -> void:
 			_inside[id] = true
 		else:
 			_inside.erase(id)
-		if kind.gives != null and on and (hurts_enemies or not kind.hurts()):   # (a liquid that hurts only gives to enemies it may hurt)
+		if gives > 0.0 and (hurts_enemies or not kind.hurts()):   # (a liquid that hurts only gives to enemies it may hurt)
 			var c := Conditions.of(e)
 			if c != null and _in_it(e as Node3D, e is CharacterBody3D and (e as CharacterBody3D).is_on_floor()) and affects(e, self):
-				c.build(kind.gives, kind.gives_per_s * delta)
+				c.build(kind.gives, gives * delta)
 		if kind.hurts() and hurts_enemies:   # (in it first: the cheap check)
 			var floor_ok: bool = e is CharacterBody3D and (e as CharacterBody3D).is_on_floor()
 			if _in_it(e as Node3D, floor_ok) and Combat.can_hurt(e) and affects(e, self):
 				_hurt(e)
+
+
+## It hurts now (its kind does, and the Lab lets it).
+func _hurting() -> bool:
+	return on and damage_scale > 0.0 and kind.hurts()
+
+
+## How fast it builds up what it gives (wet, burning), per second: one that hurts goes by On and Damage Scale, water doesn't.
+func _gives_per_s() -> float:
+	if kind.gives == null:
+		return 0.0
+	if not kind.hurts():
+		return kind.gives_per_s
+	return kind.gives_per_s * damage_scale if on else 0.0
 
 
 ## Is it in the liquid enough to be hurt: in a swimming kind, feet under the surface; on a
@@ -453,3 +468,8 @@ func _preview() -> void:
 
 var lab_section := "Liquids"   ## its section in the Lab (F1)
 var lab_tab := "World"   ## the Lab tab that section sits in
+
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return {"damage_scale": {"on": [true]}, "hurts_enemies": {"on": [true]}}

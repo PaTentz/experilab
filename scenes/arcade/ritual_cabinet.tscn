@@ -54,7 +54,7 @@ game_path = "res://prototypes/ritual_loop/ritual_loop.tscn"
 title = "ritual loop"
 
 [node name="God" type="Node3D" parent="."]
-editor_description = "Its eye, its teeth and the flame on its stones move. Its settings are in the Inspector here, and in the Lab (F1) > World > Arcade Ritual God."
+editor_description = "Its eye, its teeth and the flame on its stones move. Its settings are in the Inspector here, and in the Lab (F1) > World > Arcade > Ritual God."
 script = ExtResource("2")
 
 [node name="Lump" type="MeshInstance3D" parent="God"]

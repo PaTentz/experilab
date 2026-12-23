@@ -33,13 +33,13 @@ static var HUD_OUTLINE: Color:
 static var HUD_OUTLINE_PX: int = LOOK.outline_px
 
 static var MOVE: Color:
-	get: return LOOK.move       ## movement: dash, grapple, perfect dodge
+	get: return LOOK.move       ## movement: dash, perfect dodge
 static var USE: Color:
-	get: return LOOK.use         ## things you use up: the heal flask, explosives
+	get: return LOOK.use         ## the small low ammo number
 static var DANGER: Color:
-	get: return LOOK.danger   ## danger and damage: low health, low ammo, hits on you
+	get: return LOOK.danger   ## danger: low health, low ammo
 static var REWARD: Color:
-	get: return LOOK.reward   ## rewards: coins, the finisher, your best
+	get: return LOOK.reward   ## rewards: a perfect reload
 static var INFO: Color:
 	get: return LOOK.info       ## plain information
 static var HUD_DIM: Color:

@@ -840,7 +840,8 @@ func _lab_tabs_checks(lab: Node) -> void:
 		and lab.panel.tab_entries["Health & style"][0] == "Player/Health" and lab.panel.tab_entries["Enemies"][0] == "Lab/All enemies" \
 		and lab.path_of("FX", "Soft bullets").begins_with("Weapons  ›  All guns: bullets") and lab.path_of("Pistol shots", "Bullet") == "Weapons  ›  Pistol  ›  Bullet" and lab.path_of("Fight UI", "Small bars") == "Enemies  ›  Health bars  ›  Normal enemies" \
 		and entry_props.call("Lab/Numbers on screen").has("show_stats") and entry_props.call("FX/Shell casings") == ["casings_enabled", "max_casings", "casing_time"] and not entry_props.call("Player").has("max_health") \
-		and not entry_props.call("Lab").has("enemy_damage")
+		and not entry_props.call("Lab").has("enemy_damage") \
+		and entry_props.call("Sword/Curves").size() == 16 and lab.path_of("Sword", "Curves").begins_with("HUD & screen  ›  Rings round the crosshair") and not entry_props.call("Sword").has("curves")
 	var seen := {}
 	var twice: Array = []
 	for t: String in lab.panel.tab_entries:
@@ -950,8 +951,9 @@ func _lab_needs_checks() -> void:
 		for prop: String in needs:
 			if lab.setting_info(section, prop).is_empty():
 				bad.append("%s/%s" % [section, prop])
-			for sw: String in needs[prop]:
-				if lab.setting_info(section, sw).is_empty():
+			for sw: String in LabKnobs.switches_of(needs[prop]):
+				var at: Array = lab.switch_place(section, sw)
+				if lab.setting_info(at[0], at[1]).is_empty():
 					bad.append("%s/%s needs %s" % [section, prop, sw])
 	var shown := func(prop: String) -> bool: return (lab.panel.rows["Sword/" + prop] as Control).visible
 	lab.set_value("Sword", "swing_style", 2)
@@ -971,10 +973,85 @@ func _lab_needs_checks() -> void:
 	lab.set_value("Sword", "guard_enabled", null)
 	await _frames(1)
 	var guard_back: bool = shown.call("guard_meter")
+	# A page whose switch is in another section: it empties and fills as that one changes, and says what it needs while empty.
+	var flask_row := lab.panel.rows["Heal flask/charges_max"] as Control
+	var why: Label = null
+	for heading in lab.panel._headings["Heal flask"]:
+		if heading.when_none:
+			why = heading.shown as Label
+	var page := []
+	for souls: bool in [false, true, false]:
+		lab.set_value("Player", "souls_rules", souls)
+		await _frames(1)
+		page.append([flask_row.visible, why.visible])
+	lab.set_value("Player", "souls_rules", null)
+	_check("Lab: a page behind a switch of another page hides and comes back with it, and says which one while it's empty",
+		page == [[false, true], [true, false], [false, true]] and why.text.contains("Souls Rules on (in Health & style > Souls rules (experiment) > On and off)"), [page, why.text])
+	# What needs one of several moves, or a chain of switches.
+	var met := func(section: String, prop: String, tuned: Dictionary) -> bool:
+		for k: String in tuned:
+			lab.set_value(k.get_slice("/", 0), k.get_slice("/", 1), tuned[k])
+		var out: bool = lab.needs_met(section, prop)
+		for k: String in tuned:
+			lab.set_value(k.get_slice("/", 0), k.get_slice("/", 1), null)
+		return out
+	var no_moves := {"Sword/dash_slash": false, "Sword/slide_sweep": false, "Sword/plunge": false, "Sword/grapple_strike": false}
+	var one_move := no_moves.merged({"Sword/slide_sweep": true}, true)
+	var sword_hides: bool = ["count_speed_once", "cut_height", "cut_distance"].all(func(p: String) -> bool: return not met.call("Sword", p, no_moves) and met.call("Sword", p, one_move)) \
+		and met.call("Sword", "cut_height", no_moves.merged({"Sword/swing_style": 1})) and not met.call("Sword", "send_back_aim", {"Sword/guard_enabled": false, "Sword/cuts_shots": false}) \
+		and met.call("Sword", "send_back_aim", {"Sword/guard_enabled": false})
+	var rips := ["rip", "rip_damage", "rip_heart_color"]
+	var punch_hides: bool = rips.all(func(p: String) -> bool: return met.call("Melee", p, {})) and ["can_parry", "parry_attacks", "parry_opens"].all(func(off: String) -> bool:
+		return rips.all(func(p: String) -> bool: return not met.call("Melee", p, {"Melee/" + off: false}))) and not met.call("Melee", "parry_window", {"Melee/can_parry": false}) and met.call("Melee", "glint", {"Melee/can_parry": false})
+	_check("Lab: the sword's settings for its special cuts show with one of those on, the ones for shots with the guard or Cuts Shots; the rip's only while your punch can open an enemy", sword_hides and punch_hides, [sword_hides, punch_hides])
 	lab.close()
 	_check("Lab: a setting shows only when its switch lets it work (Swing Style lines hides Blade Lag and Tip Lead, snap hides Cut Time; Guard off hides the guard's numbers and their emptied title); every lab_needs() name is real",
 		bad.is_empty() and in_lines == [true, false, false, true] and in_snap == [false, true, true, true] and guard_gone and guard_back and titles_gone >= 1 and lab.needs_text("Sword", "coil") == "Swing Style snap, Quick Cut off",
 		[bad.slice(0, 4), in_lines, in_snap, guard_gone, guard_back, titles_gone, lab.needs_text("Sword", "coil")])
+	# An enemy has only the settings that do something on it; two that are one boss none of what the pair decides, and no way to die yet.
+	var has := func(section: String, settings: Array) -> Array: return settings.filter(func(s: String) -> bool: return not lab.setting_info(section, s).is_empty())
+	var its_own := ["guards_after", "guard_patience", "answer_chance", "answers_habits", "close_within", "moving_over", "dies_to_heal", "attack_cost", "rest_min", "circle_speed", "gets_ahead", "walk_speed"]
+	var on_each := {}
+	for who: String in ["The Blade", "Winch", "Hasp", "The Groom", "The Bride"]:
+		on_each[who] = has.call(who + ": stats", its_own)
+	var everyone := ["attack_cost", "rest_min", "circle_speed", "gets_ahead", "walk_speed"]
+	_check("Lab: an enemy's stats have only what does something on it (a guard, answers, habits, a heal for killing it up close); the two of The Vow have none of what the pair decides, and no kill of their own",
+		on_each == {"The Blade": ["guards_after", "guard_patience", "answer_chance", "answers_habits"] + everyone, "Winch": ["dies_to_heal"] + everyone, "Hasp": everyone, "The Groom": ["gets_ahead", "walk_speed"], "The Bride": ["gets_ahead", "walk_speed"]}
+		and lab.has_section("Hasp: kill") and not lab.has_section("The Groom: kill") and not lab.has_section("The Bride: punch kill") and lab.has_section("The Vow")
+		and has.call("Reading you", ["above_range", "above_height", "heal_range"]) == ["heal_range"], on_each)
+	# The effects', the looks' and the flask's: [section, setting, where its switch is, the switch, a value it works with, one it doesn't].
+	var wrong: Array[String] = []
+	for c: Array in [["Heal flask", "amount", "Player", "souls_rules", true, false], ["Heal flask burst", "light", "Player", "souls_rules", true, false],
+			["Heal flask burst sparks", "count", "Player", "souls_rules", true, false], ["Healing", "heal_speed_memory", "Healing", "hits_heal_from_speed", 5.0, 0.0],
+			["Hasp: explosion kill", "burn_time", "Hasp: explosion kill", "enabled", true, false], ["Hasp: sword kill", "color", "Hasp: sword kill", "own_color", true, false],
+			["Hasp: punch kill", "speed", "Hasp: punch kill", "enabled", true, false], ["Hasp: kill", "kill_size", "Hasp: kill", "kill_bursts_enabled", true, false],
+			["Hasp: kill bits", "count", "Hasp: kill", "kill_bursts_enabled", true, false], ["Hasp: kill embers", "count", "Hasp: kill", "big_explosion", true, false],
+			["Parry glass", "size", "Parry glass", "enabled", true, false], ["Slam floor", "size", "Slam floor", "enabled", true, false],
+			["Slam ring", "color", "Slam ring", "own_color", true, false], ["Parry sparks", "color_1", "Parry sparks", "own_colors", true, false],
+			["Parry sparks", "spread", "Parry sparks", "pattern", 2, 0], ["Parry sparks", "spin", "Parry sparks", "streak", 0.0, 0.1],
+			["Barrel explosion", "explosion_color", "Barrel explosion", "explosion_own_color", true, false], ["Barrel explosion", "explosion_throw_up", "Barrel explosion", "explosion_throws", true, false],
+			["Kill moment", "hold_time", "Kill moment", "enabled", true, false], ["FX", "word_pop", "FX", "words", true, false], ["FX", "number_pop", "FX", "damage_numbers", true, false],
+			["FX", "finisher_time", "FX", "finisher_enabled", true, false], ["FX", "slowmo_key_speed", "FX", "slowmo_key", true, false],
+			["Engine", "contact_shadow_length", "Engine", "contact_shadows", true, false], ["Look", "thickness", "Look", "outline", true, false],
+			["Look", "fog_color", "Look", "fog_own_color", true, false], ["Look", "fog_color", "Sky", "enabled", false, true], ["Look", "fog_own_color", "Sky", "enabled", true, false],
+			["Slam pieces", "count", "Slam floor", "enabled", true, false], ["Hasp: sword kill", "burst_too", "Hasp: kill", "kill_bursts_enabled", true, false],
+			["Hasp: punch kill", "pieces_speed", "Hasp: kill", "kill_bursts_enabled", true, false], ["HUD", "charge_color", "HUD", "crosshair", true, false],
+			 ["Look", "lava_glow", "Look", "lava_shader", true, false],
+			["Sky", "phase_dark", "Sky", "fight_sky", true, false], ["Sky", "hand_light", "Sky", "enabled", true, false]]:
+		lab.set_value(c[2], c[3], c[4])
+		var works: bool = lab.needs_met(c[0], c[1])
+		lab.set_value(c[2], c[3], c[5])
+		if not works or lab.needs_met(c[0], c[1]) or lab.setting_info(c[0], c[1]).is_empty():
+			wrong.append("%s/%s" % [c[0], c[1]])
+		lab.set_value(c[2], c[3], null)
+	lab.set_value("FX", "soft_flashes", false)
+	var bullets_too: bool = lab.needs_met("FX", "glow_core") and not lab.needs_met("FX", "glow_softness")
+	lab.set_value("FX", "soft_bullets", false)
+	bullets_too = bullets_too and not lab.needs_met("FX", "glow_core")
+	lab.set_value("FX", "soft_flashes", null)
+	lab.set_value("FX", "soft_bullets", null)
+	_check("Lab: an effect's, a look's and the heal flask's settings show only with their switch on (White Center: with soft flashes or soft bullets); the boss warning flares aren't there",
+		wrong.is_empty() and bullets_too and lab.setting_info("Sky", "flares").is_empty() and not lab.setting_info("Sky", "fight_sky").is_empty(), [wrong, bullets_too])
 
 
 ## The pause menu and the Lab panel are scenes (scenes/ui/pause_menu.tscn, lab_panel.tscn) wearing
@@ -1163,6 +1240,23 @@ func _speed_lines_checks() -> void:
 	_check("speed lines: their own Lab numbers: Dash Burst 0 = a dash adds none; Count 72 = 72 at full speed; Thickness and Length x2; Clear Center 0.8 = none inside it; Top And Bottom 0 = only the sides; back to all round, 36",
 		no_burst == 0.0 and made.size() == 72 and sides and thick and long and apart and round_now and lab.knob_doc("HUD", "speed_lines_pointed") != "",
 		[no_burst, made.size(), sides, thick, long, apart, round_now])
+	# Faster than Speed Lines Full Speed they grow on to Extra Lines Full Speed, whatever the view's own Full Effect Speed is.
+	var more := func(speed: float) -> float:
+		player.velocity = Vector3(speed, 0, 0)
+		lines._update_streaks(0.0)
+		return snappedf(lines._more, 0.01)
+	var grown := [30.0, 40.0, 50.0, 60.0, 90.0].map(more)
+	lab.set_value("Movement feel", "fast_full", 45.0)
+	var not_the_view: float = more.call(50.0)
+	lab.set_value("Movement feel", "fast_full", null)
+	lab.set_value("HUD", "speed_lines_most", 80.0)
+	var later: float = more.call(50.0)
+	lab.set_value("HUD", "speed_lines_most", 40.0)
+	var at_once: float = more.call(41.0)
+	lab.set_value("HUD", "speed_lines_most", null)
+	player.velocity = Vector3.ZERO
+	_check("speed lines: the extra ones grow from Speed Lines Full Speed to Extra Lines Full Speed (not higher than it: all at once), the view's Full Effect Speed doesn't touch them",
+		grown == [1.0, 1.0, 1.5, 2.0, 2.0] and not_the_view == 1.5 and later == 1.25 and at_once == 2.0, [grown, not_the_view, later, at_once])
 	_speed_lines_way_checks(lines, lab, player)
 	var was: int = gun.player.arsenal.weapon
 	gun.player.arsenal.switch_to(0)

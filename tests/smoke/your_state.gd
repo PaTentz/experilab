@@ -112,6 +112,13 @@ func _state_checks(player) -> void:
 	player.health = player.max_health * 0.25
 	await _frames(1)
 	var low_ok: bool = st.is_on(PS.LOW_HEALTH) and absf(st.health - 0.25) < 0.01   # (regen may add a little)
+	var low_lab = root.get_node("Lab")
+	low_lab.set_value("HUD", "low_health_at", 0.1)   # (one Low Health Threshold for the edge, the ring and this)
+	await _frames(1)
+	low_ok = low_ok and st.health > 0.1 and not st.is_on(PS.LOW_HEALTH) and low_lab.setting_info("Your state", "low_health_at").is_empty()
+	low_lab.set_value("HUD", "low_health_at", null)
+	await _frames(1)
+	low_ok = low_ok and st.is_on(PS.LOW_HEALTH)
 	player.health = player.max_health
 	gun.player.arsenal.switch_to(from_w)
 	for i in 120:
@@ -122,7 +129,7 @@ func _state_checks(player) -> void:
 	await _frames(2)
 	var forgot: bool = st.since(&"jumped") >= PS.NEVER and st.since(&"killed") >= PS.NEVER and st.hits_since_switch == 0 \
 		and st.since_on(PS.SLIDING) >= PS.NEVER and st.is_on(PS.GROUND)
-	_check("your state: a jump and a dash are marked (dashing while it lasts); switching weapons marks it, remembers the one before, counts hits since; a crate doesn't count, a kill does; low health under 30%; a respawn forgets it all",
+	_check("your state: a jump and a dash are marked (dashing while it lasts); switching weapons marks it, remembers the one before, counts hits since; a crate doesn't count, a kill does; low health under the HUD's Low Health Threshold; a respawn forgets it all",
 		jumped_ok and dash_ok and switched_ok and crate_ignored and hit_ok and low_ok and forgot,
 		[jumped_ok, dash_ok, switched_ok, crate_ignored, hit_ok, low_ok, forgot])
 

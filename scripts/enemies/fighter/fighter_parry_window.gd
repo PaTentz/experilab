@@ -1,11 +1,12 @@
 class_name FighterParryWindow
 extends RefCounted
 ## When you can parry the blow a fighter is winding up (Fighter.parry_window), and how it shows: the edge of what will hit you fills with
-## light, and as the blow is close enough to be parried (Fighter.parry_lead) it glints, once a move. Also the swings whose cut flies off the
-## blade: there the cut is what hurts, and what you parry.
+## light, and as the blow is close enough to be parried (Fighter.parry_lead: by your punch or your sword) it glints, once a move. Also the
+## swings whose cut flies off the blade: there the cut is what hurts, and what you parry.
 
 var f: Fighter
-var open := false        ## the blow of the move it's doing is that close: a punch that reaches it parries it from now on
+var open := false        ## the blow of the move it's doing is that close
+var for_punch := false   ## ...and close enough for your punch (Fighter.punch_lead): one that reaches it parries it from now on
 var blow: HitDef         ## that move's first blow you can parry (null: none)
 var cut: ShotDef         ## its blade doesn't hurt: this does, flying off it (null: no such swing)
 var cut_sent := false    ## ...and it left the blade
@@ -39,6 +40,7 @@ func begin(m: MoveDef) -> void:
 ## The same move swings once more: that's a blow of its own (Fighter.strike_again).
 func begin_again() -> void:
 	open = false
+	for_punch = false
 	_light_full = -1.0
 	_light_grew = 0.0
 	_light_after = 0.0
@@ -50,7 +52,7 @@ static func can_meet(h: HitDef) -> bool:
 
 
 func tick(delta: float) -> void:
-	if Fighter.parry_lead > 0.0 and not open:
+	if Fighter.parry_lead > 0.0 and not (open and for_punch):
 		if blow != null:
 			_look_at_blow(delta)
 		elif cut != null:
@@ -70,8 +72,7 @@ func _look_at_blow(delta: float) -> void:
 		return
 	var hs := f.hit_shape(blow.shape)
 	_left = _until_blow(hs, delta)
-	if _left <= Fighter.parry_lead:
-		_opens(hs, _left)
+	_opens(hs, _left)
 
 
 # Seconds until its blow is on you: when its animation says, or when what brings it to you gets there.
@@ -123,12 +124,17 @@ func _look_at_cut() -> void:
 		return
 	var left := f.time_to_blow() + _flight_of(cut)
 	var most := f.move.volleys[0].most_coming
-	if left > Fighter.parry_lead or (most > 0 and f.shots_coming() >= most):
+	if not open and most > 0 and f.shots_coming() >= most:
 		return
 	_opens(f.first_hit_shape(), left)
 
 
+# Its blow comes in `left` seconds: close enough for your punch, or for any parry of yours (it glints, once)?
 func _opens(at: Node3D, left: float) -> void:
+	if left <= Fighter.punch_lead and Fighter.punch_lead > 0.0:
+		for_punch = true
+	if open or left > Fighter.parry_lead:
+		return
 	open = true
 	if Fighter.glint_on:
 		Fighters.events.glint.emit(f, at if at != null else f, maxf(left, 0.0))

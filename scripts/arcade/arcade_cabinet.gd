@@ -418,3 +418,8 @@ func _body_parts() -> void:
 	lit.albedo_color = neon.darkened(0.5)
 	lit.emission = neon
 	panel.material_override = lit
+
+
+## Not in the Lab: nothing uses it yet.
+func lab_leaves_out() -> Array:
+	return ["quiet_radius"]

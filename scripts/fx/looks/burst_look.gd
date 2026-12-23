@@ -17,3 +17,11 @@ extends Resource
 @export_range(0.01, 1.0, 0.01) var ring_width := 0.15
 ## Its sparks (a section of their own in the Lab).
 @export var sparks: SparkLook
+
+## What of another section it needs to do anything at all (LabKnobs lab_needs); set by who puts it in the Lab.
+var only_with := {}
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, only_with, ["sparks"]) if not only_with.is_empty() else {}

@@ -264,7 +264,7 @@ func openness(at: Vector3) -> float:
 
 func _light(step: float) -> void:
 	for l in lamps():
-		l.light_energy = move_toward(l.light_energy, light_when_closed + (light_from_cuts * openness(l.position) if on and cut_brightness > 0.0 else 0.0), step)
+		l.light_energy = move_toward(l.light_energy, light_when_closed + (light_from_cuts * openness(l.position) if on else 0.0), step)
 
 
 # ---------------------------------------------------------------- their meshes
@@ -377,3 +377,11 @@ func _lay(line: PackedVector2Array, places: PackedVector3Array, cut: Array, firs
 		was = first
 		first += 2
 	return made
+
+
+## (The Lab) What does nothing with it switched off.
+func lab_needs() -> Dictionary:
+	var out := {}
+	for k: String in ["cuts_kept", "cut_brightness", "light_in_the_air", "light_from_cuts"]:
+		out[k] = {"on": [true]}
+	return out

@@ -48,3 +48,11 @@ extends Resource
 @export var drop_sound: SoundDef
 ## The sound of the floor going down.
 @export var break_sound: SoundDef
+
+
+## (The Lab) What does nothing with it switched off.
+func lab_needs() -> Dictionary:
+	var out := {}
+	for k: String in ["limp_for", "leap_for", "round_for", "down_for", "fall_for", "dark_for", "light_for", "drop", "rumble", "thud", "glow"]:
+		out[k] = {"on": [true]}
+	return out

@@ -9,7 +9,8 @@ extends HudWidget
 @export_group("Low health edge")
 ## The screen edges darken a little while your health is low.
 @export var low_health_edge := true
-## "Low health" is under this share of your health (0.3 = 30%).
+## You're low on health at or under this share of it (0.3 = 30%). It goes for everything that looks at that: the screen's edges darken, the health
+## side of the ring round the crosshair stays and pulses, and effects made for low health work. More = all of it starts sooner.
 @export_range(0.0, 1.0) var low_health_at := 0.3
 ## How dark that edge gets (0 = not at all, 1 = very). More = harder to miss, but it hides
 ## more of the screen.
@@ -62,3 +63,11 @@ func _draw_edge(share: float, steps: int, color: Color, strength: float) -> void
 		draw_rect(Rect2(0.0, size.y - d - step, size.x, step), col)
 		draw_rect(Rect2(d, 0.0, step, size.y), col)
 		draw_rect(Rect2(size.x - d - step, 0.0, step, size.y), col)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+## (Low Health Threshold isn't one: more than this edge goes by it.)
+func lab_needs() -> Dictionary:
+	return {"low_health_strength": {"low_health_edge": [true]}}

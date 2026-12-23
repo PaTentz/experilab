@@ -668,6 +668,16 @@ func _hasp_mode_checks() -> void:
 	await _frames(5)
 	var says := [ui.end_screen.visible, ui.end_screen.get_node("%Title").text, ui.end_screen.get_node("%Sub").text]
 	_check("win screen: still says who you beat once the bodies are gone", gone and says[0] and says[1] == "HASP BEATEN" and not String(says[2]).contains(":"), [gone, says])
+	# The win screen has a switch of its own; the death screen's leaves it alone.
+	var seen := []
+	for row: Array in [[true, false], [false, true]]:   # [win_screen, death_screen]
+		lab.set_value("Fight UI", "win_screen", row[0])
+		lab.set_value("Fight UI", "death_screen", row[1])
+		await _frames(2)
+		seen.append(ui.end_screen.visible)
+	lab.set_value("Fight UI", "win_screen", null)
+	lab.set_value("Fight UI", "death_screen", null)
+	_check("win screen: Win Screen takes it away, Death Screen doesn't", a.won and seen == [true, false], [a.won, seen])
 	Progress.beaten.erase("HASP")
 	await _mode_back(10)
 

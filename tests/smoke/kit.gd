@@ -217,6 +217,21 @@ func _kit_threat_checks(player) -> void:
 	reader.announce(reader.BLAST, tg.global_position + Vector3(1, 0, 0), 3.0, 0.5)
 	await _frames(2)
 	var blasted: int = reader.read(tg)
+	# A dash, a landing and a hook are each seen from as far as their own setting says (20 m away here), not from where a heal is.
+	var heal_was: float = reader.heal_range
+	reader.heal_range = 1.0
+	var noticed := []
+	for c: Array in [["dash_seen_range", reader.DASHED, func() -> void: player.dashed.emit()], ["land_seen_range", reader.LAND, func() -> void: player.landed.emit(8.0)], ["hook_seen_range", reader.HOOKED, func() -> void: player.did.emit(&"hooked")]]:
+		var own: float = reader.get(c[0])
+		for far: float in [own, 10.0]:
+			reader.set(c[0], far)
+			c[2].call()
+			await _frames(2)
+			noticed.append(reader.read(tg) & c[1] != 0)
+			await _until(func() -> bool: return reader.read(tg) & c[1] == 0, 60)
+		reader.set(c[0], own)
+	reader.heal_range = heal_was
+	_check("kit threats: an enemy 20 m away notices your dash, your landing and your hook, each only within its own distance", noticed == [true, false, true, false, true, false], noticed)
 	# Drinking a heal in sight of it (and not when you aren't).
 	var calm: int = reader.read(tg)
 	var was_souls: bool = player.souls_rules
@@ -1082,7 +1097,18 @@ func _kit_ui_checks(player) -> void:
 	_check("kit ui: the boss bar at the bottom as it comes; Boss Bar At Top moves it to the top middle, its name on the screen too; each place's distance shows only there",
 		not ui.bar_at_top and is_equal_approx(at["bottom"][0], ui.size.y - ui.bar_bottom) and is_equal_approx(at["top"][0], ui.bar_top) and is_equal_approx(at["top, lower"][0], 90.0)
 		and at.values().all(func(v: Array) -> bool: return v[1] >= 0.0 and v[2] and v[3])
-		and needs == {"bar_bottom": {bar_at_top = [false]}, "bar_top": {bar_at_top = [true]}}, at)
+		and needs["bar_bottom"].get("bar_at_top") == [false] and needs["bar_top"].get("bar_at_top") == [true], at)
+	# With one kind of bars off its settings go; what both kinds share stays until both are off.
+	var shows := func(boss: bool, small: bool) -> Array:
+		lab.set_value("Fight UI", "boss_bar", boss)
+		lab.set_value("Fight UI", "small_bars", small)
+		return ["bar_width", "small_bar_time", "chip_delay", "small_bar_width"].map(func(s: String) -> bool: return lab.needs_met("Fight UI", s))
+	var bars_show := [shows.call(true, true), shows.call(false, true), shows.call(true, false), shows.call(false, false)]
+	lab.set_value("Fight UI", "boss_bar", null)
+	lab.set_value("Fight UI", "small_bars", null)
+	_check("kit ui: in the Lab a bar's settings show only with it on, the lost health's with either (they're for both)",
+		bars_show == [[true, true, true, true], [false, true, true, true], [true, false, true, true], [false, false, false, true]] and lab.path_of("Fight UI", "Both bars") == "Enemies  ›  Health bars  ›  Normal enemies and bosses",
+		[bars_show, lab.path_of("Fight UI", "Both bars")])
 	await create_timer(ui.chip_delay + 1.0).timeout
 	b = ui.bar_of(f)
 	var drained: bool = is_equal_approx(b.chip, b.left)
@@ -1384,6 +1410,23 @@ func _kit_heal_checks(player) -> void:
 	for i in 60:
 		heal._physics_process(0.016)
 	_check("kit heal: the speed it asks for is your fastest of the last 0.35 s, then it's your speed now", just_after == 30.0 and heal.heal_speed() == 0.0, [just_after, heal.heal_speed()])
+	var memory: float = heal.heal_speed_memory
+	var at_once := []
+	for remembers: float in [0.0, 0.35]:   # (60 m/s, then 10: right after with 0; after its time with more, not sinking slowly)
+		heal.heal_speed_memory = remembers
+		heal.clear()
+		player.velocity = Vector3(60, 0, 0)
+		heal._physics_process(0.016)
+		player.velocity = Vector3(10, 0, 0)
+		if remembers > 0.0:
+			heal._physics_process(0.3)
+			at_once.append(heal.heal_speed())
+		heal._physics_process(0.1)
+		at_once.append(heal.heal_speed())
+	heal.heal_speed_memory = memory
+	player.velocity = Vector3.ZERO
+	heal.clear()
+	_check("kit heal: Heal Speed Memory 0 = your speed right now; with more, your speed now as soon as that time is over", at_once == [10.0, 60.0, 10.0], at_once)
 	# The numbers on screen say that same speed.
 	var lab = root.get_node("Lab")
 	var was_open: bool = lab.is_open
@@ -1728,7 +1771,7 @@ func _kit_mode_checks() -> void:
 		and not lab.setting_info(T + ": movement", "accel").is_empty() and lab.has_section("%s: move %s" % [T, m0.id]) \
 		and (m0.hits.is_empty() or not lab.setting_info("%s: move %s hit 1" % [T, m0.id], "damage").is_empty()) \
 		and lab.has_section(T + ": part Head") and lab.has_section("Arena") and lab.path_of(T + ": posture", "") == "Enemies  ›  %s  ›  Posture" % T \
-		and lab._fight_sections.has(T + ": posture") and lab.setting_info(T, "brain_on").is_empty() and not lab.setting_info(T, "corpse_time").is_empty()
+		and lab._fight_sections.has(T + ": posture") and lab.setting_info(T, "brain_on").is_empty() and not lab.setting_info(T, "size").is_empty() and lab.setting_info(T, "corpse_time").is_empty()
 	# A body part keeps its own numbers: the head changed, the other parts not.
 	var head = f.parts.filter(func(p): return p.name == "Head")[0]
 	var others: Array = f.parts.filter(func(p): return p.name != "Head").map(func(p): return p.damage_mult)

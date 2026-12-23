@@ -69,7 +69,7 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## One hit of yours with any of these tags kills it, whatever its health ("melee", "slam": get up
 ## close and it's over). Empty = only its health counts.
 @export var dies_to := PackedStringArray()
-## Health you get back when one of those hits kills it. More = worth going for; 0 = nothing.
+## Health you get back for killing it with a melee hit or a slam (those kill it at once). More = worth going for; 0 = nothing.
 @export_range(0.0, 100.0, 1.0, "or_greater") var dies_to_heal := 0.0
 
 ## What your hits do to it while it's open (after an attack that missed, or knocked down), times this.
@@ -127,7 +127,7 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## The distance it likes to fight from (metres, centre to centre): it walks in when you're
 ## further, backs off a little when you're much closer.
 @export var keep_distance := 2.4
-## How hard it is to move with hits that push, lift or pull (1 = a normal body; 2 = half as far; at the
+## How hard it is to move with hits that push, lift or pull (1 = a normal body; 2 = about a quarter as far; at the
 ## Lab's enemy_too_heavy or more, times its size, hits don't move it and a pull doesn't bring it).
 @export_range(0.1, 20.0, 0.1, "or_greater") var weight := 1.0
 ## You run into it like a wall. Off = you run right through it and lose no speed (small ones); it can still hit you and be hit.
@@ -281,11 +281,30 @@ func lab_leaves_out() -> Array:
 	var out := []
 	if not all.any(func(m: MoveDef) -> bool: return m != null and (not m.followups.is_empty() or m.after_miss != &"" or m.answers != "")):
 		out.append("longest_string")   # (nothing of it ever leads straight on into something else)
-	if not all.any(func(m: MoveDef) -> bool: return m != null and m.at_your_dash != null):
+	var by_dash := all.any(func(m: MoveDef) -> bool: return m != null and m.at_your_dash != null)
+	if not by_dash:
 		out.append("dash_habit_after")
+	if guard_move == &"":   # (it has no guard to put up)
+		out.append_array(["guards_after", "guards_within", "guards_near", "guard_patience"])
+	if not all.any(func(m: MoveDef) -> bool: return m != null and m.answers != ""):
+		out.append_array(["answer_chance", "answer_delay", "answer_within"])
+	var for_habits := all.filter(func(m: MoveDef) -> bool: return m != null and m.habit != "").map(func(m: MoveDef) -> String: return m.habit)
+	if for_habits.is_empty():   # (none of its moves is made for a habit of yours)
+		out.append_array(["answers_habits", "habit_share"])
+		if not by_dash:   # (the side you dash to is remembered that long too)
+			out.append("habit_memory")
+	if not for_habits.has("close") and not for_habits.has("far"):
+		out.append("close_within")
+	if not for_habits.has("mobile") and not for_habits.has("still"):
+		out.append("moving_over")
+	if dies_to.is_empty():
+		out.append("dies_to_heal")
 	return out
 
 
 ## The settings that only mean something with a switch on (the Lab shows them only then).
 func lab_needs() -> Dictionary:
-	return {"part_reach": {"hits_on_parts": [true]}}
+	var guards := {"guards_after": [LabKnobs.SOME]}
+	var answers := {"answer_chance": [LabKnobs.SOME]}
+	return {"part_reach": {"hits_on_parts": [true]}, "deep_cut_heals": {"deep_cut": [LabKnobs.SOME]}, "turns_within": {"take_turns": [LabKnobs.SOME]},
+		"guards_within": guards, "guards_near": guards, "guard_patience": guards, "answer_delay": answers, "answer_within": answers}

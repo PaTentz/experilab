@@ -1,7 +1,7 @@
 class_name Slam
 extends Ability
 ## The ground slam: the slide key in mid-air drives you straight down; landing hits everything
-## around you (more the faster you came down). Hold slide and a way to go as you land
+## around you (the same from any height, more off the hook's rope). Hold slide and a way to go as you land
 ## and you're in a slide at once. Off the grapple rope it keeps at least half the swing and dives harder.
 
 @export_group("Slam")
@@ -96,7 +96,7 @@ func landed(fall_speed: float) -> void:
 	var power := clampf(fall_speed / slam_speed, 0.5, 1.5)
 	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, slam_color, Fx.slam_ring)
 	Fx.break_floor(at, slam_radius, slam_color, Fx.slam_floor.share(_top - at.y), Fx.slam_floor, Fx.slam_pieces)
-	player.move_feel.play(&"slam_land", power)
+	player.move_feel.play(&"slam_land", (0.35 * power + 0.4) / 0.75)   # (1 at Slam Speed, a little more for a faster one)
 	player.camera.land_impulse(fall_speed * 0.6)
 	var blow := Strike.new()
 	blow.hit_sparks = Fx.slam_hits
@@ -143,5 +143,5 @@ func lab_needs() -> Dictionary:
 
 ## The Lab's line over the slam's knobs.
 func lab_readout() -> String:
-	return "Damage in the middle: %s (short fall) to %s (long fall), half that at the edge  ·  an Undertaker has %s health" % [
-		TimeToKill.text(slam_damage * 0.5), TimeToKill.text(slam_damage * 1.5), TimeToKill.text(TimeToKill.health())]
+	return "Damage in the middle: %s from any height, up to %s off the hook's rope, half that at the edge  ·  an Undertaker has %s health" % [
+		TimeToKill.text(slam_damage), TimeToKill.text(slam_damage * minf(1.0 + 16.0 / slam_speed, 1.5)), TimeToKill.text(TimeToKill.health())]

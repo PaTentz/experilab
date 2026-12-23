@@ -143,6 +143,17 @@ static func _any_way() -> Vector3:
 	return Vector3(randfn(0.0, 1.0), randfn(0.0, 1.0), randfn(0.0, 1.0)).normalized()
 
 
+## The white flash of a parry (Fx.parry_flash): it grows for a moment and shrinks away.
+func parry_flash(at: Vector3, color: Color, size: float) -> void:
+	var m := _stage.add_mesh(_stage.ball, _stage.soft_still(Color(color, 1.0)), color.a)
+	m.global_position = at
+	m.scale = Vector3.ONE * ShotEffects.FLASH * size
+	var tw := m.create_tween()
+	tw.tween_property(m, "scale", Vector3.ONE * ShotEffects.FLASH * size * 2.0, 0.05)
+	tw.tween_property(m, "scale", Vector3.ONE * 0.002, 0.08)
+	tw.tween_callback(m.queue_free)
+
+
 # ---------------------------------------------------------------- on the ground
 
 ## A flat ring that runs out over the ground to `radius`, and a puff of dust.

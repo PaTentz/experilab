@@ -4,7 +4,7 @@ extends Node
 ## Surfaces). The Lab makes one of these (Lab.level_tuning); the doors (Portal) and the run read it.
 
 @export_group("All doors")
-@export var doors_unlocked := false:   ## every boss door is open (they all are now; this also opens any door later marked gated)
+@export var doors_unlocked := false:   ## opens every gated door too. Not in the Lab: no door is gated now (tests use it)
 	set(v):
 		doors_unlocked = v
 		_refresh_doors()
@@ -33,6 +33,15 @@ extends Node
 	set(v):
 		surface_rules = v
 		Surface.rules_on = v
+
+
+# In the Lab (LabKnobs): what only does something with its switch on, and what isn't there.
+func lab_needs() -> Dictionary:
+	return {"door_beacon_strength": {"door_beacons": [true]}}
+
+
+func lab_leaves_out() -> Array:
+	return ["doors_unlocked"]
 
 
 func _refresh_doors() -> void:

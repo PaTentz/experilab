@@ -92,7 +92,11 @@ const LAVA_SHADER := preload("res://assets/shaders/lava.gdshader")
 	set(v):
 		fog_height = v
 		_apply_fog()
-@export var fog_color := Color(0.82, 0.84, 1.0):   ## the haze's colour where the place has no world sky of its own (one with a sky uses its haze colour, Lab > Sky)
+@export var fog_own_color := false:   ## off: the haze has the colour of the sky that's up. On: the colour below
+	set(v):
+		fog_own_color = v
+		_apply_fog()
+@export var fog_color := Color(0.82, 0.84, 1.0):   ## the haze's colour, with Fog Own Color on or World Skies off
 	set(v):
 		fog_color = v
 		_apply_fog()
@@ -116,6 +120,23 @@ var _fog_env: Environment   ## the environment of the place that asked for the h
 
 func _init() -> void:
 	LabKnobs.join(self)
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var out := {}
+	var of_switch := {
+		outline = ["thickness", "line_color", "depth_sensitivity", "normal_sensitivity", "fade_start", "fade_end"],
+		lava_shader = ["lava_plate_size", "lava_flow", "lava_glow"],
+		fog = ["fog_density", "fog_low"],
+	}
+	for switch: String in of_switch:
+		for setting: String in of_switch[switch]:
+			out[setting] = {switch: [true]}
+	out["fog_height"] = {fog = [true], fog_low = [LabKnobs.SOME]}
+	out["fog_own_color"] = {"fog": [true], "Sky/enabled": [true]}
+	out["fog_color"] = {"fog": [true], LabKnobs.ANY: [{"fog_own_color": [true]}, {"Sky/enabled": [false]}]}
+	return out
 
 
 func _ready() -> void:
@@ -217,6 +238,11 @@ func fog_env() -> Environment:
 	return _fog_env if _fog_env != null and Skies.env_now() == _fog_env else null
 
 
+## The haze of the place you're in has its own colour, not the sky's (Skies leaves it alone).
+func fog_is_own_color() -> bool:
+	return fog_own_color and fog_env() != null
+
+
 func _apply_fog() -> void:
 	var e := fog_env()
 	if e == null:
@@ -224,7 +250,7 @@ func _apply_fog() -> void:
 	e.fog_enabled = fog
 	e.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	e.fog_density = fog_density
-	e.fog_light_color = Skies.haze_color() if Skies.active() else fog_color   # (a world's sky brings its own haze colour)
+	e.fog_light_color = Skies.haze_color() if Skies.active() and not fog_own_color else fog_color   # (a world's sky brings its own haze colour)
 	e.fog_light_energy = 1.0
 	e.fog_sun_scatter = 0.0
 	e.fog_sky_affect = 0.0          # the sky stays clear; things in front of it fade into it

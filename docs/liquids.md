@@ -75,4 +75,4 @@ everything affects it like everyone else.
 
 ## Lab > World: liquids
 
-Hurting on/off, damage scale, whether enemies get hurt, splashes on/off.
+Hurting on/off and damage scale (both go for the fire lava sets you on too; water still wets), whether enemies get hurt, splashes on/off.

@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://scripts/enemies/bosses/pair_def.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/enemies/bosses/pair_string.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/enemies/bosses/pair_beat.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="4"]
+[ext_resource type="Resource" path="res://resources/enemies/groom/groom.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/enemies/bride/bride.tres" id="6"]
 
 [sub_resource type="Resource" id="b1a"]
 script = ExtResource("3")
@@ -76,6 +79,7 @@ beats = Array[ExtResource("3")]([SubResource("b4")])
 [resource]
 script = ExtResource("1")
 title = "THE VOW"
+both = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6")])
 strings = Array[ExtResource("2")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
 first_answers = &"swing"
 second_answers = &"stab"

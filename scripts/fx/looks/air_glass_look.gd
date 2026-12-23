@@ -47,3 +47,10 @@ extends Resource
 @export_range(0.0, 5.0, 0.05) var gravity := 1.0
 ## How long they take to fade away as they fall, in seconds.
 @export_range(0.05, 10.0, 0.05) var fall_time := 0.7
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var out := LabKnobs.all_behind(self, {enabled = [true]})
+	out["color"] = {enabled = [true], own_color = [true]}
+	return out

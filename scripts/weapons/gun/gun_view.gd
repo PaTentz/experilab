@@ -15,22 +15,23 @@ extends Node3D
 ## Where every gun sits on screen: each is moved so its muzzle tip lands on the same spot (long
 ## guns further back and right, short ones further in), drawn with its own field of view so it
 ## never grows or shrinks with speed or the field-of-view setting. Aiming down sights is untouched.
-@export_range(40.0, 110.0, 1.0) var view_fov := 95.0   ## the gun's own field of view, degrees. Less = the gun looks bigger and closer; more = smaller and further off
+@export_range(40.0, 150.0, 1.0) var view_fov := 95.0   ## the gun's own field of view, degrees. Less = the gun looks bigger and closer; more = smaller and further off
 @export_range(0.0, 1.5, 0.01) var muzzle_right := 0.26  ## how far right of the middle every muzzle tip lands (in half screen heights: 0.26 is where the rifle always sat, about 57% across on a wide screen). More = the guns sit further right, out of the middle
 @export_range(0.0, 1.0, 0.01) var muzzle_down := 0.2  ## how far below the middle every muzzle tip lands (in half screen heights: 0.2 is where the rifle always sat, about 60% down). More = the guns sit lower
 
 @export_group("Motion")
 ## How every gun moves with you (each gun's own weight scales it: the Handling knobs in its section).
-@export var motion_on := true   ## the gun moves with you: trails your turns, steps with you, breathes when still, jolts when you jump, land, dash, get hit or fire the hook. Off: it sits still on screen
-@export_range(0.0, 3.0) var look_lag := 1.0     ## how far the gun trails behind when you turn the view
-@export_range(0.0, 3.0) var move_lean := 1.0    ## how much strafing, jumping and falling push the gun around (running forward: Run Pullback)
-@export_range(0.0, 3.0) var run_pullback := 1.0 ## how far the gun falls back toward you (and dips a little) when you run forward, more the faster you go. Less = it stays out in view at speed; 0 = it doesn't move back
+@export var motion_on := true   ## the gun moves with you: trails your turns, steps with you, breathes when still, jolts when you jump, land, dash, get hit or fire the hook. Off: none of that (it still moves aside when you sprint and tilts when you slide or run along a wall)
+@export_range(0.0, 10.0) var look_lag := 1.0     ## how far the gun trails behind when you turn the view (Sway Limit: how far at most)
+@export_range(0.0, 10.0) var move_lean := 1.0    ## how much strafing, jumping and falling push the gun around (running forward: Run Pullback; how far at most: Sway Limit)
+@export_range(0.0, 10.0, 0.05) var sway_limit := 1.0 ## how far turning, strafing, jumping and falling can take the gun at most: 1 = 8 cm and 17 degrees, 2 = twice that (a heavy gun: a little more). With a high Turn Sway or Movement Sway a quick flick reaches it. More = it swings further, less = it stays closer to its place
+@export_range(0.0, 10.0) var run_pullback := 1.0 ## how far the gun falls back toward you (and dips a little) when you run forward, more the faster you go. Less = it stays out in view at speed; 0 = it doesn't move back
 @export_range(0.0, 0.5, 0.005) var run_pullback_max := 0.09 ## the furthest back running forward takes it, in metres, however fast you go (a heavy gun: a little more). Less = it never hides much, even at dash speed
-@export_range(4.0, 40.0) var sway_spring := 16.0 ## how fast the gun springs back into place (lower = looser and floatier)
+@export_range(4.0, 60.0) var sway_spring := 16.0 ## how fast the gun springs back into place (lower = looser and floatier)
 @export_range(0.0, 1.0) var sway_bounce := 0.35  ## how much the gun overshoots before settling (0 = no overshoot)
-@export_range(0.0, 3.0) var step_bob := 1.0     ## how much each step shows (a figure-eight with a dip per footfall)
-@export_range(0.0, 3.0) var breathing := 1.0    ## how much the gun drifts when you stand still (0 = frozen)
-@export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the gun
+@export_range(0.0, 10.0) var step_bob := 1.0     ## how much each step shows (a figure-eight with a dip per footfall)
+@export_range(0.0, 15.0) var breathing := 1.0    ## how much the gun drifts when you stand still (0 = frozen)
+@export_range(0.0, 15.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the gun
 
 const SLIDE_AT := Vector3(-0.06, -0.06, 0.05)   ## sliding: the gun pulled in low...
 const SLIDE_TURN := Vector3(-0.1, 0.05, 0.45)   ## ...and tilted hard
@@ -246,6 +247,7 @@ func _tick_motion(delta: float) -> void:
 	motion.move_lean = move_lean
 	motion.pullback = run_pullback
 	motion.pullback_max = run_pullback_max
+	motion.limit = sway_limit
 	motion.spring = sway_spring
 	motion.bounce = sway_bounce
 	motion.steps = step_bob
@@ -315,3 +317,10 @@ func _init() -> void:
 
 var lab_section := "Gun motion"   ## its section in the Lab (F1)
 var lab_tab := "Weapons"   ## the Lab tab that section sits in
+
+
+func lab_needs() -> Dictionary:
+	var out := {}
+	for p: String in ["look_lag", "move_lean", "sway_limit", "run_pullback", "run_pullback_max", "sway_spring", "sway_bounce", "step_bob", "breathing", "jolts"]:
+		out[p] = {"motion_on": [true]}
+	return out

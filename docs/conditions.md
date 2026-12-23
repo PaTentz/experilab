@@ -33,7 +33,7 @@ the tests read the book.
 | Group | Fields |
 |---|---|
 | Who it is | `id` (stable, never reused), `title`, `word` (rarely used: the name shows over the body anyway), `about` (codex) |
-| Build-up | `meter` (how much fills it on a normal target), `drain` (per second, while nothing builds it) |
+| Build-up | `meter` (how much fills it on a normal target), `drain` (per second, all the time) |
 | Lasting | `duration`, `stacking` (Refresh / Add / Keep), `max_stacks`, `becomes` (filled again while on: turns into this; chilled -> frozen), `control` (frozen, shocked, launched: wears off, see Rules), `priority` (which icons first) |
 | While it's on | `damage_per_s`, `speed_mult`, `damage_taken_mult`, `posture_taken_mult`, `stops_acting`, `holds_posture`, `cuts_windup` (+ `waits_for_windup`: nothing winding up, it cuts the next wind-up while on, once), `blocks_heal`, `launch`, `ends_on_landing` |
 | Ending early | `dash_clears` (a dash shakes it off: you) |
@@ -81,7 +81,7 @@ of a fight clears them (Volley.clear_all).
 | Critical | marked + a precise hit | that hit does 1.75 times, marked ends |
 | Spike | launched + a slam / explosive / heavy hit | that hit does 1.5 times, big posture blow |
 
-To try one on an enemy: Lab > Status effects > All status effects, the group Test: every hit of yours also builds the condition you pick there. To have them on you: the
+To try one on an enemy: Lab > Status effects > All status effects, the group "Try one on enemies": every hit of yours also builds the condition you pick there. To have them on you: the
 gunner dummy (`fighter gunner_dummy` in the console) fires a shot for each element.
 
 ## Where build-up comes from (the fields)
@@ -99,9 +99,10 @@ gunner dummy (`fighter gunner_dummy` in the console) fires a shot for each eleme
    `condition_meter`, `condition_strength` and `condition_resist` (per condition: 0 immune, 0.5
    resistant, 2 weak).
 2. **Control wears off.** Each control condition that lands makes the next one's meter 75%
-   bigger; after 3 in a row none lands for a while (8 s after the last one ends).
+   bigger (until 20 s without one); after 3 in a row none lands for a while (8 s after the last one ends).
 3. **Limits.** Speed never goes under 25% (frozen still stops); "takes more" never adds up past
-   2.5 times; a reaction jumps at most 3 times; the same reaction can't go off on the same body
+   2.5 times; a reaction jumps at most 3 times; one shock
+   running through the wet ones hurts each once; the same reaction can't go off on the same body
    again within 1 s.
 4. **Credit.** A condition remembers who started it; damage it does names it ("burning" on the
    death screen).

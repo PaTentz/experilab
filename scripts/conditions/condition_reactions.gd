@@ -4,6 +4,8 @@ extends RefCounted
 ## which one is set off; this does what its file says, in this order: what it ends, what it does to the body, to those
 ## around it, what it leaves behind, how it looks.
 
+static var _reached := {}   ## in the chain going on now: [ReactionDef, Conditions] it was at, so a shock running through the wet ones hurts each once
+
 var _on: Conditions   ## the body it happens on
 var _last := {}       ## ReactionDef -> when it last went off here
 
@@ -19,6 +21,10 @@ func set_off(r: ReactionDef, hit: HitInfo, depth: int) -> bool:
 	if now - float(_last.get(r, -100.0)) < Conditions.reaction_rest:
 		return false
 	_last[r] = now
+	var outer := _reached
+	if depth == 0:   # (a chain begins here)
+		_reached = {}
+	_reached[[r, _on]] = true
 	var by := _author(r, hit)
 	if hit != null and r.crit:   # (the hit that set it off shows as a critical)
 		hit.crit = true
@@ -33,6 +39,8 @@ func set_off(r: ReactionDef, hit: HitInfo, depth: int) -> bool:
 	if r.leave != null:
 		_leave_behind(r.leave, by, at)
 	_show(r, at)
+	if depth == 0:
+		_reached = outer
 	return true
 
 
@@ -55,9 +63,11 @@ func _around(r: ReactionDef, by: Node, depth: int, at: Vector3) -> void:
 	for o in Conditions.near(at, r.radius):
 		if o == _on or (r.reaches_with != null and not o.has(r.reaches_with)):
 			continue
+		var first := r.reaches_with == null or not _reached.has([r, o])   # (a flare doesn't run along anything: each is a burst of its own)
+		_reached[[r, o]] = true   # (before what it gives: the chain can come back here from there)
 		if r.reaches_give != null:
 			o.apply(r.reaches_give, by, 1.0, depth + 1)
-		if r.reach_damage > 0.0:
+		if r.reach_damage > 0.0 and first:
 			o.hurt(r.reach_damage * _strength(o, by), r.label().to_lower(), false, by)
 		Fx.tracer(at, Combat.center(o.body), r.color, 2.0, 0.12)
 

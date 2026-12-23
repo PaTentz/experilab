@@ -244,4 +244,7 @@ func reset() -> void:
 
 
 func lab_needs() -> Dictionary:
-	return needs_all("mantle_enabled")
+	var out := needs_all("mantle_enabled")
+	for p: String in ["mantle_nod_deg", "mantle_roll_deg"]:
+		out[p] = {mantle_enabled = [true], mantle_feel = [true]}
+	return out

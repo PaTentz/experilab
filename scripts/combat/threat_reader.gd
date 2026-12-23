@@ -25,7 +25,8 @@ extends PlayerPart
 ##   LOB     a slow projectile is coming down on it (an arrow, a boomerang: announce())
 ##   BLAST   an explosion is about to go off on it (announce())
 ##   BLINK   you just teleported near it (announce())
-## You committing to something, whichever way it goes (a short flash, for what waits for its moment):
+## You committing to something, whichever way it goes (a short flash, for what waits for its moment), seen within
+## land_seen_range, dash_seen_range and hook_seen_range:
 ##   LAND    you just came down from a jump or a fall
 ##   DASHED  you just dashed, any way
 ##   HOOKED  your grapple just caught something, anything
@@ -71,11 +72,14 @@ class You:
 @export var aim_range := 90.0   ## aiming at enemies further than this many metres doesn't count
 @export var near_miss := 1.2   ## a shot passing within this many metres of an enemy counts as shot at it
 @export var melee_range := 7.0   ## with the sword out, coming at an enemy from this many metres or closer can count as closing in...
-@export var closing_speed := 4.0   ## ...when you move toward it at least this fast (m/s; you run 9.5)
+@export var closing_speed := 4.0   ## ...when you move toward it at least this fast (m/s)
 @export var dash_range := 12.0   ## a dash pointed at an enemy within this many metres counts
 @export var slam_margin := 1.5   ## a slam counts for enemies within its blast plus this many metres of where you'll land
 @export var flash_time := 0.3   ## a shot or a swing stays "seen" this many seconds: enemies slower than that to react miss it
 @export var heal_range := 40.0   ## enemies within this many metres see you heal (drinking): the ones that punish heals come for you
+@export_range(0.0, 200.0, 1.0) var dash_seen_range := 40.0   ## enemies within this many metres of you notice a dash of yours, whichever way it goes: what waits for one (The Blade's second cut) comes then. Less = you can dash unnoticed from nearer
+@export_range(0.0, 200.0, 1.0) var land_seen_range := 40.0   ## enemies within this many metres of you notice you land from a jump or a fall: what waits for that (a Hasp's leap) comes then. Less = you can land unnoticed from nearer
+@export_range(0.0, 200.0, 1.0) var hook_seen_range := 40.0   ## enemies within this many metres of you notice your hook catch something: what waits for that (a Hasp's leap) comes then. Less = you can hook unnoticed from nearer
 @export var above_range := 5.0   ## you count as over an enemy within this many metres of it sideways...
 @export var above_height := 2.0   ## ...and at least this many metres higher than the top of its body
 @export var show_reads := false   ## a tag over each enemy that reads attacks: what it sees you doing now, and a flash when it reacts
@@ -98,11 +102,11 @@ func setup() -> void:
 		if what == &"punched" and player.fist != null:
 			_on_strike(player.fist.reach + 1.0)
 		elif what == &"hooked":
-			announce(HOOKED, player.global_position, heal_range))
+			announce(HOOKED, player.global_position, hook_seen_range))
 	player.landed.connect(func(fall: float) -> void:
 		if fall >= LAND_FALL:
-			announce(LAND, player.global_position, heal_range))
-	player.dashed.connect(func() -> void: announce(DASHED, player.global_position, heal_range))
+			announce(LAND, player.global_position, land_seen_range))
+	player.dashed.connect(func() -> void: announce(DASHED, player.global_position, dash_seen_range))
 
 
 ## The reader in the scene (null if there's no player yet).
@@ -336,3 +340,8 @@ func _targets() -> Array[Node]:
 func _init() -> void:
 	lab_section = "Reading you"
 	lab_tab = "Enemies"
+
+
+## No enemy looks at whether you're over it (ABOVE) yet: they come in the Lab with the first one that does.
+func lab_leaves_out() -> Array:
+	return ["above_range", "above_height"]

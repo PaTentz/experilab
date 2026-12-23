@@ -14,6 +14,7 @@ var look_lag := 1.0      ## how far it trails your turns
 var move_lean := 1.0     ## how much strafing, jumping and falling move it (and running forward, unless pullback says)
 var pullback := -1.0     ## how far running forward pulls it back toward you; -1 = as move_lean (the sword)
 var pullback_max := 0.09 ## (with pullback) the furthest back that takes it, in metres
+var limit := 1.0         ## how far your turns and your movement may take it at most, times normal (0.08 m, 0.3 radians)
 var spring := 16.0       ## how fast it springs back (lower = looser)
 var bounce := 0.35       ## how much it overshoots as it settles (0 = none)
 var weight := 1.0        ## 1 = medium; more = slower, wider, settles later
@@ -70,15 +71,16 @@ func reset() -> void:
 ## look_rate: rad/s (x = yaw, + turning left; y = pitch, + looking up). vel: your velocity in
 ## camera space. It trails the look; drifts against a strafe, drops behind a jump, floats up in
 ## a fall, and running forward pulls it back and down (more at dash speed).
-static func sway_target(look_rate: Vector2, vel: Vector3, lag := 1.0, lean := 1.0, w := 1.0, pull := -1.0, pull_max := 0.09) -> Array:
+static func sway_target(look_rate: Vector2, vel: Vector3, lag := 1.0, lean := 1.0, w := 1.0, pull := -1.0, pull_max := 0.09, most := 1.0) -> Array:
 	var lr := look_rate.clamp(Vector2(-12.0, -12.0), Vector2(12.0, 12.0)) * lag * w
 	var fwd := maxf(-vel.z, 0.0) * (lean if pull < 0.0 else pull)   # (running forward: its own setting, if it has one)
 	var p := Vector3(lr.x * 0.006, -lr.y * 0.006, 0.0) \
 		+ Vector3(-vel.x * 0.0025 * lean, -vel.y * 0.004 * lean - fwd * 0.0012, fwd * 0.0025) * w
 	var r := Vector3(-lr.y * 0.03, -lr.x * 0.035, -vel.x * 0.012 * lean * w)
-	var lim := 0.08 * maxf(w, 1.0)
+	var lim := 0.08 * maxf(w, 1.0) * most
+	var tilt := Vector3(0.3, 0.3, 0.3) * maxf(w, 1.0) * most
 	var back := pull_max * maxf(w, 1.0) if pull >= 0.0 else 0.09 * maxf(w, 1.0)   # (how far back at most: its own setting, with Run Pullback)
-	return [p.clamp(Vector3(-lim, -lim, -0.04), Vector3(lim, lim, back)), r.clamp(Vector3(-0.3, -0.3, -0.3) * maxf(w, 1.0), Vector3(0.3, 0.3, 0.3) * maxf(w, 1.0))]
+	return [p.clamp(Vector3(-lim, -lim, -0.04), Vector3(lim, lim, back)), r.clamp(-tilt, tilt)]
 
 
 func tick(delta: float) -> void:
@@ -101,7 +103,7 @@ func tick(delta: float) -> void:
 		_dash_pending = false
 		var side := (cam_inv * Vector3(player.velocity.x, 0.0, player.velocity.z).normalized()).x
 		_jolt(Vector3(-side * 0.5, -0.15, 1.1), Vector3(0.6, side * 1.5, -side * 4.0))
-	var want := sway_target(rate, vel, look_lag, move_lean, weight, pullback, pullback_max)
+	var want := sway_target(rate, vel, look_lag, move_lean, weight, pullback, pullback_max, limit)
 	var p: Vector3 = want[0]
 	var r: Vector3 = want[1]
 	# Steps: a figure-eight with a dip on each footfall (on the floor or along a wall), bigger

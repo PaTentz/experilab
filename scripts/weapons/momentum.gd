@@ -7,9 +7,9 @@ extends PlayerPart
 
 const GOLD := Color(1.0, 0.8, 0.18)   ## a gun's colour at the most damage speed gives, like the sword's gold (on the speed lines, its number)
 
-## The faster you move, the harder every weapon hits. Off: always normal damage.
+## The faster you move, the harder every weapon hits. Off: always normal damage, and the sword glows, burns and swings as if you were slow: how it looks and how fast it swings go by this damage, not by your speed.
 @export var speed_damage := true
-## Go this fast (m/s) and you do double damage. Between running and this it climbs evenly. Less = you get it sooner, 0 = no x2 step.
+## Go this fast (m/s) and you do double damage. Between running and this it climbs evenly. Less = you get it sooner, 0 = no x2 step. It's also where the sword's fire, longer trail and faster swings are at their full and its edge has its x2 Damage Edge Color.
 @export_range(0.0, 100.0, 0.5, "or_greater") var x2_speed := 25.0
 ## Go this fast (m/s) and you do three times the damage. Less = you get it sooner, 0 = no x3 step.
 @export_range(0.0, 100.0, 0.5, "or_greater") var x3_speed := 60.0

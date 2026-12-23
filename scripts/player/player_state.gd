@@ -49,11 +49,11 @@ const TITLES := StateCheck.TITLES
 const MOMENTS := StateCheck.MOMENTS
 
 const NEVER := 1.0e6   ## since() for something that hasn't happened (since the last respawn)
+const LOW_WITHOUT_HUD := 0.3   ## "low on health" where there's no HUD to say it
 
 @export var still_speed := 0.6   ## you count as standing still under this speed (m/s, on the ground, not sliding). The guns' standing-still bonus uses it: more = it counts while you shuffle, less = only dead still
 @export var fast_margin := 1.0   ## "faster than you run": this many m/s over your running speed (falling counts). Less = it counts sooner, more = only real momentum (slides, rope, bhops)
 @export var fast_fall := 9.0   ## "falling fast": coming down at least this many m/s (the speed a landing kicks up dust). Less = most falls count, more = only big drops
-@export_range(0.0, 1.0) var low_health_at := 0.3   ## "low on health": at or under this much of your health (0.3 = 30%, the same as the red screen edge)
 @export var show_state := false:   ## a box on screen listing what's true now and what just happened (for designing weapons and effects)
 	set(v):
 		show_state = v
@@ -261,7 +261,7 @@ func update(delta: float) -> void:
 	if p.crawling or p.is_down():
 		f |= DOWN
 	health = clampf(p.health / maxf(p.max_health, 0.01), 0.0, 1.0)
-	if health > 0.0 and health <= low_health_at:
+	if health > 0.0 and health <= low_at():
 		f |= LOW_HEALTH
 	if p.abilities.untouchable():
 		f |= UNTOUCHABLE
@@ -281,6 +281,12 @@ func update(delta: float) -> void:
 	still_time = still_time + delta if f & STILL else 0.0
 	if _box != null:
 		_box.text = _readout()
+
+
+## You're low on health at or under this much of it: the HUD's Low Health Threshold, the same as the dark edge and the ring.
+func low_at() -> float:
+	var hud := get_tree().get_first_node_in_group(&"hud") as Hud
+	return hud.edges.low_health_at if hud != null else LOW_WITHOUT_HUD
 
 
 ## A respawn: as if nothing had happened yet.

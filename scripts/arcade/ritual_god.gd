@@ -38,6 +38,11 @@ var _time := 0.0
 @onready var _flame: Node3D = %Flame
 @onready var _stones: Array[Node] = %Stones.get_children()
 @onready var _fire_light: OmniLight3D = %FireLight
+
+
+## (Lab) The rest shows only while it moves.
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, {"ritual_god_moves": [true]})
 @onready var _name_light: OmniLight3D = %NameLight
 
 

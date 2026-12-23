@@ -148,3 +148,8 @@ func _enter_tree() -> void:
 
 var lab_section := "Jump pads"   ## its section in the Lab (F1)
 var lab_tab := "World"   ## the Lab tab that section sits in
+
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return {"power_scale": {"enabled": [true]}, "refresh_air": {"enabled": [true]}}

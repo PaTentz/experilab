@@ -27,6 +27,8 @@ func landed(time: float) -> void:
 		_in_a_row = 0
 
 
-## How much bigger the next one's meter is.
+## How much bigger the next one's meter is. (Long enough since the last one, and it's as it was.)
 func meter_mult() -> float:
+	if Fx.now() - _last > Conditions.control_window:
+		return 1.0
 	return 1.0 + Conditions.control_grow * float(_in_a_row)

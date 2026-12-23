@@ -89,6 +89,7 @@ const MOVED := {
 
 ## Settings that are gone with nothing in their place: a saved value for one is left out.
 const GONE: PackedStringArray = [
+	"Your state/low_health_at",   # 2026-12-23: the HUD's Low Health Threshold is the one for everything
 	"Sword/max_mult", "Sword/top_mult",   # 2026-12-22: the steps are x2, x3, x4, the same for every weapon
 	"Grapple/zip_time", "Grapple/max_hook_time", "Grapple/reel_with_forward",   # 2026-12-18: the hook pulls you all the way
 ]
@@ -127,6 +128,7 @@ static func carry_over(tuning: Dictionary) -> Dictionary:
 	_double_jump_in_metres(tuning)
 	_split_air_steering(tuning)
 	_widths_in_degrees(tuning)
+	_split_rope_steering(tuning)
 	return tuning
 
 
@@ -260,6 +262,13 @@ static func _widths_in_degrees(tuning: Dictionary) -> void:
 		var cosine: Variant = _take(tuning, was[0], was[1])
 		if cosine != null:
 			_put_new(tuning, was[0], was[2], snappedf(2.0 * rad_to_deg(acos(clampf(float(cosine), -1.0, 1.0))), 0.1))
+
+
+# 2026-12-23, steering on the hook's rope is two settings, the pull's and the swing's: what was tuned for both goes to each.
+static func _split_rope_steering(tuning: Dictionary) -> void:
+	var steer: Variant = _take(tuning, "Grapple", "steer_accel")
+	if steer != null:
+		_hand_to(tuning, "Grapple", {"pull_steer": steer, "swing_steer": steer})
 
 
 # ---------------------------------------------------------------- helpers

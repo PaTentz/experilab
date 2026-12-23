@@ -13,7 +13,10 @@ signal hook_punched   ## punched an enemy you just hooked
 signal ripped         ## your hand ripped into an enemy your parry opened
 
 @export_group("Punch")
-@export var enabled := true   ## you can punch (F)
+@export var enabled := true:   ## you can punch (F)
+	set(v):
+		enabled = v
+		_time_glints()
 @export var damage := 10.0   ## damage of a punch (10 = a pistol shot)
 @export var reach := 2.6   ## how far a punch reaches, in metres
 @export_range(0.0, 360.0, 1.0) var punch_width := 113.0   ## how wide a punch hits in front of you, in degrees across: more = wider (180 = everything in front of you)
@@ -23,9 +26,15 @@ signal ripped         ## your hand ripped into an enemy your parry opened
 @export_range(0.0, 30.0, 0.5) var punch_push := 7.0   ## how hard a punch shoves what it hits (m/s), less the heavier it is. 0 = it stays where it was
 
 @export_group("Parry")
-@export var can_parry := true   ## your punch can parry at all: blows, cuts and shots. Off: it never parries anything, it only hits. Nothing else changes (the glint and your sword's guard stay as they are)
-@export var parry_attacks := true   ## punching an enemy as it strikes (a leap, a kick) parries it: no damage, it's thrown back and lies open. Off: only its shots can be parried
-@export_range(0.0, 0.6, 0.01) var parry_window := 0.2:   ## how long after you press a blow that reaches you still counts as parried, in seconds; also how long before an enemy's blow falls your punch already meets it, and when it glints. More = easier
+@export var can_parry := true:   ## your punch can parry at all: blows, cuts and shots. Off: it never parries anything, it only hits. Your sword's guard stays as it is, and the white glint goes by its Perfect Guard Time
+	set(v):
+		can_parry = v
+		_time_glints()
+@export var parry_attacks := true:   ## punching an enemy as it strikes (a leap, a kick) parries it: no damage, it's thrown back and lies open. Off: only its shots can be parried
+	set(v):
+		parry_attacks = v
+		_time_glints()
+@export_range(0.0, 0.6, 0.01) var parry_window := 0.2:   ## how long after you press a blow that reaches you still counts as parried, in seconds; also how long before an enemy's blow falls your punch already meets it. More = easier. Enemies glint white this long before a blow you can parry (your sword's Perfect Guard Time before it, if that is longer)
 	set(v):
 		parry_window = v
 		_time_glints()
@@ -37,7 +46,7 @@ signal ripped         ## your hand ripped into an enemy your parry opened
 @export var parry_aim_assist := 0.96    ## how close to your crosshair an enemy must be for a parried shot to aim itself at it (closer to 1 = stricter); otherwise it flies straight ahead
 @export var parry_heal := 10.0          ## health you get back for each parry
 @export var parry_opens := true   ## a parried blow leaves the enemy alive and down (open for your rip, below) instead of killing it: its damage stops just short. Off: a parry's damage can kill, as before
-@export var glint := true:   ## a blow you can parry glints on the limb that will hit, the moment you can parry it (Parry Time before it lands): that's when to punch. Off: no glint
+@export var glint := true:   ## a blow you can parry glints on the limb that will hit, the moment you can parry it: that's when to punch or guard. How long before it lands: Parry Time or the sword's Perfect Guard Time, the longer one you can use. Off: no glint
 	set(v):
 		glint = v
 		_time_glints()
@@ -77,6 +86,7 @@ var plain_arm := false:   ## the plain block arm is what you see (PlayerBody: it
 var _active := 0.0
 var _cd := 0.0
 var _hit_this_punch: Array = []
+var _look_at_times := 0.0   ## seconds to the next look at how long you have to parry (your sword's settings and what you carry change too)
 
 # A blow you could have parried just hit you: who, the health it took, how long a parry leaves it down, and when (Fx.now)
 var _late_by: Fighter
@@ -157,10 +167,22 @@ static func _block_piece(called: String, mesh: Mesh) -> MeshInstance3D:
 	return g
 
 
-## When enemies glint before a blow you can parry, and if they do at all. Every parry goes by it, the sword's guard too, so it
-## doesn't matter whether your punch is on.
+const NO_PARRY_LEAD := 0.15   ## how long before a blow enemies glint while nothing of yours can parry
+
+
+## When enemies glint before a blow you can parry, and if they do at all: as soon as a parry of yours would work, so the longest
+## time you have, your punch's or the perfect guard's of a blade you carry. With neither: NO_PARRY_LEAD.
 func _time_glints() -> void:
-	Fighter.parry_lead = parry_window
+	var times: Array[float] = []
+	if enabled and can_parry and parry_attacks:
+		times.append(parry_window)
+	if player != null and player.is_node_ready():   # (before that you carry nothing yet)
+		for slot in player.arsenal.loadout():
+			var blade := player.sword.stats_of(slot)
+			if blade != null and blade.guard_enabled:
+				times.append(blade.guard_perfect_window)
+	Fighter.parry_lead = times.max() if not times.is_empty() else NO_PARRY_LEAD
+	Fighter.punch_lead = parry_window
 	Fighter.glint_on = glint
 
 
@@ -181,6 +203,10 @@ func _on_glint(f: Fighter, at: Node3D, left: float) -> void:
 func after_step(delta: float) -> void:
 	_cd -= delta
 	since_punch += delta
+	_look_at_times -= delta
+	if _look_at_times <= 0.0:
+		_look_at_times = 0.1
+		_time_glints()
 	if enabled and _cd <= 0.0 and Input.is_action_just_pressed("melee") and Screens.has_mouse():
 		punch()
 	if _active > 0.0:
@@ -452,7 +478,7 @@ func _rip(f: Fighter) -> void:
 	if r != null and r.damage > 0.0:
 		player.hit_confirmed.emit(r)
 	if rip_blood:
-		Fx.hit_bits(at, (player.camera.global_position - at).normalized(), 28, 7.0, [rip_heart_color, Color(0.55, 0.02, 0.05), Color(0.2, 0.0, 0.02)])
+		Fx.throw_bits(at, (player.camera.global_position - at).normalized(), 28, 7.0, [rip_heart_color, Color(0.55, 0.02, 0.05), Color(0.2, 0.0, 0.02)])
 	if rip_freeze > 0.0:
 		Fx.hitstop(rip_freeze)
 	if rip_shake > 0.0:
@@ -496,15 +522,17 @@ func _bind_sounds() -> void:
 	hook_punched.connect(func() -> void: Sfx.play("slam"))
 
 
-## The punch's own parry settings: shown while Punch Can Parry is on. (Parry Time and the
-## glint stay: they also time the white glint everyone sees.) The glint's and the rip's: with their own switches.
+## The punch's own parry settings: shown while Punch Can Parry is on, the ones for blows with Parry Enemy Attacks too. The rip's: only
+## a parried blow opens an enemy for it. (The glint stays: it's for the sword's guard too.)
 func lab_needs() -> Dictionary:
 	var out := {}
-	for p: String in ["parry_attacks", "parry_late", "parry_push", "parry_reach", "parry_speed_mult", "parry_damage_mult",
-			"parry_aim_assist", "parry_heal", "parry_opens"]:
+	for p: String in ["parry_attacks", "parry_reach", "parry_speed_mult", "parry_damage_mult", "parry_aim_assist", "parry_heal"]:
 		out[p] = {can_parry = [true]}
+	for p: String in ["parry_window", "parry_late", "parry_push", "parry_opens"]:
+		out[p] = {can_parry = [true], parry_attacks = [true]}
+	out["rip"] = {can_parry = [true], parry_attacks = [true], parry_opens = [true]}
 	for p: String in ["rip_damage", "rip_freeze", "rip_shake", "rip_hold", "rip_blood", "rip_heart", "rip_heart_color"]:
-		out[p] = {rip = [true]}
+		out[p] = {can_parry = [true], parry_attacks = [true], parry_opens = [true], rip = [true]}
 	out["glint_size"] = {glint = [true]}
 	return out
 

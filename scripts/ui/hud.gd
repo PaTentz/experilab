@@ -142,3 +142,9 @@ func shown(what: String, after := -1.0, fade_in := -1.0, fade_out := -1.0) -> fl
 ## sizes stay in its file: those are read once).
 func lab_sections() -> Array:
 	return [["HUD colors", [UiStyle.LOOK], "HUD & screen", false, ["gold", "ink", "cyan", "dim_text", "small", "mid", "big", "outline_px"]]]
+
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var fades := {"always_show": [false]}
+	return {"fade_after": fades, "fade_in_time": fades, "fade_out_time": fades}

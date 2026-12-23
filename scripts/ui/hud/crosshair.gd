@@ -8,17 +8,17 @@ extends HudWidget
 @export var weapon_crosshairs := true      ## each gun has its own crosshair that grows and shrinks with its real accuracy (off: one fixed cross)
 
 @export_group("Crosshair look")
-@export var crosshair_color := Color(1.0, 1.0, 1.0, 0.95)        ## the crosshair's colour, for every weapon (the curves the sword can have start from it)
+@export var crosshair_color := Color(1.0, 1.0, 1.0, 0.95)        ## the crosshair's colour, for every weapon (the curves round it start from it)
 @export_range(0.0, 1.0, 0.05) var crosshair_opacity := 1.0   ## how solid the crosshair and its dark edge are: 1 = solid, 0 = gone
 @export var crosshair_edge_color := Color(0.1, 0.05, 0.2, 0.8)   ## the dark edge round the crosshair, the hit marker, the rings and the words under it. More solid = reads better on bright walls
 @export_range(0.5, 4.0, 0.1) var crosshair_dot_size := 2.2   ## how big the dot crosshair is, for every gun that uses the dot (the white, its radius in pixels). Less = a smaller, sharper dot; more = easier to see
 @export_range(0.2, 4.0, 0.05) var crosshair_dot_width := 1.0   ## the dot's width, times its size: 1 = round, 2 = twice as wide (a dash), 0.5 = half as wide
 @export_range(0.2, 4.0, 0.05) var crosshair_dot_height := 1.0   ## the dot's height, times its size: 1 = round, 2 = twice as tall, 0.5 = half as tall (a flat line)
-@export_range(1.0, 20.0, 0.5) var small_cross_size := 3.5   ## the small cross: how long each of its four lines is, from the middle, in pixels. Less = tinier
-@export_range(0.5, 6.0, 0.25) var small_cross_thickness := 1.5   ## the small cross: how thick its lines are, in pixels
-@export_range(0.0, 15.0, 0.5) var small_cross_gap := 0.0   ## the small cross: the empty space in its middle, in pixels. 0 = a full plus, more = four separate lines
+@export_range(1.0, 20.0, 0.5) var small_cross_size := 3.5   ## only for weapons set to the small cross: how long each of its four lines is, from the middle, in pixels. Less = tinier
+@export_range(0.5, 6.0, 0.25) var small_cross_thickness := 1.5   ## only for weapons set to the small cross: how thick its lines are, in pixels
+@export_range(0.0, 15.0, 0.5) var small_cross_gap := 0.0   ## only for weapons set to the small cross: the empty space in its middle, in pixels. 0 = a full plus, more = four separate lines
 @export_range(0.0, 3.0, 0.1) var crosshair_edge := 1.0   ## how thick the dark edge round every crosshair is, in pixels on each side of its lines (round the dots a little more, x1.3). Less = more of it is white (0 = no edge, hard to see on bright walls); more = a heavier outline
-@export_range(0.3, 3.0, 0.05) var crosshair_size := 1.0   ## how big the cross and the circle crosshairs are: the length and thickness of their lines and the circle's middle dot (the gap and the circle still show the real spread). Less = smaller and finer; more = bigger and bolder
+@export_range(0.3, 3.0, 0.05) var crosshair_size := 1.0   ## how big the cross and the circle are, for weapons set to one of those (and the one fixed cross, with Crosshair Per Weapon off): the length and thickness of their lines and the circle's middle dot (the gap and the circle still show the real spread). Less = smaller and finer; more = bigger and bolder
 
 ## The shapes (WeaponDef.crosshair has the same numbers).
 enum { PLAIN = -1, CROSS, CIRCLE, DOT, OWN, SMALL_CROSS }
@@ -130,3 +130,16 @@ func ring_shows(cone: float, shape := DOT) -> bool:
 	if shape == SMALL_CROSS:
 		return cone > small_cross_gap + small_cross_size + crosshair_edge + 1.2
 	return cone > crosshair_dot_size * maxf(crosshair_dot_width, crosshair_dot_height) + 1.3 * crosshair_edge + 1.2
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+## (The dark edge's colour is the rings' and the words' too: always there.)
+func lab_needs() -> Dictionary:
+	var out := {}
+	for p: String in ["weapon_crosshairs", "crosshair_color", "crosshair_opacity", "crosshair_edge", "crosshair_size"]:
+		out[p] = {"crosshair": [true]}
+	for p: String in ["crosshair_dot_size", "crosshair_dot_width", "crosshair_dot_height", "small_cross_size", "small_cross_thickness", "small_cross_gap"]:
+		out[p] = {"crosshair": [true], "weapon_crosshairs": [true]}
+	return out

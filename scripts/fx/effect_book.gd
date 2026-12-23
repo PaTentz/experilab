@@ -57,8 +57,20 @@ const EXPLODERS := [
 const NOT_FOR_LUMPS := ["streak", "splinters", "cools"]   ## what only sparks do, not lumps of stone
 
 
+## The ones of KILLS that can die, so have a page in the Lab. (Two that are one boss can't yet: phase 1 ends with them walking out.
+## When they get a way to die, this goes.)
+static func kills_shown() -> Array:
+	return KILLS.filter(func(e: Array) -> bool: return LabEnemyTabs.pair_of(e[0]) == null)
+
+
 ## Every section, as the Lab wants them: [section, objects, tab, changes the fight, settings to leave out].
 static func lab_sections() -> Array:
+	Fx.slam_pieces.lumps = true
+	Fx.hook_pieces.lumps = true
+	Fx.slam_pieces.only_with = {"Slam floor/enabled": [true]}
+	Fx.boss_confetti.only_with = {"FX/finisher_enabled": [true]}
+	Fx.heal_flask_burst.only_with = {"Player/souls_rules": [true]}
+	Fx.heal_flask_burst.sparks.only_with = {"Player/souls_rules": [true]}
 	var out := [["Kill moment", [Fx.kill_moment], "Hits & kills", false],
 		["Attack colors", [AttackColors.LOOK], "Enemies", false],
 		["Boss kill confetti", [Fx.boss_confetti], "Hits & kills", false],
@@ -85,7 +97,7 @@ static func lab_sections() -> Array:
 		["Breaking cover burst", [Fx.breaking_cover_burst], "World", false],
 		["Breaking cover burst sparks", [Fx.breaking_cover_burst.sparks], "World", false],
 		["Leprechaun gold sparks", [Fx.leprechaun_gold], "World", false]]
-	for e: Array in KILLS:
+	for e: Array in kills_shown():
 		out.append_array((e[1] as KillLook).lab_sections(e[0]))
 	for e: Array in HITS:
 		out.append([e[0], [e[1]], e[2], false, ["count", "speed"]])   # (how many and how fast: its Hit Spark Amount and Speed)

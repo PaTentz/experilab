@@ -149,6 +149,7 @@ func _framework_checks(player) -> void:
 	var slashed: bool = used == [&"sword"]
 	await _hold_weapon(player, rifle)
 	root.get_node("Lab").set_value("Loadout", "aim_needs_scope", false)   # (the rifle aims, to see who gets right mouse)
+	root.get_node("Lab").set_value("Assault rifle", "right_mouse", 2)
 	lau.on = true
 	Input.action_press("aim")
 	await _frames(20)
@@ -159,6 +160,7 @@ func _framework_checks(player) -> void:
 	var aims_again: bool = gun.aim_amount > 0.5 and player.buttons.held(gun, &"aim")
 	Input.action_release("aim")
 	root.get_node("Lab").set_value("Loadout", "aim_needs_scope", null)
+	root.get_node("Lab").set_value("Assault rifle", "right_mouse", null)
 	await _frames(15)
 	player.arsenal.used.disconnect(on_used)
 	_check("weapons: the buttons go to what you hold (the gun's or the sword's, never both); with the sword out the gun stands down (its magazine stays); the launcher takes right mouse while on",
@@ -929,6 +931,13 @@ func _carrying_checks(player) -> void:
 	lo.change_on_retry = false
 	var death_off: bool = not lo.can_change() and not fa.loadout_key(l_key)
 	lo.change_on_retry = true
+	var end_screen = load("res://scripts/ui/fight_end.gd").new()
+	var offers: Array = [end_screen._again_keys(player).contains("change loadout")]
+	lo.carry = 0   # (carrying everything: nothing to change)
+	offers.append_array([end_screen._again_keys(player).contains("change loadout"), fa.loadout_key(l_key)])
+	lo.carry = 1
+	end_screen.free()
+	_check("the death screen offers changing your loadout only when there's something to change: not while you carry everything, L does nothing then", offers == [true, false, false], offers)
 	fa.queue_free()
 	rack.queue_free()
 	dm.queue_free()
@@ -2284,6 +2293,10 @@ func _pullback_checks() -> void:
 	var limited: Vector3 = HM.sway_target(Vector2.ZERO, run * 3.0, 1.0, 3.0, 1.0, 3.0, 0.09)[0]
 	var strafe0: Vector3 = HM.sway_target(Vector2.ZERO, side, 1.0, 3.0, 1.0, 0.0)[0]
 	var strafe3: Vector3 = HM.sway_target(Vector2.ZERO, side, 1.0, 3.0, 1.0, 3.0)[0]
+	var flick := Vector2(9.0, 0.0)   # (far past what the limit lets through)
+	var swings: Array = [1.0, 2.0].map(func(most: float) -> Array: return HM.sway_target(flick, side * 3.0, 3.0, 3.0, 1.0, 0.0, 0.09, most))
+	_check("Sway Limit: 1 is the 8 cm and 0.3 radians it always was, 2 is twice that",
+		is_equal_approx(absf(swings[0][0].x), 0.08) and is_equal_approx(absf(swings[1][0].x), 0.16) and is_equal_approx(absf(swings[0][1].y), 0.3) and absf(swings[1][1].y) > 0.35, swings)
 	var sword: Vector3 = HM.sway_target(Vector2.ZERO, run, 1.0, 3.0)[0]   # (the sword: Movement Sway for all of it, as before)
 	lab.set_value("Gun motion", "move_lean", 3.0)
 	var next_start: Dictionary = TuningMigrations.carry_over(lab._overrides.duplicate(true)).get("Gun motion", {})

@@ -323,7 +323,7 @@ script = ExtResource("p_grapple")
 [node name="State" type="Node" parent="." node_paths=PackedStringArray("player")]
 editor_description = "What you are doing right now (sliding, in the air, just parried...), for weapons and effects that ask. It does nothing by itself.
 File: scripts/player/player_state.gd
-In the Lab (F1): Testing > Limits for fast, falling and low health
+In the Lab (F1): Testing > Limits for standing still, fast and falling
 A number saved in the Lab wins over the one here."
 script = ExtResource("p_state")
 player = NodePath("..")

@@ -166,20 +166,33 @@ func action_on(button: int) -> WeaponAction:
 
 ## What right mouse does with it right now (`s`: its live gun stats): of its second actions that are
 ## allowed, the one its numbers pick (WeaponStats.right_mouse, from 0; the others are kept for its variants).
-## Aiming is skipped on a gun that can't aim (WeaponStats.can_aim), so the next one gets the button: the
-## shotgun aims or kicks back, never both. Null: nothing.
+## Aiming comes after the others, and only while the gun can (WeaponStats.can_aim): so the others keep their
+## numbers whether it can or not. A number past the last picks the last. Null: nothing.
 func second_now(s: WeaponStats) -> WeaponAction:
 	var all := seconds(s)
 	return all[clampi(s.right_mouse if s != null else 0, 0, all.size() - 1)] if not all.is_empty() else null
 
 
-## Its right mouse uses that are allowed now, in its file's order.
+## Its right mouse uses that are allowed now: its abilities, then aiming.
 func seconds(s: WeaponStats) -> Array[WeaponAction]:
+	var out := abilities()
+	if aims() and s != null and s.can_aim():
+		out.append(action(&"aim"))
+	return out
+
+
+## Its right mouse uses besides aiming, in its file's order.
+func abilities() -> Array[WeaponAction]:
 	var out: Array[WeaponAction] = []
 	for a in actions:
-		if a != null and a.button == WeaponAction.UseButton.SECOND and (a.id != &"aim" or (s != null and s.can_aim())):
+		if a != null and a.button == WeaponAction.UseButton.SECOND and a.id != &"aim":
 			out.append(a)
 	return out
+
+
+## Its file has aiming on right mouse (whether it can now: WeaponStats.can_aim).
+func aims() -> bool:
+	return action(&"aim") != null
 
 
 ## Its word for a button on the key list ("shoot", "aim"; empty: that button does nothing).

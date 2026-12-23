@@ -35,20 +35,20 @@ const CLICK := 0.001         ## a click always counts on the tick it's made, how
 
 @export_group("Shot feel")
 ## The same rules for every gun: each gun's shot_weight (its Feel knob) picks how much of these it gets.
-@export_range(0.0, 3.0) var shot_kick := 1.0     ## how hard every gun kicks in your hands on a shot, times each gun's own (its Kick in your hands). 0 = no gun moves
+@export_range(0.0, 6.0) var shot_kick := 1.0     ## how hard every gun kicks in your hands on a shot, times each gun's own (its Kick in your hands). 0 = no gun moves
 @export_range(0.0, 3.0) var shot_shake := 1.0    ## how much every shot shakes the screen
 @export_range(0.0, 6.0) var shot_zoom := 2.0     ## degrees the heaviest shots punch the view in (medium ones a little, light ones none)
 @export_range(0.0, 0.15) var head_freeze := 0.05 ## seconds a head hit freezes the game with the heaviest guns (medium ones shorter, light ones none, so a fast gun never stutters)
 
 @export_group("On the move")
 @export var steady_on_the_move := true   ## on: running, jumping and swinging don't spoil your aim. Off: shots spread wider the faster you go, so you stop to shoot well
-## on: only guns with a scope (the sniper, the rail) aim on right mouse; on the others it's their second use
-## (the shotgun's Kickback), or nothing yet. Off: every gun aims down its sights, as it used to
+## on: only guns with a scope (the sniper, the rail) can aim on right mouse; on the others it's their own ability
+## (the shotgun's Kickback). Off: every gun can aim down its sights; one with an ability does once its Right Mouse is set to aiming
 @export var aim_needs_scope := true:
 	set(v):
 		aim_needs_scope = v
 		WeaponStats.aim_needs_scope = v
-@export var shots_push_you := false      ## on: the shotgun also throws you by itself, when you fire it at the floor or in the air (how it used to work). Off: only its Kickback (right mouse) throws you
+@export var shots_push_you := false      ## on: a normal shot throws you too, with every gun that has a Blast Jump Speed (at the floor: up) or an Air Push (in the air: back). As they're made, that's only the shotgun. Off: only the shotgun's Kickback (right mouse) does
 
 @export_group("Loadout")
 @export_range(0.0, 0.4) var fire_buffer := 0.15   ## a click this many seconds before the gun is ready (mid-switch or between shots) still fires
@@ -726,18 +726,13 @@ func lab_target(d: WeaponDef) -> Object:
 	return stats_of(Weapons.LIST.find(d))
 
 
+## Nothing reloads while ammo is endless.
+func lab_needs() -> Dictionary:
+	return {"hot_swap": {"Ammo/endless": [false]}, "hot_swap_time_mult": {"Ammo/endless": [false], "hot_swap": [true]}}
+
+
 func lab_sections() -> Array:
 	return GunLab.sections(self, super())
-
-
-## Aim Needs Scope decides which aiming settings every gun's own section shows (WeaponStats.lab_needs).
-func lab_switches(setting: String) -> Array[String]:
-	var out: Array[String] = []
-	if setting == "aim_needs_scope":
-		for d: WeaponDef in Weapons.LIST:
-			if works(d):
-				out.append(d.lab_section)
-	return out
 
 
 ## (Telemetry calls this on your own player only.)

@@ -64,7 +64,7 @@ extends HudWidget
 @export_range(1, 12) var most_warnings := 3
 ## Only enemies that can reach you with it, plus this many metres. More = you're told of attacks that still fall short.
 @export_range(0.0, 30.0, 0.5) var warn_margin := 3.0
-## Shots and flying cuts too: a thin mark of their own, outside the others.
+## Shots and flying cuts get a mark too (thin and outside the others only with One Mark Per Side off).
 @export var shot_marks := true
 ## Only shots that get to you within this many seconds.
 @export_range(0.1, 5.0, 0.1) var shot_time := 1.3

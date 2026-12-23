@@ -5,18 +5,18 @@ extends PlayerPart
 ## of yours (Fighter._land_hit), Player about every hit on you.
 ## (A weapon's own kick and freezes are in its section; an enemy's flash and death in its own.)
 
-@export_range(0.0, 2.0, 0.05) var fight_feel := 1.0   ## how strong everything in this section is at once: 0 = none of it, 1 = as set below, 2 = double
+@export_range(0.0, 2.0, 0.05) var fight_feel := 1.0   ## how strong all of these are at once: the freezes, shakes and kicks of the view when you hit, punch, parry, kill or get hit, the white flash of a parry, how much further a big hit tilts an enemy. 1 = each as it's set, 2 = double, 0 = none of them (nor the slow motion of the last kill). Not the sparks, not a parry's glass, ring and burst, not the sword's own freezes
 
 @export_group("Your hits")
-@export_range(0.0, 0.3, 0.005) var big_hit_freeze := 0.1   ## a really big hit (big_hit_at or more) freezes the game this many seconds. Smaller ones less, down to none at 20 damage. More = heavier, too much = it stutters
-@export_range(25.0, 250.0, 2.5) var big_hit_at := 100.0   ## how much damage counts as a really big hit (10 = a pistol shot)
+@export_range(0.0, 0.3, 0.005) var big_hit_freeze := 0.1   ## a really big hit (big_hit_at or more) freezes the game this many seconds. Smaller ones less, down to none at 20 damage. More = heavier, too much = it stutters. Not for sword cuts while Clear Freezes is on: those have their own (Weapons > Sword > Freezes when you cut and kill)
+@export_range(25.0, 250.0, 2.5) var big_hit_at := 100.0   ## how much damage counts as a really big hit (10 = a pistol shot). Not for sword cuts while Clear Freezes is on: those have their own (Weapons > Sword > Freezes when you cut and kill)
 @export_range(0.0, 0.2, 0.005) var punch_freeze := 0.07   ## a punch that lands freezes the game this many seconds. 0 = none
 @export_range(0.0, 3.0, 0.05) var punch_jolt := 1.0   ## how hard your view is thrown forward with a punch that lands, like your whole body is behind it. 0 = not at all
 @export_range(0.0, 1.0, 0.01) var punch_shake := 0.25   ## how much a punch that lands shakes the view
 @export_range(0.0, 1.0, 0.01) var punch_swing_shake := 0.08   ## how much the view shakes when you throw a punch, landed or not. 0 = none
 @export_range(0.0, 0.3, 0.005) var hook_punch_freeze := 0.12   ## a hook punch (hook an enemy, punch as you arrive) freezes the game this many seconds. 0 = only the normal punch's freeze
 @export_range(0.0, 1.0, 0.01) var hook_punch_shake := 0.6   ## how much a hook punch shakes the view, on top of a normal punch's shake
-@export_range(0.0, 2.0, 0.05) var enemy_lean := 1.0   ## how much more an enemy is thrown back by a big hit than by a small one. 0 = every hit moves it the same
+@export_range(0.0, 2.0, 0.05) var enemy_lean := 1.0   ## how much further an enemy's body tilts from a big hit than from a small one. 0 = every hit tilts it the same. One with Hit Tilt 0 doesn't tilt at all
 
 @export_group("Your parries")
 @export_range(0.0, 0.4, 0.005) var parry_freeze := 0.16   ## a parry (fist or sword) freezes the game this many seconds: the moment you won. More = bigger, too much = it interrupts you
@@ -29,11 +29,11 @@ extends PlayerPart
 @export_range(0.0, 20.0, 0.05) var parry_burst := 1.0   ## how big the burst of sparks and the ring are where you met it. 0 = none
 
 @export_group("Your kills")
-@export_range(0.0, 0.3, 0.005) var kill_freeze := 0.08   ## killing an enemy freezes the game this many seconds, so you feel it go. 0 = none
-@export_range(0.0, 0.3, 0.005) var dash_kill_freeze := 0.02   ## the same for a kill in the middle of a dash: short, so you fly on through them. More = each body stops you for a moment
+@export_range(0.0, 0.3, 0.005) var kill_freeze := 0.08   ## killing an enemy freezes the game this many seconds, so you feel it go. 0 = none. Not for sword cuts while Clear Freezes is on: those have their own (Weapons > Sword > Freezes when you cut and kill)
+@export_range(0.0, 0.3, 0.005) var dash_kill_freeze := 0.02   ## the same for a kill in the middle of a dash: short, so you fly on through them. More = each body stops you for a moment. Not for sword cuts while Clear Freezes is on: those have their own (Weapons > Sword > Freezes when you cut and kill)
 @export_range(0.0, 20.0, 0.5) var kill_kick := 4.0   ## how many degrees the view punches in on a kill. 0 = none
 @export_range(0.0, 1.0, 0.01) var kill_shake := 0.2   ## how much a kill shakes the view, however far away it was
-@export_range(0.05, 1.0, 0.05) var last_kill_slow := 0.3   ## the last kill of a fight slows the game to this speed for a moment (0.3 = 30%). 1 = no slow motion. Bosses have their own
+@export_range(0.05, 1.0, 0.05) var last_kill_slow := 0.3   ## the last kill of a fight slows the game to this speed for a moment (0.3 = 30%). 1 = no slow motion. Bosses too, except one that has its own Kill Moment on (Hits & kills > When you kill a boss)
 @export_range(0.1, 3.0, 0.05) var last_kill_time := 0.9   ## how long that slow motion lasts, in real seconds
 
 @export_group("Getting hit")
@@ -68,14 +68,14 @@ func freeze_for(damage: float) -> float:
 
 ## A hit of yours landed on `f` (its result known, its death done).
 func landed(f: Fighter, hit: HitInfo, r: HitResult) -> void:
-	if fight_feel <= 0.0 or r.damage <= 0.0:
+	if r.damage <= 0.0:
 		return
 	if not player.is_dashing() and not Combat.now.own_freeze:   # (through them, not into them)
 		Fx.hitstop(freeze_for(f.feel.blast if f.feel != null else r.damage))
 	var sparks := hit.hit_sparks if hit.hit_sparks != null else Fx.hit_sparks   # (each weapon its own)
 	if sparks.hit_bits > 0.0:
 		var colors: Array = f.feel.death_bits if f.feel != null else []
-		Fx.hit_bits(hit.at, hit.from_dir, sparks.count_for(r.damage, fight_feel), sparks.hit_bits_speed, colors, sparks)
+		Fx.hit_bits(hit.at, hit.from_dir, sparks.count_for(r.damage), sparks.hit_bits_speed, colors, sparks)
 	if r.killed:
 		_killed(f)
 
@@ -87,7 +87,7 @@ func _killed(f: Fighter) -> void:
 		Fx.hitstop((dash_kill_freeze if player.is_dashing() else kill_freeze) * fight_feel)
 	player.camera.punch_fov(-kill_kick * fight_feel)
 	player.camera.add_trauma(kill_shake * fight_feel)
-	if f.arena != null and f.arena.won and last_kill_slow < 1.0:
+	if f.arena != null and f.arena.won and last_kill_slow < 1.0 and fight_feel > 0.0:
 		Fx.slowmo(last_kill_slow, last_kill_time)
 
 
@@ -122,12 +122,10 @@ func right_on_time() -> void:
 
 ## You parried something at `at`, sent off along `way` (fist or sword, a shot or a blow).
 func parried(at: Vector3, way: Vector3) -> void:
-	if fight_feel <= 0.0:
-		return
 	right_on_time()
 	Fx.crack_air(at, parry_color)
 	if parry_burst > 0.0:
-		Fx.impact(at, parry_color.lightened(0.6), 3.0 * parry_burst)
+		Fx.parry_flash(at, parry_color.lightened(0.6), 3.0 * parry_burst)
 		Fx.shockwave(at, 2.5 * parry_burst, parry_color, Fx.parry_ring)
 		Fx.spray(Fx.parry_sparks, at, way, [Color.WHITE, parry_color], 1.0, roundi(Fx.parry_sparks.count * parry_burst))
 
@@ -148,7 +146,7 @@ func lab_needs() -> Dictionary:
 
 ## Something hit you for `amount`, travelling along `way` (`by`: the enemy that did it, if one did).
 func hurt(amount: float, way: Vector3, by: Node = null) -> void:
-	if same_hurt_freeze and by is Fighter and (by as Fighter).feel != null:   # (its shots too, not only its body)
+	if by is Fighter and (by as Fighter).feel != null:   # (its shots too, not only its body)
 		(by as Fighter).feel.hit_you(amount)
 	var k := clampf(amount / USUAL, 0.3, 2.0) * fight_feel
 	player.camera.add_trauma(hurt_shake * k)

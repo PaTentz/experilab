@@ -73,8 +73,8 @@ Example: "Cathedral fight" in scenes/levels/throat.tscn.
 | Part | Scene | |
 |---|---|---|
 | Arcade cabinet | arcade_cabinet.tscn (ArcadeCabinet) | `game_path` (the game's scene), `title` and `neon` (its name on top and the colour) |
-| THREE LEMONS | lemons_cabinet.tscn | held by the game's own Grandma, carved from wood: her arm is the lever, her handbag the coin tray. What moves on her: `scripts/arcade/grandma.gd`, Lab > World > Arcade Grandma |
-| RITUAL LOOP | ritual_cabinet.tscn | held by the god of the game's title screen. What moves on it: `scripts/arcade/ritual_god.gd`, Lab > World > Arcade Ritual God |
+| THREE LEMONS | lemons_cabinet.tscn | held by the game's own Grandma, carved from wood: her arm is the lever, her handbag the coin tray. What moves on her: `scripts/arcade/grandma.gd`, Lab > World > Arcade > Grandma |
+| RITUAL LOOP | ritual_cabinet.tscn | held by the god of the game's title screen. What moves on it: `scripts/arcade/ritual_god.gd`, Lab > World > Arcade > Ritual God |
 | A Totally Safe Tower | tower_cabinet.tscn | the same machine in a body of its own |
 | The Consultant | consultant.tscn (Consultant) | where he stands and faces |
 

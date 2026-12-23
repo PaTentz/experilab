@@ -32,7 +32,7 @@ static func toss(gun: Gun, a: WeaponAction) -> void:
 	var ahead := -player.global_basis.z
 	var v := ahead * file.speed + Vector3.UP * file.toss_up + player.velocity * file.toss_carry
 	var power := (gun.stats.perfect_damage_mult if gun.perfect_buff > 0.0 else 1.0) * gun.speed_mult()
-	var flying := Shot.fire_yours(file, player, gun.def(), start(player, ahead, TOSS_DOWN), v, gun, null, v.length() / maxf(file.speed, 0.01),
+	var flying := Shot.fire_yours(file, player, gun.def(), start(player, ahead, TOSS_DOWN), v, gun, null, v.length() / maxf(file.speed, Shot.SLOWEST),
 		power, gun.stats.head_mult)
 	if flying != null:
 		flying.action = a.id

@@ -5,6 +5,7 @@ extends RefCounted
 ## readout, draw_*); it only reads the gun.
 
 const TOP := -PI * 0.5                     ## the arcs round the crosshair start at the top
+const LOW_AMMO_WAY := Vector2(0.55, 0.95)  ## the low ammo count sits this way from the middle: down, a bit right
 const JAM := Color(1.0, 0.3, 0.35)         ## a jammed reload's ring
 
 
@@ -61,8 +62,8 @@ static func _ammo(gun: Gun, hud: Hud) -> Dictionary:
 
 # ---------------------------------------------------------------- round the crosshair
 
-## With Speed Adds Damage on: the sword's two curves (their settings are the sword's: Lab > Weapons >
-## Sword, Curves) for this gun's speed damage, outside its spread.
+## With Speed Adds Damage on: the sword's two curves (their settings are the sword's: Lab > HUD & screen >
+## Rings round the crosshair) for this gun's speed damage, outside its spread.
 static func draw_curves(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, cone: float) -> void:
 	if not gun.player.momentum.speed_damage:
 		return
@@ -101,7 +102,7 @@ static func _draw_charge(hud: Hud, cv: CanvasItem, c: Vector2, r: float, amount:
 	cv.draw_arc(c, r, TOP, TOP + TAU * amount, 48, hud.gauges.charge_color if amount < 1.0 else Color.WHITE, 2.5)
 
 
-## A gun that heats: an arc under the crosshair, on the ring (Lab > HUD & screen > Heat arc).
+## A gun that heats: an arc under the crosshair, on the ring (Lab > HUD & screen > Rings round the crosshair).
 static func _draw_heat(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2) -> void:
 	if gun.stats.heat_shots <= 0 or not hud.gauges.heat_arc:
 		return
@@ -190,4 +191,4 @@ static func _draw_low_ammo(gun: Gun, hud: Hud, cv: CanvasItem, c: Vector2) -> vo
 		return
 	var col := UiStyle.DANGER if gun.ammo <= 1 or gun.ammo * 10 <= size else UiStyle.USE
 	var t := "%d" % gun.ammo if gun.ammo > 0 else "reload"
-	UiStyle.hud_text(cv, c + Vector2(hud.health_ring.radius() * 0.55, hud.health_ring.radius() * 0.95), t, UiStyle.HUD_SMALL, col, hud.get_theme_default_font())
+	UiStyle.hud_text(cv, c + LOW_AMMO_WAY.normalized() * hud.gauges.low_ammo_distance, t, UiStyle.HUD_SMALL, col, hud.get_theme_default_font())

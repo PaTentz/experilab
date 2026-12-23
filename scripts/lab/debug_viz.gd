@@ -7,7 +7,7 @@ extends Node
 @export var show_shots := false         ## draws every shot as a line: red = hit an enemy, yellow = hit the level, grey = missed
 @export var shot_duration := 1.5   ## how long shot lines stay visible, in seconds
 @export var show_velocity := false      ## draws arrows at your feet: green = where you're moving, cyan = where your keys are pushing
-@export var show_wall_probes := false   ## draws the four checks that find walls for wall-running and wall-kicks
+@export var show_wall_probes := false   ## draws the four checks that find walls for wall-running and wall-kicks, as far as they reach (Wall-Run Reach)
 @export var show_hitboxes := false      ## draws enemy hitboxes and the line where head shots start
 @export var show_ground_normal := false   ## draws an arrow showing the slope of the ground under you
 @export var show_nav := false          ## draws the floor enemies can walk on (blue edges) and each walker's route (orange = going around something)
@@ -58,9 +58,10 @@ func _process(_delta: float) -> void:
 
 	if show_wall_probes:
 		var wall_n: Vector3 = p.wallrun.last_wall_normal
+		var reach := (p.collider.shape as CapsuleShape3D).radius + p.wallrun.wallrun_reach
 		for d: Vector3 in [p.global_basis.x, -p.global_basis.x, -p.global_basis.z, p.global_basis.z]:
 			var hit := wall_n != Vector3.ZERO and d.dot(-wall_n) > 0.7
-			DebugDraw3D.draw_line(center, center + d * 0.85, Color(1.0, 0.3, 0.2) if hit else Color(0.6, 0.6, 0.6))
+			DebugDraw3D.draw_line(center, center + d * reach, Color(1.0, 0.3, 0.2) if hit else Color(0.6, 0.6, 0.6))
 		if wall_n != Vector3.ZERO:
 			DebugDraw3D.draw_arrow(center, center + wall_n * 1.2, Color(1.0, 0.5, 0.1), 0.15, true)
 

@@ -92,15 +92,17 @@ static var too_heavy := 3.0
 ## (seconds; a boss every tick). Meanwhile it goes on that way, turns to you and answers what you do every tick, and its
 ## next attack comes when it's due: only where it walks lags a little. 0 = every tick.
 static var think_gap := 0.1
-## How many seconds before a blow you can parry lands your punch already parries it (your Fist
-## sets it: its parry time), and it glints then (glint_on).
+## How many seconds before a blow you can parry lands it glints (glint_on): as soon as a parry of yours would work, the punch's or the
+## sword's (your Fist sets it).
 static var parry_lead := 0.2
+## ...and how many before it your punch already parries it (its Parry Time).
+static var punch_lead := 0.2
 static var glint_on := true
 static var _voices := {}   # FighterDef -> how many of its kind came (each gets the next of its voices)
 
 # ---------------------------------------------------------------- settings
 
-## Seconds the body stays after it dies (then it's gone).
+## Seconds until a dead one is taken out of the game: you see nothing of it by then, so it's not in the Lab.
 @export var corpse_time := 1.0
 ## How big it is (1 = as built in its scene): its body, its hit shapes and the parts you hit all
 ## grow with it, so its reach grows too. Its ranges (when it picks a move) stay as they are.
@@ -1288,7 +1290,7 @@ func parry_now() -> float:
 	if move == null or _down or situation == &"dead":
 		return 0.0
 	var w := parry_window
-	if w.open and stage != Stage.RECOVER:
+	if w.for_punch and stage != Stage.RECOVER:
 		if w.blow != null and not _landed.has(w.blow.shape):   # (its blow is about to fall: a punch meets it)
 			return opens_after(move)
 		if w.cut != null and not w.cut_sent:   # (its cut is about to leave the blade: a punch stops the swing)
@@ -2051,3 +2053,8 @@ static func burst_parts(look: BurstLook, called: String, sparks_called: String) 
 	if look == null:
 		return []
 	return [[called, look]] if look.sparks == null else [[called, look], [sparks_called, look.sparks]]
+
+
+## (The Lab) What you can't see: how long until a dead one is taken away.
+func lab_leaves_out() -> Array:
+	return ["corpse_time"]

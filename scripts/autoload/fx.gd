@@ -103,7 +103,7 @@ const STEEL_SPARKS: Array[Color] = [Color.WHITE, Color(1.0, 0.8, 0.45)]   ## ...
 @export_range(1.0, 2.5, 0.05) var number_crit_scale := 1.5   ## how much bigger critical-hit numbers are (1.5 = 50% bigger)
 @export_range(0.0, 150.0, 1.0) var number_rise := 46.0       ## how far damage numbers float up, in pixels
 @export_range(0.2, 2.0, 0.05) var number_time := 0.6         ## how long damage numbers stay on screen, in seconds
-@export_range(1.0, 2.0, 0.05) var number_pop := 1.3          ## damage numbers start this much bigger and snap down to size (1 = no pop)
+@export_range(1.0, 2.0, 0.05) var number_pop := 1.3          ## damage numbers start this much bigger and snap down to size (1 = no pop). A critical one starts a little bigger still
 @export_range(0.0, 1.0, 0.05) var number_opacity := 1.0      ## how solid damage numbers are: 1 = solid, 0.5 = you see the enemy through them, 0 = gone
 @export_range(0.0, 1.0, 0.01) var number_fade_in := 0.0        ## how long a damage number takes to appear, in seconds. 0 = at once (the snappiest)
 @export_range(0.0, 0.95, 0.05) var number_fade_from := 0.35  ## when they start to fade: 0 = fading from the moment they appear, 0.9 = solid almost to the end
@@ -121,6 +121,7 @@ const STEEL_SPARKS: Array[Color] = [Color.WHITE, Color(1.0, 0.8, 0.45)]   ## ...
 @export_range(8.0, 64.0, 1.0) var word_size := 22.0     ## how big those words are, in pixels at 1080p
 @export_range(0.2, 3.0, 0.05) var word_time := 0.6      ## how long those words stay, in seconds
 @export_range(0.0, 150.0, 1.0) var word_rise := 46.0    ## how far those words float up, in pixels
+@export_range(1.0, 2.0, 0.05) var word_pop := 1.3       ## those words start this much bigger and snap down to size (1 = no pop)
 
 @export_group("Conditions on enemies")
 @export_range(0.0, 1.0, 0.05) var badge_opacity := 1.0   ## how solid the names over an enemy's head are (MARKED, BURNING): 1 = solid, 0 = gone
@@ -201,6 +202,31 @@ func _ready() -> void:
 ## Its other sections in the Lab.
 func lab_sections() -> Array:
 	return EffectBook.lab_sections()
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var out := {}
+	var of_switch := {
+		"hitstop_enabled": ["hitstop_duration_scale", "hitstop_time_scale"],
+		"slowmo_key": ["slowmo_key_speed"],
+		"finisher_enabled": ["finisher_slowmo", "finisher_time"],
+		"impacts_enabled": ["hit_flash_opacity", "hit_flash_fade_out"],
+		"bullet_holes_enabled": ["max_bullet_holes", "bullet_hole_time"],
+		"casings_enabled": ["max_casings", "casing_time"],
+		"soft_flashes": ["glow_softness"],
+		"damage_numbers": ["number_size", "number_crit_scale", "number_rise", "number_time", "number_pop", "number_opacity", "number_fade_in", "number_fade_from",
+			"number_join", "number_scatter", "number_outline", "number_color", "number_crit_color"],
+		"words": ["word_opacity", "word_fade_in", "word_fade_from", "word_size", "word_time", "word_rise", "word_pop"],
+	}
+	for switch: String in of_switch:
+		for setting: String in of_switch[switch]:
+			out[setting] = {switch: [true]}
+	for setting: String in ["glow_core", "glow_power"]:   # (soft bullets have them too)
+		out[setting] = {LabKnobs.ANY: [{"soft_flashes": [true]}, {"soft_bullets": [true]}]}
+	for setting: String in ["pop_opacity", "pop_size"]:
+		out[setting] = {LabKnobs.ANY: [{"damage_numbers": [true]}, {"words": [true]}]}
+	return out
 
 
 ## Every effect gone, no freeze, no slow motion and no kill moment any more (a restart).
@@ -352,12 +378,24 @@ func impact(at: Vector3, color := Color(1.0, 1.0, 0.85), size := 1.0) -> void:
 		shots.impact(at, color, size)
 
 
+## A parry's white flash, `size` times a hit's: Parry Burst sets it, the settings of the flash where a hit lands don't.
+func parry_flash(at: Vector3, color: Color, size: float) -> void:
+	if mirror > 0:
+		Net.mirror_fx("impact", [at, color, size])
+	blasts.parry_flash(at, color, size)
+
+
 ## Small bits knocked off what you hit: `count` of them along `way`, at about `how_fast` m/s. `look`: what hit it has its own.
 func hit_bits(at: Vector3, way: Vector3, count: int, how_fast: float, colors: Array = [], look: HitSparkLook = null) -> void:
+	if impacts_enabled:
+		throw_bits(at, way, count, how_fast, colors, look)
+
+
+## The same with Hit Sparks off too: for what has a switch of its own (the blood of a rip).
+func throw_bits(at: Vector3, way: Vector3, count: int, how_fast: float, colors: Array = [], look: HitSparkLook = null) -> void:
 	if look == null:
 		look = hit_sparks
-	if impacts_enabled:
-		spray(look, at, way, colors if not colors.is_empty() else HIT_YELLOW, 1.0, count, how_fast / maxf(look.speed, 0.01), 1.0, 1.0)
+	spray(look, at, way, colors if not colors.is_empty() else HIT_YELLOW, 1.0, count, how_fast / maxf(look.speed, 0.01), 1.0, 1.0)
 
 
 func bullet_hole(at: Vector3, normal: Vector3) -> void:

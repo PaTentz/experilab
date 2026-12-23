@@ -209,12 +209,7 @@ func show_remote(_kind: String, _args: Array, _r: Node3D, _at: Vector3) -> void:
 
 ## For lab_needs(): every setting of this move only does something with `switch` (one of them) on, but the ones in `except`.
 func needs_all(switch: String, except: PackedStringArray = PackedStringArray()) -> Dictionary:
-	var out := {}
-	for p: Dictionary in (get_script() as Script).get_script_property_list():
-		var setting: String = p["name"]
-		if p["usage"] & PROPERTY_USAGE_EDITOR and p["type"] != TYPE_NIL and setting != switch and not except.has(setting):
-			out[setting] = {switch: [true]}
-	return out
+	return LabKnobs.all_behind(self, {switch: [true]}, except)
 
 
 func _notification(what: int) -> void:

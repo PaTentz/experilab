@@ -11,6 +11,6 @@ extends SparkLook
 @export_range(0.0, 200.0, 0.5) var hit_bits_speed := 9.0
 
 
-## How many sparks a hit of this `damage` throws (`strength`: times that, FightFeel.fight_feel).
-func count_for(damage: float, strength := 1.0) -> int:
-	return roundi(clampf(damage / 80.0, 2.0, 14.0) * hit_bits * strength)
+## How many sparks a hit of this `damage` throws.
+func count_for(damage: float) -> int:
+	return roundi(clampf(damage / 80.0, 2.0, 14.0) * hit_bits)

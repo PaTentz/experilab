@@ -4,8 +4,7 @@ extends RefCounted
 ## bright line and the sparks on it, shots cut out of the air, the landing of a dive. The Sword owns one; its slash
 ## (SwordSwing) says when the blade is cutting and keeps what it has cut.
 
-const CLOSE := 0.4             ## metres: what is this near is always in the arc, whatever its side
-const CUT_SHOT_DAMAGE := 2.0   ## a shot cut out of the air flies back with at least this many times its damage
+const CLOSE := 0.4   ## metres: what is this near is always in the arc, whatever its side
 
 var marks_made := 0            ## cut marks drawn so far (tests)
 var _sword: Sword
@@ -233,7 +232,7 @@ func _cut_shots(reach: Reach) -> void:
 			continue
 		var to := shot.nearest(reach.eye) - reach.eye
 		if to.length() < SwordGuard.CLOSE or to.normalized().dot(reach.fwd) >= Combat.cone(st.slash_width):
-			shot.parry(_sword.aimed(shot.global_position, reach.fwd), st.deflect_speed_mult, maxf(st.deflect_damage_mult, CUT_SHOT_DAMAGE), _sword.player)
+			shot.parry(_sword.aimed(shot.global_position, reach.fwd), st.deflect_speed_mult, maxf(st.deflect_damage_mult, st.cut_shot_damage), _sword.player)
 			n += 1
 	if n > 0:
 		Fx.hitstop(st.cut_freeze if st.clear_freezes else st.hitstop)

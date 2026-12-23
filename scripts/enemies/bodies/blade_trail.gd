@@ -80,3 +80,8 @@ func _draw_sheet() -> void:
 		m.surface_set_color(Color(_c, _c.a * k * k))
 		m.surface_add_vertex(_b[i])
 	m.surface_end()
+
+
+## (The Lab) What does nothing with it switched off.
+func lab_needs() -> Dictionary:
+	return {"time": {"on": [true]}, "color": {"on": [true]}}

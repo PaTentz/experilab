@@ -109,3 +109,7 @@ func _init() -> void:
 
 var lab_section := "Landing marker"   ## its section in the Lab (F1)
 var lab_tab := "Weapons"   ## the Lab tab that section sits in
+
+
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, {"on": [true]}, PackedStringArray(["player"]))

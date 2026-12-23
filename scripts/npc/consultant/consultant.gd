@@ -39,10 +39,10 @@ const CAUGHT_TIME := 20.0   ## you caught him at something: how long he still br
 
 @export_group("Barks")
 @export var barks := true              ## he calls out to you when you walk past
-@export var bark_range := 5.0          ## ...when you're within this many metres (close enough to read it)
+@export var bark_range := 5.0          ## he calls out when you're within this many metres. You only see it within Text Range. It also decides when he starts doing things by himself (push-ups, a nap): only while you're more than 3 metres further away than this, so more = he does it less often
 @export var bark_every := 9.0          ## ...at most once every this many seconds
 @export var bark_time := 3.5           ## how long a bark stays over his head, in seconds
-@export var text_range := 5.0:   ## what he says shows only when you're this close, in metres (it shows through walls). More = you read him from further away
+@export var text_range := 5.0:   ## everything he says over his head shows only when you're this close, in metres (it shows through walls). More = you read him from further away. With Bark Range or Mutter Range above this he talks where you can't see it
 	set(v):
 		text_range = v
 		if _bark != null:
@@ -68,11 +68,11 @@ const CAUGHT_TIME := 20.0   ## you caught him at something: how long he still br
 @export var streak_reset := 5.0        ## seconds without a hit before the count starts over
 
 @export_group("Idle")
-@export var idle_acts := true          ## when nobody's talking to him he does things: flexes in a mirror, push-ups, a call on a banana, shadow-boxing, a nap
+@export var idle_acts := true          ## when nobody's talking to him he does things: flexes in a mirror, push-ups, a call on a banana, shadow-boxing, a nap. He starts one only while you're more than Bark Range + 3 metres away
 @export var idle_gap := 5.0            ## seconds of standing around between two of them (a bit random)
 @export var idle_time := 16.0          ## how long each one goes on, in seconds (a bit random)
 @export var mutter_every := 6.0        ## while at it, a line to himself this often, in seconds (each stays up long enough to read)
-@export var mutter_range := 5.0       ## ...shown only when you're within this many metres
+@export var mutter_range := 5.0       ## ...only when you're within this many metres. You only see it within Text Range
 @export var catch_range := 3.5         ## walk this close (metres) and you catch him at it: he stops and covers for himself. Less = you can stand and watch (and read his lines) longer before he notices
 # (idle_allowed reads these by name: do_ and the act, as ConsultantIdle.ACTS has it)
 @export var do_mirror := true          ## flexing in a hand mirror (kisses his bicep)
@@ -652,3 +652,23 @@ func net_talk_ended(d: Dictionary) -> void:
 		_on_title(mind.title_i)
 	else:
 		_save()
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+## (Bark Range says when he starts his idle acts too.)
+func lab_needs() -> Dictionary:
+	var out := {"bark_every": {"barks": [true]}, "bark_range": {LabKnobs.ANY: [{"barks": [true]}, {"idle_acts": [true]}]}}
+	for p: String in ["read_time", "read_chance", "read_cooldown", "flinch_time"]:
+		out[p] = {"reads_attacks": [true]}
+	for p: String in ["line_every", "streak_at", "meltdown_at", "streak_reset"]:
+		out[p] = {"hit_reactions": [true]}
+	for p: String in ["idle_gap", "idle_time", "mutter_every", "mutter_range", "catch_range"] + ConsultantIdle.ACTS.map(func(a: String) -> String: return "do_" + a):
+		out[p] = {"idle_acts": [true]}
+	return out
+
+
+## Not in the Lab: nothing uses it yet.
+func lab_leaves_out() -> Array:
+	return ["quiet_radius"]

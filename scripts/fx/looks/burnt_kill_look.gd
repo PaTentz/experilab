@@ -55,3 +55,8 @@ extends Resource
 @export_range(0.0, 50.0, 0.1) var tumble := 1.5
 ## How fast it falls: 1 = it drops like a stone, less = it hangs in the air while it burns, like paper, 0 = it never comes down.
 @export_range(0.0, 5.0, 0.05) var gravity := 0.2
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, {enabled = [true]})

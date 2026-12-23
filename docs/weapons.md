@@ -96,7 +96,8 @@ A weapon is a list of `actions`. Each is a file (`WeaponAction`):
 A new trigger, delivery or cost goes at the **end** of its list in the script: the files store the number.
 
 **Two uses for right mouse.** A gun's file can list more than one. `right_mouse` in its `WeaponStats` picks which one is on (Lab: the gun's section, Right Mouse); the others are kept.
-`WeaponDef.second_now` is the one place that decides. Aiming is only for guns with a scope (`WeaponStats.can_aim`).
+`WeaponDef.second_now` is the one place that decides. Aiming is only for guns with a scope (`WeaponStats.can_aim`), and its number comes after the gun's own abilities.
+The Lab shows only the picked one's settings (`GunLab`).
 
 **A second shot** is a gun's other action: it has its own damage, rounds and rest (`second_damage`, `second_rounds`, `second_rest`), never waits for the last normal shot, and cuts a reload short.
 `Gun.try_second` fires it. A thin ring round the crosshair fills while it rests.

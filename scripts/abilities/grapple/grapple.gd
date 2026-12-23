@@ -51,10 +51,11 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_range(0.0, 1.0) var near_ledge := 0.5
 
 @export_group("Reel")
+@export var yank := 11.0                 ## the instant the hook catches, it pulls you toward it at this speed (m/s) (0 = only the gradual pull)
 @export var pull_accel := 60.0           ## how quickly the pull gets you up to Max Pull Speed (m/s more, each second). More = you shoot off at once; less = a heavier start
 @export var max_speed := 50.0   ## the fastest the pull makes you go, in m/s. Going faster than this already when you hook: you keep that speed
 @export_range(0.0, 1.0) var gravity_scale := 0.55   ## how much gravity pulls on you while reeling in (0.55 = 55%)
-@export var steer_accel := 10.0          ## how much your movement keys can nudge you while hooked
+@export var pull_steer := 10.0           ## how much your movement keys can nudge you while the hook pulls you in. 0 = straight to the hook. Swinging has its own: Swing Steering
 @export var release_distance := 2.2      ## you have arrived when you get this close (metres) to the hook point: the rope lets go. (A ledge top you come up to from below: the moment you are over its rim)
 @export var release_on_touch := true     ## touching what you hooked, near the hook point, counts as arriving too: hooking the underside of something above you, your head hits it before you get that close (off: you stay pressed against it until Let Go When Stuck lets go)
 @export_range(0.0, 3.0, 0.05, "suffix:s") var stuck_time := 0.5   ## something in the way and the pull gets you no nearer for this many seconds: the rope lets go. More = it keeps trying longer; 0 = it never lets go by itself
@@ -63,6 +64,7 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_group("Swing")
 @export var swing_mode := true           ## hold back (S) on the rope and it stops shortening: you swing. Let go of S and it pulls you in again (off: it always pulls)
 @export var swing_gravity := 1.0         ## how strongly gravity drives the swing (1 = normal)
+@export_range(0.0, 100.0, 1.0, "or_greater") var swing_steer := 10.0   ## how much your movement keys push you while you swing. More = you build up and bend the swing yourself, 0 = the keys do nothing and you only hang and swing
 @export var swing_timeout := false       ## swinging, the rope lets go by itself after a while (off: it holds until you let go)
 @export var max_swing_time := 6.0        ## with the timeout on: seconds of swinging before it lets go
 
@@ -70,7 +72,7 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_range(0.0, 1.0, 0.01, "or_greater") var arrive_keep := 1.0   ## reaching the hook point (a wall, a ledge, a ceiling), you keep this much of your speed: 1 = all of it, 0.5 = half, 0 = you stop there. The little hop at the top is Ledge Hop Speed. Enemies have their own: Speed Kept At Enemy
 @export var ledge_pop := 7.0             ## reaching a hook point at the top of a wall kicks you up this fast (m/s) so you clear the ledge
 @export_range(0.0, 1.0) var enemy_arrive_keep := 0.25   ## reaching a hooked enemy, you keep this much of your speed (0.25 = 25%) so you stop in punch range instead of flying past
-@export var enemy_release_distance := 1.3   ## when you hook an enemy, the rope brings you this close (metres): punch range
+@export var enemy_release_distance := 1.3   ## when you hook an enemy, the rope brings you this close (metres): punch range. It lets go about 1.2 m from its body in any case, so lower than that changes almost nothing
 
 @export_group("Look")
 @export var chain_hook := true           ## on: a launcher comes up at the bottom left and shoots a steel claw on an iron chain. Off: the old yellow rope and orange ball. Only the look
@@ -80,13 +82,12 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_range(0.0, 1.0, 0.05) var launcher_smoke := 1.0  ## how much smoke and sparks come off the launcher while it pulls you. 0 = none
 
 @export_group("Feel")
-@export var yank := 11.0                 ## the instant the hook catches, it pulls you toward it at this speed (m/s) (0 = only the gradual pull)
 @export var living_rope := true          ## the rope or chain flies out in a wave, snaps tight with a twang, shivers when pulled and sags when slack (off: a straight line)
 @export var rope_color := Color(1.0, 0.85, 0.3):   ## the colour of the rope and the hook
 	set(v):
 		rope_color = v
 		HookRope.MATERIAL.set(&"albedo_color", v)   # (the one shared file)
-@export var hook_ring_color := Color(1.0, 0.75, 0.25)   ## the colour of the ring round the crosshair when the hook can catch something
+@export var hook_ring_color := Color(1.0, 0.75, 0.25)   ## the colour of the ring round the crosshair when the hook can catch something (Show Range Ring), and of the dot where it would catch (Show Catch Dot)
 @export var slingshot := true            ## let go at the sweet spot (the bottom of a swing, or just before you arrive) for a burst of speed; the closer you are, the bigger the burst
 @export_range(0.0, 1.0) var slingshot_boost := 0.3   ## the most extra speed the slingshot adds (0.3 = 30% more)
 @export var slingshot_up := 2.5          ## the most upward speed the slingshot adds, in m/s
@@ -917,11 +918,12 @@ func lab_needs() -> Dictionary:
 		rope_color = {chain_hook = [false]},
 		enemy_first_deg = {enemy_first = [true]},
 		ledge_weight = {ledge_pick = [true]}, near_ledge = {ledge_pick = [true]},
-		swing_gravity = swing, swing_timeout = swing,
+		swing_gravity = swing, swing_steer = swing, swing_timeout = swing,
 		max_swing_time = {swing_mode = [true], swing_timeout = [true]},
 		slingshot_boost = sling, slingshot_up = sling,
 		rope_dash_speed = {rope_dash = [true]},
 		hook_punch_mult = {hook_punch = [true]},
+		hook_ring_color = {LabKnobs.ANY: [{"show_ring": [true]}, {"catch_cue": [true]}]},
 	}
 
 #endregion

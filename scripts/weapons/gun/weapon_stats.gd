@@ -3,6 +3,10 @@ extends Resource
 ## All the numbers of a gun: how it shoots, aims, kicks and reloads. One file per gun
 ## (resources/weapons), its section in the Lab; the Arsenal gives you your own copy, the Gun reads it.
 
+const RIGHT_MOUSE_MOST := 2   ## (right_mouse) the most right mouse uses a gun has: two abilities and aiming
+const CAN_AIM := {"ads_enabled": [true], LabKnobs.ANY: [{"Loadout/aim_needs_scope": [false]}, {"ads_scope": [true]}]}   ## can_aim(), as the Lab asks it (lab_needs)
+const AIMING: Array[String] = ["ads_time", "ads_zoom", "ads_spread_mult", "ads_move_mult", "ads_sens_mult", "ads_keeps_run", "ads_keeps_air", "kick_aiming", "bolt_unscopes"]   ## what only does something while you aim
+
 signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from your hands if you held it)
 
 @export_group("Loadout")
@@ -49,14 +53,15 @@ signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from yo
 @export var recoil_climb_shots := 8     ## how many shots kick the view up fully before the climb flattens out
 @export var recoil_late_climb_scale := 0.35   ## how much the view still climbs after that (0.35 = 35% of the early kick)
 @export var recoil_wiggle := 0.006      ## how much the aim drifts sideways later in a long burst
-@export var pattern_reset_time := 0.25  ## stop firing for this many seconds and the recoil starts fresh
+@export var pattern_reset_time := 0.25  ## stop firing for this many seconds and both the recoil and the spread start fresh, from the first shot. It has to be longer than the time between two shots (1 / Fire Rate), or every shot is a first shot: then Max Spread, Late Recoil Climb and Sideways Recoil never come
 
 @export_group("Aim (ADS)")
 @export var ads_enabled := true         ## hold right mouse to aim down sights (off: hip-fire only)
+@export var ads_scope := false          ## when fully aimed, the gun hides and a scope frames the view. With Aim Needs Scope on (All guns: recoil and shot feel), only a gun with this on can aim
 @export var ads_time := 0.12            ## seconds to raise or lower the sights
 @export var ads_zoom := 0.72            ## how much aiming zooms in (0.72 = the view narrows to 72%)
 @export var ads_spread_mult := 0.35   ## accuracy while aiming (0.35 = shots spread 65% less)
-@export var ads_recoil_mult := 0.7   ## recoil while aiming (0.7 = 30% less). A gun that can't aim (no scope, Aim Needs Scope on) has it all the time
+@export var ads_recoil_mult := 0.7   ## recoil while aiming (0.7 = 30% less). A gun that can't aim (no scope, Aim Needs Scope on) has it on every shot; turning its Aim Down Sights off takes that away too, so its shots then push the view up harder
 @export var ads_move_mult := 0.6        ## how fast you move while aiming (0.6 = 60% of normal)
 @export var ads_sens_mult := 1.0        ## extra turn-speed change while aiming with this gun, on top of the normal aiming sensitivity (1 = no change)
 @export_range(0.0, 1.0, 0.05) var ads_keeps_run := 0.0   ## how much of the running inaccuracy aiming does NOT take away. 0: fully aimed, a shot on the run lands where you aim; 1: aiming doesn't help while you run (stop to shoot)
@@ -115,7 +120,6 @@ signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from yo
 @export_range(0.1, 1.0, 0.05) var charge_min_speed := 0.4   ## (a gun that fires something that flies: a bow) how fast an uncharged shot flies (0.4 = 40% of a full draw's speed). Less = a quick tap barely lobs it
 @export var charge_spread_mult := 0.15  ## accuracy at full charge (0.15 = 85% tighter; charging steadies your aim)
 @export var pierce := 0                 ## a fully charged shot goes through this many targets (walls still stop it)
-@export var ads_scope := false          ## when fully aimed, the gun hides and a scope frames the view
 
 @export_group("Bullet Drop")
 ## Past `drop_start` metres the shot bends down (it still lands at once: no travel time). The
@@ -141,13 +145,14 @@ signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from yo
 @export var close_hitstop_pellets := 5  ## how many close pellets must hit for that freeze
 
 @export_group("Second shot (right mouse)")
+## Which of its right mouse uses is on: its abilities, counted from 0 in its file's list, then aiming, while the gun
+## can aim. A number past the last picks the last; the others are kept for its variants later. The hand cannon: 0 its
+## charged shot, 1 the tossed bullet, 2 aiming. The AR: 0 Burn Out, 1 the grenade, 2 aiming.
+@export_range(0, RIGHT_MOUSE_MOST) var right_mouse := 0
 ## (Guns whose file has one: the shotgun's Kickback, the pistol's tossed bullet, the rifle's grenade, which costs no rounds and hits for its own damage times second_damage.)
 @export_range(1, 10) var second_rounds := 2            ## how many rounds it fires at once. More: more damage, an emptier magazine (with fewer left, it fires those)
 @export_range(0.0, 3.0, 0.05) var second_damage := 0.25 ## how hard each of its pellets hits, next to a normal blast's. 0.25 with two rounds: half a normal blast (it's for moving, left mouse is for damage); 0.5: the same as one; 1: twice as much
 @export_range(0.0, 5.0, 0.05) var second_rest := 1.1   ## seconds before right mouse works again. Less: you can chain them; left mouse doesn't wait for it
-## Which of its right mouse uses is on, when its file has more than one (counted from 0 in its file's list; the others
-## are kept for its variants later). The hand cannon: 0 its charged shot, 1 the tossed bullet. The AR: 0 Burn Out, 1 the grenade.
-@export_range(0, 3) var right_mouse := 0
 
 @export_group("Charged shot (right mouse)")
 ## (A right mouse you hold to charge and let go to fire: the hand cannon's.) A beam that goes through enemies.
@@ -168,7 +173,7 @@ signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from yo
 ## (A gun that heats, with Burn Out on right mouse: the AR.) Right mouse pours its heat out at once: it fires by itself,
 ## faster, with burning bullets, for as long as its heat lasts. Then it's cold.
 @export_range(0.1, 5.0, 0.05) var burn_time := 1.0   ## seconds a Burn Out lasts when it's nearly overheated (half the heat: half as long)
-@export_range(1.0, 8.0, 0.25) var burn_rate := 3.0   ## how much faster it fires during a Burn Out (3 = three times as fast)
+@export_range(1.0, 8.0, 0.25) var burn_rate := 3.0   ## how much faster it fires during a Burn Out (3 = three times as fast). No gun fires more than 60 shots a second: Fire Rate times this gets no higher
 @export_range(0.0, 5.0, 0.05) var burn_damage := 1.0   ## each Burn Out bullet's damage, next to a normal one
 @export_range(0.0, 100.0, 1.0) var burn_builds := 20.0   ## how much each Burn Out bullet sets an enemy burning (a light enemy catches fire at about 100)
 
@@ -195,19 +200,38 @@ func can_aim() -> bool:
 
 
 ## The settings that only do something with a switch set: the Lab shows each only then. How it aims: only on a gun
-## that can (can_aim), so a scope too while Aim Needs Scope is on (Gun.lab_switches shows them the moment it's turned off).
+## that can (can_aim), so a scope too while Aim Needs Scope is on. (What goes with its right mouse: GunLab, it knows the gun's file.)
 func lab_needs() -> Dictionary:
-	var aims := {ads_enabled = [true]}
-	if aim_needs_scope:
-		aims.ads_scope = [true]
-	var out := {ads_recoil_mult = {ads_enabled = [true]}, ads_scope = {ads_enabled = [true]}}
-	for p: String in ["ads_time", "ads_zoom", "ads_spread_mult", "ads_move_mult", "ads_sens_mult", "ads_keeps_run", "ads_keeps_air", "kick_aiming"]:
-		out[p] = aims
-	out["bolt_unscopes"] = aims.merged({bolt_action = [true]})
+	var out := {"ads_recoil_mult": {"ads_enabled": [true]}, "ads_scope": {"ads_enabled": [true]}}
+	for p in AIMING:
+		out[p] = CAN_AIM
+	out["bolt_unscopes"] = CAN_AIM.merged({"bolt_action": [true]})
+	var on_the_move := {"Loadout/steady_on_the_move": [false]}
+	for p: String in ["spread_air", "spread_move"]:
+		out[p] = on_the_move
+	for p: String in ["ads_keeps_run", "ads_keeps_air"]:
+		out[p] = CAN_AIM.merged(on_the_move)
+	out["magazine_enabled"] = {"Ammo/endless": [false]}
 	for p: String in ["magazine_size", "reload_time", "auto_reload", "active_reload_enabled"]:
-		out[p] = {magazine_enabled = [true]}
+		out[p] = {"Ammo/endless": [false], "magazine_enabled": [true]}
 	for p: String in ["perfect_start", "perfect_width", "jam_slowdown", "perfect_damage_mult", "perfect_buff_time"]:
-		out[p] = {magazine_enabled = [true], active_reload_enabled = [true]}
+		out[p] = {"Ammo/endless": [false], "magazine_enabled": [true], "active_reload_enabled": [true]}
+	for p: String in ["blast_jump", "air_kick"]:
+		out[p] = {"Loadout/shots_push_you": [true]}
+	for p: String in ["blast_jump_angle", "blast_jump_push", "blast_jumps_in_air"]:
+		out[p] = {"Loadout/shots_push_you": [true], "blast_jump": [LabKnobs.SOME]}
+	for p: String in ["charge_min", "charge_min_speed", "charge_spread_mult", "pierce"]:
+		out[p] = {"charge_time": [LabKnobs.SOME]}
+	var of_number := {   # (0 = this gun hasn't got it)
+		"heat_shots": ["heat_cools_after", "heat_cool_time", "overheat_stop", "burn_time", "burn_rate", "burn_damage", "burn_builds"],
+		"close_range": ["close_mult", "close_hitstop", "close_hitstop_pellets"],
+		"clear_shots_range": ["clear_shots_cone"],
+		"falloff_start": ["falloff_end", "falloff_min_mult"],
+		"drop_start": ["drop_at_200"],
+	}
+	for number: String in of_number:
+		for p: String in of_number[number]:
+			out[p] = {number: [LabKnobs.SOME]}
 	return out
 
 

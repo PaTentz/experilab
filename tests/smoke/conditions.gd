@@ -198,6 +198,48 @@ func _condition_checks(player) -> void:
 	var lands_again: bool = ctl.conditions.has(frozen)
 	_check("conditions: control wears off (each freeze grows the next meter by 75%; after 3 in a row none lands until the rest is over, then it does), other conditions still land",
 		absf(m2 - m1 * 1.75) < 0.01 and resting and others and still_resting and lands_again, [m1, m2, resting, others, still_resting, lands_again])
+	# Long enough without one and its meter is as it was; frozen again while it's frozen, it isn't frozen for longer.
+	var grown: float = ctl.conditions.meter_for(frozen)
+	ctl.conditions.control._last -= CO.control_window + 1.0
+	var as_it_was: float = ctl.conditions.meter_for(frozen)
+	await _frames(30)
+	var froze_left: float = ctl.conditions.left(frozen)
+	ctl.conditions.apply(frozen)
+	_check("conditions: 20 s after the last control condition its meter is as it was; one that's frozen can't be kept frozen by more of it",
+		grown > m1 * 1.5 and absf(as_it_was - m1) < 0.01 and froze_left > 0.5 and froze_left < frozen.duration - 0.3 and ctl.conditions.left(frozen) == froze_left, [m1, grown, as_it_was, froze_left, ctl.conditions.left(frozen)])
+	# Lasts its full time on a boss, but isn't stronger there for that.
+	var long_one = burning.duplicate()
+	long_one.full_time_on_all = true
+	b.conditions.clear()
+	b.conditions.apply(burning)
+	var short_time: float = b.conditions.left(burning)
+	b.conditions.apply(long_one)
+	var strong: float = b.conditions.active[long_one].strength if b.conditions.has(long_one) else -1.0
+	_check("conditions: Full Time On All makes it last its whole time on a boss, no stronger", is_equal_approx(b.conditions.left(long_one), burning.duration) and short_time < burning.duration * 0.6 and is_equal_approx(strong, b.conditions.strength()) and strong < 0.6,
+		[b.conditions.left(long_one), short_time, strong])
+	b.conditions.clear()
+	# Five wet ones in a heap: the shock jumps between them all, and its damage reaches each of them once.
+	var heap: Array = []
+	for i in 5:
+		heap.append(dummy.call(Vector3(30 + (i % 3) * 1.5, 0, -30 + (i / 3) * 1.5), 0))
+	await _frames(3)
+	for e in heap:
+		e.conditions.apply(wet)
+	var went_off := [0]
+	for e in heap:
+		e.conditions.reacted.connect(func(_r) -> void: went_off[0] += 1)
+	var had: Array = heap.map(func(e) -> float: return e.health.health)
+	heap[0].conditions.apply(shocked)
+	var cost: Array = range(5).map(func(i: int) -> float: return snappedf(had[i] - heap[i].health.health, 0.01))
+	_check("reactions: in a crowd of wet ones a chain shock hurts each once from the jump (and once from its own shock), the one it began on only from its own",
+		went_off[0] == 5 and cost[0] > 0.0 and cost.slice(1).all(func(d: float) -> bool: return is_equal_approx(d, cost[0] * 2.0)), [went_off, cost])
+	for e in heap:
+		e.conditions.clear()
+	# In the Lab a reaction has only what can do something in it, and says what ends by its name.
+	var in_it := func(title: String, prop: String) -> bool: return not lab.setting_info("Reaction: " + title, prop).is_empty()
+	_check("reactions in the Lab: a hit's multiplier only on one a hit sets off, a second condition to end only on one that has a second",
+		in_it.call("Shatter", "hit_mult") and not in_it.call("Shatter", "removes_meets") and not in_it.call("Chain shock", "hit_mult") and in_it.call("Chain shock", "removes_meets") and lab.knob_doc("Reaction: Chain shock", "removes_has").contains("Wet ends"),
+		lab.knob_doc("Reaction: Chain shock", "removes_has"))
 	ctl.conditions.clear()
 
 	# 10. Launched: thrown up, held, back when it lands. Shocked cuts a wind-up.

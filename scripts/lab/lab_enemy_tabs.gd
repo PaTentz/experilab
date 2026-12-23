@@ -278,6 +278,14 @@ static func all_pairs() -> Array[PairDef]:
 	return _all_pairs
 
 
+## The pair one called that belongs to (PairDef.both), or null.
+static func pair_of(its_title: String) -> PairDef:
+	for p in all_pairs():
+		if p.both.any(func(d: FighterDef) -> bool: return d != null and d.title == its_title):
+			return p
+	return null
+
+
 ## Every kind of enemy there is: its file, resources/enemies/NAME/NAME.tres (loaded once: the Lab tunes
 ## these, and every fighter of that kind loads the same one). Read once, then kept (the Lab binds on every load).
 static func all_defs() -> Array[FighterDef]:
@@ -301,6 +309,8 @@ func _add(section: String, objects: Array, shown_as := "") -> void:
 	var leave_out: Array = []   # (settings it has from its base that do nothing on it)
 	if not objects.is_empty() and objects[0] != null and (objects[0] as Object).has_method("lab_leaves_out"):
 		leave_out = (objects[0] as Object).call("lab_leaves_out")
+		if objects[0] is FighterDef and pair_of((objects[0] as FighterDef).title) != null:
+			leave_out = leave_out + Array(PairDef.NOT_THEIR_OWN)
 	var made := Lab.add_section(section, objects, "Enemies", true, leave_out)
 	if made != null:
 		made.of_fight = true

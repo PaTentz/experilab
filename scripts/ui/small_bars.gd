@@ -18,7 +18,8 @@ extends Control
 @export var small_bar_color := Color(0.78, 0.16, 0.2)
 ## The colour of the part your last hit took, before it drains away.
 @export var small_bar_lost_color := Color(1.0, 0.92, 0.85, 0.7)
-## How wide a small bar is, in pixels (a strong enemy's is 40% wider).
+## How wide a small bar is, in pixels (a strong enemy's is 40% wider). The build-up rings beside it keep this far out, with
+## the bars off too.
 @export_range(10.0, 200.0, 1.0) var small_bar_width := 46.0:
 	set(v):
 		small_bar_width = v
@@ -84,3 +85,9 @@ func _draw_bar(f: Fighter, a: float) -> void:
 	draw_rect(Rect2(left, Vector2(w, small_bar_height)).grow(1.5), Color(0, 0, 0, 0.6 * a))
 	draw_rect(Rect2(left, Vector2(w * b.chip, small_bar_height)), Color(small_bar_lost_color, small_bar_lost_color.a * a))
 	draw_rect(Rect2(left, Vector2(w * b.left, small_bar_height)), Color(small_bar_color, small_bar_color.a * a))
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, {"small_bars": [true]}, PackedStringArray(["small_bar_width"]))

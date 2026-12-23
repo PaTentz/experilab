@@ -33,7 +33,6 @@ const FLICK_FADE := 0.06       ## seconds: how fast a turn of the view stops cou
 const STRIKE_REACH := 0.5      ## metres past its reach a grapple strike still starts
 const NEAR_START := 0.45       ## metres the blade may be from where a cut starts and still need no moment to get there (Far Windup)...
 const WINDUP_PACE := 0.08      ## ...and seconds for each metre more
-const AIM_ASSIST := 0.96       ## how near your aim a shot sent back finds someone, if you have no fist to say so (Punch > Parry Aim Assist)
 
 var st: BladeStats             ## the settings it works with: the blade in your hands' (else the first blade's), your own copy
 var path := SwordPath.new()
@@ -320,9 +319,9 @@ func _something_in_reach() -> bool:
 	return false
 
 
-## Toward the enemy nearest the crosshair (within the punch's aim assist), else straight ahead: where shots are sent back.
+## Toward the enemy nearest the crosshair (within Sent Back Aim Assist), else straight ahead: where shots are sent back.
 func aimed(from: Vector3, fwd: Vector3) -> Vector3:
-	return Combat.aimed_way(get_tree(), from, player.camera.global_position, fwd, player.fist.parry_aim_assist if player.fist != null else AIM_ASSIST)
+	return Combat.aimed_way(get_tree(), from, player.camera.global_position, fwd, st.send_back_aim)
 
 
 # ---------------------------------------------------------------- starting a slash

@@ -180,7 +180,7 @@ func _speed_share(speed: float) -> float:
 
 
 func _physics_process(delta: float) -> void:
-	_fast = Momentum.remember(_fast, _speed_now(), delta, heal_speed_memory, 60.0)
+	_fast = Momentum.remember(_fast, _speed_now(), delta, heal_speed_memory)
 
 
 ## The rally: `damage` wins back what's still lighter. Returns the damage it didn't need for that.
@@ -229,4 +229,8 @@ func lab_needs() -> Dictionary:
 	for switch: String in of_switch:
 		for setting: String in of_switch[switch]:
 			out[setting] = {switch: [true]}
+	out["heal_speed_memory"] = {LabKnobs.ANY: [   # (it's only for the three that ask how fast you go)
+		{"rally": [true], "rally_from_speed": [LabKnobs.SOME]},
+		{"hits_heal": [true], "hits_heal_from_speed": [LabKnobs.SOME]},
+		{"hits_heal": [true], "hits_heal_full_speed": [LabKnobs.SOME]}]}
 	return out

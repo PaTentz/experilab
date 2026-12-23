@@ -9,6 +9,7 @@ func sections() -> Array:
 		section("maindefaults", "The MAIN preset as what every setting starts from", func() -> void: await _main_default_checks()),
 		section("labundo", "The Lab: nothing you tuned is lost by one click or the mouse wheel", func() -> void: await _lab_undo_checks()),
 		section("labwidths", "The Width settings in degrees, and the sword's settings in a sensible order", func() -> void: await _width_checks()),
+		section("labhidden", "The HUD's, the end screens' and the doors' settings show only when they do something", func() -> void: _hidden_checks()),
 		section("labgone", "The Lab opened after an enemy kind left", func() -> void: await _lab_gone_enemy_checks()),
 	]
 
@@ -16,6 +17,45 @@ func sections() -> Array:
 # Saved tuning that points at nothing (a knob renamed or removed) is flagged, not silently
 # ignored; a knob of a fight that isn't loaded (a fighter's stats) isn't stale; stale_drop forgets only the dead ones. Every
 # shared preset must only use knobs that exist.
+## Each of these does nothing with its switch the other way: there with the first, gone with the second.
+func _hidden_checks() -> void:
+	var lab = root.get_node("Lab")
+	var wrong := []
+	for row: Array in [["HUD", "ring_arc", {"crosshair_ring": true}, {"crosshair_ring": false}],
+			["HUD", "dash_dot_gap", {"dashes_as_dots": true}, {"dashes_as_dots": false}],
+			["HUD", "dash_gap", {"dashes_as_dots": false}, {"dashes_as_dots": true}],
+			["HUD", "ring_fade_after", {"ring_always": false}, {"ring_always": true}],
+			["HUD", "ring_thickness", {"crosshair_ring": false, "heat_arc": true}, {"crosshair_ring": false, "heat_arc": false}],
+			["HUD", "small_cross_size", {"weapon_crosshairs": true}, {"weapon_crosshairs": false}],
+			["HUD", "crosshair_size", {"crosshair": true}, {"crosshair": false}],
+			["HUD", "hit_marker_size", {"hit_marker": true}, {"hit_marker": false}],
+			["HUD", "parry_ring_time", {"parry_ring": 0.5}, {"parry_ring": 0.0}],
+			["HUD", "hurt_flash_time", {"hurt_flash": 0.5}, {"hurt_flash": 0.0}],
+			["HUD", "dodge_time", {"dodge_frame": 0.0, "dodge_word": true}, {"dodge_frame": 0.0, "dodge_word": false}],
+			["HUD", "prompt_size", {"interact_prompt": true}, {"interact_prompt": false, "dodge_word": false}],
+			["HUD", "lava_opacity", {"lava_warning": true}, {"lava_warning": false}],
+			["HUD", "low_health_strength", {"low_health_edge": true}, {"low_health_edge": false}],
+			["HUD", "reload_ring_radius", {"reload_style": 1}, {"reload_style": 0}],
+			["HUD", "fade_after", {"always_show": false}, {"always_show": true}],
+			["Fight UI", "end_dark", {"death_screen": false, "win_screen": true}, {"death_screen": false, "win_screen": false}],
+			["Fight UI", "won_stays", {"win_screen": true}, {"win_screen": false}],
+			["Lab", "door_beacon_strength", {"door_beacons": true}, {"door_beacons": false}]]:
+		var shows := []
+		for switches: Dictionary in [row[2], row[3]]:
+			for s: String in switches:
+				lab.set_value(row[0], s, switches[s])
+			shows.append(lab.needs_met(row[0], row[1]))
+			for s: String in switches:
+				lab.set_value(row[0], s, null)
+		if shows != [true, false]:
+			wrong.append([row[1], shows])
+	lab.set_value("HUD", "low_health_edge", false)
+	var low_stays: bool = lab.needs_met("HUD", "low_health_at") and lab.path_of("HUD", "Low on health").begins_with("Health & style  ›  Your health")
+	lab.set_value("HUD", "low_health_edge", null)
+	_check("lab: the settings of the crosshair, its ring, the flashes, the end screens and the doors' beams show only with their switch right; Low Health Threshold (the ring goes by it too) stays, with your health; All Doors Unlocked isn't there",
+		wrong.is_empty() and low_stays and lab.setting_info("Lab", "doors_unlocked").is_empty(), [wrong, low_stays])
+
+
 ## An exe starts from the MAIN preset (Lab.start_from): its numbers are the defaults there, only your changes on top are saved.
 func _main_default_checks() -> void:
 	var lab = root.get_node("Lab")

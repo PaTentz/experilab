@@ -5,6 +5,8 @@ extends Resource
 
 ## The name of the two of them together (the end screen, the PLAY list).
 @export var title := ""
+## The two of them, the first and the second (their files).
+@export var both: Array[FighterDef] = []
 
 @export_group("Where they stand")
 ## How far from you the near one stands between attacks, metres.
@@ -94,6 +96,11 @@ extends Resource
 @export_range(0.0, 5.0, 0.05) var turn_time := 1.1
 ## After you died they turn round at once as you start again. Off = you walk up to them every time.
 @export var turned_after_a_death := true
+
+
+## (The Lab) What does nothing in a file of one of the two: here the pair says when they attack, how long they rest and where they walk.
+const NOT_THEIR_OWN: PackedStringArray = ["rest_min", "rest_max", "circle_speed", "wait_distance", "attack_cost", "take_turns", "turns_within",
+	"jumps_floors", "hide_out_of_reach"]
 
 
 ## (The Lab) What only shows with a switch set.

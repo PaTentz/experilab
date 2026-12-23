@@ -26,6 +26,11 @@ func _init() -> void:
 	hit_cancels = true
 
 
+## Nothing of it does anything without Souls Rules: the Lab shows it only then.
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, {"Player/souls_rules": [true]})
+
+
 func _allowed() -> bool:
 	return player != null and player.souls_rules
 

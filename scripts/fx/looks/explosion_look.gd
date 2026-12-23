@@ -43,3 +43,11 @@ extends Resource
 @export_range(0.1, 10.0, 0.05) var explosion_throw_reach := 1.5  ## how far away it still throws things: 1 = as far as the explosion hurts, 2 = twice as far. Walls stop it
 @export_range(0.0, 3.0, 0.05) var explosion_throw_up := 0.6  ## how much they're thrown up into the air: 0 = straight away from the explosion, 1 = as much up as away
 @export_range(0.0, 60.0, 0.5) var explosion_throw_spin := 12.0  ## how fast they spin as they fly
+
+
+## The settings that only do something with a switch on: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	var out := {explosion_color = {explosion_own_color = [true]}}
+	for setting: String in ["explosion_throw_speed", "explosion_throw_reach", "explosion_throw_up", "explosion_throw_spin"]:
+		out[setting] = {explosion_throws = [true]}
+	return out

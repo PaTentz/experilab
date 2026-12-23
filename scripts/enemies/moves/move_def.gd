@@ -29,7 +29,7 @@ extends Resource
 @export var situations := PackedStringArray(["fight"])
 ## The phases it can be picked in (1 = the first). Empty = every phase.
 @export var phases := PackedInt32Array()
-## Seconds before it can be picked again after it's used (it never repeats faster than this).
+## Seconds before it can start with this again. As a follow-up, or after a miss, it can come sooner.
 @export var cooldown := 1.0
 ## Only when it can see you (no wall between): shots and throws that need a clear line. Off =
 ## also while you hide (rain from above, a slam that shakes the whole floor).
@@ -150,6 +150,7 @@ extends Resource
 ## The sound of that.
 @export var caught_sound: SoundDef
 ## You parry this (a perfect guard): it's down for this many seconds. 0 = a parry only saves you.
+## On one with Opens For above 0 this only says whether a parry opens it (0 = no); Opens For says how long.
 @export var parry_down := 0.0
 
 @export_group("Tell")

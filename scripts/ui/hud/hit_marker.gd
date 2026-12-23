@@ -59,3 +59,10 @@ func draw_widget() -> void:
 		draw_line(way * r, way * (r + long), edge, width + 2.0)
 		draw_line(way * r, way * (r + long), col, width)
 	draw_set_transform(Vector2.ZERO)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return LabKnobs.all_behind(self, {"hit_marker": [true]})

@@ -136,7 +136,8 @@ func _put_up(n: HitNumber, text: String, look: LabelSettings) -> void:
 
 func _place(n: HitNumber, life: float, cam: Camera3D, pixel: float) -> void:
 	var rise := (Fx.word_rise if n.is_word else Fx.number_rise) * pixel * (1.0 - (1.0 - life) * (1.0 - life))   # ease out
-	var pop := lerpf(Fx.number_pop * (1.1 if n.crit else 1.0), 1.0, clampf(n.age / 0.1, 0.0, 1.0))
+	var from := Fx.word_pop if n.is_word else Fx.number_pop * (1.1 if n.crit and Fx.number_pop > 1.0 else 1.0)
+	var pop := lerpf(from, 1.0, clampf(n.age / 0.1, 0.0, 1.0))
 	var size_now := (Fx.word_size if n.is_word else Fx.number_size) * Fx.pop_size
 	n.label.pivot_offset = n.label.size * 0.5
 	n.label.scale = Vector2.ONE * pop * (size_now / maxf(n.made_at_size, 0.01))   # (changed in the Lab while it's up: it follows)

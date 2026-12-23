@@ -241,8 +241,9 @@ func apply(def: ConditionDef, by: Node = null, strength_mult := 1.0, depth := 0)
 		return
 	if def.control and control.resting():
 		return
-	var s := (1.0 if def.full_time_on_all and body is Fighter else strength()) * strength_mult * (own_reactions if body is Player and by is Player else 1.0)
-	var time := def.duration * maxf(s, 0.1)
+	var more := strength_mult * (own_reactions if body is Player and by is Player else 1.0)
+	var s := strength() * more
+	var time := def.duration * maxf((1.0 if def.full_time_on_all and body is Fighter else strength()) * more, 0.1)   # (only how long: how strong it is stays the body's own)
 	if active.has(def):
 		_again(def, time, s, by)
 		return

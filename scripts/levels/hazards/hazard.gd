@@ -852,3 +852,8 @@ func _show_zone() -> void:
 
 var lab_section := "Hazards"   ## its section in the Lab (F1)
 var lab_tab := "World"   ## the Lab tab that section sits in
+
+
+## The settings that only do something with a switch set: the Lab shows each only then.
+func lab_needs() -> Dictionary:
+	return {"damage_scale": {"on": [true]}, "hurts_enemies": {"on": [true]}, "gives_amount": {"on": [true], "damage_scale": [LabKnobs.SOME]}}

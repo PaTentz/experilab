@@ -54,7 +54,8 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_range(0.0, 0.5, 0.01) var kill_shake := 0.14     ## the same for the one you killed
 @export var hitstop := 0.045            ## the game freezes for this many seconds when a slash connects, to make it feel heavy
 @export var finisher_hitstop := 0.09   ## the freeze, in seconds, when the finisher connects
-@export var cuts_shots := true          ## a slash also knocks enemy shots out of the air
+@export var cuts_shots := true          ## a slash also sends enemy shots back, at the enemy near your crosshair (Sent Back Aim Assist), or straight ahead if there is none
+@export_range(0.0, 10.0, 0.1) var cut_shot_damage := 2.0   ## damage of an enemy shot your slash sends back, compared with what it would have done to you (2 = twice as much). If Deflected Shot Damage is higher, that one counts
 @export var finisher_width := 1.2       ## the finisher only hits this many metres either side of your crosshair, so you have to aim it (0 = as wide as a normal slash)
 
 @export_group("Lunge")
@@ -70,18 +71,19 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 
 @export_group("Guard")
 @export var guard_enabled := true       ## hold right mouse to block hits and bounce shots back
-@export var guard_perfect_window := 0.2 ## seconds right after you raise the guard that count as a PERFECT guard
+@export var guard_perfect_window := 0.2 ## seconds right after you raise the guard that count as a PERFECT guard. More = easier. Enemies glint white this long before a blow you can parry (your punch's Parry Time before it, if the punch can parry and that is longer)
 @export var guard_rearm := 0.35         ## seconds the guard must be down before a new perfect guard is possible (stops mashing)
 @export_range(0.0, 360.0, 1.0) var guard_width := 157.0   ## how wide the guard protects in front of you, in degrees across: more = wider (180 = everything in front of you, 360 = your back too)
 @export var guard_block := 0.75         ## how much of a hit the guard stops (0.75 = 75%; a perfect guard stops all of it)
 @export var guard_reach := 3.0          ## shots within this many metres in front of you get bounced back
 @export var deflect_speed_mult := 2.0   ## how much faster a bounced shot flies than it came in (one you only block, without a perfect guard, gets 0.7 of this)
-@export var deflect_damage_mult := 1.0  ## damage of a normally bounced shot (it flies straight back, weak). A shot you cut out of the air always does at least double, even with less here
+@export var deflect_damage_mult := 1.0  ## damage of a shot you only block (it flies straight ahead), compared with what it would have done to you: 1 = the same. A shot you slash does this too when it's higher than Slashed Shot Damage
+@export_range(0.0, 1.0, 0.01) var send_back_aim := 0.96   ## how close to your crosshair an enemy must be for a shot your sword sends back (a perfect guard, a slash) to aim itself at it. Closer to 1 = stricter, less = it finds enemies further from your crosshair. With none that close it flies straight ahead
 @export var perfect_shot_slash := true   ## a shot you send back with a perfect guard hits like one normal slash of yours, stronger the faster you're moving. Off: its own damage times Perfect Guard Damage
 @export var perfect_blow_slash := true   ## perfect-guarding a blow (a blade, a fist, a leap) hits the one who swung like one normal slash of yours, stronger the faster you're moving. Off: it does no damage
 @export var perfect_damage_mult := 2.0  ## (with Shots Sent Back = Slash off) damage of a shot bounced by a perfect guard, compared with what it would have done to you (it aims itself at the nearest enemy)
 @export var perfect_heal := 8.0         ## health you get back for each perfect guard
-@export var riposte_window := 0.9       ## seconds after a perfect guard in which your next slash is a riposte
+@export var riposte_window := 0.9       ## seconds after a perfect guard in which your next slash is a riposte. With Riposte Damage at 1 a riposte only counts for style points
 @export var riposte_mult := 1.0   ## riposte damage compared with a normal slash at the same speed (1 = just like any other cut, 2 = double)
 @export var guard_move_mult := 0.7      ## how fast you move while guarding (0.7 = 70% of normal)
 @export_enum("turn", "spin") var guard_look := 0   ## how the sword comes up when you guard. turn: it swings over the top and lies across your view. spin: your hand turns clockwise, lets go, the sword goes on round and you catch it lying across your view, thumb by the blade; letting go of the guard plays it backwards. Only the look: the guard is up the moment you press either way
@@ -98,10 +100,10 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_group("Look")
 @export var blade_color := SwordModel.BLADE_COLOR   ## the colour of the blade: only the old plain sword (kept/sword_plain.tscn). The burning blade keeps the guns' metal
 @export var edge_color := SwordModel.EDGE_COLOR      ## the colour of the glowing edge when you're slow
-@export var hot_color := Color(1.0, 0.45, 0.25)      ## the colour the edge glows at dash speed
-@export var top_color := Color(1.0, 0.8, 0.18)      ## the colour the edge glows at top speed (bright gold); the speed lines, the damage number with its bar and the curves round the crosshair go from white to it as you speed up. Past dash speed the hits also land heavier (a longer freeze, a deeper sound)
+@export var hot_color := Color(1.0, 0.45, 0.25)      ## the colour the edge glows at x2 damage (Speed For x2 Damage), and of the thin line across what you cut
+@export var top_color := Color(1.0, 0.8, 0.18)      ## the colour the edge glows at the most damage your speed can give (bright gold); the speed lines, the damage number with its bar and the curves round the crosshair go from white to it as you speed up. Past x2 damage the hits also sound deeper
 @export var model: PackedScene   ## the sword's model (empty: scenes/weapons/models/sword.tscn, the burning blade). The old plain one: scenes/weapons/models/kept/sword_plain.tscn (then set Slow Edge Color back to cyan, 0.3 0.95 1)
-@export_range(0.0, 1.0, 0.05) var fire_rest := 0.3   ## how much the fire in the blade burns while you're slow; it burns up to full at dash speed, so the blade shows how hard you'll hit. Less = dark at rest, 1 = always full
+@export_range(0.0, 1.0, 0.05) var fire_rest := 0.3   ## how much the fire in the blade burns while you're slow; it burns up to full at x2 damage, so the blade shows how hard you'll hit. Less = dark at rest, 1 = always full
 @export_range(0.0, 6.0, 0.1) var fire_light := 1.6   ## how brightly that fire lights the metal round it. 0 = not at all
 @export var trail := true               ## a slash leaves a glowing arc behind it
 @export var trail_time := 0.13          ## seconds the glowing arc stays visible
@@ -111,7 +113,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_group("Crosshair")
 @export_enum("small cross:4", "dot:2") var crosshair := 4   ## what's in the middle of the screen with the sword in hand. Their size is in HUD & screen > Crosshair, shared with the guns that use them
 @export var combo_dots := false         ## small dots under the crosshair that count your combo, one for each slash; they show while you slash and a moment after
-@export var curves := false             ## two curves round the crosshair, like ( ), that show how much damage your speed gives: they move apart, get thicker and go yellow as you speed up. The number above your health bar says the same
+@export var curves := false             ## with every weapon, not only the sword: two curves round the crosshair, like ( ), that show how much damage your speed gives: they move apart, get thicker and go yellow as you speed up. The number above your health bar says the same
 @export_range(2.0, 80.0, 0.5) var curves_distance := 13.0   ## how far from the middle they are while you run or stand, in pixels. More = a bigger circle
 @export_range(0.0, 60.0, 0.5) var curves_spread := 11.0   ## how many pixels further out they are at top-speed damage. More = they open up more as you speed up, 0 = they stay where they are
 @export_range(5.0, 180.0, 1.0) var curves_length := 76.0   ## how long each one is, in degrees. Less = two short marks, 180 = they meet in a full circle
@@ -124,7 +126,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_range(0.0, 2.0, 0.05) var curves_fade_in := 0.0   ## with Curves Always Show off: how long they take to come up, in seconds. 0 = there at once. Only the curves: the ring has its own
 @export_range(0.0, 3.0, 0.05) var curves_fade_out := 0.5   ## with Curves Always Show off: how long they take to go away once their time is up, in seconds. 0 = gone at once, more = they melt away. Only the curves: the ring has its own
 @export_range(0.0, 6.0, 0.25) var curves_edge := 1.25   ## how thick the dark edge round them is, in pixels on each side (its colour is Crosshair Edge Color). 0 = none
-@export var curves_yellow := true       ## they go from the crosshair's colour to yellow as your speed raises your damage (off: always the crosshair's colour)
+@export var curves_yellow := true       ## they go from the crosshair's colour to yellow as your speed raises your damage: with the sword to its Top Speed Edge Color, with a gun always gold (off: always the crosshair's colour)
 @export var curves_fill := false        ## they fill up from the bottom with your speed damage, like the health ring: empty while you run, full at top-speed damage (off: always whole)
 @export var curves_empty_color := Color(1.0, 1.0, 1.0, 0.12)   ## with Curves Fill Up: the colour of the part that isn't full yet
 
@@ -163,22 +165,22 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_enum("from 12 to 6", "from 12½ to 6½", "from 1 to 7", "from 1½ to 7½", "from 2 to 8", "from 2½ to 8½", "from 3 to 9", "from 3½ to 9½", "from 4 to 10", "from 4½ to 10½", "from 5 to 11", "from 5½ to 11½", "from 6 to 12", "from 6½ to 12½", "from 7 to 1", "from 7½ to 1½", "from 8 to 2", "from 8½ to 2½", "from 9 to 3", "from 9½ to 3½", "from 10 to 4", "from 10½ to 4½", "from 11 to 5", "from 11½ to 5½") var cut2_line := 16   ## with Swing Style lines: the second slash's line, as on a clock face (from 8 to 2 = rising from low left to high right)
 @export_enum("from 12 to 6", "from 12½ to 6½", "from 1 to 7", "from 1½ to 7½", "from 2 to 8", "from 2½ to 8½", "from 3 to 9", "from 3½ to 9½", "from 4 to 10", "from 4½ to 10½", "from 5 to 11", "from 5½ to 11½", "from 6 to 12", "from 6½ to 12½", "from 7 to 1", "from 7½ to 1½", "from 8 to 2", "from 8½ to 2½", "from 9 to 3", "from 9½ to 3½", "from 10 to 4", "from 10½ to 4½", "from 11 to 5", "from 11½ to 5½") var finisher_line := 0   ## with Swing Style lines: the finisher's line, as on a clock face (from 12 to 6 = a straight overhead chop)
 @export_range(-180.0, 180.0) var finisher_angle := 90.0 ## the finisher's angle in degrees: 90 = a straight overhead chop, -90 = straight up
-@export_range(60.0, 240.0) var cut_arc := 150.0     ## how many degrees the blade sweeps through in a slash (looks only)
-@export_range(60.0, 240.0) var finisher_arc := 140.0   ## how many degrees the blade sweeps through in the finisher (looks only)
+@export_range(60.0, 360.0) var cut_arc := 150.0     ## how many degrees the blade sweeps through in a slash (looks only)
+@export_range(60.0, 360.0) var finisher_arc := 140.0   ## how many degrees the blade sweeps through in the finisher (looks only)
 @export_range(-0.4, 0.4) var cut_height := 0.0      ## (not the slashes with Swing Style lines: they cross your crosshair) moves where the slashes cross, in metres above or below your crosshair (negative = lower)
 ## With Swing Style lines: each cut is one clean arc, edge first, crossing your crosshair along its angle.
 @export_range(0.04, 0.3, 0.005) var cut_time := 0.1    ## with Swing Style lines: seconds the blade takes to sweep through a cut, and the time it can hit (less = a faster, snappier cut)
 @export_range(0.0, 1.0) var speed_curve := 0.6   ## with Swing Style lines: 0 = the blade moves at one speed all the way; 1 = it starts and ends slow and is fastest as it crosses your crosshair
 @export_range(0.8, 2.5) var cut_distance := 1.4   ## with Swing Style lines: how far in front of you (metres) the slide sweep, dash cut and hook strike cross the crosshair (the slashes follow their lines) (more = a flatter, wider-looking arc; less = closer, more round your head)
-@export_range(0.0, 0.5) var hand_move := 0.15    ## with Swing Style lines: how many metres your fist travels along the cut while the blade turns (0 = it only turns round your hand)
-@export_range(0.0, 0.4) var follow_through := 0.12   ## with Swing Style lines: how much further the blade carries on after the cut, as a share of its sweep, before it stops (0 = it stops dead)
+@export_range(0.0, 2.0) var hand_move := 0.15    ## with Swing Style lines: how many metres your fist travels along the cut while the blade turns (0 = it only turns round your hand)
+@export_range(0.0, 1.0) var follow_through := 0.12   ## with Swing Style lines: how much further the blade carries on after the cut, as a share of its sweep, before it stops (0 = it stops dead)
 
 @export_group("Motion")
 @export var swing_camera := 1.0         ## how much the view rolls and turns with each slash (0 = only the blade moves)
 @export var recover_time := 0.22        ## seconds the blade takes to come back to rest after a slash
 @export var carry_pose := true          ## when you move fast, the blade trails low at your side
-@export var speed_tempo := 0.15         ## how much faster swings get at top speed (0.15 = 15% faster)
-@export var speed_trail := 0.8          ## how much longer and wider the glowing arc gets at top speed
+@export var speed_tempo := 0.15         ## how much faster swings get by x2 damage (0.15 = 15% faster). It goes by the damage your speed gives, so with Speed Adds Damage off it does nothing
+@export var speed_trail := 0.8          ## how much longer and wider the glowing arc gets by x2 damage
 
 @export_group("Feel")
 ## lines: each cut one clean arc round your hand along its angle (Cuts), the edge always first. Hold's whip,
@@ -189,7 +191,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 ## trailing: the fist forward, the blade streaming back off the bottom-right corner; a cut is led by
 ## the fist and the blade whips through after it. raised: held up in front, swung from the shoulder.
 ## (The overhead finisher, slide sweep, grapple strike and plunge keep their own moves.)
-@export_enum("raised", "trailing") var hold := 1   ## how the sword is held. trailing: fist forward, blade streaming back, and the blade whips through after the fist. raised: held up in front, swung from the shoulder
+@export_enum("raised", "trailing") var hold := 1   ## how the sword is held. trailing: fist forward, blade streaming back (with Swing Style snap or classic it also whips through after the fist in a slash). raised: held up in front, swung from the shoulder
 ## near: the hilt low in the bottom-right corner where a gun's grip sits, cut off by the screen edge;
 ## cuts sweep the hands through close and low. far: held out in front at arm's length.
 ## (hold still picks the pose: trailing = the fist low in the corner, the blade streaming back;
@@ -204,11 +206,11 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_range(0.1, 0.6) var hand_sweep := 0.46    ## with Swing Style snap or classic and the "through" path: how many metres the hands travel either side of the middle
 @export_range(0.0, 1.0) var tip_lead := 0.5      ## with Swing Style snap or classic and the "through" path: how far ahead the tip points along the cut, in metres, so the blade lies across the view
 @export var recover_under := true  ## after a slash the blade drops out of view and rises back into place (off: it sweeps back across the screen)
-@export_range(0.0, 0.1) var far_windup := 0.05   ## if a slash starts far from where the blade is, it takes up to this many seconds to get there, with a blur (0 = it jumps there)
-@export_range(0.0, 0.1) var body_dip := 0.035    ## how many metres the view dips into each slash, as if your body leans in (0 = no dip)
+@export_range(0.0, 0.1) var far_windup := 0.05   ## if a slash starts far from where the blade is, it takes up to this many seconds to get there (0 = it jumps there). With Swing Style snap or classic it blurs on the way
+@export_range(0.0, 0.4, 0.005) var body_dip := 0.035    ## how many metres the view dips into each slash, as if your body leans in (0 = no dip)
 @export_range(0.0, 0.4) var coil := 0.14       ## with the snap style and Quick Cut off: how far the blade pulls back before the slash
 @export_range(0.0, 0.4) var hand_travel := 0.2    ## with the snap style and Hand Path on pivot: how many metres your hand moves across your body during a slash
-@export_range(0.0, 1.0) var speed_swing := 1.0    ## how much your speed changes the look of a slash: wider, longer, more view roll at top speed (0 = the same at any speed)
+@export_range(0.0, 10.0) var speed_swing := 1.0    ## how much your speed changes the look of a slash: wider, longer, more view roll, all of it by x2 damage (0 = the same at any speed). It goes by the damage your speed gives, so with Speed Adds Damage off it does nothing
 @export var blade_drag := 0.04       ## seconds the blade slows down while going through a body, so it feels like it bites before tearing free
 @export_range(0.05, 1.0) var drag_speed := 0.2    ## how fast the blade moves while it's going through a body (0.2 = 20% speed)
 @export var hit_kick := 1.0          ## the view jolts along the slash's direction when you hit (0 = a random shake instead)
@@ -227,14 +229,14 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 ## How the blade sits in your fist and where the whole sword is in your view, on top of every pose
 ## (every hold, cut and move). Only the look: what a cut hits stays the same.
 @export_enum("normal", "reverse") var hand_grip := 1   ## how your hand holds the handle. reverse: thumb at the end of the handle, the blade comes out by your little finger and trails behind your arm. normal: thumb by the blade. Only the hand and arm change: the sword and its cuts stay where they are
-@export var reverse_grip := false   ## turns the sword end for end in every pose and cut: the blade points the way the handle did. How your hand holds it is Hand Grip
-@export_range(-90.0, 90.0, 1.0) var grip_tilt := 0.0   ## leans the blade in your fist, in degrees: + tips it toward its edge, - toward its back (0 = as the poses hold it)
-@export_range(-180.0, 180.0, 1.0) var grip_lean := 0.0   ## leans the blade in your fist toward you (+) or away from you (-), in degrees, the other way from Grip Tilt (0 = as the poses hold it)
+@export var reverse_grip := false   ## turns the sword end for end: the blade points the way the handle did. Not during a slash with Swing Style lines. How your hand holds it is Hand Grip
+@export_range(-90.0, 90.0, 1.0) var grip_tilt := 0.0   ## leans the blade in your fist, in degrees: + tips it toward its edge, - toward its back (0 = as the poses hold it). Not during a slash with Swing Style lines
+@export_range(-180.0, 180.0, 1.0) var grip_lean := 0.0   ## leans the blade in your fist toward you (+) or away from you (-), in degrees, the other way from Grip Tilt (0 = as the poses hold it). Not during a slash with Swing Style lines
 @export_range(-180.0, 180.0, 1.0) var blade_turn := 0.0   ## turns the blade on its own length, in degrees, like twisting it in your fist: 180 = the edge where the back was (0 = edge leading)
 @export_range(-0.5, 0.5, 0.01) var view_right := 0.0   ## moves the whole sword right (+) or left (-) in your view, in metres, in every pose and cut
 @export_range(-0.5, 0.5, 0.01) var view_down := 0.0   ## moves the whole sword down (+) or up (-) in your view, in metres
 @export_range(-0.5, 0.5, 0.01) var view_forward := 0.0   ## moves the whole sword away from you (+) or closer (-), in metres
-@export_range(-45.0, 45.0, 1.0) var view_roll := 0.0   ## turns the whole sword and its cuts round the middle of the screen, in degrees (+ = clockwise)
+@export_range(-45.0, 45.0, 1.0) var view_roll := 0.0   ## turns the whole sword and its cuts round the middle of the screen, in degrees (+ = clockwise). Not the slashes with Swing Style lines: they stay on their lines
 @export_range(0.5, 2.0, 0.05) var view_size := 1.0   ## how big the sword looks (1 = as made); its trail grows with it
 
 @export_group("Sway")
@@ -247,8 +249,8 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_range(4.0, 40.0) var sway_spring := 16.0 ## how fast the blade springs back into place (lower = looser and floatier)
 @export_range(0.0, 1.0) var sway_bounce := 0.35  ## how much the blade overshoots before settling (0 = no overshoot)
 @export_range(0.0, 1.0) var sway_in_cut := 0.3   ## how much of that movement stays during a slash (low keeps slashes crisp) (not the slashes with Swing Style lines: they stay on their lines)
-@export_range(0.0, 3.0) var step_bob := 1.0     ## how much each step shows on the blade (a figure-eight with a dip per footfall)
-@export_range(0.0, 3.0) var breathing := 1.0    ## how much the blade drifts when you stand still (0 = frozen)
+@export_range(0.0, 6.0) var step_bob := 1.0     ## how much each step shows on the blade (a figure-eight with a dip per footfall)
+@export_range(0.0, 6.0) var breathing := 1.0    ## how much the blade drifts when you stand still (0 = frozen)
 @export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the blade
 
 
@@ -284,7 +286,7 @@ func lab_needs() -> Dictionary:
 		hit_end = old_styles,
 		cut1_angle = old_styles, cut2_angle = old_styles, finisher_angle = old_styles,
 		cut1_line = lines, cut2_line = lines, finisher_line = lines,
-		cut_time = lines, speed_curve = lines, cut_distance = lines, hand_move = lines, follow_through = lines,
+		cut_time = lines, speed_curve = lines, hand_move = lines, follow_through = lines,
 		cut_path = old_styles,
 		whip = {swing_style = old, hold = [Hold.TRAILING]},
 		hand_sweep = {swing_style = old, cut_path = [CutPath.THROUGH]},
@@ -302,7 +304,15 @@ func lab_needs() -> Dictionary:
 		dash_cuts_each = {dash_slash = [true], dash_style = [DashStyle.HELD_BACK]},
 		dash_style = {dash_slash = [true]},
 		dash_kill_refund = {dash_slash = [true]},
+		cut_shot_damage = {cuts_shots = [true]},
 	}
+	var speed_moves := [{dash_slash = [true]}, {slide_sweep = [true]}, {plunge = [true]}]
+	var line_moves := [{dash_slash = [true]}, {slide_sweep = [true]}, {grapple_strike = [true]}]   # (with Swing Style lines only these are cut in a plane of their own)
+	out["count_speed_once"] = {LabKnobs.ANY: speed_moves}
+	out["cut_height"] = {LabKnobs.ANY: [old_styles] + line_moves}
+	out["cut_distance"] = {"swing_style": [SwingStyle.LINES], LabKnobs.ANY: line_moves}
+	for p: String in ["deflect_speed_mult", "deflect_damage_mult", "send_back_aim"]:   # (a slash that cuts shots uses them too)
+		out[p] = {LabKnobs.ANY: [{guard_enabled = [true]}, {cuts_shots = [true]}]}
 	for p: String in ["curves_distance", "curves_spread", "curves_length", "curves_thickness", "curves_thicker", "curves_turn", "curves_opacity", "curves_always", "curves_edge", "curves_yellow", "curves_fill"]:
 		out[p] = {curves = [true]}
 	for p: String in ["curves_fade_after", "curves_fade_in", "curves_fade_out"]:
@@ -314,7 +324,7 @@ func lab_needs() -> Dictionary:
 		out[p] = {dash_slash = [true], dash_style = [DashStyle.THROUGH], dash_slow = [true]}
 	for p: String in ["lunge_range", "lunge_cone", "lunge_speed", "lunge_time"]:
 		out[p] = {lunge = [true]}
-	for p: String in ["guard_perfect_window", "guard_rearm", "guard_width", "guard_block", "guard_reach",   # (not the deflect ones: a slash that cuts shots uses them too)
+	for p: String in ["guard_perfect_window", "guard_rearm", "guard_width", "guard_block", "guard_reach",
 			"perfect_shot_slash", "perfect_blow_slash", "perfect_heal", "riposte_window", "riposte_mult", "guard_move_mult",
 			"guard_meter", "guard_refill", "guard_refill_delay", "guard_break_time", "perfect_refill", "guard_heavy"]:
 		out[p] = {guard_enabled = [true]}
