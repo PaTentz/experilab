@@ -405,6 +405,30 @@ func _sweep() -> void:
 		if Combat.surface_distance(t, eye) <= reach - Combat.DEFAULT_RADIUS and (at - eye).normalized().dot(fwd) >= Combat.cone(punch_width) and Combat.reaches(eye, t):
 			_hit_this_punch.append(t)
 			_meet(t, at, fwd)
+	if DeadBodies.any() and _hit_this_punch.is_empty():   # (the living first)
+		_punch_dead(eye, fwd)
+
+
+## Nobody alive was in your punch's way: it lands on the dead body in reach that you look at most, and sends it flying.
+func _punch_dead(eye: Vector3, fwd: Vector3) -> void:
+	var best: Array = []
+	for b: DeadBody in DeadBodies.all:
+		var got := DeadBodies.in_reach(b, eye, fwd, reach)
+		if got[0] == null or (not best.is_empty() and float(got[2]) <= float(best[2])) or ((got[1] as Vector3) - eye).normalized().dot(fwd) < Combat.cone(punch_width) \
+				or Combat.level_between(player.get_world_3d().direct_space_state, eye, got[1]):
+			continue
+		best = got
+	if best.is_empty():
+		return
+	var piece: DeadPiece = best[0]
+	_hit_this_punch.append(piece.whole)
+	var hit := HitInfo.make(damage, fwd, "punch", 0, PackedStringArray(["melee"]))
+	hit.at = best[1]
+	hit.throws = _throw_way(fwd)
+	DeadBodies.land(piece, hit, player)
+	_arm_lands()
+	player.fight_feel.punched_dead()
+	punch_landed.emit()
 
 
 ## Every enemy shot in reach flies back.

@@ -501,6 +501,9 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		kept.append(f.get("kill") if "kill" in f else f.get_node("Feel").kill)
 		if "brain_on" in f:   # (none attacks: the Choir hit while it sings bursts, which is another effect)
 			f.brain_on = false
+		var stays = kept[-1].get("body")
+		if stays != null:   # (a body that stays has no sparks: smoke/dead_bodies.gd)
+			stays.enabled = false
 		root.add_child(f)
 		if foe == "Deepmouth":   # (its water splashes out too: another effect)
 			f.find_child("Rig", true, false).spills = false
@@ -518,6 +521,8 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		await _until(func() -> bool: return not kept[-1].kill_bursts_enabled and not f.get_node("Body").visible or (new_sparks.call(before) as Array).any(func(p) -> bool: return p.amount > 100), 300)   # (some play their death first)
 		died[foe] = (new_sparks.call(before) as Array).map(func(p) -> int: return p.amount).filter(func(a: int) -> bool: return a > 100)
 		bodies.append(f)
+		if stays != null:
+			stays.enabled = true
 	await _crowd_free(bodies)
 	for foe: String in foes:
 		lab.set_value(foe + ": kill bits", "count", null)

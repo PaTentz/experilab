@@ -107,6 +107,8 @@ func landed(fall_speed: float) -> void:
 			var result := Combat.strike_bare(t, &"slam", dmg, Combat.closest_point(t, at), blow)   # (the weapon in your hands adds its slam effects)
 			if result.damage > 0.0:
 				player.hit_confirmed.emit(result)
+	if DeadBodies.any():
+		DeadBodies.slammed(at, slam_radius, slam_damage * power, player)
 	var dir := player.keys_way()
 	if Input.is_action_pressed("slide") and dir != Vector3.ZERO:   # (no way pressed: you only land)
 		if slam_slide_normal:

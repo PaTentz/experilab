@@ -40,6 +40,10 @@ signal healed(amount: float, why: String)
 ## Hit Heal From Speed = no growing: all of it at once. More = you must go faster for the full heal.
 @export_range(0.0, 60.0, 0.5, "or_greater") var hits_heal_full_speed := 0.0
 
+## Your hits on a dead body that stays (an enemy's Dead Body) give health as if it was alive: they win back the lighter part of your bar, and Every Hit
+## Heals counts them. Off: a dead one gives nothing.
+@export var dead_bodies_heal := false
+
 ## How long (seconds) your fastest recent speed still counts for the From Speed and Full Speed settings here after you slow down, so you can dash and then hit. More = more forgiving, 0 = only
 ## your speed right as it hits.
 @export_range(0.0, 2.0, 0.05, "or_greater") var heal_speed_memory := 0.35
@@ -161,6 +165,15 @@ func _on_dealt(r: HitResult) -> void:
 		give(maxf(left * hits_heal_per_damage / 10.0 * _speed_share(speed) - r.heals, 0.0), "hit")
 
 
+## A hit of yours on a dead body (DeadBodies).
+func hit_dead(damage: float) -> void:
+	if not dead_bodies_heal:
+		return
+	var r := HitResult.new()
+	r.damage = damage
+	_on_dealt(r)
+
+
 ## How fast you are for the heals that ask for speed (m/s): your fastest of the last moment.
 func heal_speed() -> float:
 	return maxf(_fast.x, _speed_now())
@@ -229,6 +242,7 @@ func lab_needs() -> Dictionary:
 	for switch: String in of_switch:
 		for setting: String in of_switch[switch]:
 			out[setting] = {switch: [true]}
+	out["dead_bodies_heal"] = {LabKnobs.ANY: [{"rally": [true]}, {"hits_heal": [true]}]}   # (it only feeds those two)
 	out["heal_speed_memory"] = {LabKnobs.ANY: [   # (it's only for the three that ask how fast you go)
 		{"rally": [true], "rally_from_speed": [LabKnobs.SOME]},
 		{"hits_heal": [true], "hits_heal_from_speed": [LabKnobs.SOME]},

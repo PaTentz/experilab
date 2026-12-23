@@ -5,6 +5,9 @@
 [ext_resource type="Script" path="res://scripts/fx/looks/clean_cut_look.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/fx/looks/punch_kill_look.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/fx/looks/burnt_kill_look.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/fx/looks/dead_body_look.gd" id="6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast_open/chest.res" id="7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast_open/waist.res" id="8"]
 
 [sub_resource type="Resource" id="bits"]
 script = ExtResource("2")
@@ -83,6 +86,15 @@ script = ExtResource("4")
 [sub_resource type="Resource" id="burn"]
 script = ExtResource("5")
 
+[sub_resource type="Resource" id="body"]
+script = ExtResource("6")
+leaves_out = PackedStringArray("Eyes", "Strand*")
+opened = Dictionary[String, Mesh]({
+"Chest": ExtResource("7"),
+"Waist": ExtResource("8")
+})
+guts_from = "Waist"
+
 [resource]
 script = ExtResource("1")
 bits = SubResource("bits")
@@ -92,3 +104,4 @@ embers = SubResource("embers")
 cut = SubResource("cut")
 punch = SubResource("punch")
 burn = SubResource("burn")
+body = SubResource("body")

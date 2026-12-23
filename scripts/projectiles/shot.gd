@@ -53,12 +53,14 @@ var only_shown := false       ## (cosmetic) a copy of an enemy's in a friend's f
 
 # How it's going.
 var age := 0.0                ## seconds since it was fired
+var ended_at := Vector3.ZERO   ## where
 var ended := false            ## it's over: gone at the end of this tick
 var coming_back := false      ## (ShotDef.returns_after) on its way back to who threw it
 var caught := false           ## it came back and was caught (ended quietly)
 var shot_down := false        ## you shot it in the air: the bigger blast (ShotDef.air_blast_radius)
 var passed := {}              ## players who dashed through it (it doesn't hit them again)
 var hit_this_leg: Array = []  ## (one that pierces) what it hit on this leg (out or back): each only once
+var dead_hit: Array = []      ## dead bodies it went through on this leg (DeadBodies): each only once
 var number := 0               ## (an enemy's) which one was fired first (ShotField.next_number)
 var shooter_lost := false     ## (it flew with hundreds of others until now: ShotField) who fired it is no longer there
 var unlit := false            ## (such a one) it had no light of its own, and gets none
@@ -347,6 +349,7 @@ func come_back() -> void:
 	coming_back = true
 	_back_at = age
 	hit_this_leg.clear()
+	dead_hit.clear()
 
 
 ## It ends here, on what it hit (`struck`) or in the air, and then it's gone. What comes of it: ShotEnding.
@@ -354,6 +357,7 @@ func end(at: Vector3, normal: Vector3, struck: bool) -> void:
 	if ended:
 		return
 	ended = true
+	ended_at = at
 	if toss != null:
 		show_way(at)
 	ShotEnding.play(self, at, normal, struck)

@@ -53,7 +53,7 @@ const TABS := [
 		["Damage numbers", ["FX/Damage numbers", "FX/Hit numbers and words together"]],
 		["Words over enemies", ["FX/Words over enemies"]],
 		["When you hit", ["Fight feel/Your hits", "FX/Flash where it lands"]],
-		["When you kill", ["Fight feel/Your kills", "FX/Flying bits"]],
+		["When you kill", ["Fight feel/Your kills", "FX/Flying bits", "FX/Dead bodies and blood"]],
 		["When you parry", ["Parry glass", "Fight feel/Your parries", "Parry sparks", "Parry ring", "HUD/Parry ring"]],
 		["When you get hit", ["Fight feel/Getting hit", "Player/Knockback", "HUD/Red flash"]],
 		["Soft or sharp flashes", ["FX/Soft glow"]],
@@ -192,7 +192,7 @@ const SPLITS := {
 
 ## All about an enemy's death folds under this one title of it: these sections of it (KillLook), and this group of its feel (FighterFeel).
 const DEATH := "How it dies"
-const DEATH_SECTIONS := ["kill", "kill bits", "kill sparks", "kill chunks", "kill embers", "sword kill", "punch kill", "explosion kill"]
+const DEATH_SECTIONS := ["dead body", "kill", "kill bits", "kill sparks", "kill chunks", "kill embers", "sword kill", "punch kill", "explosion kill"]
 const DEATH_GROUP := ["feel", "Entrance and death"]
 
 ## A group's shown name where its own says too little: "Section/Group"; "gun/Group" for every gun;

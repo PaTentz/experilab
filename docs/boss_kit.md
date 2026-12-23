@@ -358,6 +358,16 @@ are the arena's: `FightArena.retry`, `FightRecords`.
 
 - Killed by a blade, a body falls in two along the cut (`BodyCutter`). Killed by a fist, it flies off whole (`ThrownBody`). Nothing to set. The body has to be
   made of simple closed shapes. Lab > Hits & kills > When you kill.
+- **A body that stays**, to go on hitting (`DeadBody`): give its `KillLook` file a `body` (`DeadBodyLook`). Today only Rawhide has one. It goes limp, every hit of yours throws
+  blood and takes something off it, then it's opened up, and the last hit bursts it. Its other ways of dying are then not used (but for the cut and the throw of the blow that killed it). Lab > Enemies > its
+  name > How it dies > Dead body; what all of them share (how many at once, how long blood stays): Lab > Hits & kills > When you kill.
+  - Every `BodyPart` with a mesh becomes a piece with that part's shape; what has none (a hand, a jaw) rides on the piece it hangs from. No parts: it falls as one piece.
+  - `opened`: the part's name and the mesh that takes its place once it's opened up (`tools/bodies/beast_open.js` makes Rawhide's). `guts_from`: the part they hang out of. `leaves_out`: what goes out with it (lit eyes).
+  - Torn ends, holes, guts and lumps (`assets/models/gore/`) wear its own material, so something that isn't meat needs its own there. `blood_color` is its blood: dark, never bright red.
+  - What can hit one: `DeadBodies` (`shot`, `in_reach`, `slammed`, `blasted`). A new weapon calls one of these after it's done with the living; whatever explodes and hurts calls `blasted`
+    (`Fx.explosion` is only the look).
+  - Its blood is `Fx.bleed`: any enemy can bleed with it. It stays where it lands, and goes along with a floor that moves.
+  - Test: `--only=deadbody,deadweapons,deadsettings,deadagain`. What it costs: `tests/perf/dead_bodies.gd`.
 - Sounds: a `SoundDef` on the move (`tell`, `swing`) or on `Feel`. The first enemy of a kind gets its sounds built ahead, so they don't stutter.
 - Music: `music` on its `FighterDef`, or on a phase.
 

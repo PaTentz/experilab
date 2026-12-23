@@ -11,7 +11,15 @@ const WARN_EVERY := 0.1   ## seconds from one warning to the next
 static func hit(shot: Shot, from: Vector3, to: Vector3, open: bool) -> bool:
 	if shot.by_player == null or not is_instance_valid(shot.by_player):
 		return false
-	return _straight_on(shot, from, to, open) or _graze(shot, from, to)
+	var landed := _straight_on(shot, from, to, open) or _graze(shot, from, to)
+	if DeadBodies.any():   # (after the living; the dead never stop it)
+		DeadBodies.shot(shot.get_world_3d(), PackedVector3Array([from, to]), shot.ended_at if landed else to, func(_d: float) -> float: return shot.damage, shot.by_player, same(shot), shot.dead_hit, shot.radius)
+	return landed
+
+
+## Which hit on the dead this is (DeadBody.take): a shot and its blast are one, a boomerang coming back is another.
+static func same(shot: Shot) -> int:
+	return shot.get_instance_id() * (-1 if shot.coming_back else 1)
 
 
 # (The ray reaches its size ahead, unless a wall stops it there: head-on, the precise hit comes before the graze.)

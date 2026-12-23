@@ -1882,3 +1882,9 @@ In their newest fight (endless mode, 2 min 40 s) 50 died: if bodies stayed 15 s,
 - Rawhide first, to try; then the rest.
 - Other games: Dead Space (stamping on bodies, limbs off), Brutal Doom (shooting the dead to bits), ULTRAKILL (the blood).
 **Asked:** does hitting a dead one give you anything (health), or is it only for fun? Claude's pick: only for fun, or the best way to heal is to stop and stand over a body.
+**User:** "we could have a switch for that because i can't answer it right now" So it's a switch, off as it comes (Lab > Health & style > Healing by fighting > Dead Bodies Heal). Whether it should be on: open, the user's.
+**User:** "for your info we 've built the blood and stuff, in another session, you can check" **Checked:** that blood is only in the graphics talk's own test, painted into the pictures of the Blade's hall, not in the game. This one was made to look like it: the same dark red, drops that fly, land and stay, that run down walls
+and never shine.
+**Built (2026-12-23), only Rawhide; every other enemy dies as before:** as proposed above. It goes limp; each hit bleeds more than the one before; arms, legs and head come off; the 3rd hit opens it up, the 8th bursts it (a splat against a wall opens it too, and bursts it once it's open). Left alone 15 s it sinks.
+Killed in the middle of a leap it flies on that way. An explosion and its shot are one hit, so are the sword's dive and its slam. The cost, measured: one body, however it's hit, never brings the game under 60 frames a second; three cut or burst in the same
+moment make one frame of about 30 ms. How it works: `docs/boss_kit.md`. **Open:** do they like it on Rawhide; then Headsman, Undertaker, Family Reunion, Hide, each with its own insides.

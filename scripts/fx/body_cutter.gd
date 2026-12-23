@@ -208,13 +208,19 @@ static func _cut_all(meshes: Array[MeshInstance3D], plane: Plane, line: float, o
 	if todo.is_empty():
 		return -1
 	var work := func(k: int) -> void:
-		var xf: Transform3D = todo[k][2]
-		var made := _made(_cut_points(todo[k][1], xf.affine_inverse() * plane))
-		var ring := _ring(made["rim"], xf, plane)
-		if ring.size() >= 3:
-			made["faces"] = [_face(ring, plane.normal, line), _face(ring, -plane.normal, line)]
-		out[todo[k][0]] = made
+		out[todo[k][0]] = cut_mesh(todo[k][1], todo[k][2], plane, line)
 	return WorkerThreadPool.add_group_task(work, todo.size())   # (not a hurried one: drawing waits for those, and would end up doing it)
+
+
+## A mesh, given by its points (points_of), cut along `plane`: {"sides", "from", "rim"} as slice() says, and "faces": the closed inside of each
+## side, with a glowing line `line` metres wide round it (below 0: no inside). `xf`: where the mesh is; the plane and the faces are in the space
+## that's in. Nothing of the scene in it: it runs on threads.
+static func cut_mesh(points: Array, xf: Transform3D, plane: Plane, line: float) -> Dictionary:
+	var made := _made(_cut_points(points, xf.affine_inverse() * plane))
+	var ring := _ring(made["rim"], xf, plane) if line >= 0.0 else PackedVector3Array()
+	if ring.size() >= 3:
+		made["faces"] = [_face(ring, plane.normal, line), _face(ring, -plane.normal, line)]
+	return made
 
 
 # 1: all of it is over the plane, -1: under it, 0: the plane goes through.
@@ -385,8 +391,13 @@ static func slice(mesh: Mesh, plane: Plane) -> Dictionary:
 static func _made(cut_: Dictionary) -> Dictionary:
 	var sides: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new()]
 	for side in 2:
+		var points := []   # (kept with it, as points_of does: one that's cut again isn't read back from the graphics card)
 		for a: Array in cut_["arrays"][side]:
 			sides[side].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			points.append({"v": a[Mesh.ARRAY_VERTEX], "n": a[Mesh.ARRAY_NORMAL], "uv": a[Mesh.ARRAY_TEX_UV],
+				"col": a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] != null else PackedColorArray(), "idx": a[Mesh.ARRAY_INDEX]})
+		sides[side].set_meta(&"cut_points", points)
+		sides[side].set_meta(&"cut_shape", 0)
 	return {"sides": sides, "from": cut_["from"], "rim": cut_["rim"]}
 
 
@@ -541,4 +552,8 @@ static func _face(ring: PackedVector3Array, own: Vector3, line: float) -> ArrayM
 	arr[Mesh.ARRAY_TEX_UV] = u
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var none := PackedVector3Array()
+	none.resize(v.size())
+	m.set_meta(&"cut_points", [{"v": v, "n": none, "uv": u, "col": PackedColorArray(), "idx": PackedInt32Array(range(v.size()))}])   # (as in _made)
+	m.set_meta(&"cut_shape", 0)
 	return m

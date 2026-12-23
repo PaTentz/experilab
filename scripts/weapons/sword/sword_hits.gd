@@ -91,9 +91,50 @@ func sweep(last := false) -> int:
 			swing.cut_already.append(t)
 			if not _cut(t, at, hooked != null and t == hooked):
 				return 0   # (it caught the blade: the slash is over)
+	if DeadBodies.any():
+		pending += _cut_dead(reach, plane, blade_at, last, passing)
 	_light_shots(reach, passing)
 	if st.cuts_shots:
 		_cut_shots(reach)
+	return pending
+
+
+## The dead bodies in the slash's way (after the living, and never in their way): each is sliced where the blade goes, once a slash.
+## Back: how many are in the arc that it hasn't reached yet.
+func _cut_dead(reach: Reach, plane: SwordPath.CutPlane, blade_at: float, last: bool, passing: bool) -> int:
+	var swing := _sword.swing
+	var dash := swing.dash
+	var to_view := _sword.player.camera.global_basis.inverse()
+	var space := _sword.get_world_3d().direct_space_state
+	var pending := 0
+	for b: DeadBody in DeadBodies.all.duplicate():
+		if swing.cut_already.any(func(n: Variant) -> bool: return is_instance_valid(n) and ((n as Node) == b or (n as Node).get_instance_id() == b.was_alive)):   # (this slash killed it)
+			continue
+		var got := DeadBodies.in_reach(b, reach.eye, reach.fwd, reach.metres)
+		var piece: DeadPiece = got[0]
+		var at: Vector3 = got[1]
+		var in_arc := piece != null and not passing and reach.covers(at, at.distance_to(reach.eye)) and reach.in_strip(at) and not Combat.level_between(space, reach.eye, at)
+		if in_arc and not last and dash == null:
+			var d := to_view * (at - reach.eye)
+			if blade_at > atan2(d.dot(plane.side), d.dot(plane.ahead)):
+				pending += 1
+				continue   # (the blade isn't there yet)
+		if not in_arc and dash != null:
+			var p := Geometry3D.get_closest_point_to_segment(b.first.middle(), dash.from, reach.eye)
+			piece = b.nearest_piece(p)
+			at = piece.nearest(p)
+			in_arc = at.distance_to(p) <= _sword.st.dash_slash_width
+		if not in_arc:
+			continue
+		swing.cut_already.append(b)
+		swing.cut_dead = true
+		var hit := HitInfo.make(_damage_of(false), reach.fwd, "sword", 0, PackedStringArray(["melee"]))
+		hit.at = at
+		hit.cut = blade_cut(at)
+		b.ground = _sword.st.reach * 0.5
+		DeadBodies.land(piece, hit, _sword.player)
+		_sword.player.camera.add_trauma(0.08)
+		Sfx.play("sword_hit", at)
 	return pending
 
 
@@ -153,6 +194,8 @@ func land_dive(at: Vector3) -> void:
 		_freeze_on(t, result, true)
 		_sparks(hit_at, true)
 		_mark(hit_at, right, true)   # (across your view: you look down on it)
+	if DeadBodies.any():
+		DeadBodies.slammed(at, st.plunge_radius, _damage_of(false), _sword.player, BladeCut.make(at, right, Vector3.DOWN, _color()))
 	Shot.ignite_where(_sword.get_tree(), at + Vector3.UP * 0.5, func(p: Vector3, size: float) -> bool: return p.distance_to(at) <= st.plunge_radius + size)
 	Fx.shockwave(at + Vector3.UP * 0.05, st.plunge_radius, _color(), Fx.sword_plunge_ring)
 

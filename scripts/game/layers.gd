@@ -9,6 +9,7 @@ const PLAYER := 4         ## layer 3: you (and online a friend's stand-in, so en
 const FRIEND := 16        ## layer 5: a friend's body, for your shots (online)
 const FRIEND_ROPE := 32   ## layer 6: a friend's body, for your hook (online)
 const PARTS := 64         ## layer 7: what a shot can hit that nothing walks into: enemies' body parts, hazards you can shoot
+const DEAD := 128         ## layer 8: dead bodies you can go on hitting (DeadBody). Only DeadBodies looks for them
 const SHOT_HITS := SOLID | FRIEND | PARTS   ## all a shot of yours can hit
 
 # Drawing: what a light or a camera sees.

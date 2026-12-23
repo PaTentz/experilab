@@ -14,6 +14,8 @@ static func play(shot: Shot, at: Vector3, normal: Vector3, struck: bool) -> void
 	if blast_radius(shot) > 0.0:
 		if not shot.cosmetic:
 			_blast(shot, at + normal * 0.1)
+		var yours := shot.by_player if shot.yours and not shot.cosmetic and is_instance_valid(shot.by_player) else null
+		DeadBodies.blasted(at + normal * 0.1, blast_radius(shot), yours, _blast_damage(shot) * shot.damage_k, ShotOfYours.same(shot))
 		Fx.explosion(at, blast_radius(shot), shot.shown_color(), def.air_explosion if shot.shot_down and def.air_explosion != null else def.explosion)
 	if not shot.is_parried:
 		if def.split != null and shot.depth < DEEPEST_SPLIT and (struck or def.split_in_air):

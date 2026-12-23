@@ -9,6 +9,7 @@ extends Node
 ##   shots     ShotEffects        bullets, trails, flashes, holes, empty shells
 ##   blasts    ExplosionEffects   explosions, rings on the ground, broken floor
 ##   kills     KillEffects        how what you kill goes
+##   blood     Blood              blood that flies, lands and stays
 ## EffectBook lists the effects with settings of their own in the Lab.
 
 signal shake_requested(amount: float)   ## the camera listens to this
@@ -54,6 +55,14 @@ const STEEL_SPARKS: Array[Color] = [Color.WHITE, Color(1.0, 0.8, 0.45)]   ## ...
 @export_range(0, 100) var max_casings := 24   ## the most shell casings lying around at once; the oldest goes first. More = messier floors, a bit slower
 @export_range(0.2, 60.0, 0.1) var casing_time := 2.0   ## how long a shell casing lies around, in seconds
 @export_range(0, 400) var max_body_pieces := 48   ## the most pieces of broken bodies lying around at once; the oldest goes first. More = messier fights, a bit slower
+
+@export_group("Dead bodies and blood")
+@export_range(1, 40) var max_dead_bodies := 10   ## the most dead bodies you can go on hitting at once (enemies with Dead Body on); one more, and the oldest sinks away. More = fuller floors, slower
+@export_range(50, 5000, 10) var max_blood_drops := 1000   ## the most drops of blood in the air at once; with more, the oldest are gone before they land. More = a big mess gets bigger, slower
+@export var blood_marks := true   ## blood stays where it lands, on floors and walls (it goes along with one that moves). Off: it only flies
+@export_range(1, 2000) var max_blood_marks := 500   ## the most small marks of blood at once; the oldest goes when a new one comes. More = a redder place
+@export_range(1, 60) var max_blood_pools := 24   ## the most big stains at once (pools under bodies, splats); the oldest goes first. More = a redder place, a bit slower
+@export_range(1.0, 300.0, 1.0) var blood_time := 25.0   ## how long blood stays before it fades, in seconds
 
 @export_group("Transparency")
 @export_range(0.0, 1.0, 0.05) var effects_opacity := 1.0      ## one slider over every effect of a fight (bullets, gun flashes, hits, explosions, rings, bits, the sword's arc): 1 = as they are, 0.5 = you see through them, 0 = gone. Enemies' own shots stay solid, so you can always see them coming
@@ -142,6 +151,7 @@ var sparks := SparkBurst.new(stage)
 var shots := ShotEffects.new(stage)
 var blasts := ExplosionEffects.new(stage, sparks)
 var kills := KillEffects.new(stage, sparks)
+var blood := Blood.new()
 var kill_moment := KillMoment.new()   ## a boss kill's moment: the view turns to it, the HUD fades, the end screen waits
 
 ## Tests (run at --fixed-fps 60): now() counts frames, a 60th of a second each, not the real clock.
@@ -193,7 +203,7 @@ func _init() -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	speed.thawed.connect(thawed.emit)
-	for part: Node in [speed, numbers, kill_moment, stage]:   # (in this order every frame: a freeze ends before anything reads it)
+	for part: Node in [speed, numbers, kill_moment, stage, blood]:   # (in this order every frame: a freeze ends before anything reads it)
 		add_child(part)
 	if DisplayServer.get_name() != "headless":
 		_warm_up.call_deferred()
@@ -220,6 +230,7 @@ func lab_needs() -> Dictionary:
 		"impacts_enabled": ["hit_flash_opacity", "hit_flash_fade_out"],
 		"bullet_holes_enabled": ["max_bullet_holes", "bullet_hole_time"],
 		"casings_enabled": ["max_casings", "casing_time"],
+		"blood_marks": ["max_blood_marks", "max_blood_pools", "blood_time"],
 		"soft_flashes": ["glow_softness"],
 		"damage_numbers": ["number_size", "number_crit_scale", "number_rise", "number_time", "number_pop", "number_opacity", "number_fade_in", "number_fade_from",
 			"number_join", "number_scatter", "number_outline", "number_color", "number_crit_color"],
@@ -238,12 +249,19 @@ func lab_needs() -> Dictionary:
 ## Every effect gone, no freeze, no slow motion and no kill moment any more (a restart).
 func clear() -> void:
 	stage.clear()
+	clear_dead()
 	numbers.clear()
 	shots.clear()
 	blasts.clear()
 	kills.clear()
 	speed.clear()
 	kill_moment.stop()
+
+
+## The dead bodies and the blood gone (the same fight again, the main menu).
+func clear_dead() -> void:
+	DeadBodies.clear()
+	blood.clear()
 
 
 ## Where a new effect goes (its position there is the world's).
@@ -272,6 +290,12 @@ func _warm_up() -> void:
 	cracks.global_position = FAR_BELOW
 	cracks.go(slam_floor)
 	body.queue_free()
+	var cut_open := ShaderMaterial.new()   # (a dead body's insides, and its blood)
+	cut_open.shader = DeadCut.INSIDE
+	stage.add_mesh(stage.ball, cut_open).queue_free()
+	blood.bleed(FAR_BELOW, Vector3.UP, 1, 1.0, Color.BLACK)
+	blood.mark(FAR_BELOW, Vector3.UP, Vector3.RIGHT, 0.1, 0.1, Color.BLACK)
+	blood.splash(FAR_BELOW, Vector3.UP, 1.0, Color.BLACK)
 
 
 # ---------------------------------------------------------------- the speed of the game, the camera
@@ -509,6 +533,12 @@ func throw_body(body: Node3D, way: Vector3, color: Color, bits: Array = [], then
 ## An explosion killed it: its whole body burns away like paper, from where the blast hit it (`at`).
 func burn_away(body: Node3D, at: Vector3, dies: KillLook = null) -> BurntBody:
 	return kills.burn_away(body, at, (dies if dies != null else kill_look).burn)
+
+
+## Blood out of `at` along `way`: `count` drops at up to `how_fast` m/s, that stay where they land. `wide`: how far they stray (0 = all one way),
+## `big`: how big they are (1 = normal).
+func bleed(at: Vector3, way: Vector3, count: int, how_fast: float, color: Color, wide := 0.3, big := 1.0) -> void:
+	blood.bleed(at, way, count, how_fast, color, wide, big)
 
 
 # ---------------------------------------------------------------- materials other scripts take

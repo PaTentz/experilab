@@ -448,7 +448,7 @@ func _tick_swing(delta: float) -> void:
 		# The blade reached the crosshair having cut nothing, with nothing left ahead: a wall?
 		if not swing.wall_checked and swing.dash == null and swing.along() >= path.before_crosshair(swing.cut()):
 			swing.wall_checked = true
-			if swing.hits == 0 and pending == 0 and _bounce_off_wall():
+			if swing.hits == 0 and pending == 0 and not swing.cut_dead and _bounce_off_wall():
 				return
 	if swing.time >= swing.length:
 		swing.time = -1.0

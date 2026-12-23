@@ -27,6 +27,7 @@ Most models in `assets/models/` are `.res` files made by a script here, not by h
 | Enemies' bodies | `bodies/beast.js` (Rawhide), `choir.js`, `deepmouth.js`, `headsman.js`, `hide.js` (Rawhide's empty skin), `knock.js`, `reunion.js`, `undertaker.js`, `witness.js`, `people.js` (faces, arms and hands the others use) |
 | Bosses' bodies | `bodies/blade.js`, `groom.js` and `bride.js` (`wedding.js`: what the two share), `worn_body.gd` (the empty bodies in the Blade's hall) |
 | Boss rooms | `bodies/chapel.js`, `guests.js` (the seated dead) |
+| What's inside a dead body | `bodies/gore.js` (torn ends, holes, guts, lumps), `beast_open.js` (Rawhide's chest and belly, opened up). The stains of blood: `blood_stains.gd` |
 | First drafts of a NEW enemy: its moves, animations and body scene | `bodies/first_draft.js` (never changes a file that is there, only adds missing animations) |
 | Weapons | `bodies/hand_cannon.js` (the pistol), `ar.js`, `sword.js`. Kept, not in the game: `hand_cannon_bone.js`, `rifle.js` |
 | Iron things | `bodies/props.js` (torch, meat hook, chain), `iron_pad.js` (the jump pad) |

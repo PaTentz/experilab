@@ -47,6 +47,7 @@ static func restart() -> void:
 
 static func to_menu() -> void:
 	_close_menus()
+	Fx.clear_dead()
 	PlayAlone.place = null
 	Transition.go(MENU)
 

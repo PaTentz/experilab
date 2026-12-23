@@ -316,7 +316,12 @@ func _add(section: String, objects: Array, shown_as := "") -> void:
 		leave_out = (objects[0] as Object).call("lab_leaves_out")
 		if objects[0] is FighterDef and pair_of((objects[0] as FighterDef).title) != null:
 			leave_out = leave_out + Array(PairDef.NOT_THEIR_OWN)
-	var made := Lab.add_section(section, objects, "Enemies", true, leave_out)
+	var needs := {}
+	var feel := objects[0] as FighterFeel if not objects.is_empty() else null
+	if feel != null and feel.kill != null and feel.kill.body != null:   # (a body that stays doesn't burst: these two do nothing with it)
+		for setting: String in ["death_pieces", "death_color"]:
+			needs[setting] = {"%s: dead body/enabled" % section.get_slice(": ", 0): [false]}
+	var made := Lab.add_section(section, objects, "Enemies", true, leave_out, needs)
 	if made != null:
 		made.of_fight = true
 		made.shown_as = shown_as

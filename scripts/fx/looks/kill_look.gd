@@ -4,6 +4,12 @@ extends Resource
 ## its pieces, and what a sword, a fist and an explosion do to its body. One file per enemy
 ## (FighterFeel.kill, Target.kill); each is that enemy's own sections of the Lab, shared with nobody.
 
+## What of these an enemy whose body stays (DeadBodyLook) has no use for; a section that isn't here: none of it.
+const NOT_WITH_A_BODY := {
+	"sword kill": ["burst_too", "gravity", "stay_time", "fade_out", "opacity"],
+	"punch kill": ["gravity", "opacity", "break_at", "pieces_speed", "burst", "farthest", "longest_flight"],
+}
+
 ## It bursts apart when it dies: the flash, the ring, the sparks and its pieces. Off: none of them.
 @export var kill_bursts_enabled := true
 ## On = it explodes: hundreds of sparks, chunks and embers (their settings: "Big death explosion"). Off = the simple death: it breaks into its pieces with a small flash and a few sparks ("Kill sparks").
@@ -33,6 +39,7 @@ extends Resource
 @export var cut: CleanCutLook      ## killed by a sword
 @export var punch: PunchKillLook   ## killed by a fist
 @export var burn: BurntKillLook    ## killed by an explosion
+@export var body: DeadBodyLook     ## its body stays, to go on hitting (none: this one's never does)
 
 
 ## Its sections of the Lab, all under `title` (LabLayout: they sit with that enemy).
@@ -42,13 +49,19 @@ func lab_sections(title: String) -> Array:
 		big.only_with = {"%s: kill/kill_bursts_enabled" % title: [true], "%s: kill/big_explosion" % title: [true]}
 	var bursts := {"%s: kill/kill_bursts_enabled" % title: [true]}
 	var with_bursts := {"burst_too": bursts, "pieces_speed": bursts, "burst": bursts}   # (all three only call or feed the kill's burst)
-	var out := []
+	var out := [] if body == null else [["%s: dead body" % title, [body], "Enemies", false]]
+	var gone := {} if body == null else {"%s: dead body/enabled" % title: [false]}   # (a body that stays doesn't burst, burn, break or fade)
 	for e: Array in [["kill", self], ["kill bits", bits], ["kill sparks", sparks], ["kill chunks", chunks], ["kill embers", embers],
 			["sword kill", cut], ["punch kill", punch], ["explosion kill", burn]]:
-		out.append(["%s: %s" % [title, e[0]], [e[1]], "Enemies", false, [], with_bursts])
+		var needs := with_bursts.duplicate()
+		if body != null:
+			var stay_out: Array = NOT_WITH_A_BODY.get(e[0], [""])   # ("" = the whole section)
+			for setting: String in stay_out:
+				needs[setting] = LabKnobs.both(needs.get(setting, {}), gone)
+		out.append(["%s: %s" % [title, e[0]], [e[1]], "Enemies", false, [], needs])
 	return out
 
 
 ## The settings that only do something with a switch on: the Lab shows each only then.
 func lab_needs() -> Dictionary:
-	return LabKnobs.all_behind(self, {kill_bursts_enabled = [true]}, ["bits", "sparks", "chunks", "embers", "cut", "punch", "burn"])
+	return LabKnobs.all_behind(self, {kill_bursts_enabled = [true]}, ["bits", "sparks", "chunks", "embers", "cut", "punch", "burn", "body"])

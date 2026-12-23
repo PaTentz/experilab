@@ -110,6 +110,12 @@ func punched() -> void:
 	player.camera.punch_fov(-3.0 * punch_jolt * fight_feel)
 
 
+## ...on a dead body: felt in your arm, but nothing freezes.
+func punched_dead() -> void:
+	player.camera.add_trauma(punch_shake * fight_feel * 0.6)
+	player.camera.jolt(Vector3(-1.2, -1.8, -2.5) * punch_jolt * fight_feel * 0.6)
+
+
 ## The moment you got it right: the freeze, the flash, the kick and the shake of a parry (a perfect dodge has them too: Dash.dodge_like_parry).
 func right_on_time() -> void:
 	if fight_feel <= 0.0:

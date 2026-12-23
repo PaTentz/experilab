@@ -26,6 +26,7 @@ var step_left := 0.0                ## metres of its step forward still to go (S
 
 var cut_already: Array[Node] = []   ## what it has cut (each body once a slash)
 var hits := 0
+var cut_dead := false               ## it went through a dead body (no hit, but it wasn't the air either)
 var biting := 0.0                   ## seconds the blade is still slowed by a body it cuts through (Blade Drag)
 var wall_checked := false           ## it has looked whether it met only a wall
 var gave_cut_freeze := false        ## Clear Freezes: one freeze for a cut, a longer one for a kill, each once a slash

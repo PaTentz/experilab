@@ -5,7 +5,7 @@ extends RefCounted
 ## cut_apart, throw_body, burn_away.) Every enemy has its own KillLook. The small bursts that aren't a kill (a flask, lava) are here too.
 
 ## The pieces of broken bodies lying around, the oldest first.
-var pieces: Array[RigidBody3D] = []
+var pieces: Array = []   # (untyped: some are freed by their own timers)
 
 var _stage: EffectStage
 var _sparks: SparkBurst
@@ -82,10 +82,12 @@ func shatter(body: Node3D, way: Vector3, speed: float, look: KillLook) -> void:
 	for n in body.find_children("*", "MeshInstance3D", true, false):
 		var part := n as MeshInstance3D
 		if part.mesh != null and part.is_visible_in_tree():
-			pieces.append(_break_off(part, body.global_position, way, speed, look))
-	pieces = pieces.filter(func(p: Variant) -> bool: return is_instance_valid(p))
-	while pieces.size() > Fx.max_body_pieces:
-		(pieces.pop_front() as RigidBody3D).queue_free()
+			keep_piece(_break_off(part, body.global_position, way, speed, look))
+
+
+## One more piece of a body lying around: over Fx.max_body_pieces the oldest goes.
+func keep_piece(piece: RigidBody3D) -> void:
+	EffectStage.keep(pieces, piece, Fx.max_body_pieces)
 
 
 func _break_off(part: MeshInstance3D, middle: Vector3, way: Vector3, speed: float, look: KillLook) -> RigidBody3D:

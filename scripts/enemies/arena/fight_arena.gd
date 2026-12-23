@@ -615,6 +615,7 @@ func retry() -> FightArena:
 	fresh.watcher = watcher
 	fresh.again = true
 	_unfreeze()
+	Fx.clear_dead()
 	parent.remove_child(self)   # (not free(): this may be its own input callback)
 	queue_free()
 	parent.add_child(fresh)

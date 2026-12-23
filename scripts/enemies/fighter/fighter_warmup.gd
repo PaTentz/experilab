@@ -25,6 +25,10 @@ static func warm(f: Fighter) -> void:
 	_warm_shots(f.def)
 	_warm_sounds(f)
 	BodyCutter.warm(f)   # (so it can be cut in two or burn away without a stutter)
+	var dead := f.feel.kill_look().body if f.feel != null else null
+	if dead != null:
+		for mesh: Mesh in dead.opened.values():
+			BodyCutter.points_of(mesh)
 
 
 # What its shots leave on the floor starts reading (VolleyDef.warm), not as the first lands.

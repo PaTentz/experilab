@@ -59,6 +59,8 @@ static func fire(gun: Gun, origin: Vector3, dir: Vector3, s: GunShot) -> void:
 			end = way[way.size() - 1]   # (carries on until the next thing)
 		if done:
 			break
+	if DeadBodies.any():   # (after the living: the dead never stop it)
+		DeadBodies.shot(gun.get_world_3d(), way, end, func(d: float) -> float: return s.damage * falloff(gun.stats, d), gun.player, s.get_instance_id())
 	gun.shot.emit(origin, end, hit_target, hit_world)
 	draw_streak(gun.view.muzzle.global_position, end, gun.def(), gun.stats, 1.0 if s.charged() else s.charge, s.boosted)
 

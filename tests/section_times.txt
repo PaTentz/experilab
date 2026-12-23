@@ -39,6 +39,10 @@ hide 0.8
 choir 3.9
 witness 2.7
 deepmouth 3.2
+deadsettings 4.6
+deadweapons 4.2
+deadbody 1.8
+deadagain 1.4
 knockdoor 7.1
 blade 28.1
 bladebody 6.3

@@ -147,7 +147,7 @@ func kill_look() -> KillLook:
 ## It's dead: its body flies apart (killed by a blade: cut in two along `cut`), with its sound and a shake.
 func fall_apart(body: Node3D, way: Vector3, cut: BladeCut = null) -> void:
 	_shake_over()
-	_heard((get_parent() as Node3D).global_position + Vector3.UP, death_sound, death_shake)
+	heard((get_parent() as Node3D).global_position + Vector3.UP, death_sound, death_shake)
 	if cut != null and kill_look().cut.enabled:
 		_clear_flash()
 		Fx.cut_apart(body, cut, way, kill_look())
@@ -161,18 +161,34 @@ func fall_apart(body: Node3D, way: Vector3, cut: BladeCut = null) -> void:
 ## sound, its shake and its burst there.
 func fly_off(body: Node3D, way: Vector3) -> void:
 	_clear_flash()
-	Fx.throw_body(body, way, death_color, death_bits, _heard.bind(death_sound, death_shake), kill_look())
+	Fx.throw_body(body, way, death_color, death_bits, heard.bind(death_sound, death_shake), kill_look())
+
+
+## Killed, and its body stays (DeadBodyLook): limp, going on as fast as `speed`, with what `hit` did to it. Null: its look has nothing to stay with.
+func stays(body: Node3D, speed: Vector3, hit: HitInfo) -> DeadBody:
+	_shake_over()
+	_clear_flash()
+	var dead := DeadBody.make(body, kill_look(), speed)
+	if dead == null:
+		return null
+	dead.who = (get_parent() as Fighter).title.to_lower()
+	dead.was_alive = get_parent().get_instance_id()
+	dead.sound = death_sound
+	dead.shake = death_shake
+	heard((get_parent() as Node3D).global_position + Vector3.UP, death_sound, death_shake)
+	dead.killed_by(hit)
+	return dead
 
 
 ## Killed by an explosion: its whole body burns away like paper from `at`, with its sound and its shake.
 func burn_away(body: Node3D, at: Vector3) -> void:
-	_heard((get_parent() as Node3D).global_position + Vector3.UP, death_sound, death_shake)
+	heard((get_parent() as Node3D).global_position + Vector3.UP, death_sound, death_shake)
 	_clear_flash()
 	Fx.burn_away(body, at, kill_look())
 
 
-# A death heard and felt at `at` (static: a thrown body breaks after its fighter may be gone).
-static func _heard(at: Vector3, sound: SoundDef, shake: float) -> void:
+## A death heard and felt at `at` (static: a thrown body breaks after its fighter may be gone).
+static func heard(at: Vector3, sound: SoundDef, shake: float) -> void:
 	Sfx.play_def(sound, at)
 	var cam := Fx.get_viewport().get_camera_3d()
 	if shake > 0.0 and cam != null:

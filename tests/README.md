@@ -28,7 +28,7 @@ FAIL  held jump is full height  1.2                          <- what must be tru
 `bash tests/same_fight.sh` fights a crowd with the scripts as they are now and as they were at the last commit, and says whether the enemies did
 exactly the same (after making their code cheaper: they must); with `time` or `costs`, what they cost.
 `bash tests/run_smoke.sh --new-shots` runs everything with the Lab's New Enemy Shots on; `smoke/shots.gd` compares them with the old ones, `perf/shot_glide.gd` every drawn frame, and `perf/shot_storm.gd`
-measures both (how to run them is at their top). `perf/boom_storm.gd` measures many explosions and hits at once, and what each part of one takes.
+measures both (how to run them is at their top). `perf/dead_bodies.gd` measures the dead bodies that stay; `perf/boom_storm.gd` measures many explosions and hits at once, and what each part of one takes.
 
 ## What is where
 
