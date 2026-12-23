@@ -7,7 +7,7 @@ have: [docs/bosses.md](../../docs/bosses.md).
 |---|---|
 | `fighter/` | what every enemy is. `fighter.gd` is **the place to start**: what it is busy with, its moves, what hits it, its phases |
 | `moves/` | an attack: its file (`MoveDef`), its hits (`HitDef`, `HitShape`), its times read from the animation, which one comes next (`MovePicker`), a phase |
-| `movers/` | how it gets around: walk, fly, burrow, be a door; and the ways round walls |
+| `movers/` | how it gets around: walk, fly, both, burrow, be a door; and the ways round walls |
 | `reactions/` | what it makes of you: reflexes, your habits, your last dodge, where you will be |
 | `bodies/` | a script for each body: turns a few numbers the animations key into a pose |
 | `special/` | parts a few enemies have: eyes that are a light, a cord, a doorway, something that bursts inside |
@@ -26,7 +26,7 @@ It has a `situation`: idle, fight, move, flinch, broken, held, home, dead. Each 
 4. **A live `HitShape` that touches you** becomes a `HitInfo` for `Player.receive_hit`. A volley becomes shots ([scripts/projectiles](../projectiles/README.md)).
 5. **Your hits come in** through `Fighter.receive_hit`: `FighterGuard` says what they are worth, `FighterPush` moves it, `FighterDeath` ends it.
 
-The helpers have one job each and hang on the Fighter by name: `body`, `aim`, `parry_window`, `guard`, `answers`, `push`, `death`. All living fighters are in `Fighters`,
+The helpers have one job each and hang on the Fighter by name: `body`, `aim`, `legs` (attacking without stopping), `parry_window`, `guard`, `answers`, `push`, `death`. All living fighters are in `Fighters`,
 which also counts how many may attack at once. The Lab makes an enemy's settings from its files (`scripts/lab/lab_enemy_tabs.gd`).
 
 **Something is wrong with one**: its `Check` node wears a yellow triangle in Godot and says what (`FighterCheck`). The test section `kit` runs the same check on all of them.

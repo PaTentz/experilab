@@ -226,6 +226,7 @@ func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 	for m in moves:
 		m.timeline = (fs[0] as Fighter).timeline(m.id)
 		m.whose = weakref(def)
+		m.flies_too = (fs[0] as Fighter).mover is WalkFlyMover
 		_add_move(m, "", m, t)
 		for i in m.hits.size():
 			_add_move(m, " hit %d" % (i + 1), m.hits[i], t)

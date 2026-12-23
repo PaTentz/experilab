@@ -30,6 +30,7 @@ static func problems(root: Node, sounds := {}) -> PackedStringArray:
 	for m in all:
 		_check_move(m, anims, _shapes(root), sounds, out)
 	_check_names(root, def, all, out)
+	_check_wings(root, all, anims, out)
 	return out
 
 
@@ -171,6 +172,29 @@ static func _calls(a: Animation) -> Array:
 			for k in a.track_get_key_count(t):
 				out.append([a.method_track_get_name(t, k), a.method_track_get_params(t, k)])
 	return out
+
+
+# One that walks and flies needs a move that takes it up and one that brings it down; on any other those calls, and moves from the air, do nothing.
+static func _check_wings(root: Node, all: Array[Resource], anims: AnimationPlayer, out: PackedStringArray) -> void:
+	var mover := root.get_node_or_null("Mover")
+	var both := mover != null and _is_a(mover, "WalkFlyMover")
+	var flies := both or (mover != null and _is_a(mover, "FlyMover"))
+	var called := {}
+	for m in all:
+		var id: StringName = m.get("id")
+		if anims.has_animation(id):
+			for c: Array in _calls(anims.get_animation(id)):
+				if c[0] == &"take_off" or c[0] == &"land":
+					called[c[0]] = true
+					if not both:
+						out.append("Move \"%s\": its animation calls %s(), and its \"Mover\" isn't a WalkFlyMover: nothing happens." % [id, c[0]])
+		var from := int(m.get("only_from")) if m.get("only_from") != null else 0
+		if not both and from != 0 and (from == 2) != flies:   # (MoveDef.From: GROUND, AIR)
+			out.append("Move \"%s\" is Only From %s, and it's never there." % [id, "the air" if from == 2 else "the ground"])
+	if both and not called.has(&"take_off"):
+		out.append("It walks and flies (WalkFlyMover), and none of its moves calls take_off(): it never flies.")
+	if both and not called.has(&"land"):
+		out.append("It walks and flies (WalkFlyMover), and none of its moves calls land(): once up it stays there.")
 
 
 # Moves that are named somewhere else: follow-ups, reflexes, what it does when it gets up...

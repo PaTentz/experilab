@@ -22,6 +22,7 @@ const KILLS := [
 	["The Bride", preload("res://resources/fx/kills/bride.tres")],
 	["Gunner Dummy", preload("res://resources/fx/kills/gunner_dummy.tres")],
 	["Test Dummy", preload("res://resources/fx/kills/test_dummy.tres")],
+	["Moving Dummy", preload("res://resources/fx/kills/moving_dummy.tres")],
 	["Practice targets", preload("res://resources/fx/kills/target.tres")]]
 
 ## The sparks off an enemy you hit, for each thing you hit with: its section in the Lab, its look, its tab.

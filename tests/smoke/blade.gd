@@ -1175,9 +1175,15 @@ func _attack_color_checks(player) -> void:
 		for m in f.def.moves:
 			if m == null or not m.is_attack() or f._anim == null or not f._anim.has_animation(m.id):
 				continue
+			if f.mover is WalkFlyMover:   # (some it only does in the air: MoveDef.only_from)
+				f.mover.now = WalkFlyMover.Way.AIR if m.only_from == MoveDef.From.AIR else WalkFlyMover.Way.GROUND
 			f.force_move(m.id)
+			if f.legs.waits:   # (it runs at you first: its warning begins with its wind-up)
+				await _until(func() -> bool: return not f.legs.waits, 120)
 			await _frames(1)
 			if f.move != m:
+				if f.mover is WalkFlyMover:
+					wrong.append([file, m.id, "never started"])
 				continue
 			var only: bool = Colors.is_only_dodge(f.move_flags())
 			n["moves only dodged"] += 1 if only else 0

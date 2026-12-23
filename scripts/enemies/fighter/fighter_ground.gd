@@ -57,14 +57,14 @@ static func look_for(f: Fighter, delta: float) -> Vector3:
 	return g.view if g.view != Vector3.INF else to
 
 
-## Round you at `want` metres, at its circle_speed; now and then, or when a wall stops it, the
+## Round you at `want` metres, at its circle_speed (or at `base` m/s: above 0); now and then, or when a wall stops it, the
 ## other way.
-static func circle(f: Fighter, want: float, apart: Vector3, delta: float) -> void:
+static func circle(f: Fighter, want: float, apart: Vector3, delta: float, base := 0.0) -> void:
 	var g := f.ground
-	var pace := f.top_speed(f.def.circle_speed)
+	var pace := f.top_speed(base if base > 0.0 else f.def.circle_speed)
 	g.way_left -= delta
 	var v := f.get_real_velocity()
-	g.stuck = g.stuck + delta if Vector2(v.x, v.z).length() < pace * 0.3 else 0.0
+	g.stuck = g.stuck + delta if Vector2(v.x, v.z).length() < pace * f.stride * 0.3 else 0.0
 	if g.way == 0.0 or g.way_left <= 0.0:
 		g.way = 1.0 if f.rng.randf() < 0.5 else -1.0
 		g.way_left = f.rng.randf_range(f.def.circle_turn.x, maxf(f.def.circle_turn.y, f.def.circle_turn.x))
@@ -74,7 +74,7 @@ static func circle(f: Fighter, want: float, apart: Vector3, delta: float) -> voi
 		g.way_left = maxf(f.def.circle_turn.x, 1.0)
 	var out := -f.flat_to_target()
 	var at := f.target.global_position
-	f.walk(Vector3(at.x, f.global_position.y, at.z) + out.rotated(Vector3.UP, g.way * 0.4) * want + apart, pace, delta)
+	f.walk(Vector3(at.x, f.mover.level(f), at.z) + out.rotated(Vector3.UP, g.way * 0.4) * want + apart, pace, delta)
 
 
 ## You're too fast to run after (FighterDef.gets_ahead): the place on your way where it can be before you, a little to the
@@ -139,7 +139,7 @@ static func out_of_reach(f: Fighter, delta: float) -> bool:
 	var reach := -1.0
 	for m in f.moves:
 		if m != null and m.is_attack():
-			if m.max_rise <= 0.0:
+			if m.max_rise <= 0.0 or not f.mover.from_here(m):   # (one it does from up there: it can fly to you)
 				return false
 			reach = maxf(reach, m.max_rise)
 	var g := f.ground
@@ -163,7 +163,7 @@ static func hide(f: Fighter, delta: float) -> void:
 		else:
 			g.cover = f.global_position
 	if g.cover == Vector3.INF:
-		f.walk(f.global_position - f.flat_to_target() * 4.0, f.top_speed(f.def.walk_speed), delta)
+		f.walk(f.from_itself(f.flat_to_target() * -4.0), f.top_speed(f.def.walk_speed), delta)
 	elif Vector2(g.cover.x - f.global_position.x, g.cover.z - f.global_position.z).length() > 0.4:
 		f.walk(g.cover, f.top_speed(f.def.walk_speed), delta)
 	else:

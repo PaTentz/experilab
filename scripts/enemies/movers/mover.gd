@@ -16,6 +16,11 @@ func drive(f: Fighter, _goal: Vector3, _speed: float, delta: float) -> void:
 	hold(f, delta)
 
 
+## Head for just that point: one that flies comes down (or up) to it, instead of its height over it.
+func drive_at(f: Fighter, point: Vector3, speed: float, delta: float) -> void:
+	drive(f, point, speed, delta)
+
+
 ## Between two thoughts (Fighter.think_gap): on as it was going, without working the way out again. False (and nothing
 ## done): it has to think again now - it's there, or it's a mover that always does.
 func keep_going(_f: Fighter, _delta: float) -> bool:
@@ -56,6 +61,60 @@ func flies_at() -> float:
 ## It gets to another floor on foot, or leaping (FighterFloors). Not what flies, stands still, or has its own way.
 func walks() -> bool:
 	return false
+
+
+## It takes off, or comes down to land (WalkFlyMover: from its moves). Did it?
+func take_off(_f: Fighter) -> bool:
+	return false
+
+
+func land(_f: Fighter) -> bool:
+	return false
+
+
+## The animation that shows how it stands with nothing to do.
+func pose() -> StringName:
+	return &"RESET"
+
+
+## How long it has been where it is now, on the ground or in the air (seconds).
+func been(f: Fighter) -> float:
+	return f.clock
+
+
+## Can it do this move from where it is now (MoveDef.only_from, a take-off with a roof right over it...)?
+func allows(_f: Fighter, m: MoveDef) -> bool:
+	return from_here(m)
+
+
+## Is it on the ground, or in the air, as this move needs (MoveDef.only_from)?
+func from_here(m: MoveDef) -> bool:
+	return m.only_from == MoveDef.From.ANYWHERE or (m.only_from == MoveDef.From.AIR) == (flies_at() > 0.0)
+
+
+## Not fighting and far from everybody, may it sleep where it is now?
+func can_rest(f: Fighter) -> bool:
+	return not airborne(f)
+
+
+## The height of a place it goes to beside itself (circling you, a step back from you).
+func level(f: Fighter) -> float:
+	return f.global_position.y
+
+
+## How far `to` is, as it keeps its distance (FighterDef.keep_distance).
+func spacing(f: Fighter, to: Vector3) -> float:
+	return distance(f, to)
+
+
+## How fast it gets up to speed, metres per second per second.
+func picks_up() -> float:
+	return 1000.0
+
+
+## It was put somewhere else (Fighter.place_at).
+func placed(_f: Fighter) -> void:
+	pass
 
 
 ## It can do nothing from where it is: somewhere else next (DoorMover).

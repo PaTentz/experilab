@@ -59,7 +59,7 @@ To put enemies in a level: the EnemyGroup and Encounter parts, [level_parts.md](
 
 `fighter NAME` in the console (the `` ` `` key) brings one in front of you. The first word is also the name of its scene in
 `scenes/enemies/` and of its folder in `resources/enemies/`. Its arena in `scenes/enemies/arenas/` is NAME_arena, but for these: the Vow's two share `vow_arena`,
-the dummies have `test_arena` and `gunner_arena`, and a hatchling has none.
+the dummies have `test_arena` and `gunner_arena`, and a hatchling and the moving dummy have none.
 
 | Name | In the game | Copy from it when you want |
 |---|---|---|
@@ -77,6 +77,7 @@ the dummies have `test_arena` and `gunner_arena`, and a hatchling has none.
 | `blade` | The Blade, boss | everything about parrying, phases, a body that parries you: [bosses.md](bosses.md) |
 | `bride`, `groom` | The Vow, boss | two fighters in one boss: [bosses.md](bosses.md) |
 | `test_dummy`, `gunner_dummy` | for testing | every part of the kit; every shot and pattern |
+| `moving_dummy` | for testing | attacks without stopping, walking and flying in one enemy |
 
 ## How a fight goes
 
@@ -142,6 +143,7 @@ track's node is the Fighter, the root):
 | `plant()` | from here on it strikes the spot it meant to, wherever you go |
 | `guard_up()`, `guard_down()` | its guard |
 | `chain()` | another move may follow here |
+| `take_off()`, `land()` | it leaves the ground, or comes down again (only one with a `WalkFlyMover`). Such a move is no attack: no hits, no shots |
 | `recover()` | your opening starts. Every move needs one |
 
 Two keys at exactly the same time on one track: Godot keeps only the second. Put them a hair apart.
@@ -160,6 +162,12 @@ how many seconds that comes to. In code, always ask `Fighter.seconds_of`, never 
 
 **How much it turns.** `track_tell` and `track_strike`: how well it follows you in the wind-up and in the blow. `FighterDef.turn_ease` gives every turn weight;
 without it a body twitches when you dash past. `keeps_coming` and `comes_to`: it walks at you while it winds up.
+
+**Attacking without stopping** (`legs`, on foot or in the air). *Stands*: only the animation's own steps, and `keeps_coming`, as every enemy does today. *Goes on*: it comes, keeps
+its distance and circles you as between its attacks. *Round you*: it circles you, at `comes_to` metres. *Past you*: it runs by your side (`passes_at`) and on
+(`runs_on`), and its first blow falls as it comes by. For that one it runs first with nothing on: the wind-up, with its sound and its warning, begins only
+once it's just long enough, so you always get all of it. `legs_speed`: how fast, times how fast it goes anyway. `stops_after`: it stands still in your opening.
+How it's done: `FighterLegs`.
 
 **Leaps.** `leap_at_you` aims at where you're heading (`leap_lead`, up to `leap_far`), then can't turn. A wall stops it. A miss skids on (`leap_skid`), a hit bounces
 off (`leap_bounce`). Indoors it lowers its arc under the ceiling.
@@ -266,9 +274,15 @@ The `Mover` child decides. All of them are in scripts/enemies/movers/:
 |---|---|
 | `WalkMover` | walks, with the level's navigation, round corners and up ramps |
 | `FlyMover` | flies at a height over where it heads; `berth` keeps it off the walls. Knocked down, it falls |
+| `WalkFlyMover` | walks and flies. Its child `Air`, a `FlyMover`, says how it flies |
 | `BurrowMover` | goes under the floor. There, only slams and blasts reach it |
 | `DoorMover` | doesn't walk. It stands in the wall, floor or ceiling next to where you'll be |
 | `Mover` | stands still |
+
+**Walking and flying in one enemy** (`WalkFlyMover`): it starts on the ground. A move whose animation calls `take_off()` takes it up, one that calls `land()` brings it
+down; give both `weight`, and it goes up and down by itself. `only_from` says which moves it does on the ground and which in the air, `only_after` how long
+it has been there first. Its animation "RESET" is how it stands, "fly" how it hangs in the air. Knocked down up there it falls, and gets up on
+its feet; with nobody to fight it lands.
 
 What it wants is in its `FighterDef`, in the groups Moving and Your speed: `keep_distance`, `circle_speed` (goes round you between attacks), `stays_behind`, `cuts_off`,
 `jumps_floors` (leaps up to your floor), `hide_out_of_reach` (you're where it can't hit you, so it waits where you can't see it).

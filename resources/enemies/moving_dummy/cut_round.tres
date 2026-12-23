@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_def.gd" id="5"]
+
+[sub_resource type="Resource" id="hit"]
+script = ExtResource("5")
+shape = &"Side"
+damage = 14.0
+push = 4.0
+
+[sub_resource type="Resource" id="tell"]
+script = ExtResource("2")
+named = "draw"
+
+[resource]
+script = ExtResource("1")
+id = &"cut_round"
+label = "cuts as it goes round you"
+max_range = 5.5
+max_angle = 180.0
+cooldown = 2.0
+only_from = 1
+hits = Array[ExtResource("5")]([SubResource("hit")])
+track_tell = 360.0
+track_strike = 360.0
+comes_to = 2.2
+legs = 2
+parry_down = 1.5
+tell = SubResource("tell")

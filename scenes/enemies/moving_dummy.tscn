@@ -1,0 +1,130 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://dp4qsosrd2otw" path="res://scripts/enemies/fighter/fighter.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/enemies/moving_dummy/moving_dummy.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/movers/walk_fly_mover.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/movers/fly_mover.gd" id="air"]
+[ext_resource type="Script" uid="uid://256nrwcmtid5" path="res://scripts/enemies/moves/hit_shape.gd" id="4"]
+[ext_resource type="Script" uid="uid://behwtavrhfs06" path="res://scripts/enemies/fighter/body_part.gd" id="5"]
+[ext_resource type="Script" uid="uid://b2meufvkdlvc2" path="res://scripts/enemies/fighter/fighter_feel.gd" id="9"]
+[ext_resource type="Resource" path="res://resources/fx/kills/moving_dummy.tres" id="kill"]
+[ext_resource type="AnimationLibrary" path="res://resources/enemies/anims/moving_body.tres" id="body_anims"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="check"]
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+
+[sub_resource type="StandardMaterial3D" id="skin"]
+albedo_color = Color(0.5, 0.5, 0.52, 1)
+
+[sub_resource type="CapsuleMesh" id="torso"]
+material = SubResource("skin")
+
+[sub_resource type="StandardMaterial3D" id="mark"]
+albedo_color = Color(0.35, 0.75, 0.9, 1)
+emission_enabled = true
+emission = Color(0.35, 0.75, 0.9, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="BoxMesh" id="eye"]
+material = SubResource("mark")
+size = Vector3(0.5, 0.12, 0.1)
+
+[sub_resource type="BoxMesh" id="arm"]
+material = SubResource("skin")
+size = Vector3(0.2, 0.2, 1.7)
+
+[sub_resource type="BoxMesh" id="wing"]
+material = SubResource("skin")
+size = Vector3(1.6, 0.06, 0.7)
+
+[sub_resource type="SphereShape3D" id="head_shape"]
+radius = 0.34
+
+[sub_resource type="BoxShape3D" id="side_hit"]
+size = Vector3(4, 1.6, 2.4)
+
+[node name="MovingDummy" type="CharacterBody3D"]
+editor_description = "Moving Dummy: for testing: it attacks without stopping, on the ground and in the air. Its health, its moves and what else it is made of are in resources/enemies/moving_dummy (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
+script = ExtResource("1")
+def = ExtResource("2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+editor_description = "The capsule it stands and walks with. Its feet are at 0."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("body_shape")
+
+[node name="Body" type="Node3D" parent="."]
+editor_description = "What you see of it. The animations in Moves move it."
+
+[node name="Torso" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("torso")
+
+[node name="Eye" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -0.46)
+mesh = SubResource("eye")
+
+[node name="Muzzle" type="Marker3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -0.7)
+
+[node name="ArmPivot" type="Node3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 0.8775831, 0.47942585, 0, -0.47942585, 0.8775831, 0, 1.2, 0)
+
+[node name="Arm" type="MeshInstance3D" parent="Body/ArmPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.1)
+mesh = SubResource("arm")
+
+[node name="WingR" type="Node3D" parent="Body"]
+transform = Transform3D(0.16996714, 0.98544973, 0, -0.98544973, 0.16996714, 0, 0, 0, 1, 0.42, 1.5, 0.15)
+
+[node name="Mesh" type="MeshInstance3D" parent="Body/WingR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0, 0)
+mesh = SubResource("wing")
+
+[node name="WingL" type="Node3D" parent="Body"]
+transform = Transform3D(0.16996714, -0.98544973, 0, 0.98544973, 0.16996714, 0, 0, 0, 1, -0.42, 1.5, 0.15)
+
+[node name="Mesh" type="MeshInstance3D" parent="Body/WingL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0, 0)
+mesh = SubResource("wing")
+
+[node name="Head" type="Area3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+script = ExtResource("5")
+crit = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Head"]
+shape = SubResource("head_shape")
+
+[node name="Side" type="Area3D" parent="."]
+editor_description = "What its cuts hit: to both sides of it and a little ahead."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -0.9)
+script = ExtResource("4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Side"]
+shape = SubResource("side_hit")
+
+[node name="Mover" type="Node" parent="."]
+editor_description = "How it gets around: it walks, and flies once a move of it takes off. How fast is Walk Speed in its file, how it flies is Air, under this."
+script = ExtResource("3")
+
+[node name="Air" type="Node" parent="Mover"]
+editor_description = "How it flies: how high over you, how sharply it turns."
+script = ExtResource("air")
+height = 6.0
+accel = 32.0
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("body_anims")
+
+[node name="Feel" type="Node" parent="."]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
+script = ExtResource("9")
+kill = ExtResource("kill")
+
+[node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
+script = ExtResource("check")

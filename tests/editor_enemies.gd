@@ -66,7 +66,11 @@ static func mistakes() -> Array:
 		[func(f: Node) -> void: f.get_node("Feel").set("entrance_move", &"roar"), "The Entrance Move of its Feel is \"roar\""],
 		[func(f: Node) -> void: change_calls(f, &"swipe", &"tell"), "never calls tell()"],
 		[func(f: Node) -> void: change_calls(f, &"swipe", &"recover"), "never calls recover()"],
-		[func(f: Node) -> void: change_calls(f, &"swipe", &"strike_on", [[0.1, &"shoot", [2]]]), "calls shoot(2), and it has nothing at place 2"]]
+		[func(f: Node) -> void: change_calls(f, &"swipe", &"strike_on", [[0.1, &"shoot", [2]]]), "calls shoot(2), and it has nothing at place 2"],
+		[func(f: Node) -> void: change_calls(f, &"swipe", &"recover", [[0.1, &"take_off", []]]), "calls take_off(), and its \"Mover\" isn't a WalkFlyMover"],
+		[func(f: Node) -> void: _move(f, 0).set("only_from", 2), "\"swipe\" is Only From the air, and it's never there"],
+		[func(f: Node) -> void: f.get_node("Mover").set_script(load("res://scripts/enemies/movers/walk_fly_mover.gd")), "none of its moves calls take_off()"],
+		[func(f: Node) -> void: f.get_node("Mover").set_script(load("res://scripts/enemies/movers/walk_fly_mover.gd")), "none of its moves calls land()"]]
 
 
 static func _add(f: Node, script: String, called: String) -> void:

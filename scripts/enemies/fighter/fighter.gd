@@ -58,6 +58,8 @@ signal cut_deep(hit: HitInfo)   ## your cut into that opening (FighterDef.deep_c
 signal guarded(hit: HitInfo)   ## your blow met its guard (FighterDef.guard_move)
 signal hook_parried(at: Vector3)   ## it knocked your hook away (FighterDef.parries_hook)
 signal crashed   ## charging, it ran into a wall (MoveDef.wall_crash)
+signal took_off   ## it left the ground on its wings (WalkFlyMover)
+signal landed     ## ...and stands on it again
 signal jumped_floors(to: Vector3)   ## it leapt to the floor you're on (FighterDef.jumps_floors)
 signal thrown_up(speed: float)   ## something threw it up into the air this fast (m/s): a launch, a hit that lifts
 signal hit_taken(hit: HitInfo, result: HitResult)   ## a hit landed on it, and what it did (the weapon test range reads it)
@@ -143,6 +145,7 @@ var guard := FighterGuard.new(self)                ## its blade up against yours
 var answers := FighterAnswers.new(self)            ## its reflexes, and the moves that answer what you do
 var push := FighterPush.new(self)                  ## what moves it besides its own legs: your hits, a cord
 var death := FighterDeath.new(self)                ## how it dies
+var legs := FighterLegs.new(self)                  ## what its legs do while it attacks (MoveDef.legs)
 
 var ground := FighterGround.Ground.new()   ## where it's going between attacks (circling, hiding)
 var floors := FighterFloors.Floors.new()   ## you on another floor: what it knows of the way
@@ -204,6 +207,7 @@ var stage := Stage.NONE       ## where in that move it is
 var swing := 0                ## counts its moves: a cut in the air knows which swing it came off
 var spot: ArenaSpot           ## the spot this move goes to (MoveDef.spot), or null
 var stepping := Vector2.ZERO  ## (forward, right) metres per second it moves with the swing
+var stride := 1.0             ## in an attack on the move it goes this many times as fast (MoveDef.legs_speed)
 var was_parried := false      ## you parried this move
 var winds_more := 1.0         ## it winds up this many times as long (Pair: the one behind you)
 var holds_back := false       ## it stands there wound up and waits (Pair: you keep going past the same one)
@@ -404,7 +408,7 @@ func _awake_for(delta: float) -> float:
 
 # Idle, standing still on the floor, nothing hitting or moving it: it may sleep or doze.
 func _can_rest() -> bool:
-	return situation == &"idle" and flight == null and not push.moves_it() and _live.is_empty() and not mover.airborne(self)
+	return situation == &"idle" and flight == null and not push.moves_it() and _live.is_empty() and mover.can_rest(self)
 
 
 # Its body goes where it's going: on a cord, on its leap, or on its own feet (with what your hits gave it).
@@ -546,7 +550,8 @@ func _fight_update(delta: float) -> void:
 	if FighterSenses.gives_up(self):
 		give_up()
 		return
-	if _opening != &"":   # a new phase opens with its move as soon as it's free
+	var first := move_by_id(_opening)
+	if _opening != &"" and (first == null or mover.allows(self, first)):   # a new phase opens with its move as soon as it's free
 		var o := _opening
 		_opening = &""
 		if force_move(o):
@@ -603,13 +608,14 @@ func _think(delta: float, since: float) -> void:
 		_look_for_move(d, delta)
 		return
 	_mind = Mind.ANSWERS
-	_keep_its_distance(d, delta, since)
+	_keep_its_distance(delta, since)
 	if target_alive() and not answers.reflex(d, delta):
 		_look_for_move(d, delta)
 
 
 # To its place round you (FighterDef.keep_distance), apart from the others; there it circles you, or stands.
-func _keep_its_distance(d: float, delta: float, since: float) -> void:
+func _keep_its_distance(delta: float, since: float) -> void:
+	var d := mover.spacing(self, target.global_position)
 	var want := def.keep_distance + (def.wait_distance if _waiting else 0.0)   # (waiting its turn: further out)
 	var apart := _apart()
 	var goal := target.global_position + _ahead() - flat_to_target() * want + apart
@@ -621,7 +627,7 @@ func _keep_its_distance(d: float, delta: float, since: float) -> void:
 	elif d > want + 0.5 or (apart.length() > 0.3 and def.circle_speed <= 0.0):
 		walk(goal, top_speed(def.walk_speed), delta)
 	elif d < def.keep_distance * 0.5 or (_waiting and d < want - 1.0):   # much too close (or waiting, too close): a step back
-		walk(global_position + flat_to_target() * -2.0 + apart, top_speed(def.walk_speed) * 0.6, delta)
+		walk(from_itself(flat_to_target() * -2.0) + apart, top_speed(def.walk_speed) * 0.6, delta)
 	elif def.circle_speed > 0.0:
 		FighterGround.circle(self, want, apart, since)
 	else:
@@ -690,7 +696,9 @@ func blocked_now(patient := true) -> Dictionary:
 	var seen := moves.any(func(m: MoveDef) -> bool: return m.only_unseen) and FighterSenses.watched(self)
 	for m in moves:
 		if (hidden and m.needs_sight) or (m.needs_way and not _way_is_clear(m)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
-				or (patient and m.patience > 0.0 and _since_attack < m.patience * _patience_k) or _needs_another(m):
+				or (patient and m.patience > 0.0 and _since_attack < m.patience * _patience_k) or _needs_another(m) \
+				or (m.only_after > 0.0 and mover.been(self) < m.only_after) or not mover.allows(self, m) \
+				or (m.legs == MoveDef.Legs.PAST_YOU and legs.arrives_in(m) > FighterLegs.TOO_LONG):
 			out[m.id] = true
 	return _without_lines(out)
 
@@ -743,10 +751,18 @@ func _move_update(delta: float) -> void:
 				caught.emit()
 				knock_down(move.caught)
 				return
-			aim.turn_to(move.track_tell, delta, aim.point_to_face(delta))
+			aim.turn_to(move.track_tell, delta, legs.faces() if legs.faces() != Vector3.INF else aim.point_to_face(delta))
 		Stage.STRIKE:
-			aim.turn_to(move.track_strike, delta, aim.point_to_face(delta))
-	if move.keeps_coming > 0.0 and stage == Stage.TELL and flight == null:
+			aim.turn_to(move.track_strike, delta, legs.faces() if legs.faces() != Vector3.INF else aim.point_to_face(delta))
+		Stage.RECOVER:
+			if move.legs != MoveDef.Legs.STAND and not move.stops_after and not legs.runs_on():
+				aim.turn_to(def.turn_speed, delta)
+	if legs.go(delta):
+		if move != null:   # (its wind-up began, or goes faster or slower now; or its run is over later than its animation)
+			_anim.speed_scale = _move_rate()
+			if not _anim.is_playing() and not legs.runs_on():
+				_on_anim_done(move.id)
+	elif move.keeps_coming > 0.0 and stage == Stage.TELL and flight == null:
 		_winds_up_on_the_run(delta)
 	elif stepping != Vector2.ZERO:
 		_goes_with_the_swing(delta)
@@ -764,6 +780,54 @@ func _strikes_the_spot(delta: float) -> void:
 	velocity.x = on.x
 	velocity.z = on.z
 	mover.fall(self, delta)
+
+
+## In the middle of an attack it goes on as between them, `fast` times as fast (MoveDef.legs): over the ones it's tied to, behind you, or at its
+## distance from you. It picks nothing, hides from nothing and leaps to no other floor.
+func goes_on(fast: float, delta: float) -> void:
+	var since := _gone_on(delta)
+	if since <= 0.0:
+		return
+	stride = fast
+	var kept_back := _waiting   # (it's attacking: it doesn't keep out of the way of the others now)
+	_waiting = false
+	if tether != null:
+		tether.fly(delta)
+	elif def.stays_behind:
+		FighterGround.sees_now(self, since)
+		walk(_goal() + _apart(), top_speed(def.walk_speed), delta)
+	else:
+		_keep_its_distance(delta, since)
+	_waiting = kept_back
+	stride = 1.0
+
+
+## In the middle of an attack it circles you at `want` metres, `fast` times as fast as it does between them (one that never does: as it walks).
+func goes_round(want: float, fast: float, delta: float) -> void:
+	var since := _gone_on(delta)
+	if since <= 0.0:
+		return
+	stride = fast
+	var runs_up := mover.spacing(self, target.global_position) > want * FighterLegs.FAR_OUT + 1.0
+	FighterGround.circle(self, want, _apart(), since, def.walk_speed if runs_up or def.circle_speed <= 0.0 else def.circle_speed)
+	stride = 1.0
+
+
+## In the middle of an attack: to just that point.
+func goes_to(point: Vector3, fast: float, delta: float) -> void:
+	mover.drive_at(self, point, fast, minf(delta, _tick))
+
+
+# On as it was going between two thoughts (0), or it's time to think again: the seconds since it last did.
+func _gone_on(delta: float) -> float:
+	_think_in -= delta
+	if think_gap > 0.0 and _think_in > 0.0 and def.tier != FighterDef.Tier.BOSS and mover.keep_going(self, delta):
+		_unthought += delta
+		return 0.0
+	_think_in = think_gap * (0.8 + 0.1 * (get_instance_id() % 5))
+	var since := delta + _unthought
+	_unthought = 0.0
+	return since
 
 
 # It keeps coming while it winds up (MoveDef.keeps_coming), and slows down into its place, as fast as you run from it: not full on, full off.
@@ -790,7 +854,7 @@ func _goes_with_the_swing(delta: float) -> void:
 ## Start a move now (the picker does this; reflexes, phases, practice and tests can too).
 ## False if it has no animation, it's dead or broken, or a broken part took it.
 func start_move(m: MoveDef) -> bool:
-	if m == null or situation == &"dead" or situation == &"broken" or situation == &"held" or blocked.has(m.id) or not has_animation(m.id):
+	if m == null or situation == &"dead" or situation == &"broken" or situation == &"held" or blocked.has(m.id) or not has_animation(m.id) or not mover.allows(self, m):
 		return false
 	var to: ArenaSpot = null
 	if m.spot >= 0:
@@ -819,6 +883,7 @@ func _begin_move(m: MoveDef) -> void:
 	swing += 1
 	parry_window.begin(m)
 	guard.begin(m)
+	legs.begin(m)
 	if m.is_attack():
 		_patience_k = rng.randf_range(0.8, 1.2)
 	was_parried = false
@@ -887,7 +952,7 @@ func break_off() -> void:
 
 
 func _on_anim_done(anim: StringName) -> void:
-	if move == null or anim != move.id or situation == &"dead":
+	if move == null or anim != move.id or situation == &"dead" or legs.runs_on():
 		return
 	var done := move.id
 	_judge_dodge()
@@ -946,6 +1011,8 @@ func move_flags() -> int:
 
 ## The wind-up starts: its sound, and it tracks you at the move's tell speed.
 func tell() -> void:
+	if legs.waits:   # (it still runs at you: FighterLegs calls this as its wind-up begins)
+		return
 	stage = Stage.TELL
 	if move == null:
 		return
@@ -1044,6 +1111,7 @@ func stab(which := 0) -> void:
 func plant() -> void:
 	_planted = true
 	_spot_meant = aim.point()
+	legs.stop()
 
 
 ## It leaps to the move's spot (MoveDef.spot) in an arc over `time` seconds, `height` metres above the straight line at the top.
@@ -1068,6 +1136,25 @@ func guard_down() -> void:
 	guard.raise(false)
 
 
+## It takes off, one that walks and flies too (WalkFlyMover); on anything else it does nothing.
+func take_off() -> void:
+	if not mover.take_off(self):
+		_stays_where_it_is.call_deferred()
+
+
+## ...and it comes down where it is, to walk again.
+func land() -> void:
+	if not mover.land(self):
+		_stays_where_it_is.call_deferred()
+
+
+# It can't take off or land there any more: it drops that move, and stands (or flies) as before. (Not from inside the animation's own call.)
+func _stays_where_it_is() -> void:
+	if move != null and situation == &"move":
+		break_off()
+		stand_pose()
+
+
 ## A follow-up may start right here (the move's followups, at its followup_chance).
 func chain() -> void:
 	if move == null:
@@ -1085,7 +1172,12 @@ func chain() -> void:
 			return
 	if move.followups.is_empty() or rng.randf() >= move.followup_chance:
 		return
-	var next := MovePicker.pick_followup(move, _by_id, rng, _without_lines(blocked), habits.current() if answering else {})
+	var no := _without_lines(blocked).duplicate()
+	for id: StringName in move.followups:
+		var its := move_by_id(id)
+		if its != null and not mover.allows(self, its):   # (on the ground, or in the air: MoveDef.only_from)
+			no[id] = true
+	var next := MovePicker.pick_followup(move, _by_id, rng, no, habits.current() if answering else {})
 	if next != null:
 		_goes_on_with.call_deferred(next)
 
@@ -1123,13 +1215,15 @@ func attack_pace() -> float:
 
 # How fast the move it's doing plays right now: its wind-up and getting back from it at their own lengths, the blow as it is.
 func _move_rate() -> float:
-	var k := attack_pace() * _tempo
-	if (move.windup == 1.0 and move.pause_after == 1.0 and winds_more == 1.0 and not holds_back) or not _anim.is_playing():
+	var k := attack_pace() * _tempo * legs.hurry
+	if legs.runs_on() and move.stops_after and stage == Stage.RECOVER and _anim.is_playing() and _anim.current_animation_position >= timeline(move.id).stops_at:
+		return 0.0   # (still on its way past you: it gets back from it once it stands)
+	if (move.windup == 1.0 and move.pause_after == 1.0 and winds_more == 1.0 and not holds_back and not legs.waits) or not _anim.is_playing():
 		return k
 	var at := _anim.current_animation_position
 	var when := timeline(move.id)
 	if at < when.winds_until:
-		return 0.0 if holds_back else k / maxf(move.windup * winds_more, 0.05)
+		return 0.0 if holds_back or legs.waits else k / maxf(move.windup * winds_more, 0.05)
 	return k / maxf(move.pause_after, 0.05) if move.is_attack() and at >= when.stops_at else k
 
 
@@ -1156,12 +1250,12 @@ func time_to_blow() -> float:
 
 ## Seconds until the move it's doing gets to `at` in its animation (below 0: it was there that long ago).
 func time_to(at: float) -> float:
-	return seconds_of(move, _anim.current_animation_position, at) / maxf(_tempo, 0.05)
+	return seconds_of(move, _anim.current_animation_position, at) / maxf(_tempo * legs.hurry, 0.05)
 
 
 ## The same, never below 0; 0 when it isn't doing a move.
 func acts_in() -> float:
-	return maxf(time_to_blow(), 0.0) if move != null and _anim.is_playing() else 0.0
+	return maxf(time_to_blow(), 0.0) + legs.waits_for() if move != null and _anim.is_playing() else 0.0
 
 
 ## Seconds until the blow it's winding up falls (below 0: it isn't winding one up).
@@ -1196,7 +1290,7 @@ func waited() -> float:
 
 ## Is it attacking on a ticket now (in a move it started)? Fighters frees the ticket once not.
 func holds_ticket() -> bool:
-	return situation == &"move" and move != null
+	return situation == &"move" and move != null and not legs.waits
 
 
 ## It rests this long before its next move (seconds).
@@ -1569,11 +1663,12 @@ func _flinch_update(delta: float) -> void:
 		back_to_it()
 
 
-## Its body back to how it stands (a pose a cut move or a knock-down left it in).
+## Its body back to how it stands, or how it flies (a pose a cut move or a knock-down left it in).
 func stand_pose() -> void:
-	if has_animation(&"RESET"):
+	var pose := mover.pose() if has_animation(mover.pose()) else &"RESET"
+	if has_animation(pose):
 		_anim.speed_scale = 1.0
-		_anim.play(&"RESET")
+		_anim.play(pose)
 
 
 ## One of its animations plays by itself, over `time` seconds, and it isn't a move: what it does while a scene of its own plays. Its body
@@ -1610,7 +1705,7 @@ func freeze_pose() -> void:
 
 # Is it in the wind-up or the middle of a move a strong hit can drop it out of?
 func _can_be_knocked() -> bool:
-	return situation == &"move" and move != null and move.knock_down > 0.0 and stage != Stage.RECOVER
+	return situation == &"move" and move != null and not legs.waits and move.knock_down > 0.0 and stage != Stage.RECOVER
 
 
 ## It drops and stays open for `time` seconds (its "down" animation holds its last pose), then gets
@@ -1735,7 +1830,7 @@ func _held_update(delta: float) -> void:
 ## A condition cut its wind-up (shocked, rattled): a flinch, unless the move can't be stopped or
 ## it's already past its tell. True if it cut one.
 func condition_interrupt() -> bool:
-	if move == null or situation != &"move" or move.hyper_armour or stage == Stage.STRIKE or stage == Stage.RECOVER:
+	if move == null or situation != &"move" or legs.waits or move.hyper_armour or stage == Stage.STRIKE or stage == Stage.RECOVER:
 		return false
 	flinch()
 	windup_cut.emit()
@@ -1948,12 +2043,17 @@ func sees(who: Node3D) -> bool:
 
 ## One tick of its way to `goal`.
 func walk(goal: Vector3, walk_speed: float, delta: float) -> void:
-	mover.drive(self, goal, walk_speed, minf(delta, _tick))
+	mover.drive(self, goal, walk_speed * stride, minf(delta, _tick))
 
 
 ## One tick of staying where it is.
 func hold(delta: float) -> void:
 	mover.hold(self, minf(delta, _tick))
+
+
+## The place `way` (flat) from where it stands or flies.
+func from_itself(way: Vector3) -> Vector3:
+	return Vector3(global_position.x, mover.level(self), global_position.z) + way
 
 
 ## How fast it goes at `base` m/s with you as fast as you are now (FighterDef.keeps_up), and what slows it.
@@ -1996,6 +2096,8 @@ func place_at(at: Vector3) -> void:
 	velocity = Vector3.ZERO
 	push.stop()
 	reset_physics_interpolation()
+	if mover != null:
+		mover.placed(self)
 	home = at   # (placed: this is where it stands now)
 	_home_set = true
 

@@ -79,7 +79,11 @@ func cmd_fighter(what: String, value: String = "") -> void:
 				f.brain_on = value != "off"
 				said.emit("%s: AI %s" % [f.def.title, "on" if f.brain_on else "off"])
 			elif not f.force_move(StringName(value)):
-				failed.emit("%s has no move '%s' (tab lists them)" % [f.def.title, value])
+				var its := f.move_by_id(StringName(value))
+				if its != null and not f.mover.allows(f, its):   # (on the ground, or in the air: MoveDef.only_from)
+					failed.emit("%s can't do '%s' from where it is now" % [f.def.title, value])
+				else:
+					failed.emit("%s has no move '%s' (tab lists them)" % [f.def.title, value])
 		_:
 			var f := spawn_fighter(what)
 			if f == null:

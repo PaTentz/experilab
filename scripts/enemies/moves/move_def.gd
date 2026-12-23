@@ -6,6 +6,9 @@ extends Resource
 ## strike_on("Shape"), strike_off("Shape"), step(speed), stop(), chain() and recover() on
 ## the timeline, so timing is edited there, not in code.
 
+enum Legs { STAND, GO_ON, ROUND_YOU, PAST_YOU }   ## (legs: the same order)
+enum From { ANYWHERE, GROUND, AIR }              ## (only_from: the same order)
+
 ## Its name, and the name of its animation in the fighter's Moves player.
 @export var id := &""
 ## Its name for you ("Killed by: overhead slam" on the death screen); empty = its id.
@@ -46,6 +49,11 @@ extends Resource
 ## less each time); a reflex can still start it sooner. More = it waits longer for you to make
 ## the first mistake; 0 = it doesn't wait.
 @export var patience := 0.0
+## (One that walks and flies: WalkFlyMover) It only does this from the ground, or only from the air.
+@export_enum("Anywhere", "The ground", "The air") var only_from := 0
+## ...and only once it has been there for this many seconds. More = it stays longer before this (a take-off, a landing).
+## As a follow-up, a reflex or a phase's opening it can come sooner.
+@export_range(0.0, 60.0, 0.5) var only_after := 0.0
 # (This list repeats ArenaSpot.Kind, in its order: the kit check compares the two.)
 ## Only when its arena has a free spot of this kind (a perch to leap to, cover); the move's
 ## animation goes there with leap(). None = it doesn't need one.
@@ -119,6 +127,19 @@ extends Resource
 ## posture still fills.
 @export var hyper_armour := false
 
+@export_group("On the move")
+## What its legs (or wings) do while it attacks. Stands = only what its animation says, and Keep Coming In Wind-Up. Goes on = as between its attacks: it comes, keeps its
+## distance, circles you. Round you = it circles you. Past you = it runs past your side, and its blow falls as it comes by.
+@export_enum("Stands", "Goes on", "Round you", "Past you") var legs := 0
+## How fast it goes then, times how fast it goes anyway (Walk Speed; round you: Circle Speed). More = harder to get away from; less = easier to hit.
+@export_range(0.1, 4.0, 0.05) var legs_speed := 1.0
+## It stops while it gets back from the attack: your opening. Off = it goes on then too, you have to keep up with it to hit back.
+@export var stops_after := true
+## It comes by this far beside you, metres. More = its blow has to reach further, and you see it pass; less = it brushes past you.
+@export_range(0.0, 10.0, 0.1) var passes_at := 1.6
+## Past you it runs on this far, metres (less with a wall there). More = you have to go after it to hit back.
+@export_range(0.0, 60.0, 0.5) var runs_on := 8.0
+
 @export_group("Leaping at you")
 ## A leap at you (its animation calls leap_at_you) aims where you'll be when it lands: 1 = right
 ## where you're heading, 0 = where you stand now. More = running straight doesn't save you.
@@ -178,6 +199,14 @@ extends Resource
 ## What the Lab needs to know to show its settings (LabEnemyTabs fills them in): when things happen in its animation, and whose move it is.
 var timeline: MoveTimeline
 var whose: WeakRef
+var flies_too := false   ## ...and whether that one walks and flies
+
+
+func lab_needs() -> Dictionary:
+	var moving := {"legs": [LabKnobs.SOME]}
+	var past := {"legs": [Legs.PAST_YOU]}
+	return {"legs_speed": moving, "stops_after": moving, "passes_at": past, "runs_on": past, "keeps_coming": {"legs": [Legs.STAND]},
+		"comes_to": {"legs": [Legs.STAND, Legs.ROUND_YOU]}, "only_after": {"only_from": [LabKnobs.SOME]}}
 
 
 ## Its settings that can't do anything on this move as it's made (a leap's, on one that never leaps): the Lab leaves them out.
@@ -205,6 +234,10 @@ func lab_leaves_out() -> Array:
 		out.append("parry_down")
 	if followups.is_empty():
 		out.append("followup_chance")
+	if not flies_too:
+		out.append_array(["only_from", "only_after"])
+	if not is_attack():
+		out.append_array(["legs", "legs_speed", "stops_after", "passes_at", "runs_on"])
 	if after_miss == &"":
 		out.append_array(["after_miss_chance", "after_miss_times"])
 	return out
@@ -213,7 +246,7 @@ func lab_leaves_out() -> Array:
 ## The line the Lab shows over its settings: how long you have to read it and to hit back, at the settings as they are.
 func lab_readout() -> String:
 	var def := whose.get_ref() as FighterDef if whose != null else null
-	if def == null or timeline == null or timeline.winds_until <= 0.0:
+	if def == null or timeline == null or timeline.winds_until <= 0.0 or timeline.calls.has(&"take_off") or timeline.calls.has(&"land"):
 		return ""
 	var time := (timeline.winds_until * windup + timeline.acts_at - timeline.winds_until) / maxf(def.attack_speed, 0.05)
 	if hits.is_empty() and not stabs.is_empty() and stabs[0] != null:   # (the floor warns you first, at its own pace)

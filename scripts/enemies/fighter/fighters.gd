@@ -233,10 +233,15 @@ static func _its_turn(f: Fighter, now: int) -> bool:
 		if o == f or not is_instance_valid(o) or o.def != f.def or o.health.is_dead or o.global_position.distance_to(f.global_position) > f.def.turns_within:
 			continue
 		if o.situation == &"move" and o.move != null and o.move.is_attack():
-			n += 1 if o.stage != Fighter.Stage.RECOVER else 0
+			n += 1 if o.stage != Fighter.Stage.RECOVER and not o.legs.waits else 0
 		elif o.had_turn < f.had_turn and now - o.asked_turn <= WAITS_TICKS:
 			return false
 	return n < f.def.take_turns
+
+
+## Does `f` attack on a ticket (take_ticket gave it one)?
+static func has_ticket(f: Fighter) -> bool:
+	return _holders.values().any(func(held: Dictionary) -> bool: return held.has(f.get_instance_id()))
 
 
 ## `f` is done attacking: its ticket is free for the next one.

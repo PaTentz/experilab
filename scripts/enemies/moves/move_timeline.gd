@@ -6,8 +6,8 @@ extends RefCounted
 
 const CHARGE_FROM := 0.8   ## running at you this long or longer is a charge (seconds): it's aimed at where it meets you
 
-## The calls that can hurt you: the first of them ends the wind-up.
-const BLOWS: Array[StringName] = [&"strike_on", &"shoot", &"stab", &"leap_at_you", &"leap"]
+## The calls that can hurt you, and the ones that take it off the ground: the first of them ends the wind-up.
+const BLOWS: Array[StringName] = [&"strike_on", &"shoot", &"stab", &"leap_at_you", &"leap", &"take_off", &"land"]
 
 var winds_until := 0.0   ## its wind-up is over: it steps into its blow, leaps, strikes or shoots. 0 = it has no blow
 var acts_at := 0.0       ## its blow falls: it lands from its leap at you, it's in its swing, it shoots

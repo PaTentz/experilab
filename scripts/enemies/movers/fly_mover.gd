@@ -33,6 +33,18 @@ func drive(f: Fighter, goal: Vector3, speed: float, delta: float) -> void:
 	_since = 0.0
 
 
+func drive_at(f: Fighter, point: Vector3, speed: float, delta: float) -> void:
+	_steer(f, way.next(f, point, delta + _since), speed, delta)
+	_since = 0.0
+
+
+## It only just began to fly (WalkFlyMover): where it was heading the last time is long ago.
+func starts_anew() -> void:
+	way = AirPath.Way.new()
+	_want = Vector3.ZERO
+	_left = 0.0
+
+
 func keep_going(f: Fighter, delta: float) -> bool:
 	if _left <= 0.0 or _dropped(f):
 		return false
@@ -41,6 +53,11 @@ func keep_going(f: Fighter, delta: float) -> bool:
 	f.velocity = f.velocity.move_toward(_want + Vector3.UP * _bob_speed(f), accel * delta)
 	_keep_off(f, delta)
 	return true
+
+
+## (The Lab) Under a WalkFlyMover it only flies: how it falls is that one's.
+func lab_leaves_out() -> Array:
+	return ["gravity", "falls_after_attack"] if get_parent() is WalkFlyMover else []
 
 
 ## It hovers where it is (it keeps its height, bobbing).
@@ -114,6 +131,10 @@ func _dropped(f: Fighter) -> bool:
 
 func flies_at() -> float:
 	return height
+
+
+func picks_up() -> float:
+	return accel
 
 
 func airborne(f: Fighter) -> bool:

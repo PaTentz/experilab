@@ -55,7 +55,7 @@ static func mood_of(f: Fighter) -> Mood:
 		return Mood.OFF
 	if f.is_down() or f.situation == &"broken" or f.situation == &"flinch":
 		return Mood.OPEN
-	if f.situation == &"move" and f.move != null and f.move.is_attack():
+	if f.situation == &"move" and f.move != null and f.move.is_attack() and not f.legs.waits:
 		return Mood.OPEN if f.stage == Fighter.Stage.RECOVER else Mood.WARN
 	return Mood.CALM
 

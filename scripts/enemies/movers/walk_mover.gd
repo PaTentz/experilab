@@ -36,6 +36,10 @@ func walks() -> bool:
 	return true
 
 
+func picks_up() -> float:
+	return accel
+
+
 func keep_going(f: Fighter, delta: float) -> bool:
 	if _left <= 0.0:
 		return false

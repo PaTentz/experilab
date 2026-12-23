@@ -129,7 +129,7 @@ static func _walks_at(f: Fighter, p: Vector3) -> bool:
 static func _needs_way(f: Fighter) -> bool:
 	var any := false
 	for m in f.moves:
-		if m != null and m.is_attack():
+		if m != null and m.is_attack() and f.mover.from_here(m):
 			if not m.needs_way:
 				return false
 			any = true
@@ -139,7 +139,7 @@ static func _needs_way(f: Fighter) -> bool:
 # One of its attacks goes this high (down: all of them do, it drops on you).
 static func _reaches(f: Fighter, rise: float) -> bool:
 	for m in f.moves:
-		if m != null and m.is_attack() and (not m.needs_way or f.floors.clear) and (m.max_rise <= 0.0 or rise <= m.max_rise):
+		if m != null and m.is_attack() and f.mover.from_here(m) and (not m.needs_way or f.floors.clear) and (m.max_rise <= 0.0 or rise <= m.max_rise):
 			return true
 	return false
 

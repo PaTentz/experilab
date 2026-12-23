@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/enemies/moving_dummy/shoot_round.tres" id="m1"]
+[ext_resource type="Resource" path="res://resources/enemies/moving_dummy/shoot_coming.tres" id="m2"]
+[ext_resource type="Resource" path="res://resources/enemies/moving_dummy/cut_round.tres" id="m3"]
+[ext_resource type="Resource" path="res://resources/enemies/moving_dummy/run_past.tres" id="m4"]
+[ext_resource type="Resource" path="res://resources/enemies/moving_dummy/take_off.tres" id="m5"]
+[ext_resource type="Resource" path="res://resources/enemies/moving_dummy/shoot_air.tres" id="m6"]
+[ext_resource type="Resource" path="res://resources/enemies/moving_dummy/swoop.tres" id="m7"]
+[ext_resource type="Resource" path="res://resources/enemies/moving_dummy/land.tres" id="m8"]
+
+[resource]
+script = ExtResource("1")
+title = "Moving Dummy"
+max_health = 300.0
+subtitle = "The Fight Kit's test of attacking on the move"
+about = "Attacks without stopping: it runs round you, comes at you, goes past you. Then it takes off and does the same in the air, and lands."
+hurt = "Anywhere. Knock it down in the air (your parry) and it falls."
+death_title = "YOU GOT RUN OVER"
+sight_range = 60.0
+give_up_range = 120.0
+walk_speed = 10.0
+turn_speed = 420.0
+keep_distance = 9.0
+circle_speed = 5.0
+keeps_up = 0.5
+aims_ahead = 1.0
+moves = Array[ExtResource("2")]([ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4"), ExtResource("m5"), ExtResource("m6"), ExtResource("m7"), ExtResource("m8")])
+rest_min = 0.3
+rest_max = 0.7
+joins_pack = false
