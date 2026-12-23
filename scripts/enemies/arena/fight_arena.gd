@@ -29,7 +29,7 @@ signal left            ## "leave" on its screen (in a run: the run decides where
 ## only once they see or hear you. More = a longer calm before they come.
 @export_range(-1.0, 20.0, 0.1) var hunts_after := -1.0
 ## How many may attack you at the same time in this fight, in tickets (most enemies take 2 each, a few 1 or 3).
-## 0 = as Lab > Enemies > All enemies > enemy_attackers says; it never goes under that.
+## 0 = as Lab > Enemies > All enemies > enemy_attackers says; it never goes under that. Shooters are counted apart (enemy_shooters).
 @export_range(0, 40) var at_once := 0
 
 ## What it turns into when its boss's next phase begins: the first scene for phase 2, the next for phase 3... Everything built in this scene

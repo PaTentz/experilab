@@ -1782,3 +1782,7 @@ a switch, and they play both ways before the new ones stay on.
 **Done, and off** (Lab > Enemies > All enemies > New Enemy Shots): the guard bug is gone, and the plain shots can fly all together. VERTIGO, no enemies: with 500 in the
 air 69 fps the old way, 100 the new; with 1000: 26 and 69. Same flight, hits and looks. **Waiting for:** the user playing it both ways.
 **Still open, for the user:** about three enemies attack at once and a shot counts as an attack, so few shots fly in a real fight: an own rule for shots? And 500 at most: higher?
+**User:** "i dont understand the question", then, once it was explained with Claude's pick (yes, a rule of its own), "if you think that's the optimal way". **Built (2026-12-23):**
+shooting has its own limit, apart from the ones up close: Lab > Enemies > All enemies > Max Shooters At Once, 10. Bosses never wait, as before. Tried with 30 that shoot and 8 up
+close in VERTIGO: 3 at most = 33 shots in the air, 10 = 97, 15 = 157, all over 110 fps; up close it stayed the same. The 10 is Claude's number, for them to tune. Of today's enemies
+it only touches the Choir (still one of them at a time) and the Deepmouth: they no longer wait for the ones up close. **Still open:** 500 shots at most: higher?

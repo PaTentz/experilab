@@ -4,10 +4,10 @@ extends Node
 ## Enemies > All enemies). Each enemy's own numbers are in its files (resources/enemies). The Lab makes one of these; each number
 ## goes straight to the script that works with it.
 
-const SETTINGS := ["pathfinding", "enemy_damage", "shared_hits_on_enemies", "enemy_moved_by_hits", "enemy_shove_fade", "enemy_too_heavy", "enemy_attackers",
+const SETTINGS := ["pathfinding", "enemy_damage", "shared_hits_on_enemies", "enemy_moved_by_hits", "enemy_shove_fade", "enemy_too_heavy", "enemy_attackers", "enemy_shooters",
 	"enemy_hitstop_gap", "enemy_pack_range", "enemy_think_gap", "enemy_shot_speed", "enemy_shot_cap", "enemy_new_shots"]
 ## The ones that make a fight easier or harder: no best time with one of them off MAIN (Lab.tweaked).
-const FIGHT := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "enemy_attackers", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade", "enemy_too_heavy", "enemy_think_gap"]
+const FIGHT := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "enemy_attackers", "enemy_shooters", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade", "enemy_too_heavy", "enemy_think_gap"]
 
 @export_group("All enemies")
 @export var pathfinding := true:   ## enemies that walk (the Fight Kit's) and the leprechauns go around walls to reach their goal, on the level's walking map; off = straight at it. Attacks still fly straight
@@ -40,10 +40,15 @@ const FIGHT := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "e
 		enemy_too_heavy = v
 		Fighter.too_heavy = v
 
-@export_range(0, 20) var enemy_attackers := 3:   ## how much may attack you at once: each enemy counts as its own Attack Cost (most 2, a few 1 or 3; the bosses and Winch 0: they never wait), so 3 = one that counts 2 and one that counts 1, or three that count 1. The rest keep back and wait their turn. More = a crowd that swarms you; less = one at a time, easy to read. Some fights have their own number, and there the higher of the two counts: a lower one here changes nothing in them
+@export_range(0, 20) var enemy_attackers := 3:   ## how much may attack you at once: each enemy counts as its own Attack Cost (most 2, a few 1 or 3; the bosses and Winch 0: they never wait), so 3 = one that counts 2 and one that counts 1, or three that count 1. The rest keep back and wait their turn. More = a crowd that swarms you; less = one at a time, easy to read. Some fights have their own number, and there the higher of the two counts: a lower one here changes nothing in them. The ones that only shoot are counted apart (enemy_shooters)
 	set(v):
 		enemy_attackers = v
 		Fighters.attack_tickets = v
+
+@export_range(0, 60) var enemy_shooters := 10:   ## how many may shoot at you at once, on top of the ones attacking up close: each counts as one (the bosses never wait and don't count). The rest wait their turn to shoot. More = the air fills with shots; less = a few to watch. One alone may always shoot
+	set(v):
+		enemy_shooters = v
+		Fighters.shooters = v
 
 @export_range(0.0, 2.0, 0.05) var enemy_hitstop_gap := 0.35:   ## after an enemy's hit freezes the game on you for a moment, no other enemy's hit does for this many seconds. More = a crowd hitting you doesn't keep stalling the game; 0 = every hit freezes it
 	set(v):

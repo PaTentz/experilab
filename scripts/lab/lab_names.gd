@@ -94,6 +94,7 @@ const NAMES := {
 		"enemy_shove_fade": "Enemy Slide Friction",
 		"enemy_too_heavy": "Max Movable Weight",
 		"enemy_attackers": "Max Attackers At Once",
+		"enemy_shooters": "Max Shooters At Once",
 		"enemy_hitstop_gap": "Time Between Freezes",
 		"enemy_pack_range": "Pack Wake Range",
 		"enemy_think_gap": "Time Between Thoughts",

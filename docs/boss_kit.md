@@ -289,6 +289,8 @@ enemies asks it. Nobody searches the scene tree.
 - **Attack tickets**: only so many attack you at once. There's a number of tickets round you, and each attack takes some: its `attack_cost`, most
   2, a few 1 or 3. With 0 it never waits (the bosses and Winch). One alone may always attack. How many tickets there are: Lab > Enemies > All enemies, or
   `at_once` on an `Encounter` or a `FightArena` if that is more. The ones that wait stand further back.
+- **Shooters** are counted apart: a move that only shoots waits for the other shooters, never for the ones up close, and they don't wait for it.
+  Each counts as one. How many: Lab > Enemies > All enemies > Max Shooters At Once. `take_turns` still goes for its kind (the Choir shoots one at a time).
 - **Turns**: `take_turns` lets only that many of one kind wind up at once.
 - **Packs**: one that sees you calls the others near it (`joins_pack`).
 - Between their attacks normal enemies think ten times a second, not every tick. Turning, reflexes and attacks don't wait for it. Bosses think

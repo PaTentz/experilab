@@ -35,8 +35,11 @@ static var _music_on := false   # (a fighter's music is playing: Music.fight)
 ## Lab > Enemies > All enemies > enemy_attackers: how many tickets the enemies around one player share: an attack takes its
 ## FighterDef.attack_cost (most 2, a few 1 or 3; the bosses and Winch 0: they never wait), so 3 = one of 2 and one of 1, or three of 1. The rest wait their turn. More = a crowd that swarms you; less = one at a time, readable.
 static var attack_tickets := 3
+## Lab > Enemies > All enemies > enemy_shooters: how many may shoot at one player at once, apart from the ones that attack up close
+## (MoveDef.only_shoots). Each counts as one, whatever its attack_cost; with a cost of 0 it never waits here either.
+static var shooters := 10
 ## The fight you're in lets more attack at once than that (Encounter.at_once, FightArena.at_once; two
-## fights on together: the most of the two). 0 = it doesn't say. Set by fight_on() and fight_over().
+## fights on together: the most of the two). 0 = it doesn't say. Up close only. Set by fight_on() and fight_over().
 static var fight_tickets := 0
 ## Lab > Enemies > All enemies > enemy_pack_range: one that notices you calls the idle ones within this many metres (its pack)
 ## to the fight too. 0 = each one notices you on its own.
@@ -185,10 +188,11 @@ static func boss_in_focus(player: Player, arena: FightArena) -> Fighter:
 
 # ---------------------------------------------------------------- the group rule
 
-## May `f` start an attack on its target now? It takes a ticket (its def's attack_cost) if
+## May `f` start the attack `m` on its target now? It takes a ticket (its def's attack_cost) if
 ## enough are free around that target, and keeps it until release(). A cost of 0 (a boss, Winch)
-## always may. One it already holds: yes.
-static func take_ticket(f: Fighter) -> bool:
+## always may. One it already holds: yes. One that only shoots waits for the other shooters, not for
+## the ones up close, and they don't wait for it.
+static func take_ticket(f: Fighter, m: MoveDef = null) -> bool:
 	var cost := f.def.attack_cost if f.def != null else 1
 	if f.target == null:
 		return true
@@ -205,13 +209,15 @@ static func take_ticket(f: Fighter) -> bool:
 	var me := f.get_instance_id()
 	if held.has(me):
 		return true
+	var shoots := m != null and m.only_shoots()
 	var used := 0
 	for id: int in held.keys():
-		if is_instance_id_valid(id) and (instance_from_id(id) as Fighter).holds_ticket():
-			used += int(held[id])
-		else:
+		var o := instance_from_id(id) as Fighter if is_instance_id_valid(id) else null
+		if o == null or not o.holds_ticket():
 			held.erase(id)   # (gone, or no longer attacking: its ticket is free)
-	if used + cost > maxi(attack_tickets, fight_tickets) and used > 0:   # (one alone may always attack, whatever its cost)
+		elif o.move.only_shoots() == shoots:   # (as what it's doing now: a shot can lead into a blow)
+			used += 1 if shoots else int(held[id])
+	if used > 0 and used + (1 if shoots else cost) > (shooters if shoots else maxi(attack_tickets, fight_tickets)):   # (one alone may always attack, whatever its cost)
 		return false
 	held[me] = cost
 	_holders[key] = held
@@ -243,14 +249,15 @@ static func release(f: Fighter) -> void:
 			_holders.erase(key)
 
 
-## How many tickets are taken around `target` (tests, the Lab readout).
-static func tickets_taken(target: Node3D) -> int:
+## How many tickets are taken around `target` by the ones up close, or with `shooting` how many shoot at it (tests).
+static func tickets_taken(target: Node3D, shooting := false) -> int:
 	if target == null:
 		return 0
 	var used := 0
 	for id: int in (_holders.get(target.get_instance_id(), {}) as Dictionary):
-		if is_instance_id_valid(id):
-			used += int(_holders[target.get_instance_id()][id])
+		var o := instance_from_id(id) as Fighter if is_instance_id_valid(id) else null
+		if o != null and (o.move != null and o.move.only_shoots()) == shooting:
+			used += 1 if shooting else int(_holders[target.get_instance_id()][id])
 	return used
 
 

@@ -42,7 +42,7 @@ func _may_do(r: ReflexDef, d: float) -> bool:
 	var m := f.move_by_id(r.move)
 	if not MovePicker.allowed(m, &"fight", f.phase, d, f.angle_to_target(), f.cooling, f.blocked_now(false), f.free_spots()):
 		return false
-	return not m.is_attack() or Fighters.take_ticket(f)
+	return not m.is_attack() or Fighters.take_ticket(f, m)
 
 
 ## The move made for the last thing you did to get out of the way, if it has one, saw it, it fits now, and it feels like it (null: none).

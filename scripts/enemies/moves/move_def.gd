@@ -230,3 +230,8 @@ func lab_readout() -> String:
 ## (Fighters: the group rule); a step aside or a taunt doesn't.
 func is_attack() -> bool:
 	return not hits.is_empty() or not volleys.is_empty() or not stabs.is_empty()
+
+
+## Does it only shoot (no blow of its own)? Those have their own limit (Fighters.shooters).
+func only_shoots() -> bool:
+	return hits.is_empty() and stabs.is_empty() and not volleys.is_empty()

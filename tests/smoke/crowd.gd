@@ -15,7 +15,7 @@ func sections() -> Array:
 func _crowd_checks(player) -> void:
 	FS = load("res://scripts/enemies/fighter/fighters.gd")
 	var lab = root.get_node("Lab")
-	var keep := [player.invulnerable, FS.attack_tickets, FS.pack_range]
+	var keep := [player.invulnerable, FS.attack_tickets, FS.pack_range, FS.shooters]
 	player.invulnerable = true
 	FS.attack_tickets = 3
 	FS.pack_range = 12.0
@@ -127,6 +127,50 @@ func _crowd_checks(player) -> void:
 	_check("crowd live: five dummies round you attack (%d frames of attacks) but never more than 3 tickets at once (most: %d), and some wait their turn" % [attacked, most],
 		most <= 3 and most >= 2 and waited and attacked > 0, [most, waited, attacked])
 	await _crowd_free(fs)
+
+	# Live: 6 that only shoot and 4 up close together (the user, 2026-12-23: shooting has its own limit). Up close stays at 3 while up to 4 shoot;
+	# with 1 it's one at a time; and the others up close never keep a shooter waiting.
+	var gun_def = load("res://resources/enemies/gunner_dummy/gunner_dummy.tres").duplicate()
+	gun_def.tier = 0
+	gun_def.title = "Crowd Gunner"
+	gun_def.set("phases", gun_def.phases.filter(func(_p) -> bool: return false))
+	gun_def.moves = gun_def.moves.filter(func(m) -> bool: return m.id in [&"aimed", &"fan3"])
+	gun_def.rest_min = 0.1
+	gun_def.rest_max = 0.3
+	for m in gun_def.moves.size():
+		gun_def.moves[m] = gun_def.moves[m].duplicate()
+		gun_def.moves[m].cooldown = 0.0
+		gun_def.moves[m].needs_sight = false
+	var seen := {}   # how many may shoot -> [the most that shot at once, the most up close, the most of both together]
+	for may: int in [4, 1]:
+		FS.shooters = may
+		var near_ones: Array = await _crowd(4, home, 3.0, def)
+		var far_ones: Array = []
+		for i in 6:
+			var g = load("res://scenes/enemies/gunner_dummy.tscn").instantiate()
+			g.def = gun_def
+			g.brain_on = false
+			root.add_child(g)
+			g.global_position = home + Vector3(cos(i * 1.05), 0.0, sin(i * 1.05)) * 11.0
+			far_ones.append(g)
+		await _frames(2)
+		for f in near_ones + far_ones:
+			f.brain_on = true
+			f.notice()
+		var top := [0, 0, 0]
+		for i in 300:
+			await physics_frame
+			var shoot: int = far_ones.filter(func(f) -> bool: return f.situation == &"move" and f.move != null and f.move.only_shoots()).size()
+			var close: int = FS.tickets_taken(player)
+			top = [maxi(top[0], shoot), maxi(top[1], close), maxi(top[2], shoot + close)]
+			if shoot != FS.tickets_taken(player, true):
+				top[0] = 99   # (the count and what they do are two things)
+		seen[may] = top
+		await _crowd_free(near_ones + far_ones)
+	load("res://scripts/projectiles/volley.gd").clear_all(player.get_tree())
+	_put(player, home)   # (they pushed the player aside)
+	_check("crowd shooters: up to 4 shoot while others attack up close, together more than either may alone, and never more than 3 up close; with 1 they shoot one at a time",
+		seen[4][0] == 4 and seen[4][1] in [2, 3] and seen[4][2] > 4 and seen[1][0] == 1 and seen[1][1] in [2, 3], seen)
 
 	# The last of its kind gone, then another one: nothing is built anew while the Lab is closed (it stopped the game for 30 to 45 ms),
 	# and the newcomer has the Lab's numbers. Opened, the Lab shows what's there now.
@@ -369,6 +413,7 @@ func _crowd_checks(player) -> void:
 
 	player.invulnerable = keep[0]
 	FS.attack_tickets = keep[1]
+	FS.shooters = keep[3]
 	FS.pack_range = keep[2]
 	_put(player, home)
 

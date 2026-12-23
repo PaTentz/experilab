@@ -189,7 +189,8 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export_group("Group")
 ## How much of the shared attack tickets one of its attacks takes (Lab > Enemies > All enemies > enemy_attackers:
 ## 3 around you). Without a ticket it keeps back and waits its turn while others attack. 0 = it
-## never waits (a boss with adds). More = it counts as several attackers (a big one).
+## never waits (a boss with adds). More = it counts as several attackers (a big one). A move that only shoots
+## counts as one shooter instead (enemy_shooters, next to it in the Lab).
 @export_range(0, 5) var attack_cost := 1
 ## At most this many of its kind near each other attack at the same time: 1 = they take turns, the one that
 ## waited longest next, as soon as this one's attack is out. 0 = any number (only the tickets count).

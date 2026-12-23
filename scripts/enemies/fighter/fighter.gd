@@ -664,12 +664,12 @@ func _look_for_move(d: float, delta: float) -> void:
 	if _rest > 0.0 or not mover.settled(self):
 		return
 	var back := answers.pick()
-	if back != null and (not back.is_attack() or Fighters.take_ticket(self)) and start_move(back):
+	if back != null and (not back.is_attack() or Fighters.take_ticket(self, back)) and start_move(back):
 		return
 	var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, blocked_now(), habits.current() if answering else {}, free_spots(), aim.when_it_lands if def.aims_ahead > 0.0 else Callable())
 	if m == null:   # (nothing it can do from here: it looks again in a moment, not every tick)
 		_rest = PICK_AGAIN
-	if m != null and m.is_attack() and not Fighters.take_ticket(self):   # (others are attacking: it waits its turn)
+	if m != null and m.is_attack() and not Fighters.take_ticket(self, m):   # (others are attacking: it waits its turn)
 		_waiting = true
 		_rest = WAITS_FOR
 		return
