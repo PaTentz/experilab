@@ -1829,3 +1829,6 @@ the head (pistol x2, sniper x3), weak spots (the Hasp's core, the Deepmouth's th
 break off, take its moves with it and grow back: built, but only the test dummy uses it. **The sword doesn't choose a part:** a slash lands on whatever is nearest to your eyes, and has no head bonus.
 **Claude's proposal (nothing agreed):** it fits. Arm off = that attack is gone; leg off = it crawls; head = most damage. Only for those that live long enough. With the sword the way you move picks the part: sliding = legs, from the air = head, else body and arms (the slide part was already in the ideas: "leg cutter").
 Like Dead Space (limbs) with guns.
+**User:** "yes all weapons. not all enemies should have that though as a rule (with the body parts i mean), there could be enemies however big or small that may not have "body parts" , or may have MANY "body parts"" **Decided by the user** (in CLAUDE.md): parts matter with every
+weapon, the sword too; how many an enemy has, none to many, is its own, whatever its size. (So not "only those that live long enough", as Claude said.) **Checked:** the game takes both: Winch has none, Rawhide 13. **Open:** what each part does, how the sword picks one (Claude: by how
+you move). **Claude's proposal (nothing agreed):** you see from the body which it is: one closed shape = nothing to cut off; limbs = they come off. Not built.
