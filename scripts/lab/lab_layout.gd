@@ -54,7 +54,6 @@ const TABS := [
 		["Words over enemies", ["FX/Words over enemies"]],
 		["When you hit", ["Fight feel/Your hits", "FX/Flash where it lands"]],
 		["When you kill", ["Fight feel/Your kills", "FX/Flying bits"]],
-		["When you kill a boss", ["FX/Boss kill", "Kill moment", "Boss kill confetti"]],
 		["When you parry", ["Parry glass", "Fight feel/Your parries", "Parry sparks", "Parry ring", "HUD/Parry ring"]],
 		["When you get hit", ["Fight feel/Getting hit", "Player/Knockback", "HUD/Red flash"]],
 		["Soft or sharp flashes", ["FX/Soft glow"]],
@@ -151,7 +150,6 @@ const TABS := [
 ## (Every other setting stays in the @export_group it's written in.)
 const SPLITS := {
 	"FX": {
-		"Boss kill": ["finisher_enabled", "finisher_slowmo", "finisher_time"],
 		"Game speed": ["world_time_scale", "slowmo_key", "slowmo_key_speed"],
 		"Bullet streaks": ["tracers_enabled"],
 		"Bullet holes": ["bullet_holes_enabled", "max_bullet_holes", "bullet_hole_time"],
@@ -299,12 +297,10 @@ const GROUP_NAMES := {
 	"Fight feel/": "Freezes, shakes and kicks",
 	"FX/Feel": "All hit freezes",
 	"FX/Flash where it lands": "Flash where a hit lands (all weapons)",
-	"FX/Boss kill": "Slow motion",
 	"Parry glass/": "The air cracks like glass > On and off",
 	"Parry glass/The crack": "The air cracks like glass > The crack",
 	"Parry glass/How it looks": "The air cracks like glass > How it looks",
 	"Parry glass/How it falls": "The air cracks like glass > How it falls",
-	"Kill moment/": "Your view turns to it",
 	"HUD/Parry ring": "Ring round the crosshair",
 	"HUD/Red flash": "Red flash over the screen",
 	"FX/Flying bits": "Pieces of the body",
@@ -403,7 +399,6 @@ const SPARKS_OF := {
 	"Heal flask burst sparks": "Burst sparks",
 	"Lava burn burst sparks": "Burst sparks",
 	"Breaking cover burst sparks": "Burst sparks",
-	"Boss kill confetti": "Confetti",
 }
 
 static var _places := {}   # places(), worked out once

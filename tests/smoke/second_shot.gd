@@ -566,7 +566,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	all.append_array(rings)
 	for b in [fx.heal_flask_burst, fx.lava_burn_burst, fx.breaking_cover_burst]:
 		all.append_array([b, b.sparks])
-	all.append_array([fx.boss_confetti, fx.leprechaun_gold])
+	all.append(fx.leprechaun_gold)   # (not boss_confetti: Fx.lab_leaves_out)
 	var in_lab := []
 	for s: String in lab.section_titles():
 		in_lab.append_array(lab.find_section(s).objects)
@@ -574,7 +574,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	var spare: Array = [fx.kill_look, fx.hit_sparks, fx.ground_ring, fx.small_burst].filter(func(l) -> bool: return in_lab.has(l))
 	var homeless: Array = foes.keys().filter(func(foe: String) -> bool: return not in_lab.has(kept[foes.keys().find(foe)]))   # (a new enemy without its line in KILLS)
 	_check("effects: every enemy's death, weapon's hit sparks, ring and small burst has its own settings in the Lab, shared with nothing",
-		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 8 * foes.size() + 19 + 15 + 8,
+		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 8 * foes.size() + 19 + 15 + 7,
 		[homeless, missing, spare, grenade_own, crash_own, rings.size(), all.size()])
 	# What was tuned while they were shared went to each, once; what's set in a new place since stays.
 	var old: Dictionary = TuningMigrations.carry_over({"Kill sparks": {"count": 449}, "FX": {"kill_size": 2.0, "tracers_enabled": false}, "Clean cut": {"enabled": false},

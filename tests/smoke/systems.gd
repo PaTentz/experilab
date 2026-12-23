@@ -1030,8 +1030,8 @@ func _lab_needs_checks() -> void:
 			["Slam ring", "color", "Slam ring", "own_color", true, false], ["Parry sparks", "color_1", "Parry sparks", "own_colors", true, false],
 			["Parry sparks", "spread", "Parry sparks", "pattern", 2, 0], ["Parry sparks", "spin", "Parry sparks", "streak", 0.0, 0.1],
 			["Barrel explosion", "explosion_color", "Barrel explosion", "explosion_own_color", true, false], ["Barrel explosion", "explosion_throw_up", "Barrel explosion", "explosion_throws", true, false],
-			["Kill moment", "hold_time", "Kill moment", "enabled", true, false], ["FX", "word_pop", "FX", "words", true, false], ["FX", "number_pop", "FX", "damage_numbers", true, false],
-			["FX", "finisher_time", "FX", "finisher_enabled", true, false], ["FX", "slowmo_key_speed", "FX", "slowmo_key", true, false],
+			["FX", "word_pop", "FX", "words", true, false], ["FX", "number_pop", "FX", "damage_numbers", true, false],
+			["FX", "slowmo_key_speed", "FX", "slowmo_key", true, false],
 			["Engine", "contact_shadow_length", "Engine", "contact_shadows", true, false], ["Look", "thickness", "Look", "outline", true, false],
 			["Look", "fog_color", "Look", "fog_own_color", true, false], ["Look", "fog_color", "Sky", "enabled", false, true], ["Look", "fog_own_color", "Sky", "enabled", true, false],
 			["Slam pieces", "count", "Slam floor", "enabled", true, false], ["Hasp: sword kill", "burst_too", "Hasp: kill", "kill_bursts_enabled", true, false],
@@ -1050,8 +1050,9 @@ func _lab_needs_checks() -> void:
 	bullets_too = bullets_too and not lab.needs_met("FX", "glow_core")
 	lab.set_value("FX", "soft_flashes", null)
 	lab.set_value("FX", "soft_bullets", null)
-	_check("Lab: an effect's, a look's and the heal flask's settings show only with their switch on (White Center: with soft flashes or soft bullets); the boss warning flares aren't there",
-		wrong.is_empty() and bullets_too and lab.setting_info("Sky", "flares").is_empty() and not lab.setting_info("Sky", "fight_sky").is_empty(), [wrong, bullets_too])
+	_check("Lab: an effect's, a look's and the heal flask's settings show only with their switch on (White Center: with soft flashes or soft bullets); the boss warning flares and the boss-kill moment aren't there",
+		wrong.is_empty() and bullets_too and not lab.has_section("Kill moment") and not lab.has_section("Boss kill confetti") and lab.setting_info("FX", "finisher_enabled").is_empty()
+		and lab.setting_info("Sky", "flares").is_empty() and not lab.setting_info("Sky", "fight_sky").is_empty(), [wrong, bullets_too])
 
 
 ## The pause menu and the Lab panel are scenes (scenes/ui/pause_menu.tscn, lab_panel.tscn) wearing

@@ -85,6 +85,11 @@ var _lit := false
 var _mark_mat: StandardMaterial3D   ## a condition's glow (mark_glow)
 
 
+## Not in the Lab till a boss has a kill moment again (Fx.lab_leaves_out).
+func lab_leaves_out() -> Array:
+	return ["kill_moment"]
+
+
 func _ready() -> void:
 	_flash_mat = StandardMaterial3D.new()
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

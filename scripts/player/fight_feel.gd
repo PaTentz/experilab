@@ -33,7 +33,7 @@ extends PlayerPart
 @export_range(0.0, 0.3, 0.005) var dash_kill_freeze := 0.02   ## the same for a kill in the middle of a dash: short, so you fly on through them. More = each body stops you for a moment. Not for sword cuts while Clear Freezes is on: those have their own (Weapons > Sword > Freezes when you cut and kill)
 @export_range(0.0, 20.0, 0.5) var kill_kick := 4.0   ## how many degrees the view punches in on a kill. 0 = none
 @export_range(0.0, 1.0, 0.01) var kill_shake := 0.2   ## how much a kill shakes the view, however far away it was
-@export_range(0.05, 1.0, 0.05) var last_kill_slow := 0.3   ## the last kill of a fight slows the game to this speed for a moment (0.3 = 30%). 1 = no slow motion. Bosses too, except one that has its own Kill Moment on (Hits & kills > When you kill a boss)
+@export_range(0.05, 1.0, 0.05) var last_kill_slow := 0.3   ## the last kill of a fight slows the game to this speed for a moment (0.3 = 30%). 1 = no slow motion. Bosses too
 @export_range(0.1, 3.0, 0.05) var last_kill_time := 0.9   ## how long that slow motion lasts, in real seconds
 
 @export_group("Getting hit")

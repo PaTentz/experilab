@@ -204,13 +204,19 @@ func lab_sections() -> Array:
 	return EffectBook.lab_sections()
 
 
+## A boss's kill moment (Kill Moment in its Feel, finisher()) isn't in the Lab: no boss has it on, each waits for a real end of its own.
+## The day one uses it: this goes, FighterFeel's too, and EffectBook.lab_sections() gets back "Kill moment" (kill_moment) and
+## "Boss kill confetti" (boss_confetti), both in "Hits & kills", with a place in LabLayout: Hits & kills > When you kill a boss.
+func lab_leaves_out() -> Array:
+	return ["finisher_enabled", "finisher_slowmo", "finisher_time"]
+
+
 ## The settings that only do something with a switch on: the Lab shows each only then.
 func lab_needs() -> Dictionary:
 	var out := {}
 	var of_switch := {
 		"hitstop_enabled": ["hitstop_duration_scale", "hitstop_time_scale"],
 		"slowmo_key": ["slowmo_key_speed"],
-		"finisher_enabled": ["finisher_slowmo", "finisher_time"],
 		"impacts_enabled": ["hit_flash_opacity", "hit_flash_fade_out"],
 		"bullet_holes_enabled": ["max_bullet_holes", "bullet_hole_time"],
 		"casings_enabled": ["max_casings", "casing_time"],

@@ -68,12 +68,9 @@ static func lab_sections() -> Array:
 	Fx.slam_pieces.lumps = true
 	Fx.hook_pieces.lumps = true
 	Fx.slam_pieces.only_with = {"Slam floor/enabled": [true]}
-	Fx.boss_confetti.only_with = {"FX/finisher_enabled": [true]}
 	Fx.heal_flask_burst.only_with = {"Player/souls_rules": [true]}
 	Fx.heal_flask_burst.sparks.only_with = {"Player/souls_rules": [true]}
-	var out := [["Kill moment", [Fx.kill_moment], "Hits & kills", false],
-		["Attack colors", [AttackColors.LOOK], "Enemies", false],
-		["Boss kill confetti", [Fx.boss_confetti], "Hits & kills", false],
+	var out := [["Attack colors", [AttackColors.LOOK], "Enemies", false],
 		["Parry sparks", [Fx.parry_sparks], "Hits & kills", false],
 		["Parry glass", [Fx.parry_glass], "Hits & kills", false],
 		["Slam floor", [Fx.slam_floor], "Movement", false],
