@@ -82,3 +82,18 @@ your own best is fun. Worst thing with them: it takes a lot of upgrades to stay 
 - It fits "your kills build the place": killing them in good spots is one more way to play better, and a bad place is your own doing.
 - Worst thing: somebody who is losing gets a bad place on top of it. So what comes up may only ever help you move, never shut you in.
 **Asked by Claude (again, now without any looks):** what changes the place between waves: where you killed them, or the game by itself? Claude's pick: where you killed them.
+
+**User (before answering that):** "do we also need some kind of animation for "spawning" enemies?"
+**Checked:** yes, it's missing everywhere, not only for this mode. Every normal enemy is there from one moment to the next, complete, and can start on you. That's how the later waves in today's fights and the groups in the
+Throat come too. Only the Blade has a way in of its own. A place for it exists (`entrance_move` in `FighterFeel`: a move when it first sees you), but no enemy uses it and it comes after it's already there.
+**Their older words (2026-12-16, `enemies_and_bosses_talk.md`):** on enemies putting themselves together out of floating pieces: "i liked all of these. 4, doesnt have to be the ONLY way enemies arrive." Never built. How it looks isn't
+for this talk.
+**Claude's proposal, only how it works (nothing agreed):**
+- First the spot shows that something is coming, then it comes, and only when it's fully there can it hurt you. About a second (first guess, a setting).
+- The same timing for every enemy, so you learn it once. How it looks can be different for each.
+- Never right on top of you, and a few at a time instead of 30 in one moment. (Groups in levels can already keep away from you and bring in 3 at a time.)
+- In this mode: first the place changes, then they come.
+- One system for all, so the fights and levels of today get it too.
+- Worst thing: a second of waiting for each enemy can slow the fight down; so the next ones start coming while you still fight the last few.
+**Open:** can you already hit it while it's coming? **For the enemies talk:** this touches every enemy, so it should be known there.
+**Still waiting for an answer:** what changes the place between waves.
