@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://c0b1ym88vhcoc"]
 
+[ext_resource type="Resource" path="res://resources/player/carry/long_sight.tres" id="carry"]
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
 [ext_resource type="Resource" uid="uid://dji30xqmvn061" path="res://resources/weapons/sniper/sniper_stats.tres" id="2_stats"]
 [ext_resource type="PackedScene" uid="uid://ben5e3vt0k5v3" path="res://scenes/weapons/models/sniper_hands.tscn" id="3_hands"]
@@ -24,6 +25,8 @@ lab_section = "Sniper"
 tags = PackedStringArray("precise", "scoped")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 hands_model = ExtResource("3_hands")
+friend_scale = 0.69
+carry = ExtResource("carry")
 shot_sounds = PackedStringArray("sniper", "bolt")
 reload_sounds = PackedStringArray("bolt_open", "round_in", "round_in", "round_in", "bolt_close")
 reload_cues = PackedFloat32Array(0.08, 0.32, 0.47, 0.62, 0.86)

@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://df6bw4gar7a77"]
 
+[ext_resource type="Script" path="res://scripts/player/body/hand_hold.gd" id="hold"]
 [ext_resource type="Script" uid="uid://ds8pce0pvy1hr" path="res://scripts/weapons/models/bow_model.gd" id="1_bow"]
 
 [sub_resource type="StandardMaterial3D" id="grip"]
@@ -85,3 +86,11 @@ mesh = SubResource("tipbox")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 0, -0.56)
 
 [node name="Hold" type="Node3D" parent="." unique_id=276861097]
+
+[node name="FriendHand" type="Marker3D" parent="String"]
+transform = Transform3D(-0.19518, 0.24225, 0.95038, 0.9759, -0.04845, 0.21277, 0.09759, 0.969, -0.22696, 0, 0, 0)
+script = ExtResource("hold")
+
+[node name="FriendHandLeft" type="Marker3D" parent="."]
+transform = Transform3D(-0.01896, -0.2414, 0.97024, 0.99532, -0.09656, -0.00458, 0.09479, 0.96561, 0.2421, 0, 0, 0)
+script = ExtResource("hold")

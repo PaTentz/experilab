@@ -20,6 +20,22 @@ how he looked when the user said to keep him. `bash tools/bodies/player/look.sh 
 **What he isn't yet:** he has no bones, each pose is built on its own (about 250,000 triangles, the coat is stiff). To move in the game he needs one rest pose, bones and lighter
 versions. 
 
+## How your friends see him (online, 2026-12-23)
+
+**User:** "i think WE FIRST NEED TO MAKE the how the player looks, based on the new "character" we 've made", then "yes their own color, but dude please, check how he holds stuff how they are
+rotateted and stuff... it should make sense..."
+
+- All of him, with bones: `scenes/player/body/whole_body.tscn`, moved by `scripts/player/body/whole_body.gd` (legs: `whole_legs.gd`, the same stride as your own legs). Up close 156,000
+  triangles, further away down to a few hundred. `bash tools/bodies/player/whole.sh <folder>` makes his mesh anew.
+- Each friend's own colour is where he has red: eyes, small lights, the inside of the coat and collar. The sword stays red. Never red: red is "only dodge".
+- In VERTIGO's dark he was a black shape and his lights burnt out to white, so the inside of a friend's coat gives a little light of its own and it shows at the torn ends, from behind too
+  (`inside_glow`, `edge_glow`, `eye_glow`, `light_glow` in `whole_body.tscn`; your own coat has none of it). Look at it in the game's own light, not in a studio. More, and he looks neon.
+- Holding: a weapon is put where that kind of weapon is carried (`resources/player/carry/`), both hands close on the marks in its own scene, and each elbow goes where the wrist stays
+  within what a wrist does, hangs low when it can and never goes through his chest. A hand sits a little turned on a gun's grip, as hands do. The `friendbody` test tries every weapon in every pose;
+  numbers don't show everything, so look at pictures from all four sides too (that's how the elbows through his chest were found).
+- The sword trails behind him at rest, in the backhand grip; a cut follows the same path as yours; the guard comes up in front of his face, held as Guard Animation says.
+- The hook's launcher is in his left hand, or on his left hip while that hand holds a gun, punches, climbs or drinks. Down on the floor he keeps his weapon in his right hand, flat on the ground.
+
 ## What you see of yourself (first person)
 
 **User (2026-12-19):** "now the next thing i want you to do carefully. is put stuff from him that are needed in the FPS view. you may check what other games do (the hand that holds

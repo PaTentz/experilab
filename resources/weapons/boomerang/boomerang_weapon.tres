@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://ccude1x4mcrl8"]
 
+[ext_resource type="Resource" path="res://resources/player/carry/one_hand.tres" id="carry"]
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
 [ext_resource type="Resource" uid="uid://rekqjrb14e4t" path="res://resources/weapons/boomerang/boomerang_stats.tres" id="2_stats"]
 [ext_resource type="PackedScene" uid="uid://ch6dwplnwpxb3" path="res://scenes/weapons/models/boomerang_hands.tscn" id="3_hands"]
@@ -20,6 +21,7 @@ lab_section = "Boomerang"
 tags = PackedStringArray("launcher", "tap", "returns", "pierce")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 hands_model = ExtResource("3_hands")
+carry = ExtResource("carry")
 shot_sounds = PackedStringArray("throw")
 hit_word = "boomerang"
 hit_tags = PackedStringArray("boomerang")

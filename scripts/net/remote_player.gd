@@ -1,18 +1,21 @@
 class_name RemotePlayer
 extends Node3D
-## A friend's player as you see it online. A suited figure in their own colour: helmet with
-## a glowing visor (where they look), jointed arms and legs, a pack on the back, the grapple
-## launcher on the left wrist, and in the right hand the weapon they're holding
-## (each in its own colours). Down in a fight, "DOWN" floats above, seen through walls.
-## It moves the way they do: walks and runs with their speed, crouches, slides, hangs in the
-## air, leans into wallruns and dashes, aims where they look, and plays their shots, cuts,
-## punches and throws when their game says so (Net). Drawn a little behind real time
-## (Net.smoothing, NetTracks) so a bumpy connection still looks smooth.
+## A friend's player as you see it online: the hunter, all of him (WholeBody, scenes/player/body/whole_body.tscn), with his
+## eyes, his lights and the inside of his coat in this friend's own colour. He moves the way they do: runs any way at their
+## speed, crouches, slides, hangs in the air, runs along walls, dashes, looks where they look, holds what they hold as it's
+## meant to be held (CarryPose), and plays their shots, cuts, guard and punches when their game says so (Net). Down in a
+## fight, "DOWN" floats above, seen through walls. Drawn a little behind real time (Net.smoothing, NetTracks) so a bumpy
+## connection still looks smooth.
 ## A hitbox (layer Layers.FRIEND, group "hittable") lets your weapons land on them when
 ## friendly fire is on; the hit goes to their game, which takes it like any other.
 
 const HEIGHT := 1.8
-const HEAD_BAND := 0.22   ## hits within this many metres above or below the middle of their helmet are head hits (it follows crouches, slides, leans)
+const HEAD_BAND := 0.22   ## hits within this many metres above or below the middle of their head are head hits (it follows crouches, slides, leans)
+## The friends' colours: each friend a different one, the same on everyone's screen. No red: red is what only a dodge gets you
+## out of. (Green, sky, yellow, pink, blue, mint; the last two only when those are all taken: violet, orange.)
+const COLOURS: Array[Color] = [Color(0.16, 1.0, 0.30), Color(0.20, 0.72, 1.0), Color(1.0, 0.82, 0.12), Color(1.0, 0.22, 0.80),
+	Color(0.22, 0.34, 1.0), Color(0.10, 1.0, 0.82), Color(0.58, 0.26, 1.0), Color(1.0, 0.50, 0.08)]
+const FIRST_COLOURS := 6
 
 # What the frame from their game says (NetFrame).
 const F_LOW := 1
@@ -50,35 +53,18 @@ var moves_seen := 0        ## (tests) swings of a swung weapon played on their m
 var thrown: Shot          ## their boomerang in flight here (its copy): their hand shows empty until it's back
 var rope_point: Variant = null      ## where their grapple is (Vector3), or null
 
-var _speed := 0.0          # smoothed ground speed (m/s), for the walk
+var body: WholeBody        ## turns with their yaw; what they hold hangs in it
+
 var _vel := Vector3.ZERO
-var _phase := 0.0
 var _crawl_ph := 0.0       # down and crawling: where in the pull they are
-var _low := 0.0            # 0 standing .. 1 crouched
-var _slide := 0.0
-var _air := 0.0
-var _lean_side := 0.0      # wallrun roll
-var _dash := 0.0
-var _aim := 0.0
-var _down := 0.0           # 0 standing .. 1 lying down (G_DOWN)
+var _down := 0.0           # 0 standing .. 1 lying down (G_DOWN, G_DEAD)
 var _blink := 0.0          # seconds blinking (G_SAFE)
 var _pitch := 0.0
-var _act := ""             # the move playing: "swing", "punch", "throw", "kick"
-var _act_t := 1.0
-var _act_len := 0.25
-var _swing_step := 0
+var _low := 0.0            # 0 standing .. 1 crouched (how high their body can be hit)
+var _among := 0            # how many were here when they got their colour
+var _state := WholeBody.State.new()   # what they do now, as their body is told it
 
-var _root: Node3D          # turns with their yaw; the rest hangs off it
-var _hips: Node3D
-var _torso: Node3D
-var _head: Node3D
-var _arm_r: Array          # [shoulder, elbow, hand]
-var _arm_l: Array
-var _leg_r: Array          # [hip, knee]
-var _leg_l: Array
-var _grip: Node3D          # in the right hand: the weapons hang here
 var _weapons: Array[WeaponModel] = []   # by slot (null: no model)
-var _wrist: Node3D         # the grapple launcher (the rope starts here)
 var _rope: MeshInstance3D
 var _hook: MeshInstance3D   ## the hook at the rope's end
 var _sparks: CPUParticles3D   ## sliding fast: the same sparks yours throw
@@ -91,22 +77,38 @@ var _cond_look: ConditionLook   # their conditions (G_COND bits): flames, drips,
 var _mark: MeshInstance3D   ## the partner marker
 var _hitbox: StaticBody3D
 var _rope_body: FriendRopeBody
-var _suit: StandardMaterial3D
-var _dark: StandardMaterial3D
-var _glow: StandardMaterial3D
 
 
 func setup(their_name: String, id: int) -> void:
 	shown_name = their_name
 	peer_id = id
-	colour = Color.from_hsv(fmod(float(id) * 0.618034 + 0.08, 1.0), 0.62, 0.92)
+	_among = Net.names.size()
+	colour = colour_of(id, Net.names.keys())
 	add_to_group("remote_players")
 
 
+## The colour of player `id` among `everyone` (ids): their favourite one, or the next one free. Everyone's game works out the same.
+static func colour_of(id: int, everyone: Array) -> Color:
+	var ids := everyone.duplicate()
+	if not ids.has(id):
+		ids.append(id)
+	ids.sort()
+	var taken := {}
+	for other: int in ids:
+		var i := posmod(other, FIRST_COLOURS)
+		while taken.has(i) and taken.size() < COLOURS.size():
+			i = (i + 1) % COLOURS.size()
+		taken[i] = true
+		if other == id:
+			return COLOURS[i]
+	return COLOURS[0]
+
+
 func _ready() -> void:
-	_root = BODY.instantiate() as Node3D   # (turns with their yaw; the rest hangs off it)
-	add_child(_root)
-	_body_parts()
+	body = BODY.instantiate() as WholeBody
+	body.size = (HEIGHT - 0.2) / WholeBody.EYES   # (his eyes where theirs are)
+	add_child(body)
+	body.paint(colour)
 	_build_weapons()
 	_build_rope()
 	_build_tag()
@@ -121,37 +123,7 @@ func _ready() -> void:
 	visible = false   # until the first position arrives
 
 
-# ---------------------------------------------------------------- the body
-
-## The body (BODY, scenes/net/friend_body.tscn: edit it there): its joints by name, and its suit
-## and glow in this friend's colour (copies of the scene's white ones; the dark parts stay shared).
-func _body_parts() -> void:
-	_hips = _root.get_node("%Hips")
-	_torso = _root.get_node("%Torso")
-	_head = _root.get_node("%Head")
-	_leg_r = [_root.get_node("%HipR"), _root.get_node("%KneeR")]
-	_leg_l = [_root.get_node("%HipL"), _root.get_node("%KneeL")]
-	_arm_r = [_root.get_node("%ShoulderR"), _root.get_node("%ElbowR"), _root.get_node("%HandR")]
-	_arm_l = [_root.get_node("%ShoulderL"), _root.get_node("%ElbowL"), _root.get_node("%HandL")]
-	_grip = _root.get_node("%Grip")
-	_wrist = _root.get_node("%Wrist")
-	_suit = SUIT.duplicate() as StandardMaterial3D
-	_suit.albedo_color = colour
-	_glow = GLOW.duplicate() as StandardMaterial3D
-	_glow.albedo_color = colour.lightened(0.55)
-	_glow.emission = colour.lightened(0.4)
-	_dark = DARK
-	for m: MeshInstance3D in _root.find_children("*", "MeshInstance3D", true, false):
-		if m.material_override == SUIT:
-			m.material_override = _suit
-		elif m.material_override == GLOW:
-			m.material_override = _glow
-
-
-const BODY := preload("res://scenes/net/friend_body.tscn")
-const SUIT := preload("res://assets/materials/net/friend_suit.tres")   ## white: each friend's colour goes on a copy
-const GLOW := preload("res://assets/materials/net/friend_glow.tres")
-const DARK := preload("res://assets/materials/net/friend_dark.tres")
+const BODY := preload("res://scenes/player/body/whole_body.tscn")
 
 
 # ---------------------------------------------------------------- what they hold
@@ -167,7 +139,7 @@ func _build_weapons() -> void:
 		var m := d.make_friend_model(fallback)
 		if m != null:
 			m.visible = false
-			_grip.add_child(m)
+			body.held.add_child(m)
 		_weapons.append(m)
 
 
@@ -339,11 +311,11 @@ func hittable() -> bool:
 	return is_in_group("hittable")
 
 
-## A hit here lands on their helmet (a head hit: the weapon's head bonus).
+## A hit here lands on their head (the weapon's head bonus).
 func is_head(at: Vector3) -> bool:
-	if _head == null:
+	if body == null:
 		return false
-	var c := _head.global_transform * Vector3(0, 0.12, 0)
+	var c := body.head_at()
 	# (shots land on the hit capsule's skin, 0.4 m out: the height decides, with a little room for a lean)
 	return absf(at.y - c.y) <= HEAD_BAND and Vector2(at.x - c.x, at.z - c.z).length() <= 0.6
 
@@ -374,7 +346,7 @@ func eye() -> Vector3:
 
 
 func look() -> Vector3:
-	return Basis.from_euler(Vector3(_pitch, _root.rotation.y, 0.0)) * Vector3.FORWARD
+	return Basis.from_euler(Vector3(_pitch, body.rotation.y, 0.0)) * Vector3.FORWARD
 
 
 ## Where Net draws them now (already smoothed from their game's frames):
@@ -388,7 +360,7 @@ func place(f: Array) -> void:
 		if step.length() < 6.0:
 			_vel = _vel.lerp(step / dt, 0.25)
 	global_position = pos
-	_root.rotation.y = float(f[2])
+	body.rotation.y = float(f[2])
 	_pitch = float(f[3])
 	flags = int(f[5])
 	flags2 = int(f[6])
@@ -405,7 +377,16 @@ func place(f: Array) -> void:
 		for i in _weapons.size():
 			if _weapons[i] != null:
 				_weapons[i].visible = i == weapon
-	visible = true   # (hidden until the first one, so they never show at the origin)
+		body.hold(Weapons.def(weapon), _held())
+	if _among != Net.names.size():   # somebody came or left: everyone's game works the colours out again
+		_among = Net.names.size()
+		var now := colour_of(peer_id, Net.names.keys())
+		if now != colour:
+			colour = now
+			body.paint(colour)
+	if not visible:   # (hidden until the first one, so they never show at the origin; from the first frame they stand and hold their weapon)
+		visible = true
+		_process(0.016)
 
 
 ## A swing of a swung weapon (the hammer, the whip, the chainsaw), id = its SwingDef's ("charge": a
@@ -425,11 +406,14 @@ func play_move(slot: int, id: StringName) -> void:
 
 
 ## A move their game made (Net passes on the event).
-func act(kind: String, power := 1.0, step := 0) -> void:
-	_act = kind
-	_act_t = 0.0
-	_swing_step = step
-	_act_len = {"swing": 0.26, "punch": 0.2, "throw": 0.32, "kick": 0.12}.get(kind, 0.25) * (1.25 if power > 1.5 else 1.0)
+## `move`, `steer`: (the sword's swing) a cut of the combo steered by a flick, or a move's: SwordSwing's words for it.
+func act(kind: String, power := 1.0, step := 0, move := "", steer := Vector3.ZERO) -> void:
+	_state.act = kind
+	_state.act_t = 0.0
+	_state.act_length = {"swing": 0.26, "punch": 0.24, "kick": 0.14}.get(kind, 0.25)
+	_state.swing = body.slash(step, move, steer) if kind == "swing" else null
+	if _state.swing != null:   # (as long as theirs, and the way back to rest)
+		_state.act_length = _state.swing.length + 0.16
 	for c: Node in get_children():   # their stand-in (where your game runs the place): bosses see the move
 		if c.has_method("act"):
 			c.call("act", kind, power, step)
@@ -439,54 +423,55 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	delta = minf(delta / maxf(Engine.time_scale, 0.01), 0.1)   # (real time: a hit freeze on your screen doesn't freeze them)
-	var flat := Vector2(_vel.x, _vel.z).length()
-	_speed = lerpf(_speed, flat, 1.0 - exp(-10.0 * delta))
-	var k := 1.0 - exp(-14.0 * delta)
-	_low = lerpf(_low, 1.0 if flags & F_LOW else 0.0, k)
-	_slide = lerpf(_slide, 1.0 if flags & F_SLIDE else 0.0, k)
-	_air = lerpf(_air, 0.0 if (flags & F_FLOOR or flags & F_WALLRUN) else 1.0, k)
-	var side := (1.0 if flags & F_WALL_LEFT else -1.0) if flags & F_WALLRUN else 0.0
-	_lean_side = lerpf(_lean_side, side, k)
-	_dash = lerpf(_dash, 1.0 if flags & F_DASH else 0.0, 1.0 - exp(-20.0 * delta))
-	_aim = lerpf(_aim, 1.0 if flags & F_AIM else 0.0, k)
-	_act_t += delta
-	_animate(delta)
-	_down = lerpf(_down, 1.0 if flags2 & (G_DOWN | G_DEAD) else 0.0, 1.0 - exp(-8.0 * delta))   # down or dead: lying on their back
+	_state.act_t += delta
+	_what_they_do(delta)
+	_down = lerpf(_down, 1.0 if _state.lying else 0.0, 1.0 - exp(-8.0 * delta))   # face down, his middle where they are
 	_blink = _blink + delta if flags2 & G_SAFE else 0.0
-	_root.visible = fmod(_blink, 0.24) < 0.16   # protected: blinking
-	_root.rotation.x = -_down * 1.45   # (face down, head the way they face)
-	_root.position.y = _down * 0.3
-	_crawl_pose(delta)
+	body.visible = fmod(_blink, 0.24) < 0.16   # protected: blinking
+	body.rotation.x = -_down * 1.45
+	body.position = Basis(Vector3.UP, body.rotation.y) * Vector3(0.0, 0.0, 0.95) * _down
 	_tag.visible = flags2 & G_DOWN != 0   # (no names over heads; only a friend who is down says so, to be found and revived)
 	_show_stagger(delta)
+	body.stand(_state, delta)
+	var held := _held()
+	if held != null:   # the rail's coils burn while they charge, the sword's edge flares in a cut; their reload shows
+		held.show_reload(reload_k >= 0.0, reload_k, delta)
+		held.show_state(delta, 0.0, flags2 & G_CHARGE != 0 or _cutting())
+		held.show_thrown(thrown != null and is_instance_valid(thrown) and not thrown.is_queued_for_deletion())
+	body.reach(delta)
 	_show_conditions()
 	_draw_rope()
 	_feet_fx()
-	var held := _held()
-	if held != null:   # the rail's coils burn while they charge, the sword's edge flares in a swing; their reload shows
-		held.show_reload(reload_k >= 0.0, reload_k, delta)
-		held.show_state(delta, 0.0, flags2 & G_CHARGE != 0 or (_act == "swing" and _act_t < _act_len))
-		held.show_thrown(thrown != null and is_instance_valid(thrown) and not thrown.is_queued_for_deletion())
 
 
-## Down in a fight (NetDown), they crawl (Player.crawling): no weapon in hand, arms reaching
-## ahead one after the other and legs pushing while they move, still when they stop.
-func _crawl_pose(delta: float) -> void:
-	var down := flags2 & G_DOWN != 0
-	_grip.visible = not down
-	if not down or _down < 0.5:
-		return
-	var moving := clampf(_speed / 1.0, 0.0, 1.0)
-	_crawl_ph += delta * TAU * 0.9 * moving   # (a pull a little under every second, as on their screen)
-	var s := sin(_crawl_ph) * moving
-	(_arm_r[0] as Node3D).rotation = Vector3(2.5 + s * 0.45, 0.0, 0.15)
-	(_arm_l[0] as Node3D).rotation = Vector3(2.5 - s * 0.45, 0.0, -0.15)
-	(_arm_r[1] as Node3D).rotation = Vector3(0.3 + maxf(0.0, -s) * 0.6, 0.0, 0.0)
-	(_arm_l[1] as Node3D).rotation = Vector3(0.3 + maxf(0.0, s) * 0.6, 0.0, 0.0)
-	(_leg_r[0] as Node3D).rotation.x = -s * 0.25
-	(_leg_l[0] as Node3D).rotation.x = s * 0.25
-	(_leg_r[1] as Node3D).rotation.x = -maxf(0.0, s) * 0.5
-	(_leg_l[1] as Node3D).rotation.x = -maxf(0.0, -s) * 0.5
+## What they do now, from their last update, for their body.
+func _what_they_do(delta: float) -> void:
+	var s := _state
+	s.velocity = _vel
+	s.pitch = _pitch
+	s.on_floor = flags & F_FLOOR != 0
+	s.low = flags & F_LOW != 0
+	_low = lerpf(_low, 1.0 if s.low else 0.0, 1.0 - exp(-14.0 * delta))
+	s.sliding = flags & F_SLIDE != 0
+	s.dash = lerpf(s.dash, 1.0 if flags & F_DASH else 0.0, 1.0 - exp(-20.0 * delta))
+	s.wall = 0.0 if flags & F_WALLRUN == 0 else (-1.0 if flags & F_WALL_LEFT else 1.0)
+	s.lying = flags2 & (G_DOWN | G_DEAD) != 0
+	s.mantle = flags2 & G_MANTLE != 0
+	s.aim = 1.0 if flags & F_AIM else 0.0
+	s.guard = flags2 & G_GUARD != 0
+	s.drinking = using_item != &""
+	s.rope = rope_point if flags & F_ROPE else null
+	var pulls := clampf(ground_speed(), 0.0, 1.0) if flags2 & G_DOWN else 0.0   # (down, they crawl: Player.crawling, a pull a little under every second)
+	s.crawls = pulls > 0.1
+	_crawl_ph = fmod(_crawl_ph + delta * TAU * 0.9 * pulls, TAU)
+	s.crawl = _crawl_ph
+
+
+## In the middle of a cut: the blade flares and leaves its arc.
+func _cutting() -> bool:
+	if _state.act != "swing" or _state.act_t >= _state.act_length:
+		return false
+	return _state.swing == null or _state.act_t <= _state.swing.cuts_till() + 0.04
 
 
 ## Sliding fast throws sparks; a hard landing kicks up dust (as Player does it for you).
@@ -501,78 +486,6 @@ func _feet_fx() -> void:
 	_was_floor = on_ground
 
 
-## Joint angles. Limbs hang down, so a positive turn about X swings them forward; the torso
-## and head point up, so a positive turn leans them back (and the head looks up).
-func _animate(delta: float) -> void:
-	var run := clampf(_speed / 8.0, 0.0, 1.0) * (1.0 - _air) * (1.0 - _slide)
-	if run > 0.05:
-		_phase = fmod(_phase + delta * lerpf(5.0, 11.0, run), TAU)
-	var s := sin(_phase)
-	var crouch := _low * (1.0 - _slide)
-	# Hips: lower when crouched or sliding; bob with the stride.
-	_hips.position.y = 0.92 - 0.3 * maxf(_low, _slide) + absf(s) * 0.04 * run
-	_root.rotation.z = lerpf(_root.rotation.z, _lean_side * 0.35, 1.0 - exp(-12.0 * delta))
-	# Torso: lean into speed and dashes, back in a slide, a little with the look.
-	_torso.rotation.x = -0.18 * run - 0.45 * _dash + 0.5 * _slide - 0.25 * crouch + _pitch * 0.2
-	_head.rotation.x = _pitch - _torso.rotation.x   # the visor looks where they look
-	var up := _pitch - _torso.rotation.x            # the look, seen from the shoulders
-	# Legs: swing with the stride; tuck in the air; one forward in a slide; bent when crouched.
-	var swing := s * 0.75 * run
-	(_leg_r[0] as Node3D).rotation.x = swing + 0.55 * _air + 0.9 * crouch + 1.2 * _slide
-	(_leg_l[0] as Node3D).rotation.x = -swing + 0.35 * _air + 0.9 * crouch + 0.3 * _slide
-	(_leg_r[1] as Node3D).rotation.x = -(maxf(0.0, sin(_phase + 1.2)) * 1.1 * run + 0.9 * _air + 1.6 * crouch + 0.1 * _slide)
-	(_leg_l[1] as Node3D).rotation.x = -(maxf(0.0, sin(_phase + PI + 1.2)) * 1.1 * run + 0.6 * _air + 1.6 * crouch + 1.1 * _slide)
-	var a := clampf(_act_t / _act_len, 0.0, 1.0)
-	var acting := _act_t < _act_len
-	var sh_r: Node3D = _arm_r[0]
-	var el_r: Node3D = _arm_r[1]
-	var sh_l: Node3D = _arm_l[0]
-	var el_l: Node3D = _arm_l[1]
-	if _holds_blade():   # a blade: fist low in front, blade trailing back and down
-		sh_r.rotation = Vector3(0.5 + 0.3 * run, 0.0, 0.15)
-		el_r.rotation = Vector3(0.6, 0.0, 0.0)
-		_grip.rotation = Vector3(1.3, 0.0, 0.0)
-		if acting and _act == "swing":   # a sweep across the front, from the side of the combo step
-			var dir := -1.0 if _swing_step % 2 == 0 else 1.0
-			var t := ease(a, 0.4)
-			sh_r.rotation = Vector3(1.4 + up * 0.5, lerpf(0.9, -0.9, t) * dir, 0.0)
-			el_r.rotation = Vector3(0.2, 0.0, 0.0)
-			_grip.rotation = Vector3(-PI / 2.0 - 1.6, 0.0, 0.0)   # blade straight out ahead
-		sh_l.rotation = Vector3(-swing * 0.8, 0.0, -0.12)
-		el_l.rotation = Vector3(0.4, 0.0, 0.0)
-	else:   # a gun: held up in both hands along the look; aiming brings it in tight
-		var inward := 0.2 + 0.1 * _aim   # the right arm comes in toward the middle...
-		sh_r.rotation = Vector3(PI / 2.0 + up - 0.35 + 0.15 * _aim, inward, 0.0)
-		el_r.rotation = Vector3(0.35 - 0.15 * _aim, 0.0, 0.0)
-		_grip.basis = Basis(Vector3(0, 0, 1), inward) * Basis(Vector3(1, 0, 0), -PI / 2.0)   # ...and the gun turns back to point straight ahead
-		if acting and _act == "kick":   # recoil
-			sh_r.rotation.x += 0.2 * (1.0 - a)
-		sh_l.rotation = Vector3(PI / 2.0 + up - 0.5, -0.55, 0.0)   # the left hand reaches across to the gun
-		el_l.rotation = Vector3(0.6, 0.0, 0.0)
-	if acting and _act == "punch":   # left jab
-		var j := sin(a * PI)
-		sh_l.rotation = Vector3(lerpf(0.3, PI / 2.0 + up, j), 0.1, 0.0)
-		el_l.rotation = Vector3(0.9 * (1.0 - j), 0.0, 0.0)
-	elif acting and _act == "throw":   # left arm over the top
-		sh_l.rotation = Vector3(lerpf(-2.8, 1.0, ease(a, 0.5)), 0.0, -0.1)
-		el_l.rotation = Vector3(lerpf(1.2, 0.0, a), 0.0, 0.0)
-	elif flags & F_ROPE and rope_point is Vector3:   # left arm points at the hook
-		var v: Vector3 = _torso.global_basis.inverse() * ((rope_point as Vector3) - sh_l.global_position)
-		sh_l.rotation = Vector3(atan2(-v.z, -v.y), 0.0, atan2(v.x, Vector2(v.y, v.z).length()))
-		el_l.rotation = Vector3.ZERO
-	if flags2 & G_MANTLE:   # both hands up on the ledge
-		sh_l.rotation = Vector3(2.7, 0.0, 0.0)
-		el_l.rotation = Vector3(0.3, 0.0, 0.0)
-		if _holds_blade():
-			sh_r.rotation = Vector3(2.7, 0.0, 0.0)
-
-
-## What they hold is held like a blade (its file: friend_hold), not up in both hands like a gun.
-func _holds_blade() -> bool:
-	var d := Weapons.def(weapon)
-	return d != null and d.friend_hold == 1
-
-
 func _draw_rope() -> void:
 	var on := flags & F_ROPE and rope_point is Vector3
 	_rope.visible = on
@@ -581,7 +494,7 @@ func _draw_rope() -> void:
 		_hook.global_position = rope_point
 	if not on:
 		return
-	var a := _wrist.global_position
+	var a := body.rope_from()
 	var b: Vector3 = rope_point
 	var d := a.distance_to(b)
 	if d < 0.05:
@@ -593,7 +506,7 @@ func _draw_rope() -> void:
 	_rope.global_basis = Basis(x, y * d, x.cross(y).normalized())
 
 
-## Staggered (a hook punch, G_STAGGER): stars circle their head and they rock a little.
+## Staggered (a hook punch, G_STAGGER): stars circle their head and they reel.
 func _show_stagger(delta: float) -> void:
 	var on := flags2 & G_STAGGER != 0
 	if on and _stars == null:
@@ -604,8 +517,7 @@ func _show_stagger(delta: float) -> void:
 		_stars.visible = on
 		if on:
 			_stars.spin(delta)
-	if on:   # (over their lean while it lasts; the lean eases back after)
-		_root.rotation.z = sin(Time.get_ticks_msec() * 0.018) * 0.12
+	body.rotation.z = sin(Time.get_ticks_msec() * 0.018) * 0.12 if on else lerpf(body.rotation.z, 0.0, 1.0 - exp(-12.0 * delta))
 
 
 ## Their conditions (bits 10..15 of flags2): the same look a kit enemy has, from the files.

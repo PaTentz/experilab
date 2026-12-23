@@ -11,6 +11,7 @@ nightmarish?", then "more sci-fi/technological but keep the previous version som
 - **Kept, the half-bone one:** scenes/weapons/models/kept/pistol_hands_bone.tscn (its own meshes; made by hand_cannon_bone.js). To use it: put it
   in resources/weapons/pistol/pistol_weapon.tres, "hands model".
 - It throws out no casings (a setting of every weapon: "drops casing"). Its bullets and flash are ember orange.
+- **No bones on top (2026-12-23):** the user: "remove ... the bones from the top of the hand cannon please". The row of twelve pale bladed plates is gone; the prongs at the muzzle stay.
 
 ## The AR's look (2026-12-16)
 
@@ -33,6 +34,7 @@ metal, same pale plates (machined, not bone), same fire. The AR nearly goes out 
 
 The user: "can we also remake the sword?", "first of all the looks", then yes to Claude's idea ("lets try that and we ll see"). **Only its looks: damage, cuts and moves are as they were.**
 - **In the game:** scenes/weapons/models/sword.tscn (meshes: tools/bodies/sword.js, assets/models/sword/). From the guns' forge: a long straight blade of their blue-black metal, one edge, split down its length round the same fire; pale plates with little blades down its spine; a heavy guard with five glass cells on each face; a wrapped grip and a pommel with a pale cap.
+- **No bones on its back (2026-12-23):** the user: "remove the 3 bone decor at the back of the sword (in general)". The three pale barbs by the guard are gone.
 - **The fire shows how hard you'll hit:** it smoulders while you're slow (Sword > Look: Fire At Rest) and burns up to full at dash speed, flaring at top speed and on a hit; it lights the metal round it (Fire Light On Metal). The guard's cells go dark as the guard meter empties. The edge and the trail glow in embers now (Slow Edge Color: was cyan).
 - **Kept, the plain one:** scenes/weapons/models/kept/sword_plain.tscn. To use it: Sword > Look in Godot (resources/weapons/sword/sword_stats.tres), Model, and set Slow Edge Color back to cyan (0.3, 0.95, 1).
 - **Tuning its hold and poses (2026-12-18, the user: "i wanna be able to tweak everything important about the sword, like the slices animations, the way you wield the swod if its backwards"):** Sword > In your hands: Hand Grip (how your hand holds it: reverse or normal; 2026-12-19), Flip The Sword (was called Reverse Grip: it turns the sword, not the hand), Grip Tilt, View Right / Down / Forward / Roll / Size, on top of every pose. The poses themselves stay in resources/weapons/sword/sword_poses.tres (x/y/z rows in the Lab were tried and taken out: the user, "its too much"). The sword keeps drawing while the Lab pauses the game, so changes show at once. Not in the Lab yet: the per-cut lists (cut sides, starts, view kicks, guard poses).

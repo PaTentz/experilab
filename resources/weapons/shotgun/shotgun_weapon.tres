@@ -23,6 +23,7 @@ lab_section = "Shotgun"
 tags = PackedStringArray("spread")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2"), ExtResource("act_3")])
 hands_model = ExtResource("3_hands")
+friend_scale = 0.6
 shot_sounds = PackedStringArray("shotgun", "pump")
 reload_sounds = PackedStringArray("shell_in", "shell_in", "shell_in", "shell_in")
 reload_cues = PackedFloat32Array(0.2, 0.41, 0.62, 0.84)

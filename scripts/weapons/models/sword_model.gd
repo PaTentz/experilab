@@ -2,8 +2,8 @@ class_name SwordModel
 extends WeaponModel
 ## The sword's look, the same for everyone: the script on the top node of a sword's scene. The game's is
 ## scenes/weapons/models/sword.tscn (its meshes: tools/bodies/sword.js): from the hand cannon's forge, a long straight
-## blade of its blue-black metal split down its length round the same fire, pale plates down its spine, five glass cells
-## in the guard (the guard meter). The old one, a katana-ish blade from boxes, is kept: kept/sword_plain.tscn (to use
+## blade of its blue-black metal split down its length round the same fire, five glass cells in
+## the guard (the guard meter). The old one, a katana-ish blade from boxes, is kept: kept/sword_plain.tscn (to use
 ## it: Sword > Look in Godot, Model). In your hands SwordView heats it with your speed; a friend's figure holds one whose
 ## edge flares while they swing.
 ##

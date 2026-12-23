@@ -1,6 +1,6 @@
 // The pistol: a hand cannon, a machine for keeping something burning inside it. Three split rails round the
 // fire with coils between them, prongs at the muzzle (three, each its own part: they snap open with every shot),
-// armour plates over its back, a drum of twelve glowing cells, and a little screen towards you with what's left.
+// a drum of twelve glowing cells, and a little screen towards you with what's left.
 // Metres, muzzle toward -Z. The drum and the cells turn round Z at their own origin; a prong turns round its root.
 // (The one before it, half bone: hand_cannon_bone.js.)
 const { V, tube, join } = require('./sculpt.js');
@@ -41,18 +41,6 @@ function frame() {
 		prism(rect(-0.044, -0.034, 0.044, 0.034), -0.030, 0.0, 0.005, { to: tipped([0, Y + 0.004, 0.072], 0.42) }),   // (the screen's case)
 		...[-1, 1].map(s => prism(rect(s * 0.0475 - 0.0035, -0.026, s * 0.0475 + 0.0035, 0.026), -0.022, 0.005, 0.0018, { to: tipped([0, Y + 0.004, 0.072], 0.42) })),
 		...[[[-0.076, -0.020], [-0.070, -0.074]], [[-0.072, -0.074], [0.000, -0.082]], [[-0.002, -0.082], [0.026, -0.026]]].map(([a, b]) => { const d = V.norm([b[0] - a[0], b[1] - a[1], 0]), w = 0.0045, n = [-d[1] * w, d[0] * w]; return prism([[-a[0] - n[0], a[1] - n[1]], [-b[0] - n[0], b[1] - n[1]], [-b[0] + n[0], b[1] + n[1]], [-a[0] + n[0], a[1] + n[1]]].reverse(), -0.011, 0.011, 0.0015, { to: side }); })]);
-}
-// Over its back: armour plates, each tucked under the next, each with its blade.
-const LINE = [[-0.515, 0.181], [-0.42, 0.190], [-0.32, 0.196], [-0.21, 0.213], [-0.10, 0.224], [-0.01, 0.224], [0.045, 0.206]];
-function plates() {
-	const at = t => { const u = t * (LINE.length - 1), i = Math.min(Math.floor(u), LINE.length - 2), k = u - i; return [LINE[i][0] + (LINE[i + 1][0] - LINE[i][0]) * k, LINE[i][1] + (LINE[i + 1][1] - LINE[i][1]) * k]; };
-	const all = [], N = 12;
-	for (let i = 0; i < N; i++) {
-		const t = (i + 0.5) / N, o = at(t), a = at(t - 0.04), b = at(t + 0.04), lean = -Math.atan2(b[1] - a[1], b[0] - a[0]) - 0.07, g = 0.66 + 0.42 * Math.sin(Math.min(t * 1.2, 1) * Math.PI * 0.6), to = tipped([0, o[1], o[0]], lean), L = 0.0255;
-		all.push(prism([[-0.033 * g, -0.012], [0.033 * g, -0.012], [0.031 * g, 0.004], [0.017 * g, 0.016 * g], [-0.017 * g, 0.016 * g], [-0.031 * g, 0.004]], -L, L, 0.0022, { to, small: 0.86 }));
-		all.push(prism([[-0.019, 0.010], [0.016, 0.010], [-0.030, 0.014 + 0.032 * g]], -0.0042, 0.0042, 0.0016, { to: p => to(side(p)) }));
-	}
-	return join(all);
 }
 // One prong, its root at the origin, forward and then over the muzzle's middle. +Y points out from the bore.
 function claw() {
@@ -97,4 +85,4 @@ function hoses() {   // out of its back, round the hand, into the wrist
 function butt() { return join([prism([[-0.168, -0.212], [-0.092, -0.188], [-0.070, -0.146], [-0.128, -0.130], [-0.168, -0.168]], -0.037, 0.037, 0.006, { to: side }), prism([[-0.150, -0.188], [-0.100, -0.172], [-0.099, -0.166], [-0.149, -0.182]], -0.0378, 0.0378, 0, { to: side, tint: full })]); }
 // All of it is this much bigger than written here, but for what fits the hand (the hoses, the butt).
 const BIG = 1.2, big = m => { m.P = m.P.map(p => V.mul(p, BIG)); return m; };
-exports.build = () => ({ rails: big(rails()), coils: big(coils()), frame: big(frame()), plates: big(plates()), claw: big(claw()), core: big(core()), lines: big(lines()), drum: big(drum()), cells: big(cells()), collars: big(collars()), plugs: big(plugs()), hoses: hoses(), butt: butt() });
+exports.build = () => ({ rails: big(rails()), coils: big(coils()), frame: big(frame()), claw: big(claw()), core: big(core()), lines: big(lines()), drum: big(drum()), cells: big(cells()), collars: big(collars()), plugs: big(plugs()), hoses: hoses(), butt: butt() });

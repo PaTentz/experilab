@@ -22,6 +22,7 @@ lab_section = "Rail"
 tags = PackedStringArray("precise", "charge", "power")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 hands_model = ExtResource("3_hands")
+friend_scale = 0.6
 shot_sounds = PackedStringArray("rail")
 sound_by_charge = true
 hit_word = "rail"

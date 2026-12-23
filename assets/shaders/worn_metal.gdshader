@@ -46,7 +46,7 @@ void fragment() {
 	vec3 n = (tri(stone_normal, p, w).xyz * 2.0 - 1.0) * bump * (1.0 - bare * 0.6);
 	vec3 bent = normalize(way) + w.x * vec3(0.0, n.y, n.x) + w.y * vec3(n.x, 0.0, n.y) + w.z * vec3(n.x, n.y, 0.0);
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(bent, 0.0)).xyz);
-	ALBEDO = c * mix(0.03, 1.0, pow(COLOR.g, 0.6));
+	ALBEDO = c * mix(0.03, 1.0, pow(max(COLOR.g, 0.0), 0.6));   // (smoothed edges read a little past the triangle: below 0 it would be no number at all, and the glow spreads that)
 	EMISSION = mix(inner.rgb, inner_now.rgb, inner_now.a) * (c * 5.0 + 0.04) * COLOR.b * inner_light;
 	if (red_hot > 0.0) {
 		float t = inner_light * (0.22 + 0.95 * COLOR.b) + (b.g - 0.5) * 0.10 * inner_light;

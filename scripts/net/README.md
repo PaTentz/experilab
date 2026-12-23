@@ -43,12 +43,14 @@ broken messages.
 | remote_hitbox.gd, friend_rope_body.gd | what your bullets and your hook find on them |
 | friend_target.gd | what the enemies see of a friend, in the game that runs the place |
 
-The screens are scenes in scenes/ui/net, a friend's body is scenes/net/friend_body.tscn.
+The screens are scenes in scenes/ui/net. A friend's body is the hunter, `scenes/player/body/whole_body.tscn`; how he stands, moves and
+holds things is `scripts/player/body/whole_body.gd`. Each friend has their own colour (`RemotePlayer.COLOURS`).
 
 ## Where the game touches it
 
 - An ability, item or weapon: `net_event` and `show_remote()`; an ability's `net_flags()`, a condition's `net_slot`; a weapon's
-  `friend_scale` and `friend_hold`. New ones need nothing else.
+  `friend_scale` and `carry` (how it's held, `resources/player/carry/`), and in its scene where the hands go (`FriendHand`,
+  `FriendHandLeft`). New ones need nothing else.
 - `Shot.fire_yours()` tells the others, `Shot.show_theirs()` flies theirs.
 - `Net.mirror_fx()`: Fx, Sfx and Skies pass on what an enemy made (`Fx.mirror`). `Skies.sync_state()` and `apply_sync()`: one sky for all.
 - `Players.add_stand_in()` and `is_down()`: enemies find friends as they find you.
@@ -59,7 +61,7 @@ The screens are scenes in scenes/ui/net, a friend's body is scenes/net/friend_bo
 ## What is missing
 
 - Bosses and enemies of the Fight Kit are not sent. Friends can still be invited through a boss door: they stand in the same
-  arena and see nothing of the fight. In it, dying is as when alone, so going down and being brought back can't happen yet.
+  arena, but each has their own boss, and doesn't see the other's. In it, dying is as when alone, so going down and being brought back can't happen yet.
 - Their hits can't touch a friend: `FriendTarget` has no `receive_hit()`, so a Fighter leaves it out.
 - Your own rockets and bombs are sent twice when your game runs the place: as `your_shot`, and by `NetFoes`, which takes every
   Projectile that comes in for an enemy's.

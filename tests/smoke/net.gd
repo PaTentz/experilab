@@ -18,6 +18,7 @@ func sections() -> Array:
 		section("pvpdamage", "Online: weapon damage between players", func() -> void: await _pvp_damage_checks()),
 		section("friendrope", "Online: the rope between friends", func() -> void: await _friend_rope_checks()),
 		section("samelooks", "Online: a friend sees what you see", func() -> void: await _same_looks_checks()),
+		section("friendbody", "Online: a friend is the hunter, and holds every weapon as it's meant to be held", func() -> void: await _friend_body_checks()),
 		section("killmoment", "The moment a boss dies: the view turns, the HUD fades", func() -> void: await _kill_moment_checks()),
 	]
 
@@ -125,27 +126,28 @@ func _net_checks() -> void:
 	r._process(0.016)
 	_check("net: no name floats over a friend; only while they are down does DOWN show over them (no name)",
 		nameless and says_down and not r._tag.visible, [nameless, says_down])
-	var hips_up: float = r._hips.position.y
+	var hips_up: float = r.body._pelvis.origin.y
 	var crouched := stand.duplicate()
 	crouched[5] = RP.F_FLOOR | RP.F_LOW
 	r.place(crouched)
 	for i in 40:
 		r._process(0.016)
-	var hips_low: float = r._hips.position.y
+	var hips_low: float = r.body._pelvis.origin.y
 	var sliding := stand.duplicate()
 	sliding[5] = RP.F_FLOOR | RP.F_LOW | RP.F_SLIDE
 	r.place(sliding)
 	for i in 40:
 		r._process(0.016)
 	_check("net: a friend's body crouches (hips down) and leans back in a slide, like they do",
-		hips_up - hips_low > 0.2 and r._torso.rotation.x > 0.3, [hips_up, hips_low, r._torso.rotation.x])
+		hips_up - hips_low > 0.2 and r.body._chest.basis.y.z > 0.3, [hips_up, hips_low, r.body._chest.basis.y.z])
 	var roping := stand.duplicate()
 	roping[5] = RP.F_ROPE
 	roping[8] = Vector3(3, 20, -10)
 	r.place(roping)
 	r._process(0.016)
-	_check("net: a friend's grapple rope runs from their wrist to where their hook is", r._rope.visible \
-		and absf(r._rope.global_basis.y.length() - r._wrist.global_position.distance_to(Vector3(3, 20, -10))) < 0.05)
+	_check("net: a friend's grapple rope runs from the launcher in their hand to where their hook is", r._rope.visible \
+		and absf(r._rope.global_basis.y.length() - r.body.rope_from().distance_to(Vector3(3, 20, -10))) < 0.05 \
+		and r.body.rope_from().distance_to(r.body.hand_at(1)) < 0.35, [r.body.rope_from(), r.body.hand_at(1)])
 	# Friendly fire: their hitbox is on the friends' layer (guns see it, nothing walks into it).
 	var aloft := stand.duplicate()
 	aloft[1] = Vector3(3, 300, 4)
@@ -223,9 +225,12 @@ func _net_checks() -> void:
 	# A friend's move plays on their body (a sword cut), and is counted as shown.
 	net.remotes[2] = r
 	var shown_before: int = net.moves.shown
-	net.moves.show(2, "held", ["sword", "swing", 1, 1.0])
+	var armed := stand.duplicate()
+	armed[7] = 3   # (the sword in hand)
+	r.place(armed)
+	net.moves.show(2, "held", ["sword", "swing", 1, 1.0, "", Vector3.ZERO])
 	net.remotes.erase(2)
-	_check("net: a friend's sword cut plays on their body", r._act == "swing" and r._swing_step == 1 and net.moves.shown == shown_before + 1)
+	_check("net: a friend's sword cut plays on their body", r._state.act == "swing" and r._state.swing.step == 1 and net.moves.shown == shown_before + 1)
 	# On the host, enemies chase friends through a stand-in at their figure.
 	r.global_position = Vector3(600, 300, 600)
 	var stand_in = load("res://scripts/net/friend_target.gd").new()
@@ -360,14 +365,14 @@ func _net_down_checks() -> void:
 	pal[1] = 16
 	await _down_feed(net, pal, 150)
 	var helping: bool = float(net.down.helping.get(5, 0.0)) > 0.2 and net.down._label.text.contains("Bringing Pal back")
-	# Down and moving, their figure crawls: no weapon, the arms reach ahead.
+	# Down and moving, their figure crawls: the arms reach ahead, the weapon lies on the floor in their hand.
 	var fig = net.remotes.get(5)
 	var reach_max := 0.0
 	for i in 40:
 		pal[0] += Vector3(0.02, 0, 0)
 		await _down_feed(net, pal, 1)
-		reach_max = maxf(reach_max, absf(fig._arm_r[0].rotation.x - fig._arm_l[0].rotation.x))
-	var fig_crawls: bool = not fig._grip.visible and fig._arm_r[0].rotation.x > 2.0 and reach_max > 0.2
+		reach_max = maxf(reach_max, absf((fig.body.hand_at(0) - fig.body.hand_at(1)).dot(fig.body.global_basis.y)))   # (lying, his head's way is ahead)
+	var fig_crawls: bool = fig.body.held.visible and fig.body.held.global_position.y < fig.global_position.y + 0.35 and fig.body.head_at().y < fig.global_position.y + 0.7 and reach_max > 0.15
 	helping = helping and fig_crawls
 	# They get up and walk off; you go down; then they go down too: lost, for both.
 	pal[1] = 0
@@ -758,14 +763,16 @@ func _same_looks_checks() -> void:
 		net.state = was[0]
 		net.names = was[1]
 		return
-	# Their body is the friend body scene (named joints), its suit and glow copies in their colour;
-	# the scene's own white files stay white (other friends get their own colour).
-	var SUIT = load("res://assets/materials/net/friend_suit.tres")
-	var suit_part = r._root.find_children("*", "MeshInstance3D", true, false).filter(func(m) -> bool: return m.material_override == r._suit)
-	var body_ok: bool = r._root.scene_file_path == "res://scenes/net/friend_body.tscn" and r._grip == r._root.get_node("%Grip") \
-		and r._suit.albedo_color == r.colour and SUIT.albedo_color == Color.WHITE and suit_part.size() >= 8
-	_check("same looks: a friend's body is the friend body scene (its joints by name), in their colour; the scene's files stay white",
-		body_ok, [r._root.scene_file_path, r._suit.albedo_color, SUIT.albedo_color, suit_part.size()])
+	# Their body is the hunter's scene; his lights, eyes and lining are copies in their colour; the files stay as they are.
+	var EMBER = load("res://assets/materials/player/ember.tres")
+	var lit := 0
+	for m: MeshInstance3D in r.body.figure.find_children("*", "MeshInstance3D", true, false):
+		for i in m.get_surface_override_material_count():
+			var over = m.get_surface_override_material(i)
+			lit += 1 if over is StandardMaterial3D and over.emission == r.colour else 0
+	var body_ok: bool = r.body.scene_file_path == "res://scenes/player/body/whole_body.tscn" and lit >= 3 and EMBER.emission.r > 0.9 and EMBER.emission.g < 0.3
+	_check("same looks: a friend's body is the hunter, his lights and eyes in their colour; the files stay red",
+		body_ok, [r.body.scene_file_path, lit, EMBER.emission])
 	# Their rope: your rope's colour, your hook at its end.
 	var rope_ok: bool = r._rope.visible and r._rope.material_override == player.grapple.old_rope.MATERIAL \
 		and r._hook.visible and r._hook.mesh == player.grapple.old_rope.ball.mesh and r._hook.material_override == player.grapple.old_rope.ball.material_override and r._hook.global_position.is_equal_approx(pal.rope)
@@ -1153,7 +1160,7 @@ func _net_death_checks() -> void:
 	for i in 12:   # (real time: a blink is 0.24 s)
 		await root.get_tree().create_timer(0.03).timeout
 		await _frames(1)
-		blinks[pal._root.visible] = true
+		blinks[pal.body.visible] = true
 	var safe_off: bool = pal.out_of_it() and blinks.size() == 2
 	pal.flags2 = 0
 	var hittable_again: bool = not pal.out_of_it()
@@ -1267,7 +1274,7 @@ func _pvp_damage_checks() -> void:
 	var r = pal[0]
 	net.remotes.erase(5)   # (Net's drawing would free it)
 	await _frames(2)
-	var helmet: Vector3 = r._head.global_transform * Vector3(0, 0.12, 0)
+	var helmet: Vector3 = r.body.head_at()
 	var head_at: Vector3 = Vector3(helmet.x, helmet.y, helmet.z + 0.4)   # (on the hit capsule's skin)
 	var belly_at: Vector3 = r.global_position + Vector3(0, 0.9, 0.4)
 	C.now.head_mult = rifle.head_mult
@@ -1514,3 +1521,132 @@ func _move_flags_checks(player, hud) -> void:
 	dash.charges = keep
 	_check("moves say their own flags: a dash is in your update to friends while it lasts; a spent charge redraws the HUD panel's pips",
 		still and dashing and redraws, [still, dashing, redraws])
+
+
+## The hunter as friends see him (WholeBody), without the online part: every weapon in every pose. His hands are on it, his
+## wrists bend no further than wrists do, a gun points where he looks.
+func _friend_body_checks() -> void:
+	var RP = load("res://scripts/net/remote_player.gd")
+	var W = load("res://scripts/weapons/weapons.gd")
+	var body = load("res://scenes/player/body/whole_body.tscn").instantiate()
+	root.add_child(body)
+	body.global_position = Vector3(1500, 300, 0)
+	var poses := {
+		"standing": {}, "running": {velocity = Vector3(0, 0, -15)}, "running sideways": {velocity = Vector3(12, 0, 0)}, "running back": {velocity = Vector3(0, 0, 9)},
+		"aiming": {aim = 1.0}, "looking up": {pitch = 0.9}, "looking down": {pitch = -0.9}, "crouched": {low = true},
+		"sliding": {low = true, sliding = true, velocity = Vector3(0, 0, -14)}, "in the air": {on_floor = false, velocity = Vector3(0, 5, -8)},
+		"on a wall": {on_floor = false, wall = 1.0, velocity = Vector3(0, 0, -13)}, "dashing": {dash = 1.0, velocity = Vector3(0, 0, -25)},
+		"on the rope": {on_floor = false, rope = Vector3(1497, 307, -9)}, "guarding": {guard = true}, "drinking": {drinking = true}, "climbing": {on_floor = false, mantle = true},
+		"lying": {lying = true}, "crawling": {lying = true, crawls = true, crawl = 1.2}}
+	var through := []
+	var bent := []
+	var off := []
+	var astray := []
+	var tried := 0
+	var guard_tip := Vector3.ZERO
+	var rest_tip := Vector3.ZERO
+	var blade = null
+	for slot in range(-1, W.count()):
+		var d = W.def(slot) if slot >= 0 else null
+		var m = d.make_friend_model(null) if d != null else null
+		if m != null:
+			body.held.add_child(m)
+		body.hold(d, m)
+		for pose: String in poses:
+			var s = body.State.new()
+			for key: String in poses[pose]:
+				s.set(key, poses[pose][key])
+			for i in 40:
+				body.stand(s, 0.02)
+				if m != null:
+					m.show_state(0.02, 0.0, false)
+				body.reach(0.02)
+			tried += 1
+			var name: String = "%s, %s" % [d.id if d != null else &"nothing", pose]
+			if maxf(body.bend_over[0], body.bend_over[1]) > 9.0:
+				bent.append([name, body.bend_over.duplicate()])
+			if maxf(body.falls_short[0], body.falls_short[1]) > 0.01:
+				off.append([name, "short", body.falls_short.duplicate()])
+			for i in 2:
+				var deep: float = body.arm_in_body(i, body.bones.get_bone_pose_position(4 + i * 2), body.bones.get_bone_pose_position(5 + i * 2), body.hands[i].position)
+				if deep > 0.03:
+					through.append([name, "left" if i == 1 else "right", deep])
+			if m == null:
+				continue
+			for i in 2:   # (where the hand closes, against where the weapon says it's held)
+				var at = m.friend_hand(i == 1)
+				if i == 1 and (at == null or not at.is_visible_in_tree() or body._hand_for[1] != &"held"):
+					continue
+				for hand: Node3D in body.hands[i].get_children():
+					if hand.visible and (hand.get_node("Grip") as Node3D).global_position.distance_to(at.global_position) > 0.015:
+						off.append([name, "left" if i == 1 else "right", (hand.get_node("Grip") as Node3D).global_position.distance_to(at.global_position)])
+			if d.carry_now().aims and not s.lying:
+				var look := Basis(Vector3.RIGHT, s.pitch) * Vector3.FORWARD
+				var turned := rad_to_deg((m.global_basis.orthonormalized() * Vector3.FORWARD).angle_to(look))
+				if turned > 3.0:
+					astray.append([name, turned])
+			elif d.blade != null:
+				blade = d
+				if pose == "standing":
+					rest_tip = body.figure.global_transform.affine_inverse() * m.muzzle().global_position
+				elif pose == "guarding":
+					guard_tip = body.figure.global_transform.affine_inverse() * m.muzzle().global_position
+		if m != null and not (d.blade != null):
+			m.free()
+	_check("friend's body: with every weapon, in every pose, his hands are on it (%d poses)" % tried, off.is_empty() and tried >= 18 * W.count(), off)
+	_check("friend's body: no arm goes through his chest, whatever he holds and does", through.is_empty(), through)
+	var coat = body.tails.get_surface_override_material(0)
+	var yours = body.tails.mesh.surface_get_material(0)
+	_check("friend's body: the inside of his coat gives light in his colour; your own coat's file has none",
+		coat.get_shader_parameter(&"inside_light") > 0.0 and coat.get_shader_parameter(&"light") == body.colour and yours.get_shader_parameter(&"inside_light") == null, [coat.get_shader_parameter(&"inside_light")])
+	_check("friend's body: his wrists never bend further than wrists do", bent.is_empty(), bent)
+	_check("friend's body: a gun always points where he looks", astray.is_empty(), astray)
+	_check("friend's body: you see him guard: the blade comes up in front of him, from behind him at rest",
+		blade != null and rest_tip.z > 0.3 and guard_tip.z < -0.2 and guard_tip.y > 1.2, [rest_tip, guard_tip])
+	# His cuts: the same path as yours, his arm along with it.
+	var worst := 0.0
+	var short := 0.0
+	var sum := 0.0
+	var frames := 0
+	var swept := []
+	body.hold(blade, body.held.get_children().filter(func(n) -> bool: return n is Node3D and not n.is_queued_for_deletion())[0])
+	for cut: Array in [[0, ""], [1, ""], [2, ""], [0, "sweep"], [0, "dash"]]:
+		var s = body.State.new()
+		for i in 30:
+			body.stand(s, 0.02)
+			body.reach(0.02)
+		s.act = "swing"
+		s.act_t = 0.0
+		s.swing = body.slash(cut[0], cut[1])
+		s.act_length = s.swing.length + 0.16
+		var from: Vector3 = body.held.transform.basis.y
+		var most := 0.0
+		while s.act_t < s.act_length:
+			s.act_t += 1.0 / 60.0
+			body.stand(s, 1.0 / 60.0)
+			body.reach(1.0 / 60.0)
+			most = maxf(most, from.angle_to(body.held.transform.basis.y))
+			worst = maxf(worst, body.bend_over[0])
+			sum += body.bend_over[0]
+			short = maxf(short, body.falls_short[0])
+			frames += 1
+		swept.append(rad_to_deg(most))
+	_check("friend's body: in a cut the blade goes right round, his arm follows it and his wrist stays a wrist",
+		swept.min() > 70.0 and worst < 45.0 and sum / frames < 10.0 and short < 0.05, [swept, worst, sum / frames, short])
+	body.queue_free()
+	# Eight players: eight colours, the same whoever asks, none of them red.
+	var ids := [1, 7, 13, 19, 25, 1000003, 88, 31]
+	var other_way := ids.duplicate()
+	other_way.reverse()
+	var colours := {}
+	var same := true
+	var red := []
+	for id: int in ids:
+		var c: Color = RP.colour_of(id, ids)
+		same = same and c == RP.colour_of(id, other_way)
+		colours[c] = true
+		if c.h < 0.06 or c.h > 0.94:
+			red.append(c)
+	_check("friend's body: eight players get eight different colours, the same on every screen, none of them red",
+		colours.size() == 8 and same and red.is_empty(), [colours.size(), same, red])
+	await _frames(2)

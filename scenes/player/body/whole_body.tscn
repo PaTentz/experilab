@@ -1,0 +1,138 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/body/whole_body.gd" id="body"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/whole_body.res" id="whole"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/coat_tails.res" id="tails"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/coat_flap_r.res" id="flap_r"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/coat_flap_l.res" id="flap_l"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/coat_strips.res" id="strips"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_round_r.res" id="round_r"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_gun_r.res" id="gun_r"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_open_r.res" id="open_r"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_round_l.res" id="round_l"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_fist_l.res" id="fist_l"]
+[ext_resource type="PackedScene" path="res://scenes/abilities/hook_launcher.tscn" id="launcher"]
+
+[node name="WholeBody" type="Node3D"]
+editor_description = "All of him as others see him (a friend online). WholeBody poses him while the game runs; here his parts lie where they were made. Meshes: tools/bodies/player/whole.sh. How he carries each kind of weapon: resources/player/carry/."
+script = ExtResource("body")
+
+[node name="Figure" type="Node3D" parent="."]
+
+[node name="Bones" type="Skeleton3D" parent="Figure"]
+bones/0/name = &"pelvis"
+bones/0/parent = -1
+bones/0/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/1/name = &"waist"
+bones/1/parent = -1
+bones/1/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/2/name = &"chest"
+bones/2/parent = -1
+bones/2/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/3/name = &"head"
+bones/3/parent = -1
+bones/3/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/4/name = &"upper_r"
+bones/4/parent = -1
+bones/4/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/5/name = &"fore_r"
+bones/5/parent = -1
+bones/5/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/6/name = &"upper_l"
+bones/6/parent = -1
+bones/6/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/7/name = &"fore_l"
+bones/7/parent = -1
+bones/7/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/8/name = &"thigh_r"
+bones/8/parent = -1
+bones/8/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/9/name = &"shin_r"
+bones/9/parent = -1
+bones/9/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/10/name = &"foot_r"
+bones/10/parent = -1
+bones/10/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/11/name = &"shaft_r"
+bones/11/parent = -1
+bones/11/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/12/name = &"thigh_l"
+bones/12/parent = -1
+bones/12/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/13/name = &"shin_l"
+bones/13/parent = -1
+bones/13/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/14/name = &"foot_l"
+bones/14/parent = -1
+bones/14/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/15/name = &"shaft_l"
+bones/15/parent = -1
+bones/15/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Figure/Bones"]
+mesh = ExtResource("whole")
+skeleton = NodePath("..")
+
+[node name="Tails" type="MeshInstance3D" parent="Figure"]
+mesh = ExtResource("tails")
+
+[node name="FlapR" type="MeshInstance3D" parent="Figure"]
+mesh = ExtResource("flap_r")
+
+[node name="FlapL" type="MeshInstance3D" parent="Figure"]
+mesh = ExtResource("flap_l")
+
+[node name="Strips" type="MeshInstance3D" parent="Figure"]
+mesh = ExtResource("strips")
+
+[node name="HandR" type="Node3D" parent="Figure"]
+
+[node name="Open" type="MeshInstance3D" parent="Figure/HandR"]
+mesh = ExtResource("open_r")
+
+[node name="Grip" type="Marker3D" parent="Figure/HandR/Open"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.076, -0.028)
+
+[node name="Round" type="MeshInstance3D" parent="Figure/HandR"]
+visible = false
+mesh = ExtResource("round_r")
+
+[node name="Grip" type="Marker3D" parent="Figure/HandR/Round"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.076, -0.028)
+
+[node name="Gun" type="MeshInstance3D" parent="Figure/HandR"]
+visible = false
+mesh = ExtResource("gun_r")
+
+[node name="Grip" type="Marker3D" parent="Figure/HandR/Gun"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.076, -0.035)
+
+[node name="HandL" type="Node3D" parent="Figure"]
+
+[node name="Round" type="MeshInstance3D" parent="Figure/HandL"]
+mesh = ExtResource("round_l")
+
+[node name="Grip" type="Marker3D" parent="Figure/HandL/Round"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.076, -0.028)
+
+[node name="Fist" type="MeshInstance3D" parent="Figure/HandL"]
+visible = false
+mesh = ExtResource("fist_l")
+
+[node name="Grip" type="Marker3D" parent="Figure/HandL/Fist"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, -0.02)
+
+[node name="Open" type="Node3D" parent="Figure/HandL"]
+editor_description = "The right hand's, mirrored."
+visible = false
+
+[node name="Mesh" type="MeshInstance3D" parent="Figure/HandL/Open"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = ExtResource("open_r")
+
+[node name="Grip" type="Marker3D" parent="Figure/HandL/Open"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.076, -0.028)
+
+[node name="Held" type="Node3D" parent="Figure"]
+
+[node name="Launcher" parent="Figure" instance=ExtResource("launcher")]

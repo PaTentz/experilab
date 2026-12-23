@@ -102,7 +102,7 @@ func _framework_checks(player) -> void:
 					or d.assist_power(null) != 0.0 or d.melee == null or d.reach <= 0.0:
 				q_bad.append(d.id)
 		elif not d.is_melee() or d.word_on(1) != "guard" or d.crosshair_style(s) != 3 or d.assist_power(s) != 0.0 or not d.codex_own_page \
-				or d.word_on(0) != "slash" or d.friend_hold != 1:
+				or d.word_on(0) != "slash" or d.carry_now().aims:
 			q_bad.append(d.id)
 	var hud_sword: int = hud.crosshair.style() if hud != null else -9
 	var hud_word: String = hud.key_hints._alt_word(W.def(sword)) if hud != null else ""

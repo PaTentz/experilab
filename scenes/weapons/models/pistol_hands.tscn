@@ -15,7 +15,6 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/rails.res" id="m_rails"]
 [ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/coils.res" id="m_coils"]
 [ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/frame.res" id="m_frame"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/plates.res" id="m_plates"]
 [ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/claw.res" id="m_claw"]
 [ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/core.res" id="m_core"]
 [ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/lines.res" id="m_lines"]
@@ -233,11 +232,6 @@ mesh = ExtResource("m_core")
 material_override = ExtResource("lines")
 cast_shadow = 0
 mesh = ExtResource("m_lines")
-
-[node name="Plates" type="MeshInstance3D" parent="."]
-material_override = ExtResource("pale")
-cast_shadow = 0
-mesh = ExtResource("m_plates")
 
 [node name="Plugs" type="MeshInstance3D" parent="."]
 material_override = ExtResource("brass")

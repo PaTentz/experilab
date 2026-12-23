@@ -1,0 +1,83 @@
+# The talk about playing online with friends
+
+Their words exactly, oldest first; a later entry overrules an earlier one. What is Claude's is marked as Claude's.
+
+**User (2026-12-23):** "please create a new session in which we will carefully try to fix/improve/adjust/adapt the online. i wanna play with my friends"
+
+**User (2026-12-23), while the first look was going on:** "if we need playit.gg open, you can open it. (also whatever you run please, dont run it on my monitor because i will be playing another game)"
+
+## Where it stands (looked at on 2026-12-23, nothing in the game changed)
+
+Two real games on this PC, with their own tuning, over a pretend internet (40 ms each way), and once through the real playit address. All 10 two-game tests and all 70 online checks pass; they
+don't cover fighting a boss together.
+
+**Works, tried in VERTIGO:**
+- One hosts, the other presses Join. They see each other run, smoothly.
+- Sword cuts and gunshots land on each other and show damage numbers. Dying: "NAME took you out", back after 3.5 seconds somewhere else.
+- Party invite, the hook on a friend, the consultant and the leprechauns (the same ones for both).
+- Another version of the game is refused, and it says why.
+- From outside: joining through the playit address in the build works. There and back took about 190 ms from this PC. A friend's own number: not measured.
+
+**Broken:**
+- **A boss through a door:** the party is asked and gets in, but each player has a boss of their own. The host had cut theirs to 1778 of 1800; the friend's still had 1800 and stood somewhere else.
+  Neither can hurt or be hurt by the other's. (scripts/net/README.md says the friend sees nothing of the fight: not so any more.)
+- Dying in there is as when alone: each gets their own death screen and tries again alone. The other one is told "stand next to them to bring them back", which can't work.
+- When the one who opened the door leaves, the other is thrown out of the fight too.
+- The host's enemies' shots also fly on the friend's screen, as plain balls that hurt nobody, from a boss that isn't there.
+- The host's own boomerang and bombs show twice on a friend's screen: the real one and a big pink ball.
+- Somebody's game crashes: the host sees them standing still for about 32 seconds before they go. When the host's crashes, the friend is back on the menu after about 15.
+
+**What a friend doesn't see, or what is off online:**
+- Your sword guard: your figure just stands there.
+- Off while online (read in the code): the style meter, the health you rip out of enemies, a boss's own way in, and the scenes between a boss's phases.
+- Pausing or the Lab: the game goes on for everyone. You stand still and can be killed (the paused host went from 100 to 48 health).
+
+**Good to know:**
+- Everyone needs the very same build, the host too. Hosting from the project doesn't fit a friend's exe unless both are the same commit.
+- Only this PC can host: its playit address is built in.
+- The host's damage and health numbers count for everyone. The newer healing settings (Every Hit Heals) aren't among them.
+- playit was already running (it starts with Windows). Claude didn't start or stop it.
+
+**Not tried:** a real friend on another PC, more than two players, joining again after a crash.
+
+**Claude's proposal for the first step (nothing agreed):** VERTIGO together, because it nearly works already. Fix the pink ball and show the guard, then one new exe for everyone and an evening with one real friend.
+That also shows how the real delay feels before the big piece.
+
+**Claude's idea for bosses together, the big piece (nothing agreed):** one boss, run by the game of whoever opened the door. The friend's game shows the same boss doing the same moves, and
+each game decides by itself what hits its own player, so parrying and dashing feel as they do alone. Hits from both count on the one health bar.
+
+**Asked:** what first: VERTIGO together (roaming and fighting each other), or the bosses together?
+**User:** "i think WE FIRST NEED TO MAKE the how the player looks, based on the new "character" we 've made"
+
+## How a friend looks (2026-12-23)
+
+**Looked up:**
+- Today a friend is a plain suit with a helmet, in a colour of their own (`scenes/net/friend_body.tscn`, moved by `scripts/net/remote_player.gd`; nothing else uses it).
+- The new character (`docs/design/player_body.md`) is whole only outside the game, stiff, about 247,000 triangles; today's friend has 8,500. As pieces the game already has his chest, arms, hands,
+  legs, boots and coat (made for your own view). Missing as pieces: his head, the high collar, the long strips off his back. He also needs lighter versions.
+- How his legs run, jump, dash and slide, and how his coat blows, is already made (`body_legs.gd`, for your own view, switched off).
+
+**Claude's proposal (nothing agreed):** friends see him, whole, moving with what they do; the guard gets its pose with it. Playing alone stays as it is.
+
+**Claude's idea (nothing agreed):** each friend has their own colour where he has red: his eyes, his small lights, the inside of his coat and collar. Two reasons: you see who is who, and red on an
+enemy means "only dodge". The sword stays red. Tried in a picture outside the game: him as he is, then blue, green, amber. The worst of it: far away he is thin and black, so the colour is
+hard to see from there.
+
+**Asked:** each friend their own colour, or all of them red as he is?
+**User:** "yes their own color, but dude please, check how he holds stuff how they are rotateted and stuff... it should make sense..."
+**User (while it was being made):** "also remove the 3 bone decor at the back of the sword (in general) and the bones from the top of the hand cannon please, while you do the rest"
+
+**Decided:** friends see the hunter, each in their own colour, and every weapon is held properly.
+
+**Built (2026-12-23):**
+- Friends see all of him, in place of the suit with the helmet: he runs any way, crouches, slides, jumps, runs on walls, dashes, climbs, hangs on the rope, punches, drinks, lies down and crawls.
+  How it's made: `docs/design/player_body.md`, "How your friends see him".
+- Every weapon has places for both hands. Checked for each one in 18 poses: the hands are on it, the wrists bend no further than wrists do,
+  no arm goes through his chest, a gun points where he looks. Down on the floor he keeps it in his hand (before, it was gone).
+- Your guard is seen now, and a friend sees the same cut you make.
+- The colours (Claude's pick): green, sky, yellow, pink, blue, mint, and violet and orange when those are taken. No two friends the same, no red.
+- Claude's addition: in VERTIGO's dark the colour hardly showed, so the inside of a friend's coat gives a little light and it shows at the torn ends too. Seen from 28 metres, and from behind.
+- What it costs (this PC, VERTIGO, 1600x900): about 0.4 ms a frame for each friend close by, 5.1 ms alone and about 8.4 with eight. Alone: nothing.
+- The bones are off the sword and the hand cannon.
+
+**Next, nothing agreed:** what's left from the list above: the pink ball, then bosses together.

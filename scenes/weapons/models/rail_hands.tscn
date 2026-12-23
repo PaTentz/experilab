@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://dv28kpaiy3n8k"]
 
+[ext_resource type="Script" path="res://scripts/player/body/hand_hold.gd" id="hold"]
 [ext_resource type="Script" uid="uid://cdv81k37rq23u" path="res://scripts/weapons/models/rail_model.gd" id="1_u14nf"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o86xo"]
@@ -110,3 +111,11 @@ mesh = SubResource("BoxMesh_efq3i")
 
 [node name="Muzzle" type="Marker3D" parent="." unique_id=555726899]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.86)
+
+[node name="FriendHand" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0.98543, 0.17007, 0, -0.17007, 0.98543, 0, 0, -0.162, 0.12)
+script = ExtResource("hold")
+
+[node name="FriendHandLeft" type="Marker3D" parent="."]
+transform = Transform3D(-0.83749, -0.54595, -0.02355, 0.30064, -0.49632, 0.81442, -0.45632, 0.67499, 0.57979, 0, -0.045, -0.19)
+script = ExtResource("hold")

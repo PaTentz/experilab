@@ -8,7 +8,9 @@ extends Node3D
 ## What a weapon scene can hold (all optional, found by name):
 ##   - "Muzzle" (a Marker3D): where shots leave.
 ##   - "Eject" (a Marker3D): where its spent shells fly out. None: one place for every gun (gun.tscn, Model/Eject).
-##   - "Grip": the part your hand holds (a friend's figure holds the gun there).
+##   - "Grip": the part your hand holds.
+##   - "FriendHand", "FriendHandLeft" (each a HandHold, anywhere in it): where a friend's right and left hand hold it, as
+##     others see them. No FriendHand: "Hand", else the Grip. No FriendHandLeft: his left hand is free.
 ##   - "Shot" (an AnimationPlayer with one animation): plays after each shot (a pump racked,
 ##     a bolt worked, a recoiling bolt). Starts and ends at rest.
 ##   - "Reload" (an AnimationPlayer with one animation): plays through a reload, in step with it
@@ -53,6 +55,7 @@ var _in_hand := false    ## a friend's copy, in their hand: it moves by what the
 var _hand_rest := Transform3D.IDENTITY
 var _anims := {}         ## channel name -> its AnimationPlayer (or null), looked up once
 var _lengths := {}       ## AnimationPlayer -> its animation's length, once
+var _friend_hands := {}  ## left or not -> where a friend's hand holds it, looked up once
 
 
 ## Put everything under `n` on the view layer too (your own hands' models, not friends').
@@ -223,6 +226,34 @@ func show_reload(on: bool, k: float, _delta: float) -> void:
 func hold_pose() -> Array:
 	var h := get_node_or_null("Hold") as Node3D
 	return [h.position, h.rotation] if h != null else [Vector3.ZERO, Vector3.ZERO]
+
+
+## Where a friend's hand holds it: a HandHold, or its Grip (right), or null (nothing to hold there).
+func friend_hand(left: bool) -> Node3D:
+	if not _friend_hands.has(left):
+		var h: Node3D = find_child("FriendHandLeft" if left else "FriendHand") as HandHold
+		if h == null and not left:
+			h = get_node_or_null("Hand") as HandHold
+			if h == null:
+				h = get_node_or_null("Grip") as Node3D
+			if h == null:   # (a swung weapon: its handle moves with its swings)
+				h = find_child("Handle") as Node3D
+			if h == null:
+				h = self
+		_friend_hands[left] = h
+	return _friend_hands[left]
+
+
+## That place in the model (his left hand's if `left` and it has one), standing still.
+func friend_anchor(left: bool) -> Vector3:
+	var n := friend_hand(left)
+	if n == null:
+		n = friend_hand(false)
+	var at := Vector3.ZERO
+	while n != null and n != self:
+		at = n.transform * at
+		n = n.get_parent() as Node3D
+	return at
 
 
 ## This copy is in a friend's hand (placed where it rests): from now on its "Hold" turns it

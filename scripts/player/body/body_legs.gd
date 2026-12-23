@@ -166,10 +166,16 @@ func _step(feet: Array, toes: Array, way: Vector3, speed: float, delta: float) -
 	if speed < 0.6:
 		return
 	_phase = fposmod(_phase + clampf(speed * 0.24, 0.9, most_steps) * delta, 1.0)
-	var far := minf(0.12 + speed * 0.034, longest_step)
+	stride(feet, toes, way, speed, _phase, longest_step)
+
+
+## Where both feet and toes are, `phase` (0..1) through a stride whose steps are at most `longest` metres (his legs as others
+## see them too: WholeLegs).
+static func stride(feet: Array, toes: Array, way: Vector3, speed: float, phase: float, longest: float) -> void:
+	var far := minf(0.12 + speed * 0.034, longest)
 	var high := clampf(speed * 0.034, 0.08, 0.40)
 	for i in 2:
-		var t := fposmod(_phase + 0.5 * i, 1.0)
+		var t := fposmod(phase + 0.5 * i, 1.0)
 		var along := 0.0
 		var up := 0.0
 		if t < 0.4:   # on the ground, going back under him

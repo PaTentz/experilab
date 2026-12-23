@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://b84usni31p1xa"]
 
+[ext_resource type="Script" path="res://scripts/player/body/hand_hold.gd" id="hold"]
 [ext_resource type="Script" path="res://scripts/weapons/models/rifle_model.gd" id="1_model"]
 [ext_resource type="Script" path="res://scripts/weapons/models/beveled_box.gd" id="2"]
 [ext_resource type="Material" path="res://assets/materials/weapons/gun_steel.tres" id="steel"]
@@ -436,3 +437,11 @@ libraries/ = SubResource("lib_shot")
 
 [node name="Reload" type="AnimationPlayer" parent="."]
 libraries/ = SubResource("lib_reload")
+
+[node name="FriendHand" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0.96589, 0.25897, 0, -0.25897, 0.96589, 0, 0, -0.158, 0.088)
+script = ExtResource("hold")
+
+[node name="FriendHandLeft" type="Marker3D" parent="."]
+transform = Transform3D(-0.83749, -0.54595, -0.02355, 0.30064, -0.49632, 0.81442, -0.45632, 0.67499, 0.57979, 0, -0.099, -0.4)
+script = ExtResource("hold")

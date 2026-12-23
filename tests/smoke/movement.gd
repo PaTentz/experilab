@@ -298,7 +298,7 @@ func _ability_checks(player) -> void:
 	player.slam.net_event.disconnect(grab)
 	player.dash.net_event.disconnect(grab)
 	AB.show_remote(&"slam", sent.back()[0], sent.back()[1], stand_in, player.global_position)
-	var played: bool = stand_in._act == "slam"
+	var played: bool = stand_in._state.act == "slam"
 	AB.show_remote(&"nope", "land", [], stand_in, player.global_position)   # (an unknown move: nothing, no error)
 	stand_in.queue_free()
 	_check("abilities: a dash and a slam each send their own event (the slam its landing spot and size), and the move plays it on a friend's screen",

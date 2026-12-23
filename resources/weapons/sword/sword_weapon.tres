@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://ctupanvy6py7k"]
 
+[ext_resource type="Resource" path="res://resources/player/carry/blade.tres" id="carry"]
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="5_f2jtl"]
 [ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="6_wvt0t"]
@@ -15,6 +16,8 @@ id = &"sword"
 hit_sparks = ExtResource("own_hits")
 title = "sword"
 kind = 1
+friend_scale = 1.0
+carry = ExtResource("carry")
 blade = ExtResource("blade")
 lab_section = "Sword"
 lab_tab = "Weapons"
@@ -23,8 +26,6 @@ tags = PackedStringArray("blade")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 crosshair = 3
 aim_assist = 0.0
-friend_scale = 1.0
-friend_hold = 1
 shot_sounds = PackedStringArray()
 hit_word = "sword"
 hit_tags = PackedStringArray("melee", "blade")

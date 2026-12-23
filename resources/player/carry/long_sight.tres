@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CarryPose" format=3]
+
+[ext_resource type="Script" path="res://scripts/player/body/carry_pose.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+grip = Vector3(0.12, -0.14, -0.27)
+grip_aimed = Vector3(0.03, 0.02, -0.27)
+grip_fast = Vector3(0.12, -0.15, -0.26)
+chest_turn = 40.0

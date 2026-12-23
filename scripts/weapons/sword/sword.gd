@@ -74,7 +74,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# (Online: what friends see of it; show_remote plays it on their copy of you.)
-	swung.connect(func(step: int, power_now: float) -> void: net_event.emit("swing", [step, power_now]))
+	swung.connect(func(step: int, power_now: float) -> void: net_event.emit("swing", [step, power_now, swing.move, swing.steer if swing.steered else Vector3.ZERO]))   # (friends see the same cut)
 	block_landed.connect(func(kind: String, _left: float) -> void: net_event.emit("block", [kind]))   # (the shooter hears they hit a guard)
 	blocked.connect(func(perfect: bool) -> void:
 		if perfect:
@@ -636,7 +636,8 @@ func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
 	match kind:
 		"swing":
 			var their_power := float(args[1]) if args.size() >= 2 and (args[1] is float or args[1] is int) else 1.0
-			rp.act("swing", their_power, int(args[0]) if args.size() >= 1 and args[0] is int else 0)
+			var steer: Vector3 = args[3] if args.size() >= 4 and args[3] is Vector3 and (args[3] as Vector3).is_finite() else Vector3.ZERO
+			rp.act("swing", their_power, clampi(int(args[0]), 0, 9) if args.size() >= 1 and args[0] is int else 0, args[2] if args.size() >= 3 and args[2] is String else "", steer)
 			Sfx.play("swing", at, clampf(0.7 + their_power * 0.25, 0.6, 1.3))
 		"block":   # [shot / cut / heavy / perfect]
 			var what := String(args[0]) if args.size() >= 1 and args[0] is String else ""

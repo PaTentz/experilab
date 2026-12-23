@@ -801,7 +801,7 @@ func _sword_checks(player) -> void:
 	var edge_node := piv.find_child("Edge", true, false) as MeshInstance3D
 	_check("sword: its model is the scene (the burning blade: its fire, the metal it lights, the guard's cells, the Muzzle at the tip; a friend's is the same), its own edge colour; its poses come from sword_poses.tres",
 		piv.find_child("Grip", true, false) != null and sw.view.model.fires.size() == 1 and sw.view.model.iron.size() == 2 and sw.view.model.cells != null \
-		and fm != null and is_equal_approx(fm.position.y, sw.path.blade_len) and friend_sword.scene_file_path == sw.view.model.scene_file_path and friend_sword.transform == Transform3D() and edge_node != null and sw.view.model.edge == edge_node.material_override \
+		and fm != null and is_equal_approx(fm.position.y, sw.path.blade_len) and friend_sword.scene_file_path == sw.view.model.scene_file_path and friend_sword.basis == Basis.IDENTITY and (friend_sword.transform * friend_sword.get_node("Hand").position).length() < 0.001 and edge_node != null and sw.view.model.edge == edge_node.material_override \
 		and sw.view.model.blade == null and from_data, [piv.get_child_count(), fm != null, sw.path.blade_len, from_data, sw.view.model.fires.size(), sw.view.model.iron.size()])
 	var keep_meter: float = sw.guard.meter
 	sw.guard.meter = sw.st.guard_meter * 0.5

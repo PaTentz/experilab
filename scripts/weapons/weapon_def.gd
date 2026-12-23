@@ -12,7 +12,8 @@ extends Resource
 enum Kind { GUN, BLADE, SWUNG }
 
 const PLAIN_STREAK: StreakDef = preload("res://resources/weapons/rifle/rifle_streak.tres")   ## how a gun's shots look when its file has no streak
-const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)   ## where a friend's hand holds the model (their figure's grip point; the model's Grip lands here)
+const TWO_HANDS: CarryPose = preload("res://resources/player/carry/two_hands.tres")   ## how others see a gun carried when its file says nothing
+const SWUNG_CARRY: CarryPose = preload("res://resources/player/carry/swung.tres")   ## ...and a swung weapon
 
 ## Stable: written in recordings and used by code that cares which weapon it is. Never reuse.
 @export var id := &""
@@ -65,9 +66,10 @@ const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)   ## where a friend's hand holds
 ## person, no shadow) and in a friend's hand online (friend_scale, casting a shadow).
 ## A blade leaves it empty: its model is in its own numbers (BladeStats, Model).
 @export var hands_model: PackedScene
-@export var friend_scale := 0.7   ## how big it is in a friend's hand compared with yours (yours sits right by the camera)
-## How a friend's figure holds it online: a gun up in both hands, or a blade trailing low.
-@export_enum("Gun", "Blade") var friend_hold := 0
+@export var friend_scale := 0.7   ## how big it is in a friend's hand compared with yours (yours sits right by the camera): so that its grip fits his hand
+## How others see him carry it (a CarryPose: resources/player/carry/). Empty: up in both hands, as a gun. His hands go to the
+## HandHolds in its scene: "FriendHand" (right; none: "Hand", or the "Grip") and "FriendHandLeft" (none: his left hand is free).
+@export var carry: CarryPose
 
 @export_group("Shots")
 ## (guns that don't throw something) How its shots look on their way and where they land. Empty: the rifle's.
@@ -228,6 +230,13 @@ func starts_carried() -> bool:
 	return melee.in_loadout if melee != null else true
 
 
+## How others see him carry it (see `carry`).
+func carry_now() -> CarryPose:
+	if carry != null:
+		return carry
+	return SWUNG_CARRY if kind == Kind.SWUNG else TWO_HANDS
+
+
 ## Its model as a friend holds it online: the very one you hold, sized to their figure and casting a shadow.
 ## `fallback`: a gun's model when this gun has none.
 func make_friend_model(fallback: PackedScene = null) -> WeaponModel:
@@ -236,9 +245,7 @@ func make_friend_model(fallback: PackedScene = null) -> WeaponModel:
 	if m == null:
 		return null
 	m.scale = Vector3.ONE * friend_scale
-	if blade == null:   # (a blade's hand is already at its middle)
-		var grip := m.get_node_or_null("Grip") as Node3D
-		m.position = FRIEND_HOLD - (grip.position * friend_scale if grip != null else Vector3.ZERO)
+	m.position = -m.friend_anchor(carry_now().left_leads) * friend_scale   # (what he holds it by is where he holds it)
 	for g: Node in m.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	m.held_in_hand()

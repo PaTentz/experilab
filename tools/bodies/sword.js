@@ -1,7 +1,6 @@
 // The sword: from the same forge as the hand cannon and the AR, but made to be fast. A long thin blade of the same
 // blue-black metal with one edge and a slight curve (the edge on the outside of it), narrowing all the way to a
-// sharp point; a thin seam down its middle with the same fire in it (it burns up with your speed); three small bone
-// barbs on its back by the guard; a small flat guard with five glass cells (the guard meter); a long slim wrapped grip.
+// sharp point; a thin seam down its middle with the same fire in it (it burns up with your speed); a small flat guard with five glass cells (the guard meter); a long slim wrapped grip.
 // Metres, made pointing toward -Z (as the guns, so the fire's shader flows along it); its scene turns it up to +Y.
 // The hand at the origin, the edge toward +X, the flats facing up and down (+-Y).
 const { tube, join } = require('./sculpt.js');
@@ -72,17 +71,6 @@ function core() {   // (strands writhing in the seam)
 	}
 	return paint(join(all), () => [0, 1, 0, 0]);
 }
-// On the back by the guard: three small bone barbs, hooked toward the hand, smaller each one out.
-function plates() {
-	const all = [];
-	for (let i = 0; i < 3; i++) {
-		const z1 = -0.085 - i * 0.042, g = 1 - i * 0.22, x = xl(z1) + bend(z1);
-		all.push(prism([[x - 0.0012, -0.0032 * g], [x + 0.004, -0.0030 * g], [x + 0.004, 0.0030 * g], [x - 0.0012, 0.0032 * g]], z1 - 0.020 * g, z1, 0.0008));
-		const to = p => [x - 0.001 - p[1], p[2], z1 - 0.004 - p[0]];   // (the barb, from the back, its hook toward the hand)
-		all.push(prism([[0, 0], [0.018 * g, 0], [0.024 * g, 0.0075 * g]], -0.0014 * g, 0.0014 * g, 0.0005, { to }));
-	}
-	return join(all);
-}
 // The guard: a small flat rounded plate across the blade's foot, five glass cells sunk in each face.
 const GX = 0.0, GA = 0.026, GB = 0.0085, GZ1 = -0.047;
 const CELLX = [-0.016, -0.008, 0, 0.008, 0.016].map(x => x + GX), CZ0 = -0.0575, CZ1 = -0.0495, CY = GB;
@@ -106,4 +94,4 @@ function wraps() { const all = []; for (let i = 0; i < 17; i++) { const z = -0.0
 function bands() { return join([hoop(0, 0, 0.0104, 0.0138, GZ1, GZ1 + 0.006, 8, 0.0012, { turn: TAU / 16, red: 0.4 }), hoop(0, 0, 0.0104, 0.0140, 0.207, 0.214, 8, 0.0012, { turn: TAU / 16, red: 0.4 })]); }
 function cap() { return prism(ngon(0, 0, 0.0080, 6), 0.235, 0.241, 0.0015); }   // (pale, on the pommel)
 exports.TIP = [P[0], TIP];
-exports.build = () => ({ blade: blade(), edge: edge(), core: core(), plates: plates(), guard: guard(), cells: cells(), collars: collars(), grip: grip(), wraps: wraps(), bands: bands(), cap: cap() });
+exports.build = () => ({ blade: blade(), edge: edge(), core: core(), guard: guard(), cells: cells(), collars: collars(), grip: grip(), wraps: wraps(), bands: bands(), cap: cap() });

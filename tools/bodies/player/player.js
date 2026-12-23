@@ -243,13 +243,13 @@ const edge = y => table([[1.03, .62], [1.12, .80], [1.28, .86], [1.42, .72], [1.
 function sleeve(U, q) {   // a torn one, down to over his elbow
 	const b = bag(), round = p => [p[0], 0, p[2]], k0 = q === 'R' ? 1.3 : 4.2; sheet(b, (u, v) => { const a = u * TAU, r = .040 + .003 * crease(v * 14 + sin(a + k0) * 2) + .012 * v, lee = max(cos(a), 0) * v * v * .10; return [sin(a) * r, .020 - v * (.200 + .06 * max(cos(a), 0)), -cos(a) * r - lee]; }, 32, 20, (u, v) => { const w = abs(((u * 6) % 1) - .5) * 2; return [clamp((v - .45 + (w - .5) * .4) / .5, 0, 1), 0]; }, round); M.cloth.push(mesh(placed(b, U), 180));
 }
-function coat(only) {   // only: one piece of it, for view.js (top, tails, flapR, flapL)
-	const c = bag(), t = bag(), round = p => [p[0], 0, p[2]], want = n => !only || only === n;   // c: in the world; t: on the torso, bent after
+function coat(only) {   // only: one piece of it, for view.js (top, tails, flapR, flapL) and whole.js (upper: all of it over his waist)
+	const c = bag(), t = bag(), round = p => [p[0], 0, p[2]], want = n => !only || only === n || (only === 'upper' && n === 'top'), upper = !only || only === 'upper';   // c: in the world; t: on the torso, bent after
 	if (want('top')) {
 	sheet(t, (u, v) => { const y = mix(1.640, 1.085, v), e = edge(y), a = mix(e, TAU - e, u); return coatAt(a, y, .004 * crease(y * 26 + 3 * sin(a * 1.5)) * clamp((1.30 - y) * 6, .15, 1) + .003 * drift(a * 3, y * 12)); }, 80, 54, () => [0, 0], round);
 	for (const q of [1, -1]) { sheet(t, (u, v) => { const y = mix(1.632, 1.095, v), w = (.44 * pow(sin(PI * clamp(v * .80 + .14, 0, 1)), .8)) * (v < .38 ? 1 : .62), p = coatAt(q * (edge(y) + u * w), y, .006 + .018 * sin(PI * u * .85)); return [p[0], p[1] + .050 * u * (1 - v), p[2]]; }, 8, 40, (u, v) => [.28 * clamp((u - .9) * 10, 0, 1), 0], round); sheet(t, (u, v) => { const y = mix(1.600, 1.095, v); return coatAt(q * (edge(y) - .10 + u * .13), y, .001); }, 3, 30, () => [0, 1], round); }   // lapels: dark, a line of red beside them
 	}
-	if (!only) {
+	if (upper) {
 	// the collar: two stiff wide flaps from the nape out to a point, red inside
 	for (const q of [1, -1]) sheet(t, (u, v) => {
 		const a = PI - u * 2.25, b0 = [sin(a) * .056, 1.628 - .018 * u, -cos(a) * .058], top = [mix(.0, .205, pow(u, .85)), mix(1.735, 1.812, u) - .020 * sin(PI * u), mix(.098, -.020, u * u)], k = pow(v, 1.15), p = V.lerp(b0, top, k), curl = .018 * sin(PI * v) * (1 - .5 * u); return [q * (p[0] - curl * .6 * u), p[1], p[2] - curl * (1 - u)];
@@ -287,7 +287,7 @@ function coat(only) {   // only: one piece of it, for view.js (top, tails, flapR
 	}
 	}
 	if (only !== 'top') M.cloth.push(mesh(c, 180));
-	if (only) return;
+	if (!upper) return;
 	// one shoulder only: three steel blades laid back
 	for (const [p, d, l, w] of [[[.118, 1.575, -.060], [.42, .10, 1], .200, .034], [[.146, 1.556, -.050], [.42, -.10, 1], .180, .030], [[.160, 1.528, -.040], [.34, -.28, 1], .150, .025]]) shard({ at: q => bend(q), way: n => bendWay(n, 1.55) }, p, d, l, w, [-.75, 1, 0], { teeth: 2, bend: [0, .10, 0] });
 	for (const q of [1, -1]) chain(sag(bend(coatAt(q * .62, 1.56, .012)), bend(coatAt(q * 1.45, 1.53, .036)), .035), .8);
@@ -295,7 +295,7 @@ function coat(only) {   // only: one piece of it, for view.js (top, tails, flapR
 function perch() {   // (only for the picture's pose) a broken spire to stand on
 	const top = J.anR[1] - .1225; return solid(p => { const q = [p[0] - .27, p[1], p[2] + .47], h = (top - p[1]), w = .105 + h * .26, r = max(abs(q[0]) * .92 + abs(q[2]) * .30, abs(q[2]) * .80 + abs(q[0]) * .25) - w, ledge = max(abs(h - .10) - .022, r - .030), ledge2 = max(abs(h - .34) - .030, r - .035); return max(min(max(r, -h), ledge, ledge2) + .020 * (noise(p[0] * 16, p[1] * 16, p[2] * 16) - .5) + .012 * (noise(p[0] * 45, p[1] * 45, p[2] * 45) - .5), p[1] - top, -p[1] - .02); }, [-.10, -.03, -.90], [.62, .62, -.06], .012);
 }
-if (require.main !== module) { module.exports = { P, J, M, K, add, addT, wire, along, curve, blade, rod, collar, hinge, shard, chain, sag, gear, join, thigh, shin, boot, upperArm, foreArm, torso, coat, sleeve, flesh }; return; }
+if (require.main !== module) { module.exports = { P, J, M, K, add, addT, wire, along, curve, blade, rod, collar, hinge, shard, chain, sag, gear, join, thigh, shin, boot, upperArm, foreArm, torso, head, coat, sleeve, flesh }; return; }
 torso(); const eyes = head(); legs(); arms(); coat();
 const out = { suit: flesh() }; for (const k of Object.keys(M)) out[k] = join(M[k]); out.eyes = eyes; if (POSE === 'hunt') out.perch = perch();
 for (const [k, m] of Object.entries(out)) m.C = m.C.map(c => [k === 'eyes' ? 0 : c[0] || 0, 1, k === 'cloth' ? (c[2] || 0) : 0, 0]);

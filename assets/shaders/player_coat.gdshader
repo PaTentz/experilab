@@ -9,6 +9,9 @@ uniform vec4 outer_b : source_color = vec4(0.024, 0.020, 0.023, 1.0);
 uniform vec4 rubbed : source_color = vec4(0.115, 0.112, 0.118, 1.0);
 uniform vec4 lining : source_color = vec4(0.215, 0.009, 0.009, 1.0);
 uniform vec4 lining_b : source_color = vec4(0.050, 0.004, 0.005, 1.0);
+uniform vec4 light : source_color = vec4(0.0);   // a friend's colour (WholeBody): the inside gives light of its own...
+uniform float inside_light = 0.0;   // ...this much (0: none, your own coat)
+uniform float edge_light = 0.0;   // ...and it shows at the torn ends and round him, from outside too
 varying vec3 at;
 varying vec3 way;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -71,4 +74,9 @@ void fragment() {
 	ROUGHNESS = in_side ? 0.92 : clamp(0.88 + (b.g - 0.5) * 0.4 + fray * 0.2, 0.35, 1.0);
 	SPECULAR = in_side ? 0.10 : 0.10;
 	if (in_side) { BACKLIGHT = c * 0.55; }
+	if (inside_light + edge_light > 0.0) {
+		float weave = 0.25 + 0.75 * smoothstep(0.36, 0.70, a.r * 0.6 + b.g * 0.4);
+		float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
+		EMISSION = light.rgb * (in_side ? inside_light * weave : edge_light * max(smoothstep(0.30, 0.50, end), rim * 0.35));
+	}
 }
