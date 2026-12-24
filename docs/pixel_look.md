@@ -3,7 +3,8 @@
 Everything painted is in big pixels, as in old games. The light on it, the shapes and how things move stay smooth. The talk it came from:
 [design/graphics_talk.md](design/graphics_talk.md).
 
-**Switch it off:** F1, Lab > World > Pixel look. That puts everything back as it was, in the middle of a fight too. The same section has the blood.
+**Switch it off:** F1, Lab > World > Pixel look. That puts everything back as it was, in the middle of a fight too. The same section has the blood,
+the red of who burns (**Painted Red**) and the Blade's strips of hide (**Strips Of Hide**), each with a switch of its own.
 
 So far only the Blade's fight has it, with its HUD and menus. Every other place looks as it always did.
 
@@ -41,6 +42,7 @@ They were first drawn by scripts in `tools/painted/`. Running one again paints o
 |---|---|
 | `tools/painted/hall.js` | the Blade's hall: wall, floor, stone |
 | `tools/painted/blade.js` | the Blade: his hide, what's under it, his blade |
+| `tools/painted/strips.js` | the Blade's long strips of hide |
 | `tools/painted/hands.js` | your arms, the sword, the hand cannon, and where blood gets on them |
 | `tools/painted/letters.js` | the letters: three fonts in `assets/fonts/` |
 | `tools/painted/materials.js` | writes the lists in `resources/pixels/`, after `blade.js` or `hands.js` |
@@ -54,6 +56,19 @@ Who you hurt bleeds where you hit it, and it stays till the try ends: on them, o
 
 It lands as the game's other blood does (`Blood`), so it's one blood, not two.
 
+## Who burns red
+
+Red means the same as everywhere: you can only dodge it. When and how strongly is the game's own ([boss_kit.md](boss_kit.md#what-the-colour-of-an-attack-means)). Only how it's
+drawn is different: a painted body turns red in its own drawing, so its dark lines stay. Every body painted with `hide.gdshader` or `nerved_steel.gdshader` does it by itself. A new
+shader for bodies includes `body.gdshaderinc` and calls `burn_red()`.
+
+## Strips of hide
+
+Long torn strips that fly behind a body as it moves. The Blade has five. Each is a `HideStrip` in the body's own scene (his: `scenes/enemies/bodies/blade_body.tscn`), on the piece it
+hangs from. Move it, turn it (the blue arrow is the way it leaves him), or change how long and how wide it is. One body can have five at most.
+
+They stay behind him, so they don't hide what he does. They light up as he does, and fall off when he sheds his hide. On the floor they don't light up any more: there's nothing to dodge there.
+
 ## A new shader or effect
 
 - **A shader of ours** includes `assets/shaders/pixels.gdshaderinc` and asks `pixel_look`. Off, it must draw exactly what it drew before.
@@ -61,4 +76,4 @@ It lands as the game's other blood does (`Blood`), so it's one blood, not two.
 - **HUD code that writes with a size of its own** asks `PixelHud.text()` for it: off, it gets back the same number.
 - **A material made out of another** at runtime starts from `PixelLook.own()`, or says `PixelLook.copied()`.
 
-Who does what: `scripts/pixels/pixel_look.gd`, at its top. The tests: `bash tests/run_smoke.sh --only=pixellook,pixelplaces,pixelblood,pixelhud,pixelfiles`.
+Who does what: `scripts/pixels/pixel_look.gd`, at its top. The tests: `bash tests/run_smoke.sh --only=pixellook,pixelplaces,pixelblood,pixelred,pixelstrips,pixelhud,pixelfiles`.

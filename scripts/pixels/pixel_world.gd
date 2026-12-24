@@ -11,6 +11,16 @@ const GRAIN_MOST := 90.0   ## ...and no more
 const PICTURE := 32        ## a picture on a plain material: this many pixels across at most...
 const STAIN := 40          ## ...and one laid on the floor
 
+
+# One piece of a painted body.
+class Body:
+	var piece: WeakRef
+	var feel: WeakRef      ## its fighter's FighterFeel (null: nobody's, it never burns)
+	var calm := -1.0       ## what its shader was told last
+	var red := -1.0
+	var colour := Vector3.ZERO
+
+
 var sets: Array[PaintedSet] = [null]   ## what's painted now
 var copies := {}           ## a material made out of another -> that one
 var _looks := {}           # its own material -> {on which shape (null: any other): the painted one}
@@ -22,7 +32,7 @@ var _small := {}           # a picture -> the same in a few big pixels
 var _decals := {}          # a decal (its id) -> [weakref, {property: [its own, in pixels]}]
 var _ribbon := {}          # how it's laid on -> the material
 var _grain: ImageTexture
-var _bodies: Array[WeakRef] = []   # who can burn red: in body.gdshaderinc's materials
+var _bodies := {}          # who can burn red, in body.gdshaderinc's materials (its id) -> Body
 var _on := false
 
 
@@ -128,9 +138,6 @@ func _paint_one(m: MeshInstance3D, i: int, now: Material) -> void:
 func _wear(m: MeshInstance3D, i: int, own: Material, look: Material) -> void:
 	_note(m, i, own, look)
 	_put(m, i, look)
-	if (look as ShaderMaterial).get_shader_parameter(&"middle") != null and not m.has_meta(&"calm"):
-		m.set_meta(&"calm", 1.0)
-		_bodies.append(weakref(m))
 
 
 func _note(m: MeshInstance3D, i: int, own: Material, look: Material) -> void:
@@ -140,6 +147,15 @@ func _note(m: MeshInstance3D, i: int, own: Material, look: Material) -> void:
 			_forget(_worn)
 		_worn[id] = [weakref(m), {}]
 	_worn[id][1][i] = [own, look]
+	if not _bodies.has(id) and (look as ShaderMaterial).get_shader_parameter(&"middle") != null:
+		var b := Body.new()
+		b.piece = weakref(m)
+		var who: Node = m
+		while who != null and not who is Fighter:
+			who = who.get_parent()
+		if who != null and (who as Fighter).feel != null:
+			b.feel = weakref((who as Fighter).feel)
+		_bodies[id] = b
 
 
 static func _put(m: GeometryInstance3D, i: int, what: Material) -> void:
@@ -161,19 +177,35 @@ static func _forget(list: Dictionary) -> void:
 			list.erase(id)
 
 
-## A red light over a pale painted body (winding up what you can only dodge) would come out pink: its own colours go down under it.
-func each_frame() -> void:
-	for i in range(_bodies.size() - 1, -1, -1):
-		var m := _bodies[i].get_ref() as MeshInstance3D
+## Is this a piece of a painted body?
+func is_body(m: MeshInstance3D) -> bool:
+	return _bodies.has(m.get_instance_id())
+
+
+## Who burns red (winding up what you can only dodge), as strongly as FighterFeel says. `painted`: in its own drawing. Not: a plain red light lies over it,
+## and its own colours go down under that, or a pale body would come out pink.
+func each_frame(painted: bool) -> void:
+	var colour := AttackColors.painted_colour()
+	for id: int in _bodies.keys():
+		var b: Body = _bodies[id]
+		var m := b.piece.get_ref() as MeshInstance3D
 		if m == null:
-			_bodies.remove_at(i)
+			_bodies.erase(id)
 			continue
 		var over := m.material_overlay as StandardMaterial3D
 		var c := over.albedo_color if over != null else Color.BLACK
-		var calm := 1.0 - 0.84 * clampf(c.a * 2.2, 0.0, 1.0) if c.r > 1.6 * maxf(c.g, c.b) else 1.0
-		if m.get_meta(&"calm") != calm:
-			m.set_meta(&"calm", calm)
+		var calm := 1.0 - 0.84 * clampf(c.a * 2.2, 0.0, 1.0) if AttackColors.is_red(c) else 1.0
+		if b.calm != calm:
+			b.calm = calm
 			m.set_instance_shader_parameter(&"calm", calm)
+		var feel := b.feel.get_ref() as FighterFeel if painted and b.feel != null else null
+		var red := AttackColors.painted_red(feel.burn_now()) if feel != null else 0.0
+		if b.red != red:
+			b.red = red
+			m.set_instance_shader_parameter(&"red", red)
+		if b.colour != colour:
+			b.colour = colour
+			m.set_instance_shader_parameter(&"red_colour", colour)
 
 
 # ---------------------------------------------------------------- plain materials

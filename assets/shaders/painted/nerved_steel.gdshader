@@ -19,4 +19,7 @@ void fragment() {
 	SPECULAR = 0.5 * calm;
 	AO = mix(0.35, 1.0, COLOR.g);
 	EMISSION = c * 0.035 * calm + mix(inner.rgb, inner_now.rgb, inner_now.a) * textureGrad(nerves, uv, ux, uy).r * inner_light * 1.2;
+	if (red > 0.0) {
+		burn_red(c, red, red_colour, ALBEDO, SPECULAR, METALLIC, EMISSION);
+	}
 }

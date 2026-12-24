@@ -1,6 +1,7 @@
 // A body in pictures painted for it: each piece is seen from up to five sides, and each side has its own part of the sheet
 // (tools/painted/blade.js paints them, materials.js writes down where each one is). Its shape and the light on it are the game's own.
 #include "res://assets/shaders/painted/painted.gdshaderinc"
+#include "res://assets/shaders/painted/burning_red.gdshaderinc"
 
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D wounds : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;   // what you did to it (Wounds)
@@ -11,6 +12,8 @@ uniform int along;               // 0: it stands or hangs, 1: it reaches forward
 uniform float a_metre = 64.0;    // dots a metre
 uniform float bright : hint_range(0.0, 2.0) = 0.5;
 instance uniform float calm = 1.0;   // less: a red light lies over it, and what's under that goes dark, or pale hide would turn it pink (FighterFeel)
+instance uniform float red = 0.0;    // it burns red in its own drawing instead (burning_red.gdshaderinc)...
+instance uniform vec3 red_colour = vec3(1.0, 0.0, 0.0);   // ... in this colour
 
 varying vec3 at;
 varying vec3 way;

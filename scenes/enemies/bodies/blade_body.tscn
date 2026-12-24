@@ -22,6 +22,8 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/blade/steel.res" id="x20"]
 [ext_resource type="Script" path="res://scripts/enemies/bodies/blade_trail.gd" id="x21"]
 [ext_resource type="Script" path="res://scripts/enemies/moves/hit_shape.gd" id="x22"]
+[ext_resource type="Script" path="res://scripts/pixels/hide_strip.gd" id="x23"]
+[ext_resource type="Material" path="res://assets/materials/blade/strips.tres" id="x24"]
 
 [sub_resource type="BoxShape3D" id="r1"]
 size = Vector3(0.42, 0.36, 0.34)
@@ -103,6 +105,29 @@ script = ExtResource("x5")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
 shape = SubResource("r3")
 
+[node name="StripBackLeft" type="Marker3D" parent="Rig/Hips/Belly/Chest"]
+transform = Transform3D(0.911922, 0.091215, -0.400099, 0, 0.974984, 0.222277, 0.410365, -0.202699, 0.889108, -0.2, 0.42, 0.13)
+script = ExtResource("x23")
+long = 3.0
+wide = 0.36
+look = ExtResource("x24")
+
+[node name="StripBackMiddle" type="Marker3D" parent="Rig/Hips/Belly/Chest"]
+transform = Transform3D(1, 0, 0, 0, 0.995037, 0.099504, 0, -0.099504, 0.995037, 0.02, 0.36, 0.17)
+script = ExtResource("x23")
+long = 3.5
+wide = 0.4
+drawn = 1
+look = ExtResource("x24")
+
+[node name="StripBackRight" type="Marker3D" parent="Rig/Hips/Belly/Chest"]
+transform = Transform3D(0.894427, -0.1159, 0.431934, 0, 0.965834, 0.259161, -0.447214, -0.2318, 0.863868, 0.21, 0.44, 0.13)
+script = ExtResource("x23")
+long = 2.8
+wide = 0.36
+drawn = 2
+look = ExtResource("x24")
+
 [node name="Head" type="MeshInstance3D" parent="Rig/Hips/Belly/Chest"]
 mesh = ExtResource("x8")
 
@@ -113,6 +138,22 @@ crit = true
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hips/Belly/Chest/Head/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0)
 shape = SubResource("r4")
+
+[node name="StripWaistLeft" type="Marker3D" parent="Rig/Hips"]
+transform = Transform3D(0.928477, -0.034335, -0.3698, 0, 0.995717, -0.09245, 0.371391, 0.085838, 0.9245, -0.13, 0.02, 0.12)
+script = ExtResource("x23")
+long = 2.2
+wide = 0.32
+drawn = 3
+look = ExtResource("x24")
+
+[node name="StripWaistRight" type="Marker3D" parent="Rig/Hips"]
+transform = Transform3D(0.911922, 0.037267, 0.408669, 0, 0.995868, -0.090815, -0.410365, 0.082816, 0.908153, 0.14, 0.02, 0.12)
+script = ExtResource("x23")
+long = 2.5
+wide = 0.32
+drawn = 4
+look = ExtResource("x24")
 
 [node name="ThighR" type="MeshInstance3D" parent="Rig"]
 mesh = ExtResource("x9")

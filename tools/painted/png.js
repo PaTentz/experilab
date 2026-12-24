@@ -1,10 +1,10 @@
-// What blade.js, hands.js and hall.js share: writing a picture into assets/textures/painted/, and where shapes.gd leaves the shapes.
+// What blade.js, strips.js, hands.js and hall.js share: writing a picture into assets/textures/painted/, and where shapes.gd leaves the shapes.
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
 const PICTURES = path.join(__dirname, '../../assets/textures/painted'), SHAPES = path.join(__dirname, '../../.godot/painted');
 
-// type: 0 = one grey byte a pixel, 2 = red, green, blue
+// type: 0 = one grey byte a pixel, 2 = red, green, blue, 6 = and how solid it is
 function png(file, w, h, data, type) {
-	const n = type === 2 ? 3 : 1, raw = Buffer.alloc((w * n + 1) * h);
+	const n = { 0: 1, 2: 3, 6: 4 }[type], raw = Buffer.alloc((w * n + 1) * h);
 	for (let y = 0; y < h; y++) data.copy(raw, y * (w * n + 1) + 1, y * w * n, (y + 1) * w * n);
 	const chunk = (t, d) => {
 		const b = Buffer.alloc(12 + d.length);

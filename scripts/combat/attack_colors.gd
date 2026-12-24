@@ -48,6 +48,23 @@ static func is_only_dodge(flags: int) -> bool:
 	return flags & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) != 0
 
 
+## Is a light over a body this colour the red one?
+static func is_red(c: Color) -> bool:
+	return c.a > 0.0 and c.r > 1.6 * maxf(c.g, c.b)
+
+
+## A body painted for the pixel look burns in its own drawing (burning_red.gdshaderinc): how red, for a burn this strong. 1 = as it holds with Body Burn
+## Strength at 0.55, more = brighter: it flares up, or you want it stronger.
+static func painted_red(strength: float) -> float:
+	return snappedf(strength / 0.55, 0.04)
+
+
+## ... and in which colour: Only Dodge Color, as its shader wants it.
+static func painted_colour() -> Vector3:
+	var c := LOOK.only_dodge.srgb_to_linear()
+	return Vector3(c.r, c.g, c.b)
+
+
 ## The colour of a hit with these flags.
 static func of(flags: int) -> Color:
 	return LOOK.only_dodge if is_only_dodge(flags) else LOOK.parry

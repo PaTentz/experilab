@@ -400,5 +400,17 @@ Picture in the shared notes folder: `blade_strips_in_the_fight.png`. **Not judge
 - Every other place looks as it did. A place gets the look when its file names what's painted for it.
 - Speed: measured on the same fight, not slower than before.
 - Tested, looked at in the game, committed (79e6763d), not pushed.
-**Not in the game:** the red that keeps his drawing, and the strips of hide. The user hasn't judged them. The retro test is now the real game with only those two added: F7 switches the red, F6 the strips.
+**Not in the game at first:** the red that keeps his drawing, and the strips of hide. The retro test was then the real game with only those two added.
+
+**User (2026-12-24), to the red and the strips in the retro test:** "both in. but to be honest i also like the comic look just so you know"
+**In the real game now, both:**
+- Their switches: Lab (F1) > World > Pixel look, **Painted Red** and **Strips Of Hide**. With the pixel look off there's neither.
+- As they were in the test, with one mistake out: in phase 3 the strips that already lay on the floor still turned red with him. Now only what hangs on him does.
+- When he lies open, the strips light up in the same light blue as he does.
+- The red follows the Lab's Only Dodge Color and Body Burn Strength, as it always did.
+- Speed: both together cost 0.1 ms a frame.
+- Where each strip hangs, how long and how wide it is, can be changed in his body's scene in Godot (`docs/pixel_look.md`).
+- The retro test has nothing left that the game doesn't have.
+**The comic look:** said for information, nothing was asked. It's being tried in a talk of its own.
+
 **Next, one by one, when the user says so:** the other weapons, VERTIGO, the other places and enemies.

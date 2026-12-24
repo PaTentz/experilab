@@ -103,6 +103,7 @@ func _ready() -> void:
 	_glow_mat.albedo_color = Color(broken_glow, 0.0)
 	_burn_mat = _flash_mat.duplicate() as StandardMaterial3D
 	_open_mat = _flash_mat.duplicate() as StandardMaterial3D
+	Look.pixels.changed.connect(_look_changed)
 
 
 ## One of its hits landed on you for `damage` (a crowd hitting you freezes the game at most
@@ -296,9 +297,33 @@ func danger() -> void:
 	set_process(true)
 
 
+## This one, outside its body, glows by itself whenever its body does (its strips of hide in the pixel look): what lies over the body is in its "glow".
+func glows_too(m: MeshInstance3D) -> void:
+	m.add_to_group(&"own_glow")
+	_meshes.append(m)
+	if _burning or _lit:
+		_overlay(null)
+
+
 ## Is it burning: it's doing something you can only dodge?
 func burning() -> bool:
 	return _burning
+
+
+## How strongly it burns now, 0..1 (0: it doesn't).
+func burn_now() -> float:
+	return _burn_mat.albedo_color.a if _burning else 0.0
+
+
+## Is this the red light that lies over it as it burns?
+func burns_with(m: Material) -> bool:
+	return m != null and m == _burn_mat
+
+
+# The pixel look went on or off, or its red: burning now, it burns the other way from here on.
+func _look_changed() -> void:
+	if _burning and (_tween == null or not _tween.is_running()):
+		_overlay(null)
 
 
 ## It fell open: if it's a boss, its whole body is lit for as long as that lasts, fainter as it runs out (AttackColors).
@@ -398,5 +423,7 @@ func _overlay(mat: Material) -> void:
 	for m in _meshes:
 		if is_instance_valid(m) and m.is_in_group(&"own_glow"):   # (cloth that moves in its shader: it glows there, its rig hands it on)
 			m.set_meta(&"glow", mat)
+		elif is_instance_valid(m) and mat == _burn_mat and mat != null and PixelLook.burns_painted(m):   # (it turns red in its own drawing: no light over it)
+			m.material_overlay = null
 		elif is_instance_valid(m):
 			m.material_overlay = mat if mat != null else (m.get_meta("kit_overlay") if m.has_meta("kit_overlay") else null)
