@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
 
 #include "res://assets/shaders/ball_moves.gdshaderinc"
+#include "res://assets/shaders/pixels.gdshaderinc"
 
 uniform vec4 color : source_color = vec4(1.0);
 uniform float radius = 0.5;                       // the mesh's own
@@ -51,6 +52,9 @@ void fragment() {
 	float deep = length(eye) / r;         // where the eye is: 0 = in the middle, 1 = at the edge
 	bool inside = deep < 1.0;
 	vec3 way = normalize(at - eye);
+	if (pixel_look) {   // (a star's points are thin: smaller pixels, or a shot's flash is two squares)
+		way = sight_in_pixels(way, VIEW_MATRIX * MODEL_MATRIX, clamp(world_r / 7.0, 0.012, 0.22) / (1.0 + 2.5 * spikes));
+	}
 	vec3 q = eye + way * max(-dot(eye, way), 0.0);   // the nearest spot to the middle you see along this line
 	if (spikes > 0.0) {
 		float a = atan(q.y, q.x);
@@ -66,6 +70,10 @@ void fragment() {
 	}
 	if (inside) {                         // (right in it, it stays faint: you still see the fight)
 		a *= mix(0.2, 1.0, smoothstep(0.3, 1.0, deep));
+	}
+	if (pixel_look) {
+		a = floor(a * 3.0 + (spikes > 0.0 ? 0.85 : 0.6)) / 3.0;
+		x = floor(x * 4.0 + 0.5) / 4.0;
 	}
 	float hot = core * smoothstep(0.35, 0.9, x);
 	ALBEDO = mix(shown.rgb, middle, hot) * (1.0 + glow * smoothstep(0.1, 1.0, x));

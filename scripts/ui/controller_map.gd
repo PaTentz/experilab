@@ -92,7 +92,7 @@ func _column(font: Font, rows: Array, words: Dictionary, x: float, left: bool) -
 	var y := 4.0
 	for r: Array in rows:
 		var what: String = words.get(r[0], "")
-		var fs := 14
+		var fs := PixelHud.text(14)
 		var key: String = r[1]
 		var kw := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var ww := font.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

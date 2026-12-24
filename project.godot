@@ -938,3 +938,10 @@ common/physics_interpolation=true
 
 rendering_device/driver.windows="d3d12"
 lights_and_shadows/directional_shadow/size=2048
+
+[shader_globals]
+
+pixel_look={
+"type": "bool",
+"value": false
+}

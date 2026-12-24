@@ -20,6 +20,7 @@ extends Resource
 ## menu or at the door; one that's missing here is read as you arrive, and the black lasts longer.
 @export_file("*.tscn") var read_ahead: PackedStringArray = PackedStringArray()
 @export var sky: SkyLook                    ## its world's sky and light (resources/skies/); none: the plain sky
+@export_file("*.tres") var painted := ""     ## what is painted by hand for it (a PaintedSet, resources/pixels/): there the pixel look is on (docs/pixel_look.md). None: it looks as it always did
 
 @export_group("Fight")
 ## The FighterDef of the boss (the first of its FightArena's fighters). Every fight needs one.

@@ -1,0 +1,1005 @@
+[gd_resource type="Resource" script_class="PaintedSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/pixels/painted_set.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/pixels/painted.gd" id="x2"]
+[ext_resource type="Material" path="res://assets/materials/weapons/gun_steel.tres" id="x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/blade.res" id="x4"]
+[ext_resource type="Shader" path="res://assets/shaders/painted/in_your_hands.gdshader" id="x5"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/hands.png" id="x6"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/hands_blood.png" id="x7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/guard.res" id="x8"]
+[ext_resource type="Material" path="res://assets/materials/weapons/old_brass.tres" id="x9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/collars.res" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/grip.res" id="x11"]
+[ext_resource type="Material" path="res://assets/materials/weapons/grey_leather.tres" id="x12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/wraps.res" id="x13"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/bands.res" id="x14"]
+[ext_resource type="Material" path="res://assets/materials/weapons/pale_plate.tres" id="x15"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/cap.res" id="x16"]
+[ext_resource type="Material" path="res://assets/materials/player/steel.tres" id="x17"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/upper_arm_r.res" id="x18"]
+[ext_resource type="Material" path="res://assets/materials/player/alloy.tres" id="x19"]
+[ext_resource type="Material" path="res://assets/materials/player/dark.tres" id="x20"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/forearm_r.res" id="x21"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_round_r.res" id="x22"]
+[ext_resource type="Material" path="res://assets/materials/player/leather.tres" id="x23"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_gun_r.res" id="x24"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_open_r.res" id="x25"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/upper_arm_l.res" id="x26"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/forearm_l.res" id="x27"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_round_l.res" id="x28"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_fist_l.res" id="x29"]
+[ext_resource type="ArrayMesh" path="res://assets/models/player/hand_claw_l.res" id="x30"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/rails.res" id="x31"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/coils.res" id="x32"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/frame.res" id="x33"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/plugs.res" id="x34"]
+[ext_resource type="Material" path="res://assets/materials/weapons/black_hose.tres" id="x35"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/hoses.res" id="x36"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/butt.res" id="x37"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/claw.res" id="x38"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/drum.res" id="x39"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/collars.res" id="x40"]
+[ext_resource type="PrimitiveMesh" path="res://assets/models/hand_cannon/grip.tres" id="x41"]
+
+[sub_resource type="ShaderMaterial" id="sword_blade"]
+resource_name = "sword_blade"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(354, 631, 0, 0), Vector4(672, 631, 0, 0), Vector4(15, -18, 0, 0), Vector4(36, -18, 0, 0), Vector4(668, 631, 0, 0), Vector4(680, 631, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(19, 629, 335, 633), Vector4(337, 629, 653, 633), Vector4(1, 1, 20, 317), Vector4(22, 1, 41, 317), Vector4(655, 629, 669, 633), Vector4(671, 629, 681, 633)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.45
+shader_parameter/rough = 0.42
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_sword_blade"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x4")
+look = SubResource("sword_blade")
+
+[sub_resource type="ShaderMaterial" id="sword_guard"]
+resource_name = "sword_guard"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(565, 619, 0, 0), Vector4(578, 619, 0, 0), Vector4(1001, 578, 0, 0), Vector4(9, 601, 0, 0), Vector4(574, 619, 0, 0), Vector4(594, 619, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(539, 616, 550, 622), Vector4(552, 616, 563, 622), Vector4(993, 593, 1009, 604), Vector4(1, 616, 17, 627), Vector4(565, 616, 583, 622), Vector4(585, 616, 603, 622)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.45
+shader_parameter/rough = 0.42
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_sword_guard"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x8")
+look = SubResource("sword_guard")
+
+[sub_resource type="ShaderMaterial" id="sword_collars"]
+resource_name = "sword_collars"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(413, 620, 0, 0), Vector4(417, 620, 0, 0), Vector4(20, 620, 0, 0), Vector4(36, 620, 0, 0), Vector4(410, 620, 0, 0), Vector4(426, 620, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(395, 616, 397, 624), Vector4(399, 616, 401, 624), Vector4(13, 636, 27, 638), Vector4(29, 636, 43, 638), Vector4(403, 616, 417, 624), Vector4(419, 616, 433, 624)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.55
+shader_parameter/rough = 0.45
+shader_parameter/bright = 0.58
+
+[sub_resource type="Resource" id="on_sword_collars"]
+script = ExtResource("x2")
+own = ExtResource("x9")
+on_shape = ExtResource("x10")
+look = SubResource("sword_collars")
+
+[sub_resource type="ShaderMaterial" id="sword_grip"]
+resource_name = "sword_grip"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(620, 619, 0, 0), Vector4(712, 619, 0, 0), Vector4(661, 77, 0, 0), Vector4(671, 77, 0, 0), Vector4(46, 621, 0, 0), Vector4(58, 621, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(605, 616, 695, 622), Vector4(697, 616, 787, 622), Vector4(657, 1, 665, 93), Vector4(667, 1, 675, 93), Vector4(41, 616, 51, 626), Vector4(53, 616, 63, 626)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.45
+shader_parameter/rough = 0.42
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_sword_grip"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x11")
+look = SubResource("sword_grip")
+
+[sub_resource type="ShaderMaterial" id="sword_wraps"]
+resource_name = "sword_wraps"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(696, 631, 0, 0), Vector4(775, 631, 0, 0), Vector4(324, 383, 0, 0), Vector4(334, 383, 0, 0), Vector4(439, 620, 0, 0), Vector4(449, 620, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(683, 629, 760, 633), Vector4(762, 629, 839, 633), Vector4(320, 319, 328, 396), Vector4(330, 319, 338, 396), Vector4(435, 616, 443, 624), Vector4(445, 616, 453, 624)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0
+shader_parameter/rough = 0.8
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_sword_wraps"]
+script = ExtResource("x2")
+own = ExtResource("x12")
+on_shape = ExtResource("x13")
+look = SubResource("sword_wraps")
+
+[sub_resource type="ShaderMaterial" id="sword_bands"]
+resource_name = "sword_bands"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(857, 631, 0, 0), Vector4(944, 631, 0, 0), Vector4(249, 388, 0, 0), Vector4(261, 388, 0, 0), Vector4(70, 621, 0, 0), Vector4(82, 621, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(841, 629, 926, 633), Vector4(928, 629, 1013, 633), Vector4(244, 319, 254, 404), Vector4(256, 319, 266, 404), Vector4(65, 616, 75, 626), Vector4(77, 616, 87, 626)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.55
+shader_parameter/rough = 0.45
+shader_parameter/bright = 0.58
+
+[sub_resource type="Resource" id="on_sword_bands"]
+script = ExtResource("x2")
+own = ExtResource("x9")
+on_shape = ExtResource("x14")
+look = SubResource("sword_bands")
+
+[sub_resource type="ShaderMaterial" id="sword_cap"]
+resource_name = "sword_cap"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(940, 631, 0, 0), Vector4(944, 631, 0, 0), Vector4(3, 714, 0, 0), Vector4(9, 714, 0, 0), Vector4(792, 619, 0, 0), Vector4(800, 619, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(1015, 629, 1017, 633), Vector4(1019, 629, 1021, 633), Vector4(1, 636, 5, 639), Vector4(7, 636, 11, 639), Vector4(789, 616, 795, 622), Vector4(797, 616, 803, 622)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0
+shader_parameter/rough = 0.5
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_sword_cap"]
+script = ExtResource("x2")
+own = ExtResource("x15")
+on_shape = ExtResource("x16")
+look = SubResource("sword_cap")
+
+[sub_resource type="ShaderMaterial" id="player_upper_arm_r_steel"]
+resource_name = "player_upper_arm_r_steel"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(354, 299, 0, 0), Vector4(371, 299, 0, 0), Vector4(94, 616, 0, 0), Vector4(139, 616, 0, 0), Vector4(381, 299, 0, 0), Vector4(354, 299, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(340, 319, 355, 392), Vector4(357, 319, 372, 392), Vector4(89, 616, 99, 626), Vector4(135, 616, 143, 625), Vector4(374, 319, 388, 392), Vector4(340, 319, 355, 392)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.44
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_upper_arm_r_steel"]
+script = ExtResource("x2")
+own = ExtResource("x17")
+on_shape = ExtResource("x18")
+look = SubResource("player_upper_arm_r_steel")
+
+[sub_resource type="ShaderMaterial" id="player_upper_arm_r_alloy"]
+resource_name = "player_upper_arm_r_alloy"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(665, 293, 0, 0), Vector4(678, 293, 0, 0), Vector4(756, 603, 0, 0), Vector4(772, 603, 0, 0), Vector4(696, 293, 0, 0), Vector4(711, 293, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(664, 319, 675, 383), Vector4(677, 319, 688, 383), Vector4(749, 593, 763, 608), Vector4(765, 593, 779, 608), Vector4(690, 319, 703, 383), Vector4(705, 319, 718, 383)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.48
+shader_parameter/bright = 0.5
+
+[sub_resource type="Resource" id="on_player_upper_arm_r_alloy"]
+script = ExtResource("x2")
+own = ExtResource("x19")
+on_shape = ExtResource("x18")
+look = SubResource("player_upper_arm_r_alloy")
+
+[sub_resource type="ShaderMaterial" id="player_upper_arm_r_dark"]
+resource_name = "player_upper_arm_r_dark"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(594, 297, 0, 0), Vector4(603, 297, 0, 0), Vector4(594, 297, 0, 0), Vector4(594, 297, 0, 0), Vector4(651, 296, 0, 0), Vector4(616, 297, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(594, 319, 601, 390), Vector4(603, 319, 611, 390), Vector4(594, 319, 601, 390), Vector4(594, 319, 601, 390), Vector4(648, 319, 654, 389), Vector4(613, 319, 619, 390)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.1
+shader_parameter/rough = 0.55
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_upper_arm_r_dark"]
+script = ExtResource("x2")
+own = ExtResource("x20")
+on_shape = ExtResource("x18")
+look = SubResource("player_upper_arm_r_dark")
+
+[sub_resource type="ShaderMaterial" id="player_forearm_r_steel"]
+resource_name = "player_forearm_r_steel"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(260, 47, 0, 0), Vector4(294, 47, 0, 0), Vector4(195, 600, 0, 0), Vector4(217, 600, 0, 0), Vector4(149, 49, 0, 0), Vector4(175, 49, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(241, 1, 273, 144), Vector4(275, 1, 307, 144), Vector4(183, 593, 207, 611), Vector4(209, 593, 225, 611), Vector4(137, 1, 161, 146), Vector4(163, 1, 187, 146)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.44
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_forearm_r_steel"]
+script = ExtResource("x2")
+own = ExtResource("x17")
+on_shape = ExtResource("x21")
+look = SubResource("player_forearm_r_steel")
+
+[sub_resource type="ShaderMaterial" id="player_forearm_r_alloy"]
+resource_name = "player_forearm_r_alloy"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(384, 8, 0, 0), Vector4(404, 8, 0, 0), Vector4(511, 604, 0, 0), Vector4(529, 604, 0, 0), Vector4(464, 6, 0, 0), Vector4(481, 6, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(377, 1, 395, 104), Vector4(397, 1, 415, 104), Vector4(503, 593, 519, 610), Vector4(521, 593, 537, 610), Vector4(457, 1, 472, 102), Vector4(474, 1, 489, 102)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.48
+shader_parameter/bright = 0.5
+
+[sub_resource type="Resource" id="on_player_forearm_r_alloy"]
+script = ExtResource("x2")
+own = ExtResource("x19")
+on_shape = ExtResource("x21")
+look = SubResource("player_forearm_r_alloy")
+
+[sub_resource type="ShaderMaterial" id="player_forearm_r_dark"]
+resource_name = "player_forearm_r_dark"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(496, 6, 0, 0), Vector4(511, 6, 0, 0), Vector4(463, 620, 0, 0), Vector4(481, 620, 0, 0), Vector4(593, 4, 0, 0), Vector4(611, 4, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(491, 1, 504, 102), Vector4(506, 1, 519, 102), Vector4(455, 616, 471, 624), Vector4(473, 616, 489, 624), Vector4(585, 1, 601, 100), Vector4(603, 1, 619, 100)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.1
+shader_parameter/rough = 0.55
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_forearm_r_dark"]
+script = ExtResource("x2")
+own = ExtResource("x20")
+on_shape = ExtResource("x21")
+look = SubResource("player_forearm_r_dark")
+
+[sub_resource type="ShaderMaterial" id="player_hand_round_r_steel"]
+resource_name = "player_hand_round_r_steel"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(344, 517, 0, 0), Vector4(371, 517, 0, 0), Vector4(819, 565, 0, 0), Vector4(846, 565, 0, 0), Vector4(389, 517, 0, 0), Vector4(414, 517, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(325, 520, 350, 552), Vector4(352, 520, 377, 552), Vector4(809, 561, 834, 584), Vector4(836, 561, 860, 584), Vector4(379, 520, 402, 552), Vector4(404, 520, 428, 552)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.44
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_round_r_steel"]
+script = ExtResource("x2")
+own = ExtResource("x17")
+on_shape = ExtResource("x22")
+look = SubResource("player_hand_round_r_steel")
+
+[sub_resource type="ShaderMaterial" id="player_hand_round_r_alloy"]
+resource_name = "player_hand_round_r_alloy"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(448, 516, 0, 0), Vector4(474, 516, 0, 0), Vector4(11, 596, 0, 0), Vector4(65, 596, 0, 0), Vector4(492, 516, 0, 0), Vector4(519, 516, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(430, 520, 454, 552), Vector4(456, 520, 480, 552), Vector4(1, 593, 26, 614), Vector4(55, 593, 80, 613), Vector4(482, 520, 507, 552), Vector4(509, 520, 534, 552)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.48
+shader_parameter/bright = 0.5
+
+[sub_resource type="Resource" id="on_player_hand_round_r_alloy"]
+script = ExtResource("x2")
+own = ExtResource("x19")
+on_shape = ExtResource("x22")
+look = SubResource("player_hand_round_r_alloy")
+
+[sub_resource type="ShaderMaterial" id="player_hand_round_r_dark"]
+resource_name = "player_hand_round_r_dark"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(538, 476, 0, 0), Vector4(565, 476, 0, 0), Vector4(489, 567, 0, 0), Vector4(515, 567, 0, 0), Vector4(960, 476, 0, 0), Vector4(582, 476, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(520, 471, 543, 512), Vector4(545, 471, 570, 512), Vector4(480, 561, 503, 587), Vector4(505, 561, 529, 587), Vector4(950, 471, 974, 511), Vector4(572, 471, 596, 512)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.1
+shader_parameter/rough = 0.55
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_round_r_dark"]
+script = ExtResource("x2")
+own = ExtResource("x20")
+on_shape = ExtResource("x22")
+look = SubResource("player_hand_round_r_dark")
+
+[sub_resource type="ShaderMaterial" id="player_hand_round_r_leather"]
+resource_name = "player_hand_round_r_leather"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(150, 600, 0, 0), Vector4(157, 600, 0, 0), Vector4(837, 616, 0, 0), Vector4(855, 616, 0, 0), Vector4(165, 600, 0, 0), Vector4(182, 600, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(145, 616, 150, 625), Vector4(152, 616, 157, 625), Vector4(829, 616, 845, 621), Vector4(847, 616, 863, 621), Vector4(159, 616, 171, 625), Vector4(173, 616, 191, 625)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0
+shader_parameter/rough = 0.75
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_player_hand_round_r_leather"]
+script = ExtResource("x2")
+own = ExtResource("x23")
+on_shape = ExtResource("x22")
+look = SubResource("player_hand_round_r_leather")
+
+[sub_resource type="ShaderMaterial" id="player_hand_gun_r_steel"]
+resource_name = "player_hand_gun_r_steel"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(845, 315, 0, 0), Vector4(887, 315, 0, 0), Vector4(15, 526, 0, 0), Vector4(51, 526, 0, 0), Vector4(790, 315, 0, 0), Vector4(911, 315, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(812, 319, 853, 381), Vector4(855, 319, 895, 381), Vector4(1, 520, 35, 559), Vector4(37, 520, 70, 558), Vector4(776, 319, 810, 382), Vector4(897, 319, 931, 381)])
+shader_parameter/a_metre = 445.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.44
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_gun_r_steel"]
+script = ExtResource("x2")
+own = ExtResource("x17")
+on_shape = ExtResource("x24")
+look = SubResource("player_hand_gun_r_steel")
+
+[sub_resource type="ShaderMaterial" id="player_hand_gun_r_alloy"]
+resource_name = "player_hand_gun_r_alloy"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(1015, 313, 0, 0), Vector4(35, 402, 0, 0), Vector4(181, 524, 0, 0), Vector4(218, 524, 0, 0), Vector4(59, 402, 0, 0), Vector4(95, 402, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(985, 319, 1023, 380), Vector4(1, 408, 43, 469), Vector4(167, 520, 202, 557), Vector4(204, 520, 239, 557), Vector4(45, 408, 79, 468), Vector4(81, 408, 116, 468)])
+shader_parameter/a_metre = 445.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.48
+shader_parameter/bright = 0.5
+
+[sub_resource type="Resource" id="on_player_hand_gun_r_alloy"]
+script = ExtResource("x2")
+own = ExtResource("x19")
+on_shape = ExtResource("x24")
+look = SubResource("player_hand_gun_r_alloy")
+
+[sub_resource type="ShaderMaterial" id="player_hand_gun_r_dark"]
+resource_name = "player_hand_gun_r_dark"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(424, 325, 0, 0), Vector4(466, 325, 0, 0), Vector4(611, 479, 0, 0), Vector4(369, 479, 0, 0), Vector4(488, 325, 0, 0), Vector4(523, 325, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(390, 319, 430, 392), Vector4(432, 319, 472, 392), Vector4(598, 471, 630, 512), Vector4(355, 471, 388, 513), Vector4(474, 319, 507, 392), Vector4(509, 319, 542, 392)])
+shader_parameter/a_metre = 445.0
+shader_parameter/metal = 0.1
+shader_parameter/rough = 0.55
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_gun_r_dark"]
+script = ExtResource("x2")
+own = ExtResource("x20")
+on_shape = ExtResource("x24")
+look = SubResource("player_hand_gun_r_dark")
+
+[sub_resource type="ShaderMaterial" id="player_hand_gun_r_leather"]
+resource_name = "player_hand_gun_r_leather"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(856, 571, 0, 0), Vector4(864, 571, 0, 0), Vector4(816, 615, 0, 0), Vector4(876, 615, 0, 0), Vector4(873, 571, 0, 0), Vector4(895, 571, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(849, 593, 855, 606), Vector4(857, 593, 863, 606), Vector4(805, 616, 827, 622), Vector4(865, 616, 887, 621), Vector4(865, 593, 881, 606), Vector4(883, 593, 907, 606)])
+shader_parameter/a_metre = 445.0
+shader_parameter/metal = 0
+shader_parameter/rough = 0.75
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_player_hand_gun_r_leather"]
+script = ExtResource("x2")
+own = ExtResource("x23")
+on_shape = ExtResource("x24")
+look = SubResource("player_hand_gun_r_leather")
+
+[sub_resource type="ShaderMaterial" id="player_hand_open_r_steel"]
+resource_name = "player_hand_open_r_steel"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(743, 405, 0, 0), Vector4(774, 405, 0, 0), Vector4(424, 565, 0, 0), Vector4(457, 565, 0, 0), Vector4(792, 405, 0, 0), Vector4(952, 405, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(720, 408, 749, 458), Vector4(751, 408, 780, 458), Vector4(414, 561, 446, 588), Vector4(448, 561, 478, 588), Vector4(782, 408, 813, 458), Vector4(942, 408, 973, 457)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.44
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_open_r_steel"]
+script = ExtResource("x2")
+own = ExtResource("x17")
+on_shape = ExtResource("x25")
+look = SubResource("player_hand_open_r_steel")
+
+[sub_resource type="ShaderMaterial" id="player_hand_open_r_alloy"]
+resource_name = "player_hand_open_r_alloy"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(990, 404, 0, 0), Vector4(1013, 404, 0, 0), Vector4(237, 596, 0, 0), Vector4(270, 596, 0, 0), Vector4(11, 467, 0, 0), Vector4(44, 467, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(975, 408, 996, 455), Vector4(998, 408, 1019, 455), Vector4(227, 593, 258, 611), Vector4(260, 593, 291, 611), Vector4(1, 471, 32, 518), Vector4(34, 471, 63, 518)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.48
+shader_parameter/bright = 0.5
+
+[sub_resource type="Resource" id="on_player_hand_open_r_alloy"]
+script = ExtResource("x2")
+own = ExtResource("x19")
+on_shape = ExtResource("x25")
+look = SubResource("player_hand_open_r_alloy")
+
+[sub_resource type="ShaderMaterial" id="player_hand_open_r_dark"]
+resource_name = "player_hand_open_r_dark"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(268, 413, 0, 0), Vector4(297, 413, 0, 0), Vector4(332, 567, 0, 0), Vector4(364, 567, 0, 0), Vector4(633, 413, 0, 0), Vector4(314, 413, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(246, 408, 273, 467), Vector4(275, 408, 302, 467), Vector4(322, 561, 352, 589), Vector4(354, 561, 385, 589), Vector4(623, 408, 654, 464), Vector4(304, 408, 335, 467)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.1
+shader_parameter/rough = 0.55
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_open_r_dark"]
+script = ExtResource("x2")
+own = ExtResource("x20")
+on_shape = ExtResource("x25")
+look = SubResource("player_hand_open_r_dark")
+
+[sub_resource type="ShaderMaterial" id="player_hand_open_r_leather"]
+resource_name = "player_hand_open_r_leather"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(198, 600, 0, 0), Vector4(205, 600, 0, 0), Vector4(897, 616, 0, 0), Vector4(915, 616, 0, 0), Vector4(213, 600, 0, 0), Vector4(230, 600, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(193, 616, 198, 625), Vector4(200, 616, 205, 625), Vector4(889, 616, 905, 621), Vector4(907, 616, 923, 621), Vector4(207, 616, 219, 625), Vector4(221, 616, 239, 625)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0
+shader_parameter/rough = 0.75
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_player_hand_open_r_leather"]
+script = ExtResource("x2")
+own = ExtResource("x23")
+on_shape = ExtResource("x25")
+look = SubResource("player_hand_open_r_leather")
+
+[sub_resource type="ShaderMaterial" id="player_upper_arm_l_steel"]
+resource_name = "player_upper_arm_l_steel"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(558, 299, 0, 0), Vector4(575, 299, 0, 0), Vector4(106, 616, 0, 0), Vector4(245, 616, 0, 0), Vector4(585, 299, 0, 0), Vector4(558, 299, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(544, 319, 559, 392), Vector4(561, 319, 576, 392), Vector4(101, 616, 111, 626), Vector4(241, 616, 249, 625), Vector4(578, 319, 592, 392), Vector4(544, 319, 559, 392)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.44
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_upper_arm_l_steel"]
+script = ExtResource("x2")
+own = ExtResource("x17")
+on_shape = ExtResource("x26")
+look = SubResource("player_upper_arm_l_steel")
+
+[sub_resource type="ShaderMaterial" id="player_upper_arm_l_alloy"]
+resource_name = "player_upper_arm_l_alloy"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(721, 293, 0, 0), Vector4(734, 293, 0, 0), Vector4(788, 603, 0, 0), Vector4(804, 603, 0, 0), Vector4(752, 293, 0, 0), Vector4(767, 293, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(720, 319, 731, 383), Vector4(733, 319, 744, 383), Vector4(781, 593, 795, 608), Vector4(797, 593, 811, 608), Vector4(746, 319, 759, 383), Vector4(761, 319, 774, 383)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.48
+shader_parameter/bright = 0.5
+
+[sub_resource type="Resource" id="on_player_upper_arm_l_alloy"]
+script = ExtResource("x2")
+own = ExtResource("x19")
+on_shape = ExtResource("x26")
+look = SubResource("player_upper_arm_l_alloy")
+
+[sub_resource type="ShaderMaterial" id="player_upper_arm_l_dark"]
+resource_name = "player_upper_arm_l_dark"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(621, 297, 0, 0), Vector4(630, 297, 0, 0), Vector4(621, 297, 0, 0), Vector4(621, 297, 0, 0), Vector4(659, 296, 0, 0), Vector4(643, 297, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(621, 319, 628, 390), Vector4(630, 319, 638, 390), Vector4(621, 319, 628, 390), Vector4(621, 319, 628, 390), Vector4(656, 319, 662, 389), Vector4(640, 319, 646, 390)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.1
+shader_parameter/rough = 0.55
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_upper_arm_l_dark"]
+script = ExtResource("x2")
+own = ExtResource("x20")
+on_shape = ExtResource("x26")
+look = SubResource("player_upper_arm_l_dark")
+
+[sub_resource type="ShaderMaterial" id="player_forearm_l_steel"]
+resource_name = "player_forearm_l_steel"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(328, 47, 0, 0), Vector4(362, 47, 0, 0), Vector4(305, 600, 0, 0), Vector4(327, 600, 0, 0), Vector4(201, 49, 0, 0), Vector4(227, 49, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(309, 1, 341, 144), Vector4(343, 1, 375, 144), Vector4(293, 593, 317, 611), Vector4(319, 593, 335, 611), Vector4(189, 1, 213, 146), Vector4(215, 1, 239, 146)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.44
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_forearm_l_steel"]
+script = ExtResource("x2")
+own = ExtResource("x17")
+on_shape = ExtResource("x27")
+look = SubResource("player_forearm_l_steel")
+
+[sub_resource type="ShaderMaterial" id="player_forearm_l_alloy"]
+resource_name = "player_forearm_l_alloy"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(424, 8, 0, 0), Vector4(444, 8, 0, 0), Vector4(547, 604, 0, 0), Vector4(565, 604, 0, 0), Vector4(528, 6, 0, 0), Vector4(545, 6, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(417, 1, 435, 104), Vector4(437, 1, 455, 104), Vector4(539, 593, 555, 610), Vector4(557, 593, 573, 610), Vector4(521, 1, 536, 102), Vector4(538, 1, 553, 102)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.48
+shader_parameter/bright = 0.5
+
+[sub_resource type="Resource" id="on_player_forearm_l_alloy"]
+script = ExtResource("x2")
+own = ExtResource("x19")
+on_shape = ExtResource("x27")
+look = SubResource("player_forearm_l_alloy")
+
+[sub_resource type="ShaderMaterial" id="player_forearm_l_dark"]
+resource_name = "player_forearm_l_dark"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(560, 6, 0, 0), Vector4(575, 6, 0, 0), Vector4(499, 620, 0, 0), Vector4(517, 620, 0, 0), Vector4(629, 4, 0, 0), Vector4(647, 4, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(555, 1, 568, 102), Vector4(570, 1, 583, 102), Vector4(491, 616, 507, 624), Vector4(509, 616, 525, 624), Vector4(621, 1, 637, 100), Vector4(639, 1, 655, 100)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.1
+shader_parameter/rough = 0.55
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_forearm_l_dark"]
+script = ExtResource("x2")
+own = ExtResource("x20")
+on_shape = ExtResource("x27")
+look = SubResource("player_forearm_l_dark")
+
+[sub_resource type="ShaderMaterial" id="player_hand_round_l_steel"]
+resource_name = "player_hand_round_l_steel"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(555, 517, 0, 0), Vector4(582, 517, 0, 0), Vector4(877, 565, 0, 0), Vector4(903, 565, 0, 0), Vector4(603, 517, 0, 0), Vector4(629, 517, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(536, 520, 561, 552), Vector4(563, 520, 588, 552), Vector4(862, 561, 887, 584), Vector4(889, 561, 913, 584), Vector4(590, 520, 613, 552), Vector4(615, 520, 639, 552)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.44
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_round_l_steel"]
+script = ExtResource("x2")
+own = ExtResource("x17")
+on_shape = ExtResource("x28")
+look = SubResource("player_hand_round_l_steel")
+
+[sub_resource type="ShaderMaterial" id="player_hand_round_l_alloy"]
+resource_name = "player_hand_round_l_alloy"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(659, 516, 0, 0), Vector4(685, 516, 0, 0), Vector4(43, 596, 0, 0), Vector4(97, 596, 0, 0), Vector4(708, 516, 0, 0), Vector4(735, 516, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(641, 520, 665, 552), Vector4(667, 520, 691, 552), Vector4(28, 593, 53, 614), Vector4(82, 593, 107, 613), Vector4(693, 520, 718, 552), Vector4(720, 520, 745, 552)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.48
+shader_parameter/bright = 0.5
+
+[sub_resource type="Resource" id="on_player_hand_round_l_alloy"]
+script = ExtResource("x2")
+own = ExtResource("x19")
+on_shape = ExtResource("x28")
+look = SubResource("player_hand_round_l_alloy")
+
+[sub_resource type="ShaderMaterial" id="player_hand_round_l_dark"]
+resource_name = "player_hand_round_l_dark"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(652, 476, 0, 0), Vector4(677, 476, 0, 0), Vector4(545, 567, 0, 0), Vector4(570, 567, 0, 0), Vector4(990, 476, 0, 0), Vector4(698, 476, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(632, 471, 657, 512), Vector4(659, 471, 682, 512), Vector4(531, 561, 554, 587), Vector4(556, 561, 580, 587), Vector4(976, 471, 1000, 511), Vector4(684, 471, 708, 512)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.1
+shader_parameter/rough = 0.55
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_round_l_dark"]
+script = ExtResource("x2")
+own = ExtResource("x20")
+on_shape = ExtResource("x28")
+look = SubResource("player_hand_round_l_dark")
+
+[sub_resource type="ShaderMaterial" id="player_hand_round_l_leather"]
+resource_name = "player_hand_round_l_leather"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(256, 600, 0, 0), Vector4(263, 600, 0, 0), Vector4(933, 616, 0, 0), Vector4(951, 616, 0, 0), Vector4(271, 600, 0, 0), Vector4(288, 600, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(251, 616, 256, 625), Vector4(258, 616, 263, 625), Vector4(925, 616, 941, 621), Vector4(943, 616, 959, 621), Vector4(265, 616, 277, 625), Vector4(279, 616, 297, 625)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0
+shader_parameter/rough = 0.75
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_player_hand_round_l_leather"]
+script = ExtResource("x2")
+own = ExtResource("x23")
+on_shape = ExtResource("x28")
+look = SubResource("player_hand_round_l_leather")
+
+[sub_resource type="ShaderMaterial" id="player_hand_fist_l_steel"]
+resource_name = "player_hand_fist_l_steel"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(951, 517, 0, 0), Vector4(981, 517, 0, 0), Vector4(597, 565, 0, 0), Vector4(624, 565, 0, 0), Vector4(1004, 517, 0, 0), Vector4(16, 558, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(929, 520, 957, 550), Vector4(959, 520, 987, 550), Vector4(582, 561, 607, 587), Vector4(609, 561, 634, 587), Vector4(989, 520, 1014, 550), Vector4(1, 561, 26, 591)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.44
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_fist_l_steel"]
+script = ExtResource("x2")
+own = ExtResource("x17")
+on_shape = ExtResource("x29")
+look = SubResource("player_hand_fist_l_steel")
+
+[sub_resource type="ShaderMaterial" id="player_hand_fist_l_alloy"]
+resource_name = "player_hand_fist_l_alloy"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(141, 557, 0, 0), Vector4(170, 557, 0, 0), Vector4(757, 564, 0, 0), Vector4(930, 564, 0, 0), Vector4(193, 557, 0, 0), Vector4(220, 557, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(120, 561, 147, 590), Vector4(149, 561, 176, 590), Vector4(742, 561, 767, 585), Vector4(915, 561, 940, 583), Vector4(178, 561, 203, 590), Vector4(205, 561, 230, 590)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.48
+shader_parameter/bright = 0.5
+
+[sub_resource type="Resource" id="on_player_hand_fist_l_alloy"]
+script = ExtResource("x2")
+own = ExtResource("x19")
+on_shape = ExtResource("x29")
+look = SubResource("player_hand_fist_l_alloy")
+
+[sub_resource type="ShaderMaterial" id="player_hand_fist_l_dark"]
+resource_name = "player_hand_fist_l_dark"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(95, 525, 0, 0), Vector4(122, 525, 0, 0), Vector4(247, 567, 0, 0), Vector4(402, 567, 0, 0), Vector4(256, 525, 0, 0), Vector4(143, 525, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(72, 520, 100, 558), Vector4(102, 520, 127, 558), Vector4(232, 561, 256, 590), Vector4(387, 561, 412, 589), Vector4(241, 520, 266, 557), Vector4(129, 520, 153, 558)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.1
+shader_parameter/rough = 0.55
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_fist_l_dark"]
+script = ExtResource("x2")
+own = ExtResource("x20")
+on_shape = ExtResource("x29")
+look = SubResource("player_hand_fist_l_dark")
+
+[sub_resource type="ShaderMaterial" id="player_hand_fist_l_leather"]
+resource_name = "player_hand_fist_l_leather"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(304, 600, 0, 0), Vector4(311, 600, 0, 0), Vector4(969, 616, 0, 0), Vector4(987, 616, 0, 0), Vector4(319, 600, 0, 0), Vector4(336, 600, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(299, 616, 304, 625), Vector4(306, 616, 311, 625), Vector4(961, 616, 977, 621), Vector4(979, 616, 995, 621), Vector4(313, 616, 325, 625), Vector4(327, 616, 345, 625)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0
+shader_parameter/rough = 0.75
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_player_hand_fist_l_leather"]
+script = ExtResource("x2")
+own = ExtResource("x23")
+on_shape = ExtResource("x29")
+look = SubResource("player_hand_fist_l_leather")
+
+[sub_resource type="ShaderMaterial" id="player_hand_claw_l_steel"]
+resource_name = "player_hand_claw_l_steel"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(418, 468, 0, 0), Vector4(454, 468, 0, 0), Vector4(765, 524, 0, 0), Vector4(794, 524, 0, 0), Vector4(479, 468, 0, 0), Vector4(508, 468, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(390, 471, 424, 513), Vector4(426, 471, 460, 513), Vector4(747, 520, 775, 552), Vector4(777, 520, 803, 552), Vector4(462, 471, 489, 513), Vector4(491, 471, 518, 513)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.44
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_claw_l_steel"]
+script = ExtResource("x2")
+own = ExtResource("x17")
+on_shape = ExtResource("x30")
+look = SubResource("player_hand_claw_l_steel")
+
+[sub_resource type="ShaderMaterial" id="player_hand_claw_l_alloy"]
+resource_name = "player_hand_claw_l_alloy"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(733, 467, 0, 0), Vector4(764, 467, 0, 0), Vector4(653, 564, 0, 0), Vector4(730, 564, 0, 0), Vector4(789, 467, 0, 0), Vector4(818, 467, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(710, 471, 739, 512), Vector4(741, 471, 770, 512), Vector4(636, 561, 663, 587), Vector4(713, 561, 740, 586), Vector4(772, 471, 799, 512), Vector4(801, 471, 828, 512)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.4
+shader_parameter/rough = 0.48
+shader_parameter/bright = 0.5
+
+[sub_resource type="Resource" id="on_player_hand_claw_l_alloy"]
+script = ExtResource("x2")
+own = ExtResource("x19")
+on_shape = ExtResource("x30")
+look = SubResource("player_hand_claw_l_alloy")
+
+[sub_resource type="ShaderMaterial" id="player_hand_claw_l_dark"]
+resource_name = "player_hand_claw_l_dark"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(842, 413, 0, 0), Vector4(878, 413, 0, 0), Vector4(284, 526, 0, 0), Vector4(313, 526, 0, 0), Vector4(902, 413, 0, 0), Vector4(930, 413, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(815, 408, 847, 458), Vector4(849, 408, 883, 458), Vector4(268, 520, 294, 555), Vector4(296, 520, 323, 554), Vector4(885, 408, 912, 458), Vector4(914, 408, 940, 458)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0.1
+shader_parameter/rough = 0.55
+shader_parameter/bright = 0.52
+
+[sub_resource type="Resource" id="on_player_hand_claw_l_dark"]
+script = ExtResource("x2")
+own = ExtResource("x20")
+on_shape = ExtResource("x30")
+look = SubResource("player_hand_claw_l_dark")
+
+[sub_resource type="ShaderMaterial" id="player_hand_claw_l_leather"]
+resource_name = "player_hand_claw_l_leather"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(352, 600, 0, 0), Vector4(359, 600, 0, 0), Vector4(1005, 616, 0, 0), Vector4(9, 629, 0, 0), Vector4(367, 600, 0, 0), Vector4(384, 600, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(347, 616, 352, 625), Vector4(354, 616, 359, 625), Vector4(997, 616, 1013, 621), Vector4(1, 629, 17, 634), Vector4(361, 616, 373, 625), Vector4(375, 616, 393, 625)])
+shader_parameter/a_metre = 320.0
+shader_parameter/metal = 0
+shader_parameter/rough = 0.75
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_player_hand_claw_l_leather"]
+script = ExtResource("x2")
+own = ExtResource("x23")
+on_shape = ExtResource("x30")
+look = SubResource("player_hand_claw_l_leather")
+
+[sub_resource type="ShaderMaterial" id="hand_cannon_rails"]
+resource_name = "hand_cannon_rails"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(318, 526, 0, 0), Vector4(409, 526, 0, 0), Vector4(702, -55, 0, 0), Vector4(752, -55, 0, 0), Vector4(91, 526, 0, 0), Vector4(145, 526, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(173, 471, 262, 517), Vector4(264, 471, 353, 517), Vector4(677, 1, 727, 90), Vector4(729, 1, 775, 90), Vector4(65, 471, 117, 518), Vector4(119, 471, 171, 518)])
+shader_parameter/a_metre = 240.0
+shader_parameter/metal = 0.45
+shader_parameter/rough = 0.42
+shader_parameter/bright = 0.55
+shader_parameter/worn_edges = 2.6
+
+[sub_resource type="Resource" id="on_hand_cannon_rails"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x31")
+look = SubResource("hand_cannon_rails")
+
+[sub_resource type="ShaderMaterial" id="hand_cannon_coils"]
+resource_name = "hand_cannon_coils"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(480, 629, 0, 0), Vector4(563, 629, 0, 0), Vector4(280, 257, 0, 0), Vector4(306, 257, 0, 0), Vector4(273, 603, 0, 0), Vector4(305, 603, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(337, 593, 418, 611), Vector4(420, 593, 501, 611), Vector4(268, 319, 292, 400), Vector4(294, 319, 318, 400), Vector4(258, 561, 288, 590), Vector4(290, 561, 320, 590)])
+shader_parameter/a_metre = 240.0
+shader_parameter/metal = 0.55
+shader_parameter/rough = 0.45
+shader_parameter/bright = 0.58
+
+[sub_resource type="Resource" id="on_hand_cannon_coils"]
+script = ExtResource("x2")
+own = ExtResource("x9")
+on_shape = ExtResource("x32")
+look = SubResource("hand_cannon_coils")
+
+[sub_resource type="ShaderMaterial" id="hand_cannon_frame"]
+resource_name = "hand_cannon_frame"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(990, 63, 0, 0), Vector4(156, 381, 0, 0), Vector4(111, 27, 0, 0), Vector4(64, 28, 0, 0), Vector4(805, 65, 0, 0), Vector4(214, 383, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(835, 1, 1018, 88), Vector4(1, 319, 184, 406), Vector4(87, 1, 135, 183), Vector4(43, 1, 85, 184), Vector4(777, 1, 833, 90), Vector4(186, 319, 242, 406)])
+shader_parameter/a_metre = 240.0
+shader_parameter/metal = 0.45
+shader_parameter/rough = 0.42
+shader_parameter/bright = 0.55
+shader_parameter/worn_edges = 2.6
+
+[sub_resource type="Resource" id="on_hand_cannon_frame"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x33")
+look = SubResource("hand_cannon_frame")
+
+[sub_resource type="ShaderMaterial" id="hand_cannon_plugs"]
+resource_name = "hand_cannon_plugs"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(804, 613, 0, 0), Vector4(816, 613, 0, 0), Vector4(929, 613, 0, 0), Vector4(971, 613, 0, 0), Vector4(596, 614, 0, 0), Vector4(640, 614, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(813, 593, 823, 608), Vector4(825, 593, 835, 608), Vector4(909, 593, 949, 605), Vector4(951, 593, 991, 605), Vector4(575, 593, 617, 610), Vector4(619, 593, 661, 610)])
+shader_parameter/a_metre = 240.0
+shader_parameter/metal = 0.55
+shader_parameter/rough = 0.45
+shader_parameter/bright = 0.58
+
+[sub_resource type="Resource" id="on_hand_cannon_plugs"]
+script = ExtResource("x2")
+own = ExtResource("x9")
+on_shape = ExtResource("x34")
+look = SubResource("hand_cannon_plugs")
+
+[sub_resource type="ShaderMaterial" id="hand_cannon_hoses"]
+resource_name = "hand_cannon_hoses"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(921, 339, 0, 0), Vector4(947, 339, 0, 0), Vector4(788, 597, 0, 0), Vector4(961, 595, 0, 0), Vector4(356, 425, 0, 0), Vector4(396, 424, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(933, 319, 957, 381), Vector4(959, 319, 983, 381), Vector4(769, 561, 807, 585), Vector4(942, 561, 980, 583), Vector4(337, 408, 375, 467), Vector4(377, 408, 415, 466)])
+shader_parameter/a_metre = 240.0
+shader_parameter/metal = 0
+shader_parameter/rough = 0.27
+shader_parameter/bright = 0.7
+
+[sub_resource type="Resource" id="on_hand_cannon_hoses"]
+script = ExtResource("x2")
+own = ExtResource("x35")
+on_shape = ExtResource("x36")
+look = SubResource("hand_cannon_hoses")
+
+[sub_resource type="ShaderMaterial" id="hand_cannon_butt"]
+resource_name = "hand_cannon_butt"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(92, 562, 0, 0), Vector4(118, 562, 0, 0), Vector4(992, 601, 0, 0), Vector4(171, 634, 0, 0), Vector4(29, 577, 0, 0), Vector4(123, 582, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(109, 593, 133, 613), Vector4(135, 593, 159, 613), Vector4(982, 561, 1002, 583), Vector4(161, 593, 181, 613), Vector4(19, 616, 39, 627), Vector4(113, 616, 133, 626)])
+shader_parameter/a_metre = 240.0
+shader_parameter/metal = 0.45
+shader_parameter/rough = 0.42
+shader_parameter/bright = 0.55
+shader_parameter/worn_edges = 2.6
+
+[sub_resource type="Resource" id="on_hand_cannon_butt"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x37")
+look = SubResource("hand_cannon_butt")
+
+[sub_resource type="ShaderMaterial" id="hand_cannon_claw"]
+resource_name = "hand_cannon_claw"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(699, 598, 0, 0), Vector4(742, 598, 0, 0), Vector4(160, 524, 0, 0), Vector4(1007, 476, 0, 0), Vector4(532, 620, 0, 0), Vector4(842, 595, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(663, 593, 704, 610), Vector4(706, 593, 747, 610), Vector4(155, 520, 165, 558), Vector4(1002, 471, 1012, 511), Vector4(527, 616, 537, 624), Vector4(837, 593, 847, 607)])
+shader_parameter/a_metre = 240.0
+shader_parameter/metal = 0
+shader_parameter/rough = 0.5
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_hand_cannon_claw"]
+script = ExtResource("x2")
+own = ExtResource("x15")
+on_shape = ExtResource("x38")
+look = SubResource("hand_cannon_claw")
+
+[sub_resource type="ShaderMaterial" id="hand_cannon_drum"]
+resource_name = "hand_cannon_drum"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(438, 437, 0, 0), Vector4(481, 437, 0, 0), Vector4(859, 491, 0, 0), Vector4(919, 491, 0, 0), Vector4(532, 437, 0, 0), Vector4(592, 437, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(417, 408, 458, 466), Vector4(460, 408, 501, 466), Vector4(830, 471, 888, 512), Vector4(890, 471, 948, 512), Vector4(503, 408, 561, 466), Vector4(563, 408, 621, 466)])
+shader_parameter/a_metre = 240.0
+shader_parameter/metal = 0.45
+shader_parameter/rough = 0.42
+shader_parameter/bright = 0.55
+shader_parameter/worn_edges = 2.6
+
+[sub_resource type="Resource" id="on_hand_cannon_drum"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x39")
+look = SubResource("hand_cannon_drum")
+
+[sub_resource type="ShaderMaterial" id="hand_cannon_collars"]
+resource_name = "hand_cannon_collars"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(670, 436, 0, 0), Vector4(702, 436, 0, 0), Vector4(835, 537, 0, 0), Vector4(897, 537, 0, 0), Vector4(149, 438, 0, 0), Vector4(213, 438, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(656, 408, 686, 464), Vector4(688, 408, 718, 464), Vector4(805, 520, 865, 552), Vector4(867, 520, 927, 552), Vector4(118, 408, 180, 468), Vector4(182, 408, 244, 468)])
+shader_parameter/a_metre = 240.0
+shader_parameter/metal = 0.55
+shader_parameter/rough = 0.45
+shader_parameter/bright = 0.58
+
+[sub_resource type="Resource" id="on_hand_cannon_collars"]
+script = ExtResource("x2")
+own = ExtResource("x9")
+on_shape = ExtResource("x40")
+look = SubResource("hand_cannon_collars")
+
+[sub_resource type="ShaderMaterial" id="hand_cannon_grip"]
+resource_name = "hand_cannon_grip"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/blood_map = ExtResource("x7")
+shader_parameter/view_at = Array[Vector4]([Vector4(38, 576, 0, 0), Vector4(60, 576, 0, 0), Vector4(676, 574, 0, 0), Vector4(700, 574, 0, 0), Vector4(83, 576, 0, 0), Vector4(107, 576, 0, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(28, 561, 48, 591), Vector4(50, 561, 70, 591), Vector4(665, 561, 687, 587), Vector4(689, 561, 711, 587), Vector4(72, 561, 94, 591), Vector4(96, 561, 118, 591)])
+shader_parameter/a_metre = 240.0
+shader_parameter/metal = 0
+shader_parameter/rough = 0.8
+shader_parameter/bright = 0.55
+
+[sub_resource type="Resource" id="on_hand_cannon_grip"]
+script = ExtResource("x2")
+own = ExtResource("x12")
+on_shape = ExtResource("x41")
+look = SubResource("hand_cannon_grip")
+
+[resource]
+script = ExtResource("x1")
+things = Array[ExtResource("x2")]([SubResource("on_sword_blade"), SubResource("on_sword_guard"), SubResource("on_sword_collars"), SubResource("on_sword_grip"), SubResource("on_sword_wraps"), SubResource("on_sword_bands"), SubResource("on_sword_cap"), SubResource("on_player_upper_arm_r_steel"), SubResource("on_player_upper_arm_r_alloy"), SubResource("on_player_upper_arm_r_dark"), SubResource("on_player_forearm_r_steel"), SubResource("on_player_forearm_r_alloy"), SubResource("on_player_forearm_r_dark"), SubResource("on_player_hand_round_r_steel"), SubResource("on_player_hand_round_r_alloy"), SubResource("on_player_hand_round_r_dark"), SubResource("on_player_hand_round_r_leather"), SubResource("on_player_hand_gun_r_steel"), SubResource("on_player_hand_gun_r_alloy"), SubResource("on_player_hand_gun_r_dark"), SubResource("on_player_hand_gun_r_leather"), SubResource("on_player_hand_open_r_steel"), SubResource("on_player_hand_open_r_alloy"), SubResource("on_player_hand_open_r_dark"), SubResource("on_player_hand_open_r_leather"), SubResource("on_player_upper_arm_l_steel"), SubResource("on_player_upper_arm_l_alloy"), SubResource("on_player_upper_arm_l_dark"), SubResource("on_player_forearm_l_steel"), SubResource("on_player_forearm_l_alloy"), SubResource("on_player_forearm_l_dark"), SubResource("on_player_hand_round_l_steel"), SubResource("on_player_hand_round_l_alloy"), SubResource("on_player_hand_round_l_dark"), SubResource("on_player_hand_round_l_leather"), SubResource("on_player_hand_fist_l_steel"), SubResource("on_player_hand_fist_l_alloy"), SubResource("on_player_hand_fist_l_dark"), SubResource("on_player_hand_fist_l_leather"), SubResource("on_player_hand_claw_l_steel"), SubResource("on_player_hand_claw_l_alloy"), SubResource("on_player_hand_claw_l_dark"), SubResource("on_player_hand_claw_l_leather"), SubResource("on_hand_cannon_rails"), SubResource("on_hand_cannon_coils"), SubResource("on_hand_cannon_frame"), SubResource("on_hand_cannon_plugs"), SubResource("on_hand_cannon_hoses"), SubResource("on_hand_cannon_butt"), SubResource("on_hand_cannon_claw"), SubResource("on_hand_cannon_drum"), SubResource("on_hand_cannon_collars"), SubResource("on_hand_cannon_grip")])

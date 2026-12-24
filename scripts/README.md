@@ -25,6 +25,7 @@ One file, one job. Every script starts with a few lines that say what it is for;
 | `settings/` | the pause menu's settings: [docs/settings.md](../docs/settings.md) | `setting_defs.gd` |
 | `audio/` | what a sound is made of (`Sfx` plays them) | `bank_sound.gd` |
 | `skies/` | a place's sky and light (`Skies` puts them up) | `sky_look.gd` |
+| `pixels/` | the pixel look, and the blood that stays on who you hurt: [docs/pixel_look.md](../docs/pixel_look.md) | `pixel_look.gd` |
 | `arcade/` | the machines whose screen runs a whole game, and the coins they bet | `arcade_cabinet.gd` |
 | [net/](net/README.md) | playing online; parked | its README |
 

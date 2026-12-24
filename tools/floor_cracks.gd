@@ -1,11 +1,13 @@
 extends SceneTree
 ## Draws the cracks a slam breaks the floor with (assets/textures/floor_cracks/, Fx.break_floor): three kinds of
 ## picture for each of them, seen from above: the dark cracks (see-through between them), how the broken pieces lean
-## (normal), and where they glow. Run it after changing a number here:
+## (normal), and where they glow. The first and the last also in big pixels (the folder pixels/ beside them), for the
+## pixel look (docs/pixel_look.md). Run it after changing a number here:
 ##   Godot --headless --path . --script res://tools/floor_cracks.gd
 
 const OUT := "res://assets/textures/floor_cracks/"
 const SIZE := 1024
+const PIXELS := 160   ## as big as those of the floor they're on
 const KINDS := 2
 const STONE := Color(0.075, 0.065, 0.06)   ## inside a crack
 
@@ -14,7 +16,7 @@ var near: PackedFloat32Array   ## how deep inside a crack each pixel is (0 = not
 
 
 func _initialize() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + "pixels"))
 	for kind in KINDS:
 		rng.seed = 7411 + kind * 97
 		_draw(kind + 1)
@@ -85,6 +87,25 @@ func _draw(kind: int) -> void:
 	_keep(dark, "dark_%d" % kind)
 	_keep(bump, "lean_%d" % kind)
 	_keep(glow, "glow_%d" % kind)
+	_keep(_in_pixels(dark, false), "pixels/dark_%d" % kind)
+	_keep(_in_pixels(glow, true), "pixels/glow_%d" % kind)
+
+
+## The same in big pixels, the thin cracks too: one is a crack if a third of it is. Three steps from clear to full.
+func _in_pixels(img: Image, glows: bool) -> Image:
+	var fine := img.duplicate() as Image
+	fine.clear_mipmaps()
+	fine.resize(PIXELS * 3, PIXELS * 3, Image.INTERPOLATE_BILINEAR)
+	var out := Image.create_empty(PIXELS, PIXELS, false, Image.FORMAT_RGBA8)
+	for y in PIXELS:
+		for x in PIXELS:
+			var all: Array[Color] = []
+			for i in 9:
+				all.append(fine.get_pixel(x * 3 + i % 3, y * 3 + floori(i / 3.0)))
+			all.sort_custom(func(a: Color, b: Color) -> bool: return a.v > b.v if glows else a.a > b.a)
+			var step := roundf((all[2].v if glows else all[2].a) * 3.0) / 3.0
+			out.set_pixel(x, y, Color(step, step, step) if glows else Color(STONE, step))
+	return out
 
 
 ## One crack: short straight bits, each turning a little, `wide` at its start and nothing at `to` from the middle.

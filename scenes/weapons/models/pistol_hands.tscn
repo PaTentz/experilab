@@ -24,11 +24,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/plugs.res" id="m_plugs"]
 [ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/hoses.res" id="m_hoses"]
 [ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon/butt.res" id="m_butt"]
-
-[sub_resource type="PrimitiveMesh" id="mesh_grip"]
-script = ExtResource("2")
-size = Vector3(0.086, 0.15, 0.105)
-bevel = 0.013
+[ext_resource type="PrimitiveMesh" path="res://assets/models/hand_cannon/grip.tres" id="m_grip"]
 
 [sub_resource type="QuadMesh" id="mesh_screen"]
 size = Vector2(0.091, 0.067)
@@ -305,7 +301,7 @@ mesh = ExtResource("m_collars")
 transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, -0.085, 0.092)
 material_override = ExtResource("leather")
 cast_shadow = 0
-mesh = SubResource("mesh_grip")
+mesh = ExtResource("m_grip")
 
 [node name="Hand" type="Marker3D" parent="."]
 transform = Transform3D(0, 0, 1, 0.966, 0.259, 0, -0.259, 0.966, 0, 0, -0.085, 0.092)

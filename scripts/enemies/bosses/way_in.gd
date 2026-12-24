@@ -15,6 +15,10 @@ const SLANT := 0.16      ## the hole's top is this much of its height further to
 const HOLE_SHADER := preload("res://assets/shaders/way_in_hole.gdshader")
 const SHAFT_SHADER := preload("res://assets/shaders/way_in_light.gdshader")
 
+# In the pixel look: the stone round the hole, and one of the empty ones that hang in the room behind it.
+const STONE_PICTURE := preload("res://assets/textures/painted/blade_hall_stone.png")
+const HANGING_PICTURE := preload("res://assets/textures/painted/blade_hung.png")
+
 static var _hole_look: ShaderMaterial
 static var _shaft_look: ShaderMaterial
 
@@ -66,6 +70,8 @@ func _ready() -> void:
 		_hole_look.shader = HOLE_SHADER
 		_shaft_look = ShaderMaterial.new()
 		_shaft_look.shader = SHAFT_SHADER
+		_hole_look.set_shader_parameter(&"stone_picture", STONE_PICTURE)
+		_hole_look.set_shader_parameter(&"hanging", HANGING_PICTURE)
 		_hole_look.set_shader_parameter(&"colour", WallCuts.LIGHT)   # (the light in his cuts)
 		_shaft_look.set_shader_parameter(&"colour", WallCuts.LIGHT)
 

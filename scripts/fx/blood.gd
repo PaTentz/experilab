@@ -16,6 +16,9 @@ const SIZES := [0.5, 0.5, 0.5, 0.8, 0.8, 1.2, 1.7, 2.6]
 const FADE := 2.0            ## seconds a mark takes to go
 const DEEP := 0.7            ## metres up and down a pool or a splash reaches (over a small step, not up a wall)
 
+const A_WHOLE_TRY := 7200.0  ## seconds (stays())
+const MOST_IN_A_TRY := 6000  ## marks at once while they stay that long
+
 class Drop:
 	var from: Vector3
 	var speed: Vector3
@@ -50,6 +53,9 @@ var _rides := {}             # what moves (its instance id) -> its Ride
 var _rider := {}             # a mark -> what it rides on
 var _seen_through := 0.0     # Effects Opacity as it's drawn now
 var _last_until := -1.0      ## the last mark is gone by then
+var _whole_try := false      # there are some that stay till the try is over
+var _sinking: StaticBody3D   # a whole floor on its way down (floor_goes())...
+var _sinking_from: Vector4   # ...where the middle of its top was, and how far round that it reaches
 
 
 func _init() -> void:
@@ -60,6 +66,7 @@ func _init() -> void:
 
 ## None of it left (a restart).
 func clear() -> void:
+	_sinking = null
 	for d: Variant in pools:
 		if is_instance_valid(d):
 			(d as Node).queue_free()
@@ -80,10 +87,48 @@ func _start_over() -> void:
 
 
 func _no_marks() -> void:
+	_whole_try = false
 	_next_mark = 0
 	_where.clear()
 	_rides.clear()
 	_rider.clear()
+
+
+## Seconds a mark stays. In the pixel look: till the try is over.
+static func stays() -> float:
+	return A_WHOLE_TRY if PixelLook.bleeds() else Fx.blood_time
+
+
+## What stays till the try is over: seen or not (PixelLook, its switches). Out of sight it's still there.
+func show_whole_try(yes: bool) -> void:
+	for d: Variant in pools:
+		if is_instance_valid(d) and (d as Node).has_meta(&"whole_try"):
+			(d as Node3D).visible = yes
+	if _marks != null:
+		(_marks.material_override as ShaderMaterial).set_shader_parameter(&"whole_try_ones", yes)
+
+
+## A whole floor goes down with the small marks on it, up to `far` metres round `what` (LooseFloor: the middle of its top). Once `what` is gone
+## another floor lies where it was, and they lie on that. (Thousands of them, too many to move one by one: the card does it.)
+func floor_goes(what: StaticBody3D, far: float) -> void:
+	_sinking = what
+	_sinking_from = Vector4(what.global_position.x, what.global_position.y, what.global_position.z, far)
+
+
+# How far down it is, as it's drawn now.
+func _sunk() -> float:
+	if not is_instance_valid(_sinking) or not _sinking.is_inside_tree():
+		_sinking = null
+		return 0.0
+	return _sinking_from.y - _sinking.get_global_transform_interpolated().origin.y
+
+
+func _moves(on: Object) -> bool:
+	return on is AnimatableBody3D or (on != null and on == _sinking)
+
+
+func _most() -> int:   # (some of a whole try there, out of sight: room for them too, or the next one would sweep them away)
+	return maxi(Fx.max_blood_marks, MOST_IN_A_TRY) if (PixelLook.bleeds() or _whole_try) and Fx.max_blood_marks > 0 else Fx.max_blood_marks
 
 
 ## How many drops are in the air (tests).
@@ -130,7 +175,10 @@ func _process(delta: float) -> void:
 		return
 	_now += delta
 	(_air.material_override as ShaderMaterial).set_shader_parameter(&"now", _now)
-	(_marks.material_override as ShaderMaterial).set_shader_parameter(&"now", _now)
+	var look := _marks.material_override as ShaderMaterial
+	look.set_shader_parameter(&"now", _now)
+	look.set_shader_parameter(&"sinking_from", _sinking_from)
+	look.set_shader_parameter(&"sunk", _sunk())
 	if _seen_through != Fx.effects_opacity:
 		_seen_through = Fx.effects_opacity
 		for m: MultiMeshInstance3D in [_air, _marks]:
@@ -165,8 +213,8 @@ func _look_ahead(d: Drop, space: PhysicsDirectSpaceState3D, ray: PhysicsRayQuery
 	if not hit.is_empty() and not (hit["collider"] is CharacterBody3D or hit["collider"] is RigidBody3D):   # (somebody alive: past them)
 		d.lands = d.seen_to + STEP * ray.from.distance_to(hit["position"]) / maxf(ray.from.distance_to(ray.to), 0.0001)
 		d.hit = hit
-		if hit["collider"] is AnimatableBody3D:
-			d.saw = _solid_at(hit["collider"] as AnimatableBody3D)
+		if _moves(hit["collider"]):
+			d.saw = _solid_at(hit["collider"] as PhysicsBody3D)
 	d.seen_to += STEP
 
 
@@ -176,8 +224,8 @@ func _land(d: Drop) -> void:
 	var on: Object = d.hit["collider"]
 	var at: Vector3 = d.hit["position"]
 	var n: Vector3 = d.hit["normal"]
-	if on is AnimatableBody3D:   # (it moved on since)
-		var moved := _solid_at(on as AnimatableBody3D) * d.saw.affine_inverse()
+	if _moves(on):   # (it moved on since)
+		var moved := _solid_at(on as PhysicsBody3D) * d.saw.affine_inverse()
 		at = moved * at
 		n = (moved.basis * n).normalized()
 	var v := d.speed + Vector3.DOWN * GRAVITY * d.lands
@@ -226,13 +274,13 @@ func _goes_on(at: Vector3, n: Vector3, way: Vector3, far: float) -> float:
 
 func _put(xf: Transform3D, how: Color, color: Color, on: Object = null) -> void:
 	_be_there()
-	var most := Fx.max_blood_marks
+	var most := _most()
 	var mm := _marks.multimesh
 	if mm.instance_count != most:   # (the Lab's slider moved: they start over)
 		mm.visible_instance_count = 0
 		mm.instance_count = most
 		_no_marks()
-	xf.basis.z = Vector3(_now, Fx.blood_time + FADE, randf() * 50.0)
+	xf.basis.z = Vector3(_now, stays() + FADE, randf() * 50.0)
 	if _rider.has(_next_mark):   # (the oldest makes room)
 		var old: Ride = _rides.get(_rider[_next_mark])
 		if old != null:
@@ -240,6 +288,8 @@ func _put(xf: Transform3D, how: Color, color: Color, on: Object = null) -> void:
 		_rider.erase(_next_mark)
 	if on is AnimatableBody3D:
 		xf = _ride_on(on as AnimatableBody3D, _next_mark, xf)
+	elif _moves(on):   # (as if it had landed before that floor went)
+		xf.origin.y += _sinking_from.y - _solid_at(_sinking).origin.y
 	if _next_mark >= _where.size():
 		_where.resize(_next_mark + 1)
 	_where[_next_mark] = xf
@@ -248,7 +298,8 @@ func _put(xf: Transform3D, how: Color, color: Color, on: Object = null) -> void:
 	mm.set_instance_color(_next_mark, color.srgb_to_linear())
 	mm.visible_instance_count = maxi(mm.visible_instance_count, _next_mark + 1)
 	_next_mark = (_next_mark + 1) % most
-	_last_until = _now + Fx.blood_time + FADE
+	_last_until = maxf(_last_until, _now + stays() + FADE)
+	_whole_try = _whole_try or PixelLook.bleeds()
 	landed += 1
 
 
@@ -267,7 +318,7 @@ func _ride_on(what: AnimatableBody3D, which: int, xf: Transform3D) -> Transform3
 
 
 # Where its solid is, as rays find it: a step ahead of the node, that hears of it at the next one.
-static func _solid_at(what: AnimatableBody3D) -> Transform3D:
+static func _solid_at(what: PhysicsBody3D) -> Transform3D:
 	return PhysicsServer3D.body_get_state(what.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM)
 
 
@@ -328,9 +379,11 @@ func _lay(picture: Texture2D, at: Vector3, n: Vector3, across: float, secs: floa
 	(on as Node if on is AnimatableBody3D else Fx.world()).add_child(d)   # (one that moves takes it along)
 	d.global_transform = Transform3D(EffectStage.lying_on(n).rotated(n, randf() * TAU), at)
 	EffectStage.keep(pools, d, Fx.max_blood_pools)
+	if PixelLook.bleeds():
+		d.set_meta(&"whole_try", true)
 	d.create_tween().tween_property(d, "size", Vector3(across, DEEP, across), maxf(secs, 0.01)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var end := d.create_tween()
-	end.tween_interval(secs + Fx.blood_time)
+	end.tween_interval(secs + stays())
 	end.tween_property(d, "modulate:a", 0.0, FADE)
 	end.tween_callback(d.queue_free)
 	return d
@@ -354,7 +407,7 @@ func _be_there() -> void:
 	_free.assign(range(most))
 	for i in most:
 		_air.multimesh.set_instance_transform(i, Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO))
-	_marks = _drawn(QuadMesh.new(), MARK, maxi(Fx.max_blood_marks, 1), true)
+	_marks = _drawn(QuadMesh.new(), MARK, maxi(_most(), 1), true)
 	(_marks.material_override as ShaderMaterial).set_shader_parameter(&"fade", FADE)
 	_marks.multimesh.visible_instance_count = 0
 

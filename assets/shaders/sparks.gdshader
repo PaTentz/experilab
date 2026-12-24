@@ -1,4 +1,5 @@
 shader_type particles;
+#include "res://assets/shaders/pixels.gdshaderinc"
 // A burst of sparks on the graphics card (Fx.spray draws it, SparkLook says how): thrown out of one
 // spot in a pattern, slowed by the air, falling, bouncing off the ground, shrinking away.
 
@@ -38,7 +39,7 @@ float rnd(uint n, uint seed) {
 // How a spark sits: along its flight (a streak), or tumbling.
 mat3 pose(vec3 v, float w, float age, uint n, uint seed) {
 	float fast = length(v);
-	if (streak > 0.0 && fast > 0.05) {
+	if (streak > 0.0 && fast > 0.05 && !pixel_look) {   // (in the pixel look: square bits, not thin lines)
 		vec3 y = v / fast;
 		vec3 x = normalize(abs(y.y) < 0.95 ? cross(y, vec3(0.0, 1.0, 0.0)) : cross(y, vec3(1.0, 0.0, 0.0)));
 		return mat3(x * w, y * (w + fast * streak * min(age * 12.0, 1.0)), cross(x, y) * w);
@@ -72,7 +73,7 @@ void start() {
 	VELOCITY = d * push * speed * mix(1.0, rnd(n, s + 3u), speed_vary) + vec3(0.0, lift, 0.0);
 	CUSTOM.x = -spray_time * rnd(n, s + 4u);                                  // its age (below 0: not out yet)
 	CUSTOM.y = max(life * mix(1.0, rnd(n, s + 5u), life_vary), 0.01);
-	CUSTOM.z = width * mix(1.0, rnd(n, s + 6u), width_vary);
+	CUSTOM.z = width * mix(1.0, rnd(n, s + 6u), width_vary) * (pixel_look && streak > 0.0 ? 1.3 : 1.0);
 	CUSTOM.w = 0.0;
 	vec4 c = colors[min(int(rnd(n, s + 7u) * float(color_count)), color_count - 1)];
 	COLOR = vec4(c.rgb * bright, c.a);
@@ -120,7 +121,7 @@ void process() {
 		}
 		USERDATA2.x += DELTA * smoothstep(0.5, 3.0, length(VELOCITY));
 		mat3 p = pose(VELOCITY, max(w, 0.00001), rests ? USERDATA2.x : CUSTOM.x, INDEX, RANDOM_SEED);
-		if (streak > 0.0) {
+		if (streak > 0.0 && !pixel_look) {
 			p[1] *= clamp(w / max(CUSTOM.z, 0.00001), 0.001, 1.0);
 		}
 		TRANSFORM[0].xyz = p[0];

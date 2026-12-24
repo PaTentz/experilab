@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_always;
 #include "res://assets/shaders/noise1.gdshaderinc"
+#include "res://assets/shaders/pixels.gdshaderinc"
 // A cut that has left its blade and keeps going (ShotBody "cut"): a box one metre each way, bent into a crescent.
 // x = along the cut, -z = where it flies. A bright lip in front, dark behind it, torn into strips at the back.
 
@@ -30,16 +31,21 @@ void vertex() {
 }
 
 void fragment() {
-	float back = at.z + 0.5;
-	if (0.5 - at.x > drawn) {
+	vec3 there = at;
+	if (pixel_look) {   // (pixels as big on a long one as on a short one)
+		vec3 many = clamp(round(vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)) / 0.12), vec3(8.0), vec3(400.0));
+		there = (floor((at + 0.5) * many) + 0.5) / many - 0.5;
+	}
+	float back = there.z + 0.5;
+	if (0.5 - there.x > drawn) {
 		discard;
 	}
-	float tip = drawn < 1.0 ? 1.0 - smoothstep(0.0, 0.05, drawn - (0.5 - at.x)) : 0.0;   // (where the blade is drawing it now)
-	float streak = noise1(at.x * 46.0 * grain + 3.0) * 0.6 + noise1(at.x * 150.0 * grain) * 0.4;
-	if (back > 0.22 + streak * 0.8 - 0.06 * sin(TIME * 40.0 + at.x * 30.0 * grain)) {   // (torn into strips behind)
+	float tip = drawn < 1.0 ? 1.0 - smoothstep(0.0, 0.05, drawn - (0.5 - there.x)) : 0.0;   // (where the blade is drawing it now)
+	float streak = noise1(there.x * 46.0 * grain + 3.0) * 0.6 + noise1(there.x * 150.0 * grain) * 0.4;
+	if (back > 0.22 + streak * 0.8 - 0.06 * sin(TIME * 40.0 + there.x * 30.0 * grain)) {   // (torn into strips behind)
 		discard;
 	}
-	float lip = (1.0 - smoothstep(0.0, 0.14, back)) * (1.0 - smoothstep(0.30, 0.50, abs(at.y)));   // (only its very edge)
+	float lip = (1.0 - smoothstep(0.0, 0.14, back)) * (1.0 - smoothstep(0.30, 0.50, abs(there.y)));   // (only its very edge)
 	float near_lip = 1.0 - smoothstep(0.0, 0.5, back);
 	vec3 body = colour.rgb * (0.02 + 0.30 * near_lip * near_lip * streak * streak);   // (dark, like the slit it leaves)
 	ALBEDO = mix(body, mix(colour.rgb, vec3(1.0), 0.6) * bright, max(lip, tip));

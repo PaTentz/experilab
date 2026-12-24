@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://assets/shaders/pixels.gdshaderinc"
 // The little screen on the hand cannon's back: how many rounds are left, in old glowing digits, with a row of
 // marks under them (below 0, when the game has no ammo: its pulse, a line that leaps with each shot, the marks its
 // heat). It flickers when a shot leaves and turns over to `low` when there's little left.
@@ -38,7 +39,8 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0);
+	vec2 uv = pixel_look ? pixel_middle2(UV, vec2(43.0, 36.0)) : UV;
+	vec2 p = vec2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
 	p.x += sin(p.y * 40.0 + TIME * 90.0) * 0.05 * heat;
 	int n = int(clamp(number + 0.5, 0.0, 99.0));
 	vec2 q = (p - vec2(0.0, 0.16)) / vec2(0.62, 0.66);
@@ -53,9 +55,9 @@ void fragment() {
 		d = (1.0 - smoothstep(0.045, 0.10, abs(p.y - y) / (1.0 + 2.5 * abs(beat) + 5.0 * heat))) * step(abs(p.x), 0.84);
 	}
 	float tick = floor((p.x + 0.84) / 1.68 * 12.0);
-	float in_tick = step(0.16, fract((p.x + 0.84) / 1.68 * 12.0)) * step(abs(p.x), 0.84) * step(abs(p.y + 0.78), 0.075);
+	float in_tick = step(pixel_look ? 0.34 : 0.16, fract((p.x + 0.84) / 1.68 * 12.0)) * step(abs(p.x), 0.84) * step(abs(p.y + 0.78), 0.075);
 	d = max(d, in_tick * (tick < share * 12.0 - 0.01 ? 0.8 : 0.07));
-	float lines = 0.82 + 0.18 * sin(UV.y * 150.0);
+	float lines = 0.82 + 0.18 * sin(uv.y * 150.0);
 	vec3 c = mix(low.rgb * (0.75 + 0.25 * sin(TIME * 9.0)), ink.rgb, pulse ? 1.0 : smoothstep(0.17, 0.26, share));
 	float edge = smoothstep(1.0, 0.93, max(abs(p.x), abs(p.y)));
 	ALBEDO = glass.rgb;

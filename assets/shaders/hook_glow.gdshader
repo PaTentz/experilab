@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded;
+#include "res://assets/shaders/pixels.gdshaderinc"
 // What's lit on the hook's launcher (hook_gear.gd). `power`: how bright now. Where vertex red is 1 (the rings on its rails) the light
 // runs along them: vertex blue says how far along each ring sits (0 = at the reel, 1 = at the mouth), `run` where the light is.
 
@@ -20,5 +21,9 @@ void fragment() {
 	float d = abs(fract(COLOR.b - run + 0.5) - 0.5);
 	float lit = power * mix(1.0, 0.25 + 1.5 * smoothstep(0.34, 0.0, d), step(0.5, COLOR.r));
 	float face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	if (pixel_look) {
+		face = floor(face * 3.0 + 0.5) / 3.0;
+		lit = floor(lit * 5.0 + 0.5) / 5.0;
+	}
 	ALBEDO = mix(off.rgb, mix(warm.rgb, hot.rgb, clamp(lit - 0.45, 0.0, 1.0) * (0.4 + 0.6 * face)) * glow * max(lit, 0.2), clamp(lit * 2.0, 0.0, 1.0));
 }

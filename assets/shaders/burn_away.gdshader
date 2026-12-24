@@ -2,6 +2,7 @@ shader_type spatial;
 // A body burning away like paper (BurntBody): the fire starts at a few spots and eats across all its
 // parts as one; a ragged glowing edge, scorched just ahead of it, nothing left behind it.
 render_mode cull_disabled;
+#include "res://assets/shaders/pixels.gdshaderinc"
 
 uniform mat4 to_body;                  // this part's own space -> the body's (metres)
 uniform vec3 starts[8];                // where it catches fire (body space)
@@ -50,11 +51,13 @@ void vertex() {
 }
 
 void fragment() {
+	float many = pixels_here(dFdx(at), dFdy(at), 40.0);
+	vec3 there = pixel_look ? pixel_middle(at, many) : at;
 	float d = 1e9;
 	for (int i = 0; i < start_count; i++) {
-		d = min(d, distance(at, starts[i]));
+		d = min(d, distance(there, starts[i]));
 	}
-	vec3 p = at * grain + shift;
+	vec3 p = there * grain + shift;
 	float n = noise(p) * 0.55 + noise(p * 2.3) * 0.28 + noise(p * 5.1) * 0.17;
 	float wide = ragged * reach;
 	float f = d + (n - 0.5) * wide;                              // (metres the fire must go to get here)
@@ -68,7 +71,7 @@ void fragment() {
 	float ember = dark * smoothstep(0.56, 0.78, noise(p * 7.0)) * 0.35;   // (sparks creeping in the scorched strip)
 	vec4 own = base * texture(base_tex, UV);
 	if (flesh) {
-		own.rgb = mix(base.rgb * (0.35 + 0.9 * noise(at * vec3(40.0, 9.0, 40.0))), bone.rgb * 0.8, smoothstep(0.35, 0.65, COLOR.r)) * COLOR.g;
+		own.rgb = mix(base.rgb * (0.35 + 0.9 * noise(there * vec3(40.0, 9.0, 40.0))), bone.rgb * 0.8, smoothstep(0.35, 0.65, COLOR.r)) * COLOR.g;
 	}
 	vec3 light = shine.rgb * shine_power * (1.0 - smoothstep(0.0, 0.5, burn));   // (its own light goes out)
 	if (plain) {
@@ -83,4 +86,9 @@ void fragment() {
 	METALLIC = metal * (1.0 - dark);
 	ROUGHNESS = mix(rough, 1.0, dark);
 	EMISSION = light * (1.0 - dark) + mix(fire.rgb, vec3(1.0, 0.85, 0.55), hot * hot * 0.7) * glow * hot + fire.rgb * glow * ember;
+	if (pixel_look) {
+		float shade = pixel_shade(at, many, 0.25);
+		ALBEDO *= shade;
+		EMISSION *= shade;
+	}
 }

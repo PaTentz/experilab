@@ -240,6 +240,7 @@ func come_loose(by: float) -> void:
 	_levels_floor(false)
 	for b: StaticBody3D in [_piece, _rim, _shaft]:
 		_there(b, true)
+	Fx.blood.floor_goes(_piece, cut_radius)
 	for m in take_scars():
 		_piece.add_child(m)
 		m.global_transform = Transform3D.IDENTITY
@@ -302,7 +303,7 @@ func _levels_floor(there: bool) -> void:
 				(c as CollisionShape3D).set_deferred("disabled", not there)
 				found = true
 		for m in n.find_children("*", "MeshInstance3D", true, false):
-			if (m as MeshInstance3D).material_override == floor_look.look():
+			if PixelLook.own((m as MeshInstance3D).material_override) == floor_look.look():
 				(m as MeshInstance3D).visible = there
 	if not found:
 		push_warning("%s: no floor of the level is made of %s (floor_look): you go on standing on it as it falls" % [get_path(), floor_look.resource_path.get_file()])

@@ -26,6 +26,11 @@ func _ready() -> void:
 	(%PhaseCounts as Control).draw.connect(_draw_phases)
 
 
+## How much its words cover what's under them now, 0..1.
+func covers() -> float:
+	return (%Box as CanvasItem).modulate.a * (%Dim as CanvasItem).self_modulate.a if is_visible_in_tree() else 0.0
+
+
 ## Fill it in for this frame, with the fight that ended.
 func fill(ui: FightUi) -> void:
 	var a := ui.arena
@@ -212,34 +217,35 @@ static func ordinal(n: int) -> String:
 
 func _draw_phases() -> void:
 	var c := %PhaseCounts as Control
+	var px := PixelHud.text(count_size)
 	var font := c.get_theme_default_font()
-	var line := float(count_size) + 3.0
+	var line := float(px) + 3.0
 	for p: Dictionary in _phases:
 		var x0: float = c.size.x * float(p["lo"])
 		var w: float = c.size.x * (float(p["hi"]) - float(p["lo"]))
-		var y := float(count_size)
+		var y := float(px)
 		var name_: String = p["name"]
-		_text(c, font, Vector2(x0 + (w - font.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, count_size).x) * 0.5, y), name_, Color(count_color, count_color.a * 0.75))
+		_text(c, font, px, Vector2(x0 + (w - font.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) * 0.5, y), name_, Color(count_color, count_color.a * 0.75))
 		y += line
 		var counts: String = p["counts"]
 		var died: String = p["died"]
-		var wc := font.get_string_size(counts + died, HORIZONTAL_ALIGNMENT_LEFT, -1, count_size).x
+		var wc := font.get_string_size(counts + died, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var x := x0 + (w - wc) * 0.5
-		_text(c, font, Vector2(x, y), counts, count_color)
-		_text(c, font, Vector2(x + font.get_string_size(counts, HORIZONTAL_ALIGNMENT_LEFT, -1, count_size).x, y), died, died_color)
+		_text(c, font, px, Vector2(x, y), counts, count_color)
+		_text(c, font, px, Vector2(x + font.get_string_size(counts, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, y), died, died_color)
 		var t: String = p["time"]
 		var b: String = p["best"]
-		var wt := font.get_string_size(t + b, HORIZONTAL_ALIGNMENT_LEFT, -1, count_size).x
+		var wt := font.get_string_size(t + b, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		x = x0 + (w - wt) * 0.5
-		_text(c, font, Vector2(x, y + line), t, best_color if p["new_best"] else died_color if p["died_here"] else split_color)
-		_text(c, font, Vector2(x + font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, count_size).x, y + line), b, best_color)
+		_text(c, font, px, Vector2(x, y + line), t, best_color if p["new_best"] else died_color if p["died_here"] else split_color)
+		_text(c, font, px, Vector2(x + font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, y + line), b, best_color)
 
 
-func _text(c: Control, font: Font, at: Vector2, s: String, col: Color) -> void:
+func _text(c: Control, font: Font, px: int, at: Vector2, s: String, col: Color) -> void:
 	if s == "":
 		return
-	c.draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, count_size, 3, Color(0, 0, 0, 0.85 * col.a))
-	c.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, count_size, col)
+	c.draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 3, Color(0, 0, 0, 0.85 * col.a))
+	c.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 
 func _draw_marks() -> void:

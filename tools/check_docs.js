@@ -17,7 +17,7 @@ const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..");
 const TOP = ["addons", "assets", "dialogue", "docs", "lab", "legacy", "prototypes", "resources", "scenes", "scripts", "tests", "tools"];
-const NOT_OURS = new Set([".git", ".godot", "node_modules", "addons", "legacy", "prototypes", "runs"]);
+const NOT_OURS = new Set([".git", ".godot", ".claude", "node_modules", "addons", "legacy", "prototypes", "runs"]);
 const FILE = "gd|tscn|tres|res|md|js|sh|ps1|json|jsonl|gdshader|gdshaderinc|cfg|bat|dialogue|dll|godot";
 // Written as Class.member, but Godot's own.
 const GODOT_HAS = new Set(["new", "name", "position", "rotation", "global_position", "queue_free", "get_node", "emit", "connect", "tres", "tscn", "gd"]);

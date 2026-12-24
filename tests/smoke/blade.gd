@@ -2655,7 +2655,7 @@ func _dark_checks() -> void:
 		await physics_frame
 		row["after"] = {"phase": f.phase, "fights": f.situation, "place": ar.place, "dead": f.health.is_dead, "time runs": not ar.in_interlude, "you as you were": player.is_spared() == hurt_was, "brain": f.situation == (&"fight" if f.brain_on else &"idle"),
 			"top": fl._top.light_energy, "cuts": fl._lamps.map(func(l) -> float: return l.light_energy), "on him": fl._on_it.light_energy if fl._on_it != null else 0.0,
-			"dark mood": root.get_node("Skies").has_mood(fl.DARK_MOOD), "hangs": rig.hangs, "drunk": rig.drunk, "under": rig.hide_pieces().all(func(m) -> bool: return m.material_override == rig.under),
+			"dark mood": root.get_node("Skies").has_mood(fl.DARK_MOOD), "hangs": rig.hangs, "drunk": rig.drunk, "under": rig.hide_pieces().all(func(m) -> bool: return PixelLook.own(m.material_override) == rig.under),
 			"same moves": f.moves == f.def.moves, "speed": f.speed, "rally": f.def.phases[1].rally == f.def.phases[0].rally}
 		player.invulnerable = true
 		# the same boss: its blade goes exactly where it would with the body holding it

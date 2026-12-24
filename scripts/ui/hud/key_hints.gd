@@ -39,7 +39,7 @@ func update() -> void:
 	_for_pad = Pad.using_pad
 	if _open == folded():
 		_open = not _open
-		_place()
+		place()
 	if _open:
 		label.text = _controller_keys() if _for_pad else _keyboard_keys()
 	else:
@@ -47,9 +47,10 @@ func update() -> void:
 
 
 ## Open: along the bottom, in what's left of the panel's right. Folded: small, in the bottom right corner.
-func _place() -> void:
+func place() -> void:
 	label.modulate.a = 1.0 if _open else FOLDED_ALPHA
-	label.add_theme_font_size_override("font_size", OPEN_SIZE if _open else FOLDED_SIZE)
+	label.add_theme_font_size_override("font_size", PixelHud.text(OPEN_SIZE if _open else FOLDED_SIZE))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if PixelHud.on else TextServer.AUTOWRAP_OFF   # (those letters are wider: more lines, upward)
 	label.anchor_left = 0.0 if _open else 1.0
 	label.offset_left = HudPanel.RIGHT + MARGIN if _open else -FOLDED_WIDE
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if _open else HORIZONTAL_ALIGNMENT_RIGHT

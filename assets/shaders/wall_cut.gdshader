@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled, depth_draw_never;
 #include "res://assets/shaders/noise1.gdshaderinc"
+#include "res://assets/shaders/pixels.gdshaderinc"
 // A cut that stays in the wall of a boss's hall (WallCuts): a thin torn gap, and the pale, still light behind it. UV = metres to its side, metres
 // along it. UV2.x = how long it is (below 0: it has no ends), UV2.y = its own number.
 
@@ -11,13 +12,14 @@ instance uniform float shown = 1.0;
 instance uniform float drunk = 0.0;   // its light ran out (into the boss, phase 3): a dark line
 
 void fragment() {
-	float d = abs(UV.x);
-	float m = UV.y;
-	float s = sign(UV.x) * 31.0 + UV2.y;
+	vec2 uv = pixel_look ? pixel_middle2(UV, vec2(12.0)) : UV;
+	float d = abs(uv.x);
+	float m = uv.y;
+	float s = sign(uv.x) * 31.0 + UV2.y;
 	float thin = UV2.x < 0.0 ? 1.0 : smoothstep(0.0, 1.6, m) * smoothstep(0.0, 1.6, UV2.x - m);
 	float edge = gap * (0.45 + 0.8 * noise1(m * 1.7 + s) + 0.3 * noise1(m * 8.0 + s)) * thin;
 	float chip = edge + gap * 1.8 * thin * pow(noise1(m * 4.0 - s), 2.0);
-	float aa = fwidth(d) + 0.003;
+	float aa = (pixel_look ? 0.0 : fwidth(d)) + 0.003;
 	float open = 1.0 - smoothstep(edge - aa, edge + aa, d);
 	float stone = 1.0 - smoothstep(chip - aa, chip + aa, d);
 	float halo = exp(-max(d - edge, 0.0) * 8.0) * smoothstep(0.6, 0.3, d) * thin;

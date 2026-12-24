@@ -37,6 +37,7 @@ Most models in `assets/models/` are `.res` files made by a script here, not by h
 | The hook's launcher and claw | `hook_parts.gd` |
 | The arcade machines | `grandma_cabinet.gd`, `ritual_cabinet.gd`, `tower_cabinet.gd` (`carving.gd`: what they share) |
 | Pictures | `stone_textures.gd` (stone, bone, rust), `floor_cracks.gd` (what a slam does to the floor) |
+| Everything painted for the pixel look: walls, the Blade, your hands, the letters | `painted/`: [docs/pixel_look.md](../docs/pixel_look.md#change-what-is-painted) says which script draws what |
 | The wind you hear at high speed | `wind_loop.gd` |
 
 ## The rest

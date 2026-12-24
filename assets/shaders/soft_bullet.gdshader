@@ -4,6 +4,7 @@ shader_type spatial;
 // near each pixel's line of sight passes to the middle line decides how bright it is. Fx.soft_line
 // makes its materials; the Lab's Soft or sharp flashes sets softness, core and glow.
 render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://assets/shaders/pixels.gdshaderinc"
 
 uniform vec4 color : source_color = vec4(1.0);
 uniform float softness : hint_range(0.0, 1.0) = 0.8; // how much of its thickness is the fade
@@ -40,6 +41,10 @@ void fragment() {
 	float e = max(half_len - r_out, 0.0);
 	float flat2 = max(dot(way.xy, way.xy), 1e-6);
 	float z = clamp(eye.z - way.z * dot(eye.xy, way.xy) / flat2, -e, e);
+	if (pixel_look) {
+		float cell = max(r_out * 0.7, 0.02);
+		z = e > cell ? clamp((floor(z / cell) + 0.5) * cell, -e, e) : z;
+	}
 	vec3 to_mid = vec3(0.0, 0.0, z) - eye;
 	float d = length(to_mid - way * dot(to_mid, way));
 	float front = e > 1e-4 ? 0.5 - 0.5 * z / e : 1.0;   // 1 at its front end, 0 at its back
@@ -50,6 +55,10 @@ void fragment() {
 	if (hang_speed > 0.0) {
 		float age = hang_t - (half_len - z) / hang_speed;
 		a *= hang_fade > 1e-4 ? 1.0 - clamp((age - hang_stays) / hang_fade, 0.0, 1.0) : step(age, hang_stays);
+	}
+	if (pixel_look) {
+		a = floor(a * 3.0 + 0.6) / 3.0;
+		x = floor(x * 4.0 + 0.5) / 4.0;
 	}
 	ALBEDO = mix(color.rgb, middle, core * smoothstep(0.45, 0.95, x)) * (1.0 + glow * smoothstep(0.1, 1.0, x));
 	ALPHA *= a * color.a;

@@ -48,7 +48,7 @@ var _fade: Tween
 @onready var _status: Label = %Status   # (only while it says something)
 @onready var _hint: Label = %KnobHint   # what the setting under the mouse does
 @onready var _window_stats: Label = %PanelStats
-@onready var _corner_stats: Label = %Stats
+@onready var corner_stats: Label = %Stats   ## the small numbers in the corner of the game
 @onready var _ab_tag: Label = %AbTag
 @onready var _slow_tag: Label = %SlowTag
 
@@ -634,8 +634,8 @@ func _show_search(query: String) -> void:
 # ---------------------------------------------------------------- the numbers in the corner
 
 func _show_stats(delta: float) -> void:
-	_corner_stats.visible = _corner_wanted()
-	if not (_corner_stats.visible or Lab.is_open):
+	corner_stats.visible = _corner_wanted()
+	if not (corner_stats.visible or Lab.is_open):
 		return
 	_stats_in -= delta   # (4 times a second is plenty to read: less text layout)
 	if _stats_in > 0.0:
@@ -654,7 +654,7 @@ func _show_stats(delta: float) -> void:
 			if what[1]:
 				doing.append(what[0])
 		text += "\nspeed %.1f   dash %.1f   time x%.2f\n%s" % [you.velocity.length(), you.dash.charges, Engine.time_scale, " ".join(doing)]
-	_corner_stats.text = text
+	corner_stats.text = text
 	_window_stats.text = text
 
 
