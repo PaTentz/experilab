@@ -132,6 +132,7 @@ var mover: Mover              ## how it gets around (always one: without a "Move
 var posture: Posture          ## (null: it never breaks)
 var reflexes: Reflexes        ## (null: no reflexes)
 var feel: FighterFeel         ## (null: no hit-stop, flash, flinches, entrance or death moment)
+var strings: FighterStrings   ## online, a friend's game runs it, here it only does as it does there (null, and always when you play alone: this one does)
 var tether: Tether            ## (null: no cord to another one)
 var gaze: Gaze                ## (null: it sees like anyone; else it only finds you with its light)
 var parts: Array[BodyPart] = []
@@ -334,6 +335,9 @@ func _physics_process(delta: float) -> void:
 	if situation == &"dead":
 		return
 	body.let_through()
+	if strings != null:
+		strings.tick(delta)
+		return
 	if _down_next > 0.0:   # (parried: after the swing's own tick is done)
 		var t := _down_next
 		_down_next = 0.0
@@ -498,6 +502,8 @@ func _idle_update(delta: float) -> void:
 ## It sees you (or you hit it, idle or on its way home): the fight starts (its music; its
 ## entrance move the first time only).
 func notice() -> void:
+	if strings != null:
+		return
 	if situation != &"idle" and situation != &"home":
 		return
 	if patrol != null:
@@ -854,7 +860,7 @@ func _goes_with_the_swing(delta: float) -> void:
 ## Start a move now (the picker does this; reflexes, phases, practice and tests can too).
 ## False if it has no animation, it's dead or broken, or a broken part took it.
 func start_move(m: MoveDef) -> bool:
-	if m == null or situation == &"dead" or situation == &"broken" or situation == &"held" or blocked.has(m.id) or not has_animation(m.id) or not mover.allows(self, m):
+	if m == null or strings != null or situation == &"dead" or situation == &"broken" or situation == &"held" or blocked.has(m.id) or not has_animation(m.id) or not mover.allows(self, m):
 		return false
 	var to: ArenaSpot = null
 	if m.spot >= 0:
@@ -1011,6 +1017,8 @@ func move_flags() -> int:
 
 ## The wind-up starts: its sound, and it tracks you at the move's tell speed.
 func tell() -> void:
+	if strings != null:
+		return
 	if legs.waits:   # (it still runs at you: FighterLegs calls this as its wind-up begins)
 		return
 	stage = Stage.TELL
@@ -1025,6 +1033,9 @@ func tell() -> void:
 
 ## The hit shape `shape` is live: it hits you (once) while you're inside it.
 func strike_on(shape: StringName) -> void:
+	if strings != null:
+		strings.strikes()
+		return
 	if move == null:
 		return
 	if stage != Stage.STRIKE:   # (the first shape of this swing: its sound)
@@ -1048,6 +1059,8 @@ func strike_off(shape: StringName) -> void:
 
 ## This shape, still on, starts another swing (Doorway's arm): a blow of its own, that hits, is guarded and glints like the first.
 func strike_again(shape: StringName) -> void:
+	if strings != null:
+		return
 	_landed.erase(shape)
 	parry_window.begin_again()
 
@@ -1100,6 +1113,8 @@ func shoot(which := 0, from := NodePath("")) -> void:
 
 ## Its move's floor stab number `which` (0 = the first): a line of them across where you'll be.
 func stab(which := 0) -> void:
+	if strings != null:
+		return
 	if move == null or which < 0 or which >= move.stabs.size():
 		push_warning("%s: move %s stabs %d but has none there" % [name, move.id if move != null else &"-", which])
 		return
@@ -1116,14 +1131,14 @@ func plant() -> void:
 
 ## It leaps to the move's spot (MoveDef.spot) in an arc over `time` seconds, `height` metres above the straight line at the top.
 func leap(time: float, height := 3.0) -> void:
-	if spot != null:
+	if spot != null and strings == null:
 		FighterLeaps.to_spot(self, time, height)
 
 
 ## It leaps at you, in an arc over `time` seconds, `height` metres over the straight line at the top. It aims where you'll be
 ## (MoveDef.leap_lead) and commits: it doesn't steer in the air. A wall on the way stops it.
 func leap_at_you(time: float, height := 1.2) -> void:
-	if target != null and is_instance_valid(target):
+	if target != null and is_instance_valid(target) and strings == null:
 		FighterLeaps.at_you(self, time, height)
 
 
@@ -1138,13 +1153,13 @@ func guard_down() -> void:
 
 ## It takes off, one that walks and flies too (WalkFlyMover); on anything else it does nothing.
 func take_off() -> void:
-	if not mover.take_off(self):
+	if strings == null and not mover.take_off(self):
 		_stays_where_it_is.call_deferred()
 
 
 ## ...and it comes down where it is, to walk again.
 func land() -> void:
-	if not mover.land(self):
+	if strings == null and not mover.land(self):
 		_stays_where_it_is.call_deferred()
 
 
@@ -1157,7 +1172,7 @@ func _stays_where_it_is() -> void:
 
 ## A follow-up may start right here (the move's followups, at its followup_chance).
 func chain() -> void:
-	if move == null:
+	if move == null or strings != null:
 		return
 	if def.longest_string > 0 and _in_row >= def.longest_string:   # (it has to stop, whatever you do now)
 		return
@@ -1400,6 +1415,8 @@ func cut_parried(of_swing: int) -> void:
 
 ## It's striking now with something a parry can meet: how long that leaves it down (seconds), else 0.
 func parry_now() -> float:
+	if strings != null:   # (its blow is for a friend: theirs to parry)
+		return 0.0
 	if move == null or _down or situation == &"dead":
 		return 0.0
 	var w := parry_window
@@ -1444,6 +1461,8 @@ func parried_by_you() -> void:
 ## poise), and can start the next phase. A hazard or lava (hit.kind &"hazard") only hurts it:
 ## it doesn't count as you hitting it (no habits learnt, no noticing you, never a finisher).
 func receive_hit(hit: HitInfo) -> HitResult:
+	if strings != null:
+		return strings.hit(hit)
 	if guard.meets(hit):
 		if situation == &"idle" or situation == &"home":
 			notice()
@@ -1497,7 +1516,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 	if r.killed:
 		if ends_it and def.dies_to_heal > 0.0 and hit.by is Player:
 			(hit.by as Player).healing.give(def.dies_to_heal, "close_kill")
-	else:
+	elif strings == null:
 		_after_hit(hit, part, yours, finisher, r)
 	return r
 
@@ -1987,6 +2006,8 @@ func _go_down() -> void:
 
 
 func _die() -> void:
+	if strings != null:
+		strings.lets_go()
 	_go_down()
 	if music_now() != null:
 		Fighters.music_check()   # (another one fighting with music keeps it; none: the place's music)
@@ -1999,7 +2020,7 @@ func _die() -> void:
 
 ## (Brood) The one it came out of died: so does it.
 func dies_with_mother() -> void:
-	if is_inside_tree() and not health.is_dead:
+	if strings == null and is_inside_tree() and not health.is_dead:   # (online, a friend's game runs it: that one says so)
 		health.take_damage(health.health + 1.0, global_position)
 
 
@@ -2080,6 +2101,8 @@ func leaping() -> bool:
 
 ## Off the floor: launched, thrown, jumping (rip it out: what you tear out of it in the air is doubled).
 func in_air() -> bool:
+	if strings != null:
+		return strings.flies
 	return push.just_lifted() or flight != null or mover.airborne(self)   # (a flyer flying isn't: its mover says)
 
 

@@ -4,7 +4,7 @@ class_name FightRecords
 ##
 ## One fight's record: {tries, best, best_phase, won, wins, best_time, total_time (seconds, every try), cleared / died: {phase: times you
 ## got past it / a try ended in it}, killed_by: {what: times it killed you}, best_split: {phase: your fastest time through it}, best_style,
-## best_style_letter, best_style_score, wall_cuts, best_wave (the endless mode: the furthest wave you reached)}.
+## best_style_letter, best_style_score, wall_cuts, best_wave, best_wave_together (the endless mode: the furthest wave you reached, alone and with friends)}.
 
 const PATH := "user://fight_records.json"
 

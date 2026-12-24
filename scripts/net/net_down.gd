@@ -13,6 +13,7 @@ const RANGE := 2.5          ## how close a friend has to stand to bring you back
 const TIME := 3.0           ## seconds they have to stay there
 const BACK_HEALTH := 0.4    ## the share of your health you get up with
 const SAFE_AFTER := 1.5     ## seconds nothing can hurt you once you're up
+const ALL_DOWN := 0.6       ## seconds everyone has to be down before it's lost: you see your friends a moment late, one may just be getting up
 
 var down := false           ## you're down right now
 var revive := 0.0           ## (you, down) 0..1: how far a friend has brought you back
@@ -22,6 +23,7 @@ var revives := 0            ## (tests) times a friend brought you back
 var lost_together := 0      ## (tests) fights lost because everyone was down
 
 var _label: Label
+var _all_down := 0.0
 
 
 func _ready() -> void:
@@ -58,14 +60,15 @@ static func friends_up() -> Array[RemotePlayer]:
 	return friends_here().filter(func(r: RemotePlayer) -> bool: return not is_down(r))
 
 
-## You just died: go down instead of losing? (a fight together, someone else still up)
+## You just died: go down instead of losing? (a fight together. Everyone else down too: then it's lost in a moment, tick())
 func can_go_down() -> bool:
-	return Net.online() and Net.fights.in_fight() and not Net.fights.watched_place() and not friends_up().is_empty()
+	return Net.online() and Net.fights.in_fight() and not Net.fights.watched_place() and not friends_here().is_empty()
 
 
 func go_down(p: Player) -> void:
 	down = true
 	revive = 0.0
+	_all_down = 0.0
 	downs += 1
 	p.crawling = true   # on the ground: you can crawl and look around, nothing else
 
@@ -115,7 +118,11 @@ func tick() -> void:
 		if revive >= 1.0:
 			revives += 1
 			get_up(p)
-		elif friends_up().is_empty():   # everyone's down: lost, for all of you
+		elif not friends_up().is_empty():
+			_all_down = 0.0
+		elif _all_down < ALL_DOWN:
+			_all_down += delta
+		else:   # everyone's down: lost, for all of you
 			var run := get_tree().get_first_node_in_group("run") as Run
 			if run != null and run.lose_together():
 				lost_together += 1
@@ -134,7 +141,9 @@ func tick() -> void:
 func _show(here: Array[RemotePlayer]) -> void:
 	var lines: PackedStringArray = []
 	if down:
-		if revive > 0.0:
+		if friends_up().is_empty():
+			lines.append("DOWN")
+		elif revive > 0.0:
 			lines.append("GETTING UP  %d%%" % roundi(revive * 100.0))
 		else:
 			lines.append("DOWN")

@@ -7,7 +7,8 @@ extends Node
 ## everyone has answered or the time is up; nobody joins after that.
 ## The host keeps the list of fights (who leads, who's in) and passes the messages on.
 ## Each fight is a place of its own (Net.place): two fights of the same boss don't mix.
-## In some of them only the leader fights and the others watch (ModeInfo.friends_watch: NetWatch shows them the fight); in the rest everyone has
+## In some of them only the leader fights and the others watch (ModeInfo.friends_watch: NetWatch shows them the fight); the endless mode's
+## waves (ModeInfo.waves) you fight together (NetWaves); in the rest everyone has
 ## the boss for themselves (README.md, what is missing).
 
 const PLACE_BASE := 1000           ## a fight's place number is this + its own number
@@ -67,9 +68,20 @@ func waiting() -> bool:
 	return Net.online() and not fight.is_empty() and leader() == Net.my_id() and not bool(fight.get("closed", true))
 
 
-## Can this mode be fought together? Every boss can.
+## Can this mode be fought together? Every boss can, and the waves.
 static func shared(mode: int) -> bool:
-	return Modes.boss_of(mode) != ""
+	return Modes.boss_of(mode) != "" or is_waves(mode)
+
+
+## Waves of enemies (the endless mode)?
+static func is_waves(mode: int) -> bool:
+	var m := Modes.get_mode(mode)
+	return m != null and m.waves
+
+
+## You're in waves, where each of you runs a part of the enemies (NetWaves).
+func shared_out() -> bool:
+	return in_fight() and is_waves(int(fight.mode))
 
 
 # ---------------------------------------------------------------- opening a door (Run._on_door)
@@ -175,6 +187,9 @@ func _left(id: int, peer: int) -> void:
 			if not (f.answered as Dictionary).has(p):
 				_tell(p, ["gone", id])
 		_reg.erase(id)
+	elif f.closed:
+		for p: int in f.roster:   # (who's still in it)
+			_tell(p, ["closed", id, f.roster])
 
 
 func _close_fights_of(peer: int) -> void:
@@ -310,7 +325,7 @@ func reset() -> void:
 func _show_invite() -> void:
 	var boss := Modes.boss_of(int(invite.mode))
 	var left := maxf((int(invite.until) - Time.get_ticks_msec()) / 1000.0, 0.1)
-	Net.ask.ask("fight", ("%s is going in to fight %s.  Go in and watch?" if is_to_watch(int(invite.mode)) else "%s is going in to fight %s.  Join?")
+	Net.ask.ask("fight", ("%s is going into %s.  Join?" if is_waves(int(invite.mode)) else "%s is going in to fight %s.  Go in and watch?" if is_to_watch(int(invite.mode)) else "%s is going in to fight %s.  Join?")
 		% [invite.name, boss if boss != "" else Modes.key_of(int(invite.mode)).to_upper()],
 		left, answer)
 

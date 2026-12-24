@@ -329,9 +329,9 @@ func _mark_shot(key: int, at: Vector3, velocity: Vector3, parryable: bool, me: V
 	return true
 
 
-# It's doing something to you that can reach you.
+# It's doing something to you that can reach you. (One that a friend's game runs goes for them.)
 func _attacking(f: Fighter, me: Vector3) -> bool:
-	return f.fighting() and f.move != null and f.move.is_attack() and (f.stage == Fighter.Stage.TELL or f.stage == Fighter.Stage.STRIKE) \
+	return f.strings == null and f.fighting() and f.move != null and f.move.is_attack() and (f.stage == Fighter.Stage.TELL or f.stage == Fighter.Stage.STRIKE) \
 		and f.global_position.distance_to(me) <= f.move.max_range + warn_margin
 
 

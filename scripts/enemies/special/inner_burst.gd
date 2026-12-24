@@ -4,6 +4,7 @@ extends Node
 ## just then (or send its own shot back into it) and it goes off in there: it breaks, and what flies off hurts
 ## the other enemies near it. Never you.
 
+signal shown()                 ## (online) friends see it too: show_it() there
 signal burst_open(hurt: int)   ## it went off, and this many others were hurt
 
 ## It can burst. Off = hurting it in its wind-up is like hurting it any other time.
@@ -47,7 +48,12 @@ func _physics_process(_delta: float) -> void:
 func _on_hit(hit: HitInfo, r: HitResult) -> void:
 	if not enabled or _gone or r.damage <= 0.0 or hit.soft or hit.kind == &"hazard" or hit.kind == &"condition":
 		return
-	if _holding or (by_its_shot and hit.kind == &"parry"):
+	if _holding or hit.has(FighterStrings.CAUGHT) or (by_its_shot and hit.kind == &"parry"):
+		if _f.strings != null:   # (a friend's game runs it, and bursts it. Dead by this hit: you see it now, not when they've heard)
+			if r.killed:
+				_gone = true
+				show_it()
+			return
 		_gone = true
 		go_off.call_deferred(hit)   # (after the hit that did it is done)
 
@@ -55,10 +61,9 @@ func _on_hit(hit: HitInfo, r: HitResult) -> void:
 func go_off(hit: HitInfo) -> void:
 	if not _f.is_inside_tree():
 		return
+	show_it()
+	shown.emit()
 	var at := Combat.center(_f)
-	if look != null:
-		Fx.kill_burst(at, _f.feel.death_color if _f.feel != null else Color.WHITE, look)
-	Sfx.play_def(sound, at, 1.0, _f.voice)
 	var near: Array[Fighter] = []
 	for o in Fighters.near(_f.global_position, reach):
 		if o != _f and damage > 0.0 and Combat.can_hurt(o) and Combat.reaches(at, o):
@@ -70,6 +75,14 @@ func go_off(hit: HitInfo) -> void:
 			o.receive_hit(_piece(hit, damage, Combat.closest_point(o, at), (Combat.center(o) - at).normalized()))
 	burst_open.emit(near.size())
 	_gone = _f.health.is_dead   # (it lived: it can burst again)
+
+
+## What you see and hear of it, and no more.
+func show_it() -> void:
+	var at := Combat.center(_f)
+	if look != null:
+		Fx.kill_burst(at, _f.feel.death_color if _f.feel != null else Color.WHITE, look)
+	Sfx.play_def(sound, at, 1.0, _f.voice)
 
 
 # One piece of it hitting something: yours, like the hit that set it off.

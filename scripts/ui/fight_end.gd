@@ -96,7 +96,7 @@ func _lost(a: FightArena, player: Player) -> void:
 func _reached(a: EndlessArena, player: Player) -> void:
 	_only(["DeathLine", "Title", "Sub", "BestTime", "KilledBy", "StyleRow", "Hint"])
 	var r := a.record()
-	var best := int(r.get("best_wave", 0))
+	var best := a.best_wave()
 	_line("DeathLine", a.killer.death_title if a.killer != null else "")
 	(%Title as Label).text = "WAVE %d" % a.number
 	(%Title as Label).modulate = Color.WHITE

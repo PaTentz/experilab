@@ -12,6 +12,7 @@ func sections() -> Array:
 	return [
 		section("endlessmode", "The endless mode: waves, the sign first, the place changes, your best wave, trying again", func() -> void: await _endless_checks()).on_main(),
 		section("endlessplace", "The endless mode's place: its blocks, each layout's walkable floor and places, doors in it", func() -> void: await _endless_place_checks()).on_main(),
+		section("endlessfriends", "The endless mode with friends: an enemy a friend's game runs does as it does there, hurts nobody here, takes your hits, and can become yours", func() -> void: await _endless_friends_checks()).on_main(),
 		section("endlesswaves", "The endless mode's waves on paper: points, prices, who comes when; its settings in the Lab", func() -> void: await _endless_waves_checks()),
 	]
 
@@ -185,6 +186,176 @@ func _endless_checks() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_endless.json"))
 	await _mode_back(10)
 	_check("endless: elsewhere there's no wave number", not get_first_node_in_group("hud").get_node("WaveNumber").number.visible, [])
+
+
+# ---------------------------------------------------------------- with friends
+
+const APART := Vector3(30, 0, 0)
+
+## Every kind twice: a real one after a friend's figure, and 30 m further one on strings that does as the first does (its state goes through
+## the bytes that go over the line), with you standing where the friend stands there. (Two and three whole games: tests/run_net.sh.)
+func _endless_friends_checks() -> void:
+	var strings: GDScript = load("res://scripts/enemies/fighter/fighter_strings.gd")
+	var NW: GDScript = load("res://scripts/net/net_waves.gd")
+	await _switch_mode(ENDLESS, 20)
+	var player = get_first_node_in_group("player")
+	var a = get_first_node_in_group("run").fight
+	a.set_physics_process(false)
+	var pals := []
+	for at: Vector3 in [Vector3(-15, 0, 0), Vector3(15, 0, 0)]:
+		var r = load("res://scripts/net/remote_player.gd").new()
+		r.setup("Pal", 5 + pals.size())
+		a.add_child(r)
+		r.global_position = at
+		pals.append(r)
+	var t = load("res://scripts/net/friend_target.gd").new()
+	t.friend = pals[0]
+	pals[0].add_child(t)
+	player.global_position = pals[1].global_position
+	var by_theirs := [0]
+	player.hurt.connect(func(_x) -> void:
+		var by = player.last_hurt_by
+		by_theirs[0] += 1 if is_instance_valid(by) and by is Fighter and by.strings != null else 0)
+	var pairs := {}   # kind -> [the real one, the one on strings, the moves of each, your hits on it, the furthest they were off]
+	var scenes: Array = a.rules.plan.enemies.map(func(e) -> PackedScene: return e.scene)
+	scenes.append(a.HATCHES)
+	for i in scenes.size():
+		var two := []
+		for k in 2:
+			var f = scenes[i].instantiate()
+			a.add_child(f)
+			f.place_at(Vector3(-15, 6.0 if f.mover is FlyMover else 0.1, 0) + Vector3(0, 0, 14).rotated(Vector3.UP, TAU * i / scenes.size()) + APART * k)
+			two.append(f)
+		var kind: String = scenes[i].resource_path.get_file().get_basename()
+		var p := [two[0], two[1], [], [], 0.0]
+		pairs[kind] = p
+		var e = NW.Foe.new()
+		e.f = two[0]
+		e.names = NetWatch.names_of(two[0])
+		if two[0]._anim != null:
+			two[0]._anim.animation_finished.connect(func(id: StringName) -> void: e.ended = id)
+		strings.put_on(two[1], func() -> Array: return _over_the_line(NW, e), func() -> Node3D: return pals[1], func(h, r) -> void: p[3].append([h, r]))
+		for k in 2:
+			two[k].move_started.connect(func(id: StringName) -> void: p[2].append([k, id]))
+		two[0].notice()
+	var wait_for_each_other := [Fighters.fight_tickets, Fighters.shooters]
+	Fighters.fight_tickets = 99   # (all of them attack at once)
+	Fighters.shooters = 99
+	var sack := [false, false, false]   # (one thrown at the friend: you can hit it, it bursts here, and the real one there)
+	for i in 720:
+		await physics_frame
+		player.global_position = pals[1].global_position
+		player.health = player.max_health
+		for kind: String in pairs:
+			var p: Array = pairs[kind]
+			for part in p[0].get_children():
+				if part.has_method("tells"):
+					p[1].get_node(NodePath(part.name)).shows(part.tells().map(_shifted.bind(pairs)))
+			if p[0].move != null and p[1].move != null and i > 5:
+				p[4] = maxf(p[4], (p[1].global_position - APART).distance_to(p[0].global_position))
+		if not sack[0]:
+			for s in get_nodes_in_group("shots"):
+				if s is Shot and s.told and s.shooter == pairs.deepmouth[1] and Shot.shootable_on(root.get_tree(), s.global_position + Vector3.UP, s.global_position + Vector3.DOWN) == s:
+					s.set_off()
+					var real: Shot = NW.shoots_down(pairs.deepmouth[0], s.global_position - APART)
+					sack = [true, s.ended, real != null and real.shot_down and real.ended and not real.cosmetic]
+					break
+	_check("endless with friends: you can shoot down an egg sack thrown at a friend, and it's gone in their game too", sack == [true, true, true], sack)
+	var same := {}
+	for kind: String in pairs:
+		var moves: Array = pairs[kind][2]
+		var there: Array = moves.filter(func(m: Array) -> bool: return m[0] == 0).map(func(m: Array) -> StringName: return m[1])
+		var here: Array = moves.filter(func(m: Array) -> bool: return m[0] == 1).map(func(m: Array) -> StringName: return m[1])
+		same[kind] = (there.size() > 0 or pairs[kind][0].move_names().is_empty()) and here.size() >= there.size() - 1 and here == there.slice(0, here.size()) and pairs[kind][4] < 3.0
+		if not same[kind]:
+			print("  ", kind, " there ", there, " here ", here, " off ", pairs[kind][4], " ", pairs[kind][0].situation, " ", pairs[kind][1].situation)
+	_check_all("endless with friends: each kind, run by a friend's game, does here what it does there, move by move", same)
+	_check("endless with friends: what goes for a friend never hurts you, though you stand where they do", by_theirs[0] == 0, by_theirs)
+	# Your hits: you see them at once, and the game that runs it does the same with what it's told.
+	var hits := {}
+	var how := {}
+	var dead := {}
+	for kind: String in pairs:
+		var p: Array = pairs[kind]
+		if not p[1].mover.lets_hit(p[1], HitInfo.make(1.0, Vector3.FORWARD, "test")):   # (in the ground, in the wall)
+			hits[kind] = p[1].receive_hit(HitInfo.make(50.0, Vector3.FORWARD, "test")).damage == 0.0 and p[3].is_empty()
+			continue
+		p[0].health.health = p[0].health.max_health
+		p[1].health.health = p[1].health.max_health
+		for share: float in [0.2, 5.0]:
+			var h := HitInfo.make(p[1].health.max_health * share, Vector3.FORWARD, "test", 0, PackedStringArray(["bullet"]))
+			h.at = p[1].body.chest()
+			h.by = player
+			if kind == "choir" and share > 1.0:   # (killed as it lights up)
+				h.tags = h.tags + PackedStringArray([strings.CAUGHT])
+			var r = p[1].receive_hit(h)
+			var told: Array = p[3].back() if not p[3].is_empty() else [null, null]
+			var over: Array = bytes_to_var(var_to_bytes(strings.pack(p[1], h)))   # (as it goes over the line)
+			var got: HitInfo = strings.unpack(p[0], over, pals[0])
+			strings.lands(p[0], got, r.damage, r.killed)
+			if share < 1.0:
+				how[kind] = [r.damage, r.killed, got.at.distance_to(p[0].to_global(p[1].to_local(h.at))), p[0].health.health, p[1].health.health, p[0].mover.lets_hit(p[0], got)]
+				hits[kind] = told[0] == h and r.damage > 0.0 and not r.killed and got.at.distance_to(p[0].to_global(p[1].to_local(h.at))) < 1.5 \
+					and absf(p[0].health.health - p[1].health.health) < 0.1 * p[0].health.max_health
+			else:
+				dead[kind] = r.killed and p[0].health.is_dead and p[1].health.is_dead
+			if share < 1.0 and kind in ["beast", "headsman", "hatchling", "winch", "knock", "undertaker"]:   # (these live on, for the next check)
+				break
+	_check_all("endless with friends: your hit on a friend's enemy counts at once, and the same in their game", hits, how)
+	_check_all("endless with friends: killed here, it's dead there", dead)
+	var bursts: Array = [0, 1].map(func(k: int) -> bool: return pairs.choir[k].find_children("*", "InnerBurst", true, false).all(func(b) -> bool: return b._gone))
+	_check("endless with friends: a Choir you kill as it lights up bursts on your screen too", bursts == [true, true], bursts)
+	# It turns to you: from now on this game runs it. It lay open there (they went down): it's up again.
+	var winch = pairs.winch[1]
+	var held = pairs.headsman[1]
+	winch.tether.shows([held, 1, false])
+	var snaps := [0]
+	winch.tether.snapped.connect(func(who) -> void: snaps[0] += 1 if who == held else 0)
+	held.knocked_down.emit(1.0)   # (while a friend's game runs the Winch, that one says what becomes of the cord)
+	snaps.append(winch.tether.on == held)
+	var mine := {}
+	var on: Array = pairs.keys().filter(func(k: String) -> bool: return not pairs[k][1].health.is_dead)
+	for kind: String in on:
+		pairs[kind][0].queue_free()
+		var f = pairs[kind][1]
+		f.strings._lies_open(0.8)
+		f.strings.take_off()
+		mine[kind] = f.move_names().is_empty() and f.strings == null and f.target == player and not f.is_down()   # (the Winch attacks through others)
+		f.move_started.connect(func(_id: StringName) -> void: mine[kind] = f.strings == null and f.target == player)
+	held.knock_down(0.5)
+	_check("endless with friends: the Winch that turned to you holds who it held, and knocking that one down snaps its cord", snaps == [1, true] and winch.tether.on == null, snaps)
+	await _until(func() -> bool:
+		player.health = player.max_health
+		return mine.values().all(func(ok: bool) -> bool: return ok), 900)
+	_check_all("endless with friends: one that turns to you is yours: it comes for you by itself", mine)
+	Fighters.fight_tickets = wait_for_each_other[0]
+	Fighters.shooters = wait_for_each_other[1]
+	for r in pals:
+		r.queue_free()
+	player.health = player.max_health
+	await _mode_back(10)
+
+
+# How a fighter is, after it went through a packet, 30 m further.
+func _over_the_line(NW: GDScript, e) -> Array:
+	var out := StreamPeerBuffer.new()
+	NW._write(out, e)
+	out.seek(2)   # (after its number)
+	var frame: Array = NW._row_in(out, 0.0)
+	frame[NetWatch.AT] += APART
+	return frame
+
+
+# What a part tells of the first one, as it's true of the second.
+func _shifted(v: Variant, pairs: Dictionary) -> Variant:
+	if v is Transform3D:
+		return (v as Transform3D).translated(APART)
+	if v is Fighter:
+		for p: Array in pairs.values():
+			if p[0] == v:
+				return p[1]
+		return null
+	return v
 
 
 # ---------------------------------------------------------------- the place

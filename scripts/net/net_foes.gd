@@ -87,7 +87,8 @@ func take(from: int, m: Array) -> void:
 # ---------------------------------------------------------------- the game that runs the place
 
 func _on_node_added(n: Node) -> void:
-	if Net.runs_here() and n is Projectile and not (n as Projectile).cosmetic and not (n is Shot and (n as Shot).yours) and not Net.fights.watched_place():
+	if Net.runs_here() and n is Projectile and not (n as Projectile).cosmetic and not (n is Shot and (n as Shot).yours) \
+			and not Net.fights.watched_place() and not Net.fights.shared_out():
 		_new.append(n as Projectile)   # (your own are told as your move: Shot.fire_yours)
 
 

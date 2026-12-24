@@ -83,7 +83,7 @@ func _net_checks() -> void:
 	pl.sliding = was_sliding
 	_check("net: your slide goes out in your update (as a slide, and low)", pf[0] & RP.F_SLIDE and pf[0] & RP.F_LOW, pf)
 	# The two-game test (tests/run_net.sh): its players compile, and say every number it reads off them.
-	var said: String = load("res://tests/net/net_bots.gd").report()
+	var said: String = load("res://tests/net/net_bots.gd").report() + " " + load("res://tests/net/waves_bots.gd").SAYS
 	var not_said := []
 	var asked := 0
 	for line: String in FileAccess.get_file_as_string("res://tests/run_net.sh").split("\n"):
@@ -407,7 +407,7 @@ func _net_down_checks() -> void:
 	await _down_feed(net, pal, 5)
 	var down_again: bool = net.down.down and run.state == run.State.FIGHT
 	pal[1] = 16
-	await _down_feed(net, pal, 40)
+	await _down_feed(net, pal, 80)   # (NetDown.ALL_DOWN, and you see them a moment late)
 	var lost: bool = run.state == run.State.LOST and net.down.lost_together >= 1 and not player.crawling and player.process_mode == Node.PROCESS_MODE_DISABLED   # (lost: no more crawling)
 	# Win while down: you won too, and you're up.
 	pal[1] = 0

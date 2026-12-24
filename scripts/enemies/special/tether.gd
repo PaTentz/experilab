@@ -147,8 +147,11 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	_rest -= delta
 	_pull_show -= delta
-	if on != null and (not is_instance_valid(on) or on.health.is_dead):
+	if (on != null or cord != Cord.NONE) and (not is_instance_valid(on) or on.health.is_dead):   # (one that was taken away counts as null)
 		_let_go()
+	if _f.strings != null:   # (online, a friend's game runs it: shows() says who it holds)
+		_hum(delta)
+		return
 	if _f.situation == &"idle" or _f.situation == &"home":
 		_let_go()
 		return
@@ -179,11 +182,13 @@ func _physics_process(delta: float) -> void:
 ## The one that's next to attack: one attacking now, else the one that has waited longest.
 func _pick() -> Fighter:
 	var best: Fighter = null
-	var best_score := -1.0
+	var best_score := -INF
 	for o in others():
 		if not o.fighting() or tied(o):
 			continue
 		var s := 1000.0 if o.situation == &"move" and o.move != null and o.move.is_attack() else o.waited()
+		if o.strings != null:   # (a friend's game runs that one, it can't be pulled from here: only when there's no other)
+			s -= 100000.0
 		if s > best_score:
 			best_score = s
 			best = o
@@ -193,22 +198,27 @@ func _pick() -> Fighter:
 func _tie(who: Fighter) -> void:
 	if who == null:
 		return
-	on = who
+	_hold(who)
 	_leapt = false
-	on.knocked_down.connect(_on_knocked)
-	on.thrown_up.connect(_on_thrown)
 	_set_cord(Cord.LOOSE)
 	corded.emit(on)
 
 
+# The one on the cord (null: nobody).
+func _hold(who: Fighter) -> void:
+	if on != null and is_instance_valid(on) and on.knocked_down.is_connected(_on_knocked):
+		on.knocked_down.disconnect(_on_knocked)
+		on.thrown_up.disconnect(_on_thrown)
+	on = who
+	if on != null:
+		on.knocked_down.connect(_on_knocked)
+		on.thrown_up.connect(_on_thrown)
+
+
 func _let_go() -> void:
-	if on != null and is_instance_valid(on):
-		if on.knocked_down.is_connected(_on_knocked):
-			on.knocked_down.disconnect(_on_knocked)
-			on.thrown_up.disconnect(_on_thrown)
 	if cord != Cord.NONE:
 		_rest = cord_rest
-	on = null
+	_hold(null)
 	_set_cord(Cord.NONE)
 
 
@@ -220,6 +230,8 @@ func _set_cord(c: Cord) -> void:
 
 ## Waiting for its leap to miss.
 func _watch() -> void:
+	if on.strings != null:
+		return
 	if on.move == null or not on.move.is_attack():
 		_leapt = false
 	elif on.leaping():
@@ -253,7 +265,7 @@ static func _flat(v: Vector3) -> Vector3:
 
 ## Something of yours threw it up at `v` m/s: the cord has it now.
 func _on_thrown(v: float) -> void:
-	if v < reel_from or _f.situation != &"fight" or _f.health.is_dead or cord == Cord.REELING:
+	if v < reel_from or _f.strings != null or _f.situation != &"fight" or _f.health.is_dead or cord == Cord.REELING:
 		return
 	_set_cord(Cord.REELING)
 
@@ -303,6 +315,8 @@ func _crash() -> void:
 
 
 func _on_knocked(_time: float) -> void:
+	if _f.strings != null:
+		return
 	var who := on
 	Sfx.play_def(snap_sound, (Combat.center(_f) + Combat.center(who)) * 0.5)
 	_let_go()
@@ -352,6 +366,23 @@ func _hum(delta: float) -> void:
 	if _hum_in <= 0.0 and hum != null:
 		_hum_in = maxf(hum_every, 0.2)
 		Sfx.play_def(hum, _f.global_position)
+
+
+## (Online, for the friends' games: FighterStrings) Who it holds, and how.
+func tells() -> Array:
+	return [on if is_instance_valid(on) else null, cord, _pull_show > 0.0]
+
+
+func shows(what: Array) -> void:
+	if what.size() < 3 or not what[1] is int or not what[2] is bool:
+		return
+	if what[0] as Fighter != on:
+		_hold(what[0] as Fighter)
+	_set_cord(clampi(int(what[1]), 0, Cord.REELING) as Cord if on != null else Cord.NONE)
+	if what[2]:
+		_pull_show = 0.6
+		if on != null:
+			Sfx.play_def(tight_sound, on.global_position + Vector3.UP)
 
 
 ## Is the cord pulling right now (tight and bright)?

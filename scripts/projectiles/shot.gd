@@ -51,6 +51,8 @@ var links := 0                ## (that one) how many other bullets in the air it
 var chasing := false          ## (that one) it had something to fly at
 var only_shown := false       ## (cosmetic) a copy of an enemy's in a friend's fight that you watch (NetWatch): it does all it does but hit, and it isn't coming at you
 
+var told := false             ## (only_shown) you can shoot it down all the same: the game it's from is told (NetWaves)
+
 # How it's going.
 var age := 0.0                ## seconds since it was fired
 var ended_at := Vector3.ZERO   ## where
@@ -220,7 +222,7 @@ static func shootable_on(tree: SceneTree, a: Vector3, b: Vector3, skip: Shot = n
 	var best_d := INF
 	for n: Node in tree.get_nodes_in_group("shots"):
 		var s := n as Shot
-		if s == null or s == skip or s.is_parried or s.cosmetic or s.ended or s.def.shoot_size <= 0.0 or s.age < s.def.shoot_after:
+		if s == null or s == skip or s.is_parried or (s.cosmetic and not s.told) or s.ended or s.def.shoot_size <= 0.0 or s.age < s.def.shoot_after:
 			continue
 		var at := Geometry3D.get_closest_point_to_segment(s.global_position, a, b)
 		var d := a.distance_squared_to(at)
@@ -261,6 +263,8 @@ func set_off() -> void:
 	shot_down = true
 	Telemetry.count("grenades_shot" if yours else "shots_shot_down")
 	Fx.hitstop(0.05)
+	if told:
+		Net.waves.say_shot_down(shooter as Fighter if is_instance_valid(shooter) else null, global_position)
 	end(global_position, Vector3.ZERO, false)
 
 

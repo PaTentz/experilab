@@ -124,6 +124,9 @@ big health bar, the countdown and the clock; a normal enemy gets a small bar ove
 **Its rig**, for a body too complicated to animate node by node: a script on `Body` (scripts/enemies/bodies/) that turns a few numbers into a
 pose. The animations key those numbers. `BladeRig`, for example, takes where the blade points and hangs the body behind it.
 
+**Fought with friends** (the endless mode online): a part that works something out by itself or touches the player by itself needs a line or two
+for it: [scripts/net/README.md](../scripts/net/README.md), "Waves you fight together". The `endlessfriends` test checks every kind in the waves.
+
 **The scripts.** scripts/enemies/ has a [README](../scripts/enemies/README.md) with every folder and who calls whom.
 
 ## Moves

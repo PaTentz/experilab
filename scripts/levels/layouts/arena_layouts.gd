@@ -75,6 +75,11 @@ func moving() -> bool:
 	return _next >= 0 or _standing().any(func(b: LayoutBlock) -> bool: return b.moving())
 
 
+## The one that stands, or is on its way in (-1: none yet).
+func to_come() -> int:
+	return _next if _next >= 0 else now
+
+
 ## Any but the one that stands.
 func another(rng: RandomNumberGenerator) -> int:
 	if layouts.size() < 2:

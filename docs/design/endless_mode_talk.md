@@ -119,3 +119,11 @@ best one saved. How it works and how to make a layout: [endless_mode.md](../endl
 **Claude's own first guesses, all settings or files, nothing agreed:** all your health and dashes back at each wave, as in ULTRAKILL (Lab > Enemies > Endless mode > Full Health Each Wave); the prices and from which wave each enemy
 comes; how fast it gets harder; the size of the hall (72 by 72 by 32 metres); you can start at a later wave to try it, as practice that isn't saved.
 **Still open:** full health each wave or not; can you hit an enemy while it's still coming (today: no, it isn't there yet); what it's called; where its door is.
+
+**User (2026-12-24):** "we need a portal in vertigo that takes me there (it should work in online too obviously so i can go with my friends as party and kill everything)"
+**Built (2026-12-24):**
+- The yellow door ENDLESS on VERTIGO's plaza.
+- With your party: everyone is asked at the door, and you all fight the same enemies. Each enemy is after one of you at a time, and that one can dodge and parry it without any delay. How it works: [endless_mode.md](../endless_mode.md), "With friends".
+**Claude's own first guesses, nothing agreed:** you die = you're down until a friend gets you up or the next wave comes, as the online boss fights had it; all down = over for all; the best wave together is kept apart from your own;
+an enemy turns to somebody else who is 8 metres nearer.
+**Asked by Claude:** should more enemies come when more of you play? Today it's as many as alone. My pick: yes, or it gets easier with every friend.

@@ -256,16 +256,17 @@ func _spawn(at: Vector3, vel: Vector3, way: Vector3) -> void:
 	if side.is_empty() and Shot.alive >= Shot.max_alive:
 		return
 	var f := shooter as Fighter if depth == 0 and is_instance_valid(shooter) else null
+	var theirs := is_instance_valid(shooter) and shooter is Fighter and (shooter as Fighter).strings != null   # (online, a friend's game runs it: here its shots only show)
 	if f != null and _walled(f, at):
 		return
 	var by := shooter if shooter != null and is_instance_valid(shooter) else null
 	var who := target if target_ok() else null
 	if def.shot is BeamDef:
-		if side.is_empty():
+		if side.is_empty() and not theirs:
 			Beam.fire(def, get_parent(), by, muzzle if is_instance_valid(muzzle) else null, who, at, vel if vel.length() > 0.001 else way, depth == 0)
 		return
 	var swing := f.swing_of(def.shot) if f != null else 0
-	if side.is_empty() and swing == 0 and ShotField.fire(get_parent(), def.shot, by, who, at, vel, depth, at_point != Vector3.INF):
+	if side.is_empty() and swing == 0 and not theirs and ShotField.fire(get_parent(), def.shot, by, who, at, vel, depth, at_point != Vector3.INF):
 		return
 	var k := Shot.new()
 	k.def = def.shot
@@ -280,6 +281,10 @@ func _spawn(at: Vector3, vel: Vector3, way: Vector3) -> void:
 	k.aims = def
 	k.aside = at_point != Vector3.INF
 	k.take_side(side)
+	if theirs:
+		k.cosmetic = true
+		k.only_shown = true
+		k.told = true
 	k.swing = swing
 	k.glinted = swing > 0 and f.parry_window.open
 	get_parent().add_child(k)

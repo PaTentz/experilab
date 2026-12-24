@@ -84,7 +84,7 @@ func _setup() -> void:
 		_fighters_on(false)   # still through the 3-2-1
 		way_in = WayIn.begins(fight, false)
 		start_warmup()
-		if (not fight.has_boss() or fight.pair != null) and not Net.fights.waiting():   # (two that wait for you with their backs to you: no 3-2-1)
+		if (not fight.has_boss() or fight.pair != null) and (info.waves or not Net.fights.waiting()):   # (two that wait for you with their backs to you: no 3-2-1)
 			start_fight()
 	else:
 		_set_state(State.SANDBOX)
@@ -164,7 +164,7 @@ func _on_player_died() -> void:
 		return
 	if state != State.FIGHT and state != State.WARMUP:
 		return
-	if Net.down.can_go_down():   # a fight together, a friend still up: down, not out (NetDown)
+	if Net.down.can_go_down():   # a fight together: down, not out (NetDown)
 		Net.down.go_down(player)
 		return
 	_lose()
@@ -172,6 +172,8 @@ func _on_player_died() -> void:
 
 ## Online: you were down and now everyone is: the fight is lost (true if it just ended here).
 func lose_together() -> bool:
+	if fight is EndlessArena:   # (it ends like any fight in an arena: _on_fight_lost)
+		return (fight as EndlessArena).all_down()
 	if state != State.FIGHT and state != State.WARMUP:
 		return false
 	_lose()

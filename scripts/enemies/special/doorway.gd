@@ -126,12 +126,12 @@ func _come_after() -> void:
 func _physics_process(delta: float) -> void:
 	if _f.health == null or _f.health.is_dead:
 		return
-	if not _mover.here and _f.situation == &"idle" and _tries < 30:   # (the place may still be coming in round it)
+	if not _mover.here and _f.situation == &"idle" and _tries < 30 and _f.strings == null:   # (the place may still be coming in round it)
 		_tries += 1
 		_mover.stand_at_home(_f)
 		if _mover.here:
 			_tries = 30
-	if _f.situation == &"home" and _mover.out <= 0.0:   # (you're gone: it's back where it was)
+	if _f.situation == &"home" and _mover.out <= 0.0 and _f.strings == null:   # (you're gone: it's back where it was)
 		_f.global_position = _f.home
 		_mover.stand_at_home(_f)
 	var busy := _f.move != null
@@ -163,7 +163,7 @@ func _physics_process(delta: float) -> void:
 	_rig.breath = 1.0 if _is_open and _f.stage == Fighter.Stage.STRIKE and draws > 0.0 else 0.0
 	_show_parts(down)
 	_swing()
-	if _is_open:
+	if _is_open and _f.strings == null:   # (online, a friend's: it draws and takes them, on their screen)
 		for p in Players.all():
 			if _rig.breath > 0.0:
 				_draw(p)
@@ -311,7 +311,7 @@ func _put_arm() -> void:
 # ---------------------------------------------------------------- shutting it
 
 func _on_hit(hit: HitInfo, _r: HitResult) -> void:
-	if shut_for > 0.0 and _is_open and not hit.soft and hit.has("melee") and not _f.health.is_dead:
+	if shut_for > 0.0 and _is_open and _f.strings == null and not hit.soft and hit.has("melee") and not _f.health.is_dead:
 		_f.fall_open.call_deferred(shut_for)
 
 

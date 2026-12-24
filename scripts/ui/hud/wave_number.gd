@@ -1,6 +1,7 @@
 class_name WaveNumber
 extends HudWidget
 ## The wave you're on in the endless mode (EndlessArena), top middle, with your best one under it. It jumps up as a new wave begins.
+## Before the first one (online): who it waits for.
 
 @export_group("Wave number")
 @export var show_wave := true             ## shows the wave you're on in the endless mode, and your best one
@@ -28,8 +29,12 @@ func lab_needs() -> Dictionary:
 func _process(_delta: float) -> void:
 	var a := player.fight as EndlessArena
 	var on := show_wave and a != null and a.number > 0 and not a.lost   # (the death screen says it)
+	var waits := Net.waves.waits_for() if show_wave and a != null and a.number == 0 else ""
 	number.visible = on
-	best.visible = on and a.best_before > 0
+	best.visible = (on and a.best_before > 0) or waits != ""
+	if waits != "":
+		modulate.a = wave_opacity
+		best.text = waits
 	if not on:
 		_wave = 0
 		return

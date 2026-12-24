@@ -5,7 +5,7 @@ extends RefCounted
 ##   --goto=blade               with it, in VERTIGO: you start in front of that fight's door
 ##   --host, --join=127.0.0.1   online at once, for two games on one PC (tests/run_net.sh; who plays them: TEST_BOTS)
 
-const TEST_BOTS := "res://tests/net/net_bots.gd"   ## (loaded only when asked for, and it needn't be in an exported game)
+const TEST_BOTS: Array[String] = ["res://tests/net/net_bots.gd", "res://tests/net/waves_bots.gd"]   ## (loaded only when asked for, and they needn't be in an exported game)
 
 static var _done := false
 
@@ -15,8 +15,10 @@ static func run(menu: Node) -> void:
 		return
 	_done = true
 	var args := OS.get_cmdline_user_args()
-	if Array(args).any(func(a: String) -> bool: return a.begins_with("--net-")) and ResourceLoader.exists(TEST_BOTS):
-		BackgroundReader.here(TEST_BOTS).run(menu.get_tree())
+	if Array(args).any(func(a: String) -> bool: return a.begins_with("--net-")):
+		for bots in TEST_BOTS:
+			if ResourceLoader.exists(bots):
+				BackgroundReader.here(bots).run(menu.get_tree())
 	for a: String in args:
 		if a == "--host":
 			(func() -> void:

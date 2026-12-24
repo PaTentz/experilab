@@ -1,7 +1,7 @@
 # The endless mode
 
 Waves of enemies without an end, each harder than the one before, in a hall that changes by itself between them. You start every try the same and play till you die. The furthest wave
-you reached is kept. What was said about it: [design/endless_mode_talk.md](design/endless_mode_talk.md).
+you reached is kept. Alone, or online with your party. What was said about it: [design/endless_mode_talk.md](design/endless_mode_talk.md).
 
 **Play it:** the yellow door on VERTIGO's plaza, left of the spire as you come from the start (`EndlessDoor`). Or Lab (F1) > PLAY > "ENDLESS (waves without an end)".
 
@@ -11,6 +11,18 @@ you reached is kept. What was said about it: [design/endless_mode_talk.md](desig
 2. What the last ones fired is gone and you have all your health and dashes back. The old blocks slide away, those of another layout come. Never the same layout twice in a row.
 3. Enemies come in, a few at a time. A light shows the spot first; the enemy is there a second later and can't hurt you before.
 4. All dead: the next wave.
+
+## With friends
+
+One of you goes through the door, their party in VERTIGO is asked (Y / N), and the first wave waits till everyone who said yes is in.
+
+- Everyone sees the same enemies and can hurt and kill every one of them. An enemy is after one of you at a time. When somebody else is a lot nearer, it turns to them.
+- What goes for a friend can't hurt you, and you can't parry it for them. What you can shoot out of the air when it's meant for you, you can when it's meant for them.
+- You die: you're down and crawl. A friend who stands by you for three seconds gets you up, and so does the next wave (with Full Health Each Wave on). All of you down: it's over. Anyone can press try again.
+- Backspace: whoever opened the door starts a new try for everyone. Anyone else only comes in again themselves, into the same wave and as hurt as they were.
+- The best wave together is kept apart from the one you reached alone.
+- How big the waves are goes by the settings of whoever opened the door. If they leave, it's over. If somebody else leaves, their enemies come for the rest.
+- As many enemies come as when you're alone.
 
 ## Its numbers
 
@@ -46,6 +58,8 @@ A layout is a scene in `scenes/enemies/rooms/endless/`. Open one in Godot: the o
 | File | What it does |
 |---|---|
 | `scripts/enemies/endless/endless_arena.gd` | The run of it: breath, change, wave. It's a `FightArena`, so dying and trying again are any arena's |
+| `scripts/net/net_waves.gd` | With friends: who runs which enemy, and all that goes between the games. Each enemy is run by the game of the player it's after, so everyone dodges and parries without delay |
+| `scripts/enemies/fighter/fighter_strings.gd` | An enemy that a friend's game runs, as it is in yours |
 | `scripts/enemies/endless/endless_rules.gd` | The numbers in the Lab |
 | `scripts/enemies/endless/wave_plan.gd`, `wave_enemy.gd` | Who comes, by price |
 | `scripts/enemies/endless/enemy_arrival.gd` | The sign, then the enemy. Any fight can use it: `EnemyArrival.start(...)`, then its signal `came`. Its look: `scenes/fx/arrival_sign.tscn` |
@@ -53,4 +67,4 @@ A layout is a scene in `scenes/enemies/rooms/endless/`. Open one in Godot: the o
 | `scripts/levels/layouts/layout_block.gd` | One block that comes and goes. It carries you; one that would crush you lets you through |
 | `scripts/levels/layouts/arena_layout.gd` | The root of a layout scene |
 
-Tests: `endlessmode`, `endlessplace`, `endlesswaves` (`tests/smoke/endless.gd`).
+Tests: `endlessmode`, `endlessplace`, `endlesswaves`, `endlessfriends` (`tests/smoke/endless.gd`); two whole games: `bash tests/run_net.sh waves`, `waves_late`, `waves_back`.

@@ -8,6 +8,7 @@ signal came(f: Fighter)
 @onready var _shown: AnimationPlayer = $Shown
 
 var file := ""          ## the scene of who comes
+var id := 0            ## (online) its number in the fight (NetWaves)
 var _who: Fighter       # made already, not in the game yet
 var _left := 0.0
 var _time := 0.0
@@ -24,6 +25,11 @@ static func start(sign_scene: PackedScene, under: Node3D, who: PackedScene, at: 
 	under.add_child(a)
 	a.global_position = at
 	return a
+
+
+## Seconds till it's there.
+func time_left() -> float:
+	return maxf(_left, 0.0)
 
 
 func _ready() -> void:

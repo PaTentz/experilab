@@ -161,7 +161,7 @@ func _path_checks() -> void:
 # An exported game has everything it asks for: nothing in it names a file (or a class made in one) that export_presets.cfg leaves
 # out. The project itself runs without a word then: only the build is broken.
 func _export_leaves_out_checks() -> void:
-	const NOT_MISSED := ["res://tests/net/net_bots.gd"]   # (LaunchOptions asks first whether it's there)
+	const NOT_MISSED := ["res://tests/net/net_bots.gd", "res://tests/net/waves_bots.gd"]   # (LaunchOptions asks first whether they're there)
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
 	var filters := []

@@ -9,6 +9,9 @@
 #   npcs       the joiner talks to and hits the host's consultant, pops a leprechaun; it all lands on the host
 #   party      the host invites the joiner, they say yes: partners shoot each other and nothing lands; the joiner leaves the party: now it does
 #   boss       the host goes in to the Blade with its party, dies once, tries again, beats him; the joiner watches that same fight
+#   waves      the endless mode with a friend: they go down and get up at the next wave, both go down, the friend asks for another try, then leaves
+#   waves_late a late wave with three games: the same enemies come and die in all three
+#   waves_back the joiner opens the door; the host starts the mode again by itself in the middle of it and is back in the same fight
 #   version    a joiner of another version is refused, with the reason, back on the menu
 #   host_quit  the host closes its game: the joiner is back on the menu, told why
 #   no_host    Join with nobody hosting gives up by itself and says so
@@ -57,6 +60,16 @@ run_items()     { pair items     24604 50 "--net-report-together=20" "--net-item
 run_rope()      { pair rope      24605 45 "--net-rope --net-report=32" "--net-rope --net-report=28"; }
 run_npcs()      { pair npcs      24606 50 "--net-report-together=16" "--net-npcs --net-report-together=12"; }
 run_boss()      { pair boss      24610 100 "--net-party-up --net-boss=29 --net-report=90" "--net-party-up --net-boss=29 --net-report=80"; }   # (each is done after about 35 s)
+run_waves()     { pair waves     24611 85 "--net-party-up --net-waves=1" "--net-party-up --net-waves=1"; }
+run_waves_late() {
+	local w="--net-party-up --net-waves=14 --net-waves-with=2"
+	game waves_late_host 24612 85 --host $w &
+	listening waves_late_host
+	game waves_late_joiner 24612 85 --join=127.0.0.1 $w &
+	game waves_late_third 24612 85 --join=127.0.0.1 $w &
+	wait
+}
+run_waves_back() { pair waves_back 24613 85 "--net-party-up --net-waves=10 --net-waves-back=9" "--net-party-up --net-waves=10 --net-waves-opens"; }
 run_version()   { pair version   24607 30 "--net-report=12" "--net-version=old --net-report=6"; }
 run_host_quit() { pair host_quit 24608 50 "--net-report-together=3" "--net-report-together=9"; }
 run_no_host()   { game no_host_joiner 24609 30 --join=127.0.0.1 --net-report=11; }
@@ -109,6 +122,27 @@ is_boss() {
 		&& echo "$j" | grep -qE "boss_tries=2 boss_copy=true boss_phase=[23] boss_cuts=([3-9]|[1-9][0-9]+) boss_deaths=1 boss_hits=0 boss_hurt=0.0 "
 	check "the host goes in to the Blade and the joiner with them, only to watch: the joiner sees him, his cuts, his next phase, the second try and his death; its own shots do nothing to him, and he nothing to it" $? "host: $h | joiner: $j"
 }
+said() { echo "$1" | grep -oE " $2=[^ ]*" | cut -d= -f2; }   # said <line> <key>: what it says of it
+is_waves() {
+	h=$(net waves_host); j=$(net waves_joiner)
+	[ -n "$(said "$h" came)" ] && [ "$(said "$h" came)" = "$(said "$j" came)" ] \
+		&& echo "$h" | grep -qE " hurt_by_theirs=0 .* taken=[1-9][0-9]* .* lost=1 tries=2 .* alone_waves=2 .* best=[^/]*/([3-9]|[1-9][0-9]+)" \
+		&& echo "$j" | grep -qE " hurt_by_theirs=0 .* downs=2 up_again=true lost=1 tries=2 "
+	check "the endless mode with a friend: the same enemies for both; they go down and are up again at the next wave, their enemies turn to the host meanwhile; both down is lost for both; the friend asks for another try and it starts for both; they leave and the host goes on alone; the best wave together is kept" $? "host: $h | joiner: $j"
+}
+is_waves_late() {
+	h=$(net waves_late_host); j=$(net waves_late_joiner); t=$(net waves_late_third); WRONG=0
+	for k in came died alive; do [ -n "$(said "$h" $k)" ] && [ "$(said "$h" $k)" = "$(said "$j" $k)" ] && [ "$(said "$h" $k)" = "$(said "$t" $k)" ] || WRONG=1; done
+	for x in "$h" "$j" "$t"; do echo "$x" | grep -qE " hurt_by_theirs=0 .* hits_told=[1-9][0-9]+ hits_taken=[1-9][0-9]+ .* kinds=([89]|1[0-9]) gap=[0-2]\." || WRONG=1; done
+	check "a late wave with three of you: the same enemies come, die and are alive in all three games; everyone hits everyone's; nobody is hurt by one that's after a friend; each stands where its own game has it" $WRONG "host: $h | joiner: $j | third: $t"
+}
+is_waves_back() {
+	h=$(net waves_back_host); j=$(net waves_back_joiner); WRONG=0
+	[ -n "$(said "$h" came)" ] && [ "$(said "$h" alive)" = "$(said "$j" alive)" ] || WRONG=1   # (nobody alive is fine too)
+	for id in $(said "$h" died | tr , ' '); do said "$j" died | tr , '\n' | grep -qx "$id" || WRONG=1; done   # (what died while they were away they never saw)
+	echo "$h" | grep -qE " back=([1-9]|[1-4][0-9]) .* tries=2 " && echo "$j" | grep -q " tries=1 " || WRONG=1
+	check "the joiner opened the door, the host started the mode again by itself: they're back in the same fight, as hurt as they were, with the same enemies alive" $WRONG "host: $h | joiner: $j"
+}
 is_version() {
 	j=$(net version_joiner)
 	echo "$j" | grep -q "state=OFFLINE" && echo "$j" | grep -q "message=The host has version" && echo "$j" | grep -q "scene=MainMenu"
@@ -127,7 +161,7 @@ is_no_host() {
 
 # (Down + revive, all down: these ran on the old bosses, now in legacy/ (2026-12-13; see legacy/README.md). NetDown is still here, for the
 # bosses each of you has for yourself; only tests/smoke/net.gd checks it now.)
-ALL="together duel party items rope npcs boss version host_quit no_host"   # (in this order, three at a time:
+ALL="together duel party items rope npcs boss waves waves_late waves_back version host_quit no_host"   # (in this order, three at a time:
 BATCH=3                                                                  #  more at once slow each other into timeouts)
 want="${1:-$ALL}"
 n=0

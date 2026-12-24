@@ -59,9 +59,11 @@ enum Msg {
 	TUNING,    # host -> everyone: { "Section/knob": value }: the host's fight numbers count for everyone (NetTuning)
 	BOSS,      # whoever fights him -> those who watch (unreliable): [place, frame]: a boss as he is now (NetWatch)
 	BOSS_DID,  # ...: [place, [clock, try, what, ...]]: what he did or what happened to him; a watcher -> them: "look" (what's in the wall?)
+	WAVES,     # whoever runs some of a fight's enemies -> the others in it (unreliable): [place, try, bytes]: how those are now (NetWaves)
+	WAVE,      # ...: [place, try, what, [...]]: what happens in it: who comes, a hit on one of theirs, one died... (NetWaves)
 }
 
-const _STREAMS := [Msg.STATE, Msg.NPCS, Msg.BOSS]   ## sent again all the time: one may get lost
+const _STREAMS := [Msg.STATE, Msg.NPCS, Msg.BOSS, Msg.WAVES]   ## sent again all the time: one may get lost
 
 enum State { OFFLINE, HOSTING, JOINING, JOINED }
 var state := State.OFFLINE
@@ -84,6 +86,7 @@ var rope := NetRope.new()   ## your rope on friends, and theirs on you
 var foes := NetFoes.new()   ## what a place's enemies do to friends: their shots, effects and hits
 var moves := NetMoves.new() ## what players do: yours told to the others, theirs played here
 var watch := NetWatch.new() ## a boss one of you fights while the others watch
+var waves := NetWaves.new() ## the endless mode's waves, fought together
 var peer_place := {}             ## host: where each player is now (their place)
 var _next_send := 0
 var _refused := false
@@ -112,6 +115,7 @@ func _ready() -> void:
 	add_child(foes)
 	add_child(moves)
 	add_child(watch)
+	add_child(waves)
 	link = NetLink.new()
 	link.name = "Link"
 	add_child(link)
@@ -225,6 +229,7 @@ func leave(why := "") -> void:
 	for id: int in remotes.keys():
 		_drop_remote(id)
 	watch.reset()
+	waves.reset()
 	tracks = NetTracks.new()
 	_rules = [true, false, false, 3.5, 2.5]
 	party.reset()
@@ -322,6 +327,7 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.SCORE: score.take(from, _list_in(m))
 		Msg.TUNING: tuning.take(from, m)
 		Msg.BOSS, Msg.BOSS_DID: watch.take(from, m)
+		Msg.WAVES, Msg.WAVE: waves.take(from, m)
 
 
 ## You joined and this is the host talking.
@@ -510,6 +516,9 @@ func _process(delta: float) -> void:
 	if not online():
 		return
 	tracks.delay = smoothing
+	for id: int in remotes.keys():   # (the scene started again: its figures went with it)
+		if not is_instance_valid(remotes[id]):
+			remotes.erase(id)
 	moves.tick()
 	_hold_player()
 	_send_rules()
@@ -524,6 +533,7 @@ func _process(delta: float) -> void:
 	rope.tick()
 	foes.tick()
 	watch.tick()
+	waves.tick()
 	npcs.tick()
 	if names.size() < 2:
 		return
@@ -560,7 +570,7 @@ func _draw_remotes() -> void:
 			me.get_parent().add_child(r)
 			remotes[id] = r
 		r.place(f)
-		foes.stand_in(r, runs_here() and not fights.watched_place())   # (one who only watches: its boss doesn't know they're there)
+		foes.stand_in(r, runs_here() and not fights.watched_place() and not fights.shared_out())   # (one who only watches: its boss doesn't know they're there. Waves: what goes for them, their game runs)
 		r.set_hittable(ff and party.can_hit(id) and not r.out_of_it())
 		r.set_partner(party.partner(id))
 
@@ -739,7 +749,7 @@ func send_event(kind: String, args: Array) -> void:
 
 ## An effect or sound an enemy made where this game runs the place: the others here get it too (Fx, Sfx and Skies call this).
 func mirror_fx(kind: String, args: Array) -> void:
-	if runs_here() and names.size() >= 2:
+	if runs_here() and names.size() >= 2 and not fights.shared_out():   # (waves: every game makes its own)
 		send_all([Msg.FX, place(), kind, args])
 
 

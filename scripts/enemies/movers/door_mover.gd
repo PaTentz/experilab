@@ -89,6 +89,10 @@ func lets_hit(_f: Fighter, _hit: HitInfo) -> bool:
 
 ## Out of a surface you'll pass in `ahead` seconds. False: there's none near your way.
 func come(f: Fighter, ahead: float) -> bool:
+	if f.strings != null:   # (a friend's game found its place: shows())
+		here = true
+		out = 0.0
+		return true
 	var at := _find(f, f.target, ahead) if f.target != null else {}
 	if at.is_empty():
 		return false
@@ -97,6 +101,20 @@ func come(f: Fighter, ahead: float) -> bool:
 	out = 0.0
 	_stand(f)
 	return true
+
+
+## (Online, for the friends' games: FighterStrings) Where it stands.
+func tells() -> Array:
+	return [frame, at_home, here]
+
+
+func shows(what: Array) -> void:
+	if NetLink.fits(what, [TYPE_TRANSFORM3D, TYPE_BOOL, TYPE_BOOL]) and (what[0] as Transform3D).is_finite():
+		frame = what[0]
+		at_home = what[1]
+		if what[2] and at_home:
+			here = true
+			out = 1.0
 
 
 ## Every tick (Doorway): further out, or back in.

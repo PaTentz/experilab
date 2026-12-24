@@ -3,6 +3,7 @@ extends Node
 ## Its own egg sack sent back into it hatches in there: what comes out eats it from inside while it lies open. Put this
 ## under a fighter whose shots hatch (ShotDef "Hatching").
 
+signal shown     ## (online) friends see it too: show_it() there
 signal hatched   ## a sack came back into it
 
 ## Off = a sack sent back into it is only a hit, like any other.
@@ -53,15 +54,21 @@ func back_in(by: Player) -> void:
 	if not enabled or _f == null or _f.health.is_dead:
 		return
 	_by = by
+	_f.fall_open(open_for)
+	Telemetry.count("hatched_inside")
+	show_it()
+	shown.emit()
+	hatched.emit()
+
+
+## They're in there and eat: what you see and hear of it. (The bites hurt it only where its own game runs it.)
+func show_it() -> void:
 	_left = bites
 	_wait = 0.25
-	_f.fall_open(open_for)
 	if _young != null:
 		_young.visible = true
 	Sfx.play_def(splash, _at(), 1.0, _f.voice)
-	Telemetry.count("hatched_inside")
 	set_physics_process(true)
-	hatched.emit()
 
 
 func _at() -> Vector3:
@@ -84,6 +91,8 @@ func _physics_process(delta: float) -> void:
 	if look != null:
 		Fx.kill_burst(at, _f.feel.death_color if _f.feel != null else Color.WHITE, look)
 	Sfx.play_def(sound, at, 1.0, randf_range(0.8, 1.25))
+	if _f.strings != null:
+		return
 	var h := HitInfo.make(damage / bites, Vector3.UP, "its own young", 0)
 	h.kind = &"hit"
 	h.at = at
