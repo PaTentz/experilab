@@ -41,7 +41,7 @@ void vertex() {
 	if (strong > 0.001) {
 		vec3 to = normalize(vec3(0.0, -1.0, 0.0) + blow * smoothstep(0.0, 0.7, hang));
 		p += (to - vec3(0.0, -1.0, 0.0)) * hang;
-		float beat = TIME * (7.0 + 5.0 * min(strong, 2.0)) - hang * 8.0;
+		float beat = TIME * 12.0 - hang * 8.0;   // (always as quick: a pace that goes with the wind throws the cloth about whenever the wind changes, more the longer the game runs)
 		float far = hang * hang * min(strong, 1.5);
 		p += vec3(sin(beat + UV.x * 19.0), 0.6 * sin(beat * 0.8 + UV.x * 31.0), 0.3 * sin(beat * 1.1 + UV.x * 23.0)) * 0.055 * far;
 		n = normalize(n + blow * 0.2 * hang);

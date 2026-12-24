@@ -337,6 +337,7 @@ static func _share(from: MeshInstance3D, plane: Plane, sides: Array[Array], insi
 		var p := _piece(from, mesh, mesh.get_aabb(), opacity)
 		for s in mesh.get_surface_count():
 			(p.nodes[0] as MeshInstance3D).set_surface_override_material(s, from.get_active_material(made["from"][side][s]))
+		PixelLook.part_of(p.nodes[0] as MeshInstance3D, from, made["from"][side])
 		if made.has("faces"):
 			var f := MeshInstance3D.new()
 			f.mesh = made["faces"][side]
@@ -361,6 +362,7 @@ static func _copy(from: MeshInstance3D, opacity: float) -> MeshInstance3D:
 	m.material_override = from.material_override
 	for s in from.mesh.get_surface_count():
 		m.set_surface_override_material(s, from.get_surface_override_material(s))
+	PixelLook.part_of(m, from)
 	return m
 
 

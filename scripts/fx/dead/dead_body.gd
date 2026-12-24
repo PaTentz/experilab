@@ -376,6 +376,7 @@ func _open_skins() -> void:
 	_hang_guts()
 
 
+# `mesh`: the open one, or what's left of it.
 func _opens_as(p: DeadPiece, mesh: Mesh) -> void:
 	if mesh == null or mesh.get_surface_count() == 0:
 		return
@@ -386,6 +387,7 @@ func _opens_as(p: DeadPiece, mesh: Mesh) -> void:
 	p.skins[0].mesh = mesh
 	for s in mesh.get_surface_count():
 		p.skins[0].set_surface_override_material(s, flesh)
+	PixelLook.paint_as(p.skins[0], look.opened[p.called])
 	for e in p.extras:
 		if (e as MeshInstance3D).mesh == WOUND:
 			e.visible = false

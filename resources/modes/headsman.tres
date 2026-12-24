@@ -14,4 +14,5 @@ lab_label = "Kit — HEADSMAN (one then one)"
 scene = "res://scenes/enemies/arenas/headsman_arena.tscn"
 fighter = ExtResource("x2")
 door_color = Color(0.75, 0.3, 0.15, 1)
+painted = "res://resources/pixels/headsman.tres"
 sky = ExtResource("x3")

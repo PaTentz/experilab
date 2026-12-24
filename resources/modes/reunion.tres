@@ -14,4 +14,5 @@ lab_label = "Kit — FAMILY REUNION (one then one)"
 scene = "res://scenes/enemies/arenas/reunion_arena.tscn"
 fighter = ExtResource("x2")
 door_color = Color(0.7, 0.1, 0.1, 1)
+painted = "res://resources/pixels/reunion.tres"
 sky = ExtResource("x3")

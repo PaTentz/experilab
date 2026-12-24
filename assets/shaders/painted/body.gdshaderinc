@@ -1,16 +1,19 @@
-// A body in pictures painted for it: each piece is seen from up to five sides, and each side has its own part of the sheet
-// (tools/painted/blade.js paints them, materials.js writes down where each one is). Its shape and the light on it are the game's own.
+// A body in pictures painted for it: each piece is seen from up to six sides, and each side has its own part of the sheet
+// (tools/painted/blade.js and meat.js paint them, materials.js writes down where each one is). Its shape and the light on it are the game's own.
 #include "res://assets/shaders/painted/painted.gdshaderinc"
+#include "res://assets/shaders/painted/burning_red.gdshaderinc"
 
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D wounds : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;   // what you did to it (Wounds)
-uniform vec4 view_at[5];         // the sides on the sheet: where this piece's middle is (x, y), how many dots of it are really the body (z)...
-uniform vec4 view_box[5];        // ...and where that side begins and ends
+uniform vec4 view_at[6];         // the sides on the sheet: where this piece's middle is (x, y), how many dots of it are really the body (z)...
+uniform vec4 view_box[6];        // ...and where that side begins and ends
 uniform vec4 middle;             // the piece's middle, and how thick it is
-uniform int along;               // 0: it stands or hangs, 1: it reaches forward, 2: a blade
+uniform int along;               // 0: it stands or hangs, 1: it reaches forward, 2: a blade, 3: any shape (each spot from the side it looks to)
 uniform float a_metre = 64.0;    // dots a metre
 uniform float bright : hint_range(0.0, 2.0) = 0.5;
 instance uniform float calm = 1.0;   // less: a red light lies over it, and what's under that goes dark, or pale hide would turn it pink (FighterFeel)
+instance uniform float red = 0.0;    // it burns red in its own drawing instead (burning_red.gdshaderinc)...
+instance uniform vec3 red_colour = vec3(1.0, 0.0, 0.0);   // ... in this colour
 
 varying vec3 at;
 varying vec3 way;
@@ -20,7 +23,7 @@ void vertex() {
 	way = NORMAL;
 }
 
-// Where this spot is on the sheet, and how that changes from one dot of the screen to the next. (Wounds.dot_of chooses the side the same way.)
+// Where this spot is on the sheet, and how that changes from one dot of the screen to the next. (Wounds.spot_of chooses the side the same way.)
 void on_sheet(vec3 ax, vec3 ay, out vec2 uv, out vec2 ux, out vec2 uy) {
 	int side;
 	vec2 p, px, py;
@@ -29,6 +32,11 @@ void on_sheet(vec3 ax, vec3 ay, out vec2 uv, out vec2 ux, out vec2 uy) {
 		if (normalize(way).y > 0.8) { side = 4; p = at.xz; px = ax.xz; py = ay.xz; }
 		else if (abs(d.x) > abs(d.y)) { side = d.x < 0.0 ? 2 : 3; p = at.zy; px = ax.zy; py = ay.zy; }
 		else { side = d.y < 0.0 ? 0 : 1; p = at.xy; px = ax.xy; py = ay.xy; }
+	} else if (along == 3) {
+		vec3 n = abs(way);
+		if (n.y > max(n.x, n.z)) { side = way.y > 0.0 ? 4 : 5; p = at.xz; px = ax.xz; py = ay.xz; }
+		else if (n.x > n.z) { side = way.x < 0.0 ? 2 : 3; p = at.zy; px = ax.zy; py = ay.zy; }
+		else { side = way.z < 0.0 ? 0 : 1; p = at.xy; px = ax.xy; py = ay.xy; }
 	} else {
 		vec2 d = (at.xy - middle.xy) / middle.zw;
 		if (along == 1 && abs(d.y) > abs(d.x)) { side = d.y > 0.0 ? 0 : 1; p = at.zx; px = ax.zx; py = ay.zx; }

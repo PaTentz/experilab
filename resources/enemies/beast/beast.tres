@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/beast/leap.tres" id="x5"]
 [ext_resource type="Resource" path="res://resources/enemies/beast/late_leap.tres" id="x6"]
 [ext_resource type="Resource" path="res://resources/enemies/beast/dodge.tres" id="x7"]
+[ext_resource type="Resource" path="res://resources/enemies/beast/wounds.tres" id="xw"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("x3")
@@ -34,6 +35,7 @@ layers = Array[ExtResource("x3")]([SubResource("r1"), SubResource("r2")])
 
 [resource]
 script = ExtResource("x1")
+wounds = ExtResource("xw")
 title = "Rawhide"
 max_health = 8.0
 head_height = 0

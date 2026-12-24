@@ -3,6 +3,7 @@ shader_type spatial;
 // whole. Torn, each one bends back round the rim and hangs. UV = across a strip (-1..1) and from the middle (0) to
 // the rim (1); colour = red: a number of its own for each strip.
 render_mode cull_disabled;
+#include "res://assets/shaders/pixels.gdshaderinc"
 
 uniform sampler2D stone : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec4 meat : source_color = vec4(0.44, 0.045, 0.036, 1.0);
@@ -49,19 +50,23 @@ void vertex() {
 
 void fragment() {
 	float l = 1.0 - UV.y;
-	float rough = texture(stone, at.xz * 0.35 + own).g;
-	float fine = texture(stone, at.xz * 1.1 + own * 3.0).r;
+	vec2 here = pixel_look ? pixel_middle2(at.xz, vec2(14.0)) : at.xz;
+	float rough = texture(stone, here * 0.35 + own).g;
+	float fine = texture(stone, here * 1.1 + own * 3.0).r;
 	float side = abs(UV.x);
 	// its sides are ragged, and it runs out in threads
 	if (torn > 0.02 && side > 1.0 - min(torn * 2.0, 1.0) * (0.06 + l * l * 0.55 + (rough - 0.4) * 0.5 * smoothstep(0.0, 0.3, l)))
 		discard;
-	float along = texture(stone, vec2(UV.x * 0.5 + own * 7.0, l * 0.12 + own)).r;
+	float along = texture(stone, vec2((pixel_look ? (floor(UV.x * 8.0) + 0.5) / 8.0 : UV.x) * 0.5 + own * 7.0, l * 0.12 + own)).r;
 	vec3 c = mix(deep.rgb, meat.rgb, smoothstep(0.25, 0.75, along * 0.6 + fine * 0.5));
 	c = mix(c, pale.rgb * (0.65 + 0.5 * fine), mix(0.85, smoothstep(0.55, 0.9, rough * 0.6 + along * 0.4) * 0.35, smoothstep(0.0, 0.3, torn)));
 	float seam = smoothstep(0.86, 1.0, side) * smoothstep(0.02, 0.2, l);
 	c = mix(c, deep.rgb, seam * 0.8 * (1.0 - torn));
-	float veins = 1.0 - smoothstep(0.0, 0.16, abs(texture(stone, at.xz * 0.17 + 0.3).r - 0.5));
+	float veins = 1.0 - smoothstep(0.0, 0.16, abs(texture(stone, here * 0.17 + 0.3).r - 0.5));
 	c = mix(c, deep.rgb, veins * 0.6);
+	if (pixel_look) {
+		c = fewer_shades(c, 9.0);
+	}
 	if (!FRONT_FACING)
 		NORMAL = -NORMAL;
 	float beat = 0.65 + 0.35 * pow(max(sin(TIME * 1.7), 0.0), 2.0);

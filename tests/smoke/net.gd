@@ -1616,6 +1616,10 @@ func _friend_body_checks() -> void:
 	_check("friend's body: no arm goes through his chest, whatever he holds and does", through.is_empty(), through)
 	var coat = body.tails.get_surface_override_material(0)
 	var yours = body.tails.mesh.surface_get_material(0)
+	var beats: Array = (load("res://assets/shaders/player_coat.gdshader") as Shader).code.split("\n")
+	beats = beats.filter(func(l: String) -> bool: return l.contains("TIME"))
+	var one_pace := RegEx.create_from_string("^[^*]*TIME \\* [0-9.]+ - [^T]*$")   # (TIME times the wind: his coat jumped whenever he sped up or slowed down)
+	_check("friend's body: his coat beats at one pace, however hard the wind is", beats.size() > 0 and beats.all(func(l: String) -> bool: return one_pace.search(l.get_slice("//", 0)) != null), beats)
 	_check("friend's body: the inside of his coat gives light in his colour; your own coat's file has none",
 		coat.get_shader_parameter(&"inside_light") > 0.0 and coat.get_shader_parameter(&"light") == body.colour and yours.get_shader_parameter(&"inside_light") == null, [coat.get_shader_parameter(&"inside_light")])
 	_check("friend's body: his wrists never bend further than wrists do", bent.is_empty(), bent)

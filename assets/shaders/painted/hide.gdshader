@@ -25,4 +25,7 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.4;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5);
 	EMISSION = rim_colour * edge * rim * calm * dull * smoothstep(0.2, 0.8, COLOR.g);
+	if (red > 0.0) {
+		burn_red(c, red, red_colour, ALBEDO, SPECULAR, METALLIC, EMISSION);
+	}
 }

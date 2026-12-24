@@ -1,0 +1,537 @@
+[gd_resource type="Resource" script_class="PaintedSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/pixels/painted_set.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/pixels/painted.gd" id="x2"]
+[ext_resource type="Material" path="res://assets/materials/flesh/beast.tres" id="x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/arm_l.res" id="x4"]
+[ext_resource type="Shader" path="res://assets/shaders/painted/raw_meat.gdshader" id="x5"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/beast.png" id="x6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/arm_r.res" id="x7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/chest.res" id="x8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/foot_l.res" id="x9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/foot_r.res" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/forearm_l.res" id="x11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/forearm_r.res" id="x12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/hand_l.res" id="x13"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/hand_r.res" id="x14"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/head.res" id="x15"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/hips.res" id="x16"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/jaw.res" id="x17"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/neck.res" id="x18"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/shin_l.res" id="x19"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/shin_r.res" id="x20"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/tail.res" id="x21"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/thigh_l.res" id="x22"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/thigh_r.res" id="x23"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast/waist.res" id="x24"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast_open/chest.res" id="x25"]
+[ext_resource type="ArrayMesh" path="res://assets/models/beast_open/waist.res" id="x26"]
+[ext_resource type="Shader" path="res://assets/shaders/painted/loose_meat.gdshader" id="x27"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/beast_loose.png" id="x28"]
+[ext_resource type="Material" path="res://assets/materials/pit_wall.tres" id="x29"]
+[ext_resource type="Shader" path="res://assets/shaders/painted/rock.gdshader" id="x30"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_wall.png" id="x31"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_wall_normal.png" id="x32"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_rock.png" id="x33"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_rock_normal.png" id="x34"]
+[ext_resource type="Material" path="res://assets/materials/pit_pillar.tres" id="x35"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_pillar.png" id="x36"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_pillar_normal.png" id="x37"]
+[ext_resource type="Material" path="res://assets/materials/pit_floor.tres" id="x38"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_floor.png" id="x39"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_floor_normal.png" id="x40"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_floor_wet.png" id="x41"]
+[ext_resource type="Material" path="res://assets/materials/pit_flesh.tres" id="x42"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_flesh.png" id="x43"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_flesh_normal.png" id="x44"]
+[ext_resource type="Material" path="res://assets/materials/pit_deck.tres" id="x45"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_deck.png" id="x46"]
+[ext_resource type="Texture2D" path="res://assets/textures/painted/pit_deck_normal.png" id="x47"]
+[ext_resource type="Material" path="res://assets/materials/pit_blood.tres" id="x48"]
+[ext_resource type="Shader" path="res://assets/shaders/painted/pool.gdshader" id="x49"]
+[ext_resource type="ArrayMesh" path="res://assets/models/undertaker/eaten.res" id="x50"]
+
+[sub_resource type="ShaderMaterial" id="arm_l"]
+resource_name = "arm_l"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(67, 201, 940, 0), Vector4(95, 201, 940, 0), Vector4(121, 201, 1207, 0), Vector4(155, 201, 1207, 0), Vector4(529, 325, 525, 0), Vector4(557, 325, 525, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(51, 189, 77, 248), Vector4(79, 189, 105, 248), Vector4(107, 189, 139, 248), Vector4(141, 189, 173, 248), Vector4(513, 307, 539, 339), Vector4(541, 307, 567, 339)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_arm_l"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x4")
+look = SubResource("arm_l")
+
+[sub_resource type="ShaderMaterial" id="arm_r"]
+resource_name = "arm_r"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(185, 201, 940, 0), Vector4(213, 201, 940, 0), Vector4(245, 201, 1207, 0), Vector4(279, 201, 1207, 0), Vector4(579, 325, 525, 0), Vector4(607, 325, 525, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(175, 189, 201, 248), Vector4(203, 189, 229, 248), Vector4(231, 189, 263, 248), Vector4(265, 189, 297, 248), Vector4(569, 307, 595, 339), Vector4(597, 307, 623, 339)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_arm_r"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x7")
+look = SubResource("arm_r")
+
+[sub_resource type="ShaderMaterial" id="chest"]
+resource_name = "chest"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(44, 49, 4388, 0), Vector4(132, 49, 4388, 0), Vector4(251, 49, 4922, 0), Vector4(350, 49, 4922, 0), Vector4(418, 24, 5350, 0), Vector4(506, 24, 5350, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(1, 1, 87, 100), Vector4(89, 1, 175, 100), Vector4(177, 1, 274, 100), Vector4(276, 1, 373, 100), Vector4(375, 1, 461, 98), Vector4(463, 1, 549, 98)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_chest"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x8")
+look = SubResource("chest")
+
+[sub_resource type="ShaderMaterial" id="foot_l"]
+resource_name = "foot_l"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(639, 312, 366, 0), Vector4(669, 312, 366, 0), Vector4(719, 312, 393, 0), Vector4(762, 312, 393, 0), Vector4(877, 259, 363, 0), Vector4(907, 259, 363, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(625, 307, 653, 339), Vector4(655, 307, 683, 339), Vector4(685, 307, 726, 339), Vector4(728, 307, 769, 339), Vector4(863, 252, 891, 293), Vector4(893, 252, 921, 293)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_foot_l"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x9")
+look = SubResource("foot_l")
+
+[sub_resource type="ShaderMaterial" id="foot_r"]
+resource_name = "foot_r"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(785, 312, 366, 0), Vector4(815, 312, 366, 0), Vector4(865, 312, 393, 0), Vector4(908, 312, 393, 0), Vector4(937, 259, 363, 0), Vector4(967, 259, 363, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(771, 307, 799, 339), Vector4(801, 307, 829, 339), Vector4(831, 307, 872, 339), Vector4(874, 307, 915, 339), Vector4(923, 252, 951, 293), Vector4(953, 252, 981, 293)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_foot_r"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x10")
+look = SubResource("foot_r")
+
+[sub_resource type="ShaderMaterial" id="forearm_l"]
+resource_name = "forearm_l"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(766, 195, 726, 0), Vector4(789, 195, 726, 0), Vector4(813, 195, 666, 0), Vector4(842, 195, 666, 0), Vector4(928, 322, 294, 0), Vector4(951, 322, 294, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(755, 189, 776, 242), Vector4(778, 189, 799, 242), Vector4(801, 189, 828, 242), Vector4(830, 189, 857, 242), Vector4(917, 307, 938, 334), Vector4(940, 307, 961, 334)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_forearm_l"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x11")
+look = SubResource("forearm_l")
+
+[sub_resource type="ShaderMaterial" id="forearm_r"]
+resource_name = "forearm_r"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(869, 195, 726, 0), Vector4(892, 195, 726, 0), Vector4(917, 195, 666, 0), Vector4(946, 195, 666, 0), Vector4(973, 322, 294, 0), Vector4(996, 322, 294, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(859, 189, 880, 242), Vector4(882, 189, 903, 242), Vector4(905, 189, 932, 242), Vector4(934, 189, 961, 242), Vector4(963, 307, 984, 334), Vector4(986, 307, 1007, 334)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_forearm_r"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x12")
+look = SubResource("forearm_r")
+
+[sub_resource type="ShaderMaterial" id="hand_l"]
+resource_name = "hand_l"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(109, 352, 289, 0), Vector4(148, 352, 289, 0), Vector4(208, 352, 284, 0), Vector4(254, 352, 284, 0), Vector4(557, 257, 608, 0), Vector4(596, 257, 608, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(91, 347, 128, 365), Vector4(130, 347, 167, 365), Vector4(169, 347, 213, 365), Vector4(215, 347, 259, 365), Vector4(539, 252, 576, 296), Vector4(578, 252, 615, 296)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_hand_l"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x13")
+look = SubResource("hand_l")
+
+[sub_resource type="ShaderMaterial" id="hand_r"]
+resource_name = "hand_r"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(280, 352, 289, 0), Vector4(319, 352, 289, 0), Vector4(378, 352, 284, 0), Vector4(424, 352, 284, 0), Vector4(636, 257, 608, 0), Vector4(675, 257, 608, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(261, 347, 298, 365), Vector4(300, 347, 337, 365), Vector4(339, 347, 383, 365), Vector4(385, 347, 429, 365), Vector4(617, 252, 654, 296), Vector4(656, 252, 693, 296)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_hand_r"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x14")
+look = SubResource("hand_r")
+
+[sub_resource type="ShaderMaterial" id="head"]
+resource_name = "head"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(311, 325, 662, 0), Vector4(353, 325, 662, 0), Vector4(421, 325, 1038, 0), Vector4(490, 325, 1038, 0), Vector4(575, 123, 1206, 0), Vector4(617, 123, 1206, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(291, 307, 331, 340), Vector4(333, 307, 373, 340), Vector4(375, 307, 442, 340), Vector4(444, 307, 511, 340), Vector4(555, 102, 595, 169), Vector4(597, 102, 637, 169)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_head"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x15")
+look = SubResource("head")
+
+[sub_resource type="ShaderMaterial" id="hips"]
+resource_name = "hips"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(567, 211, 1924, 0), Vector4(625, 211, 1924, 0), Vector4(675, 211, 1332, 0), Vector4(725, 211, 1332, 0), Vector4(241, 280, 1956, 0), Vector4(299, 280, 1956, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(539, 189, 595, 246), Vector4(597, 189, 653, 246), Vector4(655, 189, 703, 246), Vector4(705, 189, 753, 246), Vector4(213, 252, 269, 300), Vector4(271, 252, 327, 300)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_hips"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x16")
+look = SubResource("hips")
+
+[sub_resource type="ShaderMaterial" id="jaw"]
+resource_name = "jaw"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(45, 318, 355, 0), Vector4(75, 318, 355, 0), Vector4(126, 318, 375, 0), Vector4(166, 318, 375, 0), Vector4(997, 255, 626, 0), Vector4(15, 310, 626, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(31, 307, 59, 344), Vector4(61, 307, 89, 344), Vector4(91, 307, 129, 344), Vector4(131, 307, 169, 344), Vector4(983, 252, 1011, 290), Vector4(1, 307, 29, 345)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_jaw"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x17")
+look = SubResource("jaw")
+
+[sub_resource type="ShaderMaterial" id="neck"]
+resource_name = "neck"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(663, 128, 1451, 0), Vector4(713, 128, 1451, 0), Vector4(781, 128, 1954, 0), Vector4(844, 128, 1954, 0), Vector4(971, 121, 1866, 0), Vector4(25, 208, 1866, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(639, 102, 687, 164), Vector4(689, 102, 737, 164), Vector4(739, 102, 800, 164), Vector4(802, 102, 863, 164), Vector4(947, 102, 995, 163), Vector4(1, 189, 49, 250)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_neck"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x18")
+look = SubResource("neck")
+
+[sub_resource type="ShaderMaterial" id="shin_l"]
+resource_name = "shin_l"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(704, 258, 494, 0), Vector4(724, 258, 494, 0), Vector4(742, 258, 593, 0), Vector4(764, 258, 593, 0), Vector4(20, 360, 228, 0), Vector4(40, 360, 228, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(695, 252, 713, 296), Vector4(715, 252, 733, 296), Vector4(735, 252, 755, 296), Vector4(757, 252, 777, 296), Vector4(11, 347, 29, 367), Vector4(31, 347, 49, 367)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_shin_l"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x19")
+look = SubResource("shin_l")
+
+[sub_resource type="ShaderMaterial" id="shin_r"]
+resource_name = "shin_r"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(788, 258, 494, 0), Vector4(808, 258, 494, 0), Vector4(826, 258, 593, 0), Vector4(848, 258, 593, 0), Vector4(60, 360, 228, 0), Vector4(80, 360, 228, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(779, 252, 797, 296), Vector4(799, 252, 817, 296), Vector4(819, 252, 839, 296), Vector4(841, 252, 861, 296), Vector4(51, 347, 69, 367), Vector4(71, 347, 89, 367)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_shin_r"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x20")
+look = SubResource("shin_r")
+
+[sub_resource type="ShaderMaterial" id="tail"]
+resource_name = "tail"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(435, 353, 36, 0), Vector4(445, 353, 36, 0), Vector4(456, 353, 126, 0), Vector4(483, 353, 126, 0), Vector4(1013, 327, 134, 0), Vector4(5, 367, 134, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(431, 347, 439, 357), Vector4(441, 347, 449, 357), Vector4(451, 347, 476, 357), Vector4(478, 347, 503, 357), Vector4(1009, 307, 1017, 332), Vector4(1, 347, 9, 372)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_tail"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x21")
+look = SubResource("tail")
+
+[sub_resource type="ShaderMaterial" id="thigh_l"]
+resource_name = "thigh_l"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(980, 199, 968, 0), Vector4(1010, 199, 968, 0), Vector4(18, 262, 1245, 0), Vector4(56, 262, 1245, 0), Vector4(188, 326, 677, 0), Vector4(218, 326, 677, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(963, 189, 991, 242), Vector4(993, 189, 1021, 242), Vector4(1, 252, 37, 305), Vector4(39, 252, 75, 305), Vector4(171, 307, 199, 343), Vector4(201, 307, 229, 343)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_thigh_l"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x22")
+look = SubResource("thigh_l")
+
+[sub_resource type="ShaderMaterial" id="thigh_r"]
+resource_name = "thigh_r"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(88, 262, 968, 0), Vector4(118, 262, 968, 0), Vector4(154, 262, 1245, 0), Vector4(192, 262, 1245, 0), Vector4(242, 326, 677, 0), Vector4(272, 326, 677, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(77, 252, 105, 305), Vector4(107, 252, 135, 305), Vector4(137, 252, 173, 305), Vector4(175, 252, 211, 305), Vector4(231, 307, 259, 343), Vector4(261, 307, 289, 343)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_thigh_r"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x23")
+look = SubResource("thigh_r")
+
+[sub_resource type="ShaderMaterial" id="waist"]
+resource_name = "waist"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(319, 211, 1127, 0), Vector4(361, 211, 1127, 0), Vector4(432, 211, 2123, 0), Vector4(510, 211, 2123, 0), Vector4(491, 129, 2040, 0), Vector4(533, 129, 2040, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(299, 189, 339, 248), Vector4(341, 189, 381, 248), Vector4(383, 189, 459, 248), Vector4(461, 189, 537, 248), Vector4(471, 102, 511, 178), Vector4(513, 102, 553, 178)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_waist"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x24")
+look = SubResource("waist")
+
+[sub_resource type="ShaderMaterial" id="open_chest"]
+resource_name = "open_chest"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(36, 150, 2656, 0), Vector4(112, 150, 2656, 0), Vector4(228, 150, 3389, 0), Vector4(318, 150, 3389, 0), Vector4(898, 14, 4088, 0), Vector4(974, 14, 4088, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(1, 102, 75, 187), Vector4(77, 102, 151, 187), Vector4(153, 102, 241, 187), Vector4(243, 102, 331, 187), Vector4(863, 1, 937, 89), Vector4(939, 1, 1013, 89)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_open_chest"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x25")
+look = SubResource("open_chest")
+
+[sub_resource type="ShaderMaterial" id="open_waist"]
+resource_name = "open_waist"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/view_at = Array[Vector4]([Vector4(348, 275, 959, 0), Vector4(389, 275, 959, 0), Vector4(452, 275, 1541, 0), Vector4(516, 275, 1541, 0), Vector4(884, 123, 1644, 0), Vector4(925, 123, 1644, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(329, 252, 368, 298), Vector4(370, 252, 409, 298), Vector4(411, 252, 473, 298), Vector4(475, 252, 537, 298), Vector4(865, 102, 904, 164), Vector4(906, 102, 945, 164)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_open_waist"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x26")
+look = SubResource("open_waist")
+
+[sub_resource type="ShaderMaterial" id="loose_beast"]
+resource_name = "loose_beast"
+shader = ExtResource("x27")
+shader_parameter/picture = ExtResource("x28")
+shader_parameter/bright = 1.0
+
+[sub_resource type="Resource" id="on_loose_beast"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+look = SubResource("loose_beast")
+
+[sub_resource type="ShaderMaterial" id="pit_wall"]
+resource_name = "pit_wall"
+shader = ExtResource("x30")
+shader_parameter/picture = ExtResource("x31")
+shader_parameter/relief = ExtResource("x32")
+shader_parameter/lying = ExtResource("x33")
+shader_parameter/lying_relief = ExtResource("x34")
+shader_parameter/bright = 1.20
+shader_parameter/low_colour = Color(0.4, 0.13, 0.1, 1)
+shader_parameter/low_amount = 0.6
+shader_parameter/wet = 0.2
+
+[sub_resource type="Resource" id="on_pit_wall"]
+script = ExtResource("x2")
+own = ExtResource("x29")
+look = SubResource("pit_wall")
+
+[sub_resource type="ShaderMaterial" id="pit_pillar"]
+resource_name = "pit_pillar"
+shader = ExtResource("x30")
+shader_parameter/picture = ExtResource("x36")
+shader_parameter/relief = ExtResource("x37")
+shader_parameter/lying = ExtResource("x33")
+shader_parameter/lying_relief = ExtResource("x34")
+shader_parameter/bright = 1.50
+shader_parameter/low_colour = Color(0.4, 0.13, 0.1, 1)
+shader_parameter/low_amount = 0.6
+shader_parameter/worn_edges = 0.65
+
+[sub_resource type="Resource" id="on_pit_pillar"]
+script = ExtResource("x2")
+own = ExtResource("x35")
+look = SubResource("pit_pillar")
+
+[sub_resource type="ShaderMaterial" id="pit_floor"]
+resource_name = "pit_floor"
+shader = ExtResource("x30")
+shader_parameter/picture = ExtResource("x31")
+shader_parameter/relief = ExtResource("x32")
+shader_parameter/lying = ExtResource("x39")
+shader_parameter/lying_relief = ExtResource("x40")
+shader_parameter/bright = 1.00
+shader_parameter/low_colour = Color(0.4, 0.13, 0.1, 1)
+shader_parameter/low_at = -6.0
+shader_parameter/high_at = 5.0
+shader_parameter/low_amount = 0.45
+shader_parameter/dry_roughness = 0.7
+shader_parameter/wet = 0.2
+shader_parameter/water = ExtResource("x41")
+
+[sub_resource type="Resource" id="on_pit_floor"]
+script = ExtResource("x2")
+own = ExtResource("x38")
+look = SubResource("pit_floor")
+
+[sub_resource type="ShaderMaterial" id="pit_flesh"]
+resource_name = "pit_flesh"
+shader = ExtResource("x30")
+shader_parameter/picture = ExtResource("x43")
+shader_parameter/relief = ExtResource("x44")
+shader_parameter/lying = ExtResource("x43")
+shader_parameter/lying_relief = ExtResource("x44")
+shader_parameter/bright = 1.20
+shader_parameter/wet = 0.9
+shader_parameter/worn_edges = 0.25
+
+[sub_resource type="Resource" id="on_pit_flesh"]
+script = ExtResource("x2")
+own = ExtResource("x42")
+look = SubResource("pit_flesh")
+
+[sub_resource type="ShaderMaterial" id="pit_deck"]
+resource_name = "pit_deck"
+shader = ExtResource("x30")
+shader_parameter/picture = ExtResource("x46")
+shader_parameter/relief = ExtResource("x47")
+shader_parameter/lying = ExtResource("x46")
+shader_parameter/lying_relief = ExtResource("x47")
+shader_parameter/bright = 1.20
+shader_parameter/metal = 0.3
+shader_parameter/dry_roughness = 0.55
+
+[sub_resource type="Resource" id="on_pit_deck"]
+script = ExtResource("x2")
+own = ExtResource("x45")
+look = SubResource("pit_deck")
+
+[sub_resource type="ShaderMaterial" id="pit_blood"]
+resource_name = "pit_blood"
+shader = ExtResource("x49")
+
+[sub_resource type="Resource" id="on_pit_blood"]
+script = ExtResource("x2")
+own = ExtResource("x48")
+look = SubResource("pit_blood")
+
+[sub_resource type="ShaderMaterial" id="hung"]
+resource_name = "hung"
+shader = ExtResource("x5")
+shader_parameter/picture = ExtResource("x6")
+shader_parameter/wet = 0.3
+shader_parameter/view_at = Array[Vector4]([Vector4(586, 54, 3092, 0), Vector4(655, 54, 3092, 0), Vector4(706, 54, 2773, 0), Vector4(793, 54, 2773, 0), Vector4(368, 170, 2335, 0), Vector4(437, 170, 2335, 0)])
+shader_parameter/view_box = Array[Vector4]([Vector4(551, 1, 618, 94), Vector4(620, 1, 687, 94), Vector4(689, 1, 774, 94), Vector4(776, 1, 861, 94), Vector4(333, 102, 400, 187), Vector4(402, 102, 469, 187)])
+shader_parameter/middle = Vector4(0, 0, 1, 1)
+shader_parameter/along = 3
+shader_parameter/a_metre = 64.0
+
+[sub_resource type="Resource" id="on_hung"]
+script = ExtResource("x2")
+own = ExtResource("x3")
+on_shape = ExtResource("x50")
+look = SubResource("hung")
+
+[resource]
+script = ExtResource("x1")
+things = Array[ExtResource("x2")]([SubResource("on_arm_l"), SubResource("on_arm_r"), SubResource("on_chest"), SubResource("on_foot_l"), SubResource("on_foot_r"), SubResource("on_forearm_l"), SubResource("on_forearm_r"), SubResource("on_hand_l"), SubResource("on_hand_r"), SubResource("on_head"), SubResource("on_hips"), SubResource("on_jaw"), SubResource("on_neck"), SubResource("on_shin_l"), SubResource("on_shin_r"), SubResource("on_tail"), SubResource("on_thigh_l"), SubResource("on_thigh_r"), SubResource("on_waist"), SubResource("on_open_chest"), SubResource("on_open_waist"), SubResource("on_loose_beast"), SubResource("on_pit_wall"), SubResource("on_pit_pillar"), SubResource("on_pit_floor"), SubResource("on_pit_flesh"), SubResource("on_pit_deck"), SubResource("on_pit_blood"), SubResource("on_hung")])

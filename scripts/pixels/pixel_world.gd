@@ -11,6 +11,16 @@ const GRAIN_MOST := 90.0   ## ...and no more
 const PICTURE := 32        ## a picture on a plain material: this many pixels across at most...
 const STAIN := 40          ## ...and one laid on the floor
 
+
+# One piece of a painted body.
+class Body:
+	var piece: WeakRef
+	var feel: WeakRef      ## its fighter's FighterFeel (null: nobody's, it never burns)
+	var calm := -1.0       ## what its shader was told last
+	var red := -1.0
+	var colour := Vector3.ZERO
+
+
 var sets: Array[PaintedSet] = [null]   ## what's painted now
 var copies := {}           ## a material made out of another -> that one
 var _looks := {}           # its own material -> {on which shape (null: any other): the painted one}
@@ -22,7 +32,7 @@ var _small := {}           # a picture -> the same in a few big pixels
 var _decals := {}          # a decal (its id) -> [weakref, {property: [its own, in pixels]}]
 var _ribbon := {}          # how it's laid on -> the material
 var _grain: ImageTexture
-var _bodies: Array[WeakRef] = []   # who can burn red: in body.gdshaderinc's materials
+var _bodies := {}          # who can burn red, in body.gdshaderinc's materials (its id) -> Body
 var _on := false
 
 
@@ -46,6 +56,47 @@ func learn(what: Array[PaintedSet]) -> void:
 
 func own_of(m: Material) -> Material:
 	return _own_of.get(m, m)
+
+
+## What `own` is painted as on that shape (itself: nothing is painted for it).
+func painted(own: Material, shape: Mesh) -> Material:
+	var by: Dictionary = _looks.get(copies.get(own, own), {})
+	return by.get(shape, by.get(null, own))
+
+
+## It got another shape and wears its own material: painted as `shape` is.
+func paint_as(m: MeshInstance3D, shape: Mesh) -> void:
+	for i in m.get_surface_override_material_count():
+		var own := m.get_surface_override_material(i)
+		var look := painted(own, shape)
+		if look != own:
+			_note(m, i, own, look)
+			if _on:
+				_put(m, i, look)
+
+
+## `m` was made like `from`, or cut out of it, while the look is off: it wears what that one would.
+func part_of(m: MeshInstance3D, from: MeshInstance3D, of: Array) -> void:
+	var known: Dictionary = _worn.get(from.get_instance_id(), [null, {}])[1]
+	for i: int in [-1] if from.material_override != null else range(m.mesh.get_surface_count()):
+		var was: int = i if i < 0 or of.is_empty() else of[i]
+		var own := from.material_override if i < 0 else from.get_active_material(was)
+		var look := painted(own, from.mesh)
+		if known.has(was) and known[was][0] == _worn_at(from, was):   # (it was painted already: with its wounds)
+			look = known[was][1]
+		if look != own:
+			_note(m, i, _worn_at(m, i), look)
+
+
+## `m` wears this from now on: a copy of the painted material it has (Wounds).
+func wears(m: MeshInstance3D, i: int, copy: ShaderMaterial) -> void:
+	_own_of[copy] = own_of(_worn_at(m, i))
+	_wear(m, i, _worn[m.get_instance_id()][1][i][0], copy)
+
+
+## Nobody wears this copy any more.
+func forget(copy: ShaderMaterial) -> void:
+	_own_of.erase(copy)
 
 
 func show_all(root: Node, want: bool) -> void:
@@ -116,21 +167,18 @@ func _paint(m: MeshInstance3D) -> void:
 
 func _paint_one(m: MeshInstance3D, i: int, now: Material) -> void:
 	if _own_of.has(now):
-		if not _worn.get(m.get_instance_id(), [null, {}])[1].has(i):   # (a half of him, cut in two: it was made of the painted one)
+		var known: Dictionary = _worn.get(m.get_instance_id(), [null, {}])[1]
+		if not known.has(i) or known[i][1] != now:   # (a half of him, cut in two: it was made of the painted one)
 			_note(m, i, _own_of[now], now)
 		return
-	var by: Dictionary = _looks.get(copies.get(now, now), {})
-	var look: Material = by.get(m.mesh, by.get(null))
-	if look != null:
+	var look := painted(now, m.mesh)
+	if look != now:
 		_wear(m, i, now if i < 0 else m.get_surface_override_material(i), look)
 
 
 func _wear(m: MeshInstance3D, i: int, own: Material, look: Material) -> void:
 	_note(m, i, own, look)
 	_put(m, i, look)
-	if (look as ShaderMaterial).get_shader_parameter(&"middle") != null and not m.has_meta(&"calm"):
-		m.set_meta(&"calm", 1.0)
-		_bodies.append(weakref(m))
 
 
 func _note(m: MeshInstance3D, i: int, own: Material, look: Material) -> void:
@@ -140,6 +188,15 @@ func _note(m: MeshInstance3D, i: int, own: Material, look: Material) -> void:
 			_forget(_worn)
 		_worn[id] = [weakref(m), {}]
 	_worn[id][1][i] = [own, look]
+	if not _bodies.has(id) and (look as ShaderMaterial).get_shader_parameter(&"middle") != null:
+		var b := Body.new()
+		b.piece = weakref(m)
+		var who: Node = m
+		while who != null and not who is Fighter:
+			who = who.get_parent()
+		if who != null and (who as Fighter).feel != null:
+			b.feel = weakref((who as Fighter).feel)
+		_bodies[id] = b
 
 
 static func _put(m: GeometryInstance3D, i: int, what: Material) -> void:
@@ -161,19 +218,35 @@ static func _forget(list: Dictionary) -> void:
 			list.erase(id)
 
 
-## A red light over a pale painted body (winding up what you can only dodge) would come out pink: its own colours go down under it.
-func each_frame() -> void:
-	for i in range(_bodies.size() - 1, -1, -1):
-		var m := _bodies[i].get_ref() as MeshInstance3D
+## Is this a piece of a painted body?
+func is_body(m: MeshInstance3D) -> bool:
+	return _bodies.has(m.get_instance_id())
+
+
+## Who burns red (winding up what you can only dodge), as strongly as FighterFeel says. `in_drawing`: in its own drawing. Not: a plain red light lies over it,
+## and its own colours go down under that, or a pale body would come out pink.
+func each_frame(in_drawing: bool) -> void:
+	var colour := AttackColors.painted_colour()
+	for id: int in _bodies.keys():
+		var b: Body = _bodies[id]
+		var m := b.piece.get_ref() as MeshInstance3D
 		if m == null:
-			_bodies.remove_at(i)
+			_bodies.erase(id)
 			continue
 		var over := m.material_overlay as StandardMaterial3D
 		var c := over.albedo_color if over != null else Color.BLACK
-		var calm := 1.0 - 0.84 * clampf(c.a * 2.2, 0.0, 1.0) if c.r > 1.6 * maxf(c.g, c.b) else 1.0
-		if m.get_meta(&"calm") != calm:
-			m.set_meta(&"calm", calm)
+		var calm := 1.0 - 0.84 * clampf(c.a * 2.2, 0.0, 1.0) if AttackColors.is_red(c) else 1.0
+		if b.calm != calm:
+			b.calm = calm
 			m.set_instance_shader_parameter(&"calm", calm)
+		var feel := b.feel.get_ref() as FighterFeel if in_drawing and b.feel != null else null
+		var red := AttackColors.painted_red(feel.burn_now()) if feel != null else 0.0
+		if b.red != red:
+			b.red = red
+			m.set_instance_shader_parameter(&"red", red)
+		if b.colour != colour:
+			b.colour = colour
+			m.set_instance_shader_parameter(&"red_colour", colour)
 
 
 # ---------------------------------------------------------------- plain materials
