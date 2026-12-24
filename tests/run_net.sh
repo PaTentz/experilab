@@ -10,7 +10,7 @@
 #   party      the host invites the joiner, they say yes: partners shoot each other and nothing lands; the joiner leaves the party: now it does
 #   boss       the host goes in to the Blade with its party, dies once, tries again, beats him; the joiner watches that same fight
 #   waves      the endless mode with a friend: they go down and get up at the next wave, both go down, the friend asks for another try, then leaves
-#   waves_late a late wave with three games: the same enemies come and die in all three
+#   waves_late a late wave with three games, and enemies that keep turning to somebody else: the same ones come and die in all three
 #   waves_back the joiner opens the door; the host starts the mode again by itself in the middle of it and is back in the same fight
 #   version    a joiner of another version is refused, with the reason, back on the menu
 #   host_quit  the host closes its game: the joiner is back on the menu, told why
@@ -62,7 +62,7 @@ run_npcs()      { pair npcs      24606 50 "--net-report-together=16" "--net-npcs
 run_boss()      { pair boss      24610 100 "--net-party-up --net-boss=29 --net-report=90" "--net-party-up --net-boss=29 --net-report=80"; }   # (each is done after about 35 s)
 run_waves()     { pair waves     24611 85 "--net-party-up --net-waves=1" "--net-party-up --net-waves=1"; }
 run_waves_late() {
-	local w="--net-party-up --net-waves=14 --net-waves-with=2"
+	local w="--net-party-up --net-waves=14 --net-waves-with=2 --net-waves-turns"
 	game waves_late_host 24612 85 --host $w &
 	listening waves_late_host
 	game waves_late_joiner 24612 85 --join=127.0.0.1 $w &
@@ -123,6 +123,7 @@ is_boss() {
 	check "the host goes in to the Blade and the joiner with them, only to watch: the joiner sees him, his cuts, his next phase, the second try and his death; its own shots do nothing to him, and he nothing to it" $? "host: $h | joiner: $j"
 }
 said() { echo "$1" | grep -oE " $2=[^ ]*" | cut -d= -f2; }   # said <line> <key>: what it says of it
+sum() { local k=$1 t=0 n; shift; for x in "$@"; do n=$(said "$x" "$k"); t=$((t + ${n:-0})); done; echo $t; }   # sum <key> <line>...: of all of them
 is_waves() {
 	h=$(net waves_host); j=$(net waves_joiner)
 	[ -n "$(said "$h" came)" ] && [ "$(said "$h" came)" = "$(said "$j" came)" ] \
@@ -133,8 +134,9 @@ is_waves() {
 is_waves_late() {
 	h=$(net waves_late_host); j=$(net waves_late_joiner); t=$(net waves_late_third); WRONG=0
 	for k in came died alive; do [ -n "$(said "$h" $k)" ] && [ "$(said "$h" $k)" = "$(said "$j" $k)" ] && [ "$(said "$h" $k)" = "$(said "$t" $k)" ] || WRONG=1; done
-	for x in "$h" "$j" "$t"; do echo "$x" | grep -qE " hurt_by_theirs=0 .* hits_told=[1-9][0-9]+ hits_taken=[1-9][0-9]+ .* kinds=([89]|1[0-9]) gap=[0-2]\." || WRONG=1; done
-	check "a late wave with three of you: the same enemies come, die and are alive in all three games; everyone hits everyone's; nobody is hurt by one that's after a friend; each stands where its own game has it" $WRONG "host: $h | joiner: $j | third: $t"
+	for x in "$h" "$j" "$t"; do echo "$x" | grep -qE " hurt_by_theirs=0 .* hits_told=[1-9][0-9]* hits_taken=[1-9][0-9]* .* kinds=([89]|1[0-9]) gap=[0-2]\." || WRONG=1; done
+	[ $(sum hits_told "$h" "$j" "$t") -ge 30 ] && [ $(sum given "$h" "$j" "$t") -ge 15 ] || WRONG=1   # (who has how many is chance: all of them together)
+	check "a late wave with three of you: the same enemies come, die and are alive in all three games; everyone hits everyone's; they keep turning to somebody else; nobody is hurt by one that's after a friend; each stands where its own game has it" $WRONG "host: $h | joiner: $j | third: $t"
 }
 is_waves_back() {
 	h=$(net waves_back_host); j=$(net waves_back_joiner); WRONG=0

@@ -8,6 +8,7 @@ extends RefCounted
 ##   --net-waves-opens   this one goes through the door, not the host
 ##   --net-waves-with=2  whoever opens it waits for this many friends in their party
 ##   --net-waves-back=9  this one starts the mode again by itself (Backspace) after so many seconds, and comes back into the same fight
+##   --net-waves-turns   once a second one of the enemies this game runs turns to a friend, whatever it's doing
 ##   --net-waves-pics=C:/some/folder   (in a window) looks at an enemy the other game runs, hits none, and keeps a picture of it every 2 s
 ## Each prints a "NET ..." line at the end: what came, what died and what's alive, by its number in the fight (without what hatched: the last
 ## egg may be on its way), has to be the same in both.
@@ -18,6 +19,7 @@ const HITS_EVERY := 0.2       ## seconds between a bot's hits
 const HIT := 0.34             ## the share of its health each takes
 const LIVES := 2.5            ## an enemy is left alone this long, so it does something, seconds
 const LATE_TIME := 30.0       ## the late waves are fought this long, seconds...
+const STILL_YOURS := 6.0      ## what an enemy threw at you before it turned to a friend (or the burn it gave you) may hurt you this much later, seconds
 const LEAVES_THEM := 4.0      ## ...and the enemies are left alone for the last of them
 
 static var saw := {"came": {}, "died": {}, "moves": 0, "shots": 0, "hurt_by_theirs": 0, "hurt_by_mine": 0, "waves": 0, "up_again": false,
@@ -65,7 +67,7 @@ static func _report() -> void:
 
 
 static func _fight(tree: SceneTree, from_wave: int) -> void:
-	var step := [0, 0.0, 0.0]   # (the step, for how long, till the next hit)
+	var step := [0, 0.0, 0.0, 0.0]   # (the step, for how long, till the next hit, since one last turned to a friend)
 	var arena := [0]
 	var done := [false]
 	tree.node_added.connect(func(n: Node) -> void:
@@ -117,6 +119,13 @@ static func _fight(tree: SceneTree, from_wave: int) -> void:
 				if step[2] <= 0.0:
 					step[2] = HITS_EVERY
 					_hit_one(me, a)
+				step[3] += 0.1
+				if step[3] >= 1.0 and OS.get_cmdline_user_args().has("--net-waves-turns"):
+					step[3] = 0.0
+					var mine: Array = Net.waves._mine()
+					var up: Array = Net.waves._friends_up()
+					if not mine.is_empty() and not up.is_empty():
+						Net.waves._give(mine.pick_random(), up.pick_random().peer_id)
 			elif a.number == 0 and saw.tries == 1:
 				step[1] = 0.0
 			if step[1] > LATE_TIME - LEAVES_THEM:
@@ -181,7 +190,7 @@ static func _watch(me: Player) -> void:
 	me.hurt.connect(func(_a: Variant) -> void:
 		var by := me.last_hurt_by as Fighter if is_instance_valid(me.last_hurt_by) else null
 		if by != null:
-			saw["hurt_by_theirs" if by.strings != null else "hurt_by_mine"] += 1)
+			saw["hurt_by_theirs" if by.strings != null and Fx.now() - float(by.get_meta(&"ran_here", -100.0)) > STILL_YOURS else "hurt_by_mine"] += 1)
 
 
 # What there is in the fight, and whether the copies are where their game says.
@@ -205,7 +214,9 @@ static func _look(me: Player, a: EndlessArena) -> void:
 			f.move_started.connect(func(_id: StringName) -> void:
 				if f.strings != null:
 					saw.moves += 1)
-		if f.strings != null:
+		if f.strings == null:
+			f.set_meta(&"ran_here", Fx.now())
+		else:
 			var frame := Net.waves.how_is(e.id)
 			if not frame.is_empty():
 				var off: float = f.global_position.distance_to(frame[NetWatch.AT])
