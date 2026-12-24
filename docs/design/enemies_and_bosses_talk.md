@@ -1902,4 +1902,8 @@ moment make one frame of about 30 ms. How it works: `docs/boss_kit.md`. **Open:*
 - **Worst things:** alone in a big open place he's easy once you know the kick, so he belongs with others that keep you running. And what he does when you go up a wall or fly on the hook is open: he only has hands.
 - **Other games:** enemies that run beside you exist (riders, dogs, cars). Nothing looked up for this one's body or the tumble.
 **Pictures (a first sketch, two still poses, not from the game):** in the sessions' shared notes folder, `sidekick-sketch/`, with the scripts that made them. When he's built he should use the graphics talk's own shader and painting script, not a copy (asked them, 2026-12-24).
-**Asked:** is this him?
+**Asked:** is this him? **User (2026-12-24):** "Yes, that's him" **Decided: his look, as in the pictures.** How he fights and dies wasn't talked about: still Claude's proposal. Building him: not asked for yet.
+**Checked (2026-12-24):** wall run is off in the user's own tuning, so "up" is jumps, wall jumps and the hook. In their recordings a jump usually lasts about a second, now and then many seconds. Enemies can walk and fly; none can run on a wall.
+**Claude's proposal for when you go up (nothing agreed):** he can't follow. He runs along under you, his face turned up to you, and is beside you again where you land. The air is your rest from him, and nothing new is needed for it. A dash gets you away from him for a moment, then he catches up. Worst thing: from a high ledge you can shoot him and he can't answer; another
+reason he belongs with others.
+**Asked:** build him like this? First only in the console (`fighter sidekick`), in no place and no fight until they like him.
