@@ -11,6 +11,7 @@ The game from behind him, as a choice: the game starts in first person, and one 
 - 2026-12-24: "can we put this option in general ? to play either 3rd person or first person? or is it too much?" (my answer: not too much, as a choice, first person stays the start)
 - 2026-12-24: "Yes, build it"
 - 2026-12-24: "when you are done, revise, and improve anything you can so that the animations feel smooth and awesome (i dont know if i m describing it correctly)"
+- 2026-12-24: "Put it in" (into the main game; in since fb8bb020)
 
 ## Where it is
 
