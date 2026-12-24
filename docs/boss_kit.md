@@ -126,6 +126,14 @@ pose. The animations key those numbers. `BladeRig`, for example, takes where the
 
 **Fought with friends** (the endless mode online): a part that works something out by itself or touches the player by itself needs a line or two
 for it: [scripts/net/README.md](../scripts/net/README.md), "Waves you fight together". The `endlessfriends` test checks every kind in the waves.
+Without them nothing breaks, and playing alone nothing changes. It only matters for an enemy in `resources/endless/waves.tres`, played online:
+
+- Right in every game all the same: where it is, its moves, its shots, its health and its death.
+- Wrong: what the part draws. Its script runs in each game by itself, and the enemy only thinks in one of them. So everyone sees their own
+  version of it, in another place, or none. You may walk round something that isn't there for your friend.
+- Wrong: a hit the part gives by itself, past the moves (`take_hit()`). It can hurt you though the enemy is after your friend. Blows and shots
+  that are in a move's own lists never do.
+- The test sees a wrong hit. It doesn't see a wrong drawing: look at that in two windows.
 
 **The scripts.** scripts/enemies/ has a [README](../scripts/enemies/README.md) with every folder and who calls whom.
 
