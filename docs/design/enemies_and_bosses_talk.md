@@ -1888,3 +1888,18 @@ and never shine.
 **Built (2026-12-23), only Rawhide; every other enemy dies as before:** as proposed above. It goes limp; each hit bleeds more than the one before; arms, legs and head come off; the 3rd hit opens it up, the 8th bursts it (a splat against a wall opens it too, and bursts it once it's open). Left alone 15 s it sinks.
 Killed in the middle of a leap it flies on that way. An explosion and its shot are one hit, so are the sword's dive and its slam. The cost, measured: one body, however it's hit, never brings the game under 60 frames a second; three cut or burst in the same
 moment make one frame of about 30 ms. How it works: `docs/boss_kit.md`. **Open:** do they like it on Rawhide; then Headsman, Undertaker, Family Reunion, Hide, each with its own insides.
+
+## SIDEKICK, the first new enemy (talk, 2026-12-24)
+**User:** "sidekick, but with the new way we are using for drawn" So: Sidekick is picked from the ten, and he's made in the drawn look (`docs/design/graphics_talk.md`). Talking only: nothing of him is in the game.
+**Checked in the game (2026-12-24):**
+- The sword's guard covers 157 degrees in front (78 to each side), a punch parries a blow up to about 72 to each side. Someone level with you is at 90, so neither would parry him unless you turn.
+- With the user's own view you see about 60 to each side, about 72 at full speed. So a kick from 45 to 60 degrees off, half a step ahead of you, can be seen and parried without turning.
+- Attacking while running beside you is there already (Moves While Attacking, `docs/boss_kit.md`), and so is a parry that drops an enemy. Not there: tumbling on at the speed he had, and keeping a place half a step ahead of you.
+**Claude's proposal (nothing agreed):**
+- **Look:** nearly 4 m, saddle leather, straps, brass buckles, pale thread, horsehair coming out of burst seams. Horseshoes under his palms, spurs, stirrups flying behind him. His head hangs between his arms, right way up, always turned to you, never to where he's going. A bridle pulls his mouth into the grin; a horse's eyes, the pupil lying flat.
+- **Fight:** runs half a step ahead of you, never level, and stays there however fast you go. One attack: the sideways kick (white). Parry it: his hands go from under him, he tumbles along at the speed he had and lies open. You stop, he stops too, and circles you on his hands.
+- **Death:** his body stays and comes apart like Rawhide's, but what comes out is horsehair soaked in dark blood.
+- **Worst things:** alone in a big open place he's easy once you know the kick, so he belongs with others that keep you running. And what he does when you go up a wall or fly on the hook is open: he only has hands.
+- **Other games:** enemies that run beside you exist (riders, dogs, cars). Nothing looked up for this one's body or the tumble.
+**Pictures (a first sketch, two still poses, not from the game):** in the sessions' shared notes folder, `sidekick-sketch/`, with the scripts that made them. When he's built he should use the graphics talk's own shader and painting script, not a copy (asked them, 2026-12-24).
+**Asked:** is this him?
