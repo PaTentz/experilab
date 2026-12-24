@@ -127,3 +127,13 @@ comes; how fast it gets harder; the size of the hall (72 by 72 by 32 metres); yo
 **Claude's own first guesses, nothing agreed:** you die = you're down until a friend gets you up or the next wave comes, as the online boss fights had it; all down = over for all; the best wave together is kept apart from your own;
 an enemy turns to somebody else who is 8 metres nearer.
 **Asked by Claude:** should more enemies come when more of you play? Today it's as many as alone. My pick: yes, or it gets easier with every friend.
+
+## Bigger, and more that moves (2026-12-24)
+
+**User:** "you can make the endless "arena" a bit bigger if needed. with more moving parts" and "maybe make it bigger vertically?"
+**Looked up by Claude:** the hall is 72 by 72 metres and 32 high. In the user's nine waves (2026-12-23) they were on the floor or just over it half of the time, over 12 m high about a fifth of it, and once at 30 m,
+nearly at the ceiling. The highest thing to stand on is at 20 m. Things only move between waves; during a wave everything stands still.
+**Claude's proposal (nothing agreed):** as wide as it is, but 48 m high instead of 32. In each of the three layouts four big lifts keep going up and down during the wave, up to about 35 m: you can stand on them and jump off them.
+- Only up and down: running along a wall that moves sideways doesn't work (checked before), going up and down it carries you.
+- Worst thing: enemies that walk can't follow you up there, so high up is safe unless enough of them fly or shoot.
+**User:** "yes and if more "changing" things are needed, put them"
