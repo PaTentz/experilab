@@ -75,6 +75,7 @@ In [design/](design/). What was said, decided and left open. The pages above say
 | [vertigo_look.md](design/vertigo_look.md) | How VERTIGO looks |
 | [leprechaun_park.md](design/leprechaun_park.md) | The park and its people |
 | [player_body.md](design/player_body.md) | The player's body |
+| [third_person_talk.md](design/third_person_talk.md) | Third person: the talk, how it works, what was measured |
 | [endless_mode_talk.md](design/endless_mode_talk.md) | The talk about the endless mode |
 | [ultrakill/](design/ultrakill/README.md) | How ULTRAKILL does things: the bar to beat |
 
