@@ -38,7 +38,7 @@ func ignite(look: BurntKillLook, at: Vector3, strength: float) -> void:
 	starts.resize(8)
 	for m in parts:
 		for s in m.mesh.get_surface_count():
-			var mat := _burning(m.get_active_material(s))
+			var mat := _burning(PixelLook.own(m.get_active_material(s)))
 			mat.set_shader_parameter("to_body", Projection(m.transform))
 			mat.set_shader_parameter("starts", starts)
 			mat.set_shader_parameter("start_count", clampi(look.starts, 1, 8))

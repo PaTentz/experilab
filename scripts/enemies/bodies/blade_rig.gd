@@ -240,6 +240,7 @@ func shed_piece(m: MeshInstance3D) -> void:
 		return
 	_shed[m] = true
 	m.material_override = under
+	PixelLook.fit(m)
 
 
 func shed_all() -> void:

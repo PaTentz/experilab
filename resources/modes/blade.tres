@@ -16,3 +16,4 @@ fighter = ExtResource("x2")
 friends_watch = true
 door_color = Color(0.8, 0.05, 0.04, 1)
 sky = ExtResource("x3")
+painted = "res://resources/pixels/blade.tres"

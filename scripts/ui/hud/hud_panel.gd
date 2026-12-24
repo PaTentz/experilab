@@ -222,7 +222,7 @@ func _draw_weapon(font: Font, at: Vector2, a: float) -> void:
 
 ## The number and the small text after it, ending at `right`.
 func _draw_weapon_number(font: Font, right: Vector2, a: float) -> void:
-	var number := String(_readout.big)
+	var number := PixelHud.sign_of(String(_readout.big), PixelHud.NUMBER)
 	var sub := String(_readout.get("sub", ""))
 	if sub != "":
 		right.x -= UiStyle.hud_text_w(sub, UiStyle.HUD_SMALL, font)

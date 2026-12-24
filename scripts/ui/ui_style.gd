@@ -32,6 +32,14 @@ static var HUD_OUTLINE: Color:
 	get: return LOOK.outline
 static var HUD_OUTLINE_PX: int = LOOK.outline_px
 
+
+## The sizes the pixel letters have (PixelHud), or the usual ones.
+static func in_pixels(on: bool) -> void:
+	HUD_SMALL = PixelHud.TEXT if on else LOOK.small
+	HUD_MID = PixelHud.TEXT if on else LOOK.mid
+	HUD_BIG = PixelHud.WORD_SIZE if on else LOOK.big
+	HUD_OUTLINE_PX = 2 if on else LOOK.outline_px
+
 static var MOVE: Color:
 	get: return LOOK.move       ## movement: dash, perfect dodge
 static var USE: Color:
@@ -53,6 +61,7 @@ static var PANEL: Color:
 ## Text over the game, outlined so it reads on bright and dark ground.
 static func hud_text(ci: CanvasItem, at: Vector2, s: String, px: int, col: Color, font: Font = null) -> void:
 	var f := font if font != null else ThemeDB.fallback_font
+	px = PixelHud.text(px)
 	ci.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, HUD_OUTLINE_PX, Color(HUD_OUTLINE, HUD_OUTLINE.a * col.a))
 	ci.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
@@ -61,13 +70,14 @@ static func hud_text(ci: CanvasItem, at: Vector2, s: String, px: int, col: Color
 static func centred_text(on: Control, at: Vector2, s: String, px: int, col: Color, edge_px: int, edge: Color) -> void:
 	var font := on.get_theme_default_font()
 	at.x -= hud_text_w(s, px, font) * 0.5
+	px = PixelHud.text(px)
 	on.draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, edge_px, edge)
 	on.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 
 static func hud_text_w(s: String, px: int, font: Font = null) -> float:
 	var f := font if font != null else ThemeDB.fallback_font
-	return f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelHud.text(px)).x
 
 
 static var _disc: ImageTexture

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://assets/shaders/pixels.gdshaderinc"
 // The hook's chain (hook_gear.gd): every link is placed here, on the graphics card, from the launcher to the claw.
 // Links are small at your end and bigger further off, so the chain reads from far without hiding the fight. They belong
 // to the claw's end: as you're pulled in, they run into the launcher.
@@ -66,7 +67,7 @@ void fragment() {
 	float bare = smoothstep(0.4, 0.75, COLOR.r * 0.8 + (g - 0.5) * 0.9 + (h - 0.5) * 0.4);
 	ALBEDO = mix(mix(colour.rgb, colour_b.rgb, smoothstep(0.4, 0.62, g)) * (0.7 + 0.6 * h), worn.rgb, bare);
 	METALLIC = 0.25;
-	ROUGHNESS = mix(0.55, 0.34, bare);
+	ROUGHNESS = pixel_look ? 0.8 : mix(0.55, 0.34, bare);
 	SPECULAR = 0.4;
 	EMISSION = ALBEDO * sheen * (0.4 + bare);
 }

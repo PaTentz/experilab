@@ -103,6 +103,7 @@ static func tone_at(body: Object, at: Vector3) -> Color:
 
 ## A material's colour, its picture's too. Kept once it's known (a noise picture still being made: asked again next time).
 static func tone_of(mat: Material) -> Color:
+	mat = PixelLook.own(mat)
 	if mat == null:
 		return STONE
 	if _tones.has(mat):

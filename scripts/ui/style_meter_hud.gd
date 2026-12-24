@@ -109,10 +109,10 @@ func _draw() -> void:
 	var base := Vector2(right, size.y * from_top)   # the letter's baseline, right edge
 	var d := _meter.rank_def()
 	# The letter (or the last one fading out after the rank's gone).
-	var letter := d.letter if d != null else String(_last.get("letter", ""))
+	var letter := PixelHud.sign_of(d.letter if d != null else String(_last.get("letter", "")), PixelHud.RANK)
 	var col: Color = d.color if d != null else _last.get("color", Color.WHITE)
 	var a := 1.0 if d != null else clampf(1.0 - (now - _gone_at) / maxf(rank_fade_out, 0.001), 0.0, 1.0)
-	var ls := int(letter_size * k)
+	var ls := PixelHud.text(int(letter_size * k), PixelHud.RANK_SIZE, 84)
 	if letter != "" and a > 0.0:
 		var s := 1.0 + pop * clampf(1.0 - (now - _pop_at) / 0.18, 0.0, 1.0)
 		var w := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, ls).x
@@ -123,7 +123,7 @@ func _draw() -> void:
 		if t > 0.5:
 			_broke = {}
 		else:
-			var bl := String(_broke["letter"])
+			var bl := PixelHud.sign_of(String(_broke["letter"]), PixelHud.RANK)
 			var w := font.get_string_size(bl, HORIZONTAL_ALIGNMENT_LEFT, -1, ls).x
 			var c := Color(_broke["color"], 0.8 * (1.0 - t / 0.5) * solid)
 			var fall := Vector2(0.0, 260.0 * t * t + 30.0 * t)
@@ -134,8 +134,8 @@ func _draw() -> void:
 	# Its word and the bar.
 	var y := base.y + 6.0 * k
 	if d != null:
-		var ws := int(word_size * k)
-		var word := _meter.rank_word
+		var ws := PixelHud.text(int(word_size * k), PixelHud.WORD_SIZE, 22)
+		var word := PixelHud.sign_of(_meter.rank_word, PixelHud.WORD)
 		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, ws).x
 		y += ws
 		_slanted(font, Vector2(right - ww, y), word, ws, Color(col.lightened(0.25), 0.95 * solid), 4)
@@ -145,13 +145,13 @@ func _draw() -> void:
 		draw_rect(Rect2(right - bw, y, bw * _meter.progress(), 3.0 * k), Color(col, 0.9 * solid))
 		var hb := _meter.heal_boost_now()
 		if hb > 1.0:   # what the rank is worth: your heals (rally, parries) times this
-			var hs := int(heal_size * k)
+			var hs := PixelHud.text(int(heal_size * k))
 			var ht := "heals x%s" % String.num(hb, 2)
 			var htw := font.get_string_size(ht, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
 			y += 6.0 * k + hs
 			_slanted(font, Vector2(right - htw, y), ht, hs, Color(UiStyle.HEALTH, 0.9 * solid), 3)
 	# The feed, under it all, newest nearest the letter, older ones further down.
-	var fs := int(feed_size * k)
+	var fs := PixelHud.text(int(feed_size * k))
 	var fy := y + 12.0 * k + fs
 	var lines := _meter.feed
 	for i in range(lines.size() - 1, -1, -1):
@@ -167,7 +167,7 @@ func _draw() -> void:
 		_slanted(font, Vector2(right - tw + slide, fy), text, fs, Color(1, 1, 1, 0.92 * fa), 4)
 		var tag := String(e.get("tag", ""))
 		if tag != "":   # (freshness: STALE, DEAD, in its colour, left of the line: why it paid less)
-			var ts := int(fs * 0.8)
+			var ts := fs if PixelHud.on else int(fs * 0.8)
 			var tgw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
 			_slanted(font, Vector2(right - tw + slide - tgw - 8.0 * k, fy), tag, ts, Color(e.get("tag_color", Color.WHITE), 0.95 * fa), 3)
 		fy += fs + 4.0 * k
@@ -180,7 +180,7 @@ func _line_text(e: Dictionary) -> String:
 
 ## Text leaning forward, with a dark outline. `rot`: a turn (the broken halves).
 func _slanted(font: Font, at: Vector2, text: String, fsize: int, col: Color, outline: int, rot := 0.0) -> void:
-	draw_set_transform_matrix(Transform2D(rot, Vector2.ONE, slant, at))   # (a positive skew leans the tops forward)
+	draw_set_transform_matrix(Transform2D(rot, Vector2.ONE, 0.0 if PixelHud.on else slant, at))   # (a positive skew leans the tops forward)
 	if outline > 0:
 		draw_string_outline(font, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, outline, Color(0, 0, 0, col.a * 0.8))
 	draw_string(font, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)

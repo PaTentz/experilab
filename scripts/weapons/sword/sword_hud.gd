@@ -82,7 +82,7 @@ func _draw_brackets(cv: CanvasItem, at: Vector3, outline: Color, col: Color) -> 
 	var cam: Camera3D = _sword.player.camera
 	if cam.is_position_behind(at):
 		return
-	var sp := cam.unproject_position(at)
+	var sp := cam.unproject_position(at) / PixelHud.bigger
 	for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 		var corner := sp + d * BRACKET
 		var pts := PackedVector2Array([corner - Vector2(d.x * 8.0, 0.0), corner, corner - Vector2(0.0, d.y * 8.0)])

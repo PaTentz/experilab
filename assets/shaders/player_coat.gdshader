@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://assets/shaders/triplanar.gdshaderinc"
+#include "res://assets/shaders/pixels.gdshaderinc"
 // Old black leather outside, dark red inside; in rags where red (vertex) says its end is near. blue = red on both sides.
 uniform sampler2D stone : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D stone_normal : repeat_enable, filter_linear_mipmap_anisotropic, hint_normal;
@@ -61,17 +62,26 @@ void fragment() {
 	float fray = max(smoothstep(0.40, 0.50, end), smoothstep(0.1, 0.5, holes));
 	vec3 nn = normalize(way), w = pow(abs(nn), vec3(5.0)); w /= w.x + w.y + w.z;
 	vec4 a = tri(stone, at / 0.42, w), b = tri(stone, at / 0.11 + 0.4, w);
+	float roughness = b.g, shade = 1.0;
+	if (pixel_look) {   // (its colours in pixels)
+		float many = pixels_here(dFdx(at), dFdy(at), 90.0), blur = 1.5 + log2(90.0 / many);
+		vec3 in_pixels = pixel_middle(at, many);
+		a = tri_blurred(stone, in_pixels / 0.42, w, blur);
+		b = tri_blurred(stone, in_pixels / 0.11 + 0.4, w, blur);
+		shade = pixel_shade(at, many, 0.4);
+	}
 	bool in_side = !FRONT_FACING || COLOR.b > 0.5;
 	vec3 c;
 	if (in_side) { c = mix(lining_b.rgb, lining.rgb, smoothstep(0.36, 0.70, a.r * 0.6 + b.g * 0.4)) * (1.0 - fray * 0.7); }
 	else { c = mix(outer_b.rgb, outer.rgb, smoothstep(0.35, 0.65, a.r)) * (0.85 + 0.3 * b.g); c = mix(c, rubbed.rgb, max(fray * 0.75, smoothstep(0.62, 0.78, a.g * 0.6 + b.g * 0.4) * 0.3)); }
+	if (pixel_look) { c = fewer_shades(c, 14.0) * shade; }
 	vec3 n = (tri(stone_normal, at / 0.16, w).xyz * 2.0 - 1.0) * 0.35;
 	vec3 bent = normalize(nn + w.x * vec3(0.0, n.y, n.x) + w.y * vec3(n.x, 0.0, n.y) + w.z * vec3(n.x, n.y, 0.0));
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(FRONT_FACING ? bent : -bent, 0.0)).xyz);
 	float g = mix(1.0, clamp(COLOR.g, 0.0, 1.0), FRONT_FACING ? 1.0 : 0.35);
 	ALBEDO = c * mix(0.15, 1.0, g);
 	AO = mix(0.45, 1.0, g);
-	ROUGHNESS = in_side ? 0.92 : clamp(0.88 + (b.g - 0.5) * 0.4 + fray * 0.2, 0.35, 1.0);
+	ROUGHNESS = in_side ? 0.92 : clamp(0.88 + (roughness - 0.5) * 0.4 + fray * 0.2, 0.35, 1.0);
 	SPECULAR = in_side ? 0.10 : 0.10;
 	if (in_side) { BACKLIGHT = c * 0.55; }
 	if (inside_light + edge_light > 0.0) {

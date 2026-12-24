@@ -21,6 +21,9 @@ static func warm_mode(id: int) -> void:
 		warm(info.scene)
 		for path in info.read_ahead:
 			BackgroundReader.ask(path)
+		if info.painted != "":
+			BackgroundReader.ask(info.painted)
+			BackgroundReader.ask(PixelLook.HANDS)
 
 
 ## A place's scene: kept, read ahead (waits for the end of it if need be) or read now. Null when there is no such file.

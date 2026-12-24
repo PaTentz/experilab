@@ -1,0 +1,8 @@
+[gd_resource type="PrimitiveMesh" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/models/beveled_box.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+size = Vector3(0.086, 0.15, 0.105)
+bevel = 0.013

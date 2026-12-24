@@ -37,13 +37,14 @@ var _went_dark := false
 
 ## The hide once it's off him: the same skin, no light round its edge (like the bodies hung in the wall).
 static func dead_hide(skin: Material) -> Material:
-	var s := skin as ShaderMaterial
+	var s := PixelLook.own(skin) as ShaderMaterial
 	if s == null or s.get_shader_parameter(&"rim") == null:
 		return skin
 	if not _dead.has(s):
 		var d := s.duplicate() as ShaderMaterial
 		d.set_shader_parameter(&"rim", 0.0)
 		_dead[s] = d
+		PixelLook.copied(s, d)
 	return _dead[s]
 
 

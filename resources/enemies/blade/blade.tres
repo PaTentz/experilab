@@ -26,6 +26,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/blade/phase_3.tres" id="x24"]
 [ext_resource type="Resource" path="res://resources/enemies/blade/way_in.tres" id="x25"]
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x26"]
+[ext_resource type="Resource" path="res://resources/enemies/blade/wounds.tres" id="x27"]
 
 [resource]
 script = ExtResource("x26")
@@ -33,6 +34,7 @@ title = "The Blade"
 tier = 3
 max_health = 1800.0
 head_height = 0.0
+wounds = ExtResource("x27")
 hits_on_parts = true
 rip_supply = 0.0
 rip_most = 30.0

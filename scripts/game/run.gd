@@ -233,6 +233,7 @@ func _build_place() -> void:
 func _put_sky(place: Node) -> void:
 	if info.sky != null:
 		Skies.use(place, info.sky)
+	Look.pixels.use(place, info.painted)
 
 
 func _start_in_level(level: Level) -> void:

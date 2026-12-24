@@ -5,6 +5,7 @@ render_mode unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disable
 
 #include "res://assets/shaders/noise3.gdshaderinc"
 #include "res://assets/shaders/ball_moves.gdshaderinc"
+#include "res://assets/shaders/pixels.gdshaderinc"
 
 uniform vec4 color : source_color = vec4(1.0, 0.6, 0.15, 1.0);   // the flames'
 uniform vec4 soot : source_color = vec4(0.035, 0.028, 0.025, 1.0);
@@ -45,6 +46,9 @@ void fragment() {
 	float deep = length(eye) / r;
 	bool inside = deep < 1.0;
 	vec3 way = normalize(at - eye);
+	if (pixel_look) {
+		way = sight_in_pixels(way, VIEW_MATRIX * MODEL_MATRIX, clamp(world_r / 7.0, 0.012, 0.22));
+	}
 	float along = -dot(eye, way);
 	vec3 q = eye + way * max(along, 0.0);            // the nearest spot to the middle along this line
 	float off = length(q) / r;
@@ -84,6 +88,12 @@ void fragment() {
 	}
 	if (inside) {                                     // (right in it, it stays faint: you still see the fight)
 		a *= mix(0.2, 1.0, smoothstep(0.3, 1.0, deep));
+	}
+	if (pixel_look) {
+		float most = max(c.r, max(c.g, max(c.b, 0.00001)));
+		float lit = max(floor(sqrt(most) * 7.0 + 0.5), 1.0) / 7.0;   // (fewer shades, the same colour)
+		c *= lit * lit / most;
+		a = floor(a * 3.0 + 0.5) / 3.0;
 	}
 	ALBEDO = c;
 	ALPHA *= a;

@@ -4,6 +4,7 @@ shader_type spatial;
 // corner: UV.x = metres to the shard's edge, UV.y = how far out (0..1), UV2 = the shard's middle,
 // COLOR = the shard's own four random numbers.
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://assets/shaders/pixels.gdshaderinc"
 
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear;
 uniform vec4 color : source_color = vec4(0.5, 0.95, 1.0, 1.0);
@@ -42,7 +43,7 @@ void fragment() {
 	float edge = 1.0 - smoothstep(wide * 0.5, wide * 1.6, UV.x);
 	float halo = exp(-UV.x / max(line * 7.0, 0.001)) * 0.25;
 	float tip = (1.0 - smoothstep(0.0, 0.35, front - UV.y)) * step(UV.y, front);   // (hottest where it's still running)
-	vec3 behind = textureLod(screen_tex, SCREEN_UV + (own.rg - 0.5) * 2.0 * bend * shown, 0.0).rgb;
+	vec3 behind = textureLod(screen_tex, (pixel_look ? pixel_middle2(SCREEN_UV, vec2(640.0, 360.0)) : SCREEN_UV) + (own.rg - 0.5) * 2.0 * bend * shown, 0.0).rgb;
 	vec3 face = mix(behind, behind * 0.85 + color.rgb * 0.35, tint * (0.4 + 1.2 * own.b));
 	vec3 hot = mix(color.rgb, vec3(1.0), 0.35 + 0.65 * tip);
 	ALBEDO = mix(face, hot * glow, clamp(edge + halo, 0.0, 1.0));

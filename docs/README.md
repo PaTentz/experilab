@@ -48,6 +48,7 @@ words, with every setting explained. Each folder of code has a one-page README t
 | [zones.md](zones.md) | Jump pads, checkpoints, the fall line, a place with its own music or sky |
 | [hazards.md](hazards.md) | What hurts or moves, and what sets it off |
 | [liquids.md](liquids.md) | Water, lava and your own |
+| [pixel_look.md](pixel_look.md) | The pixel look: switching it off, giving it to another place, painting it |
 
 ## Models, tests, code
 

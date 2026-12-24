@@ -8,6 +8,7 @@ extends Node
 ##             flat orange): VERTIGO's foundry, lava in levels
 ##   Fog     - VERTIGO's haze: far things fade, low things fade more. It's put on the place's own copy
 ##             of the environment, which Skies keeps; the sky up now gives its colour
+##   Pixels  - a section of its own (World > Pixel look): PixelLook, docs/pixel_look.md
 ##   City    - VERTIGO's corner that looks like a city, or its colored squares (CityLook)
 
 signal lava_look_changed   ## the lava look switched (lava surfaces swap their material and embers)
@@ -110,6 +111,8 @@ const LAVA_SHADER := preload("res://assets/shaders/lava.gdshader")
 var lab_section := "Look"   ## its section in the Lab (F1)
 var lab_tab := "World"      ## the Lab tab that section sits in
 
+var pixels := PixelLook.new()   ## the pixel look: a section of its own (docs/pixel_look.md)
+
 var _outline_mat: ShaderMaterial
 var _quad: MeshInstance3D   ## what draws the outline, on the camera (freed with it: a restart loads a new one)
 var _original := {}         ## StandardMaterial3D -> [diffuse_mode, specular_mode] before toon
@@ -141,6 +144,7 @@ func lab_needs() -> Dictionary:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(pixels)
 	_outline_mat = ShaderMaterial.new()
 	_outline_mat.shader = OUTLINE_SHADER
 	_outline_mat.render_priority = 100   # after every other transparent thing

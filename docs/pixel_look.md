@@ -1,0 +1,64 @@
+# The pixel look
+
+Everything painted is in big pixels, as in old games. The light on it, the shapes and how things move stay smooth. The talk it came from:
+[design/graphics_talk.md](design/graphics_talk.md).
+
+**Switch it off:** F1, Lab > World > Pixel look. That puts everything back as it was, in the middle of a fight too. The same section has the blood.
+
+So far only the Blade's fight has it, with its HUD and menus. Every other place looks as it always did.
+
+## What is in pixels and what isn't
+
+| Smooth | In pixels |
+|---|---|
+| the light on things | everything painted: walls, floors, bodies, your hands and what's in them |
+| the shapes | blood, explosions, flashes, fire, shots |
+| how everything moves | the HUD's bars and letters, the menus |
+| the crosshair and its ring | |
+| the white glint (parry now) | |
+
+The Lab and the console stay plain.
+
+## Give it to another place
+
+A place has the look when its file in `resources/modes/` names what is painted for it: **Painted**, a `PaintedSet` from `resources/pixels/`. That is a list, and each row
+(`Painted`) says:
+
+- `own`: the material the thing wears in the old look
+- `on_shape`: only on this shape (empty = on everything else that wears it)
+- `look`: the painted material it wears instead
+
+What isn't in the list still gets pixels by itself: a plain colour gets a few shades of it, a picture gets fewer pixels, a ribbon of light gets hard edges. So a place can start
+with a short list: its walls and its floor. `resources/pixels/hands.tres`, your arms and weapons, comes along everywhere.
+
+## Change what is painted
+
+The pictures are in `assets/textures/painted/`. Open one in any paint program, paint, save: it's in the game. Nothing else has to run.
+
+They were first drawn by scripts in `tools/painted/`. Running one again paints over what you painted by hand.
+
+| Script | What it draws |
+|---|---|
+| `tools/painted/hall.js` | the Blade's hall: wall, floor, stone |
+| `tools/painted/blade.js` | the Blade: his hide, what's under it, his blade |
+| `tools/painted/hands.js` | your arms, the sword, the hand cannon, and where blood gets on them |
+| `tools/painted/letters.js` | the letters: three fonts in `assets/fonts/` |
+| `tools/painted/materials.js` | writes the lists in `resources/pixels/`, after `blade.js` or `hands.js` |
+| `tools/painted/shapes.gd` | reads the shapes the two of them paint, when a model is made anew |
+| `tools/painted/signs.gd` | reads the big letters `letters.js` draws from |
+
+## Blood that stays
+
+Who you hurt bleeds where you hit it, and it stays till the try ends: on them, on your sword and hands, on the floor and the walls. How somebody bleeds is a `WoundLook` in its
+`FighterDef` (**Wounds**; the Blade's is `resources/enemies/blade/wounds.tres`). Without one, nothing comes out of it.
+
+It lands as the game's other blood does (`Blood`), so it's one blood, not two.
+
+## A new shader or effect
+
+- **A shader of ours** includes `assets/shaders/pixels.gdshaderinc` and asks `pixel_look`. Off, it must draw exactly what it drew before.
+- **A plain material, a decal, a `Label`, a menu page** gets it by itself, also when it comes in the middle of a fight.
+- **HUD code that writes with a size of its own** asks `PixelHud.text()` for it: off, it gets back the same number.
+- **A material made out of another** at runtime starts from `PixelLook.own()`, or says `PixelLook.copied()`.
+
+Who does what: `scripts/pixels/pixel_look.gd`, at its top. The tests: `bash tests/run_smoke.sh --only=pixellook,pixelplaces,pixelblood,pixelhud,pixelfiles`.

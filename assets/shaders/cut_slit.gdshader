@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled, depth_draw_never;
 #include "res://assets/shaders/noise1.gdshaderinc"
+#include "res://assets/shaders/pixels.gdshaderinc"
 // The line a flying cut leaves in the floor and the wall (CutSlit): a torn gash with chipped, paler edges. Burning, its inside glows and the
 // place where the blades will come fills up from the middle. Burnt out, only the gash is left. UV = metres to the side, metres along it.
 
@@ -12,13 +13,14 @@ instance uniform float fill = 0.0;       // how much of where it hurts is full: 
 instance uniform float ends_at = 1000000.0;
 
 void fragment() {
-	float d = abs(UV.x);
-	float m = UV.y;
-	float s = sign(UV.x) * 31.0;                                                        // (its two sides are torn differently)
+	vec2 uv = pixel_look ? pixel_middle2(UV, vec2(16.0)) : UV;
+	float d = abs(uv.x);
+	float m = uv.y;
+	float s = sign(uv.x) * 31.0;                                                        // (its two sides are torn differently)
 	float thin = smoothstep(0.0, 1.2, m) * smoothstep(0.0, 1.5, ends_at - m);            // (it runs out at both ends)
 	float edge = gash * (0.55 + 0.6 * noise1(m * 2.3 + s) + 0.35 * noise1(m * 9.0 + s)) * thin;
 	float chip = edge + gash * 1.6 * thin * pow(noise1(m * 5.0 - s), 2.0);
-	float aa = fwidth(d) + 0.004;
+	float aa = (pixel_look ? 0.0 : fwidth(d)) + 0.004;
 	float in_gash = 1.0 - smoothstep(edge - aa, edge + aa, d);
 	float in_chip = 1.0 - smoothstep(chip - aa, chip + aa, d);
 	float full = half_wide * fill;
