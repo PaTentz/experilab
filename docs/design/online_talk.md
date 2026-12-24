@@ -120,3 +120,10 @@ crosshair, but no attack marks and no white glint: nothing he does is an attack 
   looking where he runs. Some of it can be worked out on the friend's side, the rest needs a few more small messages.
 - It has no lying down or crawling yet: friends have that, and it has to stay.
 - To check then: every weapon in his hands, a friend far away, a bumpy line, and what several friends cost in speed.
+
+**He's finished and in the main game (fb8bb020). What Claude tried (2026-12-24, in pictures, nothing built):** the new figure as a friend, next to how friends look now, in 21 poses, told nearly only what friends' games hear today.
+- He works as a friend as he is: in their colour, with the sword, the pistol, the bow and the other guns tried. The biggest difference is in the cuts, the punch, the jump and the hook: friends now stand upright and only the arm moves.
+- Already sent: cuts, punches, the dash, blocks, a broken guard, the second jump, where a slam lands. To send as well: that he's in a slam, and that the hook pulls him along (two free places in the message, so it gets no bigger). Hits that throw him: a small message of their own.
+- Lying down and crawling have to be added to him.
+- Cost: about 0.07 to 0.09 ms more a frame for each friend (runs: 0.13 now, 0.22 new; in cuts: 0.36 now, 0.43 new). Nothing when you play alone.
+- Not tried: a real game with two players, far away, a bumpy line.
