@@ -10,6 +10,7 @@ extends Node
 @export_range(1.0, 60.0, 0.5, "or_greater") var points_first := 6.0         ## the first wave's points: enemies are bought with them (a Rawhide costs 3, a Headsman 8). More: it starts with more enemies
 @export_range(0.0, 20.0, 0.1, "or_greater") var points_more := 4.0          ## each wave has this many points more than the one before. More: it gets hard sooner
 @export_range(0.0, 2.0, 0.01, "or_greater") var points_faster := 0.17       ## how much that itself grows the further you get. More: late waves get much bigger. 0: each wave grows by the same
+@export_range(0.0, 2.0, 0.05, "or_greater") var more_per_friend := 1.0      ## online: how many more enemies come for each friend who plays with you. 1 = as many again as you get alone (two of you: twice as many), 0.5 = half as many, 0 = none more
 @export_range(1, 60, 1, "or_greater") var most_alive := 30                  ## at most this many enemies at the same time; the rest of the wave waits till some are dead
 @export var full_health := true                                             ## you have all your health and dashes back as each wave starts
 
@@ -47,6 +48,6 @@ func moves() -> float:
 	return parts_speed if parts_move else 0.0
 
 
-## The points wave `n` has.
-func points(n: int) -> float:
-	return points_first + points_more * (n - 1) + points_faster * (n - 1) * (n - 1)
+## The points wave `n` has, for this many of you.
+func points(n: int, players := 1) -> float:
+	return (points_first + points_more * (n - 1) + points_faster * (n - 1) * (n - 1)) * (1.0 + more_per_friend * (players - 1))

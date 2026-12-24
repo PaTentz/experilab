@@ -894,6 +894,13 @@ func _endless_waves_checks() -> void:
 	var grows := range(1, points.size()).all(func(i: int) -> bool: return points[i] > points[i - 1])
 	_check("endless waves: each has more points than the last, spent to the end every time; a new enemy is there in its first wave; the Winch never alone",
 		wrong.is_empty() and grows and sizes[0] < 3.0 and sizes[19] > 20.0, [wrong.slice(0, 5), sizes])
+	var shares: Array = []
+	for more: float in [1.0, 0.5, 0.0]:
+		rules.more_per_friend = more
+		shares.append([1, 2, 3, 4].map(func(players: int) -> float: return rules.points(9, players) / points[8]))
+	_check("endless waves: each friend brings as many enemies again as you get alone, or half as many, or none (More For Each Friend); alone it changes nothing",
+		shares == [[1.0, 2.0, 3.0, 4.0], [1.0, 1.5, 2.0, 2.5], [1.0, 1.0, 1.0, 1.0]] and root.get_node("Net").waves.players() == 1, shares)
+	rules.more_per_friend = 1.0
 	var none: Array = WP.new().pick(3, 10.0, rng)
 	_check("endless waves: a plan with nobody in it brings nobody", none.is_empty(), none.size())
 	var kinds: Array = Array(DirAccess.get_files_at("res://resources/modes")) + Array(DirAccess.get_files_at("res://resources/lineups"))   # (a fight of their own, or in the hall you choose in)
@@ -919,7 +926,7 @@ func _endless_waves_checks() -> void:
 			var said: String = LabNames.of("Endless mode", p["name"])
 			if lab.knob_doc("Endless mode", p["name"]).length() < 12 or font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 180.0:
 				bad.append([p["name"], said])
-	_check("endless: its settings are in the Lab (Enemies > Endless mode), each with a name that fits and a line that says what it does", props.size() == 17 and bad.is_empty(), [props.size(), bad])
+	_check("endless: its settings are in the Lab (Enemies > Endless mode), each with a name that fits and a line that says what it does", props.size() == 18 and bad.is_empty(), [props.size(), bad])
 	_check("endless: its settings off MAIN don't keep a boss's best time from being saved", s != null and not s.fight, [])
 	var arena = lab.find_section("Arena")
 	_check("endless: the arena shows no setting that does nothing here", arena != null and not arena.props.any(func(p) -> bool: return p["name"] in ["wave_gap", "hunts_after"]), [])

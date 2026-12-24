@@ -125,6 +125,11 @@ func with_friends() -> bool:
 	return together() and (Net.fights.fight.get("roster", []) as Array).size() > 1
 
 
+## How many of you are in it.
+func players() -> int:
+	return 1 + _others().size() if together() else 1
+
+
 ## This game keeps the waves: you play alone, or you opened the door.
 func leads() -> bool:
 	return not together() or Net.fights.leader() == Net.my_id()

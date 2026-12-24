@@ -23,7 +23,7 @@ One of you goes through the door, their party in VERTIGO is asked (Y / N), and t
 - Backspace: whoever opened the door starts a new try for everyone. Anyone else only comes in again themselves, into the same wave and as hurt as they were.
 - The best wave together is kept apart from the one you reached alone.
 - How big the waves are goes by the settings of whoever opened the door. If they leave, it's over. If somebody else leaves, their enemies come for the rest.
-- As many enemies come as when you're alone.
+- Each friend brings as many enemies again as you get alone: two of you, twice as many. (Lab: More For Each Friend.) How many are up at once stays the same (Most Enemies Alive): the rest wait. Somebody leaves: from the next wave on there are fewer.
 - With the parts that move on: they're in the same place for all of you, by the settings of whoever opened the door.
 
 ## Its numbers
@@ -34,6 +34,7 @@ All in the Lab: **Enemies > Endless mode** (each says what it does). The ones yo
 |---|---|
 | Start At Wave | Try a later wave. Above 1 it's practice: your best isn't saved |
 | First Wave Points, More Points Per Wave, Points Grow Faster | How big the waves are. A wave has points, each enemy has a price |
+| More For Each Friend | Online: how many more enemies each friend brings. 1 = as many again as alone, 0 = none more |
 | Most Enemies Alive | The rest of the wave waits |
 | Full Health Each Wave | Off: you only have what you win back by fighting |
 | Parts Move While You Fight, How Fast They Move | Lifts and other parts that move during a wave. Off (as it is now): there are none |

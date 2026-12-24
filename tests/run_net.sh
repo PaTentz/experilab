@@ -128,8 +128,9 @@ is_waves() {
 	h=$(net waves_host); j=$(net waves_joiner)
 	[ -n "$(said "$h" came)" ] && [ "$(said "$h" came)" = "$(said "$j" came)" ] \
 		&& echo "$h" | grep -qE " hurt_by_theirs=0 .* taken=[1-9][0-9]* .* lost=1 tries=2 .* alone_waves=2 .* best=[^/]*/([3-9]|[1-9][0-9]+)" \
-		&& echo "$j" | grep -qE " hurt_by_theirs=0 .* downs=2 up_again=true lost=1 tries=2 "
-	check "the endless mode with a friend: the same enemies for both; they go down and are up again at the next wave, their enemies turn to the host meanwhile; both down is lost for both; the friend asks for another try and it starts for both; they leave and the host goes on alone; the best wave together is kept" $? "host: $h | joiner: $j"
+		&& echo "$j" | grep -qE " hurt_by_theirs=0 .* downs=2 up_again=true lost=1 tries=2 " \
+		&& for_all "$h" 2 '1\.[5-9]|2\.[0-3]' && said "$h" share | grep -qE ",1:(0\.[7-9]|1\.[01])$"
+	check "the endless mode with a friend: the same enemies for both; they go down and are up again at the next wave, their enemies turn to the host meanwhile; both down is lost for both; the friend asks for another try and it starts for both; they leave and the host goes on alone; twice as many enemies while there are two of you, as many as ever alone; the best wave together is kept" $? "host: $h | joiner: $j"
 }
 same_parts() {   # same_parts <line> <line>: what the parts of the enemies know is the same in both games (of those that both speak of), and there are some
 	local n=0 p id; echo "$1" | grep -q " unknown=0 changed=0 " && echo "$2" | grep -q " unknown=0 changed=0 " || return 1
@@ -137,6 +138,9 @@ same_parts() {   # same_parts <line> <line>: what the parts of the enemies know 
 		id=${p%%:*}; said "$2" parts | tr , '\n' | grep -q "^$id:" || continue
 		said "$2" parts | tr , '\n' | grep -qx "$p" || return 1; n=$((n + 1)); done
 	[ $n -gt 0 ]
+}
+for_all() {   # for_all <line> <how many of you> <what it costs, a pattern>: the first wave's enemies cost as much as that many waves for one
+	said "$1" share | grep -qE "^$2:($3)(,|$)"
 }
 rides_right() {   # rides_right <line>...: friends on lifts were seen on them (and had to be put there: they're seen as they were a moment ago), the lifts where the leader's are
 	local x; for x in "$@"; do echo "$x" | grep -qE " rides=[1-9][0-9]+ feet=0\.[0-2][0-9]* put=(0\.[2-9]|[1-9]\.)[0-9]* behind=0\.[01]" || return 1; done
@@ -148,7 +152,8 @@ is_waves_late() {
 	[ $(sum hits_told "$h" "$j" "$t") -ge 30 ] && [ $(sum given "$h" "$j" "$t") -ge 15 ] || WRONG=1   # (who has how many is chance: all of them together)
 	same_parts "$h" "$j" && same_parts "$h" "$t" || WRONG=1
 	rides_right "$h" "$j" "$t" || WRONG=1
-	check "a late wave with three of you: the same enemies come, die and are alive in all three games; everyone hits everyone's; they keep turning to somebody else; nobody is hurt by one that's after a friend; each stands where its own game has it, and its parts are as they are there; who rides a lift is seen on it" $WRONG "host: $h | joiner: $j | third: $t"
+	for_all "$h" 3 '2\.[8-9]|3\.[0-1]' || WRONG=1
+	check "a late wave with three of you: the same enemies come, die and are alive in all three games; everyone hits everyone's; they keep turning to somebody else; nobody is hurt by one that's after a friend; each stands where its own game has it, and its parts are as they are there; who rides a lift is seen on it; three times as many enemies as alone" $WRONG "host: $h | joiner: $j | third: $t"
 }
 is_waves_back() {
 	h=$(net waves_back_host); j=$(net waves_back_joiner); WRONG=0
@@ -157,6 +162,7 @@ is_waves_back() {
 	echo "$h" | grep -qE " back=([1-9]|[1-4][0-9]) .* tries=2 " && echo "$j" | grep -q " tries=1 " || WRONG=1
 	same_parts "$h" "$j" && [ "$(said "$h" kept)" -gt 0 ] || WRONG=1   # (said long before they came back)
 	rides_right "$h" "$j" || WRONG=1
+	for_all "$j" 2 '1\.[8-9]|2\.[0-1]' || WRONG=1   # (they opened it)
 	check "the joiner opened the door, the host started the mode again by itself: they're back in the same fight, as hurt as they were, with the same enemies alive, their parts as they are, the lifts where they are for the joiner" $WRONG "host: $h | joiner: $j"
 }
 is_version() {

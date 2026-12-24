@@ -1247,6 +1247,7 @@ const NAMES := {
 		"points_first": "First Wave Points",
 		"points_more": "More Points Per Wave",
 		"points_faster": "Points Grow Faster",
+		"more_per_friend": "More For Each Friend",
 		"most_alive": "Most Enemies Alive",
 		"full_health": "Full Health Each Wave",
 		"together": "Come In Together",

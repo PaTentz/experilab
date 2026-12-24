@@ -127,6 +127,8 @@ comes; how fast it gets harder; the size of the hall (72 by 72 by 32 metres); yo
 **Claude's own first guesses, nothing agreed:** you die = you're down until a friend gets you up or the next wave comes, as the online boss fights had it; all down = over for all; the best wave together is kept apart from your own;
 an enemy turns to somebody else who is 8 metres nearer.
 **Asked by Claude:** should more enemies come when more of you play? Today it's as many as alone. My pick: yes, or it gets easier with every friend.
+**User (2026-12-25):** "Yes, more enemies"
+**Built (2026-12-25):** each friend brings as many again as you get alone (two of you: twice as many). How many is Claude's guess: a setting (Lab > Enemies > Endless mode > More For Each Friend). At most 30 alive at once, as before.
 
 ## Bigger, and more that moves (2026-12-24)
 

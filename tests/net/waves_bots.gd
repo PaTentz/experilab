@@ -15,7 +15,7 @@ extends RefCounted
 ## the game that runs it first and said once. A game that comes in later only has it if it was told how the parts are ("kept": how many of them
 ## were there already as this one came back; "unknown": those it never heard; "changed": those that were told another one later).
 
-const SAYS := "alive=%s names=%d came=%s died=%s moves=%d shots=%d hurt_by_theirs=%d hurt_by_mine=%d back=%d hits_told=%d hits_taken=%d given=%d taken=%d died_there=%d frames=%d waves=%d downs=%d up_again=%s lost=%d tries=%d young=%d alone_waves=%d kinds=%d gap=%.2f apart=%.2f rides=%d feet=%.2f put=%.2f behind=%.2f parts=%s kept=%d unknown=%d changed=%d best=%s message=%s"   ## what each game prints at the end
+const SAYS := "alive=%s names=%d came=%s died=%s moves=%d shots=%d hurt_by_theirs=%d hurt_by_mine=%d back=%d hits_told=%d hits_taken=%d given=%d taken=%d died_there=%d frames=%d waves=%d downs=%d up_again=%s lost=%d tries=%d young=%d alone_waves=%d kinds=%d gap=%.2f apart=%.2f rides=%d feet=%.2f put=%.2f behind=%.2f parts=%s kept=%d unknown=%d changed=%d share=%s best=%s message=%s"   ## what each game prints at the end
 const MODE := "endless"
 const HITS_EVERY := 0.2       ## seconds between a bot's hits
 const HIT := 0.34             ## the share of its health each takes
@@ -27,7 +27,7 @@ const LEAVES_THEM := 4.0      ## ...and the enemies are left alone for the last 
 
 static var saw := {"came": {}, "died": {}, "moves": 0, "shots": 0, "hurt_by_theirs": 0, "hurt_by_mine": 0, "waves": 0, "up_again": false,
 	"lost": 0, "tries": 0, "gap": 0.0, "young": 0, "alone_waves": 0, "kinds": {}, "apart": 0.0, "numbers": {}, "found": [], "unknown": {}, "changed": {}, "back": 0,
-	"feet": [], "put": [], "behind": 0.0, "stood": 0.0}   # (back: your health as you came back into the same try, by yourself)
+	"feet": [], "put": [], "behind": 0.0, "stood": 0.0, "shares": {}}   # (back: your health as you came back into the same try, by yourself)
 
 
 ## A part of an enemy, inside its body, that knows a number.
@@ -94,7 +94,7 @@ static func _report() -> void:
 	var most := func(all: Array) -> float: return all[int(all.size() * 0.75)] if not all.is_empty() else -1.0   # (three in four are nearer: not when an enemy knocks them off it, or they get back on)
 	print("NET " + SAYS % [ids.call(alive),
 		Net.names.size(), ids.call(saw.came), ids.call(saw.died), saw.moves, saw.shots, saw.hurt_by_theirs, saw.hurt_by_mine, saw.back, w.hits_told, w.hits_taken, w.given, w.taken,
-		w.died_there, w.frames_read, saw.waves, Net.down.downs, saw.up_again, saw.lost, saw.tries, saw.young, saw.alone_waves, saw.kinds.size(), saw.gap, saw.apart, saw.feet.size(), most.call(saw.feet), most.call(saw.put), saw.behind, ",".join(numbers), saw.found.filter(func(id: int) -> bool: return saw.numbers.has(id)).size(), saw.unknown.size(), saw.changed.size(),
+		w.died_there, w.frames_read, saw.waves, Net.down.downs, saw.up_again, saw.lost, saw.tries, saw.young, saw.alone_waves, saw.kinds.size(), saw.gap, saw.apart, saw.feet.size(), most.call(saw.feet), most.call(saw.put), saw.behind, ",".join(numbers), saw.found.filter(func(id: int) -> bool: return saw.numbers.has(id)).size(), saw.unknown.size(), saw.changed.size(), ",".join(saw.shares.values()),
 		str(r.get("best_wave", 0)) + "/" + str(r.get("best_wave_together", 0)), Net.last_message])
 
 
@@ -132,6 +132,7 @@ static func _fight(tree: SceneTree, from_wave: int) -> void:
 			a.rules.start_at = from_wave
 			a.rules.parts_move = from_wave > 1   # (each of you rides a lift there: _ride)
 			_watch(me)
+		_share(a)
 		if saw.back < 0 and saw.tries == 2 and a.number > 0:
 			saw.back = roundi(me.health)
 			saw.numbers.clear()
@@ -230,6 +231,17 @@ static func _watch(me: Player) -> void:
 
 
 # What there is in the fight, and whether the copies are where their game says.
+# (Whoever keeps the waves) How many of you each wave is for, and what all its enemies cost, next to the points of one for you alone: "2:1.9".
+static func _share(a: EndlessArena) -> void:
+	var wave := "%d.%d" % [saw.tries, a.number]
+	if a._to_come.is_empty() or a.step != EndlessArena.Step.CHANGES or saw.shares.has(wave):
+		return
+	var cost := 0.0
+	for e in a._to_come:
+		cost += e.price / maxi(e.how_many, 1)
+	saw.shares[wave] = "%d:%.1f" % [Net.waves.players(), cost / a.rules.points(a.number)]
+
+
 static func _look(me: Player, a: EndlessArena) -> void:
 	if saw.back >= 0 and me.health > 0.0 and me.health < me.max_health and not Net.down.down:
 		me.health = me.max_health
