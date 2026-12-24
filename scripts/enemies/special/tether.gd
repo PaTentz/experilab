@@ -89,6 +89,7 @@ var _mat: StandardMaterial3D
 var _bits: Array[MeshInstance3D] = []
 var _tight := 0.0            ## how tight it looks (0 = loose, 1 = pulling)
 var _pull_show := 0.0        ## seconds it still looks tight after a drag
+var _told_pull := false      # (online, a friend's) it was pulling when last told: the same again is no new pull
 
 
 func _ready() -> void:
@@ -379,7 +380,9 @@ func shows(what: Array) -> void:
 	if what[0] as Fighter != on:
 		_hold(what[0] as Fighter)
 	_set_cord(clampi(int(what[1]), 0, Cord.REELING) as Cord if on != null else Cord.NONE)
-	if what[2]:
+	var pulls: bool = what[2] and not _told_pull
+	_told_pull = what[2]
+	if pulls:
 		_pull_show = 0.6
 		if on != null:
 			Sfx.play_def(tight_sound, on.global_position + Vector3.UP)

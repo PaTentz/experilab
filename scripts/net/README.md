@@ -80,9 +80,36 @@ something no animation shows needs that sent.
 Over the line: `Msg.WAVES`, how they are, 30 times a second, 17 bytes for each; `Msg.WAVE`, what happens, once. Whoever comes in, or starts
 again by themselves, asks how things stand ("look") and goes on from there.
 
-A new enemy needs nothing, as long as what you see of it comes from its moves. A part that works something out by itself (the Winch's cord,
-the Knock's place in the wall) needs `tells()`, what there is to know, and `shows(what)`. What happens to it once: a signal `shown` and
-`show_it()`. And what it does to a player on its own must ask `strings == null` first. The `endlessfriends` test does this with every kind.
+A new enemy needs nothing, as long as what you see of it comes from its moves, or from where it is and whom it's after: those are right in every
+game (`target` is the friend it goes for). So a trail behind its head or a look at its target needs nothing either.
+
+A part that decides something by itself (the Winch's cord, the Knock's place in the wall) needs two functions. Any node in the enemy can have
+them, however deep, a mover or a rig too:
+
+```gdscript
+## What a friend's game has to know of it. (Asked every tick where the enemy runs; sent when it isn't what was said last.)
+func tells() -> Array:
+	return [side, pieces_left]
+
+## (A friend's game runs it) So it is there.
+func shows(what: Array) -> void:
+	if NetLink.fits(what, [TYPE_INT, TYPE_INT]):
+		side = what[0]
+		pieces_left = what[1]
+```
+
+- Tell what it decided (a place, a side, how many are left, the number its dice start from), never where each piece is: that can be worked out
+  again from it. And always all of it, not what changed.
+- A change goes out at once; one that never stops, ten times a second at most (`PARTS_EVERY`). How it ends always arrives.
+- `shows()` can come again with the same, and right as it comes in: a friend came halfway, or somebody else runs it now. That one goes on from
+  what `shows()` left, so `tells()` has to say the same after it.
+- While a friend's game runs it (`strings != null`) the part decides nothing by itself: no dice, no timers that change what it tells.
+- Another enemy can be in the array as it is (not in an array inside it).
+- A node made by a script needs a `name`: it's found by its path, which has to be the same in every game. And it has to be there when the enemy
+  comes in (made in `_ready()`): one made later isn't found, so let a part that's there tell of it.
+
+What happens to it once, and is over: a signal `shown` and `show_it()` (the Choir's burst). And what it does to a player on its own must ask
+`strings == null` first. The `endlessfriends` test does all this with every kind in the waves.
 
 ## Where the game touches it
 

@@ -98,11 +98,18 @@ func _endless_checks() -> void:
 		var came: bool = await _until(func() -> bool: return not _up_in(a).is_empty(), 1500)
 		places.append(a.layouts.now if came else -9)
 	var twice := range(1, places.size()).any(func(i: int) -> bool: return places[i] == places[i - 1])
-	var each := {}
-	for p: int in places:
-		each[p] = true
-	_check("endless: after each wave the place is another one, never the same twice in a row; all of them come",
-		a.number == 8 and not twice and each.size() == a.layouts.layouts.size() and not each.has(-9), places)
+	var stands: int = a.layouts.now
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 1
+	var follows := {}   # each place -> all that came after it in 60 throws
+	for p in a.layouts.layouts.size():
+		a.layouts.now = p
+		follows[p] = {}
+		for k in 60:
+			follows[p][a.layouts.another(dice)] = true
+	a.layouts.now = stands
+	_check("endless: after each wave the place is another one, never the same twice in a row; every other one can come next",
+		a.number == 8 and not twice and not places.has(-9) and follows.keys().all(func(p: int) -> bool: return follows[p].size() == follows.size() - 1 and not follows[p].has(p)), [places, follows])
 	_check("endless: all your health and dashes are back as a wave starts", whole[0] == [player.max_health, float(player.dash.max_charges())], whole[0])
 	_check("endless: its style goes on between two waves", player.style.in_fight(), [])
 	# Dying: the wave you got to is kept; the screen says it; trying again starts at the first.
@@ -216,6 +223,7 @@ func _endless_friends_checks() -> void:
 	player.hurt.connect(func(_x) -> void:
 		var by = player.last_hurt_by
 		by_theirs[0] += 1 if is_instance_valid(by) and by is Fighter and by.strings != null else 0)
+	var parts := {}   # kind -> what of the real one has something of its own to say (NetWaves.parts_of)
 	var pairs := {}   # kind -> [the real one, the one on strings, the moves of each, your hits on it, the furthest they were off]
 	var scenes: Array = a.rules.plan.enemies.map(func(e) -> PackedScene: return e.scene)
 	scenes.append(a.HATCHES)
@@ -229,6 +237,7 @@ func _endless_friends_checks() -> void:
 		var kind: String = scenes[i].resource_path.get_file().get_basename()
 		var p := [two[0], two[1], [], [], 0.0]
 		pairs[kind] = p
+		parts[kind] = NW.parts_of(two[0])
 		var e = NW.Foe.new()
 		e.f = two[0]
 		e.names = NetWatch.names_of(two[0])
@@ -248,9 +257,9 @@ func _endless_friends_checks() -> void:
 		player.health = player.max_health
 		for kind: String in pairs:
 			var p: Array = pairs[kind]
-			for part in p[0].get_children():
-				if part.has_method("tells"):
-					p[1].get_node(NodePath(part.name)).shows(part.tells().map(_shifted.bind(pairs)))
+			for path: String in parts[kind]:
+				if parts[kind][path].has_method("tells"):
+					p[1].get_node(NodePath(path)).shows(parts[kind][path].tells().map(_shifted.bind(pairs)))
 			if p[0].move != null and p[1].move != null and i > 5:
 				p[4] = maxf(p[4], (p[1].global_position - APART).distance_to(p[0].global_position))
 		if not sack[0]:
@@ -270,6 +279,7 @@ func _endless_friends_checks() -> void:
 		if not same[kind]:
 			print("  ", kind, " there ", there, " here ", here, " off ", pairs[kind][4], " ", pairs[kind][0].situation, " ", pairs[kind][1].situation)
 	_check_all("endless with friends: each kind, run by a friend's game, does here what it does there, move by move", same)
+	await _parts_are_told(NW, pairs.beast[0])
 	_check("endless with friends: what goes for a friend never hurts you, though you stand where they do", by_theirs[0] == 0, by_theirs)
 	# Your hits: you see them at once, and the game that runs it does the same with what it's told.
 	var hits := {}
@@ -305,6 +315,7 @@ func _endless_friends_checks() -> void:
 	_check_all("endless with friends: killed here, it's dead there", dead)
 	var bursts: Array = [0, 1].map(func(k: int) -> bool: return pairs.choir[k].find_children("*", "InnerBurst", true, false).all(func(b) -> bool: return b._gone))
 	_check("endless with friends: a Choir you kill as it lights up bursts on your screen too", bursts == [true, true], bursts)
+	await _parts_come_late(NW, strings, a, pairs, pals)
 	# It turns to you: from now on this game runs it. It lay open there (they went down): it's up again.
 	var winch = pairs.winch[1]
 	var held = pairs.headsman[1]
@@ -334,6 +345,117 @@ func _endless_friends_checks() -> void:
 		r.queue_free()
 	player.health = player.max_health
 	await _mode_back(10)
+
+
+class Talks extends Node:
+	var says: Array = [0, []]
+
+	func tells() -> Array:
+		return says
+
+
+# A part deep in its body that changes every tick: it's found, told at once after a while of nothing, then a few times a second, and the last of it too.
+func _parts_are_told(NW: GDScript, f) -> void:
+	var part := Talks.new()
+	part.name = "Talks"
+	f.get_node("Body").add_child(part)
+	var w = NW.new()
+	var e = NW.Foe.new()
+	e.id = 1
+	e.f = f
+	e.there = true
+	e.health = f.health.health
+	e.runs = root.get_node("Net").my_id()
+	e.parts = NW.parts_of(f)
+	w._foes[1] = e
+	var path := String(f.get_path_to(part))
+	w._tell_mine()
+	var at_first: Array = e.told.get(path, [])
+	for i in 20:
+		await physics_frame
+	part.says[0] = 1
+	w._tell_mine()
+	var at_once: bool = e.told.get(path) == [1, []]
+	var before: int = w.parts_told
+	for i in 60:
+		part.says[1].append(i)   # (inside what it tells)
+		await physics_frame
+		w._tell_mine()
+	var in_a_second: int = w.parts_told - before
+	before = w.parts_told
+	while w.parts_told == before:
+		part.says[0] += 1
+		await physics_frame
+		w._tell_mine()
+	part.says = []   # (right after it was told: it has to wait, and nothing left is news too)
+	w._tell_mine()
+	var waits: bool = e.told[path] != []
+	for i in 10:
+		await physics_frame
+		w._tell_mine()
+	_check("endless with friends: a part deep in an enemy is told too: a change at once, one that never stops ten times a second at most, and how it ends",
+		e.parts.has(path) and at_first == [0, []] and at_once and in_a_second >= 5 and in_a_second <= 12 and waits and e.told[path] == [], [e.parts.keys(), at_first, at_once, in_a_second, waits, e.told.get(path)])
+	part.queue_free()
+	w.free()
+
+
+# Whoever comes in halfway, or an enemy that does: its parts are as they are there all the same.
+func _parts_come_late(NW: GDScript, strings: GDScript, a, pairs: Dictionary, pals: Array) -> void:
+	# The Winch's cord holds one that isn't in yet, here.
+	var winch = pairs.winch[1]
+	var w = NW.new()
+	var holds = NW.Foe.new()
+	holds.id = 1
+	holds.f = winch
+	holds.there = true
+	holds.runs = 5
+	holds.parts = NW.parts_of(winch)
+	var path := String(winch.get_path_to(winch.tether))
+	holds.said = {path: [{"foe": 2}, 1, false]}
+	var held = NW.Foe.new()
+	held.id = 2
+	held.runs = root.get_node("Net").my_id()
+	w._foes = {1: holds, 2: held}
+	w._part_shows(holds, path, holds.said[path])
+	var on: Array = [winch.tether.on]
+	w._put_in(held, pairs.headsman[1])
+	on.append(winch.tether.on)
+	_check("endless with friends: the Winch's cord holds an enemy that comes in here a moment later than there", on == [null, pairs.headsman[1]], on)
+	var pulls: Array = []
+	for pull: bool in [true, true, false, true]:   # (told again as it changes hands: it's still the same pull)
+		winch.tether._pull_show = 0.0
+		winch.tether.shows([pairs.headsman[1], 1, pull])
+		pulls.append(winch.tether.pulling())
+	_check("endless with friends: the same pull of the cord told twice is one pull", pulls == [true, false, false, true], pulls)
+	winch.tether.shows([null, 0, false])
+	# A Knock that lies open there as you come in.
+	var real = pairs.knock[0]
+	real.mover.here = true
+	real.mover.at_home = false
+	real.mover.out = 1.0
+	real.knock_down(5.0)
+	var e = NW.Foe.new()
+	e.f = real
+	e.names = NetWatch.names_of(real)
+	var knock = load(real.scene_file_path).instantiate()
+	a.add_child(knock)
+	knock.place_at(real.global_position + APART)
+	knock.mover.here = false
+	strings.put_on(knock, func() -> Array: return _over_the_line(NW, e), func() -> Node3D: return pals[1], func(_h, _r) -> void: pass)
+	knock.mover.shows(real.mover.tells().map(_shifted.bind(pairs)))
+	for i in 40:
+		await physics_frame
+	_check("endless with friends: a Knock that lies open there as you come in is there for you, and can be hit",
+		real.is_down() and knock.is_down() and knock.mover.here and knock.mover.lets_hit(knock, HitInfo.make(1.0, Vector3.FORWARD, "test")), [real.is_down(), knock.is_down(), knock.mover.here, knock.mover.out])
+	knock.queue_free()
+	# What the others said while the leader's answer was on its way.
+	w._foes = {}
+	w._before = [[5, 1, "yours", [7, 6, 3.0, {}, 2]], [6, 1, "part", [7, "Mover", [1]]], [6, 2, "died", [7, []]]]
+	w._as_it_is(a, 1, [a.number, a.stands_in(), true, [[7, pairs.beast[0].scene_file_path, Vector3.ZERO, 0.0, 5, 8.0, 0, 20.0, 1, {"Mover": [0]}]]])
+	var late = w._foes.get(7)
+	_check("endless with friends: an enemy that changes hands as you come in is with its new one for you too (what was said of an older try doesn't count)",
+		late != null and late.runs == 6 and late.health == 3.0 and late.said == {"Mover": [1]} and w._before.is_empty(), [late.runs, late.health, late.said] if late != null else [])
+	w.free()
 
 
 # How a fighter is, after it went through a packet, 30 m further.

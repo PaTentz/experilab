@@ -136,6 +136,8 @@ func _physics_process(delta: float) -> void:
 		_mover.stand_at_home(_f)
 	var busy := _f.move != null
 	var down := _f.is_down()
+	if down and _f.strings != null:   # (a friend's: you came in while it lies open)
+		_mover.here = true
 	_mover.push(_wanted(busy, down), delta)
 	_rig.pinched = move_toward(_rig.pinched, 1.0 if down else 0.0, delta * 9.0)
 	if _was_down and not down:

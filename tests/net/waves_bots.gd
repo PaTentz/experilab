@@ -11,24 +11,51 @@ extends RefCounted
 ##   --net-waves-turns   once a second one of the enemies this game runs turns to a friend, whatever it's doing
 ##   --net-waves-pics=C:/some/folder   (in a window) looks at an enemy the other game runs, hits none, and keeps a picture of it every 2 s
 ## Each prints a "NET ..." line at the end: what came, what died and what's alive, by its number in the fight (without what hatched: the last
-## egg may be on its way), has to be the same in both.
+## egg may be on its way), has to be the same in both. So do the numbers under "parts": each enemy gets a part that knows one (Knows), made up by
+## the game that runs it first and said once. A game that comes in later only has it if it was told how the parts are ("kept": how many of them
+## were there already as this one came back; "unknown": those it never heard; "changed": those that were told another one later).
 
-const SAYS := "alive=%s names=%d came=%s died=%s moves=%d shots=%d hurt_by_theirs=%d hurt_by_mine=%d back=%d hits_told=%d hits_taken=%d given=%d taken=%d died_there=%d frames=%d waves=%d downs=%d up_again=%s lost=%d tries=%d young=%d alone_waves=%d kinds=%d gap=%.2f apart=%.2f best=%s message=%s"   ## what each game prints at the end
+const SAYS := "alive=%s names=%d came=%s died=%s moves=%d shots=%d hurt_by_theirs=%d hurt_by_mine=%d back=%d hits_told=%d hits_taken=%d given=%d taken=%d died_there=%d frames=%d waves=%d downs=%d up_again=%s lost=%d tries=%d young=%d alone_waves=%d kinds=%d gap=%.2f apart=%.2f parts=%s kept=%d unknown=%d changed=%d best=%s message=%s"   ## what each game prints at the end
 const MODE := "endless"
 const HITS_EVERY := 0.2       ## seconds between a bot's hits
 const HIT := 0.34             ## the share of its health each takes
 const LIVES := 2.5            ## an enemy is left alone this long, so it does something, seconds
 const LATE_TIME := 30.0       ## the late waves are fought this long, seconds...
 const STILL_YOURS := 6.0      ## what an enemy threw at you before it turned to a friend (or the burn it gave you) may hurt you this much later, seconds
+const HEARD_BY_NOW := 2.5     ## the number of an enemy should be known this long after it came in here, seconds
 const LEAVES_THEM := 4.0      ## ...and the enemies are left alone for the last of them
 
 static var saw := {"came": {}, "died": {}, "moves": 0, "shots": 0, "hurt_by_theirs": 0, "hurt_by_mine": 0, "waves": 0, "up_again": false,
-	"lost": 0, "tries": 0, "gap": 0.0, "young": 0, "alone_waves": 0, "kinds": {}, "apart": 0.0, "back": 0}   # (back: your health as you came back into the same try, by yourself)
+	"lost": 0, "tries": 0, "gap": 0.0, "young": 0, "alone_waves": 0, "kinds": {}, "apart": 0.0, "numbers": {}, "found": [], "unknown": {}, "changed": {}, "back": 0}   # (back: your health as you came back into the same try, by yourself)
+
+
+## A part of an enemy, inside its body, that knows a number.
+class Knows extends Node:
+	var number := randi_range(1, 999999)
+	var known := false   # (this game said it, or heard it)
+	var changed := false
+	var since := Fx.now()
+
+	func tells() -> Array:
+		known = true
+		return [number]
+
+	func shows(what: Array) -> void:
+		if known and number != what[0]:
+			changed = true
+		known = true
+		number = what[0]
 
 
 static func run(tree: SceneTree) -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--net-waves="):
+			tree.node_added.connect(func(n: Node) -> void:
+				if n is Fighter and n.has_node(^"Body"):
+					n.ready.connect(func() -> void:
+						var it := Knows.new()
+						it.name = "Knows"
+						n.get_node(^"Body").add_child(it), CONNECT_ONE_SHOT))
 			_fight(tree, int(a.get_slice("=", 1)))
 
 
@@ -58,11 +85,12 @@ static func _report() -> void:
 	for e: NetWaves.Foe in w._foes.values():
 		if e.there and is_instance_valid(e.f) and e.mother == 0:
 			alive[e.id] = true
+	var numbers: Array = saw.numbers.keys().map(func(id: int) -> String: return "%d:%d" % [id, saw.numbers[id]])
 	var a := Run.current.fight if Run.current != null and is_instance_valid(Run.current.fight) else null
 	var r := a.record() if a != null else {}
 	print("NET " + SAYS % [ids.call(alive),
 		Net.names.size(), ids.call(saw.came), ids.call(saw.died), saw.moves, saw.shots, saw.hurt_by_theirs, saw.hurt_by_mine, saw.back, w.hits_told, w.hits_taken, w.given, w.taken,
-		w.died_there, w.frames_read, saw.waves, Net.down.downs, saw.up_again, saw.lost, saw.tries, saw.young, saw.alone_waves, saw.kinds.size(), saw.gap, saw.apart,
+		w.died_there, w.frames_read, saw.waves, Net.down.downs, saw.up_again, saw.lost, saw.tries, saw.young, saw.alone_waves, saw.kinds.size(), saw.gap, saw.apart, ",".join(numbers), saw.found.filter(func(id: int) -> bool: return saw.numbers.has(id)).size(), saw.unknown.size(), saw.changed.size(),
 		str(r.get("best_wave", 0)) + "/" + str(r.get("best_wave_together", 0)), Net.last_message])
 
 
@@ -101,6 +129,8 @@ static func _fight(tree: SceneTree, from_wave: int) -> void:
 			_watch(me)
 		if saw.back < 0 and saw.tries == 2 and a.number > 0:
 			saw.back = roundi(me.health)
+			saw.numbers.clear()
+			saw.found = Net.waves._foes.keys()
 		_look(me, a)
 		var next := false
 		if from_wave > 1:   # ---- the late waves: only fight
@@ -214,6 +244,14 @@ static func _look(me: Player, a: EndlessArena) -> void:
 			f.move_started.connect(func(_id: StringName) -> void:
 				if f.strings != null:
 					saw.moves += 1)
+		var it := f.get_node_or_null(^"Body/Knows") as Knows
+		if it != null and it.changed:
+			saw.changed[e.id] = true
+		if it != null and e.mother == 0 and not saw.numbers.has(e.id):
+			if it.known:
+				saw.numbers[e.id] = it.number
+			elif Fx.now() - it.since > HEARD_BY_NOW:
+				saw.unknown[e.id] = true
 		if f.strings == null:
 			f.set_meta(&"ran_here", Fx.now())
 		else:

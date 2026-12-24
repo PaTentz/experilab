@@ -17,6 +17,7 @@ const NEARER := 8.0        ## a friend has to be this many metres nearer to an e
 const STAYS := 3.0         ## it stays with whom it turned to for at least this long, seconds
 const LOOKS_EVERY := 0.25  ## how often that's looked at, seconds
 const ASKS_AGAIN := 1.0    ## no answer to "look": it asks again after this many seconds
+const PARTS_EVERY := 0.1   ## a part that changes all the time is told this often at most, seconds (a change after a while: at once)
 const GONE_AFTER := 2.0    ## a player who isn't here for this long: others get their enemies, seconds
 const WAITS_FOR_ALL := 15.0   ## the first wave waits at most this long for friends still on their way in, seconds
 const IDS_EACH := 8000     ## each player numbers the enemies they bring in from their own thousands
@@ -28,6 +29,7 @@ var hits_taken := 0        ## ...a friend's hits on those you run...
 var given := 0             ## ...enemies that turned to somebody else...
 var taken := 0             ## ...and to you
 var frames_read := 0
+var parts_told := 0        ## what parts of yours had to say
 var died_there := 0        ## enemies you saw die because another game said so
 
 ## One enemy of the fight, as every game knows it.
@@ -45,14 +47,17 @@ class Foe:
 	var early: Array = []      ## (you run it) hits of friends on it before it came in here: [who, the message]
 	var turn := 0              ## how often it changed hands: the latest word on it counts, whichever comes first
 	var took := {}             ## (you run it) player -> the number of the last hit of theirs it took
-	var told := {}             ## (you run it) its part -> what was last said of it
-	var parts: Array[Node] = []
+	var parts := {}            ## what of it has something of its own to say (parts_of): its path in the fighter -> the node
+	var told := {}             ## (you run it) the path of a part -> what was last said of it...
+	var told_at := {}          ## ...and when (Fx.now())
+	var said := {}             ## (a friend runs it) the path of a part -> what they last said of it
 	var since := -100.0        ## when it last turned to somebody else (Fx.now())
 	var mother := 0
 
 var _arena_id := 0
 var _try := 0              # counted by the leader's game
 var _in_it := false        # you know how things stand (the leader always does)
+var _before: Array = []    # what the others said till then: the leader's answer may not have it yet. [who, try, what, the rest]
 var _foes := {}            # id -> Foe
 var _next := 1
 var _hits := 0             # your hits, numbered
@@ -88,6 +93,7 @@ func _forget() -> void:
 	_young.clear()
 	_missing.clear()
 	_in_it = false
+	_before.clear()
 	_opened_at = -1.0
 
 
@@ -316,15 +322,35 @@ func _put_in(e: Foe, f: Fighter) -> void:
 	if f._anim != null:
 		f._anim.animation_finished.connect(func(id: StringName) -> void: e.ended = id)
 	f.died.connect(_on_died.bind(e))
-	for n in f.get_children():
-		if n.has_method(&"tells"):
-			e.parts.append(n)
-		if n.has_signal(&"shown"):
-			n.connect(&"shown", _on_shown.bind(e, n))
+	e.parts = parts_of(f)
+	for path: String in e.parts:
+		if e.parts[path].has_signal(&"shown"):
+			e.parts[path].connect(&"shown", _on_shown.bind(e, path))
 	if e.health >= 0.0:
 		f.health.health = clampf(e.health, FighterStrings.TOUGH, f.health.max_health)
+	for path: String in e.said:   # (it was said before it came in here)
+		_part_shows(e, path, e.said[path])
 	if e.runs != Net.my_id():
 		_put_strings(e)
+	for o: Foe in _foes.values():   # (a part of another one may hold this one: it was told before this one was here)
+		if o != e and is_instance_valid(o.f) and (o.f.strings != null or o.told.is_empty()):
+			for path: String in o.said:
+				if (o.said[path] as Array).any(func(v: Variant) -> bool: return v is Dictionary and (v as Dictionary).get("foe", 0) == e.id):
+					_part_shows(o, path, o.said[path])
+
+
+## What of a fighter has something of its own to say, however deep it is in there: its path -> the node. (Not what's in another fighter it holds.)
+static func parts_of(f: Fighter) -> Dictionary:
+	var out := {}
+	var look: Array[Node] = f.get_children()
+	while not look.is_empty():
+		var n: Node = look.pop_back()
+		if n is Fighter:
+			continue
+		if n.has_method(&"tells") or n.has_method(&"show_it"):
+			out[String(f.get_path_to(n))] = n
+		look.append_array(n.get_children())
+	return out
 
 
 func _put_strings(e: Foe) -> void:
@@ -397,11 +423,35 @@ func _tell_mine() -> void:
 		if not is_equal_approx(e.f.health.health, e.health):
 			e.health = e.f.health.health
 			_say("left", [e.id, e.health, e.took])
-		for p in e.parts:
-			var now: Array = (p.call(&"tells") as Array).map(func(v: Variant) -> Variant: return {"foe": _id_of(v)} if v is Fighter else v)
-			if now != e.told.get(p.name):
-				e.told[p.name] = now
-				_say("part", [e.id, String(p.name), now])
+		for path: String in e.parts:
+			if Fx.now() - float(e.told_at.get(path, -100.0)) < PARTS_EVERY:
+				continue
+			var now: Variant = _said_by(e, path)
+			if now != null and now != e.told.get(path):
+				e.told[path] = now
+				e.told_at[path] = Fx.now()
+				parts_told += 1
+				_say("part", [e.id, path, now])
+
+
+# All its parts, as they are now. (A friend runs it: as they last said.)
+func _parts_now(e: Foe) -> Dictionary:
+	if not is_instance_valid(e.f) or e.f.strings != null:
+		return e.said
+	var out := {}
+	for path: String in e.parts:
+		var now: Variant = _said_by(e, path)
+		if now != null:
+			out[path] = now
+	return out
+
+
+# What a part of it has to say now (null: it's none that tells), another enemy in it by its number. A copy: the part goes on changing its own.
+func _said_by(e: Foe, path: String) -> Variant:
+	var p: Variant = e.parts[path]
+	if not is_instance_valid(p) or not (p as Node).has_method(&"tells"):
+		return null
+	return ((p as Node).call(&"tells") as Array).map(func(v: Variant) -> Variant: return {"foe": _id_of(v)} if v is Fighter else v).duplicate(true)
 
 
 func _id_of(f: Variant) -> int:
@@ -409,9 +459,9 @@ func _id_of(f: Variant) -> int:
 	return e.id if e != null else 0
 
 
-func _on_shown(e: Foe, part: Node) -> void:
+func _on_shown(e: Foe, path: String) -> void:
 	if e.runs == Net.my_id():
-		_say("shown", [e.id, String(part.name)])
+		_say("shown", [e.id, path])
 
 
 func _on_died(e: Foe) -> void:
@@ -451,6 +501,9 @@ func _give(e: Foe, to: int) -> void:
 	var here := is_instance_valid(e.f)
 	if here and e.f.strings == null:
 		e.health = e.f.health.health
+		e.said = _parts_now(e)
+		for path: String in e.said:   # (who has it next goes on from there)
+			_say("part", [e.id, path, e.said[path]])
 	e.turn += 1
 	_say("yours", [e.id, to, e.health, e.took, e.turn])
 	_turns_to(e, to)
@@ -461,6 +514,7 @@ func _turns_to(e: Foe, to: int) -> void:
 	e.runs = to
 	e.since = Fx.now()
 	e.told.clear()
+	e.told_at.clear()
 	e.early.clear()
 	Net.tracks.forget(_track(e.id))
 	if to != Net.my_id():
@@ -624,7 +678,10 @@ func take(from: int, m: Array) -> void:
 		if what == "as it is":
 			_as_it_is(a, int(m[2]), args)
 			return
-	if _in_it and int(m[2]) == _try:
+	if not _in_it:
+		if from != Net.fights.leader():   # (theirs up to now are in their answer)
+			_before.append([from, int(m[2]), what, args])
+	elif int(m[2]) == _try:
 		_happens(a, from, what, args)
 
 
@@ -677,17 +734,28 @@ func _happens(a: EndlessArena, from: int, what: String, args: Array) -> void:
 			if NetLink.fits(args, [TYPE_INT, NetLink.NUMBER, TYPE_DICTIONARY]):
 				_has_left(e, float(args[1]), args[2])
 		"part":
-			var p := e.f.get_node_or_null(NodePath(args[1])) if NetLink.fits(args, [TYPE_INT, TYPE_STRING, TYPE_ARRAY]) and is_instance_valid(e.f) else null
-			if p != null and p.has_method(&"shows"):
-				p.call(&"shows", (args[2] as Array).map(_with_foe))
+			if NetLink.fits(args, [TYPE_INT, TYPE_STRING, TYPE_ARRAY]):
+				e.said[args[1]] = args[2]
+				_part_shows(e, args[1], args[2])
 		"shown":
-			var p := e.f.get_node_or_null(NodePath(args[1])) if NetLink.fits(args, [TYPE_INT, TYPE_STRING]) and is_instance_valid(e.f) else null
+			var p := _part(e, args[1]) if NetLink.fits(args, [TYPE_INT, TYPE_STRING]) else null
 			if p != null and p.has_method(&"show_it"):
 				p.call(&"show_it")
 
 
+func _part(e: Foe, path: String) -> Node:
+	var p: Variant = e.parts.get(path)
+	return p as Node if is_instance_valid(p) and is_instance_valid(e.f) else null
+
+
+func _part_shows(e: Foe, path: String, what: Array) -> void:
+	var p := _part(e, path)
+	if p != null and p.has_method(&"shows"):
+		p.call(&"shows", what.duplicate(true).map(_with_foe))
+
+
 func _with_foe(v: Variant) -> Variant:
-	if not v is Dictionary:
+	if not v is Dictionary or not (v as Dictionary).has("foe"):
 		return v
 	var e := _foes.get((v as Dictionary).get("foe", 0)) as Foe
 	return e.f if e != null and is_instance_valid(e.f) else null
@@ -784,7 +852,7 @@ func _take_hit(e: Foe, from: int, args: Array) -> void:
 func _row(e: Foe, a: EndlessArena) -> Array:
 	var there := is_instance_valid(e.f)
 	var at: Vector3 = e.f.global_position if there else a.comes_at(e.id)
-	return [e.id, e.file, at, e.f.rotation.y if there else 0.0, e.runs, e.f.health.health if there else -1.0, e.mother, 0.0 if there else a.comes_in(e.id), e.turn]
+	return [e.id, e.file, at, e.f.rotation.y if there else 0.0, e.runs, e.f.health.health if there else -1.0, e.mother, 0.0 if there else a.comes_in(e.id), e.turn, _parts_now(e)]
 
 
 func _remember_you() -> void:
@@ -812,7 +880,7 @@ func _as_it_is(a: EndlessArena, which_try: int, args: Array) -> void:
 	a.is_at(args[0], args[1], args[2])
 	_as_you_were()
 	for row: Variant in args[3]:
-		if not row is Array or not NetLink.fits(row, [TYPE_INT, TYPE_STRING, TYPE_VECTOR3, NetLink.NUMBER, TYPE_INT, NetLink.NUMBER, TYPE_INT, NetLink.NUMBER, TYPE_INT]):
+		if not row is Array or not NetLink.fits(row, [TYPE_INT, TYPE_STRING, TYPE_VECTOR3, NetLink.NUMBER, TYPE_INT, NetLink.NUMBER, TYPE_INT, NetLink.NUMBER, TYPE_INT, TYPE_DICTIONARY]):
 			continue
 		var scene := a.scene_of(row[1])
 		if scene == null or not (row[2] as Vector3).is_finite():
@@ -821,8 +889,16 @@ func _as_it_is(a: EndlessArena, which_try: int, args: Array) -> void:
 		e.health = float(row[5])
 		e.mother = row[6]
 		e.turn = row[8]
+		for path: Variant in row[9]:   # (also of those you still run yourself: you started again and know nothing of them)
+			if path is String and row[9][path] is Array:
+				e.said[path] = row[9][path]
 		if e.mother != 0:
 			var mother := _foes.get(e.mother) as Foe
 			a.has_young(scene, mother.f if mother != null and is_instance_valid(mother.f) else null, row[2], float(row[3]), e.id)
 		else:
 			a.sends(scene, row[2], clampf(float(row[7]), 0.0, 30.0), float(row[7]) > 0.1, e.id)
+	var before := _before
+	_before = []
+	for b: Array in before:
+		if b[1] == _try:
+			_happens(a, b[0], b[2], b[3])

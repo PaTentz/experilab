@@ -124,12 +124,13 @@ big health bar, the countdown and the clock; a normal enemy gets a small bar ove
 **Its rig**, for a body too complicated to animate node by node: a script on `Body` (scripts/enemies/bodies/) that turns a few numbers into a
 pose. The animations key those numbers. `BladeRig`, for example, takes where the blade points and hangs the body behind it.
 
-**Fought with friends** (the endless mode online): a part that works something out by itself or touches the player by itself needs a line or two
-for it: [scripts/net/README.md](../scripts/net/README.md), "Waves you fight together". The `endlessfriends` test checks every kind in the waves.
+**Fought with friends** (the endless mode online): a part (a mover and a rig too) that decides something by itself needs `tells()` and `shows()`, and
+one that touches the player by itself has to ask first: [scripts/net/README.md](../scripts/net/README.md), "Waves you fight together", has an
+example. The `endlessfriends` test checks every kind in the waves.
 Without them nothing breaks, and playing alone nothing changes. It only matters for an enemy in `resources/endless/waves.tres`, played online:
 
 - Right in every game all the same: where it is, its moves, its shots, its health and its death.
-- Wrong: what the part draws. Its script runs in each game by itself, and the enemy only thinks in one of them. So everyone sees their own
+- Wrong: what the part decided. Its script runs in each game by itself, and the enemy only thinks in one of them. So everyone sees their own
   version of it, in another place, or none. You may walk round something that isn't there for your friend.
 - Wrong: a hit the part gives by itself, past the moves (`take_hit()`). It can hurt you though the enemy is after your friend. Blows and shots
   that are in a move's own lists never do.
