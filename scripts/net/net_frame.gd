@@ -11,7 +11,8 @@ const NO_WEAPON := 255   ## the weapon number while your hands are empty (a load
 static func of(p: Player, mode: int) -> PackedByteArray:
 	var fl := flags_of(p)
 	var rope: Variant = p.grapple.rope_end() if p.grapple != null and p.grapple.is_busy() else null
-	return pack(mode, p.global_position, p.rotation.y, p.head.rotation.x, fl[0], fl[1],
+	var look := ThirdPersonBody.look_of(p)
+	return pack(mode, p.global_position, look.x, look.y, fl[0], fl[1],
 		(NO_WEAPON if p.arsenal.bare() else p.arsenal.weapon) if p.gun != null else 0, rope, Items.number_of(p.items.busy()) if p.items != null else 0, p.health / maxf(p.max_health, 1.0),
 		p.gun.reload_progress if p.gun != null and p.gun.reloading else -1.0)
 
@@ -40,6 +41,10 @@ static func flags_of(p: Player) -> Array:
 		g |= RemotePlayer.G_SPRINT
 	if p.mantle.active():
 		g |= RemotePlayer.G_MANTLE
+	if p.slam.active():
+		g |= RemotePlayer.G_SLAM
+	if p.grapple.carries_you():
+		g |= RemotePlayer.G_PULLED
 	if Net.death.dead:   # (online in the hub: dead, coming back soon; nobody can hit you)
 		g |= RemotePlayer.G_DEAD
 	elif p.health <= 0.0:

@@ -1,6 +1,7 @@
 class_name ThirdPersonFigure
 extends WholeBody
-## The hunter as you see him in third person: the same body your friends see online (WholeBody), moved by poses of his own, made to be seen from close by.
+## The hunter as he's seen from outside: you in third person (ThirdPersonBody), a friend online (RemotePlayer). His body is WholeBody's, moved by poses of
+## his own, made to be seen from close by. He is only told what he does (Doing), never who plays him.
 ## Each frame it picks how he should stand for what he does (_wanted: BodyPose files), and every part of him goes there on a spring of its own: his hips
 ## first, then his chest, then his arms and the sword, so nothing stops all at once. On top of that: a stride whose feet stay where they stand on the
 ## floor (ThirdPersonStride), turns in the air, his trunk going along with each cut, and a coat with weight.
@@ -8,7 +9,7 @@ extends WholeBody
 const POSES := "res://resources/third_person/poses/%s.tres"
 const NAMES: Array[StringName] = [&"ready", &"rest", &"run", &"skid", &"jump", &"float", &"fall", &"reach", &"land", &"dash", &"slide", &"slam", &"dive", &"slam_land",
 	&"hook_throw", &"hook_fly", &"tuck", &"wall_run", &"climb", &"vault", &"cut_to_left", &"cut_to_right", &"cut_up", &"cut_down", &"punch", &"air_to_left", &"air_to_right", &"guard", &"parry",
-	&"guard_broken", &"guard_spent", &"low", &"dead"]
+	&"guard_broken", &"guard_spent", &"low", &"down", &"dead"]
 
 ## How each part follows: x = how quickly (1/s), y = how much it swings past (1 = not at all, less = more).
 const FOLLOWS := {
@@ -41,6 +42,40 @@ class Doing:
 	var broken := 0.0             ## 0..1: his guard is broken, his arm thrown out
 	var aims_at: Variant = null   ## (a gun) what it points at, in the world (Vector3)
 	var changing := 0.0           ## he changes weapons: 0..1..0, how far down the one in his hand is
+
+	## He does this now: "swing", "punch", "kick" (a shot).
+	func begins(what: String, cut: SwordSwing = null) -> void:
+		act = what
+		act_t = 0.0
+		act_length = {"swing": 0.26, "punch": 0.24, "kick": 0.14}.get(what, 0.25)
+		swing = cut
+		if cut != null:   # (as long as the cut, and the way back to rest)
+			act_length = cut.length + 0.16
+
+	## Down and lying: he pulls himself along, a pull a little under every second, as far as he gets (`speed` m/s).
+	func pulls_along(speed: float, delta: float) -> void:
+		var pulls := clampf(speed, 0.0, 1.0) if lying else 0.0
+		crawls = pulls > 0.1
+		crawl = fmod(crawl + delta * TAU * 0.9 * pulls, TAU)
+
+	## Killed in the middle of something: he is out of it.
+	func lets_go() -> void:
+		sliding = false
+		low = false
+		pulled = false
+		slamming = false
+		dives = false
+		mantle = false
+		drinking = false
+		guard = false
+		guard_at = null
+		aim = 0.0
+		wall = 0.0
+		dash = 0.0
+		changing = 0.0
+		broken = 0.0
+		blade = null
+		rope = null
 
 @export_group("How he moves")
 @export_range(0.3, 3.0, 0.05) var snappiness := 1.0   ## how fast every part of him gets into a new pose. More = sharper, robotic if far too much; less = heavier, he floats from one into the next
@@ -128,7 +163,64 @@ func fresh() -> void:
 	_was_flat = Vector3.ZERO
 
 
-# ---------------------------------------------------------------- what happens to him (ThirdPersonBody tells)
+# ---------------------------------------------------------------- what happens to him (whoever moves him tells)
+
+## How hard a hit of that much damage throws him.
+static func how_hard(damage: float) -> float:
+	return clampf(damage / USUAL_HIT, 0.5, 1.7)
+
+const USUAL_HIT := 25.0   ## damage: an ordinary hit on you (as FightFeel has it)
+
+
+## A hit finds him, from over there (flat, as he stands; zero: from nowhere, the floor or lava), how hard (1 = an ordinary one): it throws him the way it went.
+func struck(from: Vector3, hard: float) -> void:
+	if from == Vector3.ZERO:
+		from = Vector3(0.0, 0.0, 0.7)
+	thrown(Vector3(-from.z * 38.0, -from.x * 34.0, from.x * 30.0) * hard, (-from * 0.14 + Vector3.DOWN * 0.12) * hard)
+	reels(hard)
+
+
+## His blade was knocked into something else than a cut: a hit on the guard, a perfect one, a broken one, a cut that an enemy caught or a wall threw back.
+## It throws all of him, `much` as far. `holds`: his guard is up and stays up.
+func jolted(by: BladeAction, holds: bool, much: float) -> void:
+	if by.parries:   # (he goes into it)
+		thrown(Vector3(-14.0, 14.0, 3.0) * much, Vector3(0.0, -0.03, -0.06) * much)
+		if much > 0.0:
+			parried()
+		return
+	var kick := by.kick   # (how your own view jolts with it)
+	if holds:   # (it goes down into his legs)
+		thrown(Vector3(kick.x * 24.0, -kick.y * 20.0, kick.y * 16.0).limit_length(45.0) * much, Vector3(-kick.y * 0.05, -0.10 * kick.x, 0.13 * kick.x) * much)
+		return
+	thrown(Vector3(kick.x * 15.0, -kick.y * 16.0, kick.y * 13.0).limit_length(50.0) * much, Vector3(-kick.y * 0.04, -0.02 * kick.x, 0.07 * kick.x) * much)
+
+
+## In the air: he turns over (flip), if nothing keeps him from it: a cut, a gun that stays on what he aims at.
+func turns_over(axis: Vector3, times: float, seconds: float) -> void:
+	if _doing != null and _doing.act_t > _doing.act_length and not (_model != null and _carry.aims):
+		flip(axis, times, seconds)
+
+
+## Seconds till someone at `at`, going `down` m/s, is on the floor (9: not soon).
+static func lands_in(world: World3D, at: Vector3, down: float, but_for: Array[RID]) -> float:
+	if down < 1.0:
+		return 9.0
+	at.y += 0.1
+	var hit := world.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * FLOOR_SEEN, Layers.SOLID, but_for))
+	return at.distance_to(hit.position) / down if not hit.is_empty() else 9.0
+
+const FLOOR_SEEN := 6.0   ## metres under him he sees the floor coming
+
+
+## Metres down to the floor under someone at `at` (`far`: none that near).
+static func floor_under(world: World3D, at: Vector3, far: float, but_for: Array[RID]) -> float:
+	at.y += 0.1
+	var hit := world.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * far, Layers.SOLID, but_for))
+	return maxf(at.distance_to(hit.position) - 0.1, 0.0) if not hit.is_empty() else far
+
+const DROPS := 60.0       ## killed in the air: metres he falls at most, with no floor under him
+const DROP := 28.0        ## ...and how fast (m/s more each second)
+
 
 func landed(fall_speed: float) -> void:
 	_landed = 0.0
@@ -242,8 +334,9 @@ func stand(s: WholeBody.State, delta: float) -> void:
 	_climbed = 0.0 if s.mantle else _climbed + delta
 	_braked += delta
 	var hits := s.act in ["punch", "kick"] and s.act_t < s.act_length
-	if s.mantle or s.wall != 0.0 or _doing.slamming or _doing.pulled or s.dash > 0.5 or s.guard or hits or _doing.blade != null or _doing.broken > 0.0 or _doing.dead:
+	if s.mantle or s.wall != 0.0 or _doing.slamming or _doing.pulled or s.dash > 0.5 or s.guard or hits or _doing.blade != null or _doing.broken > 0.0 or _doing.dead or s.lying:
 		end_flip()
+	_lies = move_toward(_lies, float(s.lying), delta / LIES_DOWN) if not _fresh else float(s.lying)
 	_notice_brakes(delta)
 	_aim = _near(_aim, s.aim, 14.0, delta)
 	_fast = _near(_fast, smoothstep(5.0, 14.0, flat.length()) * (1.0 if s.on_floor or s.wall != 0.0 else 0.4), 8.0, delta)
@@ -264,14 +357,18 @@ func stand(s: WholeBody.State, delta: float) -> void:
 ## A run that ends, or turns right round: he brakes.
 func _notice_brakes(_d: float) -> void:
 	var flat := Vector3(_s.velocity.x, 0.0, _s.velocity.z)
-	if _s.on_floor and not _s.sliding and _was_flat.length() > 6.0 and _landed > 0.1:
+	if _s.on_floor and not _s.sliding and _was_flat.length() > 6.0:
 		if flat.length() < 2.0:
-			_braked = 0.0
-			_brake = 1.0
+			brakes(1.0)
 		elif flat.normalized().dot(_was_flat.normalized()) < -0.3:
-			_braked = 0.0
-			_brake = 0.75
+			brakes(0.75)
 	_was_flat = flat
+
+
+func brakes(how: float) -> void:
+	if _landed > 0.1:
+		_braked = 0.0
+		_brake = how
 
 
 # ---------------------------------------------------------------- which way he should stand
@@ -295,6 +392,9 @@ func _wanted(going: Vector3, flat: Vector3) -> void:
 	_drives = 0.0
 	if d.dead:
 		_goes_down()
+	elif d.lying:
+		_crawls()
+		return
 	elif d.mantle:   # (up with his hand on the edge, then his legs swing over it past that hand)
 		_take(&"climb")
 		_blend(&"vault", smoothstep(0.30, 0.62, d.climb))
@@ -453,6 +553,19 @@ func _flies_in(far: float, speed: float) -> void:
 	_want = BodyPose.mix_some(_want, _pose[&"tuck"], there * 0.7, [BodyPose.FOOT_R, BodyPose.FOOT_L, BodyPose.TOES, BodyPose.KNEE_R, BodyPose.KNEE_L, BodyPose.HIPS])
 
 
+## Down, but not dead (online: a friend can get him up): flat on his face. One arm after the other pulls him along, the knee on that side comes up with it.
+func _crawls() -> void:
+	_take(&"down")
+	var pull := sin(_doing.crawl) if _doing.crawls else 0.0
+	_want[BodyPose.CHEST].y += 0.12 * pull
+	_want[BodyPose.HIPS].y -= 0.10 * pull
+	_want[BodyPose.FOOT_R].y += 0.16 * maxf(pull, 0.0)
+	_want[BodyPose.FOOT_L].y += 0.16 * maxf(-pull, 0.0)
+
+const LIES_DOWN := 0.3    ## seconds till what he holds is down on the floor with him, or up with him again
+var _lies := 0.0          ## 0..1: he lies
+
+
 ## Killed: the blow tears him open, his knees go, then his chest, his head and his arms.
 func _goes_down() -> void:
 	_take(&"land")
@@ -523,7 +636,7 @@ func _with_cut() -> void:
 			_carries_on(was, _want.duplicate(), 0.7)
 			_want_quick = lerpf(_want_quick, _paces[&"punch"], hits)   # (his shoulder goes with his fist, not after it)
 		return
-	if s.act != "swing" or s.act_t >= s.act_length or _path == null or s.swing == null:
+	if s.act != "swing" or s.act_t >= s.act_length or _path == null or s.swing == null or s.lying:
 		return
 	var side := _path.plane(s.swing).side   # (where the blade starts)
 	var across := absf(side.x)
@@ -646,7 +759,7 @@ func _step(now_flat: Vector3, delta: float) -> void:
 	_goes = s.velocity if _steps <= 0.0 or _fresh else _goes.lerp(s.velocity, 1.0 - exp(-TURNS_HIS_STEPS * delta))   # (you can turn right round in one frame, legs can't)
 	var flat := global_basis.orthonormalized().inverse() * _goes / size
 	flat.y = 0.0
-	var runs := (s.on_floor or s.wall != 0.0) and not s.sliding and not s.mantle and _climbed > OVER_THE_EDGE * 0.6 and _lunges() < 0.5 and not _doing.dead and s.dash < 0.5 and now_flat.length() > 0.6 and _braked > 0.12
+	var runs := (s.on_floor or s.wall != 0.0) and not s.sliding and not s.lying and not s.mantle and _climbed > OVER_THE_EDGE * 0.6 and _lunges() < 0.5 and not _doing.dead and s.dash < 0.5 and now_flat.length() > 0.6 and _braked > 0.12
 	if runs and _striding <= 0.0 and not _fresh:   # (his first step is with the foot he has ahead of him)
 		var ahead := (_now[BodyPose.FOOT_R] - _now[BodyPose.FOOT_L]).dot(flat.normalized())
 		if absf(ahead) > 0.15:
@@ -784,6 +897,7 @@ func _coat(_g: Vector3, delta: float) -> void:
 	var here := (global_basis.orthonormalized() * _turned).inverse()
 	_blow = here * (_wind + Vector3.DOWN) + Vector3.UP + Vector3(0.0, 0.0, 0.08)   # (the cloth hangs down his body: what pulls it any other way)
 	_blow += _beats(0.0)
+	_blow *= 1.0 - _lies   # (lying down, it lies along him)
 	var upright := _s.on_floor and _turned.y.y > 0.98
 	var hang := Transform3D(Basis(Vector3.UP, _hips.y * 0.6), Vector3.ZERO)
 	hang.origin = _pelvis.origin - hang.basis * PELVIS
@@ -798,7 +912,7 @@ func _coat(_g: Vector3, delta: float) -> void:
 		f.set_instance_shader_parameter(&"ground", floor_at)
 	var up := Basis(Vector3.UP, _lean.y)
 	strips.transform = Transform3D(up, _chest * (STRIPS - CHEST) - up * STRIPS_TOP)
-	strips.set_instance_shader_parameter(&"blow", up.inverse() * (_blow + _beats(1.2) - _beats(0.0)))
+	strips.set_instance_shader_parameter(&"blow", up.inverse() * (_blow + (_beats(1.2) - _beats(0.0)) * (1.0 - _lies)))
 	strips.set_instance_shader_parameter(&"ground", -strips.position.y + 0.01 if upright else -1000.0)
 
 
@@ -907,7 +1021,10 @@ func _look() -> Basis:
 
 
 func _weapon() -> void:
+	var was := held.transform
 	super()
+	if _model != null and _lies > 0.0 and not _fresh:   # (down on the floor with him, and up again: it's on its way, never there at once)
+		held.transform = was.interpolate_with(held.transform, 1.0 - exp(-16.0 * _delta))
 	if _model != null and _doing.changing > 0.0:   # (down to his hip with the one, up with the other)
 		held.position += _chest.basis * Vector3(0.05, -0.34, 0.20) * _doing.changing
 	if _model != null and _swapped < SWAP:   # (the other one comes up from where his hand was, hanging)
@@ -1136,6 +1253,9 @@ func _on_the_edge(delta: float) -> bool:
 
 func _left(delta: float) -> void:
 	var s := _s
+	if s.lying:
+		super._left(delta)
+		return
 	var busy := s.act == "punch" and s.act_t < s.act_length
 	if not busy and _climbed < OVER_THE_EDGE and _on_the_edge(delta):
 		return

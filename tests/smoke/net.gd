@@ -20,6 +20,7 @@ func sections() -> Array:
 		section("friendrope", "Online: the rope between friends", func() -> void: await _friend_rope_checks()),
 		section("samelooks", "Online: a friend sees what you see", func() -> void: await _same_looks_checks()),
 		section("friendbody", "Online: a friend is the hunter, and holds every weapon as it's meant to be held", func() -> void: await _friend_body_checks()),
+		section("friendmoves", "Online: a friend slams, flies on the hook, climbs, is hit and guards as he does it, out of what their game tells", func() -> void: await _friend_moves_checks(_p())),
 		section("killmoment", "The moment a boss dies: the view turns, the HUD fades", func() -> void: await _kill_moment_checks()),
 	]
 
@@ -364,11 +365,26 @@ func _net_down_checks() -> void:
 	Input.action_release("move_forward")
 	var crawled_m: float = Vector2(player.global_position.x - crawl_from.x, player.global_position.z - crawl_from.z).length()
 	var crawled: bool = net.down.down and crawled_m > 0.4 and crawled_m < player.crawl_speed * 1.2 and player.head.position.y < player.eye_slide and not player.gun.view.visible
+	# In third person he lies there and crawls, he isn't dead; what to do is said in the middle of the screen.
+	var third = root.find_child("ThirdPerson", true, false)
+	third.third_person = true
+	await _down_feed(net, pal, 30)
+	var lies: bool = third.on and third.body._state.lying and not third.body._state.dead and not third.body._state.crawls and third.body.him.head_at().y < player.global_position.y + 0.7
+	Input.action_press("move_forward")
+	await _down_feed(net, pal, 30)
+	var pulls: bool = third.body._state.crawls and third.body._state.lying
+	Input.action_release("move_forward")
+	var text: Rect2 = net.down._label.get_global_rect()
+	var middle: float = net.down._label.get_viewport_rect().size.x * 0.5
+	var in_the_middle: bool = net.down._label.visible and net.down._label.text.contains("Crawl") and absf(text.get_center().x - middle) < 1.0
 	# They stand by you for a few seconds: back up, with some health.
 	pal[0] = player.global_position + Vector3(1.2, 0, 0)
 	await _down_feed(net, pal, 230)
 	var back: bool = not net.down.down and not player.crawling and player.gun.process_mode == Node.PROCESS_MODE_INHERIT and player.gun.view.visible \
 		and is_equal_approx(player.health, player.max_health * 0.4) and net.down.revives >= 1
+	_check_all("down, in third person: he lies there and crawls, and stands again once a friend has brought you back", {"lies": lies, "crawls": pulls, "up": not third.body._state.lying \
+		and not third.body._state.dead and third.body.him.head_at().y > player.global_position.y + 1.2, "the text is in the middle": in_the_middle})
+	third.third_person = false
 	# Now they're down, next to you: your screen shows you bringing them back.
 	pal[1] = 16
 	await _down_feed(net, pal, 150)
@@ -379,7 +395,7 @@ func _net_down_checks() -> void:
 	for i in 40:
 		pal[0] += Vector3(0.02, 0, 0)
 		await _down_feed(net, pal, 1)
-		reach_max = maxf(reach_max, absf((fig.body.hand_at(0) - fig.body.hand_at(1)).dot(fig.body.global_basis.y)))   # (lying, his head's way is ahead)
+		reach_max = maxf(reach_max, absf((fig.body.hand_at(0) - fig.body.hand_at(1)).dot(fig.body.global_basis.z)))
 	var fig_crawls: bool = fig.body.held.visible and fig.body.held.global_position.y < fig.global_position.y + 0.35 and fig.body.head_at().y < fig.global_position.y + 0.7 and reach_max > 0.15
 	helping = helping and fig_crawls
 	# They get up and walk off; you go down; then they go down too: lost, for both.
@@ -724,6 +740,29 @@ func _kill_moment_checks() -> void:
 ## same sword), their rope and hook look like yours, and what their game shows of their
 ## moves is what yours shows of your own (shots' sparks and bullet holes, their arrows and bombs
 ## flying, the heal burst, slide sparks, the sword's arc).
+## In third person your friends see you look at what's under your crosshair (off to the side of him), in first person the way you look.
+func _look_from_behind_checks(player) -> void:
+	var third = root.find_child("ThirdPerson", true, false)
+	var wall := _test_box(player.global_position - player.global_basis.z * 3.0, Vector3(8, 8, 0.4))
+	wall.rotation.y = player.rotation.y
+	await _frames(4)
+	var off := func() -> float:   # (degrees between the way they see you look and the spot under the crosshair)
+		var said: Array = _frame().unpack(_frame().of(player, 0))
+		var way := Basis.from_euler(Vector3(said[3], said[2], 0.0)) * Vector3.FORWARD
+		var at: Vector3 = third.view.aims_at if third.on else player.camera.global_position - player.camera.global_basis.z * 3.0
+		return rad_to_deg(way.angle_to(at - player.camera.global_position))
+	var first: float = off.call()
+	third.third_person = true
+	await _frames(20)
+	var behind: float = off.call()
+	var turned: float = rad_to_deg(absf(angle_difference(player.rotation.y, player.camera.global_rotation.y)))
+	third.third_person = false
+	await _frames(2)
+	_check("same looks: friends see you look at what's under your crosshair, from behind him too (where that's %.0f degrees off the way the camera looks)" % turned, first < 0.5 and behind < 0.5 and turned > 3.0, [first, behind, turned])
+	wall.queue_free()
+	await _frames(2)
+
+
 func _same_looks_checks() -> void:
 	var net = root.get_node("Net")
 	var fx = root.get_node("Fx")
@@ -753,6 +792,7 @@ func _same_looks_checks() -> void:
 		fm.queue_free()
 	_check("same looks: a friend holds the very model you hold, for every weapon (the sword: the same parts), sized to them and casting a shadow",
 		bad.is_empty(), bad)
+	await _look_from_behind_checks(player)
 	# A friend here, in front of a wall.
 	var smooth0: float = net.smoothing
 	net.smoothing = 0.0
@@ -778,7 +818,7 @@ func _same_looks_checks() -> void:
 		for i in m.get_surface_override_material_count():
 			var over = m.get_surface_override_material(i)
 			lit += 1 if over is StandardMaterial3D and over.emission == r.colour else 0
-	var body_ok: bool = r.body.scene_file_path == "res://scenes/player/body/whole_body.tscn" and lit >= 3 and EMBER.emission.r > 0.9 and EMBER.emission.g < 0.3
+	var body_ok: bool = r.body.scene_file_path == ThirdPersonBody.FIGURE.resource_path and lit >= 3 and EMBER.emission.r > 0.9 and EMBER.emission.g < 0.3
 	_check("same looks: a friend's body is the hunter, his lights and eyes in their colour; the files stay red",
 		body_ok, [r.body.scene_file_path, lit, EMBER.emission])
 	# Their rope: your rope's colour, your hook at its end.
@@ -869,19 +909,38 @@ func _same_looks_checks() -> void:
 		if W.def(i).kind == 1:
 			blade = i
 	var arc := false
+	var arc_fades := false
 	var arc_off := INF
 	if blade >= 0:
 		net.tracks.file(5, 5, [net.tracks.now(), pal.pos, 0.0, 0.0, net.place(), 4, 0, blade, null])
 		await _frames(2)
 		r.act("swing")
-		for i in 6:
+		var of_it: Array = r._arcs._arcs.filter(func(a) -> bool: return a.node.visible)
+		arc = r._arcs.drawn == 1 and of_it.size() == 1
+		if arc:   # (it lies round their eyes, no further off than a cut goes)
+			arc_off = (of_it[0].node.global_transform * of_it[0].mesh.get_aabb()).get_center().distance_to(r.eye())
+		for i in 60:
 			await process_frame
-		var ribbon = r._held()._trail
-		arc = ribbon.points.size() >= 2
-		if arc:   # (its newest end, where it is drawn, is at the tip of their blade)
-			arc_off = (ribbon.node.global_transform * ribbon.points[-1].tip).distance_to(r._held().muzzle().global_position)
-	_check("same looks: a friend sliding fast throws your slide sparks (stopping: none); their sword swing leaves your sword's arc, where their sword is",
-		sparks and sparks_off and arc and arc_off < 0.2, [sparks, sparks_off, arc, arc_off])
+		arc_fades = r._arcs._arcs.all(func(a) -> bool: return not a.node.visible)
+	_check("same looks: a friend sliding fast throws your slide sparks (stopping: none); their sword swing leaves the arc yours leaves in third person, where they are, and it goes away",
+		sparks and sparks_off and arc and arc_off < player.sword.st.reach and arc_fades, [sparks, sparks_off, arc, arc_off, arc_fades])
+	# Their dash leaves shapes of them behind, in their colour.
+	pal.flags = 4 | RemotePlayer.F_DASH
+	pal.vel = Vector3(-30, 0, 0)
+	await _rope_feed(net, pal, 12)
+	var left: int = r._left_behind.left
+	var theirs: bool = r._left_behind._skin.get_shader_parameter(&"hot") == r.colour
+	pal.flags = 4
+	pal.vel = Vector3.ZERO
+	await _rope_feed(net, pal, 40)
+	var had_ghosts: int = r._left_behind._ghosts.size()
+	var one_ghost = r._left_behind._ghosts[0].node if had_ghosts > 0 else null
+	r.colour = Color.PINK
+	r._paint()
+	await _frames(2)
+	_check("same looks: a friend's colour changes: the shapes their next dash leaves are made anew, coat and all", had_ghosts > 0 and r._left_behind._ghosts.is_empty() and not is_instance_valid(one_ghost), had_ghosts)
+	_check_all("same looks: a friend's dash leaves shapes of them behind in their colour, and they go away", {"some": left >= 2, "their colour": theirs, "gone": r._left_behind._ghosts.all(func(g) -> bool: return not g.node.visible)}, {"left": left})
+	await _friend_seen_checks(net, r, pal)
 	net._drop_remote(5)
 	net.smoothing = smooth0
 	net.state = was[0]
@@ -889,6 +948,78 @@ func _same_looks_checks() -> void:
 	ground.queue_free()
 	wall.queue_free()
 	await _frames(3)
+
+
+## What only shows in how a friend's place changes: he brakes, lands as hard as he came down at the end, falls to the floor when killed in the air; and your
+## shots find his head wherever he has it.
+func _friend_seen_checks(net, r, pal: Dictionary) -> void:
+	var him = r.body
+	var home: Vector3 = pal.pos
+	# Out of a run he stops: he brakes. (Slowly: he doesn't.)
+	pal.flags = 4
+	var braked := {}
+	for sudden: bool in [true, false]:
+		pal.vel = Vector3(-12, 0, 0)
+		await _rope_feed(net, pal, 30)
+		var runs: bool = him._braked > 0.3
+		if not sudden:
+			for i in 40:
+				pal.vel = Vector3(-12.0 + 0.3 * i, 0, 0)
+				await _rope_feed(net, pal, 1)
+		pal.vel = Vector3.ZERO
+		await _rope_feed(net, pal, 12)
+		braked[sudden] = runs and him._braked < 0.25
+		await _rope_feed(net, pal, 30)
+	_check("friend's moves: stopping dead out of a run he brakes, slowing down he doesn't", braked[true] and not braked[false], braked)
+	# He comes down hard, or something catches him first.
+	var hard := {}
+	for caught: bool in [false, true]:
+		pal.flags = 0
+		pal.pos = home + Vector3.UP * 8.0
+		pal.vel = Vector3.ZERO
+		await _rope_feed(net, pal, 4)
+		pal.vel = Vector3(0, -22, 0)
+		await _rope_feed(net, pal, 14 if caught else 21)
+		if caught:
+			pal.vel = Vector3(0, -2, 0)
+			await _rope_feed(net, pal, 25)
+		pal.vel = Vector3.ZERO
+		pal.flags = 4
+		await _rope_feed(net, pal, 2)
+		hard[caught] = him._landed_hard if him._landed < 0.2 else -1.0
+		await _rope_feed(net, pal, 20)
+	_check("friend's moves: he lands as hard as he came down at the end, not as fast as he once fell", hard[false] > 0.6 and hard[true] >= 0.0 and hard[true] < 0.1, hard)
+	# Killed in the air: he falls to the floor.
+	pal.flags = 0
+	pal.pos = home + Vector3.UP * 5.0
+	pal.flags2 = RemotePlayer.G_DEAD
+	await _rope_feed(net, pal, 3)
+	var high: float = him.head_at().y - home.y
+	await _rope_feed(net, pal, 80)
+	var low: float = him.head_at().y - home.y
+	pal.flags2 = 0
+	pal.pos = home
+	pal.flags = 4
+	await _rope_feed(net, pal, 20)
+	_check("friend's moves: killed in the air he falls to the floor, and stands where he is when he's back", high > 4.0 and low < 1.3 and low > -0.3 and him.position.y == 0.0, [high, low, him.position.y])
+	# Your shots find his head: from behind as he runs, and along a wall, where it's outside his capsule.
+	r.set_hittable(true)
+	var found := {}
+	for way: String in ["stands", "runs", "wall"]:
+		pal.flags = RemotePlayer.F_WALLRUN if way == "wall" else 4
+		pal.vel = Vector3.ZERO if way == "stands" else Vector3(0, 0, -12)
+		await _rope_feed(net, pal, 30)
+		await physics_frame
+		var at: Vector3 = him.head_at()
+		var from: Vector3 = Vector3(at.x, at.y, at.z + 10.0)
+		var hit: Dictionary = root.world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3(0, 0, -20), Layers.FRIEND))
+		found[way] = not hit.is_empty() and hit.collider == r._hitbox and r.is_head(hit.position)
+		found[way + ", metres beside"] = absf(at.x - r.global_position.x)
+		var chest: Vector3 = Vector3(r.global_position.x, r.global_position.y + 1.0, at.z + 0.4)
+		found[way + ": the chest isn't"] = not r.is_head(chest)
+	pal.vel = Vector3.ZERO
+	pal.flags = 4
+	_check("friend's moves: a shot from behind at his head is a head hit, standing, running and along a wall", found.values().all(func(v) -> bool: return v is float or v) and found["wall, metres beside"] > 0.4, found)
 
 
 ## Parties (NetParty), on the host: invites, answers, joining through a partner, leaving, a game
@@ -1172,8 +1303,8 @@ func _net_death_checks() -> void:
 	# The others' view of you: lying there, then blinking; neither can be hit.
 	pal.flags2 = RP.G_DEAD
 	var dead_off: bool = pal.out_of_it()
-	await _frames(20)
-	var lying: bool = pal._down > 0.8 and not pal._tag.visible
+	await _frames(60)
+	var lying: bool = pal.body.head_at().y < pal.global_position.y + 1.0 and not pal._tag.visible   # (on his knees, folded over)
 	pal.flags2 = RP.G_SAFE
 	var blinks := {}
 	for i in 12:   # (real time: a blink is 0.24 s)
@@ -1542,13 +1673,14 @@ func _move_flags_checks(player, hud) -> void:
 		still and dashing and redraws, [still, dashing, redraws])
 
 
-## The hunter as friends see him (WholeBody), without the online part: every weapon in every pose. His hands are on it, his
-## wrists bend no further than wrists do, a gun points where he looks.
+## The hunter as friends see him (ThirdPersonFigure), without the online part: every weapon in every pose. His hands are on it,
+## his wrists bend no further than wrists do, a gun points where he looks.
 func _friend_body_checks() -> void:
 	var RP = load("res://scripts/net/remote_player.gd")
 	var W = load("res://scripts/weapons/weapons.gd")
-	var body = load("res://scenes/player/body/whole_body.tscn").instantiate()
+	var body = ThirdPersonBody.FIGURE.instantiate()
 	root.add_child(body)
+	body.fresh()
 	body.global_position = Vector3(1500, 300, 0)
 	var poses := {
 		"standing": {}, "running": {velocity = Vector3(0, 0, -15)}, "running sideways": {velocity = Vector3(12, 0, 0)}, "running back": {velocity = Vector3(0, 0, 9)},
@@ -1556,6 +1688,7 @@ func _friend_body_checks() -> void:
 		"sliding": {low = true, sliding = true, velocity = Vector3(0, 0, -14)}, "in the air": {on_floor = false, velocity = Vector3(0, 5, -8)},
 		"on a wall": {on_floor = false, wall = 1.0, velocity = Vector3(0, 0, -13)}, "dashing": {dash = 1.0, velocity = Vector3(0, 0, -25)},
 		"on the rope": {on_floor = false, rope = Vector3(1497, 307, -9)}, "guarding": {guard = true}, "drinking": {drinking = true}, "climbing": {on_floor = false, mantle = true},
+		"slamming": {on_floor = false, slamming = true, velocity = Vector3(0, -40, 0)}, "pulled by the hook": {on_floor = false, pulled = true, rope = Vector3(1497, 307, -9), velocity = Vector3(0, 6, -20)},
 		"lying": {lying = true}, "crawling": {lying = true, crawls = true, crawl = 1.2}}
 	var through := []
 	var bent := []
@@ -1572,7 +1705,7 @@ func _friend_body_checks() -> void:
 			body.held.add_child(m)
 		body.hold(d, m)
 		for pose: String in poses:
-			var s = body.State.new()
+			var s := ThirdPersonFigure.Doing.new()
 			for key: String in poses[pose]:
 				s.set(key, poses[pose][key])
 			for i in 40:
@@ -1588,7 +1721,7 @@ func _friend_body_checks() -> void:
 				off.append([name, "short", body.falls_short.duplicate()])
 			for i in 2:
 				var deep: float = body.arm_in_body(i, body.bones.get_bone_pose_position(4 + i * 2), body.bones.get_bone_pose_position(5 + i * 2), body.hands[i].position)
-				if deep > 0.03:
+				if deep > (0.08 if s.sliding else 0.03):   # (leaning back in a slide his elbow is against his side, under his coat)
 					through.append([name, "left" if i == 1 else "right", deep])
 			if m == null:
 				continue
@@ -1612,7 +1745,7 @@ func _friend_body_checks() -> void:
 					guard_tip = body.figure.global_transform.affine_inverse() * m.muzzle().global_position
 		if m != null and not (d.blade != null):
 			m.free()
-	_check("friend's body: with every weapon, in every pose, his hands are on it (%d poses)" % tried, off.is_empty() and tried >= 18 * W.count(), off)
+	_check("friend's body: with every weapon, in every pose, his hands are on it (%d poses)" % tried, off.is_empty() and tried >= 20 * W.count(), off)
 	_check("friend's body: no arm goes through his chest, whatever he holds and does", through.is_empty(), through)
 	var coat = body.tails.get_surface_override_material(0)
 	var yours = body.tails.mesh.surface_get_material(0)
@@ -1628,34 +1761,36 @@ func _friend_body_checks() -> void:
 		blade != null and rest_tip.z > 0.3 and guard_tip.z < -0.2 and guard_tip.y > 1.2, [rest_tip, guard_tip])
 	# His cuts: the same path as yours, his arm along with it.
 	var worst := 0.0
+	var bent_long := 0
 	var short := 0.0
 	var sum := 0.0
 	var frames := 0
 	var swept := []
 	body.hold(blade, body.held.get_children().filter(func(n) -> bool: return n is Node3D and not n.is_queued_for_deletion())[0])
 	for cut: Array in [[0, ""], [1, ""], [2, ""], [0, "sweep"], [0, "dash"]]:
-		var s = body.State.new()
-		for i in 30:
+		var s := ThirdPersonFigure.Doing.new()
+		for i in 60:
 			body.stand(s, 0.02)
 			body.reach(0.02)
-		s.act = "swing"
-		s.act_t = 0.0
-		s.swing = body.slash(cut[0], cut[1])
-		s.act_length = s.swing.length + 0.16
+		s.begins("swing", body.slash(cut[0], cut[1]))
+		body.cut_starts()
 		var from: Vector3 = body.held.transform.basis.y
 		var most := 0.0
+		var bent_for := 0
 		while s.act_t < s.act_length:
 			s.act_t += 1.0 / 60.0
 			body.stand(s, 1.0 / 60.0)
 			body.reach(1.0 / 60.0)
+			bent_for += int(body.bend_over[0] > 20.0)
+			bent_long = maxi(bent_long, bent_for)
 			most = maxf(most, from.angle_to(body.held.transform.basis.y))
 			worst = maxf(worst, body.bend_over[0])
 			sum += body.bend_over[0]
 			short = maxf(short, body.falls_short[0])
 			frames += 1
 		swept.append(rad_to_deg(most))
-	_check("friend's body: in a cut the blade goes right round, his arm follows it and his wrist stays a wrist",
-		swept.min() > 70.0 and worst < 45.0 and sum / frames < 10.0 and short < 0.05, [swept, worst, sum / frames, short])
+	_check("friend's body: in a cut the blade goes right round, his arm follows it and his wrist stays a wrist (but for 3 frames at its fastest)",
+		swept.min() > 70.0 and bent_long <= 3 and worst < 65.0 and sum / frames < 5.0 and short < 0.05, [swept, bent_long, worst, sum / frames, short])
 	body.queue_free()
 	# Eight players: eight colours, the same whoever asks, none of them red.
 	var ids := [1, 7, 13, 19, 25, 1000003, 88, 31]
@@ -1673,6 +1808,302 @@ func _friend_body_checks() -> void:
 	_check("friend's body: eight players get eight different colours, the same on every screen, none of them red",
 		colours.size() == 8 and same and red.is_empty(), [colours.size(), same, red])
 	await _frames(2)
+
+
+## What your game says goes in here instead of out to anybody.
+class Said extends NetLink:
+	var said := []
+
+	func send(_to: int, message: Array, _reliable := true) -> void:
+		said.append(message)
+
+
+const BESIDE := Vector3(30, 0, 0)   ## where the friend of _friend_moves_checks is, from you
+
+
+## You and a friend who does what you do: all your game tells of you is read as if it were theirs, their place 30 m beside yours. So whatever you do has to
+## get through both ends to be seen on him.
+func _friend_moves_checks(p) -> void:
+	var net = root.get_node("Net")
+	var smooth0: float = net.smoothing
+	net.smoothing = 0.0
+	var was: Array = [net.state, net.names.duplicate(), net.link]
+	var said := Said.new()
+	root.add_child(said)
+	net.link = said
+	net.state = net.State.HOSTING
+	net.names = {net._my_id(): "Me", 5: "Pal"}
+	_test_box(Vector3(915, -0.5, 0), Vector3(90, 1, 60))
+	_test_box(Vector3(915, 0.7, -14), Vector3(90, 1.4, 4))   # a ledge: its top at 1.4, its near side at z -12
+	_test_box(Vector3(915, 16, 24), Vector3(90, 12, 2))   # a wall up high, for the hook
+	p.invulnerable = false
+	p.health = p.max_health
+	p.arsenal.set_weapon(load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var sw = p.sword
+	var kept := [sw.st.plunge, p.double_jump.double_jump, p.mantle.mantle_enabled, p.mantle.mantle_from_ground, sw.force_guard, p.grapple.hold_to_hang, p.invulnerable]
+	sw.st.plunge = true
+	p.double_jump.double_jump = true
+	p.mantle.mantle_enabled = true
+	p.mantle.mantle_from_ground = true
+	p.grapple.hold_to_hang = false
+	var spot := Vector3(885, 0.1, 5)
+	_put(p, spot)
+	p.rotation.y = 0.0
+	p.head.rotation.x = 0.0
+	await _as_you_do(net, said, p, 40)
+	var r = net.remotes.get(5)
+	if r == null or not r.visible or not r._held() is SwordModel:
+		_check("friend's moves: the friend is there, with a sword", false, r)
+	else:
+		var him = r.body
+		var s = r._state
+		# Slam, and the sword's dive.
+		for dives: bool in [false, true]:
+			_put(p, spot + Vector3.UP * 14.0)
+			await _as_you_do(net, said, p, 4)
+			p.head.rotation.x = -1.35 if dives else 0.0
+			if dives:
+				await _as_you_do(net, said, p, 1)
+				sw.slash()
+			else:
+				Input.action_press("slide")
+			var seen := {"slams": false, "dives": false, "cuts": false, "down": 1.0, "lands": 9.0}
+			for i in 90:
+				await _as_you_do(net, said, p, 1)
+				if i == 3:
+					Input.action_release("slide")
+				seen.slams = seen.slams or s.slamming
+				seen.dives = seen.dives or s.dives
+				seen.cuts = seen.cuts or (s.act == "swing" and s.act_t < s.act_length)
+				if s.slamming:
+					seen.down = minf(seen.down, him.held.global_basis.y.normalized().y)
+				seen.lands = minf(seen.lands, him._slammed)
+			p.head.rotation.x = 0.0
+			_check_all("friend's moves: %s" % ("the sword's dive: he comes down blade first, no cut" if dives else "he slams, and lands as from a slam"),
+				{"he slams": seen.slams, "blade first": seen.dives == dives and (not dives or seen.down < -0.8), "no cut": not seen.cuts, "he landed from it": seen.lands < 0.05}, seen)
+		# Jumping again in the air.
+		_put(p, spot)
+		await _as_you_do(net, said, p, 30)
+		var flips: int = him.flips
+		for i in 2:
+			Input.action_press("jump")
+			await _as_you_do(net, said, p, 3)
+			Input.action_release("jump")
+			await _as_you_do(net, said, p, 10)
+		_check("friend's moves: a double jump turns him over once", him.flips == flips + 1, him.flips - flips)
+		# Up a ledge.
+		_put(p, Vector3(885, 0.1, -9.0))
+		await _as_you_do(net, said, p, 25)
+		Input.action_press("move_forward")
+		var up := {"climbs": false, "how far": 0.0, "hand": INF, "turned": 9.0}
+		for i in 100:
+			await _as_you_do(net, said, p, 1)
+			if s.mantle:
+				up.climbs = true
+				up["how far"] = maxf(up["how far"], s.climb)
+				up.turned = minf(up.turned, absf(angle_difference(r.turned.yaw, 0.0)))
+				if him._hand_for[1] == &"edge":
+					var hand: Vector3 = him.hand_at(1)
+					up.hand = minf(up.hand, absf(hand.y - 1.4) + absf(hand.z + 12.0) + him.falls_short[1])
+			elif up.climbs:
+				break
+		Input.action_release("move_forward")
+		_check_all("friend's moves: he climbs a ledge with his hand on its edge", {"he climbs": up.climbs, "all of it": up["how far"] > 0.8, "his hand is on it": up.hand < 0.2, "facing it": up.turned < 0.3}, up)
+		# The hook takes him along.
+		_put(p, spot)
+		p.rotation.y = PI
+		p.head.rotation.x = 0.55
+		await _as_you_do(net, said, p, int(p.grapple.cooldown * 60.0) + 12)
+		p.grapple.fire()
+		var hooked := {"it pulls you": false, "it pulls him": false, "his chain": false}
+		for i in 60:
+			await _as_you_do(net, said, p, 1)
+			hooked["it pulls you"] = hooked["it pulls you"] or p.grapple.carries_you()
+			hooked["it pulls him"] = hooked["it pulls him"] or (s.pulled and him._pulls > 0.05)
+			hooked["his chain"] = hooked["his chain"] or (s.rope is Vector3 and r._rope.visible)
+		p.grapple.release()
+		_check_all("friend's moves: the hook takes him along", hooked, {})
+		# A hit from in front: it throws him back.
+		_put(p, spot)
+		p.rotation.y = 0.0
+		p.head.rotation.x = 0.0
+		await _as_you_do(net, said, p, 70)
+		var head: float = him.head_at().z - r.global_position.z
+		p.health = p.max_health
+		p.take_hit(20.0, Vector3(0, 0, 1), "test")   # (pushed toward +z: it came from in front)
+		await _as_you_do(net, said, p, 2)
+		var thrown: float = him.head_at().z - r.global_position.z - head
+		_check_all("friend's moves: a hit throws him the way it went", {"it went through him": him._reeled < 0.3, "that way": thrown > 0.04}, {"metres his head went": thrown, "seconds ago": him._reeled})
+		await _hitstop_over()
+		# His guard: a hit on it, a perfect one, and it breaks.
+		sw.guard.reset()
+		sw.force_guard = true
+		await _as_you_do(net, said, p, int(sw.st.guard_perfect_window * 60.0) + 12)
+		var up_now: bool = s.guard and s.blade == null
+		p.health = p.max_health
+		p.take_hit(20.0, Vector3(0, 0, 1), "test")
+		await _as_you_do(net, said, p, 2)
+		var rides: bool = s.blade != null and s.guard
+		var far: float = s.blade.hand.distance_to(sw.view.action_pose().hand) if s.blade != null and sw.view.action_pose() != null else INF
+		await _hitstop_over()
+		await _as_you_do(net, said, p, 60)
+		var over: bool = s.blade == null and s.guard
+		sw.force_guard = false
+		await _as_you_do(net, said, p, int(sw.st.guard_rearm * 60.0) + 6)
+		sw.force_guard = true
+		await _as_you_do(net, said, p, 2)
+		p.take_hit(20.0, Vector3(0, 0, 1), "test")
+		await _as_you_do(net, said, p, 2)
+		var perfect: bool = him._parried < 0.3
+		await _hitstop_over()
+		await _as_you_do(net, said, p, int(sw.st.guard_perfect_window * 60.0) + 30)
+		sw.guard.meter = 5.0
+		p.health = p.max_health
+		p.take_hit(40.0, Vector3(0, 0, 1), "test")
+		await _as_you_do(net, said, p, 2)
+		var broke: bool = s.broken > 0.9 and sw.guard.broken()
+		await _hitstop_over()
+		await _as_you_do(net, said, p, int(sw.st.guard_break_time * 60.0) + 20)
+		_check_all("friend's moves: his guard: a hit moves his blade as yours, a perfect one, and it breaks and is whole again", {"it is up": up_now, "a hit moves the blade": rides, "as yours": far < 0.08,
+			"it comes back": over, "perfect": perfect, "it breaks": broke, "it's whole again": s.broken == 0.0}, {"metres from yours": far})
+		sw.force_guard = false
+		await _friend_late_checks(net, said, p, r, smooth0)
+		# Messages that make no sense do nothing.
+		var before := [him.flips, s.edge, him._reeled]
+		for bad: Array in [["hurt", [Vector3(NAN, 0, 0), 5.0]], ["hurt", [Vector3.ZERO, INF]], ["hurt", [1]], ["climb", [Transform3D(Basis(), Vector3(INF, 0, 0)), 1.0]], ["climb", []],
+				["climb", [Transform3D(Basis(), Vector3.ONE * 3e38), 1.0]], ["climb", [Transform3D(Basis() * 1e30, r.global_position), 1.0]], ["jump", []], ["jump", ["x"]],
+				["held", ["sword", "knock", Vector3.ZERO, false, PackedFloat32Array([0.0, 0.1]), PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3.ONE * 3e38, Vector3.ZERO, Vector3.ONE, Vector3.ONE * 3e38]), true]],
+				["held", ["sword", "knock"]], ["held", ["sword", "knock", Vector3.ZERO, true, PackedFloat32Array([0.0, NAN]), PackedVector3Array([Vector3.ZERO, Vector3.UP, Vector3.ZERO, Vector3.ZERO, Vector3.UP, Vector3.ZERO]), true]],
+				["held", ["sword", "knock", Vector3.ZERO, true, PackedFloat32Array([0.0, 0.1]), PackedVector3Array([Vector3.ZERO]), true]], ["held", ["sword", "guard_break", NAN]]]:
+			net.moves.show(5, bad[0], bad[1])
+		_check("friend's moves: messages that make no sense do nothing", him.flips == before[0] and s.edge == before[1] and him._reeled == before[2] and r._knock == null and r._broken_left == 0.0, bad_now(r))
+	Input.action_release("move_forward")
+	p.health = p.max_health
+	sw.st.plunge = kept[0]
+	p.double_jump.double_jump = kept[1]
+	p.mantle.mantle_enabled = kept[2]
+	p.mantle.mantle_from_ground = kept[3]
+	sw.force_guard = kept[4]
+	p.grapple.hold_to_hang = kept[5]
+	p.invulnerable = kept[6]
+	net.link = was[2]
+	said.free()
+	net.state = was[0]
+	net.names = was[1]
+	net.smoothing = smooth0
+	await _frames(3)
+
+
+## What they do is here a moment before the picture it belongs to (Net.smoothing): he still does each move whole.
+func _friend_late_checks(net, said, p, r, late: float) -> void:
+	var him = r.body
+	var s = r._state
+	var sw = p.sword
+	net.smoothing = late
+	var spot: Vector3 = Vector3(885, 0.1, 5)
+	_put(p, spot)
+	sw.guard.reset()
+	# A cut out of a raised guard, and one right after a perfect guard.
+	var cut := {}
+	for perfect: bool in [false, true]:
+		await _as_you_do(net, said, p, int(sw.st.guard_rearm * 60.0) + 40)
+		sw.force_guard = true
+		await _as_you_do(net, said, p, 3 if perfect else int(sw.st.guard_perfect_window * 60.0) + 30)
+		if perfect:
+			p.health = p.max_health
+			p.take_hit(20.0, Vector3(0, 0, 1), "test")
+			await _as_you_do(net, said, p, 4)
+		var was_up: bool = s.guard
+		var knocked: bool = r._knock != null
+		sw.force_guard = false
+		sw.slash()
+		var frames := 0
+		var in_the_way := 0
+		var arcs: int = r._arcs.drawn
+		for i in 40:
+			await _as_you_do(net, said, p, 1)
+			if s.act == "swing" and s.act_t < s.act_length:
+				frames += 1
+				if s.guard or s.blade != null:
+					in_the_way += 1
+		cut[perfect] = {"his guard was up": was_up, "knocked": knocked, "frames": frames, "of": s.act_length * 60.0, "covered": in_the_way, "arcs": r._arcs.drawn - arcs}
+		await _hitstop_over()
+	_check("friend's moves: a cut out of his guard, and right after a perfect one, is seen whole",
+		cut.values().all(func(c) -> bool: return c["his guard was up"] and c.frames >= c.of - 3.0 and c.covered == 0 and c.arcs == 1) and cut[true].knocked, cut)
+	# His guard breaks: his blade isn't still held up; and with a gun out nothing is left of it.
+	await _as_you_do(net, said, p, int(sw.st.guard_rearm * 60.0) + 40)
+	sw.force_guard = true
+	await _as_you_do(net, said, p, int(sw.st.guard_perfect_window * 60.0) + 30)
+	sw.guard.meter = 5.0
+	p.health = p.max_health
+	p.take_hit(40.0, Vector3(0, 0, 1), "test")
+	await _as_you_do(net, said, p, 2)
+	var open: bool = s.broken > 0.9 and not s.guard
+	sw.force_guard = false
+	var had: int = p.arsenal.weapon
+	p.arsenal.set_weapon(0)
+	await _as_you_do(net, said, p, int(late * 60.0) + 6)
+	var gone: bool = s.broken == 0.0 and s.blade == null and not s.guard and r.weapon == 0
+	p.arsenal.set_weapon(had)
+	await _hitstop_over()
+	await _as_you_do(net, said, p, int(sw.st.guard_break_time * 60.0) + 20)
+	_check("friend's moves: a broken guard is open at once, and changing to a gun ends it", open and gone, [open, gone])
+	# Off a wall he turns over, though he doesn't run along it; and jumping again right as a dash ends.
+	var runs_too: bool = p.wallrun.wallrun_enabled
+	p.wallrun.wallrun_enabled = false
+	_put(p, Vector3(885, 15.0, 22.4))
+	await _as_you_do(net, said, p, 8)
+	var flips: int = him.flips
+	Input.action_press("jump")
+	await _as_you_do(net, said, p, 3)
+	Input.action_release("jump")
+	var off_it: float = -p.velocity.z
+	await _as_you_do(net, said, p, 12)
+	p.wallrun.wallrun_enabled = runs_too
+	_check("friend's moves: kicking off a wall turns him over once", him.flips == flips + 1 and off_it > 2.0, [him.flips - flips, off_it])
+	_put(p, spot + Vector3.UP * 8.0)
+	await _as_you_do(net, said, p, 10)
+	Input.action_press("dash")
+	await _as_you_do(net, said, p, 2)
+	Input.action_release("dash")
+	var dashed: bool = p.is_dashing()
+	for i in 30:
+		await _as_you_do(net, said, p, 1)
+		if not p.is_dashing():
+			break
+	flips = him.flips
+	net.moves.show(5, "air_jump", [])
+	await _as_you_do(net, said, p, 1)
+	var waits: bool = him.flips == flips
+	await _as_you_do(net, said, p, 16)
+	_check("friend's moves: jumping again as a dash ends turns him over, once the dash has been seen", dashed and waits and him.flips == flips + 1, [dashed, waits, him.flips - flips])
+	net.smoothing = 0.0
+	_put(p, spot)
+	await _as_you_do(net, said, p, 40)
+
+
+func bad_now(r) -> Array:
+	return [r._knock, r._broken_left]
+
+
+## So many frames of the game, the friend (peer 5) told all that yours says.
+func _as_you_do(net, said, p, n: int) -> void:
+	for i in n:
+		var f: Array = _frame().unpack(_frame().of(p, net.place()))
+		f[0] = net.tracks.now()
+		f[1] += BESIDE
+		if f[8] is Vector3:
+			f[8] += BESIDE
+		net.tracks.file(5, 5, f)
+		var told: Array = said.said.duplicate()
+		said.said.clear()
+		for m: Array in told:
+			if m[0] == net.Msg.EVENT:
+				var args: Array = bytes_to_var(var_to_bytes(m[2]))   # (as it comes out at the other end)
+				if m[1] == "climb":
+					args[0] = Transform3D((args[0] as Transform3D).basis, (args[0] as Transform3D).origin + BESIDE)
+				net.moves.show(5, m[1], args)
+		await physics_frame
 
 
 ## A friend fights the Blade and you watch (NetWatch, WatchedFighter): what their game tells of him is made up here. Then the other side:

@@ -1,7 +1,7 @@
 class_name SlashTrail
 extends RefCounted
 ## The arc a swung sword leaves: a ribbon from part of the way up the blade to its tip, clear at the inside, bright at the
-## tip, fading with age. Yours (SwordView) and the one on a friend's sword (SwordModel) are the same.
+## tip, fading with age. The one in your own view (SwordView); seen from outside, yours or a friend's, it is ThirdPersonArc.
 
 const TIP := 1.02   ## how far out along the blade the ribbon's edge runs (1 = the tip)
 
@@ -17,12 +17,10 @@ class Point:
 	var age := 0.0   ## seconds
 
 
-## Makes its node, a child of `under` named Trail. in_world: its points are places in the world, so it stays where they
-## are drawn while `under` moves on (else they are places in `under`: yours, in your camera's space).
-func _init(under: Node3D, in_world := false) -> void:
+## Makes its node, a child of `under` named Trail. Its points are places in `under` (your camera's space).
+func _init(under: Node3D) -> void:
 	node = MeshInstance3D.new()
 	node.name = "Trail"
-	node.top_level = in_world   # (before it is in the tree: after, it would keep the place `under` is at, on top of its points')
 	node.mesh = _mesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.material_override = _material()

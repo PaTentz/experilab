@@ -1,15 +1,16 @@
 class_name RemotePlayer
 extends Node3D
-## A friend's player as you see it online: the hunter, all of him (WholeBody, scenes/player/body/whole_body.tscn), with his
-## eyes, his lights and the inside of his coat in this friend's own colour. He moves the way they do: runs any way at their
-## speed, crouches, slides, hangs in the air, runs along walls, dashes, looks where they look, holds what they hold as it's
-## meant to be held (CarryPose), and plays their shots, cuts, guard and punches when their game says so (Net). Down in a
-## fight, "DOWN" floats above, seen through walls. Drawn a little behind real time (Net.smoothing, NetTracks) so a bumpy
-## connection still looks smooth.
+## A friend's player as you see it online: the hunter as you see yourself in third person (ThirdPersonFigure), with his
+## eyes, his lights and the inside of his coat in this friend's own colour. Here he is told what they do: their frames say
+## how they move (NetFrame), their events what they do and what happens to them (NetMoves). He runs the way they go, turns to
+## where they look when they attack, guard or hold a gun, and his head always looks there. Down in a fight, "DOWN" floats
+## above, seen through walls. Drawn a little behind real time (Net.smoothing, NetTracks) so a bumpy connection still looks
+## smooth.
 ## A hitbox (layer Layers.FRIEND, group "hittable") lets your weapons land on them when
 ## friendly fire is on; the hit goes to their game, which takes it like any other.
 
 const HEIGHT := 1.8
+const HEAD := 0.2         ## metres: how big their head is for your shots and cuts
 const HEAD_BAND := 0.22   ## hits within this many metres above or below the middle of their head are head hits (it follows crouches, slides, leans)
 ## The friends' colours: each friend a different one, the same on everyone's screen. No red: red is what only a dodge gets you
 ## out of. (Green, sky, yellow, pink, blue, mint; the last two only when those are all taken: violet, orange.)
@@ -32,7 +33,8 @@ const G_SPRINT := 4
 const G_MANTLE := 8
 const G_DOWN := 16     ## down in a fight together (NetDown): lying there, a friend can bring them back
 const G_DEAD := 32     ## dead online in the hub (NetDeath): lying there until they come back; nobody can hit them
-## (64 and 128 were "on the boss" and "roped to the boss", for the old bosses: legacy/. Free.)
+const G_SLAM := 64     ## coming down in a slam
+const G_PULLED := 128  ## the hook has hold and takes them along
 const G_SAFE := 256    ## just came back (spawn protection): blinking, nobody can hit them
 const G_STAGGER := 512 ## staggered (a hook punch): reeling, stars round their head
 const G_COND_SHIFT := 10   ## bits 10..15: their conditions (ConditionDef.net_slot 0..5): burning, wet... shown on them
@@ -53,16 +55,32 @@ var moves_seen := 0        ## (tests) swings of a swung weapon played on their m
 var thrown: Shot          ## their boomerang in flight here (its copy): their hand shows empty until it's back
 var rope_point: Variant = null      ## where their grapple is (Vector3), or null
 
-var body: WholeBody        ## turns with their yaw; what they hold hangs in it
+var body: ThirdPersonFigure   ## what they hold hangs in it
+var yaw := 0.0             ## the way they look (their body is free from it: turned.yaw)
+var turned := ThirdPersonFacing.new()   ## which way he faces
 
 var _vel := Vector3.ZERO
-var _crawl_ph := 0.0       # down and crawling: where in the pull they are
-var _down := 0.0           # 0 standing .. 1 lying down (G_DOWN, G_DEAD)
+
 var _blink := 0.0          # seconds blinking (G_SAFE)
 var _pitch := 0.0
 var _low := 0.0            # 0 standing .. 1 crouched (how high their body can be hit)
 var _among := 0            # how many were here when they got their colour
-var _state := WholeBody.State.new()   # what they do now, as their body is told it
+var _state := ThirdPersonFigure.Doing.new()   # what they do now, as their body is told it
+var _like: ThirdPersonBody   # how you've set your own (the Lab, Third person): they're the same (null: no place with one)
+var _arcs: ThirdPersonArc              # what their cuts leave in the air...
+var _left_behind: ThirdPersonGhosts    # ...and their dashes, in their colour
+var _off_floor := 0.0      # seconds since they were on the floor
+var _hit_ago := 9.0        # seconds since a hit found them on their feet
+var _dives := 0.0          # above 0: the slam they're in, or about to be drawn in, is the sword's dive (seconds it still counts)
+var _to_flip := 0.0        # a turn in the air that waits for its picture: how many times over (0: none)...
+var _flip_takes := 0.5     # ...in how many seconds...
+var _flip_waited := 0.0    # ...and how long it has waited
+var _climb_takes := 0.24   # seconds their climb takes
+var _old_guard := 0.0      # above 0: a guard that is drawn is from before their cut (seconds it still counts)
+var _knock: BladeAction    # something knocks their blade about (null: nothing does)...
+var _knock_t := 9.0        # ...for so many seconds now...
+var _knock_guards := false # ...and their guard holds
+var _broken_left := 0.0    # seconds left of their broken guard
 
 var _weapons: Array[WeaponModel] = []   # by slot (null: no model)
 var _rope: MeshInstance3D
@@ -70,7 +88,16 @@ var _hook: MeshInstance3D   ## the hook at the rope's end
 var _sparks: CPUParticles3D   ## sliding fast: the same sparks yours throw
 var _dust: CPUParticles3D     ## a hard landing: the same dust as yours
 var _was_floor := true
-var _fall_vy := 0.0
+var _was_slam := false
+var _fall_vy := 0.0        # how fast they came down in the last FALL_KEPT seconds (below 0)...
+var _fall_ago := 0.0       # ...and how long ago that was
+var _fell := 0.0           # killed in the air: metres he has dropped from where their game holds them...
+var _falls_at := 0.0       # ...and how fast he falls
+var _flat_then := Vector3.ZERO    # how fast they went a moment ago, over the floor...
+var _flat_since := Vector3.ZERO   # ...and since
+var _flat_t := 0.0
+var _brake_ago := 9.0
+var _head_shape: CollisionShape3D
 var _tag: Label3D
 var _stars: DizzyStars     # staggered (G_STAGGER): stars round their head
 var _cond_look: ConditionLook   # their conditions (G_COND bits): flames, drips, ice... (docs/conditions.md)
@@ -105,10 +132,14 @@ static func colour_of(id: int, everyone: Array) -> Color:
 
 
 func _ready() -> void:
-	body = BODY.instantiate() as WholeBody
+	body = BODY.instantiate() as ThirdPersonFigure
 	body.size = (HEIGHT - 0.2) / WholeBody.EYES   # (his eyes where theirs are)
 	add_child(body)
-	body.paint(colour)
+	_arcs = ThirdPersonArc.new()
+	add_child(_arcs)
+	_left_behind = ThirdPersonGhosts.new()
+	add_child(_left_behind)
+	_paint()
 	_build_weapons()
 	_build_rope()
 	_build_tag()
@@ -123,7 +154,7 @@ func _ready() -> void:
 	visible = false   # until the first position arrives
 
 
-const BODY := preload("res://scenes/player/body/whole_body.tscn")
+const BODY := preload("res://scenes/third_person/third_person_figure.tscn")
 
 
 # ---------------------------------------------------------------- what they hold
@@ -220,6 +251,12 @@ func _build_hitbox() -> void:
 	shape.shape = cap
 	shape.position.y = HEIGHT * 0.5
 	_hitbox.add_child(shape)
+	_head_shape = CollisionShape3D.new()   # (their head, wherever he has it: along a wall or on the hook it's outside the capsule)
+	var ball := SphereShape3D.new()
+	ball.radius = HEAD
+	_head_shape.shape = ball
+	_head_shape.position.y = HEIGHT - 0.2
+	_hitbox.add_child(_head_shape)
 	add_child(_hitbox)
 	set_hittable(true)
 
@@ -317,13 +354,18 @@ func is_head(at: Vector3) -> bool:
 		return false
 	var c := body.head_at()
 	# (shots land on the hit capsule's skin, 0.4 m out: the height decides, with a little room for a lean)
-	return absf(at.y - c.y) <= HEAD_BAND and Vector2(at.x - c.x, at.z - c.z).length() <= 0.6
+	return absf(at.y - c.y) <= HEAD_BAND and Vector2(at.x - c.x, at.z - c.z).length() <= 0.6 + Vector2(global_position.x - c.x, global_position.z - c.z).length()
 
 
 ## Their body for punches, cuts and blasts (Combat): feet to head.
 func get_hit_capsule() -> Array:
 	var h := lerpf(HEIGHT, 1.1, _low)
 	return [global_position + Vector3.UP * 0.4, global_position + Vector3.UP * (h - 0.4), 0.4]
+
+
+## ...and his head, where he has it.
+func get_hit_capsules() -> Array:
+	return [get_hit_capsule(), [body.head_at(), body.head_at(), HEAD]]
 
 
 ## One of your weapons landed on them: their game takes the hit (Net sends it).
@@ -346,7 +388,7 @@ func eye() -> Vector3:
 
 
 func look() -> Vector3:
-	return Basis.from_euler(Vector3(_pitch, body.rotation.y, 0.0)) * Vector3.FORWARD
+	return Basis.from_euler(Vector3(_pitch, yaw, 0.0)) * Vector3.FORWARD
 
 
 ## Where Net draws them now (already smoothed from their game's frames):
@@ -359,12 +401,14 @@ func place(f: Array) -> void:
 		var dt := maxf(get_process_delta_time(), 0.001)
 		if step.length() < 6.0:
 			_vel = _vel.lerp(step / dt, 0.25)
+		else:   # (put somewhere else)
+			_stand_fresh()
 	global_position = pos
-	body.rotation.y = float(f[2])
+	yaw = float(f[2])
 	_pitch = float(f[3])
 	flags = int(f[5])
 	flags2 = int(f[6])
-	rope_point = f[8]
+	rope_point = f[8] if f[8] is Vector3 and pos.distance_to(f[8]) < 1000.0 else null
 	var was_using := using_item
 	using_item = Items.id_of_number(int(f[9])) if f.size() >= 10 else &""
 	health_share = clampf(float(f[10]), 0.0, 1.0) if f.size() >= 11 else 1.0
@@ -378,15 +422,42 @@ func place(f: Array) -> void:
 			if _weapons[i] != null:
 				_weapons[i].visible = i == weapon
 		body.hold(Weapons.def(weapon), _held())
+		if _held() is SwordModel and Players.local() != null:   # (it cuts and guards as yours does)
+			body.swings_as(Players.local().sword.stats_of(weapon))
+		else:   # (his blade and his guard go away with the sword)
+			_knock = null
+			_broken_left = 0.0
 	if _among != Net.names.size():   # somebody came or left: everyone's game works the colours out again
 		_among = Net.names.size()
 		var now := colour_of(peer_id, Net.names.keys())
 		if now != colour:
 			colour = now
-			body.paint(colour)
+			_paint()
 	if not visible:   # (hidden until the first one, so they never show at the origin; from the first frame they stand and hold their weapon)
 		visible = true
+		_stand_fresh()
 		_process(0.016)
+
+
+func _paint() -> void:
+	body.paint(colour)
+	_left_behind.paint(colour)
+
+
+## Into how they stand now at once, not from how they stood somewhere else.
+func _stand_fresh() -> void:
+	turned.fresh()
+	body.fresh()
+	_arcs.clear()
+	_left_behind.clear()
+	_vel = Vector3.ZERO
+	_flat_then = Vector3.ZERO
+	_flat_since = Vector3.ZERO
+	_was_floor = true
+	_was_slam = false
+	_to_flip = 0.0
+	_knock = null
+	_broken_left = 0.0
 
 
 ## A swing of a swung weapon (the hammer, the whip, the chainsaw), id = its SwingDef's ("charge": a
@@ -408,15 +479,109 @@ func play_move(slot: int, id: StringName) -> void:
 ## A move their game made (Net passes on the event).
 ## `move`, `steer`: (the sword's swing) a cut of the combo steered by a flick, or a move's: SwordSwing's words for it.
 func act(kind: String, power := 1.0, step := 0, move := "", steer := Vector3.ZERO) -> void:
-	_state.act = kind
-	_state.act_t = 0.0
-	_state.act_length = {"swing": 0.26, "punch": 0.24, "kick": 0.14}.get(kind, 0.25)
-	_state.swing = body.slash(step, move, steer) if kind == "swing" else null
-	if _state.swing != null:   # (as long as theirs, and the way back to rest)
-		_state.act_length = _state.swing.length + 0.16
+	if kind == "swing":   # (it ends whatever his blade was doing, as in Sword.slash)
+		_knock = null
+	if move == "plunge":   # (the dive isn't a cut: he comes down blade first)
+		_dives = 1.0
+	elif kind in ["swing", "punch", "kick"]:
+		var cut := body.slash(step, move, steer) if kind == "swing" else null
+		if move == "dash":   # (its cut can be here before the dash is drawn)
+			_state.dash = 1.0
+		_state.begins(kind, cut)
+		if cut != null:
+			body.cut_starts()
+			_old_guard = minf(Net.smoothing + EARLY, cut.length)
+			_state.pitch = _pitch
+			var yours := Players.local()
+			if _like != null and _like.arc and yours != null:
+				_arcs.start(body, cut, yours.sword.glow_color(power), yaw, yours.sword.st.reach, eye().y - global_position.y, _like)
+		turned.attacks(_state.act_length + _stays_turned())
 	for c: Node in get_children():   # their stand-in (where your game runs the place): bosses see the move
 		if c.has_method("act"):
 			c.call("act", kind, power, step)
+
+
+## They jump. Off a wall: he turns over as he leaves it.
+func jumps(off_a_wall: bool) -> void:
+	if off_a_wall:
+		_flips_soon(1.0, 0.5)
+
+
+## Jumping again in the air: once over, forward.
+func turns_over() -> void:
+	_flips_soon(-1.0, 0.42)
+
+
+## What they do is told at once, where they are is drawn a moment late (Net.smoothing): a turn waits for its place in the picture, and for what he was in to end.
+func _flips_soon(times: float, seconds: float) -> void:
+	_to_flip = times
+	_flip_takes = seconds
+	_flip_waited = 0.0
+
+
+func _flip_when_drawn(delta: float) -> void:
+	if _to_flip == 0.0:
+		return
+	_flip_waited += delta
+	var s := _state
+	var busy := s.on_floor or s.wall != 0.0 or s.mantle or s.guard or s.pulled or s.slamming or s.dash > 0.5
+	if _flip_waited >= Net.smoothing and not busy:
+		_flip(_to_flip, _flip_takes)
+		_to_flip = 0.0
+	elif _flip_waited > Net.smoothing + 0.25:
+		_to_flip = 0.0
+
+
+func _flip(times: float, seconds: float) -> void:
+	if _like == null or _like.flips:
+		body.turns_over(Vector3.RIGHT, times, seconds)
+
+
+func _stays_turned() -> float:
+	return _like.stays_turned if _like != null else ThirdPersonFacing.STAYS_TURNED
+
+
+func _flinch() -> float:
+	return _like.flinch if _like != null else 1.0
+
+
+## They take hold of a ledge (its edge, X along it, Z out of its wall) and are over it in so many seconds.
+func climbs(edge: Transform3D, seconds: float) -> void:
+	if not edge.origin.distance_to(global_position) < 20.0 or not edge.basis.is_conformal() or not absf(edge.basis.determinant() - 1.0) < 0.1:
+		return
+	_state.edge = edge
+	_climb_takes = clampf(seconds, 0.05, 2.0)
+
+
+## Something hurt them, from over there (flat; zero: from nowhere): it throws him the way it went, harder the more it took.
+func struck(from: Vector3, amount: float) -> void:
+	if _state.lying or _state.dead or amount <= 0.0:
+		return
+	if _state.on_floor:
+		_hit_ago = 0.0
+	if _knock_t < 0.05:   # (their guard took most of it: that threw him)
+		return
+	body.struck(Basis(Vector3.UP, turned.yaw).inverse() * from, ThirdPersonFigure.how_hard(amount) * _flinch())
+
+
+## Something knocks their blade about: a hit on their guard (`holds`: it's up and stays up), a perfect one, a broken one, a cut that's caught or thrown back
+## by a wall.
+func knocked(by: BladeAction, holds: bool) -> void:
+	if not _held() is SwordModel:
+		return
+	_knock = by
+	_knock_t = 0.0
+	_knock_guards = holds
+	if _state.act == "swing":
+		_state.act_t = maxf(_state.act_t, _state.act_length)
+		_arcs.cut_short()
+	turned.attacks(_stays_turned())
+	body.jolted(by, holds, _flinch())
+
+
+## Their guard is broken for so long.
+func guard_broken(seconds: float) -> void:
+	_broken_left = seconds
 
 
 func _process(delta: float) -> void:
@@ -424,12 +589,15 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta / maxf(Engine.time_scale, 0.01), 0.1)   # (real time: a hit freeze on your screen doesn't freeze them)
 	_state.act_t += delta
+	turned.aims_for = maxf(turned.aims_for - delta, 0.0)
+	_as_yours()
 	_what_they_do(delta)
-	_down = lerpf(_down, 1.0 if _state.lying else 0.0, 1.0 - exp(-8.0 * delta))   # face down, his middle where they are
+	_feet_fx(delta)
+	turned.go(delta, _state, yaw, _pitch, _held() != null and Weapons.def(weapon).carry_now().aims, flags & F_DASH != 0,
+			_like.turn_speed if _like != null else ThirdPersonFacing.TURN_SPEED, _like.aim_turn_speed if _like != null else ThirdPersonFacing.AIM_TURN_SPEED)
+	body.rotation.y = turned.yaw
 	_blink = _blink + delta if flags2 & G_SAFE else 0.0
 	body.visible = fmod(_blink, 0.24) < 0.16   # protected: blinking
-	body.rotation.x = -_down * 1.45
-	body.position = Basis(Vector3.UP, body.rotation.y) * Vector3(0.0, 0.0, 0.95) * _down
 	_tag.visible = flags2 & G_DOWN != 0 and not Net.fights.watched_place()   # (no names over heads; only a friend who is down says so, to be found and revived)
 	_show_stagger(delta)
 	body.stand(_state, delta)
@@ -439,32 +607,102 @@ func _process(delta: float) -> void:
 		held.show_state(delta, 0.0, flags2 & G_CHARGE != 0 or _cutting())
 		held.show_thrown(thrown != null and is_instance_valid(thrown) and not thrown.is_queued_for_deletion())
 	body.reach(delta)
+	_head_shape.global_position = body.head_at()
+	_arcs.go(delta, delta)
+	if _like != null:
+		_left_behind.go(delta, _like.ghosts and flags & F_DASH != 0, body, _like)
 	_show_conditions()
 	_draw_rope()
-	_feet_fx()
 
 
-## What they do now, from their last update, for their body.
+## They move and look as you've set your own (the Lab, Third person).
+func _as_yours() -> void:
+	_like = ThirdPersonBody.here if is_instance_valid(ThirdPersonBody.here) else null
+	if _like != null:
+		body.snappiness = _like.snappiness
+		body.looseness = _like.looseness
+		body.bounce = _like.bounce
+
+
+## What they do now, from their last update and what their events said, for their body.
 func _what_they_do(delta: float) -> void:
 	var s := _state
+	var climbed := s.mantle
+	var flew := s.pulled
 	s.velocity = _vel
-	s.pitch = _pitch
-	s.on_floor = flags & F_FLOOR != 0
+	s.mantle = flags2 & G_MANTLE != 0
+	_off_floor = 0.0 if flags & F_FLOOR else _off_floor + delta
+	_hit_ago += delta
+	s.on_floor = _off_floor < (0.30 if _hit_ago < 0.30 and _vel.y < HIT_HOP else 0.05) and not s.mantle   # (a bump in the floor is no jump, nor is the hop of a hit)
+	s.lands_in = ThirdPersonFigure.lands_in(get_world_3d(), global_position, -_vel.y, []) if not s.on_floor else 9.0
 	s.low = flags & F_LOW != 0
 	_low = lerpf(_low, 1.0 if s.low else 0.0, 1.0 - exp(-14.0 * delta))
 	s.sliding = flags & F_SLIDE != 0
 	s.dash = lerpf(s.dash, 1.0 if flags & F_DASH else 0.0, 1.0 - exp(-20.0 * delta))
-	s.wall = 0.0 if flags & F_WALLRUN == 0 else (-1.0 if flags & F_WALL_LEFT else 1.0)
-	s.lying = flags2 & (G_DOWN | G_DEAD) != 0
-	s.mantle = flags2 & G_MANTLE != 0
+	s.wall = 0.0
+	if flags & F_WALLRUN:   # (their left, as they look: his, as he faces)
+		s.wall = signf((-1.0 if flags & F_WALL_LEFT else 1.0) * Basis(Vector3.UP, yaw).x.dot(Basis(Vector3.UP, turned.yaw).x))
+	s.lying = flags2 & G_DOWN != 0
+	s.dead = flags2 & G_DEAD != 0
+	s.slamming = flags2 & G_SLAM != 0
+	_dives = maxf(_dives, 0.1) if s.slamming and _dives > 0.0 else maxf(_dives - delta, 0.0)
+	s.dives = s.slamming and _dives > 0.0
+	s.pulled = flags2 & G_PULLED != 0
+	s.climb = minf(s.climb + delta / _climb_takes, 1.0) if s.mantle and climbed else 0.0
+	if s.mantle and not climbed:
+		var there := s.edge.origin - global_position
+		turned.climbs_to = atan2(-there.x, -there.z) if there.length() < 4.0 else yaw
 	s.aim = 1.0 if flags & F_AIM else 0.0
-	s.guard = flags2 & G_GUARD != 0
+	_knock_t += delta
+	if _knock != null and _knock_t > _knock.length():
+		_knock = null
+	_broken_left = maxf(_broken_left - delta, 0.0)
+	s.broken = clampf(_broken_left / 0.25, 0.0, 1.0)
+	s.blade = _knock.held_at(_knock_t) if _knock != null and s.broken <= 0.0 else null
+	_old_guard = maxf(_old_guard - delta, 0.0)
+	s.guard = _broken_left <= 0.0 and ((flags2 & G_GUARD != 0 and _old_guard <= 0.0) or (_knock != null and _knock_guards))
+	if s.guard and s.act == "swing":   # (his guard goes up from wherever the blade is on its way back)
+		s.act_t = maxf(s.act_t, s.act_length)
 	s.drinking = using_item != &""
 	s.rope = rope_point if flags & F_ROPE else null
-	var pulls := clampf(ground_speed(), 0.0, 1.0) if flags2 & G_DOWN else 0.0   # (down, they crawl: Player.crawling, a pull a little under every second)
-	s.crawls = pulls > 0.1
-	_crawl_ph = fmod(_crawl_ph + delta * TAU * 0.9 * pulls, TAU)
-	s.crawl = _crawl_ph
+	s.busy = 0.0 if _vel.length() > 0.6 or s.act_t < s.act_length or s.guard or s.drinking or s.rope != null else s.busy + delta
+	_flip_when_drawn(delta)
+	if flew and not s.pulled and not s.on_floor and _vel.length() > 11.0:   # (off the chain with speed)
+		_flip(-1.0, 0.5)
+	if s.dead:
+		s.lets_go()
+	_drop(delta)
+	_notice_brakes(delta)
+	s.pulls_along(ground_speed(), delta)
+
+
+## Killed in the air their game holds them there: he falls to the floor under it.
+func _drop(delta: float) -> void:
+	if not _state.dead or flags & F_FLOOR:
+		_fell = 0.0
+		_falls_at = 0.0
+	else:
+		var far := ThirdPersonFigure.floor_under(get_world_3d(), global_position, ThirdPersonFigure.DROPS, [])
+		_falls_at += ThirdPersonFigure.DROP * delta
+		_fell = minf(_fell + _falls_at * delta, far)
+		_state.on_floor = _fell > far - 0.02
+		_state.velocity = Vector3.ZERO if _state.on_floor else Vector3.DOWN * _falls_at
+	body.position.y = -_fell
+
+
+## Out of a run he stops, or turns right round: he brakes. (Their speed is smoothed here, so he can't see it from one picture to the next.)
+func _notice_brakes(delta: float) -> void:
+	var flat := Vector3(_vel.x, 0.0, _vel.z)
+	_brake_ago += delta
+	_flat_t += delta
+	if _state.on_floor and not _state.sliding and _flat_then.length() > 6.0 and _brake_ago > 0.3:
+		if flat.length() < 3.0 or flat.normalized().dot(_flat_then.normalized()) < -0.3:
+			_brake_ago = 0.0
+			body.brakes(1.0)
+	if _flat_t > 0.08:
+		_flat_t = 0.0
+		_flat_then = _flat_since
+		_flat_since = flat
 
 
 ## In the middle of a cut: the blade flares and leaves its arc.
@@ -474,16 +712,30 @@ func _cutting() -> bool:
 	return _state.swing == null or _state.act_t <= _state.swing.cuts_till() + 0.04
 
 
-## Sliding fast throws sparks; a hard landing kicks up dust (as Player does it for you).
-func _feet_fx() -> void:
+const HIT_HOP := 2.2      ## m/s: a hit lifts them a hand's breadth, their feet stay down
+const EARLY := 0.08       ## seconds an event can be here before its picture, on top of Net.smoothing
+const FALL_KEPT := 0.1    ## seconds: how hard they land is how fast they came down in the last of them
+
+
+## Sliding fast throws sparks; a hard landing kicks up dust (as Player does it for you), and he goes down in his knees.
+func _feet_fx(delta: float) -> void:
 	var on_ground := flags & F_FLOOR != 0
 	_sparks.emitting = flags & F_SLIDE != 0 and on_ground and ground_speed() > 5.0
 	if not on_ground:
-		_fall_vy = minf(_vel.y, 0.0) if _was_floor else minf(_fall_vy, _vel.y)
-	elif not _was_floor and -_fall_vy > 9.0:
-		_dust.restart()
-		_dust.emitting = true
+		_fall_ago += delta
+		if _was_floor or _vel.y <= _fall_vy or _fall_ago > FALL_KEPT:
+			_fall_vy = minf(_vel.y, 0.0)
+			_fall_ago = 0.0
+	elif not _was_floor:
+		if _was_slam:
+			body.slam_landed()
+		else:
+			body.landed(-_fall_vy)
+		if -_fall_vy > 9.0:
+			_dust.restart()
+			_dust.emitting = true
 	_was_floor = on_ground
+	_was_slam = _state.slamming
 
 
 func _draw_rope() -> void:

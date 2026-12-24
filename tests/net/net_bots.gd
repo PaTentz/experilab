@@ -2,6 +2,7 @@ extends RefCounted
 ## The players of the online test (tests/run_net.sh starts two real games on one PC): what each does, by the options after
 ## "--" on its command line. LaunchOptions starts them as the menu opens.
 ##   --net-report=12       says what it saw after 12 s ("NET ...", report() below) and quits 3 s later
+##   --net-report-together=9   the same, counted from when both games are in: how long a game takes to start depends on what else the PC does
 ##   --net-walk            walks forward once in
 ##   --net-party-up        the host invites everyone to its party, they say yes
 ##   --net-party-leave=6   leaves the party 6 s after it formed
@@ -19,6 +20,7 @@ static func run(tree: SceneTree) -> void:
 		var value := float(a.get_slice("=", 1))
 		match a.get_slice("=", 0):
 			"--net-report": _report(tree, value)
+			"--net-report-together": _report_together(tree, value)
 			"--net-walk": _walk(tree)
 			"--net-party-up": _party_up(tree)
 			"--net-party-leave": _party_leave(tree, value)
@@ -87,6 +89,12 @@ static func _report(tree: SceneTree, after: float) -> void:
 	tree.create_timer(after).timeout.connect(func() -> void:
 		print("NET " + report())
 		tree.create_timer(3.0).timeout.connect(tree.quit))   # (still here while the other game reports)
+
+
+static func _report_together(tree: SceneTree, after: float) -> void:
+	while Net.names.size() < 2:
+		await tree.process_frame
+	_report(tree, after)
 
 
 static func _walk(tree: SceneTree) -> void:

@@ -7,9 +7,9 @@ extends Node3D
 @export_group("Him")
 @export var glow := Color(1.0, 0.045, 0.03)   ## the colour of his eyes, his lights and the inside of his coat
 @export_range(0.0, 3.0, 0.05) var light_on_him := 1.0   ## how bright the two small lights are that fall on him alone. More = he stands out of the dark, 0 = he's as dark as the place
-@export_range(1.0, 40.0, 0.5) var turn_speed := 14.0   ## how quickly he turns the way he runs. More = at once, less = he swings round
-@export_range(1.0, 60.0, 0.5) var aim_turn_speed := 32.0   ## how quickly he turns to the crosshair when he attacks or guards. Less = a cut can start while he still faces away
-@export_range(0.0, 3.0, 0.05, "suffix:s") var stays_turned := 0.7   ## how long he stays turned to the crosshair after an attack. More = he keeps facing the fight, less = he's back to running at once
+@export_range(1.0, 40.0, 0.5) var turn_speed := ThirdPersonFacing.TURN_SPEED   ## how quickly he turns the way he runs. More = at once, less = he swings round
+@export_range(1.0, 60.0, 0.5) var aim_turn_speed := ThirdPersonFacing.AIM_TURN_SPEED   ## how quickly he turns to the crosshair when he attacks or guards. Less = a cut can start while he still faces away
+@export_range(0.0, 3.0, 0.05, "suffix:s") var stays_turned := ThirdPersonFacing.STAYS_TURNED   ## how long he stays turned to the crosshair after an attack. More = he keeps facing the fight, less = he's back to running at once
 @export_range(0.3, 3.0, 0.05) var snappiness := 1.0   ## how fast he gets into every move. More = sharper (far too much: like a robot), less = heavier, he floats from one into the next
 @export_range(0.0, 2.0, 0.05) var looseness := 1.0   ## how much his arms, his sword and his chest swing past where they go before they settle. 0 = he stops dead, more = looser
 @export_range(0.0, 3.0, 0.05) var bounce := 1.0   ## how much he goes up and down with his steps when he runs. 0 = he glides, more = every step throws him up
@@ -29,21 +29,21 @@ extends Node3D
 var lab_section := "Third person"        ## its section in the Lab (F1), shared with ThirdPersonCamera
 var lab_tab := "Camera & controls"       ## the Lab tab that section sits in
 
+static var here: ThirdPersonBody   ## the one in this game: friends online (RemotePlayer) move and look as it's set, too
+
 var player: Player
 var him: ThirdPersonFigure
 var see_through := 0.0      ## 0..1 (ThirdPersonCamera: it's very near him)
-var facing := 0.0           ## the way he faces (radians, as a yaw)
-var aims_for := 0.0         ## seconds he stays turned to the crosshair
+var turned := ThirdPersonFacing.new()
+var facing: float:          ## the way he faces (radians, as a yaw)
+	get:
+		return turned.yaw
 var aims_at := Vector3.ZERO ## what's under the crosshair (ThirdPersonCamera)
 var fell := 0.0             ## (killed in the air) how many metres he has dropped from where your player is held
 var knocks := 0             ## (tests) how many times something threw him
 
 const FIGURE: PackedScene = preload("res://scenes/third_person/third_person_figure.tscn")
 const DRAG_SPARKS: SparkLook = preload("res://resources/third_person/drag_sparks.tres")
-const FLOOR_SEEN := 6.0   ## metres under him he sees the floor coming
-const DROPS := 60.0       ## killed in the air: metres he falls at most, with no floor under him
-const DROP := 28.0        ## ...and how fast (m/s more each second)
-const USUAL_HIT := 25.0   ## damage: an ordinary hit on you (as FightFeel has it)
 const FLASH_SIZE := 1.6   ## how much bigger the flash at his barrel is than the one in your own view
 
 var arcs: ThirdPersonArc
@@ -52,22 +52,17 @@ var light: ThirdPersonLight
 
 var _state := ThirdPersonFigure.Doing.new()
 var _blade_move: BladeAction   ## what your blade was knocked into last
-var _parried := false      ## ...by a perfect guard
 var _drops_at := 0.0       ## how fast he falls (killed in the air)
 var _conditions: ConditionLook   ## he burns, drips, freezes
 var _flash: MeshInstance3D       ## the flash at his gun's barrel
-var _facing_was := 0.0
-var _slow_turn := 0.0
 var _drag_wait := 0.0
 var _flare := 0.0          ## the edge of his sword flares in a cut
 var _models := {}           ## weapon slot -> its model for his hand
 var _held_slot := -1
 var _off_floor := 0.0
 var _hit_ago := 9.0        ## seconds since a hit found him on his feet
-var _climbs_to := 0.0   ## the way the ledge he climbs is
 var _faded: Array[GeometryInstance3D] = []
 var _seen := -1.0
-var _start := true
 
 
 func _init() -> void:
@@ -75,6 +70,15 @@ func _init() -> void:
 	process_priority = 70   # (after your weapons, the hook's launcher (50) and your own arms (60): the chain is moved into his hand last)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	top_level = true
+
+
+func _enter_tree() -> void:
+	here = self
+
+
+func _exit_tree() -> void:
+	if here == self:
+		here = null
 
 
 func setup(p: Player) -> void:
@@ -103,10 +107,8 @@ func setup(p: Player) -> void:
 	for h: Node in p.event_sources():
 		(h as WeaponHandler).net_event.connect(_on_weapon)
 	p.fist.punched.connect(func() -> void: _act("punch"))
-	p.grapple.fired.connect(func() -> void: aims_for = maxf(aims_for, stays_turned))
+	p.grapple.fired.connect(func() -> void: turned.attacks(stays_turned))
 	p.hurt.connect(_on_hurt)
-	p.sword.blocked.connect(_on_blocked)
-	p.sword.deflected.connect(func(_count: int, perfect: bool) -> void: _on_blocked(perfect))
 	p.gun.fired.connect(func() -> void:
 		_act("kick")
 		if _held() != null and visible:
@@ -130,7 +132,7 @@ func show_him(on: bool) -> void:
 
 ## (A respawn, switched to) He stands as you look, at once.
 func fresh() -> void:
-	_start = true
+	turned.fresh()
 	fell = 0.0
 	_drops_at = 0.0
 	if him != null:
@@ -153,7 +155,7 @@ func _on_jump() -> void:
 ## A hand on a ledge: he turns to it.
 func _on_climb() -> void:
 	var there := player.mantle.edge.origin - player.global_position
-	_climbs_to = atan2(-there.x, -there.z)
+	turned.climbs_to = atan2(-there.x, -there.z)
 
 
 ## Off the chain with speed: once over, forward.
@@ -163,8 +165,8 @@ func _on_hook_ended(_why: StringName) -> void:
 
 
 func _turn_over(axis: Vector3, times: float, seconds: float) -> void:
-	if visible and flips and _state.act_t > _state.act_length and not aims_a_gun():   # (his gun stays on what you aim at)
-		him.flip(axis, times, seconds)
+	if visible and flips:
+		him.turns_over(axis, times, seconds)
 
 
 func _on_weapon(what: String, args: Array) -> void:
@@ -188,72 +190,44 @@ func _on_hurt(amount: float) -> void:
 		_hit_ago = 0.0
 	if player.sword.view.action != null and player.sword.view.action != _blade_move:   # (his guard took most of it: that throws him, _watch_blade)
 		return
-	var hard := clampf(amount / USUAL_HIT, 0.5, 1.7) * flinch
-	var from := Basis(Vector3.UP, facing).inverse() * player.last_hurt_from   # (flat, toward what hit you, as he stands)
-	if from == Vector3.ZERO:   # (from nowhere: the floor, lava)
-		from = Vector3(0.0, 0.0, 0.7)
-	him.thrown(Vector3(-from.z * 38.0, -from.x * 34.0, from.x * 30.0) * hard, (-from * 0.14 + Vector3.DOWN * 0.12) * hard)
-	him.reels(hard)
+	him.struck(Basis(Vector3.UP, facing).inverse() * player.last_hurt_from, ThirdPersonFigure.how_hard(amount) * flinch)
 	knocks += 1
-
-
-func _on_blocked(perfect: bool) -> void:
-	_parried = _parried or perfect
 
 
 ## Your own blade was just knocked into something else than a cut (SwordView.action): a hit on the guard, a perfect one, a broken one, a cut that an enemy
 ## caught or a wall threw back. His goes the same way, and it throws all of him.
 func _watch_blade() -> void:
 	var view := player.sword.view
-	var parried := _parried
-	_parried = false
 	if view.action == _blade_move:
 		return
 	_blade_move = view.action
-	if _blade_move == null or _dives() or not _held() is SwordModel:
+	if _blade_move == null or player.sword.dives() or not _held() is SwordModel:
 		return
 	if _cutting():
 		arcs.cut_short()
 	if _state.act == "swing":
 		_state.act_t = maxf(_state.act_t, _state.act_length)
-	aims_for = maxf(aims_for, stays_turned)
+	turned.attacks(stays_turned)
 	knocks += 1
-	if parried:   # (he goes into it)
-		him.thrown(Vector3(-14.0, 14.0, 3.0) * flinch, Vector3(0.0, -0.03, -0.06) * flinch)
-		if flinch > 0.0:
-			him.parried()
-		return
-	var kick := _blade_move.kick   # (how your own view jolts with it)
-	if _state.guard and player.sword.guard.broken_left() <= 0.0:   # (his guard holds: it goes down into his legs)
-		him.thrown(Vector3(kick.x * 24.0, -kick.y * 20.0, kick.y * 16.0).limit_length(45.0) * flinch, Vector3(-kick.y * 0.05, -0.10 * kick.x, 0.13 * kick.x) * flinch)
-		return
-	him.thrown(Vector3(kick.x * 15.0, -kick.y * 16.0, kick.y * 13.0).limit_length(50.0) * flinch, Vector3(-kick.y * 0.04, -0.02 * kick.x, 0.07 * kick.x) * flinch)
-
-
-## The sword's dive, and its landing: he has poses of his own for those.
-func _dives() -> bool:
-	var swing := player.sword.swing
-	return swing.diving or (swing.move == "plunge" and player.sword.since_swing < 0.5)
+	him.jolted(_blade_move, _state.guard and player.sword.guard.broken_left() <= 0.0, flinch)
 
 
 func _act(kind: String, step := 0, move := "", steer := Vector3.ZERO) -> void:
 	if him == null or not visible:
 		return
-	_state.act = kind
-	_state.act_t = 0.0
-	_state.act_length = {"swing": 0.26, "punch": 0.24, "kick": 0.14}.get(kind, 0.25)
-	_state.swing = him.slash(step, move, steer) if kind == "swing" and _held() is SwordModel else null
-	if _state.swing != null:   # (as long as yours, and the way back to rest)
+	var cut := him.slash(step, move, steer) if kind == "swing" and _held() is SwordModel else null
+	if cut != null:   # (as long as yours)
 		var yours := player.sword.swing
-		_state.swing.length = yours.length
-		_state.swing.windup = yours.windup
-		_state.swing.heat = yours.heat
-		_state.act_length = _state.swing.length + 0.16
+		cut.length = yours.length
+		cut.windup = yours.windup
+		cut.heat = yours.heat
+	_state.begins(kind, cut)
+	if cut != null:
 		him.cut_starts()
 		_state.pitch = player.camera.global_rotation.x
 		if arc:
-			arcs.start(him, _state.swing, player.sword.glow_color(), player.camera.global_rotation.y, player.sword.st.reach, self)
-	aims_for = maxf(aims_for, _state.act_length + stays_turned)
+			arcs.start(him, cut, player.sword.glow_color(), player.camera.global_rotation.y, player.sword.st.reach, player.head.position.y, self)
+	turned.attacks(_state.act_length + stays_turned)
 
 
 func _process(delta: float) -> void:
@@ -261,7 +235,7 @@ func _process(delta: float) -> void:
 		return
 	_drop(delta)
 	global_position = player.get_global_transform_interpolated().origin + Vector3.DOWN * fell
-	aims_for = maxf(aims_for - delta, 0.0)
+	turned.aims_for = maxf(turned.aims_for - delta, 0.0)
 	_hold()
 	var in_cut := _time_in_cut(delta)
 	_state.act_t += in_cut
@@ -276,7 +250,7 @@ func _process(delta: float) -> void:
 	var m := _held()
 	var by := player.held_handler()
 	if m is SwordModel:
-		m.show_state(delta, 0.0, false)   # (a friend's sword leaves its own flat arc: here it's ThirdPersonArc)
+		m.show_state(delta, 0.0, false)
 		_light(m as SwordModel, delta)
 	elif m != null and by == player.gun:
 		player.gun.view.tell(m, delta)
@@ -307,14 +281,12 @@ func _drop(delta: float) -> void:
 		fell = 0.0
 		_drops_at = 0.0
 		return
-	_drops_at += DROP * delta
-	fell = minf(fell + _drops_at * delta, _floor_under(DROPS))
+	_drops_at += ThirdPersonFigure.DROP * delta
+	fell = minf(fell + _drops_at * delta, _floor_under())
 
 
-func _floor_under(far: float) -> float:
-	var at := player.global_position + Vector3.UP * 0.1
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * far, Layers.SOLID, _not_the_living()))
-	return maxf(at.distance_to(hit.position) - 0.1, 0.0) if not hit.is_empty() else far
+func _floor_under() -> float:
+	return ThirdPersonFigure.floor_under(get_world_3d(), player.global_position, ThirdPersonFigure.DROPS, _not_the_living())
 
 
 func _not_the_living() -> Array[RID]:
@@ -400,15 +372,17 @@ func _what_he_does(delta: float) -> void:
 	s.sliding = p.sliding
 	s.dash = lerpf(s.dash, 1.0 if p.is_dashing() else 0.0, 1.0 - exp(-24.0 * delta))
 	s.wall = -signf(p.wallrun.wall_normal.dot(Basis(Vector3.UP, facing).x)) if p.wallrun.active() else 0.0
-	s.dead = p.health <= 0.0
+	s.lying = p.crawling   # (online, down in a fight you're in together: a friend can get you up)
+	s.pulls_along(Vector2(p.velocity.x, p.velocity.z).length(), delta)
+	s.dead = p.health <= 0.0 and not s.lying
 	if s.dead and not p.can_process():
-		s.velocity = Vector3.DOWN * _drops_at if fell < _floor_under(DROPS) - 0.02 else Vector3.ZERO
+		s.velocity = Vector3.DOWN * _drops_at if fell < _floor_under() - 0.02 else Vector3.ZERO
 		s.on_floor = s.velocity == Vector3.ZERO
 	s.slamming = p.slam.active()
 	s.dives = s.dives and s.slamming
 	s.pulled = p.grapple.carries_you()
 	s.busy = 0.0 if p.velocity.length() > 0.6 or s.act_t < s.act_length or s.guard or s.drinking or s.rope != null else s.busy + delta
-	s.lands_in = _lands_in()
+	s.lands_in = ThirdPersonFigure.lands_in(get_world_3d(), p.global_position, -p.velocity.y, [p.get_rid()]) if not p.is_on_floor() else 9.0
 	s.mantle = p.mantle.active()
 	s.climb = p.mantle.phase_t()
 	s.edge = p.mantle.edge
@@ -418,75 +392,35 @@ func _what_he_does(delta: float) -> void:
 	him.swings_as(sword.st if sword != null else null)
 	s.guard_at = sword.guard.pose() if sword != null and s.guard else null
 	s.broken = clampf(sword.guard.broken_left() / 0.25, 0.0, 1.0) if sword != null else 0.0
-	s.blade = sword.view.action_pose() if sword != null and s.broken <= 0.0 and not _dives() else null
+	s.blade = sword.view.action_pose() if sword != null and s.broken <= 0.0 and not sword.dives() else null
 	s.aims_at = aims_at if aims_a_gun() and not s.dead else null
 	s.changing = p.arsenal.swap_pose()
 	if s.guard and s.act == "swing":   # (his guard goes up from wherever the blade is on its way back)
 		s.act_t = maxf(s.act_t, s.act_length)
 	s.drinking = p.items.busy() != null
 	s.rope = p.grapple.rope_end() if p.grapple.is_busy() else null
-	if s.dead:   # (your player is held still in the middle of what he did: he is out of it)
-		s.sliding = false
-		s.low = false
-		s.pulled = false
-		s.slamming = false
-		s.dives = false
-		s.mantle = false
-		s.drinking = false
-		s.guard = false
-		s.guard_at = null
-		s.aim = 0.0
-		s.wall = 0.0
-		s.dash = 0.0
-		s.changing = 0.0
-		s.broken = 0.0
-		s.blade = null
-		s.rope = null
-
-
-## Seconds till he's down, falling as he does now (9: not soon).
-func _lands_in() -> float:
-	var down := -player.velocity.y
-	if down < 1.0 or player.is_on_floor():
-		return 9.0
-	var at := player.global_position + Vector3.UP * 0.1
-	var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * FLOOR_SEEN, Layers.SOLID, [player.get_rid()])
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	return at.distance_to(hit.position) / down if not hit.is_empty() else 9.0
+	if s.dead or s.lying:   # (your player is held still in the middle of what he did)
+		s.lets_go()
 
 
 ## Which way he faces: to the crosshair while he does something to it, else the way he goes; standing still he stays as he is.
 func _face(delta: float) -> void:
+	var look := _look()
+	turned.go(delta, _state, look.x, look.y, aims_a_gun(), player.is_dashing(), turn_speed, aim_turn_speed)
+
+
+# Where his eyes go: how far round and how far up (radians).
+func _look() -> Vector2:
 	var eyes := player.camera.global_rotation
-	var look := lerp_angle(player.rotation.y, eyes.y, smoothstep(1.35, 0.9, absf(eyes.x)))   # (looking almost straight down, what's under the crosshair is as much beside him as ahead)
-	var aims := aims_for > 0.0 or aims_a_gun() or _state.guard or _state.aim > 0.1 or _state.rope != null or _state.drinking
-	var to := facing
-	var flat := Vector2(player.velocity.x, player.velocity.z)
-	var cuts := _state.act == "swing" and _state.act_t < _state.act_length
-	var quick := aim_turn_speed if aims else turn_speed
-	if _state.dead:
-		pass
-	elif _state.mantle:   # (to the ledge he climbs)
-		to = _climbs_to
-		quick = maxf(quick, 45.0)
-	elif player.is_dashing() and flat.length() > 1.0 and not cuts and not _state.guard:   # (all of him goes the way he dashes)
-		to = atan2(-flat.x, -flat.y)
-		quick = maxf(quick, 45.0)
-	elif aims:
-		to = look
-		quick = maxf(quick, 60.0) if cuts else quick
-	elif flat.length() > 1.0:
-		to = atan2(-flat.x, -flat.y)
-	if _start:
-		_start = false
-		to = look
-		facing = look
-	facing = lerp_angle(facing, to, 1.0 - exp(-quick * delta))
-	_slow_turn = lerpf(_slow_turn, angle_difference(_facing_was, facing) / maxf(delta, 0.001), 1.0 - exp(-14.0 * delta)) if delta > 0.0 else _slow_turn
-	_facing_was = facing
-	_state.turning = _slow_turn
-	_state.look = angle_difference(facing, look)
-	_state.pitch = player.camera.global_rotation.x * (1.0 if cuts else maxf(cos(_state.look), 0.0))   # (turned away he doesn't look up or down with you)
+	return Vector2(lerp_angle(player.rotation.y, eyes.y, smoothstep(1.35, 0.9, absf(eyes.x))), eyes.x)   # (looking almost straight down, what's under the crosshair is as much beside him as ahead)
+
+
+## The way your player looks, for friends online: how far round and how far up (radians). In third person that's to what is under the crosshair, not the way
+## the camera behind him looks.
+static func look_of(p: Player) -> Vector2:
+	if is_instance_valid(here) and here.player == p and here.visible:
+		return here._look()
+	return Vector2(p.rotation.y, p.head.rotation.x)
 
 
 func _cutting() -> bool:

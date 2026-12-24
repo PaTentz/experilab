@@ -37,7 +37,7 @@ The game from behind him, as a choice: the game starts in first person, and one 
 - **The camera** (`third_person_camera.gd`): over his right shoulder, 3.4 m back, up to 0.8 m more when he is very fast. It looks exactly where you look, at once; only where it stands is eased.
   In at once before a wall, out again slowly. It lets a thin pillar go by, goes lower to look under a low gap, and changes shoulder when there's no room. Half of the game's shaking, a fifth of its leaning.
 - **Him** (`third_person_figure.gd`): the same body friends see online, moved by poses of his own (`resources/third_person/poses/`, one file per move, open one in Godot and change it).
-  Each part of him goes to a pose on a spring of its own: hips first, then chest, then arms and sword, so nothing stops all at once. The online body isn't changed.
+  Each part of him goes to a pose on a spring of its own: hips first, then chest, then arms and sword, so nothing stops all at once. Friends online are this same figure with the same moves (since 2026-12-24, `docs/design/online_talk.md`), so what is made better here is better there too.
 
 ## All of him in every move (2026-12-24, second round: "smooth and awesome")
 

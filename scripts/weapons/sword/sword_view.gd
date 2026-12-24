@@ -93,9 +93,13 @@ func _placed() -> bool:
 ## Play a blade action over whatever it is doing.
 func play(a: BladeAction) -> void:
 	a.hold_from(pose.basis if _placed() else BladePose.edge_on(held().dir, SwordPath.EDGE_AHEAD))
+	if action != null and action.parries and _action_t == 0.0:   # (two hits in one picture: the parry before this one hasn't been seen yet)
+		a.parries = true
 	action = a
 	_action_t = 0.0
 	trail.start()
+	if not _sword.dives():
+		_sword.net_event.emit("knock", a.told() + [_sword.guard.up])   # (friends see his blade go the same way)
 
 
 func stop_action() -> void:
@@ -104,10 +108,7 @@ func stop_action() -> void:
 
 ## How the blade is held now in the action that plays (null: none).
 func action_pose() -> BladePose:
-	if action == null:
-		return null
-	var at := action.pose(_action_t)
-	return BladePose.new(at.origin, at.basis.y, at.basis.x)
+	return action.held_at(_action_t) if action != null else null
 
 
 ## The same sword somewhere else shines and burns as yours does now: the one in his hand in third person (ThirdPersonBody).

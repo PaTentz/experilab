@@ -127,3 +127,27 @@ crosshair, but no attack marks and no white glint: nothing he does is an attack 
 - Lying down and crawling have to be added to him.
 - Cost: about 0.07 to 0.09 ms more a frame for each friend (runs: 0.13 now, 0.22 new; in cuts: 0.36 now, 0.43 new). Nothing when you play alone.
 - Not tried: a real game with two players, far away, a bumpy line.
+
+**Claude asked:** "Give your friends the third-person moves online?"
+**User:** "yes of course! doesnt it make sense? we should be smart"
+**User (while it was being made):** "(i also have to mention that i am building 3rd person, so i suppose i should be able to play co-op as third person right?)"
+**Claude:** yes: third person only changes your own camera. Each of you picks first or third (F5), and your friend sees the same hunter either way.
+
+**Built (2026-12-24):**
+- A friend is now the same hunter as you in third person, with the same moves: one set of moves and one set of settings (Lab, Camera & controls > Third person), so what is made better there is better online too.
+- New to see on a friend: he runs facing the way he goes and turns to what he aims at, the slam, the pull of the hook, the second jump and the flip off a wall, climbing a ledge, braking, a hit that throws him, a broken guard,
+  the red arc of his cuts, the shapes a dash leaves (in his colour). Killed in the air, he falls.
+- Added to the hunter: lying down and crawling. You see it on yourself too, in third person.
+- A shot at a friend's head is a head hit wherever his head is: running, leaning, on a wall, from behind.
+- Alone nothing changes.
+- What a friend costs (this PC, each frame, before and after): stands 0.36 and 0.47 ms, runs 0.37 and 0.48, in cuts 0.70 and 0.61, in dashes 0.58 and 0.53, dead 0.31 and 0.5. Found on the way: after his first cut
+  the hunter went on looking for the best place for his elbow in every picture. It stops as soon as it has it, with the same result, so your own hunter in third person is cheaper as well.
+
+**Co-op in third person, tried with two games on this PC (both in third, and one of each):** walking beside each other, aiming, shots, cuts, the hook, the dash, going down and crawling all work. Fixed there:
+- Going down you knelt as if dead; now you lie there and crawl.
+- Your friend sees you look at what's under your crosshair, not where the camera behind you looks.
+- The line under the crosshair ("Crawl to a friend...") ran off to the right; it's in the middle.
+- Watching a friend's Blade in third person: you, your friend, every cut of his, his phases, his death.
+- Not touched, to ask: a friend standing between the camera and you covers you. Enemies go see-through there.
+- Not touched: coming into VERTIGO, or out of the same door, you both stand on the very same spot until one of you moves.
+- Not tried: a real friend on another PC.

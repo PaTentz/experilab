@@ -16,7 +16,6 @@ extends WeaponModel
 const BLADE_COLOR := Color(0.86, 0.9, 1.0)
 const EDGE_COLOR := Color(0.75, 0.16, 0.06)   ## (embers: the old plain sword's was cyan, Color(0.3, 0.95, 1.0))
 const LENGTH := 0.9       ## hand to tip, if it has no Muzzle marker
-const TRAIL_TIME := 0.13  ## seconds a friend's arc stays (yours: Trail Time in the Lab)
 
 var blade: StandardMaterial3D              ## its blade's own colour (null: the metal keeps its look)
 var edge: StandardMaterial3D               ## its edge's (both this sword's own copies)
@@ -25,8 +24,6 @@ var iron: Array[GeometryInstance3D] = []   ## the metal that fire lights
 var cells: GeometryInstance3D              ## the guard's glass cells (or null)
 var hand: HandHold                         ## (null: it has none)
 var length := LENGTH                       ## hand to tip (metres)
-
-var _trail: SlashTrail                     ## a friend's: the arc while they swing, the same one yours leaves
 
 
 func _ready() -> void:
@@ -51,8 +48,6 @@ func _ready() -> void:
 	if tip != null:
 		length = tip.position.y
 	paint(BLADE_COLOR, EDGE_COLOR)
-	if _in_hand:
-		_trail = SlashTrail.new(self, true)
 
 
 func paint(blade_color: Color, edge_color: Color) -> void:
@@ -62,12 +57,6 @@ func paint(blade_color: Color, edge_color: Color) -> void:
 	edge.emission = edge_color
 
 
-## (A friend's; yours is drawn by SwordView.)
-func show_state(delta: float, _charge: float, busy: bool) -> void:
+## (A friend's; yours is drawn by SwordView. The arc it leaves: ThirdPersonArc.)
+func show_state(_delta: float, _charge: float, busy: bool) -> void:
 	edge.emission_energy_multiplier = 3.0 if busy else 1.6
-	if _trail == null:
-		return
-	_trail.grow_old(delta, TRAIL_TIME)
-	if busy and is_visible_in_tree():
-		_trail.add(global_transform.orthonormalized(), length, 0.3)
-	_trail.draw(TRAIL_TIME, EDGE_COLOR, 0.75)

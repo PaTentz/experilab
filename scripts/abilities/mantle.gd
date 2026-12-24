@@ -73,6 +73,11 @@ func phase_t() -> float:
 	return _t if _climbing else 0.0
 
 
+## How many seconds this climb takes.
+func takes() -> float:
+	return _takes
+
+
 func tick(delta: float, on_floor: bool) -> void:
 	_cd = maxf(_cd - delta, 0.0)
 	if not on_floor and player.is_on_wall() and not player.wallrun.active() and _wall_t > 0.0:

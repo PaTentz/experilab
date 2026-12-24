@@ -250,6 +250,7 @@ func _perfect() -> void:
 func _flick() -> BladeAction:
 	var poses := SwordPath.POSES
 	var a := BladeAction.new(poses.flick_kick, true)
+	a.parries = true
 	var at_guard := pose()
 	var now := _sword.view.held()
 	if _sword.st.guard_look == BladeStats.GuardLook.SPIN:   # (still on its way round: it goes on from where it is, clockwise)

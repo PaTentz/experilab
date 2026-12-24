@@ -136,7 +136,7 @@ func _physics_process(delta: float) -> void:
 	melee.since_punch += delta
 	if not is_instance_valid(friend):
 		return
-	camera.global_basis = Basis.from_euler(Vector3(friend._pitch, friend.body.rotation.y, 0.0))
+	camera.global_basis = Basis.from_euler(Vector3(friend._pitch, friend.yaw, 0.0))
 	sword.held = Weapons.def(friend.weapon) != null and Weapons.def(friend.weapon).is_melee()   # (a close weapon out: what bosses read as "the sword")
 	sword.speed = friend._vel.length()
 	arsenal.weapon = friend.weapon

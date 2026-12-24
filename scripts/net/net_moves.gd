@@ -38,8 +38,13 @@ func bind() -> void:
 	if p == null or p == _player:
 		return
 	_player = p
-	p.jumped.connect(func() -> void: Net.send_event("jump", []))
+	p.jumped.connect(func() -> void: Net.send_event("jump", [not p.is_on_floor() and p.wallrun.last_wall_normal != Vector3.ZERO]))
 	p.double_jumped.connect(func() -> void: Net.send_event("double_jump", [p.global_position]))
+	p.air_jumped.connect(func() -> void: Net.send_event("air_jump", []))
+	p.mantled.connect(func() -> void: Net.send_event("climb", [p.mantle.edge, p.mantle.takes()]))
+	p.hurt.connect(func(amount: float) -> void:
+		if amount > 0.0 and not p.last_hit_soft:   # (a burn ticking doesn't throw anybody)
+			Net.send_event("hurt", [p.last_hurt_from, amount]))
 	if p.abilities != null:
 		for a: Ability in p.abilities.all():
 			_tell(a.net_event, "ability", String(a.id))
@@ -102,11 +107,22 @@ func show(whose: int, kind: String, args: Array) -> void:
 			if args.size() >= 2 and args[0] is String and args[1] is String:
 				Items.show_remote(StringName(args[0]), args[1], args.slice(2), r, at)
 				items_shown += 1
-		"jump":
+		"jump":   # [off a wall]
 			Sfx.play("jump", at, 0.8)
+			if args.size() >= 1 and args[0] is bool:
+				r.jumps(args[0])
 		"double_jump":
 			Fx.shockwave(r.global_position, 1.2, Color(0.75, 0.95, 1.0), Fx.double_jump_ring)
 			Sfx.play("jump", at, 0.7, 1.45)
+			r.turns_over()
+		"air_jump":
+			r.turns_over()
+		"climb":   # [the edge of the ledge (X along it, Z out of its wall), seconds]
+			if args.size() >= 2 and args[0] is Transform3D and (args[0] as Transform3D).is_finite() and args[1] is float and is_finite(args[1]):
+				r.climbs(args[0], args[1])
+		"hurt":   # [toward what hit them (flat; zero: from nowhere), how much]
+			if args.size() >= 2 and args[0] is Vector3 and (args[0] as Vector3).is_finite() and args[1] is float and is_finite(args[1]):
+				r.struck((args[0] as Vector3).limit_length(1.0), args[1])
 		"ability":   # [ability id, what, ...]: the move plays it (Ability.show_remote)
 			if args.size() >= 2 and args[0] is String and args[1] is String:
 				if Abilities.show_remote(StringName(args[0]), args[1], args.slice(2), r, at):

@@ -45,8 +45,13 @@ broken messages.
 | remote_hitbox.gd, friend_rope_body.gd | what your bullets and your hook find on them |
 | friend_target.gd | what the enemies see of a friend, in the game that runs the place |
 
-The screens are scenes in scenes/ui/net. A friend's body is the hunter, `scenes/player/body/whole_body.tscn`; how he stands, moves and
-holds things is `scripts/player/body/whole_body.gd`. Each friend has their own colour (`RemotePlayer.COLOURS`).
+The screens are scenes in scenes/ui/net. A friend's body is the hunter you are in third person, `scenes/third_person/third_person_figure.tscn`:
+the same moves (`ThirdPersonFigure`), the same way of facing (`ThirdPersonFacing`), arcs and dash shapes, set in the same place (the Lab, Third
+person). `RemotePlayer` tells him what they do. Each friend has their own colour (`RemotePlayer.COLOURS`).
+
+Where they are is drawn a moment late (`Net.smoothing`), what they do (events) is told at once. So an event can be here before its picture:
+a cut before the guard it came out of is drawn down, a jump before he has left the wall. `RemotePlayer` waits or looks away where that shows
+(`_flips_soon`, `_old_guard`); a new move needs the same thought. The `friendmoves` test does it with the pictures late.
 
 ## A boss one fights and the rest watch
 
@@ -60,6 +65,23 @@ The game that runs the boss sends two things (`NetWatch`):
 
 A new move needs nothing, as long as what it throws and raises is in the move's own lists (volleys, stabs). A boss whose body does
 something no animation shows needs that sent.
+
+## Waves you fight together
+
+`ModeInfo.waves` (the endless mode) says so. Nobody runs all of it (`NetWaves`):
+
+- whoever opened the door keeps the waves, the changing place and who comes where.
+- each enemy is run by the game of the player it's after. So everyone dodges and parries without any delay. In the other games it's the same
+  `Fighter` with `strings` on (`FighterStrings`): it stands, moves and swings as it does there, reaches nobody, and can be hit.
+- your hit on somebody else's enemy counts on your screen at once, and their game does the same with it. Dead for you is dead for all.
+- it changes hands between two attacks when somebody else is a lot nearer, and at once when the one it's after is down or gone.
+
+Over the line: `Msg.WAVES`, how they are, 30 times a second, 17 bytes for each; `Msg.WAVE`, what happens, once. Whoever comes in, or starts
+again by themselves, asks how things stand ("look") and goes on from there.
+
+A new enemy needs nothing, as long as what you see of it comes from its moves. A part that works something out by itself (the Winch's cord,
+the Knock's place in the wall) needs `tells()`, what there is to know, and `shows(what)`. What happens to it once: a signal `shown` and
+`show_it()`. And what it does to a player on its own must ask `strings == null` first. The `endlessfriends` test does this with every kind.
 
 ## Where the game touches it
 
@@ -91,6 +113,6 @@ means a new address there and a new build for everyone.
 
 - `bash tests/run_smoke.sh --only=net,party,ask,players,junk,score,death,down,fightnet,npcnet,friendrope,pvpdamage,watchboss`: every part by itself.
 - `bash tests/run_net.sh`: two real games on this PC over a bad connection (300 ms there and back, 15% of the frames lost). Who plays
-  them: tests/net/net_bots.gd. `bash tests/run_net.sh rope` runs one of them.
+  them: tests/net/net_bots.gd and waves_bots.gd. `bash tests/run_net.sh rope` runs one of them.
 - By hand: two games with `-- --host` and `-- --join=127.0.0.1` (all the options: scripts/game/launch_options.gd).
 - Lab > Testing > Online has a fake bad connection (lag, jitter, loss) for a game with friends.

@@ -1,6 +1,7 @@
 class_name ThirdPersonGhosts
 extends Node3D
-## What a dash leaves of him behind, in third person: red shapes of how he was, one every few metres, that stay where they are and thin out.
+## What a dash leaves of him behind, seen from outside: shapes of how he was in his own colour (yours are red), one every few metres, that stay where they are
+## and thin out.
 
 const MOST := 8
 const NEAR := Vector2(2.5, 6.0)   ## metres from the camera: nearer than x you don't see them, from y on wholly
@@ -23,6 +24,13 @@ class One:
 func _init() -> void:
 	top_level = true
 	_skin.shader = SHADER
+
+
+func paint(c: Color) -> void:
+	_skin.set_shader_parameter(&"hot", c)
+	for g in _ghosts:   # (their coats have the old colour)
+		g.node.queue_free()
+	_ghosts.clear()
 
 
 func _coat_of(him: WholeBody) -> Array[GeometryInstance3D]:

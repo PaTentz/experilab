@@ -1,7 +1,8 @@
 class_name WholeBody
 extends Node3D
-## All of him as others see him: the hunter from head to boots, with bones, in one friend's own colour
-## (scenes/player/body/whole_body.tscn; a friend online: RemotePlayer). Each frame it's told what he does (State), then it
+## All of him as he's seen from outside: the hunter from head to boots, with bones, in his own colour
+## (scenes/player/body/whole_body.tscn). In the game he is ThirdPersonFigure, which is built on this and has the moves: you in
+## third person, a friend online. Each frame it's told what he does (State), then it
 ## stands him: his legs step (WholeLegs), his trunk leans and turns, what he holds goes where that kind of thing is carried
 ## (CarryPose), and both arms reach for it: the hand closes on the grip and the elbow goes where the wrist stays straight.
 ## Two steps a frame, so a weapon's own animation can move its parts in between: stand(), then reach().
@@ -423,7 +424,7 @@ func _pulled_in(at: Transform3D) -> Vector3:
 	var least := INF
 	for n in 8:
 		var p := PULL_IN * n / 7.0
-		if to.length() - p < 0.16:
+		if to.length() - p < 0.16 or p * 1.2 >= least:   # (further in can't be better any more)
 			break
 		var hand := at.origin + to.normalized() * p
 		var cost := p * 1.2 + maxf(hand.distance_to(from) - REACH, 0.0) * 8.0 + maxf(_best_elbow(0, from, hand, _carry.elbow_right, func(e: Vector3) -> float: return _past_fist(e, along)).y, 0.0) * 5.0
@@ -647,6 +648,9 @@ func _shoulder(i: int) -> Vector3:
 
 
 func _shown_hand(i: int, pose: StringName) -> Node3D:
+	var now: Node3D = _shown[i][1]
+	if now != null and _shown[i][0] == pose:
+		return now
 	var out: Node3D
 	for h: Node3D in hands[i].get_children():
 		h.visible = StringName(String(h.name).to_snake_case()) == pose
@@ -655,7 +659,10 @@ func _shown_hand(i: int, pose: StringName) -> Node3D:
 	if out == null:
 		out = hands[i].get_child(0)
 		out.visible = true
+	_shown[i] = [pose, out]
 	return out
+
+var _shown := [[&"", null], [&"", null]]   ## for each hand, the shape it's in now: [its name, it]
 
 
 ## How fast his elbows move to a better place (a cut is over in a blink).
@@ -681,16 +688,27 @@ static func _elbow_at(from: Vector3, wrist: Vector3, way: Vector3, swivel: float
 func _best_elbow(i: int, from: Vector3, wrist: Vector3, way: Vector3, past: Callable, was := 0.0) -> Vector2:
 	var best := Vector2.ZERO
 	var least := INF
+	var straight := _elbow_cost(i, from, wrist, way, past, was, 0.0)   # (most of the time that's it, and what is further round than it's worth needs no look)
+	var straight_over := _over
 	for n in 13:   # (all the way round in big steps, then close by the best of those)
 		var a: float = (n - 4) * 0.52 if n < 9 else best.x + CLOSER[n - 9]
-		var el := _elbow_at(from, wrist, way, a)
-		var over: float = past.call(el - wrist)
-		var cost := maxf(over, 0.0) * 9.0 + maxf(over - 0.1, 0.0) * 40.0 + a * a * 0.12 + absf(a - was) * 0.02 + arm_in_body(i, from, el, wrist) * 80.0 \
-				+ maxf(el.y - (from.y + wrist.y) * 0.5 - 0.02, 0.0) * 12.0   # (an elbow hangs: held up high it looks like a puppet's)
+		if a * a * 0.12 + absf(a - was) * 0.02 > minf(least, straight):
+			continue
+		var cost := straight if n == 4 else _elbow_cost(i, from, wrist, way, past, was, a)
 		if cost < least:
 			least = cost
-			best = Vector2(a, over)
+			best = Vector2(a, straight_over if n == 4 else _over)
 	return best
+
+var _over := 0.0   ## (_elbow_cost) how far past what his wrist bends that was
+
+
+## How bad an elbow `a` round that line is (0 = as good as it gets).
+func _elbow_cost(i: int, from: Vector3, wrist: Vector3, way: Vector3, past: Callable, was: float, a: float) -> float:
+	var el := _elbow_at(from, wrist, way, a)
+	_over = past.call(el - wrist)
+	return maxf(_over, 0.0) * 9.0 + maxf(_over - 0.1, 0.0) * 40.0 + a * a * 0.12 + absf(a - was) * 0.02 + arm_in_body(i, from, el, wrist) * 80.0 \
+			+ maxf(el.y - (from.y + wrist.y) * 0.5 - 0.02, 0.0) * 12.0   # (an elbow hangs: held up high it looks like a puppet's)
 
 
 ## How deep (m) an arm bent at `el` goes through his chest and belly, or its elbow over to his other side.

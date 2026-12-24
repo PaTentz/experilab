@@ -79,7 +79,7 @@ func _ready() -> void:
 	blocked.connect(func(perfect: bool) -> void:
 		if perfect:
 			net_event.emit("block", ["perfect"]))
-	guard_broken.connect(func() -> void: net_event.emit("guard_break", []))
+	guard_broken.connect(func() -> void: net_event.emit("guard_break", [guard.broken_left()]))
 	SwordSounds.bind(self)
 	if player != null:
 		blocked.connect(func(perfect: bool) -> void:
@@ -543,6 +543,11 @@ func _start_dive() -> void:
 	tell_used(_blade, &"plunge")
 
 
+## He comes down blade first, or just did: the blade's moves then are the dive's, nothing knocks it about.
+func dives() -> bool:
+	return swing.diving or (swing.move == "plunge" and since_swing < 0.5)
+
+
 ## The slam landed: if you were diving, the blade drives into the ground, holds, then comes back up, and hits everything
 ## round where you came down.
 func _on_slammed(fall: float) -> void:
@@ -645,7 +650,13 @@ func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
 				Sfx.play("parry" if what == "perfect" else "block_" + what, at)
 				Fx.impact(blade_at, Color(1.0, 0.95, 0.6) if what == "perfect" else Color(0.6, 0.9, 1.0), 1.2 if what == "perfect" else 0.7)
 				Net.blocks_seen += 1
-		"guard_break":
+		"knock":   # [BladeAction.told()..., the guard is up]: something knocks their blade about
+			var knock := BladeAction.heard(args)
+			if knock != null:
+				rp.knocked(knock, args.size() >= 5 and args[4] is bool and args[4])
+		"guard_break":   # [seconds]
+			if args.size() >= 1 and args[0] is float and is_finite(args[0]):
+				rp.guard_broken(clampf(args[0], 0.0, 5.0))
 			Sfx.play("guard_break", at)
 			Fx.impact(blade_at, Color(1.0, 0.35, 0.2), 1.8)
 			Net.blocks_seen += 1

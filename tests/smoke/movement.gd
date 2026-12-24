@@ -297,11 +297,16 @@ func _ability_checks(player) -> void:
 			break
 	player.slam.net_event.disconnect(grab)
 	player.dash.net_event.disconnect(grab)
+	var for_bosses = load("res://scripts/net/friend_target.gd").new()   # (a friend's stand-in: enemies read their moves off it)
+	for_bosses.friend = stand_in
+	stand_in.add_child(for_bosses)
+	var they_slam := [0]
+	for_bosses.slammed.connect(func(_fall: float) -> void: they_slam[0] += 1)
 	AB.show_remote(&"slam", sent.back()[0], sent.back()[1], stand_in, player.global_position)
-	var played: bool = stand_in._state.act == "slam"
+	var played: bool = they_slam[0] == 1
 	AB.show_remote(&"nope", "land", [], stand_in, player.global_position)   # (an unknown move: nothing, no error)
 	stand_in.queue_free()
-	_check("abilities: a dash and a slam each send their own event (the slam its landing spot and size), and the move plays it on a friend's screen",
+	_check("abilities: a dash and a slam each send their own event (the slam its landing spot and size), and on a friend's screen the move plays it: enemies there see them slam",
 		sent.size() == 2 and sent[0][0] == "dash" and sent[1][0] == "land" and (sent[1][1] as Array).size() == 2 and played, [sent, played])
 	await _slam_floor_checks(player)
 	await _dash_cooldown_checks(player)

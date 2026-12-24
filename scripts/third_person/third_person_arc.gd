@@ -1,7 +1,7 @@
 class_name ThirdPersonArc
 extends Node3D
-## The arc a cut of his leaves in the air, in third person. It lies where the blade really went (SwordPath, the cut that hits), and goes out toward how far the
-## cut really hits: what the arc goes through is what it cut. It goes along with him but doesn't turn with him.
+## The arc a cut of his leaves in the air, seen from outside: yours in third person, a friend's online. It lies where the blade really went (SwordPath, the cut
+## that hits), and goes out toward how far the cut really hits: what the arc goes through is what it cut. It goes along with him but doesn't turn with him.
 
 const STEPS := 36        ## how many pieces the arc is made of (a cut is over in two or three pictures: without them it's a flat triangle)
 const PAST := 0.12       ## how far past the end of the cut it still goes (a part of the cut)
@@ -35,8 +35,8 @@ func _init() -> void:
 		_arcs.append(a)
 
 
-## A cut starts. `yaw`: the way you look. `reach`: how far it hits (metres from your eyes).
-func start(him: ThirdPersonFigure, swing: SwordSwing, hot: Color, yaw: float, reach: float, set_by: ThirdPersonBody) -> void:
+## A cut starts. `yaw`: the way he looks. `reach`: how far it hits (metres from his eyes, `eyes` high).
+func start(him: ThirdPersonFigure, swing: SwordSwing, hot: Color, yaw: float, reach: float, eyes: float, set_by: ThirdPersonBody) -> void:
 	var a := _arcs[0]
 	for other in _arcs:
 		if other.time > a.time:
@@ -46,7 +46,7 @@ func start(him: ThirdPersonFigure, swing: SwordSwing, hot: Color, yaw: float, re
 	for c: Node in him.held.get_children():
 		if c is SwordModel and (c as SwordModel).visible:
 			length = (c as SwordModel).length
-	var eye := Vector3(0.0, set_by.player.head.position.y, 0.0)
+	var eye := Vector3(0.0, eyes, 0.0)
 	var points := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var edge := PackedVector3Array()
