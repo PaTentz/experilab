@@ -423,6 +423,9 @@ Picture in the shared notes folder: `blade_strips_in_the_fight.png`. **Not judge
 - What comes out of Rawhide's dead body when you go on is painted too: ribs, guts, the inside where you cut.
 - The Pit's other eight fights look as they did, the Pit in them too: a fight has the look only when its enemy is painted.
 - Same switch: Lab (F1) > World > Pixel look.
-- **Not judged by the user yet.** Speed not measured yet: the user was playing another game, so the numbers would have been wrong.
+- **Speed (2026-12-24, hidden, 1920x1080, circling close and cutting, the two looks by turns):** a frame takes about 3.2 to 3.9 ms, 3.9 to 4.4 ms in the old look; the
+  graphics card alone 0.4 to 0.8 ms less than in the old look. The slowest frame as one of them dies: 11 to 17 ms, as in the old look (8 to 15). One run of the Headsman came out
+  slower in both looks (5.5 and 5.1 ms; its two slowest frames 17 to 19 ms): the PC was busier then.
+- **Not judged by the user yet.**
 
 **Next, one by one, when the user says so:** the Pit's other enemies, VERTIGO, the other weapons, the other places and enemies.
