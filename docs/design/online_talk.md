@@ -107,3 +107,16 @@ crosshair, but no attack marks and no white glint: nothing he does is an attack 
 **Fixed with it:** your own rockets, bombs and boomerang no longer show twice on a friend's screen (the pink ball).
 
 **Not tried:** a real friend on another PC, more than one watching.
+
+## Friends with the third-person moves (2026-12-24)
+
+**User:** "in the "third person" session we are building 3rd person animations and stuff. when they are finished maybe you could use for online"
+
+**Claude's answer:** yes, once those moves are finished and in the main game. A friend is always seen from outside, so it's the same job. Nothing is built yet.
+
+**What Claude found in the code (2026-12-24, that session still working on it):**
+- The third-person hunter (`ThirdPersonFigure`) is built on the body friends already have (`WholeBody`), and it's only told what he does, not who plays him. So a friend can be moved by it too, whether you play in first or third person.
+- Friends' games don't hear everything it can show. Missing: that he's in a slam, that the hook pulls him along, a second jump, the ledge he climbs, a hit that throws him, which way he turns when he isn't
+  looking where he runs. Some of it can be worked out on the friend's side, the rest needs a few more small messages.
+- It has no lying down or crawling yet: friends have that, and it has to stay.
+- To check then: every weapon in his hands, a friend far away, a bumpy line, and what several friends cost in speed.
