@@ -32,7 +32,7 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - Body parts (head, body, arms, legs): hitting different ones can do different things, with every weapon. Not a rule for all: an enemy, big or small, may have none, or MANY (2026-12-23).
 - Enemies' attacks hit only the player, never each other (2026-12-23).
 - What tells you about attacks is the same for every enemy and every boss, always (2026-12-18): red = only dodge, a white glint = parry now; what you can't see is on the one ring round the crosshair (up = in front, down = behind): always the same mark, only its color changes: purple = the boss, white / red = an attack. No enemy or boss makes its own (`docs/boss_kit.md`, "What the colour of an attack means" and "The ring: what you can't see").
-- **Look: modern-retro** (2026-12-23, for the whole game, one place at a time; so far the Blade's fight): everything painted, blood, explosions, shots, the HUD and menus in big pixels; light, shapes, movement, the crosshair and its ring and the white glint smooth (`docs/pixel_look.md`).
+- **Look: modern-retro** (2026-12-23, for the whole game, one place at a time; so far the Blade's fight, and the Pit with Rawhide, the Headsman or the Family Reunion): everything painted, blood, explosions, shots, the HUD and menus in big pixels; light, shapes, movement, the crosshair and its ring and the white glint smooth (`docs/pixel_look.md`).
 - Effects: each has its own character, not everything bursts. All have an on/off switch.
 - Anything that flies off needs an end in the open (distance and time, both settings).
 - First person, but the player looks round all the time: things beside and behind count.

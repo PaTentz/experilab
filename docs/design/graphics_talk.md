@@ -413,4 +413,16 @@ Picture in the shared notes folder: `blade_strips_in_the_fight.png`. **Not judge
 - The retro test has nothing left that the game doesn't have.
 **The comic look:** said for information, nothing was asked. It's being tried in a talk of its own.
 
-**Next, one by one, when the user says so:** the other weapons, VERTIGO, the other places and enemies.
+**Asked by Claude:** VERTIGO next, or the other weapons first?
+**User (2026-12-24):** "can you instead do some of the enemies, and the pit?"
+**In the real game now: the Pit, with three of its enemies** (picked by Claude: Rawhide, the Headsman, the Family Reunion):
+- The Pit is painted anew: giant bones, skulls, hands and claw marks in its walls, slabs and drains in its floor, iron decks, pillars, ragged pools of blood. Its fire, its breath and
+  the torn skin hanging in it are in pixels too. It's as dark as it was.
+- The three keep their shapes, their colours and how they move. Each is painted by its own, in all its pieces.
+- Everybody has their own wounds, where you hit them, and keeps them when they die: burst into pieces, cut in two, or lying there. The Headsman's blade doesn't bleed.
+- What comes out of Rawhide's dead body when you go on is painted too: ribs, guts, the inside where you cut.
+- The Pit's other eight fights look as they did, the Pit in them too: a fight has the look only when its enemy is painted.
+- Same switch: Lab (F1) > World > Pixel look.
+- **Not judged by the user yet.** Speed not measured yet: the user was playing another game, so the numbers would have been wrong.
+
+**Next, one by one, when the user says so:** the Pit's other enemies, VERTIGO, the other weapons, the other places and enemies.

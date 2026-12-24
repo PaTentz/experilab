@@ -1,7 +1,7 @@
 class_name PixelLook
 extends Node
 ## The pixel look (docs/pixel_look.md): everything painted is in big pixels, as in old games; the light on it, the shapes and how things move
-## stay smooth. It is on only in places painted for it: those with a PaintedSet in their ModeInfo (so far the Blade's fight). Everywhere else, and
+## stay smooth. It is on only in places painted for it: those with a PaintedSet in their ModeInfo (so far the Blade's fight, and three of the Pit's). Everywhere else, and
 ## with the switch off, the game draws what it always did. It's a part of the autoload Look (Look.pixels); Run asks for it with use().
 ## Who does what:
 ##   the shaders             ask `pixel_look` themselves (assets/shaders/pixels.gdshaderinc)
@@ -14,7 +14,7 @@ signal changed   ## it went on or off, or what's red in it
 
 const HANDS := "res://resources/pixels/hands.tres"   ## your arms and what they hold: the same in every place
 
-@export var pixel_look := true:   ## everything in big pixels, as in old games: walls, bodies, weapons, blood, explosions, the HUD and the menus. Light, shapes, movement and the crosshair stay smooth. So far only in the Blade's fight. Off: it looks as it did before
+@export var pixel_look := true:   ## everything in big pixels, as in old games: walls, bodies, weapons, blood, explosions, the HUD and the menus. Light, shapes, movement and the crosshair stay smooth. So far in the Blade's fight, and in the Pit with Rawhide, the Headsman or the Family Reunion. Off: it looks as it did before
 	set(v):
 		pixel_look = v
 		_sync()
@@ -68,9 +68,9 @@ func lab_needs() -> Dictionary:
 	return {"painted_red": {pixel_look = [true]}, "strips_of_hide": {pixel_look = [true]}, "pixel_blood": {pixel_look = [true]}, "blood_amount": {pixel_look = [true], pixel_blood = [true]}}
 
 
-## This place is up: `painted`, the file of its PaintedSet ("" = it has none).
-func use(place: Node, painted: String) -> void:
-	_set = BackgroundReader.now(painted) as PaintedSet if painted != "" else null
+## This place is up: `painting`, the file of its PaintedSet ("" = it has none).
+func use(place: Node, painting: String) -> void:
+	_set = BackgroundReader.now(painting) as PaintedSet if painting != "" else null
 	_place = weakref(place) if _set != null else null
 	if _set != null:
 		place.tree_exiting.connect(_left.bind(place.get_instance_id()), CONNECT_ONE_SHOT)
@@ -196,6 +196,19 @@ static func fit(n: Node) -> void:
 ## What this is made of without the look. (What makes a material of its own out of it asks: a body that burns away, a strip of hide.)
 static func own(m: Material) -> Material:
 	return _the_one.world.own_of(m) if on else m
+
+
+## This got another shape, and wears what it's made of: it's painted as `shape` is, now or when the look comes on.
+static func paint_as(m: MeshInstance3D, shape: Mesh) -> void:
+	if _the_one != null:
+		_the_one.world.paint_as(m, shape)
+
+
+## `m` was made like `from` or cut out of it, and wears the same: it stays painted as that one, its wounds too, also when the look is off by now and comes
+## on again later. `of`: which surface of `from` each of its own was (none given: the same ones).
+static func part_of(m: MeshInstance3D, from: MeshInstance3D, of := []) -> void:
+	if _the_one != null and not on:   # (on: it wears the painted ones already)
+		_the_one.world.part_of(m, from, of)
 
 
 ## `copy` was made out of `from`: it's painted as that one is.

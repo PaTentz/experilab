@@ -47,7 +47,7 @@ func _build(body: Node3D) -> void:
 				t.trunk = true
 				t = t.on
 	_b.first.trunk = true
-	_b.flesh = _b.first.skins[0].get_active_material(0)
+	_b.flesh = PixelLook.own(_b.first.skins[0].get_active_material(0))
 
 
 func _left_out(called: String) -> bool:
@@ -120,6 +120,7 @@ func _put_on(m: MeshInstance3D, p: DeadPiece) -> void:
 	c.material_override = m.material_override
 	for s in m.mesh.get_surface_count():
 		c.set_surface_override_material(s, m.get_surface_override_material(s))
+	PixelLook.part_of(c, m)
 	p.add_child(c)
 	c.global_transform = m.global_transform
 	c.set_instance_shader_parameter(&"shift", m.get_instance_shader_parameter(&"shift"))

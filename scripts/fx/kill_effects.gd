@@ -99,6 +99,9 @@ func _break_off(part: MeshInstance3D, middle: Vector3, way: Vector3, speed: floa
 	var m := MeshInstance3D.new()
 	m.mesh = part.mesh
 	m.material_override = part.material_override
+	for s in part.mesh.get_surface_count():
+		m.set_surface_override_material(s, part.get_surface_override_material(s))
+	PixelLook.part_of(m, part)
 	m.transparency = 1.0 - look.bits_opacity * Fx.effects_opacity
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()

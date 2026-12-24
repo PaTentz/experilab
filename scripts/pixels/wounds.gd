@@ -2,19 +2,51 @@ class_name Wounds
 extends Node
 ## Blood in the pixel look (PixelLook): who you hurt bleeds (WoundLook: its FighterDef's), and it stays. On them where you cut or shot them, in the
 ## pixels of their own painted sheet; on your sword and your hands; and what flies out of them stays where it lands (Blood). A new try starts clean.
+## Many can be painted from one sheet: whoever is hurt wears a copy of their painted material from then on, with wounds of its own (_marked).
 
 const FAR := 3.0            ## metres a cut looks for the body
 const RUNS := 5             ## the most drips out of one cut
+const SMALL := 0.7          ## metres: what's smaller than this and there more than once on one body (the bones of a tail) shares its wounds
 
 
 # One piece of a body as it's painted (body.gdshaderinc): where each side of it is on the sheet.
 class PaintedPart:
-	var sheet: WoundSheet
+	var sheet: WoundSheet             ## its wounds (null: it has none yet, nor a copy of its own)
+	var picture: Texture2D
+	var worn: WeakRef                 ## the piece that wears the copy
 	var at: Array[Vector4] = []       ## each side: where the piece's middle is
 	var box: Array[Rect2i] = []       ## ... and where that side is
 	var middle: Vector4
 	var along := 0
 	var a_metre := 64.0
+
+
+# A shape a line can meet.
+class Triangles:
+	var mesh: TriangleMesh
+	var surfaces: Array[Array] = []   ## each surface: [its first triangle, its corners, the way each corner looks, which corners each triangle has]
+
+	func _init(shape: Mesh) -> void:
+		mesh = shape.generate_triangle_mesh()
+		var first := 0
+		for s in shape.get_surface_count():
+			var a := shape.surface_get_arrays(s)
+			var corners: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			surfaces.append([first, a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], corners])
+			first += floori((corners.size() if not corners.is_empty() else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3.0)
+
+	## The way it looks at this spot of a triangle, rounded between its corners: what the shader goes by too.
+	func way_at(triangle: int, at: Vector3) -> Vector3:
+		var s: Array = surfaces[0]
+		for one in surfaces:
+			if one[0] <= triangle:
+				s = one
+		var c: Array[int] = []
+		for k in 3:
+			var i: int = (triangle - s[0]) * 3 + k
+			c.append(s[3][i] if not (s[3] as PackedInt32Array).is_empty() else i)
+		var share := Geometry3D.get_triangle_barycentric_coords(at, s[1][c[0]], s[1][c[1]], s[1][c[2]])
+		return (s[2][c[0]] * share.x + s[2][c[1]] * share.y + s[2][c[2]] * share.z).normalized()
 
 
 # Where a line first meets the body.
@@ -37,13 +69,15 @@ class Drip:
 	var next := 0.1
 
 
-var sheets: Array[WoundSheet] = []
+var sheets: Array[WoundSheet] = []    ## the wounds of everybody hurt in this try
 var sword := 0.0                      ## how bloody your sword is, 0..1
 var hands := {"l": 0.0, "r": 0.0}     ## ... and each of your hands
 var _sets: Array[PaintedSet] = [null]   # what's painted now
 var _on := false
-var _pieces := {}                     # a painted material -> its PaintedPart
-var _solid := {}                      # a shape -> its triangles, to find where a line meets it
+var _pieces := {}                     # a painted material, or a wounded copy of one -> its PaintedPart
+var _sides := {}                      # a picture -> [where a side of a piece is on it, how many of its dots are really the body]
+var _of := {}                         # who is hurt (its id) -> {its picture: [[a WoundSheet, {which painted materials have their wounds on it}]]}
+var _solid := {}                      # a shape -> its Triangles, to find where a line meets it
 var _yours := {}                      # "sword", "l", "r" -> the painted materials of that
 var _drips: Array[Drip] = []
 var _none := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_R8))
@@ -67,22 +101,22 @@ func learn(sets: Array[PaintedSet]) -> void:
 	_sets = sets
 	sheets.clear()
 	_pieces.clear()
+	_sides.clear()
+	_of.clear()
 	_solid.clear()
 	_yours.clear()
-	var of := {}
 	for s in sets:
 		for t in s.things:
 			var m := t.look as ShaderMaterial
 			if m == null or t.on_shape == null:
 				continue
-			if m.get_shader_parameter(&"middle") != null and m.get_shader_parameter(&"nerves") == null:   # (its blade doesn't bleed)
-				var picture := m.get_shader_parameter(&"picture") as Texture2D
-				if not of.has(picture):
-					of[picture] = WoundSheet.new(Vector2i(picture.get_size()))
-					sheets.append(of[picture])
-				_pieces[m] = _read(m, of[picture])
+			if m.get_shader_parameter(&"middle") != null and t.bleeds:
+				var p := _read(m)
+				_pieces[m] = p
+				for i in p.box.size():
+					_sides.get_or_add(p.picture, []).append([p.box[i], int(p.at[i].z)])
 				if not _solid.has(t.on_shape):
-					_solid[t.on_shape] = t.on_shape.generate_triangle_mesh()
+					_solid[t.on_shape] = Triangles.new(t.on_shape)
 			elif m.get_shader_parameter(&"blood_map") != null:
 				var path := t.on_shape.resource_path
 				var whose := "sword" if path.contains("/sword/") else path.get_basename().right(1) if path.contains("/player/") else ""
@@ -90,9 +124,9 @@ func learn(sets: Array[PaintedSet]) -> void:
 					_yours.get_or_add(whose, []).append(m)
 
 
-static func _read(m: ShaderMaterial, sheet: WoundSheet) -> PaintedPart:
+static func _read(m: ShaderMaterial) -> PaintedPart:
 	var p := PaintedPart.new()
-	p.sheet = sheet
+	p.picture = m.get_shader_parameter(&"picture")
 	p.middle = m.get_shader_parameter(&"middle")
 	p.along = m.get_shader_parameter(&"along")
 	p.a_metre = m.get_shader_parameter(&"a_metre")
@@ -100,8 +134,42 @@ static func _read(m: ShaderMaterial, sheet: WoundSheet) -> PaintedPart:
 	for i in p.at.size():
 		var b: Vector4 = m.get_shader_parameter(&"view_box")[i]
 		p.box.append(Rect2i(int(b.x), int(b.y), int(b.z - b.x), int(b.w - b.y)))
-		sheet.side(p.box[i], int(p.at[i].z))
 	return p
+
+
+# This piece of `f` with wounds of its own: from the first one on it wears a copy of its painted material.
+func _marked(f: Fighter, m: MeshInstance3D, p: PaintedPart) -> PaintedPart:
+	if p.sheet != null:
+		return p
+	var unhurt := _made_of(m)
+	var own := _read(unhurt)
+	own.sheet = _sheet_of(f, unhurt, own.picture, m.mesh.get_aabb().get_longest_axis_size() < SMALL)
+	own.worn = weakref(m)
+	var copy := unhurt.duplicate() as ShaderMaterial
+	copy.set_shader_parameter(&"wounds", own.sheet.texture)
+	_pieces[copy] = own
+	Look.pixels.world.wears(m, -1 if m.material_override != null else 0, copy)
+	return own
+
+
+# Where its wounds go: on a sheet of its fighter's own. Two pieces painted alike (the bodies of the Family Reunion) never share one, unless they're small.
+func _sheet_of(f: Fighter, unhurt: ShaderMaterial, picture: Texture2D, small: bool) -> WoundSheet:
+	var his: Array = (_of.get_or_add(f.get_instance_id(), {}) as Dictionary).get_or_add(picture, [])
+	for one: Array in his:
+		if small or not one[1].has(unhurt):
+			one[1][unhurt] = true
+			return one[0]
+	var s := WoundSheet.new(Vector2i(picture.get_size()))
+	s.most_red = f.def.wounds.most_red
+	for side: Array in _sides[picture]:
+		s.side(side[0], side[1])
+	sheets.append(s)
+	his.append([s, {unhurt: true}])
+	return s
+
+
+static func _made_of(m: MeshInstance3D) -> ShaderMaterial:
+	return (m.material_override if m.material_override != null else m.get_surface_override_material(0)) as ShaderMaterial
 
 
 ## On or off, in the middle of a fight too.
@@ -109,7 +177,8 @@ func show_them(want: bool) -> void:
 	_on = want
 	set_process(want)
 	for m: ShaderMaterial in _pieces:
-		m.set_shader_parameter(&"wounds", (_pieces[m] as PaintedPart).sheet.texture if want else _none)
+		if (_pieces[m] as PaintedPart).sheet != null:
+			m.set_shader_parameter(&"wounds", (_pieces[m] as PaintedPart).sheet.texture if want else _none)
 	_show_yours()
 	if want:
 		for f: Node in get_tree().root.find_children("*", "Fighter", true, false):
@@ -120,6 +189,17 @@ func show_them(want: bool) -> void:
 func clean() -> void:
 	for s in sheets:
 		s.clean()
+	for m: ShaderMaterial in _pieces.keys():   # (who was hurt is gone, with the try before)
+		var p: PaintedPart = _pieces[m]
+		if p.sheet != null and p.worn.get_ref() == null:
+			_pieces.erase(m)
+			Look.pixels.world.forget(m)
+	for id: int in _of.keys():
+		if not is_instance_id_valid(id):
+			for picture: Texture2D in _of[id]:
+				for one: Array in _of[id][picture]:
+					sheets.erase(one[0])
+			_of.erase(id)
 	_drips.clear()
 	sword = 0.0
 	hands = {"l": 0.0, "r": 0.0}
@@ -158,10 +238,8 @@ func _hit(h: HitInfo, r: HitResult, f: Fighter) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var way := h.from_dir.normalized() if h.from_dir != Vector3.ZERO else -cam.global_basis.z
 	var at := h.at if h.at != Vector3.ZERO else f.global_position + Vector3.UP * 1.3
-	var strong := clampf(r.damage / 16.0, 0.35, 2.0)     # (a usual cut of the sword: 10; its best: 20)
+	var strong := clampf(r.damage / look.normal_hit, 0.35, 2.0)
 	var scratch := r.scratch or r.armored                # (it wasn't open: it hardly hurt)
-	for s in sheets:
-		s.most_red = look.most_red
 	if h.cut != null:
 		_gash(f, at, h.cut, way, strong, scratch)
 		# the blade throws it out along its own swing, in one flat fan
@@ -200,7 +278,7 @@ func _gash(f: Fighter, at: Vector3, cut: BladeCut, way: Vector3, strong: float, 
 	var along := n.cross(into).normalized()
 	var half := _dice.randf_range(0.28, 0.44) * (0.65 if scratch else sqrt(maxf(strong, 0.55)))
 	var mid := at + n * _dice.randfn(0.0, 0.10) + along * _dice.randfn(0.0, 0.08)
-	var line := _whole(_line(_worn_by(f), mid, along * half, into))
+	var line := _whole(_line(f, _worn_by(f), mid, along * half, into))
 	if not scratch:   # first the flesh, over whatever was there: the new cut is always the one you see...
 		for s in line:
 			var wide := 0 if s.open < 0.12 else 1 if s.open < 0.6 else 2
@@ -220,12 +298,12 @@ func _gash(f: Fighter, at: Vector3, cut: BladeCut, way: Vector3, strong: float, 
 
 
 # The pixels a cut goes through, one after another: `half`, half of it, from its middle to its end.
-func _line(worn: Array, mid: Vector3, half: Vector3, into: Vector3) -> Array[Spot]:
+func _line(f: Fighter, worn: Array, mid: Vector3, half: Vector3, into: Vector3) -> Array[Spot]:
 	var out: Array[Spot] = []
 	var steps := ceili(half.length() * 192.0)
 	for i in steps + 1:
 		var along := float(i) / steps * 2.0 - 1.0
-		var s := _meets(worn, mid + half * along - into * 1.2, into)
+		var s := _meets(f, worn, mid + half * along - into * 1.2, into)
 		if s == null:
 			continue
 		s.open = 1.0 - along * along   # (widest in the middle, a scratch at its ends)
@@ -279,7 +357,7 @@ static func _no_gaps(s: Spot) -> void:
 
 # A shot or a fist: one round hole in torn flesh, over whatever was there, and what runs out of it.
 func _hole(f: Fighter, at: Vector3, way: Vector3, big: float, scratch: bool) -> void:
-	var s := _meets(_worn_by(f), at - way * 1.2, way)
+	var s := _meets(f, _worn_by(f), at - way * 1.2, way)
 	if s == null:
 		return
 	var far := ceili(big + 1.0)
@@ -315,15 +393,16 @@ func _worn_by(f: Fighter) -> Array:
 	var out := []
 	for m: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
 		if _solid.has(m.mesh) and m.is_visible_in_tree():
-			var p: PaintedPart = _pieces.get(m.material_override if m.material_override != null else m.get_surface_override_material(0))
+			var p: PaintedPart = _pieces.get(_made_of(m))
 			if p != null:
 				out.append([m, p])
 	return out
 
 
-func _meets(worn: Array, from: Vector3, way: Vector3) -> Spot:
+func _meets(f: Fighter, worn: Array, from: Vector3, way: Vector3) -> Spot:
 	var nearest := FAR
-	var out: Spot = null
+	var met: Array = []
+	var got := {}
 	for one: Array in worn:
 		var m: MeshInstance3D = one[0]
 		var back := m.global_transform.affine_inverse()
@@ -331,14 +410,20 @@ func _meets(worn: Array, from: Vector3, way: Vector3) -> Spot:
 		var d := back.basis * way
 		if m.mesh.get_aabb().grow(0.02).intersects_segment(a, a + d * FAR) == null:
 			continue
-		var got: Dictionary = (_solid[m.mesh] as TriangleMesh).intersect_ray(a, d.normalized())
-		if got.is_empty():
+		var here: Dictionary = (_solid[m.mesh] as Triangles).mesh.intersect_ray(a, d.normalized())
+		if here.is_empty():
 			continue
-		var far := a.distance_to(got["position"])
+		var far := a.distance_to(here["position"])
 		if far < nearest:
 			nearest = far
-			out = spot_of(one[1], got["position"], got["normal"])
-			out.runs = out.runs and m.global_basis.y.y > 0.35
+			met = one
+			got = here
+	if met.is_empty():
+		return null
+	met[1] = _marked(f, met[0], met[1])
+	var piece: MeshInstance3D = met[0]
+	var out := spot_of(met[1], got["position"], (_solid[piece.mesh] as Triangles).way_at(got["face_index"], got["position"]))
+	out.runs = out.runs and piece.global_basis.y.y > 0.35
 	return out
 
 
@@ -357,6 +442,17 @@ static func spot_of(p: PaintedPart, at: Vector3, way: Vector3) -> Spot:
 		else:
 			side = 0 if d.y < 0.0 else 1
 			on = Vector2(at.x, at.y)
+	elif p.along == 3:
+		var n := way.abs()
+		if n.y > maxf(n.x, n.z):
+			side = 4 if way.y > 0.0 else 5
+			on = Vector2(at.x, at.z)
+		elif n.x > n.z:
+			side = 2 if way.x < 0.0 else 3
+			on = Vector2(at.z, at.y)
+		else:
+			side = 0 if way.z < 0.0 else 1
+			on = Vector2(at.x, at.y)
 	else:
 		var d := Vector2((at.x - p.middle.x) / p.middle.z, (at.y - p.middle.y) / p.middle.w)
 		if p.along == 1 and absf(d.y) > absf(d.x):
@@ -369,7 +465,7 @@ static func spot_of(p: PaintedPart, at: Vector3, way: Vector3) -> Spot:
 	s.sheet = p.sheet
 	s.box = p.box[side]
 	s.pixel = Vector2i((Vector2(p.at[side].x, p.at[side].y) + on * Vector2(p.a_metre, -p.a_metre)).floor())
-	s.runs = p.along == 0 and side != 4
+	s.runs = (p.along == 0 or p.along == 3) and side < 4
 	return s
 
 

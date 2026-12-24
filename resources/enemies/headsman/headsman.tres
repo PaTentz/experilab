@@ -6,9 +6,11 @@
 [ext_resource type="Resource" path="res://resources/enemies/headsman/high.tres" id="x4"]
 [ext_resource type="Resource" path="res://resources/enemies/headsman/low_next.tres" id="x5"]
 [ext_resource type="Resource" path="res://resources/enemies/headsman/high_next.tres" id="x6"]
+[ext_resource type="Resource" path="res://resources/enemies/headsman/wounds.tres" id="xw"]
 
 [resource]
 script = ExtResource("x1")
+wounds = ExtResource("xw")
 title = "Headsman"
 max_health = 19.0
 head_height = 0

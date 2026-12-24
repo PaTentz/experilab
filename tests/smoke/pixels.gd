@@ -2,6 +2,7 @@ extends "res://tests/helpers/fight_suite.gd"
 ## The pixel look (PixelLook, docs/pixel_look.md): where it's on, that all of it goes back when it's off, the blood that stays, the HUD's letters.
 
 const BLADE := 29
+const PIT := {17: "Rawhide", 18: "the Headsman", 20: "the Family Reunion"}   ## the Pit's fights that are painted
 
 
 func sections() -> Array:
@@ -9,6 +10,8 @@ func sections() -> Array:
 		section("pixellook", "The pixel look: on in the Blade's fight, and switched off every last thing is as it was", func() -> void: await _switch_checks()),
 		section("pixelplaces", "The pixel look: only in places painted for it, through every phase, a new try and leaving", func() -> void: await _place_checks()).on_main(),
 		section("pixelblood", "The pixel look: who you cut bleeds and it stays, till the next try", func() -> void: await _blood_checks()).on_main(),
+		section("pixelpit", "The pixel look: the Pit and who's painted in it, everybody's own wounds, a dead body that comes apart", func() -> void: await _pit_checks()).on_main(),
+		section("pixelwounds", "The pixel look: a wound is where you hit, and stays with the body: in pieces, cut, the look off and on around it", func() -> void: await _wound_checks()).on_main(),
 		section("pixelred", "The pixel look: the Blade burns red in his own drawing, exactly when and as long as he ever did", func() -> void: await _red_checks()).on_main(),
 		section("pixelstrips", "The pixel look: the Blade's strips of hide hang on him, burn with him, and fall off with his hide", func() -> void: await _strip_checks()).on_main(),
 		section("pixelhud", "The pixel look: the HUD's letters, and a crosshair as big as it always is", func() -> void: await _hud_checks()),
@@ -142,7 +145,7 @@ func _place_checks() -> void:
 			if not load(info.painted) is PaintedSet:
 				_check("pixels: what a place says is painted for it is there", false, path)
 	painted.sort()
-	_check("pixels: only the Blade's three fights are painted so far", painted == [29, 30, 31], painted)
+	_check("pixels: painted so far are the Blade's three fights and three of the Pit's", painted == [17, 18, 20, 29, 30, 31], painted)
 	await _mode_back(20)
 	_check("pixels: a place that isn't painted looks as it always did", not PixelLook.on and _pixels().pixel_look and not PixelHud.on)
 	var off := []   # (the frames it was off where it should be on)
@@ -195,7 +198,7 @@ func _blood_checks() -> void:
 	var player = _p()
 	await _hold_weapon(player, Weapons.slot_of(&"sword"))
 	var marks := func() -> int: return px.wounds.sheets.reduce(func(n: int, s: WoundSheet) -> int: return n + s.many, 0)
-	_check("pixels: a new try starts clean", marks.call() == 0 and px.wounds.sword == 0.0 and not px.wounds.sheets.is_empty(), [marks.call(), px.wounds.sword])
+	_check("pixels: a new try starts clean", marks.call() == 0 and px.wounds.sword == 0.0 and not px.wounds._pieces.is_empty(), [marks.call(), px.wounds.sword])
 	# he's stopped in the middle of fighting: standing there with nothing to do he'd parry every cut
 	f.brain_on = true
 	f.notice()
@@ -246,7 +249,7 @@ func _blood_checks() -> void:
 	_check("pixels: the look off and on again, his wounds are still there", marks.call() >= after and px.wounds.sword > 0.0, [after, marks.call()])
 	_check("pixels: the blood on the floor goes with the look, and comes back with it", landed > 20 and hidden and on_floor.call() and Fx.blood._where.size() >= landed, [landed, hidden, on_floor.call(), Fx.blood._where.size()])
 	_lab("pixel_blood", false)
-	var shown: bool = px.wounds._pieces.keys().any(func(m: ShaderMaterial) -> bool: return (m.get_shader_parameter(&"wounds") as Texture2D).get_width() > 4)
+	var shown: bool = px.wounds._pieces.keys().filter(func(m: ShaderMaterial) -> bool: return px.wounds._pieces[m].sheet != null).any(func(m: ShaderMaterial) -> bool: return (m.get_shader_parameter(&"wounds") as Texture2D).get_width() > 4)
 	var still: int = marks.call()
 	var more: int = await cut_him.call(3)
 	_check("pixels: blood switched off, none shows and none comes", not shown and not PixelLook.bleeds() and more > 0 and marks.call() == still, [shown, more, still, marks.call()])
@@ -260,9 +263,10 @@ func _blood_checks() -> void:
 	_check("pixels: the next try is clean again", hit_late > 0 and await _another(first) and marks.call() == 0 and px.wounds.sword == 0.0 and Fx.blood.flying() == 0 and Fx.blood._where.is_empty(), [hit_late, marks.call(), px.wounds.sword, Fx.blood.flying(), Fx.blood._where.size()])
 	# how bloody he is has an end
 	f = await _his_fight()
-	for s: WoundSheet in px.wounds.sheets:
-		s.most_red = 0.45
-	var sheet: WoundSheet = px.wounds.sheets[0]
+	var hide: MeshInstance3D = px.wounds._worn_by(f)[0][0]
+	px.wounds._marked(f, hide, px.wounds._worn_by(f)[0][1])
+	var sheet: WoundSheet = px.wounds.sheets[-1]
+	sheet.most_red = 0.45
 	var side: Rect2i = px.wounds._pieces.values().filter(func(p) -> bool: return p.sheet == sheet)[0].box[0]
 	var one: int = 0
 	for y in range(side.position.y, side.end.y):
@@ -272,6 +276,358 @@ func _blood_checks() -> void:
 				one += 1
 	_check("pixels: a side of him is only ever so red", sheet.full(side) and one > 10 and one < side.get_area(), [one, side.get_area()])
 	px.wounds.clean()
+
+
+# What of these still looks smooth: not painted, no pixels of its own, and none given to it.
+func _smooth(of: Node) -> Array:
+	var out := {}
+	for m: MeshInstance3D in of.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree() or m is EdgeLight or m.get_parent() is ParryGlint:
+			continue
+		for i in m.mesh.get_surface_count():
+			var what := m.get_active_material(i)
+			if what is ShaderMaterial and not (what as ShaderMaterial).shader.resource_path.contains("/painted/") and not (what as ShaderMaterial).shader.code.contains("pixel_look"):
+				out[(what as ShaderMaterial).shader.resource_path.get_file()] = m.name
+			elif what is BaseMaterial3D and not (what as BaseMaterial3D).texture_filter in [BaseMaterial3D.TEXTURE_FILTER_NEAREST, BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS]:
+				out[what.resource_path.get_file() if what.resource_path != "" else str(what)] = m.name
+	return out.keys().map(func(k: String) -> String: return "%s (%s)" % [k, out[k]])
+
+
+# Which of its pieces wear a picture painted for them, and which any painted meat.
+func _painted_pieces(of: Node, how := &"view_at") -> Array:
+	return of.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
+		var look := m.get_active_material(0) as ShaderMaterial if m.mesh != null and m.mesh.get_surface_count() > 0 else null
+		return look != null and look.shader.resource_path.contains("/painted/") and (how == &"" or look.get_shader_parameter(how) != null))
+
+
+func _wounded(f) -> int:
+	var px = _pixels()
+	return px.wounds._of.get(f.get_instance_id(), {}).values().reduce(func(n: int, his: Array) -> int: return n + his.reduce(func(k: int, one: Array) -> int: return k + one[0].many, 0), 0)
+
+
+func _pit_checks() -> void:
+	var px = _pixels()
+	for mode: int in PIT:
+		var f = await _his_fight(mode)
+		await _frames(4)
+		var arena = get_first_node_in_group("run").fight
+		var pieces: Array = _painted_pieces(f)
+		var meat: Array = f.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.mesh != null and m.mesh.resource_path.contains("/models/") and not m.mesh.resource_path.contains("/eyes"))
+		var smooth := _smooth(arena)
+		_check("pixels: the Pit with %s in it: nothing in it is smooth, every piece of it has its own picture" % PIT[mode], PixelLook.on and smooth.is_empty() and pieces.size() == meat.size() and meat.size() >= 8, [PixelLook.on, smooth, pieces.size(), meat.size()])
+		# wounds: only on who was hit, where it was hit
+		var alike := {}   # (a painted material -> who wears it)
+		for m: MeshInstance3D in pieces:
+			alike.get_or_add(m.get_active_material(0), []).append(m)
+		var hit: MeshInstance3D = pieces[0]
+		for twins: Array in alike.values():
+			if twins.size() > 1 and twins[0].mesh.get_aabb().get_longest_axis_size() > Wounds.SMALL:
+				hit = twins[0]
+		var was := hit.get_active_material(0)
+		var own: Material = PixelLook.own(was)
+		px.wounds._marked(f, hit, px.wounds._pieces[was])
+		var copy := hit.get_active_material(0) as ShaderMaterial
+		var twins_clean: bool = alike[was].all(func(m: MeshInstance3D) -> bool: return m == hit or m.get_active_material(0) == was)
+		_check("pixels: %s hit on one piece: only that one has a wound sheet of its own, what else is painted like it stays clean" % PIT[mode], copy != was and twins_clean and (was as ShaderMaterial).get_shader_parameter(&"wounds") == null and copy.get_shader_parameter(&"wounds") is ImageTexture
+			and PixelLook.own(copy) == own and (mode != 20 or alike[was].size() > 1), [copy != was, twins_clean, alike[was].size(), (was as ShaderMaterial).get_shader_parameter(&"wounds")])
+		if mode == 20:
+			var twin: MeshInstance3D = alike[was].filter(func(m: MeshInstance3D) -> bool: return m != hit)[0]
+			px.wounds._marked(f, twin, px.wounds._pieces[was])
+			_check("pixels: two of the family painted alike: each has its own wounds", twin.get_active_material(0) != copy and twin.get_active_material(0).get_shader_parameter(&"wounds") != copy.get_shader_parameter(&"wounds"))
+		_lab("pixel_look", false)
+		await _frames(2)
+		var bare := hit.get_active_material(0) == own and _painted_pieces(root, &"").is_empty()
+		_lab("pixel_look", true)
+		await _frames(2)
+		_check("pixels: %s, the look off and on again: all of it as it was, then its wounds are back" % PIT[mode], bare and hit.get_active_material(0) == copy, [bare, _painted_pieces(root, &"").size()])
+		# nobody here has a move you can only dodge: he's made to burn, in a moment that stands still
+		paused = true
+		f.feel.danger()
+		for i in 3:
+			await process_frame
+		var burns := _burns(f, pieces)
+		paused = false
+		_check("pixels: %s burns red in its own drawing" % PIT[mode], burns == [0, pieces.size()], [burns, pieces.size()])
+	await _dead_checks()
+	# the Pit's other fights: not painted yet, so nothing of them is
+	var other = await _his_fight(22)
+	_check("pixels: a fight in the Pit whose enemy isn't painted yet has the Pit as it always was", not PixelLook.on and _painted_pieces(root, &"").is_empty() and other != null, [PixelLook.on, _painted_pieces(root, &"").size()])
+
+
+# Rawhide's dead body is one you can go on hitting: all that comes out of it is painted too. And the two that come after him are clean.
+func _dead_checks() -> void:
+	var f = await _his_fight(17)
+	var player = _p()
+	await _hold_weapon(player, Weapons.slot_of(&"sword"))
+	for i in 3:
+		f.health.health = f.health.max_health
+		_put(player, f.global_position + Vector3(0, 0.1, 2.2))
+		await _frames(4)
+		_aim_at(player, f.global_position + Vector3.UP * 1.3)
+		player.sword.swing.step = 0
+		player.sword.since_end = 99.0
+		player.sword.slash()
+		await _frames(30)
+	var cut_open := _wounded(f)
+	f.health.health = 0.05
+	f.take_hit(10.0, f.global_position + Vector3.UP * 1.4)
+	var all: Array = load("res://scripts/fx/dead/dead_bodies.gd").all
+	await _until(func() -> bool: return not all.is_empty(), 90)
+	await _frames(50)
+	_check("pixels: Rawhide dead, his body lies there", not all.is_empty(), all.size())
+	if all.is_empty():
+		return
+	var b = all.back()
+	var with_wounds: int = _painted_pieces(b).filter(func(m: MeshInstance3D) -> bool: return m.get_active_material(0).get_shader_parameter(&"wounds") is ImageTexture).size()
+	var whole: Array = [_painted_pieces(b).size(), _smooth(b)]
+	# the sword goes through it, a piece comes off, it gets a hole, then it's opened up: each half as the half it is
+	for i in 4:
+		if b.pieces.any(func(p) -> bool: return p.called in ["Chest", "Waist"] and not p.cuts.is_empty()):
+			break
+		var lies: Vector3 = b.first.middle()
+		_put(player, Vector3(lies.x, lies.y + 0.4, lies.z) + Vector3(1.6, 0, 0).rotated(Vector3.UP, i * 1.6))
+		await _frames(3)
+		_aim_at(player, lies)
+		player.sword.swing.step = i % 2
+		player.sword.since_end = 99.0
+		player.sword.slash()
+		await _frames(30)
+	b._comes_off(b.pieces.filter(func(p) -> bool: return p.on != null)[0])
+	b._hole(b.first, b.first.middle() + Vector3.UP, Vector3.UP)
+	b.open_up(Vector3.UP)
+	await _until(func() -> bool: return not b._guts.is_empty() and b._opening.is_empty(), 240)
+	await _frames(4)
+	var trunk: Array = b.pieces.filter(func(p) -> bool: return p.called in ["Chest", "Waist"] and not p.skins.is_empty())
+	var halves: int = trunk.filter(func(p) -> bool: return not p.cuts.is_empty()).size()
+	var opened: Array = trunk.filter(func(p) -> bool: return p.skins[0].get_active_material(0).resource_name.begins_with("open_"))   # (the open one may have nothing on one side of the cut: that half stays shut)
+	var gore: Array = _painted_pieces(b, &"").filter(func(m: MeshInstance3D) -> bool: return m.mesh.resource_path.contains("/gore/") and m.get_active_material(0).shader.resource_path.contains("loose_meat"))
+	_check_all("pixels: his dead body keeps his painting and his wounds, and what comes out of it is painted", {"cut": cut_open > 20, "painted": whole[0] > 15 and whole[1].is_empty(), "wounds": with_wounds > 0, "cut in half": halves >= 2, "opened": opened.size() >= trunk.size() - 1 and trunk.size() >= 3, "gore": gore.size() >= 6, "nothing smooth": _smooth(b).is_empty()},
+		{"cut": cut_open, "whole": whole, "with wounds": with_wounds, "halves": halves, "opened": trunk.map(func(p) -> String: return "%s %d cuts, %s" % [p.called, p.cuts.size(), p.skins[0].get_active_material(0).resource_name]), "gore": gore.size(), "smooth": _smooth(b)})
+	_lab("pixel_look", false)
+	await _frames(2)
+	_check("pixels: the look off, his dead body is as it always was", _painted_pieces(b, &"").is_empty() and b.find_children("*", "MeshInstance3D", true, false).size() > 20, _painted_pieces(b, &"").map(func(m: MeshInstance3D) -> String: return m.mesh.resource_path))
+	_lab("pixel_look", true)
+	var arena = get_first_node_in_group("run").fight
+	await _until(func() -> bool: return arena.all_fighters().filter(func(x) -> bool: return not x.health.is_dead).size() == 2, 900)
+	await _frames(4)
+	var next: Array = arena.all_fighters().filter(func(x) -> bool: return not x.health.is_dead)
+	_check("pixels: the two that come after him have none of his wounds", next.size() == 2 and next.all(func(x) -> bool: return _painted_pieces(x).size() > 15 and _painted_pieces(x).all(func(m: MeshInstance3D) -> bool: return m.get_active_material(0).get_shader_parameter(&"wounds") == null)), next.size())
+
+
+# Spots all over this piece: is a wound there drawn where the shader draws that spot? It goes by how the surface looks rounded, not by its flat triangles.
+# [spots tried, right ones, how many would be wrong by the flat triangles]
+func _spots(f, m: MeshInstance3D, part, dice: RandomNumberGenerator) -> Array:
+	var px = _pixels()
+	var a := m.mesh.surface_get_arrays(0)
+	var solid: TriangleMesh = px.wounds._solid[m.mesh].mesh
+	var out := [0, 0, 0]
+	for go in 60:
+		var t := dice.randi_range(0, a[Mesh.ARRAY_INDEX].size() / 3 - 1)
+		var c := [a[Mesh.ARRAY_INDEX][t * 3], a[Mesh.ARRAY_INDEX][t * 3 + 1], a[Mesh.ARRAY_INDEX][t * 3 + 2]]
+		var share := Vector3(dice.randf_range(0.1, 1.0), dice.randf_range(0.1, 1.0), dice.randf_range(0.1, 1.0))
+		share /= share.x + share.y + share.z
+		var at: Vector3 = a[Mesh.ARRAY_VERTEX][c[0]] * share.x + a[Mesh.ARRAY_VERTEX][c[1]] * share.y + a[Mesh.ARRAY_VERTEX][c[2]] * share.z
+		var n: Vector3 = (a[Mesh.ARRAY_NORMAL][c[0]] * share.x + a[Mesh.ARRAY_NORMAL][c[1]] * share.y + a[Mesh.ARRAY_NORMAL][c[2]] * share.z).normalized()
+		var here := solid.intersect_ray(at + n * 0.01, -n)
+		if here.is_empty() or here["face_index"] != t:   # (something of itself in the way)
+			continue
+		out[0] += 1
+		var side := _side_of(n)
+		out[2] += int(_side_of(here["normal"]) != side)
+		var spot = px.wounds._meets(f, [[m, part]], m.global_transform * (at + n * 0.01), (m.global_basis * -n).normalized())
+		var flat: Vector2 = [Vector2(at.x, at.y), Vector2(at.x, at.y), Vector2(at.z, at.y), Vector2(at.z, at.y), Vector2(at.x, at.z), Vector2(at.x, at.z)][side]
+		var pixel := Vector2(part.at[side].x, part.at[side].y) + flat * Vector2(part.a_metre, -part.a_metre)
+		out[1] += int(spot != null and spot.box == part.box[side] and (Vector2(spot.pixel) + Vector2.ONE * 0.5).distance_to(pixel) < 0.8)
+	return out
+
+
+# The side of the sheet the shader takes (body.gdshaderinc, along 3): front, back, left, right, top, under.
+func _side_of(n: Vector3) -> int:
+	var big := n.abs()
+	if big.y > maxf(big.x, big.z):
+		return 4 if n.y > 0.0 else 5
+	if big.x > big.z:
+		return 2 if n.x < 0.0 else 3
+	return 0 if n.z < 0.0 else 1
+
+
+func _has_wounds(m: MeshInstance3D) -> bool:
+	return m.get_active_material(0).get_shader_parameter(&"wounds") is ImageTexture
+
+
+# (a weapon in its hands doesn't bleed)
+func _bleeds(m: MeshInstance3D) -> bool:
+	return m.get_active_material(0).resource_name != "blade"
+
+
+# The same fight again, he stands still, and every piece of him that can be has a wound sheet of its own.
+func _marked_again():
+	var run = get_first_node_in_group("run")
+	var before: int = run.get_instance_id()
+	run.restart()
+	await _another(before)
+	var f = get_first_node_in_group("run").fight.all_fighters()[0]
+	await _until(func() -> bool: return f.is_visible_in_tree() and f.can_process(), 400)
+	f.brain_on = false
+	f.cancel_move()
+	_p().invulnerable = true
+	await _frames(4)
+	for one: Array in _pixels().wounds._worn_by(f):
+		_pixels().wounds._marked(f, one[0], one[1])
+	return f
+
+
+# One shot from in front, into the first piece of it (the biggest first) that such a shot hits; how much of it is wounded then.
+func _shot(f, damage: float) -> int:
+	var worn: Array = _pixels().wounds._worn_by(f)
+	worn.sort_custom(func(a: Array, b: Array) -> bool: return a[0].mesh.get_aabb().get_volume() > b[0].mesh.get_aabb().get_volume())
+	for one: Array in worn:
+		var at: Vector3 = one[0].global_transform * one[0].mesh.get_aabb().get_center()
+		var was: float = f.health.health
+		_fire_bullet(_p(), at - f.global_basis.z * 5.0, f.global_basis.z, damage)
+		await _frames(2)
+		if f.health.health < was and _wounded(f) > 0:
+			break
+	return _wounded(f)
+
+
+# He stands as a statue, or not any more.
+func _still(f, yes: bool) -> void:
+	for n: Node in [f, f.get_node("Body/Rig")]:
+		n.set_process(not yes)
+		n.set_physics_process(not yes)
+
+
+func _wound_checks() -> void:
+	var px = _pixels()
+	var fx = root.get_node("Fx")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 11
+	for mode: int in PIT:
+		var f = await _his_fight(mode)
+		await _frames(4)
+		# a stronger hit, and the same hit on one that takes less of it for a normal one
+		f.health.max_health = 500.0
+		f.health.health = 500.0
+		var look: WoundLook = f.def.wounds
+		var normal := look.normal_hit
+		var sizes := []
+		_still(f, true)
+		for most: float in [40.0, normal]:
+			look.normal_hit = most
+			px.wounds.clean()
+			px.wounds._dice.seed = 3
+			sizes.append(await _shot(f, normal))
+		look.normal_hit = normal
+		_check("pixels: %s shot: it has a hole, and a bigger one the more of a hit that is for it (Normal Hit)" % PIT[mode], sizes[0] > 0 and sizes[1] > sizes[0], sizes)
+		var tried := [0, 0, 0]
+		for one: Array in px.wounds._worn_by(f):
+			var got := _spots(f, one[0], one[1], dice)
+			for i in 3:
+				tried[i] += got[i]
+		_check("pixels: %s, spots all over: a wound is drawn where it was hit" % PIT[mode], tried[0] > 200 and tried[1] >= tried[0] * 0.995 and tried[2] > tried[0] * 0.03, {"tried": tried[0], "right": tried[1], "wrong by its flat triangles": tried[2]})
+		var pieces: int = _painted_pieces(f).size()
+		_still(f, false)
+		f.health.health = 0.05
+		if mode == 17:   # (his body stays: _dead_checks has it with the look on)
+			await _off_and_on(f, pieces)
+			continue
+		fx.clear()
+		await _frames(2)
+		await _shot(f, 10.0)
+		await _until(func() -> bool: return f.health.is_dead and fx.kills.pieces.any(func(p) -> bool: return is_instance_valid(p)), 200)
+		await _frames(2)
+		var bits: Array = fx.kills.pieces.filter(func(p) -> bool: return is_instance_valid(p)).reduce(func(all: Array, p: Node) -> Array: return all + _painted_pieces(p), [])
+		_check("pixels: %s shot dead, it bursts into pieces that still have their wounds" % PIT[mode], bits.size() == pieces and pieces >= 8 and bits.filter(_bleeds).all(_has_wounds), [pieces, bits.size(), bits.filter(_has_wounds).size()])
+		if mode == 18:
+			f = await _marked_again()
+			await _through_his_blade(f)
+			f.health.health = 0.05
+			await _off_and_on(f, _painted_pieces(f).size())
+	# a try after a try: what the ones before left behind goes
+	var held := []
+	for go in 4:
+		await _marked_again()
+		held.append([px.wounds.sheets.size(), px.wounds._pieces.size(), px.wounds._of.size(), px.world._own_of.size()])
+	_check("pixels: try after try the wounds of the one before are let go of", held[0][0] > 0 and held[3] == held[1], held)
+
+
+# A shot at the Headsman with his blade in its way goes through it in the game: the hole is in him, not in the blade.
+func _through_his_blade(f) -> void:
+	var px = _pixels()
+	var called := func(n: String) -> MeshInstance3D: return f.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.mesh != null and m.mesh.resource_path.ends_with("/headsman/%s.res" % n))[0]
+	var blade: MeshInstance3D = called.call("blade")
+	var solid := blade.mesh.generate_triangle_mesh()
+	var way := Vector3.ZERO
+	var at := Vector3.ZERO
+	var back := blade.global_transform.affine_inverse()
+	for i in 400:   # (a line that meets the blade less than a metre before it meets him)
+		var a := TAU * (i % 40) / 40.0
+		var d := Vector3(cos(a), -0.1 * (i / 40), sin(a)).normalized()
+		for one: Array in px.wounds._worn_by(f):
+			var there: Vector3 = one[0].global_transform * one[0].mesh.get_aabb().get_center()
+			var on_him = px.wounds._meets(f, [one], there - d * 2.0, d)
+			var on_blade := solid.intersect_ray(back * (there - d * 0.9), (back.basis * d).normalized())
+			if on_him != null and not on_blade.is_empty() and (blade.global_transform * on_blade["position"]).distance_to(there) < 0.8:
+				way = d
+				at = there
+				break
+		if way != Vector3.ZERO:
+			break
+	px.wounds.clean()
+	var h := HitInfo.make(5.0, way, "test")
+	h.kind = &"bullet"
+	h.at = at
+	var was: float = f.health.health
+	f.receive_hit(h)
+	await _frames(2)
+	_check("pixels: a shot through the Headsman's blade: the hole is in him, his blade has none", way != Vector3.ZERO and f.health.health < was and _wounded(f) > 0 and not _has_wounds(blade), [way, at, was, f.health.health, _wounded(f), _has_wounds(blade)])
+
+
+# Wounded all over, the look goes off, the sword kills it, a body that can be is opened up, the look comes on: it's all as if it had been on.
+func _off_and_on(f, pieces: int) -> void:
+	var fx = root.get_node("Fx")
+	var player = _p()
+	fx.clear()
+	await _hold_weapon(player, Weapons.slot_of(&"sword"))
+	_lab("pixel_look", false)
+	await _frames(3)
+	var stays: bool = f.feel.kill_look().body != null
+	var who: String = PIT[17 if stays else 18]
+	var meat: Array = f.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.mesh != null and m.mesh.resource_path.contains("/models/")).map(func(m: MeshInstance3D) -> Material: return m.get_active_material(0))
+	for i in 4:
+		if f.health.is_dead:
+			break
+		_put(player, f.global_position - f.global_basis.z * 2.2 + Vector3.UP * 0.1)
+		await _frames(4)
+		_aim_at(player, f.global_position + Vector3.UP * 1.3)
+		player.sword.swing.step = 0
+		player.sword.since_end = 99.0
+		player.sword.slash()
+		await _until(func() -> bool: return f.health.is_dead, 30)
+	var dead: bool = f.health.is_dead
+	var all: Array = load("res://scripts/fx/dead/dead_bodies.gd").all
+	var in_two := false
+	if stays:
+		await _until(func() -> bool: return not all.is_empty(), 90)
+		await _frames(20)
+		var b = all.back()
+		in_two = b.pieces.any(func(p) -> bool: return not p.cuts.is_empty())
+		b.open_up(Vector3.UP)
+		await _until(func() -> bool: return not b._guts.is_empty() and b._opening.is_empty(), 240)
+		await _frames(2)
+	else:
+		var a_half := func(m: MeshInstance3D) -> bool: return m.mesh is ArrayMesh and m.mesh.resource_path == "" and m.get_active_material(0) in meat
+		in_two = await _until(func() -> bool: return fx.find_children("*", "MeshInstance3D", true, false).any(a_half), 90)
+		await _frames(3)
+	var none := _painted_pieces(fx, &"").is_empty()
+	_lab("pixel_look", true)
+	await _frames(2)
+	var got: Array = _painted_pieces(fx)
+	var bare: Array = got.filter(func(m: MeshInstance3D) -> bool: return _bleeds(m) and not _has_wounds(m) and not m.get_active_material(0).resource_name.begins_with("open_"))
+	var opened: int = got.filter(func(m: MeshInstance3D) -> bool: return m.get_active_material(0).resource_name.begins_with("open_")).size()
+	_check_all("pixels: the look off, %s killed with the sword, the look on again: the body is painted as it was, with its wounds" % who, {"dead": dead, "cut in two": in_two, "none of it while it's off": none, "all there": got.size() >= pieces, "wounds": bare.is_empty(),
+		"opened": opened >= 2 or not stays, "nothing smooth": _smooth(fx).is_empty()}, {"pieces": pieces, "painted": got.size(), "without wounds": bare.map(func(m: MeshInstance3D) -> String: return "%s %s" % [m.mesh.resource_path.get_file(), m.get_active_material(0).resource_name]), "opened": opened, "smooth": _smooth(fx)})
 
 
 # How he burns now: how many of his pieces have the plain red light over them, and how many turn red in their own drawing.

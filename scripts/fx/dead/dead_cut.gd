@@ -134,6 +134,7 @@ func _part(p: DeadPiece, which: int, inside: Material) -> void:
 			half.material_override = s.material_override
 			for f in mesh.get_surface_count():
 				half.set_surface_override_material(f, s.get_active_material(m["from"][side][f]))
+			PixelLook.part_of(half, s, m["from"][side])
 			half.set_instance_shader_parameter(&"shift", s.get_instance_shader_parameter(&"shift"))
 			if s.has_meta(&"inside"):
 				half.set_meta(&"inside", true)
