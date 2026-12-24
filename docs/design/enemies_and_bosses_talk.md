@@ -1926,4 +1926,5 @@ reason he belongs with others.
 | **SCAPEGOAT** | Never attacks. Takes on itself what you do to the others, and a thread of dark blood flies from them to it | Go for it, or kill it through them |
 
 **Weak points Claude knows of:** the teeth hardly ever get to bite somebody who keeps running at full speed. The High Horse walks through gates lower than itself, its legs through the stone for a moment, and while you're under one it stomps on its roof. With Parts Move While You Fight on (it's off): up on a lift, a Tapeworm after you flies up inside it and bites through the floor. The Backbreaker is small on the screen from where it shoots. How they sound was never listened to by anybody.
+**User (2026-12-25):** "i dont care if the endless arena looks cartoony or comicy" So the hall stays as it is.
 **Open, the user's:** do they like them, which ones, and what each lacks. Whether they go anywhere but the endless mode.
