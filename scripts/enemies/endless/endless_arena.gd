@@ -90,8 +90,8 @@ func _change() -> void:
 	if number == 0:
 		_practiced = rules.start_at > 1   # (as this try began: changing it now is for the next one)
 	var to := layouts.another(_rng)
-	Net.waves.say_change(number + 1 if number > 0 else rules.start_at, to, rules.goes_in, rules.comes_in, rules.full_health, _practiced)
-	changes(number + 1 if number > 0 else rules.start_at, to, rules.goes_in, rules.comes_in, rules.full_health, _practiced)
+	Net.waves.say_change(number + 1 if number > 0 else rules.start_at, to, rules.goes_in, rules.comes_in, rules.full_health, _practiced, rules.moves())
+	changes(number + 1 if number > 0 else rules.start_at, to, rules.goes_in, rules.comes_in, rules.full_health, _practiced, rules.moves())
 	_to_come = rules.plan.pick(number, rules.points(number), _rng)
 	var who := {}
 	for e in _to_come:
@@ -100,8 +100,9 @@ func _change() -> void:
 	Telemetry.log_event("wave", {"n": number, "place": layouts.title(to), "points": snappedf(rules.points(number), 0.1), "who": who})
 
 
-## The place changes, for wave `n`. (`whole`: everyone gets their health back, whoever is down gets up. `practice`: it doesn't count.)
-func changes(n: int, to: int, goes_in: float, others_in: float, whole: bool, practice: bool) -> void:
+## The place changes, for wave `n`. (`whole`: everyone gets their health back, whoever is down gets up. `practice`: it doesn't count.
+## `fast`: how fast its own parts move, going on from `from` seconds.)
+func changes(n: int, to: int, goes_in: float, others_in: float, whole: bool, practice: bool, fast: float, from := 0.0) -> void:
 	step = Step.CHANGES
 	if number == 0:
 		with_friends = Net.waves.with_friends()
@@ -116,14 +117,15 @@ func changes(n: int, to: int, goes_in: float, others_in: float, whole: bool, pra
 	if number > 1 and whole:
 		_make_whole()
 	_keep_best()
-	layouts.change_to(clampi(to, 0, layouts.layouts.size() - 1), goes_in, others_in)
+	layouts.change_to(clampi(to, 0, layouts.layouts.size() - 1), goes_in, others_in, clampf(fast, 0.0, 20.0), maxf(from, 0.0))
 
 
-## (online) You come in, or back in, in the middle of it: wave `n`, in this layout (-1: none stands yet).
-func is_at(n: int, layout: int, practice: bool) -> void:
+## (online) You come in, or back in, in the middle of it: wave `n`, in this layout (-1: none stands yet), whose own parts
+## have moved this long, and this fast.
+func is_at(n: int, layout: int, practice: bool, run: float, fast: float) -> void:
 	if n <= 0 or layout < 0:
 		return
-	changes(n, layout, 0.1, rules.comes_in, false, practice)
+	changes(n, layout, 0.1, rules.comes_in, false, practice, fast, run)
 
 
 ## The layout that stands, or is on its way in.

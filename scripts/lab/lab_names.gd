@@ -1257,6 +1257,8 @@ const NAMES := {
 		"breath": "Pause After A Wave",
 		"goes_in": "Old Blocks Leave Time",
 		"comes_in": "New Blocks Come Time",
+		"parts_move": "Parts Move While You Fight",
+		"parts_speed": "How Fast They Move",
 	},
 	"Arena": {
 		"wave_gap": "Time Between Waves",

@@ -451,7 +451,7 @@ func _parts_come_late(NW: GDScript, strings: GDScript, a, pairs: Dictionary, pal
 	# What the others said while the leader's answer was on its way.
 	w._foes = {}
 	w._before = [[5, 1, "yours", [7, 6, 3.0, {}, 2]], [6, 1, "part", [7, "Mover", [1]]], [6, 2, "died", [7, []]]]
-	w._as_it_is(a, 1, [a.number, a.stands_in(), true, [[7, pairs.beast[0].scene_file_path, Vector3.ZERO, 0.0, 5, 8.0, 0, 20.0, 1, {"Mover": [0]}]]])
+	w._as_it_is(a, 1, [a.number, a.stands_in(), true, [[7, pairs.beast[0].scene_file_path, Vector3.ZERO, 0.0, 5, 8.0, 0, 20.0, 1, {"Mover": [0]}]], 4.5, 1.0])
 	var late = w._foes.get(7)
 	_check("endless with friends: an enemy that changes hands as you come in is with its new one for you too (what was said of an older try doesn't count)",
 		late != null and late.runs == 6 and late.health == 3.0 and late.said == {"Mover": [1]} and w._before.is_empty(), [late.runs, late.health, late.said] if late != null else [])
@@ -483,11 +483,11 @@ func _shifted(v: Variant, pairs: Dictionary) -> Variant:
 # ---------------------------------------------------------------- the place
 
 func _endless_place_checks() -> void:
-	var hall := AABB(Vector3(-36, 0, -36), Vector3(72, 32, 72))
+	var hall := AABB(Vector3(-36, 0, -36), Vector3(72, 48, 72))
 	var ways := {
 		"on the floor, near a wall": LB.way_out(AABB(Vector3(30, 0, 0), Vector3(6, 5, 6)), hall).normalized(),
-		"from floor to ceiling": LB.way_out(AABB(Vector3(0, 0, 0), Vector3(3, 32, 3)), hall).normalized(),
-		"hanging": LB.way_out(AABB(Vector3(0, 18, 0), Vector3(4, 16, 4)), hall).normalized(),
+		"from floor to ceiling": LB.way_out(AABB(Vector3(0, 0, 0), Vector3(3, 48, 3)), hall).normalized(),
+		"hanging": LB.way_out(AABB(Vector3(0, 18, 0), Vector3(4, 32, 4)), hall).normalized(),
 		"in the east wall": LB.way_out(AABB(Vector3(29, 11, 0), Vector3(8, 1, 24)), hall).normalized(),
 		"in the north wall": LB.way_out(AABB(Vector3(0, 9, -37), Vector3(20, 1, 7)), hall).normalized()}
 	_check("endless place: a block comes out of what it stands on or touches; out of the floor whenever it stands there",
@@ -532,6 +532,7 @@ func _endless_place_checks() -> void:
 			stands and plan != null and lost.is_empty() and tight.is_empty() and l.spots("ground").size() >= 10 and l.spots("air").size() >= 4, [stands, lost, tight])
 		var air: bool = await _until(func() -> bool: return AirPath.of(l) != null, 200)
 		_check("endless place: %s: those that fly know its air" % name_, air and l._air_known, [air])
+		_moving_parts_fit(l, name_)
 	# Doors (Knock) in a block that stands still, none while it moves.
 	var west = l._blocks[l.now][0]
 	var from := Vector3(-22.0, 2.0, 0.0)
@@ -547,10 +548,225 @@ func _endless_place_checks() -> void:
 	west.out = 0.99
 	var moving_door: Dictionary = DM.frame_on(knock, space, hit, Vector3.FORWARD, 1.0) if on_it else {}
 	west.out = 1.0
+	var lift = l._movers[0]
+	from = lift.position + Vector3(12.0, 0.0, 0.0) + Vector3.UP
+	hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.LEFT * 12.0, 1))
+	for i in 400:   # (on its way up: there's a wall of it to hit)
+		if not hit.is_empty() and hit["collider"] == lift:
+			break
+		await physics_frame
+		hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.LEFT * 12.0, 1))
+	var on_lift: bool = not hit.is_empty() and hit["collider"] == lift
+	var lift_door: Dictionary = DM.frame_on(knock, space, hit, Vector3.FORWARD, 1.0) if on_lift else {}
 	knock.queue_free()
-	_check("endless place: a door opens in a block that stands still, not in one on its way", on_it and not door.is_empty() and moving_door.is_empty(), [on_it, door.is_empty(), moving_door.is_empty()])
+	_check("endless place: a door opens in a block that stands still, not in one on its way, nor in one that moves by itself", on_it and not door.is_empty() and moving_door.is_empty() and on_lift and lift_door.is_empty(),
+		[on_it, door.is_empty(), moving_door.is_empty(), on_lift, lift_door.is_empty()])
 	await _endless_ride_checks(player, l)
+	await _endless_lift_checks(player, l)
 	await _mode_back(10)
+
+
+# The parts of this layout that move while you fight: wherever they are just then, nothing is in their way, nobody comes in there, and neither
+# those that walk nor those that fly have a way through.
+func _moving_parts_fit(l, name_: String) -> void:
+	var map: RID = get_first_node_in_group("level").nav.get_navigation_map()
+	var lifts := 0
+	var bad: Array = []
+	for b in l._movers:
+		lifts += 1 if b.moves.offset.y > 20.0 and b.reach.position.y < 0.1 and b.reach.end.y > 24.0 else 0
+		for room: AABB in b.rooms:
+			var over := AABB(room.position, room.size + Vector3.UP * 3.0) if room.end.y < 44.0 else room   # (you on it)
+			for other in l._standing():
+				if other == b:
+					continue
+				var theirs: Array = other.rooms if other.moves != null else other.solid.map(func(s: Array) -> AABB: return s[1] * s[0].get_debug_mesh().get_aabb())
+				if theirs.any(func(t: AABB) -> bool: return t.grow(-0.05).intersects(over)):
+					bad.append(["in its way", b.reach, other.position])
+			for slot: String in ["ground", "air"]:
+				for at: Vector3 in l.spots(slot):
+					var near := (at + Vector3.UP * (1.75 if slot == "ground" else 0.0)).clamp(room.position, room.end)
+					if near.distance_to(at + Vector3.UP * (1.75 if slot == "ground" else 0.0)) < (1.3 if slot == "ground" else 2.5):
+						bad.append(["comes in there", slot, at])
+			if room.position.y < 4.0:
+				var middle := Vector3(room.get_center().x, 0.0, room.get_center().z)
+				var walks: Vector3 = NavigationServer3D.map_get_closest_point(map, middle)
+				var high: Vector3 = NavigationServer3D.map_get_closest_point(map, middle + Vector3.UP * 30.0)
+				if room.grow(0.5).has_point(walks) or room.grow(0.5).has_point(high):
+					bad.append(["walked through", middle, walks, high])
+	var air = AirPath.of(l)
+	for i in air._star.get_point_ids():
+		var at: Vector3 = air._star.get_point_position(i)
+		if l._movers.any(func(b) -> bool: return b.rooms.any(func(r: AABB) -> bool: return r.has_point(at))):
+			bad.append(["flown through", at])
+			break
+	_check("endless place: %s: four lifts and something else move while you fight, with room for all of it: no block in the way, no enemy comes in there, none plans a way through" % name_,
+		lifts == 4 and l._movers.size() > 4 and bad.is_empty(), [lifts, l._movers.size(), bad.slice(0, 4)])
+
+
+# You on what moves while you fight: it carries you up and down, a jump off a rising one is higher, the hook holds on, and as the place changes a
+# lift that's up there is gone like the rest.
+func _endless_lift_checks(player, l) -> void:
+	var cross: int = range(l.layouts.size()).filter(func(i: int) -> bool: return l.title(i) == "crossing")[0]
+	var two: int = range(l.layouts.size()).filter(func(i: int) -> bool: return l.title(i) == "two_walls")[0]
+	l.change_to(cross, 0.1, 0.1)
+	await _until(func() -> bool: return l.is_ready(), 600)
+	var lift = l._movers.filter(func(b) -> bool: return b.moves.offset.y > 30.0 and b.moves.delay < 0.1)[0]
+	var on := Vector3(lift.position.x, lift.position.y + 0.1, lift.position.z)
+	_put(player, on)
+	await _until(func() -> bool: return player.is_on_floor(), 60)
+	var low: float = player.global_position.y
+	var high := low
+	var off := 0      # ticks in the air on the way
+	var apart := 0.0  # your feet from its top
+	for i in 13 * 60:   # (up, a rest, down again)
+		await physics_frame
+		high = maxf(high, player.global_position.y)
+		off += 0 if player.is_on_floor() else 1
+		apart = maxf(apart, absf(player.global_position.y - lift.global_position.y))
+	_check("endless place: a lift takes you up to 36 metres and down again, your feet on it all the way", low < 3.0 and high > 35.8 and off < 4 and apart < 0.35, [low, high, off, apart])
+	await _until(func() -> bool: return lift.step.y * 60.0 > 7.0, 900)
+	var goes: float = lift.step.y * 60.0
+	var stood: bool = player.is_on_floor()
+	Input.action_press("jump")
+	var up := -99.0
+	for i in 4:
+		await physics_frame
+		up = maxf(up, player.velocity.y)
+	Input.action_release("jump")
+	_check("endless place: a jump off a lift that rises takes its speed with it", stood and goes > 7.0 and up > player.jump_velocity + goes * 0.6, [stood, goes, up, player.jump_velocity])
+	# Up there as the place changes: it's gone, you fall, in one piece.
+	_put(player, Vector3(lift.position.x, lift.position.y + 0.1, lift.position.z))
+	await _until(func() -> bool: return lift.position.y > 34.0 and player.is_on_floor(), 900)
+	var was_up: float = player.global_position.y
+	l.change_to(two, 1.0, 0.5)
+	await _until(func() -> bool: return l.now == two and not l.moving(), 400)
+	var gone: bool = not lift.visible and lift.collision_layer == 0 and l._blocks[cross].all(func(b) -> bool: return not b.visible)
+	var hidden: bool = lift.position.y < -0.1
+	await _until(func() -> bool: return player.is_on_floor(), 400)
+	var at: Vector3 = player.global_position
+	_check("endless place: a lift that's up as the place changes goes all the way back into the floor, and you fall in one piece", was_up > 33.0 and gone and hidden and at.y > -0.1 and at.y < 30.0, [was_up, gone, hidden, lift.position, at])
+	# The hook rides along on it, and the beam that turns takes you round.
+	var rise = l._movers.filter(func(b) -> bool: return b.moves.offset.y > 30.0)[0]
+	await _until(func() -> bool: return rise.position.y < 3.0 and rise.step.y > 0.0, 900)
+	_put(player, Vector3(rise.position.x + 9.0, 0.1, rise.position.z + 4.0))
+	await _until(func() -> bool: return rise.position.y > 12.0, 400)
+	_aim_at(player, rise.position + Vector3(2.5, -3.0, 2.5))
+	await _frames(2)
+	player.grapple.press()
+	var held: bool = await _until(func() -> bool: return player.grapple.state == player.grapple.HOOKED, 60)
+	var holds = player.grapple.caught
+	await _frames(4)
+	var from: float = player.grapple.anchor.y
+	var rose_from: float = rise.position.y
+	await _frames(12)
+	var with_it: float = player.grapple.anchor.y - from
+	var rose: float = rise.position.y - rose_from
+	player.grapple.release(false, &"test")
+	_check("endless place: your hook holds on to a lift and goes with it", held and holds == rise and rose > 0.4 and absf(with_it - rose) < 0.25, [held, holds == rise, with_it, rose])
+	var beam = l._movers.filter(func(b) -> bool: return b.moves.kind == LevelMover.Kind.SPIN)[0]
+	_put(player, beam.global_transform * Vector3(12, 1.6, 0))
+	await _until(func() -> bool: return player.is_on_floor(), 60)
+	var began: Vector3 = beam.global_transform.affine_inverse() * player.global_position
+	var turned: float = beam.rotation.y
+	await _frames(240)
+	var now_at: Vector3 = beam.global_transform.affine_inverse() * player.global_position
+	_check("endless place: the beam under the ceiling turns, and takes you round with it", absf(wrapf(beam.rotation.y - turned, -PI, PI)) > 0.8 and now_at.distance_to(began) < 0.6 and player.is_on_floor(), [beam.rotation.y - turned, began, now_at])
+	# How fast, and off. With friends they keep to the leader's, without a jump.
+	var runs: Array = []
+	for fast: float in [0.0, 2.0]:
+		l.change_to(cross, 0.1, 0.1, fast, 3.0)
+		await _until(func() -> bool: return l.is_ready(), 600)
+		var then: float = l.run
+		await _frames(60)
+		runs.append([then, l.run - then])
+		runs[-1].append(l._blocks[cross].filter(func(b) -> bool: return b.moves != null and b.visible).size())
+	_check("endless place: Parts Move off: none of them are there; twice as fast: twice as fast; somebody who comes in halfway finds them where they are",
+		runs[0][2] == 0 and l._blocks[cross].size() - l._movers.size() > 12 and runs[1][2] == 8 and absf(runs[1][1] - 2.0) < 0.05 and absf(runs[1][0] - 3.0) < 0.2, runs)
+	l.change_to(two, 0.1, 0.1)
+	await _until(func() -> bool: return l.is_ready(), 600)
+	var ahead: float = l.run + 1.0
+	var most := 0.0
+	for i in 180:
+		ahead += 1.0 / 60.0
+		l.goes_by(ahead)
+		var before: float = l.run
+		await physics_frame
+		most = maxf(most, l.run - before)
+	var left: float = ahead - l.run
+	for i in 120:   # (and one that's ahead waits)
+		l.goes_by(l.run - 1.0)
+		await physics_frame
+		most = maxf(most, 0.0)
+	var waits: float = l.run
+	l.goes_by(l.run - 1.0)
+	await _frames(10)
+	_check("endless place: with friends the parts that move catch up with the leader's, quickly and without a jump, and never go back", absf(left) < 0.05 and most < 3.05 / 60.0 and l.run >= waits and l.run - waits < 0.02, [left, most, l.run - waits])
+	# A friend on a lift, seen where they were a moment ago, is put on it where it is now; one in the air over it isn't.
+	l._run_there = -1.0
+	var ride = l._movers.filter(func(b) -> bool: return b.moves.offset.y > 30.0)[0]
+	await _until(func() -> bool: return ride.step.y * 60.0 > 6.0 and ride.position.y > 8.0, 900)
+	var then_at: float = ride.position.y
+	var run_then: float = l.run
+	await _frames(9)
+	var by: Vector3 = l.gone_since(Vector3(ride.position.x + 2.0, then_at + 0.02, ride.position.z), l.run - run_then)
+	var none: Vector3 = l.gone_since(Vector3(ride.position.x + 2.0, then_at + 1.2, ride.position.z), l.run - run_then)
+	_check("endless place: a friend who rides a lift is drawn on it, not in it or over it; one who jumps off is where they are", absf(by.y - (ride.position.y - then_at)) < 0.03 and by.y > 0.8 and none == Vector3.ZERO, [by, ride.position.y - then_at, none])
+	await _rides_with_a_friend(l, ride)
+
+
+# A friend rides a lift, and their game stands still for a moment again and again (a kill, a parry): you see them on it all the way.
+func _rides_with_a_friend(l, ride) -> void:
+	var net = root.get_node("Net")
+	var w = load("res://scripts/net/net_waves.gd").new()
+	root.add_child(w)
+	w._in_it = true
+	await _until(func() -> bool: return ride.step.y > 0.0 and ride.position.y < 4.0, 1200)
+	var theirs: float = l.run     # (how long the lifts have moved in their game)
+	var sent: Array = []          # (on its way: [when it's here, how they are, the packet])
+	var off := 0.0
+	var fastest := 0.0
+	var frozen := 0
+	for i in 260:
+		await physics_frame
+		var still: bool = i > 60 and i % 40 < 9
+		frozen += 1 if still else 0
+		theirs += 0.0 if still else minf(3.0 / 60.0, 1.0 / 60.0 + maxf(l.run - theirs - 1.0 / 60.0, 0.0))   # (and then they catch up)
+		if i % 2 == 0:
+			var out := StreamPeerBuffer.new()
+			out.put_double(NetTracks.now())
+			out.put_float(theirs)
+			var there: Vector3 = (ride._place * ride.moves.pose(ride.moves.delay + theirs)).origin
+			sent.append([i + 3, [NetTracks.now(), l.to_global(there + Vector3(1.0, 0.02, 0.0)), 0.0, 0.0], out.data_array])
+		while not sent.is_empty() and sent[0][0] <= i:
+			var p: Array = sent.pop_front()
+			net.tracks.file("pal", 5, p[1])
+			w._read(5, p[2])
+		if i > 40:
+			var seen: Array = w.on_what_moves(net.tracks.sample("pal", 5), 5, 5)
+			if i > 60:   # (by now they're on it)
+				off = maxf(off, absf(l.to_local(seen[1]).y - 0.02 - ride.position.y))
+			fastest = maxf(fastest, absf(ride.step.y) * 60.0)
+	_check("endless place: a friend on a lift whose game stands still for a moment (a kill, a parry) stays on it as you see them", frozen > 30 and fastest > 8.0 and off < 0.15, [frozen, fastest, off])
+	# An enemy that gets on one is put on it as quickly at any frame rate: it's asked about every tick, not every frame.
+	await _until(func() -> bool: return ride.step.y * 60.0 > 6.0, 1200)
+	var ticks: int = Engine.physics_ticks_per_second
+	for i in 32:
+		if i == 20:
+			Engine.physics_ticks_per_second = 240
+		await physics_frame
+		var out := StreamPeerBuffer.new()
+		out.put_double(NetTracks.now())
+		out.put_float(l.run)
+		w._read(5, out.data_array)
+		if i >= 20:
+			w.on_what_moves([NetTracks.now(), l.to_global((ride._place * ride.moves.pose(ride.moves.delay + l.run - net.tracks.delay)).origin + Vector3(1.0, 0.02, 0.0)), 0.0, 0.0], 5, "foe")
+	var on_it: float = w._on_it.get("foe", [Vector3.ZERO, 0.0])[1]
+	Engine.physics_ticks_per_second = ticks
+	_check("endless place: an enemy that gets on a lift is put on it as quickly at any frame rate", absf(on_it - (1.0 - exp(-w.FEET_EASE * 12.0 / 240.0))) < 0.05, on_it)
+	w._forget()
+	net.tracks.forget("pal")
+	net.tracks._offsets.erase(5)
+	w.queue_free()
 
 
 # You on the blocks as they come and go: up with them, never stuck in one or under the floor, the hook lets go of one that's gone.
@@ -585,7 +801,7 @@ func _endless_ride_checks(player, l) -> void:
 				await physics_frame
 				var pos: Vector3 = player.global_position
 				rode = maxf(rode, pos.y)
-				out = out or pos.y > 30.6 or pos.y < -0.4 or absf(pos.x) > 36.0 or absf(pos.z) > 36.0
+				out = out or pos.y > 46.6 or pos.y < -0.4 or absf(pos.x) > 36.0 or absf(pos.z) > 36.0
 			var down: bool = await _until(func() -> bool: return player.is_on_floor(), 300)
 			if not stood or out or not down or not l._air_to_you.is_empty() or l.moving():
 				bad.append([speed, at, stood, out, down, player.global_position, l._air_to_you.size()])
@@ -693,7 +909,7 @@ func _endless_waves_checks() -> void:
 			var said: String = LabNames.of("Endless mode", p["name"])
 			if lab.knob_doc("Endless mode", p["name"]).length() < 12 or font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 180.0:
 				bad.append([p["name"], said])
-	_check("endless: its settings are in the Lab (Enemies > Endless mode), each with a name that fits and a line that says what it does", props.size() == 15 and bad.is_empty(), [props.size(), bad])
+	_check("endless: its settings are in the Lab (Enemies > Endless mode), each with a name that fits and a line that says what it does", props.size() == 17 and bad.is_empty(), [props.size(), bad])
 	_check("endless: its settings off MAIN don't keep a boss's best time from being saved", s != null and not s.fight, [])
 	var arena = lab.find_section("Arena")
 	_check("endless: the arena shows no setting that does nothing here", arena != null and not arena.props.any(func(p) -> bool: return p["name"] in ["wave_gap", "hunts_after"]), [])

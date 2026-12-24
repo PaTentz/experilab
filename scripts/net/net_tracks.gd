@@ -71,6 +71,11 @@ func sample(key: Variant, sender: Variant) -> Array:
 	return frames[0]
 
 
+## What their clock says now, as far as this game can tell.
+func clock_of(sender: Variant) -> float:
+	return now() + float(_offsets.get(sender, 0.0))
+
+
 ## The moment on their clock that is drawn here now.
 func drawn_at(sender: Variant) -> float:
 	return now() + float(_offsets.get(sender, 0.0)) - delay

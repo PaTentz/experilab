@@ -22,7 +22,8 @@ const GONE_AFTER := 2.0    ## a player who isn't here for this long: others get 
 const WAITS_FOR_ALL := 15.0   ## the first wave waits at most this long for friends still on their way in, seconds
 const IDS_EACH := 8000     ## each player numbers the enemies they bring in from their own thousands
 const ROW := 17            ## bytes an enemy takes in a packet
-const HEADER := 8
+const HEADER := 12         ## the sender's clock, and how long their place's own parts have moved
+const FEET_EASE := 15.0    ## how quickly somebody who gets on a part that moves is put on it, and let go again as they get off (more: quicker)
 
 var hits_told := 0         ## (tests) your hits on enemies another game runs...
 var hits_taken := 0        ## ...a friend's hits on those you run...
@@ -68,6 +69,8 @@ var _missing := {}         # player -> since when they aren't here
 var _you_were := {}        # how you were a moment ago in this try: starting the mode again by yourself doesn't make you whole
 var _young: Array[Fighter] = []
 var _dead := {}            # id -> Foe: it died in another game, its body still lies here
+var _runs := {}            # player -> [their clock, how long the place's own parts had moved in their game then]
+var _on_it := {}           # who (a player, or an enemy's track) -> [how far they're put from where they're seen: they ride a part that moves, how much of it (0..1)]
 var _opened_at := -1.0     # since when the leader waits for the others
 
 
@@ -92,6 +95,10 @@ func _forget() -> void:
 	_dead.clear()
 	_young.clear()
 	_missing.clear()
+	for id: int in _runs:
+		Net.tracks.forget(_run_of(id))
+	_runs.clear()
+	_on_it.clear()
 	_in_it = false
 	_before.clear()
 	_opened_at = -1.0
@@ -99,6 +106,11 @@ func _forget() -> void:
 
 static func _track(id: int) -> String:
 	return "foe%d" % id
+
+
+# How long the place's own parts have moved in this player's game, kept like where things are: between two packets it's in between.
+static func _run_of(player: int) -> String:
+	return "run%d" % player
 
 
 # ---------------------------------------------------------------- what the arena asks
@@ -197,6 +209,7 @@ func tick() -> void:
 			_ask_in = ASKS_AGAIN
 			_say("look", [], Net.fights.leader())
 		return
+	_moves_along(a)
 	_cross_off()
 	_tell_young()
 	_tell_mine()
@@ -361,7 +374,38 @@ func _put_strings(e: Foe) -> void:
 ## How it is there at the moment it's drawn at ([]: nothing has come yet).
 func how_is(id: int) -> Array:
 	var e := _foes.get(id) as Foe
-	return Net.tracks.sample(_track(id), e.runs) if e != null else []
+	return on_what_moves(Net.tracks.sample(_track(id), e.runs), e.runs, _track(id)) if e != null else []
+
+
+# The place's own parts that move are where they are in the leader's game.
+func _moves_along(a: EndlessArena) -> void:
+	var r: Array = _runs.get(Net.fights.leader(), [])
+	if leads() or r.is_empty():
+		return
+	var since := clampf(Net.tracks.clock_of(Net.fights.leader()) - float(r[0]), 0.0, 1.0)
+	a.layouts.goes_by(float(r[1]) + (since * a.layouts.speed if float(r[1]) > 0.0 else 0.0))
+
+
+## Somebody (`f`: their frame, from this player's game) who rides a part of the place that moves is seen as they were a moment ago, and by now
+## it's somewhere else: they're put on it. `who`: what to know them by.
+func on_what_moves(f: Array, from: int, who: Variant) -> Array:
+	var a := _arena() if _in_it and not f.is_empty() else null
+	var r: Array = Net.tracks.sample(_run_of(from), from) if _runs.has(from) else []
+	if a == null or r.is_empty():
+		_on_it.erase(who)
+		return f
+	var then := (r[1] as Vector3).x   # (how long it had moved there, as they stood there: not worked out from the time, their game stands still for a moment on a kill)
+	var goes: Vector3 = a.layouts.gone_since(f[1], clampf(a.layouts.run - then, 0.0, 1.5)) if a.layouts.speed > 0.0 else Vector3.ZERO
+	var it: Array = _on_it.get(who, [Vector3.ZERO, 0.0])
+	var rides := goes != Vector3.ZERO
+	var delta := get_physics_process_delta_time() if Engine.is_in_physics_frame() else get_process_delta_time()   # (enemies are asked about every tick, friends every frame)
+	it = [goes if rides else it[0], lerpf(it[1], 1.0 if rides else 0.0, 1.0 - exp(-FEET_EASE * delta))]   # (only getting on and off is eased: on it, all of it)
+	_on_it[who] = it
+	if (it[0] as Vector3).length() * float(it[1]) < 0.01:
+		return f
+	f = f.duplicate()   # (it's the kept one, maybe)
+	f[1] = (f[1] as Vector3) + (it[0] as Vector3) * float(it[1])
+	return f
 
 
 # Who it's after, as you see them.
@@ -544,8 +588,10 @@ func _send() -> void:
 	var mine := _mine()
 	if to.is_empty():
 		return
+	var a := _arena()
 	var out := StreamPeerBuffer.new()
 	out.put_double(NetTracks.now())
+	out.put_float(a.layouts.run if a != null else 0.0)
 	for e: Foe in mine:
 		_write(out, e)
 	for id: int in to:
@@ -595,8 +641,12 @@ func _read(from: int, bytes: PackedByteArray) -> void:
 	var b := StreamPeerBuffer.new()
 	b.data_array = bytes
 	var clock := b.get_double()
-	if not is_finite(clock):
+	var run := b.get_float()
+	if not is_finite(clock) or not is_finite(run):
 		return
+	if not _runs.has(from) or clock > float(_runs[from][0]):
+		_runs[from] = [clock, run]
+		Net.tracks.file(_run_of(from), from, [clock, Vector3(run, 0.0, 0.0), 0.0, 0.0])
 	frames_read += 1
 	@warning_ignore("integer_division")
 	for i in (bytes.size() - HEADER) / ROW:
@@ -626,8 +676,8 @@ func _say(what: String, args: Array = [], to := 0) -> void:
 
 
 ## (The leader) The place changes for wave `n`.
-func say_change(n: int, layout: int, goes_in: float, comes_in: float, whole: bool, practice: bool) -> void:
-	_say("change", [n, layout, goes_in, comes_in, whole, practice])
+func say_change(n: int, layout: int, goes_in: float, comes_in: float, whole: bool, practice: bool, fast: float) -> void:
+	_say("change", [n, layout, goes_in, comes_in, whole, practice, fast])
 
 
 ## Everyone is down: it's over, for all of you.
@@ -661,7 +711,7 @@ func take(from: int, m: Array) -> void:
 	if leads():
 		match what:
 			"look":
-				_say("as it is", [a.number, a.stands_in(), a.practicing()] + [_foes.values().map(_row.bind(a))], from)
+				_say("as it is", [a.number, a.stands_in(), a.practicing()] + [_foes.values().map(_row.bind(a)), a.layouts.run, a.layouts.to_move()], from)
 				if a.lost:
 					_say("lost", [], from)
 				return
@@ -689,8 +739,8 @@ func _happens(a: EndlessArena, from: int, what: String, args: Array) -> void:
 	var by_leader := from == Net.fights.leader()
 	match what:
 		"change":
-			if by_leader and NetLink.fits(args, [TYPE_INT, TYPE_INT, NetLink.NUMBER, NetLink.NUMBER, TYPE_BOOL, TYPE_BOOL]):
-				a.changes(int(args[0]), int(args[1]), float(args[2]), float(args[3]), args[4], args[5])
+			if by_leader and NetLink.fits(args, [TYPE_INT, TYPE_INT, NetLink.NUMBER, NetLink.NUMBER, TYPE_BOOL, TYPE_BOOL, NetLink.NUMBER]):
+				a.changes(int(args[0]), int(args[1]), float(args[2]), float(args[3]), args[4], args[5], float(args[6]))
 			return
 		"comes":
 			if by_leader and NetLink.fits(args, [TYPE_INT, TYPE_STRING, TYPE_VECTOR3, TYPE_INT, NetLink.NUMBER, TYPE_BOOL]) and not _foes.has(args[0]) and a.scene_of(args[1]) != null:
@@ -873,11 +923,11 @@ func _as_you_were() -> void:
 
 
 func _as_it_is(a: EndlessArena, which_try: int, args: Array) -> void:
-	if _in_it or not NetLink.fits(args, [TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_ARRAY]):
+	if _in_it or not NetLink.fits(args, [TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_ARRAY, NetLink.NUMBER, NetLink.NUMBER]):
 		return
 	_try = which_try
 	_in_it = true
-	a.is_at(args[0], args[1], args[2])
+	a.is_at(args[0], args[1], args[2], float(args[4]), float(args[5]))
 	_as_you_were()
 	for row: Variant in args[3]:
 		if not row is Array or not NetLink.fits(row, [TYPE_INT, TYPE_STRING, TYPE_VECTOR3, NetLink.NUMBER, TYPE_INT, NetLink.NUMBER, TYPE_INT, NetLink.NUMBER, TYPE_INT, TYPE_DICTIONARY]):

@@ -138,13 +138,17 @@ same_parts() {   # same_parts <line> <line>: what the parts of the enemies know 
 		said "$2" parts | tr , '\n' | grep -qx "$p" || return 1; n=$((n + 1)); done
 	[ $n -gt 0 ]
 }
+rides_right() {   # rides_right <line>...: friends on lifts were seen on them (and had to be put there: they're seen as they were a moment ago), the lifts where the leader's are
+	local x; for x in "$@"; do echo "$x" | grep -qE " rides=[1-9][0-9]+ feet=0\.[0-2][0-9]* put=(0\.[2-9]|[1-9]\.)[0-9]* behind=0\.[01]" || return 1; done
+}
 is_waves_late() {
 	h=$(net waves_late_host); j=$(net waves_late_joiner); t=$(net waves_late_third); WRONG=0
 	for k in came died alive; do [ -n "$(said "$h" $k)" ] && [ "$(said "$h" $k)" = "$(said "$j" $k)" ] && [ "$(said "$h" $k)" = "$(said "$t" $k)" ] || WRONG=1; done
 	for x in "$h" "$j" "$t"; do echo "$x" | grep -qE " hurt_by_theirs=0 .* hits_told=[1-9][0-9]* hits_taken=[1-9][0-9]* .* kinds=([89]|1[0-9]) gap=[0-2]\." || WRONG=1; done
 	[ $(sum hits_told "$h" "$j" "$t") -ge 30 ] && [ $(sum given "$h" "$j" "$t") -ge 15 ] || WRONG=1   # (who has how many is chance: all of them together)
 	same_parts "$h" "$j" && same_parts "$h" "$t" || WRONG=1
-	check "a late wave with three of you: the same enemies come, die and are alive in all three games; everyone hits everyone's; they keep turning to somebody else; nobody is hurt by one that's after a friend; each stands where its own game has it, and its parts are as they are there" $WRONG "host: $h | joiner: $j | third: $t"
+	rides_right "$h" "$j" "$t" || WRONG=1
+	check "a late wave with three of you: the same enemies come, die and are alive in all three games; everyone hits everyone's; they keep turning to somebody else; nobody is hurt by one that's after a friend; each stands where its own game has it, and its parts are as they are there; who rides a lift is seen on it" $WRONG "host: $h | joiner: $j | third: $t"
 }
 is_waves_back() {
 	h=$(net waves_back_host); j=$(net waves_back_joiner); WRONG=0
@@ -152,7 +156,8 @@ is_waves_back() {
 	for id in $(said "$h" died | tr , ' '); do said "$j" died | tr , '\n' | grep -qx "$id" || WRONG=1; done   # (what died while they were away they never saw)
 	echo "$h" | grep -qE " back=([1-9]|[1-4][0-9]) .* tries=2 " && echo "$j" | grep -q " tries=1 " || WRONG=1
 	same_parts "$h" "$j" && [ "$(said "$h" kept)" -gt 0 ] || WRONG=1   # (said long before they came back)
-	check "the joiner opened the door, the host started the mode again by itself: they're back in the same fight, as hurt as they were, with the same enemies alive, their parts as they are" $WRONG "host: $h | joiner: $j"
+	rides_right "$h" "$j" || WRONG=1
+	check "the joiner opened the door, the host started the mode again by itself: they're back in the same fight, as hurt as they were, with the same enemies alive, their parts as they are, the lifts where they are for the joiner" $WRONG "host: $h | joiner: $j"
 }
 is_version() {
 	j=$(net version_joiner)

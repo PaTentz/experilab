@@ -4,10 +4,11 @@ extends Node3D
 ## One way a hall can stand (docs/endless_mode.md): the root of a layout scene. Place Pieces in it where they stand in the hall, and
 ## EnemySpots where enemies may come in. In the game ArenaLayouts brings it: each thing right under this node is one block, which slides out
 ## of the floor, a wall or the ceiling by itself, whichever it touches (a Node3D with pieces under it: they move as one, a ramp with what it
-## leads to). The editor draws the hall's inside as an outline.
+## leads to). One that is a LevelMover goes on moving while the layout stands (lifts, ledges that come and go...): its Kind, Offset, Time, Pause
+## and Delay count, it always moves. The editor draws the hall's inside as an outline.
 
 ## The inside of the hall it stands in, from corner to corner: the blocks come out of its sides.
-@export var hall := AABB(Vector3(-36, 0, -36), Vector3(72, 32, 72))
+@export var hall := AABB(Vector3(-36, 0, -36), Vector3(72, 48, 72))
 
 
 func _ready() -> void:
@@ -23,14 +24,21 @@ func _get_configuration_warnings() -> PackedStringArray:
 	return out
 
 
-## Its blocks: for each what it is made of (Piece.parts(), placed in the layout's space).
-func blocks() -> Array[Array]:
-	var out: Array[Array] = []
+## Its blocks, ready to come out. (One that moves takes its LevelMover with it: ask once.)
+func blocks() -> Array[LayoutBlock]:
+	var out: Array[LayoutBlock] = []
 	for c in get_children():
 		var parts := []
 		_gather(c, Transform3D(), parts)
-		if not parts.is_empty():
-			out.append(parts)
+		if parts.is_empty():
+			continue
+		var mover := c as LevelMover
+		if mover != null:   # (only how it moves is needed from here on)
+			mover.owner = null
+			remove_child(mover)
+			for its in mover.get_children():
+				its.free()
+		out.append(LayoutBlock.of(parts, hall, mover))
 	return out
 
 

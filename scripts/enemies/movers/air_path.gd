@@ -11,6 +11,7 @@ const MOST := 32000        ## more cells than this, even that wide: no air paths
 const A_TICK := 500        ## cells looked at per physics tick while it's being made
 
 static var _made := {}     # (Level -> AirPath)
+static var _kept := {}     # (Level -> the rooms in it that something moves through, Array[AABB]: no way goes there)
 
 var ready := false
 var too_big := false
@@ -21,6 +22,7 @@ var _at := 0
 var _tick := -1
 var _star := AStar3D.new()
 var _box := BoxShape3D.new()
+var _not_in: Array[AABB] = []
 
 
 ## The air of the level round `f` (null: none, or too big). Asking makes it, bit by bit.
@@ -28,6 +30,7 @@ static func of(f: Node3D) -> AirPath:
 	for k: Variant in _made.keys():
 		if not is_instance_valid(k):
 			_made.erase(k)
+			_kept.erase(k)
 	for n in f.get_tree().get_nodes_in_group("level"):
 		var lv := n as Level
 		var box := lv.bounds()
@@ -35,6 +38,7 @@ static func of(f: Node3D) -> AirPath:
 			continue
 		if not _made.has(lv):
 			_made[lv] = AirPath.new(box)
+			_made[lv]._not_in.assign(_kept.get(lv, []))
 		var a: AirPath = _made[lv]
 		if a.too_big:
 			return null
@@ -43,9 +47,10 @@ static func of(f: Node3D) -> AirPath:
 	return null
 
 
-## The place changed: its air is looked at again the next time someone asks.
-static func forget(level: Level) -> void:
+## The place changed: its air is looked at again the next time someone asks. `kept`: rooms something moves through from now on, never free.
+static func forget(level: Level, kept: Array[AABB] = []) -> void:
 	_made.erase(level)
+	_kept[level] = kept
 
 
 ## It's made, or there won't be one: no need to ask again.
@@ -76,7 +81,9 @@ func _make(space: PhysicsDirectSpaceState3D) -> void:
 		var c := _cell(_at)
 		var p := _from + Vector3(c) * _cell_size
 		q.transform = Transform3D(Basis(), p)
-		var solid := space.intersect_shape(q, 4).any(func(h: Dictionary) -> bool: return not h["collider"] is CharacterBody3D)
+		var room := AABB(p - _box.size * 0.5, _box.size)
+		var solid := _not_in.any(func(b: AABB) -> bool: return b.intersects(room)) \
+			or space.intersect_shape(q, 4).any(func(h: Dictionary) -> bool: return not h["collider"] is CharacterBody3D)
 		if not solid:
 			_star.add_point(_at, p)
 			for back: Vector3i in [Vector3i(-1, 0, 0), Vector3i(0, -1, 0), Vector3i(0, 0, -1)]:

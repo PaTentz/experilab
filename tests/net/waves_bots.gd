@@ -15,7 +15,7 @@ extends RefCounted
 ## the game that runs it first and said once. A game that comes in later only has it if it was told how the parts are ("kept": how many of them
 ## were there already as this one came back; "unknown": those it never heard; "changed": those that were told another one later).
 
-const SAYS := "alive=%s names=%d came=%s died=%s moves=%d shots=%d hurt_by_theirs=%d hurt_by_mine=%d back=%d hits_told=%d hits_taken=%d given=%d taken=%d died_there=%d frames=%d waves=%d downs=%d up_again=%s lost=%d tries=%d young=%d alone_waves=%d kinds=%d gap=%.2f apart=%.2f parts=%s kept=%d unknown=%d changed=%d best=%s message=%s"   ## what each game prints at the end
+const SAYS := "alive=%s names=%d came=%s died=%s moves=%d shots=%d hurt_by_theirs=%d hurt_by_mine=%d back=%d hits_told=%d hits_taken=%d given=%d taken=%d died_there=%d frames=%d waves=%d downs=%d up_again=%s lost=%d tries=%d young=%d alone_waves=%d kinds=%d gap=%.2f apart=%.2f rides=%d feet=%.2f put=%.2f behind=%.2f parts=%s kept=%d unknown=%d changed=%d best=%s message=%s"   ## what each game prints at the end
 const MODE := "endless"
 const HITS_EVERY := 0.2       ## seconds between a bot's hits
 const HIT := 0.34             ## the share of its health each takes
@@ -26,7 +26,8 @@ const HEARD_BY_NOW := 2.5     ## the number of an enemy should be known this lon
 const LEAVES_THEM := 4.0      ## ...and the enemies are left alone for the last of them
 
 static var saw := {"came": {}, "died": {}, "moves": 0, "shots": 0, "hurt_by_theirs": 0, "hurt_by_mine": 0, "waves": 0, "up_again": false,
-	"lost": 0, "tries": 0, "gap": 0.0, "young": 0, "alone_waves": 0, "kinds": {}, "apart": 0.0, "numbers": {}, "found": [], "unknown": {}, "changed": {}, "back": 0}   # (back: your health as you came back into the same try, by yourself)
+	"lost": 0, "tries": 0, "gap": 0.0, "young": 0, "alone_waves": 0, "kinds": {}, "apart": 0.0, "numbers": {}, "found": [], "unknown": {}, "changed": {}, "back": 0,
+	"feet": [], "put": [], "behind": 0.0, "stood": 0.0}   # (back: your health as you came back into the same try, by yourself)
 
 
 ## A part of an enemy, inside its body, that knows a number.
@@ -88,9 +89,12 @@ static func _report() -> void:
 	var numbers: Array = saw.numbers.keys().map(func(id: int) -> String: return "%d:%d" % [id, saw.numbers[id]])
 	var a := Run.current.fight if Run.current != null and is_instance_valid(Run.current.fight) else null
 	var r := a.record() if a != null else {}
+	for k: String in ["feet", "put"]:
+		saw[k].sort()
+	var most := func(all: Array) -> float: return all[int(all.size() * 0.75)] if not all.is_empty() else -1.0   # (three in four are nearer: not when an enemy knocks them off it, or they get back on)
 	print("NET " + SAYS % [ids.call(alive),
 		Net.names.size(), ids.call(saw.came), ids.call(saw.died), saw.moves, saw.shots, saw.hurt_by_theirs, saw.hurt_by_mine, saw.back, w.hits_told, w.hits_taken, w.given, w.taken,
-		w.died_there, w.frames_read, saw.waves, Net.down.downs, saw.up_again, saw.lost, saw.tries, saw.young, saw.alone_waves, saw.kinds.size(), saw.gap, saw.apart, ",".join(numbers), saw.found.filter(func(id: int) -> bool: return saw.numbers.has(id)).size(), saw.unknown.size(), saw.changed.size(),
+		w.died_there, w.frames_read, saw.waves, Net.down.downs, saw.up_again, saw.lost, saw.tries, saw.young, saw.alone_waves, saw.kinds.size(), saw.gap, saw.apart, saw.feet.size(), most.call(saw.feet), most.call(saw.put), saw.behind, ",".join(numbers), saw.found.filter(func(id: int) -> bool: return saw.numbers.has(id)).size(), saw.unknown.size(), saw.changed.size(),
 		str(r.get("best_wave", 0)) + "/" + str(r.get("best_wave_together", 0)), Net.last_message])
 
 
@@ -126,6 +130,7 @@ static func _fight(tree: SceneTree, from_wave: int) -> void:
 			arena[0] = a.get_instance_id()
 			saw.tries += 1
 			a.rules.start_at = from_wave
+			a.rules.parts_move = from_wave > 1   # (each of you rides a lift there: _ride)
 			_watch(me)
 		if saw.back < 0 and saw.tries == 2 and a.number > 0:
 			saw.back = roundi(me.health)
@@ -134,6 +139,7 @@ static func _fight(tree: SceneTree, from_wave: int) -> void:
 		_look(me, a)
 		var next := false
 		if from_wave > 1:   # ---- the late waves: only fight
+			_ride(me, a)
 			if _said("--net-waves-pics") != "":
 				_picture(tree, me, a)
 			elif a.number > 0 and step[1] < LATE_TIME - LEAVES_THEM:
@@ -260,6 +266,35 @@ static func _look(me: Player, a: EndlessArena) -> void:
 				var off: float = f.global_position.distance_to(frame[NetWatch.AT])
 				saw.gap = maxf(saw.gap, minf(off, f.get_meta(&"off", 0.0)))   # (still so at the next look: the Knock jumps from wall to wall)
 				f.set_meta(&"off", off)
+
+
+# Each of you on a lift of their own: the others have to see them on it, not in it or over it, and the lifts have to be in the same place for all.
+static func _ride(me: Player, a: EndlessArena) -> void:
+	var l := a.layouts
+	saw.stood = saw.stood + 0.1 if l.is_ready() else 0.0
+	if saw.stood < 0.3:
+		return
+	var lifts := l._movers.filter(func(b: LayoutBlock) -> bool: return b.moves.offset.y > 20.0)
+	var roster: Array = Net.fights.fight.get("roster", [])
+	var mine: LayoutBlock = lifts[maxi(roster.find(Net.my_id()), 0) % lifts.size()]
+	var top := mine.global_position
+	if not Net.down.down and (absf(me.global_position.x - top.x) > 2.5 or absf(me.global_position.z - top.z) > 2.5 or absf(me.global_position.y - top.y) > 1.5):
+		me.global_position = top + Vector3.UP * 0.1
+		me.velocity = Vector3.ZERO
+		me.reset_physics_interpolation()
+	if saw.stood < 4.0:
+		return
+	if l._run_there >= 0.0:
+		saw.behind = maxf(saw.behind, absf(l._run_there - l.run))
+	for id: int in Net.remotes:
+		var r := Net.remotes[id] as RemotePlayer
+		if not is_instance_valid(r) or roster.find(id) < 0:
+			continue
+		var its: Vector3 = (lifts[roster.find(id) % lifts.size()] as LayoutBlock).get_global_transform_interpolated().origin
+		if absf(r.global_position.x - its.x) < 3.0 and absf(r.global_position.z - its.z) < 3.0 and absf(r.global_position.y - its.y) < 2.5:
+			saw.feet.append(absf(r.global_position.y - its.y))
+			var put: Array = Net.waves._on_it.get(id, [Vector3.ZERO, 0.0])
+			saw.put.append((put[0] as Vector3).length() * float(put[1]))
 
 
 static func _mine(a: EndlessArena) -> int:

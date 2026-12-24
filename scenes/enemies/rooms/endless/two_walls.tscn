@@ -6,9 +6,11 @@
 [ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/ramp.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/wall.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/level_kit/enemies/enemy_spot.tscn" id="6"]
+[ext_resource type="Script" path="res://scripts/levels/hazards/level_mover.gd" id="7"]
+[ext_resource type="Resource" path="res://resources/surfaces/endless_moving.tres" id="8"]
 
 [node name="TwoWalls" type="Node3D"]
-editor_description = "A layout of the endless mode: two thick walls you run through and along, a bridge between them, plates hanging from the ceiling. Each thing right under the top node is one block that slides in by itself (a Node3D: all under it as one). EnemySpots: where enemies come in. docs/endless_mode.md."
+editor_description = "A layout of the endless mode: two thick walls you run through and along, a bridge between them, plates hanging from the ceiling. White blocks from the walls and the ceiling. With Parts Move While You Fight on: four lifts, and high up a beam that turns. Each thing right under the top node is one block that slides in by itself (a Node3D: all under it as one). The LevelMovers are there only with that setting on. EnemySpots: where enemies come in. docs/endless_mode.md."
 script = ExtResource("1")
 
 [node name="West" type="Node3D" parent="."]
@@ -59,7 +61,7 @@ surface = ExtResource("2")
 
 [node name="Hangs" parent="PlateNorth" instance=ExtResource("3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.5, -22)
-size = Vector3(3, 22, 3)
+size = Vector3(3, 38, 3)
 surface = ExtResource("2")
 
 [node name="PlateSouth" type="Node3D" parent="."]
@@ -71,7 +73,7 @@ surface = ExtResource("2")
 
 [node name="Hangs" parent="PlateSouth" instance=ExtResource("3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.5, 22)
-size = Vector3(3, 22, 3)
+size = Vector3(3, 38, 3)
 surface = ExtResource("2")
 
 [node name="PlateHigh1" type="Node3D" parent="."]
@@ -83,7 +85,7 @@ surface = ExtResource("2")
 
 [node name="Hangs" parent="PlateHigh1" instance=ExtResource("3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 20, 22)
-size = Vector3(2.5, 14.5, 2.5)
+size = Vector3(2.5, 30.5, 2.5)
 surface = ExtResource("2")
 
 [node name="PlateHigh2" type="Node3D" parent="."]
@@ -95,7 +97,7 @@ surface = ExtResource("2")
 
 [node name="Hangs" parent="PlateHigh2" instance=ExtResource("3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 20, -22)
-size = Vector3(2.5, 14.5, 2.5)
+size = Vector3(2.5, 30.5, 2.5)
 surface = ExtResource("2")
 
 [node name="LedgeEast" parent="." instance=ExtResource("3")]
@@ -138,6 +140,114 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 13)
 size = Vector3(5, 2.5, 2)
 surface = ExtResource("2")
 
+[node name="Lift1" type="AnimatableBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 1.5, -31)
+script = ExtResource("7")
+offset = Vector3(0, 34.5, 0)
+time = 5
+pause = 1
+delay = 0
+
+[node name="Block" parent="Lift1" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -37, 0)
+size = Vector3(7, 37, 7)
+surface = ExtResource("8")
+
+[node name="Lift2" type="AnimatableBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1.5, 31)
+script = ExtResource("7")
+offset = Vector3(0, 34.5, 0)
+time = 5
+pause = 1
+delay = 6
+
+[node name="Block" parent="Lift2" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -37, 0)
+size = Vector3(7, 37, 7)
+surface = ExtResource("8")
+
+[node name="Lift3" type="AnimatableBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 1.5, -22)
+script = ExtResource("7")
+offset = Vector3(0, 24.5, 0)
+time = 3.8
+pause = 1
+delay = 2
+
+[node name="Block" parent="Lift3" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -27, 0)
+size = Vector3(8, 27, 8)
+surface = ExtResource("8")
+
+[node name="Lift4" type="AnimatableBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 1.5, 22)
+script = ExtResource("7")
+offset = Vector3(0, 24.5, 0)
+time = 3.8
+pause = 1
+delay = 6.8
+
+[node name="Block" parent="Lift4" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -27, 0)
+size = Vector3(8, 27, 8)
+surface = ExtResource("8")
+
+[node name="Beam" type="AnimatableBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 24, 0)
+script = ExtResource("7")
+kind = 2
+time = 24.0
+
+[node name="Beam" parent="Beam" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+size = Vector3(38, 1.5, 7)
+surface = ExtResource("8")
+
+[node name="Shaft" parent="Beam" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+size = Vector3(3, 24.5, 3)
+surface = ExtResource("8")
+
+[node name="SideEast" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 20, -7)
+size = Vector3(10, 1.5, 14)
+surface = ExtResource("2")
+
+[node name="SideWest" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 20, 7)
+size = Vector3(10, 1.5, 14)
+surface = ExtResource("2")
+
+[node name="SideEastHigh" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 29, 21)
+size = Vector3(10, 1.5, 14)
+surface = ExtResource("2")
+
+[node name="SideWestHigh" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 29, -21)
+size = Vector3(10, 1.5, 14)
+surface = ExtResource("2")
+
+[node name="SideNorth" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 22, -32.5)
+size = Vector3(14, 1.5, 9)
+surface = ExtResource("2")
+
+[node name="SideSouth" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 22, 32.5)
+size = Vector3(14, 1.5, 9)
+surface = ExtResource("2")
+
+[node name="CeilingEast" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 30, 0)
+size = Vector3(4, 20, 20)
+surface = ExtResource("2")
+
+[node name="CeilingWest" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 30, 0)
+size = Vector3(4, 20, 20)
+surface = ExtResource("2")
+
 [node name="Spots" type="Node3D" parent="."]
 
 [node name="Ground1" parent="Spots" instance=ExtResource("6")]
@@ -165,10 +275,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0.1, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -29)
 
 [node name="Ground9" parent="Spots" instance=ExtResource("6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0.1, -22)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0.1, -19)
 
 [node name="Ground10" parent="Spots" instance=ExtResource("6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0.1, 22)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0.1, 19)
 
 [node name="Ground11" parent="Spots" instance=ExtResource("6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 8.1, 8)
@@ -195,7 +305,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 15, 12)
 slot = "air"
 
 [node name="Air4" parent="Spots" instance=ExtResource("6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 22, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 31, -10)
 slot = "air"
 
 [node name="Air5" parent="Spots" instance=ExtResource("6")]
@@ -211,5 +321,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18, -33)
 slot = "air"
 
 [node name="Air8" parent="Spots" instance=ExtResource("6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 24, 14)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 33, 16)
+slot = "air"
+
+[node name="Air9" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 30, 10)
+slot = "air"
+
+[node name="Air10" parent="Spots" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 34, -10)
 slot = "air"

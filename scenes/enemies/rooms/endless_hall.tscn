@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/level_kit/zones/fall_line.tscn" id="6"]
 
 [node name="EndlessHall" type="Node3D"]
-editor_description = "The hall of the endless mode: 72 x 72 m inside, 32 m high, empty. What stands in it changes after each wave: the layouts in rooms/endless/ (docs/endless_mode.md)."
+editor_description = "The hall of the endless mode: 72 x 72 m inside, 48 m high, empty. What stands in it changes after each wave: the layouts in rooms/endless/ (docs/endless_mode.md)."
 
 [node name="Level" type="Node3D" parent="."]
 script = ExtResource("1")
@@ -22,28 +22,28 @@ size = Vector3(76, 2, 76)
 surface = ExtResource("3")
 
 [node name="Ceiling" parent="Level" instance=ExtResource("2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 32, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 48, 0)
 size = Vector3(76, 3, 76)
 surface = ExtResource("3")
 
 [node name="WallNorth" parent="Level" instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, -37)
-size = Vector3(76, 38, 2)
+size = Vector3(76, 54, 2)
 surface = ExtResource("3")
 
 [node name="WallSouth" parent="Level" instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 37)
-size = Vector3(76, 38, 2)
+size = Vector3(76, 54, 2)
 surface = ExtResource("3")
 
 [node name="WallEast" parent="Level" instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, -2, 0)
-size = Vector3(2, 38, 76)
+size = Vector3(2, 54, 76)
 surface = ExtResource("3")
 
 [node name="WallWest" parent="Level" instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, -2, 0)
-size = Vector3(2, 38, 76)
+size = Vector3(2, 54, 76)
 surface = ExtResource("3")
 
 [node name="FallLine" parent="." instance=ExtResource("6")]
@@ -54,28 +54,28 @@ kills = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5, 0)
 sky = ExtResource("5")
 fade = 0.1
-size = Vector3(90, 60, 90)
+size = Vector3(90, 70, 90)
 
 [node name="Light" type="Node3D" parent="."]
 
 [node name="Top" type="OmniLight3D" parent="Light"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 29, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 40, 6)
 light_color = Color(0.85, 0.88, 0.95, 1)
-light_energy = 8
-omni_range = 75
+light_energy = 11.0
+omni_range = 90.0
 shadow_enabled = true
 
 [node name="Fill1" type="OmniLight3D" parent="Light"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 22, -20)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 34, -20)
 light_color = Color(0.85, 0.88, 0.95, 1)
 light_energy = 2.5
-omni_range = 45
+omni_range = 50.0
 
 [node name="Fill2" type="OmniLight3D" parent="Light"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 22, 20)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 34, 20)
 light_color = Color(0.85, 0.88, 0.95, 1)
 light_energy = 2.5
-omni_range = 45
+omni_range = 50.0
 
 [node name="Fill3" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 14, -5)

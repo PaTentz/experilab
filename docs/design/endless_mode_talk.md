@@ -137,3 +137,10 @@ nearly at the ceiling. The highest thing to stand on is at 20 m. Things only mov
 - Only up and down: running along a wall that moves sideways doesn't work (checked before), going up and down it carries you.
 - Worst thing: enemies that walk can't follow you up there, so high up is safe unless enough of them fly or shoot.
 **User:** "yes and if more "changing" things are needed, put them"
+**Built (2026-12-24):** 48 m high. Four lifts in each layout, up to 26 or 36 m. What Claude put on top of them, one more thing in each: hanging columns that go up and down (crossing), ledges high up that slide out of
+the walls and back in (staircase), a big beam that turns under the ceiling (two walls). All that moves is rust-coloured.
+**Looked up by Claude:** in wave 9, standing still for 50 seconds, you lose about half as much health on a lift as on the floor. How fast it all moves is Claude's guess: a setting.
+**User:** "there should be a bit more white parts changing (maybe some more from the sides, and on the top)?"
+**User:** "disable the moving ones for now" and "i dont really need MOVING parts of the arena now. i just need the white changing parts between  waves"
+**Built (2026-12-24):** the moving parts are out: a setting brings them back (Lab > Enemies > Endless mode > Parts Move While You Fight). Eight or nine more white blocks in each layout, out of the side walls and down from the ceiling.
+**Looked up by Claude:** in the same 50 seconds of wave 9 you lose 730 to 980 health standing on a white floor 22 or 32 m up, 1090 to 1220 on the ground: a little safer up there, no hiding place.

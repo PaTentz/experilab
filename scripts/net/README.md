@@ -77,7 +77,10 @@ something no animation shows needs that sent.
   game says it again to the new one. Dead for you is dead for all: you tell everyone yourself.
 - it changes hands between two attacks when somebody else is a lot nearer, and at once when the one it's after is down or gone.
 
-Over the line: `Msg.WAVES`, how they are, 30 times a second, 17 bytes for each; `Msg.WAVE`, what happens, once. Whoever comes in, or starts
+- the parts of the place that move by themselves go by one time (`ArenaLayouts.run`): everyone keeps to the leader's. A friend on a lift is seen as
+  they were a moment ago, so they're put on it where it is now (`on_what_moves()`).
+
+Over the line: `Msg.WAVES`, how they are, 30 times a second, 17 bytes for each (and once, how long the place's parts have moved); `Msg.WAVE`, what happens, once. Whoever comes in, or starts
 again by themselves, asks how things stand ("look") and goes on from there.
 
 A new enemy needs nothing, as long as what you see of it comes from its moves, or from where it is and whom it's after: those are right in every

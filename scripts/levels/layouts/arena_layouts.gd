@@ -1,24 +1,32 @@
 class_name ArenaLayouts
 extends Node3D
 ## The layouts a hall can stand in, and the change from one to the next (docs/endless_mode.md): the old one's blocks slide back in, then the
-## new one's slide out. Put it in the arena, at the middle of its hall's floor. While nothing changes everything stands still.
+## new one's slide out. Put it in the arena, at the middle of its hall's floor. While nothing changes everything stands still but the blocks
+## that move by themselves (LayoutBlock.moves): those go by one time (`run`), so with friends they're in the same place for all of you.
 ##
 ## What enemies know of the place changes with it: where they can walk is baked for each layout as the hall starts (LevelNav.plan_with), and
-## where they can fly is looked at again (AirPath).
+## where they can fly is looked at again (AirPath). Neither goes through the room a block needs that moves by itself, wherever it is just then.
 
 const AHEAD := 3       ## a block that would press you against something this many ticks from now is air to you till you're out of it...
 const NEAR := 0.4      ## ...or that has you this near to it, metres
 const DEEP := 0.3      ## so is one you're this deep in, metres...
 const FOR_TICKS := 3   ## ...for this many ticks
+const CATCHES_UP := 2.0   ## (with friends) a second behind where the leader's are: they move this many times faster on top, till they're there
 
 ## The layouts: scenes with an ArenaLayout on top.
 @export var layouts: Array[PackedScene] = []
 
-static var _plans := {}   # (a layout's file -> where enemies can walk in it: the same every time)
+static var _plans := {}   # (a layout's file, with what moves in it or without -> where enemies can walk in it: the same every time)
 
 var now := -1             ## which one stands (-1: none yet, the hall is empty)
+var run := 0.0            ## for how many seconds the blocks that move by themselves have done so in this one
+var speed := 0.0          ## how fast they do (1 = as the layout says, 0 = this one came without them)
 var _next := -1           # the one that comes once the old one is gone
 var _comes_in := 1.0
+var _fast := 0.0
+var _asked := {}          # (the paths being made)
+var _run_there := -1.0    # (with friends) `run` in the leader's game (-1: this one goes by itself)
+var _movers: Array[LayoutBlock] = []     # those of the one that stands
 var _blocks: Array[Array] = []           # each layout's LayoutBlocks
 var _spots: Array[Dictionary] = []       # each layout's {"ground", "air"}: places in the world
 var _level: Level
@@ -31,44 +39,57 @@ func _ready() -> void:
 	_level = get_parent().find_children("*", "Level", true, false)[0] as Level
 	for scene in layouts:
 		var l := scene.instantiate() as ArenaLayout
-		var blocks: Array[LayoutBlock] = []
-		for parts: Array in l.blocks():
-			var b := LayoutBlock.of(parts, l.hall)
+		var blocks := l.blocks()
+		for b in blocks:
 			add_child(b)
-			blocks.append(b)
 		_blocks.append(blocks)
 		var places := {}
 		for slot: String in ["ground", "air"]:
 			places[slot] = global_transform * l.spots(slot)
 		_spots.append(places)
 		l.free()
-		_plan(scene.resource_path, blocks)
+		_plan(_blocks.size() - 1, false)
+
+
+# Which paths are for this layout, with what moves in it or without.
+func _paths(which: int, with_movers: bool) -> String:
+	return layouts[which].resource_path + (" moving" if with_movers else "")
 
 
 # Where enemies can walk in this layout: baked once, on a thread.
-func _plan(file: String, blocks: Array[LayoutBlock]) -> void:
-	if _plans.has(file) or _level.nav == null:
+func _plan(which: int, with_movers: bool) -> void:
+	var name_ := _paths(which, with_movers)
+	if _plans.has(name_) or _asked.has(name_) or _level.nav == null:
 		return
+	_asked[name_] = true
 	var all := StaticBody3D.new()   # (all of it as it will stand, only for a moment)
-	for b in blocks:
+	for b: LayoutBlock in _blocks[which]:
+		if b.moves != null and not with_movers:
+			continue
 		for s: Array in b.solid:
 			all.add_child(Piece.shape_node(s[0], s[1], null))
 	add_child(all)
-	_level.nav.plan_with(all, func(plan: NavigationMesh) -> void: _plans[file] = plan)
+	_level.nav.plan_with(all, func(plan: NavigationMesh) -> void: _plans[name_] = plan)
 	all.free()
 
 
-## Into this layout: what stands goes in `goes_in` seconds, then it comes in `comes_in`.
-func change_to(which: int, goes_in: float, comes_in: float) -> void:
+## Into this layout: what stands goes in `goes_in` seconds, then it comes in `comes_in`. Its blocks that move by themselves do so `fast` as fast as
+## it says, and go on from `from` seconds into it (`fast` 0: it comes without them).
+func change_to(which: int, goes_in: float, comes_in: float, fast := 1.0, from := 0.0) -> void:
 	_next = which
 	_comes_in = comes_in
+	_fast = fast
+	_plan(which, fast > 0.0)
+	run = from
+	_run_there = -1.0
 	for b: LayoutBlock in _standing():
-		b.go(false, goes_in)
+		if b.out > 0.0 or b.moving():
+			b.go(false, goes_in)
 
 
 ## It stands, and the enemies know their way in it.
 func is_ready() -> bool:
-	return now >= 0 and _next < 0 and not moving() and _plans.has(layouts[now].resource_path)
+	return now >= 0 and _next < 0 and not moving() and _plans.has(_paths(now, speed > 0.0))
 
 
 func moving() -> bool:
@@ -78,6 +99,11 @@ func moving() -> bool:
 ## The one that stands, or is on its way in (-1: none yet).
 func to_come() -> int:
 	return _next if _next >= 0 else now
+
+
+## How fast its parts that move do so (0: it has none).
+func to_move() -> float:
+	return _fast
 
 
 ## Any but the one that stands.
@@ -98,33 +124,76 @@ func title(which: int) -> String:
 	return layouts[which].resource_path.get_file().get_basename()
 
 
+## (With friends) How long they have moved in the leader's game: here they keep to that.
+func goes_by(run_there: float) -> void:
+	_run_there = run_there
+
+
+## Somebody seen as they were `ago` seconds before now, their feet at `feet`: how far what they stood on has gone since (ZERO: that doesn't move).
+func gone_since(feet: Vector3, ago: float) -> Vector3:
+	if ago <= 0.0 or moving():
+		return Vector3.ZERO
+	var at := to_local(feet)
+	for b in _movers:
+		if b.reach.grow(LayoutBlock.FEET).has_point(at):
+			var by := b.gone_since(at, ago)
+			if by != Vector3.ZERO:
+				return global_basis * by
+	return Vector3.ZERO
+
+
 func _standing() -> Array:
 	return _blocks[now] if now >= 0 else []
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var was := moving()
 	if _next >= 0 and not _standing().any(func(b: LayoutBlock) -> bool: return b.moving()):
 		_let_go()
 		now = _next
 		_next = -1
+		speed = _fast
+		_movers.assign(_standing().filter(func(b: LayoutBlock) -> bool: return b.moves != null and speed > 0.0))
 		for b: LayoutBlock in _standing():
-			b.go(true, _comes_in)
-	elif was or not _air_to_you.is_empty():
+			if b.moves == null or speed > 0.0:
+				b.at = run
+				b.go(true, _comes_in)
+	elif was or not _air_to_you.is_empty() or not _movers.is_empty():
 		_keep_you_whole()
+	if not moving():
+		_move_on(delta)
 	if not _air_known and not moving():
 		_air_known = AirPath.settled(self)   # (a little every tick)
 	elif moving():
 		_air_known = false
-		AirPath.forget(_level)
+		AirPath.forget(_level, _needed())
 	_tell_walkers()
+
+
+# The blocks that move by themselves go on. (They're put there after this, each by itself: LayoutBlock.)
+func _move_on(delta: float) -> void:
+	var by := delta * speed
+	if _run_there >= 0.0:
+		by *= clampf(1.0 + (_run_there - run) * CATCHES_UP, 0.0, 1.0 + CATCHES_UP)
+	run += by
+	for b in _movers:
+		b.at = run
+
+
+# The rooms they need, in the world.
+func _needed() -> Array[AABB]:
+	var out: Array[AABB] = []
+	for b in _movers:
+		for room in b.rooms:
+			out.append(global_transform * room)
+	return out
 
 
 # The walkers' paths go by the layout that stands (once it's baked).
 func _tell_walkers() -> void:
 	if _level.nav == null or now < 0 or moving():
 		return
-	var plan := _plans.get(layouts[now].resource_path) as NavigationMesh
+	var plan := _plans.get(_paths(now, speed > 0.0)) as NavigationMesh
 	if plan != null and _level.nav.navigation_mesh != plan:
 		_level.nav.use(plan)
 

@@ -569,7 +569,7 @@ func _draw_remotes() -> void:
 			r.setup(String(names[id]), id)
 			me.get_parent().add_child(r)
 			remotes[id] = r
-		r.place(f)
+		r.place(waves.on_what_moves(f, id, id))
 		foes.stand_in(r, runs_here() and not fights.watched_place() and not fights.shared_out())   # (one who only watches: its boss doesn't know they're there. Waves: what goes for them, their game runs)
 		r.set_hittable(ff and party.can_hit(id) and not r.out_of_it())
 		r.set_partner(party.partner(id))

@@ -26,12 +26,25 @@ extends Node
 @export_range(0.1, 10.0, 0.1, "or_greater", "suffix:s") var goes_in := 1.0         ## seconds the old blocks take to go. Less: they're faster
 @export_range(0.1, 10.0, 0.1, "or_greater", "suffix:s") var comes_in := 1.5        ## seconds the new blocks take to come. Less: they're faster, and throw you up harder
 
+@export_group("While you fight")
+@export var parts_move := false                                             ## parts that keep moving during a wave are there too (rust-coloured): lifts, hanging columns, ledges that come and go, a beam that turns. Off: only what stands still
+@export_range(0.1, 4.0, 0.05, "or_greater") var parts_speed := 1.0          ## how fast they move (2 = twice as fast)
+
 var lab_section := "Endless mode"   ## in the Lab (LabKnobs)
 var lab_tab := "Enemies"
 
 
 func _init() -> void:
 	LabKnobs.join(self)
+
+
+func lab_needs() -> Dictionary:
+	return {"parts_speed": {"parts_move": [true]}}
+
+
+## How fast the parts that move do so in the next wave (0: there are none).
+func moves() -> float:
+	return parts_speed if parts_move else 0.0
 
 
 ## The points wave `n` has.
