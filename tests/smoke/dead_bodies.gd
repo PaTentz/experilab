@@ -50,10 +50,24 @@ func _clear_way(player, piece) -> Vector3:
 	var from := Vector3.ZERO
 	for i in 96:   # (round it, from flat to nearly straight above)
 		from = piece.middle() + Vector3(0, sin(0.35 + 0.3 * (i / 24)), cos(0.35 + 0.3 * (i / 24))).rotated(Vector3.UP, TAU * i / 24.0) * 2.0
-		var q := PhysicsRayQueryParameters3D.create(from, piece.middle(), 1 << 7)
-		if player.get_world_3d().direct_space_state.intersect_ray(q).get("collider") == piece:
+		if _hits_first(player, from, piece):
 			break
 	return from
+
+
+## A shot from there at the middle of this piece hits it, and not something else of the body.
+func _hits_first(player, from: Vector3, piece) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(from, piece.middle(), 1 << 7)
+	return player.get_world_3d().direct_space_state.intersect_ray(q).get("collider") == piece
+
+
+## The first piece called one of these that still hangs on it and that you can hit (it may lie on its own arm: then what's on top gets the shot). Null: none.
+func _in_sight(player, b, names: Array):
+	for called: String in names:
+		for p in b.pieces:
+			if p.called == called and p.on != null and _hits_first(player, _clear_way(player, p), p):
+				return p
+	return null
 
 
 func _hanging(b) -> int:
@@ -96,12 +110,17 @@ func _stages_checks(player) -> void:
 
 	# Every hit: blood, a jerk, and what you hit comes off. After 3 it's opened up, the 8th bursts it.
 	var rows := []
-	var names := ["ForearmR", "ShinL", "Chest", "ForearmL", "ThighL", "Chest", "Chest", "Chest"]
+	var arms := ["ForearmR", "ForearmL", "ArmR", "ArmL"]
+	var legs := ["ShinL", "ShinR", "ThighL", "ThighR"]
+	var shots := [arms, legs, ["Chest"], arms, legs, ["Chest"], ["Chest"], ["Chest"]]
 	var before: ArrayMesh = b.pieces.filter(func(p) -> bool: return p.called == "Chest")[0].skins[0].mesh
 	var burst_at := 0
-	for i in names.size():
-		var target = b.pieces.filter(func(p) -> bool: return p.called == names[i])[0]
-		var was := {"hangs": _hanging(b), "blood": fx.blood.landed, "on": target.on != null}
+	for i in shots.size():
+		var target = _in_sight(player, b, shots[i]) if shots[i].size() > 1 else b.pieces.filter(func(p) -> bool: return p.called == shots[i][0])[0]
+		if target == null:
+			rows.append({"what": "nothing in sight of %s" % [shots[i]], "jerk": 0.0, "drops": 0, "off": false, "hits": b.hits, "open": b.is_open})
+			continue
+		var was := {"hangs": _hanging(b), "blood": fx.blood.landed, "on": target.on != null, "went": target.linear_velocity}
 		_shoot(player, target)
 		await physics_frame
 		var blood_out: int = fx.blood.flying()
@@ -109,12 +128,12 @@ func _stages_checks(player) -> void:
 		if not is_instance_valid(b) or b.is_queued_for_deletion():
 			burst_at = i + 1
 			break
-		rows.append({"what": names[i], "jerk": snappedf(target.linear_velocity.length(), 0.1), "drops": blood_out, "off": was["on"] and target.on == null,
+		rows.append({"what": target.called, "jerk": snappedf((target.linear_velocity - was["went"]).length(), 0.1), "drops": blood_out, "off": was["on"] and target.on == null,
 			"hits": snappedf(b.hits, 0.01), "open": b.is_open})
 		await _frames(25)
 	var limbs := rows.filter(func(r: Dictionary) -> bool: return r["what"] != "Chest")
 	_check("dead body: every shot jerks it and throws blood, more each time; an arm or a leg you hit comes off, the chest doesn't",
-		rows.size() == 7 and rows.all(func(r: Dictionary) -> bool: return r["drops"] > 15 and (r["jerk"] > 2.0 or r["what"] == "Chest"))
+		rows.size() == 7 and rows.all(func(r: Dictionary) -> bool: return r["drops"] > 15 and r["jerk"] > (0.4 if r["what"] == "Chest" else 2.0))
 		and limbs.size() == 4 and limbs.all(func(r: Dictionary) -> bool: return r["off"]) and rows.filter(func(r: Dictionary) -> bool: return r["what"] == "Chest" and r["off"]).is_empty(), rows)
 	_check("dead body: the 3rd hit opens it up (ribs and guts), the 8th bursts it", rows.size() == 7 and not rows[1]["open"] and rows[2]["open"] and burst_at == 8, [burst_at, rows.map(func(r: Dictionary) -> bool: return r["open"])])
 	var lumps: int = fx.kills.pieces.filter(func(p) -> bool: return is_instance_valid(p)).size()
@@ -279,7 +298,7 @@ func _weapon_checks(player) -> void:
 
 	# A blast of pellets on one loose arm, all in one step: it goes to lumps, and that's the end of it (it once hung the game).
 	b = await _dead_one(player)
-	var arm = b.pieces.filter(func(p) -> bool: return p.called == "ForearmL")[0]
+	var arm = _in_sight(player, b, ["ForearmL", "ForearmR"])
 	b._comes_off(arm)
 	await _frames(40)
 	var pellets = load("res://scripts/weapons/gun/gun_shot.gd").new()
@@ -461,7 +480,7 @@ func _settings_checks(player) -> void:
 	look.hits_to_open = was["hits_to_open"]
 	look.part_off_damage = 25.0
 	b = await _dead_one(player)
-	var arm = b.pieces.filter(func(p) -> bool: return p.called == "ForearmL")[0]
+	var arm = _in_sight(player, b, ["ForearmL", "ForearmR", "ShinL", "ShinR"])
 	var held := []
 	for i in 3:
 		_shoot(player, arm)
