@@ -52,7 +52,7 @@ each game decides by itself what hits its own player, so parrying and dashing fe
 ## How a friend looks (2026-12-23)
 
 **Looked up:**
-- Today a friend is a plain suit with a helmet, in a colour of their own (`scenes/net/friend_body.tscn`, moved by `scripts/net/remote_player.gd`; nothing else uses it).
+- Today a friend is a plain suit with a helmet, in a colour of their own (`friend_body`, a scene of its own then, moved by `scripts/net/remote_player.gd`; nothing else uses it).
 - The new character (`docs/design/player_body.md`) is whole only outside the game, stiff, about 247,000 triangles; today's friend has 8,500. As pieces the game already has his chest, arms, hands,
   legs, boots and coat (made for your own view). Missing as pieces: his head, the high collar, the long strips off his back. He also needs lighter versions.
 - How his legs run, jump, dash and slide, and how his coat blows, is already made (`body_legs.gd`, for your own view, switched off).

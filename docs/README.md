@@ -66,6 +66,10 @@ In [design/](design/). What was said, decided and left open. The pages above say
 |---|---|
 | [the_game.md](design/the_game.md) | What the whole game could be |
 | [enemies_and_bosses_talk.md](design/enemies_and_bosses_talk.md) | Every talk about enemies and bosses, oldest first; a later entry overrules an earlier one |
+| [places_and_levels_talk.md](design/places_and_levels_talk.md) | The talk about places and levels, oldest first; a later entry overrules an earlier one |
+| [graphics_talk.md](design/graphics_talk.md) | The talk about the graphics, oldest first |
+| [online_talk.md](design/online_talk.md) | The talk about playing online with friends |
+| [many_at_once_plan.md](design/many_at_once_plan.md) | The plan for many enemies and shots at once |
 | [weapons_redesign.md](design/weapons_redesign.md) | Weapons for a fast game: step 1 is built, the rest is a proposal |
 | [weapon_looks.md](design/weapon_looks.md) | How the weapons look, and the talk about the parry |
 | [vertigo_look.md](design/vertigo_look.md) | How VERTIGO looks |
