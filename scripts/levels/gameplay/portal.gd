@@ -168,7 +168,7 @@ func _ready() -> void:
 ## A boss door: everything from its mode (an unknown key: a sealed frame, and a warning).
 func _take_mode() -> void:
 	var m := Modes.get_mode(Modes.id_for_key(mode_key))
-	if m == null or not m.is_fight():
+	if m == null or not m.has_a_door():
 		push_warning("Portal %s: no fight \"%s\": sealed" % [name, mode_key])
 		sealed = true
 		color = Color(0.5, 0.5, 0.6)

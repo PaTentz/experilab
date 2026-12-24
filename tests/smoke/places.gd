@@ -328,6 +328,45 @@ func _pit_door_checks() -> void:
 	Trip.fight_left = -1
 
 
+## ENDLESS, the third one: in, the waves begin, you die, "leave": out of the same door.
+func _endless_door_checks() -> void:
+	var door = current_scene.find_child("EndlessDoor", true, false)
+	_check("vertigo: the endless mode's door is on the plaza: open, its own colour, with its beam", door != null and not door.locked() and door.get_node_or_null("Beam") != null
+		and door.interact_prompt() == "enter ENDLESS" and ["BladeDoor", "PitDoor"].all(func(n: String) -> bool: return not door.color.is_equal_approx(current_scene.find_child(n, true, false).color)), [door])
+	if door == null:
+		return
+	var FR = load("res://scripts/enemies/arena/fight_records.gd")
+	var kept := [FR.all.duplicate(true), FR.path, FR.loaded]
+	FR.path = "user://test_endless_door.json"
+	FR.all = {}
+	FR.loaded = true
+	var in_mode := func(m: int) -> bool:
+		var r = get_first_node_in_group("run")
+		var q = get_first_node_in_group("player")
+		return r != null and is_instance_valid(r) and r.mode == m and q != null and q.is_node_ready() and not root.get_node("Transition").busy()
+	await _until(func() -> bool: return not root.get_node("Transition").busy(), 600)
+	var went: bool = await _door_enter("EndlessDoor")
+	var there: bool = await _until(func() -> bool: return in_mode.call(33) and get_first_node_in_group("fight_arenas") != null and get_first_node_in_group("fight_arenas").number == 1, 1500)
+	var trip: bool = there and get_first_node_in_group("run").trip
+	var over := false
+	if there:
+		var ar = get_first_node_in_group("fight_arenas")
+		var me = get_first_node_in_group("player")
+		me.invulnerable = false
+		me.take_hit(1.0e6, Vector3.ZERO, "test")
+		over = await _until(func() -> bool: return ar.lost and ar.since_end() >= ar.retry_delay, 600)
+		ar.leave()
+	var home: bool = over and await _until(func() -> bool: return in_mode.call(7) and current_scene.find_child("EndlessDoor", true, false) != null, 1500)
+	await _frames(30)
+	var at: Vector3 = get_first_node_in_group("player").global_position
+	_check("vertigo: in by the endless mode's door, the first wave begins, you die, and \"leave\" takes you out of that door again",
+		went and there and trip and over and home and at.distance_to(current_scene.find_child("EndlessDoor", true, false).exit_point()) < 1.0, [went, there, trip, over, home, at])
+	FR.all = kept[0]
+	FR.path = kept[1]
+	FR.loaded = kept[2]
+	Trip.clear()
+
+
 ## VERTIGO: the tall hub. One fight door for now, THE BLADE's (2026-12-19): its other frames
 ## are sealed. Spawn on the street, the model city, updrafts (lift, top out,
 ## give air jumps back, Lab switch), time per height band, and a trip out of a door and back
@@ -338,8 +377,8 @@ func _vertigo_checks() -> void:
 	var lvl = current_scene.get_node_or_null("Vertigo")
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
-	_check("vertigo: built, two doors open (THE BLADE's and THE PIT's) and nine frames sealed, no boss in it", lvl != null and get_nodes_in_group("portals").size() == 2 \
-		and get_nodes_in_group("reserved_doors").size() == 9 and get_nodes_in_group("fighters").is_empty(),
+	_check("vertigo: built, three doors open (THE BLADE's, THE PIT's, the endless mode's) and eight frames sealed, no boss in it", lvl != null and get_nodes_in_group("portals").size() == 3 \
+		and get_nodes_in_group("reserved_doors").size() == 8 and get_nodes_in_group("fighters").is_empty(),
 		[lvl, get_nodes_in_group("portals").size(), get_nodes_in_group("reserved_doors").size()])
 	_check("vertigo: you start on the street, the spire's room holds the model city", player.is_on_floor() and absf(player.global_position.y) < 0.3 \
 		and lvl.get_node("ModelCity").get_child_count() > 5, [player.global_position])
@@ -399,8 +438,8 @@ func _vertigo_checks() -> void:
 	# Built in the editor (scenes/levels/vertigo/vertigo.tscn): its pieces became the city (none left as
 	# nodes), the hook posts are counted from the purple ones, its doors are the placed parts.
 	var left_pieces: int = lvl.find_children("*", "Piece", true, false).size()
-	_check("vertigo: built from its scene: 400+ pieces taken in, none left; hook points from the purple posts; the placed doors (THE BLADE's, THE PIT's, nine sealed)",
-		lvl.pieces_taken > 400 and left_pieces == 0 and lvl.hook_points.size() >= 10 and lvl.door_spots().keys() == ["blade", "beast"] and _sealed_doors(lvl) == 9,
+	_check("vertigo: built from its scene: 400+ pieces taken in, none left; hook points from the purple posts; the placed doors (THE BLADE's, THE PIT's, the endless mode's, eight sealed)",
+		lvl.pieces_taken > 400 and left_pieces == 0 and lvl.hook_points.size() >= 10 and lvl.door_spots().keys() == ["blade", "beast", "endless"] and _sealed_doors(lvl) == 8,
 		[lvl.pieces_taken, left_pieces, lvl.hook_points.size(), lvl.door_spots().keys(), _sealed_doors(lvl)])
 	_check("vertigo: no enemies are sent in (the old ones are in legacy/)", current_scene.find_child("Encounters", true, false) == null \
 		and get_nodes_in_group("enemies").is_empty())
@@ -412,6 +451,7 @@ func _vertigo_checks() -> void:
 	await _arcade_checks()
 	await _blade_door_checks()
 	await _pit_door_checks()
+	await _endless_door_checks()
 	# A trip with the door back switched on (off for now): it lands you at the door you took in VERTIGO.
 	lab.set_value("Lab", "door_back_in_fights", true)
 	var test_door = _open_test_door("Sealed1", "dummy")

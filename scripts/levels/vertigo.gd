@@ -16,7 +16,7 @@ extends HubLevel
 ##   THE ALLEY (north)  176 m straight
 ##   THE PLAZA          the spire (ledges spiral to the top), low cover, a water tower to blast-jump up
 ## Hidden: a room in the spire's base with a model of the whole city, a sewer, a hollow tower, an island in the sky.
-## Two doors are open (THE BLADE, THE PIT); the sealed ones wait for bosses that don't exist yet.
+## Three doors are open (THE BLADE, THE PIT, ENDLESS: the waves); the sealed ones wait for bosses that don't exist yet.
 ## By the spawn: the Consultant in his booth, the arcade across the street from him, and behind
 ## you, through the arch in the south wall, the leprechaun park.
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up

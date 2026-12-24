@@ -63,7 +63,7 @@ func _ready() -> void:
 	GameFlow.mode = mode
 	if Trip.to != mode:   # (picked something else, in the menu or the Lab: not a door trip any more)
 		Trip.to = -1
-	trip = Trip.to == mode and info.is_fight()
+	trip = Trip.to == mode and info.has_a_door()
 	_build_place.call_deferred()
 	_setup.call_deferred()
 

@@ -3,7 +3,7 @@
 Waves of enemies without an end, each harder than the one before, in a hall that changes by itself between them. You start every try the same and play till you die. The furthest wave
 you reached is kept. What was said about it: [design/endless_mode_talk.md](design/endless_mode_talk.md).
 
-**Play it:** Lab (F1) > PLAY > "ENDLESS (waves without an end)".
+**Play it:** the yellow door on VERTIGO's plaza, left of the spire as you come from the start (`EndlessDoor`). Or Lab (F1) > PLAY > "ENDLESS (waves without an end)".
 
 ## How a wave goes
 

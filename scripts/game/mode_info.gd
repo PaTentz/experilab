@@ -36,6 +36,9 @@ extends Resource
 ## Off: everyone who went in has one of their own.
 @export var friends_watch := false
 
+## A fight that isn't about a boss: waves of enemies until you die (the endless mode). Its door and "leave" work as a boss's do.
+@export var waves := false
+
 @export_group("Door")
 @export var door_color := Color.WHITE       ## its door's color, in any hub
 @export var door_gate := false              ## its door stays locked until every tutorial boss is beaten (no mode uses it: all doors are open)
@@ -45,3 +48,8 @@ extends Resource
 ## Does it name a boss (its door, the codex, the recordings)? Run itself goes by the scene: an arena is a fight.
 func is_fight() -> bool:
 	return fighter != null
+
+
+## Can a hub's door lead to it?
+func has_a_door() -> bool:
+	return is_fight() or waves
