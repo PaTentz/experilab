@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BodyPose" format=3]
+
+[ext_resource type="Script" path="res://scripts/third_person/body_pose.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+quick = 3.2
+hips_at = Vector3(0.14, 0.5, 0.02)
+hips = Vector3(-24, 18, 0)
+chest = Vector3(-46, -4, 8)
+tilt = Vector3(0, 0, 44)
+foot_r = Vector3(0.5, 0.3, -0.44)
+foot_l = Vector3(0.34, 0.16, 0)
+toes_r = -8
+toes_l = -36
+knee_r = Vector3(0.3, 0.7, -1)
+knee_l = Vector3(0.1, 0.6, -1)
+sword_at = Vector3(0.5, -0.06, 0.12)
+sword_points = Vector3(0.75, 0.4, 0.5)
+left_at = Vector3(-0.3, -0.5, 0.02)
+left_points = Vector3(-0.2, -0.8, -0.4)

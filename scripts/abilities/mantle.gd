@@ -42,6 +42,7 @@ var _t := 0.0
 var _cd := 0.0
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
+var edge := Transform3D.IDENTITY   ## the edge of the ledge you climb, ahead of you: X along it, Z out of its wall (third person: his hand goes there)
 var _dir := Vector3.ZERO
 var _speed_in := 0.0
 var _short := 1.0   ## shortened()
@@ -104,6 +105,9 @@ func try_start(on_floor: bool, _hvel: Vector3, wish: Vector3) -> void:
 	_from = player.global_position
 	_to = ahead["top"]
 	_dir = wish
+	var out: Vector3 = ahead["out"]
+	var to_wall := (ahead["gap"] as float) + (player.collider.shape as CapsuleShape3D).radius / maxf(-wish.dot(out), 0.3)   # (you touch a wall at a slant with your side)
+	edge = Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), Vector3(_from.x, _to.y, _from.z) + wish * to_wall)
 	_plan(ahead["gap"], _speed_coming_in())
 	_grab()
 
@@ -118,7 +122,7 @@ func _may_grab(on_floor: bool, wish: Vector3) -> bool:
 	return not mantle_hold_jump or Input.is_action_pressed("jump")
 
 
-## The ledge you're pushing into: "top" (where you'd stand on it) and "gap" (metres left to its wall), or {} if there's none
+## The ledge you're pushing into: "top" (where you'd stand on it), "gap" (metres left to its wall) and "out" (the way its wall faces), or {} if there's none
 ## in reach, no room for you up there, or your jump clears it by itself.
 func _ledge_ahead(on_floor: bool, wish: Vector3) -> Dictionary:
 	var xf := player.global_transform
@@ -144,7 +148,8 @@ func _ledge_ahead(on_floor: bool, wish: Vector3) -> Dictionary:
 	# Room to rise straight up, then room to stand on the ledge.
 	if player.test_move(xf, Vector3.UP * up) or player.test_move(xf.translated(Vector3.UP * up), Vector3(top.x - pos.x, 0.0, top.z - pos.z)):
 		return {}
-	return {"top": top, "gap": gap}
+	var out := wall.get_normal() * Vector3(1.0, 0.0, 1.0)
+	return {"top": top, "gap": gap, "out": out.normalized() if out.length() > 0.1 else -wish}
 
 
 ## How fast you come into this climb: what makes it short. What you get back at the top (_speed_in) can be less (a dash only

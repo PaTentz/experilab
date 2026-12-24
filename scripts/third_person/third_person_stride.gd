@@ -15,8 +15,8 @@ var swing := 0.0        ## 1 = his right leg is ahead, -1 = his left one
 var stands := [false, false]   ## that foot is on the floor
 
 
-## `flat`: how fast he goes, his own space (m/s). `longest`: metres a foot stays on the floor.
-func go(flat: Vector3, longest: float, delta: float) -> void:
+## `flat`: how fast he goes, his own space (m/s). `longest`: metres a foot stays on the floor. `lift`: how high his feet come (1 = as in a run).
+func go(flat: Vector3, longest: float, lift: float, delta: float) -> void:
 	var speed := flat.length()
 	var way := flat / maxf(speed, 0.001)
 	var fast := smoothstep(2.0, 10.0, speed)
@@ -42,7 +42,9 @@ func go(flat: Vector3, longest: float, delta: float) -> void:
 			along = lerpf(back, ahead, smoothstep(0.04, 0.86, f)) - 0.10 * fast * sin(PI * minf(f * 3.0, 1.0)) + 0.10 * fast * sin(PI * clampf((f - 0.55) / 0.45, 0.0, 1.0))
 			up = 0.13 * (1.0 - smoothstep(0.0, 0.5, f)) + lerpf(0.14, 0.50, fast) * pow(sin(PI * pow(f, 0.72)), 1.25)
 			toe[i] = lerpf(lerpf(-0.95, -1.35, smoothstep(0.0, 0.2, f)), 0.22, smoothstep(0.35, 0.85, f))
+		up *= lift
+		toe[i] *= lerpf(1.0, lift, 0.8)
 		foot[i] = Vector3(g * lerpf(0.09, 0.05, fast), up, 0.0) + way * along
 	swing = cos(TAU * (phase - 0.02))
 	var bob := cos(2.0 * TAU * (phase - down * 0.5))   # (lowest with a foot right under him, highest between two steps)
-	hip = Vector3(0.018 * sin(TAU * (phase + 0.1)), -0.045 * bob - 0.02, 0.0)
+	hip = Vector3(0.018 * sin(TAU * (phase + 0.1)), -lerpf(0.032, 0.02, fast) * bob, 0.0)   # (the quicker the steps, the less time there is to go up and down)

@@ -12,7 +12,8 @@ extends Node3D
 @export_range(0.0, 3.0, 0.05, "suffix:s") var stays_turned := 0.7   ## how long he stays turned to the crosshair after an attack. More = he keeps facing the fight, less = he's back to running at once
 @export_range(0.3, 3.0, 0.05) var snappiness := 1.0   ## how fast he gets into every move. More = sharper (far too much: like a robot), less = heavier, he floats from one into the next
 @export_range(0.0, 2.0, 0.05) var looseness := 1.0   ## how much his arms, his sword and his chest swing past where they go before they settle. 0 = he stops dead, more = looser
-@export var flips := true   ## he turns over in the air when he kicks off a wall or lets go of the hook
+@export_range(0.0, 3.0, 0.05) var bounce := 1.0   ## how much he goes up and down with his steps when he runs. 0 = he glides, more = every step throws him up
+@export var flips := true   ## he turns over in the air when he jumps again in the air, kicks off a wall or lets go of the hook
 @export var drag_sparks := true   ## his sword drags along the floor in a slide and throws sparks
 @export_group("The arc of his sword")
 @export var arc := true   ## a cut leaves an arc in the air
@@ -49,6 +50,7 @@ var _flare := 0.0          ## the edge of his sword flares in a cut
 var _models := {}           ## weapon slot -> its model for his hand
 var _held_slot := -1
 var _off_floor := 0.0
+var _climbs_to := 0.0   ## the way the ledge he climbs is
 var _faded: Array[GeometryInstance3D] = []
 var _seen := -1.0
 var _start := true
@@ -78,7 +80,9 @@ func setup(p: Player) -> void:
 	p.landed.connect(func(fall: float) -> void: him.landed(fall))
 	p.slammed.connect(func(_fall: float) -> void: him.slam_landed())
 	p.jumped.connect(_on_jump)
-	p.air_jumped.connect(func() -> void: _turn_over(Vector3.RIGHT, -1.0, 0.42))
+	p.mantled.connect(_on_climb)
+	for again: Signal in [p.air_jumped, p.double_jumped]:   # (jumping in the air: once over, forward)
+		again.connect(func() -> void: _turn_over(Vector3.RIGHT, -1.0, 0.42))
 	p.grapple.ended.connect(_on_hook_ended)
 	for h: Node in p.event_sources():
 		(h as WeaponHandler).net_event.connect(_on_weapon)
@@ -111,6 +115,12 @@ func _on_jump() -> void:
 		_turn_over(Vector3.RIGHT, 1.0, 0.5)
 
 
+## A hand on a ledge: he turns to it.
+func _on_climb() -> void:
+	var there := player.mantle.edge.origin - player.global_position
+	_climbs_to = atan2(-there.x, -there.z)
+
+
 ## Off the chain with speed: once over, forward.
 func _on_hook_ended(_why: StringName) -> void:
 	if not player.is_on_floor() and player.velocity.length() > 11.0:
@@ -125,6 +135,9 @@ func _turn_over(axis: Vector3, times: float, seconds: float) -> void:
 func _on_weapon(what: String, args: Array) -> void:
 	match what:
 		"swing":   # (the sword: [step, power, move, steer], what Sword tells friends)
+			if String(args[2]) == "plunge":   # (the dive isn't a cut: he comes down blade first)
+				_state.dives = true
+				return
 			_act("swing", int(args[0]), String(args[2]), args[3])
 		"move":    # (a swung weapon: [slot, which swing])
 			var m := _held() as SwungModel
@@ -157,6 +170,7 @@ func _process(delta: float) -> void:
 	_hold()
 	him.snappiness = snappiness
 	him.looseness = looseness
+	him.bounce = bounce
 	_what_he_does(delta)
 	_face(delta)
 	him.rotation.y = facing
@@ -230,19 +244,24 @@ func _what_he_does(delta: float) -> void:
 	var by := p.held_handler()
 	_off_floor = 0.0 if p.is_on_floor() else _off_floor + delta
 	s.velocity = p.velocity
-	s.on_floor = _off_floor < 0.05   # (a bump in the floor is no jump)
+	s.on_floor = _off_floor < 0.05 and not p.mantle.active()   # (a bump in the floor is no jump)
 	s.low = p.is_low()
 	s.sliding = p.sliding
 	s.dash = lerpf(s.dash, 1.0 if p.is_dashing() else 0.0, 1.0 - exp(-24.0 * delta))
 	s.wall = -signf(p.wallrun.wall_normal.dot(Basis(Vector3.UP, facing).x)) if p.wallrun.active() else 0.0
 	s.dead = p.health <= 0.0
 	s.slamming = p.slam.active()
+	s.dives = s.dives and s.slamming
 	s.pulled = p.grapple.carries_you()
 	s.busy = 0.0 if p.velocity.length() > 0.6 or s.act_t < s.act_length or s.guard or s.drinking or s.rope != null else s.busy + delta
 	s.lands_in = _lands_in()
 	s.mantle = p.mantle.active()
+	s.climb = p.mantle.phase_t()
+	s.edge = p.mantle.edge
 	s.aim = by.aim_amount_now() if by != null else 0.0
 	s.guard = by != null and by.guarding_now()
+	if s.guard and s.act == "swing":   # (his guard goes up from wherever the blade is on its way back)
+		s.act_t = maxf(s.act_t, s.act_length)
 	s.drinking = p.items.busy() != null
 	s.rope = p.grapple.rope_end() if p.grapple.is_busy() else null
 
@@ -260,13 +279,17 @@ func _lands_in() -> float:
 
 ## Which way he faces: to the crosshair while he does something to it, else the way he goes; standing still he stays as he is.
 func _face(delta: float) -> void:
-	var look := player.camera.global_rotation.y
+	var eyes := player.camera.global_rotation
+	var look := lerp_angle(player.rotation.y, eyes.y, smoothstep(1.35, 0.9, absf(eyes.x)))   # (looking almost straight down, what's under the crosshair is as much beside him as ahead)
 	var aims := aims_for > 0.0 or _state.guard or _state.aim > 0.1 or _state.rope != null or _state.drinking
 	var to := facing
 	var flat := Vector2(player.velocity.x, player.velocity.z)
 	var cuts := _state.act == "swing" and _state.act_t < _state.act_length
 	var quick := aim_turn_speed if aims else turn_speed
-	if player.is_dashing() and flat.length() > 1.0 and not cuts and not _state.guard:   # (all of him goes the way he dashes)
+	if _state.mantle:   # (to the ledge he climbs)
+		to = _climbs_to
+		quick = maxf(quick, 45.0)
+	elif player.is_dashing() and flat.length() > 1.0 and not cuts and not _state.guard:   # (all of him goes the way he dashes)
 		to = atan2(-flat.x, -flat.y)
 		quick = maxf(quick, 45.0)
 	elif aims:

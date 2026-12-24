@@ -63,6 +63,9 @@ func _view_checks() -> void:
 	await _press_f5()
 	await _tight_spots(third, p)
 	await _crosshair(third, p)
+	_knocked(third, p)
+	await _along_a_wall(third, p)
+	await _past_an_edge(third, p)
 	await _mode_back()
 	_check_all("third person: out of its place nothing of it is left", {"your own camera draws": root.get_camera_3d() == _p().camera,
 		"nothing hangs on your camera": root.find_child("ThirdPersonStep", true, false) == null,
@@ -102,6 +105,74 @@ func _tight_spots(third, p) -> void:
 	_check("third person: walls did push the camera in there", near.any(func(d: float) -> bool: return d < 2.5), near)
 
 
+## The view follows what shakes your own, also when you look straight down: it doesn't turn round.
+func _knocked(third, p) -> void:
+	var worst := 0.0
+	for pitch: float in [0.0, -1.2, -1.5]:
+		p.head.rotation.x = pitch
+		var was: Vector3 = p.camera.rotation
+		p.camera.rotation = Vector3(pitch - 0.2, p.rotation.y + 0.05, 0.0)   # (as CameraRig puts it together)
+		third.view._look(p.camera)
+		var look := Basis.from_euler(Vector3(pitch, p.rotation.y, 0.0))
+		worst = maxf(worst, look.get_rotation_quaternion().angle_to(third.view.global_basis.get_rotation_quaternion()))
+		p.camera.rotation = was
+	p.head.rotation.x = 0.0
+	_check("third person: a knock looking straight down doesn't spin the view", worst > 0.01 and worst < 0.3, worst)
+
+
+## Along a wall, on his left and on his right, his head stays clear of the crosshair.
+func _along_a_wall(third, p) -> void:
+	var was: bool = p.wallrun.wallrun_enabled
+	p.wallrun.wallrun_enabled = true
+	for on: Array in [["on his left", Vector3(-34, 0.1, 22), 0.35], ["on his right", Vector3(-31, 0.1, 14), -0.35]]:
+		_put(p, on[1])
+		p.rotation.y = on[2]
+		await _frames(25)
+		Input.action_press("move_forward")
+		await _frames(6)
+		Input.action_press("jump")
+		await _until(func() -> bool: return p.wallrun.active(), 90)
+		var ran := 0
+		var nearest := INF
+		for i in 40:
+			if p.wallrun.active():
+				ran += 1
+				var him = third.body.him
+				var head: Vector3 = third.view.global_transform.affine_inverse() * (him.figure.global_transform * ((him._head as Transform3D) * Vector3(0.0, 0.14, 0.0)))
+				if ran > 15:
+					nearest = minf(nearest, rad_to_deg(Vector3.FORWARD.angle_to(head)))
+			await _frames(1)
+		Input.action_release("jump")
+		Input.action_release("move_forward")
+		_check_all("third person: along a wall %s his head stays clear of the crosshair" % on[0], {"he ran along it": ran > 20, "clear": nearest > 5.0 and nearest < 90.0},
+			{"frames": ran, "degrees off it at least": nearest})
+	p.wallrun.wallrun_enabled = was
+	p.rotation.y = 0.0
+
+
+## Falling close past the top of a wall, the camera stays over his shoulder.
+func _past_an_edge(third, p) -> void:
+	_put(p, Vector3(-37.6, 14.5, 7.6))
+	p.rotation.y = 0.35
+	await _frames(1)
+	third.view.fresh()
+	p.velocity = Vector3(-3.4, -6.3, -9.4)
+	Input.action_press("move_forward")
+	var view = third.view
+	var space: PhysicsDirectSpaceState3D = view.get_world_3d().direct_space_state
+	var least := INF
+	var inside := false   # (where he'll be if he goes on like this, the camera has no room behind him: it's the ledge)
+	for i in 30:
+		await _frames(1)
+		least = minf(least, view._over.x)
+		var him: Vector3 = p.global_position + Vector3.UP * (view._high - 0.15)
+		var soon: Vector3 = view._go(space, him, p.velocity * view.LOOKS_AHEAD) + Basis(Vector3.UP, p.rotation.y).x * view.side
+		inside = inside or view._free(space, soon, view.global_basis.z * 3.8) < 0.5
+	Input.action_release("move_forward")
+	p.rotation.y = 0.0
+	_check_all("third person: falling close past an edge the view doesn't swing aside", {"the edge was near": inside, "still over his shoulder": least > view.side * 0.9}, {"metres to his right at least": least})
+
+
 ## What is under the crosshair is what his own eyes, where cuts and shots go out from, look at.
 func _crosshair(third, p) -> void:
 	_put(p, Vector3(0, 0.1, 44))
@@ -138,10 +209,21 @@ func _body_checks() -> void:
 	p.buttons.always_read = true   # (no mouse is caught in a test)
 	p.arsenal.set_weapon(Weapons.slot_of(&"sword"))
 	await _frames(5)
+	_bounce_checks()
+	_no_snap_checks()
 	var short := await _feet_checks(third.body.him, p)
 	await _cut_checks(third.body, p)
+	await _past_him_checks(third.body, p)
+	await _broken_cut_checks(third.body, p)
 	await _dash_checks(third.body, p)
 	await _turn_checks(third.body.him, p)
+	await _double_jump_checks(third.body.him, p)
+	await _climb_checks(third.body, p)
+	await _crouch_checks(third.body.him, p)
+	await _dive_checks(third.body, p)
+	await _broken_off_checks(third.body.him, p)
+	_check("third person: what's painted on the floor isn't painted on him", third.body.him.figure.find_children("*", "GeometryInstance3D", true, false).all(
+		func(g: Node) -> bool: return (g as GeometryInstance3D).layers & Layers.WORLD == 0))
 	for i in 2:
 		short = maxf(short, third.body.him.falls_short[i])
 	_check("third person: his hands reach what they hold", short < 0.03, short)
@@ -191,6 +273,71 @@ func _cut_checks(body, p) -> void:
 	var turned: float = await _cut(body)
 	_check_all("third person: its switch off, no arc, and he goes along with the cut all the same", {"no arc": body.arcs.drawn == before, "his chest turned": turned > 0.3}, {"radians": turned})
 	body.arc = true
+
+
+## Three cuts in a row, running: on its way back to his side the blade goes round him, not through him.
+func _past_him_checks(body, p) -> void:
+	_put(p, Vector3(2, 0.1, 44))
+	await _frames(20)
+	Input.action_press("move_forward")
+	var him = body.him
+	var nearest := INF
+	var back := 0
+	var made := {}
+	for i in 200:
+		if i % 10 == 0:
+			Input.action_press("fire")
+		elif i % 10 == 5:
+			Input.action_release("fire")
+		await process_frame
+		var s = body._state
+		if s.act != "swing" or s.swing == null or s.act_t > s.act_length:
+			continue
+		if s.act_t < s.swing.cuts_till():
+			made[s.swing.step] = true
+			continue
+		back += 1
+		var blade: Transform3D = him.figure.global_transform.affine_inverse() * him.held.global_transform
+		var along := blade.basis.y.normalized()
+		var two := Geometry3D.get_closest_points_between_segments(blade.origin + along * 0.12, blade.origin + along, him._pelvis.origin, him._head.origin)
+		nearest = minf(nearest, two[0].distance_to(two[1]))
+		if made.size() >= 3 and s.act_t > s.act_length - 0.03:
+			break
+	Input.action_release("fire")
+	Input.action_release("move_forward")
+	await _frames(30)
+	_check_all("third person: after a cut the blade goes round him, not through him", {"he cut": made.size() >= 3, "it came back": back > 10, "round him": nearest > 0.09},
+		{"different cuts": made.size(), "metres from his spine at least": nearest})
+
+
+## A punch in the middle of a cut: the blade goes back to his side bit by bit. His guard right after a cut: up from where the blade is.
+func _broken_cut_checks(body, p) -> void:
+	_put(p, Vector3(-9, 0.1, 40))
+	await _frames(40)
+	var him = body.him
+	Input.action_press("fire")
+	await _until(func() -> bool: return body._state.act == "swing" and body._state.act_t < 0.1, 20)
+	Input.action_release("fire")
+	await _until(func() -> bool: return body._state.act_t > body._state.swing.cuts_till() + 0.03, 20)
+	var at: Vector3 = him._from_chest().affine_inverse() * him._blade_at.origin
+	body._act("punch")
+	await process_frame
+	await process_frame
+	var just: Vector3 = him._from_chest().affine_inverse() * him._blade_at.origin
+	await _frames(20)
+	var rest: Vector3 = him._from_chest().affine_inverse() * him._blade_at.origin
+	_check_all("third person: a punch breaks off a cut without the blade jumping to his side", {"it had a way to go": at.distance_to(rest) > 0.3, "it's still on its way": just.distance_to(rest) > 0.12},
+		{"metres from his side": [at.distance_to(rest), just.distance_to(rest)]})
+	await _frames(30)
+	Input.action_press("fire")
+	await _until(func() -> bool: return body._state.act == "swing" and body._state.act_t < 0.1, 20)
+	Input.action_release("fire")
+	Input.action_press("aim")
+	var guards := await _until(func() -> bool: return body._state.guard, 60)
+	await process_frame
+	_check_all("third person: his guard goes up right after a cut", {"it's up": guards, "and he's done cutting": body._state.act_t >= body._state.act_length and him._spin.turning()}, {})
+	Input.action_release("aim")
+	await _frames(20)
 
 
 ## One cut. Returns how far his chest turned in it (radians).
@@ -243,3 +390,185 @@ func _turn_checks(him, p) -> void:
 		over = minf(over, him._turned.y.y)
 	_check_all("third person: he turns over in the air off a wall, and comes out upright", {"one turn": him.flips == before + 1, "he was upside down": over < -0.5,
 		"he's upright": him._turned.y.y > 0.9 and not him.flipping()}, {"furthest over": over, "at the end": him._turned.y.y})
+
+
+## Running he goes up and down a little with his steps, the same at any number of frames a second.
+func _bounce_checks() -> void:
+	var high := {}
+	for fps: int in [60, 240]:
+		high[fps] = _goes_up_and_down(fps, 1.0)
+	var none := _goes_up_and_down(60, 0.0)
+	_check_all("third person: he goes up and down a little when he runs, the same at 60 and 240 frames a second", {"he does": high[60] > 0.02, "a little": high[60] < 0.06,
+		"the same": absf(high[60] - high[240]) < 0.006, "set to 0, next to nothing": none < 0.01}, {"metres": high, "set to 0": none})
+
+
+## One move breaking off another: he goes from one into the next, he doesn't jump there in one frame.
+func _no_snap_checks() -> void:
+	var him := ThirdPersonBody.FIGURE.instantiate() as ThirdPersonFigure
+	root.add_child(him)
+	him.fresh()
+	var s := ThirdPersonFigure.Doing.new()
+	s.on_floor = false
+	var was := Quaternion.IDENTITY
+	var most := 0.0
+	var over := 1.0
+	for f in 360:   # (at 240 frames a second: a turn, another one in the middle of it, and he lands in the middle of that)
+		if f == 20 or f == 60:
+			him.flip(Vector3.RIGHT, -1.0, 0.42)
+		if f == 100:
+			him.landed(8.0)
+			s.on_floor = true
+		him.stand(s, 1.0 / 240.0)
+		him.reach(1.0 / 240.0)
+		var now: Quaternion = him._turned.get_rotation_quaternion()
+		most = maxf(most, was.angle_to(now))
+		over = minf(over, him._turned.y.y)
+		was = now
+	_check_all("third person: a turn in the air broken off by another one or by the floor runs out, it doesn't snap", {"he was upside down": over < -0.5, "no snap": most < 0.5,
+		"upright at the end": him._turned.y.y > 0.99}, {"radians in one frame at most": most})
+	him._cut_from = Transform3D.IDENTITY
+	him._goes_round = Quaternion.IDENTITY
+	most = 0.0
+	was = him._into_cut(Transform3D(Basis(Vector3.UP, PI * 0.8)), 0.5).basis.get_rotation_quaternion()
+	for i in 70:   # (its cut turns on, past half a turn away from where it was)
+		var now := him._into_cut(Transform3D(Basis(Vector3.UP, PI * (0.8 + 0.01 * i))), 0.5).basis.get_rotation_quaternion()
+		most = maxf(most, was.angle_to(now))
+		was = now
+	_check("third person: half a turn from its cut, the blade keeps to the way round it took", most < 0.1, most)
+	him.free()
+
+
+## How far his head goes up and down (metres) in a second of running at 10 m/s.
+func _goes_up_and_down(fps: int, bounce: float) -> float:
+	var him := ThirdPersonBody.FIGURE.instantiate() as ThirdPersonFigure
+	him.bounce = bounce
+	root.add_child(him)
+	him.fresh()
+	var s := ThirdPersonFigure.Doing.new()
+	s.velocity = Vector3(0.0, 0.0, -10.0)
+	var low := INF
+	var high := -INF
+	for f in fps * 2:
+		him.stand(s, 1.0 / fps)
+		him.reach(1.0 / fps)
+		if f >= fps:
+			var y: float = him._head.origin.y
+			low = minf(low, y)
+			high = maxf(high, y)
+	him.free()
+	return high - low
+
+
+## Jumping again in the air he goes over once.
+func _double_jump_checks(him, p) -> void:
+	var was: bool = p.double_jump.double_jump
+	p.double_jump.double_jump = true
+	_put(p, Vector3(-9, 0.1, 40))
+	await _frames(20)
+	var before: int = him.flips
+	var again := [0]
+	var count := func() -> void: again[0] += 1
+	p.double_jumped.connect(count)
+	for i in 2:
+		Input.action_press("jump")
+		await _frames(3)
+		Input.action_release("jump")
+		await _frames(10)
+	p.double_jumped.disconnect(count)
+	p.double_jump.double_jump = was
+	_check("third person: a double jump turns him over once", again[0] == 1 and him.flips == before + 1, [again[0], him.flips - before])
+
+
+## Up a ledge, straight and at a slant: his left hand is on its edge (Up/Block1 in the place: its top at 1.4, its near side at z 31.5), and he faces the way he goes over it.
+func _climb_checks(body, p) -> void:
+	var was := [p.mantle.mantle_enabled, p.mantle.mantle_from_ground]
+	p.mantle.mantle_enabled = true
+	p.mantle.mantle_from_ground = true
+	for from: Array in [["straight", Vector3(14, 0.1, 36), 0.0], ["at a slant", Vector3(15.6, 0.1, 36), 0.6]]:
+		_put(p, from[1])
+		p.rotation.y = from[2]
+		await _frames(25)
+		Input.action_press("move_forward")
+		var climbed := await _until(func() -> bool: return p.mantle.active(), 90)
+		var nearest := INF
+		var turned := -1.0
+		for i in 60:
+			var him = body.him
+			if p.mantle.active() and p.mantle.phase_t() > 0.5:
+				turned = maxf(turned, absf(angle_difference(body.facing, from[2])))
+			if him._hand_for[1] == &"edge" and p.mantle.active():
+				var hand: Vector3 = him.figure.global_transform * (him._hand_at[1] as Transform3D).origin
+				nearest = minf(nearest, absf(hand.y - 1.4) + absf(hand.z - 31.5) + him.falls_short[1])
+			await _frames(1)
+			if not p.mantle.active():
+				break
+		Input.action_release("move_forward")
+		_check_all("third person: he climbs a ledge with his hand on its edge, facing it (%s)" % from[0], {"he climbed": climbed, "his hand was on it": nearest < 0.12, "facing it": turned >= 0.0 and turned < 0.3},
+			{"metres from the edge at best": nearest, "radians turned away": turned})
+		await _until(func() -> bool: return p.is_on_floor(), 60)
+	p.rotation.y = 0.0
+	p.mantle.mantle_enabled = was[0]
+	p.mantle.mantle_from_ground = was[1]
+
+
+## Low and slow he walks: one foot after the other, he doesn't glide.
+func _crouch_checks(him, p) -> void:
+	_put(p, Vector3(2, 0.1, 44))
+	await _frames(5)
+	Input.action_press("slide")
+	await _frames(12)
+	Input.action_press("move_forward")
+	var steps := [0, 0]
+	var low := true
+	var was := [false, false]
+	for f in 80:
+		await _frames(1)
+		low = low and p.is_low() and not p.sliding
+		for i in 2:
+			if him.stride.stands[i] and not was[i] and him._steps >= 1.0:
+				steps[i] += 1
+			was[i] = him.stride.stands[i]
+	Input.action_release("move_forward")
+	Input.action_release("slide")
+	await _frames(5)
+	_check_all("third person: crouched he walks, he doesn't glide", {"he was low": low, "both feet stepped": steps[0] > 0 and steps[1] > 0}, {"steps": steps})
+
+
+## The sword's dive is his slam, blade down: no cut, no arc.
+func _dive_checks(body, p) -> void:
+	var st = p.sword.st
+	var was: bool = st.plunge
+	st.plunge = true
+	_put(p, Vector3(-9, 14.0, 40))
+	p.head.rotation.x = -1.35
+	await _frames(3)
+	var before: int = body.arcs.drawn
+	Input.action_press("fire")
+	var dived := await _until(func() -> bool: return p.slam.active(), 20)
+	Input.action_release("fire")
+	await _frames(6)
+	var down: float = body.him.held.global_basis.y.normalized().y
+	var dives: bool = body._state.dives and p.slam.active()
+	var made: int = body.arcs.drawn - before
+	p.head.rotation.x = 0.0
+	st.plunge = was
+	await _until(func() -> bool: return p.is_on_floor(), 90)
+	_check_all("third person: the sword's dive goes blade down and is no cut", {"he dived": dived and dives, "blade down": down < -0.8, "no arc": made == 0}, {"the blade points": down, "arcs": made})
+
+
+## A turn in the air ends when he does something else: slamming, he's upright at once.
+func _broken_off_checks(him, p) -> void:
+	_put(p, Vector3(-9, 16.0, 40))
+	await _frames(3)
+	him.flip(Vector3.RIGHT, -1.0, 0.8)
+	await _frames(20)
+	var over: float = him._turned.y.y
+	Input.action_press("slide")
+	var slammed := await _until(func() -> bool: return p.slam.active(), 20)
+	Input.action_release("slide")
+	await _frames(12)
+	var after: float = him._turned.y.y
+	var still: bool = him.flipping()
+	var falling: bool = p.slam.active()
+	await _until(func() -> bool: return p.is_on_floor(), 90)
+	_check_all("third person: a slam ends his turn in the air", {"he was over": over < 0.3, "he slammed": slammed and falling, "it ended": not still and after > 0.8}, {"upright then": over, "after": after})

@@ -7,13 +7,14 @@ First person is the game. This is a try beside it, in its own small place, to se
 - 2026-12-24: "i would also like one more session to try and create in a separate place in the project (the will not affect other stuff), how would playing 3rd person would look like"
 - 2026-12-24: "when you are done, please revise and improve the animations so that it looks and feels really cool 😉 take as much time needed"
 - 2026-12-24: "i turned on ultracode so you may start again if you think its needed"
+- 2026-12-24: "so even switched off movemnts are implemented? like wall run?. also, when he run i think he goes too much up and down.. check and fix please"
 
 ## What there is to play
 
 - Lab (F1) > PLAY > "Third person (a trial in a small place)", or `-- --autoplay=third`. F5 goes to first person and back, any time.
 - A small place: open floor with pillars and targets, a high wall to kick off, a narrow passage with a low gap, a low roof, a ramp, a tower, four blocks to hook (a lamp under each).
 - His settings: Lab > Camera & controls > Third person (a trial).
-- Wall run is off in the user's numbers, so there is none here either (Lab > Movement > Wall-run). With it on he runs along the wall, feet on it.
+- What is switched off in the user's numbers is off here too. Switched on in the Lab, he shows it: see "Moves that are switched off".
 - Not there yet: the Blade's fight. It comes after running around feels good to them.
 
 ## How it works (mine)
@@ -26,9 +27,33 @@ First person is the game. This is a try beside it, in its own small place, to se
 - **Him** (`third_person_figure.gd`): the same body friends see online, moved by poses of his own (`resources/third_person/poses/`, one file per move, open one in Godot and change it).
   Each part of him goes to a pose on a spring of its own: hips first, then chest, then arms and sword, so nothing stops all at once. The online body isn't changed.
 
+## Moves that are switched off (2026-12-24, each one tried and looked at)
+
+| | on him |
+|---|---|
+| Wall run | was there: he runs along the wall, feet on it, leaning away from it. With the wall on his left his head was right under the crosshair: there the camera now steps further out |
+| Climbing a ledge | had nothing. Now his left hand takes the edge and his legs swing over beside it |
+| Double jump | had nothing. Now he turns over once, forward |
+| Dash slash | was there |
+| Slide sweep | was there |
+| Hook strike | a cut on the chain. Tried on a practice target; the big one, on a hooked enemy, isn't tried: there are no enemies here |
+| Sword plunge | showed an ordinary cut. Now he comes down blade first |
+| Swimming | nothing of its own, and there is no water here |
+
+Found on the way, not switched off:
+
+- Crouched he slid along without moving his legs. Now he walks low.
+- After most cuts the blade went back through his body (1 to 7 cm from his spine). Now it goes round in front of him (17 cm or more in three cuts running). At the start of the second cut it spun half round in one frame: now it turns there.
+- Landing a slam while looking straight down spun the view round. A turn in the air went on into a slam or a climb. The glowing cracks in the floor were painted on his coat too. All fixed.
+- In a cut to the left his left arm lay folded over his back, and his elbow jumped. Now it swings out behind him.
+- Falling, his coat blew up over him and hid him. Now it blows back and you see him.
+- The arc of a cut in a slide or crouched lay in the floor. Now it's where the blade is.
+- Near the top of a wall the view swung aside for a moment. Now it stays over his shoulder.
+
 ## What it touches outside its own folders
 
 - `player.gd`: `screen_camera()`, the camera you look through. The ring round the crosshair, the sword's brackets, the hook's dot and the small health bars use it to know what's on the screen. In first person it is your own camera, as before.
+- `mantle.gd`: `edge`, where the ledge you climb is. Only read here; climbing itself is as it was.
 - `mode_list.tres` and `lab_layout.gd`: its line in PLAY and its settings.
 - Everything else is in `scripts/third_person/`, `scenes/third_person/`, `resources/third_person/`, `assets/shaders/third_person/`, `resources/modes/third_person.tres`. To throw it away: those, and the lines above. Tests: `thirdperson`, `thirdbody`.
 
@@ -37,6 +62,7 @@ First person is the game. This is a try beside it, in its own small place, to se
 | | how it came out |
 |---|---|
 | His feet | stay on the floor up to 14 m/s (the user runs at 10); from there they slide |
+| Up and down in his run | his head went 20 cm up and down at 60 frames a second, 47 at 144, 78 at 240: each frame added to the last one's. The user plays at 180. Now about 4 cm, the same at any frame rate; more or less of it: Bounce, in his settings |
 | How far the camera is | standing 3.6 m, running 4.0, dash and hook about 5 |
 | Narrow passage (2.5 m) | running along it fine; turning round in it he's 1.1 m away and see-through |
 | Back against a wall, a corner | 0.6 to 1.1 m: you see over him, not him |
@@ -60,6 +86,7 @@ First person is the game. This is a try beside it, in its own small place, to se
 - Sliding out from under something low, the camera jumps close to him for a moment (1.8 m) and goes back out.
 - On the hook he gets small, and he hangs near the crosshair.
 - The yellow sparks of a slide were made for first person: from behind they are square.
+- The pale ring under a double jump (switched off in the user's settings) was made for first person too: from behind it is big and bright.
 
 ## Where it comes from
 

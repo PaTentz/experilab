@@ -23,10 +23,10 @@ func _init() -> void:
 	_front.light_specular = 0.25
 
 
-## What it falls on.
+## What it falls on. (Off the world's own layer: cracks and blood painted on the floor would be painted on him too.)
 static func see(n: Node) -> void:
 	for g: Node in n.find_children("*", "GeometryInstance3D", true, false):
-		(g as GeometryInstance3D).layers |= ONLY_HIM
+		(g as GeometryInstance3D).layers = (g as GeometryInstance3D).layers & ~Layers.WORLD | ONLY_HIM
 
 
 func follow(him: Vector3, cam: Camera3D, how_bright: float) -> void:

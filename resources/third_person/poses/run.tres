@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-hips_at = Vector3(0, 0.93, 0)
+hips_at = Vector3(0, 0.86, 0)
 hips = Vector3(-14, 0, 0)
 chest = Vector3(-30, 0, 0)
 sword_at = Vector3(0.31, -0.4, 0.24)

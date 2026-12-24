@@ -33,6 +33,7 @@ const THIN := 1.5          ## metres: a thing thicker than this is a wall, not a
 const BESIDE := 1.3        ## metres to either side: free there = it's narrow too
 const LOWER := 0.8         ## metres: how much lower it can go to look under something
 const LOOKS_AHEAD := 0.2   ## seconds: it sees a wall coming this long before he brings it there
+const OFF_WALL := 2.0      ## running along a wall he leans off it. Toward the camera's side, his head would be under the crosshair: it stands this much further out
 const FAR := 600.0         ## how far the crosshair looks for something, metres
 const NEAR_AIM := 2.5      ## metres: something nearer under the crosshair counts as this far, or up against a wall his eyes would turn sideways
 const WORTH_SAYING := 0.03 ## of the screen's height: what's in the way is this far from the crosshair, or the crosshair is on it anyway
@@ -55,6 +56,7 @@ var _high := 1.7
 var _speed := 0.0
 var _out := -1.0              ## how far back it is now (below 0: not placed yet)
 var _hidden_for := 0.0
+var _wall := 0.0              ## he runs along a wall: 1 = it's on his left, -1 = on his right (eased)
 var _over := Vector2.ZERO      ## how far to his right and above his eyes it stands now
 var _ball := SphereShape3D.new()
 
@@ -85,6 +87,9 @@ func follow(delta: float) -> void:
 		_high = high
 		_speed = player.velocity.length()
 		_hidden_for = 0.0
+		_wall = 0.0
+	var wall := signf(player.wallrun.wall_normal.dot(Basis(Vector3.UP, player.rotation.y).x)) if player.wallrun.active() else 0.0
+	_wall = lerpf(_wall, wall, 1.0 - exp(-9.0 * delta))
 	_high = lerpf(_high, high, 1.0 - exp(-14.0 * delta))
 	_come_after(go, delta)
 	_speed = lerpf(_speed, player.velocity.length(), 1.0 - exp(-5.0 * delta))
@@ -105,13 +110,10 @@ static func _left(time: float, delta: float) -> float:
 
 ## The way you look, with a part of what shakes and leans your own view, and how wide.
 func _look(eyes: CameraRig) -> void:
-	var seen := eyes.global_basis.get_euler()
 	var pitch := player.head.rotation.x
-	var yaw := player.rotation.y
-	global_basis = Basis.from_euler(Vector3(
-		clampf(pitch + wrapf(seen.x - pitch, -PI, PI) * shake, -1.555, 1.555),
-		yaw + wrapf(seen.y - yaw, -PI, PI) * shake,
-		seen.z * lean))
+	var look := Basis.from_euler(Vector3(pitch, player.rotation.y, 0.0))
+	var knocked := (look.inverse() * eyes.global_basis).get_euler()   # (how far off it is from where you look: looking straight down, the angles of the view itself jump)
+	global_basis = look * Basis.from_euler(Vector3(clampf(pitch + knocked.x * shake, -1.555, 1.555) - pitch, knocked.y * shake, knocked.z * lean))
 	h_offset = eyes.h_offset * shake
 	v_offset = eyes.v_offset * shake
 	var aimed := player.aim_fov_mult()
@@ -151,10 +153,14 @@ func _stand(feet: Vector3, start: bool, delta: float) -> void:
 ## Where round his head it had better stand (to his right, up): over his shoulder, unless something is behind it there, or will be in a moment the way he
 ## goes, and there is clearly more room lower down (he slid out from under something), right behind him or over the other shoulder.
 func _roomiest(space: PhysicsDirectSpaceState3D, him: Vector3, right: Vector3, up: float, back: Vector3) -> Vector2:
-	var soon := _go(space, him, player.velocity * LOOKS_AHEAD)
-	var best := Vector2(side, up)
+	var go := player.velocity * LOOKS_AHEAD
+	if not player.is_on_floor():
+		go.y = maxf(go.y, 0.0)   # (falling past an edge or onto one, the spot below is in it for a moment: that swung the view aside)
+	var soon := _go(space, him, go)
+	var shoulder := side * lerpf(1.0, OFF_WALL, clampf(_wall * signf(side), 0.0, 1.0))
+	var best := Vector2(shoulder, up)
 	var most := -1.0
-	for s: Vector2 in [best, Vector2(side, up - LOWER), Vector2(side * 0.1, up), Vector2(-side, up)]:
+	for s: Vector2 in [best, Vector2(shoulder, up - LOWER), Vector2(side * 0.1, up), Vector2(-side, up)]:
 		var over := right * s.x + Vector3.UP * s.y
 		var clear := minf(_free(space, _go(space, him, over), back), _free(space, _go(space, soon, over), back))
 		if clear > most + 0.25:

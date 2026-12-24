@@ -44,7 +44,7 @@ func start(him: ThirdPersonFigure, swing: SwordSwing, hot: Color, yaw: float, re
 	for c: Node in him.held.get_children():
 		if c is SwordModel and (c as SwordModel).visible:
 			length = (c as SwordModel).length
-	var eye := Vector3(0.0, set_by.player.eye_stand, 0.0)
+	var eye := Vector3(0.0, set_by.player.head.position.y, 0.0)
 	var points := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var edge := PackedVector3Array()
