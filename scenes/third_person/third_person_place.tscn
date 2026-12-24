@@ -1,0 +1,308 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/level.gd" id="level"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/slab.tscn" id="slab"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/wall.tscn" id="wall"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/box.tscn" id="box"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/ramp.tscn" id="ramp"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/gameplay/player_start.tscn" id="start"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/gameplay/target.tscn" id="target"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/zones/fall_line.tscn" id="fall"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/props/sign.tscn" id="sign"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/props/lamp.tscn" id="lamp"]
+[ext_resource type="PackedScene" path="res://scenes/third_person/third_person.tscn" id="third"]
+[ext_resource type="Resource" path="res://resources/surfaces/pit_floor.tres" id="s_floor"]
+[ext_resource type="Resource" path="res://resources/surfaces/pit_wall.tres" id="s_wall"]
+[ext_resource type="Resource" path="res://resources/surfaces/pit_pillar.tres" id="s_stone"]
+[ext_resource type="Resource" path="res://resources/surfaces/bronze.tres" id="s_hook"]
+[ext_resource type="Resource" path="res://resources/surfaces/iron.tres" id="s_iron"]
+
+[node name="ThirdPersonPlace" type="Node3D"]
+editor_description = "A small place to run around in, seen from behind him (a trial: docs/design/third_person_talk.md). F5 switches between third and first person."
+script = ExtResource("level")
+shadow_distance = 120.0
+
+[node name="Ground" parent="." type="Node3D"]
+editor_description = "The floor and the walls round the place."
+
+[node name="Floor" parent="Ground" instance=ExtResource("slab")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, -10)
+surface = ExtResource("s_floor")
+size = Vector3(92, 1, 122)
+
+[node name="WallNorth" parent="Ground" instance=ExtResource("wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -70.5)
+surface = ExtResource("s_wall")
+length = 92.0
+height = 16.0
+
+[node name="WallSouth" parent="Ground" instance=ExtResource("wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 50.5)
+surface = ExtResource("s_wall")
+length = 92.0
+height = 16.0
+
+[node name="WallEast" parent="Ground" instance=ExtResource("wall")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 45.5, 0, -10)
+surface = ExtResource("s_wall")
+length = 120.0
+height = 16.0
+
+[node name="WallWest" parent="Ground" instance=ExtResource("wall")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -45.5, 0, -10)
+surface = ExtResource("s_wall")
+length = 120.0
+height = 16.0
+
+[node name="ThinPillars" parent="." type="Node3D"]
+editor_description = "Thin things to run past: the camera lets them go by."
+
+[node name="Pillar1" parent="ThinPillars" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 18)
+surface = ExtResource("s_stone")
+size = Vector3(1, 9, 1)
+
+[node name="Pillar2" parent="ThinPillars" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 18)
+surface = ExtResource("s_stone")
+size = Vector3(1, 9, 1)
+
+[node name="Pillar3" parent="ThinPillars" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 8)
+surface = ExtResource("s_stone")
+size = Vector3(1, 9, 1)
+
+[node name="Pillar4" parent="ThinPillars" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 8)
+surface = ExtResource("s_stone")
+size = Vector3(1, 9, 1)
+
+[node name="Pillar5" parent="ThinPillars" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -2)
+surface = ExtResource("s_stone")
+size = Vector3(1, 9, 1)
+
+[node name="Pillar6" parent="ThinPillars" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -2)
+surface = ExtResource("s_stone")
+size = Vector3(1, 9, 1)
+
+[node name="RunWalls" parent="." type="Node3D"]
+editor_description = "Two long walls to run along and kick off (wall-run has its own switch in the Lab)."
+
+[node name="Left" parent="RunWalls" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 0, 2)
+surface = ExtResource("s_wall")
+size = Vector3(1.5, 13, 46)
+
+[node name="Right" parent="RunWalls" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, 2)
+surface = ExtResource("s_wall")
+size = Vector3(1.5, 13, 46)
+
+[node name="Narrow" parent="." type="Node3D"]
+editor_description = "A passage as narrow as they get, with a ceiling, then a gap you can only slide through, then a small room."
+
+[node name="SideWest" parent="Narrow" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.75, 0, 6)
+surface = ExtResource("s_wall")
+size = Vector3(2, 4.5, 34)
+
+[node name="SideEast" parent="Narrow" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.25, 0, 6)
+surface = ExtResource("s_wall")
+size = Vector3(2, 4.5, 34)
+
+[node name="Roof" parent="Narrow" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 3, 10)
+surface = ExtResource("s_stone")
+size = Vector3(2.5, 1.5, 26)
+
+[node name="LowRoof" parent="Narrow" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 1.3, -7)
+surface = ExtResource("s_stone")
+size = Vector3(2.5, 3.2, 8)
+
+[node name="RoomRoof" parent="Narrow" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 4.5, -19)
+surface = ExtResource("s_stone")
+size = Vector3(14, 1, 16)
+
+[node name="RoomNorth" parent="Narrow" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0, -26.5)
+surface = ExtResource("s_wall")
+size = Vector3(14, 4.5, 1)
+
+[node name="RoomEast" parent="Narrow" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.5, 0, -19)
+surface = ExtResource("s_wall")
+size = Vector3(1, 4.5, 14)
+
+[node name="RoomSouthEast" parent="Narrow" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 0, -11.5)
+surface = ExtResource("s_wall")
+size = Vector3(4, 4.5, 1)
+
+[node name="RoomSouthWest" parent="Narrow" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, -11.5)
+surface = ExtResource("s_wall")
+size = Vector3(4, 4.5, 1)
+
+[node name="LowCeiling" parent="." type="Node3D"]
+editor_description = "A wide roof just over his head."
+
+[node name="Roof" parent="LowCeiling" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 3.2, -14)
+surface = ExtResource("s_stone")
+size = Vector3(14, 1, 14)
+
+[node name="Leg1" parent="LowCeiling" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.75, 0, -7.75)
+surface = ExtResource("s_stone")
+size = Vector3(1.5, 3.2, 1.5)
+
+[node name="Leg2" parent="LowCeiling" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.25, 0, -7.75)
+surface = ExtResource("s_stone")
+size = Vector3(1.5, 3.2, 1.5)
+
+[node name="Leg3" parent="LowCeiling" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.75, 0, -20.25)
+surface = ExtResource("s_stone")
+size = Vector3(1.5, 3.2, 1.5)
+
+[node name="Leg4" parent="LowCeiling" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.25, 0, -20.25)
+surface = ExtResource("s_stone")
+size = Vector3(1.5, 3.2, 1.5)
+
+[node name="Up" parent="." type="Node3D"]
+editor_description = "High things: jump up them, slam down from them, hook onto them."
+
+[node name="Step1" parent="Up" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -44)
+surface = ExtResource("s_stone")
+size = Vector3(12, 7, 12)
+
+[node name="Step2" parent="Up" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -54)
+surface = ExtResource("s_stone")
+size = Vector3(12, 15, 12)
+
+[node name="Tower" parent="Up" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -56)
+surface = ExtResource("s_stone")
+size = Vector3(14, 24, 14)
+
+[node name="SlideRamp" parent="Up" instance=ExtResource("ramp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -18)
+surface = ExtResource("s_iron")
+width = 6.0
+rise = 7.0
+run = 20.0
+
+[node name="HookBeam1" parent="Up" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -14)
+surface = ExtResource("s_hook")
+size = Vector3(3, 2, 3)
+
+[node name="HookBeam2" parent="Up" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 24, -36)
+surface = ExtResource("s_hook")
+size = Vector3(3, 2, 3)
+
+[node name="HookBeam3" parent="Up" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 22, 20)
+surface = ExtResource("s_hook")
+size = Vector3(3, 2, 3)
+
+[node name="HookBeam4" parent="Up" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 20, 24)
+surface = ExtResource("s_hook")
+size = Vector3(3, 2, 3)
+
+[node name="Block1" parent="Up" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 30)
+surface = ExtResource("s_stone")
+size = Vector3(5, 1.4, 3)
+
+[node name="Block2" parent="Up" instance=ExtResource("box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 32)
+surface = ExtResource("s_stone")
+size = Vector3(4, 3, 4)
+
+[node name="Targets" parent="." type="Node3D"]
+editor_description = "Something to cut. They come back."
+
+[node name="Target1" parent="Targets" instance=ExtResource("target")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 12)
+
+[node name="Target2" parent="Targets" instance=ExtResource("target")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3.5, 0, -8)
+
+[node name="Target3" parent="Targets" instance=ExtResource("target")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.5, 0, -8)
+
+[node name="Target4" parent="Targets" instance=ExtResource("target")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 17, 0, -14)
+
+[node name="Target5" parent="Targets" instance=ExtResource("target")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -26)
+move_amp = 5.0
+
+[node name="Target6" parent="Targets" instance=ExtResource("target")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 34, 0, -20)
+
+[node name="Signs" parent="." type="Node3D"]
+
+[node name="Key" parent="Signs" instance=ExtResource("sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 5.5, 26)
+text = "F5   first person / third person"
+font_size = 72
+pixel_size = 0.008
+
+[node name="Lights" parent="." type="Node3D"]
+editor_description = "Lamps in the covered places."
+
+[node name="Passage" parent="Lights" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 2.6, 16)
+light_energy = 2.0
+omni_range = 12.0
+
+[node name="Room" parent="Lights" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 4, -19)
+light_energy = 3.0
+omni_range = 14.0
+
+[node name="Low" parent="Lights" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 2.8, -14)
+light_energy = 2.5
+omni_range = 14.0
+
+[node name="FallLine" parent="." instance=ExtResource("fall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -12, 0)
+
+[node name="PlayerStart" parent="." instance=ExtResource("start")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 44)
+
+[node name="ThirdPerson" parent="." instance=ExtResource("third")]
+
+[node name="Hook1" parent="Lights" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 19.3, -14)
+light_energy = 5.0
+omni_range = 7.0
+
+[node name="Hook2" parent="Lights" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 23.3, -36)
+light_energy = 5.0
+omni_range = 7.0
+
+[node name="Hook3" parent="Lights" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 21.3, 20)
+light_energy = 5.0
+omni_range = 7.0
+
+[node name="Hook4" parent="Lights" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 19.3, 24)
+light_energy = 5.0
+omni_range = 7.0

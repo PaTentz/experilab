@@ -1097,6 +1097,12 @@ func turn(dx: float, dy: float, sway := true) -> void:
 		camera.add_look_delta(px.x)
 
 
+## The camera that draws what you see now: your own, or the one behind you (ThirdPerson, a trial). Marks on the screen are placed by this one.
+func screen_camera() -> Camera3D:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return cam if cam != null else camera
+
+
 ## Mouse turn multiplier while aiming. Zoom-matched: the picture moves across the screen
 ## at the same speed aimed or not (any zoom, any field of view), then your Settings
 ## "aim sensitivity" and the gun's own extra slow it down from there.

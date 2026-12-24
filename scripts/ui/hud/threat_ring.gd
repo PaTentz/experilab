@@ -333,7 +333,7 @@ func _attacking(f: Fighter, me: Vector3) -> bool:
 
 
 func _unseen(at: Vector3) -> bool:
-	return not UiStyle.in_view(player.camera, at, size, 24.0)
+	return not UiStyle.in_view(player.screen_camera(), at, size, 24.0)
 
 
 # The mark for `key`, there and wanted: `to` = from you to it.

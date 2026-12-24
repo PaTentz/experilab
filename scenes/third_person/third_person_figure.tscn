@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/body/whole_body.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/third_person/third_person_figure.gd" id="2"]
+
+[node name="Figure3P" instance=ExtResource("1")]
+editor_description = "The hunter as you see him in third person: the body your friends see online, with moves of his own (his poses: resources/third_person/poses)."
+script = ExtResource("2")

@@ -1664,7 +1664,7 @@ func _modes_checks(main) -> void:
 		if f.ends_with(".tres") and f != "mode_list.tres" and not listed.has(f):
 			bad.append(f + " not in mode_list.tres")
 	_check("modes: ids unique, keys find them, fights and arenas real, every mode file listed", bad.is_empty(), bad)
-	var frozen := {"arena": 1, "vertigo": 7, "dummy": 12, "gunner": 13, "range": 14, "hasp": 15, "winch": 16, "beast": 17, "headsman": 18, "reunion": 20, "undertaker": 21, "hide": 22, "throat": 23, "choir": 24, "witness": 25, "deepmouth": 27, "knock": 28, "blade": 29, "bladefall": 30, "bladedark": 31, "vow": 32, "endless": 33}
+	var frozen := {"arena": 1, "vertigo": 7, "dummy": 12, "gunner": 13, "range": 14, "hasp": 15, "winch": 16, "beast": 17, "headsman": 18, "reunion": 20, "undertaker": 21, "hide": 22, "throat": 23, "choir": 24, "witness": 25, "deepmouth": 27, "knock": 28, "blade": 29, "bladefall": 30, "bladedark": 31, "vow": 32, "endless": 33, "third": 40}
 	var moved := frozen.keys().filter(func(k: String) -> bool: return Modes.key_of(frozen[k]) != k)
 	var retired: PackedInt32Array = Modes.FILE.retired_ids
 	var reused: Array = Array(retired).filter(func(i: int) -> bool: return Modes.has(i))

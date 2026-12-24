@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+[ext_resource type="Resource" path="res://resources/skies/hollow_city.tres" id="2_sky"]
+
+[resource]
+script = ExtResource("1_mode")
+id = 40
+key = "third"
+aliases = PackedStringArray("third_person", "3rd")
+title = "THIRD PERSON"
+lab_label = "Third person (a trial in a small place)"
+scene = "res://scenes/third_person/third_person_place.tscn"
+sky = ExtResource("2_sky")

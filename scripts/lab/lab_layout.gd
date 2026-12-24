@@ -132,6 +132,7 @@ const TABS := [
 		["Screen shake", ["Camera/Shake"]],
 		["Leaning and landing dips", ["Camera"]],
 		["Your body", ["Your body"]],
+		["Third person (a trial)", ["Third person"]],
 		["Mouse", ["Player/Mouse"]],
 		["Controller", ["Controller"]],
 		["Using things (E)", ["Using things"]],

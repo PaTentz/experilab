@@ -881,7 +881,7 @@ func draw_meter(_hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 		elif is_pulling():
 			cv.draw_arc(c, 19.0, 0.0, TAU, 32, Color(amber, 0.5), 2.0)
 	if catch_cue and in_reach:
-		var cam: Camera3D = player.camera
+		var cam := player.screen_camera()
 		if not cam.is_position_behind(aim_point):
 			UiStyle.dot(cv, (cv as Control).get_transform().affine_inverse() * cam.unproject_position(aim_point), 1.6, Color(hook_ring_color.lightened(0.1), 0.4))
 

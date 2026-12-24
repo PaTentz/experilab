@@ -76,9 +76,10 @@ func _draw() -> void:
 
 func _draw_bar(f: Fighter, a: float) -> void:
 	var over := f.over_head()
-	if _ui.player.camera.is_position_behind(over):
+	var cam := _ui.player.screen_camera()
+	if cam.is_position_behind(over):
 		return
-	var at := _ui.player.camera.unproject_position(over)
+	var at := cam.unproject_position(over)
 	var w := small_bar_width * (STRONG_WIDER if f.def.tier == FighterDef.Tier.STRONG else 1.0)
 	var left := Vector2(at.x - w * 0.5, at.y)
 	var b := _ui.bar_of(f)

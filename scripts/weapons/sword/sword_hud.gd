@@ -79,7 +79,7 @@ func _draw_guard_bar(cv: CanvasItem, mid: Vector2, outline: Color) -> void:
 
 ## Corner brackets on what a slash would lunge at.
 func _draw_brackets(cv: CanvasItem, at: Vector3, outline: Color, col: Color) -> void:
-	var cam: Camera3D = _sword.player.camera
+	var cam := _sword.player.screen_camera()
 	if cam.is_position_behind(at):
 		return
 	var sp := cam.unproject_position(at)
