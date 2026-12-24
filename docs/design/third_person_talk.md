@@ -8,6 +8,7 @@ First person is the game. This is a try beside it, in its own small place, to se
 - 2026-12-24: "when you are done, please revise and improve the animations so that it looks and feels really cool 😉 take as much time needed"
 - 2026-12-24: "i turned on ultracode so you may start again if you think its needed"
 - 2026-12-24: "so even switched off movemnts are implemented? like wall run?. also, when he run i think he goes too much up and down.. check and fix please"
+- 2026-12-24: "can we put this option in general ? to play either 3rd person or first person? or is it too much?" (my answer: not too much, see "Everywhere?". Not decided yet)
 
 ## What there is to play
 
@@ -74,14 +75,26 @@ Found on the way, not switched off:
 
 - **Gives:** you see him. His moves, his coat and the sword become part of the fun, and you see what's beside and behind you without turning.
 - **Takes:** speed feels slower for the same numbers, because the floor isn't right under your eyes. Enemies close by are partly behind him. Narrow places push the camera into his back.
-- **Costs, to do it for real:** every weapon and every move needs to look right from outside, not only from in front of your eyes. The laser hall, the Throat, the Pit's low parts and every door
-  would have to be made wider or get a camera of their own. Shots would have to start at his gun (now the streak starts where your first-person gun is). Bosses need to be read past his back.
-- **My pick:** first person stays the game. It's where the speed is, and everything is built for it. If they like this: a choice with a key in the open places, never a must. Not both everywhere: that is
-  double the work for every weapon from then on.
+- **Costs:** see "Everywhere?".
+
+## Everywhere? (2026-12-24, tried in VERTIGO, the Throat, against the Blade and Rawhide, with the pistol and the rifle, and the code read through)
+
+**My pick: yes, as a choice, first person stays the start.** I said before that places would have to be made wider. That was wrong: measured in VERTIGO, the Throat, the Pit, the Blade's hall, the Vow's chapel and Endless, only 2 to 6% of the spots and directions
+leave less than 2 m behind him.
+
+- **Works as it is:** VERTIGO, the Throat, the Pit, the Blade's hall. The Blade's red and his white glint can be read. Cuts, shots, hook and parries go where the crosshair is. All places load one scene (`main.tscn`): it goes in there once.
+- **Has to be fixed first:**
+  1. An enemy behind you counts as a wall: he pushes the camera into your back. With many enemies it would go in and out all the time.
+  2. You see an enemy beside or behind you, you guard, and he hits you anyway: your guard only covers your front, and the ring says nothing about what is on the screen. My pick: the ring also marks what your guard doesn't cover.
+  3. Your choice is remembered, and it's in the pause menu and the Lab.
+  4. He shows it when his guard takes a blow or breaks, at a perfect parry, and when he is hit. Now he stands there.
+- **Then, small ones:** his gun points where he runs instead of at the crosshair, no flash at the barrel, bullets start beside the gun, the pistol's charge doesn't show on it; killed in a jump he lies in the air;
+  the camera can see out through a gap in the Throat's wall; what the Consultant says is hidden from that far; coming back out of a door in VERTIGO you look at the back of its window.
+- **Stays, always:** speed feels slower than in first person. Every new enemy, weapon and place needs a second look from behind him.
 
 ## Still open
 
-- The Blade: can red (only dodge) and the white glint (parry now) still be read past his back? Is the ring round the crosshair still needed when you can see behind you? Not tried yet.
+- The Blade: red and the glint can be read in pictures. A real fight, played by the user, isn't tried yet.
 - His feet don't know steps and ramps: they stand as if the floor were flat, so on a ramp one goes a little into it and the other floats.
 - Sliding out from under something low, the camera jumps close to him for a moment (1.8 m) and goes back out.
 - On the hook he gets small, and he hangs near the crosshair.
