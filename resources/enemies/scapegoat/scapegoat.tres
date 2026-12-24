@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x1"]
+
+[resource]
+script = ExtResource("x1")
+title = "Scapegoat"
+max_health = 60.0
+head_height = 0.0
+open_damage = 1.0
+subtitle = "It takes it for them"
+about = "A white goat that stands up like a priest, its wool stiff with old blood, its front hooves together. It does nothing to you. What you do to the others happens to it."
+hurt = "Whatever you do to the others: it adds up on it. Or go for it: that hurts it twice as much. It runs once, then it has to get its breath back."
+death_title = "THEIRS, NOT YOURS"
+sight_range = 90.0
+give_up_range = 0.0
+walk_speed = 2.6
+turn_speed = 260.0
+unused = PackedStringArray("keep_distance", "spread", "wait_distance", "circle_speed", "circle_turn", "keeps_up", "gets_ahead", "cuts_off", "stays_behind", "jumps_floors", "floor_jump_sound", "hide_out_of_reach")
+keep_distance = 14.0
+weight = 1.6
+blocks_you = false
+hits_on_parts = true
+attack_cost = 0

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyLineup" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/arena/enemy_lineup.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/levels/enemies/pack_entry.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/high_horse.tscn" id="3"]
+
+[sub_resource type="Resource" id="a"]
+script = ExtResource("2")
+fighter = ExtResource("3")
+count = 1
+
+[resource]
+script = ExtResource("1")
+title = "HIGH HORSE"
+about = "Its hooves come down where you're about to be. Two cuts snap a leg, and it comes down to you."
+who = Array[ExtResource("2")]([SubResource("a")])

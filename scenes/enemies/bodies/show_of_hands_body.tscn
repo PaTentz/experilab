@@ -1,0 +1,181 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/drawn_body.gdshader" id="xs"]
+[ext_resource type="Material" path="res://assets/materials/comic/show_of_hands.tres" id="x1"]
+[ext_resource type="Material" path="res://assets/materials/comic/show_of_hands_green.tres" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/show_of_hands_rig.gd" id="x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/show_of_hands/open_r.res" id="x4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/show_of_hands/open_l.res" id="x5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/show_of_hands/claw_r.res" id="x6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/show_of_hands/claw_l.res" id="x7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/show_of_hands/point_r.res" id="x8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/show_of_hands/point_l.res" id="x9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/show_of_hands/glove_r.res" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/show_of_hands/glove_l.res" id="x11"]
+[ext_resource type="Resource" path="res://resources/enemies/show_of_hands/places.tres" id="x12"]
+[ext_resource type="Resource" path="res://resources/enemies/show_of_hands/thud.tres" id="x13"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/body_part.gd" id="x14"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_shape.gd" id="x15"]
+
+[sub_resource type="BoxShape3D" id="r1"]
+size = Vector3(1.15, 1.25, 3.9)
+
+[sub_resource type="BoxShape3D" id="r2"]
+size = Vector3(1.1, 1.15, 3.2)
+
+[sub_resource type="BoxShape3D" id="r3"]
+size = Vector3(1.1, 1.15, 3.2)
+
+[sub_resource type="BoxShape3D" id="r4"]
+size = Vector3(0.98, 0.98, 1.6)
+
+[sub_resource type="BoxShape3D" id="r5"]
+size = Vector3(0.8623999999999999, 0.8623999999999999, 1.9575)
+
+[sub_resource type="BoxShape3D" id="r6"]
+size = Vector3(1, 1, 1.8)
+
+[sub_resource type="BoxShape3D" id="r7"]
+size = Vector3(0.88, 0.88, 2.15)
+
+[sub_resource type="BoxShape3D" id="r8"]
+size = Vector3(0.96, 0.96, 1.68)
+
+[sub_resource type="BoxShape3D" id="r9"]
+size = Vector3(0.8448, 0.8448, 2.0075)
+
+[sub_resource type="BoxShape3D" id="r10"]
+size = Vector3(0.86, 0.86, 1.28)
+
+[sub_resource type="BoxShape3D" id="r11"]
+size = Vector3(0.7568, 0.7568, 1.6)
+
+[sub_resource type="BoxShape3D" id="r12"]
+size = Vector3(1.1, 1.1, 1.45)
+
+[sub_resource type="BoxShape3D" id="r13"]
+size = Vector3(0.9680000000000001, 0.9680000000000001, 2.05)
+
+[sub_resource type="BoxShape3D" id="r14"]
+size = Vector3(3.9, 1.5, 8)
+
+[sub_resource type="ShaderMaterial" id="skin"]
+shader = ExtResource("xs")
+
+[node name="Body" type="Node3D"]
+editor_description = "The body of the Show of Hands: which hands it is made of, where your hits land on the giant hand they make, and where its blows come from. ShowOfHandsRig (scripts/enemies/bodies) moves all of it. Keep the names of the nodes: the animations and the script find them by name. The hands and their drawing are made by tools/comic, their places by tools/bodies/show_of_hands.js."
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x3")
+kinds = Array[Mesh]([ExtResource("x4"), ExtResource("x5"), ExtResource("x6"), ExtResource("x7"), ExtResource("x8"), ExtResource("x9"), ExtResource("x10"), ExtResource("x11")])
+skins = Array[Material]([ExtResource("x1"), ExtResource("x2"), ExtResource("x1"), ExtResource("x2"), ExtResource("x1"), ExtResource("x2"), ExtResource("x1"), ExtResource("x2")])
+places = ExtResource("x12")
+thud = ExtResource("x13")
+
+[node name="Skin" type="MeshInstance3D" parent="Rig"]
+material_override = SubResource("skin")
+editor_description = "Nothing to see: what lights up the whole body (a hit, the red before its blow) is put on this, and the rig hands it on to all the hands."
+visible = false
+
+[node name="Hand" type="Area3D" parent="Rig"]
+script = ExtResource("x14")
+knock_at = 14.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hand"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.1)
+shape = SubResource("r1")
+
+[node name="CollisionShape3D1" type="CollisionShape3D" parent="Rig/Hand"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.12, 0, -0.2)
+shape = SubResource("r2")
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="Rig/Hand"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.12, 0, -0.2)
+shape = SubResource("r3")
+
+[node name="Finger1" type="Area3D" parent="Rig"]
+script = ExtResource("x14")
+knock_at = 14.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Finger1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.8)
+shape = SubResource("r4")
+
+[node name="Tip1" type="Area3D" parent="Rig"]
+script = ExtResource("x14")
+knock_at = 14.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Tip1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.9788)
+shape = SubResource("r5")
+
+[node name="Finger2" type="Area3D" parent="Rig"]
+script = ExtResource("x14")
+knock_at = 14.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Finger2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.9)
+shape = SubResource("r6")
+
+[node name="Tip2" type="Area3D" parent="Rig"]
+script = ExtResource("x14")
+knock_at = 14.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Tip2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.075)
+shape = SubResource("r7")
+
+[node name="Finger3" type="Area3D" parent="Rig"]
+script = ExtResource("x14")
+knock_at = 14.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Finger3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.84)
+shape = SubResource("r8")
+
+[node name="Tip3" type="Area3D" parent="Rig"]
+script = ExtResource("x14")
+knock_at = 14.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Tip3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.0037)
+shape = SubResource("r9")
+
+[node name="Finger4" type="Area3D" parent="Rig"]
+script = ExtResource("x14")
+knock_at = 14.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Finger4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.64)
+shape = SubResource("r10")
+
+[node name="Tip4" type="Area3D" parent="Rig"]
+script = ExtResource("x14")
+knock_at = 14.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Tip4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.8)
+shape = SubResource("r11")
+
+[node name="Thumb1" type="Area3D" parent="Rig"]
+script = ExtResource("x14")
+knock_at = 14.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Thumb1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.725)
+shape = SubResource("r12")
+
+[node name="Thumb2" type="Area3D" parent="Rig"]
+script = ExtResource("x14")
+knock_at = 14.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Thumb2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.025)
+shape = SubResource("r13")
+
+[node name="Palm" type="Area3D" parent="Rig"]
+script = ExtResource("x15")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Palm"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.7)
+shape = SubResource("r14")

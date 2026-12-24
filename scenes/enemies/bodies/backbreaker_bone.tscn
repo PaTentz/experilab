@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/backbreaker/bone.res" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/backbreaker_bone.gd" id="x2"]
+
+
+[node name="Bone" type="MeshInstance3D"]
+editor_description = "The look of the bone Backbreaker shoots. What it does is in resources/enemies/backbreaker/bone.tres."
+mesh = ExtResource("x1")
+script = ExtResource("x2")

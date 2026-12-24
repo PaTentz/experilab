@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+[ext_resource type="Resource" path="res://resources/skies/indoor.tres" id="2_sky"]
+
+[resource]
+script = ExtResource("1_mode")
+id = 34
+key = "pick"
+title = "THE NEW ONES"
+lab_label = "THE NEW ONES (you choose who you fight)"
+scene = "res://scenes/enemies/arenas/pick_arena.tscn"
+sky = ExtResource("2_sky")

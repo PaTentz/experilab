@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="VolleyDef" format=3]
+
+[ext_resource type="Resource" path="res://resources/enemies/windbag/nail.tres" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/windbag/nails_low.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/windbag/nails_slow.tres" id="x3"]
+[ext_resource type="Script" path="res://scripts/projectiles/volley_def.gd" id="x4"]
+
+[resource]
+script = ExtResource("x4")
+shot = ExtResource("x1")
+aim = 3
+shape = 4
+count = 50
+speed_jitter = 0.22
+also = [ExtResource("x2"), ExtResource("x3")]

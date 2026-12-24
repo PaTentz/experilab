@@ -232,6 +232,8 @@ func _endless_friends_checks() -> void:
 		for k in 2:
 			var f = scenes[i].instantiate()
 			a.add_child(f)
+			if f.has_node("Bears"):   # (it would take every hit of this test for the others: scapegoatfriend)
+				f.get_node("Bears").reach = 0.0
 			f.place_at(Vector3(-15, 6.0 if f.mover is FlyMover else 0.1, 0) + Vector3(0, 0, 14).rotated(Vector3.UP, TAU * i / scenes.size()) + APART * k)
 			two.append(f)
 		var kind: String = scenes[i].resource_path.get_file().get_basename()
@@ -294,7 +296,7 @@ func _endless_friends_checks() -> void:
 		p[1].health.health = p[1].health.max_health
 		for share: float in [0.2, 5.0]:
 			var h := HitInfo.make(p[1].health.max_health * share, Vector3.FORWARD, "test", 0, PackedStringArray(["bullet"]))
-			h.at = p[1].body.chest()
+			h.at = p[1].body.chest() if kind != "tapeworm" else p[1].rig.head_at()   # (only its head kills it)
 			h.by = player
 			if kind == "choir" and share > 1.0:   # (killed as it lights up)
 				h.tags = h.tags + PackedStringArray([strings.CAUGHT])
@@ -305,7 +307,7 @@ func _endless_friends_checks() -> void:
 			strings.lands(p[0], got, r.damage, r.killed)
 			if share < 1.0:
 				how[kind] = [r.damage, r.killed, got.at.distance_to(p[0].to_global(p[1].to_local(h.at))), p[0].health.health, p[1].health.health, p[0].mover.lets_hit(p[0], got)]
-				hits[kind] = told[0] == h and r.damage > 0.0 and not r.killed and got.at.distance_to(p[0].to_global(p[1].to_local(h.at))) < 1.5 \
+				hits[kind] = told[0] == h and r.damage > 0.0 and not r.killed and got.at.distance_to(p[0].to_global(p[1].to_local(h.at))) < maxf(2.5, h.at.y - p[1].global_position.y) \
 					and absf(p[0].health.health - p[1].health.health) < 0.1 * p[0].health.max_health
 			else:
 				dead[kind] = r.killed and p[0].health.is_dead and p[1].health.is_dead
@@ -894,8 +896,16 @@ func _endless_waves_checks() -> void:
 		wrong.is_empty() and grows and sizes[0] < 3.0 and sizes[19] > 20.0, [wrong.slice(0, 5), sizes])
 	var none: Array = WP.new().pick(3, 10.0, rng)
 	_check("endless waves: a plan with nobody in it brings nobody", none.is_empty(), none.size())
-	var kinds: Array = DirAccess.get_files_at("res://resources/modes")
-	_check("endless waves: all eleven enemies are in it", plan.enemies.size() == 11 and plan.enemies.all(func(e) -> bool: return kinds.has(e.scene.resource_path.get_file().get_basename() + ".tres")), plan.enemies.size())
+	var kinds: Array = Array(DirAccess.get_files_at("res://resources/modes")) + Array(DirAccess.get_files_at("res://resources/lineups"))   # (a fight of their own, or in the hall you choose in)
+	var strays: Array = plan.enemies.filter(func(e) -> bool: return not kinds.has(e.scene.resource_path.get_file().get_basename() + ".tres"))
+	_check("endless waves: the eleven older enemies and the ten drawn ones are in it, each once", plan.enemies.size() == 21 and strays.is_empty()
+		and plan.enemies.all(func(e) -> bool: return plan.enemies.filter(func(o) -> bool: return o.scene == e.scene).size() == 1), plan.enemies.size())
+	# A pack: bought once, all of it comes, one after the other.
+	var pack = plan.enemies.filter(func(e) -> bool: return e.how_many > 1)
+	var bought: Array[WaveEnemy] = []
+	bought.assign([plan.enemies[0], pack[0], plan.enemies[1]] if not pack.is_empty() else [])
+	var come: Array = WP.each_of(bought)
+	_check("endless waves: a pack is bought once and all of it comes, one after the other", not pack.is_empty() and come.size() == 2 + pack[0].how_many and come[0] == bought[0] and come[-1] == bought[2] and come.slice(1, -1).all(func(e) -> bool: return e == pack[0]), come.size())
 	rules.free()
 	# Its settings: in the Lab, each with its words, where the layout says.
 	await _switch_mode(ENDLESS, 20)

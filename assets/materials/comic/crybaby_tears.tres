@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/drawn_tears.gdshader" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/comic/drawn_tears_edge.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="edge"]
+shader = ExtResource("2")
+shader_parameter/drop = false
+shader_parameter/thick = 0.17
+
+[resource]
+next_pass = SubResource("edge")
+shader = ExtResource("1")
+shader_parameter/drop = false
+shader_parameter/thick = 0.17

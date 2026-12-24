@@ -1,0 +1,73 @@
+# Enemies drawn as a comic
+
+How the new enemies are made: black ink, flat paint, few colours. The fight itself is the same as for every enemy: [boss_kit.md](boss_kit.md). This page is only what is
+different, with Sidekick as the example (`scenes/enemies/sidekick.tscn`; every file of it has his name).
+
+They come in the endless mode ([endless_mode.md](endless_mode.md)). One at a time: Lab (F1) > PLAY > "THE NEW ONES (you choose who you fight)". Page Down / Page Up = the next / the one before, Home = the same again.
+The comic look of the whole game is still a trial, on a branch of its own. Without it these enemies are flat paint and ink with a black line round them; only the place isn't drawn.
+
+## The ten there are
+
+What each one is and how it fights: its `about` and `hurt` in `resources/enemies/NAME/NAME.tres`. What is special in how it's made:
+
+| | Gets around by | Of its own |
+|---|---|---|
+| `sidekick` | `BesideMover`: beside whoever it's after, a little ahead, at any speed | |
+| `tapeworm` | `TapewormMover`: along the way you went | `tapeworm.gd`: a cut through it takes off all that's behind |
+| `high_horse` | walks; its rig finds a spot for each hoof | each leg is a part that breaks; `HighHorseLegs` tells the friends' games which leg goes where |
+| `show_of_hands` | `ShowOfHandsMover`: flies | its hands are many instances of a few meshes; the ones you cut off lie about (`show_of_hands_fallen.gd`) |
+| `cold_cuts` | `ColdCutsMover`: is gone, and there again | slices that grow and shrink; only the big ones can be hit |
+| `crybaby` | `CrybabyMover`: sits, then flies to another dry place | its tears spread on the floor (`SpreadDef`) |
+| `milk_teeth` | `MilkTeethMover`: a pack that runs, hops and trips | they come ten at a time (`WaveEnemy.how_many`) |
+| `backbreaker` | `BackbreakerMover`: rolls to a place it can shoot from | sent back, its rib nails it to the wall |
+| `windbag` | `BagMover`: hops; cut while full, it flies about; nails sent back take off him at most `own_nails_most` in one go | its nails (`windbag_nails.gd`) |
+| `scapegoat` | `ScapegoatMover`: keeps away from you, runs when you come | `ScapegoatBears`: takes your hits on the others |
+
+Two things in the shared kit that came with them:
+
+- **Another one takes the hit** (`Fighter.bears`): asked before a hit costs an enemy anything. Who answers yes has taken it: `HitResult.borne` is set and the one you hit felt nothing.
+- **A mover with a way of its own** often doesn't use all of its `FighterDef`'s "Moving" settings: list those in `unused`, and the Lab doesn't show them.
+
+## The look
+
+- Solid black ink, flat paint in three tones, a thick line round everything, a brushed edge where light ends. **No printed dots, anywhere.** No soft shading, no noise that looks like a photo.
+- One strong colour of its own for each, seen from far off against the blue-grey hall. Never red: red is "only dodge". Raw flesh and blood are much darker than that red.
+- What shines by itself (eyes, a fire inside) is pale or orange, never red, and small.
+- It must read as one clear shape in black from 30 metres, moving. Few big forms first, then a few small ones (teeth, straps, buckles). Big areas stay calm.
+
+## Its body
+
+1. **Sculpt**: `tools/bodies/NAME.js`, with the shapes of `tools/comic/kit.js` (soft muscles melted together, straps, bars, spikes, boxes, eyes). `exports.build()` gives its pieces, one
+   for each thing that moves by itself or can come off. A piece's origin is the joint it turns round. Metres; it looks along -Z, up is Y. `mirrored('arm_r')` = the same piece on the other side, with the same drawing.
+   Each part gets a material number (0 to 7).
+2. **Drawing**: `exports.comic` in the same file. `paints`: for each material its dark, its own and its light paint (and how much it shines by itself). `ink`: how much black
+   (`shut`: how fast hollows go black, `black`: more = more ink, `nicks`: loose strokes, `folds`, `forms`), for all of it, per piece (`pieces`), per material (`mats`). `hand(q, S, tools)`: strokes of your own.
+   `texel`: metres per dot of the sheet. Pick it so the sheet stays at 4096 or less and is drawn in under a minute: 0.003 for a man of 3.5 metres, more for bigger ones.
+3. `bash tools/comic/make.sh NAME` makes the meshes (`assets/models/NAME/`), the sheet (`assets/textures/comic/NAME.png`) and, once, its colours (`assets/materials/comic/NAME.tres`: yours to change in Godot;
+   `make.sh NAME paints` writes them again).
+
+Its shader is `drawn_body.gdshader`. What a script can set on each mesh (`set_instance_shader_parameter`): `over` and `burn` (red for "only dodge", white when you hit it, in its own paint so its black lines stay: the game does both, `FighterFeel`), `swell` (metres it swells out by, where the sculpt said `swell`),
+`cuts` (0 to 1: wounds open on it), `shine` (its glow), `floor_y`.
+
+## Its files
+
+`tools/bodies/first_draft.js` writes all of it once out of a recipe, with the helpers in `tools/comic/files.js` (`enemy`, `piece`, `hits`, `kill`, `hitList`, `moveList`). After that the files in Godot are the truth.
+
+- `scenes/enemies/bodies/NAME_body.tscn`: Body > Rig > its pieces, each with a `Part` (`BodyPart`) where your hits land, and its hit shapes.
+- `scripts/enemies/bodies/NAME_rig.gd`: moves it. A man or a beast: extend `FleshRig` (`sidekick_rig.gd`). Anything else: a `Node3D` with a few pose numbers the animations key.
+- `resources/enemies/anims/NAME_body.tres`: its moves, `down`, `flinch`, `RESET`. A move's calls (`tell`, `strike_on`, `shoot`, `recover`) are its timing.
+- `resources/enemies/NAME/`: what it is (`FighterDef`), its moves (`MoveDef`), its sounds, its shots.
+- `scripts/enemies/movers/`: a mover of its own only if none there does it.
+- `resources/fx/kills/NAME.tres`: how it dies. Its body stays (`body`), its torn ends wear `gore`: a drawn material (`assets/materials/comic/gore.tres` is dark meat; `horsehair.tres`: the same shader, other colours).
+- `scenes/enemies/NAME.tscn`: all of it together. `scripts/fx/effect_book.gd`: one line, so its death is in the Lab.
+- `resources/lineups/NAME.tres`: who comes in with it in the hall; listed in `scenes/enemies/arenas/pick_arena.tscn`.
+- `tests/smoke/NAME.gd`, on `tests/helpers/comic_suite.gd`.
+
+## What each has to do
+
+- It works at your real speed (15 m/s running, 12 jump, a dash of 60): made for you never standing still.
+- You can tell what it's doing from its body alone, from any side: at ease, about to strike, striking, open, hurt, dead.
+- Its attacks say red or white by themselves (the hit's flags decide). It makes no sign of its own.
+- It dies by the sword, a gun, a fist and a blast, and its body stays to go on hitting.
+- What flies off or is thrown ends, in distance and in time, both settings.
+- Every number is an `@export` with one plain line that says what more or less of it feels like. Nothing is held back in the code.

@@ -9,6 +9,8 @@ extends HitPayload
 @export var label := "puddle"
 ## Its colour. (One you can't parry is always the red of that, like every attack: AttackColors.)
 @export var color := Color(0.6, 0.02, 0.05)
+## A look of its own (a drawn pool), instead of that plain colour. Empty = the plain colour.
+@export var material: Material
 
 @export_group("How it spreads")
 ## How far it gets from its middle, in metres.
@@ -33,6 +35,6 @@ func _init() -> void:
 	damage = 5.0
 
 
-## The Lab leaves out what does nothing on it: it isn't thrown at you from anywhere, so it can't drag you there.
+## The Lab leaves out what does nothing on it: it isn't thrown at you from anywhere, so it can't drag you there; and one with a look of its own has no plain colour.
 func lab_leaves_out() -> Array:
-	return ["pull"]
+	return ["pull"] + (["color"] if material != null else [])

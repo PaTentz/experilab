@@ -24,9 +24,10 @@
 [ext_resource type="Resource" path="res://resources/modes/weapon_range.tres" id="m_weapon_range"]
 [ext_resource type="Resource" path="res://resources/modes/arena.tres" id="m_arena"]
 [ext_resource type="Resource" path="res://resources/modes/endless.tres" id="m_endless"]
+[ext_resource type="Resource" path="res://resources/modes/pick_arena.tres" id="m_pick"]
 [ext_resource type="Resource" path="res://resources/modes/third_person.tres" id="m_third_person"]
 
 [resource]
 script = ExtResource("1_list")
-modes = Array[ExtResource("2_mode")]([ExtResource("m_vertigo"), ExtResource("m_dummy"), ExtResource("m_hasp"), ExtResource("m_winch"), ExtResource("m_beast"), ExtResource("m_headsman"), ExtResource("m_reunion"), ExtResource("m_undertaker"), ExtResource("m_hide"), ExtResource("m_choir"), ExtResource("m_witness"), ExtResource("m_deepmouth"), ExtResource("m_knock"), ExtResource("m_blade"), ExtResource("m_blade_fall"), ExtResource("m_blade_dark"), ExtResource("m_vow"), ExtResource("m_throat"), ExtResource("m_endless"), ExtResource("m_gunner"), ExtResource("m_weapon_range"), ExtResource("m_arena"), ExtResource("m_third_person")])
+modes = Array[ExtResource("2_mode")]([ExtResource("m_vertigo"), ExtResource("m_dummy"), ExtResource("m_hasp"), ExtResource("m_winch"), ExtResource("m_beast"), ExtResource("m_headsman"), ExtResource("m_reunion"), ExtResource("m_undertaker"), ExtResource("m_hide"), ExtResource("m_choir"), ExtResource("m_witness"), ExtResource("m_deepmouth"), ExtResource("m_knock"), ExtResource("m_blade"), ExtResource("m_blade_fall"), ExtResource("m_blade_dark"), ExtResource("m_vow"), ExtResource("m_throat"), ExtResource("m_endless"), ExtResource("m_pick"), ExtResource("m_gunner"), ExtResource("m_weapon_range"), ExtResource("m_arena"), ExtResource("m_third_person")])
 retired_ids = PackedInt32Array(0, 2, 3, 4, 5, 6, 8, 9, 10, 11, 19, 26)

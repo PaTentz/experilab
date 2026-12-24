@@ -22,6 +22,7 @@ var def: SpreadDef
 var age := 0.0
 var wet := {}                ## each square it has got to and that isn't dry yet (Vector2i) -> [where, when it got there, its slot]
 var burnt := 0               ## how often it hurt you (tests)
+var harmless := false        ## (online) a friend's game has the one that hurts
 var _seen := {}              # every square it ever asked about: once each
 var _next: Array = []        # what it gets to next: [when, the square, from where]
 var _batch := MultiMesh.new()
@@ -40,6 +41,7 @@ static func start(d: SpreadDef, shot: Shot, at: Vector3) -> Spread:
 		return null
 	var s := Spread.new()
 	s.def = d
+	s.harmless = shot.cosmetic
 	s.made_by(shot.shooter if is_instance_valid(shot.shooter) else null, shot.shooter_lost)
 	shot.place().add_child(s)
 	s.global_position = floor_at["position"]
@@ -76,7 +78,7 @@ func _ready() -> void:
 	shown.top_level = true
 	shown.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shown.material_override = ShotLook.plain(def.color if def.flags & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) == 0 else AttackColors.LOOK.only_dodge)
+	shown.material_override = def.material if def.material != null else ShotLook.plain(def.color if def.flags & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) == 0 else AttackColors.LOOK.only_dodge)
 	shown.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 	add_child(shown)
 	shown.global_transform = Transform3D.IDENTITY
@@ -87,6 +89,8 @@ func flags_now() -> int:
 
 
 func threatens(feet: Vector3) -> Vector3:
+	if harmless:
+		return Vector3.INF
 	var best := Vector3.INF
 	var best_d := TELLS + SQUARE * 0.5
 	var mid := _square_of(feet)
@@ -117,12 +121,14 @@ func _physics_process(delta: float) -> void:
 	if wet.is_empty() and _next.is_empty():
 		queue_free()
 		return
-	if AttackZones.on:
+	if AttackZones.on and not harmless:
 		for one: Array in wet.values():
 			AttackZones.box(one[0] + Vector3.UP * def.high * 0.5, Vector3(SQUARE, def.high, SQUARE))
 	if _ticked != Engine.get_physics_frames():   # (once a tick, however many there are)
 		_ticked = Engine.get_physics_frames()
 		_clock += delta
+	if harmless:
+		return
 	for p: Node3D in Players.targets():
 		var key := [p.get_instance_id(), def]
 		if float(_hurt_at.get(key, 0.0)) - _clock > delta * 0.5 or not has(p.global_position):

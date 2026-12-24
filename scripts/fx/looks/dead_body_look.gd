@@ -73,6 +73,8 @@ extends Resource
 @export_range(0.5, 30.0, 0.1) var longest_fall := 4.0
 
 @export_group("Its body")
+## What its torn ends, its guts and its lumps are made of. Empty = the same as its skin (a skin that is a picture of its own body, laid out on it, has to say it here).
+@export var gore: Material
 ## Parts that go out or disappear when it dies, by name (* = anything): lit eyes, thin strands.
 @export var leaves_out := PackedStringArray()
 ## What it looks like opened up: the part's name -> the mesh put in its place.
@@ -83,7 +85,7 @@ extends Resource
 
 ## The settings that only do something with a switch on: the Lab shows each only then.
 func lab_needs() -> Dictionary:
-	var out := LabKnobs.all_behind(self, {enabled = [true]}, ["leaves_out", "opened", "guts_from"])   # (these are set in its file, not in the Lab)
+	var out := LabKnobs.all_behind(self, {enabled = [true]}, ["gore", "leaves_out", "opened", "guts_from"])   # (these are set in its file, not in the Lab)
 	for setting: String in ["cut_glow_color", "cut_cool_time"]:
 		out[setting]["cut_glow"] = [LabKnobs.SOME]
 	for setting: String in ["more_each_hit", "blood_color", "pool_size", "splash_size"]:

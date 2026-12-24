@@ -121,14 +121,19 @@ func _exit_tree() -> void:
 func others() -> Array[Fighter]:
 	var out: Array[Fighter] = []
 	for o in Fighters.near(_f.global_position, reach):
-		if o != _f and o.tether == null:
+		if _has_use(o):
 			out.append(o)
 	return out
 
 
+# (Not one of its own kind, and not one that never attacks.)
+func _has_use(o: Fighter) -> bool:
+	return o != _f and o.tether == null and not o.def.moves.is_empty()
+
+
 # None of those (the same question every tick: it stops at the first one it finds).
 func _alone() -> bool:
-	return not Fighters.any_near(_f.global_position, reach, func(o: Fighter) -> bool: return o != _f and o.tether == null)
+	return not Fighters.any_near(_f.global_position, reach, _has_use)
 
 
 ## Is another one already tied to `who`?

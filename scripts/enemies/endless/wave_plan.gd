@@ -33,3 +33,12 @@ func pick(n: int, points: float, rng: RandomNumberGenerator) -> Array[WaveEnemy]
 		out[i] = out[k]
 		out[k] = e
 	return out
+
+
+## The same list, with all of each pack in it, one after the other.
+static func each_of(picked: Array[WaveEnemy]) -> Array[WaveEnemy]:
+	var out: Array[WaveEnemy] = []
+	for e in picked:
+		for i in maxi(e.how_many, 1):
+			out.append(e)
+	return out

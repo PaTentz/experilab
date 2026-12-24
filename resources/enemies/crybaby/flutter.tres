@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 700
+to_hz = 300
+duration = 0.22
+volume = 0.45
+attack = 0.05
+smooth = 0.25
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "square"
+from_hz = 160
+to_hz = 260
+duration = 0.2
+volume = 0.1
+attack = 0.05
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 700
+to_hz = 300
+duration = 0.26
+volume = 0.5
+delay = 0.34
+attack = 0.06
+smooth = 0.25
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x1")
+wave = "square"
+from_hz = 150
+to_hz = 290
+duration = 0.24
+volume = 0.11
+delay = 0.34
+attack = 0.06
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4")])
+volume = 1
+
+[resource]
+script = ExtResource("x3")
+id = &"flutter"
+label = "flapping off"
+codex_tell = "wipes its nose along its forearm"
+codex_answer = "cut it down in the air: it drops like a stone and lies on its back"
+tell = SubResource("r5")
+max_range = 200.0
+max_angle = 180
+cooldown = 1.0
+only_after = 0.8
+weight = 0.03
+track_tell = 0.0

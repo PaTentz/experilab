@@ -55,10 +55,10 @@ static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node
 	return vo
 
 
-## `stops` is called once `f` dies, or (`with_move`) its move is cut short: a flinch, a break, a phase change.
+## `stops` is called once `f` dies, or (`with_move`) its move is cut short, or it flinches, breaks or changes phase after it.
 static func stop_with(stops: Callable, f: Fighter, with_move: bool) -> void:
 	if with_move:
-		for s: Signal in [f.flinched, f.posture_broke, f.held]:
+		for s: Signal in [f.move_cut, f.flinched, f.posture_broke, f.held]:
 			s.connect(stops, CONNECT_ONE_SHOT)
 		f.phase_changed.connect(stops.unbind(1), CONNECT_ONE_SHOT)
 	f.died.connect(stops, CONNECT_ONE_SHOT)

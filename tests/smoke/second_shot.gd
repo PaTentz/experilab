@@ -514,9 +514,19 @@ func _own_effects_checks(player, at: Vector3) -> void:
 			pull.tags = PackedStringArray(["slam"])
 			f.receive_hit(pull)
 			await _frames(20)
+		var where: Vector3 = f.global_position + Vector3.UP
+		if foe == "Cold Cuts":   # (it comes in shut: nothing of it is there to be hit till it opens)
+			f.target = player
+			f.notice()
+			f.brain_on = true
+			await _until(func() -> bool: return f.get_node("Body/Rig").can_be_hurt(), 240)
+			f.brain_on = false
+			where = f.body.chest()
+		elif foe == "Tapeworm":   # (only its head kills it)
+			where = f.rig.head_at()
 		var before: Array = fx.world().get_children()
 		var s = load("res://scripts/combat/strike.gd").new()
-		load("res://scripts/combat/combat.gd").strike(f, &"hit", 99999.0, f.global_position + Vector3.UP, s)
+		load("res://scripts/combat/combat.gd").strike(f, &"hit", 99999.0, where, s)
 		await _hitstop_over()
 		await _until(func() -> bool: return not kept[-1].kill_bursts_enabled and not f.get_node("Body").visible or (new_sparks.call(before) as Array).any(func(p) -> bool: return p.amount > 100), 300)   # (some play their death first)
 		died[foe] = (new_sparks.call(before) as Array).map(func(p) -> int: return p.amount).filter(func(a: int) -> bool: return a > 100)

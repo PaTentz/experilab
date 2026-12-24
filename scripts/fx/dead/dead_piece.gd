@@ -22,6 +22,7 @@ var go := Vector3.ZERO       ## how fast it goes, and turns, once it's let go (D
 var spin := Vector3.ZERO
 var crashed := Vector3.ZERO  ## how fast it went into the wall it just hit
 var marked := 0              ## stains it left where it hit something, coming loose
+var tipped := 0              ## how often it was tipped over, since it last flew (tips_over)
 
 
 func _init() -> void:
@@ -62,6 +63,20 @@ func on_skin(p: Vector3) -> Vector3:
 ## Too small to be cut again.
 func is_small() -> bool:
 	return box.get_longest_axis_size() < 0.45
+
+
+## Something wide and flat (an empty skin) that came to rest standing on its edge falls over, to the side it leans to.
+func tips_over() -> void:
+	var size := box.size
+	var thin := size.min_axis_index()
+	var up := global_basis[thin].normalized()
+	if linear_velocity.length() > 2.0 or absf(up.y) > 0.7:
+		tipped = 0
+	elif tipped < 5 and linear_velocity.length() < 0.6 and angular_velocity.length() < 0.5 and (sleeping or get_contact_count() > 0) \
+			and size[thin] < 0.3 * minf(size[(thin + 1) % 3], size[(thin + 2) % 3]):   # (wedged in somewhere, it stays as it is after a few)
+		tipped += 1
+		sleeping = false
+		angular_velocity += up.cross(Vector3.UP if up.y >= 0.0 else Vector3.DOWN).normalized() * 1.5
 
 
 ## All that hangs together with it.

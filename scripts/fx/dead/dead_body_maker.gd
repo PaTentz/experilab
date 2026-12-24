@@ -47,7 +47,7 @@ func _build(body: Node3D) -> void:
 				t.trunk = true
 				t = t.on
 	_b.first.trunk = true
-	_b.flesh = PixelLook.own(_b.first.skins[0].get_active_material(0))
+	_b.flesh = _b.look.gore if _b.look.gore != null else PixelLook.own(_b.first.skins[0].get_active_material(0))
 
 
 func _left_out(called: String) -> bool:

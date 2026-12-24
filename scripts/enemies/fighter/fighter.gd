@@ -37,6 +37,7 @@ extends CharacterBody3D
 
 signal move_started(id: StringName)
 signal move_ended(id: StringName)
+signal move_cut   ## the move it was doing didn't run out: it was knocked down, gave it up, lost you, changed phase...
 signal struck(hit: HitInfo)   ## one of its hits landed on you (before your dodge or guard: see hit.amount vs what you lost)
 signal reflexed(id: StringName)   ## it answered something you did with this move
 signal part_broken(part: BodyPart)
@@ -101,6 +102,9 @@ static var parry_lead := 0.2
 static var punch_lead := 0.2
 static var glint_on := true
 static var _voices := {}   # FighterDef -> how many of its kind came (each gets the next of its voices)
+## Asked before a hit costs one of them anything, while there's an enemy that takes it for the others (ScapegoatBears; empty: there is none):
+## (who is hit, the hit, what it would cost) -> does another one take it?
+static var bears := Callable()
 
 # ---------------------------------------------------------------- settings
 
@@ -691,7 +695,7 @@ func _look_for_move(d: float, delta: float) -> void:
 
 
 ## What it can't pick right now: its broken parts' moves; while a wall hides you, the moves that
-## need to see you; the ones that don't reach as high as you are; one that burns a line while another of its lines isn't a scar yet;
+## need to see you; the ones that don't reach as high, or as low, as you are; one that burns a line while another of its lines isn't a scar yet;
 ## and, with `patient`, the ones it still waits with (MoveDef.patience).
 func blocked_now(patient := true) -> Dictionary:
 	if target == null or not is_instance_valid(target):
@@ -701,7 +705,7 @@ func blocked_now(patient := true) -> Dictionary:
 	var rise := target.global_position.y - global_position.y
 	var seen := moves.any(func(m: MoveDef) -> bool: return m.only_unseen) and FighterSenses.watched(self)
 	for m in moves:
-		if (hidden and m.needs_sight) or (m.needs_way and not _way_is_clear(m)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
+		if (hidden and m.needs_sight) or (m.needs_way and not _way_is_clear(m)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) or (m.max_drop > 0.0 and rise < -m.max_drop) \
 				or (patient and m.patience > 0.0 and _since_attack < m.patience * _patience_k) or _needs_another(m) \
 				or (m.only_after > 0.0 and mover.been(self) < m.only_after) or not mover.allows(self, m) \
 				or (m.legs == MoveDef.Legs.PAST_YOU and legs.arrives_in(m) > FighterLegs.TOO_LONG):
@@ -945,6 +949,7 @@ func cancel_move() -> void:
 	stepping = Vector2.ZERO
 	Fighters.release(self)
 	move_ended.emit(was)
+	move_cut.emit()
 
 
 ## Nothing can come of the move it's doing: it drops it and goes on fighting.
@@ -1470,7 +1475,8 @@ func receive_hit(hit: HitInfo) -> HitResult:
 	var r := _land_hit(hit)
 	if def.opens_for > 0.0 and hit.has("sent well") and not _down and not health.is_dead:   # (a shot you sent back on time: the right answer too)
 		_down_next = def.opens_for
-	hit_taken.emit(hit, r)
+	if not r.borne:
+		hit_taken.emit(hit, r)
 	return r
 
 
@@ -1500,6 +1506,8 @@ func _land_hit(hit: HitInfo) -> HitResult:
 		r.damage = minf(r.damage, def.rip_most)
 	if yours and not ends_it:
 		guard.weigh(hit, r)
+	if bears.is_valid() and bears.call(self, hit, r):   # (another one takes it: nothing happens to this one)
+		return r
 	if hit.has("spare"):   # (your parry: it opens it, it never kills it)
 		r.damage = minf(r.damage, maxf(health.health - 0.01, 0.0))
 	Fx.damage_number(hit.at, r.damage, r.crit)

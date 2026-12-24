@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyLineup" format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/enemies/pack_entry.gd" id="x1"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/sidekick.tscn" id="x2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/scapegoat.tscn" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/arena/enemy_lineup.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+fighter = ExtResource("x2")
+count = 3
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+fighter = ExtResource("x3")
+count = 1
+
+[resource]
+script = ExtResource("x4")
+title = "SCAPEGOAT"
+about = "What you do to the others happens to the goat. Kill it through them, or go and get it."
+who = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2")])

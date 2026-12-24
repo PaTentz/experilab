@@ -1,0 +1,94 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "saw"
+from_hz = 62
+to_hz = 128
+duration = 0.5
+volume = 0.16
+attack = 0.1
+vibrato_hz = 11
+vibrato_depth = 0.05
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.46
+volume = 0.32
+attack = 0.2
+smooth = 0.6
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 48
+to_hz = 96
+duration = 0.5
+volume = 0.4
+attack = 0.08
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2"), SubResource("r3")])
+volume = 1.2
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x3")
+shape = &"Hoof"
+damage = 30
+tags = PackedStringArray("melee")
+push = 9
+flags = 6
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.2
+volume = 0.8
+attack = 0.05
+smooth = 0.5
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 220
+to_hz = 60
+duration = 0.2
+volume = 0.5
+attack = 0.02
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r6"), SubResource("r7")])
+volume = 1.2
+
+[resource]
+script = ExtResource("x4")
+id = &"stomp"
+label = "hoof"
+codex_tell = "one leg pulled up and folded over its back"
+codex_answer = "turn, or dash: the hoof comes down where you were going"
+tell = SubResource("r4")
+max_range = 19.0
+max_angle = 180
+cooldown = 0.0
+needs_sight = false
+max_rise = 7.0
+max_drop = 3.5
+hits = Array[ExtResource("x3")]([SubResource("r5")])
+track_tell = 0
+track_strike = 0
+legs = 1
+legs_speed = 1.0
+stops_after = false
+swing = SubResource("r8")

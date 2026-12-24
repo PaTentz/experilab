@@ -192,6 +192,8 @@ func hit(h: HitInfo) -> HitResult:
 	if f.stage == Fighter.Stage.TELL and f.move != null and f.move.is_attack():
 		h.tags = h.tags + PackedStringArray([CAUGHT])   # (as you saw it: there it may have let go by the time they hear)
 	var r := f._land_hit(h)
+	if r.borne:   # (another one took it, and that one's game hears of it)
+		return r
 	if r.damage > 0.0:
 		tells.call(h, r)
 	f.hit_taken.emit(h, r)   # (your healing, your style, its wounds; what its own parts do about a hit, they do there)

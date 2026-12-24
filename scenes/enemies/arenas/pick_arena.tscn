@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/arena/pick_arena.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/rooms/pick_hall.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/arena/arena_spot.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/enemies/arena/enemy_lineup.gd" id="4"]
+[ext_resource type="Resource" path="res://resources/lineups/sidekick.tres" id="l_sidekick"]
+[ext_resource type="Resource" path="res://resources/lineups/tapeworm.tres" id="l_tapeworm"]
+[ext_resource type="Resource" path="res://resources/lineups/high_horse.tres" id="l_high_horse"]
+[ext_resource type="Resource" path="res://resources/lineups/show_of_hands.tres" id="l_show_of_hands"]
+[ext_resource type="Resource" path="res://resources/lineups/cold_cuts.tres" id="l_cold_cuts"]
+[ext_resource type="Resource" path="res://resources/lineups/crybaby.tres" id="l_crybaby"]
+[ext_resource type="Resource" path="res://resources/lineups/milk_teeth.tres" id="l_milk_teeth"]
+[ext_resource type="Resource" path="res://resources/lineups/backbreaker.tres" id="l_backbreaker"]
+[ext_resource type="Resource" path="res://resources/lineups/windbag.tres" id="l_windbag"]
+[ext_resource type="Resource" path="res://resources/lineups/scapegoat.tres" id="l_scapegoat"]
+
+[node name="PickArena" type="Node3D"]
+editor_description = "A hall where you choose who you fight: Page Down = the next ones, Page Up = the ones before, Home = the same again. Who they are: Lineups, on this node (files in resources/lineups). They come in at the Spawn markers. F6 plays it."
+script = ExtResource("1")
+lineups = Array[ExtResource("4")]([ExtResource("l_sidekick"), ExtResource("l_tapeworm"), ExtResource("l_high_horse"), ExtResource("l_show_of_hands"), ExtResource("l_cold_cuts"), ExtResource("l_crybaby"), ExtResource("l_milk_teeth"), ExtResource("l_backbreaker"), ExtResource("l_windbag"), ExtResource("l_scapegoat")])
+
+[node name="PickHall" parent="." instance=ExtResource("2")]
+
+[node name="Start" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 44)
+gizmo_extents = 0.35
+script = ExtResource("3")
+kind = 0
+
+[node name="Spawn1" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 1.1, -4)
+gizmo_extents = 0.6
+script = ExtResource("3")
+kind = 1
+
+[node name="Spawn2" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -12, 0.1, -20)
+gizmo_extents = 0.6
+script = ExtResource("3")
+kind = 1
+
+[node name="Spawn3" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 12, 0.1, -20)
+gizmo_extents = 0.6
+script = ExtResource("3")
+kind = 1
+
+[node name="Spawn4" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.1, -28)
+gizmo_extents = 0.6
+script = ExtResource("3")
+kind = 1
+
+[node name="Spawn5" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -18, 0.1, 4)
+gizmo_extents = 0.6
+script = ExtResource("3")
+kind = 1
+
+[node name="Spawn6" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 18, 0.1, 4)
+gizmo_extents = 0.6
+script = ExtResource("3")
+kind = 1

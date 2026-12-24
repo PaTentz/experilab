@@ -13,6 +13,16 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/witness.tscn" id="witness"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/knock.tscn" id="knock"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/deepmouth.tscn" id="deepmouth"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/sidekick.tscn" id="sidekick"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/tapeworm.tscn" id="tapeworm"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/cold_cuts.tscn" id="cold_cuts"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/windbag.tscn" id="windbag"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/crybaby.tscn" id="crybaby"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/high_horse.tscn" id="high_horse"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/milk_teeth.tscn" id="milk_teeth"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/backbreaker.tscn" id="backbreaker"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/scapegoat.tscn" id="scapegoat"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/show_of_hands.tscn" id="show_of_hands"]
 
 [sub_resource type="Resource" id="wave_hasp"]
 script = ExtResource("2")
@@ -90,6 +100,80 @@ price = 8.0
 from_wave = 10
 most = 2
 
+[sub_resource type="Resource" id="wave_sidekick"]
+script = ExtResource("2")
+scene = ExtResource("sidekick")
+price = 3.0
+from_wave = 1
+most = 3
+
+[sub_resource type="Resource" id="wave_tapeworm"]
+script = ExtResource("2")
+scene = ExtResource("tapeworm")
+price = 3.0
+from_wave = 2
+most = 4
+
+[sub_resource type="Resource" id="wave_cold_cuts"]
+script = ExtResource("2")
+scene = ExtResource("cold_cuts")
+price = 4.0
+from_wave = 3
+most = 2
+slot = "air"
+
+[sub_resource type="Resource" id="wave_windbag"]
+script = ExtResource("2")
+scene = ExtResource("windbag")
+price = 4.0
+from_wave = 4
+most = 2
+
+[sub_resource type="Resource" id="wave_crybaby"]
+script = ExtResource("2")
+scene = ExtResource("crybaby")
+price = 5.0
+from_wave = 5
+most = 2
+
+[sub_resource type="Resource" id="wave_high_horse"]
+script = ExtResource("2")
+scene = ExtResource("high_horse")
+price = 8.0
+from_wave = 6
+most = 2
+
+[sub_resource type="Resource" id="wave_milk_teeth"]
+script = ExtResource("2")
+scene = ExtResource("milk_teeth")
+price = 4.0
+how_many = 10
+from_wave = 7
+most = 20
+
+[sub_resource type="Resource" id="wave_backbreaker"]
+script = ExtResource("2")
+scene = ExtResource("backbreaker")
+price = 7.0
+from_wave = 8
+most = 2
+
+[sub_resource type="Resource" id="wave_scapegoat"]
+script = ExtResource("2")
+scene = ExtResource("scapegoat")
+price = 5.0
+from_wave = 9
+most = 2
+needs_others = true
+
+[sub_resource type="Resource" id="wave_show_of_hands"]
+script = ExtResource("2")
+scene = ExtResource("show_of_hands")
+price = 9.0
+from_wave = 10
+most = 1
+slot = "air"
+
 [resource]
 script = ExtResource("1")
-enemies = Array[ExtResource("2")]([SubResource("wave_hasp"), SubResource("wave_beast"), SubResource("wave_choir"), SubResource("wave_undertaker"), SubResource("wave_hide"), SubResource("wave_headsman"), SubResource("wave_reunion"), SubResource("wave_winch"), SubResource("wave_witness"), SubResource("wave_knock"), SubResource("wave_deepmouth")])
+enemies = Array[ExtResource("2")]([SubResource("wave_hasp"), SubResource("wave_beast"), SubResource("wave_choir"), SubResource("wave_undertaker"), SubResource("wave_hide"), SubResource("wave_headsman"), SubResource("wave_reunion"), SubResource("wave_winch"), SubResource("wave_witness"), SubResource("wave_knock"), SubResource("wave_deepmouth"), SubResource("wave_sidekick"), SubResource("wave_tapeworm"), SubResource("wave_cold_cuts"), SubResource("wave_windbag"), SubResource("wave_crybaby"), SubResource("wave_high_horse"), SubResource("wave_milk_teeth"), SubResource("wave_backbreaker"), SubResource("wave_scapegoat"), SubResource("wave_show_of_hands")])

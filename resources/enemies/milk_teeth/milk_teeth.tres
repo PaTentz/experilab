@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/milk_teeth/bite.tres" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x3"]
+
+[resource]
+script = ExtResource("x3")
+title = "Milk Teeth"
+max_health = 0.5
+head_height = 0.0
+rip_supply = 0.0
+subtitle = "The whole mouth"
+about = "Human molars, each as big as a dog, running on their roots. One bite is nothing. There are thirty of them."
+hurt = "Anything kills one. Run through them with your sword out; stand still and they have you."
+death_title = "CHEWED"
+sight_range = 80.0
+give_up_range = 0.0
+walk_speed = 14.5
+turn_speed = 720.0
+keep_distance = 0.0
+weight = 0.3
+blocks_you = false
+circle_speed = 0.0
+jumps_floors = 6.0
+keeps_up = 0.5
+moves = Array[ExtResource("x1")]([ExtResource("x2")])
+rest_min = 0.3
+rest_max = 1.1
+attack_cost = 0
+take_turns = 4
+spread = 0.0
+wait_distance = 0.0
+joins_pack = true
+voices = PackedFloat32Array(1, 1.18, 0.86, 1.32, 0.94)

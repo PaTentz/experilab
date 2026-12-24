@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/backbreaker/shoot.tres" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x3"]
+
+[resource]
+script = ExtResource("x3")
+title = "Backbreaker"
+max_health = 20.0
+opens_for = 4.3
+head_height = 0.0
+open_damage = 1.6
+subtitle = "Its own string, its own arrows"
+about = "A body out of the bog, dried on its feet and snapped backward until its hands got hold of its ankles. It rolls. Far off it stands up into a bow, strung with its own tendon, pulls a rib out of itself and shoots it at where you are running to. Count what is left in its chest."
+hurt = "Don't run straight: turn, and the bone goes by. Guard right as it comes, or punch it, and it flies back and nails it to the wall behind it, open, kicking. Come near and it rolls away: be there while it curls up."
+death_title = "STRUNG UP"
+sight_range = 120.0
+sleep_beyond = 160.0
+dozing_beyond = 90.0
+give_up_range = 0.0
+walk_speed = 20.0
+turn_speed = 540.0
+unused = PackedStringArray("walk_speed", "keep_distance", "wait_distance", "circle_speed", "circle_turn", "keeps_up", "gets_ahead", "cuts_off", "stays_behind", "jumps_floors", "floor_jump_sound", "hide_out_of_reach")
+turn_ease = 0.06
+keep_distance = 20.0
+weight = 2.0
+blocks_you = false
+hits_on_parts = true
+moves = Array[ExtResource("x1")]([ExtResource("x2")])
+rest_min = 0.05
+rest_max = 0.35
+attack_cost = 1
+wait_distance = 0.0
+spread = 5.0

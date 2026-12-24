@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemies/bodies/crybaby_tear.tscn" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/crybaby/pool.tres" id="x2"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x4"]
+[ext_resource type="Script" path="res://scripts/projectiles/shot_def.gd" id="x5"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x3")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.26
+volume = 0.35
+attack = 0.03
+smooth = 0.45
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x3")
+wave = "sine"
+from_hz = 300
+to_hz = 150
+duration = 0.18
+volume = 0.22
+attack = 0.02
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x4")
+layers = Array[ExtResource("x3")]([SubResource("r1"), SubResource("r2")])
+volume = 0.7
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x3")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.16
+volume = 0.4
+attack = 0.004
+smooth = 0.55
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x3")
+wave = "sine"
+from_hz = 240
+to_hz = 70
+duration = 0.14
+volume = 0.4
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x3")
+wave = "sine"
+from_hz = 520
+to_hz = 900
+duration = 0.06
+volume = 0.1
+delay = 0.07
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x4")
+layers = Array[ExtResource("x3")]([SubResource("r4"), SubResource("r5"), SubResource("r6")])
+volume = 0.8
+
+[resource]
+script = ExtResource("x5")
+label = "tears"
+color = Color(0.62, 0.70, 0.86, 1)
+radius = 0.36
+look = ExtResource("x1")
+speed = 23
+gravity = 21
+back_straight = true
+life = 4.0
+spreads = ExtResource("x2")
+fire_sound = SubResource("r3")
+end_sound = SubResource("r7")
+damage = 7.0

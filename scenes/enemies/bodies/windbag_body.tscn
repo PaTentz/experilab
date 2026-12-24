@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/bodies/windbag_rig.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/windbag/sting.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/windbag/flies.tres" id="x3"]
+[ext_resource type="Resource" path="res://resources/enemies/windbag/blows.tres" id="x4"]
+[ext_resource type="Resource" path="res://resources/enemies/windbag/bumps.tres" id="x5"]
+[ext_resource type="Resource" path="res://resources/enemies/windbag/slaps.tres" id="x6"]
+[ext_resource type="Resource" path="res://resources/enemies/windbag/wheezes.tres" id="x7"]
+[ext_resource type="Resource" path="res://resources/enemies/windbag/hops.tres" id="x8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/windbag/skin.res" id="x9"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/body_part.gd" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/windbag/knot.res" id="x11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/windbag/mouth.res" id="x12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/windbag/eye.res" id="x13"]
+[ext_resource type="ArrayMesh" path="res://assets/models/windbag/lid.res" id="x14"]
+[ext_resource type="ArrayMesh" path="res://assets/models/windbag/hand_r.res" id="x15"]
+[ext_resource type="ArrayMesh" path="res://assets/models/windbag/foot_r.res" id="x16"]
+[ext_resource type="ArrayMesh" path="res://assets/models/windbag/hand_l.res" id="x17"]
+[ext_resource type="ArrayMesh" path="res://assets/models/windbag/foot_l.res" id="x18"]
+
+[sub_resource type="BoxShape3D" id="r1"]
+size = Vector3(2.9, 0.42, 2.9)
+
+[sub_resource type="SphereShape3D" id="r2"]
+resource_local_to_scene = true
+radius = 1.25
+
+[node name="Body" type="Node3D"]
+editor_description = "The body of Windbag: his skin with its three shapes (empty, sagging, full), what sits on it, and where your hits land. WindbagRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. Its meshes and their drawings are made by tools/comic and tools/bodies/windbag_skin.sh."
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+stings = ExtResource("x2")
+flies_sound = ExtResource("x3")
+blows_sound = ExtResource("x4")
+bumps_sound = ExtResource("x5")
+slaps_sound = ExtResource("x6")
+wheezes_sound = ExtResource("x7")
+hops_sound = ExtResource("x8")
+
+[node name="Skin" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+custom_aabb = AABB(-3.6, -1, -3.6, 7.2, 7.4, 7.2)
+blend_shapes/rest = 1.0
+
+[node name="Part" type="Area3D" parent="Rig/Skin"]
+script = ExtResource("x10")
+
+[node name="Flat" type="CollisionShape3D" parent="Rig/Skin/Part"]
+editor_description = "Where your hits land while he lies there empty; what is left of him has this shape too."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0)
+shape = SubResource("r1")
+disabled = true
+
+[node name="Ball" type="CollisionShape3D" parent="Rig/Skin/Part"]
+editor_description = "Where your hits land while there is air in him. WindbagRig makes it as big as he is."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+shape = SubResource("r2")
+
+[node name="Knot" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 2.48, 0)
+
+[node name="Mouth" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x12")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 1.17, -1.23)
+
+[node name="SocketR" type="Node3D" parent="Rig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 1.44, -0.86)
+
+[node name="EyeR" type="MeshInstance3D" parent="Rig/SocketR"]
+mesh = ExtResource("x13")
+
+[node name="LidR" type="MeshInstance3D" parent="Rig/SocketR"]
+mesh = ExtResource("x14")
+
+[node name="HandR" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x15")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, 0.98, -0.12)
+
+[node name="FootR" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x16")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.69, 0.19, -0.98)
+
+[node name="SocketL" type="Node3D" parent="Rig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 1.44, -0.86)
+
+[node name="EyeL" type="MeshInstance3D" parent="Rig/SocketL"]
+mesh = ExtResource("x13")
+
+[node name="LidL" type="MeshInstance3D" parent="Rig/SocketL"]
+mesh = ExtResource("x14")
+
+[node name="HandL" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x17")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.24, 0.98, -0.12)
+
+[node name="FootL" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x18")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.69, 0.19, -0.98)
+
+[node name="Middle" type="Marker3D" parent="Rig"]
+editor_description = "The nails fly out from here."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)

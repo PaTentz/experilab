@@ -21,7 +21,7 @@ fight kit ([boss_kit.md](boss_kit.md)); weapons that throw things use the same f
   can't be parried: don't block it, get out of its way. If its answer can't be named, cut it.
 - **Your tools answer it.** Parry (punch, perfect guard) sends a shot back to hurt its enemy;
   the guard blocks; walls stop shots and blasts; hitting the enemy out of its wind-up (a flinch,
-  a broken posture) means the volley never comes, or stops.
+  a knock-down, a broken posture) means the volley never comes, or stops.
 - **Bosses mix them with melee.** Shots move you (out of cover, into a corner, toward it); melee
   punishes where you end up. A pure shooter is fine for a plain enemy in a mixed group.
 - **Patterns grow over the fight.** Simple ones first; later phases fire them together (a

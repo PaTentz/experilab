@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyLineup" format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/enemies/pack_entry.gd" id="x1"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/backbreaker.tscn" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/arena/enemy_lineup.gd" id="x3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+fighter = ExtResource("x2")
+count = 1
+
+[resource]
+script = ExtResource("x3")
+title = "BACKBREAKER"
+about = "Shoots its own ribs at where you run. Send one back: it hangs nailed to the wall."
+who = Array[ExtResource("x1")]([SubResource("r1")])

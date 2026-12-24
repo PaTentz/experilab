@@ -68,19 +68,19 @@ func _initialize() -> void:
 	print("CROWD n=", n, " kind=", kind, " mode=", mode, " physics tick ms: ", P.stats(times), " | alive ", alive, ", shots ~", shots / maxi(frames, 1),
 		", nodes ", Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	if P.arg("scripts", false):
-		_script_costs()
+		_script_costs(root)
 	quit()
 
 
 ## Every processing script's update, called 20 times each, added up per script file (all the
 ## fighters' together), slowest first: where a tick goes.
-func _script_costs() -> void:
+static func _script_costs(top: Window) -> void:
 	var per := {}   # script path -> [us per tick, updates]
-	var stack: Array[Node] = [root]
+	var stack: Array[Node] = [top]
 	while not stack.is_empty():
 		var node: Node = stack.pop_back()
 		stack.append_array(node.get_children(true))
-		if node == root or node.get_script() == null:
+		if node == top or node.get_script() == null:
 			continue
 		for m: String in ["_process", "_physics_process"]:
 			var on := node.is_processing() if m == "_process" else node.is_physics_processing()

@@ -1,0 +1,350 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/bodies/crybaby_rig.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/belly.res" id="x4"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/body_part.gd" id="x5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/chest.res" id="x6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/head.res" id="x7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/jaw.res" id="x8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/wing_r.res" id="x9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/wing_l.res" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/arm_r.res" id="x11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/forearm_r.res" id="x12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/hand_r.res" id="x13"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/finger_r.res" id="x14"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/thigh_r.res" id="x15"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/shin_r.res" id="x16"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/foot_r.res" id="x17"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/arm_l.res" id="x18"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/forearm_l.res" id="x19"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/hand_l.res" id="x20"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/finger_l.res" id="x21"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/thigh_l.res" id="x22"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/shin_l.res" id="x23"]
+[ext_resource type="ArrayMesh" path="res://assets/models/crybaby/foot_l.res" id="x24"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/crybaby_tears.gd" id="x25"]
+[ext_resource type="Material" path="res://assets/materials/comic/crybaby_tears.tres" id="x26"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x2")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.1
+volume = 0.8
+attack = 0.002
+smooth = 0.15
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x2")
+wave = "square"
+from_hz = 900
+to_hz = 240
+duration = 0.07
+volume = 0.18
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x2")
+wave = "sine"
+from_hz = 170
+to_hz = 70
+duration = 0.22
+volume = 0.6
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x2")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.3
+volume = 0.25
+delay = 0.09
+smooth = 0.4
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x2")]([SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4")])
+volume = 1
+
+[sub_resource type="SphereShape3D" id="r6"]
+radius = 0.98
+
+[sub_resource type="BoxShape3D" id="r7"]
+size = Vector3(1.5, 1.05, 1.2)
+
+[sub_resource type="SphereShape3D" id="r8"]
+radius = 0.86
+
+[sub_resource type="BoxShape3D" id="r9"]
+size = Vector3(1.15, 0.85, 0.26)
+
+[sub_resource type="BoxShape3D" id="r10"]
+size = Vector3(1.15, 0.85, 0.26)
+
+[sub_resource type="BoxShape3D" id="r11"]
+size = Vector3(0.56, 0.96, 0.56)
+
+[sub_resource type="BoxShape3D" id="r12"]
+size = Vector3(0.46, 0.86, 0.46)
+
+[sub_resource type="SphereShape3D" id="r13"]
+radius = 0.29
+
+[sub_resource type="BoxShape3D" id="r14"]
+size = Vector3(0.76, 1.1, 0.76)
+
+[sub_resource type="BoxShape3D" id="r15"]
+size = Vector3(0.56, 0.92, 0.56)
+
+[sub_resource type="BoxShape3D" id="r16"]
+size = Vector3(0.44, 0.4, 0.8)
+
+[sub_resource type="BoxShape3D" id="r17"]
+size = Vector3(0.56, 0.96, 0.56)
+
+[sub_resource type="BoxShape3D" id="r18"]
+size = Vector3(0.46, 0.86, 0.46)
+
+[sub_resource type="SphereShape3D" id="r19"]
+radius = 0.29
+
+[sub_resource type="BoxShape3D" id="r20"]
+size = Vector3(0.76, 1.1, 0.76)
+
+[sub_resource type="BoxShape3D" id="r21"]
+size = Vector3(0.56, 0.92, 0.56)
+
+[sub_resource type="BoxShape3D" id="r22"]
+size = Vector3(0.44, 0.4, 0.8)
+
+[sub_resource type="CylinderMesh" id="r23"]
+top_radius = 1.0
+bottom_radius = 1.0
+height = 1.0
+radial_segments = 8
+rings = 26
+cap_top = false
+cap_bottom = false
+
+[node name="Body" type="Node3D"]
+editor_description = "The body of Crybaby: its pieces and where your hits land on it. CrybabyRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. Its meshes and their drawing are made by tools/comic."
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+look_turn = 50.0
+breaks_sound = SubResource("r5")
+
+[node name="Belly" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.05)
+
+[node name="Part" type="Area3D" parent="Rig/Belly"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Belly/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.06)
+shape = SubResource("r6")
+
+[node name="Chest" type="MeshInstance3D" parent="Rig/Belly"]
+mesh = ExtResource("x6")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0.05)
+
+[node name="Part" type="Area3D" parent="Rig/Belly/Chest"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Belly/Chest/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+shape = SubResource("r7")
+
+[node name="Head" type="MeshInstance3D" parent="Rig/Belly/Chest"]
+mesh = ExtResource("x7")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, -0.08)
+
+[node name="Part" type="Area3D" parent="Rig/Belly/Chest/Head"]
+script = ExtResource("x5")
+crit = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Belly/Chest/Head/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.76, 0.02)
+shape = SubResource("r8")
+
+[node name="Jaw" type="MeshInstance3D" parent="Rig/Belly/Chest/Head"]
+mesh = ExtResource("x8")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, -0.04)
+
+[node name="Chin" type="Marker3D" parent="Rig/Belly/Chest/Head/Jaw"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, -0.85)
+
+[node name="EyeR" type="Marker3D" parent="Rig/Belly/Chest/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.27, 0.76, -0.62)
+
+[node name="EyeL" type="Marker3D" parent="Rig/Belly/Chest/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.27, 0.76, -0.62)
+
+[node name="WingR" type="MeshInstance3D" parent="Rig/Belly/Chest"]
+mesh = ExtResource("x9")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.46, 0.56)
+
+[node name="Part" type="Area3D" parent="Rig/Belly/Chest/WingR"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Belly/Chest/WingR/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 0.12, 0)
+shape = SubResource("r9")
+
+[node name="WingL" type="MeshInstance3D" parent="Rig/Belly/Chest"]
+mesh = ExtResource("x10")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.46, 0.56)
+
+[node name="Part" type="Area3D" parent="Rig/Belly/Chest/WingL"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Belly/Chest/WingL/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.52, 0.12, 0)
+shape = SubResource("r10")
+
+[node name="ArmR" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, 2.1, 0.04)
+
+[node name="Part" type="Area3D" parent="Rig/ArmR"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ArmR/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, -0.36, 0)
+shape = SubResource("r11")
+
+[node name="ForearmR" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x12")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.4, 0)
+
+[node name="Part" type="Area3D" parent="Rig/ForearmR"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ForearmR/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.32, 0)
+shape = SubResource("r12")
+
+[node name="HandR" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x13")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 0.8, 0)
+
+[node name="Part" type="Area3D" parent="Rig/HandR"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/HandR/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -0.05)
+shape = SubResource("r13")
+
+[node name="Finger" type="MeshInstance3D" parent="Rig/HandR"]
+mesh = ExtResource("x14")
+
+[node name="ThighR" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x15")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.46, 0.5, -0.3)
+
+[node name="Part" type="Area3D" parent="Rig/ThighR"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ThighR/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.01, -0.36, 0)
+shape = SubResource("r14")
+
+[node name="ShinR" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x16")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.5, -1)
+
+[node name="Part" type="Area3D" parent="Rig/ShinR"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ShinR/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0)
+shape = SubResource("r15")
+
+[node name="FootR" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x17")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.2, -1.6)
+
+[node name="Part" type="Area3D" parent="Rig/FootR"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/FootR/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, -0.14)
+shape = SubResource("r16")
+
+[node name="ArmL" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x18")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.66, 2.1, 0.04)
+
+[node name="Part" type="Area3D" parent="Rig/ArmL"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ArmL/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.02, -0.36, 0)
+shape = SubResource("r17")
+
+[node name="ForearmL" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x19")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1.4, 0)
+
+[node name="Part" type="Area3D" parent="Rig/ForearmL"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ForearmL/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.32, 0)
+shape = SubResource("r18")
+
+[node name="HandL" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x20")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.8, 0)
+
+[node name="Part" type="Area3D" parent="Rig/HandL"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/HandL/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -0.05)
+shape = SubResource("r19")
+
+[node name="Finger" type="MeshInstance3D" parent="Rig/HandL"]
+mesh = ExtResource("x21")
+
+[node name="ThighL" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x22")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.46, 0.5, -0.3)
+
+[node name="Part" type="Area3D" parent="Rig/ThighL"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ThighL/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.01, -0.36, 0)
+shape = SubResource("r20")
+
+[node name="ShinL" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x23")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0.5, -1)
+
+[node name="Part" type="Area3D" parent="Rig/ShinL"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/ShinL/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0)
+shape = SubResource("r21")
+
+[node name="FootL" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x24")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.2, -1.6)
+
+[node name="Part" type="Area3D" parent="Rig/FootL"]
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/FootL/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, -0.14)
+shape = SubResource("r22")
+
+[node name="Tears" type="Node3D" parent="Rig"]
+editor_description = "The black ropes of tears in the air. Only the look: what hits you is each tear itself (resources/enemies/crybaby/tear)."
+script = ExtResource("x25")
+mesh = SubResource("r23")
+material = ExtResource("x26")

@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/cold_cuts/cold_cuts.tres" id="x2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/bodies/cold_cuts_body.tscn" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/movers/cold_cuts_mover.gd" id="x4"]
+[ext_resource type="AnimationLibrary" path="res://resources/enemies/anims/cold_cuts_body.tres" id="x5"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_feel.gd" id="x6"]
+[ext_resource type="Resource" path="res://resources/fx/kills/cold_cuts.tres" id="x7"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x8"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x9"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="x10"]
+[ext_resource type="Resource" path="res://resources/enemies/cold_cuts/shuts.tres" id="x11"]
+[ext_resource type="Resource" path="res://resources/enemies/cold_cuts/opens.tres" id="x12"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 0.6
+height = 3.4
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x8")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.12
+volume = 0.8
+smooth = 0.3
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x8")
+wave = "sine"
+from_hz = 200
+to_hz = 50
+duration = 0.4
+volume = 0.6
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x8")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.1
+volume = 0.6
+delay = 0.32
+smooth = 0.6
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x8")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.1
+volume = 0.5
+delay = 0.47
+smooth = 0.6
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x8")
+wave = "sine"
+from_hz = 80
+to_hz = 35
+duration = 0.4
+volume = 0.7
+delay = 0.32
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x9")
+layers = Array[ExtResource("x8")]([SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6")])
+volume = 1.2
+
+[node name="ColdCuts" type="CharacterBody3D"]
+editor_description = "Cold Cuts: slices of something bigger, hanging in the air ahead of you. One white blow: a row of slices toward you, a mouth at the end. Its health, its moves and what else it is made of are in resources/enemies/cold_cuts (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
+script = ExtResource("x1")
+def = ExtResource("x2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+editor_description = "The capsule it stands and moves with. Its feet are at 0."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+shape = SubResource("r1")
+
+[node name="Body" parent="." instance=ExtResource("x3")]
+editor_description = "What you see of it, a scene of its own: open that to change it. The animations in Moves move it, and a script in it moves what no animation can."
+
+[node name="Mover" type="Node" parent="."]
+editor_description = "How it gets around: it hangs ahead of you in the way you go, and now and then all of it shuts and opens again somewhere else ahead of you."
+script = ExtResource("x4")
+shuts_sound = ExtResource("x11")
+opens_sound = ExtResource("x12")
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("x5")
+
+[node name="Feel" type="Node" parent="."]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
+script = ExtResource("x6")
+kill = ExtResource("x7")
+poise = 0.0
+twitch = 0.0
+death_color = Color(0.62, 0.28, 0.34, 1)
+death_bits = Array[Color]([Color(0.72, 0.34, 0.42, 1), Color(0.80, 0.70, 0.62, 1), Color(0.16, 0.02, 0.03, 1)])
+death_pieces = 7.0
+death_shake = 0.35
+death_animation = &""
+death_sound = SubResource("r7")
+
+[node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
+script = ExtResource("x10")

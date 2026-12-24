@@ -83,6 +83,11 @@ var _burn_t := 0.0
 var _open_mat: StandardMaterial3D   ## it lies open (AttackColors)
 var _lit := false
 var _mark_mat: StandardMaterial3D   ## a condition's glow (mark_glow)
+# A body drawn by hand (assets/shaders/comic/): what would lie over it goes into its own paint instead, and its black lines stay.
+static var _in_paint := {}                # Shader -> can its paint take a colour?
+var _drawn: Array[MeshInstance3D] = []    # those of its meshes that are drawn
+var _over: Material                       # what lies over all of it now
+var _painted := Color(0, 0, 0, 0)         # ...as those have it
 
 
 ## Not in the Lab till a boss has a kill moment again (Fx.lab_leaves_out).
@@ -135,6 +140,8 @@ func hit_it(damage: float, from: Vector3) -> void:
 		_flash_mat.albedo_color = flash_color
 		_tween = create_tween()
 		_tween.tween_property(_flash_mat, "albedo_color:a", 0.0, flash_time * Fx.held_scale())   # (a dash cut's slow motion: as short to the eye as ever)
+		if not _drawn.is_empty():
+			_tween.parallel().tween_method(_paint.unbind(1), 0.0, 1.0, flash_time * Fx.held_scale())
 		_tween.tween_callback(_clear_flash)
 	var ff := FightFeel.now()
 	_do_twitch(from, ff.lean(blast) if ff != null else 1.0)
@@ -362,15 +369,17 @@ func _process(delta: float) -> void:
 		_burn_t += delta
 		if f.move == null or f.stage == Fighter.Stage.RECOVER or f.health.is_dead or not AttackColors.is_only_dodge(f.move_flags()):
 			_burning = false
-			if _tween == null or not _tween.is_running():
+			if _tween == null or not _tween.is_running() or _over == _burn_mat:   # (the red never outlasts the blow, not even during a hit's flash)
 				_overlay(null)
 		else:
 			_burn()
+			_paint()
 			return
 	if _lit:
 		_lit = f.shows_open()
 		if _lit:
 			_light_open(f)
+			_paint()
 			return
 		if _tween == null or not _tween.is_running():
 			_overlay(null)
@@ -380,9 +389,10 @@ func _process(delta: float) -> void:
 		_glow_mat.albedo_color = Color(broken_glow, broken_glow.a * pulse)
 		if _tween == null or not _tween.is_running():   # (a hit flash wins for its moment)
 			_overlay(_glow_mat)
+			_paint()
 	elif _glow_mat.albedo_color.a > 0.0:
 		_glow_mat.albedo_color.a = 0.0
-		if _meshes.size() > 0 and _meshes[0].material_overlay == _glow_mat:
+		if _over == _glow_mat:
 			_overlay(null)
 	elif _shake_body == null:
 		set_process(false)   # (nothing to glow: no update each frame for every fighter; a posture break turns it on, Fighter._on_posture_broke)
@@ -390,7 +400,7 @@ func _process(delta: float) -> void:
 
 ## Is it glowing for your finisher now? (tests)
 func glowing() -> bool:
-	return not _meshes.is_empty() and _meshes[0].material_overlay == _glow_mat and _glow_mat.albedo_color.a > 0.0
+	return not _meshes.is_empty() and _over == _glow_mat and _glow_mat.albedo_color.a > 0.0
 
 
 ## A condition's glow over the whole body (Conditions: the pistol's mark). It sits under the hit
@@ -403,8 +413,9 @@ func mark_glow(c: Color) -> void:
 	var was_on := _mark_mat.albedo_color.a > 0.0
 	_mark_mat.albedo_color = c
 	if was_on != (c.a > 0.0) and not _meshes.is_empty() and is_instance_valid(_meshes[0]) \
-			and _meshes[0].material_overlay != _flash_mat and _meshes[0].material_overlay != _glow_mat:
+			and _over != _flash_mat and _over != _glow_mat:
 		_overlay(null)
+	_paint()
 
 
 ## How strongly it glows from a condition now, 0..1.
@@ -414,16 +425,63 @@ func mark_glow_now() -> float:
 
 ## Its meshes' overlay (null: back to a condition's glow, or their own, a cracked part's cracks).
 func _overlay(mat: Material) -> void:
-	if mat == null and _burning:
+	if mat == null and _burning and not (get_parent() as Fighter).health.is_dead:   # (not on a body it left behind either)
 		mat = _burn_mat
 	if mat == null and _lit and (get_parent() as Fighter).shows_open():   # (not on a body it left behind)
 		mat = _open_mat
 	if mat == null and mark_glow_now() > 0.0:
 		mat = _mark_mat
+	_over = mat
+	_drawn.clear()
 	for m in _meshes:
 		if is_instance_valid(m) and m.is_in_group(&"own_glow"):   # (cloth that moves in its shader: it glows there, its rig hands it on)
 			m.set_meta(&"glow", mat)
 		elif is_instance_valid(m) and mat == _burn_mat and mat != null and PixelLook.burns_painted(m):   # (it turns red in its own drawing: no light over it)
 			m.material_overlay = null
+		elif is_instance_valid(m) and _takes_colour(m):
+			m.material_overlay = m.get_meta("kit_overlay") if m.has_meta("kit_overlay") else null
+			_drawn.append(m)
 		elif is_instance_valid(m):
 			m.material_overlay = mat if mat != null else (m.get_meta("kit_overlay") if m.has_meta("kit_overlay") else null)
+	_paint()
+
+
+# Is it drawn by hand, with a paint that can take a colour?
+static func _takes_colour(m: MeshInstance3D) -> bool:
+	var mat := m.material_override as ShaderMaterial
+	if mat == null and m.material_override == null and m.mesh != null and m.mesh.get_surface_count() > 0:
+		mat = m.get_active_material(0) as ShaderMaterial
+	if mat == null or mat.shader == null:
+		return false
+	if not _in_paint.has(mat.shader):
+		_in_paint[mat.shader] = mat.shader.code.contains("instance uniform vec4 over")
+	return _in_paint[mat.shader]
+
+
+## The colour in the paint of a drawn body now, alpha = how much (its rig hands it on to what isn't a mesh of the body).
+func painted() -> Color:
+	return _painted
+
+
+## ...and how much of that is its burning, 0..1.
+func painted_red() -> float:
+	return _painted.a if _over == _burn_mat else 0.0
+
+
+# The drawn ones get in their paint what lies over the others: burning, all of it is that red; a hit is a flat white, in two steps.
+func _paint() -> void:
+	if _drawn.is_empty():
+		return
+	var c := (_over as StandardMaterial3D).albedo_color if _over is StandardMaterial3D else Color(0, 0, 0, 0)
+	if _over == _burn_mat:
+		c.a = minf(AttackColors.painted_red(c.a), 1.0)
+	elif _over == _flash_mat:
+		var left := c.a / maxf(flash_color.a, 0.01)
+		c.a = 0.85 if left > 0.45 else 0.4 if left > 0.15 else 0.0
+	if c == _painted:
+		return
+	_painted = c
+	for m in _drawn:
+		if is_instance_valid(m):
+			m.set_instance_shader_parameter(&"over", c)
+			m.set_instance_shader_parameter(&"burn", c.a if _over == _burn_mat else 0.0)

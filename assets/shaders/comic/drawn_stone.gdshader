@@ -1,0 +1,35 @@
+shader_type spatial;
+// Stone drawn by hand (tools/comic/stone.js): one sheet for floors, one for walls, laid by where it is in the world, so neighbours fit together. As on a body: red = ink, green = the
+// strokes light breaks up into, blue = how light the paint is. A roughness of 0.78 to 0.98 tells the comic's last pass it's a place, not a body.
+render_mode ambient_light_disabled, specular_disabled;
+uniform sampler2D floor_sheet : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wall_sheet : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float tile = 16.0;   // metres one sheet covers
+uniform vec3 low : source_color = vec3(0.20, 0.21, 0.28);
+uniform vec3 base : source_color = vec3(0.30, 0.32, 0.40);
+uniform vec3 high : source_color = vec3(0.43, 0.45, 0.52);
+varying vec3 at;
+varying vec3 way;
+varying float st_strokes;
+
+void vertex() {
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	way = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
+
+void fragment() {
+	vec3 n = abs(way);
+	vec4 s = n.y > 0.6 ? texture(floor_sheet, at.xz / tile) : texture(wall_sheet, vec2(n.x > n.z ? at.z : at.x, -at.y) / tile);
+	float k = max(fwidth(s.b), 0.004);
+	vec3 c = mix(mix(low, base, smoothstep(0.36 - k, 0.36 + k, s.b)), high, smoothstep(0.66 - k, 0.66 + k, s.b));
+	st_strokes = n.y > 0.6 ? mix(0.5, s.g, 0.45) : s.g;   // (softer on the floor: seen flat along it, strong strokes look like the grain of wood)
+	float v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004)), ks = clamp(fwidth(s.r) * 0.8, 0.004, 0.45);
+	float left = 1.0 - smoothstep(0.5 - ks, 0.5 + ks, s.r);
+	ALBEDO = c * max(left * left, 0.0001);
+	ROUGHNESS = 0.78 + 0.20 * v * left;
+	METALLIC = 0.0;
+}
+
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.68, 1.32, st_strokes);
+}

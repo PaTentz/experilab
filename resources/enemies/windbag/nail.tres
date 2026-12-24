@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Resource" path="res://resources/enemies/windbag/nail_look.tres" id="x1"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/projectiles/shot_def.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x2")
+wave = "square"
+from_hz = 2300
+to_hz = 1700
+duration = 0.04
+volume = 0.05
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x2")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.04
+volume = 0.25
+smooth = 0.2
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x2")]([SubResource("r1"), SubResource("r2")])
+volume = 0.35
+
+[resource]
+script = ExtResource("x4")
+label = "rusty nail"
+damage = 8.0
+tags = PackedStringArray("shot")
+color = Color(1, 0.94, 0.8, 1)
+radius = 0.13
+body = ExtResource("x1")
+speed = 30.0
+gravity = 2.0
+life = 2.2
+back_straight = true
+end_sound = SubResource("r3")

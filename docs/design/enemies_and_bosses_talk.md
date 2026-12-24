@@ -1907,3 +1907,23 @@ moment make one frame of about 30 ms. How it works: `docs/boss_kit.md`. **Open:*
 **Claude's proposal for when you go up (nothing agreed):** he can't follow. He runs along under you, his face turned up to you, and is beside you again where you land. The air is your rest from him, and nothing new is needed for it. A dash gets you away from him for a moment, then he catches up. Worst thing: from a high ledge you can shoot him and he can't answer; another
 reason he belongs with others.
 **Asked:** build him like this? First only in the console (`fighter sidekick`), in no place and no fight until they like him.
+
+## The ten in the comic style (2026-12-24)
+**User:** "alright look. i want you to create 10 enemies (based on the new comic style we are going). ok? i will be palying another game while you do that. so i leave everything up to you?" Then: "ok keep going until all 10 are done, and put in the game (in the endless specifically, at least for now)"
+**Decided by the user:** ten enemies, in the comic style, in the endless mode for now. Everything else was left to Claude: **what is below is Claude's choice, not theirs.** They haven't played them yet.
+
+| | The one thing it does | Your answer |
+|---|---|---|
+| **SIDEKICK** | Runs on his hands half a step ahead of you, however fast you go, and kicks sideways (white) | Parry: his hands go from under him and he tumbles along, open |
+| **TAPEWORM** | 57 segments that go exactly the way you went, closer and closer, and bite (white) | Go round and cut through it: all behind the cut dies. Its head kills it |
+| **HIGH HORSE** | Legs ten metres long; each hoof comes down where you're about to be (red) | Two cuts snap a leg, and it comes down to you |
+| **SHOW OF HANDS** | Hundreds of hands flying as one giant hand; swats you out of the air (red), slaps the floor | Dash through it. Every cut takes hands off it |
+| **COLD CUTS** | You only see slices of it; a row of them comes at you, jaws last (white) | Parry the jaws: it's stuck here, all of it. It can only be hurt while slices are big |
+| **CRYBABY** | Cries the floor full of black burning tears, then flaps off to a dry place | Cut it down in the air: it falls like a stone |
+| **MILK TEETH** | A pack of molars on their roots. One bite is nothing (white) | Run through them, sword out. They trip over each other |
+| **BACKBREAKER** | Its own back is the bow, its ribs the arrows, from far off, at where you're running (white) | Send one back: it hangs nailed to the wall |
+| **WINDBAG** | Breathes in to twice his size, then all his nails fly out | Cut him while he's full: he flies round the room like a let-go balloon |
+| **SCAPEGOAT** | Never attacks. Takes on itself what you do to the others, and a thread of dark blood flies from them to it | Go for it, or kill it through them |
+
+**Weak points Claude knows of:** the teeth hardly ever get to bite somebody who keeps running at full speed. The High Horse walks through gates lower than itself, its legs through the stone for a moment, and while you're under one it stomps on its roof. With Parts Move While You Fight on (it's off): up on a lift, a Tapeworm after you flies up inside it and bites through the floor. The Backbreaker is small on the screen from where it shoots. How they sound was never listened to by anybody.
+**Open, the user's:** do they like them, which ones, and what each lacks. Whether they go anywhere but the endless mode.

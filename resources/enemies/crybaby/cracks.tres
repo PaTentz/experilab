@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="FloorBreakLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/looks/floor_break_look.gd" id="x1"]
+
+[resource]
+script = ExtResource("x1")
+size = 1.0
+grow_time = 0.08
+stay = 9.0
+fade_out = 2.0
+glow = 0.0

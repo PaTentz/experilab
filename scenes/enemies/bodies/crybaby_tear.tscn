@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/materials/comic/crybaby_tear.tres" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/crybaby_tear.gd" id="x2"]
+
+[sub_resource type="SphereMesh" id="r1"]
+radius = 0.27
+height = 0.54
+radial_segments = 14
+rings = 8
+
+[node name="Tear" type="MeshInstance3D"]
+editor_description = "The head of one black tear in the air. Its white edge says you can send it back."
+material_override = ExtResource("x1")
+cast_shadow = 0
+extra_cull_margin = 2.0
+mesh = SubResource("r1")
+script = ExtResource("x2")

@@ -82,7 +82,7 @@ const WITH_GAPS: Array[int] = [Shape.FAN, Shape.RING, Shape.LINE, Shape.GRID, Sh
 @export_range(-180.0, 180.0, 0.5) var turn := 0.0
 ## Each burst aimed again at you (off: they all go where the first one went).
 @export var re_aim := true
-## The volley stops if its move is cut short (you made it flinch, broke its posture): a reason
+## The volley stops if its move is cut short (you made it flinch, knocked it down, broke its posture): a reason
 ## to interrupt it. Off: it keeps firing.
 @export var stops_with_move := true
 

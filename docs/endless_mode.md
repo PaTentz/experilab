@@ -42,7 +42,8 @@ The number on the screen: **HUD & screen > Wave number (endless mode)**.
 
 ## Who comes
 
-`resources/endless/waves.tres`: open it in Godot. One entry for each enemy: its scene, its price, the first wave it can come in, how many of it at most at once, and where it comes in ("ground" or "air").
+`resources/endless/waves.tres`: open it in Godot. One entry for each enemy: its scene, its price, how many come for that price (a pack), the first wave it can come in, how many of it at most at once, and where it comes in ("ground" or "air").
+Among them are the ten drawn as a comic ([comic_enemies.md](comic_enemies.md)): Sidekick from the first wave, then one new one or more every wave till Show of Hands in wave 10.
 A new enemy: add an entry. In its first wave at least one of it comes. After that it's chance, but the points are always spent, so wave 10 is about as hard every time.
 
 ## Make or change a layout
@@ -73,4 +74,4 @@ A layout is a scene in `scenes/enemies/rooms/endless/`. Open one in Godot: the o
 | `scripts/levels/layouts/layout_block.gd` | One block that comes and goes, or keeps moving (made of a `LevelMover`). It carries you; one that would crush you lets you through |
 | `scripts/levels/layouts/arena_layout.gd` | The root of a layout scene |
 
-Tests: `endlessmode`, `endlessplace`, `endlesswaves`, `endlessfriends` (`tests/smoke/endless.gd`); two whole games: `bash tests/run_net.sh waves`, `waves_late`, `waves_back`.
+Tests: `endlessmode`, `endlessplace`, `endlesswaves`, `endlessfriends` (`tests/smoke/endless.gd`); the ten in each layout: `tenendless1` to `3` (`ten_endless.gd`); how fast a late wave runs: `tests/perf/endless.gd`; two whole games: `bash tests/run_net.sh waves`, `waves_late`, `waves_back`.

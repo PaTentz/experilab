@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/bodies/milk_teeth_rig.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/milk_teeth/clack.tres" id="x2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/milk_teeth/upper_r.res" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/body_part.gd" id="x4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/milk_teeth/upper_l.res" id="x5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/milk_teeth/nerve.res" id="x6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/milk_teeth/root.res" id="x7"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_shape.gd" id="x8"]
+
+[sub_resource type="BoxShape3D" id="r1"]
+size = Vector3(0.32, 0.6, 0.6)
+
+[sub_resource type="BoxShape3D" id="r2"]
+size = Vector3(0.32, 0.6, 0.6)
+
+[sub_resource type="SphereShape3D" id="r3"]
+radius = 0.55
+
+[node name="Body" type="Node3D"]
+editor_description = "The body of one of the Milk Teeth: its two halves, its nerve and its roots, and where its bite comes from. MilkTeethRig (scripts/enemies/bodies) moves it, and gives it the meshes of its kind. Keep the names of the nodes: the animations and the script find them by name. Its meshes and their drawing are made by tools/comic."
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+clack = ExtResource("x2")
+
+[node name="Crown" type="Node3D" parent="Rig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.415, 0)
+
+[node name="Right" type="MeshInstance3D" parent="Rig/Crown"]
+mesh = ExtResource("x3")
+
+[node name="Part" type="Area3D" parent="Rig/Crown/Right"]
+script = ExtResource("x4")
+shootable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Crown/Right/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17, 0.26, 0)
+shape = SubResource("r1")
+
+[node name="Left" type="MeshInstance3D" parent="Rig/Crown"]
+mesh = ExtResource("x5")
+
+[node name="Part" type="Area3D" parent="Rig/Crown/Left"]
+script = ExtResource("x4")
+shootable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Crown/Left/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.17, 0.26, 0)
+shape = SubResource("r2")
+
+[node name="Nerve" type="MeshInstance3D" parent="Rig/Crown"]
+mesh = ExtResource("x6")
+
+[node name="Root1" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+
+[node name="Root2" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+
+[node name="Root3" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+
+[node name="Jaws" type="Area3D" parent="Rig"]
+script = ExtResource("x8")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, -0.3)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Jaws"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("r3")

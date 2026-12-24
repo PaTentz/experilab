@@ -92,7 +92,7 @@ func _change() -> void:
 	var to := layouts.another(_rng)
 	Net.waves.say_change(number + 1 if number > 0 else rules.start_at, to, rules.goes_in, rules.comes_in, rules.full_health, _practiced, rules.moves())
 	changes(number + 1 if number > 0 else rules.start_at, to, rules.goes_in, rules.comes_in, rules.full_health, _practiced, rules.moves())
-	_to_come = rules.plan.pick(number, rules.points(number), _rng)
+	_to_come = WavePlan.each_of(rules.plan.pick(number, rules.points(number), _rng))
 	var who := {}
 	for e in _to_come:
 		var kind := e.scene.resource_path.get_file().get_basename()

@@ -1,0 +1,636 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/bodies/tapeworm_rig.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/tapeworm/cut.tres" id="x2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tapeworm/head.res" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/body_part.gd" id="x4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tapeworm/hook.res" id="x5"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_shape.gd" id="x6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tapeworm/neck.res" id="x7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tapeworm/young.res" id="x8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tapeworm/mid.res" id="x9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tapeworm/ripe.res" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tapeworm/old.res" id="x11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tapeworm/end.res" id="x12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tapeworm/stump.res" id="x13"]
+
+[sub_resource type="SphereShape3D" id="r1"]
+radius = 0.48
+
+[sub_resource type="SphereShape3D" id="r2"]
+radius = 0.68
+
+[sub_resource type="BoxShape3D" id="r3"]
+size = Vector3(0.3, 0.301, 0.538)
+
+[sub_resource type="BoxShape3D" id="r4"]
+size = Vector3(0.3, 0.351, 0.632)
+
+[sub_resource type="BoxShape3D" id="r5"]
+size = Vector3(0.3, 0.401, 0.725)
+
+[sub_resource type="BoxShape3D" id="r6"]
+size = Vector3(0.3, 0.464, 0.686)
+
+[sub_resource type="BoxShape3D" id="r7"]
+size = Vector3(0.3, 0.541, 0.648)
+
+[sub_resource type="BoxShape3D" id="r8"]
+size = Vector3(0.3, 0.619, 0.744)
+
+[sub_resource type="BoxShape3D" id="r9"]
+size = Vector3(0.3, 0.696, 0.84)
+
+[sub_resource type="BoxShape3D" id="r10"]
+size = Vector3(0.3, 0.773, 0.936)
+
+[sub_resource type="BoxShape3D" id="r11"]
+size = Vector3(0.3, 0.843, 0.9)
+
+[sub_resource type="BoxShape3D" id="r12"]
+size = Vector3(0.3, 0.899, 0.83)
+
+[sub_resource type="BoxShape3D" id="r13"]
+size = Vector3(0.3, 0.954, 0.882)
+
+[sub_resource type="BoxShape3D" id="r14"]
+size = Vector3(0.3, 1.009, 0.935)
+
+[sub_resource type="BoxShape3D" id="r15"]
+size = Vector3(0.3, 1.065, 0.987)
+
+[sub_resource type="BoxShape3D" id="r16"]
+size = Vector3(0.3, 1.12, 1.039)
+
+[sub_resource type="BoxShape3D" id="r17"]
+size = Vector3(0.3, 1.176, 1.091)
+
+[sub_resource type="BoxShape3D" id="r18"]
+size = Vector3(0.3, 1.239, 1.092)
+
+[sub_resource type="BoxShape3D" id="r19"]
+size = Vector3(0.3, 1.266, 1.124)
+
+[sub_resource type="BoxShape3D" id="r20"]
+size = Vector3(0.3, 1.287, 1.144)
+
+[sub_resource type="BoxShape3D" id="r21"]
+size = Vector3(0.3, 1.304, 1.16)
+
+[sub_resource type="BoxShape3D" id="r22"]
+size = Vector3(0.3, 1.319, 1.174)
+
+[sub_resource type="BoxShape3D" id="r23"]
+size = Vector3(0.3, 1.334, 1.187)
+
+[sub_resource type="BoxShape3D" id="r24"]
+size = Vector3(0.3, 1.347, 1.199)
+
+[sub_resource type="BoxShape3D" id="r25"]
+size = Vector3(0.3, 1.359, 1.21)
+
+[sub_resource type="BoxShape3D" id="r26"]
+size = Vector3(0.3, 1.365, 1.281)
+
+[sub_resource type="BoxShape3D" id="r27"]
+size = Vector3(0.3, 1.325, 1.315)
+
+[sub_resource type="BoxShape3D" id="r28"]
+size = Vector3(0.3, 1.286, 1.277)
+
+[sub_resource type="BoxShape3D" id="r29"]
+size = Vector3(0.3, 1.248, 1.238)
+
+[sub_resource type="BoxShape3D" id="r30"]
+size = Vector3(0.3, 1.21, 1.2)
+
+[sub_resource type="BoxShape3D" id="r31"]
+size = Vector3(0.3, 1.06, 0.8)
+
+[node name="Body" type="Node3D"]
+editor_description = "The body of the Tapeworm, laid out straight: its head, its hooks, its segments one behind the other, and where your hits land. TapewormRig (scripts/enemies/bodies) moves it, and reads from here where each segment lies and how big it is. Keep the names of the nodes. Its meshes and their drawing are made by tools/comic."
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+cut_sound = ExtResource("x2")
+
+[node name="Head" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x3")
+
+[node name="Part" type="Area3D" parent="Rig/Head"]
+script = ExtResource("x4")
+damage_mult = 1.5
+crit = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Head/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.44)
+shape = SubResource("r1")
+
+[node name="Crown" type="Node3D" parent="Rig/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.71)
+
+[node name="Hook0" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(0, 1.12, 0, -1.12, 0, 0, 0, 0, 1.12, 0.178, 0, 0)
+
+[node name="Hook1" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(0.2679, 0.6467, 0, -0.6467, 0.2679, 0, 0, 0, 0.7, 0.1293, 0.0536, -0.03)
+
+[node name="Hook2" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(0.792, 0.792, 0, -0.792, 0.792, 0, 0, 0, 1.12, 0.1259, 0.1259, 0)
+
+[node name="Hook3" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(0.6467, 0.2679, 0, -0.2679, 0.6467, 0, 0, 0, 0.7, 0.0536, 0.1293, -0.03)
+
+[node name="Hook4" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(1.12, 0, 0, 0, 1.12, 0, 0, 0, 1.12, 0, 0.178, 0)
+
+[node name="Hook5" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(0.6467, -0.2679, 0, 0.2679, 0.6467, 0, 0, 0, 0.7, -0.0536, 0.1293, -0.03)
+
+[node name="Hook6" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(0.792, -0.792, 0, 0.792, 0.792, 0, 0, 0, 1.12, -0.1259, 0.1259, 0)
+
+[node name="Hook7" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(0.2679, -0.6467, 0, 0.6467, 0.2679, 0, 0, 0, 0.7, -0.1293, 0.0536, -0.03)
+
+[node name="Hook8" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(0, -1.12, 0, 1.12, 0, 0, 0, 0, 1.12, -0.178, 0, 0)
+
+[node name="Hook9" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(-0.2679, -0.6467, 0, 0.6467, -0.2679, 0, 0, 0, 0.7, -0.1293, -0.0536, -0.03)
+
+[node name="Hook10" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(-0.792, -0.792, 0, 0.792, -0.792, 0, 0, 0, 1.12, -0.1259, -0.1259, 0)
+
+[node name="Hook11" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(-0.6467, -0.2679, 0, 0.2679, -0.6467, 0, 0, 0, 0.7, -0.0536, -0.1293, -0.03)
+
+[node name="Hook12" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(-1.12, 0, 0, 0, -1.12, 0, 0, 0, 1.12, 0, -0.178, 0)
+
+[node name="Hook13" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(-0.6467, 0.2679, 0, -0.2679, -0.6467, 0, 0, 0, 0.7, 0.0536, -0.1293, -0.03)
+
+[node name="Hook14" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(-0.792, 0.792, 0, -0.792, -0.792, 0, 0, 0, 1.12, 0.1259, -0.1259, 0)
+
+[node name="Hook15" type="MeshInstance3D" parent="Rig/Head/Crown"]
+mesh = ExtResource("x5")
+transform = Transform3D(-0.2679, 0.6467, 0, -0.6467, -0.2679, 0, 0, 0, 0.7, 0.1293, -0.0536, -0.03)
+
+[node name="Hooks" type="Area3D" parent="Rig/Head"]
+script = ExtResource("x6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Head/Hooks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.72)
+shape = SubResource("r2")
+
+[node name="Seg00" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, 0, 0, 0)
+
+[node name="Seg01" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+transform = Transform3D(1.003, 0, 0, 0, 1.003, 0, 0, 0, 1.003, 0, 0, 0.2576)
+
+[node name="Seg02" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+transform = Transform3D(1.087, 0, 0, 0, 1.087, 0, 0, 0, 1.087, 0, 0, 0.5384)
+
+[node name="Seg03" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+transform = Transform3D(1.17, 0, 0, 0, 1.17, 0, 0, 0, 1.17, 0, 0, 0.8428)
+
+[node name="Seg04" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+transform = Transform3D(1.253, 0, 0, 0, 1.253, 0, 0, 0, 1.253, 0, 0, 1.1704)
+
+[node name="Seg05" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+transform = Transform3D(1.337, 0, 0, 0, 1.337, 0, 0, 0, 1.337, 0, 0, 1.5212)
+
+[node name="Seg06" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+transform = Transform3D(1.42, 0, 0, 0, 1.42, 0, 0, 0, 1.42, 0, 0, 1.8956)
+
+[node name="Seg07" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0, 2.2932)
+
+[node name="Seg08" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+transform = Transform3D(0.867, 0, 0, 0, 0.867, 0, 0, 0, 0.867, 0, 0, 2.5812)
+
+[node name="Seg09" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+transform = Transform3D(0.933, 0, 0, 0, 0.933, 0, 0, 0, 0.933, 0, 0, 2.8933)
+
+[node name="Seg10" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.2292)
+
+[node name="Seg11" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+transform = Transform3D(1.067, 0, 0, 0, 1.067, 0, 0, 0, 1.067, 0, 0, 3.5892)
+
+[node name="Seg12" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+transform = Transform3D(1.133, 0, 0, 0, 1.133, 0, 0, 0, 1.133, 0, 0, 3.9733)
+
+[node name="Seg13" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 4.3812)
+
+[node name="Seg14" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+transform = Transform3D(1.267, 0, 0, 0, 1.267, 0, 0, 0, 1.267, 0, 0, 4.8132)
+
+[node name="Seg15" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+transform = Transform3D(1.333, 0, 0, 0, 1.333, 0, 0, 0, 1.333, 0, 0, 5.2693)
+
+[node name="Seg16" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, 0, 5.7492)
+
+[node name="Seg17" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(0.86, 0, 0, 0, 0.86, 0, 0, 0, 0.86, 0, 0, 6.2532)
+
+[node name="Seg18" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(0.888, 0, 0, 0, 0.888, 0, 0, 0, 0.888, 0, 0, 6.6488)
+
+[node name="Seg19" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(0.917, 0, 0, 0, 0.917, 0, 0, 0, 0.917, 0, 0, 7.0573)
+
+[node name="Seg20" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(0.945, 0, 0, 0, 0.945, 0, 0, 0, 0.945, 0, 0, 7.4791)
+
+[node name="Seg21" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(0.973, 0, 0, 0, 0.973, 0, 0, 0, 0.973, 0, 0, 7.9138)
+
+[node name="Seg22" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(1.002, 0, 0, 0, 1.002, 0, 0, 0, 1.002, 0, 0, 8.3614)
+
+[node name="Seg23" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(1.03, 0, 0, 0, 1.03, 0, 0, 0, 1.03, 0, 0, 8.8223)
+
+[node name="Seg24" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(1.058, 0, 0, 0, 1.058, 0, 0, 0, 1.058, 0, 0, 9.2961)
+
+[node name="Seg25" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(1.087, 0, 0, 0, 1.087, 0, 0, 0, 1.087, 0, 0, 9.7828)
+
+[node name="Seg26" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(1.115, 0, 0, 0, 1.115, 0, 0, 0, 1.115, 0, 0, 10.2828)
+
+[node name="Seg27" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(1.143, 0, 0, 0, 1.143, 0, 0, 0, 1.143, 0, 0, 10.7957)
+
+[node name="Seg28" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(1.172, 0, 0, 0, 1.172, 0, 0, 0, 1.172, 0, 0, 11.3215)
+
+[node name="Seg29" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 11.8606)
+
+[node name="Seg30" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(0.93, 0, 0, 0, 0.93, 0, 0, 0, 0.93, 0, 0, 12.4126)
+
+[node name="Seg31" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(0.953, 0, 0, 0, 0.953, 0, 0, 0, 0.953, 0, 0, 12.952)
+
+[node name="Seg32" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(0.964, 0, 0, 0, 0.964, 0, 0, 0, 0.964, 0, 0, 13.5047)
+
+[node name="Seg33" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(0.974, 0, 0, 0, 0.974, 0, 0, 0, 0.974, 0, 0, 14.0639)
+
+[node name="Seg34" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(0.982, 0, 0, 0, 0.982, 0, 0, 0, 0.982, 0, 0, 14.6288)
+
+[node name="Seg35" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(0.99, 0, 0, 0, 0.99, 0, 0, 0, 0.99, 0, 0, 15.1983)
+
+[node name="Seg36" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(0.997, 0, 0, 0, 0.997, 0, 0, 0, 0.997, 0, 0, 15.7725)
+
+[node name="Seg37" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(1.003, 0, 0, 0, 1.003, 0, 0, 0, 1.003, 0, 0, 16.3508)
+
+[node name="Seg38" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(1.009, 0, 0, 0, 1.009, 0, 0, 0, 1.009, 0, 0, 16.9325)
+
+[node name="Seg39" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(1.015, 0, 0, 0, 1.015, 0, 0, 0, 1.015, 0, 0, 17.5178)
+
+[node name="Seg40" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(1.021, 0, 0, 0, 1.021, 0, 0, 0, 1.021, 0, 0, 18.1065)
+
+[node name="Seg41" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(1.026, 0, 0, 0, 1.026, 0, 0, 0, 1.026, 0, 0, 18.6986)
+
+[node name="Seg42" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(1.031, 0, 0, 0, 1.031, 0, 0, 0, 1.031, 0, 0, 19.2937)
+
+[node name="Seg43" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(1.036, 0, 0, 0, 1.036, 0, 0, 0, 1.036, 0, 0, 19.8917)
+
+[node name="Seg44" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(1.041, 0, 0, 0, 1.041, 0, 0, 0, 1.041, 0, 0, 20.4926)
+
+[node name="Seg45" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(1.045, 0, 0, 0, 1.045, 0, 0, 0, 1.045, 0, 0, 21.0964)
+
+[node name="Seg46" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x10")
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 0, 0, 21.7025)
+
+[node name="Seg47" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 0, 0, 22.3115)
+
+[node name="Seg48" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+transform = Transform3D(1.035, 0, 0, 0, 1.035, 0, 0, 0, 1.035, 0, 0, 22.9835)
+
+[node name="Seg49" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+transform = Transform3D(1.02, 0, 0, 0, 1.02, 0, 0, 0, 1.02, 0, 0, 23.6459)
+
+[node name="Seg50" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+transform = Transform3D(1.005, 0, 0, 0, 1.005, 0, 0, 0, 1.005, 0, 0, 24.2987)
+
+[node name="Seg51" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+transform = Transform3D(0.99, 0, 0, 0, 0.99, 0, 0, 0, 0.99, 0, 0, 24.9419)
+
+[node name="Seg52" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+transform = Transform3D(0.975, 0, 0, 0, 0.975, 0, 0, 0, 0.975, 0, 0, 25.5755)
+
+[node name="Seg53" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+transform = Transform3D(0.96, 0, 0, 0, 0.96, 0, 0, 0, 0.96, 0, 0, 26.1995)
+
+[node name="Seg54" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+transform = Transform3D(0.945, 0, 0, 0, 0.945, 0, 0, 0, 0.945, 0, 0, 26.8139)
+
+[node name="Seg55" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+transform = Transform3D(0.93, 0, 0, 0, 0.93, 0, 0, 0, 0.93, 0, 0, 27.4187)
+
+[node name="Seg56" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x12")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 28.0139)
+
+[node name="Stump" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x13")
+visible = false
+
+[node name="Hit00" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.269)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit00"]
+shape = SubResource("r3")
+
+[node name="Hit01" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.854)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit01"]
+shape = SubResource("r4")
+
+[node name="Hit02" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.533)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit02"]
+shape = SubResource("r5")
+
+[node name="Hit03" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.238)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit03"]
+shape = SubResource("r6")
+
+[node name="Hit04" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.905)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit04"]
+shape = SubResource("r7")
+
+[node name="Hit05" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.601)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit05"]
+shape = SubResource("r8")
+
+[node name="Hit06" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.393)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit06"]
+shape = SubResource("r9")
+
+[node name="Hit07" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.281)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit07"]
+shape = SubResource("r10")
+
+[node name="Hit08" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6.199)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit08"]
+shape = SubResource("r11")
+
+[node name="Hit09" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7.064)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit09"]
+shape = SubResource("r12")
+
+[node name="Hit10" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7.92)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit10"]
+shape = SubResource("r13")
+
+[node name="Hit11" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.829)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit11"]
+shape = SubResource("r14")
+
+[node name="Hit12" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9.789)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit12"]
+shape = SubResource("r15")
+
+[node name="Hit13" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10.802)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit13"]
+shape = SubResource("r16")
+
+[node name="Hit14" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 11.867)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit14"]
+shape = SubResource("r17")
+
+[node name="Hit15" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 12.959)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit15"]
+shape = SubResource("r18")
+
+[node name="Hit16" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14.067)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit16"]
+shape = SubResource("r19")
+
+[node name="Hit17" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 15.201)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit17"]
+shape = SubResource("r20")
+
+[node name="Hit18" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 16.353)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit18"]
+shape = SubResource("r21")
+
+[node name="Hit19" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 17.52)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit19"]
+shape = SubResource("r22")
+
+[node name="Hit20" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 18.7)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit20"]
+shape = SubResource("r23")
+
+[node name="Hit21" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 19.893)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit21"]
+shape = SubResource("r24")
+
+[node name="Hit22" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 21.098)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit22"]
+shape = SubResource("r25")
+
+[node name="Hit23" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 22.343)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit23"]
+shape = SubResource("r26")
+
+[node name="Hit24" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 23.641)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit24"]
+shape = SubResource("r27")
+
+[node name="Hit25" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24.937)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit25"]
+shape = SubResource("r28")
+
+[node name="Hit26" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 26.195)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit26"]
+shape = SubResource("r29")
+
+[node name="Hit27" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 27.414)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit27"]
+shape = SubResource("r30")
+
+[node name="Hit28" type="Area3D" parent="Rig"]
+script = ExtResource("x4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 28.414)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Hit28"]
+shape = SubResource("r31")

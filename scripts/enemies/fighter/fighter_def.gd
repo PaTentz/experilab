@@ -157,6 +157,8 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## sight and waits there until you come down. Off = it stays in the open and can be shot freely.
 @export var hide_out_of_reach := false
 
+## (Not in the Lab) The settings of this file that do nothing on it, because it has a way of its own to get around: the Lab leaves them out.
+@export var unused := PackedStringArray()
 @export_group("Your speed")
 ## You go faster than it does: it speeds up too, by this share of the difference (walking, circling, charging).
 ## 0.5 = half of it: at 30 m/s one that walks 10 goes 20. 0 = never, you leave it behind. Above 1 = faster than you,
@@ -203,7 +205,8 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## octave up). Empty = they all sound the same.
 @export var voices := PackedFloat32Array()
 ## While it waits its turn it stays this many metres further out than keep_distance. More = the
-## crowd hangs back wider; less = they crowd you while they wait.
+## crowd hangs back wider; less = they crowd you while they wait. (A Sidekick never waits further
+## off than its kick reaches: from there it couldn't ask for its turn.)
 @export var wait_distance := 3.0
 ## Others of its kind near it keep this far apart (metres) as they move. More = a wider spread
 ## around you; 0 = they bunch up.
@@ -281,7 +284,7 @@ func lab_leaves_out() -> Array:
 	for p in phases:
 		if p != null:
 			all.append_array(p.add_moves)
-	var out := []
+	var out := ["unused"] + Array(unused)
 	if not all.any(func(m: MoveDef) -> bool: return m != null and (not m.followups.is_empty() or m.after_miss != &"" or m.answers != "")):
 		out.append("longest_string")   # (nothing of it ever leads straight on into something else)
 	var by_dash := all.any(func(m: MoveDef) -> bool: return m != null and m.at_your_dash != null)

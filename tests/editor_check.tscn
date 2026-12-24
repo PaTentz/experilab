@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/rooms/endless/crossing.tscn" id="14"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/rooms/endless/staircase.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/rooms/endless/two_walls.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/rooms/pick_hall.tscn" id="17"]
 
 [node name="EditorCheck" type="Node3D" unique_id=1763590087]
 
@@ -69,3 +70,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15000, 0, 0)
 
 [node name="TwoWalls" parent="." instance=ExtResource("16")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16000, 0, 0)
+
+[node name="PickHall" parent="." instance=ExtResource("17")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17000, 0, 0)

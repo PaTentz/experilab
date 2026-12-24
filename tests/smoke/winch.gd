@@ -213,6 +213,23 @@ func _winch_checks(player) -> void:
 	_check("winch: two of them never tie themselves to the same HASP", alone2 and w.tether.on == f and w2.tether.on == f3, [alone2, w.tether.on, w2.tether.on])
 	await _crowd_free([f, f3, w, w2])
 
+	# One that never attacks (the Scapegoat) has no use for its cord: with nobody else there it's as good as alone.
+	var goat = _spawn_fighter(at + Vector3(0, 0.1, -10), {}, "res://scenes/enemies/scapegoat.tscn")
+	var w3 = _spawn_fighter(at + Vector3(0, 7, -12), {}, WINCH)
+	for o in [goat, w3]:
+		o.target = player
+		o.notice()
+		o.brain_on = true
+	await _frames(20)
+	var no_goat: Array = [w3.tether.on == null, w3.tether._alone()]
+	f = await _hasp_at(player, at, 10.0)
+	f.reflexes.reflexes.clear()
+	f.notice()
+	f.brain_on = true
+	await _until(func() -> bool: return w3.tether.on != null, 300)
+	_check("winch: it never ties itself to one that doesn't attack (a Scapegoat), only to the HASP", no_goat == [true, true] and w3.tether.on == f, [no_goat, w3.tether.on])
+	await _crowd_free([f, goat, w3])
+
 	floor_box.queue_free()
 	await _hold_weapon(player, slot_was)
 	_put(player, was_at)

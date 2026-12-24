@@ -1,0 +1,233 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/box.tscn" id="2"]
+[ext_resource type="Resource" path="res://resources/surfaces/drawn_stone.tres" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/zones/indoor_zone.tscn" id="4"]
+[ext_resource type="Resource" path="res://resources/skies/indoor.tres" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/zones/fall_line.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/ramp.tscn" id="7"]
+
+[node name="PickHall" type="Node3D"]
+editor_description = "A stone hall drawn by hand, for trying enemies in: 104 x 104 m inside, 30 m high, two walkways 5 m up with ramps, eight pillars, a step in the middle, four blocks. Who you fight in it: pick_arena.tscn."
+
+[node name="Level" type="Node3D" parent="."]
+script = ExtResource("1")
+wants_nav = true
+nav_radius = 1.25
+nav_height = 3.25
+
+[node name="Floor" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
+size = Vector3(108, 2, 108)
+surface = ExtResource("3")
+
+[node name="Ceiling" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30, 0)
+size = Vector3(108, 3, 108)
+surface = ExtResource("3")
+
+[node name="WallNorth" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, -53)
+size = Vector3(108, 34, 2)
+surface = ExtResource("3")
+
+[node name="WallSouth" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 53)
+size = Vector3(108, 34, 2)
+surface = ExtResource("3")
+
+[node name="WallEast" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, -2, 0)
+size = Vector3(2, 34, 108)
+surface = ExtResource("3")
+
+[node name="WallWest" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -53, -2, 0)
+size = Vector3(2, 34, 108)
+surface = ExtResource("3")
+
+[node name="WalkEast" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, 0)
+size = Vector3(12, 5, 44)
+surface = ExtResource("3")
+
+[node name="UpEastSouth" parent="Level" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, 40)
+width = 12
+rise = 5
+run = 18
+thickness = 1.0
+surface = ExtResource("3")
+
+[node name="UpEastNorth" parent="Level" instance=ExtResource("7")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 46, 0, -40)
+width = 12
+rise = 5
+run = 18
+thickness = 1.0
+surface = ExtResource("3")
+
+[node name="WalkWest" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 0, 0)
+size = Vector3(12, 5, 44)
+surface = ExtResource("3")
+
+[node name="UpWestSouth" parent="Level" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 0, 40)
+width = 12
+rise = 5
+run = 18
+thickness = 1.0
+surface = ExtResource("3")
+
+[node name="UpWestNorth" parent="Level" instance=ExtResource("7")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -46, 0, -40)
+width = 12
+rise = 5
+run = 18
+thickness = 1.0
+surface = ExtResource("3")
+
+[node name="Pillar1" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, -32)
+size = Vector3(4, 30, 4)
+surface = ExtResource("3")
+
+[node name="Pillar2" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, -11)
+size = Vector3(4, 30, 4)
+surface = ExtResource("3")
+
+[node name="Pillar3" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, 11)
+size = Vector3(4, 30, 4)
+surface = ExtResource("3")
+
+[node name="Pillar4" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, 32)
+size = Vector3(4, 30, 4)
+surface = ExtResource("3")
+
+[node name="Pillar5" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -32)
+size = Vector3(4, 30, 4)
+surface = ExtResource("3")
+
+[node name="Pillar6" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -11)
+size = Vector3(4, 30, 4)
+surface = ExtResource("3")
+
+[node name="Pillar7" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 11)
+size = Vector3(4, 30, 4)
+surface = ExtResource("3")
+
+[node name="Pillar8" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 32)
+size = Vector3(4, 30, 4)
+surface = ExtResource("3")
+
+[node name="Step" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+size = Vector3(16, 1, 16)
+surface = ExtResource("3")
+
+[node name="StepSouth" parent="Level" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 12)
+width = 16
+rise = 1
+run = 4
+thickness = 1.0
+surface = ExtResource("3")
+
+[node name="StepNorth" parent="Level" instance=ExtResource("7")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -12)
+width = 16
+rise = 1
+run = 4
+thickness = 1.0
+surface = ExtResource("3")
+
+[node name="Block1" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -36)
+size = Vector3(6, 2.5, 4)
+surface = ExtResource("3")
+
+[node name="Block2" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 37)
+size = Vector3(6, 2.5, 4)
+surface = ExtResource("3")
+
+[node name="Block3" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0, 0)
+size = Vector3(3, 3, 8)
+surface = ExtResource("3")
+
+[node name="Block4" parent="Level" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0, 0)
+size = Vector3(3, 3, 8)
+surface = ExtResource("3")
+
+[node name="FallLine" parent="." instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, 0)
+kills = true
+
+[node name="Indoors" parent="." instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5, 0)
+sky = ExtResource("5")
+fade = 0.1
+size = Vector3(124, 60, 124)
+
+[node name="Light" type="Node3D" parent="."]
+
+[node name="Top" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 27, 7)
+light_color = Color(0.86, 0.86, 0.95, 1)
+light_energy = 26
+light_specular = 0.3
+omni_range = 100
+shadow_enabled = true
+
+[node name="NorthEast" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 18, -34)
+light_color = Color(0.86, 0.86, 0.95, 1)
+light_energy = 9
+light_specular = 0.3
+omni_range = 55
+
+[node name="SouthWest" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 18, 34)
+light_color = Color(0.86, 0.86, 0.95, 1)
+light_energy = 9
+light_specular = 0.3
+omni_range = 55
+
+[node name="NorthWest" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 16, -30)
+light_color = Color(0.86, 0.86, 0.95, 1)
+light_energy = 7
+light_specular = 0.3
+omni_range = 50
+
+[node name="SouthEast" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 16, 30)
+light_color = Color(0.86, 0.86, 0.95, 1)
+light_energy = 7
+light_specular = 0.3
+omni_range = 50
+
+[node name="West" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 13, 2)
+light_color = Color(0.86, 0.86, 0.95, 1)
+light_energy = 5
+light_specular = 0.3
+omni_range = 40
+
+[node name="East" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 13, -2)
+light_color = Color(0.86, 0.86, 0.95, 1)
+light_energy = 5
+light_specular = 0.3
+omni_range = 40

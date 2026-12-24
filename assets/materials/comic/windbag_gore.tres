@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/drawn_gore.gdshader" id="1"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/low = Color(0.14, 0.04, 0.03, 1)
+shader_parameter/base = Color(0.55, 0.42, 0.18, 1)
+shader_parameter/high = Color(0.86, 0.76, 0.44, 1)
+shader_parameter/bone = Color(0.46, 0.20, 0.07, 1)

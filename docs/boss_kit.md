@@ -161,7 +161,7 @@ track's node is the Fighter, the root):
 Two keys at exactly the same time on one track: Godot keeps only the second. Put them a hair apart.
 
 **When it's picked.** `MovePicker` takes the moves that are allowed now and picks one at random, by their weights. Allowed means: your distance and
-angle (`min_range`, `max_range`, `max_angle`), the phase, its cooldown, whether it sees you, how high you are (`max_rise`), whether it has floor
+angle (`min_range`, `max_range`, `max_angle`), the phase, its cooldown, whether it sees you, how high or low you are (`max_rise`, `max_drop`), whether it has floor
 all the way (`needs_way`), whether you look away (`only_unseen`), whether there's a free spot of the arena for it (`spot`). `weight` 0 = never picked:
 only an answer or a follow-up.
 

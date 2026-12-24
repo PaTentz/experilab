@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/crybaby/bawl.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/crybaby/flutter.tres" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x4"]
+
+[resource]
+script = ExtResource("x4")
+title = "Crybaby"
+max_health = 200.0
+unearned_damage = 0.35
+opens_for = 1.5
+head_height = 0.0
+open_damage = 2.0
+subtitle = "It cries the floor away"
+about = "A fat marble cherub, four metres of it, with wings far too small. It sits like a baby and bawls, and what runs out of its eyes is black and burns. When its place is soaked it wipes its nose and flaps off to a dry one."
+hurt = "On the floor it is stone: you only scratch it. Cut it down in the air, or shoot it down, and it drops like a stone and lies on its back like a turtle. A tear sent back into its face stops its crying, and one sent back just in time throws it over."
+death_title = "CRIED OVER"
+sight_range = 80.0
+give_up_range = 0.0
+walk_speed = 0.0
+turn_speed = 150.0
+unused = PackedStringArray("walk_speed", "keep_distance", "spread", "wait_distance", "circle_speed", "circle_turn", "keeps_up", "gets_ahead", "cuts_off", "stays_behind", "jumps_floors", "floor_jump_sound", "hide_out_of_reach")
+turn_ease = 0.12
+keep_distance = 14.0
+weight = 20.0
+hits_on_parts = true
+moves = Array[ExtResource("x1")]([ExtResource("x2"), ExtResource("x3")])
+rest_min = 0.5
+rest_max = 1.1
+attack_cost = 1
+spread = 0.0
+wait_distance = 0.0

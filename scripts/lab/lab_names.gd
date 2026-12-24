@@ -1150,6 +1150,7 @@ const NAMES := {
 	},
 	"move": {
 		"max_rise": "Max Height Difference",
+		"max_drop": "Max Depth Difference",
 		"patience": "Wait Before Using",
 		"spot": "Needed Arena Spot",
 		"weight": "Likelihood",

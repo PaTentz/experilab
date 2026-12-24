@@ -123,6 +123,12 @@ func _turning_round_checks(player) -> void:
 		f.free()
 		for go in 2:   # (a shiver or three can be bad luck, once; a twitch never is)
 			f = await _beast_at(player, "res://scenes/enemies/" + n, at, 6.0)
+			var company: Node3D = null
+			if f.tether != null:   # (nobody to tie its cord to: it lies down)
+				company = load("res://scenes/enemies/hasp.tscn").instantiate()
+				current_scene.add_child(company)
+				company.place_at(at + Vector3(12, 0.1, 0))
+				company.brain_on = false
 			f.brain_on = true
 			f.notice_if_idle()
 			var was: float = f.rotation.y
@@ -151,6 +157,8 @@ func _turning_round_checks(player) -> void:
 			_clear("shots")
 			if is_instance_valid(f):
 				await _crowd_free([f])
+			if company != null:
+				await _crowd_free([company])
 			if not bad.has(n.get_basename() + " shivers"):
 				break
 	_check("your speed: dash round any enemy and its body comes round to you without twitching", bad.is_empty() and turned.size() >= 12 and turned.values().all(func(d: int) -> bool: return d > 60), {"twitches": bad, "turned in all": turned})

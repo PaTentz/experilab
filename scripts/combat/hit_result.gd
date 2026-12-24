@@ -14,4 +14,5 @@ var warded := false    ## it caught your blow on its blade: nothing landed, and 
 var prop := false      ## it hit a thing, not a foe (breakable cover): no heal from it
 var moved := Vector3.ZERO   ## how it was moved (the speed a push, lift or pull gave it; zero = not moved)
 var too_heavy := false  ## the hit pushed, lifted or pulled, but it was too heavy to move (a whip then pulls you instead)
+var borne := false      ## another one took it (a Scapegoat: Fighter.bears): this one felt nothing, and what's here is what it did to that one
 var weapon: WeaponDef   ## which weapon of yours landed it (null: a punch, a slam, an item, an enemy)

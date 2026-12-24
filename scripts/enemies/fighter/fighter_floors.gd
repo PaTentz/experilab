@@ -136,10 +136,10 @@ static func _needs_way(f: Fighter) -> bool:
 	return any
 
 
-# One of its attacks goes this high (down: all of them do, it drops on you).
+# One of its attacks goes this high, or this low.
 static func _reaches(f: Fighter, rise: float) -> bool:
 	for m in f.moves:
-		if m != null and m.is_attack() and f.mover.from_here(m) and (not m.needs_way or f.floors.clear) and (m.max_rise <= 0.0 or rise <= m.max_rise):
+		if m != null and m.is_attack() and f.mover.from_here(m) and (not m.needs_way or f.floors.clear) and (m.max_rise <= 0.0 or rise <= m.max_rise) and (m.max_drop <= 0.0 or rise >= -m.max_drop):
 			return true
 	return false
 

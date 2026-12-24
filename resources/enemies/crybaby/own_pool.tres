@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpreadDef" format=3]
+
+[ext_resource type="Material" path="res://assets/materials/comic/crybaby_pool.tres" id="x1"]
+[ext_resource type="Script" path="res://scripts/projectiles/spread_def.gd" id="x2"]
+
+[resource]
+script = ExtResource("x2")
+label = "tears"
+color = Color(0.04, 0.045, 0.07, 1)
+material = ExtResource("x1")
+reach = 4.5
+spreads_at = 9
+ragged = 0.3
+stays = 9
+hit_every = 0.4
+high = 0.4
+damage = 3.0

@@ -292,3 +292,27 @@ func stretch(n: Node3D, a: Vector3, b: Vector3, length: float) -> void:
 	x = x.normalized() if x.length() > 0.05 else Vector3.RIGHT
 	var thin := clampf(sqrt(length / l), 0.25, 1.0)
 	n.transform = Transform3D(Basis(x * thin, y * l, x.cross(y) * thin), (a + b) * 0.5)
+
+
+## Pieces one after the other along a line of points (this rig's space, first to last): each is modelled hanging down from its top, `long` metres of
+## it, and is made as long as the bit it covers. `front`: where their front faces.
+func string_along(pieces: Array[Node3D], along: PackedVector3Array, long: float, front := Vector3.FORWARD) -> void:
+	var last := along.size() - 1
+	for i in pieces.size():
+		var a := _on_line(along, float(i) / pieces.size() * last)
+		var b := _on_line(along, float(i + 1) / pieces.size() * last)
+		_hang(pieces[i], a, b, front)
+		pieces[i].basis = pieces[i].basis * Basis.from_scale(Vector3(1.0, maxf(a.distance_to(b), 0.01) / long, 1.0))
+
+
+static func _on_line(along: PackedVector3Array, at: float) -> Vector3:
+	var i := clampi(int(at), 0, along.size() - 2)
+	return along[i].lerp(along[i + 1], at - i)
+
+
+## A curve from a to b that leaves a toward `from` and comes into b out of `into` (both as steps away from it), as points.
+static func curve(a: Vector3, from: Vector3, into: Vector3, b: Vector3, count := 9) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in count:
+		out.append(a.bezier_interpolate(a + from, b + into, b, float(i) / (count - 1)))
+	return out

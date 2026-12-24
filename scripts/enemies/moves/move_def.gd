@@ -40,6 +40,8 @@ enum From { ANYWHERE, GROUND, AIR }              ## (only_from: the same order)
 ## Only when you're at most this much higher than it (metres). More = it reaches you further up
 ## on roofs and walls. 0 = height doesn't matter.
 @export var max_rise := 0.0
+## Only when you're at most this much lower than it (metres): else it comes down to you first. 0 = depth doesn't matter.
+@export var max_drop := 0.0
 ## Only with floor all the way to you: no hole, no drop and no low wall between. For a charge. Off = it
 ## doesn't look where it's going.
 @export var needs_way := false

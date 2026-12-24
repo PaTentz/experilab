@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyLineup" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/arena/enemy_lineup.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/levels/enemies/pack_entry.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/sidekick.tscn" id="3"]
+
+[sub_resource type="Resource" id="a"]
+script = ExtResource("2")
+fighter = ExtResource("3")
+count = 1
+
+[resource]
+script = ExtResource("1")
+title = "SIDEKICK"
+about = "Runs with you, half a step ahead. Parry his kick and his hands go from under him."
+who = Array[ExtResource("2")]([SubResource("a")])

@@ -17,6 +17,7 @@ words, with every setting explained. Each folder of code has a one-page README t
 | Page | What it covers |
 |---|---|
 | [boss_kit.md](boss_kit.md) | **Start here.** A new enemy step by step; what one is made of; moves, hits, warnings, phases, arenas |
+| [comic_enemies.md](comic_enemies.md) | The ten drawn as a comic: how each gets around, how a body like that is made |
 | [projectiles.md](projectiles.md) | What they fire: shots, and patterns of shots |
 | [endless_mode.md](endless_mode.md) | The endless waves: its numbers, who comes, making a layout |
 | [bosses.md](bosses.md) | What only the two bosses have: the Blade's hall and phases, two that are one boss, practising a phase |

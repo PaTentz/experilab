@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/windbag/windbag.tres" id="x2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/bodies/windbag_body.tscn" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/movers/bag_mover.gd" id="x4"]
+[ext_resource type="AnimationLibrary" path="res://resources/enemies/anims/windbag_body.tres" id="x5"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_feel.gd" id="x6"]
+[ext_resource type="Resource" path="res://resources/fx/kills/windbag.tres" id="x7"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x8"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x9"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="x10"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+resource_local_to_scene = true
+radius = 1.1
+height = 2.2
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x8")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.5
+volume = 0.8
+attack = 0.01
+smooth = 0.4
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x8")
+wave = "square"
+from_hz = 260
+to_hz = 50
+duration = 0.9
+volume = 0.12
+vibrato_hz = 24
+vibrato_depth = 0.35
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x8")
+wave = "sine"
+from_hz = 90
+to_hz = 30
+duration = 0.5
+volume = 0.6
+delay = 0.1
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x9")
+layers = Array[ExtResource("x8")]([SubResource("r2"), SubResource("r3"), SubResource("r4")])
+volume = 1.2
+
+[node name="Windbag" type="CharacterBody3D"]
+editor_description = "Windbag: a bag of stretched skin as big as a car, full of rusty nails. He breathes in to twice his size and all the nails fly out; cut him while he is full and he shoots round the room. His health, his breath and his nails are in resources/enemies/windbag (Placed > Def), and in F1 under Enemies. F6 starts a fight with him."
+script = ExtResource("x1")
+def = ExtResource("x2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+editor_description = "The capsule it stands and moves with. Its feet are at 0."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("r1")
+
+[node name="Body" parent="." instance=ExtResource("x3")]
+editor_description = "What you see of it, a scene of its own: open that to change it. The animations in Moves move it, and a script in it moves what no animation can."
+
+[node name="Mover" type="Node" parent="."]
+editor_description = "How he gets around: he hops over the floor (Hopping), and popped he flies round the room till he is empty (Let go)."
+script = ExtResource("x4")
+accel = 26.0
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("x5")
+
+[node name="Feel" type="Node" parent="."]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
+script = ExtResource("x6")
+kill = ExtResource("x7")
+poise = 0.0
+twitch = 0.05
+death_color = Color(0.72, 0.52, 0.18, 1)
+death_bits = Array[Color]([Color(0.60, 0.53, 0.28, 1), Color(0.30, 0.15, 0.06, 1), Color(0.16, 0.02, 0.03, 1)])
+death_pieces = 6.0
+death_shake = 0.35
+death_animation = &""
+death_sound = SubResource("r5")
+
+[node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
+script = ExtResource("x10")

@@ -9,7 +9,7 @@ extends Resource
 @export var key := ""                       ## its word in the console and in recordings ("range")
 @export var aliases := PackedStringArray()  ## other words for it in the console ("weapons")
 @export var title := ""                     ## its name in menus ("WEAPON RANGE")
-@export var lab_label := ""                 ## its line in the Lab's PLAY list
+@export var lab_label := ""                 ## its line in the Lab's PLAY list (no colon and no comma in it: the list is split at them)
 
 @export_group("Place")
 ## Where it is played: a Level scene, or a FightArena scene when it is a fight.

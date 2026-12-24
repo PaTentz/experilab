@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/cold_cuts/arm.tres" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x3"]
+
+[resource]
+script = ExtResource("x3")
+title = "Cold Cuts"
+max_health = 40.0
+head_height = 3.2
+open_damage = 2.0
+subtitle = "The part of it that is here"
+about = "It comes from a place with more directions than ours. You only see slices of it: slabs of meat and bone that grow in the air and vanish. A row growing toward you is its arm."
+hurt = "It can only be hurt while a slice is big. Guard as the jaws shut: its arm can't get back out, and all of it hangs there, stiff."
+death_title = "THINLY SLICED"
+sight_range = 80.0
+give_up_range = 0.0
+walk_speed = 16.0
+turn_speed = 720.0
+unused = PackedStringArray("walk_speed", "keep_distance", "wait_distance", "circle_speed", "circle_turn", "keeps_up", "gets_ahead", "cuts_off", "stays_behind", "jumps_floors", "floor_jump_sound", "hide_out_of_reach")
+keep_distance = 7.0
+weight = 3.0
+blocks_you = false
+hits_on_parts = true
+circle_speed = 0.0
+aims_ahead = 1.0
+jumps_floors = 0.0
+moves = Array[ExtResource("x1")]([ExtResource("x2")])
+rest_min = 0.8
+rest_max = 1.6
+attack_cost = 1
+spread = 4.0
+wait_distance = 3.0

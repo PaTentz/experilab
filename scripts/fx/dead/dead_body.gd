@@ -694,6 +694,7 @@ func _watch_the_fall(delta: float) -> void:
 	var touches := false
 	var fastest := 0.0
 	for p in pieces:
+		p.tips_over()
 		if p.trunk:
 			touches = touches or p.sleeping or p.get_contact_count() > 0
 			fastest = maxf(fastest, p.linear_velocity.length())
