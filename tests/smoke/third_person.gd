@@ -214,7 +214,6 @@ func _body_checks() -> void:
 	_no_snap_checks()
 	_flow_checks()
 	_whole_body_checks()
-	_coat_pace_checks()
 	await _alive_checks(third.body, p)
 	var short := await _feet_checks(third.body.him, p)
 	await _cut_checks(third.body, p)
@@ -571,20 +570,6 @@ func _acts(what: Callable, at: Array) -> Array:
 		him.reach(1.0 / 60.0)
 	him.free()
 	return out
-
-
-## His coat beats at one pace: a pace that goes with the wind throws the cloth about at every change of it, more the longer the game runs.
-func _coat_pace_checks() -> void:
-	var him := ThirdPersonBody.FIGURE.instantiate() as ThirdPersonFigure
-	root.add_child(him)
-	var coats := {}
-	for m: MeshInstance3D in him.find_children("*", "MeshInstance3D", true, false):
-		for i in m.get_surface_override_material_count():
-			var made := m.get_surface_override_material(i) as ShaderMaterial
-			if made != null and made.shader.code.contains("uniform vec3 blow"):
-				coats[m.name] = made.shader.code.contains("TIME * 12.0") and not made.shader.code.contains("TIME * (")
-	him.free()
-	_check("third person: his coat beats at one pace, whatever the wind", coats.size() > 0 and not coats.values().has(false), coats)
 
 
 ## How far his head goes up and down (metres) in a second of running at 10 m/s.

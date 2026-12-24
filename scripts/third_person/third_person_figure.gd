@@ -810,23 +810,6 @@ func _beats(late: float) -> Vector3:
 	return Vector3(0.18 * side, 0.26 * sin(_clock * 9.0 - late), 0.0) * strong
 
 
-## His coat flutters at one pace. (In the shared shader the pace goes with the wind: with every change of it the cloth is thrown somewhere else, more the
-## longer the game runs.)
-func _coloured(m: Material, c: Color) -> Material:
-	var out := super(m, c)
-	if out is ShaderMaterial and (out as ShaderMaterial).shader != null and (out as ShaderMaterial).shader.resource_path == COAT_SHADER:
-		if _cloth == null:
-			_cloth = Shader.new()
-			_cloth.code = (out as ShaderMaterial).shader.code.replace(PACE_BY_WIND, "TIME * 12.0")
-		out = out.duplicate() if out == m else out
-		(out as ShaderMaterial).shader = _cloth
-	return out
-
-const COAT_SHADER := "res://assets/shaders/player_coat.gdshader"
-const PACE_BY_WIND := "TIME * (7.0 + 5.0 * min(strong, 2.0))"
-var _cloth: Shader
-
-
 ## A knee or an elbow: which way it sticks out of the straight line between the two ends of that leg or arm. It goes round that line to where it does best
 ## the short way, never at once, and turns along with the line as the leg swings.
 class Joint:

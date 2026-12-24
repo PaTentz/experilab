@@ -163,6 +163,34 @@ func _enemy_behind(third, p) -> void:
 	await _press_f5()
 	f.queue_free()
 	await _frames(3)
+	await _many_layers_behind(third, p)
+
+
+## One of many layers (hide over ribs over guts): all of them together are as see-through as the setting says, so you still see him behind it.
+func _many_layers_behind(third, p) -> void:
+	var f = _spawn_fighter(p.global_position + Vector3(0.65, 0.1, 2.0))
+	var plates: Array[MeshInstance3D] = []
+	for i in 6:
+		var plate := MeshInstance3D.new()
+		plate.mesh = BoxMesh.new()
+		(plate.mesh as BoxMesh).size = Vector3(4.0, 4.0, 0.02)
+		f.add_child(plate)
+		plate.position = Vector3(0.0, 1.5, 0.1 * i - 0.25)
+		plates.append(plate)
+	for i in 30:
+		f.global_position = p.global_position + Vector3(0.65, 0.05, 2.0)
+		f.velocity = Vector3.ZERO
+		await _frames(1)
+	var from: Vector3 = third.view.global_position
+	var him: Vector3 = p.global_position + Vector3.UP * 1.5
+	var between := plates.filter(func(g: MeshInstance3D) -> bool: return (g.global_transform * g.get_aabb()).intersects_segment(from, him) != null)
+	var left := 1.0
+	for g: MeshInstance3D in between:
+		left *= g.transparency
+	var set_to: float = third.view.enemy_see_through
+	_check("third person: an enemy of many layers doesn't add up to a wall in front of him", between.size() == 6 and left > set_to - 0.01 and between[0].transparency < 1.0, [between.size(), left, set_to])
+	f.queue_free()
+	await _frames(3)
 
 
 ## You see what's beside him, but his guard isn't there: the ring marks an attack from there. In front of him, or in first person when you see it, it doesn't.

@@ -10,6 +10,7 @@ const SOFT := 0.5           ## metres round its body where it starts to go
 var fading := {}   ## Fighter -> how see-through it is now (0..1)
 var _doors: Array[GeometryInstance3D] = []   ## the pieces of doors that aren't drawn now
 var _meshes := {}  ## Fighter -> its GeometryInstance3Ds, each with how see-through it is by itself
+var _layers := {}  ## Fighter -> the most of its pieces that were in front of each other between them (hide, ribs, guts)
 
 
 ## Each frame, once the camera stands: `him` = where his head is.
@@ -24,18 +25,31 @@ func look(cam: ThirdPersonCamera, him: Vector3, delta: float) -> void:
 			if not fading.has(f) and _in_the_way(f, from, to) > 0.0:
 				fading[f] = 0.0
 				_meshes[f] = _parts_of(f)
+				_layers[f] = 1
 	_look_through_doors(cam, from, him)
 	for f: Variant in fading.keys():
 		if not is_instance_valid(f) or not (f as Fighter).is_inside_tree():
-			fading.erase(f)
-			_meshes.erase(f)
+			_forget(f)
 			continue
 		var want := _in_the_way(f, from, to) if most > 0.0 and not (f as Fighter).health.is_dead else 0.0
 		fading[f] = move_toward(fading[f], want, delta / maxf(cam.enemy_fade_time, 0.01))
-		_show(f, float(fading[f]) * most)
+		if want > 0.0:
+			_layers[f] = maxi(_layers[f], _pieces_between(f, from, to))
+		_show(f, float(fading[f]) * each_piece(most, _layers[f]))
 		if fading[f] <= 0.0 and want <= 0.0:
-			fading.erase(f)
-			_meshes.erase(f)
+			_forget(f)
+
+
+func _forget(f: Variant) -> void:
+	fading.erase(f)
+	_meshes.erase(f)
+	_layers.erase(f)
+
+
+## How see-through each of so many pieces in front of each other must be for all of them together to be `all`: one by one at 0.8, Rawhide's hide, ribs and guts
+## add up to a wall.
+static func each_piece(all: float, pieces: int) -> float:
+	return pow(all, 1.0 / maxi(pieces, 1))
 
 
 ## All of them solid again (first person).
@@ -45,6 +59,7 @@ func clear() -> void:
 			_show(f, 0.0)
 	fading.clear()
 	_meshes.clear()
+	_layers.clear()
 	_draw_doors()
 
 
@@ -82,6 +97,15 @@ static func _in_the_way(f: Fighter, a: Vector3, b: Vector3) -> float:
 		var near := Geometry3D.get_closest_points_between_segments(a, b, c[0], c[1])
 		least = minf(least, near[0].distance_to(near[1]) - float(c[2]))
 	return 1.0 - smoothstep(0.0, SOFT, least)
+
+
+func _pieces_between(f: Fighter, a: Vector3, b: Vector3) -> int:
+	var n := 0
+	for one: Array in _meshes[f]:
+		var g := one[0] as MeshInstance3D if is_instance_valid(one[0]) else null
+		if g != null and g.is_visible_in_tree() and (g.global_transform * g.get_aabb()).intersects_segment(a, b) != null:
+			n += 1
+	return n
 
 
 static func _parts_of(f: Fighter) -> Array:

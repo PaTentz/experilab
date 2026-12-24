@@ -26,7 +26,7 @@ extends Camera3D
 @export_range(0.0, 1.0, 0.05, "suffix:s") var pillar_time := 0.35   ## a thin thing between him and the camera (a pillar) may hide him this long before the camera comes in. 0 = it always comes in at once
 @export_range(0.0, 3.0, 0.05) var fade_from := 1.3   ## nearer than this (metres) he starts to go see-through, so he never fills your screen
 @export_group("Enemies in the way")
-@export_range(0.0, 1.0, 0.05) var enemy_see_through := 0.8   ## an enemy between the camera and him goes this see-through, so he never hides you. 1 = he's gone while he's there, 0 = he stays solid and covers your screen
+@export_range(0.0, 1.0, 0.05) var enemy_see_through := 0.8   ## an enemy between the camera and him goes this see-through (all of its layers together), so it never hides you. 1 = he's gone while he's there, 0 = he stays solid and covers your screen
 @export_range(0.05, 1.0, 0.05, "suffix:s") var enemy_fade_time := 0.15   ## how long he takes to go see-through and to come back. Less = at once, more = softer
 @export_group("Shake and lean")
 @export_range(0.0, 1.0, 0.05) var shake := 0.5   ## how much of your first-person view's shaking and knocks you also get here

@@ -21,7 +21,7 @@ The game from behind him, as a choice: the game starts in first person, and one 
 
 ## What fights needed (2026-12-24)
 
-- **Enemies are no walls for the camera.** One that gets between it and him goes see-through till it's away (Enemy See Through).
+- **Enemies are no walls for the camera.** One that gets between it and him goes see-through till it's away (Enemy See Through: all its layers together. Rawhide's hide, ribs and guts used to add up to a wall).
 - **The ring also marks an attack you see but your guard doesn't cover** (beside and behind him). In first person nothing changed.
 - **He shows what happens to him:** a hit throws him the way it went, harder the more it took (Flinch); a block, a perfect guard, a broken guard, a cut that's caught or bounces off a wall go into his blade and his body. Killed in the air he falls.
 - **Guns:** his gun points at the crosshair whichever way he runs; the flash, the streaks and the shells are his gun's; the pistol's charge shows on it; he lowers one weapon and takes up the next.
@@ -49,7 +49,7 @@ The game from behind him, as a choice: the game starts in first person, and one 
 - **Punch:** hips and shoulders go in with the fist, also in a run.
 - **Hook:** it whips him off his feet, he rolls along the chain, and his knees come up to land.
 - **Slam:** a short wind-up, and he lands bent over the point of his blade.
-- **His coat** beats in the wind at one pace. (In the shared coat its pace goes with the wind, so the cloth is thrown about at every change of speed: his own copy here is mended.)
+- **His coat** beats in the wind at one pace. (It was thrown about at every change of speed; mended in the shared coat, in the main game too.)
 
 Not done: the pistol's kick doesn't go through his whole body; he doesn't push himself up on the blade after a slam.
 
