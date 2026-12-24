@@ -35,7 +35,7 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - **Look: modern-retro** (2026-12-23, for the whole game, one place at a time; so far the Blade's fight): everything painted, blood, explosions, shots, the HUD and menus in big pixels; light, shapes, movement, the crosshair and its ring and the white glint smooth (`docs/pixel_look.md`).
 - Effects: each has its own character, not everything bursts. All have an on/off switch.
 - Anything that flies off needs an end in the open (distance and time, both settings).
-- First person, but the player looks round all the time: things beside and behind count.
+- First person, but the player looks round all the time: things beside and behind count. Third person is a choice for the whole game (2026-12-24; F5, pause menu, Lab; it starts in first person): what you make is looked at from behind him too (`docs/design/third_person_talk.md`).
 - Names: anything that fits, funny, serious, long or short.
 - Guns: dark worn metal, simple shapes, the grey grip hand. The pistol is the exception: a big technological hand cannon (`docs/weapons.md`; its bone version is kept). If any others get remade like it: only the AR and the shotgun. The player's own arm holds the sword and the pistol (2026-12-19, was "no hand on the sword"). Only the sniper aims down sights. Every weapon has a fitting crosshair that shows its real spread.
 - UI: clean, explains itself, plain text. No jokes outside NPCs and the death titles they like.

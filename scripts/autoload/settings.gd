@@ -76,6 +76,7 @@ func set_value(id: String, v: Variant) -> void:
 	values[id] = _typed(d, v)
 	_saved_keys[id] = true
 	_push(d)
+	get_tree().call_group(LabKnobs.GROUP, "setting_picked", id)
 	_write(id, true)
 
 
@@ -91,6 +92,26 @@ func on_top(section: String, knob: String, lab: Variant) -> Variant:
 	for d in SettingDefs.on_knob(section, knob):
 		lab = d.combine(lab, values[d.id], _saved_keys.has(d.id))
 	return lab
+
+
+## (Lab) You changed this knob in the Lab: a setting of yours that takes its place (PICK) lets go of it, so what you changed last is what you get.
+## Returns what you had picked ({} = nothing), for its Undo.
+func lab_changed(section: String, knob: String) -> Dictionary:
+	var had := {}
+	if not picked_over(section, knob):
+		return had
+	for d in SettingDefs.on_knob(section, knob):
+		if d.how == SettingDef.How.PICK and _saved_keys.has(d.id):
+			had[d.id] = values[d.id]
+			values[d.id] = d.start_value()
+			_saved_keys.erase(d.id)
+			_write(d.id, false)
+	return had
+
+
+## (Lab) Is it at what you picked in the pause menu, not at the Lab's own?
+func picked_over(section: String, knob: String) -> bool:
+	return _knobs.has(section + "/" + knob) and SettingDefs.on_knob(section, knob).any(func(d: SettingDef) -> bool: return d.how == SettingDef.How.PICK and _saved_keys.has(d.id))
 
 
 ## (Lab) Does some setting work on this knob?

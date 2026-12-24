@@ -394,10 +394,10 @@ func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width :
 		shots.tracer(from, to, color, width, life)
 
 
-## A gun's shot on its way, along the points of `way`, as its StreakDef says: a flying bullet and its trail, or a beam.
-func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float) -> void:
+## A gun's shot on its way, along the points of `way`, as its StreakDef says: a flying bullet and its trail, or a beam (it hangs on `barrel`, if there is one).
+func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float, barrel: Node3D = null) -> void:
 	if tracers_enabled:
-		shots.streak(way, look, color, width)
+		shots.streak(way, look, color, width, barrel)
 
 
 ## The round flash where something gets hit.

@@ -102,6 +102,20 @@ func stop_action() -> void:
 	action = null
 
 
+## How the blade is held now in the action that plays (null: none).
+func action_pose() -> BladePose:
+	if action == null:
+		return null
+	var at := action.pose(_action_t)
+	return BladePose.new(at.origin, at.basis.y, at.basis.x)
+
+
+## The same sword somewhere else shines and burns as yours does now: the one in his hand in third person (ThirdPersonBody).
+func shine_on(m: SwordModel) -> void:
+	_glow(m, _sword.glow_color().lerp(Color.WHITE, maxf(_flash, _glint * 0.35)))
+	_burn(m, _sword.heat())
+
+
 ## The slash stopped short: the way back to rest starts where the blade is.
 func leave_from_here() -> void:
 	_end = held()
@@ -152,8 +166,8 @@ func draw(delta: float) -> void:
 	_follow(want, 1.0 if paused else _pull(want, on_line, delta), on_line, delta)
 	_glint = move_toward(_glint, 1.0 if _sword.in_reach else 0.0, delta * (14.0 if _sword.in_reach else 6.0))
 	var col := _sword.glow_color().lerp(Color.WHITE, maxf(_flash, _glint * 0.35))
-	_glow(col)
-	_burn(_sword.heat())
+	_glow(model, col)
+	_burn(model, _sword.heat())
 	_draw_trail(want.cutting and not paused, col, delta)   # (paused in the middle of a cut: no more points in the same place)
 	_place_hand()
 
@@ -450,25 +464,25 @@ func _place_hand() -> void:
 
 ## The edge: cyan at running speed, heating to orange as your speed climbs; it flashes white. Something in cutting reach:
 ## it glints (bright, a touch whiter), so you know a slash lands.
-func _glow(col: Color) -> void:
-	model.edge.albedo_color = col
-	model.edge.emission = col
-	model.edge.emission_energy_multiplier = 0.8 + _sword.heat() * 2.5 + _sword.top_heat() * 2.0 + _flash * 3.0 + _glint * 2.0 + (1.0 if _sword.guard.perfect() else 0.0)
+func _glow(m: SwordModel, col: Color) -> void:
+	m.edge.albedo_color = col
+	m.edge.emission = col
+	m.edge.emission_energy_multiplier = 0.8 + _sword.heat() * 2.5 + _sword.top_heat() * 2.0 + _flash * 3.0 + _glint * 2.0 + (1.0 if _sword.guard.perfect() else 0.0)
 
 
 ## The fire in the blade: smoulders while you're slow (Fire Rest), burns full at dash speed and flares at top speed and
 ## on a hit; the guard's cells go dark as the guard meter empties.
-func _burn(heat: float) -> void:
+func _burn(sword: SwordModel, heat: float) -> void:
 	var life := lerpf(_sword.st.fire_rest, 1.0, heat)
 	var flare := maxf(_sword.top_heat(), maxf(_flash, _glint * 0.4))
-	for f in model.fires:
+	for f in sword.fires:
 		f.set_instance_shader_parameter(&"life", life)
 		f.set_instance_shader_parameter(&"heat", flare)
-	for m in model.iron:
+	for m in sword.iron:
 		m.set_instance_shader_parameter(&"inner_light", _sword.st.fire_light * (life + flare * 1.5))
-	if model.cells != null:
-		model.cells.set_instance_shader_parameter(&"dark_count", float(GUARD_CELLS - ceili(_sword.guard.left() * GUARD_CELLS - 0.001)))
-		model.cells.set_instance_shader_parameter(&"heat", 1.0 if _sword.guard.perfect() else 0.0)
+	if sword.cells != null:
+		sword.cells.set_instance_shader_parameter(&"dark_count", float(GUARD_CELLS - ceili(_sword.guard.left() * GUARD_CELLS - 0.001)))
+		sword.cells.set_instance_shader_parameter(&"heat", 1.0 if _sword.guard.perfect() else 0.0)
 
 
 ## The arc the blade leaves: longer the faster you go, a thin line for a dash cut (you have to see past it).

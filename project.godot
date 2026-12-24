@@ -73,6 +73,7 @@ checkpoints="Zones that move your respawn (Checkpoint)"
 condition_clouds="Clouds that put a condition on who stands in them"
 cut_scars="Marks a flying cut left in a floor"
 cut_slits="Open cuts in a floor that still hurt"
+doors="Every door (Portal): third person looks through one that's between the camera and him"
 drawn_in_front="Meshes drawn over the world: what is in your hands"
 enemies="Everything alive you can fight, and the practice targets"
 enemy_things="What an enemy leaves that isn't a flying shot: a laser, something that spreads over the floor, something solid (EnemyThing)"
@@ -110,6 +111,7 @@ portals="Doors to a level or a fight (Portal)"
 projectiles="Everything that flies, yours and theirs"
 projectiles_left="What a fighter fired or left behind: cleared when its fight ends"
 quiet_zones="Places where no enemy should appear. Nothing asks yet: kept for when enemies come back to VERTIGO"
+read_up_close="What people say over their heads: only from near by"
 remote_players="Friends online"
 reserved_doors="Door frames kept free for later"
 respawn_spots="Where you can come back in VERTIGO"
@@ -119,6 +121,7 @@ sheds="The boss part that sheds skin"
 shots="Enemies' shots in the air (Shot)"
 sight_blockers="What enemies cannot see through"
 sky_zones="Zones with their own sky"
+starts_from_behind="A place that starts in third person, whatever you picked"
 style_ui="The style meter on screen"
 sun="The light that casts the shadows (main.tscn). The skies turn and colour it"
 swings="The park's swings"
@@ -944,4 +947,8 @@ lights_and_shadows/directional_shadow/size=2048
 pixel_look={
 "type": "bool",
 "value": false
+}
+camera_to_you={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
 }

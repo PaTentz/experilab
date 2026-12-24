@@ -10,6 +10,7 @@ const ONE_DRAG := 1000   ## the same setting changed again within this many mill
 class Step:
 	var said := ""   ## what it was, in words
 	var was := {}   ## the numbers saved before it: {section: {setting: value}}, null = there was none
+	var picks := {}   ## what you had picked in the pause menu, and the change let go of: {setting's id: value}
 	var file := ""   ## a preset it wrote over...
 	var text := ""   ## ...and what was in it
 	var _last := 0   # when it was last added to
@@ -30,26 +31,36 @@ func begin(said: String) -> void:
 
 
 func end() -> void:
-	if not _open.was.is_empty():
+	if not _open.was.is_empty() or not _open.picks.is_empty():
 		_steps.append(_open)
 	_open = null
 
 
 ## A setting is about to be saved as something else: `was` is what is saved for it now (null: nothing).
 func note(section: String, setting: String, was: Variant, said: String) -> void:
-	var step := _open
-	if step == null:
-		var last: Step = _steps[-1] if not _steps.is_empty() else null
-		if last != null and last.is_only(section, setting) and Time.get_ticks_msec() - last._last < ONE_DRAG:
-			last._last = Time.get_ticks_msec()
-			return
-		step = Step.new()
-		step.said = said
-		step._last = Time.get_ticks_msec()
-		_steps.append(step)
-	var its: Dictionary = step.was.get_or_add(section, {})
+	var its: Dictionary = _step_for(section, setting, said).was.get_or_add(section, {})
 	if not its.has(setting):
 		its[setting] = was
+
+
+## Changing a setting let go of what you had picked for it in the pause menu.
+func note_picks(section: String, setting: String, picks: Dictionary, said: String) -> void:
+	_step_for(section, setting, said).picks.merge(picks)
+
+
+# The step this belongs to: what's going on now, the same drag, or a new one.
+func _step_for(section: String, setting: String, said: String) -> Step:
+	if _open != null:
+		return _open
+	var last: Step = _steps[-1] if not _steps.is_empty() else null
+	if last != null and last.is_only(section, setting) and Time.get_ticks_msec() - last._last < ONE_DRAG:
+		last._last = Time.get_ticks_msec()
+		return last
+	var step := Step.new()
+	step.said = said
+	step._last = Time.get_ticks_msec()
+	_steps.append(step)
+	return step
 
 
 ## A preset is about to be written over: `text` is what is in it now.

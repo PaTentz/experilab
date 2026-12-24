@@ -1097,7 +1097,7 @@ func turn(dx: float, dy: float, sway := true) -> void:
 		camera.add_look_delta(px.x)
 
 
-## The camera that draws what you see now: your own, or the one behind you (ThirdPerson, a trial). Marks on the screen are placed by this one.
+## The camera that draws what you see now: your own, or the one behind you (ThirdPerson). Marks on the screen are placed by this one.
 func screen_camera() -> Camera3D:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	return cam if cam != null else camera

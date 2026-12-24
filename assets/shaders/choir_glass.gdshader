@@ -45,5 +45,5 @@ void fragment() {
 	EMISSION = glow;
 	float a = mix(thin, 0.93, clamp(white * 0.75 + rim * 0.8, 0.0, 1.0));
 	a = max(a, max(crack * 0.95, bubble * 0.8));
-	ALPHA = FRONT_FACING ? a : a * 0.55;
+	ALPHA *= FRONT_FACING ? a : a * 0.55;   // (it starts at 1, less when it's between you and the camera behind you: ThirdPersonSeeThrough)
 }

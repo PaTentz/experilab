@@ -542,9 +542,7 @@ func _let_go(s: GunShot, eye: Transform3D) -> void:
 
 func _drop_casing() -> void:
 	if stats.drops_casing:
-		var model := view.shown()
-		var port := model.eject_port(view.eject) if model != null else view.eject
-		Fx.casing(port.global_position, player.camera.global_basis, player.velocity, model)
+		Fx.casing(view.shells_from(), player.camera.global_basis, player.velocity, view.shown())
 
 
 # ---------------------------------------------------------------- the boomerang: what's still out

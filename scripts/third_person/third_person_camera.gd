@@ -1,7 +1,8 @@
 class_name ThirdPersonCamera
 extends Camera3D
 ## The camera behind him (ThirdPerson). It looks exactly where you look, at once: the mouse is never slowed, and it never turns by itself. Only where
-## it stands is eased. It keeps him on the screen in every move, comes in when a wall is in the way, and lets a thin pillar go by.
+## it stands is eased. It keeps him on the screen in every move, comes in when a wall is in the way, and lets a thin pillar go by. Enemies are no walls: it
+## goes through them, and one that's between it and him goes see-through (ThirdPersonSeeThrough).
 
 @export_group("Where it stands")
 @export_range(1.0, 12.0, 0.1) var distance := 3.4   ## how far behind him the camera is, in metres. More = you see more round him and he is smaller, less = closer to the action
@@ -12,7 +13,7 @@ extends Camera3D
 @export_range(0.0, 8.0, 0.1) var fast_distance := 0.8   ## how much further back the camera goes when he is very fast, in metres. 0 = always the same distance
 @export_range(15.0, 100.0, 1.0) var fast_at := 45.0   ## the speed (m/s) where it is all the way back. Less = you get there sooner
 @export_range(50.0, 110.0, 1.0) var view_angle := 75.0   ## the field of view from behind him, in degrees (first person has its own: Camera). More = you see more to the sides and he is smaller
-@export_range(0.0, 1.0, 0.05) var speed_view := 0.2   ## how much of the widening and the kicks of your first-person view you also get here. 1 = all of it (he gets very small), 0 = the view never widens
+@export_range(0.0, 1.0, 0.05) var speed_view := 0.2   ## how much of the widening of your first-person view (going fast) you also get here. 1 = all of it (he gets very small), 0 = the view never widens
 @export_range(60.0, 130.0, 1.0) var widest := 92.0   ## the widest the view from behind gets, in degrees
 @export_group("Following him")
 @export_range(0.0, 0.5, 0.01, "suffix:s") var follow_time := 0.07   ## how long the camera takes to come after him. More = he pulls away from it when he takes off, less = it's stuck to him
@@ -24,8 +25,12 @@ extends Camera3D
 @export_range(0.0, 1.0, 0.05, "suffix:s") var side_time := 0.15   ## something is right behind the camera's shoulder: it moves in behind him, or over his other shoulder, if there's more room. How long that takes. Less = it hops across
 @export_range(0.0, 1.0, 0.05, "suffix:s") var pillar_time := 0.35   ## a thin thing between him and the camera (a pillar) may hide him this long before the camera comes in. 0 = it always comes in at once
 @export_range(0.0, 3.0, 0.05) var fade_from := 1.3   ## nearer than this (metres) he starts to go see-through, so he never fills your screen
+@export_group("Enemies in the way")
+@export_range(0.0, 1.0, 0.05) var enemy_see_through := 0.8   ## an enemy between the camera and him goes this see-through, so he never hides you. 1 = he's gone while he's there, 0 = he stays solid and covers your screen
+@export_range(0.05, 1.0, 0.05, "suffix:s") var enemy_fade_time := 0.15   ## how long he takes to go see-through and to come back. Less = at once, more = softer
 @export_group("Shake and lean")
-@export_range(0.0, 1.0, 0.05) var shake := 0.5   ## how much of your first-person view's shaking, kicks and knocks you also get here
+@export_range(0.0, 1.0, 0.05) var shake := 0.5   ## how much of your first-person view's shaking and knocks you also get here
+@export_range(0.0, 1.0, 0.05) var kicks := 0.5   ## how much of your first-person view's short kicks (it punches in on a parry, a kill, a punch) you also get here. More = they hit harder, 0 = none
 @export_range(0.0, 1.0, 0.05) var lean := 0.2   ## how much of your first-person view's leaning (strafe, slide, wall-run) you also get here. More = livelier, but a leaning camera is what makes people sick
 @export_range(0.0, 1.0, 0.05) var landing := 0.3   ## how much of the dip of a landing you also get here
 
@@ -37,7 +42,9 @@ const OFF_WALL := 2.0      ## running along a wall he leans off it. Toward the c
 const FAR := 600.0         ## how far the crosshair looks for something, metres
 const NEAR_AIM := 2.5      ## metres: something nearer under the crosshair counts as this far, or up against a wall his eyes would turn sideways
 const WORTH_SAYING := 0.03 ## of the screen's height: what's in the way is this far from the crosshair, or the crosshair is on it anyway
+const HELD_IN := 0.35      ## a wall holds it right up against him: it stands this much of the way out to his side and over him, and lags this much, or he'd be off the screen
 const GONE := 0.55         ## metres: this near he is not drawn at all
+const BIG := 6.0           ## metres: no enemy is wider than this
 const JUMPED := 6.0        ## metres in one frame (and more than his speed): he was put somewhere else
 
 var player: Player
@@ -46,6 +53,8 @@ var stopped_at: Variant = null           ## what is in the way between him and t
 var too_near := 0.0                      ## 0..1: how see-through he is, the camera being this near
 var in_the_way := false                  ## a wall holds the camera in now
 var letting_go_by := false               ## a pillar hides him, and it waits for it to go by
+var fell := 0.0                          ## metres he has dropped from where your player is held (ThirdPersonBody.fell)
+var see_through := ThirdPersonSeeThrough.new()   ## the enemies between it and him
 
 var lab_section := "Third person"        ## its section in the Lab (F1), shared with ThirdPersonBody
 var lab_tab := "Camera & controls"       ## the Lab tab that section sits in
@@ -58,7 +67,11 @@ var _out := -1.0              ## how far back it is now (below 0: not placed yet
 var _hidden_for := 0.0
 var _wall := 0.0              ## he runs along a wall: 1 = it's on his left, -1 = on his right (eased)
 var _over := Vector2.ZERO      ## how far to his right and above his eyes it stands now
+var at_once := false           ## (ThirdPerson) no time passes and it must stand right: nothing eases
+var _back := 1.0               ## how much of the way back there is room for (eased): less, and it also stands less to the side
+var _room := 1.0               ## ...seen from where it would stand with nothing holding it in. (From where it does stand it would find room, go out, and lose it again)
 var _ball := SphereShape3D.new()
+var _no_walls: Array[RID] = []   ## bodies it goes through: him, and every enemy near
 
 
 func _init() -> void:
@@ -77,7 +90,7 @@ func follow(delta: float) -> void:
 	var eyes := player.camera
 	near = eyes.near
 	far = eyes.far
-	var feet := player.get_global_transform_interpolated().origin
+	var feet := player.get_global_transform_interpolated().origin + Vector3.DOWN * fell
 	var go := feet - _was
 	_was = feet
 	var start := _out < 0.0 or go.length() > maxf(JUMPED, player.velocity.length() * delta * 3.0)
@@ -94,7 +107,17 @@ func follow(delta: float) -> void:
 	_come_after(go, delta)
 	_speed = lerpf(_speed, player.velocity.length(), 1.0 - exp(-5.0 * delta))
 	_look(eyes)
+	_go_through_enemies(feet)
 	_stand(feet, start, delta)
+	see_through.look(self, feet + Vector3.UP * _high, delta)
+
+
+## Enemies move: as walls they'd push it into his back, let go and push again.
+func _go_through_enemies(feet: Vector3) -> void:
+	_no_walls.clear()
+	_no_walls.append(player.get_rid())
+	for f in Fighters.near(feet, distance + fast_distance + most_ahead + BIG):
+		_no_walls.append(f.get_rid())
 
 
 ## He goes, the camera comes after him: the faster, the further he gets, but never further than most_ahead.
@@ -117,7 +140,8 @@ func _look(eyes: CameraRig) -> void:
 	h_offset = eyes.h_offset * shake
 	v_offset = eyes.v_offset * shake
 	var aimed := player.aim_fov_mult()
-	fov = clampf(view_angle + (eyes.fov / maxf(aimed, 0.01) - eyes.base_fov) * speed_view, 1.0, widest) * aimed
+	var wider := eyes.fov / maxf(aimed, 0.01) - eyes.base_fov - eyes.kicked
+	fov = clampf(view_angle + wider * speed_view + eyes.kicked * kicks, 1.0, maxf(widest, view_angle)) * aimed
 	eyes.fov = fov   # (the crosshair's spread and the speed lines are drawn for the view you have; your own camera works its own out anew each frame)
 
 
@@ -131,17 +155,20 @@ func _stand(feet: Vector3, start: bool, delta: float) -> void:
 	var back := global_basis.z
 	var want := distance + fast_distance * smoothstep(player.run_speed, maxf(fast_at, player.run_speed + 1.0), _speed)
 	var to := _roomiest(space, him, right, up, back * want)
-	_over = to if start else _over.lerp(to, 1.0 - _left(side_time * 0.4, delta))
-	var behind := _behind * (most_ahead / (most_ahead + _behind.length()))   # (eased toward the most, never stopped dead at it)
+	var room_back := 1.0 if letting_go_by else _room
+	_over = to if start or at_once else _over.lerp(to, 1.0 - _left(side_time * 0.4, delta))
+	_back = room_back if start or at_once else lerpf(_back, minf(room_back, clampf(_out / maxf(want, 0.01), 0.0, 1.0)), 1.0 - _left(side_time * 0.3, delta))
+	var part := lerpf(HELD_IN, 1.0, _back)
+	var behind := _behind * (most_ahead / (most_ahead + _behind.length())) * part   # (eased toward the most, never stopped dead at it)
 	var at := _go(space, him, behind)
-	at = _go(space, at, right * _over.x + Vector3.UP * _over.y)
+	at = _go(space, at, (right * _over.x + Vector3.UP * _over.y) * part)
 	var free := want * _free(space, at, back * want)
 	in_the_way = free < want - 0.01
 	letting_go_by = in_the_way and not start and _hidden_for < pillar_time and _is_thin(space, at, back, free, want)
 	_hidden_for = _hidden_for + delta if in_the_way else 0.0
 	if letting_go_by:
 		free = want
-	if start or free < _out:
+	if start or at_once or free < _out:
 		_out = free
 	else:
 		_out = lerpf(_out, free, 1.0 - _left(back_out_time * 0.4, delta))   # (most of the way there in back_out_time)
@@ -168,6 +195,7 @@ func _roomiest(space: PhysicsDirectSpaceState3D, him: Vector3, right: Vector3, u
 			best = s
 		if clear > 0.95:
 			break
+	_room = maxf(most, 0.0)
 	return best
 
 
@@ -180,7 +208,7 @@ func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3) -> flo
 	q.transform.origin = from
 	q.motion = way
 	q.collision_mask = Layers.SOLID
-	q.exclude = [player.get_rid()]
+	q.exclude = _no_walls
 	return space.cast_motion(q)[0]
 
 
@@ -194,7 +222,7 @@ func _is_thin(space: PhysicsDirectSpaceState3D, at: Vector3, back: Vector3, free
 	q.shape = _ball
 	q.transform.origin = at + back * want
 	q.collision_mask = Layers.SOLID
-	q.exclude = [player.get_rid()]
+	q.exclude = _no_walls
 	if not space.intersect_shape(q, 1).is_empty():
 		return false
 	var from_there := want * _free(space, at + back * want, -back * want)
@@ -202,14 +230,14 @@ func _is_thin(space: PhysicsDirectSpaceState3D, at: Vector3, back: Vector3, free
 		return false
 	var beside := global_basis.x * BESIDE
 	for s: float in [1.0, -1.0]:
-		if _ray(space, at + beside * s, at + beside * s + back * want, Layers.SOLID).is_empty():
+		if _ray(space, at + beside * s, at + beside * s + back * want, Layers.SOLID, _no_walls).is_empty():
 			return true
 	return false
 
 
-func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, mask: int) -> Dictionary:
+func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, mask: int, but: Array[RID] = [player.get_rid()]) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(from, to, mask)
-	q.exclude = [player.get_rid()]
+	q.exclude = but
 	return space.intersect_ray(q)
 
 
@@ -224,7 +252,11 @@ func turn_his_eyes() -> void:
 	var hit := _ray(space, global_position + ahead * level_with, global_position + ahead * (level_with + FAR), Layers.SHOT_HITS)
 	aims_at = hit["position"] if not hit.is_empty() else global_position + ahead * (level_with + FAR)
 	var look_at_it := aims_at
-	if (aims_at - from).dot(ahead) < NEAR_AIM:
+	var flying := Shot.shootable_on(get_tree(), global_position + ahead * level_with, aims_at) if player.held_handler() == player.gun else null
+	if flying != null:   # (your own grenade in the air: you can shoot it)
+		aims_at = flying.global_position
+		look_at_it = aims_at
+	elif (aims_at - from).dot(ahead) < NEAR_AIM:
 		look_at_it = global_position + ahead * (level_with - 0.2 + NEAR_AIM)
 	eyes.global_transform = Transform3D(Basis.looking_at(look_at_it - from, global_basis.y), from)
 	stopped_at = null
@@ -233,3 +265,11 @@ func turn_his_eyes() -> void:
 		var off := unproject_position(first["position"]) - get_viewport().get_visible_rect().size * 0.5
 		if off.length() > get_viewport().get_visible_rect().size.y * WORTH_SAYING:
 			stopped_at = first["position"]
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+func lab_needs() -> Dictionary:
+	if is_inside_tree() and get_tree().get_first_node_in_group(ThirdPerson.FROM_BEHIND) != null:   # (a place that starts from behind him, whatever the switch says)
+		return {}
+	return LabKnobs.all_behind(self, {"third_person": [true]})

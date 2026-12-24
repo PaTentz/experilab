@@ -15,7 +15,7 @@ setting on top of its own value:
 | FLIP | the Lab's on/off, turned over when the setting is on | invert up / down, fullscreen |
 | BOTH | on only when the Lab's and the setting are both on | crosshair ring, attack warnings |
 | EITHER | on when either is on | always show the HUD |
-| PICK | the Lab's, until the player picks; then theirs | sky detail, controller layout, sound |
+| PICK | the Lab's, until the player picks; then theirs, until it's changed in the Lab: the last one counts (the Lab's Undo brings the pick back) | sky detail, controller layout, sound, third person |
 
 So:
 - The game reads its knobs as always; no code anywhere asks Settings.

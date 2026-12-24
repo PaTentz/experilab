@@ -13,6 +13,6 @@ min_value = 70.0
 max_value = 120.0
 step = 1.0
 shown = 2
-targets = PackedStringArray("Camera/base_fov")
+targets = PackedStringArray("Camera/base_fov", "Third person/view_angle")
 how = 1
 neutral = 95.0

@@ -17,7 +17,9 @@ class One:
 	var mesh := ArrayMesh.new()
 	var skin := ShaderMaterial.new()
 	var time := 9.0
-	var cut := 0.05
+	var from := 0.0     ## seconds: the blade starts cutting...
+	var cut := 0.05     ## ...and is through
+	var stopped := -1.0   ## the cut was stopped here (0..1 of it; -1: it wasn't)
 	var life := 0.2
 
 
@@ -72,7 +74,9 @@ func start(him: ThirdPersonFigure, swing: SwordSwing, hot: Color, yaw: float, re
 	_add(a.mesh, edge, uvs, 1.0)
 	a.node.rotation = Vector3(0.0, yaw, 0.0)
 	a.time = 0.0
-	a.cut = maxf(swing.cuts_till(), 0.02)
+	a.stopped = -1.0
+	a.from = swing.cuts_from()
+	a.cut = maxf(swing.cuts_till(), a.from + 0.02)
 	a.life = set_by.arc_time
 	a.skin.set_shader_parameter(&"hot", hot)
 	a.skin.set_shader_parameter(&"seed", randf() * 50.0)
@@ -94,18 +98,31 @@ func _add(mesh: ArrayMesh, points: PackedVector3Array, uvs: PackedVector2Array, 
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays)
 
 
-func go(delta: float) -> void:
+## `in_cut`: how much of that time the cut itself goes on (it waits for a dash to end, it's slowed in a body): its arc goes with it.
+func go(delta: float, in_cut: float) -> void:
 	for a in _arcs:
 		if not a.node.visible:
 			continue
-		a.time += delta
+		a.time += in_cut if a.time < a.cut and a.stopped < 0.0 else delta
 		var past := clampf((a.time - a.cut) / a.life, 0.0, 1.0)
 		if past >= 1.0:
 			a.node.visible = false
 			continue
-		a.skin.set_shader_parameter(&"head", clampf(a.time / a.cut, 0.0, 1.0) * 1.01)
+		a.skin.set_shader_parameter(&"head", a.stopped if a.stopped >= 0.0 else _through(a) * 1.01)
 		a.skin.set_shader_parameter(&"tail", lerpf(-0.3, 1.1, 1.0 - pow(1.0 - past, 1.6)))
 		a.skin.set_shader_parameter(&"gone", smoothstep(0.55, 1.0, past))
+
+
+static func _through(a: One) -> float:
+	return clampf((a.time - a.from) / (a.cut - a.from), 0.0, 1.0)
+
+
+## The cut stops where it is (it was caught, or met a wall): its arc goes no further.
+func cut_short() -> void:
+	for a in _arcs:
+		if a.node.visible and a.stopped < 0.0 and a.time < a.cut:
+			a.stopped = _through(a)
+			a.cut = maxf(a.time, a.from + 0.001)
 
 
 func clear() -> void:

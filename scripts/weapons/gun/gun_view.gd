@@ -59,6 +59,7 @@ var _slide_pose := 0.0
 var _wall_roll := 0.0
 var _reload_pose := 0.0
 var _swap_pose := 0.0
+var outside: WeaponModel     ## third person: the gun in his hand on the screen. Streaks and shells come out of that one (null: you see your own)
 var squeeze := 1.0           ## how much it is stretched for its own field of view this frame (fov_squeeze)
 var _pos := Vector3.ZERO     ## where the gun is (before its own field of view is applied)
 var _away := 0.0             ## seconds its model has stood still, put away
@@ -101,6 +102,23 @@ func setup(g: Gun) -> void:
 ## The model in your hands now (null: none).
 func shown() -> WeaponModel:
 	return _shown
+
+
+## Where the end of the barrel is that you see: streaks start there.
+func muzzle_at() -> Vector3:
+	return barrel().global_position if barrel() != null else muzzle.global_position
+
+
+## The end of the barrel of the gun in his hand, in third person (null: first person).
+func barrel() -> Node3D:
+	return outside.muzzle() if is_instance_valid(outside) else null
+
+
+## ...and where its shells fly out.
+func shells_from() -> Vector3:
+	if is_instance_valid(outside):
+		return outside.eject_port(outside).global_position
+	return (_shown.eject_port(eject) if _shown != null else eject).global_position
 
 
 ## Show this slot's model and move the muzzle (flash, tracers) to its tip.
@@ -199,16 +217,19 @@ func _ease_poses(delta: float) -> void:
 	_wall_roll = lerpf(_wall_roll, wall_roll, _ease(10.0, delta))
 
 
-## Tells the model in your hands what its gun is doing: it shows it its own way.
 func _show_gun(delta: float) -> void:
-	if _shown == null or not _shown.visible:
-		return
-	_shown.show_reload(gun.reloading, gun.reload_progress, delta)
-	_shown.show_rounds(gun.ammo if gun.has_magazine() else -1, gun.stats.magazine_size)
-	_shown.show_second(gun.second_rested())
-	_shown.show_heat(gun.heat(), gun.overheated_now(), gun.burning_out())
-	_shown.show_state(delta, maxf(gun.charge, gun.second_charge), false)
-	_shown.show_thrown(gun.thrown_out())
+	if _shown != null and _shown.visible:
+		tell(_shown, delta)
+
+
+## Tells a model of the gun you hold what that gun is doing: it shows it its own way. (Yours, and the one in his hand in third person.)
+func tell(m: WeaponModel, delta: float) -> void:
+	m.show_reload(gun.reloading, gun.reload_progress, delta)
+	m.show_rounds(gun.ammo if gun.has_magazine() else -1, gun.stats.magazine_size)
+	m.show_second(gun.second_rested())
+	m.show_heat(gun.heat(), gun.overheated_now(), gun.burning_out())
+	m.show_state(delta, maxf(gun.charge, gun.second_charge), gun.charging_now())
+	m.show_thrown(gun.thrown_out())
 
 
 ## Back in your hands: what was still fading on its model when it was put away (the fire's flare after a shot) went

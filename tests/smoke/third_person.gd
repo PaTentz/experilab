@@ -1,5 +1,6 @@
 extends "res://tests/helpers/suite.gd"
-## The trial of the game from behind him (scripts/third_person/, docs/design/third_person_talk.md), in its own small place.
+## The game from behind him (scripts/third_person/, docs/design/third_person_talk.md): the camera and how he moves, in its own small place. The choice, fights
+## and guns: third_choice.gd.
 
 const MODE := 40   # resources/modes/third_person.tres
 # Spots in the place (scenes/third_person/third_person_place.tscn) where a camera behind him has little room. Moved something there: change it here.
@@ -66,9 +67,9 @@ func _view_checks() -> void:
 	_knocked(third, p)
 	await _along_a_wall(third, p)
 	await _past_an_edge(third, p)
+	root.get_node("Settings").reset()
 	await _mode_back()
-	_check_all("third person: out of its place nothing of it is left", {"your own camera draws": root.get_camera_3d() == _p().camera,
-		"nothing hangs on your camera": root.find_child("ThirdPersonStep", true, false) == null,
+	_check_all("third person: out of its place you're back in your own eyes", {"your own camera draws": root.get_camera_3d() == _p().camera,
 		"your hands are drawn": not _hands(_p()).values().any(func(v: Array) -> bool: return v[0] == 1 << 19)})
 
 
@@ -211,6 +212,8 @@ func _body_checks() -> void:
 	await _frames(5)
 	_bounce_checks()
 	_no_snap_checks()
+	_flow_checks()
+	await _alive_checks(third.body, p)
 	var short := await _feet_checks(third.body.him, p)
 	await _cut_checks(third.body, p)
 	await _past_him_checks(third.body, p)
@@ -436,6 +439,74 @@ func _no_snap_checks() -> void:
 		was = now
 	_check("third person: half a turn from its cut, the blade keeps to the way round it took", most < 0.1, most)
 	him.free()
+
+
+## From one move into the next, at 180 frames a second: his elbows, knees and feet go there, they never jump. (A sudden change of speed: how far
+## a part is from where it would have been, going on as it went.)
+func _flow_checks() -> void:
+	var him := ThirdPersonBody.FIGURE.instantiate() as ThirdPersonFigure
+	root.add_child(him)
+	him.fresh()
+	var s := ThirdPersonFigure.Doing.new()
+	s.on_floor = true
+	var moves := {   # what he does, each for so many frames
+		"stands": [60, func() -> void: s.velocity = Vector3.ZERO],
+		"runs": [120, func() -> void: s.velocity = Vector3(0.0, 0.0, -12.0)],
+		"turns right round": [90, func() -> void: s.velocity = Vector3(0.0, 0.0, 12.0)],
+		"slides": [90, func() -> void: s.velocity = Vector3(0.0, 0.0, -16.0); s.sliding = true],
+		"runs on": [90, func() -> void: s.velocity = Vector3(0.0, 0.0, -12.0); s.sliding = false],
+		"jumps": [60, func() -> void: s.velocity = Vector3(0.0, 14.0, -12.0); s.on_floor = false],
+		"falls": [70, func() -> void: s.velocity = Vector3(0.0, -14.0, -12.0)],
+		"slams": [50, func() -> void: s.velocity = Vector3(0.0, -38.0, 0.0); s.slamming = true],
+		"dashes": [40, func() -> void: s.velocity = Vector3(30.0, 0.0, 0.0); s.slamming = false; s.dash = 1.0],
+		"stands again": [60, func() -> void: s.velocity = Vector3.ZERO; s.dash = 0.0; s.on_floor = true],
+	}
+	var parts := {"right elbow": 5, "left elbow": 7, "right knee": 9, "left knee": 13, "right foot": 10, "left foot": 14}
+	var worst := {}
+	var far := {}
+	var one := {}
+	var two := {}
+	for move: String in moves:
+		moves[move][1].call()
+		for f: int in moves[move][0]:
+			him.stand(s, 1.0 / 180.0)
+			him.reach(1.0 / 180.0)
+			for part: String in parts:
+				var at: Vector3 = (him.bones.global_transform * him.bones.get_bone_global_pose(parts[part])).origin
+				if two.has(part):
+					var jump: float = (at - 2.0 * one[part] + two[part]).length()
+					if jump > 0.12:
+						worst["%s, he %s" % [part, move]] = maxf(worst.get("%s, he %s" % [part, move], 0.0), jump)
+					far[part] = maxf(far.get(part, 0.0), (at - him.global_position).length())
+				if one.has(part):
+					two[part] = one[part]
+				one[part] = at
+	him.free()
+	_check("third person: from one move into the next his elbows, knees and feet never jump", worst.is_empty() and far.size() == 6, worst)
+
+
+## Standing still he cuts three times: his body never stops dead in it, and his coat flies out with his hips.
+func _alive_checks(body, p) -> void:
+	var him: ThirdPersonFigure = body.him
+	_put(p, Vector3(0, 0.1, 44))
+	await _frames(40)
+	var still := 0
+	var longest := 0
+	var cuts := 0
+	var flies := 0.0
+	for i in 3:
+		Input.action_press("fire")
+		cuts += int(await _until(func() -> bool: return body._state.act == "swing" and body._state.act_t < 0.1, 30))
+		Input.action_release("fire")
+		var was := him._lean
+		while body._state.act_t < body._state.act_length:
+			await process_frame
+			still = 0 if him._lean.distance_to(was) > 0.0015 else still + 1
+			longest = maxi(longest, still)
+			was = him._lean
+			flies = maxf(flies, absf(him._blow.x))
+		await _frames(6)
+	_check_all("third person: a cut goes on through all of him, he's never still in it, and his coat flies out", {"he cut": cuts == 3, "never still": longest < 4, "his coat": flies > 0.35}, {"frames still": longest, "coat": flies})
 
 
 ## How far his head goes up and down (metres) in a second of running at 10 m/s.

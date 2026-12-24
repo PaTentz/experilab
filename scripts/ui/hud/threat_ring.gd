@@ -10,6 +10,7 @@ extends HudWidget
 ## With One Mark Per Side (on) it's always the same mark, only its colour changes: what comes from the same side is one mark in the most
 ## urgent colour, red before white before yellow before purple; a second one only for another side. Where you got hit from, yellow, is
 ## there too but off.
+## In third person you see what's beside and behind him, but his guard only covers his front: what comes from outside it is marked too, though you see it.
 
 @export_group("The ring")
 ## Off = no ring: nothing shows you where a boss or an attack you can't see is.
@@ -221,11 +222,13 @@ func _bosses() -> Array[Fighter]:
 
 
 func _mark_boss(boss: Fighter, key: String, me: Vector3) -> void:
-	if not boss.visible or boss.health.is_dead or not _unseen(spot(boss)):
+	if not boss.visible or boss.health.is_dead:
+		return
+	var attacks := warnings and _attacking(boss, me) and not _only_watching()
+	if not (_open_to(spot(boss)) if attacks else _unseen(spot(boss))):
 		return
 	var to := spot(boss) - me
 	var far := clampf(inverse_lerp(boss_near, maxf(boss_far, boss_near + 0.1), to.length()), 0.0, 1.0)
-	var attacks := warnings and _attacking(boss, me) and not _only_watching()
 	var m := _mark(key, Kind.BOSS, to, lerpf(boss_widest, boss_narrowest, sqrt(far)), lerpf(thickness, thickness * 0.45, far) + (2.0 if attacks else 0.0))
 	m.col = AttackColors.of(boss.move_flags()) if attacks else AttackColors.LOOK.open if boss.shows_open() else AttackColors.LOOK.boss
 	m.attack = attacks
@@ -236,7 +239,7 @@ func _mark_boss(boss: Fighter, key: String, me: Vector3) -> void:
 func _mark_attackers(bosses: Array[Fighter], me: Vector3) -> void:
 	var near: Array[Fighter] = []
 	for f: Fighter in Fighters.all():
-		if not bosses.has(f) and _attacking(f, me) and _unseen(spot(f)):
+		if not bosses.has(f) and _attacking(f, me) and _open_to(spot(f)):
 			near.append(f)
 	near.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.global_position.distance_squared_to(me) < y.global_position.distance_squared_to(me))
 	for f: Fighter in near.slice(0, most_warnings):
@@ -249,7 +252,7 @@ func _mark_burning_lines() -> void:
 		if s.state != CutSlit.Is.BURNING:
 			continue
 		var at := s.reaches(player.global_position, ShotOnYou.tall(player))
-		if at != Vector3.INF and _unseen(at):
+		if at != Vector3.INF and _open_to(at):
 			_mark_attack(s.get_instance_id(), at - player.global_position, s.def.flags)
 
 
@@ -258,14 +261,14 @@ func _mark_things(me: Vector3) -> void:
 	for n: Node in get_tree().get_nodes_in_group(EnemyThing.GROUP):
 		var thing := n as EnemyThing
 		var at := thing.threatens(player.global_position) if thing != null else Vector3.INF
-		if at != Vector3.INF and _unseen(at):
+		if at != Vector3.INF and _open_to(at):
 			_mark_attack(thing.get_instance_id(), at - me, thing.flags_now())
 	for n: Node in get_tree().get_nodes_in_group("shots"):
 		var s := n as Shot
-		if s != null and s.waking >= 0.0 and not s.on_your_side() and s.global_position.distance_to(me) <= GOES_OFF_NEAR and _unseen(s.global_position):
+		if s != null and s.waking >= 0.0 and not s.on_your_side() and s.global_position.distance_to(me) <= GOES_OFF_NEAR and _open_to(s.global_position):
 			_mark_attack(-s.number, s.global_position - me, s.def.flags)
 	for one: Array in ShotField.about_to_go_off(me, GOES_OFF_NEAR):
-		if _unseen(one[1]):
+		if _open_to(one[1]):
 			_mark_attack(-int(one[0]), (one[1] as Vector3) - me, one[2])
 
 
@@ -316,7 +319,7 @@ func _fired_first(a: Variant, b: Variant) -> bool:
 func _mark_shot(key: int, at: Vector3, velocity: Vector3, parryable: bool, me: Vector3) -> bool:
 	var to_me := me - at
 	var closing := velocity.dot(to_me.normalized())
-	if closing <= 0.5 or to_me.length() / closing > shot_time or not _unseen(at):
+	if closing <= 0.5 or to_me.length() / closing > shot_time or not _open_to(at):
 		return false
 	if (to_me - velocity.normalized() * to_me.dot(velocity.normalized())).length() > SHOT_MISSES:
 		return false
@@ -334,6 +337,13 @@ func _attacking(f: Fighter, me: Vector3) -> bool:
 
 func _unseen(at: Vector3) -> bool:
 	return not UiStyle.in_view(player.screen_camera(), at, size, 24.0)
+
+
+# An attack from there gets a mark: you don't see it, or (third person) you see it past him, beside or behind him, where his guard isn't.
+func _open_to(at: Vector3) -> bool:
+	if _unseen(at):
+		return true
+	return player.screen_camera() != player.camera and not player.sword.guard.covers(at - player.camera.global_position)
 
 
 # The mark for `key`, there and wanted: `to` = from you to it.

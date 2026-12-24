@@ -4,10 +4,13 @@ extends Label3D
 ## through walls). How it looks is its scene, scenes/npc/speech_bubble.tscn; the Consultant and
 ## every leprechaun have one, in their own colours. A talk (Talk) puts its lines here too.
 
+const UP_CLOSE := &"read_up_close"   ## the group of every line you can only read from near: in third person the camera is further off than you are (ThirdPerson)
+
 var time_left := 0.0   ## seconds until the line goes
 
 
 func _ready() -> void:
+	add_to_group(UP_CLOSE)
 	hide_line()
 
 

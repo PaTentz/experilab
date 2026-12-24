@@ -1774,7 +1774,8 @@ func _swung_checks(player) -> void:
 	sw.net_event.connect(on_net)
 	sw.swung.emit(2, &"whip_lash")
 	sw.net_event.disconnect(on_net)
-	var heard: int = sw.net_event.get_connections().size()   # (only NetMoves listens to it: once, or friends would get every swing twice)
+	var third = root.find_child("ThirdPerson", true, false)   # (his body in third person listens too)
+	var heard: int = sw.net_event.get_connections().filter(func(c: Dictionary) -> bool: return third == null or (c["callable"] as Callable).get_object() != third.body).size()   # (NetMoves once, or friends would get every swing twice)
 	var bound: bool = heard == 1 and sent == [["move", [2, "whip_lash"]]]
 	var RP = load("res://scripts/net/remote_player.gd")
 	var r = RP.new()

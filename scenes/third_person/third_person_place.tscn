@@ -10,15 +10,14 @@
 [ext_resource type="PackedScene" path="res://scenes/level_kit/zones/fall_line.tscn" id="fall"]
 [ext_resource type="PackedScene" path="res://scenes/level_kit/props/sign.tscn" id="sign"]
 [ext_resource type="PackedScene" path="res://scenes/level_kit/props/lamp.tscn" id="lamp"]
-[ext_resource type="PackedScene" path="res://scenes/third_person/third_person.tscn" id="third"]
 [ext_resource type="Resource" path="res://resources/surfaces/pit_floor.tres" id="s_floor"]
 [ext_resource type="Resource" path="res://resources/surfaces/pit_wall.tres" id="s_wall"]
 [ext_resource type="Resource" path="res://resources/surfaces/pit_pillar.tres" id="s_stone"]
 [ext_resource type="Resource" path="res://resources/surfaces/bronze.tres" id="s_hook"]
 [ext_resource type="Resource" path="res://resources/surfaces/iron.tres" id="s_iron"]
 
-[node name="ThirdPersonPlace" type="Node3D"]
-editor_description = "A small place to run around in, seen from behind him (a trial: docs/design/third_person_talk.md). F5 switches between third and first person."
+[node name="ThirdPersonPlace" type="Node3D" groups=["starts_from_behind"]]
+editor_description = "A small place to run around in, to try the view from behind him: thin pillars, narrow ways, low roofs. It always starts in third person (its group, starts_from_behind). F5 switches."
 script = ExtResource("level")
 shadow_distance = 120.0
 
@@ -284,8 +283,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -12, 0)
 
 [node name="PlayerStart" parent="." instance=ExtResource("start")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 44)
-
-[node name="ThirdPerson" parent="." instance=ExtResource("third")]
 
 [node name="Hook1" parent="Lights" instance=ExtResource("lamp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 19.3, -14)

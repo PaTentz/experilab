@@ -12,6 +12,7 @@ extends Area3D
 signal entered_door(target_mode: int)
 
 const MODES := "res://resources/modes/"
+const GROUP := &"doors"   ## every door's group: in third person one that's between the camera and him isn't drawn (ThirdPersonSeeThrough)
 const LOOK := preload("res://scenes/level_kit/looks/door.tscn")   ## its look (frame, pane, light, sign, pips, beam)
 
 @export_group("Placed")
@@ -102,6 +103,15 @@ static func mode_named(key: String) -> ModeInfo:
 	return null
 
 
+## Everything you see of it but its beam: its frame, window, sign.
+func pieces() -> Array[GeometryInstance3D]:
+	var out: Array[GeometryInstance3D] = []
+	for n in get_children():
+		if n is GeometryInstance3D and n != _beam:
+			out.append(n)
+	return out
+
+
 # In the editor: the door as it'll look in the game, in its fight's colour and with its name over it.
 func _preview() -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree():
@@ -135,12 +145,14 @@ func _ready() -> void:
 		_take_mode()
 	if sealed:
 		add_to_group("reserved_doors")
+		add_to_group(GROUP)
 		_build_visual()
 		return
 	collision_layer = 0
 	collision_mask = Layers.PLAYER   # the player
 	monitoring = true
 	add_to_group("portals")
+	add_to_group(GROUP)
 	LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
 	add_to_group("interactables")
 	var cs := CollisionShape3D.new()

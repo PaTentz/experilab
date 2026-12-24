@@ -6,18 +6,22 @@
 [ext_resource type="Script" path="res://scripts/third_person/third_person_mark.gd" id="4"]
 
 [node name="ThirdPerson" type="Node3D"]
-editor_description = "Put this in a place and it's played from behind him (a trial: docs/design/third_person_talk.md). F5 switches to first person and back. Its settings: View and Body."
+editor_description = "The game seen from behind him: in scenes/main.tscn, so in every place. F5, view in the pause menu, and the Lab switch it. Its settings: View and Body."
+process_mode = 3
 script = ExtResource("1")
 
 [node name="View" type="Camera3D" parent="."]
 editor_description = "The camera behind him."
+process_mode = 1
 script = ExtResource("2")
 
 [node name="Body" type="Node3D" parent="."]
 editor_description = "You, as seen from behind."
+process_mode = 1
 script = ExtResource("3")
 
 [node name="Screen" type="CanvasLayer" parent="."]
+process_mode = 1
 
 [node name="Mark" type="Control" parent="Screen"]
 editor_description = "The small cross on what's in the way of the crosshair."

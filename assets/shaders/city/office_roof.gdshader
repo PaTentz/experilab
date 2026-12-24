@@ -3,6 +3,7 @@ shader_type spatial;
 // the key you stand on goes down. Underneath it's the rooms' ceiling. World-aligned: its pieces meet.
 #include "res://assets/shaders/city/office.gdshaderinc"
 
+global uniform vec3 camera_to_you;   // (third person: from the camera behind you to your own eyes; else nothing)
 uniform float brightness : hint_range(0.0, 4.0) = 1.0;
 
 varying vec3 at;
@@ -63,7 +64,7 @@ void fragment() {
 		bool key = abs(p.y) < 16.0 && (west ? mid.x - half_size.x > -85.1 && mid.x + half_size.x < -54.9 : mid.x - half_size.x > -43.1 && mid.x + half_size.x < -26.9);
 		float a = h1(floor(mid) + 4.0);
 		float typed = smoothstep(0.93, 1.0, sin(TIME * (0.7 + 1.1 * a) + a * 90.0));
-		vec3 eye = CAMERA_POSITION_WORLD;
+		vec3 eye = CAMERA_POSITION_WORLD + camera_to_you;
 		vec2 me = abs(eye.xz - mid) - half_size;
 		float stood = step(max(me.x, me.y), 0.0) * step(5.0, eye.y) * smoothstep(3.2, 2.2, eye.y - 5.5);
 		float down = max(typed, stood);

@@ -418,7 +418,7 @@ func _width_checks() -> void:
 		lab.set_value("Sword", "guard_width", width)
 		var arc = sword.hits._reach()
 		arc.look = level
-		reached.append([arc.covers(arc.eye + beside, 2.0), sword.guard._in_front(beside)])
+		reached.append([arc.covers(arc.eye + beside, 2.0), sword.guard.covers(beside)])
 	lab.set_value("Sword", "slash_width", null)
 	lab.set_value("Sword", "guard_width", null)
 	var over: bool = is_equal_approx(Combat.cone(500.0), -1.0) and is_equal_approx(Combat.cone(360.0), -1.0)

@@ -9,6 +9,6 @@ id = 40
 key = "third"
 aliases = PackedStringArray("third_person", "3rd")
 title = "THIRD PERSON"
-lab_label = "Third person (a trial in a small place)"
+lab_label = "Third person (a small place to try it)"
 scene = "res://scenes/third_person/third_person_place.tscn"
 sky = ExtResource("2_sky")

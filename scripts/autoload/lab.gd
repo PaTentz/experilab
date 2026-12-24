@@ -445,6 +445,7 @@ func apply_section(section: String) -> void:
 func reapply(section: String, setting: String) -> void:
 	if not setting_info(section, setting).is_empty():
 		_apply(section, setting, _your_value(section, setting))
+		panel.refresh(section, setting)   # (what shows behind it follows: needs_met)
 
 
 # Your saved number for it (null: you have none).
@@ -470,6 +471,12 @@ func _owner_of(section: String, setting: String) -> Object:
 func current_value(section: String, setting: String) -> Variant:
 	var o := _owner_of(section, setting)
 	return lab_value(section, setting) if o == null or Settings.works_on(section, setting) else o.get(setting)
+
+
+## ...as its row shows it: one you picked in the pause menu stands in its place, so that's what it is, and a click here goes on from there.
+func shown_value(section: String, setting: String) -> Variant:
+	var o := _owner_of(section, setting)
+	return o.get(setting) if o != null and Settings.picked_over(section, setting) else current_value(section, setting)
 
 
 ## The Lab's own value for a setting: online, the host's; else your tuning; else what it starts with.
@@ -516,6 +523,7 @@ func set_value(section: String, setting: String, value: Variant) -> void:
 	if value == null:   # (a reset is a step of its own, not the end of the drag before it)
 		new_step()
 		value = _mains_value(section, setting)
+	var picks := Settings.lab_changed(section, setting)
 	_apply(section, setting, value)
 	get_tree().call_group(&"pop_ups", "queue_redraw")   # (what's on screen shows the change at once, paused too)
 	if (_sections[section] as LabSection).is_not_saved(setting):   # (a switch that's only for now: the next start has it as it was)
@@ -524,6 +532,9 @@ func set_value(section: String, setting: String, value: Variant) -> void:
 	# (MAIN's number is saved also where the files have the same: yours holds all of MAIN's. In an exported game MAIN is underneath.)
 	var keep := value != null and (not TuningFiles.same(value, _without_yours(section, setting)) or (_base.is_empty() and TuningFiles.same(value, _mains_value(section, setting))))
 	_save(section, setting, TuningFiles.to_json(value) if keep else null)
+	if not picks.is_empty():
+		_undo().note_picks(section, setting, picks, "%s, %s" % [short_name(section), LabNames.of(section, setting)])
+		panel.show_undo()
 	panel.refresh(section, setting)
 	_save_in = 0.3
 
@@ -739,6 +750,8 @@ func undo() -> String:
 			if _sections.has(section):
 				reapply(section, setting)
 		_save_in = 0.3
+	for id: String in step.picks:
+		Settings.set_value(id, step.picks[id])
 	get_tree().call_group(&"pop_ups", "queue_redraw")
 	panel.refresh_all()
 	panel.show_undo()
@@ -914,7 +927,7 @@ func _is_met(section: String, need: Dictionary) -> bool:
 		var at := switch_place(section, switch)
 		if at[0] != section and not has_section(at[0]):   # (a switch of something that isn't here can't be in its way)
 			continue
-		var value: Variant = current_value(at[0], at[1])
+		var value: Variant = shown_value(at[0], at[1])
 		if value != null and not (need[switch] as Array).any(func(right: Variant) -> bool: return float(value) > (1.0 if right == LabKnobs.MORE_THAN_ONE else 0.0) if right is String else right == value):   # (the Strings: LabKnobs.SOME, MORE_THAN_ONE)
 			return false
 	return true

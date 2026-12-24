@@ -219,7 +219,8 @@ func reseed() -> void:
 ## The hand light: on the camera, behind and above it, lighting only the view layer
 ## (Layers.HANDS) - your own weapon - and nothing in the world.
 func _hand_light_on(level: Node) -> void:
-	var cam := level.get_viewport().get_camera_3d()
+	var you := Players.local()
+	var cam: Camera3D = you.camera if you != null and you.camera != null and you.camera.is_inside_tree() else level.get_viewport().get_camera_3d()   # (your own, also while the picture is from behind you: ThirdPerson)
 	if cam == null:
 		return
 	if _hand == null or not is_instance_valid(_hand):

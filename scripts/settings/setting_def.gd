@@ -15,7 +15,7 @@ enum Kind { SLIDER, SWITCH, CHOICE }
 ##   FLIP: an on/off knob, turned the other way when the setting is on (invert up / down).
 ##   BOTH: an on/off knob that's on only when the setting is on too (the crosshair ring).
 ##   EITHER: an on/off knob that's on when either is (always show the HUD).
-##   PICK: once you've picked it, your pick replaces the knob; until then the Lab decides (sky detail).
+##   PICK: once you've picked it, your pick replaces the knob; until then the Lab decides (sky detail). Changed in the Lab after that, the Lab decides again.
 enum How { SCALE, ADD, FLIP, BOTH, EITHER, PICK }
 ## How its value reads in the menu: 1.50x, 75%, 95°, or nothing (switches, choices).
 enum Shown { TIMES, PERCENT, DEGREES, PLAIN }

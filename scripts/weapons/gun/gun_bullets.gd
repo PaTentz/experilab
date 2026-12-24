@@ -62,7 +62,7 @@ static func fire(gun: Gun, origin: Vector3, dir: Vector3, s: GunShot) -> void:
 	if DeadBodies.any():   # (after the living: the dead never stop it)
 		DeadBodies.shot(gun.get_world_3d(), way, end, func(d: float) -> float: return s.damage * falloff(gun.stats, d), gun.player, s.get_instance_id())
 	gun.shot.emit(origin, end, hit_target, hit_world)
-	draw_streak(gun.view.muzzle.global_position, end, gun.def(), gun.stats, 1.0 if s.charged() else s.charge, s.boosted)
+	draw_streak(gun.view.muzzle_at(), end, gun.def(), gun.stats, 1.0 if s.charged() else s.charge, s.boosted, gun.view.barrel())
 
 
 ## It met something it can hurt.
@@ -120,7 +120,7 @@ static func falloff(s: WeaponStats, dist: float) -> float:
 ## The streak (StreakDef) of a shot of `d` from `from` to where it ended: straight, or bent like the shot
 ## (bullet drop, by the numbers `s` it was fired with) over the same distance. `charge`: a charged shot's is
 ## wider; `boosted`: after a perfect reload.
-static func draw_streak(from: Vector3, to: Vector3, d: WeaponDef, s: WeaponStats, charge := 0.0, boosted := false) -> void:
+static func draw_streak(from: Vector3, to: Vector3, d: WeaponDef, s: WeaponStats, charge := 0.0, boosted := false, barrel: Node3D = null) -> void:
 	var look := d.streak_now()
 	var color := look.boosted_color if boosted else look.color
 	var width := look.width * (1.0 + charge * 3.0 if look.by_charge else 1.0)
@@ -134,7 +134,7 @@ static func draw_streak(from: Vector3, to: Vector3, d: WeaponDef, s: WeaponStats
 		for i in range(1, n + 1):
 			var t := float(i) / float(n)
 			way.append(from.lerp(to, t) + Vector3.UP * (end_drop * t - s.drop_at(total * t)))
-	Fx.streak(way, look, color, width)
+	Fx.streak(way, look, color, width, barrel)
 
 
 ## A gun of many pellets, aimed straight at your own grenade in the air: it goes off even when every

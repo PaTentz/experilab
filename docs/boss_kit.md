@@ -232,6 +232,7 @@ however far up or down you look.
 - **Light blue = the boss, and it lies open.**
 - **White or red = an attack from where you don't look**, by the same rule as above. The boss's own mark turns that colour. Other enemies get one only while
   they attack, the nearest three. Shots that are about to reach you too.
+- In third person you see more, but your guard still only covers your front: an attack from beside or behind him gets its mark although you see it.
 - What comes from the same side is one mark, in the most urgent colour. A second mark is for another side.
 
 Every enemy and boss gets this by itself. If a boss has something special to say, it says it with its body. Lab > Enemies > Attack warnings.

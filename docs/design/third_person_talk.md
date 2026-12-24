@@ -1,6 +1,6 @@
-# Third person: a trial
+# Third person
 
-First person is the game. This is a try beside it, in its own small place, to see how the game would look from behind him. Nothing here is decided.
+The game from behind him, as a choice: the game starts in first person, and one switch changes it, everywhere. It began as a trial in a small place of its own (2026-12-24).
 
 ## The user's words
 
@@ -8,15 +8,25 @@ First person is the game. This is a try beside it, in its own small place, to se
 - 2026-12-24: "when you are done, please revise and improve the animations so that it looks and feels really cool 😉 take as much time needed"
 - 2026-12-24: "i turned on ultracode so you may start again if you think its needed"
 - 2026-12-24: "so even switched off movemnts are implemented? like wall run?. also, when he run i think he goes too much up and down.. check and fix please"
-- 2026-12-24: "can we put this option in general ? to play either 3rd person or first person? or is it too much?" (my answer: not too much, see "Everywhere?". Not decided yet)
+- 2026-12-24: "can we put this option in general ? to play either 3rd person or first person? or is it too much?" (my answer: not too much, as a choice, first person stays the start)
+- 2026-12-24: "Yes, build it"
+- 2026-12-24: "when you are done, revise, and improve anything you can so that the animations feel smooth and awesome (i dont know if i m describing it correctly)"
 
-## What there is to play
+## Where it is
 
-- Lab (F1) > PLAY > "Third person (a trial in a small place)", or `-- --autoplay=third`. F5 goes to first person and back, any time.
-- A small place: open floor with pillars and targets, a high wall to kick off, a narrow passage with a low gap, a low roof, a ramp, a tower, four blocks to hook (a lamp under each).
-- His settings: Lab > Camera & controls > Third person (a trial).
+- **F5, any time.** The same switch: pause menu > SCREEN > view, and Lab (F1) > Camera & controls > Third person > Third Person. The last one you changed counts, and it's remembered. The hint line of keys (H) has F5 in it.
+- Its other settings are in the same section of the Lab, shown while third person is on.
+- Its own small place to run around in is still there: Lab > PLAY > "Third person", or `-- --autoplay=third`. It always starts from behind him, whatever you picked.
 - What is switched off in the user's numbers is off here too. Switched on in the Lab, he shows it: see "Moves that are switched off".
-- Not there yet: the Blade's fight. It comes after running around feels good to them.
+
+## What fights needed (2026-12-24)
+
+- **Enemies are no walls for the camera.** One that gets between it and him goes see-through till it's away (Enemy See Through).
+- **The ring also marks an attack you see but your guard doesn't cover** (beside and behind him). In first person nothing changed.
+- **He shows what happens to him:** a hit throws him the way it went, harder the more it took (Flinch); a block, a perfect guard, a broken guard, a cut that's caught or bounces off a wall go into his blade and his body. Killed in the air he falls.
+- **Guns:** his gun points at the crosshair whichever way he runs; the flash, the streaks and the shells are his gun's; the pistol's charge shows on it; he lowers one weapon and takes up the next.
+- **Doors, words, keys:** a door between the camera and him isn't drawn; what people say can be read from there; what looks at you in VERTIGO (the keys on the office roof, the committee) looks at him, not at the camera.
+- **Walls:** held in close by one, the camera also stands less to the side and above, so he stays in the picture. Playing 12 s in five places he was off it for 1 picture in 64 (before: 1 in 30), mostly in the Throat's narrow parts.
 
 ## How it works (mine)
 
@@ -53,10 +63,11 @@ Found on the way, not switched off:
 
 ## What it touches outside its own folders
 
-- `player.gd`: `screen_camera()`, the camera you look through. The ring round the crosshair, the sword's brackets, the hook's dot and the small health bars use it to know what's on the screen. In first person it is your own camera, as before.
-- `mantle.gd`: `edge`, where the ledge you climb is. Only read here; climbing itself is as it was.
-- `mode_list.tres` and `lab_layout.gd`: its line in PLAY and its settings.
-- Everything else is in `scripts/third_person/`, `scenes/third_person/`, `resources/third_person/`, `assets/shaders/third_person/`, `resources/modes/third_person.tres`. To throw it away: those, and the lines above. Tests: `thirdperson`, `thirdbody`.
+- `main.tscn` holds it once. `resources/settings/third_person.tres` and `setting_defs.gd`: your pick (a new kind, PICK: it takes the place of the Lab's switch, till you change that one: the last one counts; `settings.gd`, `lab.gd`, `lab_undo.gd`: the Lab's Undo brings your pick back; `setting_row.gd`); `field_of_view.tres` moves its view angle too.
+- `player.gd`: `screen_camera()`, the camera you look through. The ring, the sword's brackets, the hook's dot and the small health bars use it to know what's on the screen. `mantle.gd`: `edge`, where the ledge you climb is.
+- `threat_ring.gd` (`_open_to`), `sword_guard.gd` (`covers`, `broken_left`), `sword_view.gd` (`action_pose`, `shine_on`), `gun_view.gd`, `gun_bullets.gd`, `fx.gd` and `shot_effects.gd` (where a streak starts), `condition_look.gd` (without names),
+  `portal.gd`, `speech_bubble.gd`, `consultant.gd`, `skies.gd`, `key_hints.gd`, two shaders in `assets/shaders/city/`, the Choir's glass (it can go see-through) and one shader global (`camera_to_you`, nothing in first person).
+- Everything else is in `scripts/third_person/`, `scenes/third_person/`, `resources/third_person/`, `assets/shaders/third_person/`, `resources/modes/third_person.tres`. Tests: `thirdchoice`, `thirdfight`, `thirdguns`, `thirdplaces`, `thirdperson`, `thirdbody`.
 
 ## What was tried and seen (mine, from pictures and measurements at the user's numbers)
 
@@ -69,36 +80,29 @@ Found on the way, not switched off:
 | Back against a wall, a corner | 0.6 to 1.1 m: you see over him, not him |
 | His poses, first try | too stiff and upright. A second look with fresh eyes on every move: deep lunges in the cuts, legs that go against a cut in the air, a new rise and fall, one long line on the hook, a get-up out of the slide, and nothing stands frozen |
 | Old moves of the online body | made to be seen from far: from close by he was stiff, sat in the air in a slam and landed like a statue. That's why he has new poses here |
+| Smooth moves (the user asked, 2026-12-24) | measured: every part of him, 180 frames a second, how far it jumps in one frame. His elbows jumped 40 to 90 cm in most moves, his feet and knees up to 110 when he turned, slid or stood up. Now 5 to 13. A hit, a block and the start of a cut stay hard |
+| Alive moves | a cut held its last pose for a quarter of a second, a jump one pose for half of it. Now a blow carries him past its pose and he flows back out of it; up with one knee, gathered at the top, his legs changed over on the way down; he winds up before a slam; his coat flies out as his hips turn |
 | A cut seen from behind | its arc lies flat to the camera, a thin line. Here its edge stands up a little, so you see it |
 
 ## What third person gives, takes and costs (my view)
 
 - **Gives:** you see him. His moves, his coat and the sword become part of the fun, and you see what's beside and behind you without turning.
 - **Takes:** speed feels slower for the same numbers, because the floor isn't right under your eyes. Enemies close by are partly behind him. Narrow places push the camera into his back.
-- **Costs:** see "Everywhere?".
+- **Costs:** every new enemy, weapon and place needs a second look from behind him.
 
-## Everywhere? (2026-12-24, tried in VERTIGO, the Throat, against the Blade and Rawhide, with the pistol and the rifle, and the code read through)
+## Before it was built: what was looked at
 
-**My pick: yes, as a choice, first person stays the start.** I said before that places would have to be made wider. That was wrong: measured in VERTIGO, the Throat, the Pit, the Blade's hall, the Vow's chapel and Endless, only 2 to 6% of the spots and directions
-leave less than 2 m behind him.
-
-- **Works as it is:** VERTIGO, the Throat, the Pit, the Blade's hall. The Blade's red and his white glint can be read. Cuts, shots, hook and parries go where the crosshair is. All places load one scene (`main.tscn`): it goes in there once.
-- **Has to be fixed first:**
-  1. An enemy behind you counts as a wall: he pushes the camera into your back. With many enemies it would go in and out all the time.
-  2. You see an enemy beside or behind you, you guard, and he hits you anyway: your guard only covers your front, and the ring says nothing about what is on the screen. My pick: the ring also marks what your guard doesn't cover.
-  3. Your choice is remembered, and it's in the pause menu and the Lab.
-  4. He shows it when his guard takes a blow or breaks, at a perfect parry, and when he is hit. Now he stands there.
-- **Then, small ones:** his gun points where he runs instead of at the crosshair, no flash at the barrel, bullets start beside the gun, the pistol's charge doesn't show on it; killed in a jump he lies in the air;
-  the camera can see out through a gap in the Throat's wall; what the Consultant says is hidden from that far; coming back out of a door in VERTIGO you look at the back of its window.
-- **Stays, always:** speed feels slower than in first person. Every new enemy, weapon and place needs a second look from behind him.
+Tried in VERTIGO, the Throat, against the Blade and Rawhide, with the pistol and the rifle. Measured in VERTIGO, the Throat, the Pit, the Blade's hall, the Vow's chapel and Endless: only 2 to 6% of the spots and directions leave less than 2 m behind him, so no place has to be made
+wider. What stays, always: speed feels slower than in first person, and every new enemy, weapon and place needs a second look from behind him.
 
 ## Still open
 
 - The Blade: red and the glint can be read in pictures. A real fight, played by the user, isn't tried yet.
 - His feet don't know steps and ramps: they stand as if the floor were flat, so on a ramp one goes a little into it and the other floats.
 - Sliding out from under something low, the camera jumps close to him for a moment (1.8 m) and goes back out.
+- Rip it out (your fist's parry is off in the user's settings): he shows only a punch.
+- His lights and the shapes a dash leaves are red, and red means "only dodge". In pictures they don't get mixed up; if they do in a fight, his colour is one setting (Glow).
 - On the hook he gets small, and he hangs near the crosshair.
-- The yellow sparks of a slide were made for first person: from behind they are square.
 - The pale ring under a double jump (switched off in the user's settings) was made for first person too: from behind it is big and bright.
 
 ## Where it comes from

@@ -10,6 +10,7 @@ const RING_SHADER := preload("res://assets/shaders/condition_ring.gdshader")   #
 
 var height := 1.8
 var radius := 0.45
+var named := true    ## their names over the head (you yourself in third person: the HUD has them)
 var _bits := {}      ## ConditionDef -> its particles node
 var _coat: MeshInstance3D
 var _coat_full := 0.0   ## its coat's own strength (its file's)
@@ -49,11 +50,11 @@ func show_list(list: Array[ConditionDef]) -> void:
 		if d.coat > 0.0 and (coat_def == null or d.coat > coat_def.coat):
 			coat_def = d
 	_set_coat(coat_def)
-	var names: Array[ConditionDef] = []
+	var over: Array[ConditionDef] = []
 	for d in list:
-		if d.badge and names.size() < MAX_BADGES:
-			names.append(d)
-	while _badges.size() < names.size():
+		if named and d.badge and over.size() < MAX_BADGES:
+			over.append(d)
+	while _badges.size() < over.size():
 		var b := Label3D.new()
 		b.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		b.no_depth_test = true
@@ -67,10 +68,10 @@ func show_list(list: Array[ConditionDef]) -> void:
 		_badges.append(b)
 	for i in _badges.size():
 		var b := _badges[i]
-		b.set_meta(&"on", i < names.size())   # (_fade shows and hides it)
-		if i < names.size():
-			b.text = names[i].label().to_upper()
-			b.modulate = names[i].color.lightened(0.15)
+		b.set_meta(&"on", i < over.size())   # (_fade shows and hides it)
+		if i < over.size():
+			b.text = over[i].label().to_upper()
+			b.modulate = over[i].color.lightened(0.15)
 			b.position = Vector3(0.0, height + 0.35 + 0.22 * float(i), 0.0)
 	_fade(0.0)
 

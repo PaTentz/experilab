@@ -4,6 +4,7 @@ shader_type spatial;
 // its owner stares. Where a side has no room for a whole face, one looks out over the collar.
 #include "res://assets/shaders/city/city.gdshaderinc"
 
+global uniform vec3 camera_to_you;   // (third person: from the camera behind you to your own eyes; else nothing)
 uniform float glow : hint_range(0.0, 1.0) = 0.24;   // how much they can be seen by themselves, at night
 
 const float FIRST[4] = {4.6, 9.6, 2.1, 7.1};        // each side's lowest tongue, metres above the tower's foot (+x, -x, +z, -z)
@@ -53,7 +54,7 @@ void fragment() {
 		float e = h1(vec2(float(who), 41.0));
 		vec3 n = side == 0 ? vec3(1, 0, 0) : (side == 1 ? vec3(-1, 0, 0) : (side == 2 ? vec3(0, 0, 1) : vec3(0, 0, -1)));
 		vec3 u = cross(vec3(0, 1, 0), n);
-		vec3 eye = CAMERA_POSITION_WORLD;
+		vec3 eye = CAMERA_POSITION_WORLD + camera_to_you;
 		float above = eye.y - FOOT - mouth_at - 0.4;
 		float stood = tongue && abs(dot(eye, u)) < 2.9 && dot(eye, n) > 2.8 && dot(eye, n) < 6.6 ? step(0.0, above) * step(above, 3.4) : 0.0;
 		y += stood * 0.04 * sin(TIME * 31.0) * step(0.5, y);

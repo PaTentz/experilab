@@ -805,10 +805,10 @@ func _sword_checks(player) -> void:
 		and sw.view.model.blade == null and from_data, [piv.get_child_count(), fm != null, sw.path.blade_len, from_data, sw.view.model.fires.size(), sw.view.model.iron.size()])
 	var keep_meter: float = sw.guard.meter
 	sw.guard.meter = sw.st.guard_meter * 0.5
-	sw.view._burn(0.0)
+	sw.view._burn(sw.view.model, 0.0)
 	var fire_slow := [sw.view.model.fires[0].get_instance_shader_parameter(&"life"), sw.view.model.cells.get_instance_shader_parameter(&"dark_count")]
 	sw.guard.meter = sw.st.guard_meter
-	sw.view._burn(1.0)
+	sw.view._burn(sw.view.model, 1.0)
 	var fire_fast := [sw.view.model.fires[0].get_instance_shader_parameter(&"life"), sw.view.model.cells.get_instance_shader_parameter(&"dark_count")]
 	sw.guard.meter = keep_meter
 	_check("sword: the fire in its blade smoulders while you are slow (Fire At Rest) and burns full at x2 damage; the guard's five cells go dark as the guard meter empties (half: 2 dark, full: none)",

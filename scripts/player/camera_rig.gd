@@ -58,6 +58,7 @@ var _jolt := Vector3.ZERO          ## pitch, yaw, roll (degrees) a hit on you kn
 var _jolt_to := Vector3.ZERO
 var swing_view := Vector3.ZERO   ## pitch, yaw, roll (radians) a sword swing adds to the view
 var swing_dip := 0.0   ## metres a sword cut drops the view (the body sinking into it)
+var kicked := 0.0      ## degrees of the field of view now that are a short kick (punch_fov), not the widening
 var mantle_pitch := 0.0   ## view nod while climbing a ledge (the test reads it)
 var _mantle_roll := 0.0
 var _recoil_pitch := 0.0
@@ -139,7 +140,8 @@ func _widen(delta: float) -> void:
 	_fov_punch = lerpf(_fov_punch, _fov_punch_target, 1.0 - exp(-there * delta))
 	_fov_punch_target = lerpf(_fov_punch_target, 0.0, 1.0 - exp(-back * delta))
 	var as_far := _kick_peak(30.0, 7.0) / _kick_peak(there, back)   # (slower or faster, a kick goes as far as ever)
-	fov = minf(_fov_smooth + clampf(_fov_punch * as_far, -_fov_kick_most, _fov_kick_most), max_fov) * player.aim_fov_mult()   # (aiming narrows it: what your weapons say)
+	kicked = clampf(_fov_punch * as_far, -_fov_kick_most, _fov_kick_most)
+	fov = minf(_fov_smooth + kicked, max_fov) * player.aim_fov_mult()   # (aiming narrows it: what your weapons say)
 
 
 ## The view leans: into fast turns, to the side you strafe or slide to, away from the wall you run on.

@@ -65,6 +65,7 @@ func _make_choice() -> void:
 	for t: String in def.choices:
 		o.add_item(t)
 	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	o.allow_reselect = true   # (what it says already, picked: then it's your pick, whatever the Lab or the place had)
 	o.item_selected.connect(_choose)
 	add_child(o)
 	control = o

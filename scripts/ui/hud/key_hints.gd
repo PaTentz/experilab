@@ -8,6 +8,7 @@ const FOLDED_ALPHA := 0.55
 const FOLDED_WIDE := 400.0
 const OPEN_SIZE := 11
 const MARGIN := 16.0
+const VIEW_KEY := "F5"    ## first person / third person: ThirdPerson.SWITCH_KEY (naming that class here would load it before what it's made of)
 const EVERY := 30         ## frames between two looks at what the keys are now
 
 @onready var label: Label = $Text
@@ -60,8 +61,8 @@ func place() -> void:
 func _keyboard_keys() -> String:
 	var dash := "%s sprint · %s dash" % [_key("sprint"), _key("dash")] if player.sprint_mode else "%s dash" % _key("sprint")
 	var ab := " · %s A/B" % _key("ab_flip") if Lab.ab_slot() != "" else ""   # (it does nothing while no A/B runs)
-	return "%s move · %s jump · %s crouch/slide/slam · %s · %s · %s punch/parry · %s hook · %s use\n" % [
-		Keys.move_keys(), _key("jump"), _key("slide"), dash, _weapon_keys(), _key("melee"), _key("grapple"), _key("interact")] \
+	return "%s move · %s jump · %s crouch/slide/slam · %s · %s · %s punch/parry · %s hook · %s use · %s view\n" % [
+		Keys.move_keys(), _key("jump"), _key("slide"), dash, _weapon_keys(), _key("melee"), _key("grapple"), _key("interact"), VIEW_KEY] \
 		+ "%s restart · %s pause (codex there) · %s scores (online) · %s mark · %s lab%s · %s console · %s hide this" % [
 		_key("restart"), _key("ui_cancel"), _key("scoreboard"), _key("run_mark"), _key("lab_toggle"), ab, _key("limbo_console_toggle"), _key("hints_toggle")]
 

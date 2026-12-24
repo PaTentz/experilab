@@ -77,6 +77,11 @@ func broken() -> bool:
 	return _broken_left > 0.0
 
 
+## Seconds left of that.
+func broken_left() -> float:
+	return maxf(_broken_left, 0.0)
+
+
 ## How full the meter is (0..1).
 func left() -> float:
 	return clampf(meter / maxf(_sword.st.guard_meter, 0.01), 0.0, 1.0)
@@ -117,7 +122,7 @@ func guard_hit(hit: HitInfo) -> float:
 	var from_dir := hit.from_dir
 	if not up or not hit.can_block():
 		return hit.amount
-	if from_dir.length() > 0.01 and not _in_front(-from_dir):
+	if from_dir.length() > 0.01 and not covers(-from_dir):
 		return hit.amount   # from behind / the side: the guard faces the other way
 	if perfect() and hit.can_parry():
 		_perfect_hit(hit)
@@ -167,7 +172,7 @@ func _meet_shots() -> void:
 		if not shot.blockable():
 			continue
 		var to := shot.nearest(eye) - eye
-		if not (to.length() < CLOSE or _in_front(to)):
+		if not (to.length() < CLOSE or covers(to)):
 			continue
 		last_from = shot.global_position - eye
 		if is_perfect and shot.parryable():
@@ -207,7 +212,8 @@ func _send_back(shot: Projectile, fwd: Vector3) -> void:
 		shot.slash_damage = st.cut_damage(_sword.power(), 1.0)
 
 
-func _in_front(to_it: Vector3) -> bool:
+## What comes from there (from you toward it) is in front of the guard: Guard Width round where you look. (In third person the ring marks what isn't: ThreatRing.)
+func covers(to_it: Vector3) -> bool:
 	var fwd := -_sword.player.camera.global_basis.z
 	var a := Vector3(to_it.x, 0.0, to_it.z)
 	var b := Vector3(fwd.x, 0.0, fwd.z)

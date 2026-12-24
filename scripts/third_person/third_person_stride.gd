@@ -7,6 +7,8 @@ extends RefCounted
 const SLOWEST := 1.35   ## strides (two steps) a second, at least...
 const FASTEST := 3.3    ## ...and at most: past that his feet do slide, but nobody can see it
 
+const GOES_ON := 0.8    ## how much of its speed on the floor a foot still has just off it
+
 var phase := 0.0        ## 0..1: 0 = his right foot comes down
 var foot := [Vector3.ZERO, Vector3.ZERO]   ## (right, left)
 var toe := [0.0, 0.0]   ## how far his toes point up (radians)
@@ -39,7 +41,8 @@ func go(flat: Vector3, longest: float, lift: float, delta: float) -> void:
 			toe[i] = lerpf(0.10, -0.95, smoothstep(0.45, 1.0, f))
 		else:
 			var f := (t - down) / (1.0 - down)
-			along = lerpf(back, ahead, smoothstep(0.04, 0.86, f)) - 0.10 * fast * sin(PI * minf(f * 3.0, 1.0)) + 0.10 * fast * sin(PI * clampf((f - 0.55) / 0.45, 0.0, 1.0))
+			var on := -far * (1.0 - down) / down * GOES_ON   # (it leaves the floor as fast as the floor went by, trails out behind him, and comes down already going back)
+			along = back + far * f * f * (3.0 - 2.0 * f) + on * (f * f * f - 2.0 * f * f + f) + on * (f * f * f - f * f)
 			up = 0.13 * (1.0 - smoothstep(0.0, 0.5, f)) + lerpf(0.14, 0.50, fast) * pow(sin(PI * pow(f, 0.72)), 1.25)
 			toe[i] = lerpf(lerpf(-0.95, -1.35, smoothstep(0.0, 0.2, f)), 0.22, smoothstep(0.35, 0.85, f))
 		up *= lift

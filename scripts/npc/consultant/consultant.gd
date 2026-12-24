@@ -142,6 +142,7 @@ func _ready() -> void:
 	collision_mask = 0
 	text_range = text_range   # (they show through walls: only up close)
 	tag_range = tag_range
+	_tag.add_to_group(SpeechBubble.UP_CLOSE)
 	mind.from_dict(Progress.npc(ID))
 	_tune()
 	mind.title_changed.connect(_on_title)

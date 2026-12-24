@@ -43,7 +43,7 @@ func clear() -> void:
 # ---------------------------------------------------------------- the way
 
 ## A line from `from` to `to` that thins out over `life` seconds: a plain one, or a gun's `beam`.
-func tracer(from: Vector3, to: Vector3, color: Color, width: float, life: float, beam: StreakDef = null) -> void:
+func tracer(from: Vector3, to: Vector3, color: Color, width: float, life: float, beam: StreakDef = null, barrel: Node3D = null) -> void:
 	var length := from.distance_to(to)
 	if length < 0.1:
 		return
@@ -52,13 +52,17 @@ func tracer(from: Vector3, to: Vector3, color: Color, width: float, life: float,
 	m.look_at(to, _up_for((to - from).normalized()))
 	m.scale = Vector3(THICK * width, THICK * width, length)
 	var tw := m.create_tween()
-	tw.tween_property(m, "scale", Vector3(0.001, 0.001, length), life)
+	if barrel != null:
+		tw.tween_method(func(thick: float) -> void: _hang(m, barrel, to, thick), THICK * width, 0.001, life)
+	else:
+		tw.tween_property(m, "scale", Vector3(0.001, 0.001, length), life)
 	tw.tween_callback(m.queue_free)
 
 
 ## A gun's shot on its way (StreakDef), along `way` (its points): a bullet of some length flying at its
-## speed with a faint trail behind it, or (length 0) a beam over the whole way that thins out.
-func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float) -> void:
+## speed with a faint trail behind it, or (length 0) a beam over the whole way that thins out. `barrel`: a beam hangs on that as long as it lasts
+## (his gun in third person: you'd see it stay behind him in the air).
+func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float, barrel: Node3D = null) -> void:
 	var fat := maxf(look.front_width, look.back_width)   # (the box is as thick as its thicker end; the shader tapers it)
 	if way.size() < 2 or fat <= 0.0:
 		return
@@ -66,15 +70,17 @@ func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float
 		Bullet.new(_stage, way, look, color, width).fly(THICK * width * fat)
 	elif look.fade_in > 0.0 or look.fade_out > 0.0:   # (a beam that fades: as thick all along)
 		for i in way.size() - 1:
-			_fading_beam(way[i], way[i + 1], look, color, THICK * width * fat)
+			_fading_beam(way[i], way[i + 1], look, color, THICK * width * fat, barrel if i == 0 else null)
 	else:
 		for i in way.size() - 1:
-			tracer(way[i], way[i + 1], Color(color, color.a * look.opacity), width * fat, look.beam_time, look)
+			tracer(way[i], way[i + 1], Color(color, color.a * look.opacity), width * fat, look.beam_time, look, barrel if i == 0 else null)
 
 
-func _fading_beam(from: Vector3, to: Vector3, look: StreakDef, color: Color, thick: float) -> void:
+func _fading_beam(from: Vector3, to: Vector3, look: StreakDef, color: Color, thick: float, barrel: Node3D) -> void:
 	var m := _stage.add_mesh(_stage.box, _stage.soft_line(color, 0.0, 1.0, look, true))
 	stretch(m, from, to, thick)
+	if barrel != null:
+		m.create_tween().tween_method(func(_k: float) -> void: _hang(m, barrel, to, thick), 0.0, 1.0, look.fade_in + look.beam_time + look.fade_out)
 	var full := color.a * look.opacity * Fx.effects_opacity
 	m.transparency = 1.0 - full if look.fade_in <= 0.0 else 1.0
 	var tw := m.create_tween()
@@ -84,6 +90,11 @@ func _fading_beam(from: Vector3, to: Vector3, look: StreakDef, color: Color, thi
 	if look.fade_out > 0.0:
 		tw.tween_property(m, "transparency", 1.0, look.fade_out)
 	tw.tween_callback(m.queue_free)
+
+
+static func _hang(m: MeshInstance3D, barrel: Variant, to: Vector3, thick: float) -> void:
+	if is_instance_valid(barrel) and (barrel as Node3D).is_inside_tree():
+		stretch(m, (barrel as Node3D).global_position, to, thick)
 
 
 ## The unit box from `a` to `b`, `thick` metres thick (hidden when there's nothing between them).

@@ -46,7 +46,7 @@ func _init(its_section: String, info: Dictionary) -> void:
 
 ## Shows the setting as it is now.
 func refresh() -> void:
-	var value: Variant = Lab.current_value(section, setting)
+	var value: Variant = Lab.shown_value(section, setting)
 	if value == null:   # (what had it is gone: the row goes when the tabs are made again)
 		return
 	_show.call(value)

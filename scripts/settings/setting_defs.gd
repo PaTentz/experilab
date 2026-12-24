@@ -16,6 +16,7 @@ const LIST: Array[SettingDef] = [
 	preload("res://resources/settings/vibration.tres"),
 	preload("res://resources/settings/controller_layout.tres"),
 	preload("res://resources/settings/fullscreen.tres"),
+	preload("res://resources/settings/third_person.tres"),
 	preload("res://resources/settings/field_of_view.tres"),
 	preload("res://resources/settings/speed_widening.tres"),
 	preload("res://resources/settings/view_tilt.tres"),
