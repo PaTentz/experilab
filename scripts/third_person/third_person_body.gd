@@ -63,6 +63,7 @@ var _flare := 0.0          ## the edge of his sword flares in a cut
 var _models := {}           ## weapon slot -> its model for his hand
 var _held_slot := -1
 var _off_floor := 0.0
+var _hit_ago := 9.0        ## seconds since a hit found him on his feet
 var _climbs_to := 0.0   ## the way the ledge he climbs is
 var _faded: Array[GeometryInstance3D] = []
 var _seen := -1.0
@@ -181,15 +182,18 @@ func _on_weapon(what: String, args: Array) -> void:
 
 ## You're hurt: it throws him the way it went, harder the more it took.
 func _on_hurt(amount: float) -> void:
-	if amount <= 0.0 or player.last_hit_soft or player.health <= 0.0 or him == null or not visible:   # (a burn ticking doesn't)
+	if amount <= 0.0 or player.last_hit_soft or him == null or not visible:   # (a burn ticking doesn't)
 		return
+	if _state.on_floor:
+		_hit_ago = 0.0
 	if player.sword.view.action != null and player.sword.view.action != _blade_move:   # (his guard took most of it: that throws him, _watch_blade)
 		return
 	var hard := clampf(amount / USUAL_HIT, 0.5, 1.7) * flinch
 	var from := Basis(Vector3.UP, facing).inverse() * player.last_hurt_from   # (flat, toward what hit you, as he stands)
 	if from == Vector3.ZERO:   # (from nowhere: the floor, lava)
 		from = Vector3(0.0, 0.0, 0.7)
-	him.thrown(Vector3(-from.z * 38.0, -from.x * 34.0, from.x * 30.0) * hard, -from * 0.16 * hard)
+	him.thrown(Vector3(-from.z * 38.0, -from.x * 34.0, from.x * 30.0) * hard, (-from * 0.14 + Vector3.DOWN * 0.12) * hard)
+	him.reels(hard)
 	knocks += 1
 
 
@@ -215,9 +219,14 @@ func _watch_blade() -> void:
 	aims_for = maxf(aims_for, stays_turned)
 	knocks += 1
 	if parried:   # (he goes into it)
-		him.thrown(Vector3(-20.0, -18.0, -4.0) * flinch, Vector3(0.0, -0.05, -0.14) * flinch)
+		him.thrown(Vector3(-14.0, 14.0, 3.0) * flinch, Vector3(0.0, -0.03, -0.06) * flinch)
+		if flinch > 0.0:
+			him.parried()
 		return
 	var kick := _blade_move.kick   # (how your own view jolts with it)
+	if _state.guard and player.sword.guard.broken_left() <= 0.0:   # (his guard holds: it goes down into his legs)
+		him.thrown(Vector3(kick.x * 24.0, -kick.y * 20.0, kick.y * 16.0).limit_length(45.0) * flinch, Vector3(-kick.y * 0.05, -0.10 * kick.x, 0.13 * kick.x) * flinch)
+		return
 	him.thrown(Vector3(kick.x * 15.0, -kick.y * 16.0, kick.y * 13.0).limit_length(50.0) * flinch, Vector3(-kick.y * 0.04, -0.02 * kick.x, 0.07 * kick.x) * flinch)
 
 
@@ -384,7 +393,9 @@ func _what_he_does(delta: float) -> void:
 	var by := p.held_handler()
 	_off_floor = 0.0 if p.is_on_floor() else _off_floor + delta
 	s.velocity = p.velocity
-	s.on_floor = _off_floor < 0.05 and not p.mantle.active()   # (a bump in the floor is no jump)
+	_hit_ago += delta
+	var hops := _hit_ago < 0.30 and absf(p.velocity.y) <= p.hurt_knockback * 0.3 + 0.4   # (a hit lifts him a hand's breadth: his feet stay down)
+	s.on_floor = _off_floor < (0.30 if hops else 0.05) and not p.mantle.active()   # (a bump in the floor is no jump)
 	s.low = p.is_low()
 	s.sliding = p.sliding
 	s.dash = lerpf(s.dash, 1.0 if p.is_dashing() else 0.0, 1.0 - exp(-24.0 * delta))

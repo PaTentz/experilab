@@ -15,6 +15,6 @@ toes_l = -60
 knee_r = Vector3(0.35, 0.5, -1)
 knee_l = Vector3(-0.15, 0.2, -1)
 sword_at = Vector3(0.46, -0.18, 0.2)
-sword_points = Vector3(0.6, 0.2, 0.75)
+sword_points = Vector3(0.5, -0.55, 0.75)
 left_at = Vector3(-0.24, 0.1, -0.4)
 left_points = Vector3(0, 0.4, -0.9)

@@ -213,6 +213,8 @@ func _body_checks() -> void:
 	_bounce_checks()
 	_no_snap_checks()
 	_flow_checks()
+	_whole_body_checks()
+	_coat_pace_checks()
 	await _alive_checks(third.body, p)
 	var short := await _feet_checks(third.body.him, p)
 	await _cut_checks(third.body, p)
@@ -507,6 +509,82 @@ func _alive_checks(body, p) -> void:
 			flies = maxf(flies, absf(him._blow.x))
 		await _frames(6)
 	_check_all("third person: a cut goes on through all of him, he's never still in it, and his coat flies out", {"he cut": cuts == 3, "never still": longest < 4, "his coat": flies > 0.35}, {"frames still": longest, "coat": flies})
+
+
+## What he does, all of him does: he leans the way he runs, a broken guard and a killing blow tear him open before he folds over, a punch goes in with his
+## hips, and along the hook's chain he rolls and gets his knees up to land.
+func _whole_body_checks() -> void:
+	var left := _acts(func(s, _t: float) -> void: s.velocity = Vector3(-10, 0, 0), [1.0])[0] as PackedVector3Array
+	var right := _acts(func(s, _t: float) -> void: s.velocity = Vector3(10, 0, 0), [1.0])[0] as PackedVector3Array
+	var lean := [left[BodyPose.CHEST].z, right[BodyPose.CHEST].z]
+	var hips := [left[BodyPose.HIPS].y, right[BodyPose.HIPS].y]
+	_check_all("third person: running sideways all of him leans and turns that way", {"he leans": lean[0] - lean[1] > 0.35, "his hips turn": hips[0] - hips[1] > 0.8}, {"chest": lean, "hips": hips})
+	var broken := _acts(func(s, _t: float) -> void: s.broken = 1.0, [0.0, 0.14, 0.55])   # (his guard is broken for 0.8 s, the last 0.25 he straightens up)
+	var killed := _acts(func(s, _t: float) -> void:
+		s.dead = true
+		s.lying = true, [0.0, 0.14, 1.2])
+	for row: Array in [["a broken guard", broken], ["what kills him", killed]]:
+		var bow: Array = row[1].map(func(a: PackedVector3Array) -> float: return a[BodyPose.CHEST].x)
+		_check_all("third person: %s tears him open, then he folds over" % row[0], {"thrown back": bow[1] > bow[0] + 0.15, "folded over": bow[2] < -0.45}, {"chest": bow})
+	var punch := _acts(func(s, t: float) -> void:
+		s.act = "punch"
+		s.act_t = t, [0.0, 0.1])
+	_check_all("third person: his hips and his shoulders go in with a punch", {"his hips": punch[1][BodyPose.HIPS_AT].z < punch[0][BodyPose.HIPS_AT].z - 0.08,
+		"his shoulders": punch[1][BodyPose.CHEST].y < punch[0][BodyPose.CHEST].y - 0.4}, {"before": [punch[0][BodyPose.HIPS_AT], punch[0][BodyPose.CHEST]], "in it": [punch[1][BodyPose.HIPS_AT], punch[1][BodyPose.CHEST]]})
+	var flies := func(s, t: float) -> void:
+		s.on_floor = false
+		s.pulled = true
+		s.velocity = Vector3(0, 9, -18)
+		s.rope = Vector3(0, 11.3, -20) * maxf(1.0 - t, 0.02)
+	var fly := _acts(flies, [0.05, 0.45, 0.75, 0.97])
+	var straight_up := _acts(func(s, t: float) -> void:
+		flies.call(s, t)
+		s.velocity = Vector3(0, 20, 0)
+		s.rope = Vector3(0, 1.3 + 20.0 * maxf(1.0 - t, 0.02), -0.1), [0.45, 0.97])
+	var turns: Array = fly.map(func(a: PackedVector3Array) -> float: return a[BodyPose.HIPS].y)
+	_check_all("third person: along the hook's chain he rolls, and his knees come up before he's there", {"he rolls": turns.max() - turns.min() > 0.25,
+		"his back foot comes up under him": fly[3][BodyPose.FOOT_L].y > fly[1][BodyPose.FOOT_L].y + 0.2,
+		"straight up too": straight_up[1][BodyPose.FOOT_L].y > straight_up[0][BodyPose.FOOT_L].y + 0.2}, {"hips": turns, "back foot": fly.map(func(a: PackedVector3Array) -> Vector3: return a[BodyPose.FOOT_L])})
+
+
+## He alone with the sword, stood still for a second, then `what`.call(what he does, seconds into it) every frame: where every part of him is at those seconds.
+func _acts(what: Callable, at: Array) -> Array:
+	var him := ThirdPersonBody.FIGURE.instantiate() as ThirdPersonFigure
+	root.add_child(him)
+	var sword := Weapons.def(Weapons.slot_of(&"sword"))
+	var model := sword.make_friend_model()
+	him.held.add_child(model)
+	him.hold(sword, model)
+	him.fresh()
+	var s := ThirdPersonFigure.Doing.new()
+	for f in 60:
+		him.stand(s, 1.0 / 60.0)
+		him.reach(1.0 / 60.0)
+	var out := []
+	var t := 0.0
+	while out.size() < at.size():
+		if t >= at[out.size()]:
+			out.append(him._now.duplicate())
+		t += 1.0 / 60.0
+		what.call(s, t)
+		him.stand(s, 1.0 / 60.0)
+		him.reach(1.0 / 60.0)
+	him.free()
+	return out
+
+
+## His coat beats at one pace: a pace that goes with the wind throws the cloth about at every change of it, more the longer the game runs.
+func _coat_pace_checks() -> void:
+	var him := ThirdPersonBody.FIGURE.instantiate() as ThirdPersonFigure
+	root.add_child(him)
+	var coats := {}
+	for m: MeshInstance3D in him.find_children("*", "MeshInstance3D", true, false):
+		for i in m.get_surface_override_material_count():
+			var made := m.get_surface_override_material(i) as ShaderMaterial
+			if made != null and made.shader.code.contains("uniform vec3 blow"):
+				coats[m.name] = made.shader.code.contains("TIME * 12.0") and not made.shader.code.contains("TIME * (")
+	him.free()
+	_check("third person: his coat beats at one pace, whatever the wind", coats.size() > 0 and not coats.values().has(false), coats)
 
 
 ## How far his head goes up and down (metres) in a second of running at 10 m/s.

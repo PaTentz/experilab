@@ -38,6 +38,21 @@ The game from behind him, as a choice: the game starts in first person, and one 
 - **Him** (`third_person_figure.gd`): the same body friends see online, moved by poses of his own (`resources/third_person/poses/`, one file per move, open one in Godot and change it).
   Each part of him goes to a pose on a spring of its own: hips first, then chest, then arms and sword, so nothing stops all at once. The online body isn't changed.
 
+## All of him in every move (2026-12-24, second round: "smooth and awesome")
+
+- **Cuts:** a wide step into each one, hips and shoulders in it; his feet step out of it one after the other. In the air his legs kick against the cut; in a slide he sits up into it.
+- **Running:** sideways he leans and turns that way, his knees too. Setting off, and out of a slide, a dash or a slam, he stays low and drives on for a few steps.
+- **Slide:** he's thrown back into it, leans into turns, and the floor knocks at his heel, then his hips, then his chest.
+- **A hit:** his arms fly open and he goes down in his knees; the small hop of it no longer flicks him into the pose of a fall.
+- **Perfect guard:** a pose of its own, there at once, so the moment the game holds still is a picture worth holding. A normal block goes down into his legs.
+- **Broken guard:** it tears him open, he folds over with the blade hanging, and pulls himself up. **Killed:** torn open first, then knees, chest, head.
+- **Punch:** hips and shoulders go in with the fist, also in a run.
+- **Hook:** it whips him off his feet, he rolls along the chain, and his knees come up to land.
+- **Slam:** a short wind-up, and he lands bent over the point of his blade.
+- **His coat** beats in the wind at one pace. (In the shared coat its pace goes with the wind, so the cloth is thrown about at every change of speed: his own copy here is mended.)
+
+Not done: the pistol's kick doesn't go through his whole body; he doesn't push himself up on the blade after a slam.
+
 ## Moves that are switched off (2026-12-24, each one tried and looked at)
 
 | | on him |
@@ -80,7 +95,7 @@ Found on the way, not switched off:
 | Back against a wall, a corner | 0.6 to 1.1 m: you see over him, not him |
 | His poses, first try | too stiff and upright. A second look with fresh eyes on every move: deep lunges in the cuts, legs that go against a cut in the air, a new rise and fall, one long line on the hook, a get-up out of the slide, and nothing stands frozen |
 | Old moves of the online body | made to be seen from far: from close by he was stiff, sat in the air in a slam and landed like a statue. That's why he has new poses here |
-| Smooth moves (the user asked, 2026-12-24) | measured: every part of him, 180 frames a second, how far it jumps in one frame. His elbows jumped 40 to 90 cm in most moves, his feet and knees up to 110 when he turned, slid or stood up. Now 5 to 13. A hit, a block and the start of a cut stay hard |
+| Smooth moves (the user asked, 2026-12-24) | measured: every part of him, 180 frames a second, how far it jumps in one frame. His elbows jumped 40 to 90 cm in most moves, his feet and knees up to 110 when he turned, slid or stood up. Now mostly 3 to 10, 16 in climbing a ledge. A hit, a block and the start of a cut stay hard |
 | Alive moves | a cut held its last pose for a quarter of a second, a jump one pose for half of it. Now a blow carries him past its pose and he flows back out of it; up with one knee, gathered at the top, his legs changed over on the way down; he winds up before a slam; his coat flies out as his hips turn |
 | A cut seen from behind | its arc lies flat to the camera, a thin line. Here its edge stands up a little, so you see it |
 

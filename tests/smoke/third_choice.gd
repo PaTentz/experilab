@@ -235,6 +235,19 @@ func _hit_checks(third, p) -> void:
 	_put(p, OPEN)
 	p.health = p.max_health
 	await _hitstop_over()
+	await _frames(45)
+	# A hit lifts him a hand's breadth: he doesn't jump into the pose of a fall and back.
+	_hit(p, Vector3.FORWARD, 25.0)
+	var lifted := 0
+	var floats := 0
+	for i in 20:
+		await process_frame
+		lifted += int(not p.is_on_floor())
+		floats += int(not body._state.on_floor)
+	_check("third person: the small hop of a hit keeps his feet down", lifted > 3 and floats == 0, {"frames off the floor": lifted, "as in the air": floats})
+	_put(p, OPEN)
+	p.health = p.max_health
+	await _hitstop_over()
 	await _frames(20)
 
 
@@ -259,18 +272,22 @@ func _blade_checks(third, p) -> void:
 			g.meter = 3.0
 		var before: int = body.knocks
 		var at: Transform3D = him._blade_at
+		var arm: Vector3 = him._now[BodyPose.LEFT_AT]
 		_hit(p, Vector3.FORWARD, 20.0)
+		await _frames(2)
+		var goal: Vector3 = him._pose[&"parry"][BodyPose.LEFT_AT]
+		var near: float = him._now[BodyPose.LEFT_AT].distance_to(goal) / maxf(arm.distance_to(goal), 0.01)
 		var far := 0.0
 		var showed := false
 		for i in 25:
 			await process_frame
 			far = maxf(far, rad_to_deg(him._blade_at.basis.y.angle_to(at.basis.y)) + him._blade_at.origin.distance_to(at.origin) * 100.0)
 			showed = showed or body._state.broken > 0.5
-		got[what] = {"knocks": body.knocks - before, "moved": far, "staggers": showed, "hurt": p.health < p.max_health}
+		got[what] = {"knocks": body.knocks - before, "moved": far, "staggers": showed, "hurt": p.health < p.max_health, "far from the parry": near}
 		Input.action_release("aim")
 		await _frames(5)
 	_check_all("third person: a block, a perfect one and a broken guard show on him, each its own way", {"his blade was knocked": got.values().all(func(r: Dictionary) -> bool: return r["moved"] > 8.0), "once each": got.values().all(func(r: Dictionary) -> bool: return r["knocks"] == 1), "only the broken one staggers him": got["broken"]["staggers"] and not got["block"]["staggers"] and not got["perfect"]["staggers"],
-		"the perfect one took nothing": not got["perfect"]["hurt"]}, got)
+		"the perfect one took nothing": not got["perfect"]["hurt"], "it's a pose of its own, there at once": got["perfect"]["far from the parry"] < 0.5 and got["block"]["far from the parry"] > 0.7}, got)
 	await _until(func() -> bool: return not g.broken(), 200)
 	# A cut into a wall: thrown back, its arc goes no further.
 	_put(p, Vector3(0, 0.1, 49.3))

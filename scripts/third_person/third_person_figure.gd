@@ -7,7 +7,8 @@ extends WholeBody
 
 const POSES := "res://resources/third_person/poses/%s.tres"
 const NAMES: Array[StringName] = [&"ready", &"rest", &"run", &"skid", &"jump", &"float", &"fall", &"reach", &"land", &"dash", &"slide", &"slam", &"dive", &"slam_land",
-	&"hook_throw", &"hook_fly", &"tuck", &"wall_run", &"climb", &"vault", &"cut_to_left", &"cut_to_right", &"cut_up", &"cut_down", &"punch", &"air_to_left", &"air_to_right", &"guard", &"guard_broken", &"low", &"dead"]
+	&"hook_throw", &"hook_fly", &"tuck", &"wall_run", &"climb", &"vault", &"cut_to_left", &"cut_to_right", &"cut_up", &"cut_down", &"punch", &"air_to_left", &"air_to_right", &"guard", &"parry",
+	&"guard_broken", &"guard_spent", &"low", &"dead"]
 
 ## How each part follows: x = how quickly (1/s), y = how much it swings past (1 = not at all, less = more).
 const FOLLOWS := {
@@ -50,8 +51,8 @@ class Doing:
 var stride := ThirdPersonStride.new()
 var flips := 0                ## (tests) how many turns in the air he made
 
-var _pose := {}               ## name -> its parts
-var _paces := {}              ## name -> how fast he gets into it
+static var _pose := {}        ## name -> its parts (read once: he is made anew in every place, and reading them takes 15 ms)
+static var _paces := {}       ## name -> how fast he gets into it
 var _want := PackedVector3Array()
 var _want_quick := 1.0
 var _now := PackedVector3Array()      ## where every part of him is
@@ -65,6 +66,21 @@ var _landed_hard := 0.0       ## ...and how hard (0..1)
 var _slammed := 9.0
 var _slams := 0.0             ## seconds he has been going down in a slam
 var _slid := 9.0              ## seconds since a slide ended
+var _slides := 0.0            ## seconds he has been in this one
+var _pulls := 0.0             ## seconds the hook has been taking him along
+var _dashed := 9.0            ## seconds since a dash ended
+var _set_off := 9.0           ## seconds since he set off
+var _drives := 0.0            ## 0..1: he is still low, driving out of what he did
+var _across := 0.0            ## 1 = he runs to his left, -1 = to his right, as he faces
+var _legs_go := 0.0           ## the same for his legs, eased
+var _up := 0.0                ## how fast he went up in the last frame...
+var _rose := 0.0              ## ...and when he left the floor
+var _thrown := 9.0            ## seconds since something threw him
+var _reeled := 9.0            ## seconds since a hit went through him...
+var _reel := 0.0              ## ...and how hard (0..1)
+var _parried := 9.0           ## seconds since a perfect guard
+var _breaks := 0.0            ## seconds his guard has been broken
+var _dies := 0.0              ## seconds he has been dead
 var _climbed := 9.0           ## seconds since he came over a ledge
 var _let_go := false          ## his hand has left that ledge
 var _braked := 9.0            ## seconds since he stopped, or turned right round, out of a run
@@ -86,6 +102,8 @@ var _guard_was := false
 
 func _init() -> void:
 	for n in NAMES:
+		if _pose.has(n):
+			continue
 		var p := BackgroundReader.here(POSES % n) as BodyPose
 		_pose[n] = p.parts()
 		_paces[n] = p.quick
@@ -102,6 +120,11 @@ func fresh() -> void:
 	_flip_rest = Quaternion.IDENTITY
 	_cuts = false
 	_broke_off = 9.0
+	_dashed = 9.0
+	_set_off = 9.0
+	_thrown = 9.0
+	_reeled = 9.0
+	_parried = 9.0
 	_was_flat = Vector3.ZERO
 
 
@@ -124,6 +147,7 @@ func slam_landed() -> void:
 func thrown(by: Vector3, at := Vector3.ZERO) -> void:
 	if _now.size() != BodyPose.PARTS or _fresh:
 		return
+	_thrown = 0.0
 	var turn := by * PI / 180.0
 	_shove(BodyPose.CHEST, turn, 0.8)
 	_shove(BodyPose.HIPS, turn * 0.4, 0.4)
@@ -133,6 +157,27 @@ func thrown(by: Vector3, at := Vector3.ZERO) -> void:
 	_shove(BodyPose.LEFT_AT, arm, 0.2)
 	if _doing == null or _doing.blade == null:
 		_shove(BodyPose.SWORD_AT, arm, 0.2)
+
+
+## A hit, how hard (0..1): his arms fly open and he goes down in his knees, over feet that stay where they are.
+func reels(hard: float) -> void:
+	_reeled = 0.0
+	_reel = clampf(hard, 0.0, 1.0)
+
+
+## A perfect guard: he is in it at once (the game holds still on this picture), hips over his front foot, his shoulder behind his fist.
+func parried() -> void:
+	if _now.size() != BodyPose.PARTS or _fresh:
+		return
+	_parried = 0.0
+	_thrown = 9.0
+	var parts := PARRIES.duplicate()
+	if _doing.on_floor and Vector2(_doing.velocity.x, _doing.velocity.z).length() < 0.6:
+		parts.append_array([BodyPose.HIPS_AT, BodyPose.HIPS])
+	for i: int in parts:
+		_now[i] = _now[i].lerp((_pose[&"parry"] as PackedVector3Array)[i], 0.65)
+
+const PARRIES := [BodyPose.CHEST, BodyPose.LEFT_AT, BodyPose.LEFT_POINTS]
 
 
 ## (never further than `most` from where that part should be, however many hits)
@@ -180,6 +225,18 @@ func stand(s: WholeBody.State, delta: float) -> void:
 	_slammed += delta
 	_slams = _slams + delta if _doing.slamming else 0.0
 	_slid = 0.0 if s.sliding else _slid + delta
+	_slides = _slides + delta if s.sliding else 0.0
+	_pulls = _pulls + delta if _doing.pulled else 0.0
+	_dashed = 0.0 if s.dash > 0.5 else _dashed + delta
+	_set_off = 0.0 if flat.length() < 1.5 else _set_off + delta
+	_thrown += delta
+	_reeled += delta
+	_parried += delta
+	_breaks = _breaks + delta if _doing.broken > 0.0 else 0.0
+	_dies = _dies + delta if _doing.dead else 0.0
+	if going.y > _up + 2.0:   # (a jump, another one in the air, off a wall)
+		_rose = going.y
+	_up = going.y
 	if s.mantle and _climbed > 0.0:
 		_let_go = false
 	_climbed = 0.0 if s.mantle else _climbed + delta
@@ -193,6 +250,7 @@ func stand(s: WholeBody.State, delta: float) -> void:
 	_guard = move_toward(_guard, 1.0 if s.guard else 0.0, delta / 0.10) if not _fresh else (1.0 if s.guard else 0.0)
 	_wanted(going, flat)
 	_with_cut()
+	_want[BodyPose.CHEST].z += 0.30 * _across   # (into his run, whatever his arms do)
 	_follow(delta)
 	_step(flat, delta)
 	_whole(delta)
@@ -233,18 +291,21 @@ func _blend(pose: StringName, k: float) -> void:
 func _wanted(going: Vector3, flat: Vector3) -> void:
 	var d := _doing
 	var speed := flat.length()
+	_across = 0.0
+	_drives = 0.0
 	if d.dead:
-		_take(&"dead")
+		_goes_down()
 	elif d.mantle:   # (up with his hand on the edge, then his legs swing over it past that hand)
 		_take(&"climb")
 		_blend(&"vault", smoothstep(0.30, 0.62, d.climb))
 	elif d.sliding:
 		_take(&"slide")
+		_rides(speed)
 	elif d.slamming:
 		_take(&"dive" if d.dives else &"slam")
 		var winds_up := 1.0 - smoothstep(0.05, 0.15, _slams)   # (his knees come up and his blade goes up over him, then all of him goes down with it)
 		_want = BodyPose.mix_some(_want, _pose[&"tuck"], winds_up, [BodyPose.HIPS, BodyPose.CHEST, BodyPose.FOOT_R, BodyPose.FOOT_L, BodyPose.TOES, BodyPose.KNEE_R, BodyPose.KNEE_L])
-		_want[BodyPose.SWORD_AT] += Vector3(0.02, 0.42, 0.12) * winds_up
+		_want[BodyPose.SWORD_AT] += Vector3(0.02, 0.42 if d.dives else 0.26, 0.12) * winds_up
 		_alive(1.0)
 	elif d.dash > 0.5:
 		_take(&"dash")
@@ -258,6 +319,7 @@ func _wanted(going: Vector3, flat: Vector3) -> void:
 		var up := Vector3.UP.slerp(to.normalized(), 0.8) if to.length() > 0.5 and to.normalized().y > -0.95 else Vector3.UP
 		var q := Quaternion(Vector3.UP, up.normalized())
 		_want[BodyPose.TILT] = q.get_axis() * q.get_angle() if q.get_angle() > 0.001 else Vector3.ZERO
+		_flies_in(to.length(), going.length())
 	elif not d.on_floor:
 		_in_the_air(going, flat)
 	elif d.low:
@@ -266,30 +328,36 @@ func _wanted(going: Vector3, flat: Vector3) -> void:
 		_want[BodyPose.HIPS_AT].y += 0.11 * walks
 		_want[BodyPose.CHEST].x -= 0.16 * walks
 	elif speed > 0.6:
-		_take(&"run")
-		_blend(&"ready", 1.0 - smoothstep(1.0, 6.0, speed))
-		var lean := clampf(d.turning * speed * 0.011, -0.36, 0.36)   # (into the turn)
-		_want[BodyPose.CHEST].z += lean
-		_want[BodyPose.HIPS].z += lean * 0.8
-		var more := clampf((speed - 10.0) / 25.0, 0.0, 1.0)   # (faster: lower and further forward)
-		_want[BodyPose.CHEST].x -= 0.28 * more
-		_want[BodyPose.HIPS].x -= 0.14 * more
-		var up := 1.0 - smoothstep(0.04, 0.30, _slid)   # (out of a slide he comes up over a few steps)
-		_want[BodyPose.HIPS_AT].y -= 0.20 * up
-		_want[BodyPose.CHEST].x -= 0.35 * up
+		_runs(going, speed)
 	else:
 		_take(&"ready")
 		_blend(&"rest", smoothstep(CALM_AFTER, CALM_AFTER + 0.6, d.busy))
 	if d.guard and not d.sliding and d.dash < 0.5:
 		if d.on_floor and speed < 0.6:
 			_blend(&"guard", 1.0)
+			_want[BodyPose.HIPS_AT].y += 0.014 * sin(_clock * 2.3)   # (he breathes)
 		else:
-			_want = BodyPose.mix_some(_want, _pose[&"guard"], 1.0, [BodyPose.CHEST, BodyPose.LEFT_AT, BodyPose.LEFT_POINTS])
-	if d.broken > 0.0 and not d.dead:   # (his blade knocked out of his guard: his arm flies out, all of him staggers)
+			_want = BodyPose.mix_some(_want, _pose[&"guard"], 1.0, PARRIES)
+	if _parried < 0.42 and d.broken <= 0.0 and not d.dead and not d.sliding and d.dash < 0.5:
+		var into := 1.0 - smoothstep(0.12, 0.42, _parried)
+		if d.on_floor and speed < 0.6:
+			_blend(&"parry", into)
+		else:
+			_want = BodyPose.mix_some(_want, _pose[&"parry"], into, PARRIES)
+	if d.broken > 0.0 and not d.dead:   # (his blade knocked out of his guard: it tears him open, he folds over with the blade hanging, and pulls himself up)
+		var spent := smoothstep(0.13, 0.32, _breaks)
+		var staggers := BodyPose.mix(_pose[&"guard_broken"], _pose[&"guard_spent"], spent)
 		if d.on_floor and speed < 6.0 and not d.sliding:
-			_blend(&"guard_broken", d.broken)
+			_want = BodyPose.mix(_want, staggers, d.broken)
+			_want_quick = lerpf(_want_quick, lerpf(_paces[&"guard_broken"], _paces[&"guard_spent"], spent), d.broken)
 		else:
-			_want = BodyPose.mix_some(_want, _pose[&"guard_broken"], d.broken, [BodyPose.CHEST, BodyPose.HEAD, BodyPose.SWORD_AT, BodyPose.SWORD_POINTS, BodyPose.SWORD_EDGE, BodyPose.LEFT_AT, BodyPose.LEFT_POINTS])
+			_want = BodyPose.mix_some(_want, staggers, d.broken, [BodyPose.CHEST, BodyPose.HEAD, BodyPose.SWORD_AT, BodyPose.SWORD_POINTS, BodyPose.SWORD_EDGE, BodyPose.LEFT_AT, BodyPose.LEFT_POINTS])
+	if _reeled < 0.34 and d.broken <= 0.0 and not d.guard and not d.dead and d.on_floor and not d.sliding and d.dash < 0.5:   # (a hit: his arms fly open, he goes down in his knees)
+		var r := _reel * (1.0 - smoothstep(0.10, 0.34, _reeled))
+		_want = BodyPose.mix_some(_want, _pose[&"guard_broken"], r * 0.6, [BodyPose.SWORD_AT, BodyPose.SWORD_POINTS, BodyPose.SWORD_EDGE, BodyPose.LEFT_AT, BodyPose.LEFT_POINTS])
+		if speed < 0.6:
+			_want[BodyPose.HIPS_AT] += Vector3(0.0, -0.10, 0.06) * r
+			_want[BodyPose.FOOT_R] += Vector3(0.04 * r, 0.05 * sin(PI * r), 0.18 * r)
 	if d.rope is Vector3 and not d.pulled and d.on_floor and not d.sliding:
 		if speed < 0.6:
 			_blend(&"hook_throw", 1.0)
@@ -301,17 +369,97 @@ func _wanted(going: Vector3, flat: Vector3) -> void:
 		if _slammed < 0.6:
 			_blend(&"slam_land", (1.0 - smoothstep(0.26, 0.56, _slammed)) if stands > 0.5 else (1.0 - smoothstep(0.03, 0.18, _slammed)))
 		elif _landed < 0.5:
-			var over := lerpf(0.10, 0.24, _landed_hard) * lerpf(0.55, 1.0, stands)
-			_blend(&"land", (0.25 + 0.75 * _landed_hard) * lerpf(0.6, 1.0, stands) * (1.0 - smoothstep(over * 0.4, over * 1.7, _landed)))
+			var over := lerpf(0.10, 0.24, _landed_hard) * lerpf(0.9, 1.0, stands)
+			var lands := (0.25 + 0.75 * _landed_hard) * lerpf(0.85, 1.0, stands) * (1.0 - smoothstep(over * 0.4, over * 1.7, _landed))
+			_blend(&"land", lands)
+			_drives = maxf(_drives, lands * (1.0 - stands))   # (his hips this low, he takes flat steps, or his heel would come over his hip)
 	if _climbed > 0.0 and _climbed < OVER_THE_EDGE and not d.dead and not d.sliding and not d.slamming and d.dash < 0.5:
 		_blend(&"vault", 1.0 - smoothstep(0.25, 1.0, _climbed / OVER_THE_EDGE))
 	if d.pulled:
 		_treads(0.8)
 	if d.sliding or d.pulled or (d.on_floor and (d.low or speed < 0.6) and not d.dead):
-		_alive(1.0 if d.sliding or d.pulled else 0.45)
+		_alive(1.8 if d.sliding else (1.0 if d.pulled or d.guard else 0.45))
+	if _thrown < 0.3 and d.broken <= 0.0 and d.on_floor and not d.sliding and d.dash < 0.5:   # (thrown, he comes back slowly)
+		_want_quick = minf(_want_quick, lerpf(0.8, 3.0, smoothstep(0.05, 0.3, _thrown)))
 	if _carry.aims and not d.dead:   # (a gun: his chest as that gun is carried)
 		_want[BodyPose.CHEST].y = -deg_to_rad(_carry.chest_turn)
 		_want[BodyPose.CHEST].x *= 0.55
+
+
+## Running: into the turns, lower the faster; his hips and knees go where he runs, his chest stays where he faces. Out of a slide, a dash or a slam, and as
+## he sets off, he stays low and drives on for a few steps.
+func _runs(going: Vector3, speed: float) -> void:
+	_take(&"run")
+	_blend(&"ready", 1.0 - smoothstep(1.0, 6.0, speed))
+	var fast := smoothstep(1.0, 6.0, speed)
+	var ahead := maxf(-going.z / speed, 0.0)
+	_across = -going.x / speed * fast
+	var bows := lerpf(1.0 - 0.5 * fast, 1.0, ahead)   # (sideways or back he bows less)
+	_want[BodyPose.CHEST].x *= bows
+	_want[BodyPose.HIPS].x *= bows
+	_want[BodyPose.HIPS] += Vector3(0.0, 0.7, 0.14) * _across
+	var lean := clampf(_doing.turning * speed * 0.011, -0.36, 0.36)
+	_want[BodyPose.CHEST].z += lean
+	_want[BodyPose.HIPS].z += lean * 0.8
+	_want[BodyPose.HIPS_AT] -= Vector3(lean * 0.32, absf(lean) * 0.18, 0.0) * ahead   # (his hips go to the inside, his feet stay outside)
+	var more := clampf((speed - 10.0) / 25.0, 0.0, 1.0)
+	_want[BodyPose.CHEST].x -= 0.28 * more
+	_want[BodyPose.HIPS].x -= 0.14 * more
+	_drives = maxf(1.0 - smoothstep(0.10, 0.42, _slid), 0.9 * (1.0 - smoothstep(0.10, 0.42, _slammed)))
+	_drives = maxf(_drives, 0.45 * (1.0 - smoothstep(0.02, 0.32, _dashed)))
+	_drives = maxf(_drives, 0.35 * (1.0 - smoothstep(0.06, 0.36, _set_off))) * fast
+	_want[BodyPose.HIPS_AT].y -= 0.26 * _drives
+	_want[BodyPose.HIPS].x -= 0.20 * _drives * bows
+	_want[BodyPose.CHEST].x -= 0.50 * _drives * bows
+	_want_quick = lerpf(_want_quick, 1.6, _drives)
+
+
+## Sliding: thrown back into it, then he settles; he leans his whole body into a turn, and the floor knocks at his heel, then his hips, then his chest.
+func _rides(speed: float) -> void:
+	var into := 1.0 - smoothstep(0.06, 0.42, _slides)
+	_want[BodyPose.CHEST].x += 0.16 * into
+	_want[BodyPose.FOOT_L].y += 0.20 * into
+	_want[BodyPose.LEFT_AT] += Vector3(-0.06, 0.42, -0.06) * into
+	_want[BodyPose.SWORD_POINTS].y += 0.15 * into
+	var carves := clampf(_doing.turning * speed * 0.006, -0.28, 0.28)
+	_want[BodyPose.CHEST].z += carves
+	_want[BodyPose.HIPS].z += carves * 0.7
+	_want[BodyPose.HIPS_AT].x -= carves * 0.3
+	_want[BodyPose.FOOT_L].x += carves * 0.5
+	_want[BodyPose.SWORD_POINTS].y -= carves * 0.8
+	var skips := smoothstep(6.0, 20.0, speed)
+	_want[BodyPose.FOOT_L].y += 0.05 * absf(sin(_clock * 13.0)) * skips
+	_want[BodyPose.HIPS_AT].y += 0.015 * absf(sin(_clock * 13.0 - 0.6)) * skips
+	_want[BodyPose.CHEST].x -= 0.05 * absf(sin(_clock * 13.0 - 1.2)) * skips
+
+
+## Along the chain: it whips him off his feet, he rolls round it as he goes, the wind shakes his legs, and near its end his knees come up to land.
+func _flies_in(far: float, speed: float) -> void:
+	var whips := 1.0 - smoothstep(0.08, 0.40, _pulls)
+	_want[BodyPose.HIPS].x += 0.22 * whips
+	_want[BodyPose.CHEST].x += 0.30 * whips
+	_want[BodyPose.FOOT_R] += Vector3(0.0, -0.10, 0.22) * whips
+	_want[BodyPose.FOOT_L] += Vector3(0.0, 0.0, 0.10) * whips
+	_want[BodyPose.SWORD_AT] += Vector3(0.05, -0.10, 0.14) * whips
+	var rolls := sin(_pulls * 3.6) * (1.0 - whips)
+	_want[BodyPose.HIPS].y += 0.34 * rolls
+	_want[BodyPose.CHEST].y += 0.16 * rolls
+	_want[BodyPose.CHEST].z += 0.12 * rolls
+	_want[BodyPose.SWORD_AT] += Vector3(0.10, 0.12, 0.0) * rolls
+	var shakes := smoothstep(8.0, 24.0, speed)
+	_want[BodyPose.FOOT_L] += Vector3(0.02 * sin(_clock * 9.0), 0.05 * sin(_clock * 12.0), 0.0) * shakes
+	_want[BodyPose.FOOT_R].y += 0.03 * sin(_clock * 12.0 - 1.4) * shakes
+	var there := (1.0 - smoothstep(0.10, 0.30, far / maxf(speed, 1.0))) * (1.0 - whips)   # (seconds till he is there)
+	_want = BodyPose.mix_some(_want, _pose[&"tuck"], there * 0.7, [BodyPose.FOOT_R, BodyPose.FOOT_L, BodyPose.TOES, BodyPose.KNEE_R, BodyPose.KNEE_L, BodyPose.HIPS])
+
+
+## Killed: the blow tears him open, his knees go, then his chest, his head and his arms.
+func _goes_down() -> void:
+	_take(&"land")
+	_want = BodyPose.mix(_want, _pose[&"dead"], 1.0 if _fresh else smoothstep(0.05, 0.28, _dies))
+	var open := 0.0 if _fresh else 1.0 - smoothstep(0.14, 0.32, _dies)
+	_want = BodyPose.mix_some(_want, _pose[&"guard_broken"], open, [BodyPose.CHEST, BodyPose.HEAD, BodyPose.SWORD_AT, BodyPose.SWORD_POINTS, BodyPose.SWORD_EDGE, BodyPose.LEFT_AT, BodyPose.LEFT_POINTS])
+	_want_quick = lerpf(_paces[&"dead"], 1.2, open)
 
 
 ## Held for long, a pose isn't frozen: his chest, his head and his free arm go a little, each in its own time. At rest his weight goes from one leg to
@@ -331,15 +479,22 @@ func _alive(k: float) -> void:
 
 func _in_the_air(going: Vector3, flat: Vector3) -> void:
 	_take(&"float")
-	_blend(&"jump", smoothstep(1.0, 11.0, going.y))   # (up with one knee ahead; at the top he gathers himself; down his legs have changed over)
+	_blend(&"jump", smoothstep(0.05, 0.85, going.y / maxf(_rose, 11.0)))   # (up with one knee ahead; at the top he gathers himself; down his legs have changed over)
 	_blend(&"fall", smoothstep(1.0, 10.0, -going.y))
+	var blows := smoothstep(8.0, 26.0, -going.y)   # (the faster he falls, the more it lifts his arms and legs)
+	_want[BodyPose.SWORD_AT] += Vector3(0.04, 0.16, 0.0) * blows
+	_want[BodyPose.LEFT_AT] += Vector3(-0.02, 0.20, 0.0) * blows
+	_want[BodyPose.FOOT_L] += Vector3(0.0, 0.12, 0.04) * blows
+	_want[BodyPose.FOOT_R] += Vector3(0.0, 0.06, 0.06) * blows
+	_want[BodyPose.CHEST].x += 0.16 * blows
 	_blend(&"reach", 1.0 - smoothstep(0.08, 0.20, _doing.lands_in))
 	var ahead := clampf(-flat.z / 30.0, -0.6, 1.0)
 	_want[BodyPose.CHEST].x -= 0.35 * ahead
 	_want[BodyPose.HIPS].x -= 0.25 * ahead
 	_treads(1.0)
 	if flipping():
-		_blend(&"tuck", sin(PI * clampf(_flip_t / _flip_len, 0.0, 1.0)) * 1.4)
+		var turned := clampf(_flip_t / _flip_len, 0.0, 1.0)   # (a ball at once, and he opens up before it's over)
+		_blend(&"tuck", smoothstep(0.0, 0.18, turned) * (1.0 - smoothstep(0.50, 0.78, turned)))
 
 
 ## With nothing under him his arms and legs keep him level: nobody hangs still in the air.
@@ -364,6 +519,9 @@ func _with_cut() -> void:
 			_carries_on(was, _pose[&"punch"], 0.7)
 		else:
 			_want = BodyPose.mix_some(_want, _pose[&"punch"], hits, [BodyPose.CHEST])
+			_want = BodyPose.mix_some(_want, _pose[&"punch"], hits * 0.5, [BodyPose.HIPS])
+			_carries_on(was, _want.duplicate(), 0.7)
+			_want_quick = lerpf(_want_quick, _paces[&"punch"], hits)   # (his shoulder goes with his fist, not after it)
 		return
 	if s.act != "swing" or s.act_t >= s.act_length or _path == null or s.swing == null:
 		return
@@ -378,21 +536,45 @@ func _with_cut() -> void:
 	var k := 1.0 - smoothstep(FLOWS_BACK, 1.0, s.act_t / s.act_length)
 	var stands := s.on_floor and Vector2(s.velocity.x, s.velocity.z).length() < 6.0
 	var before := _want
-	if s.sliding:   # (lying back: only his shoulders go along)
+	if s.sliding:   # (lying back: he sits up into it, his free arm out against the blade)
+		_want = BodyPose.mix_some(_want, cut, 0.0 if _comes_round else k, [BodyPose.SWORD_AT, BodyPose.SWORD_POINTS])
+		_want[BodyPose.CHEST].x = lerpf(_want[BodyPose.CHEST].x, cut[BodyPose.CHEST].x, 0.45 * k)
 		_want[BodyPose.CHEST].y += cut[BodyPose.CHEST].y * 0.6 * k
+		_want[BodyPose.HIPS].y += cut[BodyPose.HIPS].y * 0.4 * k
+		_want[BodyPose.LEFT_AT] = _want[BodyPose.LEFT_AT].lerp(Vector3(-0.58, -0.06, 0.02), k)
+		_want[BodyPose.LEFT_POINTS] = _want[BodyPose.LEFT_POINTS].lerp(Vector3(-0.9, 0.2, -0.35).normalized(), k)
+		_carries_on(before, _want.duplicate(), 0.7)
+		_want_quick = lerpf(_want_quick, 3.0, k)
 		return
 	if stands:
 		_want = BodyPose.mix(_want, cut, k)
+		var done := s.act_t / s.act_length   # (he steps out of it: the front foot first)
+		var front := 1.0 - smoothstep(0.30, 0.62, done)
+		var behind := 1.0 - smoothstep(0.58, 0.95, done)
+		var right_ahead := cut[BodyPose.FOOT_R].z < cut[BodyPose.FOOT_L].z
+		_want[BodyPose.FOOT_R] = before[BodyPose.FOOT_R].lerp(cut[BodyPose.FOOT_R], front if right_ahead else behind)
+		_want[BodyPose.FOOT_L] = before[BodyPose.FOOT_L].lerp(cut[BodyPose.FOOT_L], behind if right_ahead else front)
 	else:
 		_want = BodyPose.mix_some(_want, cut, k, [BodyPose.CHEST, BodyPose.SWORD_AT, BodyPose.SWORD_POINTS, BodyPose.LEFT_AT, BodyPose.LEFT_POINTS])
-		_want = BodyPose.mix_some(_want, cut, k * 0.5, [BodyPose.HIPS])
-		if not s.on_floor and s.wall == 0.0:   # (nothing to stand on: his legs go against the cut)
-			_want = BodyPose.mix_some(_want, _pose[&"air_to_left" if side.x > 0.0 else &"air_to_right"], k, [BodyPose.FOOT_R, BodyPose.FOOT_L, BodyPose.TOES, BodyPose.KNEE_R, BodyPose.KNEE_L])
+		var flies := not s.on_floor and s.wall == 0.0
+		_want = BodyPose.mix_some(_want, cut, k * (0.8 if flies else 0.5), [BodyPose.HIPS])
+		if flies:   # (nothing to stand on: his legs go against the cut; in one from above his knees snap up over it)
+			var kick_out: PackedVector3Array = _pose[&"air_to_left" if side.x > 0.0 else &"air_to_right"]
+			if side.y > 0.0:
+				kick_out = BodyPose.mix(kick_out, _pose[&"tuck"], (1.0 - share) * 1.1)
+			_want = BodyPose.mix_some(_want, kick_out, k, [BodyPose.FOOT_R, BodyPose.FOOT_L, BodyPose.TOES, BodyPose.KNEE_R, BodyPose.KNEE_L])
+			var kicks := 0.3 * (1.0 - smoothstep(0.0, 0.5, s.act_t / s.act_length))
+			for i: int in [BodyPose.FOOT_R, BodyPose.FOOT_L]:
+				_want[i] += (kick_out[i] - before[i]) * kicks
+			_treads(0.7 * k)
 		if _from_dash:   # (he stays in the lunge of his dash, and comes up out of it after the cut)
 			var lunge: PackedVector3Array = _pose[&"dash"]
 			var low := _lunges()
 			_want = BodyPose.mix_some(_want, lunge, low, [BodyPose.HIPS_AT, BodyPose.HIPS, BodyPose.FOOT_R, BodyPose.FOOT_L, BodyPose.TOES, BodyPose.KNEE_R, BodyPose.KNEE_L])
 			_want[BodyPose.CHEST].x = lerpf(_want[BodyPose.CHEST].x, lunge[BodyPose.CHEST].x * 0.85, low)
+			if s.on_floor:   # (his front foot comes down flat)
+				_want[BodyPose.FOOT_R] = _want[BodyPose.FOOT_R].lerp(Vector3(0.10, 0.0, -0.54), low)
+				_want[BodyPose.TOES].x = lerpf(_want[BodyPose.TOES].x, 0.0, low)
 	_carries_on(before, cut, 1.0 if stands else 0.7)
 	if _comes_round:   # (the blade goes its own way back, _in_cut: straight from there to here would be through him)
 		for i in 3:
@@ -417,7 +599,7 @@ var _from_dash := false       ## ...and was made out of a dash
 
 ## How much of the lunge is left in a cut out of a dash (1..0).
 func _lunges() -> float:
-	return 1.0 - smoothstep(0.16, 0.36, _s.act_t) if _from_dash and _s.act == "swing" and _s.swing != null else 0.0
+	return 1.0 - smoothstep(0.12, 0.28, _s.act_t) if _from_dash and _s.act == "swing" and _s.swing != null else 0.0
 
 
 # ---------------------------------------------------------------- how he gets there
@@ -471,7 +653,8 @@ func _step(now_flat: Vector3, delta: float) -> void:
 			stride.phase = 0.93 if ahead > 0.0 else 0.43
 	_steps = move_toward(_steps, 1.0 if runs else 0.0, delta / ((0.14 if s.low else 0.09) if runs else 0.09)) if not _fresh else float(runs)
 	if runs:
-		stride.go(flat, longest_step * (0.8 if s.low else 1.0), 0.45 if s.low else 1.0, delta)
+		_legs_go = clampf(-flat.x / maxf(flat.length(), 0.001), -1.0, 1.0)
+		stride.go(flat, longest_step * (0.8 if s.low else 1.0), 0.45 if s.low else 1.0 - 0.5 * _drives, delta)
 	var k := smoothstep(0.0, 1.0, _steps)
 	_put_feet(runs, delta)
 	if k <= 0.0:
@@ -514,6 +697,7 @@ var _goes := Vector3.ZERO       ## the way his steps go, in the world
 var _foot: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]   ## where his feet are: his pose's, the stride's, or on the way from one to the other (right, left)
 var _foot_goes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]   ## ...how fast they go there
 var _toe := Vector2.ZERO        ## ...and his toes
+var _lifts: Array[float] = [0.0, 0.0]   ## how far a foot comes off the floor as he steps in a cut
 
 
 ## All of him, round his hips: leaning off a wall, along the chain, turning over in the air.
@@ -599,6 +783,7 @@ func _coat(_g: Vector3, delta: float) -> void:
 		_wind_going = (_wind_going * cs - (_wind_going * COAT.y * w + was * w * w) * sn) * e
 	var here := (global_basis.orthonormalized() * _turned).inverse()
 	_blow = here * (_wind + Vector3.DOWN) + Vector3.UP + Vector3(0.0, 0.0, 0.08)   # (the cloth hangs down his body: what pulls it any other way)
+	_blow += _beats(0.0)
 	var upright := _s.on_floor and _turned.y.y > 0.98
 	var hang := Transform3D(Basis(Vector3.UP, _hips.y * 0.6), Vector3.ZERO)
 	hang.origin = _pelvis.origin - hang.basis * PELVIS
@@ -613,8 +798,33 @@ func _coat(_g: Vector3, delta: float) -> void:
 		f.set_instance_shader_parameter(&"ground", floor_at)
 	var up := Basis(Vector3.UP, _lean.y)
 	strips.transform = Transform3D(up, _chest * (STRIPS - CHEST) - up * STRIPS_TOP)
-	strips.set_instance_shader_parameter(&"blow", up.inverse() * _blow)
+	strips.set_instance_shader_parameter(&"blow", up.inverse() * (_blow + _beats(1.2) - _beats(0.0)))
 	strips.set_instance_shader_parameter(&"ground", -strips.position.y + 0.01 if upright else -1000.0)
+
+
+## The wind beats at his coat: with his steps in a run, on its own else. `late`: the strips on his back come after its tails.
+func _beats(late: float) -> Vector3:
+	var strong := smoothstep(0.5, 1.4, _wind.length())
+	var runs := _step_fast * smoothstep(0.0, 1.0, _steps)
+	var side := lerpf(sin(_clock * 7.3 - late), sin(TAU * stride.phase - late), runs)
+	return Vector3(0.18 * side, 0.26 * sin(_clock * 9.0 - late), 0.0) * strong
+
+
+## His coat flutters at one pace. (In the shared shader the pace goes with the wind: with every change of it the cloth is thrown somewhere else, more the
+## longer the game runs.)
+func _coloured(m: Material, c: Color) -> Material:
+	var out := super(m, c)
+	if out is ShaderMaterial and (out as ShaderMaterial).shader != null and (out as ShaderMaterial).shader.resource_path == COAT_SHADER:
+		if _cloth == null:
+			_cloth = Shader.new()
+			_cloth.code = (out as ShaderMaterial).shader.code.replace(PACE_BY_WIND, "TIME * 12.0")
+		out = out.duplicate() if out == m else out
+		(out as ShaderMaterial).shader = _cloth
+	return out
+
+const COAT_SHADER := "res://assets/shaders/player_coat.gdshader"
+const PACE_BY_WIND := "TIME * (7.0 + 5.0 * min(strong, 2.0))"
+var _cloth: Shader
 
 
 ## A knee or an elbow: which way it sticks out of the straight line between the two ends of that leg or arm. It goes round that line to where it does best
@@ -653,16 +863,19 @@ var _knees: Array[Joint] = [Joint.new(), Joint.new()]
 
 
 func _legs() -> void:
+	var steps_out := _striding <= 0.0 and _s.on_floor and not _s.sliding and not _from_dash and _s.act in ["swing", "punch"] and _s.act_t < _s.act_length + 0.15   # (into a cut and out of it he steps: a foot that goes somewhere comes off the floor)
 	for i in 2:
 		var g: float = [1.0, -1.0][i]
 		var top := _pelvis * Vector3(g * BodyLegs.HIP_WIDE, 0.0, 0.0)
-		var ankle := _foot[i] + Vector3(0.0, BodyLegs.ANKLE, 0.0)
+		var goes := Vector2(_foot_goes[i].x, _foot_goes[i].z).length() if steps_out else 0.0
+		_lifts[i] = _near(_lifts[i], minf(goes * 0.04, 0.09), 35.0, _delta)
+		var ankle := _foot[i] + Vector3(0.0, BodyLegs.ANKLE + _lifts[i], 0.0)
 		var from_hip := ankle - top
 		var folds := maxf(FOLDED - from_hip.length(), 0.0) / FOLDED
 		from_hip += Vector3(g, -0.35, 0.0).normalized() * FOLDED * folds * folds * (3.0 - 2.0 * folds)   # (going down into a slide, his foot comes forward round his hip, not through it)
 		ankle = top + from_hip.limit_length(WholeLegs.REACH * 0.995)
 		var way := _now[BodyPose.KNEE_R + i].lerp(Vector3(g * (0.45 if _s.low else 0.12), 0.1, -1.0), _steps)
-		way = Basis(Vector3.UP, _hips.y * 0.5) * way
+		way = Basis(Vector3.UP, lerpf(_hips.y * 0.5, 0.85 * _legs_go, _steps)) * way   # (his knees go where he runs)
 		var down := (ankle - top).normalized()
 		var bulge := _knees[i].go(_pelvis.basis, down, way, KNEE_FOLLOWS, _delta, _fresh)
 		var kn := BodyArm.bent(top, ankle, BodyLegs.THIGH, BodyLegs.SHIN, bulge)
@@ -745,6 +958,8 @@ func _blade() -> Transform3D:
 	var out := rest
 	var guards := _s.guard
 	var up := _his(_doing.guard_at if _doing.guard_at != null else _path.guard(0))
+	if guards:   # (held up it hangs a little)
+		up = Transform3D(Basis(Vector3.BACK, 0.035 * sin(_clock * 2.3 + 0.8)) * up.basis, up.origin + Vector3(0.0, 0.012 * sin(_clock * 2.3 + 0.4), 0.0))
 	if guards != _guard_was:
 		_guard_was = guards
 		_spin.start(_blade_at if guards else up, up if guards else rest, guards, 0.16)
@@ -955,10 +1170,14 @@ func _left(delta: float) -> void:
 		_at_hook = to.normalized() if to.length() > 0.1 else Vector3.FORWARD
 	_holds_out = move_toward(_holds_out, 1.0 if s.rope is Vector3 else 0.0, delta / (0.06 if s.rope is Vector3 else 0.16)) if not _fresh else float(s.rope is Vector3)
 	var at := _now[BodyPose.LEFT_AT] + Vector3(-0.02 * absf(_sway), 0.05 * maxf(_sway, 0.0) - 0.05 * maxf(-_sway, 0.0), -0.26 * maxf(_sway, 0.0) + 0.13 * maxf(-_sway, 0.0))
+	var to_hand := at - _chest.basis.inverse() * (from - _half())
+	var folds := maxf(ARM_FOLDED - to_hand.length(), 0.0) / ARM_FOLDED
+	at += Vector3(-1.0, -0.6, 0.0).normalized() * ARM_FOLDED * folds * folds * (3.0 - 2.0 * folds)   # (from behind him to in front of him his hand goes round his shoulder, not through it)
 	var way := _chest.basis * _now[BodyPose.LEFT_POINTS]
 	var rest := Transform3D(_pointing(way.normalized()), _half() + _chest.basis * at)
 	_hold_launcher(rest.interpolate_with(Transform3D(_pointing(_at_hook), from + _at_hook * 0.58), smoothstep(0.0, 1.0, _holds_out)), delta)
 
+const ARM_FOLDED := 0.28          ## metres from his shoulder to his hand: nearer his arm doesn't fold
 var _at_hook := Vector3.FORWARD   ## the way to the hook, from his shoulder
 var _holds_out := 0.0             ## 0..1: he holds the launcher out at it
 
