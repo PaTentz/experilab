@@ -126,21 +126,24 @@ func tick() -> void:
 			var run := get_tree().get_first_node_in_group("run") as Run
 			if run != null and run.lose_together():
 				lost_together += 1
+	var lost := p.health <= 0.0 and not p.crawling   # (you all lie there: nobody brings anybody back)
 	var seen := {}
 	for r: RemotePlayer in here:
 		if is_down(r):
 			seen[r.peer_id] = true
-			var near := not down and r.global_position.distance_to(p.global_position) <= RANGE
+			var near := not down and not lost and r.global_position.distance_to(p.global_position) <= RANGE
 			helping[r.peer_id] = clampf(float(helping.get(r.peer_id, 0.0)) + (delta if near else -delta * 0.5) / TIME, 0.0, 1.0)
 	for id: int in helping.keys():
 		if not seen.has(id):
 			helping.erase(id)
-	_show(here)
+	_show(here, lost)
 
 
-func _show(here: Array[RemotePlayer]) -> void:
+func _show(here: Array[RemotePlayer], lost: bool) -> void:
 	var lines: PackedStringArray = []
-	if down:
+	if lost:   # (its own screen says so)
+		pass
+	elif down:
 		if friends_up().is_empty():
 			lines.append("DOWN")
 		elif revive > 0.0:

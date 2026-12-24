@@ -406,11 +406,28 @@ func _net_down_checks() -> void:
 	player.take_hit(9999.0, Vector3.FORWARD, "test")
 	await _down_feed(net, pal, 5)
 	var down_again: bool = net.down.down and run.state == run.State.FIGHT
+	third.third_person = true
+	await _down_feed(net, pal, 30)
+	var lay: bool = third.on and third.body._state.lying
 	pal[1] = 16
 	await _down_feed(net, pal, 80)   # (NetDown.ALL_DOWN, and you see them a moment late)
+	# In third person he stays where he lies: he doesn't get up on his knees to die again.
+	var highest := 0.0
+	for i in 40:
+		await _down_feed(net, pal, 1)
+		highest = maxf(highest, third.body.him.head_at().y - player.global_position.y)
+	_check("all down, lost, in third person: he stays lying there", lay and run.state == run.State.LOST and not player.crawling and third.body._state.lying and highest < 0.7,
+		[lay, run.state, player.crawling, third.body._state.lying, highest])
+	_check("...and nothing tells you to bring your friend back any more", not net.down._label.visible and net.remotes.has(5) and net.down.is_down(net.remotes.get(5)), [net.down._label.text])
 	var lost: bool = run.state == run.State.LOST and net.down.lost_together >= 1 and not player.crawling and player.process_mode == Node.PROCESS_MODE_DISABLED   # (lost: no more crawling)
 	# Win while down: you won too, and you're up.
 	pal[1] = 0
+	player.process_mode = Node.PROCESS_MODE_INHERIT   # (another try: whole again)
+	player.health = player.max_health
+	await _down_feed(net, pal, 20)
+	_check("...and stands again for the next try", not third.body._state.lying and not third.body._state.dead and third.body.him.head_at().y > player.global_position.y + 1.2,
+		[third.body._state.lying, third.body._state.dead, third.body.him.head_at().y - player.global_position.y])
+	third.third_person = false
 	run.start_fight()
 	player.health = 0.0
 	net.down.down = true

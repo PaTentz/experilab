@@ -150,4 +150,6 @@ crosshair, but no attack marks and no white glint: nothing he does is an attack 
 - Watching a friend's Blade in third person: you, your friend, every cut of his, his phases, his death.
 - Not touched, to ask: a friend standing between the camera and you covers you. Enemies go see-through there.
 - Not touched: coming into VERTIGO, or out of the same door, you both stand on the very same spot until one of you moves.
+- The endless mode with a friend, both in third person: going down, up again with the next wave, both down, another try. Fixed: when it was lost, he got up on his knees to die once more; now he stays lying there. And the end screen
+  no longer tells you to bring your friend back (in first person too).
 - Not tried: a real friend on another PC.

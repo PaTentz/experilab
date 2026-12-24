@@ -372,10 +372,10 @@ func _what_he_does(delta: float) -> void:
 	s.sliding = p.sliding
 	s.dash = lerpf(s.dash, 1.0 if p.is_dashing() else 0.0, 1.0 - exp(-24.0 * delta))
 	s.wall = -signf(p.wallrun.wall_normal.dot(Basis(Vector3.UP, facing).x)) if p.wallrun.active() else 0.0
-	s.lying = p.crawling   # (online, down in a fight you're in together: a friend can get you up)
+	s.lying = p.crawling or s.lying and p.health <= 0.0   # (online, down in a fight you're in together: a friend can get you up. All down: he stays lying there)
 	s.pulls_along(Vector2(p.velocity.x, p.velocity.z).length(), delta)
 	s.dead = p.health <= 0.0 and not s.lying
-	if s.dead and not p.can_process():
+	if p.health <= 0.0 and not p.can_process():
 		s.velocity = Vector3.DOWN * _drops_at if fell < _floor_under() - 0.02 else Vector3.ZERO
 		s.on_floor = s.velocity == Vector3.ZERO
 	s.slamming = p.slam.active()
