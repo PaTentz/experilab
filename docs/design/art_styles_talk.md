@@ -448,6 +448,9 @@ Claude asked if the lasting blood and wounds should be drawn for the comic too. 
 **User:** "i 'll have you know also, that possibly there could be enemies that would have different colored "blood". because some may not even have blood. they could be blobs, or robots, or whatever. i dont know if i m describing it correctly" "i m telling you because i dont know what the optimal way of doing these would be"
 - In (how: Claude): one colour for each enemy, in the file that says how it bleeds; everything takes it from there, alive and dead, or it has none. Today's all bleed the red they had.
 
+**User (2026-12-25), asked whether Big Mouth should bleed purple:** "Yes, purple"
+- In: all its blood is purple, alive and dead (before, only the big drops of a dead one were).
+
 ## Not known yet
 - Whether ink is comfortable to look at for a long fight: only playing it tells.
 - Sin City hasn't been looked at while moving, and only with the sword.
