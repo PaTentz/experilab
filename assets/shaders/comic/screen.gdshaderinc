@@ -27,7 +27,9 @@ uniform float shade_own = 0.25;    // ...and how much of the thing's own colour,
 uniform vec3 lit_tones = vec3(0.24, 0.55, 1.25);   // everywhere but the Blade's hall: little light, enough, a lot
 uniform float see_into = 0.0;    // ...or a flat dark colour, this strong: in every place but the Blade's, which is black there on purpose
 
+#ifndef ALONE   // (see_through/alone.gdshader: the enemies you see through, by themselves)
 void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
+#endif
 
 float near_at(vec2 uv, mat4 inv) {
 	vec4 v = inv * vec4(uv * 2.0 - 1.0, texture(depth_tex, uv).r, 1.0);
@@ -140,6 +142,9 @@ void fragment() {
 	bool blade = raw > 0.0 && kind == KIND_GRASS, mine = raw > 0.0 && (kind == KIND_SOMEBODY || kind == KIND_GROWS);   // (the park's)
 	float round_it = 0.0;
 	int own_line = whose(kind, nr.a, d);
+#ifdef ALONE
+	float nearest = d;   // (the line outside of it is as near as it is)
+#endif
 	for (int r = 0; r < 6; r++) {   // (so far from it its line is looked for, all four groups at once: ComicLook says how far there's anything to find)
 		float out_ = r < 4 ? rings[r] : more_rings[r - 4];
 		if (out_ <= 0.0) { break; }
@@ -150,6 +155,9 @@ void fragment() {
 			vec2 o = WAYS[i] * one * wide;
 			if (past_the_screen(SCREEN_UV - o) || past_the_screen(SCREEN_UV + o)) { continue; }
 			float a = near_at(SCREEN_UV - o, INV_PROJECTION_MATRIX), b = near_at(SCREEN_UV + o, INV_PROJECTION_MATRIX);
+#ifdef ALONE
+			nearest = max(nearest, max(a, b));
+#endif
 			vec4 sa = texture(normal_tex, SCREEN_UV - o), sb = texture(normal_tex, SCREEN_UV + o);
 			float in_a, in_b;
 			float ka = kind_heard(sa.xyz, sa.a, ax, town > 0.5, in_a), kb = kind_heard(sb.xyz, sb.a, ax, town > 0.5, in_b);
@@ -199,5 +207,9 @@ void fragment() {
 	if (d > 2.5) { inside = vec3(0.0); }   // (what's in your hands: its pale line would come and go in dashes)
 	to += inside * rim * (1.0 - red_itself) * (1.0 - edge) * smoothstep(0.01, 0.04, d);
 	to = mix(to, ink, edge);
+#ifdef ALONE
+	ALBEDO = raw > 0.0 ? seen_colour(to, d) : edge > 0.01 ? seen_line(edge, nearest) : vec3(0.0);
+#else
 	ALBEDO = to;
+#endif
 }
