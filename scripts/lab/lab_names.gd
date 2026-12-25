@@ -501,6 +501,22 @@ const NAMES := {
 	},
 	"Switching": {
 		"swap_time": "Weapon Switch Time",
+		"two_weapons": "Hold Two Weapons",
+	},
+	"Cut bullet": {
+		"on": "Cut Your Own Bullet",
+		"hang_time": "Time To Cut It",
+		"half_damage": "Damage Of Each Half",
+		"second_waits": "Time Between The Halves",
+		"fly_apart": "Halves Fly Apart",
+		"cut_freeze": "Freeze As You Cut It",
+		"cut_shake": "Shake As You Cut It",
+		"cut_flash": "Flash As You Cut It",
+		"line_width": "Width Of The Hanging Line",
+		"half_width": "Width Of The Halves",
+		"half_length": "Length Of The Halves",
+		"half_speed": "Speed Of The Halves",
+		"half_trail": "Line The Halves Leave",
 	},
 	"Landing marker": {
 		"on": "Landing Ring",

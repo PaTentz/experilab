@@ -210,11 +210,10 @@ func _ease_poses(delta: float) -> void:
 	_reload_pose = lerpf(_reload_pose, 1.0 if dips else 0.0, _ease(14.0, delta))
 	var climbing := player.mantle.active() and player.mantle.mantle_feel and player.mantle.phase_t() < 0.7   # (your hand is on the ledge: the gun drops and rolls away)
 	mantle_pose = lerpf(mantle_pose, 1.0 if climbing else 0.0, _ease(22.0, delta))
-	var arsenal := player.arsenal
-	_swap_pose = arsenal.swap_pose() if arsenal.swapping else move_toward(_swap_pose, 0.0, delta * 8.0)
+	_swap_pose = player.arsenal.swap_pose() if gun.switching() else move_toward(_swap_pose, 0.0, delta * 8.0)
 	_sprint_pose = lerpf(_sprint_pose, 1.0 if player.sprinting else 0.0, _ease(12.0, delta))
 	_slide_pose = lerpf(_slide_pose, 1.0 if player.sliding else 0.0, _ease(14.0, delta))
-	var wall_roll := -player.wallrun.wall_normal.dot(player.global_basis.x) * 0.2 if player.wallrun.active() else 0.0
+	var wall_roll := -player.wallrun.wall_normal.dot(player.global_basis.x) * 0.2 * _side() if player.wallrun.active() else 0.0
 	_wall_roll = lerpf(_wall_roll, wall_roll, _ease(10.0, delta))
 
 
@@ -282,30 +281,36 @@ func _tick_motion(delta: float) -> void:
 
 
 ## Puts it on screen: where it's held, plus the motion, the kick and every pose. Aiming brings it to the
-## middle and calms most of it (a little of the gun's weight stays).
+## middle and calms most of it (a little of the gun's weight stays). In your left hand it's all worked out as for the right
+## one and then drawn the other way round.
 func _place(delta: float) -> void:
 	var stats := gun.stats
-	var mantle := gun.player.mantle
+	var mantle_side := gun.player.mantle.mantle_side * _side()
 	var aim := gun.aim_amount
 	var steady := 1.0 - aim * 0.85
 	var kick := kick_now()
 	var hold: Array = _shown.hold_pose() if _shown != null else [Vector3.ZERO, Vector3.ZERO]   # (the sniper rolls over to work its bolt)
 	var rest := rest_for(_shown) if _shown != null else rest_position
-	var target: Vector3 = rest.lerp(aim_position, aim) + motion.offset * steady \
+	var target: Vector3 = rest.lerp(aim_position, aim) + gun.sided(motion.offset) * steady \
 		+ (stats.carry_offset * _sprint_pose + SLIDE_AT * _slide_pose) * (1.0 - aim) \
 		+ Vector3(0.0, 0.0, kick * stats.kick_back) \
 		+ RELOAD_AT * _reload_pose + SWAP_AT * _swap_pose \
-		+ Vector3(0.05 * mantle.mantle_side, -0.22, 0.1) * mantle_pose + hold[0]
+		+ Vector3(0.05 * mantle_side, -0.22, 0.1) * mantle_pose + hold[0]
 	_pos = _pos.lerp(target, _ease(24.0, delta))
-	var turn: Vector3 = stats.carry_turn * _sprint_pose + SLIDE_TURN * _slide_pose + motion.turn * steady + RELOAD_TURN * _reload_pose + hold[1]
+	var turn: Vector3 = stats.carry_turn * _sprint_pose + SLIDE_TURN * _slide_pose + gun.sided_turn(motion.turn) * steady + RELOAD_TURN * _reload_pose + hold[1]
 	turn.x += kick * deg_to_rad(stats.kick_up) - _swap_pose * SWAP_TIP - mantle_pose * 0.5
 	turn.y += kick * _kick_twist.x
-	turn.z += kick * _kick_twist.y + _wall_roll + mantle_pose * 0.45 * mantle.mantle_side \
+	turn.z += kick * _kick_twist.y + _wall_roll + mantle_pose * 0.45 * mantle_side \
 		+ _reload_pose * sin(gun.reload_progress * TAU * 2.0) * 0.1
 	# Its own field of view: stretched across and up/down (not in depth) by how much wider the view
 	# is than the gun's, so it looks the same at any speed or setting. Aiming: the view's own.
 	squeeze = lerpf(fov_squeeze(gun.player.camera.fov), 1.0, aim)
-	transform = Transform3D(Basis.from_scale(Vector3(squeeze, squeeze, 1.0)), Vector3.ZERO) * Transform3D(Basis.from_euler(turn), _pos)
+	transform = Transform3D(Basis.from_scale(Vector3(squeeze * _side(), squeeze, 1.0)), Vector3.ZERO) * Transform3D(Basis.from_euler(turn), _pos)
+
+
+## -1 in your left hand (the other way round), else 1.
+func _side() -> float:
+	return -1.0 if gun.in_left() else 1.0
 
 
 ## How much of its kick shows now: less while you aim (its Kick While Aiming).

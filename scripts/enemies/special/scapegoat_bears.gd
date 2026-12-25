@@ -170,6 +170,7 @@ func _take(who: Fighter, hit: HitInfo, r: HitResult) -> void:
 	if hit.cut != null:
 		h.cut = BladeCut.make(h.at, hit.cut.plane.normal, hit.cut.travel, hit.cut.color)
 		h.cut.together = hit.cut.together
+		h.cut.by_bullet = hit.cut.by_bullet
 	var tick := Engine.get_physics_frames()
 	if threads and (who.get_instance_id() != _last_who or tick != _last_tick):
 		_threads.fly(who, hit.at, _node(place[0]), h.at, self)

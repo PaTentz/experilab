@@ -33,7 +33,7 @@ static func _ammo(gun: Gun, hud: Hud) -> Dictionary:
 	var flash: float = hud.perfect_flash if hud != null else 0.0
 	var on_bar: bool = hud == null or hud.gauges.reload_style != 1
 	var low := gun.ammo * 5 <= stats.magazine_size
-	var spare := gun.player.ammo.rounds(gun.player.arsenal.weapon)   # (-1: reloads never run out)
+	var spare := gun.player.ammo.rounds(gun.inst.slot)   # (-1: reloads never run out)
 	var r := {
 		show = gun.ammo < stats.magazine_size or gun.reloading or flash > 0.0 or (spare >= 0 and spare < stats.magazine_size),
 		counts = true,

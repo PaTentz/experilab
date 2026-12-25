@@ -43,10 +43,10 @@ func clear() -> void:
 # ---------------------------------------------------------------- the way
 
 ## A line from `from` to `to` that thins out over `life` seconds: a plain one, or a gun's `beam`.
-func tracer(from: Vector3, to: Vector3, color: Color, width: float, life: float, beam: StreakDef = null, barrel: Node3D = null, whose := ComicWorld.Whose.FLIES) -> void:
+func tracer(from: Vector3, to: Vector3, color: Color, width: float, life: float, beam: StreakDef = null, barrel: Node3D = null, whose := ComicWorld.Whose.FLIES) -> MeshInstance3D:
 	var length := from.distance_to(to)
 	if length < 0.1:
-		return
+		return null
 	var m := _stage.add_mesh(_stage.box, _stage.soft_line(color, 0.0, 1.0, beam, true) if beam != null else _stage.unshaded(color) as Material, color.a)
 	m.set_meta(ComicWorld.WHOSE, whose)   # (whose line goes round it, in the comic)
 	m.global_position = (from + to) * 0.5
@@ -58,6 +58,7 @@ func tracer(from: Vector3, to: Vector3, color: Color, width: float, life: float,
 	else:
 		tw.tween_property(m, "scale", Vector3(0.001, 0.001, length), life)
 	tw.tween_callback(m.queue_free)
+	return m
 
 
 ## A gun's shot on its way (StreakDef), along `way` (its points): a bullet of some length flying at its

@@ -57,7 +57,7 @@ func _hit(h: HitInfo, r: HitResult, f: Fighter) -> void:
 	var at := h.at if h.at != Vector3.ZERO else f.global_position + Vector3.UP * 1.3
 	var strong := clampf(r.damage / look.normal_hit, 0.35, 2.0)
 	var scratch := r.scratch or r.armored                # (it wasn't open: it hardly hurt)
-	if h.cut != null:
+	if h.cut != null and not h.cut.by_bullet:
 		_gash(f, at, h.cut, way, strong, scratch)
 		# the blade throws it out along its own swing, in one flat fan
 		var n := h.cut.plane.normal

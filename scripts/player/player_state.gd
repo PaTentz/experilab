@@ -246,8 +246,7 @@ func update(delta: float) -> void:
 		f |= a.state_flags()
 	if p.wade_mult < 1.0:
 		f |= WADING
-	var held := p.held_handler()   # (whoever works what you hold says what it's doing)
-	if held != null:
+	for held in p.hands():   # (whoever works what you hold says what it's doing)
 		if held.aim_amount_now() >= Gun.SCOPED_AT:
 			f |= AIMING
 		if held.reloading_now():

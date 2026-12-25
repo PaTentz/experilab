@@ -274,7 +274,7 @@ func _knock(stopped: float, toward: Vector3) -> void:
 	var force := clampf(stopped / 20.0, 0.35, 1.6)
 	var side := 0.0
 	if toward.length() > 0.01:
-		side = clampf((_sword.player.camera.global_basis.inverse() * toward.normalized()).x, -1.0, 1.0)
+		side = clampf(_seen(toward).x, -1.0, 1.0)
 	var a := BladeAction.new(Vector3(1.4, side * 0.6, 0.9) * force)
 	a.key_pose(0.0, was)
 	a.key(0.04, was.hand + Vector3(-side * 0.04, 0.04, 0.07) * force, (was.dir + Vector3(0.0, 0.3, 0.2) * force).normalized())
@@ -287,7 +287,7 @@ func _next_pose(toward: Vector3) -> int:
 	var poses := SwordPath.POSES
 	var pick: Array = range(poses.guard_dir.size())
 	if toward.length() > 0.01:
-		var v := _sword.player.camera.global_basis.inverse() * toward.normalized()
+		var v := _seen(toward)
 		if v.y > 0.35:
 			pick = poses.poses_above
 		elif v.y < -0.3:
@@ -301,6 +301,11 @@ func _next_pose(toward: Vector3) -> int:
 	if pick.is_empty():
 		pick = range(poses.guard_dir.size()).filter(other)
 	return pick.pick_random()
+
+
+## The way to what hit it, across your view as the blade's poses have it (the other way round in your left hand).
+func _seen(toward: Vector3) -> Vector3:
+	return _sword.sided(_sword.player.camera.global_basis.inverse() * toward.normalized())
 
 
 ## The meter ran out: the blade is knocked out wide and low, no guard or slash for a moment.

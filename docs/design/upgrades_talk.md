@@ -623,3 +623,18 @@ Five fresh readers looked at it (a player, a builder, somebody with another way,
 **Another way that lost, but has something:** weapons you don't hold that go off when you dash, guard, kill (50 upgrades from 15 things). The game would play itself. Worth keeping from it: your moves could count as a hand (dash through your own bullet).
 **For when the parry is talked about again, not before:** a perfect guard could leave his blow in the air for your other hand.
 **Asked by Claude:** the cut bullet first, before the bare hands?
+
+**User (2026-12-26):** "how does ultrakills parry the shots work? i am wondering" Answered; nothing decided about the parry.
+**User (2026-12-26):** "ok if you dont need something else you can start." So the first thing gets built, the way Claude had asked: the cut bullet before the bare hands. That order is Claude's pick, they didn't object.
+
+## 2026-12-26: the first try, built
+
+In its own copy (branch `two-hands`), not in the game until they say so. How it works: [../weapons.md](../weapons.md), "Two weapons at once".
+
+- **Sword in the left hand, cannon in the right** (theirs, from the example). Left click, right click. Her left arm is there too, so no "sword right at first".
+- **F and both side mouse buttons guard, B swaps the two** (theirs). The wheel went to the middle mouse button, R is the cannon's charged shot (Claude's picks).
+- **The cut bullet** (theirs). Both halves fly where you look, each as strong as the shot (their "double damage"). Claude's guesses, all in the Lab: the line hangs 0.3 s, the second half comes a moment after
+  the first, a tiny freeze. A half that kills cuts him apart along your slash (Claude's).
+- **Not there yet:** two guns or two swords at once, seen from behind, punches (both hands are full), upgrades, choosing in Endless.
+
+**To find out when they play it:** do they go on doing it by themselves? Do they turn to send the halves into somebody else? Is a gun in one hand and a sword in the other too much with the guard?

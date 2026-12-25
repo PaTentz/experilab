@@ -7,8 +7,8 @@ static func bind(gun: Gun) -> void:
 	var arsenal := gun.player.arsenal
 	gun.fired.connect(func() -> void:
 		Telemetry.count("shots")
-		Telemetry.count("shots_" + _name(arsenal.weapon))
-		var b := Telemetry.burst_for(arsenal.weapon)
+		Telemetry.count("shots_" + _name(gun.inst.slot))
+		var b := Telemetry.burst_for(gun.inst.slot)
 		b["shots"] += 1
 		if gun.last_shot.second:
 			b["second"] = int(b.get("second", 0)) + 1
@@ -34,7 +34,7 @@ static func bind(gun: Gun) -> void:
 	gun.hot_reloaded.connect(func(slot: int) -> void: Telemetry.log_event("hot_reload", {"w": _name(slot)}))
 	gun.shot.connect(func(a: Vector3, b: Vector3, hit_target: bool, hit_world: bool) -> void:
 		if hit_target:
-			Telemetry.burst_for(arsenal.weapon)["dist"].append(a.distance_to(b))
+			Telemetry.burst_for(gun.inst.slot)["dist"].append(a.distance_to(b))
 			Telemetry.note("impact_target")
 		elif hit_world:
 			Telemetry.note("impact_world"))

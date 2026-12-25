@@ -176,7 +176,7 @@ func _process(delta: float) -> void:
 
 
 func _place_launcher(delta: float, out: bool) -> void:
-	launcher.visible = grapple.launcher_size > 0.0
+	launcher.visible = grapple.launcher_size > 0.0 and not grapple.player.arsenal.paired()   # (a weapon in each hand: only the chain)
 	var cam := grapple.player.camera
 	var reeling := out and grapple.state == Grapple.HOOKED and grapple.is_reeling()
 	# The kick is a spring.

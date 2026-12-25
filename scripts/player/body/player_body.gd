@@ -3,7 +3,7 @@ extends Node3D
 ## Who you are, and what you see of yourself (scenes/player/body/player_body.tscn, on the Player): the arm that holds your weapon, the
 ## left one that punches and holds the hook, your legs. Looks only: it goes where the weapons, the fist and the hook
 ## already are, after they moved (docs/design/player_body.md). A weapon is held where its scene has a HandHold named "Hand";
-## one without it has no arm.
+## one without it has no arm. A weapon in each hand (Arsenal.two_weapons): the left one is held by the right arm seen in a mirror.
 
 signal became   ## you play another one now (`who`)
 
@@ -34,6 +34,7 @@ const PUNCH_SIZE := 1.9   ## how big the fist is next to the old block's own gro
 @onready var lower: BodyLegs = $Legs
 
 var weapon_arm: BodyArm
+var left_weapon_arm: BodyArm   ## (two weapons) holds the one in your left hand; made the first time there is one
 var punch_arm: BodyArm
 var hook_arm: BodyArm
 
@@ -78,6 +79,19 @@ func _take(set_of_arms: Node) -> void:
 	weapon_arm = set_of_arms.get_node("WeaponArm")
 	punch_arm = set_of_arms.get_node("PunchArm")
 	hook_arm = set_of_arms.get_node("HookArm")
+	left_weapon_arm = null   # (it hung on the arms before)
+
+
+## The arm that holds a weapon, the other way round: what it holds is drawn like that too (Sword, GunView).
+func _make_left_weapon_arm() -> void:
+	var mirror := Node3D.new()
+	mirror.name = "Mirror"
+	mirror.transform = MirroredMesh.MIRROR
+	weapon_arm.get_parent().add_child(mirror)
+	left_weapon_arm = (BackgroundReader.here(weapon_arm.scene_file_path) as PackedScene).instantiate()
+	left_weapon_arm.name = "LeftWeaponArm"
+	MirroredMesh.set_right(left_weapon_arm)
+	mirror.add_child(left_weapon_arm)   # (last: as it's added it marks all its meshes as drawn in front of the world)
 
 
 func _process(delta: float) -> void:
@@ -87,8 +101,9 @@ func _process(delta: float) -> void:
 		delta = 0.0
 	global_transform = player.camera.global_transform
 	if who == KERES:
-		for arm: BodyArm in [weapon_arm, punch_arm, hook_arm]:
-			arm.hand_size = hand_size
+		for arm: BodyArm in [weapon_arm, left_weapon_arm, punch_arm, hook_arm]:
+			if arm != null:
+				arm.hand_size = hand_size
 	_hold_weapon(delta)
 	_punch(delta)
 	_hold_hook(delta)
@@ -96,12 +111,24 @@ func _process(delta: float) -> void:
 
 
 func _hold_weapon(delta: float) -> void:
-	var by := player.held_handler()
-	var hold: HandHold = by.hand_hold() if arms and by != null else null
-	if hold == null or not hold.is_visible_in_tree():
+	var right := false
+	var left := false
+	for by in player.hands():
+		var hold: HandHold = by.hand_hold() if arms else null
+		if hold == null or not hold.is_visible_in_tree():
+			continue
+		if not by.in_left():
+			right = true
+			_reach(weapon_arm, hold, by.view_squeeze(), delta)
+			continue
+		left = true
+		if left_weapon_arm == null:
+			_make_left_weapon_arm()
+		_reach(left_weapon_arm, hold, by.view_squeeze(), delta, MirroredMesh.MIRROR)
+	if not right:
 		weapon_arm.rest()
-		return
-	_reach(weapon_arm, hold, by.view_squeeze(), delta)
+	if not left and left_weapon_arm != null:
+		left_weapon_arm.rest()
 
 
 func _hold_hook(delta: float) -> void:
@@ -117,10 +144,10 @@ func _hold_hook(delta: float) -> void:
 	_reach(hook_arm, hold, gear.squeeze, delta)
 
 
-## An arm to a HandHold, wherever it is now.
-func _reach(arm: BodyArm, hold: HandHold, squeeze: float, delta: float) -> void:
+## An arm to a HandHold, wherever it is now. `mirror`: the arm hangs in it, and so does what it holds.
+func _reach(arm: BodyArm, hold: HandHold, squeeze: float, delta: float, mirror := Transform3D.IDENTITY) -> void:
 	var flat := Transform3D(Basis.from_scale(Vector3(1.0 / squeeze, 1.0 / squeeze, 1.0)), Vector3.ZERO)   # (out of its own field of view)
-	var at := flat * global_transform.affine_inverse() * hold.global_transform
+	var at := mirror * flat * global_transform.affine_inverse() * hold.global_transform
 	if hold.reverse:
 		at.basis = at.basis * Basis(Vector3.UP, PI)
 	arm.reach(at, hold.pose, hold.size * at.basis.x.length(), hold.turns, squeeze, delta)

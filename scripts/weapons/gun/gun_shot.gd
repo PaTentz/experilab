@@ -15,6 +15,9 @@ var pellets := 1
 var spread := 0.0            ## how far off-centre each may go (tangent units)
 var pierce := 0              ## how many enemies each goes through before it stops
 var close_hits := 0          ## how many landed point blank (WeaponStats.close_range), counted as they land
+var cut: BladeCut            ## a blade cut it in two and this is one half (CutBullet): what it kills falls apart along that cut; null = whole
+var seen_from := Vector3.INF ## where its streak starts (INF: at the end of the barrel)
+var look: StreakDef          ## how it looks on its way (null: its gun's)
 
 
 ## `second`: its second shot (right mouse), with `rounds` rounds at once; null: a normal one. Its damage
@@ -46,6 +49,23 @@ static func of(gun: Gun, second_: WeaponAction, rounds: int) -> GunShot:
 		s.pellets = 1
 		s.scale = stats.second_damage * boost * fast
 		s.damage = s.action.shot.damage * s.scale
+	return s
+
+
+## Half of this shot, cut in two along `along` by a blade: `share` of its damage, everything else as it is.
+func half(share: float, along: BladeCut) -> GunShot:
+	var s := GunShot.new()
+	s.action = action
+	s.id = CutBullet.HALF
+	s.second = second
+	s.boosted = boosted
+	s.charge = charge
+	s.damage = damage * share
+	s.scale = scale * share
+	s.pellets = pellets
+	s.spread = spread
+	s.pierce = pierce
+	s.cut = along
 	return s
 
 

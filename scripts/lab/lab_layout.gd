@@ -46,6 +46,7 @@ const TABS := [
 		["All guns: recoil and shot feel", ["Loadout", "Camera/Recoil"]],
 		["All guns: ammo", ["Ammo"]],
 		["All weapons: switching and carrying", ["Switching", "Loadout/Loadout", "Carrying"]],
+		["Two weapons: the cut bullet", ["Cut bullet"]],
 		["All weapons: how they look in your hands", ["FX/Held weapon", "Gun motion"]],
 		["Landing ring (bow and bombs)", ["Landing marker"]],
 	]],

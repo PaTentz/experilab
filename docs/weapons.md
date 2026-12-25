@@ -12,6 +12,7 @@ grew: [history/weapons_history.md](history/weapons_history.md).
 - [What its hits are](#what-its-hits-are): tags, conditions, extra effects, more damage at speed
 - [Arcing shots](#arcing-shots-and-things-that-come-back), [Swung weapons](#swung-weapons), [Heat](#heat)
 - [The holder](#the-holder-arsenal), [Handlers](#handlers-who-works-a-weapon), [Weapon events](#weapon-events), [The model in your hands](#the-model-in-your-hands)
+- [Two weapons at once](#two-weapons-at-once), [What two weapons do together](#what-two-weapons-do-together)
 - [Carrying](#carrying-what-you-have-and-how-you-switch), [Ammo](#ammo)
 - [The test range](#the-test-range) and the other ways to try a weapon
 
@@ -171,6 +172,39 @@ speed (`fov_mult`, `look_mult`, `move_mult`), what happens when it's put away. T
 
 A new weapon in one of these families is only files. A new family is a new handler and a new `kind`.
 
+## Two weapons at once
+
+Lab > Weapons > All weapons: switching and carrying > **Hold Two Weapons** (`Arsenal.two_weapons`; off = one, as always). A blade and a gun are held together, one in each hand; any other weapon you take
+out is held alone, and plays with its usual keys. In first person: from behind (F5) she still shows only the sword.
+
+| Key | Action in the input map | With two weapons |
+|---|---|---|
+| Left click | `fire` | the weapon in your left hand |
+| Right click | `aim` | the weapon in your right hand |
+| F, both side mouse buttons | `guard` | guard and parry, whichever hand the blade is in |
+| R | `second_ability` | the gun's second use (with magazines on, R reloads as well) |
+| B | `swap_hands` | the two change hands |
+| Middle mouse, held | `weapon_radial_two` | the weapon wheel (B is taken) |
+
+- `player.hands()` = who works what you hold, one or two handlers. `arsenal.slot` is still the one of them the rest of the game calls "the weapon in your hands"; ask `in_hands(slot)`, `slot_of(handler)`,
+  `hand_of(handler)` when it matters which one. `Arsenal._with` says which weapons go together.
+- `WeaponButtons.button_of(action, hand)` is the one place that says which button an action is on.
+- A weapon is made for the right hand. In the left one it is drawn in a mirror: a handler turns what it works out itself with `sided()` / `sided_turn()`, your left arm is the right one with its shapes
+  turned round (`MirroredMesh`).
+- Two guns or two blades at once: not yet. Each kind has one handler (`Gun`, `Sword`), so that needs a second one of it.
+- No punch while both hands are full.
+- Still to do from behind (`ThirdPersonBody`): the second weapon in her other hand; a shot's kick stops the slash she is making (`gun.fired`); she lowers the sword when only the gun changes
+  (`swap_pose()`, should be `swap_pose_of(held_handler())`).
+
+## What two weapons do together
+
+Always a file of its own in `scripts/weapons/together/`, and a node on the player: it listens to both weapons (their signals, `player.arsenal`'s events), and neither weapon knows of it. So a new one never
+touches the weapons, and one that isn't fun is thrown away by deleting its file and its node. It says when it happened with a named moment of its own (`player.did`), which the style meter can listen to.
+
+- **The cut bullet** (`CutBullet`, Lab > Weapons > Two weapons: the cut bullet): shoot, and cut while the shot's line hangs in the air. Both halves fly where you look, each as strong as the shot
+  (`GunShot.half`). A half's hit carries the cut's plane, so who it kills falls apart the way your blade went. It isn't the blade touching him, though (`BladeCut.by_bullet`): it wounds like a bullet,
+  puts no blood on your sword and doesn't cut the Tapeworm through.
+
 ## Weapon events
 
 Every weapon tells the same things on `player.arsenal`, with its `WeaponDef` and the action's id:
@@ -196,7 +230,7 @@ Your hand holds a weapon where its scene has a `HandHold` called `Hand`; a weapo
 `Loadout` (scripts/weapons/loadout.gd), Lab > Weapons > All weapons: switching and carrying. How the final game does this isn't decided, so each choice is a switch:
 
 - **Carry**: everything there is, or a loadout of a few slots that you fill on the pause menu's LOADOUT page.
-- **Switching**: number keys, mouse wheel, or a ring of weapons (hold B).
+- **Switching**: number keys, mouse wheel, or a ring of weapons (hold B; the middle mouse button with two weapons).
 - **Changing the loadout**: anywhere, outside fights, or only at a loadout rack (`scenes/level_kit/gameplay/loadout_rack.tscn`). After a death L opens the page.
 
 ## Ammo

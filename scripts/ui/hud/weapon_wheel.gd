@@ -39,7 +39,7 @@ func _draw_pad_wheel(c: Vector2) -> void:
 		if lit:
 			_draw_glow(c + way * RADIUS)
 			_draw_pointer(c, way, RADIUS)
-		_draw_name(c + way * RADIUS, weapon, lit, weapon == player.arsenal.weapon)
+		_draw_name(c + way * RADIUS, weapon, lit, player.arsenal.in_hands(weapon))
 	var pages: int = Pad.wheel_pages()
 	if pages > 1:
 		for i in pages:
@@ -69,12 +69,12 @@ func _draw_mouse_wheel(c: Vector2) -> void:
 		if lit:
 			lit_way = way
 			_draw_glow(at)
-		_draw_name(at, weapons[i], lit, weapons[i] == player.arsenal.coming())
+		_draw_name(at, weapons[i], lit, player.arsenal.will_hold(weapons[i]))
 		var over := at - Vector2(UiStyle.hud_text_w(key, 12, font) * 0.5, (LIT_SIZE if lit else NAME_SIZE) * 0.9)
 		UiStyle.hud_text(self, over, key, 12, Color(1, 1, 1, 0.45), font)
 	if lit_way != Vector2.ZERO:
 		_draw_pointer(c, lit_way, radius)
-	var hint := "move the mouse to a weapon, let go of %s" % Keys.name_of("weapon_radial", false, false)
+	var hint := "move the mouse to a weapon, let go of %s" % Keys.name_of(lo.radial_action(), false, false)
 	UiStyle.hud_text(self, c + Vector2(-UiStyle.hud_text_w(hint, HINT_SIZE, font) * 0.5, radius + 70.0), hint, HINT_SIZE, Color(1, 1, 1, 0.6), font)
 
 

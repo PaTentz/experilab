@@ -13,6 +13,7 @@
 [ext_resource type="Script" uid="uid://b0x561gknoan4" path="res://scripts/player/interactor.gd" id="p_interactor"]
 [ext_resource type="Script" uid="uid://cipyqsgqpvf6g" path="res://scripts/weapons/arsenal.gd" id="p_arsenal"]
 [ext_resource type="Script" uid="uid://dir8ykutieg6n" path="res://scripts/weapons/landing_marker.gd" id="p_landingmarker"]
+[ext_resource type="Script" path="res://scripts/weapons/together/cut_bullet.gd" id="p_cutbullet"]
 [ext_resource type="Script" uid="uid://clmf8qxx1ffur" path="res://scripts/combat/threat_reader.gd" id="p_threatreader"]
 [ext_resource type="Script" uid="uid://cwtxuqe55wdwb" path="res://scripts/items/items.gd" id="p_items"]
 [ext_resource type="Script" uid="uid://bxonacxghqgm3" path="res://scripts/items/heal_flask.gd" id="p_healflask"]
@@ -148,6 +149,14 @@ File: scripts/weapons/landing_marker.gd
 In the Lab (F1): Weapons > Landing ring (bow and bombs)
 A number saved in the Lab wins over the one here."
 script = ExtResource("p_landingmarker")
+player = NodePath("..")
+
+[node name="CutBullet" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "Two weapons at once: your blade cuts your own bullet in two, and both halves fly where you look.
+File: scripts/weapons/together/cut_bullet.gd
+In the Lab (F1): Weapons > Two weapons: the cut bullet
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_cutbullet")
 player = NodePath("..")
 
 [node name="ThreatReader" type="Node" parent="." node_paths=PackedStringArray("player")]
