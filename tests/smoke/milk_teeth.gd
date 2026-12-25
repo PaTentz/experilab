@@ -286,6 +286,34 @@ func _dies(player) -> void:
 		_check("milk teeth: %s" % ("your fist sends it off in one piece" if kind == &"punch" else "shot, it cracks open down the middle"), f.health.is_dead and (open < 0.05 if kind == &"punch" else open > 0.6), open)
 		await _frames(5)
 
+	# The Lab puts its settings on all of them again as others come and go, dead ones that are still there too: each stays the tooth it is.
+	bodies.clear()
+	await _hitstop_over()
+	var lab: Node = root.get_node("Lab")
+	var teeth := {}
+	for i in 3:
+		var f = _spawn_fighter(player.global_position + Vector3((i - 1) * 3.0, 0, -8.0), {}, TOOTH)
+		teeth[["alive", "a friend's", "dead"][i]] = f
+	await _frames(3)
+	var there: Node = teeth["a friend's"].get_node("Body/Rig")
+	there.look_like(1 + there.is_kind % 3, 1.07, -1.0)
+	_combat().strike(teeth["dead"], &"shot", 1.0, _combat().center(teeth["dead"]))
+	await _until(func() -> bool: return not bodies.all.is_empty(), 60)
+	var looked := {}
+	var has_it := {}
+	for who: String in teeth:
+		var rig: Node = teeth[who].get_node("Body/Rig")
+		looked[who] = rig.looks_like()
+		has_it[who] = lab.section_titles().any(func(s: String) -> bool: return s.begins_with("Milk Teeth") and lab.find_section(s).owners("kind").has(rig))
+	lab._apply_all()   # (as F2, a preset or a friend's game does)
+	for who: String in teeth:
+		looked[who] = [looked[who], teeth[who].get_node("Body/Rig").looks_like()]
+	var cracked: Node = teeth["dead"].get_node("Body/Rig")
+	var on_halves := cracked.find_children("Root*", "MeshInstance3D", true, false).filter(func(r: Node) -> bool: return r.get_parent() == cracked.left or r.get_parent() == cracked.right).size()
+	_check("milk teeth: the Lab's settings put on all of them again: a living one, a friend's and a dead one that's still there stay the teeth they are",
+		teeth["dead"].health.is_dead and on_halves >= 2 and not has_it.values().has(false) and looked.values().all(func(l: Array) -> bool: return l[0] == l[1]), [looked, has_it, on_halves])
+	await _gone(teeth.values())
+
 	# One swing, and all it touches.
 	bodies.clear()
 	var them := []
