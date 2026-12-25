@@ -114,3 +114,9 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - **The two ideas help each other:** with a base of 8 she runs about 10 at S to SS, today's speed, and 11.2 at X. They're at S or higher about 70% of the time in fights. So a slower base isn't a slower game, today's speed is what she gets by killing.
 - **Worst:** the rank only counts in fights. Walking round VERTIGO, and the first seconds of every fight, she'd be slower than today.
 - **Order:** the base first, by feel, in the Lab. The feeding is tuned after it.
+
+**User:** "what is the optimal?"
+**Claude's answer (nothing agreed): the rank, a base of 8, up to 40% more at X.** 8 at D, 11.2 at X. Why 8: worked out from the time they spend at each rank in the 40 newest recordings, she then runs 10 on average in fights, exactly as today (7.9 in Endless, 8.1 against bosses). So the fights stay about as they are tuned, only up and down instead of flat. With +25% the base would be 8.6 to 8.7, with +50% 7.5 to 7.7. The 40% itself is a guess, to be felt.
+- **Assumes** they climb the ranks as fast with a slower start. Nobody played it.
+- **Three settings go together,** or she's faster in the air than on the ground: Run Speed, Air Move Speed, Dash Exit Speed (all 10 today). Being fed has to raise all three. Her haste: the same share on her cuts, base open.
+- Most enemies already run faster than she does (up to 20), so she dashes away from them, as today.
