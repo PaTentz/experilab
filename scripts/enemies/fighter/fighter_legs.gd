@@ -8,6 +8,7 @@ extends RefCounted
 const TOO_LONG := 2.5    ## it doesn't start to run past you from where it would take longer than this (seconds)...
 const GIVES_UP := 4.0    ## ...and drops it when its wind-up still can't begin after this
 const LOOKS_AHEAD := 1.5 ## where you'll be is worked out this far ahead at most (seconds)
+const LOOKS_OVER := 0.2  ## where it looks as it runs at you is evened out over this long (seconds): where you'll be changes at every dash and turn of yours, and its body would whip to and fro
 const NEAR := 1.0        ## this close to the place it passes you at, its line is fixed, if its blow hasn't fallen by then (metres)
 const HURRY_LEAST := 0.6 ## you get away from it as it winds up: the rest of that goes at this share of its speed at least, for the blow to fall right. Never faster than its own
 const SLOWEST := 0.35    ## you come at it, or it was close to begin with: it slows its run down to this share of its pace at most
@@ -25,6 +26,7 @@ var _since := 0.0        # seconds it has been at it
 var _side := 0.0         # it comes by on this side of the way it goes: 1 = right, -1 = left, 0 = not chosen yet
 var _passes := Vector3.ZERO   # where it comes by you
 var _along := Vector3.ZERO    # which way it goes there (flat)
+var _looks := Vector3.ZERO    # which way it looks until its line is fixed (flat): _along, evened out
 var _done := false       # it ran its line
 var _brakes := true      # it stops at the end of it (Stops After, or a wall there)
 
@@ -43,6 +45,7 @@ func begin(m: MoveDef) -> void:
 	_since = 0.0
 	_side = 0.0
 	_along = Vector3.ZERO
+	_looks = Vector3.ZERO
 	_done = false
 
 
@@ -78,7 +81,9 @@ func stop() -> void:
 
 ## Where it looks while it does that: along its way past you. INF: at you.
 func faces() -> Vector3:
-	return f.global_position + _along * 10.0 if f.move != null and _does == MoveDef.Legs.PAST_YOU and _along != Vector3.ZERO else Vector3.INF
+	if f.move == null or _does != MoveDef.Legs.PAST_YOU or _along == Vector3.ZERO:
+		return Vector3.INF
+	return f.global_position + (_along if line != Vector3.INF else _looks) * 10.0
 
 
 ## Is it still on its way past you? Then its move isn't over, however short its animation is.
@@ -105,6 +110,7 @@ func _run_past(m: MoveDef, delta: float) -> void:
 		return
 	if f.target_alive():
 		_aim(m)
+		_looks = _along if _looks == Vector3.ZERO else _looks.lerp(_along, 1.0 - exp(-delta / LOOKS_OVER))
 	var pace := _pace(m)
 	var left := f.time_to_blow() * hurry   # (as fast as it winds up anyway)
 	var takes := _arrives()

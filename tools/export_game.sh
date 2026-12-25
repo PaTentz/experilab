@@ -37,6 +37,13 @@ grep "ERROR" "$WORK/export.log" | grep -vE '"!is_inside_tree\(\)" is true. Retur
 [ $CODE = 0 ] && [ -f "$NEW_GAME/EXPERILAB.pck" ] || { tail -20 "$WORK/export.log"; echo "It didn't work (Godot said $CODE). What was in $TO is still there."; exit 1; }
 
 if [ "$CHECK" != "--check" ]; then
+	# What works in the project may not work in an exe (Big Mouth and Potluck, 2026-12-25): the new one reads all its scripts, before the last one goes.
+	echo "The new game reads all its scripts..."
+	timeout 120 "$NEW_GAME/EXPERILAB.exe" --headless --audio-driver Dummy -- --lab-defaults --read-scripts > "$WORK/scripts.log" 2>&1
+	if ! grep -qE "^SCRIPTS READ [0-9]{3,}, BROKEN 0 " "$WORK/scripts.log"; then
+		grep -A1 "SCRIPT ERROR\|^SCRIPTS READ" "$WORK/scripts.log" | head -20
+		echo "Some scripts don't work in the exe. What was in $TO is still there."; exit 1
+	fi
 	(cd "$NEW_GAME" && powershell -NoProfile -Command "Compress-Archive -Path EXPERILAB.exe, EXPERILAB.pck, *.dll -DestinationPath EXPERILAB.zip") || exit 1
 fi
 mv -f "$NEW_GAME"/* "$TO"/ || { echo "Couldn't put it in $TO: is the game open?"; exit 1; }

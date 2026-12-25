@@ -223,7 +223,38 @@ func _swipes(player) -> void:
 	var up := await _until(func() -> bool: return f.health.is_dead or not f.is_down(), 180)
 	_check("headless chicken: he gets up again, if you let him", up, f.is_down())
 	await _gone([f])
+	await _steady(player)
 	await _over(player)
+
+
+# You run small rounds, turn back, dash: he can't know where you'll be, and what he thinks changes all the time. His body doesn't whip to and fro after
+# that (it did, 5 to 10 times in these twelve goes: FighterLegs.LOOKS_OVER), and as he strikes he looks along the line he runs.
+func _steady(player) -> void:
+	var jerks: Array[int] = []
+	var sideways: Array[float] = []
+	var ran := 0
+	player.invulnerable = true
+	for go in 12:
+		var f = await _meet(player, CHICKEN, 14.0, true)
+		var turns := PackedFloat32Array()
+		var was: float = f.rotation.y
+		var strikes := false
+		for i in 300:
+			ran += 1
+			player.velocity = Vector3(sin(ran * 0.11), 0, cos(ran * 0.11)) * (1.0 if (ran / 70) % 2 == 0 else -1.0) * (60.0 if ran % 45 < 8 else 16.0)
+			await physics_frame
+			turns.append(rad_to_deg(angle_difference(was, f.rotation.y)))
+			was = f.rotation.y
+			if f.stage == Fighter.Stage.STRIKE and not strikes:
+				sideways.append(snappedf(rad_to_deg((-f.global_basis.z).angle_to(f.legs.faces() - f.global_position)), 0.1))
+			strikes = f.stage == Fighter.Stage.STRIKE
+		jerks.append(_shivers(turns))
+		await _gone([f])
+	player.velocity = Vector3.ZERO
+	sideways.sort()
+	var all: int = jerks.reduce(func(a: int, b: int) -> int: return a + b, 0)
+	_check("headless chicken: you dash to and fro and his body doesn't jerk, and he looks where he runs as he strikes", sideways.size() >= 6 and all <= 4 and sideways[sideways.size() / 2] < 12.0,
+		{"jerks": jerks, "off his way": sideways})
 
 
 ## One of them killed by `kind`, with the blow your weapon makes. [him, his body or null, what he does then]
@@ -437,6 +468,8 @@ func _hall() -> void:
 	# You stand upstairs, 5 m up.
 	var stand := Vector3(40.0, 5.1, -20.0)
 	var up_there := {}
+	var stands := {}
+	var longest := 0   # (ticks one of them stood on the way: pushing against the side of the ramp, or under the edge it fell from)
 	var t := 0
 	while t < 1200 and up_there.size() < 15:
 		player.global_position = stand
@@ -446,6 +479,10 @@ func _hall() -> void:
 		for f in _living(them):
 			if absf(f.global_position.y - stand.y) < 1.0 and f.global_position.distance_to(stand) < 6.0:
 				up_there[f] = true
+			var stood: bool = f.flight == null and not up_there.has(f) and t > 30 and Vector2(f.velocity.x, f.velocity.z).length() < 1.0
+			stands[f] = stands.get(f, 0) + 1 if stood else 0
+			longest = maxi(longest, stands[f])
 	_check("headless chicken: you go upstairs, and all but one of them at the most come up there too", up_there.size() >= 15, [up_there.size(), snappedf(t / 60.0, 0.1)])
+	_check("headless chicken: on their way up there none of them stands pushing against a ramp or below an edge", up_there.size() > 0 and longest < 50, longest)
 	player.invulnerable = false
 	await _mode_back()

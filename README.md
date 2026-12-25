@@ -162,6 +162,7 @@ The rest is in [scripts/README.md](scripts/README.md#rules).
 
 `bash tools/export_game.sh <folder>` makes the .exe and a zip of it, from a copy of the project (your open editor doesn't get in the way), in about 10
 minutes. Godot needs its export templates for it: Editor > Manage Export Templates. What goes in is in `export_presets.cfg`. A build starts from the tuning in `lab/presets/MAIN.json` and knows which commit it was made from.
+Some things work in the project and not in an exe, so the new one first reads all its scripts: does one not work there, you hear which, and your last build stays.
 
 ## Words you will meet
 

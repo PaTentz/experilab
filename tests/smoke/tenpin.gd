@@ -338,13 +338,13 @@ func _dead(player) -> void:
 				with.cut = load("res://scripts/combat/blade_cut.gd").make(at, Vector3(0.15, 1, 0).normalized(), Vector3(1, -0.15, 0).normalized(), Color.WHITE)
 			_combat().strike_bare(o, &"hit" if how == "shot" else &"punch", 10.0, at, with)
 		await _frames(120)
-		var up := 0
-		var pieces := 0
-		for d in bodies.all:
-			for p in d.pieces:
-				pieces += 1
-				up += int(p.global_basis.y.y > 0.8 and p.box.size.y > 0.5)
-		stands[how] = [up, pieces]
+		var upright := {}
+		for i in 15:   # (a head that still rolls is upright for a moment each time round: that's not standing)
+			for d in bodies.all:
+				for p in d.pieces:
+					upright[p] = upright.get(p, 0) + int(p.global_basis.y.y > 0.8 and p.box.size.y > 0.5)
+			await _frames(1)
+		stands[how] = [upright.values().count(15), upright.size()]
 		await _gone(them)
 	_check("tenpin: cut in two or shot, two seconds later no piece of it stands upright", stands.values().all(func(r: Array) -> bool: return r[0] == 0 and r[1] >= 4) and stands["cut"][1] >= 8, stands)
 	await _over(player)

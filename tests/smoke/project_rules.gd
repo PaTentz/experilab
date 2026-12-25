@@ -252,6 +252,15 @@ func _compile_checks() -> void:
 		var s: Script = load(path)
 		return s == null or not s.can_instantiate())
 	_check("compile: every game script compiles (%d), even ones no test loads" % scripts.size(), bad.is_empty(), bad)
+	# An exe doesn't know a bare free(), and a script with one doesn't load there at all: Big Mouth and Potluck wouldn't have worked in it (2026-12-25).
+	# (What else an exe doesn't know: it reads all its scripts as it is made, tools/export_game.sh.)
+	var bare := RegEx.create_from_string(r'(?m)^[^#"\n]*(?<![\w.])(?:self\.)?free\(\)')
+	var breaks := []
+	for path in scripts:
+		for m: RegExMatch in bare.search_all(FileAccess.get_file_as_string(path)):
+			breaks.append(path.get_file() + ": " + m.get_string().strip_edges())
+	_check("compile: no bare free(), an exe can't read it: queue_free() (checker catches one, and no something.free())", breaks.is_empty()
+		and bare.search("\tvar a := 1\n\tfree()\n") != null and bare.search("\tnode.free()\n\t# free()\n\tqueue_free()\n") == null, breaks)
 	_dead_code_checks(scripts)
 	# Every material file lives under assets/materials/ (world ones at its top, the rest in folders).
 	var mats: Array = (Array(_files_in("res://scenes", ".tres", 0)) + Array(_files_in("res://resources", ".tres", 200)) + Array(_files_in("res://assets", ".tres", 50))).filter(

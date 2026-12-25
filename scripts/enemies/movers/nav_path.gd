@@ -19,6 +19,8 @@ const GOAL_MOVED := 1.5      ## ...and only once the goal moved this far (metres
 const REFRESH_MAX := 1.5     ## ...or this long passed anyway (a door opened, a wall went)
 const OWN_FLOOR := 4.0       ## a goal up to this much higher or lower (metres) is still meant to be on its own floor (you jumped)
 const FLOOR := 1.5           ## (by its own map) this much higher or lower is another floor (metres)
+const TIGHT := 0.5           ## it ran into something as it cut a corner (stuck()): now it goes on to this share of corner_reached before it turns...
+const TIGHT_FOR := 1.0       ## ...for this long (seconds)
 const EDGE_STEP := 1.0       ## it looks for the edge this far at a time, and stays this far from it (metres)
 
 var path := PackedVector3Array()   ## last path (for the debug view)
@@ -33,6 +35,8 @@ var _i := 1
 var _refresh := 0.0
 var _since := 0.0                  # (seconds since the last query)
 var _goal_was := Vector3.INF       # (the goal at the last query)
+var _height_was := 0.0             # (how high it was itself then)
+var _tight := 0.0                  # (seconds it still goes right up to its corners)
 var layers := 1                    ## the navigation layers it paths on (LevelNav.layers_for: walkers lava can't hurt cross it)
 var own_map := RID()               ## a map of its own (LevelNav.map_with_room: a tall one goes round a low gate). It never leaves that: you where it can't go, it stands as near as it gets
 
@@ -54,7 +58,10 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 	var pos := body.global_position
 	_refresh -= delta
 	_since += delta
-	if _goal_was == Vector3.INF or (_refresh <= 0.0 and (goal.distance_squared_to(_goal_was) > GOAL_MOVED * GOAL_MOVED or _since >= REFRESH_MAX)):   # (an empty path - off the navmesh - waits too: each query of a big map costs ~0.2 ms)
+	_tight -= delta
+	if _goal_was == Vector3.INF or (_refresh <= 0.0 and (goal.distance_squared_to(_goal_was) > GOAL_MOVED * GOAL_MOVED or _since >= REFRESH_MAX
+			or absf(pos.y - _height_was) > FLOOR)):   # (it fell off an edge: from up there it looked different)
+		_height_was = pos.y   # (an empty path - off the navmesh - waits too: each query of a big map costs ~0.2 ms)
 		_since = 0.0
 		_goal_was = goal
 		_refresh = REFRESH * randf_range(0.8, 1.2)   # (a little each way: walkers that started together don't all query on one frame)
@@ -64,7 +71,7 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 			_look_down(body, goal)
 		_i = 1
 	# Pass corners as they're reached, but never a jump's take-off: the walker jumps there.
-	while _i < path.size() - 1 and _flat(pos, path[_i]) < corner_reached and not _is_link(_i):
+	while _i < path.size() - 1 and _flat(pos, path[_i]) < passes_at() and not _is_link(_i):
 		_i += 1
 	if _i < path.size() - 1 and _is_link(_i):
 		leap = true
@@ -75,6 +82,17 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 	detour = true
 	var c := path[_i]
 	return Vector3(c.x, pos.y, c.z)
+
+
+## A corner counts as passed this near to it (metres).
+func passes_at() -> float:
+	return corner_reached * (TIGHT if _tight > 0.0 else 1.0)
+
+
+## It pushes against something and gets nowhere (a corner cut too short: the side of a ramp): its way anew, and right up to the corners for a while.
+func stuck() -> void:
+	_goal_was = Vector3.INF
+	_tight = TIGHT_FOR
 
 
 ## Where its way ends: at the goal, or as near to it as it gets. INF: it has none.

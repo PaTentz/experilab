@@ -41,7 +41,7 @@ func _find(f: Fighter) -> void:
 				d.add_child(self)
 				return
 		await tree.process_frame
-	free()
+	queue_free()   # (never a bare free(): an exe does not know it, and then none of this script works there)
 
 
 func _physics_process(_delta: float) -> void:

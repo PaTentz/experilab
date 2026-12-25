@@ -3,6 +3,7 @@ extends RefCounted
 ## What the command line asks for (after "--"), done once as the main menu opens:
 ##   --autoplay=blade           skips the menu into that mode (its key or its id) and prints what came up, 4 s in
 ##   --goto=blade               with it, in VERTIGO: you start in front of that fight's door
+##   --read-scripts             reads every script there is, says which don't work, and closes: an exe reads them its own way (tools/export_game.sh)
 ##   --host, --join=127.0.0.1   online at once, for two games on one PC (tests/run_net.sh; who plays them: TEST_BOTS)
 
 const TEST_BOTS: Array[String] = ["res://tests/net/net_bots.gd", "res://tests/net/waves_bots.gd"]   ## (loaded only when asked for, and they needn't be in an exported game)
@@ -19,6 +20,9 @@ static func run(menu: Node) -> void:
 		for bots in TEST_BOTS:
 			if ResourceLoader.exists(bots):
 				BackgroundReader.here(bots).run(menu.get_tree())
+	if args.has("--read-scripts"):
+		menu.get_tree().quit(_read_scripts())
+		return
 	for a: String in args:
 		if a == "--host":
 			(func() -> void:
@@ -29,6 +33,26 @@ static func run(menu: Node) -> void:
 			menu._join.call_deferred(a.get_slice("=", 1))
 		elif a.begins_with("--autoplay="):
 			_autoplay(menu, a.get_slice("=", 1))
+
+
+# How many don't work.
+static func _read_scripts() -> int:
+	var folders: Array[String] = ["res://scripts", "res://prototypes"]
+	var read := 0
+	var broken := PackedStringArray()
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for f in ResourceLoader.list_directory(folder):   # (as they were called in the project: in an exe the files have other names)
+			var path := folder.path_join(f)
+			if f.ends_with("/"):
+				folders.append(path.trim_suffix("/"))
+			elif f.ends_with(".gd"):
+				read += 1
+				var s := BackgroundReader.here(path) as GDScript
+				if s == null or not s.can_instantiate():
+					broken.append(path)
+	print("SCRIPTS READ %d, BROKEN %d  %s" % [read, broken.size(), ", ".join(broken)])
+	return broken.size()
 
 
 static func _autoplay(menu: Node, word: String) -> void:

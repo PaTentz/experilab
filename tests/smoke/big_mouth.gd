@@ -290,6 +290,7 @@ func _chokes(player) -> void:
 	var for_s: float = f.get_node("AfterDeath").left()
 	var b = load("res://scripts/fx/dead/dead_bodies.gd").all.back()
 	var up := []
+	const ON_ITS_BACK := 95   # (ticks: from here on its kicks count)
 	var kicks := [0, 0]
 	var was := {}
 	var lump_seen := [0]
@@ -305,7 +306,7 @@ func _chokes(player) -> void:
 		for sk in trunk.skins:
 			if is_instance_valid(sk) and sk.mesh == rig.lump_mesh.mesh and sk.global_position.distance_to(trunk.middle()) < 1.0:
 				lump_seen[0] += 1
-		if t > 95:   # (on its back: each foot, up and down)
+		if t > ON_ITS_BACK:   # (on its back: each foot, up and down)
 			for i in 2:
 				var foot: float = rig._legs[i][1].global_position.y
 				var rises: bool = foot > was.get(i, foot)
@@ -318,7 +319,7 @@ func _chokes(player) -> void:
 	var said := {"for": snappedf(for_s, 0.01), "really": snappedf(t / 60.0, 0.01), "it opened for it": snappedf(opened[0], 0.01), "ticks with the lump in it": lump_seen[0], "middle, standing": up[20] if up.size() > 20 else -1.0,
 		"middle, lying": [lies.min(), lies.max()] if not lies.is_empty() else [], "kicks turned": kicks, "axle at the lowest": lowest[0]}
 	_check("big mouth: it opens up for its lump, keeps it in its mouth, and takes about three seconds to die of it", opened[0] > 0.6 and lump_seen[0] > 100 and t / 60.0 > 2.2 and t / 60.0 < 4.6, said)
-	_check("big mouth: it falls flat on its back and kicks both legs there, again and again", up.size() > 100 and up[20] > 0.8 and lies.max() < 0.95 and lies.min() > 0.2 and kicks[0] >= 8 and kicks[1] >= 8, said)
+	_check("big mouth: it falls flat on its back and kicks both legs there, again and again", up.size() > 100 and up[20] > 0.8 and lies.max() < 0.95 and lies.min() > 0.2 and kicks.min() >= 4 and kicks.min() >= 4.5 * (t - ON_ITS_BACK) / 60.0, said)   # (it has 2.5 to 3.8 s to die: the longer, the more kicks)
 	await _frames(40)
 	_check("big mouth: then it lies there, and hitting it goes on", is_instance_valid(b) and b.pieces.size() >= 4 and not is_instance_valid(f) and await _shot_to_bits(player, b) >= 1, "")
 

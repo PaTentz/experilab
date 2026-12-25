@@ -53,7 +53,7 @@ func _find(f: Fighter) -> void:
 				_sack.set_instance_shader_parameter(&"holes_b", Vector4(_holes[4], _holes[5], _holes[6], _holes[7]))
 				return
 		await tree.process_frame
-	free()
+	queue_free()   # (never a bare free(): an exe does not know it, and then none of this script works there)
 
 
 # (Cloth floats down flat: it doesn't tip over like a board.)
