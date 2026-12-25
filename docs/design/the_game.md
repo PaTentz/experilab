@@ -88,3 +88,7 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - **For building:** at today's values speed over 10 m/s on the ground is gone at once, so being fed has to raise how fast she runs, a push alone wouldn't be felt.
 
 **Open:** whether there are points 1 and 2, and who wrote the text. Is Keres her, or the system inside her ("SHE'S KERES" / "KERES is the operating system")? "These androids": are there more of her? Does this go with SENTIENT (KERES would be the living thing, the android the body it wears), replace it, or has it nothing to do with it?
+
+**User (does eating them as they fall, at full speed, sound like her?):** "Not really"
+**Out: EAT ON THE RUN.** Why, they haven't said.
+**Asked by Claude:** does the feeding happen by itself when she kills, or is it something you do? Claude's pick: by itself, as their text has it ("When you kill enemies, your system extracts usable resources from them"); what you feel is then how she changes, not one more thing to do.
