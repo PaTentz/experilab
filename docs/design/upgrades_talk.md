@@ -412,3 +412,17 @@ Then: "yet"
 
 **Claude's pick next to the sword:** the mace, because it's the sword's opposite: one hit instead of many.
 **Asked by Claude:** which one do they want next to the sword?
+
+**User (2026-12-25):** "so we dont need to talk about "weaponless" at all?"
+**So "maybe you don't even have the sword? :O" was also about this: fighting with nothing in your hands.** The melee table above waits (no answer on the mace).
+
+**Today (looked up):** the game knows empty hands already ("only your punch", `scripts/weapons/arsenal.gd`), but there's one punch, the left, on F: as hard as a sword cut, about two a second, 2.6 m, shoves what it hits, tears the heart out of who lies open.
+
+**WEAPONLESS (Claude's idea, nothing agreed): the real start, and a way to fight of its own, not "you have nothing yet".** What hands can do and no weapon can: **grab.**
+- Left mouse is your left fist, right mouse your right one. Click: hit. Hold: grab whatever is in front of you, let go: throw it.
+- Two hands, so two things: a head in each, bang them together. Somebody by the leg, and swing him at the others. A shot out of the air, and back it goes.
+- A weapon takes one hand. The other stays a hand: it still hits and grabs. So this is what everything else is built on, and it answers their thought of two hands.
+**Near:** Zeno Clash, a brawler in first person; God Hand (both memory).
+**Trouble left for later:** right mouse is the sword's guard today; where the parry goes is open anyway.
+
+**Asked by Claude:** is weaponless only how you start, or something you can always choose?
