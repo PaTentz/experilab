@@ -30,6 +30,9 @@ const KILLS := [
 	["Headless Chicken", preload("res://resources/fx/kills/headless_chicken.tres")],
 	["Jack", preload("res://resources/fx/kills/jack.tres")],
 	["Big Mouth", preload("res://resources/fx/kills/big_mouth.tres")],
+	["Tenpin", preload("res://resources/fx/kills/tenpin.tres")],
+	["Potluck", preload("res://resources/fx/kills/potluck.tres")],
+	["Heartthrob", preload("res://resources/fx/kills/heartthrob.tres")],
 	["The Blade", preload("res://resources/fx/kills/blade.tres")],
 	["The Groom", preload("res://resources/fx/kills/groom.tres")],
 	["The Bride", preload("res://resources/fx/kills/bride.tres")],
@@ -68,7 +71,8 @@ const EXPLODERS := [
 	["Gunner falling star explosion", preload("res://resources/fx/explosions/gunner_star_explosion.tres"), "Enemies"],
 	["Gunner oil glob explosion", preload("res://resources/fx/explosions/gunner_oil_explosion.tres"), "Enemies"],
 	["Gunner mine explosion", preload("res://resources/fx/explosions/gunner_mine_explosion.tres"), "Enemies"],
-	["Gunner sticking orb explosion", preload("res://resources/fx/explosions/gunner_sticking_orb_explosion.tres"), "Enemies"]]
+	["Gunner sticking orb explosion", preload("res://resources/fx/explosions/gunner_sticking_orb_explosion.tres"), "Enemies"],
+	["Heartthrob explosion", preload("res://resources/fx/explosions/heartthrob_explosion.tres"), "Enemies"]]
 
 const NOT_FOR_LUMPS := ["streak", "splinters", "cools"]   ## what only sparks do, not lumps of stone
 

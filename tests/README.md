@@ -71,6 +71,7 @@ section("crawl", "Stuck low under something you can still move", func() -> void:
 A section starts with the game put back (`helpers/between_sections.gd`) and passes by itself, or after any other. After
 the row: `.on_main()` if it is about playing (it runs on MAIN, the numbers every build starts from), `.after("run")` if it
 needs what that one leaves, `.alone()` if it measures time.
+An enemy or another scene you bring in the middle of a check: `BackgroundReader.here(path)`, not `load(path)` (`_spawn_fighter` does). The game may be reading an arcade game in the background, and the two together can freeze Godot.
 
 ## Adding a suite
 

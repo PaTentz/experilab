@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Resource" path="res://resources/enemies/tenpin/wounds.tres" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/tenpin/headbutt.tres" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x4"]
+
+[resource]
+script = ExtResource("x4")
+title = "Tenpin"
+wounds = ExtResource("x1")
+max_health = 5.0
+head_height = 0.0
+rip_supply = 0.0
+subtitle = "Ten of them, in step"
+about = "Bowling pins of old bone. Ten march in a triangle, and all of them strike on the same beat."
+hurt = "Slide into the point of the triangle."
+death_title = "GUTTERED"
+sight_range = 80.0
+give_up_range = 0.0
+walk_speed = 7.0
+turn_speed = 420.0
+turn_ease = 0.06
+keep_distance = 0.0
+weight = 0.4
+blocks_you = false
+circle_speed = 0.0
+jumps_floors = 6.0
+leaps_beside_you = 2.0
+moves = Array[ExtResource("x2")]([ExtResource("x3")])
+rest_min = 0.0
+rest_max = 0.0
+attack_cost = 0
+spread = 0.0
+wait_distance = 0.0
+joins_pack = true
+voices = PackedFloat32Array(1, 1.1, 0.9, 1.18, 0.95)

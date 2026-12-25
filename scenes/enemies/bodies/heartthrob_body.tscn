@@ -1,0 +1,115 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/bodies/heartthrob_rig.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/heartthrob/beat.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/heartthrob/squirt.tres" id="x3"]
+[ext_resource type="Resource" path="res://resources/enemies/heartthrob/clatter.tres" id="x4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/heartthrob/spine.res" id="x5"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/body_part.gd" id="x6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/heartthrob/ribs_r.res" id="x7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/heartthrob/ribs_l.res" id="x8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/heartthrob/heart.res" id="x9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/heartthrob/hips.res" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/heartthrob/leg_r.res" id="x11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/heartthrob/leg_l.res" id="x12"]
+
+[sub_resource type="BoxShape3D" id="r1"]
+size = Vector3(0.16, 1.25, 0.24)
+
+[sub_resource type="BoxShape3D" id="r2"]
+size = Vector3(0.52, 0.86, 0.8)
+
+[sub_resource type="BoxShape3D" id="r3"]
+size = Vector3(0.52, 0.86, 0.8)
+
+[sub_resource type="SphereShape3D" id="r4"]
+radius = 0.26
+
+[sub_resource type="CapsuleShape3D" id="r5"]
+radius = 0.1
+height = 0.84
+
+[sub_resource type="CapsuleShape3D" id="r6"]
+radius = 0.1
+height = 0.84
+
+[node name="Body" type="Node3D"]
+editor_description = "The body of a Heartthrob: a spine, two halves of a ribcage that open like doors, its heart in there, its hips and two leg bones. HeartthrobRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the scripts find them by name. Its meshes and their drawing are made by tools/comic."
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+beat = ExtResource("x2")
+squirt = ExtResource("x3")
+clatter = ExtResource("x4")
+
+[node name="Spine" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x5")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
+
+[node name="Part" type="Area3D" parent="Rig/Spine"]
+script = ExtResource("x6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Spine/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.3)
+shape = SubResource("r1")
+
+[node name="RibsR" type="MeshInstance3D" parent="Rig/Spine"]
+mesh = ExtResource("x7")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0, 0.34)
+
+[node name="Part" type="Area3D" parent="Rig/Spine/RibsR"]
+script = ExtResource("x6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Spine/RibsR/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.5, -0.36)
+shape = SubResource("r2")
+
+[node name="RibsL" type="MeshInstance3D" parent="Rig/Spine"]
+mesh = ExtResource("x8")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0, 0.34)
+
+[node name="Part" type="Area3D" parent="Rig/Spine/RibsL"]
+script = ExtResource("x6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Spine/RibsL/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.5, -0.36)
+shape = SubResource("r3")
+
+[node name="Heart" type="MeshInstance3D" parent="Rig/Spine"]
+mesh = ExtResource("x9")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.03)
+
+[node name="Part" type="Area3D" parent="Rig/Spine/Heart"]
+script = ExtResource("x6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Spine/Heart/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("r4")
+
+[node name="Hips" type="MeshInstance3D" parent="Rig/Spine"]
+mesh = ExtResource("x10")
+
+[node name="LegR" type="MeshInstance3D" parent="Rig/Spine/Hips"]
+mesh = ExtResource("x11")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.155, -0.03, 0.02)
+
+[node name="Part" type="Area3D" parent="Rig/Spine/Hips/LegR"]
+script = ExtResource("x6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Spine/Hips/LegR/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.01, -0.4, -0.02)
+shape = SubResource("r5")
+
+[node name="LegL" type="MeshInstance3D" parent="Rig/Spine/Hips"]
+mesh = ExtResource("x12")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.155, -0.03, 0.02)
+
+[node name="Part" type="Area3D" parent="Rig/Spine/Hips/LegL"]
+script = ExtResource("x6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Spine/Hips/LegL/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.01, -0.4, -0.02)
+shape = SubResource("r6")
+
+[node name="Muzzle" type="Marker3D" parent="Rig/Spine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, -0.55)

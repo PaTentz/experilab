@@ -57,5 +57,6 @@ code_tags = Dictionary[String, String]({
 "off the blade": "a shot sent out by the very swing you can parry: a punch in time stops that swing too",
 "rip": "what your parry tears out of it: its own damage limit counts (FighterDef.rip_most)",
 "sent well": "a shot you sent back on time: it opens a boss like the right answer to its swing",
-"spare": "a parry's own hit: it opens an enemy, it never kills it"
+"spare": "a parry's own hit: it opens an enemy, it never kills it",
+"strike": "knocked over by you, or by another one that flew into it (KnockedOver)"
 })

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/heartthrob/heart.res" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/heartthrob_bomb.gd" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/heartthrob/beat.tres" id="x3"]
+
+
+[node name="Heart" type="MeshInstance3D"]
+editor_description = "The heart a Heartthrob throws, as it flies and lies there: it rolls and beats, faster and faster, goes pale and blows up."
+cast_shadow = 1
+mesh = ExtResource("x1")
+script = ExtResource("x2")
+beat = ExtResource("x3")

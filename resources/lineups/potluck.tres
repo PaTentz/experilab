@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyLineup" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/arena/enemy_lineup.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/levels/enemies/pack_entry.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/potluck.tscn" id="3"]
+
+[sub_resource type="Resource" id="a"]
+script = ExtResource("2")
+fighter = ExtResource("3")
+count = 6
+
+[resource]
+script = ExtResource("1")
+title = "POTLUCK"
+about = "Sacks with somebody in them, and a knife. Hit them till they're empty."
+who = Array[ExtResource("2")]([SubResource("a")])
+at_once = 4

@@ -1965,3 +1965,45 @@ The chicken can't stop: he runs on past you, turns and comes again, and when you
 **Weak points Claude knows of:** nobody has heard how they sound. In a thick crowd you don't see much of one that runs on without his head; it shows best with several at once. You're faster than the chickens. The mouth's lump never reaches you if you run straight away from it.
 
 One runs, one jumps, one shoots: every game's small ones do that (ULTRAKILL's Filth and Stray, DOOM's zombies and imps). Ours would be how they look and how they die. A headless man running at you: Serious Sam has one (with bombs). The nearest we have: Milk Teeth.
+
+**Milk Teeth (2026-12-25):** the user said "Yes, put it in" to the fix (a tooth stays the tooth it is when settings are put on it again): in the main game.
+
+## Ten more simple ones, with a simpler look (talk, 2026-12-25)
+**User:** "after that, if there is nothing else to check, i want us to discuss 10 more simple enemies, again with one way of moving and one ability .but these one need to have a simpler look too"
+**User, after seeing the ten:** "lets have one word names for these new enemies please"
+**So (Claude's names, nothing agreed; the first names in brackets):** TENPIN (spare me), OUTLINE (the outline), EAVESDROPPER (all ears), SLURP (mother tongue), FACEPLANT (rest in pieces), POTLUCK (grab bag), PAPERCUT (paper cut). BURNOUT, SNOWMAN and SNIP were one word already.
+**User, on the ten:** "the simple enemies i am talking about should not have red attacks" and "and also i said ONE ability"
+**Decided by the user, for the simple enemies:** no red attacks (every one can be parried); one way of moving and ONE ability each. (The three small ones in the game have no red attack either: checked in their files.)
+**User, asked whether you must parry to open them (no: you can hurt them any time, a parry is extra):** "oh ok. also based on your judgement some of them could not die 1 hit 😜 after all all these enemies will mostly be for having fun KILLING VIOLENTLY 😃 HEHE but many gathered together could cost you if not careful 😉 you may also add one-two more that would throw something explosive or something"
+**Decided by the user:** some take more than one hit (which: Claude's judgement); they're mostly for the fun of killing them violently; many together can cost you; one or two more that throw something explosive.
+**Who takes more than one hit (Claude's choice; counted in normal sword cuts, a stronger weapon needs fewer):** only those where every hit does something to look at. SLURP 3 (each cut takes a piece off, he comes on shorter), SNIP 3 (the screw comes out a bit more each time), FACEPLANT 4 (chips and cracks), POTLUCK 6 (the punching bag: every hit knocks something out of it, and it gets thinner). All the others die in one.
+**Many together (Claude's proposal):** none is dangerous alone; more of them may attack at the same time than usual (`at_once` on their arena, there already).
+**The two that throw explosives:** HEARTTHROB and SURPRISE. Parry the bomb and it's yours: it blows them up, not you (the game does that already). A blast itself can't be parried: send the bomb back before, or be out of it. A bomb you can parry isn't red. Neither blows up when it dies. Thrown out: a nesting doll that throws the small one inside it (Sonic Mania has it, the Matryoshka-Bom).
+**What Claude changed for that:** white instead of red: BURNOUT, EAVESDROPPER, SNIP, FACEPLANT, POTLUCK. Cut: BURNOUT lighting himself and lighting the others (he always burns; a yellow flame, so nobody takes him for a red attack), SNOWMAN throwing his other balls, POTLUCK's ring of blades (one knife now), FACEPLANT falling over as his way of walking (you couldn't have told a step from the attack) and his dominoes, PAPERCUT sticking in the floor.
+**How Claude understands "a simpler look" (asked, not confirmed):** one thing you know at once, one colour, nothing hanging on it. And the same kind as the three small ones: they come in crowds, the best of each is how it dies.
+**Claude's ten (nothing agreed, nothing built; names are Claude's). Every attack is white (parry).** A sketch of all ten: the sessions' shared notes folder, `ten-simple-sketch/`.
+
+| | Moves | Its one ability | How it dies |
+|---|---|---|---|
+| **TENPIN**, bone bowling pins, ten together | Marches in step, in a triangle | Headbutts you | Slide into the front one: a strike, they all fly |
+| **OUTLINE**, the chalk line drawn round a murdered man | Slides flat over the floor | Springs up off the floor with a punch | Blood pours out of the empty shape |
+| **BURNOUT**, a burning match as tall as you | Runs | Swings his burning head at you | His head comes off, still burning |
+| **EAVESDROPPER**, two big ears for wings | Flutters like a butterfly | Flicks a lump of earwax at you | Each ear spins down by itself |
+| **SLURP**, a torn-out tongue as long as a man | Crawls like an inchworm | Licks at you from five metres off | Shorter with every cut; the pieces go on flapping like fish |
+| **SNOWMAN**, three balls of lard tied with string | Rolls on the bottom ball | Throws his head at you (a new one pops up) | Falls apart, the balls roll off |
+| **SNIP**, rusty scissors twice your height, an eye in each ring | Walks on its points | Snaps shut on you | The screw pops out and it falls in two |
+| **FACEPLANT**, a gravestone | Waddles from corner to corner | Falls flat on you | Goes over backwards and breaks |
+| **POTLUCK**, a tied sack with somebody kicking in it | Lurches about | Stabs a knife out through the cloth | Every hit knocks something out of it; then it splits |
+| **PAPERCUT**, a paper plane folded out of tattooed skin | Flies in wide turns | Dives at you point first | Crumples up |
+| **HEARTTHROB**, a ribcage on two legs with its heart beating inside | Runs circles round you | Throws its heart at you: it beats faster and faster, then blows (a new one grows) | The ribs fall open, the heart goes on beating on the floor |
+| **SURPRISE**, a birthday cake of raw meat on two bare feet | Runs away from you, slower than you | Throws its candles back at you: they're dynamite | Splat, all over the floor |
+
+**Claude's pick:** TENPIN, POTLUCK and HEARTTHROB first: one that comes in a crowd, one that takes a beating, one that throws bombs, so three show whether all of it works. **Weakest:** SNIP.
+**User (2026-12-25), to "Shall I build Tenpin, Potluck and Heartthrob first?":** "Yes, those three" The other nine wait till they've tried these.
+**How the three came out (2026-12-25; the numbers are Claude's, nothing agreed; the user hasn't played them yet).** In the hall where you choose who you fight: each alone, then all three together.
+- TENPIN: two triangles of ten. One blow kills. All of a triangle headbutt on one beat: about 20 health if you stand in the middle, and one parry answers all of it. Slide or dash into the point and all ten fly; often you take some of the second triangle with you, or all twenty (Two Apart in the Lab keeps them further from each other).
+- POTLUCK: six. Five or six cuts as you run through, about eight standing still. Each one knocks something out: a boot, a hand, a skull, a gut. The last thing out is the arm, still stabbing. Up to four stab at once: standing among six kills you in about 6 seconds.
+- HEARTTHROB: eight, in packs of four. One blow kills. The heart blows 1.7 seconds after the throw; punch it or cut it and it flies into the pack and takes all four. Running among them without ever dodging costs about 8 health a second.
+- Blood (Claude's pick): Tenpin and Potluck red, Heartthrob purple like its heart.
+**Worst things:** SNOWMAN, SLURP and POTLUCK are much slower than you: they only matter in front of you, or among faster ones. EAVESDROPPER's lump is close to BIG MOUTH's, only from the air. With one parry as the answer to all of them, they differ by shape, speed and timing. PAPERCUT is near the Hide, and the user had most Hides taken out: a few at a time at most.
+**Other games (one quick search; "not found" isn't "doesn't exist"):** bowling pins that fight back: Sparedevil. A snowman that throws his own head: a small Santa game in a tutorial. Scissors: a boss in Paper Mario: The Origami King. Somebody on fire running at you: many. A living tombstone: seen once. Nothing found for OUTLINE, SLURP, EAVESDROPPER as a pair of ears, or POTLUCK. Nothing found for HEARTTHROB. A cake with candles is a boss in Super Mario RPG.

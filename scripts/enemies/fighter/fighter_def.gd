@@ -151,6 +151,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## You're on another floor: it leaps there when it can, up to this many metres higher (down: any
 ## height). 0 = it doesn't leap, it takes the ramps and stairs. More = going up a floor saves you for less long.
 @export_range(0.0, 30.0, 0.5, "or_greater") var jumps_floors := 0.0
+## You stand on something small (a block, a ledge): it leaps up right beside you, this far from you, in metres. 0 = it only comes down
+## further off (4.5 metres or more), so you're safe from it up there. (Only when it leaps at all: the setting above.)
+@export_range(0.0, 4.0, 0.1) var leaps_beside_you := 0.0
 ## The sound of that leap.
 @export var floor_jump_sound: SoundDef
 ## When you stand higher than any of its attacks reach (MoveDef max_rise) and there's no way up to you, it gets out of your
@@ -312,5 +315,5 @@ func lab_leaves_out() -> Array:
 func lab_needs() -> Dictionary:
 	var guards := {"guards_after": [LabKnobs.SOME]}
 	var answers := {"answer_chance": [LabKnobs.SOME]}
-	return {"part_reach": {"hits_on_parts": [true]}, "deep_cut_heals": {"deep_cut": [LabKnobs.SOME]}, "turns_within": {"take_turns": [LabKnobs.SOME]},
+	return {"leaps_beside_you": {"jumps_floors": [LabKnobs.SOME]}, "part_reach": {"hits_on_parts": [true]}, "deep_cut_heals": {"deep_cut": [LabKnobs.SOME]}, "turns_within": {"take_turns": [LabKnobs.SOME]},
 		"guards_within": guards, "guards_near": guards, "guard_patience": guards, "answer_delay": answers, "answer_within": answers}

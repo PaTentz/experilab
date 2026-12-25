@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/drawn_sack.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/potluck_sack.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/potluck_press.png" id="3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/sheet = ExtResource("2")
+shader_parameter/press = ExtResource("3")
+shader_parameter/low = PackedColorArray(0.3765, 0.2745, 0.1333, 1, 0.1255, 0.0706, 0.0471, 1, 0.0784, 0.0196, 0.0275, 1, 0.2275, 0.1412, 0.0627, 1, 0.0000, 0.0000, 0.0000, 1, 0.0000, 0.0000, 0.0000, 1, 0.0000, 0.0000, 0.0000, 1, 0.0000, 0.0000, 0.0000, 1)
+shader_parameter/base = PackedColorArray(0.7255, 0.5490, 0.2314, 1, 0.2902, 0.1725, 0.1059, 1, 0.1882, 0.0353, 0.0471, 1, 0.5412, 0.3922, 0.1490, 1, 0.0000, 0.0000, 0.0000, 1, 0.0000, 0.0000, 0.0000, 1, 0.0000, 0.0000, 0.0000, 1, 0.0000, 0.0000, 0.0000, 1)
+shader_parameter/high = PackedColorArray(0.8627, 0.7176, 0.3804, 1, 0.4588, 0.3137, 0.1843, 1, 0.2902, 0.0706, 0.0863, 1, 0.7255, 0.5412, 0.2275, 1, 0.0000, 0.0000, 0.0000, 1, 0.0000, 0.0000, 0.0000, 1, 0.0000, 0.0000, 0.0000, 1, 0.0000, 0.0000, 0.0000, 1)

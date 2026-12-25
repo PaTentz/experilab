@@ -270,3 +270,159 @@ Then right mouse is free: left mouse is one hand, right mouse the other. (Holdin
 **Near:** Sekiro: step into a thrust and you stamp on the blade (memory). Steelrising: the counter depends on the weapon. The dash as the parry with the two colours: not found in a quick look.
 
 **Asked by Claude:** is the parry the dash into him, or a button of its own?
+
+**User (2026-12-25):** "hmmm the 1st one sounds kinda interesting. the 2nd one hmmmmmm,, ehhh... so and so..."
+**Liked, a little: SAME PARRY, DIFFERENT MONSTER** ("kinda interesting"). **So-so: the parry as a dash into him.** Not out, but leave it unless they bring it up; till then the parry has a button of its own.
+
+### Going on with SAME PARRY, DIFFERENT MONSTER (Claude's, nothing agreed)
+**The enemy gives what, the weapon gives how.** So a new enemy is new for every weapon, and a new weapon is new with every enemy; nobody writes the pairs one by one as ideas (each still has to be built: a few kinds of blow, like round, nail, kick, that many enemies share).
+
+| You parry | Sword | Hand cannon | The tick |
+|---|---|---|---|
+| the Headsman's swing | your cut goes right round you | the shot flies spinning like his axe, through everybody | when it bursts, heads come off all round |
+| the Backbreaker's rib | who you cut hangs nailed to the wall | one rib through a whole row | it grows ribs: who touches it is stuck on them |
+| the Sidekick's kick | who you cut flies across the hall | the shot kicks him through the others | it kicks whoever it sits on, and he stumbles into his friends |
+
+**ONE MORE:** you don't have to use it. Every parry goes on top of the last one, till you hit. All three in one cut: it goes right round, everybody flies, and they hang nailed to the walls round you in a ring. A hit on you and all of it is gone.
+That's what could break the game, rarely, and by playing well: ten perfect guards without being hurt happened in 10 of their 160 recorded fights, twenty once. Alone with a boss it's his own attacks piling up.
+**Near:** Stranger of Paradise: guard some attacks right and you can use them yourself a few times (memory). Kirby. What the weapon makes of it, and piling them up in one cut: not found in a quick look.
+
+**Asked by Claude:** can you save them up, or only one at a time?
+
+**User (2026-12-25):** "oh wait i had something else in mind. that just each weapon has its own parry. that's what i understood"
+**So their idea is: each weapon has its own parry.** (And from before: the parry could always be there, like the dash.) Taking his blow into the weapon and ONE MORE were Claude's, not what they liked: out of the way, at most an upgrade for one weapon's parry later.
+
+**Claude's examples (nothing agreed):** one button, the same white glint and timing for all; what happens is the weapon's own. The Headsman swings, you parry with:
+
+| Weapon | Its parry |
+|---|---|
+| Sword | blade against blade; he lies open (as today) |
+| Hand cannon | you shoot his swing away, and from far off too. (Talked about 2026-12-17, "Yes, build the sample"; the punch part was built, the shot never: [weapon_looks.md](weapon_looks.md), "The parry") |
+| Punch | you catch his arm and tear something out |
+| Shotgun | both barrels into the blow: it throws him one way and you the other |
+| The tick | he hits the tick instead, and now it sits on him |
+| ESCARGOT | the slug swallows his arm up to the shoulder, he has to pull it out |
+| SPIT ROAST | he runs himself onto it |
+
+**Open:** with two weapons in your hands, which one parries.
+**Asked by Claude:** is this what they had in mind?
+
+**User (2026-12-25):** "also i dont want to think about enemies now. i wanna focus on weapooooons!"
+So: weapons only, no enemy names in the examples.
+
+**User (2026-12-25):** "i m still not sure about the approach that each weapon has its own parry though"
+**So the parry is open: not sure, not out.** Left out of the weapon talk till there are weapons they love. (Tried on paper, if it comes back: the hook's claw grabs his arm and you swing round onto his back; the rib shoots up between you and his weapon is stuck; MIDWIFE's jaws shut on the arm that comes and it's yours.)
+
+### Two new ones of each kind: what it is, how it feels (Claude's, nothing agreed)
+
+| Kind | Weapon | What you do | How it feels |
+|---|---|---|---|
+| Melee | **MIDWIFE** | birth forceps as long as you are: grab, rip an arm or a leg off, hit with it; as long as it is, so far you reach; after a few blows it's mush and you need a new one | heavy, crunchy, two hands |
+| Melee | **SPIT ROAST** | hold and run: who's in the way is on it; let go and the row flies off the front | like a train, heavier with each one |
+| Ranged | **ESCARGOT** | fires a real slug, it eats, you call it back, it's bigger | plop, chewing, and a wet slap when it's back in the barrel |
+| Ranged | **BLESS YOU** | a giant nose: sniff up teeth, bones and blood, sneeze them out; the sneeze throws you back | it tickles, builds up, and then the whole hall gets it |
+| Utility | **SPARE RIB** | a huge rib shoots out of the floor or wall where you point: up you go, up they go, or it's a wall | one flick, and the hall cracks open |
+| Utility | **ROCK BOTTOM** | throw a weight into somebody or something: that's down now, everything loose falls there, you too when you jump | the drop in a lift, in any direction you like |
+| Let loose | **FREELOADER** | the tick: throw it on somebody, go on fighting, it gets fat, cut it open | a wet ball that comes back as a water balloon |
+| Let loose | **CATHERINE** | the torture wheel: send it off, it rolls round floor, wall and ceiling; hit it as it comes past and it's faster | hitting a spinning top as big as you |
+
+**Claude's pick:** MIDWIFE: it's never the same weapon twice.
+**Near:** MIDWIFE: Splatterhouse. ESCARGOT: Stranger's Wrath. BLESS YOU: Ratchet & Clank's Suck Cannon. CATHERINE: Bloodborne's wheel, which you hold; ULTRAKILL's saw blades. FREELOADER: ULTRAKILL's drill. SPARE RIB: Overwatch's ice wall (memory). ROCK BOTTOM: Inversion. SPIT ROAST: not found.
+**Asked by Claude:** which one do they want in their hand first?
+
+**User (2026-12-25), on the eight:** "wait these sound different that the hand cannon we have now. should we rework the cannon? or not?"
+
+**The hand cannon today (looked up):** a click is one straight shot (10, head 20, two a second in their tuning), holding right mouse is the charged beam. In the 40 newest recordings: 175 shots, 1 beam, in hand 6% of the time (nearly all of them are the Blade alone). Against a crowd, the one time it was tried: 50 shots, 20 kills. They praised how it looks; how shooting it feels they never said.
+Their own words on what it should be: "it makes for a reason to change weapons" (2026-12-15), and after trying the first go at that: "IT DID NOT MAKE ME CHANGE WEAPONS".
+
+**Claude's answer (nothing agreed): keep how it looks, rework what it does.**
+**THE LITTER:** every shot is a tiny hand cannon that bites into what it hits (a wall, the ceiling, somebody's back) and stays. From then on, whenever you attack, with ANY weapon, they all fire where you look. So you plant, change to the sword, and one cut is a cut and twelve shots. That's the reason to change weapons.
+With the new ones: CATHERINE rolls over the ceiling full of guns, shooting all round. ESCARGOT's slug crawls about with guns on its back. SPARE RIB planted full is a tower. BLESS YOU sniffs them up and sneezes the whole hall full. FREELOADER, cut open, throws its guns into everybody near. An arm MIDWIFE tore off goes on shooting while you hit with it. Nothing with ROCK BOTTOM.
+**Near:** Gradius, helpers that copy your shots (memory); Borderlands 3, a thrown gun that becomes a turret. Planted ones that fire with every weapon you use: not found in a quick look.
+**Runners-up:** EVERYTHING IS A BULLET (whatever loose thing you shoot flies off like a bullet: the rib, the slug, the tick, the wheel); LAST BULLET (hold, the gun swallows you, let go and you're the shot); or their own tossed bullet back on right mouse (built, only a switch).
+**Open:** how many, how long they stay, how hard they hit; what becomes of the charged beam, which was their wish too.
+**Asked by Claude:** THE LITTER, or should the cannon stay plain?
+
+**User (2026-12-25), on THE LITTER:** "yeah ok that sounds kinda cool. but i would expect something like that from an upgrade let's say. As a user, when i first open the game, i would still expect that the sword will cut, and the hand cannnon will shoot. i dont know if you get what i am saying because i may not describe it correctly"
+**Liked, as an upgrade: THE LITTER** ("kinda cool"). So the hand cannon itself isn't reworked: it shoots.
+**How Claude understands it (asked, not confirmed):** a weapon starts as the thing you expect: you see it and know what it does. The mad part comes later, as upgrades. So nothing has to be explained when you start, and everything mad is something you found.
+
+**Claude's example (nothing agreed): from plain to broken in three upgrades**
+1. You start: the sword cuts, the hand cannon shoots.
+2. **THE LITTER** (cannon): its shots stay where they hit, as little guns that fire whenever you attack.
+3. **CUT AND PASTE** (cannon): it fires your last cut instead of a bullet. The little ones are hand cannons too, so they fire it as well: one cut of yours and twelve more come out of the walls.
+4. **SOMEBODY'S GETTING THIS** (sword): a cut that hits nobody isn't over, it flies on, off the walls, till it hits somebody. Now none of the thirteen misses.
+Each is one plain rule, none of them mentions the others. It breaks the game only with all three, and every cut still has to be yours. (Each flying cut needs an end, by time.)
+
+**For the eight new weapons this means (Claude's):** each keeps its one plain thing you see at first sight (the wheel rolls, the tick drinks, the slug eats), and gets its madness from upgrades too.
+**Asked by Claude:** is that how they see it?
+
+**User (2026-12-25), on "starts plain, gets mad by upgrades":** "yeaaaa sooooomething like that. i vaguely have in mind that you'll have melee (swords, maces, whatever else), "single-shot" weapons (pistol, or whatever else), "multi-shot" weapons (ar, gattling gun, or whatever else), and maybe other categories i havent thought of. that's vaguely and poorly describd though :("
+**Agreed, roughly: a weapon starts plain, upgrades make it mad.** And ranged is split by how it shoots: single-shot and multi-shot.
+
+### The kinds again, their way: by what your finger does (Claude's additions marked, nothing else agreed)
+
+| Kind | What you do | Built | Could be |
+|---|---|---|---|
+| **Melee** (theirs) | swing | sword, punch | mace, spear, the forceps |
+| **Single-shot** (theirs) | one click, one shot, each one counts | hand cannon; off: shotgun, sniper, rail gun, fire bow | the slug gun |
+| **Multi-shot** (theirs) | hold it down and sweep | off: assault rifle | gatling gun, a jaw that shoots its teeth |
+| **Spray** (Claude's) | hold it down and paint: no bullets, a stream | none | flamethrower, laser, a hose of blood |
+| **Let loose** (decided 2026-12-25) | throw it, it does its thing | off: the boomerang, nearly | the tick, the wheel |
+| **Utility** (decided 2026-12-25) | moves you, them or the place | the hook | the rib, the weight |
+
+Hold and let go (the rail gun, the bow, the cannon's beam) isn't a kind of its own: any weapon can have it.
+
+**What the kinds are good for (Claude's idea, nothing agreed): an upgrade belongs to a kind, not to one weapon.** THE LITTER is for single-shot: with the cannon each shot leaves one little gun, with the shotgun a handful. So every new weapon has upgrades waiting for it, and every new upgrade works on several weapons.
+**IDENTITY CRISIS (Claude's, the rare one that breaks it):** your weapon counts as every kind. THE LITTER on a gatling gun: hundreds of little guns. A sword that counts as single-shot leaves little swords in the walls that cut when you cut. Near: Balatro's Pareidolia, where every card counts as a face card (memory).
+
+**Asked by Claude:** are these six the kinds?
+
+## 2026-12-25: from the start, again
+
+**User:** "i think we need to start thinking from the start?"
+So: no answer on the six kinds or IDENTITY CRISIS. Everything above waits; bring none of it back as a list. Small steps, one question, short.
+
+**What holds so far (theirs):** many more weapons, of different kinds (melee, single-shot, multi-shot, things you let loose, utility, maybe others). A weapon starts as what you expect, upgrades make it mad (roughly agreed). Synergies that rarely break the game. No gun in the left hand. The parry is open. Weapons first, not enemies.
+
+**Claude's way to start:** go through the game as the player does, from the first minute, and only decide what comes next. First: what's in your hands when you open the game for the first time?
+**Claude's pick:** only the sword (and your punch). It's what they play with most, and then the first gun is something you find.
+
+**User (2026-12-25), to "only the sword at the start":** "maybe you don't even have the sword? :O"
+**A maybe of theirs: you start with bare hands.** It's their own idea from 2026-12-09: "initialy you start off as a normal player, with no abilities or weapons. ALL the abilities and weapons you can gather are found from bosses." (Since then: dash, slide, wall run and slam are there from the start, the hook is earned.)
+
+**Claude's idea for the first minute (nothing agreed):** you wake up, you look at your hands: empty. You look down: a sword is sticking out of your chest. The game says nothing. You press the button, you pull it out, and that's your first weapon. Who put it there? And why aren't you dead? (That would be a first clue for their maybe that he's a sentient himself: [the_game.md](the_game.md).)
+**Near:** Transistor starts with pulling a sword out, but not out of yourself. Out of your own chest as the first weapon: not found in a quick look.
+
+**Asked by Claude:** where does the sword come from: your own chest, or a first boss?
+
+**User (2026-12-25):** "obviously i DONT wanna talk about HOW and WHERE you get the SWORD"
+Then: "yet"
+**Not yet: how and where you get the sword.** For later, not out. Now it's about the weapons themselves. (Starting with bare hands stays a maybe of theirs.)
+
+### Kind by kind, plain weapons first: melee (Claude's, nothing agreed)
+
+| Weapon | Its one plain thing |
+|---|---|
+| **Sword** (there) | many fast cuts |
+| **Mace** (theirs) | one slow, huge hit: it crushes, and what it hits flies |
+| **Spear** | far and straight: through everybody in a line, and the faster you run the deeper |
+| **Scythe** | wide: takes everybody round you and pulls them in |
+| **Claws** | right in his face, faster than you can count, no reach at all |
+
+**Claude's pick next to the sword:** the mace, because it's the sword's opposite: one hit instead of many.
+**Asked by Claude:** which one do they want next to the sword?
+
+**User (2026-12-25):** "so we dont need to talk about "weaponless" at all?"
+**So "maybe you don't even have the sword? :O" was also about this: fighting with nothing in your hands.** The melee table above waits (no answer on the mace).
+
+**Today (looked up):** the game knows empty hands already ("only your punch", `scripts/weapons/arsenal.gd`), but there's one punch, the left, on F: as hard as a sword cut, about two a second, 2.6 m, shoves what it hits, tears the heart out of who lies open.
+
+**WEAPONLESS (Claude's idea, nothing agreed): the real start, and a way to fight of its own, not "you have nothing yet".** What hands can do and no weapon can: **grab.**
+- Left mouse is your left fist, right mouse your right one. Click: hit. Hold: grab whatever is in front of you, let go: throw it.
+- Two hands, so two things: a head in each, bang them together. Somebody by the leg, and swing him at the others. A shot out of the air, and back it goes.
+- A weapon takes one hand. The other stays a hand: it still hits and grabs. So this is what everything else is built on, and it answers their thought of two hands.
+**Near:** Zeno Clash, a brawler in first person; God Hand (both memory).
+**Trouble left for later:** right mouse is the sword's guard today; where the parry goes is open anyway.
+
+**Asked by Claude:** is weaponless only how you start, or something you can always choose?

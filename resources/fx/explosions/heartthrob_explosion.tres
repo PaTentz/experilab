@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ExplosionLook" format=3]
+
+[ext_resource type="Resource" path="res://resources/fx/explosions/heartthrob_sparks.tres" id="x1"]
+[ext_resource type="Script" path="res://scripts/fx/looks/explosion_look.gd" id="x2"]
+
+[resource]
+script = ExtResource("x2")
+sparks = ExtResource("x1")
+explosion_grow_time = 0.12
+explosion_time = 0.05
+explosion_opacity = 0.36
+explosion_fade_out = 0.55
+explosion_light = 2.0
+explosion_core_size = 0.0
+explosion_shake = 0.45
+explosion_own_color = true
+explosion_color = Color(0.45, 0.16, 0.78, 1)
+explosion_ring = 0.5
+explosion_smoke = 0.55
+explosion_ring_width = 0.05
+explosion_smoke_puffs = 3
+explosion_smoke_size = 0.32
+explosion_smoke_rise = 1.1
+explosion_smoke_time = 0.4
+explosion_smoke_color = Color(0.09, 0.02, 0.13, 1)
+explosion_throw_speed = 17.0

@@ -55,6 +55,19 @@ func reset() -> void:
 		if p == null or not p.is_inside_tree() or p.is_on_floor():
 			break
 		await physics_frame
+	await _all_read()
+
+
+## What the game reads in the background (VERTIGO's arcade games, one after the other) is read to its end: a check's own load() next to it can
+## freeze Godot for good (BackgroundReader says why). The game's scripts wait for it themselves.
+func _all_read() -> void:
+	var calm := 0
+	for i in 600:
+		calm = 0 if BackgroundReader.busy() else calm + 1
+		if calm > 8:   # (the next one is only asked for some frames after the last came)
+			return
+		BackgroundReader._finish()
+		await process_frame
 
 
 ## A section that an error stopped half way may leave the game paused, slowed down or under a menu.

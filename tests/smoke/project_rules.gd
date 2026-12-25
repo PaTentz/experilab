@@ -214,7 +214,7 @@ func _group_name_checks() -> void:
 			if String(ProjectSettings.get_setting(key)).length() < 8:
 				no_words.append(key)
 	var call := RegEx.create_from_string("(?:add_to|is_in|nodes_in|node_in|remove_from|count_in|call)_group\\(\\s*(&?\"([^\"]+)\"|[A-Za-z_.]+)")
-	var named := RegEx.create_from_string("const (?:GROUP|IN_FRONT|IN_HANDS|WATCHERS|FROM_BEHIND|UP_CLOSE) *:?= *&?\"([^\"]+)\"")
+	var named := RegEx.create_from_string("const (?:GROUP|IN_FRONT|IN_HANDS|WATCHERS|FROM_BEHIND|UP_CLOSE|LEFTOVERS) *:?= *&?\"([^\"]+)\"")
 	var placed := RegEx.create_from_string("groups=\\[([^\\]]*)\\]")
 	var strangers := {}
 	var uses := 0
@@ -230,7 +230,7 @@ func _group_name_checks() -> void:
 				for m: RegExMatch in call.search_all(code):
 					if m.get_string(2) != "":
 						names.append(m.get_string(2))
-					elif not (m.get_string(1).get_slice(".", m.get_string(1).get_slice_count(".") - 1) in ["GROUP", "IN_FRONT", "IN_HANDS", "WATCHERS", "FROM_BEHIND", "UP_CLOSE"] or m.get_string(1) in MADE_AS_IT_RUNS):
+					elif not (m.get_string(1).get_slice(".", m.get_string(1).get_slice_count(".") - 1) in ["GROUP", "IN_FRONT", "IN_HANDS", "WATCHERS", "FROM_BEHIND", "UP_CLOSE", "LEFTOVERS"] or m.get_string(1) in MADE_AS_IT_RUNS):
 						names.append(m.get_string(1) + " (a const this check doesn't know)")
 				for m: RegExMatch in named.search_all(code):
 					names.append(m.get_string(1))

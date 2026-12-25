@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="SoundDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x2"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "tri"
+from_hz = 1500
+to_hz = 1150
+duration = 0.03
+volume = 0.6
+attack = 0.001
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "tri"
+from_hz = 960
+to_hz = 800
+duration = 0.04
+volume = 0.55
+delay = 0.035
+attack = 0.001
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.02
+volume = 0.25
+smooth = 0.2
+
+[resource]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2"), SubResource("r3")])
+volume = 0.6

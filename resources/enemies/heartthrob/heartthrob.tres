@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/heartthrob/throw.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/heartthrob/wounds.tres" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x4"]
+
+[resource]
+script = ExtResource("x4")
+title = "Heartthrob"
+max_health = 4.0
+head_height = 0.0
+rip_supply = 0.0
+subtitle = "It gives you its heart, every time"
+about = "A ribcage that runs circles round you. It has one heart, throws it at you and grows another."
+hurt = "Anything of yours kills it. Its heart, sent back, kills whoever stands round it."
+death_title = "HEARTBROKEN"
+hits_on_parts = true
+part_reach = 0.05
+sight_range = 80.0
+give_up_range = 0.0
+walk_speed = 19.0
+turn_speed = 720.0
+turn_ease = 0.05
+weight = 0.3
+blocks_you = false
+circle_speed = 9.0
+moves = Array[ExtResource("x1")]([ExtResource("x2")])
+rest_min = 0.2
+rest_max = 0.9
+attack_cost = 0
+joins_pack = true
+unused = PackedStringArray("keep_distance", "spread", "wait_distance", "circle_turn", "gets_ahead", "cuts_off", "stays_behind")
+wounds = ExtResource("x3")
+voices = PackedFloat32Array(1, 0.88, 1.14, 0.94, 1.22, 0.8)

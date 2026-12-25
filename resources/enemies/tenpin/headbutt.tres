@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "saw"
+from_hz = 120
+to_hz = 230
+duration = 0.22
+volume = 0.1
+attack = 0.03
+vibrato_hz = 26
+vibrato_depth = 0.12
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.16
+volume = 0.12
+attack = 0.05
+smooth = 0.5
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2")])
+volume = 0.24
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x3")
+shape = &"Knob"
+damage = 3
+tags = PackedStringArray("melee")
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.1
+volume = 0.3
+attack = 0.02
+smooth = 0.45
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 260
+to_hz = 80
+duration = 0.1
+volume = 0.3
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r5"), SubResource("r6")])
+volume = 0.24
+
+[resource]
+script = ExtResource("x4")
+id = &"headbutt"
+label = "headbutt"
+codex_tell = "all of them lean back on their heels, their mouths dropped open"
+codex_answer = "be out of the triangle by the fourth step, or parry one: that answers them all"
+tell = SubResource("r3")
+max_range = 2.35
+max_angle = 180.0
+cooldown = 0.0
+needs_sight = true
+max_rise = 1.8
+max_drop = 1.8
+hits = Array[ExtResource("x3")]([SubResource("r4")])
+track_tell = 420.0
+track_strike = 0.0
+parry_down = 1.6
+swing = SubResource("r7")
