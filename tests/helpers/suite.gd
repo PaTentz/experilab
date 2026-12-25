@@ -352,7 +352,7 @@ func Combat_center(n) -> Vector3:
 ## A kit fighter for a test, brain off: the test dummy (or `scene`), in the root (or `parent`),
 ## at `at`. `def_values` are set on its own copy of its def (the file is shared).
 func _spawn_fighter(at: Vector3, def_values := {}, scene := "res://scenes/enemies/test_dummy.tscn", parent: Node = null):
-	var f = load(scene).instantiate()
+	var f = BackgroundReader.here(scene).instantiate()   # (not load(): an arcade game may be read in the background, and the two together can freeze Godot)
 	if not def_values.is_empty():
 		f.def = f.def.duplicate()
 		for k: String in def_values:

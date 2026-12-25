@@ -45,7 +45,7 @@ var who: Array = FOLK["Lorcan"]
 var on_swing := false        # (he holds its chains)
 var bent := 0.13             # how far he stoops
 var models: ModelPack
-var skin := ParkLook.skin(0.9).duplicate() as ShaderMaterial   # (his own: his hair and his skin have their colours in it)
+var skin := ParkLook.skin(0.9, 0.0, true).duplicate() as ShaderMaterial   # (his own: his hair and his skin have their colours in it)
 var _high := 0.53            # to the top of his head, or of what he wears on it
 var _hips: Node3D
 var _neck: Node3D

@@ -69,4 +69,6 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * left * 0.14;   // (enough to tell its folds from black in the dark)
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_YOU, st_true);
 }

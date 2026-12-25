@@ -3,6 +3,7 @@ shader_type spatial;
 // Turned to you; `age` 0 = the very moment it lands (it's big at once: the game stands still on that picture), 1 = gone. Far darker than the red that says dodge, and it never shines.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 #include "res://assets/shaders/comic/blood_paint.gdshaderinc"
+uniform float line = 1.0;   // how thick the ink round it is
 instance uniform float age = 0.0;
 instance uniform float which = 0.0;
 instance uniform vec3 whose = vec3(0.0245, 0.0014, 0.0023);   // the colour of the blood of who it comes out of
@@ -45,9 +46,9 @@ float blood(vec2 p) {
 void fragment() {
 	vec2 p = (UV - 0.5) * vec2(2.0, -2.0);
 	p.y += age * age * 0.10;   // (it falls)
-	float in_ = blood(p), k = max(fwidth(in_), 0.001), ink = 0.013;
+	float in_ = blood(p), k = max(fwidth(in_), 0.001), ink = 0.013 * line;
 	if (in_ < -ink - k || age >= 1.0) { discard; }
 	vec3 paint = st_paint(whose), c = mix(paint * 0.32, paint * 0.82, smoothstep(0.016 - k, 0.016 + k, in_ - 0.012 * wn(p.x * 14.0 + p.y * 9.0 + which * 8.0)));
-	ALBEDO = mix(vec3(0.004), c, smoothstep(-k, k, in_));
+	ALBEDO = mix(vec3(0.004), c, smoothstep(-k, k, in_ + 2.0 * k * max(1.0 - line, 0.0)));
 	ALPHA = smoothstep(-ink - k, -ink + k, in_);
 }

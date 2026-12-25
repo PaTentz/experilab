@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyLineup" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/arena/enemy_lineup.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/levels/enemies/pack_entry.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/tenpin.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/potluck.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/heartthrob.tscn" id="5"]
+
+[sub_resource type="Resource" id="a"]
+script = ExtResource("2")
+fighter = ExtResource("3")
+count = 10
+
+[sub_resource type="Resource" id="b"]
+script = ExtResource("2")
+fighter = ExtResource("4")
+count = 3
+
+[sub_resource type="Resource" id="c"]
+script = ExtResource("2")
+fighter = ExtResource("5")
+count = 4
+
+[resource]
+script = ExtResource("1")
+title = "THESE THREE TOGETHER"
+about = "Ten Tenpins, three Potlucks, four Heartthrobs."
+who = Array[ExtResource("2")]([SubResource("a"), SubResource("b"), SubResource("c")])
+at_once = 4

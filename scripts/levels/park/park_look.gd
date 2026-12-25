@@ -32,13 +32,14 @@ func _init() -> void:
 	top_level = true   # (its places are the world's)
 
 
-## The material of everything here. size: how long a stroke of the comic's sheet is on it. grows: how much the wind moves it.
-static func skin(size: float, grows := 0.0) -> ShaderMaterial:
-	var k := Vector2(size, grows)
+## The material of everything here. size: how long a stroke of the comic's sheet is on it. grows: how much the wind moves it. somebody: it's one of the people.
+static func skin(size: float, grows := 0.0, somebody := false) -> ShaderMaterial:
+	var k := Vector3(size, grows, 1.0 if somebody else 0.0)
 	if not _skins.has(k):
 		var m := PAINT.duplicate() as ShaderMaterial
 		m.set_shader_parameter(&"size", size)
 		m.set_shader_parameter(&"grows", grows)
+		m.set_shader_parameter(&"somebody", somebody)
 		_skins[k] = m
 	return _skins[k]
 

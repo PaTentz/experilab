@@ -2198,6 +2198,8 @@ func lab_parts() -> Array:
 		_list_part(out, "burst", b)
 	for h in find_children("*", "HatchedInside", false, false):   # (its own sack, sent back into it)
 		_list_part(out, "hatched inside", h)
+	for k in find_children("*", "KnockedOver", false, false):   # (you slide into it, and it goes flying)
+		_list_part(out, "knocked over", k)
 	for r in find_children("Rig", "Node3D", true, false):   # (a body that moves itself: its walk, its lights)
 		if r.get_script() != null:
 			_list_part(out, "body", r)

@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/screen.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+render_priority = -128
+shader_parameter/dark = 0.42
+shader_parameter/see_into = 0.075
+shader_parameter/shade_own = 0.8
+shader_parameter/shade_hue = Vector3(1.5, 0.66, 0.55)
+shader_parameter/lit_tones = Vector3(0.12, 0.4, 1.1)

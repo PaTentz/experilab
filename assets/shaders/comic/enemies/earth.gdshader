@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: d57516a317972a0020eb41a07f2acae6)
+// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: 52c9a9d181130ba75a42c82133c50186)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 
 uniform sampler2D st_sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 st_a[3] : source_color;
@@ -30,8 +31,10 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * red * white_ * 0.72 + (c * own_light + more * (1.0 - ink)) * (1.0 - burn);
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_PLACE, st_true);
 }
 void light() {
 	vec3 st_light = mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), LIGHT_COLOR, 0.35);   // (a torch would turn its paint into the red that says dodge)
-	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
+	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
 }

@@ -7,8 +7,10 @@ render_mode cull_disabled;
 // sheet: iron_sheet = city_iron
 // sheet: stone_sheet = city_stone
 #include "res://assets/shaders/city/park_wind.gdshaderinc"
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 uniform float size = 1.0;
 uniform float grows = 0.0;
+uniform bool somebody = false;   // (it's one of the people: the black line round them is as thick as an enemy's, not as a tree's)
 instance uniform float shade = 1.0;
 uniform vec3 hair = vec3(-1.0);
 uniform vec4 dye = vec4(1.0, 1.0, 1.0, 0.0);   // (the same head on somebody else: his hair's colour; w: 1 / how light it was carved, 0: as carved)
@@ -89,6 +91,6 @@ void fragment() {
 	SPECULAR = 0.0;
 	if (afar > 0.0) { eye = normalize(mix(eye, normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(at.x, max(at.y * 0.7, -0.01), at.z, 0.0)).xyz), 0.8 * afar)); }
 	lit = eye;   // (the light falls on this one)
-	NORMAL = normalize(vec3(0.44 * (1.0 - smoothstep(0.0013, 0.0030, foot)), 0.0, -1.0));   // (what the last pass knows it by: screen.gdshaderinc)
+	NORMAL = kind_said_only(somebody ? KIND_SOMEBODY : KIND_GROWS, 1.0 - smoothstep(0.0013, 0.0030, foot), SCREEN_UV, INV_PROJECTION_MATRIX);   // (small and far: only the line round it)
 }
 void light() { DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(lit, LIGHT), 0.0) / PI * mix(0.80, 1.20, hatch); }

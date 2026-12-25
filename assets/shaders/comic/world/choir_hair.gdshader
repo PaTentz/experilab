@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/choir_hair.gdshader: don't change it here. (made from: a8937a6a243f67a7215b9c76a74f6bb3)
+// Written by tools/comic/writer from res://assets/shaders/choir_hair.gdshader: don't change it here. (made from: 10bae427b0c9740461e71c4db0f3e489)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 // The wet hair that hangs out of the Choir's mouth. It always hangs down, whichever way the bell is tipped,
 // trails behind it as it drifts, and is blown apart as it sings (tools/bodies/choir.js: UV = where it grows,
 // colour r = how far down it, g = its own number, b = its length / 4).
@@ -43,4 +44,9 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * (0.03 + lit * lit * 0.6 + over.a * 0.7) * lit_;
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
+}
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI;
 }

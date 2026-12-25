@@ -5,3 +5,7 @@
 [resource]
 shader = ExtResource("1")
 render_priority = -128
+shader_parameter/dark = 0.4
+shader_parameter/see_into = 0.055
+shader_parameter/shade_hue = Vector3(1.15, 0.74, 0.66)
+shader_parameter/lit_tones = Vector3(0.2, 0.48, 1.2)

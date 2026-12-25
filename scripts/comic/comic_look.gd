@@ -17,6 +17,8 @@ signal changed   ## it went on or off
 		_sync()
 @export var drawn_arena := true:   ## the Blade's hall in the comic: arches, swords, the sewn ones on its walls and his face in the floor. Off: the same hall as bare black rock with long cracks
 	set(v):
+		if v == drawn_arena:   # (the Lab sets them all in every place)
+			return
 		drawn_arena = v
 		pieces.drawn_arena = v
 		if on and is_inside_tree():
@@ -24,18 +26,45 @@ signal changed   ## it went on or off
 			_put_screen()
 @export var comic_blood := true:   ## who you hurt bleeds in the comic, and it stays till the try ends: wounds where you hit them, blood on your sword, on you, on the floor and the walls. Off: no blood out of them
 	set(v):
+		if v == comic_blood:   # (the Lab sets them all in every place)
+			return
 		comic_blood = v
 		_show_blood()
 @export_range(0.0, 3.0, 0.05) var comic_blood_amount := 1.0   ## how much blood flies out of who you hurt in the comic (1 = normal, 2 = double, 0 = none). The wounds on them stay as they are
 @export_range(0.0, 3.0, 0.05) var comic_punch_splash := 1.0   ## how big the drawn splash of blood is that bursts out round your fist when a punch lands (1 = normal, 2 = double, 0 = none). The drops that fly out stay as they are
 @export_range(0.0, 3.0, 0.05) var comic_cut_spray := 1.0   ## how long the drawn spray of blood is that flies along your cut when your sword opens somebody (1 = normal, 2 = double, 0 = none). The drops that fly out stay as they are
 
+@export_range(0.0, 3.0, 0.05) var comic_line_you := 1.0:   ## how thick the black line is round you, your weapons, your hook and your slash (1 = normal, 2 = double, 0 = none). It grows outwards; the strokes drawn inside them stay as they are
+	set(v):
+		if v == comic_line_you:   # (the Lab sets them all in every place)
+			return
+		comic_line_you = v
+		_draw_lines()
+@export_range(0.0, 3.0, 0.05) var comic_line_enemies := 1.0:   ## how thick the black line is round enemies, bosses, their bodies, their slashes and VERTIGO's people (1 = normal, 2 = double, 0 = none). It grows outwards; the strokes drawn inside them stay as they are
+	set(v):
+		if v == comic_line_enemies:   # (the Lab sets them all in every place)
+			return
+		comic_line_enemies = v
+		_draw_lines()
+@export_range(0.0, 3.0, 0.05) var comic_line_flying := 1.0:   ## how thick the black line is round what flies: shots, theirs and yours, the splash and the spray of blood, sparks, spent shells, the health that flies to you (1 = normal, 2 = double, 0 = none)
+	set(v):
+		if v == comic_line_flying:   # (the Lab sets them all in every place)
+			return
+		comic_line_flying = v
+		_draw_lines()
+@export_range(0.0, 3.0, 0.05) var comic_line_places := 1.0:   ## how thick the black line is round the place itself: houses, walls, floors, pillars, trees (1 = normal, 2 = double, 0 = none). In VERTIGO also round what is painted on the walls: windows, signs. The cracks and strokes drawn on them stay as they are
+	set(v):
+		if v == comic_line_places:   # (the Lab sets them all in every place)
+			return
+		comic_line_places = v
+		_draw_lines()
+
 var lab_section := "Comic look"   ## its section in the Lab (F1)
 var lab_tab := "World"            ## the Lab tab that section sits in
 
-const SCREEN := "res://assets/materials/comic/screen.tres"
+const SCREEN := "res://assets/materials/comic/screen.tres"               ## how dark a place is, its shadows, the lines: a place with one of its own says so (ModeInfo.comic_screen)
 const SCREEN_ARENA := "res://assets/materials/comic/screen_arena.tres"   ## where the hall says itself what colour each spot is
-const SHADOWS := 0.18   ## how far you see into the shadows (not in a place that is dark on purpose: ModeInfo)
+const SCREEN_BARE := "res://assets/materials/comic/screen_bare.tres"     ## ...and his other hall, bare rock
 
 static var on := false      ## it's what you see now
 static var _the_one: ComicLook
@@ -68,16 +97,18 @@ func _ready() -> void:
 
 func lab_needs() -> Dictionary:
 	return {"drawn_arena": {comic_look = [true]}, "comic_blood": {comic_look = [true]}, "comic_blood_amount": {comic_look = [true], comic_blood = [true]},
-		"comic_punch_splash": {comic_look = [true], comic_blood = [true]}, "comic_cut_spray": {comic_look = [true], comic_blood = [true]}}
+		"comic_punch_splash": {comic_look = [true], comic_blood = [true]}, "comic_cut_spray": {comic_look = [true], comic_blood = [true]},
+		"comic_line_you": {comic_look = [true]}, "comic_line_enemies": {comic_look = [true]}, "comic_line_flying": {comic_look = [true]}, "comic_line_places": {comic_look = [true]}}
 
 
 ## This place is up.
 func use(info: ModeInfo) -> void:
+	var another := info != _info
 	_info = info
 	world.city = info != null and info.comic_city
 	wounds.clean()
 	if on:
-		world.new_place()
+		world.new_place(another)
 		_put_screen()
 
 
@@ -130,10 +161,39 @@ func _put_screen() -> void:
 		_screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_screen.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(_screen)
-	var dark := _info != null and _info.comic_dark
-	_screen.material_override = BackgroundReader.here(SCREEN_ARENA if dark and drawn_arena else SCREEN) as ShaderMaterial
-	_say(&"town", 1.0 if world.city else 0.0)
-	_say(&"see_into", 0.0 if dark else SHADOWS)
+	var path := SCREEN
+	if _info != null and _info.comic_dark:
+		path = SCREEN_ARENA if drawn_arena else SCREEN_BARE
+	elif _info != null and _info.comic_screen != "":
+		path = _info.comic_screen
+	_screen.material_override = BackgroundReader.here(path) as ShaderMaterial
+	_draw_lines()
+
+
+# The black line round everything: each group has its own (assets/shaders/comic/kind.gdshaderinc says who is in which).
+func _draw_lines() -> void:
+	if _screen == null:
+		return
+	_say(&"lines", Vector4(comic_line_you, comic_line_enemies, comic_line_flying, comic_line_places))
+	var at := rings([comic_line_you, comic_line_enemies, comic_line_flying, comic_line_places])
+	_say(&"rings", Vector4(at[0], at[1], at[2], at[3]))
+	_say(&"more_rings", Vector2(at[4], at[5]))
+	effects.draw_lines([comic_line_places, comic_line_you, comic_line_enemies, comic_line_flying])
+
+
+# How far from something the last pass has to look for a line this thick (and this, and this): the fewer, the faster.
+static func rings(thick: Array[float]) -> Array[float]:
+	var out: Array[float] = []
+	for t in thick:
+		for at: float in [t, minf(t, 1.0)]:
+			if at > 0.0 and not out.has(at):
+				out.append(at)
+	out.sort()
+	for i in range(out.size() - 1, 0, -1):
+		if out[i - 1] >= 1.0 and out[i] - out[i - 1] > 1.0:
+			out.insert(i, (out[i] + out[i - 1]) * 0.5)
+	out.append_array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	return out.slice(0, 6)
 
 
 func _say(what: StringName, v: Variant) -> void:
@@ -172,9 +232,10 @@ static func undraw(m: MeshInstance3D) -> void:
 		_the_one.pieces.undraw(m)
 
 
-## `m` was made like `from` or cut out of it: its wounds are on it too (PixelLook.part_of says so).
+## `m` was made like `from` or cut out of it: its wounds are on it too, and it's still whose it was (PixelLook.part_of says so).
 static func part_of(m: MeshInstance3D, from: MeshInstance3D) -> void:
 	if _the_one != null:
+		m.set_meta(ComicWorld.WHOSE, ComicWorld.whose_is(from))
 		_the_one.wounds.part_of(m, from)
 
 

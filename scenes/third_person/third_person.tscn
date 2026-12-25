@@ -19,6 +19,7 @@ script = ExtResource("2")
 editor_description = "You, as seen from behind."
 process_mode = 1
 script = ExtResource("3")
+metadata/whose = 1
 
 [node name="Screen" type="CanvasLayer" parent="."]
 process_mode = 1

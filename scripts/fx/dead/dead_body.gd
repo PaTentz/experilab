@@ -570,6 +570,11 @@ func burst(at: Vector3, way: Vector3) -> void:
 	queue_free()
 
 
+## It has come to rest on something.
+func is_still() -> bool:
+	return _still > 0.1
+
+
 ## Left alone long enough (or there are too many): it sinks into its own blood.
 func sink() -> void:
 	if _over:
@@ -778,6 +783,10 @@ func _watch_the_fall(delta: float) -> void:
 		burst(first.middle(), first.linear_velocity)
 		return
 	_still = _still + delta if touches and fastest < LIES else 0.0
+	if look.flies_out and is_still():   # (there may be too many of them, and this one has come to rest: now one may go)
+		DeadBodies.thin_out()
+		if _over:
+			return
 	if _still > 0.35 and look.pool_size > 0.0 and bleeds > 0.0 and _pool_at.distance_to(first.global_position) > 1.6:
 		var under := _floor_under(first.middle())
 		if not under.is_empty():

@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/hook_chain.gdshader: don't change it here. (made from: d24a6e1e6acf5f86ca622a9c31bb717a)
+// Written by tools/comic/writer from res://assets/shaders/hook_chain.gdshader: don't change it here. (made from: 8286ef6c98fab9f3ea7d983fd71b32e6)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 #include "res://assets/shaders/pixels.gdshaderinc"
 // The hook's chain (hook_gear.gd): every link is placed here, on the graphics card, from the launcher to the claw.
 // Links are small at your end and bigger further off, so the chain reads from far without hiding the fight. They belong
@@ -73,4 +74,10 @@ void fragment() {
 	ROUGHNESS = st_odd > 0.5 ? 0.527 : 0.511;
 	SPECULAR = 0.0;
 	EMISSION = ALBEDO * sheen * 0.8;
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_YOU, st_true);
+}
+
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI;
 }

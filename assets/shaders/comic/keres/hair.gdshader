@@ -10,6 +10,7 @@ uniform vec3 pale : source_color = vec3(0.74, 0.715, 0.765);     // its own colo
 uniform vec3 bright : source_color = vec3(0.88, 0.86, 0.895);   // the few locks on top
 uniform vec3 in_dark : source_color = vec3(0.38, 0.36, 0.39);  // what light its paint has by itself, so it never goes black in the dark
 uniform float ink_wide = 0.0016;    // metres: the ink along a lock's edges
+uniform float line = 1.0;   // how thick the black line round it is (1 = normal: the comic sets it, "Comic Line You")
 uniform float line_wide = 0.0030;   // metres: the black line round it...
 uniform float line_back = 0.026;    // ...and how far behind a lock it's drawn: it shows only where nothing nearer than this lies behind it
 varying vec4 lock;    // [how light, how far along it, its number (whole: which layer it lies in; behind the point: its own), how strong its ink is (under 0: it is the line)]
@@ -24,11 +25,11 @@ void vertex() {
 	vec3 p, n, w;
 	strand_vertex(UV, CUSTOM0, CUSTOM1, CUSTOM2, 0.0, p, n, w);
 	float x = UV.x * 2.0 - 1.0;
-	bool line = CUSTOM2.w < 0.0;
+	bool is_line = CUSTOM2.w < 0.0;
 	vec3 out_way = normalize(n - 0.8 * x * cross(w, n)), side = cross(w, out_way);
 	lock = vec4(CUSTOM2.x, CUSTOM2.y, CUSTOM0.w, CUSTOM2.w);
 	float meant = CUSTOM1.z * mix(0.55, 1.0, smoothstep(0.0, 0.22, UV.y)) * pow(max(1.0 - pow(UV.y, 2.6), 0.0), 0.8);   // (as strand_vertex has it)
-	vec3 middle = line ? p : p - side * x * meant * 0.5, look = middle - (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	vec3 middle = is_line ? p : p - side * x * meant * 0.5, look = middle - (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	float far = max(length(look), 0.001);
 	look /= far;
 	// Which way the lock itself goes: along its strands, or turned toward their side (hair.js puts that behind the point of its first strand's number: an eighth of the angle)
@@ -40,11 +41,11 @@ void vertex() {
 	vec3 up = normalize(cross(across, w));
 	up *= dot(up, look) > 0.0 ? -1.0 : 1.0;   // (toward you)
 	float edgewise = abs(dot(out_way, look) / max(length(look - w * dot(w, look)), 0.05));   // (0: you look at its edge)
-	wide = min(line ? -CUSTOM2.w : meant, strand_room(UV, CUSTOM0, CUSTOM1)) * mix(0.06, 1.0, smoothstep(0.03, 0.70, seen)) * mix(0.72, 1.0, smoothstep(0.0, 0.5, edgewise));
+	wide = min(is_line ? -CUSTOM2.w : meant, strand_room(UV, CUSTOM0, CUSTOM1)) * mix(0.06, 1.0, smoothstep(0.03, 0.70, seen)) * mix(0.72, 1.0, smoothstep(0.0, 0.5, edgewise));
 	middle -= out_way * wide * 0.22 * (1.0 - smoothstep(0.0, 0.5, edgewise));   // (on the outline of her head: it goes round close to it, and doesn't stand up from it by half a lock)
-	if (line) {
+	if (is_line) {
 		float a_dot = far * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), last = smoothstep(0.97, 1.0, CUSTOM2.y);
-		float more = max(line_wide, a_dot * 0.9 * smoothstep(25.0, 10.0, far)) * clamp(wide / 0.035, 0.35, 1.0) * smoothstep(0.02, 0.16, CUSTOM2.y);
+		float more = line * max(line_wide, a_dot * 0.9 * smoothstep(25.0, 10.0, far)) * clamp(wide / 0.035, 0.35, 1.0) * smoothstep(0.02, 0.16, CUSTOM2.y);
 		p = middle + across * x * (wide * 0.5 + more) * (1.0 - last) + w * more * 3.0 * last * seen + look * line_back;
 	} else {
 		p = middle + across * x * wide * 0.5 + up * (x * 0.07 + (1.0 - abs(x)) * 0.03) * wide - look * floor(CUSTOM0.w) * 0.005;   // (one edge lies over the lock beside it, the other under it, all along; and each lies as many layers toward you as hair.js says: `lies`. So they never cut into each other)
@@ -83,4 +84,6 @@ void fragment() {
 		NORMAL = normalize(NORMAL + VIEW * 0.45);   // (big calm lights on it: what looks at you is lit with you)
 		EMISSION = in_dark * c * (1.0 - ink);
 	}
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_YOU, st_true);
 }

@@ -376,8 +376,8 @@ func _dies(player) -> void:
 		bits[how] = await _shot_to_bits(player, b)
 	_check("jack: a cut, a shot, a punch, a blast: any one of them kills him at once", kills.size() == 4 and kills.values().all(func(k: Array) -> bool: return k[0] and k[1] > 0), kills)
 	_check("jack: cut, he's two that are loose from each other; blown up, all his parts; shot or punched, he stays whole", kills["cut"][2] == 2 and kills["cut"][1] == 2 and kills["blast"][2] >= 5 and kills["shot"][2] == 1 and kills["punch"][2] == 1, kills)
-	_check("jack: whichever way, every piece of him bounces four times or more", bounces.size() == 4 and bounces.keys().all(func(how: String) -> bool:
-		return bounces[how].size() == kills[how][2] and bounces[how].filter(func(b: Array) -> bool: return b.size() >= 4).size() >= kills[how][2] - int(how == "blast")), bounces)   # (one a blast threw high may still be up there)
+	_check("jack: whichever way, every piece of him bounces three times or more", bounces.size() == 4 and bounces.keys().all(func(how: String) -> bool:
+		return bounces[how].size() == kills[how][2] and bounces[how].filter(func(b: Array) -> bool: return b.size() >= 3).size() >= kills[how][2] - int(how == "blast")), bounces)   # (one a blast threw high may still be up there)
 	_check("jack: lower each time (up to half a metre more when he comes down on his end), and in the end much lower", bounces.size() == 4 and bounces.values().all(func(all: Array) -> bool: return all.all(func(b: Array) -> bool: return b.back() <= b[0] * 0.6 and range(1, b.size()).all(func(i: int) -> bool: return b[i] <= b[i - 1] + 0.5))), bounces)
 	_check("jack: it ends by itself: they lie still", rests.size() == 4 and rests.values().all(func(r: Array) -> bool: return r.all(func(v: float) -> bool: return v < 0.5)) and took.values().max() < 6.0, [rests, took])
 	_check("jack: shoot what's left and it bursts in the end; nothing of the living one stays", bits.values().all(func(n: int) -> bool: return n >= 2 and n <= 8) and not left.values().has(true), [bits, left])

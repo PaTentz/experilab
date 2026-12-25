@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/gun_readout.gdshader: don't change it here. (made from: 60f89a1f5c76afc3164ecf5a843c519f)
+// Written by tools/comic/writer from res://assets/shaders/gun_readout.gdshader: don't change it here. (made from: a710fc2097bd54c5b30b5dc12509ca9b)
 shader_type spatial;
 render_mode unshaded;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 #include "res://assets/shaders/pixels.gdshaderinc"
 // The little screen on the hand cannon's back: how many rounds are left, in old glowing digits, with a row of
 // marks under them (below 0, when the game has no ammo: its pulse, a line that leaps with each shot, the marks its
@@ -63,6 +64,7 @@ void fragment() {
 	vec3 c = mix(low.rgb * (0.75 + 0.25 * sin(TIME * 9.0)), ink.rgb, pulse ? 1.0 : smoothstep(0.17, 0.26, share));
 	float edge = smoothstep(1.0, 0.93, max(abs(p.x), abs(p.y)));
 	ALBEDO = mix(vec3(0.0012), mix(c, vec3(1.0, 0.42, 0.06), 0.6) * (tick >= 0.0 && p.y < -0.6 ? 0.55 : 1.0), smoothstep(0.35, 0.60, d) * step(0.01, edge));
-	ROUGHNESS = 1.0;
+	ROUGHNESS = KIND_SHINES;
+	NORMAL = kind_said(KIND_YOU, normalize(NORMAL));
 	
 }

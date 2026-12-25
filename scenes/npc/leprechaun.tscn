@@ -13,6 +13,7 @@ height = 0.55
 editor_description = "One leprechaun. Put it in the park's LeprechaunPark/Leprechauns, name the node (that is its name, it decides its hat, beard and clothes, and what it remembers of you is saved under it: a renamed one has never met you), then pick its Kind and the Spot it lives at in the Inspector."
 script = ExtResource("1_lep")
 models = ExtResource("4_models")
+metadata/whose = 2
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1655293624]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)

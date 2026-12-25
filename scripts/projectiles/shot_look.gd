@@ -36,6 +36,8 @@ func tint(c: Color) -> void:
 			m.set_instance_shader_parameter(&"colour", c)
 		else:
 			m.material_override = plain(c)
+			if m.is_inside_tree():   # (sent back: in the comic too)
+				ComicLook.fit(m)
 
 
 ## (A long one) what its shader needs: how much of each cut is drawn, and whether it goes round.

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="SoundDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x2"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.14
+volume = 0.65
+attack = 0.002
+smooth = 0.05
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "saw"
+from_hz = 420
+to_hz = 900
+duration = 0.1
+volume = 0.1
+vibrato_hz = 60
+vibrato_depth = 0.4
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x1")
+wave = "tri"
+from_hz = 2300
+to_hz = 1700
+duration = 0.16
+volume = 0.13
+delay = 0.03
+
+[resource]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2"), SubResource("r3")])
+volume = 0.75

@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/bodies/tenpin_rig.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/tenpin/stomp.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/tenpin/clack.tres" id="x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tenpin/belly.res" id="x4"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/body_part.gd" id="x5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tenpin/jaw.res" id="x6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tenpin/head.res" id="x7"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_shape.gd" id="x8"]
+[ext_resource type="Resource" path="res://resources/enemies/tenpin/splinters.tres" id="x9"]
+[ext_resource type="Resource" path="res://resources/enemies/tenpin/marrow.tres" id="x10"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 0.37
+height = 1.28
+
+[sub_resource type="CapsuleShape3D" id="r2"]
+radius = 0.21
+height = 0.6
+
+[sub_resource type="CapsuleShape3D" id="r3"]
+radius = 0.66
+height = 1.56
+
+[node name="Body" type="Node3D"]
+editor_description = "The body of a Tenpin: its belly with the face on it, its jaw and its head, and where its headbutt hits. TenpinRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. Its meshes and their drawing are made by tools/comic."
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+stomp = ExtResource("x2")
+clack = ExtResource("x3")
+splinters = ExtResource("x9")
+marrow = ExtResource("x10")
+
+[node name="Belly" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x4")
+
+[node name="Part" type="Area3D" parent="Rig/Belly"]
+script = ExtResource("x5")
+shootable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Belly/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, -0.02)
+shape = SubResource("r1")
+
+[node name="Jaw" type="MeshInstance3D" parent="Rig/Belly"]
+mesh = ExtResource("x6")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, -0.305)
+
+[node name="Head" type="MeshInstance3D" parent="Rig/Belly"]
+mesh = ExtResource("x7")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0144, 1.255, -0.0455)
+
+[node name="Part" type="Area3D" parent="Rig/Belly/Head"]
+script = ExtResource("x5")
+shootable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Belly/Head/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, 0.33, -0.05)
+shape = SubResource("r2")
+
+[node name="Knob" type="Area3D" parent="Rig/Belly"]
+script = ExtResource("x8")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.48, -0.08)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Belly/Knob"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("r3")

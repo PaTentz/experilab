@@ -3,7 +3,7 @@
 How the new enemies are made: black ink, flat paint, few colours. The fight itself is the same as for every enemy: [boss_kit.md](boss_kit.md). This page is only what is
 different, with Sidekick as the example (`scenes/enemies/sidekick.tscn`; every file of it has his name).
 
-The ten come in the endless mode ([endless_mode.md](endless_mode.md)), the three small ones not yet. One kind at a time: Lab (F1) > PLAY > "THE NEW ONES (you choose who you fight)". Page Down / Page Up = the next / the one before, Home = the same again.
+The ten come in the endless mode ([endless_mode.md](endless_mode.md)), the six small ones not yet. One kind at a time: Lab (F1) > PLAY > "THE NEW ONES (you choose who you fight)". Page Down / Page Up = the next / the one before, Home = the same again.
 The whole game is drawn like that too ([comic_look.md](comic_look.md)). With that switched off these enemies stay drawn: flat paint and ink with a black line round them.
 
 ## The ones there are
@@ -23,13 +23,18 @@ What each one is and how it fights: its `about` and `hurt` in `resources/enemies
 | `windbag` | `BagMover`: hops; cut while full, it flies about; nails sent back take off him at most `own_nails_most` in one go | its nails (`windbag_nails.gd`) |
 | `scapegoat` | `ScapegoatMover`: keeps away from you, runs when you come | `ScapegoatBears`: takes your hits on the others |
 
-The small ones, to kill for fun: one blow kills them, they come in crowds, and the best of each is how it dies. A try (2026-12-25): only in the hall where you choose who you fight.
+The small ones, to kill for fun: one blow kills most of them, they come in crowds, and the best of each is how it dies. A try (2026-12-25): only in the hall where you choose who you fight.
 
 | | Gets around by | Of its own |
 |---|---|---|
 | `headless_chicken` | `HeadlessChickenMover`: runs at you, on past you, and comes again; you run: he cuts you off | dead by a cut or a shot he runs on without his head (`AfterDeath`); his rig feels about with his arms, and goes soft in the knees at the end |
 | `jack` | `HopMover`: only hops, never a step | `JackBounces`: whatever is left of him goes on bouncing, each time lower; a hit of yours sends it up again |
 | `big_mouth` | `BigMouthMover`: waddles to a place where it sees you, plants its feet and stays; spits only from there | its lump sent back flies into the mouth it came from (`big_mouth_lump.gd`) and it chokes on it (`AfterDeath`, only after its own shot); dead, it loses teeth with every hit (`BigMouthTeeth`) |
+| `tenpin` | `MarchMover`: marches in step, in a triangle of ten with its point at you; leaps up to where you are, onto a small block too | all of a triangle headbutt on one beat, as one blow, and one parry answers it. `KnockedOver`: you slide or dash into one, and it flies and knocks over the others (both work under any fighter). `TenpinRolls`: dead, they roll and clack. They all fly out before one is taken away (`DeadBodyLook`, **Flies Out**) |
+| `potluck` | `PotluckMover`: thrown about by what's inside it; down any drop up to 12 m | what falls out of it (`potluck_things.gd`) flies, lies about, can be hit again, and goes when the bodies go (the group `DeadBodies.LEFTOVERS`); the empty sack is `potluck_rag.gd`. The sack is one skin in three shapes, full to empty, made by `tools/bodies/potluck_sack.sh` |
+| `heartthrob` | `HeartthrobMover`: runs in packs of four in circles round you, along with you as you run; on another floor it comes to you | `HeartthrobBomb`: its heart, thrown at you or down in your way, beats faster and faster and blows up; sent back it goes after the pack you aimed at. `HeartthrobBones`: dead, its own heart beats on, slower and slower. Its thin bones get thicker far off (its rig, **Far off**), or they would be all outline: do the same for anything else that thin |
+
+How many of a kind may attack you at once in the hall: **At Once** in its line-up (`resources/lineups/`). 0 = as many as the hall says.
 
 Three things in the shared kit that came with all of them:
 
@@ -40,7 +45,7 @@ Three things in the shared kit that came with all of them:
 ## The look
 
 - Solid black ink, flat paint in three tones, a thick line round everything, a brushed edge where light ends. **No printed dots, anywhere.** No soft shading, no noise that looks like a photo.
-- One strong colour of its own for each, seen from far off against the blue-grey hall. Never red: red is "only dodge". Raw flesh and blood are much darker than that red.
+- One strong colour of its own for each, seen from far off against dark stone. Never red: red is "only dodge". Raw flesh and blood are much darker than that red.
 - What shines by itself (eyes, a fire inside) is pale or orange, never red, and small.
 - It must read as one clear shape in black from 30 metres, moving. Few big forms first, then a few small ones (teeth, straps, buckles). Big areas stay calm.
 
@@ -55,7 +60,7 @@ Three things in the shared kit that came with all of them:
 3. `bash tools/comic/make.sh NAME` makes the meshes (`assets/models/NAME/`), the sheet (`assets/textures/comic/NAME.png`) and, once, its colours (`assets/materials/comic/NAME.tres`: yours to change in Godot;
    `make.sh NAME paints` writes them again).
 
-Its shader is `drawn_body.gdshader`. What a script can set on each mesh (`set_instance_shader_parameter`): `over` and `burn` (red for "only dodge", white when you hit it, in its own paint so its black lines stay: the game does both, `FighterFeel`), `swell` (metres it swells out by, where the sculpt said `swell`),
+Its shader is `drawn_body.gdshader`. (One of its own, like the sack's `drawn_sack.gdshader`: its last two lines say whose it is, for [the black line round it](comic_look.md#how-thick-the-black-line-is).) What a script can set on each mesh (`set_instance_shader_parameter`): `over` and `burn` (red for "only dodge", white when you hit it, in its own paint so its black lines stay: the game does both, `FighterFeel`), `swell` (metres it swells out by, where the sculpt said `swell`),
 `cuts` (0 to 1: wounds open on it), `shine` (its glow), `floor_y`.
 
 ## Its files

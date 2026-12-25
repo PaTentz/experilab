@@ -135,6 +135,12 @@ New settings:
 
 The `secondalive` test holds all of this.
 
+## In the main game (2026-12-25)
+
+"Do I put Keres into the main game now?" The user: "Put her in".
+
+- The black line round her (body, hair, cloth, her cut) goes by Lab (F1) > World > Comic look > Comic Line You, like everything of yours; her landing dust by Comic Line Flying. Her shaders say so (`assets/shaders/comic/keres/`).
+
 ## Not made
 
 - Blood on you (the comic look) shows on the hunter's materials only, not on hers: not asked yet.

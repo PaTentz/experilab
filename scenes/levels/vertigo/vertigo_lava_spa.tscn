@@ -510,6 +510,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 material_override = ExtResource("m_bath_thing")
 cast_shadow = 0
 mesh = ExtResource("a_bath_lanterns")
+metadata/whose = 0
 
 [node name="Duck 1" type="Node3D" parent="In the lava"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, -0.04, 62.5)

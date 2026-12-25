@@ -58,4 +58,6 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * left * shines;   // (0.05: enough for its own colour to show where no light falls)
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_YOU, st_true);
 }

@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/tenpin/tenpin.tres" id="x2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/bodies/tenpin_body.tscn" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/movers/march_mover.gd" id="x4"]
+[ext_resource type="AnimationLibrary" path="res://resources/enemies/anims/tenpin_body.tres" id="x5"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_feel.gd" id="x6"]
+[ext_resource type="Resource" path="res://resources/fx/kills/tenpin.tres" id="x7"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x8"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x9"]
+[ext_resource type="Script" path="res://scripts/enemies/special/knocked_over.gd" id="x10"]
+[ext_resource type="Resource" path="res://resources/enemies/tenpin/clack.tres" id="x11"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="x12"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 0.4
+height = 1.88
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x8")
+wave = "square"
+from_hz = 700
+to_hz = 190
+duration = 0.05
+volume = 0.14
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x8")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.1
+volume = 0.45
+smooth = 0.3
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x8")
+wave = "sine"
+from_hz = 300
+to_hz = 80
+duration = 0.14
+volume = 0.55
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x9")
+layers = Array[ExtResource("x8")]([SubResource("r2"), SubResource("r3"), SubResource("r4")])
+volume = 0.6
+
+[node name="Tenpin" type="CharacterBody3D"]
+editor_description = "A Tenpin: a bowling pin of old bone, with a face on its belly. They come by the ten, in a triangle, in step. Its health, its headbutt and what else it is made of are in resources/enemies/tenpin (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
+script = ExtResource("x1")
+def = ExtResource("x2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+editor_description = "The capsule it stands and moves with. Its feet are at 0."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.94, 0)
+shape = SubResource("r1")
+
+[node name="Body" parent="." instance=ExtResource("x3")]
+editor_description = "What you see of it, a scene of its own: open that to change it. The animations in Moves move it, and a script in it moves what no animation can."
+
+[node name="Mover" type="Node" parent="."]
+editor_description = "How it gets around: ten of them march in a triangle with its point at you, all on the same beat, and strike on every fourth step."
+script = ExtResource("x4")
+accel = 90.0
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("x5")
+
+[node name="Feel" type="Node" parent="."]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
+script = ExtResource("x6")
+kill = ExtResource("x7")
+hitstop_on_you = 0.03
+poise = 2.0
+flinch_time = 0.5
+twitch = 0.0
+death_color = Color(0.86, 0.80, 0.62, 1)
+death_bits = Array[Color]([Color(0.90, 0.85, 0.68, 1), Color(0.70, 0.60, 0.42, 1), Color(0.13, 0.085, 0.055, 1)])
+death_pieces = 7.0
+death_shake = 0.06
+death_animation = &""
+death_sound = SubResource("r5")
+
+[node name="KnockedOver" type="Node" parent="."]
+editor_description = "Bowling: slide or dash into it and it flies off, and knocks over every one of its kind that it flies into."
+script = ExtResource("x10")
+clack = ExtResource("x11")
+
+[node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
+script = ExtResource("x12")

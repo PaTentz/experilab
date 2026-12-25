@@ -1,5 +1,6 @@
 // What everything drawn by hand says to the comic's last pass (the one that draws the lines round things and makes light flat): it is drawn, how light its
 // own paint is, and where it is ink. It reads that out of the roughness: 0.54 = ink, up to 0.76 = the lightest paint.
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 varying float st_strokes;   // how the edge of the light breaks up here, 0..1
 
 // paint: the flat colour. left: 1 = no ink here, 0 = solid ink.
@@ -37,5 +38,5 @@ float comic_cuts(vec3 at, vec3 n, float size, float much) {
 
 // Light whose edge breaks up into brush strokes that lie across the form.
 void light() {
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
 }

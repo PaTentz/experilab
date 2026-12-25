@@ -13,3 +13,4 @@ scene = "res://scenes/enemies/arenas/endless_arena.tscn"
 sky = ExtResource("2_sky")
 waves = true
 door_color = Color(1, 0.72, 0.05, 1)
+comic_screen = "res://assets/materials/comic/screen_halls.tres"

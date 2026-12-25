@@ -43,11 +43,12 @@ func clear() -> void:
 # ---------------------------------------------------------------- the way
 
 ## A line from `from` to `to` that thins out over `life` seconds: a plain one, or a gun's `beam`.
-func tracer(from: Vector3, to: Vector3, color: Color, width: float, life: float, beam: StreakDef = null, barrel: Node3D = null) -> void:
+func tracer(from: Vector3, to: Vector3, color: Color, width: float, life: float, beam: StreakDef = null, barrel: Node3D = null, whose := ComicWorld.Whose.FLIES) -> void:
 	var length := from.distance_to(to)
 	if length < 0.1:
 		return
 	var m := _stage.add_mesh(_stage.box, _stage.soft_line(color, 0.0, 1.0, beam, true) if beam != null else _stage.unshaded(color) as Material, color.a)
+	m.set_meta(ComicWorld.WHOSE, whose)   # (whose line goes round it, in the comic)
 	m.global_position = (from + to) * 0.5
 	m.look_at(to, _up_for((to - from).normalized()))
 	m.scale = Vector3(THICK * width, THICK * width, length)
@@ -274,6 +275,7 @@ func casing(from: Vector3, b: Basis, gun_velocity: Vector3, gun: WeaponModel) ->
 	rb.collision_mask = Layers.SOLID
 	rb.mass = 0.05
 	rb.physics_material_override = _shell_bounce
+	rb.set_meta(ComicWorld.WHOSE, ComicWorld.Whose.FLIES)
 	var m := MeshInstance3D.new()
 	var own := gun != null and gun.casing != null
 	m.mesh = gun.casing if own else _shell_mesh as Mesh

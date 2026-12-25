@@ -9,3 +9,5 @@ shader = ExtResource("1")
 render_priority = -128
 shader_parameter/paint_floor = ExtResource("2")
 shader_parameter/paint_wall = ExtResource("3")
+shader_parameter/hall_tones = Vector4(0.1, 0.22, 0.42, 0.8)
+shader_parameter/hall_tint = Vector3(0.7, 0.92, 1.25)

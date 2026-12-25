@@ -23,6 +23,7 @@ extends Resource
 @export_file("*.tres") var painted := ""     ## what is painted by hand for it (a PaintedSet, resources/pixels/): there the pixel look is on (docs/pixel_look.md). None: it looks as it always did
 @export var comic_city := false             ## how the drawn comic draws it (docs/comic_look.md): as VERTIGO, a line round everything painted on a wall, and colours stay colours in the shade
 @export var comic_dark := false             ## ...or as the Blade's hall, dark on purpose: its shadows are solid black, you don't see into them
+@export_file("*.tres") var comic_screen := ""   ## ...and with which last pass: how dark it is, which colour its shadows have, the lines (assets/materials/comic/screen*.tres). None: screen.tres, dark and warm
 
 @export_group("Fight")
 ## The FighterDef of the boss (the first of its FightArena's fighters). Every fight needs one.

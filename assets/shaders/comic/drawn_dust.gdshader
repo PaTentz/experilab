@@ -16,7 +16,8 @@ void fragment() {
 	float r;
 	comic_paint(c, 1.0, a, r);
 	st_strokes = 0.0;
-	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);   // (one light on all of the cloud, and no line where two puffs meet)
+	st_true = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);   // (one light on all of the cloud, and no line where two puffs meet)
+	NORMAL = kind_said(KIND_FLIES, st_true);
 	ALBEDO = a;
 	ROUGHNESS = r;
 	SPECULAR = 0.0;

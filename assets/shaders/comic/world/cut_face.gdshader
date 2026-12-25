@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/cut_face.gdshader: don't change it here. (made from: 9d2885fd5d9051403e044c4dddfc4d7b)
+// Written by tools/comic/writer from res://assets/shaders/cut_face.gdshader: don't change it here. (made from: e0c047c8d48f02528848bf3d59dfa665)
 shader_type spatial;
 // The inside of a body cut in two (BodyCutter): hot at the skin, darker toward the middle, cooling
 // down as `glow` goes to 0. UV.x: 0 in the middle, 1 at the skin.
@@ -10,6 +10,7 @@ uniform vec4 inside_color : source_color = vec4(0.03, 0.03, 0.035, 1.0);
 uniform float glow = 4.0;
 uniform float width = 0.45;
 
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 varying vec3 st_at;
 float st_h(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float st_noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -29,4 +30,5 @@ void fragment() {
 	if (UV.x > 0.965 && glow <= 0.8) { st_ink = true; }
 	ALBEDO = st_ink ? vec3(0.002, 0.0015, 0.0025) : st_c;
 	ROUGHNESS = st_ink ? 0.54 : 0.54 + 0.22 * clamp(sqrt(dot(st_c, vec3(0.3, 0.6, 0.1))), 0.10, 1.0);
+	NORMAL = kind_said(KIND_ENEMY, normalize(NORMAL));
 }

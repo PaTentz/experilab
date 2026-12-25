@@ -31,5 +31,6 @@ void fragment() {
 	ROUGHNESS = r;
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+	st_true = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
 }
