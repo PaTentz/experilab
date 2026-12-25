@@ -12,6 +12,7 @@ func sections() -> Array:
 		section("secondsoft", "Third person, another body: moves of her own for the settings where speed isn't yours at once (braking, turning round, walking, up and down), and her hands", func() -> void: await _soft_checks()),
 		section("secondmore", "Third person, another body: hit in the air, turned round in it, dragged by the hook, off an edge in a slide, in water, Sprint Mode's walk, sparks as she brakes; the same with more pictures than steps", func() -> void: await _more_checks()),
 		section("secondalive", "Third person, another body: a hit goes through her, her sword arm and her guard move as she runs, a slash all round spins her, nothing of her turns over, a foot at a time; in first person your hand stays in view", func() -> void: await _alive_checks()).on_main(),
+		section("secondarms", "Third person, another body: her arms go round her shoulders: never folded up, no elbow thrown out over its hand, her wrists straight; running, her free arm swings against her legs", func() -> void: await _arm_checks()).on_main(),
 		section("secondhair", "Third person, her hair: hangs at rest, trails, settles, stays out of her, the same at any frame rate", func() -> void: await _hair_checks()),
 	]
 
@@ -99,10 +100,16 @@ func _body_checks() -> void:
 	third.body._fade()
 	var faded: bool = soft.all(func(s) -> bool: return absf(s.transparency - 0.6) < 0.01)
 	var plates: Array = her.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return m.is_visible_in_tree() and m.material_override == null and m.mesh != null and m.mesh.get_surface_count() > 0 and m.mesh.surface_get_material(0) == load("res://assets/materials/keres/body.tres"))
+	# (See-through she's drawn after the comic's last pass: her black outline would cover all of her unless she's written into the depth, and her paint has to be lit without it.)
+	var painted := [&"body", &"hair", &"sash"].all(func(n: StringName) -> bool:
+		var shader: Shader = load("res://assets/shaders/comic/keres/%s.gdshader" % n)
+		return shader.code.contains("depth_draw_always") and shader.code.contains("by_itself(") and shader.get_shader_uniform_list().size() > 0)
+	var told_so: bool = soft.all(func(s) -> bool: return absf(float(s.get_instance_shader_parameter(&"fading")) - 0.6) < 0.01)
 	var no_insides: bool = plates.size() >= 3 and plates.all(func(m: Node) -> bool: return m.get_instance_shader_parameter(&"fading") > 0.0)
 	third.body.see_through = 0.0
 	third.body._fade()
 	_check_all("another body: very near the camera her hair goes see-through with her, and comes back", {"her hair": faded and soft.all(func(s) -> bool: return s.transparency < 0.01),
+		"it keeps its colour": painted and told_so,
 		"never the insides of her armour": no_insides and plates.all(func(m: Node) -> bool: return not m.get_instance_shader_parameter(&"fading"))}, {"plates": plates.size()})
 	_drawn_once_checks(her, soft)
 	await _ghost_checks(p, third)
@@ -1005,6 +1012,75 @@ func _chain_ends_short(gear, mouth: Vector3) -> float:
 	var k: float = skin.get_shader_parameter("near_pitch") / grow
 	var links: int = gear.chain.multimesh.visible_instance_count
 	return (from.distance_to(skin.get_shader_parameter("to")) + k) * pow(1.0 - grow, links) - k + from.distance_to(mouth)
+
+
+# ---------------------------------------------------------------- her arms ("the arms, elbows and shoulders, what is that movement", 2026-12-26)
+
+## How her arms are now, right and left: [her hand from her shoulder (m), her elbow over her shoulder (m), her elbow over her hand (m), her elbow's bend (degrees),
+## how far out her upper arm goes (0..1), how far ahead of her (-1..1), her wrist past what a wrist does (degrees), her hand off the line of her forearm (degrees), nothing in it].
+func _arms_now(her) -> Array:
+	var out := []
+	var up: Vector3 = her.figure.global_basis.orthonormalized().inverse() * Vector3.UP
+	var chest: Basis = her._chest.basis.inverse()
+	for i in 2:
+		var shoulder: Vector3 = her.bones.get_bone_global_pose(4 + i * 2).origin
+		var elbow: Vector3 = her.bones.get_bone_global_pose(5 + i * 2).origin
+		var hand: Node3D = her._shown[i][1]
+		var upper := (elbow - shoulder).normalized()
+		var fore: Vector3 = (hand.transform.origin - elbow).normalized()
+		out.append([shoulder.distance_to(hand.transform.origin), (elbow - shoulder).dot(up), (elbow - hand.transform.origin).dot(up), rad_to_deg(upper.angle_to(fore)),
+			(chest * upper).x * (1.0 if i == 0 else -1.0), -upper.z, her.bend_over[i], rad_to_deg(fore.angle_to(-hand.transform.basis.y)), her._hand_for[i] == &"idle"])
+	return out
+
+
+func _arm_checks() -> void:
+	var third = await _into_place()
+	var p = _p()
+	var her = third.body.him
+	await _hold_weapon(p, Weapons.slot_of(&"sword"))
+	var plays := {   # [her keys, how many frames, from which one it counts, whether she does it]
+		"runs": [[[0, "move_forward", true]], 90, 20, func() -> bool: return her._steps > 0.9],
+		"cuts": [[[0, "fire", true], [3, "fire", false], [18, "fire", true], [21, "fire", false], [36, "fire", true], [39, "fire", false]], 80, 0, func() -> bool: return third.body._state.act == "swing"],
+		"cuts running": [[[0, "move_forward", true], [30, "fire", true], [33, "fire", false], [50, "fire", true], [53, "fire", false]], 90, 20, func() -> bool: return third.body._state.act == "swing" and her._steps > 0.5],
+		"guards": [[[0, "aim", true], [40, "aim", false]], 70, 0, func() -> bool: return third.body._state.guard],
+		"jumps": [[[0, "move_forward", true], [30, "jump", true], [50, "jump", false]], 80, 20, func() -> bool: return not p.is_on_floor()],
+		"slides": [[[0, "move_forward", true], [30, "slide", true], [70, "slide", false]], 90, 20, func() -> bool: return p.sliding],
+	}
+	var told := {}
+	var swings := [[], []]   # her free upper arm ahead, her left foot ahead
+	for what: String in plays:
+		var t := {"did": 0, "arms": 0, "folded": 0, "thrown out": 0, "wrist": 0, "free": 0, "droops": 0.0}
+		var one: Array = plays[what]
+		await _plays(p, OPEN, one[0], one[1], func(f: int) -> void:
+			if f < one[2]:
+				return
+			t.did += int(one[3].call())
+			var two := _arms_now(her)
+			for i in 2:
+				var a: Array = two[i]
+				t.arms += 1
+				t.folded += int(a[0] < 0.26)
+				t["thrown out"] += int(a[1] > 0.02 and a[2] > 0.05 and a[3] > 40.0 and a[4] > 0.3)
+				t.wrist += int(a[6] > 5.0)
+				if a[8]:
+					t.free += 1
+					t.droops = maxf(t.droops, a[7])
+			if what == "runs":
+				swings[0].append(two[1][5])
+				swings[1].append(-(her._foot[0] - her._foot[1]).z))
+		told[what] = t
+	var share := func(k: String) -> float: return told.values().map(func(t: Dictionary) -> float: return float(t[k]) / t.arms).max()
+	_check_all("another body: her arms never fold up, no elbow is thrown out over its hand, and her wrists bend only as far as a wrist does", {"she did it all": told.values().all(func(t: Dictionary) -> bool: return t.did > 8),
+		"not folded": share.call("folded") < 0.06, "elbows down": share.call("thrown out") < 0.08, "wrists": share.call("wrist") < 0.12}, told)
+	_check_all("another body: a hand with nothing in it goes on from its forearm, it doesn't hang off it", {"it was free": told.values().all(func(t: Dictionary) -> bool: return t.free > 20),
+		"goes on": told.values().all(func(t: Dictionary) -> bool: return t.droops < 36.0)}, told)
+	var ahead: Array = swings[0]
+	var with_leg := 0   # (her left arm goes ahead with her right foot)
+	for i in ahead.size():
+		with_leg += int(signf(ahead[i] - (ahead.max() + ahead.min()) * 0.5) == signf(swings[1][i]))
+	_check_all("another body: running, her free arm swings from the shoulder, well ahead and well back, against her legs", {"ahead": ahead.max() > 0.35, "back": ahead.min() < -0.35, "against her legs": with_leg > ahead.size() * 0.75},
+		{"upper arm (1 = straight ahead)": [ahead.min(), ahead.max()], "with the other leg": [with_leg, ahead.size()]})
+	await _mode_back()
 
 
 # ---------------------------------------------------------------- nothing about her is stiff or broken ("Fix them", 2026-12-25)
