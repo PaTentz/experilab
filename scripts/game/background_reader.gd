@@ -66,11 +66,16 @@ static func settle() -> void:
 	_finish()
 
 
+# (It asks until the read is done, and only then takes it. load_threaded_get() waits too, but meanwhile it runs what was put off (call_deferred):
+# the comic's part of that needed the same file and took it first. Taken twice, Godot says "Bug in ResourceLoader logic", or crashes.)
 static func _finish() -> void:
 	if _on == "":
 		return
-	_kept[_on] = ResourceLoader.load_threaded_get(_on)
+	while ResourceLoader.load_threaded_get_status(_on) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		OS.delay_usec(500)
+	var path := _on
 	_on = ""
+	_kept[path] = ResourceLoader.load_threaded_get(path)
 
 
 ## Nobody needs it kept any more.

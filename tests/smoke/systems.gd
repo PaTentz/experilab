@@ -25,8 +25,38 @@ func sections() -> Array:
 		section("look", "The look settings: outlines, lava, the start-up log", func() -> void: await _look_checks()),
 		section("pause", "The pause menu", func() -> void: await _pause_checks()),
 		section("codex", "The codex: a page for every boss", func() -> void: await _codex_checks()),
+		section("reader", "A file read ahead that is needed twice while the game waits for it", func() -> void: await _reader_checks()),
 		section("perf", "Time budgets: loading VERTIGO, opening the Lab, the hook's aim search", func() -> void: await _perf_checks()).alone(),
 	]
+
+
+# The game waits for a file that is being read; Godot runs what was put off meanwhile, and that needs the same file (the comic draws whatever has just
+# come in). It's one file, read once, and both have it. (Taken twice, Godot said "Bug in ResourceLoader logic" or crashed.)
+func _reader_checks() -> void:
+	const LONG := 400000
+	var path := "user://_smoke_slow_read_%d.tres" % OS.get_process_id()
+	var slow := Gradient.new()
+	var many := PackedFloat32Array()
+	many.resize(LONG)
+	for i in LONG:
+		many[i] = i * 0.37
+	slow.set_meta(&"many", many)
+	ResourceSaver.save(slow, path)
+	slow = null
+	var got := {"reading": false, "theirs": null, "mine": null}
+	BackgroundReader.ask(path)
+	for i in 200:
+		await process_frame
+		if BackgroundReader._on == path:
+			break
+	(func() -> void: got.theirs = BackgroundReader.now(path)).call_deferred()
+	got.reading = BackgroundReader._on == path and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	got.mine = BackgroundReader.now(path)
+	await process_frame
+	_check_all("reader: needed twice while the game waits for it, a file is read once and both have it", {"it was still being read": got.reading, "there": got.mine is Gradient,
+		"the same": got.mine != null and got.mine == got.theirs, "whole": got.mine != null and got.mine.get_meta(&"many", PackedFloat32Array()).size() == LONG, "nothing is on": BackgroundReader._on == ""}, got)
+	BackgroundReader.forget(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 # Run loop, in a Fight Kit fight (the test dummy): countdown -> fight (the practice box gone) ->
