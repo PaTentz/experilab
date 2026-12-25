@@ -11,7 +11,7 @@ extends MeshInstance3D
 @export_group("How it moves")
 @export_range(0.0, 10.0, 0.1) var sinks := 2.4   ## how heavy it is. More = it hangs down and falls back sooner, 0 = it stays afloat wherever it is
 @export_range(0.5, 12.0, 0.1) var thickness := 3.0   ## how thick the water is that it moves in. More = slower and softer, less = it whips about like in air
-@export_range(0.0, 8.0, 0.1) var stream := 2.6   ## how strongly it's drawn out behind her as she runs (m/s: more than this it never feels, however fast she goes). More = a flag behind her, less = it hangs down her back
+@export_range(0.0, 8.0, 0.1) var stream := 3.2   ## how strongly it's drawn out behind her as she runs (m/s: more than this it never feels, however fast she goes). More = a flag behind her, less = it hangs down her back
 @export_range(0.0, 3.0, 0.05) var sways := 1.0   ## how much it sways by itself. 0 = still when she is, more = it never rests
 @export_range(0.0, 3.0, 0.05) var keeps_shape := 1.0   ## how much it goes back to how it was combed. Less = looser, 0 = nothing holds it
 
@@ -21,6 +21,12 @@ const FALLING := 0.6      ## how much of the stream it feels from below
 const OPENS := Vector2(2.0, 2.0)   ## m/s: falling, the water also goes outward from her head, most in the middle of a strand, and back down round its end: it opens and curls, each strand its own way
 const SLIDES := 1.0        ## m/s: hair thrown over her face slides off it again, round the side it belongs to
 const AS_ONE := 60.0       ## m/s2: in the air gravity slows and pulls down all of her, her hair too: up to this much of a change goes through both at once. (Only her, and it's flung over her head at the top of every jump)
+const FLUNG := Vector2(2.2, 12.0)   ## m/s: how hard a sudden change of how fast she goes flings it: forward past her as she stops (x), back behind her as she's off (y). The rest of that change it goes along with
+const FORGETS := 5.0       ## 1/s: ...and how soon it can be flung as hard again
+const TOGETHER := Vector2(0.8, 2.2)   ## m/s of stream: from y on all of it flows as one, in long waves down to its ends; under x every strand sways its own way
+const RUSH := Vector3(18.0, 45.0, 0.9)   ## m/s: faster than x (a dash) the stream gets stronger, up to z times more at y
+const LOOSER := 0.65       ## how much less it keeps to how it was combed as it streams behind her...
+const FACE := Vector3(-0.03, 1.5, 0.6)   ## ...but what grows before x (m behind her neck's middle), round her face, keeps to it more (y times more), and feels that much less of the stream (z)
 const LIFTS := Vector2(0.7, 2.6)   ## m/s: it never goes up past her faster than x (thrown up by a jump, a cut or a slam it would stand on end), falling fast than y
 const BOWED := Vector4(-0.7, -0.2, 0.55, 0.92)   ## how far up the top of her head points (1 = straight up): under w her hair starts to hang, from z on it does; past y (head over heels) it goes with her
 const LEVEL := Vector2(0.45, 0.85)   ## ...and how level a line through her ears has to be for it (1 = level)
@@ -45,6 +51,8 @@ var _from := Transform3D.IDENTITY    ## where they hung last frame...
 var _trunk := Transform3D.IDENTITY   ## ...and where her chest was
 var _felt := Vector3.ZERO     ## how the water goes by her (m/s)
 var _clock := 0.0
+var _waves := 0.0             ## where the waves are that run down all of it as she runs
+var _flung := Vector3.ZERO    ## how much of her last changes of speed it has been flung by (m/s)
 var _speed := Vector3.ZERO    ## how fast she went last frame
 var _task := -1               ## the work on it that is going on (-1: none)
 var _size := 1.0              ## (what it goes by, while size and floor_at may change)
@@ -110,6 +118,7 @@ func _works(from: Transform3D, trunk: Transform3D, delta: float, at_once: bool) 
 			_at[i] = from * rest[i]
 			_goes[i] = Vector3.ZERO
 		_felt = Vector3.ZERO
+		_flung = Vector3.ZERO
 		_speed = Vector3.ZERO
 		_from = from
 		_trunk = trunk
@@ -120,6 +129,14 @@ func _works(from: Transform3D, trunk: Transform3D, delta: float, at_once: bool) 
 			var as_one := Vector3(0.0, clampf(speed.y - _speed.y, -AS_ONE * delta, AS_ONE * delta), 0.0)
 			for i in _goes.size():
 				_goes[i] += as_one
+		_flung += Vector3(speed.x - _speed.x, 0.0, speed.z - _speed.z)
+		var flat := Vector3(speed.x, 0.0, speed.z)
+		var ahead := flat.normalized() if flat.length() > 1.0 else Vector3.ZERO
+		var too_much := _flung - _flung.limit_length(lerpf(FLUNG.x, FLUNG.y, clampf(_flung.normalized().dot(ahead), 0.0, 1.0)))
+		if too_much != Vector3.ZERO:
+			for i in _goes.size():
+				_goes[i] += too_much
+		_flung = (_flung - too_much) * exp(-FORGETS * delta)
 		_speed = speed
 		var steps := maxi(ceili(delta * LEAST_STEPS - 0.1), 1)   # (few frames a second: in smaller steps, or it moves otherwise)
 		for n in steps:
@@ -136,13 +153,18 @@ func _move(from: Transform3D, trunk: Transform3D, speed: Vector3, delta: float) 
 	var holds := strands.holds
 	var per := strands.per
 	var fast := speed.length()
-	var drawn := stream * (1.0 + 0.5 * _afloat)
+	var rush := smoothstep(RUSH.x, RUSH.y, Vector2(speed.x, speed.z).length())
+	var drawn := stream * (1.0 + 0.5 * _afloat + RUSH.z * rush)
 	var felt := -speed / maxf(fast, 0.001) * drawn * (1.0 - exp(-fast / maxf(drawn, 0.01)))
 	if felt.y > 0.0:
 		felt.y *= FALLING   # (falling: it lifts and spreads, it doesn't stand on end)
-	_felt = _felt.lerp(felt, 1.0 - exp(-7.0 * delta))
+	_felt = _felt.lerp(felt, 1.0 - exp(-lerpf(7.0, 30.0, rush) * delta))   # (a dash is over so soon: it's in it at once)
 	var water := speed + _felt   # (most of it goes along with her: she never gets out of it, however fast she is)
-	var strong := (0.22 + 0.27 * _felt.length()) * sways
+	var together := smoothstep(TOGETHER.x, TOGETHER.y, Vector2(_felt.x, _felt.z).length())
+	var sheltered := together * (1.0 - rush)
+	_waves += lerpf(2.3, 6.5, together) * delta
+	var strong := (0.22 + 0.27 * _felt.length()) * sways * (1.0 - 0.75 * together)
+	var as_one := 0.75 * together * sways
 	var across := _felt.cross(Vector3.UP).normalized() if _felt.length() > 0.2 else from.basis.x.normalized()
 	var upward := across.cross(_felt).normalized() if _felt.length() > 0.2 else from.basis.z.normalized()
 	var head_in := from.affine_inverse()
@@ -158,7 +180,7 @@ func _move(from: Transform3D, trunk: Transform3D, speed: Vector3, delta: float) 
 	var level := Vector3(across_her.x, 0.0, across_her.z)
 	var up := from.basis.y.normalized().y
 	var hangs := smoothstep(LEVEL.x, LEVEL.y, level.length()) * smoothstep(BOWED.x, BOWED.y, up) * (1.0 - smoothstep(BOWED.z, BOWED.w, up)) if lies_on_her else 0.0
-	hangs *= (1.0 - rises) * (1.0 - _afloat)   # (falling it streams up past her, however she leans)
+	hangs *= (1.0 - rises) * (1.0 - _afloat) * (1.0 - together)   # (falling it streams up past her, however she leans; running, behind her)
 	level = level.normalized()
 	var straight_down := Basis(level, Vector3.UP, level.cross(Vector3.UP)) * from.basis.get_scale().x if hangs > 0.0 else from.basis
 	var most_up := speed.y + lerpf(LIFTS.x, LIFTS.y, minf(rises * 3.0, 1.0))
@@ -185,6 +207,16 @@ func _move(from: Transform3D, trunk: Transform3D, speed: Vector3, delta: float) 
 		var turn := (i / per) * 2.4
 		var wave := _clock * 2.3 - k * 0.75 + turn
 		var here := water + (across * sin(wave) + upward * sin(wave * 0.73 + turn * 1.7)) * strong
+		if as_one > 0.0:
+			var runs := _waves - k * 0.62
+			here += (across * sin(runs * 0.61 + 1.0) * 0.8 + upward * sin(runs)) * as_one
+		var keeps := hold * 14.0 * keeps_shape
+		if lies_on_her:
+			if rest[i].z < FACE.x:
+				here -= _felt * FACE.z * sheltered
+				keeps *= 1.0 + FACE.y * sheltered
+			else:
+				keeps *= 1.0 - LOOSER * together
 		if rises > 0.02:
 			var along := k / (per - 1.0)
 			var own := 1.0 + 0.45 * sin(turn * 1.3)
@@ -193,7 +225,7 @@ func _move(from: Transform3D, trunk: Transform3D, speed: Vector3, delta: float) 
 		var v := _goes[i] + off * (1.0 - exp(-(thickness + 1.8 * off.length()) * delta)) + down
 		v.y = minf(v.y, most_up)
 		var p := was + v * delta
-		p += (goal - p) * (1.0 - exp(-hold * 14.0 * keeps_shape * delta))
+		p += (goal - p) * (1.0 - exp(-keeps * delta))
 		var before := _at[i - 1]
 		var way := (before - _at[i - 2]).normalized() if k > 1 else (p - before).normalized()
 		var far := _apart[i] * _size
