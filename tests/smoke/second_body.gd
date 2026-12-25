@@ -313,15 +313,21 @@ func _shot_checks(p, third) -> void:
 func _small_checks(p, third) -> void:
 	var her = third.body.him
 	# Left standing she stands tall, ready to fight and at rest: her legs nearly straight, her feet close under her.
+	# Her arms hang long at her sides, no gorilla arms: the elbows near under the shoulders.
 	var stood := []
-	for at: float in [1.0, AshFigure.CALM_AFTER + 1.0]:
+	var arms := []
+	for at: float in [1.0, AshFigure.CALM_AFTER + 0.4]:   # (before she plays with the sword)
 		_put(p, OPEN)
 		await _frames(30)
 		third.body._state.busy = at
 		await _frames(60)
 		var hips: float = her._now[BodyPose.HIPS_AT].y
 		stood.append([hips, absf(her._foot[0].x - her._foot[1].x), absf(her._foot[0].z - her._foot[1].z)])
+		for upper: int in [4, 6]:   # (her right arm, her left one)
+			var arm: Vector3 = her.bones.get_bone_global_pose(upper + 1).origin - her.bones.get_bone_global_pose(upper).origin
+			arms.append(snappedf(absf(arm.x) / arm.length(), 0.01))
 	_check("another body: she stands tall, no crouch and no legs apart", stood.all(func(v: Array) -> bool: return v[0] > 0.98 and v[1] < 0.36 and v[2] < 0.36), {"hips up, feet apart (sideways, ahead)": stood})
+	_check("another body: her arms hang at her sides, the elbows not out", arms.size() == 4 and arms.max() < 0.55, {"how far out each upper arm goes (0 = straight down, 1 = level)": arms})
 	# Every jump stretches her, however like the last one it is.
 	var stretched := []
 	for i in 3:

@@ -18,6 +18,9 @@ An experiment, on the branch `claude/third-person-fb853b` only. "Ash" is a worki
 - 2026-12-25, about the list of small flaws below ("Still to do", as it was then): "Fix them"
 - 2026-12-25, with a drawing (a pair of heavy machine boots: a big round toe cap, a thick sole with tread, a solid heel block with two bolts, a wide strap with a square buckle, a round roller and a gear at the ankle, a tall plated shaft with a big round disc on its outside, a spring behind): "i have to mention that i really dislike her "feet". i got a sketch of how the feet could look. i know the image has too many details and we dont need ALL these of course. this is just an example"
 - 2026-12-25, about how she stands: "dude why does she look like a gorilla pose or something? xD"
+- 2026-12-25, after she stood up straight, the boots not on her yet: "her arms still look like gorilla pose, and where are the boots?"
+- 2026-12-25: "i would like her hands to be bigger (the hands only, not the whole arm). in my mind i am trying to make her appear more "cartoony" in a way, and i think that would fit. what do you think?"
+- 2026-12-25: "i have to remind you that some "types" of movements dont "exist now, because of the current settings, but that doesnt mean they shouldnt have relevant animation if needed (like for example, ground deccel, or stuff like that?)"
 
 ## What follows from them (mine)
 
@@ -52,4 +55,6 @@ An experiment, on the branch `claude/third-person-fb853b` only. "Ash" is a worki
 - Hair and cloth are worked out beside the game, not in it: a frame costs the same with her as with him (0.55 against 0.52 ms for the body, middle of three runs each). They move the same at 30, 60 and 180 pictures a second.
 - After a cut her chest goes with the arm, so the arm isn't stretched longer than it is.
 - Played as her with a gun in the hand, the first shot came from where his hand had been. Fixed.
-- Standing she was low, knees out, elbows out ("a gorilla pose"). Now she stands tall: legs nearly straight, feet close, shoulders back, the sword arm long. Setting off she doesn't duck to the floor any more.
+- Standing she was low, knees out, elbows out ("a gorilla pose"). Now she stands tall: legs nearly straight, feet close, shoulders back, both arms hanging long and close to her; running, the free arm swings at her side and the sword arm trails low behind her. Setting off she doesn't duck to the floor any more.
+- Her thin pointed feet are gone. She wears heavy machine boots after the drawing: a big round steel toe cap, a thick sole on blocks, an own heel block with two bolts, a strap with a square buckle, a roller and a gear at the ankle, a plated shaft with a round disc on its outside, a spring behind that presses together as her foot bends. Left out: the oval window, the small screws, the pin on top.
+- Her shins and forearms are thick torn black shards with light in a few gaps, closer to the first picture; before they were smooth and thin.

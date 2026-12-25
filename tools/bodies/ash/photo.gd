@@ -1,12 +1,12 @@
 extends SceneTree
 ## Ash in a studio: her body, hands, hair and cloth in a few still poses, pictures into a folder (her moves you see only in the game).
-##   godot --path . --resolution 1600x900 -s res://tools/bodies/ash/photo.gd -- --lab-defaults --no-mouse out=<folder> [from=<folder of ash.sh>] [only=hero,sheet,bent,top,back,legs,hands,game] [bare: no hair and cloth]
+##   godot --path . --resolution 1600x900 -s res://tools/bodies/ash/photo.gd -- --lab-defaults --no-mouse out=<folder> [from=<folder of ash.sh>] [only=hero,sheet,bent,top,back,legs,feet,hands,game] [bare: no hair and cloth]
 const HAIR := {"Hair": "head", "Sash": "pelvis"}   ## what hangs on which bone
 const NAMES := ["pelvis", "waist", "chest", "head", "upper_r", "fore_r", "upper_l", "fore_l", "thigh_r", "shin_r", "foot_r", "shaft_r", "thigh_l", "shin_l", "foot_l", "shaft_l"]
-const STAND := {"hips": Vector3(0, .975, 0), "wrists": [Vector3(.27, .95, -.02), Vector3(-.27, .95, -.02)], "ankles": [Vector3(.105, .1225, .02), Vector3(-.105, .1225, -.02)]}
+const STAND := {"hips": Vector3(0, 1.03, 0), "wrists": [Vector3(.235, .93, -.02), Vector3(-.235, .93, -.02)], "ankles": [Vector3(.105, .1225, .02), Vector3(-.105, .1225, -.02)]}
 var cam: Camera3D
 var out := "."
-var only := "hero,sheet,bent,top,back,legs,hands,game"
+var only := "hero,sheet,bent,top,back,legs,feet,hands,game"
 var from := "res://assets/models/ash"
 var bare := false
 var skin: Material
@@ -95,6 +95,15 @@ func _initialize() -> void:
 		if only.contains("legs"):
 			await _snap("legs", Vector3(-.45, .75, 4.2), Vector3(-.45, .45, 0), 17.0)
 		all.free()
+	if only.contains("feet"):   # (close: from in front, from outside, from behind and a little outside, as in the game; and how they bend)
+		for k in 5:
+			var h := make(STAND if k < 4 else {"hips": Vector3(0, .80, .1), "lean": -.4, "wrists": [Vector3(.30, 1.0, -.45), Vector3(-.30, .9, -.40)], "ankles": [Vector3(.10, .1225, -.16), Vector3(-.10, .19, .24)], "toes": [0.0, -.7]})
+			h.transform = Transform3D(Basis(Vector3.UP, [PI - .5, PI * .5, .55, 0.0, PI * .5][k]), Vector3((k - 2) * .47, 0, 0))
+			root.add_child(h)
+		await _snap("feet", Vector3(0, .95, 5.0), Vector3(0, .20, 0), 13.5)
+		for h in root.get_children():
+			if h.has_meta(&"her"):
+				h.free()
 	if only.contains("bent"):
 		var k := 0
 		for p: Dictionary in [

@@ -1,5 +1,5 @@
-// Ash's arms: over each shoulder one compact cap of armour that runs out into one blade, out and back; a pale upper arm, a black elbow with a point, a forearm that is pale on its outer side
-// and grows into a fin behind, widest at her elbow; a cuff.
+// Ash's arms: over each shoulder one compact cap of armour that runs out into one blade, out and back; a pale upper arm, a black elbow with a point, a forearm under four black shards
+// with light in the gaps between them, the largest standing up past her elbow; her wrist is free.
 // The way round (a) an arm that hangs: outward -.55, her front -2.1, her back 1.05, toward her body 2.6. Her forearm turns with her hand: a = 0 is the back of her hand (outward when it hangs), + toward her little finger (backward).
 const K = require('./kit.js');
 const { S, bag, put, form, melt, muscles, sections, onto, fields, seams, flat, part, carried, step, sin, cos, pow, hypot, TAU, max, min, add3, mul, sub, norm, len, cross, dot, lerp, PLATE } = K, { ceil } = Math;
@@ -77,26 +77,42 @@ function upper() {
 		[[0, -.332, .046], [0, -.270, .063]], [[0, -.330, .010], [0, -.264, .030]], { fold: 0, glint: .8 }));
 	return carried(list, 'upper_');
 }
-// ---- her forearm: a strong muscle on its outer side, narrow at the wrist
-const LOW = (() => { const f = melt(.02, sections([[-.312, .019, .019, .017, .018], [-.26, .022, .022, .020, .021], [-.18, .030, .030, .028, .029], [-.10, .037, .037, .035, .036], [-.05, .037, .037, .036, .037], [-.02, .032, .032, .032, .032], [0, .027, .027, .027, .027], [.014, .018, .018, .018, .018], [.024, .005, .005, .005, .005]]), muscles([M(round(-.5, -.025, .008), round(-.25, -.090, .017), round(0, -.200, .007), .018, .027, .013, 0, soft(.03))])); return { f, mid: () => [0, 0], at: onto(f, () => [0, 0], .12) }; })();
+// ---- her forearm: a slim strong arm under black shards, few and big, no two alike. Two families: those on its back sweep up to the elbow, those on its outer side run down to the hand. Each lies close at its root,
+// stands off at its point and lies half over the next one; in the gaps between them there is light. The pale shell is only a narrow broken field on its inner side.
+const LOW = (() => { const f = melt(.02, sections([[-.312, .019, .019, .017, .018], [-.26, .022, .022, .020, .021], [-.18, .030, .030, .028, .029], [-.10, .037, .037, .035, .036], [-.05, .037, .037, .036, .037], [-.02, .032, .032, .032, .032], [0, .027, .027, .027, .027], [.014, .018, .018, .018, .018], [.024, .005, .005, .005, .005]])); return { f, mid: () => [0, 0], at: onto(f, () => [0, 0], .12) }; })();
+// Light in a gap: a thin crooked sliver on her arm through these places [way round, height, half its width], for the shards beside it to lie over; a little brighter along its middle.
+function gap(pts) {
+	const one = (thin, off, tone) => {
+		const b = bag(), at = i => LOW.at(pts[i][0], pts[i][1], off), row = pts.map(([, , w], i) => { const p = at(i), n = norm([p[0], 0, p[2]]), s = norm(cross(norm(sub(at(min(i + 1, pts.length - 1)), at(max(i - 1, 0)))), n)); return { n, l: add3(p, mul(s, w * thin)), r: add3(p, mul(s, -w * thin)) }; });
+		for (let i = 0; i + 1 < row.length; i++) { const [A, B] = [row[i], row[i + 1]]; for (const q of [[A.l, A.r, B.r], [A.l, B.r, B.l]]) if (len(cross(sub(q[1], q[0]), sub(q[2], q[0]))) > 1e-9) put(b, q, [[0], [0], [0]], A.n); }
+		return part(b, K.EMBER, { deg: 30, tone: () => tone });
+	};
+	return [one(1, .0012, .30), one(.42, .0018, .40)];
+}
 function fore() {
 	const map = flat(LOW.mid, () => .036), list = [];
+	const way = p => Math.atan2(p[0], -p[2]), pale = fields(map, [{ soft: false, pts: [[-2.95, -.070], [-2.30, -.052], [-1.72, -.092], [-1.72, -.150], [-1.86, -.200], [-2.30, -.250], [-2.75, -.190], [-2.98, -.132]] }]);
 	list.push(form(LOW.f, [-.06, -.325, -.06], [.06, .045, .06], .0072, {
-		pale: fields(map, [{ soft: false, pts: [[-1.75, -.066], [-1.05, -.040], [-.45, -.062], [.20, -.030], [.84, -.056], [1.42, -.110], [1.72, -.280], [-1.60, -.280], [-1.95, -.170]] }]),
-		tone: (p, n, t) => p[1] > -.018 ? .5 : p[1] > -.028 ? min(t, .55) : t,
-		shut: .35, folds: .8, forms: .8, ink: seams(map, [{ pts: [[-1.10, -.045], [-.90, -.120], [-1.12, -.180], [-.95, -.250]], w: .0011 }]),
+		pale,
+		tone: (p, n, t) => pale(p) > -.003 ? t : p[1] > -.016 - .022 * Math.abs((way(p) * 1.1 + 9) % 1 - .5) * 2 ? .5 : .28,   // (the arm itself is plain black between the shards: they stand out from it)
+		shut: .35, folds: .8, forms: .8,
 	}));
-	// a plate that lies round the back of her forearm, with one short point beside her elbow
-	list.push(hood([[2.05, -.264, .004], [1.66, -.240, .004], [1.42, -.160, .005], [1.10, -.085, .006], [.72, -.020, .008], [1.40, -.018, .006], [2.30, -.018, .006], [3.05, -.050, .005], [3.35, -.125, .004], [2.80, -.220, .004]], 4,
-		[[1.95, -.200, .006], [1.80, -.120, .006], [1.25, -.056, .009]], [[1.85, -.160, -.012], [1.25, -.056, -.010]], { at: LOW.at, bend: true, fold: 9, glint: .6, lit: [3] }));
-	// a fin that grows out of the back of her forearm, widest beside her elbow, its root inside the elbow's plate however far she bends it. Corners: [backward, up, outward]
-	list.push(hood([[.024, -.280, -.010], [.031, -.225, -.001], [.040, -.130, .005], [.050, -.040, .013], [.078, .005, .016], [.090, .070, .006], [.034, .024, -.026], [.028, -.045, -.046], [.018, -.135, -.047], [.016, -.225, -.030]], 5,
-		[[.0345, -.235, -.010], [.0560, -.130, -.014], [.0762, -.040, -.012], [.0860, .012, -.006]], [[.010, -.170, -.012], [.024, -.030, -.012], [.040, .014, -.004]], { at: (b, y, o) => [b, y, -o], fold: 9, glint: .9, lit: [1, 2, 3, 4] }));
-	// the cuff: one closed ring, with one point on its outer side; its rim is narrower than her hand
-	{
-		const n = 10, at = (y, r, dy = 0, dr = 0) => Array.from({ length: n }, (_, i) => { const a = -.15 + i / n * TAU, k = pow(max(cos(a + .15), 0), 5); return round(a, y + dy * k, r + dr * k); });
-		list.push(part(solid([at(-.272, .018), at(-.266, .025, .024, .003), at(-.254, .0295, .046, .009), at(-.284, .0262, .004, .003), at(-.306, .0225), at(-.319, .0205), at(-.316, .0170)]), PLATE, { deg: 14, ...INK, lines: [{ pts: (r => [...r, r[0]])(at(-.254, .0295, .046, .009)), w: .0012 }] }));
-	}
+	const paint = (q, tone) => ({ ...q, tone });
+	// the first and largest: over the back of her forearm, torn along both sides, up past her elbow. Its root lies inside the elbow's plate however far she bends it. Corners: [way round, height, how far from the middle]
+	list.push(hood([[1.25, -.200, .031], [.86, -.150, .040], [.46, -.088, .057], [.72, -.064, .049], [.22, -.022, .060], [.92, .082, .110], [1.46, .002, .072], [1.95, -.034, .058], [1.70, -.080, .050], [1.86, -.128, .042]], 5,
+		[[1.26, -.140, .049], [1.18, -.060, .063], [1.02, .004, .086]], [[1.26, -.120, .026], [1.10, -.030, .034], [.95, .030, .074]], { glint: 1.1, lit: [2, 4, 5, 6], fold: 1 }));
+	// the second: down her outer side, one wide slab from under the first, broken across its end: a long point behind, a short one in front
+	list.push(paint(hood([[-.10, -.018, .034], [.62, -.050, .041], [.78, -.104, .041], [.32, -.240, .062], [-.36, -.128, .044], [-1.12, -.212, .058], [-1.20, -.094, .046], [-.86, -.034, .040]], 3,
+		[[-.16, -.070, .0515], [.16, -.180, .053]], [[-.16, -.080, .030], [.18, -.190, .044]], { glint: 1.2, lit: [2, 5, 6], fold: 9 }), p => p[1] > -.040 ? .30 : way(p) < -.16 + max(0, min(1, (-.070 - p[1]) / .164)) * .48 ? .60 : .45));   // (light in front of its fold, darker behind it, black under her elbow's plate)
+	// the third: smaller, behind on her body's side, the other way: its root at her wrist, its point over the first one's root
+	list.push(hood([[2.25, -.281, .023], [1.66, -.226, .031], [1.60, -.184, .038], [2.50, -.096, .058], [3.00, -.180, .038], [2.80, -.234, .028]], 3,
+		[[2.28, -.222, .039], [2.40, -.165, .050]], [[2.28, -.210, .022], [2.44, -.150, .040]], { glint: 1.1, lit: [2, 3], fold: 1 }));
+	// the fourth and smallest: from under the second's broken end to her wrist
+	list.push(paint(hood([[-.50, -.152, .036], [.06, -.196, .034], [.02, -.232, .032], [-.34, -.284, .0395], [-.92, -.236, .031], [-1.06, -.190, .032]], 3,
+		[[-.46, -.192, .043], [-.38, -.240, .0415]], [[-.46, -.190, .022], [-.36, -.248, .029]], { glint: 1.2, lit: [2, 3], fold: 9 }), p => p[1] > -.206 ? .30 : .45));   // (black where the second lies over it)
+	// the light between them
+	list.push(...gap([[.80, -.112, 0], [.74, -.144, .0030], [.80, -.176, .0036], [.98, -.208, .0022], [1.14, -.236, 0]]));
+	list.push(...gap([[-1.38, -.080, 0], [-1.34, -.118, .0030], [-1.22, -.156, .0036], [-1.36, -.200, 0]]));
 	return carried(list, 'fore_');
 }
 exports.hood = hood; exports.solid = solid;
