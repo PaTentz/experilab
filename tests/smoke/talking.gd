@@ -359,7 +359,8 @@ func _place_checks(talk, player, c) -> void:
 
 
 ## He breathes, and his head goes up and down with it. You stand still in front of him, wherever you look: his line doesn't go from over his head to
-## beside it and back with every breath, in a talk or as you pass, and the E doesn't hop over the crosshair.
+## beside it and back with every breath, in a talk or as you pass, it doesn't come and go once he's all but off the screen, and the E doesn't hop over the
+## crosshair. (Here his words go up and down with him, as they would on anyone whose words aren't held still: _breathe.)
 func _breath_checks(talk, player, c) -> void:
 	var widget = root.find_child("InteractPrompt", true, false)
 	var lines := ["One row.", "Three rows of it: he owns the lava, the sky over the lava, and the bit of floor you're standing on now.",
@@ -368,23 +369,30 @@ func _breath_checks(talk, player, c) -> void:
 	_put(player, c.global_position + Vector3(0, 0.1, -2.0))
 	_aim_at(player, c._bark.global_position)
 	await _frames(3)
+	c._bark.position.y = c._words_at   # (or it's the breath he was in just now that decides how far they go)
+	var runs: bool = c.is_physics_processing()
+	c.set_physics_process(false)
 	var seen := {}
 	var hops := {}
+	var goes := 0.0   # how far his words go up and down at the edge of the screen, in pixels
 	for what: String in ["talk", "passing", "E"]:
 		if what == "talk":
 			c.interact(player)
 			await _frames(3)
 		elif what == "passing":
 			c._bark.say(lines[1], 60.0)
-		for i in (60 if what != "E" else 190):   # (the E: from the bottom edge of the screen to the top one)
-			player.head.rotation.x = (0.1 if what != "E" else 0.95) - i * 0.01
+		for i in (110 if what != "E" else 190):   # (the E: from the bottom edge of the screen to the top one; his words: till he's far off the top of it)
+			player.head.rotation.x = 0.1 - i * 0.007 if what != "E" else 0.95 - i * 0.01
 			await _frames(2)
 			if what == "E" and player.interactor.current != c:
 				continue
-			for n: int in ([0, 1, 2] if what == "talk" else [0]):
+			for n: int in ([0, 1, 2] if what != "E" else [0]):
 				if what == "talk":
 					talk._box.fill(lines[n], "")
+				elif what == "passing":
+					c._bark.text = lines[n]
 				var last := Vector2.INF
+				var high := []
 				for step in 90:   # (three breaths; the first one is for it to find its place)
 					c._body.scale.y = c.SIZE * (1.0 + sin(step * TAU / 30.0) * 0.015)
 					var at := Vector2.ZERO
@@ -393,6 +401,7 @@ func _breath_checks(talk, player, c) -> void:
 						at = talk._box.get_rect().get_center()
 						seen["over the crosshair" if not talk.over_head() else "beside him" if absf(at.x - talk._box.points_at.x) > 60.0 else "over him"] = true
 					elif what == "passing":
+						high.append(root.get_camera_3d().unproject_position(c._bark.at()).y)
 						talk.passing._process(0.13)
 						var box = talk.passing.box_of(c._bark)
 						at = box.get_rect().get_center() if box != null else Vector2.ZERO
@@ -407,10 +416,13 @@ func _breath_checks(talk, player, c) -> void:
 						var key := "%s, %d rows, %.2f" % [what, n * 2 + 1, player.head.rotation.x]
 						hops[key] = hops.get(key, 0) + 1
 					last = at
+				if what == "passing" and high.min() < -PassingLines.OFF_SCREEN and high.max() > -PassingLines.OFF_SCREEN:
+					goes = maxf(goes, high.max() - high.min())
 		talk.stop(true)
 		c._bark.hide_line()
 		await _frames(2)
-	var all := ["over him", "beside him", "over the crosshair", "over him as you pass", "beside him as you pass", "E over the crosshair", "E under it", "E at the top edge", "E at the bottom edge"]
+	c.set_physics_process(runs)
+	var all := ["over him", "beside him", "over the crosshair", "over him as you pass", "beside him as you pass", "none as you pass", "E over the crosshair", "E under it", "E at the top edge", "E at the bottom edge"]
 	var ups := {"head": [], "words": [], "E": []}
 	for step in 30:
 		c._breathe(step * TAU / 30.0 / 1.6)
@@ -421,8 +433,8 @@ func _breath_checks(talk, player, c) -> void:
 	for k: String in ups:
 		moves[k] = snappedf(ups[k].max() - ups[k].min(), 0.0001)
 	_check("talking: the Consultant's head goes up and down as he breathes, his words and the E on him don't", moves["head"] > 0.03 and moves["words"] < 0.001 and moves["E"] < 0.001, moves)
-	_check("talking: he breathes and you stand still, looking anywhere: his line and the E stay where they are", hops.is_empty() and all.all(func(k: String) -> bool: return seen.has(k)),
-		{"hops": hops.size(), "where": hops, "seen": seen.keys()})
+	_check("talking: he breathes and you stand still, looking anywhere: his line and the E stay where they are", hops.is_empty() and goes > 40.0 and all.all(func(k: String) -> bool: return seen.has(k)),
+		{"hops": hops.size(), "where": hops, "at the edge": roundi(goes), "seen": seen.keys()})
 
 
 ## Whatever he's up to while nobody talks to him, on the floor behind his desk too: his words come from over his head and not out of the desk, and his title is
