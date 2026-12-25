@@ -306,3 +306,25 @@ That's what could break the game, rarely, and by playing well: ten perfect guard
 
 **Open:** with two weapons in your hands, which one parries.
 **Asked by Claude:** is this what they had in mind?
+
+**User (2026-12-25):** "also i dont want to think about enemies now. i wanna focus on weapooooons!"
+So: weapons only, no enemy names in the examples.
+
+### Two of each kind: what it is, how it feels, its own parry (Claude's, nothing agreed)
+
+| Kind | Weapon | What it is | How it feels | Its parry |
+|---|---|---|---|---|
+| Melee | **Sword** (there) | the one they know | fast, light, sharp | blade on blade, he lies open |
+| Melee | **MIDWIFE** | birth forceps as long as you are; rip an arm or a leg off and hit with it, as long as it is, so far you reach | heavy and crunchy, two hands | the jaws snap shut on the arm that comes at you, and now it's yours |
+| Ranged | **Hand cannon** (there) | one click, one boom | kicks like a horse | you shoot the blow away, from far off too |
+| Ranged | **ESCARGOT** | a wet shotgun that fires a real slug; it eats, you call it back, it's bigger | slow, fat and disgusting: plop, then chewing | the slug swallows his arm up to the shoulder |
+| Utility | **The hook** (there) | throw, catch, fly | like a rubber band | the claw grabs his arm and you swing right round him, onto his back |
+| Utility | **SPARE RIB** | a huge rib shoots out of the floor or wall where you point | one flick of the hand, and the hall cracks open | it shoots up between you, and his weapon is stuck in it |
+| Let loose | **FREELOADER** | the tick: sits on him, gets fat with every hit you land, cut it open | like throwing a wet ball | he hits the tick, now it sits on him |
+| Let loose | **CATHERINE** | the torture wheel that rolls round the hall; hit it and it's faster | like a spinning top as big as you | he hits the wheel and starts it for you |
+
+The punch stays beside all of them: its parry catches his arm and tears something out.
+**Claude's pick:** MIDWIFE, because her parry gives you the weapon.
+**Near:** MIDWIFE: Splatterhouse (torn-off arms). ESCARGOT: Stranger's Wrath (living ammo). CATHERINE: Bloodborne's wheel, which you hold; ULTRAKILL's saw blades. FREELOADER: ULTRAKILL's drill. SPARE RIB: Overwatch's ice wall (memory).
+**Open:** which one parries when you have two, and how the hook's parry is pressed.
+**Asked by Claude:** which one do they want in their hand first?
