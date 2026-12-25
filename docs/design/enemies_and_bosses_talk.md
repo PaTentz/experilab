@@ -1951,3 +1951,12 @@ reason he belongs with others.
 **Worst things:** CLOTHESLINE's lines could fill the hall, so a few at most, and they fall when he dies. SECOND HELPING has little to do before somebody dies. LOAN SHARK and DEAD HEAT are jokes: two in ten, no more. DEAD HEAT is also the nearest to one we have (the Family Reunion rolls at you too).
 HANGOVER and DROP DEAD hang from something, and the endless hall is 48 m high: from up there he'd swing far too slowly, so his rope just ends in the air, and so does her chain.
 **Other games (a quick look; "not found" isn't "doesn't exist"):** a body torn down the middle, both halves attacking: Lokii in The Binding of Isaac. Dead ones eaten to grow: The Collector (small). Mirrors that send shots back: a few small games. A hanged man: Wraith: The Oblivion - Afterlife (he hangs and screams, he doesn't swing). Nothing close found for CLOTHESLINE. From memory, not looked up: dropping on you (Mario), thieves (Zelda, Diablo). The other three weren't looked up.
+
+**User (2026-12-25), on those ten:** "hmm i had in mind simpler stuff. like enemies you 'd  kill for fun (at least later on). i dont know i f i m describing it correctly" So the ten above are too much for this; they aren't thrown out, nobody said what happens to them.
+**How Claude understands it (asked, not confirmed):** the small ones. One cut and they're dead, they come in crowds, nothing to learn. At first a crowd of them can still get you, later you go through them for the fun of it. So the best thing about each is how it dies.
+**Three examples to check that (Claude's proposal, nothing agreed):**
+- **HEADLESS CHICKEN.** A skinny grey man, big head on a thin neck. Runs straight at you, swipes at you. Cut his head off: his body runs on without it for a moment, arms out, bumps into the others and falls over.
+- **JACK.** Half a man on his own bare spine, wound up like a spring. Hops, and jumps at you. He's in the air most of the time: cut him in two up there and both halves bounce on.
+- **BIG MOUTH.** A mouth on two short legs. Stands there and spits one slow lump at you. Punch it back: he swallows it, chokes, falls on his back kicking.
+
+One runs, one jumps, one shoots: every game's small ones do that (ULTRAKILL's Filth and Stray, DOOM's zombies and imps). Ours would be how they look and how they die. A headless man running at you: Serious Sam has one (with bombs). The nearest we have: Milk Teeth.
