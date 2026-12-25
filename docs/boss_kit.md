@@ -381,7 +381,11 @@ are the arena's: `FightArena.retry`, `FightRecords`.
   - What can hit one: `DeadBodies` (`shot`, `in_reach`, `slammed`, `blasted`). A new weapon calls one of these after it's done with the living; whatever explodes and hurts calls `blasted`
     (`Fx.explosion` is only the look).
   - Its blood is `Fx.bleed`: any enemy can bleed with it. It stays where it lands, and goes along with a floor that moves.
-  - Test: `--only=deadbody,deadweapons,deadsettings,deadagain`. What it costs: `tests/perf/dead_bodies.gd`.
+  - `bounce`: it hops on where it lands, each time a bit lower.
+  - Test: `--only=deadbody,deadweapons,deadsettings,deadagain,deadafter,deadbounce`. What it costs: `tests/perf/dead_bodies.gd`.
+- **It isn't done yet** (`AfterDeath`, a node of that name under the fighter; its body has to be one that stays): dead, it still does something for a moment before it lies there. It runs on (`runs`),
+  a part of it comes off first (`loses`: the head), or it does an animation where it is. After which death: your blade, a shot, its own shot sent back. It counts as dead from your hit on and hurts nobody;
+  any hit of yours on it ends it. Its rig and its AnimationPlayer go on working meanwhile (its rig mustn't stop at `died`), the dead body's pieces follow them.
 - Sounds: a `SoundDef` on the move (`tell`, `swing`) or on `Feel`. The first enemy of a kind gets its sounds built ahead, so they don't stutter.
 - Music: `music` on its `FighterDef`, or on a phase.
 

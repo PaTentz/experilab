@@ -46,6 +46,7 @@ var _cuts: Array[DeadCut] = []
 var _opens := false          # it's to be opened up as soon as the cuts are done
 var _opening: Array = []     # [the thread's task, the piece, [the mesh it made]]
 var _spurts: Array = []      # [piece, where, which way (its own space), how many more]
+var _after: AfterDeath        # it isn't done yet: that still moves it (AfterDeath; null: it's limp)
 var _guts: Array[RigidBody3D] = []
 
 
@@ -88,6 +89,9 @@ func new_piece(called: String, at: Transform3D) -> DeadPiece:
 	p.gravity_scale = look.gravity
 	p.contact_monitor = true
 	p.max_contacts_reported = 2
+	if look.bounce > 0.0:
+		p.physics_material_override = PhysicsMaterial.new()
+		p.physics_material_override.bounce = look.bounce
 	if _held:
 		p.freeze = true
 	add_child(p)
@@ -154,6 +158,51 @@ func push(p: DeadPiece, v: Vector3, w: Vector3) -> void:
 	p.angular_velocity += w
 
 
+# ---------------------------------------------------------------- not done yet
+
+## `after` moves it for now: what still hangs together goes where its rig goes. What came off is loose already.
+func is_moved_by(after: AfterDeath) -> void:
+	_after = after
+	for p in first.group():
+		p.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		p.freeze = true
+		p.last = p.global_position
+		p.go = p.linear_velocity
+
+
+## Every step of it: its pieces to where its rig has them now.
+func follows(delta: float) -> void:
+	for p in first.group():
+		if is_instance_valid(p.made_of):
+			var to := p.made_of.global_transform.orthonormalized()
+			p.go = p.go.lerp((to.origin - p.last) / delta, 0.4)
+			p.last = to.origin
+			p.global_transform = to
+
+
+## It's over: limp, going on as fast as it went.
+func is_let_go() -> void:
+	_after = null
+	_since = 0.0
+	for p in pieces:
+		if p.freeze:
+			p.freeze = false
+			p.linear_velocity = p.go
+			p.was = p.go
+			p.last = Vector3.INF
+
+
+## The part called that comes off and flies at `v`, spinning by `w`.
+func loses(called: String, v: Vector3, w: Vector3) -> void:
+	for p in pieces:
+		if p.called == called and p.on != null:
+			_comes_off(p)
+			p.linear_velocity = Vector3.ZERO
+			push(p, v, w)
+			Sfx.play("squish", p.global_position)
+			return
+
+
 # ---------------------------------------------------------------- your hits
 
 ## The hit that killed it: it does to the body what it would do to a dead one, but as the living one's own settings say (Sword kill, Punch kill).
@@ -187,6 +236,8 @@ func killed_by(hit: HitInfo) -> void:
 func take(hit: HitInfo, piece: DeadPiece, same := 0) -> void:
 	if _over:
 		return
+	if _after != null:
+		_after.stops()
 	_since = 0.0
 	_hit_from = first.middle()
 	var by_hand := hit.cut != null or hit.throws != Vector3.ZERO or hit.has("slam") or hit.has("explosive")   # (each is a whole hit, however slow the blade)
@@ -511,6 +562,8 @@ func burst(at: Vector3, way: Vector3) -> void:
 func sink() -> void:
 	if _over:
 		return
+	if _after != null:
+		_after.stops()
 	var under := _floor_under(first.middle())
 	if under.is_empty():   # (nothing to sink into: it's falling)
 		_ends("fell")
@@ -568,7 +621,8 @@ func _spurt() -> void:
 			continue
 		var p: DeadPiece = s[0]
 		Fx.bleed(p.to_global(s[1]), p.global_basis * (s[2] as Vector3) + Vector3.UP * 0.3, roundi(4 * look.blood), 2.0 + s[3], look.blood_color, 0.25)
-		s[3] -= 1
+		if _after == null:   # (still on its feet it goes on spurting)
+			s[3] -= 1
 		if s[3] > 0:
 			left.append(s)
 	_spurts = left
@@ -608,7 +662,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_keep_out()   # (after: how fast it went in tells the crash)
 	_watch_the_fall(delta)
-	if _since >= look.stay_time and not _over:
+	if _after != null:
+		_since = 0.0
+	elif _since >= look.stay_time and not _over:
 		sink()
 
 
@@ -632,7 +688,7 @@ func _keep_out() -> void:
 	var ray := PhysicsRayQueryParameters3D.new()
 	ray.collision_mask = Layers.SOLID
 	for p in pieces:
-		if p.sleeping:
+		if p.sleeping or p.freeze:
 			continue
 		var now := p.middle()
 		if p.last != Vector3.INF and not p.last.is_equal_approx(now):
@@ -652,7 +708,7 @@ func _keep_out() -> void:
 func _watch_the_crash() -> void:
 	var hard: DeadPiece = null
 	for p in pieces:
-		if p.sleeping:
+		if p.sleeping or p.freeze:
 			p.was = Vector3.ZERO
 			continue
 		var was := p.was
@@ -691,6 +747,9 @@ func _mark_the_wall(p: DeadPiece, was: Vector3, share: float) -> Vector3:
 
 # It lies still: its blood runs out under it. It falls with nothing under it, or is too far off: it bursts there.
 func _watch_the_fall(delta: float) -> void:
+	if _after != null:
+		_hit_from = first.middle()
+		return
 	var touches := false
 	var fastest := 0.0
 	for p in pieces:

@@ -57,7 +57,9 @@ func _burst() -> void:
 	var body := f.get_node_or_null("Body") as Node3D
 	if body != null and _stays() and feel.stays(body, _speed, _last) != null:
 		body.visible = false
-		f.get_tree().create_timer(f.corpse_time, false).timeout.connect(f.queue_free)
+		var after := AfterDeath.of(f)
+		if after == null or not after.on:   # (else it goes when that's over)
+			f.get_tree().create_timer(f.corpse_time, false).timeout.connect(f.queue_free)
 		return
 	var flies := body != null and _flies_off()
 	if flies:

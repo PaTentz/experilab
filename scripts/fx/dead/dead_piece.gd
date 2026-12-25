@@ -4,6 +4,7 @@ extends RigidBody3D
 
 var whole: DeadBody          ## the body it's of
 var called := ""             ## the part it's made from ("Chest", "ArmR")
+var made_of: MeshInstance3D  ## that part, on the living one (gone with it)
 var on: DeadPiece            ## the piece it hangs on (null: it's the first one, or it came off)
 var joint: Joint3D           ## what holds it there
 var pivot := Vector3.ZERO    ## where (in its own space)

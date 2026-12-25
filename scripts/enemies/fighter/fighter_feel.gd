@@ -184,7 +184,9 @@ func stays(body: Node3D, speed: Vector3, hit: HitInfo) -> DeadBody:
 	dead.sound = death_sound
 	dead.shake = death_shake
 	heard((get_parent() as Node3D).global_position + Vector3.UP, death_sound, death_shake)
-	dead.killed_by(hit)
+	var after := AfterDeath.of(get_parent())
+	if after == null or not after.starts(dead, hit, speed):
+		dead.killed_by(hit)
 	return dead
 
 

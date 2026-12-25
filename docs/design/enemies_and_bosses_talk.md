@@ -1959,4 +1959,6 @@ HANGOVER and DROP DEAD hang from something, and the endless hall is 48 m high: f
 - **JACK.** Half a man on his own bare spine, wound up like a spring. Hops, and jumps at you. He's in the air most of the time: cut him in two up there and both halves bounce on.
 - **BIG MOUTH.** A mouth on two short legs. Stands there and spits one slow lump at you. Punch it back: he swallows it, chokes, falls on his back kicking.
 
+**User (2026-12-25), on those three:** "hmmm i still not sure. but we could try these" So the three are being built to try, in the hall where you choose who you fight, and nowhere else. Whether this is the kind they mean: open, they'll see when they play them.
+
 One runs, one jumps, one shoots: every game's small ones do that (ULTRAKILL's Filth and Stray, DOOM's zombies and imps). Ours would be how they look and how they die. A headless man running at you: Serious Sam has one (with bombs). The nearest we have: Milk Teeth.
