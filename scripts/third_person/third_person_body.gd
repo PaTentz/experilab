@@ -518,7 +518,7 @@ func _fade() -> void:
 		for g: Node in him.find_children("*", "GeometryInstance3D", true, false):
 			_faded.append(g as GeometryInstance3D)
 		_seen = -1.0
-	if absf(_seen - see_through) < 0.004:
+	if absf(_seen - see_through) < 0.004 and (see_through > 0.0 or _seen == 0.0):   # (all the way back to solid always: a rest of it would leave her in the see-through paint)
 		return
 	_seen = see_through
 	him.visible = see_through < 0.98

@@ -12,7 +12,7 @@ func sections() -> Array:
 		section("secondsoft", "Third person, another body: moves of her own for the settings where speed isn't yours at once (braking, turning round, walking, up and down), and her hands", func() -> void: await _soft_checks()),
 		section("secondmore", "Third person, another body: hit in the air, turned round in it, dragged by the hook, off an edge in a slide, in water, Sprint Mode's walk, sparks as she brakes; the same with more pictures than steps", func() -> void: await _more_checks()),
 		section("secondalive", "Third person, another body: a hit goes through her, her sword arm and her guard move as she runs, a slash all round spins her, nothing of her turns over, a foot at a time; in first person your hand stays in view", func() -> void: await _alive_checks()).on_main(),
-		section("secondarms", "Third person, another body: her arms go round her shoulders: never folded up, no elbow thrown out over its hand, her wrists straight; running, her free arm swings against her legs", func() -> void: await _arm_checks()).on_main(),
+		section("secondarms", "Third person, another body: her arms go round her shoulders: never folded up, no elbow thrown out over its hand, her wrists straight; running, her free arm swings against her legs and her sword arm hangs with the blade still behind her; at 180 pictures a second nothing of them jumps", func() -> void: await _arm_checks()).on_main(),
 		section("secondhair", "Third person, her hair: hangs at rest, trails, settles, stays out of her, the same at any frame rate", func() -> void: await _hair_checks()),
 	]
 
@@ -1080,7 +1080,143 @@ func _arm_checks() -> void:
 		with_leg += int(signf(ahead[i] - (ahead.max() + ahead.min()) * 0.5) == signf(swings[1][i]))
 	_check_all("another body: running, her free arm swings from the shoulder, well ahead and well back, against her legs", {"ahead": ahead.max() > 0.35, "back": ahead.min() < -0.35, "against her legs": with_leg > ahead.size() * 0.75},
 		{"upper arm (1 = straight ahead)": [ahead.min(), ahead.max()], "with the other leg": [with_leg, ahead.size()]})
+	await _sword_arm_checks(p, third, her)
+	await _arm_jump_checks(p, third, her)
+	await _solid_again(third)
 	await _mode_back()
+
+
+const SHARP := 3   # pictures for every one a test has: 180 a second
+
+## Her arm and the blade in this picture, her standing upright: [way to her elbow, way of the blade, her hand from her shoulder (m), way of her hand].
+func _arm_now(her, i: int) -> Array:
+	var up: Basis = her.global_basis.orthonormalized().inverse() * her.figure.global_basis.orthonormalized()
+	var shoulder: Vector3 = her.bones.get_bone_global_pose(4 + i * 2).origin
+	var hand: Transform3D = (her._shown[i][1] as Node3D).transform
+	return [up * (her.bones.get_bone_global_pose(5 + i * 2).origin - shoulder).normalized(), (up * her.held.transform.basis.y).normalized(), up * (hand.origin - shoulder), (up * hand.basis.y).normalized()]
+
+
+## Degrees between the two that are furthest apart.
+func _widest(ways: Array) -> float:
+	var most := 0.0
+	for i in ways.size():
+		for j in range(i + 1, ways.size()):
+			most = maxf(most, (ways[i] as Vector3).angle_to(ways[j]))
+	return rad_to_deg(most)
+
+
+## Running, her chest turns with every step, and the arm with the sword doesn't: it hangs down behind her, the blade lies still. Held either way round.
+func _sword_arm_checks(p, third, her) -> void:
+	var seen := {}
+	for grip: int in [BladeStats.HandGrip.REVERSE, BladeStats.HandGrip.NORMAL]:
+		var was := _set_for_now([[p.sword.st, "hand_grip", grip]])
+		Engine.time_scale = 1.0 / SHARP
+		var t := {"ran": 0, "elbow up": -9.0, "blade": [], "arm": [], "chest": [], "left out": []}
+		await _plays(p, OPEN, [[0, "move_forward", true]], 100 * SHARP, func(f: int) -> void:
+			if f < 60 * SHARP:
+				return
+			t.ran += int(her._steps > 0.9)
+			var a := _arm_now(her, 0)
+			t["elbow up"] = maxf(t["elbow up"], a[0].y)
+			if f % SHARP == 0:
+				t.arm.append(a[0])
+				t.blade.append(a[1])
+				t.chest.append(her.global_basis.orthonormalized().inverse() * her.figure.global_basis.orthonormalized() * her._chest.basis.z)
+			t["left out"].append(_arms_now(her)[1][4]))
+		Engine.time_scale = 1.0
+		_set_for_now(was)
+		seen["reverse" if grip == BladeStats.HandGrip.REVERSE else "normal"] = {"ran": t.ran, "elbow up": t["elbow up"], "blade swings": _widest(t.blade), "arm swings": _widest(t.arm), "chest swings": _widest(t.chest),
+			"left elbow goes out": t["left out"].max() - t["left out"].min()}
+	var all := seen.values()
+	_check_all("another body: running with the sword her arm hangs by her side and the blade lies still behind her, whichever way round she holds it, while her chest turns with her steps", {
+		"she ran": all.all(func(s: Dictionary) -> bool: return s.ran > 30 * SHARP), "her chest turned": all.all(func(s: Dictionary) -> bool: return s["chest swings"] > 20.0),
+		"elbow down": all.all(func(s: Dictionary) -> bool: return s["elbow up"] < -0.15), "arm": all.all(func(s: Dictionary) -> bool: return s["arm swings"] < 30.0),
+		"blade": seen.reverse["blade swings"] < 20.0 and seen.normal["blade swings"] < 38.0}, seen)
+	_check_all("another body: running, her left elbow stays by her side, it doesn't flick out with every step", {"she ran": seen.reverse.ran > 30 * SHARP, "by her side": seen.reverse["left elbow goes out"] < 0.26}, seen)
+
+
+## 180 pictures a second, as they play. What a hand, an elbow or the blade does from one picture to the next is never a jump.
+func _arm_jump_checks(p, third, her) -> void:
+	Engine.time_scale = 1.0 / SHARP
+	var go := func(from: Vector3, keys: Array, frames: int, each: Callable) -> void:   # (frames as a test counts them)
+		await _plays(p, from, keys.map(func(k: Array) -> Array: return [k[0] * SHARP, k[1], k[2]]), frames * SHARP, each)
+	# Killed in the air her sword hand doesn't leave its way.
+	var hand := [Vector3.ZERO, 0.0, 0]
+	_put(p, HIGH)
+	await _frames(40 * SHARP)
+	hand[0] = _arm_now(her, 0)[2]
+	p.health = 0.0
+	for f in 12:
+		await _frames(1)
+		var at: Vector3 = _arm_now(her, 0)[2]
+		hand[1] = maxf(hand[1], at.distance_to(hand[0]))
+		hand[0] = at
+		hand[2] += int(third.body._state.dead and not third.body._state.on_floor)
+	p.health = p.max_health
+	_check_all("another body: killed in the air her sword hand goes on from where it was", {"she was dead in the air": hand[2] > 6, "no jump": hand[1] < 0.06}, {"furthest in one picture (m)": hand[1], "pictures": hand[2]})
+	# Out of the guard into a dash the blade goes round one way.
+	var spins := {"blade": 0.0, "was": Vector3.ZERO, "dashed": 0, "turned": 0, "guard": 0}
+	await go.call(OPEN, [[0, "aim", true], [40, "aim", false], [40, "move_forward", true], [41, "dash", true], [46, "dash", false]], 60, func(f: int) -> void:
+		var b: Vector3 = _arm_now(her, 0)[1]
+		if f > 30 * SHARP:
+			spins.guard += int(third.body._state.guard)
+			spins.dashed += int(third.body._state.dash > 0.5)
+			spins.turned += int(her._spin.turning())
+			spins.blade = maxf(spins.blade, rad_to_deg(b.angle_to(spins.was)))
+		spins.was = b)
+	_check_all("another body: out of the guard into a dash the blade goes round one way, it never jumps to the other side", {"guarded, dashed, it went round": spins.guard > 5 and spins.dashed > 5 and spins.turned > 5, "no jump": spins.blade < 30.0}, spins)
+	# Up into the guard, as she runs and as she stands: her hand takes the handle the other way round (Hand Grip: reverse), and goes there from where it was.
+	var fist := {"most": 0.0, "was": Vector3.ZERO, "swapped": 0, "for": &""}
+	var grip := _set_for_now([[p.sword.st, "hand_grip", BladeStats.HandGrip.REVERSE], [p.sword.st, "guard_look", BladeStats.GuardLook.SPIN]])
+	for runs: bool in [true, false]:
+		await go.call(OPEN, [[0, "move_forward", runs], [40, "aim", true], [60, "aim", false]], 70, func(f: int) -> void:
+			var y: Vector3 = _arm_now(her, 0)[3]
+			if f > 35 * SHARP:
+				if her._hand_for[0] != fist["for"]:
+					fist.swapped += 1
+					fist.most = maxf(fist.most, rad_to_deg(y.angle_to(fist.was)))
+			fist["for"] = her._hand_for[0]
+			fist.was = y)
+	_set_for_now(grip)
+	_check_all("another body: taking the handle the other way round for the guard, and back, her hand doesn't jump", {"it took it round": fist.swapped >= 4, "no jump": fist.most < 25.0}, fist)
+	# The hook thrown straight up from a run: her hand goes round her shoulder, her arm no longer swings with her steps, and thrown again it goes on from where it is.
+	var hook := {"near": 9.0, "out": 0, "swings": 1.0, "swung": 0.0, "was": Vector3.ZERO, "jump": 0.0, "throws": 0, "rope": false}
+	p.head.rotation.x = 1.35
+	var throws := func(f: int) -> void:
+		var rope: bool = third.body._state.rope is Vector3
+		var at: Vector3 = _arm_now(her, 1)[2]
+		hook.throws += int(rope and not hook.rope)
+		hook.rope = rope
+		if f == 0:   # (she has just been put there)
+			hook.was = at
+		if her._hand_for[1] == &"launcher":
+			hook.out += 1
+			hook.near = minf(hook.near, at.length())
+			hook.swings = her._pumps[1]
+			hook.jump = maxf(hook.jump, at.distance_to(hook.was))
+		else:
+			hook.swung = maxf(hook.swung, her._pumps[1])
+		hook.was = at
+	await go.call(OPEN, [[0, "move_forward", true], [30, "grapple", true], [60, "grapple", false]], 62, throws)
+	var from_run := hook.duplicate()
+	for throw in 3:
+		await go.call(OPEN, [[0, "grapple", true], [2, "grapple", false], [9 + throw, "grapple", true], [40, "grapple", false]], 42, throws)
+	p.head.rotation.x = 0.0
+	_check_all("another body: the hook thrown up, her hand goes round her shoulder and never through it, also when she throws again", {"thrown": hook.throws >= 3 and hook.out > 20 * SHARP, "round it": hook.near > 0.16, "no jump": hook.jump < 0.14}, hook)
+	_check_all("another body: a hand that takes the launcher in a run stops swinging with her steps", {"it swung": from_run.swung > 0.8, "it was out long enough": from_run.out > 12 * SHARP, "it stopped": from_run.swings < 0.1}, from_run)
+	Engine.time_scale = 1.0
+	await _frames(20)
+
+
+## The camera was close and went back: she's solid again, all of it (a rest of the fade would leave her in the see-through paint, darker).
+func _solid_again(third) -> void:
+	var body = third.body
+	var seen := []
+	for much: float in [0.5, 0.003, 0.0]:
+		body.see_through = much
+		body._fade()
+		seen.append([body._faded.size(), body._faded.map(func(g: GeometryInstance3D) -> float: return maxf(g.transparency, float(g.get_instance_shader_parameter(&"fading")))).max()])
+	_check_all("another body: once the camera is far enough again nothing of her is still see-through", {"she faded": seen[0][0] > 5 and seen[0][1] > 0.4, "all solid": seen[2][1] == 0.0}, {"parts, and the most see-through one": seen})
 
 
 # ---------------------------------------------------------------- nothing about her is stiff or broken ("Fix them", 2026-12-25)

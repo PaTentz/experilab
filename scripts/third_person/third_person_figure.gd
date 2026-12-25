@@ -936,7 +936,7 @@ func _whole(delta: float) -> void:
 func _bones() -> void:
 	var fast := _sway
 	_hips = _now[BodyPose.HIPS] + Vector3(0.0, 0.20 * fast, 0.05 * fast)
-	_lean = _now[BodyPose.CHEST] + Vector3(0.0, -shoulders_swing * fast, -0.03 * fast)
+	_lean = _now[BodyPose.CHEST] + _chest_sways()
 	var breath := sin(_clock * 1.7)
 	if _doing.pitch != 0.0 and not _doing.dead:
 		_lean.x += _doing.pitch * (0.16 if _doing.pitch < 0.0 else 0.26) * (1.0 if _s.on_floor else 0.5)
@@ -954,6 +954,11 @@ func _bones() -> void:
 	_bone(1, _waist, WAIST)
 	_bone(2, _chest, CHEST)
 	_bone(3, _head, NECK)
+
+
+## How far his chest turns with this step, against his hips.
+func _chest_sways() -> Vector3:
+	return Vector3(0.0, -shoulders_swing * _sway, -0.03 * _sway)
 
 
 ## His head: where you look, as far as a neck goes; right behind him he looks ahead.
@@ -1177,7 +1182,7 @@ func hold(def: WeaponDef, model: WeaponModel) -> void:
 
 ## The blade: at rest where the pose has it, in a cut on the cut's own line (the one that hits), in the guard across him.
 func _blade() -> Transform3D:
-	var rest := _held_at(_sword_hand(), _now[BodyPose.SWORD_POINTS], _now[BodyPose.SWORD_EDGE])
+	var rest := _at_rest()
 	if _path == null:
 		return rest
 	var out := rest
@@ -1216,6 +1221,11 @@ func _blade() -> Transform3D:
 		out = _round_him(there, rest, k) if _comes_round else there.interpolate_with(rest, k)
 	_blade_at = out
 	return out
+
+
+## The blade as he holds it when it does nothing.
+func _at_rest() -> Transform3D:
+	return _held_at(_sword_hand(), _now[BodyPose.SWORD_POINTS], _now[BodyPose.SWORD_EDGE])
 
 
 ## Where his sword hand is at rest, seen from his chest: his steps swing it.
@@ -1324,10 +1334,11 @@ var _elbows: Array[Joint] = [Joint.new(), Joint.new()]
 
 
 func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3, what: StringName, delta: float) -> void:
-	if i == 1:
-		var along := absf((grip.origin - _shoulder(1)).normalized().dot(way.normalized()))
-		way = way.normalized().lerp(_chest.basis * ELBOW_OUT, smoothstep(0.6, 0.95, along))
+	way = _elbow_out(i, grip.origin, way)
 	if i == 0 and turns:
+		if stays_on and _hand_for[0] != what and _hand_for[0] in [&"held", &"guard"]:   # (the same handle, called the other way round now: his fist stays round it as it is)
+			_slant[0] = -_slant[0]
+			_fist.along = -_fist.along
 		grip.basis = _round_the_handle(grip, way, delta)
 		turns = false
 	super._arm(i, grip, pose, turns, way, what, delta)
@@ -1343,6 +1354,14 @@ func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3
 	elbow = middle + now * out.length()
 	_put(4 + i * 2, BodyArm.limb(from, elbow, now, 1.0))
 	_put(5 + i * 2, BodyArm.limb(elbow, hand.origin, hand.basis.z, 1.0))
+
+
+## The way his elbow points: his left one goes out to his side when his arm lies along the way it should bend.
+func _elbow_out(i: int, at: Vector3, way: Vector3) -> Vector3:
+	if i == 0:
+		return way
+	var along := absf((at - _shoulder(1)).normalized().dot(way.normalized()))
+	return way.normalized().lerp(_chest.basis * ELBOW_OUT, smoothstep(0.6, 0.95, along))
 
 
 func _elbow_follows(i: int, what: StringName) -> float:
