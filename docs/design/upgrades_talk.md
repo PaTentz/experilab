@@ -395,3 +395,19 @@ So: no answer on the six kinds or IDENTITY CRISIS. Everything above waits; bring
 **Near:** Transistor starts with pulling a sword out, but not out of yourself. Out of your own chest as the first weapon: not found in a quick look.
 
 **Asked by Claude:** where does the sword come from: your own chest, or a first boss?
+
+**User (2026-12-25):** "obviously i DONT wanna talk about HOW and WHERE you get the SWORD"
+**Out of this talk: how and where you get a weapon, and the first minute of the game.** It's about the weapons themselves. (Starting with bare hands stays a maybe of theirs.)
+
+### Kind by kind, plain weapons first: melee (Claude's, nothing agreed)
+
+| Weapon | Its one plain thing |
+|---|---|
+| **Sword** (there) | many fast cuts |
+| **Mace** (theirs) | one slow, huge hit: it crushes, and what it hits flies |
+| **Spear** | far and straight: through everybody in a line, and the faster you run the deeper |
+| **Scythe** | wide: takes everybody round you and pulls them in |
+| **Claws** | right in his face, faster than you can count, no reach at all |
+
+**Claude's pick next to the sword:** the mace, because it's the sword's opposite: one hit instead of many.
+**Asked by Claude:** which one do they want next to the sword?
