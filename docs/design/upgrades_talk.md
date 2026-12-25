@@ -38,3 +38,58 @@ SKEET: Bulletstorm shoots enemies it has thrown up, God Hand knocks dead ones in
 
 **Asked by Claude:** which one do you want to play right now?
 **Open, for later in the talk:** how you get upgrades (bosses, finding them, choosing before a fight), whether they stay, how many at once; which weapons stay in, come back or go.
+
+## 2026-12-25: many weapons, many upgrades, combinations that break the game
+
+**User (instead of answering which of the five):** "look. i want to create many more weapons. with many more upgrades and MANY synergies that could (rarely) even "BREAK" the game :D. so i dont know where should we start or how we should discuss this. i dont even know if i m describing what i have in my mind correctly"
+So: no verdict on the five above.
+
+**How Claude understands it (asked, not confirmed):** a big toy box. Each weapon does something of its own, each upgrade changes a rule and not a number, they combine without anybody planning the pairs, and once in a while a combination is so strong that it breaks the fight, and that is the fun of it.
+
+### Claude's example (nothing agreed): three upgrades, one rule each
+
+| Upgrade | The rule | Other games |
+|---|---|---|
+| **WRONG WAY DOWN** | What you kill falls the way you cut it, not down, till it hits a wall | the dead falling the way you cut them: not found |
+| **PASS IT ON** | A flying dead one hits as hard as the blow that sent it | God Hand, and many that throw enemies at each other |
+| **OUT THE OTHER SIDE** | What flies into a wall comes out of the wall across from it | The Binding of Isaac (Continuum) |
+
+One alone is a joke. Two: dominoes. All three: **THE RED LINES**. He never stops, goes through the hall faster and faster till you only see a dark red line at neck height, and everybody it touches joins the line. Cut at another slant: a second line.
+**Worst thing:** it never ends by itself and then does the killing without you (a rough calculation: 6 cuts, then hands off). It needs an end.
+
+**Three weapons that would join in by themselves (nothing agreed):**
+- **FREELOADER:** a living tick. Throw it on somebody and go on with the sword; it gets fatter with every hit you land on him. Cut it open: all it drank goes out at once. (Near: ULTRAKILL's drill, sticky bombs.)
+- **MIDWIFE:** old birth forceps as long as you are. Rip an arm or a leg off somebody and hit the others with it; as long as it is, so far you reach. (Splatterhouse has torn-off arms as weapons.)
+- **FETCH:** throw a bone, and something huge comes out of the wall and tramples everybody to get it. Call it, and it tramples them again on its way to you. (Near: Ratchet & Clank's Rift Inducer.)
+
+### How the pairs come by themselves (Claude's idea, nothing agreed)
+Every weapon and upgrade makes or uses one of a few things that are simply there in the fight: **the dead** (whole or in bits), **blood on the floor**, **what flies and is yours**, **what's stuck in somebody**, **somebody helpless**. One that uses none of them doesn't get in. So nobody writes pairs; two or three special ones by hand, for fun, at the end.
+
+**What was learned on the way:**
+- Only the sword guards. So a new weapon you throw, and that leaves the sword in your hand, is worth more to them than one you hold.
+- The slam is rare in their fights: 108 times in 113 minutes, against 3,900 cuts and 1,475 perfect guards (the 374 above were mostly in VERTIGO). An upgrade on the slam rests on what they use least.
+- What breaks a game here is "one hit counts for several" times "a dead one makes another hit". What feeds it must be earned (kills, perfect guards); if it's free (a dash) it breaks every time.
+- Waves are small: their nine waves had 2 to 10 enemies. Big chains need more than that.
+- In games like Isaac and Risk of Rain 2 a broken build is rare because luck gives it and the end of the run takes it away. If upgrades are kept here, one that's found works every time, on a boss too. So what keeps it rare has to come from somewhere else: **open, the user's**.
+- Roboquest took out one combination because everybody had to use it. ULTRAKILL's maker left his strongest one in (2020): taking it away would take the fun.
+
+### The pile (Claude's, not shown yet, no verdict)
+From 65 ideas, after a harsh sorting. Bring them in a few at a time, never as a list.
+- **Weapons:** ESCARGOT (shoots a real slug that eats whoever it hits; call it back fat, shoot it again, bigger). SPIT ROAST (run through people with a four metre spit, fire the whole row off the front). MONKEY SEE (strings in five necks: they do what you do, dash at a wall and they all hit it).
+  NEEDLEWORK (run past them and they're sewn together; pull, and one cut goes through the ball). BLESS YOU (a giant nose: sniffs up teeth, nails and blood, sneezes them out). FAMILY TIES (a hook in one, a hook in another, they smack together; Red Tether does that).
+- **Upgrades, the dead:** STILL KICKING (a dead one you hit does his attack once more, for you). TENNIS ELBOW (a body you punch comes back; each time you punch it, it's faster). HAND PUPPET (punch into a body and wear him on your fist: he takes the next hit for you). ME AGAIN (every time a boss kills you, your body stays there and you can throw it at him next time).
+  HEADLESS EVERYBODY (who loses his head runs on and hugs the next one). EVERYBODY UP (your slam throws all that's dead into the air). GOOD AS DEAD (somebody nearly dead can be punched like a body).
+- **Upgrades, the guard and the fist:** CHIPPED (a perfect guard knocks a piece off what hit you; punch it back into him), with NAILED IT (a slam drives in all that's stuck). HOT POTATO (a blow that hits you sits in your arm for three seconds: punch somebody and it's his; Sekiro's lightning is near). HAVE A HEART (your punch steals hearts, your next perfect guard squeezes them all).
+  SYMPATHY PAINS (guard one, and the next thing you do to him happens to all of his kind). JUMP SCARE (a perfect guard frightens his skeleton half out of his back).
+- **Upgrades, moving and blood:** JUST MARRIED (what you dash through hangs on behind you; turn hard and it swings round). SKINNY DIP (dash through a small one and take his skeleton along). MIND THE GAP (your last three cuts stay hanging in the air). WHACK-A-MOLE (your slam hammers them into the floor). BLOOD BROTHERS (hit one, and all in the same pool of blood take it). HIGH TIDE (dash through blood and it comes along as a wave).
+- **Two ways to break it, calculated roughly:** the red floor (BLOOD BROTHERS + HIGH TIDE + FREELOADER: builds up slowly, about from wave 10 on) and the hedgehog (CHIPPED + NAILED IT: for a boss, only after a perfect stretch).
+- **Trouble to watch:** too many things on one button (four upgrades on the same perfect guard, two on punching a body).
+
+### What the code has for it (looked up by Claude; how big is a guess)
+- One place each for: your hit on the living, a kill, a perfect guard, a body being hit, something you throw. They don't all say who, where and with what yet.
+- **Missing:** a part that holds the upgrades you have; one file per upgrade ("when this happens, if that's true, do this"); bodies that hurt others; the game knowing who stands in blood (the big stains are kept in a list already, the small ones are only pictures).
+- **Nothing stops an upgrade from setting itself off for ever.** So what they do has to wait in a queue, with so many a moment and an end to every chain: the fight may break, the computer not. Your own shots have no limit today; three bodies cut in the same moment cost one frame of 30 ms.
+- Size: that shared part is a middle-sized job, each upgrade after it small to middle.
+
+**Asked by Claude:** is this (the red lines) the kind of thing you have in your head?
+**Claude's pick for how to go on:** a small table instead of a long list. A few pieces that all work with each other, told as a fight; what they like stays, the rest goes, new ones must work with what's there. At about five they love: the smallest version to play.
