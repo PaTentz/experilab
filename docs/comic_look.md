@@ -19,9 +19,13 @@ talk it came from: [design/art_styles_talk.md](design/art_styles_talk.md). The t
 Who you hurt has a wound where you hit them, and it stays till the try ends: on them, on your sword, your hands and your coat, on the floor and the walls. A cut is a cut, a shot a hole,
 your fist a dent with the skin split open, and blood runs down out of them. A dead or cut-up body keeps its wounds. When the Blade's hide comes off, what's under it is whole.
 
-- **On and off:** Lab > World > Comic look > **Comic Blood**. How much flies: **Comic Blood Amount**. The splash when you punch: **Comic Punch Splash**.
+- **On and off:** Lab > World > Comic look > **Comic Blood**. How much flies: **Comic Blood Amount**. The splash when you punch: **Comic Punch Splash**. The spray that flies along your cut: **Comic Cut Spray**.
 - **Who bleeds and how** is a `WoundLook` in its `FighterDef` (**Wounds**, `resources/enemies/NAME/wounds.tres`), the same file for the comic and the [pixel look](pixel_look.md#blood-that-stays).
-  **Blood** at 0: stone and wood get marks, but nothing flies out. **Inside**: the colour of the flesh in an open wound. All blood in the comic is one red, much darker than "only dodge".
+  In the Lab: Enemies tab, its name, **Blood**.
+- **It bleeds something else:** its **Color** there is the one colour of it, for its wounds, the spray, the drops, the puddles, your sword and your hands, alive and dead. Slime, oil, whatever it's made of.
+  **Blood** at 0: it has none (stone, iron), it only gets marks. **Inside** is what shows in an open wound: change that too for something that isn't meat.
+  Pick a dark one, the comic paints it lighter (`blood_paint.gdshaderinc`). Every red comes out as the same dark red, so none can be taken for "only dodge", and nothing as light as a parry's white.
+- In a script, `Fighter.bleed()` throws its blood in its own colour. A puddle (`Fx.blood.pool`, `splash`) is drawn by `effects/pool.gdshader`; its shapes are made by `tools/comic/pools.gd`.
 - Nothing is painted for it: a wound is a few numbers in a small sheet (`ComicWounds`), and the body's own shader draws it (`wounds.gdshaderinc`), sharp from any distance. A shader of a new kind of
   body includes that file, sets `st_on` and `st_out` in `vertex()` and calls `st_wounded()` before the ink is laid on. What's yours does the same with `yours/blood.gdshaderinc`.
 

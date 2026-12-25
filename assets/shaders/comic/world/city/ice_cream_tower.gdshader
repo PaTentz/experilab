@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/ice_cream_tower.gdshader: don't change it here. (made from: 8a8c5a420f6f72ff239aff2dd29c2a5a)
+// Written by tools/comic/writer from res://assets/shaders/city/ice_cream_tower.gdshader: don't change it here. (made from: 899726b4af499508ed024585f88bb3c3)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
 varying vec3 st_at;

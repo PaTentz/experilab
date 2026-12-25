@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: b3fe2d04258b80c4fe9f125354b981c9)
+// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: d57516a317972a0020eb41a07f2acae6)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 

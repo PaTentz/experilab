@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/arrivals_ceiling.gdshader: don't change it here. (made from: 9259d3c148af76269d4a5a1224d12ba1)
+// Written by tools/comic/writer from res://assets/shaders/city/arrivals_ceiling.gdshader: don't change it here. (made from: 7bdee50c1a886bedb0f4fa5254381567)
 // sheet: st_sheet = city_iron
 shader_type spatial;
 varying vec3 st_at;

@@ -28,6 +28,7 @@ signal changed   ## it went on or off
 		_show_blood()
 @export_range(0.0, 3.0, 0.05) var comic_blood_amount := 1.0   ## how much blood flies out of who you hurt in the comic (1 = normal, 2 = double, 0 = none). The wounds on them stay as they are
 @export_range(0.0, 3.0, 0.05) var comic_punch_splash := 1.0   ## how big the drawn splash of blood is that bursts out round your fist when a punch lands (1 = normal, 2 = double, 0 = none). The drops that fly out stay as they are
+@export_range(0.0, 3.0, 0.05) var comic_cut_spray := 1.0   ## how long the drawn spray of blood is that flies along your cut when your sword opens somebody (1 = normal, 2 = double, 0 = none). The drops that fly out stay as they are
 
 var lab_section := "Comic look"   ## its section in the Lab (F1)
 var lab_tab := "World"            ## the Lab tab that section sits in
@@ -67,7 +68,7 @@ func _ready() -> void:
 
 func lab_needs() -> Dictionary:
 	return {"drawn_arena": {comic_look = [true]}, "comic_blood": {comic_look = [true]}, "comic_blood_amount": {comic_look = [true], comic_blood = [true]},
-		"comic_punch_splash": {comic_look = [true], comic_blood = [true]}}
+		"comic_punch_splash": {comic_look = [true], comic_blood = [true]}, "comic_cut_spray": {comic_look = [true], comic_blood = [true]}}
 
 
 ## This place is up.

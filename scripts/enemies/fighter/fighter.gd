@@ -159,6 +159,18 @@ var patrol: FighterPatrol.Round            ## the round it walks while it hasn't
 var habits := Habits.new()                 ## how you fight it
 var rally := Rally.new()                   ## its rally with you (PhaseDef.rally)
 
+
+## The colour of what it bleeds (FighterDef.wounds).
+func blood_color() -> Color:
+	return def.wounds.color if def.wounds != null else DeadBody.PLAIN
+
+
+## Its blood flies out there, in its own colour, as Fx.bleed does it. Nothing if it has none.
+func bleed(at: Vector3, way: Vector3, count: int, how_fast: float, wide := 0.3, big := 1.0) -> void:
+	if def.wounds == null or def.wounds.blood > 0.0:
+		Fx.bleed(at, way, count, how_fast, blood_color(), wide, big)
+
+
 # ---------------------------------------------------------------- where it stands in the fight
 
 var target: Node3D            ## who it fights (you)

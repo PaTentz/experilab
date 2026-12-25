@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/third_person/ghost.gdshader: don't change it here. (made from: fa4c960009e6ac53d2dc53f0258bf0a1)
+// Written by tools/comic/writer from res://assets/shaders/third_person/ghost.gdshader: don't change it here. (made from: ebbd732c26e03925087ff6b996079600)
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_always, shadows_disabled, blend_premul_alpha;
 // What a dash leaves of him behind (ThirdPersonGhosts): a dark shape with a red outline, that thins out from his feet up.

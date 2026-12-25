@@ -299,7 +299,7 @@ func _on_hurt(_amount: float, at: Vector3, _crit: bool) -> void:
 		_own[i].reset_instance_physics_interpolation.call_deferred(_nth[i])
 		last -= 1
 	_have(left)
-	Fx.bleed(at, _f.death.hit_way + Vector3.UP * 0.4, 16, 8.0, _f.feel.kill_look().body.blood_color, 0.5)
+	_f.bleed(at, _f.death.hit_way + Vector3.UP * 0.4, 16, 8.0, 0.5)
 
 
 # What a hand that lets go keeps of how fast all of it flew: they rain down, they don't fly on.

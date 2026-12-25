@@ -1,13 +1,12 @@
 // What you did to a body, drawn on it as sharp as its own lines however near you are (scripts/comic/comic_wounds.gd puts them there, one row of `st_wounds` for each piece).
 // A wound is known by where it is on the piece (in the piece's own space), the way it lies and the way the blade came: it shows on whatever of the piece faces that way.
-// In the row: [what shows inside, 1 = it bleeds], then four for each wound: [its middle, how far it reaches], [half of it, how wide], [the way it was cut + which one it is],
+// In the row: [what shows inside, 1 = it bleeds], [the colour of its blood], then four for each wound: [its middle, how far it reaches], [half of it, how wide], [the way it was cut + which one it is],
 // [down, how far its blood has run: 0..1; + 2 for a hole, + 4 for a scratch, + 6 where your fist hit]
+#include "res://assets/shaders/comic/blood_paint.gdshaderinc"
 uniform sampler2D st_wounds : hint_default_black, filter_nearest, repeat_disable;
 instance uniform vec2 hurt : instance_index(12) = vec2(0.0);   // which row is this piece's, how many wounds it has
 varying vec3 st_on;
 varying vec3 st_out;
-
-const vec3 ST_BLOOD = vec3(0.14, 0.003, 0.011);   // (as it lies on the floor: blood_mark. Far darker than the red that says dodge)
 
 float st_wh(float n) { return fract(sin(n * 91.345 + 4.7) * 47453.547); }
 float st_wn(float x, float which) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(st_wh(i + which * 37.0), st_wh(i + 1.0 + which * 37.0), f); }
@@ -19,11 +18,12 @@ void st_wounded(inout vec3 c, inout float left) {
 	float dot_ = max(length(dFdx(st_on)), length(dFdy(st_on))) * 0.75;   // one dot of the screen there, metres
 	vec3 w_way = normalize(st_out);
 	vec4 w_is = texelFetch(st_wounds, ivec2(0, w_row), 0);
+	vec3 w_blood = st_paint(texelFetch(st_wounds, ivec2(1, w_row), 0).rgb);
 	for (int i = 0; i < w_many; i++) {
-		vec4 w_mid = texelFetch(st_wounds, ivec2(1 + i * 4, w_row), 0);
+		vec4 w_mid = texelFetch(st_wounds, ivec2(2 + i * 4, w_row), 0);
 		vec3 q = st_on - w_mid.xyz;
 		if (dot(q, q) > w_mid.w * w_mid.w) { continue; }
-		vec4 a = texelFetch(st_wounds, ivec2(2 + i * 4, w_row), 0), b = texelFetch(st_wounds, ivec2(3 + i * 4, w_row), 0), d = texelFetch(st_wounds, ivec2(4 + i * 4, w_row), 0);
+		vec4 a = texelFetch(st_wounds, ivec2(3 + i * 4, w_row), 0), b = texelFetch(st_wounds, ivec2(4 + i * 4, w_row), 0), d = texelFetch(st_wounds, ivec2(5 + i * 4, w_row), 0);
 		float w_faces = -dot(w_way, b.xyz);
 		if (w_faces < 0.08) { continue; }
 		float w_which = b.w, w_kind = floor(d.w * 0.5), w_run = d.w - w_kind * 2.0, half_ = length(a.xyz), w_wide = a.w;
@@ -85,7 +85,7 @@ void st_wounded(inout vec3 c, inout float left) {
 			}
 		}
 		float w_red = smoothstep(-dot_, dot_, w_wet) * w_is.a, w_open = smoothstep(-dot_, dot_, w_lip), w_dark = smoothstep(-dot_, dot_, max(w_slit, w_slit + dot_ * 0.6 * step(0.0, w_lip)));
-		c = mix(c, mix(ST_BLOOD * 0.25, ST_BLOOD, smoothstep(0.0025 - dot_, 0.0025 + dot_, w_wet)), w_red);
+		c = mix(c, mix(w_blood * 0.25, w_blood, smoothstep(0.0025 - dot_, 0.0025 + dot_, w_wet)), w_red);
 		c = mix(c, w_is.rgb, w_open);
 		left = mix(left, 1.0, w_open);
 		left *= 1.0 - w_dark;

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/big_bed.gdshader: don't change it here. (made from: cc50f6cc116e006010a697e151c56228)
+// Written by tools/comic/writer from res://assets/shaders/city/big_bed.gdshader: don't change it here. (made from: 9491ca58ecfb2c822fb29466fd83b331)
 // sheet: st_sheet = city_cloth
 shader_type spatial;
 varying vec3 st_at;

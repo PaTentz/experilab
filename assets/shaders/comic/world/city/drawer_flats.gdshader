@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/drawer_flats.gdshader: don't change it here. (made from: ef1b7490c8edf9da223648d4766a59e6)
+// Written by tools/comic/writer from res://assets/shaders/city/drawer_flats.gdshader: don't change it here. (made from: 5c7baed68852c3a5641ae8b9118aa145)
 // sheet: st_sheet = city_iron
 shader_type spatial;
 varying vec3 st_at;

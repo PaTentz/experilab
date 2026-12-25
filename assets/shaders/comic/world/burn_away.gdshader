@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/burn_away.gdshader: don't change it here. (made from: a8300542e035577d32183767313f1bae)
+// Written by tools/comic/writer from res://assets/shaders/burn_away.gdshader: don't change it here. (made from: 8b3eac9e723c58b15246105e9027d89b)
 shader_type spatial;
 // A body burning away like paper (BurntBody): the fire starts at a few spots and eats across all its
 // parts as one; a ragged glowing edge, scorched just ahead of it, nothing left behind it.

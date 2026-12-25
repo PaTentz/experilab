@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/tiptoe_tower.gdshader: don't change it here. (made from: 551b584cbd00963a7d395dac49e9bb8e)
+// Written by tools/comic/writer from res://assets/shaders/city/tiptoe_tower.gdshader: don't change it here. (made from: 9ce35386d7306db1abfdf6054432d837)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

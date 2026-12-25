@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/tower_slime.gdshader: don't change it here. (made from: 6fcf8279af0b31bc1d364b93b8b28f65)
+// Written by tools/comic/writer from res://assets/shaders/arcade/tower_slime.gdshader: don't change it here. (made from: e610ca7f9a2268734a44b87565565a71)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

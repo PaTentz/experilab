@@ -89,7 +89,6 @@ script = ExtResource("x4")
 script = ExtResource("x6")
 cut_glow_color = Color(0.3, 0.04, 0.1, 1)
 inside_color = Color(0.2, 0.02, 0.04, 1)
-blood_color = Color(0.17, 0.018, 0.03, 1)
 gore = ExtResource("x5")
 guts_from = "Loin"
 splat_at = 30.0

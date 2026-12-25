@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/knitted_house.gdshader: don't change it here. (made from: fd2be6b76fd4e4576cc1264cd618eab8)
+// Written by tools/comic/writer from res://assets/shaders/city/knitted_house.gdshader: don't change it here. (made from: b97093ec6563c71879f1bacc60339393)
 // sheet: st_sheet = city_cloth
 shader_type spatial;
 varying vec3 st_at;

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/eel.gdshader: don't change it here. (made from: 36be7442e95e8999b5072cda0be71f18)
+// Written by tools/comic/writer from res://assets/shaders/eel.gdshader: don't change it here. (made from: 2cb8f8e1ba256c019e3e318c8d758edc)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

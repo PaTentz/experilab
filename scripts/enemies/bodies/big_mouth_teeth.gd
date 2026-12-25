@@ -19,14 +19,14 @@ static func watch(rig: BigMouthRig, f: Fighter, hit: HitInfo, at_once: int) -> v
 	var t := BigMouthTeeth.new()
 	t.name = "Teeth"
 	t._a_hit = rig.teeth_a_hit
-	t._drops = rig.drops_a_hit
+	t._drops = rig.drops_a_hit if f.def.wounds == null or f.def.wounds.blood > 0.0 else 0
 	t._speed = rig.teeth_speed
 	t._time = rig.teeth_time
 	t._far = rig.teeth_far
 	if hit != null:
 		var way := (hit.cut.travel if hit.cut != null else hit.throws if hit.throws != Vector3.ZERO else hit.from_dir).normalized()
 		_fly(rig.mouth(), way * 0.5, at_once, t._speed, t._time, t._far)
-		BigMouthDrops.throw(hit.at, way + Vector3.UP * 0.4, t._drops * 2, 11.0, f.feel.kill_look().body.blood_color, 0.35, 0.17)
+		BigMouthDrops.throw(hit.at, way + Vector3.UP * 0.4, t._drops * 2, 11.0, f.blood_color(), 0.35, 0.17)
 	t._find(f)
 
 
@@ -49,13 +49,13 @@ func _physics_process(_delta: float) -> void:
 		_hits = _dead.hits
 		if _dead.first != null and _hits < _dead.look.hits_to_burst - 0.001:
 			_fly(_dead.first.middle(), Vector3.UP * 0.6, _a_hit, _speed, _time, _far)
-			BigMouthDrops.throw(_dead.first.middle(), Vector3.UP, _drops, 8.0, _dead.look.blood_color, 0.6, 0.17)
+			BigMouthDrops.throw(_dead.first.middle(), Vector3.UP, _drops, 8.0, _dead.blood_is, 0.6, 0.17)
 
 
 func _exit_tree() -> void:
 	if _dead != null and _dead.hits >= _dead.look.hits_to_burst - 0.001 and is_instance_valid(_dead.first):
 		_fly.call_deferred(_dead.first.middle(), Vector3.UP, _a_hit * 3, _speed, _time, _far)
-		BigMouthDrops.throw.call_deferred(_dead.first.middle(), Vector3.UP, _drops * 3, 11.0, _dead.look.blood_color, 0.9, 0.22)
+		BigMouthDrops.throw.call_deferred(_dead.first.middle(), Vector3.UP, _drops * 3, 11.0, _dead.blood_is, 0.9, 0.22)
 
 
 static func _fly(from: Vector3, way: Vector3, many: int, speed: float, time: float, far: float) -> void:

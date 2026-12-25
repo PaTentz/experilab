@@ -2,11 +2,11 @@ shader_type spatial;
 // Blood bursting out round your fist (BloodSplash): jets of it all round, thick at their ends, torn open from the middle out as they fly, with ink round them like all that's drawn.
 // Turned to you; `age` 0 = the very moment it lands (it's big at once: the game stands still on that picture), 1 = gone. Far darker than the red that says dodge, and it never shines.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+#include "res://assets/shaders/comic/blood_paint.gdshaderinc"
 instance uniform float age = 0.0;
 instance uniform float which = 0.0;
+instance uniform vec3 whose = vec3(0.0245, 0.0014, 0.0023);   // the colour of the blood of who it comes out of
 const float JETS = 21.0;
-const vec3 WET = vec3(0.115, 0.0025, 0.009);
-const vec3 DEEP = vec3(0.045, 0.001, 0.005);
 
 float wh(float n) { return fract(sin(n * 91.345 + 4.7) * 47453.547); }
 float wn(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(wh(i), wh(i + 1.0), f); }
@@ -47,7 +47,7 @@ void fragment() {
 	p.y += age * age * 0.10;   // (it falls)
 	float in_ = blood(p), k = max(fwidth(in_), 0.001), ink = 0.013;
 	if (in_ < -ink - k || age >= 1.0) { discard; }
-	vec3 c = mix(DEEP, WET, smoothstep(0.016 - k, 0.016 + k, in_ - 0.012 * wn(p.x * 14.0 + p.y * 9.0 + which * 8.0)));
+	vec3 paint = st_paint(whose), c = mix(paint * 0.32, paint * 0.82, smoothstep(0.016 - k, 0.016 + k, in_ - 0.012 * wn(p.x * 14.0 + p.y * 9.0 + which * 8.0)));
 	ALBEDO = mix(vec3(0.004), c, smoothstep(-k, k, in_));
 	ALPHA = smoothstep(-ink - k, -ink + k, in_);
 }

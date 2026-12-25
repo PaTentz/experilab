@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/flesh.gdshader: don't change it here. (made from: 0f5f7c4b8a12af048bf01aae109d3c07)
+// Written by tools/comic/writer from res://assets/shaders/flesh.gdshader: don't change it here. (made from: 86582dc90666bc80650697282681cbe3)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

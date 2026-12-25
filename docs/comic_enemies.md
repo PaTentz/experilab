@@ -71,7 +71,7 @@ Its shader is `drawn_body.gdshader`. What a script can set on each mesh (`set_in
 - `scenes/enemies/NAME.tscn`: all of it together. `scripts/fx/effect_book.gd`: one line, so its death is in the Lab.
 - `resources/lineups/NAME.tres`: who comes in with it in the hall; listed in `scenes/enemies/arenas/pick_arena.tscn`.
 - `tests/smoke/NAME.gd`, on `tests/helpers/comic_suite.gd`.
-- Its blood isn't red? The comic look paints every drop of `Fx.bleed` red: set `blood` to 0 in its Dead body and throw drops of its own (`BigMouthDrops`).
+- It bleeds slime, or oil, or nothing? **Color** and **Blood** in its `wounds.tres` ([comic_look.md](comic_look.md#blood-that-stays)). In a recipe: `wounds` in `tools/comic/files.js`.
 
 ## What each has to do
 

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/way_in_light.gdshader: don't change it here. (made from: 328a0dc7ff9ba7722ca6b43dedb8a9ba)
+// Written by tools/comic/writer from res://assets/shaders/way_in_light.gdshader: don't change it here. (made from: c6bfc83a8fd93cfd226e956903feba42)
 shader_type spatial;
 // The light that falls into a boss's hall through the hole it cut (WayIn). UV.y: 0 = at the hole, 1 = where it's gone.
 render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;

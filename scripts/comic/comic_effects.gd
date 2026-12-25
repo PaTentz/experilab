@@ -5,9 +5,8 @@ extends RefCounted
 
 const LOOKS := "res://assets/materials/comic/effects/"
 const HUD := "res://assets/materials/comic/hud.tres"
-const POOLS := "res://assets/textures/comic/blood/"      ## each pool of the game again as light: as red in the dark as in the light
+const POOLS := "res://assets/textures/comic/blood/"      ## the shape of each pool of the game (tools/comic/pools.gd)
 const SOLID := 0.0005                                    ## what we set as "how see-through": anything else in there is the game's word
-const RED := 1.0                                         ## how red a pool of blood is
 const STAR := 1.1                                        ## the black star behind a parry glint, how much bigger than it
 
 var world: ComicWorld
@@ -16,7 +15,9 @@ var _sparks: Array[WeakRef] = []
 var _trails: Array[WeakRef] = []    # an enemy's slashes
 var _fades: Array[WeakRef] = []     # what the game fades by making it see-through
 var _stars: Array[WeakRef] = []
-var _pools := {}                    # a pool's picture -> as light
+var _laid: Array[WeakRef] = []      # the pools of blood: what draws each
+var _pools := {}                    # a pool's picture -> the material it's drawn with
+var _box := BoxMesh.new()
 
 
 ## Is this one of ours? (Then nothing else is done to it.)
@@ -80,8 +81,7 @@ func fit_flat(n: Node) -> void:
 	if n is Decal:
 		var d := n as Decal
 		if d.texture_albedo in Blood.POOLS or d.texture_albedo in Blood.SPLASHES:
-			world.soft(d, &"texture_emission", _pool(d.texture_albedo))
-			world.soft(d, &"emission_energy", RED)
+			_lies(d)
 	elif _on_hud(n):
 		world.soft(n, &"material", BackgroundReader.here(HUD))
 
@@ -97,10 +97,26 @@ static func _on_hud(n: Node) -> bool:
 	return false
 
 
-func _pool(of: Texture2D) -> Texture2D:
+# A pool the game lays on the ground: the last pass would read it as shadow, so here it's drawn after that, as the drops are, and the game's own shows nothing.
+func _lies(d: Decal) -> void:
+	if d.has_node(^"ComicPool"):
+		return
+	world.soft(d, &"cull_mask", 0)
+	var of := d.texture_albedo
 	if not _pools.has(of):
-		_pools[of] = BackgroundReader.here(POOLS + of.resource_path.get_file().get_basename() + ".png")
-	return _pools[of]
+		var look := _look("pool").duplicate() as ShaderMaterial
+		look.set_shader_parameter(&"shape", BackgroundReader.here(POOLS + of.resource_path.get_file().get_basename() + ".png"))
+		_pools[of] = look
+	var m := MeshInstance3D.new()
+	m.name = "ComicPool"
+	m.mesh = _box
+	m.scale = d.size.max(Vector3.ONE * 0.01)
+	m.material_override = _pools[of]
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	d.add_child(m)
+	var is_ := d.modulate.srgb_to_linear()
+	m.set_instance_shader_parameter(&"whose", Vector3(is_.r, is_.g, is_.b))
+	_laid.append(weakref(m))
 
 
 # White on white would be lost.
@@ -139,6 +155,12 @@ func before_picture() -> void:
 			g.transparency = SOLID
 
 
+	for m in _there(_laid):   # (it grows, and at its end it goes)
+		var d := (m as Node).get_parent() as Decal
+		(m as Node3D).scale = d.size.max(Vector3.ONE * 0.01)
+		(m as GeometryInstance3D).set_instance_shader_parameter(&"there", clampf(d.modulate.a / maxf(Fx.effects_opacity, 0.01), 0.0, 1.0))
+
+
 # The ones that are still there; the others are forgotten.
 static func _there(l: Array[WeakRef]) -> Array[Object]:
 	var out: Array[Object] = []
@@ -152,12 +174,12 @@ static func _there(l: Array[WeakRef]) -> Array[Object]:
 
 
 func new_place() -> void:
-	for l: Array[WeakRef] in [_health, _sparks, _trails, _fades, _stars]:
+	for l: Array[WeakRef] in [_health, _sparks, _trails, _fades, _stars, _laid]:
 		_there(l)
 
 
 func leave() -> void:
-	for b in _there(_stars):
+	for b in _there(_stars) + _there(_laid):
 		(b as Node).queue_free()
-	for l: Array[WeakRef] in [_health, _sparks, _trails, _fades, _stars]:
+	for l: Array[WeakRef] in [_health, _sparks, _trails, _fades, _stars, _laid]:
 		l.clear()

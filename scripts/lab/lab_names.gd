@@ -973,6 +973,13 @@ const NAMES := {
 		"after": "Time After The Blow Before",
 		"at_your_landing": "Falls As You Land",
 	},
+	"blood": {
+		"blood": "Blood Amount",
+		"color": "Blood Color",
+		"inside": "Inside A Wound",
+		"normal_hit": "Normal Hit Damage",
+		"most_red": "Most Red On It",
+	},
 	"stats": {
 		"blocks_you": "Solid To You",
 		"tier": "Enemy Rank",

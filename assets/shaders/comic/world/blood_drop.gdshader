@@ -1,9 +1,10 @@
-// Written by tools/comic/writer from res://assets/shaders/blood_drop.gdshader: don't change it here. (made from: d68e1590f8453c11ba99e9acda1e1b5c)
+// Written by tools/comic/writer from res://assets/shaders/blood_drop.gdshader: don't change it here. (made from: 6ff6eeaf9de82ba3c026f459148504f7)
 shader_type spatial;
 // A drop of blood in the air (Blood): the graphics card flies it. What it needs sits where its place and size would be: [0] = how it
 // left, [1] = when it left, how long it flies, how thick it is, [3] = from where. No light on it: dark in every place, never a bright side.
 render_mode unshaded, shadows_disabled, skip_vertex_transform, cull_disabled;
 
+#include "res://assets/shaders/comic/blood_paint.gdshaderinc"
 uniform float now = 0.0;
 uniform float gravity = 18.0;
 
@@ -24,6 +25,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = vec3(0.125, 0.0025, 0.009);
+	ALBEDO = st_paint(COLOR.rgb) * 0.89;
 	ALPHA = 1.0;
 }
