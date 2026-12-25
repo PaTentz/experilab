@@ -1,7 +1,7 @@
 shader_type spatial;
 // Stone drawn by hand (tools/comic/stone.js): one sheet for floors, one for walls, laid by where it is in the world, so neighbours fit together. As on a body: red = ink, green = the
 // strokes light breaks up into, blue = how light the paint is. A roughness of 0.78 to 0.98 tells the comic's last pass it's a place, not a body.
-render_mode ambient_light_disabled, specular_disabled;
+render_mode specular_disabled;
 uniform sampler2D floor_sheet : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wall_sheet : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tile = 16.0;   // metres one sheet covers
@@ -39,7 +39,9 @@ void fragment() {
 	ALBEDO = c * max(left * left, 0.0001);
 	ROUGHNESS = 0.78 + 0.20 * v * left;
 	METALLIC = 0.0;
-	EMISSION = ALBEDO * least * mix(0.68, 1.32, st_strokes);
+	SPECULAR = 0.0;
+	IRRADIANCE = vec4(vec3(least * mix(0.68, 1.32, st_strokes)), 1.0);   // (instead of the place's own light from all round. No glow: that would shine through the blood lying on it)
+	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
 }
 
 void light() {
