@@ -169,8 +169,8 @@ void light() {
 """
 const SWAPS := {
 	"burn_flake": FLAKES,
-	"blood_mark": [["specular_disabled,", "specular_disabled, unshaded,"], ["ALBEDO = COLOR.rgb * mix(0.62, 0.20, thick);", "ALBEDO = mix(vec3(0.02, 0.004, 0.01), vec3(0.20, 0.004, 0.016), smoothstep(0.10, 0.16, thick)) * (thick > 0.72 ? 0.62 : 1.0);"], ["mix(0.86, 0.97, thick)", "1.0"]],
-	"blood_drop": [["ALBEDO = COLOR.rgb * 0.45;", "ALBEDO = vec3(0.24, 0.004, 0.016);\n\tALPHA = 1.0;"]],
+	"blood_mark": [["specular_disabled,", "specular_disabled, unshaded,"], ["ALBEDO = COLOR.rgb * mix(0.62, 0.20, thick);", "ALBEDO = mix(vec3(0.02, 0.004, 0.01), vec3(0.115, 0.0025, 0.009), smoothstep(0.10, 0.16, thick)) * (thick > 0.72 ? 0.62 : 1.0);"], ["mix(0.86, 0.97, thick)", "1.0"]],
+	"blood_drop": [["ALBEDO = COLOR.rgb * 0.45;", "ALBEDO = vec3(0.125, 0.0025, 0.009);\n\tALPHA = 1.0;"]],
 	"hook_chain": [["render_mode cull_disabled;", "render_mode cull_disabled, ambient_light_disabled;"], ["varying vec3 at;", "varying vec3 at;\nvarying flat float st_odd;"], ["	at = VERTEX + vec3(", "	st_odd = float(INSTANCE_ID % 2);\n	at = VERTEX + vec3("],
 		["ALBEDO = mix(mix(colour.rgb, colour_b.rgb, smoothstep(0.4, 0.62, g)) * (0.7 + 0.6 * h), worn.rgb, bare);", "ALBEDO = st_odd > 0.5 ? vec3(0.37, 0.385, 0.42) : vec3(0.165, 0.175, 0.21);"], ["METALLIC = 0.25;", ""], ["ROUGHNESS = pixel_look ? 0.8 : mix(0.55, 0.34, bare);", "ROUGHNESS = st_odd > 0.5 ? 0.527 : 0.511;"], ["SPECULAR = 0.4;", "SPECULAR = 0.0;"],
 		["EMISSION = ALBEDO * sheen * (0.4 + bare);", "EMISSION = ALBEDO * sheen * 0.8;"]],

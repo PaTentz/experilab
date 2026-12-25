@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/updraft.gdshader: don't change it here. (made from: ca284155855621c544676e7a02bd0c4a)
+// Written by tools/comic/writer from res://assets/shaders/updraft.gdshader: don't change it here. (made from: 35e98abc909ba966f62cabd360d3cfb6)
 shader_type spatial;
 // A column of rising air: the usual look of an Updraft. Bands of air slide up it, brightest in the
 // middle of the column, fading at its two ends.

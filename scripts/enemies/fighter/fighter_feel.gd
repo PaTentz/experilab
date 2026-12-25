@@ -126,8 +126,8 @@ func hit_you(damage: float) -> void:
 			ff.rattle()
 
 
-## You hit it: flash, maybe freeze; `from` = the way the hit travelled.
-func hit_it(damage: float, from: Vector3) -> void:
+## You hit it: flash, maybe freeze; `from` = the way the hit travelled; `fist`: it was your bare fist.
+func hit_it(damage: float, from: Vector3, fist := false) -> void:
 	var frame := Engine.get_physics_frames()
 	blast = damage + (blast if frame == _blast_frame else 0.0)
 	_blast_frame = frame
@@ -144,7 +144,7 @@ func hit_it(damage: float, from: Vector3) -> void:
 			_tween.parallel().tween_method(_paint.unbind(1), 0.0, 1.0, flash_time * Fx.held_scale())
 		_tween.tween_callback(_clear_flash)
 	var ff := FightFeel.now()
-	_do_twitch(from, ff.lean(blast) if ff != null else 1.0)
+	_do_twitch(from, ff.lean(blast) * (ff.fist_lean() if fist else 1.0) if ff != null else 1.0)
 
 
 ## How it dies.

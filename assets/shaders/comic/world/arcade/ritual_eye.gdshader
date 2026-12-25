@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/ritual_eye.gdshader: don't change it here. (made from: 67dbccc82496750b00f50472ab6e332f)
+// Written by tools/comic/writer from res://assets/shaders/arcade/ritual_eye.gdshader: don't change it here. (made from: b43cca07862081d301084e5b6c44bc8b)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

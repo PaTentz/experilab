@@ -2,6 +2,7 @@ shader_type spatial;
 // The Blade in his hide, drawn by hand.
 // The sheet: red = ink (over a half is black, so an edge stays sharp however near you are), green = the brush strokes light breaks up into, blue = how light the paint is there.
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 instance uniform float burn = 0.0;                         // it burns red, "only dodge": its paint goes white under the red, only its lines stay black
 instance uniform vec4 over : source_color = vec4(0.0);     // a colour laid over its paint (that red, the white of your hit): alpha = how much. FighterFeel sets both
@@ -16,6 +17,8 @@ instance uniform float lit = 0.0;
 varying float world_y;
 varying vec3 way;
 void vertex() {
+	st_on = VERTEX;
+	st_out = NORMAL;
 	world_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	way = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
@@ -29,7 +32,9 @@ void fragment() {
 	float cords = smoothstep(0.3, 0.6, COLOR.a);
 	c = mix(c, mix(cord, cord_high, smoothstep(0.45, 0.55, way.y)), cords);
 	float ki = clamp(fwidth(s.r) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, s.r) * (1.0 - cords) * (1.0 - burn * smoothstep(4.0, 9.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, s.r) * (1.0 - cords);
+	st_wounded(c, left);
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(4.0, 9.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn) * mix(1.0, 0.30, cords), max(over.a, burn));
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	st_strokes = mix(s.g, 0.5, cords);

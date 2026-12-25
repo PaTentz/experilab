@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/worn_metal.gdshader: don't change it here. (made from: 0ae384d89bd44d28edd38fdee2e4cd5d)
+// Written by tools/comic/writer from res://assets/shaders/worn_metal.gdshader: don't change it here. (made from: c958983d2fd267d89d6cd8407bd52363)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

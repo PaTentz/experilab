@@ -69,10 +69,13 @@ signal ripped         ## your hand ripped into an enemy your parry opened
 const TORN := preload("res://scenes/abilities/torn_out.tscn")   ## what a rip tears out
 const REST := Vector3(-0.32, -0.55, -0.35)
 const OUT := Vector3(-0.06, -0.15, -0.95)
+const THROUGH := Vector3(0.17, -0.20, -1.08)   ## it doesn't stop where it lands: on through them, across your view
+const DOWN := Vector3(-0.02, -0.62, -0.80)     ## ... and it comes back low, not the way it went
 const ELBOW := Vector3(-0.62, -0.62, -0.1)   ## where the arm comes from, off the screen's corner
 const ARM_OUT := 0.04    ## seconds the arm takes out (one that lands is there at once)
-const ARM_HOLD := 0.08   ## it stays there
-const ARM_BACK := 0.16   ## and comes back
+const ARM_HOLD := 0.11   ## it goes on through
+const ARM_BACK := 0.22   ## and comes back
+const SHAKES := 0.014    ## metres it shakes in them while the game is frozen on it
 
 var since_punch := 99.0   ## seconds since the last punch started
 var plain_arm := false:   ## the plain block arm is what you see (PlayerBody: its Arms off)
@@ -96,6 +99,7 @@ var _late_at := -100.0
 
 # The arm
 var _arm_t := 99.0   ## seconds since it started out
+var _landed := false     ## ... and it hit somebody
 var _hold_more := 0.0   ## a rip: it stays in this much longer
 var _fist: MeshInstance3D
 var _arm: MeshInstance3D   ## the plain block arm behind it
@@ -222,18 +226,26 @@ func frame(delta: float) -> void:
 	_pose_arm()
 
 
-## The arm where it is now: out fast, held a moment, slower back.
+## The arm where it is now: out fast, on through what it hits, slower back in a curve under your view.
 func _pose_arm() -> void:
-	var t := minf(_arm_t / ARM_OUT, 1.0)
+	var out := minf(_arm_t / ARM_OUT, 1.0)
+	var t := 1.0 - (1.0 - out) * (1.0 - out)
 	var hold := ARM_HOLD + _hold_more
+	var on := 0.0 if ripping() else 1.0 - pow(1.0 - clampf((_arm_t - ARM_OUT) / ARM_HOLD, 0.0, 1.0), 2.0)   # (a rip: your hand stays in)
+	var back := 0.0
 	if _arm_t > ARM_OUT + hold:
-		t = 1.0 - smoothstep(0.0, 1.0, (_arm_t - ARM_OUT - hold) / ARM_BACK)
+		back = smoothstep(0.0, 1.0, (_arm_t - ARM_OUT - hold) / ARM_BACK)
+		t = 1.0 - back
 	_fist.visible = t > 0.0
 	_heart.visible = _fist.visible and _hold_more > 0.0 and rip_heart and _arm_t > ARM_OUT + hold
-	_fist.position = REST.lerp(OUT, t)
+	var far := OUT.lerp(THROUGH, on)
+	_fist.position = REST.lerp(OUT, t).lerp(far, on) if back <= 0.0 else far.lerp(DOWN, back).lerp(DOWN.lerp(REST, back), back)
+	if _landed and Fx.freeze_left() > 0.0:
+		var now := Fx.now()
+		_fist.position += Vector3(sin(now * 171.0), cos(now * 213.0), 0.0) * SHAKES
 	var along := _fist.position - ELBOW
 	var turn := Basis.looking_at(along.normalized())
-	_fist.basis = turn.scaled(Vector3.ONE * lerpf(1.0, 1.4, t))
+	_fist.basis = turn.scaled(Vector3.ONE * (lerpf(1.0, 1.4, t) + 0.12 * on * (1.0 - back)))
 	_arm.visible = _fist.visible and plain_arm
 	_arm.transform = Transform3D(turn * Basis.from_scale(Vector3(1.0, 1.0, along.length())), ELBOW + along * 0.5)
 
@@ -250,7 +262,7 @@ func _dress() -> void:
 	_heart.scale = Vector3.ONE * (1.0 if plain_arm else 0.5)
 
 
-## (Your arm: PlayerBody) the fist is on the screen, where it is (camera space; it grows from 1 to 1.4 on the way out),
+## (Your arm: PlayerBody) the fist is on the screen, where it is (camera space; it grows from 1 to 1.4 on the way out, and a little more as it goes on through),
 ## and whether it's in an enemy or pulling out of one.
 func arm_out() -> bool:
 	return _fist != null and _fist.visible
@@ -266,6 +278,7 @@ func ripping() -> bool:
 
 ## It landed: the arm is all the way out this instant (the freeze shows it there).
 func _arm_lands() -> void:
+	_landed = true
 	_arm_t = maxf(_arm_t, ARM_OUT) if _arm_t <= ARM_OUT + ARM_HOLD else ARM_OUT
 	_pose_arm()
 
@@ -278,6 +291,7 @@ func punch() -> void:
 	_active = active_time
 	since_punch = 0.0
 	_arm_t = 0.0
+	_landed = false
 	_hold_more = 0.0
 	_hit_this_punch.clear()
 	player.fight_feel.threw_punch()
@@ -479,10 +493,10 @@ func _strike(t: Node, at: Vector3, fwd: Vector3) -> void:
 		Telemetry.log_event("hook_punch", {"dmg": snappedf(result.damage, 0.1)})
 	if result.damage > 0.0:
 		_arm_lands()
-		player.fight_feel.punched()
+		player.fight_feel.punched(t)
 		punch_landed.emit()
 		player.hit_confirmed.emit(result)
-		Fx.impact(at, Color(1.0, 0.9, 0.7), 1.2)
+		Fx.impact(Combat.looked_at(t as Node3D, player.camera.global_transform) if t is Fighter else at, Color(1.0, 0.9, 0.7), 1.2)
 
 
 ## Your hand rips into `f` (your parry opened it): what it holds flies to you, it dies where it stands.

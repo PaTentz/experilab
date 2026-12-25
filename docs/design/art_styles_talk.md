@@ -63,7 +63,7 @@ Black ink. It's the only one of the three that is as strong in VERTIGO as in the
 ## The playable trial: black ink (2026-12-24, the user hasn't played it yet)
 The Blade's fight from phase 1. **F10** switches between ink and the look without it, any time, in the middle of a fight too. It plays with their own tuning and settings (read only) and saves nothing: no tries, no records, no settings.
 
-`& "C:\Users\Razonard\Downloads\Godot_v4.8-stable_win64_console.exe" --path "F:\GODOT\GODOT-EXPERIMENTATION\hostless\.claude\worktrees\art-styles-2fdce3" -s res://trials/art_styles/play.gd -- --lab-defaults`
+(It was only in the trial's own branch, `claude/art-styles-2fdce3`; how to start it stands in that branch's version of this page.)
 
 "Without it" = the look without the new pixels: those aren't in this copy.
 
@@ -426,10 +426,21 @@ The pictures, shared notes folder: `art-styles/park_comic.png`, `art-styles/park
 - Both comic halls are in, the user hasn't picked one yet: **Drawn Arena**, right under it.
 - The park's own switch: Lab > World > The park > **New Park**, for both looks. Under it **Park Wind**.
 - New on the way in: chains are drawn; who burns away burns in his own drawing; a dash's shapes are see-through again behind you; the hook's rings keep their purple light in fights too; your swing isn't cut off by a wall you stand at.
-- **What the pixel look has and the comic doesn't (yet):** blood that stays on you, your sword and the enemies for the whole try, wounds where you hit them, the Blade's strips of hide.
+- **What the pixel look has and the comic doesn't (yet):** the Blade's strips of hide.
 - Black ink and Sin City stayed out.
 
 Talk lines, speech bubbles, answers and the E prompt are made in the comic look by the session "Improve talking and interacting". The bodies and the park stay here.
+
+## Blood that stays, and punches (2026-12-25)
+Claude asked if the lasting blood and wounds should be drawn for the comic too. **User:** "Draw them"
+
+**User:** "and punches eh? ;)", "the puches should feel more powerful and splattery", "and the animation too", and when they saw it: "see? now they feel more satisfying! that's how hit's should feel HEHE :D"
+
+**What's in (how: Claude):**
+- Wounds where you hit: cuts, holes, a fist's dent; blood runs out of them. On you, your hand and your sword too. How to: [comic_look.md](../comic_look.md#blood-that-stays).
+- A punch: a drawn splash bursts out round your fist, many thick drops fly all round. The game stands still for 0.1 s (was 0.07), the view shakes more, their body is thrown further back and shakes while it's frozen.
+- Its swing: the fist goes on through them, across your view, and comes back low. From behind: he is all the way in while the game stands still (before, he only started after it), and turns on through it.
+- As before: its damage, how far it shoves, when it hits and parries.
 
 ## Not known yet
 - Whether ink is comfortable to look at for a long fight: only playing it tells.

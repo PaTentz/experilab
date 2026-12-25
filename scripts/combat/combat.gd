@@ -111,6 +111,21 @@ static func closest_point(enemy: Node, to: Vector3) -> Vector3:
 	return out
 
 
+## What of the enemy's body is nearest to where `eye` looks (-Z), on the side of it you see: where your fist goes in.
+static func looked_at(enemy: Node3D, eye: Transform3D) -> Vector3:
+	var look := -eye.basis.z.normalized()
+	var aim := eye.origin + look * maxf((center(enemy) - eye.origin).dot(look), 0.5)
+	var least := INF
+	var out := center(enemy)
+	for c: Array in hit_capsules(enemy):
+		var p := Geometry3D.get_closest_point_to_segment(aim, c[0], c[1])
+		var off := p.distance_to(aim) - float(c[2])
+		if off < least:
+			least = off
+			out = p + (aim - p).limit_length(float(c[2]) * 0.7) - look * float(c[2]) * 0.6
+	return out
+
+
 ## Can a hit from `from` (a blast, a slam, a cut, a punch) reach `t`, or is the level in the way
 ## (a wall, a floor, a ceiling)? Clear to its nearest point or its middle = it reaches; bodies
 ## (you, enemies) never block. Indoors this keeps hits from going through walls.

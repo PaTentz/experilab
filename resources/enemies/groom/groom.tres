@@ -8,9 +8,11 @@
 [ext_resource type="Resource" path="res://resources/enemies/groom/rush.tres" id="x6"]
 [ext_resource type="Resource" path="res://resources/enemies/groom/knocked.tres" id="x7"]
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x8"]
+[ext_resource type="Resource" path="res://resources/enemies/groom/wounds.tres" id="xw"]
 
 [resource]
 script = ExtResource("x8")
+wounds = ExtResource("xw")
 title = "The Groom"
 tier = 3
 max_health = 900.0

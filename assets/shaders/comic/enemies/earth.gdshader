@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: 294707895a8f1dbf46a5deda9db918d8)
+// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: b3fe2d04258b80c4fe9f125354b981c9)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 
@@ -19,7 +19,9 @@ void fragment() {
 	st_strokes = s.g;
 
 	float ki = clamp(fwidth(ink_of) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, ink_of) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, ink_of);
+	
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), white_);
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	float st_v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004));

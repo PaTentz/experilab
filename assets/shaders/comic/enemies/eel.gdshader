@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/eel.gdshader: don't change it here. (made from: db06676556f9582f2c0d6e90ac731f98)
+// Written by tools/comic/writer from res://assets/shaders/eel.gdshader: don't change it here. (made from: 36be7442e95e8999b5072cda0be71f18)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 // Grey eels, wet, all in one mesh (many_legs.gdshaderinc walks them). Colour a = 1 its throat, 0.75 an eye, 0.5 a tooth.
 #include "res://assets/shaders/noise3.gdshaderinc"
 #include "res://assets/shaders/many_legs.gdshaderinc"
@@ -12,6 +13,8 @@ uniform float gloss : hint_range(0.0, 1.0) = 0.7;
 varying vec3 at;
 
 void vertex() {
+	st_on = VERTEX;
+	st_out = NORMAL;
 	at = vec3(UV * 6.0, COLOR.r * 40.0);
 	VERTEX = many_legs(VERTEX, COLOR, TIME);
 }
@@ -40,7 +43,9 @@ void fragment() {
 	ink_of = mix(ink_of, 0.0, bit * (1.0 - gullet_));
 
 	float ki = clamp(fwidth(ink_of) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, ink_of) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, ink_of);
+	st_wounded(c, left);
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), white_);
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	float st_v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004));

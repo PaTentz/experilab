@@ -47,7 +47,7 @@ The game from behind him, as a choice: the game starts in first person, and one 
 - **A hit:** his arms fly open and he goes down in his knees; the small hop of it no longer flicks him into the pose of a fall.
 - **Perfect guard:** a pose of its own, there at once, so the moment the game holds still is a picture worth holding. A normal block goes down into his legs.
 - **Broken guard:** it tears him open, he folds over with the blade hanging, and pulls himself up. **Killed:** torn open first, then knees, chest, head.
-- **Punch:** hips and shoulders go in with the fist, also in a run.
+- **Punch:** hips and shoulders go in with the fist, also in a run. When it lands he is all the way in while the game stands still, then goes on through (2026-12-25).
 - **Hook:** it whips him off his feet, he rolls along the chain, and his knees come up to land.
 - **Slam:** a short wind-up, and he lands bent over the point of his blade.
 - **His coat** beats in the wind at one pace. (It was thrown about at every change of speed; mended in the shared coat, in the main game too.)

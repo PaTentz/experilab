@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/hide.gdshader: don't change it here. (made from: 9a4b01741342739d220e527f81981d55)
+// Written by tools/comic/writer from res://assets/shaders/hide.gdshader: don't change it here. (made from: 13e5d4d1d48c999333efb15b1556b88f)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 // An empty skin (tools/bodies/hide.js): it waves as it flies, folds shut round what it catches, lies
 // crumpled on the floor. Baked in: UV = where on the skin (metres, x across, y from head to tail);
 // colour r = how far inside its torn edge (0.5 = the edge), g and b = blotches.
@@ -37,6 +38,8 @@ vec3 bend(vec3 p, float t) {
 }
 
 void vertex() {
+	st_on = VERTEX;
+	st_out = NORMAL;
 	float t = TIME + shift;
 	at = VERTEX + shift;
 	vec3 n = NORMAL;
@@ -77,7 +80,9 @@ void fragment() {
 	own_light = 0.02;
 
 	float ki = clamp(fwidth(ink_of) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, ink_of) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, ink_of);
+	st_wounded(c, left);
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), white_);
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	float st_v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004));

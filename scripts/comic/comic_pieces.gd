@@ -62,6 +62,7 @@ func fit(g: GeometryInstance3D) -> bool:
 		else:
 			world.soft((g as MultiMeshInstance3D).multimesh, &"mesh", look[1])
 	world.soft(g, &"material_override", m)
+	Look.comic.wounds.wears(g, m)
 	return true
 
 
@@ -132,6 +133,8 @@ func _look(key: String) -> Array:
 		_looks[key] = [BackgroundReader.now(m) if ResourceLoader.exists(m) else null, null]
 		if _looks[key][0] != null and ResourceLoader.exists(shape):
 			_looks[key][1] = BackgroundReader.now(shape)
+		if key.get_slice("/", 0) in YOURS:
+			Look.comic.wounds.show_on(key, _looks[key][0] as ShaderMaterial)   # (read in the middle of a fight: as bloody as you are)
 		BackgroundReader.forget(m)   # (they're kept here)
 		BackgroundReader.forget(shape)
 	return _looks[key]
@@ -178,6 +181,15 @@ func hall_wall_there() -> bool:
 ## What the game has there (for whoever makes something out of it).
 func own_of(m: Material) -> Material:
 	return _own_of.get(m, m)
+
+
+## What you and what's in your hands are drawn with, so far: "WHO/PIECE" -> its material.
+func yours() -> Dictionary:
+	var out := {}
+	for key: String in _looks:
+		if key.get_slice("/", 0) in YOURS and _looks[key][0] != null:
+			out[key] = _looks[key][0]
+	return out
 
 
 func new_place() -> void:

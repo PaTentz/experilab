@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/grandma_lemon.gdshader: don't change it here. (made from: 2de57a4c3f5a59b471d4f752fdac0bc4)
+// Written by tools/comic/writer from res://assets/shaders/arcade/grandma_lemon.gdshader: don't change it here. (made from: 258a80981311ba6c8cfd28e03eec927e)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

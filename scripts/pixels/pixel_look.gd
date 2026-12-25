@@ -135,7 +135,7 @@ func _turn(want: bool) -> void:
 func _show_blood() -> void:
 	if wounds.is_inside_tree():
 		wounds.show_them(bleeds())
-		Fx.blood.show_whole_try(bleeds())
+		Fx.blood.show_whole_try(Bleeding.stays())
 
 
 func _show_strips() -> void:
@@ -219,6 +219,7 @@ static func paint_as(m: MeshInstance3D, shape: Mesh) -> void:
 ## `m` was made like `from` or cut out of it, and wears the same: it stays painted as that one, its wounds too, also when the look is off by now and comes
 ## on again later. `of`: which surface of `from` each of its own was (none given: the same ones).
 static func part_of(m: MeshInstance3D, from: MeshInstance3D, of := []) -> void:
+	ComicLook.part_of(m, from)
 	if _the_one != null and not on:   # (on: it wears the painted ones already)
 		_the_one.world.part_of(m, from, of)
 

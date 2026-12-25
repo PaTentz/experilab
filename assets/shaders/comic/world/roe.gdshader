@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/roe.gdshader: don't change it here. (made from: 5aaa2b755756be0293a9cbf74edee925)
+// Written by tools/comic/writer from res://assets/shaders/roe.gdshader: don't change it here. (made from: 7d97002bdeda1dbf1aaf2e6e28254e5e)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 // Eggs you can see into, each with something dark in it that keeps moving. Colour r = 1: the slime they hang in

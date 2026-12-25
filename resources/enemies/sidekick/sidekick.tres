@@ -3,9 +3,11 @@
 [ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
 [ext_resource type="Resource" path="res://resources/enemies/sidekick/kick.tres" id="x2"]
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x3"]
+[ext_resource type="Resource" path="res://resources/enemies/sidekick/wounds.tres" id="xw"]
 
 [resource]
 script = ExtResource("x3")
+wounds = ExtResource("xw")
 title = "Sidekick"
 max_health = 16.0
 head_height = 0.0

@@ -60,9 +60,9 @@ const STEEL_SPARKS: Array[Color] = [Color.WHITE, Color(1.0, 0.8, 0.45)]   ## ...
 @export_range(1, 40) var max_dead_bodies := 10   ## the most dead bodies you can go on hitting at once (enemies with Dead Body on); one more, and the oldest sinks away. More = fuller floors, slower
 @export_range(50, 5000, 10) var max_blood_drops := 1000   ## the most drops of blood in the air at once; with more, the oldest are gone before they land. More = a big mess gets bigger, slower
 @export var blood_marks := true   ## blood stays where it lands, on floors and walls (it goes along with one that moves). Off: it only flies
-@export_range(1, 2000) var max_blood_marks := 500   ## the most small marks of blood at once; the oldest goes when a new one comes. More = a redder place. With the pixel look's blood on (World > Pixel look) at least 6000: it stays till the try ends
+@export_range(1, 2000) var max_blood_marks := 500   ## the most small marks of blood at once; the oldest goes when a new one comes. More = a redder place. With blood that stays on (World > Comic look, or Pixel look) at least 6000: it stays till the try ends
 @export_range(1, 60) var max_blood_pools := 24   ## the most big stains at once (pools under bodies, splats); the oldest goes first. More = a redder place, a bit slower
-@export_range(1.0, 300.0, 1.0) var blood_time := 25.0   ## how long blood stays before it fades, in seconds. With the pixel look's blood on (World > Pixel look) it stays till the try ends
+@export_range(1.0, 300.0, 1.0) var blood_time := 25.0   ## how long blood stays before it fades, in seconds. With blood that stays on (World > Comic look, or Pixel look) it stays till the try ends
 
 @export_group("Transparency")
 @export_range(0.0, 1.0, 0.05) var effects_opacity := 1.0      ## one slider over every effect of a fight (bullets, gun flashes, hits, explosions, rings, bits, the sword's arc): 1 = as they are, 0.5 = you see through them, 0 = gone. Enemies' own shots stay solid, so you can always see them coming

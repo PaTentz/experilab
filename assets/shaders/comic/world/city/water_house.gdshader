@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/water_house.gdshader: don't change it here. (made from: 78d93ea51de775ea527249b6c159a8bb)
+// Written by tools/comic/writer from res://assets/shaders/city/water_house.gdshader: don't change it here. (made from: 0d2097317eaccd0bc3b2f6962a714b92)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

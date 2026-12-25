@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/water.gdshader: don't change it here. (made from: 76f91a2d9aaa4579f386831a13ad37ff)
+// Written by tools/comic/writer from res://assets/shaders/water.gdshader: don't change it here. (made from: 4d989a66f8a426a056a36ce17b0e60d5)
 shader_type spatial;
 render_mode cull_disabled;
 varying vec3 at;

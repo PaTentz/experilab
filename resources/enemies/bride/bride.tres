@@ -9,9 +9,11 @@
 [ext_resource type="Resource" path="res://resources/enemies/bride/rush.tres" id="x7"]
 [ext_resource type="Resource" path="res://resources/enemies/bride/knocked.tres" id="x8"]
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x9"]
+[ext_resource type="Resource" path="res://resources/enemies/bride/wounds.tres" id="xw"]
 
 [resource]
 script = ExtResource("x9")
+wounds = ExtResource("xw")
 title = "The Bride"
 tier = 3
 max_health = 900.0

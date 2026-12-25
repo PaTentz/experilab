@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/well_stone.gdshader: don't change it here. (made from: a2403cf07904c9a991e495db480974b8)
+// Written by tools/comic/writer from res://assets/shaders/well_stone.gdshader: don't change it here. (made from: 7b044cd5b92b446e0324cb5558573122)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 // Old wet stones out of the water, with barnacles and weed on them. Water runs down them all the time.
 // Baked into the mesh: colour r = worn edges, g = light that reaches it, b = 0 stone, 0.5 weed, 1 barnacle.
 #include "res://assets/shaders/noise3.gdshaderinc"
@@ -14,6 +15,8 @@ uniform float runs : hint_range(0.0, 3.0) = 0.7;                          // how
 varying vec3 at;
 
 void vertex() {
+	st_on = VERTEX;
+	st_out = NORMAL;
 	at = VERTEX;
 }
 
@@ -42,7 +45,9 @@ void fragment() {
 	c = mix(c, st_tone(st_c[0], st_c[1], st_c[2], t + 0.1), st_past(COLOR.b, 0.72));
 
 	float ki = clamp(fwidth(ink_of) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, ink_of) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, ink_of);
+	st_wounded(c, left);
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), white_);
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	float st_v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004));

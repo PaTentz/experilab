@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: 294707895a8f1dbf46a5deda9db918d8)
+// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: b3fe2d04258b80c4fe9f125354b981c9)
 // sheet: st_sheet = city_cloth
 shader_type spatial;
 varying vec3 st_at;

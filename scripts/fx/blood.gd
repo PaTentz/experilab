@@ -94,12 +94,12 @@ func _no_marks() -> void:
 	_rider.clear()
 
 
-## Seconds a mark stays. In the pixel look: till the try is over.
+## Seconds a mark stays. In the drawn comic and in the pixel look: till the try is over.
 static func stays() -> float:
-	return A_WHOLE_TRY if PixelLook.bleeds() else Fx.blood_time
+	return A_WHOLE_TRY if Bleeding.stays() else Fx.blood_time
 
 
-## What stays till the try is over: seen or not (PixelLook, its switches). Out of sight it's still there.
+## What stays till the try is over: seen or not (ComicLook and PixelLook, their switches). Out of sight it's still there.
 func show_whole_try(yes: bool) -> void:
 	for d: Variant in pools:
 		if is_instance_valid(d) and (d as Node).has_meta(&"whole_try"):
@@ -128,7 +128,7 @@ func _moves(on: Object) -> bool:
 
 
 func _most() -> int:   # (some of a whole try there, out of sight: room for them too, or the next one would sweep them away)
-	return maxi(Fx.max_blood_marks, MOST_IN_A_TRY) if (PixelLook.bleeds() or _whole_try) and Fx.max_blood_marks > 0 else Fx.max_blood_marks
+	return maxi(Fx.max_blood_marks, MOST_IN_A_TRY) if (Bleeding.stays() or _whole_try) and Fx.max_blood_marks > 0 else Fx.max_blood_marks
 
 
 ## How many drops are in the air (tests).
@@ -299,7 +299,7 @@ func _put(xf: Transform3D, how: Color, color: Color, on: Object = null) -> void:
 	mm.visible_instance_count = maxi(mm.visible_instance_count, _next_mark + 1)
 	_next_mark = (_next_mark + 1) % most
 	_last_until = maxf(_last_until, _now + stays() + FADE)
-	_whole_try = _whole_try or PixelLook.bleeds()
+	_whole_try = _whole_try or Bleeding.stays()
 	landed += 1
 
 
@@ -379,7 +379,7 @@ func _lay(picture: Texture2D, at: Vector3, n: Vector3, across: float, secs: floa
 	(on as Node if on is AnimatableBody3D else Fx.world()).add_child(d)   # (one that moves takes it along)
 	d.global_transform = Transform3D(EffectStage.lying_on(n).rotated(n, randf() * TAU), at)
 	EffectStage.keep(pools, d, Fx.max_blood_pools)
-	if PixelLook.bleeds():
+	if Bleeding.stays():
 		d.set_meta(&"whole_try", true)
 	d.create_tween().tween_property(d, "size", Vector3(across, DEEP, across), maxf(secs, 0.01)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var end := d.create_tween()

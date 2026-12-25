@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/worn_metal.gdshader: don't change it here. (made from: 0ae384d89bd44d28edd38fdee2e4cd5d)
+// Written by tools/comic/writer from res://assets/shaders/worn_metal.gdshader: don't change it here. (made from: c958983d2fd267d89d6cd8407bd52363)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 // Iron, brass, leather, bone that was used for years: what weapons and the things in dark places are made of.
 // It stays on the thing as it moves (its own space, not the world's). Vertex colour: red = how worn (its edges), green = light that reaches it.
 #include "res://assets/shaders/triplanar.gdshaderinc"
@@ -29,6 +30,8 @@ varying vec3 way;
 instance uniform float in_front : instance_index(4) = 1.0;   // below 1: what's in your hands, drawn in front of the world (WeaponModel.draw_in_front)
 
 void vertex() {
+	st_on = VERTEX;
+	st_out = NORMAL;
 	Z_CLIP_SCALE = in_front;
 	at = VERTEX;
 	way = NORMAL;
@@ -59,7 +62,9 @@ void fragment() {
 	c = mix(c, st_tone(st_b[0], st_b[1], st_b[2], t), st_past(COLOR.r + (t - 0.5) * 0.7, 0.80));
 
 	float ki = clamp(fwidth(ink_of) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, ink_of) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, ink_of);
+	st_wounded(c, left);
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), white_);
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	float st_v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004));

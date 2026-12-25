@@ -5,6 +5,7 @@ extends Node
 ##   ComicPieces     what is drawn by hand: enemies, your hands, body and weapons, what the Pit and the Blade's hall are made of (assets/materials/comic/, assets/models/comic/)
 ##   ComicWorld      everything else: its own material, in flat paint (assets/shaders/comic/world/, written from the game's shaders by tools/comic/writer)
 ##   ComicEffects    slashes, sparks, glints, health, blood on the ground, the HUD's bars
+##   ComicWounds     the blood that stays: wounds on who you hurt, blood on your sword and on you
 ##   screen.gdshaderinc   the last pass over the whole picture: flat light, shadows, lines
 ## Enemies made for the comic from the start (docs/comic_enemies.md) wear their paint always: only the last pass is new for them.
 
@@ -21,6 +22,12 @@ signal changed   ## it went on or off
 		if on and is_inside_tree():
 			world.fit_all(get_tree().root)   # (what its walls are made of)
 			_put_screen()
+@export var comic_blood := true:   ## who you hurt bleeds in the comic, and it stays till the try ends: wounds where you hit them, blood on your sword, on you, on the floor and the walls. Off: no blood out of them
+	set(v):
+		comic_blood = v
+		_show_blood()
+@export_range(0.0, 3.0, 0.05) var comic_blood_amount := 1.0   ## how much blood flies out of who you hurt in the comic (1 = normal, 2 = double, 0 = none). The wounds on them stay as they are
+@export_range(0.0, 3.0, 0.05) var comic_punch_splash := 1.0   ## how big the drawn splash of blood is that bursts out round your fist when a punch lands (1 = normal, 2 = double, 0 = none). The drops that fly out stay as they are
 
 var lab_section := "Comic look"   ## its section in the Lab (F1)
 var lab_tab := "World"            ## the Lab tab that section sits in
@@ -35,6 +42,7 @@ static var _the_one: ComicLook
 var pieces := ComicPieces.new()
 var effects := ComicEffects.new()
 var world := ComicWorld.new()
+var wounds := ComicWounds.new()
 var _info: ModeInfo         # what is played now (null: the menu)
 var _screen: MeshInstance3D # what draws the last pass
 
@@ -52,18 +60,21 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_child(wounds)
 	set_process(false)
 	_sync()
 
 
 func lab_needs() -> Dictionary:
-	return {"drawn_arena": {comic_look = [true]}}
+	return {"drawn_arena": {comic_look = [true]}, "comic_blood": {comic_look = [true]}, "comic_blood_amount": {comic_look = [true], comic_blood = [true]},
+		"comic_punch_splash": {comic_look = [true], comic_blood = [true]}}
 
 
 ## This place is up.
 func use(info: ModeInfo) -> void:
 	_info = info
 	world.city = info != null and info.comic_city
+	wounds.clean()
 	if on:
 		world.new_place()
 		_put_screen()
@@ -84,8 +95,20 @@ func _sync() -> void:
 		world.take_off(get_tree().root)
 		Look.pixels.stands_back = false   # (only now: it paints what the game has there)
 	_put_screen()
+	_show_blood()
 	set_process(on)
 	changed.emit()
+
+
+func _show_blood() -> void:
+	if wounds.is_inside_tree():
+		wounds.show_them(bleeds())
+		Fx.blood.show_whole_try(Bleeding.stays())
+
+
+## Blood that stays is on now.
+static func bleeds() -> bool:
+	return on and _the_one.comic_blood
 
 
 # The last pass, over everything the camera sees.
@@ -127,6 +150,8 @@ func _process(_delta: float) -> void:
 func _came(n: Node) -> void:
 	if ComicWorld.is_ours(n):
 		_fit.call_deferred(n)
+	elif n is Fighter:
+		wounds.meet(n as Fighter)
 
 
 func _fit(n: Variant) -> void:   # (Variant: it can be gone by then)
@@ -144,6 +169,12 @@ static func fit(n: Node) -> void:
 static func undraw(m: MeshInstance3D) -> void:
 	if _the_one != null:
 		_the_one.pieces.undraw(m)
+
+
+## `m` was made like `from` or cut out of it: its wounds are on it too (PixelLook.part_of says so).
+static func part_of(m: MeshInstance3D, from: MeshInstance3D) -> void:
+	if _the_one != null:
+		_the_one.wounds.part_of(m, from)
 
 
 ## What this is made of without the comic. (What makes a material of its own out of it asks: a body that burns away, a strip of hide.)

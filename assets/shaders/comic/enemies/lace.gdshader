@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/wedding_cloth.gdshader: don't change it here. (made from: 3b9ac190241468e7652a4ca2430cce16)
+// Written by tools/comic/writer from res://assets/shaders/wedding_cloth.gdshader: don't change it here. (made from: a5c048c612aa0bad2e106191ccff6232)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 // The clothes of the VOW that hang loose: her lace (its skirt, its train, its veil) and the tails of his coat. It sways with
 // them and lies on the floor. Baked in: UV = metres on the cloth; colour r = how near its torn end, g = light that reaches it,
 // b = how far it hangs (0 = sewn on, 1 = its end), a = how thickly it's embroidered.
@@ -23,6 +24,8 @@ instance uniform vec4 glow : source_color = vec4(0.0);   // what it glows in now
 varying vec3 at;
 
 void vertex() {
+	st_on = VERTEX;
+	st_out = NORMAL;
 	at = VERTEX;
 	float hang = COLOR.b;
 	float t = TIME * 1.3 + shift;
@@ -65,7 +68,9 @@ void fragment() {
 	as_light = 0.55 * glows;
 
 	float ki = clamp(fwidth(ink_of) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, ink_of) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, ink_of);
+	st_wounded(c, left);
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), white_);
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	float st_v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004));

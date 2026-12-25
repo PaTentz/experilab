@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/soft_glow.gdshader: don't change it here. (made from: 5d91c3eaf60cd081a949b8b6c0c7fb31)
+// Written by tools/comic/writer from res://assets/shaders/soft_glow.gdshader: don't change it here. (made from: e45de1d4ef2f7e050eef2a1f7f6f8bce)
 shader_type spatial;
 // A soft ball of light on a sphere mesh (muzzle flashes, hits, explosions): bright in the middle and
 // fading to nothing at its edge, however the sphere is stretched, instead of a ball with a hard rim.

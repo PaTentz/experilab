@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/level_stone.gdshader: don't change it here. (made from: bb84b874cdb2b9356e22d28e5bf53833)
+// Written by tools/comic/writer from res://assets/shaders/level_stone.gdshader: don't change it here. (made from: 7bbc03d48ad041a9632a8a45b3093dae)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

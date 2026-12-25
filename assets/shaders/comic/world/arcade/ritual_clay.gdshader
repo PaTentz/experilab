@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/ritual_clay.gdshader: don't change it here. (made from: 2afa297370badbf5e2401eeb19f35565)
+// Written by tools/comic/writer from res://assets/shaders/arcade/ritual_clay.gdshader: don't change it here. (made from: c6fcd6518cae5341b5a0b1d6fa1e8d55)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

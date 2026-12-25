@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/bath_mural.gdshader: don't change it here. (made from: 30f1dbd9f38f5253348acf7b71bd0a59)
+// Written by tools/comic/writer from res://assets/shaders/city/bath_mural.gdshader: don't change it here. (made from: aa4e03c402e672ab855e689adad680c7)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/third_person/sword_arc.gdshader: don't change it here. (made from: 09cbd6334a978c345e6286dfdd41c048)
+// Written by tools/comic/writer from res://assets/shaders/third_person/sword_arc.gdshader: don't change it here. (made from: 9f70e5920e9694c8d07411a0e69bd234)
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_premul_alpha;
 // The arc a cut leaves in the air (ThirdPersonArc): a hot thin edge where the tip went, a dark torn smear behind it, eaten away from its beginning.

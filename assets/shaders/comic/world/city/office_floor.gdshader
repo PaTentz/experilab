@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/office_floor.gdshader: don't change it here. (made from: 90ad508d0b8fc4f8ffcd5460140b3b1a)
+// Written by tools/comic/writer from res://assets/shaders/city/office_floor.gdshader: don't change it here. (made from: 4185b6693b7b40ebe8a3923d971c4c4e)
 // sheet: st_sheet = city_stone
 shader_type spatial;
 varying vec3 st_at;

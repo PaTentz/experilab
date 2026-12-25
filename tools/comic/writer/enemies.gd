@@ -33,9 +33,12 @@ void fragment() {
 	vec3 c = st_tone(st_a[0], st_a[1], st_a[2], t), more = vec3(0.0);
 	st_strokes = s.g;
 """
+const WOUNDS := "#include \"res://assets/shaders/comic/wounds.gdshaderinc\"\n"
 const TAIL := """
 	float ki = clamp(fwidth(ink_of) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, ink_of) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, ink_of);
+	WOUNDED
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), white_);
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	float st_v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004));

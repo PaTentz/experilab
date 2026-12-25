@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/vending_machine.gdshader: don't change it here. (made from: 5f4700425a512c304b5ecd6a395d8284)
+// Written by tools/comic/writer from res://assets/shaders/city/vending_machine.gdshader: don't change it here. (made from: 95cdcf6cc11f56217c2f2cb5963d7317)
 // sheet: st_sheet = city_iron
 shader_type spatial;
 varying vec3 st_at;

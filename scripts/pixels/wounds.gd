@@ -1,7 +1,7 @@
 class_name Wounds
-extends Node
-## Blood in the pixel look (PixelLook): who you hurt bleeds (WoundLook: its FighterDef's), and it stays. On them where you cut or shot them, in the
-## pixels of their own painted sheet; on your sword and your hands; and what flies out of them stays where it lands (Blood). A new try starts clean.
+extends Bleeding
+## Blood in the pixel look (PixelLook), on what Bleeding counts: on them where you cut or shot them, in the pixels of their own painted sheet; on your
+## sword and your hands; and what flies out of them stays where it lands (Blood). A new try starts clean.
 ## Many can be painted from one sheet: whoever is hurt wears a copy of their painted material from then on, with wounds of its own (_marked).
 
 const FAR := 3.0            ## metres a cut looks for the body
@@ -70,10 +70,7 @@ class Drip:
 
 
 var sheets: Array[WoundSheet] = []    ## the wounds of everybody hurt in this try
-var sword := 0.0                      ## how bloody your sword is, 0..1
-var hands := {"l": 0.0, "r": 0.0}     ## ... and each of your hands
 var _sets: Array[PaintedSet] = [null]   # what's painted now
-var _on := false
 var _pieces := {}                     # a painted material, or a wounded copy of one -> its PaintedPart
 var _sides := {}                      # a picture -> [where a side of a piece is on it, how many of its dots are really the body]
 var _of := {}                         # who is hurt (its id) -> {its picture: [[a WoundSheet, {which painted materials have their wounds on it}]]}
@@ -82,16 +79,6 @@ var _yours := {}                      # "sword", "l", "r" -> the painted materia
 var _drips: Array[Drip] = []
 var _none := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_R8))
 var _now := 0.0
-var _dice := RandomNumberGenerator.new()
-
-
-func _init() -> void:
-	name = "Wounds"
-	process_mode = Node.PROCESS_MODE_PAUSABLE
-
-
-func _ready() -> void:
-	set_process(false)
 
 
 ## What's painted now: which of it can be cut, and which is yours.
@@ -181,8 +168,7 @@ func show_them(want: bool) -> void:
 			m.set_shader_parameter(&"wounds", (_pieces[m] as PaintedPart).sheet.texture if want else _none)
 	_show_yours()
 	if want:
-		for f: Node in get_tree().root.find_children("*", "Fighter", true, false):
-			meet(f as Fighter)
+		_meet_all()
 
 
 ## None of it left: a new try.
@@ -201,15 +187,7 @@ func clean() -> void:
 					sheets.erase(one[0])
 			_of.erase(id)
 	_drips.clear()
-	sword = 0.0
-	hands = {"l": 0.0, "r": 0.0}
-	_show_yours()
-
-
-## Somebody new: what hits it is heard here.
-func meet(f: Fighter) -> void:
-	if not f.hit_taken.is_connected(_hit):
-		f.hit_taken.connect(_hit.bind(f))
+	_wash()
 
 
 func _process(delta: float) -> void:
@@ -231,54 +209,14 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- a hit
 
-func _hit(h: HitInfo, r: HitResult, f: Fighter) -> void:
-	if not _on or f.def.wounds == null or r.damage <= 0.0 or h.kind == &"condition" or h.kind == &"hazard":
-		return
-	var look := f.def.wounds
-	var cam := get_viewport().get_camera_3d()
-	var way := h.from_dir.normalized() if h.from_dir != Vector3.ZERO else -cam.global_basis.z
-	var at := h.at if h.at != Vector3.ZERO else f.global_position + Vector3.UP * 1.3
-	var strong := clampf(r.damage / look.normal_hit, 0.35, 2.0)
-	var scratch := r.scratch or r.armored                # (it wasn't open: it hardly hurt)
-	if h.cut != null:
-		_gash(f, at, h.cut, way, strong, scratch)
-		# the blade throws it out along its own swing, in one flat fan
-		var n := h.cut.plane.normal
-		for i in 7 if scratch else 8 + roundi(18.0 * strong):
-			_throw(look, at, (h.cut.travel.rotated(n, _dice.randfn(0.0, 0.32)) + way * 0.35 + n * _dice.randfn(0.0, 0.05)).normalized() * 13.0 + Vector3.UP * _dice.randf_range(0.0, 2.5), 1, 0.0)
-		_throw(look, at, Vector3.UP * 2.0, 1 if scratch else 2 + roundi(5.0 * strong), 0.7)   # (and some just falls out of it)
-		sword = minf(sword + (0.012 if scratch else 0.045 * strong), 1.0)
-		hands.r = minf(hands.r + (0.006 if scratch else 0.02 * strong), 1.0)
-	else:
-		if h.kind != &"slam" and Combat.now.travel == Vector3.ZERO:
-			way = (at - cam.global_position).normalized()     # (a shot that lands at once and a fist come from your eyes, not from your feet)
-		var fist := h.kind == &"punch" or h.has("melee")
-		_hole(f, at, way, (1.0 if scratch else 1.6) if fist else (0.6 if scratch else 1.4 + strong * 0.6), scratch)
-		_throw(look, at, (way + Vector3.UP * 0.05) * 15.0, 3 if scratch else 3 + roundi((8.0 if fist else 14.0) * strong), 0.16)   # (a shot takes it out through its back)
-		if fist:
-			hands.l = minf(hands.l + (0.03 if scratch else 0.08), 1.0)
-	if r.killed:   # (the last one: it bursts out both ways along the cut)
-		var out := h.cut.travel if h.cut != null else way
-		_throw(look, at, (out + Vector3.UP * 0.25) * 14.0, 130, 0.35)
-		_throw(look, at, (Vector3.UP * 0.25 - out) * 14.0, 70, 0.35)
-	_show_yours()
-
-
-func _throw(look: WoundLook, at: Vector3, speed: Vector3, count: int, wide: float) -> void:
-	var n := count * look.blood * Look.pixels.blood_amount
-	Fx.bleed(at, speed, floori(n) + int(_dice.randf() < n - floorf(n)), speed.length(), look.color, wide)
+func _how_much() -> float:
+	return Look.pixels.blood_amount
 
 
 # Where it is cut: the blade's flat goes through it, and what it meets first on this side opens.
 func _gash(f: Fighter, at: Vector3, cut: BladeCut, way: Vector3, strong: float, scratch: bool) -> void:
-	var n := cut.plane.normal
-	var into := (way - n * way.dot(n)).normalized()
-	if into.length_squared() < 0.5:
-		into = -cut.travel
-	var along := n.cross(into).normalized()
-	var half := _dice.randf_range(0.28, 0.44) * (0.65 if scratch else sqrt(maxf(strong, 0.55)))
-	var mid := at + n * _dice.randfn(0.0, 0.10) + along * _dice.randfn(0.0, 0.08)
-	var line := _whole(_line(f, _worn_by(f), mid, along * half, into))
+	var lies := _lies(at, cut, way, strong, scratch)
+	var line := _whole(_line(f, _worn_by(f), lies[0], lies[1], lies[2]))
 	if not scratch:   # first the flesh, over whatever was there: the new cut is always the one you see...
 		for s in line:
 			var wide := 0 if s.open < 0.12 else 1 if s.open < 0.6 else 2
@@ -356,7 +294,7 @@ static func _no_gaps(s: Spot) -> void:
 
 
 # A shot or a fist: one round hole in torn flesh, over whatever was there, and what runs out of it.
-func _hole(f: Fighter, at: Vector3, way: Vector3, big: float, scratch: bool) -> void:
+func _hole(f: Fighter, at: Vector3, way: Vector3, big: float, scratch: bool, _fist: bool) -> void:
 	var s := _meets(f, _worn_by(f), at - way * 1.2, way)
 	if s == null:
 		return

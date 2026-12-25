@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/burning_core.gdshader: don't change it here. (made from: e3dcd58c521e295bc3f7133a5d786c32)
+// Written by tools/comic/writer from res://assets/shaders/burning_core.gdshader: don't change it here. (made from: c843debe2b121a1e2afbb2a09f394506)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

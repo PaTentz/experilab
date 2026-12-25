@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/cut_meat.gdshader: don't change it here. (made from: 802f9a36a2741e2bde02aba6f7849ee9)
+// Written by tools/comic/writer from res://assets/shaders/cut_meat.gdshader: don't change it here. (made from: 609bf0d605ee1375138914dbee73c8ef)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

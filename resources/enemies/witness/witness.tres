@@ -3,9 +3,11 @@
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x1"]
 [ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x2"]
 [ext_resource type="Resource" path="res://resources/enemies/witness/stare.tres" id="x3"]
+[ext_resource type="Resource" path="res://resources/enemies/witness/wounds.tres" id="xw"]
 
 [resource]
 script = ExtResource("x1")
+wounds = ExtResource("xw")
 title = "Witness"
 max_health = 14.0
 head_height = 0

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/eyes.gdshader: don't change it here. (made from: 648f3de324909472e8afc4ac65148af7)
+// Written by tools/comic/writer from res://assets/shaders/eyes.gdshader: don't change it here. (made from: 0b2a3f9861b856d1371f6e96b54ba4ba)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 // Eyeballs that look at something (the Witness). Each is a true ball, so which way a point faces says where on

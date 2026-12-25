@@ -1,9 +1,10 @@
-// Written by tools/comic/writer from res://assets/shaders/player_coat.gdshader: don't change it here. (made from: 9e91e205b25245b056ecfc06011a236c)
+// Written by tools/comic/writer from res://assets/shaders/player_coat.gdshader: don't change it here. (made from: 4aeef1d186d3a9748fe05ccde0122232)
 shader_type spatial;
 render_mode ambient_light_disabled, cull_disabled;
 varying vec3 at;
 varying vec3 way;
 #include "res://assets/shaders/comic/yours/coat.gdshaderinc"
+#include "res://assets/shaders/comic/yours/blood.gdshaderinc"
 // In your own view (BodyLegs) it moves; left alone it hangs as it was made. All in his own space, metres, standing.
 instance uniform vec3 blow = vec3(0.0);   // the wind on it, as you go: how far it's pushed at its ends (1 = as much as it hangs)
 instance uniform vec3 leg = vec3(0.0, -1.0, 0.0);   // the way the thigh under it goes (a front flap lies on it)
@@ -13,6 +14,7 @@ vec3 turned(vec3 p, vec3 axis, float a) { return p * cos(a) + cross(axis, p) * s
 instance uniform float in_front : instance_index(4) = 1.0;   // below 1: what's in your hands, drawn in front of the world (WeaponModel.draw_in_front)
 
 void vertex() {
+	st_on = VERTEX;
 	Z_CLIP_SCALE = in_front;
 	at = VERTEX;
 	float hang = max(WAIST - VERTEX.y, 0.0);
@@ -46,6 +48,7 @@ void fragment() {
 	if (torn(UV, COLOR.r) > 0.5) { discard; }
 	float left, strokes;
 	vec3 c = cloth(UV, COLOR, !FRONT_FACING || COLOR.b > 0.5, left, strokes);
+	st_bloodied(c);
 	st_strokes = strokes;
 	METALLIC = 0.0;
 	SPECULAR = 0.0;

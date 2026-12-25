@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/meat_house.gdshader: don't change it here. (made from: a59a3f6d846a6e8e413613dcdc5647ca)
+// Written by tools/comic/writer from res://assets/shaders/city/meat_house.gdshader: don't change it here. (made from: 78d801147aa7d0cd36e0d30b83d8b8d3)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
 varying vec3 st_at;

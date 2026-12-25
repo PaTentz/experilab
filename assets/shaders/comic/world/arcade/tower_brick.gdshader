@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/tower_brick.gdshader: don't change it here. (made from: a328e6b362ff7d36c0d788eac3922dae)
+// Written by tools/comic/writer from res://assets/shaders/arcade/tower_brick.gdshader: don't change it here. (made from: 61840020c89b4d6bf9463348e74c993d)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

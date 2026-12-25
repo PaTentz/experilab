@@ -10,10 +10,13 @@ extends PlayerPart
 @export_group("Your hits")
 @export_range(0.0, 0.3, 0.005) var big_hit_freeze := 0.1   ## a really big hit (big_hit_at or more) freezes the game this many seconds. Smaller ones less, down to none at 20 damage. More = heavier, too much = it stutters. Not for sword cuts while Clear Freezes is on: those have their own (Weapons > Sword > Freezes when you cut and kill)
 @export_range(25.0, 250.0, 2.5) var big_hit_at := 100.0   ## how much damage counts as a really big hit (10 = a pistol shot). Not for sword cuts while Clear Freezes is on: those have their own (Weapons > Sword > Freezes when you cut and kill)
-@export_range(0.0, 0.2, 0.005) var punch_freeze := 0.07   ## a punch that lands freezes the game this many seconds. 0 = none
+@export_range(0.0, 0.2, 0.005) var punch_freeze := 0.10   ## a punch that lands freezes the game this many seconds. 0 = none
 @export_range(0.0, 3.0, 0.05) var punch_jolt := 1.0   ## how hard your view is thrown forward with a punch that lands, like your whole body is behind it. 0 = not at all
-@export_range(0.0, 1.0, 0.01) var punch_shake := 0.25   ## how much a punch that lands shakes the view
+@export_range(0.0, 1.0, 0.01) var punch_shake := 0.4   ## how much a punch that lands shakes the view
+@export_range(0.0, 6.0, 0.1) var punch_lean := 3.0   ## how much further your punch throws an enemy's body back than a cut that hurts as much. 1 = the same. One with Hit Tilt 0 doesn't tilt at all
+@export_range(0.0, 0.5, 0.01) var punch_rattle := 0.07   ## how many metres the enemy you punched shakes to each side while the game is frozen on it. 0 = it stands still
 @export_range(0.0, 1.0, 0.01) var punch_swing_shake := 0.08   ## how much the view shakes when you throw a punch, landed or not. 0 = none
+@export_range(0.0, 2.0, 0.05) var punch_swing_jolt := 0.6   ## how hard your view turns with your shoulder when you throw a punch, landed or not. 0 = not at all
 @export_range(0.0, 0.3, 0.005) var hook_punch_freeze := 0.12   ## a hook punch (hook an enemy, punch as you arrive) freezes the game this many seconds. 0 = only the normal punch's freeze
 @export_range(0.0, 1.0, 0.01) var hook_punch_shake := 0.6   ## how much a hook punch shakes the view, on top of a normal punch's shake
 @export_range(0.0, 2.0, 0.05) var enemy_lean := 1.0   ## how much further an enemy's body tilts from a big hit than from a small one. 0 = every hit tilts it the same. One with Hit Tilt 0 doesn't tilt at all
@@ -61,6 +64,11 @@ func lean(damage: float) -> float:
 	return lerpf(1.0, clampf(damage / USUAL_DEALT, 0.5, 2.5), minf(enemy_lean * fight_feel, 2.0)) if enemy_lean * fight_feel > 0.0 else 1.0
 
 
+## ... and how much more when it was your fist.
+func fist_lean() -> float:
+	return lerpf(1.0, punch_lean, clampf(fight_feel, 0.0, 2.0))
+
+
 ## Seconds a hit this big freezes the game.
 func freeze_for(damage: float) -> float:
 	return big_hit_freeze * fight_feel * clampf((damage - SMALL) / maxf(big_hit_at - SMALL, 10.0), 0.0, 1.0)
@@ -94,6 +102,7 @@ func _killed(f: Fighter) -> void:
 ## You threw a punch (it may still miss).
 func threw_punch() -> void:
 	player.camera.add_trauma(punch_swing_shake * fight_feel)
+	player.camera.jolt(Vector3(-0.8, -2.6, -2.2) * punch_swing_jolt * fight_feel)
 
 
 ## Your punch landed at the end of the hook's pull.
@@ -102,9 +111,11 @@ func hook_punched() -> void:
 	Fx.shake(hook_punch_shake * fight_feel)
 
 
-## Your punch landed.
-func punched() -> void:
+## Your punch landed on `who`.
+func punched(who: Node = null) -> void:
 	Fx.hitstop(punch_freeze * fight_feel)
+	if who is Fighter and (who as Fighter).feel != null:
+		(who as Fighter).feel.shake_frozen(punch_rattle * fight_feel)
 	player.camera.add_trauma(punch_shake * fight_feel)
 	player.camera.jolt(Vector3(-1.2, -1.8, -2.5) * punch_jolt * fight_feel)
 	player.camera.punch_fov(-3.0 * punch_jolt * fight_feel)

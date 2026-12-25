@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/elevators.gdshader: don't change it here. (made from: 31144ffa064740c87b1ecbd995dfefdd)
+// Written by tools/comic/writer from res://assets/shaders/city/elevators.gdshader: don't change it here. (made from: a71f5b70bc434586adf665ec3e088005)
 // sheet: st_sheet = city_iron
 shader_type spatial;
 varying vec3 st_at;

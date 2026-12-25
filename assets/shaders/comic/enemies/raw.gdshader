@@ -2,6 +2,7 @@ shader_type spatial;
 // Enemies of raw flesh, drawn by hand: meat, tendon, bone and what is deep and dark in them, each in three tones.
 // The sheet: red = ink (over a half is black, so an edge stays sharp however near you are), green = the brush strokes light breaks up into, blue = how light the paint is there.
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 meat[3] : source_color;
 uniform vec3 tendon[3] : source_color;
@@ -15,7 +16,7 @@ instance uniform vec4 over : source_color = vec4(0.0);     // a colour laid over
 varying float world_y;
 varying float st_strokes;
 vec3 st_tone(vec3 a, vec3 b, vec3 c, float t) { float k = clamp(fwidth(t), 0.004, 0.4); return mix(mix(a, b, smoothstep(0.36 - k, 0.36 + k, t)), c, smoothstep(0.66 - k, 0.66 + k, t)); }
-void vertex() { world_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y; }
+void vertex() { st_on = VERTEX; st_out = NORMAL; world_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y; }
 void fragment() {
 	if (world_y < floor_y) { discard; }
 	vec4 s = texture(sheet, UV);
@@ -26,7 +27,9 @@ void fragment() {
 	c = mix(c, st_tone(dark[0], dark[1], dark[2], t), smoothstep(0.5 - kd, 0.5 + kd, COLOR.a));
 	c = mix(c, st_tone(bone[0], bone[1], bone[2], s.b + 0.06), smoothstep(0.5 - kb, 0.5 + kb, is_bone));
 	float ki = clamp(fwidth(s.r) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, s.r) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, s.r);
+	st_wounded(c, left);
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), max(over.a, burn));
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	st_strokes = s.g;

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/hatchling.gdshader: don't change it here. (made from: d73743f8cdb32b384629e014b056c56d)
+// Written by tools/comic/writer from res://assets/shaders/hatchling.gdshader: don't change it here. (made from: c40edc7a4b36c4c8bb53e924cb45cad9)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

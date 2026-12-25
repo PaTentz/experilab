@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/tall_things.gdshader: don't change it here. (made from: 6cbb1d338238b6309e3d370814998e6a)
+// Written by tools/comic/writer from res://assets/shaders/city/tall_things.gdshader: don't change it here. (made from: f9eaf300eec82fab039092f9511777f0)
 // sheet: st_sheet = city_wood
 shader_type spatial;
 varying vec3 st_at;

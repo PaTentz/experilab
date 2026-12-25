@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/choir_mouth.gdshader: don't change it here. (made from: 0a2d9a4ddc5c8f9e31cf495e20d94035)
+// Written by tools/comic/writer from res://assets/shaders/choir_mouth.gdshader: don't change it here. (made from: c61de8bb22d9a8f3f05d042ef00f1678)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 // The Choir's gums, its human teeth and the black threads in it (tools/bodies/choir.js: colour r = 0 gum,
 // 1 tooth, 0.5 thread; g = how deep in the gum; b = its own number).
 
@@ -16,6 +17,8 @@ uniform vec4 note : source_color = vec4(0.55, 1.0, 0.80, 1.0);
 varying vec3 at;
 
 void vertex() {
+	st_on = VERTEX;
+	st_out = NORMAL;
 	at = VERTEX;
 	VERTEX = swim(VERTEX);
 }
@@ -44,7 +47,9 @@ void fragment() {
 	more = note.rgb * floor(lit * lit * 4.0 + 0.5) * 0.25 * mix(0.10, 0.45, tooth_);   // (the light comes down through them, in steps)
 
 	float ki = clamp(fwidth(ink_of) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, ink_of) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, ink_of);
+	st_wounded(c, left);
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), white_);
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	float st_v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004));

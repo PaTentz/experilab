@@ -4,9 +4,11 @@
 [ext_resource type="Resource" path="res://resources/enemies/show_of_hands/swat.tres" id="x2"]
 [ext_resource type="Resource" path="res://resources/enemies/show_of_hands/slap.tres" id="x3"]
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x4"]
+[ext_resource type="Resource" path="res://resources/enemies/show_of_hands/wounds.tres" id="xw"]
 
 [resource]
 script = ExtResource("x4")
+wounds = ExtResource("xw")
 title = "Show of Hands"
 subtitle = "The air is theirs"
 max_health = 90.0

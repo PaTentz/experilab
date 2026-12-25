@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/hatchling.gdshader: don't change it here. (made from: d73743f8cdb32b384629e014b056c56d)
+// Written by tools/comic/writer from res://assets/shaders/hatchling.gdshader: don't change it here. (made from: c40edc7a4b36c4c8bb53e924cb45cad9)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 // Skin that has never seen light: pale, wet, thin enough to see the dark inside it. Colour a = 1 its mouth, 0.5 a tooth.
 #include "res://assets/shaders/noise3.gdshaderinc"
 #include "res://assets/shaders/many_legs.gdshaderinc"
@@ -12,6 +13,8 @@ uniform float glow : hint_range(0.0, 2.0) = 0.16;                     // light o
 varying vec3 at;
 
 void vertex() {
+	st_on = VERTEX;
+	st_out = NORMAL;
 	at = VERTEX;
 	VERTEX = many_legs(VERTEX, COLOR, TIME);
 }
@@ -39,7 +42,9 @@ void fragment() {
 	own_light = 0.05;   // (you see them run in the dark)
 
 	float ki = clamp(fwidth(ink_of) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, ink_of) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, ink_of);
+	st_wounded(c, left);
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), white_);
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	float st_v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004));

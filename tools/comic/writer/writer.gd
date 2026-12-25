@@ -145,11 +145,13 @@ func _coat(own: String) -> String:
 	if a < 0 or b < 0:
 		_problem("player_coat: where it moves isn't where it was")
 		return ""
-	return "shader_type spatial;\nrender_mode ambient_light_disabled, cull_disabled;\nvarying vec3 at;\nvarying vec3 way;\n#include \"res://assets/shaders/comic/yours/coat.gdshaderinc\"\n" + own.substr(a, b - a) + """
+	return "shader_type spatial;\nrender_mode ambient_light_disabled, cull_disabled;\nvarying vec3 at;\nvarying vec3 way;\n#include \"res://assets/shaders/comic/yours/coat.gdshaderinc\"\n#include \"res://assets/shaders/comic/yours/blood.gdshaderinc\"\n" \
+		+ _into(own.substr(a, b - a), "vertex", "\n	st_on = VERTEX;", "") + """
 void fragment() {
 	if (torn(UV, COLOR.r) > 0.5) { discard; }
 	float left, strokes;
 	vec3 c = cloth(UV, COLOR, !FRONT_FACING || COLOR.b > 0.5, left, strokes);
+	st_bloodied(c);
 	st_strokes = strokes;
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
@@ -160,8 +162,11 @@ void fragment() {
 
 func _enemy(kind: String, from: String) -> String:
 	var k: Array = Enemies.KINDS[kind]
-	return "shader_type spatial;\nrender_mode cull_disabled, ambient_light_disabled;\n" + (_moves(from.get_file().get_basename(), _read(from)) if from != "" else "") \
-		+ Enemies.HEAD + "".join((k[0] as Array).map(func(p: String) -> String: return Enemies.PAINT[p])) + Enemies.TAIL.replace("HUE", str(k[2]))
+	var moves := _into(_moves(from.get_file().get_basename(), _read(from)), "vertex", "\n\tst_on = VERTEX;\n\tst_out = NORMAL;", "") if from != "" else ""
+	var wounded := kind != "earth"   # (what you do to it shows; the broken floor round one isn't it)
+	return "shader_type spatial;\nrender_mode cull_disabled, ambient_light_disabled;\n" + (Enemies.WOUNDS if wounded else "") + moves \
+		+ Enemies.HEAD + "".join((k[0] as Array).map(func(p: String) -> String: return Enemies.PAINT[p])) \
+		+ Enemies.TAIL.replace("HUE", str(k[2])).replace("WOUNDED", "st_wounded(c, left);" if wounded else "")
 
 
 # The game's own code of a shader, up to its colours: what it's told and how it moves.

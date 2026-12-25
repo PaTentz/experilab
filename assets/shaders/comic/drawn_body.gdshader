@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/comic.gdshaderinc"
 #include "res://assets/shaders/comic/cracks.gdshaderinc"
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 low[8] : source_color;    // each material's paint in the dark places
 uniform vec3 base[8] : source_color;   // its own colour
@@ -29,6 +30,8 @@ varying float world_y;
 void vertex() {
 	at = VERTEX;
 	out_way = NORMAL;
+	st_on = VERTEX;
+	st_out = NORMAL;
 	VERTEX += NORMAL * swell * COLOR.r;
 	world_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 }
@@ -45,6 +48,7 @@ void fragment() {
 		c = mix(c, mix(raw_high, raw_low, smoothstep(rim * 2.2 - kc, rim * 2.2 + kc, cut + (s.g - 0.5) * rim * 2.0)), step(0.0, cut));
 		left = mix(left, 1.0, step(rim, cut)) * (1.0 - smoothstep(-rim - kc, -rim + kc, cut) * (1.0 - smoothstep(rim - kc, rim + kc, cut)));
 	}
+	st_wounded(c, left);
 	c = mix(c, vec3(1.0), hit);
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), max(over.a, burn));
 	left = mix(left, 1.0, burn * smoothstep(14.0, 30.0, -VERTEX.z));   // (red from afar: all of it)

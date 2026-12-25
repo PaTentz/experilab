@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/blood_mark.gdshader: don't change it here. (made from: c303591d9d2d03caf64530bf6054fe8b)
+// Written by tools/comic/writer from res://assets/shaders/blood_mark.gdshader: don't change it here. (made from: eccbfbf585f87d770a423027f0463b35)
 shader_type spatial;
 // Where a drop of blood landed (Blood): a flat piece laid on the floor or the wall. [0], [1] = its sides (m), [2] = when it came, how long it
 // stays, which one it is; INSTANCE_CUSTOM = how big the drop was, how long its tail is, 1 = it runs down a wall. It never shines.
@@ -104,7 +104,7 @@ void fragment() {
 		cover = 1.0;
 		thick = step(d, -0.35 / PIXELS);
 	}
-	ALBEDO = mix(vec3(0.02, 0.004, 0.01), vec3(0.20, 0.004, 0.016), smoothstep(0.10, 0.16, thick)) * (thick > 0.72 ? 0.62 : 1.0);   // (thin: dark red; thick: nearly black)
+	ALBEDO = mix(vec3(0.02, 0.004, 0.01), vec3(0.115, 0.0025, 0.009), smoothstep(0.10, 0.16, thick)) * (thick > 0.72 ? 0.62 : 1.0);   // (thin: dark red; thick: nearly black)
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	ALPHA = cover * 1.0 * clamp(left_ / fade, 0.0, 1.0);

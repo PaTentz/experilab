@@ -1513,7 +1513,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 	Fx.damage_number(hit.at, r.damage, r.crit)
 	death.remember(hit)
 	if feel != null:
-		feel.hit_it(r.damage, hit.from_dir)
+		feel.hit_it(r.damage, hit.from_dir, yours and (hit.kind == &"punch" or hit.kind == &"hook") and hit.cut == null)
 	r.killed = health.take_damage(r.damage, hit.at, r.crit)
 	if r.damage > 0.0:
 		hurt_at = Fx.now()

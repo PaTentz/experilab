@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: 4a70c787a6320f73cdf288881412467b)
+// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: d91d104b4a43c30f9e7a7df415d11c9d)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 // Old boards that were painted once: the paint cracks and peels, worst at the feet and edges. Grain runs up (Y).
 // Vertex colour: red = its worn edges, green = light that reaches it.
 
@@ -17,6 +18,8 @@ varying vec3 at;
 varying vec3 way;
 
 void vertex() {
+	st_on = VERTEX;
+	st_out = NORMAL;
 	at = lying ? VERTEX.yxz : VERTEX;
 	way = lying ? NORMAL.yxz : NORMAL;
 }
@@ -45,7 +48,9 @@ void fragment() {
 	c = mix(st_tone(st_a[0], st_a[1], st_a[2], t * 2.0), st_tone(st_b[0], st_b[1], st_b[2], t * 2.0 - 1.0), st_past(t, 0.5));   // (bare wood under a half, the paint that's left on it over it)
 
 	float ki = clamp(fwidth(ink_of) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, ink_of) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, ink_of);
+	st_wounded(c, left);
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), white_);
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	float st_v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004));

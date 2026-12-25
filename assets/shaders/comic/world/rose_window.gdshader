@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/rose_window.gdshader: don't change it here. (made from: 05e663a3c996e70e40a3b265a867947d)
+// Written by tools/comic/writer from res://assets/shaders/rose_window.gdshader: don't change it here. (made from: 32d609ed45a3857f3fd6de13784cf70e)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

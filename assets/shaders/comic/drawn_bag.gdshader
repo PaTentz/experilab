@@ -4,6 +4,7 @@ shader_type spatial;
 // COLOR.a says which of its materials a spot is.
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/comic.gdshaderinc"
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D taut : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 low[8] : source_color;    // each material's paint in the dark places
@@ -31,6 +32,8 @@ varying vec3 seen_out;   // which way it faces, as you see it
 void vertex() {
 	at = VERTEX;
 	out_way = NORMAL;
+	st_on = VERTEX;
+	st_out = NORMAL;
 	float h = max(VERTEX.y, 0.0) * 0.4;
 	VERTEX += sway * h * h;
 	vec3 off = COLOR.a < 0.05 ? NORMAL : normalize(at - vec3(0.0, 1.2, 0.0));   // (what sits on the skin goes with it, and keeps its shape)
@@ -59,6 +62,7 @@ void fragment() {
 		c = mix(c, mix(raw_high, raw_low, smoothstep(rim * 2.2 - kc, rim * 2.2 + kc, cut + (s.g - 0.5) * rim * 2.0)), step(0.0, cut));
 		left = mix(left, 1.0, step(rim, cut)) * (1.0 - smoothstep(-rim - kc, -rim + kc, cut) * (1.0 - smoothstep(rim - kc, rim + kc, cut)));
 	}
+	st_wounded(c, left);
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), max(over.a, burn));
 	left = mix(left, 1.0, burn * smoothstep(14.0, 30.0, -VERTEX.z));
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));

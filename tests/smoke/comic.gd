@@ -14,6 +14,7 @@ func sections() -> Array:
 		section("comicplaces", "The drawn comic: in every place, its own last pass for each, through a new try and VERTIGO", func() -> void: await _place_checks()).on_main(),
 		section("comicpixels", "The drawn comic and the pixel look: off in the middle of a fight, the pixels are back on all of it; on again, none is left", func() -> void: await _pixel_checks()).on_main(),
 		section("comicred", "The drawn comic: what you can only dodge burns red in the drawing, as long as it ever did", func() -> void: await _red_checks()).on_main(),
+		section("comicblood", "The drawn comic: who you hurt has a wound where you hit them, punches burst, it stays on them and on you, and a new try is clean", func() -> void: await _blood_checks()).on_main(),
 		section("comicfiles", "The drawn comic: every file is whole, draws something there is, and is as new as the game's own", func() -> void: _file_checks()),
 	]
 
@@ -270,6 +271,142 @@ func _red_checks() -> void:
 		_check("comic: %s winding up what you can only dodge burns red in the drawing, all of it, and only then" % DRAWN[mode], burns and pieces.size() >= 3 and calm == [0, false] and after == [0, false],
 			[burns, pieces.size(), most, calm, after])
 	_check("comic: the last pass knows it too (it leaves that red as it is)", told.values().count(true) >= DRAWN.size() - 1, told)
+
+
+# What of him has wounds: [the piece, what its drawing is told: which row, how many].
+func _hurt(of: Node) -> Array:
+	return of.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.get_instance_shader_parameter(&"hurt") is Vector2 and m.get_instance_shader_parameter(&"hurt").y > 0.0)
+
+
+# Cut or punched from in front, again and again, till it has a wound more.
+func _hit_him(f, how: String, times := 6) -> bool:
+	var player = _p()
+	var w = _comic().wounds
+	var was: int = w.many()
+	for i in times:
+		f.health.health = f.health.max_health
+		_put(player, f.global_position + Vector3(0, 0.1, 1.9))
+		await _frames(6)
+		_aim_at(player, Combat.center(f))
+		await _hitstop_over()
+		if how == "cut":
+			player.sword.swing.step = i % 3
+			player.sword.since_end = 99.0
+			player.sword.slash()
+		else:
+			player.fist.punch()
+		await _frames(26)
+		if w.many() > was:
+			return true
+	return false
+
+
+# How bloody what you hold and wear is drawn: "sword/blade" -> 0..1.
+func _on_you() -> Dictionary:
+	var out := {}
+	var yours: Dictionary = _comic().pieces.yours()
+	for key: String in yours:
+		if not key.begins_with("sword/") and not key.begins_with("player/"):
+			continue
+		out[key] = snappedf(float(yours[key].get_shader_parameter(&"st_bloody") if yours[key].get_shader_parameter(&"st_bloody") != null else 0.0), 0.001)
+	return out
+
+
+func _blood_checks() -> void:
+	var w = _comic().wounds
+	var fx = root.get_node("Fx")
+	for mode: int in [17, 18, 20, 21, 29, 25]:
+		var f = await _his_fight(mode)
+		await _hold_weapon(_p(), Weapons.slot_of(&"sword"))
+		if mode == 21:   # (out of the floor first)
+			var slam := Combat.hit_info(&"hit", 0.06, f.global_position)
+			slam.tags = PackedStringArray(["slam"])
+			f.receive_hit(slam)
+			await _frames(40)
+			w.clean()
+			fx.blood.clear()
+		for n: Node in [f, f.get_node("Body/Rig")]:
+			n.set_process(false)
+			n.set_physics_process(false)
+		f.set("situation", &"broken")   # (nothing of his guards)
+		_check("comic: %s, a new try starts clean" % DRAWN[mode], w.many() == 0 and _hurt(f).is_empty() and w.sword == 0.0 and _on_you().values().max() == 0.0, [w.many(), _hurt(f).size(), w.sword, _on_you()])
+		var cut := await _hit_him(f, "cut")
+		var hurt := _hurt(f)
+		var drawn: bool = hurt.all(func(m: MeshInstance3D) -> bool: return m.get_active_material(0).get_shader_parameter(&"st_wounds") == w.texture and m.get_active_material(0).shader.code.contains("st_wounded("))
+		var rows := {}
+		for m: MeshInstance3D in hurt:
+			rows[m.get_instance_shader_parameter(&"hurt").x] = true
+		var whole: int = _drawn(f).size() - hurt.size()
+		_check("comic: %s cut: only what the blade went through has a wound, each piece its own, and its drawing shows it" % DRAWN[mode], cut and not hurt.is_empty() and whole > 0 and drawn and rows.size() == hurt.size(), [cut, hurt.size(), whole, drawn, rows.size()])
+		if mode == 25:   # (marble: a mark, no blood)
+			_check("comic: the Witness is stone: it's marked and no blood flies out of it", w._sheet.get_pixel(0, w._rows[0].at).a == 0.0 and fx.blood.flying() == 0, [w._sheet.get_pixel(0, w._rows[0].at), fx.blood.flying()])
+			continue
+		_check("comic: %s bled on your sword and on you" % DRAWN[mode], w.sword > 0.0 and w.you > 0.0 and _on_you().get("sword/blade", 0.0) > 0.0, [w.sword, w.you, _on_you()])
+		if mode == 18:
+			await _punch_checks(f)
+			await _goes_with_it(f, hurt[0])
+
+
+# Your fist: a mark of its own where you look, a splash, a bloody hand.
+func _punch_checks(f) -> void:
+	var w = _comic().wounds
+	var fx = root.get_node("Fx")
+	w.clean()
+	fx.blood.clear()
+	var splashes := [0]
+	var count := func(n: Node) -> void: splashes[0] += int(n is BloodSplash)
+	root.get_tree().node_added.connect(count)
+	var where := []
+	for high: float in [1.1, 1.9]:
+		_put(_p(), f.global_position + Vector3(0, 0.1, 1.9))
+		await _frames(6)
+		_aim_at(_p(), f.global_position + Vector3.UP * high)
+		await _frames(2)
+		where.append(Combat.looked_at(f, _p().camera.global_transform).y - f.global_position.y)
+	var hit := await _hit_him(f, "punch")
+	var r = w._rows[0] if hit else null
+	var kind: float = w._sheet.get_pixel(4, r.at).a if hit else 0.0
+	var drops: int = fx.blood.flying() + fx.blood.landed
+	_check("comic: a punch leaves a fist's mark, a splash bursts out round it, far more flies than a few drops, and it's your left hand that gets bloody", hit and kind >= 6.0 and splashes[0] >= 1 and drops > 30 and w.hands.l > 0.0 and w.hands.r == 0.0 and w.sword == 0.0, [hit, kind, splashes[0], drops, w.hands, w.sword])
+	_check("comic: a punch goes in where you look, not in the middle of him", where[1] - where[0] > 0.4, where)
+	splashes[0] = 0
+	_lab("comic_punch_splash", 0.0)
+	var again := await _hit_him(f, "punch")
+	_check("comic: Punch Splash at 0: the mark, but no splash", again and splashes[0] == 0, [again, splashes[0]])
+	_lab("comic_punch_splash", 1.0)
+	root.get_tree().node_added.disconnect(count)
+	await _hitstop_over()
+
+
+# What becomes of a wound: cut in two, the switches, another skin, a new try.
+func _goes_with_it(f, _piece: MeshInstance3D) -> void:
+	var w = _comic().wounds
+	await _hit_him(f, "cut")
+	var one: MeshInstance3D = _hurt(f)[0]
+	var told: Vector2 = one.get_instance_shader_parameter(&"hurt")
+	var half := MeshInstance3D.new()
+	half.mesh = one.mesh
+	half.material_override = one.get_active_material(0)
+	f.add_child(half)
+	PixelLook.part_of(half, one)
+	_check("comic: a piece cut out of him has his wounds", half.get_instance_shader_parameter(&"hurt") == told, [half.get_instance_shader_parameter(&"hurt"), told])
+	half.free()
+	var many: int = w.many()
+	_lab("comic_blood", false)
+	await _frames(2)
+	var off := [one.get_active_material(0).get_shader_parameter(&"st_wounds"), _on_you().values().max()]
+	var none := not await _hit_him(f, "cut", 2)
+	_lab("comic_blood", true)
+	await _frames(2)
+	_check("comic: Blood off: none on him, none on you, and no new ones; on again they're back", off == [null, 0.0] and none and w.many() == many and one.get_active_material(0).get_shader_parameter(&"st_wounds") == w.texture and _on_you().get("sword/blade", 0.0) > 0.0, [off, none, many, w.many()])
+	w.wears(one, ShaderMaterial.new())
+	_check("comic: what's under a skin that came off is whole", one.get_instance_shader_parameter(&"hurt") == Vector2.ZERO and w.many() < many, [one.get_instance_shader_parameter(&"hurt"), many, w.many()])
+	var run = get_first_node_in_group("run")
+	var before: int = run.get_instance_id()
+	run.restart()
+	await _another(before)
+	await _frames(4)
+	_check("comic: a new try: no wounds, no blood on you", w.many() == 0 and w._rows.is_empty() and w._running.is_empty() and w.sword == 0.0 and w.you == 0.0 and w.hands == {"l": 0.0, "r": 0.0} and _on_you().values().max() == 0.0, [w.many(), w.sword, w.you, w.hands, _on_you()])
 
 
 func _files(at: String, end: String) -> PackedStringArray:

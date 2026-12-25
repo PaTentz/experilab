@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/bath_thing.gdshader: don't change it here. (made from: c525fff494f3a872d63c5bd41588c6e3)
+// Written by tools/comic/writer from res://assets/shaders/city/bath_thing.gdshader: don't change it here. (made from: 86f25bf35ecd8ec27426e876c689fb1c)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
 varying vec3 st_at;

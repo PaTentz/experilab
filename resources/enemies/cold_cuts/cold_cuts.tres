@@ -3,9 +3,11 @@
 [ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
 [ext_resource type="Resource" path="res://resources/enemies/cold_cuts/arm.tres" id="x2"]
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x3"]
+[ext_resource type="Resource" path="res://resources/enemies/cold_cuts/wounds.tres" id="xw"]
 
 [resource]
 script = ExtResource("x3")
+wounds = ExtResource("xw")
 title = "Cold Cuts"
 max_health = 40.0
 head_height = 3.2

@@ -14,6 +14,17 @@ talk it came from: [design/art_styles_talk.md](design/art_styles_talk.md). The t
 - The white glint, the crosshair and the ring round it stay clean and sharp. They aren't drawn on.
 - In VERTIGO what the hook grips keeps its purple glow, and ledges and doors their mint line.
 
+## Blood that stays
+
+Who you hurt has a wound where you hit them, and it stays till the try ends: on them, on your sword, your hands and your coat, on the floor and the walls. A cut is a cut, a shot a hole,
+your fist a dent with the skin split open, and blood runs down out of them. A dead or cut-up body keeps its wounds. When the Blade's hide comes off, what's under it is whole.
+
+- **On and off:** Lab > World > Comic look > **Comic Blood**. How much flies: **Comic Blood Amount**. The splash when you punch: **Comic Punch Splash**.
+- **Who bleeds and how** is a `WoundLook` in its `FighterDef` (**Wounds**, `resources/enemies/NAME/wounds.tres`), the same file for the comic and the [pixel look](pixel_look.md#blood-that-stays).
+  **Blood** at 0: stone and wood get marks, but nothing flies out. **Inside**: the colour of the flesh in an open wound. All blood in the comic is one red, much darker than "only dodge".
+- Nothing is painted for it: a wound is a few numbers in a small sheet (`ComicWounds`), and the body's own shader draws it (`wounds.gdshaderinc`), sharp from any distance. A shader of a new kind of
+  body includes that file, sets `st_on` and `st_out` in `vertex()` and calls `st_wounded()` before the ink is laid on. What's yours does the same with `yours/blood.gdshaderinc`.
+
 ## Change how something is painted
 
 Open its material and change the colours: the game shows it as soon as you save.

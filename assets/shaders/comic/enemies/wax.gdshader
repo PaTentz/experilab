@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/wax.gdshader: don't change it here. (made from: 81382e0a870aac652d3f2f8089873977)
+// Written by tools/comic/writer from res://assets/shaders/wax.gdshader: don't change it here. (made from: 19593d201b767f85497afb9ec78281bc)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/wounds.gdshaderinc"
 // Old candle wax grown over somebody and over what they wore (the VOW: the groom, the bride). Baked into the mesh as in
 // flesh.gdshader: UV = round a shape and along it (metres); colour = bone, light that reaches it, linen (0.45), cloth.
 #include "res://assets/shaders/noise3.gdshaderinc"
@@ -29,6 +30,8 @@ instance uniform float lit = 0.0;                                     // light f
 varying vec3 at;
 
 void vertex() {
+	st_on = VERTEX;
+	st_out = NORMAL;
 	at = VERTEX;
 	if (watches > 0.0) {
 		vec3 to = transpose(mat3(MODEL_MATRIX)) * (CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(0.0, neck, 0.0, 1.0)).xyz);
@@ -63,7 +66,9 @@ void fragment() {
 	own_light = 0.010 + 0.45 * lit * (1.0 - st_past(COLOR.a, 0.5));
 
 	float ki = clamp(fwidth(ink_of) * 0.7, 0.01, 0.5);
-	float ink = smoothstep(0.5 - ki, 0.5 + ki, ink_of) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
+	float left = 1.0 - smoothstep(0.5 - ki, 0.5 + ki, ink_of);
+	st_wounded(c, left);
+	float ink = (1.0 - left) * (1.0 - burn * smoothstep(6.0, 12.0, -VERTEX.z));
 	c = mix(c, mix(over.rgb, vec3(1.0), burn), white_);
 	vec3 red = mix(vec3(1.0), over.rgb, burn * step(0.01, over.a));
 	float st_v = sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004));

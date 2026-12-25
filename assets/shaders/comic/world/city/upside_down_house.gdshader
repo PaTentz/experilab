@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/upside_down_house.gdshader: don't change it here. (made from: 102772b3a0216d74484452b77b7b8130)
+// Written by tools/comic/writer from res://assets/shaders/city/upside_down_house.gdshader: don't change it here. (made from: 36b8bbd4f7190e6aa94bfa51ccc322c4)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

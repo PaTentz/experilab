@@ -56,7 +56,7 @@ Its shader is `drawn_body.gdshader`. What a script can set on each mesh (`set_in
 - `scenes/enemies/bodies/NAME_body.tscn`: Body > Rig > its pieces, each with a `Part` (`BodyPart`) where your hits land, and its hit shapes.
 - `scripts/enemies/bodies/NAME_rig.gd`: moves it. A man or a beast: extend `FleshRig` (`sidekick_rig.gd`). Anything else: a `Node3D` with a few pose numbers the animations key.
 - `resources/enemies/anims/NAME_body.tres`: its moves, `down`, `flinch`, `RESET`. A move's calls (`tell`, `strike_on`, `shoot`, `recover`) are its timing.
-- `resources/enemies/NAME/`: what it is (`FighterDef`), its moves (`MoveDef`), its sounds, its shots.
+- `resources/enemies/NAME/`: what it is (`FighterDef`), its moves (`MoveDef`), its sounds, its shots, and `wounds.tres`: how it bleeds and what shows inside a cut (a `WoundLook`, in its `FighterDef`'s **Wounds**; [comic_look.md](comic_look.md#blood-that-stays)).
 - `scripts/enemies/movers/`: a mover of its own only if none there does it.
 - `resources/fx/kills/NAME.tres`: how it dies. Its body stays (`body`), its torn ends wear `gore`: a drawn material (`assets/materials/comic/gore.tres` is dark meat; `horsehair.tres`: the same shader, other colours).
 - `scenes/enemies/NAME.tscn`: all of it together. `scripts/fx/effect_book.gd`: one line, so its death is in the Lab.

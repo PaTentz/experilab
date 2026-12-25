@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/deep_water.gdshader: don't change it here. (made from: 97372a007a3f1e2ae8b03edc819fd7ef)
+// Written by tools/comic/writer from res://assets/shaders/deep_water.gdshader: don't change it here. (made from: b59da78ae8b4851207a9345795d7f8b9)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

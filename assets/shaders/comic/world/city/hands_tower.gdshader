@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/hands_tower.gdshader: don't change it here. (made from: fe03bbed76c844d3edca8e57ede365f7)
+// Written by tools/comic/writer from res://assets/shaders/city/hands_tower.gdshader: don't change it here. (made from: 4ce41269d8b959c1d03b7d49d95ffec4)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
 varying vec3 st_at;

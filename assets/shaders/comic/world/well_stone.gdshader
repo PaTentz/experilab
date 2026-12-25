@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/well_stone.gdshader: don't change it here. (made from: a2403cf07904c9a991e495db480974b8)
+// Written by tools/comic/writer from res://assets/shaders/well_stone.gdshader: don't change it here. (made from: 7b044cd5b92b446e0324cb5558573122)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

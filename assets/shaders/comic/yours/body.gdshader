@@ -3,6 +3,8 @@ shader_type spatial;
 render_mode ambient_light_disabled, cull_disabled;
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 #include "res://assets/shaders/comic/yours/coat.gdshaderinc"
+#include "res://assets/shaders/comic/yours/blood.gdshaderinc"
+void vertex() { st_on = VERTEX; }
 void fragment() {
 	int i = clamp(int(COLOR.a * 15.0 + 0.5), 0, 13);
 	vec3 c;
@@ -30,5 +32,6 @@ void fragment() {
 			EMISSION = c * 0.9 * (1.0 - small);
 		}
 	}
+	if (i < 12) { st_bloodied(c); }
 	put(ALBEDO, ROUGHNESS, c, left, abs(dot(NORMAL, VIEW)));
 }

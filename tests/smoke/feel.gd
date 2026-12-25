@@ -288,7 +288,7 @@ func _fight_feel_checks(player) -> void:
 	_feel_calm(player)
 	player.fist.punch()
 	var air: Array = _feel_now(player)
-	_check("fight feel: a punch that lands freezes the game 0.07 s, one in the air doesn't", absf(punch[0] - 0.07) < 0.002 and air[0] == 0.0, [punch, air])
+	_check("fight feel: a punch that lands freezes the game 0.1 s, one in the air doesn't", absf(punch[0] - 0.10) < 0.002 and air[0] == 0.0, [punch, air])
 
 	# Getting hit: by how hard, and the way it went; it comes back by itself.
 	player.invulnerable = false
@@ -575,7 +575,7 @@ func _fist_parry_checks(player) -> void:
 	lab.set_value("Melee", "rip_heart_color", null)
 	_check("fist: Torn Out Color colours what your fist tears out", torn.is_equal_approx(Color(0.1, 0.6, 0.2)), torn)
 	_check("Punch Can Parry off: met, early or late, the punch parries nothing (no parry, no freeze, no cracked air); early or late the leap hits you for 25; enemies still glint",
-		["can't parry: met", "can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][3] < 0.08 and got[k][6] == 0 and got[k][7] == got["met"][7] and got[k][7] > 0.0)
+		["can't parry: met", "can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][3] < 0.12 and got[k][6] == 0 and got[k][7] == got["met"][7] and got[k][7] > 0.0)
 		and ["can't parry: early", "can't parry: late"].all(func(k: String) -> bool: return got[k][1] == 25.0 and got[k][2] == []), got)
 
 	# The cracked air: it runs out and hangs while the game is frozen, falls after, and is gone; facing a

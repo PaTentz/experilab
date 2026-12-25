@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/relatives_greenhouse.gdshader: don't change it here. (made from: 8b480b2655b62acd7ceebeb09c277b9a)
+// Written by tools/comic/writer from res://assets/shaders/city/relatives_greenhouse.gdshader: don't change it here. (made from: 6bb9551366ebb7ac0678fbb8221fe9ea)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: 4a70c787a6320f73cdf288881412467b)
+// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: d91d104b4a43c30f9e7a7df415d11c9d)
 shader_type spatial;
 // Old boards that were painted once: the paint cracks and peels, worst at the feet and edges. Grain runs up (Y).
 // Vertex colour: red = its worn edges, green = light that reaches it.
