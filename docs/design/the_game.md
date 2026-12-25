@@ -179,3 +179,17 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **User:** "10m for example"
 **In the plan for now: she absorbs within 10 m** (a starting number, theirs; Claude's 15 is out).
 **Asked by Claude:** does a kill further away than that still lift the style rank? Claude's pick: no, only when she absorbs it, hits from far still give their points. Otherwise the range would only count for health. Worst: killing with the gun from far lifts the rank more slowly, and the FROM FAR bonus (30 m) wouldn't fit kills any more.
+
+**User (should a kill from further than 10 m still lift the style rank?):** "yes any kill but the style system should be abit more intricate. it should also count weapon changes, ability combinations (like we are now designing in  the "weapons, upgrades and synergies" session) and other stuff if needed" Then: "what is your opinion?"
+- **Decided: any kill lifts the rank,** however far away. The 10 m are for what she absorbs.
+- **Wanted (theirs): the style meter counts more:** weapon changes, combinations of abilities, other things if needed.
+**Looked up:**
+- Repeating yourself already pays less, up to nothing, and using something else rests it (freshness). But a weapon change earns nothing by itself, and of combinations only a few fixed ones do (the pistol's tossed bullet, wet and shocked...).
+- In the 40 newest recordings at least three quarters of the points for named moves come from guarding: perfect guards, blows and shots sent back, the cut right after. Weapons were changed 90 times in all of them.
+**Claude's opinion (nothing agreed):** good, it makes her strength something you get by playing with everything you have.
+- **A weapon change counts only when the new weapon hits right after it.** Else people mash the button.
+- **Combinations pay the most, by a rule and not from a list:** each different thing in the same chain pays more than the one before. Shoot, cut the bullet, a half kills somebody: three. A new weapon then counts by itself, as in the weapons talk (a weapon has its one thing, no pairs made by hand).
+- **Other things only where something you do in a fight earns nothing yet.**
+- **Guards keep paying what they pay:** alone with a boss they are most of what you do, and she'd starve.
+- **Worst:** more ways to earn means X comes even more easily, and they're there a fifth of the time already. The ranks would have to cost more.
+**Asked by Claude:** does a longer chain of different things pay more and more?
