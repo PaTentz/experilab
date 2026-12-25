@@ -5,6 +5,12 @@ extends Node3D
 ## blade throws him that way. With him go the arc his sword leaves (ThirdPersonArc) and what a dash leaves behind (ThirdPersonGhosts).
 
 @export_group("Him")
+@export_enum("The hunter", "Ash") var who := 0:   ## who you play, seen in third person: the hunter, or Ash (a trial: her own armour, hair and moves; what she can do is the same)
+	set(v):
+		var was := who
+		who = clampi(v, 0, BODIES.size() - 1)
+		if who != was and him != null:
+			_become()
 @export var glow := Color(1.0, 0.045, 0.03)   ## the colour of his eyes, his lights and the inside of his coat
 @export_range(0.0, 3.0, 0.05) var light_on_him := 1.0   ## how bright the two small lights are that fall on him alone. More = he stands out of the dark, 0 = he's as dark as the place
 @export_range(1.0, 40.0, 0.5) var turn_speed := ThirdPersonFacing.TURN_SPEED   ## how quickly he turns the way he runs. More = at once, less = he swings round
@@ -43,6 +49,7 @@ var fell := 0.0             ## (killed in the air) how many metres he has droppe
 var knocks := 0             ## (tests) how many times something threw him
 
 const FIGURE: PackedScene = preload("res://scenes/third_person/third_person_figure.tscn")
+const BODIES: Array[String] = ["res://scenes/third_person/third_person_figure.tscn", "res://scenes/third_person/ash.tscn"]   ## (as `who` counts them)
 const DRAG_SPARKS: SparkLook = preload("res://resources/third_person/drag_sparks.tres")
 const FLASH_SIZE := 1.6   ## how much bigger the flash at his barrel is than the one in your own view
 
@@ -83,10 +90,7 @@ func _exit_tree() -> void:
 
 func setup(p: Player) -> void:
 	player = p
-	him = FIGURE.instantiate() as ThirdPersonFigure
-	him.size = p.eye_stand / WholeBody.EYES   # (his eyes where yours are)
-	add_child(him)
-	him.paint(glow)
+	_become()
 	arcs = ThirdPersonArc.new()
 	add_child(arcs)
 	left_behind = ThirdPersonGhosts.new()
@@ -95,7 +99,6 @@ func setup(p: Player) -> void:
 	add_child(light)
 	_conditions = ConditionLook.new()
 	_flash = MeshInstance3D.new()
-	ThirdPersonLight.see(him)
 	visible = false
 	p.landed.connect(func(fall: float) -> void: him.landed(fall))
 	p.slammed.connect(func(_fall: float) -> void: him.slam_landed())
@@ -119,6 +122,23 @@ func setup(p: Player) -> void:
 	_flash.visible = false
 	_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_flash)
+
+
+## The body of the one you play (`who`), in the place of the one before.
+func _become() -> void:
+	if him != null:
+		remove_child(him)
+		him.queue_free()   # (the weapons in his hand go with him)
+		_models.clear()
+		_held_slot = -1
+		_faded.clear()
+		arcs.clear()
+		left_behind.forget()
+	him = (FIGURE if who == 0 else BackgroundReader.here(BODIES[who]) as PackedScene).instantiate() as ThirdPersonFigure
+	him.size = player.eye_stand / WholeBody.EYES   # (his eyes where yours are)
+	add_child(him)
+	him.paint(glow)
+	ThirdPersonLight.see(him)
 
 
 func show_him(on: bool) -> void:

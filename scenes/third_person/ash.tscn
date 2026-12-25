@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/third_person/third_person_figure.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/third_person/ash_figure.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/third_person/flowing_strands.gd" id="3"]
+
+[node name="Ash" instance=ExtResource("1")]
+editor_description = "Ash: the second body you can play in third person. The hunter's bones, her own armour, hair and poses."
+script = ExtResource("2")
+own_poses = "res://resources/third_person/ash/poses"
+
+[node name="Tails" parent="Figure" index="1"]
+mesh = null
+
+[node name="FlapR" parent="Figure" index="2"]
+mesh = null
+
+[node name="FlapL" parent="Figure" index="3"]
+mesh = null
+
+[node name="Strips" parent="Figure" index="4"]
+mesh = null
+
+[node name="Hair" type="MeshInstance3D" parent="."]
+editor_description = "Her hair: it moves by itself while the game runs."
+script = ExtResource("3")

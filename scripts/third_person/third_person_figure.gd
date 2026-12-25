@@ -81,13 +81,15 @@ class Doing:
 @export_range(0.3, 3.0, 0.05) var snappiness := 1.0   ## how fast every part of him gets into a new pose. More = sharper, robotic if far too much; less = heavier, he floats from one into the next
 @export_range(0.0, 2.0, 0.05) var looseness := 1.0   ## how much his arms, sword and chest swing past where they go and settle. 0 = he stops dead, more = he's looser
 @export_range(0.0, 3.0, 0.05) var bounce := 1.0   ## how much he goes up and down with his steps when he runs. 0 = he glides, more = every step throws him up
+@export_dir var own_poses := ""   ## a folder with poses of this body's own: one named as the hunter's takes its place, the rest are his (empty: all his)
 @export var longest_step := 1.12   ## metres his foot stays on the floor under him in a run: with it the stride fits his speed and his feet don't slide
 
 var stride := ThirdPersonStride.new()
 var flips := 0                ## (tests) how many turns in the air he made
 
-static var _pose := {}        ## name -> its parts (read once: he is made anew in every place, and reading them takes 15 ms)
-static var _paces := {}       ## name -> how fast he gets into it
+static var _read := {}        ## folder -> [name -> a pose's parts, name -> how fast he gets into it] (read once: he is made anew in every place, and that takes 15 ms)
+var _pose := {}               ## name -> its parts: the hunter's, or this body's own
+var _paces := {}              ## name -> how fast he gets into it
 var _want := PackedVector3Array()
 var _want_quick := 1.0
 var _now := PackedVector3Array()      ## where every part of him is
@@ -136,12 +138,29 @@ var _guard_was := false
 
 
 func _init() -> void:
-	for n in NAMES:
-		if _pose.has(n):
-			continue
-		var p := BackgroundReader.here(POSES % n) as BodyPose
-		_pose[n] = p.parts()
-		_paces[n] = p.quick
+	_take_poses(POSES)
+
+
+func _ready() -> void:
+	super()
+	if own_poses != "":
+		_take_poses(own_poses.path_join("%s.tres"))
+
+
+## The poses in that folder; the ones it doesn't have stay the hunter's.
+func _take_poses(folder: String) -> void:
+	if not _read.has(folder):
+		var parts := _pose.duplicate()
+		var paces := _paces.duplicate()
+		for n in NAMES:
+			if folder != POSES and not ResourceLoader.exists(folder % n):
+				continue
+			var p := BackgroundReader.here(folder % n) as BodyPose
+			parts[n] = p.parts()
+			paces[n] = p.quick
+		_read[folder] = [parts, paces]
+	_pose = _read[folder][0]
+	_paces = _read[folder][1]
 
 
 ## He was put somewhere: into his pose at once, no springs.

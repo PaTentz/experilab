@@ -28,7 +28,12 @@ func _init() -> void:
 
 func paint(c: Color) -> void:
 	_skin.set_shader_parameter(&"hot", c)
-	for g in _ghosts:   # (their coats have the old colour)
+	forget()   # (their coats have the old colour)
+
+
+## The next ones are made anew: another colour, another body.
+func forget() -> void:
+	for g in _ghosts:
 		g.node.queue_free()
 	_ghosts.clear()
 
