@@ -3,6 +3,8 @@
 Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is built.
 
 ## SENTIENT (talk, 2026-12-22)
+**In the freezer (2026-12-26), the user:** "eh i've kinda droped the sentient idea, or at least put it in the freezer". Don't build on it or bring it up until they do.
+
 **User:** "I wanna talk about what the game could be. I am think the game called SENTIENT. and basically all bosses, will be sentient weapons (like the blade). how does this sound and can you push further? could that work? how could upgrades work, how could the story go? anything i am missing?"
 
 **Older words of theirs that belong here:** start with nothing, every weapon and ability comes from the boss built around it (2026-12-09, a rough idea, not decided); "i LOVE rachet and clanks weapon variety and synergies" (2026-12-10); upgrades: "I gotta think them through and carefully" (2026-12-10).
@@ -127,3 +129,9 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - How fed she is = the style rank. D is her base, X the most: up to about 40% faster, running and cutting. Base speed about 8 (Run Speed, Air Move Speed and Dash Exit Speed together).
 - You see it on her: more red light breaks through her arms with each rank.
 **Asked by Claude next:** is KERES her, or something living inside her? Claude's pick: it's her. The android is only the body she wears, and there never was anybody else in it. Then she is a weapon that's alive, like the bosses in SENTIENT, from the first minute, and nobody has told you. Worst: "the machine was the living thing" is a known turn (Claude's, nothing agreed).
+
+**User (is KERES her, or something living inside her? Claude's pick leaned on SENTIENT):** "eh i've kinda droped the sentient idea, or at least put it in the freezer"
+**So: SENTIENT is in the freezer,** and the pick that leaned on it is out: no living weapon, no finding out near the end. She is Keres (theirs: "SHE'S KERES"), an android that feeds; the system in her has the same name.
+**Claude's proposal (nothing agreed): why she's alone.** Their text says "these specialized androids", and also "You're alone". Both are true if there were more of her and she's the last: when there was nothing left to kill, they fed on each other, and she ate the rest. You see it in the places: dead ones built like her, sucked empty.
+- **Worst:** in ULTRAKILL the machines also fight over the last blood (memory). So never a living second one as a rival: that's V2.
+**Asked by Claude:** were there others like her?
