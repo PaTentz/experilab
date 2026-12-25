@@ -16,5 +16,6 @@ float past(float d, float at) {
 void light() {
 	float facing = dot(NORMAL, LIGHT), edge = 0.07 + 0.07 * st_strokes;
 	float falls = LIGHT_IS_DIRECTIONAL ? smoothstep(0.42, 0.58, ATTENUATION) : ATTENUATION;   // (the shadows on her end as sharply as drawn ones)
-	DIFFUSE_LIGHT += LIGHT_COLOR * falls * smoothstep(edge - 0.025, edge + 0.025, facing) * mix(0.62, 1.0, max(facing, 0.0)) / PI;
+	vec3 more = LIGHT_COLOR * falls * smoothstep(edge - 0.025, edge + 0.025, facing) * mix(0.62, 1.0, max(facing, 0.0)) / PI;
+	DIFFUSE_LIGHT = LIGHT_IS_DIRECTIONAL ? DIFFUSE_LIGHT + more : max(DIFFUSE_LIGHT, min(DIFFUSE_LIGHT + more, vec3(1.15)));   // (a lamp or her own shot close by lights her fully, never more: her pale shell would burn out)
 }

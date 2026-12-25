@@ -15,6 +15,9 @@ An experiment, on the branch `claude/third-person-fb853b` only. "Ash" is a worki
 - 2026-12-25: "(continuing my last message: ....like it would feel in a comic or a cartoon, or something. still, i dont know if i m describing it properly)"
 - 2026-12-25: "(oh also one more thing i just remembered, we have some movements that are switched off. check them too)"
 - 2026-12-25, for the whole game (said to the session "Godot project architecture review", passed on by it): "we will be using the drawn comic/cartoony art style from now on? we are still experimenting, but for the time being we are going with that style"
+- 2026-12-25, about the list of small flaws below ("Still to do", as it was then): "Fix them"
+- 2026-12-25, with a drawing (a pair of heavy machine boots: a big round toe cap, a thick sole with tread, a solid heel block with two bolts, a wide strap with a square buckle, a round roller and a gear at the ankle, a tall plated shaft with a big round disc on its outside, a spring behind): "i have to mention that i really dislike her "feet". i got a sketch of how the feet could look. i know the image has too many details and we dont need ALL these of course. this is just an example"
+- 2026-12-25, about how she stands: "dude why does she look like a gorilla pose or something? xD"
 
 ## What follows from them (mine)
 
@@ -38,13 +41,15 @@ An experiment, on the branch `claude/third-person-fb853b` only. "Ash" is a worki
 - `tools/bodies/ash/`: her parts are sculpted by scripts (`trunk.js`, `head.js`, `arms.js`, `hands.js`, `legs.js`), laid flat, and then drawn on: ink, flat paint, pale edges. `bash tools/bodies/ash/ash.sh` makes her anew (about 2 minutes), `bash tools/bodies/ash/ash.sh <folder>` only into a folder, to look at with `photo.gd`. Hair and cloth: `hair.js`, `sash.js`, `bash tools/bodies/ash/hair.sh <folder> hair` (or `sash`: only that one; straight into the game).
 - Hair and cloth: 23 and 5 strands of points that drag each other along as in thick water (`scripts/third_person/flowing_strands.gd`); the graphics card draws the locks along them.
 - How the look got here: the first body was a black box of small plates ("looks like a robot"). What helped: few big shapes instead of many small ones, pale thighs and arms against black, a narrow waist under a folded chest plate, one big shield at each hip, pale lines only on edges that catch light, hair to one side so her back and neck show.
-- What was hard: in a jump gravity slowed her but not her hair, so it stood up over her head like a mop. Now both slow together, and it never rises past her faster than 1.6 m/s.
+- What was hard: in a jump gravity slowed her but not her hair, so it stood up over her head like a mop. Now both slow together, and on her way up it never rises past her faster than 0.7 m/s; only in a real fall it streams up (2.6 m/s).
 
-## Still to do (found in the last check, 2026-12-25)
+## Fixed after the last check (2026-12-25)
 
-- Bowed deep (looking steeply down, dead on her knees) her long hair stands out level behind her: its rest should turn upright, only its roots follow the head (`flowing_strands.gd`, `_move`).
-- Dashing straight ahead, her own ink shapes flicker in front of her (`third_person_ghosts.gd`, `_fade`: less of those that lie on the line from the camera to her).
-- Shooting doesn't move her body. Climbing up an edge and vaulting still use the hunter's poses; her open left hand is inside out there (`save_ash.gd`: `hand_open_r` for the left too).
-- She costs about 0.4 to 0.65 ms a frame more than he does, nearly all of it her hair. The hair moves a little differently at 60 and at 180 pictures a second when she starts and stops.
-- Closer to the picture: heavier forearms and shins, in broken black layers with warm light between them.
-- No tests yet for: the sword gliding back when she runs off while turning it over, the second of two equal jumps stretching her, the see-through fade without the warm insides, her cut never covering her.
+- Her head bowed (looking steeply down, dead on her knees), her hair hangs: only its roots follow the head. In a fall it streams up past her.
+- Dashing straight ahead, no ink shape of hers stands between her and the camera; sideways they show as before.
+- A shot goes through all of her: chest, hips, head and the free arm, about twice as much with a full charge. Where the gun points doesn't change by it.
+- Climbing an edge and vaulting are her own poses now, and her open left hand is a left one.
+- Hair and cloth are worked out beside the game, not in it: a frame costs the same with her as with him (0.55 against 0.52 ms for the body, middle of three runs each). They move the same at 30, 60 and 180 pictures a second.
+- After a cut her chest goes with the arm, so the arm isn't stretched longer than it is.
+- Played as her with a gun in the hand, the first shot came from where his hand had been. Fixed.
+- Standing she was low, knees out, elbows out ("a gorilla pose"). Now she stands tall: legs nearly straight, feet close, shoulders back, the sword arm long. Setting off she doesn't duck to the floor any more.

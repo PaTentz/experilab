@@ -35,11 +35,16 @@ static func recoil(gun: Gun, i: int) -> void:
 	gun.player.camera.add_recoil(climb, wiggle)
 
 
-## A shot left. A charge gun's weighs by its charge; a second shot as much as they get, except a Burn Out's bullets.
+## How heavy this shot was (0..1). A charge gun's weighs by its charge; a second shot as much as they get, except a Burn Out's bullets.
+static func weight(gun: Gun, s: GunShot) -> float:
+	return 1.0 if s.second and not s.burns() else gun.stats.shot_weight * (lerpf(0.5, 1.0, s.charge) if gun.charges() else 1.0)
+
+
+## A shot left.
 static func play(gun: Gun, s: GunShot) -> void:
 	var cam := gun.player.camera
 	var stats := gun.stats
-	var w := 1.0 if s.second and not s.burns() else stats.shot_weight * (lerpf(0.5, 1.0, s.charge) if gun.charges() else 1.0)
+	var w := weight(gun, s)
 	cam.add_trauma(shake(w) * gun.shot_shake)
 	gun.view.flash_in(gun.def().streak_now())
 	gun.view.shot(w, kick(w) / kick(stats.shot_weight) * gun.shot_kick)   # (its own kick, harder for a full charge or a second shot)

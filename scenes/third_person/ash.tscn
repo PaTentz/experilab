@@ -11,6 +11,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/ash/hand_round_r.res" id="round_r"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ash/hand_gun_r.res" id="gun_r"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ash/hand_open_r.res" id="open_r"]
+[ext_resource type="ArrayMesh" path="res://assets/models/ash/hand_open_l.res" id="open_l"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ash/hand_round_l.res" id="round_l"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ash/hand_fist_l.res" id="fist_l"]
 [ext_resource type="Shader" path="res://assets/shaders/third_person/drawn_arc.gdshader" id="arc"]
@@ -57,7 +58,8 @@ mesh = ExtResource("round_l")
 mesh = ExtResource("fist_l")
 
 [node name="Mesh" parent="Figure/HandL/Open" index="0"]
-mesh = ExtResource("open_r")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = ExtResource("open_l")
 
 [node name="Hair" type="MeshInstance3D" parent="."]
 editor_description = "Her hair: it moves by itself while the game runs."

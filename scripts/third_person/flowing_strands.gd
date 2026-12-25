@@ -2,7 +2,8 @@ class_name FlowingStrands
 extends MeshInstance3D
 ## Hair (or strips of cloth) that hangs from a body and moves by itself, softly, as under water: it's nearly weightless, trails after her when she goes, swings
 ## on when she stops, and sinks back slowly to how it lies at rest, never quite still. Each strand (StrandSet) is a row of points that drag each other along; the
-## shader (strands.gdshaderinc) draws the locks along them. Whoever has it calls flow() once a frame, when the body stands.
+## shader (strands.gdshaderinc) draws the locks along them. Whoever has it calls flow() once a frame, when the body stands. It's worked out on another thread while
+## the rest of the frame goes on; finish() waits for it (whoever reads where it is calls that first).
 
 @export var strands: StrandSet   ## how each strand lies at rest, and what is drawn along them
 @export var look: ShaderMaterial   ## what it's drawn with (a shader with strands.gdshaderinc)
@@ -15,12 +16,14 @@ extends MeshInstance3D
 @export_range(0.0, 3.0, 0.05) var keeps_shape := 1.0   ## how much it goes back to how it was combed. Less = looser, 0 = nothing holds it
 
 const TAKES_ON := 30.0     ## 1/s: how quickly a point has the speed it's pulled along with (all of it at once, and the strands shiver, more the more frames a second)
-const LEAST_STEPS := 60.0  ## steps a second, at least
+const LEAST_STEPS := 180.0  ## steps a second, at least: it moves the same however many frames a second there are
 const FALLING := 0.6      ## how much of the stream it feels from below
 const OPENS := Vector2(2.0, 2.0)   ## m/s: falling, the water also goes outward from her head, most in the middle of a strand, and back down round its end: it opens and curls, each strand its own way
 const SLIDES := 1.0        ## m/s: hair thrown over her face slides off it again, round the side it belongs to
 const AS_ONE := 60.0       ## m/s2: in the air gravity slows and pulls down all of her, her hair too: up to this much of a change goes through both at once. (Only her, and it's flung over her head at the top of every jump)
-const LIFTS := 1.6         ## m/s: it never goes up past her faster than this (thrown up by a jump, a bow or a slam it would stand on end)
+const LIFTS := Vector2(0.7, 2.6)   ## m/s: it never goes up past her faster than x (thrown up by a jump, a cut or a slam it would stand on end), falling fast than y
+const BOWED := Vector4(-0.7, -0.2, 0.55, 0.92)   ## how far up the top of her head points (1 = straight up): under w her hair starts to hang, from z on it does; past y (head over heels) it goes with her
+const LEVEL := Vector2(0.45, 0.85)   ## ...and how level a line through her ears has to be for it (1 = level)
 const SOFT := 0.6          ## how much a strand's bends are rounded as it's drawn (1 = most)
 const TURNS_BACK := 0.7    ## how quickly its outer side faces away from her again (0.7: 35 degrees from one point to the next, or less)
 const TORN := 7.0          ## metres in one frame: she was put somewhere else, it goes along
@@ -42,6 +45,9 @@ var _trunk := Transform3D.IDENTITY   ## ...and where her chest was
 var _felt := Vector3.ZERO     ## how the water goes by her (m/s)
 var _clock := 0.0
 var _speed := Vector3.ZERO    ## how fast she went last frame
+var _task := -1               ## the work on it that is going on (-1: none)
+var _size := 1.0              ## (what it goes by, while size and floor_at may change)
+var _floor := -INF
 
 
 func _ready() -> void:
@@ -66,14 +72,37 @@ func _ready() -> void:
 	own.set_shader_parameter(&"strand_points", strands.per)
 	own.set_shader_parameter(&"strand_count", rows)
 	material_override = own
+	RenderingServer.frame_pre_draw.connect(finish)
+
+
+func _exit_tree() -> void:
+	finish()
 
 
 ## `from`: what they hang on (her neck's joint), in the world; `trunk`: her chest's joint, they lie on it. `at_once`: she was put somewhere, they hang at rest.
 func flow(from: Transform3D, trunk: Transform3D, delta: float, at_once: bool) -> void:
 	if strands == null or delta <= 0.0 and not at_once:
 		return
+	finish()
+	_size = size
+	_floor = floor_at
+	global_transform = Transform3D(Basis.IDENTITY, from.origin)
+	_task = WorkerThreadPool.add_task(_works.bind(from, trunk, delta, at_once), true, "her hair")
+
+
+## It's where flow() was told to take it, and drawn there.
+func finish() -> void:
+	if _task == -1:
+		return
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	_texture.update(_picture)
+
+
+# (on another thread: nothing in here touches the node or the picture on the graphics card)
+func _works(from: Transform3D, trunk: Transform3D, delta: float, at_once: bool) -> void:
 	var rest := strands.points
-	if at_once or from.origin.distance_to(_from.origin) > TORN * size:
+	if at_once or from.origin.distance_to(_from.origin) > TORN * _size:
 		for i in rest.size():
 			_at[i] = from * rest[i]
 			_goes[i] = Vector3.ZERO
@@ -84,7 +113,7 @@ func flow(from: Transform3D, trunk: Transform3D, delta: float, at_once: bool) ->
 	if delta > 0.0:
 		var speed := (from.origin - _from.origin) / delta
 		delta = minf(delta, 0.1)
-		if floor_at == -INF:   # (in the air)
+		if _floor == -INF:   # (in the air)
 			var as_one := Vector3(0.0, clampf(speed.y - _speed.y, -AS_ONE * delta, AS_ONE * delta), 0.0)
 			for i in _goes.size():
 				_goes[i] += as_one
@@ -117,13 +146,27 @@ func _move(from: Transform3D, trunk: Transform3D, speed: Vector3, delta: float) 
 	var down := Vector3.DOWN * sinks * delta
 	var straight := 1.0 - exp(-5.0 * delta)
 	var takes_on := 1.0 - exp(-TAKES_ON * delta)
-	var floor_here := floor_at + 0.02
+	var floor_here := _floor + 0.02
 	var rises := clampf(_felt.y / maxf(stream * FALLING, 0.01), 0.0, 1.0)
+	# Her head bowed (or thrown back), her hair doesn't stand out the way it's combed: it's held where it grows, and the rest hangs from there as it would from a
+	# head held straight.
+	var across_her := from.basis.x.normalized()
+	var level := Vector3(across_her.x, 0.0, across_her.z)
+	var up := from.basis.y.normalized().y
+	var hangs := smoothstep(LEVEL.x, LEVEL.y, level.length()) * smoothstep(BOWED.x, BOWED.y, up) * (1.0 - smoothstep(BOWED.z, BOWED.w, up)) if lies_on_her else 0.0
+	hangs *= 1.0 - rises   # (falling it streams up past her, however she leans)
+	level = level.normalized()
+	var straight_down := Basis(level, Vector3.UP, level.cross(Vector3.UP)) * from.basis.get_scale().x if hangs > 0.0 else from.basis
+	var most_up := speed.y + lerpf(LIFTS.x, LIFTS.y, minf(rises * 3.0, 1.0))
 	var open := Vector3.ZERO
 	var slides := SLIDES * delta * smoothstep(0.2, 0.7, from.basis.y.normalized().y) if lies_on_her else 0.0   # (bowed deep, it hangs before her face)
 	for i in rest.size():
 		var hold := holds[i]
 		var goal := from * rest[i]
+		var falls := Vector3.ZERO
+		if hangs > 0.0 and hold < 0.99:
+			falls = straight_down * (rest[i] - rest[i - 1])
+			goal = goal.lerp(_at[i - 1] + falls, (1.0 - hold) * hangs)
 		if rises > 0.02 and i % per == 0:
 			@warning_ignore("integer_division")
 			open = from.basis * strands.outward[i / per]
@@ -144,12 +187,14 @@ func _move(from: Transform3D, trunk: Transform3D, speed: Vector3, delta: float) 
 			here += open * OPENS.x * own * sin(PI * along) + Vector3.DOWN * OPENS.y * own * rises * along * along
 		var off := here - _goes[i]
 		var v := _goes[i] + off * (1.0 - exp(-(thickness + 1.8 * off.length()) * delta)) + down
-		v.y = minf(v.y, speed.y + LIFTS)
+		v.y = minf(v.y, most_up)
 		var p := was + v * delta
 		p += (goal - p) * (1.0 - exp(-hold * 14.0 * keeps_shape * delta))
 		var before := _at[i - 1]
 		var way := (before - _at[i - 2]).normalized() if k > 1 else (p - before).normalized()
-		var far := _apart[i] * size
+		var far := _apart[i] * _size
+		if hangs > 0.0:
+			way = way.lerp(falls.normalized(), (1.0 - hold) * hangs).normalized()
 		p = p.lerp(before + way * far, straight)
 		p = before + (p - before).normalized() * far
 		if not lies_on_her:
@@ -185,6 +230,7 @@ func _move(from: Transform3D, trunk: Transform3D, speed: Vector3, delta: float) 
 
 ## Something of the same shape, drawn with another shader (it has strands.gdshaderinc too): what a dash leaves behind. leave() puts it where they are now.
 func shape_of(with: Shader) -> MeshInstance3D:
+	finish()
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
 	m.top_level = true
@@ -199,6 +245,7 @@ func shape_of(with: Shader) -> MeshInstance3D:
 
 
 func leave(shape: MeshInstance3D, off: Vector3) -> void:
+	finish()
 	((shape.material_override as ShaderMaterial).get_shader_parameter(&"strands") as ImageTexture).update(_picture)
 	shape.global_transform = global_transform.translated(off)
 
@@ -228,8 +275,6 @@ func _draw(from: Transform3D) -> void:
 			out[n + i] = Vector4(outer.x, outer.y, outer.z, 0.0)
 	@warning_ignore("integer_division")
 	_picture.set_data(per, n * 2 / per, false, Image.FORMAT_RGBAF, out.to_byte_array())
-	_texture.update(_picture)
-	global_transform = Transform3D(Basis.IDENTITY, middle)
 
 
 func _draw_hair(from: Transform3D, out: PackedVector4Array) -> void:

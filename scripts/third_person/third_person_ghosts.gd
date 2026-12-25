@@ -5,13 +5,13 @@ extends Node3D
 
 const MOST := 8
 const NEAR := Vector2(2.5, 6.0)   ## metres from the camera: nearer than x you don't see them, from y on wholly
+const BESIDE := Vector2(0.7, 1.4)   ## metres beside him, as far away as he is: nearer than x a solid shape isn't drawn, from y on wholly
 const SHADER: Shader = preload("res://assets/shaders/third_person/ghost.gdshader")
 const SOFT: Shader = preload("res://assets/shaders/third_person/ghost_strands.gdshader")
 
 var left := 0            ## (tests) how many were left behind
 var _ghosts: Array[One] = []
 var _last := Vector3.INF
-var _was := Vector3.ZERO   ## where he was a picture ago
 var _skin := ShaderMaterial.new()
 var _hot := Color(1.0, 0.05, 0.03)
 
@@ -24,6 +24,7 @@ class One:
 	var skin: ShaderMaterial   ## what his body and his blade are drawn with here
 	var soft: Array[MeshInstance3D] = []        ## his hair and loose cloth, if this body has such (ThirdPersonFigure.soft)
 	var time := 9.0
+	var his: ThirdPersonFigure   ## who left it
 
 
 func _init() -> void:
@@ -97,14 +98,12 @@ func go(delta: float, dashing: bool, him: ThirdPersonFigure, set_by: ThirdPerson
 			continue
 		_fade(g, k)
 	var at := him.global_position
-	var going := at - _was
-	_was = at
 	if not dashing:
 		_last = Vector3.INF
 		return
 	if _last == Vector3.INF:
 		_last = at
-		_leave(him, going)
+		_leave(him, him.moves_at())
 	var way := at - _last
 	var apart := maxf(set_by.ghosts_apart, 0.3)
 	while way.length() > apart:   # (a dash goes a metre and more in one picture)
@@ -126,6 +125,7 @@ func _leave(him: ThirdPersonFigure, going: Vector3, off := Vector3.ZERO) -> void
 		_ghosts.append(g)
 	left += 1
 	g.time = 0.0
+	g.his = him
 	g.node.visible = true
 	g.node.global_transform = him.figure.global_transform.translated(off)
 	for i in him.bones.get_bone_count():
@@ -159,6 +159,8 @@ func _fade(g: One, k: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:   # (between him and the camera they would hide him)
 		k *= smoothstep(NEAR.x, NEAR.y, cam.global_position.distance_to(g.node.global_position + Vector3.UP))
+		if g.his.ghost_look != null:   # (these are solid)
+			k *= _beside(g.node.global_position, g.his.global_position, cam.global_position)
 	for p in g.parts:
 		if p.material_override == g.skin:
 			p.set_instance_shader_parameter(&"left", k)
@@ -166,6 +168,18 @@ func _fade(g: One, k: float) -> void:
 			p.transparency = 1.0 - 0.55 * k * k
 	for s in g.soft:
 		s.set_instance_shader_parameter(&"left", k)
+
+
+## 1 = a shape at `at` is well beside someone at `him`, as the camera sees them, or behind him; 0 = it stands right in front of him.
+static func _beside(at: Vector3, him: Vector3, cam: Vector3) -> float:
+	var there := him + Vector3.UP - cam
+	var far := there.length()
+	var way := there / maxf(far, 0.01)
+	var it := at + Vector3.UP - cam
+	var along := it.dot(way)
+	if along <= 0.05 or along >= far:
+		return 1.0
+	return smoothstep(BESIDE.x, BESIDE.y, (it - way * along).length() * far / along)
 
 
 func clear() -> void:

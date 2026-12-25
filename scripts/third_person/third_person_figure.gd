@@ -225,6 +225,11 @@ func jolted(by: BladeAction, holds: bool, much: float) -> void:
 	thrown(Vector3(kick.x * 15.0, -kick.y * 16.0, kick.y * 13.0).limit_length(50.0) * much, Vector3(-kick.y * 0.04, -0.02 * kick.x, 0.07 * kick.x) * much)
 
 
+## The gun he holds went off, as heavy as that (0..1, GunFeel.weight). It moves his hands (WholeBody); a body that answers with all of it does so here.
+func shot(_hard: float) -> void:
+	pass
+
+
 ## In the air: he turns over (flip), if nothing keeps him from it: a cut, a gun that stays on what he aims at.
 func turns_over(axis: Vector3, times: float, seconds: float) -> void:
 	if _doing != null and _doing.act_t > _doing.act_length and not (_model != null and _carry.aims):
@@ -328,6 +333,11 @@ func end_flip() -> void:
 
 func _in_the_turn() -> Basis:
 	return Basis(_flip_axis, _flip_far * (1.0 - pow(1.0 - pow(clampf(_flip_t / _flip_len, 0.0, 1.0), 1.45), 1.9)))   # (he throws himself into it, fastest early on, and it runs out)
+
+
+## The way he goes now (m/s, in the world).
+func moves_at() -> Vector3:
+	return _doing.velocity if _doing != null else Vector3.ZERO
 
 
 func flipping() -> bool:

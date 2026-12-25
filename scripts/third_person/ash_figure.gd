@@ -117,6 +117,19 @@ func _shoots(much: float) -> void:
 	_long_way = Vector3.FORWARD
 
 
+## A shot goes through all of her: her right shoulder back, her chest and hips with it, her free arm flies out, and she's back on her springs. (Where the gun
+## points doesn't change.)
+func shot(hard: float) -> void:
+	if _now.size() != BodyPose.PARTS or _fresh or _doing.dead or _doing.lying:
+		return
+	var much := lerpf(0.30, 1.6, hard) * liveliness
+	_shove(BodyPose.CHEST, Vector3(0.20, -0.24, -0.05) * much, 0.45)
+	_shove(BodyPose.HIPS, Vector3(0.06, -0.09, 0.0) * much, 0.2)
+	_shove(BodyPose.HEAD, Vector3(-0.08, 0.10, 0.0) * much, 0.2)   # (her eyes stay on it)
+	_shove(BodyPose.HIPS_AT, Vector3(0.0, -0.02, 0.06) * much, 0.12)
+	_shove(BodyPose.LEFT_AT, Vector3(-0.16, 0.10, 0.14) * much, 0.3)
+
+
 func _whole(delta: float) -> void:
 	super(delta)
 	var d := _doing
@@ -158,7 +171,10 @@ var _unstretched := Transform3D.IDENTITY   ## from where something would be on h
 ## The line of a cut is the one that hits, however much she stretches just then.
 func _on_its_line(p: BladePose) -> Transform3D:
 	var at := super(p)
-	return Transform3D(BladePose.edge_on(_unstretched.basis * at.basis.y, _unstretched.basis * at.basis.x), _unstretched * at.origin)
+	var on := Transform3D(BladePose.edge_on(_unstretched.basis * at.basis.y, _unstretched.basis * at.basis.x), _unstretched * at.origin)
+	if _s.swing == null or _s.act_t <= _s.swing.cuts_till():
+		return on
+	return on.interpolate_with(at, smoothstep(0.0, 0.04, _s.act_t - _s.swing.cuts_till()))   # (it's through: from here on the blade goes with her, squashed as she is)
 
 
 # ---------------------------------------------------------------- what she adds to how she stands
@@ -195,8 +211,8 @@ func _wanted(going: Vector3, flat: Vector3) -> void:
 		var dips := 1.0 - smoothstep(0.03, 0.07, _set_off)
 		var goes := smoothstep(0.03, 0.09, _set_off) * (1.0 - smoothstep(0.14, 0.42, _set_off))
 		var from_still := 1.0 if _dashed > 0.5 and _slid > 0.5 and _landed > 0.4 else 0.0
-		_want[BodyPose.HIPS_AT] += Vector3(0.0, -0.09 * dips - 0.10 * goes, 0.0) * from_still * lively
-		_want[BodyPose.CHEST].x += (0.22 * dips - 0.24 * goes) * from_still * lively
+		_want[BodyPose.HIPS_AT] += Vector3(0.0, -0.05 * dips - 0.02 * goes, 0.0) * from_still * lively
+		_want[BodyPose.CHEST].x += (0.14 * dips - 0.04 * goes) * from_still * lively
 	elif speed < 0.6:
 		if _braked < 0.6:   # (she stops: over her front foot, then back over the other)
 			var back := smoothstep(0.16, 0.28, _braked) * (1.0 - smoothstep(0.30, 0.60, _braked)) * _brake * lively
@@ -371,6 +387,8 @@ func _wound_up() -> PackedVector3Array:
 	return BodyPose.mix(low, _pose[&"wind_over"], smoothstep(-0.1, 0.6, _next.y))
 
 
+const LEANS_IN := Vector2(-0.30, -0.80)   ## radians: a cut to her right: how far her chest leans forward at least, and turns that way at most, till the blade is through
+
 func _with_cut() -> void:
 	var s := _s
 	if s.act != "swing" or s.act_t >= s.act_length or _path == null or s.swing == null or s.lying or s.sliding or _from_dash:
@@ -419,6 +437,10 @@ func _with_cut() -> void:
 	var over := 0.42 * liveliness * (1.0 if stands else 0.6) * (1.0 - smoothstep(0.02, 0.13, t))
 	for i: int in [BodyPose.HIPS_AT, BodyPose.HIPS, BodyPose.CHEST, BodyPose.LEFT_AT]:
 		_want[i] += (blow[i] - before[i]) * over
+	if way < 0.0:   # (to her right the blade goes far out ahead: she leans into it as long as it cuts, or her arm is too short for its line)
+		var chest := _want[BodyPose.CHEST]
+		var leans := Vector3(minf(chest.x, LEANS_IN.x), maxf(chest.y, LEANS_IN.y), chest.z)
+		_want[BodyPose.CHEST] = chest.lerp(leans, 1.0 - smoothstep(s.swing.cuts_till() + STOPS.x, s.swing.cuts_till() + STOPS.y, t))
 	_want[BodyPose.HIPS_AT].y = maxf(_want[BodyPose.HIPS_AT].y, 0.55) if stands else _want[BodyPose.HIPS_AT].y
 	if t > ends - 0.06:   # (from her left the blade comes round in front of her)
 		_round_in_front(pose, before, smoothstep(ends - 0.03, s.act_length, t))

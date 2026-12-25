@@ -2,7 +2,7 @@ extends SceneTree
 ## Writes Ash's meshes for the game out of what ash.js drew: assets/models/ash/ash_body.res (one mesh, a bone for each part of her, lighter versions for smaller on
 ## screen) and hand_*.res. Run by ash.sh.
 ##   godot --headless --path . -s res://tools/bodies/ash/save_ash.gd -- --lab-defaults dir=<folder> [try: they are written into that folder instead]
-const HANDS := {"hand_round_r": ["r", "l"], "hand_gun_r": ["r"], "hand_open_r": ["r"], "hand_fist_r": ["l"]}   ## which sides of each hand are used
+const HANDS := {"hand_round_r": ["r", "l"], "hand_gun_r": ["r"], "hand_open_r": ["r", "l"], "hand_fist_r": ["l"]}   ## which sides of each hand are used
 const ARMS := 4   ## (the first of her limbs' bones; upper_r, fore_r, then the left ones)
 const LEGS := 8
 var dir := ""

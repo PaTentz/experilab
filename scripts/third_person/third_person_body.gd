@@ -114,6 +114,8 @@ func setup(p: Player) -> void:
 	p.hurt.connect(_on_hurt)
 	p.gun.fired.connect(func() -> void:
 		_act("kick")
+		if visible:
+			him.shot(GunFeel.weight(p.gun, p.gun.last_shot))
 		if _held() != null and visible:
 			_held().fired())
 	_conditions.named = false
@@ -124,12 +126,18 @@ func setup(p: Player) -> void:
 	add_child(_flash)
 
 
+## (Lab) That colour is painted on the hunter only: Ash has her own.
+func lab_needs() -> Dictionary:
+	return {"glow": {"who": [0]}}
+
+
 ## The body of the one you play (`who`), in the place of the one before.
 func _become() -> void:
 	if him != null:
 		remove_child(him)
 		him.queue_free()   # (the weapons in his hand go with him)
 		_models.clear()
+		player.gun.view.outside = null   # (it aimed from the one in his hand)
 		_held_slot = -1
 		_faded.clear()
 		arcs.clear()

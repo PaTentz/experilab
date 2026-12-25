@@ -63,7 +63,7 @@ func _body_checks() -> void:
 	root.add_child(figure)
 	var same: Array = known.duplicate()
 	same = same.filter(func(f: String) -> bool: return folder.has(f) and her._pose[StringName(f.get_basename())] == figure._pose[StringName(f.get_basename())])
-	_check_all("another body: she stands and moves her own way, and he keeps his poses", {"no stray files": strays.is_empty(), "many of her own": folder.size() >= 20, "none the same as his": same.is_empty(),
+	_check_all("another body: she stands and moves her own way, and he keeps his poses", {"no stray files": strays.is_empty(), "only lying down is his": Array(known).filter(func(f: String) -> bool: return not folder.has(f)) == ["down.tres"], "none the same as his": same.is_empty(),
 		"every one he has": figure._pose.keys().all(func(n: StringName) -> bool: return her._pose.has(n)), "his are his": figure._pose[&"ready"] == (load("res://resources/third_person/poses/ready.tres") as BodyPose).parts()},
 		{"strays": strays, "hers": folder.size(), "same": same})
 	figure.queue_free()
@@ -74,9 +74,13 @@ func _body_checks() -> void:
 	third.body.see_through = 0.6
 	third.body._fade()
 	var faded: bool = soft.all(func(s) -> bool: return absf(s.transparency - 0.6) < 0.01)
+	var plates: Array = her.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return m.is_visible_in_tree() and m.material_override == null and m.mesh != null and m.mesh.get_surface_count() > 0 and m.mesh.surface_get_material(0) == load("res://assets/materials/ash/body.tres"))
+	var no_insides: bool = plates.size() >= 3 and plates.all(func(m: Node) -> bool: return m.get_instance_shader_parameter(&"fading") > 0.0)
 	third.body.see_through = 0.0
 	third.body._fade()
-	_check("another body: very near the camera her hair goes see-through with her, and comes back", faded and soft.all(func(s) -> bool: return s.transparency < 0.01))
+	_check_all("another body: very near the camera her hair goes see-through with her, and comes back", {"her hair": faded and soft.all(func(s) -> bool: return s.transparency < 0.01),
+		"never the insides of her armour": no_insides and plates.all(func(m: Node) -> bool: return not m.get_instance_shader_parameter(&"fading"))}, {"plates": plates.size()})
+	await _ghost_checks(p, third)
 	# A dash leaves her shape behind, hair and all; back to him, and the next one leaves his.
 	var left: int = third.body.left_behind.left
 	await _dash_once(p)
@@ -204,6 +208,9 @@ func _move_checks() -> void:
 		await _until(func() -> bool: return p.is_on_floor() and not p.slam.active(), 120)
 		_check_all("another body: %s, with her" % what, {"it happened": seen.it > 2, "she's whole": whole, "not stretched out of shape": worst["taller or longer"] <= AshFigure.MOST},
 			{"seen": seen, "worst": worst})
+	await _shot_checks(p, third)
+	await _small_checks(p, third)
+	her = third.body.him
 	# Switched off in the Lab, she neither squashes nor spins.
 	var lively := [her.liveliness, her.spins]
 	her.liveliness = 0.0
@@ -228,6 +235,150 @@ func _move_checks() -> void:
 	_check_all("another body: how lively she is can be turned down to nothing", {"she landed": landed, "stiff at 0": most < 0.001, "no turn": her.flips == before, "she squashes as she is": livelier > 0.03}, {"at 0": most, "as she is": livelier})
 	lab.set_value("Third person", "who", null)
 	await _mode_back()
+
+
+## What a dash leaves behind is solid: straight ahead it would stand between her and the camera. There it isn't drawn; dashing sideways it is.
+func _ghost_checks(p, third) -> void:
+	var seen := {}
+	for key: String in ["move_forward", "move_right"]:
+		_put(p, OPEN)
+		await _frames(20)
+		var in_front := 0.0
+		var beside := 0.0
+		var before: int = third.body.left_behind.left
+		Input.action_press(key)
+		await _frames(6)
+		Input.action_press("dash")
+		for i in 16:
+			await process_frame
+			var cam: Vector3 = root.get_camera_3d().global_position
+			var her: Vector3 = third.body.him.global_position + Vector3.UP
+			for g in third.body.left_behind._ghosts:
+				if not g.node.visible:
+					continue
+				var it: Vector3 = g.node.global_position + Vector3.UP
+				var off := it.distance_to(Geometry3D.get_closest_point_to_segment(it, cam, her))
+				var drawn: float = g.parts[0].get_instance_shader_parameter(&"left")
+				if off < 0.4 and it.distance_to(her) > 0.8:
+					in_front = maxf(in_front, drawn)
+				elif off > 1.5:
+					beside = maxf(beside, drawn)
+		Input.action_release("dash")
+		Input.action_release(key)
+		seen[key] = {"left": third.body.left_behind.left - before, "in front of her": snappedf(in_front, 0.01), "beside her": snappedf(beside, 0.01)}
+		await _frames(30)
+	_check_all("another body: the shapes a dash leaves never stand in front of her", {"straight on": seen["move_forward"]["left"] >= 3 and seen["move_forward"]["in front of her"] < 0.05,
+		"sideways you see them": seen["move_right"]["left"] >= 3 and seen["move_right"]["beside her"] > 0.5}, seen)
+
+
+## A shot goes through all of her (the hunter's body stays as it is), more of it the heavier it is, and where the gun points doesn't change by it.
+func _shot_checks(p, third) -> void:
+	p.arsenal.set_weapon(Weapons.slot_of(&"pistol"))
+	_put(p, OPEN)
+	await _frames(70)
+	var her = third.body.him
+	var moved := []
+	for hard: float in [-1.0, 0.3, 1.0]:   # (the first with the button)
+		await _frames(50)
+		var chest: Basis = her._chest.basis
+		var hand: Vector3 = her._hand_at[1].origin
+		var aim: Vector3 = her.held.global_basis.z.normalized()
+		if hard < 0.0:
+			Input.action_press("fire")
+		else:
+			her.shot(hard)
+		var most := [0.0, 0.0, 0.0]
+		for i in 20:
+			await _frames(1)
+			most[0] = maxf(most[0], rad_to_deg((chest.inverse() * her._chest.basis).get_rotation_quaternion().get_angle()))
+			most[1] = maxf(most[1], hand.distance_to(her._hand_at[1].origin))
+			most[2] = maxf(most[2], rad_to_deg(aim.angle_to(her.held.global_basis.z.normalized())))
+		Input.action_release("fire")
+		moved.append(most)
+	_check_all("another body: a shot goes through all of her, a charged one more, and her gun stays on what you aim at", {"she feels it": moved[0][0] > 5.0 and moved[0][1] > 0.06,
+		"more of it": moved[2][0] > moved[1][0] * 1.7, "her chest doesn't move the gun": moved[1][2] < 0.5 and moved[2][2] < 0.5}, {"chest (degrees), free hand (m), gun (degrees)": moved})
+	# Played as someone else with a gun in the hand: your shots don't look for the one in her hand any more.
+	var had: bool = p.gun.view.outside != null
+	third.body.who = 0
+	var none: bool = p.gun.view.outside == null
+	await _frames(5)
+	var his: bool = p.gun.view.outside != null and third.body.him.is_ancestor_of(p.gun.view.outside)
+	third.body.who = 1
+	await _frames(5)
+	_check("another body: picked with a gun in the hand, the shots come out of the one in the new hand", had and none and his and third.body.him.is_ancestor_of(p.gun.view.outside), [had, none, his])
+	p.arsenal.set_weapon(Weapons.slot_of(&"sword"))
+	await _frames(40)
+
+
+func _small_checks(p, third) -> void:
+	var her = third.body.him
+	# Left standing she stands tall, ready to fight and at rest: her legs nearly straight, her feet close under her.
+	var stood := []
+	for at: float in [1.0, AshFigure.CALM_AFTER + 1.0]:
+		_put(p, OPEN)
+		await _frames(30)
+		third.body._state.busy = at
+		await _frames(60)
+		var hips: float = her._now[BodyPose.HIPS_AT].y
+		stood.append([hips, absf(her._foot[0].x - her._foot[1].x), absf(her._foot[0].z - her._foot[1].z)])
+	_check("another body: she stands tall, no crouch and no legs apart", stood.all(func(v: Array) -> bool: return v[0] > 0.98 and v[1] < 0.36 and v[2] < 0.36), {"hips up, feet apart (sideways, ahead)": stood})
+	# Every jump stretches her, however like the last one it is.
+	var stretched := []
+	for i in 3:
+		_put(p, OPEN)
+		await _frames(45)
+		Input.action_press("jump")
+		var most := 0.0
+		for f in 20:
+			await _frames(1)
+			most = maxf(most, her.stretch.x)
+		Input.action_release("jump")
+		stretched.append(most)
+		await _until(func() -> bool: return p.is_on_floor(), 120)
+	_check("another body: every jump stretches her, the next one as much as the first", stretched.min() > 0.05 and stretched.max() - stretched.min() < 0.02, stretched)
+	# Off in the middle of turning the sword over at rest: it goes back into the run from where it is, it doesn't jump there.
+	var jumped := []
+	for at: float in [-1.0, 0.6]:   # (first: she sets off with the sword at rest)
+		_put(p, OPEN)
+		await _frames(30)
+		third.body._state.busy = AshFigure.CALM_AFTER + 1.6 + at if at > 0.0 else 0.0
+		await _frames(1)
+		var played: float = her._plays
+		var was: Quaternion = her._blade_at.basis.get_rotation_quaternion()
+		var most := 0.0
+		Input.action_press("move_forward")
+		for f in 24:
+			await _frames(1)
+			var now: Quaternion = her._blade_at.basis.get_rotation_quaternion()
+			most = maxf(most, rad_to_deg(was.angle_to(now)))
+			was = now
+		Input.action_release("move_forward")
+		jumped.append([played, most, her._plays])
+		await _frames(30)
+	_check_all("another body: she sets off while she turns the sword over in her hand, and it glides back", {"she was turning it": jumped[1][0] > 0.2 and jumped[1][0] < 1.1, "she ran": jumped[1][2] < 0.0,
+		"it doesn't jump": jumped[1][1] < 60.0}, {"[seconds into it, most degrees in a frame, after]": jumped})
+	# Her hand is on the edge as she climbs, the one made for that side.
+	var open: Mesh = (her.get_node("Figure/HandL/Open/Mesh") as MeshInstance3D).mesh
+	_check("another body: her open left hand is a left one", open == load("res://assets/models/ash/hand_open_l.res") and (her.get_node("Figure/HandL/Open/Mesh") as Node3D).global_basis.determinant() > 0.0, open.resource_path)
+	var mantle: Object = p.mantle
+	var on := [mantle.mantle_enabled, mantle.mantle_from_ground]
+	mantle.mantle_enabled = true
+	mantle.mantle_from_ground = true
+	_put(p, Vector3(14, 0.1, 36))
+	await _frames(25)
+	Input.action_press("move_forward")
+	var climbed := await _until(func() -> bool: return mantle.active(), 90)
+	var nearest := INF
+	while mantle.active():
+		if her._hand_for[1] == &"edge":
+			var hand: Vector3 = her.figure.global_transform * (her._hand_at[1] as Transform3D).origin
+			nearest = minf(nearest, absf(hand.y - 1.4) + absf(hand.z - 31.5) + her.falls_short[1])
+		await _frames(1)
+	Input.action_release("move_forward")
+	mantle.mantle_enabled = on[0]
+	mantle.mantle_from_ground = on[1]
+	_check("another body: she climbs a ledge with her hand on its edge", climbed and nearest < 0.12, nearest)
+	await _until(func() -> bool: return p.is_on_floor(), 60)
 
 
 ## Physics frames from the key till a cut hits the dummy in front (0: it never did).
@@ -268,12 +419,16 @@ class Head:
 	var into_back := 0.0  ## ...as many metres in her back, a moment after it flew into it
 	var stretched := 0.0  ## how much longer than it is a strand ever was
 
-	func _init(home: Node) -> void:
-		hair = FlowingStrands.new()
-		hair.strands = load("res://assets/models/ash/hair.res")
-		hair.look = load("res://assets/materials/ash/hair.tres")
+	## `what`: "hair", or "sash" (the cloth at her hips), set as she has it.
+	func _init(home: Node, what := "hair") -> void:
+		var hers := (load("res://scenes/third_person/ash.tscn") as PackedScene).instantiate()
+		hair = hers.get_node(what.capitalize())
+		hers.remove_child(hair)
+		hers.free()
+		hair.owner = null
 		home.add_child(hair)
 		hair.flow(neck, chest, 0.0, true)
+		hair.finish()
 
 	func go(speed: Vector3, seconds: float, fps: int, turns := 0.0) -> void:
 		for i in roundi(seconds * fps):
@@ -282,6 +437,7 @@ class Head:
 			neck.basis = neck.basis.rotated(Vector3.UP, turns / fps)
 			chest.basis = neck.basis
 			hair.flow(neck, chest, 1.0 / fps, false)
+			hair.finish()
 			_look()
 
 	## A jump: up at 12 m/s, slowed by gravity, down again. How high the ends of her hair ever came, from her neck.
@@ -307,6 +463,18 @@ class Head:
 			if i % s.per > 0:
 				stretched = maxf(stretched, hair._at[i].distance_to(hair._at[i - 1]) / hair._apart[i])
 
+	## How steeply it hangs, all of it that hangs free: 90 = straight down, 0 = level (degrees).
+	func hangs() -> float:
+		var sum := 0.0
+		var n := 0
+		var s := hair.strands
+		for i in s.points.size():
+			if i % s.per > 2:
+				var way := (hair._at[i] - hair._at[i - 1]).normalized()
+				sum += rad_to_deg(asin(clampf(-way.y, -1.0, 1.0)))
+				n += 1
+		return sum / n
+
 	## The middle of all the ends, from her neck.
 	func ends() -> Vector3:
 		var sum := Vector3.ZERO
@@ -317,7 +485,7 @@ class Head:
 			sum += hair._at[i * per + per - 1] - neck.origin
 		return sum / n
 
-	## How often the flat side of her locks turns over at once: [along one strand, more than 60 degrees from one point to the next beyond what the strand itself turns; between the two strands a lock lies on, against each other].
+	## How often the flat side of her locks turns over at once: [along one strand, more than 90 degrees from one point to the next beyond what the strand itself turns (a hairpin in it is left out: which way it turned there can't be told); between the two strands a lock lies on, against each other].
 	func turned_over() -> Array:
 		var per := hair.strands.per
 		@warning_ignore("integer_division")
@@ -328,9 +496,10 @@ class Head:
 				var way := (hair._at[s * per + i] - hair._at[s * per + i - 1]).normalized()
 				var before := (hair._at[s * per + i - 1] - hair._at[s * per + i - 2]).normalized()
 				var side := _outer(s, i - 1)
-				if before.dot(way) > -0.9:
-					side = Quaternion(before, way) * side
-				seen[0] += int(side.angle_to(_outer(s, i)) > deg_to_rad(60.0))
+				if before.dot(way) < -0.3:
+					continue
+				side = Quaternion(before, way) * side
+				seen[0] += int(side.angle_to(_outer(s, i)) > deg_to_rad(90.0))
 		var on: PackedFloat32Array = hair.strands.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
 		var pairs := {}
 		for v in range(0, on.size(), 4):
@@ -380,9 +549,28 @@ func _hair_checks() -> void:
 		{"told": told.values().map(func(a: Array) -> Array: return [a[6], a[7], a[8]])})
 	var apart := 0.0
 	for fps: int in [30, 180]:
-		for i in [0, 1, 3, 4]:
+		for i in 5:
 			apart = maxf(apart, (told[fps][i] as Vector3).distance_to(t[i]))
-	_check("her hair: it moves the same at 30, 60 and 180 frames a second", apart < 0.16, [apart, told])
+	_check("her hair: it moves the same at 30, 60 and 180 frames a second", apart < 0.02, [apart, told])
+	var cloth := {}
+	for fps: int in [60, 180]:
+		var c := Head.new(root, "sash")
+		var rest := c.ends()
+		c.go(Vector3(0, 0, -15), 0.7, fps)
+		var run := c.ends()
+		c.go(Vector3.ZERO, 0.12, fps)
+		cloth[fps] = [rest, run, c.ends()]
+		c.hair.free()
+	_check_all("the cloth at her hips: it blows out behind her as she runs, the same at 60 and 180 frames a second", {"behind": cloth[60][1].z > cloth[60][0].z + 0.2,
+		"same": range(3).all(func(i: int) -> bool: return cloth[60][i].distance_to(cloth[180][i]) < 0.03)}, cloth)
+	# Her head bowed (she looks steeply down, or kneels dead): it hangs, it doesn't stand out behind her as it's combed.
+	var bows := Head.new(root)
+	bows.go(Vector3.ZERO, 1.0, 60)
+	var stood := bows.hangs()
+	bows.neck.basis = Basis(Vector3.RIGHT, deg_to_rad(-70.0))
+	bows.go(Vector3.ZERO, 2.0, 60)
+	_check("her hair: her head bowed, it hangs down", stood > 50.0 and bows.hangs() > 50.0, [stood, bows.hangs()])
+	bows.hair.free()
 	var highest := {}
 	for fps: int in [30, 60, 180]:
 		var jumps := Head.new(root)
@@ -396,11 +584,13 @@ func _hair_checks() -> void:
 	h.neck.origin += Vector3(40, 3, 0)
 	h.chest.origin += Vector3(40, 3, 0)
 	h.hair.flow(h.neck, h.chest, 1.0 / 60.0, false)
+	h.hair.finish()
 	var far := 0.0
 	for i in h.hair._at.size():
 		far = maxf(far, h.hair._at[i].distance_to(h.neck * h.hair.strands.points[i]))
 	var was: PackedVector3Array = h.hair._at.duplicate()
 	h.hair.flow(h.neck, h.chest, 0.0, false)
+	h.hair.finish()
 	_check("her hair: put somewhere else she has it with her at once, and with the menu open it stands still", far < 0.1 and was == h.hair._at, far)
 	h.hair.free()
 	# Whichever way the wind comes from, its locks keep the same side out (turned over they show as holes and wedges in it).
@@ -410,7 +600,7 @@ func _hair_checks() -> void:
 		h.go(wind, 1.5, 60)
 		winds[wind] = h.turned_over()
 		h.hair.free()
-	_check("her hair: its locks keep the same side out in every wind", winds.values().all(func(a: Array) -> bool: return a[0] <= 1 and a[2] > 100 and a[1] < a[2] * 0.12), winds)
+	_check("her hair: its locks keep the same side out in every wind", winds.values().all(func(a: Array) -> bool: return a[0] == 0 and a[2] > 100 and a[1] < a[2] * 0.12), winds)
 	# What it costs (the middle one of several goes: the computer may be busy with something else for a moment).
 	h = Head.new(root)
 	var goes: Array[float] = []
