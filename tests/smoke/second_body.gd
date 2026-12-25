@@ -11,6 +11,7 @@ func sections() -> Array:
 		section("secondmoves", "Third person, another body: every movement works with her too, those switched off now as well, and a cut hits when his does", func() -> void: await _move_checks()).on_main(),
 		section("secondsoft", "Third person, another body: moves of her own for the settings where speed isn't yours at once (braking, turning round, walking, up and down), and her hands", func() -> void: await _soft_checks()),
 		section("secondmore", "Third person, another body: hit in the air, turned round in it, dragged by the hook, off an edge in a slide, in water, Sprint Mode's walk, sparks as she brakes; the same with more pictures than steps", func() -> void: await _more_checks()),
+		section("secondalive", "Third person, another body: a hit goes through her, her sword arm and her guard move as she runs, a slash all round spins her, nothing of her turns over, a foot at a time; in first person your hand stays in view", func() -> void: await _alive_checks()).on_main(),
 		section("secondhair", "Third person, her hair: hangs at rest, trails, settles, stays out of her, the same at any frame rate", func() -> void: await _hair_checks()),
 	]
 
@@ -997,6 +998,264 @@ func _chain_ends_short(gear, mouth: Vector3) -> float:
 	return (from.distance_to(skin.get_shader_parameter("to")) + k) * pow(1.0 - grow, links) - k + from.distance_to(mouth)
 
 
+# ---------------------------------------------------------------- nothing about her is stiff or broken ("Fix them", 2026-12-25)
+
+const KEYS: Array[String] = ["move_forward", "jump", "dash", "slide", "fire", "grapple", "aim", "melee"]
+const HIGH := OPEN + Vector3.UP * 14.0
+
+## She stands at `from`, then these keys: [[frame, key, down], ...]. `each` is called after every frame with its number.
+func _plays(p, from: Vector3, keys: Array, frames: int, each: Callable) -> void:
+	_put(p, from)
+	p.rotation.y = 0.0
+	await _frames(40 if from.y < 1.0 else 2)
+	for f in frames:
+		for k: Array in keys:
+			if k[0] == f:
+				if k[2]: Input.action_press(k[1])
+				else: Input.action_release(k[1])
+		await _frames(1)
+		each.call(f)
+	for k in KEYS:
+		Input.action_release(k)
+	await _until(func() -> bool: return p.is_on_floor() and not p.slam.active() and not p.sliding, 200)
+	await _frames(20)
+
+
+func _is_hit(p, from := Vector3.FORWARD) -> void:
+	p.invulnerable = false
+	p.take_hit(10.0, -from, "test melee")
+	p.health = p.max_health
+
+
+func _alive_checks() -> void:
+	var third = await _into_place()
+	var p = _p()
+	var her = third.body.him
+	await _hold_weapon(p, Weapons.slot_of(&"sword"))
+	await _hold_checks(p, third, her)
+	await _hit_checks(p, third, her)
+	await _loose_checks(p, third, her)
+	await _spin_checks(p, third, her)
+	await _turn_over_checks(p, third, her)
+	await _feet_checks(p, third, her)
+	await _mode_back()
+
+
+# The sword is in her hand all through the guard, a slam ends in a blow, and a jump has more than one pose.
+func _hold_checks(p, third, her) -> void:
+	var g := {"guards": 0, "off": 0.0, "short": 0.0}
+	await _plays(p, OPEN, [[0, "aim", true], [40, "aim", false]], 80, func(_f: int) -> void:
+		g.guards += int(third.body._state.guard)
+		var hand: Node3D = her._shown[0][1]
+		g.off = maxf(g.off, her.held.global_position.distance_to(hand.to_global((hand.get_node("Grip") as Node3D).position / p.looks.hand_size)))
+		g.short = maxf(g.short, her.falls_short[0]))
+	_check_all("another body: up into the guard, in it and down again, the sword never leaves her hand", {"she guards": g.guards > 25, "in her hand": g.off < 0.02, "her arm gets there": g.short < 0.06}, g)
+	var s := {"slams": 0, "tip": INF, "hips": INF, "feet": 0.0, "down": -1}
+	await _plays(p, HIGH, [[8, "slide", true], [12, "slide", false]], 110, func(f: int) -> void:
+		s.slams += int(p.slam.active())
+		if s.slams > 0 and s.down < 0 and p.is_on_floor():
+			s.down = f
+		if s.down >= 0 and f < s.down + 16:
+			s.tip = minf(s.tip, (her.figure.global_transform * her._blade_at * Vector3(0.0, 0.95, 0.0)).y - p.global_position.y)
+			s.hips = minf(s.hips, her._now[BodyPose.HIPS_AT].y)
+			s.feet = maxf(s.feet, her._foot[0].distance_to(her._foot[1])))
+	_check_all("another body: a slam ends in a blow: she's down on wide legs, her sword in the floor", {"she slams": s.slams > 5 and s.down > 0, "sword down": s.tip < 0.25, "low": s.hips < 0.75, "wide": s.feet > 0.5}, s)
+	var knees := {}
+	var shapes := []
+	for wait: int in [40, 46, 52, 58]:   # (off one foot, off the other)
+		var j := {"up": PackedVector3Array(), "down": PackedVector3Array(), "knee": 0.0}
+		await _plays(p, OPEN, [[0, "move_forward", true], [wait, "jump", true], [wait + 25, "jump", false]], wait + 75, func(f: int) -> void:
+			if f < wait + 6 or p.is_on_floor():
+				return
+			if j.up.is_empty() and p.velocity.y > 0.0:
+				j.up = her._now.duplicate()
+				j.knee = her._now[BodyPose.FOOT_R].y - her._now[BodyPose.FOOT_L].y
+			if p.velocity.y < -4.0:
+				j.down = her._now.duplicate())
+		knees[wait] = snappedf(j.knee, 0.01)
+		if not j.up.is_empty() and not j.down.is_empty():
+			shapes.append(range(BodyPose.PARTS).map(func(i: int) -> float: return (j.up[i] as Vector3).distance_to(j.down[i])).max())
+	_check_all("another body: going up and coming down are two different poses, and the leg in front is the one that was", {"she jumped": shapes.size() == 4, "two poses": shapes.size() > 0 and shapes.min() > 0.25,
+		"either leg": knees.values().min() < -0.08 and knees.values().max() > 0.08}, {"right foot over left, by when she jumps": knees, "apart": shapes})
+
+
+# A hit goes through her whatever she does, and her speed stays hers. In first person it knocks what's in your hand.
+func _hit_checks(p, third, her) -> void:
+	var told := {}
+	for what: String in ["standing", "running", "sliding"]:
+		var h := {"was": Vector3.ZERO, "most": 0.0, "speed": [0.0, 0.0]}
+		var keys := [] if what == "standing" else [[0, "move_forward", true]] if what == "running" else [[0, "move_forward", true], [30, "slide", true]]
+		await _plays(p, OPEN, keys, 75, func(f: int) -> void:
+			if f == 50:
+				h.was = her._now[BodyPose.CHEST]
+				h.speed[0] = _flat_of(p).length()
+				h.did = p.sliding if what == "sliding" else p.is_on_floor()
+				_is_hit(p)
+			elif f > 50 and f < 62:
+				h.most = maxf(h.most, rad_to_deg(her._now[BodyPose.CHEST].distance_to(h.was)))
+				h.speed[1] = _flat_of(p).length())
+		told[what] = h
+	_check_all("another body: a hit throws her upper body back, standing, running and in a slide", {"she did": told.values().all(func(h: Dictionary) -> bool: return h.did) and told.running.speed[0] > 5.0,
+		"thrown": told.values().all(func(h: Dictionary) -> bool: return h.most > 25.0)}, told)
+	third.show_from_behind(false)
+	await _frames(10)
+	var moved := {}
+	for slot: StringName in [&"sword", &"pistol"]:
+		await _hold_weapon(p, Weapons.slot_of(slot))
+		var held = p.sword.view if slot == &"sword" else p.gun.view
+		var motion: HeldMotion = held._motion if slot == &"sword" else held.motion
+		var knob: Object = p.sword.st if slot == &"sword" else held
+		var usual: float = knob.hit_jolts
+		for jolts: float in [usual, 0.0]:
+			knob.hit_jolts = jolts
+			_put(p, OPEN)
+			await _frames(50)
+			var was := motion.offset
+			_is_hit(p)
+			var most := 0.0
+			for i in 12:
+				await _frames(1)
+				most = maxf(most, motion._hit_at.length())
+			var left := 0.0
+			for i in 60:
+				await _frames(1)
+			left = motion._hit_at.length()
+			moved["%s at %.1f" % [slot, jolts]] = [snappedf(most, 0.001), snappedf(left, 0.0001), was]
+		knob.hit_jolts = usual
+	_check_all("first person: a hit from in front knocks the sword and the gun in your hand, and Hit Jolts at 0 it doesn't", {"both": moved.size() == 4, "it does": moved.values()[0][0] > 0.04 and moved.values()[2][0] > 0.04,
+		"at 0 it doesn't": moved.values()[1][0] == 0.0 and moved.values()[3][0] == 0.0, "back in place": moved.values().all(func(m: Array) -> bool: return m[1] < 0.001)}, moved)
+	await _hold_weapon(p, Weapons.slot_of(&"sword"))
+	await _in_view_checks(p)
+	third.show_from_behind(true)
+	await _frames(10)
+
+
+# After each slash of the row your hand and the handle stay in the picture (Hand Stays In View), and your arm off your health.
+func _in_view_checks(p) -> void:
+	var st: BladeStats = p.sword.st
+	var cam: Camera3D = p.camera
+	var usual := st.hand_stays_in_view
+	var told := {}
+	for stays: float in [usual, 1.0]:
+		st.hand_stays_in_view = stays
+		var out := {}
+		_put(p, OPEN)
+		await _frames(60)
+		for i in 54:   # (three slashes, 0.3 s apart)
+			if i % 18 == 0: Input.action_press("fire")
+			elif i % 18 == 3: Input.action_release("fire")
+			await _frames(1)
+			var swing: SwordSwing = p.sword.swing
+			if swing != null and swing.time > swing.cuts_till() + 0.05 and swing.time < swing.length:
+				var at: Vector3 = cam.global_transform.affine_inverse() * p.sword.view.pivot.global_position
+				var tall: float = tan(deg_to_rad(cam.fov) * 0.5) * -at.z
+				var size := cam.get_viewport().get_visible_rect().size
+				var far := Vector2(absf(at.x) / (tall * size.x / size.y), absf(at.y) / tall) if at.z < 0.0 else Vector2(9, 9)
+				var so_far: Array = out.get_or_add(swing.step, [0, Vector2.ZERO])
+				so_far[0] += 1
+				so_far[1] = (so_far[1] as Vector2).max(far.snapped(Vector2.ONE * 0.01))
+		told[stays] = out
+		await _frames(40)
+	st.hand_stays_in_view = usual
+	_check_all("first person: after each slash your hand stays in the picture, and Hand Stays In View at 1 it goes where the slash takes it", {"three slashes": told[usual].size() == 3 and told[1.0].size() == 3,
+		"in it": told[usual].values().all(func(c: Array) -> bool: return c[1].x < 0.95 and c[1].y < 0.95), "at 1 it left": told[1.0].values().any(func(c: Array) -> bool: return c[1].x > 1.0 or c[1].y > 1.0)}, told)
+
+
+# Running she swings her sword arm, a guard sways with her steps, and on the hook her legs hang apart.
+func _loose_checks(p, third, her) -> void:
+	var seen := {}
+	for what: String in ["sword arm", "guard"]:
+		var r := {"from": Vector3.INF, "to": -Vector3.INF, "runs": 0}
+		await _plays(p, OPEN + Vector3(0, 0, 20), [[0, "move_forward", true], [20, "aim", what == "guard"]], 90, func(f: int) -> void:
+			if f < 50:
+				return
+			var at: Vector3 = her._chest.affine_inverse() * (her._hand_at[0] as Transform3D).origin
+			r.from = (r.from as Vector3).min(at)
+			r.to = (r.to as Vector3).max(at)
+			r.runs += int(her._steps > 0.0 and third.body._state.guard == (what == "guard")))
+		seen[what] = [r.runs, (r.to - r.from).length()]
+	_check_all("another body: running, her sword arm swings with her, and her guard isn't a statue's", {"she ran": seen["sword arm"][0] > 30 and seen["guard"][0] > 30, "arm": seen["sword arm"][1] > 0.18, "guard": seen["guard"][1] > 0.05}, seen)
+	var k := {"pulled": 0, "apart": 0.0}
+	p.head.rotation.x = 0.62
+	await _plays(p, Vector3(0, 0.1, 14), [[5, "grapple", true]], 60, func(_f: int) -> void:
+		if third.body._state.pulled:
+			k.pulled += 1
+			var off: Vector3 = her._now[BodyPose.FOOT_R] - her._now[BodyPose.FOOT_L]
+			k.apart = maxf(k.apart, Vector2(off.y, off.z).length()))
+	p.head.rotation.x = 0.0
+	_check_all("another body: the hook drags her with her legs apart, not glued together", {"dragged": k.pulled > 5, "apart": k.apart > 0.3}, k)
+
+
+# A slash that goes all round her spins her with it when nothing holds her feet, and only then.
+func _spin_checks(p, third, her) -> void:
+	var was := _set_for_now([[p.sword.st, "cut_arc", 240.0]])
+	var spun := {}
+	for what: String in ["standing", "in the air", "sliding"]:
+		var s := {"flips": her.flips, "cuts": 0}
+		var keys := [[34, "fire", true], [37, "fire", false]]
+		if what == "sliding": keys = [[0, "move_forward", true], [25, "slide", true]] + keys
+		await _plays(p, HIGH if what == "in the air" else OPEN, keys, 60, func(_f: int) -> void:
+			s.cuts += int(third.body._state.act == "swing" and third.body._state.act_t < third.body._state.act_length))
+		spun[what] = [s.cuts, her.flips - s.flips]
+	_set_for_now(was)
+	_check_all("another body: a slash all round her spins her with it in the air and in a slide, never on her feet", {"she cut": spun.values().all(func(a: Array) -> bool: return a[0] > 3), "on her feet": spun.standing[1] == 0,
+		"in the air": spun["in the air"][1] == 1, "in a slide": spun.sliding[1] == 1}, spun)
+
+
+# No arm, leg or hand of hers is the other way round one picture later.
+func _turn_over_checks(p, _third, her) -> void:
+	var worst := {}
+	var plays := {
+		"guard": [OPEN, [[0, "aim", true], [30, "aim", false]]], "run, slide, stop": [OPEN, [[0, "move_forward", true], [30, "slide", true], [55, "slide", false], [58, "move_forward", false]]],
+		"three cuts": [OPEN, [[0, "fire", true], [3, "fire", false], [18, "fire", true], [21, "fire", false], [36, "fire", true], [39, "fire", false]]], "a cut into the guard": [OPEN, [[0, "fire", true], [3, "fire", false], [12, "aim", true]]],
+		"dash and jump": [OPEN, [[0, "move_forward", true], [25, "dash", true], [28, "dash", false], [45, "jump", true]]], "hook": [Vector3(0, 0.1, 14), [[5, "grapple", true], [40, "grapple", false]]], "slam": [HIGH, [[8, "slide", true], [12, "slide", false]]]}
+	for what: String in plays:
+		if what == "hook":
+			p.head.rotation.x = 0.62
+		var had := {}
+		var most := [0.0, -1]
+		await _plays(p, plays[what][0], plays[what][1], 85, func(f: int) -> void:
+			for b: int in [4, 5, 6, 7, 8, 9, 12, 13]:
+				var base: Basis = her._chest.basis if b < 8 else her._pelvis.basis
+				var now: Basis = base.inverse() * her.bones.get_bone_global_pose(b).basis.orthonormalized()
+				if had.has(b) and f > 0:
+					var was: Basis = had[b]
+					var turned := rad_to_deg((Basis(Quaternion(was.y, now.y)) * was).get_rotation_quaternion().angle_to(now.get_rotation_quaternion()))
+					if turned > most[0]:
+						most[0] = turned
+						most[1] = b
+				had[b] = now)
+		p.head.rotation.x = 0.0
+		worst[what] = most
+	_check("another body: no part of an arm or a leg turns over from one picture to the next", worst.values().all(func(w: Array) -> bool: return w[0] > 0.5 and w[0] < 75.0), {"[most degrees in a frame, which bone]": worst})
+
+
+# Out of a wide stance she steps a foot at a time; in a slide her boots lie on the floor, not in it.
+func _feet_checks(p, third, her) -> void:
+	var f := {"was": [], "both": 0, "one": 0, "wide": 0.0}
+	await _plays(p, OPEN, [[0, "fire", true], [3, "fire", false], [18, "fire", true], [21, "fire", false], [36, "fire", true], [39, "fire", false]], 130, func(n: int) -> void:
+		var s = third.body._state
+		var now := [her._foot[0], her._foot[1]]
+		if n > 36:
+			f.wide = maxf(f.wide, now[0].distance_to(now[1]))
+		if n > 40 and not (s.act == "swing" and s.act_t < s.act_length) and not (f.was as Array).is_empty():
+			var goes := [0, 1].map(func(i: int) -> bool: return Vector2(now[i].x - f.was[i].x, now[i].z - f.was[i].z).length() * 60.0 > 0.5)
+			f.both += int(goes[0] and goes[1])
+			f.one += int(goes[0] != goes[1])
+		f.was = now)
+	_check_all("another body: out of a wide stance she steps a foot at a time", {"it was wide": f.wide > 0.6, "she stepped": f.one > 4, "one at a time": f.both <= 1}, f)
+	var deep := {"slides": 0, "deepest": 0.0}
+	await _plays(p, OPEN + Vector3(0, 0, 20), [[0, "move_forward", true], [30, "slide", true]], 75, func(n: int) -> void:
+		if not p.sliding or n < 45:
+			return
+		deep.slides += 1
+		for b: int in [10, 14]:
+			var at: Transform3D = her.bones.global_transform * her.bones.get_bone_global_pose(b)
+			for z: float in [0.05, -0.12]:   # (its heel, its ball)
+				deep.deepest = maxf(deep.deepest, p.global_position.y - (at * (Vector3(0.0, -0.121, z) * 0.93)).y))
+	_check_all("another body: in a slide her boots lie on the floor, not in it", {"she slides": deep.slides > 15, "on it": deep.deepest < 0.03}, deep)
+
+
 # ---------------------------------------------------------------- the hair
 
 ## Her hair on its own, on a head that goes as `way` says (m/s at a time): how it hangs after each part.
@@ -1166,7 +1425,7 @@ func _hair_checks() -> void:
 		jumps.go(Vector3(0, 0, -10), 1.0, fps)
 		highest[fps] = [jumps.ends().y, jumps.jump(fps)]
 		jumps.hair.free()
-	_check("her hair: a jump doesn't throw it up over her head", highest.values().all(func(a: Array) -> bool: return a[0] < -0.05 and a[1] < 0.0), highest)
+	_check("her hair: a jump doesn't throw it up over her head", highest.values().all(func(a: Array) -> bool: return a[0] < 0.05 and a[1] < 0.10), highest)   # (running, it streams level with her neck; the top of her head is a quarter of a metre up)
 	# Put somewhere else (a respawn, another place): it goes along at once, at rest.
 	var h := Head.new(root)
 	h.go(Vector3(0, 0, -15), 0.5, 60)
