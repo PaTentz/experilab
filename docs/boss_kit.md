@@ -286,6 +286,7 @@ The `Mover` child decides. All of them are in scripts/enemies/movers/:
 | Mover | What it does |
 |---|---|
 | `WalkMover` | walks, with the level's navigation, round corners and up ramps |
+| `TallMover` | walks, one much taller than the others: round what hangs too low for it (`needs_room`), a little off the walls (`keeps_off`) |
 | `FlyMover` | flies at a height over where it heads; `berth` keeps it off the walls. Knocked down, it falls |
 | `WalkFlyMover` | walks and flies. Its child `Air`, a `FlyMover`, says how it flies |
 | `BurrowMover` | goes under the floor. There, only slams and blasts reach it |

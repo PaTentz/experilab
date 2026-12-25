@@ -10,6 +10,7 @@ func sections() -> Array:
 		section("backbreaker", "Backbreaker's bone hits you running straight on, misses you when you turn, and it never shoots twice from one place", func() -> void: await _shoots(_p())).on_main(),
 		section("backbreakernail", "Backbreaker's bone sent back nails it to the wall or the floor, open; blocked too early it doesn't", func() -> void: await _nailed(_p())).on_main(),
 		section("backbreakerroll", "Backbreaker rolls away from you, grows its ribs back, and stays where there's floor", func() -> void: await _rolls(_p())).on_main(),
+		section("backbreakerlow", "Backbreaker in the endless hall: it's big, and it never rolls or stands under what it doesn't fit under", func() -> void: await _under_ledges()).on_main(),
 		section("backbreakerfriend", "Backbreaker as a friend's game runs it: its ribs, and nailed in the air as it becomes yours", func() -> void: await _of_a_friend(_p())).on_main(),
 		section("backbreakerdead", "Backbreaker dies of anything, springs straight, and its body stays", func() -> void: await _dies(_p())).on_main(),
 	]
@@ -92,6 +93,18 @@ func _shoots(player) -> void:
 	_check("backbreaker: you can count the bones it has left", f.mover.ribs == f.mover.most_ribs - spots.size() and counted.size() > 10 and counted.all(func(ok: bool) -> bool: return ok), [f.mover.ribs, spots.size(), counted.size()])
 	f.queue_free()
 	player.invulnerable = false
+
+	# A cover as high as those in the endless hall: its head sees you over it, its bone wouldn't get to you.
+	await _start(player, HERE)
+	f = await _meet(player, IT, 25.0, false, {"max_health": 5000.0})
+	await _frames(20)
+	var shoot = f.move_by_id(&"shoot")
+	var open: bool = f.mover.allows(f, shoot)
+	var cover = _test_box(f.global_position.lerp(player.global_position, 8.0 / 25.0) + Vector3.UP * 1.25, Vector3(10, 2.5, 2))
+	await _frames(3)
+	_check("backbreaker: it doesn't shoot into a cover it can only see over", open and f.sees(player) and not f.mover.allows(f, shoot), [open, f.sees(player), f.mover.allows(f, shoot)])
+	cover.queue_free()
+	f.queue_free()
 	await _over(player)
 
 
@@ -135,7 +148,7 @@ func _nailed(player) -> void:
 	var chest: Vector3 = rig.chest.global_position
 	var feet: Array = rig.limbs.filter(func(l) -> bool: return l.root == rig.hips).map(func(l) -> float: return snappedf(l.foot.global_position.y - HERE.y, 0.01))
 	_check_all("backbreaker: guard right as its bone comes and it hangs nailed to the wall behind it", {"sent back": back, "nothing lost": kept, "on the wall": f.mover.on_wall and f.mover.state == Does.NAILED, "at the wall": chest.z < HERE.z - 42.8 and chest.z > HERE.z - 44.0,
-		"off the floor": feet.min() > 0.0 and chest.y > HERE.y + 3.0, "open": f.is_down()}, {"took": took, "chest": chest - HERE, "feet": feet, "state": f.mover.state})
+		"off the floor": feet.min() > 0.0 and chest.y > HERE.y + 6.0, "open": f.is_down()}, {"took": took, "chest": chest - HERE, "feet": feet, "state": f.mover.state})
 	hp = f.health.health
 	_combat().strike(f, &"sword", 10.0, chest)
 	var open: float = hp - f.health.health
@@ -156,7 +169,7 @@ func _nailed(player) -> void:
 	await _frames(40)
 	back = await _send_back(player, f, 0.0)
 	await _until(func() -> bool: return f.mover.state == Does.NAILED, 60)
-	_check("backbreaker: punched back it nails it too, as high up the wall, over a low block before it", back and f.mover.on_wall and f.mover.state == Does.NAILED and f.mover.pin.y - HERE.y > 5.0 and f.mover.pin.z < HERE.z - 43.5 and player.health >= player.max_health, [back, f.mover.state, f.mover.pin - HERE, player.max_health - player.health])
+	_check("backbreaker: punched back it nails it too, as high up the wall, over a low block before it", back and f.mover.on_wall and f.mover.state == Does.NAILED and f.mover.pin.y - HERE.y > 8.0 and f.mover.pin.z < HERE.z - 43.5 and player.health >= player.max_health, [back, f.mover.state, f.mover.pin - HERE, player.max_health - player.health])
 	low.queue_free()
 	await _hitstop_over()
 	await _until(func() -> bool: return not f.is_down() and f.mover.state != Does.NAILED, 400)
@@ -170,7 +183,8 @@ func _nailed(player) -> void:
 	player.sword.force_guard = false
 	wall.queue_free()
 
-	# No wall: to the floor.
+	# No wall it can hang on: to the floor.
+	var cover = _test_box(HERE + Vector3(0, 1.25, -44), Vector3(30, 2.5, 2))
 	_put(player, HERE)
 	f.place_at(HERE + Vector3(0, 0, -26))
 	await _frames(40)
@@ -178,7 +192,9 @@ func _nailed(player) -> void:
 	await _until(func() -> bool: return f.mover.state == Does.NAILED, 60)
 	await _hitstop_over()
 	await _frames(40)
-	_check("backbreaker: no wall behind it: nailed to the floor, on its back", back and not f.mover.on_wall and f.is_down() and rig.chest.global_position.y - HERE.y < 0.8, [back, f.mover.on_wall, rig.chest.global_position - f.global_position])
+	var hips: float = rig.hips.global_position.y - HERE.y
+	_check("backbreaker: only a low cover far behind it: nailed to the floor, on its back, none of it in the floor", hips > 0.0 and back and not f.mover.on_wall and f.is_down() and rig.chest.global_position.y - HERE.y < 0.8, [back, f.mover.on_wall, rig.chest.global_position - f.global_position, hips])
+	cover.queue_free()
 	f.queue_free()
 
 	# With the health it has: nailed, one cut ends it.
@@ -287,6 +303,124 @@ func _rolls(player) -> void:
 	await _over(player)
 
 
+# You run round the low ledges of the endless hall (four metres up: the others fit under them). It's nearly five metres high, rolled up too.
+func _under_ledges() -> void:
+	var player = await _switch_mode(33, 20)
+	var a = get_first_node_in_group("run").fight
+	a.set_physics_process(false)
+	player.invulnerable = true
+	a.layouts.change_to(0, 0.1, 0.1)
+	await _until(func() -> bool: return a.layouts.is_ready(), 1200)
+	await _frames(30)
+	_put(player, Vector3(-24, 0.1, -28))
+	var f = _spawn_fighter(Vector3(-24, 0.1, -10), {"max_health": 5000.0}, IT, a)
+	f.target = player
+	f.brain_on = true
+	f.notice()
+	await _frames(30)
+	var tall := 0.0
+	for n in f.get_node("Body").find_children("*", "VisualInstance3D", true, false):
+		if n.is_visible_in_tree():
+			tall = maxf(tall, (n.global_transform * n.get_aabb()).end.y - f.global_position.y)
+	var space = f.get_world_3d().direct_space_state
+	var under := 0
+	var shot := [0]
+	f.shot_fired.connect(func(_v) -> void: shot[0] += 1)
+	var stops := [Vector3(-24, 0, -28), Vector3(-34, 0, -10), Vector3(-34, 0, -28), Vector3(-10, 0, -20)]
+	var on := 0
+	for i in 22 * 60:
+		var to: Vector3 = (stops[on] - player.global_position) * Vector3(1, 0, 1)
+		if to.length() < 1.0 or i % 240 == 239:
+			on = (on + 1) % stops.size()
+		await _run(player, to if to.length() > 1.0 else Vector3.FORWARD, 1.0 / 60.0, 12.0)
+		var at: Vector3 = f.global_position
+		under += int(LevelRay.blocked(f, space, at + Vector3.UP, at + Vector3.UP * 4.6))
+	_check_all("backbreaker: nearly five metres high, it never goes under a ledge four metres up, and goes on shooting", {"big": tall > 4.0 and tall < 5.6, "never under": under == 0, "shoots": shot[0] >= 3},
+		{"tall": tall, "under one": under, "shots": shot[0]})
+	await _to_where_it_cannot_get(a, f)
+	await _past_a_ledge(f)
+	await _nailed_over_a_ledge(player, f)
+	await _mode_back(10)
+
+
+# From one side of a low ledge to the other: the others' way leads under it (it's too high for that, and gets stuck there), its own round it.
+func _past_a_ledge(f) -> void:
+	var own: RID = f.mover.nav.own_map
+	var got := {}
+	for how: String in ["as the others walk", "as it is"]:
+		f.mover.nav.own_map = RID() if how == "as the others walk" else own
+		f.target = null
+		f.place_at(Vector3(-28, 0.1, -10.5))
+		f.mover.state = Does.GATHERS
+		f.mover._goal = Vector3(-28, 0, -33)
+		f.mover._best = 0.0
+		f.mover._roll_off(f)
+		var under := 0
+		var t := 0
+		while f.mover.state == Does.ROLLS and t < 320:
+			await physics_frame
+			f.mover._roll(f, 1.0 / 60.0)
+			f.move_and_slide()
+			t += 1
+			var at: Vector3 = f.global_position
+			under += int(LevelRay.blocked(f, f.get_world_3d().direct_space_state, at + Vector3.UP, at + Vector3.UP * 4.6))
+		got[how] = [under, t, snappedf(f.global_position.distance_to(Vector3(-28, 0, -33)), 0.1)]
+	f.mover.nav.own_map = own
+	_check("backbreaker: a low ledge on its way: the others' way leads under it and it would run into that, its own goes round", got["as the others walk"][2] > 12.0 and got["as it is"][0] == 0 and got["as it is"][2] < 4.0, got)
+
+
+# Its bone sent back with a ledge between it and the wall: it hangs where it comes down to the floor again, never over the top of the ledge.
+func _nailed_over_a_ledge(player, f) -> void:
+	f.set_physics_process(true)
+	f.brain_on = false
+	f.place_at(Vector3(-16.9, 0.1, -22.8))
+	_put(player, Vector3(9.8, 0.1, -17.4))
+	await _frames(5)
+	var way: Vector3 = ((f.global_position - player.global_position) * Vector3(1, 0, 1)).normalized()
+	f.mover._from = f.global_position
+	f.mover._pin_from = f.mover._from + Vector3.UP * f.mover._bone_up()
+	var space = f.get_world_3d().direct_space_state
+	var high := LevelRay.hit(f, space, f.global_position + Vector3.UP * f.mover.hangs_at, f.global_position + Vector3.UP * f.mover.hangs_at + way * f.mover.carries)
+	var over: bool = not high.is_empty() and LevelRay.hit(f, space, high["position"] - way * 2.0, high["position"] - way * 2.0 + Vector3.DOWN * 12.0).get("position", Vector3.ZERO).y > 4.0
+	var hangs: bool = f.mover._find_a_wall(f, space, way)
+	_check("backbreaker: sent back at a wall with a ledge before it, it comes down on the floor, not up on the ledge", over and hangs and f.mover._to.y < 1.0, [over, hangs, f.mover._pin_to, f.mover._to])
+
+
+# Places its paths end before (on top of a cover, on the rim of a ledge): it rolls as near as it gets and stands up there, it doesn't circle round it.
+func _to_where_it_cannot_get(a, f) -> void:
+	var map: RID = f.mover.nav.own_map
+	var got := []
+	f.set_physics_process(false)   # (only its rolling, nobody to think of a better place for)
+	for x in range(-32, 33, 4):
+		for z in range(-32, 33, 4):
+			var at := Vector3(x, 0.0, z)
+			var gets: Vector3 = NavigationServer3D.map_get_closest_point(map, at)
+			var short := Vector2(gets.x - at.x, gets.z - at.z).length()
+			if short < 1.8 or short > 3.5 or absf(gets.y) > 0.5 or got.size() >= 8:
+				continue
+			var from: Vector3 = NavigationServer3D.map_get_closest_point(map, gets + (gets - at).normalized() * 12.0)
+			var way := NavigationServer3D.map_get_path(map, from, at, true)
+			if absf(from.y) > 0.5 or from.distance_to(gets) < 8.0 or way.is_empty() or way[-1].distance_to(gets) > 1.0:   # (no way there at all)
+				continue
+			f.target = null
+			f.place_at(from + Vector3.UP * 0.1)
+			f.mover.state = Does.GATHERS
+			f.mover._goal = at
+			f.mover._best = 0.0
+			f.mover._roll_off(f)
+			var t := 0
+			while f.mover.state == Does.ROLLS and t < 320:
+				await physics_frame
+				f.mover._roll(f, 1.0 / 60.0)
+				f.move_and_slide()
+				t += 1
+			var long := 0.0
+			for i in range(1, way.size()):
+				long += way[i].distance_to(way[i - 1])
+			got.append([at, snappedf(short, 0.1), t, snappedf(long, 0.1), snappedf(Vector2(f.global_position.x - gets.x, f.global_position.z - gets.z).length(), 0.1)])
+	_check("backbreaker: sent to where it doesn't fit it rolls as near as it gets and stops there, no circles", map.is_valid() and got.size() >= 3 and got.all(func(g: Array) -> bool: return g[2] > 20 and g[2] < 60.0 + g[3] / 12.0 * 60.0 and g[4] < 2.5), got)
+
+
 # Two of them: one here, and one a friend's game runs that does as the first (what it tells goes through the bytes that go over the line).
 func _of_a_friend(player) -> void:
 	await _start(player, HERE)
@@ -354,9 +488,10 @@ func _dies(player) -> void:
 	var high := 0.0
 	for p: Vector3 in ends:
 		high = maxf(high, p.y - HERE.y)
-		for q: Vector3 in ends:
-			long = maxf(long, p.distance_to(q))
-	_check("backbreaker: dead it has sprung straight and lies on the floor", long > 4.3 and high < 1.1, [long, high])
+	for shin: int in [7, 11]:   # (from its head to the shins still on it: a shot may have taken one off. In its bow that's under six metres)
+		if ends.size() == 12 and ends[shin].distance_to(ends[0]) < 6.0:
+			long = maxf(long, ends[3].distance_to(ends[shin]))
+	_check("backbreaker: dead it has sprung straight and lies on the floor", long > 7.5 and high < 1.4, [long, high])
 	var bits: int = await _shot_to_bits(player, last) if last != null else 0
 	_check("backbreaker: its body bursts in the end", bits >= 2 and bits <= 14, bits)
 

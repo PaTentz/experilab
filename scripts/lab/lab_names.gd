@@ -1010,6 +1010,10 @@ const NAMES := {
 		"twitch": "Hit Tilt",
 		"death_pieces": "Death Piece Speed",
 	},
+	"High Horse: movement": {
+		"needs_room": "Room Over Its Head",
+		"keeps_off": "Distance From Walls",
+	},
 	"movement": {
 		"height": "Flying Height",
 		"arrive": "Arrival Distance",

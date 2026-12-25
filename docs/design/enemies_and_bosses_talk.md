@@ -1920,11 +1920,33 @@ reason he belongs with others.
 | **SHOW OF HANDS** | Hundreds of hands flying as one giant hand; swats you out of the air (red), slaps the floor | Dash through it. Every cut takes hands off it |
 | **COLD CUTS** | You only see slices of it; a row of them comes at you, jaws last (white) | Parry the jaws: it's stuck here, all of it. It can only be hurt while slices are big |
 | **CRYBABY** | Cries the floor full of black burning tears, then flaps off to a dry place | Cut it down in the air: it falls like a stone |
-| **MILK TEETH** | A pack of molars on their roots. One bite is nothing (white) | Run through them, sword out. They trip over each other |
+| **MILK TEETH** | A pack of molars on their roots. They come at you from the front and jump at where you're heading. One bite is nothing (white) | Run through them, sword out, or turn off as they jump. They trip over each other |
 | **BACKBREAKER** | Its own back is the bow, its ribs the arrows, from far off, at where you're running (white) | Send one back: it hangs nailed to the wall |
 | **WINDBAG** | Breathes in to twice his size, then all his nails fly out | Cut him while he's full: he flies round the room like a let-go balloon |
 | **SCAPEGOAT** | Never attacks. Takes on itself what you do to the others, and a thread of dark blood flies from them to it | Go for it, or kill it through them |
 
-**Weak points Claude knows of:** the teeth hardly ever get to bite somebody who keeps running at full speed. The High Horse walks through gates lower than itself, its legs through the stone for a moment, and while you're under one it stomps on its roof. With Parts Move While You Fight on (it's off): up on a lift, a Tapeworm after you flies up inside it and bites through the floor. The Backbreaker is small on the screen from where it shoots. How they sound was never listened to by anybody.
+**Weak points Claude knows of:** while you're under a gate or a bridge the High Horse stomps on its roof. With Parts Move While You Fight on (it's off): up on a lift, a Tapeworm after you flies up inside it and bites through the floor. How they sound was never listened to by anybody.
 **User (2026-12-25):** "i dont care if the endless arena looks cartoony or comicy" So the hall stays as it is.
+**User (2026-12-25):** "Fix the three" (of the weak points Claude had named). **Done:** the **teeth** in front of you jump at where you'll be when they land, so running straight on gets you bitten now and then; turning off, cutting or guarding saves you, and a bite doesn't slow you down. The **High Horse** goes round gates, bridges and ledges lower than itself and keeps a little off walls; you in there, it stands beside it. Passing a wall a leg can still touch it for a moment. The **Backbreaker** is half again as big (about four and a half metres), its bone too; it no longer rolls under low ledges, and doesn't shoot into a cover it can only see over. How far off it shoots from is the same.
 **Open, the user's:** do they like them, which ones, and what each lacks. Whether they go anywhere but the endless mode.
+
+## Ten new simple ones (talk, 2026-12-25)
+**User:** "after you finish, i want us to discuss, to create 10 new simple enemies . one movement pattern, and one "ability"."
+**Claude's ten (nothing agreed, nothing built; names are Claude's).** Each moves in a way none of today's does:
+
+| | Moves | Ability | Your answer |
+|---|---|---|---|
+| **CLOTHESLINE**, a thin man opened down the front | From wall to wall, never at you | Nails the end of his gut to each wall: it hangs across the hall at neck height (red) | Slide under, jump over, or cut it: he's yanked off his feet |
+| **BETTER HALF**, a giant sawn in two from head to crotch, laced up with wire | Comes apart; the halves run round you, one on each side | They snap together with you in the middle (red) | Dash out: they're stuck in each other for a moment |
+| **SECOND HELPING**, a thin man with a napkin, his jaw down to his belt | From one dead body to the next; with none left he comes to you | Eats them, and grows with each | Burst the bodies before he gets there, or cut him open: all he ate falls out |
+| **VANITY**, a gilded mirror on two thin legs, held up by the hands of those stuck in it | Always between you and the others | What you do to her glass comes out of it at you, a cut too (white) | Parry your own cut and she shatters, or get behind her |
+| **DROP DEAD**, an iron maiden on a chain | Hangs high over you, wherever you run | Drops open and snaps shut where you are (red) | Move on; it's stuck open for a moment, what lives in it is soft |
+| **HANGOVER**, a hanged man, his neck three metres long | Swings on his own noose, from one spot on the ceiling to the next | Both boots in your face as he swings through (white) | Parry, or cut the rope: he falls like a sack |
+| **NIGHT LIGHT**, a tall man of wax, his head the flame | Melts, flows over the floor, stands up somewhere else | His head sweeps a beam round the hall, like a lighthouse (red) | Jump it or slide under it; cut him while he's soft, getting up |
+| **TOOTH FAIRY**, a dried old man with moth wings and rusty pliers | In darts, like a dragonfly: hangs still, then he's gone | Pulls health out of you and flies off with it (white) | Parry, or catch him: you get all of it back |
+| **LOAN SHARK**, a shark in a cheap suit, swimming in the air | Circles you, tighter and tighter | Straight through the middle, jaws first (white) | Parry: he turns belly up |
+| **DEAD HEAT**, a coffin with a dead bobsleigh team in it | Dead straight, can't steer, bounces off walls | Every bounce makes it faster; it rams you (red) | Jump over it and cut the riders out: each one less, it's slower |
+
+**Claude's pick:** CLOTHESLINE first, then BETTER HALF and SECOND HELPING (made for the dead bodies you go on hitting). Weakest: DROP DEAD (things that drop on you are in many games).
+**Worst things:** CLOTHESLINE's lines could fill the hall, so a few at most, and they fall when he dies. SECOND HELPING has little to do before somebody dies. LOAN SHARK and DEAD HEAT are jokes: two in ten, no more.
+**Other games (a quick look; "not found" isn't "doesn't exist"):** a body torn down the middle, both halves attacking: Lokii in The Binding of Isaac. Dead ones eaten to grow: The Collector (small). Mirrors that send shots back: a few small games. A hanged man: Wraith: The Oblivion - Afterlife (he hangs and screams, he doesn't swing). Dropping on you: Mario. Thieves: Zelda, Diablo. Nothing close found for CLOTHESLINE. The others weren't looked up.

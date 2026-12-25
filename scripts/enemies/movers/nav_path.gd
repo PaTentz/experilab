@@ -17,8 +17,8 @@ static var queries := 0      ## path queries made, every walker together (tests,
 const REFRESH := 0.3         ## at least this many seconds between path queries
 const GOAL_MOVED := 1.5      ## ...and only once the goal moved this far (metres) since the last one
 const REFRESH_MAX := 1.5     ## ...or this long passed anyway (a door opened, a wall went)
-const CORNER_REACHED := 0.7  ## flat distance at which a corner counts as passed
 const OWN_FLOOR := 4.0       ## a goal up to this much higher or lower (metres) is still meant to be on its own floor (you jumped)
+const FLOOR := 1.5           ## (by its own map) this much higher or lower is another floor (metres)
 const EDGE_STEP := 1.0       ## it looks for the edge this far at a time, and stays this far from it (metres)
 
 var path := PackedVector3Array()   ## last path (for the debug view)
@@ -26,6 +26,7 @@ var detour := false                ## the way to the goal bends (a corner is bei
 var leap := false                  ## the next leg is a jump link
 var leap_from := Vector3.ZERO      ## where that jump starts (walk here first)
 var leap_to := Vector3.ZERO        ## where it lands
+var corner_reached := 0.7          ## flat distance at which a corner counts as passed (metres; one that keeps well off walls: more, it doesn't get that near to it)
 var _types := PackedInt32Array()
 var _edge := Vector3.INF           # it would go over a drop: the edge, where it stays instead (INF: it doesn't)
 var _i := 1
@@ -33,6 +34,7 @@ var _refresh := 0.0
 var _since := 0.0                  # (seconds since the last query)
 var _goal_was := Vector3.INF       # (the goal at the last query)
 var layers := 1                    ## the navigation layers it paths on (LevelNav.layers_for: walkers lava can't hurt cross it)
+var own_map := RID()               ## a map of its own (LevelNav.map_with_room: a tall one goes round a low gate). It never leaves that: you where it can't go, it stands as near as it gets
 
 static var _params: NavigationPathQueryParameters3D
 static var _result: NavigationPathQueryResult3D
@@ -56,11 +58,13 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 		_since = 0.0
 		_goal_was = goal
 		_refresh = REFRESH * randf_range(0.8, 1.2)   # (a little each way: walkers that started together don't all query on one frame)
-		_query(map, pos, goal)
-		_look_down(body, goal)
+		_edge = Vector3.INF
+		if not _on_its_own(body, map, pos, goal):
+			_query(map, pos, goal)
+			_look_down(body, goal)
 		_i = 1
 	# Pass corners as they're reached, but never a jump's take-off: the walker jumps there.
-	while _i < path.size() - 1 and _flat(pos, path[_i]) < CORNER_REACHED and not _is_link(_i):
+	while _i < path.size() - 1 and _flat(pos, path[_i]) < corner_reached and not _is_link(_i):
 		_i += 1
 	if _i < path.size() - 1 and _is_link(_i):
 		leap = true
@@ -73,6 +77,37 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 	return Vector3(c.x, pos.y, c.z)
 
 
+## Where its way ends: at the goal, or as near to it as it gets. INF: it has none.
+func ends() -> Vector3:
+	return _edge if _edge != Vector3.INF else path[-1] if not path.is_empty() else Vector3.INF
+
+
+## It went by the corner it was heading for (it turns too wide to go right over it): on to the next one.
+func went_by() -> void:
+	if _i < path.size() - 1 and not _is_link(_i):
+		_i += 1
+
+
+## Does its own map get within a metre of there? (True too while it has none.)
+func gets_to(at: Vector3) -> bool:
+	if not own_map.is_valid() or NavigationServer3D.map_get_iteration_id(own_map) == 0 or not NavigationServer3D.map_get_closest_point_owner(own_map, at).is_valid():
+		return true
+	var on := NavigationServer3D.map_get_closest_point(own_map, at)
+	return _flat(on, at) < 1.0 and absf(on.y - at.y) < 1.5
+
+
+## Metres from `pos` to where its way ends, if that's short of the goal (it has to stop there). INF: it isn't.
+func to_its_end(pos: Vector3) -> float:
+	if _edge == Vector3.INF:
+		return INF
+	var far := 0.0
+	var at := pos
+	for i in range(_i, path.size() - 1):
+		far += _flat(at, path[i])
+		at = path[i]
+	return far + _flat(at, _edge)
+
+
 ## Forget the current path (teleported home, landed a jump, new goal far away).
 func reset() -> void:
 	path.clear()
@@ -82,6 +117,43 @@ func reset() -> void:
 	_refresh = 0.0
 	detour = false
 	leap = false
+
+
+# By its own map, if it has one: as near to `goal` as that goes. Somewhere that map isn't (it was knocked there): by everybody's, back onto it.
+func _on_its_own(body: Node3D, map: RID, from: Vector3, goal: Vector3) -> bool:
+	if not own_map.is_valid() or NavigationServer3D.map_get_iteration_id(own_map) == 0 or not NavigationServer3D.map_get_closest_point_owner(own_map, from).is_valid():   # (still being made, or nowhere here is there that much room)
+		return false
+	var under := PhysicsRayQueryParameters3D.create(goal + Vector3.UP * 0.5, goal + Vector3.DOWN * 40.0, Layers.SOLID)   # (you jump: the floor you jumped from)
+	if body is CollisionObject3D:
+		under.exclude = [(body as CollisionObject3D).get_rid()]
+	var floor_at := body.get_world_3d().direct_space_state.intersect_ray(under)
+	var to := _on_that_floor(goal if floor_at.is_empty() else floor_at["position"])
+	_query(own_map, from, goal if to == Vector3.INF else to)
+	if path.is_empty():
+		var back := _on_that_floor(from)
+		if back == Vector3.INF:
+			return false
+		_edge = back
+		_query(map, from, back)
+	elif _flat(path[-1], goal) > 0.6 or absf(path[-1].y - goal.y) > OWN_FLOOR:
+		_edge = path[-1]
+	return true
+
+
+# The nearest its own map gets to there on the same floor, not on top of what is over it. INF: nowhere near.
+func _on_that_floor(at: Vector3) -> Vector3:
+	var on := NavigationServer3D.map_get_closest_point(own_map, at)
+	if absf(on.y - at.y) < FLOOR:
+		return on
+	for far: float in [3.0, 6.0, 9.0, 12.0]:
+		var best := Vector3.INF
+		for i in 8:
+			on = NavigationServer3D.map_get_closest_point(own_map, at + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0) * far)
+			if absf(on.y - at.y) < FLOOR and (best == Vector3.INF or _flat(on, at) < _flat(best, at)):
+				best = on
+		if best != Vector3.INF:
+			return best
+	return Vector3.INF
 
 
 # It wants to be over a drop (round you, where your floor ends): it stays on the edge.

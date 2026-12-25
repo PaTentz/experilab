@@ -37,6 +37,8 @@ var _air_to_you := {}     # LayoutBlock -> true: it lets you through
 
 func _ready() -> void:
 	_level = get_parent().find_children("*", "Level", true, false)[0] as Level
+	if _level.nav != null:
+		_level.nav.changes = true
 	for scene in layouts:
 		var l := scene.instantiate() as ArenaLayout
 		var blocks := l.blocks()
@@ -51,14 +53,14 @@ func _ready() -> void:
 		_plan(_blocks.size() - 1, false)
 
 
-# Which paths are for this layout, with what moves in it or without.
-func _paths(which: int, with_movers: bool) -> String:
-	return layouts[which].resource_path + (" moving" if with_movers else "")
+# Which paths are for this layout, with what moves in it or without, for the ones that need this much room over them (metres; 0: everybody else).
+func _paths(which: int, with_movers: bool, room := 0.0) -> String:
+	return layouts[which].resource_path + (" moving" if with_movers else "") + (" %.2f high" % room if room > 0.0 else "")
 
 
 # Where enemies can walk in this layout: baked once, on a thread.
-func _plan(which: int, with_movers: bool) -> void:
-	var name_ := _paths(which, with_movers)
+func _plan(which: int, with_movers: bool, room := 0.0) -> void:
+	var name_ := _paths(which, with_movers, room)
 	if _plans.has(name_) or _asked.has(name_) or _level.nav == null:
 		return
 	_asked[name_] = true
@@ -68,8 +70,13 @@ func _plan(which: int, with_movers: bool) -> void:
 			continue
 		for s: Array in b.solid:
 			all.add_child(Piece.shape_node(s[0], s[1], null))
+		for r in b.rooms:   # (over everybody else's heads, but not over a tall one's)
+			if r.position.y >= LayoutBlock.WALKS_UNDER and r.position.y < room and r.has_volume():
+				var hangs := BoxShape3D.new()
+				hangs.size = r.size
+				all.add_child(Piece.shape_node(hangs, Transform3D(Basis(), r.get_center()), null))
 	add_child(all)
-	_level.nav.plan_with(all, func(plan: NavigationMesh) -> void: _plans[name_] = plan)
+	_level.nav.plan_with(all, func(plan: NavigationMesh) -> void: _plans[name_] = plan, room)
 	all.free()
 
 
@@ -196,6 +203,12 @@ func _tell_walkers() -> void:
 	var plan := _plans.get(_paths(now, speed > 0.0)) as NavigationMesh
 	if plan != null and _level.nav.navigation_mesh != plan:
 		_level.nav.use(plan)
+	for room: float in _level.nav.rooms_asked():
+		var tall := _plans.get(_paths(now, speed > 0.0, room)) as NavigationMesh
+		if tall == null:
+			_plan(now, speed > 0.0, room)
+		elif _level.nav.with_room(room) != tall:
+			_level.nav.use_with_room(tall, room)
 
 
 # The block your hook is in is gone: the hook lets go.

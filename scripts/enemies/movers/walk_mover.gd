@@ -24,12 +24,17 @@ func drive(f: Fighter, goal: Vector3, speed: float, delta: float) -> void:
 	var to := step - f.global_position
 	to.y = 0.0
 	speed *= Liquid.wade_mult(f.global_position, f)   # (wading: slower)
-	var want := to.normalized() * speed if to.length() > arrive else Vector3.ZERO
+	var want := _off_walls(f, to.normalized() * speed if to.length() > arrive else Vector3.ZERO)
 	_want = want
-	_left = to.length() - (NavPath.CORNER_REACHED if nav.detour else arrive) if want != Vector3.ZERO else INF
+	_left = to.length() - (nav.corner_reached if nav.detour else arrive) if want != Vector3.ZERO else INF
 	f.velocity.x = move_toward(f.velocity.x, want.x, accel * delta)
 	f.velocity.z = move_toward(f.velocity.z, want.z, accel * delta)
 	fall(f, delta)
+
+
+# How it goes instead of `want`, with a wall there (TallMover).
+func _off_walls(_who: Fighter, want: Vector3) -> Vector3:
+	return want
 
 
 func walks() -> bool:

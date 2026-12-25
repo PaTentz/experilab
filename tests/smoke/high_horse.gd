@@ -17,6 +17,7 @@ func sections() -> Array:
 		section("high_horseblocks", "High Horse on a block, at its edge, beside one, and you under a roof", func() -> void: await _on_blocks(_p())).on_main(),
 		section("high_horsedown", "High Horse up on a block of the endless hall, you at its foot: it walks down to you", func() -> void: await _comes_down()).on_main(),
 		section("high_horseramps", "High Horse on the floor and the ramps of the endless hall: how far a leg gets to you, where its hooves go", func() -> void: await _on_ramps()).on_main(),
+		section("high_horsegates", "High Horse and the low gates of the endless hall: round them, never through the stone, and it still gets to you", func() -> void: await _round_gates()).on_main(),
 		section("high_horsefriend", "A High Horse a friend's game runs: its broken legs and its stomps are the same on your screen", func() -> void: await _with_a_friend(_p())).on_main(),
 	]
 
@@ -191,6 +192,26 @@ func _stomps(player) -> void:
 			held[-1] += 1 / 60.0
 	var twice := range(1, used.size()).filter(func(i: int) -> bool: return used[i] == used[i - 1]).size()
 	_check_all("high_horse: under it there's no rest: six seconds, one leg after another", {"often": used.size() >= 5 and used.size() <= 8, "never one twice": twice == 0, "the hoof stays": held.slice(0, -2).min() > 0.8}, {"legs": used, "stood": held})
+	f.queue_free()
+
+	# You close behind a cover: its hoof comes down beside you over that, and stands there as long.
+	await _start(player)
+	var cover = _test_box(HERE + Vector3(0, 1.25, -1.9), Vector3(12, 2.5, 2))
+	f = await _meet(player, IT, 7.0, false, {"walk_speed": 0.0, "keeps_up": 0.0})
+	await _frames(40)
+	rig = _rig(f)
+	var before: int = rig.stomps
+	_does(f, &"stomp")
+	await _until(func() -> bool: return rig.stomps > before, 120)
+	var l = rig._last
+	var stood := 0
+	var crossed := false
+	while l != null and l.gone >= 1.0 and l != rig.raised and stood < 200:
+		crossed = crossed or l.caught
+		await physics_frame
+		stood += 1
+	_check("high_horse: you behind a cover: the hoof that came over it stays down as long, for you to cut", rig.stomps > before and crossed and stood > rig.hoof_stays * 60.0 * 0.8, [rig.stomps - before, crossed, stood / 60.0])
+	cover.queue_free()
 	f.queue_free()
 	player.invulnerable = false
 	await _over(player)
@@ -386,7 +407,7 @@ func _on_blocks(player) -> void:
 		f.notice()
 		for m in f.moves:
 			f.blocked[m.id] = true
-		await _frames(115)   # (it turns to you, and finds its footing)
+		await _frames(180)   # (it turns to you, steps off the wall, and finds its footing)
 		stands[one[0]] = await _a_second_of(f)
 		f.knock_down(4.0)
 		await _until(func() -> bool: return _rig(f).lies(), 120)
@@ -401,9 +422,53 @@ func _on_blocks(player) -> void:
 	_check_all("high_horse: down there it lies where you can get at it: not in the wall, not out over the edge", _each(lies, fine), lies)
 	for b in boxes:
 		b.queue_free()
+	await _head_round_a_pillar(player)
 	await _under_a_roof(player)
+	await _through_and_up(player)
 	player.invulnerable = false
 	await _over(player)
+
+
+# A way between two walls as narrow as its paths allow, at its walk: it gets through. And up a ramp of 1 in 2 it runs as fast as on the floor.
+func _through_and_up(player) -> void:
+	var got := {}
+	for wide: float in [3.8, 4.4, 5.0]:
+		var walls := [_test_box(HERE + Vector3(10 + wide * 0.5, 8, -20), Vector3(20, 16, 4)), _test_box(HERE + Vector3(-10 - wide * 0.5, 8, -20), Vector3(20, 16, 4))]
+		_put(player, HERE + Vector3(0, 0.05, -45))
+		var f = _spawn_fighter(HERE + Vector3(0, 0.1, 0), {"walk_speed": 9.0, "keeps_up": 0.0}, IT)
+		f.target = player
+		f.brain_on = true
+		f.notice()
+		for m in f.moves:
+			f.blocked[m.id] = true
+		var t := 0
+		while f.global_position.z > HERE.z - 26.0 and t < 900:
+			await physics_frame
+			t += 1
+		got[wide] = t / 60.0
+		f.queue_free()
+		for w in walls:
+			w.queue_free()
+		await _frames(2)
+	_check("high_horse: a way between two walls it only just fits through: slower, but it gets through", got.values().all(func(s: float) -> bool: return s < 6.0), got)
+	var ramp = _test_box(HERE + Vector3(0, 0, 0), Vector3(12, 1, 60))
+	ramp.rotation.x = atan(0.5)
+	ramp.global_position = HERE + Vector3(0, 12.0, -30)
+	await _frames(3)
+	_put(player, HERE + Vector3(0, 26, -56))
+	var f = _spawn_fighter(HERE + Vector3(0, 4.5, -14), {"walk_speed": 14.0, "keeps_up": 0.0}, IT)
+	f.target = player
+	f.brain_on = true
+	f.notice()
+	for m in f.moves:
+		f.blocked[m.id] = true
+	var fastest := 0.0
+	for i in 120:
+		await physics_frame
+		fastest = maxf(fastest, Vector2(f.velocity.x, f.velocity.z).length() if f.is_on_floor() else 0.0)
+	_check("high_horse: a ramp isn't a wall to it: up it at full speed", fastest > 13.0 and f.global_position.y > HERE.y + 8.0, [fastest, f.global_position - HERE])
+	f.queue_free()
+	ramp.queue_free()
 
 
 func _each(of: Dictionary, asks: Callable) -> Dictionary:
@@ -411,6 +476,43 @@ func _each(of: Dictionary, asks: Callable) -> Dictionary:
 	for k in of:
 		out[k] = asks.call(of[k])
 	return out
+
+
+# It stands, you're on its one side, then on its other, a pillar right before its neck: its head swings over to you round that, not through it.
+func _head_round_a_pillar(player) -> void:
+	_put(player, HERE + Vector3(-9, 0.1, -9))
+	var f = _spawn_fighter(HERE, {"walk_speed": 0.0, "keeps_up": 0.0}, IT)
+	f.target = player
+	f.brain_on = true
+	f.notice()
+	for m in f.moves:
+		f.blocked[m.id] = true
+	await _frames(60)
+	f.brain_on = false
+	f.velocity = Vector3.ZERO
+	f.rotation.y = 0.0
+	await _frames(120)
+	var rig = _rig(f)
+	var sides := []
+	for side: float in [-1.0, 1.0]:   # (where its head is with you there)
+		_put(player, HERE + Vector3(side * 9.0, 0.1, -9))
+		await _frames(120)
+		sides.append(rig.head.global_position)
+	var pillar = _test_box((sides[0] + sides[1]) * 0.5, Vector3(0.8, 6, 0.8))
+	await _frames(2)
+	var seen := {"apart": snappedf(sides[0].distance_to(sides[1]), 0.1), "in it": 0, "furthest step": 0.0, "over there": false}
+	for side: float in [-1.0, 1.0, -1.0]:
+		_put(player, HERE + Vector3(side * 9.0, 0.1, -9))
+		for i in 120:
+			var was: Vector3 = rig.head.global_position
+			await physics_frame
+			seen["in it"] += int(_in_a_wall(f, rig.head.global_position))
+			seen["furthest step"] = maxf(seen["furthest step"], snappedf(was.distance_to(rig.head.global_position), 0.01))
+	seen["over there"] = rig.head.global_position.distance_to(sides[0]) < 0.8
+	_check_all("high_horse: its head swings from one side to the other round a pillar, not through it, and never jumps", {"it swings": seen["apart"] > 2.0, "round it": seen["in it"] <= 3, "no jumps": seen["furthest step"] < 0.8, "it gets there": seen["over there"]}, seen)
+	pillar.queue_free()
+	f.queue_free()
+	await _frames(2)
 
 
 # A ledge four metres over you: the hoof comes down on it. The ledge gone, the same stomp gets you.
@@ -516,6 +618,135 @@ func _on_ramps() -> void:
 	_check_all("high_horse: down a steep ramp its front hooves come down well in front of it, as up it, none off its leg", _each(hooves, func(got: Dictionary) -> bool:
 		return got["there"] and got["front"].size() >= 3 and got["front"].min() > 2.0 and got["hind"].min() > -1.0 and got["off its leg"] == 0), hooves)
 	_check("high_horse: it walks down a ramp at you: the hoof comes down on you", on_you < 1.0, on_you)
+	await _mode_back(10)
+
+
+# You're right behind a wall, a gate in it five metres high. Walking wherever the others do it comes straight through that, its legs in the stone over it;
+# as it is it goes round. And under the bridge (seven metres up) it stands beside you.
+func _round_gates() -> void:
+	var player = await _switch_mode(33, 20)
+	var a = get_first_node_in_group("run").fight
+	a.set_physics_process(false)
+	player.invulnerable = true
+	await _hall_as(a, 2)
+	var got := {}
+	for how: String in ["as the others walk", "as it is", "you under the bridge"]:
+		var f = _spawn_fighter(Vector3(-5, 0.1, 9), {}, IT, a)
+		f.rng.seed = 100
+		f.mover.needs_room = 0.0 if how == "as the others walk" else f.mover.needs_room
+		f.mover.keeps_off = 0.0 if how == "as the others walk" else f.mover.keeps_off
+		_put(player, Vector3(0, 0.1, 0) if how == "you under the bridge" else Vector3(-24, 0.1, 0))
+		f.target = player
+		await _until(func() -> bool: return f.mover.needs_room <= 0.0 or NavigationServer3D.map_get_iteration_id(LevelNav.map_with_room(f, f.mover.needs_room)) > 1, 600)
+		await _frames(20)
+		f.brain_on = true
+		f.notice()
+		var seen := {"through the gate": 0, "trunk in stone": 0, "legs in stone": 0, "hoof by you": INF, "after": 0.0, "stood": INF}
+		var t := 0
+		while t < (420 if how == "you under the bridge" else 1200) and (seen["hoof by you"] > 1.5 or how == "you under the bridge"):
+			var stomps: int = _rig(f).stomps
+			await physics_frame
+			t += 1
+			var at: Vector3 = f.global_position
+			seen["through the gate"] += int(absf(at.x + 13.0) < 2.5 and absf(at.z) < 13.0 and at.y < 2.0)
+			for n in [_rig(f).chest, _rig(f).hips, _rig(f).head]:
+				seen["trunk in stone"] += int(_in_a_wall(f, n.global_position))
+			for l in _rig(f).legs:
+				seen["legs in stone"] += int(l.bones.any(func(b) -> bool: return _in_a_wall(f, b.global_position)))
+			if _rig(f).stomps > stomps:
+				seen["hoof by you"] = minf(seen["hoof by you"], Vector2(_rig(f)._last.at.x - player.global_position.x, _rig(f)._last.at.z - player.global_position.z).length())
+			seen["stood"] = Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length()
+		seen["after"] = t / 60.0
+		seen["legs in stone"] = snappedf(seen["legs in stone"] / (t * 4.0), 0.001)
+		got[how] = seen
+		f.queue_free()
+		await _frames(2)
+	var not_so: Dictionary = got["as the others walk"]
+	var it: Dictionary = got["as it is"]
+	var under: Dictionary = got["you under the bridge"]
+	_check_all("high_horse: a low gate between you: it goes round it, never through the stone, and its hoof still gets to you", {"it would go through": not_so["through the gate"] > 10 and not_so["legs in stone"] > 0.15,
+		"it goes round": it["through the gate"] == 0, "its trunk is clear": it["trunk in stone"] <= 3, "its legs nearly always": it["legs in stone"] < 0.08, "it gets to you": it["hoof by you"] < 1.5 and it["after"] < 15.0}, got)
+	_check_all("high_horse: you under a bridge: it stands beside that, not in it", {"near": under["stood"] > 4.0 and under["stood"] < 11.0, "clear of it": under["trunk in stone"] <= 3}, under)
+
+	# It comes running at you under that bridge from far off: it stops before it. And you jump there: it stays by you, it doesn't run off to the way up onto it.
+	_put(player, Vector3(0, 0.1, 0))
+	var runs = _spawn_fighter(Vector3(4, 0.1, 31), {"walk_speed": 13.6, "keeps_up": 0.0}, IT, a)
+	runs.rng.seed = 100
+	runs.target = player
+	await _frames(20)
+	runs.brain_on = true
+	runs.notice()
+	for m in runs.moves:
+		runs.blocked[m.id] = true
+	var over := [INF, 0, 0.0, 0.0, 0.0, 0.0, 0]   # (nearest its middle came to under it, ticks with a leg in stone, its fastest, furthest off while you stand, while you jump, how high you jump, ticks with a leg in stone once it stands)
+	for i in 900:
+		await physics_frame
+		var at: Vector3 = runs.global_position
+		over[0] = minf(over[0], absf(at.z))
+		over[2] = maxf(over[2], Vector2(runs.velocity.x, runs.velocity.z).length())
+		over[1] += int(_rig(runs).legs.any(func(l) -> bool: return l.bones.any(func(b) -> bool: return _in_a_wall(runs, b.global_position))))
+		over[6] = over[1] if i <= 360 else over[6]
+		var off := Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length()
+		if i > 420 and i <= 600:
+			over[3] = maxf(over[3], off)
+		elif i > 600:
+			if player.is_on_floor() and i % 10 == 0:
+				Input.action_press("jump")
+			elif i % 10 == 5:
+				Input.action_release("jump")
+			over[5] = maxf(over[5], player.global_position.y)
+			over[4] = maxf(over[4], off)
+	_check_all("high_horse: it runs at you under a bridge: it stops before it, and stays there while you jump", {"at a run": over[2] > 12.0, "not in under it": over[0] > 4.6, "its legs touch it for a moment at most as it comes": over[1] < 130, "never as it stands": over[1] == over[6], "by you": over[3] < 9.0, "you jump": over[5] > 2.5 and over[4] < over[3] + 1.5}, {"nearest": over[0], "legs in stone": over[1], "fastest": over[2], "standing": over[3], "jumping": over[4], "as high as": over[5]})
+	Input.action_release("jump")
+	runs.queue_free()
+
+	# With parts that move while you fight: round the room of those that only come down to its trunk too.
+	a.layouts.change_to(0, 0.1, 0.1, 1.0)
+	await _until(func() -> bool: return a.layouts.is_ready(), 1200)
+	var tall = _spawn_fighter(Vector3(-24, 0.1, 30), {}, IT, a)
+	await _frames(3)
+	var map: RID = LevelNav.map_with_room(tall, tall.mover.needs_room)
+	var on := NavigationServer3D.map_get_iteration_id(map)
+	await _until(func() -> bool: return a.layouts._plans.has(a.layouts._paths(0, true, tall.mover.needs_room)) and NavigationServer3D.map_get_iteration_id(map) > on, 900)
+	await _frames(30)
+	var hang := {}
+	for b in a.layouts._movers:
+		for r: AABB in b.rooms:
+			if r.position.y >= 4.0 and r.position.y < tall.mover.needs_room:
+				var mid := Vector3(r.get_center().x, 0.0, r.get_center().z)
+				hang[mid] = NavigationServer3D.map_get_closest_point(map, mid).distance_to(mid) > 2.0 and NavigationServer3D.map_get_closest_point(a.nav if "nav" in a and a.nav is RID else tall.get_world_3d().navigation_map, mid).distance_to(mid) < 1.0
+	_check("high_horse: what comes down to its trunk while you fight is in its way, not in the others'", hang.size() >= 4 and hang.values().all(func(ok: bool) -> bool: return ok), hang)
+	tall.queue_free()
+
+	# Deep under a low ledge (it was thrown there): it comes out.
+	_put(player, Vector3(-10, 0.1, -28))
+	tall = _spawn_fighter(Vector3(-32.5, 0.1, -22), {"walk_speed": 9.0}, IT, a)
+	tall.target = player
+	tall.brain_on = true
+	tall.notice()
+	for m in tall.moves:
+		tall.blocked[m.id] = true
+	var deep: bool = LevelRay.blocked(tall, tall.get_world_3d().direct_space_state, tall.global_position + Vector3.UP, tall.global_position + Vector3.UP * 5.0)
+	var out: bool = await _until(func() -> bool: return tall.global_position.x > -20.0, 600)
+	_check("high_horse: under a ledge it comes out from there", deep and out, [deep, tall.global_position])
+	tall.queue_free()
+	await _mode_back(10)
+
+	# An arena far from the middle of the world (as the console builds them) has such a map too.
+	var far = load("res://scripts/lab/fight_commands.gd").new()
+	root.add_child(far)
+	var arena = far.build_arena("pick_arena")
+	await _frames(10)
+	tall = _spawn_fighter(arena.global_position + Vector3(0, 0.1, 0), {}, IT, arena)
+	var has: bool = await _until(func() -> bool: return LevelNav.map_with_room(tall, tall.mover.needs_room).is_valid(), 300)
+	var walks := func() -> bool:
+		var its := LevelNav.map_with_room(tall, tall.mover.needs_room)
+		return NavigationServer3D.map_get_iteration_id(its) > 0 and NavigationServer3D.map_get_closest_point(its, tall.global_position).distance_to(tall.global_position) < 3.0
+	has = has and await _until(walks, 900)
+	_check("high_horse: in an arena far off it has its own paths as well", has, arena.global_position)
+	await _frames(30)
+	far._clear_arenas()
+	far.queue_free()
 	await _mode_back(10)
 
 

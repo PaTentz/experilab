@@ -14,12 +14,12 @@ What each one is and how it fights: its `about` and `hurt` in `resources/enemies
 |---|---|---|
 | `sidekick` | `BesideMover`: beside whoever it's after, a little ahead, at any speed | |
 | `tapeworm` | `TapewormMover`: along the way you went | `tapeworm.gd`: a cut through it takes off all that's behind |
-| `high_horse` | walks; its rig finds a spot for each hoof | each leg is a part that breaks; `HighHorseLegs` tells the friends' games which leg goes where |
+| `high_horse` | `TallMover`: walks, round gates and ledges lower than itself; its rig finds a spot for each hoof | each leg is a part that breaks; `HighHorseLegs` tells the friends' games which leg goes where |
 | `show_of_hands` | `ShowOfHandsMover`: flies | its hands are many instances of a few meshes; the ones you cut off lie about (`show_of_hands_fallen.gd`) |
 | `cold_cuts` | `ColdCutsMover`: is gone, and there again | slices that grow and shrink; only the big ones can be hit |
 | `crybaby` | `CrybabyMover`: sits, then flies to another dry place | its tears spread on the floor (`SpreadDef`) |
 | `milk_teeth` | `MilkTeethMover`: a pack that runs, hops and trips | they come ten at a time (`WaveEnemy.how_many`) |
-| `backbreaker` | `BackbreakerMover`: rolls to a place it can shoot from | sent back, its rib nails it to the wall |
+| `backbreaker` | `BackbreakerMover`: rolls to a place it can shoot from, never under what it doesn't fit under | sent back, its rib nails it to the wall |
 | `windbag` | `BagMover`: hops; cut while full, it flies about; nails sent back take off him at most `own_nails_most` in one go | its nails (`windbag_nails.gd`) |
 | `scapegoat` | `ScapegoatMover`: keeps away from you, runs when you come | `ScapegoatBears`: takes your hits on the others |
 

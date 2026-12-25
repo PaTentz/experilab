@@ -22,7 +22,8 @@ extends WalkMover
 @export_range(0.5, 10.0, 0.1) var ring := 2.3
 ## How fast they run round you there, metres per second. More = a wilder heap.
 @export_range(0.0, 20.0, 0.5) var mills := 5.5
-## About to bite, it jumps from this far, metres. (Its bite's Max Range is how far off it begins to open its mouth.)
+## About to bite, it jumps from this far from where you'll be as it bites, metres. (Its bite's Max Range is how far from there it begins to open its
+## mouth: you run, and that is well ahead of you.)
 @export_range(0.5, 8.0, 0.1) var jumps_from := 3.0
 @export_group("Hopping and falling")
 ## How fast it goes up when it hops over one in its way (metres per second): 6.5 = about 0.9 m high. 0 = it never hops.
@@ -103,8 +104,8 @@ func drive(f: Fighter, goal: Vector3, speed: float, delta: float) -> void:
 	var d := to.length()
 	var at: Vector3
 	if f.move != null and f.move.is_attack() and f.stage != Fighter.Stage.RECOVER:   # (going for you: into its jump)
-		at = you.global_position
-		speed = clampf((d - jumps_from) * 7.0 + minf(v.length(), speed) * 0.5, 0.0, speed)
+		at = f.aim.point()   # (where you'll be as it bites: FighterDef.aims_ahead)
+		speed = clampf((distance(f, at) - jumps_from) * 7.0, 0.0, speed)
 	elif v.length() > you_run_from:
 		at = _ahead_of_you(f, you, v, d, speed)
 	else:
