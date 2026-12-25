@@ -329,6 +329,11 @@ func _line_checks() -> void:
 			wrong.append([names[i], own_black.call()])
 		_lab(names[i], null)
 	_check("comic: each of the four line settings changes its own group's line and no other, 1 is as it always was", all_one and wrong.is_empty() and _last_pass().get_shader_parameter(&"lines") == Vector4.ONE, [all_one, wrong])
+	var looks := [[1.0, 1.0, 1.0, 1.0], [3.0, 1.0, 1.0, 1.0], [2.0, 3.0, 1.5, 1.0], [0.0, 0.0, 0.0, 0.0], [0.2, 0.5, 0.7, 3.0]].map(func(four: Array) -> Array: return ComicLook.rings(Array(four, TYPE_FLOAT, &"", null)))
+	_lab("comic_line_enemies", 3.0)
+	var told_far: bool = _last_pass().get_shader_parameter(&"rings") == Vector4(1.0, 2.0, 3.0, 0.0)
+	_lab("comic_line_enemies", null)
+	_check("comic: it looks for the lines as far as there are any and no further (once round for all four when they're as thick)", told_far and looks == [[1.0, 0.0, 0.0, 0.0, 0.0, 0.0], [1.0, 2.0, 3.0, 0.0, 0.0, 0.0], [1.0, 1.5, 2.0, 3.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.2, 0.5, 0.7, 1.0, 2.0, 3.0]], [told_far, looks])
 	var deaf := []
 	for n: String in ["effects/slash", "effects/his_slash", "effects/shard_ink", "effects/health_ink", "effects/splash", "effects/spray", "big_mouth_drops", "world/choir_glass", "world/third_person/sword_arc"]:
 		var path := SHADERS + n + ".gdshader"

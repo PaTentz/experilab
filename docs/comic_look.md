@@ -27,7 +27,7 @@ round things changes, and it grows outwards (a house's corners and what is paint
 | **Comic Line Places** | houses, walls, floors, pillars, trees; in VERTIGO also what is painted on the walls (windows, signs) |
 
 **Something new is in one of the four by itself:** `ComicWorld.whose_is` goes by what it hangs on (a `Fighter`, a `Projectile`, you; nothing of those = the place). Something that hangs on nobody and is still somebody's says so with
-`metadata/whose` on its node (1 you, 2 an enemy or a person, 3 it flies). **A new shader for something solid must say it too,** or its line comes and goes by luck: include `kind.gdshaderinc`, and end it as `yours/hands.gdshader`
+`metadata/whose` on its node (0 the place, 1 you, 2 an enemy or a person, 3 it flies). **A new shader for something solid must say it too,** or its line comes and goes by luck: include `kind.gdshaderinc`, and end it as `yours/hands.gdshader`
 (always the same one) or `drawn_body.gdshader` (told by the game: `st_kind`) ends. Its `ROUGHNESS` ends below 0.77 or as `KIND_SHINES` (between that is a hall's own paint, which says nothing), and its `light()` goes by `st_true`. The test `comicfiles` finds one that doesn't. Something see-through draws its own black: its `uniform float line` is set by the game. The white edge round a tear or a thread you can send back isn't a black line: no slider changes it.
 
 ## Blood that stays

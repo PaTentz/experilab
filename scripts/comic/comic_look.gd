@@ -175,7 +175,25 @@ func _draw_lines() -> void:
 	if _screen == null:
 		return
 	_say(&"lines", Vector4(comic_line_you, comic_line_enemies, comic_line_flying, comic_line_places))
+	var at := rings([comic_line_you, comic_line_enemies, comic_line_flying, comic_line_places])
+	_say(&"rings", Vector4(at[0], at[1], at[2], at[3]))
+	_say(&"more_rings", Vector2(at[4], at[5]))
 	effects.draw_lines([comic_line_places, comic_line_you, comic_line_enemies, comic_line_flying])
+
+
+# How far from something the last pass has to look for a line this thick (and this, and this): the fewer, the faster.
+static func rings(thick: Array[float]) -> Array[float]:
+	var out: Array[float] = []
+	for t in thick:
+		for at: float in [t, minf(t, 1.0)]:
+			if at > 0.0 and not out.has(at):
+				out.append(at)
+	out.sort()
+	for i in range(out.size() - 1, 0, -1):
+		if out[i - 1] >= 1.0 and out[i] - out[i - 1] > 1.0:
+			out.insert(i, (out[i] + out[i - 1]) * 0.5)
+	out.append_array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	return out.slice(0, 6)
 
 
 func _say(what: StringName, v: Variant) -> void:

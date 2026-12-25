@@ -16,6 +16,8 @@ uniform sampler2D paint_wall : source_color, filter_linear_mipmap, repeat_enable
 uniform bool wall_there = false;   // (not in the hole he takes you down: its wall is plain blocks)
 #endif
 uniform vec4 lines = vec4(1.0);   // how thick the black line is (1 = normal, 2 = double, 0 = none; a thick one grows outwards) round: you, enemies and people, what flies, places (kind.gdshaderinc; ComicLook sets them)
+uniform vec4 rings = vec4(1.0, 0.0, 0.0, 0.0);   // ...and how far from something a line can be, from near to far, then 0: at each of those, at 1 for the thicker ones, and between two that are far apart (or something thin has a second line beside it)
+uniform vec2 more_rings = vec2(0.0);
 uniform float dark = 0.30;    // below this much light it is solid black
 uniform bool burning = false;    // somebody burns red now, "only dodge" (comic_look.gd): what is that red keeps it, whatever light falls on it, and no line eats it
 uniform float town = 0.0;        // VERTIGO: a line round everything that is painted on a wall too, and its paint keeps its colour in the shadows
@@ -138,16 +140,14 @@ void fragment() {
 	bool blade = raw > 0.0 && kind == KIND_GRASS, mine = raw > 0.0 && (kind == KIND_SOMEBODY || kind == KIND_GROWS);   // (the park's)
 	float round_it = 0.0;
 	int own_line = whose(kind, nr.a, d);
-	for (int j = 0; j < 4; j++) {   // (once for each thickness there is: once, if they're all the same)
-		float thick = lines[j];
-		if (thick <= 0.0 || (j > 0 && thick == lines[0]) || (j > 1 && thick == lines[1]) || (j > 2 && thick == lines[2])) { continue; }
-		float wide = max(w * thick, min(w, 0.6)), full_black = min(w * thick / min(w, 1.2), 1.0);   // (thinner than a pixel: as wide as one, and paler)
-		float line = 0.0, about = 0.0;
+	for (int r = 0; r < 6; r++) {   // (so far from it its line is looked for, all four groups at once: ComicLook says how far there's anything to find)
+		float out_ = r < 4 ? rings[r] : more_rings[r - 4];
+		if (out_ <= 0.0) { break; }
+		bool out_there = out_ > 1.0;   // (a thick line grows outwards: what it's round isn't eaten, least of all its thin parts)
+		float wide = max(w * out_, min(w, 0.6));
 		float closer = 1.0 + clamp(wide / (max(d, 1e-4) * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.375), 0.04, 0.3);   // (how much nearer the floor can be from one side of the line to the other, seen from 1.5 m up)
-		int rings = thick <= 1.0 ? 1 : thick <= 2.0 ? 2 : 3, far_out = 8 * (rings - 1);   // (a thick one is looked for on the way too: round something thin there would be a second line beside it)
-		for (int i = 0; i < far_out + 4; i++) {
-			bool out_there = i < far_out;   // (a thick one grows outwards: what it's round isn't eaten, least of all its thin parts)
-			vec2 o = WAYS[i % 8] * one * mix(wide, w, float(i / 8) / float(max(rings - 1, 1)));   // (out there twice as many ways: round a spark it would be a flower)
+		for (int i = 0; i < (out_there ? 8 : 4); i++) {   // (out there twice as many ways: round a spark it would be a flower)
+			vec2 o = WAYS[i] * one * wide;
 			if (past_the_screen(SCREEN_UV - o) || past_the_screen(SCREEN_UV + o)) { continue; }
 			float a = near_at(SCREEN_UV - o, INV_PROJECTION_MATRIX), b = near_at(SCREEN_UV + o, INV_PROJECTION_MATRIX);
 			vec4 sa = texture(normal_tex, SCREEN_UV - o), sb = texture(normal_tex, SCREEN_UV + o);
@@ -158,16 +158,18 @@ void fragment() {
 			float most = d * (own_line < 3 ? closer : 1.0), fa = a * (wa < 3 ? closer : 1.0), fb = b * (wb < 3 ? closer : 1.0);
 			if (fa > most) { most = fa; it = wa; }
 			if (fb > most) { it = wb; }
-			if (lines[it] != thick) { continue; }
+			float thick = lines[it];
+			if (thick < 1.0 ? out_ != thick : out_ < 1.0 || out_ > thick) { continue; }
+			float black = min(w * thick / min(w, 1.2), 1.0);   // (thinner than a pixel: as wide as one, and paler)
 			if (!blade && ((ka == KIND_GRASS && a > d) || (kb == KIND_GRASS && b > d))) { continue; }   // (a blade in front of it: no line round that)
 			float step_ = (a + b - 2.0 * d) / max(d, 1e-4);
 			if (out_there && step_ < -0.06 && (it == 3 || it == own_line || max(a, b) <= d)) { continue; }
-			line = max(line, smoothstep(0.06, 0.12, abs(step_)));
-			if (!mine && ((ka > 4.5 && ka < 6.5 && a > d * 1.01) || (kb > 4.5 && kb < 6.5 && b > d * 1.01))) { about = 1.0; }
-			if (thick > 1.0 && (blade || mine) && it < 3 && it != own_line && max(a, b) > d * 1.01) { about = max(about, min((thick - 1.0) * 3.0, 1.0)); }   // (what's thicker than drawn goes over the park's grass and leaves too)
+			edge = max(edge, smoothstep(0.06, 0.12, abs(step_)) * black);
+			if (!mine && ((ka > 4.5 && ka < 6.5 && a > d * 1.01) || (kb > 4.5 && kb < 6.5 && b > d * 1.01))) { round_it = max(round_it, black); }
+			if (thick > 1.0 && (blade || mine) && it < 3 && it != own_line && max(a, b) > d * 1.01) { round_it = max(round_it, min((thick - 1.0) * 3.0, 1.0)); }   // (what's thicker than drawn goes over the park's grass and leaves too)
 			if (!mine && max(ka, kb) > 4.5) { continue; }
 			if (out_there && it < 3 && it == own_line) { continue; }   // (the folds in it stay as thin as they are; a house's corners don't)
-			line = max(line, smoothstep(0.5, 0.8, length(sa.xyz - sb.xyz)) * smoothstep(0.012, 0.03, d));
+			float line = smoothstep(0.5, 0.8, length(sa.xyz - sb.xyz)) * smoothstep(0.012, 0.03, d);
 			if (town > 0.5 && raw > 0.0 && max(max(sa.a, sb.a), nr.a) < 0.495) {
 				line = max(line, smoothstep(0.40, 0.56, log2(max(sa.a, sb.a) / max(min(sa.a, sb.a), 0.02))) * smoothstep(0.007, 0.018, d));
 				beside = max(beside, max(sa.a, sb.a));
@@ -178,9 +180,8 @@ void fragment() {
 				cb /= max(lb, 0.002);
 				line = max(line, smoothstep(0.75, 1.10, length(ca - cb)) * seen * smoothstep(0.010, 0.022, d));
 			}
+			edge = max(edge, line * black);
 		}
-		edge = max(edge, line * full_black);
-		round_it = max(round_it, about * full_black);
 	}
 	for (int i = 0; i < 4; i++) {   // (a line of its own colour just inside the black one, always as wide: it still has a shape in the dark)
 		vec2 o = (i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(0.0, 1.0) : i == 2 ? vec2(0.7, 0.7) : vec2(0.7, -0.7)) * one * w * (min(lines[own_line], 1.0) + 1.1);
