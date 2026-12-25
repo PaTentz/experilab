@@ -162,3 +162,10 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - **Why it's better:** each looks different and fights different, and you see at once what she takes.
 - **Worst:** a boss each is a lot of bosses, and they are big ones to make. Two or three would do; the others you find dead.
 **Asked by Claude:** is that better than all of them keeping everything?
+
+**User:** "dude i dont know why we are discussing about the other keres which i told you laaater and vaguely... does it matter that much....?"
+**So: the other versions wait.** For much later, vague, theirs to bring up. All of Claude's on it above (they keep everything, one thing each, bosses) waits with it, nothing agreed.
+
+**Back to the feeding.** Looked up: when somebody dies, red pieces fall on the floor by the body, come to you only from about 4 m, and are gone after 6 s. That doesn't fit "By herself".
+**Claude's proposal (nothing agreed):** what she takes comes to her by itself from anywhere, and goes into her arms; that's when the red light in them gets stronger. Worst: killing from far away feeds her as well as close up.
+**Asked by Claude:** does it come to her from anywhere?
