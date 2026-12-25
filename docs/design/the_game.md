@@ -47,6 +47,17 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **Claude's pick:** THE BARREL first (their speed-run idea, and it uses the moving, which no boss is about yet). Most bosses stay duels, these come between them.
 
 ## Who Keres is, and feeding (talk, 2026-12-26)
+
+**Where it stands (2026-12-26; loosely agreed: "something like that for now and we 'll see"; nothing built, and nothing gets built until they say so):**
+- She is Keres, an android that lives by killing, alone against hordes. The system in her has the same name.
+- She feeds by herself when she kills: no button. She absorbs what a dead one leaves within 10 m (a starting number).
+- It makes her faster, running and cutting, up to about 40% at the most, from a base run speed of about 8 (10 today). She loses it again when she stops killing.
+- How fed she is = the style rank, D to X. Any kill lifts it, however far away.
+- The style meter counts more than today: a weapon change when the new weapon hits right after it, and combinations, which pay the most. The more different things in one chain, the more each next one pays.
+- Not in it: SENTIENT (in the freezer), other versions of her (much later, vague), eating them on the run ("Not really").
+- Only Claude's so far, not said yes to: the red light that breaks through her arms with each rank; guards keep paying what they pay; the ranks cost more points; how long a chain lasts.
+
+The talk itself:
 **User:** "open a new session to discuss this", with this text (the first letter was cut off when pasted; the user: "it said You're...."). It has a point 3; whether there are a 1 and a 2 they haven't said:
 
 > You're alone against overwhelming hordes of hostile creatures.
@@ -198,3 +209,6 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 Not shown to them yet when they agreed, so still only Claude's: combinations by a rule (each different thing in one chain pays more than the one before), guards keep paying what they pay, the ranks cost more.
 **Asked by Claude:** does a longer chain of different things pay more and more?
 **For building (checked 2026-12-26):** the cut bullet is made in the worktree of the branch `two-hands` (not committed there yet, not in main till the user says so). It says `player.did` "bullet_cut" when one hand's shot is cut by the other hand's blade; it earns no points yet. Later combinations are to say their own moment the same way (`scripts/weapons/together/` there), so the style meter can listen.
+
+**User (should a longer chain of different things pay more and more?):** "Yes, more and more"
+**In the plan for now: each different thing in the same chain pays more than the one before.**
