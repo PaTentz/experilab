@@ -1920,11 +1920,48 @@ reason he belongs with others.
 | **SHOW OF HANDS** | Hundreds of hands flying as one giant hand; swats you out of the air (red), slaps the floor | Dash through it. Every cut takes hands off it |
 | **COLD CUTS** | You only see slices of it; a row of them comes at you, jaws last (white) | Parry the jaws: it's stuck here, all of it. It can only be hurt while slices are big |
 | **CRYBABY** | Cries the floor full of black burning tears, then flaps off to a dry place | Cut it down in the air: it falls like a stone |
-| **MILK TEETH** | A pack of molars on their roots. One bite is nothing (white) | Run through them, sword out. They trip over each other |
+| **MILK TEETH** | A pack of molars on their roots. They come at you from the front and jump at where you're heading. One bite is nothing (white) | Run through them, sword out, or turn off as they jump. They trip over each other |
 | **BACKBREAKER** | Its own back is the bow, its ribs the arrows, from far off, at where you're running (white) | Send one back: it hangs nailed to the wall |
 | **WINDBAG** | Breathes in to twice his size, then all his nails fly out | Cut him while he's full: he flies round the room like a let-go balloon |
 | **SCAPEGOAT** | Never attacks. Takes on itself what you do to the others, and a thread of dark blood flies from them to it | Go for it, or kill it through them |
 
-**Weak points Claude knows of:** the teeth hardly ever get to bite somebody who keeps running at full speed. The High Horse walks through gates lower than itself, its legs through the stone for a moment, and while you're under one it stomps on its roof. With Parts Move While You Fight on (it's off): up on a lift, a Tapeworm after you flies up inside it and bites through the floor. The Backbreaker is small on the screen from where it shoots. How they sound was never listened to by anybody.
+**Weak points Claude knows of:** while you're under a gate or a bridge the High Horse stomps on its roof. With Parts Move While You Fight on (it's off): up on a lift, a Tapeworm after you flies up inside it and bites through the floor. How they sound was never listened to by anybody.
 **User (2026-12-25):** "i dont care if the endless arena looks cartoony or comicy" So the hall stays as it is.
+**User (2026-12-25):** "Fix the three" (of the weak points Claude had named). **Done:** the **teeth** in front of you jump at where you'll be when they land, so running straight on gets you bitten now and then; turning off, cutting or guarding saves you, and a bite doesn't slow you down. The **High Horse** goes round gates, bridges and ledges lower than itself and keeps a little off walls; you in there, it stands beside it. Passing a wall a leg can still touch it for a moment. The **Backbreaker** is half again as big (about four and a half metres), its bone too; it no longer rolls under low ledges, and doesn't shoot into a cover it can only see over. How far off it shoots from is the same.
 **Open, the user's:** do they like them, which ones, and what each lacks. Whether they go anywhere but the endless mode.
+
+## Ten new simple ones (talk, 2026-12-25)
+**User:** "after you finish, i want us to discuss, to create 10 new simple enemies . one movement pattern, and one "ability"."
+**Claude's ten (nothing agreed, nothing built; names are Claude's).** Each moves in a way none of today's does:
+
+| | Moves | Ability | Your answer |
+|---|---|---|---|
+| **CLOTHESLINE**, a thin man opened down the front | From wall to wall, never at you | Nails the end of his gut to each wall: it hangs across the hall at neck height (red) | Slide under, jump over, or cut it: he's yanked off his feet |
+| **BETTER HALF**, a giant sawn in two from head to crotch, laced up with wire | Comes apart; the halves run round you, one on each side | They snap together with you in the middle (red) | Dash out: they're stuck in each other for a moment |
+| **SECOND HELPING**, a thin man with a napkin, his jaw down to his belt | From one dead body to the next; with none left he comes to you | Eats them, and grows with each | Burst the bodies before he gets there, or cut him open: all he ate falls out |
+| **VANITY**, a gilded mirror on two thin legs, held up by the hands of those stuck in it | Always between you and the others | What you do to her glass comes out of it at you, a cut too (white) | Parry your own cut and she shatters, or get behind her |
+| **DROP DEAD**, an iron maiden on a chain | Hangs high over you, wherever you run | Drops open and snaps shut where you are (red) | Move on; it's stuck open for a moment, what lives in it is soft |
+| **HANGOVER**, a hanged man, his neck three metres long | Swings on his own noose, tied to nothing, from one side of you to the other | Both boots in your face as he swings through (white) | Parry, or cut the rope: he falls like a sack |
+| **NIGHT LIGHT**, a tall man of wax, his head the flame | Melts, flows over the floor, stands up somewhere else | His head sweeps a beam round the hall, like a lighthouse (red) | Jump it or slide under it; cut him while he's soft, getting up |
+| **TOOTH FAIRY**, a dried old man with moth wings and rusty pliers | In darts, like a dragonfly: hangs still, then he's gone | Pulls health out of you and flies off with it (white) | Parry, or catch him: you get all of it back |
+| **LOAN SHARK**, a shark in a cheap suit, swimming in the air | Circles you, tighter and tighter | Straight through the middle, jaws first (white) | Parry: he turns belly up |
+| **DEAD HEAT**, a coffin with a dead bobsleigh team in it | Dead straight, can't steer, bounces off walls | Every bounce makes it faster; it rams you (red) | Jump over it and cut the riders out: each one less, it's slower |
+
+**Claude's pick:** CLOTHESLINE first, then BETTER HALF and SECOND HELPING (made for the dead bodies you go on hitting). Weakest: DROP DEAD (things that drop on you are in many games).
+**Worst things:** CLOTHESLINE's lines could fill the hall, so a few at most, and they fall when he dies. SECOND HELPING has little to do before somebody dies. LOAN SHARK and DEAD HEAT are jokes: two in ten, no more. DEAD HEAT is also the nearest to one we have (the Family Reunion rolls at you too).
+HANGOVER and DROP DEAD hang from something, and the endless hall is 48 m high: from up there he'd swing far too slowly, so his rope just ends in the air, and so does her chain.
+**Other games (a quick look; "not found" isn't "doesn't exist"):** a body torn down the middle, both halves attacking: Lokii in The Binding of Isaac. Dead ones eaten to grow: The Collector (small). Mirrors that send shots back: a few small games. A hanged man: Wraith: The Oblivion - Afterlife (he hangs and screams, he doesn't swing). Nothing close found for CLOTHESLINE. From memory, not looked up: dropping on you (Mario), thieves (Zelda, Diablo). The other three weren't looked up.
+
+**User (2026-12-25), on those ten:** "hmm i had in mind simpler stuff. like enemies you 'd  kill for fun (at least later on). i dont know i f i m describing it correctly" So the ten above are too much for this; they aren't thrown out, nobody said what happens to them.
+**How Claude understands it (asked, not confirmed):** the small ones. One cut and they're dead, they come in crowds, nothing to learn. At first a crowd of them can still get you, later you go through them for the fun of it. So the best thing about each is how it dies.
+**Three examples to check that (Claude's proposal, nothing agreed):**
+- **HEADLESS CHICKEN.** A skinny grey man, big head on a thin neck. Runs straight at you, swipes at you. Cut his head off: his body runs on without it for a moment, arms out, bumps into the others and falls over.
+- **JACK.** Half a man on his own bare spine, wound up like a spring. Hops, and jumps at you. He's in the air most of the time: cut him in two up there and both halves bounce on.
+- **BIG MOUTH.** A mouth on two short legs. Stands there and spits one slow lump at you. Punch it back: he swallows it, chokes, falls on his back kicking.
+
+**User (2026-12-25), on those three:** "hmmm i still not sure. but we could try these" So the three are being built to try, in the hall where you choose who you fight, and nowhere else. Whether this is the kind they mean: open, they'll see when they play them.
+**Built (2026-12-25), how it came out (Claude's choices):** in the hall, first in the list: 16 chickens, 12 Jacks, 8 mouths, then all three together. One blow kills any of them; standing still among them you're dead in 7 or 8 seconds, because only two of a kind attack at a time. You run right through them without losing speed.
+The chicken can't stop: he runs on past you, turns and comes again, and when you run he comes at you from the front. Shot dead he loses his head too, wherever you hit him; your fist sends all of him flying. Jack is a jester, green: his halves go up four to nine times, and hitting them sends them up again. The mouth has purple lips and a gold tooth: its lump flies back to it by itself, roughly looking its way is enough, and guarding with the sword sends it back too. Dead, it loses teeth with every hit.
+**Weak points Claude knows of:** nobody has heard how they sound. In a thick crowd you don't see much of one that runs on without his head; it shows best with several at once. You're faster than the chickens. The mouth's lump never reaches you if you run straight away from it.
+
+One runs, one jumps, one shoots: every game's small ones do that (ULTRAKILL's Filth and Stray, DOOM's zombies and imps). Ours would be how they look and how they die. A headless man running at you: Serious Sam has one (with bombs). The nearest we have: Milk Teeth.

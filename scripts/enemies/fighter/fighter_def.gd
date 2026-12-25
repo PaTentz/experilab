@@ -75,7 +75,7 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## What your hits do to it while it's open (after an attack that missed, or knocked down), times this.
 ## More = waiting for your moment is worth more; 1 = the same as always.
 @export_range(0.5, 10.0, 0.1, "or_greater") var open_damage := 1.0
-## How it bleeds in the pixel look: the cuts that stay on it, and what flies out of it (Wounds). Empty = it doesn't.
+## How it bleeds, in the drawn comic and in the pixel look: the wounds that stay on it, and what flies out of it (Bleeding). Empty = it doesn't.
 @export var wounds: WoundLook
 
 @export_group("Codex")

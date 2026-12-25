@@ -15,7 +15,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/backbreaker/tears_off.tres" id="x63"]
 
 [sub_resource type="CapsuleShape3D" id="r1"]
-radius = 0.6
+radius = 0.4
 height = 1.9
 
 [sub_resource type="Resource" id="r2"]
@@ -65,7 +65,7 @@ volume = 1.2
 editor_description = "Backbreaker: a dried body bent backward into a bow. It rolls far off, stands up and shoots its own ribs at where you run. Sent back, the bone nails it to the wall. Its health, its move and what else it is made of are in resources/enemies/backbreaker (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
 script = ExtResource("x1")
 def = ExtResource("x2")
-size = 1.6
+size = 2.5
 
 [node name="Shape" type="CollisionShape3D" parent="."]
 editor_description = "The capsule it stands and moves with. Its feet are at 0."

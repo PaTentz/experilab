@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/enemies/iron.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/groom/clapper.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/st_a = PackedColorArray(0.09019608, 0.08235294, 0.10980392, 1, 0.27450982, 0.25882354, 0.30588236, 1, 0.52156866, 0.49803922, 0.5411765, 1)
+shader_parameter/st_b = PackedColorArray(0.34117648, 0.32156864, 0.36078432, 1, 0.64705884, 0.61960787, 0.6431373, 1, 0.8627451, 0.8392157, 0.84705883, 1)
+shader_parameter/st_sheet = ExtResource("2")

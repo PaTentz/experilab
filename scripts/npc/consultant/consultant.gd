@@ -26,10 +26,13 @@ const ID := "consultant"
 const SIZE := 1.2          ## he's a bit bigger than you (it's the shoulders)
 const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 const CAUGHT_TIME := 20.0   ## you caught him at something: how long he still brings it up when you talk, in seconds
+const WORDS_LYING := 0.42  ## his words are this far over the middle of his head when he lies down (standing: his scene says)
 
 ## Every word he says (dialogue/consultant.dialogue). Set in his scene, so it's read along with the
 ## level (in the background while the menu is up), not in the middle of a frame.
 @export var dialogue: DialogueResource
+## What his body and his booth look like in the game (none, or Lab > World > New Park off: the plain shapes of his scene).
+@export var models: ModelPack
 
 @export_group("Talk")
 @export var doubts_to_break := 3       ## while you're strangers, how many good pushes it takes to break his first titles (they count across visits)
@@ -46,7 +49,7 @@ const CAUGHT_TIME := 20.0   ## you caught him at something: how long he still br
 	set(v):
 		text_range = v
 		if _bark != null:
-			_bark.visibility_range_end = v
+			_bark.read_from = v
 @export var tag_range := 10.0:        ## the name tag over his head shows only when you're this close, in metres
 	set(v):
 		tag_range = v
@@ -128,6 +131,8 @@ var _act_y := 0.0
 @onready var _tag: Label3D = %Tag
 @onready var _zzz: Label3D = %Zzz
 @onready var _bark: SpeechBubble = %Bark
+@onready var _words_at := _bark.position.y   ## how high his words are, as set in his scene
+@onready var _title_at := _tag.position.y    ## ...and his title
 @onready var _hitbox: CollisionShape3D = %Hitbox
 
 
@@ -143,6 +148,10 @@ func _ready() -> void:
 	text_range = text_range   # (they show through walls: only up close)
 	tag_range = tag_range
 	_tag.add_to_group(SpeechBubble.UP_CLOSE)
+	if Look.new_park and models != null:
+		var b := ConsultantBody.new()
+		add_child(b)
+		b.wear(self)
 	mind.from_dict(Progress.npc(ID))
 	_tune()
 	mind.title_changed.connect(_on_title)
@@ -163,7 +172,8 @@ func _tune() -> void:
 # ---------------------------------------------------------------- interactable (E)
 
 func interact_point() -> Vector3:
-	return _head.global_position
+	var up := _head.global_position - _body.global_position
+	return _body.global_position + Vector3(up.x, up.y * SIZE / _body.scale.y, up.z)   # (without his breathing: _breathe)
 
 
 func interact_prompt() -> String:
@@ -508,10 +518,30 @@ func _say_from(cue_name: String, time: float, force := false) -> void:
 
 ## A line over his head for `time` seconds.
 func show_line(text: String, time: float) -> void:
+	_bark.who = mind.title()
 	_bark.say(text, time)
 
 
 # ---------------------------------------------------------------- look
+
+## Breathing (puffing up). His words and the E on him stay where they are: they'd go up and down with it.
+func _breathe(t: float) -> void:
+	var puff := 1.0 + sin(t * 1.6) * 0.015
+	_body.scale = Vector3(SIZE, SIZE * puff, SIZE)
+	_bark.position.y = _words_at / puff
+
+
+## He lies down (ConsultantBody, for his push-ups; 0 = he stands, 1 = he lies): his words and his title stay up, over his head, not where the top of it points, into the desk.
+## (Over the spot where he stands: his head goes to and fro, and you'd be in and out of Text Range with it.)
+func words_over_head(lying: float) -> void:
+	if lying <= 0.0:   # (up again: as his scene has them)
+		_bark.position = Vector3(0.0, _bark.position.y, 0.0)
+		_tag.position = Vector3(0.0, _title_at, 0.0)
+		return
+	var up := Vector3.UP * SIZE
+	_bark.global_position = Vector3(global_position.x, _head.global_position.y, global_position.z) + up * lerpf(_words_at - _head.position.y, WORDS_LYING, lying)
+	_tag.global_position = _bark.global_position + up * (_title_at - _words_at)
+
 
 func _animate(delta: float) -> void:
 	# Ducks behind the desk while flinching; otherwise stands tall and puffs up a little.
@@ -524,13 +554,14 @@ func _animate(delta: float) -> void:
 	_body.position.y = _duck + _hop + _act_y
 	_hitbox.position.y = _body.position.y + 1.05 * SIZE   # his body moves with him (ducked: only the head shows)
 	var t := Time.get_ticks_msec() * 0.001
-	_body.scale = Vector3(SIZE, SIZE * (1.0 + (0.0 if duck > 0.0 else sin(t * 1.6) * 0.015)), SIZE)   # breathing (puffing up)
+	_breathe(0.0 if duck > 0.0 else t)
 	for i in _muscles.size():
 		var to: Vector3 = p.arms[i]
 		_muscles[i].rotation = _muscles[i].rotation.lerp(to, 1.0 - exp(-16.0 * delta))
 	_head.rotation.x = lerpf(_head.rotation.x, float(p.head_x), k)
 	_mirror.visible = p.prop == "mirror"
 	_banana.visible = p.prop == "banana"
+	_tag.visible = not (Talk.is_open and Talk.bubble == _bark) and Talk.passing.box_of(_bark) == null   # (his title is on the bubble you see then)
 	_zzz.visible = bool(p.zzz)
 	if _zzz.visible:   # z, z Z, z Z z... drifting up
 		_zzz.text = ["z", "z Z", "z Z z"][int(t * 1.5) % 3]

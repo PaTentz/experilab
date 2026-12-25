@@ -43,7 +43,7 @@ extends Mover
 ## How fast the bone carries it there, metres per second.
 @export_range(5.0, 200.0, 1.0) var carry_speed := 58.0
 ## How high up the wall the bone goes in, metres over the floor (lower when the wall is). More = its legs kick in the air; less = its chest and head are easier to reach.
-@export_range(1.0, 10.0, 0.1) var hangs_at := 5.4
+@export_range(1.0, 10.0, 0.1) var hangs_at := 8.4
 ## The sound of the bone going into the wall with it.
 @export var nail_sound: SoundDef
 ## The sound of it tearing itself off.
@@ -52,7 +52,10 @@ extends Mover
 enum Is { STANDS, GATHERS, ROLLS, OPENS, GROWS, FLIES, NAILED }
 
 const TRIES := 14          # places it looks at while it curls up
-const FROM_WALLS := 2.0    # it stands this far from walls (metres)
+const FROM_WALLS := 1.25   # it stands this far from walls (metres, times its size)
+const LIES := 1.06         # it lies this far across, to each side (metres, times its size)
+const HOOP := 1.96         # rolled up it's this high (metres, times its size)
+const STRING := 0.74       # its bone leaves its string this high (metres, times its size)
 const AT_MOST := 5.0       # it never rolls longer than this (seconds)
 const STAYS := 1.4         # nowhere to go: it stays where it is that long before it looks again (seconds)
 const SLIDES := 5.0        # nailed to the floor it's thrown this far first (metres)
@@ -74,6 +77,7 @@ var _goal := Vector3.ZERO
 var _best := -INF
 var _tries := 0
 var _still := 0.0
+var _room := 0.0           # (how much room over it its paths are for)
 var _fast := 0.0
 var _from := Vector3.ZERO      # carried: from here to there
 var _to := Vector3.ZERO
@@ -165,6 +169,15 @@ func settled(_f: Fighter) -> bool:
 	return state == Is.STANDS and not _moves_on and ribs > 0
 
 
+# Does it see you from its string? (Its head is higher: over a low wall its bone would only hit that.)
+func _has_you(f: Fighter, you: Node3D) -> bool:
+	return f.sees(you) and not LevelRay.blocked(f, f.get_world_3d().direct_space_state, f.global_position + Vector3.UP * STRING * f.size, you.global_position + Vector3.UP * 1.2)
+
+
+func allows(f: Fighter, m: MoveDef) -> bool:
+	return super(f, m) and (m.volleys.is_empty() or f.target == null or not is_instance_valid(f.target) or _has_you(f, f.target))
+
+
 func leave(_f: Fighter) -> void:
 	_moves_on = true
 
@@ -194,6 +207,10 @@ func _one_rib() -> float:
 
 
 func _go(f: Fighter, delta: float) -> void:
+	var room := snappedf(HOOP * f.size, 0.25)
+	if not nav.own_map.is_valid() or (room != _room and state == Is.GATHERS):   # (asked for before it ever rolls: it takes a moment to make)
+		_room = room
+		nav.own_map = LevelNav.map_with_room(f, room)
 	match state:
 		Is.FLIES:
 			_fly(f, delta)
@@ -263,7 +280,7 @@ func _look_around(f: Fighter, delta: float) -> void:
 	if f.situation != &"fight" or you == null or not is_instance_valid(you):
 		_blind = 0.0
 		return
-	_blind = 0.0 if f.sees(you) else _blind + delta
+	_blind = 0.0 if _has_you(f, you) else _blind + delta
 	var gap := distance(f, you.global_position)
 	if _stays > 0.0:
 		return
@@ -293,8 +310,8 @@ func _try_a_place(f: Fighter) -> void:
 	var a := now + f.rng.randf_range(-wide, wide)
 	var way := Vector3(sin(a), 0, cos(a))
 	var want := f.rng.randf_range(near, maxf(far, near))
-	var wall := LevelRay.hit(f, space, eye, eye + way * (want + FROM_WALLS))
-	var gets := want if wall.is_empty() else eye.distance_to(wall["position"]) - FROM_WALLS
+	var wall := LevelRay.hit(f, space, eye, eye + way * (want + FROM_WALLS * f.size))
+	var gets := want if wall.is_empty() else eye.distance_to(wall["position"]) - FROM_WALLS * f.size
 	if gets < 4.0:
 		return
 	var over := eye + way * gets
@@ -303,7 +320,7 @@ func _try_a_place(f: Fighter) -> void:
 		return
 	var at: Vector3 = under["position"]
 	var up := Vector3.UP * 1.0
-	if LevelRay.blocked(f, space, at + up, eye):
+	if LevelRay.blocked(f, space, at + up, eye) or LevelRay.blocked(f, space, at + up, at + Vector3.UP * HOOP * f.size) or not nav.gets_to(at):   # (no sight of you, no room over it, or no way for one this big)
 		return
 	var good := f.rng.randf() * 2.0 - absf(gets - clampf(gets, near, far)) * 0.6
 	var goes := f.global_position.distance_to(at)
@@ -316,7 +333,7 @@ func _try_a_place(f: Fighter) -> void:
 	var past := Geometry2D.get_closest_point_to_segment(me, Vector2(f.global_position.x, f.global_position.z), Vector2(at.x, at.z))
 	if past.distance_to(me) < minf(too_near, distance(f, here) - 0.5):   # (never by you)
 		good -= 8.0
-	var beside := way.cross(Vector3.UP) * 1.7
+	var beside := way.cross(Vector3.UP) * LIES * f.size
 	for s: float in [1.0, -1.0]:   # (room to lie across)
 		if LevelRay.blocked(f, space, at + up, at + up + beside * s):
 			good -= 3.0
@@ -379,10 +396,10 @@ func _think_again(f: Fighter) -> void:
 func _good_here(f: Fighter, you: Node3D, space: PhysicsDirectSpaceState3D) -> bool:
 	var at := f.global_position
 	var gap := distance(f, you.global_position)
-	if at.distance_to(_last) < other_place or gap < near * 0.6 or gap > far + 8.0 or not f.sees(you):
+	if at.distance_to(_last) < other_place or gap < near * 0.6 or gap > far + 8.0 or not _has_you(f, you):
 		return false
-	var beside := (you.global_position - at).cross(Vector3.UP).normalized() * 1.7
-	return not LevelRay.blocked(f, space, at + Vector3.UP, at + Vector3.UP + beside) and not LevelRay.blocked(f, space, at + Vector3.UP, at + Vector3.UP - beside)
+	var beside := (you.global_position - at).cross(Vector3.UP).normalized() * LIES * f.size
+	return not LevelRay.blocked(f, space, at + Vector3.UP, at + Vector3.UP * HOOP * f.size) and not LevelRay.blocked(f, space, at + Vector3.UP, at + Vector3.UP + beside) and not LevelRay.blocked(f, space, at + Vector3.UP, at + Vector3.UP - beside)
 
 
 func _roll(f: Fighter, delta: float) -> void:
@@ -391,7 +408,11 @@ func _roll(f: Fighter, delta: float) -> void:
 	var step := nav.next(f, _goal, delta)
 	if nav.leap:   # (the way goes over a jump it can't take)
 		step = _goal
+	elif not nav.detour:   # (its way may end before that: as near as it gets, never under what it doesn't fit under)
+		_goal = step
 	var to := step - f.global_position
+	if nav.detour and Vector2(to.x, to.z).length() < 3.0 and Vector2(-sin(heading), -cos(heading)).dot(Vector2(to.x, to.z).normalized()) < 0.3:   # (or it goes round it for good)
+		nav.went_by()
 	var all := _goal - f.global_position
 	left = Vector2(to.x, to.z).length() + Vector2(_goal.x - step.x, _goal.z - step.z).length()
 	var want := atan2(-to.x, -to.z)
@@ -442,7 +463,7 @@ func _bone_up() -> float:
 
 # The wall behind it, as the bone flies: as high up as it can hang there, with a floor under it.
 func _find_a_wall(f: Fighter, space: PhysicsDirectSpaceState3D, way: Vector3) -> bool:
-	for up: float in [hangs_at, hangs_at * 0.8, hangs_at * 0.6, minf(hangs_at, 1.6)]:
+	for up: float in [hangs_at, hangs_at * 0.8, hangs_at * 0.6, minf(hangs_at, 1.3 * f.size)]:   # (lower, and its legs would be in the floor)
 		var at := _from + Vector3.UP * up
 		if LevelRay.blocked(f, space, _from + Vector3.UP * 0.8, at):   # (no room over it)
 			continue
@@ -455,7 +476,7 @@ func _find_a_wall(f: Fighter, space: PhysicsDirectSpaceState3D, way: Vector3) ->
 		var out := (wall["normal"] as Vector3 * Vector3(1, 0, 1)).normalized()
 		var before := (wall["position"] as Vector3) + out * 0.75 * f.size
 		var under := LevelRay.hit(f, space, before, before + Vector3.DOWN * (up + 4.0))
-		if under.is_empty():
+		if under.is_empty() or (under["position"] as Vector3).y > _from.y + 1.0:   # (the top of a ledge: it would never get down from that)
 			continue
 		pin_way = -out
 		_to = under["position"]
@@ -483,7 +504,7 @@ func _is_free(f: Fighter, space: PhysicsDirectSpaceState3D, way: Vector3) -> boo
 func _find_a_floor(f: Fighter, space: PhysicsDirectSpaceState3D, way: Vector3) -> void:
 	_to = _from
 	for back: float in [SLIDES, SLIDES * 0.5]:
-		var over := _from + Vector3.UP * f.size
+		var over := _from + Vector3.UP * 1.6
 		if LevelRay.blocked(f, space, over, over + way * (back + 1.0)):
 			continue
 		var under := LevelRay.hit(f, space, over + way * back, over + way * back + Vector3.DOWN * 3.0)

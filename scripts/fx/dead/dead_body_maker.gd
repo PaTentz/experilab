@@ -110,6 +110,7 @@ func _piece_of(m: MeshInstance3D, among: Array[MeshInstance3D]) -> DeadPiece:
 
 func _new_piece(m: MeshInstance3D) -> DeadPiece:
 	var p := _b.new_piece(String(m.name), m.global_transform.orthonormalized())
+	p.made_of = m
 	_made[m] = p
 	return p
 

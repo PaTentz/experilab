@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+wave = "saw"
+from_hz = 95
+to_hz = 330
+duration = 0.42
+volume = 0.13
+attack = 0.02
+vibrato_hz = 31
+vibrato_depth = 0.35
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x1")
+wave = "square"
+from_hz = 60
+to_hz = 170
+duration = 0.42
+volume = 0.07
+attack = 0.02
+vibrato_hz = 23
+vibrato_depth = 0.4
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.3
+volume = 0.1
+attack = 0.05
+smooth = 0.5
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r1"), SubResource("r2"), SubResource("r3")])
+volume = 0.75
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x3")
+shape = &"Arms"
+damage = 8
+tags = PackedStringArray("melee")
+push = 5
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x1")
+wave = "sine"
+from_hz = 130
+to_hz = 620
+duration = 0.34
+volume = 0.7
+attack = 0.002
+vibrato_hz = 24
+vibrato_depth = 0.2
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x1")
+wave = "tri"
+from_hz = 260
+to_hz = 1240
+duration = 0.2
+volume = 0.2
+attack = 0.002
+vibrato_hz = 24
+vibrato_depth = 0.2
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x1")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.09
+volume = 0.35
+smooth = 0.2
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x1")]([SubResource("r6"), SubResource("r7"), SubResource("r8")])
+volume = 0.95
+
+[resource]
+script = ExtResource("x4")
+id = &"jump"
+label = "jump"
+codex_tell = "he presses his spring down to nothing and shakes, his grin going wide"
+codex_answer = "parry him as he flies at you, or be somewhere else: he can't turn in the air"
+tell = SubResource("r4")
+min_range = 0.0
+max_range = 16.0
+max_angle = 180
+cooldown = 2.4
+needs_sight = true
+max_rise = 2.4
+hits = Array[ExtResource("x3")]([SubResource("r5")])
+track_tell = 1200
+track_strike = 0
+parry_down = 1.5
+leap_lead = 0.7
+leap_lead_up = 0.6
+leap_far = 16.0
+leap_skid = 6.0
+leap_bounce = 13.0
+swing = SubResource("r9")

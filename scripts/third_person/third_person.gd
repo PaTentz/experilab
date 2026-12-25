@@ -178,7 +178,7 @@ func _follow(delta: float) -> void:
 	_say_where_you_are(player.camera.global_position - view.global_position)
 
 
-## What people say over their heads shows only up close, and close is how near he is: the camera is `further` off (metres).
+## A name over somebody's head shows only up close, and close is how near he is: the camera is `further` off (metres).
 func _read_from_him(further: float) -> void:
 	for n in get_tree().get_nodes_in_group(SpeechBubble.UP_CLOSE):
 		var line := n as GeometryInstance3D

@@ -3,9 +3,11 @@
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x1"]
 [ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x2"]
 [ext_resource type="Resource" path="res://resources/enemies/hide/shroud.tres" id="x3"]
+[ext_resource type="Resource" path="res://resources/enemies/hide/wounds.tres" id="xw"]
 
 [resource]
 script = ExtResource("x1")
+wounds = ExtResource("xw")
 title = "Hide"
 max_health = 3.0
 head_height = 0

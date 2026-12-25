@@ -25,6 +25,8 @@ const PIECES := {
 ## Which tooth it is. Any = the three kinds in turn, so a crowd has all of them.
 @export var kind := Kind.ANY:
 	set(v):
+		if v == kind:   # (the Lab puts every setting on again as others come and go: it stays the tooth it is)
+			return
 		kind = v
 		if is_node_ready():
 			_wear()
@@ -67,6 +69,7 @@ static var _clacks_at := 0.0
 var speed := 0.0             ## how fast it goes over the floor (evened out)
 var phase := 0.0             ## where in its bound it is, 0..1
 var is_kind := Kind.UPPER    ## the one it is
+var is_broken := false       ## it's dead: its roots hang on its halves, and it stays the tooth it was
 var _f: Fighter
 var _t := 0.0
 var _was := Vector3.INF
@@ -124,13 +127,21 @@ func _physics_process(delta: float) -> void:
 	pose_now(delta)
 
 
-# The meshes of its kind, and a size a little its own.
+# The kind it's set to (any: the next in turn).
 func _wear() -> void:
-	is_kind = kind
-	if kind == Kind.ANY:
-		is_kind = (1 + _next % 3) as Kind
-		if not Engine.is_editor_hint():
-			_next += 1
+	if kind != Kind.ANY:
+		_becomes(kind)
+		return
+	_becomes((1 + _next % 3) as Kind)
+	if not Engine.is_editor_hint():
+		_next += 1
+
+
+# The meshes of that kind, and a size a little its own.
+func _becomes(which: Kind) -> void:
+	if is_broken:
+		return
+	is_kind = which
 	var of: Dictionary = PIECES[is_kind]
 	right.mesh = of["right"]
 	left.mesh = of["left"]
@@ -149,10 +160,12 @@ func looks_like() -> Array:
 	return [is_kind, snappedf(scale.x, 0.001), _side]
 
 
-## The same tooth as that one.
+## The same tooth as that one (whatever `kind` is set to here).
 func look_like(which: int, big: float, side: float) -> void:
+	if is_broken:
+		return
 	if which != is_kind:
-		kind = clampi(which, Kind.UPPER, Kind.ROTTEN) as Kind
+		_becomes(clampi(which, Kind.UPPER, Kind.ROTTEN) as Kind)
 	scale = Vector3.ONE * clampf(big, 0.5, 2.0)
 	_side = signf(side) if side != 0.0 else 1.0
 
@@ -274,6 +287,7 @@ func _clacks_now(loud: float) -> void:
 
 # It dies: from here on it's a dead body (made of its pieces as they are now). It cracks in half, the nerve hanging out. Each half keeps the roots under it.
 func _breaks() -> void:
+	is_broken = true
 	set_physics_process(false)
 	for i in _roots.size():
 		_roots[i].reparent(left if _hips[i].x < 0.0 else right)

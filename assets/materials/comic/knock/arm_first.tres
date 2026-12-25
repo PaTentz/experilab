@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/enemies/metal.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/knock/arm_first.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/st_a = PackedColorArray(0.23529412, 0.22745098, 0.32156864, 1, 0.5568628, 0.5647059, 0.65882355, 1, 0.83137256, 0.8392157, 0.8745098, 1)
+shader_parameter/st_b = PackedColorArray(0.5568628, 0.5647059, 0.65882355, 1, 0.83137256, 0.8392157, 0.8745098, 1, 0.9490196, 0.95686275, 0.95686275, 1)
+shader_parameter/st_sheet = ExtResource("2")

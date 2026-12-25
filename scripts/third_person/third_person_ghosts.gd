@@ -115,8 +115,14 @@ func go(delta: float, dashing: bool, him: ThirdPersonFigure, set_by: ThirdPerson
 ## `going`: the way the dash takes him.
 func _leave(him: ThirdPersonFigure, going: Vector3, off := Vector3.ZERO) -> void:
 	var g: One = null
-	for other in _ghosts:
-		if not other.node.visible:
+	for i in range(_ghosts.size() - 1, -1, -1):
+		var other := _ghosts[i]
+		if other.node.visible:
+			continue
+		if other.parts[other.parts.size() - 2].material_override != him.strips.material_override:   # (made while he had another look: the comic on or off)
+			other.node.queue_free()
+			_ghosts.remove_at(i)
+		else:
 			g = other
 	if g == null:
 		if _ghosts.size() >= MOST:

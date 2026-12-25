@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/enemies/raw.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/undertaker/head.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/bone = PackedColorArray(0.41960785, 0.38431373, 0.28235295, 1, 0.7921569, 0.7411765, 0.5647059, 1, 0.9647059, 0.92941177, 0.7921569, 1)
+shader_parameter/dark = PackedColorArray(0.078431375, 0.0627451, 0.05882353, 1, 0.16470589, 0.1254902, 0.105882354, 1, 0.2901961, 0.22745098, 0.17254902, 1)
+shader_parameter/meat = PackedColorArray(0.16470589, 0.10980392, 0.15686275, 1, 0.42745098, 0.27450982, 0.21960784, 1, 0.6431373, 0.47843137, 0.34509805, 1)
+shader_parameter/sheet = ExtResource("2")
+shader_parameter/tendon = PackedColorArray(0.37254903, 0.3137255, 0.21960784, 1, 0.65882355, 0.5803922, 0.41568628, 1, 0.84705883, 0.78431374, 0.59607846, 1)

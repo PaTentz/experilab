@@ -265,11 +265,14 @@ func _may_come(e: WaveEnemy, up: Array[Fighter]) -> bool:
 	return true
 
 
-# A free place for it, away from you (none that far: the furthest). INF: all taken.
+# A free place for it, away from you (none that far: the furthest), with room over it for a tall one. INF: all taken.
 func _spot_for(e: WaveEnemy, up: Array[Fighter]) -> Vector3:
 	var yous := Net.waves.places_of_all()
 	var free: Array[Vector3] = []
+	var room := e.needs_room()
 	for at in layouts.spots(e.slot):
+		if room > 0.0 and LevelRay.blocked(null, get_world_3d().direct_space_state, at + Vector3.UP * 0.2, at + Vector3.UP * room):
+			continue
 		if not up.any(func(f: Fighter) -> bool: return f.global_position.distance_to(at) < APART) \
 				and not _arrivals.any(func(a: EnemyArrival) -> bool: return a.global_position.distance_to(at) < APART):
 			free.append(at)

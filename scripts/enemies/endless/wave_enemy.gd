@@ -16,3 +16,14 @@ extends Resource
 @export_enum("ground", "air") var slot := "ground"
 ## It does nothing without another enemy near it: it only comes with others, and never first.
 @export var needs_others := false
+
+
+## The room it needs over the floor to stand somewhere, metres (a very tall one: TallMover; 0 = as everybody).
+func needs_room() -> float:
+	var s := scene.get_state()
+	for n in s.get_node_count():
+		if s.get_node_name(n) == &"Mover":
+			for p in s.get_node_property_count(n):
+				if s.get_node_property_name(n, p) == &"needs_room":
+					return s.get_node_property_value(n, p)
+	return 0.0

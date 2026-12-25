@@ -42,7 +42,7 @@ She began as an experiment ("just to experiment"). Since 2026-12-25 she is who y
 - She is who you start as. Lab (F1) > Camera & controls > Your body > Who: Keres / The hunter. In first person you see her arms, in third person (F5) all of her. She fights exactly as he does: same speed, same reach, a cut hits in the same moment.
 - Her arms in first person: `scenes/player/body/arms_keres.tscn` (his: `arms_hunter.tscn`), on the same joints as his, with her own armour and hands. She has no legs there; the two legs settings show only with the hunter.
 - `scenes/third_person/keres.tscn`: her body on the hunter's bones. Its settings in Godot: how lively she is (0 = stiff as a doll), whether she turns right round after a combo, whether she plays with the sword when left standing, and for hair and cloth how heavy and how loose they are.
-- Her colours: `assets/materials/keres/body.tres`, `hair.tres`, `sash.tres`; what a dash leaves behind: `ghost.tres`, `ghost_hair.tres`, `ghost_sash.tres`.
+- Her colours: `assets/materials/keres/body.tres`, `hair.tres`, `sash.tres`, and `your_arms.tres` for her arms in first person (lighter); what a dash leaves behind: `ghost.tres`, `ghost_hair.tres`, `ghost_sash.tres`.
 - Her poses, one file each: `resources/third_person/keres/poses/`.
 
 ## How she's made (mine)
@@ -94,6 +94,13 @@ In first person:
 - The handle was drawn over her fingers: her material didn't know that what's in your hands is drawn in front of the world. The `yourbody` test looks at it now.
 - Her fist is shut: fingertips in the palm, no light through it, and it stops under the crosshair as his does.
 - The hand that tears a heart out (`hand_claw`) has its thumb along the side, above the heart: you see what she holds.
+
+## In the drawn comic (2026-12-25, mine)
+
+- She was drawn by hand from the start, so the comic look leaves her own drawing as it is and only adds what it adds to everything: flat light and the black line round things. What draws her lies with the comic's own files, `assets/shaders/comic/keres/`: there the comic never writes a version of its own over it, so she is never painted twice. She looks the same with the comic look off, but for that line.
+- In first person her glove was one black lump: right for a body seen from behind, too dark right before your eyes. Her arms have lighter paint there, every finger its own flat sides, and there is ink between the fingers.
+- The new punch, looked at from the side and through her eyes: she steps into it, chest and hips behind the fist, the sword arm flung back.
+- Looked at in the comic: standing, running, dashing, the three cuts, the punch, the pistol, the hook; in VERTIGO, the Blade's hall and the third person place.
 
 ## Not made
 

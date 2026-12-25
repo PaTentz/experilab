@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="WoundLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/pixels/wound_look.gd" id="x1"]
+
+[resource]
+script = ExtResource("x1")
+color = Color(0.1, 0.062, 0.026, 1)
+normal_hit = 5.0
+inside = Color(0.40, 0.27, 0.15, 1)

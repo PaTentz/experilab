@@ -1,61 +1,82 @@
 extends CanvasLayer
-## Talking to NPCs, without stopping the game: their lines show over their head (in the
-## look of their own speech bubble), your answers come up just under the crosshair, and you
+## Talking to NPCs, without stopping the game: their lines show in a bubble over their head (in
+## their own colours), your answers come up just under the crosshair, and you
 ## keep moving and looking the whole time. Offline and online it works the same.
 ##   Talk.start(resource, cue, states, bubble)   states: what the dialogue can read and change
 ##                                               (e.g. [{"him": mind}]); bubble: the NPC's own
-##                                               line label (where its lines show, in its colours)
+##                                               SpeechBubble (where its lines show, in its colours)
 ## Each line shows whole at once. E (the pad's use button) goes on. Answers: 1-9, or scroll / the
-## D-pad to pick and E to say it. Esc, firing, or walking off (walk_away_range) leaves in the
-## middle (ended(true)). If the NPC is off screen, its lines show at the bottom with its name.
-## Any NPC can use it; the words live in its .dialogue file.
+## D-pad to pick and E to say it. Esc, firing, or walking off (walk_away_range, for walk_away_time)
+## leaves in the middle (ended(true)). If the NPC is off screen, its bubble hangs over the crosshair
+## and its tail points to where it is: the line is always over your answers, never on them.
+## Any NPC can use it; the words live in its .dialogue file. What people say as you pass is PassingLines.
 
 signal started
 signal ended(walked_off: bool)
 signal line_shown(line: DialogueLine)
 
-@export var walk_away_range := 6.0     ## walk this far (metres) from who you're talking to and the talk ends. More = you can wander further mid-talk
+@export var walk_away_range := 6.0     ## be further than this (metres) from who you're talking to, for as long as Walk Away Time says, and the talk ends. More = you can wander further mid-talk
+@export_range(0.0, 10.0, 0.1) var walk_away_time := 1.5   ## how long you can be further away than Walk Away Range before the talk ends, in seconds. More = you can run and dash about while you talk. 0 = it ends the moment you're too far
+
+@export_group("Your answers")
+@export_range(0.0, 2.0, 0.05) var answer_delay := 0.35    ## pressing E fast to get through the lines never does more than that: when your answers come up, E says one only after this many seconds. The same for the first line of a talk you pressed E for a moment early, and for a new talk with the same person after a goodbye. The number keys always work at once, and so does E once you picked an answer yourself. 0 = no wait
 
 @export_group("Lines over heads")
 @export var line_min_time := 4.0     ## the shortest time an NPC's line stays over its head, in seconds
 @export var line_base_time := 3.3    ## seconds every line gets... (more = everyone talks slower)
 @export var line_per_letter := 0.068 ## ...plus this much per letter (0.068 = about 15 letters a second; more = slower readers keep up)
+@export_range(0.0, 1.0, 0.01) var line_pop_time := 0.14   ## a new line jumps out of whoever says it, in this many seconds. More = slower. 0 = it's just there
 
 var is_open := false
 var line: DialogueLine               ## the line on screen (tests)
 var pick := 0                        ## the answer picked with scroll / D-pad (E says it)
-var bubble: Node3D                   ## where the lines show (the NPC's own line label); null = at the bottom
+var bubble: SpeechBubble             ## where the lines show (the NPC's own); null = over the crosshair
 
 var _resource: DialogueResource
 var _states: Array = []
 var _busy := false                   ## fetching the next line
 var _closed_frame := -10
 
+var _too_far := 0.0                  ## how long you've been too far away
+var _elsewhere := false              ## you ran off and something else you can use is in reach: E is for that now
+var _answers_up := 0.0               ## how long the answers have been there
+var _deaf := 0.0                     ## E does nothing for this long (hold_e)
+var _had: SpeechBubble               ## who said goodbye last...
+var _since_bye := 1000.0             ## ...and how long ago
+var _aside := Vector2.ZERO           ## how far the line stands from its place over the head...
+var _goes := Vector2.ZERO            ## ...and how far it will, once it's there
+var _on_him := false                 ## the line is with him: it stays there until his head is well off the screen
+
+var passing: PassingLines            ## everybody else's lines
 var _root: Control
-var _line_box: VBoxContainer         ## the line: over the NPC's head (or at the bottom)
-var _speaker: Label                  ## its name: only at the bottom (over its head you can see who it is)
-var _text: RichTextLabel
-var _hint: Label
+var _box: BubbleBox                  ## the line: over the NPC's head (or over the crosshair)
 var _answers: VBoxContainer          ## under the crosshair
-var _answer_hint: Label
+var _hints: KeyRow                 ## the keys, under them
 
 
 func _ready() -> void:
 	layer = UiLayers.MENU
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = 81   # (after the camera: the line is over his head in this picture, not in the last one)
 	_build()
 	_root.visible = false
 
 
-## Start a conversation at `cue`. `at`: the NPC's line label (its lines show there, in its look).
-func start(resource: DialogueResource, cue: String, states: Array = [], at: Node3D = null) -> void:
+## Start a conversation at `cue`. `at`: the NPC's SpeechBubble (its lines show there, in its colours).
+func start(resource: DialogueResource, cue: String, states: Array = [], at: SpeechBubble = null) -> void:
 	if is_open or resource == null:
 		return
 	_resource = resource
 	_states = states
 	bubble = at
-	_style_from(at)
+	_too_far = 0.0
+	_elsewhere = false
+	_on_him = false
+	_goes = Vector2.ZERO
 	is_open = true
+	var player := Players.local()
+	if player != null and not player.respawned.is_connected(_moved_off):
+		player.respawned.connect(_moved_off)
 	if at != null and not at.tree_exiting.is_connected(_left):
 		at.tree_exiting.connect(_left.bind(at), CONNECT_ONE_SHOT)
 	_root.visible = true
@@ -69,6 +90,11 @@ func _left(who: Node3D) -> void:
 		stop(true)
 
 
+## You died and are back at the start: that's not running about.
+func _moved_off() -> void:
+	stop(true)
+
+
 ## Close it. walked_off: left in the middle (Esc, fired, walked away), not at the end.
 func stop(walked_off := false) -> void:
 	if not is_open:
@@ -76,6 +102,9 @@ func stop(walked_off := false) -> void:
 	is_open = false
 	_root.visible = false
 	line = null
+	if not walked_off:
+		_had = bubble
+		_since_bye = 0.0
 	bubble = null
 	_closed_frame = Engine.get_process_frames()
 	ended.emit(walked_off)
@@ -88,7 +117,22 @@ func busy() -> bool:
 
 ## Answers are up (number keys and the D-pad pick them, not weapons and items).
 func choosing() -> bool:
-	return is_open and _answers.visible
+	return is_open and _answers.visible and not _elsewhere
+
+
+## You ran off in the middle of it, and something else you can use is in reach: the talk is out of sight, E is for that (it ends the talk).
+func elsewhere() -> bool:
+	return is_open and _elsewhere
+
+
+## The talk that comes now was asked for a moment early: one more E right after isn't meant for its first line.
+func hold_e() -> void:
+	_deaf = answer_delay
+
+
+## Did the talk with this one end just now? (An E too many at the end of it doesn't start another.)
+func just_had(who: Node) -> bool:
+	return _since_bye < answer_delay and is_instance_valid(_had) and who.is_ancestor_of(_had)
 
 
 ## Go on (the same as pressing E): the next line, or say the picked answer.
@@ -118,7 +162,7 @@ func answers() -> Array[String]:
 	return out
 
 
-## Where the line is drawn right now: true = over the NPC's head, false = at the bottom.
+## Where the line is drawn right now: true = over the NPC's head, false = over the crosshair (it's off screen).
 func over_head() -> bool:
 	return _anchor_screen().x > -1e5
 
@@ -141,124 +185,149 @@ func _go(id: String) -> void:
 
 func _show(l: DialogueLine) -> void:
 	line = l
-	_speaker.text = l.character
-	_text.text = l.text
 	for c: Node in _answers.get_children():
 		_answers.remove_child(c)   # (gone now, not at the end of the frame: the new answers count right)
 		c.queue_free()
 	_answers.visible = false
-	_answer_hint.visible = false
-	_hint.visible = false
+	_hints.visible = false
+	_box.fill(l.text, l.character, _key() if _allowed().is_empty() else "", bubble.paper if bubble != null else _box.paper,
+		bubble.strip if bubble != null else _box.strip)
+	_box.pop_time = line_pop_time
+	_box.again()
 	line_shown.emit(l)
-	_show_keys()
+	_show_answers()
+	_place()
 
 
-## The key that goes on, or the answers under the crosshair.
-func _show_keys() -> void:
+## The answers under the crosshair, if there are any.
+func _show_answers() -> void:
 	var shown := _allowed()
 	if shown.is_empty():
-		_hint.text = _key()
-		_hint.visible = true
 		return
 	pick = 0
+	_answers_up = 0.0
 	for i in shown.size():
-		var row := ANSWER.instantiate() as PanelContainer
-		var t := row.get_child(0) as Label
-		t.text = "%d   %s" % [i + 1, (shown[i] as DialogueResponse).text]
-		t.add_theme_color_override("font_outline_color", UiStyle.INK)
+		var row := ANSWER.instantiate() as AnswerBox
+		row.number = i + 1
+		row.text = (shown[i] as DialogueResponse).text
 		_answers.add_child(row)
 	_answers.visible = true
-	_answer_hint.text = "%s  say it      esc  leave" % _key()
-	_answer_hint.visible = true
+	_hints.keys = PackedStringArray([_key(), "esc"])
+	_hints.does = PackedStringArray(["say it", "leave"])
+	_hints.visible = true
 	_paint_answers()
 
 
-## The picked answer stands out (gold edge, brighter); the rest stay quiet.
+## The picked answer lights up; the rest stay black.
 func _paint_answers() -> void:
 	for i in _answers.get_child_count():
-		var row := _answers.get_child(i) as PanelContainer
-		var on := i == pick
-		row.add_theme_stylebox_override("panel", _picked if on else QUIET)
-		(row.get_child(0) as Label).add_theme_color_override("font_color", UiStyle.GOLD if on else Color(1, 1, 1, 0.75))
+		(_answers.get_child(i) as AnswerBox).picked = i == pick
 
 
 func _key() -> String:
 	return Interactor.key_name("interact")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not get_tree().paused:
+		_since_bye += delta
+		_deaf -= delta
+		_answers_up += delta
 	if not is_open:
 		return
-	_root.visible = not get_tree().paused   # (a menu over it: out of the way)
 	if bubble != null and not is_instance_valid(bubble):
 		bubble = null
+	if bubble != null and not get_tree().paused and _is_over(delta):
+		stop(true)
+		return
+	_root.visible = not get_tree().paused and not _elsewhere   # (a menu over it: out of the way)
+	_place(delta)
+
+
+## Too far off for too long, or who you talk to is gone from sight (a leprechaun that got popped).
+func _is_over(delta: float) -> bool:
+	var body := bubble.get_parent_node_3d()
+	if body != null and not body.is_visible_in_tree():
+		return true
 	var player := Players.local()
-	if bubble != null and player != null and not get_tree().paused:
-		var gap := player.global_position - bubble.global_position
-		gap.y = 0.0
-		if gap.length() > walk_away_range:
-			stop(true)
-			return
-	_place()
+	if player == null:
+		return false
+	var gap := player.global_position - bubble.global_position
+	gap.y = 0.0
+	_too_far = _too_far + delta if gap.length() > walk_away_range else 0.0
+	var other: Node3D = player.interactor.current
+	_elsewhere = _too_far > 0.0 and is_instance_valid(other) and not other.is_ancestor_of(bubble)
+	return _too_far > walk_away_time
 
 
-## Puts the line over the NPC's head (or at the bottom when it's off screen) and the answers
-## under the crosshair.
-func _place() -> void:
+const ANSWERS_BELOW := 40.0   ## the answers start this far under the crosshair, in pixels
+const LINE_ABOVE := 60.0      ## with nobody on screen to hang over, the line ends this far above it
+
+
+## Puts the line over the NPC's head and the answers under the crosshair. What he says is always above what you can say, and never on his face:
+## with no room over his head it goes beside it. With him off the screen it hangs over the crosshair, its tail pointing to him.
+func _place(delta := 1.0) -> void:
 	var view := _root.size
-	var at := _anchor_screen()
-	var head := at.x > -1e5
-	_speaker.visible = not head and _speaker.text != ""
-	_line_box.reset_size()
-	var s := _line_box.size
-	if head:   # grows upward from over its head, kept on screen
-		_line_box.position = Vector2(clampf(at.x - s.x * 0.5, 12.0, view.x - s.x - 12.0), clampf(at.y - s.y, 12.0, view.y - s.y - 12.0))
+	var s := _box.size
+	var room := PassingLines.inside(view)
+	if _answers.visible:
+		room.end.y = minf(room.end.y, view.y * 0.5 + ANSWERS_BELOW - 10.0)
+	var spot := Vector2((view.x - s.x) * 0.5, view.y * 0.5 - LINE_ABOVE - s.y)
+	_on_him = over_head()
+	if _on_him:
+		var at := _anchor_screen()
+		var over := Vector2(at.x - s.x * 0.5, at.y - s.y - _box.look.tail_length)
+		var face: Array[Rect2] = [PassingLines.face_of(bubble, get_viewport().get_camera_3d())]
+		var free := PassingLines.room_for(Rect2(over, s), face, room, _goes, INF)
+		if free.is_finite():
+			_goes = free - over
+			_aside = _aside.lerp(_goes, 1.0 - exp(-16.0 * delta))
+			if not PassingLines.is_free(Rect2(over + _aside, s), face):   # (it glides there, but not over his face)
+				_aside = _goes
+		spot = over + _aside
+		_box.points_at = at
 	else:
-		_line_box.position = Vector2((view.x - s.x) * 0.5, view.y - s.y - 110.0)
+		_aside = Vector2.ZERO
+		_goes = Vector2.ZERO
+		_box.points_at = _way_to_him(spot + s * 0.5)
+	_box.position = spot.clamp(room.position, (room.end - s).max(room.position))
 	_answers.reset_size()
-	_answers.position = Vector2((view.x - _answers.size.x) * 0.5, view.y * 0.5 + 40.0)
-	_answer_hint.reset_size()
-	_answer_hint.position = Vector2((view.x - _answer_hint.size.x) * 0.5, _answers.position.y + _answers.size.y + 6.0)
+	_answers.position = Vector2((view.x - _answers.size.x) * 0.5, view.y * 0.5 + ANSWERS_BELOW)
+	_hints.position = Vector2(_answers.position.x, _answers.position.y + _answers.size.y + 4.0)
+
+
+## He's off the screen: a spot just outside the bubble on his side of it (behind you: left or right, whichever way is shorter).
+func _way_to_him(from: Vector2) -> Vector2:
+	var cam := get_viewport().get_camera_3d()
+	if bubble == null or cam == null:
+		return BubbleBox.NOWHERE
+	var to := cam.global_basis.inverse() * (bubble.global_position - cam.global_position)
+	var way := Vector2(to.x, -to.y) if to.z < 0.0 and absf(to.y) > absf(to.x) else Vector2(signf(to.x), 0.0)
+	return from + way.normalized() * (_box.size * 0.5 + Vector2.ONE * _box.look.tail_length * 1.5)
+
+
+## What the talk covers on the screen now: other people's lines keep off it (PassingLines). The E too, while you don't talk.
+func taken() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if is_open and _root.visible:
+		out.append(_box.get_rect())
+		if _answers.visible:
+			out.append(_answers.get_rect().merge(_hints.get_rect()))
+	if InteractPrompt.on_screen.has_area():
+		out.append(InteractPrompt.on_screen)
+	return out
+
+
+const AWAY := 45.0   ## his head has to be this far off the screen before his line leaves him, in pixels (he breathes: it would go there and back every time)
 
 
 ## The NPC's line spot on screen, or far off (-1e6) when there's none or it's off screen.
 func _anchor_screen() -> Vector2:
 	var cam := get_viewport().get_camera_3d()
-	if bubble == null or cam == null or cam.is_position_behind(bubble.global_position):
+	if bubble == null or not is_instance_valid(bubble) or cam == null or cam.is_position_behind(bubble.at()):
 		return Vector2(-1e6, -1e6)
-	var p := cam.unproject_position(bubble.global_position)
-	var view := _root.size
-	if p.x < 0.0 or p.y < 0.0 or p.x > view.x or p.y > view.y:
-		return Vector2(-1e6, -1e6)
-	return p
-
-
-## The line takes the look of the NPC's own bubble: its colours, and the same size on screen.
-func _style_from(at: Node3D) -> void:
-	var color := Color(1, 1, 1)
-	var edge := Color(UiStyle.INK, 0.9)
-	var font := 22
-	var outline := 7
-	var width := 380.0
-	var l := at as Label3D
-	var cam := get_viewport().get_camera_3d()
-	if l != null:
-		color = l.modulate
-		edge = l.outline_modulate
-		if cam != null and l.fixed_size:   # (what one of its letters measures on screen)
-			var px := l.pixel_size * _root.size.y / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
-			font = maxi(roundi(l.font_size * px), 14)
-			outline = maxi(roundi(l.outline_size * px), 3)
-			width = l.width * px
-	_text.add_theme_color_override("default_color", color)
-	_text.add_theme_color_override("font_outline_color", edge)
-	_text.add_theme_constant_override("outline_size", outline)
-	for k: String in ["normal_font_size", "bold_font_size", "italics_font_size"]:
-		_text.add_theme_font_size_override(k, font)
-	_text.custom_minimum_size = Vector2(width, 0)
-	_speaker.add_theme_color_override("font_color", color)
-	_speaker.add_theme_color_override("font_outline_color", edge)
-	_speaker.add_theme_constant_override("outline_size", outline)
+	var p := cam.unproject_position(bubble.at())
+	return p if Rect2(Vector2.ZERO, _root.size).grow(AWAY if _on_him else 0.0).has_point(p) else Vector2(-1e6, -1e6)
 
 
 func _input(event: InputEvent) -> void:
@@ -273,6 +342,14 @@ func _input(event: InputEvent) -> void:
 		return
 	var key := event as InputEventKey
 	var mb := event as InputEventMouseButton
+	var enter: bool = key != null and key.pressed and not key.echo and key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]
+	var goes_on: bool = event.is_action_pressed("interact") or event.is_action_pressed("pad_use") or enter
+	if _elsewhere:
+		if goes_on and not enter:
+			get_viewport().set_input_as_handled()
+			stop(true)
+			Players.local().interactor.use_soon()
+		return
 	if _answers.visible:
 		var step := 0
 		if key != null and key.pressed and not key.echo and key.physical_keycode >= KEY_1 and key.physical_keycode <= KEY_9:
@@ -288,39 +365,31 @@ func _input(event: InputEvent) -> void:
 		if step != 0:
 			get_viewport().set_input_as_handled()
 			pick = posmod(pick + step, _answers.get_child_count())
+			_answers_up = maxf(_answers_up, answer_delay)   # (you picked it yourself)
+			_deaf = 0.0
 			_paint_answers()
 			return
-	var enter: bool = key != null and key.pressed and not key.echo and key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]
-	if event.is_action_pressed("interact") or event.is_action_pressed("pad_use") or enter:
+	if goes_on:
 		get_viewport().set_input_as_handled()
-		advance()
+		if _deaf <= 0.0 and (not _answers.visible or _answers_up >= answer_delay):
+			advance()
 
 
-## The layout is a scene (scenes/ui/talk.tscn), an answer is scenes/ui/talk_answer.tscn, and a
-## picked or quiet answer's backing is a file (resources/ui/talk_answer_*.tres): edit them there.
-## The outlines and the picked edge take the HUD look file's ink and gold.
+## The layout is a scene (scenes/ui/talk.tscn), an answer is scenes/ui/talk_answer.tscn, and how all of it
+## looks is a file (resources/ui/bubble_look.tres): edit them there.
 const SCENE := preload("res://scenes/ui/talk.tscn")
 const ANSWER := preload("res://scenes/ui/talk_answer.tscn")
-const PICKED := preload("res://resources/ui/talk_answer_picked.tres")
-const QUIET := preload("res://resources/ui/talk_answer_quiet.tres")
-var _picked: StyleBoxFlat
 
 
 func _build() -> void:
 	_root = SCENE.instantiate()
 	add_child(_root)
-	_line_box = _root.get_node("%LineBox")
-	_speaker = _root.get_node("%Speaker")
-	_text = _root.get_node("%Line")
-	_hint = _root.get_node("%Hint")
+	_box = _root.get_node("%Line")
 	_answers = _root.get_node("%Answers")
-	_answer_hint = _root.get_node("%AnswerHint")
-	for l: Control in [_speaker, _text, _hint, _answer_hint]:   # (the scene has example words in them)
-		l.set("text", "")
-	for l: Label in [_hint, _answer_hint]:
-		l.add_theme_color_override("font_outline_color", UiStyle.INK)
-	_picked = PICKED.duplicate() as StyleBoxFlat
-	_picked.border_color = Color(UiStyle.GOLD, PICKED.border_color.a)
+	_hints = _root.get_node("%Hints")
+	_hints.visible = false   # (the scene has example words in it)
+	passing = PassingLines.new()
+	add_child(passing)
 
 
 func _init() -> void:

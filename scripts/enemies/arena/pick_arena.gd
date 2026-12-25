@@ -11,6 +11,8 @@ extends FightArena
 
 static var chosen := 0   ## which one is up now (stays over a retry)
 
+const WRITES_AT := Vector2(24, 74)   # who they are: top left, under your kills and coins (scenes/ui/hud.tscn)
+
 var _label: Label
 
 
@@ -82,7 +84,7 @@ func _write_label() -> void:
 	layer.name = "Who"
 	layer.layer = 3   # (under the menus)
 	_label = Label.new()
-	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	_label.position = WRITES_AT
 	_label.add_theme_constant_override("outline_size", 4)
 	layer.add_child(_label)
 	add_child(layer)

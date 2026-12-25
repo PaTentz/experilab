@@ -13,6 +13,7 @@ extends CharacterBody3D
 ##   Tether    a cord to another fighter of its side (none = no cord)
 ##   Gaze      a light it looks for you with, and a beam that burns (none = it just sees)
 ##   Doorway   it is a door: what that does (none = it isn't)
+##   AfterDeath   what it still does once it's dead: it runs on, it kicks (none = it goes limp)
 ## and by what they are, under any name:
 ##   HitShape  where its moves hit (HitDef.shape says it by its name)
 ##   BodyPart  heads, weak spots, armour, parts that break
@@ -1513,7 +1514,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 	Fx.damage_number(hit.at, r.damage, r.crit)
 	death.remember(hit)
 	if feel != null:
-		feel.hit_it(r.damage, hit.from_dir)
+		feel.hit_it(r.damage, hit.from_dir, yours and (hit.kind == &"punch" or hit.kind == &"hook") and hit.cut == null)
 	r.killed = health.take_damage(r.damage, hit.at, r.crit)
 	if r.damage > 0.0:
 		hurt_at = Fx.now()
@@ -2189,6 +2190,7 @@ func lab_parts() -> Array:
 		if r.get_script() != null:
 			_list_part(out, "body", r)
 	_list_part(out, "doorway", get_node_or_null("Doorway") as Doorway)
+	_list_part(out, "after death", AfterDeath.of(self))
 	var skirts := find_children("*", "LegSkirt", true, false)   # (many legs in one: how they step)
 	if not skirts.is_empty():
 		_list_part(out, "legs", skirts[0])

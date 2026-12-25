@@ -5,6 +5,10 @@ extends RefCounted
 ## An enemy whose body stays (KillLook.body) does none of these: it goes limp, and your hit does its own to that body (DeadBody).
 
 const WAITS_AT_MOST := 0.5   ## game seconds a cut body stands before it comes apart by itself
+const BODIES_A_FRAME := 5.0  ## milliseconds a frame may spend making bodies that stay: many killed by one blast fall a few frames after each other, and the picture never hangs
+
+static var _frame := -1       # the frame that last made some...
+static var _spent := 0.0      # ...and how long that took so far, milliseconds
 
 var f: Fighter
 var cut: BladeCut             ## the cut your last hit made: it comes apart along it (null: it wasn't a blade)
@@ -12,8 +16,11 @@ var hit_way := Vector3.ZERO   ## which way that hit travelled: its pieces fly th
 var _hit_at := Vector3.ZERO   # where it landed: the fire starts there
 var _thrown := Vector3.ZERO   # it was a fist: it flies off whole this way (zero: it wasn't)
 var _blasted := false         # it was an explosion
-var _last: HitInfo            # that hit
-var _speed := Vector3.ZERO    # how fast it went then: a body that stays goes on that fast
+var last: HitInfo:            ## that hit (null: it died without one)
+	get:
+		return _last
+var _last: HitInfo
+var speed := Vector3.ZERO     ## how fast it went then (dead, its own is nothing): a body that stays goes on that fast
 
 
 func _init(of: Fighter) -> void:
@@ -23,7 +30,7 @@ func _init(of: Fighter) -> void:
 ## This hit is landing on it now: the one that kills it, for all it knows.
 func remember(hit: HitInfo) -> void:
 	_last = hit
-	_speed = f.velocity
+	speed = f.velocity
 	hit_way = hit.from_dir
 	_hit_at = hit.at
 	cut = hit.cut
@@ -55,9 +62,14 @@ func _burst() -> void:
 		return
 	var feel := f.feel
 	var body := f.get_node_or_null("Body") as Node3D
-	if body != null and _stays() and feel.stays(body, _speed, _last) != null:
+	if body != null and _stays() and not _has_time():
+		f.get_tree().process_frame.connect(_burst, CONNECT_ONE_SHOT)
+		return
+	if body != null and _stays() and _leaves_its_body(body):
 		body.visible = false
-		f.get_tree().create_timer(f.corpse_time, false).timeout.connect(f.queue_free)
+		var after := AfterDeath.of(f)
+		if after == null or not after.on:   # (else it goes when that's over)
+			f.get_tree().create_timer(f.corpse_time, false).timeout.connect(f.queue_free)
 		return
 	var flies := body != null and _flies_off()
 	if flies:
@@ -71,6 +83,21 @@ func _burst() -> void:
 	if not flies and (not _comes_apart() or feel.kill_look().cut.burst_too) and (not _burns_away() or feel.kill_look().burn.burst_too):   # (flying: it bursts where it breaks)
 		Fx.kill(Combat.center(f), feel.death_color if feel != null else Color(0.85, 0.3, 0.3), feel.death_bits if feel != null else [], hit_way, feel.kill_look() if feel != null else null)
 	f.get_tree().create_timer(f.corpse_time, false).timeout.connect(f.queue_free)
+
+
+# Has this frame time left to make a body that stays?
+static func _has_time() -> bool:
+	if _frame != Engine.get_process_frames():
+		_frame = Engine.get_process_frames()
+		_spent = 0.0
+	return _spent < BODIES_A_FRAME
+
+
+func _leaves_its_body(body: Node3D) -> bool:
+	var began := Time.get_ticks_usec()
+	var made := f.feel.stays(body, speed, last) != null
+	_spent += (Time.get_ticks_usec() - began) / 1000.0
+	return made
 
 
 # Does its body stay, to go on hitting (Lab: its Dead body)?

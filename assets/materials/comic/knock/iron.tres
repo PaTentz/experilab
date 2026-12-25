@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/enemies/iron.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/knock/iron.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/st_a = PackedColorArray(0.09019608, 0.08235294, 0.10980392, 1, 0.27450982, 0.25882354, 0.30588236, 1, 0.52156866, 0.49803922, 0.5411765, 1)
+shader_parameter/st_b = PackedColorArray(0.34117648, 0.32156864, 0.36078432, 1, 0.60784316, 0.5803922, 0.6117647, 1, 0.8235294, 0.8, 0.8156863, 1)
+shader_parameter/st_sheet = ExtResource("2")

@@ -1,11 +1,12 @@
 [gd_scene format=3 uid="uid://rujajiryp6m6"]
 
-[node name="Answer" type="PanelContainer" unique_id=1005648619]
-editor_description = "One answer you can give, in the talk screen (scripts/autoload/talk.gd fills it in). Its box when picked or not: resources/ui/talk_answer_picked.tres, talk_answer_quiet.tres."
+[ext_resource type="Script" path="res://scripts/ui/speech/answer_box.gd" id="1_answer"]
+[ext_resource type="Resource" path="res://resources/ui/bubble_look.tres" id="2_look"]
 
-[node name="Text" type="Label" parent="." unique_id=458590091]
-layout_mode = 2
-theme_override_constants/line_spacing = -3
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 15
-text = "1   what you can answer"
+[node name="Answer" type="Control" unique_id=1005648619]
+editor_description = "One answer you can give, in the talk screen (scripts/autoload/talk.gd fills it in). Tick Picked to see it picked. How it looks is the file in Look: resources/ui/bubble_look.tres."
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1_answer")
+look = ExtResource("2_look")

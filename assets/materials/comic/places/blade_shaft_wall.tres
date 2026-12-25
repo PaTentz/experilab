@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/blade/arena.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/arena_brick.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/arena_floor.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/arena_wall.webp" id="4"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/arena_brick_paint.webp" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/arena_floor_paint.webp" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/arena_wall_paint.webp" id="7"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/strokes.webp" id="8"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/ink_brick = ExtResource("2")
+shader_parameter/ink_floor = ExtResource("3")
+shader_parameter/ink_wall = ExtResource("4")
+shader_parameter/paint_brick = ExtResource("5")
+shader_parameter/paint_floor = ExtResource("6")
+shader_parameter/paint_wall = ExtResource("7")
+shader_parameter/shaft = true
+shader_parameter/strokes = ExtResource("8")

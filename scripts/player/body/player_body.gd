@@ -127,7 +127,7 @@ func _punch(delta: float) -> void:
 		return
 	var b := m.fist_at()
 	var fwd := -b.basis.z.normalized()
-	var out := clampf(inverse_lerp(1.0, 1.4, b.basis.x.length()), 0.0, 1.0)
+	var out := clampf(inverse_lerp(1.0, 1.4, b.basis.x.length()), 0.0, 1.5)
 	var thumb := Vector3.UP.rotated(fwd, lerpf(0.1, 1.15, out))
 	punch_arm.reach(Transform3D(Basis(thumb, -fwd, thumb.cross(-fwd)), b.origin), &"claw" if m.ripping() else &"fist", PUNCH_SIZE * b.basis.x.length(), false, 1.0, delta)
 

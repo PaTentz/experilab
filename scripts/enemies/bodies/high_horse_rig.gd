@@ -89,12 +89,16 @@ const LOOKS := 6.5                           # it looks for walls and floor from
 const LOOKS_LYING := 1.5                     # ...and from this high when it lies there
 const REACH := LONG * 0.95                   # a hoof comes down no further from its hip than this
 const OFF_EDGE := 0.5                        # it stands this far from an edge
+const KNEES := 2.4                           # its knees stand out this far from the line between its hip and its hoof, at most
+const NEARER: Array[float] = [0.25, 0.5, 0.75]   # stone between its hip and there: it puts the hoof this much nearer to under its hip
 const HALVES := 6                            # it looks this often for the last floor in reach, each time in half of what is left
 const LIES_OVER := 2.5                       # lying, its hooves hang no deeper over an edge than this
 const WIDE := 1.3                            # the room its trunk needs: to each side of its middle, ahead, behind
 const AHEAD := 2.9
 const BEHIND := 3.1
 const HEAD_LONG := 0.9                       # its head stops this far before a wall
+const HEAD_SWINGS := 0.5                     # ...and swinging nearer to one than this, it's pulled back
+const HEAD_PULLS := 18.0                     # that fast (metres per second)
 
 ## One of its legs.
 class Leg:
@@ -116,6 +120,9 @@ class Leg:
 	var gone := 1.0               ## how far through its step: 1 = it stands
 	var held := 0.0               ## seconds it still stands there after a stomp
 	var waits := 0.0              ## seconds till it looks again for a better place to stand
+	var caught := false           ## there's stone between its hip and its hoof: it steps out of it
+	var room := Vector2.ONE       ## how much room its knees have to bend out to its side, and ahead or behind: 1 = all they need, 0 = a wall right there
+	var has := Vector2.ONE        ## (...as last seen: room goes there)
 	var tip := 0.0                ## how far its toes point down
 	var broken := false
 	var hangs: LooseString        ## what hangs off a broken one
@@ -141,6 +148,7 @@ var _stomps_with := -1            # (what the friends' games hear of its stomps)
 var _stomps_on := Vector3.ZERO    # ...and where the hoof comes down, from the moment it stops following you
 var _stomped_on := Vector3.ZERO   # that as it was when its last stomp was over: the same = where the next one comes down hasn't been said yet
 var _landed := false
+var _looks_at := 0                # (the leg it looks at this tick: is there stone in it?)
 var _set := false
 var _here := Transform3D.IDENTITY
 var _away := Transform3D.IDENTITY   # (the world to this rig)
@@ -364,7 +372,7 @@ func _stands_here() -> void:
 	_stomp_is_over()
 	_floor = global_position.y
 	for l in legs:
-		l.at = _foothold(l, _here * l.home)
+		l.at = _clear_foothold(l, _here * l.home)
 		l.gone = 1.0
 		l.held = 0.0
 	_head = Vector3.INF
@@ -500,6 +508,9 @@ func _steps(delta: float) -> void:
 				if down > 0.5:
 					l.at = l.at.lerp(_foothold(l, _here * Vector3(5.2 * l.side, 0, -0.6 if l.front else 3.6) + _aside), 1.0 - exp(-7.0 * delta))
 		return
+	_looks_at = (_looks_at + 1) % legs.size()
+	legs[_looks_at].caught = _stone_between(legs[_looks_at], legs[_looks_at].at)
+	legs[_looks_at].has = _room_for_knees(legs[_looks_at])
 	var most := 2 if fast > run_at * 0.4 else 1
 	var next: Leg
 	var need := 1.0
@@ -516,13 +527,15 @@ func _steps(delta: float) -> void:
 		if not _reaches(_hip(l), l.at, LONG * 0.965):   # (stretched as far as it goes)
 			want = maxf(want, 1.0) + 4.0
 			l.held = 0.0
+		elif l.caught and l.held <= 0.0 and air.size() < most:
+			want = maxf(want, 1.0) + 2.0
 		elif l.held > 0.0 or air.size() >= most or (air.size() == 1 and broken() == 0 and air[0] != raised and (air[0].front == l.front or air[0].side == l.side)):
 			continue
 		if want > need:
 			need = want
 			next = l
 	if next != null:
-		var to := _foothold(next, _here * _home(next) + way * ahead + _go * takes, _go * takes)
+		var to := _clear_foothold(next, _here * _home(next) + way * ahead + _go * takes, _go * takes)
 		if to.distance_to(next.at) > 0.4 * _big:
 			_steps_to(next, to)
 		else:   # (a wall or an edge: it stands as near as it gets)
@@ -551,7 +564,7 @@ func _goes_through_step(l: Leg, ahead: Vector3, takes: float, delta: float) -> v
 	var was := l.gone
 	l.gone = minf(l.gone + delta / maxf(takes, 0.02), 1.0)
 	if was < 0.6 and l.gone >= 0.6:   # (the last look at where it comes down)
-		l.to = _foothold(l, _here * _home(l) + ahead + _go * takes * 0.4, _go * takes * 0.4)
+		l.to = _clear_foothold(l, _here * _home(l) + ahead + _go * takes * 0.4, _go * takes * 0.4)
 	var k := l.gone
 	l.at = l.from.lerp(l.to, smoothstep(0.05, 0.96, k))
 	l.at.y += step_height * _big * (sin(pow(k, 1.25) * PI) if k < 1.0 else 0.0)
@@ -604,6 +617,42 @@ func _foothold(l: Leg, p: Vector3, on := Vector3.ZERO, from_y := INF) -> Vector3
 			stands = _on_floor_at(stands + Vector3(from.x - stands.x, 0, from.z - stands.z).limit_length(OFF_EDGE), from_y)
 		return stands
 	return _foothold(l, p, Vector3.ZERO, from_y) if on != Vector3.ZERO else _floor_beside()
+
+
+# The same, with no stone between its hip and that hoof: nearer to under its hip till there's none.
+func _clear_foothold(l: Leg, p: Vector3, on := Vector3.ZERO) -> Vector3:
+	var at := _foothold(l, p, on)
+	if _f == null or not _stone_between(l, at, on):
+		return at
+	var under := _hip(l) + on
+	for k in NEARER:
+		var nearer := _foothold(l, Vector3(lerpf(at.x, under.x, k), at.y, lerpf(at.z, under.z, k)), on)
+		if not _stone_between(l, nearer, on):
+			return nearer
+	return at
+
+
+# Is there anything of the level between its hip (once its body has gone `on` further) and its hoof there?
+func _stone_between(l: Leg, hoof: Vector3, on := Vector3.ZERO) -> bool:
+	return _f != null and LevelRay.blocked(_f, get_world_3d().direct_space_state, _hip(l) + on, hoof + Vector3.UP * SOLE * _big)
+
+
+# How much room its knees have (Leg.room): out to its side, and ahead or behind it, a third and two thirds down the leg.
+func _room_for_knees(l: Leg) -> Vector2:
+	var room := Vector2.ONE
+	if _f == null:
+		return room
+	var space := get_world_3d().direct_space_state
+	var hip := _hip(l)
+	for k: float in [0.3, 0.6]:
+		var from := hip.lerp(l.at, k)
+		var side := LevelRay.hit(_f, space, from, from + _here.basis.x.normalized() * signf(l.pole.x) * KNEES * _big)
+		if not side.is_empty():
+			room.x = minf(room.x, from.distance_to(side["position"]) / (KNEES * _big))
+		var along := LevelRay.hit(_f, space, from, from + _here.basis.z.normalized() * signf(l.pole.z) * KNEES * _big)
+		if not along.is_empty():
+			room.y = minf(room.y, from.distance_to(along["position"]) / (KNEES * _big))
+	return room
 
 
 # It balances on an edge, its middle already over it: the floor right beside it. (None: it falls.)
@@ -689,6 +738,7 @@ func _place() -> void:
 
 func _leg(l: Leg, delta: float) -> void:
 	var hip := _in_rig(l.root) * l.joint
+	l.room = l.room.move_toward(l.has, delta * 4.0)
 	if l.broken:
 		_broken_leg(l, hip, delta)
 		return
@@ -730,8 +780,9 @@ func _bend(l: Leg, hip: Vector3, end: Vector3, count: int, fold: float) -> void:
 	var far := maxf(d.length(), 0.01)
 	var axis := d / far
 	var slack := sqrt(maxf(1.0 - pow(minf(far / long, 1.0), 2.0), 0.0))
-	var pole := (l.pole - axis * l.pole.dot(axis)).normalized()
-	var out := Vector3(l.pole.x * 1.2, 0, l.pole.z).normalized()
+	var bends := Vector3(l.pole.x * lerpf(-0.35, 1.0, l.room.x), l.pole.y, l.pole.z * lerpf(-0.35, 1.0, l.room.y))   # (a wall beside it: its knees go the other way)
+	var pole := (bends - axis * bends.dot(axis)).normalized()
+	var out := Vector3(bends.x * 1.2, 0, bends.z).normalized()
 	_j[0] = hip
 	_j[count] = end
 	var along := 0.0
@@ -802,6 +853,13 @@ func _look_at_you(delta: float) -> void:
 		_head_v = Vector3.ZERO
 	_head_v += ((there - _head) * 60.0 - _head_v * 9.5) * delta
 	_head += _head_v * delta
+	if _f != null:   # (it swings there: not through a corner on its way)
+		var from := _here * base
+		var out := from.direction_to(_head)
+		var wall := LevelRay.hit(_f, get_world_3d().direct_space_state, from, _head + out * HEAD_SWINGS * _big)
+		if not wall.is_empty():
+			_head = _head.move_toward(wall["position"] - out * HEAD_SWINGS * _big, HEAD_PULLS * _big * delta)
+			_head_v -= wall["normal"] * minf(_head_v.dot(wall["normal"]), 0.0)
 	at = _away * _head
 	at.y = maxf(at.y, 0.62)
 	var flat_way := Basis(Vector3.UP, look.x) * Vector3.FORWARD

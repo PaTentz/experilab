@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/enemies/lace.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/bride/bodice.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/st_a = PackedColorArray(0.34117648, 0.29803923, 0.34509805, 1, 0.7490196, 0.69803923, 0.6431373, 1, 0.9647059, 0.93333334, 0.85882354, 1)
+shader_parameter/st_sheet = ExtResource("2")

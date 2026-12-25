@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter.gd" id="x1"]
 [ext_resource type="Resource" path="res://resources/enemies/high_horse/high_horse.tres" id="x2"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/bodies/high_horse_body.tscn" id="x3"]
-[ext_resource type="Script" path="res://scripts/enemies/movers/walk_mover.gd" id="x4"]
+[ext_resource type="Script" path="res://scripts/enemies/movers/tall_mover.gd" id="x4"]
 [ext_resource type="AnimationLibrary" path="res://resources/enemies/anims/high_horse_body.tres" id="x5"]
 [ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_feel.gd" id="x6"]
 [ext_resource type="Resource" path="res://resources/fx/kills/high_horse.tres" id="x7"]
@@ -63,8 +63,10 @@ shape = SubResource("r1")
 editor_description = "What you see of it, a scene of its own: open that to change it. The animations in Moves move it, and a script in it moves what no animation can."
 
 [node name="Mover" type="Node" parent="."]
-editor_description = "How it gets around: it walks after you, round walls, until it stands over you."
+editor_description = "How it gets around: it walks after you, round walls and round what hangs too low for it (Needs Room), until it stands over you."
 script = ExtResource("x4")
+needs_room = 11.0
+keeps_off = 3.6
 accel = 20.0
 
 [node name="Moves" type="AnimationPlayer" parent="."]

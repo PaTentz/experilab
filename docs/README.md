@@ -49,7 +49,8 @@ words, with every setting explained. Each folder of code has a one-page README t
 | [zones.md](zones.md) | Jump pads, checkpoints, the fall line, a place with its own music or sky |
 | [hazards.md](hazards.md) | What hurts or moves, and what sets it off |
 | [liquids.md](liquids.md) | Water, lava and your own |
-| [pixel_look.md](pixel_look.md) | The pixel look: switching it off, giving it to another place, painting it |
+| [comic_look.md](comic_look.md) | The drawn comic, the look of the whole game: switching it off, changing its paints, drawing something; the park |
+| [pixel_look.md](pixel_look.md) | The pixel look, there when the comic is off: giving it to another place, painting it |
 
 ## Models, tests, code
 
@@ -69,12 +70,15 @@ In [design/](design/). What was said, decided and left open. The pages above say
 | [enemies_and_bosses_talk.md](design/enemies_and_bosses_talk.md) | Every talk about enemies and bosses, oldest first; a later entry overrules an earlier one |
 | [places_and_levels_talk.md](design/places_and_levels_talk.md) | The talk about places and levels, oldest first; a later entry overrules an earlier one |
 | [graphics_talk.md](design/graphics_talk.md) | The talk about the graphics, oldest first |
+| [art_styles_talk.md](design/art_styles_talk.md) | Other art styles, and how the drawn comic became the look: the talk, what was measured |
 | [online_talk.md](design/online_talk.md) | The talk about playing online with friends |
 | [many_at_once_plan.md](design/many_at_once_plan.md) | The plan for many enemies and shots at once |
 | [weapons_redesign.md](design/weapons_redesign.md) | Weapons for a fast game: step 1 is built, the rest is a proposal |
+| [upgrades_talk.md](design/upgrades_talk.md) | The talk about upgrades and synergies |
 | [weapon_looks.md](design/weapon_looks.md) | How the weapons look, and the talk about the parry |
 | [vertigo_look.md](design/vertigo_look.md) | How VERTIGO looks |
 | [leprechaun_park.md](design/leprechaun_park.md) | The park and its people |
+| [talking_talk.md](design/talking_talk.md) | Talking to people and the E: what was wrong, how it works now, the comic look |
 | [second_body_talk.md](design/second_body_talk.md) | Keres, the main character: the talk, how she's made, how she moves |
 | [player_body.md](design/player_body.md) | The hunter, the other one you can play; what you see of yourself in first person |
 | [third_person_talk.md](design/third_person_talk.md) | Third person: the talk, how it works, what was measured |

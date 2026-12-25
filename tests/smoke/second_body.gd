@@ -104,6 +104,7 @@ func _body_checks() -> void:
 	third.body._fade()
 	_check_all("another body: very near the camera her hair goes see-through with her, and comes back", {"her hair": faded and soft.all(func(s) -> bool: return s.transparency < 0.01),
 		"never the insides of her armour": no_insides and plates.all(func(m: Node) -> bool: return not m.get_instance_shader_parameter(&"fading"))}, {"plates": plates.size()})
+	_drawn_once_checks(her, soft)
 	await _ghost_checks(p, third)
 	# A dash leaves her shape behind, hair and all; back to him, and the next one leaves his.
 	var left: int = third.body.left_behind.left
@@ -263,6 +264,31 @@ func _move_checks() -> void:
 
 
 ## What a dash leaves behind is solid: straight ahead it would stand between her and the camera. There it isn't drawn; dashing sideways it is.
+# The comic look draws everything the game has anew; she is drawn already, and is never painted twice.
+func _drawn_once_checks(her, soft: Array) -> void:
+	var seen := {}   # her shaders -> who wears them
+	var arms := []
+	for m: MeshInstance3D in her.find_children("*", "MeshInstance3D", true, false):
+		for i in (m.mesh.get_surface_count() if m.mesh != null else 0):
+			var its := m.get_active_material(i) as ShaderMaterial
+			if its != null and its.resource_path.contains("/keres/"):
+				seen[its.shader] = m.name
+	for s in soft:
+		seen[(s.material_override as ShaderMaterial).shader] = s.name
+	for look: ShaderMaterial in [her.ghost_look] + her.ghost_soft_looks:
+		seen[look.shader] = "a dash"
+	seen[her.arc_shader] = "a cut"
+	for arm: BodyArm in [_p().looks.weapon_arm, _p().looks.punch_arm, _p().looks.hook_arm]:
+		for m: MeshInstance3D in arm.find_children("*", "MeshInstance3D", true, false):
+			if m.mesh != null and m.mesh.resource_path.contains("/keres/"):
+				arms.append(m.get_active_material(0).resource_path)
+	var world = root.get_node("Look").comic.world
+	var again: Array = seen.keys().filter(func(s: Shader) -> bool: return world._worn.has(s) or not s.resource_path.begins_with(ComicWorld.OURS) or s.code.replace("\r", "") != FileAccess.get_file_as_string(s.resource_path).replace("\r", ""))
+	_check_all("another body: the comic look leaves her as she's drawn, and in first person her arms have lighter paint", {"it's on": ComicLook.on and world._worn.size() > 3, "all of her": seen.size() == 6, "never twice": again.is_empty(),
+		"her arms": arms.size() >= 12 and arms.all(func(a: String) -> bool: return a == "res://assets/materials/keres/your_arms.tres")},
+		{"seen": seen.size(), "dressed": world._worn.size(), "again": again.map(func(s: Shader) -> String: return s.resource_path), "arms": arms.size()})
+
+
 func _ghost_checks(p, third) -> void:
 	var seen := {}
 	for key: String in ["move_forward", "move_right"]:

@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/drawn_body.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/headless_chicken.png" id="2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/sheet = ExtResource("2")
+shader_parameter/low = PackedColorArray(0.3529, 0.3451, 0.4471, 1, 0.6392, 0.3686, 0.0392, 1, 0.1098, 0.0902, 0.1255, 1, 0.0510, 0.0471, 0.0745, 1, 0.7843, 0.7725, 0.6902, 1, 0.0314, 0.0275, 0.0431, 1, 0.0471, 0.0235, 0.0510, 1, 0.5529, 0.4824, 0.3137, 1)
+shader_parameter/base = PackedColorArray(0.7059, 0.6980, 0.7294, 1, 0.9490, 0.6706, 0.0902, 1, 0.2314, 0.1961, 0.2314, 1, 0.1412, 0.1294, 0.1765, 1, 0.9686, 0.9569, 0.8941, 1, 0.0588, 0.0510, 0.0745, 1, 0.2275, 0.1098, 0.1804, 1, 0.8627, 0.8039, 0.6118, 1)
+shader_parameter/high = PackedColorArray(0.9020, 0.8941, 0.8784, 1, 1.0000, 0.8471, 0.3098, 1, 0.4353, 0.3843, 0.4078, 1, 0.2902, 0.2745, 0.3412, 1, 1.0000, 0.9961, 0.9608, 1, 0.0588, 0.0510, 0.0745, 1, 0.4196, 0.2667, 0.3765, 1, 0.9608, 0.9294, 0.8118, 1)
+shader_parameter/glow = PackedFloat32Array(0, 0, 0, 0, 0.5, 0, 0, 0)

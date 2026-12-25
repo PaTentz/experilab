@@ -6,7 +6,7 @@ extends AnimatableBody3D
 
 const TOUCHES := 0.05   ## it comes out of what it is this near to, metres
 const PAST := 0.2       ## away, it is this far behind the surface it came out of
-const WALKS_UNDER := 4.0   ## a part that never comes lower than this over the floor is in no walker's way, metres
+const WALKS_UNDER := 4.0   ## a part that never comes lower than this over the floor is in no walker's way, metres (but in a tall one's: ArenaLayouts)
 const NO_ROOM := 2.0       ## no walker has room to stand in this much, metres
 const LOOKS := 48       ## (one that moves) its way is looked at in this many places
 const FEET := 0.25      ## (one that moves) who has their feet this near to its top stands on it, metres

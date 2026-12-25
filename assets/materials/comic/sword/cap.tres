@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/yours/hands.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/sword/cap.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/base = PackedColorArray(0.6039216, 0.56078434, 0.5019608, 1, 0.6039216, 0.56078434, 0.5019608, 1, 0.6039216, 0.56078434, 0.5019608, 1, 0.6039216, 0.56078434, 0.5019608, 1, 0.6039216, 0.56078434, 0.5019608, 1)
+shader_parameter/high = PackedColorArray(0.9372549, 0.9019608, 0.8235294, 1, 0.9372549, 0.9019608, 0.8235294, 1, 0.9372549, 0.9019608, 0.8235294, 1, 0.9372549, 0.9019608, 0.8235294, 1, 0.9372549, 0.9019608, 0.8235294, 1)
+shader_parameter/low = PackedColorArray(0.2901961, 0.26666668, 0.24313726, 1, 0.2901961, 0.26666668, 0.24313726, 1, 0.2901961, 0.26666668, 0.24313726, 1, 0.2901961, 0.26666668, 0.24313726, 1, 0.2901961, 0.26666668, 0.24313726, 1)
+shader_parameter/sheet = ExtResource("2")

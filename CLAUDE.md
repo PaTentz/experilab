@@ -32,7 +32,7 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - Body parts (head, body, arms, legs): hitting different ones can do different things, with every weapon. Not a rule for all: an enemy, big or small, may have none, or MANY (2026-12-23).
 - Enemies' attacks hit only the player, never each other (2026-12-23).
 - What tells you about attacks is the same for every enemy and every boss, always (2026-12-18): red = only dodge, a white glint = parry now; what you can't see is on the one ring round the crosshair (up = in front, down = behind): always the same mark, only its color changes: purple = the boss, white / red = an attack. No enemy or boss makes its own (`docs/boss_kit.md`, "What the colour of an attack means" and "The ring: what you can't see").
-- **Look: modern-retro** (2026-12-23, for the whole game, one place at a time; so far the Blade's fight, and the Pit with Rawhide, the Headsman or the Family Reunion): everything painted, blood, explosions, shots, the HUD and menus in big pixels; light, shapes, movement, the crosshair and its ring and the white glint smooth (`docs/pixel_look.md`).
+- **Look: the drawn comic** (2026-12-25, was modern-retro): "we will be using the drawn comic/cartoony art style from now on", "we are still experimenting, but for the time being we are going with that style". Drawn, not a filter over the picture. In the whole game, on from the start ("put it in the game", 2026-12-25): `docs/comic_look.md`; new enemies: `docs/comic_enemies.md`. No dots or holes on anything. With it off (Lab > World > Comic look) the game is as before, and what already has the big pixels shows them (the Blade's fight, and the Pit with Rawhide, the Headsman or the Family Reunion: `docs/pixel_look.md`): that stays until they say.
 - Effects: each has its own character, not everything bursts. All have an on/off switch.
 - Anything that flies off needs an end in the open (distance and time, both settings).
 - First person, but the player looks round all the time: things beside and behind count. Third person is a choice for the whole game (2026-12-24; F5, pause menu, Lab; it starts in first person): what you make is looked at from behind him too (`docs/design/third_person_talk.md`).
@@ -65,6 +65,6 @@ Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bom
 ## Where things are written
 - Enemies and bosses: `docs/design/enemies_and_bosses_talk.md`. Add their words and decisions during every talk; read the end before one.
 - Who you play: **Keres is the main character** (2026-12-25): `docs/design/second_body_talk.md`. The hunter stays as a choice (Lab > Camera & controls > Your body > Who): `docs/design/player_body.md`. In first person you see your arms, no legs, as in ULTRAKILL and DOOM (2026-12-19).
-- Graphics: `docs/design/graphics_talk.md`, `docs/pixel_look.md`.
+- Graphics: `docs/comic_look.md` and its talk `docs/design/art_styles_talk.md`, `docs/comic_enemies.md`, `docs/design/graphics_talk.md`, `docs/pixel_look.md`.
 - Weapons: `docs/design/weapons_redesign.md`, `docs/weapons.md`. Enemy kit: `docs/boss_kit.md`. Level pieces: `docs/level_parts.md`.
 - Ideas for later and rarely needed how-tos: the memory folder.

@@ -6,24 +6,108 @@ func sections() -> Array:
 	return [
 		section("consultant", "The Real Estate Consultant: talking, moods, what he does when you hit him", func() -> void: await _consultant_checks()).on_main(),
 		section("park", "The leprechaun park: 18 of them, talking, grabbing, the catch", func() -> void: await _park_checks()).on_main(),
+		section("newpark", "The park's look: trees, grass and people in the places of the plain pieces, the wind in it, and its switch", func() -> void: await _new_park_checks()),
 		section("npcnet", "Online: the consultant and the park are the same for both", func() -> void: await _net_npc_checks()),
 	]
 
 
+# ---------------------------------------------------------------- how the park looks
+
+## Look.new_park: everything placed in the park's scene has its new look right where it stands, the grass keeps off what isn't lawn and grows in within a few seconds, the wind follows the
+## sky, everybody has a body of his own. Off: the plain pieces and the round little men, all of them.
+func _new_park_checks() -> void:
+	var look = root.get_node("Look")
+	await _switch_mode(7, 12)
+	var g = current_scene.find_child("LeprechaunPark", true, false).grounds
+	var new = g.get_node_or_null("NewLook")
+	_check("new park: it's there, on by default", look.new_park and new != null)
+	if new == null:
+		return
+	# What is placed in the scene, by itself.
+	var plain = (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate()
+	var missing := []
+	for t: Node in plain.get_node("Trees").get_children():
+		if new.get_children().filter(func(n: Node) -> bool: return "Trunk" in n.name and n.global_position.distance_to(t.position) < 0.01).size() != 1:
+			missing.append(t.name)
+	for b: Node in plain.get_node("Benches").get_children() + plain.get_node("Lamps").get_children():
+		if not new.get_children().any(func(n: Node) -> bool: return (n.name.begins_with("Bench") or n.name.begins_with("Lamp")) and n.transform.is_equal_approx(b.transform)):
+			missing.append(b.name)
+	_check("new park: every tree, bench and lamp of the park's scene has its new look right where it stands", missing.is_empty() and plain.get_node("Trees").get_child_count() > 30, missing)
+	# Nothing of the plain ones is drawn any more.
+	var old := []
+	for f: String in ["bark", "leaves_1", "leaves_2", "leaves_3", "leaves_4", "hedge", "white_wood", "roof_red", "bronze"]:
+		old.append(load("res://assets/materials/%s.tres" % f))
+	var seen := []
+	for m: Node in current_scene.find_children("*", "MeshInstance3D", true, false):
+		if m.material_override in old and m.is_visible_in_tree() and g.area.grow(2.0).has_point(Vector2(m.global_transform.origin.x + m.get_aabb().get_center().x, m.global_transform.origin.z + m.get_aabb().get_center().z)):
+			seen.append([m.get_path(), m.material_override.resource_path])
+	var cones: int = g.find_children("*", "Scatter", true, false).filter(func(s: Node) -> bool: return s.get_child_count(true) > s.get_child_count()).size()
+	_check("new park: the plain ones aren't drawn under it, nor the green cones", seen.is_empty() and cones == 0, [seen, cones])
+	# The grass: all there in a few seconds, on the lawn only.
+	var grass = new.grass
+	var began := Engine.get_physics_frames()
+	await _until(func() -> bool: return grass.done, 60 * 12)
+	var took := (Engine.get_physics_frames() - began) / 60.0
+	var astray := []
+	var space: PhysicsDirectSpaceState3D = g.get_world_3d().direct_space_state
+	var n := 0
+	var as_made: Node3D = load("res://scenes/levels/vertigo/park.tscn").instantiate()   # (in the game the level draws its pieces in one go: they're gone)
+	var stones: Array = as_made.get_node("Paths").get_children().filter(func(s: Node) -> bool: return s is BoxPiece)
+	var on_stones := func(p: Vector3) -> bool: return stones.any(func(s: Node3D) -> bool:
+		var at: Vector3 = ((as_made.transform * s.transform).affine_inverse() * p).abs()
+		return at.x < s.size.x * 0.5 and at.z < s.size.z * 0.5)
+	for x in range(-38, 39, 1):
+		for z in range(87, 163, 1):   # (it was asked for each plant; here for a spot every metre)
+			var p := Vector3(x + 0.21, 0.0, z + 0.37)
+			if not grass.grows_at(p):
+				continue
+			n += 1
+			if not g.area.has_point(Vector2(p.x, p.z)) or g.pond.has_point(Vector2(p.x, p.z)) or on_stones.call(p) \
+					or p.distance_to(Vector3(-20, 0, 145)) > 12.0 and space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.05, 0), p + Vector3(0, 1.0, 0), 1, grass.walkers)).size() > 0:   # (not the hill: it's grass)
+				astray.append(p)
+	_check("new park: tens of thousands of blades and flowers within 10 s, none in the pond, on a path or in something that stands there", grass.done and took < 10.0 and stones.size() >= 7 and grass.plants > 40000 and n > 2500 and n < 4600 and astray.is_empty(),
+		[grass.done, took, grass.plants, n, stones.size(), astray.slice(0, 5)])
+	as_made.free()
+	# The wind: a breeze; hard in lightning; none with the Lab's Park Wind at 0. All that grows gets the same.
+	var skies = root.get_node("Skies")
+	var wind = new.wind
+	await _frames(5)
+	var breeze: float = wind.hard
+	skies.start_event("lightning")
+	await _until(func() -> bool: return wind.hard > 0.95, 400)
+	var storm: float = wind.hard
+	var told: Array = wind.moves.map(func(m: ShaderMaterial) -> float: return snappedf(m.get_shader_parameter("park_wind").y, 0.01))
+	skies.drop_mood("event")
+	await _frames(3)
+	root.get_node("Lab").set_value("Look", "park_wind", 0.0)
+	await _until(func() -> bool: return wind.hard == 0.0, 600)
+	var still: float = wind.hard
+	root.get_node("Lab").set_value("Look", "park_wind", 1.0)
+	_check("new park: a breeze, a storm in lightning, nothing with Park Wind at 0; the grass, the trees and the hedges all get it", breeze > 0.05 and breeze < 0.45 and storm > 0.95 and still == 0.0 and told.size() == 3 and told.min() > 0.9, [breeze, storm, still, told])
+	# The people: everyone himself, all his parts there; the one on a swing holds its chains.
+	var park = g.get_node("LeprechaunPark")
+	var bare := []
+	var c = current_scene.find_child("Consultant", true, false)
+	for m: Node in current_scene.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null and (park.is_ancestor_of(m) or c.is_ancestor_of(m)):
+			bare.append(m.get_path())
+	var folk: Array = park.leps.filter(func(l: Node) -> bool: return l.look is WildMan and l.get_node("Look") == l.look)
+	_check("new park: 18 wild men, those on the swings hold on, and the Consultant in his booth, nobody with a part missing", folk.size() == 18 and bare.is_empty() \
+		and folk.any(func(l: Node) -> bool: return l.look.on_swing) and folk.all(func(l: Node) -> bool: return l.look.on_swing == (l.home["act"] == "swing")) and c.find_children("*", "ConsultantBody", true, false).size() == 1 and c.get_node_or_null("Visual/Desk") == null, [folk.size(), bare])
+	# Off: as it was, the next time you come in.
+	root.get_node("Lab").set_value("Look", "new_park", false)
+	await _switch_mode(12, 5)
+	await _switch_mode(7, 12)
+	g = current_scene.find_child("LeprechaunPark", true, false).grounds
+	c = current_scene.find_child("Consultant", true, false)
+	cones = g.find_children("*", "Scatter", true, false).filter(func(s: Node) -> bool: return s.placed > 0).size()
+	_check("new park: switched off, the next time you're in VERTIGO it's the plain one, all of it", g.get_node_or_null("NewLook") == null and cones == plain.find_children("*", "Scatter", true, false).size() and cones > 0 \
+		and not g.get_node("LeprechaunPark").leps.any(func(l: Node) -> bool: return l.look is WildMan) and c.get_node_or_null("Visual/Desk") != null, cones)
+	root.get_node("Lab").set_value("Look", "new_park", true)
+	plain.free()
+
+
 # ---------------------------------------------------------------- the Real Estate Consultant (VERTIGO's NPC)
-
-## Talk until answers show (or the talk ends). Returns the answers on screen.
-func _talk_to_answers(talk) -> Array:
-	for i in 400:
-		if not talk.is_open:
-			return []
-		if talk.line != null and not talk.answers().is_empty():
-			return talk.answers()
-		if talk.line != null and not talk._busy:
-			talk.advance()
-		await process_frame
-	return []
-
 
 ## Pick the answer containing `part`; false if it isn't there.
 func _say(talk, part: String) -> bool:
@@ -152,7 +236,7 @@ func _park_checks() -> void:
 	var tall := 0.0
 	for l in leps:
 		var k = l.look
-		looks[[k.hat, k.beard, k.outfit, k.coat_color, k.round_body, k.extras].hash()] = true
+		looks[k.who.hash()] = true
 		tall = maxf(tall, k.top())
 	var kinds := {}
 	for l in leps:
@@ -189,13 +273,12 @@ func _park_checks() -> void:
 	var ans: Array = await _talk_to_answers(talk)
 	_check("park: E on one = a talk (the game runs on), two answers, worded in full", talk.is_open and not paused and talk.bubble == lep.line_label() and ans.size() == 2 \
 		and not ans.any(func(a: String) -> bool: return a.contains("{{") or a.strip_edges() == ""), ans)
-	# The talk box is its scene; each answer is the answer scene, the picked one on the gold-edged backing.
+	# The talk box is its scene; each answer is the answer scene, and only the picked one is lit up.
 	var rows: Array = talk._answers.get_children()
 	var box_ok: bool = talk._root.scene_file_path == "res://scenes/ui/talk.tscn" and rows.size() == 2 \
 		and rows.all(func(r) -> bool: return r.scene_file_path == "res://scenes/ui/talk_answer.tscn") \
-		and rows[0].get_theme_stylebox("panel").border_color == Color(UiStyle.GOLD, 0.85) and rows[1].get_theme_stylebox("panel") == talk.QUIET
-	_check("talk: the box is its scene, answers are the answer scene, the picked one gold-edged", box_ok,
-		[talk._root.scene_file_path, rows.size(), rows[0].get_theme_stylebox("panel").border_color if rows.size() > 0 else null])
+		and rows[0].picked and not rows[1].picked and rows[0].text == ans[0] and rows[1].number == 2
+	_check("talk: the box is its scene, answers are the answer scene, only the picked one lit up", box_ok, [talk._root.scene_file_path, rows.size(), rows[0].picked, rows[1].picked])
 	# A line of its own (someone else got popped, a neighbour's chat) doesn't come up over the talk.
 	for l in [leps[1], lep]:
 		park.bark(l, "b_hit_other", true)
@@ -257,12 +340,23 @@ func _park_checks() -> void:
 	var splats0: int = park.splatters.splats.size()
 	var count0: int = park.caught_count
 	var on := 0
+	var talk_then = root.get_node("Talk")   # (caught in the middle of a talk: that's over, and no new one while it's green)
+	var chatty = leps.filter(func(l) -> bool: return l.state != "popped")[-1]
+	chatty.interact(player)
+	await _frames(3)
+	var chatted: bool = talk_then.is_open and talk_then.bubble == chatty._bark
 	for l in leps:
-		if l.state != "popped" and on < 3:
+		if l.state != "popped" and l != chatty and on < 3:
 			park.try_grab(l)
 			on += 1
 	await _frames(3)
 	var greened: bool = park.catching and player.held_mult == 0.0
+	var cut: bool = not talk_then.is_open
+	chatty.interact(player)
+	park.net_talk(chatty, chatty.mind.to_dict(), 0)
+	await _frames(2)
+	_check("park: caught in the middle of a talk, it's over, and E starts no other one under the green", chatted and greened and cut and not talk_then.is_open and not chatty.talking, [chatted, greened, cut, talk_then.is_open])
+	talk_then.stop(true)
 	for i in 200:
 		await physics_frame
 		if not park.catching:
@@ -311,7 +405,7 @@ func _park_checks() -> void:
 		popped_at = target.global_position
 		await _frames(2)
 		for n in park.get_children():
-			if n is Label3D and not before.has(n) and n.is_visible_in_tree() and n.text.contains("*poof*"):
+			if n is SpeechBubble and not before.has(n) and n.is_visible_in_tree() and n.text.contains("*poof*"):
 				words = n
 		if words != null:
 			break
@@ -319,7 +413,7 @@ func _park_checks() -> void:
 	var it: WeakRef = weakref(words)
 	var words_go: bool = words != null and words.time_left >= 3.9 and await _until(func() -> bool: return it.get_ref() == null, int(words.time_left * 60.0) + 60)
 	_check("park: a popped one's last words show where it was, long enough to read, then go", said_there and words_go, [said_there, words_go])
-	# The real E: looking at one in reach shows "talk"; a popped one (gone) doesn't.
+	# The real E: looking at one in reach shows "talk to" and its name; a popped one (gone) doesn't.
 	var near_one = leps[3]
 	for l in leps:
 		l.snub_t = 9999.0
@@ -330,11 +424,11 @@ func _park_checks() -> void:
 	await _frames(2)
 	_aim_at(player, near_one.interact_point())
 	await _frames(3)
-	var prompt_ok: bool = player.interactor.current == near_one and player.interactor.prompt().contains("talk")
+	var prompt_ok: bool = player.interactor.current == near_one and player.interactor.prompt() == "e  talk to " + near_one.mind.name
 	park.pop_time = 999.0
 	near_one.pop()
 	await _frames(3)
-	_check("park: E prompt says talk when you look at one; none once it's popped (gone)", prompt_ok and player.interactor.current != near_one \
+	_check("park: the E says who you'd talk to when you look at one; nothing once it's popped (gone)", prompt_ok and player.interactor.current != near_one \
 		and not near_one.is_in_group("hittable"), [prompt_ok, player.interactor.current])
 	# Every real weapon pops one, looking down at it: rifle, punch, sword, a bomb of yours.
 	var popped := {}
@@ -457,8 +551,8 @@ func _park_checks() -> void:
 	_check("park: they comment when you dash, hook, blow something up, or draw the sword", said.values().all(func(v): return v), said)
 	var said_by = leps.filter(func(l) -> bool: return l._bark.visible and l._bark.text != "")[0]
 	var S = load("res://scripts/npc/speech_bubble.gd")
-	_check("park: their lines are compact, show only within 5 m and stay up long enough to read", said_by._bark.font_size == 20 \
-		and said_by._bark.visibility_range_end == 5.0 and said_by._bark.time_left >= S.read_time(said_by._bark.text) - 0.2, [said_by._bark.font_size, said_by._bark.visibility_range_end, said_by._bark.time_left, said_by._bark.text])
+	_check("park: their lines show only within 5 m and stay up long enough to read", said_by._bark.read_from == 5.0 \
+		and said_by._bark.time_left >= S.read_time(said_by._bark.text) - 0.2, [said_by._bark.read_from, said_by._bark.time_left, said_by._bark.text])
 	# Personalities. Shy: noticed you, nobody's said maybe = it backs off and peeks.
 	var shy = leps.filter(func(l) -> bool: return l.mind.kind == "shy")[0]
 	var grumpy = leps.filter(func(l) -> bool: return l.mind.kind == "grumpy")[0]
@@ -506,7 +600,7 @@ func _park_checks() -> void:
 		opens["legend" if m.legend() else "memory" if m.brings_it_up() else "own"] += 1
 	# A talk: keys pressed in a menu over it aren't answers; it ends when its speaker goes.
 	var talk_now = root.get_node("Talk")
-	var speaker := Node3D.new()
+	var speaker = load("res://scenes/npc/speech_bubble.tscn").instantiate()
 	root.add_child(speaker)
 	speaker.global_position = player.global_position + Vector3.UP   # (near: walking off ends a talk too)
 	talk_now.start(load("res://dialogue/leprechauns.dialogue"), "start", [{"lep": m}], speaker)
@@ -772,14 +866,14 @@ func _consultant_checks() -> void:
 	c._show_title(false)
 	_check("consultant: starts as Real Estate Consultant (sign + tag)", c._sign.text == "REAL ESTATE CONSULTANT" and c._tag.text == "Real Estate Consultant", c._sign.text)
 	var tr0: float = c.text_range
-	var near_only: bool = c.text_range == 5.0 and c._bark.visibility_range_end == 5.0 and c._tag.visibility_range_end == c.tag_range and c._bark.font_size < 26 and c.catch_range < c.text_range and c.bark_range <= c.text_range
+	var near_only: bool = c.text_range == 5.0 and c._bark.read_from == 5.0 and c._tag.visibility_range_end == c.tag_range and c.catch_range < c.text_range and c.bark_range <= c.text_range
 	c.text_range = 25.0   # (the Lab knob, live)
-	var follows: bool = c._bark.visibility_range_end == 25.0 and c._tag.visibility_range_end == c.tag_range
+	var follows: bool = c._bark.read_from == 25.0 and c._tag.visibility_range_end == c.tag_range
 	c.text_range = tr0
 	var S = load("res://scripts/npc/speech_bubble.gd")
 	var reads: bool = S.read_time("Hi.") >= 4.0 and S.read_time("x".repeat(100)) > 9.0
-	_check("consultant: what he says shows only within 5 m, compact (his tag on its own knob); he calls out and can be caught only where you can read him; lines stay up long enough to read", near_only and follows and reads,
-		[c._tag.visibility_range_end, c._bark.visibility_range_end, follows])
+	_check("consultant: what he says shows only within 5 m (his tag on its own knob); he calls out and can be caught only where you can read him; lines stay up long enough to read", near_only and follows and reads,
+		[c._tag.visibility_range_end, c._bark.read_from, follows])
 	_put(player, c.global_position + Vector3(0, 0.1, -2.5))   # (talks end if you're further than Talk.walk_away_range)
 	await _frames(2)
 	# First talk: the macho intro, then the menu (no "about yourself" while you're strangers).
@@ -806,16 +900,16 @@ func _consultant_checks() -> void:
 	_check("consultant: goodbye ends the talk properly (unpaused, saved)", not talk.is_open and not paused and not c.mind.walked_off \
 		and Progress.npc("consultant").get("title") == 1, Progress.npc("consultant"))
 	# No freeze: mid-talk the game runs and you can move; his lines show over his head in his
-	# bubble's look (at the bottom with his name when he's off screen); answers sit under the
+	# colours (over the crosshair when he's off screen, its tail on his side); answers sit under the
 	# crosshair and a number key says one (it's taken: no weapon swap); firing ends the talk,
-	# and so does walking off past walk_away_range.
+	# and so does walking off past walk_away_range (for how long: tests/smoke/talking.gd).
 	var to_him: Vector3 = c.global_position - player.global_position
 	player.rotation.y = atan2(-to_him.x, -to_him.z)
 	player.head.rotation.x = 0.0
 	c.interact(player)
 	await _talk_to_answers(talk)
 	var runs: bool = talk.is_open and not paused and talk.choosing() and talk.bubble == c._bark
-	var head: bool = talk.over_head() and talk._text.get_theme_color("default_color") == c._bark.modulate and not talk._speaker.visible
+	var head: bool = talk.over_head() and talk._box.paper == c._bark.paper and talk._box.strip == c._bark.strip and talk._box.who == c.mind.title()
 	var at0: Vector3 = player.global_position
 	Input.action_press("move_left")
 	await _frames(15)
@@ -823,7 +917,9 @@ func _consultant_checks() -> void:
 	var moved: bool = player.global_position.distance_to(at0) > 0.5 and talk.is_open
 	player.rotation.y += PI   # (back to him)
 	await _frames(2)
-	var bottom: bool = not talk.over_head() and talk._speaker.visible and talk._line_box.position.y > talk._root.size.y * 0.6
+	var middle: float = talk._root.size.x * 0.5
+	var above: bool = not talk.over_head() and talk._box.get_rect().end.y < talk._root.size.y * 0.5 and absf(talk._box.get_rect().get_center().x - middle) < 2.0 \
+		and absf(talk._box.points_at.x - middle) > talk._box.size.x * 0.5
 	player.rotation.y -= PI
 	await _frames(2)
 	var before_line = talk.line
@@ -856,13 +952,13 @@ func _consultant_checks() -> void:
 	await _talk_to_answers(talk)
 	var near_open: bool = talk.is_open
 	_put(player, c.global_position + Vector3(0, 0.1, -(talk.walk_away_range + 1.0)))
-	await _frames(3)
+	await _frames(int(talk.walk_away_time * 60.0) + 5)
 	var walk_ends: bool = near_open and not talk.is_open
 	await _frames(2)
 	_put(player, c.global_position + Vector3(0, 0.1, -2.5))
 	await _frames(2)
-	_check("talk: no freeze (game runs, you move), his lines over his head in his look (at the bottom with his name when off screen), a number key says an answer, firing or walking off ends it",
-		runs and head and moved and bottom and number_says and fire_ends and walk_ends, [runs, head, moved, bottom, number_says, fire_ends, walk_ends])
+	_check("talk: no freeze (game runs, you move), his lines over his head in his colours, with his name (over the crosshair when he's off screen, its tail to his side), a number key says an answer, firing or walking off ends it",
+		runs and head and moved and above and number_says and fire_ends and walk_ends, [runs, head, moved, above, number_says, fire_ends, walk_ends])
 	# Walking off mid-talk is remembered, and he brings it up.
 	c.interact(player)
 	await _talk_to_answers(talk)
@@ -1033,7 +1129,8 @@ func _consultant_checks() -> void:
 			"mirror":
 				looks[a] = c._mirror.visible and c._muscles[1].rotation.z > 0.8
 			"pushups":
-				looks[a] = c._body.position.y < -0.4
+				await _frames(20)
+				looks[a] = c._body.rotation.x < -0.8 and c._hitbox.global_position.distance_to(c._body.to_global(Vector3(0, 1.05, 0))) < 0.05   # (on the floor behind his desk; and a shot finds him there)
 			"phone":
 				looks[a] = c._banana.visible and c._muscles[1].rotation.x > 1.5
 			"boxing":

@@ -1,0 +1,377 @@
+class_name ComicWorld
+extends RefCounted
+## What the comic makes of everything that isn't drawn by hand (ComicLook). Two ways:
+##   a shader of the game   its text is swapped for the comic's version of it (assets/shaders/comic/world/, written by tools/comic/writer): whatever wears it changes at once
+##   a plain material       a shader material stands in for it (…/world/plain/, in VERTIGO …/world/city_plain/ with the strokes of a pen). Only the renderer knows: the node keeps its own
+##                          material, so whatever asks for it or colours it goes on as always
+## It also remembers every property ComicPieces and ComicEffects change (soft()) and puts it back.
+
+const SHADERS := "res://assets/shaders/"
+const OURS := "res://assets/shaders/comic/"
+const WORLD := OURS + "world/"
+const SHEETS := "res://assets/textures/comic/places/"   ## the strokes of a pen, for the city
+const WRITER := "res://tools/comic/writer/writer.gd"    ## (not in an exported game: there they are as they were)
+const EARLY: Array[String] = ["sky", "flying_cut", "soft_glow", "blood_mark", "blood_drop", "cut_face"]   ## the sky is on no node; the others get theirs after they came
+## VERTIGO's plain materials that have strokes on them, by their name: which sheet.
+const STROKES := {"grass": "park_grass", "hedge": "park_leaf", "leaves_1": "park_leaf", "leaves_2": "park_leaf", "leaves_3": "park_leaf", "leaves_4": "park_leaf", "bark": "city_wood", "wood": "city_wood", "white_wood": "city_wood",
+	"path": "city_stone", "stone": "city_stone", "iron": "city_iron", "bronze": "city_iron", "roof_red": "city_wood", "tower_wood": "city_wood", "basket": "city_wood"}
+const MANY := 3000
+const AHEAD_LOOKS := 20     ## how many shaders it looks for in a frame while you play
+const AHEAD_BLACK := 25000  ## microseconds a frame for them while it's black
+const SMOOTH := 0.0   ## how soft the sun's shadows are in VERTIGO: their soft edge is grain, pixel by pixel, and drawn flat that's a cloud of dots
+
+var pieces: ComicPieces
+var effects: ComicEffects
+var city := false      ## it's VERTIGO
+var _own := {}         # Shader -> [the game's text, the comic's] (kept: read again from its file it would be the game's)
+var _worn := {}        # the shaders that wear the comic's text now
+var _flat := {}        # a plain material's id -> [a weakref to it, what stands in for it here, ... for what's in your hands]
+var _stood := []       # [a weakref to the node, which surface (-1: all of it), what stands in]
+var _soft := []        # [a weakref to it, the property, what it was, what it is now]
+var _living := []      # plain materials made while you play: they may change their colour. [a weakref, what stands in, colour, glow]
+var _feels: Array[WeakRef] = []
+var _seen := {}        # the ids of the nodes that are done
+var _sheets := {}
+var _to_come := PackedStringArray()   # the game's shaders that have a comic text and don't wear it yet: some of them are read much later
+var _next := 0          # where in it to look on
+var behind := false     ## black, before the next place: some shaders it brings still wait for their text (Transition waits too)
+var _full := MANY       # so many changed properties, then it looks which of their things are gone
+static var _fresh := false
+
+
+# ---------------------------------------------------------------- on and off
+
+func put_on(root: Node) -> void:
+	_freshen()
+	for s in EARLY:
+		dress(BackgroundReader.here(SHADERS + s + ".gdshader") as Shader)
+	_to_come = _all_in(WORLD)
+	fit_all(root)
+
+
+func take_off(root: Node) -> void:
+	for s: Shader in _worn:
+		if _own[s][1] != "":
+			s.code = _own[s][0]
+			FighterFeel.other_paint(s)
+	_worn.clear()
+	for e: Array in _stood:
+		var g := (e[0] as WeakRef).get_ref() as GeometryInstance3D
+		if g != null:
+			_give(g, e[1], null)
+	_stood.clear()
+	_flat.clear()
+	_living.clear()
+	_soft.reverse()
+	for e: Array in _soft:
+		var o: Object = (e[0] as WeakRef).get_ref()
+		var is_now: Variant = o.get(e[1]) if o != null else null
+		if o != null and (is_same(is_now, e[3]) or is_now == null and e[3] == null):   # (else the game changed it meanwhile: his hide came off. That stays)
+			o.set(e[1], e[2])
+	_soft.clear()
+	_seen.clear()
+	pieces.leave(root)
+	effects.leave()
+
+
+## Everything there is now.
+func fit_all(root: Node) -> void:
+	_seen.clear()
+	_feels.clear()
+	for n in root.find_children("*", "", true, false):
+		if is_ours(n):
+			fit(n)
+
+
+## What gets something from the comic.
+static func is_ours(n: Node) -> bool:
+	return n is GeometryInstance3D or n is Decal or n is Control or n is Light3D or n is FighterFeel
+
+
+## Another place is up: what was in the last one is forgotten.
+func new_place() -> void:
+	_forget_the_gone()
+	_living = _living.filter(func(e: Array) -> bool: return (e[0] as WeakRef).get_ref() != null)
+	_flat.clear()   # (the city's are others)
+	_seen.clear()
+	pieces.new_place()
+	effects.new_place()
+
+
+## Changes this property while the comic is on.
+func soft(o: Object, what: StringName, to: Variant) -> void:
+	_soft.append([weakref(o), what, o.get(what), to])
+	o.set(what, to)
+	if _soft.size() > _full:
+		_forget_the_gone()
+
+
+# A long fight in one place: sparks, drops and pieces come and go by the thousand.
+func _forget_the_gone() -> void:
+	var there := func(e: Array) -> bool: return (e[0] as WeakRef).get_ref() != null
+	_soft = _soft.filter(there)
+	_stood = _stood.filter(there)
+	for id: int in _flat.keys():
+		if (_flat[id][0] as WeakRef).get_ref() == null:
+			_flat.erase(id)
+	for id: int in _seen.keys():
+		if not is_instance_id_valid(id):
+			_seen.erase(id)
+	_full = maxi(MANY, _soft.size() * 2)
+
+
+# ---------------------------------------------------------------- one thing
+
+## Something is there: it gets the comic too. `again`: it changed since.
+func fit(n: Node, again := false) -> void:
+	if _seen.has(n.get_instance_id()) and not again:
+		return
+	_seen[n.get_instance_id()] = true
+	if n is Control or n is Decal:
+		effects.fit_flat(n)
+	elif n is FighterFeel:
+		_feels.append(weakref(n))
+	elif n is Light3D:
+		if n is DirectionalLight3D and city:
+			soft(n, &"shadow_blur", SMOOTH)
+	elif n is GeometryInstance3D and not pieces.fit(n as GeometryInstance3D) and not effects.fit(n as GeometryInstance3D):
+		_fit_plain(n as GeometryInstance3D)
+
+
+func _fit_plain(g: GeometryInstance3D) -> void:
+	for m in made_of(g):
+		if m is ShaderMaterial:
+			dress((m as ShaderMaterial).shader)
+	if g.material_override is StandardMaterial3D:
+		_stand_in(g, -1, g.material_override as StandardMaterial3D)
+	elif g is MeshInstance3D and (g as MeshInstance3D).mesh != null and g.material_override == null:
+		for i in (g as MeshInstance3D).mesh.get_surface_count():
+			var m := (g as MeshInstance3D).get_active_material(i)
+			if m is StandardMaterial3D:
+				_stand_in(g, i, m as StandardMaterial3D)
+	elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null and g.material_override == null:   # (a chain's links)
+		var many := (g as MultiMeshInstance3D).multimesh.mesh
+		if many != null and many.get_surface_count() == 1 and many.surface_get_material(0) is StandardMaterial3D:
+			_stand_in(g, -1, many.surface_get_material(0) as StandardMaterial3D)
+
+
+static func made_of(g: GeometryInstance3D) -> Array[Material]:
+	var out: Array[Material] = []
+	for m: Material in [g.material_override, g.material_overlay]:
+		if m != null:
+			out.append(m)
+	var mesh: Mesh = null
+	if g is MeshInstance3D:
+		mesh = (g as MeshInstance3D).mesh
+	elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+		mesh = (g as MultiMeshInstance3D).multimesh.mesh
+	elif g is GPUParticles3D:
+		mesh = (g as GPUParticles3D).draw_pass_1
+	elif g is CPUParticles3D:
+		mesh = (g as CPUParticles3D).mesh
+	if mesh != null:
+		for i in mesh.get_surface_count():
+			var m := (g as MeshInstance3D).get_active_material(i) if g is MeshInstance3D else mesh.surface_get_material(i)
+			if m != null:
+				out.append(m)
+	return out
+
+
+# ---------------------------------------------------------------- the game's shaders
+
+## This shader of the game wears the comic's text.
+func dress(s: Shader) -> void:
+	if s == null or _worn.has(s) or not s.resource_path.begins_with(SHADERS) or s.resource_path.begins_with(OURS):
+		return
+	_worn[s] = true
+	var text := _text_for(s)
+	if text != "":
+		s.code = text
+		FighterFeel.other_paint(s)
+		_give_sheets(s)
+
+
+# What the comic says instead of this shader of the game ("": nothing).
+func _text_for(s: Shader) -> String:
+	if not _own.has(s):
+		var path := WORLD + s.resource_path.trim_prefix(SHADERS)
+		_own[s] = [s.code, FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""]
+	return _own[s][1]
+
+
+# The pictures it reads that no material of the game knows about ("// sheet: st_sheet = city_wall" at its top).
+func _give_sheets(s: Shader) -> void:
+	for p in _sheets_in(s.code):
+		if not _sheets.has(p[1]):
+			_sheets[p[1]] = BackgroundReader.here(SHEETS + p[1] + ".webp")
+			BackgroundReader.forget(SHEETS + p[1] + ".webp")   # (it's kept here)
+		s.set_default_texture_parameter(p[0], _sheets[p[1]])
+
+
+static func _sheets_in(text: String) -> Array[PackedStringArray]:
+	var out: Array[PackedStringArray] = []
+	for line in text.left(2000).split("\n"):
+		if line.begins_with("// sheet: "):
+			out.append(line.trim_prefix("// sheet: ").split(" = "))
+	return out
+
+
+# Are all of its pictures read? (The ones that aren't are asked for: read here and now, they'd wait for the whole place that's being read.)
+func _has_its_sheets(s: Shader) -> bool:
+	var has_all := true
+	for p in _sheets_in(_text_for(s)):
+		var path := SHEETS + p[1] + ".webp"
+		if not _sheets.has(p[1]) and not ResourceLoader.has_cached(path):
+			BackgroundReader.ask(path)
+			has_all = false
+	return has_all
+
+
+# Played from the project: a shader of the game that was changed since is written again for the comic.
+static func _freshen() -> void:
+	if _fresh or not ResourceLoader.exists(WRITER):
+		return
+	_fresh = true
+	var wrote: PackedStringArray = (BackgroundReader.here(WRITER) as GDScript).new().freshen()
+	if not wrote.is_empty():
+		print("Comic: written again from the game's shaders: ", ", ".join(wrote))
+
+
+# ---------------------------------------------------------------- plain materials
+
+func _stand_in(g: GeometryInstance3D, surface: int, m: StandardMaterial3D) -> void:
+	var to := _in_flat_paint(m, g.is_in_group(WeaponModel.IN_FRONT))
+	if to != null:
+		stands_for(g, to, surface)
+
+
+## `m` stands in for what this wears (`surface` -1: for all of it): only the renderer knows.
+func stands_for(g: GeometryInstance3D, m: ShaderMaterial, surface := -1) -> void:
+	_give(g, surface, m)
+	_stood.append([weakref(g), surface, m])
+
+
+static func _give(g: GeometryInstance3D, surface: int, m: Material) -> void:
+	if surface == -1:
+		if m == null:
+			m = g.material_override
+		RenderingServer.instance_geometry_set_material_override(g.get_instance(), m.get_rid() if m != null else RID())
+	else:
+		var mesh := (g as MeshInstance3D).mesh
+		if mesh == null or surface >= mesh.get_surface_count():
+			return
+		if m == null:
+			m = (g as MeshInstance3D).get_surface_override_material(surface)
+		RenderingServer.instance_set_surface_override_material(g.get_instance(), surface, m.get_rid() if m != null else RID())
+
+
+# What stands in for a plain material here (null: it's light, or see-through: it stays as it is).
+func _in_flat_paint(m: StandardMaterial3D, in_hands: bool) -> ShaderMaterial:
+	var id := m.get_instance_id()
+	if not _flat.has(id) or (_flat[id][0] as WeakRef).get_ref() != m:
+		_flat[id] = [weakref(m), null, null]
+	var k := 2 if in_hands else 1
+	if _flat[id][k] == null:
+		var name := m.resource_path.get_file().get_basename()
+		if city and name == "water":   # (the pond: see-through, and the last pass would lose it)
+			_flat[id][k] = BackgroundReader.here("res://assets/materials/comic/places/pond.tres")
+		elif m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and m.billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED and m.blend_mode == BaseMaterial3D.BLEND_MODE_MIX:
+			_flat[id][k] = _made_like(m, name, in_hands)
+	return _flat[id][k]
+
+
+func _made_like(m: StandardMaterial3D, name: String, in_hands: bool) -> ShaderMaterial:
+	var cull: String = ["cull_back", "cull_front", "cull_disabled"][m.cull_mode]
+	var to := ShaderMaterial.new()
+	to.shader = BackgroundReader.here(WORLD + ("yours_plain/%s.gdshader" % cull if in_hands else "city_plain/%s_%s.gdshader" % [STROKES.get(name, "bare"), cull] if city else "plain/%s.gdshader" % cull)) as Shader
+	_give_sheets(to.shader)
+	to.set_shader_parameter(&"picture", m.albedo_texture)
+	to.set_shader_parameter(&"uv_scale", m.uv1_scale)
+	to.set_shader_parameter(&"uv_from", m.uv1_offset)
+	to.set_shader_parameter(&"three_sides", m.uv1_triplanar)
+	to.set_shader_parameter(&"in_the_world", m.uv1_world_triplanar)
+	to.set_shader_parameter(&"by_vertex", m.vertex_color_use_as_albedo)
+	to.set_shader_parameter(&"vertex_srgb", m.vertex_color_is_srgb)
+	to.set_shader_parameter(&"rough", m.roughness)
+	to.set_shader_parameter(&"metal", m.metallic)
+	var e := [weakref(m), to, Color(0, 0, 0, 0), Color(0, 0, 0, 0)]
+	_follow(e, m)
+	if m.resource_path == "":
+		_living.append(e)
+	return to
+
+
+static func _follow(e: Array, m: StandardMaterial3D) -> void:
+	var glow := m.emission * m.emission_energy_multiplier if m.emission_enabled else Color.BLACK
+	if m.albedo_color != e[2]:
+		e[2] = m.albedo_color
+		(e[1] as ShaderMaterial).set_shader_parameter(&"colour", m.albedo_color)
+	if glow != e[3]:
+		e[3] = glow
+		(e[1] as ShaderMaterial).set_shader_parameter(&"glow", glow)
+
+
+## Does anybody drawn burn red now ("only dodge")?
+func burning() -> bool:
+	for i in range(_feels.size() - 1, -1, -1):
+		var f := _feels[i].get_ref() as FighterFeel
+		if f == null:
+			_feels.remove_at(i)
+		elif f.painted_red() > 0.5:
+			return true
+	return false
+
+
+## The game has read a shader, for the next place say: it gets the comic's text before it's needed, one a frame, many while it's black.
+## (All of VERTIGO's in the frame it comes in took a quarter of a second, on a busy PC a whole one.)
+func _dress_ahead() -> void:
+	var black: bool = Transition.is_waiting()
+	var until := Time.get_ticks_usec() + (AHEAD_BLACK if black else 0)
+	behind = false
+	if BackgroundReader.busy():   # (changed while a place is still being read, a shader made the whole game wait for the end of that: a second)
+		return
+	for i in _to_come.size() if black else mini(AHEAD_LOOKS, _to_come.size()):
+		if _to_come.is_empty():
+			return
+		_next = (_next + 1) % _to_come.size()
+		var path := _to_come[_next]
+		if not ResourceLoader.has_cached(path):
+			continue
+		if behind:
+			return
+		var s := BackgroundReader.here(path) as Shader
+		if not _worn.has(s) and not _has_its_sheets(s):
+			continue
+		_to_come.remove_at(_next)
+		_next -= 1
+		if _worn.has(s):
+			continue
+		dress(s)
+		if Time.get_ticks_usec() >= until:
+			if not black:
+				return
+			behind = true   # (if there's another one)
+	behind = false
+
+
+# Every shader of the game with a comic text in there.
+static func _all_in(folder: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for f in ResourceLoader.list_directory(folder):
+		if f.ends_with("plain/"):   # (these stand in for plain materials)
+			continue
+		if f.ends_with("/"):
+			out.append_array(_all_in(folder + f))
+		elif f.ends_with(".gdshader"):
+			out.append(SHADERS + (folder + f).trim_prefix(WORLD))
+	return out
+
+
+func each_frame() -> void:
+	_dress_ahead()
+	for i in range(_living.size() - 1, -1, -1):
+		var m := (_living[i][0] as WeakRef).get_ref() as StandardMaterial3D
+		if m == null:
+			_living.remove_at(i)
+		else:
+			_follow(_living[i], m)

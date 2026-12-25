@@ -1,0 +1,101 @@
+# The drawn comic
+
+The look of the whole game for now: black ink, flat paint, solid black shadows. Bodies, hands, weapons, walls and floors are drawn; it isn't a filter over the picture. The
+talk it came from: [design/art_styles_talk.md](design/art_styles_talk.md). The ten new enemies are drawn a little differently: [comic_enemies.md](comic_enemies.md).
+
+**Switch it off:** F1, Lab > World > Comic look > **Comic Look**. Everything is as it was at once, in the middle of a fight too. Then the [pixel look](pixel_look.md) is back in the fights that have it: only one of the two is on at a time.
+
+**The Blade's hall comes in two:** the same section, **Drawn Arena**. On: drawn after the painted pixel hall. Off: the bare stone hall.
+
+## What must stay true in it
+
+- Nothing is made of dots or holes, not even a fade or a shadow.
+- Red is "only dodge": who winds that up burns red in his own drawing. Blood is much darker, and doesn't shine in the light.
+- The white glint, the crosshair and the ring round it stay clean and sharp. They aren't drawn on.
+- In VERTIGO what the hook grips keeps its purple glow, and ledges and doors their mint line.
+
+## Blood that stays
+
+Who you hurt has a wound where you hit them, and it stays till the try ends: on them, on your sword, your hands and your coat, on the floor and the walls. A cut is a cut, a shot a hole,
+your fist a dent with the skin split open, and blood runs down out of them. A dead or cut-up body keeps its wounds. When the Blade's hide comes off, what's under it is whole.
+
+- **On and off:** Lab > World > Comic look > **Comic Blood**. How much flies: **Comic Blood Amount**. The splash when you punch: **Comic Punch Splash**.
+- **Who bleeds and how** is a `WoundLook` in its `FighterDef` (**Wounds**, `resources/enemies/NAME/wounds.tres`), the same file for the comic and the [pixel look](pixel_look.md#blood-that-stays).
+  **Blood** at 0: stone and wood get marks, but nothing flies out. **Inside**: the colour of the flesh in an open wound. All blood in the comic is one red, much darker than "only dodge".
+- Nothing is painted for it: a wound is a few numbers in a small sheet (`ComicWounds`), and the body's own shader draws it (`wounds.gdshaderinc`), sharp from any distance. A shader of a new kind of
+  body includes that file, sets `st_on` and `st_out` in `vertex()` and calls `st_wounded()` before the ink is laid on. What's yours does the same with `yours/blood.gdshaderinc`.
+
+## Change how something is painted
+
+Open its material and change the colours: the game shows it as soon as you save.
+
+| What | Where |
+|---|---|
+| a body, a hand, a weapon | `assets/materials/comic/NAME/PIECE.tres` (its own model is `assets/models/NAME/PIECE.res`) |
+| walls and floors that are drawn | `assets/materials/comic/places/NAME.tres` (stands in for `assets/materials/NAME.tres`) |
+| slashes, sparks, the health that flies to you | `assets/materials/comic/effects/` |
+| the lines and shadows over the whole picture | `assets/materials/comic/screen.tres`, in the Blade's hall `screen_arena.tres` |
+
+A piece is drawn when it has such a file. Delete the file, and it's in flat paint with a line round it, like everything nobody drew.
+
+The drawing itself is one picture a piece, its **sheet**: `assets/textures/comic/NAME/PIECE.webp`. Red is the ink (over a half is black), green the strokes light breaks up into, blue how light the paint is. You can paint in it.
+
+## Draw something again
+
+`bash tools/comic/drawings/make.sh blade chest` draws the Blade's chest again and puts it in the game. Its first lines list what it can draw. It draws over what you painted by
+hand; your colours stay.
+
+| Script (`tools/comic/drawings/`) | What it draws |
+|---|---|
+| `draw.js` | the Blade, and what the others draw with |
+| `raw.js` | raw flesh: the Headsman, Rawhide, the Family Reunion, the Undertaker |
+| `things.js`, `things.json` | the other enemies: wood, iron, wax, lace, empty skin... |
+| `hands.js` | your arms, hands and sword, the pistol, the hook, the AR |
+| `body.js` | all of you, as seen from behind |
+| `arena.js`, `hall.js` | the Blade's two halls |
+| `places.js` | the Pit's and VERTIGO's walls and floors |
+| `unwrap*.gd` | lay a model out flat, so it can be drawn on |
+| `into_game.gd` | makes files of the game of all that |
+
+## A new enemy, weapon or place
+
+It gets flat paint, black shadows and a line round it by itself. To draw it too, for an enemy whose models are in `assets/models/NAME/`:
+
+1. Say in `tools/comic/drawings/things.json` what each of its pieces is made of.
+2. `bash tools/comic/drawings/make.sh NAME`.
+3. Give each piece its paints: copy a material of something like it to `assets/materials/comic/NAME/PIECE.tres` and give it the new sheet.
+
+A place says in its file in `resources/modes/` how the comic draws it: **Comic City** (as VERTIGO: a line round everything painted on a wall, colours stay colours in the shade) or
+**Comic Dark** (as the Blade's hall, with his two halls).
+
+**A new shader needs a comic version.** `tools/comic/writer` writes it out of the game's own, into `assets/shaders/comic/world/`. In the project that happens by itself when the
+game starts and the shader has changed. The `comicfiles` test says when one is old. If its text can't be changed by the rules in `writer.gd`, write the version by hand, without
+the writer's first line: then the writer leaves it alone (`assets/shaders/comic/world/city/park.gdshader` is one).
+
+## How it works
+
+`ComicLook` (`scripts/comic/`) is a part of the autoload `Look` (`Look.comic`).
+
+- `ComicWorld`: a shader of the game gets the comic's text while it's on, and its own back after. A plain material gets a stand-in, only in what is drawn: the material itself isn't changed. What it did change on a node it wrote down, and puts back.
+- `ComicPieces`: which piece has a drawing.
+- `ComicEffects`: what fades in the game shrinks here, so nothing is ever half see-through.
+- Who is burnt away burns in his own drawing: `ComicPieces` hands the fire his sheet and his paints.
+- What shines by itself (the hook's rings, lamps, fire) keeps its colour, and no line is drawn over its light.
+- The last pass, a sheet over the picture: the lines round things, black in the shade.
+
+Whoever asks a node for its material gets the comic's while it's on. Ask `ComicLook.own(material)` for the game's.
+
+## The park
+
+VERTIGO's park, its people and the Consultant are carved anew too, in both looks. Switch: Lab > World > The park > **New Park** (it shows the next time you come into VERTIGO). Under it **Park Wind**: how hard the wind blows
+through what grows there. It blows harder in an aurora storm, hardest in a lightning storm.
+
+- `scenes/levels/vertigo/park.tscn` still says where everything stands and what is solid. Move a tree or a bench there, and the new one moves along. In the editor you see the old shapes.
+- `ParkLook` puts the new things where the old ones stood, `ParkGrass` sows the lawn while you play (a few thousandths of a second at a time), `ParkWind` moves all of it with one wind.
+- `WildMan` is a leprechaun: which head, body, hair and stick, by what the game gave him. `ConsultantBody` is the Consultant.
+- Their shapes are in `assets/models/park/`, listed in `resources/park/` (`ModelPack`). To carve one again:
+
+  ```
+  node tools/park/carve.js tree <any folder outside the project>
+  "$GODOT" --headless --path . -s res://tools/park/save.gd -- --lab-defaults <that folder>/tree.*.json
+  ```

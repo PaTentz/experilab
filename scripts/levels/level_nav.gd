@@ -7,11 +7,15 @@ extends NavigationRegion3D
 ## Someone lava can't hurt (FighterDef.unaffected_by) may walk across it: they get a second map on
 ## its own navigation layer, with that liquid's floor in it. Made only when such a walker shows up
 ## in a level with such a liquid.
+##
+## One much taller than the others (TallMover.needs_room) gets one too, with only the floor that has that much room over it: it goes round a
+## low gate. That is a navigation map of its own, made when the first one like that shows up (NavPath.own_map).
 
 const CELL := 0.25        ## = the navigation map's default cell size
 const CLIMB := 0.25       ## no climbing: a 0.8 m rim is a wall to walk round
 const MAX_SLOPE := 40.0   ## degrees
 const MOST_LAYERS := 30   ## (a navigation layer is one bit of 32: 1 = everyone's)
+const TALL_RADIUS := 1.75 ## a tall one keeps at least this far from walls and edges, and from what hangs too low for it (metres)
 
 var baked := false        ## it's ready: enemies path on it
 var bake_ms := 0.0        ## how long that took (start to ready)
@@ -21,6 +25,9 @@ var _across_wait := {}    # navigation layer -> its liquids' floors, waiting for
 var _level: Level
 var _t0 := 0
 var _instead: NavigationMesh   # use() asked for this one before the level's own was baked
+var _tall := {}                # metres of room -> [its navigation map, its region, the mesh in it]
+
+var changes := false      ## its place changes (ArenaLayouts): that bakes the tall ones' maps too, for each way it can stand
 
 static var _layer_of := {}   # the liquids it crosses ("lava.tres,...") -> its navigation layer
 
@@ -44,9 +51,10 @@ func bake(level: Level) -> void:
 
 
 ## The same floor with `more` standing on it, baked on a thread; then `done` gets it, for use(). It only looks at `more` now: take it
-## away right after. For a place whose parts change (ArenaLayouts): one for each way it can stand. (Liquids aren't cut out of it.)
-func plan_with(more: StaticBody3D, done: Callable) -> void:
-	var nm := _new_mesh(1, [more])
+## away right after. For a place whose parts change (ArenaLayouts): one for each way it can stand. (Liquids aren't cut out of it.) `room`: for
+## the ones that need that many metres over them (0: for everybody else).
+func plan_with(more: StaticBody3D, done: Callable, room := 0.0) -> void:
+	var nm := _new_mesh(1, [more], room)
 	var src := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(nm, src, _level)
 	NavigationServer3D.bake_from_source_geometry_data_async(nm, src, done.bind(nm))
@@ -59,12 +67,66 @@ func use(nm: NavigationMesh) -> void:
 		return
 	navigation_mesh = nm
 	NavigationServer3D.region_set_navigation_mesh(get_rid(), nm)
-	_make_sure_in_map()
+	_make_sure_in_map(nm, get_rid(), get_navigation_map())
 
+
+# ---------------------------------------------------------------- the tall ones
+
+## The navigation map `walker` paths on when it needs that many metres of room over the floor. Empty until it's baked; invalid: its place has none.
+static func map_with_room(walker: Node3D, room: float) -> RID:
+	for l: Level in walker.get_tree().get_nodes_in_group("level"):
+		if l.nav != null and l.bounds().grow(1.0).has_point(walker.global_position):
+			return l.nav._map_with_room(room)
+	return RID()
+
+
+func _map_with_room(room: float) -> RID:
+	if not _tall.has(room):
+		var map := NavigationServer3D.map_create()
+		NavigationServer3D.map_set_cell_size(map, CELL)
+		NavigationServer3D.map_set_cell_height(map, CELL)
+		NavigationServer3D.map_set_active(map, true)
+		var region := NavigationServer3D.region_create()
+		NavigationServer3D.region_set_transform(region, global_transform)
+		NavigationServer3D.region_set_map(region, map)
+		_tall[room] = [map, region, null]
+		if not changes:
+			var nm := _new_mesh(1, [], room)
+			_bake_with_holes(nm, func() -> void: use_with_room(nm, room))
+	return _tall[room][0]
+
+
+## How much room the tall ones here need (metres): one map for each.
+func rooms_asked() -> Array:
+	return _tall.keys()
+
+
+## The mesh the ones that need that much room walk by now (null: none yet).
+func with_room(room: float) -> NavigationMesh:
+	return _tall[room][2]
+
+
+## They walk by this one from now on (plan_with).
+func use_with_room(nm: NavigationMesh, room: float) -> void:
+	if not is_inside_tree():
+		return
+	_tall[room][2] = nm
+	NavigationServer3D.region_set_navigation_mesh(_tall[room][1], nm)
+	_make_sure_in_map(nm, _tall[room][1], _tall[room][0])
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for t: Array in _tall.values():
+			NavigationServer3D.free_rid(t[1])
+			NavigationServer3D.free_rid(t[0])
+
+
+# ---------------------------------------------------------------- baking
 
 ## An empty mesh with the level's settings, to be baked from its solid shapes and `floors`
-## (they go in a group: that's how Godot finds what to bake from).
-func _new_mesh(layer: int, floors: Array[StaticBody3D]) -> NavigationMesh:
+## (they go in a group: that's how Godot finds what to bake from). `room`: with that many metres over it (0: as the level says).
+func _new_mesh(layer: int, floors: Array[StaticBody3D], room := 0.0) -> NavigationMesh:
 	var group := StringName("nav_src_%d_%d" % [get_instance_id(), layer])
 	_level.solid_body().add_to_group(group)
 	for f: StaticBody3D in floors:
@@ -77,8 +139,8 @@ func _new_mesh(layer: int, floors: Array[StaticBody3D]) -> NavigationMesh:
 	nm.geometry_source_group_name = group
 	nm.cell_size = CELL
 	nm.cell_height = CELL
-	nm.agent_radius = _level.nav_radius
-	nm.agent_height = _level.nav_height
+	nm.agent_radius = _level.nav_radius if room <= 0.0 else maxf(_level.nav_radius, TALL_RADIUS)
+	nm.agent_height = maxf(_level.nav_height, room)
 	nm.agent_max_climb = CLIMB
 	nm.agent_max_slope = MAX_SLOPE
 	return nm
@@ -109,7 +171,7 @@ func _on_baked() -> void:
 	if _instead != null:
 		use(_instead)
 	else:
-		_make_sure_in_map()
+		_make_sure_in_map(navigation_mesh, get_rid(), get_navigation_map())
 	for layer: int in _across_wait:
 		_bake_across(layer, _across_wait[layer])
 	_across_wait.clear()
@@ -120,21 +182,19 @@ func _on_baked() -> void:
 ## After a bake the navigation server sometimes never takes the new mesh into the map (the
 ## map stays empty: no paths anywhere, and nothing says so). Check a baked spot is findable;
 ## if it isn't after a moment, hand the mesh over again (a few tries, a quarter second apart).
-func _make_sure_in_map() -> void:
-	var nm := navigation_mesh
+func _make_sure_in_map(nm: NavigationMesh, region: RID, map: RID) -> void:
 	if nm == null or nm.get_polygon_count() == 0:
 		return
 	var spot: Vector3 = global_transform * nm.get_vertices()[nm.get_polygon(0)[0]]
-	var map := get_navigation_map()
 	for attempt in 12:
 		await get_tree().create_timer(0.25, true, true, true).timeout
-		if not is_inside_tree() or navigation_mesh != nm:
+		if not is_inside_tree() or (navigation_mesh != nm and not _tall.values().any(func(t: Array) -> bool: return t[2] == nm)):
 			return
 		if NavigationServer3D.map_get_iteration_id(map) == 0:
 			continue   # the map hasn't had its first update yet
 		if NavigationServer3D.map_get_closest_point(map, spot).distance_to(spot) < 0.5:
 			return
-		NavigationServer3D.region_set_navigation_mesh(get_rid(), nm)
+		NavigationServer3D.region_set_navigation_mesh(region, nm)
 	push_warning("LevelNav: the navmesh never reached the navigation map (paths are off)")
 
 

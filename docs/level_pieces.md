@@ -143,8 +143,11 @@ LeprechaunPark (the leprechauns, their splatters, the green-out).
   **benches** are bench props (group "benches"); the sign's number is the Label3D in group
   "park_count".
 
+- **What you see in the game isn't these shapes** but the carved ones that take their places as it loads (scripts/levels/park/,
+  [comic_look.md](comic_look.md#the-park)). What you move, turn or delete here moves, turns or goes with them. Lab > World > The park > New Park
+  off: these shapes.
 - Still code (scripts/npc/leprechaun_park/): the ducks and pigeons, and what a leprechaun looks
-  like (leprechaun_look.gd builds it from its name).
+  like (wild_man.gd builds it from its name).
 
 ## Whole: many pieces, one surface
 

@@ -37,7 +37,11 @@ Most models in `assets/models/` are `.res` files made by a script here, not by h
 | The hook's launcher and claw | `hook_parts.gd` |
 | The arcade machines | `grandma_cabinet.gd`, `ritual_cabinet.gd`, `tower_cabinet.gd` (`carving.gd`: what they share) |
 | Pictures | `stone_textures.gd` (stone, bone, rust), `floor_cracks.gd` (what a slam does to the floor) |
+| What is drawn in the comic: bodies, hands, weapons, walls | `comic/drawings/make.sh`: [docs/comic_look.md](../docs/comic_look.md#draw-something-again) |
+| The comic's versions of the game's shaders | `comic/writer/` (the game runs it by itself while you work in the project) |
+| VERTIGO's park, its people, the Consultant | `park/carve.js`, `park/save.gd` |
 | Everything painted for the pixel look: walls, the Blade, your hands, the letters | `painted/`: [docs/pixel_look.md](../docs/pixel_look.md#change-what-is-painted) says which script draws what |
+| The comic's letters, for people's words, your answers and the E | `comic/letters.js`: `node tools/comic/letters.js`, then open the project once |
 | The wind you hear at high speed | `wind_loop.gd` |
 
 ## The rest

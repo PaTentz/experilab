@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/enemies/metal.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/bride/spike.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/st_a = PackedColorArray(0.41960785, 0.3529412, 0.28235295, 1, 0.8235294, 0.7411765, 0.54901963, 1, 0.972549, 0.9254902, 0.76862746, 1)
+shader_parameter/st_b = PackedColorArray(0.8235294, 0.7411765, 0.54901963, 1, 0.972549, 0.9254902, 0.76862746, 1, 1, 0.9843137, 0.89411765, 1)
+shader_parameter/st_sheet = ExtResource("2")

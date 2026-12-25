@@ -85,7 +85,7 @@ func _wave(player) -> void:
 				met[f] = true)
 	var said := {"fast": snappedf(fast, 0.1), "in front at once": most[1], "met": met.size(), "bowled over": bowled.size(), "lost": lost[0], "biting at once": most[0]}
 	_check("milk teeth: you run at 15 m/s and they come at you from the front, a dozen at once", fast > 14.0 and most[1] >= 12, said)
-	_check("milk teeth: right through them, you bowl over what you run into, it slows you down by nothing, and it costs you next to nothing", met.size() >= 12 and bowled.size() >= 6 and lost[0] <= 12.0, said)
+	_check("milk teeth: right through them, you bowl over what you run into, it slows you down by nothing, and it costs you a few bites", met.size() >= 12 and bowled.size() >= 6 and lost[0] >= 8.0 and lost[0] <= 45.0, said)
 
 	# Round and round: they stay near, and get in front of you again and again.
 	lost[0] = 0.0
@@ -105,7 +105,7 @@ func _wave(player) -> void:
 		dist.append(snappedf(ds[ds.size() / 2], 0.1))
 	said = {"waves in front of you": waves[0], "most at once": waves[2], "half of them within, at most": dist.max(), "lost": lost[0]}
 	_check("milk teeth: you run in a circle: they stay near you and cut across to be in front of you again", waves[0] >= 2 and waves[2] >= 6 and dist.max() < 30.0, said)
-	_check("milk teeth: all that running costs you little", lost[0] <= 24.0, said)
+	_check("milk teeth: running on without doing anything about them they bite you now and then", lost[0] >= 16.0 and lost[0] <= 90.0, said)
 
 	# You stand still.
 	lost[0] = 0.0
@@ -150,18 +150,37 @@ func _bites(player) -> void:
 		"its mouth was wide open": widest[0] > 0.7, "it jumped": widest[1] > 0.25}, {"lost": player.max_health - player.health, "moved": player.global_position.distance_to(stood), "open": widest[0], "up": widest[1]})
 	f.queue_free()
 
-	# You run on: it bites where you were.
-	for side: float in [-1.0, 1.0]:
-		await _run(player, FORWARD, 0.8)
-		await _hitstop_over()
-		player.health = player.max_health
-		f = await _one(player, 6.0)
-		f.place_at(player.global_position + Vector3(side * 3.0, 0, -5.0))
-		did = _does(f, &"bite")
-		var bit := [false]
-		await _run(player, FORWARD, 1.0, RUN, func(_i: int) -> void: bit[0] = bit[0] or f.stage == Fighter.Stage.STRIKE)
-		_check("milk teeth: keep running and its bite misses you (it was on your %s)" % ("left" if side < 0.0 else "right"), did and bit[0] and player.health >= player.max_health, [did, bit[0], player.max_health - player.health])
-		f.queue_free()
+	# You run at your full speed, it's before you, to your side: straight on it gets you, and you're no slower for it. Off to the side as it jumps, or your sword: it doesn't.
+	var got_you := {}
+	for does: String in ["straight on", "turning off", "cutting"]:
+		for side: float in [-1.0, 1.0]:
+			_put(player, HERE + Vector3(0, 0, 90))
+			await _run(player, FORWARD, 0.8)
+			await _hitstop_over()
+			player.health = player.max_health
+			f = await _one(player, 6.0)
+			f.mover.trips_every = 0.0   # (now and then one falls over its own roots: not here)
+			f.place_at(player.global_position + Vector3(side * 3.0, 0, -24.0))
+			f.blocked.clear()
+			var seen := [-1, 0]
+			var pace := await _run(player, FORWARD, 1.8, RUN, func(i: int) -> void:
+				if f.health.is_dead:
+					return
+				seen[1] = maxi(seen[1], int(f.stage == Fighter.Stage.STRIKE))
+				if f.flight != null and seen[0] < 0:
+					seen[0] = i
+				if seen[0] >= 0 and does == "turning off":
+					player.velocity = FORWARD.rotated(Vector3.UP, side * 1.1) * RUN
+				if does == "cutting" and f.move != null and _seen(player, f, FORWARD).z < 5.5 and not player.sword.swinging():
+					player.sword.slash())
+			got_you["%s, it on your %s" % [does, "left" if side < 0.0 else "right"]] = [player.max_health - player.health, seen[0] >= 0 or f.health.is_dead, snappedf(pace, 0.1)]
+			await _gone([f])
+			await _hitstop_over()
+	_check_all("milk teeth: at your full speed it jumps at where you're heading: straight on it bites you and slows you down by nothing; turn off or cut it, and it doesn't",
+		got_you.keys().reduce(func(all: Dictionary, k: String) -> Dictionary:
+			var got: Array = got_you[k]
+			all[k] = got[1] and (got[0] >= 4.0 and got[0] <= 5.0 and got[2] > 14.0 if k.begins_with("straight") else got[0] == 0.0)
+			return all, {}), got_you)
 
 	# Guarded as it glints.
 	await _frames(20)
@@ -266,6 +285,34 @@ func _dies(player) -> void:
 		var open: float = rig.left.rotation.z - rig.right.rotation.z
 		_check("milk teeth: %s" % ("your fist sends it off in one piece" if kind == &"punch" else "shot, it cracks open down the middle"), f.health.is_dead and (open < 0.05 if kind == &"punch" else open > 0.6), open)
 		await _frames(5)
+
+	# The Lab puts its settings on all of them again as others come and go, dead ones that are still there too: each stays the tooth it is.
+	bodies.clear()
+	await _hitstop_over()
+	var lab: Node = root.get_node("Lab")
+	var teeth := {}
+	for i in 3:
+		var f = _spawn_fighter(player.global_position + Vector3((i - 1) * 3.0, 0, -8.0), {}, TOOTH)
+		teeth[["alive", "a friend's", "dead"][i]] = f
+	await _frames(3)
+	var there: Node = teeth["a friend's"].get_node("Body/Rig")
+	there.look_like(1 + there.is_kind % 3, 1.07, -1.0)
+	_combat().strike(teeth["dead"], &"shot", 1.0, _combat().center(teeth["dead"]))
+	await _until(func() -> bool: return not bodies.all.is_empty(), 60)
+	var looked := {}
+	var has_it := {}
+	for who: String in teeth:
+		var rig: Node = teeth[who].get_node("Body/Rig")
+		looked[who] = rig.looks_like()
+		has_it[who] = lab.section_titles().any(func(s: String) -> bool: return s.begins_with("Milk Teeth") and lab.find_section(s).owners("kind").has(rig))
+	lab._apply_all()   # (as F2, a preset or a friend's game does)
+	for who: String in teeth:
+		looked[who] = [looked[who], teeth[who].get_node("Body/Rig").looks_like()]
+	var cracked: Node = teeth["dead"].get_node("Body/Rig")
+	var on_halves := cracked.find_children("Root*", "MeshInstance3D", true, false).filter(func(r: Node) -> bool: return r.get_parent() == cracked.left or r.get_parent() == cracked.right).size()
+	_check("milk teeth: the Lab's settings put on all of them again: a living one, a friend's and a dead one that's still there stay the teeth they are",
+		teeth["dead"].health.is_dead and on_halves >= 2 and not has_it.values().has(false) and looked.values().all(func(l: Array) -> bool: return l[0] == l[1]), [looked, has_it, on_halves])
+	await _gone(teeth.values())
 
 	# One swing, and all it touches.
 	bodies.clear()

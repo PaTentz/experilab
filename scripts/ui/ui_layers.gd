@@ -4,6 +4,7 @@ class_name UiLayers
 
 const UNDER_LIQUID := -1   ## the colour over your view with your head under a liquid (Swim)
 const DARK := 0            ## a boss's ending going dark: over the world, under the HUD (LastAct)
+const WORDS := 0           ## what people say over their heads: the same (PassingLines)
 # 1   the HUD, the 3-2-1, the fight's bars and end screen, the style meter (scenes/main.tscn, UI)
 # 4   the friends' health and the kill feed (scenes/ui/net/party_hud.tscn, kill_feed.tscn)
 const HIT_NUMBERS := 5     ## damage numbers; the online death screen too (scenes/ui/net/death_screen.tscn)

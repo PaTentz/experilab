@@ -270,6 +270,7 @@ func _catch() -> void:
 
 ## The green-out on your screen, giggling over it. You're held until it's clear.
 func _go_green(under_green: Callable, done: Callable) -> void:
+	Talk.stop(true)   # (you wake up on a bench: nobody's there to say it to)
 	player.held_mult = 0.0
 	_catch_screen.play(caught_count, fade_time, under_green, done)
 	for i in 4:
@@ -675,7 +676,7 @@ func net_talk_starts(lep: Leprechaun) -> Array:
 
 ## (friend) The host let you talk to it: the talk runs here.
 func net_talk(lep: Leprechaun, d: Dictionary, count: int) -> void:
-	if Talk.busy():
+	if Talk.busy() or catching:
 		Net.npcs.to_host("p_done", [leps.find(lep), d, ""])
 		return
 	lep.mind.from_dict(d)

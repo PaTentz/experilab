@@ -2,7 +2,7 @@ extends RefCounted
 ## What every test file in tests/smoke/ is: a suite. It lists its own sections (sections()) and has what checks are written
 ## with: _check, _frames, _until, _put, _test_box, _spawn_fighter, _switch_mode... How to add one: tests/README.md.
 ##
-## Suites about fighting extend FightSuite (fight_suite.gd), suites about moving extend MoveSuite (move_suite.gd): the same,
+## Suites about fighting extend FightSuite (fight_suite.gd), about a look of the whole game LookSuite (look_suite.gd), suites about moving extend MoveSuite (move_suite.gd): the same,
 ## with more helpers. The runner (tests/smoke_test.gd) makes one of each suite and runs the sections asked for.
 ## Private names of the game are read here on purpose: rename one, and look for it in tests/ too.
 
@@ -72,6 +72,11 @@ func _p():
 
 func _hud():
 	return get_first_node_in_group("hud")
+
+
+## What is written in a shader's file. (Its `code` is the comic's while that look is on.)
+func _shader_text(path: String) -> String:
+	return FileAccess.get_file_as_string(path)
 
 
 # ---------------------------------------------------------------- checks
@@ -219,6 +224,19 @@ func _put(player, pos: Vector3) -> void:
 	player.global_position = pos
 	player.velocity = Vector3.ZERO
 	player.reset_physics_interpolation()
+
+
+## Talk until answers show (or the talk ends). Returns the answers on screen.
+func _talk_to_answers(talk) -> Array:
+	for i in 400:
+		if not talk.is_open:
+			return []
+		if talk.line != null and not talk.answers().is_empty():
+			return talk.answers()
+		if talk.line != null and not talk._busy:
+			talk.advance()
+		await process_frame
+	return []
 
 
 ## The shots in the air, each as a Shot of its own: those that fly by the hundreds (ShotField) become that first.

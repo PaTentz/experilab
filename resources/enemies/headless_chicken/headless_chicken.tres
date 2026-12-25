@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/moves/move_def.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/headless_chicken/swipe.tres" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_def.gd" id="x3"]
+[ext_resource type="Resource" path="res://resources/enemies/headless_chicken/wounds.tres" id="xw"]
+
+[resource]
+script = ExtResource("x3")
+title = "Headless Chicken"
+wounds = ExtResource("xw")
+max_health = 5.0
+head_height = 0.0
+rip_supply = 0.0
+subtitle = "He still has it"
+about = "A plucked, starved man on a chicken's legs, with a head far too big for his neck. He runs at you and swipes, and he can't stop."
+hurt = "One cut or one shot and the head is off, wherever it lands. His body takes a while to hear of it: it runs on and bumps into the others."
+death_title = "PLUCKED"
+sight_range = 80.0
+give_up_range = 0.0
+walk_speed = 12.5
+turn_speed = 620.0
+turn_ease = 0.04
+keep_distance = 0.0
+weight = 0.4
+blocks_you = false
+circle_speed = 0.0
+jumps_floors = 6.0
+aims_ahead = 1.0
+moves = Array[ExtResource("x1")]([ExtResource("x2")])
+rest_min = 0.2
+rest_max = 0.8
+attack_cost = 0
+take_turns = 2
+spread = 0.0
+wait_distance = 0.0
+joins_pack = true
+unused = PackedStringArray("keep_distance", "spread", "wait_distance", "circle_speed", "circle_turn", "gets_ahead", "cuts_off", "stays_behind")
+voices = PackedFloat32Array(1, 1.22, 0.84, 1.1, 0.93, 1.35)

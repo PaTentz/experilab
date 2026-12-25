@@ -6,6 +6,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_round_r.res" id="round"]
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_gun_r.res" id="gun"]
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_open_r.res" id="open"]
+[ext_resource type="Material" path="res://assets/materials/keres/your_arms.tres" id="paint"]
 
 [node name="KeresArmRight" instance=ExtResource("1")]
 editor_description = "Keres's right arm as you see it yourself: the hunter's joints, her own armour and hands."
@@ -13,24 +14,29 @@ hand_size = 1.7
 
 [node name="Upper" parent="." index="0"]
 mesh = ExtResource("upper")
+surface_material_override/0 = ExtResource("paint")
 
 [node name="Fore" parent="." index="1"]
 mesh = ExtResource("fore")
+surface_material_override/0 = ExtResource("paint")
 
 [node name="Round" parent="Hands" index="0"]
 mesh = ExtResource("round")
+surface_material_override/0 = ExtResource("paint")
 
 [node name="Grip" parent="Hands/Round" index="0"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.08, -0.0222)
 
 [node name="Gun" parent="Hands" index="1"]
 mesh = ExtResource("gun")
+surface_material_override/0 = ExtResource("paint")
 
 [node name="Grip" parent="Hands/Gun" index="0"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.08, -0.0257)
 
 [node name="Open" parent="Hands" index="2"]
 mesh = ExtResource("open")
+surface_material_override/0 = ExtResource("paint")
 
 [node name="Grip" parent="Hands/Open" index="0"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.08, -0.0222)

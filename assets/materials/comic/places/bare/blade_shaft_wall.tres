@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/blade/bare_hall.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/bare_floor.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/bare_floor_strokes.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/bare_floor_tone.webp" id="4"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/strokes.webp" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/bare_wall.webp" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/hall/bare_wall_tone.webp" id="7"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/floor_ink = ExtResource("2")
+shader_parameter/floor_strokes = ExtResource("3")
+shader_parameter/floor_tone = ExtResource("4")
+shader_parameter/shaft = true
+shader_parameter/strokes = ExtResource("5")
+shader_parameter/wall_ink = ExtResource("6")
+shader_parameter/wall_tone = ExtResource("7")

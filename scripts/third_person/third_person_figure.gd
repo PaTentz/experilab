@@ -52,7 +52,7 @@ class Doing:
 	func begins(what: String, cut: SwordSwing = null) -> void:
 		act = what
 		act_t = 0.0
-		act_length = {"swing": 0.26, "punch": 0.24, "kick": 0.14}.get(what, 0.25)
+		act_length = {"swing": 0.26, "punch": 0.34, "kick": 0.14}.get(what, 0.25)
 		swing = cut
 		if cut != null:   # (as long as the cut, and the way back to rest)
 			act_length = cut.length + 0.16
@@ -362,6 +362,7 @@ func flipping() -> bool:
 # ---------------------------------------------------------------- every frame
 
 func stand(s: WholeBody.State, delta: float) -> void:
+	delta = _gets_there(s, delta)
 	_s = s
 	_doing = s as Doing
 	_delta = delta
@@ -424,6 +425,26 @@ func brakes(how: float) -> void:
 	if _landed > 0.1:
 		_braked = 0.0
 		_brake = how
+
+
+## A punch that lands freezes the game in the very moment you press: his fist and his body still get into them, in real time, and there he stands still.
+func _gets_there(s: WholeBody.State, delta: float) -> float:
+	var now := Time.get_ticks_usec()
+	var real := minf((now - _ticks) / 1000000.0, 0.05)
+	_ticks = now
+	if s.act != "punch" or Fx.freeze_left() <= 0.0:
+		_caught = 0.0
+		return delta
+	if _caught >= CATCHES_UP:
+		return delta
+	_caught += real
+	s.act_t = maxf(s.act_t, minf(s.act_t + real, FIST_LANDS))
+	_catches_up = maxf(real, delta)
+	return _catches_up
+
+const CATCHES_UP := 0.08   ## seconds of a freeze he still moves
+var _ticks := 0            ## when he was last posed (real time)
+var _caught := 0.0
 
 
 # ---------------------------------------------------------------- which way he should stand
@@ -685,7 +706,8 @@ func _treads(k: float) -> void:
 func _with_cut() -> void:
 	var s := _s
 	if s.act == "punch" and s.act_t < s.act_length and not s.sliding:   # (all of him behind the fist)
-		var hits := 1.0 - smoothstep(FLOWS_BACK, 1.0, s.act_t / s.act_length)
+		var hits := 1.0 - smoothstep(FIST_THROUGH, s.act_length, s.act_t)
+		var on := fist_goes_on(s) * hits
 		var was := _want
 		if s.on_floor and Vector2(s.velocity.x, s.velocity.z).length() < 6.0:
 			_blend(&"punch", hits)
@@ -695,6 +717,9 @@ func _with_cut() -> void:
 			_want = BodyPose.mix_some(_want, _pose[&"punch"], hits * 0.5, [BodyPose.HIPS])
 			_carries_on(was, _want.duplicate(), 0.7)
 			_want_quick = lerpf(_want_quick, _paces[&"punch"], hits)   # (his shoulder goes with his fist, not after it)
+		_want[BodyPose.CHEST] += Vector3(-0.10, -0.50, -0.10) * on   # (and all of him goes on through with it)
+		_want[BodyPose.HIPS] += Vector3(-0.04, -0.28, 0.0) * on
+		_want[BodyPose.HIPS_AT].z -= 0.07 * on
 		return
 	if s.act != "swing" or s.act_t >= s.act_length or _path == null or s.swing == null or s.lying:
 		return
@@ -754,7 +779,7 @@ func _with_cut() -> void:
 			_want[BodyPose.SWORD_AT + i] = rests[i]
 	_want_quick = lerpf(_want_quick, 3.0, k)
 
-const FLOWS_BACK := 0.34       ## how far into a cut or a punch he starts to come back out of it, slowly at first (its whole length is 1)
+const FLOWS_BACK := 0.34       ## how far into a cut he starts to come back out of it, slowly at first (its whole length is 1)
 const CARRIES_ON := 0.30       ## how much further than its pose a blow takes him, before he settles into it
 
 

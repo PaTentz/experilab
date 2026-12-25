@@ -3,6 +3,8 @@
 Everything painted is in big pixels, as in old games. The light on it, the shapes and how things move stay smooth. The talk it came from:
 [design/graphics_talk.md](design/graphics_talk.md).
 
+**It shows only with the drawn comic off** (Lab > World > Comic look > Comic Look; [comic_look.md](comic_look.md)): the comic is the look of the whole game for now.
+
 **Switch it off:** F1, Lab > World > Pixel look. That puts everything back as it was, in the middle of a fight too. The same section has the blood,
 the red of who burns (**Painted Red**) and the Blade's strips of hide (**Strips Of Hide**), each with a switch of its own.
 
@@ -68,6 +70,8 @@ painted again: `node tools/painted/pit.js floor`, `node tools/painted/meat.js he
 Who you hurt bleeds where you hit it, and it stays till the try ends: on them, on your sword and hands, on the floor and the walls. How somebody bleeds is a `WoundLook` in its
 `FighterDef` (**Wounds**; the Blade's is `resources/enemies/blade/wounds.tres`). Without one, nothing comes out of it. **Normal Hit** in it is
 how much health a normal hit takes off it: low for one that dies in a few cuts, high for a boss. A weaker hit makes a smaller wound and less blood, a stronger one more.
+
+The drawn comic has it too, from the same files ([comic_look.md](comic_look.md#blood-that-stays)): what counts is shared (`Bleeding`), how it looks is each look's own (`Wounds` here).
 
 Everybody has their own wounds: of two that look the same only the one you hit is cut. A dead body keeps them.
 

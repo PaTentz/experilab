@@ -30,6 +30,8 @@ const ACT_POSE := {"picnic": "sit", "fish": "fish", "jig": "dance", "swing": "si
 @export_enum("bold", "shy", "grumpy", "drunk") var kind := "bold"   ## how it treats you
 ## Where it spends its time (one of the park's Spots). None: it wanders round where you put it.
 @export var spot: ParkSpot
+## What its body is made of in the game (none, or Lab > World > New Park off: the little round man of its Look).
+@export var models: ModelPack
 
 var park: LeprechaunPark
 var mind := LeprechaunMind.new()
@@ -61,8 +63,10 @@ var _blocked_t := 0.0
 func _ready() -> void:
 	mind.name = name
 	mind.kind = kind
+	if Look.new_park and models != null:
+		look = WildMan.instead_of(look, models)
 	look.build(name)
-	_bark.position.y = look.top() + 0.35
+	_bark.position.y = look.top() + 0.08
 	set_physics_process(false)   # (until the park opens: join)
 
 
@@ -72,6 +76,8 @@ func join(in_park: LeprechaunPark, slot: int, remembered: Dictionary) -> void:
 	grab_slot = slot
 	mind.from_dict(remembered)
 	home = spot.as_spot() if spot != null else {"act": "wander", "pos": global_position, "yaw": global_rotation.y}
+	if look is WildMan:
+		(look as WildMan).on_swing = home["act"] == "swing"
 	sit_down()
 	set_physics_process(true)
 
@@ -445,11 +451,11 @@ func interact_point() -> Vector3:
 
 
 func interact_prompt() -> String:
-	return "talk"
+	return "talk to " + mind.name
 
 
 func interact(_by: Node = null) -> void:
-	if talking or Talk.busy() or state in [POPPED, GRAB]:
+	if talking or Talk.busy() or park.catching or state in [POPPED, GRAB]:
 		return
 	park.talk_to(self)
 

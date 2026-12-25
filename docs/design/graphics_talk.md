@@ -428,4 +428,9 @@ Picture in the shared notes folder: `blade_strips_in_the_fight.png`. **Not judge
   slower in both looks (5.5 and 5.1 ms; its two slowest frames 17 to 19 ms): the PC was busier then.
 - **Not judged by the user yet.**
 
-**Next, one by one, when the user says so:** the Pit's other enemies, VERTIGO, the other weapons, the other places and enemies.
+**User (2026-12-25, said in another session), to which look the game gets:** "we will be using the drawn comic/cartoony art style from now on? we are still experimenting, but for the time being we are going with that style"
+**So, for now:**
+- No further place, enemy or weapon gets the pixel look. What was next for it (the Pit's other enemies, VERTIGO, the other weapons, the rest) is off.
+- What has it stays as it is, with its switch, until the user says: the Blade's fight, and the Pit with Rawhide, the Headsman and the Family Reunion.
+- The comic look has its own talk: [art_styles_talk.md](art_styles_talk.md); the comic enemies: `docs/comic_enemies.md`.
+- **In the game since 2026-12-25** ("put it in the game"), on from the start. What has the pixel look shows it when the comic is off: Lab (F1) > World > Comic look > Comic Look.

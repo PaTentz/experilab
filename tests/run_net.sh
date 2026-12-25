@@ -148,7 +148,7 @@ rides_right() {   # rides_right <line>...: friends on lifts were seen on them (a
 is_waves_late() {
 	h=$(net waves_late_host); j=$(net waves_late_joiner); t=$(net waves_late_third); WRONG=0
 	for k in came died alive; do [ -n "$(said "$h" $k)" ] && [ "$(said "$h" $k)" = "$(said "$j" $k)" ] && [ "$(said "$h" $k)" = "$(said "$t" $k)" ] || WRONG=1; done
-	for x in "$h" "$j" "$t"; do echo "$x" | grep -qE " hurt_by_theirs=0 .* hits_told=[1-9][0-9]* hits_taken=[1-9][0-9]* .* kinds=([89]|1[0-9]) gap=[0-2]\." || WRONG=1; done
+	for x in "$h" "$j" "$t"; do echo "$x" | grep -qE " hurt_by_theirs=0 .* hits_told=[1-9][0-9]* hits_taken=[1-9][0-9]* .* kinds=([89]|[12][0-9]) gap=[0-2]\." || WRONG=1; done
 	[ $(sum hits_told "$h" "$j" "$t") -ge 30 ] && [ $(sum given "$h" "$j" "$t") -ge 15 ] || WRONG=1   # (who has how many is chance: all of them together)
 	same_parts "$h" "$j" && same_parts "$h" "$t" || WRONG=1
 	rides_right "$h" "$j" "$t" || WRONG=1

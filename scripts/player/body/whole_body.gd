@@ -442,7 +442,8 @@ var _delta := 0.016
 
 func reach(delta: float) -> void:
 	_right(delta)
-	_left(delta)
+	_left(maxf(delta, _catches_up))
+	_catches_up = 0.0
 	_fresh = false
 
 
@@ -478,6 +479,16 @@ const GRIP := Basis(Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(1.0,
 const HANGING := Basis(Vector3(0.0, -0.25, -0.97), Vector3(0.0, 0.97, -0.25), Vector3(1.0, 0.0, 0.0))   ## an arm hanging down: thumb ahead, wrist above the hand
 
 
+var _catches_up := 0.0        ## seconds his left arm goes on while the game is frozen (ThirdPersonFigure._gets_there)
+const FIST_LANDS := 0.045     ## seconds into a punch: his fist is in them
+const FIST_THROUGH := 0.17    ## ... it has gone on through them, and comes back
+
+
+## How far his fist has gone on through what it hit (0..1).
+static func fist_goes_on(s: State) -> float:
+	return 1.0 - pow(1.0 - clampf((s.act_t - FIST_LANDS) / (FIST_THROUGH - FIST_LANDS), 0.0, 1.0), 2.0)
+
+
 func _left(delta: float) -> void:
 	var s := _s
 	var half := _half()
@@ -487,13 +498,15 @@ func _left(delta: float) -> void:
 		_hang_launcher()
 		_crawling(1, delta)
 		return
-	if s.act == "punch" and busy:   # straight out ahead, the fist turning over as it goes
+	if s.act == "punch" and busy:   # straight out ahead, the fist turning over as it goes; on through what it hits, across him, and back low
 		_hang_launcher()
-		var k := sin(PI * pow(clampf(s.act_t / s.act_length, 0.0, 1.0), 0.7))
-		var fwd := look * Vector3(0.10, 0.0, -1.0).normalized()
-		var thumb := Vector3.UP.rotated(fwd, -lerpf(0.1, 1.2, k))
+		var into := 1.0 - pow(1.0 - clampf(s.act_t / FIST_LANDS, 0.0, 1.0), 2.0)
+		var on := fist_goes_on(s)
+		var back := smoothstep(FIST_THROUGH, s.act_length, s.act_t)
+		var fwd := look * Vector3(lerpf(0.10, 0.50, on), -0.12 * on, -1.0).normalized()
+		var thumb := Vector3.UP.rotated(fwd, -lerpf(0.1, 1.2, into) - 0.5 * on)
 		thumb = (thumb - fwd * thumb.dot(fwd)).normalized()
-		var fist := half + look * Vector3(-0.13, -0.16, -0.24).lerp(Vector3(-0.06, 0.0, -0.70), k)
+		var fist := half + look * Vector3(-0.13, -0.16, -0.24).lerp(Vector3(-0.06, 0.0, -0.70), into).lerp(Vector3(0.14, -0.09, -0.64), on).lerp(Vector3(-0.20, -0.32, -0.30), back)
 		_arm(1, Transform3D(Basis(thumb, -fwd, thumb.cross(-fwd)), fist), &"fist", false, Vector3(-0.8, -0.6, 0.3), &"punch", delta)
 		return
 	if s.rope is Vector3:   # the launcher held out at the hook

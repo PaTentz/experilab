@@ -18,7 +18,7 @@ extends Ability
 @export_range(0.0, 1.0, 0.05) var dash_keep_rise := 1.0   ## dashing on the way up: how much of that rise you get back when the dash ends. 1 = the jump goes on as if you never stopped, 0 = the dash ends your jump
 @export var dash_where_you_look := false   ## in the air, a dash forward goes where you look, up and down too. Off: dashes are always flat
 @export var hit_while_dashing := true   ## you can hit while you dash: slash, punch, shoot. Off: a dash is only for moving. It stops a slash you're in the middle of, and a click during the dash comes out when it ends, as a normal slash (so no dash slash). You can still guard
-@export var dash_only := false   ## while you dash you can't do anything else until it's done: no hit, guard, aiming, hook, ledge climb, item, reload, weapon switch or E. A guard you hold comes back up when it ends, and a slash, a jump or the hook pressed in the dash comes out then
+@export var dash_only := false   ## while you dash you can't do anything else until it's done: no hit, guard, aiming, hook, ledge climb, item, reload, weapon switch or E. A guard you hold comes back up when it ends, and a slash, a jump, the hook or an E pressed in the dash comes out then
 
 @export_group("Perfect Dodge")
 @export var perfect_dodge := true            ## dash into a hit at the last moment: it misses, the game freezes (or slows down) for a moment, and you get the dash back
