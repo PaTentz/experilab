@@ -466,7 +466,7 @@ func _right(delta: float) -> void:
 				else:
 					at.basis = at.basis * Basis(Vector3.UP, PI)
 				if _hand_for[0] != what and _hand_for[0] in [&"held", &"guard"] or _hand_k[0] < 0.7:
-					pose = &"open"   # (it lets go to take it the other way round)
+					pose = _regrips(pose)   # (it lets go to take it the other way round)
 			_arm(0, at, pose, (h as HandHold).turns, way, what, delta)
 		else:   # (a model with only a "Grip": its handle runs up and down, his wrist behind it)
 			_arm(0, Transform3D(at.basis * GRIP, at.origin), &"round", false, way, &"held", delta)
@@ -475,6 +475,11 @@ func _right(delta: float) -> void:
 		return
 	var swing := sin(legs.stride * TAU) * 0.16 * _fast
 	_arm(0, Transform3D(HANGING, half + idle_right + Vector3(0.0, 0.0, swing)), &"open", false, Vector3(0.45, -0.3, 1.0), &"idle", delta)
+
+## The shape of his sword hand while it takes the handle the other way round.
+func _regrips(_pose: StringName) -> StringName:
+	return &"open"
+
 
 const GRIP := Basis(Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0))
 const HANGING := Basis(Vector3(0.0, -0.25, -0.97), Vector3(0.0, 0.97, -0.25), Vector3(1.0, 0.0, 0.0))   ## an arm hanging down: thumb ahead, wrist above the hand
@@ -626,6 +631,8 @@ func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3
 	var at := Transform3D(Basis(hx, y, hx.cross(y)), grip.origin)
 	if _hand_k[i] < 1.0:
 		at = (_hand_from[i] as Transform3D).interpolate_with(at, smoothstep(0.0, 1.0, _hand_k[i]))
+	if stays_on and i == 0 and what in [&"held", &"guard"]:   # (it turns round on the handle, never off it)
+		at.origin = grip.origin
 	_hand_at[i] = at
 	var wrist := at.origin - at.basis * (hand.get_node("Grip") as Node3D).position
 	# The shoulder comes along a little; what's still too far the hand doesn't reach.
@@ -656,6 +663,7 @@ func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3
 	_put(5 + i * 2, BodyArm.limb(el, wrist, at.basis.z, 1.0))
 
 var _short_by := Vector3.ZERO
+var stays_on := false         ## his sword hand never leaves the handle: taking it the other way round, it goes round on it (KeresFigure)
 
 
 func _shoulder(i: int) -> Vector3:

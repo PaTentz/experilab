@@ -82,6 +82,7 @@ func _ready() -> void:
 	super()
 	feet_go_on = true
 	drags_below = 0.30
+	stays_on = true
 	swims_free = true
 	follows = HER_FOLLOWS
 	for hand in hands:
@@ -594,15 +595,18 @@ func _in_the_air(going: Vector3, flat: Vector3) -> void:
 	if _doing.swims:
 		_swims(going)
 		return
-	if going.y > 2.0 and _rose != _jumped:   # (up and off: she stretches)
+	if going.y > 2.0 and _rose != _jumped:   # (up and off: she stretches, and the knee of the foot she has ahead goes up)
 		_jumped = _rose
 		_squashes(0.11)
+		_other_leg = _foot[0].z < _foot[1].z
 	var falls := maxf(-going.y, 0.0)
 	var swoops := smoothstep(SWOOPS.x, SWOOPS.y, falls)
 	_take(&"float")
 	_blend(&"jump", smoothstep(0.05, 0.85, going.y / maxf(_rose, 11.0)))
 	_blend(&"fall", smoothstep(1.0, 10.0, falls))
 	_blend(&"swoop", swoops)
+	if _other_leg:
+		_want = _legs_changed(_want)
 	_blend(&"reach", 1.0 - smoothstep(0.08, lerpf(0.20, 0.36, swoops), _doing.lands_in))   # (head first, she needs longer to get her feet under her)
 	var ahead := clampf(-flat.z / 30.0, -0.6, 1.0)
 	_want[BodyPose.CHEST].x -= 0.35 * ahead
@@ -620,11 +624,23 @@ func _in_the_air(going: Vector3, flat: Vector3) -> void:
 	_want[BodyPose.TILT] = Vector3(-_screw_leans * k, 0.0, 0.0)
 	_want_quick = lerpf(_want_quick, 2.6, k)
 
-const SWOOPS := Vector2(14.0, 30.0)   ## m/s down: from the first she tips over into a dive, by the second she's all the way in it
+const SWOOPS := Vector2(18.0, 36.0)   ## m/s down: from the first she tips over into a dive, by the second she's all the way in it
 var _jumped := 0.0
+var _other_leg := false     ## this jump began with her right knee: her legs do what the poses have the other way round
 var _punches := false
 var _screws := false        ## the turn in the air she makes is a screw
 var _screw_leans := 1.0     ## radians she lies forward in it
+
+
+## The same pose with her legs changed over, left for right.
+static func _legs_changed(p: PackedVector3Array) -> PackedVector3Array:
+	var out := p.duplicate()
+	for i: int in [BodyPose.FOOT_R, BodyPose.KNEE_R]:
+		out[i] = p[i + 1] * Vector3(-1.0, 1.0, 1.0)
+		out[i + 1] = p[i] * Vector3(-1.0, 1.0, 1.0)
+	out[BodyPose.TOES] = Vector3(p[BodyPose.TOES].y, p[BodyPose.TOES].x, p[BodyPose.TOES].z)
+	out[BodyPose.HIPS] = p[BodyPose.HIPS] * Vector3(1.0, -1.0, -1.0)
+	return out
 
 
 ## (She holds her line in the air; hanging there for long she keeps herself up in it.)
@@ -681,9 +697,17 @@ const PLAYS_EVERY := 8.0    ## seconds
 var _plays := -1.0          ## seconds into what she does with the sword and her head at rest (below 0: nothing)
 
 
+## Taking the handle the other way round, her fist stays shut round it: she twirls it.
+func _regrips(pose: StringName) -> StringName:
+	return pose
+
+
 ## The sword turned over in her hand: once right round beside her, slow, fast, slow.
 func _blade() -> Transform3D:
 	var out := super()
+	if _spin.turning():   # (up into the guard and down out of it: round in front of her, never through her)
+		out.origin += _chest.basis * Vector3(0.10, 0.0, -0.24) * sin(PI * _spin.done())
+		_blade_at = out
 	var free := _doing.on_floor and not _doing.guard and _doing.blade == null and not _doing.dead and not (_doing.act == "swing" and _doing.act_t < _doing.act_length)
 	var sticks := free and _dove and _slammed < (STUCK if _striding <= 0.0 else 0.07)
 	_stuck = move_toward(_stuck, float(sticks), _delta / (0.035 if sticks else 0.12))

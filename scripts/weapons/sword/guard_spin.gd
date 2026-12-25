@@ -33,6 +33,11 @@ func turning() -> bool:
 	return _turning
 
 
+## How far along the way up it is: 0 = down, 1 = in the guard.
+func done() -> float:
+	return _k
+
+
 ## The hand is off the handle, open.
 func loose() -> bool:
 	return _turning and _k > _let_go and _k < CAUGHT
