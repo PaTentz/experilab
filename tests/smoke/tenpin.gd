@@ -20,6 +20,12 @@ func sections() -> Array:
 	]
 
 
+# Their beat stands still while there are none of them, so it's where the last ones left it: each section begins at the start of it, as it does by itself.
+func _start(player, feet := HERE) -> void:
+	MarchMover._now = 0.0
+	await super(player, feet)
+
+
 ## A triangle of `n` in its places, its point `gap` metres in front of you, coming at you.
 func _triangle(player, gap: float, n := 10) -> Array:
 	var out := []
@@ -232,8 +238,10 @@ func _blows(player) -> void:
 	seed(5)
 	await _start(player)
 	var got := {}
-	for with: String in ["nothing", "guard"]:
+	# (where in their beat they come: at 48 the first of them is at you just in time for one of its own, at 0 most of them are)
+	for with: String in ["nothing", "guard 0", "guard 24", "guard 48"]:
 		await _hitstop_over()
+		MarchMover._now = with.to_int() / 60.0
 		_put(player, HERE)
 		player.health = player.max_health
 		player.invulnerable = false
@@ -243,22 +251,26 @@ func _blows(player) -> void:
 		player.hurt.connect(on_hurt)
 		var inside := 0
 		var down := 0
+		var struck := 0   # (how many blow in the beat you parry)
 		for i in 420:
 			var strike := them.filter(func(f) -> bool: return f.move != null and f.stage == Fighter.Stage.TELL)
 			var soon: bool = strike.any(func(f) -> bool: return f.falls_in() < 0.10) or them.any(func(f) -> bool: return f.stage == Fighter.Stage.STRIKE)
-			player.sword.force_guard = with == "guard" and soon
+			player.sword.force_guard = with != "nothing" and soon
+			struck = maxi(struck, strike.size())
 			await physics_frame
 			player.velocity = Vector3.ZERO
 			inside = maxi(inside, them.filter(func(f) -> bool: return f.move != null and f.hit_shape(&"Knob").players_inside().has(player)).size())
 			down = maxi(down, them.filter(func(f) -> bool: return f.is_down()).size())
-			if with == "guard" and down > 0:
+			if with != "nothing" and down > 0:
 				break
 		player.sword.force_guard = false
 		player.hurt.disconnect(on_hurt)
-		got[with] = {"hits": hits.map(func(h: Array) -> Array: return [h[0] - (hits[0][0] if not hits.is_empty() else 0), h[1]]), "lost": player.max_health - player.health, "reached at once": inside, "down": down, "alive": _living(them).size()}
+		got[with] = {"hits": hits.map(func(h: Array) -> Array: return [h[0] - (hits[0][0] if not hits.is_empty() else 0), h[1]]), "lost": player.max_health - player.health, "reached at once": inside, "struck": struck, "down": down, "alive": _living(them).size()}
 		await _gone(them)
 	_check("tenpin: standing in the middle of ten you lose a third of your health a beat at the most, in one blow", not got["nothing"]["hits"].is_empty() and got["nothing"]["hits"].all(func(h: Array) -> bool: return h[1] <= 33.4 and h[1] > 0.0), got["nothing"])
-	_check("tenpin: one perfect parry answers all of them: nothing lost, and all that struck lie there", got["guard"]["lost"] == 0.0 and got["guard"]["down"] >= 5, got["guard"])
+	var parried := got.values().slice(1)
+	_check("tenpin: one perfect parry answers all of them: nothing lost, and all that struck lie there, be it one of them or most",
+		parried.all(func(g: Dictionary) -> bool: return g["lost"] == 0.0 and g["down"] == g["struck"] and g["down"] > 0) and parried[0]["down"] >= 5 and parried[2]["down"] < 5, parried)
 	# Told to, at any moment: it does it, and on the beat.
 	_put(player, HERE)
 	player.invulnerable = true
