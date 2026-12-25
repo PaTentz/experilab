@@ -356,3 +356,24 @@ Each is one plain rule, none of them mentions the others. It breaks the game onl
 
 **For the eight new weapons this means (Claude's):** each keeps its one plain thing you see at first sight (the wheel rolls, the tick drinks, the slug eats), and gets its madness from upgrades too.
 **Asked by Claude:** is that how they see it?
+
+**User (2026-12-25), on "starts plain, gets mad by upgrades":** "yeaaaa sooooomething like that. i vaguely have in mind that you'll have melee (swords, maces, whatever else), "single-shot" weapons (pistol, or whatever else), "multi-shot" weapons (ar, gattling gun, or whatever else), and maybe other categories i havent thought of. that's vaguely and poorly describd though :("
+**Agreed, roughly: a weapon starts plain, upgrades make it mad.** And ranged is split by how it shoots: single-shot and multi-shot.
+
+### The kinds again, their way: by what your finger does (Claude's additions marked, nothing else agreed)
+
+| Kind | What you do | Built | Could be |
+|---|---|---|---|
+| **Melee** (theirs) | swing | sword, punch | mace, spear, the forceps |
+| **Single-shot** (theirs) | one click, one shot, each one counts | hand cannon; off: shotgun, sniper, rail gun, fire bow | the slug gun |
+| **Multi-shot** (theirs) | hold it down and sweep | off: assault rifle | gatling gun, a jaw that shoots its teeth |
+| **Spray** (Claude's) | hold it down and paint: no bullets, a stream | none | flamethrower, laser, a hose of blood |
+| **Let loose** (decided 2026-12-25) | throw it, it does its thing | off: the boomerang, nearly | the tick, the wheel |
+| **Utility** (decided 2026-12-25) | moves you, them or the place | the hook | the rib, the weight |
+
+Hold and let go (the rail gun, the bow, the cannon's beam) isn't a kind of its own: any weapon can have it.
+
+**What the kinds are good for (Claude's idea, nothing agreed): an upgrade belongs to a kind, not to one weapon.** THE LITTER is for single-shot: with the cannon each shot leaves one little gun, with the shotgun a handful. So every new weapon has upgrades waiting for it, and every new upgrade works on several weapons.
+**IDENTITY CRISIS (Claude's, the rare one that breaks it):** your weapon counts as every kind. THE LITTER on a gatling gun: hundreds of little guns. A sword that counts as single-shot leaves little swords in the walls that cut when you cut. Near: Balatro's Pareidolia, where every card counts as a face card (memory).
+
+**Asked by Claude:** are these six the kinds?
