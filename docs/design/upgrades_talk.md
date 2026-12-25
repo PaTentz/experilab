@@ -542,3 +542,39 @@ On Claude's addition (the weapon changes its shape in your hand, and changing in
 **Wanted: every melee attack, fists too, carries you forward a bit.**
 **Looked up:** the sword does it already: a cut with nobody near takes you 0.8 m forward (Lab > Weapons > Sword, Slash Step), with an enemy you aim at within 6 m it pulls you to him. It never changes your speed. The punch doesn't do it.
 **Claude's idea on top (nothing agreed):** her punch pushes him as far as it carries you, so he never gets out of reach: you punch him in front of you across the whole hall, until the wall stops him.
+
+### Synergies without a mess (Claude's proposal, from their cut bullet; nothing agreed)
+
+**The rule:** what one hand does hangs in the air for a blink. Hit it with your other hand, and that weapon does its one thing to it.
+
+| Weapon | Its one thing, to whatever of yours it hits |
+|---|---|
+| Sword | **splits** it: one becomes two, and both cut |
+| Fist | **knocks** it: whoever it hits flies off and takes others down |
+| Open hand | **catches** it: you keep it, and throw it when you like |
+| Hand cannon | **sends** it: it happens again where the bullet lands |
+| USE YOUR HEAD | **takes it round:** it circles you with the head |
+| HEART ATTACK | **spreads** it: everybody in the jet gets it |
+| HANG IN THERE | **nails** it: it stays there and goes on working |
+| LEG DAY | nothing yet: it has no other hand |
+
+**Moments:** shoot, cut: the bullet splits on your blade, both halves fly into him (theirs). Wash a crowd with blood, cut the jet: the blood slices, they all fall apart. Cut the air in a doorway, nail the cut there: whoever runs after you runs into it. Shoot past the swinging head: a ring of bullets round you; let the head fly and they all go along. Squeeze the jet, shoot somebody far away: it bursts out of him.
+**Why it stays tidy:** a weapon knows two things, what it leaves in the air and its one thing. No weapon knows another, so a new one works with all the old ones at once. Pairs by hand: 10 weapons would be 45.
+**How it breaks the game:** hang ten cuts, or fill the ring, and let it all go at once. And a rare upgrade: normally a weapon changes the same thing only once (Claude's limit, not theirs); with it 2, 4, 8 bullets.
+**Claude's pick:** it works every time you do it, no timing test: the skill is what you prepare and where you let it go. Clicking wildly gives the simple pairs for free (sword and cannon: about 95 damage a second instead of 55, calculated).
+
+**Looked up:**
+- The cannon hits the moment you click: no bullet flies, only a line is drawn (0.15 s in MAIN). So the cut catches that line, and the halves are the first bullets you see fly. The line has to stay a bit longer (0.25 s, a guess).
+- Every hit of yours goes through one place already (`Combat.strike`), and the tossed bullet can already be hit "with any weapon" (`Shot.ignite_where`): that's what gets widened. The biggest job: cuts, jets, heads and thrown bodies must be things that can be hit too. Nailing doesn't exist.
+- 1 damage a punch, 6 to 8 a second: a Hide (3 health) dies in half a second, a Headsman (19) in about 3, High Horse (160) in more than 20. A cut is 10 when you run.
+- A punch today freezes the game 0.1 s each time it lands: fast ones would stutter. They need tiny freezes, and the big one for the kill.
+- Free for every new weapon today: blood, wounds that stay, the flash, sparks, the freeze and kick on a kill, limp bodies, slow motion on the last one.
+
+**When is a weapon done? (Claude's list for their "AWESOME", nothing agreed)** 1. Fun in an empty room. 2. Its own freeze, shake and kick. 3. A death only it gives. 4. It moves you or them. 5. You see its one thing without reading. 6. Good in first person and from behind. 7. Tried on a small one, a crowd and a boss.
+
+**Is the system down? The base, yes. Two holes:**
+- **Which weapon in which hand?** Their example has the sword left, and "it weird holding a gun in the left hand". Claude's pick: guns only right, everything else in either hand.
+- **What guards without a sword?** Claude's pick: the same guard for everything, she blocks with whatever she holds; bare hands: crossed arms.
+
+**Near:** ULTRAKILL, very near: you punch your own shotgun pellets, a coin splits your shot. Breath of the Wild: rules for kinds of things, not for pairs. Every weapon doing its one thing to whatever the other hand did: none known (memory).
+**Asked by Claude:** guns only in the right hand, everything else in either?
