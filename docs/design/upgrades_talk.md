@@ -490,3 +490,6 @@ Then: "yet"
 **Claude's idea that comes with it:** you steer with the same fingers, so a left weapon is something you tap, and it goes on by itself (the head keeps swinging). Your left hand starts things, your right hand fights.
 **Not decided:** whether there's a guard when the right hand holds no sword. The parry stays open.
 **Asked by Claude:** F and R for the left hand?
+
+**User (2026-12-25):** "we could re-alocate the keys if needed"
+**So: any key may move.** F and R are only where the first try starts; what feels wrong when played gets another key, the other actions' keys too.
