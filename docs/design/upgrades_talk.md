@@ -178,3 +178,20 @@ The kinds are for seeing what's missing, not walls: the best weapons can be two 
 
 **Asked by Claude:** is "let loose" a kind of its own, or part of utility?
 **Next, Claude's pick:** one kind at a time, starting with utility, because there's only the hook.
+
+**User (2026-12-25):** "Yes, their own"
+**Decided:** four kinds: melee, ranged, utility, and things you let loose.
+
+### Utility (Claude's proposal, nothing agreed)
+What makes a good one: the hook is one simple thing with many uses. So: one press, the sword stays in your hand, and you find new uses for it by yourself. Hardly any damage; that's what the other three are for.
+
+| What it does | Example | The rule | Near | Worst thing |
+|---|---|---|---|---|
+| changes the place | **SPARE RIB** | a huge rib shoots out of the floor or wall you point at. Under you: it throws you up. Under them: it throws them. In front of a shot: it blocks it | Overwatch's ice wall (memory), a pillar in Deadlock | too many of them fill the hall; you must never get stuck on one |
+| moves you | **TRADING PLACES** | point at somebody and you swap places; you keep your speed. Jump off a ledge, swap, and he's the one falling | PsychShift, KARMA (small ones) | you suddenly look at the hall from somewhere else, at full speed |
+| moves them | **ROCK BOTTOM** | from the big batch: a weight in somebody, and all that's loose falls to him, you too when you jump | Inversion, Half-Life 2 | you can get dizzy |
+| holds them | **HOLD STILL** | throw a cut-off hand; it crawls to the nearest leg, grabs it and holds on. He can still hit, but he can't come after you | hands as weapons in a few; this one not found | a boss it can only hold for a moment |
+
+**There already for SPARE RIB:** shots that raise a pillar, a ledge or a wall out of the floor ([projectiles.md](../projectiles.md), `raises`): you can stand on them, run along them, hide behind them, and one coming up under you lifts you. New: throwing you and them, and that it's yours.
+**Claude's pick:** SPARE RIB: it does three of the four jobs by itself, as the hook does more than one.
+**Asked by Claude:** which one do you want next to the hook?
