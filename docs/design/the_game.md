@@ -75,7 +75,7 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 | Resources for weapons | no. Ammo never runs out, coins exist but buy nothing |
 
 - In their last Endless rounds (23 and 25 December) they had full health about three quarters of the time (78% of 2,925 moments, the short breaks counted too). So feeding that only heals is mostly not felt.
-- Of the ten new enemies seven give nothing when they die (Big Mouth, Headless Chicken, Heartthrob, Jack, Milk Teeth, Potluck, Tenpin).
+- The six small new ones (Big Mouth, Headless Chicken, Heartthrob, Jack, Potluck, Tenpin) and Milk Teeth hold no health: they leave none when they die. Those are the crowds she would feed on.
 
 **Claude's first answer (nothing agreed):**
 - **Strongest in the text:** she is a predator, and killing keeps her alive.
