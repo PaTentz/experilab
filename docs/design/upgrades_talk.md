@@ -270,3 +270,21 @@ Then right mouse is free: left mouse is one hand, right mouse the other. (Holdin
 **Near:** Sekiro: step into a thrust and you stamp on the blade (memory). Steelrising: the counter depends on the weapon. The dash as the parry with the two colours: not found in a quick look.
 
 **Asked by Claude:** is the parry the dash into him, or a button of its own?
+
+**User (2026-12-25):** "hmmm the 1st one sounds kinda interesting. the 2nd one hmmmmmm,, ehhh... so and so..."
+**Liked, a little: SAME PARRY, DIFFERENT MONSTER** ("kinda interesting"). **So-so: the parry as a dash into him.** Not out, but leave it unless they bring it up; till then the parry has a button of its own.
+
+### Going on with SAME PARRY, DIFFERENT MONSTER (Claude's, nothing agreed)
+**The enemy gives what, the weapon gives how.** So a new enemy is new for every weapon, and a new weapon is new with every enemy; nobody writes the pairs one by one as ideas (each still has to be built: a few kinds of blow, like round, nail, kick, that many enemies share).
+
+| You parry | Sword | Hand cannon | The tick |
+|---|---|---|---|
+| the Headsman's swing | your cut goes right round you | the shot flies spinning like his axe, through everybody | when it bursts, heads come off all round |
+| the Backbreaker's rib | who you cut hangs nailed to the wall | one rib through a whole row | it grows ribs: who touches it is stuck on them |
+| the Sidekick's kick | who you cut flies across the hall | the shot kicks him through the others | it kicks whoever it sits on, and he stumbles into his friends |
+
+**ONE MORE:** you don't have to use it. Every parry goes on top of the last one, till you hit. All three in one cut: it goes right round, everybody flies, and they hang nailed to the walls round you in a ring. A hit on you and all of it is gone.
+That's what could break the game, rarely, and by playing well: ten perfect guards without being hurt happened in 10 of their 160 recorded fights, twenty once. Alone with a boss it's his own attacks piling up.
+**Near:** Stranger of Paradise: guard some attacks right and you can use them yourself a few times (memory). Kirby. What the weapon makes of it, and piling them up in one cut: not found in a quick look.
+
+**Asked by Claude:** can you save them up, or only one at a time?
