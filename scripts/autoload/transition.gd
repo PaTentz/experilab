@@ -143,7 +143,11 @@ func _init() -> void:
 
 
 func _exit_tree() -> void:
-	BackgroundReader.stop()   # (the game closes)
+	# The game closes.
+	BackgroundReader.stop()
+	# Godot 4.8 never ends when more work is still queued for its low-priority threads than there are of those (3 of 12): the drawing
+	# pipelines a new exe makes, sounds, cuts. They take it in turn, so once this last bit is done nothing is queued any more.
+	WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(func() -> void: pass))
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)

@@ -4,8 +4,10 @@ extends RefCounted
 ## Every file the game reads while it runs: on another thread while the game goes on (the next place, what shots leave on the floor,
 ## the arcade's games), or here and now.
 ##
-## ONE thread reads at a time: when two read scripts that need each other, Godot 4.8 can leave one of them waiting for good. The arcade
-## stays dark, and the next door freezes the game (seen: 1 start in 150; three arcade games at once, 1 in 4). So:
+## ONE thread reads at a time: when two read scripts that need each other, Godot 4.8 can leave both waiting for good. The arcade
+## stays dark, the next door freezes the game, and once closed it never ends (seen: 1 start in 150; three arcade games at once, 1 in 4). So:
+## - a read has a thread of its own. Godot's load_threaded_request can be two threads even for one file: what a script preload()s may go
+##   to another worker, and on a busy PC that one waits for the scripts the first holds, and the first for the file that one reads;
 ## - never call load() or load_threaded_request yourself (a check says so): here() to have it now, ask() to have it later;
 ## - here() lets the read that is on finish first;
 ## - a read asked for starts once nothing was read here for a few frames.
@@ -15,6 +17,11 @@ const CALM_FRAMES := 4   ## a level that just came in still reads things of its 
 static var _kept := {}                    ## path -> what was read: it stays until somebody forget()s it
 static var _waiting: Array[String] = []   ## asked for, in turn
 static var _on := ""                      ## being read now
+static var _thread: Thread                ## what reads it; it ends a moment later, once the main thread has run its deferred calls
+static var _begun: Semaphore              ## it has started
+static var _got: Resource                 ## what it read
+static var _reading: Reading              ## how it reads
+static var _nr := 0                       ## every read has its own
 static var _last_here := -CALM_FRAMES     ## the frame the main thread last read something
 
 
@@ -62,15 +69,27 @@ static func now(path: String) -> Resource:
 
 ## The main thread is about to read a lot: the read that is on ends first (the rest keeps waiting).
 static func settle() -> void:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():   # (what is being read reads something itself: on the same thread)
+		return
 	_last_here = Engine.get_process_frames()
 	_finish()
 
 
 static func _finish() -> void:
-	if _on == "":
-		return
-	_kept[_on] = ResourceLoader.load_threaded_get(_on)
-	_on = ""
+	if _on != "" and _thread.is_alive():
+		_begun.wait()
+		_begun.post()   # (while it waits, a deferred call may run that comes here, too)
+		_wait_for(Reading.PATH % _nr)
+	if _on != "":
+		_kept[_on] = _got
+		_on = ""
+		_got = null
+
+
+## The read needs the main thread while that waits, for the drawing and the deferred calls: load_threaded_get does both.
+static func _wait_for(path: String) -> void:
+	if ResourceLoader.load_threaded_request(path) == OK:
+		ResourceLoader.load_threaded_get(path)
 
 
 ## Nobody needs it kept any more.
@@ -82,15 +101,61 @@ static func forget(path: String) -> void:
 static func stop() -> void:
 	_waiting.clear()
 	settle()
+	while _thread != null and _thread.is_alive():
+		_wait_for(Reading.TURN)   # (it ends once the deferred calls have run)
+	_end()
 	_kept.clear()
 
 
 static func _on_frame() -> void:
-	if _on != "" and ResourceLoader.load_threaded_get_status(_on) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	if _thread != null and not _thread.is_alive():
 		_finish()
-	if _on == "" and not _waiting.is_empty() and Engine.get_process_frames() - _last_here >= CALM_FRAMES:
-		var next: String = _waiting.pop_front()
-		if ResourceLoader.load_threaded_request(next) == OK:
-			_on = next
-	if not busy():
+		_end()
+	if _thread == null and not _waiting.is_empty() and Engine.get_process_frames() - _last_here >= CALM_FRAMES:
+		_begin(_waiting.pop_front())
+	if not busy() and _thread == null:
 		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_on_frame)
+
+
+static func _begin(path: String) -> void:
+	_on = path
+	_nr += 1
+	_begun = Semaphore.new()
+	_reading = Reading.new()
+	ResourceLoader.add_resource_format_loader(_reading)
+	_thread = Thread.new()
+	if _thread.start(func() -> void: ResourceLoader.load(Reading.PATH % _nr, "", ResourceLoader.CACHE_MODE_IGNORE)) != OK:
+		_on = ""   # (no thread to be had: it's read when it's needed)
+
+
+## (On its thread.)
+static func _read() -> void:
+	_begun.post()
+	_got = load(_on)
+
+
+static func _end() -> void:
+	if _thread == null:
+		return
+	if _thread.is_started():
+		_thread.wait_to_finish()
+	_thread = null
+	ResourceLoader.remove_resource_format_loader(_reading)
+	_reading = null
+
+
+## A read, as a file of its own in Godot's list of what is being read. So once it has begun it is surely in there, and _wait_for() waits
+## for this one: asked for the real file a moment too early, Godot would start a second read of it.
+class Reading extends ResourceFormatLoader:
+	const PATH := "background://reading/%d"   ## (no such file; a name of its own for each, or an answer left over from one could pass for the next)
+	const TURN := "background://turn"         ## (nor this: nothing is read, only waited for)
+
+	func _recognize_path(path: String, _type: StringName) -> bool:
+		return path.begins_with("background://")
+
+	func _load(path: String, _original_path: String, _use_sub_threads: bool, _cache_mode: int) -> Variant:
+		if path == TURN:
+			OS.delay_msec(2)   # (so that it is waited for)
+		elif WorkerThreadPool.get_caller_task_id() == -1:   # (else our thread was done already: nothing to read)
+			BackgroundReader._read()
+		return Resource.new()

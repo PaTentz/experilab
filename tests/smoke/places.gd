@@ -1518,6 +1518,7 @@ func _arcade_checks() -> void:
 	_check("arcade: the games on VERTIGO's machines are read ahead with it (its read_ahead list): read as you arrive they stutter, 0.4 s",
 		games.size() == 3 and games.all(func(g: String) -> bool: return g in ahead) and ahead.all(func(g: String) -> bool: return g in games), [games, ahead])
 	await _read_apart_checks()
+	await _read_alone_checks()
 	await _grandma_checks(cab, me)
 	await _ritual_god_checks(ritual, me)
 	await _ritual_machine_checks(ritual, me)
@@ -1543,7 +1544,50 @@ func _read_apart_checks() -> void:
 	_check("reading: a file read here lets the one on another thread end first, and the next one waits till it's calm",
 		began and was_on and after >= reader.CALM_FRAMES and got is PackedScene and ended, [began, was_on, after, got, ended])
 	reader.forget(ahead)
+	# The same out of a deferred call: the others don't run meanwhile, and a read must not wait for one (the game would freeze: here, this test hangs).
+	got = null   # (so that it is read again)
+	reader.ask(ahead)
+	await _until(func(): return reader._on == ahead, 300)
+	var seen := [false, null]
+	(func() -> void:
+		seen[0] = reader._on == ahead and reader._got == null   # (still being read)
+		seen[1] = reader.here(here)).call_deferred()
+	await _until(func(): return seen[1] != null, 300)
+	_check("reading: a file read here out of a deferred call lets the one on another thread end, too",
+		seen[0] and seen[1] is PackedScene and reader._on == "" and reader._kept.get(ahead) is PackedScene, seen)
+	reader.forget(ahead)
 	for f: String in [ahead, here]:
+		DirAccess.remove_absolute(f)
+
+
+## One read is ONE thread, with all it brings in. Read by Godot's workers, a script and the scene it preloads can be two of them, and on
+## a busy PC those wait for each other for good: the arcade stays dark, and the closed game never ends (31 of 34 starts kept to one core).
+## Each script here notes who read it, as it is read.
+func _read_alone_checks() -> void:
+	var reader = load("res://scripts/game/background_reader.gd")
+	var who := "static var read_by := [OS.get_thread_caller_id(), WorkerThreadPool.get_caller_task_id()]\n"
+	var files := {
+		"user://_smoke_in.gd": "extends Node\n" + who,
+		"user://_smoke_in.tscn": '[gd_scene format=3]\n[ext_resource type="Script" path="user://_smoke_in.gd" id="1"]\n[node name="In" type="Node"]\nscript = ExtResource("1")\n',
+		"user://_smoke_out.gd": 'extends Node\nconst IN := preload("user://_smoke_in.tscn")\n' + who,
+	}
+	for f: String in files:
+		var file := FileAccess.open(f, FileAccess.WRITE)
+		file.store_string(files[f])
+		file.close()
+	await _until(func(): return not reader.busy(), 900)
+	reader.ask("user://_smoke_out.gd")
+	await _until(func(): return not reader.busy(), 900)
+	var out = reader._kept.get("user://_smoke_out.gd")
+	var by: Array = [out.read_by, out.IN.instantiate(), OS.get_main_thread_id()] if out != null else []
+	if out != null:
+		var inner: Node = by[1]
+		by[1] = inner.get_script().read_by
+		inner.free()
+	_check("reading: a script read ahead, and the scene it preloads, are read by one thread that is nobody else's (two of Godot's workers can wait for each other for good)",
+		by.size() == 3 and by[0] == by[1] and by[0][0] != by[2] and by[0][1] == -1, by)
+	reader.forget("user://_smoke_out.gd")
+	for f: String in files:
 		DirAccess.remove_absolute(f)
 
 

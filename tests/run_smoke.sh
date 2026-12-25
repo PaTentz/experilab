@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every check of the game, without a window: the real way in (main menu, PLAY, VERTIGO), the levels open in the editor, and
+# Every check of the game, without a window: the real way in (main menu, PLAY, VERTIGO), the way out, the levels open in the editor, and
 # all sections of tests/smoke/. tests/README.md says how to read it and how to add to it.
 # Usage: bash tests/run_smoke.sh                      everything (about 3 minutes)
 #        bash tests/run_smoke.sh --only=kit,vertigo   just these sections, in one process
@@ -44,6 +44,14 @@ errors_in() {   # the lines of <file> that are errors, but for the ones known to
 
 # The real way in: the main menu opens, PLAY, VERTIGO (mode 7), a few seconds there.
 watched "$tmp/boot.txt" "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600 -- --lab-defaults --autoplay=7 &
+
+# Closed at the worst moment, the game ends all the same (tests/closing.gd).
+CLOSINGS=(read work)
+if [ $everything -eq 1 ]; then
+	for c in "${CLOSINGS[@]}"; do
+		watched "$tmp/closing_$c.txt" "$GODOT" --headless --path . --fixed-fps 60 -s res://tests/closing.gd -- --lab-defaults --close-in=$c &
+	done
+fi
 
 # The editor: opens tests/editor_check.tscn, which holds VERTIGO, the other levels and the test levels side by side. Catches
 # what only breaks in the editor (a script a @tool script calls that isn't @tool itself...). Its "Enemies" node checks every
@@ -120,6 +128,18 @@ for part in "${parts[@]}"; do cat "$tmp/$part.txt"; done > "$tmp/all.txt"
 grep "^TIME" "$tmp/all.txt" | awk '!seen[$NF]++' | sort -k2,2 -n -r   # (the start runs in each: the first one shown)
 
 if [ $everything -eq 1 ]; then
+	for c in "${CLOSINGS[@]}"; do
+		code=$(cat "$tmp/closing_$c.txt.code")
+		if [ "$code" != 0 ]; then
+			no "closing the game ($c): $(how_it_ended "$code")"
+		elif ! grep -q "^CLOSING .*: true" "$tmp/closing_$c.txt"; then
+			no "closing the game ($c): it wasn't closed at that moment, so nothing was checked"
+		elif [ -n "$(errors_in "$tmp/closing_$c.txt" | grep -E "SCRIPT ERROR|^ERROR")" ]; then
+			no "closing the game ($c): with errors:"; errors_in "$tmp/closing_$c.txt" | head -20
+		else
+			echo "PASS  closing the game ends it, at a bad moment too: $(sed -n 's/^CLOSING  \(.*\): true.*/\1/p' "$tmp/closing_$c.txt")"
+		fi
+	done
 	if [ "$(cat "$tmp/warnings.code")" = 0 ]; then
 		echo "PASS  warnings: Godot has none about our scripts"
 	else
