@@ -55,6 +55,19 @@ func _hall() -> void:
 		if not _them(arena).is_empty() or bodies.all.is_empty() or arena.lost or run.state == run.State.WON:
 			wrong[line.title] = ["killed, it should leave its body and nothing should end", _them(arena).size(), bodies.all.size(), arena.lost, run.state]
 	_check("the hall: everybody in its list comes in, is named, finds you, and leaves its body; it never ends", wrong.is_empty(), wrong if not wrong.is_empty() else names)
+	var corner: Node = root.find_children("*", "CornerCounters", true, false)[0]
+	var wallet: Node = root.get_node("Wallet")
+	var had: int = wallet.coins
+	wallet.coins = 34   # (only shown: not earned, not saved)
+	corner.show_coins()
+	corner.kills = 12
+	corner.show_kills()
+	await _frames(3)
+	var rect := func(l: Label) -> Rect2: return l.get_global_rect()
+	var over: Array = [corner.kills_label, corner.coins_label].filter(func(l: Label) -> bool: return rect.call(l).intersects(rect.call(arena._label)))
+	_check("the hall: who they are isn't written over your kills and your coins", corner.kills_label.visible and corner.coins_label.position.y > corner.kills_label.position.y and over.is_empty(), [rect.call(arena._label), rect.call(corner.kills_label), rect.call(corner.coins_label)])
+	wallet.coins = had
+	corner.show_coins()
 	await _press(KEY_PAGEDOWN)
 	var round_to: int = arena.chosen
 	var swept: int = bodies.all.size()
