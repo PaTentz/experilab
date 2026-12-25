@@ -145,13 +145,15 @@ The `secondalive` test holds all of this.
 
 "i played and there is something wrong with the hair man....", "also dude.. the fucking arms, elbows and shoulders... what the fuck is that movement.......", "the wrists are crap too...."
 
-- **Hair:** something close behind her pushes the camera near her, she goes see-through, and see-through she was drawn after the comic's last pass: only her black outline was left. Now her shaders paint her themselves while she's see-through (`fading`, `by_itself()` in `assets/shaders/comic/keres/paint.gdshaderinc`), body, hair and cloth.
+- **Hair:** something close behind her pushes the camera near her, she goes see-through, and see-through she was drawn after the comic's last pass: only her black outline was left. Now her shaders paint her themselves while she's see-through (`fading`, `by_itself()` in `assets/shaders/comic/keres/paint.gdshaderinc`), body, hair and cloth. With the comic look off her paint stays as it is (`fading` below 0). Your own arms have a shader of their own (`your_arms.gdshader`, the same paint): see-through, they don't cut a piece out of a splash behind them.
 - **Arms:** her hands went from place to place in straight lines, right past her shoulders, so the arm folded up and threw its elbow out and over; leaning into a run, "elbow behind her" was up in the air. Now each hand goes round its shoulder in an arc (`Arc` in `scripts/third_person/keres_figure.gd`) and never nearer to it than an arm folds there; the elbow turns along with the arm (`_elbow_way`).
-- Running, a hand with nothing in it swings from the shoulder with the elbow bent, against her legs, a fist at the end of it (both hands have one now). The sword arm trails nearly straight behind her and swings from the shoulder too.
+- Running, a hand with nothing in it swings from the shoulder with the elbow bent, against her legs, a fist at the end of it (both hands have one now). The sword arm stays nearly still along her side, the blade lying level behind her: it used to pump with every step and the blade beat up and down 40 degrees with it.
 - In a cut and in the guard the free arm is flung out to balance her. Its hand goes on from the forearm and bends back a little; it doesn't hang off it like a claw.
-- Measured at their settings, 60 and 180 pictures a second, 30 moves: an elbow thrown out over its hand: up to 80% of a move before, now none in most and 22% at most (her sword arm streaming back in a dash). An arm folded right up: 32% before (cuts), now 5% at most.
+- Nothing of her arms jumps from one picture to the next any more, whatever move follows whatever move: dying in the air or in a slide, guarding out of a run or a dash (the blade came round to the other side of her in one picture), throwing the hook again right after a miss (the hand went straight through her shoulder: the launcher's hand goes in an arc too now), letting go of the hook.
+- Measured at their settings, 180 pictures a second. In a run the blade moves 10 degrees (48 before), the sword's upper arm 22 (44 before). All 346 changes from one move to another: 324 jumps of more than 18 degrees between two pictures before, 145 now, most of them the first moment of a cut, which is meant to snap.
+- An elbow thrown out over its hand, over 30 moves: up to 80% of a move before, now none in most. An arm folded right up: 32% before (cuts), now 5% at most.
 
-The `secondarms` test holds it (it fails on the arms from before).
+The `secondarms` test holds all of it, at 180 pictures a second too (8 of its 13 checks fail on the arms from before).
 
 ## Not made
 

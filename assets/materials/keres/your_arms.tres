@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://assets/shaders/comic/keres/body.gdshader" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/comic/keres/your_arms.gdshader" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/keres/body.png" id="2"]
 
 [resource]

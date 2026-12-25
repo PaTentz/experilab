@@ -3,7 +3,7 @@
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 // Seen through (the camera is too near her, or your own arms at a Weapon Opacity under 1) she's drawn after the comic's last pass, which then makes nothing of her: bare, her paint is
 // nearly black. So she does it here herself: the same flat steps of light.
-instance uniform float fading : instance_index(5) = 0.0;   // how see-through she is, 0..1
+instance uniform float fading : instance_index(5) = 0.0;   // how see-through she is, 0..1; below 0: the same with the comic look off, when no last pass ever comes: then her paint stays what it is
 const vec3 IN_SHADE = vec3(0.21, 0.225, 0.34);   // what the last pass leaves of a paint no light falls on...
 const vec3 STEPS = vec3(0.26, 0.60, 0.72);       // ...what little light, enough and a lot of it add to that...
 const vec3 ITS_HUE = vec3(0.84, 0.97, 1.12);     // ...and the colour of the light that always falls on her (ThirdPersonLight), as strong as the last pass makes it

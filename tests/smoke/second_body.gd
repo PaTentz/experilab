@@ -103,13 +103,23 @@ func _body_checks() -> void:
 	# (See-through she's drawn after the comic's last pass: her black outline would cover all of her unless she's written into the depth, and her paint has to be lit without it.)
 	var painted := [&"body", &"hair", &"sash"].all(func(n: StringName) -> bool:
 		var shader: Shader = load("res://assets/shaders/comic/keres/%s.gdshader" % n)
-		return shader.code.contains("depth_draw_always") and shader.code.contains("by_itself(") and shader.get_shader_uniform_list().size() > 0)
+		var all: String = shader.code + (FileAccess.get_file_as_string("res://assets/shaders/comic/keres/body.gdshaderinc") if n == &"body" else "")
+		return shader.code.contains("depth_draw_always") and all.contains("by_itself(") and shader.get_shader_uniform_list().size() > 0)
+	var arms_skin: Shader = (load("res://assets/materials/keres/your_arms.tres") as ShaderMaterial).shader   # (your own arms: with it they'd cut a piece out of every splash behind them)
+	painted = painted and not arms_skin.code.contains("render_mode cull_disabled, ambient_light_disabled, depth_draw_always") and arms_skin.get_shader_uniform_list().size() == (load("res://assets/shaders/comic/keres/body.gdshader") as Shader).get_shader_uniform_list().size()
 	var told_so: bool = soft.all(func(s) -> bool: return absf(float(s.get_instance_shader_parameter(&"fading")) - 0.6) < 0.01)
 	var no_insides: bool = plates.size() >= 3 and plates.all(func(m: Node) -> bool: return m.get_instance_shader_parameter(&"fading") > 0.0)
+	root.get_node("Look").comic.comic_look = false   # (no last pass then: her paint stays as it is)
+	await _frames(2)
+	third.body.see_through = 0.6
+	third.body._fade()
+	var undrawn: bool = soft.all(func(s) -> bool: return absf(float(s.get_instance_shader_parameter(&"fading")) + 0.6) < 0.01)
+	root.get_node("Look").comic.comic_look = true
+	await _frames(2)
 	third.body.see_through = 0.0
 	third.body._fade()
 	_check_all("another body: very near the camera her hair goes see-through with her, and comes back", {"her hair": faded and soft.all(func(s) -> bool: return s.transparency < 0.01),
-		"it keeps its colour": painted and told_so,
+		"it keeps its colour": painted and told_so, "and with the comic look off": undrawn,
 		"never the insides of her armour": no_insides and plates.all(func(m: Node) -> bool: return not m.get_instance_shader_parameter(&"fading"))}, {"plates": plates.size()})
 	_drawn_once_checks(her, soft)
 	await _ghost_checks(p, third)

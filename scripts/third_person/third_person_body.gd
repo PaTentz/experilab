@@ -69,6 +69,7 @@ var _off_floor := 0.0
 var _hit_ago := 9.0        ## seconds since a hit found him on his feet
 var _faded: Array[GeometryInstance3D] = []
 var _seen := -1.0
+var _seen_comic := true   ## ...with the comic look on
 
 
 func _init() -> void:
@@ -518,13 +519,15 @@ func _fade() -> void:
 		for g: Node in him.find_children("*", "GeometryInstance3D", true, false):
 			_faded.append(g as GeometryInstance3D)
 		_seen = -1.0
-	if absf(_seen - see_through) < 0.004 and (see_through > 0.0 or _seen == 0.0):   # (all the way back to solid always: a rest of it would leave her in the see-through paint)
+	var comic := ComicLook.on
+	if absf(_seen - see_through) < 0.004 and (see_through > 0.0 or _seen == 0.0) and comic == _seen_comic:   # (all the way back to solid always: a rest of it would leave her in the see-through paint)
 		return
 	_seen = see_through
+	_seen_comic = comic
 	him.visible = see_through < 0.98
 	_conditions.visible = see_through < 0.5
 	for g in _faded:
 		if is_instance_valid(g):
 			g.transparency = see_through
 			if him is KeresFigure:
-				g.set_instance_shader_parameter(&"fading", see_through)   # (the warm inside of her plates would show through her back)
+				g.set_instance_shader_parameter(&"fading", see_through if comic else -see_through)   # (paint.gdshaderinc; and the warm inside of her plates would show through her back)
