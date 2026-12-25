@@ -8,7 +8,7 @@
 // (every name here starts with kind_, kn_ or st_true: a shader that includes this has names of its own)
 const float KIND_YOU = 1.0;
 const float KIND_ENEMY = 2.0;     // enemies, and everybody else
-const float KIND_FLIES = 3.0;     // shots, sparks, what falls off
+const float KIND_FLIES = 3.0;     // shots, sparks, drops, spent shells
 const float KIND_PLACE = 4.0;     // (0 is the same)
 const float KIND_SOMEBODY = 5.0;  // the park's people: with how much is drawn inside them (far off, only the line round them)
 const float KIND_GROWS = 6.0;     // its trees and benches: the same

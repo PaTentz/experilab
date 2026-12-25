@@ -30,19 +30,19 @@ signal changed   ## it went on or off
 @export_range(0.0, 3.0, 0.05) var comic_punch_splash := 1.0   ## how big the drawn splash of blood is that bursts out round your fist when a punch lands (1 = normal, 2 = double, 0 = none). The drops that fly out stay as they are
 @export_range(0.0, 3.0, 0.05) var comic_cut_spray := 1.0   ## how long the drawn spray of blood is that flies along your cut when your sword opens somebody (1 = normal, 2 = double, 0 = none). The drops that fly out stay as they are
 
-@export_range(0.0, 3.0, 0.05) var comic_line_you := 1.0:   ## how thick the black line is round you, your weapons and your hook (1 = normal, 2 = double, 0 = none). The strokes drawn inside them stay as they are
+@export_range(0.0, 3.0, 0.05) var comic_line_you := 1.0:   ## how thick the black line is round you, your weapons, your hook and your slash (1 = normal, 2 = double, 0 = none). It grows outwards; the strokes drawn inside them stay as they are
 	set(v):
 		comic_line_you = v
 		_draw_lines()
-@export_range(0.0, 3.0, 0.05) var comic_line_enemies := 1.0:   ## how thick the black line is round enemies, bosses, their bodies and VERTIGO's people (1 = normal, 2 = double, 0 = none). The strokes drawn inside them stay as they are
+@export_range(0.0, 3.0, 0.05) var comic_line_enemies := 1.0:   ## how thick the black line is round enemies, bosses, their bodies, their slashes and VERTIGO's people (1 = normal, 2 = double, 0 = none). It grows outwards; the strokes drawn inside them stay as they are
 	set(v):
 		comic_line_enemies = v
 		_draw_lines()
-@export_range(0.0, 3.0, 0.05) var comic_line_flying := 1.0:   ## how thick the black line is round what flies: shots, theirs and yours, sparks, the health that flies to you (1 = normal, 2 = double, 0 = none)
+@export_range(0.0, 3.0, 0.05) var comic_line_flying := 1.0:   ## how thick the black line is round what flies: shots, theirs and yours, blood in the air, sparks, spent shells, the health that flies to you (1 = normal, 2 = double, 0 = none)
 	set(v):
 		comic_line_flying = v
 		_draw_lines()
-@export_range(0.0, 3.0, 0.05) var comic_line_places := 1.0:   ## how thick the black line is round the place itself: houses, walls, floors, pillars, trees (1 = normal, 2 = double, 0 = none). The cracks and strokes drawn on them stay as they are
+@export_range(0.0, 3.0, 0.05) var comic_line_places := 1.0:   ## how thick the black line is round the place itself: houses, walls, floors, pillars, trees (1 = normal, 2 = double, 0 = none). In VERTIGO also round what is painted on the walls: windows, signs. The cracks and strokes drawn on them stay as they are
 	set(v):
 		comic_line_places = v
 		_draw_lines()

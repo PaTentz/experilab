@@ -16,7 +16,6 @@ uniform sampler2D paint_wall : source_color, filter_linear_mipmap, repeat_enable
 uniform bool wall_there = false;   // (not in the hole he takes you down: its wall is plain blocks)
 #endif
 uniform vec4 lines = vec4(1.0);   // how thick the black line is (1 = normal, 2 = double, 0 = none; a thick one grows outwards) round: you, enemies and people, what flies, places (kind.gdshaderinc; ComicLook sets them)
-uniform bool show_kinds = false;   // TRIAL
 uniform float dark = 0.30;    // below this much light it is solid black
 uniform bool burning = false;    // somebody burns red now, "only dodge" (comic_look.gd): what is that red keeps it, whatever light falls on it, and no line eats it
 uniform float town = 0.0;        // VERTIGO: a line round everything that is painted on a wall too, and its paint keeps its colour in the shadows
@@ -198,5 +197,4 @@ void fragment() {
 	to += inside * rim * (1.0 - red_itself) * (1.0 - edge) * smoothstep(0.01, 0.04, d);
 	to = mix(to, ink, edge);
 	ALBEDO = to;
-	if (show_kinds) { ALBEDO = (raw <= 0.0 ? vec3(0.0) : kind < 0.5 ? vec3(0.35) : kind < 1.5 ? vec3(0.0, 0.8, 0.0) : kind < 2.5 ? vec3(0.9, 0.0, 0.0) : kind < 3.5 ? vec3(1.0, 0.9, 0.0) : kind < 4.5 ? vec3(0.02, 0.05, 0.45) : kind < 5.5 ? vec3(1.0, 0.0, 1.0) : kind < 6.5 ? vec3(0.0, 0.6, 0.6) : vec3(0.0, 0.25, 0.25)) * (0.4 + 0.6 * smoothstep(0.0, 1.0, abs(nr.y))); }   // TRIAL
 }
