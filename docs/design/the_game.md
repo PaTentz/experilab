@@ -92,3 +92,11 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **User (does eating them as they fall, at full speed, sound like her?):** "Not really"
 **Out: EAT ON THE RUN.** Why, they haven't said.
 **Asked by Claude:** does the feeding happen by itself when she kills, or is it something you do? Claude's pick: by itself, as their text has it ("When you kill enemies, your system extracts usable resources from them"); what you feel is then how she changes, not one more thing to do.
+
+**User (does she feed by herself when she kills, or do you do something for it?):** "By herself"
+**Decided: the feeding happens by itself when she kills.** No button, no extra thing to do.
+**Claude's proposal (nothing agreed): the style rank IS how fed she is.** The game has it already: fighting well lifts it from D to X, doing nothing lets it fall, and today it only multiplies healing (up to 2.5 times). It would become something you see and feel on her: with each rank she runs and hits faster, and more red light breaks through her arms, till at X she's all predator.
+- **Why:** no new meter, and it works alone against a boss too, where there's nobody to kill: perfect guards and hits lift the rank.
+- **Worst:** she's strongest when you're winning anyway, and weakest when you need it.
+- **Near (memory):** Vergil in Devil May Cry gets stronger the better you fight; ULTRAKILL's rank only helps you heal.
+**Asked by Claude:** does she lose it again when she stops killing, or keep it? Claude's pick: she loses it. What stays for good is the upgrades ([upgrades_talk.md](upgrades_talk.md)), and in Endless they want every try to start the same.
