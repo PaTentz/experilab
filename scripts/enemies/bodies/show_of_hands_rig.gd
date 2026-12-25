@@ -632,7 +632,7 @@ func _fall_dead() -> void:
 
 # Its dead body is there: nothing holds those hands together any more, and a few still twitch.
 func _unhook() -> void:
-	var went := _f.death._speed   # (what the pieces were given)
+	var went := _f.death.speed   # (what the pieces were given)
 	for b in DeadBodies.all:
 		if b.was_alive != _f.get_instance_id():
 			continue

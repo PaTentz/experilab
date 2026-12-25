@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/bodies/big_mouth_rig.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/big_mouth/gulp.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/big_mouth/chokes.tres" id="x3"]
+[ext_resource type="Resource" path="res://resources/enemies/big_mouth/thud.tres" id="x4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/big_mouth/lower.res" id="x5"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/body_part.gd" id="x6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/big_mouth/tongue.res" id="x7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/big_mouth/lump.res" id="x8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/big_mouth/upper.res" id="x9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/big_mouth/thigh_r.res" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/big_mouth/shin_r.res" id="x11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/big_mouth/thigh_l.res" id="x12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/big_mouth/shin_l.res" id="x13"]
+
+[sub_resource type="BoxShape3D" id="r1"]
+size = Vector3(1.72, 0.56, 1.02)
+
+[sub_resource type="BoxShape3D" id="r2"]
+size = Vector3(1.72, 0.56, 1.06)
+
+[sub_resource type="CapsuleShape3D" id="r3"]
+radius = 0.15
+height = 0.66
+
+[sub_resource type="CapsuleShape3D" id="r4"]
+radius = 0.15
+height = 0.66
+
+[node name="Body" type="Node3D"]
+editor_description = "The body of a Big Mouth: two jaws on one axle, a tongue, the lump in its mouth, two legs, and where the lump comes out. BigMouthRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. Its meshes and their drawing are made by tools/comic."
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+gulp = ExtResource("x2")
+chokes = ExtResource("x3")
+thud = ExtResource("x4")
+
+[node name="Middle" type="Node3D" parent="Rig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+
+[node name="LowerJaw" type="MeshInstance3D" parent="Rig/Middle"]
+mesh = ExtResource("x5")
+
+[node name="Part" type="Area3D" parent="Rig/Middle/LowerJaw"]
+script = ExtResource("x6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Middle/LowerJaw/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.24, -0.02)
+shape = SubResource("r1")
+
+[node name="Tongue" type="MeshInstance3D" parent="Rig/Middle/LowerJaw"]
+mesh = ExtResource("x7")
+transform = Transform3D(1, 0, 0, 0, 0.9563, 0.2924, 0, -0.2924, 0.9563, 0, -0.02, -0.06)
+
+[node name="Lump" type="MeshInstance3D" parent="Rig/Middle/LowerJaw"]
+mesh = ExtResource("x8")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.4)
+visible = false
+
+[node name="UpperJaw" type="MeshInstance3D" parent="Rig/Middle"]
+mesh = ExtResource("x9")
+
+[node name="Part" type="Area3D" parent="Rig/Middle/UpperJaw"]
+script = ExtResource("x6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Middle/UpperJaw/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.29, 0)
+shape = SubResource("r2")
+
+[node name="ThighR" type="MeshInstance3D" parent="Rig/Middle"]
+mesh = ExtResource("x10")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.375, -0.47, 0)
+
+[node name="Part" type="Area3D" parent="Rig/Middle/ThighR"]
+script = ExtResource("x6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Middle/ThighR/Part"]
+transform = Transform3D(0.9877, 0.1564, 0, -0.1564, 0.9877, 0, 0, 0, 1, -0.05, -0.34, -0.02)
+shape = SubResource("r3")
+
+[node name="ShinR" type="MeshInstance3D" parent="Rig/Middle/ThighR"]
+mesh = ExtResource("x11")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.135, -0.34, -0.035)
+
+[node name="ThighL" type="MeshInstance3D" parent="Rig/Middle"]
+mesh = ExtResource("x12")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.375, -0.47, 0)
+
+[node name="Part" type="Area3D" parent="Rig/Middle/ThighL"]
+script = ExtResource("x6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Middle/ThighL/Part"]
+transform = Transform3D(0.9877, -0.1564, 0, 0.1564, 0.9877, 0, 0, 0, 1, 0.05, -0.34, -0.02)
+shape = SubResource("r4")
+
+[node name="ShinL" type="MeshInstance3D" parent="Rig/Middle/ThighL"]
+mesh = ExtResource("x13")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.135, -0.34, -0.035)
+
+[node name="Muzzle" type="Marker3D" parent="Rig/Middle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -0.75)

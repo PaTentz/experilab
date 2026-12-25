@@ -17,11 +17,11 @@ static func clear() -> void:
 	all.clear()
 
 
-## One more: too many (Fx.max_dead_bodies), and the oldest sinks away.
+## One more: too many (Fx.max_dead_bodies), and the oldest that's down on the floor sinks away (none is: the oldest).
 static func add(b: DeadBody) -> void:
 	all.append(b)
 	while all.size() > maxi(Fx.max_dead_bodies, 1):
-		all[0].sink()
+		all[maxi(all.find_custom(func(d: DeadBody) -> bool: return d.is_down), 0)].sink()
 
 
 ## A shot of yours went along `way` (points) and ended at `end`: it goes through every dead body before that. `damage`: how much it does that far

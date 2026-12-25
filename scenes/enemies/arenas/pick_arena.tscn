@@ -4,6 +4,10 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/rooms/pick_hall.tscn" id="2"]
 [ext_resource type="Script" path="res://scripts/enemies/arena/arena_spot.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/enemies/arena/enemy_lineup.gd" id="4"]
+[ext_resource type="Resource" path="res://resources/lineups/headless_chicken.tres" id="l_headless_chicken"]
+[ext_resource type="Resource" path="res://resources/lineups/jack.tres" id="l_jack"]
+[ext_resource type="Resource" path="res://resources/lineups/big_mouth.tres" id="l_big_mouth"]
+[ext_resource type="Resource" path="res://resources/lineups/small_ones.tres" id="l_small_ones"]
 [ext_resource type="Resource" path="res://resources/lineups/sidekick.tres" id="l_sidekick"]
 [ext_resource type="Resource" path="res://resources/lineups/tapeworm.tres" id="l_tapeworm"]
 [ext_resource type="Resource" path="res://resources/lineups/high_horse.tres" id="l_high_horse"]
@@ -18,7 +22,7 @@
 [node name="PickArena" type="Node3D"]
 editor_description = "A hall where you choose who you fight: Page Down = the next ones, Page Up = the ones before, Home = the same again. Who they are: Lineups, on this node (files in resources/lineups). They come in at the Spawn markers. F6 plays it."
 script = ExtResource("1")
-lineups = Array[ExtResource("4")]([ExtResource("l_sidekick"), ExtResource("l_tapeworm"), ExtResource("l_high_horse"), ExtResource("l_show_of_hands"), ExtResource("l_cold_cuts"), ExtResource("l_crybaby"), ExtResource("l_milk_teeth"), ExtResource("l_backbreaker"), ExtResource("l_windbag"), ExtResource("l_scapegoat")])
+lineups = Array[ExtResource("4")]([ExtResource("l_headless_chicken"), ExtResource("l_jack"), ExtResource("l_big_mouth"), ExtResource("l_small_ones"), ExtResource("l_sidekick"), ExtResource("l_tapeworm"), ExtResource("l_high_horse"), ExtResource("l_show_of_hands"), ExtResource("l_cold_cuts"), ExtResource("l_crybaby"), ExtResource("l_milk_teeth"), ExtResource("l_backbreaker"), ExtResource("l_windbag"), ExtResource("l_scapegoat")])
 
 [node name="PickHall" parent="." instance=ExtResource("2")]
 

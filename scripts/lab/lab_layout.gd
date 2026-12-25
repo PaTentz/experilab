@@ -196,7 +196,7 @@ const SPLITS := {
 
 ## All about an enemy's death folds under this one title of it: these sections of it (KillLook), and this group of its feel (FighterFeel).
 const DEATH := "How it dies"
-const DEATH_SECTIONS := ["dead body", "kill", "kill bits", "kill sparks", "kill chunks", "kill embers", "sword kill", "punch kill", "explosion kill"]
+const DEATH_SECTIONS := ["dead body", "after death", "kill", "kill bits", "kill sparks", "kill chunks", "kill embers", "sword kill", "punch kill", "explosion kill"]
 const DEATH_GROUP := ["feel", "Entrance and death"]
 
 ## A group's shown name where its own says too little: "Section/Group"; "gun/Group" for every gun;

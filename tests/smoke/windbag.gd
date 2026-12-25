@@ -530,6 +530,25 @@ func _dies(player) -> void:
 			ok["it bursts in the end"] = bits >= 3
 	_check_all("windbag: dead he's an empty skin on the floor with his nails round it", ok, got)
 
+	# Blown up high in the air: his nails come down too, all of them.
+	_put(player, HERE + Vector3(0, 0, 5.0))
+	Volley.clear_all(tree)
+	var up = await _meet(player, HIM, 5.0)
+	var high = _rig(up).nails()
+	var spills: int = _rig(up).spills
+	up.global_position = HERE + Vector3(0, 30.0, 0)
+	var falls = await _body_of(player, up, &"shot")
+	falls.pieces[0].linear_velocity = Vector3.UP * 16.0
+	var landed := [0, 0.0]
+	for i in 330:
+		await physics_frame
+		if not is_instance_valid(high):   # (all of them gone already)
+			break
+		for n in high._is.size():
+			landed[1] = maxf(landed[1], high._at[n].y - HERE.y if high._is[n] == WindbagNails.FLIES else 0.0)
+	landed[0] = 0 if not is_instance_valid(high) else range(high._is.size()).filter(func(i: int) -> bool: return high._is[i] == WindbagNails.LIES).size()
+	_check("windbag: dead high up in the air, the nails that spill out of him all come down and lie there", landed[1] > 30.0 and landed[0] >= spills, landed)
+
 	# What he left goes by itself, also when he's only taken away.
 	Volley.clear_all(tree)
 	await _frames(3)

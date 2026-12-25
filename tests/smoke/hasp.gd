@@ -688,6 +688,8 @@ func _burnt_kill_checks(player, at: Vector3) -> void:
 	var fx = root.get_node("Fx")
 	var look = load("res://resources/fx/kills/hasp.tres").burn
 	var burning := func() -> Array: return fx.world().get_children().filter(func(c) -> bool: return c.has_method("ignite") and not c.is_queued_for_deletion())
+	var flocks := func() -> int: return fx.world().get_children().filter(func(c) -> bool: return c is MultiMeshInstance3D).size()
+	var before: int = flocks.call()   # (Big Mouth's drops: one node, kept)
 	var got := {}
 	for how: String in ["blast", "bullet", "tick", "off"]:
 		look.enabled = how != "off"
@@ -711,7 +713,7 @@ func _burnt_kill_checks(player, at: Vector3) -> void:
 			got[how]["parts"] = b._mats.size()
 			got[how]["half"] = b.burn < 0.7 and b._count > 10
 			await _frames(int((look.burn_time + look.flake_time * 1.5) * 60.0))
-			got[how]["left"] = burning.call().size() + fx.world().get_children().filter(func(c) -> bool: return c is MultiMeshInstance3D).size()
+			got[how]["left"] = burning.call().size() + flocks.call() - before
 		await _crowd_free([f])
 	look.enabled = true
 	var g: Dictionary = got["blast"]

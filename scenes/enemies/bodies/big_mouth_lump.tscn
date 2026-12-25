@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/big_mouth/lump.res" id="x1"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/big_mouth_lump.gd" id="x2"]
+
+
+[node name="Lump" type="MeshInstance3D"]
+editor_description = "The lump a Big Mouth spits, as it flies: it wobbles, and sent back it flies straight home into the mouth."
+cast_shadow = 1
+mesh = ExtResource("x1")
+script = ExtResource("x2")
