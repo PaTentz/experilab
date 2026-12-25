@@ -493,3 +493,29 @@ Then: "yet"
 
 **User (2026-12-25):** "we could re-alocate the keys if needed"
 **So: any key may move.** F and R are only where the first try starts; what feels wrong when played gets another key, the other actions' keys too.
+
+**User (2026-12-25), the buttons again:** "ok ok wait i got it i think. as you said, left click is left weapon, and right click right weapon, but we could have a key that by holding it down, and THEN clicking, it could do the weapons secondary ability? I want you to think too dude! If you have better ideas or more optimal"
+Then: "it may not necessrarily be a hold down mehcanic, i dont know. i could be a button that you press that toggles between primary and secondary. or two buttons one for left one for right, that "scroll" to the "next" ability, if we have more than primary and secondary."
+On Claude's addition (the weapon changes its shape in your hand, and changing in the middle of an attack is an attack of its own): "ok your addition sounded interesting." Then: "guard could be F. and yes the rest you said sound kinda cool"
+
+### Where the buttons stand (theirs, liked, to be felt in the first try; replaces both tables above)
+
+| Button | What it does |
+|---|---|
+| Left click | the left hand's weapon |
+| Right click | the right hand's weapon |
+| Q | the left weapon changes to its next shape, and stays there |
+| E | the right weapon changes to its next shape, and stays there |
+| F | guard, always there, whatever you hold |
+
+- **A shape is an ability.** More than two are possible (theirs), so an upgrade can add one (Claude's).
+- **Examples they found "kinda cool" (Claude's):** the sword opens into a long chain of blades; the hand cannon snaps its rails apart and is a beam; the fists open and grab instead of punch.
+- **Changing in the middle of an attack is an attack (Claude's, "interesting"):** the sword lashes out as it opens.
+- Near: Bloodborne's trick weapons (memory). One in each hand, bare hands too: none known.
+- **To move (Claude's guess):** the hook from Q to R, doors from E to G; the punch needs no key of its own any more, fists are a weapon now. The rip can stay on F.
+- **To relearn:** the cut goes from left click to right click. The try gets a switch that swaps the clicks.
+
+**Looked up:** in the 40 newest recordings 1,477 perfect guards, 41% with a cut that hits within half a second, so guard and cut must sit on different fingers: they do. F is pressed with the finger that holds D, so guarding while running right stops you going right for a moment. A thumb button on the mouse wouldn't: it can do the guard as well as F.
+**Played through finger by finger (on paper, nobody played it):** holding the click for the second use came out a little ahead, because there's nothing to forget; but it has no room for a third ability. Holding a key and clicking came last: the finger is needed elsewhere. Tap to change and hold to change only for a moment, both on one key: one rule too many.
+**So the first try (bare hands) is now:** left click left fist, right click right fist, Q / E open that hand: then the click grabs and letting go throws. F guards.
+**Asked by Claude:** does their mouse have buttons on the side?
