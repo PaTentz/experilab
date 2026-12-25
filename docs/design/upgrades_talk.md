@@ -158,3 +158,23 @@ More combinations: YO-YO (THANKS FOR THE LIFT + ROCK BOTTOM: guard, fly off, fal
 - Still thin: something otherworldly or sci-fi to hold in your hand, the hook, and anything about where you hit him.
 
 **Asked by Claude:** which of these do you love?
+
+## 2026-12-25: from the beginning, what kinds of weapons there are
+
+**User (instead of verdicts on the big batch):** "alright alright. let's start from beginning. what kinds of weapons could there be. for example. what i vaguely have in mind is that there are melee weapons (like the sword, or even the punches), there are ranged ones (like the hand cannon) and there are utility stuff like the grappler. let's say these would be the basic categories? i dont know if i m thinking it correctly or if i should think somehow else. discuss with me"
+So: first the kinds, then single ideas. No verdict on the batch: it waits, don't bring it up as a list again.
+
+**Claude's answer (nothing agreed):** yes, those three are right. A fourth is missing: things you let loose, which do their own work while you go on with the sword.
+
+| Kind | What it's for | Today |
+|---|---|---|
+| **Melee** | up close, most damage, most danger | the sword, the punch |
+| **Ranged** | what you can't reach | the hand cannon; five more guns and the boomerang are built and off |
+| **Utility** | hardly hurts, changes where you are or where they are | the hook |
+| **Let loose** (Claude's) | throw it and it does its thing by itself | none |
+
+Why a fourth: the punch and the hook have their own keys and are always there, but the hand cannon takes the sword's place in your hand, and only the sword guards. Something let loose never does that. Ratchet & Clank is full of them.
+The kinds are for seeing what's missing, not walls: the best weapons can be two at once (the spit roast: melee till you fire it).
+
+**Asked by Claude:** is "let loose" a kind of its own, or part of utility?
+**Next, Claude's pick:** one kind at a time, starting with utility, because there's only the hook.
