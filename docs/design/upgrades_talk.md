@@ -216,3 +216,16 @@ Said before (2026-12-22, about his body): "on the right hand the weapons, and on
 **Worst thing:** one more thing for your fingers at this speed, and two hands cover more of the picture.
 
 **Asked by Claude:** does the sword always stay on the right, or can it be any two?
+
+**User (2026-12-25):** "maybe i wanted both ways somehow? i dont know. it weird holding a gun in the left hand 😕 that's what i was thinking"
+So: no gun in the left hand.
+
+**THE SWAP (Claude's idea to get both, nothing agreed):** the gun is always right, the sword is always with you, and they change hands.
+- **Sword out:** right hand, as today. The left is free for the punch, the hook and what you throw.
+- **Gun out:** the gun comes into the right hand, the sword goes over into the left, the blade pointing back along the arm (he holds it that way round already). Left mouse shoots, right mouse still guards. So no new button.
+- **Utility and let loose** aren't held: the left arm throws them, as it does with the hook.
+- **New:** a guard with the left arm, and how the sword changes hands. The gun's right mouse (charged beam, tossed bullet) needs another place, for example holding left mouse.
+- **Worst thing:** with a gun and a guard at the same time you could stay far away and be safe. Going back to the sword must stay worth it: the big cuts are only there with the sword in the right hand. And a long blade on the left covers some of the picture.
+- **Near:** Metal Gear Solid 3, Snake's pistol and knife together. With a sword and a full guard: not looked for.
+
+**Asked by Claude:** shall I make a still picture of gun right, sword left, before anything else? (nothing in the game changes)
