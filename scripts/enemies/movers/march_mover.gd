@@ -54,6 +54,7 @@ class Troop:
 	## The place of the one with number `i`, from the point: how far to the side, how far behind (metres).
 	func place(i: int, gap_: float) -> Vector2:
 		var row := row_of(i)
+		@warning_ignore("integer_division")
 		var before := row * (row + 1) / 2
 		var wide := mini(row + 1, them.size() - before)   # (the last row may be a short one: in the middle)
 		return Vector2(i - before - (wide - 1) * 0.5, row * 0.866) * gap_
@@ -77,6 +78,7 @@ class Troop:
 	func close_up(i: int, at: Vector3) -> void:
 		while true:
 			var row := row_of(i) + 1
+			@warning_ignore("integer_division")
 			var first := row * (row + 1) / 2
 			if first >= them.size():
 				them.remove_at(i)
@@ -169,6 +171,7 @@ func steps() -> float:
 # ---------------------------------------------------------------- the triangle
 
 func _full() -> int:
+	@warning_ignore("integer_division")
 	return rows * (rows + 1) / 2
 
 
