@@ -471,3 +471,22 @@ Then: "yet"
 
 **Open:** they decided for Endless "No, just play better", every try starts the same. Weapons that change in a try aren't stronger, only different, but tries differ. Ask when it's built.
 **Asked by Claude:** right mouse for the left hand, and the guard on its own key?
+
+**User (2026-12-25), on the buttons:** "hmm i m not sure, i was thinking left/right click for the right-hand weapon (because they could have secondary abilities or something). and 2 keyboard buttons for the left hand weapon, for similar reasons.. smaybe something like that? i m not sure"
+**Theirs, leaning yes: every weapon can have a first and a second use.** Left and right mouse: the right hand's weapon. Two keys: the left hand's. This replaces Claude's "right mouse = left hand". The sword and the cannon stay exactly as they are, the guard too.
+
+**What fits (looked up):** F is the left hand's punch already. R and G do nothing today (no weapon has to be reloaded, nothing to throw exists yet). **Claude's pick: F and R**, one above the other, the same finger.
+
+| | First | Second |
+|---|---|---|
+| Sword (as today) | left mouse: cut | right mouse: guard |
+| Hand cannon (as today) | left mouse: shot | right mouse: charged beam |
+| Bare right hand | left mouse: hit | right mouse: grab, let go: throw |
+| Bare left hand | F: hit (as today) | R: grab, let go: throw |
+| USE YOUR HEAD | F: it starts to swing round you | R: it flies where you look |
+| HEART ATTACK | F: a jet forward | R: a jet down, it lifts you |
+| A two-handed weapon | both mouse buttons | and F and R: four things |
+
+**Claude's idea that comes with it:** you steer with the same fingers, so a left weapon is something you tap, and it goes on by itself (the head keeps swinging). Your left hand starts things, your right hand fights.
+**Not decided:** whether there's a guard when the right hand holds no sword. The parry stays open.
+**Asked by Claude:** F and R for the left hand?
