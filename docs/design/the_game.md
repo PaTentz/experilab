@@ -107,3 +107,10 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **Claude's numbers for the style rank as how fed she is (nothing agreed, first guesses):** at D she is exactly as today, never weaker. Up to X she runs 14 instead of 10, and her cuts come faster. Running 14 hits about a quarter harder by itself (speed is damage already). A hit on her costs rank, so strength too, as it does today.
 - **For building:** every place has to work at D. Jumps go further when she's fed. The damage from speed counts from Run Speed up (`momentum.gd`): raise only how fast she goes, not that number, or the extra quarter is gone. The Blade was tuned for her as she is now, so he'd get easier at X.
 **Asked by Claude:** the style rank as how fed she is: yes?
+
+**User (should the style rank be how fed she is?):** "to be honest i might make the base "general" speed and haste or whatever a bit slower. but i m not sure yet. so i cant answer your question. do you have an optimal answer for your question?"
+**So: not decided.** They may make her base speed and haste a bit slower, not sure yet.
+**Claude's answer (nothing agreed): yes, the rank, and in shares of the base, not in fixed numbers.** Up to 40% faster at X, a seventh of that per rank, for running and cutting. (Replaces "14 instead of 10".) Then the base can change any time and the feeding fits by itself.
+- **The two ideas help each other:** with a base of 8 she runs about 10 at S to SS, today's speed, and 11.2 at X. They're at S or higher about 70% of the time in fights. So a slower base isn't a slower game, today's speed is what she gets by killing.
+- **Worst:** the rank only counts in fights. Walking round VERTIGO, and the first seconds of every fight, she'd be slower than today.
+- **Order:** the base first, by feel, in the Lab. The feeding is tuned after it.
