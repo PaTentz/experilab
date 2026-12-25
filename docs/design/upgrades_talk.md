@@ -397,7 +397,8 @@ So: no answer on the six kinds or IDENTITY CRISIS. Everything above waits; bring
 **Asked by Claude:** where does the sword come from: your own chest, or a first boss?
 
 **User (2026-12-25):** "obviously i DONT wanna talk about HOW and WHERE you get the SWORD"
-**Out of this talk: how and where you get a weapon, and the first minute of the game.** It's about the weapons themselves. (Starting with bare hands stays a maybe of theirs.)
+Then: "yet"
+**Not yet: how and where you get the sword.** For later, not out. Now it's about the weapons themselves. (Starting with bare hands stays a maybe of theirs.)
 
 ### Kind by kind, plain weapons first: melee (Claude's, nothing agreed)
 
