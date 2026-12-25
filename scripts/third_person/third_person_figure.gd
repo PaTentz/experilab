@@ -898,6 +898,7 @@ func _put_feet(runs: bool, delta: float) -> void:
 var feet_go_on := false         ## as a run ends her feet go on in that very frame
 var drags_below := 0.22         ## metres over the floor: the tip of the sword still sparks
 var swims_free := false         ## in water she has no floor under her, also right over the bottom
+var steps_apart := false      ## a foot that goes somewhere always comes off the floor, not only in a blow (KeresFigure)
 var shoulders_swing := 0.24     ## radians his shoulders turn against his hips with every step
 var sword_swings := Vector3(0.05, 0.05, 0.0)   ## metres his sword hand swings with his steps: ahead, back, and up as it goes ahead
 var guard_sways := 0.0          ## how much his guard goes with his steps as he runs (1 = a hand's breadth)
@@ -1078,7 +1079,7 @@ var _knees: Array[Joint] = [Joint.new(), Joint.new()]
 
 
 func _legs() -> void:
-	var steps_out := _striding <= 0.0 and _s.on_floor and not _s.sliding and not _from_dash and _s.act in ["swing", "punch"] and _s.act_t < _s.act_length + 0.15   # (into a cut and out of it he steps: a foot that goes somewhere comes off the floor)
+	var steps_out := _striding <= 0.0 and _s.on_floor and not _s.sliding and not _from_dash and (steps_apart or _s.act in ["swing", "punch"] and _s.act_t < _s.act_length + 0.15)   # (into a cut and out of it he steps: a foot that goes somewhere comes off the floor)
 	for i in 2:
 		var g: float = [1.0, -1.0][i]
 		var top := _pelvis * Vector3(g * BodyLegs.HIP_WIDE, 0.0, 0.0)

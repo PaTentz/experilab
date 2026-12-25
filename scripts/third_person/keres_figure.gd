@@ -106,7 +106,34 @@ func _follow(delta: float) -> void:
 		var at: int = BodyPose.SWORD_AT if i == 0 else BodyPose.LEFT_AT
 		var arm := _want[at] - SHOULDER * Vector3(1.0 if i == 0 else -1.0, 1.0, 1.0)
 		_want[at] += arm.normalized() * TO_GRIP * (hand_size - 1.0) * smoothstep(0.35, 0.6, arm.length())
+	_one_foot_first()
 	super(delta)
+
+
+## Standing, she comes out of a wide stance a foot at a time: the one with further to go first, the other one stands till that is there.
+func _one_foot_first() -> void:
+	var s := _s
+	var stands := not _fresh and _now.size() == BodyPose.PARTS and s.on_floor and not s.sliding and not s.lying and not s.mantle and s.dash < 0.5 and _striding <= 0.0 \
+			and not (s.act in ["swing", "punch"] and s.act_t < s.act_length) and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
+	if not stands:
+		_goes_first = -1
+		return
+	var far := [0.0, 0.0]
+	for i in 2:
+		var off := _want[BodyPose.FOOT_R + i] - _now[BodyPose.FOOT_R + i]
+		far[i] = Vector2(off.x, off.z).length()
+	if _goes_first < 0 and minf(far[0], far[1]) > A_STEP:
+		_goes_first = 0 if far[0] > far[1] else 1
+	if _goes_first < 0:
+		return
+	if far[_goes_first] < A_STEP * 0.5:
+		_goes_first = -1
+		return
+	var stays := BodyPose.FOOT_R + 1 - _goes_first
+	_want[stays] = Vector3(_now[stays].x, _want[stays].y, _now[stays].z)
+
+const A_STEP := 0.10   ## metres: nearer than this a foot needs no step
+var _goes_first := -1  ## the foot (0 right, 1 left) that steps now while the other one stands
 
 const TO_GRIP := 0.08   ## metres from her wrist to the middle of what she holds
 
@@ -137,6 +164,7 @@ func _ready() -> void:
 	feet_go_on = true
 	drags_below = 0.30
 	stays_on = true
+	steps_apart = true
 	shoulders_swing = 0.34
 	sword_swings = Vector3(0.30, 0.10, 0.05)
 	guard_sways = 1.0
