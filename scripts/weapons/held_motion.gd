@@ -20,16 +20,22 @@ var bounce := 0.35       ## how much it overshoots as it settles (0 = none)
 var weight := 1.0        ## 1 = medium; more = slower, wider, settles later
 var steps := 1.0         ## how much each step shows
 var breathing := 1.0     ## how much it drifts when you stand still
-var jolts := 1.0         ## how hard jumps, landings, dashes, hits and the grapple jolt it
-var hit_jolts := 1.0     ## ...and hits next to the others
+var jolts := 1.0         ## how hard jumps, landings, dashes and the grapple jolt it
+var hit_jolts := 1.0     ## how hard getting hit knocks it. It has a spring of its own (HIT_SPRING): with a stiff one (spring) you'd never see it
 var hit_lifts := 0.0     ## how much one from in front or behind throws it up and over, too (0 = that only pushes it back at you, which you hardly see)
 
 var offset := Vector3.ZERO   ## where it is pushed to now (camera space, metres)
 var turn := Vector3.ZERO     ## how it is turned now (pitch, yaw, roll, radians)
 
 var player: Player
+var _at := Vector3.ZERO      ## what the spring does of offset and turn...
+var _tilt := Vector3.ZERO
 var _pv := Vector3.ZERO
 var _rv := Vector3.ZERO
+var _hit_at := Vector3.ZERO  ## ...and what the last hit does
+var _hit_tilt := Vector3.ZERO
+var _hit_pv := Vector3.ZERO
+var _hit_rv := Vector3.ZERO
 var _look := Vector2.INF
 var _step_t := 0.0
 var _step_amt := 0.0
@@ -61,12 +67,14 @@ func attach(p: Player) -> void:
 
 ## Back to rest at once (put away, respawned).
 func reset() -> void:
-	offset = Vector3.ZERO
-	turn = Vector3.ZERO
-	_pv = Vector3.ZERO
-	_rv = Vector3.ZERO
+	_stand_still()
 	_look = Vector2.INF
 	_dash_pending = false
+
+
+func _stand_still() -> void:
+	for what: StringName in [&"offset", &"turn", &"_at", &"_tilt", &"_pv", &"_rv", &"_hit_at", &"_hit_tilt", &"_hit_pv", &"_hit_rv"]:
+		set(what, Vector3.ZERO)
 
 
 ## Where the look and your movement want the weapon (camera space): [offset, turn].
@@ -94,10 +102,7 @@ func tick(delta: float) -> void:
 		rate = Vector2(angle_difference(_look.x, look.x), look.y - _look.y) / delta
 	_look = look
 	if not enabled:
-		offset = Vector3.ZERO
-		turn = Vector3.ZERO
-		_pv = Vector3.ZERO
-		_rv = Vector3.ZERO
+		_stand_still()
 		return
 	var cam_inv: Basis = player.camera.global_basis.inverse()
 	var vel: Vector3 = cam_inv * player.velocity
@@ -146,10 +151,19 @@ func tick(delta: float) -> void:
 	while left > 0.0:   # (small steps: stays steady at any frame rate)
 		var dt := minf(left, 1.0 / 120.0)
 		left -= dt
-		_pv += ((p - offset) * k * k - _pv * damp) * dt
-		offset += _pv * dt
-		_rv += ((r - turn) * k * k - _rv * damp) * dt
-		turn += _rv * dt
+		_pv += ((p - _at) * k * k - _pv * damp) * dt
+		_at += _pv * dt
+		_rv += ((r - _tilt) * k * k - _rv * damp) * dt
+		_tilt += _rv * dt
+		_hit_pv -= (_hit_at * HIT_SPRING + _hit_pv * HIT_SETTLES) * HIT_SPRING * dt
+		_hit_at += _hit_pv * dt
+		_hit_rv -= (_hit_tilt * HIT_SPRING + _hit_rv * HIT_SETTLES) * HIT_SPRING * dt
+		_hit_tilt += _hit_rv * dt
+	offset = _at + _hit_at
+	turn = _tilt + _hit_tilt
+
+const HIT_SPRING := 16.0    ## how fast it's back in place after a hit
+const HIT_SETTLES := 1.58   ## (2 = it doesn't swing past)
 
 
 ## A sudden push: sets the weapon moving (metres/s, radians/s), the spring brings it back.
@@ -174,8 +188,10 @@ func _on_land(fall: float) -> void:
 
 ## A hit: the weapon jolts away from the side it came from (as the red damage marker shows).
 func _on_hurt(_amount: float) -> void:
-	if player.last_hit_soft:   # (a condition ticking: no jolt)
+	if player.last_hit_soft or not enabled:   # (a condition ticking: no jolt)
 		return
 	var from: Vector3 = player.camera.global_basis.inverse() * player.last_hurt_from
 	var up := absf(from.z) * hit_lifts
-	_jolt(Vector3(-from.x * 0.9, 0.25 + up, absf(from.z) * 0.3 + 0.3) * hit_jolts, Vector3(1.4 + up * 2.0, from.x * 1.5, from.x * 3.5 - up * 4.0) * hit_jolts)
+	var w := sqrt(maxf(weight, 0.1)) * hit_jolts
+	_hit_pv += Vector3(-from.x * 0.9, 0.25 + up, absf(from.z) * 0.3 + 0.3) * w
+	_hit_rv += Vector3(1.4 + up * 2.0, from.x * 1.5, from.x * 3.5 - up * 4.0) * w

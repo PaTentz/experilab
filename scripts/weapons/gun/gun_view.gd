@@ -31,7 +31,8 @@ extends Node3D
 @export_range(0.0, 1.0) var sway_bounce := 0.35  ## how much the gun overshoots before settling (0 = no overshoot)
 @export_range(0.0, 10.0) var step_bob := 1.0     ## how much each step shows (a figure-eight with a dip per footfall)
 @export_range(0.0, 15.0) var breathing := 1.0    ## how much the gun drifts when you stand still (0 = frozen)
-@export_range(0.0, 15.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the gun
+@export_range(0.0, 15.0) var jolts := 1.0        ## how hard jumps, landings, dashes and the hook jolt the gun (getting hit: Hit Jolts)
+@export_range(0.0, 10.0) var hit_jolts := 5.0    ## how hard getting hit knocks the gun in your hand (0 = it doesn't move)
 
 const SLIDE_AT := Vector3(-0.06, -0.06, 0.05)   ## sliding: the gun pulled in low...
 const SLIDE_TURN := Vector3(-0.1, 0.05, 0.45)   ## ...and tilted hard
@@ -274,6 +275,8 @@ func _tick_motion(delta: float) -> void:
 	motion.steps = step_bob
 	motion.breathing = breathing
 	motion.jolts = jolts
+	motion.hit_jolts = hit_jolts
+	motion.hit_lifts = 0.45
 	motion.weight = lerpf(motion.weight, gun.stats.handling_weight, _ease(6.0, delta))
 	motion.tick(delta)
 
@@ -342,6 +345,6 @@ var lab_tab := "Weapons"   ## the Lab tab that section sits in
 
 func lab_needs() -> Dictionary:
 	var out := {}
-	for p: String in ["look_lag", "move_lean", "sway_limit", "run_pullback", "run_pullback_max", "sway_spring", "sway_bounce", "step_bob", "breathing", "jolts"]:
+	for p: String in ["look_lag", "move_lean", "sway_limit", "run_pullback", "run_pullback_max", "sway_spring", "sway_bounce", "step_bob", "breathing", "jolts", "hit_jolts"]:
 		out[p] = {"motion_on": [true]}
 	return out

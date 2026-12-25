@@ -249,8 +249,8 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_range(0.0, 1.0) var sway_in_cut := 0.3   ## how much of that movement stays during a slash (low keeps slashes crisp) (not the slashes with Swing Style lines: they stay on their lines)
 @export_range(0.0, 6.0) var step_bob := 1.0     ## how much each step shows on the blade (a figure-eight with a dip per footfall)
 @export_range(0.0, 6.0) var breathing := 1.0    ## how much the blade drifts when you stand still (0 = frozen)
-@export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the blade
-@export_range(0.0, 10.0) var hit_jolts := 5.0    ## how hard getting hit knocks the sword in your hand, next to those other jolts (0 = it doesn't move)
+@export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes and the hook jolt the blade (getting hit: Hit Jolts)
+@export_range(0.0, 10.0) var hit_jolts := 5.0    ## how hard getting hit knocks the sword in your hand (0 = it doesn't move)
 
 
 ## Its model, in your hands and in a friend's: a scene with a SwordModel on top.
