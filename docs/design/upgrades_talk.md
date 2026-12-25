@@ -519,3 +519,7 @@ On Claude's addition (the weapon changes its shape in your hand, and changing in
 **Played through finger by finger (on paper, nobody played it):** holding the click for the second use came out a little ahead, because there's nothing to forget; but it has no room for a third ability. Holding a key and clicking came last: the finger is needed elsewhere. Tap to change and hold to change only for a moment, both on one key: one rule too many.
 **So the first try (bare hands) is now:** left click left fist, right click right fist, Q / E open that hand: then the click grabs and letting go throws. F guards.
 **Asked by Claude:** does their mouse have buttons on the side?
+
+**User (2026-12-25), does the mouse have buttons on the side:** "Yes, it does"
+**So the first try guards with two buttons:** F, and the front one on the side of the mouse, which does nothing today (the back one opens the weapon wheel, that stays). They keep whichever feels better.
+**Everything the bare hands try needs is said.** It starts when the third person session is finished. Next to talk about: the second shape of each weapon in the first batch.
