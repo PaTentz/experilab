@@ -149,8 +149,14 @@ func _arc_of_a_cut(p, third) -> Shader:
 	return newest.skin.shader if newest != null else null
 
 
+## Their MAIN may give one dash that takes its time to come back: every dash here has its own.
+func _one_dash(p) -> void:
+	p.dash.charges = maxf(p.dash.charges, 1.0)
+
+
 func _dash_once(p) -> void:
 	_put(p, OPEN)
+	_one_dash(p)
 	await _frames(20)
 	Input.action_press("move_forward")
 	await _frames(6)
@@ -169,7 +175,7 @@ const MOVES := {
 	"wall run, wall on her left": [Vector3(-34, 0.1, 22), 0.35, 0.0, ["wallrun:wallrun_enabled"], [[1, "move_forward", 1], [7, "jump", 1]]],
 	"wall run, wall on her right": [Vector3(-31, 0.1, 14), -0.35, 0.0, ["wallrun:wallrun_enabled"], [[1, "move_forward", 1], [7, "jump", 1]]],
 	"climb a ledge": [Vector3(14, 0.1, 36), 0.0, 0.0, ["mantle:mantle_enabled", "mantle:mantle_from_ground"], [[1, "move_forward", 1]]],
-	"dash cut": [Vector3(3, 0.1, 40), 0.0, 0.0, ["sword:dash_slash"], [[1, "move_forward", 1], [12, "dash", 1], [15, "fire", 1], [18, "dash", 0], [18, "fire", 0]]],
+	"dash cut": [Vector3(3, 0.1, 40), 0.0, 0.0, ["sword:dash_slash", "dash:dash_only:off"], [[1, "move_forward", 1], [12, "dash", 1], [15, "fire", 1], [18, "dash", 0], [18, "fire", 0]]],
 	"slide sweep": [Vector3(3, 0.1, 40), 0.0, 0.0, ["sword:slide_sweep"], [[1, "move_forward", 1], [12, "slide", 1], [30, "fire", 1], [33, "fire", 0]]],
 	"plunge": [Vector3(0, 14, -14), 0.0, -1.35, ["sword:plunge"], [[3, "fire", 1], [9, "fire", 0]]],
 	"hook strike": [Vector3(0, 0.1, 36), 0.0, 0.0, ["sword:grapple_strike"], [[1, "grapple", 1], [4, "grapple", 0], [16, "fire", 1], [19, "fire", 0], [30, "fire", 1], [33, "fire", 0]]],
@@ -195,8 +201,9 @@ func _move_checks() -> void:
 			var o: Object = p.sword.st if w.begins_with("sword:") else p.get(w.get_slice(":", 0))
 			var key := w.get_slice(":", 1)
 			was.append([o, key, o.get(key)])
-			o.set(key, true)
+			o.set(key, not w.ends_with(":off"))
 		_put(p, m[0])
+		_one_dash(p)
 		p.rotation.y = m[1]
 		p.head.rotation.x = m[2]
 		var enemy: Node3D = _spawn_fighter(m[0] + Vector3(0, -0.1, -10), {"max_health": 5000.0}, "res://scenes/enemies/hasp.tscn") if what == "hook strike" else null   # (a real one: the hook takes the practice dummies for walls)
@@ -293,6 +300,7 @@ func _ghost_checks(p, third) -> void:
 	var swords := [0, 0]   # in her shapes: all, and painted as something else than the shape
 	for key: String in ["move_forward", "move_right"]:
 		_put(p, OPEN)
+		_one_dash(p)
 		await _frames(20)
 		var in_front := 0.0
 		var beside := 0.0
@@ -869,6 +877,7 @@ func _up_and_down_checks(p, third) -> void:
 	var tilts := {}
 	for look: float in [0.7, 0.0, -0.7]:
 		_put(p, Vector3(0, 9, 30))
+		_one_dash(p)
 		p.head.rotation.x = look
 		await _frames(6)
 		Input.action_press("move_forward")
@@ -1006,6 +1015,7 @@ const HIGH := OPEN + Vector3.UP * 14.0
 ## She stands at `from`, then these keys: [[frame, key, down], ...]. `each` is called after every frame with its number.
 func _plays(p, from: Vector3, keys: Array, frames: int, each: Callable) -> void:
 	_put(p, from)
+	_one_dash(p)
 	p.rotation.y = 0.0
 	await _frames(40 if from.y < 1.0 else 2)
 	for f in frames:
