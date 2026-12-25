@@ -433,3 +433,41 @@ Then: "yet"
 
 **Claude's offer (not a yes yet): try it instead of thinking about it.** The smallest version: weapon away, left mouse is the left fist, right mouse the right one, hold to grab a normal enemy, let go to throw it at the others. Nothing else, in its own copy of the project, so their game stays as it is.
 **Asked by Claude:** should I make that small try?
+
+## 2026-12-25: a weapon in each hand, tried out in Endless
+
+**User, on the small try of bare hands:** "YES WE WILL, after the "try the game in third person" finishes."
+**So: a yes to building it, but only once that session is finished.**
+
+**User's idea, verbatim:** "also i had in mind something. the player should be able to hold two weapons, one in the right hand one in the left hand (we could have two handed weapons too). we can brainstom and build many of them. then make a simple system in the endless mode, that either the enemies drop them so i can choose, or before each wave, to ask me to chose, between 2 weapons for the left hand and 2 weapons for the right hand? That way we can have many weapons, that it will be "fun" to try out, and those that are not fun after all, could be reworked, or thrown away. and maybe in time, we will decide with what upgrades could be and all that. i dont know, i m just throwing ideas and maybe we get a good direction. I dont even know if i m describing correctly my thoughts, or even if i m thinking straight"
+**What it's for (theirs):** try many weapons for real, keep the fun ones, rework or throw away the rest. Upgrades come later.
+
+**Looked up (code only, nothing run):** only one weapon can be in your hands today (`scripts/weapons/arsenal.gd`), and only the right arm holds one. The big job is a left hand that holds and swings things, in first and third person. In Endless a wave ends, about 5 seconds go by, the next one comes; nothing drops from enemies now, but a thing you pick up by running over it exists (`scripts/levels/gameplay/ammo_pickup.gd`).
+
+### Claude's proposal (nothing agreed)
+
+**How you choose: their "before each wave", without a menu.** Four weapons come up out of the floor, two on the left, two on the right. You run through and take one with each hand. Touch nothing and you keep what you have. (Dropped by enemies in the middle of a fight you'd swap by accident.)
+
+**Buttons:** left mouse = right hand (the sword and the cannon stay on the button they know), right mouse = left hand. So the guard needs a key of its own and is always there, whatever you hold: their own thought ("dash, is always there, parry could be always there also"). For bare hands Claude had said it the other way round (left mouse = left fist): the try gets a switch, so they can feel which is right.
+
+| Hand | First ones | Its one plain thing |
+|---|---|---|
+| Left | **Bare hand** (agreed) | hits, grabs, throws |
+| Left | **USE YOUR HEAD** | a giant's head on its long hair: hold and it swings round you, let go and it flies |
+| Left | **HEART ATTACK** | a big living heart: squeeze it and a jet of blood throws everybody back |
+| Right | **Sword** (there) | cuts |
+| Right | **Hand cannon** (there) | shoots |
+| Right | **HANG IN THERE** | a stake gun: who it kills stays nailed to the wall, the ceiling too |
+| Both | **LEG DAY** (the gatling is theirs) | a gatling gun that shoots as fast as you run |
+
+**Pairs:** sword + USE YOUR HEAD: you cut the front, the head clears your sides and back. Cannon + HEART ATTACK: the jet pushes them all against one wall, the beam goes through the pile. HANG IN THERE + HEART ATTACK: point the jet down, it lifts you, nail them to the floor from above.
+**Left weapons on purpose without aiming:** there is one crosshair, and the right hand uses it.
+**Near (memory):** Twilight Princess, the ball and chain; Mario Sunshine's water pack; Painkiller's stake gun; for LEG DAY none known.
+**The boomerang** is built already (off) and fits a left hand, for a first test of two weapons at once.
+
+**Order:** 1. bare hands (agreed, after the third person session). 2. A weapon in each hand, with what's there. 3. The first new left one, USE YOUR HEAD. 4. The others, and the four in the floor of Endless. Then the fun ones stay.
+
+**Others thought up, kept for later:** left: a coffin lid as a shield, a vulture on the fist, an incense burner that leaves smoke, a doll that moves whoever you point at. Right: a butcher's hook he hangs on, a rotten head full of flies, a belt of cheap pistols you shoot and throw, a gravestone you run people over with. Both: a ship's anchor whose chain cuts whoever it touches as you run (CLOTHESLINE), a sword as long as a bus that you don't swing but turn with, a ship's cannon, a dungeon door as a fly swatter.
+
+**Open:** they decided for Endless "No, just play better", every try starts the same. Weapons that change in a try aren't stronger, only different, but tries differ. Ask when it's built.
+**Asked by Claude:** right mouse for the left hand, and the guard on its own key?
