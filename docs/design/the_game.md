@@ -51,11 +51,11 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **Where it stands (2026-12-26; loosely agreed: "something like that for now and we 'll see"; nothing built, and nothing gets built until they say so):**
 - She is Keres, an android that lives by killing, alone against hordes. The system in her has the same name.
 - She feeds by herself when she kills: no button. She absorbs what a dead one leaves within 10 m (a starting number).
-- It makes her faster, running and cutting, up to about 40% at the most, from a base run speed of about 8 (10 today). She loses it again when she stops killing.
-- How fed she is = the style rank, D to X. Any kill lifts it, however far away.
+- It makes her faster, running and cutting, about 40% at X and 50% at XXX, from a base run speed of about 8 (10 today). She loses it again when she stops killing.
+- How fed she is = the style rank, D to XXX (today it ends at X; XX and XXX are new). Any kill lifts it, however far away.
 - The style meter counts more than today: a weapon change when the new weapon hits right after it, and combinations, which pay the most. The more different things in one chain, the more each next one pays.
 - Not in it: SENTIENT (in the freezer), other versions of her (much later, vague), eating them on the run ("Not really").
-- Only Claude's so far, not said yes to: the red light that breaks through her arms with each rank; guards keep paying what they pay; the ranks cost more points; how long a chain lasts.
+- Only Claude's so far, not said yes to: the red light that breaks through her arms with each rank; guards keep paying what they pay; how long a chain lasts. (Shown to them with the plan: "kinda fine".)
 
 The talk itself:
 **User:** "open a new session to discuss this", with this text (the first letter was cut off when pasted; the user: "it said You're...."). It has a point 3; whether there are a 1 and a 2 they haven't said:
@@ -212,3 +212,7 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 
 **User (should a longer chain of different things pay more and more?):** "Yes, more and more"
 **In the plan for now: each different thing in the same chain pays more than the one before.**
+
+**User (is this Keres, or is something missing?):** "yes for the time being we are kinda fine. we should also do it up to xxx."
+**So: the plan stands for the time being,** and the style ranks go on past X: **X, XX, XXX** (that's how Claude reads "up to xxx").
+**What Claude makes of it (first guesses):** each rank adds as much as before, so X stays at 40% and XXX is about 50% faster: 12 m/s with a base of 8. The base of 8 still fits. X needn't cost more points then: with two above it, it may stay as easy to reach as it is, and XXX is the rare one.
