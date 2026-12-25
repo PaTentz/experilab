@@ -336,8 +336,8 @@ func _blood_checks() -> void:
 		var rows := {}
 		for m: MeshInstance3D in hurt:
 			rows[m.get_instance_shader_parameter(&"hurt").x] = true
-		var whole: int = _drawn(f).size() - hurt.size()
-		_check("comic: %s cut: only what the blade went through has a wound, each piece its own, and its drawing shows it" % DRAWN[mode], cut and not hurt.is_empty() and whole > 0 and drawn and rows.size() == hurt.size(), [cut, hurt.size(), whole, drawn, rows.size()])
+		var whole: int = _drawn(f).size() - hurt.size()   # (the Witness is five pieces: one cut can go through them all)
+		_check("comic: %s cut: only what the blade went through has a wound, each piece its own, and its drawing shows it" % DRAWN[mode], cut and not hurt.is_empty() and (whole > 0 or mode == 25) and drawn and rows.size() == hurt.size(), [cut, hurt.size(), whole, drawn, rows.size()])
 		if mode == 25:   # (marble: a mark, no blood)
 			_check("comic: the Witness is stone: it's marked and no blood flies out of it", w._sheet.get_pixel(0, w._rows[0].at).a == 0.0 and fx.blood.flying() == 0, [w._sheet.get_pixel(0, w._rows[0].at), fx.blood.flying()])
 			continue
@@ -399,6 +399,18 @@ func _goes_with_it(f, _piece: MeshInstance3D) -> void:
 	_lab("comic_blood", true)
 	await _frames(2)
 	_check("comic: Blood off: none on him, none on you, and no new ones; on again they're back", off == [null, 0.0] and none and w.many() == many and one.get_active_material(0).get_shader_parameter(&"st_wounds") == w.texture and _on_you().get("sword/blade", 0.0) > 0.0, [off, none, many, w.many()])
+	# the floor's: seen in the comic, also after the pixel look's own settings are put on once more (as every place that loads does)
+	var fx = root.get_node("Fx")
+	_spill(f.global_position)
+	await _frames(2)
+	var seen := func() -> Array: return [fx.blood._marks.material_override.get_shader_parameter(&"whole_try_ones") != false, fx.blood._where.size() > 0, Blood.stays() == Blood.A_WHOLE_TRY]
+	var before_that: Array = seen.call()
+	var px = root.get_node("Look").pixels
+	px.pixel_blood = false
+	px.pixel_blood = true
+	px.stands_back = px.stands_back
+	await _frames(2)
+	_check("comic: the blood on the floor stays there and is seen, also when the pixel look's settings are put on again", before_that == [true, true, true] and seen.call() == before_that, [before_that, seen.call()])
 	w.wears(one, ShaderMaterial.new())
 	_check("comic: what's under a skin that came off is whole", one.get_instance_shader_parameter(&"hurt") == Vector2.ZERO and w.many() < many, [one.get_instance_shader_parameter(&"hurt"), many, w.many()])
 	var run = get_first_node_in_group("run")

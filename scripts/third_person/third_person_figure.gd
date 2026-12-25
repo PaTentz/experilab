@@ -719,7 +719,7 @@ func _with_cut() -> void:
 			_want[BodyPose.SWORD_AT + i] = rests[i]
 	_want_quick = lerpf(_want_quick, 3.0, k)
 
-const FLOWS_BACK := 0.34       ## how far into a cut or a punch he starts to come back out of it, slowly at first (its whole length is 1)
+const FLOWS_BACK := 0.34       ## how far into a cut he starts to come back out of it, slowly at first (its whole length is 1)
 const CARRIES_ON := 0.30       ## how much further than its pose a blow takes him, before he settles into it
 
 
