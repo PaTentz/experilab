@@ -78,6 +78,7 @@ func start(him: ThirdPersonFigure, swing: SwordSwing, hot: Color, yaw: float, re
 	a.from = swing.cuts_from()
 	a.cut = maxf(swing.cuts_till(), a.from + 0.02)
 	a.life = set_by.arc_time
+	a.skin.shader = him.arc_shader if him.arc_shader != null else SHADER
 	a.skin.set_shader_parameter(&"hot", hot)
 	a.skin.set_shader_parameter(&"seed", randf() * 50.0)
 	a.skin.set_shader_parameter(&"strength", set_by.arc_strength * Fx.slash_opacity * Fx.effects_opacity)

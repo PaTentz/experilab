@@ -492,3 +492,5 @@ func _fade() -> void:
 	for g in _faded:
 		if is_instance_valid(g):
 			g.transparency = see_through
+			if him is AshFigure:
+				g.set_instance_shader_parameter(&"fading", see_through)   # (the warm inside of her plates would show through her back)

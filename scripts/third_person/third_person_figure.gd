@@ -84,7 +84,13 @@ class Doing:
 @export_dir var own_poses := ""   ## a folder with poses of this body's own: one named as the hunter's takes its place, the rest are his (empty: all his)
 @export var longest_step := 1.12   ## metres his foot stays on the floor under him in a run: with it the stride fits his speed and his feet don't slide
 
+@export_group("What he leaves behind")
+@export var arc_shader: Shader   ## what the arc of his cuts is drawn with (empty: the glowing one)
+@export var ghost_look: ShaderMaterial   ## what the shapes of him are drawn with that a dash leaves behind (empty: dark ones with an outline in his colour)
+@export var ghost_soft_looks: Array[ShaderMaterial] = []   ## the same for each of his soft things (his hair, loose cloth), in the order they come in his scene
+
 var stride := ThirdPersonStride.new()
+var follows := FOLLOWS        ## how each part of this body follows
 var flips := 0                ## (tests) how many turns in the air he made
 
 static var _read := {}        ## folder -> [name -> a pose's parts, name -> how fast he gets into it] (read once: he is made anew in every place, and that takes 15 ms)
@@ -161,6 +167,11 @@ func _take_poses(folder: String) -> void:
 		_read[folder] = [parts, paces]
 	_pose = _read[folder][0]
 	_paces = _read[folder][1]
+
+
+## The long soft things on this body that move by themselves (hair, loose cloth). The hunter has none.
+func soft() -> Array[FlowingStrands]:
+	return []
 
 
 ## He was put somewhere: into his pose at once, no springs.
@@ -295,7 +306,7 @@ const PARRIES := [BodyPose.CHEST, BodyPose.LEFT_AT, BodyPose.LEFT_POINTS]
 func _shove(part: int, by: Vector3, most: float) -> void:
 	var off := _now[part] - _want[part]
 	_now[part] = _want[part] + (off + by * 0.4).limit_length(maxf(most, off.length()))
-	_going[part] = (_going[part] + by * 0.75 * (FOLLOWS[part] as Vector2).x * snappiness).limit_length(most * (FOLLOWS[part] as Vector2).x * 1.5)
+	_going[part] = (_going[part] + by * 0.75 * (follows[part] as Vector2).x * snappiness).limit_length(most * (follows[part] as Vector2).x * 1.5)
 
 
 ## A turn in the air: round `axis` (his own space), so many times, in so many seconds.
@@ -746,7 +757,7 @@ func _follow(delta: float) -> void:
 		return
 	var from: Array[Vector3] = [_now[BodyPose.FOOT_R], _now[BodyPose.FOOT_L]]
 	for i in BodyPose.PARTS:
-		var f: Vector2 = FOLLOWS[i]
+		var f: Vector2 = follows[i]
 		var w := f.x * _want_quick * snappiness
 		var z := clampf(1.0 - (1.0 - f.y) * looseness, 0.2, 1.0)
 		var was := _now[i] - _want[i]

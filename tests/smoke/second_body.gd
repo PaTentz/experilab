@@ -1,0 +1,425 @@
+extends "res://tests/helpers/suite.gd"
+## A second body to play in third person (Ash, a trial; docs/design/second_body_talk.md): she's picked in the Lab, does all he does, and her hair moves by itself.
+
+const PLACE := 40   # resources/modes/third_person.tres: its own small place, always from behind
+const OPEN := Vector3(0, 0.1, 40)   # room all round in that place
+
+
+func sections() -> Array:
+	return [
+		section("secondbody", "Third person, another body: picked in the Lab and back, nothing left of the one before, her own shape and poses", func() -> void: await _body_checks()).on_main(),
+		section("secondmoves", "Third person, another body: every movement works with her too, those switched off now as well, and a cut hits when his does", func() -> void: await _move_checks()).on_main(),
+		section("secondhair", "Third person, her hair: hangs at rest, trails, settles, stays out of her, the same at any frame rate", func() -> void: await _hair_checks()),
+	]
+
+
+func _into_place():
+	await _switch_mode(PLACE)
+	var third = root.find_child("ThirdPerson", true, false)
+	await _until(func() -> bool: return third != null and third.on, 60)
+	var p = _p()
+	p.buttons.always_read = true   # (no mouse is caught in a test)
+	p.arsenal.set_weapon(Weapons.slot_of(&"sword"))
+	_put(p, OPEN)
+	p.rotation.y = 0.0
+	p.head.rotation.x = 0.0
+	await _frames(25)
+	return third
+
+
+# ---------------------------------------------------------------- the body
+
+## Every mesh he's made of: his body, his hands, his coat (what he carries is the player's, whoever he plays: the weapon, the hook's launcher).
+func _shapes(him) -> Array:
+	var out: Array = []
+	for m: Node in him.find_children("*", "MeshInstance3D", true, false):
+		if not him.held.is_ancestor_of(m) and not him.launcher.is_ancestor_of(m) and m != him.launcher and (m as MeshInstance3D).mesh != null:
+			out.append((m as MeshInstance3D).mesh)
+	return out
+
+
+func _body_checks() -> void:
+	var lab = root.get_node("Lab")
+	var third = await _into_place()
+	var p = _p()
+	var hunter = third.body.him
+	var his: Array = _shapes(hunter)
+	var plain: bool = third.body.who == 0 and hunter.get_script() == load("res://scripts/third_person/third_person_figure.gd") and hunter.soft().is_empty()
+	lab.set_value("Third person", "who", 1)
+	await _frames(20)
+	var her = third.body.him
+	var hers: Array = _shapes(her)
+	var sword: Array = her.held.get_children().filter(func(n: Node) -> bool: return n is SwordModel and n.visible)
+	_check_all("another body: he's who you play until you pick her in the Lab; she comes at once with the sword in her hand, he's gone", {"him first": plain, "her": her is AshFigure and her.visible,
+		"he's gone": not is_instance_valid(hunter), "one body": third.body.find_children("*", "ThirdPersonFigure", false, false).size() == 1, "sword": sword.size() == 1,
+		"as high as your eyes": absf(her.size - p.eye_stand / WholeBody.EYES) < 0.001}, {"shapes": [his.size(), hers.size()], "swords": sword.size()})
+	_check("another body: nothing you see on her is made from a shape of his", hers.size() >= 5 and hers.all(func(m: Mesh) -> bool: return not his.has(m)), [his.size(), hers.size(),
+		hers.filter(func(m: Mesh) -> bool: return his.has(m)).map(func(m: Mesh) -> String: return m.resource_path)])
+	# Her poses are her own; one she doesn't have is his.
+	var folder := DirAccess.get_files_at("res://resources/third_person/ash/poses")
+	var known := DirAccess.get_files_at("res://resources/third_person/poses")
+	var strays: Array = Array(folder).filter(func(f: String) -> bool: return not known.has(f) and not AshFigure.MORE.has(StringName(f.get_basename())))
+	var figure = load("res://scenes/third_person/third_person_figure.tscn").instantiate()
+	root.add_child(figure)
+	var same: Array = known.duplicate()
+	same = same.filter(func(f: String) -> bool: return folder.has(f) and her._pose[StringName(f.get_basename())] == figure._pose[StringName(f.get_basename())])
+	_check_all("another body: she stands and moves her own way, and he keeps his poses", {"no stray files": strays.is_empty(), "many of her own": folder.size() >= 20, "none the same as his": same.is_empty(),
+		"every one he has": figure._pose.keys().all(func(n: StringName) -> bool: return her._pose.has(n)), "his are his": figure._pose[&"ready"] == (load("res://resources/third_person/poses/ready.tres") as BodyPose).parts()},
+		{"strays": strays, "hers": folder.size(), "same": same})
+	figure.queue_free()
+	# She's drawn like him: in his light only, with a shadow; near the camera she goes see-through with all that hangs on her.
+	var soft: Array = her.soft()
+	_check_all("another body: her hair and cloth are lit, shaded and faded with her", {"two": soft.size() == 2, "her light": soft.all(func(s) -> bool: return s.layers & ThirdPersonLight.ONLY_HIM != 0),
+		"seen": soft.all(func(s) -> bool: return s.is_visible_in_tree() and s.mesh != null)})
+	third.body.see_through = 0.6
+	third.body._fade()
+	var faded: bool = soft.all(func(s) -> bool: return absf(s.transparency - 0.6) < 0.01)
+	third.body.see_through = 0.0
+	third.body._fade()
+	_check("another body: very near the camera her hair goes see-through with her, and comes back", faded and soft.all(func(s) -> bool: return s.transparency < 0.01))
+	# A dash leaves her shape behind, hair and all; back to him, and the next one leaves his.
+	var left: int = third.body.left_behind.left
+	await _dash_once(p)
+	var with_hair: bool = third.body.left_behind._ghosts.size() > 0 and third.body.left_behind._ghosts.all(func(g) -> bool: return g.soft.size() == 2)
+	var left_hers: int = third.body.left_behind.left - left
+	var drawn_hers: bool = her.ghost_look != null and third.body.left_behind._ghosts.all(func(g) -> bool:
+		return g.skin == her.ghost_look and Vector3(g.parts[0].get_instance_shader_parameter(&"going")).dot(-p.global_basis.z) > 0.9)
+	var her_arc: Shader = her.arc_shader
+	var arc_hers: Shader = await _arc_of_a_cut(p, third)
+	lab.set_value("Third person", "who", null)
+	await _frames(20)
+	var back = third.body.him
+	var none: bool = third.body.left_behind._ghosts.is_empty()
+	left = third.body.left_behind.left
+	await _dash_once(p)
+	_check_all("another body: a dash leaves her shape behind with her hair; back to him in the Lab, and it's his again", {"she left some": left_hers > 0, "with hair": with_hair, "he's back": back.get_script() == load("res://scripts/third_person/third_person_figure.gd"),
+		"none of hers stay": none, "hers are drawn, along the dash": drawn_hers, "his glow": third.body.left_behind._ghosts.all(func(g) -> bool: return g.skin.shader == ThirdPersonGhosts.SHADER), "he left some": third.body.left_behind.left > left, "without hair": third.body.left_behind._ghosts.all(func(g) -> bool: return g.soft.is_empty()), "his shapes": _shapes(back).size() == his.size()},
+		{"left": left_hers})
+	var arc_his: Shader = await _arc_of_a_cut(p, third)
+	_check_all("another body: the arc of her cut is the drawn one, his the glowing one", {"hers": arc_hers != null and arc_hers == her_arc, "his": arc_his == ThirdPersonArc.SHADER}, {"hers": arc_hers, "his": arc_his})
+
+
+## What the arc of a cut is drawn with (null: there was none).
+func _arc_of_a_cut(p, third) -> Shader:
+	_put(p, OPEN)
+	await _frames(30)
+	var before: int = third.body.arcs.drawn
+	Input.action_press("fire")
+	await _frames(4)
+	Input.action_release("fire")
+	var newest: ThirdPersonArc.One = null
+	for i in 40:
+		await _frames(1)
+		if third.body.arcs.drawn > before:
+			for a: ThirdPersonArc.One in third.body.arcs._arcs:
+				if newest == null or a.time < newest.time:
+					newest = a
+			break
+	await _frames(40)
+	return newest.skin.shader if newest != null else null
+
+
+func _dash_once(p) -> void:
+	_put(p, OPEN)
+	await _frames(20)
+	Input.action_press("move_forward")
+	await _frames(6)
+	Input.action_press("dash")
+	await _frames(12)
+	Input.action_release("dash")
+	Input.action_release("move_forward")
+	await _frames(4)
+
+
+# ---------------------------------------------------------------- her moves
+
+## Every movement there is, those the owner has switched off too (each is switched on only here): [where, the way she faces, how far she looks up, what is switched on, the keys: [frame, key, down]], and what says that it happened.
+const MOVES := {
+	"double jump": [Vector3(0, 0.1, 30), 0.0, 0.0, ["double_jump:double_jump"], [[1, "move_forward", 1], [12, "jump", 1], [18, "jump", 0], [40, "jump", 1], [48, "jump", 0]]],
+	"wall run, wall on her left": [Vector3(-34, 0.1, 22), 0.35, 0.0, ["wallrun:wallrun_enabled"], [[1, "move_forward", 1], [7, "jump", 1]]],
+	"wall run, wall on her right": [Vector3(-31, 0.1, 14), -0.35, 0.0, ["wallrun:wallrun_enabled"], [[1, "move_forward", 1], [7, "jump", 1]]],
+	"climb a ledge": [Vector3(14, 0.1, 36), 0.0, 0.0, ["mantle:mantle_enabled", "mantle:mantle_from_ground"], [[1, "move_forward", 1]]],
+	"dash cut": [Vector3(3, 0.1, 40), 0.0, 0.0, ["sword:dash_slash"], [[1, "move_forward", 1], [12, "dash", 1], [15, "fire", 1], [18, "dash", 0], [18, "fire", 0]]],
+	"slide sweep": [Vector3(3, 0.1, 40), 0.0, 0.0, ["sword:slide_sweep"], [[1, "move_forward", 1], [12, "slide", 1], [30, "fire", 1], [33, "fire", 0]]],
+	"plunge": [Vector3(0, 14, -14), 0.0, -1.35, ["sword:plunge"], [[3, "fire", 1], [9, "fire", 0]]],
+	"hook strike": [Vector3(0, 0.1, 36), 0.0, 0.0, ["sword:grapple_strike"], [[1, "grapple", 1], [4, "grapple", 0], [16, "fire", 1], [19, "fire", 0], [30, "fire", 1], [33, "fire", 0]]],
+	"hanging on the hook": [Vector3(0, 0.1, 14), 0.0, 0.62, ["grapple:hold_to_hang"], [[1, "grapple", 1], [80, "grapple", 0]]],
+}
+
+
+func _move_checks() -> void:
+	var lab = root.get_node("Lab")
+	var third = await _into_place()
+	var p = _p()
+	var hits := {}
+	for who: int in [0, 1]:
+		lab.set_value("Third person", "who", who)
+		await _frames(20)
+		hits[who] = await _cut_lands(p)
+	_check("another body: her cut hits the moment his does", hits[0] > 0 and hits[0] == hits[1], hits)
+	var her = third.body.him
+	var cuts := func() -> bool: return third.body._state.act == "swing" and third.body._state.act_t < third.body._state.act_length
+	for what: String in MOVES:
+		var m: Array = MOVES[what]
+		var was := []
+		for w: String in m[3]:
+			var o: Object = p.sword.st if w.begins_with("sword:") else p.get(w.get_slice(":", 0))
+			var key := w.get_slice(":", 1)
+			was.append([o, key, o.get(key)])
+			o.set(key, true)
+		_put(p, m[0])
+		p.rotation.y = m[1]
+		p.head.rotation.x = m[2]
+		var enemy: Node3D = _spawn_fighter(m[0] + Vector3(0, -0.1, -10), {"max_health": 5000.0}, "res://scenes/enemies/hasp.tscn") if what == "hook strike" else null   # (a real one: the hook takes the practice dummies for walls)
+		var seen := {"it": 0}
+		var special := func(kind: String) -> void: seen[kind] = true
+		var again := func() -> void: seen["again"] = true
+		p.sword.special.connect(special)
+		p.double_jumped.connect(again)
+		await _frames(3 if m[0].y > 1.0 else 25)
+		var keys: Array = m[4].duplicate()
+		var worst := {"taller or longer": 0.0}
+		var whole := true
+		for f in 110:
+			while not keys.is_empty() and keys[0][0] <= f:
+				if keys[0][2]: Input.action_press(keys[0][1])
+				else: Input.action_release(keys[0][1])
+				keys.pop_front()
+			await _frames(1)
+			seen.it += int({"double jump": seen.has("again") and her.flipping(), "climb a ledge": p.mantle.active(), "dash cut": seen.has("dash") and cuts.call(),
+				"slide sweep": seen.has("sweep") and cuts.call(), "plunge": third.body._state.dives, "hook strike": seen.has("grapple") and cuts.call(), "hanging on the hook": p.grapple.active() and third.body._state.pulled}.get(what, p.wallrun.active() and third.body._state.wall != 0.0))
+			var figure: Transform3D = her.figure.global_transform
+			whole = whole and figure.is_finite() and (her._head as Transform3D).is_finite() and (her._hand_at[0] as Transform3D).is_finite() and (her._hand_at[1] as Transform3D).is_finite()
+			worst["taller or longer"] = maxf(worst["taller or longer"], maxf(absf(her.stretch.x), absf(her.stretch.y)))
+		for k: String in ["move_forward", "jump", "dash", "slide", "fire", "grapple"]:
+			Input.action_release(k)
+		p.sword.special.disconnect(special)
+		p.double_jumped.disconnect(again)
+		for w: Array in was:
+			w[0].set(w[1], w[2])
+		if enemy != null:
+			enemy.queue_free()
+		p.head.rotation.x = 0.0
+		p.rotation.y = 0.0
+		await _until(func() -> bool: return p.is_on_floor() and not p.slam.active(), 120)
+		_check_all("another body: %s, with her" % what, {"it happened": seen.it > 2, "she's whole": whole, "not stretched out of shape": worst["taller or longer"] <= AshFigure.MOST},
+			{"seen": seen, "worst": worst})
+	# Switched off in the Lab, she neither squashes nor spins.
+	var lively := [her.liveliness, her.spins]
+	her.liveliness = 0.0
+	her.spins = false
+	_put(p, Vector3(0, 9, 40))
+	var most := 0.0
+	var before: int = her.flips
+	await _until(func() -> bool: return not p.is_on_floor(), 20)
+	var landed := await _until(func() -> bool: return p.is_on_floor(), 120)
+	for i in 40:
+		most = maxf(most, maxf(absf(her.stretch.x), absf(her.stretch.y)))
+		await _frames(1)
+	her.liveliness = lively[0]
+	her.spins = lively[1]
+	_put(p, Vector3(0, 9, 40))
+	await _until(func() -> bool: return not p.is_on_floor(), 20)
+	await _until(func() -> bool: return p.is_on_floor(), 120)
+	var livelier := 0.0
+	for i in 40:
+		livelier = maxf(livelier, absf(her.stretch.x))
+		await _frames(1)
+	_check_all("another body: how lively she is can be turned down to nothing", {"she landed": landed, "stiff at 0": most < 0.001, "no turn": her.flips == before, "she squashes as she is": livelier > 0.03}, {"at 0": most, "as she is": livelier})
+	lab.set_value("Third person", "who", null)
+	await _mode_back()
+
+
+## Physics frames from the key till a cut hits the dummy in front (0: it never did).
+func _cut_lands(p) -> int:
+	var dummy: Node3D = null
+	for e: Node in get_nodes_in_group("enemies"):
+		if e is Node3D and (dummy == null or (e as Node3D).global_position.distance_to(OPEN) < dummy.global_position.distance_to(OPEN)):
+			dummy = e
+	if dummy == null:
+		return 0
+	_put(p, Vector3(dummy.global_position.x, 0.1, dummy.global_position.z + 2.2))
+	p.rotation.y = 0.0
+	await _frames(40)
+	var hit := [0]
+	var on := func(_r) -> void: hit[0] = maxi(hit[0], 1)
+	p.sword.slashed.connect(on)
+	Input.action_press("fire")
+	var n := 0
+	while hit[0] == 0 and n < 60:
+		n += 1
+		await _frames(1)
+		if n == 3:
+			Input.action_release("fire")
+	Input.action_release("fire")
+	p.sword.slashed.disconnect(on)
+	await _frames(40)
+	return n if hit[0] > 0 else 0
+
+
+# ---------------------------------------------------------------- the hair
+
+## Her hair on its own, on a head that goes as `way` says (m/s at a time): how it hangs after each part.
+class Head:
+	var hair: FlowingStrands
+	var neck := Transform3D(Basis.IDENTITY, Vector3(0, 1.62, 0))
+	var chest := Transform3D(Basis.IDENTITY, Vector3(0, 1.30, 0))
+	var into := 0.0       ## how deep any of it was in her head or her back (0 = never)
+	var into_back := 0.0  ## ...as many metres in her back, a moment after it flew into it
+	var stretched := 0.0  ## how much longer than it is a strand ever was
+
+	func _init(home: Node) -> void:
+		hair = FlowingStrands.new()
+		hair.strands = load("res://assets/models/ash/hair.res")
+		hair.look = load("res://assets/materials/ash/hair.tres")
+		home.add_child(hair)
+		hair.flow(neck, chest, 0.0, true)
+
+	func go(speed: Vector3, seconds: float, fps: int, turns := 0.0) -> void:
+		for i in roundi(seconds * fps):
+			neck.origin += speed / fps
+			chest.origin += speed / fps
+			neck.basis = neck.basis.rotated(Vector3.UP, turns / fps)
+			chest.basis = neck.basis
+			hair.flow(neck, chest, 1.0 / fps, false)
+			_look()
+
+	## A jump: up at 12 m/s, slowed by gravity, down again. How high the ends of her hair ever came, from her neck.
+	func jump(fps: int) -> float:
+		var up := 12.0
+		var most := -INF
+		for i in roundi(0.8 * fps):
+			go(Vector3(0, up, -10), 1.0 / fps, fps)
+			up -= 30.0 / fps
+			most = maxf(most, ends().y)
+		return most
+
+	func _look() -> void:
+		var s := hair.strands
+		for i in s.points.size():
+			if s.holds[i] > 0.3:
+				continue
+			var q := (neck.affine_inverse() * hair._at[i] - FlowingStrands.SKULL) / FlowingStrands.SKULL_WIDE
+			into = maxf(into, 1.0 - q.length())
+			q = chest.affine_inverse() * hair._at[i]
+			if q.y > -0.25 and q.y < 0.05:
+				into_back = maxf(into_back, (1.0 - Vector2(q.x / FlowingStrands.TRUNK.x, q.z / FlowingStrands.TRUNK.z).length()) * 0.14)
+			if i % s.per > 0:
+				stretched = maxf(stretched, hair._at[i].distance_to(hair._at[i - 1]) / hair._apart[i])
+
+	## The middle of all the ends, from her neck.
+	func ends() -> Vector3:
+		var sum := Vector3.ZERO
+		var per := hair.strands.per
+		@warning_ignore("integer_division")
+		var n := hair._at.size() / per
+		for i in n:
+			sum += hair._at[i * per + per - 1] - neck.origin
+		return sum / n
+
+	## How often the flat side of her locks turns over at once: [along one strand, more than 60 degrees from one point to the next beyond what the strand itself turns; between the two strands a lock lies on, against each other].
+	func turned_over() -> Array:
+		var per := hair.strands.per
+		@warning_ignore("integer_division")
+		var rows := hair.strands.points.size() / per
+		var seen := [0, 0, 0]
+		for s in rows:
+			for i in range(2, per):
+				var way := (hair._at[s * per + i] - hair._at[s * per + i - 1]).normalized()
+				var before := (hair._at[s * per + i - 1] - hair._at[s * per + i - 2]).normalized()
+				var side := _outer(s, i - 1)
+				if before.dot(way) > -0.9:
+					side = Quaternion(before, way) * side
+				seen[0] += int(side.angle_to(_outer(s, i)) > deg_to_rad(60.0))
+		var on: PackedFloat32Array = hair.strands.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+		var pairs := {}
+		for v in range(0, on.size(), 4):
+			pairs[Vector2i(roundi(on[v]), roundi(on[v + 1]))] = true
+		for two: Vector2i in pairs:
+			for i in per:
+				seen[1] += int(_outer(two.x, i).dot(_outer(two.y, i)) < -0.2)
+				seen[2] += 1
+		return seen
+
+	func _outer(strand: int, i: int) -> Vector3:
+		@warning_ignore("integer_division")
+		var c := hair._picture.get_pixel(i, strand + hair.strands.points.size() / hair.strands.per)
+		return Vector3(c.r, c.g, c.b)
+
+	func fastest() -> float:
+		var v := 0.0
+		for g in hair._goes:
+			v = maxf(v, g.length())
+		return v
+
+
+func _hair_checks() -> void:
+	var told := {}
+	for fps: int in [30, 60, 180]:
+		var h := Head.new(root)
+		h.go(Vector3.ZERO, 2.0, fps)
+		var rest := h.ends()
+		var still := h.fastest()
+		h.go(Vector3(0, 0, -15), 1.0, fps)
+		var run := h.ends()
+		h.go(Vector3.ZERO, 0.12, fps)
+		var stop := h.ends()
+		h.go(Vector3.ZERO, 3.0, fps)
+		var after := h.ends()
+		h.go(Vector3(0, -30, 0), 0.8, fps)
+		var fall := h.ends()
+		h.go(Vector3.ZERO, 1.0, fps, TAU)
+		told[fps] = [rest, run, stop, after, fall, still, h.into, h.stretched, h.into_back]
+		h.hair.free()
+	var t: Array = told[60]
+	_check_all("her hair: it hangs down her back at rest and never quite stands still, trails behind her as she runs, swings on as she stops and sinks back", {
+		"hangs": t[0].y < -0.35 and t[0].z > 0.05, "breathes": t[5] > 0.02 and t[5] < 2.0, "trails": t[1].z > t[0].z + 0.2, "not a flag": t[1].y < -0.05, "comes after": t[2].distance_to(t[0]) > 0.1,
+		"sinks back": t[3].distance_to(t[0]) < 0.12, "lifts in a fall": t[4].y > t[0].y + 0.12}, {"told": t})
+	_check_all("her hair: never in her head or her back, never longer than it is", {"head": told.values().all(func(a: Array) -> bool: return a[6] < 0.2), "back": told.values().all(func(a: Array) -> bool: return a[8] < 0.05),
+		"length": told.values().all(func(a: Array) -> bool: return a[7] < 1.12)},
+		{"told": told.values().map(func(a: Array) -> Array: return [a[6], a[7], a[8]])})
+	var apart := 0.0
+	for fps: int in [30, 180]:
+		for i in [0, 1, 3, 4]:
+			apart = maxf(apart, (told[fps][i] as Vector3).distance_to(t[i]))
+	_check("her hair: it moves the same at 30, 60 and 180 frames a second", apart < 0.16, [apart, told])
+	var highest := {}
+	for fps: int in [30, 60, 180]:
+		var jumps := Head.new(root)
+		jumps.go(Vector3(0, 0, -10), 1.0, fps)
+		highest[fps] = [jumps.ends().y, jumps.jump(fps)]
+		jumps.hair.free()
+	_check("her hair: a jump doesn't throw it up over her head", highest.values().all(func(a: Array) -> bool: return a[0] < -0.05 and a[1] < 0.0), highest)
+	# Put somewhere else (a respawn, another place): it goes along at once, at rest.
+	var h := Head.new(root)
+	h.go(Vector3(0, 0, -15), 0.5, 60)
+	h.neck.origin += Vector3(40, 3, 0)
+	h.chest.origin += Vector3(40, 3, 0)
+	h.hair.flow(h.neck, h.chest, 1.0 / 60.0, false)
+	var far := 0.0
+	for i in h.hair._at.size():
+		far = maxf(far, h.hair._at[i].distance_to(h.neck * h.hair.strands.points[i]))
+	var was: PackedVector3Array = h.hair._at.duplicate()
+	h.hair.flow(h.neck, h.chest, 0.0, false)
+	_check("her hair: put somewhere else she has it with her at once, and with the menu open it stands still", far < 0.1 and was == h.hair._at, far)
+	h.hair.free()
+	# Whichever way the wind comes from, its locks keep the same side out (turned over they show as holes and wedges in it).
+	var winds := {}
+	for wind: Vector3 in [Vector3(0, 0, -15), Vector3(0, 0, 15), Vector3(-15, 0, 0), Vector3(15, 0, 0), Vector3(0, -18, -10)]:
+		h = Head.new(root)
+		h.go(wind, 1.5, 60)
+		winds[wind] = h.turned_over()
+		h.hair.free()
+	_check("her hair: its locks keep the same side out in every wind", winds.values().all(func(a: Array) -> bool: return a[0] <= 1 and a[2] > 100 and a[1] < a[2] * 0.12), winds)
+	# What it costs (the middle one of several goes: the computer may be busy with something else for a moment).
+	h = Head.new(root)
+	var goes: Array[float] = []
+	for go in 9:
+		var a := Time.get_ticks_usec()
+		for i in 40:
+			h.neck.origin.z -= 0.1
+			h.hair.flow(h.neck, h.chest, 1.0 / 180.0, false)
+		goes.append((Time.get_ticks_usec() - a) / 40000.0)
+	goes.sort()
+	_check("her hair: it costs well under a millisecond a frame", goes[4] < 1.0, goes)
+	h.hair.free()

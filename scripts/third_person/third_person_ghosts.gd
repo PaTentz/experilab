@@ -1,16 +1,19 @@
 class_name ThirdPersonGhosts
 extends Node3D
 ## What a dash leaves of him behind, seen from outside: shapes of how he was in his own colour (yours are red), one every few metres, that stay where they are
-## and thin out.
+## and thin out. A body can bring its own look for them (ThirdPersonFigure.ghost_look).
 
 const MOST := 8
 const NEAR := Vector2(2.5, 6.0)   ## metres from the camera: nearer than x you don't see them, from y on wholly
 const SHADER: Shader = preload("res://assets/shaders/third_person/ghost.gdshader")
+const SOFT: Shader = preload("res://assets/shaders/third_person/ghost_strands.gdshader")
 
 var left := 0            ## (tests) how many were left behind
 var _ghosts: Array[One] = []
 var _last := Vector3.INF
+var _was := Vector3.ZERO   ## where he was a picture ago
 var _skin := ShaderMaterial.new()
+var _hot := Color(1.0, 0.05, 0.03)
 
 
 class One:
@@ -18,6 +21,8 @@ class One:
 	var bones: Skeleton3D
 	var parts: Array[GeometryInstance3D] = []   ## his body, then his coat (in the order of _coat_of)
 	var blade := MeshInstance3D.new()
+	var skin: ShaderMaterial   ## what his body and his blade are drawn with here
+	var soft: Array[MeshInstance3D] = []        ## his hair and loose cloth, if this body has such (ThirdPersonFigure.soft)
 	var time := 9.0
 
 
@@ -27,6 +32,7 @@ func _init() -> void:
 
 
 func paint(c: Color) -> void:
+	_hot = c
 	_skin.set_shader_parameter(&"hot", c)
 	forget()   # (their coats have the old colour)
 
@@ -42,23 +48,38 @@ func _coat_of(him: WholeBody) -> Array[GeometryInstance3D]:
 	return [him.tails, him.flaps[0], him.flaps[1], him.strips]
 
 
-func _make(him: WholeBody) -> One:
+func _make(him: ThirdPersonFigure) -> One:
 	var g := One.new()
+	g.skin = him.ghost_look if him.ghost_look != null else _skin
 	add_child(g.node)
 	g.bones = him.bones.duplicate() as Skeleton3D
 	g.node.add_child(g.bones)
 	for m: MeshInstance3D in g.bones.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			m.set_surface_override_material(i, null)
-		m.material_override = _skin
+		m.material_override = g.skin
 		g.parts.append(m)
 	for c in _coat_of(him):
 		var cloth := c.duplicate() as GeometryInstance3D
 		g.node.add_child(cloth)
 		g.parts.append(cloth)
-	g.blade.material_override = _skin
+	g.blade.material_override = g.skin
 	g.node.add_child(g.blade)
 	g.parts.append(g.blade)
+	var things := him.soft()
+	for i in things.size():
+		var look := him.ghost_soft_looks[i] if i < him.ghost_soft_looks.size() else null
+		var shape := things[i].shape_of(look.shader if look != null else SOFT)
+		var its := shape.material_override as ShaderMaterial
+		if look == null:
+			its.set_shader_parameter(&"hot", _hot)
+		else:   # (its own colours; where its strands are is set already)
+			for u: Dictionary in look.shader.get_shader_uniform_list():
+				if look.get_shader_parameter(u.name) != null:
+					its.set_shader_parameter(u.name, look.get_shader_parameter(u.name))
+		shape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.node.add_child(shape)
+		g.soft.append(shape)
 	for p in g.parts:
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return g
@@ -75,22 +96,25 @@ func go(delta: float, dashing: bool, him: ThirdPersonFigure, set_by: ThirdPerson
 			g.node.visible = false
 			continue
 		_fade(g, k)
+	var at := him.global_position
+	var going := at - _was
+	_was = at
 	if not dashing:
 		_last = Vector3.INF
 		return
-	var at := him.global_position
 	if _last == Vector3.INF:
 		_last = at
-		_leave(him)
+		_leave(him, going)
 	var way := at - _last
 	var apart := maxf(set_by.ghosts_apart, 0.3)
 	while way.length() > apart:   # (a dash goes a metre and more in one picture)
 		_last += way.normalized() * apart
-		_leave(him, _last - at)
+		_leave(him, way, _last - at)
 		way = at - _last
 
 
-func _leave(him: ThirdPersonFigure, off := Vector3.ZERO) -> void:
+## `going`: the way the dash takes him.
+func _leave(him: ThirdPersonFigure, going: Vector3, off := Vector3.ZERO) -> void:
 	var g: One = null
 	for other in _ghosts:
 		if not other.node.visible:
@@ -112,6 +136,8 @@ func _leave(him: ThirdPersonFigure, off := Vector3.ZERO) -> void:
 		c.transform = coat[i].transform
 		for p: StringName in [&"blow", &"leg", &"ground"]:
 			c.set_instance_shader_parameter(p, coat[i].get_instance_shader_parameter(p))
+	for i in g.soft.size():
+		him.soft()[i].leave(g.soft[i], off)
 	g.blade.visible = false
 	for c: Node in him.held.get_children():
 		var sword := c as SwordModel
@@ -120,6 +146,12 @@ func _leave(him: ThirdPersonFigure, off := Vector3.ZERO) -> void:
 			g.blade.mesh = metal.mesh
 			g.blade.global_transform = metal.global_transform.translated(off)
 			g.blade.visible = true
+	if him.ghost_look != null:
+		var way := going.normalized() if going.length() > 0.001 else -him.global_basis.z
+		for p in g.parts:
+			p.set_instance_shader_parameter(&"going", way)
+		for p in g.soft:
+			p.set_instance_shader_parameter(&"going", way)
 	_fade(g, 1.0)
 
 
@@ -128,10 +160,12 @@ func _fade(g: One, k: float) -> void:
 	if cam != null:   # (between him and the camera they would hide him)
 		k *= smoothstep(NEAR.x, NEAR.y, cam.global_position.distance_to(g.node.global_position + Vector3.UP))
 	for p in g.parts:
-		if p.material_override == _skin:
+		if p.material_override == g.skin:
 			p.set_instance_shader_parameter(&"left", k)
 		else:
 			p.transparency = 1.0 - 0.55 * k * k
+	for s in g.soft:
+		s.set_instance_shader_parameter(&"left", k)
 
 
 func clear() -> void:
