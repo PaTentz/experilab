@@ -100,3 +100,10 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - **Worst:** she's strongest when you're winning anyway, and weakest when you need it.
 - **Near (memory):** Vergil in Devil May Cry gets stronger the better you fight; ULTRAKILL's rank only helps you heal.
 **Asked by Claude:** does she lose it again when she stops killing, or keep it? Claude's pick: she loses it. What stays for good is the upgrades ([upgrades_talk.md](upgrades_talk.md)), and in Endless they want every try to start the same.
+
+**User (when she stops killing, does she lose that strength again or keep it?):** "She loses it"
+**Decided: the strength from feeding goes away again when she stops killing.**
+**Looked up (the 40 newest recordings, time in fights by rank, about):** against the Blade X 22%, SSS 17%, SS 16%, S 15%, A 12%, B to D 19%; in Endless X 23%, SSS 16%, SS 14%, S 16%, A 14%, B to D 18%. So they go through all of it, all the time: it would be felt, and X can't be made as if it were rare.
+**Claude's numbers for the style rank as how fed she is (nothing agreed, first guesses):** at D she is exactly as today, never weaker. Up to X she runs 14 instead of 10, and her cuts come faster. Running 14 hits about a quarter harder by itself (speed is damage already). A hit on her costs rank, so strength too, as it does today.
+- **For building:** every place has to work at D. Jumps go further when she's fed. The Blade was tuned for her as she is now, so he'd get easier at X.
+**Asked by Claude:** the style rank as how fed she is: yes?
