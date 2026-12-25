@@ -288,3 +288,21 @@ That's what could break the game, rarely, and by playing well: ten perfect guard
 **Near:** Stranger of Paradise: guard some attacks right and you can use them yourself a few times (memory). Kirby. What the weapon makes of it, and piling them up in one cut: not found in a quick look.
 
 **Asked by Claude:** can you save them up, or only one at a time?
+
+**User (2026-12-25):** "oh wait i had something else in mind. that just each weapon has its own parry. that's what i understood"
+**So their idea is: each weapon has its own parry.** (And from before: the parry could always be there, like the dash.) Taking his blow into the weapon and ONE MORE were Claude's, not what they liked: out of the way, at most an upgrade for one weapon's parry later.
+
+**Claude's examples (nothing agreed):** one button, the same white glint and timing for all; what happens is the weapon's own. The Headsman swings, you parry with:
+
+| Weapon | Its parry |
+|---|---|
+| Sword | blade against blade; he lies open (as today) |
+| Hand cannon | you shoot his swing away, and from far off too. (Talked about 2026-12-17, "Yes, build the sample"; the punch part was built, the shot never: [weapon_looks.md](weapon_looks.md), "The parry") |
+| Punch | you catch his arm and tear something out |
+| Shotgun | both barrels into the blow: it throws him one way and you the other |
+| The tick | he hits the tick instead, and now it sits on him |
+| ESCARGOT | the slug swallows his arm up to the shoulder, he has to pull it out |
+| SPIT ROAST | he runs himself onto it |
+
+**Open:** with two weapons in your hands, which one parries.
+**Asked by Claude:** is this what they had in mind?
